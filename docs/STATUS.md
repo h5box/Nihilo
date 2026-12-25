@@ -1226,7 +1226,8 @@ calibration that a loss of the supply does not take away. Its board is routed wi
 None of the 251 attacks does damage, all are judged, and `fab` writes a package for the factory; nobody has ordered it.
 That takes hours, so no test repeats it.
 The test for finished boards is missing in it: one of the good boards on which it is tried has no voltage at its chip.
-On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
+On that board copper with 31 to 42 V comes within 0.20 to 0.25 mm of other copper at five places, where `fab` wants 0.3 mm: solder mask lies between.
+A spark into the second plug runs through 12 cm of copper before the diode at the first one takes it.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
 does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware.
 Each part of these two was broken in every way it can with `nihilo faults`. That
