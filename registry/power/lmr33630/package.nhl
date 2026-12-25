@@ -25,6 +25,7 @@ part Lmr33630 {
     pin 9 AGND ground
     need decoupling VIN 10uF within 5mm
     need decoupling VCC 1uF within 4mm
+    need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF PGND hertz 400kHz ron_high 90mohm ron_low 61mohm vf 0.8V on 0
         // Part of both switches: what flows through it is the current of the coil.

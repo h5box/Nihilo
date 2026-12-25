@@ -595,7 +595,8 @@ enum Through {
 /// Up to a tenth of the voltage may be lost, and to a clamp all that it takes away.
 fn through(f: &Facts, ohms: f64, from: NetId, to: NetId) -> Through {
     let takers = || f.d.pins_on(to).filter(|(_, p)| p.kind == PinKind::PowerIn);
-    let is_clamp = |w: &Way| w.element.kind == ElementKind::Diode && !w.forward && w.element.params["bv"] > 0.0;
+    let at = |bv: f64| bv > 0.0 && f.d.nets[to].volts.is_none_or(|v| (bv / v - 1.0).abs() <= 0.1);
+    let is_clamp = |w: &Way| w.element.kind == ElementKind::Diode && !w.forward && at(w.element.params["bv"]);
     if ohms <= SUPPLY_OHMS || f.ways(to).iter().any(|w| is_clamp(w) && f.d.nets[w.to].kind == NetKind::Ground) {
         return Through::Feeds;
     }

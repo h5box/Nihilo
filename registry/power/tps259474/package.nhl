@@ -8,8 +8,7 @@ use passive
 // at ITIMER says; twice that current is cut at once. A short pulse at EN_UVLO below 0.45 V, or the
 // supply taken away, resets it. ILM brings 182 uA for each ampere.
 // The chip learns the resistor at ILM and the capacitor at DVDT before it turns on.
-// Left out: the shutdown at 154 C, which ends a lasting short; the simulation says instead that it
-// becomes too hot. Backwards nothing flows here at any voltage, where the chip lets 29 mV pass for
+// Backwards nothing flows here at any voltage, where the chip lets 29 mV pass for
 // 1 us; and forwards it conducts again at once, without the 104 mV and 50 us that the chip wants.
 // PG sinks nothing while there is no supply.
 part Tps259474 {

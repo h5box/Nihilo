@@ -4,7 +4,7 @@ To be worked into docs/TRUTH.md by `esp32`. The records lie in `examples/truth/r
 
 ## What it draws
 
-`stairs/`, 24 December, with a meter for USB (POWER-Z KM003C, a mean each half second) between the cable and the board; `records/current-revision-0.4.csv` holds all
+`stairs/`, 24 December, with a meter for USB (POWER-Z KM003C, a mean each half second) between the cable and the board; `examples/truth/records/current-revision-0.4.csv` holds all
 means of 140 s, `stairs/steps.py` makes the table of them. The board has a linear regulator, a red light that is always on and a blue one at IO8. Three rounds, 5.038 V;
 the rounds lie within 0.05 mA of each other.
 
@@ -21,7 +21,7 @@ the rounds lie within 0.05 mA of each other.
 | text to a computer where nobody reads | 18.09 | | |
 | writes 200 bytes into the flash each half second | 18.29 | | |
 
-The chip alone is the board less 0.8 mA: with the button RST held the whole board takes 0.98 mA (0.95 to 1.04, `records/current-held-in-reset-revision-0.4.csv`),
+The chip alone is the board less 0.8 mA: with the button RST held the whole board takes 0.98 mA (0.95 to 1.04, `examples/truth/records/current-held-in-reset-revision-0.4.csv`),
 and some 0.2 to 0.3 mA of that may flow only then, through the pull-up of EN. So the simulation is 4 % too high at rest, 7 to 9 % in plain work, 5 % too low with RAM and
 **22 % too low where a program lives from flash that the cache does not hold**. Not measured: the radio, any sleep, pins with something at them, another temperature than that of a room.
 
@@ -47,7 +47,7 @@ The simulation cannot show it: its reset clears the setting for every cause, and
 
 ## Switched off by its computer
 
-`records/asleep-disabled-revision-0.4.txt`: Windows switches the USB device of the board off and on again, three times, with `examples/truth/asleep` on the chip. Off
+`examples/truth/records/asleep-disabled-revision-0.4.txt`: Windows switches the USB device of the board off and on again, three times, with `examples/truth/asleep` on the chip. Off
 means: no more frames, at once, and nothing else; on again is two resets, 105 ms apart, with frames in between and after them. Frames go on without any program at
 the port; the first question for data (`asked`) comes only when somebody opens it.
 
@@ -59,7 +59,7 @@ Whether a computer that sleeps looks the same as one that switches the device of
 
 ## Crashes, and the watchdog that no longer keeps programs out
 
-`records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
+`examples/truth/records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
 500 ms, where the driver before had failed seven times out of seven. A program that hangs is freed after the time that was asked for, and the port stays; if the clock
 of that watchdog is off, the one of the RTC frees it after eight seconds.
 

@@ -2,6 +2,7 @@ use passive
 use power/tps26600
 use bench/supply
 use world/bench-load
+use capacitor/rvt
 
 // Limit 1.2 A, slope 24 V in 21 ms from 100 nF, on from 13.1 V to 37.3 V. One
 // keeps the limit, the other breaks the circuit.
@@ -58,6 +59,25 @@ device Tps26600Test {
     VIN -- c_break: Cap(100nF, volts: 50V) -- GND
     V_BREAK -- o_break: Cap(10uF, volts: 50V) -- GND
 
+    // As the inlet of a board: no MODE, a slope from DVDT, and an electrolytic capacitor behind it.
+    net V_SOFT
+    net RTN_SOFT
+    net SET_SOFT
+    net SLOPE_SOFT
+    soft: Tps26600
+    soft.IN -- VIN
+    soft.OUT -- V_SOFT
+    soft.GND -- GND
+    soft.RTN -- RTN_SOFT
+    soft.POWERPAD -- RTN_SOFT
+    soft.UVLO -- RTN_SOFT
+    soft.OVP -- RTN_SOFT
+    soft.ILIM -- SET_SOFT
+    SET_SOFT -- r_soft: Res(6.8k) -- RTN_SOFT
+    soft.DVDT -- SLOPE_SOFT -- c_soft: Cap(100nF) -- RTN_SOFT
+    VIN -- c_in: Cap(100nF, volts: 50V) -- GND
+    V_SOFT -- o_soft: Electrolytic(100uF, volts: 50V) -- GND
+
     harness {
         bench: TurnedSupply
         bench.P -- VIN
@@ -85,6 +105,15 @@ scenario loaded for 60ms {
     expect volts AMPS 0.78V..0.82V from 41ms
     expect volts GOOD_HOLD -10mV..0.5V to 25ms
     expect volts GOOD_HOLD 23.6V..24V from 41ms
+}
+
+// Nothing hangs on it, and 100 uF at 24 V in 21 ms take 0.12 A of the 1.76 A that it lets through: the breaker has no
+// reason to open.
+scenario unloaded for 40ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    expect volts V_SOFT 9V..13V from 12ms to 12.5ms
+    expect volts V_SOFT 23.8V..24.01V from 28ms
 }
 
 // 0.1 ohm across each output: 1.2 A stay, or none after 4 ms. The first gets hot, 28 W, and so has

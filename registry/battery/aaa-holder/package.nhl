@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Holder for three AAA cells in series, 4.5 V, two wires through the board"
+brief "Holders for two or three AAA cells in series, 3 V and 4.5 V, two wires through the board"
 
 // MYOUNG BH-AAA-A1AJ024, drawing WD-CP-0209 A/1: 52 +-1 x 37 +-1 x 12.8 +-0.5 mm, two wires of 12.7 +-1 mm below one end,
 // 11.6 +-1 mm apart. That the wire of the middle row is minus and the one of the outer row plus follows from the signs in
@@ -44,4 +44,45 @@ part AaaHolder3 {
     }
     // The highest that the drawing allows; the wires as they are after cutting.
     body 52mm x 37mm x 13.3mm leads 3.4mm color "#101010"
+}
+
+// MYOUNG BH-AAA-A1AJ020, drawing WD-CP-0164 A/0: 52.3 +-1 x 24.5 +-1 x 12.4 +-0.5 mm, two wires of 0.6 mm at one end, 24.1 mm from the middle
+// and 6.04 mm to either side. Its land pattern is a view from above and asks for holes of 2 mm. The three holes of
+// 3 mm in its floor, for screws, are not on the board: glue holds it, as above.
+// The cells for the simulator are `AaaCells(2)` of `world/aaa-cells`; the wrong way round they give -3.1 V.
+part AaaHolder2 {
+    class battery
+    brief "MYOUNG BH-AAA-A1AJ020, two AAA cells in series"
+    pin 1 PLUS passive required
+    pin 2 MINUS passive required
+    rating { ambient -10C..80C }
+    source {
+        maker "MYOUNG"; mpn "BH-AAA-A1AJ020"; lcsc "C5290191"
+        cpl 0deg
+        look-for "both wires come out at the same end: minus below a spring, plus below a flat contact"
+        fitting "cut the wires after soldering; no cells in it while the board is soldered"
+        price 0.4786USD; price 0.3813USD from 10; price 0.34USD from 30
+        price 0.2773USD from 85; price 0.2542USD from 510; price 0.241USD from 1020
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/2c376764cb1499b81ff4b2d6f9e24f34.pdf"
+    }
+    // The price is an estimate.
+    accessory 1 "bead of hot-melt glue, 30 mm long, between the long side of the holder and the board, after soldering" {
+        maker "any"; mpn "hot-melt glue 1 g"; price 0.01USD; as-of "2026-12-24"
+    }
+    // Seen from above with the wires at the right end.
+    footprint "BH-AAA-2" {
+        pad 1 tht circle 3.4mm x 3.4mm at 24.1mm -6.04mm drill 2mm
+        pad 2 tht circle 3.4mm x 3.4mm at 24.1mm 6.04mm drill 2mm
+        // Below its ends the contacts may lie bare in slots; the drawing does not show the holder from below.
+        keepout 6mm x 23mm at -23mm 0mm
+        keepout 6mm x 23mm at 22mm 0mm vias
+        courtyard 53.5mm x 25.7mm
+        silk -26.1mm -12.2mm to 26.1mm -12.2mm
+        silk 26.1mm -12.2mm to 26.1mm 12.2mm
+        silk 26.1mm 12.2mm to -26.1mm 12.2mm
+        silk -26.1mm 12.2mm to -26.1mm -12.2mm
+        pin1 21.8mm -6.04mm
+    }
+    // The highest that the drawing allows; the wires as they are after cutting.
+    body 52.3mm x 24.5mm x 12.9mm leads 3.4mm color "#101010"
 }

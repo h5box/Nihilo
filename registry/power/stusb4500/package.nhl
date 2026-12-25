@@ -68,7 +68,7 @@ part Stusb4500 {
         switch empty DISCH GND ron 5ohm roff 10Mohm
     }
     behavior "stusb4500.c" { symbol stusb4500; supply VREG_2V7 on 2.4V off 2.2V }
-    // 5 C/W to the case, and the document does not say to which side.
+    // "To the case", and the document does not say to which side. 5 C/W of 37 are too few for the plastic above the chip.
     rating { theta-ja 37C/W; theta-jb 5C/W; junction -40C..145C; ambient -40C..105C; esd-hbm 3kV }
     source {
         maker "STMicroelectronics"; mpn "STUSB4500QTR"; lcsc "C2678061"

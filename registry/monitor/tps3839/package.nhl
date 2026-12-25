@@ -23,7 +23,8 @@ part Tps3839g33 {
     }
     // On again 31 mV above the threshold.
     behavior "monitor/tps3823/supervisor.c" { symbol supervisor_model; supply VDD on 3.111V off 3.08V }
-    rating { theta-ja 216.1C/W; ambient -40C..85C; esd-hbm 2kV }
+    // `theta-jb` is that to the bottom of the case, which the pad touches.
+    rating { theta-ja 216.1C/W; theta-jb 123C/W; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS3839G33DQNR"; lcsc "C128421"
         cpl 0deg

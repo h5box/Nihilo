@@ -24,7 +24,30 @@ device TestDw01a {
     d.OC -- OC -- k.G2
     k.S1 -- GND
     k.S2 -- MINUS
+    // The same the way a device has it: the terminal is its ground, and the minus of the cell lies below it.
+    net BAT2 3.7V
+    net VCC2 3.7V
+    net VM2
+    net OD2
+    net OC2
+    net LOW
+    e: Dw01a
+    m: Fs8205a
+    BAT2 -- r3: Res(100) -- VCC2 -- e.VCC
+    VCC2 -- c2: Cap(100nF) -- LOW
+    e.GND -- LOW
+    e.VM -- VM2 -- r4: Res(1k) -- GND
+    e.OD -- OD2 -- m.G1
+    e.OC -- OC2 -- m.G2
+    m.S1 -- LOW
+    m.S2 -- GND
     harness {
+        cell2: BenchCell
+        cell2.P -- BAT2
+        cell2.N -- LOW
+        load2: BenchLoad
+        load2.P -- BAT2
+        load2.N -- GND
         cell: BenchCell
         cell.P -- BAT
         cell.N -- GND
@@ -90,4 +113,16 @@ scenario empty for 800ms {
     at 400ms set charger.plugged 1
     at 500ms set cell.volts 3.0V
     expect volts OD 2.9V.. from 510ms
+}
+
+// It counts from its own GND. The cell has 0.1 ohm and the transistors twice 21 mohm: 3.27 V are left at 3 A
+// and 3.06 V at 4.5 A, until the transistor opens.
+scenario overload-below-ground for 400ms {
+    at 100ms set load2.amps 3A
+    at 200ms set load2.amps 4.5A
+    at 300ms set load2.amps 0A
+    expect volts BAT2 3.24V..3.3V from 110ms to 190ms
+    expect volts BAT2 3.02V..3.1V from 201ms to 206ms
+    expect volts BAT2 ..0.1V from 209ms to 299ms
+    expect volts BAT2 3.65V.. from 305ms
 }

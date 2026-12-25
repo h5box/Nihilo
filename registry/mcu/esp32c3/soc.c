@@ -19,6 +19,8 @@ enum {
     U_LEDC,
     U_SPI,
     U_TWAI,
+    U_DMA,
+    U_I2S,
     U_RMT,
     U_SPI1,
     U_SPI0,
@@ -33,6 +35,13 @@ static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
 
+static uint32_t assemble(const uint8_t *from, int bytes) {
+    uint32_t v = 0;
+    for (int i = 0; i < bytes; i++)
+        v |= (uint32_t)from[i] << (8 * i);
+    return v;
+}
+
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
 #include "soc/core.c"
@@ -43,6 +52,8 @@ static void watchdogs_silence(chip *c);
 #include "soc/ledc.c"
 #include "soc/spi.c"
 #include "soc/twai.c"
+#include "soc/dma.c"
+#include "soc/i2s.c"
 #include "soc/rmt.c"
 #include "soc/flash.c"
 #include "soc/adc.c"
@@ -177,6 +188,8 @@ static const unit units[UNITS] = {
     [U_LEDC] = UNIT(0x60019000, ledc_regs, ledc.r, BIT(11), "the LEDC"),
     [U_SPI] = UNIT(0x60024000, spi_regs, spi.r, BIT(6), "SPI2"),
     [U_TWAI] = UNIT(0x6002b000, twai_regs, twai.r, BIT(19), "the CAN controller"),
+    [U_DMA] = UNIT(0x6003f000, dma_regs, dma.r, SECOND | BIT(6), "GDMA"),
+    [U_I2S] = UNIT(0x6002d000, i2s_regs, i2s.r, BIT(21), "I2S"),
     [U_RMT] = UNIT(0x60016000, rmt_regs, rmt.r, BIT(9), "the RMT"),
     [U_SPI0] = UNIT(0x60003000, fill_regs, spi0, 0, "SPI0"),
     [U_SPI1] = UNIT(0x60002000, flash_regs, spi1, 0, "SPI1"),
@@ -242,6 +255,12 @@ static void unit_reset(nh_part *p, chip *c, int n) {
     case U_TWAI:
         twai_reset(p, c);
         break;
+    case U_DMA:
+        dma_reset(c);
+        break;
+    case U_I2S:
+        i2s_reset(p, c);
+        break;
     case U_SPI:
         spi_reset(p, c);
         break;
@@ -279,9 +298,9 @@ static void units_reset(nh_part *p, chip *c) {
 }
 
 static void system_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
-    if (at == SYS_RST_EN0)
+    if (at == SYS_RST_EN0 || at == SYS_RST_EN1)
         for (int n = 0; n < UNITS; n++)
-            if (units[n].enable & value & ~old)
+            if (!(units[n].enable & SECOND) == (at == SYS_RST_EN0) && units[n].enable & ~SECOND & value & ~old)
                 unit_reset(p, c, n);
     if (at - SYS_FROM_CPU < 4)
         source(c, 50 + (int)(at - SYS_FROM_CPU), value);
@@ -306,6 +325,10 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return ledc_reads(c, at);
     case U_TWAI:
         return twai_reads(c, at);
+    case U_DMA:
+        return dma_reads(c, at);
+    case U_I2S:
+        return i2s_reads(c);
     case U_SPI:
         return c->spi.r[SPI_RAW] & c->spi.r[SPI_ENA];
     case U_ADC:
@@ -356,6 +379,12 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
     case U_TWAI:
         twai_wrote(p, c, at, old, value);
         break;
+    case U_DMA:
+        dma_wrote(p, c, at, value);
+        break;
+    case U_I2S:
+        i2s_wrote(p, c, at, old, value);
+        break;
     case U_SPI:
         spi_wrote(p, c, at, old, value);
         break;
@@ -384,10 +413,12 @@ static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
         const unit *u = &units[n];
         if (addr >> 11 != u->base >> 11) /* no unit here has more than 2 KiB of registers */
             continue;
-        if (u->enable & ~c->system[SYS_CLK_EN0])
-            nh_fault(p, "%s is used while its clock is off (SYSTEM_PERIP_CLK_EN0_REG)", u->name);
-        else if (u->enable & c->system[SYS_RST_EN0])
-            nh_fault(p, "%s is used while it is held in reset (SYSTEM_PERIP_RST_EN0_REG)", u->name);
+        int second = u->enable & SECOND ? 1 : 0;
+        uint32_t bit = u->enable & ~SECOND;
+        if (bit & ~c->system[SYS_CLK_EN0 + second])
+            nh_fault(p, "%s is used while its clock is off (SYSTEM_PERIP_CLK_EN%d_REG)", u->name, second);
+        else if (bit & c->system[SYS_RST_EN0 + second])
+            nh_fault(p, "%s is used while it is held in reset (SYSTEM_PERIP_RST_EN%d_REG)", u->name, second);
         else if (bytes != 4)
             nh_fault(p, "%s is modelled for accesses of whole words only", u->name);
         else
@@ -444,13 +475,6 @@ static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int b
 }
 
 /* ------------------------------------------------------------------ buses */
-
-static uint32_t assemble(const uint8_t *from, int bytes) {
-    uint32_t v = 0;
-    for (int i = 0; i < bytes; i++)
-        v |= (uint32_t)from[i] << (8 * i);
-    return v;
-}
 
 /* The memory at an address, or NULL. */
 static uint8_t *memory(chip *c, uint32_t addr, int bytes) {
@@ -589,6 +613,8 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         usb_heard(p, c, m);
     else if (port == CAN_PORT)
         twai_heard(p, c, m);
+    else if (port == I2S_PORT)
+        i2s_heard(p, c, m);
     else if (port >= UART_PORT)
         uart_heard(c, port - UART_PORT, m);
     else
@@ -603,6 +629,8 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     begin(p, c);
     if (port == CAN_PORT)
         twai_sent(p, c, m, good);
+    else if (port == I2S_PORT)
+        i2s_sent(p, c);
     else if (port >= UART_PORT)
         uart_sent(p, c, port - UART_PORT, m);
     else

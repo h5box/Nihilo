@@ -53,6 +53,7 @@ part Ip2326 {
     need decoupling BST to LX 100nF within 5mm
     need decoupling VSYS 22uF within 3mm
     need decoupling VOUT 10uF within 3mm
+    need decoupling BST to LX 100nF within 3mm
     model {
         bridge stage VSYS HALF PGND hertz 500kHz ron_high 59mohm ron_low 59mohm vf 0.7V on 0
         // Part of both switches: what flows through it is the current of the coil.
@@ -73,7 +74,7 @@ part Ip2326 {
         switch lower VBATM VBAT_GND ron 2ohm roff 1e9ohm
     }
     behavior "ip2326.c" { symbol ip2326; supply VIN on 4V off 3.7V }
-    // The document says nothing about the way to the pad: 10 C/W is an estimate, on the bad side of cases like this.
+    // The sheet does not say how the heat gets to the pad below: 10 C/W is an estimate.
     rating { amps 1.5A; theta-ja 60C/W; theta-jb 10C/W; junction -40C..150C; esd-hbm 4kV }
     source {
         maker "Injoinic"; mpn "IP2326"; lcsc "C2832094"

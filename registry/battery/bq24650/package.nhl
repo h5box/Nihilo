@@ -42,6 +42,7 @@ part Bq24650 {
     need decoupling VCC 1uF within 3mm
     need decoupling VREF 1uF within 3mm
     need decoupling REGN 1uF within 3mm
+    need decoupling BTST to PH 100nF within 3mm
     model {
         switch h_up BTST HIDRV ron 3.3ohm roff 1e8ohm
         switch h_down HIDRV PH ron 1ohm roff 1e8ohm closed 1

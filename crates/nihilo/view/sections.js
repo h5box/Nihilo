@@ -478,6 +478,7 @@ function eventText(e, path) {
   const to = () => el("span", null, space(), e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
   if (e.do === "ambient") return [say("event_room", { value: num(`${path}.celsius`, "celsius"), time }), to()];
   if (e.do === "send") return [say("event_send", { part, text: quote(`${path}.text`) }), to()];
+  if (e.do === "hang") return [say("event_hang", { part }), to()];
   // A finger, a plug: things that are one way or the other.
   const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
   if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
@@ -834,7 +835,7 @@ function emissionsView() {
 // Attacks
 
 // From best to worst.
-const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", stuck: "warning", damaged: "bad" };
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", shifted: "warning", stuck: "warning", damaged: "bad" };
 
 /** The kinds of attacks that have a name in words, those first that need the least
  *  explanation. */

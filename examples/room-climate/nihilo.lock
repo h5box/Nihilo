@@ -2,7 +2,7 @@
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -10,11 +10,11 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "2028e9c33875d6813d3246a8744a40cd6c399f01a6e665872939eefbfe422efb"
+sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "323d1d7ae7b72148dc532b7ed788636a62036482d6e673d2061892e5bea4e1df"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "28176c5d14b91e4c4a260d1d6a2b2facc4ddd10eccee3ae613888cb10215a7d0"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "3e37d813fc9a02fbf95e6ffbb921be48ea4ca13da7e31f2eacfcc613f4c2c1ef"
+sha256 = "24a0abd0e042e9ed41076acab31e7e74167817851ac9b0a27d93f64e7fdc2995"
 
 [packages."world/usb-host"]
 version = "1.0.0"

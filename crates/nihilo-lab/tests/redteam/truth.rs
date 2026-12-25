@@ -55,6 +55,20 @@ fn extremes(d: &Design, a: &AttackResult, net: &str, when: std::ops::Range<f64>)
     then.fold((f64::INFINITY, f64::NEG_INFINITY), |(low, high), v| (low.min(v), high.max(v)))
 }
 
+/// Without a clamp nearly all of the spark lies across the resistor behind the contact, a chip for 75 V.
+/// The contact is a capacitor of 150 pF with 330 ohms, so 4.7 k in front of a protected pin get 8 kV less 330 / 5030.
+#[test]
+fn a_resistor_that_nobody_has_tested() {
+    let told = |changes: &'static [(&'static str, &'static str)]| {
+        let (_, a) = single(&Case { hardware: HEALTHY, changes, defines: &[] }, "esd +8kV on link.P3 at rest");
+        a.findings.into_iter().find(|f| f.code == "R020" && f.subject == ["rrx"])
+    };
+    let f = told(&[("link.P3 -- trx: Smf5v0a -- GND", "")]).expect("nobody says it");
+    assert_eq!(f.severity, Severity::Note);
+    assert_near("across the resistor", f.data["volts"].as_f64().unwrap(), 8e3 * 4700.0 / 5030.0, 0.05);
+    assert!(told(&[]).is_none());
+}
+
 /// From 12 V the same swing goes beyond what a capacitor for 16 V bears by several volts.
 #[test]
 fn a_plug_under_more_voltage() {

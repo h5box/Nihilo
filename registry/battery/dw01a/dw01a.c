@@ -44,7 +44,8 @@ static void power(nh_part *p, void *state, bool on) {
 
 static void wake(nh_part *p, void *state) {
     guard *g = state, before = *g;
-    double cell = nh_volts(p, PIN_VCC), vm = nh_volts(p, PIN_VM), more = nh_stimulus(p, STIM_DEVIATION);
+    double low = nh_volts(p, PIN_GND), cell = nh_volts(p, PIN_VCC) - low, vm = nh_volts(p, PIN_VM) - low,
+           more = nh_stimulus(p, STIM_DEVIATION);
     if (lasts(&g->full_for, cell > FULL + FULL_SPREAD * more, FULL_LATE))
         g->full = true;
     else if (cell < FULL_OVER + FULL_SPREAD * more)

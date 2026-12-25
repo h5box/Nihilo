@@ -214,11 +214,12 @@ typedef struct nh_firmware {
                              reaches static data" */
     /* Executes until the budget is used up or the core sleeps. */
     void (*run)(nh_part *p, void *state);
-    uint32_t stack;      /* the number of the stack pointer in x[] */
-    size_t cache;        /* the size of its NH_CACHE, 0 if the chip has none */
-    uint32_t image_size; /* so many bytes of the flash are the image, and never change */
-    uint32_t pages;      /* and so many NH_PAGE_BYTES of the others can */
-    size_t data_cache;   /* the size of the second NH_CACHE, 0 if the chip has none */
+    uint32_t stack;               /* the number of the stack pointer in x[] */
+    size_t cache;                 /* the size of its NH_CACHE, 0 if the chip has none */
+    uint32_t image_size;          /* so many bytes of the flash are the image, and never change */
+    uint32_t pages;               /* and so many NH_PAGE_BYTES of the others can */
+    size_t data_cache;            /* the size of the second NH_CACHE, 0 if the chip has none */
+    uint8_t *(*ram)(void *state); /* <soc>_ram() */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;

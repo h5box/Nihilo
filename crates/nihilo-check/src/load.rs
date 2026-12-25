@@ -58,10 +58,10 @@ struct Path {
     volts: f64,
     ohms: f64,
     pin: Option<PinRef>,
-    /// So many transistors have to conduct at once.
-    transistors: usize,
     /// The chip whose own switch it leads through, the one next to the source.
     switch: Option<PartId>,
+    /// So many transistors have to conduct at once.
+    transistors: usize,
 }
 
 /// What a pin carries as long as it is high or low: from its own level to a supply or to ground.
@@ -114,14 +114,14 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
-        return vec![Path { volts: v, ohms: 0.0, pin: None, transistors: 0, switch: None }];
+        return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None, transistors: 0 }];
     }
     let mut out = Vec::new();
     for (r, pin, role) in f.digital(net) {
         let drives = role == Role::Drives || (role == Role::Sinks && !high);
         if let (true, Some(v)) = (drives, f.cell_volts(r)) {
             let ohms = pin.drive_ohms.unwrap_or(DRIVE_OHMS);
-            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), transistors: 0, switch: None });
+            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), switch: None, transistors: 0 });
         }
     }
     if depth == 0 {
@@ -138,10 +138,10 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
             ElementKind::Nmos | ElementKind::Pmos => w.element.params["rds"],
             _ => continue,
         };
-        let one = usize::from(matches!(w.element.kind, ElementKind::Nmos | ElementKind::Pmos));
         let switch = (w.element.kind == ElementKind::Switch).then_some(w.part);
+        let one = usize::from(matches!(w.element.kind, ElementKind::Nmos | ElementKind::Pmos));
         let behind = sources(f, w.to, high, w.part, depth - 1).into_iter();
-        out.extend(behind.map(|p| Path { ohms: p.ohms + ohms, transistors: p.transistors + one, switch: p.switch.or(switch), ..p }));
+        out.extend(behind.map(|p| Path { ohms: p.ohms + ohms, switch: p.switch.or(switch), transistors: p.transistors + one, ..p }));
     }
     out
 }
@@ -432,17 +432,25 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     }
 }
 
+/// The largest voltage between two supplies of the device; without any, nothing is known.
+fn most_volts(f: &Facts) -> f64 {
+    let told = || f.d.nets.iter().filter_map(|n| n.volts);
+    if told().next().is_none() {
+        return f64::INFINITY;
+    }
+    told().fold(0.0, f64::max) - told().fold(0.0, f64::min)
+}
+
 /// What a resistor turns into heat as long as whatever is in series with it conducts.
 /// It may do so for moments only, and nobody knows that here.
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
-    // What is said of a net holds for everything in it.
-    // A capacitor behind it lets that through for moments only, an input next to nothing.
-    let said = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
-    let highest = f.d.nets.iter().filter_map(|n| n.volts.or(n.class.peak_volts)).fold(0.0, f64::max);
-    // Where it would take more than half of the supply for itself, the word is about another branch of the net.
-    let is_meant = |i: f64| highest <= 0.0 || i * ohms <= 0.5 * highest;
-    if let Some(i) = said.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
+    // What is said of a net holds for everything in it, but where a part would take more than half of the highest supply
+    // for itself, the word is about another branch. A capacitor behind it lets that through for moments only, an input
+    // next to nothing.
+    let told = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
+    let is_meant = |i: f64| i * ohms <= 0.5 * most_volts(f);
+    if let Some(i) = told.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
             let text = format!("{} dissipates {most} with the {} of its net, its rating is {max}", f.path(id), amps(i));
@@ -589,6 +597,11 @@ fn limited(f: &Facts, id: PartId, out: &mut Diags) {
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    if let Some(Node::Pin(pin)) = e.nodes.get(1)
+        && f.d.def(id).passes_on(*pin, e.params["volts"])
+    {
+        return;
+    }
     let set = e.params["volts"];
     let at = |net: NetId| f.d.parts[id].pins.iter().position(|n| *n == Some(net)).and_then(|i| f.d.def(id).pins[i].operating);
     let makes = at(output);

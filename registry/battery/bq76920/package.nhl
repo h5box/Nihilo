@@ -38,6 +38,7 @@ part Bq76920 {
     need decoupling REGSRC 1uF within 10mm
     need decoupling REGOUT 1uF within 10mm
     need decoupling BAT 1uF within 10mm
+    need decoupling CAP1 1uF within 5mm
     // What one piece differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: reads every cell 10 mV too high, as much as is typical at 25 C"
     stimulus upset 0 0..1 "1: a transient has upset the chip: DEVICE_XREADY"

@@ -44,7 +44,7 @@ part Mcp73831 {
         pad 3 rect 1.1mm x 0.6mm at -1.4mm -0.95mm
         pad 4 rect 1.1mm x 0.6mm at 1.4mm -0.95mm
         pad 5 rect 1.1mm x 0.6mm at 1.4mm 0.95mm
-        pin1 -2.25mm 1.45mm
+        pin1 -2.25mm 1.5mm
     }
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }
