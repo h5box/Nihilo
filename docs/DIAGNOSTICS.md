@@ -652,6 +652,10 @@ which nobody buys. With one of them it is bought and paid for like all others.
 
 The ambient range in `limits` exceeds what the part is rated for.
 
+As a warning it is about a part that the compiler has added, a capacitor beside a supply pin: the board is
+warmer than the air around the device, 25 K are reckoned with, and it bears less than that. Where the
+catalog has one that bears it, that one is taken, for parts of your own as well unless you name the number.
+
 ### C043 - The parts cost too much
 
 The bill of materials alone is above `limits { cost .. }`, at the prices for the

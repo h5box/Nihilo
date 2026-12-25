@@ -1168,6 +1168,10 @@ pub struct Limits {
     pub board_c: Option<f64>,
 }
 
+/// How much warmer than the air of the device it may be around a part, for the choice between two that
+/// do the same. Only the map of the heat knows it better, and that comes last.
+pub const BOARD_WARMS_K: f64 = 25.0;
+
 impl Default for Limits {
     fn default() -> Self {
         Limits {

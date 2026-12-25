@@ -1940,7 +1940,7 @@ impl PartTemplate {
                     .at(at)
                     .help(format!("add a column `{}` to the catalog", p.name)));
             }
-            let i = self.pick(&env, at)?;
+            let i = self.pick(&env, minimums.get("ambient").copied(), at)?;
             let row = &self.catalog.rows[i];
             picked = Some(i);
             for (k, v) in row {
@@ -1985,8 +1985,9 @@ impl PartTemplate {
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
-    /// maker, stocked on the assembly line, cheap - in this order.
-    fn pick(&self, env: &Row, at: &Span) -> Result<usize, Diag> {
+    /// maker, stocked on the assembly line, cheap - in this order. Before all that comes whether it
+    /// bears `hot` around it, in °C. If none does, those that bear the most are left, and `check` judges it.
+    fn pick(&self, env: &Row, hot: Option<f64>, at: &Span) -> Result<usize, Diag> {
         let at_least = |k: &str| self.params.iter().any(|p| p.name == k && p.at_least);
         let fits = |row: &Row| {
             env.iter().filter(|(k, _)| self.catalog.columns.contains(k)).all(|(k, wanted)| match (row.get(k), wanted) {
@@ -2003,9 +2004,14 @@ impl PartTemplate {
         };
         let aged = |r: &Row| matches!(r.get("lifecycle"), Some(ParamValue::Text(t)) if t != "active");
         let stocked = |r: &Row| matches!(r.get("basic"), Some(ParamValue::Num(q)) if q.value != 0.0);
-        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(_, a), (_, b)| {
+        // How far it falls short.
+        let too_hot = |i: usize| {
+            let bears = self.variants.get(i).and_then(|def| def.ratings.ambient_c);
+            hot.zip(bears).map_or(0.0, |(hot, bears)| (hot - bears.max).max(0.0))
+        };
+        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(i, a), (j, b)| {
             let class = |r: &Row| (aged(r), !stocked(r));
-            class(a).cmp(&class(b)).then(price(a).total_cmp(&price(b)))
+            too_hot(*i).total_cmp(&too_hot(*j)).then(class(a).cmp(&class(b))).then(price(a).total_cmp(&price(b)))
         });
         best.map(|(i, _)| i).ok_or_else(|| {
             let wanted: Vec<String> = env

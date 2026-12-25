@@ -697,6 +697,31 @@ fn a_capacitor_bears_what_its_ceramic_does() {
     }
 }
 
+/// The board is warmer than the air around the device, so what is chosen for a device bears more than that air.
+#[test]
+fn a_capacitor_is_chosen_for_the_heat_around_it() {
+    let chosen = |limits: &str| {
+        let mut project = Project { registry: registry(), ..Project::detached() };
+        let source = format!(
+            "use passive\nuse power/ap2112k\ndevice Warm {{\nnet VIN 5V\nnet V3 3.3V\nnet GND ground\nldo: Ap2112k33\nldo.VIN -- VIN\nldo.EN -- VIN\nldo.GND -- GND\nldo.VOUT -- V3\nboard {{ size 50mm x 50mm }}\n{limits}\n}}"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let added: Vec<f64> =
+            (0..d.parts.len()).filter(|&p| d.def(p).name == "Cap").map(|p| d.def(p).ratings.ambient_c.unwrap().max).collect();
+        assert!(!added.is_empty());
+        let warned = nihilo_check::check(&d).0.iter().any(|x| x.code == "C042");
+        (added.iter().copied().fold(f64::INFINITY, f64::min), warned)
+    };
+    // Without a word the device is at 40 C at most, and what is cheapest will do.
+    assert_eq!(chosen(""), (85.0, false));
+    assert_eq!(chosen("limits { ambient 0C..60C }"), (85.0, false));
+    assert_eq!(chosen("limits { ambient 0C..70C }"), (125.0, false));
+    // Nothing here bears 135 C.
+    assert_eq!(chosen("limits { ambient 0C..110C }"), (125.0, true));
+}
+
 /// What programs write into files that we may not pass on.
 const MARKS: &[&str] = &[
     "(kicad_",

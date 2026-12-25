@@ -51,6 +51,17 @@ pub fn check(f: &Facts, out: &mut Diags) {
                     )
                     .help("choose a wider temperature grade or narrow `ambient` in `limits`"),
                 );
+            } else if p.inferred.is_some() && a.max + BOARD_WARMS_K > r.max {
+                // Nobody has chosen it, so nobody has looked.
+                let text = format!(
+                    "{}, which was added, bears {}: with {} around the device {:.0} K are left for what the board warms",
+                    p.path,
+                    format_si(r.max, Unit::Celsius),
+                    format_si(a.max, Unit::Celsius),
+                    r.max - a.max,
+                );
+                let help = "the catalog has none that bears more: keep what gets warm away from it, or narrow `ambient` in `limits`";
+                out.push(f.about(Diag::warning("C042", text), id).help(help));
             }
         }
     }
