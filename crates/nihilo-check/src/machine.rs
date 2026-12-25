@@ -878,7 +878,7 @@ fn lets_go(m: &Machine, out: &mut Diags) {
                 format!("joint {} says `safe {word}`, and {} takes {chip}.{pin} away, so nothing {does}: it turns freely", j.name, s.name);
             let help = "`safe coast` says what happens; `sim` shows how far and how hard it falls. To brake after the stop, short the motor with \
                         a relay that closes without current, or put a brake on the shaft that a spring closes: `safe brake`";
-            out.push(Diag::warning("J028", text).at_opt(j.origin.as_ref()).about(&j.name).about(&s.name).help(help));
+            out.push(Diag::warning("J029", text).at_opt(j.origin.as_ref()).about(&j.name).about(&s.name).help(help));
         }
     }
 }

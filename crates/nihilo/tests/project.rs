@@ -1336,7 +1336,7 @@ fn a_machine_is_played_as_a_whole() {
     change("    pose pivot 10deg\n", "    pose pivot 10deg\n    at 2.5s block pivot\n");
     assert!(codes(&nihilo(&dir.0, &["sim", "falls"])).is_empty());
     change("    at 200ms press tip/touch for 100ms\n", "    at 200ms press tip/touch for 100ms\n    at 300ms block pivot\n");
-    assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S032"]);
+    assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S038"]);
     change("    at 300ms block pivot\n", "");
 
     // A scenario says itself what it cut.

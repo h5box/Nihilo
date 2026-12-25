@@ -223,6 +223,8 @@ the parts on a shaft say about where they are.
 The proof of a stop is about a drawing and is no certificate: docs/DIAGNOSTICS.md, J021, lists what is never looked at, and
 J024 where neither yes nor no is proved. How
 long a net takes to fall is seen only where a scenario presses the button (J023), with the parts as they are drawn and no fault.
+J020 shows one way to the net, the first that it finds, and that need not be the one that somebody has just opened. `block/stop-two-channels`
+with one channel only is refused, though it is right: no package says that the LM74502 holds its gate at the source while EN is low.
 The proof counts every single failure of a part, a wire and an insulation: with three motor boards that takes about two minutes on
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the

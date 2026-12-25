@@ -368,5 +368,5 @@ fn machines_of_another_reader() {
         }
     });
     let wrong = wrong.into_inner().unwrap();
-    assert!(wrong.is_empty() && all.len() == 61, "{wrong:#?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 68, "{wrong:#?} of {}", all.len());
 }

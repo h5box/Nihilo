@@ -103,7 +103,7 @@ impl Check {
             "links": m.links.len(),
             "joints": m.joints.iter().map(|j| &j.name).collect::<Vec<_>>(),
             "cables": m.cables.iter().map(|c| &c.name).collect::<Vec<_>>(),
-            "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).sum::<f64>(),
+            "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b),
         });
         let numbers = nihilo_check::numbers(m);
         result["feeds"] =
@@ -190,7 +190,7 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
     all.extend(
         [(m.links.len(), "link"), (m.joints.len(), "joint"), (m.cables.len(), "cable"), (m.stops.len(), "stop")].map(|(n, w)| count(n, w)),
     );
-    let kg: f64 = (0..m.links.len()).map(|l| m.mass(l).kg).sum();
+    let kg = (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b);
     let mut s = format!("{} {}: {}, {kg:.3} kg\n", m.name, m.version, all.join(", "));
     for u in m.units.iter() {
         let on = u.mount.as_ref().map(|(l, _)| format!(" on {}", m.links[*l].name)).unwrap_or_default();

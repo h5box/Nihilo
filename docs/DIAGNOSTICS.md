@@ -955,8 +955,6 @@ no certificate: somebody who knows safety still has to look at the machine. Neve
 - the voltage lost in the wires between boards, but for the sentence about grounds below;
 - a jumper, a test clip or a foreign plug on contacts that the drawing leaves open, and solder where it does not belong;
 - a contact that welds, a part that ages or breaks: the help says which ones matter, and two failures at once are not looked at;
-- that two pins beside each other or two wires of a plug touch: a stop with two ways that hang on one wire has one, and the proof does
-  not tell;
 - water, dust, sparks, heat, lightning, radio and what comes through the air from one trace to the next;
 - numbers in a package or a source that are wrong.
 
@@ -964,11 +962,16 @@ The help lists all that keeps the net alive if it fails alone:
 contacts that stay closed, transistors, resistors that break, diodes and capacitors that become a wire, chips ("and its supply": also if only that is
 gone, for example because a capacitor beside the chip has become a wire), wires and plugs of cables that open, and the insulation between two wires beside each other.
 
+"Solder between two pins that lie beside each other ends it as well" names pairs of pins of chips, transistors and plugs whose pads are at
+most 1 mm apart, where one of the two has another voltage because the button is pressed. A stop with two ways that both hang on one wire
+is found out here. Each pair of nets is named once, at the first part that has it. It is a hint for whoever lays out the board and
+whoever looks at the finished one, and changes nothing about the proof: a resistor in the line, another order of the pins or a net in
+between takes a pair off the list.
+
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
 sets gives no more than a tenth above what its net is named for, that a switching regulator keeps its net, that the supply of a
 chip that holds something is there, that nothing is put into a plug or on a row of pins that is empty in this machine and joined
-with what is cut, that a fuse, a shunt, a bead or a diode in the line of a supply never carries more than five times the current that it is made for,
-that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
+with what is cut, that a resistor of at most 0.1 ohm to ground never bears more than a hundred times its power, and that the
 grounds of two boards differ by less than so much where one holds a gate of the other: 7 A in 10 m of
 0.75 mm2 are 1.6 V, and open a transistor.
 
@@ -978,7 +981,15 @@ if after the stop no pin of a controller can tell the regulators and transistors
 less than a few ohms. While X falls it is for some milliseconds in between, and a chip below the lowest supply of its datasheet
 does what it likes.
 
-The simulator is a second witness: J021 says which scenario presses the button, and there the nets are measured (J023).
+A chip holds a net only while it has a supply. That counts as there if it comes from a supply outside through wires, a few ohms, diodes
+forwards, regulators that nothing turns off and transistors that are surely on. Behind diodes at least two thirds
+have to be left, and as much as the packages of the chips ask for. What only may be a diode, and one that has to break down, feed nothing.
+Everything that firmware can turn on counts as turned on. If that takes more than the `amps` of a supply outside, or more than five times
+what a fuse, a shunt, a bead or a diode in the line is made for, the stop is proved twice: with this supply or this part as it is, and once it
+gives nothing any more; J021 says "X gives its volts or nothing". What lies between the two, a supply that sags and still
+gives something, is not looked at, and neither is which single part matters while it gives nothing.
+
+This is a proof on paper. Where the simulator shows that a net stays alive (J023) the simulator is right. J021 says which scenario presses the button, and there the nets are measured (J023).
 
 ### J022 - A stop that takes nothing away
 
@@ -1066,7 +1077,7 @@ joint a smaller `range`, take another way, or make a link shorter. A table is a 
 - "Not judged" as a note: solids that stand in each other while all joints are at rest, and links of which nobody says what shape they have.
 - As a warning: something moves more than 5 mm from one recorded moment to the next, and nobody knows its way in between.
 
-### J028 - A joint that is to brake, and a stop that takes the brake away
+### J029 - A joint that is to brake, and a stop that takes the brake away
 
 `safe damp` says that the shorted windings of the motor slow the joint down, and `safe hold` that its drive holds it. Both take a driver that is
 awake: a stop whose `cuts` names an input or the supply of that driver opens all its transistors, and the joint turns freely, an arm down
@@ -1312,12 +1323,6 @@ same. The message names the first moments and the last one. A scenario that trie
 `expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
 warning. A supervisor beside the controller that pulls its reset pin is not counted.
 
-### S032 - What was held had not moved
-
-A scenario blocks a joint or presses a stop, and until then the joint, or everything that has a drive, stood still. What it expects after that,
-such as `expect rest`, holds without any merit of the machine. Often the motion began later than the scenario believes, or not at all:
-an `expect speed` or `expect angle` before that moment tells. If the machine is to be held before it starts, nothing is wrong.
-
 ### S025 - A pin tells less apart than the simulation knows of its net
 
 The package of a converter says with `resolution` how small a difference it tells apart, and its net is solved
@@ -1384,6 +1389,12 @@ held it did so between the two guaranteed levels. After a reset most pins of a c
 of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
+
+### S038 - What was held had not moved
+
+A scenario blocks a joint or presses a stop, and until then the joint, or everything that has a drive, stood still. What it expects after that,
+such as `expect rest`, holds without any merit of the machine. Often the motion began later than the scenario believes, or not at all:
+an `expect speed` or `expect angle` before that moment tells. If the machine is to be held before it starts, nothing is wrong.
 
 ## Layout, enclosure, physics
 

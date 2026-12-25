@@ -378,9 +378,9 @@ fn a_stop_that_takes_the_brake_away() {
              u: Drive {{ on base }}\nstop halt {{ press u/stop; cuts u/{cut} ..0.4V; within 50ms }}\n}}\n"
         );
         let found = found_in(name, &format!("{PARTS}{bridge}"), &[("drive", &board(more))], &machine);
-        told(found.into_iter().filter(|d| d.code == "J028").collect())
+        told(found.into_iter().filter(|d| d.code == "J029").collect())
     };
-    let free = "J028 joint turn says `safe damp`, and halt takes u/d.EN away, so nothing slows it down: it turns freely";
+    let free = "J029 joint turn says `safe damp`, and halt takes u/d.EN away, so nothing slows it down: it turns freely";
     assert_eq!(said("damp", "damp", "EN", ""), [free]);
     assert_eq!(said("hold", "hold", "EN", ""), [free.replace("damp", "hold").replace("slows it down", "holds it")]);
     assert_eq!(said("coast", "coast", "EN", ""), [""; 0]);

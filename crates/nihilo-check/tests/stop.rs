@@ -111,7 +111,7 @@ fn said_with(name: &str, uses: &str, circuit: &str, button: &str, cable: &str, m
     let [d] = &stops[..] else { panic!("{stops:#?}") };
     let help = d.help.as_deref().unwrap_or("");
     // What is said of every proof is no matter of these tests, but that it is said.
-    let never = "; what is never looked at stands in docs/DIAGNOSTICS.md, and somebody who knows safety has to look at it";
+    let never = "; where `nihilo sim` shows something else (J023), believe that; what is never looked at stands in docs/DIAGNOSTICS.md, and somebody who knows safety has to look at it";
     let help = if d.code == "J021" { help.strip_suffix(never).unwrap_or_else(|| panic!("{help}")) } else { help };
     format!("{} {}; {help}", d.code, d.message)
 }
@@ -143,7 +143,7 @@ fn a_transistor_that_the_button_turns_off() {
     let good = alone("rail", &format!("{RAIL}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D"));
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does"
+        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: D and G of b/q1"
     );
     // The controller sees the button and is trusted to do something.
     let trusting = alone("trusting", &format!("{RAIL}q1.G -- q2.D\nstop: No\nmcu.in(stop) -- stop -- GND"));
@@ -189,7 +189,8 @@ fn a_button_at_the_end_of_a_cable() {
     assert_eq!(
         good,
         "J021 halt cuts b/OUT as long as p/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of p/stop, b/q1, b/r1, \
-         the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does"
+         the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does; \
+         solder between two pins that lie beside each other ends it as well: A and B of b/j, D and G of b/q1"
     );
 }
 
@@ -341,7 +342,7 @@ fn a_gate_that_takes_the_enable_away() {
     };
     let good = gate("gate", "LINE -- r: Res(10k) -- GND");
     // Without its supply the chip lifts nothing either.
-    let rests = "this rests on the contacts of b/stop, b/u, b/r; if one of them fails, the stop does";
+    let rests = "this rests on the contacts of b/stop, b/u, b/r; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: A and B of b/u, Y and VCC of b/u";
     assert_eq!(
         good,
         format!(
@@ -408,7 +409,7 @@ fn two_inverters_before_the_gate() {
     let pair = |name: &str, more: &str| alone(name, &format!("{line}{more}"));
     let hold = "LINE -- r: Res(10k) -- GND\nw.VCC -- V3\n";
     let good = pair("inverters", hold);
-    let rests = "this rests on the contacts of b/stop, b/u, b/w, b/r; if one of them fails, the stop does";
+    let rests = "this rests on the contacts of b/stop, b/u, b/w, b/r; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: G and Y of b/u, Y and VCC of b/w";
     assert_eq!(
         good,
         format!(
@@ -509,7 +510,7 @@ fn machines_of_another_reader() {
             wrong.push(name.into_owned());
         }
     }
-    assert!(wrong.is_empty() && all.len() == 61, "{wrong:?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 68, "{wrong:?} of {}", all.len());
 }
 
 /// Cutting a net that never has a voltage is no stop.
@@ -833,12 +834,23 @@ fn a_supply_that_goes_with_the_stop() {
              reg: Tlv70233\nreg.GND -- GND\nreg.IN -- LET\nreg.EN -- LET\nreg.OUT -- V4\n\
              u: And\nu.VCC -- V4\nu.G -- GND\nmcu.out(on) -- u.A\nu.B -- LINE\nu.Y -- OUT\nV4 -- p: Res(10k) -- OUT\n{more}"
         );
+        // With two inverters between the line and the gate.
+        let chain = "net M\nnet N\nn1: Not\nn1.VCC -- V4\nn1.G -- GND\nn1.A -- LINE\nn1.Y -- M\nn2: Not\nn2.VCC -- V4\nn2.G -- GND\nn2.A -- M\nn2.Y -- N\nu.B -- N";
+        let circuit = if name == "rail-chain" { circuit.replace("u.B -- LINE", chain) } else { circuit };
         said_with(name, uses, &circuit, "b/stop", "", "1V")
     };
     let board = |name: &str, more: &str| board_with(name, "LET", more);
     let good = board("rail-line", "LINE -- h.EN_UVLO");
     assert!(good.starts_with("J021") && good.contains("b/u and its supply"), "{good}");
     assert!(good.contains("b/V4 is either high enough for the chips on it or gone, whatever leaks into it"), "{good}");
+    // Without V4 the inverters say nothing to the gate, and the gate nothing to the net. With it the proof rests on all three.
+    let good = board("rail-chain", "LINE -- h.EN_UVLO");
+    for part in ["b/n1", "b/n2", "b/u"] {
+        assert!(
+            good.starts_with("J021") && good.contains(&format!("{part}{}", if part == "b/n1" { "" } else { " and its supply" })),
+            "{part}: {good}"
+        );
+    }
     for (name, more) in [
         ("pin", "mcu.out(power) -- h.EN_UVLO"),
         ("weak-pin", "LINE -- w: Res(100k) -- h.EN_UVLO\nmcu.out(power) -- x: Res(1k) -- h.EN_UVLO"),
