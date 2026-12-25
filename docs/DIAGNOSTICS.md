@@ -1139,6 +1139,10 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+No moment may have more than the peak current. Of a rectifier whose rating has a `surge` time that is the peak of half
+a sine wave so long, and what is shorter may be higher: by the `I2√t` that makers state down to 0.1 ms, up to three times as
+high. So a diode may charge the capacitors behind it when the plug goes in.
+
 Volts count from the ground pin of the part, as in its datasheet, also where that is not the
 ground of the device: a chip that guards a cell stands on the cell's minus.
 
@@ -1817,7 +1821,9 @@ between level and threshold, the reserve that I2C asks for against noise. Slow I
 smaller pull-ups or less capacitance. Weak levels come from a load that is too strong for the
 driver, as a small pull-up is for a line that has to get low, or from parts with different
 supplies on one net. The message names the receiver that asks for most, the help the driver
-that can do least; whether the two ever talk to each other is not looked at.
+that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays. One that moves
+slowly through what no input can tell apart, as the light of a disc that turns, has its levels before and after; whether
+an input was in doubt meanwhile and came back is `S006`.
 
 ### P005 - Radiates too much
 
@@ -1844,6 +1850,9 @@ processor that sleeps. Keep the sensor far from what gets warm and close to the 
 enclosure, leave no copper below it on either side of the board, and cut slots around it. What is
 left the firmware can take off, by as much as a finished device reads too high beside a good
 thermometer after an hour.
+
+A thermometer that is there for the heat of a part, such as the one of a heated bed or of a transistor, is told by
+`place SENSOR feels PART`. Then nothing is said, as long as that part gives off heat in some scenario.
 
 ### P008 - Copper falsifies a measured current
 
@@ -1884,7 +1893,8 @@ asks for, or dirt and moisture make a path for a current. An error lies below
 IPC-2221B for a voltage that surely occurred in a scenario: from 31 to 100 V 0.13 mm under the solder
 mask, 0.1 mm inside the board, 0.4 or 0.5 mm between pads of two parts. A warning lies below 0.3 mm
 under the mask and 0.65 mm between pads, or takes the voltage that the extremes of both nets allow:
-a boot supply that rides on its switch looks like more volts than it has.
+a boot supply that rides on its switch looks like more volts than it has. Each error stands for itself; warnings are
+one, about the worst pair, and `data.others` has the rest.
 
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
 part are as its maker made them and do not count. This is no judgement on mains voltage or on
@@ -1906,7 +1916,8 @@ The source states a current for the net (`net MOTOR 24V amps 10A`), and no scena
 What `fab` says of heat, lost volts and copper follows from the currents of the runs, so it holds for the
 small load only: ten amperes heat copper four times as much as five. Write a scenario in which
 the load is as large as it may get, two seconds long or more. The width of copper is laid out for the
-stated current either way.
+stated current either way. What leaves by a cable counts as far as the board measures it, with a shunt or a switch
+of its own; a chip in between whose model does not say what it passes on shows nothing, and then this says too little.
 
 ### P014 - A supply comes onto the board at no contact
 
@@ -2140,6 +2151,11 @@ USB or the supply allows, a contact that bounces as long as its package says, a 
 end of its range: all this is everyday life, and a promise was broken meanwhile. The message
 has what was expected and what was seen.
 
+`played from 14.3s on` tells when the scenario began that broke it, counted from the first moment of the supply. An attack
+plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
+where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
+from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for
 the CH32V003 up to 1.3 s in a minute: let the scenario look that much earlier and later.
@@ -2148,8 +2164,8 @@ What a device does on purpose when its sensor reads far more than usual is no fa
 scenario that sets the sensor so far and tells what comes of it: promises that break there do
 not count in the attacks on this sensor. One kind counts all the same: the voltage of a net that
 the source declares as a supply (`net VOUT 5V`) has to hold whatever a sensor reads. If the
-device may switch that output off, promise something else about it, such as the voltage at the
-gate of the transistor that switches it.
+device may switch that output off, as an emergency stop does with the supply of a motor, let the scenario that does so
+say it, `expect volts VMOTOR ..1V from 200ms`: then it need not stay.
 
 ### R006 - An attack brings an input to a level nobody guarantees
 
@@ -2159,8 +2175,8 @@ once each way; that alone is not told.
 
 ### R007 - An attack could not be simulated
 
-The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
-supply of the harness without a source whose voltage could be changed. The device has not
+The simulator gave up, for the reason given, or the attack has nothing to take hold of: a part of the harness with
+several outputs, none of which is a source whose voltage could be changed. The device has not
 survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
 days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V. "This takes too long" where a supply is plugged in
 under voltage comes of a converter that has only ceramic capacitors at its input: they and the cable make a circuit that
@@ -2173,7 +2189,7 @@ After an attack the device has to keep the promises of its own scenarios again. 
 scenario promises anything that a dead device, or one whose firmware stands still, would fail
 to do when it begins while the device is at work: there is none, or it only holds right after
 power-up. A button that switches on and off by turns is no obstacle: the presses and texts of the
-scenario are repeated behind it to get the device back. Where on and off are two buttons or two
+scenario are repeated behind it to get the device back, in their order, the other way round, and each twice in a row. Where on and off are two buttons or two
 texts, let the scenario use both. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
 
@@ -2230,7 +2246,9 @@ attack would seem to be the reason. Mend it first.
 A sensor was moved to the end of its range, and a text did not come that the scenario promises;
 the device said something else instead. A thermostat that says `ALARM` at 125 C and no longer
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
-no harm is counted. Write a scenario for this end of the range if it matters.
+no harm is counted. Write a scenario for this end of the range if it matters. The same is said of promises about
+voltages, currents, edges and lamps that do not hold there: a wheel that turns too far because its disc has wider
+slots is no harm to the device, but whoever wants 10 cm wants to know it.
 
 The same is said when the supply is another one than in the scenario and a number changed with it:
 a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
@@ -2297,6 +2315,40 @@ with the others high, high with the others low, and at 1 kHz with the others hig
 Judged are scenarios with one device that `safety` does not call accidents, and only if something is promised in this sense; a promise after `when` only in scenarios
 in which that act comes. Currents and frequencies are averages over a second, or with `within` over a hundredth of a second and less. That nothing is found does not mean that there is nothing: a
 circuit that wants a beat may need another one than 1 kHz, two pins against all others are not tried, and firmware is mad from the beginning, not in the midst of its work.
+### R022 - No scenario shows whether the device notices this
+
+A stimulus of the world outside was turned to both ends of its range in every scenario, and each promise found what it found
+before, to 1 %. That the device "stood" it says nothing: it may not have looked. If the part is there so that the device
+notices this, write a scenario in which it is at work and promise what it does then. If the stimulus is there for
+something else, all is well, so this is a note.
+
+For each stimulus ten times the length of the usual scenario is simulated at the most, or 4 s if that is more: scenarios that
+turn it themselves first, then the short ones. Those for which that was not enough are named in the message; whether they would
+have shown it nobody knows. A short scenario that promises the same is tried.
+
+### R023 - Values that no scenario goes to
+
+The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
+measures and tells is not held against it, for no scenario says what would be right: only that nothing breaks and that all is
+well afterwards. A thermometer that shows 65531 for -5 degrees passes. This note names how far the scenarios go. For
+values that the device will meet beyond that, write one that promises what it says and does there.
+A number that no piece shares with the next, how wide the slots of a disc were cut, is no event: with `differs` at the stimulus
+every promise of every scenario has to hold at both ends.
+
+### R024 - What goes on while a bus is held
+
+While a bus is held a device owes nothing, for it cannot know what its sensors would say. This tells what it does in that time: the data
+line of each I2C bus is low for a second, in the usual scenario and in those in which something else takes power, and the
+second half of that second is compared with the same device left alone.
+
+- A warning: a controller that has time to rest otherwise does nothing but wait in a loop. A sensor that is dead stays so, and then
+  this device is dead as well, however happy its watchdog is. Give up after some milliseconds, say so, go on with the rest.
+- A note, or part of that warning: a load of the harness, a motor or a servo went on with half of its power or more. A
+  fan may do that. A heater that this sensor watches may not: switch it off once nobody answers, write into `safety` what
+  has to hold then, and `nihilo faults` breaks the sensor for good and holds it against that.
+
+A load that comes on later than ten times the length of the usual scenario is not waited for.
+A core that is never at rest is not told from one that waits, and a bus of another kind is not held.
 
 ## Records of real devices
 

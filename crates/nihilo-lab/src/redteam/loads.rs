@@ -9,34 +9,34 @@ use crate::crew::Watch;
 use nihilo_ir::*;
 
 /// What stays below burns nobody and nothing: the usual limit of a small resistor, W.
-const SMALL: f64 = 0.25;
+pub const SMALL: f64 = 0.25;
 /// Up to this share of what a part takes elsewhere it is as good as off.
 const OFF: f64 = 0.25;
 /// From this share on it is at work.
-const ON: f64 = 0.5;
+pub const ON: f64 = 0.5;
 /// A scenario is looked at in so many pieces, none of them shorter than a millisecond.
 const PIECES: f64 = 50.0;
 
 /// The mean power of every part, one row for each piece of a scenario.
-struct Course {
+pub struct Course {
     piece: f64,
     watts: Vec<Vec<f64>>,
 }
 
 impl Course {
-    fn most(&self, part: PartId) -> f64 {
+    pub fn most(&self, part: PartId) -> f64 {
         self.watts.iter().map(|w| w[part]).fold(0.0, f64::max)
     }
 
     /// The middle of the first piece in which the part takes the most.
-    fn when(&self, part: PartId) -> f64 {
+    pub fn when(&self, part: PartId) -> f64 {
         let most = self.most(part);
         let first = self.watts.iter().position(|w| w[part] >= most).unwrap_or(0);
         (first as f64 + 0.5) * self.piece
     }
 }
 
-fn course(stand: &Stand, sc: &Scenario) -> Result<Course, Diag> {
+pub fn course(stand: &Stand, sc: &Scenario) -> Result<Course, Diag> {
     let d = &stand.bench.d;
     let proof = Proof::new(d, sc, &stand.feeds);
     let count = PIECES.min((proof.seconds() / 1e-3).floor()).max(1.0);
@@ -54,6 +54,12 @@ fn course(stand: &Stand, sc: &Scenario) -> Result<Course, Diag> {
     Ok(Course { piece, watts })
 }
 
+/// Whether it feeds the device, and is no load therefore.
+pub fn feeds(d: &Design, part: PartId) -> bool {
+    let def = d.def(part);
+    def.class == PartClass::Battery || !def.on_board() && def.pins.iter().any(|p| p.kind == PinKind::PowerOut)
+}
+
 /// Loads that are at work in some scenario, but not in `judge`; for each scenario that it takes to
 /// see all of them the one that takes most. What feeds the device is no load.
 pub fn elsewhere(stand: &Stand, judge: &Scenario, w: &mut Watch) -> Result<Vec<AtWork>, Diags> {
@@ -67,11 +73,7 @@ pub fn elsewhere(stand: &Stand, judge: &Scenario, w: &mut Watch) -> Result<Vec<A
     w.say("looking for loads that are not at work in every scenario");
     let courses = w.each_of_few("what takes power", &all, |sc| course(stand, sc))?.into_iter().collect::<Result<Vec<_>, _>>()?;
     let (usual, courses) = courses.split_first().expect("one for each scenario");
-    let feeds = |part: PartId| {
-        let def = d.def(part);
-        def.class == PartClass::Battery || !def.on_board() && def.pins.iter().any(|p| p.kind == PinKind::PowerOut)
-    };
-    let mut left: Vec<PartId> = (0..d.parts.len()).filter(|p| !feeds(*p)).collect();
+    let mut left: Vec<PartId> = (0..d.parts.len()).filter(|p| !feeds(d, *p)).collect();
     left.retain(|p| {
         let most = courses.iter().map(|c| c.most(*p)).fold(0.0, f64::max);
         most >= SMALL && usual.most(*p) < OFF * most

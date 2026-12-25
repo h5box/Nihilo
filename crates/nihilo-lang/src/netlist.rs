@@ -312,6 +312,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             .map(|h| match h {
                 PlacementHint::Near { part, pin, within_mm } => PlacementHint::Near { part: new_id[part], pin, within_mm },
                 PlacementHint::Away { part, at_least_mm } => PlacementHint::Away { part: new_id[part], at_least_mm },
+                PlacementHint::Feels { part } => PlacementHint::Feels { part: new_id[part] },
                 h => h,
             })
             .collect();

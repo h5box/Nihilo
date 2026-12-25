@@ -681,6 +681,7 @@ static void close(nh_part *p, driver *d) {
     for (int k = 0; k < PHASES; k++) {
         if (!d->pulses[k].mean)
             continue;
+        /* Nobody would end it later: the pulses that are missed are counted only while the chip is awake. */
         end_mean(p, d, k);
         for (int g = 2 * k; g < 2 * k + 2; g++)
             d->gates[g].on = want >> g & 1;

@@ -137,6 +137,9 @@ pub struct End {
     pub seconds: f64,
     /// Per part, as [`PartStress::avg_amps`].
     pub amps: Vec<f64>,
+    /// Per part, as [`PartStress::avg_watts`].
+    #[serde(default)]
+    pub watts: Vec<f64>,
     /// Per net.
     pub volts: Vec<f64>,
 }
@@ -194,6 +197,10 @@ pub struct PartStress {
     pub second_amps: f64,
     #[serde(default)]
     pub second_watts: f64,
+    /// Heat in the worst 20 ms or less than that, for parts that bear a surge: no shorter pulse gave more. 0 where
+    /// nobody looked.
+    #[serde(default, skip_serializing_if = "nothing")]
+    pub burst_joules: f64,
     /// Of an upper transistor: how it conducted together with the lower one below it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub together: Option<Together>,
@@ -995,6 +1002,9 @@ pub struct AttackResult {
     pub verdict: Verdict,
     /// Worst verdict that this attack may have without failing the run.
     pub tolerated: Verdict,
+    /// The scenario that judges it, where that is not the one that judges most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged_by: Option<String>,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
     /// When it begins, seconds after the supply came for the first time.
