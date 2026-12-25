@@ -82,6 +82,7 @@ typedef struct host {
     int fetched;                             /* packets of data in this frame */
     bool toggle_in, toggle_out, in_rests;    /* in_rests: nothing more in this frame */
     int lines;                               /* that it was told */
+    bool away;                               /* no cable, and nothing pulls the wires down */
     bool held;                               /* it was sent into its loader and not yet restarted */
 
     uint8_t typed[TYPED];
@@ -160,6 +161,11 @@ static bool wants_sleep(nh_part *p) {
 
 static void look(nh_part *p, host *h) {
     bool plugged = nh_stimulus(p, STIM_CONNECTED) >= 0.5;
+    if (plugged == h->away) {
+        h->away = !plugged;
+        nh_tune(p, ELEM_RDP_OHMS, plugged ? 15e3 : 1e9);
+        nh_tune(p, ELEM_RDM_OHMS, plugged ? 15e3 : 1e9);
+    }
     bool there = plugged && (nh_level(p, PIN_DP) || nh_level(p, PIN_DM));
     if ((h->phase == RESETTING || h->phase == RESUMING) && plugged)
         return;

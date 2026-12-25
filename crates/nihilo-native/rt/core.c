@@ -1276,6 +1276,16 @@ bool nh_level(nh_part *p, int pin) {
     return p->on && nh_circuit_level(nh_circuit_at(device_of(p)), n);
 }
 
+bool nh_wired(const nh_part *p, int pin) {
+    int n = pin_number(p, "nh_wired", pin);
+    for (int i = 0; i < nh_board.pins; i++) {
+        if (i != n && nh_pins[i].net == nh_pins[n].net) {
+            return true;
+        }
+    }
+    return false;
+}
+
 double nh_volts(nh_part *p, int pin) {
     nh_device *d = device_of(p);
     int n = pin_number(p, "nh_volts", pin);

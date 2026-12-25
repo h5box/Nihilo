@@ -54,9 +54,18 @@ scenario brief for 11s {
     expect pc "done" by 10s
 }
 
+scenario stays for 8s {
+    at 1s send pc "p"
+    expect pc "still_here_ms 58" from 5.9s to 6.1s
+    expect pc never "reset 1"
+    at 7s send pc "l"
+    expect pc "cycles_at_start_50ms" by 7.5s
+    expect pc "done" by 7.5s
+}
+
 scenario long for 45s {
     at 1s send pc "c"
-    expect current mcu 100uA..200uA from 2s to 11s
+    expect current mcu 100uA..200uA from 2s to 11s // so no input hangs between the levels
     at 43s send pc "l"
     expect pc "slept_10s_us 100000" by 44s
     expect pc "done" by 44s

@@ -158,3 +158,16 @@ scenario draws for 1.2s {
     expect current mcu 28mA..32mA from 860ms to 1.09s
     expect current mcu 17mA..20mA from 1.13s
 }
+
+// While a computer is there a deep sleep is none, or it would lose the port; a real one did not even see the device go, and
+// waited for answers for good. Without it the chip sleeps, and is found when the cable comes back. The lamp blinks on.
+scenario dozes for 6s {
+    at 600ms send pc "_"
+    expect pc "tick 15" by 1.65s
+    expect pc never "not fetched"
+    at 2s set pc.connected 0
+    // Awake for 2 ms of 50; five inputs that hang between the levels would add 0.45 mA.
+    expect current mcu 100uA..2.2mA from 2.2s to 4s
+    at 4s set pc.connected 1
+    expect pc "tick 5" from 4.1s to 6s
+}

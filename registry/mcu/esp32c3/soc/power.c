@@ -66,7 +66,7 @@ static void clocks_changed(nh_part *p, chip *c) {
  * Of the pins and of the radio, which stays off, nothing is in it. */
 static void supply_current(nh_part *p, chip *c) {
     if (c->enabled && c->dozes == DOZING) {
-        nh_load(p, PIN_3V3, LIGHT_SLEEP_AMPS);
+        nh_load(p, PIN_3V3, sleep_amps(p, c));
         return;
     }
     double amps = !c->enabled ? 1e-6 : c->sleep == IN_WFI ? 18e-3 : 22e-3;

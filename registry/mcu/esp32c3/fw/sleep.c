@@ -109,9 +109,10 @@ static void sleep_until(uint64_t end) {
     if (begun + waking + TICKS_PER_MS < end && !hal_wake_changed && !hal_pins_doze(pins)) {
         /* Periods of the crystal in 256 of the slow one, and 2.5 of them are a count of the system timer: 640. */
         uint64_t alarm = rtc + (end - begun - waking) * 640 / slow + 1;
-        /* A computer is told that the port goes. */
+        /* The pull-up has to go as well: without it a computer notices that nobody answers, and with it a real one
+         * waited for good. */
         uint32_t usb = USB_CONF0;
-        USB_CONF0 = usb & ~USB_PAD_ENABLE;
+        USB_CONF0 = (usb & ~(DP_PULLUP | USB_PAD_ENABLE)) | PAD_PULL_OVERRIDE;
         rtc_alarm(alarm);
         pll_off();
         prepare(slow);
@@ -129,21 +130,74 @@ static void sleep_until(uint64_t end) {
     hal_irq_on(old);
 }
 
+/* A computer or a hub holds both wires down with 15 kohm, USB 2.0 table 7-7, and a charger does not. A wire that was
+ * charged falls within 15 us then, with up to 300 pF at it. The pads leave the port for that time; the pull-up at D+
+ * stays, so D+ is low only while a computer resets the bus: then the wires are its own. */
+static bool wire_held_down(void) {
+    uint32_t usb = USB_CONF0, minus = IO_MUX_GPIO(HAL_IO18), plus = IO_MUX_GPIO(HAL_IO19);
+    uint32_t select = GPIO_FUNC_OUT_SEL(HAL_IO18), old = hal_irq_off();
+    IO_MUX_GPIO(HAL_IO19) = plus | FUN_IE;
+    hal_delay_us(1);
+    bool low = !(GPIO_IN >> HAL_IO19 & 1);
+    if (!low) {
+        USB_CONF0 = usb & ~USB_PAD_ENABLE;
+        GPIO_FUNC_OUT_SEL(HAL_IO18) = SIGNAL_GPIO_OUT | OEN_SEL;
+        IO_MUX_GPIO(HAL_IO18) = MCU_SEL_GPIO | FUN_DRV_DEFAULT;
+        GPIO_OUT_W1TS = BIT(HAL_IO18);
+        GPIO_ENABLE_W1TS = BIT(HAL_IO18);
+        hal_delay_us(2);
+        GPIO_ENABLE_W1TC = BIT(HAL_IO18);
+        hal_delay_us(15);
+        IO_MUX_GPIO(HAL_IO18) |= FUN_IE; /* not before, for it draws current while the wire falls */
+        hal_delay_us(1);
+        low = !(GPIO_IN >> HAL_IO18 & 1);
+        IO_MUX_GPIO(HAL_IO18) &= ~FUN_IE;
+        GPIO_OUT_W1TC = BIT(HAL_IO18);
+        if (!low) { /* nobody else takes the charge away */
+            GPIO_ENABLE_W1TS = BIT(HAL_IO18);
+            hal_delay_us(2);
+            GPIO_ENABLE_W1TC = BIT(HAL_IO18);
+        }
+        IO_MUX_GPIO(HAL_IO18) = minus;
+        GPIO_FUNC_OUT_SEL(HAL_IO18) = select;
+        USB_CONF0 = usb;
+    }
+    IO_MUX_GPIO(HAL_IO19) = plus;
+    hal_irq_on(old);
+    return low;
+}
+
+/* It feeds the device, and in a deep sleep it would lose the port, through which programs come too. */
+static bool computer(void) {
+    enum { STAYS_MS = 100 };
+    static bool there;
+    static uint32_t seen;
+    if (!(USB_CONF0 & USB_PAD_ENABLE))
+        return false;
+    /* A frame comes every millisecond. */
+    bool frames = USB_INT_RAW & USB_SOF;
+    if (frames)
+        USB_INT_CLR = USB_SOF;
+    else if (there && hal_millis() - seen < STAYS_MS)
+        return true;
+    there = frames || wire_held_down();
+    seen = hal_millis();
+    return there;
+}
+
 uint32_t hal_sleep_deep(uint32_t ms) {
     uint64_t end = hal_ticks() + (uint64_t)ms * TICKS_PER_MS;
     uint32_t before = hal_millis();
     if (!ms)
         return 0;
-    /* Two of them go for the measurement of the slow oscillator, and one for the way back. */
-    if (ms > 4) {
+    if (ms > 4)
         uarts_flush();
-        if (!hal_wake_changed)
-            sleep_until(end);
-    }
-    /* What is too short for all that, and what the alarm was early */
     while (hal_ticks() < end && !hal_wake_changed) {
         uint64_t left = end - hal_ticks();
-        if (left > TICKS_PER_MS)
+        /* Two of them go for the measurement of the slow oscillator, and one for the way back. */
+        if (left > 4 * TICKS_PER_MS && !computer())
+            sleep_until(end);
+        else if (left > TICKS_PER_MS)
             hal_sleep_ms(1);
         else
             hal_delay_us((uint32_t)left / 16 + 1);
