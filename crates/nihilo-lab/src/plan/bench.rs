@@ -330,14 +330,21 @@ impl<'a> Bench<'a> {
         let mut volts = Vec::new();
         for t in station::WAITS.into_iter().chain([0.5, 1.0, 2.0, 3.0].map(|n| n * station::CLIMB)) {
             self.s.run_until(start + t)?;
-            volts.push((t, self.s.volts(0, from)?));
+            let v = self.s.volts(0, from)?;
+            // A look later tells nothing new, and every one of them takes as long to simulate as all before.
+            let rests = volts.last().is_some_and(|(before, last): &(f64, f64)| t - before >= RESTS && (v - last).abs() < STILL);
+            volts.push((t, v));
+            if rests {
+                volts.push((f64::INFINITY, v));
+                return Ok(volts.into_iter().map(|(t, v)| (t, shown(v))).collect());
+            }
         }
         let [.., (_, one), (_, two), (_, three)] = volts[..] else { unreachable!("three looks") };
         // What fills up comes nearer to its end by the same share in the same time.
         let (first, second) = (two - one, three - two);
         let share = second / first;
         let end = match share {
-            _ if second.abs() < 1e-6 * station::OHMS_VOLTS => three,
+            _ if second.abs() < STILL => three,
             0.0..0.9 => three + second * share / (1.0 - share),
             _ if second > 0.0 => station::OHMS_VOLTS,
             _ => 0.0,
@@ -570,6 +577,11 @@ impl<'a> Bench<'a> {
         Ok(Reading::Seen(Vec::new()))
     }
 }
+
+/// What moves by less than this in [`RESTS`] seconds stands still, V: in the minute that nobody waits it would come 1e-5 of the
+/// way.
+const STILL: f64 = 1e-6 * station::OHMS_VOLTS;
+const RESTS: f64 = 5.0;
 
 /// Seconds between two tries of an operator who waits for something.
 const GLIMPSE: f64 = 0.1;
