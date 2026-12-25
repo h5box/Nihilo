@@ -756,15 +756,17 @@ fn turning(m: &Machine, drive: &Drive) -> Vec<Turning> {
     let d = m.design(drive.unit);
     let gone = &m.units[drive.unit].replaced;
     let mut found: Vec<Turning> = Vec::new();
-    let mut open: Vec<(Option<NetId>, f64)> = vec![(d.parts[drive.part].pins[drive.pin], 1.0)];
-    while let Some((net, turns)) = open.pop() {
-        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+    let mut open: Vec<(PinRef, f64)> = vec![(PinRef { part: drive.part, pin: drive.pin }, 1.0)];
+    while let Some((start, turns)) = open.pop() {
+        let net = d.parts[start.part].pins[start.pin];
+        let pins: &[PinRef] = net.map_or(std::slice::from_ref(&start), |n| &d.nets[n].pins);
+        for pin in pins {
             if gone.contains(&pin.part) || found.iter().any(|t| t.part == pin.part) {
                 continue;
             }
             found.push(Turning { part: pin.part, turns });
             if let Some((ratio, outside, other)) = gear(d, pin.part, pin.pin) {
-                open.push((d.parts[pin.part].pins[other], if outside { turns * ratio } else { turns / ratio }));
+                open.push((PinRef { part: pin.part, pin: other }, if outside { turns * ratio } else { turns / ratio }));
             }
         }
     }
@@ -803,8 +805,10 @@ fn shafts(m: &Machine, out: &mut Diags) {
                         its package says with `param holds number 2` how many Nm it holds";
             out.push(Diag::error("J016", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
         }
+        let start = PinRef { part: drive.part, pin: drive.pin };
         let net = d.parts[drive.part].pins[drive.pin];
-        for pin in net.map_or(&[][..], |n| &d.nets[n].pins) {
+        let pins: &[PinRef] = net.map_or(std::slice::from_ref(&start), |n| &d.nets[n].pins);
+        for pin in pins {
             let (path, param) = (&d.parts[pin.part].path, |name: &str| d.parts[pin.part].params.contains_key(name));
             if unit.replaced.contains(&pin.part) {
                 continue;

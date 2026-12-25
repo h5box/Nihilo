@@ -322,6 +322,14 @@ fn a_brake_is_a_part_that_holds() {
     let slow = [&heavy[..], &[("x/t.S ratio 10", "x/s.S"), ("torque 1Nm", "torque 2Nm")]].concat();
     let said = on_the_shaft("behind-a-gear", geared, &slow);
     assert_eq!(said, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 750mNm"]);
+    // The same when the gear's output pin carries no net on the device and the machine drives it directly.
+    let open_gear = "g: Gears\ng.I -- AXLE\nk: Brake\nk.S -- AXLE";
+    let direct = [&heavy[..], &[("x/t.S ratio 10", "x/g.O"), ("torque 1Nm", "torque 2Nm")]].concat();
+    let said = on_the_shaft("behind-unnetted-gear", open_gear, &direct);
+    assert_eq!(said, ["J016! without supply turn has to hold 981mNm against gravity, and its brake holds 750mNm"]);
+    // With a lighter arm (0.5 kg at 100 mm = 490.5 mNm <= 750 mNm), the motor-side brake holds with no J016.
+    let light = [&direct[..], &[("link arm { mass 1kg; centre 100mm", "link arm { mass 500g; centre 100mm")]].concat();
+    assert_eq!(on_the_shaft("behind-unnetted-gear-holds", open_gear, &light), [""; 0]);
 }
 
 #[test]
@@ -340,4 +348,11 @@ fn one_gear_said_twice() {
     );
     assert_eq!(on_the_shaft("once", gears, &[("x/t.S ratio 10", "x/g.O")]), [""; 0]);
     assert_eq!(on_the_shaft("idle", gears, &[]), ["J007 x/g is still on x/t.S, which moves joint turn now"]);
+    // Also when the gear's output pin carries no net on the device.
+    let open_gear = "g: Gears\ng.I -- AXLE";
+    assert_eq!(
+        on_the_shaft("twice-unnetted", open_gear, &[("x/t.S ratio 10", "x/g.O ratio 15")]),
+        ["J017 between the motor and joint turn are two gears: x/g with 15:1 and the `drive` with 15:1, together 225:1"]
+    );
+    assert_eq!(on_the_shaft("once-unnetted", open_gear, &[("x/t.S ratio 10", "x/g.O")]), [""; 0]);
 }
