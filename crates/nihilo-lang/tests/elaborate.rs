@@ -205,6 +205,8 @@ fn a_part_that_cannot_be_meant() {
             "pin VCC works at so much `per cells`, and the part has no parameter cells that is a number",
         ),
         ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
+        ("pin 2 GND ground", "pin 2 GND ground rests low", "E021", 6, "expected `rests` at an `input` pin only, found `low`"),
+        ("vil 0.3", "vil 0.3 rests up", "E021", 7, "expected `low` or `high`, found `up`"),
         ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
         ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),
@@ -625,6 +627,63 @@ fn mistakes_are_named() {
     let zero = run(&device("").replace("net GND ground", "net GND 0V")).diags.0;
     assert_eq!((zero.len(), &*zero[0].code, zero[0].help.as_deref()), (1, "E021", Some("write `net GND ground`")));
     assert_eq!(codes(&device("e: Endless\ne.gnd -- GND")), ["E041"]);
+}
+
+/// A battery, or a socket for several adapters.
+#[test]
+fn a_supply_between_two_voltages() {
+    let vary = |range: &str, body: &str| device(body).replace("net V5 5V", &format!("net V5 {range}"));
+    let d = design(&vary("8V..25V", "V5 -- r: Res(1k) -- GND"));
+    let net = &d.nets[d.net_by_name("V5").unwrap()];
+    assert_eq!((net.volts, net.most_volts(), net.reaches_volts()), (Some(8.0), Some(25.0), Some(25.0)));
+    // The end nearer to ground comes first, whatever its sign.
+    let d = design(&vary("-15V..-12V", "V5 -- r: Res(1k) -- GND"));
+    let net = &d.nets[d.net_by_name("V5").unwrap()];
+    assert_eq!((net.volts, net.most_volts()), (Some(-12.0), Some(-15.0)));
+    for wrong in ["-5V..5V", "0V..5V", "5V..5V", "8V.."] {
+        assert_eq!(codes(&vary(wrong, "")), ["E021"], "{wrong}");
+    }
+    assert!(error(&vary("8V..25V volts 20V", ""), "E021").contains("of 25V or beyond"));
+    // At the port of a module it says what the module can do with.
+    let joined = |port: &str, net: &str| {
+        let module = format!("module Takes {{\nport v {port}\nport g ground\nv -- r: Res(1k) -- g\n}}\n");
+        run(&(module + &vary(net, "t: Takes\nt.v -- V5\nt.g -- GND")))
+    };
+    let net = |c: &Compiled| {
+        let d = c.design.as_ref().expect("fits");
+        let n = &d.nets[d.net_by_name("V5").unwrap()];
+        (n.volts, n.class.varies_to_volts, n.class.peak_volts)
+    };
+    assert_eq!(net(&joined("8V..30V", "24V")), (Some(24.0), None, None));
+    assert_eq!(net(&joined("8V..30V", "12V..25V")), (Some(12.0), Some(25.0), Some(25.0)));
+    for (port, is) in [("8V..30V", "12V..36V"), ("8V..30V", "5V"), ("12V", "8V..25V")] {
+        let told = joined(port, is).diags;
+        assert!(told.0.iter().any(|d| d.code == "E050"), "{port} on {is}: {told:?}");
+    }
+}
+
+/// Inside of a module a range is what it can do with, and what is there comes from outside.
+#[test]
+fn a_range_in_a_module_follows_its_supply() {
+    let module = "part Link {\nclass resistor\npin 1 A passive\npin 2 B passive\nthrough A B\nmodel { resistor r A B ohms 10ohm }\n\
+                  source { mpn \"LINK\"; price 0.01USD }\nfootprint \"0603\" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }\n}\n\
+                  module Passes {\nport v 8V..30V\nport w 8V..30V\nport g ground\nnet mid 8V..30V volts 60V\n\
+                  v -- a: Link -- mid -- b: Link -- w\nmid -- c: Res(1k) -- g\n}\n";
+    let inside = |net: &str, more: &str| {
+        let d = design(
+            &(module.to_string()
+                + &device(&format!("t: Passes\nt.v -- V5\nt.g -- GND\n{more}")).replace("net V5 5V", &format!("net V5 {net}"))),
+        );
+        ["t.mid", "t.w"].map(|name| {
+            let n = &d.nets[d.net_by_name(name).unwrap_or_else(|| panic!("{:?}", d.nets.iter().map(|n| &n.name).collect::<Vec<_>>()))];
+            (n.volts, n.class.varies_to_volts, n.class.peak_volts)
+        })
+    };
+    assert_eq!(inside("24V", ""), [(Some(24.0), None, Some(60.0)), (Some(24.0), None, None)]);
+    assert_eq!(inside("12V..25V", ""), [(Some(12.0), Some(25.0), Some(60.0)), (Some(12.0), Some(25.0), Some(25.0))]);
+    // Fed from two sides it may have either.
+    let both = inside("24V", "net OTHER 9V\nOTHER -- d: Link -- t.w");
+    assert_eq!(both, [(Some(9.0), Some(24.0), Some(60.0)), (Some(9.0), Some(24.0), Some(24.0))]);
 }
 
 /// What stands in the source is shown the way it stands there, so that it can be found.

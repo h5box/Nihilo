@@ -231,6 +231,9 @@ pub struct PinDef {
     /// The smallest difference that the part tells here, V: a count of a converter or its noise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolution: Option<f64>,
+    /// The level at which the part keeps still, high or low: the enable of a driver. Nothing in the part holds it there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rests_high: Option<bool>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
     /// Its maker allows that nothing is wired to it.
@@ -592,6 +595,9 @@ pub struct Ratings {
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,
+    /// What a typical diode lets through backwards at some 5 V, amperes: at 25 °C and at 100 °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaks_amps: Option<Range>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,

@@ -359,6 +359,9 @@ give while it is charged (S003).
 Whenever they disagree they short each other. Use open-drain outputs with a pull-up,
 or a buffer that can be switched off.
 
+Chips that share the answering wire of an `spi` take turns as long as each has a chip select of its own. With one net for two of them, or
+with one on ground, both answer at once.
+
 ### C008 - An output is shorted
 
 A push-pull output is wired straight to a supply or to ground. One that is all that feeds the supply is judged by C006.
@@ -395,11 +398,15 @@ too small ones overload the pins. `data` holds the permitted window. Modules oft
 bring their own pull-ups; several in parallel may be too strong. Fitting ones are added
 to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
 
-The same code warns of two other wires that nobody holds. On a `half`, where both sides send in
+Capacitors that are drawn at a wire count: 4.7 kohm and 330 pF rise in 1.3 us, and even at 100 kHz only 1 us is allowed. Where pins
+are wired one by one the clock is not known, and 100 kHz is what is asked for.
+
+The same code warns of other wires that nobody holds. On a `half`, where both sides send in
 turns, the wire floats between two messages, and what it catches is read as characters. And chips
 that share an `spi` answer both at once while the firmware does not hold their select lines, which is
 at power-up, in reset and in sleep. A resistor of 10 kohm to the supply answers both. One chip alone on
-its `spi` needs none.
+its `spi` needs none. A note tells of a serial output that leads into a level shifter: until the firmware runs it floats too, and the shifter
+hands on what it catches. Some controllers pull that pin up by themselves after a reset.
 
 ### C014 - The two wires of an I2C bus are swapped
 
@@ -492,8 +499,9 @@ Its input is too low for the output, or its output does not match the declared n
 cell hangs on that net, as `net BAT 3.7V`, a charger may go up to the voltage of the full cell. A
 warning means that it could not carry what hangs on its output: what the supply pins there `draws`, the
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
-`limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
-all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
+`limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part. If the device has only
+one regulator, and nothing that moves or heats, the note counts all of the supply current; otherwise nobody knows how that is
+shared, and one line for the whole device names the regulators that were not looked at. What really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone. Of a charger with a cell on its output nothing is asked: the cell gives the rest.
 
 The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
@@ -535,6 +543,10 @@ What it switches stands in series with it.
 The pins of a microcontroller let go at power-up and while it is programmed. A gate that
 nothing else holds keeps whatever charge it gets, and motors, heaters or valves twitch or
 stay on. A resistor to the source decides: `q.G -- r: Res(100k) -- GND`.
+
+The same holds for an input whose package says at which level the part keeps still (`rests low`, `rests high`): with DE of an
+RS-485 driver open nobody else on the bus can speak while this controller is in reset, and with the enable of a motor driver
+open the motor may move. A resistor to the other rail holds it on, which is worse.
 
 ## Static laws: board and enclosure
 
@@ -700,6 +712,23 @@ spare: below that both sink together and the number stands still, so firmware th
 The first is a warning. The second is a note with the voltage at which it begins, for supplies below 1.5 times what the
 regulator makes; for higher ones it does not matter. Reported where the package says what the converter
 compares with (`function adc in against VDDA`), and for dividers of two plain resistors.
+
+### C070 - A warm diode against a resistor
+
+A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of
+100 kohm that is a level lost, or a time limit made of a resistor and a capacitor that ends too soon. Reckoned with is the typical
+curve of the datasheet (`leaks` in the package) at 25 K above the highest ambient, which is an estimate of how warm it is inside,
+and named from a tenth of the voltage on. A single piece may leak ten times as much: the tables of the makers allow it.
+The simulation does not play it: backwards its diodes carry the saturation current of their forward curve, whatever stands
+in `leaks`.
+
+### C071 - The ends of a CAN bus
+
+The wires of a CAN bus need 120 ohm between them at both ends of the line. Without any they hardly get back to rest after a bit,
+and what works with 20 cm on the table fails in the machine. A third one takes so much from the level that a driver need not reach
+it: it is made for 45 ohm and more. Everything between the two wires counts, resistors in a row and split ones too, and those of
+the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
+a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
 
 ## Static laws: purchase
 

@@ -914,6 +914,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "leakage",
     "clamp-max",
     "resolution",
+    "rests",
     "capacitance",
     "required",
     "optional",
@@ -1020,6 +1021,16 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         }
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
+        "rests" => {
+            if let (false, Some(arg)) = (p.kind == PinKind::Input, a.peek()) {
+                return Err(wrong(arg, "`rests` at an `input` pin only").help("it says at which level of an input the part keeps still"));
+            }
+            p.rests_high = Some(match a.next("`low` or `high`")? {
+                x if x.word() == Some("low") => false,
+                x if x.word() == Some("high") => true,
+                other => return Err(wrong(other, "`low` or `high`").help("the level at which the part keeps still: `rests low`")),
+            });
+        }
         "required" => p.required = true,
         "optional" => p.optional = true,
         "inside" => p.inside = true,
@@ -1463,6 +1474,7 @@ const RATING_WORDS: &[&str] = &[
     "esd-hbm",
     "esd-contact",
     "standoff",
+    "leaks",
 ];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
@@ -1471,6 +1483,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "watts" => r.watts = Some(a.positive(Unit::Watt)?),
         "volts" => r.volts = Some(a.positive(Unit::Volt)?),
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
+        "leaks" => r.leaks_amps = Some(a.range(Unit::Ampere)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),

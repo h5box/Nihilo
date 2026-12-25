@@ -16,6 +16,7 @@ const SHORT_AMPS: f64 = 1.0;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     let mut loads = Loads::new();
+    let mut unknown = Vec::new();
     for (id, p) in f.d.real_parts() {
         let too_low = clamp(f, id, out);
         for e in &p.elements {
@@ -27,7 +28,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 (ElementKind::Diode, Some(a), Some(k)) if !too_low => diode(f, id, e, a, k, &mut loads, out),
                 (ElementKind::Resistor, Some(a), Some(b)) => resistor(f, id, e, a, b, out),
                 (ElementKind::Capacitor, Some(a), Some(b)) => capacitor(f, id, a, b, out),
-                (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, out),
+                (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, &mut unknown, out),
                 (ElementKind::Switch, Some(a), Some(b)) => switch(f, id, e, a, b, out),
                 (ElementKind::Nmos | ElementKind::Pmos, Some(drain), Some(gate)) => {
                     if let Some(source) = net(2) {
@@ -38,8 +39,10 @@ pub fn check(f: &Facts, out: &mut Diags) {
             }
         }
     }
+    untold(f, unknown, out);
     for (id, _) in f.d.real_parts() {
         limited(f, id, out);
+        resting(f, id, out);
     }
     pin_loads(f, &mut loads, out);
     together(f, loads, out);
@@ -329,6 +332,38 @@ fn floating_gate(f: &Facts, id: PartId, gate: NetId, source: NetId, out: &mut Di
     }
 }
 
+/// The enable of a driver, which has to keep still while the microcontroller lets go of its pins.
+fn resting(f: &Facts, id: PartId, out: &mut Diags) {
+    for (pin, def) in f.d.def(id).pins.iter().enumerate() {
+        let (Some(high), Some(net)) = (def.rests_high, f.d.parts[id].pins[pin]) else { continue };
+        let signals = |n: &NetId| f.d.nets[*n].kind == NetKind::Signal;
+        let near = [net].into_iter().chain(f.resistors(net).map(|(_, _, to)| to)).filter(signals);
+        let mut drivers = near.flat_map(|n| f.digital(n)).filter(|(_, _, role)| !matches!(role, Role::Reads | Role::Other)).peekable();
+        let lets_go = drivers.peek().is_some() && drivers.all(|(r, _, _)| f.d.def(r.part).class == PartClass::Mcu);
+        let rail = if high { NetKind::Power } else { NetKind::Ground };
+        if !lets_go || !signals(&net) || holds(f, net, rail, 2) {
+            continue;
+        }
+        let name = f.d.pin_path(PinRef { part: id, pin });
+        let level = if high { "high" } else { "low" };
+        let does = if held(f, net, 2) { "is held at the other level" } else { "floats" };
+        let text = format!("{name} {does} until the firmware runs, and only at {level} does {} keep still", f.path(id));
+        let to = if high {
+            f.d.supply_net(PinRef { part: id, pin }).map_or("its supply", |n| f.d.nets[n].name.as_str())
+        } else {
+            f.d.nets.iter().find(|n| n.kind == NetKind::Ground).map_or("GND", |n| n.name.as_str())
+        };
+        let help = format!("a resistor holds it: `{name} -- r_{}: Res(10k) -- {to}`", f.path(id).replace('.', "_"));
+        out.push(f.about(Diag::warning("C029", text).help(help), id).about(&f.d.nets[net].name));
+    }
+}
+
+/// Whether a resistor leads from a net to one of this kind.
+fn holds(f: &Facts, net: NetId, rail: NetKind, depth: usize) -> bool {
+    let further = |to: NetId| f.d.nets[to].kind == NetKind::Signal && depth > 0 && holds(f, to, rail, depth - 1);
+    f.resistors(net).any(|(_, _, to)| f.d.nets[to].kind == rail || further(to))
+}
+
 /// Whether resistors keep a net at a supply or at ground while nobody drives it.
 fn held(f: &Facts, net: NetId, depth: usize) -> bool {
     f.d.nets[net].kind != NetKind::Signal
@@ -520,7 +555,7 @@ fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
         return Behind { amps, silent: Vec::new() };
     }
     let mut nets = vec![output];
-    let (mut amps, mut silent) = (0.0, BTreeSet::new());
+    let (mut amps, mut silent, mut said) = (0.0, BTreeSet::new(), BTreeSet::new());
     let mut at = 0;
     while let Some(&net) = nets.get(at) {
         at += 1;
@@ -566,8 +601,13 @@ fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
             }
         }
         for n in more {
-            if n != input && f.d.nets[n].kind != NetKind::Ground && !nets.contains(&n) {
-                nets.push(n);
+            if n == input || f.d.nets[n].kind == NetKind::Ground || nets.contains(&n) || !said.insert(n) {
+                continue;
+            }
+            // What is said of a net holds for all that is behind it.
+            match f.d.nets[n].class.amps {
+                Some(i) => amps += i,
+                None => nets.push(n),
             }
         }
     }
@@ -595,7 +635,50 @@ fn limited(f: &Facts, id: PartId, out: &mut Diags) {
     }
 }
 
-fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
+/// A regulator with somebody behind it who does not say what he draws, and what would have to be said of it if all
+/// that the device may take went through it.
+struct Unknown {
+    id: PartId,
+    output: NetId,
+    silent: Vec<PartId>,
+    guessed: Vec<(&'static str, String)>,
+}
+
+/// One that has the device to itself is looked at with all of its current. Of several nobody knows how they share that, and
+/// a motor or a heater takes most of it past them: one line for the whole device then, and no numbers.
+fn untold(f: &Facts, mut unknown: Vec<Unknown>, out: &mut Diags) {
+    let regulates = |id: PartId| {
+        let def = f.d.def(id);
+        def.class == PartClass::Regulator && f.d.parts[id].elements.iter().any(|e| e.kind == ElementKind::Ldo)
+    };
+    let alone = f.d.real_parts().filter(|(id, _)| regulates(*id)).count() < 2 && crate::safety::acts(f).is_none();
+    unknown.retain(|u| !u.guessed.is_empty());
+    let Some(first) = unknown.first() else { return };
+    let names = |parts: &BTreeSet<PartId>| parts.iter().map(|p| f.path(*p)).collect::<Vec<_>>().join(", ");
+    let silent: BTreeSet<PartId> = unknown.iter().flat_map(|u| u.silent.iter().copied()).collect();
+    let net = &f.d.nets[first.output];
+    let example = format!("`net {} {} amps 50mA`", net.name, volts(net.volts.unwrap_or(0.0)));
+    let say = format!("write `draws` at their supply pins, or how much the net carries: {example}");
+    if alone {
+        for u in &unknown {
+            for (code, text) in &u.guessed {
+                let help =
+                    format!("{} may take that all, for no package says what they draw: {say}", names(&u.silent.iter().copied().collect()));
+                out.push(f.about(Diag::note(code, text.clone()).help(help), u.id));
+            }
+        }
+        return;
+    }
+    let ids: BTreeSet<PartId> = unknown.iter().map(|u| u.id).collect();
+    let text = format!("nobody says what {} take, so whether {} can carry that is not looked at here", names(&silent), names(&ids));
+    let mut d = Diag::note("C024", text).help(format!("`nihilo sim` measures it; to know it here, {say}"));
+    for id in ids.iter().skip(1) {
+        d = d.about(f.path(*id));
+    }
+    out.push(f.about(d, first.id));
+}
+
+fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, unknown: &mut Vec<Unknown>, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
     if let Some(Node::Pin(pin)) = e.nodes.get(1)
         && f.d.def(id).passes_on(*pin, e.params["volts"])
@@ -619,19 +702,14 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
     let stored = f.d.pins_on(output).any(|(r, p)| f.is_plus(r) || p.kind == PinKind::PowerOut && f.d.def(r.part).is_virtual());
     let load = if stored { load.min(e.params["limit"]) } else { load };
     // With somebody who does not say what it draws there is reason to look, and none to warn.
-    let tell = |code: &str, text: String| {
+    let mut guessed = Vec::new();
+    let mut tell = |code: &'static str, text: String, help: Option<&str>, out: &mut Diags| {
         if silent.is_empty() {
-            return f.about(Diag::warning(code, text), id);
+            let d = Diag::warning(code, text);
+            out.push(f.about(if let Some(help) = help { d.help(help) } else { d }, id));
+        } else {
+            guessed.push((code, text));
         }
-        let names: Vec<&str> = silent.iter().map(|p| f.path(*p)).collect();
-        let help = format!(
-            "{} may take that all, for no package says what they draw: write `draws` at their supply pins, or how much `{}` carries: `net {} {} amps 50mA`",
-            names.join(", "),
-            f.d.nets[output].name,
-            f.d.nets[output].name,
-            volts(vo)
-        );
-        f.about(Diag::note(code, text).help(help), id)
     };
     let headroom = vi - vo;
     let dropout = e.params["dropout_volts"] + e.params["dropout_ohms"] * load;
@@ -650,7 +728,7 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
             volts(dropout),
             volts(headroom)
         );
-        out.push(tell("C024", text));
+        tell("C024", text, None, out);
     }
     // A net with a cell carries its nominal voltage, and is charged to that of a full one. Which cell a charger
     // without one is for is not known here: it may make what the net is said to carry.
@@ -673,7 +751,8 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         );
     }
     if load > e.params["limit"] {
-        out.push(tell("C024", format!("{} limits at {}, what is behind it may draw {}", f.path(id), amps(e.params["limit"]), amps(load))));
+        let text = format!("{} limits at {}, what is behind it may draw {}", f.path(id), amps(e.params["limit"]), amps(load));
+        tell("C024", text, None, out);
     }
     let r = &f.d.def(id).ratings;
     if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
@@ -683,14 +762,11 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         let hot = f.d.limits.ambient_c.max + watts * theta;
         if hot > junction.max {
             let text = format!("{} would reach {hot:.0} °C with {}; its limit is {:.0} °C", f.path(id), amps(through), junction.max);
-            let d = tell("C025", text);
-            out.push(if silent.is_empty() {
-                d.help("simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load")
-            } else {
-                d
-            });
+            let help = "simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load";
+            tell("C025", text, Some(help), out);
         }
     }
+    unknown.push(Unknown { id, output, silent, guessed });
 }
 
 #[cfg(test)]

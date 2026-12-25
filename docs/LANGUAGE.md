@@ -148,6 +148,13 @@ included, has its own list. A `part` or `module` that only this device needs may
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
 error, always. Every device needs exactly one `ground` net.
 
+`net VIN 8V..25V` is a supply that is not one voltage: a battery, a socket for several adapters. `check` looks at the device twice, with
+every such net at its lower end and with every one at its upper, and says at which end something is wrong. Capacitors that are added
+are chosen for the upper end, and so are the distances of the copper. What it really has in a scenario comes from the
+source in the harness, as always, and `board.h` has no number for it. At the port of a module a range says what the module can do
+with: `port vin 8V..30V` takes a net of 24 V, and one of 12 V..36 V is an error. Nets inside of the module that are declared so
+have, behind a fuse, a coil, a diode or a switch, what stands at the port.
+
 A net may say what its copper has to stand, and two of them that they belong together:
 
 ```
@@ -1000,6 +1007,7 @@ for good in `rating { amps 500mA }`.
 | `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
+| `rests low`, `rests high` | of an `input` that switches a driver on, and that nothing in the part holds: the level at which it keeps still. C029 looks for a resistor that keeps it there until the firmware runs |
 | `required` | must be wired even though nothing drives it |
 | `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
 | `thermistor ".."` | here a charger looks for the thermistor of its cell; the text says what it does without one: `thermistor "on ground it charges however cold the cell is"` |
@@ -1333,7 +1341,8 @@ more, and there has to be a crystal of that frequency between them.
 rectifier, tested with half a sine wave so long: a shorter pulse may be higher, see S003), `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
-the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
+the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
+`leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`

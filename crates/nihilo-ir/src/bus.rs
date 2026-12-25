@@ -35,6 +35,13 @@ impl crate::Design {
             })
             .sum()
     }
+
+    /// The same with the capacitors that somebody has drawn at it, whatever their other end lies on.
+    pub fn loaded_farads(&self, net: crate::NetId) -> f64 {
+        let drawn = |id: &crate::PartId| self.def(*id).class == crate::PartClass::Capacitor;
+        let parts: std::collections::BTreeSet<crate::PartId> = self.pins_on(net).map(|(r, _)| r.part).filter(drawn).collect();
+        self.net_farads(net) + parts.into_iter().filter_map(|id| Some(self.parts[id].value?.value)).sum::<f64>()
+    }
 }
 
 #[cfg(test)]

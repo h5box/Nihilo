@@ -237,6 +237,7 @@ impl Library {
                 let value = values::loose(r.get("value")).zip(wanted.value).is_some_and(|(a, b)| values::equal(a, b));
                 if value
                     && fits(volts, wanted.volts, |have, want| have >= want)
+                    && fits(volts, l.bears, |have, want| have >= want)
                     && fits(cell(r, "tolerance"), wanted.tolerance, |have, want| have <= want)
                 {
                     out.push(Candidate { ty, row: Some(i), certain: false });

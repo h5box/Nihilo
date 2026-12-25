@@ -38,7 +38,7 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+sha256 = "21f4a4789062dce3273365df1771b238a8f7297dd0d9c9fcdcad63635bd5d5fb"
 
 [packages."diode/bus-clamp"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
+sha256 = "2f5503d318ca897e8d0c4b012f52d8adc0da433d0ce93cb24dcc5bd5ec60b66c"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"

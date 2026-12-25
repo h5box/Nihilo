@@ -630,8 +630,19 @@ impl<'p> Elab<'p> {
         let mut a = Args::new(n);
         let arg = a.next("a name")?;
         let name = arg.word().ok_or_else(|| wrong(arg, "a name"))?;
+        let mut class = NetClass::default();
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
+        } else if let Some(at) = a.peek().filter(|x| matches!(x.value, Value::Range(..))) {
+            let r = a.range(Unit::Volt)?;
+            if !(r.min * r.max > 0.0 && r.min.is_finite() && r.max.is_finite() && r.min < r.max) {
+                return Err(
+                    wrong(at, "two voltages on the same side of ground").help(format!("for example `{} {name} 8V..25V`", n.head.text))
+                );
+            }
+            let (near, far) = if r.min > 0.0 { (r.min, r.max) } else { (r.max, r.min) };
+            class.varies_to_volts = Some(far);
+            (NetKind::Power, Some(near))
         } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
             let volts = a.quantity(Unit::Volt)?;
             if volts == 0.0 {
@@ -642,7 +653,7 @@ impl<'p> Elab<'p> {
         } else {
             (NetKind::Signal, None)
         };
-        let mut class = NetClass::default();
+        let volts_at_most = class.varies_to_volts.or(volts);
         if a.eat("amps") {
             class.amps = Some(a.positive(Unit::Ampere)?);
         }
@@ -650,8 +661,8 @@ impl<'p> Elab<'p> {
             let at = a.next("a voltage")?;
             let peak = quantity(at, Unit::Volt)?;
             // On the same side of ground, and not less than what it has anyway.
-            if peak == 0.0 || volts.is_some_and(|v| peak * v < 0.0 || peak.abs() < v.abs()) {
-                let least = volts.map_or("other than 0V".into(), |v| format!("of {} or beyond", format_si(v, Unit::Volt)));
+            if peak == 0.0 || volts_at_most.is_some_and(|v| peak * v < 0.0 || peak.abs() < v.abs()) {
+                let least = volts_at_most.map_or("other than 0V".into(), |v| format!("of {} or beyond", format_si(v, Unit::Volt)));
                 return Err(wrong(at, &format!("the highest voltage it reaches, {least}")));
             }
             class.peak_volts = Some(peak);
