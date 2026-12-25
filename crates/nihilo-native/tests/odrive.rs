@@ -1,6 +1,6 @@
 //! The released firmware of the ODrive v3.6, as it is, on a board of ours: a program that knows nothing of the simulator.
-//! It is under the MIT licence and not here. `NIHILO_ODRIVE` names the file `ODriveFirmware_v3.6-56V.elf` of the release
-//! `fw-v0.5.6` on <https://github.com/odriverobotics/ODrive/releases>.
+//! It is under the MIT licence and not here: tools/odrive-firmware.sh fetches it from the release `fw-v0.5.6` on
+//! <https://github.com/odriverobotics/ODrive/releases>, or `NIHILO_ODRIVE` names its file `ODriveFirmware_v3.6-56V.elf`.
 
 mod fake;
 
@@ -13,8 +13,8 @@ use std::sync::LazyLock;
 const SHA256: &str = "1a02ec5ef8472d17a52b207f64cda804392343a7b98b9f317eb713588444d5b9";
 
 fn built() -> Option<(Design, Image)> {
-    let Some(elf) = std::env::var_os("NIHILO_ODRIVE") else {
-        eprintln!("NIHILO_ODRIVE names no firmware of the ODrive: it is not tried");
+    let Some(elf) = fake::fetched("NIHILO_ODRIVE", "/opt/nihilo-odrive/ODriveFirmware_v3.6-56V.elf") else {
+        eprintln!("not tried: the firmware of the ODrive is not there, tools/odrive-firmware.sh fetches it");
         return None;
     };
     let objcopy = ["llvm-objcopy", "llvm-objcopy-18", "arm-none-eabi-objcopy"];
@@ -22,11 +22,11 @@ fn built() -> Option<(Design, Image)> {
         eprintln!("llvm-objcopy is not installed: the ODrive is not tried");
         return None;
     };
-    let bytes = std::fs::read(&elf).unwrap_or_else(|e| panic!("NIHILO_ODRIVE: {e}"));
+    let bytes = std::fs::read(&elf).unwrap_or_else(|e| panic!("{}: {e}", elf.display()));
     let sum: String = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
-    assert_eq!(sum, SHA256, "NIHILO_ODRIVE names another file");
+    assert_eq!(sum, SHA256, "{} is another file", elf.display());
     let bin = fake::own_file("odrive.bin");
-    let done = Command::new(objcopy).args(["-O", "binary"]).args([elf.as_ref(), bin.as_os_str()]).output().unwrap();
+    let done = Command::new(objcopy).args(["-O", "binary"]).args([&elf, &bin]).output().unwrap();
     assert!(done.status.success(), "{}", String::from_utf8_lossy(&done.stderr));
     let mut p = fake::project(include_str!("odrive/main.nhl"));
     p.root = bin.parent().unwrap().into();

@@ -99,7 +99,7 @@ KRC actuator - https://github.com/KoshiroRobot/KRC-Actuator - MIT License
 
 ODrive - https://github.com/odriverobotics/ODrive - MIT License
     Pins and values of the board v3.6 after the sources of its firmware fw-v0.5.6, in crates/nihilo-native/tests/odrive/main.nhl.
-    That firmware is not here: the test runs the file that NIHILO_ODRIVE names.
+    That firmware is not here: the test runs it where tools/odrive-firmware.sh has fetched it.
 
 pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.0
     Three rows of table 6-1 of IPC-2221 as that program has them, in crates/nihilo-geom/src/classes.rs.
