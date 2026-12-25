@@ -1,0 +1,12 @@
+# Before a merge goes to the tests
+
+No test notices when a merge has lost something, or made it weaker, although every branch was green alone. These look for it. Run in the repository, after
+`git fetch`; what they print is a question for the owner, not a verdict.
+
+| | |
+|---|---|
+| `lost.py BASE TIP` | functions and tests that have gone although no commit took them away |
+| `reverted.py BASE TIP` | passages that stand again as they stood before BASE |
+| `loosened.py TRAIN WHO..` | tests and limits that a branch has removed or changed: read each, and ask its owner for the reason |
+| `codes.py BASE REF..` | codes of diagnostics that two branches gave to different things, and the free numbers |
+| `links.py REF` | links in the documents that lead nowhere |
