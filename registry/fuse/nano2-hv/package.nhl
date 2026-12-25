@@ -48,7 +48,7 @@ part Fuse456_40a {
     source {
         maker "Littelfuse"; mpn "0456040.DR"; supplier "DigiKey"
         cpl 0deg; price 8.81USD
-        as-of "2026-12-25"; datasheet "https://www.farnell.com/datasheets/721996.pdf"
+        as-of "2026-12-25"; datasheet "https://docs.rs-online.com/1e83/0900766b81185b84.pdf"
     }
 
     // Page 3 Recommended Pad Layout (40 A): two 3.79 x 5.65 mm pads, inner gap 5.72 mm, outer 13.30 mm.

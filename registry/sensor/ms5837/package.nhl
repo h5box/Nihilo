@@ -39,7 +39,7 @@ part Ms583730ba {
         maker "TE Connectivity"; mpn "MS583730BA01-50"
         cpl 0deg; look-for "the index mark between pads 1 and 4 on the bottom ceramic"
         price 12.68USD; price 8.91985USD from 2500
-        as-of "2026-12-25"; datasheet "https://www.te.com/commerce/DocumentDelivery/DDEController?Action=srchrtrv&DocNm=MS5837-30BA&DocType=Data+Sheet&DocLang=English"
+        as-of "2026-12-25"; datasheet "https://docs.rs-online.com/c659/A700000006800717.pdf"
     }
 
     // Fig. 13 p. 14 Recommended PCB Pad Layout (Top View, rotated per p. 14 Module Orientation so

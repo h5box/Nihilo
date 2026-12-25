@@ -56,7 +56,7 @@ part Ma732 {
         maker "Monolithic Power Systems"; mpn "MA732GQ-Z"
         cpl 0deg; look-for "the pin 1 dot on the corner near pad 1"
         price 4.54USD
-        as-of "2026-12-25"; datasheet "https://www.farnell.com/datasheets/3437340.pdf"
+        as-of "2026-12-25"; datasheet "https://static.chipdip.ru/lib/688/DOC028688276.pdf"
     }
 
     // Recommended land pattern, page 26 (QFN-16 3x3mm, 0.50 mm pitch, 2.90 mm span, 1.70 mm EP).

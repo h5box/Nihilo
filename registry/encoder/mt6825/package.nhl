@@ -57,7 +57,7 @@ part Mt6825 {
         maker "MagnTek (Novosense)"; mpn "MT6825GT-STD-R"; lcsc "C5144620"
         cpl 270deg; look-for "the pin 1 dot near pad 1"
         price 5.3356USD from 1; price 4.5084USD from 10; price 4.0058USD from 30; price 3.5824USD from 100
-        as-of "2026-12-25"; datasheet "https://www.novosns.com/en/static/upload/file/20240529/MT6825_Rev.1.8.pdf"
+        as-of "2026-12-25"; datasheet "https://www.novosns.com/enfiles/MT6825_Rev.1.8.pdf"
     }
 
     // JEDEC MO-153 / IPC-7351 TSSOP-16 (0.65 mm pitch, 6.40 mm span; datasheet p. 29 draws package only).

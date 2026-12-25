@@ -1,5 +1,5 @@
-# Everest Semiconductor ES7210 (Rev. 26.0, October 2026, Section 6 pp. 8-9).
-# TJ, thermal resistances, max currents, and ESD ratings are not published in Rev. 26.0.
+# Everest Semiconductor ES7210 (Rev. 22.0, Section 6 pp. 8-9).
+# TJ, thermal resistances, max currents, and ESD ratings are not published in Rev. 22.0.
 part,what,pin,low,high,page
 Es7210,absolute,VDDA,-0.3V,3.6V,8
 Es7210,operating,VDDA,1.6V,3.6V,8
@@ -61,4 +61,4 @@ Es7210,absolute,MIC3P/DMIC_SDA,-0.3V,,8
 Es7210,over-supply,MIC3P/DMIC_SDA,,0.3V,8
 Es7210,absolute,MIC3N,-0.3V,,8
 Es7210,over-supply,MIC3N,,0.3V,8
-Es7210,ambient,,-40C,125C,8
+Es7210,ambient,,-40C,85C,8

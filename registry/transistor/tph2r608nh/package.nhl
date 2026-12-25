@@ -23,7 +23,7 @@ part Tph2r608nh {
         maker "Toshiba"; mpn "TPH2R608NH,L1Q(M"; lcsc "C5379811"
         cpl 270deg; look-for "pin 1 circular mark at the corner near pad 1"
         price 0.91USD; price 0.819USD from 10; price 0.771USD from 30
-        as-of "2026-12-25"; datasheet "https://www.farnell.com/datasheets/3622632.pdf"
+        as-of "2026-12-25"; datasheet "https://docs.rs-online.com/62b1/A700000008414296.pdf"
     }
     // Page 8 gives the 2-5Q1S package outline (5.0 x 6.0 mm, 1.27 mm pitch, 4.25 x 3.50 mm drain pad)
     // without a PCB land pattern; standard 5x6 mm SON-8 land pattern with ~65% segmented EP paste.

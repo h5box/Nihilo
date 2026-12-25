@@ -81,13 +81,13 @@ part Es7210 {
     behavior "es7210.c" { symbol es7210_model; supply VDDD on 1.55V off 1.5V }
     driver "es7210_drv.c" "es7210_drv.h"
 
-    // Section 6 (p. 8): TA -40..+125 C. TJ, thermal resistances, max currents, and ESD are not published in Rev. 26.0.
-    rating { ambient -40C..125C }
+    // Section 6 (p. 8): TA -40..+85 C. TJ, thermal resistances, max currents, and ESD are not published in Rev. 22.0.
+    rating { ambient -40C..85C }
     source {
         maker "Everest Semiconductor"; mpn "ES7210"; lcsc "C365743"
         cpl 0deg; look-for "pin 1 dot near AD0 corner"
         price 0.8905USD; price 0.7459USD from 10; price 0.4847USD from 500; price 0.4683USD from 1000
-        as-of "2026-12-25"; datasheet "http://www.everest-semi.com/pdf/ES7210%20PB.pdf"
+        as-of "2026-12-25"; datasheet "https://files.waveshare.com/wiki/common/ES7210-datasheet.pdf"
     }
 
     // Section 8 Land Pattern (p. 12, ASME Y14.5M): QFN-32 4x4 mm, 4.05 mm pad-row span, 0.40 mm pitch,

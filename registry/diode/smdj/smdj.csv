@@ -1,4 +1,4 @@
 # Littelfuse SMDJ Series datasheet (Revised 11/20/15), pp. 1-4. DigiKey prices read 2026-12-25.
 mpn,standoff,pulse,bv,rbv,cj,ipp,theta,watts,footprint,usd,datasheet,basic
-SMDJ48A,48V,3000W,56.1V,0.549ohm,700pF,38.8A,75C/W,1.67W,SMC-SMDJ,1.69,https://www.farnell.com/datasheets/2061927.pdf,0
-SMDJ58A-T7,58V,3000W,67.8V,0.804ohm,550pF,32.1A,75C/W,1.67W,SMC-SMDJ,1.60,https://www.farnell.com/datasheets/2061927.pdf,0
+SMDJ48A,48V,3000W,56.1V,0.549ohm,700pF,38.8A,75C/W,1.67W,SMC-SMDJ,1.69,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/littelfuse/C1/0F/C224064_5E2465AA5B1C10D8D3FDAF2BCD0A9891.pdf,0
+SMDJ58A-T7,58V,3000W,67.8V,0.804ohm,550pF,32.1A,75C/W,1.67W,SMC-SMDJ,1.60,https://uploadcdn.oneyac.com/attachments/files/brand_pdf/littelfuse/C1/0F/C224064_5E2465AA5B1C10D8D3FDAF2BCD0A9891.pdf,0
