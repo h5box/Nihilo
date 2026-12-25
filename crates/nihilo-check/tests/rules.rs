@@ -512,6 +512,10 @@ fn two_that_answer_at_once() {
     assert_eq!(found("CS1", "CS1"), ["C007"]);
     assert_eq!(found("CS1", "GND"), ["C007"]);
     assert_eq!(found("GND", "GND"), ["C007"]);
+    // The second one speaks I2C, and its answering pin is a bit of its address.
+    assert_eq!(found("CS1", "V3"), [""; 0]);
+    let address = "x: Both\nx.VCC -- V3\nx.GND -- GND\nx.CS -- V3\nx.CK -- V3\nx.DI -- V3\nx.DO -- GND";
+    assert_eq!(wires(address), [""; 0]);
 }
 
 #[test]

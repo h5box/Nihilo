@@ -1,4 +1,4 @@
-// C029
+// C029 C050
 // The controller lets go of DE while it starts, and the chip does not hold it: the bus may be taken until the firmware runs.
 use passive
 use comms/rs485

@@ -50,13 +50,15 @@ fn both_drive(f: &Facts, drivers: &[PinRef]) -> Option<(PinRef, PinRef)> {
 
 fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     let n = &f.d.nets[net];
-    // A pin that goes both ways pushes as well while its chip answers.
+    // A pin that goes both ways pushes as well while its chip answers. With the chip select on a supply it speaks I2C, and the
+    // pin is a bit of its address.
     let answers = |r: &PinRef| {
-        let ports = &f.d.def(r.part).ports;
-        let miso = |p: &PortDef| p.roles.iter().any(|(role, pin)| role == "miso" && *pin == r.pin);
-        !f.d.is_mcu(r.part) && ports.iter().any(|p| p.interface == Interface::Spi && miso(p))
+        let on = |p: &PortDef, role: &str| p.roles.iter().find(|(x, _)| x == role).map(|(_, pin)| *pin);
+        let selected = |cs: usize| f.d.parts[r.part].pins[cs].is_some_and(|n| f.d.nets[n].kind != NetKind::Power);
+        let spi = f.d.def(r.part).ports.iter().filter(|p| p.interface == Interface::Spi && on(p, "miso") == Some(r.pin));
+        !f.d.is_mcu(r.part) && spi.filter_map(|p| on(p, "cs")).any(selected)
     };
-    let pushes = |r: &PinRef, role: Role| role == Role::Drives || (role == Role::Free && answers(r));
+    let pushes = |r: &PinRef, role: Role| role == Role::Drives || (role == Role::Free && n.kind == NetKind::Signal && answers(r));
     let drivers: Vec<PinRef> = f.digital(net).filter(|(r, _, role)| pushes(r, *role)).map(|(r, _, _)| r).collect();
     if n.kind != NetKind::Signal {
         // One that feeds the net is no short; whether it can is said with C006.
