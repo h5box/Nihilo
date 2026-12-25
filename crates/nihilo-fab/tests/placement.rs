@@ -45,7 +45,7 @@ fn the_loop_of_a_half_bridge_is_small() {
         d.nets[d.parts[q].pins[pin].unwrap()].name.clone()
     };
     let mut all = Vec::new();
-    for seed in 1..=3 {
+    for seed in 1..=6 {
         let l = laid_out(&d, seed);
         // Any capacitor will do, but each leg needs its own.
         let mut caps: Vec<usize> = (0..3).collect();
@@ -97,7 +97,7 @@ fn a_crystal_stands_at_its_pins() {
     let d = devices::power_stage(3, "size 70mm x 56mm");
     let (mut longest, mut noise): (Vec<f64>, Vec<f64>) = (Vec::new(), Vec::new());
     let tenth = |v: f64| (v * 10.0).round() / 10.0;
-    for seed in 1..=3 {
+    for seed in 1..=6 {
         let l = laid_out(&d, seed);
         let clock = d.part_by_path("clock").unwrap();
         for net in ["A", "B"].map(|n| d.parts[clock].pins[d.def(clock).pins.iter().position(|p| p.name == n).unwrap()].unwrap()) {
@@ -108,6 +108,43 @@ fn a_crystal_stands_at_its_pins() {
         noise.push(tenth(near.into_iter().fold(f64::INFINITY, f64::min)));
     }
     assert!(longest.iter().all(|mm| *mm < 10.0) && noise.iter().all(|mm| *mm > 4.0), "tracks {longest:?}, noise {noise:?}");
+}
+
+/// A spark into a contact is over within nanoseconds, and every millimetre up to the part that takes
+/// it adds volts for everything behind.
+#[test]
+fn what_takes_a_spark_stands_at_its_plug() {
+    let d = devices::sparks("size 80mm x 56mm; place usb edge left; place feed edge right");
+    let mut all = Vec::new();
+    for seed in 1..=6 {
+        let l = laid_out(&d, seed);
+        for (clamp, plug, net) in [("tvs", "feed", "VM"), ("clamp", "usb", "DP1"), ("clamp", "usb", "DN1")] {
+            let plug_part = d.part_by_path(plug).unwrap();
+            let net = d.nets.iter().position(|n| n.name == net).or_else(|| d.parts[plug_part].pins[d.def(plug_part).pin(net).unwrap()]);
+            let pads = |path: &str| -> Vec<(f64, f64)> {
+                let part = d.part_by_path(path).unwrap();
+                let at = l.placement(part).unwrap();
+                at.pads(d.footprint(part)).filter(|(x, ..)| d.pad_net(part, x) == net).map(|x| x.1).collect()
+            };
+            let (from, to) = (pads(clamp), pads(plug));
+            let far = from.iter().flat_map(|a| to.iter().map(move |b| (a.0 - b.0).hypot(a.1 - b.1))).fold(f64::INFINITY, f64::min);
+            all.push((far * 10.0).round() / 10.0);
+        }
+    }
+    assert!(all.iter().all(|mm| *mm < 8.0), "{all:?}");
+}
+
+/// Where the source sends it away, the rule says how far the spark has to go: at least as far as
+/// the straight line, and not at all for one that stands right.
+#[test]
+fn a_spark_on_a_long_way_is_told() {
+    let d = devices::sparks("size 80mm x 56mm; place usb edge left at 40mm; place feed edge right; place clamp at 40mm 12mm");
+    let l = laid_out(&d, 1);
+    let told: Vec<Diag> = drc(&d, &l).0.into_iter().filter(|x| x.code == "F032").collect();
+    let [one] = &told[..] else { panic!("{told:?}") };
+    assert!(one.message.contains("a spark into usb.D") && one.message.contains("before clamp takes it"), "{}", one.message);
+    // From the clamp to the left edge it is 40 mm, less the depth of the socket.
+    assert!(one.data["is_mm"].as_f64().unwrap() > 30.0, "{}", one.data);
 }
 
 /// Capacitors of the size 1206 at a socket. `board` is a line of its block.

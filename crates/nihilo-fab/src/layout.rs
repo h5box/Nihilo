@@ -1,7 +1,9 @@
 //! Places parts, routes connections, pours ground, puts letters where there is
 //! room.
 
+use nihilo_ir::math::Exact as _;
 mod cool;
+mod crew;
 mod demands;
 mod letters;
 mod pairs;
@@ -16,12 +18,12 @@ pub use remarks::remarks;
 pub use route::route;
 
 use crate::drc::drc;
+use crew::Crew;
 use demands::Most;
 use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
 use place::{Found, Placer, Random};
 use route::{Care, route_with};
 use std::num::NonZero;
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct LayoutOptions {
@@ -54,7 +56,7 @@ pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn Fn
         let each = shown.volts.iter().map(|(n, volts)| format!("{} {}", d.nets[*n].name, format_si(*volts, Unit::Volt)));
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
-    layout_on(&with, &shown.most, o, threads(), say)
+    layout_on(&with, &shown.most, o, &mut Crew::new(threads(), say))
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
@@ -67,17 +69,21 @@ const FEW: usize = 15;
 const COOLER: usize = 3;
 const BATCH: usize = 4;
 
+/// What somebody who waits is told.
+const PLACING: &str = "placing the parts";
+const ROUTING: &str = "laying the tracks";
+
 /// The number of threads changes the time it takes and nothing else.
-fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, threads: usize, say: &mut dyn FnMut(&str)) -> Result<Layout, Diags> {
+fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> Result<Layout, Diags> {
     let mut placer = Placer::new(d)?;
     let effort = o.effort.max(1) as usize;
     let seed = |k: usize| Random::new(Random::new(o.seed).next() ^ k as u64).next();
-    let mut first = fresh(threads, effort, |k| placer.search(seed(k)));
+    let mut first = fresh(crew, effort, |k| placer.search(seed(k)));
     // On a tight board the wish for an upright picture must not cost the board.
     if !first.iter().any(Found::is_right)
         && let Some(lenient) = placer.with_any_picture()
     {
-        let turned = fresh(threads, effort, |k| lenient.search(seed(k)));
+        let turned = fresh(crew, effort, |k| lenient.search(seed(k)));
         let least = |found: &[Found]| found.iter().map(|f| (f.clashes, f.missed)).min();
         if least(&turned) < least(&first) {
             (placer, first) = (lenient, turned);
@@ -90,7 +96,7 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, threads: usize, say: 
             return Err(why);
         }
     }
-    let mut best = race(d, most, threads, None, &first).expect("one of them has no clashes");
+    let mut best = race(d, most, crew, None, &first).expect("one of them has no clashes");
     // Parts that stand as close as the length of their wires wants may leave no way for them.
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
@@ -98,45 +104,45 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, threads: usize, say: 
         if best.score.unrouted == 0 || best.score.unrouted * FEW > pads {
             break;
         }
-        say(&format!("{} connections are missing; trying more room between the parts", best.score.unrouted));
+        crew.say(&format!("{} connections are missing; trying more room between the parts", best.score.unrouted));
         let roomy = placer.with_room(times);
         let own = |i: usize| seed(effort * (k + 2) + i);
         let half = effort.div_ceil(2);
-        let found = side_by_side(threads, 2 * half, |i| if i < half { roomy.search(own(i)) } else { roomy.improve(&best.found, own(i)) });
+        let found = crew.all(PLACING, 2 * half, |i| if i < half { roomy.search(own(i)) } else { roomy.improve(&best.found, own(i)) });
         let before = best.score;
-        best = race(d, most, threads, Some(best), &found).expect("there is one already");
+        best = race(d, most, crew, Some(best), &found).expect("there is one already");
         if best.score < before {
             placer = roomy;
         }
     }
     // Which arrangement leaves room for the copper of a large current shows only afterwards.
     if best.score.unrouted == 0 {
-        best = best.cooler(d, most, threads);
+        best = best.cooler(d, most, crew);
     }
     for k in 0..COOLER {
         if best.score.unrouted > 0 || best.score.warm == 0.0 {
             break;
         }
         let (first, last, all) = (k * BATCH + 1, (k + 1) * BATCH, COOLER * BATCH);
-        say(&format!("{}; trying other places, {first} to {last} of {all}", best.warmest.as_deref().unwrap_or_default()));
+        crew.say(&format!("{}; trying other places, {first} to {last} of {all}", best.warmest.as_deref().unwrap_or_default()));
         let own = |i: usize| seed(effort * (ROOMIER.len() + 2) + k * BATCH + i);
-        let found = side_by_side(threads, BATCH, |i| placer.search(own(i)));
+        let found = crew.all(PLACING, BATCH, |i| placer.search(own(i)));
         if let Some(other) =
-            race(d, most, threads, None, &found).map(|other| other.cooler(d, most, threads)).filter(|other| other.score < best.score)
+            race(d, most, crew, None, &found).map(|other| other.cooler(d, most, crew)).filter(|other| other.score < best.score)
         {
             best = other;
         }
     }
     // The others start from what came out best.
-    let again = side_by_side(threads, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
-    Ok(race(d, most, threads, Some(best), &again).expect("there is one already").cooler(d, most, threads).layout)
+    let again = crew.all(PLACING, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
+    Ok(race(d, most, crew, Some(best), &again).expect("there is one already").cooler(d, most, crew).layout)
 }
 
 /// Routes parts that have their places, and goes on where much flows until the copper stays
 /// cool or no attempt helps. Without letters.
 pub fn route_cool(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
     let first = route(d, placements, seed);
-    cool::cooled(d, &[], &first, seed, threads()).unwrap_or(first)
+    cool::cooled(d, &[], &first, seed, &mut Crew::quiet(threads())).unwrap_or(first)
 }
 
 fn threads() -> usize {
@@ -145,22 +151,22 @@ fn threads() -> usize {
 
 /// Searches from scratch: half of all attempts, or all of them and some more if none of
 /// those is as it should be but one almost is.
-fn fresh(threads: usize, effort: usize, search: impl Fn(usize) -> Found + Sync) -> Vec<Found> {
+fn fresh(crew: &mut Crew, effort: usize, search: impl Fn(usize) -> Found + Sync) -> Vec<Found> {
     /// Clashes that are left.
     const ALMOST: usize = 2;
     /// Where a board is tight the least effort is not enough.
     const TRIES: usize = 4;
-    let mut found = side_by_side(threads, effort.div_ceil(2), &search);
+    let mut found = crew.all(PLACING, effort.div_ceil(2), &search);
     let begun = found.len();
     if !found.iter().any(|f| f.is_right() && f.turned == 0) && found.iter().any(|f| f.clashes <= ALMOST) {
-        found.extend(side_by_side(threads, effort.max(TRIES) - begun, |k| search(begun + k)));
+        found.extend(crew.all(PLACING, effort.max(TRIES) - begun, |k| search(begun + k)));
     }
     found
 }
 
 /// Finishes the arrangements that can win and returns the best of all, the first
 /// of the best.
-fn race(d: &Design, most: &[Most], threads: usize, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
+fn race(d: &Design, most: &[Most], crew: &mut Crew, mut best: Option<Attempt>, found: &[Found]) -> Option<Attempt> {
     let mut rest: Vec<&Found> = found.iter().filter(|f| f.clashes == 0).collect();
     rest.sort_by_key(|f| (f.missed, f.untidy));
     while let Some(first) = rest.first() {
@@ -170,27 +176,11 @@ fn race(d: &Design, most: &[Most], threads: usize, mut best: Option<Attempt>, fo
         }
         let alike = rest.iter().take_while(|f| Score::least(f) == hope).count();
         let later = rest.split_off(alike);
-        let attempts = side_by_side(threads, alike, |k| Attempt::finish(d, most, rest[k]));
+        let attempts = crew.all(ROUTING, alike, |k| Attempt::finish(d, most, rest[k]));
         best = best.into_iter().chain(attempts).reduce(|a, b| if b.score < a.score { b } else { a });
         rest = later;
     }
     best
-}
-
-/// Calls `f` with all numbers below `count` and returns the results in that order.
-fn side_by_side<T: Send>(threads: usize, count: usize, f: impl Fn(usize) -> T + Sync) -> Vec<T> {
-    let next = AtomicUsize::new(0);
-    let work = || {
-        let numbers = std::iter::from_fn(|| Some(next.fetch_add(1, Ordering::Relaxed)).filter(|k| *k < count));
-        numbers.map(|k| (k, f(k))).collect::<Vec<(usize, T)>>()
-    };
-    let mut done: Vec<(usize, T)> = std::thread::scope(|s| {
-        let others: Vec<_> = (1..threads.min(count)).map(|_| s.spawn(work)).collect();
-        let own = work();
-        own.into_iter().chain(others.into_iter().flat_map(|t| t.join().expect("an attempt does not panic"))).collect()
-    });
-    done.sort_by_key(|(k, _)| *k);
-    done.into_iter().map(|(_, t)| t).collect()
 }
 
 /// A complete layout, and the arrangement it began with.
@@ -235,9 +225,9 @@ impl Attempt {
     }
 
     /// The same arrangement with other tracks, if large currents warm its copper less then.
-    fn cooler(self, d: &Design, most: &[Most], threads: usize) -> Attempt {
+    fn cooler(self, d: &Design, most: &[Most], crew: &mut Crew) -> Attempt {
         let what_counts = |s: &Score| (s.unrouted, s.warm, s.faults, s.missed);
-        let other = cool::cooled(d, most, &self.layout, self.found.seed, threads).map(|l| Attempt::new(d, most, self.found.clone(), l));
+        let other = cool::cooled(d, most, &self.layout, self.found.seed, crew).map(|l| Attempt::new(d, most, self.found.clone(), l));
         other.filter(|other| what_counts(&other.score) <= what_counts(&self.score)).unwrap_or(self)
     }
 
@@ -266,7 +256,7 @@ fn length(d: &Design, l: &Layout) -> f64 {
     const VIA_MM: f64 = 2.5;
     let vias = l.vias.iter().filter(|v| v.net != d.ground).count();
     // No `hypot`: machines round it differently.
-    let track = |t: &Track| ((t.from.0 - t.to.0).powi(2) + (t.from.1 - t.to.1).powi(2)).sqrt();
+    let track = |t: &Track| ((t.from.0 - t.to.0).powi_(2) + (t.from.1 - t.to.1).powi_(2)).sqrt();
     l.tracks.iter().map(track).sum::<f64>() + VIA_MM * vias as f64
 }
 

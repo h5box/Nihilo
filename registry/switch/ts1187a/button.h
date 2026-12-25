@@ -24,11 +24,18 @@ typedef struct {
     bool closed; /* the contact when it was looked at last */
     bool down;   /* the button, without the bouncing */
     bool news;   /* a press that nobody has asked for yet */
+    bool stale;  /* down since before the start, and so no press */
 } button_state;
 
 /* `mode` is HAL_IN_PULLUP if the button connects the pin with ground, and HAL_IN_PULLDOWN if
- * with the supply. A button that is already down counts as a press. */
+ * with the supply. A button that is already down is none that somebody presses: something leans on it, it is
+ * stuck, or the supply was gone for a moment while a finger was on it. It counts, and button_held() speaks of
+ * it, only after the contact has been open for 20 ms. */
 void button_init(button_state *b, hal_pin pin, hal_mode mode);
+
+/* Right after button_init(): a button that is already down counts as a press. For one that stops something, and
+ * for one that wakes a sleeping device up; never for one that lets something move or heat. */
+void button_counts_start(button_state *b);
 
 /* True once for every press, as soon as the contact has been closed for 20 ms. */
 bool button_pressed(button_state *b);

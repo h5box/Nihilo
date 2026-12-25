@@ -6,6 +6,7 @@ use crate::device::{Block, Item, between, joins, meets, nearest, spot};
 use crate::print::WALL_MM;
 use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
 use nihilo_geom::{Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{BoardHole, Design, Polygon};
 
 /// Radius of a pillar, and of a pin that presses from the other side.
@@ -93,7 +94,7 @@ impl Jig<'_> {
         }
         let (w, h) = (self.d.board.width_mm, self.d.board.height_mm);
         for corner in [(0.0, 0.0), (w, 0.0), (w, h), (0.0, h)] {
-            let within = 0.2 * w.hypot(h);
+            let within = 0.2 * w.hypot_(h);
             // On a narrow board one place would do for both corners of an end, and two of
             // them hold no more than a line.
             if self.bed.hold(corner) < within.min(0.5 * w.min(h)) {

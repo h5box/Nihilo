@@ -505,7 +505,7 @@ fn followers(m: &Model) -> Vec<Vec<usize>> {
         }
     };
     for t in &m.ties {
-        if matches!(t.kind, TieKind::Reach { .. } | TieKind::Close { .. }) {
+        if matches!(t.kind, TieKind::Reach { .. } | TieKind::Close { .. } | TieKind::Loop { .. }) {
             follow(t.b, t.a);
         }
         if matches!(t.kind, TieKind::Ring { .. }) {

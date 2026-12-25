@@ -848,6 +848,12 @@ void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     traced_of(c)[net] = on;
 }
 
+/* Its nets stay where they are put. */
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to) {
+    point(to, t, nh_circuit_volts(c, t, net));
+}
+
 /* All of it costs next to nothing. */
 uint64_t nh_circuit_work(const nh_circuit *c) {
     (void)c;

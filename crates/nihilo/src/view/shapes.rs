@@ -3,6 +3,7 @@
 //! of the footprint: millimetres, z up from the surface the part stands on.
 
 use nihilo_geom::font;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_mech::Mesh;
 use std::f64::consts::{FRAC_PI_2, TAU};
@@ -138,7 +139,7 @@ impl Shape {
         let rings: Vec<Vec<Point3>> = (0..line.len())
             .map(|i| {
                 let (a, b) = (line[i.saturating_sub(1)], line[(i + 1).min(line.len() - 1)]);
-                let l = (b.0 - a.0).hypot(b.1 - a.1).max(1e-9);
+                let l = (b.0 - a.0).hypot_(b.1 - a.1).max(1e-9);
                 let (nu, nz) = (-(b.1 - a.1) / l * thick / 2.0, (b.0 - a.0) / l * thick / 2.0);
                 let at = |side: f64, up: f64| {
                     let (u, z) = (line[i].0 + up * nu, line[i].1 + up * nz);
@@ -161,7 +162,7 @@ impl Shape {
         for line in font::strokes(text) {
             for w in line.windows(2) {
                 let (a, b) = (place(w[0]), place(w[1]));
-                let l = (b.0 - a.0).hypot(b.1 - a.1);
+                let l = (b.0 - a.0).hypot_(b.1 - a.1);
                 if l < 1e-9 {
                     continue;
                 }
@@ -201,7 +202,7 @@ fn rounded(r: RectMm, corner: f64, z: f64) -> Vec<Point3> {
     let centres = [(r.x1, r.y0, 1.0, -1.0), (r.x1, r.y1, 1.0, 1.0), (r.x0, r.y1, -1.0, 1.0), (r.x0, r.y0, -1.0, -1.0)];
     let arc = |(i, (x, y, sx, sy)): (usize, (f64, f64, f64, f64))| {
         (0..=STEPS).map(move |k| {
-            let (s, c) = (FRAC_PI_2 * (i as f64 - 1.0 + f64::from(k) / f64::from(STEPS))).sin_cos();
+            let (s, c) = (FRAC_PI_2 * (i as f64 - 1.0 + f64::from(k) / f64::from(STEPS))).sin_cos_();
             [x - sx * corner + corner * c, y - sy * corner + corner * s, z]
         })
     };
@@ -212,7 +213,7 @@ fn circle(c: Point, radius: f64, z: f64) -> Vec<Point3> {
     let sides = if radius < 0.6 { 14 } else { 28 };
     (0..sides)
         .map(|i| {
-            let (s, k) = (TAU * f64::from(i) / f64::from(sides)).sin_cos();
+            let (s, k) = (TAU * f64::from(i) / f64::from(sides)).sin_cos_();
             [c.0 + radius * k, c.1 + radius * s, z]
         })
         .collect()
@@ -552,7 +553,7 @@ impl Subject<'_> {
     fn header(&self, stuffs: &mut Palette) -> Shape {
         let (own, gold, tin) = (stuffs.plastic(&self.body.color), stuffs.add(GOLD), stuffs.add(TIN));
         let pins: Vec<&Pad> = self.pads(PadKind::Tht).collect();
-        let gap = |a: &Pad, b: &Pad| (a.x - b.x).hypot(a.y - b.y);
+        let gap = |a: &Pad, b: &Pad| (a.x - b.x).hypot_(a.y - b.y);
         let pitch =
             (0..pins.len()).flat_map(|i| (0..i).map(move |j| (i, j))).map(|(i, j)| gap(pins[i], pins[j])).fold(f64::INFINITY, f64::min);
         let open = self.top - self.low > 4.0;

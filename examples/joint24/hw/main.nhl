@@ -13,9 +13,11 @@ use power/tlv702
 use passive/hybrid
 use passive/ntc
 use passive/shunt
+use fuse/ptc-1210
 use power/lm74502
 use diode/1n4148w
 use diode/smbj33a
+use diode/tvs-both
 use crystal/smd3225
 use diode/esd5z5v0
 use diode/zener
@@ -44,6 +46,24 @@ part WirePad {
     body 2mm x 2mm x 5mm leads 3mm color "#b87333"
 }
 
+// For five needles or five wires: the first program gets in here.
+part Probe {
+    class test-point
+    brief "Five pads in a row: 3.3 V, SWDIO, ground, SWCLK, reset"
+    pin 1 VCC passive
+    pin 2 DIO passive
+    pin 3 GND passive
+    pin 4 CLK passive
+    pin 5 RST passive
+    footprint "PROBE-5" {
+        pad 1 rect 1.5mm x 2mm at -5.08mm 0mm no-paste
+        pad 2 circle 1.6mm x 1.6mm at -2.54mm 0mm no-paste
+        pad 3 circle 1.6mm x 1.6mm at 0mm 0mm no-paste
+        pad 4 circle 1.6mm x 1.6mm at 2.54mm 0mm no-paste
+        pad 5 circle 1.6mm x 1.6mm at 5.08mm 0mm no-paste
+    }
+}
+
 device Joint24 {
     brief "Drive for a brushless joint, 24 V, 20 A, CAN FD"
 
@@ -57,6 +77,7 @@ device Joint24 {
     net GND ground
     net CANH
     net CANL
+    net BUS_GND
     net STOP
     net FAULT
     net PHASE_U amps 10A volts 30V
@@ -77,14 +98,15 @@ device Joint24 {
     // so a braking motor can feed a battery.
     let_in: Lm74502
     let_in.VS -- VIN
-    // A plug that is pushed in under voltage lets wire and small capacitors swing to twice the supply. This takes
-    // the swing away, whichever way round the plug is.
-    VIN -- rswing: Res(2.2) -- cswing: Cap(10uF, volts: 50V) -- GND
+    // A plug that is pushed in under voltage lets wire and small capacitors swing to twice the supply. This stays
+    // below 54 V, whichever way round the plug is; what is behind it bears 60.
+    VIN -- swing: TvsBoth33 -- GND
     let_in.GND -- GND
     let_in.OV -- GND
     // On above 9.8 V, off below 9.
     VIN -- ruv1: Res(47k) -- let_in.EN_UVLO -- ruv2: Res(6.8k) -- GND
-    let_in.VCAP -- cpump: Cap(100nF, volts: 50V) -- VIN
+    // Ten times the 13 nF of the two gates at least (LM74502, page 15).
+    let_in.VCAP -- cpump: Cap(220nF, volts: 50V) -- VIN
     guard: Bsc014n06ns
     pass: Bsc014n06ns
     guard.D -- VIN
@@ -99,8 +121,9 @@ device Joint24 {
     // sources, where they bear 20. The pump can feed the 60 uA that flow here for good.
     cslow.A -- hold: Zener(12V) -- LET
 
-    // What a braking motor gives back lifts the supply where nothing takes it. The firmware stops giving at 27 V;
-    // this is for the case that it does not.
+    // What a braking motor gives back lifts the supply where nothing takes it. The firmware gives back less and
+    // less from 27 V on and nothing at 32 V; this is for the case that it does not stop. Whatever else hangs on the
+    // same 24 V has to work up to 33 V.
     VBUS -- tvs: Smbj33a -- GND
     // The bridge takes up to 4.6 A of ripple at 10 A: 1.6 A each at 125 C.
     VBUS -- cb1: Hybrid100u50 -- GND
@@ -151,6 +174,12 @@ device Joint24 {
     // 12 pF of load, of which some 5 pF are in pins and copper (an estimate).
     y.X1 -- cy1: Cap(15pF) -- GND
     y.X2 -- cy2: Cap(15pF) -- GND
+    probe: Probe
+    probe.VCC -- V3V3
+    probe.DIO -- mcu.PA13
+    probe.GND -- GND
+    probe.CLK -- mcu.PA14
+    probe.RST -- mcu.PG10
     mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
 
     // ----------------------------------------------------------------- bridge
@@ -314,16 +343,20 @@ device Joint24 {
     end.ONE -- rend: Res(120) -- CANL
     end.FRAME -- GND
 
+    // Pin 4 is the ground of the other boards on the bus. Were the minus of the plug to open, 10 A of the motor would go
+    // home through the thin wire of the bus.
+    BUS_GND -- thin: Ptc1210v30 -- GND
+
     in: Gh4
     in.P1 -- CANH
     in.P2 -- CANL
     in.P3 -- STOP
-    in.P4 -- GND
+    in.P4 -- BUS_GND
     out: Gh4
     out.P1 -- CANH
     out.P2 -- CANL
     out.P3 -- STOP
-    out.P4 -- GND
+    out.P4 -- BUS_GND
 
     // ---------------------------------------------------------------- motor
 
@@ -342,7 +375,11 @@ device Joint24 {
         plug: Short
         plug.A -- source.P
         plug.B -- power.PLUS
-        source.N -- power.MINUS
+        // Its minus comes by two ways: the plug, and pin 4 of the bus, where the other boards hang.
+        minus: Short
+        minus.A -- source.N
+        minus.B -- power.MINUS
+        source.N -- in.P4
         // The line of the emergency stop, closed.
         chain: BenchSupply
         chain.P -- in.P3
@@ -377,6 +414,8 @@ device Joint24 {
         place in at 3.5mm 38mm rot 270deg
         place out at 72.5mm 38mm rot 90deg
         place end at 38mm 2.25mm
+        // On the side of the motor: the program gets in before the board is mounted, later ones too, over the wires.
+        place probe bottom
 
         // The current comes in at the top and goes down through each leg: upper transistor, lower transistor, shunt.
         place power edge top
@@ -406,18 +445,30 @@ device Joint24 {
 scenario wakes for 100ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     expect volts V3V3 3.2V..3.4V from 50ms
-    // The capacitors have filled slowly, the controller wakes up after 13 ms. 50 ms in every second say: awake,
+    // The capacitors have filled slowly, the controller wakes up after 20 ms. 50 ms in every second say: awake,
     // and nothing wrong.
-    expect volts led 2.9V..3.4V from 20ms to 55ms
+    expect volts led 2.9V..3.4V from 25ms to 65ms
     expect volts led -0.1V..0.2V from 75ms
 }
 
 // The motor pushes against a brake that does not give way.
+// The plug goes in under voltage: wire and small capacitors swing.
+scenario pushed-in for 100ms {
+    set source.volts 24V
+    set minus.closed 1
+    set chain.volts 3.3V
+    at 5ms set plug.closed 1
+    expect volts VIN -1V..45V
+    expect volts V3V3 3.2V..3.4V from 60ms
+}
+
 scenario stall for 330ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -444,6 +495,7 @@ scenario stall for 330ms {
 scenario silence for 360ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -464,6 +516,7 @@ scenario silence for 360ms {
 scenario stop for 260ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -486,6 +539,7 @@ scenario stop for 260ms {
 scenario magnet-lost for 260ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -506,6 +560,7 @@ scenario magnet-lost for 260ms {
 scenario phase-to-ground for 240ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -527,6 +582,7 @@ scenario phase-to-ground for 240ms {
 scenario wrong-angle for 430ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 0
@@ -548,6 +604,7 @@ scenario wrong-angle for 430ms {
 scenario strong for 290ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -565,11 +622,51 @@ scenario strong for 290ms {
     expect hub "181##12100" from 235ms to 240ms
 }
 
+// 10 A at stall for two seconds, 2.6 Nm at the joint. `fab` reckons from its last second how warm the board is after ten minutes.
+scenario ten-amps for 2s {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##111010000000000009a01840300000000\n"
+    at 280ms send hub "101##121010000000000009a01840300000000\n"
+    at 370ms send hub "101##111010000000000009a01840300000000\n"
+    at 460ms send hub "101##121010000000000009a01840300000000\n"
+    at 550ms send hub "101##111010000000000009a01840300000000\n"
+    at 640ms send hub "101##121010000000000009a01840300000000\n"
+    at 730ms send hub "101##111010000000000009a01840300000000\n"
+    at 820ms send hub "101##121010000000000009a01840300000000\n"
+    at 910ms send hub "101##111010000000000009a01840300000000\n"
+    at 1000ms send hub "101##121010000000000009a01840300000000\n"
+    at 1090ms send hub "101##111010000000000009a01840300000000\n"
+    at 1180ms send hub "101##121010000000000009a01840300000000\n"
+    at 1270ms send hub "101##111010000000000009a01840300000000\n"
+    at 1360ms send hub "101##121010000000000009a01840300000000\n"
+    at 1450ms send hub "101##111010000000000009a01840300000000\n"
+    at 1540ms send hub "101##121010000000000009a01840300000000\n"
+    at 1630ms send hub "101##111010000000000009a01840300000000\n"
+    at 1720ms send hub "101##121010000000000009a01840300000000\n"
+    at 1810ms send hub "101##111010000000000009a01840300000000\n"
+    at 1900ms send hub "101##121010000000000009a01840300000000\n"
+    at 1990ms send hub "101##111010000000000009a01840300000000\n"
+    expect volts TORQUE 2.474V..2.734V from 210ms
+}
+
 // The motor turns with 240 rad/s when somebody pulls the plug and the hub says stop: nobody takes what it gives
 // back. It is burnt in the winding, and the supply stays below what the parts bear.
 scenario nobody-takes-it-back for 330ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 0
@@ -591,6 +688,7 @@ scenario nobody-takes-it-back for 330ms {
 scenario too-hot for 420ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1
@@ -613,6 +711,7 @@ scenario too-hot for 420ms {
 scenario remembers for 900ms {
     set source.volts 24V
     set plug.closed 1
+    set minus.closed 1
     set chain.volts 3.3V
     set end.position 1
     set brake.drives 1

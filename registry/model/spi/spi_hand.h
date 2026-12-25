@@ -16,5 +16,7 @@ typedef struct spi_hand {
 void spi_hand_init(const spi_hand *s);
 /* As hal_spi_exchange(): without `out` it sends zeros, without `in` it drops what comes. */
 void spi_hand_exchange(const spi_hand *s, const uint8_t *out, uint8_t *in, size_t n);
+/* The same behind a head whose answer nobody needs, all while CS is low. */
+void spi_hand_exchange_two(const spi_hand *s, const uint8_t *head, size_t n, const uint8_t *out, uint8_t *in, size_t m);
 
 #endif

@@ -1,8 +1,8 @@
 //! The only place that knows the geometry kernel. Everything goes in as plain numbers and
 //! comes out as such; every face remembers which side of which feature it belongs to.
 
-use crate::Mesh;
 use crate::names::{Side, Tag, Wanted};
+use crate::{Group, Mesh};
 use arris::check::{Level, check};
 use arris::geom::{Profile, ProfileLoop, ProfileSegment};
 use arris::io::step::{self, Occurrence, ProductTree};
@@ -272,6 +272,45 @@ impl Shaped {
         };
         let tree = ProductTree { roots: vec![part], faces: Vec::new() };
         step::write_products(&self.model, &[body], &tree, &RUN).map_err(|e| Refusal::Other(e.to_string()))
+    }
+
+    fn occurrence(name: &str, pose: &Pose) -> Made<Occurrence> {
+        let placement = frame(pose.at_mm, pose.direction([0.0, 0.0, 1.0]), pose.direction([1.0, 0.0, 0.0]))?.as_isometry();
+        Ok(Occurrence {
+            product: None,
+            name: name.into(),
+            placement: Ok(placement),
+            colour: None,
+            solids: Vec::new(),
+            children: Vec::new(),
+        })
+    }
+
+    /// Several in one file, each written once however often it stands in the groups: `(name, pose, [(which, pose in the group)])`.
+    pub fn scene(name: &str, solids: &[(&Shaped, &str, Option<[f64; 3]>)], groups: &[Group]) -> Made<String> {
+        let (mut model, mut bodies, mut index) = (Model::default(), Vec::new(), BTreeMap::new());
+        let mut root = Shaped::occurrence(name, &Pose::default())?;
+        for (group, pose, holds) in groups {
+            let mut link = Shaped::occurrence(group, pose)?;
+            for (which, at) in holds {
+                let (shaped, solid, rgb) = solids[*which];
+                let i = match index.get(which) {
+                    Some(i) => *i,
+                    None => {
+                        let Some(body) = shaped.body else { return Err(Refusal::Empty) };
+                        let (copy, _) = model.import(&shaped.model, body).map_err(|e| Refusal::Other(e.to_string()))?;
+                        bodies.push(copy);
+                        index.insert(*which, bodies.len() - 1);
+                        bodies.len() - 1
+                    }
+                };
+                let one = Shaped::occurrence(solid, at)?;
+                link.children.push(Occurrence { product: Some(i as u64 + 1), colour: rgb.map(step::Rgb), solids: vec![i], ..one });
+            }
+            root.children.push(link);
+        }
+        let tree = ProductTree { roots: vec![root], faces: Vec::new() };
+        step::write_products(&model, &bodies, &tree, &RUN).map_err(|e| Refusal::Other(e.to_string()))
     }
 
     /// Corners and triangles, no farther than `error` from the solid, closed and turned outward.

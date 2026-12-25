@@ -200,10 +200,17 @@ fn what_is_plugged_in_has_no_copper() {
 /// vain. A net that carries little is no reason for either.
 #[test]
 fn what_does_not_fit_is_told() {
+    // On a slow machine it also says that it is alive.
+    let is_reason = |what: &str| !what.contains(" attempts done, ");
     let try_with = |amps: f64| {
         let d = bridge(2, 1, amps, false);
         let mut said = Vec::new();
-        let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |what| said.push(what.to_string())).unwrap();
+        let l = layout_for(&d, &Shown::default(), &LayoutOptions { seed: 0, effort: 1 }, &mut |what| {
+            if is_reason(what) {
+                said.push(what.to_string());
+            }
+        })
+        .unwrap();
         let warm = remarks(&d, &l).0.into_iter().find(|f| f.code == "F029");
         (said, warm.map(|f| (f.severity, f.message)))
     };

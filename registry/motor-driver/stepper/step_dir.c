@@ -6,6 +6,7 @@
  *
  * Not in here: the turn-off when the chip is too hot (the check of the ratings tells of that), the
  * slopes of the outputs, the charge pump. */
+#include "model/ignored/ignored.h"
 #include "winding.h"
 
 enum { TURN = 128, HOME = 16 };
@@ -17,7 +18,20 @@ typedef struct chip {
     bool powered, awake, step, told;
     int at, size;
     nh_time wakes_at, stepped, turned;
+    ignored ignored;
 } chip;
+
+static const char *const WHY[] = {0, "it slept", "its reset was low", "it was disabled",
+                                  "it was off after a short circuit"};
+
+/* A place in WHY. */
+static unsigned rests(nh_part *p, const chip *s) {
+    return !nh_level(p, PIN_AWAKE)                            ? 1
+           : !nh_level(p, PIN_CLEAR)                          ? 2
+           : nh_level(p, PIN_OFF)                             ? 3
+           : s->awake && (s->w[0].shorted || s->w[1].shorted) ? 4
+                                                              : 0;
+}
 
 static void aim(chip *s) {
     for (int i = 0; i < 2; i++) {
@@ -84,7 +98,7 @@ static void go_on(nh_part *p, chip *s) {
             winding_off(p, &KIND, &s->w[i], i);
     }
     TELL(p, s->at == HOME, s->w[0].shorted || s->w[1].shorted);
-    nh_wake_at(p, next);
+    nh_wake_at(p, earlier(next, ignored_steps(p, &s->ignored, WHY)));
 }
 
 static void power(nh_part *p, void *state, bool on) {
@@ -112,6 +126,8 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         s->step = high;
         s->stepped = now;
         bool listens = nh_level(p, PIN_CLEAR) && (STEPS_WHEN_OFF || !nh_level(p, PIN_OFF));
+        if (high)
+            ignored_step(p, &s->ignored, rests(p, s));
         if (high && listens && s->awake) {
             too_short(p, s, "DIR stood", now - s->turned, SETUP);
             advance(s, nh_level(p, PIN_DIR), step_size(p));

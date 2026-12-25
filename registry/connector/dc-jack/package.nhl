@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Socket for the round plug of a mains adapter"
+brief "Sockets for the round plug of a mains adapter, on the board and in the wall of a case"
 // XUNPU's drawing DC-005-AXXX, rev. A, seen from the component side, turned so that the opening is
 // below. Its pin is 2.0 mm thick: a plug made for 2.5 mm goes in as well, and makes poor contact.
 // Most adapters have plus in the centre, some do not, and the plug does not tell. What stands
@@ -33,4 +33,24 @@ part DcJack {
     }
     body 9mm x 13.75mm x 10.9mm at 0mm -0.725mm 0mm leads 4.3mm color "#151515"
     opening plug 11mm x 11mm at 0mm -7.6mm 6.5mm
+}
+
+// Adapters of more than 3 A: their plugs need a socket in the wall of the case, with two wires to a terminal of the
+// board. G-Switch's drawing DC-S016C-D025-15A, rev. A0. Its pin is 2.45 mm thick, so a plug made for 2.1 mm does not go in.
+part DcJackWires {
+    class connector
+    off-board
+    mass 5g // estimate
+    brief "G-Switch DC-S016C-D025-15A, socket for a round plug 5.5 x 2.5 mm, 15 A, 24 V, soldered to wires"
+    pin 1 CENTRE passive max 15A
+    // The outside of the socket, too: in a wall of metal it joins the case.
+    pin 2 SLEEVE passive max 15A
+    rating { amps 15A; volts 24V; ambient -40C..85C }
+    source {
+        maker "G-Switch"; mpn "DC-S016C-D025-15A"; lcsc "C18724110"; supplier "LCSC"
+        price 0.4172USD; price 0.3278USD from 10; price 0.2897USD from 30
+        price 0.2417USD from 100; price 0.2202USD from 500; price 0.207USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a102188824b8ff24a49e77b023331756.pdf"
+        fitting "a hole of 8 mm; wires of 1.5 mm2 or more, the centre to plus"
+    }
 }

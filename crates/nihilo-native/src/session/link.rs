@@ -6,6 +6,7 @@
 
 use super::line::{Line, signal};
 use super::wire::{Reader, Writer};
+use crate::host::{Host, taken_help};
 use nihilo_ir::Diag;
 use serde_json::json;
 use std::io::{Error, ErrorKind};
@@ -71,7 +72,10 @@ pub struct Link {
 
 impl Link {
     pub fn open(exe: &Path, silence: Duration) -> Result<Link, Diag> {
-        Link::spawn(exe, silence).map_err(|e| Diag::error("S021", format!("cannot start `{}`: {e}", exe.display())))
+        Host::here().patiently(|| Link::spawn(exe, silence)).map_err(|e| {
+            let d = Diag::error("S021", format!("cannot start `{}`: {e}", exe.display()));
+            taken_help(&e, exe).into_iter().fold(d, Diag::help)
+        })
     }
 
     fn spawn(exe: &Path, silence: Duration) -> Result<Link, Error> {

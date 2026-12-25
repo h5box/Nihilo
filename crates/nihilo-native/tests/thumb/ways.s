@@ -134,6 +134,14 @@ there:  cmp r0, r0
         strexb r1, r2, [r2]
         ldrexh r3, [r2]
         strexh r1, r2, [r2]
+.ifdef LATER
+        ldaex r3, [r2]
+        stlex r1, r0, [r2]
+        ldaexb r3, [r2]
+        stlexh r1, r0, [r2]
+        stlexb r1, r3, [r2]
+        lda r3, [r2]
+.endif
         ldr r4, [r2]
         ldr r0, =0xf80f0000
         msr apsr_nzcvqg, r0

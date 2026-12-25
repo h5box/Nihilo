@@ -1,6 +1,7 @@
 //! Currents and voltages that a run has shown, where the source tells of none or of less.
 
 use nihilo_geom::classes;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
 
@@ -96,7 +97,7 @@ fn two_digits(exact: f64) -> f64 {
     if exact == 0.0 {
         return 0.0;
     }
-    let digit = 10f64.powi(exact.log10().floor() as i32 - 1);
+    let digit = 10f64.powi_(exact.log10_().floor() as i32 - 1);
     // What a run measures is off by some millionths. Whole numbers over whole numbers print as what
     // they are.
     let steps = (exact / digit - 1e-3).ceil();

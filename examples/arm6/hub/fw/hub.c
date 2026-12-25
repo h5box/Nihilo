@@ -16,6 +16,8 @@ enum {
     /* Three questions that a servo has not heard. */
     MISSING = 3 * SERVO_TICKS + 2,
     TAG_LINE = 1,
+    /* 0.1 s. A joint that saves its parameters is deaf for 22 ms. */
+    ANSWER_TICKS = 50,
 };
 
 static const float FOREVER_S = 1e8f;
@@ -275,9 +277,10 @@ static void where(const hub *h) {
     end(&w);
 }
 
-static void request(uint32_t joint, uint8_t operation, uint8_t tag, uint32_t index, uint32_t value) {
+static void request(hub *h, uint32_t joint, uint8_t operation, uint32_t index, uint32_t value) {
     joint_can_frame f;
-    joint_can_put_request(&f, (uint8_t)joint, operation, tag, (uint16_t)index, value);
+    joint_can_put_request(&f, (uint8_t)joint, operation, TAG_LINE, (uint16_t)index, value);
+    h->waits[joint - 1] = ANSWER_TICKS;
     board_frame(&f);
 }
 
@@ -290,7 +293,35 @@ static void ask_joint(hub *h, const char *p, uint8_t operation) {
     else if (h->group.state != JOINT_GROUP_OFF)
         no("only while off");
     else
-        request(joint, operation, TAG_LINE, index, value);
+        request(h, joint, operation, index, value);
+}
+
+/* What only somebody at the arm can change, or NULL. */
+static const char *power_is_out(const hub *h) {
+    switch (h->rail.state) {
+    case RAIL_SHORTED:
+        return "short circuit behind the switch: clear";
+    case RAIL_STUCK:
+        return "the switch does not open: pull the plug";
+    case RAIL_BLIND:
+        return "nobody measures the supply";
+    default:
+        return NULL;
+    }
+}
+
+static void power(const hub *h) {
+    words w = {0};
+    add(&w, "ok supply ");
+    add_tenths(&w, (float)h->seen.in_mv * 1e-3f);
+    add(&w, " joints ");
+    if (h->seen.known)
+        add_tenths(&w, (float)h->seen.out_mv * 1e-3f);
+    else
+        add(&w, "?");
+    add(&w, " servos ");
+    add_tenths(&w, (float)h->servos_mv * 1e-3f);
+    end(&w);
 }
 
 static void run_line(hub *h) {
@@ -321,7 +352,7 @@ static void run_line(hub *h) {
             no("only while off");
         } else {
             for (int i = 0; i < HUB_ON_CAN; i++)
-                request((uint32_t)i + 1, JOINT_CAN_DO, TAG_LINE, JOINT_CAN_REFERENCE, joint_can_bits(to[i] / DEGREES));
+                request(h, (uint32_t)i + 1, JOINT_CAN_DO, JOINT_CAN_REFERENCE, joint_can_bits(to[i] / DEGREES));
         }
     } else if (next_word(&p, "set")) {
         ask_joint(h, p, JOINT_CAN_WRITE);
@@ -340,6 +371,8 @@ static void run_line(hub *h) {
     } else if (next_word(&p, "start") && at_end(p)) {
         if (h->stop_open) {
             no("the stop is pressed");
+        } else if (power_is_out(h)) {
+            no(power_is_out(h));
         } else if (joint_group_start(g)) {
             h->travels = false;
             ok();
@@ -358,11 +391,14 @@ static void run_line(hub *h) {
         ok();
     } else if (next_word(&p, "clear") && at_end(p)) {
         joint_group_clear(g);
+        rail_clear(&h->rail);
         ok();
     } else if (next_word(&p, "where") && at_end(p)) {
         where(h);
+    } else if (next_word(&p, "power") && at_end(p)) {
+        power(h);
     } else {
-        no("here, start, go, rest, off, clear, where, watch, do, set or get");
+        no("here, start, go, rest, off, clear, where, power, watch, do, set or get");
     }
 }
 
@@ -395,6 +431,7 @@ void hub_frame(hub *h, const joint_can_frame *in) {
         return;
     const uint32_t value =
         (uint32_t)in->data[4] | (uint32_t)in->data[5] << 8 | (uint32_t)in->data[6] << 16 | (uint32_t)in->data[7] << 24;
+    h->waits[node - 1] = 0;
     words w = {0};
     add(&w, in->data[0] & JOINT_CAN_REFUSED ? "no: " : "ok ");
     add_joint(&w, node - 1);
@@ -414,7 +451,7 @@ static void why_stopped(const hub *h) {
         add(&w, "no line for too long");
         break;
     case JOINT_GROUP_DROPPED:
-        add(&w, "the stop is pressed");
+        add(&w, h->stop_open ? "the stop is pressed" : "no power");
         break;
     default:
         add_joint(&w, g->who);
@@ -430,14 +467,43 @@ static void why_stopped(const hub *h) {
     end(&w);
 }
 
-void hub_tick(hub *h, bool closed) {
+static void look_at_power(hub *h) {
+    const char *out = power_is_out(h);
+    if (h->rail.state == h->rail_told)
+        return;
+    h->rail_told = h->rail.state;
+    if (out) {
+        words w = {0};
+        add(&w, "power: ");
+        add(&w, out);
+        end(&w);
+    }
+}
+
+static void forget_requests(hub *h) {
+    for (int i = 0; i < HUB_ON_CAN; i++)
+        if (h->waits[i] && !--h->waits[i]) {
+            words w = {0};
+            add(&w, "no: ");
+            add_joint(&w, i);
+            add(&w, " does not answer");
+            end(&w);
+        }
+}
+
+bool hub_tick(hub *h, const rail_sight *see) {
     joint_group *g = &h->group;
     joint_can_frame out[JOINT_GROUP_MOST];
-    if (!closed && !h->stop_open && g->state != JOINT_GROUP_OFF) {
+    h->seen = *see;
+    const bool power = rail_tick(&h->rail, see);
+    const bool opens = !see->chain && !h->stop_open;
+    if ((opens || (h->rail.state == RAIL_SHORTED && h->rail_told != RAIL_SHORTED)) && g->state != JOINT_GROUP_OFF) {
         joint_group_drop(g, out);
         board_frame(&out[0]);
     }
-    h->stop_open = !closed;
+    h->stop_open = !see->chain;
+    look_at_power(h);
+    forget_requests(h);
 
     const int n = joint_group_tick(g, out);
     for (int i = 0; i < n; i++)
@@ -457,6 +523,7 @@ void hub_tick(hub *h, bool closed) {
         why_stopped(h);
     }
     h->told = g->state;
+    return power;
 }
 
 void hub_init(hub *h) {

@@ -5,13 +5,19 @@
 # Sy6280 absolute ISET:  to 6V, page 2
 # Sy6280 operating EN: 0V to 5.5V, page 2
 # Sy6280 operating ISET: 0V to 5.5V, page 2
+# No lowest absolute voltage is printed for EN, IN and OUT: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Sy6280,absolute,IN,,6V,2
-Sy6280,absolute,OUT,,6V,2
-Sy6280,absolute,EN,,6V,2
+Sy6280,absolute,IN,-0.3V,6V,2
+Sy6280,absolute,OUT,-0.3V,6V,2
+Sy6280,absolute,EN,-0.3V,6V,2
 Sy6280,operating,IN,2.4V,5.5V,2
 Sy6280,operating,OUT,0V,5.5V,2
 Sy6280,theta-ja,,,200C/W,2
 Sy6280,junction,,-40C,125C,2
 Sy6280,ambient,,-40C,85C,2
 Sy6280,esd-hbm,,,2kV,2
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Sy6280,amps,,,,-
+# no continuous current stated; the programmable current limit goes from 0.4 A to 2 A (p. 3)
+Sy6280,watts,,,0.6W,2
+# SOT23-5 at TA = 25 C

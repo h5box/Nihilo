@@ -1,0 +1,107 @@
+package "1.0.0"
+brief "What the monitor is tried with"
+
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchKnob {
+    class harness
+    brief "A resistor that can be turned"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 10000 0.1..10000000 "between the ends"
+    model { supply s A B volts 0V ohms ohms }
+}
+
+part BenchCan {
+    class harness
+    brief "Capacitor with its losses"
+    pin 1 A passive
+    pin 2 B passive
+    param farads capacitance
+    param ohms resistance
+    model { capacitor c A B farads farads esr ohms }
+}
+
+part BenchNpn {
+    class harness
+    brief "Transistor for 100 V, with a gain of 150"
+    pin 1 C passive
+    pin 2 B passive
+    pin 3 E power-out
+    model { npn q C B E is 1e-14A bf 150 }
+}
+
+part BenchBar {
+    class harness
+    brief "The drop of a bus bar, 10 V above ground"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 G ground
+    stimulus volts 0V -0.6V..0.8V "between its ends"
+    model {
+        supply high N G volts 10V ohms 100ohm
+        supply drop P N volts volts ohms 100ohm
+    }
+}
+
+part BenchCells {
+    class harness
+    brief "Sixteen cells, two of which can be told apart"
+    pin 1 C0 passive
+    pin 2 C1 passive
+    pin 3 C2 passive
+    pin 4 C3 passive
+    pin 5 C4 passive
+    pin 6 C5 passive
+    pin 7 C6 passive
+    pin 8 C7 passive
+    pin 9 C8 passive
+    pin 10 C9 passive
+    pin 11 C10 passive
+    pin 12 C11 passive
+    pin 13 C12 passive
+    pin 14 C13 passive
+    pin 15 C14 passive
+    pin 16 C15 passive
+    pin 17 C16 power-out
+    stimulus cell 0V 0V..5V "voltage of a cell without load"
+    stimulus third 0V -3V..1V "how much the third cell has more"
+    stimulus tenth 0V -3V..1V "how much the tenth cell has more"
+    model {
+        supply u1 C1 C0 volts cell ohms 0.02ohm
+        supply u2 C2 C1 volts cell ohms 0.02ohm
+        supply u3 m3 C2 volts cell ohms 0.02ohm
+        supply more3 C3 m3 volts third ohms 0.01ohm
+        supply u4 C4 C3 volts cell ohms 0.02ohm
+        supply u5 C5 C4 volts cell ohms 0.02ohm
+        supply u6 C6 C5 volts cell ohms 0.02ohm
+        supply u7 C7 C6 volts cell ohms 0.02ohm
+        supply u8 C8 C7 volts cell ohms 0.02ohm
+        supply u9 C9 C8 volts cell ohms 0.02ohm
+        supply u10 m10 C9 volts cell ohms 0.02ohm
+        supply more10 C10 m10 volts tenth ohms 0.01ohm
+        supply u11 C11 C10 volts cell ohms 0.02ohm
+        supply u12 C12 C11 volts cell ohms 0.02ohm
+        supply u13 C13 C12 volts cell ohms 0.02ohm
+        supply u14 C14 C13 volts cell ohms 0.02ohm
+        supply u15 C15 C14 volts cell ohms 0.02ohm
+        supply u16 C16 C15 volts cell ohms 0.02ohm
+    }
+}
+
+part BenchShort {
+    class harness
+    brief "Nothing, until somebody makes a short circuit of it"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 10000000 0.1..10000000 "between the ends"
+    model { supply s A B volts 0V ohms ohms }
+}

@@ -6,6 +6,7 @@ use super::play::Player;
 use super::story::Line;
 use super::words::{self, Words};
 use super::{station, text};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Firmware;
 
@@ -207,7 +208,7 @@ pub fn spare(good: &Stand, steps: &mut [TestStep]) -> Result<(), Diag> {
 /// second: enough for every good one, and no more than a short can bear.
 fn fitting(amps: f64) -> f64 {
     let wanted = amps * HEADROOM;
-    let steps = (-2..2).flat_map(|decade| [1.0, 2.0, 5.0].map(|s| s * 10f64.powi(decade)));
+    let steps = (-2..2).flat_map(|decade| [1.0, 2.0, 5.0].map(|s| s * 10f64.powi_(decade)));
     steps.filter(|a| *a >= LEAST_LIMIT).find(|a| *a >= wanted).unwrap_or(wanted)
 }
 
@@ -221,7 +222,7 @@ fn at_rest(d: &Design, wires: &Wires) -> Vec<Candidate> {
     let adapter: Vec<NetId> = wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
     let nets = || wires.nets.iter().filter(|n| **n != d.ground && !adapter.contains(n));
     for net in nets() {
-        let action = TestAction::MeasureOhms { from: *net, to: d.ground, min: 0.0, max: OPEN_OHMS };
+        let action = TestAction::MeasureOhms { from: *net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0 };
         let c = Candidate::new(format!("{} to {}", name(*net), name(d.ground)), action, station::time::READING);
         all.push(Candidate { needed: wires.feeds.iter().any(|f| f.0 == *net), ..c });
     }

@@ -1,5 +1,6 @@
 //! Numbers that look random and are the same every time.
 
+use nihilo_ir::math::Exact as _;
 /// SplitMix64. It is seeded with a name besides the number, so what one attack
 /// draws does not depend on which others run.
 pub struct Random(u64);
@@ -30,7 +31,7 @@ impl Random {
 
     /// Between two lengths of time or the like, all orders of magnitude alike.
     pub fn magnitude(&mut self, low: f64, high: f64) -> f64 {
-        low * (high / low).powf(self.share())
+        low * (high / low).powf_(self.share())
     }
 
     pub fn byte(&mut self) -> u8 {

@@ -5,10 +5,14 @@ import serial
 from serial.tools import list_ports
 
 
+# An ESP32-C3 on its own USB, and the serial port of an ST-LINK, such as the one on a NUCLEO board
+BOARDS = {(0x303A, 0x1001)} | {(0x0483, pid) for pid in (0x374B, 0x374E, 0x374F, 0x3753, 0x3754)}
+
+
 def port():
-    found = [p.device for p in list_ports.comports() if (p.vid, p.pid) == (0x303A, 0x1001)]
+    found = [p.device for p in list_ports.comports() if (p.vid, p.pid) in BOARDS]
     if len(found) != 1:
-        raise SystemExit(f"one ESP32-C3 on its own USB is expected, found {found}")
+        raise SystemExit(f"one ESP32-C3 on its own USB or one ST-LINK is expected, found {found}")
     return found[0]
 
 

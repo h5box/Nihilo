@@ -1,6 +1,7 @@
 //! What a finished board does beyond its circuit: warms up, loses voltage in its
 //! copper, radiates. Steady-state and approximate; every number says on what it
 //! rests.
+#![deny(clippy::disallowed_methods)]
 
 mod air;
 mod antenna;

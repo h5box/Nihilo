@@ -60,9 +60,9 @@ impl Lab {
         let dir = cc.directory(list).unwrap();
         let mut host_flags: Vec<String> = HOST_FLAGS.iter().map(|s| s.to_string()).collect();
         host_flags.extend(["-Werror".into(), "-include".into(), dir.join("names.h").display().to_string()]);
-        host_flags.extend(["", "bench"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        host_flags.extend(["", "bench", "tests"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, host_flags, objects: Vec::new(), chip: *chip.clone() };
-        lab.objects = lab.compile(&["chip/soc.c", "tests/rig.c", "tests/bus.c", "tests/calls.c"], &lab.host_flags);
+        lab.objects = lab.compile(&["chip/soc.c", "tests/rig.c", "bench/bus.c", "tests/calls.c"], &lab.host_flags);
         lab
     }
 

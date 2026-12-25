@@ -8,6 +8,7 @@ use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets, VIA_TO_OWN_PAD};
 use super::search::{End, Errand, HARD, Path};
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::NetId;
+use nihilo_ir::math::Exact as _;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -454,7 +455,7 @@ impl<'a> Stitcher<'a> {
 
     /// The longest way in any layer from a node to the next connection.
     fn score(&self, k: usize) -> u32 {
-        let worth = (WORTH_MM2 / self.r.pitch.powi(2)) as usize;
+        let worth = (WORTH_MM2 / self.r.pitch.powi_(2)) as usize;
         let side = |k: usize| match self.far[k] {
             u32::MAX if self.areas.size[self.areas.piece[k] as usize] < worth => 0,
             far => far,

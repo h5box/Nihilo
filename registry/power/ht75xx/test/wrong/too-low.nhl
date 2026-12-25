@@ -1,0 +1,20 @@
+// C024
+// 3.3 V in, and 5 V are wanted.
+use passive
+use power/ht75xx
+use world/bench-supply
+
+device Wrong {
+    net MAIN 3.3V
+    net OUT 5V
+    net GND ground
+    u: Ht7550
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

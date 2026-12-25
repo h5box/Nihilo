@@ -5,6 +5,7 @@ use super::model::{Item, Pose, at_origin};
 use super::room::{Block, blocks};
 use nihilo_geom::place::{self, Claim};
 use nihilo_geom::{Point, classes};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Per millimetre that the pads of a part take from the width of a way. Of 48 boards with
@@ -108,8 +109,7 @@ impl Lanes {
     /// What an item costs that stands beside or in the way.
     pub fn taken(&self, lane: usize, way: &[Piece], item: usize, p: &Pose, hull: &Block) -> f64 {
         let lane = &self.lanes[lane];
-        // Letters take no copper, and the parts of a pair none from it.
-        let Some(stance) = lane.others[item].get(p.turn) else { return 0.0 };
+        let stance = &lane.others[item][p.turn];
         let near = |w: &&Piece| hull.apart(&w.bounds()) < lane.half;
         let missing = |w: &Piece| {
             // On the side where more is free.
@@ -215,8 +215,10 @@ impl Lane {
         };
         let found: Vec<Stop> = items.iter().enumerate().filter_map(stop).collect();
         let others = |i: &Item| {
-            // A pair passes the pins between its own, as those of a protector: they do not part it.
-            let Some(part) = i.part.filter(|p| nets.len() == 1 || !stops(*p)) else { return Vec::new() };
+            // Letters lie on the solder mask and take no copper, and a pair passes the pins between its own, as
+            // those of a protector: they do not part it.
+            let part = i.part.filter(|p| nets.len() == 1 || !stops(*p));
+            let Some(part) = part else { return turns(i).map(|_| Default::default()).collect() };
             let on = |turn: usize, face: Face| {
                 let pads = d.footprint(part).pads.iter().filter(|p| !own(part, p));
                 let pads = pads.filter(|p| p.kind != PadKind::Smd || face == i.layer);
@@ -236,7 +238,7 @@ impl Lane {
 /// From one place to another, one long; nothing if they are the same.
 fn unit(a: Point, b: Point) -> Point {
     let (x, y) = (b.0 - a.0, b.1 - a.1);
-    let long = x.hypot(y);
+    let long = x.hypot_(y);
     if long < 1e-6 { (0.0, 0.0) } else { (x / long, y / long) }
 }
 
@@ -274,7 +276,7 @@ fn across(from: Point, to: Point, order: [Point; 2], either: bool) -> f64 {
 }
 
 fn apart(a: Point, b: Point) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 fn shifted(p: Point, by: &Pose) -> Point {
@@ -308,7 +310,7 @@ impl Piece {
         let length = (d.0 * d.0 + d.1 * d.1).max(f64::MIN_POSITIVE);
         let corner = |x: f64, y: f64| {
             let t = (((x - o.0) * d.0 + (y - o.1) * d.1) / length).clamp(0.0, 1.0);
-            (o.0 + t * d.0 - x).hypot(o.1 + t * d.1 - y)
+            nihilo_geom::length((o.0 + t * d.0 - x, o.1 + t * d.1 - y))
         };
         let corners = [(b.x0, b.y0), (b.x1, b.y0), (b.x1, b.y1), (b.x0, b.y1)].map(|(x, y)| corner(x, y));
         let sharp = Block { round: 0.0, ..*b };

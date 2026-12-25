@@ -85,6 +85,24 @@ fn one_signal_may_be_fixed() {
     assert!(["PA9", "PB6"].contains(&uart[0]) && bus[0] == "PB9", "{uart:?} {bus:?}");
 }
 
+/// The pins of a crystal are for nobody else, whether it is wired yet or not.
+#[test]
+fn a_crystal_keeps_its_pins() {
+    let pins = |c: &Compiled| -> Vec<String> {
+        let d = c.design.as_ref().unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.functions.iter().flat_map(|f| f.pins.iter().map(|(_, p)| d.def(f.part).pins[*p].name.clone())).collect()
+    };
+    let all = ask(&[("out(LABEL)", 31)]);
+    let free = pins(&run("Stm32g431cb", &all));
+    assert!(free.contains(&"PF0".to_string()) && free.contains(&"PF1".to_string()), "{free:?}");
+    let fewer = pins(&run("Stm32g431cb(hse: 8MHz)", &ask(&[("out(LABEL)", 29)])));
+    assert!(!fewer.iter().any(|p| p == "PF0" || p == "PF1"), "{fewer:?}");
+    // Whoever insists on one of them hears why not.
+    let c = run("Stm32g431cb(hse: 8MHz)", "mcu.out(led, pin: PF1) -- r: Res(1k) -- GND");
+    let told = c.diags.0.iter().find(|d| d.code == "E060").unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    assert!(told.message.contains("PF1 is for the crystal of `hse`"), "{}", told.message);
+}
+
 /// Its drivers read the crystal under one name, whatever the source calls the chip.
 #[test]
 fn drivers_know_the_crystal() {
@@ -95,7 +113,8 @@ fn drivers_know_the_crystal() {
             assert!(told.iter().any(|x| x.name == name && x.value == hertz), "{name} {told:#?}");
         }
         let id = d.mcus().next().unwrap();
-        assert_eq!(d.value_macros(id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ"]);
+        // The second pair is the crystal that breaks in a scenario.
+        assert_eq!(d.value_macros(id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ", "MCU_HSE_LASTS_MICROSECONDS", "CHIP_HSE_LASTS_MICROSECONDS"]);
         // It is not what one orders it by.
         assert_eq!(d.parts[id].value, None);
     }

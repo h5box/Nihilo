@@ -5,6 +5,7 @@
 //! awkward (the finite cell method: Parvizian, Düster, Rank, Computational Mechanics 41, 2007).
 
 use crate::rays::Rays;
+use nihilo_ir::math::Exact as _;
 use std::collections::BTreeMap;
 
 pub(crate) type V = [f64; 3];
@@ -633,7 +634,7 @@ impl Bent<'_> {
                 let away = [0, 1, 2].map(|i| cell.index[i] as f64 + at[i] - q[i]);
                 let far = away.iter().map(|v| v * v).sum::<f64>();
                 if far < NEAR * NEAR {
-                    known.push((away, (1.0 - far / (NEAR * NEAR)).powi(2), self.stress[number][k]));
+                    known.push((away, (1.0 - far / (NEAR * NEAR)).powi_(2), self.stress[number][k]));
                 }
             }
         }
@@ -725,7 +726,7 @@ mod tests {
     fn a_beam_bends_as_the_formula_says() {
         let c = case(Form::Box { low: [0.0; 3], high: [100.0, 10.0, 10.0] }, &[]);
         for cells in [80.0, 700.0] {
-            let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / cells).cbrt(), STEEL);
+            let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / cells).cbrt_(), STEEL);
             assert!((g.volume / c.volume - 1.0).abs() < 1e-9, "{}", g.volume);
             let bent = g
                 .bend(&patches(&c, |p| p[0] < 1e-6, |_| [0.0; 3]), &patches(&c, |p| p[0] > 100.0 - 1e-6, |_| [0.0, 0.0, -1.0]), 1e-9)
@@ -747,7 +748,7 @@ mod tests {
         let outline = Loop::polygon(&[turn(0.0, 0.0), turn(100.0, 0.0), turn(100.0, 10.0), turn(0.0, 10.0)]);
         let c = case(Form::Prism { outline: outline.into(), height: 10.0 }, &[]);
         let along = |p: V| p[0] * c30 + p[1] * s30;
-        let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / 700.0).cbrt(), STEEL);
+        let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / 700.0).cbrt_(), STEEL);
         assert!((g.volume / c.volume - 1.0).abs() < 2e-3, "{}", g.volume / c.volume);
         let bent = g
             .bend(&patches(&c, |p| along(p) < 1e-6, |_| [0.0; 3]), &patches(&c, |p| along(p) > 100.0 - 1e-6, |_| [0.0, 0.0, -1.0]), 1e-9)
@@ -769,13 +770,13 @@ mod tests {
         let (a, b, p) = (10.0f64, 20.0f64, 30.0);
         let outline = Outline { outer: Loop::circle([0.0; 2], b), holes: vec![Loop::circle([0.0; 2], a)] };
         let c = case(Form::Prism { outline, height: 10.0 }, &[]);
-        let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / 2400.0).cbrt(), STEEL);
-        let inner = patches(&c, |q| q[0].hypot(q[1]) < a + 0.1, |q| [p * q[0] / a, p * q[1] / a, 0.0]);
+        let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / 2400.0).cbrt_(), STEEL);
+        let inner = patches(&c, |q| q[0].hypot_(q[1]) < a + 0.1, |q| [p * q[0] / a, p * q[1] / a, 0.0]);
         // Held softly at three lines' worth of the outside it would not be free to widen: a few points of the bottom do.
-        let hold = patches(&c, |q| q[2] < 1e-6 && (q[0] - 15.0).hypot(q[1]) < 1.5, |_| [0.0; 3]);
+        let hold = patches(&c, |q| q[2] < 1e-6 && (q[0] - 15.0).hypot_(q[1]) < 1.5, |_| [0.0; 3]);
         let bent = g.bend(&hold, &inner, 1e-9).unwrap();
         for angle in [2.0f64, 2.6, 3.5, 4.2] {
-            let (s, co) = angle.sin_cos();
+            let (s, co) = angle.sin_cos_();
             let at = |r: f64| bent.stress([r * co, r * s, 5.0]).unwrap();
             let hoop = |t: [f64; 6]| t[0] * s * s + t[1] * co * co - 2.0 * t[3] * s * co;
             let k = p * a * a / (b * b - a * a);
@@ -788,7 +789,7 @@ mod tests {
     #[test]
     fn what_nothing_holds_is_not_answered() {
         let c = case(Form::Box { low: [0.0; 3], high: [20.0, 10.0, 10.0] }, &[]);
-        let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / 50.0).cbrt(), STEEL);
+        let g = Grid::new(&Rays::new(&c.mesh), c.low, c.high, (c.volume / 50.0).cbrt_(), STEEL);
         assert!(g.bend(&[], &patches(&c, |p| p[0] > 20.0 - 1e-6, |_| [1.0, 0.0, 0.0]), 1e-9).is_none());
     }
 }
