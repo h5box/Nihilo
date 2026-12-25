@@ -11,7 +11,7 @@ part Smbj14a {
     // Reverse: the highest breakdown of the table, 17.2 V, and the slope that meets the guaranteed 23.2 V at
     // 25.86 A. Forward: 3.5 V at 25 A at most. The document has no capacitance: 1 nF is an estimate.
     model { diode d A K is 1.74e-11A n 1.36 rs 0.1ohm cj 1nF bv 17.2V rbv 0.232ohm }
-    rating { standoff 14V; peak-amps 25.86A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    rating { standoff 14V; peak-amps 25.86A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source {
         maker "R+O"; mpn "SMBJ14A"; lcsc "C49066945"
         cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
@@ -40,7 +40,7 @@ part Smbj24ca {
         diode up MIDDLE A is 1.74e-11A n 1.36 rs 0.01ohm cj 1nF bv 28.8V rbv 0.58ohm
         diode down MIDDLE K is 1.74e-11A n 1.36 rs 0.01ohm cj 1nF bv 28.8V rbv 0.58ohm
     }
-    rating { standoff 24V; peak-amps 15.5A; watts 1.25W; theta-ja 100C/W; junction -65C..150C; ambient -65C..150C }
+    rating { standoff 24V; peak-amps 15.5A; watts 1.25W; theta-ja 100C/W; junction -65C..150C; ambient -65C..150C; esd-contact 30kV }
     source {
         maker "Littelfuse"; mpn "SMBJ24CA"; lcsc "C83268"
         cpl 0deg
