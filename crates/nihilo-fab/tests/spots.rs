@@ -39,6 +39,11 @@ fn a_spot_is_on_its_net_and_in_nobodys_way() {
         for p in l.placements.iter().filter(|p| d.def(p.part).class == PartClass::TestPoint && p.face == s.face) {
             assert!(apart(p.x_mm, p.y_mm), "{s:?} {p:?}");
         }
+        let yard = Shape::rect((s.x_mm, s.y_mm), (CONTACTS_APART_MM, CONTACTS_APART_MM), 0.0, 0.0);
+        for p in &l.placements {
+            let footing = nihilo_geom::place::Footing::new(&d, p);
+            assert!(footing.floor(s.face).iter().all(|f| f.distance(&yard) > 0.0), "{s:?} is in the way of {}", d.parts[p.part].path);
+        }
         let round = |r: PinRef| d.footprint(r.part).pads.iter().any(|p| d.pad_pin(r.part, p) == Some(r) && p.kind == PadKind::Tht);
         assert!(!d.pins_on(s.net).any(|(r, _)| !d.def(r.part).is_virtual() && d.def(r.part).class == PartClass::TestPoint), "{s:?}");
         assert!(!d.pins_on(s.net).any(|(r, _)| !d.def(r.part).footprints.is_empty() && round(r)), "{s:?} has a hole to touch");

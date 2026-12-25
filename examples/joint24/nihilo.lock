@@ -1,5 +1,9 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages.bulk]
+version = "1.0.0"
+sha256 = "9e172431170e235c4621be425478977b989601adf28e83438db1b2ab1324ce1d"
+
 [packages."comms/can"]
 version = "1.0.0"
 sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
@@ -78,7 +82,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
+sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
 
 [packages."model/flying"]
 version = "1.0.0"
@@ -95,10 +99,6 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 [packages.passive]
 version = "1.0.0"
 sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
-
-[packages."passive/hybrid"]
-version = "1.0.0"
-sha256 = "466c231dea029e43dae20fdb030bc38fd4003adb44567b59679beabca60b44eb"
 
 [packages."passive/ntc"]
 version = "1.0.0"

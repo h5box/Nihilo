@@ -58,6 +58,10 @@ pub fn texts(
     let (mut moved, mut lost): (Vec<&str>, Vec<&str>) = Default::default();
     for w in writings.iter().filter(on_board).filter(|w| !of_part(w) && (w.exact || is_text(&w.text))) {
         let near = if w.layer == Face::Bottom { near(w) } else { None };
+        // Beside a part that no file names this is its name, as of a test point whose own text had to stand apart from it.
+        if near.is_some_and(|(p, _)| found.parts[p].designator.is_empty()) && silk::designator(w).is_some() {
+            continue;
+        }
         if w.layer == Face::Bottom {
             if near.is_some() { &mut moved } else { &mut lost }.push(&w.text);
         }

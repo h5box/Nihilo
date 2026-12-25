@@ -14,7 +14,7 @@ sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
+sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
 
 [packages.passive]
 version = "1.0.0"

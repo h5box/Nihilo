@@ -455,6 +455,11 @@ impl Footing {
         self.bounds
     }
 
+    /// What nobody else may stand on, on this side of the board: courtyards, and the room around legs that come through.
+    pub fn floor(&self, face: Face) -> &[Shape] {
+        &self.floor[face.index()]
+    }
+
     /// How two parts get in each other's way, if they do.
     pub fn clash(&self, other: &Footing) -> Option<Clash> {
         let plugs = self.ways.iter().any(|a| other.ways.iter().any(|b| a.0.shared(&b.0) > 2.0 * SLACK_MM));
