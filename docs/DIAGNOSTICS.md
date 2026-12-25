@@ -2667,6 +2667,17 @@ with a button may find that it was pressed long ago. A scenario that does not ke
 nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
 same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
 
+### R029 - Below zero a temperature is taken for another one
+
+No scenario takes this sensor below 0 °C, though `limits { ambient .. }` or its range does, so the attacks set it to -2, 2 and 6 °C and to the
+hottest, and compared what the device did. Either a number that a terminal reads goes straight with the temperature above zero and leaves
+that line below: 65531, 253 or a sign that is gone. Or a pin of a controller does at -2 °C what it does in the heat, and something else at 2 °C: the fan
+runs in the frost. Most sensors give a number in two's complement: keep it in an `int16_t` or `int32_t` before you compare, shift or print
+it, and print the sign when the whole part is 0, too.
+
+It is a warning, for some devices do so on purpose: an alarm for too cold and too warm whose lower limit is 0 °C. A scenario that takes the sensor below
+zero and promises what is right then ends it. What a display shows is not compared, nor what a device sends by radio.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the

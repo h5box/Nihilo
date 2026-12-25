@@ -43,7 +43,7 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 
 ## chips
 - ESP32-C3: the general timers `TIMG_T0` are not modelled; schedulers for esp-hal and ESP-IDF run from them. PMP and triggers hold what is written, and nothing is compared with them.
-- Four kinds of mistakes that no command finds: two rates on one serial line when a scenario looks only at its beginning; a sensor without supply that is fed through a pull-up to a rail that stays on; a counter of milliseconds that runs over after weeks; a temperature below zero read as a number without sign.
+- What a temperature below zero does to a display or to what goes out by radio nobody compares (R029 looks at terminals and at the pins of controllers).
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts

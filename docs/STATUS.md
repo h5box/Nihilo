@@ -92,7 +92,8 @@ first two sets had not worked on the program.
 Missed were, among others: that nothing starts a watchdog; a divider whose foot is let go, so that a pin rests above its supply; a limit of the
 current ten times too high; 15.8 A through a plug for 3 A; two baud rates on one line, for the scenario looked at its start only; a sensor whose
 supply is off and that lives on through a pull-up; a counter of milliseconds that overflows after weeks; a temperature below zero read without its
-sign. A device is not right because the program finds nothing.
+sign. The last four are told since: `sim` warns of the two rates wherever they meet (S034) and of the sensor that lives on (S016), `redteam` refuses
+the counter (R005, `clock wrap`) and warns of the temperature (R029). A device is not right because the program finds nothing.
 
 ### Devices from a wish
 
@@ -135,7 +136,8 @@ It runs unchanged, as its makers released it:
 - Of 68 examples of ch32fun for the CH32V003 30 run without a complaint, 27 ask for something that is not modelled, and 11 break the manual
   themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, and both of Espressif's `esp32c3-direct-boot-example`. What they put out was not
   compared.
-- Some examples of ESP-IDF, esp-hal, Zephyr, Embassy, ChibiOS and STM32Cube stop in the simulation though the chips run them.
+- Klipper starts without a complaint on three of four chips, examples of Embassy on the RP2354A; what the simulation says on the others stands in
+  [LIMITS.md](LIMITS.md). Some examples of ESP-IDF, Zephyr, ChibiOS and STM32Cube stop in the simulation though the chips run them.
 
 ### Heat
 

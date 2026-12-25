@@ -1342,6 +1342,34 @@ fn a_sensor_that_the_judge_does_not_look_at() {
     assert_eq!(beyond(&r).unwrap().1, serde_json::json!([{ "stimulus": "fork.gap", "below": 1000.0, "above": null }]));
 }
 
+/// Two degrees above zero a device shows what it should do two below: 655.4 for -2.0 is wrong, and so is 2.0, and a light that
+/// is on in the heat and at -2 °C, but not at 2. Nobody says anything where the device never gets so cold, or where a scenario has
+/// been there.
+#[test]
+fn below_zero_the_sign_counts() {
+    const COLD: (&str, &str) = ("ambient 0C..40C", "ambient -20C..40C");
+    const SILENT: (&str, &str) = ("    expect term \"T=23.0\" by 600ms\n", "");
+    const BEEN: (&str, &str) = (
+        "    expect volts V3V3 3.2V..3.4V from 300ms",
+        "    at 650ms set env.temperature -5C\n    expect volts V3V3 3.2V..3.4V from 300ms",
+    );
+    let found = |changes: &'static [(&str, &str)], defines: &'static [&str]| {
+        let r = Case { changes, defines, ..Case::healthy() }.attacked(&["stimulus env.temperature at 125C"]);
+        let of = |f: &&Diag| f.code == "R029";
+        r.attacks.iter().flat_map(|a| &a.findings).filter(of).map(|f| (f.message.clone(), f.data.clone())).collect::<Vec<_>>()
+    };
+    let wrong = found(&[COLD], &["READS_WITHOUT_A_SIGN"]);
+    assert!(wrong.len() == 1 && wrong[0].0.contains("at -2C `term` reads `T=653."), "{wrong:?}");
+    let wrong = found(&[COLD], &["FORGETS_THE_SIGN"]);
+    assert!(wrong.len() == 1 && wrong[0].0.contains("reads `T=2.0`"), "{wrong:?}");
+    let wrong = found(&[COLD, SILENT], &["READS_WITHOUT_A_SIGN", "COOLS_AND_IS_SILENT"]);
+    assert!(wrong.len() == 1 && wrong[0].1["subject"] == "STATUS", "{wrong:?}");
+    assert_eq!(found(&[COLD], &[]), []);
+    assert_eq!(found(&[COLD, SILENT], &["COOLS_AND_IS_SILENT"]), []);
+    assert_eq!(found(&[], &["READS_WITHOUT_A_SIGN"]), []);
+    assert_eq!(found(&[COLD, BEEN], &["READS_WITHOUT_A_SIGN"]), []);
+}
+
 /// A scenario of a few seconds, among those of some tenths, is not played twice for every knob; that it was left out is said.
 /// Whoever asks for one knob does not wait for the others.
 #[test]

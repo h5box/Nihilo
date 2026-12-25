@@ -606,7 +606,7 @@ its `Fast` run came within 1 % of a voltage, 5 % of a current or 0.6 mA through 
 
 What the usual scenario would hide has files of its own: loads that are off (`loads.rs`), sensors that change nothing
 (`unseen.rs`, R022), a bus that is held (`blind.rs`, R024), a cell with its charger (`chargers.rs`), a clock that begins
-anew (`wrap.rs`), a second blow (`twice.rs`).
+anew (`wrap.rs`), a temperature below zero (`cold.rs`, R029), a second blow (`twice.rs`).
 
 Pieces that differ (`differs`) are no event but another device (`whole.rs`). It plays the scenarios from power-up, with
 each piece at either end of its range and with all at one end. It has to keep what the usual device keeps, what

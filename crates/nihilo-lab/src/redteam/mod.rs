@@ -8,6 +8,7 @@ pub(crate) mod bench;
 mod blind;
 pub(crate) mod cable;
 mod chargers;
+mod cold;
 pub(crate) mod device;
 mod explain;
 mod harm;
@@ -229,11 +230,13 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     }
     let asked = |k: &Knob| turns(&o.only, k) || crew.facts.is_of_a_piece(k) && makes_devices(&o.only);
     if crew.facts.told().chain(crew.facts.pieces()).any(asked) {
+        let cold = if crew.mute.is_none() { cold::look(&crew.main, &crew.facts, asked, w)? } else { Vec::new() };
         report.attacks.last_mut().into_iter().for_each(|a| {
             a.findings.extend(explain::unasked(surface));
             a.findings.extend(explain::unseen(&crew.facts.unseen));
             a.findings.extend(explain::not_played(&crew.facts.unseen));
             a.findings.extend(explain::beyond(&unseen::beyond(&crew.facts, asked)));
+            a.findings.extend(cold.iter().cloned());
         });
     }
     Ok(report)
