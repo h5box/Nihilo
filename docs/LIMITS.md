@@ -229,8 +229,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **It is a search and no proof.** `check` looks in the drawing for a way that keeps a net of `cuts` alive after the button is pressed, and J021 says
   that it found none. It does not replace a person who knows safety. There are surely gaps.
 - **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
-  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; a gate that the button pulls low through a diode; and an
-  inverter that takes a gate away when a contact opens and its line rises.
+  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; and a gate that the button pulls low through a diode.
 - **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
   shoulder and elbow alone. The arm falls: relays on the boards of the joints are to slow it down since 25 December 2026, but the whole arm has not
   been simulated with them. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it (docs/JOINT.md), and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.

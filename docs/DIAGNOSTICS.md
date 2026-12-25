@@ -1029,6 +1029,8 @@ chip 50 mA, an estimate, and what hangs behind a step-down converter by its volt
 pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
 An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
+A line that a button lets rise counts as high as well, if resistors to the supply of the inverter hold it there at the `vih` of the input or above
+and nothing else has a say on it.
 A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
 A pin gives no more than its absolute maximum, and an `output` or `bidir` no more than 1.1 times the highest voltage of its
