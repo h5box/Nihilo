@@ -82,7 +82,7 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "4510958e204aa61965056bc0cbebf0dd459af7f70b96125cd3970552861dbd4d"
+sha256 = "c09cdc7a0604cb9d38d7a561868a2b9a2ebd265cff406398476a3d55aa6ea39f"
 
 [packages.module-pulls]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
 
 [packages."world/can-node"]
 version = "1.0.0"
