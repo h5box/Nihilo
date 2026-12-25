@@ -63,6 +63,20 @@ static void count_beats(void) {
         hal_usb_puts(BOARD_HOST, "no 3 MHz\r\n");
 }
 
+/* A quarter of a second in the cache, then one in which each load brings a new line of 32 bytes: 16 KiB of cache
+ * against 512 KiB. As in examples/truth/stairs, which a real chip has run with a meter in its cable. */
+static void work(void) {
+    for (uint32_t began = hal_micros(); hal_micros() - began < 250000;)
+        for (int i = 0; i < 200; i++)
+            __asm__ volatile(".rept 64\n nop\n .endr");
+    uint32_t at = 0;
+    for (uint32_t began = hal_micros(); hal_micros() - began < 250000;)
+        for (int i = 0; i < 100; i++) {
+            (void)*(const volatile uint32_t *)(0x3c000000u + at);
+            at = (at + 32) & 0x7ffff;
+        }
+}
+
 int main(void) {
     static const hal_pin beat = BOARD_BEAT;
     hal_pin_mode(beat, HAL_OUT);
@@ -103,6 +117,8 @@ int main(void) {
                 much();
             } else if (c == '*') {
                 count_beats();
+            } else if (c == '~') {
+                work();
             } else if (c == '%') {
                 hal_watchdog_start(500);
                 watched = true;

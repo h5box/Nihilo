@@ -54,13 +54,35 @@ static void clocks_changed(nh_part *p, chip *c) {
     watchdogs_plan(c);
 }
 
+/* What a line of 32 bytes takes from the flash into the cache, besides what the core draws: LINE_CHARGE is measured
+ * with one chip of revision 0.4 in one board at room temperature (docs/TRUTH.md). It is spread over the millisecond
+ * after the one in which the lines came. */
+#define LINE_CHARGE 17.5e-9 /* As: 444 lines in a millisecond made 7.8 mA */
+#define LINES_SPREAD NH_MS
+
 /* DS table 5-8, all clocks of the peripherals on. What it takes from the crystal is an estimate.
  * Of the pins and of the radio, which stays off, nothing is in it. */
-static void supply_current(nh_part *p, const chip *c) {
+static void supply_current(nh_part *p, chip *c) {
     double amps = !c->enabled ? 1e-6 : c->sleep == IN_WFI ? 18e-3 : 22e-3;
     if (c->enabled && !from_pll(c))
         amps = c->sleep == IN_WFI ? 9e-3 : 12e-3;
+    if (c->enabled)
+        amps += c->line_amps;
+    if (c->sleep != IN_WFI && c->due[WAIT_LINES] == NEVER)
+        wait_for(c, WAIT_LINES, c->now + LINES_SPREAD);
     nh_load(p, PIN_3V3, amps);
+}
+
+static void lines_due(nh_part *p, chip *c) {
+    /* The cache gives up the line that came first, so its count goes on with each line that comes and not otherwise. */
+    double amps = (double)(c->cache.turn - c->lines_before) * LINE_CHARGE / (LINES_SPREAD / 1e12);
+    c->lines_before = c->cache.turn;
+    bool stands = amps == c->line_amps;
+    c->line_amps = amps;
+    if (!stands)
+        supply_current(p, c);
+    if (c->enabled && (c->sleep != IN_WFI || amps > 0))
+        wait_for(c, WAIT_LINES, c->now + LINES_SPREAD);
 }
 
 /* ----------------------------------------------------------------- resets */
@@ -147,6 +169,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     if (!goes_on)
         watchdog_feed(c, &c->rwdt);
     memset(&c->cache, 0, sizeof c->cache);
+    c->lines_before = 0;
     c->boot = ROM_BEGINS;
     if (!c->enabled)
         for (int i = 0; i < WAITS; i++)

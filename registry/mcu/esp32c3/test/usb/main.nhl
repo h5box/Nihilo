@@ -139,3 +139,13 @@ scenario loaded for 6s {
     expect pc "hello, reset 1" by 4.6s
     expect pc "tick 12" from 5s to 6s
 }
+
+// Measured with one chip of revision 0.4: 17.3 mA, 20.6 mA and 28.4 mA; docs/TRUTH.md. The lamp here takes 2 mA out of the chip for
+// half of the time.
+scenario draws for 1.2s {
+    at 600ms send pc "~"
+    expect current mcu 17mA..20mA from 450ms to 550ms
+    expect current mcu 20.5mA..23.5mA from 620ms to 840ms
+    expect current mcu 28mA..32mA from 860ms to 1.09s
+    expect current mcu 17mA..20mA from 1.13s
+}

@@ -138,6 +138,9 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_SPI2:
         spi_due(c);
         break;
+    case WAIT_LINES:
+        lines_due(p, c);
+        break;
     case WAIT_SPI1:
         spi1_due(p, c);
         break;

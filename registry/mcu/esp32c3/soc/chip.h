@@ -87,6 +87,7 @@ enum {
     WAIT_SPI1,
     WAIT_SPI0,  /* the registers of the cache have settled */
     WAIT_FLASH, /* the end of erasing or programming */
+    WAIT_LINES, /* what the flash draws is counted anew */
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -240,6 +241,8 @@ typedef struct chip {
     uint8_t ram[RAM_BYTES];
     uint8_t fast[FAST_BYTES];
     NH_CACHE(16384 / 32) cache;
+    uint64_t lines_before; /* that had come into it when the current was last computed */
+    double line_amps;
 
     nh_time now; /* moment of the callback under way */
     nh_time due[WAITS];
@@ -335,7 +338,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 static void ask_reset(chip *c, uint32_t cause);
 static uint32_t line_cycles(const chip *c);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
-static void supply_current(nh_part *p, const chip *c);
+static void supply_current(nh_part *p, chip *c);
 static nh_time apb_period(const chip *c);
 static bool from_pll(const chip *c);
 static uint32_t rubbish(uint32_t n);

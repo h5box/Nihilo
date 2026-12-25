@@ -55,6 +55,22 @@ out of seven failed. The computer resets the chip into its loader, but the watch
 reset and bit 0.56 s later. In the simulation the chip forgot the setting, and it had no loader. Now it keeps the setting and is thrown out after the same 0.56 s
 with the old driver; the new one takes the watchdog of a timer group, which that reset clears. The new one has not yet been on the chip.
 
+**What it draws.** A meter in the cable of a board, `stairs`, three rounds within 0.05 mA of each other; the 0.8 mA that
+the board takes without the chip are gone from the numbers. The model has the typical currents of the datasheet for "waits" and "works", and since
+this measurement 17.5 nC for each line of 32 bytes that comes from the flash into the cache. Before, a program that reads tables all the time was shown 22 % too frugal.
+
+| | chip | model |
+|---|---|---|
+| waits in `hal_idle()` | 17.3 mA | 18 mA |
+| nothing at full speed, out of the cache | 20.6 mA | 22 mA |
+| multiplies | 20.3 mA | 22 mA |
+| loads and stores in RAM | 23.2 mA | 22 mA |
+| 444 new lines from the flash in a millisecond | 28.4 mA | 29.8 mA |
+| toggles eight pins with nothing at them | 22.7 mA | 22 mA |
+| UART0 sends at 1 MBd | 20.4 mA | 22 mA |
+
+One chip, one board, one room.
+
 **Turning a wire round.** `hal_half_write()` of 8 bytes at 1 MBd took 6534 or 6535 cycles in 1998 of 2000 runs, 6400 of them the
 bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
 begins with the very end of the stop bit is received whole.
