@@ -1,0 +1,76 @@
+package "1.0.0"
+brief "LoRa radio for 410 to 525 MHz"
+use passive
+use model/sx1278
+use model/lora
+use model/spi
+
+// Ai-Thinker's specification V1.1, June 2026, and Semtech's datasheet SX1276/77/78/79, revision 4, for the chip.
+// The antenna is plugged into the small socket on the module, or soldered to a point on its underside. Never
+// send without one: neither sheet says what the amplifier bears, and the model does not know whether it is there.
+// Page 9 draws that point as one piece with pad 1; the table and the photographs of revision V1.4 have GND at pad 1
+// and the antenna beside it. The package follows them: compare the revision that is printed on yours.
+// The model knows LoRa, no FSK. 410 to 525 MHz is what it can do. Where, how loud and how often one may send is
+// law: 433.05 to 434.79 MHz in Europe, 470 to 510 MHz in China.
+// The maker wants 10 to 100 ohm in lines to the controller, against ringing, and a supply of more than 200 mA
+// with less than 30 mV of ripple.
+part Ra02 {
+    class module
+    brief "Ai-Thinker Ra-02, Semtech SX1278, LoRa, 410 to 525 MHz, 17 dBm, SPI"
+    // The levels are printed as "0.2 V" and "0.8 V"; Semtech has the same numbers as shares of the supply.
+    // How far an input may go beyond the supply neither of them says: keep to it.
+    cell in { supply 3V3; vih 0.8; vil 0.2; leakage 1uA }
+    // A tenth of 3.3 V at 1 mA.
+    cell out { supply 3V3; drive 330ohm; max 1mA }
+    pin 1 2 9 16 GND ground
+    pin 3 3V3 power-in operating 2.7V..3.6V absolute -0.5V..3.9V
+    // To be pulled low, and let go again: high is the chip's own business. How strong its pull-up is nobody says,
+    // 50 kohm is an estimate.
+    pin 4 RESET input cell in pull 50k
+    pin 5 DIO0 output cell out
+    pin 6 DIO1 output cell out
+    pin 7 DIO2 output cell out
+    pin 8 DIO3 output cell out
+    pin 10 DIO4 output cell out
+    pin 11 DIO5 output cell out
+    pin 12 SCK input cell in
+    pin 13 MISO output cell out
+    pin 14 MOSI input cell in
+    pin 15 NSS input cell in
+    port spi SPI { sck SCK; mosi MOSI; miso MISO; cs NSS; max 10MHz }
+    need decoupling 3V3 10uF within 8mm
+    need decoupling 3V3 100nF within 5mm
+    rating { peak-amps 120mA; ambient -40C..85C; esd-hbm 2kV }
+    behavior "ra_02.c" { symbol ra_02; supply 3V3 on 1.8V off 1.7V }
+    driver "model/sx1278/sx1278_drv.c" "model/sx1278/sx1278_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+    source {
+        maker "Shenzhen Ai-Thinker Technology"; mpn "Ra-02"; lcsc "C90039"
+        cpl 0deg; look-for "the antenna socket on the module is at the corner of pad 1; and an antenna has to be on it before it is switched on"
+        price 7.5424USD; price 6.7623USD from 10; price 4.4569USD from 30; price 4.0594USD from 100
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/aa13b568ea48d6fb94e406fd58e97214.pdf"
+    }
+    // Page 12: 0.7 mm outside of the module's edge and 1 mm below it.
+    footprint "RA-02" {
+        pad 1 rect 1.7mm x 1mm at -8.15mm 7mm
+        pad 2 rect 1.7mm x 1mm at -8.15mm 5mm
+        pad 3 rect 1.7mm x 1mm at -8.15mm 3mm
+        pad 4 rect 1.7mm x 1mm at -8.15mm 1mm
+        pad 5 rect 1.7mm x 1mm at -8.15mm -1mm
+        pad 6 rect 1.7mm x 1mm at -8.15mm -3mm
+        pad 7 rect 1.7mm x 1mm at -8.15mm -5mm
+        pad 8 rect 1.7mm x 1mm at -8.15mm -7mm
+        pad 9 rect 1.7mm x 1mm at 8.15mm -7mm
+        pad 10 rect 1.7mm x 1mm at 8.15mm -5mm
+        pad 11 rect 1.7mm x 1mm at 8.15mm -3mm
+        pad 12 rect 1.7mm x 1mm at 8.15mm -1mm
+        pad 13 rect 1.7mm x 1mm at 8.15mm 1mm
+        pad 14 rect 1.7mm x 1mm at 8.15mm 3mm
+        pad 15 rect 1.7mm x 1mm at 8.15mm 5mm
+        pad 16 rect 1.7mm x 1mm at 8.15mm 7mm
+        // The bare point of the antenna on the underside, measured in the photograph of page 10.
+        keepout 2.4mm x 2.4mm at -5.15mm 5.3mm
+        pin1 -8.75mm 8.25mm
+    }
+    body 16mm x 17mm x 3.2mm color "#c0c0c0"
+}

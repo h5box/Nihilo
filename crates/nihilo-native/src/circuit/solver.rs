@@ -11,8 +11,8 @@ use std::fmt::Write;
 pub fn card_size(kind: ElementKind) -> usize {
     use ElementKind::*;
     match kind {
-        Resistor | Switch => 1,
-        Inductor | Supply | Load => 2,
+        Resistor => 1,
+        Switch | Inductor | Supply | Load => 2,
         Capacitor => 4,
         Diode | Ldo => 10,
         Nmos | Pmos => 12,
@@ -275,6 +275,17 @@ impl Writer<'_, '_> {
         }
         let typed = |t: &str| format!("const nh_{t} *const e{i} = (const nh_{t} *)(s->card + {card});\n");
         match e.kind {
+            Switch if e.limited => {
+                self.out += &typed("throttle");
+                let _ = writeln!(self.declare, "int z{i} = NH_FRESH;\nnh_line l{i};");
+                let _ = writeln!(self.evaluate, "l{i} = nh_throttled(e{i}, {}, &z{i});", across(a, b));
+                self.pieces.push(format!("nh_throttle_zone(e{i}, {}) == z{i}", across(a, b)));
+                self.bent.line(a, b, &format!("l{i}.g"), Some(&format!("l{i}.k")));
+                let _ = write!(self.finish, "const double d{i} = {};\nconst double i{i} = l{i}.g * d{i} + l{i}.k;\n", across(a, b));
+                self.flow(e, 0, 1, &format!("i{i}"));
+                self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
+                self.measure(MeterKind::Heat(e.part), true, &format!("i{i} * d{i}"));
+            }
             Resistor | Switch => {
                 let _ = writeln!(self.out, "const double g{i} = s->card[{card}];");
                 self.straight.line(a, b, &format!("g{i}"), None);
@@ -302,7 +313,7 @@ impl Writer<'_, '_> {
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("(e{i}->volts - d{i}) * -i{i}"));
-                if e.harness {
+                if e.feeds {
                     self.measure(MeterKind::Source, false, &format!("i{i}"));
                     self.measure(MeterKind::Power, false, &format!("i{i} * e{i}->volts"));
                 }
@@ -749,7 +760,11 @@ impl Writer<'_, '_> {
             done.push(format!("({} && moved < 1e9)", constant.join(" && ")));
         }
         let _ = write!(out, "if (way == 1 && ({})) {{\n{answers}break;\n}}\n", done.join(" || "));
-        *out += "if (round == NH_ROUNDS)\nreturn 0;\n";
+        *out += "if (round >= NH_ROUNDS - 1) {\nif (s->swing) {\n";
+        for i in linear..n {
+            let _ = writeln!(out, "s->swing[(round - NH_ROUNDS + 1) * {n} + {i}] = v{i};");
+        }
+        *out += "}\nif (round == NH_ROUNDS)\nreturn 0;\n}\n";
         *out += &self.refine();
         *out += "}\n";
     }

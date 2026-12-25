@@ -4,9 +4,11 @@
 use super::faults::{self, add_part, unwire, wire};
 use super::{station, text};
 use crate::crew::mistrust;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
+use std::collections::BTreeMap;
 
 /// Seconds between two looks at what the terminal has received.
 const POLL: f64 = 0.02;
@@ -49,6 +51,8 @@ pub struct Stand {
     talks: bool,
     /// The line on which the board listens. The script holds it low until there is power.
     held: Option<NetId>,
+    /// It talks through a cable in the USB socket of the board.
+    pub usb: bool,
     /// Chips that get firmware in the jig.
     written: Vec<PartId>,
 }
@@ -59,10 +63,12 @@ pub struct Room {
     pub celsius: f64,
     /// Voltage of the supplies over what they are set to.
     pub supply: f64,
+    /// Seconds until the station has the port open that the board has over USB.
+    pub opens: f64,
 }
 
 impl Room {
-    pub const USUAL: Room = Room { celsius: 25.0, supply: 1.0 };
+    pub const USUAL: Room = Room { celsius: 25.0, supply: 1.0, opens: station::OPENS };
 }
 
 /// The terminal of the jig as the registry describes it.
@@ -78,24 +84,72 @@ pub fn terminal(p: &Project, baud: u32) -> Result<(PartDef, Part), Diags> {
     Ok((d.def(id).clone(), d.parts[id].clone()))
 }
 
+/// What the station talks to the firmware through.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Line {
+    None,
+    /// An adapter at two contacts of the jig.
+    Adapter(SerialPort),
+    /// A cable in the USB socket of the board, for this computer of the harness.
+    Usb(PartId),
+}
+
+impl From<Option<SerialPort>> for Line {
+    fn from(port: Option<SerialPort>) -> Line {
+        port.map_or(Line::None, Line::Adapter)
+    }
+}
+
+impl From<&TestPlan> for Line {
+    fn from(plan: &TestPlan) -> Line {
+        plan.usb.as_ref().map_or(plan.serial.into(), |usb| Line::Usb(usb.computer))
+    }
+}
+
 impl Stand {
     /// Takes the outside world off the board and puts it into the jig.
-    pub fn new(p: &Project, d: &Design, serial: Option<SerialPort>, f: &[Firmware]) -> Result<Stand, Diags> {
+    pub fn new(p: &Project, d: &Design, line: impl Into<Line>, f: &[Firmware]) -> Result<Stand, Diags> {
+        let line = line.into();
         let mut design = d.clone();
         design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
-        let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id)).collect();
+        let stays = |id: PartId| line == Line::Usb(id);
+        let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id) && !stays(*id)).collect();
         for part in world {
             for pin in 0..design.parts[part].pins.len() {
                 unwire(&mut design, PinRef { part, pin });
             }
         }
-        let terminal = match serial {
-            None => None,
-            Some(port) => {
-                let (mut def, part) = terminal(p, port.baud)?;
-                // Unplugged until the board has power.
-                def.stimuli.iter_mut().filter(|s| s.name == "connected").for_each(|s| s.default.value = 0.0);
-                let (tx, rx, gnd) = (def.pin("TX"), def.pin("RX"), def.pin("GND"));
+        // Unplugged until the board has power, and nobody has opened a port that is not there yet.
+        let idle = |def: &mut PartDef| {
+            def.stimuli.iter_mut().filter(|s| ["connected", "open"].contains(&s.name.as_str())).for_each(|s| s.default.value = 0.0);
+        };
+        let terminal = match line {
+            Line::None => None,
+            Line::Usb(id) => {
+                let mut def = design.def(id).clone();
+                idle(&mut def);
+                design.defs.push(def);
+                design.parts[id].def = design.defs.len() - 1;
+                // The cable ends in the socket, wherever that leads on this board.
+                for (pin, real) in d.plugs.iter().filter(|(pin, _)| pin.part == id) {
+                    unwire(&mut design, *pin);
+                    if let Some(net) = design.parts[real.part].pins[real.pin] {
+                        wire(&mut design, *pin, net);
+                    }
+                }
+                Some(id)
+            }
+            Line::Adapter(port) => {
+                // A node of the harness understands whole characters, which a terminal does not.
+                let own = super::wires::terminal(d).filter(|t| d.def(*t).package == super::wires::NODES);
+                let (mut def, part) = match own {
+                    Some(own) => (d.def(own).clone(), d.parts[own].clone()),
+                    None => terminal(p, port.baud)?,
+                };
+                idle(&mut def);
+                // What the jig hears, and where it talks. A bus is one line for both.
+                let (rx, tx) = if port.pair { (def.pin("A"), def.pin("B")) } else { (def.pin("RX"), def.pin("TX")) };
+                let gnd = def.pin("GND");
                 let id = add_part(&mut design, "~terminal", def, part.elements);
                 design.parts[id].params = part.params;
                 design.parts[id].options = part.options;
@@ -109,8 +163,11 @@ impl Stand {
         };
         let image = build_with(p, &design, f)?;
         let written = f.iter().map(|f| f.chip).collect();
-        let held = serial.and_then(|port| port.rx);
-        Ok(Stand { design, image, terminal, talks: held.is_some(), held, written })
+        // Nobody holds a bus: an adapter for one listens until it has something to say.
+        let held = if let Line::Adapter(port) = line { port.rx.filter(|_| !port.pair) } else { None };
+        let usb = matches!(line, Line::Usb(_));
+        let talks = usb || matches!(line, Line::Adapter(port) if port.rx.is_some());
+        Ok(Stand { design, image, terminal, talks, held, usb, written })
     }
 }
 
@@ -139,12 +196,16 @@ pub struct Bench<'a> {
     limit: Option<f64>,
     /// What the terminal received before the present part of the story.
     heard: String,
+    /// See [`Bench::complaints`].
+    complained: BTreeMap<String, String>,
     /// How much of the text earlier steps have read. What the board said before somebody
     /// did something is no answer to that.
     read: usize,
     /// Averages of the last look, until something happens to the board.
     look: Option<(NodeReport, f64)>,
     lost: Option<String>,
+    /// The station has the port of the board open, where it has one over USB.
+    opened: bool,
     /// Largest supply current of a step so far, averaged over the step.
     pub most_amps: f64,
 }
@@ -167,9 +228,11 @@ impl<'a> Bench<'a> {
             powered: false,
             limit: None,
             heard: String::new(),
+            complained: BTreeMap::new(),
             read: 0,
             look: None,
             lost: None,
+            opened: false,
             most_amps: 0.0,
         })
     }
@@ -182,6 +245,21 @@ impl<'a> Bench<'a> {
     /// Work per second since the board got power, for [`Bench::mistrust`].
     pub fn pace(&mut self) -> Result<f64, Diag> {
         self.s.pace()
+    }
+
+    /// What parts say that they would not forgive, by their paths, the first of each. On a
+    /// [lost](Reading::Lost) board that is as far as it got.
+    pub fn complaints(&mut self) -> Result<BTreeMap<String, String>, Diag> {
+        for line in self.report()?.log.into_iter().filter(|l| l.fault) {
+            self.complained.entry(line.part).or_insert(line.text);
+        }
+        Ok(self.complained.clone())
+    }
+
+    /// Statistics begin anew, and with them goes what parts have said.
+    fn forget(&mut self) -> Result<(), Diag> {
+        self.complaints()?;
+        self.s.reset_stats()
     }
 
     /// Never fails: what the simulator cannot do is a reading, too.
@@ -202,16 +280,19 @@ impl<'a> Bench<'a> {
         }
         self.look = None;
         if self.powered {
-            self.s.reset_stats()?;
+            self.forget()?;
         }
         let start = self.s.now();
         let reading = match action {
-            TestAction::MeasureOhms { from, to, .. } => Reading::Number(self.charge(*from, *to)?.ohms),
-            TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground)?.farads()),
+            TestAction::MeasureOhms { from, to, after_seconds, .. } => Reading::Number(self.charge(*from, *to, *after_seconds)?.ohms),
+            TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground, 0.0)?.farads()),
             TestAction::Power { net, volts, limit_amps } => self.power(*net, *volts, *limit_amps)?,
             TestAction::Flash { net, clock, .. } => self.flash(*net, *clock)?,
             TestAction::Expect { text, within_seconds, never, .. } => self.expect(text, *within_seconds, never)?,
-            TestAction::Send { text } => self.send(text)?,
+            TestAction::Send { text, after_seconds } => {
+                self.go(*after_seconds)?;
+                self.send(text)?
+            }
             TestAction::Operator { acts, sees, .. } => self.operate(acts, sees)?,
             TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. } => unreachable!("handled above"),
         };
@@ -277,7 +358,7 @@ impl<'a> Bench<'a> {
 
     fn measure(&mut self, action: &TestAction) -> Result<Reading, Diag> {
         if self.look.is_none() {
-            self.s.reset_stats()?;
+            self.forget()?;
             self.go(station::LOOK)?;
             let r = self.report()?;
             let amps = r.supply.avg_amps;
@@ -294,8 +375,8 @@ impl<'a> Bench<'a> {
         }))
     }
 
-    /// Charges a net of the board at rest from the source for resistances.
-    fn charge(&mut self, from: NetId, to: NetId) -> Result<Charging, Diag> {
+    /// Holds the leads of the source for resistances to the board at rest.
+    fn touch(&mut self, from: NetId, to: NetId) -> Result<NetId, Diag> {
         let (from, to) = if from == self.board.ground { (to, from) } else { (from, to) };
         let rest = self.rest.clone();
         self.s.restore(&rest)?;
@@ -307,6 +388,44 @@ impl<'a> Bench<'a> {
             self.s.inject(None, to, Injection::Source { volts: 0.0, ohms: 0.0 })?;
         }
         self.s.inject(None, from, Injection::Source { volts: station::OHMS_VOLTS, ohms: station::OHMS_SOURCE })?;
+        Ok(from)
+    }
+
+    /// What a meter shows that nobody takes off: at each of [`station::WAITS`] and later, and in the
+    /// end, which comes at infinity. [`OPEN_OHMS`] or nothing if there is no end in sight.
+    pub fn lasting(&mut self, from: NetId, to: NetId) -> Result<Vec<(f64, f64)>, Diag> {
+        let from = self.touch(from, to)?;
+        let start = self.s.now();
+        let mut volts = Vec::new();
+        for t in station::WAITS.into_iter().chain([0.5, 1.0, 2.0, 3.0].map(|n| n * station::CLIMB)) {
+            self.s.run_until(start + t)?;
+            let v = self.s.volts(0, from)?;
+            // A look later tells nothing new, and every one of them takes as long to simulate as all before.
+            let rests = volts.last().is_some_and(|(before, last): &(f64, f64)| t - before >= RESTS && (v - last).abs() < STILL);
+            volts.push((t, v));
+            if rests {
+                volts.push((f64::INFINITY, v));
+                return Ok(volts.into_iter().map(|(t, v)| (t, shown(v))).collect());
+            }
+        }
+        let [.., (_, one), (_, two), (_, three)] = volts[..] else { unreachable!("three looks") };
+        // What fills up comes nearer to its end by the same share in the same time.
+        let (first, second) = (two - one, three - two);
+        let share = second / first;
+        let end = match share {
+            _ if second.abs() < STILL => three,
+            0.0..0.9 => three + second * share / (1.0 - share),
+            _ if second > 0.0 => station::OHMS_VOLTS,
+            _ => 0.0,
+        };
+        volts.push((f64::INFINITY, end));
+        Ok(volts.into_iter().map(|(t, v)| (t, shown(v))).collect())
+    }
+
+    /// Charges a net of the board at rest from the source for resistances. A meter is read as soon as
+    /// it stands still, or `after` so many seconds.
+    fn charge(&mut self, from: NetId, to: NetId, after: f64) -> Result<Charging, Diag> {
+        let from = self.touch(from, to)?;
         let start = self.s.now();
         let mut curve = Vec::new();
         let mut t = 1e-6;
@@ -315,6 +434,13 @@ impl<'a> Bench<'a> {
             self.s.run_until(start + t)?;
             let v = self.s.volts(0, from)?;
             curve.push((t, v));
+            if after > 0.0 {
+                if t >= after {
+                    return Ok(Charging { curve, ohms: shown(v) });
+                }
+                t = (t * 1.3).min(after);
+                continue;
+            }
             if t >= station::SETTLED {
                 let ohms = ohms(v);
                 if ohms >= station::OPEN || (ohms - last).abs() < station::STEADY * ohms.abs().max(1.0) || t >= station::PATIENCE {
@@ -335,10 +461,13 @@ impl<'a> Bench<'a> {
             let rest = self.rest.clone();
             self.s.restore(&rest)?;
             self.powered = true;
-            if let Some(t) = self.stand.terminal {
+            let plug = self.stand.terminal.filter(|t| self.stand.design.def(*t).stimuli.iter().any(|s| s.name == "connected"));
+            if let Some(t) = plug {
                 self.s.stimulus(None, t, "connected", 1.0, 0.0)?;
             }
         }
+        // Of a board that does not come up nobody has to look longer to know who takes the current.
+        self.forget()?;
         let start = self.s.now();
         let mut dt = 10e-6;
         let mut ohms = f64::INFINITY;
@@ -356,8 +485,18 @@ impl<'a> Bench<'a> {
             self.go(dt)?;
             dt = (dt * 1.1).min(1e-3);
         }
-        let reached = self.s.volts(0, net)?;
-        Ok(Reading::Refused(format!("only {} after {}", volts_text(reached), seconds_text(station::RISE))))
+        let reached = volts_text(self.s.volts(0, net)?);
+        let taker = self.taker(net)?.map_or(String::new(), |who| format!(", most of which `{who}` takes"));
+        let given = format_si(limit, Unit::Ampere);
+        Ok(Reading::Refused(format!("only {reached} after {}: the supply gives {given} at most{taker}", seconds_text(station::RISE))))
+    }
+
+    /// The part on this net through which most of the current of this step went, if it is one of the design.
+    fn taker(&mut self, net: NetId) -> Result<Option<String>, Diag> {
+        let amps = self.report()?.parts;
+        let on_it = (0..self.board.parts.len()).filter(|p| self.board.parts[*p].pins.contains(&Some(net)));
+        let most = on_it.max_by(|a, b| amps[*a].avg_amps.abs().total_cmp(&amps[*b].avg_amps.abs()));
+        Ok(most.filter(|p| self.board.def(*p).on_board() && amps[*p].avg_amps != 0.0).map(|p| self.board.parts[p].path.clone()))
     }
 
     /// The tool can talk to the chip if the chip has power, as soon as the operator has seen the supply come up, and if
@@ -414,6 +553,10 @@ impl<'a> Bench<'a> {
         }
         // The jig resets the board when the last chip has been written: all of them start as after power-up.
         self.blank.retain(|chip| *chip != mcu);
+        if let Some(t) = self.stand.terminal.filter(|_| self.stand.usb) {
+            self.s.stimulus(None, t, "open", 0.0, 0.0)?;
+            self.opened = false;
+        }
         if self.blank.is_empty() {
             self.s.hold_core(None, false)?;
         }
@@ -432,7 +575,18 @@ impl<'a> Bench<'a> {
         Ok(format!("{}{now}", self.heard))
     }
 
+    /// Opens the serial port that the board has over USB, once it has had the time to appear.
+    fn open(&mut self) -> Result<(), Diag> {
+        if let Some(t) = self.stand.terminal.filter(|_| self.stand.usb && !self.opened) {
+            self.go(self.room.opens)?;
+            self.s.stimulus(None, t, "open", 1.0, 0.0)?;
+            self.opened = true;
+        }
+        Ok(())
+    }
+
     fn expect(&mut self, wanted: &str, within: f64, never: &[String]) -> Result<Reading, Diag> {
+        self.open()?;
         let start = self.s.now();
         // When the text was there for the first time.
         let mut came = None;
@@ -462,6 +616,7 @@ impl<'a> Bench<'a> {
         let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
             return Ok(Reading::Refused("the jig cannot talk to the board".into()));
         };
+        self.open()?;
         self.read = self.listen()?.len();
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
         Ok(Reading::Done)
@@ -492,11 +647,13 @@ impl<'a> Bench<'a> {
             ambient_c: self.room.celsius,
             nodes: 1,
             chain: None,
+            judge: false,
             steps: acts.iter().map(|(at, action)| Step { at: *at, node: None, action: action.clone() }).collect(),
             expects: checks.map(|c| Expect { node: None, check: c.clone(), text: String::new(), origin: None }).collect(),
             origin: None,
         };
         let start = self.s.now();
+        self.complaints()?;
         self.s.begin(&self.stand.design, &story, &RunOptions::default())?;
         for (k, wanted) in tries.iter().enumerate() {
             let last = k + 1 == tries.len();
@@ -512,6 +669,11 @@ impl<'a> Bench<'a> {
         Ok(Reading::Seen(Vec::new()))
     }
 }
+
+/// What moves by less than this in [`RESTS`] seconds stands still, V: in the minute that nobody waits it would come 1e-5 of the
+/// way.
+const STILL: f64 = 1e-6 * station::OHMS_VOLTS;
+const RESTS: f64 = 5.0;
 
 /// Seconds between two tries of an operator who waits for something.
 const GLIMPSE: f64 = 0.1;
@@ -540,7 +702,7 @@ pub fn span(acts: &[(f64, Action)], sees: &[Expectation]) -> f64 {
         let lasts = match action {
             Action::Set { over, .. } | Action::Ambient { over, .. } => *over,
             Action::Pulse { hold, .. } => *hold,
-            Action::Send { .. } => 0.0,
+            Action::Send { .. } | Action::Hang { .. } => 0.0,
         };
         at + lasts + REACTION
     });
@@ -562,12 +724,12 @@ impl Charging {
     /// Capacitance from the time to 63 %.
     fn farads(&self) -> f64 {
         let last = self.curve.last().map_or(0.0, |p| p.1);
-        let goal = last * (1.0 - (-1.0f64).exp());
+        let goal = last * (1.0 - (-1.0f64).exp_());
         let Some(after) = self.curve.iter().position(|p| p.1 >= goal) else { return 0.0 };
         let (t1, v1) = self.curve[after];
         let (t0, v0) = if after == 0 { (0.0, 0.0) } else { self.curve[after - 1] };
         // Between two looks the net follows an exponential.
-        let left = |v: f64| (1.0 - v / last).max(1e-12).ln();
+        let left = |v: f64| (1.0 - v / last).max(1e-12).ln_();
         let share = if v1 > v0 { (left(goal) - left(v0)) / (left(v1) - left(v0)) } else { 1.0 };
         let parallel = station::OHMS_SOURCE * self.ohms / (station::OHMS_SOURCE + self.ohms);
         if parallel > 0.0 { (t0 + share * (t1 - t0)) / parallel } else { 0.0 }
@@ -578,6 +740,12 @@ impl Charging {
 fn ohms(v: f64) -> f64 {
     let drop = station::OHMS_VOLTS - v;
     if drop <= 0.0 { f64::INFINITY } else { station::OHMS_SOURCE * v / drop }
+}
+
+/// The same on a meter, which does not tell high resistances from none.
+fn shown(v: f64) -> f64 {
+    let ohms = ohms(v);
+    if ohms >= station::OPEN { OPEN_OHMS } else { ohms.max(0.0) }
 }
 
 fn line_with<'t>(all: &'t str, part: &str) -> &'t str {
@@ -646,6 +814,7 @@ mod tests {
                 range: None,
                 bench,
                 passing: false,
+                instrument: false,
                 brief: String::new(),
                 ask: None,
                 hand: None,

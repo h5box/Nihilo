@@ -10,6 +10,7 @@
  *     stop <id> <low> <high>      stops in degrees
  *     state <id>                  prints "<angle in degrees> <rad/s> <A> <C of the case>"
  *     cut                         takes the supply away, and `mend` brings it back
+ *     button                      of the board, if there is one
  *
  * With GUARDED the firmware of examples/arm-driver stands between terminal and servos.
  *
@@ -183,7 +184,11 @@ static void obey(char *text) {
 #else
         switch_on(), powered = true;
 #endif
-    else if (strcmp(word, "state"))
+    else if (!strcmp(word, "button")) {
+#ifdef GUARDED
+        guard_button(&g, micros());
+#endif
+    } else if (strcmp(word, "state"))
         fprintf(stderr, "bus_server: what is `%s`?\n", word);
     printf("%.6f %.6f %.6f %.3f\n", l->s.m.angle / STS_RADIANS * 360 / STS_STEPS, l->s.m.speed, l->s.m.amps,
            l->s.m.body);

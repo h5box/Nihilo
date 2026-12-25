@@ -51,6 +51,7 @@ fn pin(num: &str) -> PinDef {
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -64,6 +65,8 @@ fn pin(num: &str) -> PinDef {
         farads: None,
         resolution: None,
         required: false,
+        optional: false,
+        inside: false,
     }
 }
 
@@ -116,6 +119,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             behavior: None,
             through: None,
             off_board: false,
+            plug: None,
             mass_g: None,
             drivers: Vec::new(),
             accessories: Vec::new(),

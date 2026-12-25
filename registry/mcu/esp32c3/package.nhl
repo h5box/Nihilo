@@ -16,7 +16,7 @@ part Esp32c3Mini1 {
         drive 33ohm; pull 45k; max 20mA; leakage 50nA; capacitance 2pF
     }
 
-    pin 3 3V3 power-in operating 3V..3.6V absolute -0.3V..3.6V
+    pin 3 3V3 power-in draws 350mA operating 3V..3.6V absolute -0.3V..3.6V  // draws: p22, Wi-Fi 802.11b 1Mbps at 20.5dBm sending, 3.3V, 25C
     pin 1 2 11 14 36 37 38 39 40 41 42 43 44 45 46 47 48 49 50 51 52 53 GND ground
     pin 4 7 9 10 15 17 24 25 28 29 32 33 34 35 NC no-connect
     pin 8 EN input supply 3V3 vih 0.75 vil 0.25 over-supply 0.3V leakage 50nA capacitance 2pF required
@@ -79,6 +79,9 @@ part Esp32c3Mini1 {
     function spi sck mosi miso cs {
         map SPI2 { sck any; mosi any; miso any; cs any }
     }
+    function i2s bck ws play record {
+        map I2S0 { bck any; ws any; play any; record any }
+    }
     function can tx rx {
         map TWAI { tx any; rx any }
     }
@@ -105,18 +108,19 @@ part Esp32c3Mini1 {
         isa rv32imc
         flash 4096KiB at 0x42000000
         ram 384KiB at 0x3fc80000
-        cache 16KiB line 32 ways 8 // TRM 3.3.3.2
+        cache 16KiB line 32 ways 8 oldest-first // TRM 3.3.3.2; which line goes is measured, as are the cycles: docs/TRUTH.md
+        cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5 divide 3 divisor-zeros 1 unaligned 1 across 1 jump-use 1 fence 4 csr 4
         rewritable 8KiB // what hal_store.h uses
         // Constants and code in RAM, TRM 3.3.2 and 3.3.3
         window 4096KiB at 0x3c000000 of 0x42000000
         window 384KiB at 0x40380000 of 0x3fc80000
-        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c" "fw/timer.c" "fw/spi.c" "fw/can.c" "fw/rmt.c" "fw/store.c"
+        startup "fw/startup.c" "fw/hal.c" "fw/uart.c" "fw/half.c" "fw/i2c.c" "fw/pwm.c" "fw/adc.c" "fw/usb.c" "fw/timer.c" "fw/spi.c" "fw/can.c" "fw/rmt.c" "fw/store.c" "fw/i2s.c" "fw/sleep.c"
         linker-script "fw/link.ld"
         include "fw"
         cflags "-Os"
         // IO9 low while EN rises, then through UART0 or USB: https://github.com/espressif/esptool, version 5. Only a
         // reset by the watchdog reads IO9 again; without it a chip whose flash was blank stays with the loader.
-        program "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART"
+        program "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART. It is done when it says that the hash of data is verified: on Windows its last reset takes the port away, and it ends with an error all the same"
     }
     source {
         // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same

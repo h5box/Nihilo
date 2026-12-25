@@ -3,6 +3,7 @@
 //! at its end a short, wide one; what they radiate is lost where the current is
 //! largest. The worst length counts. docs/PHYSICS.md has the derivation.
 
+use nihilo_ir::math::Exact as _;
 use std::f64::consts::PI;
 
 /// Speed of light, m/s.
@@ -39,14 +40,14 @@ pub(crate) struct Plate {
 impl Plate {
     pub fn new(w: f64, h: f64) -> Plate {
         let slender = 2.0 * w.max(h) / w.min(h);
-        let metres = (1.0 + slender) / slender * w.hypot(h);
+        let metres = (1.0 + slender) / slender * w.hypot_(h);
         Plate { metres, ohms: metres / (LIGHT * PLATE_FARADS * (w * h).sqrt()) }
     }
 
     /// Ohms that lie between a cable and the board: those of a capacitor, and none
     /// from a quarter of a wave on.
     fn reactance(&self, f: f64) -> f64 {
-        self.ohms / radians(f, self.metres).min(PI / 2.0).tan()
+        self.ohms / radians(f, self.metres).min(PI / 2.0).tan_()
     }
 
     /// For each volt behind `ohms` between the board and a cable that ends on the floor.
@@ -54,12 +55,12 @@ impl Plate {
         let plate = self.reactance(f);
         worst(|cable| {
             let angle = radians(f, cable);
-            let ((sin, cos), wire) = (angle.sin_cos(), wire_ohms(cable, RADIUS_M));
+            let ((sin, cos), wire) = (angle.sin_cos_(), wire_ohms(cable, RADIUS_M));
             let lost = radiated_ohms(angle, sin);
             // Volts that drive an ampere at the foot, in step with it and ahead of it.
             let step = (lost + ohms) * cos + plate * lost / wire * sin;
             let ahead = (wire + ohms * lost / wire) * sin - plate * cos;
-            (30.0 * ROD_GAIN * lost).sqrt() / step.hypot(ahead)
+            (30.0 * ROD_GAIN * lost).sqrt() / step.hypot_(ahead)
         })
     }
 
@@ -71,18 +72,18 @@ impl Plate {
         let plate = self.reactance(f);
         worst(|cable| {
             let (line, wire) = (radians(f, cable), wire_ohms(cable, PAIR_RADIUS_M));
-            let top = wire.atan2(plate);
-            let (sin, cos) = (line + top).sin_cos();
-            let lost = radiated_ohms(line + top, top.cos() - cos);
+            let top = wire.atan2_(plate);
+            let (sin, cos) = (line + top).sin_cos_();
+            let lost = radiated_ohms(line + top, top.cos_() - cos);
             let (real, imaginary) = (4.0 * lost, 4.0 * wire * sin * cos);
             // Siemens at the end of the line.
             let scale = sin * sin / (real * real + imaginary * imaginary);
             let (g, b) = (real * scale, imaginary * scale);
             // Volts that drive one volt there, in step with it and ahead of it.
-            let (sin, cos) = line.sin_cos();
+            let (sin, cos) = line.sin_cos_();
             let step = cos * (1.0 + ohms * g) - PAIR_OHMS * b * sin;
             let ahead = PAIR_OHMS * g * sin + ohms * (b * cos + sin / PAIR_OHMS);
-            (30.0 * ROD_GAIN * g).sqrt() / step.hypot(ahead)
+            (30.0 * ROD_GAIN * g).sqrt() / step.hypot_(ahead)
         })
     }
 }
@@ -92,9 +93,9 @@ impl Plate {
 pub(crate) fn apart(f: f64) -> f64 {
     worst(|cable| {
         let angle = radians(f, cable);
-        let (sin, cos) = angle.sin_cos();
+        let (sin, cos) = angle.sin_cos_();
         let lost = radiated_ohms(angle, 1.0 - cos);
-        let amps = sin.abs() / (2.0 * lost.hypot(wire_ohms(cable, RADIUS_M) * sin * cos));
+        let amps = sin.abs() / (2.0 * lost.hypot_(wire_ohms(cable, RADIUS_M) * sin * cos));
         2.0 * (30.0 * DIPOLE_GAIN * 2.0 * lost).sqrt() * amps
     })
 }
@@ -111,7 +112,7 @@ fn radians(f: f64, metres: f64) -> f64 {
 
 /// Of a wire as a line: the mean over its length.
 fn wire_ohms(length: f64, radius: f64) -> f64 {
-    60.0 * ((2.0 * length / radius).ln() - 1.0)
+    60.0 * ((2.0 * length / radius).ln_() - 1.0)
 }
 
 /// Resistance that stands for what a wire above a floor radiates, at the largest current
@@ -119,7 +120,7 @@ fn wire_ohms(length: f64, radius: f64) -> f64 {
 /// length of a whole one.
 fn radiated_ohms(angle: f64, moment: f64) -> f64 {
     let share = if angle < PI / 2.0 { moment * moment } else { 1.0 };
-    15.0 * (EULER + (4.0 * angle.max(PI / 2.0)).ln()) * share
+    15.0 * (EULER + (4.0 * angle.max(PI / 2.0)).ln_()) * share
 }
 
 #[cfg(test)]
@@ -143,12 +144,12 @@ mod tests {
         let (k, step) = (2.0 * PI * f / LIGHT, LENGTH_M / PARTS as f64);
         // Upward field of a dipole of one ampere metre, as real and imaginary part.
         let dipole = |up: f64| {
-            let r = distance.hypot(up);
+            let r = distance.hypot_(up);
             let (cos, sin, x) = (up / r, distance / r, k * r);
             let radial = (2.0 * cos / (x * x), -2.0 * cos / (x * x * x));
             let across = (sin / (x * x), sin / x - sin / (x * x * x));
             let (re, im) = (radial.0 * cos - across.0 * sin, radial.1 * cos - across.1 * sin);
-            let (s, c) = (-x).sin_cos();
+            let (s, c) = (-x).sin_cos_();
             let size = 376.73 * k * k / (4.0 * PI);
             (size * (re * c - im * s), size * (re * s + im * c))
         };
@@ -164,10 +165,10 @@ mod tests {
             for phase in (0..peaks).map(|i| i as f64 * PI / peaks as f64) {
                 let (mut re, mut im, mut peak) = (0.0, 0.0, 0.0f64);
                 for (z, field) in &fields {
-                    let amps = (k * z + phase).cos();
+                    let amps = (k * z + phase).cos_();
                     (re, im, peak) = (re + amps * field.0 * step, im + amps * field.1 * step, peak.max(amps.abs()));
                 }
-                most = most.max(re.hypot(im) / peak);
+                most = most.max(re.hypot_(im) / peak);
             }
         }
         most
@@ -190,7 +191,7 @@ mod tests {
         for quarters in [1, 3, 5, 9, 13] {
             const STEPS: usize = 100_000;
             let angle = |i: usize| (i as f64 + 0.5) / STEPS as f64 * PI / 2.0;
-            let beam = |a: f64| (f64::from(quarters) * PI / 2.0 * a.cos()).cos().powi(2) / a.sin();
+            let beam = |a: f64| (f64::from(quarters) * PI / 2.0 * a.cos_()).cos_().powi_(2) / a.sin_();
             let exact = 60.0 * (0..STEPS).map(|i| beam(angle(i))).sum::<f64>() * PI / 2.0 / STEPS as f64;
             close(radiated_ohms(f64::from(quarters) * PI / 2.0, 1.0), exact, 0.02);
         }
@@ -204,8 +205,8 @@ mod tests {
             let f = f64::from(mhz) * 1e6;
             let exact = upright_wire(f, (0.0, 1), DISTANCE_M, (0..=20).map(|i| 1.0 + 0.15 * f64::from(i)));
             let angle = radians(f, LENGTH_M);
-            let ours = (30.0 * ROD_GAIN * radiated_ohms(angle, angle.sin())).sqrt() / DISTANCE_M;
-            let over = 20.0 * (ours / exact).log10();
+            let ours = (30.0 * ROD_GAIN * radiated_ohms(angle, angle.sin_())).sqrt() / DISTANCE_M;
+            let over = 20.0 * (ours / exact).log10_();
             assert!((0.0..10.0).contains(&over), "{mhz} MHz: {over:.1} dB");
         }
     }

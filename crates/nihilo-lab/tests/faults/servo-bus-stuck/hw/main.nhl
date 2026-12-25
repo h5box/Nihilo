@@ -41,14 +41,19 @@ device Mover {
     V5 -- rrest: Res(10k) -- DATA
     mcu.out(red) -- rred: Res(1k) -- red: Led(red) -- GND
 
+    arm: Sts3215C018(id: 1)
+    arm.GND -- out.P1
+    arm.VCC -- out.P2
+    arm.SIGNAL -- out.P3
+
     harness {
         supply: BenchSupply
         supply.P -- plug.P1
         supply.N -- plug.P2
-        arm: Sts3215C018(id: 1)
-        arm.GND -- out.P1
-        arm.V -- out.P2
-        arm.DATA -- out.P3
+    }
+
+    safety {
+        when press sw { current supply ..150mA within 300ms }
     }
 }
 

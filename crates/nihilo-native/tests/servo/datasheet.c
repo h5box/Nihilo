@@ -85,8 +85,8 @@ static void flat_out(bench *b) {
     put(b, STS_GOAL_PWM, 2, 1000);
 }
 
-/* Datasheets: speed and current without load, stall, rated load and the current at it. The loss
- * in the gearbox was taken from the stall torque, all else is a prediction. */
+/* Datasheets: speed and current without load, stall, rated load and the current at it. `gear` was
+ * taken from the stall torque, all else is a prediction. */
 static void motor_is_the_one_of_the_datasheet(void) {
     static const struct {
         double rpm, idle_amps, stall, stall_amps, rated, rated_amps;
@@ -123,7 +123,8 @@ static void motor_is_the_one_of_the_datasheet(void) {
         r.load.torque = -sheet[i].rated * KG_CM;
         flat_out(&r);
         run(&r, 500);
-        /* At full speed; which one the datasheet means it does not say. Some 20 % too much. */
+        /* At full speed; which one the datasheet means it does not say. */
+        printf("rated load: %.2f A, datasheet %.2f A\n", r.s.m.amps, sheet[i].rated_amps);
         NEAR(r.s.m.amps, sheet[i].rated_amps, sheet[i].rated_amps * 0.25);
     }
 }
@@ -131,7 +132,8 @@ static void motor_is_the_one_of_the_datasheet(void) {
 /* Without torque an arm sinks once its weight overcomes the friction, and not before. */
 static void gears_can_be_driven_from_outside(void) {
     bench b = fresh(0);
-    double least = KINDS[0].motor.friction / (1 - KINDS[0].motor.loss);
+    const motor_kind *k = &KINDS[0].motor;
+    double least = (k->friction + k->still) / (1 - k->by_load - k->still_by_load);
     b.load.torque = 0.95 * least;
     run(&b, 200);
     CHECK(b.s.m.speed == 0);
@@ -172,7 +174,8 @@ static void energy_does_not_come_from_nowhere(void) {
         in += (b.amps - KINDS[0].idle_amps) * b.volts * 1e-3;
         heat += b.s.m.amps * b.s.m.amps * motor_ohms(&KINDS[0].motor, &b.s.m) * 1e-3;
         double mean = (before + b.s.m.speed) / 2;
-        dry += (KINDS[0].motor.friction * fabs(mean) + KINDS[0].motor.viscous * mean * mean) * 1e-3;
+        dry += motor_friction(&KINDS[0].motor, KINDS[0].motor.kt * b.s.m.amps, 0, mean) * fabs(mean) * 1e-3;
+        dry += KINDS[0].motor.viscous * mean * mean * 1e-3;
     }
     printf("in %.3f J, heat %.3f J, friction %.3f J\n", in, heat, dry);
     CHECK(b.s.m.speed == 0 && in > heat + dry);

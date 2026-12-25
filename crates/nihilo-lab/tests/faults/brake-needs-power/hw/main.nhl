@@ -49,6 +49,10 @@ device Holder {
         axis.HEIGHT -- HEIGHT
         axis.GND -- GND
     }
+
+    safety {
+        volts HEIGHT 4.8V.. within 50ms
+    }
 }
 
 scenario holds for 2s {

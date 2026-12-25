@@ -432,6 +432,20 @@ int main(void) {
     assert!(plan.steps[at + 1..].iter().any(|s| s.name.contains("dark")), "{:#?}", plan.steps);
 }
 
+/// A year on batteries hangs on a current that the supply of the jig does not show.
+#[test]
+fn what_it_takes_asleep() {
+    let scenario = |most: &str| {
+        format!("scenario night for 1s {{\n    expect term \"hello\" by 200ms\n    expect current bench ..{most} from 500ms to 900ms\n}}\n")
+    };
+    let (_, plan, _) = chip("", &scenario("30uA"), ECHO);
+    let told = notes(&plan, "Q012");
+    let [one] = told[..] else { panic!("{told:?}") };
+    assert!(one.message.contains("at most 30uA from `bench` in scenario `night`"), "{one:?}");
+    let (_, plan, _) = chip("", &scenario("50mA"), ECHO);
+    assert_eq!(notes(&plan, "Q012"), Vec::<&Diag>::new());
+}
+
 /// Good boards read anything between nothing and all of it, so the step says nothing.
 #[test]
 fn a_voltage_that_may_be_anything() {

@@ -20,3 +20,16 @@ Tlv70033,amps,,,200mA,5
 Tlv70033,theta-ja,,,235.9C/W,5
 Tlv70033,junction,,-40C,125C,5
 Tlv70033,esd-hbm,,,2kV,5
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Tlv70033,ambient,,-40C,125C,23
+# only as Op Temp in the ordering table; characteristics are over TJ -40..125 C
+Tlv70033,operating,OUT,3.234V,3.366V,6
+# 3.3 V +-2 %, TJ -40..125 C (computed from the printed percentage)
+Tlv70033,watts,,,,-
+# newest edition (tlv700.pdf) deleted the dissipation table; the 2010 one (C11337.pdf p. 2) at 25 C: DDC high-K 0.5 W, low-K 0.36 W; DCK high-K 0.32 W, low-K 0.25 W; DSE 0.555 W
+Tlv70233,ambient,,-40C,125C,22
+# only as Op Temp in the ordering table; characteristics are over TJ -40..125 C
+Tlv70233,operating,OUT,3.234V,3.366V,5
+# 3.3 V +-2 %, TJ -40..125 C (computed from the printed percentage)
+Tlv70233,watts,,,,-
+# newest edition (tlv702.pdf) deleted the dissipation table; the 2011 one (C26833.pdf p. 2) at 25 C: DBV 0.5 W, DSE 0.555 W

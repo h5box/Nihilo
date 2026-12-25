@@ -13,9 +13,11 @@ static struct {
     uint32_t steps;       /* of the timer in half a period */
     uint32_t last;        /* waits for its end: the converter that is ready later */
     uint32_t served;      /* ticks() at which the last sample that counted could be taken */
+    uint32_t converts;    /* cycles from there until they are converted */
     uint32_t trips;       /* flags of the break input in use */
     hal_pin trip;
     bool trip_high;
+    bool called, late; /* the callback is under way; and has said its duties too late */
     uint8_t count, currents;
     uint32_t from[INPUTS]; /* registers in which currents and inputs arrive */
 } m;
@@ -104,7 +106,7 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     uint32_t count = 0;
     if (motor.timer != HAL_TIM1)
         return HAL_ERANGE;
-    if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz)
+    if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz || setup->gain > 1)
         return HAL_ERANGE;
     for (int i = 0; i < setup->currents; i++)
         pins[count++] = setup->current[i].pin;
@@ -132,6 +134,8 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     adc_on();
     stop_converters();
     uint32_t tim = timer_fresh(motor.timer);
+    m.converts = converting + ADC_LATENCY_CYCLES;
+    m.called = m.late = false;
     m.step = step;
     m.context = context;
     m.tim = tim;
@@ -170,7 +174,10 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     io_put(TIM_EGR(tim), TIM_UG);
     uint32_t old = io_irq_off();
     io_put(TIM_CR1(tim), TIM_CENTRED | TIM_ARPE | TIM_URS | TIM_CEN);
-    m.served = ticks() + steps - m.period;
+    /* Rather some cycles too early: samples that come just after a look at the clock are seen in the same handler,
+     * while those that seem to come before their time would be counted for the period before. */
+    uint32_t begun = ticks();
+    m.served = begun - io_get(TIM_CNT(tim)) + steps - m.period;
     io_irq_restore(old);
     hal_motor_clear(motor); /* the input may have tripped while its pin was set up */
     return HAL_OK;
@@ -185,17 +192,27 @@ void ADC_IRQHandler(void);
 void ADC_IRQHandler(void) {
     hal_motor_sample now = {0};
     uint16_t value[INPUTS];
+    /* Samples that came just after this handler had begun were taken by it, but asked for it once more. */
+    if (!(io_get(ADC_SR(m.last)) & JEOC))
+        return;
+    uint32_t since;
     do { /* again if the next ones arrived meanwhile */
         io_put(ADC_SR(m.last), ~JEOC);
+        since = ticks() - m.served;
         for (uint32_t i = 0; i < m.count; i++)
             value[i] = scaled(io_get(m.from[i]));
     } while (io_get(ADC_SR(m.last)) & JEOC);
     for (uint32_t i = 0; i < m.count; i++)
         *(i < m.currents ? &now.current[i] : &now.input[i - m.currents]) = value[i];
-    uint32_t periods = (ticks() - m.served) / m.period;
+    /* A period whose samples are still being converted does not count. */
+    uint32_t periods = (since - m.converts) / m.period;
     m.served += periods * m.period;
     now.missed = (uint16_t)(periods - 1);
+    now.late = m.late;
+    m.late = false;
+    m.called = true;
     m.step(m.context, &now);
+    m.called = false;
     io_barrier();
 }
 
@@ -212,6 +229,9 @@ void hal_motor_duty(hal_motor motor, uint16_t u, uint16_t v, uint16_t w) {
     }
     for (uint32_t i = 0; i < 3; i++)
         io_put(TIM_CCR(m.tim, i + 1), steps[i]);
+    /* The update is half a period behind the samples. */
+    if (m.called && ticks() - m.served >= m.steps)
+        m.late = true;
     io_irq_restore(old);
 }
 

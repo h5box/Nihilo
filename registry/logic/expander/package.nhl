@@ -29,7 +29,7 @@ part Pcf8574 {
     pin 13 INT open-drain cell bus drive 250ohm max 1.6mA
     pin 14 SCL input cell bus
     pin 15 SDA open-drain cell bus drive 133ohm max 3mA
-    pin 16 VCC power-in operating 2.5V..6V absolute -0.5V..7V
+    pin 16 VCC power-in draws 100uA operating 2.5V..6V absolute -0.5V..7V  // draws: p16, operating, VDD 6V, fSCL 100kHz, no load
     port i2c I2C { sda SDA; scl SCL; address 0x20; max 100kHz }
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 115C/W; junction ..125C; ambient -40C..85C; esd-hbm 2kV }
@@ -76,7 +76,7 @@ part Tca9535 {
     pin 21 A0 input cell in required
     pin 22 SCL input cell bus
     pin 23 SDA open-drain cell bus drive 133ohm max 6mA
-    pin 24 VCC power-in operating 1.65V..5.5V absolute -0.5V..6V
+    pin 24 VCC power-in draws 40uA operating 1.65V..5.5V absolute -0.5V..6V  // draws: p7, operating, fSCL 400kHz, 5.5V, no load
     port i2c I2C { sda SDA; scl SCL; address 0x20; max 400kHz }
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 108.8C/W; junction ..130C; ambient -40C..125C; esd-hbm 2kV }
@@ -123,7 +123,7 @@ part Tca9555 {
     pin 21 A0 input cell in required
     pin 22 SCL input cell bus
     pin 23 SDA open-drain cell bus drive 133ohm max 6mA
-    pin 24 VCC power-in operating 1.65V..5.5V absolute -0.5V..6V
+    pin 24 VCC power-in draws 1.5mA operating 1.65V..5.5V absolute -0.5V..6V  // draws: p7, all 16 ports held low from outside, 5.5V, no load
     port i2c I2C { sda SDA; scl SCL; address 0x20; max 400kHz }
     need decoupling VCC 100nF within 5mm
     model {

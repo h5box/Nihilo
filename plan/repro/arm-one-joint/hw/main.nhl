@@ -38,7 +38,7 @@ machine FirstJoint {
     }
 }
 
-scenario moves for 433.057ms {
+scenario moves for 2.2s {
     set hub/source.volts 24V
     at 350ms send hub/pc "set 1 64 3d4a57a8\n"
     at 360ms send hub/pc "set 1 65 37efea08\n"
@@ -47,6 +47,26 @@ scenario moves for 433.057ms {
     at 390ms send hub/pc "set 1 68 0\n"
     at 400ms send hub/pc "set 1 69 34d9f837\n"
     at 410ms send hub/pc "do 1 6 0\n"
-    at 430ms send hub/pc "here 0 0 0\n"
+    at 480ms send hub/pc "here 0 0 0\n"
+    at 500ms send hub/pc "start\n"
+    at 600ms send hub/pc "go 30 -10 10 10 -10 10\n"
+    expect angle base 29deg..31deg from 1.8s to 2.2s
+    expect hub/pc "there" by 2s
 }
 
+scenario stops for 1.6s {
+    set hub/source.volts 24V
+    at 350ms send hub/pc "set 1 64 3d4a57a8\n"
+    at 360ms send hub/pc "set 1 65 37efea08\n"
+    at 370ms send hub/pc "set 1 66 7\n"
+    at 380ms send hub/pc "set 1 67 bf800000\n"
+    at 390ms send hub/pc "set 1 68 0\n"
+    at 400ms send hub/pc "set 1 69 34d9f837\n"
+    at 410ms send hub/pc "do 1 6 0\n"
+    at 480ms send hub/pc "here 0 0 0\n"
+    at 500ms send hub/pc "start\n"
+    at 600ms send hub/pc "go 90 0 0 0 0 0\n"
+    at 900ms set hub/estop.pressed 1
+    expect volts drive/VBUS ..34V
+    expect rest base by 1.5s
+}

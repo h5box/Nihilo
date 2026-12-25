@@ -110,6 +110,7 @@ double bench_position(const bench *b) {
 }
 
 void bench_sense(bench *b, joint_sense *in) {
+    *in = (joint_sense){0};
     for (int k = 0; k < 3; k++) {
         /* Nothing flows through a shunt while all gates are off. */
         double amps = (b->now.on ? b->i[k] * b->amps_gain[k] : 0) + b->amps_zero[k] + b->amps_noise * bench_random(b);

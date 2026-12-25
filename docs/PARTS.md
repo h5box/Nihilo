@@ -41,6 +41,76 @@ that can be trusted.
 
 A number that no document gives is an estimate. Say so where it stands, and why it is good enough.
 
+## Where the numbers may come from
+
+The registry is public, so what stands in it has to be free to pass on. Numbers and formulas are facts; drawings, texts,
+footprints and models are works of somebody. These are readings of the licences and terms by an engineer in December 2026, not by a lawyer.
+
+| source | what is taken | what is not |
+|---|---|---|
+| the maker's datasheet | numbers, read and typed in | its text, drawings and tables |
+| SPICE models of makers | nothing: a model of ours is fitted to the curves of the datasheet | TI's notice allows no reproduction |
+| pages of a distributor | part number, case, price with its date, one page at a time | what its robots.txt excludes: ask for `robots.txt` before a program reads a page, and take a refusal for an answer |
+| the assembler's part list | number, price and class, from the copies that the community publishes, for the rows that are used | the list as a whole |
+| IPC-7351 | the formula for land patterns with its goals for toe, heel and side | the text of the standard |
+| KiCad's libraries | a second opinion in a test on your machine | the files: CC-BY-SA 4.0, whose exception holds for designs and not for collections |
+| EasyEDA, LCEDA, SnapMagic, Ultra Librarian | nothing | their terms forbid programs that read, or passing on; the test of the packages refuses their marks |
+
+The angle in `cpl` belongs to the order number, not to the case: the assembler draws the same case in more than one way, and nobody
+can work it out. A new part has no word behind its angle. `seen` is written after a person has looked at that number in the
+assembler's preview, `alike` after a comparison with one that was seen.
+
+## What the check wants to know
+
+Some mistakes are found only if the package says what the circuit has to do:
+
+- both ends of a capacitor that hangs between two pins, of a charge pump or of a driver for an upper transistor:
+  `need decoupling BST to SW 100nF`. On ground it does nothing. A test asks for this at pins with such names;
+- `standoff` of a clamp, the highest voltage at which it does nothing: C020 compares it with the full battery;
+- `operating 3V..4.2V per cells` at the plus of a battery, so that a full one is known;
+- `required` or `optional` at a pin whose name does not tell;
+- `draws` at a supply pin: without it a regulator in front can only be warned about in a note.
+
+## What audits have found
+
+Sixteen of the first 54 packages, drawn by lot, were read again beside their documents. Pins, numbers and land patterns were
+right. What was wrong, or nearly:
+
+- **Limits, by a factor of ten.** All tests of all packages passed with them: hence `limits.csv`, and a device in `test/wrong/`
+  some 10 % beyond the limit that matters most. Of a connector that is the current of a contact.
+- **The same case with other pins**, SOT-23 above all. The pin table belongs to the part.
+- **The case as the supplier names it.** One part with a thermal pad is listed as `SO-8`, its brother as `SOIC-8-EP`; flash memories
+  in SOIC-8 are wider than EEPROMs. Body, pitch and span come from the maker's drawing.
+- **A copy under the number of the original.** Compare maker and number with the page of the shop.
+- **A limit that follows the supply** is written so, `over-supply 0.3V`, not as the 6.3 V that it is at 6 V.
+- **`operating` of an input** is the maker's range, not the output and the dropout; C024 looks after the headroom. A dropout read
+  without a load is none at full load.
+- **A sentence that travelled** from one package to the next and is not true there.
+- **A test with less than the least load** or without the capacitors that the maker asks for.
+
+## What is not there
+
+These stood on the list that the library began with, and are not in it. Where the table gives no reason none is on record: the
+time went to other parts. "Rare" had fewer than 1000 pieces in stock at the
+assembler on 21 December 2026.
+
+| kind | missing | instead |
+|---|---|---|
+| resistors, capacitors | sizes 0402 and 0805 of resistors, 0402 and 1210 of capacitors, all of tantalum | 0603, 0805, 1206; `capacitor/`, `passive/electrolytic`, `passive/hybrid` |
+| inductors | signal inductors, SWPA4030, SWPA6045, SWPA252012, the choke DLW21SN for USB | `inductor/fnr`, `inductor/fxl0630`, `inductor/act45b` |
+| protection | SMCJ58A, PRTR5V0U2X, a 1206 fuse for 1.1 A | `diode/tvs`, `diode/usblc6-2sc6`, `fuse/ptc-1210`, `fuse/ptc-1206` |
+| light, trimmers | SK6812MINI-E, a green lamp in 0805, trimmer 3362P | `led/ws2812b`, `led/indicator`; none for the trimmer |
+| isolation | EL357N, 6N137S, ADUM1201, ISO7741, ISO1540, ISO1050 (rare), ISO1042 | `isolator/ltv817s` for slow signals; none for fast ones, I2C and CAN |
+| USB to serial | CH340C, CH340N, CP2102N, FT232RL | `comms/usb-serial`, a controller with USB of its own |
+| supplies | TPS61088, MP2315, the adjustable AMS1117 | `power/tps55288`; `power/lmr33630`, `power/tps54202`; `power/lm317` |
+| climate, light | AHT20, HDC1080 (rare), LPS22HH, SCD41 (rare), SGP41, VEML6040, LM75B | `sensor/sht40`, `sensor/shtc3`, `sensor/bmp388`, `sensor/scd40`, `sensor/sgp40`, `sensor/tmp112`; none for colours |
+| distance | VL53L0X, VL53L1X, VL53L4CD, VL53L5CX: each needs a model of its own, and whether ST publishes all registers for it was not found out | none; `sensor/reflective` for some millimetres |
+| sound, touch | ES8311, ES7210, NS4168, MSM261DDB020, DRV2605L, the 3.5 mm socket PJ-320A | `amplifier/max98357a`, `sensor/ics43434`, `analog/pcm5100a` |
+| radio, network | SX1262 and CC1101 as bare chips, nRF24L01+, PN532 (rare), MFRC522, L76K, EC800M, LAN8720A, LAN9252 | `radio/ra-01sh`, `radio/atgm336h`, `radio/esp-at`, `comms/w5500`; none for NFC and mobile networks |
+| heaters | any: the datasheet of a pad of 5 V by SparkFun could not be read, and the page of the shop names neither tolerance nor highest temperature | a part of your own, with what your supplier states |
+| plugs | XT60H-M, Micro-Fit 3.0 | `connector/amass` |
+| motors, position | MP6540H (rare), TMC2226, MCF8316A (rare), TMC4671 (rare), TLE5012B, MA702, QMC6309, SS49E, ITR9606, BNO085 (rare) | `motor-driver/three-phase`, `motor-driver/trinamic`, `encoder/magnetic`, `sensor/magnetometer`, `sensor/hall`, `imu/bno055` |
+
 ## Trying it
 
     NIHILO_REGISTRY=registry nihilo -C registry/power/ap2112k/test sim    # while you write
@@ -65,8 +135,97 @@ separated by commas; without it every package has its turn. The test
 - refuses a part with a large land below its body that names `theta-ja` without `theta-jb`: how well the
   land hands the heat to the board decides how large the copper has to be. The packages in
   `crates/nihilo/tests/packages/tabs.txt` are older than that; that list, too, only gets shorter;
+- puts every footprint alone on a board and measures it by the rules of the factory: pads, holes, the web of the
+  solder mask, and 0.15 mm between the dot at pin 1 and the nearest pad;
+- will ask of every `analog`, `passive` and `power-out` pin of a chip whether it may stay open: `required`,
+  `optional`, or a `need` that names it. A compensation that was forgotten otherwise looks like a pin
+  that is not used. Write it now; the test is still switched off (`-- --ignored` runs it), and older packages
+  stand in `crates/nihilo/tests/packages/pins.txt`;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
+
+## One whole package
+
+`registry/display/oled-096/package.nhl`, as it stands there: a module with pins to solder, where to buy it and
+its pin header, the footprint and the body that the enclosure is built around.
+
+```
+package "1.0.0"
+brief "Small graphic display"
+use passive
+
+part Oled096 {
+    class display
+    brief "0.96 inch OLED module, 128 x 64, SSD1315 (SSD1306 compatible), I2C"
+    pin 1 GND ground
+    // The module maker prints 3.3 V as the limit; the controller on it works up
+    // to 3.5 V and survives 4 V.
+    pin 2 VCC power-in draws 32.3mA operating 3V..3.35V absolute -0.3V..4V  // draws: p10, display wholly on, internal charge pump
+    pin 3 SCL input supply VCC vih 0.8 vil 0.2 over-supply 0.3V
+    // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
+    // that still gives a valid low against the module's own pull-up.
+    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 over-supply 0.3V drive 300ohm
+    port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
+    rating { ambient -40C..70C }
+    model {
+        resistor pull_scl SCL VCC ohms 4.7k
+        resistor pull_sda SDA VCC ohms 4.7k
+    }
+    stimulus ssd1306 0 0..1 bench 0..1 "1: fitted with the older controller; it counts from the next power-up"
+    behavior "ssd1306.c" { symbol ssd1306; supply VCC on 1.6V off 1.5V }
+    driver "oled.c" "oled.h"
+    source {
+        maker "HS"; mpn "HS96L03W2C03"; lcsc "C5248080"
+        // Its polariser would not survive the oven.
+        by-hand; fitting "The short ends of the pin header go through the module."
+        price 2.2312USD; price 1.831USD from 10; price 1.6176USD from 30
+        price 1.4241USD from 70; price 1.3331USD from 490; price 1.2967USD from 980
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4cfb1fe29ff7e4fbff30eb4e2a452c3a.pdf"
+    }
+    accessory "pin header 1x4, 2.54 mm" {
+        maker "XFCN"; mpn "PZ254V-11-04P"; lcsc "C2691448"
+        by-hand
+        price 0.0261USD from 20; price 0.0199USD from 200; price 0.0157USD from 1000
+        price 0.0137USD from 2000; price 0.0129USD from 10000; price 0.0123USD from 20000
+        as-of "2026-12-23"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b85a1cdf6ed945f2e278f00c1e42442.pdf"
+    }
+    footprint "OLED-0.96-4P" {
+        pad 1 tht rect 1.7mm x 1.7mm at -3.81mm 12.46mm drill 1.1mm
+        pad 2 tht circle 1.7mm x 1.7mm at -1.27mm 12.46mm drill 1.1mm
+        pad 3 tht circle 1.7mm x 1.7mm at 1.27mm 12.46mm drill 1.1mm
+        pad 4 tht circle 1.7mm x 1.7mm at 3.81mm 12.46mm drill 1.1mm
+        hole 2.5mm at -11.65mm 11.9mm
+        hole 2.5mm at 11.65mm 11.9mm
+        hole 2.5mm at -11.65mm -11.9mm
+        hole 2.5mm at 11.65mm -11.9mm
+        // Only the header stands on the board. Low parts fit under the module.
+        courtyard 10.7mm x 3mm at 0mm 12.46mm
+        pin1 -5.4mm 12.46mm
+    }
+    // From the parts on its back, 1.5 mm above the board, to the tips of the pins.
+    body 27.3mm x 27.8mm x 4mm at 0mm 0mm 1.5mm leads 4.1mm color "#0c1a2e"
+    opening window 22.74mm x 11.86mm at 0mm 2.1mm 5.1mm
+}
+```
+
+Beside it in `test/` lie a device with its firmware, `pins.csv` and `limits.csv`:
+
+```
+pad,name,kind
+1,GND,ground
+2,VCC,power-in
+3,SCL,input
+4,SDA,open-drain
+```
+
+```
+part,what,pin,low,high,page
+Oled096,absolute,VCC,,,-
+Oled096,ambient,,-40C,70C,6
+```
+
+A `-` in place of the page says that the document names no such number, and a comment above it why the package
+has one all the same.
 
 ## A regulator: circuit elements only
 
@@ -139,7 +298,8 @@ footprint "QFN-32" {
 
 Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
 battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
-docs/LANGUAGE.md, "Packages".
+docs/LANGUAGE.md, "Packages". Cells with their price and weight are in `battery/cells`, what they lie in is
+`battery/holder-18650`, `battery/coin-holder`, `battery/aa-holder` and `battery/aaa-holder`.
 
 ## A sensor: a model in C and a driver
 
@@ -177,7 +337,7 @@ Lp590733,watts,,,,-
 A limit ten times too large passes every test of a device that is right. So the numbers are read
 twice, too, and compared. `what` is the word of the package. Of a pin: `absolute`, `over-supply`,
 `operating`, `max`. Of the whole part, with `pin` left empty: `amps peak-amps volts watts theta-ja
-junction ambient esd-hbm esd-contact`. An end that is empty has no limit; one with `-`
+junction ambient esd-hbm esd-contact standoff`. An end that is empty has no limit; one with `-`
 is an end that the document does not state although the package does. A line may name several
 pins, `PA0 PA1`, or all that begin alike, `PA*`.
 

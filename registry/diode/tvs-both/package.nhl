@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Surge clamp for a supply that may come the wrong way round, 40 V, 600 W"
+brief "Surge clamp for a supply that may come the wrong way round, 33 V and 40 V, 600 W"
 
 // Datasheet SMBJ series, Rev 1.1, of Zhuhai Hongjiacheng, pages 1, 2 and 4.
 part TvsBoth40 {
@@ -15,12 +15,40 @@ part TvsBoth40 {
         diode second middle N is 1.8e-14A n 1 rs 0.105ohm cj 170pF bv 46.15V rbv 1.774ohm
     }
     // `watts` is what brings the junction from 25 C to 150 C in still air.
-    rating { peak-amps 9.3A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    rating { standoff 40V; peak-amps 9.3A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source {
         maker "Zhuhai Hongjiacheng"; mpn "SMBJ40CA"; lcsc "C19077590"
         cpl 0deg
         price 0.0519USD from 10; price 0.0419USD from 100; price 0.0369USD from 300
         price 0.0306USD from 3000; price 0.0276USD from 6000; price 0.0261USD from 9000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29e006ceaae5808e6d17d021de7bda89.pdf"
+    }
+    // Page 2, "Package Outline Dimensions".
+    footprint "SMB" {
+        pad 1 rect 2.1mm x 2.26mm at -2.42mm 0mm
+        pad 2 rect 2.1mm x 2.26mm at 2.42mm 0mm
+    }
+    body 4.85mm x 3.94mm x 2.65mm color "#202020"
+}
+
+part TvsBoth33 {
+    class diode
+    brief "SMBJ33CA, does nothing up to 33 V either way, clamps 11.26 A at 53.3 V"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    // As above, with 38.65 V in the middle at 1 mA and 53.3 V at 11.26 A.
+    model {
+        diode first middle P is 1.8e-14A n 1 rs 0.105ohm cj 200pF bv 38.05V rbv 1.171ohm
+        diode second middle N is 1.8e-14A n 1 rs 0.105ohm cj 200pF bv 38.05V rbv 1.171ohm
+    }
+    // `watts` is what brings the junction from 25 C to 150 C in still air.
+    rating { standoff 33V; peak-amps 11.26A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    source {
+        maker "Zhuhai Hongjiacheng"; mpn "SMBJ33CA"; lcsc "C19077587"
+        cpl 0deg
+        price 0.037USD; price 0.0328USD from 100; price 0.0308USD from 300
+        price 0.0272USD from 3000; price 0.0259USD from 6000; price 0.0253USD from 9000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/29e006ceaae5808e6d17d021de7bda89.pdf"
     }
     // Page 2, "Package Outline Dimensions".

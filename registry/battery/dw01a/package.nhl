@@ -9,6 +9,7 @@ use passive
 // downwards as OD; and that at 4.3 V only a short circuit counts, as the load then draws
 // through the body diode of the other transistor. Left out: the power-down below 2.5 V, whose current
 // is hardly less, and TD, which shortens the delays for a test.
+// The datasheet names no lowest voltage for VCC; -0.3 V, where a diode begins to conduct, is an estimate.
 part Dw01a {
     class other
     brief "DW01A, 4.3 V, 2.5 V, SOT-23-6"
@@ -16,7 +17,7 @@ part Dw01a {
     pin 2 VM analog supply VCC over-supply 0.3V required
     pin 3 OC output supply VCC over-supply 0.3V
     pin 4 TD analog
-    pin 5 VCC power-in operating 1.8V..4.35V absolute -0.3V..10V
+    pin 5 VCC power-in draws 6uA operating 1.8V..4.35V absolute -0.3V..10V  // draws: p4, VCC 3.6V, 25C only
     pin 6 GND ground
     need decoupling VCC 100nF within 5mm
     // What one piece differs from another in.

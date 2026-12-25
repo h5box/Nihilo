@@ -3,7 +3,7 @@
 use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
-use nihilo_ir::{ElementKind, NetKind, PinKind, Threshold};
+use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, Threshold};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -25,6 +25,8 @@ pub fn source(plan: &Plan) -> String {
     let mut t = Tables { plan, out, first: First::of(plan) };
     t.elements();
     t.pairs();
+    t.stacks();
+    t.gates();
     t.meters();
     t.gauges();
     t.ties();
@@ -187,7 +189,7 @@ impl Tables<'_, '_> {
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
@@ -199,7 +201,8 @@ impl Tables<'_, '_> {
                 number(e.behind),
                 number(e.mate),
                 number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
-                join(&meters)
+                join(&meters),
+                e.limited
             ));
             card += card_size(e.kind);
             store += (e.kind == ElementKind::Capacitor) as i64;
@@ -244,6 +247,24 @@ impl Tables<'_, '_> {
         });
         let rows: Vec<String> = rows.collect();
         self.table("nh_pair_def", "pairs", &rows);
+    }
+
+    fn stacks(&mut self) {
+        let rows: Vec<String> = self.plan.stacks.iter().map(|s| format!("{{{{{}}}}}", join(s))).collect();
+        self.table("nh_stack_def", "stacks", &rows);
+    }
+
+    fn gates(&mut self) {
+        let p = self.plan;
+        let (mut rows, mut items) = (Vec::new(), Vec::new());
+        for g in &p.gates {
+            let k = p.elements[g.element].cluster.expect("the gate of a cluster");
+            rows.push(format!("{{{}, {}, {}, {}, {}}}", g.element, items.len(), g.links.len(), g.pins.len(), g.anchors.len()));
+            items.extend(g.links.iter().chain(&g.pins).map(|i| *i as i64));
+            items.extend(g.anchors.iter().map(|n| p.position(k, *n) as i64));
+        }
+        self.table("nh_gate_def", "gates", &rows);
+        self.numbers("gate_items", &items);
     }
 
     fn meters(&mut self) {
@@ -376,7 +397,7 @@ impl Tables<'_, '_> {
                 place(x.low),
                 if p.drives(i) { siemens(q.drive_ohms, DRIVE_OHMS) } else { 0.0 },
                 if q.kind.is_digital() { siemens(q.pull_ohms, PULL_OHMS) } else { 0.0 },
-                if q.kind.is_digital() { q.leakage_amps.unwrap_or(0.0) / x.volts } else { 0.0 },
+                if q.kind.is_digital() && !controls(&p.design.parts[x.r.part], x.r.pin) { q.leakage_amps.unwrap_or(0.0) / x.volts } else { 0.0 },
                 x.farads,
                 x.guard != Guard::None,
                 x.guard == Guard::Supply,
@@ -459,21 +480,24 @@ impl Tables<'_, '_> {
     fn taps(&mut self) {
         let p = self.plan;
         let (mut rows, mut copies, mut stores, mut loads) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let mut sag = 0;
         for t in &p.taps {
+            let k = p.home(*t).expect("a tap is no ground").0;
             let (first, first_store, first_load) = (copies.len(), stores.len(), loads.len());
-            copies.extend((1..p.clusters.len()).filter(|k| p.clusters[*k].rails.contains(t)).map(|k| p.position(k, *t) as i64));
+            copies.extend((0..p.clusters.len()).filter(|k| p.clusters[*k].rails.contains(t)).map(|k| p.position(k, *t) as i64));
             // One that leads to a signal holds nothing: that net goes along.
-            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.cluster == Some(0) && e.nodes.contains(t);
+            let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.cluster == Some(k) && e.nodes.contains(t);
             stores.extend((0..p.elements.len()).filter(|i| on(&p.elements[*i])).map(|i| i as i64));
             let here = |l: &Load| p.draws_from_supply(l) && l.from == *t;
             loads.extend((0..p.loads.len()).filter(|i| here(&p.loads[*i])).map(|i| i as i64));
             rows.push(format!(
-                "{{{}, {first}, {}, {first_store}, {}, {first_load}, {}}}",
-                p.position(0, *t),
+                "{{{}, {k}, {first}, {}, {first_store}, {}, {first_load}, {}, {sag}}}",
+                p.position(k, *t),
                 copies.len() - first,
                 stores.len() - first_store,
                 loads.len() - first_load
             ));
+            sag += p.clusters[k].nodes.len();
         }
         self.table("nh_tap_def", "taps", &rows);
         self.numbers("tap_copies", &copies);
@@ -484,8 +508,9 @@ impl Tables<'_, '_> {
     /// What lies at each position.
     fn positions(&mut self) {
         let p = self.plan;
-        let (mut nets, mut clusters, mut taps, mut coils) = (vec![-1], vec![-1], vec![-1], vec![-1]);
+        let (mut nets, mut clusters, mut taps, mut coils, mut rings) = (vec![-1], vec![-1], vec![-1], vec![-1], vec![0]);
         let mut names = vec![p.names[p.ground].clone()];
+        let ringing = p.ringing();
         for (k, c) in p.clusters.iter().enumerate() {
             for n in &c.nodes {
                 nets.push(if *n < p.numbers.net_count() { *n as i64 } else { -1 });
@@ -503,15 +528,18 @@ impl Tables<'_, '_> {
                 taps.push(number(p.taps.iter().position(|t| t == r)));
                 names.push(p.names[*r].clone());
             }
+            rings.extend(c.nodes.iter().map(|n| ringing.contains(n) as i64));
             coils.resize(coils.len() + c.nodes.len(), -1);
             coils.extend(c.coils.iter().map(|e| *e as i64));
             coils.resize(coils.len() + c.rails.len(), -1);
+            rings.resize(coils.len(), 0);
             clusters.resize(names.len(), k as i64);
         }
         self.numbers("net_of", &nets);
         self.numbers("cluster_of", &clusters);
         self.numbers("tap_of", &taps);
         self.numbers("coil_at", &coils);
+        self.numbers("rings", &rings);
         let rows: Vec<String> = names.iter().map(|n| quoted(n)).collect();
         self.table("char *const", "nodes", &rows);
     }
@@ -519,14 +547,17 @@ impl Tables<'_, '_> {
     fn clusters(&mut self, solvers: &[String], strides: &[String]) {
         let p = self.plan;
         let (mut rows, mut pins, mut shared) = (Vec::new(), Vec::new(), Vec::new());
-        let (mut modal, mut terms) = (0, 0);
+        let (mut modal, mut terms, mut members) = (0, 0, 0);
+        let of = |t: &usize| p.home(*t).map(|(k, _)| k);
         for (k, c) in p.clusters.iter().enumerate() {
             let (first, first_shared) = (pins.len(), shared.len());
             pins.extend(c.pins.iter().map(|i| *i as i64));
             shared.extend(c.meters.clone().filter(|m| self.is_shared(p.meters[*m].kind)).map(|m| m as i64));
+            let stacks = super::plan::range_of(&p.stacks, |s| p.elements[s[0]].cluster == Some(k));
+            let gates = super::plan::range_of(&p.gates, |g| p.elements[g.element].cluster == Some(k));
             let count = |fits: fn(MeterKind) -> bool| p.meters[c.meters.clone()].iter().filter(|m| fits(m.kind)).count();
             rows.push(format!(
-                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {:?}}}",
+                "{{{}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {first_shared}, {}, {}, {}, {}, {}, {first}, {}, {}, {}, {}, {modal}, {terms}, {}, {}, {}, {members}, {:?}, {}, {}, {}, {}}}",
                 solvers[k],
                 strides[k],
                 c.at,
@@ -553,8 +584,16 @@ impl Tables<'_, '_> {
                 c.pins.iter().filter(|i| p.pins[**i].guard != Guard::None).count(),
                 c.simple,
                 c.states,
-                c.still
+                number(p.home_of(k)),
+                p.taps.iter().position(|t| of(t) == Some(k)).unwrap_or(0),
+                p.taps.iter().filter(|t| of(t) == Some(k)).count(),
+                c.still,
+                stacks.start,
+                stacks.len(),
+                gates.start,
+                gates.len()
             ));
+            members += (p.supplies..p.clusters.len()).filter(|other| k < p.supplies && p.home_of(*other) == Some(k)).count();
             modal += (c.states > 0) as usize;
             terms += c.terms();
         }
@@ -570,6 +609,7 @@ impl Tables<'_, '_> {
         let counts = [
             ("positions", positions),
             ("clusters", p.clusters.len()),
+            ("supplies", p.supplies),
             ("elements", p.elements.len()),
             ("cards", cards),
             ("stores", self.first.store[p.clusters.len()]),
@@ -586,6 +626,8 @@ impl Tables<'_, '_> {
             ("regulators", self.first.regulators),
             ("legs", self.first.legs),
             ("pairs", p.pairs.len()),
+            ("stacks", p.stacks.len()),
+            ("gates", p.gates.len()),
             ("motors", self.first.motors),
             ("batteries", self.first.batteries),
             ("modals", p.clusters.iter().filter(|c| c.states > 0).count()),
@@ -595,6 +637,9 @@ impl Tables<'_, '_> {
             ("cluster", "clusters"),
             ("element", "elements"),
             ("pair", "pairs"),
+            ("stack", "stacks"),
+            ("gate", "gates"),
+            ("gate_items", "gate_items"),
             ("meter", "meters"),
             ("gauge", "gauges"),
             ("tie", "ties"),
@@ -616,6 +661,7 @@ impl Tables<'_, '_> {
             ("cluster_of", "cluster_of"),
             ("tap_of", "tap_of"),
             ("coil_at", "coil_at"),
+            ("rings", "rings"),
             ("node", "nodes"),
         ];
         self.out += "\nconst nh_circuit_def nh_design = {\n";
@@ -669,4 +715,13 @@ fn quoted(s: &str) -> String {
 /// Text that cannot end a comment.
 fn comment(s: &str) -> String {
     s.replace("*/", "* /")
+}
+
+/// Whether a pin is nothing but the gate of a transistor. What the datasheet of one says of its
+/// leakage is the most that leaves the factory, some hundred times what is usual, and with it a gate
+/// whose driver is gone would look as if it emptied itself within a blink. It keeps its charge.
+fn controls(part: &Part, pin: usize) -> bool {
+    let at = |e: &Element, n: usize| e.nodes.get(n) == Some(&Node::Pin(pin));
+    let mut gates = part.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+    gates.any(|e| at(e, 1) && !at(e, 0) && !at(e, 2))
 }

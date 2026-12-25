@@ -5,8 +5,8 @@
 #define ASLEEP 5e-9
 #define WAKE (30 * NH_US)
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_GND, 0.14, 0.14},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_GND, 0.14, 0.14}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_GND},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_GND}},
     .delay = 160 * NH_NS,
     .dead = 100 * NH_NS, /* an estimate: the datasheet has none */
     .blank = 200 * NH_NS,

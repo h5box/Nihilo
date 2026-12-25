@@ -23,7 +23,6 @@ device Mp1584Test {
     u.EP -- GND
     u.SW -- SW
     u.BST -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.FB -- FB
     u.EN -- ENABLE
     u.FREQ -- FREQ

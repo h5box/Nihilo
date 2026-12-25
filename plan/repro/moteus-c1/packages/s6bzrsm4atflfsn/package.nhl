@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "S6B-ZR-SM4A-TF(LF)(SN) of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value S6B-ZR-SM4A-TF(LF)(SN), footprint JST_S6B-ZR-SM4A-TF(LF)(SN).
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part S6bZrSm4aTfLfSn {
+    class other
+    brief "S6B-ZR-SM4A-TF(LF)(SN) of the old board"
+
+    pin 1   P1 passive
+    pin 2   P2 passive
+    pin 3   P3 passive
+    pin 4   P4 passive
+    pin 5   P5 passive
+    pin 6   P6 passive
+    pin SH1 SHIELD passive
+    pin SH2 PSH2 passive
+
+    footprint "JST_S6B-ZR-SM4A-TF(LF)(SN)" {
+        pad 1 rect 0.7mm x 2.5mm at -3.75mm 0mm
+        pad 2 rect 0.7mm x 2.5mm at -2.25mm 0mm
+        pad 3 rect 0.7mm x 2.5mm at -0.75mm 0mm
+        pad 4 rect 0.7mm x 2.5mm at 0.75mm 0mm
+        pad 5 rect 0.7mm x 2.5mm at 2.25mm 0mm
+        pad 6 rect 0.7mm x 2.5mm at 3.75mm 0mm
+        pad SH1 rect 1.1mm x 1.9mm at -5.7mm -3.6mm
+        pad SH2 rect 1.1mm x 1.9mm at 5.7mm -3.6mm
+        courtyard 12.500mm x 5.800mm at 0mm -1.65mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 12.200mm x 5.500mm x 1mm at 0mm -1.65mm 0mm
+}

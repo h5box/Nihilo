@@ -91,8 +91,9 @@ static void print_stats(nh_time t) {
                p->drive_amps, p->clamp_amps, p->clamp_sustained_amps, p->clamp_coulombs, p->doubtful);
     }
     for (int i = 0; i < driver_parts; i++)
-        printf("part %d %.12g %.12g %.12g %.12g %.12g\n", i, parts[i].coulombs, parts[i].peak_amps, parts[i].peak_volts,
-               parts[i].joules, parts[i].peak_watts);
+        printf("part %d %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g %.12g\n", i, parts[i].coulombs,
+               parts[i].peak_amps, parts[i].peak_volts, parts[i].joules, parts[i].peak_watts, parts[i].together,
+               parts[i].together_with, parts[i].together_seconds, parts[i].together_amps, parts[i].together_joules);
     printf("supply %.12g %.12g %.12g %.12g\n", supply.coulombs, supply.peak_amps, supply.joules,
            1e-12 * (double)supply.peak_at);
     free(nets);
@@ -135,6 +136,8 @@ static bool execute(nh_time t, char *text) {
         nh_circuit_load(circuit, t, index, x);
     } else if (!strcmp(verb, "param") && sscanf(args, "%d %lf %llu %d", &index, &x, &end, &other) == 4) {
         nh_circuit_param(circuit, t, index, x, end, other);
+    } else if (!strcmp(verb, "ahead") && sscanf(args, "%llu %d %lf", &end, &index, &x) == 3) {
+        nh_circuit_param(circuit, t + end, index, x, t + end, 0);
     } else if (!strcmp(verb, "ambient") && sscanf(args, "%lf %llu", &x, &end) == 2) {
         nh_circuit_ambient(circuit, t, x, end);
     } else if (!strcmp(verb, "turn") && sscanf(args, "%d %lf %lf", &index, &x, &y) == 3) {

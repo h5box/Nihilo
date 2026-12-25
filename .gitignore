@@ -8,3 +8,4 @@
 /examples/lever/**/nihilo.lock
 /examples/truth/**/nihilo.lock
 /examples/blocks/**/nihilo.lock
+__pycache__/

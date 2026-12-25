@@ -1,0 +1,96 @@
+// A small processor between two computers: one calls it, the other is called by it, and what one says the
+// other hears.
+use mcu/ch32v003
+use comms/w5500
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+use world/lan
+use world/wlan
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    e: Ethernet
+    e.v3v3 -- V3
+    e.gnd -- GND
+    e.shield -- GND
+    mcu.out(nss) -- e.chip.SCSn
+    mcu.out(sck) -- e.chip.SCLK
+    mcu.out(mosi) -- e.chip.MOSI
+    mcu.in(miso) -- e.chip.MISO
+    mcu.out(reset) -- e.reset
+    e.ready -- irq: TestPoint
+    e.chip.SPDLED -- speed: TestPoint
+    e.chip.DUPLED -- duplex: TestPoint
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        lan: Lan
+        caller: LanClient
+        server: WlanServer
+    }
+    board {
+        size 80mm x 60mm
+        place usb.j edge left
+        place e.jack edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+// Two seconds until the cable is agreed upon, a second at most until the caller tries again.
+scenario between-the-two for 6s {
+    expect term "ready" by 300ms
+    expect term "link" by 3s
+    expect term "out" by 3s
+    expect term "in" by 4s
+    at 4200ms send caller "good morning"
+    expect server "good morning" by 4600ms
+    at 4700ms send server "0123456789012345678901234567890123456789012345678901234567890123456789"
+    expect caller "0123456789012345678901234567890123456789012345678901234567890123456789" by 5200ms
+    expect term never "ERR"
+}
+
+// The cable is pulled and comes back: no byte is lost that was under way.
+scenario pulled for 12s {
+    expect term "in" by 4s
+    at 5s set lan.connected 0
+    expect term "no link" by 5100ms
+    at 5200ms send caller "still there?"
+    at 6s set lan.connected 1
+    expect term "link" from 6s to 9s
+    expect server "still there?" by 9s
+    // The program at the other end stops and starts again.
+    at 9s set server.connected 0
+    expect term "gone" from 9s to 9200ms
+    at 9500ms set server.connected 1
+    expect term "out" from 9500ms to 11s
+    at 11200ms send caller "again"
+    expect server "again" by 11500ms
+    expect term never "ERR"
+}

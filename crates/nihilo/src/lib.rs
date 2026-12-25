@@ -1,28 +1,35 @@
 //! The commands of `nihilo`. Terminal, `--json` and MCP all go through
 //! [`Command::run`]: one set of arguments, one result.
+#![deny(clippy::disallowed_methods)]
 
 mod add;
+mod assumed;
 mod board_picture;
 mod card;
 mod check;
 mod compare;
 mod decompile;
 mod deploy;
+mod diff;
 mod evolve;
 mod explain;
 mod fab;
 mod faults;
 mod firmware;
 mod fit;
+mod frame;
+mod hits;
 mod init;
 mod jig_sheet;
 mod known;
 mod live;
 pub mod mcp;
 mod motion;
+mod outside;
 mod package;
 mod parts;
 mod picture;
+mod pieces;
 mod redteam;
 mod replay;
 mod report;
@@ -32,6 +39,7 @@ mod stages;
 pub mod step;
 pub mod view;
 mod warmth;
+mod weight;
 mod whole;
 
 use nihilo_ir::{Diag, Diags, Summary};
@@ -39,7 +47,7 @@ use nihilo_lab::Watch;
 use nihilo_lang::Project;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -118,6 +126,8 @@ commands! {
     replay: Replay, Effect::Source;
     /// Hold the simulated device against a real one: a file with what that wrote to its terminal, line by line beside what the simulated one writes
     compare: Compare, Effect::Build;
+    /// Tell what changed between two states of a project in the words of the device: promises, price, size, parts, connections, firmware
+    diff: Diff, Effect::Build;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
     /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`
@@ -142,6 +152,13 @@ pub struct Context<'a> {
     pub progress: &'a mut dyn FnMut(&str),
     /// Set when nobody waits for the result any more.
     pub cancel: Arc<AtomicBool>,
+}
+
+/// A path in an answer that programs read: the same on all systems, and Windows opens it like this as well.
+fn answered(path: &Path) -> String {
+    let text = path.display().to_string();
+    // Elsewhere a file may have a backslash in its name.
+    if cfg!(windows) { text.replace('\\', "/") } else { text }
 }
 
 /// What a command found out.

@@ -1,5 +1,6 @@
 //! Which part stands on which pads.
 
+use nihilo_ir::math::Exact as _;
 mod around;
 mod claims;
 mod guess;
@@ -16,7 +17,7 @@ use crate::board::Board;
 use crate::geometry::distance;
 use crate::library::{Candidate, Library};
 use crate::register::Spot;
-use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed};
+use crate::search::{ALIKE, Field, Fit, SAME, Slack, Where, placed, turn};
 use crate::silk::Writing;
 use crate::tables::{Listed, Lists};
 use crate::values;
@@ -56,6 +57,8 @@ pub struct Found {
 /// Farthest that a list may place a part from its pattern's middle, its origin or
 /// its first pad.
 const LIST_MM: f64 = 0.3;
+/// Farthest that a drawing which is not that of the registry may lead astray the angle of a part.
+const ASKEW_DEG: f64 = 5.0;
 
 struct Finder<'a> {
     board: &'a Board,
@@ -77,6 +80,22 @@ struct Finder<'a> {
     /// and by the number of places that they fit.
     by_text: Vec<usize>,
     by_number: Vec<usize>,
+}
+
+/// Copper by the number of its net, with a pin that is on it.
+pub fn pin_on(board: &Board, found: &Found, library: &Library) -> BTreeMap<usize, (usize, usize)> {
+    let mut pin_on = BTreeMap::new();
+    for (p, part) in found.parts.iter().enumerate() {
+        let t = &library.types[part.ty];
+        for (pad, land) in t.footprint(part.footprint).pads.iter().zip(&part.fit.lands) {
+            let copper = land.and_then(|l| board.lands.pads[l].net);
+            let pin = t.def.pins.iter().position(|pin| pin.pads.contains(&pad.num));
+            if let (Some(copper), Some(pin)) = (copper, pin) {
+                pin_on.entry(copper).or_insert((p, pin));
+            }
+        }
+    }
+    pin_on
 }
 
 pub fn find(board: &Board, lists: Lists, writings: &[Writing], library: &mut Library, notes: &mut Diags) -> Found {
@@ -194,12 +213,12 @@ impl Finder<'_> {
         for slack in [SAME, self.slack(i, certain)] {
             for (ty, footprint) in options.keys() {
                 let pattern = library.types[*ty].footprint(*footprint);
-                let reach = pattern.pads.iter().map(|p| p.x.hypot(p.y)).fold(0.0, f64::max) + 5.0;
+                let reach = pattern.pads.iter().map(|p| p.x.hypot_(p.y)).fold(0.0, f64::max) + 5.0;
                 let around = place.filter(|_| own.is_none()).map_or(Where::Anywhere, |p| Where::Near(p, reach));
                 let fits = self.field.fits(pattern, slack, around, &free);
                 for fit in &fits {
                     let off = place.map_or(0.0, |p| self.off(library, *ty, *footprint, fit, p));
-                    if own.is_none() && off > LIST_MM {
+                    if own.is_none() && (off > LIST_MM || !self.is_straight(i, fit)) {
                         continue;
                     }
                     let score = off + fit.off;
@@ -217,6 +236,13 @@ impl Finder<'_> {
         let Some((_, offer)) = best else { return false };
         self.take(i, certain, options, offer);
         true
+    }
+
+    /// Nobody knows yet how the list counts angles, but both signs and quarters more or less are the same lines. Pads
+    /// of several parts may lie like those of one that stands askew.
+    fn is_straight(&self, i: usize, fit: &Fit) -> bool {
+        let quarter = |angle: f64| turn(4.0 * angle, 0.0).abs() < 4.0 * ASKEW_DEG;
+        self.list[i].rot.is_none_or(|r| quarter(fit.rot - r) || quarter(fit.rot + r))
     }
 
     /// The offer is the part on the list.
@@ -328,9 +354,10 @@ impl Finder<'_> {
             return;
         }
         // What the list says about it has been tried before.
-        let unknown = listed.is_some_and(|i| self.list[i].absent || !self.list[i].lcsc.is_empty() || !self.list[i].mpn.is_empty());
+        let another = |l: &Listed| l.absent || !l.lcsc.is_empty() || !l.mpn.is_empty() || values::is_product(&l.value);
+        let unknown = listed.is_some_and(|i| another(&self.list[i]));
         let one = types.len() == 1 && library.types[types[0].0].rows.is_empty();
-        if unknown || !one {
+        if unknown || !one || label.is_none() && self.is_placed(library, &types[0]) {
             return;
         }
         let Some((ty, footprint, poses)) = types.into_iter().next() else { return };
@@ -351,6 +378,14 @@ impl Finder<'_> {
             },
             poses,
         );
+    }
+
+    /// Whether the list has a part right there. Its number is another one, so these pads are for a part of its own.
+    fn is_placed(&self, library: &Library, (ty, footprint, poses): &Offer) -> bool {
+        self.list.iter().zip(&self.spots).enumerate().any(|(i, (l, spot))| {
+            let there = |p: Point| self.off(library, *ty, *footprint, &poses[0], p) < LIST_MM;
+            !self.done(i) && l.side.is_none_or(|s| s == poses[0].layer) && spot.at.is_some_and(there)
+        })
     }
 
     /// Whether pads that look like a pattern can be that part: they are not a piece

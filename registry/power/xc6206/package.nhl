@@ -6,6 +6,7 @@ use passive
 // curve of the 3.0 V version: 440 mA, folding back to 100 mA into a short.
 // The pins are not those of most three-legged regulators: ground is pin 1.
 
+// The datasheet names no lowest voltage for VIN; -0.3 V, where a diode begins to conduct, is an estimate.
 part Xc6206p332 {
     class regulator
     brief "XC6206P332MR-G, 3.3 V, 200 mA, SOT-23"

@@ -1,0 +1,11 @@
+package "1.0.0"
+brief "Something that pulls a shaft round"
+
+part Pull {
+    class harness
+    brief "The same torque at every angle, told again every half millisecond as a mechanism does that is computed"
+    pin 1 OUT passive
+    port out SHAFT { shaft OUT }
+    stimulus torque 0 -3..3 "Nm, up where it is positive"
+    behavior "pull.c" { symbol pull }
+}

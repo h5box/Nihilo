@@ -41,6 +41,9 @@ static inline void io_clear(uint32_t address, uint32_t bits) {
 #define RCC_APB2ENR (RCC_ + 0x44)
 #define RCC_CSR (RCC_ + 0x74)
 #define FLASH_ACR 0x40023c00u
+#define FLASH_KEYR 0x40023c04u
+#define FLASH_SR 0x40023c0cu
+#define FLASH_CR 0x40023c10u
 
 #define PORT_OF(pin) (0x40020000u + 0x400u * ((uint32_t)(pin) >> 4))
 #define MASK_OF(pin) (1u << ((pin) & 15))
@@ -91,6 +94,15 @@ static inline void irqs_back(uint32_t mask) {
     io_irq_restore(mask);
 }
 
+/* Switches clocks on in one of RCC_xENR and waits until they answer, some cycles (RM 7.2.12). An interrupt that
+ * switched one on between reading and writing would have it off again. */
+static inline void clocks_on(uint32_t enable, uint32_t bits) {
+    uint32_t mask = irqs_off();
+    io_set(enable, bits);
+    io_get(enable);
+    irqs_back(mask);
+}
+
 /* Sleeps unless *ready has become true; whoever sets it does so in an interrupt. An interrupt that
  * is masked ends the sleep all the same, so none can come between the question and the sleep. */
 static inline void sleep_until(const volatile bool *ready) {
@@ -112,6 +124,17 @@ static inline uint32_t cycles_of_ns(uint32_t ns) {
 
 /* Cycles since the start, also while the core sleeps; wraps around. */
 uint32_t ticks(void);
+/* Calls the function, which keeps the core from its instructions for longer than a millisecond, with interrupts off,
+ * and adds to the time what has passed. */
+void stand_still(void (*during)(uint32_t), uint32_t argument);
+/* Milliseconds since the start, and the cycles of the one that runs; and another number of them, of which the next
+ * begins now. */
+uint32_t time_now(uint32_t *cycles);
+void time_set(uint32_t ms);
+/* From the internal oscillator to HERTZ, as after a reset or a Stop mode */
+void start_clock(void);
+/* Waits until everything that has been written has left the serial ports. */
+void uart_flush(void);
 /* Waits, busy, until the bits have this value. False if they have not after `us`. */
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 
@@ -133,6 +156,7 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 #define TIM_EGR(tim) ((tim) + 0x14)
 #define TIM_UG BIT(0)
 #define TIM_CCMR(tim, channel) ((tim) + 0x18 + 4 * (((channel) - 1) / 2))
+#define TIM_PWM1_PRELOADED 0x68u
 #define TIM_CCER(tim) ((tim) + 0x20)
 #define TIM_CNT(tim) ((tim) + 0x24)
 #define TIM_PSC(tim) ((tim) + 0x28)
@@ -148,6 +172,10 @@ bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 
 /* Switches the clock of a timer on and returns its address. */
 uint32_t timer_on(uint8_t timer);
+/* What it counts per second */
+uint32_t timer_hertz(uint8_t timer);
+/* Lets the outputs of a timer that has a break input out. */
+void timer_drives(uint8_t timer);
 /* The same, and everything in it as after a reset. */
 uint32_t timer_fresh(uint8_t timer);
 
@@ -180,6 +208,8 @@ uint32_t timer_fresh(uint8_t timer);
 enum { SAMPLE_15 = 1, SAMPLE_28 = 2, SAMPLE_480 = 7 };
 #define ADC_CURRENT_CYCLES ((15 + 12) * ADC_DIVIDER)
 #define ADC_INPUT_CYCLES ((28 + 12) * ADC_DIVIDER)
+/* DS table 67, tlat: what passes before a trigger is heard */
+#define ADC_LATENCY_CYCLES (3 * ADC_DIVIDER)
 
 /* Starts all three converters, once. */
 void adc_on(void);

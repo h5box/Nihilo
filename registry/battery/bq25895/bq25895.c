@@ -197,7 +197,9 @@ static void convert(nh_part *p, chip *c) {
     double missing = c->aim - (c->backs ? high : sys), calm = 0.001 * c->aim;
     missing = missing > calm ? missing - calm : missing < -calm ? missing + calm : 0;
     double asked = gain * missing + c->integral;
-    if ((asked < most || missing < 0) && (asked > least || missing > 0))
+    /* Down to SYS nothing of it is left when the voltage stays too high without a load, or it would wait there: the
+     * coil brings nothing back. */
+    if ((asked < most || missing < 0) && (asked > least || missing > 0 || !c->backs))
         c->integral = between(c->integral + gain * missing * step / lag, least, most);
     asked = between(asked, least, most);
     if (c->backs)
@@ -205,7 +207,7 @@ static void convert(nh_part *p, chip *c) {
     double share = high > 0.5 ? (c->against + 0.6 * HENRIES * (asked - amps) / step) / high : 0;
     share = between(share, c->backs ? 0.1 : 0, WIDEST);
     double by = share > c->share ? share - c->share : c->share - share;
-    bool changes = by > 0.002 || c->share < 0;
+    bool changes = by > 0.0005 || c->share < 0;
     c->calm = changes || missing != 0 ? 0 : c->calm + (c->calm < 32);
     next_period(p, c);
     if (changes) {

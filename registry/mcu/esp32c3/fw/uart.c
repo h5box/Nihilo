@@ -1,4 +1,4 @@
-/* uart.c - both serial ports, 8N1 (TRM chapter 26). */
+/* uart.c - both serial ports (TRM chapter 26). */
 #include "uart.h"
 
 #include "hal.h"
@@ -9,11 +9,16 @@ enum { UNITS = 2, FIFO = 128 };
 /* One byte of the buffer stays free, so that full and empty differ. */
 static struct {
     volatile uint16_t head, tail;
+    volatile uint32_t damaged;
     uint8_t bytes[HAL_UART_BUFFER];
 } received[UNITS];
 
 static void receive(int n) {
-    UART_INT_CLR(n) = RXFIFO_FULL | RXFIFO_TOUT;
+    /* A damaged byte does not get into the FIFO (ERR_WR_MASK), it only leaves a flag. */
+    uint32_t damaged = UART_INT_RAW(n) & (PARITY_ERR | FRM_ERR);
+    UART_INT_CLR(n) = RXFIFO_FULL | RXFIFO_TOUT | damaged;
+    if (damaged)
+        received[n].damaged++;
     while (UART_STATUS(n) & 0x3ff) {
         uint8_t byte = (uint8_t)UART_FIFO(n);
         uint16_t next = (uint16_t)((received[n].head + 1) % HAL_UART_BUFFER);
@@ -47,11 +52,18 @@ int uart_open(int n, uint32_t baud) {
     uint32_t before = 40000000 / baud / 4096 + 1;
     uint32_t sixteenths = (uint32_t)((16ull * 40000000 / before + baud / 2) / baud);
 
+    /* What is on its way goes out first. That may be the last of the greeting of the ROM, which does not wait for it.
+     */
+    uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
+    if ((SYSTEM_PERIP_CLK_EN0 & bits) && !(SYSTEM_PERIP_RST_EN0 & bits))
+        while ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) >> 4 & 15)) {
+        }
+
     CPU_INT_ENABLE &= ~BIT(IRQ_UART0 + n);
     received[n].head = received[n].tail = 0;
+    received[n].damaged = 0;
 
     /* TRM 26.4.1: the core of the unit has to be in reset as well. */
-    uint32_t bits = n ? PERIP_UART1 : PERIP_UART0;
     SYSTEM_PERIP_CLK_EN0 |= PERIP_UART_MEM | bits;
     SYSTEM_PERIP_RST_EN0 &= ~(PERIP_UART_MEM | bits);
     UART_CLK_CONF(n) |= RST_CORE;
@@ -71,7 +83,7 @@ int uart_open(int n, uint32_t baud) {
     update(n);
 
     UART_INT_CLR(n) = ~0u;
-    UART_INT_ENA(n) = RXFIFO_FULL | RXFIFO_TOUT;
+    UART_INT_ENA(n) = RXFIFO_FULL | RXFIFO_TOUT | PARITY_ERR | FRM_ERR;
     hal_irq(IRQ_UART0 + n, n ? SOURCE_UART1 : SOURCE_UART0, n ? on_uart1 : on_uart0);
     return 0;
 }
@@ -108,4 +120,24 @@ int hal_uart_get(hal_uart port) {
     uint8_t byte = received[n].bytes[tail];
     received[n].tail = (uint16_t)((tail + 1) % HAL_UART_BUFFER);
     return byte;
+}
+
+uint32_t hal_uart_damaged(hal_uart port) {
+    return received[port.unit].damaged;
+}
+
+int uart_format(int n, char parity, int stop_bits) {
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
+        !(UART_INT_ENA(n) & RXFIFO_FULL))
+        return HAL_ERANGE;
+    while ((UART_STATUS(n) >> 16 & 0x3ff) || (UART_FSM_STATUS(n) & ST_UTX_OUT)) {
+    }
+    UART_CONF0(n) = BIT_NUM_8 | (stop_bits == 2 ? STOP_BIT_NUM_2 : STOP_BIT_NUM_1) | ERR_WR_MASK | MEM_CLK_EN |
+                    (parity == 'N' ? 0 : PARITY_EN) | (parity == 'O' ? PARITY_ODD : 0);
+    update(n);
+    return 0;
+}
+
+int hal_uart_format(hal_uart port, char parity, int stop_bits) {
+    return port.unit < UNITS ? uart_format(port.unit, parity, stop_bits) : HAL_ERANGE;
 }

@@ -13,3 +13,4 @@ Smf5v0a,junction,,-65C,150C,1
 Smf5v0a,ambient,,,,-
 Smf5v0a,esd-hbm,,,,-
 Smf5v0a,esd-contact,,,30kV,1
+Smf5v0a,standoff,,,5V,2

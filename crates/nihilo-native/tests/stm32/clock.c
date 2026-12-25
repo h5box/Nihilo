@@ -163,6 +163,69 @@ TEST(crystals) {
 }
 
 /* The oscillator of a specimen is off by some part, and everything with it. */
+/* RM 7.2.9 and 29.3.18: a crystal that breaks while the PLL lives on it */
+static void crystal_breaks(bool watched, bool pll) {
+    rig_new();
+    bench_param(b, PARAM_HSE, 8e6);
+    bench_param(b, PARAM_HSE_LASTS, 10e-3);
+    rig_on();
+    if (pll) {
+        set_bits(RCC_CR, BIT(16));
+        CHECK(wait_bits(RCC_CR, BIT(17), BIT(17), 10 * NH_MS));
+        set(RCC_PLLCFGR, 3 | 1 << 4 | 32 << 8 | BIT(24)); /* 8 MHz / 2 * 32 / 2 */
+        set(FLASH_ACR, 0x700 | 4);
+        set_bits(RCC_CR, BIT(24));
+        CHECK(wait_bits(RCC_CR, BIT(25), BIT(25), NH_MS));
+        set(RCC_CFGR, PLL);
+        CHECK(wait_bits(RCC_CFGR, 12, 12, NH_MS));
+    } else {
+        set_bits(RCC_CR, BIT(16));
+        CHECK(wait_bits(RCC_CR, BIT(17), BIT(17), 10 * NH_MS));
+    }
+    if (!pll) {
+        set(RCC_CFGR, HSE);
+        CHECK(wait_bits(RCC_CFGR, 12, HSE << 2, NH_MS));
+    }
+    if (watched)
+        set_bits(RCC_CR, BIT(19));
+    clear_bits(RCC_CR, BIT(19));
+    CHECK(!(get(RCC_CR) & BIT(19)) == !watched); /* only a reset clears it */
+    set_bits(RCC_APB2ENR, BIT(11));
+    set(TIM1 + 0x20, 1);                           /* CC1E */
+    set(TIM1 + 0x18, 0x50);                        /* high */
+    set(TIM1 + 0x44, BIT(15) | BIT(12) | BIT(13)); /* MOE, BKE */
+    set(TIM1 + 0x60, 0);                           /* no pin trips it */
+    CHECK(get(TIM1 + 0x44) & BIT(15));
+    run_to(9999 * NH_US);
+    CHECK(get(RCC_CR) & BIT(17));
+    run_to(10001 * NH_US);
+}
+TEST(watched_crystal) {
+    for (int pll = 0; pll < 2; pll++) {
+        crystal_breaks(true, pll);
+        CHECK(entered() == -14); /* NMI */
+        CHECK(!(get(RCC_CR) & (BIT(16) | BIT(17))));
+        CHECK(!(get(RCC_CR) & (BIT(24) | BIT(25))));
+        CHECK((get(RCC_CFGR) & 15) == 5);
+        CHECK_NEAR(rig_hertz(), 16e6, 1);
+        CHECK(get(TIM1 + 0x10) & BIT(13));
+        CHECK(!(get(TIM1 + 0x44) & BIT(15)));
+        CHECK(get(RCC_CIFR) & BIT(8));
+        set(RCC_CICR, BIT(8));
+        CHECK(!(get(RCC_CIFR) & BIT(8)));
+        leave();
+        CHECK(entered() == NO_HANDLER);
+        set_bits(RCC_CR, BIT(16)); /* it does not come back */
+        CHECK(!wait_bits(RCC_CR, BIT(17), BIT(17), 20 * NH_MS));
+        rig_end();
+    }
+}
+TEST(crystal_that_nobody_watches) {
+    crystal_breaks(false, true);
+    expect_fault("nothing watches it");
+    CHECK(entered() == NO_HANDLER);
+}
+
 TEST(clock_error) {
     rig_start();
     bench_stimulus(b, STIM_CLOCK_ERROR, 0.01);
@@ -223,6 +286,19 @@ TEST(boot_pin) {
     expect_fault("BOOT0");
 }
 
+/* 47.6.1 */
+TEST(identity) {
+    rig_start();
+#ifdef BIG
+    CHECK((get(0xe0042000) & 0xfff) == 0x469);
+#else
+    CHECK((get(0xe0042000) & 0xfff) == 0x468);
+#endif
+    CHECK(get(0xe0042000) >> 28 == 2);
+    set(0xe0042000, 1);
+    expect_fault("not modelled");
+}
+
 int main(void) {
     RUN(after_a_reset);
     RUN(dividers);
@@ -234,8 +310,11 @@ int main(void) {
     RUN(too_fast_for_the_voltage);
     RUN(limits_of_the_pll);
     RUN(crystals);
+    RUN(watched_crystal);
+    RUN(crystal_that_nobody_watches);
     RUN(clock_error);
     RUN(resets);
     RUN(boot_pin);
+    RUN(identity);
     return verdict();
 }

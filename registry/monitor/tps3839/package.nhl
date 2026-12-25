@@ -13,7 +13,7 @@ part Tps3839g33 {
     pin 1 RESET output supply VDD drive 200ohm max 10mA absolute -0.3V..7V
     pin 2 NC no-connect
     pin 3 GND ground
-    pin 4 VDD power-in operating 0.9V..6.5V absolute -0.3V..7V
+    pin 4 VDD power-in draws 500nA operating 0.9V..6.5V absolute -0.3V..7V  // draws: p7, output not connected, -40C..85C
     pin 5 THERMAL_PAD ground
     need decoupling VDD 100nF within 4mm
     stimulus delay 200ms 120ms..350ms "how long RESET stays low once all is well"
@@ -23,7 +23,8 @@ part Tps3839g33 {
     }
     // On again 31 mV above the threshold.
     behavior "monitor/tps3823/supervisor.c" { symbol supervisor_model; supply VDD on 3.111V off 3.08V }
-    rating { theta-ja 216.1C/W; ambient -40C..85C; esd-hbm 2kV }
+    // `theta-jb` is that to the bottom of the case, which the pad touches.
+    rating { theta-ja 216.1C/W; theta-jb 123C/W; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS3839G33DQNR"; lcsc "C128421"
         cpl 0deg
@@ -40,7 +41,7 @@ part Tps3839g33 {
         pad 3 rect 0.3mm x 0.21mm at 0.48mm -0.325mm
         pad 4 rect 0.3mm x 0.21mm at 0.48mm 0.325mm
         pad 5 circle 0.48mm x 0.48mm at 0mm 0mm
-        pin1 -0.8mm 0.6mm
+        pin1 -0.9mm 0.7mm
     }
     body 1mm x 1mm x 0.4mm color "#202020"
 }

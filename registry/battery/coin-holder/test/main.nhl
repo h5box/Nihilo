@@ -1,0 +1,59 @@
+// Two coins, one in each holder, with a capacitor that helps out when a radio sends.
+use passive
+use battery/coin-holder
+use battery/cells
+use world/bench-load
+
+device CoinTest {
+    net V1 3V
+    net V2 3V
+    net GND ground
+    high: CoinHolder
+    high.PLUS -- V1
+    high.MINUS -- GND
+    flat: CoinHolderFlat
+    flat.PLUS -- V2
+    flat.MINUS -- GND
+    one: Cr2032(contacts: 100mohm)
+    one.PLUS -- V1
+    one.MINUS -- GND
+    two: Cr2032(contacts: 30mohm)
+    two.PLUS -- V2
+    two.MINUS -- GND
+    V1 -- r1: Res(10k) -- GND
+    V2 -- r2: Res(10k) -- GND
+    V1 -- c1: Cap(10uF, volts: 25V) -- GND
+    harness {
+        radio: BenchLoad
+        radio.P -- V1
+        radio.N -- GND
+        same: BenchLoad
+        same.P -- V2
+        same.N -- GND
+    }
+    board { size 70mm x 40mm }
+}
+
+// 10 mA for 100 us take 0.1 V from 10 uF and 15 ohm, which are a time constant of 150 us, and 0.15 V from the cell alone.
+scenario sends for 0.3s {
+    at 0.1s set radio.amps 10mA
+    at 0.1s set same.amps 10mA
+    at 100.1ms set radio.amps 0A
+    at 100.1ms set same.amps 0A
+    expect volts V1 2.98V..3V from 50ms to 99ms
+    expect volts V1 2.9V..3V from 0.1s to 100.2ms
+    expect volts V2 2.83V..3V from 0.1s to 100.2ms
+    expect volts V2 2.83V..2.86V from 100.05ms to 100.09ms
+}
+
+scenario exchanged for 0.3s {
+    at 0.1s set two.connected 0
+    at 0.2s set two.connected 1
+    at 0.1s set one.turned 1
+    at 0.2s set one.turned 0
+    expect volts V2 ..0.1V from 0.11s to 0.2s
+    // Nothing but the capacitor is left: 3 V x exp(-t / RC) after 90 ms to 100 ms, with 10 kohm and 8 uF to 10 uF.
+    expect volts V1 0.85V..1.22V from 0.19s to 0.2s
+    expect volts V1 2.96V..3V from 0.21s
+    expect volts V2 2.96V..3V from 0.21s
+}

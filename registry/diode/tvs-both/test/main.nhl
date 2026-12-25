@@ -1,33 +1,48 @@
-// The largest pulse of the table, page 2, either way round, and nothing at 40 V.
+// The largest pulse of the table, page 2, either way round, and nothing at stand-off.
 use diode/tvs-both
 use world/bench-touch
 
 device Both {
     net LINE
+    net LINE33
     net GND ground
     LINE -- t: TvsBoth40 -- GND
+    LINE33 -- t33: TvsBoth33 -- GND
     harness {
         s: Source(10ohm)
         s.P -- LINE
         s.N -- GND
+        s33: Source(10ohm)
+        s33.P -- LINE33
+        s33.N -- GND
     }
     board { test-points none }
 }
 
 // The heat of a part is judged by the average, and one pulse is little of a second.
-// 64.5 V + 10 ohm times 9.3 A.
+// 64.5 V + 10 ohm times 9.3 A, and 53.3 V + 10 ohm times 11.26 A.
 scenario surge for 1s {
     at 0s set s.volts 40V
+    at 0s set s33.volts 33V
     expect volts LINE 39.99V..40.01V from 0.5ms to 1ms
+    expect volts LINE33 32.99V..33.01V from 0.5ms to 1ms
     at 1ms set s.volts 157.5V over 10us
+    at 1ms set s33.volts 165.9V over 10us
     expect volts LINE 64V..65V from 1.02ms to 1.1ms
+    expect volts LINE33 52.8V..53.8V from 1.02ms to 1.1ms
     at 1.1ms set s.volts 0V over 1ms
+    at 1.1ms set s33.volts 0V over 1ms
 }
 
 scenario surge-reversed for 1s {
     at 0s set s.volts -40V
+    at 0s set s33.volts -33V
     expect volts LINE -40.01V..-39.99V from 0.5ms to 1ms
+    expect volts LINE33 -33.01V..-32.99V from 0.5ms to 1ms
     at 1ms set s.volts -157.5V over 10us
+    at 1ms set s33.volts -165.9V over 10us
     expect volts LINE -65V..-64V from 1.02ms to 1.1ms
+    expect volts LINE33 -53.8V..-52.8V from 1.02ms to 1.1ms
     at 1.1ms set s.volts 0V over 1ms
+    at 1.1ms set s33.volts 0V over 1ms
 }

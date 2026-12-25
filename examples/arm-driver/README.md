@@ -10,17 +10,45 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   numbers, and 12 V are too much for it. The board asks every servo what it bears and opens the switch 0.3 s after the
   start if that is less. Do not try.
 - **The emergency stop lets the arm fall.** It takes the supply away, and nothing brakes. So do a short circuit, a supply
-  above 14 V and a reset of the board. Keep hands from below it.
+  above 14 V and a reset of the board. In the simulation, stopped on its way, a joint has fallen 10 degrees after 0.32 s, 30 after
+  0.51 s and 60 after 0.72 s. **Nobody may stand or reach below the arm**, and what it carries falls with it.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
   is soldered in: once it has melted the board is broken anyway. It breaks 300 A at 24 V; a battery that gives more needs one in its wire.
+- **For good the board carries 3 A per socket and 8 A in all.** Above 8 A it holds the arm after half a second, above 3 A times
+  the number of sockets after some seconds. The fuse bears 11 A for good in a room of 25 °C, less when it is hot. Six blocked
+  servos take 16 A until the board holds them; at 40 % of their torque, 1.1 A each, they would take 6.6 A, which the fuse
+  bears. At 8 A for good it gets some 110 °C hot in a room of 40 °C and may get 125: an estimate from the computed heat at 9.5 A.
 - One socket bears 3 A for good. If all six servos hang behind each other on one, the board holds the arm when they take
   more for some seconds. Spread them over more sockets and write their number into register 33 of the board, number 200.
+- **The first firmware** goes in through USB. If the computer finds no serial port, hold the pad `tboot` to the pad `tgnd` while
+  you plug the cable in.
+- **Every later firmware** needs that too: while the board's own runs, its watchdog resets the chip in the middle of the loading.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
+
+When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
 
 After a stop the arm holds or has no supply until somebody presses the button or a program writes 1 into register 32. Then it
 goes slowly, 31 degrees/s, to where the program is by now. After ten minutes of holding it sinks. `fw/guard.h` lists all reasons.
+That holds for a supply that was gone, too: when it is back the servos hold where they are, and wait. Told to hold at full speed
+a joint runs on for up to 40 degrees before it rests.
+
+**LeRobot does not tell you that the board holds the arm.** Positions come back, goals are swallowed, there is no error. The light on
+the board is on while the computer leads. Why it is not say registers 16 to 20 of number 200, and two programs, once LeRobot has let
+go of the port; the button works at any time:
+
+```bash
+python computer/why.py /dev/ttyACM0
+python computer/go_on.py /dev/ttyACM0
+```
+
+**The gripper may press on something**, the others may not: a joint that pushes against something for a second stops the arm. The
+gripper presses with what it has for a second, then with 40 % of its torque, and with 20 % when it gets warm; when it has reached its
+goal it is as strong as before. It is servo 6; another number, or 0 for none, goes into register 34 of the board.
+
+**Goals pass as they are.** A jump of the goal is a jump of the arm, at up to 288 degrees/s, and so is the first goal of a program
+after the board has started. The 31 degrees/s are only for the way back after a stop.
 
 Nobody has built it yet. What the simulation leaves out stands in `docs/STATUS.md` of Nihilo.
 
@@ -48,9 +76,10 @@ In another terminal, with the port from above:
 lerobot-calibrate --robot.type=so101_follower --robot.port=/dev/pts/3 --robot.id=simulated
 ```
 
-Press Enter at its first question while the hand still holds the arm. Press it again when the columns MIN and MAX no longer
-change, about 60 seconds after the simulation has begun. A computer that the simulation is too much for says how much slower
-the arm lives than the clock; it then takes that much longer.
+Press Enter at its first question while the hand still holds the arm. MIN and MAX stand still until it leads the arm. Press Enter
+again when they have moved and then no longer change, about 60 seconds after the simulation has begun. A computer that the simulation is too much for says how much slower
+the arm lives than the clock; it then takes that much longer. Below a fifth of the clock's
+pace LeRobot gives up while it connects (`Operation timed out`): try again when the computer has less to do.
 
 **Move.** The servos of a new simulation have forgotten the calibration, so LeRobot asks whether to use its file: Enter.
 
@@ -64,3 +93,7 @@ python computer/wave.py /dev/pts/3
 
 The arm lies folded, waves, and lies down again. `wave.py` is a program for the real arm as well: it needs only another
 port and the `id` of that arm's calibration.
+
+The arm stops short of its goals: folded as here the elbow by 3 to 4 degrees, the other joints by about one. The servo has no
+integral part, so the weight of the links needs an error to be held, and LeRobot halves its P from 32 to 16. The bodies of MuJoCo
+on BAM's model of the servo stay 3.1 degrees short at the elbow with 16, and 1.6 degrees with 32.

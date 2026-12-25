@@ -7,7 +7,7 @@ part Mains {
     brief "Power supply of the arm, 24 V"
     pin 1 P power-out
     pin 2 N ground
-    stimulus volts 0V 0V..30V "voltage at the terminals"
+    stimulus volts 0V 0V..40V "voltage at the terminals"
     model { supply s P N volts volts ohms 0.05ohm }
 }
 

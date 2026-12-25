@@ -5,13 +5,17 @@ brief "The other end of a serial line whose characters are one event each: RS-48
 // and does not understand them. What a scenario sends goes out as it is, one character after the other;
 // what comes in is shown as it is. With `hex: 1` a line such as "FF 01 02\n" is sent as three bytes, and
 // each byte that comes is shown as "FF ". One that comes in damaged is shown as `?`.
+// `parity` is 0 for none, 1 for odd and 2 for even, `stop` 1 or 2 bits: `PairNode(9600baud, parity: 2)` is a
+// Modbus device as it leaves the factory.
 
 part PairNode {
     class harness
     brief "A node at the two wires of RS-485, which it drives only while it talks"
-    param baud baud 115200baud
-    param hex number 0
-    param volts voltage 3.3V
+    param baud baud 115200baud "rate of both directions"
+    param hex number 0 "1: what it hears is written as hexadecimal numbers, and a scenario sends such numbers, '01 03'; 0: text"
+    param parity number 0 "0: none, 1: odd, 2: even"
+    param stop number 1 "stop bits, 1 or 2"
+    param volts voltage 3.3V "what a high level of its controller is"
     pin 1 A analog
     pin 2 B analog
     pin 3 GND ground
@@ -35,9 +39,11 @@ part PairNode {
 part WireNode {
     class harness
     brief "A node on one wire that all share, as bus servos do; the wire needs a resistor to the supply"
-    param baud baud 1000000baud
-    param hex number 1
-    param volts voltage 3.3V
+    param baud baud 1000000baud "rate of both directions"
+    param hex number 1 "1: what it hears is written as hexadecimal numbers, and a scenario sends such numbers, '01 03'; 0: text"
+    param parity number 0 "0: none, 1: odd, 2: even"
+    param stop number 1 "stop bits, 1 or 2"
+    param volts voltage 3.3V "what a high level of its controller is"
     pin 1 DATA bidir vih 2V vil 0.8V drive 50ohm
     pin 2 GND ground
     port line half { data DATA }
@@ -47,13 +53,16 @@ part WireNode {
 part SerialNode {
     class harness
     brief "A controller with TX and RX"
-    param baud baud 115200baud
-    param hex number 0
-    param volts voltage 3.3V
+    param baud baud 115200baud "rate of both directions"
+    param hex number 0 "1: what it hears is written as hexadecimal numbers, and a scenario sends such numbers, '01 03'; 0: text"
+    param parity number 0 "0: none, 1: odd, 2: even"
+    param stop number 1 "stop bits, 1 or 2"
+    param volts voltage 3.3V "what a high level of its controller is"
     pin 1 TX output drive 50ohm
     pin 2 RX input vih 2V vil 0.8V
     pin 3 GND ground
     // Named as at a controller: joined to the port of a transceiver, or RX to the TX of a device.
+    // As this node sees its pins. A device is wired crosswise: `node.RX -- mcu.uart(link).tx`.
     port line uart { tx TX; rx RX }
     stimulus connected 1 0..1 "plugged in; without it TX does not feed a device that is off"
     behavior "serial_node.c" { symbol serial_node }

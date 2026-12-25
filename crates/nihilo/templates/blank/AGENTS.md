@@ -18,7 +18,8 @@ into the files a factory needs to build it. There is nothing to draw.
    finished circuits below `block/`: a supply behind a plug, a bus on a cable, a stop. Take
    one wherever it fits. Its brief, `nihilo explain block/input-24v`, says what it bears and
    what has to stand outside of it. `nihilo explain sensor/sht40` shows a part: pins,
-   limits, price, driver. `nihilo parts "transistor
+   limits, price, driver; `nihilo explain sht40` and the name of a part, such as `bss138`,
+   find it too. `nihilo parts "transistor
    volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
    sensor/sht40 --name env` brings one in and wires supply, ground and bus.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
@@ -30,11 +31,14 @@ into the files a factory needs to build it. There is nothing to draw.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
-   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened.
+   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened, `--who V3V3` who takes the current.
+   `--exact` takes the finer steps that `redteam` and `fab` insist on; run it once before them.
 6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
    that no other beats.
 7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,
-   cold, cut power, garbage on the buses. Fix what breaks and run it again.
+   cold, cut power, garbage on the buses. Fix what breaks and run it again. A finding ends
+   with the command that repeats that one attack and writes its voltages to
+   `build/redteam/`: start with the first thing that goes beyond its limit there.
    Most attacks are judged by one scenario: the one that promises most, and of equals the
    shortest. Hundreds of attacks each last as long as it does, so put into it what the device
    does within seconds, and what takes a night into a scenario of its own. Only parts of
@@ -46,6 +50,11 @@ into the files a factory needs to build it. There is nothing to draw.
    give that test more to go by. It takes a minute or two. `nihilo explain fab` tells what the factory makes and what it costs.
 9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
 
+`nihilo diff ../before` tells whoever has to approve a change what it means: promises that
+became LOOSER, stricter or are GONE, price, size, parts, connections, firmware. `../before` is
+the older state in a directory of its own, as `git worktree add ../before main` makes it.
+`--measured` also runs both and compares the numbers.
+
 `nihilo view` writes one page that shows the result to people. Every command takes
 `--json`. The same commands exist as MCP tools (`nihilo mcp`).
 
@@ -55,7 +64,29 @@ other programs. `nihilo firmware` compiles for a board that is there already.
 When a real device misbehaves: put `firmware/black-box` into the firmware (its header says how), save what
 the device prints, and `nihilo replay FILE` tells when it leaves the simulation and what explains it.
 
-For machines and what is not a board:
+## Before you hand it over
+
+Devices have been designed from one paragraph by agents that had never seen this program, and judged by others.
+What passed every check here and was wrong all the same:
+
+- **The ends of your own ranges.** A toy car counted slots that its own package allowed to be 0.4 to 0.6 of the
+  pitch, and was only ever played with 0.5. With 0.6 it drove half as far again. Play every promise at both ends
+  of each range that you have written down.
+- **How short the shortest thing is.** That car looked at its sensors every 8 ms, and what it waited for could be
+  over after 3. Work this out before you choose the timer, and play the fastest case.
+- **How somebody leaves it.** A gripper whose wrist had been turned by hand while the power was off ran 30 degrees
+  by itself at the first tap of a button. Begin a scenario in every state that a hand, a loose plug or a button
+  held down can leave.
+- **What it says when something is wrong.** A pressed emergency stop was reported as "too much current". Cause each
+  fault that the device can name, one by one, and read what it names.
+- **What only you have read.** A value read off a curve, the price of one broker, a friction that you guessed:
+  nothing here checks them. They belong at the top of your note to whoever asked.
+
+Then hand over what `nihilo explain status` says was not simulated, and what the test of finished boards does
+not find.
+
+## Machines, and what is not a board
+
 
 - `nihilo solids` makes the brackets, links and housings of the source, as STEP and STL.
 - `nihilo motion` tells what each joint of a machine has to hold, and writes its bodies as

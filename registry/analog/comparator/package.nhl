@@ -7,6 +7,10 @@ use passive
 // of some 100 kohm from the output back to the plus input prevents that. The inputs of an unused channel
 // go to ground.
 //
+// One input of an Lm393 or Lm339 may be above the supply, up to 36 V, and the output is right as long as the other one is
+// at least 1.5 V below it. With both above that the output is low, as TI writes of the classic chip and of its present
+// ones (SNOAA35, table 3-1 and section 6.3); some of TI's from in between go high, and onsemi says nothing: keep away.
+//
 // Delays, currents and the output resistance (saturation voltage by its current) are the typical ones.
 // Delays: `slow` with 5 mV or 10 mV more than enough, `fast` with 100 mV or logic levels; the 50 mV at which one
 // becomes the other are an estimate, and so are the supplies from which on the parts work.
@@ -22,7 +26,7 @@ part Lm393 {
     param plenty voltage 50mV
     param headroom voltage 1.5V
     param quiet current 0.4mA
-    cell in { supply VCC; over-supply 0V; absolute -0.3V..36V; leakage 20nA }
+    cell in { supply VCC; absolute -0.3V..36V; leakage 20nA }  // rev. 35 (2026), page 2 and note 8: above VCC too
     cell out { vih 2V; vil 0.8V; drive 37.5ohm; max 4mA; absolute ..36V; leakage 0.1nA }
     pin 1 OUTA open-drain cell out
     pin 2 INAN analog cell in
@@ -31,7 +35,7 @@ part Lm393 {
     pin 5 INBP analog cell in
     pin 6 INBN analog cell in
     pin 7 OUTB open-drain cell out
-    pin 8 VCC power-in operating 2V..36V absolute ..36V
+    pin 8 VCC power-in draws 2.5mA operating 2V..36V absolute ..36V  // draws: p3, VCC 30V, both comparators, no load, over temperature
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 175C/W; junction ..150C; ambient 0C..70C; esd-hbm 1.5kV }
     stimulus offset 0V -9mV..9mV "error at the inputs"
@@ -56,11 +60,11 @@ part Lm339 {
     param plenty voltage 50mV
     param headroom voltage 1.5V
     param quiet current 0.8mA
-    cell in { supply VCC; over-supply 0V; absolute -0.3V..; leakage 25nA }
+    cell in { supply VCC; absolute -0.3V..36V; leakage 25nA }  // rev. 29, page 2 and note 5: above VCC too
     cell out { vih 2V; vil 0.8V; drive 32.5ohm; max 4mA; leakage 0.1nA }
     pin 1 OUT2 open-drain cell out
     pin 2 OUT1 open-drain cell out
-    pin 3 VCC power-in operating 3V..36V absolute ..36V
+    pin 3 VCC power-in draws 2.5mA operating 3V..36V absolute ..36V  // draws: p3, VCC 30V, all four comparators, no load
     pin 4 IN1N analog cell in
     pin 5 IN1P analog cell in
     pin 6 IN2N analog cell in
@@ -103,7 +107,7 @@ part Lmv331 {
     pin 2 GND ground
     pin 3 IN1N analog cell in
     pin 4 OUT1 open-drain cell out
-    pin 5 VCC power-in operating 2.7V..5.5V absolute ..5.5V
+    pin 5 VCC power-in draws 150uA operating 2.7V..5.5V absolute ..5.5V  // draws: p6, VCC 5V, -40C..125C
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 224C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
     stimulus offset 0V -9mV..9mV "error at the inputs"

@@ -8,8 +8,8 @@ part Touch {
     param ohms resistance 0.1ohm
     pin 1 P passive
     pin 2 N ground
-    stimulus volts 24V -1000V..1000V "voltage behind the contact"
-    stimulus touching 0 0..1 passing "whether the contact is closed"
+    stimulus volts 24V -1000V..1000V instrument "voltage behind the contact"
+    stimulus touching 0 0..1 instrument "whether the contact is closed"
     model {
         supply s inner N volts volts ohms ohms
         switch contact inner P ron 1mohm roff 1Gohm closed touching
@@ -58,7 +58,7 @@ part ShortedCable {
     pin 2 N ground
     stimulus volts 24V -1000V..1000V "voltage before the plug"
     stimulus plugged 1 0..1 passing "whether the plug is in"
-    stimulus shorted 0 0..1 "a short at the far end of the cable"
+    stimulus shorted 0 0..1 passing instrument "a short at the far end of the cable"
     model {
         supply s inner N volts volts ohms 10mohm
         switch contact inner line ron 1mohm roff 1Gohm closed plugged

@@ -23,6 +23,7 @@ int main(void) {
     hal_uart_init(BOARD_BUS, 1000000);
     static button_state halt;
     button_init(&halt, BOARD_HALT, HAL_IN_PULLUP);
+    button_counts_start(&halt);
     hal_watchdog_start(500);
     bool halted = false, ask = false;
     int silent = 0;

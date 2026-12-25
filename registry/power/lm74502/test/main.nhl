@@ -23,7 +23,6 @@ device Lm74502Test {
     c.SRC -- SRC
     c.VCAP -- PUMP
     c.GATE -- GATE
-    PUMP -- pumped: Cap(100nF) -- VIN
     VIN -- uv_top: Res(47k) -- UV -- uv_low: Res(6.8k) -- GND
     VIN -- ov_top: Res(47k) -- OV -- ov_low: Res(3.3k) -- GND
     VOUT -- held: Cap(10uF, volts: 50V) -- GND

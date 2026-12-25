@@ -26,6 +26,11 @@
 /* What the switch lets through of what is agreed, and `mains` and `gate` together. */
 #define LIMIT 1.1
 #define SOURCE_OHMS 0.15
+#define USUAL 5.0 /* of `level` */
+#define HIGHEST 5.5
+/* A charger whose mains is gone, or whose cable has broken: an estimate. */
+#define GIVES_UP 0.6
+#define BACK 0.8
 
 typedef struct charger {
     usbpd line;
@@ -43,9 +48,16 @@ static double cc_volts(nh_part *p, const charger *c) {
     return nh_volts(p, c->line.wire ? PIN_CC2 : PIN_CC1);
 }
 
+/* What comes out where `volts` are agreed. vSafe5V reaches from 4.75 to 5.5 V, every other step 5 % to either side
+ * (vSrcNew): `level` at 5.5 V is the highest that the standard allows for what is agreed. */
+static double given(nh_part *p, double volts) {
+    double level = nh_stimulus(p, STIM_LEVEL), most = volts > USUAL ? 0.05 * volts : HIGHEST - USUAL;
+    return level > USUAL ? volts + (level - USUAL) / (HIGHEST - USUAL) * most : volts * level / USUAL;
+}
+
 static void set_volts(nh_part *p, charger *c, double volts) {
     c->volts = volts;
-    nh_tune(p, ELEM_MAINS_VOLTS, volts);
+    nh_tune(p, ELEM_MAINS_VOLTS, given(p, volts));
 }
 
 static void switch_off(nh_part *p, charger *c) {
@@ -201,12 +213,18 @@ static void look(nh_part *p, charger *c) {
         if (!device)
             switch_off(p, c);
     }
+    double share = nh_stimulus(p, STIM_LEVEL) / USUAL;
     if (!c->on) {
-        if (device && nh_now(p) - c->seen >= ATTACHED && nh_now(p) >= c->back_at)
+        if (device && share > BACK && nh_now(p) - c->seen >= ATTACHED && nh_now(p) >= c->back_at)
             switch_on(p, c);
         return;
     }
-    double amps = (c->volts - nh_volts(p, PIN_VBUS)) / SOURCE_OHMS;
+    if (share < GIVES_UP) {
+        switch_off(p, c);
+        c->back_at = nh_now(p) + RECOVER;
+        return;
+    }
+    double amps = (given(p, c->volts) - nh_volts(p, PIN_VBUS)) / SOURCE_OHMS;
     bool before = c->overload;
     c->overload = amps > c->amps * LIMIT;
     if (!before || !c->overload)
@@ -278,6 +296,8 @@ static void power(nh_part *p, void *state, bool on) {
 static void stimulus(nh_part *p, void *state, int index, double value) {
     charger *c = state;
     (void)value;
+    if (index == STIM_LEVEL)
+        set_volts(p, c, c->volts);
     if (index != STIM_CONNECTED && index != STIM_FLIPPED)
         return;
     bool plugged = nh_stimulus(p, STIM_CONNECTED) >= 0.5, flipped = nh_stimulus(p, STIM_FLIPPED) >= 0.5;

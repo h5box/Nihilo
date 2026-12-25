@@ -6,6 +6,7 @@
 //! another.
 
 use crate::Span;
+use crate::math::Exact as _;
 use serde::{Deserialize, Serialize};
 
 /// Where something stands and how it is turned.
@@ -33,7 +34,7 @@ impl Pose {
         if length == 0.0 {
             return self;
         }
-        let (s, c) = (degrees.to_radians() / 2.0).sin_cos();
+        let (s, c) = (degrees.to_radians() / 2.0).sin_cos_();
         let [x, y, z] = axis.map(|v| v / length * s);
         let turn = Pose { at_mm: [0.0; 3], quat: [c, x, y, z] };
         Pose { at_mm: self.at_mm, quat: self.then(&turn).quat }
@@ -145,7 +146,7 @@ impl Loop {
         // From a corner to its neighbour: direction and length.
         let to = |i: usize, j: usize| {
             let d = [at(j)[0] - at(i)[0], at(j)[1] - at(i)[1]];
-            let l = d[0].hypot(d[1]);
+            let l = d[0].hypot_(d[1]);
             ([d[0] / l, d[1] / l], l)
         };
         // How far from the corner the arc begins.
@@ -155,8 +156,8 @@ impl Loop {
                 return 0.0;
             }
             let ((a, _), (b, _)) = (to(i, i + n - 1), to(i, i + 1));
-            let half = (a[0] * b[0] + a[1] * b[1]).clamp(-1.0, 1.0).acos() / 2.0;
-            r / half.tan()
+            let half = (a[0] * b[0] + a[1] * b[1]).clamp(-1.0, 1.0).acos_() / 2.0;
+            r / half.tan_()
         };
         let mut pieces: Vec<Piece> = Vec::new();
         for (i, &(_, r)) in corners.iter().enumerate() {
@@ -170,8 +171,8 @@ impl Loop {
             pieces.push(Piece { to: on(a), via: None });
             if t > 0.0 {
                 let middle = [a[0] + b[0], a[1] + b[1]];
-                let l = middle[0].hypot(middle[1]);
-                let near = r.hypot(t) - r;
+                let l = middle[0].hypot_(middle[1]);
+                let near = r.hypot_(t) - r;
                 pieces.push(Piece { to: on(b), via: Some([p[0] + near * middle[0] / l, p[1] + near * middle[1] / l]) });
             }
         }
@@ -179,7 +180,7 @@ impl Loop {
         let start = pieces.last().map_or([0.0; 2], |p| p.to);
         let mut last = start;
         pieces.retain(|p| {
-            let gone = p.via.is_none() && (p.to[0] - last[0]).hypot(p.to[1] - last[1]) < 1e-9;
+            let gone = p.via.is_none() && (p.to[0] - last[0]).hypot_(p.to[1] - last[1]) < 1e-9;
             last = p.to;
             !gone
         });
@@ -193,7 +194,7 @@ impl Loop {
         const SAME: f64 = 1e-9;
         let on = |i: usize, direction: f64| {
             let ((c, r), side) = (circles[i], direction - PI / 2.0);
-            [c[0] + r * side.cos(), c[1] + r * side.sin()]
+            [c[0] + r * side.cos_(), c[1] + r * side.sin_()]
         };
         let low = |i: &usize| circles[*i].0[1] - circles[*i].1;
         let first = (0..circles.len()).min_by(|a, b| low(a).total_cmp(&low(b)))?;
@@ -205,9 +206,9 @@ impl Loop {
             let next = (0..circles.len()).filter_map(|j| {
                 let ((a, ra), (b, rb)) = (circles[here], circles[j]);
                 let d = [b[0] - a[0], b[1] - a[1]];
-                let length = d[0].hypot(d[1]);
+                let length = d[0].hypot_(d[1]);
                 (length > (ra - rb).abs() + SAME).then(|| {
-                    let towards = d[1].atan2(d[0]) + PI / 2.0 - ((ra - rb) / length).acos();
+                    let towards = d[1].atan2_(d[0]) + PI / 2.0 - ((ra - rb) / length).acos_();
                     let turn = (towards - direction).rem_euclid(TAU);
                     (if turn > TAU - SAME { 0.0 } else { turn }, length, j)
                 })
@@ -522,7 +523,7 @@ impl Thread {
     /// What pulls apart: ISO 898-1, 9.1.6.
     pub fn area_mm2(&self) -> f64 {
         let core = self.wide_mm - 1.226_869 * self.pitch_mm;
-        std::f64::consts::PI / 4.0 * ((self.flanks_mm() + core) / 2.0).powi(2)
+        std::f64::consts::PI / 4.0 * ((self.flanks_mm() + core) / 2.0).powi_(2)
     }
 
     /// Of the thread around it, what is sheared off when a screw so deep in it is pulled out: FED-STD-H28/2, with the
@@ -563,6 +564,9 @@ pub struct SolidSpec {
     #[serde(default)]
     pub screwed: Vec<Screwed>,
     pub loads: Vec<Load>,
+    /// Features beside which a wall may be as thin as this, mm, because it is meant.
+    #[serde(default)]
+    pub thin: Vec<(String, f64)>,
 }
 
 impl SolidSpec {
@@ -647,17 +651,17 @@ mod tests {
         let Loop::Path { start, pieces } = l else { panic!("a path") };
         let (mut area, mut length, mut from) = (0.0, 0.0, *start);
         for p in pieces {
-            let chord = (p.to[0] - from[0]).hypot(p.to[1] - from[1]);
+            let chord = (p.to[0] - from[0]).hypot_(p.to[1] - from[1]);
             area += (from[0] * p.to[1] - from[1] * p.to[0]) / 2.0;
             length += chord;
             if let Some(v) = p.via {
                 // The middle of the arc lies h from that of the chord.
-                let h = (v[0] - (from[0] + p.to[0]) / 2.0).hypot(v[1] - (from[1] + p.to[1]) / 2.0);
+                let h = (v[0] - (from[0] + p.to[0]) / 2.0).hypot_(v[1] - (from[1] + p.to[1]) / 2.0);
                 let r = (chord * chord / 4.0 + h * h) / (2.0 * h);
-                let angle = 4.0 * (2.0 * h / chord).atan();
+                let angle = 4.0 * (2.0 * h / chord).atan_();
                 // To the right of the chord it bends to the left, and encloses more.
                 let left = (p.to[0] - from[0]) * (v[1] - from[1]) - (p.to[1] - from[1]) * (v[0] - from[0]);
-                area -= left.signum() * r * r * (angle - angle.sin()) / 2.0;
+                area -= left.signum() * r * r * (angle - angle.sin_()) / 2.0;
                 length += r * angle - chord;
             }
             from = p.to;
@@ -679,11 +683,11 @@ mod tests {
         close(&Loop::around(&corners.map(|c| (c.0, 0.0))).unwrap(), 600.0, 100.0);
         // Two different ones: the sides touch both.
         let (ra, rb, d) = (5.0_f64, 3.0, 20.0);
-        let half = ((ra - rb) / d).acos();
-        let area = ra * ra * (PI - half) + rb * rb * half + (ra + rb) * d * half.sin();
-        let length = 2.0 * (ra * (PI - half) + rb * half + d * half.sin());
+        let half = ((ra - rb) / d).acos_();
+        let area = ra * ra * (PI - half) + rb * rb * half + (ra + rb) * d * half.sin_();
+        let length = 2.0 * (ra * (PI - half) + rb * half + d * half.sin_());
         for turn in 0..12 {
-            let (y, x) = (f64::from(turn) * PI / 6.0).sin_cos();
+            let (y, x) = (f64::from(turn) * PI / 6.0).sin_cos_();
             close(&Loop::around(&[([0.0; 2], ra), ([d * x, d * y], rb)]).unwrap(), area, length);
         }
         // Small ones on two sides of a large one, which is touched twice.
