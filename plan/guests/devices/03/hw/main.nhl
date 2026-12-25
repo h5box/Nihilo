@@ -48,7 +48,7 @@ device Proofer {
     net V24_SENSE amps 3A
     net MAT_P amps 3A
     net V24_D 24V amps 15mA
-    net V24_LOGIC 19V amps 15mA
+    net V24_LOGIC 18.5V amps 15mA
     net V5 5V amps 12mA
     net V3V3 3.3V amps 12mA
     net GND ground
@@ -74,15 +74,16 @@ device Proofer {
     DAMP_MID -- c_damp2: Cap100v(1uF) -- GND
 
     // --------------------------------------------------------- Logic supply: 24 V -> 5 V -> 3.3 V
-    // M7 blocks reversed 24 V brick up to -1000 V. Five 100 ohm 1206 resistors (500 ohm, 1.25 W total)
-    // + 10 uF form a 5 ms RC filter (~6 mW each at 24 V; ~15 mW each at 36 V), while three series
+    // M7 blocks reversed 24 V brick up to -1000 V. Six 100 ohm 1206 resistors (600 ohm, 1.5 W total)
+    // + 10 uF form a 6 ms RC filter (~6 mW each at 24 V; ~11 mW each at 36 V), while three series
     // BASIC Zeners (12 V + 12 V + 5.1 V = 29.1 V) clamp V24_LOGIC < 30 V (HT7550 operating max)
-    // during 36 V wrong bricks or 53 V hot-plug surges with minimal shunt heat (~55 mW peak).
+    // during 36 V wrong bricks or 53 V hot-plug surges (< 35 mW peak per Zener even continuously).
     net V24_L1
     net V24_L2
     net V24_L3
     net V24_L4
-    FUSED -- d_logic: M7 -- V24_D -- r_logic1: PowerRes(100ohm) -- V24_L1 -- r_logic2: PowerRes(100ohm) -- V24_L2 -- r_logic3: PowerRes(100ohm) -- V24_L3 -- r_logic4: PowerRes(100ohm) -- V24_L4 -- r_logic5: PowerRes(100ohm) -- V24_LOGIC
+    net V24_L5
+    FUSED -- d_logic: M7 -- V24_D -- r_logic1: PowerRes(100ohm) -- V24_L1 -- r_logic2: PowerRes(100ohm) -- V24_L2 -- r_logic3: PowerRes(100ohm) -- V24_L3 -- r_logic4: PowerRes(100ohm) -- V24_L4 -- r_logic5: PowerRes(100ohm) -- V24_L5 -- r_logic6: PowerRes(100ohm) -- V24_LOGIC
     net V24_Z1
     net V24_Z2
     V24_LOGIC -- d_z1: Zener(12V) -- V24_Z1 -- d_z2: Zener(12V) -- V24_Z2 -- d_z3: Zener(5.1V) -- GND
@@ -142,7 +143,9 @@ device Proofer {
     // Clamp Vgs <= 12 V on transients.
     SAFE_GATE -- d_gs_safe: Zener(12V) -- SAFE_SRC
     // Hardware overvoltage lockout: cuts off above 33.2 V (1.25 V * (120k + 4.7k) / 4.7k).
+    // 100 nF RC filter (~0.45 ms) removes cable LC ringing across the OV threshold.
     FUSED -- r_ov1: PowerRes(100k) -- r_ov2: Res(20k) -- OV_SENSE -- r_ov3: Res(4.7k) -- GND
+    OV_SENSE -- c_ov: Cap(100nF, volts: 50V) -- GND
     u_safe.OV -- OV_SENSE
     u_safe.EN_UVLO -- SAFE_EN_IN
     // Pull-down ensures Channel 2 stays OFF if 3.3 V logic is unpowered.
@@ -158,7 +161,10 @@ device Proofer {
 
     // --------------------------------------------------------- Channel 1: MCU Heater Switch + Short-Circuit Breaker
     net CTRL_GATE volts 48V
-    net CTRL_EN
+    net CTRL_G_PULL
+    net CTRL_CLAMP
+    net CTRL_DRV
+    net MCU_HEAT_EN
 
     V24_SAFE -- shunt: Shunt(10mohm) -- V24_SENSE
     q_ctrl: Hyg025n06
@@ -177,12 +183,30 @@ device Proofer {
     u_ctrl.TIMER -- c_timer: Cap(4.7nF, volts: 50V) -- GND
     // 33 kohm sets ~25.4 W MOSFET power limit (> 15 W needed for 9.6 ohm mat, limits 24 V short to ~1.2 A).
     u_ctrl.PWR -- r_pwr: Res(33k) -- GND
-    u_ctrl.UVLO -- CTRL_EN
+    // UVLO tied to V3V3 supply (avoids 03-4 vih==vil edge bounce); on/off gating uses fail-safe gate clamp below.
+    u_ctrl.UVLO -- V3V3
     sense u_ctrl.VIN at shunt.A
     sense u_ctrl.SENSE at shunt.B
 
+    // Fail-safe Channel 1 gate clamp: V5 pulls CTRL_CLAMP HIGH by default (holding q_gate_off ON and
+    // CTRL_GATE <= 0.16 V so q_ctrl is strictly OFF during boot, reset, or fault). Only when BOTH
+    // HW_OK == 1 AND mcu.out(heat) == 1 does q_heat_inv pull CTRL_CLAMP LOW to release CTRL_GATE.
+    V5 -- r_gclamp_pu: Res(100k) -- CTRL_CLAMP
+    CTRL_DRV -- r_ctrl_drv_off: Res(100k) -- GND
+    q_heat_inv: M2n7002
+    q_heat_inv.G -- CTRL_DRV
+    q_heat_inv.D -- CTRL_CLAMP
+    q_heat_inv.S -- GND
+    CTRL_GATE -- r_gclamp: PowerRes(10k) -- CTRL_G_PULL
+    q_gate_off: M2n7002
+    q_gate_off.G -- CTRL_CLAMP
+    q_gate_off.D -- CTRL_G_PULL
+    q_gate_off.S -- GND
+
     // Output terminal to 24 V 60 W heating mat.
+    // Bidirectional 33 V TVS clamps +ESD/surges; SS210 Schottky shunts -8 kV ESD safely away from LM5069.OUT.
     MAT_P -- tvs_mat: TvsBoth33 -- GND
+    GND -- d_mat_neg: Schottky(2A, volts: 100V) -- MAT_P
     MAT_P -- r_bleed_mat: PowerRes(100k) -- GND
     j_mat: Screw2
     j_mat.P1 -- MAT_P
@@ -222,10 +246,12 @@ device Proofer {
     d_cmp.A -- GND
     PROBE_CMP -- c_cmp: Cap(100nF, volts: 50V) -- GND
 
-    // Comp A: overtemp & short cutoff. V_HOT = 0.359 * V3V3; with 470k hysteresis trips at ~43.5 C, releases ~40.1 C.
+    // Comp A: overtemp & short cutoff. V_HOT = 0.359 * V3V3; with 470k hysteresis trips at ~43 C, releases ~39.5 C.
     V3V3 -- r_hot_top: Res(10k) -- V_HOT -- r_hot_bot: Res(5.6k) -- GND
-    // Comp B: open / torn-out probe cutoff. V_OPEN = 0.833 * V3V3 (trips above ~50 kohm / -12 C).
+    V_HOT -- c_vhot: Cap(100nF, volts: 50V) -- GND
+    // Comp B: open / torn-out probe cutoff. V_OPEN = 0.833 * V3V3 (~50 kohm / -12 C); 100 nF matches c_cmp noise rejection.
     V3V3 -- r_open_top: Res(20k) -- V_OPEN -- r_open_bot: Res(100k) -- GND
+    V_OPEN -- c_vopen: Cap(100nF, volts: 50V) -- GND
 
     u_cmp: Lm393
     u_cmp.VCC -- V12_CMP
@@ -240,8 +266,11 @@ device Proofer {
     u_cmp.INBN -- PROBE_CMP
     u_cmp.OUTB -- HW_OK
     V3V3 -- r_ok_pull: Res(10k) -- HW_OK
-    // Schottky isolates Comp B from Comp A hysteresis so an open probe cannot mask itself.
-    HW_OK -- d_iso: B5819w -- HW_HOT_OK
+    // Low-capacitance BAT54S Schottky (10 pF, already in BOM) isolates Comp B from Comp A hysteresis.
+    d_iso: SeriesPair("BAT54S")
+    d_iso.A -- HW_OK
+    d_iso.AK -- HW_HOT_OK
+    d_iso.K -- V3V3
 
     // Bidirectional mad-MCU backdrive guard (window-difference comparator on PROBE_ADC vs PROBE_CMP):
     //   Comp A: trips HW_OK low if PROBE_ADC > 1.22 * PROBE_CMP (mad MCU driving PA2 HIGH to hide heat).
@@ -261,7 +290,8 @@ device Proofer {
     u_guard.INBN -- CMP_MON
     u_guard.OUTB -- HW_OK
 
-    // Hardware AND gate combines independent comparator HW_OK with firmware MCU_SAFE_EN.
+    // Independent hardware AND gates combine HW_OK with BOTH Channel 2 (SAFE_EN) and Channel 1 (HEAT)
+    // so an overtemp, open/short probe, or mad-MCU backdrive cuts BOTH heater switches in pure hardware.
     net MCU_SAFE_EN
     u_and: And2
     u_and.VCC -- V3V3
@@ -269,6 +299,13 @@ device Proofer {
     u_and.A -- HW_OK
     u_and.B -- MCU_SAFE_EN
     u_and.Y -- SAFE_EN_IN
+
+    u_and_ctrl: And2
+    u_and_ctrl.VCC -- V3V3
+    u_and_ctrl.GND -- GND
+    u_and_ctrl.A -- HW_OK
+    u_and_ctrl.B -- MCU_HEAT_EN
+    u_and_ctrl.Y -- CTRL_DRV
 
     // --------------------------------------------------------- Microcontroller, Display, EEPROM, UI
     mcu: Ch32v003
@@ -279,11 +316,8 @@ device Proofer {
 
     // Control lines (pull-downs hold both heater channels strictly OFF during boot/reset).
     // 20k on mcu.in(hw_ok_in) guarantees a runaway MCU driving that pin high cannot lift HW_OK.
-    // 220 ohm limits GPIO inrush into c_en (< 12 mA), while 100 nF directly on CTRL_EN keeps LM5069
-    // UVLO edges strictly monotonic across 2.5 V (avoiding 03-4).
     mcu.out(safe_en) -- r_safe_drv: Res(1k) -- MCU_SAFE_EN -- r_safe_off: Res(100k) -- GND
-    mcu.out(heat) -- r_heat_drv: Res(220ohm) -- CTRL_EN -- r_heat_off: Res(10k) -- GND
-    CTRL_EN -- c_en: Cap(100nF, volts: 50V) -- GND
+    mcu.out(heat) -- r_heat_drv: Res(1k) -- MCU_HEAT_EN -- r_heat_off: Res(100k) -- GND
     HW_OK -- r_hw_ok: Res(20k) -- mcu.in(hw_ok_in)
 
     // Voltage feedback dividers for pre-heat and continuous stuck-switch self-test (100k/10k: 24 V -> 2.18 V).
@@ -389,8 +423,9 @@ device Proofer {
         text "+" near j_pwr.P1
         text "-" near j_pwr.P2
         text "24V" near j_pwr
-        text "MAT+" near j_mat.P1
-        text "MAT-" near j_mat.P2
+        text "+" near j_mat.P1
+        text "-" near j_mat.P2
+        text "MAT" near j_mat
         text "PROBE" near j_probe
         text "+" near sw_up
         text "-" near sw_down
