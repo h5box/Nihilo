@@ -109,7 +109,7 @@ impl<'a> Pieces<'a> {
     }
 
     pub fn moves(&self, shares: &[f64]) -> Vec<Move> {
-        self.all.iter().zip(shares).filter_map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
+        self.all.iter().zip(shares).map(|(x, s)| self.turn(x, x.nominal + s * (x.tried - x.nominal))).collect()
     }
 
     /// The deviations of such a piece that do most, in words.

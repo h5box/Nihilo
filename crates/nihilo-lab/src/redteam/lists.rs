@@ -150,11 +150,13 @@ impl Facts<'_> {
             if (f.contact.is_some() || f.cells) && !f.usb {
                 self.wrong_supply(f, out);
             }
-            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1].into_iter().filter(|_| turns) {
+            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
                 let v = f.volts * share;
                 let a = new(format!("sags to {}", volts(v))).speaks(share == 0.5);
                 out.push(a.volts(0.0, f, v).volts(0.3, f, f.volts));
             }
+            let a = new("falls and rises slowly".into());
+            out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
             for ohms in [0.25, 1.0, 3.0] {
                 let owed = if f.usb && ohms <= USB_CABLE_OHMS { During::Everything } else { During::Nothing };
                 let a = new(format!("behind {} of cable", format_si(ohms, Unit::Ohm))).owes(owed);

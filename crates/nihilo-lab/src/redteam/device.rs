@@ -30,9 +30,8 @@ pub struct Feed {
     /// The pin of the harness through which it comes, and the net of the device.
     pub pin: PinRef,
     pub net: NetId,
-    /// The source inside the harness part, and its stimulus for the voltage. A battery has none: its voltage
-    /// is that of its charge.
-    pub element: Option<String>,
+    /// The source inside the harness part, and its stimulus for the voltage.
+    pub element: String,
     pub knob: Option<String>,
     pub volts: f64,
     pub ohms: f64,

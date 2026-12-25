@@ -1,6 +1,7 @@
 //! What runs say about a device: promises it did not keep, faults its parts
 //! report, and loads no datasheet allows.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -48,7 +49,7 @@ impl Overload {
 pub fn junction_watts(d: &Design, part: PartId, amps: f64) -> f64 {
     const LEFT: f64 = 0.8;
     const THERMAL_VOLTS: f64 = 0.02569;
-    let volts = |e: &Element| Some(e.params.get("n")? * THERMAL_VOLTS * (amps / e.params.get("is")?).ln_1p());
+    let volts = |e: &Element| Some(e.params.get("n")? * THERMAL_VOLTS * (amps / e.params.get("is")?).ln_1p_());
     let mut diodes = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode);
     match (diodes.next(), diodes.next()) {
         (Some(e), None) if amps > 0.0 => LEFT * amps * volts(e).unwrap_or(0.0),
@@ -69,10 +70,10 @@ fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
     let (Some(rated), Some(seconds)) = (r.peak_amps, r.surge_seconds) else { return false };
     let diodes = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode);
     let Some(ohms) = diodes.filter_map(|e| e.params.get("rs").copied()).reduce(f64::min).filter(|r| *r > 0.0) else { return false };
-    let highest = rated * (seconds / SHORTEST).max(1.0).powf(0.25);
+    let highest = rated * (seconds / SHORTEST).max(1.0).powf_(0.25);
     // Of half a sine wave the mean square is half the square of its peak.
     let rated_squares = rated * rated * seconds / 2.0;
-    s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi(2) * s.burst_joules / ohms <= rated * rated * rated_squares
+    s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
 }
 
 /// Everything beyond a rating in one device, protection of pins included. What
