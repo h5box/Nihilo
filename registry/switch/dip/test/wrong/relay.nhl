@@ -8,7 +8,8 @@ device Relay {
     net V5 5V
     net OUT
     net GND ground
-    V5 -- d: Dip4.A1
+    d: Dip4
+    d.A1 -- V5
     d.B1 -- OUT
     harness {
         supply: BenchSupply
