@@ -1068,7 +1068,8 @@ forwards, regulators that are surely on and transistors that are surely open: an
 take off the supply before its divider, an enable pin of a
 regulator below 0.5 V switches it off, and what a gate gives to a transistor follows from `low-while-low` and `inverts` in its package.
 Where that cannot be told J024 comes instead of J021. Behind diodes at least two thirds
-have to be left, and as much as the packages of the chips ask for. What only may be a diode, and one that has to break down, feed nothing.
+have to be left, and as much as the packages of the chips ask for. What only may be a diode, one within a regulator and one that has to break
+down feed nothing.
 Everything that firmware can turn on counts as turned on. If that takes more than the `amps` of a supply outside, or more than five times
 what a fuse, a shunt, a bead or a diode in the line is made for, the stop is looked at twice: with this supply or this part as it is, and once it
 gives nothing any more; J021 says "X gives its volts or nothing". What lies between the two, a supply that sags and still

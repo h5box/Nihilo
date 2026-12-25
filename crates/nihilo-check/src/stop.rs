@@ -2056,6 +2056,8 @@ impl Circuit {
                 match w.diode {
                     // One that may be there feeds nothing for sure, and neither does one that has to break down first.
                     Some(d) if d.guess || d.cold > COLD_DROP => {}
+                    // Nor one within a chip that passes on its supply: a datasheet that names it promises nothing of what comes through.
+                    Some(_) if self.feeders.iter().any(|f| f.part == w.part) => {}
                     Some(d) => {
                         let gone = self.dropped(w.from) + d.volts(FEEDS_AMPS);
                         let left = enough(w.from, w.to, d.ohms.max(DIODE_OHMS), w.part).filter(|_| gone <= DROPS * self.volts_at(w.from));
