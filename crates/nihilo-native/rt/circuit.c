@@ -501,8 +501,6 @@ typedef struct pin_state {
     double clamp_amps, clamp_low, clamp_sustained, clamp_coulombs;
     nh_time clamp_at; /* time of clamp_low */
     double doubtful;
-    double apart; /* see nh_pin_stats */
-    int apart_from;
 } pin_state;
 
 typedef struct watch_state {
@@ -540,14 +538,6 @@ typedef struct part_state {
     nh_time pause; /* for so long it stayed off at least, 0 when it never went off */
     nh_time ready; /* it does not come on before, whatever its supply does */
 } part_state;
-
-/* What a part has read at one moment. More pins than these are not compared. */
-typedef struct read_state {
-    nh_time at;
-    int count;
-    int pin[8], other[8]; /* and the closest one, or -1 for ground */
-    double volts[8], apart[8];
-} read_state;
 
 typedef struct load_state {
     double asked, amps; /* A, what the model wants and what flows */
@@ -709,7 +699,6 @@ static int queue_length(void) {
     X(nh_time, cross, nh_design.watches) /* when each will switch, or NH_NEVER */                                      \
     X(net_state, net, nh_design.nets)                                                                                  \
     X(fight_state, fight, nh_design.nets)                                                                              \
-    X(read_state, looked, nh_design.parts)                                                                             \
     X(part_state, part, nh_design.parts)                                                                               \
     X(load_state, load, nh_design.loads)                                                                               \
     X(regulator_state, regulator, nh_design.regulators)                                                                \
@@ -8439,50 +8428,6 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return v;
 }
 
-static void end_reading(nh_circuit *c, int part) {
-    read_state *r = &looked_of(c)[part];
-    for (int i = 0; i < r->count; i++) {
-        pin_state *p = &pin_of(c)[r->pin[i]];
-        if (r->apart[i] > p->apart) {
-            p->apart = r->apart[i];
-            p->apart_from = r->other[i];
-        }
-    }
-    r->count = 0;
-}
-
-double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
-    const nh_pin_def *d = &nh_design.pin[pin];
-    double v = nh_circuit_volts(c, t, d->net);
-    read_state *r = &looked_of(c)[d->part];
-    if (r->at != t)
-        end_reading(c, d->part);
-    r->at = t;
-    int n = r->count;
-    for (int i = 0; i < n; i++)
-        if (nh_design.pin[r->pin[i]].net == d->net)
-            return v;
-    if (d->net < 0 || n == (int)(sizeof r->pin / sizeof *r->pin))
-        return v;
-    r->pin[n] = pin;
-    r->volts[n] = v;
-    r->apart[n] = fabs(v);
-    r->other[n] = -1;
-    for (int i = 0; i < n; i++) {
-        double apart = fabs(v - r->volts[i]);
-        if (apart < r->apart[i]) {
-            r->apart[i] = apart;
-            r->other[i] = pin;
-        }
-        if (apart < r->apart[n]) {
-            r->apart[n] = apart;
-            r->other[n] = r->pin[i];
-        }
-    }
-    r->count = n + 1;
-    return v;
-}
-
 /* What flows in one of the coils of a cluster at t. */
 static double coil_amps(const nh_circuit *c, nh_time t, int position) {
     return value_at(c, nh_design.cluster_of[position], position, t);
@@ -8813,10 +8758,8 @@ static void start_measuring(nh_circuit *c, nh_time t) {
     for (int i = 0; i < nh_design.pins; i++) {
         pin_state *p = &pin_of(c)[i];
         p->over = -ALWAYS;
-        p->clamp_amps = p->clamp_sustained = p->clamp_coulombs = p->doubtful = p->apart = 0;
+        p->clamp_amps = p->clamp_sustained = p->clamp_coulombs = p->doubtful = 0;
     }
-    for (int i = 0; i < nh_design.parts; i++)
-        looked_of(c)[i].count = 0;
     for (int p = 0; p < nh_design.positions; p++)
         over_of(c)[p] = -ALWAYS;
 }
@@ -8836,8 +8779,6 @@ static nh_circuit *counted_copy(const nh_circuit *c, nh_time t) {
     count_all(copy, t);
     for (int i = 0; i < nh_design.nets; i++)
         count_fight(copy, i, t);
-    for (int i = 0; i < nh_design.parts; i++)
-        end_reading(copy, i);
     return copy;
 }
 
@@ -8886,9 +8827,7 @@ static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {
                           .clamp_amps = p->clamp_amps,
                           .clamp_sustained_amps = p->clamp_sustained,
                           .clamp_coulombs = p->clamp_coulombs,
-                          .doubtful = d->lenient ? 0 : p->doubtful,
-                          .apart = p->apart,
-                          .apart_from = p->apart_from};
+                          .doubtful = d->lenient ? 0 : p->doubtful};
 }
 
 /* Integral of a quantity made of several meters. */
