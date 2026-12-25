@@ -11,6 +11,7 @@ mod compare;
 mod decompile;
 mod deploy;
 mod diff;
+mod dressed;
 mod evolve;
 mod explain;
 mod fab;

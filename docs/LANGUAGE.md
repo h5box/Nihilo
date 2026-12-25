@@ -903,7 +903,8 @@ firmware of all units, their cables and what the motors move; nets and terminals
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
 `build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge
 makes a scenario `NOT JUDGED`. `expect temperature` lays out the board of the part, and tells how hot
-the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`.
+the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`,
+with the links as the solids of their `body`; `nihilo sim --frames` writes the film of each to `build/sim/SCENARIO/film.html`.
 
 `nihilo redteam` plays every scenario again and cuts each cable and each wire, opens each cable for 10 ms, holds each joint that
 moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
