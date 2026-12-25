@@ -69,6 +69,9 @@ Each of these states can be used and is described: whoever comes later can go on
 - Documents: the owner of a thing writes its section in docs/LANGUAGE.md, docs/ARCHITECTURE.md and
   docs/STATUS.md in the same commit. What is not there does not exist for whoever uses Nihilo.
 - **Red** through somebody else's work: tell the owner, go on with your own.
+- **Guests:** since 25 December, 04:00 UTC, ten sessions of another model try, examine and read what we have built, on branches `guest/NN` (`guests/README.md`).
+  Until 14:00 UTC they repair nothing; what they find comes to its owner through the coordinator. New parts out of `lists/` that are still missing are
+  built by guest 10, second readings of pins and limits by guest 09: nobody of us begins those any more.
 - Codes of diagnostics: take the next free number of the letter in the newest main line; if the
   train finds two, the later one moves.
 - New dependencies of the product need a reason in the commit. None of ours: a C++ library, a licence
