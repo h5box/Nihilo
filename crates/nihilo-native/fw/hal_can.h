@@ -53,11 +53,13 @@ typedef struct hal_can_health {
     hal_can_state state;
     uint16_t send_errors, receive_errors; /* the counters of the standard; good frames lower them */
     uint32_t lost;                        /* received frames that found no room */
+    uint32_t times_off;                   /* since hal_can_init(): how often it has gone off the bus */
 } hal_can_health;
 
 /* A chip that is off comes back by itself after 128 times 11 recessive bits, 1.4 ms at 1 Mbit/s at
  * the earliest, with both counters at 0. The frames that waited are gone, so that no command from
- * before the trouble arrives after it. */
+ * before the trouble arrives after it. Who looks less often than that finds a chip that is well
+ * again: `times_off` tells. */
 hal_can_health hal_can_status(hal_can bus);
 
 #endif

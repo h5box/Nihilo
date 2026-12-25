@@ -6,7 +6,8 @@ use crate::names::model_header;
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
 use nihilo_ir::{
-    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetKind, Node, Part, PartId, PinKind, PinRef, StimulusDef, Threshold,
+    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetKind, Node, Part, PartClass, PartId, PinKind, PinRef, StimulusDef,
+    Threshold,
 };
 use std::collections::BTreeMap;
 use std::fmt::Write;
@@ -220,8 +221,9 @@ impl<'a> Tables<'a> {
         let ports = self.ports.len() - first_port;
         let talkers = self.talkers.len() - first_talker;
         let core = self.d.mcus().position(|chip| chip == id).map_or("-1".to_string(), |core| core.to_string());
+        let harness = def.class == PartClass::Harness;
         self.parts.push(format!(
-            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}, {core}}}",
+            "{{{}, {address}, {supplied}, {columns}, {first_port}, {ports}, {first_talker}, {talkers}, {core}, {harness}}}",
             quoted(&part.path)
         ));
         if let Some(m) = model.filter(|m| !self.models.contains(m)) {

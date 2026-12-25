@@ -261,6 +261,7 @@ point. Closed chains and a base that moves cannot be said.
   it says whole characters. A port that takes messages samples what comes as edges, if nh_listen() has said
   at which rate. A transceiver does not pass edges on and says so: those of pins that firmware sets itself, and of a
   CH32V003 with a single wire, an open drain, a stop bit of a half or less than 233 baud. SPI that is made with single edges reaches no model that takes words.
+  A part of the device that reads other characters than were sent, because its rate is another one, says so once, and so does a CAN controller that leaves the bus: both are notes, no findings.
 - A line is judged by its levels at rest and active and by one time constant. There are no
   reflections, so a missing resistor at the end of an RS-485 line shows only where levels or
   time constants suffer from it.

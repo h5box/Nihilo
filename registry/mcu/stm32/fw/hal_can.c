@@ -49,7 +49,7 @@ static const uint8_t irqs[] = {21, 86, 88}; /* FDCANn_IT0 */
 static struct {
     hal_can_frame ring[HAL_CAN_BUFFER];
     volatile uint32_t head, tail; /* frames that have come in, and that have been fetched */
-    volatile uint32_t lost;
+    volatile uint32_t lost, times_off;
     uint8_t standard, extended; /* filters in use */
     bool two_rates;
     bool running; /* hal_can_init() has returned 0 once */
@@ -121,6 +121,7 @@ static void interrupt(int n) {
         buses[n].lost++;
     receive(n);
     if ((flags & IR_BO) && (io_get(CCCR(n)) & INIT)) {
+        buses[n].times_off++;
         /* RM 44.4.13: off. CCE empties the queue; with INIT = 0 the 129 times 11 bits begin. */
         io_set(CCCR(n), CCE);
         io_clear(CCCR(n), INIT | CCE);
@@ -208,13 +209,15 @@ hal_can_health hal_can_status(hal_can bus) {
         return (hal_can_health){.state = HAL_CAN_OFF};
     uint32_t psr = io_get(PSR(n)), ecr = io_get(ECR(n)), receive_errors = ecr >> 8 & 0x7f;
     if (psr & BO)
-        return (hal_can_health){.state = HAL_CAN_OFF, .send_errors = 256, .lost = buses[n].lost};
+        return (hal_can_health){
+            .state = HAL_CAN_OFF, .send_errors = 256, .lost = buses[n].lost, .times_off = buses[n].times_off};
     if (ecr & BIT(15))
         receive_errors = 128;
     return (hal_can_health){.state = psr & EP ? HAL_CAN_PASSIVE : HAL_CAN_ACTIVE,
                             .send_errors = (uint16_t)(ecr & 0xff),
                             .receive_errors = (uint16_t)receive_errors,
-                            .lost = buses[n].lost};
+                            .lost = buses[n].lost,
+                            .times_off = buses[n].times_off};
 }
 
 int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
@@ -262,7 +265,7 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
         io_put(STANDARD_FILTER(n, i), 3u << 30);
     io_put(RXGFC(n), (uint32_t)EXTENDED_FILTERS << 24 | STANDARD_FILTERS << 16 | REJECT_OTHERS);
     buses[n].standard = buses[n].extended = 0;
-    buses[n].head = buses[n].tail = buses[n].lost = 0;
+    buses[n].head = buses[n].tail = buses[n].lost = buses[n].times_off = 0;
     io_put(IR(n), ~0u);
     io_put(IE(n), RF0N | RF0L | IR_BO);
     io_put(ILE(n), 1);

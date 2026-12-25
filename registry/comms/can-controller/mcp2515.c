@@ -36,6 +36,7 @@ typedef struct chip {
     bool fed;       /* a clock comes in at OSC1 */
     bool up;        /* 128 periods of the clock have passed since the last reset */
     bool runs, off; /* the clock; bus off */
+    bool noted;     /* that it went off */
     bool reset, filtered;
     bool told_reset, told_busy, told_speed, told_left, told_filters, told_early;
     /* a transfer */
@@ -134,6 +135,10 @@ static void set_errors(nh_part *p, chip *c, int tec, int rec) {
     c->rec = (int16_t)rec;
     if (tec > 255) {
         c->off = true;
+        if (!c->noted)
+            nh_note(p, "it has left the bus after more than 255 errors while sending: is its transceiver on, and "
+                       "do all nodes use one bit rate?");
+        c->noted = true;
         at(p, c, REJOINED, 128 * 11 * (nh_time)bit_length(c));
     }
     if (errors(c) != before)

@@ -265,6 +265,7 @@ typedef struct bxcan {
     uint8_t told, calls;     /* what the runtime knows of it, and its interrupts */
     bool alone;              /* the frame on its way does not leave the chip */
     bool joined, off;        /* takes part in the bus; bus-off */
+    bool noted;              /* that it went off */
 } bxcan;
 typedef struct can_filters {
     uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];

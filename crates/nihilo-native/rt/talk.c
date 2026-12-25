@@ -1166,19 +1166,37 @@ static uint32_t ask_target(nh_device *d, int to, uint32_t in, int bits) {
     return out;
 }
 
-static void complain(nh_device *d, int talker, const char *format, double a, double b) {
+static void say_once(nh_device *d, int talker, bool fault, const char *format, double a, double b) {
     int part = nh_talkers[talker].part;
     if (nh_first_time(d, part, format)) {
         char text[300];
         snprintf(text, sizeof text, format, a, b);
-        nh_write_line(d, nh_time_of(d), part, true, text, strlen(text));
+        nh_write_line(d, nh_time_of(d), part, fault, text, strlen(text));
     }
+}
+
+static void complain(nh_device *d, int talker, const char *format, double a, double b) {
+    say_once(d, talker, true, format, a, b);
 }
 
 static void check_speed(nh_device *d, int to, uint32_t bit_ps) {
     double most = nh_talkers[to].max_hertz, hertz = 1e12 / bit_ps;
     if (most > 0 && hertz > 1.05 * most) {
         complain(d, to, "the clock runs at %.0f kHz; this part takes no more than %.0f kHz", hertz * 1e-3, most * 1e-3);
+    }
+}
+
+/* No fault: a program may look for the rate of the other one by trying. What stands around the device says it in
+ * its own words, and zeros at a lower rate are how a break is sent. */
+static void check_rate(nh_device *d, int to, const nh_msg *sent, const nh_msg *taken) {
+    const nh_talker *t = talker_at(d, to);
+    bool wrong = taken->flags & NH_BAD || nh_value(taken) != nh_value(sent);
+    if (wrong && t->set && nh_value(sent) && fabs((double)t->as.bit_ps / sent->bit_ps - 1) > 0.02 &&
+        !nh_parts[nh_talkers[to].part].harness) {
+        say_once(d, to, false,
+                 "characters come at %.0f baud, but it listens at %.0f and reads something else: one of the two rates "
+                 "is wrong",
+                 1e12 / sent->bit_ps, 1e12 / t->as.bit_ps);
     }
 }
 
@@ -1199,6 +1217,9 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     wave w = wave_of(m, way);
     double at = 0;
     for (int i = 0; i < 16 && receive(&w, &as, &at, &out); i++) {
+        if (way.how == CLEAN && !damaged) {
+            check_rate(d, to, m, &out);
+        }
         out.flags |= damaged ? NH_BAD : 0;
         if (out.flags & NH_BAD) {
             out.bit_ps = m->bit_ps;

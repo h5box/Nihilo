@@ -74,6 +74,7 @@ typedef struct chip {
     uint8_t stale;   /* frames on the wire from before a reset */
     bool fed;        /* a clock comes in at OSC1 */
     bool ready, off; /* the clock runs; bus off */
+    bool noted;      /* that it went off */
     bool told_clock, told_speed, told_left, told_stamp;
     /* a transfer */
     uint8_t command, in, out, bits;
@@ -466,6 +467,10 @@ static void set_errors(nh_part *p, chip *c, int tec, int rec) {
         c->flags |= CERR;
     if (tec > 255) {
         c->off = true;
+        if (!c->noted)
+            nh_note(p, "it has left the bus after more than 255 errors while sending: is its transceiver on, and "
+                       "do all nodes use one bit rate?");
+        c->noted = true;
         c->trec = 0x20u << 16;
         c->flags |= CERR;
         for (int i = 0; i < EVENTS; i++)

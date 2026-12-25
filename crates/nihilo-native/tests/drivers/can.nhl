@@ -3,6 +3,8 @@
 //! hears friend: heard 41 from 456
 //! hears friend: heard 42 from 12345678
 //! hears friend: heard 43 from 7
+//! hears mcu: the CAN controller has left the bus
+//! hears friend: heard 45 from a
 use test/talk
 device Can {
     @chip
@@ -12,7 +14,8 @@ device Can {
     far: CanDriver
     own.VCC -- V3V3
     own.GND -- GND
-    own.S -- on1: Res(1k) -- GND
+    mcu.out(quiet) -- own.S
+    own.S -- on1: Res(10k) -- GND
     far.VCC -- V3V3
     far.GND -- GND
     far.S -- on2: Res(1k) -- GND
@@ -37,6 +40,8 @@ scenario it for 120ms {
     expect term "sent 0 0 0\n" by 100ms
     expect term "impossible -5 -5\n"
     // Nobody disturbs anybody.
-    expect term "health 0 0 0 0\n"
+    expect term "health 0 0 0 0 0\n"
+    expect term "alone 0 0 0 0 0 1\n"
+    expect term "again 0 0 0 0 0 1\n"
     expect term "done"
 }

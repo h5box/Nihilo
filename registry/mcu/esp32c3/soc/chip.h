@@ -205,6 +205,7 @@ typedef struct twai {
     bool attached;   /* its pins are a port of the runtime */
     bool joined;     /* it has seen 11 recessive bits and takes part */
     bool off;        /* too many errors, or on the way back from there */
+    bool noted;      /* that it went off */
     bool pending;    /* the transmit buffer waits, or is being sent */
     bool complete;   /* the last request has been done */
     bool overrun;

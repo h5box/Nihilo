@@ -1,5 +1,6 @@
 /* A serial port of 8 data bits whose characters are one event each. */
 #include "nh_model.h"
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -10,6 +11,7 @@ typedef struct node {
     uint16_t first, waiting, sending;
     int8_t digit;  /* the first one of a byte in hex, or -1 */
     bool too_long; /* was said */
+    bool wrong;    /* rate, was said */
 } node;
 
 static uint32_t bit(nh_part *p) {
@@ -115,13 +117,20 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 }
 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
-    (void)state, (void)port;
+    node *n = state;
+    (void)port;
     char text[4];
     if (!plugged(p))
         return;
-    if (m->flags & NH_BAD)
+    if (m->flags & NH_BAD) {
+        /* Zeros at a lower rate are how a break is sent. */
+        double own = nh_param(p, PARAM_BAUD), come = 1e12 / m->bit_ps;
+        if (!n->wrong && m->data[0] && fabs(come / own - 1) > 0.02) {
+            n->wrong = true;
+            nh_note(p, "characters come at %.0f baud, but this node listens at %.0f", come, own);
+        }
         snprintf(text, sizeof text, "?");
-    else if (nh_param(p, PARAM_HEX) > 0)
+    } else if (nh_param(p, PARAM_HEX) > 0)
         snprintf(text, sizeof text, "%02X ", m->data[0]);
     else {
         nh_console(p, m->data[0]);
