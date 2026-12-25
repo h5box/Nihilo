@@ -17,7 +17,7 @@ part Dac8552 {
     pin 6 SCLK input cell in
     pin 7 DIN input cell in
     pin 8 GND ground
-    port spi SPI { sck SCLK; mosi DIN; cs SYNC }
+    port spi SPI { sck SCLK; mosi DIN; cs SYNC; max 30MHz }
     need decoupling VDD 100nF within 5mm
     model {
         resistor string VREF GND ohms 62kohm

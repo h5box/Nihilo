@@ -310,7 +310,7 @@ fn three(c: &Case) -> Bench {
 }
 
 /// The ripple of each phase depends on what the other two do. The heat of the ripple in copper is
-/// what docs/STATUS.md says is missing, so the motor's is not compared.
+/// what docs/LIMITS.md says is missing, so the motor's is not compared.
 #[test]
 fn three_pairs_and_a_motor() {
     let on = [0.06, 0.01, -0.07].map(|more| [0.5 - DEAD + more, 0.5 - DEAD - more]);

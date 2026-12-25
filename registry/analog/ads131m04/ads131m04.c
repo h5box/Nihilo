@@ -41,7 +41,7 @@ typedef struct chip {
     uint8_t waiting; /* results */
     uint8_t fast;    /* results still to come from the fast filter */
     bool starting, asleep, missed;
-    bool told_input, told_clock, told_left;
+    bool told_input, told_clock, told_left, told_fast;
     /* a frame */
     bool open, half, crc_bad;
     uint8_t in, out_bits, bits; /* a byte on its way */
@@ -402,9 +402,14 @@ static uint8_t next(const chip *c) {
     return c->open && c->at < c->length ? c->out[c->at] : 0;
 }
 
+/* A frame that lasts too long is over. */
+static bool ran_out(const chip *c, nh_time now) {
+    return c->open && c->reg[MODE] & TIMEOUT && c->hertz > 0 && now - c->began > cycles(c, 32768);
+}
+
 static void clock(nh_part *p, chip *c, bool high) {
     if (high) {
-        if (c->open && c->reg[MODE] & TIMEOUT && c->hertz > 0 && nh_now(p) - c->began > cycles(c, 32768)) {
+        if (ran_out(c, nh_now(p))) {
             c->open = false;
             c->bits = 0;
         }
@@ -496,6 +501,17 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
         nh_listen(p, port, &(nh_msg){.flags = NH_CPHA});
     if (c->starting)
         return 0;
+    nh_when w = nh_when_of(p, port);
+    if (w.bit_ps && w.bit_ps < 61 * NH_NS && nh_volts(p, PIN_DVDD) < 2.65 && !c->told_fast) {
+        c->told_fast = true;
+        nh_fault(p, "SCLK has %.1f MHz: below 2.7 V at DVDD 15.6 MHz are allowed", 1e6 / w.bit_ps);
+    }
+    if (bits && c->open && !c->at)
+        c->began = w.from;
+    if (bits && ran_out(c, w.from)) {
+        c->open = false;
+        open(p, c);
+    }
     if (bits && c->open)
         take(p, c, (uint8_t)in);
     if (!c->open)

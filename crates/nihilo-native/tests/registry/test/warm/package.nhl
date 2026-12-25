@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "A resistor of 10 ohm that knows its thermal resistance, and one that knows its temperature"
+
+part Warm {
+    class resistor
+    brief "Nobody but the reader of its datasheet knows how warm it gets"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    rating { theta-ja 20C/W }
+    model { resistor r P N ohms 10ohm }
+    source {
+        maker "None"; mpn "WARM"; by-hand
+        price 1USD; as-of "2026-12-25"; datasheet "https://example.com/warm.pdf"
+    }
+    footprint "WARM" { dual 2 pitch 1mm span 6mm pad 1mm x 3mm }
+    body 6.3mm x 3.2mm x 0.6mm
+}
+
+part Told {
+    class harness
+    brief "Tells what its stimulus says, and nothing until that is touched"
+    tells temperature
+    pin 1 P passive
+    pin 2 N passive
+    stimulus celsius 0 -100..500 "what it tells"
+    model { resistor r P N ohms 10kohm }
+    behavior "told.c" { symbol told }
+}

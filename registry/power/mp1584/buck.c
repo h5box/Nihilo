@@ -41,6 +41,7 @@ static const converter_numbers NUMBERS = {
 typedef struct chip {
     converter_state control;
     double full, hertz; /* what the resistor says, and what it is */
+    int slower;         /* so many times; 0: not known yet */
 } chip;
 
 static converter_numbers numbers(const chip *c) {
@@ -60,20 +61,23 @@ static double resistor_says(nh_part *p) {
 }
 
 /* Slower while the output is too low, so that the coil can lose what it got. */
-static void time_pulses(nh_part *p, chip *c) {
-    double back = nh_volts(p, PIN_FB) / NUMBERS.volts;
-    double wanted = c->full / (back >= 0.75 ? 1 : back >= 0.5 ? 2 : back >= 0.25 ? 4 : 8);
-    if (wanted == c->hertz || c->control.first)
-        return;
-    c->hertz = wanted;
-    c->control.share = -1; /* the last period says nothing about the next */
-    nh_tune(p, ELEM_STAGE_HERTZ, wanted);
+static bool time_pulses(nh_part *p, chip *c) {
+    int slower = converter_slower(nh_volts(p, PIN_FB) / NUMBERS.volts, c->slower);
+    if (slower == c->slower || c->control.first)
+        return false;
+    c->slower = slower;
+    c->hertz = c->full / slower;
+    converter_numbers k = numbers(c);
+    converter_paces(p, &k, &c->control);
+    return true;
 }
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (on)
+    if (on) {
         c->hertz = NUMBERS.hertz;
+        c->slower = 0;
+    }
     converter_numbers k = numbers(c);
     converter_power(p, &k, &c->control, on);
 }
@@ -81,8 +85,8 @@ static void wake(nh_part *p, void *state) {
     chip *c = state;
     if (c->full == 0)
         c->full = resistor_says(p);
-    if (!c->control.half)
-        time_pulses(p, c);
+    if (!c->control.half && time_pulses(p, c))
+        return;
     converter_numbers k = numbers(c);
     converter_wake(p, &k, &c->control);
 }

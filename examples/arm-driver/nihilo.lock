@@ -66,7 +66,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "17fc9f2293a95ba239f0b9262ca53e553a5d1965392b4d84a76ab1f2406ca893"
+sha256 = "580e3451ea8913b00e8b864e7adb58d4a104a48aa217bc1b287a73fc3f2447d4"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -102,7 +102,7 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/l78m05"]
 version = "1.0.0"
-sha256 = "e69a63d8598d1870fe5282d8f88d3ca3a7401191acacff40e3ea808f0e362cc4"
+sha256 = "5c45263b120a70e6947ef4799f917643d5a04e01f1cce9793c53f8d78811451f"
 
 [packages."power/lm74502"]
 version = "1.0.0"

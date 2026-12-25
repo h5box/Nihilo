@@ -178,6 +178,11 @@ impl Project {
         read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
     }
 
+    /// What is in any file of the project, `path` relative to the root.
+    pub fn bytes(&self, path: &str) -> Result<Vec<u8>, Diag> {
+        self.overlay.get(path).map_or_else(|| bytes_of(&self.root, path), |text| Ok(text.clone().into_bytes()))
+    }
+
     pub fn save_lock(&self) -> std::io::Result<()> {
         let body = toml::to_string(&self.lock).expect("a lock file always serialises");
         replace_file(&self.root.join(LOCK_FILE), &format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
@@ -226,6 +231,18 @@ impl MachineProject {
             None => read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}"))),
         }
     }
+
+    /// What is in any file of the project, `path` relative to the root.
+    pub fn bytes(&self, path: &str) -> Result<Vec<u8>, Diag> {
+        self.overlay.get(path).map_or_else(|| bytes_of(&self.root, path), |text| Ok(text.clone().into_bytes()))
+    }
+}
+
+fn bytes_of(root: &Path, path: &str) -> Result<Vec<u8>, Diag> {
+    if !stays_inside(path) {
+        return Err(Diag::error("T001", format!("{path} is not in the project")));
+    }
+    std::fs::read(root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
 }
 
 impl MachineProject {

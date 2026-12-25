@@ -1,0 +1,24 @@
+use diode/zener
+use logic/gate
+use passive
+use switch/np2-bs542
+use transistor/mosfet
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    net LOG
+    BUS -- dz: Zener(12V) -- LOG
+    LOG -- bleed: Res(8.2k) -- GND
+    // Pressed, the wire of the contact falls, and the buffer pulls the gate of the switch down against 22k.
+    net ASK
+    net GATE
+    BUS -- top: Res(1k) -- knob: EmergencyStop -- ASK -- rest: Res(15k) -- GND
+    say: SchmittBuffer; say.VCC -- LOG; say.GND -- GND; say.A -- ASK; say.Y -- GATE
+    BUS -- open: Res(22k) -- GATE
+    net HEAT 5V
+    sw: Si2302cds; sw.D -- BUS; sw.G -- GATE; sw.S -- HEAT
+    HEAT -- plate: Res(330ohm) -- GND
+}

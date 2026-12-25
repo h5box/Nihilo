@@ -1,0 +1,663 @@
+use passive
+use mcu/ch32v003
+use power/usb-c-3v3
+use analog/load-cell
+use memory/i2c-memory
+use display/oled-096
+use led/lamp-5mm
+use switch/ts1187a
+use world/usb-host
+use world/terminal
+use world/honey-bench
+use mechanics/bar-mount
+use diode/esd5z5v0
+
+device HoneyScale {
+    brief "Scale for filling honey into jars"
+    net VBUS 5V
+    net V3V3 3.3V
+    net VA 3.3V
+    net EXC 3V
+    net IDLE
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    V3V3 -- ra: Res(4.7) -- VA -- ca: Cap(10uF) -- GND
+    adc: Cs1237
+    adc.VDD -- VA
+    adc.GND -- GND
+    // When the supply sags, cexc still holds 3 V and drives current into the pins of both chips: 1 uF
+    // keeps that short, and rmon keeps it small.
+    VA -- rexc: Res(100) -- EXC -- cexc: Cap(1uF) -- GND
+    EXC -- rref: Res(1k) -- adc.REFIN -- cref: Cap(100nF) -- GND
+    mcu.adc(excite) -- rmon: Res(1k) -- EXC
+    mcu.out(sclk) -- adc.SCLK
+    mcu.in(dout) -- adc."DRDY/DOUT"
+
+    wires: BarMount { owned }
+    wires.EP -- EXC
+    wires.EN -- GND
+    wires.SP -- rp: Res(1k) -- adc.AINP
+    wires.SN -- rn: Res(1k) -- adc.AINN
+    // Whoever solders the wires touches them, and the screws of the plate lead to the bar: sparks of
+    // 8 kV on the wires go to ground here. What the diodes leak goes away with every press of the button.
+    wires.SP -- dsp: Esd5z5v0 -- GND
+    wires.SN -- dsn: Esd5z5v0 -- GND
+    adc.AINP -- cd: Cap(1nF) -- adc.AINN
+    EXC -- rhigh: Res(22k) -- IDLE -- rlow: Res(10k) -- GND
+    wires.SP -- rsp: Res(1M) -- IDLE
+    wires.SN -- rsn: Res(1M) -- IDLE
+
+    mem: M24c02
+    mem.VCC -- V3V3
+    mem.VSS -- GND
+    mem.E0 -- GND
+    mem.E1 -- GND
+    mem.E2 -- GND
+    mem.WC -- GND
+    mcu.i2c(bus) -- mem.i2c
+
+    oled: Oled096
+    oled.VCC -- V3V3
+    oled.GND -- GND
+    mcu.i2c(bus) -- oled.i2c
+
+    mcu.in(key) -- sw: Button -- GND
+    mcu.out(green) -- rgreen: Res(120) -- dgreen: GreenLamp -- GND
+    mcu.out(red) -- rred: Res(330) -- dred: RedLamp -- GND
+
+    mcu.uart(serial).tx -- tx: TestPoint
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+        bench: HoneyBench
+        bench.EP -- wires.EP
+        bench.SP -- wires.SP
+        bench.SN -- wires.SN
+        bench.EN -- wires.EN
+        bench.SDA -- mcu.i2c(bus).sda
+        bench.SCL -- mcu.i2c(bus).scl
+        bench.GREEN -- mcu.out(green)
+        bench.RED -- mcu.out(red)
+        bench.GND -- GND
+        bench.VCC -- V3V3
+    }
+
+    board {
+        outline {
+            at 0mm 0mm corner 0.5mm
+            at 54mm 0mm corner 2mm
+            at 54mm 84mm corner 2mm
+            at 36mm 84mm corner 1mm
+            at 36mm 29mm corner 2mm
+            at 18mm 29mm corner 2mm
+            at 18mm 84mm corner 1mm
+            at 0mm 84mm corner 2mm
+        }
+        hole "M2.5" at 50.5mm 3.5mm
+        hole "M2.5" at 3.5mm 33mm
+        hole "M2.5" at 3.5mm 80.5mm
+        hole "M2.5" at 50.5mm 80.5mm
+        place oled at 14.2mm 14.4mm
+        place sw at 42mm 8.5mm
+        place dgreen at 36mm 21mm rot 90deg
+        place dred at 47mm 21mm rot 90deg
+        place wires at 39.5mm 40mm
+        place adc near wires.SP within 12mm
+        place dsp near wires.SP within 6mm
+        place dsn near wires.SN within 6mm
+        place usb.j edge left at 50mm
+        // Beside the display the jig has no room for a contact.
+        place tx bottom
+        place cc2 bottom
+        // The colours of the wires, as nearly all of these bars have them, and where the longer legs
+        // of the lamps go.
+        text "RED" at 44.5mm 46mm
+        text "GREEN" at 44.5mm 42mm
+        text "WHITE" at 44.5mm 38mm
+        text "BLACK" at 44.5mm 34mm
+        text "+" at 40mm 22.3mm
+        text "+" at 51mm 22.3mm
+    }
+
+    enclosure { wall 1.6mm; gap 0.5mm; below 17.6mm; above 0.5mm; corner 3mm; material "PETG" }
+
+    limits {
+        quantity 30
+        cost 12USD
+        ambient 5C..40C
+        supply-current 100mA
+        size 60mm x 90mm x 30mm
+    }
+}
+// The bar lies under the board, screwed at its front end to this. It stands on the floor of the case
+// and passes the weight on the free end through to the table. Print it as it lies.
+// Its axes are those of the board, x to the right and y to the back; z = 0 is the floor, the lower side
+// of the board is at 17.6 mm, 1.1 mm above the bar: there are bare contacts for the test jig on it.
+solid Cradle {
+    material "PETG"
+    color "#404040"
+    box pad from 18mm 1mm 0mm to 36mm 29mm 3.8mm
+    box left from 9mm 0mm 0mm to 18.5mm 83mm 14mm
+    box right from 35.5mm 0mm 0mm to 45mm 83mm 14mm
+    box bow from 18mm 0mm 0mm to 36mm 2mm 14mm
+    // 1.9 mm below the bar: the gauges in its middle are covered with silicone, 1.6 mm in the drawing.
+    box web from 18mm 27mm 0mm to 36mm 54.5mm 1.9mm
+    // 1 mm below the free end of the bar. At 3 kg a bar like this sinks by 0.3 mm (Laumas ALLUE, data
+    // sheet) and this cradle by 0.2 mm: at 6 kg it comes to rest here. That saves it from breaking, at
+    // three times its load, but not from staying bent, which begins at half as much again.
+    box stop from 18mm 54mm 0mm to 36mm 83mm 2.8mm
+    box front from 0mm 9mm 0mm to 54mm 21mm 2mm
+    box back from 0mm 62mm 0mm to 54mm 76mm 2mm
+    // Up to 0.2 mm below the board: they keep it down.
+    box hold-fl from 12mm 1mm 14mm to 17mm 6mm 17.4mm
+    box hold-fr from 37mm 1mm 14mm to 42mm 6mm 17.4mm
+    box hold-bl from 11mm 60mm 14mm to 16mm 66mm 17.4mm
+    box hold-br from 38mm 60mm 14mm to 43mm 66mm 17.4mm
+    round seam 2mm pad.top left.right, pad.top right.left, pad.back left.right, pad.back right.left
+    // M5 x 12, countersunk, from below into the bar. A head of ISO 10642 is 11.2 mm wide where its cone
+    // would end in an edge: it must not stand out below, or the cradle rocks on it.
+    hole screws 5.4mm in pad.bottom through cone 11.4mm at 27mm 7.5mm, 27mm 22.5mm
+    hold back.bottom
+    // 3 kg on the free end, 55 mm behind these screws: all that the bar is made for. It is held where
+    // the table bears it.
+    load weight 30N along back z on pad.top
+    load weight 1.65Nm along back x on pad.top
+}
+
+// It stands on the free end of the bar and reaches through the lid. Print it upside down, as it is
+// drawn here: z = 0 is where the jar stands. The post is 8 mm behind the middle, so that the jar
+// stands well within the case and does not tip it over, and in front of it the display stays free.
+solid Plate {
+    material "PETG"
+    color "#e8c060"
+    cylinder disc 76mm x 4mm
+    box post 12mm x 23.4mm x 11.9mm at 0mm 8mm 4mm
+    round neck 3mm post.side disc.top
+    // M4 x 25, countersunk, from above into the bar: `through` would end with the disc. The heads are 9 mm
+    // wide and must not lift the jar.
+    hole screws 4.4mm in disc.bottom depth 15.9mm cone 9.2mm at 0mm 0.5mm, 0mm 15.5mm
+    hold post.top
+    load jar 45N along z on disc.bottom
+    // A full jar that stands 8 cm off the middle.
+    load rim 0.6Nm along x on disc.bottom
+}
+
+// The bar itself, as the data sheets of this kind draw it: 80 x 12.7 x 12.7 mm, threads M5 at 5 and
+// 20 mm from its fixed end, M4 at 5 and 20 mm from the free one, silicone over the gauges.
+solid Bar {
+    bought "your own weighing bar for 3 kg, 80 x 12.7 x 12.7 mm: one a scale, the order sheet counts it twice" 30g
+    box body 12.7mm x 80mm x 12.7mm
+    box silicone 12.7mm x 22mm x 15.9mm at 0mm 0mm -1.6mm
+    hole fixed 4.2mm in body.bottom through at 0mm -35mm, 0mm -20mm
+    hole free 3.3mm in body.top through at 0mm 20mm, 0mm 35mm
+    // Not in the bar: the program takes the holes in the corners of the display for pins of 4 mm, and two
+    // of them lie above it. Its real pins stand beside the bar, 2 mm from it.
+    cut box corners 4mm x 4mm x 5mm at -1.15mm -16.2mm 10mm, -1.15mm -40mm 10mm
+}
+
+// How it goes together: the bar onto the cradle, screwed from below; both into the case; board and lid;
+// and the plate from above. `check` turns all screws of the bar in, `solids` and `fab` close the case
+// around it: whether everything gets to its place, and whether the metal keeps away from the bare
+// contacts. What is printed is counted into the price once for every assembly that has it, and `limits`
+// holds for the last one with the device in it. So the plate stands in the first and not in the last:
+// the size that was wished for is that without the plate. The bar has to be in both, so the order sheet
+// counts it twice.
+// Nothing here looks at the way of the post through the lid, 1.8 mm of air all around: that was tried
+// once, with everything in one assembly. A stand-in for the post would do it every time, but the order
+// sheet would tell somebody to buy it and to glue it in.
+assembly PlateOnBar {
+    put Bar
+    put Plate at 0mm 19.5mm 28.6mm along back z turn z 180deg
+    screws plate "M4" 25mm in Plate.screws
+}
+
+assembly Weigher {
+    put Cradle
+    put Bar at 27mm 42.5mm 3.8mm
+    screws fixed "M5" 12mm in Cradle.screws
+}
+
+assembly WithoutPlate {
+    put HoneyScale.base
+    put Weigher at 0mm 0mm -19.2mm
+    put HoneyScale.board
+    put HoneyScale.buttons
+    put HoneyScale.lid
+}
+
+// ------------------------------------------------------------------ what was wished for
+//
+// `bench` is the bar, the jar, the honey and somebody who reads the display: what stands there comes
+// here as [..]. All the time it holds the number against the honey that is in the jar and what was set
+// on after the zero, and any that is more than 2 g off what was there within the last 0.8 s ends the
+// scenario, and so does one with a wire off, with a hand on the plate or with no jar, and a lamp that
+// does not go with the number.
+
+// The first time: nothing is known, so nothing is shown but how to calibrate; then a weight, a jar and
+// the button, and 500 g within three seconds. This is also what the red team attacks.
+scenario first-jar for 11s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 500 over 3s
+    expect volts V3V3 3.2V..3.4V from 400ms
+    // Both lamps, so that whoever plugs it in sees that they work.
+    expect current dgreen 1mA..15mA from 250ms to 600ms
+    expect current dred 1mA..15mA from 250ms to 600ms
+    expect term "honey-scale 1.1.1" by 500ms
+    expect bench "[HONEY SCALE V 1.1.1]" by 650ms
+    expect bench "[CALIBRATE: HOLD THE BUTTON 3 SECONDS]" by 1.5s
+    expect bench "[CALIBRATE: CLEAR THE PLATE, THEN PRESS]" from 3.7s to 4.3s
+    expect bench "[PUT 500 g, 1 OR 2 kg ON IT, THEN PRESS]" from 4.3s to 5.4s
+    expect bench never " g]" to 5.4s
+    expect bench "[500 g IS SAVED]" from 5.4s to 5.9s
+    expect bench "[0 g]" from 6.5s to 7s
+    expect bench "[500 g]" from 10s to 10.5s
+    expect current dgreen 1mA..15mA from 10.6s
+    expect current dred ..1uA from 1s
+}
+
+// 480 g in five seconds, then a thread of a third of a gram a second: every gram is shown. Green from
+// 500 on, red above 505.
+scenario fill for 59s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 480 over 5s
+    at 13s set bench.honey 490 over 1s
+    at 15s set bench.honey 502 over 36s
+    expect bench "[480 g]" from 12s to 13s
+    expect bench "[490 g]" from 14s to 15s
+    expect bench "[491 g]\n[492 g]\n[493 g]\n[494 g]\n[495 g]\n[496 g]\n[497 g]\n[498 g]\n[499 g]\n[500 g]\n[501 g]" by 51s
+    expect current dgreen ..1uA from 1s to 43s
+    expect current dgreen 1mA..15mA from 47s to 52s
+    at 52s set bench.honey 508 over 2s
+    expect bench "[508 g]" from 53.5s to 55s
+    expect current dred ..1uA from 1s to 52s
+    expect current dred 1mA..15mA from 55s
+    expect current dgreen ..1uA from 55s
+}
+
+// Calibrated on the coldest morning, then used there and in the greatest heat, with a bar that gives as
+// much and stands as far off zero as its data sheet allows.
+scenario cold-and-hot for 32s {
+    ambient 10C
+    at 0s set bench.more 0.15
+    at 0s set bench.zero 0.1
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 500 over 4s
+    expect bench "[500 g]" from 11s to 12s
+    expect current dgreen 1mA..15mA from 12s to 14s
+    // Nobody fills while it gets 20 degrees warmer; the zero is set again after that.
+    at 14s set bench.judge 0
+    at 14s set bench.honey 0
+    at 14.5s set bench.hours 1
+    at 14.5s ambient 30C over 5s
+    at 20s set bench.hours 0
+    at 21s press sw
+    at 22s set bench.judge 1
+    expect bench "[0 g]" from 21s to 22s
+    at 22.5s set bench.honey 500 over 4s
+    expect current dgreen 1mA..15mA from 27.5s
+}
+
+// Without power it remembers how it was calibrated, but not which jar stood there.
+scenario power-cut for 20s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 300 over 2s
+    expect bench "[300 g]" by 10s
+    at 10.5s set host.connected 0
+    at 12.5s set host.connected 1
+    expect bench never " g]" from 12s to 14.5s
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 13s to 14.5s
+    at 14.5s set bench.judge 0
+    at 14.5s press sw
+    expect bench "[0 g]" from 14.5s to 15.5s
+    at 15.5s set bench.honey 800 over 4s
+    expect bench "[500 g]" from 19.4s to 20s
+}
+
+// The plug is pulled while a second calibration is being written: the first one still holds.
+scenario cut-while-saving for 22s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s press sw for 3.2s
+    at 10.6s press sw
+    at 11s set bench.jar 2000
+    at 11.8s press sw
+    at 11.823s set host.connected 0
+    at 13s set bench.jar 230
+    at 14s set host.connected 1
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 14.5s to 16s
+    at 16s press sw
+    at 17s set bench.honey 500 over 4s
+    expect bench "[500 g]" from 21s
+}
+
+// It can be calibrated with 1 kg or 2 kg as well, and says so if it is given anything else.
+scenario other-weights for 24s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 700
+    at 5.4s press sw
+    expect bench "[WRONG WEIGHT: USE 500 g, 1 OR 2 kg]" from 5.4s to 6s
+    at 8.5s set bench.jar 1000
+    at 9.2s press sw
+    expect bench "[1 kg IS SAVED]" from 9.2s to 10s
+    at 10s set bench.jar 230
+    at 11s press sw
+    at 12s set bench.honey 500 over 3s
+    expect bench "[500 g]" from 15s to 16s
+    at 16.5s set bench.judge 0
+    at 16.5s set bench.honey 0
+    at 17s set bench.jar 0
+    at 17.5s press sw for 3.2s
+    at 21s press sw
+    at 21.4s set bench.jar 2000
+    at 22.2s press sw
+    expect bench "[2 kg IS SAVED]" from 22.2s to 23s
+}
+
+// The full jar is taken off and put back: the same number. The next one needs the button.
+scenario next-jar for 17s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 500 over 3s
+    expect bench "[500 g]" from 10s to 11s
+    at 11s { set bench.jar 0; set bench.honey 0 }
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 11s to 12s
+    at 12.5s { set bench.jar 230; set bench.honey 500 }
+    expect bench "[500 g]" from 12.5s to 13.5s
+    at 14s { set bench.jar 0; set bench.honey 0 }
+    at 15s set bench.jar 260
+    expect bench never " g]" from 14.6s to 16s
+    at 16s press sw
+    expect bench "[0 g]" from 16s to 17s
+}
+
+// Nobody lifts a jar like a machine. It goes up within a second and comes down as slowly; it is held
+// halfway for a moment; somebody pulls at it without taking it off: what is in it is known all the same.
+scenario slow-lift for 25s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 500 over 3s
+    expect bench "[500 g]" from 10s to 11s
+    at 11s set bench.lift 1 over 1s
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 11.5s to 13s
+    at 14s set bench.lift 0 over 800ms
+    expect bench "[500 g]" from 14.5s to 15.8s
+    // Halfway for six tenths of a second.
+    at 16s set bench.lift 0.4 over 300ms
+    at 16.9s set bench.lift 1 over 300ms
+    at 19s set bench.lift 0 over 500ms
+    expect bench "[500 g]" from 19.2s to 20.5s
+    // 640 g of 730 g for a moment, slowly, and slowly down again.
+    at 21s set bench.lift 0.88 over 900ms
+    at 21.9s set bench.lift 0 over 900ms
+    expect bench "[500 g]" from 22.3s to 23.8s
+    expect bench never "[" from 23.8s
+}
+
+// Honey was put into the jar while it was off: now it is another jar for the scale. The hand-over says
+// what helps: press with nothing on the plate, put it on, and read jar and honey together.
+scenario lost-count for 17s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 480 over 3s
+    expect bench "[480 g]" from 10s to 11s
+    at 11s { set bench.jar 0; set bench.honey 0 }
+    at 12s { set bench.jar 230; set bench.honey 530 }
+    expect bench never " g]" from 11.6s to 14s
+    at 13s { set bench.jar 0; set bench.honey 0 }
+    at 14s press sw
+    expect bench "[0 g]" from 14s to 14.6s
+    at 14.7s set bench.weight 760 over 150ms
+    expect bench "[760 g]" from 15s to 17s
+}
+
+scenario red-wire-off for 17s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 300 over 2s
+    expect bench "[300 g]" by 10s
+    at 12s set bench.cut 1
+    expect bench "[WIRE BROKEN: RED, BLACK]" from 12s to 12.5s
+    expect bench never " g]" from 12.3s
+    at 14.5s set bench.cut 0
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 14.5s to 16.5s
+}
+
+scenario green-wire-off for 17s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 300 over 2s
+    expect bench "[300 g]" by 10s
+    at 12s set bench.cut 2
+    expect bench "[WIRE BROKEN: GREEN]" from 12s to 12.5s
+    expect bench never " g]" from 12.3s
+    at 14.5s set bench.cut 0
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 14.5s to 16.5s
+}
+
+scenario white-wire-off for 17s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 300 over 2s
+    expect bench "[300 g]" by 10s
+    at 12s set bench.cut 3
+    expect bench "[WIRE BROKEN: WHITE]" from 12s to 12.5s
+    expect bench never " g]" from 12.3s
+    at 14.5s set bench.cut 0
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 14.5s to 16.5s
+}
+
+scenario black-wire-off for 17s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 300 over 2s
+    expect bench "[300 g]" by 10s
+    at 12s set bench.cut 4
+    expect bench "[WIRE BROKEN: RED, BLACK]" from 12s to 12.5s
+    expect bench never " g]" from 12.3s
+    at 14.5s set bench.cut 0
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 14.5s to 16.5s
+}
+
+// Bars of 1 mV/V have 1000 ohm as a rule. One of 350 ohm draws three times the current: it is weighed
+// with as well, and its wires are watched.
+scenario strong-bar for 17s {
+    at 0s set bench.ohms 350
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 500 over 3s
+    expect bench "[500 g]" from 10s to 11s
+    at 12s set bench.cut 4
+    expect bench "[WIRE BROKEN: RED, BLACK]" from 12s to 12.5s
+    at 14.5s set bench.cut 0
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 14.5s to 16.5s
+}
+
+// What the hand-over asks for with every finished scale: calibrate it, pull the plug and put it back,
+// look for both lamps, press with nothing on the plate, set 500 g on. First on a cold morning, then on a
+// warm day with the calibration of the cold one. The number has to come within three seconds and stay.
+scenario try-out for 35s {
+    ambient 10C
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 6s set bench.jar 0
+    at 7s set host.connected 0
+    at 9s set host.connected 1
+    expect current dgreen 1mA..15mA from 9.3s to 9.6s
+    expect current dred 1mA..15mA from 9.3s to 9.6s
+    expect bench "[JAR ON THE PLATE, THEN PRESS BUTTON]" from 9.5s to 11s
+    at 11s press sw
+    expect bench "[0 g]" from 11s to 12s
+    at 12.5s set bench.weight 500
+    expect bench "[500 g]" from 12.5s to 15.5s
+    expect bench never "[" from 15.5s to 20s
+    expect current dgreen 1mA..15mA from 15.6s to 20s
+    at 20s set bench.weight 0
+    expect bench "[0 g]" from 20s to 21s
+    at 21.5s set bench.judge 0
+    at 21.5s set bench.hours 1
+    at 21.5s ambient 30C over 4s
+    at 26s set bench.hours 0
+    at 26.5s press sw
+    at 27.5s set bench.judge 1
+    expect bench "[0 g]" from 26.5s to 27.5s
+    at 28s set bench.weight 500
+    expect current dgreen 1mA..15mA from 31s
+    expect bench never "[" from 31s
+}
+
+// Somebody leans on the plate for two seconds and lets go: that is said, and then the old number comes
+// back; once while nothing else happens, once while the honey runs.
+scenario leant-on for 29s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 0
+    at 8.2s press sw
+    at 9s set bench.weight 500
+    expect bench "[500 g]" from 9s to 12s
+    at 13s set bench.push 300 over 100ms
+    expect bench "[HANDS OFF!]" from 13s to 14s
+    expect bench never " g]" from 13.6s to 15s
+    at 15s set bench.push 0 over 100ms
+    expect bench "[500 g]" from 15s to 16.5s
+    expect bench never "[" from 16.5s to 18s
+    at 18s set bench.honey 160 over 8s
+    at 20s set bench.push 150 over 100ms
+    expect bench "[HANDS OFF!]" from 20s to 21s
+    expect bench never " g]" from 20.6s to 22s
+    at 22s set bench.push 0 over 100ms
+    expect bench " g]" from 22s to 23.5s
+    expect bench never "HANDS" from 23.5s
+    expect bench "[660 g]" from 26s to 27s
+}
+
+// The jar comes after the zero, put down by a hand that rests on it for a moment, and the honey runs
+// before the number has come: it comes all the same, and every gram counts from then on.
+scenario jar-then-honey for 26s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 0
+    at 8.2s press sw
+    expect bench "[0 g]" from 8.2s to 9s
+    at 9s set bench.weight 230 over 150ms
+    at 9s set bench.push 400 over 150ms
+    at 9.5s set bench.push 0 over 100ms
+    at 10.2s set bench.honey 250 over 5s
+    expect bench "[HANDS OFF!]" from 9s to 10s
+    expect bench " g]" from 9.6s to 12.5s
+    expect bench never "HANDS" from 12.5s
+    expect bench "[480 g]" from 15.2s to 16.2s
+    at 17s set bench.honey 270 over 6s
+    expect bench "[499 g]\n[500 g]" from 21s to 24s
+    expect current dgreen 1mA..15mA from 24s
+}
+
+// A hand on the plate: heavy, light, very light. A hand does not lie as still as a jar. One that did
+// (`tremble 0`) would be weighed after two seconds: in version 1.0.0 this scenario promised HANDS OFF!
+// for that as well, and then a weight that was set on read the same, for the scale feels no difference.
+scenario leaning for 39s {
+    at 700ms press sw for 3.2s
+    at 4.3s press sw
+    at 4.7s set bench.jar 500
+    at 5.4s press sw
+    at 5.8s set bench.jar 230
+    at 6.5s press sw
+    at 7s set bench.honey 300 over 2s
+    expect bench "[300 g]" by 10s
+    expect bench never "HANDS" from 1s to 10s
+    at 10s set bench.push 8000 over 200ms
+    expect bench "[TOO HEAVY]" from 10s to 11s
+    at 13s set bench.push 0 over 200ms
+    expect bench "[300 g]" from 13s to 14s
+    at 15s set bench.push 200 over 200ms
+    expect bench "[HANDS OFF!]" from 15s to 16s
+    at 18s set bench.push 0 over 300ms
+    expect bench "[300 g]" from 18s to 19s
+    at 20s set bench.push 40 over 100ms
+    expect bench "[HANDS OFF!]" from 20s to 21s
+    at 24s set bench.push 0 over 2s
+    expect bench "[300 g]" from 25.8s to 27s
+    // Ten seconds of it. In version 1.0.0 the number did not come back here: whether it did hung on the
+    // moment at which the hand let go.
+    at 27s set bench.push 100 over 100ms
+    expect bench "[HANDS OFF!]" from 27s to 28s
+    at 37s set bench.push 0 over 100ms
+    expect bench "[300 g]" from 37s to 38s
+}

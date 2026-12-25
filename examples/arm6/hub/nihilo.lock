@@ -118,11 +118,11 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "72535a5a00baaea85f6970ffe934c6727aec032f8e92c00a3f99d2a1836cf226"
+sha256 = "be0d652302b51bdd036de33ea17e33df4dc6a90d1bbb9442a9cd8baf4f9f233e"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
+sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -158,7 +158,7 @@ sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
+sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"

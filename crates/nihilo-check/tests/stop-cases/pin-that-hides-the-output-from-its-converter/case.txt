@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 4V
+why = a pin draws the feedback of the converter low through a diode; it opens all the way, and 24 V come to HEAT where 4 V may stay

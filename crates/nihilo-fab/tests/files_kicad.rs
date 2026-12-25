@@ -50,8 +50,25 @@ fn plotted_by_kicad() {
         for (part, is) in seen.as_object().unwrap() {
             // Along round edges of the mask KiCad draws chords, up to 1 um inside ours.
             assert!(is.get("pixels").is_none_or(|p| p[1] == 0), "{} {part}: {is}", d.name);
-            for side in ["only ours", "only theirs"] {
-                assert_eq!(is.get(side).unwrap_or(&json!([])), &json!([]), "{} {part}, {side}", d.name);
+            // Bare copper is a pad of a footprint of its own to KiCad, and of no part to us.
+            let face = [("GTL", Face::Top), ("GBL", Face::Bottom)].into_iter().find(|(name, _)| part == name).map(|(_, face)| face);
+            let spots: Vec<(usize, &Spot)> = l.spots.iter().enumerate().filter(|(_, s)| Some(s.face) == face).collect();
+            for (side, pins) in [("only ours", false), ("only theirs", true)] {
+                let mut rest: Vec<Value> = is.get(side).and_then(Value::as_array).cloned().unwrap_or_default();
+                for (i, s) in &spots {
+                    let pin = if pins { json!([format!("P{}", i + 1), "1"]) } else { json!(["-"]) };
+                    let flash = |f: &Value| {
+                        let at = |k: usize| f[1][k].as_f64().unwrap();
+                        f[0][0] == json!(["TestPad"])
+                            && f[0][1].as_array().unwrap().iter().zip(pin.as_array().unwrap()).all(|(a, b)| a == b)
+                            && f[0][2] == json!([d.nets[s.net].name])
+                            && (at(0) - s.x_mm).abs() < 1e-3
+                            && (at(1) - s.y_mm).abs() < 1e-3
+                    };
+                    let found = rest.iter().position(flash);
+                    rest.remove(found.unwrap_or_else(|| panic!("{} {part}, {side}: no {pin} at {s:?} among {rest:?}", d.name)));
+                }
+                assert_eq!(rest, Vec::<Value>::new(), "{} {part}, {side}", d.name);
             }
         }
         let count = |part: &str, what: &str| seen[part][what].as_u64().unwrap();

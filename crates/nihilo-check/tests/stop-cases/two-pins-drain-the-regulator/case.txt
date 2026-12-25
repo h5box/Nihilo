@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = two transistors in line, each on a pin of its own, take LOG to ground, and the regulator limits its current

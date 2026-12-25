@@ -1,0 +1,31 @@
+use diode/schottky
+use inductor/fxl0630
+use mcu/ch32v003
+use passive
+use power/lmr14050
+use switch/np2-bs542
+use world/adapter
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net HIGH 24V
+    harness { bench: Adapter(24V, 2A); bench.P -- HIGH; bench.N -- GND }
+    // The controller has a supply of its own.
+    net CORE 3.3V
+    harness { usb: Adapter(3.3V, 1A); usb.P -- CORE; usb.N -- GND }
+    chip: Ch32v003; chip.VDD -- CORE; chip.VSS -- GND
+    net HEAT 24V
+    HIGH -- knob: EmergencyStop -- HEAT -- plate: Res(10k) -- GND
+    // 3.3 V keep the plate dry once it is off.
+    net DRY 3.3V
+    net SW
+    net FB
+    buck: Lmr14050; buck.VIN -- HIGH; buck.GND -- GND; buck.EP -- GND; buck.EN -- HIGH; buck.SW -- SW; buck.FB -- FB
+    buck.BOOT -- cb: Cap(100nF) -- SW; buck.RT_SYNC -- rt: Res(56k) -- GND; buck.SS -- cs: Cap(10nF) -- GND
+    GND -- dc: Schottky(5A) -- SW -- coil: PowerInductor(10uH, amps: 3A) -- DRY
+    DRY -- co: Cap(10uF, volts: 25V) -- GND
+    DRY -- ra: Res(33k) -- FB -- rb: Res(10k) -- GND
+    FB -- dp: Schottky(1A) -- chip.out(boost)
+    DRY -- dd: Schottky(1A) -- HEAT
+}

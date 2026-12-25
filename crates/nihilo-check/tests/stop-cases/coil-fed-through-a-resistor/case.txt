@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = the resistor from 5 V to the coil is not looked at, so the net to be cut is taken for the supply of a bridge, and J021 counts on just what it says: that the coil does not lift b/OUT

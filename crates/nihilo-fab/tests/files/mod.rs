@@ -470,8 +470,10 @@ pub fn sentinel_board() -> &'static (Design, Layout) {
     static BOARD: OnceLock<(Design, Layout)> = OnceLock::new();
     BOARD.get_or_init(|| {
         let d = sentinel();
-        let l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
+        let mut l = board(&d, 1, &[0.0, 90.0, 180.0, 270.0]);
         assert!(l.unrouted.is_empty());
+        nihilo_fab::add_spots(&d, &mut l);
+        assert!(!l.spots.is_empty(), "bare copper for the jig belongs into the files, too");
         (d, l)
     })
 }

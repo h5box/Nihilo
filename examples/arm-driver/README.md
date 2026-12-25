@@ -63,7 +63,7 @@ goal it is as strong as before. It is servo 6; another number, or 0 for none, go
 **Goals pass as they are.** A jump of the goal is a jump of the arm, at up to 288 degrees/s, and so is the first goal of a program
 after the board has started. The 31 degrees/s are only for the way back after a stop.
 
-Nobody has built it yet. What the simulation leaves out stands in `docs/STATUS.md` of Nihilo.
+Nobody has built it yet. What the simulation leaves out stands in `docs/LIMITS.md` of Nihilo.
 
 ```bash
 nihilo check

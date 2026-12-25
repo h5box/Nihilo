@@ -5,6 +5,7 @@ use passive
 // Texas Instruments SBOS410O (REF50xxAI), pages 4 to 8. Typical values. TEMP gives 575 mV at 25 C
 // and 2.64 mV more per degree; the maker states no source resistance for it, 1 kohm is an
 // estimate. Left out: that it can also take 10 mA, what TRIM does, the drift and noise.
+// From output to input when the input collapses first: the body diode of a PMOS. The document says nothing: an estimate.
 
 part Ref5025 {
     class regulator
@@ -19,7 +20,7 @@ part Ref5025 {
     need decoupling VIN 1uF within 5mm
     need decoupling VOUT 1uF within 5mm
     model {
-        ldo reg VIN VOUT GND VIN volts 2.5V dropout_ohms 20ohm limit 25mA iq 0.8mA out_ohms 50mohm line 0.0000025 soft_start 200us
+        ldo reg VIN VOUT GND VIN volts 2.5V dropout_ohms 20ohm limit 25mA iq 0.8mA out_ohms 50mohm line 0.0000025 soft_start 200us; diode back VOUT VIN is 1e-12A rs 14ohm
         ldo temp VIN TEMP GND VIN volts 0.575V dropout_ohms 1kohm limit 0.1mA out_ohms 1kohm line 0
     }
     behavior "temp.c" { symbol ref5025; supply VIN on 2.7V off 2.5V }

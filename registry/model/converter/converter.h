@@ -25,7 +25,8 @@
  * CONVERTER_DIODE is for a part that has no low side: the coil empties itself through a diode on the
  * board. An average knows nothing of that diode, so the low side of the bridge stands for its ohms, and it
  * ends below ground by the volts of the diode: `supply catch GND FOOT`. Where the switching itself is
- * computed, or while the part rests, it stays open and the diode of the board carries the current. The
+ * computed, or while the part rests, it stays open and the diode of the board carries the current. That
+ * happens once after each start, too, however steady the average is. The
  * `vf` of the bridge is so high that SW goes as low as no chip bears where that diode is missing.
  *
  * CONVERTER_COMP is the pin where the error amplifier leaves its current to a network on the board,
@@ -135,12 +136,20 @@ typedef struct converter_state {
     int held;      /* 1 and -1: at its highest and at its lowest voltage */
     bool switches; /* seen at SW: this is no average */
     bool averaged; /* seen at SW, without CONVERTER_DIODE: this is one */
+    double flows;  /* amperes in the coil on the mean of some ten periods */
+    bool steady;   /* the last two decisions are a period apart */
+    double flow;   /* amperes in the coil on the mean between them */
+    double climb;  /* volts by which FB rose meanwhile */
+    double moved;  /* sums over the last periods: how much `flow` changed, squared, */
+    double lifted; /* and times how much `climb` did */
+    bool caught;   /* the switch has been open for a period with current in the coil */
     bool half;     /* the next look is into the middle of a pulse */
     double seen;   /* amperes there */
     double peak;   /* amperes when that pulse ended, */
     nh_time ended; /* and when that was */
     nh_time rest;  /* since then both switches have been open */
-    double ratio;  /* volts at the other end of the coil for each at FB */
+    double ratio;  /* volts at the other end of the coil for each at FB, */
+    double still;  /* and without current in the coil */
 #ifdef CONVERTER_SHARES
     nh_time due; /* the next call of converter_wake() */
 #endif
@@ -256,11 +265,14 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
     if (s->averaged && s->first)
         out = nh_volts(p, PIN_SW);
 #else
-    /* SW swings around the voltage of the output for some time after the last current. */
-    if (nh_now(p) - s->rest >= 3 * converter_period(k) || s->ratio == 0) {
+    /* SW swings around the voltage of the output for some time after the last current. The divider at FB stays what it
+     * is, so what is known of it is not given up for a swing. */
+    if (s->still > 0)
+        out = s->still * back;
+    if (nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0) {
         out = nh_volts(p, PIN_SW);
         if (back > 0.05 * k->volts)
-            s->ratio = converter_between(out / back, 1, in / k->volts);
+            s->still = s->ratio = converter_between(out / back, 1, in / k->volts);
     }
 #endif
     s->against = converter_between(out, 0, in);
@@ -323,6 +335,9 @@ static inline void converter_stop(nh_part *p, const converter_numbers *k, conver
 static inline double converter_seconds(nh_time from, nh_time to) {
     return (double)(to - from) / (double)NH_S;
 }
+
+/* Amperes in the coil that show whether a diode takes them. */
+#define CONVERTER_CAUGHT 0.1
 
 /* Amperes, less than any: no pulse is asked for. */
 #define CONVERTER_NOTHING (-1e9)
@@ -397,6 +412,32 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
 }
 #endif
 
+#if defined(CONVERTER_DIODE) && !defined(CONVERTER_COMP)
+/* Amperes for each volt missing at FB. The loop of a chip needs some periods to answer (LMR14050, section 7.2.2.4:
+ * three or more). With much less capacitance at the output than its maker asks for the same amperes would lift FB
+ * within one, and what looks once in a period would swing between nothing and the limit. So FB is not made to come back
+ * in less than two periods; in the circuits of the makers it takes longer by itself. What the capacitance is, is seen:
+ * more current for a period lets FB climb by so much more. */
+#define CONVERTER_QUICKEST 2.0
+#define CONVERTER_FORGETS 0.95
+#define CONVERTER_MOVED 0.05 /* square of the amperes that tell enough */
+static inline double converter_gain(const converter_numbers *k, converter_state *s, double amps, double back) {
+    if (s->share >= 0 && !s->first) {
+        double flow = (amps + s->amps) / 2, climb = back - s->back;
+        if (s->steady) {
+            s->moved = CONVERTER_FORGETS * s->moved + (flow - s->flow) * (flow - s->flow);
+            s->lifted = CONVERTER_FORGETS * s->lifted + (flow - s->flow) * (climb - s->climb);
+        }
+        s->steady = true;
+        s->flow = flow;
+        s->climb = climb;
+    } else
+        s->steady = false;
+    double lift = s->moved > CONVERTER_MOVED ? s->lifted / s->moved : 0;
+    return lift * k->gain * CONVERTER_QUICKEST > 1 ? 1 / (lift * CONVERTER_QUICKEST) : k->gain;
+}
+#endif
+
 /* A real chip compares the current at every moment and need not know the coil. This looks once in a
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
 static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
@@ -454,6 +495,14 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         amps = amps > 0 ? amps : 0;
     }
 #endif
+#ifdef CONVERTER_DIODE
+    if (!s->switches && !s->caught && s->share > 0 && amps > CONVERTER_CAUGHT) {
+        s->caught = true;
+        s->amps = amps;
+        converter_open(p, k, s, CONVERTER_WAITS);
+        return;
+    }
+#endif
 #ifndef CONVERTER_DIODE
     /* At the end of a period the low side is closed, unless the high side was all the time, and an average of that
      * share is far above ground. */
@@ -476,6 +525,11 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     if ((!s->switches || s->seen > s->ripple) && back > 0.9 * k->volts)
         s->ratio += 0.05 * (s->against / back - s->ratio);
 #endif
+#if defined(CONVERTER_DIODE) && !defined(CONVERTER_COMP)
+    converter_numbers calmer = *k;
+    calmer.gain = converter_gain(k, s, amps, back);
+    k = &calmer;
+#endif
     s->amps = amps;
 
     /* The mean is half the ripple below the peak. */
@@ -485,9 +539,14 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
      * save is taken off below. To open and close the switches in each period would be the slowest way to the
      * same mean. */
 #ifdef CONVERTER_DIODE
-    double fewest = k->least - ripple / 2 > k->least * k->least / (2 * ripple) || ripple <= 0
-                        ? k->least - ripple / 2
-                        : k->least * k->least / (2 * ripple);
+#ifdef CONVERTER_COMP
+    double lowest = k->comp_amps * (k->comp_low - k->comp_none);
+#else
+    double lowest = k->least;
+#endif
+    double fewest = lowest - ripple / 2 > lowest * lowest / (2 * ripple) || ripple <= 0
+                        ? lowest - ripple / 2
+                        : lowest * lowest / (2 * ripple);
     double least = s->least = s->switches ? k->least - ripple / 2 : -ripple / 2;
 #else
     double fewest = k->least > 0 ? k->least : ripple / 2, least = s->least = s->averaged ? -ripple / 2 : fewest;
@@ -556,8 +615,9 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     double busy = s->share > 0 ? 1 : 0, heat = 0, carries = amps > 0 ? amps : 0;
 #ifdef CONVERTER_DIODE
     /* The part of the time in which there are pulses. For the rest the average counts the heat of a ripple that
-     * is not there. What is asked for is steadier than what flows. */
-    double mean = peak - ripple / 2;
+     * is not there. What flows in one period is not steady enough to tell. */
+    s->flows += 0.1 * (carries - s->flows);
+    double mean = s->flows;
     if (!s->switches && mean < fewest) {
         carries = mean;
         busy *= mean / fewest;
@@ -575,6 +635,31 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     drawn -= in > 0 ? heat / in : 0;
     /* Below nothing, if the average has counted more heat than the part itself needs. */
     converter_draw(p, s, drawn);
+}
+
+/* A chip goes slower while its output is too low, so that the coil can lose what it got: at a quarter of the voltage by
+ * an eighth, at a half by a fourth. `back` and `slower`, what it is slower by now, decide by what it is next. That it
+ * waits for 4 % less before it goes slower again is an estimate: without that it would change to and fro in each
+ * period. */
+#define CONVERTER_STEP_BACK 0.04
+static inline int converter_slower(double back, int slower) {
+    static const double from[] = {0.75, 0.5, 0.25};
+    for (int i = 0; i < 3; i++)
+        if (back >= from[i] - (slower <= 1 << i ? CONVERTER_STEP_BACK : 0))
+            return 1 << i;
+    return 8;
+}
+
+/* A new frequency, that of `k`, begins with a period of its own: what is decided in the middle of one would count for
+ * less time than it was made for, and what the coil does until then would be taken for the work of a whole period.
+ * Until then both switches are open. */
+static inline void converter_paces(nh_part *p, const converter_numbers *k, converter_state *s) {
+    nh_tune(p, ELEM_STAGE_HERTZ, k->hertz);
+    if (s->phase == CONVERTER_RUNS)
+        converter_open(p, k, s, CONVERTER_WAITS);
+    /* No sooner than after half of one: a pause of some ns would not even show whose diode takes the current. */
+    nh_time period = converter_period(k), early = period / 256, n = (nh_now(p) + early + period / 2) / period + 1;
+    converter_later(p, s, n * period - early);
 }
 
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {
