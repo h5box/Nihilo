@@ -1,6 +1,6 @@
-# commit: 39692895
+# commit: 44905421
 # clang: Ubuntu clang version 18.1.3 (1ubuntu1)
-# runs: 4 cores (2m47s) and taskset -c 0 (6m57s), both empty NIHILO_CACHE, identical across all 49 files
+# runs: 4 cores (3m02s) and taskset -c 0 (6m53s), both empty NIHILO_CACHE, identical across all 49 files
 5c42c688e99ff0fc06fe77d588dbc1bd182af44174d51a837669cf61bfa57065  ./electronics/gerber/s-NPTH.drl
 ef12c6de6d05817bcfdf8dd5b1c8c386e3c95ac70d68bd5c50153d01acafe463  ./electronics/gerber/s-PTH.drl
 6a241398fd6963ecf21e2ad59c44d8f77f24258e69769e5d42ae71cfc8534b31  ./electronics/gerber/s.GBL
@@ -18,25 +18,25 @@ edd8cc7f501cd8572d2c3ed66efe7185c02d9db3e1dd9a722775b85f73686fb4  ./electronics/
 e7e8551e80f832d0c711d553bbc22d607f6ee59b599a2df41bc127ebd2bcf390  ./electronics/s-gerber.zip
 a5706df120efe4c81a16f847a70b03ee2854d68d88be57efa70de7c75db912fc  ./electronics/s.kicad_pcb
 967aab59991d27e77a9327284270afb5e48565dd8089081097f8a36cbf56f8cf  ./electronics/s.kicad_pro
-fe92bc10277dcb10853e8c46e01d4eeeedb0b865af6550edc6fa1f3420f317ff  ./firmware/s.bin
-1e682831cdc3cdecd154d4332767d9c672e5e63d41c06122e8fa367162239c42  ./firmware/s.elf
-84592e6f4a5f165ba74a1ed08960eb7a540459f9a28a12c9895fca2d51897502  ./manifest.json
+91b808affa2ebbf3e8957d1d06fd88d9647c7f91080ce70c046dfda31c0ef203  ./firmware/s.bin
+95c7787494404dbe47ccc5f642b2f06f68d1e8a1825ab44819e0615cdd7489d2  ./firmware/s.elf
+3e63b8a5de6f30cf7d64b47a6b30115be36ed658e79108936805690a429c1640  ./manifest.json
 f11d97e32f7ebee84cdbe1c281e8d1a7091ce5ac273b2bf1f4cceac8ba786093  ./mechanics/base.step
 ad18dd4714bace96a3b5757bb88e6e8127b3720bd8a752dd22f4e4295fb42445  ./mechanics/base.stl
 af5647de8c8a072fbf91303f7b901fb9892f56d811d2185e3e9adba191fec03c  ./mechanics/button-SW1.step
 b52f74a1ad7ef1ef2e434291c4330e909eeac243b33d1bcffabda415e7642679  ./mechanics/button-SW1.stl
 e2882c79b8aedbd405077f2e81d4f411b62b5b4e70ec127c69b2218d688fc289  ./mechanics/lid.step
 d0ba7620bf29078b0bf0c464b9b5bcac12ad44bf7d570f04620f3fbf1478b304  ./mechanics/lid.stl
-9cd51416685edcf286cd304e5f12f43d900149f5c49c7b2eaa2953893a7946dd  ./order.md
+c511faa7fb3297453d78e8743403d9f2c54a86ff11653e35df66ff5429121aa9  ./order.md
 75f2f3822ecc3d19f9d904f624bee7e6015988235fc6dd9978a6fbc913c8a6e4  ./report/board-bottom.png
 d4d59342f6bb362cc1bd4bf2467e5e761aa0865e6e84b8f46b38a0f072bd3c37  ./report/board-top.png
 b9fdf809c53903bc849c3d8c0f381c42654ba13ed47771d6a3f7ed534c21e591  ./report/cost.json
-00cbff662fe1932371ed0eab53a1a7b81ed1c8106596621866f568add973c0c7  ./report/coverage.json
-c42dc70f15cfb6a7749da88b1d62e6f8044ca2dfb8d32fbce2d32f34a72b1a43  ./report/physics.json
-0f4e7e58525932e5c7a83af1dba34c4862b2dc149988c84218488c264c02b501  ./report/redteam.json
-716b916d6b5eccf65c26d5318236e395e28ee3f93ec8f54bdf188a8275aa17bf  ./report/report.md
-45462ffb6548d2eb7f8cc7a3d805adf7f64e7b815064629a6cda209d47fc913c  ./report/sim.json
-f81e70de6b8dba8886bdc2d00f2bfa8f4f6136be9e2684ca832388526d398a2c  ./report/view.html
+374b4b11d425235415ee890b9f5e0c833bde9c390e1404d8dd9b6da69d4aaafb  ./report/coverage.json
+3242981da7c2fc95b4e370deccf9fa8b9b278d7c8b59d128b3487f8e211a153c  ./report/physics.json
+a71cbe575b5d4d9af29134ea64ec65dcd793eafca36c8724e3abf17ccc8fed1a  ./report/redteam.json
+30b0c01aaedce1bc4691a65260ea51bf794fff7bb382a97f28ab51e3ce899397  ./report/report.md
+20484ef3db63aabe02bf9a9f5d2d25ae7ddc5d53e8565fd9a5a75751d96bb27a  ./report/sim.json
+84661ade989240e0a651441460da59d84b400e74fd0950c93573fddeab873152  ./report/view.html
 ff90582e23340a785c91ba32a627f88f110477d73d4fdb4f5099467f81d165bb  ./test/jig-bed.step
 79db3d15cb6816f546600d7b37229a056302b8a32932203c2274b7f94dc4d8ea  ./test/jig-bed.stl
 f204b5094e2e9a6920a1e0cd09421d793a9cd2c86e6339b735d42dd0fc112c23  ./test/jig-clamp.step
@@ -48,5 +48,5 @@ a7dc055f9eb429151b11e5baf5daa104c4e90ecb2d313bf67b13a703f289082b  ./test/jig-key
 983ba5828f28d1eb0a18c5f9e1bc559479b5e8388e04f4df56800a1544fc2fae  ./test/jig-key-2.step
 8c28bd08c5346f09fa012cbe578d974a48df8abb7fbaba9c5598e7664aaca425  ./test/jig-key-2.stl
 dcea32f322205e5723b9a3323a7259cede2d1490efc0799f653ad78d36982e56  ./test/jig.md
-1566b9055a3b3e9d885b52773e8112c9da69fda9ed22bf8379558d626c343eb8  ./test/plan.json
-619fc6b727aa51fbfe2d0ee29a5d8f3aa5fda3d174e375a16524aebb94519199  ./test/test.py
+2a518a52b3cebf27b1249d3cc8d924703c9640c199ce18f64da2d31f0d1fab3d  ./test/plan.json
+65f2f4bbf68af24d698cbb59c5e3226a6d048ed1902b7f2de8a54330e8624313  ./test/test.py
