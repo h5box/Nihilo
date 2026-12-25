@@ -24,7 +24,7 @@ mod twice;
 
 use crate::Watch;
 use crate::crew::Clock;
-use crate::kept::{self, Kept};
+use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
@@ -57,11 +57,11 @@ impl Default for RedteamOptions {
 }
 
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
-    redteam_kept(p, d, o, &Kept::nowhere(), w)
+    redteam_kept(p, d, o, &Keep::new(&Kept::nowhere(), String::new()), w)
 }
 
 /// The same, but what single attacks showed goes into `store` at once and is taken from there.
-pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
+pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
     // Firmware gone mad needs neither the device's own firmware nor a scenario that judges it.
     let names = mad::names(d);
@@ -72,9 +72,9 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
                     \"When a part breaks\", shows how";
         return Err(Diag::error("E040", "the device promises nothing that firmware gone mad could break").help(help).into());
     }
-    let mut report = if mad_alone { nothing() } else { world(p, d, &RedteamOptions { only: others, ..o.clone() }, store, w)? };
+    let mut report = if mad_alone { nothing() } else { world(p, d, &RedteamOptions { only: others, ..o.clone() }, keep, w)? };
     if o.only.is_empty() || names.iter().any(|name| mad::wanted(o, name)) {
-        for (result, seconds) in mad::gone(p, d, o, store, w)? {
+        for (result, seconds) in mad::gone(p, d, o, keep, w)? {
             report.attacks.push(result);
             report.seconds += seconds;
         }
@@ -96,7 +96,7 @@ fn nothing() -> RedteamReport {
 }
 
 /// What the world does to the device.
-fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
+fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let cancel = w.cancel;
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
@@ -140,17 +140,19 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
         }
         clock.strikes(done, 20).then(|| format!("{done}/{total} attacks{}, last {}", clock.left(done), r.name))
     };
+    keep.count(0, total);
     let recorded = attacks.len() <= RECORDED;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
     let device = kept::device(&kept::circuit(d));
     let judged = |a: &Attack| {
         let name = kept::name(&[&image.hash, &device, &format!("{} {recorded} {a:?}", o.seed)]);
-        if let Some((mut r, seconds, whose)) = store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&name) {
+        if let Some((mut r, seconds, whose)) = keep.store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&name) {
+            keep.count(1, 0);
             kept::put_back(d, &mut r.findings, &whose);
             return Ok((r, seconds));
         }
         let (r, seconds) = crew.judge(a, recorded)?;
-        store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
+        keep.store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
         Ok((r, seconds))
     };
     // What kills most is heard of at once, and reported in its place.

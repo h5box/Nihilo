@@ -8,8 +8,8 @@ use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
-use nihilo_lab::kept::{self, Kept};
-use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
+use nihilo_lab::kept::{self, Keep, Kept};
+use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, test_plan_kept};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, name_places, windows};
 use serde_json::json;
@@ -19,6 +19,26 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
+/// How many results of each kind did not have to be found again, and of how many.
+#[derive(Default)]
+pub struct Taken(Mutex<BTreeMap<&'static str, (usize, usize)>>);
+
+impl Taken {
+    pub fn add(&self, what: &'static str, (known, of): (usize, usize)) {
+        let mut all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let sum = all.entry(what).or_default();
+        *sum = (sum.0 + known, sum.1 + of);
+    }
+
+    /// `taken over from earlier runs: 3 of 8 scenarios, 12 of 40 attacks`, a line, or nothing.
+    pub fn told(&self) -> String {
+        let all = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let some: Vec<String> =
+            all.iter().filter(|(_, (known, _))| *known > 0).map(|(what, (known, of))| format!("{known} of {of} {what}")).collect();
+        if some.is_empty() { String::new() } else { format!("taken over from earlier runs: {}\n", some.join(", ")) }
+    }
+}
+
 /// A device that `check` has nothing against.
 pub struct Sound {
     pub project: Project,
@@ -27,6 +47,8 @@ pub struct Sound {
     pub assemblies: Vec<AssemblySpec>,
     /// Warnings.
     pub diags: Diags,
+    /// What earlier commands had found out already.
+    pub taken: Taken,
     sources: BTreeMap<String, String>,
 }
 
@@ -43,6 +65,7 @@ pub fn running(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
 }
 
 fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>, Diags> {
+    kept::room()?;
     let mut project = ctx.project()?;
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
@@ -69,7 +92,7 @@ fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, solids, assemblies: compiled.assemblies, diags, sources }))
+    Ok(Ok(Sound { project, design, solids, assemblies: compiled.assemblies, diags, taken: Taken::default(), sources }))
 }
 
 impl Sound {
@@ -168,10 +191,13 @@ pub fn played(
         }
     }
     let new: Vec<usize> = (0..scenarios.len()).filter(|&i| all[i].is_none()).collect();
+    s.taken.add("scenarios", (kept.len(), scenarios.len()));
+    // At once: whoever is interrupted goes on there.
+    let keep = |i: usize, r: &SimReport| store.put_run(&names[new[i]], r);
     let fresh = if new.is_empty() {
         Vec::new()
     } else {
-        match play(image, &s.design, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, w) {
+        match play(image, &s.design, &new.iter().map(|&i| scenarios[i]).collect::<Vec<_>>(), fidelity, o, keep, w) {
             Ok(fresh) => fresh,
             Err(diags) => {
                 found.extend(diags);
@@ -179,12 +205,9 @@ pub fn played(
             }
         }
     };
-    for (i, r) in new.into_iter().zip(fresh) {
+    for (&i, r) in new.iter().zip(fresh) {
         match r {
-            Ok(r) => {
-                store.put_run(&names[i], &r);
-                all[i] = Some(r);
-            }
+            Ok(r) => all[i] = Some(r),
             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
         }
     }
@@ -259,9 +282,13 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     let name = kept::name(&[&image.hash, &kept::device(&kept::circuit(d)), &format!("{o:?}")]);
     if let Some((mut r, whose)) = store.get::<(RedteamReport, Vec<Vec<Option<PartId>>>)>(&name) {
         r.attacks.iter_mut().zip(whose).for_each(|(a, whose)| kept::put_back(d, &mut a.findings, &whose));
+        s.taken.add("attacks", (r.attacks.len(), r.attacks.len()));
         return Ok(r);
     }
-    let r = redteam_kept(&s.project, d, o, &Kept::new(&s.project, "attacks"), w)?;
+    let each = Kept::new(&s.project, "attacks");
+    let keep = Keep::new(&each, String::new());
+    let r = redteam_kept(&s.project, d, o, &keep, w)?;
+    s.taken.add("attacks", keep.taken());
     let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
     store.put(&name, &(&r, whose));
     Ok(r)
@@ -299,7 +326,7 @@ pub fn currents_of(p: &Project) -> Option<Shown> {
 }
 
 /// The layout of the device with room for what the runs have shown, unless it was made before.
-pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, w: &mut Watch) -> Result<Layout, Diags> {
+pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, taken: &Taken, w: &mut Watch) -> Result<Layout, Diags> {
     let store = Kept::new(p, "layout");
     let d = Design {
         scenarios: Vec::new(),
@@ -311,7 +338,9 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         ..design.clone()
     };
     let name = kept::name(&[&kept::device(&d), &format!("{o:?} {shown:?}")]);
-    if let Some(l) = store.get(&name) {
+    let known = store.get(&name);
+    taken.add("boards laid out", (known.is_some().into(), 1));
+    if let Some(l) = known {
         return Ok(l);
     }
     w.say("placing and routing the board");
@@ -326,9 +355,13 @@ pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Wat
     let name = tested(s, image, l, f, &TestPlan::default());
     if let Some((mut plan, whose)) = store.get::<(TestPlan, Vec<Option<PartId>>)>(&name) {
         kept::put_back(d, &mut plan.notes, &whose);
+        s.taken.add("test plans", (1, 1));
         return Ok(plan);
     }
-    let plan = test_plan(&s.project, d, l, f, w)?;
+    let each = Kept::new(&s.project, "boards");
+    let keep = Keep::new(&each, name.clone());
+    let plan = test_plan_kept(&s.project, d, l, f, &keep, w)?;
+    s.taken.add("boards in the test", keep.taken());
     store.put(&name, &(&plan, kept::whose(d, &plan.notes)));
     Ok(plan)
 }
@@ -346,7 +379,10 @@ pub fn covered(s: &Sound, image: &Image, l: &Layout, plan: &TestPlan, f: &[Firmw
     if let Some(c) = store.get(&name) {
         return Ok(c);
     }
-    let c = coverage(&s.project, &s.design, l, plan, f, w)?;
+    let each = Kept::new(&s.project, "boards");
+    let keep = Keep::new(&each, name.clone());
+    let c = coverage_kept(&s.project, &s.design, l, plan, f, &keep, w)?;
+    s.taken.add("boards in the test", keep.taken());
     store.put(&name, &c);
     Ok(c)
 }
@@ -462,6 +498,7 @@ mod tests {
                 solids: Vec::new(),
                 assemblies: Vec::new(),
                 diags: Diags(said.into()),
+                taken: Taken::default(),
                 sources: BTreeMap::new(),
             };
             s.answered(runs, on_board);

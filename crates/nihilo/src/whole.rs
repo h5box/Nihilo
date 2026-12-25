@@ -7,7 +7,7 @@ use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
 use crate::pieces::{self, Placed};
 use crate::sim::together;
-use crate::stages::{currents_of, laid_out, sound};
+use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::{Context, Done, Outcome, frame, solids};
@@ -328,7 +328,7 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
                 shown_by(d, &k.runs)
             }
         };
-        let l = laid_out(&used.project, d, &shown, &options.layout(), &mut inner.watch())?;
+        let l = laid_out(&used.project, d, &shown, &options.layout(), &Taken::default(), &mut inner.watch())?;
         let (solids, _) = solids::made(&used.compiled.solids, &used.project);
         let case = enclosure(d, &l)?;
         let there = Placed { design: d, layout: &l, enclosure: case.as_ref() };

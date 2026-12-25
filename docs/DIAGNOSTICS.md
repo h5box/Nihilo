@@ -2734,3 +2734,10 @@ second, so the scenarios have to ask for things in the order of the record. A li
 stands for anything, and `1%` of what the real device says, `10` for so much more or less, or `ignore`;
 what stands behind `#` is the reason. Later lines count more than earlier ones. It is a warning if a line is for a
 name that nobody says.
+
+### T015 - The size of the cache cannot be read
+
+`NIHILO_CACHE_MB` says how many megabytes the results of earlier commands may take below
+`build/cache`: a whole number, `NIHILO_CACHE_MB=4096`. Without it they get 1024. What was not used
+for longest goes first, whatever it is, but never what the command that runs has used or made: a
+large device can take more than that while a command works, and the next command clears it up.
