@@ -326,8 +326,8 @@ fn a_heater_without_a_watchdog() {
         .replace("s.volts 3.3V\n", "s.volts 3.3V\n    at 0ms set big.volts 12V\n")
         .replace("for 50ms", "for 1s")
         .replace("    at 20ms press sw for 10ms\n", "");
-    let found = |start: &str, amps: bool| {
-        let mut p = fake::project(&source);
+    let found_in = |source: &str, start: &str, amps: bool| {
+        let mut p = fake::project(source);
         p.manifest.device.firmware = vec!["main.c".into()];
         let main = format!(
             "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_init();\n{start}\nhal_pin_mode(BOARD_HEAT, HAL_OUT);\nhal_pin_write(BOARD_HEAT, {amps});\nfor (;;) {{\nhal_sleep_ms(5);\nhal_watchdog_feed();\n}}\n}}\n"
@@ -339,11 +339,21 @@ fn a_heater_without_a_watchdog() {
         let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
         findings(&d, &[r]).0.into_iter().map(|x| format!("{}: {}", x.code, x.message)).filter(|x| x.starts_with("S018")).collect::<Vec<_>>()
     };
+    let found = |start: &str, amps: bool| found_in(&source, start, amps);
     let bare = found("", true);
     assert!(bare.len() == 1 && bare[0].starts_with("S018: no watchdog runs, and `q` switches 53"), "{bare:?}");
     assert_eq!(found("hal_watchdog_start(100);", true), [""; 0]);
     // As long as nothing gets warm there is nothing to end.
     assert_eq!(found("", false), [""; 0]);
+    // 120 mA heat nothing. With a diode across the load they pull a coil: a valve, and water runs until somebody comes.
+    let small = source.replace("Res(22ohm)", "Res(100ohm)");
+    assert_eq!(found_in(&small, "", true), [""; 0]);
+    let valve = small.replace("transistor/ao3400a", "transistor/ao3400a, diode/schottky");
+    let valve = valve.replace("    q: Ao3400a\n", "    q: Ao3400a\n    HOT -- off: Schottky(1A, volts: 40V) -- P12\n");
+    let bare = found_in(&valve, "", true);
+    assert!(bare.len() == 1 && bare[0].starts_with("S018: no watchdog runs, and `q` switches 1"), "{bare:?}");
+    assert!(bare[0].contains(" through a coil: it goes on"), "{bare:?}");
+    assert_eq!(found_in(&valve, "", false), [""; 0]);
 }
 
 /// A chip on the minus of a cell: its limits count from its own ground.

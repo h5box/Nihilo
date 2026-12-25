@@ -461,6 +461,9 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
 /// The mean over a second from which on a switched current counts as one that heats something.
 const HEATS_AMPS: f64 = 0.5;
 
+/// And one through a coil: a small relay takes 20 mA, and what a valve or a lock lets pass has nothing to do with that.
+const PULLS_AMPS: f64 = 0.01;
+
 /// A device that moves or heats something, and no watchdog that ends it when the firmware hangs.
 fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let nodes = || runs.iter().flat_map(|r| &r.nodes);
@@ -496,6 +499,15 @@ fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
         let of = |n: &NodeReport| n.busy.iter().map(|b| b[id]).fold(n.parts[id].avg_amps, f64::max);
         nodes().map(of).fold(0.0, f64::max)
     };
+    // Nets from which a diode leads to a supply: it is there for the current of a coil that is switched off.
+    let elements = || d.parts.iter().flat_map(|p| p.elements.iter().map(move |e| (p, e)));
+    let net = |p: &Part, n: &Node| if let Node::Pin(i) = n { p.pins[*i] } else { None };
+    let coils: BTreeSet<NetId> = elements()
+        .filter(|(_, e)| e.kind == ElementKind::Diode)
+        .filter_map(|(p, e)| Some((net(p, &e.nodes[0])?, net(p, &e.nodes[1])?)))
+        .filter(|&(from, to)| d.nets[from].kind == NetKind::Signal && d.nets[to].kind == NetKind::Power)
+        .map(|(from, _)| from)
+        .collect();
     let does = |id: PartId, p: &Part| -> Option<String> {
         use ElementKind::*;
         let has = |kinds: &[ElementKind]| p.elements.iter().any(|e| kinds.contains(&e.kind));
@@ -506,11 +518,12 @@ fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
         if def.class == PartClass::Relay || has(&[Switch]) && has(&[Inductor]) && def.class == PartClass::Switch {
             return Some("switches a load".into());
         }
-        let gates = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp)).map(|e| &e.nodes[1]);
-        let mut gates = gates.filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+        let mut steered = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp));
+        let coil = steered.clone().any(|e| net(p, &e.nodes[0]).is_some_and(|n| coils.contains(&n)));
         let most = amps(id);
-        (def.class == PartClass::Transistor && most >= HEATS_AMPS && gates.any(ordered))
-            .then(|| format!("switches {}", format_si(most, Unit::Ampere)))
+        let counts = def.class == PartClass::Transistor && most >= if coil { PULLS_AMPS } else { HEATS_AMPS };
+        (counts && steered.any(|e| net(p, &e.nodes[1]).is_some_and(ordered)))
+            .then(|| format!("switches {}{}", format_si(most, Unit::Ampere), if coil { " through a coil" } else { "" }))
     };
     let Some((part, what)) = d.parts.iter().enumerate().find_map(|(id, p)| Some((p, does(id, p)?))) else { return };
     out.push(
