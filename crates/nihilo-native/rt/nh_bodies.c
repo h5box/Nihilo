@@ -422,7 +422,7 @@ static double answer(const row *r, double v, double *slope) {
 /* Force of a slip at the speeds v, and how it falls: slope[0] and slope[1] along the axes, slope[2]
  * across. */
 static void slip(const row *r, const double v[2], double force[2], double slope[3]) {
-    double fast = hypot(v[0], v[1]), size = r->up / (fast > NH_CREEP ? fast : NH_CREEP);
+    double fast = nh_hypot(v[0], v[1]), size = r->up / (fast > NH_CREEP ? fast : NH_CREEP);
     force[0] = -size * v[0], force[1] = -size * v[1];
     slope[0] = slope[1] = size, slope[2] = 0;
     if (fast > NH_CREEP) {
@@ -464,10 +464,10 @@ static bool settle(moment *n, const double diag[NH_DOFS], const double right[NH_
                         n->h[j][k] += hx * r->way[0][k] + hy * r->way[1][k];
                 }
                 /* While it slides the equations are bent: solved once the speed stays. */
-                double fast = hypot(at[0], at[1]);
+                double fast = nh_hypot(at[0], at[1]);
                 int now = fast > NH_CREEP;
                 same = same && now == on[i] &&
-                       (!now || hypot(at[0] - from[i][0], at[1] - from[i][1]) <= 1e-9 * fast + 1e-12);
+                       (!now || nh_hypot(at[0] - from[i][0], at[1] - from[i][1]) <= 1e-9 * fast + 1e-12);
                 on[i] = now;
                 continue;
             }

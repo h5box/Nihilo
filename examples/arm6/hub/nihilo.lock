@@ -76,6 +76,10 @@ sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 version = "1.1.0"
 sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
+[packages."firmware/arm-weight"]
+version = "1.0.0"
+sha256 = "2a1dc0d35cd6ed2750f165225a3932a704a7a426fb6503e560ecaa683b8f71ea"
+
 [packages."firmware/foc"]
 version = "1.0.0"
 sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
@@ -86,7 +90,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "bf197942d06690642b5b7148e5a5d7d37682ca4da605fb11ba37f4d4968dc6f2"
+sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -102,7 +106,7 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "16f71ddb05880865bca8172a0a96f6ad18657f6852f4da030959141b56e8b24e"
+sha256 = "3ddaec360566f3760008987109c6f8b8110aabbe2ccd4c5448ca774aaefb27b0"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"

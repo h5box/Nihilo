@@ -11,7 +11,7 @@ use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, test_plan_kept};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
+use nihilo_native::{Firmware, Image, Overload, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -225,7 +225,8 @@ const ALIKE: f64 = 0.10;
 pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Result<Diags, Diags> {
     let taken = |r: &SimReport| r.nodes.iter().map(|n| n.supply.second_amps.max(n.supply.avg_amps)).sum::<f64>();
     let busiest = runs.iter().max_by(|a, b| taken(a).total_cmp(&taken(b)));
-    let Some(sc) = busiest.and_then(|r| s.design.scenarios.iter().find(|sc| sc.name == r.scenario)) else { return Ok(Diags::default()) };
+    let of = |r: &SimReport| s.design.scenarios.iter().find(|sc| sc.name == r.scenario);
+    let Some((run, sc)) = busiest.and_then(|r| Some((r, of(r)?))) else { return Ok(Diags::default()) };
     let store = Kept::new(&s.project, "means");
     let name = kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc))]);
     let found: Vec<Window> = match store.get(&name) {
@@ -239,7 +240,37 @@ pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Res
             found
         }
     };
-    Ok(Diags(found.iter().filter_map(|w| compared(&s.design, w)).collect()))
+    let mut out = Diags(found.iter().filter_map(|w| compared(&s.design, w)).collect());
+    out.extend(burnt(&s.design, &found, run));
+    Ok(out)
+}
+
+/// What pulses do to parts that their mean does not show, each once, where it was worst.
+fn burnt(d: &Design, found: &[Window], run: &SimReport) -> Diags {
+    let mut worst: Vec<(&Window, Overload)> = Vec::new();
+    for w in found {
+        for o in w.beyond(d, run) {
+            match worst.iter_mut().find(|(_, x)| x.subject == o.subject && x.what == o.what) {
+                Some(x) if x.1.value.abs() >= o.value.abs() => {}
+                Some(x) => *x = (w, o),
+                None => worst.push((w, o)),
+            }
+        }
+    }
+    let said = |(w, o): (&Window, Overload)| {
+        let from = format_si(w.at, Unit::Second);
+        let text = format!(
+            "{} (in `{}` from {from} on, computed pulse by pulse; the mean of the pulses does not show it)",
+            o.message(),
+            w.scenario
+        );
+        Diag::error("S003", text)
+            .at_opt(d.parts[o.part].origin.as_ref())
+            .help(format!("`nihilo sim {} --exact` computes every pulse of the whole scenario; choose a part that bears more", w.scenario))
+            .about(o.subject)
+            .data(json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": w.scenario, "at": w.at }))
+    };
+    Diags(worst.into_iter().map(said).collect())
 }
 
 fn compared(d: &Design, w: &Window) -> Option<Diag> {

@@ -28,6 +28,6 @@ fourteen of them. So it tests merges, and every branch is tested where it is wri
        git grep -nE '^(<{7}|>{7}) '                                    # prints nothing
        grep -oE '^### [A-Z][0-9]{3}' docs/DIAGNOSTICS.md | sort | uniq -d    # prints nothing
 
-4. Pushes to `claude/nihilo-campaigns`, where GitHub runs everything; nobody else tests a part of it again. A second push stops the first test.
+4. Pushes to the main line `claude/trusting-ride-beymu0`, where GitHub runs everything; nobody else tests a part of it again. A second push stops the first test.
 5. Sends what is red to its owner, with the name of the test and the first ten lines of the panic, or takes the piece out again. Only a green state goes on
-   to `claude/trusting-ride-beymu0` and `main`.
+   to `main`, and there the program is built and tried on all four systems (`platforms.yml`, two to three hours).

@@ -63,8 +63,24 @@ static inline double nh_log(double x) {
 }
 
 double nh_atan(double x);
+/* The angle of a point, -pi to pi; 0 for the origin. */
+double nh_atan2(double y, double x);
+double nh_asin(double x);
+/* Of radians, good to 1e-15 as a number, not of what is left near a root. */
+double nh_sin(double x);
+double nh_cos(double x);
 /* Sine of a whole turn: nh_sin_turns(0.25) = 1. */
 double nh_sin_turns(double turns);
+
+/* Whole powers to 64 by products. Of other ones the base has to be above 0, else it is 0. */
+double nh_pow(double base, double power);
+double nh_log2(double x);
+double nh_log10(double x);
+
+/* A length: for sizes from 1e-150 to 1e150. The square root is exact to the last bit on every processor. */
+static inline double nh_hypot(double x, double y) {
+    return sqrt(x * x + y * y);
+}
 
 /* ln(1 + e^u), and its slope 1 / (1 + e^-u). */
 static inline double nh_softplus(double u, double *slope) {

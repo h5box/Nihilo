@@ -14,6 +14,7 @@
  *
  * Left out: inductance that differs along and across the magnets, teeth that saturate one by one,
  * heat from the iron beside the inductors. */
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -51,12 +52,12 @@ static void heat(nh_part *p, pmsm *m) {
     for (int k = 0; k < 3; k++) {
         double w = m->joules[k] / seconds;
         /* A phase alone has a third of the way out. */
-        m->warm[k] += (3 * winding * w - m->warm[k]) * (1 - exp(-seconds / fast));
+        m->warm[k] += (3 * winding * w - m->warm[k]) * (1 - nh_exp(-seconds / fast));
         m->joules[k] = 0;
         watts += w;
     }
     m->rubbed = 0;
-    m->iron += (watts * k_w - m->iron) * (1 - exp(-seconds / slow));
+    m->iron += (watts * k_w - m->iron) * (1 - nh_exp(-seconds / slow));
     for (int k = 0; k < 3; k++) {
         double c = celsius(p, m, k);
         hottest = fmax(hottest, c);
@@ -71,7 +72,7 @@ static void heat(nh_part *p, pmsm *m) {
     if (fabs(iron - m->told) > 0.05) {
         m->told = iron;
         nh_tune(p, ELEM_NTC_OHMS,
-                nh_param(p, PARAM_NTC_OHMS) * exp(nh_param(p, PARAM_NTC_BETA) * (1 / (iron + 273.15) - 1 / 298.15)));
+                nh_param(p, PARAM_NTC_OHMS) * nh_exp(nh_param(p, PARAM_NTC_BETA) * (1 / (iron + 273.15) - 1 / 298.15)));
     }
 }
 
@@ -80,7 +81,7 @@ static double full(nh_part *p, double amps) {
     double from = nh_param(p, PARAM_LINEAR_AMPS), kt = nh_param(p, PARAM_KT);
     if (!(from > 0) || amps <= from)
         return 1;
-    double torque = from * kt + nh_param(p, PARAM_SOFT_NM) * log2(1 + (amps - from) * nh_param(p, PARAM_SOFT_PER_A));
+    double torque = from * kt + nh_param(p, PARAM_SOFT_NM) * nh_log2(1 + (amps - from) * nh_param(p, PARAM_SOFT_PER_A));
     return torque / (amps * kt);
 }
 
@@ -94,15 +95,15 @@ static void wake(nh_part *p, void *state) {
     double torque = 0, amps[3], along = 0, across = 0;
     for (int k = 0; k < 3; k++) {
         amps[k] = nh_amps(p, WINDING[k]);
-        torque -= flux * amps[k] * sin(poles * angle - k * TURN / 3);
-        along += amps[k] * cos(k * TURN / 3) * 2 / 3;
-        across += amps[k] * sin(k * TURN / 3) * 2 / 3;
+        torque -= flux * amps[k] * nh_sin(poles * angle - k * TURN / 3);
+        along += amps[k] * nh_cos(k * TURN / 3) * 2 / 3;
+        across += amps[k] * nh_sin(k * TURN / 3) * 2 / 3;
         double ohms = nh_param(p, PARAM_OHMS) * (1 + COPPER * (celsius(p, m, k) - 25));
         m->joules[k] += amps[k] * amps[k] * ohms * seconds;
     }
-    double flows = hypot(along, across);
+    double flows = nh_hypot(along, across);
     torque *= full(p, flows);
-    torque += nh_param(p, PARAM_COGGING) * sin(nh_param(p, PARAM_COGS) * angle);
+    torque += nh_param(p, PARAM_COGGING) * nh_sin(nh_param(p, PARAM_COGS) * angle);
     nh_torque(p, PIN_SHAFT, torque);
     m->rubbed += (nh_param(p, PARAM_DRAG) + nh_param(p, PARAM_DRAG_SPEED) * fabs(speed)) * fabs(angle - m->angle);
     m->angle = angle;
@@ -115,7 +116,7 @@ static void wake(nh_part *p, void *state) {
     /* In the middle of the time for which it holds. */
     double middle = poles * (angle + speed * (double)next / NH_S / 2);
     for (int k = 0; k < 3; k++)
-        nh_tune(p, INDUCED[k], -flux * speed * sin(middle - k * TURN / 3));
+        nh_tune(p, INDUCED[k], -flux * speed * nh_sin(middle - k * TURN / 3));
     nh_wake_at(p, nh_now(p) + next);
 }
 

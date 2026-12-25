@@ -9,6 +9,7 @@
  * A4988 says so, and in the DRV8825 the gates of the upper transistors have no other source. */
 #include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
+#include "nh_math.h"
 #include "winding.h"
 
 enum { TURN = 128, HOME = 16 };
@@ -44,7 +45,7 @@ static unsigned rests(nh_part *p, const chip *s) {
 static void aim(chip *s) {
     for (int i = 0; i < 2; i++) {
         double angle = 2 * 3.14159265358979 * s->at / TURN;
-        double share = round((i ? sin(angle) : cos(angle)) / GRAIN) * GRAIN;
+        double share = round((i ? nh_sin(angle) : nh_cos(angle)) / GRAIN) * GRAIN;
         s->falls[i] = fabs(share) < fabs(s->target[i]);
         s->target[i] = share;
     }

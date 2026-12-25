@@ -4,7 +4,7 @@
         their package, "orders": [[s, [deg ..] or null for `rest`] ..], "loose": [s, [joint ..]] or null}
 
 The bodies are MuJoCo's. No board, no firmware and no bus is in it: a brushless joint is the law that it is told to follow,
-120 Nm/rad and 3 Nm s/rad about the way of the hub, with the friction that the package of the motor says and the efficiency of its gear. A
+120 Nm/rad and 3 Nm s/rad about the way of the hub and ahead of them what the arm weighs, with the friction that the package of the motor says and the efficiency of its gear. A
 servo of the wrist with its friction is that of BAM (https://github.com/Rhoban/bam, Apache-2.0), from their package. The way itself is computed by
 `firmware/motion`, as in the hub: it is what both are asked to do.
 """
@@ -116,7 +116,7 @@ class Arm:
     def step(self, t, hub, loose):
         place, speed = hub.wants(t)
         d, tick = self.data, int((t + STEP / 2) / SERVO_SECONDS)
-        torque = KP * (place - d.qpos)[DRIVES] + KD * (speed - d.qvel)[DRIVES]
+        torque = self.weight(d.qpos)[DRIVES] + KP * (place - d.qpos)[DRIVES] + KD * (speed - d.qvel)[DRIVES]
         d.qfrc_applied[DRIVES] = torque = np.where(loose[DRIVES], 0, np.clip(torque, -MOST, MOST))
         # What comes through the teeth to the side of the motor, from the step before.
         turning = d.qvel[DRIVES]
@@ -129,6 +129,12 @@ class Arm:
         self.servo.torque_enable = not loose[WRIST].any()
         self.servo.update()
         mujoco.mj_step(self.model, d)
+
+    def weight(self, q):
+        """What holds the arm at rest there, Nm: as MuJoCo knows its masses, not as the hub does."""
+        self.there.qpos[:], self.there.qvel[:] = q, 0
+        mujoco.mj_forward(self.model, self.there)
+        return self.there.qfrc_bias.copy()
 
     def hand(self, q):
         """The end of the arm, 60.2 mm behind the last axis but one, in mm."""

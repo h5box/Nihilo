@@ -18,28 +18,24 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 1. **A brake that needs no current.** With shorted phases the hand comes down with 0.3 m/s and 0.02 J, not with 4 m/s and 4 J: a relay on each joint's board,
    or the three lower gates on a stored charge. [OLD/accept-c/README.md, H1, and `mine/dampfall.py` beside it]
-2. **An arm that stops because somebody is in its way lets go.** Today only the joint that noticed does; the shoulder presses on with 7.8 Nm. The cure is
-   written, but with it the shoulder sinks with 2.7 degrees a second, and 1 is promised: first `blocked` has to be green. With it come two scenarios that
-   show it, and the words "Stopped is not let go" leave both pages of the arm and docs/LIMITS.md. [[first-train.md](first-train.md), 6;
-   [dynamics/caught-and-finger.nhl](dynamics/caught-and-finger.nhl)]
-3. **The wrist after the button.** The capacitors of the joints feed its 12 V on. The hub alone is below 4 V after 0.3 s; for the whole arm nobody has
+2. **The wrist after the button.** The capacitors of the joints feed its 12 V on. The hub alone is below 4 V after 0.3 s; for the whole arm nobody has
    computed it, and two circuits that were tried for it do not pass `check`. After any change of the hub's circuit ask the whole arm again: `nihilo -C
    examples/arm6 check`, ten minutes, J021 three times. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
-4. **A second contact in the button, read by the hub.** Two wires of its cable that touch stop nothing, and nobody notices. [examples/arm6/hub/README.md, "What
+3. **A second contact in the button, read by the hub.** Two wires of its cable that touch stop nothing, and nobody notices. [examples/arm6/hub/README.md, "What
    still goes wrong"]
-5. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
+4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
    second encoder behind the gear would know it. [examples/arm6/hub/README.md, "Starting and stopping", 7]
-6. **The weight.** The shoulder stands 1.0 to 1.4 degrees too low, 2.2 with 0.5 kg. `joint_group.h` has `feed` for it, and hub.c does not write it.
-   [OLD/accept-c/README.md, K2]
-7. **How exact the hand is.** The play of the gears, 0.5 degrees in each drive, and their give stand in no number of `sim` and `motion`.
+5. **How exact the hand is.** The play of the gears, 0.5 degrees in each drive, and their give stand in no number of `sim` and `motion`.
    [examples/arm6/README.md, "What is not modelled"]
-8. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors
+6. **A rod to the elbow.** Of the 2.9 Nm that hold the arm stretched out 2.1 are the link with the elbow's drive. With that drive at the shoulder the same motors
    hold about 0.5 kg for long, not 0.03: by hand. It takes a closed chain of links. [`nihilo -C examples/arm6 motion`; docs/LIMITS.md, "What a source cannot say"]
 
 ## 3. From an arm to something that walks
 
 1. **A machine without a fixed base.** The bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The first small
    step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
+   After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
+   learned from outside and feels what the sensors feel, and free forms for the shells.
 2. **Speed.** A second of the arm takes some 200 s of one core, so nobody has played ten minutes of work, in which motors get warm. Steps of their own length
    for units on one supply wait in first-train.md, 2: six joints in 35 s instead of 70. `nihilo fit` finds a joint without circuit and firmware
    (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]

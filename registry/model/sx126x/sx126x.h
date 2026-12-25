@@ -34,6 +34,7 @@
 
 #include "model/lora/lora.h"
 #include "model/spi/spi.h"
+#include "nh_math.h"
 
 static double sx_antenna(nh_part *p, bool sends);
 
@@ -327,7 +328,7 @@ static void sx_listen(nh_part *p, sx_chip *c) {
 }
 static void sx_loudness(nh_part *p, sx_chip *c, const lora_frame *f) {
     double dbm = lora_rssi(f, LORA_BESIDE) - sx_antenna(p, false), noise = lora_noise(f->bandwidth);
-    double snr = dbm - noise, both = 10 * log10(pow(10, dbm / 10) + pow(10, noise / 10));
+    double snr = dbm - noise, both = 10 * nh_log10(nh_pow(10, dbm / 10) + nh_pow(10, noise / 10));
     c->rssi = (uint8_t)lround(fmin(fmax(-2 * both, 0), 255));
     c->signal = (uint8_t)lround(fmin(fmax(-2 * dbm, 0), 255));
     /* What it reports ends somewhere above 10 dB. Estimate. */

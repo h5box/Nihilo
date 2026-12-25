@@ -2,6 +2,7 @@
  *
  * The winding is a circuit element, which also turns the shaft. Here are the weight of the rotor and what holds it: at
  * rest the friction that the lowest voltage for a start tells, and while it turns what the swinging weight takes. */
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -31,7 +32,7 @@ static void hold(nh_part *p, vibration *m) {
 
 static void wake(nh_part *p, void *state) {
     vibration *m = state;
-    m->amps += (nh_amps(p, ELEMENT_TURNS) - m->amps) * (1 - exp(-(double)STEP / NH_S / SMOOTH));
+    m->amps += (nh_amps(p, ELEMENT_TURNS) - m->amps) * (1 - nh_exp(-(double)STEP / NH_S / SMOOTH));
     hold(p, m);
     nh_wake_at(p, nh_now(p) + STEP);
 }

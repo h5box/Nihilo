@@ -7,6 +7,7 @@
 #ifndef MAGNET_H
 #define MAGNET_H
 
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -75,8 +76,8 @@ static inline double magnet_noise(magnet *m) {
  * turn, that of a magnet beside the axis after a whole one. */
 static inline double magnet_seen(nh_part *p, const magnet *m, double lag, double limit, double slope) {
     double real = magnet_angle(p, m) - magnet_speed(p, m) * lag;
-    double error = limit * nh_stimulus(p, STIM_LINEARITY) * sin(2 * TURN * real) +
-                   slope * 1e3 * nh_stimulus(p, STIM_OFFSET) * sin(TURN * real);
+    double error = limit * nh_stimulus(p, STIM_LINEARITY) * nh_sin(2 * TURN * real) +
+                   slope * 1e3 * nh_stimulus(p, STIM_OFFSET) * nh_sin(TURN * real);
     return real + error / 360;
 }
 
