@@ -28,7 +28,7 @@ part Lmr14050 {
     need decoupling VIN 4.7uF within 5mm
     need decoupling BOOT to SW 100nF within 5mm
     model {
-        bridge stage VIN HALF FOOT hertz 300kHz ron_high 90mohm ron_low 25mohm vf 3V on 0
+        bridge stage VIN HALF FOOT hertz 300kHz ron_high 90mohm ron_low 25mohm vf 4V on 0
         // The diode on the board, for `fast`.
         supply catch GND FOOT volts 0.42V ohms 1mohm
         // Part of the switch: what flows through it is the current of the coil.
