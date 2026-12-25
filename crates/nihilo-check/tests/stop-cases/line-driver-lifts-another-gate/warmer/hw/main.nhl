@@ -1,0 +1,22 @@
+use passive
+use sounder/sfn-1407
+use switch/np2-bs542
+use transistor/mosfet
+use world/adapter
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net V33 3.3V
+    harness { bench: Adapter(3.3V, 1A); bench.P -- V33; bench.N -- GND }
+    uart: Max3232; uart.VCC -- V33; uart.GND -- GND
+    uart."C1+" -- c1: Cap(100nF) -- uart."C1-"; uart."C2+" -- c2: Cap(100nF) -- uart."C2-"
+    uart.DIN1 -- GND; uart.DIN2 -- GND; uart.RIN1 -- GND; uart.RIN2 -- GND
+    uart.VN -- c3: Cap(100nF) -- GND; uart.VP -- c4: Cap(100nF) -- GND
+    net LINE
+    V33 -- knob: EmergencyStop -- LINE -- rd: Res(150k) -- GND
+    uart.VP -- ru: Res(47k) -- LINE
+    net HEAT 3.3V
+    sw: Si2302cds; sw.D -- V33; sw.G -- LINE; sw.S -- HEAT
+    HEAT -- plate: Res(1.5k) -- GND
+}

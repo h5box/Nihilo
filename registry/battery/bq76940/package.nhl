@@ -45,26 +45,28 @@ part Bq76940 {
     pin 21 NC5 no-connect
     pin 22 NC6 no-connect
     pin 23 NC7 no-connect
-    pin 24 VC15 analog absolute -0.3V..108V required
-    pin 25 VC14 analog absolute -0.3V..100.8V required
-    pin 26 VC13 analog absolute -0.3V..93.6V required
-    pin 27 VC12 analog absolute -0.3V..86.4V required
-    pin 28 VC11 analog absolute -0.3V..79.2V required
-    pin 29 VC10B analog absolute -0.3V..75.6V required
-    pin 30 VC10 analog absolute -0.3V..72V required
-    pin 31 VC9 analog absolute -0.3V..64.8V required
-    pin 32 VC8 analog absolute -0.3V..57.6V required
-    pin 33 VC7 analog absolute -0.3V..50.4V required
-    pin 34 VC6 analog absolute -0.3V..43.2V required
-    pin 35 VC5B analog absolute -0.3V..39.6V required
-    pin 36 VC5 analog absolute -0.3V..36V required
-    pin 37 VC4 analog absolute -0.3V..28.8V required
-    pin 38 VC3 analog absolute -0.3V..21.6V required
-    pin 39 VC2 analog absolute -0.3V..14.4V required
-    pin 40 VC1 analog absolute -0.3V..7.2V required
-    pin 41 VC0 analog absolute -0.3V..3.6V required
-    pin 42 SRP analog absolute -0.3V..3.6V required
-    pin 43 SRN analog absolute -0.3V..3.6V required
+    // One step of the converter that measures the cells.
+    pin 24 VC15 analog resolution 382uV absolute -0.3V..108V required
+    pin 25 VC14 analog resolution 382uV absolute -0.3V..100.8V required
+    pin 26 VC13 analog resolution 382uV absolute -0.3V..93.6V required
+    pin 27 VC12 analog resolution 382uV absolute -0.3V..86.4V required
+    pin 28 VC11 analog resolution 382uV absolute -0.3V..79.2V required
+    pin 29 VC10B analog resolution 382uV absolute -0.3V..75.6V required
+    pin 30 VC10 analog resolution 382uV absolute -0.3V..72V required
+    pin 31 VC9 analog resolution 382uV absolute -0.3V..64.8V required
+    pin 32 VC8 analog resolution 382uV absolute -0.3V..57.6V required
+    pin 33 VC7 analog resolution 382uV absolute -0.3V..50.4V required
+    pin 34 VC6 analog resolution 382uV absolute -0.3V..43.2V required
+    pin 35 VC5B analog resolution 382uV absolute -0.3V..39.6V required
+    pin 36 VC5 analog resolution 382uV absolute -0.3V..36V required
+    pin 37 VC4 analog resolution 382uV absolute -0.3V..28.8V required
+    pin 38 VC3 analog resolution 382uV absolute -0.3V..21.6V required
+    pin 39 VC2 analog resolution 382uV absolute -0.3V..14.4V required
+    pin 40 VC1 analog resolution 382uV absolute -0.3V..7.2V required
+    pin 41 VC0 analog resolution 382uV absolute -0.3V..3.6V required
+    // One step of the coulomb counter.
+    pin 42 SRP analog resolution 8.44uV absolute -0.3V..3.6V required
+    pin 43 SRN analog resolution 8.44uV absolute -0.3V..3.6V required
     pin 44 ALERT bidir supply REGOUT vih 1.5V vil 1V drive 500ohm max 1mA absolute -0.3V..3.6V
     // 0x10 to write, 0x11 to read.
     port i2c I2C { sda SDA; scl SCL; address 0x08; max 100kHz }

@@ -1,0 +1,19 @@
+use passive
+use relay/hf2150
+use switch/np2-bs542
+use world/adapter
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net HIGH 24V
+    harness { bench: Adapter(24V, 1A); bench.P -- HIGH; bench.N -- GND }
+    net COIL
+    HIGH -- knob: EmergencyStop -- COIL
+    // For a lamp that shows the contact.
+    HIGH -- glow: Res(82k) -- COIL
+    k: Hf2150; k.COIL1 -- COIL; k.COIL2 -- GND
+    net HEAT 24V
+    k.COM -- HIGH; k.NO -- HEAT
+    HEAT -- plate: Res(4.7k) -- GND
+}

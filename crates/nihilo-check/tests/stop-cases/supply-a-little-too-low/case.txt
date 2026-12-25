@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 2.2 V behind a diode of silicon are 1.6 V, and the datasheet of the buffer says nothing below 1.65 V

@@ -115,6 +115,7 @@ repository may be as far off.
 | data across two words | refused | one more | one more |
 | a single character until the program knows of it, 9600 Bd | 333 723 | 246 202 | 246 289 |
 | a reading of the ADC | 1604 | 1474 | 1473 |
+| latest moment at which a receiver may be joined to its pin after the start bit fell, 1 MBd and 115 200 Bd | 0 | 23 and 323 | 17 to 27 and 322 |
 | a word of 16 bits over SPI, 100 kHz and 1 MHz | 13 920 and 1512 | 14 948 and 1628 | 14 972 and 1652 |
 
 What was right from the start: the pages of the flash after a direct start, 40 to 200 bytes through a UART from 9600 Bd to 5 MBd,
@@ -147,8 +148,6 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **Pins.** One that nobody holds reads 2 to 5 % of the range on the chip, and 0 in the model. The converter reads 1 to 5 steps
   of 4095 at a pin driven low. Both pulls at once give half of the supply; the model reports a fault.
 - **SPI at 10 to 40 MHz** has up to 7 % longer pauses between words and blocks.
-- **A receiver that comes late.** Whoever switches the input of a UART to its pin within the first half of a start bit still gets the
-  character right on the chip. The model loses it, and wants an answer 16 cycles later than the chip does.
 - **I2C with its clock held low** is told of 4 % sooner in the model.
 - **USB.** This computer, with Windows 11, fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly
   at once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
@@ -190,6 +189,20 @@ questions was the same, byte for byte, and of one question asked a thousand time
 simulation, as long as 1 Mohm to 3.3 V stood for "nothing" at the two lines of I2C. With 1 Mohm to ground it is 20.0 ms there as well: the open lines rest low on the board, and each try
 to talk to the current monitor waits 5 ms for a clock that does not rise. An open pin has to be asked both ways; no simulation knows which of the two it is.
 At 50 questions a second, the pace of LeRobot, the question to the board itself was answered 0 of 50 times on the chip, 44 of 50 in the simulation with the lines low and 50 of 50 with them high.
+
+## The functions of the ROM
+
+`examples/truth/rom` calls some 140 functions of the ROM: strings, 64 bits, single and double precision, checksums, `setjmp()` and
+`ets_printf()`. Four rounds on the chip, 205 lines each, were alike (`rom-revision-0.4.txt`), and so are those of the model, but for up to 2 cycles in the times. Before, three things were wrong:
+
+- **The stack lay on variables of the ROM.** The image passed in the simulation and in Espressif's emulator, and hung on the chip after its first word.
+  Where the 64 bytes of the USB port are not free the ROM waits, and calls its own delay through a pointer in the last word of the RAM, the first that our stack wrote.
+  The stack of `hal.h` now begins below what the ROM keeps, 6 KiB lower, and the model says so if a program writes over that pointer.
+  The repaired image ran on the chip, four rounds from beginning to end; the record is of that one.
+- **`uart_tx_one_char()` sends to USB as well** while it sends to the serial port. The emulator, whose USB port nobody reads, could not show that.
+- **The cycles had been guessed**, from 85 % too few (a division of 32 bits, 442: the ROM divides bit by bit although the core can do it) to 146 % too many.
+  `memset()` of 1024 bytes takes 549 from a multiple of 16, and took 583 in an image where the place began 8 bytes behind one.
+  Copying is quick with `memcpy()` between whole words, 744 for 1024 bytes, but takes 8221 from an odd address, and `memmove()` always 9245.
 
 ## What was not asked
 

@@ -168,7 +168,7 @@ fn missing(d: &Design, r: &SimReport, sound: &SimReport) -> Option<Told> {
         Expectation::Color { .. } | Expectation::ColorThroughout { .. } => true,
         Expectation::Amps { part, .. } => !d.def(*part).on_board(),
         Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => felt(*net),
-        Expectation::Fault { .. } => false,
+        Expectation::Fault { .. } | Expectation::Temperature { .. } => false,
     };
     let kept = |c: &CheckResult| sound.checks.iter().any(|s| s.text == c.text && s.span == c.span && s.passed);
     let known = |c: &CheckResult| sc.expects.iter().any(|e| e.text == c.text && e.origin == c.span && perceived(&e.check));

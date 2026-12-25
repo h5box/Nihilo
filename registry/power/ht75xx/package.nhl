@@ -6,6 +6,7 @@ use passive
 // transistor is modelled as a resistor that lets the typical 100 mA (3.3 V) or 150 mA (5 V) through
 // at 2 V of drop; that is also taken for the limit, since the maker states none. Line regulation is
 // the largest that he allows, all else typical.
+// From output to input when the input collapses first: the body diode of a PMOS. The document says nothing: an estimate.
 
 part Ht7533 {
     class regulator
@@ -15,7 +16,7 @@ part Ht7533 {
     pin 3 VOUT power-out operating 3.201V..3.399V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 10uF within 6mm
-    model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm line 0.0066 }
+    model { ldo reg VIN VOUT GND VIN volts 3.3V dropout_ohms 20ohm limit 100mA iq 2.5uA out_ohms 0.5ohm line 0.0066; diode back VOUT VIN is 1e-12A rs 14ohm }
     // The document has no resistance from the chip to the tab, so heat is computed too high.
     rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction ..150C; ambient -40C..85C }
     source {
@@ -45,7 +46,7 @@ part Ht7550 {
     pin 3 VOUT power-out operating 4.85V..5.15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 10uF within 6mm
-    model { ldo reg VIN VOUT GND VIN volts 5V dropout_ohms 13ohm limit 150mA iq 2.5uA out_ohms 0.36ohm line 0.01 }
+    model { ldo reg VIN VOUT GND VIN volts 5V dropout_ohms 13ohm limit 150mA iq 2.5uA out_ohms 0.36ohm line 0.01; diode back VOUT VIN is 1e-12A rs 9ohm }
     // The document has no resistance from the chip to the tab, so heat is computed too high.
     rating { amps 100mA; watts 0.5W; theta-ja 200C/W; junction ..150C; ambient -40C..85C }
     source {

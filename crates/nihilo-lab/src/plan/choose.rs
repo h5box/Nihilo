@@ -4,7 +4,13 @@ use super::draft::Candidate;
 
 /// What a test of one board may cost, in seconds, putting it in and taking it
 /// out included.
-pub const BUDGET: f64 = 55.0;
+pub const BUDGET: f64 = 70.0;
+
+/// More than that a test may cost only for steps that find at least so many faults a second which no
+/// other one finds: two for a reading of the meter.
+const WORTH: f64 = 0.5;
+/// And no more than this, in seconds.
+pub const LONGEST: f64 = 180.0;
 
 /// Steps of a plan, and what became of the rest.
 #[derive(Debug, Default, PartialEq)]
@@ -17,8 +23,8 @@ pub struct Choice {
 
 /// `finds[step]` has a bit for every fault that the step finds. The fewest
 /// seconds that find everything there is to find, as far as a greedy search
-/// gets, and no more than `budget`.
-pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64) -> Choice {
+/// gets, no more than `budget` unless they are [`WORTH`] it, and never more than `longest`.
+pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64, longest: f64) -> Choice {
     let faults = finds.first().map_or(0, Vec::len);
     let mut chosen: Vec<bool> = all.iter().map(|c| c.needed).collect();
     let total = |chosen: &[bool]| (0..all.len()).filter(|s| chosen[*s]).map(|s| all[s].seconds).sum::<f64>();
@@ -27,18 +33,19 @@ pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64) -> Choice {
         (0..faults).filter(|f| extra.iter().any(|s| finds[*s][*f]) && !known(*f)).count()
     };
     // Takes what is worth its time, as long as there is time, and tells whether it took any.
-    let take = |chosen: &mut [bool], budget: f64| {
+    let take = |chosen: &mut [bool], budget: f64, longest: f64| {
         let before = total(chosen);
         loop {
-            let left = budget - total(chosen);
-            let offers = (0..all.len()).filter(|s| !chosen[*s]).map(|s| {
+            let now = total(chosen);
+            let offers = (0..all.len()).filter(|s| !chosen[*s] && all[*s].reached).map(|s| {
                 let extra = with_what_it_needs(all, s, chosen);
                 let cost: f64 = extra.iter().map(|s| all[*s].seconds).sum();
                 (gain(chosen, &extra), cost, extra)
             });
             let worth = |offer: &(usize, f64, Vec<usize>)| offer.0 as f64 / offer.1.max(0.1);
             // The first of equals.
-            let best = offers.filter(|o| o.0 > 0 && o.1 <= left).fold(None, |best: Option<(usize, f64, Vec<usize>)>, o| match best {
+            let fits = |o: &(usize, f64, Vec<usize>)| now + o.1 <= budget || (now + o.1 <= longest && worth(o) >= WORTH);
+            let best = offers.filter(|o| o.0 > 0 && fits(o)).fold(None, |best: Option<(usize, f64, Vec<usize>)>, o| match best {
                 Some(b) if worth(&b) >= worth(&o) => Some(b),
                 _ => Some(o),
             });
@@ -46,7 +53,7 @@ pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64) -> Choice {
             extra.iter().for_each(|s| chosen[*s] = true);
         }
     };
-    take(&mut chosen, f64::INFINITY);
+    take(&mut chosen, f64::INFINITY, f64::INFINITY);
     prune(all, finds, &mut chosen);
     let mut dropped = Vec::new();
     while total(&chosen) > budget {
@@ -56,12 +63,15 @@ pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64) -> Choice {
         else {
             break;
         };
+        if total(&chosen) <= longest && only_by(finds, &chosen, step) as f64 >= WORTH * all[step].seconds {
+            break;
+        }
         chosen[step] = false;
         dropped.push(step);
         prune(all, finds, &mut chosen);
     }
     // What had to go may leave enough time for something shorter that finds a part of the same.
-    while take(&mut chosen, budget) {
+    while take(&mut chosen, budget, longest) {
         prune(all, finds, &mut chosen);
     }
     let missed = |s: usize| gain(&chosen, &with_what_it_needs(all, s, &chosen));
@@ -78,13 +88,13 @@ pub fn choose(all: &[Candidate], finds: &[Vec<bool>], budget: f64) -> Choice {
 pub fn in_rounds<E>(
     all: &[Candidate],
     mut known: Vec<Vec<bool>>,
-    budget: f64,
+    (budget, longest): (f64, f64),
     boards: &[Vec<usize>],
     mut try_all: impl FnMut(&[bool]) -> Result<Vec<Vec<bool>>, E>,
 ) -> Result<Choice, E> {
     let mut tried = vec![known.len() == all.len(); boards.len()];
     loop {
-        let choice = choose(&all[..known.len()], &known, budget);
+        let choice = choose(&all[..known.len()], &known, budget, longest);
         let escapes = |fault: &usize| choice.steps.iter().all(|s| !known[*s][*fault]);
         let next: Vec<bool> = boards.iter().zip(&tried).map(|(faults, tried)| !tried && faults.iter().any(escapes)).collect();
         if !next.contains(&true) {
@@ -148,6 +158,7 @@ mod tests {
             acts: Vec::new(),
             signs: Vec::new(),
             line: None,
+            reached: true,
         }
     }
 
@@ -161,9 +172,9 @@ mod tests {
             [step(5.0, true, None), step(4.0, false, None), step(4.0, false, None), step(1.0, false, None), step(4.0, false, Some(3))];
         let finds = ["100000", "011100", "001000", "000000", "000010"].map(bits);
         // The third finds nothing new, the fifth needs the fourth, the last fault escapes.
-        assert_eq!(choose(&all, &finds, 60.0).steps, [0, 1, 3, 4]);
+        assert_eq!(choose(&all, &finds, 60.0, 60.0).steps, [0, 1, 3, 4]);
         // Without time for all of it the poorest goes, with what only it needs.
-        let tight = choose(&all, &finds, 10.0);
+        let tight = choose(&all, &finds, 10.0, 10.0);
         assert_eq!((tight.steps, tight.dropped), (vec![0, 1], vec![(4, 1)]));
     }
 
@@ -173,11 +184,26 @@ mod tests {
     fn time_that_is_left_goes_to_something_shorter() {
         let all = [step(5.0, true, None), step(4.0, false, None), step(2.5, false, None), step(4.0, false, None)];
         let finds = ["100000", "011000", "010000", "000111"].map(bits);
-        let choice = choose(&all, &finds, 12.0);
+        let choice = choose(&all, &finds, 12.0, 12.0);
         assert_eq!((choice.steps, choice.dropped), (vec![0, 2, 3], vec![(1, 1)]));
         // With another half second less there is no time for it either.
-        let choice = choose(&all, &finds, 11.0);
+        let choice = choose(&all, &finds, 11.0, 11.0);
         assert_eq!((choice.steps, choice.dropped), (vec![0, 3], vec![(1, 2)]));
+    }
+
+    /// Beyond the usual time only what finds much for it stays, and nothing beyond the longest.
+    #[test]
+    fn more_time_for_what_is_worth_it() {
+        let all = [step(5.0, true, None), step(4.0, false, None), step(4.0, false, None), step(4.0, false, None)];
+        let finds = ["10000000", "01110000", "00001110", "00000001"].map(bits);
+        assert_eq!(choose(&all, &finds, 5.0, 13.0).steps, [0, 1, 2]);
+        assert_eq!(choose(&all, &finds, 5.0, 60.0).steps, [0, 1, 2]);
+        assert_eq!(choose(&all, &finds, 5.0, 12.0).steps, [0, 2]);
+        assert_eq!(choose(&all, &finds, 17.0, 17.0).steps, [0, 1, 2, 3]);
+        // What the jig cannot do is in no plan.
+        let mut all = all;
+        all[1].reached = false;
+        assert_eq!(choose(&all, &finds, 60.0, 60.0).steps, [0, 2, 3]);
     }
 
     #[test]
@@ -194,11 +220,11 @@ mod tests {
             let there = |fault: usize| boards.iter().zip(&tried).any(|(faults, tried)| *tried && faults.contains(&fault));
             Ok::<_, ()>((0..3).map(|s| (0..4).map(|f| finds[s][f] && (s == 0 || there(f))).collect()).collect())
         };
-        let choice = in_rounds(&all, vec![finds[0].clone()], 50.0, &boards, try_all).unwrap();
+        let choice = in_rounds(&all, vec![finds[0].clone()], (50.0, 50.0), &boards, try_all).unwrap();
         assert_eq!((choice.steps, choice.dropped), (vec![1, 2], vec![]));
         assert_eq!(rounds, [[false, true, true], [true, false, false]]);
         // Steps that have all been tried are not tried again.
         let never = |_: &[bool]| Err("tried twice");
-        assert_eq!(in_rounds(&all, finds.to_vec(), 50.0, &boards, never).unwrap().steps, [1, 2]);
+        assert_eq!(in_rounds(&all, finds.to_vec(), (50.0, 50.0), &boards, never).unwrap().steps, [1, 2]);
     }
 }

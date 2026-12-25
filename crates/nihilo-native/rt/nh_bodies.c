@@ -558,6 +558,22 @@ static void losses(const nh_link *l, const nh_link_state *s, double *up, double 
     *down += s->passed > 0 ? driven : drives;
 }
 
+/* N m, more than any gear holds. */
+#define LOCKED 1e6
+
+/* A gear that takes more than all of what the load gives it lets no load move it: from rest only its motor does. What
+ * it holds is then whatever is needed, and hangs on no step before. A rotor that still turns may carry it on, so it is
+ * only so at rest. */
+static void locks(const nh_link *l, const nh_link_state *s, double *up, double *down) {
+    if (l->efficiency_back > 0 || fabs(s->speed) > NH_CREEP)
+        return;
+    double drives = s->motor * l->ratio;
+    if (drives <= 0)
+        *up += LOCKED;
+    if (drives >= 0)
+        *down += LOCKED;
+}
+
 /* ------------------------------------------------------------------ what touches */
 
 /* Behind the links in the state: three numbers for every pad and block. */
@@ -770,6 +786,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int witho
         } else if (l->ratio != 0) {
             up += l->rotor_friction, down += l->rotor_friction;
             losses(l, s, &up, &down);
+            locks(l, s, &up, &down);
             diag[d] += h * l->rotor_damping;
             c->turn_up[k] = up, c->turn_down[k] = down;
         }

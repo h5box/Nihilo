@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = the pump of a DRV8701 stands 9 V above its supply, and 220k of it reach a gate that the contact has let go of

@@ -13,7 +13,10 @@ use crate::kept::Keep;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::Firmware;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
+
+/// A net where so many mistakes would show is worth a word.
+const MORE: usize = 3;
 
 /// One circuit that some faults make of the good one.
 pub struct Case {
@@ -41,7 +44,7 @@ pub fn cases(d: &Design, faults: &[Fault]) -> Vec<Case> {
 pub struct Shop<'a> {
     pub p: &'a Project,
     pub f: &'a [Firmware],
-    pub line: bench::Line,
+    pub leads: bench::Leads,
     pub all: &'a [Candidate],
     pub faults: &'a [Fault],
     /// Of a good board, see [`Bench::pace`].
@@ -60,7 +63,7 @@ impl Shop<'_> {
         let widest: Vec<TestAction> =
             self.all.iter().zip(ranges).map(|(c, r)| limits::limited(&c.step.action, r, &resolution(c), &[])).collect();
         let one = |case: &usize| {
-            let stand = Stand::new(self.p, &self.cases[*case].design, self.line, self.f).map_err(super::first)?;
+            let stand = Stand::new(self.p, &self.cases[*case].design, self.leads.clone(), self.f).map_err(super::first)?;
             let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
             b.mistrust(self.pace)?;
             let mut readings = Vec::new();
@@ -122,6 +125,41 @@ impl Shop<'_> {
         };
         let finds = (0..count).map(finds).collect();
         (steps, finds)
+    }
+
+    /// Mistakes after which the board reads at every net and in every step as good boards do, and what a contact
+    /// more would find of those that the `chosen` steps miss.
+    pub fn beyond(&self, d: &Design, chosen: &[usize], ranges: &[Vec<Spread>]) -> (Vec<Fault>, Vec<Diag>) {
+        let finds = self.verdicts(self.all.len(), ranges).1;
+        let mut whole = vec![false; self.faults.len()];
+        for (case, readings) in self.cases.iter().zip(&self.readings) {
+            let known = readings.len() == self.all.len() && !readings.iter().any(|r| matches!(r, Reading::Lost(_)));
+            case.faults.iter().for_each(|f| whole[*f] = known);
+        }
+        let missed: Vec<usize> = (0..self.faults.len()).filter(|f| chosen.iter().all(|s| !finds[*s][*f])).collect();
+        // No step measures from one unused contact of a plug to the next. It could.
+        let unused = |r: PinRef| d.def(r.part).class == PartClass::Connector && d.parts[r.part].pins[r.pin].is_none();
+        let apart = |f: &&usize| !matches!(self.faults[**f], Fault::Bridge { a, b } if unused(a) && unused(b));
+        let unseen =
+            missed.iter().filter(apart).filter(|f| whole[**f] && finds.iter().all(|step| !step[**f])).map(|f| self.faults[*f]).collect();
+        let mut by_net: BTreeMap<NetId, BTreeSet<usize>> = BTreeMap::new();
+        for (c, finds) in self.all.iter().zip(&finds).filter(|(c, _)| !c.reached) {
+            let net = match &c.step.action {
+                TestAction::MeasureOhms { from, to, .. } if *to == d.ground => from,
+                TestAction::MeasureFarads { net, .. } | TestAction::MeasureDrop { net, .. } | TestAction::MeasureVolts { net, .. } => net,
+                // Between two nets either may be the one without a contact.
+                _ => continue,
+            };
+            by_net.entry(*net).or_default().extend(missed.iter().filter(|f| finds[**f]));
+        }
+        let one = |(net, found): (NetId, BTreeSet<usize>)| {
+            (found.len() >= MORE).then(|| {
+                let text = format!("no contact gets to {}, where a meter would find {} mistakes more", d.nets[net].name, found.len());
+                let help = "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`";
+                Diag::note("Q014", text).help(help)
+            })
+        };
+        (unseen, by_net.into_iter().filter_map(one).collect())
     }
 }
 

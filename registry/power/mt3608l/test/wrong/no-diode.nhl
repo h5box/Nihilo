@@ -1,0 +1,54 @@
+// C074 C006
+use passive
+use power/mt3608l
+use bench
+use world/bench-load
+
+// Its test without the diode outside.
+device Wrong {
+    net MAIN 5V
+    net VOUT 12V
+    net SW
+    net FB
+    net EN 5V
+    net OC
+    net GND ground
+
+    u: Mt3608l
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- EN
+    u.OC -- OC
+    MAIN -- cin: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(4.7uH, ohms: 30mohm)
+        coil.A -- MAIN
+        coil.B -- SW
+        upper: BenchOhms(191k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSource
+        main.P -- meter: BenchOhms(1mohm) -- MAIN
+        main.N -- GND
+        enable: BenchSource
+        enable.P -- EN
+        enable.N -- GND
+        limit: BenchOhms(24k)
+        limit.A -- OC
+        limit.B -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

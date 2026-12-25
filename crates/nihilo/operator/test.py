@@ -23,11 +23,13 @@ Settings are asked for once and kept in station.json:
 Instruments. Without this file you read the meter and type what it shows. With
 it the readings come by themselves. The file defines any of these functions; for
 those it does not define you are asked. A contact is the name of a probe, "P1",
-"P2"..; numbers are ohms, farads, volts and amperes.
+"P2".., or of a contact in a plug, "J1 VBUS", or of several that are joined, "J1 A + J1 B";
+numbers are ohms, farads, volts and amperes.
 
     def ohms(contact, ground): ...             # float("inf") for an open circuit
     def farads(contact, ground): ...
     def volts(contact, ground): ...
+    def drop(plus, minus): ...                 # setting for diodes, float("inf") for none
     def amps(): ...                            # current of the supply
     def power_on(contact, volts, limit): ...   # True if it holds its voltage
     def power_off(): ...
@@ -93,6 +95,8 @@ TEXT = {
     ),
     "need_supply": ("a power supply that gives {volts} and can limit its current to {amps}", "可调到 {volts}、可限流到 {amps} 的直流电源"),
     "need_meter": ("a multimeter", "万用表"),
+    "need_plugs": ("a plug with a wire at every contact for each of {plugs}", "下列每个插座各一个插头，每个触点都引出一根线：{plugs}"),
+    "need_diodes": ("a meter with a setting for diodes", "带二极管档的万用表"),
     "need_low_ohms": (
         "a multimeter that measures ohms with less than 0.3 V (test.py --help tells how to find out)",
         "电阻档测试电压低于 0.3 V 的万用表（确认方法见 test.py --help）",
@@ -134,6 +138,7 @@ TEXT = {
     "picture_above": ("P1, P2.. are spring contacts on top of the board.", "P1、P2……是板子上方的探针。"),
     "picture_both": ("Spring contacts under the board: {below}; on top: {above}.", "板子下方的探针：{below}；上方：{above}。"),
     "wires": ("P1.. carry these signals:", "各探针对应的信号："),
+    "wires_in_plugs": ("Contacts in the plugs:", "插头触点对应的信号："),
     "wire_pair": (
         "RS-485 adapter: its A (D+) to {a}, its B (D-) to {b}, its GND to {gnd}. If no board answers, swap A and B: makers do not agree on the names.",
         "RS-485 转换器：A（D+）接 {a}，B（D-）接 {b}，GND 接 {gnd}。如果每块板子都没有回答，把 A 和 B 对调：各厂家的叫法不一致。",
@@ -158,6 +163,8 @@ TEXT = {
     "step": ("Step {n} of {all}: ", "第 {n}/{all} 步："),
     # Steps have English names in the plan.
     "name_measure_ohms": ("", "{net} 对地电阻"),
+    "name_measure_plugs": ("", "插头触点之间的电阻"),
+    "name_measure_drop": ("", "{net} 的二极管压降"),
     "name_measure_farads": ("", "{net} 对地电容"),
     "name_measure_volts": ("", "{net} 电压"),
     "name_measure_supply_amps": ("", "电源电流"),
@@ -166,11 +173,17 @@ TEXT = {
     "name_expect": ("what the board says", "板子发来的信息"),
     "name_send": ("", "向板子发送信息"),
     "name_operator": ("do and look", "操作与观察"),
-    "ohms": ("Meter to ohms. Red to {contact} ({net}), black to {ground}.", "万用表打到电阻档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
-    "farads": ("Meter to capacitance. Red to {contact} ({net}), black to {ground}.", "万用表打到电容档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
-    "volts": ("Meter to DC volts. Red to {contact} ({net}), black to {ground}.", "万用表打到直流电压档。红表笔接 {contact}（{net}），黑表笔接 {ground}。"),
+    "ohms": ("Meter to ohms. Red to {contact}{of}, black to {ground}.", "万用表打到电阻档。红表笔接 {contact}{of}，黑表笔接 {ground}。"),
+    "joined": ("Join these for it: {contact}.", "先把这些触点接在一起：{contact}。"),
+    "hold": ("Hold {button} down until you have read the meter.", "按住 {button} 不放，读完数再松开。"),
+    "hold_ready": ("Hold {button} down and press Enter; keep it down until the reading is there: ", "按住 {button} 不放并按回车，出现读数后再松开："),
+    "drop": ("Meter to diodes. Red to {ground}, black to {contact}{of}.", "万用表打到二极管档。红表笔接 {ground}，黑表笔接 {contact}{of}。"),
+    "farads": ("Meter to capacitance. Red to {contact}{of}, black to {ground}.", "万用表打到电容档。红表笔接 {contact}{of}，黑表笔接 {ground}。"),
+    "volts": ("Meter to DC volts. Red to {contact}{of}, black to {ground}.", "万用表打到直流电压档。红表笔接 {contact}{of}，黑表笔接 {ground}。"),
+    "of": (" ({net})", "（{net}）"),
     "amps": ("Read the current on the supply.", "读电源上显示的电流。"),
     "ask_ohms": ("What does it show, in ohms? (for example 850, 147k, 1.2M; OL if open): ", "读数是多少欧姆？（例如 850、147k、1.2M；开路输入 OL）："),
+    "ask_drop": ("What does it show, in volts? (for example 0.65; OL if nothing): ", "读数是多少伏？（例如 0.65；没有读数输入 OL）："),
     "ask_farads": ("What does it show, in uF? (for example 4.7 or 100n): ", "读数是多少微法？（例如 4.7 或 100n）："),
     "ask_volts": ("What does it show, in volts? (for example 3.3): ", "读数是多少伏？（例如 3.3）："),
     "ask_amps": ("What does it show, in mA? (for example 12.5): ", "读数是多少毫安？（例如 12.5）："),
@@ -355,7 +368,7 @@ def number(text, usual):
 
 def show(value, unit):
     """`4.7 uF`, three digits."""
-    if unit == "Ω" and value >= OPEN:
+    if value == math.inf or unit == "Ω" and value >= OPEN:
         return say("open")
     if value == 0:
         return "0 " + unit
@@ -397,7 +410,7 @@ class Plan:
                 raise ValueError("format %s" % self.data.get("format"))
             self.steps = self.data["steps"]
             self.nets = self.data["nets"]
-            self.contacts = {p["net"]: p["name"] for p in self.data["probes"]}
+            self.contacts = {p["net"]: p["name"] for p in self.data["probes"] + self.data.get("in_plugs", [])}
             self.ground = self.data["ground"]
             self.actions = [s["action"] for s in self.steps]
             # What somebody measures beside the jig, and the numbers that have to agree with it.
@@ -434,6 +447,17 @@ class Plan:
 
     def names(self, net):
         return {"contact": self.contact(net), "net": self.nets[net], "ground": self.contact(self.ground)}
+
+    def leads(self, a):
+        """Where the leads of a meter go: what the operator reads about it."""
+        if a["do"] == "measure_plugs":
+            return {"contact": a["at"], "of": "", "ground": a.get("against") or self.contact(self.ground)}
+        net = a.get("from", a.get("net"))
+        if net is None:
+            return {}
+        own = self.contact(net)
+        of = "" if own == self.nets[net] else say("of", net=self.nets[net])
+        return {"contact": own, "of": of, "ground": self.contact(a.get("to", self.ground))}
 
     def does(self, *kinds):
         return [a for a in self.actions if a["do"] in kinds]
@@ -861,13 +885,15 @@ def yes(question):
 METERS = {
     # action: unit, unit of a bare number, entry of an instrument file
     "measure_ohms": ("Ω", 1.0, "ohms"),
+    "measure_plugs": ("Ω", 1.0, "ohms"),
+    "measure_drop": ("V", 1.0, "drop"),
     "measure_farads": ("F", 1e-6, "farads"),
     "measure_volts": ("V", 1.0, "volts"),
     "measure_supply_amps": ("A", 1e-3, "amps"),
 }
 
 
-INSTRUMENTS = ("ohms", "farads", "volts", "amps", "power_on", "power_off")
+INSTRUMENTS = ("ohms", "farads", "volts", "drop", "amps", "power_on", "power_off")
 
 
 def load_instruments(station):
@@ -908,6 +934,16 @@ def climbs(a):
     """Tells whoever reads the meter to wait, if that matters."""
     if a.get("after_seconds"):
         print("    " + say("climbs", seconds="%g" % a["after_seconds"]))
+
+
+def tell_leads(a, entry, leads):
+    """What to do with the meter."""
+    if " + " in leads.get("contact", ""):
+        print("    " + say("joined", contact=leads["contact"]))
+    if a.get("button"):
+        print("    " + say("hold", button=a["button"]))
+    print("    " + say(entry, **leads))
+    climbs(a)
 
 
 class Bench:
@@ -1024,8 +1060,12 @@ class Bench:
     def read(self, a, _step):
         """A number and whether an instrument read it."""
         unit, usual, entry = METERS[a["do"]]
-        net = a.get("from", a.get("net"))
-        contacts = () if net is None else (self.plan.contact(net), self.plan.contact(self.plan.ground))
+        leads = self.plan.leads(a)
+        contacts = (leads["contact"], leads["ground"]) if leads else ()
+        if entry == "drop":
+            contacts = contacts[::-1]
+        if a.get("button") and entry in self.instruments:
+            ask("    " + say("hold_ready", button=a["button"]))
         value = self.instrument(entry, *contacts)
         # What fills up behind a diode takes its time.
         ready = time.monotonic() + a.get("after_seconds", 0)
@@ -1034,8 +1074,7 @@ class Bench:
             value = self.instrument(entry, *contacts)
         if value is not None:
             return value, True
-        print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
-        climbs(a)
+        tell_leads(a, entry, leads)
         return self.type_number(say("ask_" + entry), usual, signed=unit == "V"), False
 
     def read_again(self, a, _step, value, shown, wanted):
@@ -1195,15 +1234,13 @@ class PracticeBench(Bench):
         low, high = a["min"] or 0.0, OPEN if a["max"] is None else a["max"]
         if high >= OPEN:
             return math.inf if low >= 1e5 else low * 3
-        if a["do"] in ("measure_ohms", "measure_farads"):
+        if a["do"] in ("measure_ohms", "measure_plugs", "measure_farads"):
             return math.sqrt(max(low, 1e-12) * high)
         return (low + high) / 2
 
     def read(self, a, step):
         unit, usual, entry = METERS[a["do"]]
-        net = a.get("from", a.get("net"))
-        print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
-        climbs(a)
+        tell_leads(a, entry, self.plan.leads(a))
         shown = show(self.typical(a), unit)
         if self.fails(step):
             # A supply in its limit gives that much and no voltage.
@@ -1641,7 +1678,11 @@ def introduce(plan, practice):
     print(say("length", steps=len(plan.steps), seconds=data["seconds"]))
     things = [say("need_no_jig" if data.get("no_jig") else "need_jig")]
     things += [say("need_supply", volts=show(a["volts"], "V"), amps=show(a["limit_amps"], "A")) for a in plan.does("power")]
-    if plan.does("measure_ohms"):
+    if data.get("in_plugs") is not None:
+        things.append(say("need_plugs", plugs=", ".join(data["sockets"])))
+    if plan.does("measure_drop"):
+        things.append(say("need_diodes"))
+    if plan.does("measure_ohms", "measure_plugs"):
         things.append(say("need_low_ohms"))
     elif plan.does("measure_farads", "measure_volts"):
         things.append(say("need_meter"))
@@ -1670,6 +1711,8 @@ def introduce(plan, practice):
     else:
         print("  " + say("picture_below" if below else "picture_above"))
     print("  " + say("wires") + " " + ", ".join("%s %s" % (p["name"], plan.nets[p["net"]]) for p in data["probes"]))
+    if data.get("in_plugs"):
+        print("  " + say("wires_in_plugs") + " " + ", ".join("%s %s" % (p["name"], plan.nets[p["net"]]) for p in data["in_plugs"]))
     ground = plan.contact(plan.ground)
     if data.get("serial"):
         port = data["serial"]

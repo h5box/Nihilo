@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = the transistor that shorts LOG has 4.7k and 2.2 uF before its gate: a pin has to stay high for some 10 ms

@@ -67,6 +67,16 @@ int main(void) {
     CHECK(bench_faults(b) == 0);
     send(0x808000, 24);
     CHECK(bench_faults(b) == 1);
+    /* 50 ns are its shortest period up to 3.6 V, 33 ns above. */
+    double supply = 5;
+    for (int slow = 0; slow < 2; slow++, supply = 3.3) {
+        bench_volts(b, PIN_VDD, supply);
+        bench_wire(b, PIN_SYNC, NH_LOW);
+        bench_spi(b, PORT_SPI, 0, 0);
+        bench_word(b, PORT_SPI, 0, 8, 34 * NH_NS);
+        CHECK(bench_faults(b) == 1 + slow);
+        bench_wire(b, PIN_SYNC, NH_HIGH);
+    }
     bench_free(b);
     return 0;
 }

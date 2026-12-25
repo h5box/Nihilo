@@ -21,6 +21,7 @@ part Tps61040 {
     pin 4 EN input vih 1.3V vil 0.4V absolute -0.3V..7.3V over-supply 0.3V supply VIN required
     pin 5 VIN power-in operating 1.8V..6V absolute -0.3V..7V
     need decoupling VIN 4.7uF within 5mm
+    need diode SW
     model {
         switch pass SW PART ron 590mohm roff 30Mohm
         // Part of the switch: what flows through it is the current of the coil while it is closed.
