@@ -663,7 +663,7 @@ passes a supply on needs two.
 
 A wire joins the ground of one board with something else on the other: compare the contacts of
 both connectors, one of them is probably turned round. Or a cable brings a supply and no ground,
-so that the current cannot come back. Two boards that only talk to each other get a warning when
+so that the current cannot come back. A net that leads to ground through a fuse counts as ground. Two boards that only talk to each other get a warning when
 no cable joins their grounds.
 
 ### J003 - Two voltages on one wire

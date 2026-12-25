@@ -92,6 +92,21 @@ fn the_bodies_carry_themselves() {
     assert!((held["holds_torque"].as_f64().unwrap() - asked).abs() < 0.01, "{asked} {held}");
 }
 
+/// What the links are made of weighs what the source says, and stands where the joints put it.
+#[test]
+fn the_links_are_the_solids_of_the_package() {
+    let dir = Dir::new("arm6-solids");
+    let arm = arm(&dir);
+    let v = nihilo(&arm, &["solids"]);
+    let told: Vec<&Value> = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "note").collect();
+    assert!(v["ok"] == true && told.is_empty(), "{told:#?}");
+    let sheet = std::fs::read_to_string(arm.join("build/solids/machine.md")).unwrap();
+    for line in ["| 3 | motor mj5208", "| 6 | bearing 61811", "### Arm"] {
+        assert!(sheet.contains(line), "{sheet}");
+    }
+    assert!(arm.join("build/solids/machine.step").is_file());
+}
+
 /// Four boards with their firmware, and the arm between them. On the way there and back all six joints and the hand are where
 /// MuJoCo has them; let go by the stop or by a cable the arm falls as fast as there.
 #[test]

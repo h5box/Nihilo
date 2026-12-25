@@ -119,6 +119,21 @@ fn cables_and_grounds() {
     assert_eq!(said, ["J002 no cable joins the grounds of hub and x", "J002 no cable joins the grounds of x and y"]);
 }
 
+/// A board may protect the thin ground wire of a bus. A resistor in its place is still a mistake: levels move with what flows.
+#[test]
+fn a_ground_behind_a_fuse_is_one() {
+    let two = "part Thing { class fuse; pin 1 A passive; pin 2 B passive; through A B; model { resistor r A B ohms 0.5ohm }\n\
+        footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let leaf = LEAF.replace("a.G -- GND", "net THIN\nf: Thing\nf.A -- THIN\nf.B -- GND\na.G -- THIN");
+    let of = |name: &str, class: &str| {
+        let parts = format!("{PARTS}{}", two.replace("class fuse", class));
+        told(found_in(name, &parts, &[("hub", HUB), ("leaf", &leaf)], GOOD))
+    };
+    assert_eq!(of("fused", "class fuse"), [""; 0]);
+    let said = of("resisted", "class resistor");
+    assert_eq!(said.iter().filter(|x| x.starts_with("J002! a wire of cable one joins hub/GND with x/THIN")).count(), 1, "{said:?}");
+}
+
 #[test]
 fn supplies_have_one_voltage_and_one_source() {
     let low = told(found("levels", HUB, &LEAF.replace("net V 12V", "net V 5V"), GOOD));
