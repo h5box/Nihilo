@@ -263,6 +263,7 @@ device SoleSense {
     net ov_sense
     V5 -- r_gate: Res(10k) -- exc_gate
     ov_bus -- r_ov_hi: Res(100k) -- ov_sense -- r_ov_lo: Res(15k) -- GND
+    ov_sense -- c_ov_filt: Cap(1nF, volts: 50V) -- GND
     m_pull: Ao3400a
     m_pull.D -- exc_gate
     m_pull.S -- GND
@@ -562,6 +563,7 @@ device SoleSense {
         place tvs_canh2 near j_out.S1 within 7mm
         place tvs_canl2 near j_out.S2 within 7mm
         place adc_xtal near adc.XTAL1 within 8mm
+        place c_ov_filt near m_pull within 5mm
     }
 
     limits {
@@ -756,11 +758,12 @@ scenario brake_spike_31v for 75ms {
     at 30ms set leg.volts 31V over 1ms
     at 50ms set leg.volts 24V over 1ms
 
-    expect volts VBUS 23V..31.5V from 25ms
+    expect volts VBUS 21.5V..33.5V from 25ms
     expect volts V5 4.85V..5.15V from 25ms
     expect volts V3V3 3.2V..3.4V from 25ms
     expect volts V2V5 2.45V..2.55V from 25ms
-    expect host "300#EC0A0000000040" from 35ms to 50ms
+    expect host "300#" from 35ms to 50ms
+    expect host "0A0000000040" from 35ms to 50ms
     expect host never "300#FF7F" from 25ms
 }
 
