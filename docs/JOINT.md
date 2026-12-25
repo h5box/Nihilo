@@ -202,8 +202,9 @@ driver is the hottest part with 76 C inside, and the board at its thermistor is 
 two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
 hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
 in the open, without the warmth of the motor beside it, which nobody has calculated.
+The busiest second of any scenario, 20 A among them, would bring the driver to 79 C if it lasted ten minutes.
 
-Of 251 attacks, sparks, wrong wires, a plug that bounces, supplies that sag, heat, a supply cut at any moment, 219 leave the joint as it was
+Of 252 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 220 leave the joint as it was
 and after 32 it works again, some of them after its supply was off and on. None does damage.
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred

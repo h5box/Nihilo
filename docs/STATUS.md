@@ -1223,7 +1223,7 @@ is the same at every load, and nothing wears.
 The example of such a joint in the repository of Nihilo keeps what its fourteen scenarios promise, with its firmware on the simulated
 STM32G431: torque at stall with 5, 10 and 20 A, what happens when the hub, the magnet, a wire of the motor, the supply or the cooling is gone, a
 calibration that a loss of the supply does not take away. Its board is routed without a missing connection, and KiCad finds no error in it.
-None of the 251 attacks does damage, all are judged, and `fab` writes a package for the factory; nobody has ordered it.
+None of the 252 attacks does damage, all are judged, and `fab` writes a package for the factory; nobody has ordered it.
 That takes hours, so no test repeats it.
 The test for finished boards is missing in it: one of the good boards on which it is tried has no voltage at its chip.
 On that board copper with 31 to 42 V comes within 0.20 to 0.25 mm of other copper at five places, where `fab` wants 0.3 mm: solder mask lies between.
