@@ -6,8 +6,8 @@ use bench
 
 device TestHy2213 {
     net TOP 8.4V
-    // 4.2 V, and the ground of the upper chip.
-    net MID
+    // The ground of the upper chip.
+    net MID 4.2V
     net GND ground
     net V1 4.2V
     net V2 8.4V
