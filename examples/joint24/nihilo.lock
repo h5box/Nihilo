@@ -52,10 +52,6 @@ sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
 version = "1.0.0"
 sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
-[packages."fuse/ptc-1210"]
-version = "1.0.0"
-sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
-
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
 sha256 = "08810bc603b70efa8db7d2d39aa1144f0b02749ef7a73b4f5477517816e70bad"

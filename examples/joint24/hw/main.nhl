@@ -13,7 +13,6 @@ use power/tlv702
 use passive/hybrid
 use passive/ntc
 use passive/shunt
-use fuse/ptc-1210
 use power/lm74502
 use diode/1n4148w
 use diode/smbj33a
@@ -368,10 +367,12 @@ device Joint24 {
     end.FRAME -- GND
 
     // Pin 4 is the ground of the other boards on the bus. Were the minus of the plug to open, 10 A of the motor would go
-    // home through the thin wire of the bus.
-    BUS_GND -- thin: Ptc1210v30 -- GND
-    // A minus that bounces while it is plugged in leaves the current of its wire to `thin`, which bears 30 V.
-    BUS_GND -- cthin: Cap(1uF, volts: 50V) -- GND
+    // home through the thin wire of the bus: with 220 ohm in the way the board goes off instead, and no more than 0.7 W
+    // come out of 24 V, whatever it draws. Edges take the capacitors, and so does the wire of a minus when a plug that
+    // bounces breaks the 88 A of capacitors that fill again: 0.5 uH at that current are 1.9 mJ.
+    BUS_GND -- thin: PowerRes(220, bears: 1W) -- GND
+    BUS_GND -- cthin1: Cap(1uF, volts: 100V) -- GND
+    BUS_GND -- cthin2: Cap(1uF, volts: 100V) -- GND
 
     in: Gh4
     in.P1 -- CANH
