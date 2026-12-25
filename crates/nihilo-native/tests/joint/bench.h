@@ -31,9 +31,10 @@ typedef struct {
     /* Bridge */
     double delay; /* periods until duties take effect */
     double hertz, dead_s, on_ohms, limit_amps;
-    int counts;  /* of the timer over a duty of 1 */
-    bool ground; /* phase u touches ground */
-    bool open;   /* phase v is not connected */
+    int counts;     /* of the timer over a duty of 1 */
+    bool ground;    /* phase u touches ground */
+    bool open;      /* phase v is not connected */
+    double contact; /* ohms of the contacts of relays, in u and w only */
     /* Sensors */
     double amps_noise, amps_step, amps_zero[3], amps_gain[3];
     double encoder_age, encoder_noise, encoder_bent, encoder_at;
