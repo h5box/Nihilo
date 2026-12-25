@@ -327,7 +327,13 @@ Declare the net: `net V3V3 3.3V`.
 Something hangs on a supply that has no source: no regulator output, no connector, no
 path from another supply. Usually the port of a module was never wired, as in
 `buzzer.vcc -- V3V3`. A resistor above 100 ohm is a signal path, unless everything behind it says
-with `draws` how little it takes and no more than a tenth of the voltage is lost.
+with `draws` how little it takes and no more than a tenth of the voltage is lost. In front of a Zener
+diode it may have any value. As a warning: something behind the resistor does not say what it draws, and
+a milliampere would do no harm.
+
+What carries a supply on: a resistor as above, an inductor, a switch, a transistor whichever way it is
+driven, a diode forwards, a Zener diode backwards whose voltage lies between the two nets, and a
+regulator that is fed itself. The diode that protects a regulator from its own output feeds nothing.
 
 ## Static laws: signals
 
@@ -2003,8 +2009,8 @@ gives, `rating { theta-ja 60C/W }`.
 
 ### H013 - A device that heats or moves something has no `safety`
 
-A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
-hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
+A motor, a servo or a part that tells its temperature is in the device or stands beside it in the
+`harness`, and nothing says what must hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
 
 ## Production test

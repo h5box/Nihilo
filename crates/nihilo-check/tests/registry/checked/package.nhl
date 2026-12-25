@@ -685,3 +685,11 @@ part Spins {
     source { mpn "SPINS"; price 1USD }
     footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm; pin1 -4mm 4mm }
 }
+
+// The motor that somebody else connects.
+part HarnessMotor {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { dcmotor m P N ohms 2ohm henries 1mH kt 0.01 }
+}

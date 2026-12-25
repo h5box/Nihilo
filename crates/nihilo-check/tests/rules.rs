@@ -1171,7 +1171,29 @@ fn a_sensor_behind_a_filter() {
         "use checked\ndevice T {{ {BASE}\nnet VT 3.3V\nV3 -- r: Watt(330ohm) -- VT\nx: Frail\nx.VCC -- VT\nx.GND -- GND\n}}"
     ));
     let help = told.0.iter().find(|d| d.code == "C006").and_then(|d| d.help.clone()).unwrap();
-    assert!(help.starts_with("r with 330Ω counts as a signal path: up to 100Ω"), "{help}");
+    assert!(help.starts_with("a tenth of the voltage is lost at 1mA: say `draws`"), "{help}");
+    let told =
+        check(&format!("use checked\ndevice T {{ {BASE}\nnet VT 3.3V\nV3 -- r: Watt(1k) -- VT\nx: Frail\nx.VCC -- VT\nx.GND -- GND\n}}"));
+    let help = told.0.iter().find(|d| d.code == "C006").and_then(|d| d.help.clone()).unwrap();
+    assert!(help.starts_with("r with 1kΩ counts as a signal path: up to 100Ω"), "{help}");
+}
+
+#[test]
+fn what_carries_a_supply() {
+    let codes = |extra: &str| {
+        let mut all = with(extra);
+        all.retain(|c| c == "C006");
+        all
+    };
+    let regulator = "net IN 5V\nnet OUT 3.3V\np: Pass\np.IN -- IN\np.GND -- GND\np.OUT -- OUT\nx: Thrifty\nx.VCC -- OUT\nx.GND -- GND";
+    assert_eq!(codes(&format!("{regulator}\nVIN -- s: Watt(1ohm) -- IN")), [""; 0]);
+    assert_eq!(codes(regulator), ["C006"]);
+    // The diode that protects a regulator feeds it from its own output.
+    assert_eq!(codes(&format!("{regulator}\nOUT -- d: Rectifier -- IN")), ["C006"]);
+    // A Zener takes its voltage away; one that never breaks down lets nothing through.
+    let zener = |low: &str| codes(&format!("net LOW {low}\nz: Zener\nz.K -- VIN\nz.A -- LOW\nx: Thrifty\nx.VCC -- LOW\nx.GND -- GND"));
+    assert_eq!(zener("1.8V"), [""; 0]);
+    assert_eq!(zener("4.5V"), ["C006"]);
 }
 
 #[test]
@@ -1351,4 +1373,7 @@ fn nobody_said_what_must_hold() {
     assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
     assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
     assert!(!with("").contains(&"H013".into()));
+    // A board that is sold without its motor.
+    let beside = "m: HarnessMotor\nm.P -- VIN\nm.N -- GND";
+    assert!(with(&format!("harness {{\n{beside}\n}}")).contains(&"H013".into()));
 }
