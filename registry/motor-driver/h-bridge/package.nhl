@@ -389,7 +389,7 @@ part Drv8876 {
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
     // Three and four levels are read behind the dividers of figures 16 and 17. The voltage at which
-    // IPROPI is held is an estimate: a diode above VREF.
+    // IPROPI is held (7.3.3.1) is an estimate: a diode above VREF, also while an output is shorted.
     model {
         switch h1 VM OUT1 ron 350mohm roff 1e8ohm
         switch l1 OUT1 PGND ron 350mohm roff 1e8ohm
@@ -403,7 +403,7 @@ part Drv8876 {
         supply three PMODE GND volts 0V ohms 34.3k
         supply four IMODE GND volts 0V ohms 45.3k
         load mirror VM IPROPI amps 0
-        supply top held GND volts 0V ohms 100ohm
+        supply top held GND volts 0V ohms 5ohm
         diode clamp IPROPI held is 1e-12A
     }
     behavior "drv8876.c" { symbol drv8876_model; supply VM on 4.45V off 4.35V }
