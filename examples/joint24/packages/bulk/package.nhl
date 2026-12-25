@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Aluminium capacitor with polymer and electrolyte for the ripple of a bridge that brakes and drives"
+
+// Panasonic, series ZS type V, 01-Apr-22, size G16.
+part Hybrid150u63 {
+    class capacitor
+    brief "EEHZS1J151P, 150 uF, 63 V, 15 mohm, 3.5 A of ripple at 125 C, 10 x 16.5 mm"
+    // Written from the supply to ground: `VBUS -- bulk: Hybrid150u63 -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    need polarity PLUS MINUS
+    // The most at 20 C and 100 kHz. The ripple is 3.5 A from 100 kHz on, 0.75 of it at 10 kHz.
+    model { capacitor c PLUS MINUS farads 150uF esr 15mohm }
+    rating { volts 63V; amps 3.5A; ambient -55C..135C }
+    source {
+        maker "Panasonic"; mpn "EEHZS1J151P"; lcsc "C403804"
+        cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"
+        price 1.3383USD; price 1.1076USD from 10; price 0.9807USD from 30
+        price 0.8373USD from 250; price 0.7730USD from 500; price 0.7450USD from 1000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/975226a93358870bab1ca21ccd80fdd6.pdf"
+    }
+    // The document has no land pattern. The terminals are 1.2 mm wide and reach from 2.3 mm to 5.5 mm: 0.3 mm
+    // more inside, 0.5 mm outside, 0.65 mm on each side.
+    footprint "CAP-10x16.5" {
+        pad 1 rect 4mm x 2.5mm at -4mm 0mm
+        pad 2 rect 4mm x 2.5mm at 4mm 0mm
+        pin1 -6.6mm 0mm
+    }
+    body 10.3mm x 10.3mm x 16.8mm color "#c8ccd0"
+}
