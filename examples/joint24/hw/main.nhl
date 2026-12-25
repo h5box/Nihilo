@@ -132,7 +132,7 @@ device Joint24 {
     VBUS -- cb3: Hybrid150u63 -- GND
 
     // 5 V for the regulator of the chip, which would turn 3 W into heat at 24 V. 0.75 V x (1 + 47 / 8.3) = 5 V, and
-    // 42904 / 47^(1 / 1.088) = 526 kHz.
+    // (42904 / 47)^(1 / 1.088) = 526 kHz.
     buck: Lmr16030
     buck.VIN -- VBUS
     buck.EN -- VBUS
@@ -333,7 +333,7 @@ device Joint24 {
     enc.GND -- GND
     enc.Test -- GND
     mcu.spi(enc) -- enc.spi
-    // A wire that is cut then reads as ones, which the parity does not let pass.
+    // A wire that is cut then reads as ones, and one of them is the bit with which the chip reports an error.
     V3V3 -- rmiso: Res(10k) -- enc.MISO
 
     // ------------------------------------------------------------------- bus
@@ -430,7 +430,7 @@ device Joint24 {
     }
 
     board {
-        // Behind the motor, with the magnet of its axis 0.5 to 2.5 mm above the encoder in the middle: within
+        // Behind the motor, with the magnet of its axis 0.5 to 2 mm above the encoder in the middle: within
         // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
         circle 76mm
         screws "M3" circle 68mm count 4 from 45deg

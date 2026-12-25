@@ -22,6 +22,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   all cables were out for a moment. Servos without torque take far less.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
+- **Before the first servo** put a loose lead into its socket and measure: black has to be ground, red 12 V, the third is the signal. The
+  order of the contacts comes from drawings, and nobody has held a real plug against them.
 - What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board
   only: afterwards look at every servo.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
@@ -42,6 +44,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - A spark into a servo's socket runs through up to 62 mm of copper before a clamp takes it, where 10 mm are wanted. What
   reaches the parts behind it is not computed: touch metal before you plug in a servo.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
+- A program that sets RTS and clears DTR at the port of the board, as tools that load firmware and some terminals do, resets the chip,
+  and the arm falls. LeRobot on Linux does not. What programs on Windows and macOS do nobody has looked at.
 
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
 

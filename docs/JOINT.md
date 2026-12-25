@@ -54,7 +54,18 @@ direction of the motion above `speed_max`. Position: no torque that leads out of
 above `volts_soft` the joint gives back less and less and burns what comes in the winding; within
 the last volt above `volts_min` it draws less.
 
-**Faults** stay until `joint_clear()`. After `JOINT_SILENCE` the joint does what `silent` says, after the
+On a supply that takes nothing back, which is every ordinary one and a battery that is nearly full, the joint of `examples/joint24`
+therefore brakes with some 2 Nm and not with 8: the 30 W that 20 A burn in winding, transistors and shunts are all that it gets rid of.
+From 20 rad/s an arm of 0.1 kg m² then comes to rest after 0.85 s and 11 rad, not after 0.33 s and 3.3 rad.
+
+**Faults** stay until `joint_clear()`, but not over a loss of the supply or a reset, not even that of an emergency stop. A command with
+torque or speed alone is obeyed at once after that; only one with a stiffness waits for a reference. So a hub commands a joint that fell
+silent only after somebody has started it again, as `joint-group` does.
+
+Silence is `patience_s` without a command, 0.1 s in `examples/joint24`. Until then the joint goes on with the last one, in the simulation
+by 1.67 rad on its way to 20 rad/s. Whoever sends every 2 ms can write 0.02 into parameter 7, `patience`.
+
+After `JOINT_SILENCE` the joint does what `silent` says, after the
 others what `failed` says: `COAST`, `DAMP`, `HOLD` or `BRAKE`. Without a valid angle `DAMP` and `HOLD` become
 `BRAKE`, the short through the low sides. The short of a fast motor drives more current than the bridge bears, and
 each time the bridge lets go of it, that current runs into the supply. So after the first time the short waits as long as
@@ -143,7 +154,8 @@ machine that cannot move without it by more than half a turn of a rotor.
 
 `firmware/joint-group` sends every joint its place, speed and torque in each tick, 500 times a second for six joints:
 at 1 and
-5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
+5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. At 80 % load one bus
+reaches eight joints 700 times a second: a machine with more of them, or a faster beat, takes more buses. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
 next goals begin.
 
 | what happens | what the group does |
@@ -207,10 +219,17 @@ driver is the hottest part with 76 C inside, and the board at its thermistor is 
 two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
 hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
 in the open, without the warmth of the motor beside it, which nobody has calculated.
-The busiest second of any scenario, 20 A among them, would bring the driver to 79 C if it lasted ten minutes.
+The busiest second of any scenario would bring the driver to 79 C if it lasted ten minutes. With 20 A at stall, played for two seconds,
+the board turns 4.0 W into heat, with 10 A only 2.2 W. The bare disc of glass and copper stores 16 J/K: even if no heat left it, two minutes
+would pass from 40 C to the 70 C at which the firmware begins to take the current back. That is by hand, for the board as a whole; how
+warm the spot below one transistor gets in that time nobody has calculated. For good the thermistor would come to 49 K above the room,
+so 20 A do not last. The motor turns 27 W into heat meanwhile, and its winding has a limit of its own.
 
-Of 252 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 220 leave the joint as it was
-and after 32 it works again, some of them after its supply was off and on. None does damage.
+Of 252 attacks, sparks, wrong wires, a plug that bounces, supplies that sag and ripple, heat, a supply cut at any moment, 217 leave the joint as it was
+and after 32 it works again, some of them after its supply was off and on. None does damage, and 3, about the angle of the encoder, no scenario
+can judge. One is called harmless only because it is short: a supply with 2.4 V of ripple at 10 kHz drives some 3.9 A through each of the three
+capacitors at the supply, by hand from the voltage of a run, where they bear 2.6 A for good. The program does not know that they bear less there
+than at 100 kHz.
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
@@ -226,8 +245,14 @@ overshoots.
 
 `examples/joint24` sits behind the motor. What it asks of whoever builds it in:
 
-- a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
-- a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
+- a magnet of 6 mm x 2.5 mm, N35, magnetized across, on the axis of the motor, 0.5 to 2 mm above the encoder and within 0.5 mm of
+  its middle. The chip wants 35 to 70 mT, and by calculation this one gives 68 at 0.5 mm, 35 at 2 mm and 27 at 2.5 mm. When the chip
+  says that the field is too weak, the firmware refuses its angle (fault 5). A stronger grade is too strong close by;
+- no washers under the four screws: one of 7 mm covers copper that carries up to 32 V, with nothing but solder mask between;
+- a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor. It does not see
+  what the capacitors of the other joints send into a short, more than 200 A out of each;
+- both plugs of the bus have the same contacts: 1 CANH, 2 CANL, 3 the line of the emergency stop, 4 the ground of the bus. None of them
+  gives the 3.3 V for that line: they come from the hub;
 - pin 4 of the bus is the ground the bus is measured against, and no path for power. Supply and bus of a chain have one
   ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has 220 ohm
   and 2 uF: were that minus to open, 10 A of the motor would go home through the thin wire of the bus. So the joint goes off;
@@ -235,6 +260,13 @@ overshoots.
   nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
 - nobody turns the motor faster from outside than it goes by itself, some 120 turns in a second with 24 V, 8 of the joint behind the
   gear: above that it feeds the supply through the transistors, whatever the firmware does;
+- a wire of the motor that touched ground can have broken the gate driver, although the joint switched off as it should: over half a
+  metre of cable 270 A flow after 4 us, and the pins of the driver see more than they bear for some tens of ns, by calculation. Do not trust
+  such a joint again;
+- a controller that stands still leaves its last duties on the bridge until the watchdog acts, 0.15 to 0.17 s later. A motor that turns
+  slowly can then press on the gear with up to 27 Nm, by calculation: more than three times what the firmware allows;
+- 10 A may flow for good in free air of 25 C. At 40 C the firmware takes current back for the sake of the winding and settles at some 9 A,
+  in a closed joint lower: by hand, from the numbers of `motor/brushless`;
 - the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
   that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
@@ -267,11 +299,17 @@ The lamp, in each second:
    then gives one short flash a second.
 3. **Number the joints one at a time.** Every new board is node 1, and two of the same number answer over each other: errors on
    the bus, and neither can be reached. So: only this joint and the hub on the bus, with the terminating switch at 1; write
-   parameter 1, `node`, a number from 1 to 127; save (action 5); switch off; the next one. A new board that joins an old
+   parameter 1, `node`, a number from 1 to 127; save (action 5), which goes to the new number already, for the board answers to it
+   from the next frame on; switch off; the next one. A new board that joins an old
    chain first gets its number alone, too.
 4. Close the line of the emergency stop, connect the motor, its shaft free, the limit of the supply at 3 A. Calibrate (action 2): it
    takes some seconds, turns the shaft and saves itself. Fault 11 to 14 says what it did not like.
-5. Set the reference (action 3 or 4), then command a small torque. The limit of the supply goes up last.
+5. Set the reference (action 3 or 4), then command a small torque.
+6. With the first board of a series: the limit still at 3 A, the shaft in a clamp, 20 A in the motor for no longer than the two seconds
+   that were played, and an oscilloscope at GLx and SPx of the gate driver. By calculation a lower gate is lifted to 2.6 to 5.4 V for 6 to
+   18 ns each time the upper transistor takes the current over, and SPx may see more than the 3 V that it bears. No scenario shows that, for
+   tracks have no inductance there. If it is so, 75 kohm from IDRIVE to ground halve the current for the gates.
+7. The limit of the supply goes up last.
 
 Not shown, not modelled:
 

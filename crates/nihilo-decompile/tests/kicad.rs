@@ -194,7 +194,7 @@ fn all_samples_without_places() {
     for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
         let truth = truth(&board).expect("KiCad is installed");
-        // docs/STATUS.md: with 189 parts beside each other more than one place fits a line of the list.
+        // docs/LIMITS.md: with 189 parts beside each other more than one place fits a line of the list.
         if !name.contains(&only) || truth["layers"] != 2 {
             continue;
         }

@@ -372,16 +372,18 @@ impl<'a> Model<'a> {
     }
 
     /// Watts per kelvin between a piece of copper and the laminate of its cell on one side of it,
-    /// of which the first slice is `slice` metres high. Heat
-    /// crowds at the rim of copper within less than a cell; this makes up for it.
-    /// docs/PHYSICS.md derives both formulas. `wide`: it touches a piece without rim.
+    /// of which the first slice is `slice` metres high. Heat crowds at the rim of copper within less
+    /// than a cell; this makes up for it, so that the field further away has its exact size. `wide`:
+    /// it touches a piece without rim.
     fn contact(&self, piece: &Piece, slice: f64, wide: bool) -> f64 {
         let cell = self.lattice.cell;
         let firm = FIRM * LAMINATE_ACROSS * piece.area * SQUARE_MM / slice;
         let spread = if piece.rim == 0.0 {
             return firm;
         } else if wide {
-            // The edge of a plane.
+            // The edge of a plane. Without a resistance it acts on this grid as if it lay
+            // 1/4 + decay / (2 (1 - decay)) cells beyond the last node, by Wiener's and Hopf's solution
+            // for the equations of the grid: half a cell with a ratio of 3. This moves it to its place.
             let ratio = LAMINATE_ALONG / LAMINATE_ACROSS * (slice * 1e3 / cell).powi_(2);
             let decay = 1.0 + 2.0 / ratio - ((1.0 + 2.0 / ratio).powi_(2) - 1.0).sqrt();
             let rim = piece.rim / cell;

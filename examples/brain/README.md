@@ -79,8 +79,20 @@ board is the rest: 36.04 or 16.28 USD. Not in it: shipping, taxes, what gold on 
 24 V, cables and their plugs, a case, a button for `halt`. The bare boards for fifty are an estimate from a price of 2024.
 
 Since then the stop has got a buffer and clamps of its own, and the console 1 kohm and a diode in front of each transistor: 103 parts.
-`nihilo fab --draft` of 25 December lays the board out with no connection missing, at 137.56 USD for one of five. The full run was
-not repeated, and the 22 % were counted before these changes.
+`nihilo fab --draft` of 25 December lays the board out with no connection missing, at 137.56 USD for one of five. The 22 % were counted before
+these changes.
+
+**Do not order this version.** `nihilo redteam` of 25 December ends with an error: of 349 attacks, more than there were the day before, 6 damage
+a part, and 30 no scenario can judge.
+
+- 24 V on either contact of `halt`, for a second or for good: 9.0 V at the input of the buffer `ears`, which bears 6.5 V.
+- 24 V plugged in under voltage: 16 mA through the protection of `imu.CS` and of pins of the module and the CAN controllers, where the program
+  allows 5 mA because no datasheet says a number.
+- `mistake` of the harness, closed by itself: 11.8 V on the net of 3.3 V. This one is no fault of the board. The contact stands for a pin of the
+  module that is an output with 3.3 V, and the attack closes it with the 24 V that it has when no scenario says otherwise.
+
+Whether the board or a model is at fault in the other five nobody has looked into yet. `nihilo fab` would refuse the package for them, and was
+stopped after 78 minutes: breaking each part of this board takes it days.
 
 The warnings that stand are printed at each run; the ones that matter are below.
 

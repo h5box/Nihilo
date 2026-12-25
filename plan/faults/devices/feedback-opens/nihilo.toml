@@ -1,4 +1,0 @@
-[device]
-name = "feedback-opens"
-version = "0.1.0"
-hardware = "hw/main.nhl"

@@ -22,7 +22,7 @@ fn said(p: &Project, fidelity: Fidelity) -> Vec<(f64, String)> {
     n.lines["term"].iter().copied().zip(n.consoles["term"].lines().map(str::to_string)).collect()
 }
 
-/// A gram is a microvolt. plan/reviews/blind/README.md, 1: 500, 502, 1000, 500 and 0 g were 503, 503,
+/// A gram is a microvolt. While nets were solved to a millivolt, 500, 502, 1000, 500 and 0 g were 503, 503,
 /// 998, 482 and -12.
 #[test]
 fn a_kitchen_scale() {
@@ -183,7 +183,7 @@ fn what_is_not_computed_is_told() {
 /// A shunt between two supplies, 10 ohm before each input of what looks at it, and a leak so small that
 /// the common voltage takes seconds to climb. The two inputs must not hear of that one after the other:
 /// S lies between supplies, switch here and diode there, and is solved with them, as P behind it is; N is not.
-/// 0.5 mV between them are 250 mA at 2 mohm (plan/accept-a, B1: "transistor dead", and it never started).
+/// 0.5 mV between them are 250 mA at 2 mohm: a board took that for a dead transistor and never started.
 #[test]
 fn two_pins_that_belong_together() {
     let model = "switch off VIN S ron 1mohm roff 20Mohm closed 0; resistor shunt S L ohms 2mohm; diode back L S is 1nA n 1 rs 10mohm; capacitor big L G farads 1uF; \

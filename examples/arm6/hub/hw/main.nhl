@@ -45,8 +45,8 @@ use passive/shunt
 use world/bench-load
 
 // What the plug asks of the resistor before the hub's own supply: 26 W at once, gone after some 0.1 ms. A small one opens
-// after some of that. The maker names no single pulse; that
-// this size bears it is judged by a like part of Vishay (plan/reviews/boards.md, H4).
+// after some of that: of a like part in 0603 Vishay allows 20 W for 10 us and 8.5 W for 100 us (document 20035, page 5).
+// The maker names no single pulse; that this size bears it is judged by its power, ten times that of a 0603.
 part PlugResistor {
     class resistor
     brief "RC2512JK-0722RL, 22 ohm, 5 %, 1 W, 2512"
@@ -213,7 +213,7 @@ device Arm6Hub {
     V24 -- dservos: Schottky(5A, 40V) -- buck12.vin
     // 12.1 V before the diode. It keeps 24 V that a loose wire brings to a servo's plug out of the converter.
     // Two, for a shorted plug gets all that the converter gives.
-    // Named for its voltage: without one the proof of the stop lets the converter give any.
+    // Named for its voltage: without one `check` has to allow the converter any, and cannot tell whether the stop holds.
     net V12 12V
     buck12.vout -- V12
     buck12.vout -- dout: Schottky(5A, 40V) -- VSERVO
@@ -246,7 +246,7 @@ device Arm6Hub {
     // 3.3 V.
     net HELD
     STOP -- rheld: Res(22k) -- HELD
-    // No Schottky: the proof of the stop does not hold with what leaks through one from 3.3 V into the line.
+    // No Schottky: with what leaks through one from 3.3 V into the line `check` does not let the stop pass.
     held: SeriesPair("BAV99,215")
     held.AK -- HELD
     held.K -- V3V3

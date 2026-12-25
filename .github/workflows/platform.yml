@@ -40,7 +40,7 @@ jobs:
           name=nihilo-${{ inputs.target }}
           mkdir "$name"
           "$python" -I tools/notices.py ${{ inputs.target }} "$name/THIRD-PARTY.txt"
-          cp README.md LICENSE NOTICE "$name/"
+          cp README.md README.en.md LICENSE NOTICE "$name/"
           if [ "$RUNNER_OS" = Windows ]; then
             cp target/release/nihilo.exe "$name/"
             7z a "$name.zip" "$name"

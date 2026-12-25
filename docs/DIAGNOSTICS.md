@@ -23,7 +23,6 @@ you.
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
 | `H` | hazards: what happens when one part breaks, `nihilo faults` |
-| `H` | hazards: what happens when one part breaks, `nihilo faults` |
 | `Q` | production test |
 | `D` | decompiling |
 | `B` | bodies and joints |
@@ -776,7 +775,7 @@ nothing shows that until it fails. Its package says where it may be charged, `ra
 `limits { ambient .. }` lets the device be colder or warmer than that. Most chargers have an input for a thermistor that
 lies on the cell. Where a fixed resistor or ground stands in its place the charger goes on however cold it is, and some
 have no such input. Lay the thermistor there, or let the firmware switch the charger off, or narrow `ambient`. What the firmware does
-is not seen here: a scenario with the device in the cold shows it.
+is not seen here, so the warning stays then, and no scenario says by itself that a cell is charged in the cold.
 
 ### C071 - The ends of a CAN bus
 
@@ -964,7 +963,7 @@ Something can still give a net a voltage that `cuts` does not allow, above it or
 | | what is left after the press | |
 |---|---|---|
 | J020 | a way through ordinary parts: wires, contacts that stay closed, resistors, coils in the line, transistors and regulators that the stop does not turn off, whatever level pins have | an error |
-| J024 | only small ways, see there | a warning, "not proved" |
+| J024 | only small ways, see there | a warning, "nobody can tell" |
 | J021 | none | what it rests on |
 
 Both kinds of ways are looked at with the worst that can be:
@@ -989,7 +988,7 @@ Both kinds of ways are looked at with the worst that can be:
   Beside ground, a supply, a net that at most 10 ohm join with one, or the output of a linear regulator that nothing switches a capacitor
   does nothing. Those few ohms are a wire only as long as all that draws behind them takes less than half a volt away: with a lamp or a
   transistor there the net goes up and down; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
-  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the search behind a stop reads");
+  that one. What a pump inside a chip makes stands in its package (docs/PACKAGES.md, "Parameters that the search behind a stop reads");
 - a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, and which gets current from
   nowhere else, not through a resistor either, gives no more than that
   supply. That it does not lift the supply itself is counted on, and J021 says so;
@@ -1006,9 +1005,9 @@ Resistors count with the value that the source gives them. The message names the
 the source to the net, the help what keeps it open. What usually works is the contact of the button
 in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
-beside it. A button that only the controller sees proves nothing.
+beside it. A button that only the controller sees does not count.
 
-A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the search behind a stop reads"):
+A chip can stand in the way too, if its package says so (docs/PACKAGES.md, "Parameters that the search behind a stop reads"):
 an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
 a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
 a pin of a controller, for instance, that has no resistor between itself and the net.
@@ -1035,7 +1034,7 @@ Nihilo has looked for a way that keeps a net of `cuts` alive while the button is
 stays pressed by itself is a matter of the button.
 
 **This is a search and no proof.** Two readers who looked for its gaps built 15 and 20 circuits of which some version of Nihilo said J021 although the net
-stayed alive. What they found is repaired or stands in docs/STATUS.md; there are surely more that nobody has found.
+stayed alive. What they found is repaired or stands in docs/LIMITS.md; there are surely more that nobody has found.
 It speaks of a drawing and is no certificate: somebody who knows safety still has to look at the machine. Never looked at are
 
 - how long it takes: capacitors keep their voltage for a while, and a motor that turns feeds back;
@@ -1091,9 +1090,10 @@ All this happens on paper. Where the simulator shows that a net stays alive (J02
 ### J022 - A stop that takes nothing away
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
-proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
+says nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 If the net is drawn with volts, `net OUT 12V`, the help says that nobody sees how they get there: then the supply is missing, or the
-search does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nothing is proved.
+search does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nobody can
+tell whether the stop cuts.
 
 A source of the world outside, such as `world/adapter`, counts as there and as giving the volts of the net at its output and a tenth
 more, whatever switches and regulators its model has inside.
@@ -2905,8 +2905,9 @@ the plan as it is written.
 
 ### Q006 - A step was left out for want of time
 
-One board may take the operator less than a minute. This step finds mistakes that no other
-finds, as many as the message says, but fewer for each second than those that are in.
+The test of a board may take the operator 70 s, putting it in and taking it out included, and up to 180 s for steps
+that find a mistake in every 2 s that no other step finds. This one finds such mistakes, as many as the message says,
+but too few for the time that it takes.
 
 Most of the time goes into what a person does: hot air on a sensor alone takes 8 s. A command
 in the firmware that starts the same alarm, and a scenario that sends it, make room for other
@@ -2954,7 +2955,7 @@ stimulus lux 0 0..65535 bench 100..1000 "light on it"
 
 The limits then allow for all of that, and what depends on it is no step. For the property of a
 piece, such as the error of a sensor, that is its whole range. If a person can measure it on the
-bench, add `ask` (see `stimulus` in the language reference): the test then holds what the board says
+bench, add `ask` (docs/PACKAGES.md, "Stimuli"): the test then holds what the board says
 against that, instead of letting pass whatever some bench could make it say. Leave it as it is where the
 value never differs from the start on a test bench, such as a fault that only a scenario
 brings.
@@ -3078,7 +3079,8 @@ hangs on the joint. Give the moment of inertia in the package of the motor, `par
 ### T001 - A file could not be read or written
 
 The message carries the reason given by the operating system. A file that `fill` names lies in the project, and its name begins at the
-directory of `nihilo.toml`.
+directory of `nihilo.toml`. A limit for the size of files (`ulimit -f` on Unix) is told like this, too; `init` and `decompile` then take back
+what they had written.
 
 ### T002 - `sim` cannot run it like this
 
