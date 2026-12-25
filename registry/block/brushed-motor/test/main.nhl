@@ -81,11 +81,10 @@ device MotorTest {
 scenario works for 40ms {
     set logic.volts 3.3V
     set supply.volts 24V
-    set motor.turns 8.4V
+    set motor.held 0
     set motor.load 5A
     set cmd.awake 1
     set cmd.duty 50%
-    at 2ms set motor.held 0
     expect current motor 4.5A..5.8A from 15ms
     expect volts READY 2.7V..3.3V from 1ms
     expect volts VIN 21.5V..26.5V from 5ms
