@@ -1,0 +1,62 @@
+use passive
+use mcu/ch32v003
+use motor-driver/h-bridge
+use power/ht75xx
+use world/adapter
+
+// Minimal repro for 02-6:
+// Drv8876 is awake (nSLEEP=1) and braked idle (EN=0, OUT1=OUT2=LOW, 0 A load).
+// Adding a standard 100 nF filter cap on drv.VREF (c_vref) drops sim speed by >10x
+// (from ~3.5x real time to ~0.2x real time, 3.5 s CPU per simulated second!)
+// because drv8876.c calls nh_tune(ELEM_TOP_VOLTS, nh_volts(VREF)) every 10 us
+// with no deadband, and h_bridge.h keeps waking at 10 us even while OUT1=OUT2=LOW.
+device ReproDrvVrefSlow {
+    brief "DRV8876 awake-idle 10 us nh_tune slowdown with VREF capacitor"
+    net V12 12V
+    net V3V3 3.3V
+    net VREF
+    net GND ground
+
+    reg: Ht7533
+    reg.VIN -- V12
+    reg.GND -- GND
+    reg.VOUT -- V3V3
+    V12 -- c_in: Cap(10uF, volts: 25V) -- GND
+    V3V3 -- c_out: Cap(10uF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    drv: Drv8876
+    drv.VM -- V12
+    drv.GND -- GND
+    drv.PGND -- GND
+    drv.PAD -- GND
+    drv.PMODE -- GND
+    drv.IMODE -- r_im: Res(20k) -- GND
+    drv.CPH -- c_fly: Cap(100nF, volts: 50V) -- drv.CPL
+    drv.VCP -- c_vcp: Cap(100nF, volts: 50V) -- V12
+    V12 -- c_vm: Cap(100nF, volts: 50V) -- GND
+    V3V3 -- r_vh: Res(10k) -- VREF -- r_vl: Res(27k) -- GND
+    VREF -- c_vref: Cap(100nF) -- GND
+    drv.VREF -- VREF
+    drv.IPROPI -- r_ip: Res(3k) -- GND
+    V3V3 -- r_fl: Res(10k) -- drv.nFAULT
+    drv.OUT1 -- r_load: Res(10k) -- drv.OUT2
+
+    mcu.out(en) -- drv."EN/IN1"
+    mcu.out(ph) -- drv."PH/IN2"
+    mcu.out(slp) -- drv.nSLEEP
+
+    harness {
+        psu: Adapter(12V, 2A)
+        psu.P -- V12
+        psu.N -- GND
+    }
+}
+
+scenario awake-idle for 10s {
+    ambient 25C
+    expect current drv ..50mA from 100ms
+}

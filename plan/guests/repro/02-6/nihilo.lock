@@ -1,0 +1,30 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "66718dec4a58c397bba63d7f20114ee1990bf64433d65f31aea8c0b520f427c8"
+
+[packages."model/ignored"]
+version = "1.0.0"
+sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+
+[packages."motor-driver/h-bridge"]
+version = "1.0.0"
+sha256 = "052841886a91dd914dc562be5639fdd499694b4d708043ff6fea391440a5a391"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "4e0e24b636893dd2b213d8e2b51b1e57cb5d0a0cc961b0b18e21b85df40cbd7e"
+
+[pins]
+"mcu.en" = ["PC2"]
+"mcu.ph" = ["PC1"]
+"mcu.slp" = ["PC0"]

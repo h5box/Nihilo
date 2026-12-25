@@ -122,6 +122,7 @@ device CoopDoorController {
 
     V3V3 -- r_vref_hi: Res(10k) -- VREF_NET -- r_vref_lo: Res(27k) -- GND
     VREF_NET -- r_vref_dn: Res(2k) -- d_vref_dn: Diode4148 -- mcu.out(motor_dir)
+    mcu.out(motor_dir) -- r_dir_pd: Res(1k) -- GND
     VREF_NET -- c_vref: Cap(100nF) -- GND
     drv.VREF -- VREF_NET
 

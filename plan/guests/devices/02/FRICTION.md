@@ -27,6 +27,11 @@ Everything encountered while taking the hen-house door controller from the plain
 - **Shortest command**: `nihilo -C plan/guests/repro/02-5 redteam 'stimulus a.mains at 0'`
 - **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 06:36 UTC) and fixed in the ninth merge (`163900064`); verified cured with `plan/guests/repro/02-5` (`1 recovered`).
 
+### 02-6: `Drv8876` runs 17x–70x slower (`0.2x` real time) even when braked idle (`0 A`) if any capacitor sits on `VREF`
+- **What happened**: With `Drv8876` awake (`nSLEEP=1`) and braked idle (`EN=0, OUT1=OUT2=LOW, 0 A` load), adding a standard `100 nF` filter capacitor on `drv.VREF` drops simulation speed from `3.5x` real time (and `14x` asleep) to **`0.2x` real time** (`3.3 s` CPU per simulated second — 1m 15s for a 10 s idle scenario). Root cause: `registry/motor-driver/h-bridge/drv8876.c` lines 140–141 call `nh_tune(p, ELEM_MIRROR_AMPS, ...)` and `nh_tune(p, ELEM_TOP_VOLTS, fmax(nh_volts(p, PIN_VREF), 0))` unconditionally on every `10 us` wake (`KIND.look`) with zero change threshold, so ULP drift across the `VREF` capacitor forces 100,000 full-circuit Newton-Raphson re-solves/s even while `OUT1 == OUT2` (`h_bridge.h` line 195 never pauses `10 us` polling when braked idle or cycle-by-cycle tripped). Combined with `R025` (`safety` + `redteam mad`, which holds `nSLEEP=1` in 30/51 pin patterns across every scenario), this stretches `redteam mad` on `coop-door` to ~6–8 hours.
+- **Shortest command**: `nihilo -C plan/guests/repro/02-6 sim awake-idle`
+- **Status**: Reported in `plan/guests/results/02.md` with minimal repro `plan/guests/repro/02-6/`.
+
 ## Weight C — Documentation mismatches and ergonomic friction
 
 ### 02-2: `nihilo explain world` does not list `world/*` packages
