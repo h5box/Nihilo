@@ -226,7 +226,9 @@ fn looks<'a>(d: &'a Design, r: &'a SimReport, sc: Option<&'a Scenario>, index: u
     }
     for s in sc.iter().flat_map(|s| &s.steps).filter(|s| s.node.is_none_or(|n| n == index)) {
         let name = match &s.action {
-            Action::Set { part, .. } | Action::Pulse { part, .. } | Action::Send { part, .. } => &d.parts[*part].path,
+            Action::Set { part, .. } | Action::Pulse { part, .. } | Action::Send { part, .. } | Action::Hang { part } => {
+                &d.parts[*part].path
+            }
             Action::Ambient { .. } => "",
         };
         out.push(around(Why::Step, name, s.at));

@@ -125,7 +125,7 @@ fn a_wire_that_touches_ends_the_mean() {
 
 /// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
 #[test]
-fn an_emergency_stop_ends_the_mean() {
+fn a_stop_that_leaves_the_pulses_ends_the_mean() {
     let (d, image) = stage("    at 3.512ms set stage.cmd.enable 0\n    expect current stage.bench -5mA..5mA from 3.8ms");
     for fidelity in [Fidelity::Exact, Fidelity::Fast] {
         let r = run(&d, &image, fidelity);
@@ -134,5 +134,38 @@ fn an_emergency_stop_ends_the_mean() {
         // The chip lets go of gates that are still closed, which it tells whoever designs with it.
         let told = r.nodes[0].log.iter().any(|l| l.text.contains("ENABLE has been low for 50 us and transistor"));
         assert!(told, "{fidelity:?}: {:?}", r.nodes[0].log);
+    }
+}
+
+/// Pulses and ENABLE end in the same moment, as in an emergency stop: with nothing left that switches, the mean must
+/// not go on driving the motor.
+#[test]
+fn an_emergency_stop_ends_the_mean() {
+    for at in ["4ms", "4.013ms", "4.025ms"] {
+        let (d, image) = stage(&format!(
+            "    at {at} set stage.cmd.run 0
+    at {at} set stage.cmd.enable 0
+    expect current stage.motor 1A..3A from 3.7ms to 3.9ms
+    expect current stage.motor ..50mA from 4.5ms"
+        ));
+        for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+            let r = run(&d, &image, fidelity);
+            for c in &r.checks {
+                println!("{at}: {} {}", c.text, c.measured);
+            }
+            assert!(r.checks.len() == 2 && r.passed, "{at}, {fidelity:?}");
+        }
+    }
+}
+
+/// Pulses go on without ENABLE: the driver lets go of a gate that is on, and says so in both.
+#[test]
+fn a_gate_that_is_on_without_enable_is_told_of() {
+    let (d, image) = stage("    at 4ms set stage.cmd.enable 0");
+    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+        let r = run(&d, &image, fidelity);
+        let told: Vec<_> = r.nodes[0].log.iter().filter(|l| l.fault).map(|l| l.text.as_str()).collect();
+        println!("{fidelity:?}: {told:#?}");
+        assert!(told.iter().any(|m| m.contains("ENABLE has been low for 50 us")), "{told:#?}");
     }
 }

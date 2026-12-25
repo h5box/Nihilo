@@ -1,0 +1,53 @@
+package "1.0.0"
+brief "Load switch that never passes more than a resistor allows, from 110 mA up, SOT-23-6"
+
+// Every number is from SLVS841G, "TPS255xx Precision Adjustable Current-Limited Power-Distribution
+// Switches", revised October 2026: https://www.ti.com/lit/ds/symlink/tps2553.pdf
+
+part Tps2553 {
+    class other
+    brief "TPS2553DBVR, 2.5 V to 6.5 V, 85 mohm, switches on with a high EN, SOT-23-6"
+
+    pin 1 IN power-in operating 2.5V..6.5V absolute -0.3V..7V       // tables 6.1 and 6.3
+    pin 2 GND ground
+    pin 3 EN input vih 1.1V vil 0.66V absolute -0.3V..7V required    // table 6.5
+    pin 4 FAULT open-drain vih 2V vil 0.8V absolute -0.3V..7V max 10mA   // never read here: the two levels are none of TI's
+    pin 5 ILIM analog absolute -0.3V..7V required
+    // The output is never above the input, 6.5 V at the most. That number is not in `operating` here, because the
+    // compiler would take it for what comes out behind an input of 3.4 V.
+    pin 6 OUT power-out absolute -0.3V..7V
+
+    need decoupling IN 100nF within 4mm                              // 0.1 uF or more, table 6.3
+
+    // The limit follows from the resistor at ILIM, equation 1 of section 9.2.2.2 with R in kilohms:
+    //     most    22980 mA / R^0.94      usual  23950 mA / R^0.977      least  25230 mA / R^1.016
+    // For the 220 k of this device (2 x 100 k and 2 x 10 k in series, 1 %) that is 146, 123 and 104 mA. The model
+    // does not look at the resistor: whoever changes it has to change these three numbers as well.
+    stimulus limit 123mA 104mA..146mA "current at which this piece begins to hold back, set by 220 k at ILIM"
+
+    // A switch, and behind it a transistor with a fixed voltage at its gate, of which vov = 20.7 mV are left (equation
+    // of `nmos` in `nihilo explain circuit`: 78 mV x ln(1 + exp(-92.9 mV / 78 mV))). It conducts kp/2 x vov^2 = 123 mA
+    // at the most and is a resistor of 1 / (kp x vov) = 85 mohm far below that. tps2553.c lets kp follow the limit.
+    model {
+        switch pass IN mid ron 1mohm roff 1Gohm closed 0
+        nmos lim mid gate OUT vto 1V kp 574
+        supply bias gate OUT volts 0.9071V ohms 1kohm
+    }
+    behavior "tps2553.c" { symbol tps2553; supply IN on 2.35V off 2.325V }      // UVLO, table 6.5
+
+    rating { amps 1.2A; theta-ja 182.6C/W; theta-jb 29.4C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+
+    // Number and price of the assembler's shop as a comparison of prices showed them; look them up before ordering.
+    source {
+        maker "Texas Instruments"; mpn "TPS2553DBVR"; lcsc "C55266"; cpl 180deg
+        look-for "pin 1, the end of the row IN GND EN, beside the printed dot"
+        price 0.20USD
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps2553.pdf"
+    }
+
+    footprint "SOT-23-6-DBV" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm             // land pattern of drawing DBV0006A
+        pin1 -1.3mm 1.65mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

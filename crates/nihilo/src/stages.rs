@@ -7,10 +7,11 @@ use crate::{Context, Outcome, pieces};
 use nihilo_fab::{LayoutOptions, Shown};
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
+use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, windows};
+use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, name_places, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -114,13 +115,27 @@ impl Sound {
 }
 
 /// Firmware and simulator. What the compiler warns of goes to `found`.
-pub fn built(s: &Sound, found: &mut Diags) -> Result<(Vec<Firmware>, Image), Diags> {
-    let firmware = build_firmware(&s.project, &s.design)?;
+pub fn built(s: &Sound, found: &mut Diags, w: &mut Watch) -> Result<(Vec<Firmware>, Image), Diags> {
+    let (firmware, image) = building("building the simulator", w, || {
+        let firmware = build_firmware(&s.project, &s.design)?;
+        let image = build_with(&s.project, &s.design, &firmware);
+        Ok((firmware, image))
+    })?;
     for f in &firmware {
         found.extend(f.warnings.clone());
     }
-    let image = build_with(&s.project, &s.design, &firmware)?;
-    Ok((firmware, image))
+    Ok((firmware, image?))
+}
+
+/// Something that clang works on for a while the first time.
+pub fn building<R: Send>(what: &str, w: &mut Watch, f: impl Fn() -> Result<R, Diags> + Sync) -> Result<R, Diags> {
+    let before = cc::finished();
+    let far = || match cc::finished() - before {
+        0 => String::new(),
+        1 => ", 1 file compiled".into(),
+        n => format!(", {n} files compiled"),
+    };
+    w.during(what, f, far)?
 }
 
 /// What scenarios showed, and which of them did not have to run again.
@@ -173,7 +188,10 @@ pub fn played(
             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
         }
     }
-    Played { runs: all.into_iter().flatten().collect(), kept }
+    let mut runs: Vec<SimReport> = all.into_iter().flatten().collect();
+    // Not kept with them: the same program may come from sources whose lines stand elsewhere.
+    name_places(&s.project, &s.design, "", &mut runs);
+    Played { runs, kept }
 }
 
 /// By how much of its nominal voltage a supply may differ between pulses and their mean without a warning.
@@ -249,6 +267,20 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     Ok(r)
 }
 
+/// What broken parts do to the device: all that `nihilo faults` has found out before, or else what comes of
+/// each at its first moment. None when the device promises nothing for that.
+pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
+    let (store, d) = (Kept::new(&s.project, "faults"), &s.design);
+    if d.safety.is_none() {
+        return Ok(None);
+    }
+    if let Some(r) = faults::known(&s.project, d, &FaultsOptions::default(), &store)? {
+        return Ok(Some(r));
+    }
+    let first = FaultsOptions { rounds: 1, ..FaultsOptions::default() };
+    faults::faults(&s.project, d, &first, &store, w).map(Some)
+}
+
 /// Currents by the state of the whole source: what flows is up to the firmware as well.
 fn of_source(p: &Project) -> Option<String> {
     let source = source_state(p).ok()?;
@@ -299,6 +331,12 @@ pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Wat
     let plan = test_plan(&s.project, d, l, f, w)?;
     store.put(&name, &(&plan, kept::whose(d, &plan.notes)));
     Ok(plan)
+}
+
+/// Whether the test of these boards was planned before, and what it finds.
+pub fn tested_before(s: &Sound, image: &Image, l: &Layout, f: &[Firmware]) -> bool {
+    let plan = Kept::new(&s.project, "plan").get::<(TestPlan, Vec<Option<PartId>>)>(&tested(s, image, l, f, &TestPlan::default()));
+    plan.is_some_and(|(plan, _)| Kept::new(&s.project, "coverage").get::<Coverage>(&tested(s, image, l, f, &plan)).is_some())
 }
 
 /// What a test finds of all that can be wrong with a board, unless that is known.

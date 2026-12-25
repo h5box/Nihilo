@@ -11,6 +11,7 @@ use model/regmap
 // output is at 0 V, and 20 nC for the transistors inside.
 // Left out: a clock at DITH/SYNC, the turn-off at 175 C, and what the transistors inside lose while they switch, so it
 // is more efficient here than in figures 6-1 to 6-10.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps55288 {
     class regulator
     brief "TPS55288RPMR, 16 A in the coil, address 0x74, VQFN-HR-26"
@@ -49,6 +50,8 @@ part Tps55288 {
     port i2c I2C { sda SDA; scl SCL; address 0x74; max 1MHz }
     need decoupling VIN 4.7uF within 5mm
     need decoupling VCC 4.7uF within 5mm
+    need decoupling BOOT1 to SW1 100nF within 5mm
+    need decoupling BOOT2 to SW2 100nF within 5mm
     model {
         resistor inner SW2 MID ohms 0.5mohm
         switch h2 MID VOUT ron 7.1mohm roff 1e7ohm

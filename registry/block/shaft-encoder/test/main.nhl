@@ -1,0 +1,129 @@
+// A shaft with an encoder on its own cable, and a controller that says where it stands.
+use passive
+use power/l78m05
+use diode/b5819w
+use diode/srv05-4
+use block/rail-3v3
+use connector/jst-xh
+use mcu/ch32v003
+use block/shaft-encoder
+use world/bench-touch
+use bench/lead
+use world/terminal
+
+device ShaftEncoderTest {
+    net VIN 12V
+    net FED 12V
+    net V5 5V
+    net V3V3 3.3V
+    net SAYS
+    net GND ground
+    net FAR 3.3V
+    net SDA
+    net SCL
+    net TERM
+    // At the shaft. Its ground is that of the controller, for one board here stands for two.
+    e: ShaftEncoder
+    e.v3v3 -- FAR
+    e.gnd -- GND
+    e.sense -- GND
+    there: Xh4
+    there.P1 -- FAR
+    there.P2 -- e.bus.sda
+    there.P3 -- e.bus.scl
+    there.P4 -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    // These and the two capacitors slow the edges on the cable, which would radiate.
+    mcu.i2c(bus).sda -- r_near_sda: Res(330) -- SDA
+    mcu.i2c(bus).scl -- r_near_scl: Res(330) -- SCL
+    SDA -- c_sda: Cap(33pF) -- GND
+    SCL -- c_scl: Cap(33pF) -- GND
+    V3V3 -- r_sda: Res(2.2k) -- SDA
+    V3V3 -- r_scl: Res(2.2k) -- SCL
+    here: Xh4
+    here.P1 -- V3V3
+    here.P2 -- SDA
+    here.P3 -- SCL
+    here.P4 -- GND
+    clamp: Srv05
+    clamp.GND -- GND
+    clamp.REF -- V3V3
+    clamp.IO1 -- SDA
+    clamp.IO2 -- SCL
+    clamp.IO3 -- TERM
+    mcu.uart(serial).tx -- SAYS -- r_says: Res(10k) -- TERM
+    VIN -- d: B5819w -- FED
+    down: L78m05
+    down.INPUT -- FED
+    down.GND -- GND
+    FED -- c_feed: Cap(1uF, volts: 50V) -- GND
+    down.OUTPUT -- V5
+    V5 -- c_near: Cap(100nF) -- GND
+    V5 -- c_down: Cap(10uF, volts: 10V) -- GND
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+    plug: Xh3
+    plug.P1 -- VIN
+    plug.P2 -- TERM
+    plug.P3 -- GND
+    harness {
+        s: Source(0.6ohm)
+        s.P -- plug.P1
+        s.N -- plug.P3
+        lead: Lead
+        lead.A1 -- here.P1
+        lead.A2 -- here.P2
+        lead.A3 -- here.P3
+        lead.A4 -- here.P4
+        lead.B1 -- there.P1
+        lead.B2 -- there.P2
+        lead.B3 -- there.P3
+        lead.B4 -- there.P4
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- plug.P2
+    }
+    board { size 60mm x 40mm; place plug edge bottom; place here edge left; place there edge right }
+}
+
+// Counter-clockwise by 45 degrees reads 315, for clockwise is up. A magnet that falls off is told, as is one that is weak.
+scenario works for 400ms {
+    set s.volts 12V
+    set e.chip.angle 45deg
+    expect term "degrees 315" by 80ms
+    at 100ms set e.chip.angle -90deg
+    expect term "degrees 90" by 160ms
+    at 200ms set e.chip.angle 180deg
+    expect term "degrees 180" by 260ms
+    expect term never "gone"
+    expect term never "magnet"
+    expect current e.r_feed 5mA..8mA from 50ms
+}
+
+scenario loses-its-magnet for 300ms {
+    set s.volts 12V
+    set e.chip.angle -90deg
+    expect term "degrees 90" by 80ms
+    at 100ms set e.chip.field 1
+    expect term "magnet 3" by 150ms
+    at 200ms set e.chip.field 60
+    expect term "degrees 90" by 260ms
+}
+
+// Pulled out and in again, while it is being read.
+scenario unplugged for 400ms {
+    set s.volts 12V
+    set e.chip.angle -90deg
+    expect term "degrees 90" by 80ms
+    at 100.3ms set lead.plugged 0
+    expect term "gone -1" by 160ms
+    at 200ms set lead.plugged 1
+    expect term "degrees 90" by 300ms
+    expect volts FAR 3.2V..3.4V from 250ms
+    expect volts e.own -0.3V..3.6V
+}

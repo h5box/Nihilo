@@ -1,0 +1,37 @@
+# Maxim Integrated, MAX98357A, revision 11, 5/18 (C910544.pdf), TQFN-16; absolute maximum ratings and thermal data PDF page 4
+# DIN, LRCLK, BCLK go to 6V whatever VDD is; "all other pins" only to VDD + 0.3V: OUTP, OUTN, GAIN_SLOT, SD_MODE. Literally also N.C. and EP: no rows for those
+# max: +-1.6A "in/out of VDD/GND/OUT_", taken per pad (the sheet does not say per pad or per group); +-20mA "continuous input current (all other pins)"
+# watts at TA = 70C, minus 20.8mW/C above. theta-jc 7C/W. theta-ja on a four-layer board. No ESD value in the sheet
+# ambient 85C for the ETE; 105C only for MAX98357AGTE/V+ (page 34). Current limit of the amplifier 2.8A typ (page 5): behaviour, no row
+part,what,pin,low,high,page
+Max98357a,absolute,VDD1,-0.3V,6V,4
+Max98357a,absolute,VDD2,-0.3V,6V,4
+Max98357a,absolute,DIN,-0.3V,6V,4
+Max98357a,absolute,LRCLK,-0.3V,6V,4
+Max98357a,absolute,BCLK,-0.3V,6V,4
+Max98357a,absolute,OUTP,-0.3V,,4
+Max98357a,over-supply,OUTP,,0.3V,4
+Max98357a,absolute,OUTN,-0.3V,,4
+Max98357a,over-supply,OUTN,,0.3V,4
+Max98357a,absolute,GAIN_SLOT,-0.3V,,4
+Max98357a,over-supply,GAIN_SLOT,,0.3V,4
+Max98357a,absolute,SD_MODE,-0.3V,,4
+Max98357a,over-supply,SD_MODE,,0.3V,4
+Max98357a,operating,VDD1,2.5V,5.5V,4
+Max98357a,operating,VDD2,2.5V,5.5V,4
+Max98357a,max,VDD1,,1.6A,4
+Max98357a,max,VDD2,,1.6A,4
+Max98357a,max,GND1,,1.6A,4
+Max98357a,max,GND2,,1.6A,4
+Max98357a,max,GND3,,1.6A,4
+Max98357a,max,OUTP,,1.6A,4
+Max98357a,max,OUTN,,1.6A,4
+Max98357a,max,DIN,,20mA,4
+Max98357a,max,GAIN_SLOT,,20mA,4
+Max98357a,max,SD_MODE,,20mA,4
+Max98357a,max,LRCLK,,20mA,4
+Max98357a,max,BCLK,,20mA,4
+Max98357a,watts,,,1666mW,4
+Max98357a,theta-ja,,,48C/W,4
+Max98357a,junction,,,150C,4
+Max98357a,ambient,,-40C,85C,4

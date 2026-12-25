@@ -3,13 +3,13 @@
 mod cli;
 
 use cli::{Dir, codes, nihilo, nihilo_with};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "sentinel", "lever"] {
+    for from in ["blank", "wifi", "sentinel", "lever"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
@@ -66,6 +66,19 @@ fn every_example_passes_its_check() {
     };
     let bad: Vec<String> = found.iter().filter_map(bad).collect();
     assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Whoever starts from one starts from a device that keeps its promises, under whatever name.
+#[test]
+fn templates_keep_their_promises() {
+    let dir = Dir::new("promises");
+    for from in ["blank", "wifi"] {
+        assert_eq!(nihilo(&dir.0, &["init", "my-own", "--name", "my own", "--from", from])["ok"], true, "{from}");
+        let ran = nihilo(&dir.0.join("my-own"), &["sim"]);
+        assert_eq!(ran["ok"], true, "{from}: {ran:#}");
+        assert!(ran["result"]["runs"].as_array().is_some_and(|r| !r.is_empty()), "{from}: {ran:#}");
+        std::fs::remove_dir_all(dir.0.join("my-own")).unwrap();
+    }
 }
 
 #[test]
@@ -259,6 +272,76 @@ fn the_size_is_that_of_the_whole() {
     assert!(said.len() == 1 && said[0].contains("Whole") && said[0].contains("from Tray to"), "{said:?}");
 }
 
+/// A hand warmer of a trial: a foot below its case and a cable that comes out beyond the wall. The page gave the size of the case, so
+/// 59.4 x 39.6 x 11.9 mm for a thing of 59.9 x 39.6 x 14.35 mm.
+#[test]
+fn the_size_has_what_stands_out_of_the_case() {
+    let dir = Dir::new("warmer-size");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    assert!(device.contains("enclosure { wall 2mm }"));
+    let write = |more: &str| std::fs::write(&main, format!("{device}{more}")).unwrap();
+    // Where the closed device is, in the axes of its board.
+    write("\nsolid Pin { material \"PLA\"; box pin 1mm x 1mm x 1mm }\nassembly Whole { put Thing; put Pin at 0mm 0mm 90mm glued }\n");
+    let v = nihilo(&dir.0, &["solids"]);
+    let mut case = [[f64::MAX, f64::MIN]; 3];
+    for reach in v["result"]["device_mm"].as_object().unwrap_or_else(|| panic!("{v:#}")).values() {
+        for (k, axis) in case.iter_mut().enumerate() {
+            *axis = [axis[0].min(reach[k][0].as_f64().unwrap()), axis[1].max(reach[k][1].as_f64().unwrap())];
+        }
+    }
+    let [[x0, x1], [y0, y1], [z0, z1]] = case;
+    let (x, y) = (f64::midpoint(x0, x1), f64::midpoint(y0, y1));
+    write(&format!(
+        "\nsolid Foot {{ material \"PLA\"; box pad 20mm x 10mm x 2.45mm }}\nsolid Outlet {{ material \"PLA\"; box tube 5mm x 5mm x 0.5mm }}\n\
+         assembly Whole {{ put Foot at {x}mm {y}mm {}mm; put Thing glued; put Outlet at {x1}mm {y}mm {}mm along x glued from x }}\n",
+        z0 - 2.45,
+        f64::midpoint(z0, z1)
+    ));
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    let size: Vec<f64> = v["result"]["size_mm"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap()).collect();
+    let want = [x1 - x0 + 0.5, y1 - y0, z1 - z0 + 2.45];
+    // `solids` rounds to a hundredth.
+    assert!(size.iter().zip(want).all(|(a, b)| (a - b).abs() < 0.03), "{size:?} {want:?} {:#}", v["diagnostics"]);
+    nihilo(&dir.0, &["view"]);
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    let told = page.split("\"size\":{\"mm\":").nth(1).unwrap().split(']').next().unwrap();
+    let told: Vec<f64> = serde_json::from_str(&format!("{told}]")).unwrap();
+    assert!(told.iter().zip(&size).all(|(a, b)| (a - b).abs() < 1e-3), "{told:?} {size:?}");
+}
+
+/// Whoever orders by the sheet has everything, and hears what the picture and the price lack.
+#[test]
+fn what_is_drawn_is_ordered() {
+    let dir = Dir::new("drawn");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let more = "\nsolid Bar { material \"6061\"; made milled; box bar 60mm x 20mm x 20mm; hole ends 3.3mm in bar.top depth 12mm at 10mm 0mm }\n\
+                solid Cap { material \"PLA\"; box cap 60mm x 20mm x 4mm; hole ends 4.5mm in cap.top through at 10mm 0mm }\n\
+                assembly Rail { put Bar; put Cap at 0mm 0mm 20mm; screws end \"M4\" 12mm in Cap.ends }\n";
+    std::fs::write(&main, format!("{device}{more}")).unwrap();
+    let v = nihilo(&dir.0, &["fab"]);
+    assert_eq!(v["ok"], true, "{:#}", v["diagnostics"]);
+    let order = std::fs::read_to_string(dir.0.join("build/fab/order.md")).unwrap();
+    for line in [
+        "| base | printed, PLA | 10 | `mechanics/base.stl`, `.step` | only its plastic is known: ask |",
+        "| Bar | milled, 6061 | 10 | `mechanics/solids/Bar.stl`, `.step` | no price: ask |",
+        "| screw M4 x 12 ISO 4762 8.8 | bought | 10 | none: it is bought | no price: ask |",
+        "around the board",
+    ] {
+        assert!(order.contains(line), "{line}\n{order}");
+    }
+    for file in ["mechanics/base.stl", "mechanics/base.step", "mechanics/solids/Bar.step"] {
+        assert!(dir.0.join("build/fab").join(file).is_file(), "{file}");
+    }
+    let cost = v["result"]["cost"].to_string();
+    assert!(cost.contains("the sum lacks these") && cost.contains("Bar (milled, 6061)") && cost.contains("screw M4 x 12"), "{cost}");
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    assert!(page.contains("{\"gap\":\"unseen\",\"names\":\"Bar, Cap\"}"));
+}
+
 /// Between two bounds, the lower of which is what can be worked out by hand.
 #[test]
 fn the_weight_has_a_limit() {
@@ -425,6 +508,10 @@ fn the_sample_takes_another_name() {
     assert_eq!((found["ok"].as_bool(), found["result"]["device"].as_str()), (Some(true), Some("weather")), "{found:#}");
     let text = std::fs::read_to_string(project.join("hw/main.nhl")).unwrap();
     assert!(text.contains("device Weather {") && text.contains("expect term \"weather 0.1.0\""), "{text}");
+    nihilo(&dir.0, &["init", "porch", "--from", "wifi"]);
+    let text = std::fs::read_to_string(dir.0.join("porch/hw/main.nhl")).unwrap();
+    assert!(text.contains("device Porch {"), "{text}");
+    assert!(std::fs::read_to_string(dir.0.join("porch/nihilo.toml")).unwrap().contains("name = \"porch\""));
 }
 
 #[test]
@@ -544,6 +631,25 @@ fn a_package_uses_the_files_of_another() {
     assert!(lock.contains("switch/small") && lock.contains("switch/ts1187a"), "{lock}");
     let header = nihilo(&dir.0, &["explain", "button.h"])["result"].to_string();
     assert_eq!(header.matches("of package switch/ts1187a").count(), 1, "{header}");
+}
+
+/// Who reads that something went wrong at an address wants to know which line that is. The second time the run is
+/// taken from the cache, though the line stands elsewhere by then.
+#[test]
+fn a_program_that_goes_wrong_is_told_by_its_line() {
+    let dir = Dir::new("lines");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let program = |above: &str| {
+        let c = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\n{above}__attribute__((noinline)) static void go_wrong(void) {{\n    hal_pin_mode(BOARD_STATUS, \
+             HAL_OUT);\n    __asm__ volatile(\".word 0xffffffff\");\n}}\nint main(void) {{\n    go_wrong();\n    for (;;) {{\n    }}\n}}\n"
+        );
+        std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+        nihilo(&dir.0, &["sim"]).to_string()
+    };
+    let (first, second) = (program(""), program("// Something new\n\n"));
+    assert!(first.contains("illegal instruction 0xffffffff at 0x") && first.contains(" (in `go_wrong`, fw/main.c:5)"), "{first}");
+    assert!(second.contains(" (in `go_wrong`, fw/main.c:7)") && second.contains("\"kept\":[\""), "{second}");
 }
 
 /// Pins may be called anything, and what `add` writes has to be read again.
@@ -671,6 +777,32 @@ fn a_run_that_breaks_down_hides_no_other() {
     let missing: Vec<&str> = said["result"]["missing"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
     assert_eq!(missing, ["situations", "attacks", "plan", "coverage"]);
     assert!(dir.0.join("build/view.html").exists() && !dir.0.join("build/fab").exists());
+}
+
+/// A heater of 5 A behind two contacts for 3 A each, which nobody has to lay out a board to see.
+#[test]
+fn a_contact_with_too_much_is_told_by_the_simulation() {
+    let dir = Dir::new("contact");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let manifest = std::fs::read_to_string(dir.0.join("nihilo.toml")).unwrap();
+    let manifest: String = manifest.lines().filter(|l| !l.starts_with("firmware")).flat_map(|l| [l, "\n"]).collect();
+    std::fs::write(dir.0.join("nihilo.toml"), manifest).unwrap();
+    let device = |amps: &str| {
+        format!(
+            "use connector/header\nuse passive\nuse world/bench-supply\nuse world/bench-load\n\ndevice Thing {{\n    brief \"Passes current on\"\n    net VIN 5V\n    \
+             net GND ground\n    plug: Header4\n    plug.P1 -- VIN\n    plug.P2 -- GND\n    VIN -- r: Res(10k) -- GND\n    \
+             out: Header4\n    out.P1 -- VIN\n    out.P2 -- GND\n    harness {{\n        power: BenchSupply\n        power.P -- plug.P1\n        \
+             power.N -- GND\n        heater: BenchLoad\n        heater.P -- out.P1\n        heater.N -- out.P2\n    }}\n    \
+             board {{ size 30mm x 20mm }}\n}}\n\nscenario warms for 100ms {{\n    set heater.amps {amps}\n    expect volts VIN 4.5V..5.5V\n}}\n"
+        )
+    };
+    let said = |amps: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device(amps)).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    let much = said("5A");
+    assert!(codes(&much).contains(&"P012"), "{much:#}");
+    assert!(!codes(&said("1A")).contains(&"P012"));
 }
 
 /// `nihilo check --json > answer.json` on a full disk.
@@ -839,6 +971,128 @@ scenario held for 3s {
         assert!(at(1.0) < 0.01 && (3.29..3.31).contains(&at(1.21)) && (3.29..3.31).contains(&at(2.0)), "{exact:?}: {table}");
         assert_eq!(points.last().unwrap().0, 3.0);
     }
+}
+
+/// 5 V, a key with 10 kohm that is held for 1.2 s of 3 s, 47 kohm that somebody forgot, and a regulator with 47 kohm.
+/// Currents by Ohm's law.
+#[test]
+fn who_takes_the_current() {
+    let dir = Dir::new("who");
+    let device = "\
+use passive, switch/ts1187a, power/ap2112k, world/bench-supply
+device Rests {
+    net V 5V
+    net OUT 3.3V
+    net KEY
+    net GND ground
+    V -- up: Res(10k) -- KEY
+    KEY -- sw: Button -- GND
+    V -- forgotten: Res(47k) -- GND
+    V -- c: Cap(1uF) -- GND
+    reg: Ap2112k33
+    reg.VIN -- V
+    reg.EN -- V
+    reg.GND -- GND
+    reg.VOUT -- OUT
+    OUT -- load: Res(47k) -- GND
+    OUT -- co: Cap(1uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario held for 3s {
+    set s.volts 5V
+    press sw for 1.2s
+}
+";
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"rests\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), device).unwrap();
+    // The second time from what was kept.
+    for _ in 0..2 {
+        let found = nihilo(&dir.0, &["sim", "held", "--who", "V", "--who", "OUT"]);
+        assert_eq!(found["ok"], true, "{found:#}");
+        let who = found["result"]["who"].as_array().unwrap();
+        println!("{}\n{who:#?}", found["text"].as_str().unwrap_or_default());
+        assert_eq!((who.len(), &who[0]["net"], &who[1]["net"], &who[0]["end_seconds"]), (2, &json!("V"), &json!("OUT"), &json!(1.0)));
+        let share = |net: usize, part: &str| {
+            let shares = who[net]["shares"].as_array().unwrap();
+            let s = shares.iter().find(|s| s["part"] == part).unwrap_or_else(|| panic!("no {part}: {who:#?}"));
+            (s["way"].as_str().unwrap().to_string(), s["amps"].as_f64().unwrap() * 1e6, s["at_end"].as_f64().unwrap() * 1e6)
+        };
+        let near = |(way, amps, end): (String, f64, f64), wanted: (&str, f64, f64)| {
+            assert_eq!(way, wanted.0);
+            assert!((amps - wanted.1).abs() < 1.0 && (end - wanted.2).abs() < 1.0, "{amps} {end}, not {wanted:?}");
+        };
+        near(share(0, "forgotten"), ("takes", 106.4, 106.4));
+        near(share(0, "up"), ("takes", 200.0, 0.0));
+        near(share(1, "load"), ("takes", 70.2, 70.2));
+        // 55 uA of its own (datasheet) and what it hands on.
+        assert!((share(0, "reg").2 - 125.2).abs() < 1.0, "{who:#?}");
+        assert_eq!(who[1]["uncounted"], json!(["reg"]));
+        // The supply gives all of it, and 1.7 uA more: 5 V at the 3 Mohm inside EN, which is not the current that the
+        // regulator is counted by.
+        assert!((share(0, "s").2 - 125.2 - 106.4 - 1.7).abs() < 1.0 && share(0, "s").0 == "gives", "{who:#?}");
+        let rest = who[0]["rest"][1].as_f64().unwrap() * 1e6;
+        assert!((rest - 5.0 / 3.0).abs() < 0.1, "{rest}");
+    }
+}
+
+/// 1.08 A h at 1.35 A are 48 minutes, whatever the brief says.
+#[test]
+fn how_long_a_battery_lasts() {
+    let dir = Dir::new("lasts");
+    let device = "\
+use passive, world/battery-pack, world/bench-load
+device Warm {
+    net V 3.7V
+    net GND ground
+    V -- r: Res(10k) -- GND
+    limits { lasts @WANTED in @NAME }
+    harness {
+        cell: LithiumPack(cells: 1, amp_hours: 1.08)
+        cell.P -- V
+        cell.N -- GND
+        heat: BenchLoad
+        heat.P -- V
+        heat.N -- GND
+    }
+}
+scenario same-heat for 4s {
+    set heat.amps 1.35A
+}
+scenario rests for 4s {
+    set heat.amps 1.35A
+    at 2s set heat.amps 0A
+}
+";
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"warm\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    let played = |wanted: &str, name: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device.replace("@WANTED", wanted).replace("@NAME", name)).unwrap();
+        nihilo(&dir.0, &["sim", "--who", "V"])
+    };
+    let v = played("10h", "same-heat");
+    let first = &v["result"]["who"][0];
+    assert_eq!((&first["shares"][0]["part"], &first["shares"][0]["way"]), (&json!("cell"), &json!("gives")), "{first:#}");
+    assert!(first["rest"][1].as_f64().unwrap().abs() < 1e-3, "{first:#}");
+    let found = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "S029").unwrap_or_else(|| panic!("{v:#}"));
+    assert_eq!(v["ok"], false);
+    assert_eq!(found["message"], "`cell` lasts 48 min at what `same-heat` draws, 1.35A on average; `limits` asks for 10 h");
+    assert!(found["span"]["line"] == 6 && found["help"].as_str().unwrap().contains("`nihilo sim same-heat --who V`"), "{found:#}");
+    let seconds = |run: usize| v["result"]["runs"][run]["nodes"][0]["batteries"][0]["lasts_seconds"].as_f64().unwrap();
+    assert!((seconds(0) / 2880.0 - 1.0).abs() < 2e-3, "{}", seconds(0));
+    // Half of the time nothing but 0.37 mA flows.
+    assert!((seconds(1) / 5760.0 - 1.0).abs() < 2e-3, "{}", seconds(1));
+    let end = v["result"]["runs"][1]["nodes"][0]["batteries"][0]["used"]["at_end"].as_f64().unwrap();
+    assert!((3e-4..5e-4).contains(&end), "{end}");
+
+    assert!(!codes(&played("47min", "same-heat")).contains(&"S029"));
+    let v = played("47min", "same-heet");
+    let wrong = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "E040").unwrap_or_else(|| panic!("{v:#}"));
+    assert_eq!(wrong["help"], "did you mean `same-heat`?");
 }
 
 #[test]
@@ -1272,8 +1526,8 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     assert_ne!(dear, text);
     std::fs::write(&main, &dear).unwrap();
     let said = nihilo(&dir.0, &["fab"]);
-    // Too dear, and what no spark went into.
-    assert_eq!(codes(&said), ["F030", "R009"], "{said:#}");
+    // Too dear, what no spark went into, and that nobody knows what the resistors of the socket make of one.
+    assert_eq!(codes(&said), ["F030", "R009", "R020"], "{said:#}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.
@@ -1305,6 +1559,10 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     let made = run(&["fab", "--effort", "1"]);
     assert_eq!(["redteam", "attacks"].map(kept), before);
     assert!(note(&made).is_some_and(|help| help.contains("`net VIN 12V amps 10A`")), "{made:#}");
+    // Nor is a scenario played twice, whichever of the two comes first.
+    let played = run(&["sim", "--exact"]);
+    let names = |v: &serde_json::Value, of: &str| v["result"][of].as_array().unwrap().len();
+    assert!(names(&played, "kept") > 0 && names(&played, "kept") == names(&played, "runs"), "{played:#}");
     let draft = run(&["fab", "--draft", "--effort", "1"]);
     assert!(note(&draft) == note(&made) && draft["result"]["currents_known"] == true, "{draft:#}");
     // Another source may be about other currents.
@@ -1331,6 +1589,25 @@ fn names_without_room_are_told() {
     assert_eq!(draft(2, "size 60mm x 50mm"), [""; 0]);
     let lost = draft(12, "size 20mm x 12mm");
     assert!(!lost.is_empty() && lost.iter().all(|n| n.starts_with('R')), "{lost:?}");
+}
+
+/// Two contacts of the jig need 2.4 mm from middle to middle, and the leads of this plug are 2 mm apart. That
+/// is known as soon as the board is laid out, and said before anything else is simulated.
+#[test]
+fn a_contact_without_room_is_heard_of_early() {
+    let dir = Dir::new("contacts");
+    let two = "net ONE\n    net TWO\n    mid: PhSide2\n    mid.P1 -- ONE\n    mid.P2 -- TWO\n    ONE -- r: Res(1k) -- TWO\n    VIN -- c:";
+    let text = format!("use connector/jst-ph\n{}", STRIP.replace("VIN -- c:", two));
+    with_hardware(&dir, &text);
+    let mut draft = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let out = draft.current_dir(&dir.0).args(["fab", "--draft", "--effort", "1"]).output().unwrap();
+    let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
+    let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}\n{told}"));
+    let (early, played) = (at("Q008: no room for a contact on"), at("a good board in the jig"));
+    assert!(early < played, "{said}");
+    // Once more among the findings, and not twice.
+    let findings = said[played..].to_string() + &told;
+    assert_eq!(findings.matches("no room for a contact on").count(), 1, "{said}\n{told}");
 }
 
 const STRIP: &str = "use connector/screw-terminal

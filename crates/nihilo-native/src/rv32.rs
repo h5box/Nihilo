@@ -359,12 +359,14 @@ impl Core {
             divisor_zeros,
             unaligned,
             across,
+            jump_use,
+            fence,
             csr,
         } = cycles;
-        let all = [load, store, unit_load, unit_store, jump, branch, multiply_high, divide, csr, load.saturating_add(load_use)];
+        let all = [load, store, unit_load, unit_store, jump, branch, multiply_high, divide, fence, csr, load.saturating_add(load_use)];
         let most = CoreCycles::MOST;
         let longest = u32::from(divide) + 32 * u32::from(divisor_zeros);
-        if all.iter().any(|n| !(1..=most).contains(n)) || unaligned.max(across) > most || longest > most.into() {
+        if all.iter().any(|n| !(1..=most).contains(n)) || unaligned.max(across).max(jump_use) > most || longest > most.into() {
             return Err(format!("each instruction takes 1 to {most} cycles, a division by 0 with the zeros of its divisor, too"));
         }
         for (what, unit, ram) in [("load", unit_load, load), ("store", unit_store, store)] {
@@ -380,7 +382,7 @@ impl Core {
 
     /// What the interpreter has to know of instructions that nobody has seen ahead of time, beside
     /// the cycles of a jump.
-    pub fn defines(&self) -> [(&'static str, u8); 8] {
+    pub fn defines(&self) -> [(&'static str, u8); 10] {
         let c = &self.cycles;
         [
             ("NH_TAKES_LOAD", c.load),
@@ -390,19 +392,29 @@ impl Core {
             ("NH_TAKES_MULTIPLY_HIGH", c.multiply_high),
             ("NH_TAKES_DIVIDE", c.divide),
             ("NH_TAKES_DIVISOR_ZEROS", c.divisor_zeros),
+            ("NH_TAKES_JUMP_USE", c.jump_use),
+            ("NH_TAKES_FENCE", c.fence),
             ("NH_TAKES_CSR", c.csr),
         ]
     }
 
-    /// The class of what differs from instruction to instruction. What a load takes more if its
-    /// result is needed at once is counted for the load, wherever the next one is reached from.
+    /// The class of what differs from instruction to instruction. What it takes more if its result is
+    /// needed at once is counted for the one that has the result, wherever the next one is reached from.
     fn class(&self, op: &Op, usual: Class, next: Option<&Op>) -> Class {
+        let c = &self.cycles;
+        let needed = op.rd != 0 && next.is_some_and(|n| n.needs(op.rd));
+        let alone = self.alone(op, usual, needed);
+        let leads = needed && next.is_some_and(|n| n.kind == Kind::Jalr) && !matches!(op.kind, Kind::Jal | Kind::Jalr);
+        if leads && c.jump_use > 0 { Class::Cycles((self.costs().of(alone) as u8).saturating_add(c.jump_use)) } else { alone }
+    }
+
+    fn alone(&self, op: &Op, usual: Class, needed: bool) -> Class {
         let c = &self.cycles;
         match op.kind {
             // On top of it comes what each jump takes.
             Kind::Branch(_) => Class::Cycles(c.branch - c.jump + 1),
-            Kind::Load { .. } if op.rd != 0 && next.is_some_and(|n| n.needs(op.rd)) => Class::Cycles(c.load + c.load_use),
-            Kind::Csr(_) | Kind::CsrImm(_) if OF_THE_MAKER.contains(&op.imm) => Class::Cycles(1),
+            Kind::Load { .. } if needed => Class::Cycles(c.load + c.load_use),
+            Kind::Csr(_) | Kind::CsrImm(_) if OF_THE_MAKER.contains(&op.imm) || op.imm == MSCRATCH => Class::Cycles(1),
             _ => usual,
         }
     }
@@ -410,6 +422,8 @@ impl Core {
 
 /// Registers of a core that the standard leaves to its maker, for reading and writing.
 const OF_THE_MAKER: std::ops::Range<i32> = 0x7c0..0x800;
+/// Changes nothing in the core, so nothing waits for it.
+const MSCRATCH: i32 = 0x340;
 
 impl Op {
     fn needs(&self, register: u8) -> bool {
@@ -455,7 +469,7 @@ impl InstructionSet for Core {
             unit_store: (c.unit_store - c.store).into(),
             unaligned: c.unaligned.into(),
             special: c.csr.into(),
-            barrier: 1,
+            barrier: c.fence.into(),
             event: 1,
             float: 1,
             float_multiply: 1,

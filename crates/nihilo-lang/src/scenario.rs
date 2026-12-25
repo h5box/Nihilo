@@ -3,6 +3,7 @@
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
 use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 /// Looks a part up by its path, e.g. `usb.host`.
 pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
@@ -66,12 +67,13 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         ambient_c: 25.0,
         nodes: 1,
         chain: None,
+        judge: false,
         steps: Vec::new(),
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
-    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
-    const WORDS: &[&str] = &["before", "ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
+    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge"], diags);
+    const WORDS: &[&str] = &["before", "ambient", "nodes", "judge", "at", "set", "pulse", "press", "send", "hang", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -95,6 +97,10 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                 if s.nodes > 64 {
                     return Err(Diag::error("E070", "at most 64 nodes").at(span));
                 }
+            }
+            "judge" => {
+                Args::new(x).done()?;
+                s.judge = true;
             }
             // at 500ms press sw for 80ms
             // at 1s { set env.temperature 45C; send term "x" }
@@ -122,7 +128,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     }
                 }
             }
-            "set" | "pulse" | "press" | "send" => s.steps.push(step(0.0, x, d)?),
+            "set" | "pulse" | "press" | "send" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
@@ -131,6 +137,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         }
         Ok(true)
     });
+    unfinished(d, &s, diags);
     for (node, origin) in s.steps.iter().map(|x| (x.node, None)).chain(s.expects.iter().map(|x| (x.node, x.origin.as_ref()))) {
         if node.is_some_and(|k| k >= s.nodes) {
             diags.push(
@@ -142,6 +149,24 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+/// One action as a scenario writes it, such as `set env.temperature 45C over 2s`, for a device that runs already.
+pub fn action(text: &str, d: &Design) -> Result<Action, Diag> {
+    device_step(0.0, &alone(text)?, d)
+}
+
+/// The one statement of a line that nobody finds in a file.
+pub(crate) fn alone(text: &str) -> Result<Syntax, Diag> {
+    let mut diags = Diags::default();
+    let mut all = crate::parser::parse("", text, &mut diags);
+    if let Some(e) = diags.0.into_iter().next() {
+        return Err(e);
+    }
+    match (all.pop().map(|s| s.kind), all.is_empty()) {
+        (Some(StmtKind::Node(n)), true) => Ok(n),
+        _ => Err(Diag::error("E020", "expected one action, such as `set env.temperature 45C`")),
+    }
 }
 
 /// What can happen to a device, for one of a machine.
@@ -208,12 +233,21 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             takes_text(d, part, arg)?;
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
+        // hang mcu
+        "hang" => {
+            let arg = a.next("a microcontroller")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).class != PartClass::Mcu || d.def(part).behavior.is_none() {
+                return Err(wrong(arg, "a microcontroller"));
+            }
+            Action::Hang { part }
+        }
         "ambient" => {
             let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "ambient", "node"])),
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "hang", "ambient", "node"])),
     };
     a.done()?;
     Ok(Step { at, node: None, action })
@@ -300,6 +334,28 @@ fn shows_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
         }
         None => {
             Err(wrong(arg, TERMINAL).help("besides text, `volts`, `current`, `frequency`, `pulses`, `lit` and `color` can be expected"))
+        }
+    }
+}
+
+/// Who waits for the end of a line does nothing with one that was only begun, and nobody would notice.
+fn unfinished(d: &Design, s: &Scenario, diags: &mut Diags) {
+    let mut last: BTreeMap<PartId, (f64, &[u8])> = BTreeMap::new();
+    for x in &s.steps {
+        if let Action::Send { part, bytes } = &x.action
+            && d.def(*part).behavior.as_ref().is_some_and(|b| b.lines)
+            && !bytes.is_empty()
+            && last.get(part).is_none_or(|(at, _)| *at <= x.at)
+        {
+            last.insert(*part, (x.at, bytes));
+        }
+    }
+    for (part, (_, bytes)) in last {
+        if !bytes.ends_with(b"\n") {
+            let (path, text) = (&d.parts[part].path, String::from_utf8_lossy(bytes));
+            let mut w = Diag::warning("S030", format!("`{path}` waits for the end of the line `{text}`, and `{}` never sends it", s.name));
+            w.span = s.origin.clone();
+            diags.push(w.help("end the text with `\\n`"));
         }
     }
 }

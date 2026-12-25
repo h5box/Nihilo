@@ -81,13 +81,20 @@ fn simulated_with(name: &str, device: &str, program: &str, packages: Option<&Pat
     let said = report.nodes[0].consoles["term"].clone();
     let log = fake::log(&report.nodes[0]);
     // A program that is to do something wrong says so.
-    assert!(report.passed != program.contains("#define CARELESS"), "{said}\n{:#?} {log:#?}", report.checks);
+    assert!(
+        report.passed != program.contains("#define CARELESS"),
+        "{said}\n{:#?} {log:#?} {:#?}",
+        report.checks,
+        report.nodes[0].log.iter().filter(|l| l.fault).collect::<Vec<_>>()
+    );
     (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
-/// The mode of the start is another: nothing in the emulator pulls IO8 up.
+/// The mode of the start is another: nothing in the emulator pulls IO8 up. And after a reset by software a real chip says
+/// where that caught the program (examples/truth/records/crash-revision-0.4.txt), which the emulator does not.
 fn comparable(said: &str) -> String {
-    said.replace("boot:0xc ", "boot:0x8 ")
+    let lines = said.split_inclusive('\n').filter(|l| !l.starts_with("Saved PC:"));
+    lines.collect::<String>().replace("boot:0xc ", "boot:0x8 ")
 }
 
 #[test]
@@ -116,6 +123,23 @@ fn exchanges_words_over_spi() {
         assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{log:#?}");
     }
     assert!(log.iter().any(|l| l.contains("word 1234 ")), "{log:#?}");
+}
+
+#[test]
+fn plays_and_records_sound() {
+    let (device, program) = (include_str!("esp32c3/sound.nhl"), include_str!("esp32c3/sound.c"));
+    let (said, log, _) = simulated("sound", device, program);
+    for what in ["range", "rate", "silence", "room", "both ways", "late", "quiet again", "lost"] {
+        assert!(said.contains(&format!("{what} right\r\n")), "{said}\n{:#?}", &log[..log.len().min(9)]);
+    }
+    // The log ends within the second rate, 44.1 kHz.
+    let at = |l: &String| l.strip_prefix("left: ")?.rsplit_once(" at ")?.1.strip_suffix(" us")?.parse::<f64>().ok();
+    let times: Vec<f64> = log.iter().filter_map(at).collect();
+    let last = &times[times.len() - 101..];
+    assert!((last[100] - last[0] - 1e8 / 44100.0).abs() < 0.05, "{} us", last[100] - last[0]);
+
+    let (_, log, _) = simulated("careless-sound", device, &format!("#define CARELESS\n{program}"));
+    assert!(log.iter().any(|l| l.contains("its settings wait for I2S_TX_UPDATE")), "{:#?}", &log[..log.len().min(30)]);
 }
 
 #[test]
@@ -293,9 +317,6 @@ fn instructions_take_what_they_take_on_a_real_chip() {
     let known = [
         "from flash",
         "hal_micros()",
-        "auipc, addi, jr",
-        "mscratch",
-        "fences",
         "a register that keeps",
         "the system registers",
         "the map of interrupts",

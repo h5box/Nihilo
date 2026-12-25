@@ -1,6 +1,6 @@
 //! `nihilo explain`: everything an agent has to look up, without a browser.
 
-use crate::{Context, Done, Outcome, card, check, fail};
+use crate::{Context, Done, Outcome, assumed, card, check, fail};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{Found, PackageInfo, Project, brief, describe};
 use serde_json::json;
@@ -35,6 +35,8 @@ const TOPICS: &[Topic] = &[
             include_str!("../../nihilo-native/fw/hal.h"),
             "\n",
             include_str!("../../nihilo-native/fw/hal_spi.h"),
+            "\n",
+            include_str!("../../nihilo-native/fw/hal_i2s.h"),
             "\n",
             include_str!("../../nihilo-native/fw/hal_half.h"),
             "\n",
@@ -144,7 +146,10 @@ impl Explain {
         let (mut text, mut result) = match called(&project, what) {
             Called::Package(path) => {
                 let info = describe(&project, &path)?;
-                (card::package(&info, &project.registry), json!(info))
+                let assumed = assumed::about(&info);
+                let mut result = json!(info);
+                result["assumed"] = assumed.trim().into();
+                (card::package(&info, &project.registry) + &assumed, result)
             }
             Called::Part(info, name) => one(&project, *info, &name),
             Called::Several(all) => {
@@ -252,7 +257,10 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
     let written = format!("    use {}\n", info.path);
     text = text.replacen(&written, &format!("{written}    x: {name}{asks}\n"), 1);
     let _ = writeln!(text, "\n{} has {} more: {}", info.path, others.len(), others.join(", "));
+    let assumed = assumed::about(&info);
+    text += &assumed;
     let mut result = json!(info);
+    result["assumed"] = assumed.trim().into();
     result["others"] = json!(others);
     (text, result)
 }
@@ -355,7 +363,7 @@ impl Topic {
 }
 
 /// A text with commands in place of files that only the repository of Nihilo has.
-fn readable(text: &str) -> String {
+pub fn readable(text: &str) -> String {
     let mut text = text.to_string();
     for t in TOPICS.iter().filter(|t| t.name != "workflow") {
         let (file, command) = (t.file.rsplit('/').next().unwrap_or(t.file), format!("`nihilo explain {}`", t.name));
@@ -490,16 +498,20 @@ fn contents(project: &Project) -> Outcome {
     Outcome { text, result: json!({ "topics": topics, "headers": headers, "packages": packages }), ..Outcome::default() }
 }
 
-/// Every package with one line about it.
+/// Every package with one line about it. The finished circuits come first: whoever finds one there
+/// has no need to look for its parts.
 pub fn packages(project: &Project) -> (String, serde_json::Value) {
-    let mut text = String::new();
+    let (mut blocks, mut others) = (String::new(), String::new());
     let mut all = serde_json::Map::new();
     for path in project.registry.paths() {
         let about = project.registry.get(path).and_then(|p| p.text("package.nhl")).map(brief).unwrap_or_default();
-        let _ = writeln!(text, "  {path:22} {about}");
+        let _ = writeln!(if path.starts_with("block/") { &mut blocks } else { &mut others }, "  {path:22} {about}");
         all.insert(path.into(), about.into());
     }
-    (text, all.into())
+    if !blocks.is_empty() {
+        blocks = format!("  Circuits that are finished, with rules for their place on the board:\n{blocks}\n  Everything else:\n");
+    }
+    (blocks + &others, all.into())
 }
 
 #[cfg(test)]
@@ -533,7 +545,7 @@ mod tests {
     #[test]
     fn no_text_points_to_a_file_that_users_do_not_have() {
         // In every project and package.
-        let there = ["AGENTS.md", "order.md", "report.md", "jig.md", "machine.md"];
+        let there = ["AGENTS.md", "order.md", "report.md", "jig.md", "faults.md", "machine.md"];
         let mut wrong = Vec::new();
         for t in TOPICS {
             let text = if t.text == DIAGNOSTICS { readable(t.text) } else { t.read() };
@@ -546,6 +558,14 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn finished_circuits_come_before_parts() {
+        let (text, _) = packages(&Project::detached());
+        let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what} is not in {text}"));
+        assert!(at("  block/input-24v ") < at("Everything else") && at("Everything else") < at("  battery/dw01a "));
+        assert!(at("Circuits that are finished") < at("  block/buck-3a "));
     }
 
     #[test]

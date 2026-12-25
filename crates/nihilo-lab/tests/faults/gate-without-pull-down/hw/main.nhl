@@ -46,6 +46,10 @@ device Doser {
         valve.P -- plug.P3
         valve.N -- plug.P4
     }
+
+    safety {
+        current valve ..100mA within 1s
+    }
 }
 
 scenario doses for 2s {

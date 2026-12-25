@@ -181,7 +181,7 @@ they are conductances into the same node.
 
 ### Messages
 
-A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
+A character of a serial line, a word over SPI, a frame of CAN, a packet of USB and a pair of samples over I2S are one event each, `nh_msg`,
 with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
 when a port sends, the runtime solves the small network around its output twice, once with the
 line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
@@ -202,7 +202,8 @@ arrives damaged. Which packet follows which, retries and time-outs are up to the
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
 character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
 the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
-A port that hears characters samples those that others make bit by bit.
+A port that hears characters samples those that others make bit by bit. A frame of I2S is told at its end to all parts with
+`sound()`, which then say what they put on the wire during the next one.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
@@ -480,7 +481,9 @@ A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at
 are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
 in one of the two, for the translator, and `place_at()` does it in `interp.c`. A constant address in a
 window costs nothing, one that is computed goes the slow way behind the comparison with the RAM itself.
-A model is not asked about addresses in windows. Of the flash only the image has entries in the
+`McuInfo.data_ram`, a second RAM
+for data, is such a window onto the bytes that the model keeps behind those of the first; an instruction is not fetched
+there. A model is not asked about addresses in windows. Of the flash only the image has entries in the
 tables; what is erased behind it is one directive for the assembler, so that 4 MiB cost no time.
 
 With `McuInfo.cache` each line of flash from which code is fetched goes through a cache that replaces the
@@ -574,10 +577,10 @@ function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only wha
 ### A further chip
 
 There are the CH32V003 for the smallest things, the ESP32-C3 for radio, the STM32G031 as a cheap node, the STM32G431
-and STM32G474 for motors and CAN FD, and the STM32F405, which many published motor controllers have. A further one is
-worth its work if it brings what none of these has. It needs a core whose instructions `src/rv32.rs` or `src/thumb.rs`
-decodes (the double precision of an STM32H7 and the Armv8-M of an RP2350 are more than that), and then, each compared with something that
-is not ours:
+and STM32G474 for motors and CAN FD, the STM32F405, which many published motor controllers have, and the RP2354A, whose
+PIO speaks what no other unit does. A further one is worth its work if it brings what none of these has. It needs a
+core whose instructions `src/rv32.rs` or `src/thumb.rs` decodes (the double precision of an STM32H7 is more than that),
+and then, each compared with something that is not ours:
 
 1. The part: pins, pads and alternate functions by a generator in `tools/` from the maker's own data, never typed.
 2. The model from the reference manual, block by block: clocks and their limits, flash and its wait states, pins with their
@@ -645,6 +648,9 @@ impl Session {                           // one process running an Image
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
     /// A part is off, or a controller hangs or stands still; `Broken::Sound` mends it.
     pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag>;
+    /// The memory of a controller's firmware at an address of its RAM, as a debugger sees it.
+    pub fn peek(&mut self, node: usize, chip: PartId, address: u32, bytes: usize) -> Result<Vec<u8>, Diag>;
+    pub fn poke(&mut self, node: Option<usize>, chip: PartId, address: u32, bytes: &[u8]) -> Result<(), Diag>;
     /// The temperature that a model has told last with `nh_tell()`.
     pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag>;
 
@@ -1030,6 +1036,12 @@ first one, with their own values from `Session::start`. Runs at the ends of a to
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
 
+**faults** puts each fault of `list.rs` into a running device. Values are set by `Session::param`, pins open
+and touch by switches of which `image.rs` puts up to 16 into one image, so that 25 circuits need one. Each image plays every story once sound:
+that gives the snapshots from which the faults begin and what they are compared with. `watch.rs` judges the promises step by
+step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The rounds: one moment, the
+other moments, the next start with second faults and accidents, what is excluded.
+
 **redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
 wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
 with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no
@@ -1096,6 +1108,17 @@ what the harness tells the device, such as a level switch or a start button on a
 switches that are no buttons; nothing at all is owed while a load of the harness is told to take
 another current. How long the device needs afterwards does not matter there, up to the 10 s below.
 
+A scenario in which a heater never comes on says nothing about the heater. So all scenarios run once
+undisturbed, in fifty pieces, and a part that takes 0.25 W or more in one and less than a quarter of that ever in the usual one is
+a load that no attack would meet at work (`redteam/loads.rs`). The scenario that shows it joins the others, and
+the attacks that speak for their kind are made again in it at the moment at which the load takes the most. The limit of 0.25 W
+is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
+several devices in a row are left out.
+
+Most attacks begin within a second of the start, and some firmware only looks for what it has lost for so
+long. Where the longest scenario is three times as long as the usual one or more, the attacks on lines and buses that speak for
+their kind come once more after that time (`.., 35s later`). The report has the time of the first blow of each attack.
+
 A promise about the supply cannot judge a device that gets another supply. The usual scenario runs
 with each supply at both ends of its range: what it promises of the net of the supply, or of a signal
 that rises by more than 80 % of what the supply rises by, is not owed in the attacks that change it,
@@ -1105,7 +1128,8 @@ scenario sets around the device, such as a temperature, is owed whatever the sup
 
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
-that helps. A scenario that a dead device would pass, or one whose firmware is held, proves
+that helps. Where that does not help, and all it misses are voltages, currents or frequencies at most 5 %
+from what they were before, it is `Shifted` (`R019`): it works, and somebody has to say whether it may. A scenario that a dead device would pass, or one whose firmware is held, proves
 nothing: then no attack counts as survived, they are `Unknown` with R008 as the reason. Where a
 device of other pieces breaks a promise, half of the deviations are taken back, and half of the
 rest, until only those are left that it takes, and up to three of them are named.
@@ -1157,6 +1181,18 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 count over a second. Only a loose plug leaves the promises of the scenario standing, moved to 110 ms after it. The work that a gear does to
 its joint tells a drive that pushes from one that brakes. A finding that the undisturbed run has as well is not the attack's.
 
+The attacks `mad` need no scenario (`nihilo-lab/src/mad.rs`). `Stand::mad` builds `fw/mad.c` for every controller in place of its own
+firmware and gives it the wired pins. What each pin does stands in its RAM, and the host writes it from outside with
+`Session::poke`, so a chip that lost its supply under one pattern goes on with the next one once it runs again. A counter in the same
+RAM proves that it runs: a pattern counts only for as long as all controllers do that still can. After the press all pins are low, so that nothing
+from before is taken for something new, and a snapshot of that moment lets each pin be tried alone.
+
+A single device (`nihilo-lab/src/redteam/mad.rs`) plays its scenarios with that firmware, once for each way to hold the pins, from the start and
+without what `Send` and the promises to a terminal would mean to sound firmware. The run stops every 10 ms, or ten times in the shortest `within`,
+for its numbers and to tell the pins again. A promise with `within` is broken by pieces that were outside from beginning to end and
+last longer together; without it an extreme decides, and for currents and frequencies the average of the last second. Pins move at 1 kHz there, because an edge
+costs as much as a millisecond of rest.
+
 ### Steps from outside
 
 `nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
@@ -1198,7 +1234,9 @@ programming pin and the line on which the board sends (`Q008` names the net that
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
 then the jig hears the firmware and does not talk to it. With several controllers each needs the
 programming tool on a contact of its own; the jig writes one after the other, and the board runs
-only when the last has its firmware. The line it listens to is the one that leads to a terminal.
+only when the last has its firmware. The line it listens to is the one that leads to a terminal, or to a
+node of `world/serial-node`: with `SerialPort::pair` `tx` and `rx` are wires A and B of an RS-485 bus, with `hex` texts are
+bytes written as numbers.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
@@ -1218,7 +1256,9 @@ of simulations:
    shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
    world does to them: anything within `StimulusDef::bench`, or where a package does not say
    what there is on a test bench, within the whole range. What a scenario changes and no package
-   says anything about stays as it starts, and the plan says so (`Q010`). As many boards as
+   says anything about stays as it starts, and the plan says so (`Q010`). What a switch lets through
+   (`operating` from 0 V on) is no scatter of a voltage that it makes. The current limit of the supply is twice what the
+   nominal board takes, or what it takes with those states at their ends. As many boards as
    the next power of two are simulated, each value at one edge or the other as a Hadamard
    matrix says. That gives the effect of every value by itself, their sum the worst board, and
    the two boards at the ends of every chosen reading are simulated as well. What follows

@@ -121,6 +121,7 @@ fn verdict(v: Verdict) -> &'static str {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered by itself",
         Verdict::Unknown => "not judged",
+        Verdict::Shifted => "beside its limits",
         Verdict::Stuck => "needed help",
         Verdict::Damaged => "damaged",
     }
@@ -397,7 +398,7 @@ fn step(d: &Design, a: &TestAction) -> String {
         TestAction::Expect { text, within_seconds, .. } => {
             format!("Wait until the device says “{text}”, for {} at most.", si(*within_seconds, "s"))
         }
-        TestAction::Send { text } => format!("Send “{text}” to the device."),
+        TestAction::Send { text, .. } => format!("Send “{text}” to the device."),
         TestAction::Operator { prompt, .. } => format!("A person does this: {prompt}"),
     }
 }

@@ -3,9 +3,11 @@
 
 use super::bench::{Bench, Reading, Room, Stand};
 use super::play::Player;
+use super::spread::{self, Factor};
 use super::story::Line;
 use super::words::{self, Words};
 use super::{station, text};
+use crate::Watch;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Firmware;
@@ -48,6 +50,7 @@ pub struct Wires {
     /// A supply may give this much, in amperes.
     pub limit: f64,
     pub serial: Option<SerialPort>,
+    pub usb: Option<UsbPort>,
     /// Chips that get firmware, and through which contacts.
     pub program: Vec<(PartId, ToolLines)>,
     /// Nets that get a contact before others where there is no room for all, the most
@@ -77,13 +80,14 @@ const HEADROOM: f64 = 2.0;
 const LEAST_LIMIT: f64 = 0.05;
 
 /// Steps with open limits, in the order in which they happen. `good` is a board
-/// with nominal values.
+/// with nominal values, `states` the largest supply current of [`hungriest`].
 pub fn candidates(
     d: &Design,
     good: &Stand,
     wires: &Wires,
     f: &[Firmware],
     relay: Option<(String, String)>,
+    states: f64,
     notes: &mut Vec<Diag>,
 ) -> Result<Vec<Candidate>, Diag> {
     let mut all = at_rest(d, wires);
@@ -94,7 +98,7 @@ pub fn candidates(
     let first = all.len();
     let b = Bench::new(good, &good.design, Room::USUAL)?;
     let (powered, amps) = powered(d, b, wires, f, relay, notes)?;
-    let limit = fitting(amps);
+    let limit = fitting(amps.max(states));
     for mut c in powered {
         c.after = c.after.map(|step| step + first);
         if let TestAction::Power { limit_amps, .. } = &mut c.step.action {
@@ -103,6 +107,53 @@ pub fn candidates(
         all.push(c);
     }
     Ok(all)
+}
+
+/// What may be one way or another on a good board, and the runs that have each of it at both ends.
+pub fn states_tried(factors: &[Factor]) -> (Vec<Factor>, Vec<usize>) {
+    let states = spread::states(factors);
+    let runs = spread::runs(states.len());
+    (states, (0..runs).filter(|run| spread::one_of_few(*run, runs)).collect())
+}
+
+/// The largest supply current of a good board in any state that its packages allow on a bench: a cell
+/// that is nearly empty takes what a full one does not. Each state is on some board at both
+/// of its ends. Fails if one of them does not start with all that the jig can give, or cannot be written.
+pub fn hungriest(d: &Design, good: &Stand, factors: &[Factor], wires: &Wires, f: &[Firmware], w: &mut Watch) -> Result<f64, Diags> {
+    let (states, boards) = states_tried(factors);
+    if wires.feeds.is_empty() {
+        return Ok(0.0);
+    }
+    let writes = !f.is_empty() && wires.program.len() == f.len();
+    let one = |run: &usize| {
+        let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
+        let (board, room) = spread::board(&good.design, &states, false, edge);
+        let mut b = Bench::new(good, &board, room)?;
+        let is: Vec<String> = states.iter().enumerate().map(|(i, s)| s.at(d, edge(i) > 0.5)).collect();
+        let who = if is.is_empty() { "a good board".into() } else { format!("a good board, with {},", is.join(" and ")) };
+        for (net, volts) in &wires.feeds {
+            let power = TestAction::Power { net: *net, volts: *volts, limit_amps: wires.limit };
+            let r = b.step(&power);
+            if r != Reading::Done {
+                let text = format!("{who} does not start in the jig: {} {}", d.nets[*net].name, r.show(&power));
+                return Err(Diag::error("Q007", text));
+            }
+        }
+        b.idle(station::GAZE);
+        for (_, lines) in wires.program.iter().filter(|_| writes) {
+            let flash = lines.write(String::new(), String::new());
+            let r = b.step(&flash);
+            if r != Reading::Done {
+                return Err(Diag::error("Q007", format!("the jig cannot write the firmware of {who}: {}", r.show(&flash))));
+            }
+        }
+        if writes {
+            b.idle(station::GAZE);
+        }
+        Ok(b.most_amps)
+    };
+    let amps = w.each(&boards, one, |_, _| None)?.into_iter().collect::<Result<Vec<f64>, Diag>>()?;
+    Ok(amps.into_iter().fold(0.0, f64::max))
 }
 
 /// What happens once the board has power, and the largest supply current of it.
@@ -150,7 +201,7 @@ fn powered(
         }
         _ => false,
     };
-    let mut player = Player::new(d, b, all, wires.serial.is_some(), notes);
+    let mut player = Player::new(d, b, all, wires.serial.is_some() || wires.usb.is_some(), notes);
     player.start()?;
     player.look()?;
     player.all.extend(fitted(d));
@@ -187,8 +238,8 @@ fn fitted(d: &Design) -> Vec<Candidate> {
 }
 
 /// Lowers the current limit to what these steps take: a fault that shows only under
-/// power gets no more.
-pub fn spare(good: &Stand, steps: &mut [TestStep]) -> Result<(), Diag> {
+/// power gets no more than that, or than a good one in another state takes, `states`.
+pub fn spare(good: &Stand, steps: &mut [TestStep], states: f64) -> Result<(), Diag> {
     let mut b = Bench::new(good, &good.design, Room::USUAL)?;
     for s in steps.iter() {
         b.step(&s.action);
@@ -198,7 +249,7 @@ pub fn spare(good: &Stand, steps: &mut [TestStep]) -> Result<(), Diag> {
     }
     for s in steps {
         if let TestAction::Power { limit_amps, .. } = &mut s.action {
-            *limit_amps = fitting(b.most_amps);
+            *limit_amps = fitting(b.most_amps.max(states));
         }
     }
     Ok(())
@@ -236,7 +287,9 @@ fn at_rest(d: &Design, wires: &Wires) -> Vec<Candidate> {
 /// Volts of every contact and the current of the supply.
 fn meters(d: &Design, wires: &Wires, when: &str) -> Vec<Candidate> {
     let mut all = Vec::new();
-    for net in wires.nets.iter().filter(|n| **n != d.ground && wires.feeds.iter().all(|f| f.0 != **n)) {
+    // Where a bus rests depends on the resistors in the adapter, which nobody knows.
+    let bus: Vec<NetId> = wires.serial.iter().filter(|s| s.pair).flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
+    for net in wires.nets.iter().filter(|n| **n != d.ground && !bus.contains(n) && wires.feeds.iter().all(|f| f.0 != **n)) {
         let action = TestAction::MeasureVolts { net: *net, min: f64::MIN, max: f64::MAX };
         all.push(Candidate::new(format!("{}{when}", d.nets[*net].name), action, station::time::READING));
     }

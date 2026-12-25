@@ -58,6 +58,7 @@ impl Lab {
         let mut list: Vec<(String, Vec<u8>)> = HEADERS.iter().map(|(n, text)| (n.to_string(), text.as_bytes().to_vec())).collect();
         let sources = [
             ("registry/mcu/stm32", "chip/"),
+            ("registry/firmware/bus-loader", "loader/"),
             ("crates/nihilo-native/rt", "rt/"),
             ("crates/nihilo-native/fw", "fw/"),
             ("crates/nihilo-native/tests/bench", "bench/"),
@@ -76,7 +77,7 @@ impl Lab {
         ]);
         flags.extend(more.iter().map(|s| s.to_string()));
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
-        flags.extend(["", "bench", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        flags.extend(["", "bench", "tests/host", "chip/fw", "loader", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, flags, lacks, objects: Vec::new(), drivers: OnceLock::new() };
         lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c"]);
         lab
@@ -89,7 +90,10 @@ impl Lab {
 
     /// Builds the test program `name` and runs it. It says `ok` or what is wrong.
     fn run(&self, name: &str) {
-        let own = self.compile(&[&format!("tests/{name}.c")]);
+        let test = format!("tests/{name}.c");
+        // Only a program that sets the loader up can be linked with it.
+        let loader: &[&str] = if name == "hal_loader" { &["loader/bus_loader.c", "loader/bus_loader_boot.c"] } else { &[] };
+        let own = self.compile(&[&[test.as_str()], loader].concat());
         let drivers: &[PathBuf] = if name.starts_with("hal") { self.drivers.get_or_init(|| drivers(self)) } else { &[] };
         let exe = self.cc.link(&[&self.objects[..], drivers, &own].concat(), &["-lm"], "exe").unwrap();
         let out = Command::new(exe).output().unwrap();
@@ -109,6 +113,6 @@ macro_rules! model {
         }
     };
 }
-model!(stm32g431 G431: adc can clock comp cordic crc dac dma flash fmac hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c opamp pins rtc spi timer usart usb watchdog);
-model!(stm32g474 G474: adc can clock comp cordic crc dac dma flash fmac g474 hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c opamp pins rtc spi timer usart usb watchdog);
+model!(stm32g431 G431: adc can clock comp cordic crc dac dma flash fmac hal hal_buses hal_i2c hal_loader hal_motor hal_pulses hal_store hal_usb i2c lptim opamp pins rtc spi timer usart usb watchdog);
+model!(stm32g474 G474: adc can clock comp cordic crc dac dma flash fmac g474 hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c lptim opamp pins rtc spi timer usart usb watchdog);
 model!(stm32g031 G031: flash g031 hal hal_buses hal_i2c hal_pulses hal_store i2c rtc spi usart watchdog);

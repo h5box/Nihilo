@@ -28,9 +28,10 @@
  * Watchdog: its own oscillator runs at 100 to 150 kHz. It bites after the time asked for
  * at the earliest and after 1.5 times that at the latest; 6900 ms are the most it can.
  *
- * Deep sleep (hal_sleep.h): 9 uA (DS table 3-8). Its time comes from the
- * same slow oscillator, which is measured against the fast one, the first time and after every minute of
- * sleep: that takes a millisecond. Up to 0.1 % longer than asked for in steps of the counter, beside what the
+ * Deep sleep (hal_sleep.h): 9 uA (DS table 3-8), if no input floats: one that does makes it some 100 uA, and after
+ * a reset all do, those without a wire too. Its time comes from the same slow oscillator, which is measured
+ * against the fast one, the first time and after every minute of sleep: that takes a millisecond. Up to
+ * 0.1 % longer than asked for in steps of the counter, beside what the
  * two oscillators are off. To wake up takes some 0.3 ms. After a pin has ended a sleep nobody knows
  * how long it was: only pieces that are over count, the first of which is most of the sleep, so
  * hal_millis() is behind by up to that. Pins of the same number exclude each other in hal_pin_wakes().

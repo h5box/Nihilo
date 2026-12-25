@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
+            let more = "data-ram 4KiB at 0x18000000; window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -131,6 +131,7 @@ fn windows_to_memory() {
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4, oldest: true }));
     assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2, oldest: false }));
+    assert_eq!(mcu.data_ram, Some(MemoryRange { base: 0x1800_0000, bytes: 4096 }));
     assert_eq!(mcu.rewritable, 4096);
     assert_eq!(
         mcu.cycles,
@@ -173,6 +174,12 @@ fn a_part_that_cannot_be_meant() {
         package(&PART.replace(old, new), ("eye.csv", rows))
     };
     assert!(said("class", "class", ROWS).is_empty(), "{:#?}", said("class", "class", ROWS));
+    // A flag that only pulls down needs no levels; what is read through it does.
+    let flag = "open-drain drive 100ohm";
+    assert!(said("input supply VCC vih 0.7 vil 0.3", flag, ROWS).is_empty());
+    let read = format!("{flag}\nport bus I2C {{ sda IN; scl IN; address 0x40 }}");
+    let told = said("input supply VCC vih 0.7 vil 0.3", &read, ROWS);
+    assert!(told.iter().any(|d| d.message == "pin IN needs a `supply`, or `vih` and `vil` in volts"), "{told:#?}");
     for (old, new, code, line, says) in [
         (
             "vih 0.7 vil 0.3",
@@ -190,6 +197,15 @@ fn a_part_that_cannot_be_meant() {
             "pin IN takes 1.4V for high and 1.5V for low with 2V at VCC, the wrong way round",
         ),
         ("vih 0.7 vil 0.3", "vih 0.5V", "E021", 7, "pin IN takes 500mV for high and 600mV for low with 2V at VCC, the wrong way round"),
+        (
+            "operating 2V..5V",
+            "operating 2V..5V per cells",
+            "E022",
+            5,
+            "pin VCC works at so much `per cells`, and the part has no parameter cells that is a number",
+        ),
+        ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
+        ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
         ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),
         ("package \"1.0.0\"\n", "", "E022", 1, "the package a/b has no version"),
@@ -340,6 +356,31 @@ fn level_shifter_appears_between_domains() {
     // At 3.3 V the strip would not need one.
     let d = design(&device(&format!("{MCU} s: Strip\nV3 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.DIN")));
     assert!(d.part_by_path("s.shift_din").is_none());
+    // One that dies of the 12 V is no help: `check` says that the level is too low.
+    let d = design(&device(&format!("{MCU} net V12 12V\ns: Driver\nV12 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.IN")));
+    assert!(d.part_by_path("s.shift_in").is_none());
+}
+
+/// An output sags by what the net takes: 3.3 V is enough for an input that asks for 3 V, unless
+/// something else on the wire takes a current that nobody knows, or one of many milliamperes.
+#[test]
+fn an_output_that_carries_nothing_reaches_its_supply() {
+    let shifted = |more: &str| {
+        let d = design(&device(&format!("{MCU} s: Easy\nV5 -- s.VDD\nGND -- s.VSS\nmcu.out(data) -- s.IN\n{more}")));
+        d.part_by_path("s.shift_in").is_some()
+    };
+    assert!(!shifted(""));
+    assert!(!shifted("mcu.out(data) -- r: Res(10k) -- GND"));
+    // 13 mA out of 40 ohm.
+    let four: Vec<String> = (0..4).map(|i| format!("mcu.out(data) -- r{i}: Res(1k) -- GND")).collect();
+    assert!(shifted(&four.join("\n")));
+}
+
+#[test]
+fn a_capacitor_with_the_rating_of_the_datasheet() {
+    let d = design(&device("net V24 24V\np: Pump\nV24 -- p.VM\nGND -- p.VSS"));
+    let c = &d.parts[d.part_by_path("p.c_vcp").expect("added")];
+    assert_eq!(c.params["volts"].value, 16.0);
 }
 
 #[test]
@@ -1771,4 +1812,31 @@ fn a_map_may_leave_each_role_its_choice() {
     assert!(wrong("function uart tx rx { map U1 { tx P1; rx P2 P3 P2 } }", "E041").starts_with("P2 is given twice"));
     wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
     wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
+}
+
+/// Two rows of pins, and what comes of the rules of the board.
+#[test]
+fn fine_pins_get_finer_rules() {
+    let rules = |pitch: f64, board: &str| {
+        let pads: String = (0..4).map(|k| format!("pad {} rect 0.2mm x 0.8mm at {}mm 0mm\n", k + 1, k as f64 * pitch)).collect();
+        let pins: String = (1..=4).map(|k| format!("pin {k} P{k} passive\n")).collect();
+        let part = format!(
+            "part Fine {{\nclass other\nbrief \"Fine\"\n{pins}footprint \"Fine\" {{\n{pads}courtyard 4mm x 4mm\n}}\nbody 2mm x 2mm x 1mm leads 0.3mm\n}}\n"
+        );
+        let body = "V3 -- fine: Fine\nfine.P2 -- r: Res(1k) -- GND\nfine.P3 -- GND\nfine.P4 -- V5\nboard { size 30mm x 30mm\n";
+        let wired = body.replace("V3 -- fine: Fine", "fine: Fine\nfine.P1 -- V3");
+        let d = design(&device(&format!("{wired}{board} }}")).replace("device T", &format!("{part}device T")));
+        let told: Vec<String> = d.notes.iter().filter(|n| n.code == "I006").map(|n| n.message.clone()).collect();
+        let r = &d.board.rules;
+        ([r.track_mm, r.clearance_mm, r.via_mm, r.via_drill_mm], told)
+    };
+    let usual = [0.2, 0.2, 0.6, 0.3];
+    let text = "took `rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }`: the pins of fine are 0.4 mm apart";
+    assert_eq!(rules(0.4, ""), ([0.15, 0.15, 0.5, 0.3], vec![text.to_string()]));
+    assert_eq!(rules(0.45, ""), (usual, vec![]));
+    // Whoever says one of them has thought of all.
+    assert_eq!(rules(0.4, "rules { clearance 0.18mm }"), ([0.2, 0.18, 0.6, 0.3], vec![]));
+    assert_eq!(rules(0.4, "rules { edge 0.4mm }").0, [0.15, 0.15, 0.5, 0.3]);
+    // Copper of 70 um is not etched as finely.
+    assert_eq!(rules(0.4, "copper 70um").0, [0.16, 0.16, 0.5, 0.3]);
 }

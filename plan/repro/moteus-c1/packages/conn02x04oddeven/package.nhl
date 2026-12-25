@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Conn_02x04_Odd_Even of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value Conn_02x04_Odd_Even, footprint PinHeader_2x04_P1.27mm_Vertical.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Conn02x04OddEven {
+    class other
+    brief "Conn_02x04_Odd_Even of the old board"
+
+    pin 1 Pin_1 passive
+    pin 2 Pin_2 passive
+    pin 3 Pin_3 passive
+    pin 4 Pin_4 passive
+    pin 5 Pin_5 passive
+    pin 6 Pin_6 passive
+    pin 7 Pin_7 passive
+    pin 8 Pin_8 passive
+
+    footprint "PinHeader_2x04_P1.27mm_Vertical" {
+        pad 1 tht rect 1.012mm x 1.012mm at 0mm 0mm drill 0.65mm
+        pad 2 tht circle 1.012mm x 1.012mm at 1.27mm 0mm drill 0.65mm
+        pad 3 tht circle 1.012mm x 1.012mm at 0mm -1.27mm drill 0.65mm
+        pad 4 tht circle 1.012mm x 1.012mm at 1.27mm -1.27mm drill 0.65mm
+        pad 5 tht circle 1.012mm x 1.012mm at 0mm -2.54mm drill 0.65mm
+        pad 6 tht circle 1.012mm x 1.012mm at 1.27mm -2.54mm drill 0.65mm
+        pad 7 tht circle 1.012mm x 1.012mm at 0mm -3.81mm drill 0.65mm
+        pad 8 tht circle 1.012mm x 1.012mm at 1.27mm -3.81mm drill 0.65mm
+        courtyard 2.271mm x 4.811mm at 0.636mm -1.905mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 1.971mm x 4.511mm x 1mm at 0.636mm -1.905mm 0mm leads 1mm
+}

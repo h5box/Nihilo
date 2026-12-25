@@ -28,6 +28,13 @@ pub const LEAKY: f64 = 1e6;
 
 /// Resistance of leads and contacts of the supply.
 pub const SUPPLY_OHMS: f64 = 0.1;
+/// From the power, or the end of the writing, until the station has found and opened the serial port that a
+/// board has over USB, s. An estimate: the system takes some tenths of a second, the script looks
+/// every twentieth.
+pub const OPENS: f64 = 1.0;
+/// The same of a quick and of a slow computer, estimates as well.
+pub const OPENS_FROM: f64 = 0.2;
+pub const OPENS_BY: f64 = 3.0;
 /// Driver of a serial adapter that holds its line low, ohms.
 pub const ADAPTER_OHMS: f64 = 50.0;
 /// Seconds in which the supply must reach its voltage. With the current limited,

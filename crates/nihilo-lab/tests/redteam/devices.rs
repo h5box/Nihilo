@@ -25,6 +25,28 @@ part Contact {
     stimulus closed 0 0..1 \"whether it is closed\"
     model { switch s A B ron 1ohm roff 10M closed closed }
 }
+part Winch {
+    class motor
+    brief \"Takes 3 mA from 3.3 V while something hangs on it\"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus weight 0 0..1 \"whether something hangs on it\"
+    model { switch s A B ron 1.1k roff 10M closed weight }
+    source { mpn \"any\"; by-hand; price 0.1USD; as-of \"2026-12-25\" }
+    footprint \"1206\" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+    }
+    body 3.1mm x 1.55mm x 0.55mm
+}
+part Coil {
+    class harness
+    brief \"A magnet of 22 ohms and 10 mH\"
+    pin 1 A passive
+    pin 2 B passive
+    model { inductor l A m henries 10mH; resistor r m B ohms 22ohm }
+}
 ";
 
 /// A motor whose shaft somebody may hold.

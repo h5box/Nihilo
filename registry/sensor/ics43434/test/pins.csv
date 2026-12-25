@@ -1,0 +1,13 @@
+# InvenSense (TDK), ICS-43434 data sheet DS-000069, revision 1.2, 08/29/2016, 21 pages (C5656610.pdf), 6-terminal LGA_CAV 3.50x2.65x0.98 mm
+# table 8 and figure 3 (top view, terminal side down), PDF page 10, agree. 3 GND is the ring around the sound port
+# 1 WS has an internal pull-down (page 12, no value there)
+# 2 LR low = left, high = right. The text layer of page 10 holds a sentence that is NOT visible on the page: an internal 100k pull-down on LR. Not to be relied on
+# and it is bidir here, so that two may share the wire
+# 6 SD tristates outside its channel; a pull-down of 100k on the trace is asked for
+part,pad,name,kind
+Ics43434,1,WS,input
+Ics43434,2,LR,input
+Ics43434,3,GND,ground
+Ics43434,4,SCK,input
+Ics43434,5,VDD,power-in
+Ics43434,6,SD,bidir

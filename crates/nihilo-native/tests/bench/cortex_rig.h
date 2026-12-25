@@ -84,7 +84,7 @@ int rig_wakes(void);
 /* Outside: something happens at a moment; somebody watches all pins; wires that depend on others. */
 void at(nh_time t, void (*f)(void *), void *arg);
 void watch(void (*w)(int pin, bool high));
-/* w() after everything the chip has done, for wires that do not follow at once */
+/* w() whenever something has happened, for wires that do not follow at once */
 void rig_wires(void (*w)(void));
 
 /* One more fault than before, which contains `text`; or none. */

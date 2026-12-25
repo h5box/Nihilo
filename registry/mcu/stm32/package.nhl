@@ -165,7 +165,7 @@ part Stm32g431cb {
         map TIM4 { a PB6 PA11; b PA12 PB7 }
         map TIM1 { a PA8; b PA9 }
     }
-    function adc in {
+    function adc in against VREF {
         map PA0 ADC1 channel 1
         map PA1 ADC1 channel 2
         map PA2 ADC1 channel 3
@@ -244,8 +244,9 @@ part Stm32g431cb {
     mcu {
         isa cortex-m4
         flash 128KiB at 0x08000000
-        // For the last two pages, where hal_store.h keeps settings
-        rewritable 4KiB
+        // The last two pages, where hal_store.h keeps settings, and 58 KiB for what comes over the bus, see
+        // package `firmware/bus-loader`
+        rewritable 62KiB
         // RM0440 3.3.4 and 5.3.4: 1 KB and 256 bytes; what is not there comes in reads of 64 bits
         cache 1KiB line 8 ways 128
         data-cache 256B line 8 ways 32
@@ -518,7 +519,7 @@ part Stm32g474rb {
         map TIM1 { a PC0 PA8; b PC1 PA9 }
         map TIM8 { a PC6 PB6 PA15; b PC7 }
     }
-    function adc in {
+    function adc in against VREF {
         map PA0 ADC1 channel 1
         map PA1 ADC1 channel 2
         map PA2 ADC1 channel 3
@@ -807,7 +808,7 @@ part Stm32g031g8 {
         map TIM3 { a PB4 PC6 PA6; b PB5 PA7 }
         map TIM1 { a PA8; b PB3 }
     }
-    function adc in {
+    function adc in against VDD {
         map PA0 ADC1 channel 0
         map PA1 ADC1 channel 1
         map PA2 ADC1 channel 2

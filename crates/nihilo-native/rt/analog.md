@@ -106,7 +106,8 @@ Between two rounds the iteration stops at the first bend on its way.
 **npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
 
 ```
-f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+Is = is · exp(-tc_v (T - 25) / Vt)
+f  = Is · (exp((u - ve) / Vt) - 1)          r = Is · (exp((u - vc) / Vt) - 1)
 ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
 ```
 
@@ -207,7 +208,9 @@ every step.
 
 A net without any path to a source keeps its charge; 1 TΩ to ground makes the
 equations solvable. Until its supply reaches `supply_on` a part drives and draws
-nothing, but its protection, leakage and capacitance are there.
+nothing, but its protection, leakage and capacitance are there. The gate of a transistor leaks
+nothing: the 100 nA of its datasheet are the most that the maker lets through, a hundredth is usual,
+and what matters is whether a gate that nobody drives any more stays open.
 
 A part whose supply falls below `supply_off` pauses: it starts again 10 µs later at the
 earliest, whatever its supply does in between, and only once that is above `supply_on`.
@@ -230,6 +233,14 @@ Ground is fixed. The supply nets, the elements that lie only between supply nets
 ground and inner nodes, and every `ldo` form the **supply clusters**. A signal net
 belongs to them too if a transistor, diode, inductor or switch on it conducts
 between two different supply nets.
+
+A device has one supply cluster. In a machine each unit has its own, unless something other than a cable
+joins two, and takes its steps at its own pace. A wire that carries current to another unit has
+inductance. It is solved with the unit that holds less charge at its supply; one with a source holds most. The
+other unit is a rail for it, like a supply for a signal cluster, and hears what the wire draws. The coil of the wire
+lies on the side of that rail, so that a jump there is no more than a bend of its current. A step of h seconds is
+no longer than lets the two agree: h / (L (G + C / h)) stays below 0.75, with all cables of the rail side by side as L,
+its sources as G and its capacitors as C.
 
 What remains falls apart into **signal clusters** that share no free node. They see
 the supply nets as fixed voltages.
@@ -291,9 +302,15 @@ there is an exchange. In a rest
 Supplies whose loads come and go so often that they never stand still rest under the same
 condition. Those with inductors, or with protection that conducts between them, do not.
 
+What a supply shows for less than 10 ps is neither its lowest nor its highest voltage. A switch that closes takes
+the charge of a track, some 10 pF, from the capacitors within a picosecond: tens of amperes through their series
+resistance, which no real one would let through so fast. Curves show the point.
+
 A changed mean current is no discontinuity. Charge is conserved exactly, and supply voltages
 stay within `2 · band` of those of the circuit solved as one system. For that the supply
-clusters use the step tolerances of `Exact` in both cases. A question for a voltage does not
+clusters use the step tolerances of `Exact` in both cases. Between the units of a machine that is not so while a
+cable rings: with 1 µF at both ends of 1 m, a jump of 2 A and a swing of 4 V the units are up to 66 mV (`Fast`) or
+16 mV (`Exact`) off ngspice, which is no more than when all are solved as one. A question for a voltage does not
 cause an exchange.
 
 ## Integration

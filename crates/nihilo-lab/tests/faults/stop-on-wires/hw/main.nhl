@@ -1,0 +1,69 @@
+// The stop of one channel, but nothing between its wires and the board that could be unplugged: button and motor are
+// soldered on.
+
+use passive
+use mcu/ch32v003
+use power/78l05
+use transistor/ao3400a
+use diode/1n4148w
+use connector/header
+use world/bench-supply
+use rig
+
+device Drive {
+    brief "Switches a motor off when somebody presses the stop"
+
+    net VIN 12V
+    net V5 5V
+    net GND ground
+    net CLOSED
+    net FEED
+    net BACK
+    net DRAIN
+
+    plug: Header4
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    reg: Ua78l05
+    reg.INPUT -- VIN
+    reg.GND -- GND
+    reg.OUTPUT -- V5
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+
+    V5 -- rfeed: Res(1k) -- FEED
+    BACK -- rstop: Res(1k) -- CLOSED
+    CLOSED -- rclosed: Res(10k) -- GND
+    mcu.in(closed) -- CLOSED
+
+    q: Ao3400a
+    q.D -- DRAIN
+    q.S -- GND
+    mcu.out(run) -- rgate: Res(100ohm) -- q.G
+    q.G -- rdown: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        motor: Motor
+        motor.P -- VIN
+        motor.N -- DRAIN
+        estop: StopButton
+        estop.A1 -- FEED
+        estop.A2 -- BACK
+    }
+
+    safety {
+        when set estop.out 0 { current motor ..50mA within 100ms }
+    }
+}
+
+scenario stops for 1s {
+    set supply.volts 12V over 5ms
+    at 500ms set estop.out 0
+    expect current motor 1.9A..2.1A from 100ms to 490ms
+    expect current motor ..50mA from 600ms
+}

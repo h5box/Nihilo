@@ -49,7 +49,7 @@ struct bench {
     nh_out wire[MAX_PINS], drive[MAX_PINS], pull[MAX_PINS];
     bool hears_pulses[MAX_PINS];
     bench_train train[MAX_PINS];
-    bool pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
+    bool hangs[MAX_PINS], pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
     double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
@@ -209,6 +209,10 @@ void bench_pull_up(bench *b, int pin) {
 
 void bench_volts(bench *b, int pin, double volts) {
     b->volts[pin] = volts;
+}
+
+void bench_hangs(bench *b, int pin, bool hangs) {
+    b->hangs[pin] = hangs;
 }
 
 void bench_amps(bench *b, int element, double amps) {
@@ -393,6 +397,13 @@ uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
     settle(b);
     return out;
 }
+unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]) {
+    bench_check(b->on && b->m->sound, "the model hears I2S", __FILE__, __LINE__);
+    nh_msg m = nh_sound_frame(left, right, bits, (uint32_t)(1e12 / frames / 2 / bits + 0.5));
+    unsigned puts = b->m->sound(&b->part, moved(b), port, &m, out);
+    settle(b);
+    return puts;
+}
 const nh_msg *bench_listens(const bench *b, int port) {
     return b->talker[port].listens ? &b->talker[port].as : NULL;
 }
@@ -553,9 +564,17 @@ bench_train bench_pulses(const bench *b, int pin) {
 bool nh_level(nh_part *p, int pin) {
     return p->b->level[pin];
 }
+bool nh_wired(const nh_part *p, int pin) {
+    (void)p, (void)pin;
+    return true;
+}
 double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;
+}
+bool nh_hangs(nh_part *p, int pin) {
+    const bench *b = p->b;
+    return b->hangs[pin] && b->drive[pin] == NH_Z && b->pull[pin] == NH_Z;
 }
 double nh_amps(nh_part *p, int element) {
     return p->b->amps[element];
@@ -706,6 +725,13 @@ static void add_line(bench *b, const char *mark, const char *format, va_list arg
 }
 
 void nh_note(nh_part *p, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    add_line(p->b, "", format, args);
+    va_end(args);
+}
+
+void nh_note_once(nh_part *p, const char *format, ...) {
     va_list args;
     va_start(args, format);
     add_line(p->b, "", format, args);

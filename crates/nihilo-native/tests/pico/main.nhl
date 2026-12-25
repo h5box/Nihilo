@@ -1,8 +1,11 @@
 // The pins of main.c, which the SDK of the maker is built with.
 use mcu/rp2350
 use led/indicator
+use led/ws2812b
 use passive
-use rig
+use memory/spi-flash
+use sensor/max31865
+use sensor/tmp112
 use world/bench-supply
 use world/terminal
 
@@ -29,7 +32,7 @@ device Sdk {
     mcu.VREG_VIN -- V3V3
     // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
     mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
-    mcu.VREG_LX -- coil: Coil3u3 -- V1V1
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
     mcu.VREG_FB -- V1V1
     mcu.DVDD_6 -- V1V1
     mcu.DVDD_23 -- V1V1
@@ -42,6 +45,42 @@ device Sdk {
     mcu.GPIO25 -- LAMP -- r: Res(1k) -- d: Led(red) -- GND
     mcu.GPIO15 -- KEY -- rest: Res(10k) -- GND
     mcu.GPIO16 -- TONE -- load: Res(10k) -- GND
+    probe: Tmp112
+    probe.VDD -- V3V3
+    probe.GND -- GND
+    probe.ADD0 -- GND
+    net SDA
+    net SCL
+    mcu.GPIO20 -- SDA -- up1: Res(4.7k) -- V3V3
+    mcu.GPIO21 -- SCL -- up2: Res(4.7k) -- V3V3
+    probe.SDA -- SDA
+    probe.SCL -- SCL
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    mcu.GPIO17 -- lamp.DIN
+    // It hears single edges of a clock; the memory below only whole words.
+    warmth: Max31865
+    warmth.VDD -- V3V3
+    warmth.DVDD -- V3V3
+    warmth.GND1 -- GND
+    warmth.GND2 -- GND
+    warmth.DGND -- GND
+    warmth.PAD -- GND
+    mcu.GPIO4 -- warmth.SCLK
+    mcu.GPIO5 -- warmth.SDI
+    mcu.GPIO6 -- warmth.SDO
+    mcu.GPIO7 -- warmth.CS
+    warmth.BIAS -- warmth.REFINP -- reference: Res(1k) -- warmth.REFINM -- warmth.ISENSOR
+    warmth.FORCEP -- warmth.RTDINP -- sensor: Res(100) -- warmth.RTDINM -- warmth.FORCEM
+    warmth.FORCE2 -- GND
+    memory: W25q16
+    memory.VCC -- V3V3
+    memory.GND -- GND
+    mcu.GPIO9 -- memory.CS
+    mcu.GPIO10 -- memory.CLK
+    mcu.GPIO11 -- memory.DI
+    mcu.GPIO12 -- memory.DO
     mcu.GPIO28 -- LEVEL -- tied: Res(10k) -- GND
 
     harness {
@@ -60,18 +99,23 @@ device Sdk {
     }
 }
 
-scenario runs for 400ms {
+scenario runs for 450ms {
     at 0s set supply.volts 3.3V
     at 0s set hand.volts 0V
     at 0s set source.volts 1.5V
-    expect term "first start, clk_sys 150000 kHz" by 60ms
+    at 0s set probe.temperature -12.5625C
+    expect term "first start, clk_sys 150000 kHz\r\nkept -1" by 60ms
     at 120ms set hand.volts 3.3V
     at 140ms set hand.volts 0V
     at 160ms set hand.volts 3.3V
     at 200ms send term "?"
-    expect term "2 presses, 1.500 V, 0." from 200ms to 210ms
+    expect term "2 presses, 1.500 V, -12.5625 C, memory ef4015, crc cbf43926, nobody, 0." from 200ms to 212ms
     expect frequency LAMP 99.9Hz..100.1Hz from 100ms to 230ms
     expect frequency TONE 999Hz..1001Hz from 100ms to 230ms
-    at 240ms send term "!"
-    expect term "watchdog start, clk_sys 150000 kHz" from 250ms to 330ms
+    // 45 ms for the sector and 0.4 ms for the page, by the datasheet of the memory inside the chip, and for both
+    // 0.07 ms until the ROM has the flash listening and 0.05 ms for the cache: 45.6 ms
+    at 240ms send term "#"
+    expect term "written in 46 ms, kept 1234" from 285ms to 295ms
+    at 300ms send term "!"
+    expect term "watchdog start, clk_sys 150000 kHz\r\nkept 1234" from 310ms to 390ms
 }

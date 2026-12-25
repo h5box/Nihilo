@@ -225,6 +225,51 @@ fn levels_of_a_signal() {
     }
 }
 
+/// An input is in doubt that went from a level that is sure into the band and came back: not one that has just got out
+/// of the band, or was in it when its part came on, or goes up behind its supply. One stays where it is while its
+/// supply changes: that one is.
+#[test]
+fn levels_that_are_no_doubt() {
+    for (way, kind) in WAYS {
+        let mut b = Bench::new();
+        b.supply("V3V3", 3.3);
+        b.source("host", "V3V3", 0.0, 0.01);
+        b.capacitor("bulk", "V3V3", "GND", 1e-6);
+        b.source("hand", "IN", 1.5, 1e3);
+        b.element("c", Capacitor, &["IN", "GND"], &[("farads", 1e-10), kind[0], kind[1]]);
+        b.resistor("pull", "V3V3", "UP", 1e4);
+        b.element("cu", Capacitor, &["UP", "GND"], &[("farads", 1e-10), kind[0], kind[1]]);
+        b.source("still", "HELD", 3.3, 1e3);
+        let pins = [
+            (pin("VDD", PinKind::PowerIn), Some("V3V3")),
+            (pin("VSS", PinKind::Ground), Some("GND")),
+            (io("P", PinKind::Input), Some("IN")),
+            (io("Q", PinKind::Input), Some("UP")),
+            (io("R", PinKind::Input), Some("HELD")),
+        ];
+        b.chip("u", Some("VDD"), 2.0, 1.8, &pins);
+        let d = Device::of(&b);
+        let (host, hand) = (d.param("host.e.volts"), d.param("hand.e.volts"));
+        let mut calm = Script::default();
+        // The levels are 0.99 V and 2.31 V. It comes on with 1.5 V and goes down, crosses the upper level by a hair, falls back
+        // below it by another, and goes on.
+        calm.at(1e-6, ramp(host, 3.3, 80e-6)).at(90e-6, at_once(hand, 0.0));
+        calm.at(100e-6, at_once(hand, 2.313)).at(120e-6, at_once(hand, 2.307)).at(140e-6, at_once(hand, 3.3));
+        let mut wild = Script::default();
+        // The same with a tenth of a volt, and a supply that goes up to 5 V and back.
+        wild.at(1e-6, ramp(host, 3.3, 80e-6)).at(90e-6, at_once(hand, 0.0));
+        wild.at(100e-6, at_once(hand, 2.313)).at(120e-6, at_once(hand, 2.21)).at(140e-6, at_once(hand, 3.3));
+        wild.at(200e-6, at_once(hand, 5.0)).at(210e-6, at_once(host, 5.0)).at(250e-6, at_once(host, 3.3));
+        for fidelity in BOTH {
+            for (s, expected) in [(&calm, [0.0, 0.0, 0.0]), (&wild, [1.0, 0.0, 1.0])] {
+                let run = d.run(&measured(s, 300e-6), &[fidelity]);
+                let seen = ["u.P", "u.Q", "u.R"].map(|p| run.pin(d.pin(p)).doubtful);
+                assert_eq!(seen, expected, "{way} {fidelity}");
+            }
+        }
+    }
+}
+
 /// On its way up a supply takes its signals along; what they do then says nothing
 /// about their drivers.
 #[test]
@@ -459,6 +504,26 @@ fn the_end_of_protection() {
             let pin = d.run(&text, &[fidelity]).pin(p1);
             close(&format!("{way} {fidelity}: peak"), pin.clamp_amps, (start - 3.95) / 2.0, 2e-3);
             close(&format!("{way} {fidelity}: charge"), pin.clamp_coulombs, charge, 5e-3);
+        }
+    }
+}
+
+/// The sheet of an AP2112K (Diodes, page 4) has 55 uA for one that works and 0.01 uA for one that is switched off:
+/// what a cell in a drawer lives on.
+#[test]
+fn a_regulator_that_is_off_takes_nothing_for_itself() {
+    let mut b = Bench::new();
+    b.source("cell", "BAT", 3.7, 0.1);
+    b.source("knob", "EN", 0.0, 1e3);
+    let ldo = [("volts", 3.3), ("dropout_ohms", 0.4), ("limit", 0.4), ("iq", 55e-6), ("en_volts", 1.0)];
+    b.element("ldo", Ldo, &["BAT", "V3V3", "GND", "EN"], &ldo);
+    let d = Device::of(&b);
+    for (knob, amps) in [(0.0, 0.0), (0.4, 0.0), (3.0, 55e-6)] {
+        let mut s = Script::default();
+        s.at(1e-6, at_once(d.param("knob.e.volts"), knob));
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 10e-3), &[fidelity]);
+            near(&format!("from the cell with {knob} V at EN"), run.supply()[0], amps * 10e-3, 2e-9);
         }
     }
 }
@@ -2585,6 +2650,69 @@ fn a_switch_with_a_limit_charges_on_a_line() {
             let filling = limit * load * (1.0 - (-t / (load * farads)).exp());
             let want = if filling < volts - limit * (ohms + 0.01) { filling } else { end };
             near(&format!("{fidelity}, {t} s"), v[0], want, 0.01);
+        }
+    }
+}
+
+/// A gate that lost its driver keeps its charge: what a datasheet says of its leakage is the most,
+/// and a hundredth is usual. With nothing but the 1 Tohm to ground its voltage falls as that of any
+/// capacitor. A cell of a chip on the same net leaks as before.
+#[test]
+fn a_gate_without_a_driver_keeps_its_charge() {
+    let (volts, farads, leaks) = (5.0, 0.9e-9, 1e-7);
+    for cell in [false, true] {
+        let mut b = Bench::new();
+        b.supply("V", volts).source("s", "V", volts, 0.1);
+        b.element("sw", Switch, &["V", "G"], &[("ron", 1.0), ("roff", 1e15), ("closed", 1.0)]);
+        b.resistor("r", "V", "D", 1e3);
+        let gate = PinDef { leakage_amps: Some(leaks), farads: Some(0.0), ..pin("G", PinKind::Input) };
+        let pins = [(gate, Some("G")), (pin("D", PinKind::Passive), Some("D")), (pin("S", PinKind::Passive), Some("GND"))];
+        let model = [("vto", 1.0), ("kp", 1.0), ("rds", 0.01), ("cgs", farads), ("cgd", 0.0)];
+        b.assembly("q", PartClass::Transistor, &pins, &[(Nmos, &["D", "G", "S"], &model)]);
+        if cell {
+            let input = PinDef { leakage_amps: Some(leaks), farads: Some(0.0), ..io("IN", PinKind::Input) };
+            let supply = [(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))];
+            b.chip("u", Some("VDD"), 2.0, 1.5, &supply.into_iter().chain([(input, Some("G"))]).collect::<Vec<_>>());
+        }
+        let d = Device::of(&b);
+        let g = d.net("G");
+        for fidelity in BOTH {
+            let mut s = Script::default();
+            s.at(1e-3, at_once(d.param("sw.e.closed"), 0.0));
+            let text = s.text() + &format!("{} volts {g}\n{0} end\n", ps(1e-3 + 20e-3));
+            let run = d.try_run(&text, &[fidelity]).unwrap();
+            let siemens = 1e-12 + if cell { leaks / volts } else { 0.0 };
+            let want = volts * f64::exp(-20e-3 * siemens / farads);
+            near(&format!("{fidelity}, cell {cell}"), run.volts()[0].1[0], want, 0.02);
+        }
+    }
+}
+
+/// A plug goes in under voltage: a short cable and a ceramic capacitor swing with hundreds of volts in a microsecond,
+/// and whoever hangs on that supply was told of every tenth of a millivolt of it.
+#[test]
+fn a_supply_that_swings_is_not_told_step_by_step() {
+    let (henries, farads) = (20e-9, 1e-6);
+    let mut b = Bench::new();
+    b.supply("VS", 24.0).supply("VIN", 24.0).source("s", "VS", 24.0, 1e-3);
+    b.outside("sw", Switch, &["VS", "A"], &[("ron", 1e-3), ("closed", 0.0)]);
+    b.element("wire", Inductor, &["A", "VIN"], &[("henries", henries), ("dcr", 1e-3)]);
+    b.capacitor("c", "VIN", "GND", farads);
+    b.resistor("up", "VIN", "MID", 1e3);
+    b.resistor("down", "MID", "GND", 1e3);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.at(1e-3, at_once(d.param("sw.e.closed"), 1.0));
+    let (mid, vin) = (d.net("MID"), d.net("VIN"));
+    // At the top of the third swing, and long after.
+    let turn = std::f64::consts::TAU * f64::sqrt(henries * farads);
+    let text = s.text() + &format!("{} volts {mid} {vin}\n{1} volts {mid} {vin}\n{1} end\n", ps(1e-3 + 2.5 * turn), ps(2e-3));
+    for fidelity in ["fast", "exact"] {
+        let run = d.run(&text, &[fidelity, "time"]);
+        let work = run.time().rounds;
+        assert!(work < 1e6, "{fidelity}: {work}");
+        for (_, v) in run.volts() {
+            near(fidelity, v[0], v[1] / 2.0, 20e-3);
         }
     }
 }

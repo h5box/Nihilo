@@ -34,11 +34,11 @@ part Tja1051t3 {
     cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..7V }
     pin 1 TXD input cell in pull 33kohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
+    pin 3 VCC power-in draws 70mA operating 4.5V..5.5V absolute -0.3V..7V  // draws: p8, normal mode, dominant, bus 60 ohm, Tvj -40C..150C
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
-    pin 5 VIO power-in operating 2.8V..5.5V absolute -0.3V..7V
-    pin 6 CANL analog absolute -58V..58V capacitance 20pF
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 5 VIO power-in draws 500uA operating 2.8V..5.5V absolute -0.3V..7V  // draws: p8, dominant, Tvj -40C..150C
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
     pin 8 S input cell in pull 1.25Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -82,11 +82,11 @@ part Tja1042t3 {
     cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..7V }
     pin 1 TXD input cell in pull 33kohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
+    pin 3 VCC power-in draws 70mA operating 4.5V..5.5V absolute -0.3V..7V  // draws: p9, normal mode, dominant, bus 60 ohm, Tvj -40C..150C
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V
-    pin 5 VIO power-in operating 2.8V..5.5V absolute -0.3V..7V
-    pin 6 CANL analog absolute -58V..58V capacitance 20pF
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 5 VIO power-in draws 1mA operating 2.8V..5.5V absolute -0.3V..7V  // draws: p2, normal mode, dominant
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -128,11 +128,11 @@ part Tja1050 {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.3V; absolute -0.3V..6V }
     pin 1 TXD input cell in pull 25kohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 4.75V..5.25V absolute -0.3V..6V
+    pin 3 VCC power-in draws 75mA operating 4.75V..5.25V absolute -0.3V..6V  // draws: p6, dominant, bus 60 ohm, Tvj -40C..150C
     pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V over-supply 0.3V
     pin 5 Vref analog supply VCC over-supply 0.3V absolute -0.3V..
-    pin 6 CANL analog absolute -27V..40V capacitance 20pF
-    pin 7 CANH analog absolute -27V..40V capacitance 20pF
+    pin 6 CANL analog absolute -27V..40V capacitance 20pF required
+    pin 7 CANH analog absolute -27V..40V capacitance 20pF required
     pin 8 S input cell in pull 40kohm
     need decoupling VCC 100nF within 5mm
     port can can { tx TXD; rx RXD }
@@ -177,11 +177,11 @@ part Tcan1042v {
     cell in { supply VIO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..7V }
     pin 1 TXD input cell in pull 220kohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V
+    pin 3 VCC power-in draws 80mA operating 4.5V..5.5V absolute -0.3V..7V  // draws: p9, normal mode, dominant, bus 50 ohm
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..7V over-supply 0.3V
-    pin 5 VIO power-in operating 3V..5.5V absolute -0.3V..7V
-    pin 6 CANL analog absolute -58V..58V capacitance 20pF
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 5 VIO power-in draws 300uA operating 3V..5.5V absolute -0.3V..7V  // draws: p9, normal mode, RXD floating
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -225,11 +225,11 @@ part Tcan1044v {
     cell in { supply VIO; vih 0.7; vil 0.3; absolute -0.3V..6V }
     pin 1 TXD input cell in pull 55kohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..6V
+    pin 3 VCC power-in draws 80mA operating 4.5V..5.5V absolute -0.3V..6V  // draws: p5, normal mode, dominant, bus 50 ohm
     pin 4 RXD output supply VIO drive 100ohm max 2mA absolute -0.3V..6V
-    pin 5 VIO power-in operating 1.7V..5.5V absolute -0.3V..6V
-    pin 6 CANL analog absolute -58V..58V capacitance 20pF
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 5 VIO power-in draws 300uA operating 1.7V..5.5V absolute -0.3V..6V  // draws: p5, normal mode, dominant, RXD floating
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     need decoupling VIO 100nF within 5mm
@@ -271,11 +271,11 @@ part Tcan3414 {
     cell in { supply VCC; vih 0.7; vil 0.3; absolute -0.3V..6V }
     pin 1 TXD input cell in pull 33kohm capacitance 4pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..6V
+    pin 3 VCC power-in draws 60mA operating 3V..3.6V absolute -0.3V..6V  // draws: p5, normal mode, dominant, bus 50 ohm, TJ -40C..150C
     pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..6V
     pin 5 SHDN input cell in pull 1Mohm
-    pin 6 CANL analog absolute -58V..58V capacitance 20pF
-    pin 7 CANH analog absolute -58V..58V capacitance 20pF
+    pin 6 CANL analog absolute -58V..58V capacitance 20pF required
+    pin 7 CANH analog absolute -58V..58V capacitance 20pF required
     pin 8 STB input cell in pull 1Mohm
     need decoupling VCC 100nF within 5mm
     port can can { tx TXD; rx RXD }
@@ -315,11 +315,11 @@ part Tcan332 {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..5V }
     pin 1 TXD input cell in pull 1Mohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..5V
+    pin 3 VCC power-in draws 60mA operating 3V..3.6V absolute -0.3V..5V  // draws: p6, normal mode, dominant, bus 50 ohm
     pin 4 RXD output supply VCC drive 100ohm max 2mA absolute -0.3V..5V
     pin 5 8 NC no-connect
-    pin 6 CANL analog absolute -14V..14V capacitance 20pF
-    pin 7 CANH analog absolute -14V..14V capacitance 20pF
+    pin 6 CANL analog absolute -14V..14V capacitance 20pF required
+    pin 7 CANH analog absolute -14V..14V capacitance 20pF required
     need decoupling VCC 100nF within 5mm
     port can can { tx TXD; rx RXD }
     port bus canbus { h CANH; l CANL }
@@ -359,11 +359,11 @@ part Sn65hvd230 {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.5V; absolute -0.5V.. }
     pin 1 D input cell in pull 100kohm capacitance 5pF
     pin 2 GND ground
-    pin 3 VCC power-in operating 3V..3.6V absolute -0.3V..6V
+    pin 3 VCC power-in draws 17mA operating 3V..3.6V absolute -0.3V..6V  // draws: p7, dominant or recessive, no load
     pin 4 R output supply VCC drive 50ohm max 8mA over-supply 0.5V absolute -0.5V..
     pin 5 Vref analog
-    pin 6 CANL analog max 48mA absolute -4V..16V capacitance 20pF
-    pin 7 CANH analog max 40mA absolute -4V..16V capacitance 20pF
+    pin 6 CANL analog max 48mA absolute -4V..16V capacitance 20pF required
+    pin 7 CANH analog max 40mA absolute -4V..16V capacitance 20pF required
     pin 8 RS input supply VCC vih 0.75 vil 0.3 required
     need decoupling VCC 100nF within 5mm
     port can can { tx D; rx R }

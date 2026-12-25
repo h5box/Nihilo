@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Infrared thermometer with a narrow view, here in front of a taped copper bar"
+use sensor/mlx90614          // its driver works with this one as well: same chip, other optics
+
+// Every number is from the Melexis datasheet of the MLX90614, revision 021 of 2 June 2026, unless
+// a comment says otherwise. The registry has the -BAA, which looks 90 degrees wide: at 25 mm that is a
+// spot of 50 mm, wider than the bar. The -BCC sees 35 degrees between the angles of half sensitivity.
+part Mlx90614Bcc {
+    class sensor
+    brief "Melexis MLX90614ESF-BCC, one zone, 35 degrees wide, gradient compensated, 3 V, I2C"
+
+    // Tables 6 and 7. VIN_H is VDD - 0.1 V, VIN_L 0.6 V.
+    pin 1 SCL input supply VDD vih 1 -0.1V vil 0.6V absolute -0.3V..5V leakage 20uA capacitance 10pF
+    pin 2 SDA open-drain supply VDD vih 1 -0.1V vil 0.6V absolute -0.3V..5V drive 100ohm max 11mA leakage 0.25uA capacitance 10pF
+    pin 3 VDD power-in operating 2.6V..3.6V absolute -0.4V..5V
+    pin 4 VSS ground
+    port i2c I2C { sda SDA; scl SCL; address 0x5a; max 100kHz }
+    need decoupling VDD 100nF within 10mm       // figures 34 and 35
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+
+    // The world in front of it. The model mixes what the view gets from the tape and from around it.
+    stimulus surface 25C -40C..200C "temperature of the copper bar below its tape"
+    stimulus temperature 25C -40C..85C "temperature of the sensor itself" ask "temperature of the air beside the jig" "治具旁的气温" within 3C
+    stimulus around 0 -10..10 bench -2..2 "kelvins by which the rest of the cabinet in its view is warmer than the sensor"
+    // NASA (NTRS 20240003951) and EDN give 0.95 for black electrical tape and for polyimide tape; the spread is an estimate.
+    stimulus emissivity 0.95 0.93..0.97 bench 0.93..0.97 "how much of a black body the tape is"
+    // The can stands 2.5 mm behind the outer face of the floor, so these are 20 to 30 mm of air between case and bar.
+    stimulus distance 27.5 22.5..32.5 bench 22.5..32.5 "millimetres from the can to the bar"
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads high by all that figure 21 allows"
+    stimulus hung 0 0..1 bench 0..0 "1: it has lost itself and answers nobody until its supply was off"
+
+    model { resistor rd VDD VSS ohms 10Mohm }
+    behavior "bar_eye.c" { symbol bar_eye; supply VDD on 1.95V off 1.7V }
+    driver "sensor/mlx90614/mlx90614_drv.c" "sensor/mlx90614/mlx90614_drv.h"
+
+    source {
+        maker "Melexis"; mpn "MLX90614ESF-BCC-000-TU"; supplier "Win Source"; by-hand
+        price 9.08USD; price 6.75USD from 38; price 6.05USD from 50
+        as-of "2026-12-24"; datasheet "https://media.melexis.com/-/media/files/documents/datasheets/mlx90614-datasheet-melexis.pdf"
+        fitting "On the solder side, tab towards the mark, can square to the board. Leave 0.5 mm of air below the flange, solder each lead for 3 s at most and cut the leads 1.5 mm above the board. Do not touch or wash the window."
+    }
+
+    // Figures 1 and 42: four leads of 0.45 mm on a circle of 5.08 mm. Seen from the window, with the tab at the
+    // top, they run 1, 2, 3, 4 counter-clockwise from the upper left.
+    footprint "TO-39-4" {
+        pad 1 tht circle 1.5mm x 1.5mm at -1.796mm 1.796mm drill 0.8mm
+        pad 2 tht circle 1.5mm x 1.5mm at -1.796mm -1.796mm drill 0.8mm
+        pad 3 tht circle 1.5mm x 1.5mm at 1.796mm -1.796mm drill 0.8mm
+        pad 4 tht circle 1.5mm x 1.5mm at 1.796mm 1.796mm drill 0.8mm
+        keepout 9mm x 9mm vias            // the flange is ground
+        silk -0.5mm 5.4mm to 0.5mm 5.4mm width 0.3mm    // the tab
+        pin1 -4.2mm 4.2mm
+        courtyard 10.8mm x 11.2mm at 0mm 0.2mm
+    }
+    body 10.2mm x 10.2mm x 8.1mm leads 3.1mm color "#b8b8b8"
+    // A hole that leaves 55 degrees to each side of the axis free although the can stands behind the floor.
+    opening window 11mm x 11mm at 0mm 0mm 8.1mm
+}

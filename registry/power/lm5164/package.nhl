@@ -13,6 +13,8 @@ use model/converter
 // % where the figure has 91 %.
 // Left out: the thermal shutdown and the standby between 1.1 and 1.5 V at EN, which draws a little more. What the pin
 // RON does to a resistor is an estimate.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
+// That one bears 63 V; above it something else has to hold the input down.
 part Lm5164 {
     class regulator
     brief "LM5164DDAR, 1 A, HSOIC-8"
@@ -28,6 +30,7 @@ part Lm5164 {
     // For 20 ns; -1.5 V otherwise.
     pin 8 SW power-out absolute -3V..100V required
     need decoupling VIN 2.2uF within 5mm
+    need decoupling BST to SW 2.2nF within 5mm at-most 2.5nF
     model {
         bridge stage VIN HALF GND hertz 300kHz ron_high 720mohm ron_low 335mohm vf 0.8V on 0
         // Part of both switches: what flows through it is the current of the coil.

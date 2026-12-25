@@ -55,7 +55,7 @@ pub fn acts_of(d: &Design, sc: &Scenario) -> Vec<Act> {
             Action::Set { part, stimulus, value, over } if *value != untouched(d, *part, stimulus) => {
                 turn(d, *part, stimulus, (*value, *over), until_next(sc, s, *part, stimulus) - s.at)
             }
-            Action::Set { .. } | Action::Ambient { .. } => continue,
+            Action::Set { .. } | Action::Hang { .. } | Action::Ambient { .. } => continue,
         };
         out.push(act);
     }
@@ -92,7 +92,7 @@ pub fn there_and_back(d: &Design, sc: &Scenario) -> Option<Scenario> {
     let by_hand = |s: &&Step| match &s.action {
         Action::Send { .. } => true,
         Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => is_by_hand(d, *part, stimulus),
-        Action::Ambient { .. } => false,
+        Action::Hang { .. } | Action::Ambient { .. } => false,
     };
     let hands: Vec<&Step> = sc.steps.iter().filter(by_hand).collect();
     let first = hands.iter().map(|s| s.at).reduce(f64::min)?;

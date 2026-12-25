@@ -707,6 +707,12 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return at(&c->ambient, t);
 }
 
+/* No battery is in it. */
+double nh_circuit_charge(const nh_circuit *c, nh_time t, int param) {
+    (void)c, (void)t, (void)param;
+    return 0;
+}
+
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
     return at(shown_of(c) + param, t);
 }
@@ -753,8 +759,21 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
     *supply = (nh_supply_stats){.coulombs = 1, .peak_amps = 2, .joules = 3, .peak_at = 4};
     for (int i = 0; i < fake_part_count; i++) {
         double n = 100 * i;
-        parts[i] = (nh_part_stats){
-            .coulombs = n + 1, .peak_amps = n + 2, .peak_volts = n + 3, .joules = n + 4, .peak_watts = n + 5};
+        parts[i] = (nh_part_stats){.coulombs = n + 1,
+                                   .peak_amps = n + 2,
+                                   .peak_volts = n + 3,
+                                   .joules = n + 4,
+                                   .peak_watts = n + 5,
+                                   .together = n + 6,
+                                   .together_with = i,
+                                   .together_seconds = n + 8,
+                                   .together_amps = n + 9,
+                                   .together_joules = n + 10,
+                                   .loose_seconds = n + 11,
+                                   .loose_from = n + 12,
+                                   .loose_volts = n + 13,
+                                   .loose_across = n + 14,
+                                   .loose_on = 1};
     }
     for (int i = 0; i < fake_pin_count; i++) {
         double n = 100 * i;
@@ -816,7 +835,11 @@ void nh_circuit_stats(const nh_circuit *c, nh_time t, nh_net_stats *nets, nh_pin
     *supply = (nh_supply_stats){0, 0, 0, 0};
     for (int i = 0; i < fake_part_count; i++) {
         const part_meter *m = parts_of(then) + i;
-        parts[i] = (nh_part_stats){m->coulombs, m->peak_amps, m->peak_volts, m->joules, m->peak_watts};
+        parts[i] = (nh_part_stats){.coulombs = m->coulombs,
+                                   .peak_amps = m->peak_amps,
+                                   .peak_volts = m->peak_volts,
+                                   .joules = m->joules,
+                                   .peak_watts = m->peak_watts};
         supply->coulombs += m->coulombs;
         supply->peak_amps += m->peak_amps;
         supply->joules += m->joules;

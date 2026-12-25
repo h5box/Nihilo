@@ -1,0 +1,29 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V24 24V
+    harness { high: Fixed(24V); high.P -- V24; high.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    // The program doses the power in pulses.
+    net PULSED
+    q3: Ao3401a; q3.S -- V24; q3.D -- PULSED
+    V24 -- r9: Res(1k) -- q3.G
+    q3.G -- r10: Res(1k) -- half: TestPoint
+    q4: Ao3400a; q4.D -- half; q4.S -- GND; q4.G -- mcu.out(beat)
+    q4.G -- r8: Res(10k) -- GND
+    PULSED -- r7: Res(1k) -- GND
+    // Behind it the switch of the stop, an N channel whose gate a resistor holds at its source.
+    net OUT 24V
+    q1: Ao3400a; q1.D -- PULSED; q1.S -- OUT
+    V24 -- stop: Mushroom -- r2: Res(1k) -- q1.G
+    q1.G -- r3: Res(100k) -- OUT
+    OUT -- c1: Cap(10uF) -- GND
+    OUT -- load: Res(10k) -- GND
+}

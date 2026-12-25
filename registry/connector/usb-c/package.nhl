@@ -5,7 +5,9 @@ brief "USB-C sockets; UsbC bears 20 V, UsbC5V 5 V, the data lines of a USB host 
 part UsbC {
     class connector
     brief "USB Type-C receptacle, 16 contacts, USB 2.0, surface mount with through-hole shell"
-    pin A4B9 B4A9 VBUS passive max 5A
+    // As a socket for 5 V: "between 4.75 V to 5.5 V" at the connector is what USB 2.0 and 3.1 require, says the data
+    // sheet of the TPS25820 of Texas Instruments. What the cable of a charger loses is not in it.
+    pin A4B9 B4A9 VBUS passive operating 4.75V..5.5V max 5A
     pin A1B12 B1A12 GND ground
     pin A5 CC1 passive
     pin B5 CC2 passive
@@ -59,7 +61,7 @@ part UsbC {
 part UsbC5V {
     class connector
     brief "The same socket of another maker, for 5 V only, at half the price"
-    pin A4B9 B4A9 VBUS passive max 3A
+    pin A4B9 B4A9 VBUS passive operating 4.75V..5.5V max 3A
     pin A1B12 B1A12 GND ground
     pin A5 CC1 passive
     pin B5 CC2 passive
@@ -115,7 +117,7 @@ part UsbC5V {
 part UsbC6 {
     class connector
     brief "HRO TYPE-C-31-M-17, USB-C socket with 6 contacts, for power alone, 5 A"
-    pin A9 B9 VBUS passive max 5A
+    pin A9 B9 VBUS passive operating 4.75V..5.5V max 5A
     pin A12 B12 GND ground
     pin A5 CC1 passive
     pin B5 CC2 passive

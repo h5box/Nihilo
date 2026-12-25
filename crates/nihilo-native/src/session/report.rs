@@ -4,8 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, NetId, NetStress, NodeReport, PartClass, PartId, PartStress,
-    PinKind, PinRef, PinStress, Pulses, SupplyUse, Warmth, Wave,
+    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
+    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -62,9 +62,9 @@ impl Layout<'_> {
             ..SupplyUse::default()
         };
         for _ in &self.d.parts {
-            n.parts.push(part(r, mean)?);
+            n.parts.push(part(r, mean, seconds)?);
         }
-        (n.pins, n.nowhere) = self.pins(r)?;
+        (n.pins, n.nowhere, n.hanging) = self.pins(r)?;
         let mut work = Vec::new();
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
@@ -162,12 +162,12 @@ impl Layout<'_> {
         Some(lines)
     }
 
-    /// Every digital, analog and supply pin of real parts that is on a net, and `NodeReport::nowhere`.
-    fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>)> {
+    /// Every digital, analog and supply pin of real parts that is on a net, `NodeReport::nowhere` and `::hanging`.
+    fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>, Vec<PinRef>)> {
         let count = self.d.parts.iter().map(|p| p.pins.len()).sum();
         let told: Vec<u32> = (0..count).map(|_| r.u32()).collect::<Option<_>>()?;
         let mut told = told.into_iter();
-        let (mut all, mut nowhere) = (Vec::new(), Vec::new());
+        let (mut all, mut nowhere, mut hanging) = (Vec::new(), Vec::new(), Vec::new());
         for (id, part) in self.d.parts.iter().enumerate() {
             let def = self.d.def(id);
             for (pin, net) in part.pins.iter().enumerate() {
@@ -177,19 +177,27 @@ impl Layout<'_> {
                 if told & 2 != 0 && def.class == PartClass::Mcu && net.is_none_or(|n| self.d.nets[n].pins.len() < 2) {
                     nowhere.push(at);
                 }
+                if told & 4 != 0 {
+                    hanging.push(at);
+                }
                 let counts = kind.is_digital() || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);
                 }
             }
         }
-        Some((all, nowhere))
+        Some((all, nowhere, hanging))
     }
 }
 
-fn part(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<PartStress> {
+fn part(r: &mut Reader, mean: impl Fn(f64) -> f64, moment: impl Fn(u64) -> f64) -> Option<PartStress> {
     let (coulombs, peak_amps, peak_volts, joules, peak_watts) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
-    Some(PartStress { avg_amps: mean(coulombs), peak_amps, peak_volts, avg_watts: mean(joules), peak_watts, ..PartStress::default() })
+    let (times, with, seconds, amps, heat) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let together = (times > 0.0).then(|| Together { with: with as usize, times: times as u64, seconds, amps, watts: mean(heat) });
+    let (seconds, from, volts, across, on) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let loose = (seconds > 0.0).then(|| Loose { from: moment(from as u64), seconds, volts, across, on: on > 0.0 });
+    let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
+    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
