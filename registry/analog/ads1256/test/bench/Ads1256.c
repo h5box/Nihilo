@@ -105,8 +105,8 @@ static void chip(void) {
     wait();
     selected(true);
 }
-/* The same from a controller that sends whole bytes. Its last edge is in the middle of the last bit, so that at 1 MHz
- * 0.5 us of the pause are already in the byte. */
+/* The same from a controller that sends whole bytes. Its first edge comes half a bit after the start of a byte, so
+ * that at 1 MHz 0.5 us of the pause are already in the next one. */
 static void words(void) {
     const nh_time bit = NH_US;
     chip();
@@ -147,18 +147,26 @@ static void words(void) {
     later(NH_US);
     word(0x53, bit);
     word(0x00, bit);
-    word(0xf0, 600 * NH_NS);
-    word(0xfc, bit);
+    word(0xf0, bit);
+    word(0xfc, 600 * NH_NS);
     CHECK(bench_faults(b) == 2);
     bench_free(b);
     chip();
     word(0xfc, bit);
     word(0x00, bit);
     CHECK(bench_faults(b) == 1);
-    /* 8 cycles before CS goes up: 1.04 us, half a one is in the byte. */
+    /* 8 cycles before CS goes up, 1.04 us after the end of the byte. */
     bench_wire(b, PIN_CS, NH_HIGH);
     CHECK(bench_faults(b) == 2);
     bench_free(b);
+    for (int tenths = 9; tenths <= 11; tenths += 2) {
+        chip();
+        word(0x00, bit);
+        later(tenths * 100 * NH_NS);
+        bench_wire(b, PIN_CS, NH_HIGH);
+        CHECK(bench_faults(b) == (tenths < 10));
+        bench_free(b);
+    }
 }
 
 int main(void) {

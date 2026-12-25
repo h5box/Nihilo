@@ -53,6 +53,7 @@ part Tja1051t3 {
         resistor in_l m CANL ohms 15kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 155C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 8kV }
     source {
         maker "NXP"; mpn "TJA1051T/3/1J"; lcsc "C38695"; cpl 270deg
@@ -101,6 +102,7 @@ part Tja1042t3 {
         resistor in_l m CANL ohms 15kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 8kV }
     source {
         maker "NXP"; mpn "TJA1042T/3/1J"; lcsc "C132227"; cpl 270deg
@@ -148,6 +150,7 @@ part Tja1050 {
         resistor half_l Vref GND ohms 10kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.5V off 4.3V }
+    // The document names no contact discharge of IEC 61000-4-2: at a plug it needs a clamp.
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "NXP"; mpn "TJA1050T/CM,118"; lcsc "C6952"; cpl 270deg
@@ -197,6 +200,7 @@ part Tcan1042v {
         resistor in_l m CANL ohms 27kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    // Contact: IEC 61000-4-2, on CANH and CANL, while it is powered; 15 kV without a supply.
     rating { theta-ja 105.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV; esd-bus 8kV }
     source {
         maker "Texas Instruments"; mpn "TCAN1042VDRQ1"; lcsc "C485806"; cpl 270deg
@@ -245,6 +249,7 @@ part Tcan1044v {
         resistor in_l m CANL ohms 32kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
+    // 8 kV by contact are told for the test of SAE J2962-2 only, not for IEC 61000-4-2.
     rating { theta-ja 128.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "TCAN1044VDRQ1"; lcsc "C1852061"; cpl 270deg
@@ -290,6 +295,7 @@ part Tcan3414 {
         resistor in_l m CANL ohms 19kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.75V off 2.65V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 10kV }
     source {
         maker "Texas Instruments"; mpn "TCAN3414DR"; lcsc "C22396693"; cpl 270deg
@@ -333,6 +339,7 @@ part Tcan332 {
         resistor in_l m CANL ohms 27kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.2V off 2V }
+    // Contact: IEC 61000-4-2, on CANH and CANL.
     rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "TCAN332DR"; lcsc "C73651"; cpl 270deg
@@ -380,6 +387,7 @@ part Sn65hvd230 {
         resistor half_l Vref GND ohms 10kohm
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.5V off 2.3V }
+    // The document names no contact discharge of IEC 61000-4-2: at a plug it needs a clamp.
     rating { theta-ja 76.8C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "SN65HVD230DR"; lcsc "C12084"; cpl 270deg
