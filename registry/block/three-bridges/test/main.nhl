@@ -86,7 +86,7 @@ device ThreeBridgesTest {
         high.A -- out_1.PLUS
         high.B -- VIN
     }
-    board { size 90mm x 80mm; layers 4; place plug edge top; place out_1 edge right; place out_2 edge right; place orders edge left; place more edge left; place tells edge bottom; place small edge bottom }
+    board { size 90mm x 80mm; layers 4; rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }; place plug edge top; place out_1 edge right; place out_2 edge right; place orders edge left; place more edge left; place tells edge bottom; place small edge bottom }
 }
 
 // 20 % between u and the other two at 24 V: 4.8 V over 0.45 ohm and the bridge, 10 A; at 12 V 40 %, at 28 V 17 %.
