@@ -46,7 +46,7 @@ sha256 = "bef71ea53c7a60b8b2948775107d689853a0ae6b997a9a9d73e6c29f00ac80da"
 
 [packages."my/glove"]
 version = "1.0.0"
-sha256 = "cacab6440c984a7c8e795aee1ec0e740d99549a38f5c836b642be2f31626b6d7"
+sha256 = "4833f3eb94b5d95d045479f636e989c609db9fb8c9d07282852f2110fcc0ca2f"
 
 [packages.passive]
 version = "1.0.0"
