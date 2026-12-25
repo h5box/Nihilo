@@ -1,0 +1,32 @@
+use passive
+use battery/bq34z100
+use world/bench-supply
+
+// BQ34Z100-R2 P6_TS (thermistor sense) and P1 pulled to 5V while REG25 = 2.5V:
+// TI SLUSF37 Section 6.1 p. 4 limits all other pins (P1, P2, SRP, SRN) to -0.3V..VCC+0.3V (2.8V),
+// and Section 6.3/6.5 p. 5 limits P6/TS to -0.05..1V. Package omits absolute/over-supply on P1, P2, P6_TS.
+device Repro098 {
+    net V3V6 3.6V
+    net V5 5V
+    net GND ground
+    net TS
+    net P1N
+    gg: Bq34z100
+    gg.REGIN -- V3V6
+    gg.VSS -- GND
+    gg.CE -- V3V6
+    gg.BAT -- V3V6
+    gg.SRP -- GND
+    gg.SRN -- GND
+    V3V6 -- rscl: Res(10k) -- gg.P4_SCL
+    V5 -- rts: Res(10k) -- TS -- gg.P6_TS
+    V5 -- rp1: Res(10k) -- P1N -- gg.P1
+    harness {
+        s36: BenchSupply
+        s36.P -- V3V6
+        s36.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+}

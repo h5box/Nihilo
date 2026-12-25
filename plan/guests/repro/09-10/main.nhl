@@ -1,0 +1,51 @@
+use passive
+use imu/mpu6050
+use sensor/sgp40
+use world/bench-supply
+
+// 1) MPU-6050 with VDD=2.5V and VLOGIC=3.3V: PS-MPU-6000A-00 Rev 3.4 Section 6.9 p. 20
+//    limits VLOGIC to -0.5V..VDD+0.5V (3.0V max, operating VLOGIC <= VDD), but package
+//    gives VLOGIC absolute -0.5V..6V with no supply/over-supply.
+// 2) SGP40 with VDD=VDDH=3.3V and SDA/SCL pulled to 5V: Sensirion v1.2 Table 5 p. 7
+//    limits supply to 3.6V, but SDA/SCL omit absolute and over-supply limits.
+device Repro0910 {
+    net V2V5 2.5V
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net SDA
+    net SCL
+    net REGOUT_N
+    net CPOUT_N
+    imu: Mpu6050
+    imu.VDD -- V2V5
+    imu.VLOGIC -- V3V3
+    imu.GND -- GND
+    imu.CLKIN -- GND
+    imu.AD0 -- GND
+    imu.FSYNC -- GND
+    imu.REGOUT -- REGOUT_N
+    imu.CPOUT -- CPOUT_N
+    V3V3 -- r1: Res(4.7k) -- imu.SDA
+    V3V3 -- r2: Res(4.7k) -- imu.SCL
+    voc: Sgp40
+    voc.VDD -- V3V3
+    voc.VDDH -- V3V3
+    voc.VSS -- GND
+    voc.NC -- GND
+    voc.EP -- GND
+    V5 -- r3: Res(4.7k) -- SDA -- voc.SDA
+    V5 -- r4: Res(4.7k) -- SCL -- voc.SCL
+    harness {
+        s25: BenchSupply
+        s25.P -- V2V5
+        s25.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}

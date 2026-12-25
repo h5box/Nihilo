@@ -1,0 +1,31 @@
+use passive
+use protection/tpd2s701
+use world/bench-supply
+
+// TPD2S701-Q1 protected-side DP/DM pulled to 5V while VREF = 3.3V:
+// TI SLLSEY0A Section 6.1 p. 4 limits D+, D- to -0.3V..VREF+0.3V (3.6V),
+// but package declares pin 9 DP and pin 10 DM as bare passive with no voltage limit.
+device Repro099 {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net DPN
+    net DMN
+    u: Tpd2s701
+    u.VPWR -- V5
+    u.VREF -- V3V3
+    u.GND -- GND
+    u.EN -- GND
+    u.VDP -- GND
+    u.VDM -- GND
+    V5 -- rdp: Res(10k) -- DPN -- u.DP
+    V5 -- rdm: Res(10k) -- DMN -- u.DM
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+    }
+}
