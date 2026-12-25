@@ -684,6 +684,25 @@ fn a_converter_with_a_coil() {
     assert!(moved.starts_with("J020 b/OUT can still have 12V after halt"), "{moved}");
 }
 
+/// Nobody says what a converter makes whose net has no voltage: then the doubt names it. With the voltage it is a number.
+#[test]
+fn a_converter_whose_net_says_nothing() {
+    let made = |net: &str| {
+        alone(
+            "nameless",
+            &format!(
+                "{ASIDE}net {net}\nu: Step\nu.IN -- V\nu.G -- GND\nk: Coil\nk.A -- u.SW\nk.B -- MADE\nMADE -- r1: Res(47k) -- u.FB -- r2: Res(10k) -- GND\n\
+                 e: Drain\ne.VCC -- MADE\ne.G -- GND\ne.Q -- r: Res(22) -- OUT"
+            ),
+        )
+    };
+    let nameless = made("MADE");
+    let hint = "no net behind the coil of b/u says what it has, so any voltage counts there: `net NAME 5V`";
+    assert!(nameless.starts_with("J024") && nameless.contains(hint), "{nameless}");
+    let named = made("MADE 5V");
+    assert!(!named.contains("no net behind the coil"), "{named}");
+}
+
 /// A zener passes microamperes far below its voltage: behind 5.1 V hang 6 V, and ngspice finds 1.2 V at 100 kohm.
 #[test]
 fn a_zener_below_its_voltage() {

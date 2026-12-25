@@ -438,6 +438,8 @@ struct Circuit {
     switching: BTreeSet<usize>,
     /// Converters whose coil is known, and the volts that they make.
     converters: BTreeMap<(UnitId, PartId), f64>,
+    /// Converters behind whose coil no net says its voltage.
+    nameless: BTreeSet<String>,
     /// Volts of a net that no source names, from where it is fed.
     has: BTreeMap<usize, f64>,
     /// What something moves without end.
@@ -708,7 +710,14 @@ fn stops(m: &Machine, out: &mut Diags) {
                             )
                         }
                     };
-                    let advice = when + &c.advice(m, settled, levels, at, start);
+                    let mut advice = when + &c.advice(m, settled, levels, at, start);
+                    if small && !c.nameless.is_empty() {
+                        let names: Vec<&str> = c.nameless.iter().map(String::as_str).collect();
+                        let names = names.join(" and ");
+                        advice += &format!(
+                            "; no net behind the coil of {names} says what it has, so any voltage counts there: `net NAME 5V` between the coil and what follows tells it"
+                        );
+                    }
                     out.push(match small {
                         false => {
                             let (every, settled) = &circuits[&cut.unit];
@@ -1367,6 +1376,7 @@ impl Circuit {
             set: BTreeMap::new(),
             switching: BTreeSet::new(),
             converters: BTreeMap::new(),
+            nameless: BTreeSet::new(),
             has: BTreeMap::new(),
             lost: BTreeMap::new(),
             lines: BTreeMap::new(),
@@ -1526,8 +1536,10 @@ impl Circuit {
                     std::iter::once(far).chain(few.map(|r| r.ends[usize::from(r.ends[0] == far)]).filter(|k| *k != GROUND && *k != at));
                 let volts = |k: usize| self.nets.iter().filter(|(_, n)| **n == k).find_map(|((u, net), _)| m.design(*u).nets[*net].volts);
                 let named = behind.clone().find_map(volts);
-                if let (Some(f), Some(volts)) = (chips.clone().find(quiet), named.filter(|v| *v > 0.0)) {
-                    kept.push((at, far, volts * RAIL, f.part, coil));
+                match (chips.clone().find(quiet), named) {
+                    (Some(f), Some(volts)) if volts > 0.0 => kept.push((at, far, volts * RAIL, f.part, coil)),
+                    (Some(f), None) => drop(self.nameless.insert(m.part_name(f.part.0, f.part.1))),
+                    _ => {}
                 }
             }
         }
