@@ -64,7 +64,7 @@ fn unfused(f: &Facts, out: &mut Diags) {
                 continue;
             }
             let gives = match def.class {
-                PartClass::Battery => def.pins[pin].kind == PinKind::PowerOut,
+                PartClass::Battery => def.pins[pin].kind == PinKind::PowerOut && def.ratings.amps.is_none_or(|a| a >= LARGE),
                 PartClass::Connector => !usb && def.pins[pin].max_amps.is_some_and(|a| a >= LARGE) && fed_with(d, net) >= LARGE,
                 _ => false,
             };

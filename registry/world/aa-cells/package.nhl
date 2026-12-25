@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Alkaline cells of size AA in series: they empty, can be put in the wrong way round, and must not be charged"
+use world/aaa-cells
+
+// The cells that a person puts into a holder, `AaCells(2)`. Fresh ones rest at 1.53 V each and not at 1.5 V.
+//
+// Energizer E91 (form EBC-1102Q), pages 1 and 2: 0.3 ohm for a cell, the upper end of what is said of a fresh one; the
+// shape of the voltage at rest from the curve at 100 mA; 2.7 Ah, between the 2.95 Ah that come out at 25 mA and the 2.5 Ah
+// at 100 mA. It then keeps to the curves at 100 mA and at 43 ohm within 4 %, until 60 hours of the latter; with 250 mA,
+// where only 1.7 Ah come out, it stands 5 % too high after three hours.
+// It says so when charge flows back into the cells: real ones leak then.
+// Left out: what stands at `AaaCells`, and that more comes out of them the slower it is taken.
+part AaCells {
+    class harness
+    brief "Alkaline cells of size AA in series"
+    param cells number 2
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus connected 1 0..1 "put the cells in"
+    stimulus turned 0 0..1 passing "put them in the wrong way round"
+    stimulus charge 1 0..1 passing "how full they are at the start"
+    model {
+        // Of two cells; cells.c puts in what the parameter says.
+        battery pile PLUS MINUS v0 1.66V v20 2.28V v40 2.47V v60 2.59V v80 2.74V v100 3.06V ohms 0.6ohm coulombs 9720 charge charge
+        switch right_p PLUS P ron 1mohm roff 1Gohm
+        switch right_n MINUS N ron 1mohm roff 1Gohm
+        switch wrong_p PLUS N ron 1mohm roff 1Gohm
+        switch wrong_n MINUS P ron 1mohm roff 1Gohm
+    }
+    behavior "cells.c" { symbol aa_cells }
+}

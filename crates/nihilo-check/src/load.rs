@@ -601,8 +601,15 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         );
         out.push(tell("C024", text));
     }
-    // The nominal voltage of a cell lies below that at which its charger stops.
-    if (set - vo).abs() > 0.03 * vo && !makes.is_some_and(|r| r.contains(vo)) {
+    // A net with a cell carries its nominal voltage, and is charged to that of a full one. Which cell a charger
+    // without one is for is not known here: it may make what the net is said to carry.
+    let cell = f.cell(output).map(|e| e.params["v100"]);
+    if let Some(full) = cell.filter(|full| *full > vo && set > 1.03 * vo) {
+        if set > 1.03 * full {
+            let text = format!("{} delivers {}, but a full cell has {}", f.path(id), volts(set), volts(full));
+            out.push(f.about(Diag::error("C024", text), id).about(&f.d.nets[output].name));
+        }
+    } else if (set - vo).abs() > 0.03 * vo && (cell.is_some() || !makes.is_some_and(|r| r.contains(vo))) {
         out.push(
             f.about(
                 Diag::error(

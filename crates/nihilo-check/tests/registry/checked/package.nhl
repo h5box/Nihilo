@@ -504,3 +504,39 @@ part Surge {
     source { mpn "SURGE"; price 0.1USD }
     footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
 }
+
+// A lithium cell at the end of two leads. Its protection opens at a few amperes.
+part Guarded {
+    class battery
+    off-board
+    mass 10g
+    pin 1 P power-out
+    pin 2 N passive required
+    model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
+    rating { amps 0.5A }
+    source { mpn "GUARDED"; supplier "Shop 1"; price 5USD }
+}
+
+// The same without one.
+part Bare {
+    class battery
+    off-board
+    mass 10g
+    pin 1 P power-out
+    pin 2 N passive required
+    model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
+    rating { amps 30A }
+    source { mpn "BARE"; supplier "Shop 2"; price 5USD }
+}
+
+part Fills {
+    class other
+    param volts voltage 4.2V
+    pin 1 IN power-in
+    pin 2 OUT power-out operating 0V..4.6V
+    pin 3 GND ground
+    model { ldo fill IN OUT GND IN volts volts dropout_ohms 0.5ohm limit 0.4A iq 10uA }
+    source { mpn "FILLS"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+    body 1mm x 1mm x 1mm
+}

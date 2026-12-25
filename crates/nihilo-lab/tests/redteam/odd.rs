@@ -411,6 +411,119 @@ scenario rest for 100ms {
     }
 }
 
+/// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
+/// round, and a coin in its holder touches both contacts with its case and gives nothing.
+#[test]
+fn a_cell_that_knows_what_it_is_when_turned() {
+    let r = |used: &str, cell: &str| {
+        let hardware = format!(
+            "use passive\nuse logic/gate\n{used}\n
+device Small {{
+    net BAT 3V
+    net OUT
+    net GND ground
+    g: Inverter
+    g.VCC -- BAT
+    g.GND -- GND
+    g.A -- GND
+    g.Y -- OUT -- r: Res(10k) -- GND
+    {cell}
+}}
+
+scenario works for 100ms {{
+    expect volts OUT 2.8V..3.1V from 20ms
+}}
+"
+        );
+        Case { hardware: hardware.leak(), changes: &[], defines: &[] }.attacked(&["supply cell reversed", "stimulus"])
+    };
+    let coin = r(
+        "use battery/cells\nuse battery/coin-holder",
+        "h: CoinHolder\nh.PLUS -- BAT\nh.MINUS -- GND\ncell: Cr2032\ncell.PLUS -- BAT\ncell.MINUS -- GND",
+    );
+    assert!(coin.attacks.iter().any(|a| a.name == "supply cell reversed"));
+    assert!(coin.attacks.iter().all(|a| !a.name.contains("cell.turned")), "once is enough");
+    assert!(bad(&coin).is_empty(), "{}", tell(&bad(&coin)));
+    let row = r(
+        "use world/aaa-cells\nuse battery/aaa-holder",
+        "h: AaaHolder2\nh.PLUS -- BAT\nh.MINUS -- GND\nharness {\ncell: AaaCells(2)\ncell.P -- BAT\ncell.N -- GND\n}",
+    );
+    let hurt = bad(&row);
+    assert!(hurt.iter().any(|a| a.name == "supply cell reversed" && tell(&[a]).contains("R003")), "{}", tell(&hurt));
+}
+
+/// The scenario begins without cells and shows how they are put in. After an attack they are in, and nobody has taken
+/// them out for good.
+#[test]
+fn a_scenario_that_puts_the_cells_in() {
+    const HARDWARE: &str = "use passive\nuse world/aaa-cells\n
+device Lantern {
+    net BAT 4.5V
+    net GND ground
+    BAT -- r: Res(10k) -- GND
+    harness {
+        cells: AaaCells(3)
+        cells.P -- BAT
+        cells.N -- GND
+    }
+}
+
+scenario handled for 100ms {
+    set cells.connected 0
+    at 20ms set cells.connected 1
+    expect volts BAT 4.4V..4.6V from 40ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["stimulus"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    for name in ["stimulus cells.connected at 0", "stimulus cells.turned at 1", "stimulus cells.charge at 0"] {
+        assert!(names.contains(&name), "{names:?}");
+    }
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
+/// A charger from which a device asks for 12 V. It is given at the edges of what the standard allows, sags and goes, and
+/// nobody puts a source of 5 V with a ripple in its place.
+#[test]
+fn a_charger_that_was_talked_into_twelve_volts() {
+    const HARDWARE: &str = "use passive\nuse power/ch224a\nuse world/pd-charger\n
+device Trigger {
+    net VBUS 12V
+    net CC1
+    net CC2
+    net CFG1
+    net GND ground
+    u: Ch224a
+    u.GND -- GND
+    u.VHV -- VBUS
+    u.VBUS -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.CFG1 -- CFG1
+    CFG1 -- set: Res(24k) -- GND
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    VBUS -- load: Res(10k) -- GND
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+    }
+}
+
+scenario twelve for 900ms {
+    expect volts VBUS 11.3V..12.7V from 700ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["supply", "stimulus"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    let has = |what: &str| names.iter().any(|n| n.contains(what));
+    assert!(has("at 4.75V") && has("at 5.5V") && has("sags to 2.5V") && has("falls and rises slowly"), "{names:?}");
+    assert!(!has("ripple") && has("host.speaks at 0") && has("host.flipped at 1"), "{names:?}");
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
 /// Two supplies, each through a diode: what happens to one of them does not matter.
 #[test]
 fn with_two_supplies() {

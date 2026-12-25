@@ -115,14 +115,18 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
-/// What the one regulator of a net promises to keep it at.
-fn kept_at(f: &Facts, net: &Net) -> Option<(PinRef, Range)> {
+/// What the one regulator of a net promises to keep it at. A charger may have found an empty cell, but it does
+/// not go below one.
+fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
+    let net = &f.d.nets[id];
     let pin = |r: &PinRef| &f.d.def(r.part).pins[r.pin];
     let mut makers = net.pins.iter().filter(|r| pin(r).kind == PinKind::PowerOut && !bridged(f, net, r));
     let one = *makers.next().filter(|_| makers.next().is_none())?;
+    let made = pin(&one).operating?;
+    let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
     // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
     // its cell.
-    Some((one, pin(&one).operating.filter(|made| made.min > 0.0)?))
+    Some((one, Range { min: least, ..made })).filter(|_| least > 0.0)
 }
 
 /// Many chips run without their own regulator when its output is wired to their supply: then it
@@ -132,8 +136,8 @@ fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
 }
 
 fn voltages(f: &Facts, out: &mut Diags) {
-    for net in &f.d.nets {
-        let maker = kept_at(f, net);
+    for (id, net) in f.d.nets.iter().enumerate() {
+        let maker = kept_at(f, id);
         for r in &net.pins {
             let def = &f.d.def(r.part).pins[r.pin];
             let name = f.d.pin_path(*r);
@@ -439,6 +443,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
             );
             let help = format!("put a diode or a switch behind {}, too, so that nothing flows out of it", f.path(at.part));
             out.push(f.about(Diag::warning("C016", text).help(help), through).about(&net.name));
+        }
+        // A cell takes what its charger gives. Two cells fill each other.
+        let cells: Vec<PartId> = parts.iter().copied().filter(|p| f.d.def(*p).class == PartClass::Battery).collect();
+        if let [cell] = cells[..] {
+            parts.remove(&cell);
         }
         let Some(last) = parts.pop_last().filter(|_| !parts.is_empty()) else { continue };
         let others: Vec<&str> = parts.iter().map(|&p| f.path(p)).collect();

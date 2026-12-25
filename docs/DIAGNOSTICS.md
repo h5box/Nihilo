@@ -407,7 +407,8 @@ chip with every pulse, and the upper transistor stays without a drive.
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
-through diodes or a switch, or use only one. A battery that comes in through a diode still feeds the
+through diodes or a switch, or use only one. A cell beside its charger does not count, two cells
+beside each other do. A battery that comes in through a diode still feeds the
 computer behind a USB socket that has none of its own. A regulator inside a chip whose output is wired
 to the supply of the same chip feeds nobody.
 
@@ -463,7 +464,8 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 
 ### C024 - The regulator cannot do this
 
-Its input is too low for the output, or its output does not match the declared net. A
+Its input is too low for the output, or its output does not match the declared net. Where a
+cell hangs on that net, as `net BAT 3.7V`, a charger may go up to the voltage of the full cell. A
 warning means that it could not carry what hangs on its output: what the supply pins there `draws`, the
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
 `limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
@@ -617,7 +619,8 @@ with one such end only is not judged, and neither are bridges inside of a chip.
 A plug with contacts for 5 A or more is fed from the `harness`, or a battery is on the board, and a transistor, a
 regulator or an electrolytic capacitor hangs right on it. When that fails, it fails shorted,
 and gets all that the supply has. Put a fuse behind the plug. Where the supply itself gives less than 5 A, say
-so with `rating { amps 3A }` of its part. USB is not judged: its sources limit themselves.
+so with `rating { amps 3A }` of its part, as a cell with a protection of its own does. USB is not
+judged: its sources limit themselves.
 What is not seen: a fuse in the cable, and a short behind an inductor or a resistor.
 
 ### C064 - Nothing holds the board
@@ -1960,7 +1963,7 @@ A contact discharge of 4 or 8 kV into a contact of a connector (IEC 61000-4-2: 1
 rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that voltage; 2 kV
 where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
 protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
-the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals,
+the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals, `diode/esd5z12` for those in one plug with 12 V, as CC1 and CC2 of USB-C,
 `diode/smf5v0a` or one of `diode/tvs` for supplies, whose capacitance would be too much for a signal. A series
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
 two numbers.
@@ -2026,7 +2029,10 @@ once each way; that alone is not told.
 The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
 supply of the harness without a source whose voltage could be changed. The device has not
 survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
-days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V.
+days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V. "This takes too long" where a supply is plugged in
+under voltage comes of a converter that has only ceramic capacitors at its input: they and the cable make a circuit that
+every pulse of the converter shakes. A capacitor with some loss beside them calms it, `capacitor/hybrid` for example; the
+comment above `registry/model/converter` says what else that saves.
 
 ### R008 - Nobody can say whether the device works
 

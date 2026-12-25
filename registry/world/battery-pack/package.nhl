@@ -19,7 +19,7 @@ part LithiumPack {
     pin 1 P power-out
     pin 2 N ground
     stimulus connected 1 0..1 "plug in the device"
-    stimulus charge 1 0..1 "how full it is at the start"
+    stimulus charge 1 0..1 passing "how full it is at the start"
     model {
         // Of four cells and 5 Ah; pack.c puts in what the parameters say.
         battery pack CELLS N v0 12V v20 14.2V v40 14.72V v60 15.28V v80 15.92V v100 16.8V ohms 4mohm coulombs 18000 charge charge
