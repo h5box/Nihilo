@@ -34,8 +34,6 @@ pub struct Design {
     pub pairs: Vec<NetPair>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub taps: Vec<Tap>,
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub follows: Vec<Follow>,
     /// Index of the ground net.
     pub ground: NetId,
     pub functions: Vec<PinFunction>,
@@ -66,12 +64,6 @@ impl Design {
     }
     pub fn def(&self, part: PartId) -> &PartDef {
         &self.defs[self.parts[part].def]
-    }
-    /// What a stimulus follows, as the source writes it.
-    pub fn followed(&self, part: PartId, stimulus: &str) -> Option<String> {
-        let own = |f: &&Follow| f.part == part && self.def(part).stimuli[f.stimulus].name == stimulus;
-        let f = self.follows.iter().find(own)?;
-        Some(format!("{}.{}", self.parts[f.from].path, self.def(f.from).shows[f.show].name))
     }
     pub fn part_by_path(&self, path: &str) -> Option<PartId> {
         self.parts.iter().position(|p| p.path == path)
@@ -450,18 +442,6 @@ impl NetPair {
     fn usual_skew() -> f64 {
         Self::SKEW_MM
     }
-}
-
-/// A stimulus that is what a part of the harness works out: the car turns, and with it the gyro on its board.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct Follow {
-    pub part: PartId,
-    /// Index into [`PartDef::stimuli`].
-    pub stimulus: usize,
-    pub from: PartId,
-    /// Index into [`PartDef::shows`].
-    pub show: usize,
-    pub origin: Option<Span>,
 }
 
 /// A pin that takes the voltage of its net at one other pin, such as the end of a shunt: its

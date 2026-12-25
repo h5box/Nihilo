@@ -115,7 +115,6 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             ratings: Ratings::default(),
             needs: Vec::new(),
             stimuli: Vec::new(),
-            shows: Vec::new(),
             params: Vec::new(),
             behavior: None,
             through: None,

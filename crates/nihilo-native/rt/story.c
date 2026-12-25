@@ -72,22 +72,10 @@ static void set(nh_device *d, int knob, double value, nh_time over) {
     nh_knob *k = nh_knob_at(d, knob);
     double from = nh_ramp_at(base_of(d, knob), d->now);
     k->follows = false;
-    k->set = true;
     set_ramp(&k->base, from, value, d->now, over);
     if (k->pulse_end == NH_NEVER) {
         show(d, knob);
     }
-}
-
-void nh_follow(nh_device *d, int knob, double value) {
-    nh_knob *k = nh_knob_at(d, knob);
-    if (k->set || (!k->follows && k->base.to == value && k->base.end <= d->now)) {
-        return;
-    }
-    k->follows = false;
-    set_ramp(&k->base, value, value, d->now, 0);
-    k->shown = true;
-    nh_story_next(d);
 }
 
 static void pulse(nh_device *d, int knob, double value, nh_time hold) {
@@ -183,7 +171,7 @@ void nh_story_next(nh_device *d) {
     nh_wave w;
     for (int i = 0; i < nh_board.knobs; i++) {
         const nh_knob *k = nh_knob_at(d, i);
-        t = k->shown ? d->now : sooner(t, sooner(k->pulse_end, k->tick));
+        t = sooner(t, sooner(k->pulse_end, k->tick));
     }
     t = next_step(d, &s) ? sooner(t, s.at) : t;
     t = letter_at(d, 0, &l) ? sooner(t, l.at) : t;
@@ -197,11 +185,6 @@ void nh_story_next(nh_device *d) {
 static bool turn_due(nh_device *d) {
     for (int i = 0; i < nh_board.knobs; i++) {
         nh_knob *k = nh_knob_at(d, i);
-        if (k->shown) {
-            k->shown = false;
-            show(d, i);
-            return true;
-        }
         if (k->pulse_end == d->now) {
             k->pulse_end = NH_NEVER;
             show(d, i);

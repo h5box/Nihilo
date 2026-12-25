@@ -305,7 +305,6 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         ratings: Ratings::default(),
         needs: Vec::new(),
         stimuli: Vec::new(),
-        shows: Vec::new(),
         params: Vec::new(),
         behavior: None,
         through: None,

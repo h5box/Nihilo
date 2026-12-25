@@ -2,7 +2,7 @@
 //! across all physical domains (electrical, mechanical, thermal, commercial,
 //! behavioural).
 
-use crate::{Face, Quantity, Range, Span, Unit};
+use crate::{Face, Quantity, Range, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -97,9 +97,6 @@ pub struct PartDef {
     pub ratings: Ratings,
     pub needs: Vec<Need>,
     pub stimuli: Vec<StimulusDef>,
-    /// What its model works out, for a stimulus of another part to follow.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    pub shows: Vec<ShowDef>,
     /// What the source may set, in order. `Part::params` also has columns of the catalog.
     pub params: Vec<String>,
     pub behavior: Option<Behavior>,
@@ -611,15 +608,6 @@ pub struct StimulusDef {
     /// A person at a test bench can bring it about, and so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub hand: Option<Hand>,
-}
-
-/// Something that a model of the outside world works out: how fast a car turns.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-pub struct ShowDef {
-    pub name: String,
-    pub unit: Unit,
-    /// What it means; for a plain number with its unit.
-    pub brief: String,
 }
 
 /// What a person at a test bench is told to do. `{}` stands for the value, with its unit.

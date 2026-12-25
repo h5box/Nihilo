@@ -31,7 +31,6 @@ mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe};
 pub use machine::{Bodies, CompiledMachine, Used, compile_machine, machine_action};
-pub use partdef::kind_of;
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
     Project, real_path, replace_file, touch,

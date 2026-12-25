@@ -89,7 +89,6 @@ impl Bench {
             ratings: Ratings::default(),
             needs: Vec::new(),
             stimuli: Vec::new(),
-            shows: Vec::new(),
             params: Vec::new(),
             behavior,
             through: None,

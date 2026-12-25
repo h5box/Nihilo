@@ -105,7 +105,7 @@ static inline bool foreseen(const nh_cpu *c, uint64_t cycle, uint32_t address, i
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
     if (!shown)
         return known_in(c, cycle, address, bytes, value);
-    *value = nh_shown_now(c, shown);
+    *value = nh_show(c, shown);
     return true;
 }
 
@@ -135,7 +135,7 @@ static __attribute__((noinline)) void remember(nh_cpu *c, uint32_t address, int 
 NH_RARE nh_sight nh_image_look(const nh_cpu *c, uint32_t address, int bytes, uint64_t first, uint32_t length) {
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
     if (shown)
-        return (nh_sight){nh_shown_now(c, shown), UINT32_MAX, true, true};
+        return (nh_sight){nh_show(c, shown), UINT32_MAX, true, true};
     const struct nh_known *known = nh_known(c, nh_access(address, bytes));
     if (known) {
         uint64_t rounds = known->until > first ? (known->until - first - 1) / length + 1 : 0;
@@ -387,7 +387,7 @@ static inline bool at_hand(nh_cpu *c, int64_t *left, uint32_t address, uint32_t 
     }
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
     if (!NH_ASK && NH_LASTS(*left) && shown) {
-        *value = nh_shown_now(c, shown);
+        *value = nh_show(c, shown);
         *left -= NH_UNIT_LOAD * NH_CYCLE;
         return true;
     }

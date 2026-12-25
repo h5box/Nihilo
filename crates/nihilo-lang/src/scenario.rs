@@ -205,12 +205,7 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
     let action = match n.head.text.as_str() {
         // set env.temperature 45C over 2s
         "set" => {
-            let name = a.next("a stimulus")?;
-            let (part, def) = stimulus(name, d)?;
-            if let Some(from) = d.followed(part, &def.name) {
-                let text = format!("{}.{} follows {from} and cannot be set", d.parts[part].path, def.name);
-                return Err(Diag::error("J029", text).at(&name.span).help("`pulse` puts a value on top of it for a while"));
-            }
+            let (part, def) = stimulus(a.next("a stimulus")?, d)?;
             let value = setting(&mut a, def)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Set { part, stimulus: def.name.clone(), value, over }

@@ -159,8 +159,6 @@ pub struct Elab<'p> {
     pub pairs: Vec<([usize; 2], [f64; 2], Span)>,
     /// Terminals of a pin and of the pin at which it takes its voltage.
     pub taps: Vec<([usize; 2], Span)>,
-    /// `follow A.STIMULUS B.SHOWN`: both as paths from the device down.
-    pub follows: Vec<([(String, Span); 2], Span)>,
     pub requests: Vec<FunctionRequest>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
@@ -195,9 +193,8 @@ pub struct Elab<'p> {
 /// the memory otherwise.
 const MOST_INSTANCES: usize = 10_000;
 
-const DEVICE_WORDS: &[&str] =
-    &["brief", "net", "pair", "sense", "value", "follow", "harness", "board", "enclosure", "limits", "safety", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "follow", "harness", "layout"];
+const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
+const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -215,7 +212,6 @@ impl<'p> Elab<'p> {
             edges: Vec::new(),
             pairs: Vec::new(),
             taps: Vec::new(),
-            follows: Vec::new(),
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
@@ -868,18 +864,6 @@ impl<'p> Elab<'p> {
                 let value = a.next("its new value")?.clone();
                 a.done()?;
                 self.values.push(NewValue { prefix: scope.prefix.clone(), part: part.clone(), value });
-            }
-            "follow" => {
-                let mut a = Args::new(n);
-                let mut end = |what| -> Result<(String, Span), Diag> {
-                    let arg = a.next(what)?;
-                    let dotted = if let Value::Path(p) = &arg.value { p.dotted() } else { None };
-                    let path = dotted.filter(|p| p.contains('.')).ok_or_else(|| wrong(arg, what))?;
-                    Ok((format!("{}{path}", scope.prefix), arg.span.clone()))
-                };
-                let ends = [end("a stimulus such as `imu.gyro_z`")?, end("what it follows, such as `car.turning`")?];
-                a.done()?;
-                self.follows.push((ends, n.head.span.clone()));
             }
             "layout" if !device => {
                 for s in block {

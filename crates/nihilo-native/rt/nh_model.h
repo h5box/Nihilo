@@ -454,10 +454,6 @@ double nh_ambient(nh_part *p);
  * with what the source promises. */
 typedef enum { NH_TEMPERATURE } nh_quantity;
 void nh_tell(nh_part *p, nh_quantity what, double value);
-/* What a part of the harness works out, for the stimuli that `follow` it: `show` is SHOW_<name>. They have it
- * at this very moment, after the call that says so. A pulse of a scenario stays on top of that, and what a scenario
- * or an attack has once set such a stimulus to it stays at. */
-void nh_show(nh_part *p, int show, double value);
 /* Which device of a chain this is, from 0. For what the factory writes into every
  * chip differently; nothing on a board can know its place. */
 int nh_node(const nh_part *p);

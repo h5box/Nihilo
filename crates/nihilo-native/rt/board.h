@@ -51,13 +51,6 @@ typedef struct nh_knob_info {
     int first_bind, binds;
 } nh_knob_info;
 
-/* A stimulus that is what a part of the harness shows. */
-typedef struct nh_follow_info {
-    int part, show; /* -1 ends the table */
-    int knob;
-    double low, high; /* what it may be */
-} nh_follow_info;
-
 /* A `port .. I2C` with an address. */
 typedef struct nh_port_info {
     int part, port;
@@ -92,7 +85,6 @@ extern const nh_board_info nh_board;
 extern const nh_part_info nh_parts[];
 extern const nh_pin_info nh_pins[];
 extern const nh_knob_info nh_knobs[];
-extern const nh_follow_info nh_follows[];
 extern const nh_port_info nh_ports[];
 extern const nh_talker_info nh_talkers[];
 extern const nh_joint_info nh_joints[];

@@ -417,7 +417,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {
         defs.iter_mut().for_each(|def| crate::partdef::keep_apart(def, board.rules.part_gap_mm));
     }
-    let mut design = Design {
+    let design = Design {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
@@ -428,7 +428,6 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         plugs,
         pairs,
         taps,
-        follows: Vec::new(),
         ground,
         functions,
         buses,
@@ -444,7 +443,6 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         safety: None,
         notes: Vec::new(),
     };
-    follow(e, &mut design);
     let mut told: BTreeSet<String> = BTreeSet::new();
     // Without a controller too: whoever adds one later should not find names that collide.
     let chips = if design.mcus().next().is_some() { design.mcus().collect() } else { vec![usize::MAX] };
@@ -592,57 +590,6 @@ fn taps(e: &mut Elab, g: &Groups, new_id: &[usize]) -> Vec<Tap> {
         }
     }
     out
-}
-
-/// The stimuli that are what a part of the harness works out.
-fn follow(e: &mut Elab, d: &mut Design) {
-    for (ends, origin) in std::mem::take(&mut e.follows) {
-        let mut find = |(path, span): &(String, Span), what: &str, names: fn(&PartDef) -> Vec<&str>| {
-            let (part, name) = path.rsplit_once('.').expect("it has a dot");
-            let Some(id) = d.part_by_path(part) else {
-                e.diags.push(Diag::error("E040", format!("there is no part `{part}`")).at(span));
-                return None;
-            };
-            let have = names(d.def(id));
-            let found = have.iter().position(|n| *n == name);
-            if found.is_none() {
-                let help = if have.is_empty() { "it has none".into() } else { format!("it has {}", have.join(", ")) };
-                e.diags.push(Diag::error("E040", format!("{part} {what} `{name}`")).at(span).help(help));
-            }
-            Some((id, found?))
-        };
-        let own = find(&ends[0], "has no stimulus", |d| d.stimuli.iter().map(|s| s.name.as_str()).collect());
-        let from = find(&ends[1], "does not show", |d| d.shows.iter().map(|s| s.name.as_str()).collect());
-        let (Some((part, stimulus)), Some((from, show))) = (own, from) else { continue };
-        if part == from {
-            e.diags.push(Diag::error("J029", format!("{} would follow itself", d.parts[part].path)).at(&origin));
-        } else if d.follows.iter().any(|f| (f.part, f.stimulus) == (part, stimulus)) {
-            e.diags.push(Diag::error("E041", format!("`{}` follows two things", ends[0].0)).at(&origin).help("keep one of them"));
-        } else {
-            let (own, shown) = (&d.def(part).stimuli[stimulus], &d.def(from).shows[show]);
-            if own.default.unit != shown.unit {
-                let kind = crate::partdef::kind_of;
-                let text = format!("`{}` is a {}, and `{}` a {}", ends[0].0, kind(own.default.unit), ends[1].0, kind(shown.unit));
-                e.diags.push(Diag::error("J029", text).at(&origin));
-                continue;
-            }
-            // Whoever already hangs on this part, at any distance.
-            let mut behind = vec![part];
-            let mut i = 0;
-            while i < behind.len() {
-                let next = d.follows.iter().filter(|f| f.from == behind[i] && !behind.contains(&f.part)).map(|f| f.part);
-                let next: BTreeSet<PartId> = next.collect();
-                behind.extend(next);
-                i += 1;
-            }
-            if behind.contains(&from) {
-                let text = format!("{} and {} would follow each other in a circle", d.parts[part].path, d.parts[from].path);
-                e.diags.push(Diag::error("J029", text).at(&origin));
-                continue;
-            }
-            d.follows.push(Follow { part, stimulus, from, show, origin: Some(origin) });
-        }
-    }
 }
 
 /// `r2` sorts before `r10`.

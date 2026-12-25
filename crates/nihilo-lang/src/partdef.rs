@@ -139,7 +139,6 @@ const PART_WORDS: &[&str] = &[
     "need",
     "rating",
     "stimulus",
-    "shows",
     "model",
     "behavior",
     "mcu",
@@ -282,7 +281,6 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             ratings: Ratings::default(),
             needs: Vec::new(),
             stimuli: Vec::new(),
-            shows: Vec::new(),
             params: Vec::new(),
             behavior: None,
             through: None,
@@ -481,18 +479,6 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     None
                 };
                 def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
-            }
-            "shows" => {
-                let name = a.word("a name for what the model works out")?.to_string();
-                if def.class != PartClass::Harness {
-                    let text = "only a part of the harness `shows` what it works out: a real one has pins for that";
-                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it"));
-                }
-                let Some(unit) = a.one_of("what it is, such as `number` or `voltage`", PARAM_TYPES)? else {
-                    return Err(wrong(&n.args[1], "a number or a quantity"));
-                };
-                let brief = a.string("what it means, for a plain number with its unit, in quotes")?.into();
-                def.shows.push(ShowDef { name, unit, brief });
             }
             "off-board" => def.off_board = true,
             "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
@@ -700,7 +686,6 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     let all = [
         twice("port", def.ports.iter().map(|p| p.name.as_str()).collect()),
         twice("stimulus", def.stimuli.iter().map(|s| s.name.as_str()).collect()),
-        twice("`shows`", def.shows.iter().map(|s| s.name.as_str()).collect()),
         twice("footprint", def.footprints.iter().map(|f| f.name.as_str()).collect()),
         twice("the element", t.elements.iter().map(|e| e.name.as_str()).collect()),
     ];
@@ -1077,11 +1062,6 @@ const PARAM_TYPES: &Words<Option<Unit>> = &[
     ("number", Some(Unit::One)),
     ("text", None),
 ];
-
-/// The word for a kind of quantity, as `param` and `shows` say it.
-pub fn kind_of(unit: Unit) -> &'static str {
-    PARAM_TYPES.iter().find(|(_, u)| *u == Some(unit)).map_or("quantity of another kind", |(name, _)| *name)
-}
 
 pub fn param(a: &mut Args) -> Result<Param, Diag> {
     let name = a.word("a parameter name")?.to_string();

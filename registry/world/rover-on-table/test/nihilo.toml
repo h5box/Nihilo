@@ -1,4 +1,0 @@
-[device]
-name = "test-rover-on-table"
-version = "1.0.0"
-hardware = "main.nhl"

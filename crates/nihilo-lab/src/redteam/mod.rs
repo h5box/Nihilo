@@ -181,10 +181,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
         a.findings.extend(explain::untouched(&surface.spared));
     }
     if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
-        report.attacks.last_mut().into_iter().for_each(|a| {
-            a.findings.extend(explain::unasked(surface));
-            a.findings.extend(explain::followed(surface));
-        });
+        report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(explain::unasked(surface)));
     }
     Ok(report)
 }
