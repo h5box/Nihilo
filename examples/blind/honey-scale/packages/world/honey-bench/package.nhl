@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "A bench to fill honey at: the weighing bar with what lies on it, and an eye on display and lamps"
+
+// The bar is that of the wish, 3 kg and 1 mV/V, with what the data sheet of a common one allows
+// it to be off (SC133-3kg, https://akizukidenshi.com/goodsaffix/SC133-3kg.pdf): 1000 ohm, sensitivity
+// +-0.15 mV/V, zero +-0.1 mV/V, both drift with the warmth, it is bent by 0.05 % and creeps by 0.05 %.
+// Which bar lies in the bag nobody knows.
+//
+// The model of the CS1237 leaves out that its filter needs three results to follow a step and that
+// its gain drifts by 8 ppm/K. Both are added here, to the bar.
+part HoneyBench {
+    class harness
+    brief "Weighing bar, jar, honey, a hand, and somebody who reads the display"
+
+    // The eye reads the wires of the display as the display does, and goes dark with it.
+    cell bus { supply VCC; vih 0.7; vil 0.3; over-supply 0.3V }
+
+    pin 1 EP passive
+    pin 2 SP passive
+    pin 3 SN passive
+    pin 4 EN passive
+    pin 5 SDA input cell bus
+    pin 6 SCL input cell bus
+    pin 7 GREEN input vih 2V vil 1V
+    pin 8 RED input vih 2V vil 1V
+    pin 9 GND ground
+    pin 10 VCC power-in operating 3V..3.35V absolute -0.3V..4V max 10uA
+
+    stimulus jar 0 0..3000 "grams of the empty jar, or of a weight, on the plate"
+    stimulus honey 0 0..3000 "grams of honey in it"
+    stimulus weight 0 0..3000 "grams that somebody sets on the plate after the zero: a weight, a jar"
+    stimulus push 0 0..20000 "grams with which somebody leans on the plate"
+    stimulus tremble 1 0..1 "1: as a hand does, up to 5 % of the push; 0: as steady as a stone, which no scale can tell from a weight"
+    stimulus lift 0 0..1 "share of all that stands on the plate which somebody holds up: 1, it is off"
+    stimulus cut 0 0..4 "wire that is broken: 1 red, 2 green, 3 white, 4 black"
+    stimulus more 0 -0.15..0.15 "by how much this bar gives more than 1 mV/V"
+    stimulus ohms 1000 300..1500 "of this bar, between red and black"
+    stimulus zero 0 -0.1..0.1 "mV/V of this bar with nothing on it"
+    stimulus hours 0 0..1 "1: hours go by, the bar takes on the warmth of the air; else that takes it 12 minutes"
+    stimulus judge 1 0..1 "whether what stands on the display is held against what is on the plate"
+
+    model {
+        resistor r1 EP SP ohms 1000ohm
+        resistor r2 SP EN ohms 1000ohm
+        resistor r3 EP SN ohms 1000ohm
+        resistor r4 SN EN ohms 1000ohm
+        resistor rx EP EN ohms 1000000000ohm
+    }
+    behavior "bench.c" { symbol bench }
+}

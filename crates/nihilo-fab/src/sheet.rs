@@ -201,6 +201,13 @@ impl<'a> Sheet<'a> {
             if !bare.is_empty() {
                 rows.push([side_name(side).into(), format!("the test points {} are blank metal, not covered", bare.join(", "))]);
             }
+            let spots = self.l.spots.iter().filter(|s| s.face == side).count();
+            if spots > 0 {
+                rows.push([
+                    side_name(side).into(),
+                    format!("round spots of blank metal without a part, for the contacts of the test: {spots}"),
+                ]);
+            }
         }
         let mut wide: BTreeMap<String, usize> = BTreeMap::new();
         for h in &b.holes {

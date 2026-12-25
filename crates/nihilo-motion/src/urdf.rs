@@ -313,8 +313,11 @@ fn joint(out: &mut String, b: &Bodies, i: usize, world: &str) {
             let speed = effort.filter(|_| a.damping > 0.0).map_or(1e3, |t| t / a.damping);
             let _ = writeln!(out, "    <limit {ends}effort=\"{}\" velocity=\"{}\"/>", short(effort.unwrap_or(0.0)), short(speed));
         }
-        if a.damping != 0.0 || a.friction != 0.0 {
-            let _ = writeln!(out, "    <dynamics damping=\"{}\" friction=\"{}\"/>", short(a.damping), short(a.friction));
+        // The format has one body for the joint and its motor.
+        let motor = a.motor.clone().unwrap_or_default();
+        let (damping, friction) = (a.damping + motor.damping, a.friction + motor.friction);
+        if damping != 0.0 || friction != 0.0 {
+            let _ = writeln!(out, "    <dynamics damping=\"{}\" friction=\"{}\"/>", short(damping), short(friction));
         }
     }
     *out += "  </joint>\n";

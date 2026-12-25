@@ -121,6 +121,7 @@ fn uncovered(s: &Scene, layer: Face, o: &Opening, c: &Copper, out: &mut Faults) 
     let r = &s.d.board.rules;
     let own = match o.origin {
         Origin::Pad(part, i) => s.d.pad_net(part, &s.d.footprint(part).pads[i]),
+        Origin::Spot(i) => Some(s.l.spots[i].net),
         _ => None,
     };
     if own.is_some() && own == c.net {
@@ -129,12 +130,14 @@ fn uncovered(s: &Scene, layer: Face, o: &Opening, c: &Copper, out: &mut Faults) 
     let Some(gap) = c.gap_to(&o.shape, COVER_MM - EPS_MM) else { return };
     // Where the copper is too close to the pad or to the hole itself, that is the fault.
     let pad = pad_of(s, o, layer);
-    let (margin, keep) = if pad.is_some() { (r.mask_margin_mm, r.clearance_mm) } else { (gap_around_hole(s, o), r.hole_clearance_mm) };
+    let is_land = pad.is_some() || matches!(o.origin, Origin::Spot(_));
+    let (margin, keep) = if is_land { (r.mask_margin_mm, r.clearance_mm) } else { (gap_around_hole(s, o), r.hole_clearance_mm) };
     if gap.mm + margin < keep - EPS_MM {
         return;
     }
     let what = match pad {
         Some((part, i)) => pad_name(s.d, part, i),
+        None if is_land => opening_name(s, o),
         None => "an unplated hole".into(),
     };
     out.add(Fault {
@@ -235,6 +238,7 @@ fn opening_name(s: &Scene, o: &Opening) -> String {
     match o.origin {
         Origin::Pad(part, i) if s.d.footprint(part).pads[i].kind != PadKind::Npth => pad_name(s.d, part, i),
         Origin::Pad(part, _) => format!("an unplated hole of {}", s.d.parts[part].path),
+        Origin::Spot(i) => format!("the contact of {}", s.d.nets[s.l.spots[i].net].name),
         Origin::Cutout(_) => "a cut-out".into(),
         Origin::Beyond(_) => "the edge".into(),
         _ => "a screw hole".into(),

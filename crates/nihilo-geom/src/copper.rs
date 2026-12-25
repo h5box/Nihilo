@@ -14,6 +14,8 @@ pub enum Origin {
     /// Index in the layout.
     Track(usize),
     Via(usize),
+    /// Bare copper for a contact.
+    Spot(usize),
     /// Index in the board's holes.
     Screw(usize),
     /// Index in the board's cut-outs.
@@ -54,6 +56,9 @@ pub fn pieces(d: &Design, l: &Layout, layer: Copper) -> Vec<Piece> {
     }
     for (i, v) in l.vias.iter().enumerate() {
         out.push(Piece { net: Some(v.net), shape: Shape::disc((v.x_mm, v.y_mm), v.diameter_mm), origin: Origin::Via(i) });
+    }
+    for (i, s) in l.spots.iter().enumerate().filter(|(_, s)| d.board.copper(s.face) == layer) {
+        out.push(Piece { net: Some(s.net), shape: Shape::disc((s.x_mm, s.y_mm), s.diameter_mm), origin: Origin::Spot(i) });
     }
     out
 }
