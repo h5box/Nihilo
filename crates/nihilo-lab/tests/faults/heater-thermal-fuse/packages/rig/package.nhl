@@ -26,5 +26,8 @@ part Mat {
         resistor ntc T1 T2 ohms 10k
         supply says WARMTH GND volts 2.5V ohms 1ohm
     }
+    fails lost at 1 "the glue lets go of the thermistor"
+    fails stuck at 1 "the contacts of the thermal fuse weld"
+    tells temperature
     behavior "mat.c" { symbol mat_model }
 }

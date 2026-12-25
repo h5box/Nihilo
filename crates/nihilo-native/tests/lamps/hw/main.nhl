@@ -3,6 +3,7 @@
 
 use mcu/ch32v003
 use led/ws2812b
+use diode/m7
 use switch/ts1187a
 use sounder/mlt8530
 use connector/header
@@ -12,7 +13,7 @@ use world/terminal
 
 // One lamp after the other: each keeps its colour and passes on the rest.
 module Two {
-    port vdd 5V
+    port vdd 4.2V
     port gnd ground
     port in
     port out
@@ -30,12 +31,16 @@ module Two {
 device Lamps {
     net VBUS 5V
     net V3V3 3.3V
+    net VLAMP 4.2V
     net GND ground
 
     usb: UsbPower
     usb.vbus -- VBUS
     usb.v3v3 -- V3V3
     usb.gnd -- GND
+
+    // USB may bring 5.5 V, a lamp bears 5.3 V.
+    VBUS -- drop: M7 -- VLAMP
 
     mcu: Ch32v003
     mcu.VDD -- V3V3
@@ -45,10 +50,10 @@ device Lamps {
     row2: Two
     row3: Two
     row4: Two
-    row1.vdd -- VBUS
-    row2.vdd -- VBUS
-    row3.vdd -- VBUS
-    row4.vdd -- VBUS
+    row1.vdd -- VLAMP
+    row2.vdd -- VLAMP
+    row3.vdd -- VLAMP
+    row4.vdd -- VLAMP
     row1.gnd -- GND
     row2.gnd -- GND
     row3.gnd -- GND

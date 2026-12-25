@@ -1,0 +1,23 @@
+package "1.0.0"
+brief "A place for a part that was not fitted"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value DNP, footprint R_0402_1005Metric.
+// Its pads were empty. To fit it, replace it in hw/main.nhl by the real part.
+
+part NotFittedR04021005metric {
+    class resistor
+    brief "A place for a part that was not fitted"
+
+    pin 1 P1 passive
+    pin 2 P2 passive
+    through P1 P2
+
+    footprint "R_0402_1005Metric" {
+        pad 1 roundrect 0.542mm x 0.64mm at -0.51mm 0mm
+        pad 2 roundrect 0.542mm x 0.64mm at 0.51mm 0mm
+        courtyard 1.562mm x 0.640mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 1.262mm x 0.340mm x 1mm
+}

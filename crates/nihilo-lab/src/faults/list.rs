@@ -8,11 +8,14 @@ use std::collections::{BTreeMap, BTreeSet};
 pub const TOUCH_OHMS: f64 = 0.05;
 /// Solder and splinters of metal bridge so much bare board between two pads, mm.
 const REACH_MM: f64 = 1.4;
-/// A torn resistor has so many times its value, and at least so much, ohm.
+/// A torn resistor has so many times its value, and at least so much, ohm: a gate behind it keeps its
+/// charge for many minutes, as behind a joint that is broken. Through 1 Gohm it would be empty after two seconds.
 const TORN: f64 = 1e3;
-const TORN_OHMS: f64 = 1e9;
+const TORN_OHMS: f64 = 1e12;
 /// Regulators whose output is off by a tenth. An estimate.
 const DRIFT: f64 = 0.1;
+/// Of so many wires that belong to one thing any two may touch.
+const FEW_WIRES: usize = 4;
 /// The share of its range by which a sensor is wrong that no story moves.
 const ASTRAY: f64 = 0.1;
 
@@ -101,12 +104,14 @@ pub fn faults(d: &Design) -> Vec<Fault> {
         }
         m.elements(part);
         m.stuck(part);
+        let wired: Vec<usize> = (0..p.pins.len()).filter(|i| p.pins[*i].is_some()).collect();
         if def.is_virtual() {
+            m.wires(part, &wired);
             continue;
         }
-        let wired: Vec<usize> = (0..p.pins.len()).filter(|i| p.pins[*i].is_some()).collect();
         if matches!(def.class, PartClass::Connector | PartClass::Cable) {
             m.contacts(part, &wired);
+            m.cables(part, &wired);
         } else if wired.len() > 3 || p.elements.is_empty() {
             m.pins(part, &wired);
         }
@@ -246,6 +251,54 @@ impl Maker<'_> {
         self.add(part, format!("{} unplugged", self.d.parts[part].path), "unplugged", vec![all]);
     }
 
+    /// Wires of one thing outside, such as a button, that touch: it is no matter how far apart the contacts are at which
+    /// they arrive.
+    fn cables(&mut self, part: PartId, wired: &[usize]) {
+        let d = self.d;
+        let net = |pin: usize| d.parts[part].pins[pin];
+        for outside in d.parts.iter().enumerate().filter(|(id, _)| !d.def(*id).on_board() && !feeds(d, *id)).map(|(_, p)| p) {
+            let shared: Vec<usize> = wired.iter().copied().filter(|pin| outside.pins.contains(&net(*pin))).collect();
+            for (a, b) in touching(&shared) {
+                self.pair(part, a, b);
+            }
+        }
+    }
+
+    /// The same where no connector has both wires, and a wire that is broken where there is no contact to open.
+    fn wires(&mut self, part: PartId, wired: &[usize]) {
+        let d = self.d;
+        if feeds(d, part) {
+            return;
+        }
+        let plugs = |net: NetId| -> BTreeSet<PartId> {
+            let on = d.pins_on(net).map(|(r, _)| r.part);
+            on.filter(|p| matches!(d.def(*p).class, PartClass::Connector | PartClass::Cable)).collect()
+        };
+        let net = |pin: &usize| d.parts[part].pins[*pin];
+        let on_board = |net: NetId| d.pins_on(net).any(|(r, _)| d.def(r.part).on_board());
+        let ends: Vec<usize> = wired.iter().copied().filter(|pin| net(pin).is_some_and(on_board)).collect();
+        for pin in &ends {
+            if net(pin).is_some_and(|n| plugs(n).is_empty()) {
+                let r = PinRef { part, pin: *pin };
+                self.add(part, format!("{} open", d.pin_path(r)), "open", vec![vec![Effect::Cut(r)]]);
+            }
+        }
+        for (a, b) in touching(&ends) {
+            if net(&a).zip(net(&b)).is_some_and(|(a, b)| plugs(a).is_disjoint(&plugs(b))) {
+                self.pair(part, a, b);
+            }
+        }
+    }
+
+    fn pair(&mut self, part: PartId, a: usize, b: usize) {
+        let d = self.d;
+        let nets = &d.parts[part].pins;
+        let Some(j) = nets[a].zip(nets[b]).and_then(|(a, b)| join(a, b)) else { return };
+        let [a, b] = [a, b].map(|pin| d.pin_path(PinRef { part, pin }));
+        let (a, b) = if a < b { (a, b) } else { (b, a) };
+        self.add(part, format!("{a} to {b}"), format!("to {b}"), vec![vec![j]]);
+    }
+
     fn pins(&mut self, part: PartId, wired: &[usize]) {
         let (d, ground) = (self.d, self.d.ground);
         let supply = wired.iter().find(|p| d.def(part).pins[**p].kind == PinKind::PowerIn).and_then(|p| d.parts[part].pins[*p]);
@@ -304,13 +357,8 @@ impl Maker<'_> {
     }
 
     fn beside(&mut self, part: PartId) {
-        let d = self.d;
-        for (a, b) in side_by_side(d, part) {
-            let nets = &d.parts[part].pins;
-            let Some(j) = nets[a].zip(nets[b]).and_then(|(a, b)| join(a, b)) else { continue };
-            let [a, b] = [a, b].map(|pin| d.pin_path(PinRef { part, pin }));
-            let (a, b) = if a < b { (a, b) } else { (b, a) };
-            self.add(part, format!("{a} to {b}"), format!("to {b}"), vec![vec![j]]);
+        for (a, b) in side_by_side(self.d, part) {
+            self.pair(part, a, b);
         }
     }
 
@@ -358,6 +406,17 @@ fn astray(d: &Design, part: PartId, s: &StimulusDef) -> (f64, f64) {
     let range = s.range.unwrap_or(Range::new(low, high));
     let off = ASTRAY * (range.max - range.min);
     if off.is_finite() { ((low - off).max(range.min), (high + off).min(range.max)) } else { (low, high) }
+}
+
+/// Any two of a few wires, and neighbours among many.
+fn touching(pins: &[usize]) -> Vec<(usize, usize)> {
+    let far = if pins.len() <= FEW_WIRES { FEW_WIRES } else { 1 };
+    pins.iter().enumerate().flat_map(|(i, a)| pins[i + 1..].iter().take(far).map(|b| (*a, *b))).collect()
+}
+
+/// A source of the harness: that it fails is no fault of the device, and a short across it is no more.
+fn feeds(d: &Design, part: PartId) -> bool {
+    d.def(part).is_virtual() && d.def(part).pins.iter().any(|p| p.kind == PinKind::PowerOut)
 }
 
 fn is_supply(kind: PinKind) -> bool {

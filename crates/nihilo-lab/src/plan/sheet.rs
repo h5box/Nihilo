@@ -110,7 +110,12 @@ pub fn tool_for(d: &Design, chip: PartId) -> Option<(&str, Option<&str>)> {
 
 /// Level of the serial lines: the supply of the chip that they lead to.
 pub fn serial_volts(d: &Design) -> Option<f64> {
-    let line = super::wires::terminal(d).and_then(|t| super::wires::line_behind(d, t));
+    let terminal = super::wires::terminal(d);
+    // The wires of a bus have levels of their own.
+    if terminal.is_some_and(|t| super::wires::is_pair(d, t)) {
+        return None;
+    }
+    let line = terminal.and_then(|t| super::wires::line_behind(d, t));
     let mcu = line.map(|f| f.part).or_else(|| d.mcus().next())?;
     let supply = d.def(mcu).pins.iter().position(|p| p.kind == PinKind::PowerIn)?;
     d.nets[d.parts[mcu].pins[supply]?].volts

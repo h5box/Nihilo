@@ -28,6 +28,7 @@ command answers `--json`.
    Push at least every hour: containers get lost. Pushes to `guest/*` start no test on GitHub, so you run the tests yourself.
 2. **Until 25 December, 14:00 UTC you report and do not repair**: twenty sessions are working on the same code, and each part of it has one owner (`plan/README.md`). Your own new files
    are yours: devices, tests, packages, scripts. From 14:00 UTC on you may repair in the field of your job, on your branch, on top of the newest main line: first a test that fails, then the repair.
+   *Since 05:15 UTC there are exceptions: 01, 07 and 09 repair what they found themselves, now; how, stands on top of `answers.md`.*
 3. **Nothing is claimed that you have not run.** Every finding has a command that shows it, the commit of the program and what you compared with: a datasheet with its page, a formula, another program.
    "Not clear" is an answer. Do not loosen a test, a tolerance or a promise.
 4. **Try to prove yourself wrong first.** Before a finding goes into the table, look whether docs/STATUS.md, docs/DIAGNOSTICS.md or `plan/reviews/` says it already, and whether the mistake is in your own device.

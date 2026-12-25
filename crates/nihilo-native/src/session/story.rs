@@ -276,7 +276,7 @@ impl Outcome {
             }
             _ if self.state == State::Waiting || length == 0.0 => (false, "not reached".into()),
             Expectation::Volts { range: r, .. } => {
-                let room = Range::new(r.min - ROUNDING_VOLTS, r.max + ROUNDING_VOLTS);
+                let room = Range::new(r.min - beside(r.min), r.max + beside(r.max));
                 (room.contains(self.a) && room.contains(self.b), show(r, self.a, self.b, Unit::Volt))
             }
             Expectation::Amps { range: r, .. } => range(r, self.a / length, self.a / length, Unit::Ampere),
@@ -309,6 +309,11 @@ fn pixels(fewest: f64, most: f64) -> String {
 /// held at 0 V rests a few nanovolts beside it. How exact voltages are otherwise stands in `rt/analog.md`.
 const ROUNDING_VOLTS: f64 = 1e-6;
 
+/// How far beside this limit a voltage still counts as inside. Next to a limit of microvolts a microvolt is the signal.
+fn beside(limit: f64) -> f64 {
+    if limit == 0.0 { ROUNDING_VOLTS } else { ROUNDING_VOLTS.min(limit.abs() / 1000.0) }
+}
+
 /// To the microsecond: `1.020345s`, `30.25ms`, `7us`.
 fn moment(seconds: f64) -> String {
     match (seconds * 1e6).round() {
@@ -334,6 +339,13 @@ fn show(limits: &Range, low: f64, high: f64, unit: Unit) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Room beside a limit is for what the simulation rounds, not for what somebody measures.
+    #[test]
+    fn room_beside_limits() {
+        assert_eq!([5.0, -3.3, 1e-3, 0.0].map(beside), [1e-6; 4]);
+        assert!((beside(20e-6) - 20e-9).abs() < 1e-15 && beside(f64::INFINITY) == 1e-6);
+    }
 
     #[test]
     fn moments() {

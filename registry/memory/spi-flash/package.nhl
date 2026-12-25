@@ -20,7 +20,7 @@ part W25q16 {
     pin 5 DI bidir cell io
     pin 6 CLK input cell io
     pin 7 HOLD bidir cell io
-    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    pin 8 VCC power-in draws 25mA operating 2.7V..3.6V absolute -0.6V..4.6V  // draws: p60, program or erase
     port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
     need decoupling VCC 100nF within 5mm
     rating { ambient -40C..85C; esd-hbm 2kV }
@@ -47,7 +47,7 @@ part W25q32 {
     pin 5 DI bidir cell io
     pin 6 CLK input cell io
     pin 7 HOLD bidir cell io
-    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    pin 8 VCC power-in draws 25mA operating 2.7V..3.6V absolute -0.6V..4.6V  // draws: p62, program or erase
     port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
     need decoupling VCC 100nF within 5mm
     rating { ambient -40C..85C; esd-hbm 2kV }
@@ -74,7 +74,7 @@ part W25q64 {
     pin 5 DI bidir cell io
     pin 6 CLK input cell io
     pin 7 HOLD bidir cell io
-    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    pin 8 VCC power-in draws 25mA operating 2.7V..3.6V absolute -0.6V..4.6V  // draws: p62, program or erase
     port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
     need decoupling VCC 100nF within 5mm
     rating { ambient -40C..85C; esd-hbm 2kV }
@@ -101,7 +101,7 @@ part W25q128 {
     pin 5 DI bidir cell io
     pin 6 CLK input cell io
     pin 7 HOLD bidir cell io
-    pin 8 VCC power-in operating 2.7V..3.6V absolute -0.6V..4.6V
+    pin 8 VCC power-in draws 25mA operating 2.7V..3.6V absolute -0.6V..4.6V  // draws: p63, program or erase
     port spi SPI { sck CLK; mosi DI; miso DO; cs CS; max 104MHz }
     need decoupling VCC 100nF within 5mm
     rating { ambient -40C..85C; esd-hbm 2kV }

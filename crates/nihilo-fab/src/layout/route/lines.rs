@@ -3,7 +3,7 @@
 //! of the pins can miss it.
 
 use super::scene::{Kind, Scene, Sheets, Terminal};
-use nihilo_geom::Point;
+use nihilo_geom::{Point, Shape};
 
 /// Largest distance between two lines, and the least one that is tried for the sake of pins.
 const PITCH_MM: f64 = 0.1;
@@ -66,15 +66,17 @@ fn gates(s: &Scene, axis: usize) -> Vec<Gate> {
     let far = r.clearance_mm + r.track_mm / 2.0;
     let mut pads_of = vec![0; s.kinds.len()];
     s.pads.iter().filter_map(|p| p.net).for_each(|n| pads_of[n] += 1);
-    let extent = |p: &Terminal, axis: usize| {
-        let b = p.shape.bounds();
+    let across = |shape: &Shape, axis: usize| {
+        let b = shape.bounds();
         if axis == 0 { (b.min.0, b.max.0) } else { (b.min.1, b.max.1) }
     };
+    let extent = |p: &Terminal, axis: usize| across(&p.shape, axis);
     let straight = |p: &Terminal| (p.rot_deg / 90.0 - (p.rot_deg / 90.0).round()).abs() < 1e-6;
     let mut out = Vec::new();
     for p in s.pads.iter().filter(|p| p.kind == Kind::Surface && straight(p) && p.net.is_some_and(|n| pads_of[n] > 1)) {
         let ((low, high), along) = (extent(p, axis), extent(p, 1 - axis));
-        let mut gate = (low, high);
+        // Nearer to the rim a track would hang on the pad by a part of its width.
+        let mut gate = across(&p.core(r.track_mm / 2.0 - 0.01), axis);
         let beside = |o: &&Terminal| {
             let other = extent(o, 1 - axis);
             o.net != p.net && meet(o.on, p.on) && other.0 < along.1 && other.1 > along.0
@@ -123,6 +125,8 @@ fn offset(gates: &[Gate], pitch: f64) -> (usize, f64) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::Care;
+    use super::super::trial::{device, pad};
     use super::*;
 
     #[test]
@@ -139,5 +143,23 @@ mod tests {
         let two = [pins(3.0), pins(20.05)].concat();
         assert_eq!((offset(&two, 0.1).0, offset(&two, 0.05).0), (11, 0));
         assert_eq!(offset(&[], 0.1), (0, 0.0));
+    }
+
+    /// Where the neighbours leave a pad of 0.2 mm all its width, a track of 0.15 mm still joins it
+    /// as a whole only if it ends near the middle.
+    #[test]
+    fn a_line_where_a_track_joins_the_pad() {
+        let mut d = device();
+        (d.board.rules.track_mm, d.board.rules.clearance_mm) = (0.15, 0.15);
+        for k in 0..20 {
+            let mut s = Scene::new(&d, &[], &Care::default());
+            let at = |i: usize| (6.0 + 0.0137 * f64::from(k) + 0.4 * i as f64, 8.0);
+            s.pads = (0..14).map(|i| pad(i % 3, at(i), (0.2, 0.8))).collect();
+            let lines = Lines::new(&s);
+            for p in &s.pads {
+                let line = lines.nearest(p.at).0;
+                assert!((line - p.at.0).abs() < 0.04 + ROUNDING, "{line} for {} with {lines:?}", p.at.0);
+            }
+        }
     }
 }
