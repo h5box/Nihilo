@@ -80,6 +80,7 @@ device Joint24 {
     net CANL
     net BUS_GND
     net STOP
+    net PERMIT
     net FAULT
     net PHASE_U amps 10A volts 30V
     net PHASE_V amps 10A volts 30V
@@ -212,6 +213,7 @@ device Joint24 {
     permitted.A -- renable: Res(100k) -- GND
     // The line may be metres long and change slowly, which the AND does not bear: 10 us of filter, then two
     // inverters with a threshold that jumps.
+    STOP -- rline: Res(22k) -- GND
     STOP -- rstop: Res(10k) -- edge.A
     edge: SchmittInverter
     edge.VCC -- V3V3
@@ -227,10 +229,13 @@ device Joint24 {
     permitted.Y -- drv.ENABLE
     // The firmware looks at the line itself and stops its pulses: one broken part between the line and ENABLE leaves
     // that way, one in this way leaves the other.
-    STOP -- rwatch: Res(10k) -- mcu.in(permit)
-    mcu.in(permit) -- rlost: Res(100k) -- GND
-    mcu.in(permit) -- cwatch: Cap(1nF) -- GND
-    mcu.in(permit) -- dwatch: Esd5z5v0 -- GND
+    // Many times `rline`: were firmware to make this pin an output, it could not hold up a line that is open, for all
+    // joints on it. 3.3 V then leave 0.5 V there.
+    STOP -- rwatch: Res(100k) -- PERMIT
+    mcu.in(permit) -- PERMIT
+    PERMIT -- rlost: Res(1M) -- GND
+    PERMIT -- cwatch: Cap(100pF) -- GND
+    PERMIT -- dwatch: Esd5z5v0 -- GND
 
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
@@ -383,18 +388,19 @@ device Joint24 {
     net TORQUE
     harness {
         source: BenchSupply
-        // The plug, which somebody may pull.
-        plug: Short
+        plug: Plug
         plug.A -- source.P
         plug.B -- power.PLUS
         // Its minus comes by two ways: the plug, and pin 4 of the bus, where the other boards hang.
-        minus: Short
+        minus: Plug
         minus.A -- source.N
         minus.B -- power.MINUS
         source.N -- in.P4
         // The line of the emergency stop, closed.
         chain: BenchSupply
-        chain.P -- in.P3
+        chain.P -- button.A
+        button: Contact
+        button.B -- in.P3
         chain.N -- in.P4
         brake: Brake
         brake.TORQUE -- TORQUE
@@ -404,6 +410,10 @@ device Joint24 {
         bare: Short
         bare.A -- out_u.P
         bare.B -- power.MINUS
+        // Something holds the pin with which the firmware looks at the line of the emergency stop.
+        held: Short
+        held.A -- V3V3
+        held.B -- PERMIT
         // Whoever commands the joint.
         hub: CanNode(fast: 5MHz)
         hub.H -- in.P1
@@ -541,11 +551,36 @@ scenario stop for 260ms {
     at 95ms send hub "201##10201450037f8d934\n"
     at 97ms send hub "201##10401060000000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
-    at 230ms set chain.volts 0V
+    at 230ms set button.closed 0
     expect volts TORQUE 1.137V..1.271V from 210ms to 230ms
     // The meter of the brake follows within 1 ms.
     expect volts TORQUE -0.05V..0.05V from 234ms
     expect hub "181##1130A" from 230ms
+}
+
+// The same, while the pin with which the firmware looks at the line stands at 3.3 V: broken, or made an output.
+scenario stop-pin-held for 260ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 220ms set held.closed 1
+    at 230ms set button.closed 0
+    expect volts TORQUE 1.137V..1.271V from 210ms to 230ms
+    // The meter of the brake follows within 1 ms.
+    expect volts TORQUE -0.05V..0.05V from 234ms
+    // Other joints hang on the same line.
+    expect volts STOP -0.1V..0.6V from 231ms
 }
 
 // The magnet falls off: no angle, no torque.
