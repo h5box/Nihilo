@@ -1,0 +1,73 @@
+package "1.0.0"
+brief "Gear motors with brushes: bought, screwed on, and wired to a board"
+
+// "Pololu 37D Metal Gearmotors", January 2020, revision 1.2, pages 1, 3, 4, 13 and 14; prices of the shop. Its curves are straight lines, the
+// speed 200 rpm - 1.0 per kg mm and the current 0.080 A + 0.026 A per kg mm at 12 V, 100 - 0.79 and 0.059 + 0.025 at 6 V. Both pairs give the same
+// 0.0113 Nm per ampere before the gear, but 2.27 ohm and 1.86: at 12 V the copper was about 56 K warmer. Here it stays cold, so a motor that stalls takes
+// 6.5 A, not the 5.4 A of the curve at 12 V.
+part Pololu4743 {
+    class motor
+    off-board
+    mass 190g
+    brief "50:1 gear motor, 37 mm x 54 mm, 12 V: 200 turns in a minute, 1 Nm for long, 2.45 Nm for a moment"
+    pin 1 M1 passive
+    pin 2 M2 passive
+    pin 3 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    param ohms resistance 1.86ohm
+    // No document says these two: estimates from motors of this size.
+    param henries inductance 1mH
+    param rotor number 0.000005 // kg m2, before the gear
+    // Nm per ampere and Vs at the shaft, if the gear lost nothing: 50 times the 0.01125 of the motor.
+    param kt number 0.5625
+    param gear number 50
+    // Share of the torque that the gear passes on, from the current per kg mm: 0.70 at 6 V, 0.67 at 12 V.
+    param passes number 0.7
+    // Nm, and Nm per rad/s, at the shaft: from the current without a load at both voltages.
+    param drag number 0.015
+    param drag-speed number 0.00079
+    // Nm: the most for a moment, page 1.
+    param most number 2.45
+    model { dcmotor turns M1 M2 ohms ohms henries henries kt kt }
+    behavior "bare.c" { symbol gear_motor_model }
+    source {
+        maker "Pololu"; mpn "4743"; supplier "Pololu"
+        price 38.95USD; as-of "2026-12-24"; datasheet "https://www.pololu.com/file/0J1736/pololu-37d-metal-gearmotors-rev-1-2.pdf"
+        fitting "Six screws M3 on a circle of 31 mm hold its face. The shaft is 6 mm thick with a flat side."
+    }
+}
+
+// The same with a wheel of magnets and two Hall switches at the shaft of the motor, before the gear.
+part Pololu4753 {
+    class motor
+    off-board
+    mass 205g
+    brief "50:1 gear motor, 37 mm x 70 mm, 12 V, with an encoder: 3200 edges for each turn of the shaft"
+    pin 1 M1 passive       // red
+    pin 2 M2 passive       // black
+    pin 3 GND ground                          // green
+    pin 4 VCC power-in operating 3.5V..20V absolute 0V..20V // blue
+    pin 5 A output supply VCC                 // yellow
+    pin 6 B output supply VCC                 // white
+    pin 7 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    port ab ENCODER { a A; b B }
+    param ohms resistance 1.86ohm
+    param henries inductance 1mH
+    param rotor number 0.000005
+    param kt number 0.5625
+    param gear number 50
+    param passes number 0.7
+    param drag number 0.015
+    param drag-speed number 0.00079
+    param most number 2.45
+    // Edges of A and B together for each turn of the motor.
+    param edges number 64
+    model { dcmotor turns M1 M2 ohms ohms henries henries kt kt }
+    behavior "encoder.c" { symbol gear_motor_model }
+    source {
+        maker "Pololu"; mpn "4753"; supplier "Pololu"
+        price 60.95USD; as-of "2026-12-24"; datasheet "https://www.pololu.com/file/0J1736/pololu-37d-metal-gearmotors-rev-1-2.pdf"
+        fitting "Six screws M3 on a circle of 31 mm hold its face. Its six wires end in a socket of 2.54 mm."
+    }
+}

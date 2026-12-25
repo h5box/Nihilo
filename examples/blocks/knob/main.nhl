@@ -1,0 +1,124 @@
+// A lamp of 5 V and 1.3 A, with a knob that needs no contact, a thermistor that watches it, and 24 V to feed it. Six finished
+// circuits of `registry/block` and a controller.
+use block/buck-3a
+use block/input-24v
+use block/rail-3v3
+use block/shaft-encoder
+use block/thermistor
+use block/watchdog
+use capacitor/hybrid
+use connector/jst-xh
+use connector/screw-terminal
+use mcu/ch32v003
+use passive
+use world/appliance
+use world/bench-touch
+use world/hot-spot
+
+device Knob {
+    brief "Switches a lamp of 5 V by a knob, off above 85 C and when its program hangs"
+    net PLUG 24V amps 1.8A
+    net V24 24V amps 1.8A
+    net V5 5V amps 1.6A
+    net LAMP amps 1.5A
+    net V3V3 3.3V
+    net GND ground amps 1.8A
+    net PROBE
+
+    plug: Screw2
+    plug.P1 -- PLUG
+    plug.P2 -- GND
+    input: Input24
+    input.vin -- PLUG
+    input.gnd -- GND
+    input.vout -- V24
+    V24 -- bulk: Hybrid(56uF) -- GND
+    five: Buck5
+    five.vin -- V24
+    five.gnd -- GND
+    five.enable -- V24
+    five.vout -- V5
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    // A thermistor whose wire touches 24 V gives 5 mA into the 3.3 V: they have to go somewhere.
+    V3V3 -- r_drain: Res(470) -- GND
+
+    // The magnet sits in the knob, the chip below it on this board.
+    knob: ShaftEncoder
+    knob.v3v3 -- V3V3
+    knob.gnd -- GND
+    knob.sense -- V3V3
+    knob.bus -- mcu.i2c(bus)
+    V3V3 -- r_sda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3V3 -- r_scl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    warmth: ThermistorInput
+    warmth.v3v3 -- V3V3
+    warmth.gnd -- GND
+    warmth.probe -- PROBE
+    mcu.adc(warmth) -- warmth.value
+    heat: Xh2
+    heat.P1 -- PROBE
+    heat.P2 -- GND
+
+    dog: Watchdog(limit: 1.8k)
+    dog.vin -- V5
+    dog.gnd -- GND
+    dog.vout -- LAMP
+    mcu.out(beat) -- dog.beat
+    out: Screw2
+    out.P1 -- LAMP
+    out.P2 -- GND
+
+    harness {
+        supply: Cable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        lamp: Appliance(4ohm)
+        lamp.P -- out.P1
+        lamp.N -- out.P2
+        hot_spot: HotSpot
+        hot_spot.A -- heat.P1
+        hot_spot.B -- heat.P2
+    }
+    board {
+        size 100mm x 70mm
+        place plug edge left
+        place out edge right
+        place heat edge right
+    }
+}
+
+scenario works for 400ms {
+    at 0s { set supply.volts 24V; set hot_spot.temperature 40C; set knob.chip.angle 90deg }
+    expect volts V24 21V..27V from 100ms
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts V3V3 3.2V..3.4V from 100ms
+    expect volts LAMP 4.6V..5.25V from 250ms
+}
+
+scenario turned for 500ms {
+    at 0s { set supply.volts 24V; set hot_spot.temperature 20C; set knob.chip.angle -90deg }
+    expect volts LAMP -0.1V..0.1V to 200ms
+    at 200ms set knob.chip.angle 90deg
+    expect volts LAMP 4.6V..5.25V from 300ms to 350ms
+    at 350ms set knob.chip.angle -90deg
+    expect volts LAMP -0.1V..0.3V from 450ms
+}
+
+// Too hot, then a wire off: each time the lamp goes out, and it comes back.
+scenario hot for 600ms {
+    at 0s { set supply.volts 24V; set hot_spot.temperature 40C; set knob.chip.angle 90deg }
+    at 200ms set hot_spot.temperature 125C
+    expect volts LAMP -0.1V..0.3V from 300ms to 350ms
+    at 350ms set hot_spot.temperature 40C
+    expect volts LAMP 4.6V..5.25V from 430ms to 450ms
+    at 450ms set hot_spot.plugged 0
+    expect volts LAMP -0.1V..0.3V from 550ms
+}

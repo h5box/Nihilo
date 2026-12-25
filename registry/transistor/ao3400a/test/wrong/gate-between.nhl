@@ -1,0 +1,27 @@
+// C009
+// 1.2 V at the gate: a piece with 0.65 V conducts, one with 1.45 V does not.
+use passive
+use transistor/ao3400a
+use world/bench-supply
+
+device Wrong {
+    net VDD 5V
+    net GND ground
+    net GATE
+    q: Ao3400a
+    q.S -- GND
+    VDD -- load: Res(1k) -- q.D
+    q.G -- GATE
+    VDD -- up: Res(10k) -- GATE -- down: Res(3.3k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario rests for 80ms {
+    set main.volts 5V
+    expect volts VDD 4.9V..5.1V from 1ms
+}

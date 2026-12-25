@@ -51,6 +51,8 @@ use nihilo_ir::{Design, Diag, Diags, Layout, Opening, OpeningKind, PartId, Polyg
 const CLEAR_MM: f64 = 0.3;
 /// Between the parts of the board and those of the jig.
 const AIR_MM: f64 = 0.5;
+/// What is kept free on every side of a part and its leads, and looked at once more when all is made.
+const SPARE_MM: f64 = 0.5 * AIR_MM;
 /// Thickness of the bed: receptacles need a long hole to stand upright.
 const PLATE_MM: f64 = 8.0;
 /// Thickness of the clamp, and the share of its length that it needs so as not to
@@ -139,10 +141,10 @@ impl Plate {
 }
 
 /// What stands off one side of the board: the part, its outline, and how far.
-fn standing(d: &Design, items: &[Item], below: bool) -> Vec<(PartId, Area, f64)> {
+fn standing(d: &Design, items: &[Item], below: bool, air: f64) -> Vec<(PartId, Area, f64)> {
     let mut out = Vec::new();
     for item in items {
-        for b in item.blocks(0.0) {
+        for b in item.blocks(air) {
             let height = if below { -d.board.thickness_mm - b.low } else { b.high };
             if height > 1e-6 {
                 out.extend(b.plan.into_iter().map(|a| (item.part, a, height)));
@@ -158,7 +160,7 @@ impl<'a> Jig<'a> {
         let whole = |v: f64| (v / STEP_MM - 1e-6).ceil() * STEP_MM;
         let thick = whole((frame.length() * CLAMP_MM.1).clamp(CLAMP_MM.0, PLATE_MM));
         let plate = |below: bool| {
-            let side = standing(d, items, below);
+            let side = standing(d, items, below, 0.0);
             let mine = || contacts.iter().filter(|c| c.below == below);
             let parts = side.iter().map(|s| s.2 + AIR_MM);
             let mouths = mine().map(|c| if below { c.mouth } else { c.mouth + PLATE_MM - thick });
@@ -239,7 +241,7 @@ impl<'a> Jig<'a> {
         let mut found = Vec::new();
         for item in self.items {
             let path = item.path();
-            let blocks = item.blocks(0.5 * AIR_MM);
+            let blocks = item.blocks(SPARE_MM);
             let plugs: Vec<Block> = item.ways().map(|w| frame::channel(self.d, &w, 0.0)).collect();
             let hit = |all: &[Block]| printed.iter().find_map(|(s, _)| Some((s.name.clone(), all.iter().find_map(|b| meets(s, b))?)));
             if let Some((name, at)) = hit(&blocks) {

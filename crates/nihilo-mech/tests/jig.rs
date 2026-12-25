@@ -395,3 +395,39 @@ fn a_contact_stands_beside_the_corner_of_a_lead() {
         assert!(made.is_ok(), "{gap:.2} at {x:.2} {y:.2}: {made:?}");
     }
 }
+
+/// What `obstacle` lets stand is not refused when the jig is made: both measure the same. Contacts are thrown onto all kinds of
+/// boards, a dozen on each, as close to something as they may stand.
+#[test]
+fn a_contact_that_may_stand_is_never_in_the_way() {
+    let seeds = std::env::var("NIHILO_THROWS").map_or(2, |n| n.parse().unwrap());
+    let (mut tried, mut contacts, mut wrong, mut other) = (0, 0, Vec::new(), Vec::new());
+    for (name, d) in devices() {
+        for seed in 100..100 + seeds {
+            let Some((name, d, l)) = placed(name, &d, seed) else { continue };
+            let mut random = common::Random::new(seed);
+            let mut chosen: Vec<Probe> = Vec::new();
+            for k in 0..2000 {
+                let at_mm = (random.within(0.0, d.board.width_mm), random.within(0.0, d.board.height_mm));
+                let far = |c: &Probe| (c.at_mm.0 - at_mm.0).hypot(c.at_mm.1 - at_mm.1) >= 5.0;
+                let there =
+                    |x: f64, y: f64| Probe { name: format!("P{k}"), net: 0, at_mm: (at_mm.0 + x, at_mm.1 + y), from_below: k % 4 != 0 };
+                let may = |p: &Probe| nihilo_mech::obstacle(&d, &l, p).is_none();
+                let at_the_limit = || [(0.05, 0.0), (-0.05, 0.0), (0.0, 0.05), (0.0, -0.05)].iter().any(|(x, y)| !may(&there(*x, *y)));
+                if chosen.len() < 12 && chosen.iter().all(far) && may(&there(0.0, 0.0)) && at_the_limit() {
+                    chosen.push(there(0.0, 0.0));
+                }
+            }
+            (tried, contacts) = (tried + 1, contacts + chosen.len());
+            let plan = TestPlan { probes: chosen, ..TestPlan::default() };
+            if let Err(e) = jig(&d, &l, &plan) {
+                let (place, rest): (Vec<_>, Vec<_>) = e.0.iter().partition(|x| x.message.contains("need the same place"));
+                wrong.extend(place.iter().map(|x| format!("{name}: {}", x.message)));
+                other.extend(rest.iter().map(|x| format!("{name}: {}", x.message)));
+            }
+        }
+    }
+    println!("{tried} boards, {contacts} contacts; for other reasons: {other:#?}");
+    assert!(tried > 40 && contacts > 200, "{tried} {contacts}");
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}

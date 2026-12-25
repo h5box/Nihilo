@@ -143,6 +143,21 @@ static void disconnect(nh_part *p, chip *c, int pad, uint32_t number) {
     }
 }
 
+/* Many programs, those with libopencm3 among them, write MODER first and then AFR. In between, a pin has the function
+ * 0, which it may not have: that is worth a message only if it stays so. */
+#define FUNCTION_GRACE (100 * NH_US)
+static void functions_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    for (int pad = 0; pad < 16 * PORTS; pad++) {
+        uint32_t number = pad_function(c, pad);
+        bool any = !bonded(c, pad) || pad_mode(c, pad) != MODE_ALTERNATE || number == EVENTOUT;
+        FOR_FUNCTIONS(f, pad, number)
+        any = true;
+        if (!any)
+            nh_fault(p, PAD_FORMAT " has no alternate function %u", PAD_NAME(pad), (unsigned)number);
+    }
+}
+
 static void connect(nh_part *p, chip *c, int pad, uint32_t number) {
     if (number == EVENTOUT) {
         refuse(p, "EVENTOUT, the alternate function 15");
@@ -163,7 +178,7 @@ static void connect(nh_part *p, chip *c, int pad, uint32_t number) {
         signal_in(p, c, f);
     }
     if (!any)
-        nh_fault(p, PAD_FORMAT " has no alternate function %u", PAD_NAME(pad), (unsigned)number);
+        wait_time(c, WAIT_FUNCTIONS, c->now + FUNCTION_GRACE);
     else if (!known)
         nh_fault(p, "the alternate function %u of " PAD_FORMAT " is not modelled", (unsigned)number, PAD_NAME(pad));
 }
@@ -370,6 +385,10 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+    /* The two wires of SWD are the function 0 of PA13 and PA14. */
+    for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
+        if (changed >> pad & 1)
+            nh_debugger_off(p, c->pin_of[pad], pad_mode(c, pad) != MODE_ALTERNATE || pad_function(c, pad) != 0);
 }
 
 static void gpio_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
