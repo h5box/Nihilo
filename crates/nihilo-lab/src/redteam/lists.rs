@@ -200,7 +200,7 @@ impl Facts<'_> {
                 a.at(0.0, turn(1.0 - usual)).at(1.0, turn(usual))
             }
             // Both poles change places, so that whatever sits in the way back sees it, too.
-            None if !f.inside => {
+            None if f.bare => {
                 // Its knob does not go below nothing.
                 let set = |volts| Move::Source { part: f.part, element: f.element.clone(), volts };
                 let a = a.at(0.0, f.pull()).at(0.0, set(-f.volts)).at(PLUGS, f.plug());

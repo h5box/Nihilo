@@ -108,8 +108,8 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let device = format!("{} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed);
-    let wanted = Wanted { only: Some(&o.only), store, device };
-    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, &wanted, w)?;
+    let wanted = Wanted { only: Some(&o.only), store, seed: o.seed, device };
+    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, &wanted, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
     let mut judged_by: Vec<Scenario> = vec![crew.scenario.clone()];
@@ -226,8 +226,8 @@ pub fn attacks(p: &Project, d: &Design, seed: u64, w: &mut Watch) -> Result<Vec<
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-    let wanted = Wanted { only: None, store: &Kept::nowhere(), device: String::new() };
-    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, seed, &wanted, w)?;
+    let wanted = Wanted { only: None, store: &Kept::nowhere(), seed, device: String::new() };
+    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, &wanted, w)?;
     let listed = |a: Attack| Listed { kind: a.category.to_string(), name: a.name, first: a.first, impossible: a.impossible };
     let mad = mad::names(d).into_iter().map(|name| Listed { kind: mad::CATEGORY.into(), name, first: false, impossible: None });
     Ok(crew.facts.attacks().into_iter().map(listed).chain(mad).collect())
@@ -244,6 +244,7 @@ const RECORDED: usize = 3;
 struct Wanted<'o> {
     only: Option<&'o [String]>,
     store: &'o Kept,
+    seed: u64,
     /// Name of the device and its program, for what is kept.
     device: String,
 }
@@ -314,7 +315,6 @@ impl<'a> Crew<'a> {
         mut surface: Surface,
         bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
         firmware: &[Firmware],
-        seed: u64,
         wanted: &Wanted,
         w: &mut Watch,
     ) -> Result<Crew<'a>, Diags> {
@@ -367,7 +367,7 @@ impl<'a> Crew<'a> {
             elsewhere: Vec::new(),
             plugged: Vec::new(),
             unseen: Vec::new(),
-            seed,
+            seed: wanted.seed,
         };
         facts.plugged = plugged.iter().map(|(feed, stand)| (feed.clone(), stand.proof.scenario.name.clone())).collect();
         let mut crew =

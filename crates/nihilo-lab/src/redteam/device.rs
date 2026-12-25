@@ -47,6 +47,8 @@ pub struct Feed {
     /// Its voltage comes about inside a power brick, a charger or a battery, where nobody can turn it. For another voltage
     /// its plug is pulled and a laboratory supply put on the net. `volts` is unknown until the device has run.
     pub inside: bool,
+    /// The source stands between the two pins and nothing with it, so that turning it turns the feed.
+    pub bare: bool,
     /// How full a battery is has a stimulus of its own, and it has neither tolerance nor ripple.
     pub battery: bool,
     /// Scenarios that plug it in or take it away while another feed keeps the processors at work, as the
@@ -321,6 +323,10 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 contact,
                 cells,
                 inside: e.is_none(),
+                bare: e.is_some_and(|e| {
+                    let ground = |n: &Node| matches!(n, Node::Pin(p) if def.pins[*p].kind == PinKind::Ground);
+                    direct(&e) && e.nodes.get(1).is_some_and(ground)
+                }),
                 battery: p.elements.iter().any(|e| e.kind == ElementKind::Battery),
                 goes: Vec::new(),
             });
