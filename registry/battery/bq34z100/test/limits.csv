@@ -3,11 +3,6 @@
 # REGIN from 2.45 V to 2.7 V is allowed without flash writes. theta-JA is for a high-K board. No junction limit; functional temperature -40 to 100 C.
 # HBM: the absolute maximum table says 1.5 kV for BAT and 2 kV for all other pins, the ESD table 2 kV.
 # Limits that hang on another pin, or that the package has no word for:
-# Bq34z100 absolute P1: -0.3V to REG25+0.3V, page 4
-# Bq34z100 absolute P2: -0.3V to REG25+0.3V, page 4
-# Bq34z100 absolute SRP: -0.3V to REG25+0.3V, page 4
-# Bq34z100 absolute SRN: -0.3V to REG25+0.3V, page 4
-# Bq34z100 operating P6_TS: -0.05V to 1V, page 5
 # Bq34z100 operating BAT: -0.125V to 5V, page 5
 # Bq34z100 operating SRP: -0.125V to 0.125V, page 5
 # Bq34z100 operating SRN: -0.125V to 0.125V, page 5
@@ -19,6 +14,9 @@ Bq34z100,absolute,P4_SCL,-0.3V,5.5V,4
 Bq34z100,absolute,P5_HDQ,-0.3V,5.5V,4
 Bq34z100,absolute,VEN,-0.3V,5.5V,4
 Bq34z100,absolute,BAT,-0.3V,5.5V,4
+Bq34z100,absolute,P1 P2,-0.3V,-,4
+Bq34z100,over-supply,P1 P2 SRP SRN,,0.3V,4
+Bq34z100,operating,P6_TS,-0.05V,1V,5
 Bq34z100,operating,REGIN,2.7V,4.5V,4
 Bq34z100,theta-ja,,,103.8C/W,5
 Bq34z100,ambient,,-40C,85C,4
@@ -26,6 +24,9 @@ Bq34z100,esd-hbm,,,1.5kV,4
 # From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
 Bq34z100,absolute,CE,,,-
 # CE is not named in the absolute ratings ("all other pins (P1, P2, SRP, SRN)": -0.3 V..VCC+0.3 V); PDF is BQ34Z100-R2
+Bq34z100,absolute,P6_TS,,,-
+# P6_TS is not named in the absolute ratings ("all other pins (P1, P2, SRP, SRN)": -0.3 V..VCC+0.3 V); upper end estimated as REG25+0.3 V
+Bq34z100,over-supply,P6_TS,,,-
 Bq34z100,absolute,SRN,-0.3V,2.8V,4
 # upper end is VCC+0.3 V (VCC = REG25)
 Bq34z100,absolute,SRP,-0.3V,2.8V,4

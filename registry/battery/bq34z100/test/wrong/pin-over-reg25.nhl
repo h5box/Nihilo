@@ -1,0 +1,34 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// P6_TS only survives REG25 + 0.3 V (2.8 V, TI SLUSF37 p. 4-5); 5 V destroys it.
+use battery/bq34z100
+use world/bench-supply
+
+device PinOverReg25 {
+    net V3V6 3.6V
+    net V5 5V
+    net V25
+    net GND ground
+
+    gg: Bq34z100
+    gg.REGIN -- V3V6
+    gg.CE -- V3V6
+    gg.VSS -- GND
+    gg.REG25 -- V25
+    gg.SRP -- GND
+    gg.SRN -- GND
+    gg.BAT -- GND
+    gg.P4_SCL -- GND
+    gg.P3_SDA -- GND
+    gg.P6_TS -- V5
+
+    harness {
+        s36: BenchSupply
+        s36.P -- V3V6
+        s36.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+    board { test-points none }
+}
