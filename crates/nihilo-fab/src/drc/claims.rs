@@ -28,6 +28,10 @@ pub fn corrected(s: &Scene) -> Option<(Layout, Diags)> {
                 let v = &mut l.vias[i];
                 (std::mem::replace(&mut v.net, net), format!("a via at {}", spot((v.x_mm, v.y_mm), None)))
             }
+            What::Spot(i) => {
+                let c = &mut l.spots[i];
+                (std::mem::replace(&mut c.net, net), format!("a contact at {}", spot((c.x_mm, c.y_mm), Some(c.face.into()))))
+            }
             What::Area(i, k) => {
                 areas.insert((i, k), net);
                 let p = &l.pours[i];
@@ -113,6 +117,7 @@ impl Graph {
             What::Pad(part, i) => s.d.pad_net(part, &s.d.footprint(part).pads[i]),
             What::Track(i) => Some(s.l.tracks[i].net),
             What::Via(i) => Some(s.l.vias[i].net),
+            What::Spot(i) => Some(s.l.spots[i].net),
             What::Area(i, _) => Some(s.l.pours[i].net),
         };
         let mut out = vec![None; self.what.len()];

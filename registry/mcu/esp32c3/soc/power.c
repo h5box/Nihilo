@@ -151,6 +151,9 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     nh_core_reset(p);
     c->reset_wanted = 0;
     c->dozes = NO_DOZE;
+    c->rom = ROM_NOTHING;
+    c->rom_alone = false;
+    wait_for(c, WAIT_ROM, NEVER);
     c->dozing = false;
     c->pll_set = true; /* the ROM needs it for the USB port */
     c->rtc[RTC_OPTIONS0] &= ~PLL_FORCE_PD;
@@ -267,6 +270,7 @@ static void enter_flash(nh_part *p, chip *c) {
     /* The program in the ROM needs some RAM itself. What lies below a reset leaves alone, on the same chip. */
     for (uint32_t at = ROM_USES - RAM_DATA; at < RAM_BYTES; at++)
         c->ram[at] = (uint8_t)rubbish(at);
+    rom_variables(p, c);
     c->cpu.pc = FLASH_CODE + 8;
     c->sleep = AWAKE;
     c->counted_at = c->now;

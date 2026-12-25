@@ -58,7 +58,7 @@ sha256 = "77b7ef305da408f6a59cff4cfd734fff05c50cab0f814932de51c973c10b06d5"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "68a05c8888358844a9ffca31a2b31778dd0998dcd0e2c5243f00723cab06ebe7"
+sha256 = "7480d614ccfae6de0187c0113720041a006471d0dbf456ff76f71696d602a4bd"
 
 [packages.ledv2]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "4dabe761879520e9b891bc9c8b662b79dc0040e3f3e4d710eb7bcc752fbcb160"
 
 [packages.max15062batat]
 version = "1.0.0"
-sha256 = "66a0fef4120b99225a58d20166481be9ba7927a6465e4eee941b0b959a3086cc"
+sha256 = "db4c006861a9d5f7541e3898da9572c16ceb20049c8307ad23dd38d1ab2b9660"
 
 [packages.notfittedc04021005metric]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "6cdab54cca595db4169684bea800064b975a8a7c04bdf2ecd5408a17cbcf1d26"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages.powerm2_5]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "c44e0c1a57cadadb94c2b5b5ea65e380034c8b0dbc8dedee713ea3dba982fa26"
 
 [packages.tlv70233pdbvr]
 version = "1.0.0"
-sha256 = "415e22bec2dfff1485c57bc8ac7a69642bb52d7dd7dc7ae348d373f6486ec72e"
+sha256 = "4acd61e7653a70e3d88346fc28f86c4043230bc56d7d77010812c8470fb02d4e"
 
 [packages.tpn19008qmlq]
 version = "1.0.0"

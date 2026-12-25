@@ -1,7 +1,8 @@
 //! What the jig can be connected to on this board.
 
-use super::bench::{Bench, Line, Reading, Room, Stand};
+use super::bench::{Bench, Leads, Line, Reading, Room, Stand};
 use super::draft::{ToolLines, Wires};
+use super::faults;
 use super::probes::{self, Places};
 use nihilo_ir::*;
 use nihilo_lang::Project;
@@ -21,15 +22,34 @@ const SETTLES: f64 = 1.0;
 
 /// All connections but the supplies, for which see [`feed`].
 pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> Wires {
+    let mut said = Vec::new();
+    let mut all = joined(d, l, f, None, &mut said);
+    if let Some(cable) = all.usb.as_ref().and_then(|usb| socket(d, usb.computer)) {
+        // The cable of the computer stays in there, so no other plug goes in.
+        said.clear();
+        all = joined(d, l, f, Some(cable), &mut said);
+    }
+    notes.append(&mut said);
+    all
+}
+
+/// The same, without a plug for the socket `cable`.
+fn joined(d: &Design, l: &Layout, f: &[Firmware], cable: Option<PartId>, notes: &mut Vec<Diag>) -> Wires {
+    let mut plugs = plugs(d, l);
+    plugs.retain(|plug| Some(plug.part) != cable);
+    let in_a_socket: Vec<NetId> = plugs.iter().flat_map(|plug| &plug.wires).map(|w| w.1).collect();
     let mut places = Places::of(d, l);
-    let (wanted, _) = probes::reachable(d, &places);
+    let (mut wanted, _) = probes::reachable(d, &places);
+    wanted.retain(|n| !in_a_socket.contains(n));
     // Without ground there is no test, without power no firmware, and nothing says more
     // about a board than what it sends.
     let supplies = wanted.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Signal);
     let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
     let first: Vec<NetId> = supplies.chain(programs(d, f)).chain(speaks.iter().map(|line| line.0)).collect();
     places.settle(d, l, &wanted, &first);
-    let (wanted, closed) = probes::reachable(d, &places);
+    let (mut wanted, mut closed) = probes::reachable(d, &places);
+    wanted.retain(|n| !in_a_socket.contains(n));
+    closed.retain(|c| !in_a_socket.contains(&c.0));
     let mut nets: Vec<NetId> = probes::probes(&places, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
@@ -38,24 +58,71 @@ pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> W
     for (net, what, help) in closed {
         notes.push(Diag::note("Q008", format!("no contact gets to {}: {what}", d.nets[net].name)).help(help));
     }
+    nets.extend(&in_a_socket);
+    nets.sort_by_key(|n| (d.nets[*n].kind as usize, *n));
     if nets.first() != Some(&d.ground) {
         let help = "add a test point on the solder side: `GND -- tp: TestPoint` and `place tp bottom`";
         notes.push(Diag::warning("Q001", "no contact reaches ground: the jig can measure nothing and feed nothing").help(help));
         nets.clear();
     }
     let (serial, usb) = serial(d, &nets, notes);
-    if let Some(usb) = &usb {
-        // The computer hangs on these, and what it has there no document of the board says.
-        let taken = data_lines(d, usb.computer);
-        nets.retain(|n| !taken.contains(n));
-    }
+    // The computer hangs on these, and what it has there no document of the board says.
+    let taken = usb.as_ref().map(|usb| data_lines(d, usb.computer)).unwrap_or_default();
+    nets.retain(|n| !taken.contains(n));
     let program = program(d, f, &nets, notes);
-    Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first, places }
+    let others = (0..d.nets.len()).filter(|n| !nets.contains(n) && !taken.contains(n) && connects(d, *n)).collect();
+    let pairs = pairs(d, l);
+    Wires { nets, plugs, others, pairs, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first, places }
+}
+
+/// Whether this net joins anything on the board. Another one ends at a contact of a connector.
+pub fn connects(d: &Design, net: NetId) -> bool {
+    d.pins_on(net).filter(|(r, _)| d.def(r.part).on_board()).count() > 1
+}
+
+/// Two nets each, neither of them ground, with a part of two pins between them or pads that solder can join.
+fn pairs(d: &Design, l: &Layout) -> Vec<(NetId, NetId)> {
+    let parts = d.real_parts().filter_map(|(_, p)| if let [Some(a), Some(b)] = p.pins[..] { Some((a, b)) } else { None });
+    let at = |r: PinRef| d.parts[r.part].pins[r.pin];
+    let pads = faults::neighbours(d, l).into_iter().filter_map(|(a, b)| at(a).zip(at(b)));
+    let known = |(a, b): &(NetId, NetId)| a != b && *a != d.ground && *b != d.ground;
+    let mut all: Vec<(NetId, NetId)> = parts.chain(pads).map(|(a, b)| (a.min(b), a.max(b))).filter(known).collect();
+    all.sort_unstable();
+    all.dedup();
+    all
+}
+
+/// A plug for every connector that one goes into, each with the nets that no plug before it has. Ground has a
+/// contact of its own: what hangs on the board through a plug alone tells nothing about its ground.
+fn plugs(d: &Design, l: &Layout) -> Vec<JigPlug> {
+    let mut known = vec![d.ground];
+    let mut all = Vec::new();
+    for (part, _) in d.real_parts().filter(|(id, _)| d.def(*id).class == PartClass::Connector && l.placement(*id).is_some()) {
+        // Wires go onto the pins of a header one by one.
+        if !d.body(part).openings.iter().any(|o| matches!(o.kind, OpeningKind::Plug | OpeningKind::Window)) {
+            continue;
+        }
+        let mut wires = Vec::new();
+        for (pin, net) in d.parts[part].pins.iter().enumerate() {
+            if let Some(net) = net.filter(|net| !known.contains(net) && connects(d, *net)) {
+                known.push(net);
+                wires.push((pin, net));
+            }
+        }
+        all.push(JigPlug { part, wires });
+    }
+    all
 }
 
 impl Wires {
-    pub fn line(&self) -> Line {
-        self.usb.as_ref().map_or(self.serial.into(), |usb| Line::Usb(usb.computer))
+    pub fn leads(&self) -> Leads {
+        let line = self.usb.as_ref().map_or(self.serial.into(), |usb| Line::Usb(usb.computer));
+        Leads { line, plugs: self.plugs.clone() }
+    }
+
+    /// Whether a plug touches this net.
+    pub fn in_a_socket(&self, net: NetId) -> bool {
+        self.plugs.iter().any(|plug| plug.wires.iter().any(|w| w.1 == net))
     }
 }
 

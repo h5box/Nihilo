@@ -1,0 +1,27 @@
+use case/parts
+use passive
+use battery/ip5306
+use inductor/fxl0630
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    // The button takes the charger away. The battery goes on feeding the output through the chip.
+    net CHARGE 5V
+    V5 -- stop: Mushroom -- CHARGE
+    net CELL 3.7V
+    harness { cell: Fixed(3.7V); cell.P -- CELL; cell.N -- GND }
+    bank: Ip5306; bank.GND -- GND; bank.BAT -- CELL; bank.VIN -- CHARGE
+    CHARGE -- cv: Cap(10uF) -- GND
+    CELL -- cb: Cap(22uF) -- GND
+    net COIL
+    CELL -- l1: PowerInductor(1uH, amps: 3A) -- COIL
+    bank.SW -- COIL
+    bank.KEY -- rk: Res(10k) -- key: NoContact -- GND
+    net OUT 5V
+    bank.VOUT -- OUT
+    OUT -- co: Cap(22uF) -- GND
+    OUT -- load: Lamp(47ohm) -- GND
+}

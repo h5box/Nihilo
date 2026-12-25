@@ -57,10 +57,10 @@ fn volts(v: f64) -> String {
 
 /// A source of voltage and what lies between it and the net.
 #[derive(Clone, Debug)]
-struct Path {
-    volts: f64,
-    ohms: f64,
-    pin: Option<PinRef>,
+pub struct Path {
+    pub volts: f64,
+    pub ohms: f64,
+    pub pin: Option<PinRef>,
     /// The chip whose own switch it leads through, the one next to the source.
     switch: Option<PartId>,
     /// So many transistors have to conduct at once.
@@ -114,7 +114,7 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 
 /// Everything that can pull this net up (`high`) or down, looking through
 /// resistors, switches and transistors that may be on.
-fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
+pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
         return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None, transistors: 0 }];
@@ -182,6 +182,15 @@ fn is_strapped(f: &Facts, bridge: PartId) -> bool {
 }
 
 fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &mut Loads<'a>, out: &mut Diags) {
+    // The way back through a regulator: a net that is to have more behind it than in front of it is C024.
+    let at = |n: &Node| if let Node::Pin(i) = n { f.d.parts[id].pins[*i] } else { None };
+    if f.d.parts[id]
+        .elements
+        .iter()
+        .any(|e| e.kind == ElementKind::Ldo && at(&e.nodes[0]) == Some(k) && at(&e.nodes[1]).is_none_or(|out| out == a))
+    {
+        return;
+    }
     // It may break down later than it is rated for.
     let rated = f.d.def(id).ratings.volts.unwrap_or(f64::INFINITY);
     let bv = match e.params["bv"] {
@@ -543,14 +552,14 @@ fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
 }
 
 /// What hangs on the output of a regulator.
-struct Behind {
+pub struct Behind {
     /// Of those that say what they draw.
-    amps: f64,
+    pub amps: f64,
     /// The others.
     silent: Vec<PartId>,
 }
 
-fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
+pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
     if let Some(amps) = f.d.nets[output].class.amps {
         return Behind { amps, silent: Vec::new() };
     }
@@ -680,6 +689,10 @@ fn untold(f: &Facts, mut unknown: Vec<Unknown>, out: &mut Diags) {
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, unknown: &mut Vec<Unknown>, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    // Bridged: what stands there comes from somewhere else.
+    if input == output {
+        return;
+    }
     if let Some(Node::Pin(pin)) = e.nodes.get(1)
         && f.d.def(id).passes_on(*pin, e.params["volts"])
     {

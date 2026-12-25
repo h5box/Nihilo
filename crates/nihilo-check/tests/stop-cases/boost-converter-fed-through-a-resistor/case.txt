@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = the same in a boost converter: J022 says that there is nothing to cut, without a word about the coil

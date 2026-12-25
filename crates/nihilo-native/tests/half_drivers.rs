@@ -104,7 +104,7 @@ fn the_mean_of_a_drv8323_is_that_of_its_edges() {
         if is(&["stage.q"]) {
             close(&format!("A at most in {}", part.path), got.peak_amps, want.peak_amps, 0.08 * want.peak_amps + 0.15);
         }
-        // The heat of the ripple in copper and in the supply is missing, as docs/STATUS.md says.
+        // The heat of the ripple in copper and in the supply is missing, as docs/LIMITS.md says.
         if chip || is(&["stage.q", "stage.rs"]) {
             close(&format!("W of {}", part.path), got.avg_watts, want.avg_watts, 0.06 * want.avg_watts + 2e-3);
         }

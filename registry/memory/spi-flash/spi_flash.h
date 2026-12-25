@@ -74,6 +74,8 @@ typedef struct flash {
     uint16_t held[SLOTS];            /* number of the sector + 1; 0: free */
     uint8_t slot[SECTORS];           /* number of the slot + 1; 0: empty */
     uint8_t kept[3];                 /* status registers */
+    uint32_t filled;                 /* bytes that a scenario has put into it at the moment `filling` */
+    nh_time filling;
 
     /* And these do not. */
     uint8_t page[PAGE]; /* inverted, to be programmed */
@@ -442,6 +444,22 @@ static void wake(nh_part *p, void *state) {
     ask(p, f);
 }
 
+/* A scenario fills it, from address 0 on. */
+static void fill(nh_part *p, void *state, uint8_t byte) {
+    flash *f = state;
+    if (f->filling != nh_now(p))
+        f->filled = 0;
+    f->filling = nh_now(p);
+    uint32_t at = f->filled++;
+    if (at == BYTES)
+        nh_fault(p, "it is filled with more than the %u bytes that it has", (unsigned)BYTES);
+    if (at >= BYTES || byte == cell(f, at))
+        return;
+    uint8_t *to = sector(p, f, at / SECTOR);
+    if (to)
+        to[at % SECTOR] = (uint8_t)~byte;
+}
+
 const nh_model MODEL = {
     .name = "spi_flash",
     .state_size = sizeof(flash),
@@ -449,4 +467,5 @@ const nh_model MODEL = {
     .wake = wake,
     .edge = edge,
     .spi = word,
+    .console = fill,
 };

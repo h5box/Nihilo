@@ -19,7 +19,7 @@ part Lp803448 {
     brief "EEMB LP803448 with PCM and wires, 3.7 V, 1350 mAh, 27 g"
     mass 27g
 
-    pin 1 PLUS passive max 2.7A
+    pin 1 PLUS power-out max 2.7A
     pin 2 MINUS passive max 2.7A
 
     need polarity PLUS MINUS

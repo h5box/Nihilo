@@ -30,6 +30,7 @@ pub enum What {
     /// Index in the layout.
     Track(usize),
     Via(usize),
+    Spot(usize),
     /// Index of the pour, and of the polygon in it.
     Area(usize, usize),
 }
@@ -71,6 +72,7 @@ impl<'a> Scene<'a> {
                     Origin::Pad(part, i) => What::Pad(part, i),
                     Origin::Track(i) => What::Track(i),
                     Origin::Via(i) => What::Via(i),
+                    Origin::Spot(i) => What::Spot(i),
                     Origin::Screw(_) | Origin::Cutout(_) | Origin::Beyond(_) | Origin::Window(..) => {
                         unreachable!("neither holes nor paste are copper")
                     }
@@ -144,6 +146,7 @@ impl<'a> Scene<'a> {
             What::Pad(part, i) => format!("{} ({net})", pad_name(self.d, part, i)),
             What::Track(_) => format!("a track of {net}"),
             What::Via(_) => format!("a via of {net}"),
+            What::Spot(_) => format!("the contact of {net}"),
             What::Area(..) => format!("the area of {net}"),
         }
     }

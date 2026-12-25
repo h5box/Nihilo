@@ -13,14 +13,14 @@ part Max15062bataT {
     class other
     brief "MAX15062BATA+T of the old board"
 
-    pin 1 VIN passive
+    pin 1 VIN power-in operating 4.5V..60V
     pin 2 EN_UVLO passive
     pin 3 VCC passive
     pin 4 FB_VOUT passive
     pin 5 MODE passive
     pin 6 RESET passive
     pin 7 GND ground
-    pin 8 LX passive
+    pin 8 LX power-out
 
     footprint "21-0487A_MXM" {
         pad 1 rect 0.762mm x 0.254mm at -0.953mm 0.75mm

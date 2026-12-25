@@ -327,6 +327,11 @@ fn need(d: &PartDef, n: &Need) -> String {
             let (a, b, by) = (&d.pins[a].name, &d.pins[b].name, &d.pins[by].name);
             format!("a resistor at {by}, which limits what goes from {a} to {b}: {} over it", volts.show(Unit::Volt))
         }
+        Need::Diode { anode, cathode, under } => {
+            let to = cathode.map_or("the output", |k| &d.pins[k].name);
+            let bears = under.map_or(String::new(), |v| format!(", that bears what {} gets", d.pins[v].name));
+            format!("a diode outside from {} to {to}{bears}", d.pins[anode].name)
+        }
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }
 }

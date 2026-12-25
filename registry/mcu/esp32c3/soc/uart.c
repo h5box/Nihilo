@@ -179,6 +179,8 @@ static void uart_wire(nh_part *p, chip *c, int n) {
     if (!kind)
         return;
     nh_msg as = rx != NO_PAD && uart_receives(u) && !c->dozes ? uart_word(u, 0) : (nh_msg){0};
+    if (as.bit_ps) /* examples/truth/fifth: a start bit that is already there counts from here */
+        as.flags |= NH_FROM_LOW;
     if (as.bit_ps == u->listens.bit_ps && as.bits == u->listens.bits && as.flags == u->listens.flags)
         return;
     u->listens = as;

@@ -288,6 +288,19 @@ pub struct PinStress {
     /// Whether the part ever drove its net here or pulled it to a side.
     #[serde(default)]
     pub held: bool,
+    /// What the model of the part has read here, if it did.
+    #[serde(default)]
+    pub read: Option<Read>,
+}
+
+/// How far from what a part reads at one pin the closest is that it reads at another net at the same moment, or
+/// ground: the moment at which that was most.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Read {
+    /// V
+    pub apart: f64,
+    /// None for ground.
+    pub from: Option<PinRef>,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -790,6 +803,10 @@ pub struct TestPlan {
     /// The serial port that the board has by itself over USB, where the test talks through that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub usb: Option<UsbPort>,
+    /// Plugs that the jig puts into connectors of the board. A net that one of them has is touched there and
+    /// not on the board, so that a joint of the connector which is not soldered shows.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plugs: Vec<JigPlug>,
     pub steps: Vec<TestStep>,
     /// What one good board costs a person who reads the meters by eye.
     #[serde(default)]
@@ -803,6 +820,18 @@ pub struct TestPlan {
     /// Numbers that have to agree with it.
     #[serde(default)]
     pub compared: Vec<Compared>,
+    /// Mistakes after which a board reads as a good one at every net, touched or not, and does all that the
+    /// scenarios tell of it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unseen: Vec<Fault>,
+}
+
+/// A plug with a wire at each of its contacts.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct JigPlug {
+    pub part: PartId,
+    /// Pins of the connector through which the jig touches these nets.
+    pub wires: Vec<(usize, NetId)>,
 }
 
 /// Something about the place where boards are tested that changes what they say.
@@ -901,6 +930,25 @@ pub enum TestAction {
         /// contact is made, and at any moment after that. 0 where it stands still at once.
         #[serde(default, skip_serializing_if = "nothing")]
         after_seconds: f64,
+        /// A button that somebody holds down meanwhile.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        held: Option<PartId>,
+    },
+    /// Resistance between some contacts of the plugs, tied together, and another one or ground, as
+    /// [`MeasureOhms`](TestAction::MeasureOhms) has it.
+    MeasurePlugs {
+        contacts: Vec<PinRef>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        to: Option<PinRef>,
+        min: f64,
+        max: f64,
+    },
+    /// Volts by which a net of the unpowered board lies below ground while 1 mA is drawn out of it: the drop
+    /// of the diodes that lead from ground to it. The voltage of the meter itself where none does.
+    MeasureDrop {
+        net: NetId,
+        min: f64,
+        max: f64,
     },
     /// Capacitance between a net of the unpowered board and ground, by the time
     /// the net takes to charge from 0.2 V behind 1 kOhm.
@@ -1012,6 +1060,10 @@ pub struct Coverage {
     /// connector is among them, for whatever is plugged in may need it.
     #[serde(default)]
     pub harmless: Vec<usize>,
+    /// Numbers of the faults that no instrument shows, wherever it touches the board. Only somebody who looks
+    /// at it can find them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub unseen: Vec<usize>,
 }
 
 impl Coverage {
@@ -1019,6 +1071,13 @@ impl Coverage {
     pub fn share(&self) -> f64 {
         let found = self.faults.iter().filter(|(_, step)| step.is_some()).count();
         found as f64 / self.faults.len().max(1) as f64
+    }
+
+    /// How many faults an instrument can show at all, and which share of these is found, 0..1.
+    pub fn of_visible(&self) -> (usize, f64) {
+        let found = self.faults.iter().filter(|(_, step)| step.is_some()).count();
+        let visible = self.faults.len() - self.unseen.len() - self.harmless.iter().filter(|i| self.faults[**i].1.is_none()).count();
+        (visible, found as f64 / visible.max(1) as f64)
     }
 }
 

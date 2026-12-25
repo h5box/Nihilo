@@ -1,0 +1,16 @@
+use passive
+use power/tps22918
+use switch/np2-bs542
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    net RUN
+    BUS -- knob: EmergencyStop -- RUN -- rest: Res(15k) -- GND
+    net HEAT 5V
+    gate: Tps22918; gate.VIN -- BUS; gate.GND -- GND; gate.ON -- RUN; gate.VOUT -- HEAT; gate.QOD -- HEAT
+    HEAT -- plate: Res(330ohm) -- GND
+    gate.CT -- slow: Cap(4.7nF) -- GND
+}

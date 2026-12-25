@@ -26,6 +26,16 @@ pub const ASLEEP: f64 = 10e3;
 /// as well show more, ohms.
 pub const LEAKY: f64 = 1e6;
 
+/// What draws a current out of a net of the unpowered board: 1 mA where the net clamps 0.6 V below ground,
+/// and with nothing to clamp it no more than this many volts. So does the setting of a meter for diodes.
+pub const DROP_VOLTS: f64 = 2.8;
+pub const DROP_SOURCE: f64 = 2200.0;
+/// A good board has a diode there if it shows no more than this, V.
+pub const CLAMPED: f64 = 0.8;
+/// By how much the drop of a diode may differ from that of its model, V: an estimate. Silicon at 1 mA has 0.5 V
+/// to 0.8 V, and the protection of all chips has one model.
+pub const DROP_SPREAD: f64 = 0.2;
+
 /// Resistance of leads and contacts of the supply.
 pub const SUPPLY_OHMS: f64 = 0.1;
 /// From the power, or the end of the writing, until the station has found and opened the serial port that a
@@ -70,6 +80,9 @@ pub fn farads_error(c: f64) -> f64 {
 pub fn volts_error(v: f64) -> f64 {
     0.01 * v.abs() + 0.01
 }
+pub fn drop_error(v: f64) -> f64 {
+    volts_error(v) + DROP_SPREAD
+}
 pub fn amps_error(i: f64) -> f64 {
     0.02 * i.abs() + 0.1e-3
 }
@@ -90,6 +103,8 @@ pub mod time {
     pub const LOOK: f64 = 2.5;
     /// See that one part is there, and answer.
     pub const GLANCE: f64 = 1.5;
+    /// Put a plug into its socket, and take it out again after the test.
+    pub const PLUG: f64 = 3.0;
     /// Press a button.
     pub const PRESS: f64 = 1.5;
     /// Hot air until a sensor has got warm.

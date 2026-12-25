@@ -82,7 +82,7 @@ What passed every check here and was wrong all the same:
 - **What only you have read.** A value read off a curve, the price of one broker, a friction that you guessed:
   nothing here checks them. They belong at the top of your note to whoever asked.
 
-Then hand over what `nihilo explain status` says was not simulated, and what the test of finished boards does
+Then hand over what `nihilo explain limits` says was not simulated, and what the test of finished boards does
 not find.
 
 ## Machines, and what is not a board
@@ -119,6 +119,6 @@ part or the value of a capacitor.
   goes into it, `nihilo explain model` has the interface of its behaviour,
   `nihilo explain circuit` the equations of its electrical model. Take every number from
   the datasheet, link it, and say in a comment what you had to assume.
-- Report what was not verified. `nihilo explain status` lists what the simulation
+- Report what was not verified. `nihilo explain limits` lists what the simulation
   does not cover.
 - Commit `nihilo.lock`; do not commit `build/`.

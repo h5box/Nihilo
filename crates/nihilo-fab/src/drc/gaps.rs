@@ -135,8 +135,9 @@ fn order(c: &Copper) -> u8 {
     match c.what {
         What::Track(_) => 0,
         What::Via(_) => 1,
-        What::Pad(..) => 2,
-        What::Area(..) => 3,
+        What::Spot(_) => 2,
+        What::Pad(..) => 3,
+        What::Area(..) => 4,
     }
 }
 

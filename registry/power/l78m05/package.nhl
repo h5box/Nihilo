@@ -9,6 +9,9 @@ use passive
 // is an estimate: half of the 100 mV that are allowed from 5 to 500 mA.
 
 // The datasheet names no lowest voltage for INPUT; -0.3 V, where a diode begins to conduct, is an estimate.
+// Nothing flows from output to input as long as the output is no more than some 7 V above it: then the emitter-base
+// junction of the pass transistor breaks down (Texas Instruments, SLVS059, "Reverse current", for the uA78M). With
+// 5 V at the output that does not happen, so the model has no such way.
 part L78m05 {
     class regulator
     brief "L78M05ABDT, 5 V, 500 mA, DPAK"
