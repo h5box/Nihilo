@@ -1,6 +1,8 @@
 //! The device as what others are put together with: `put Lamp.board` in an `assembly`.
 
+use crate::dressed;
 use crate::known::take;
+use crate::openings::{self, Behind};
 use crate::solids::Made;
 use crate::view::Around;
 use nihilo_geom::place;
@@ -8,6 +10,7 @@ use nihilo_ir::assembly::{AssemblySpec, PIECES, Put, Step};
 use nihilo_ir::solid::{Material, SolidSpec};
 use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic};
 use nihilo_mech::{Enclosure, Solid as Printed, placed};
+use nihilo_motion::film::Skin;
 use nihilo_solid::{Assembled, First, Mesh, Piece, Solid, device};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,7 +22,7 @@ pub struct Placed<'a> {
     pub enclosure: Option<&'a Enclosure>,
 }
 
-fn mesh(s: &Printed) -> Mesh {
+pub fn mesh(s: &Printed) -> Mesh {
     let m = s.mesh();
     Mesh { corners: m.vertices.iter().map(|v| v.map(f64::from)).collect(), triangles: m.triangles }
 }
@@ -142,8 +145,15 @@ pub fn assembled(specs: &[AssemblySpec], all: &[Made], d: Option<&Design>, there
     diags.extend(wrong);
     if let Some(there) = there {
         diags.extend(Diags(out.iter().filter_map(|a| shorted(a, all, &there)).collect()));
+        openings_of(&out, &there).into_iter().for_each(|(_, behind)| diags.extend(behind.said));
     }
     (out, diags)
+}
+
+/// What skins around the device have to leave open for its parts.
+pub fn openings_of<'a>(together: &'a [Assembled], there: &Placed) -> Vec<(&'a Assembled, Behind)> {
+    let skins = together.iter().filter_map(|a| Some((a, a.skin().filter(|_| !a.boards().is_empty())?)));
+    skins.map(|(a, skin)| (a, openings::behind_device(there.design, there.layout, a, skin))).collect()
 }
 
 /// All assemblies, once the board is known. `said` are the complaints that those without the device already got.
@@ -161,9 +171,17 @@ pub fn enclosure(d: &Design, l: &Layout, found: &mut Diags) -> Option<Enclosure>
 
 /// What the last assembly with the device in it puts beside it, for the page.
 pub fn around(together: &[Assembled], all: &[Made]) -> Vec<Around> {
-    let one = |(_, solid, mesh): (&str, Option<usize>, Mesh)| Around {
-        mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
-        metal: solid.and_then(|i| all.get(i)).is_none_or(|m| m.spec.stock.is_some() || Plastic::named(&m.spec.material).is_none()),
+    let one = |(name, solid, mut mesh): (&str, Option<usize>, Mesh)| {
+        let coarse = (mesh.triangles.len() > dressed::MOST).then(|| name.to_string());
+        if coarse.is_some() {
+            let (thin, _) = Skin::thinned(&mesh.corners, &mesh.triangles, dressed::MOST);
+            (mesh.corners, mesh.triangles) = (thin.corners_mm(), thin.faces());
+        }
+        Around {
+            mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
+            metal: solid.and_then(|i| all.get(i)).is_none_or(|m| m.spec.stock.is_some() || Plastic::named(&m.spec.material).is_none()),
+            coarse,
+        }
     };
     together.iter().rev().find_map(Assembled::around_device).unwrap_or_default().into_iter().map(one).collect()
 }

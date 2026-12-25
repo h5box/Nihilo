@@ -1,9 +1,10 @@
 //! What the links of a machine are made of: every solid at its place while all joints are at 0, and what somebody needs who
 //! puts the whole together.
 
+use crate::openings::{self, Behind};
 use crate::pieces;
 use crate::solids::{self, Made};
-use nihilo_ir::machine::{Link, Machine};
+use nihilo_ir::machine::{Link, Machine, Unit};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
 use nihilo_ir::{Design, Diag, Diags, PartClass};
@@ -65,6 +66,35 @@ impl Frame {
             Some(a) => a.solids_at(),
             None => self.solid(name).map(|i| (i, Pose::default())).into_iter().collect(),
         }
+    }
+
+    /// Of a link, each by its name and in its axes: solids without its skin, simple shapes if it has no body, boards and those of
+    /// their parts of which the source says where they stand.
+    pub fn bones(&self, m: &Machine, link: usize, error_mm: f64) -> Result<Vec<(String, Mesh)>, Diag> {
+        let l = &m.links[link];
+        let places = match l.body.as_deref() {
+            Some(b) => self.assembled(b).map_or_else(|| self.places(b), Assembled::behind_skin),
+            None => Vec::new(),
+        };
+        let mut out = Vec::new();
+        for (i, at) in places {
+            out.push((self.solids[i].spec.name.clone(), self.solids[i].solid.mesh(error_mm)?.placed(&at)));
+        }
+        if l.body.is_none() {
+            for (i, s) in l.shapes.iter().enumerate() {
+                let name = format!("{} {}", l.name, i + 1);
+                let solid = nihilo_solid::build(&SolidSpec::new(&name, "").add("form", s.form.clone(), &[s.at]))?;
+                out.push((name, solid.mesh(error_mm)?));
+            }
+        }
+        for u in &m.units {
+            if let Some((_, at)) = u.mount.as_ref().filter(|(on, _)| *on == link) {
+                let d = &m.designs[u.design];
+                out.extend(plate(d).map(|mesh| (u.name.clone(), mesh.placed(at))));
+                out.extend(parts(u, d).into_iter().map(|t| (t.name, t.mesh.placed(at))));
+            }
+        }
+        Ok(out)
     }
 
     fn lists(&self, name: &str) -> Lists {
@@ -131,33 +161,58 @@ impl Frame {
     /// here where their parts stand.
     fn behind_skins(&self, m: &Machine) -> Diags {
         let mut out = Diags::default();
+        for (_, behind) in self.openings(m) {
+            out.extend(behind.said);
+        }
         for u in &m.units {
             let Some((link, at)) = &u.mount else { continue };
-            let Some(body) = m.links[*link].body.as_deref().and_then(|b| self.assembled(b)).filter(|a| a.has_skin()) else { continue };
-            let Some(plate) = plate(&m.designs[u.design]) else { continue };
-            let told = |code: &'static str, what: String, help: &str| {
-                Diag::error(code, format!("the board of {} {what}", u.name)).about(&u.name).at_opt(u.origin.as_ref()).help(help)
+            let Some(body) = m.links[*link].body.as_deref().and_then(|b| self.assembled(b)).filter(|a| a.skin().is_some()) else {
+                continue;
             };
-            let there = Hard::new(plate.clone());
-            let mut deepest: Option<(f64, [f64; 3], &str)> = None;
-            for (which, pose) in body.solids_at() {
-                let m = &self.solids[which];
-                let Ok(mesh) = m.solid.mesh(ERROR_MM) else { continue };
-                let Some(c) = there.common(at, &Hard::new(mesh), &pose).filter(|c| c.thick_mm > DEEP_MM) else { continue };
-                if deepest.is_none_or(|d| c.thick_mm > d.0) {
-                    deepest = Some((c.thick_mm, c.at_mm, &m.spec.name));
+            let d = &m.designs[u.design];
+            let mut things: Vec<Thing> = plate(d)
+                .map(|mesh| Thing { name: u.name.clone(), what: format!("the board of {}", u.name), mesh, open: false })
+                .into_iter()
+                .collect();
+            things.extend(parts(u, d));
+            let others: Vec<(Hard, Pose, &str)> = (body.solids_at().into_iter())
+                .filter_map(|(i, pose)| {
+                    Some((Hard::new(self.solids[i].solid.mesh(ERROR_MM).ok()?), pose, self.solids[i].spec.name.as_str()))
+                })
+                .collect();
+            for t in things {
+                let told = |code: &'static str, what: String, help: &str| {
+                    Diag::error(code, format!("{} {what}", t.what)).about(&t.name).at_opt(u.origin.as_ref()).help(help)
+                };
+                let there = Hard::new(t.mesh.clone());
+                let mut deepest: Option<(f64, [f64; 3], &str)> = None;
+                for (other, pose, name) in &others {
+                    let Some(c) = there.common(at, other, pose).filter(|c| c.thick_mm > DEEP_MM) else { continue };
+                    if deepest.is_none_or(|d| c.thick_mm > d.0) {
+                        deepest = Some((c.thick_mm, c.at_mm, name));
+                    }
                 }
-            }
-            if let Some((mm, [x, y, z], name)) = deepest {
-                let what = format!("is {mm:.1} mm deep in {name} at {x:.1} {y:.1} {z:.1} of {}", body.name);
-                out.push(told("M009", what, "move its `mount`, or make room for it in the skin or in what holds it"));
-            }
-            if let Some(o) = body.sticks_out(&plate.placed(at)) {
-                let help = "move its `mount`, or make the skin larger there; what lies behind an opening wider than `openings` of the `skin` counts as outside";
-                out.push(told("M017", format!("sticks out of the skin of {} {}", body.name, o.told()), help));
+                if let Some((mm, [x, y, z], name)) = deepest {
+                    let what = format!("is {mm:.1} mm deep in {name} at {x:.1} {y:.1} {z:.1} of {}", body.name);
+                    out.push(told("M009", what, "move the board (`on LINK at ..`), or make room for it in the skin or in what holds it"));
+                }
+                // What somebody presses or plugs in may look out.
+                if t.open {
+                    continue;
+                }
+                if let Some(o) = body.sticks_out(&t.mesh.placed(at)) {
+                    let help = "move the board (`on LINK at ..`), or make the skin larger there; what lies behind an opening wider than `openings` of the `skin` counts as outside";
+                    out.push(told("M017", format!("sticks out of the skin of {} {}", body.name, o.told()), help));
+                }
             }
         }
         out
+    }
+
+    /// What the skins have to leave open for the boards behind them, by the name of the assembly.
+    pub fn openings(&self, m: &Machine) -> Vec<(&Assembled, Behind)> {
+        let is_body = |a: &&Assembled| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name));
+        self.together.iter().filter(is_body).filter_map(|a| Some((a, openings::behind(m, a, a.skin()?)))).collect()
     }
 
     /// Whether the drawing of the links and the body that somebody puts together are the same thing: the joints say where the
@@ -328,6 +383,35 @@ impl Frame {
         }
         s
     }
+}
+
+/// Something of a board that takes room, in the axes of its `mount`.
+struct Thing {
+    /// `hub/usb`
+    name: String,
+    what: String,
+    mesh: Mesh,
+    /// Somebody presses it, sees it or plugs something in.
+    open: bool,
+}
+
+/// The parts of a board of which its source says where they stand, as the boxes and leads that a case makes room for.
+fn parts(u: &Unit, d: &Design) -> Vec<Thing> {
+    let to = openings::board(d);
+    let one = |item: &nihilo_mech::Item| {
+        let name = format!("{}/{}", u.name, item.path());
+        let mut mesh = Mesh::default();
+        for b in item.blocks(0.0) {
+            let mut s = nihilo_mech::Solid::new("part", "");
+            s.add(b.low, b.high, &b.plan);
+            let more = pieces::mesh(&s);
+            let first = mesh.corners.len() as u32;
+            mesh.corners.extend(more.corners);
+            mesh.triangles.extend(more.triangles.iter().map(|t| t.map(|i| i + first)));
+        }
+        Thing { what: name.clone(), name, mesh: mesh.placed(&to), open: !d.body(item.part).openings.is_empty() }
+    };
+    openings::known(d).0.iter().map(one).collect()
 }
 
 /// The bare board with the holes for its screws, in the axes of its `mount`: the middle of its underside. None if its outline is

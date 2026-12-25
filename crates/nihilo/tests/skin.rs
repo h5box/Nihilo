@@ -20,7 +20,7 @@ assembly Stand {
     put Left from y glued
     put Right from back y glued
     put Horn at 0mm 0mm 125mm glued
-    skin Left Right shows Horn
+    skin Left Right shows Horn hides hub/usb hub/log
 }
 "#;
 
@@ -33,8 +33,13 @@ impl Drop for Dir {
 }
 
 impl Dir {
-    fn new(name: &str) -> Dir {
+    fn empty(name: &str) -> Dir {
         let dir = Dir(std::env::temp_dir().join(format!("nihilo-skin-{name}-{}", std::process::id())));
+        std::fs::create_dir_all(&dir.0).unwrap();
+        dir
+    }
+    fn new(name: &str) -> Dir {
+        let dir = Dir::empty(name);
         let source = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever");
         for device in ["hub", "tip"] {
             for file in ["nihilo.toml", "hw/main.nhl", "fw/main.c"] {
@@ -49,8 +54,8 @@ impl Dir {
                 "link stand { box 80mm x 80mm x 60mm; material PETG }",
                 "link stand { body Stand; mass 200g; centre 0mm 0mm 50mm; inertia 1e-3kgm2 1e-3kgm2 1e-3kgm2 }",
             )
-            .replace("at 0mm -40mm 30mm turn x 90deg", "at 0mm 25mm 40mm");
-        assert!(lever.contains("body Stand") && lever.contains("at 0mm 25mm 40mm"));
+            .replace("at 0mm -40mm 30mm turn x 90deg", "at 0mm 25mm 40mm turn z 180deg");
+        assert!(lever.contains("body Stand") && lever.contains("at 0mm 25mm 40mm turn z 180deg"));
         dir.write("hw/main.nhl", lever.as_bytes());
         dir
     }
@@ -130,4 +135,144 @@ fn spoilt_copies_are_refused_where_they_are_wrong() {
     said(moved([30.0, 0.0, 0.0]), &["M017"], &["Core sticks out"]);
     said(moved([0.0, -22.0, 0.0]), &["M017"], &["the board of hub sticks out"]);
     said(moved([0.0, -14.0, 0.0]), &["M009"], &["the board of hub is", "deep in Left"]);
+}
+
+/// What a program for solids makes of a skin and the bodies that are to be cut out of it.
+fn cut(dir: &Dir) -> Option<Value> {
+    let python = std::env::var("NIHILO_PYTHON").unwrap_or_else(|_| "python3".into());
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cut.py");
+    let [skin, bodies, out] = ["skins/left.stl", "build/solids/Stand-openings.stl", "cut.stl"].map(|f| dir.0.join(f));
+    let out = Command::new(python).arg(script).args([skin, bodies, out]).output().ok()?;
+    let text = String::from_utf8(out.stdout).unwrap();
+    let Some(line) = text.lines().last().filter(|l| *l != "missing") else {
+        eprintln!("skipped: OpenCASCADE or trimesh is not installed");
+        return None;
+    };
+    Some(serde_json::from_str(line).unwrap())
+}
+
+#[test]
+fn a_plug_needs_an_opening() {
+    let dir = Dir::new("plug");
+    let main = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let hides = |names: &str| dir.write("hw/main.nhl", main.replace(" hides hub/usb hub/log", names).as_bytes());
+    let skin = halves(&good());
+    hides(" hides hub/log");
+    let found = dir.found(&skin);
+    let [one] = &found[..] else { panic!("{found:#?}") };
+    // The socket of the hub, 20 mm from the corner of a board of 40 mm that is turned around.
+    let says = ["M018 Stand: Left is before hub/usb.j (plug)", "13 x 7.2 mm open from 0 45.5 43.3 towards 0 1 0: 100 %"];
+    assert!(says.iter().all(|s| one.contains(s)), "{one}");
+    // Nobody knows where the header of the hub will stand, and nobody asks for the socket of the cable.
+    hides(" hides hub/usb");
+    let found = dir.found(&skin);
+    assert!(found.len() == 1 && found[0] == "M018 nobody knows yet where the openings for hub/log have to be", "{found:#?}");
+    hides(" hides hub/usb hub/logg hub/log");
+    let found = dir.found(&skin);
+    assert!(found.len() == 1 && found[0].contains("`hides hub/logg`: no board"), "{found:#?}");
+
+    // What is written is cut out by another program, and then there is an opening.
+    hides(" hides hub/log");
+    dir.run("solids");
+    let Some(v) = cut(&dir) else { return };
+    let (size, wall) = (13.0 * 7.2, 2.6);
+    let long = v["ends"][1][1].as_f64().unwrap() - v["ends"][0][1].as_f64().unwrap();
+    assert!(v["closed"] == true && (v["volume"].as_f64().unwrap() / (size * long) - 1.0).abs() < 1e-3, "{v}");
+    assert!((v["cut"].as_f64().unwrap() / (size * wall) - 1.0).abs() < 0.02, "{v}");
+    let main = dir.0.join("skins/left.stl");
+    std::fs::rename(dir.0.join("cut.stl"), main).unwrap();
+    let said = dir.run("check");
+    let of = |code: &str| said["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == code).count();
+    assert_eq!((of("M018"), of("M016"), of("M017")), (0, 0, 0), "{said:#}");
+}
+
+/// What whoever draws a skin gets to know, against the sizes in the source.
+#[test]
+fn the_bones_are_handed_out() {
+    let dir = Dir::new("bones");
+    dir.found(&halves(&good()));
+    dir.run("solids");
+    let at = |file: &str| dir.0.join("build/solids/bones").join(file);
+    let v: Value = serde_json::from_slice(&std::fs::read(at("bones.json")).unwrap()).unwrap();
+    assert_eq!(v["joints"][0]["at_mm"], serde_json::json!([0.0, 0.0, 60.0]));
+    assert_eq!(
+        (&v["joints"][0]["axis"], &v["joints"][0]["range_deg"]),
+        (&serde_json::json!([0.0, 1.0, 0.0]), &serde_json::json!([-60.0, 60.0]))
+    );
+    let of = |part: &str| v["parts"].as_array().unwrap().iter().find(|p| p["part"] == part).unwrap_or_else(|| panic!("{part}: {v:#}"));
+    assert_eq!(of("Core")["box_mm"], serde_json::json!([[-54.0, -30.0, 20.0], [54.0, -10.0, 80.0]]));
+    assert_eq!(of("hub")["box_mm"], serde_json::json!([[-20.0, 5.0, 40.0], [20.0, 45.0, 41.6]]));
+    assert!(of("hub/usb.j")["of"] == "stand" && !v["parts"].to_string().contains("Left"));
+    let usb = &v["openings"][0];
+    assert_eq!((&usb["part"], &usb["kind"], &usb["towards"]), (&"hub/usb.j".into(), &"plug".into(), &serde_json::json!([0.0, 1.0, 0.0])));
+    assert_eq!(v["openings_without_a_place"], serde_json::json!(["hub/log", "tip/touch"]));
+    // An arm of 200 mm that turns by 60 degrees to both sides takes a third of a disc, 12 mm deep, and half of itself at each end;
+    // the board of the tip goes along.
+    let room = std::fs::read(at("rooms/arm.stl")).unwrap();
+    let corner = |t: &[u8], i: usize| [0, 1, 2].map(|k| f64::from(f32::from_le_bytes(t[12 + 12 * i + 4 * k..][..4].try_into().unwrap())));
+    let triangles: Vec<[[f64; 3]; 3]> = room[84..].chunks(50).map(|t| [0, 1, 2].map(|i| corner(t, i))).collect();
+    let volume: f64 = triangles
+        .iter()
+        .map(|[a, b, c]| (0..3).map(|i| a[i] * (b[(i + 1) % 3] * c[(i + 2) % 3] - b[(i + 2) % 3] * c[(i + 1) % 3])).sum::<f64>() / 6.0)
+        .sum();
+    let more = v["links"][1]["room"]["larger_mm"].as_f64().unwrap();
+    let least = (std::f64::consts::PI / 3.0 * 200.0f64.powi(2) + 200.0 * 20.0) * 12.0;
+    assert!(volume > least && volume < 2.0 * least, "{volume} and {least}");
+    let across = triangles.iter().flatten().map(|c| c[0]).fold(0.0, f64::max);
+    let tip = 200.0 * 60f64.to_radians().sin() + 10.0 * 60f64.to_radians().cos();
+    assert!((tip..tip + more).contains(&across), "{across} and {tip}");
+}
+
+/// A device in a case that its source draws: the program knows where all of its parts stand.
+#[test]
+fn a_case_around_a_device_has_openings_too() {
+    let dir = Dir::empty("device");
+    let nihilo = |args: &[&str]| {
+        let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).arg("--json").args(args).current_dir(&dir.0).output().unwrap();
+        serde_json::from_slice::<Value>(&out.stdout).unwrap()
+    };
+    nihilo(&["init", "--name", "thing"]);
+    let device = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    let device = device
+        .replace("enclosure { wall 2mm }", "")
+        .replace("place usb.j edge bottom", "place usb.j edge bottom at 20mm\nplace led at 12mm 12mm");
+    let said = |low: &str, high: &str| {
+        let case = format!(
+            "solid Low {{ box b from -3mm -3mm -10mm to 43mm 33mm 0mm; cut box room from -1mm -1mm -8mm to 41mm 31mm 0mm\n{low} }}\n\
+             solid High {{ box b from -3mm -3mm 0mm to 43mm 33mm 14mm; cut box room from -1mm -1mm 0mm to 41mm 31mm 12mm\n{high} }}\n\
+             assembly Case {{ put Low; put Thing.board glued; put High glued; skin Low High }}\n"
+        );
+        dir.write("hw/main.nhl", format!("{device}\n{case}").as_bytes());
+        let v = nihilo(&["solids"]);
+        let one = |d: &Value| (d["code"] == "M018").then(|| d["message"].as_str().unwrap().to_string());
+        v["diagnostics"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().filter_map(one).collect::<Vec<_>>()
+    };
+    let found = said("", "");
+    assert!(found.len() == 2 && found[0].contains("High is before led (light)") && found[1].contains("usb.j (plug)"), "{found:#?}");
+    // The socket is 13 x 7.2 mm around its middle, 1.7 mm above the board, and lies in both halves.
+    let window = "cut box usb from 13.4mm -4mm -2mm to 26.6mm 0mm 5.4mm";
+    let found = said("", &format!("{window}\ncut cylinder light 2.2mm x 5mm at 12mm 12mm 10mm"));
+    assert!(found.len() == 1 && found[0].contains("Low is before usb.j"), "{found:#?}");
+    assert_eq!(said(window, &format!("{window}\ncut cylinder light 2.2mm x 5mm at 12mm 12mm 10mm")), [""; 0]);
+}
+
+/// The page shows what covers a thing with no more triangles than a page bears, and says so.
+#[test]
+fn a_page_shows_a_large_skin_coarsely() {
+    let dir = Dir::empty("page");
+    let nihilo = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_nihilo")).arg("--json").args(args).current_dir(&dir.0).output().unwrap();
+    };
+    nihilo(&["init", "--name", "thing"]);
+    let device = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap().replace("enclosure { wall 2mm }", "");
+    let case = "solid Dome { file \"dome.stl\" in mm; material \"PLA\"; made printed }\nsolid Foot { material \"PLA\"; box b 5mm x 5mm x 5mm }\n\
+                assembly Case { put Thing.board; put Dome at 20mm 15mm -20mm glued; put Foot at 20mm 15mm -40mm glued; skin Dome }\n";
+    dir.write("hw/main.nhl", format!("{device}\n{case}").as_bytes());
+    let dome = Shell { half_mm: [60.0, 50.0, 40.0], high_mm: 20.0, rows: 160, columns: 320, ..Shell::default() }.mesh();
+    assert!(dome.triangles.len() > 200_000);
+    dir.write("dome.stl", &stl(&dome));
+    nihilo(&["view"]);
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    assert!(page.contains("{\"gap\":\"coarse\",\"names\":\"Dome\"}"));
+    assert!(page.len() < 4_000_000, "{} bytes", page.len());
 }

@@ -500,7 +500,8 @@ insert is a solid that was bought.
 without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy.
 
 `skin Front Back shows Horn Foot` says that all the rest lies behind `Front` and `Back`, only `Horn` and `Foot` may look out; `check` measures
-what does not (`M017`). `openings 60mm` at its end if one is wider than 50 mm.
+what does not (`M017`), and whether plugs, buttons, lamps and the like have an opening (`M018`) except those behind `hides`: `skin Front Back shows Horn
+hides hub/led hub/usb.j`, in a device `hides led`. `openings 60mm` at its end if one is wider than 50 mm.
 
 The device is put by its name: `put Lamp` closed, or its pieces `Lamp.board`, `Lamp.base`, `Lamp.lid`, `Lamp.buttons`, in the axes of
 the board, z from its upper face: `put Foot at 20mm 15mm -11.6mm; put Lamp glued`. Only `solids` and `fab` go through this, with boxes for
@@ -734,7 +735,8 @@ inertia 1.2e-3kgm2 1.2e-3kgm2 2e-4kgm2`, about the centre, xx yy zz [xy xz yz].
 
 `solid`, `gear` and `assembly` may stand beside the `machine` or come with `use link/arm-mj5208`. `body Base` in a link names the solid or
 assembly that it is, `body Arm` in the machine the assembly of the whole, with all joints at 0. `nihilo solids` then writes `machine.step`
-and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019).
+and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019). For whoever draws a skin around it, `bones/` has the parts
+of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, boxes and openings.
 
 **Joints** make a tree of links; the one that no joint goes `to` stands still, z up.
 

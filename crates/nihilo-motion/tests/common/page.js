@@ -131,12 +131,34 @@ async function curves(page, job) {
   if (await page.locator("line.limit").count()) wrong(job.name, "keeps the limit");
 }
 
+/** A blue box inside a yellow cover: who looks inside sees both colours in the middle, who does not only the cover. */
+async function covered(browser, job) {
+  const page = await open(browser, job, { locale: "en-US" });
+  const button = page.getByRole("button", { name: "See inside" });
+  const look = () => page.evaluate(() => {
+    player.draw();
+    const { gl } = player.stage;
+    const one = new Uint8Array(4);
+    gl.readPixels(player.canvas.width >> 1, player.canvas.height >> 1, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, one);
+    return [...one];
+  });
+  const inside = await look();
+  if ((await button.getAttribute("aria-pressed")) !== "true" || !(inside[2] > 60 && inside[0] > 30)) wrong(job.name, "does not show what is inside:", inside);
+  await page.screenshot({ path: path.join(dir, `${job.name}.png`) });
+  await button.click();
+  const outside = await look();
+  if ((await button.getAttribute("aria-pressed")) !== "false" || outside[2] > 5 || outside[0] < 60) wrong(job.name, "shows more than the cover:", outside);
+  console.log(`${job.name}: inside ${inside}, outside ${outside}`);
+}
+
 (async () => {
   const browser = await chromium.launch({ args: GL });
   const blind = await chromium.launch({ args: ["--disable-3d-apis"] });
   await Promise.all(jobs.map(async (job) => {
+    if (job.name === "covered") return covered(browser, job);
     const page = await open(browser, job, { locale: "en-US" });
     const names = await page.locator("tbody th").allTextContents();
+    if (await page.getByRole("button", { name: "See inside" }).count()) wrong(job.name, "has nothing to look into, but offers it");
     if (names.some((n) => !job.links.includes(n)) || !names.length) wrong(job.name, "names", names);
     if ((await page.locator("h1").textContent()) !== job.title || (await page.title()) !== job.title.trim()) wrong(job.name, "has the title", await page.title());
     // Looked at from the front, x goes to the right, z up, and y away from who looks.
@@ -148,7 +170,7 @@ async function curves(page, job) {
     const far = await moments(page, job);
     const [looked, widest] = await pictures(page, job);
     console.log(`${job.name}: poses within ${far.toExponential(1)}, ${looked} pictures of links, boxes within ${widest.toFixed(2)} pixels`);
-    const button = page.locator(".bar button");
+    const button = page.locator(".bar button").first();
     if (!job.boxes.length) {
       if (!(await button.isDisabled())) wrong(job.name, "can be played without pictures");
       return;
@@ -184,7 +206,7 @@ async function curves(page, job) {
     if (await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)) wrong(job.name, "is too wide for a phone");
     const name = await phone.locator("tbody button").nth(1).boundingBox();
     if (name.height > 40) wrong(job.name, "breaks a short name on a phone");
-    if ((await phone.locator(".bar button").textContent()) !== "\u64ad\u653e") wrong(job.name, "speaks no Chinese");
+    if ((await phone.locator(".bar button").first().textContent()) !== "\u64ad\u653e") wrong(job.name, "speaks no Chinese");
     await phone.screenshot({ path: path.join(dir, `${job.name}-phone.png`), fullPage: true });
     const plain = await open(blind, { ...job, name: `${job.name}-blind` }, { locale: "en-US" });
     if (!(await plain.locator(".bar + p").textContent()).includes("cannot draw")) wrong(job.name, "does not say that it cannot draw");

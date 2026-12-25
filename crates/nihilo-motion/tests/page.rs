@@ -63,6 +63,35 @@ fn many() -> Bodies {
     read(&format!(r#"<mujoco model="many"><worldbody>{open}{}</worldbody></mujoco>"#, "</body>".repeat(10)))
 }
 
+/// A ball of many triangles with fewer: still closed, and nowhere further from the ball than a cell is wide.
+#[test]
+fn a_large_skin_is_thinned() {
+    let (rows, columns) = (400, 800);
+    let at = |r: usize, c: usize| {
+        let (up, round) = (std::f64::consts::PI * r as f64 / rows as f64, std::f64::consts::TAU * (c % columns) as f64 / columns as f64);
+        let (s, k) = up.sin_cos();
+        [50.0 * s * round.cos(), 50.0 * s * round.sin(), 50.0 * k]
+    };
+    let corners: Vec<V3> = (0..=rows).flat_map(|r| (0..columns).map(move |c| at(r, c))).collect();
+    let id = |r: usize, c: usize| (r * columns + c % columns) as u32;
+    let square = |r, c| [[id(r, c), id(r + 1, c), id(r + 1, c + 1)], [id(r, c), id(r + 1, c + 1), id(r, c + 1)]];
+    let triangles: Vec<[u32; 3]> = (0..rows).flat_map(|r| (0..columns).flat_map(move |c| square(r, c))).collect();
+    let (same, none) = Skin::thinned(&corners, &triangles, usize::MAX);
+    assert!(none == 0.0 && same == Skin::new(&corners, &triangles));
+    let (thin, cell) = Skin::thinned(&corners, &triangles, 20_000);
+    let count = thin.triangles.len() / 3;
+    assert!((8_000..=20_000).contains(&count) && cell > 0.0 && cell < 5.0, "{count} triangles, cells of {cell} mm");
+    let mut edges = std::collections::BTreeMap::<(u32, u32), i64>::new();
+    for t in thin.faces() {
+        for (a, b) in [(t[0], t[1]), (t[1], t[2]), (t[2], t[0])] {
+            *edges.entry((a.min(b), a.max(b))).or_default() += if a < b { 1 } else { -1 };
+        }
+    }
+    assert!(edges.values().all(|n| *n == 0), "it has a hole");
+    let far = thin.corners_mm().iter().map(|p| (dot(*p, *p).sqrt() - 50.0).abs()).fold(0.0, f64::max);
+    assert!(far < cell, "{far} mm away, cells of {cell} mm");
+}
+
 #[test]
 fn a_page_shows_the_film() {
     if !has_browser() {
@@ -111,7 +140,7 @@ fn a_page_shows_the_film() {
             let corners = [[0.0, 0.0, 0.0], [60.0, 0.0, 0.0], [0.0, 40.0, 0.0], [0.0, 0.0, 90.0]];
             film.shapes.push(Skin::new(&corners, &[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]));
             let pose = Pose { at: [0.01, 0.0, -0.02], turn: Turn::about([0.0, 0.0, 1.0], 0.5) };
-            film.dress(b.link("egg").unwrap(), vec![Worn { shape: 0, pose, colour: Some("#c04020".into()) }]);
+            film.dress(b.link("egg").unwrap(), vec![Worn { shape: 0, pose, colour: Some("#c04020".into()), cover: false }]);
         }
         let times: Vec<f64> = (0..=20).map(|i| -0.05 + 0.1053 * f64::from(i)).collect();
         let poses: Vec<Vec<Pose>> = times.iter().map(|&t| film.poses(t)).collect();
@@ -142,6 +171,32 @@ fn a_page_shows_the_film() {
     let empty = Film::new(&arm, 0.01, &[]);
     jobs.push(serde_json::json!({ "name": "empty", "title": "", "page": empty.page(""), "times": [0.0], "poses": [empty.poses(0.0)],
         "boxes": [], "curves": [], "links": arm.links.iter().map(|l| &l.name).collect::<Vec<_>>(), "exact": [] }));
+    let mut covered = Film::new(&arm, 0.01, &[arm.poses(&arm.at_start())]);
+    let boxed = |half: f64| {
+        let corner = |i: usize| [0, 1, 2].map(|a| if i >> a & 1 == 1 { half } else { -half });
+        let sides = [
+            [0, 2, 1],
+            [1, 2, 3],
+            [4, 5, 6],
+            [5, 7, 6],
+            [0, 1, 4],
+            [1, 5, 4],
+            [2, 6, 3],
+            [3, 6, 7],
+            [0, 4, 2],
+            [2, 4, 6],
+            [1, 3, 5],
+            [3, 7, 5],
+        ];
+        Skin::new(&(0..8).map(corner).collect::<Vec<_>>(), &sides)
+    };
+    covered.shapes = vec![boxed(300.0), boxed(200.0)];
+    for l in 0..arm.links.len() {
+        covered.dress(l, Vec::new());
+    }
+    let wears = |shape, colour: &str, cover| Worn { shape, pose: Pose::NONE, colour: Some(colour.into()), cover };
+    covered.dress(0, vec![wears(0, "#ffff00", true), wears(1, "#0000ff", false)]);
+    jobs.push(serde_json::json!({ "name": "covered", "page": covered.page("covered") }));
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("film-page");
     std::fs::create_dir_all(&dir).unwrap();
     let job = dir.join("job.json");

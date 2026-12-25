@@ -62,8 +62,14 @@ impl Rays {
             let size = sub(high, low);
             let axis = (0..3).max_by(|a, b| size[*a].total_cmp(&size[*b])).unwrap_or(0);
             let middle = |t: &usize| self.triangles[*t].iter().map(|p| p[axis]).sum::<f64>();
-            self.order[range.clone()].sort_by(|a, b| middle(a).total_cmp(&middle(b)).then(a.cmp(b)));
+            let compare = |a: &usize, b: &usize| middle(a).total_cmp(&middle(b)).then(a.cmp(b));
             let half = range.start + range.len() / 2;
+            if range.len() > 8 {
+                // Which come first is enough: their own halves sort them.
+                self.order[range.clone()].select_nth_unstable_by(half - range.start, compare);
+            } else {
+                self.order[range.clone()].sort_unstable_by(compare);
+            }
             let halves = [self.node(range.start..half), self.node(half..range.end)];
             self.nodes[me].next = Ok(halves);
         }

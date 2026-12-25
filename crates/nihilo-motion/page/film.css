@@ -9,6 +9,7 @@
 .film .bar { display: flex; gap: 12px; align-items: center; margin: 12px 0 4px; }
 .film .bar input { flex: 1; min-width: 0; accent-color: var(--accent); }
 .film button { min-width: 76px; padding: 6px 14px; border: 1px solid var(--line); border-radius: 8px; background: transparent; color: var(--ink); font: inherit; cursor: pointer; }
+.film button[aria-pressed="true"] { border-color: var(--accent); }
 .film button:disabled { color: var(--muted); cursor: default; }
 .film output, .film td { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .film p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }

@@ -39,8 +39,9 @@ fn printer(material: &str) -> Printer {
     }
 }
 
-/// The widest single line of a nozzle of 0.4 mm. An estimate: the guideline recommends, and names no least wall.
-const LEAST_PRINT_MM: f64 = 0.6;
+/// Of the wall that the guideline recommends for a size. An estimate: it names no least wall. 0.5 mm of 50 mm, one line of the usual
+/// nozzle, and 0.6 of 100.
+const LEAST_PRINT: f64 = 0.3;
 /// Not where two sides run together in an edge, as at the end of a feather: only between sides less than 3 degrees apart, and
 /// only if there is more of it than a printer rounds off.
 const PARALLEL: f64 = 0.9986;
@@ -124,15 +125,19 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
         let allowed = features.into_iter().filter_map(said).reduce(f64::min);
         allowed.is_some_and(|mm| thick > mm.max(least) - 2.0 * ERROR_MM)
     };
+    let recommended = between(printer(&spec.material).walls, sorted[0]);
     // What was made later is what left so little.
     let (mut thinnest, mut flimsy) = (None::<(f64, V, usize)>, 0.0);
+    // A sheet lies flat on the bed and may be one layer. What is thin in two directions stands somewhere.
+    let mut flat = None::<V>;
     for s in &spots {
         let Some((thick, triangle)) = wall(&rays, s) else { continue };
         let other = owners[triangle].1;
         if meant(thick, [s.feature, other]) {
             continue;
         }
-        if thick < LEAST_PRINT_MM - 2.0 * ERROR_MM && dot(rays.normal(triangle), s.out) < -PARALLEL {
+        let is_flimsy = thick < LEAST_PRINT * recommended - 2.0 * ERROR_MM && dot(rays.normal(triangle), s.out) < -PARALLEL;
+        if is_flimsy && dot(*flat.get_or_insert(s.out), s.out).abs() < PARALLEL {
             flimsy += s.area;
         }
         if thinnest.is_none_or(|t| thick < t.0) {
@@ -141,7 +146,7 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
     }
     if let Some((thick, at, feature)) = thinnest {
         let [good, least] = match spec.made {
-            Made::Printed => [between(printer(&spec.material).walls, sorted[0]), if flimsy > FLIMSY_MM2 { LEAST_PRINT_MM } else { 0.0 }],
+            Made::Printed => [recommended, if flimsy > FLIMSY_MM2 { LEAST_PRINT * recommended } else { 0.0 }],
             Made::Milled | Made::Sheet => least_wall(spec),
         };
         if thick < good - 2.0 * ERROR_MM {

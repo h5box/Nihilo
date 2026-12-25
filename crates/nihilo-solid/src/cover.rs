@@ -4,8 +4,9 @@
 //! that is wide enough for it. Where no point of it can get to is behind the skin.
 
 use crate::Mesh;
+use crate::grid::{FAR, Grid};
 use crate::making::spots;
-use crate::rays::{Rays, V, sub};
+use crate::rays::{V, sub};
 use nihilo_ir::math::Exact as _;
 use std::collections::VecDeque;
 
@@ -16,8 +17,6 @@ const CELL_MM: [f64; 2] = [0.4, 2.0];
 const SEEN_MM: f64 = 1.0;
 /// From one point of a part that is looked at to the next.
 const POINTS_MM: f64 = 2.0;
-/// No cell is this far from anything.
-const FAR: f32 = 1e12;
 
 /// How something sticks out.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -42,9 +41,7 @@ impl Out {
 }
 
 pub(crate) struct Cover {
-    low: V,
-    cell: f64,
-    count: [usize; 3],
+    grid: Grid,
     /// Half of the widest opening that nothing looks out of.
     radius: f64,
     /// From each cell to the nearest middle of the ball, in cells, squared.
@@ -60,29 +57,27 @@ impl Cover {
         let size = sub(high, low);
         let cell = (size.into_iter().fold(0.0, f64::max) / CELLS).clamp(CELL_MM[0], CELL_MM[1]);
         // The ball has to get around it.
-        let margin = radius + 3.0 * cell;
-        let count = size.map(|s| ((s + 2.0 * margin) / cell).ceil() as usize + 1);
-        let mut c = Cover { low: low.map(|v| v - margin), cell, count, radius, ball: Vec::new() };
-        let mut near = vec![FAR; count.iter().product()];
-        skins.iter().for_each(|m| c.fill(m, &mut near));
-        c.away(&mut near);
+        let grid = Grid::around((low, high), cell, radius + 3.0 * cell);
+        let mut near = vec![FAR; grid.len()];
+        skins.iter().for_each(|m| grid.fill(m, &mut near));
+        grid.away(&mut near);
         // Middles of the ball: as far from the skin as it is thick, and with a way to them from outside.
         let least = (radius / cell).powi_(2) as f32;
         let mut ball = vec![FAR; near.len()];
         let mut open = VecDeque::from([0]);
         ball[0] = 0.0;
         while let Some(i) = open.pop_front() {
-            let at = c.place(i);
+            let at = grid.place(i);
             for k in 0..3 {
                 for up in [false, true] {
                     let mut next = at;
                     match (up, next[k]) {
                         (false, 0) => continue,
-                        (true, n) if n + 1 == count[k] => continue,
+                        (true, n) if n + 1 == grid.count[k] => continue,
                         (true, _) => next[k] += 1,
                         (false, _) => next[k] -= 1,
                     }
-                    let j = c.index(next);
+                    let j = grid.index(next);
                     if ball[j] > 0.0 && near[j] >= least {
                         ball[j] = 0.0;
                         open.push_back(j);
@@ -90,94 +85,15 @@ impl Cover {
                 }
             }
         }
-        c.away(&mut ball);
-        c.ball = ball;
-        Some(c)
-    }
-
-    fn index(&self, [x, y, z]: [usize; 3]) -> usize {
-        (x * self.count[1] + y) * self.count[2] + z
-    }
-
-    fn place(&self, i: usize) -> [usize; 3] {
-        let [_, y, z] = self.count;
-        [i / z / y, i / z % y, i % z]
-    }
-
-    /// Marks the cells of a mesh, its surface and what is inside of it.
-    fn fill(&self, mesh: &Mesh, cells: &mut [f32]) {
-        let owners = vec![(0, 0); mesh.triangles.len()];
-        let mut mark = |p: V| {
-            let at = [0, 1, 2].map(|i| ((p[i] - self.low[i]) / self.cell).round().max(0.0) as usize);
-            if (0..3).all(|i| at[i] < self.count[i]) {
-                cells[self.index(at)] = 0.0;
-            }
-        };
-        mesh.triangles.iter().flatten().for_each(|i| mark(mesh.corners[*i as usize]));
-        spots(mesh, &owners, 0.5 * self.cell).iter().for_each(|s| mark(s.at));
-        let rays = Rays::new(mesh);
-        for x in 0..self.count[0] {
-            for y in 0..self.count[1] {
-                // Beside the middle of the cell, where edges of triangles are likely to be.
-                let from = [self.low[0] + (x as f64 + 0.0141) * self.cell, self.low[1] + (y as f64 + 0.0173) * self.cell, 0.0];
-                for run in rays.inside(from, 2) {
-                    let [a, b] = run.map(|z| (z - self.low[2]) / self.cell);
-                    for z in a.ceil().max(0.0) as usize..=(b.floor().max(0.0) as usize).min(self.count[2] - 1) {
-                        cells[self.index([x, y, z])] = 0.0;
-                    }
-                }
-            }
-        }
-    }
-
-    /// From cells that are 0 to the distance of every cell from the nearest of them, squared, after Felzenszwalb and Huttenlocher,
-    /// "Distance Transforms of Sampled Functions" (2012): one axis after the other, each line by itself.
-    fn away(&self, cells: &mut [f32]) {
-        let [x, y, z] = self.count;
-        for (count, step) in [(z, 1), (y, z), (x, y * z)] {
-            let mut line = vec![0.0f32; count];
-            let (mut low, mut from) = (vec![0usize; count], vec![0.0f64; count + 1]);
-            for first in (0..cells.len()).filter(|i| i / step % count == 0) {
-                for (i, v) in line.iter_mut().enumerate() {
-                    *v = cells[first + i * step];
-                }
-                if line.iter().all(|v| *v >= FAR) {
-                    continue;
-                }
-                // The parabolas that are lowest somewhere, and from where.
-                let mut last = None::<usize>;
-                for q in (0..count).filter(|q| line[*q] < FAR) {
-                    let height = |i: usize| f64::from(line[i]) + (i * i) as f64;
-                    let mut start = f64::NEG_INFINITY;
-                    while let Some(k) = last {
-                        start = (height(q) - height(low[k])) / (2.0 * (q - low[k]) as f64);
-                        if start > from[k] {
-                            break;
-                        }
-                        start = f64::NEG_INFINITY;
-                        last = k.checked_sub(1);
-                    }
-                    let k = last.map_or(0, |k| k + 1);
-                    (low[k], from[k]) = (q, start);
-                    last = Some(k);
-                }
-                let Some(last) = last else { continue };
-                let mut k = 0;
-                for q in 0..count {
-                    while k < last && from[k + 1] < q as f64 {
-                        k += 1;
-                    }
-                    let away = q as f64 - low[k] as f64;
-                    cells[first + q * step] = (away * away + f64::from(line[low[k]])) as f32;
-                }
-            }
-        }
+        grid.away(&mut ball);
+        Some(Cover { grid, radius, ball })
     }
 
     /// How far a point lies beyond the skin, 0 behind it. The ball ends at its radius.
     fn beyond(&self, p: V) -> f64 {
-        let at = [0, 1, 2].map(|i| (p[i] - self.low[i]) / self.cell);
-        if (0..3).any(|i| at[i] < 0.0 || at[i] >= (self.count[i] - 1) as f64) {
+        let g = &self.grid;
+        let at = [0, 1, 2].map(|i| (p[i] - g.low[i]) / g.cell);
+        if (0..3).any(|i| at[i] < 0.0 || at[i] >= (g.count[i] - 1) as f64) {
             return self.radius;
         }
         // Between the eight cells around it.
@@ -186,17 +102,17 @@ impl Cover {
             .map(|c| {
                 let bit = |i: usize| c >> i & 1;
                 let weight: f64 = (0..3).map(|i| if bit(i) == 1 { part[i] } else { 1.0 - part[i] }).product();
-                weight * f64::from(self.ball[self.index([0, 1, 2].map(|i| cell[i] + bit(i)))]).sqrt()
+                weight * f64::from(self.ball[g.index([0, 1, 2].map(|i| cell[i] + bit(i)))]).sqrt()
             })
             .sum();
-        (self.radius - away * self.cell).max(0.0)
+        (self.radius - away * g.cell).max(0.0)
     }
 
     pub fn out(&self, mesh: &Mesh) -> Option<Out> {
         let owners = vec![(0, 0); mesh.triangles.len()];
         let spots = spots(mesh, &owners, POINTS_MM);
         // A cell of the skin reaches half a cell beyond it, so what is found is rather too little than too much.
-        let least = SEEN_MM.max(self.cell);
+        let least = SEEN_MM.max(self.grid.cell);
         let (mut seen, mut all) = (0.0, 0.0);
         let mut worst: Option<(f64, V)> = None;
         let points = spots.iter().map(|s| (s.at, s.area)).chain(mesh.triangles.iter().flatten().map(|i| (mesh.corners[*i as usize], 0.0)));
@@ -210,7 +126,7 @@ impl Cover {
                 }
             }
         }
-        let or_more = |mm: f64| mm > self.radius - self.cell;
+        let or_more = |mm: f64| mm > self.radius - self.grid.cell;
         worst.map(|(mm, at_mm)| Out { mm, or_more: or_more(mm), at_mm, share: seen / f64::max(all, 1e-9) })
     }
 
@@ -250,7 +166,7 @@ mod tests {
         for p in [[31.5_f64, 10.0, 5.0], [35.0, 10.0, 5.0], [15.0, -7.0, 5.0], [33.0, 24.0, 5.0], [32.0, 22.0, 11.0], [10.0, 10.0, 22.0]] {
             let far: f64 = (0..3).map(|i| (p[i] - p[i].clamp(0.0, [30.0, 20.0, 10.0][i])).powi_(2)).sum::<f64>().sqrt();
             let mm = c.beyond(p);
-            assert!((mm - far).abs() < 1.8 * c.cell, "{p:?}: {mm} instead of {far}, cells of {}", c.cell);
+            assert!((mm - far).abs() < 1.8 * c.grid.cell, "{p:?}: {mm} instead of {far}, cells of {}", c.grid.cell);
         }
         assert_eq!(c.beyond([15.0, 10.0, 5.0]), 0.0);
         assert_eq!(c.beyond([500.0, 0.0, 0.0]), 20.0);
@@ -270,21 +186,5 @@ mod tests {
         assert!((3.9..5.6).contains(&out.mm) && !out.or_more && out.at_mm[0] == 45.0, "{out:?}");
         let same = Cover::new(&skins, 50.0).unwrap().out(&through.placed(&Pose::default())).unwrap();
         assert_eq!(out, same);
-    }
-
-    #[test]
-    fn the_way_of_a_line_is_found_like_by_trying_all() {
-        let c = Cover { low: [0.0; 3], cell: 1.0, count: [7, 9, 11], radius: 1.0, ball: Vec::new() };
-        let marks: Vec<usize> = (0..693).filter(|i| i * 7919 % 97 == 3).collect();
-        let mut cells = vec![FAR; 693];
-        marks.iter().for_each(|i| cells[*i] = 0.0);
-        c.away(&mut cells);
-        for (i, v) in cells.iter().enumerate() {
-            let near = marks.iter().map(|m| {
-                let (a, b) = (c.place(i), c.place(*m));
-                (0..3).map(|k| (a[k] as f64 - b[k] as f64).powi_(2)).sum::<f64>()
-            });
-            assert_eq!(f64::from(*v), near.fold(f64::INFINITY, f64::min));
-        }
     }
 }

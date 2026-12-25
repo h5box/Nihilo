@@ -1,6 +1,6 @@
 //! `assembly Drive { .. }`: solids and bought parts, in the order in which somebody puts them together.
 
-use crate::parser::{Arg, Node, StmtKind, Word};
+use crate::parser::{Arg, Node, StmtKind, Value, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, axis, path, point};
 use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step};
@@ -244,37 +244,50 @@ impl<'a> Reader<'a> {
         Ok(put)
     }
 
-    /// `skin Front Back shows Horn Foot openings 60mm`
+    /// `skin Front Back shows Horn Foot hides hub/led openings 60mm`
     fn skin(&mut self, n: &Node, span: &Span) -> Read<()> {
         if self.out.skin.is_some() {
             return Err(Diag::error("E041", "`skin` is given twice").at(span).help("name all of them in one: `skin Front Back`"));
         }
+        let example = "for example `skin Front Back shows Horn hides hub/led`";
         let mut a = Args::new(n);
-        let mut skin = Skin { of: Vec::new(), shows: Vec::new(), openings_mm: OPENINGS_MM, span: Some(span.clone()) };
-        let mut shown = false;
-        while let Some(at) = a.peek() {
+        let (mut names, mut openings_mm) = ([const { Vec::new() }; 3], OPENINGS_MM);
+        // What the names are that come now: the skins, what may be seen, and what nobody needs.
+        let mut now = 0;
+        while a.peek().is_some() {
             if a.eat("openings") {
-                skin.openings_mm = a.size()?;
+                openings_mm = a.size()?;
                 break;
             }
-            if !shown && a.eat("shows") {
-                shown = true;
+            let word = ["shows", "hides"].iter().position(|w| a.eat(w)).map_or(0, |i| i + 1);
+            if word > 0 {
+                if names[now].is_empty() || !names[word].is_empty() {
+                    return Err(Diag::error("E022", "`skin` names nothing before this, or this for the second time")
+                        .at(span)
+                        .help(example));
+                }
+                now = word;
                 continue;
             }
-            let at = a.next("what was put").unwrap_or(at);
-            let name =
-                path(at).ok_or_else(|| wrong(at, "the name of what was put before").help("for example `skin Front Back shows Horn`"))?;
-            let (_, _, rest) = self.follow(at, &name)?;
-            if let Some(more) = rest.first() {
+            let at = a.next("what was put")?;
+            let mut name = path(at).ok_or_else(|| wrong(at, "a name").help(example))?;
+            if now == 2 {
+                if a.peek().is_some_and(|x| matches!(x.value, Value::Sym("/"))) {
+                    a.next("a dash")?;
+                    let part = a.next("a part of the board")?;
+                    name = format!("{name}/{}", path(part).ok_or_else(|| wrong(part, "a part of the board").help(example))?);
+                }
+            } else if let Some(more) = self.follow(at, &name)?.2.first() {
                 return Err(Diag::error("E021", format!("{more} is inside of a solid, and all of it is skin or not")).at(&at.span));
             }
-            if shown { skin.shows.push(name) } else { skin.of.push(name) }
+            names[now].push(name);
         }
         a.done()?;
-        if skin.of.is_empty() || (shown && skin.shows.is_empty()) {
-            return Err(Diag::error("E022", "`skin` names nothing").at(span).help("for example `skin Front Back shows Horn`"));
+        if names[now].is_empty() {
+            return Err(Diag::error("E022", "`skin` names nothing").at(span).help(example));
         }
-        self.out.skin = Some(skin);
+        let [of, shows, hides] = names;
+        self.out.skin = Some(Skin { of, shows, hides, openings_mm, span: Some(span.clone()) });
         Ok(())
     }
 

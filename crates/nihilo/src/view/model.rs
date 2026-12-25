@@ -75,6 +75,8 @@ pub enum Kind {
 pub struct Around {
     pub mesh: Mesh,
     pub metal: bool,
+    /// Its name, if it has more triangles than these.
+    pub coarse: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]

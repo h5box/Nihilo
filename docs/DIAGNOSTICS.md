@@ -1967,7 +1967,7 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1). A print below 0.6 mm, one line of the usual nozzle, is an error as well (an estimate:
+  error below 0.5), for milled plastic 1.5 mm (below 1). A print with less than three tenths of that is an error as well unless it is one flat sheet (an estimate:
   no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
@@ -2071,11 +2071,23 @@ finish, for which STL is the way. A solid of triangles is not written as STEP. A
 
 `skin Front Back shows Horn` in an `assembly` says that all the rest lies behind `Front` and `Back`, except `Horn`. The finding has the
 part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Boards that a `machine` mounts on
-a link with such a body are looked at too, as bare plates.
+a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
+somebody presses, sees or plugs in may look out.
 
 Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
 computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in
 the wall says `M009`. Screws and cables are not looked at.
+
+### M018 - Something needs an opening in the skin
+
+Behind the skin of an assembly is a plug, a button, a window, a lamp, a sensor for air or something that sounds, and on the straight way out from it stands
+the skin or something else. The finding has the size of the opening that its package asks for, where it begins and where it goes. `nihilo solids` writes
+`ASSEMBLY-openings.stl` with all of these ways as closed bodies: subtract it from the skin in the program that drew it. Of a lamp's opening
+80 % have to be free, of one for air or sound, which may be a pattern of holes, 20 % (both are estimates), of the others all.
+
+Sockets of the cables of a `machine` need none. What else nobody needs from outside stands behind `hides`: `skin Front Back hides hub/led hub/log`, or a
+whole board, `hides hub`. As a warning: the source of the board does not say where the part stands, so its opening can be drawn nowhere. Not looked
+at: whether a finger or a plug gets as deep as the part lies.
 
 ### P001 - Too hot
 

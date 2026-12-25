@@ -5,6 +5,7 @@
 mod add;
 mod assumed;
 mod board_picture;
+mod bones;
 mod card;
 mod check;
 mod compare;
@@ -26,6 +27,7 @@ mod known;
 mod live;
 pub mod mcp;
 mod motion;
+mod openings;
 mod outside;
 mod package;
 mod parts;

@@ -165,3 +165,16 @@ fn a_hole_that_ends_before_a_post() {
     let all = found(&under);
     assert!(all.len() == 1 && all[0].1.contains("begins below 11.3 mm") && all[0].1.contains("post"), "{all:#?}");
 }
+
+/// One layer on the bed is a sheet. Walls of one line in two directions are nothing.
+#[test]
+fn a_sheet_may_be_thinner_than_a_shell() {
+    let sheet = from("PETG", Made::Printed).add("s", cuboid(60.0, 50.0, 0.2), &[ORIGIN]);
+    one(&sheet, Severity::Warning, "Part/s", "a wall of 0.20 mm");
+    let shell = |wall: f64| {
+        let room = cuboid(60.0 - 2.0 * wall, 50.0 - 2.0 * wall, 30.0);
+        from("PETG", Made::Printed).add("block", cuboid(60.0, 50.0, 30.0), &[ORIGIN]).cut("room", room, &[Pose::at(wall, wall, 2.0)])
+    };
+    one(&shell(0.4), Severity::Error, "Part/room", "a wall of 0.40 mm");
+    one(&shell(0.7), Severity::Warning, "Part/room", "a wall of 0.70 mm");
+}

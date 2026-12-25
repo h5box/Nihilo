@@ -28,6 +28,9 @@ pub struct Skin {
     pub of: Vec<String>,
     /// May look out of it.
     pub shows: Vec<String>,
+    /// Boards and parts of boards that nobody has to get at from outside: `hub`, `hub/usb`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hides: Vec<String>,
     /// What is behind an opening as wide as this still counts as inside.
     pub openings_mm: f64,
     pub span: Option<Span>,

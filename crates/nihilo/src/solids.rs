@@ -2,7 +2,7 @@
 
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
-use crate::{Context, Done, Outcome, frame, pieces};
+use crate::{Context, Done, Outcome, bones, frame, openings, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
@@ -10,7 +10,7 @@ use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec, Work};
 use nihilo_ir::{Design, Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Found, MachineProject, Project, compile_machine};
-use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
+use nihilo_solid::{Assembled, Holds, Mass, Mesh, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -473,7 +473,9 @@ impl Written {
     }
 
     fn put(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Diag> {
-        nihilo_lang::replace_file(&self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
+        let path = self.dir.join(name);
+        path.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| self.failed(&e))?;
+        nihilo_lang::replace_file(&path, bytes).map_err(|e| self.failed(&e))?;
         self.names.push(format!("build/solids/{name}"));
         Ok(())
     }
@@ -509,6 +511,12 @@ fn of_machine(project: &MachineProject) -> Done {
     let mut text = frame::told(bodies, &frame);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
+        for (name, bytes) in bones::files(&frame, m)? {
+            out.put(&name, bytes)?;
+        }
+        for (a, behind) in frame.openings(m).iter().filter(|(_, b)| !b.cut.triangles.is_empty()) {
+            out.put(&openings::file(a), behind.cut.stl(&a.name))?;
+        }
         let (found, skipped) = crate::hits::ranges(m, Some(bodies));
         diags.extend(found);
         text += &skipped;
@@ -547,6 +555,7 @@ impl Solids {
         diags.extend(wrong);
         let mut reach = Vec::new();
         let mut guessed = None;
+        let mut cuts: Vec<(String, Mesh)> = Vec::new();
         if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
             // As `fab` lays it out unless it is told otherwise.
             let shown = currents_of(&project);
@@ -565,12 +574,16 @@ impl Solids {
                     reach = there.reach();
                     let said = Diags(diags.0.clone());
                     together = pieces::finished(&compiled.assemblies, &all, there, &said, &mut diags);
+                    cuts = pieces::openings_of(&together, &there).into_iter().map(|(a, b)| (openings::file(a), b.cut)).collect();
                 }
                 Err(e) => diags.extend(e),
             }
         }
         for a in &together {
             out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+        }
+        for (name, cut) in cuts.iter().filter(|c| !c.1.triangles.is_empty()) {
+            out.put(name, cut.stl(name))?;
         }
         let written = out.names;
         let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);

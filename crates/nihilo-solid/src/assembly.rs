@@ -35,9 +35,19 @@ pub struct Assembled {
     pub within: Vec<String>,
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
-    /// The room behind its skin, if it says which of its parts are that.
-    covers: Option<Arc<Cover>>,
+    /// Its skin and the room behind it, if it says which of its parts are that.
+    covers: Option<Arc<(Skin, Cover)>>,
     bodies: Vec<Body>,
+}
+
+/// See [`Assembled::before`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Before<'a> {
+    /// The nearest.
+    pub name: &'a str,
+    pub first_mm: f64,
+    /// Where the farthest ends.
+    pub last_mm: f64,
 }
 
 /// See [`Assembled::first`].
@@ -178,14 +188,39 @@ impl Assembled {
         self.bodies.iter().map(|b| (b.low, b.high)).reduce(join)
     }
 
-    pub fn has_skin(&self) -> bool {
-        self.covers.is_some()
+    pub fn skin(&self) -> Option<&Skin> {
+        self.covers.as_ref().map(|c| &c.0)
+    }
+
+    /// Which of the solids stand where, except the skin.
+    pub fn behind_skin(&self) -> Vec<(usize, Pose)> {
+        let skin = self.skin().map_or(&[][..], |s| &s.of);
+        self.bodies.iter().filter(|b| !b.is(skin)).filter_map(|b| Some((b.solid?, b.pose))).collect()
+    }
+
+    /// What stands on each of the lines from some points.
+    pub fn before(&self, points: &[V], way: V) -> Vec<Option<Before<'_>>> {
+        let bodies: Vec<&Body> = self.bodies.iter().filter(|b| !b.own).collect();
+        let on = |from: &V| {
+            let mut out: Option<Before> = None;
+            for b in &bodies {
+                for [start, end] in b.through_all(*from, way).into_iter().filter(|r| r[1] > TOUCH_MM) {
+                    let start = start.max(0.0);
+                    let last = out.map_or(end, |o| o.last_mm.max(end));
+                    let nearer = out.filter(|o| o.first_mm <= start);
+                    let (name, first_mm) = nearer.map_or((&*b.path, start), |o| (o.name, o.first_mm));
+                    out = Some(Before { name, first_mm, last_mm: last });
+                }
+            }
+            out
+        };
+        points.iter().map(on).collect()
     }
 
     /// How far something that is not in the assembly sticks out of its skin, and how to say that it may. None if it does not, or if
     /// there is no skin.
     pub fn sticks_out(&self, mesh: &Mesh) -> Option<Out> {
-        self.covers.as_ref()?.out(mesh)
+        self.covers.as_ref()?.1.out(mesh)
     }
 
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
@@ -335,6 +370,12 @@ impl Body {
             pose.direction(axis)
         });
         Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false }
+    }
+
+    /// Whether one of these names means it, or something that it is in.
+    fn is(&self, names: &[String]) -> bool {
+        let of = |n: &String| self.path.strip_prefix(n.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+        names.iter().any(of)
     }
 
     /// Where the line from a point outside of it runs inside.
@@ -663,17 +704,13 @@ impl Site<'_> {
     }
 
     /// What sticks out of the skin although nobody says that it may, as `M017`.
-    fn covered(&mut self, skin: &Skin) -> Option<Arc<Cover>> {
-        let is = |b: &Body, names: &[String]| {
-            let of = |n: &String| b.path.strip_prefix(n.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
-            names.iter().any(of)
-        };
+    fn covered(&mut self, skin: &Skin) -> Option<Arc<(Skin, Cover)>> {
         let mesh = |b: &Body| Mesh { corners: b.shape.corners.clone(), triangles: b.shape.triangles.clone() }.placed(&b.pose);
-        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| is(b, &skin.of)).map(mesh).collect();
+        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(mesh).collect();
         let cover = Cover::new(&skins, skin.openings_mm)?;
         // Of the places of one part the worst; a screw is meant to be seen from where its key comes.
         let mut worst: Vec<(&str, Out)> = Vec::new();
-        for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !is(b, &skin.of) && !is(b, &skin.shows)) {
+        for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows)) {
             let Some(out) = cover.out(&mesh(b)) else { continue };
             match worst.iter_mut().find(|w| w.0 == b.path) {
                 Some(w) if w.1.mm < out.mm => w.1 = out,
@@ -686,7 +723,7 @@ impl Site<'_> {
             let name = path.split('.').next().unwrap_or(path);
             self.diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
         }
-        Some(Arc::new(cover))
+        Some(Arc::new((skin.clone(), cover)))
     }
 
     /// Of all together, about their common centre.
