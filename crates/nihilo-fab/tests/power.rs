@@ -180,7 +180,8 @@ fn a_small_plug_takes_a_small_current() {
     assert!(hot(Some(2.0)) < hot(None), "{} {}", hot(Some(2.0)), hot(None));
 }
 
-/// What is plugged in from outside has no pads, though it takes the current in the end.
+/// What is plugged in from outside has no pads, though it takes the current in the end: the board is
+/// the same with it and without it, and so is what is said about its copper.
 #[test]
 fn what_is_plugged_in_has_no_copper() {
     let bare = bridge(2, 1, 3.0, false);
