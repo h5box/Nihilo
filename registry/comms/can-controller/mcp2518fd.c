@@ -43,7 +43,7 @@ enum { SCLKDIV = 0x10, LPMEN = 8, OSCDIS = 4, PLLEN = 1, XSTBYEN = 0x40 };
 #define NACKERR 0x00040000u
 #define NBIT1ERR 0x00020000u
 
-enum { CLOCKED, CHANGED, LOOPED, REJOINED, PAUSED, TURNED, MISSED, EVENT_COUNT };
+enum { CLOCKED, LOCKED, CHANGED, LOOPED, REJOINED, PAUSED, TURNED, MISSED, EVENT_COUNT };
 
 typedef struct fifo {
     uint32_t con;
@@ -73,9 +73,9 @@ typedef struct chip {
     uint8_t slot, tries;
     uint8_t stale;   /* frames on the wire from before a reset */
     bool fed;        /* a clock comes in at OSC1 */
-    bool ready, off; /* the clock runs; bus off */
+    bool ready, locked, off; /* the clock runs; 10x PLL is locked; bus off */
     bool noted;      /* that it went off */
-    bool told_clock, told_speed, told_left, told_stamp;
+    bool told_clock, told_speed, told_left, told_stamp, told_ram;
     /* a transfer */
     uint8_t command, in, out, bits;
     uint8_t word[4];
@@ -87,7 +87,11 @@ static void send(nh_part *p, chip *c);
 /* ------------------------------------------------------------------- time */
 
 static double source(const chip *c) {
-    return c->ready ? c->hertz * (c->osc & PLLEN ? 10 : 1) : 0;
+    if (!c->ready)
+        return 0;
+    if (c->osc & PLLEN)
+        return c->locked ? c->hertz * 10 : 0;
+    return c->hertz;
 }
 static double system_clock(const chip *c) {
     return source(c) / (c->osc & SCLKDIV ? 2 : 1);
@@ -357,7 +361,8 @@ static void enter(nh_part *p, chip *c, uint8_t mode) {
     if (mode == SLEEP) {
         c->osc |= OSCDIS;
         c->ready = false;
-        c->due[CLOCKED] = NH_NEVER;
+        c->locked = false;
+        c->due[CLOCKED] = c->due[LOCKED] = NH_NEVER;
     }
     if ((before == SLEEP ? CONFIG : before) != (mode == SLEEP ? CONFIG : mode))
         c->flags |= MOD;
@@ -396,9 +401,18 @@ static void request(nh_part *p, chip *c) {
     settle(p, c);
 }
 
+static void start_pll(nh_part *p, chip *c) {
+    c->locked = false;
+    c->due[LOCKED] = NH_NEVER;
+    /* DS20006027B Table 7-3 p. 79 gives TOSCSTAB <= 3 ms to final frequency and no shorter lock time for the PLL alone. */
+    if (c->ready && (c->osc & PLLEN))
+        at(p, c, LOCKED, 3 * NH_MS);
+}
+
 static void start_clock(nh_part *p, chip *c, bool crystal) {
     c->ready = false;
-    c->due[CLOCKED] = NH_NEVER;
+    c->locked = false;
+    c->due[CLOCKED] = c->due[LOCKED] = NH_NEVER;
     /* The longest time of a crystal; no typical one is given. */
     if (c->hertz > 0)
         at(p, c, CLOCKED, crystal ? 3 * NH_MS : 1);
@@ -413,6 +427,7 @@ static void defaults(chip *c) {
     c->tbc = c->tscon = c->enable = c->diag0 = c->diag1 = 0;
     c->trec = 0x200000;
     c->osc = 0x60;
+    c->locked = false;
     c->iocon = 0x03000003;
     c->crc = c->ecccon = 0;
     c->flags = 0;
@@ -782,7 +797,7 @@ static uint32_t read_register(nh_part *p, const chip *c, uint16_t a) {
     case TEFUA:
         return c->f[EVENTS].start + (uint32_t)c->f[EVENTS].tail * c->f[EVENTS].size;
     case OSC:
-        return c->osc | (c->ready ? 0x400u : 0) | (c->ready && c->osc & PLLEN ? 0x100u : 0) |
+        return c->osc | (c->ready ? 0x400u : 0) | (c->locked ? 0x100u : 0) |
                (c->osc & SCLKDIV ? 0x1000u : 0);
     case IOCON:
         return c->iocon | (nh_level(p, PIN_INT1) ? 0x20000u : 0) | (nh_level(p, PIN_INT0) ? 0x10000u : 0);
@@ -927,7 +942,7 @@ static void write_byte(nh_part *p, chip *c, uint16_t address, uint8_t byte) {
         if (k == 0)
             c->f[EVENTS].flags &= byte;
         break;
-    case OSC:
+    case OSC: {
         if (k)
             break;
         change(&c->osc, 0x60 | LPMEN, v);
@@ -937,10 +952,14 @@ static void write_byte(nh_part *p, chip *c, uint16_t address, uint8_t byte) {
             break;
         }
         stop_counting(p, c);
+        uint32_t before_pll = c->osc & PLLEN;
         change(&c->osc, fixed & (SCLKDIV | PLLEN), v);
+        if ((c->osc & PLLEN) != before_pll)
+            start_pll(p, c);
         count_on(p, c);
         feed(p, c);
         break;
+    }
     case IOCON:
         change(&c->iocon, sel & 0x73000343u, v);
         if (c->iocon & (SOF | TXCANOD))
@@ -981,6 +1000,14 @@ static uint8_t head_length(const chip *c) {
 static uint8_t fetch(nh_part *p, chip *c) {
     uint16_t a = c->address;
     c->address = follower(a);
+    if (in_ram(a) && system_clock(c) <= 0) {
+        if (!c->told_ram) {
+            c->told_ram = true;
+            nh_fault(p, "RAM read before the system clock is ready (wait for OSCRDY%s)",
+                     c->osc & PLLEN ? " and PLLRDY" : "");
+        }
+        return 0;
+    }
     uint32_t w = in_ram(a) ? c->ram[(a - RAM) / 4] : read_register(p, c, a & 0xffc);
     return (uint8_t)(w >> (8 * (a & 3)));
 }
@@ -992,6 +1019,14 @@ static void put(nh_part *p, chip *c, uint8_t v) {
         if ((a & 0xffc) == IOCON && a != c->begun)
             nh_fault(p, "IOCON has to be written byte by byte, each with a WRITE of its own");
         write_byte(p, c, a, v);
+        return;
+    }
+    if (system_clock(c) <= 0) {
+        if (!c->told_ram) {
+            c->told_ram = true;
+            nh_fault(p, "RAM written before the system clock is ready (wait for OSCRDY%s)",
+                     c->osc & PLLEN ? " and PLLRDY" : "");
+        }
         return;
     }
     c->word[a & 3] = v;
@@ -1191,6 +1226,16 @@ static void wake(nh_part *p, void *state) {
         case CLOCKED:
             stop_counting(p, c);
             c->ready = true;
+            if (c->osc & PLLEN)
+                start_pll(p, c);
+            count_on(p, c);
+            feed(p, c);
+            settle(p, c);
+            listen(p, c);
+            break;
+        case LOCKED:
+            stop_counting(p, c);
+            c->locked = true;
             count_on(p, c);
             feed(p, c);
             settle(p, c);
@@ -1237,7 +1282,7 @@ static void power(nh_part *p, void *state, bool on) {
     memset(c, 0, sizeof *c);
     if (!on)
         return;
-    c->due[CLOCKED] = c->due[MISSED] = NH_NEVER;
+    c->due[CLOCKED] = c->due[LOCKED] = c->due[MISSED] = NH_NEVER;
     c->sending = NONE;
     c->hertz = nh_param(p, PARAM_CRYSTAL);
     nh_drive(p, PIN_TXCAN, NH_HIGH);
