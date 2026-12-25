@@ -341,15 +341,8 @@ impl<'d> Plan<'d> {
     fn behaviour_supply(&self, part: PartId) -> Option<usize> {
         self.design.def(part).behavior.as_ref()?.supply
     }
-    /// Where the current of a part with a model enters it: at the supply that starts and stops the model,
-    /// or at the only one it has if it is there without a supply too, as a motor is.
     fn fed_at(&self, part: PartId) -> Option<usize> {
-        let def = self.design.def(part);
-        def.behavior.as_ref()?;
-        self.behaviour_supply(part).or_else(|| {
-            let mut fed = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::PowerIn);
-            fed.next().filter(|_| fed.next().is_none())
-        })
+        super::fed_at(self.design, part)
     }
     /// Current into this end of an element enters its part at the supply pin.
     pub fn is_supply_terminal(&self, e: &PlacedElement, terminal: usize) -> bool {

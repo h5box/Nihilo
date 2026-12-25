@@ -992,8 +992,10 @@ controller; or the rate is above what a transceiver bears; or the frames are lon
 The scenario promises something the simulated device did not do. The message has what
 was seen instead. Look at the nets involved (`nihilo sim NAME --wave NET`) and at what the
 device says on its console. What parts, and the world around the device, remarked in this
-scenario stands with the first expectation it broke, and often is the reason. Change the
-expectation only when it is wrong, and say so.
+scenario stands with the first expectation it broke, and often is the reason: three remarks, first those of parts
+that are wired to what the expectation is about, and of each part one before any has a second. A controller remarks
+that its serial input listens with another baud rate than the one that comes, and that a pin it converts has more
+volts than its converter can tell. Change the expectation only when it is wrong, and say so.
 
 When the firmware has driven pins high to which nothing is connected, the first broken promise of a run names them:
 the wire is missing, or the program uses another pin than the device.
@@ -1026,6 +1028,8 @@ ground of the device: a chip that guards a cell stands on the cell's minus.
 ### S004 - More supply current than allowed
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.
+`nihilo sim NAME --who NET` lists who takes how much from a net and who gives it, over the scenario and over its last
+second, when a device that sleeps is asleep: the most first, resistors that somebody forgot among them.
 
 ### S005 - The stack runs into the data
 
@@ -1104,8 +1108,8 @@ be driven low, or not be wired.
 
 ### S018 - Nothing ends what a hung program goes on doing
 
-The device moves something, works a relay, or switches half an ampere and more through a transistor that the firmware
-steers, and in no scenario a watchdog ran: neither one of the controller nor a chip with a pin `WDI`. A program that hangs, by a
+The device moves something, works a relay, or switches through a transistor that the firmware steers half an ampere and
+more, or 10 mA if a diode leads from the transistor to the supply: that is there for a coil, and a valve or a lock counts by what it lets pass, and in no scenario a watchdog ran: neither one of the controller nor a chip with a pin `WDI`. A program that hangs, by a
 mistake or by a spark, leaves the motor running and the heater on until somebody pulls the plug. Start the watchdog
 when the program has started, and feed it at one place in the main loop, not in an interrupt: that goes on when the loop
 hangs. This is a note; a relay on a module or a transistor behind another one is not recognised.

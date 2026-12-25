@@ -29,7 +29,7 @@ into the files a factory needs to build it. There is nothing to draw.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
-   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened.
+   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened, `--who V3V3` who takes the current.
 6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
    that no other beats.
 7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,

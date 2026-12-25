@@ -64,6 +64,10 @@ pub struct NodeReport {
     /// or all together took clearly more than over the whole scenario: what flows at one time.
     #[serde(default)]
     pub busy: Vec<Vec<f64>>,
+    /// The averages over the end of the scenario, when a device that sleeps has come to rest. Not there if nobody
+    /// looked for it.
+    #[serde(default)]
+    pub end: Option<End>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
     /// Pins of controllers which the firmware has driven high and to which nothing is connected.
@@ -78,6 +82,16 @@ pub struct NodeReport {
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct End {
+    /// How long it is.
+    pub seconds: f64,
+    /// Per part, as [`PartStress::avg_amps`].
+    pub amps: Vec<f64>,
+    /// Per net.
+    pub volts: Vec<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

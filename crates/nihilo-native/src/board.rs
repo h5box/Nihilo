@@ -244,7 +244,7 @@ impl<'a> Tables<'a> {
             let level = |t: Option<Threshold>, ratio| t.unwrap_or(Threshold { ratio, offset: 0.0 });
             let (up, down) = (level(def.vih, 0.7), level(def.vil, 0.3));
             self.pins.push(format!(
-                "{{{id}, {net}, {}, {open_drain}, {sends}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}}}",
+                "{{{id}, {net}, {}, {open_drain}, {sends}, {}, {ideal:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {:?}, {}}}",
                 def.kind.has_input(),
                 supply.map_or("-1".into(), |n| n.to_string()),
                 siemens(sends, def.drive_ohms, DRIVE_OHMS),
@@ -253,7 +253,8 @@ impl<'a> Tables<'a> {
                 up.ratio,
                 up.offset,
                 down.ratio,
-                down.offset
+                down.offset,
+                quoted(&def.name)
             ));
         }
     }

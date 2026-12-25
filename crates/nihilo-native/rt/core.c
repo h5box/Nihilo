@@ -1377,10 +1377,10 @@ void nh_radio(nh_part *p, const void *bytes, size_t length) {
     nh_story_next(d);
 }
 
-static void say(nh_part *p, bool fault, const char *format, va_list list) {
+static void say(nh_part *p, bool fault, bool once, const char *format, va_list list) {
     char text[500];
-    nh_device *d = nh_acting(p, fault ? "nh_fault" : "nh_note");
-    if (fault && !nh_first_time(d, p->index, format)) {
+    nh_device *d = nh_acting(p, fault ? "nh_fault" : once ? "nh_note_once" : "nh_note");
+    if (once && !nh_first_time(d, p->index, format)) {
         return;
     }
     vsnprintf(text, sizeof text, format, list);
@@ -1390,13 +1390,20 @@ static void say(nh_part *p, bool fault, const char *format, va_list list) {
 void nh_note(nh_part *p, const char *format, ...) {
     va_list list;
     va_start(list, format);
-    say(p, false, format, list);
+    say(p, false, false, format, list);
+    va_end(list);
+}
+
+void nh_note_once(nh_part *p, const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+    say(p, false, true, format, list);
     va_end(list);
 }
 
 void nh_fault(nh_part *p, const char *format, ...) {
     va_list list;
     va_start(list, format);
-    say(p, true, format, list);
+    say(p, true, true, format, list);
     va_end(list);
 }

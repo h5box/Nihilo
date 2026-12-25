@@ -3,7 +3,7 @@
 mod cli;
 
 use cli::{Dir, codes, nihilo, nihilo_with};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
 #[test]
@@ -864,6 +864,73 @@ scenario held for 3s {
         };
         assert!(at(1.0) < 0.01 && (3.29..3.31).contains(&at(1.21)) && (3.29..3.31).contains(&at(2.0)), "{exact:?}: {table}");
         assert_eq!(points.last().unwrap().0, 3.0);
+    }
+}
+
+/// 5 V, a key with 10 kohm that is held for 1.2 s of 3 s, 47 kohm that somebody forgot, and a regulator with 47 kohm.
+/// Currents by Ohm's law.
+#[test]
+fn who_takes_the_current() {
+    let dir = Dir::new("who");
+    let device = "\
+use passive, switch/ts1187a, power/ap2112k, world/bench-supply
+device Rests {
+    net V 5V
+    net OUT 3.3V
+    net KEY
+    net GND ground
+    V -- up: Res(10k) -- KEY
+    KEY -- sw: Button -- GND
+    V -- forgotten: Res(47k) -- GND
+    V -- c: Cap(1uF) -- GND
+    reg: Ap2112k33
+    reg.VIN -- V
+    reg.EN -- V
+    reg.GND -- GND
+    reg.VOUT -- OUT
+    OUT -- load: Res(47k) -- GND
+    OUT -- co: Cap(1uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario held for 3s {
+    set s.volts 5V
+    press sw for 1.2s
+}
+";
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"rests\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    std::fs::write(dir.0.join("hw/main.nhl"), device).unwrap();
+    // The second time from what was kept.
+    for _ in 0..2 {
+        let found = nihilo(&dir.0, &["sim", "held", "--who", "V", "--who", "OUT"]);
+        assert_eq!(found["ok"], true, "{found:#}");
+        let who = found["result"]["who"].as_array().unwrap();
+        println!("{}\n{who:#?}", found["text"].as_str().unwrap_or_default());
+        assert_eq!((who.len(), &who[0]["net"], &who[1]["net"], &who[0]["end_seconds"]), (2, &json!("V"), &json!("OUT"), &json!(1.0)));
+        let share = |net: usize, part: &str| {
+            let shares = who[net]["shares"].as_array().unwrap();
+            let s = shares.iter().find(|s| s["part"] == part).unwrap_or_else(|| panic!("no {part}: {who:#?}"));
+            (s["way"].as_str().unwrap().to_string(), s["amps"].as_f64().unwrap() * 1e6, s["at_end"].as_f64().unwrap() * 1e6)
+        };
+        let near = |(way, amps, end): (String, f64, f64), wanted: (&str, f64, f64)| {
+            assert_eq!(way, wanted.0);
+            assert!((amps - wanted.1).abs() < 1.0 && (end - wanted.2).abs() < 1.0, "{amps} {end}, not {wanted:?}");
+        };
+        near(share(0, "forgotten"), ("takes", 106.4, 106.4));
+        near(share(0, "up"), ("takes", 200.0, 0.0));
+        near(share(1, "load"), ("takes", 70.2, 70.2));
+        // 55 uA of its own (datasheet) and what it hands on.
+        assert!((share(0, "reg").2 - 125.2).abs() < 1.0, "{who:#?}");
+        assert_eq!(who[1]["uncounted"], json!(["reg"]));
+        // The supply gives all of it, and 1.7 uA more: 5 V at the 3 Mohm inside EN, which is not the current that the
+        // regulator is counted by.
+        assert!((share(0, "s").2 - 125.2 - 106.4 - 1.7).abs() < 1.0 && share(0, "s").0 == "gives", "{who:#?}");
+        let rest = who[0]["rest"][1].as_f64().unwrap() * 1e6;
+        assert!((rest - 5.0 / 3.0).abs() < 0.1, "{rest}");
     }
 }
 

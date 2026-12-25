@@ -110,6 +110,11 @@ The models in a project's own packages are C. Whatever simulates a device compil
 them on this machine, with the rights of whoever calls `nihilo`. Read a project of somebody else
 before you run it, like any other program. `check` runs nothing of it.
 
+`nihilo sim --who NET` counts a part with a model by the current into its supply pin and any other by that of its first
+element. What signals carry in and out of a pin, further branches inside a part and what capacitors take is not told
+apart: it stands as one number below the list where the source is known, and does not appear where it is not. A current
+that changes its direction counts by its magnitude.
+
 ## A device among programs
 
 `nihilo sim --live` keeps pace with the clock as well as this computer allows, and says when it

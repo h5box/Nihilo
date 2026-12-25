@@ -1203,6 +1203,22 @@ static void check_speed(nh_device *d, int to, uint32_t bit_ps) {
     }
 }
 
+/* A controller that hears nonsense because its port is set to another rate cannot know that; whoever looks for the
+ * reason why the device is silent should. Terminals and their like say it themselves. */
+static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m) {
+    static const char *const FORMAT = "its serial input %s listens with %.0f baud, but what comes has %.0f baud";
+    const nh_talker_info *info = &nh_talkers[to];
+    double off = (double)as->bit_ps / m->bit_ps - 1;
+    int pin[2];
+    if (nh_parts[info->part].core < 0 || fabs(off) < 0.03 || !nh_first_time(d, info->part, FORMAT)) {
+        return;
+    }
+    ends_of(talker_at(d, to), false, pin);
+    char text[200];
+    snprintf(text, sizeof text, FORMAT, pin[0] < 0 ? "" : nh_pins[pin[0]].name, 1e12 / as->bit_ps, 1e12 / m->bit_ps);
+    nh_write_line(d, nh_time_of(d), info->part, false, text, strlen(text));
+}
+
 static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, bool damaged) {
     const nh_talker *t = talker_at(d, to);
     nh_way way = *way_at(d, from, to);
@@ -1224,6 +1240,9 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     for (int i = 0; i < 16 && receive(&w, &as, &at, low, &out); i++) {
         low = false;
         out.flags |= damaged ? NH_BAD : 0;
+        if (out.flags & NH_BAD || out.length != m->length || memcmp(out.data, m->data, out.length) != 0) {
+            tell_rates(d, to, &as, m);
+        }
         if (out.flags & NH_BAD) {
             out.bit_ps = m->bit_ps;
         }

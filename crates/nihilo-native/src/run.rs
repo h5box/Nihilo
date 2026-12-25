@@ -2,7 +2,7 @@
 
 use crate::body::Moves;
 use crate::session::{RunOptions, Session};
-use nihilo_ir::{Design, Diag, NodeReport, Scenario, SimReport};
+use nihilo_ir::{Design, Diag, End, NodeReport, Scenario, SimReport};
 
 /// The load on every part second by second, so that a short overload does not hide in a long
 /// scenario.
@@ -14,7 +14,13 @@ pub struct Seconds {
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
+    /// When the end begins, and the averages until then.
+    end: Option<f64>,
+    before: Vec<NodeReport>,
 }
+
+/// Length of the end of a scenario, s. Of a shorter one than two of them it is the second half.
+const END: f64 = 1.0;
 
 /// Currents that differ by less than this share of all current are alike.
 const ALIKE: f64 = 0.02;
@@ -68,9 +74,22 @@ impl Busy {
 }
 
 impl Seconds {
+    /// For a scenario of this length, whose end is to be told by itself.
+    pub fn of(duration: f64) -> Self {
+        Self { end: Some((duration - END).max(duration / 2.0)), ..Self::default() }
+    }
+
     /// Runs until so many seconds after `start`, the moment when the scenario began.
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
-        while (self.counted + 1) as f64 <= to {
+        loop {
+            let next = (self.counted + 1) as f64;
+            if let Some(end) = self.end.filter(|end| *end <= next.min(to) && self.before.is_empty()) {
+                s.run_until(start + end)?;
+                self.before = s.counts()?;
+            }
+            if next > to {
+                break;
+            }
             self.counted += 1;
             s.run_until(start + self.counted as f64)?;
             self.count(&s.counts()?);
@@ -109,6 +128,14 @@ impl Seconds {
         for (n, busy) in r.nodes.iter_mut().zip(&self.busy) {
             n.busy = busy.beyond(&n.parts.iter().map(|p| p.avg_amps).collect::<Vec<_>>());
         }
+        for (n, before) in r.nodes.iter_mut().zip(&self.before) {
+            let (whole, until) = (r.seconds, self.end.unwrap_or(0.0));
+            let seconds = whole - until;
+            let since = |now: f64, then: f64| (now * whole - then * until) / seconds;
+            let amps = n.parts.iter().zip(&before.parts).map(|(p, q)| since(p.avg_amps, q.avg_amps)).collect();
+            let volts = n.nets.iter().zip(&before.nets).map(|(p, q)| since(p.avg_volts, q.avg_volts)).collect();
+            n.end = (seconds > 0.0).then_some(End { seconds, amps, volts });
+        }
         for (p, most) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.parts.iter().flatten()) {
             (p.second_amps, p.second_watts) = (most[2], most[3]);
         }
@@ -130,7 +157,7 @@ const STRIDE: f64 = 0.05;
 /// its error ends the run.
 pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves, at: At) -> Result<SimReport, Diag> {
     s.begin_moving(d, sc, o, moves)?;
-    let mut seconds = Seconds::default();
+    let mut seconds = Seconds::of(sc.duration);
     let start = s.now();
     let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
     for n in 1..=strides {
