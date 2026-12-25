@@ -1360,6 +1360,7 @@ void nh_tell(nh_part *p, nh_quantity what, double value) {
     t->high = t->told && t->high > value ? t->high : value;
     t->now = value;
     t->told = true;
+    nh_check_warmth(d, p->index, value);
 }
 
 void nh_reset_tellings(nh_device *d) {

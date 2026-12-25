@@ -640,6 +640,7 @@ impl Whole {
             | Expectation::NotReceived { part, .. }
             | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }
+            | Expectation::Temperature { part, .. }
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }
             | Expectation::Color { part, .. }
