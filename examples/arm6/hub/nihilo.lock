@@ -74,7 +74,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "bbb3627929c571f2d24c06ef414e93eea02323052a9bcf8acb25a891f1d217c7"
+sha256 = "ac2092cc6da9f8cbc95b8baace3e3a8823ff538a61bc3092712b5866b6922f40"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -90,7 +90,7 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "1a786cc8bcd831778b7b6c3c6a57641cb65a06403bc5dd4560f22295bff3cb45"
+sha256 = "a95746f368d4c06f392439a19cf2c3425a8723626aaf362dabc3fdbe3e81d410"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -177,10 +177,10 @@ version = "1.0.0"
 sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
-"mcu.allowed" = ["PC14"]
 "mcu.chain" = ["PC13"]
 "mcu.computer" = ["PA12", "PA11"]
 "mcu.joints" = ["PB6", "PB5"]
+"mcu.permitted" = ["PC14"]
 "mcu.sense" = ["PB7", "PA15"]
 "mcu.servos" = ["PC1"]
 "mcu.status" = ["PC4"]

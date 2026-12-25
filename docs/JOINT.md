@@ -149,12 +149,14 @@ at 1 and
 |---|---|
 | a joint does not answer for `missing` ticks | that one gets `0x000` + node until all start again, so that it reacts as to silence and does not jump if it comes back; the others come to rest within their limits and are held |
 | a joint has a fault or does not follow commands | the others come to rest and are held; its fault stands in `answer` |
+| a joint falls `give` further behind than it usually does | all stop for it, and go on when it follows again: whoever lets it go lets no wound-up spring go. After 0.1 s it counts as astray |
 | a joint is further than `astray` from where it should be | all come to rest; that one is held where it is and does not press on |
 | the computer says nothing for `patience_s` | all come to rest and are held |
 | `joint_group_drop()` | one frame, `0x000`, to all |
 
 After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`, and that starts only if
-every joint answers, is calibrated and referenced, and is within its range. `cargo test -p nihilo-native --test group`
+every joint answers, is calibrated and referenced, and is within its range; `joint_group_start_some()` asks that only
+of the joints that it names, and leaves the others off. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.
 
 A member without a node is a joint on another bus, such as a servo in the wrist. It moves in step with the others

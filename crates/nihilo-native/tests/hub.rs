@@ -88,6 +88,10 @@ tests! {
     a_short_behind_the_switch_is_not_tried_again_by_itself "short"
     a_switch_that_does_not_open_is_told_and_never_closed "stuck"
     without_a_monitor_it_does_not_close "unmeasured"
+    what_lets_go_of_a_joint_lets_no_spring_go "let-go"
+    the_elbow_presses_little "elbow"
+    one_joint_starts_alone_and_the_button_is_named_in_any_state "one-alone"
+    a_weight_is_not_a_hand "weight"
 }
 
 /// Once more in one go, with the sanitizers of gcc.
