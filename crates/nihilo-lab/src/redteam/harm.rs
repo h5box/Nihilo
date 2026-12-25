@@ -230,6 +230,7 @@ pub fn amount(o: &Overload, value: f64) -> String {
 mod tests {
     use super::super::sample::healthy;
     use super::*;
+    use nihilo_ir::math::Exact as _;
 
     /// A device at which nothing happens, but for what one pin and one part suffer.
     fn report(d: &Design, pin: PinStress, part: PartId, load: PartStress) -> NodeReport {
@@ -316,7 +317,7 @@ mod tests {
         d.defs[id].ratings = Ratings { peak_amps: Some(30.0), surge_seconds: Some(8.3e-3), ..Ratings::default() };
         d.parts[part].elements[0].params.extend([("is", 1.2e-11), ("n", 1.577), ("rs", 0.073)].map(|(k, v)| (k.to_string(), v)));
         let found = |amps: f64| {
-            let watts = amps * (1.577 * 0.02569 * (amps / 1.2e-11f64).ln() + 0.073 * amps);
+            let watts = amps * (1.577 * 0.02569 * (amps / 1.2e-11f64).ln_() + 0.073 * amps);
             let load = PartStress { peak_amps: 33.0, avg_amps: amps, avg_watts: watts, ..PartStress::default() };
             loaded(&d, &report(&d, spark(&d, "mcu.PD6", 0.0, 0.0), part, load), 1.0, None).len()
         };
