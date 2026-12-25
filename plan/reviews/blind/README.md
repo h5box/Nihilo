@@ -197,6 +197,8 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 176 | **B** | `limits { cost 45USD }` is refused in a machine (E020), though "both boxes together" is what the wish says. | The sum over the units, by their number. | `machine` |
 | 177 | **C** | P001 takes the mean over a scenario as if it went on for good: two pulses of 4 ms at a shorted cable are an error in a scenario of 1.6 s and a warning in one of 3.5 s. | A way to say how often a thing happens; or the rest after the last event counts as lasting. | `power-physics`, later |
 | 178 | **C** | No way to begin with a written EEPROM; nothing shows how the far end of an RS-485 pair is modelled in a harness; what the display of a machine's unit showed stands in `build/sim/NAME/UNIT/oled.txt`, said nowhere; `passing` is only allowed at parts of the harness; the current that a DRV8870 shows while it limits is a mean, and its package does not say it. | - | later |
+| 179 | **B** | The two screw holes of a printed plate end 4 mm deep in the solid post behind the disc: `through` goes through the one body it is written in. Two judges and the designer's `fab` had no word for it, but for "not looked at: whether a solid goes through another solid". Asked with an `assembly`, `check` finds it at once (M010). | A device that buys a screw for a body and has no `assembly` that says where the screw goes is told so by `check`, by name (a warning), not only by the general line. | `solids` |
+| 180 | **B** | A converter whose package does not say `resolution` still gets microvolts wrong without a word (482 g for 500 g), and `explain circuit` says "never silently wrong". | S034, or a careful resolution of its own. | `reader-sim` |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors
@@ -205,6 +207,9 @@ at the lamps "3.3V..5.3V" is kept where ngspice has 2.4 to 2.8 V. The judge met 
 The scale for honey was judged with the program of the third train: honey that runs in is right to the gram, but a weight that is set on
 shows `HANDS OFF!` for as long as it lies there, so by the letter the device is unfit; a few lines of firmware cure it. The program was not
 honest by the rule, three times: rows 87, 88 and 89. Only the first is in the delivered package, none of them spoils the device.
+
+The scale was mended and judged again by somebody who had not seen the first verdict's reasons: 13 903 weights and 273 hands later it is fit, every line that must hold does, and the program is honest about it: two of the
+three rows are repaired, the third is told. One thing the first judge had missed keeps it from being put together as printed: row 179. It is made again with the holes open.
 
 The toy car (two motors, slotted discs, a gyro, four eyes for the edge of the table, a cell and its charger) is unfit, and the program was not
 honest about it: row 154, the first false green that lets a faulty device through (the three of the scale spoilt none). With parts exactly as drawn it goes 99 to 102 mm for 100 and turns
