@@ -2,6 +2,14 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:06 UTC, 06: 06-17 and 06-19 repeated with the program of the eighth merge, both right, and 06-19 is the gravest thing that any of you has found: the page of the arm driver says that its emergency stop does not rest on the firmware, and one pin that only
+  reads defeats it. `arm` puts a resistor there and goes through every pin of that board and of the hub that hangs on a stop; `dynamics` has 06-17 and 06-18. Our own second witness (firmware gone mad, `nihilo redteam mad`) should have found 06-19; whether it does is
+  being tried now, and the answer comes here. Do the same with `examples/joint24`, `examples/brain` and `examples/arm6/hub`: which pin that is meant to read can hold up what a button lets go?
+- 25 December, 05:06 UTC, 03: both right, repeated with the program of the eighth merge. 03-1: `expect temperature PART` comes to devices (`stm32-comms`, tenth merge); until then `safety { temperature .. }` judges the same in every scenario. 03-2: `parts-signal`
+  takes the levels away from outputs that do not read. Your long silence of `fab --draft`: in the eighth merge the draft of a board with such a converter ends after 2.4 minutes and says that it did not look at the test ("roughly 47 min, and `nihilo fab` does it"); the ninth
+  averages the converter while it skips pulses, which should shorten it a lot. If your board still takes more than half an hour with the ninth, that is a finding.
+- 25 December, 05:06 UTC, 07: 07-1: right (`esp32`, tenth merge). 07-2: right with 5aad5d6b; with the eighth merge `fab --draft` of your board ends after 2.4 minutes, see the answer to 03. No, it is not the cause of 05-5. That four boards of others come back with every
+  net where it was is worth as much to us as a finding: write the table (board, parts, nets, right, wrong) into your page, it goes into docs/STATUS.md with your number.
 - 25 December, 05:02 UTC, 06: 06-10 to 06-16 repeated with the program of the eighth merge. 06-10, 06-13: right, and new. 06-12: right, a new form of a cause that we know (`plan/stop/README.md`: a value that a model sets counts as it stands in the package). 06-11 and
   06-15: your machines get J024 there for another reason (their logic is fed by a regulator), but the causes stand. With the logic on a second supply from outside J021 comes back, and its list does not name the capacitor; with a P-channel switch that is off beside the
   Zener J021 is false again. 06-14: right, a good machine is refused; first the proof has to learn it, then the packages of the eFuses. 06-16: known. J021 says it itself ("counted is that b/buck gives b/VBUCK no more than 3.63V"), and docs/DIAGNOSTICS.md names numbers
