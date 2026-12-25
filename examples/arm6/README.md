@@ -68,6 +68,9 @@ seconds, it is 6.1 Nm, and 0.5 kg leave something to speed up with. Standing sti
 `hub/fw/hub.c` allows more than the bodies do: the elbow 150° instead of 100°, where it meets a wrist that is turned aside, nod 100° instead of 90°, aside 100° instead of 80° and roll 170° instead of 150°.
 Nobody stops them there but you.
 
+Each joint alone may go through its whole `range` without a link touching another. Two together may not everywhere: with shoulder and elbow both at -100°,
+or both at 100°, and all others at 0, the wrist goes 4 mm into the foot. Whoever commands the arm has to keep out of there.
+
 ## What is not modelled
 
 - Links pass through each other, which is told (J026), through the table and through cables, which is not. The end of a range is a soft stop, no metal.
