@@ -352,7 +352,7 @@ part Rp2350Crystal {
 // The chip with all that it cannot do without, after figures 22 and 25 of its datasheet. `brain: Rp2354aCore`, and
 // then `brain.mcu.out(lamp)`, `brain.mcu.uart(serial)` as ever.
 module Rp2354aCore {
-    brief "RP2354A with the coil and filter of its regulator, its crystal and pads for the debugger"
+    brief "RP2354A with the coil and filter of its regulator, its crystal and pads for the debugger; its board needs `rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }`, at no higher price"
     port v3v3 3.3V
     port gnd ground
 

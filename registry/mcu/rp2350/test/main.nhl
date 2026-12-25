@@ -11,7 +11,7 @@ use world/bench-supply
 use world/terminal
 
 device Rp2350Test {
-    board { rules { clearance 0.18mm } }
+    board { rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm } }
     net V3V3 3.3V
     net GND ground
     net LX
