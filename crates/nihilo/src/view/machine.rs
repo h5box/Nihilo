@@ -14,10 +14,15 @@ use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 
 const HTML: &str = include_str!("../../view/machine.html");
-/// Puts a player into every place that waits for one.
+/// Puts a player into every place that waits for one, sharing each link's skins from the first film.
 const START: &str = r#"
 document.documentElement.lang = { en: "en-US", zh: "zh-CN" }[filmLanguage()];
-JSON.parse(document.getElementById("data").textContent).forEach((film, i) => document.getElementById(`film-${i}`).replaceChildren(filmPlayer(film).node));
+const films = JSON.parse(document.getElementById("data").textContent);
+const skins = films[0]?.links.map((l) => l.skins) ?? [];
+films.forEach((film, i) => {
+  if (i > 0) film.links.forEach((link, j) => { if (!link.skins.length && skins[j]?.length) link.skins = skins[j]; });
+  document.getElementById(`film-${i}`).replaceChildren(filmPlayer(film).node);
+});
 "#;
 
 pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
@@ -107,7 +112,7 @@ pub fn page(m: &Machine, ran: &Together, doubts: &[String], package: bool) -> St
         false => both("A draft: not ready to be ordered.", "草稿：还不能下单。"),
     };
     // Inside a script element only `<` could end it.
-    let data = serde_json::to_string(&films).expect("a film is plain data").replace('<', "\\u003c");
+    let data = serde_json::to_string(&nihilo_motion::film::pack(&films)).expect("a film is plain data").replace('<', "\\u003c");
     super::fill(HTML, |name| match name {
         "policy" => policy.clone(),
         "title" => format!("{} {}", escaped(&m.name), escaped(&m.version)),
@@ -186,4 +191,97 @@ fn units(m: &Machine) -> String {
         both("What it is made of", "组成"),
         head.map(|h| format!("<th>{h}</th>")).concat()
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::hits::Hits;
+    use crate::sim::with_boards;
+    use nihilo_ir::math::Exact as _;
+    use nihilo_motion::machine::Moving;
+    use std::path::Path;
+
+    #[test]
+    fn arm6_dressed_page_is_below_8_mb() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/arm6");
+        let nihilo_lang::Found::Machine(project) = nihilo_lang::Found::load(&root).unwrap() else {
+            panic!("examples/arm6 should be a machine");
+        };
+        let c = nihilo_lang::compile_machine(&project);
+        let m = c.machine.as_ref().expect("examples/arm6 compiles");
+        let (moving, _) = Moving::new(m, |_| None);
+        let hits = Hits::with_skins(m, &moving, c.bodies.as_ref());
+        let bodies = &moving.bodies;
+        let pose = bodies.poses(&bodies.at_start());
+        let still = with_boards(m, &moving, hits.skins(), Film::new(bodies, 1.0, std::slice::from_ref(&pose)));
+
+        let mut runs = Vec::new();
+        let mut more = Vec::new();
+        let mut films = Vec::new();
+        for sc in &m.scenarios {
+            let frames = ((sc.duration / 0.01).ceil() as usize).max(1);
+            let mut pictures = Vec::with_capacity(frames);
+            for i in 0..frames {
+                let mut q = bodies.at_start();
+                for (k, v) in q.iter_mut().enumerate() {
+                    *v = 0.2 * ((i as f64 * 0.05) + k as f64).sin_();
+                }
+                pictures.push(bodies.poses(&q));
+            }
+            let film = with_boards(m, &moving, hits.skins(), Film::new(bodies, 0.01, &pictures));
+            runs.push(SimReport {
+                scenario: sc.name.clone(),
+                fidelity: Fidelity::Fast,
+                passed: true,
+                seconds: sc.duration,
+                host_seconds: 0.0,
+                checks: Vec::new(),
+                nodes: Vec::new(),
+            });
+            more.push(Moved::default());
+            films.push(film);
+        }
+        let ran = Together { design: Design::default(), runs, more, tables: Vec::new(), films, still, diags: Diags::default() };
+        let html = page(m, &ran, &[], false);
+        let tag = "<script type=\"application/json\" id=\"data\">";
+        let start = html.find(tag).unwrap() + tag.len();
+        let end = html[start..].find("</script>").unwrap() + start;
+        let parsed: serde_json::Value = serde_json::from_str(&html[start..end]).unwrap();
+        let out_films = parsed.as_array().unwrap();
+        assert_eq!(out_films.len(), m.scenarios.len());
+        let first_links = out_films[0]["links"].as_array().unwrap();
+        let mut total_skins = 0usize;
+        let mut total_tris = 0usize;
+        for link in first_links {
+            let link_skins = link["skins"].as_array().unwrap();
+            total_skins += link_skins.len();
+            for s in link_skins {
+                let colour = s["colour"].as_str().unwrap();
+                assert!(
+                    colour.len() == 7 && colour.starts_with('#') && colour[1..].bytes().all(|b| b.is_ascii_hexdigit()),
+                    "invalid skin colour {colour:?} on link {}",
+                    link["name"]
+                );
+                assert!(!s["corners"].as_array().unwrap().is_empty());
+                let tris = s["triangles"].as_array().unwrap().len();
+                assert!(tris > 0 && tris % 3 == 0);
+                total_tris += tris / 3;
+            }
+        }
+        println!("arm6 view.html: {} bytes ({total_skins} skins, {total_tris} triangles)", html.len());
+
+        for name in ["base", "turret", "upper", "fore", "nod", "aside"] {
+            let link = first_links.iter().find(|l| l["name"] == name).unwrap();
+            assert!(!link["skins"].as_array().unwrap().is_empty(), "body link `{name}` should be dressed");
+        }
+        let grip = first_links.iter().find(|l| l["name"] == "grip").unwrap();
+        assert!(grip["skins"].as_array().unwrap().is_empty(), "grip has no body and should stay bare");
+        for film in &out_films[1..] {
+            for link in film["links"].as_array().unwrap() {
+                assert!(link["skins"].as_array().unwrap().is_empty(), "skins must not repeat per film");
+            }
+        }
+        assert!(html.len() < 8_000_000, "examples/arm6 view.html is {} bytes (>= 8 MB)", html.len());
+    }
 }

@@ -538,14 +538,40 @@ impl Sim {
     }
 }
 
-/// Adds the bare boards of the units to a film.
-fn with_boards(m: &Machine, stand: &Stand, mut film: Film) -> Film {
+/// Colour of a bare board's solder mask, matching `board_picture.rs`.
+fn board_colour(mask: &str) -> &'static str {
+    match mask {
+        "red" => "#961419",
+        "yellow" => "#c8a514",
+        "blue" => "#0f2d78",
+        "purple" => "#41195a",
+        "black" => "#19191c",
+        "white" => "#e1e1de",
+        _ => "#0a4b28",
+    }
+}
+
+/// Gives solid links their real shapes and adds the bare boards of the units to a film.
+pub(crate) fn with_boards(m: &Machine, moving: &nihilo_motion::machine::Moving, skins: &[crate::hits::SkinMesh], mut film: Film) -> Film {
+    for s in skins {
+        if !s.mesh.triangles.is_empty() {
+            film.dress(s.link, &s.colour, &s.mesh.corners, &s.mesh.triangles);
+        }
+    }
     for u in &m.units {
         let Some((link, at)) = u.mount else { continue };
+        let li = moving.links[link];
         let board = &m.designs[u.design].board;
         let half = [board.width_mm, board.height_mm, board.thickness_mm].map(|x| x * 0.5e-3);
         let pose = Pose::from(at).carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-        film.links[stand.moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
+        film.links[li].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
+        // `film.js` shows a link's skins instead of its solids, so dressed links carry their boards as skins too.
+        if !film.links[li].skins.is_empty() {
+            let low = [-0.5 * board.width_mm, -0.5 * board.height_mm, 0.0];
+            let high = [0.5 * board.width_mm, 0.5 * board.height_mm, board.thickness_mm];
+            let mesh = nihilo_solid::Mesh::block(low, high).placed(&at);
+            film.dress(li, board_colour(&board.color), &mesh.corners, &mesh.triangles);
+        }
     }
     film
 }
@@ -572,11 +598,11 @@ fn cuts(m: &Machine, sc: &MachineScenario, until: f64) -> Vec<String> {
 /// What scenarios of a machine showed.
 pub struct Together {
     /// All units as one device, with the places of the source as they are seen from the machine.
-    design: Design,
+    pub(crate) design: Design,
     pub runs: Vec<SimReport>,
     /// For each run.
     pub more: Vec<Moved>,
-    tables: Vec<String>,
+    pub(crate) tables: Vec<String>,
     pub films: Vec<Film>,
     /// As it stands before anything happens.
     pub still: Film,
@@ -657,7 +683,7 @@ pub fn together(
     let run = |i: usize, at: At| stand.play_while(&mut stand.start(fidelity)?, scenarios[i], &options, at);
     let all = side_by_side(&long, run, verdict, &mut ctx.watch())?;
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
-    let hits = Hits::new(m, &stand.moving, c.bodies.as_ref());
+    let hits = Hits::with_skins(m, &stand.moving, c.bodies.as_ref());
     diags.extend(hits.notes.clone());
     let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
@@ -715,7 +741,7 @@ pub fn together(
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));
-        films.push(with_boards(m, &stand, stand.film(&p.motion)));
+        films.push(with_boards(m, &stand.moving, hits.skins(), stand.film(&p.motion)));
     }
 
     for (id, unit) in m.units.iter().enumerate() {
@@ -736,7 +762,7 @@ pub fn together(
         diags.extend(boards.findings(&runs, &mut ctx.watch()));
     }
     let bodies = &stand.moving.bodies;
-    let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
+    let still = with_boards(m, &stand.moving, hits.skins(), Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))
 }
 

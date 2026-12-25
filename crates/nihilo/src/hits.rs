@@ -21,6 +21,8 @@ const STEP_MM: f64 = 2.0;
 const DEEP_MM: f64 = 0.1;
 /// How far the triangles lie from a solid.
 const ERROR_MM: f64 = 0.02;
+/// How far the triangles of a film may lie from a solid: coarse enough to keep a page small.
+pub const SKIN_ERROR_MM: f64 = 0.3;
 /// Farther from one recorded moment to the next is a way that nobody knows.
 const GAP_MM: f64 = 5.0;
 /// Two links on one joint that hit each other so close to rest were not drawn to be compared.
@@ -30,6 +32,13 @@ const DRAWN_MM: f64 = 1.0;
 const NAMED: usize = 4;
 
 type Ends = ([f64; 3], [f64; 3]);
+
+/// One solid of a link in the link's own frame, ready for [`nihilo_motion::film::Film::dress`].
+pub struct SkinMesh {
+    pub link: usize,
+    pub colour: String,
+    pub mesh: Mesh,
+}
 
 struct Thing {
     /// Index in the links of the bodies.
@@ -46,6 +55,8 @@ pub struct Hits<'a> {
     m: &'a Machine,
     moving: &'a Moving,
     things: Vec<Thing>,
+    /// Coarser meshes for films, built alongside `things` when requested.
+    skins: Vec<SkinMesh>,
     /// Two of the things each.
     pairs: Vec<(usize, usize)>,
     /// The same for two links on one joint: made to be in one another there, but not to hit each other elsewhere.
@@ -158,32 +169,95 @@ fn listed(all: &[String]) -> String {
     if more > 0 { format!("{named} and {more} more") } else { named }
 }
 
+fn solid_colour(spec: &SolidSpec) -> String {
+    if let Some(c) = nihilo_ir::Rgb::parse(&spec.color) {
+        return format!("#{:02x}{:02x}{:02x}", c.0[0], c.0[1], c.0[2]);
+    }
+    if !spec.bought.is_empty() {
+        return "#2e333b".into();
+    }
+    match spec.material.as_str() {
+        "6061" | "7075" | "5052" => "#b4bcc6".into(),
+        "304" | "4140" | "DC01" | "steel" => "#8b939d".into(),
+        "PA12" | "CF-PA" => "#464b54".into(),
+        "PETG" => "#3b6e8c".into(),
+        "PLA" => "#5b7382".into(),
+        "ABS" | "ASA" => "#565a62".into(),
+        _ => "#68707a".into(),
+    }
+}
+
 impl<'a> Hits<'a> {
     pub fn new<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>) -> Hits<'a> {
+        Self::build(m, moving, bodies, false)
+    }
+
+    /// Also prepares coarser meshes ([`SKIN_ERROR_MM`]) for dressing films.
+    pub fn with_skins<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>) -> Hits<'a> {
+        Self::build(m, moving, bodies, true)
+    }
+
+    pub fn skins(&self) -> &[SkinMesh] {
+        &self.skins
+    }
+
+    fn build<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>, with_skins: bool) -> Hits<'a> {
         let mut things = Vec::new();
+        let mut skins = Vec::new();
         let mut bare = Vec::new();
         let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();
         let wanted: BTreeSet<String> = m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within).map(|(name, _)| name).collect();
         // To build one takes up to a second, and it rarely changes.
         let kept = bodies.map_or_else(Kept::nowhere, |b| Kept::new(&b.project, "triangles"));
-        let made: BTreeMap<&str, Mesh> = std::thread::scope(|s| {
+        struct BuiltMesh {
+            fine: Mesh,
+            skin: Option<(String, Mesh)>,
+        }
+        let made: BTreeMap<&str, BuiltMesh> = std::thread::scope(|s| {
             let specs = bodies.iter().flat_map(|b| &b.solids).filter(|s| wanted.contains(&s.name));
             let kept = &kept;
             let one = move |spec: &'b SolidSpec| {
-                let name = kept::name(&[&kept::without_places(spec)]);
-                let mesh = match kept.get(&name) {
-                    Some((corners, triangles)) => Mesh { corners, triangles },
-                    None => {
-                        let mesh = nihilo_solid::build(spec).ok()?.mesh(ERROR_MM).ok()?;
-                        kept.put(&name, &(&mesh.corners, &mesh.triangles));
-                        mesh
+                let spec_key = kept::without_places(spec);
+                let name = kept::name(&[&spec_key]);
+                let skin_tol = format!("{SKIN_ERROR_MM}");
+                let skin_name = kept::name(&[&spec_key, &skin_tol]);
+                let fine: Option<Mesh> = kept.get(&name).map(|(corners, triangles)| Mesh { corners, triangles });
+                let coarse: Option<Mesh> =
+                    with_skins.then(|| kept.get(&skin_name).map(|(corners, triangles)| Mesh { corners, triangles })).flatten();
+                let (fine, coarse) = match (fine, coarse, with_skins) {
+                    (Some(f), Some(c), true) => (f, Some(c)),
+                    (Some(f), None, false) => (f, None),
+                    (f, c, _) => {
+                        let solid = nihilo_solid::build(spec).ok()?;
+                        let fine = match f {
+                            Some(m) => m,
+                            None => {
+                                let m = solid.mesh(ERROR_MM).ok()?;
+                                kept.put(&name, &(&m.corners, &m.triangles));
+                                m
+                            }
+                        };
+                        let coarse = if with_skins {
+                            Some(match c {
+                                Some(m) => m,
+                                None => {
+                                    let m = solid.mesh(SKIN_ERROR_MM).ok()?;
+                                    kept.put(&skin_name, &(&m.corners, &m.triangles));
+                                    m
+                                }
+                            })
+                        } else {
+                            None
+                        };
+                        (fine, coarse)
                     }
                 };
-                Some((spec, mesh))
+                let skin = coarse.map(|m| (solid_colour(spec), m));
+                Some((spec.name.as_str(), BuiltMesh { fine, skin }))
             };
             let running: Vec<_> = specs.map(|spec| s.spawn(move || one(spec))).collect();
             let all = running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
-            all.flatten().map(|(spec, mesh): (&SolidSpec, Mesh)| (spec.name.as_str(), mesh)).collect()
+            all.flatten().collect()
         });
         for (l, &link) in m.links.iter().zip(&moving.links) {
             let before = things.len();
@@ -193,8 +267,11 @@ impl<'a> Hits<'a> {
             };
             if let Some(body) = &l.body {
                 for (name, at) in within(body) {
-                    if let Some(mesh) = made.get(name.as_str()) {
-                        put(name, mesh.clone().placed(&at));
+                    if let Some(built) = made.get(name.as_str()) {
+                        put(name, built.fine.clone().placed(&at));
+                        if let Some((colour, coarse)) = &built.skin {
+                            skins.push(SkinMesh { link, colour: colour.clone(), mesh: coarse.clone().placed(&at) });
+                        }
                     }
                 }
             } else {
@@ -219,7 +296,7 @@ impl<'a> Hits<'a> {
             let text = format!("not judged: {}, of which no solid can be made", listed(&lost));
             notes.push(Diag::warning("J026", text).help("`nihilo solids` tells what is wrong with it"));
         }
-        let mut out = Hits { m, moving, things, pairs: Vec::new(), joined: Vec::new(), skipped: Vec::new(), notes };
+        let mut out = Hits { m, moving, things, skins, pairs: Vec::new(), joined: Vec::new(), skipped: Vec::new(), notes };
         let [apart, joined] = out.apart();
         let of = |among: &BTreeSet<(usize, usize)>| {
             let mut pairs = Vec::new();

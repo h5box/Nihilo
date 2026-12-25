@@ -173,7 +173,7 @@ that is off keeps its elements in the circuit, such as the regulator of a module
 
 Machines are read, checked, simulated and packed. `nihilo sim` runs the devices of a machine with their
 firmware, the cables between them and the bodies that their motors move. `evolve` works on one of its
-devices. `nihilo view` shows links as boxes and cylinders and units as bare
+devices. `nihilo view` shows links with a `body` in their shape (triangles within 0.3 mm), other links as boxes and cylinders, and units as bare
 boards: no cables, parts or enclosures. `expect temperature` in a machine is judged for parts on boards as
 if the scenario went on like this for good, whatever its window says: heat that comes and goes counts by its average, and
 a part off the boards by what its model tells within the scenario, so a winding that takes minutes to get hot passes.

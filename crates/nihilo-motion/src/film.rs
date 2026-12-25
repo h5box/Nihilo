@@ -228,6 +228,23 @@ impl Film {
     }
 }
 
+/// Copies `films` so that each link's [`Skin`]s are stored only in the first film, not once per film.
+pub fn pack(films: &[&Film]) -> Vec<Film> {
+    films
+        .iter()
+        .enumerate()
+        .map(|(i, f)| {
+            let mut copy = (*f).clone();
+            if i > 0 {
+                for link in &mut copy.links {
+                    link.skins.clear();
+                }
+            }
+            copy
+        })
+        .collect()
+}
+
 impl Track {
     fn at(&self, picture: f64) -> f64 {
         between(&self.after, &self.by, picture) * STEP

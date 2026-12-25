@@ -756,6 +756,57 @@ fn the_command_writes_a_draft() {
     assert!(!file.exists());
 }
 
+#[test]
+fn a_machine_page_dresses_solid_links_once() {
+    fn copy_tree(from: &Path, to: &Path) {
+        std::fs::create_dir_all(to).unwrap();
+        for entry in std::fs::read_dir(from).unwrap().map(Result::unwrap) {
+            if entry.file_name() == "build" {
+                continue;
+            }
+            let dst = to.join(entry.file_name());
+            if entry.file_type().unwrap().is_dir() {
+                copy_tree(&entry.path(), &dst);
+            } else {
+                std::fs::copy(entry.path(), dst).unwrap();
+            }
+        }
+    }
+    let dir = Dir::new("machine-dressed");
+    let lever = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever");
+    copy_tree(&lever, &dir.0);
+    let main = dir.0.join("hw/main.nhl");
+    let src = std::fs::read_to_string(&main).unwrap();
+    let solid = "solid ArmBar {\n    material \"6061\"\n    color \"#c04020\"\n    box bar from -10mm -6mm 0mm to 10mm 6mm 200mm\n}\n\n";
+    let patched = format!(
+        "{solid}{}",
+        src.replace(
+            "box 20mm x 12mm x 200mm\n        material aluminium",
+            "body ArmBar\n        mass 130g; centre 0mm 0mm 100mm; inertia 4.3e-4kgm2 4.3e-4kgm2 1e-5kgm2"
+        )
+    );
+    std::fs::write(&main, patched).unwrap();
+
+    let said = nihilo(&dir.0, &["view"]);
+    assert_eq!(said["ok"], json!(true), "{said:#}");
+    let html = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    let d = data(&html);
+    let films = d.as_array().unwrap_or_else(|| panic!("expected film array in machine page data: {d}"));
+    assert_eq!(films.len(), 2, "lever has two scenarios");
+    let arm = films[0]["links"].as_array().unwrap().iter().find(|l| l["name"] == "arm").unwrap();
+    let arm_skins = arm["skins"].as_array().unwrap();
+    // Solid body + mounted tip PCB board.
+    assert_eq!(arm_skins.len(), 2, "arm should have solid skin + board skin: {arm_skins:#?}");
+    assert_eq!(arm_skins[0]["colour"], json!("#c04020"));
+    assert!(!arm_skins[0]["triangles"].as_array().unwrap().is_empty());
+    // Skins must not be duplicated inside subsequent films.
+    for film in &films[1..] {
+        for link in film["links"].as_array().unwrap() {
+            assert!(link["skins"].as_array().unwrap().is_empty(), "link skins must be stored once per page, not per film");
+        }
+    }
+}
+
 /// Pages to look at: `cargo test --test view -- --ignored write_pages`. `LAYOUT`
 /// may name a layout that a real router has made.
 #[test]
