@@ -41,6 +41,11 @@
 /* So long after its last call a joint that did not start brakes again. */
 #define CALLED (PWM_HERTZ / 10)
 
+/* The way of a joint that has been let go is measured three times for so long. */
+#define SINKS (PWM_HERTZ / 10)
+/* The worst that the sheet of the relays allows for a contact. */
+#define CONTACT_OHMS 0.1f
+
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
 // Its number on the bus until somebody stores another one. A machine gives each joint its own.
@@ -203,8 +208,7 @@ static void run_errand(void) {
  * With the gates off, U and W of the bridge are high only where a contact joins them to the motor and through it to V,
  * which a resistor lifts. So both have to be low while the relays are at rest and high once they have pulled in. A
  * joint whose contacts do otherwise could not brake, or would drive two phases: it does not start. Contacts that no
- * longer join the phases well at rest look the same as good ones here; whoever watches how fast the joint sinks after a
- * stop sees them. */
+ * longer join the phases well at rest look the same as good ones here: sinks_step() sees those. */
 static struct {
     enum { DROPS, RESTS, PULLS, LEADS } is;
     uint32_t since, same; /* periods */
@@ -270,6 +274,86 @@ static void relays_step(bool open, uint16_t supply) {
         break;
     }
 }
+
+/* A shorted motor turned with w needs kt^2 w / (1.5 R). The joint knows what it carried before it was let go, so it
+ * knows how fast it may sink in the end with the worst contacts that the sheet allows. Half as fast again is left for
+ * what the load changes on the way (an estimate). How soon a joint gets to its speed depends on the masses that hang on
+ * it, which it does not know: three speeds, one after the other, tell where they lead. */
+static struct {
+    bool led;          /* it was driven since the last look */
+    uint32_t calm;     /* periods for which it has stood still */
+    float load, speed; /* Nm and rad/s, smoothed over 31 ms */
+    float most;        /* Nm, since the coils were called */
+    uint32_t since;
+    float from, was[3]; /* rad; rad/s */
+} sinks;
+
+/* What an exponential through three speeds comes to. */
+static float in_the_end(const float v[3]) {
+    const float first = v[1] - v[0], then = v[2] - v[1];
+    /* So little is a load that changes with the angle. */
+    if (foc_abs(then) <= 0.2f * foc_abs(v[2]) || first * then <= 0) {
+        return v[2];
+    }
+    const float left = then / first;
+    if (left < 0.97f) {
+        return v[2] + then * left / (1 - left);
+    }
+    /* It still gets faster as at the start, which is a fall, or slower, which tells nothing. */
+    return then * v[2] > 0 ? 1000 * then / foc_abs(then) : 0;
+}
+
+static void sinks_judge(void) {
+    const joint_config *c = &the_joint.config;
+    const float kt = c->kt * c->ratio;
+    const float ohm = kt * kt / 1.5f; /* Nm s/rad of a joint that is shorted by 1 ohm */
+    const float end = in_the_end(sinks.was);
+    /* One that moved when it was let go had a load that nobody knows: the most that it has carried counts. */
+    const bool knows = sinks.calm == SINKS;
+    const float down = knows ? (sinks.load > 0 ? -end : end) : foc_abs(end);
+    const float load = knows ? foc_abs(sinks.load) : sinks.most;
+    /* A hand that moves an unloaded joint is no fall. */
+    if (down * ohm > 1.5f * (load > 1 ? load : 1) * (c->copper_ohms + CONTACT_OHMS)) {
+        node.brake_weak = 1;
+        node.save = true;
+    } else if (knows && load > 1 && down > 0.01f) {
+        node.brake_ohms = down * ohm / load;
+    }
+}
+
+static void sinks_step(void) {
+    const joint *j = &the_joint;
+    if (relays.is == LEADS && j->state == JOINT_RUNNING) {
+        if (!sinks.led) {
+            sinks.most = sinks.load = sinks.speed = 0;
+            sinks.calm = 0;
+        }
+        sinks.led = true;
+        sinks.load += (j->torque - sinks.load) * (32.0f / PWM_HERTZ);
+        sinks.speed += (j->speed - sinks.speed) * (32.0f / PWM_HERTZ);
+        sinks.most = foc_abs(sinks.load) > sinks.most ? foc_abs(sinks.load) : sinks.most;
+        sinks.calm = foc_abs(sinks.speed) < 0.05f ? sinks.calm + (sinks.calm < SINKS) : 0;
+    }
+    if (relays.is != RESTS || !sinks.led) {
+        sinks.since = 0;
+        return;
+    }
+    if (!j->seen) { /* without an encoder nobody knows */
+        sinks.led = false;
+        return;
+    }
+    const uint32_t part = sinks.since / SINKS;
+    if (sinks.since++ % SINKS == 0) {
+        if (part > 0) {
+            sinks.was[part - 1] = (j->position - sinks.from) * ((float)PWM_HERTZ / SINKS);
+        }
+        sinks.from = j->position;
+        if (part == 3) {
+            sinks.led = false;
+            sinks_judge();
+        }
+    }
+}
 #pragma clang section text = ""
 
 /* ------------------------------------------------------------------- period */
@@ -319,7 +403,8 @@ static void period(void *context, const hal_motor_sample *now) {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,
         .tripped = driver,
         .asleep = rest > 0,
-        .unguarded = unguarded || relays.stuck,
+        /* Not before it lies in flash, for only a joint whose bridge is off writes there. */
+        .unguarded = unguarded || relays.stuck || (node.brake_weak && !node.save),
         .encoder_ok = encoder.fine,
         .encoder = encoder.turn,
     };
@@ -335,6 +420,7 @@ static void period(void *context, const hal_motor_sample *now) {
 
     joint_drive out;
     joint_step(&the_joint, &in, &out);
+    sinks_step();
     hal_motor_duty(BOARD_DRIVE, (uint16_t)(out.duty[0] * 65535.0f), (uint16_t)(out.duty[1] * 65535.0f),
                    (uint16_t)(out.duty[2] * 65535.0f));
     if (out.on != on) {
@@ -401,7 +487,7 @@ static joint_stored block;
 _Static_assert(sizeof block <= HAL_STORE_BYTES, "the settings do not fit into the flash");
 
 static void save(void) {
-    /* The core stands still meanwhile; a joint that is off does not mind. Nothing but this
+    /* The core stands still meanwhile; a joint whose bridge is off does not mind. Nothing but this
      * function's caller changes the settings. */
     joint_node_store(&node, &block);
     if (hal_store_write(&block, sizeof block) == HAL_OK) {
@@ -483,7 +569,8 @@ int main(void) {
             errand.motor = celsius(motor_code, MOTOR_BETA);
             (void)ask(WARMTH);
         }
-        if (node.save && the_joint.state == JOINT_OFF) {
+        /* After a stop as well: whoever pulls the plug next must not wipe out that the brake was weak. */
+        if (node.save && (the_joint.state == JOINT_OFF || (the_joint.cut && relays.is == RESTS))) {
             save();
         }
         light(ms);

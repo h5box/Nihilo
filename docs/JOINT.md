@@ -148,7 +148,7 @@ machine that cannot move without it by more than half a turn of a rotor.
 | 4 | supply too low | 12 | calibration: a phase is open |
 | 5 | encoder | 13 | calibration: the rotor does not follow |
 | 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
-| 7 | too hot | 15 | one of two ways to stop does not work, or a relay of the brake |
+| 7 | too hot | 15 | one of two ways to stop does not work, or a relay of the brake; parameter 27 at 1: it fell when it was let go |
 | 8 | thermometer | | |
 
 ## Several joints as one arm
@@ -308,9 +308,23 @@ two phases goes through contacts for good.
 through a contact that stands at the bridge: none may while the relays are at rest, both have to once they have pulled in. A joint with a
 contact that sticks on either side, or with a coil that draws no current, says fault 15 and does not start; an open and closed
 stop makes it look again. `ENABLE` hangs on the current of the coils, not on their voltage: with a coil or a wire of it broken no gate moves.
-**Not told: a contact at rest that has become bad.** With 100 mohm in each the brake is half as strong as with none. Watch how
-the arm sinks after a stop; nobody computes that for you yet. And with one relay stuck at the bridge when the stop comes, one pair of wires is
+And with one relay stuck at the bridge when the stop comes, one pair of wires is
 left: about half the brake, in pulses.
+
+*A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
+within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the
+winding say how fast it may sink in the end if a contact has the 100 mohm that the sheet allows. More than half as fast again, and it says
+fault 15, writes `brake_weak` (parameter 27) to its flash and does not start any more, not after an open and closed stop or a new
+supply either. **Do not hold the arm up by that joint**; change the relays, then write 0 to parameter 27, which saves itself, and clear the fault.
+Parameter 87, `brake`, is the resistance of one phase of the shorted motor as the last release showed it: some 0.05 ohm with good contacts,
+0.15 with 100 mohm, right to about a fifth, for the friction of the gear counts as brake. Write it down now and then.
+
+What this does not see:
+- **A supply that fails.** The controller dies with it and measures nothing. The next release with a supply does.
+- A joint that carries less than 1 Nm, unless it turns on by itself faster than 2 rad/s. With so little load parameter 87 keeps its value.
+- A joint that was moving when it was let go is judged by the most that it carried since its relays pulled in, so only a plain fall is seen.
+- A joint that lies on something, or meets it within 0.3 s.
+- A hand that pushes a loaded joint down in that time looks like a bad contact: keep off it.
 
 *What it costs in time.* From the first word to move until the joint obeys pass some 20 ms, with the 10 ms that the sheet
 allows the relays up to 30, and for most of that nothing holds the joint: neither brake nor bridge. `joint-group` lets nobody set out before all obey.
@@ -343,7 +357,7 @@ The lamp, in each second:
    takes some seconds, turns the shaft and saves itself. Fault 11 to 14 says what it did not like.
 6. Set the reference (action 3 or 4), then command a small torque.
 7. With every board: open the line of the emergency stop while the motor turns slowly. It has to stop at once, and the bus has to say fault 10. Fault 15 says
-   that one of the two ways does not work. The test of finished boards does not try this: a board that lacks a part of its stop passes it.
+   that one of the two ways does not work, or, if parameter 27 is 1, that the brake is weak. The test of finished boards does not try this: a board that lacks a part of its stop passes it.
 8. With the first board of a series: 10 A in the motor for ten minutes, and the volts between the wire of the motor and the bridge at both
    relays: more than 0.1 V, and the contact is worse than 10 mohm and gets hot.
 9. With the first board of a series, too: the limit still at 3 A, the shaft in a clamp, 20 A in the motor for no longer than the two seconds

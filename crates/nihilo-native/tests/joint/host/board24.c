@@ -37,7 +37,9 @@ static struct {
     int pulls;     /* periods since the coils got their current, or lost it */
     int welded[2]; /* 1: such a contact stays at the bridge, 2: at rest */
     bool coil_broken;
-    bool deaf; /* what stands between the stop line and the enable of the gate driver is broken */
+    double contact_ohms; /* of a contact at rest; above 1e6 it does not touch */
+    double load;         /* Nm that pull at the joint */
+    bool deaf;           /* what stands between the stop line and the enable of the gate driver is broken */
     joint_can_frame to[64], from;
     unsigned put, got; /* `to` */
     bool answered;
@@ -142,6 +144,10 @@ static void pass(void) {
         printf("FAIL the bridge works on a motor that is not there\n");
         exit(1);
     }
+    /* A shorted winding: the current is what the magnets induce over the resistance, whose rise takes less than a
+     * millisecond. */
+    const bool shorted = !B.next.on && !H.leads[0] && !H.leads[1];
+    B.load_torque = H.load - (shorted ? B.ratio * B.kt * B.kt * B.speed / (1.5 * (B.ohms + H.contact_ohms)) : 0);
     bench_turn(&B);
     H.periods++;
     if (H.patience && H.periods - H.fed > H.patience) {
@@ -543,6 +549,86 @@ static void test_broken_brake(void) {
     }
 }
 
+/* What a joint carries before it lets go tells how fast it may sink. */
+static void test_weak_brake(void) {
+    ready();
+    H.load = 4;
+    /* A good contact, one as bad as its sheet allows, and one that does not touch. */
+    static const double CONTACT[] = {0.005, 0.1, 1e9};
+    /* A joint near the hand, and the shoulder of an arm: that one takes a while to fall. */
+    static const double INERTIA[] = {0.02, 0.2};
+    for (int how = 0; how < 6; how++) {
+        if (how == 3) {
+            IS("it fell, and says so", H.told.fault, JOINT_UNGUARDED);
+            request(JOINT_CAN_WRITE, 27, 0);
+            request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+            wait(0.05);
+        }
+        B.load_inertia = INERTIA[how / 3];
+        H.contact_ohms = CONTACT[how % 3];
+        ORDER = (joint_can_command){.kind = JOINT_CAN_MOVE, .kp = 200, .kd = 12, .limit = 8, .counter = ORDER.counter};
+        request(JOINT_CAN_DO, JOINT_CAN_ZERO_HERE, 0);
+        move(1);
+        IS("holds", H.told.state, JOINT_RUNNING);
+        NEAR("carries, Nm", fabs(H.told.torque), 4, 0.15);
+        ORDER.kind = JOINT_CAN_OFF;
+        move(0.6);
+        if (how % 3 == 2) {
+            BETWEEN("falls, rad/s", fabs(B.speed / B.ratio), 5, 1000);
+            B.speed = 0; /* on the table */
+        } else {
+            /* Friction and cogging of the motor, 0.27 Nm at the joint: held against them, sinking with them. */
+            NEAR("one phase of the shorted motor, ohm", joint_can_number(request(JOINT_CAN_READ, 87, 0)),
+                 B.ohms + CONTACT[how % 3], 0.2);
+            IS("a brake", H.told.fault, JOINT_FINE);
+        }
+    }
+    IS("it fell, and says so", H.told.fault, JOINT_UNGUARDED);
+    joint_stored kept;
+    memcpy(&kept, H.flash, sizeof kept);
+    IS("and will after the next power-up", kept.settings[26], 1);
+    H.load = 0;
+    H.contact_ohms = 0.005;
+    B.load_inertia = 0.2;
+    H.level[PIN_PERMIT] = false;
+    wait(0.05);
+    H.level[PIN_PERMIT] = true;
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    torque(1);
+    move(0.05);
+    IS("no button makes a contact better", H.told.fault, JOINT_UNGUARDED);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.01);
+    /* Somebody has changed the relay. */
+    request(JOINT_CAN_WRITE, 27, 0);
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.05);
+    torque(1);
+    move(0.05);
+    IS("runs again", H.told.state, JOINT_RUNNING);
+    /* Let go while it turns, without a load: with a brake it comes to rest. */
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.6);
+    IS("rests", H.told.fault, JOINT_FINE);
+    request(JOINT_CAN_DO, JOINT_CAN_ZERO_HERE, 0);
+    /* A shoulder that swings when it is let go. */
+    torque(3);
+    move(0.4);
+    IS("no fault yet", H.told.fault, JOINT_FINE);
+    BETWEEN("swings, rad/s", fabs(B.speed / B.ratio), 3, 12);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.6);
+    IS("comes to rest", H.told.fault, JOINT_FINE);
+    /* Without a brake, let go on its way down: nobody knows the load, but none that it can carry sinks so fast. */
+    H.contact_ohms = 1e9;
+    H.load = 4;
+    torque(1);
+    move(0.05);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.6);
+    IS("falls", H.told.fault, JOINT_UNGUARDED);
+}
+
 /* 1: cut, reads as ones; 2: on ground, reads as zeros; 3: the magnet falls off. */
 static void test_encoder_wire(void) {
     ready();
@@ -704,6 +790,7 @@ int main(int count, char **names) {
         {"stop-line-stuck", test_stop_line_stuck},
         {"brakes-at-rest", test_brakes_at_rest},
         {"broken-brake", test_broken_brake},
+        {"weak-brake", test_weak_brake},
         {"encoder-wire", test_encoder_wire},
         {"gate-driver", test_gate_driver},
         {"hub-is-gone", test_hub_is_gone},
@@ -719,6 +806,7 @@ int main(int count, char **names) {
             B.encoder_age = 0; /* ANGLECOM */
             H.level[PIN_PERMIT] = true;
             H.waking = 20;
+            H.contact_ohms = 0.005;
             H.board_c = 40;
             H.motor_c = 30;
             H.answered = true;

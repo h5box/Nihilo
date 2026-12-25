@@ -171,6 +171,7 @@ boards! {
     the_board_does_not_go_on_with_one_way_to_stop "stop-line-stuck"
     a_joint_that_is_off_brakes "brakes-at-rest"
     a_brake_that_is_broken_is_told_before_the_start "broken-brake"
+    a_joint_that_falls_instead_of_sinking_does_not_start_again "weak-brake"
     the_board_notices_a_broken_encoder "encoder-wire"
     a_fault_of_the_gate_driver_ends_with_a_sleep "gate-driver"
     the_board_stops_when_the_hub_is_gone "hub-is-gone"

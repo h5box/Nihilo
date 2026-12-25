@@ -233,7 +233,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   inverter that takes a gate away when a contact opens and its line rises.
 - **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
   shoulder and elbow alone. The arm falls: relays on the boards of the joints are to slow it down since 25 December 2026, but the whole arm has not
-  been simulated with them. They hold nothing, no joint tells that a contact at rest has become bad, and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+  been simulated with them. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it (docs/JOINT.md), and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
 - **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
   some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.

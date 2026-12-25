@@ -41,6 +41,10 @@ typedef struct {
     /* For a board whose joint brakes while it is off: `called` with each command to move and each wish to calibrate,
      * for the board to take back, and `moves` until the next word to let go. */
     bool called, moves;
+    /* It watches how fast the joint sinks: ohms of one phase of the shorted motor at the last release, 0 before one
+     * that tells, and whether it once fell instead. That stays until somebody writes a 0. */
+    float brake_ohms;
+    uint32_t brake_weak;
 } joint_node;
 
 /* Sets up the joint as well. `stored` may be anything that lies in flash: it is taken if it is whole

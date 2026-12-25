@@ -741,6 +741,31 @@ scenario supply-gone-brakes for 420ms {
     expect volts TORQUE -2.21V..-1.06V from 350ms
 }
 
+// Let go with 2 Nm on it, the joint turns away at 8.4 rad/s, more than twice as fast as a motor that is shorted through the
+// worst contacts of the sheet: it says that its brake is weak, and does not start again.
+scenario falls for 700ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 260ms send hub "101##120010000000000000000000000000000\n"
+    at 280ms set brake.hertz -20
+    expect hub "181##1230F" from 550ms
+    at 640ms send hub "101##13101000000000000c8002c0100000000\n"
+    expect volts drv.ENABLE -0.1V..0.8V from 280ms
+}
+
 // A contact that has welded to the side of the bridge cannot brake: the joint says so and does not start.
 scenario contact-welded for 260ms {
     set source.volts 24V
