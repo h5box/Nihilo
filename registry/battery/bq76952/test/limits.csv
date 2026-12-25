@@ -45,15 +45,16 @@
 # Bq76952 operating VC14: 2V|VC13-0.2V to 80V|VC13+5.5V, page 9
 # Bq76952 operating VC15: 2V|VC14-0.2V to 80V|VC14+5.5V, page 9
 # Bq76952 operating VC16: 2V|VC15-0.2V to 80V|VC15+5.5V, page 9
+# No lowest absolute voltage is printed for CP1, PCHG and PDSG: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
 Bq76952,absolute,BAT,-0.3V,85V,7
 Bq76952,absolute,PACK,-0.3V,85V,7
 Bq76952,absolute,LD,-0.3V,85V,7
-Bq76952,absolute,PCHG,,85V,7
-Bq76952,absolute,PDSG,,85V,7
+Bq76952,absolute,PCHG,-0.3V,85V,7
+Bq76952,absolute,PDSG,-0.3V,85V,7
 Bq76952,absolute,REGIN,-0.3V,6V,7
 Bq76952,absolute,FUSE,-0.3V,20V,7
-Bq76952,absolute,BREG,-0.3V,,7
+Bq76952,absolute,BREG,-0.3V,11V,7
 Bq76952,absolute,REG1,-0.3V,6V,7
 Bq76952,absolute,REG2,-0.3V,6V,7
 Bq76952,absolute,ALERT,-0.3V,6V,7
@@ -82,7 +83,7 @@ Bq76952,absolute,VC3,-0.3V,85V,8
 Bq76952,absolute,VC2,-0.3V,85V,8
 Bq76952,absolute,VC1,-0.3V,85V,8
 Bq76952,absolute,VC0,-0.3V,6V,8
-Bq76952,absolute,CP1,,85V,8
+Bq76952,absolute,CP1,-0.3V,85V,8
 Bq76952,absolute,CHG,-0.3V,85V,8
 Bq76952,absolute,DSG,-0.3V,85V,8
 Bq76952,absolute,REG18,-0.3V,2V,8
@@ -91,3 +92,34 @@ Bq76952,theta-ja,,,66.0C/W,10
 Bq76952,junction,,-55C,150C,8
 Bq76952,ambient,,-40C,85C,10
 Bq76952,esd-hbm,,,1kV,8
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq76952,absolute,SRN,-0.3V,2.1V,7
+# upper end is VREG18+0.3 V
+Bq76952,absolute,SRP,-0.3V,2.1V,7
+# upper end is VREG18+0.3 V
+Bq76952,absolute,TS1,-0.3V,2.1V,7
+# upper end is VREG18+0.3 V
+Bq76952,absolute,TS2,-0.3V,6V,8
+# as output for the wake-up function; as thermistor or ADC input the upper end is VREG18+0.3 V (p. 7)
+Bq76952,absolute,TS3,-0.3V,2.1V,7
+# upper end is VREG18+0.3 V
+Bq76952,max,ALERT,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,CFETOFF,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,DCHG,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,DDSG,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,DFETOFF,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,HDQ,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,SCL,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,max,SDA,,5mA,11
+# test condition of VOL (0.77 V, driving from REG1 at 5 V), no current rating stated
+Bq76952,operating,REG18,1.6V,2V,13
+# LDO output, TA -40..85 C, 1.8 V typ
+Bq76952,operating,REGIN,3V,5.5V,13
+# VREGIN_INT, generated with BREG, 5.5 V typ; supplied from outside the only number is VREGIN_EXT 5.5 V max

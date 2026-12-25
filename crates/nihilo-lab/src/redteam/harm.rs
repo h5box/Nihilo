@@ -129,6 +129,36 @@ pub fn nearly(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Op
     limits(d, &n, hottest)
 }
 
+/// An overload, and the supply that the part of it feeds, where that stayed down all the while.
+#[derive(Clone, Debug)]
+pub struct Harm {
+    pub load: Overload,
+    pub hung: Option<Hung>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hung {
+    pub net: NetId,
+    pub volts: f64,
+    pub nominal: f64,
+}
+
+/// The supply that a part feeds, if it never came near its voltage in this time: what the part suffers
+/// then comes from whatever holds that down. Not so if the part itself gets too little.
+pub fn hung(d: &Design, n: &NodeReport, part: PartId) -> Option<Hung> {
+    const DOWN: f64 = 0.9;
+    let on = |kind: PinKind| {
+        let pins = d.parts[part].pins.iter().enumerate().filter(move |(pin, _)| d.def(part).pins[*pin].kind == kind);
+        pins.filter_map(|(_, net)| *net).filter(|net| *net != d.ground)
+    };
+    let low = |net: NetId| {
+        let (nominal, s) = (d.nets[net].volts.filter(|v| *v > 0.0)?, n.nets[net]);
+        (s.max_volts < DOWN * nominal).then_some(Hung { net, volts: s.avg_volts, nominal })
+    };
+    let starves = on(PinKind::PowerIn).any(|net| low(net).is_some());
+    on(PinKind::PowerOut).filter(|_| !starves).find_map(low)
+}
+
 /// Each overload once, where it was worst.
 pub fn worst(all: impl IntoIterator<Item = Overload>) -> Vec<Overload> {
     let mut out: Vec<Overload> = Vec::new();

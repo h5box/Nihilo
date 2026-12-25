@@ -171,6 +171,37 @@ pub struct PartStress {
     pub second_amps: f64,
     #[serde(default)]
     pub second_watts: f64,
+    /// Of an upper transistor: how it conducted together with the lower one below it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub together: Option<Together>,
+    /// Of a transistor whose gate nothing held for a while.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loose: Option<Loose>,
+}
+
+/// The longest time in which nothing held a gate; if the transistor conducted in one of them, of these.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Loose {
+    pub from: f64,
+    pub seconds: f64,
+    /// From source to gate and from source to drain at the end of it.
+    pub volts: f64,
+    pub across: f64,
+    /// It conducted all this time.
+    pub on: bool,
+}
+
+/// Two transistors one above the other between a supply and ground that both conducted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Together {
+    /// The part of the lower one.
+    pub with: PartId,
+    pub times: u64,
+    /// The longest time, and what flowed through both on the average of it.
+    pub seconds: f64,
+    pub amps: f64,
+    /// Heat of all of them, spread over the whole scenario.
+    pub watts: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -750,6 +781,10 @@ pub enum TestAction {
         to: NetId,
         min: f64,
         max: f64,
+        /// The reading climbs, for something behind a diode fills: it counts so many seconds after the
+        /// contact is made, and at any moment after that. 0 where it stands still at once.
+        #[serde(default, skip_serializing_if = "nothing")]
+        after_seconds: f64,
     },
     /// Capacitance between a net of the unpowered board and ground, by the time
     /// the net takes to charge from 0.2 V behind 1 kOhm.
@@ -814,6 +849,10 @@ pub enum TestAction {
         fitted: Vec<PartId>,
         seconds: f64,
     },
+}
+
+fn nothing(seconds: &f64) -> bool {
+    *seconds == 0.0
 }
 
 /// What a meter calls open, in ohms.

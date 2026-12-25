@@ -209,6 +209,8 @@ enum {
 #define USB_INT_RAW REG(0x60043008)
 #define USB_INT_CLR REG(0x60043014)
 #define USB_SOF BIT(1)
+#define USB_IN_ASKED BIT(8)
+#define USB_BUS_RESET BIT(9)
 #define USB_CONF0 REG(0x60043018)
 #define PAD_PULL_OVERRIDE BIT(8)
 #define DP_PULLUP BIT(9)
@@ -245,6 +247,7 @@ enum {
 #define RST_CORE BIT(23)
 #define TX_SCLK_EN BIT(24)
 #define RX_SCLK_EN BIT(25)
+#define UART_FSM_STATUS(n) REG(UART_BASE(n) + 0x6c)
 #define UART_ID(n) REG(UART_BASE(n) + 0x80)
 #define UPDATE_CTRL BIT(30) /* has to be 0 when REG_UPDATE is written */
 #define REG_UPDATE BIT(31)

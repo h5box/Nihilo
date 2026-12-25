@@ -27,6 +27,8 @@ const FILES: &[(&str, &str)] = &[
     ("bench.c", include_str!("joint/bench.c")),
     ("hub/hub.h", include_str!("../../../examples/arm6/hub/fw/hub.h")),
     ("hub/hub.c", include_str!("../../../examples/arm6/hub/fw/hub.c")),
+    ("hub/rail.h", include_str!("../../../examples/arm6/hub/fw/rail.h")),
+    ("hub/rail.c", include_str!("../../../examples/arm6/hub/fw/rail.c")),
     ("arm.c", include_str!("group/hub.c")),
 ];
 const PLACES: [&str; 7] =
@@ -83,6 +85,9 @@ tests! {
     the_emergency_stop_is_remembered "stop"
     without_a_computer_it_rests "nobody-writes"
     lines_that_make_no_sense_are_refused "lines"
+    a_short_behind_the_switch_is_not_tried_again_by_itself "short"
+    a_switch_that_does_not_open_is_told_and_never_closed "stuck"
+    without_a_monitor_it_does_not_close "unmeasured"
 }
 
 /// Once more in one go, with the sanitizers of gcc.
@@ -116,7 +121,7 @@ fn it_builds_for_the_chip() {
     flags.extend(includes(&dir));
     let listing = cc.listing(&dir.join("hub/hub.c"), &flags, Key::Path).unwrap();
     let text = std::fs::read_to_string(&listing.path).unwrap();
-    let known = ["@llvm.", "@joint_", "@board_", "@servo_"];
+    let known = ["@llvm.", "@joint_", "@board_", "@servo_", "@rail_"];
     let outside: Vec<&str> = text.lines().filter(|l| l.starts_with("declare ") && !known.iter().any(|k| l.contains(k))).collect();
     assert!(outside.is_empty(), "{outside:?}");
 }

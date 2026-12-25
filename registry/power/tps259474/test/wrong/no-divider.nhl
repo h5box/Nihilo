@@ -1,0 +1,27 @@
+// C004
+// OVLO without its divider: it bears 6.5 V.
+use passive
+use power/tps259474
+use world/bench-supply
+
+device Wrong {
+    net MAIN 12V
+    net OUT 12V
+    net GND ground
+    u: Tps259474
+    u.IN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT
+    OUT -- r1: Res(10k) -- GND
+    u.EN_UVLO -- r2: Res(47k) -- MAIN
+    u.EN_UVLO -- r3: Res(6.8k) -- GND
+    u.OVLO -- MAIN
+    u.PGTH -- r4: Res(47k) -- OUT
+    u.PGTH -- r5: Res(6.8k) -- GND
+    u.ILM -- r6: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

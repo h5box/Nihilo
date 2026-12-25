@@ -1,0 +1,23 @@
+# BQ24650, SLUSA75B, January 2020
+part,what,pin,low,high,page
+Bq24650,absolute,VCC,-0.3V,33V,5
+Bq24650,absolute,MPPSET,-0.3V,7V,5
+Bq24650,absolute,STAT1,-0.3V,33V,5
+Bq24650,absolute,TS,-0.3V,7V,5
+Bq24650,absolute,STAT2,-0.3V,33V,5
+Bq24650,absolute,VREF,-0.3V,3.6V,5
+Bq24650,max,VREF,,35mA,8
+Bq24650,absolute,TERM_EN,-0.3V,7V,5
+Bq24650,absolute,VFB,-0.3V,16V,5
+Bq24650,absolute,SRN,-0.3V,33V,5
+Bq24650,absolute,SRP,-0.3V,33V,5
+Bq24650,absolute,REGN,-0.3V,7V,5
+Bq24650,max,REGN,,40mA,8
+Bq24650,absolute,LODRV,-0.3V,7V,5
+Bq24650,absolute,PH,-2V,36V,5
+Bq24650,absolute,HIDRV,-0.3V,39V,5
+Bq24650,absolute,BTST,-0.3V,39V,5
+Bq24650,operating,VCC,5V,28V,5
+Bq24650,theta-ja,,,43.8C/W,6
+Bq24650,junction,,-40C,155C,5
+Bq24650,esd-hbm,,,2kV,5

@@ -10,6 +10,12 @@
 
 static bool deaf; /* the computer did not fetch the last packet in time */
 static bool there;
+/* The computer has begun with the device, and nothing says yet that it came to its end. The chip does not tell a
+ * program that it was configured. */
+static bool tried;
+static uint32_t begun, seen; /* ms: its last reset of the bus, its last frame */
+#define SETTLED_MS 6000u     /* USB 2.0, 9.2.6.1: no request takes more than 5 s */
+#define GIVEN_UP_MS 1000u    /* between two attempts of a computer it is quiet for less */
 
 void hal_usb_init(hal_usb port) {
     (void)port; /* there is only this pair of pins */
@@ -24,6 +30,7 @@ void hal_usb_init(hal_usb port) {
  * once in some milliseconds. */
 void hal_usb_replug(hal_usb port) {
     (void)port;
+    tried = false;
     USB_CONF0 = (USB_CONF0 & ~DP_PULLUP) | PAD_PULL_OVERRIDE;
     hal_delay_us(10000);
     USB_CONF0 = (USB_CONF0 & ~PAD_PULL_OVERRIDE) | DP_PULLUP;
@@ -74,6 +81,11 @@ int hal_usb_get(hal_usb port) {
 /* A computer begins a frame every millisecond, a charger never does. */
 bool hal_usb_connected(hal_usb port) {
     (void)port;
+    if (USB_INT_RAW & USB_BUS_RESET) {
+        USB_INT_CLR = USB_BUS_RESET | USB_IN_ASKED;
+        tried = true;
+        begun = seen = hal_millis();
+    }
     USB_INT_CLR = USB_SOF;
     uint32_t since = hal_micros();
     while (!(USB_INT_RAW & USB_SOF)) {
@@ -85,5 +97,16 @@ bool hal_usb_connected(hal_usb port) {
     /* One that has just come has not had the time yet to fetch what waits here from before. */
     deaf = deaf && there;
     there = true;
+    seen = hal_millis();
+    /* Asked for data only by a computer whose driver has found the port */
+    if ((USB_INT_RAW & USB_IN_ASKED) || seen - begun > SETTLED_MS)
+        tried = false;
     return true;
+}
+
+bool hal_usb_given_up(hal_usb port) {
+    /* What hal_usb_connected() has just said needs no other frame to wait for. */
+    if (there && hal_millis() - seen < 100)
+        return false;
+    return !hal_usb_connected(port) && tried && hal_millis() - seen > GIVEN_UP_MS;
 }

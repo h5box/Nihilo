@@ -3,6 +3,7 @@
 
 use super::text;
 use super::words::{self, Words};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Something happens, and then something is to be seen.
@@ -234,7 +235,7 @@ impl Line {
 
     /// Worth of the last digit of every number.
     pub fn resolution(&self) -> Vec<f64> {
-        let last = |t: &str| 10f64.powi(-(t.split_once('.').map_or(0, |(_, decimals)| decimals.len()) as i32));
+        let last = |t: &str| 10f64.powi_(-(t.split_once('.').map_or(0, |(_, decimals)| decimals.len()) as i32));
         self.pieces.iter().filter(|p| p.1).map(|p| last(&p.0)).collect()
     }
 }

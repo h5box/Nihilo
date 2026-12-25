@@ -21,8 +21,9 @@ const OUT_OF_LINE: f64 = 10.0;
 /// What a board is worse by for every part without its designator.
 const NAMELESS: f64 = 2.0;
 /// What a text is worth in millimetres of distance: a text of the source, the
-/// designator of a part that is soldered by hand, any other.
-const WORTH: [f64; 3] = [1000.0, 200.0, 12.0];
+/// designator of a part that is soldered by hand, that of a part with more than two contacts, any other.
+/// Whoever looks for a fault starts from the connector or the chip, and resistors are many.
+const WORTH: [f64; 4] = [1000.0, 200.0, 60.0, 12.0];
 /// What it costs that the designators of two neighbours in a row of like parts
 /// stand on different sides of them.
 const ODD: f64 = 0.6;
@@ -65,10 +66,10 @@ pub fn letters(d: &Design, l: &Layout) -> Letters {
         let c = &l.choices[c?];
         Some(SilkText { text: l.text.clone(), face: l.layer, x_mm: c.at.0, y_mm: c.at.1, rot_deg: c.rot_deg })
     };
-    let nowhere = labels.iter().zip(&chosen).filter(|(l, c)| l.worth > WORTH[2] && c.is_none()).count();
+    let nowhere = labels.iter().zip(&chosen).filter(|(l, c)| l.worth >= WORTH[1] && c.is_none()).count();
     let lost = nowhere + d.board.texts.iter().filter(|t| is_lost(d, t, &sides)).count();
     let cost = |(l, c): (&Label, &Option<usize>)| match c {
-        Some(c) if l.worth > WORTH[2] => l.choices[*c].cost,
+        Some(c) if l.worth >= WORTH[1] => l.choices[*c].cost,
         Some(_) => 0.0,
         None => NAMELESS,
     };
@@ -204,7 +205,11 @@ fn designators(d: &Design, l: &Layout, sides: &[Side; 2], first: usize) -> Vec<L
         let plan = side.plan(p.part).expect("the part is on this side");
         let around = |b: Rect| move |size: (f64, f64)| along((b.min, b.max), size, GAP_MM);
         let print = |under: bool| Print { text: &part.refdes, layer: p.face, names: Names::Part(p.part), under };
-        let worth = if part.source.by_hand { WORTH[1] } else { WORTH[2] };
+        let worth = match part.source.by_hand {
+            true => WORTH[1],
+            false if part.pins.len() > 2 => WORTH[2],
+            false => WORTH[3],
+        };
         let mut choices = choices(d, side, &print(false), around(plan));
         if choices.is_empty() && part.source.by_hand {
             // Whoever solders it sees until then what is printed below its body.

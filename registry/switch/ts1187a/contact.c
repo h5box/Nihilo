@@ -1,11 +1,11 @@
-/* A push button whose contact bounces. How long is not specified by XKB; the
- * package has the limit of a comparable switch, the same for pressing and
- * releasing. */
+/* A push button whose contact bounces, `button` with one that closes and `opener` with one that opens. How long is not
+ * specified by XKB; the package has the limit of a comparable switch, the same for pressing and releasing. */
 #include "nh_model.h"
 
 typedef struct contact {
+    bool opens;   /* when it is pressed */
     bool pressed; /* by the finger */
-    bool closed;  /* at this moment */
+    bool moved;   /* the contact, away from where it rests */
     uint8_t bounces;
     uint32_t noise;
     nh_time rest; /* when the last bounce is over */
@@ -19,9 +19,9 @@ static uint32_t noise(contact *c) {
     return c->noise;
 }
 
-static void set_contact(nh_part *p, contact *c, bool closed) {
-    c->closed = closed;
-    nh_tune(p, ELEM_CONTACT_CLOSED, closed);
+static void set_contact(nh_part *p, contact *c, bool moved) {
+    c->moved = moved;
+    nh_tune(p, ELEM_CONTACT_CLOSED, moved != c->opens);
 }
 
 /* Up to the limit, and at least a quarter of it. */
@@ -45,7 +45,7 @@ static void plan(nh_part *p, contact *c) {
  * times. */
 static void move(nh_part *p, contact *c, bool pressed) {
     c->pressed = pressed;
-    if (c->closed != pressed)
+    if (c->moved != pressed)
         set_contact(p, c, pressed);
     nh_time time = bouncing_time(p, c);
     c->bounces = time ? (uint8_t)(2 + 2 * (noise(c) % 4)) : 0;
@@ -62,9 +62,14 @@ static void power(nh_part *p, void *state, bool on) {
     set_contact(p, c, c->pressed);
 }
 
+static void power_opener(nh_part *p, void *state, bool on) {
+    ((contact *)state)->opens = true;
+    power(p, state, on);
+}
+
 static void wake(nh_part *p, void *state) {
     contact *c = state;
-    set_contact(p, c, !c->closed);
+    set_contact(p, c, !c->moved);
     c->bounces--;
     plan(p, c);
 }
@@ -80,6 +85,14 @@ const nh_model button = {
     .name = "button",
     .state_size = sizeof(contact),
     .power = power,
+    .wake = wake,
+    .stimulus = stimulus,
+};
+
+const nh_model opener = {
+    .name = "opener",
+    .state_size = sizeof(contact),
+    .power = power_opener,
     .wake = wake,
     .stimulus = stimulus,
 };

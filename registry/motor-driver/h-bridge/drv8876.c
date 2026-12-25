@@ -15,8 +15,8 @@ static double share(nh_part *p) {
 }
 
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND, 0.35, 0.35},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND, 0.35, 0.35}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND}},
     .delay = 650 * NH_NS,
     .dead = 300 * NH_NS,
     .blank = 1700 * NH_NS, /* with the deglitch time */
@@ -36,7 +36,10 @@ typedef struct drv {
     nh_time wakes_at, sleeps_at;
     bool low[2];
     nh_time low_since[2];
+    ignored ignored;
 } drv;
+
+static const char *const WHY[] = {0, "it sleeps", "it is off after an overcurrent, until it has slept"};
 
 static void rails(nh_part *p, bool on) {
     nh_load(p, PIN_VM, on ? 3e-3 : 0.75e-6);
@@ -87,7 +90,7 @@ static double mirrored(nh_part *p, drv *s) {
             s->low_since[i] = nh_now(p);
         s->low[i] = is == LOW;
         if (is == LOW && nh_now(p) >= s->low_since[i] + SENSES)
-            amps += fmax((nh_volts(p, l->out) - nh_volts(p, l->bottom)) / l->low_ohms, 0);
+            amps += fmax((nh_volts(p, l->out) - nh_volts(p, l->bottom)) / nh_param(p, PARAM_LOW_OHMS), 0);
     }
     return amps * MIRROR;
 }
@@ -143,6 +146,10 @@ static void go_on(nh_part *p, drv *s) {
         if (s->wakes_at)
             next = s->wakes_at;
     }
+    bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), stuck = s->latches && s->awake;
+    stuck = stuck && (s->b[0].shorted || s->b[1].shorted);
+    bool asks = s->phase ? one : one != two;
+    next = earlier(next, ignored_ask(p, &s->ignored, asks, !nh_level(p, PIN_NSLEEP) ? 1 : stuck ? 2 : 0, WHY));
     nh_wake_at(p, next);
 }
 

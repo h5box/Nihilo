@@ -220,6 +220,9 @@ fn pin(x: &PinDef) -> String {
     if x.required {
         add("must be wired".into());
     }
+    if x.inside {
+        add("out of reach of a plug".into());
+    }
     s
 }
 
@@ -256,6 +259,9 @@ fn need(d: &PartDef, n: &Need) -> String {
                 d.pins[a].name,
                 d.pins[b].name
             )
+        }
+        Need::Crystal { pins: (a, b), param } => {
+            format!("a crystal between {} and {} as soon as `{}` says its frequency", d.pins[a].name, d.pins[b].name, d.params[param])
         }
         Need::Polarity { pins: (a, b), reverse } if reverse > 0.0 => {
             format!("{} no more than {} below {}", d.pins[a].name, format_si(reverse, Unit::Volt), d.pins[b].name)

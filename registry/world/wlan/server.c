@@ -93,6 +93,10 @@ static void radio(nh_part *p, void *state, const uint8_t *bytes, size_t length) 
     } else if (mine && m.kind == NH_NET_DATA) {
         for (int i = 0; i < m.length; i++)
             nh_console(p, m.data[i]);
+        if (m.station >= NH_NET_ON_WIRE)
+            say(p, m.station, NH_NET_TAKEN);
+    } else if (!s->open && m.station == s->with && m.kind == NH_NET_DATA && m.station >= NH_NET_ON_WIRE) {
+        say(p, m.station, NH_NET_CLOSE);
     } else if (mine && m.kind == NH_NET_TAKEN) {
         s->on_its_way = false;
         speak(p, s);

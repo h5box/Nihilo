@@ -1,0 +1,20 @@
+// C004
+// A tenth more than the input bears.
+use passive
+use power/ref30xx
+use world/bench-supply
+
+device Wrong {
+    net MAIN 7.7V
+    net OUT 3V
+    net GND ground
+    u: Ref3030
+    u.IN -- MAIN
+    u.GND -- GND
+    u.OUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

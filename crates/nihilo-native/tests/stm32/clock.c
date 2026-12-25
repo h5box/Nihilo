@@ -286,6 +286,19 @@ TEST(boot_pin) {
     expect_fault("BOOT0");
 }
 
+/* 47.6.1 */
+TEST(identity) {
+    rig_start();
+#ifdef BIG
+    CHECK((get(0xe0042000) & 0xfff) == 0x469);
+#else
+    CHECK((get(0xe0042000) & 0xfff) == 0x468);
+#endif
+    CHECK(get(0xe0042000) >> 28 == 2);
+    set(0xe0042000, 1);
+    expect_fault("not modelled");
+}
+
 int main(void) {
     RUN(after_a_reset);
     RUN(dividers);
@@ -302,5 +315,6 @@ int main(void) {
     RUN(clock_error);
     RUN(resets);
     RUN(boot_pin);
+    RUN(identity);
     return verdict();
 }

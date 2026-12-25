@@ -7,6 +7,7 @@ use crate::network::Network;
 use crate::sheet::{Groups, Lattice, Sheet};
 use crate::stack::{Foil, foils};
 use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, copper, intersect, place, point_segment};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     BoardSpec, Copper, CopperName, Design, Layout, NetId, NetKind, PartClass, PartId, Paths, PinKind, PinRef, Placement, Polygon, RailDrop,
     RectMm, SimReport, ViaLoad,
@@ -19,7 +20,7 @@ pub(crate) const RESISTIVITY_PER_KELVIN: f64 = 3.93e-3;
 /// Average thickness of the copper in a plated hole.
 pub(crate) const PLATING_MM: f64 = 0.018;
 
-const CELL_MM: f64 = 0.2;
+pub const CELL_MM: f64 = 0.2;
 /// Cells grow on large boards so that a layer has no more than this many.
 const MOST_CELLS: f64 = 200_000.0;
 /// Current densities are averages over squares of this size: a sharp corner has
@@ -114,8 +115,9 @@ pub fn warmed_by(d: &Design, l: &Layout, net: NetId, amps: &[(PinRef, f64)]) -> 
     by_currents(d, l, &[copper_heat_at(d, l, net, amps)])[0]
 }
 
-/// At every place the heat of the scenario that makes most of it there.
-fn warmest_everywhere(flows: impl Iterator<Item = Vec<CopperHeat>>) -> Vec<CopperHeat> {
+/// At every place the heat of the scenario that makes most of it there. Nothing gets warmer in any
+/// of them than all of this together makes it.
+pub fn warmest_everywhere(flows: impl Iterator<Item = Vec<CopperHeat>>) -> Vec<CopperHeat> {
     let key = |h: &CopperHeat| (h.layer, h.at.0.to_bits(), h.at.1.to_bits());
     let mut most: BTreeMap<_, CopperHeat> = BTreeMap::new();
     for flow in flows {
@@ -607,7 +609,7 @@ impl Mesh {
             for block in blocks(sheet, (SMOOTH_MM / self.lattice.cell).round().max(1.0) as usize) {
                 let sum = |f: &dyn Fn(usize) -> f64| block.iter().map(|p| f(*p)).sum::<f64>();
                 let (x, y) = (sum(&|p| carried[p].0), sum(&|p| carried[p].1));
-                let density = x.hypot(y) / sum(&|p| sheet.pieces[p].area);
+                let density = x.hypot_(y) / sum(&|p| sheet.pieces[p].area);
                 let strain = density / self.foils[layer].um;
                 let closest = block.iter().map(|p| close[*p]).max().unwrap_or(0) as usize;
                 if closest < 2 && strain > largest[closest].0 {
@@ -735,5 +737,5 @@ fn overlap(a: &[Point], b: &[Point]) -> bool {
 }
 
 fn perimeter(shape: &Shape) -> f64 {
-    sides(&shape.polygon(TOLERANCE_MM / 10.0)).map(|(a, b)| (b.0 - a.0).hypot(b.1 - a.1)).sum()
+    sides(&shape.polygon(TOLERANCE_MM / 10.0)).map(|(a, b)| (b.0 - a.0).hypot_(b.1 - a.1)).sum()
 }

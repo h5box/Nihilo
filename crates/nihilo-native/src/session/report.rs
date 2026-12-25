@@ -4,8 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses,
-    SupplyUse, Warmth, Wave,
+    BITES_TOLD, Design, FirmwareUse, Frame, LogLine, Loose, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress,
+    Pulses, SupplyUse, Together, Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -60,7 +60,7 @@ impl Layout<'_> {
             ..SupplyUse::default()
         };
         for _ in &self.d.parts {
-            n.parts.push(part(r, mean)?);
+            n.parts.push(part(r, mean, seconds)?);
         }
         (n.pins, n.nowhere) = self.pins(r)?;
         for net in 0..self.numbers.net_count() {
@@ -160,9 +160,14 @@ impl Layout<'_> {
     }
 }
 
-fn part(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<PartStress> {
+fn part(r: &mut Reader, mean: impl Fn(f64) -> f64, moment: impl Fn(u64) -> f64) -> Option<PartStress> {
     let (coulombs, peak_amps, peak_volts, joules, peak_watts) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
-    Some(PartStress { avg_amps: mean(coulombs), peak_amps, peak_volts, avg_watts: mean(joules), peak_watts, ..PartStress::default() })
+    let (times, with, seconds, amps, heat) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let together = (times > 0.0).then(|| Together { with: with as usize, times: times as u64, seconds, amps, watts: mean(heat) });
+    let (seconds, from, volts, across, on) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let loose = (seconds > 0.0).then(|| Loose { from: moment(from as u64), seconds, volts, across, on: on > 0.0 });
+    let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
+    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {

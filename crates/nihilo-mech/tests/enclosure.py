@@ -61,6 +61,7 @@ def judge(case):
             apart(swept(b, False), lid, " when the lid comes")
 
     screws(d, base, lid, wrong, found)
+    doors(d, solids, base, lid, wrong, found)
     plugs(d, items, printed, wrong)
     lids(d, items, base, lid, wrong, found)
     for i in items:
@@ -156,6 +157,72 @@ def screws(d, base, lid, wrong, found):
             held = cylinder(*at, outer, low, high).common(body)
             if held < 0.6 * full:
                 wrong.append(f"the {body.name} holds the board with {held / full:.0%} of a ring")
+
+
+def doors(d, solids, base, lid, wrong, found):
+    """Takes each door off and looks what one gets at, then screws it on again."""
+    board = {True: -d["thickness"], False: 0.0}
+    for k, door in enumerate(d["case"]["doors"]):
+        below = door["below"]
+        half, other = (base, "base") if below else (lid, "lid")
+        out = -1 if below else 1
+        body = solids.get(f"{other}-door" + (f"-{k + 1}" if k else ""))
+        if body is None:
+            wrong.append(f"door {k + 1} is missing")
+            continue
+        face = half.low[2] if below else half.high[2]
+        end = body.low[2] if below else body.high[2]
+        if abs(face - end) > 1e-6:
+            wrong.append(f"{body.name} is not level with the case")
+        if swept(body, not below).common(half) > TOUCH:
+            wrong.append(f"{body.name} does not come off")
+        if not body.moved(z=-out * 0.05).hits(half):
+            wrong.append(f"{body.name} falls in")
+        (w, h), (x, y) = door["size"], door["at"]
+        span = lambda a, b: (min(a, b), max(a, b))
+        if rounded(x - w / 2 + 0.01, y - h / 2 + 0.01, x + w / 2 - 0.01, y + h / 2 - 0.01, 0, *span(face, board[below]), "the way in").hits(half):
+            wrong.append(f"the hole of {body.name} is not free")
+        # All that shows is a line around it.
+        plate = rounded(x - w / 2 + 0.25, y - h / 2 + 0.25, x + w / 2 - 0.25, y + h / 2 - 0.25, 0, *span(face, face - out * 0.5))
+        if plate.common(body) < 0.999 * plate.volume():
+            wrong.append(f"{body.name} does not fill its hole")
+        # The screws are where one looks through it, beyond the ends of the hole.
+        s = d["door_screws"]
+        wide, high = s["head"]
+        half_length = max(w, h) / 2
+        spot = lambda a: (x + a, y) if w >= h else (x, y + a)
+        for way in (-1, 1):
+            through = [a for a in (way * (half_length + 0.05 * k) for k in range(200))
+                       if not cylinder(*spot(a), 0.02, *span(face, face - out * 20)).hits(body)
+                       and cylinder(*spot(a + way * (s["thread"] / 2 + 0.6)), 0.02, *span(face, face - out * 20)).hits(body)
+                       and cylinder(*spot(a - way * (s["thread"] / 2 + 0.6)), 0.02, *span(face, face - out * 20)).hits(body)]
+            if not through:
+                wrong.append(f"{body.name} has no hole for a screw")
+                continue
+            at = spot((through[0] + through[-1]) / 2)
+            seat = next((z for z in (face - out * 0.05 * k for k in range(1, 100))
+                         if cylinder(*at, wide / 2, *span(z, z - out * 0.05)).hits(body)), None)
+            if seat is None:
+                wrong.append(f"no seat for a head in {body.name}")
+                continue
+            tip = seat - out * s["length"]
+            if abs(face - seat) < high - 0.051:
+                wrong.append(f"a head stands out of {body.name}")
+            shaft = cylinder(*at, s["thread"] / 2, *span(seat, tip), "a screw of a door")
+            if shaft.hits(body):
+                wrong.append(f"a screw does not go through {body.name}")
+            ring = math.pi / 4 * (1 - 0.84 ** 2) * s["thread"] ** 2
+            grip = shaft.common(half) / ring
+            found.setdefault("door grip", []).append(round(grip / s["thread"], 2))
+            if grip < 0.95 * s["thread"]:
+                wrong.append(f"a screw holds {body.name} in only {grip:.2f} mm")
+            if cylinder(*at, 0.4 * s["thread"], *span(seat, tip - out * 0.1)).hits(half):
+                wrong.append(f"a screw of {body.name} ends on the ground of its hole")
+            # Round the end there is plastic, and behind it still air before the board.
+            if cylinder(*at, 0.4 * s["thread"], *span(tip - out * 0.3, tip - out * 0.9)).common(half) < 0.9 * 0.6 * math.pi * (0.4 * s["thread"]) ** 2:
+                wrong.append(f"a screw of {body.name} comes out of its boss")
+            if (tip - out * 0.9 - board[below]) * out < 0:
+                wrong.append(f"a screw of {body.name} gets to the board")
 
 
 def seat_of(base, at, wide):

@@ -1,12 +1,16 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages."clock/oscillator"]
+version = "1.0.0"
+sha256 = "0782f78c39625066ceb871085ab6c2ed1c8f7d06219ceed88168ccc43749eda2"
+
 [packages."comms/can"]
 version = "1.0.0"
 sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
-sha256 = "a1faa5c218d81f3af87649fc5bb9f2084c29090ae3001feabe4ac33b0ee76e71"
+sha256 = "3789c94606d36fea7f7d3528e848db238d4dc240e6ff4abe5a033aafd6845ce3"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -32,10 +36,6 @@ sha256 = "6c027edf0934d5707e0ccf0346abcdf8216da80624377f6b81824d8d6d88204d"
 version = "1.0.0"
 sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
-[packages."crystal/yxc-3225"]
-version = "1.0.0"
-sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
-
 [packages."diode/b5819w"]
 version = "1.0.0"
 sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
@@ -46,15 +46,23 @@ sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
-[packages."diode/smbj"]
+[packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "4580b39d9fa4054b0b27ea8f2188c4c46b2dc22965e4019c94ce9d73a8cf7d51"
+sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+
+[packages."diode/tvs-both"]
+version = "1.0.0"
+sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
 
 [packages."diode/usblc6-2sc6"]
 version = "1.0.0"
 sha256 = "bd437091bf91a6150cd69cb996104168c1b45c692155e39824d13da63ae8c5e0"
+
+[packages."fuse/0451"]
+version = "1.0.0"
+sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
@@ -74,11 +82,15 @@ sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
+sha256 = "4510958e204aa61965056bc0cbebf0dd459af7f70b96125cd3970552861dbd4d"
+
+[packages.module-pulls]
+version = "1.0.0"
+sha256 = "7cd5d64dd09163d7b3a913df6b45a93a560e444c7efae490bd2f3cf81ede64ca"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
@@ -88,21 +100,25 @@ sha256 = "2990be2dbe6b15fe869c4c033dc031ce49ed25d5a283916d145bdd38663c99f5"
 version = "1.0.0"
 sha256 = "b1aa1be599224fa572e89027c80ae258e02118d4b7893d5f5c3585503848fa03"
 
+[packages.rail]
+version = "1.0.0"
+sha256 = "d6697dae76859684c989eebb040e56130171228ad9a6790821c473ce92757a71"
+
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
 sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
 
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
-
-[packages."world/bench-supply"]
-version = "1.0.0"
-sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/can-node"]
 version = "1.0.0"

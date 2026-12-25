@@ -73,7 +73,8 @@ Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. T
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
 
-**switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`.
+**switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`. With `limit` above 0, as a load switch has it, no more than that
+flows in either direction, and what is over stays as a voltage across it. The corner is not rounded.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 
@@ -105,7 +106,8 @@ Between two rounds the iteration stops at the first bend on its way.
 **npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
 
 ```
-f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+Is = is · exp(-tc_v (T - 25) / Vt)
+f  = Is · (exp((u - ve) / Vt) - 1)          r = Is · (exp((u - vc) / Vt) - 1)
 ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
 ```
 
@@ -206,7 +208,9 @@ every step.
 
 A net without any path to a source keeps its charge; 1 TΩ to ground makes the
 equations solvable. Until its supply reaches `supply_on` a part drives and draws
-nothing, but its protection, leakage and capacitance are there.
+nothing, but its protection, leakage and capacitance are there. The gate of a transistor leaks
+nothing: the 100 nA of its datasheet are the most that the maker lets through, a hundredth is usual,
+and what matters is whether a gate that nobody drives any more stays open.
 
 A part whose supply falls below `supply_off` pauses: it starts again 10 µs later at the
 earliest, whatever its supply does in between, and only once that is above `supply_on`.
@@ -341,7 +345,11 @@ way, so that no two points can send it to each other for ever. What is inside a 
 capacitance depends on its voltage stops at 0 before it goes to the other side: from there the
 arc tangent leads to the solution from one side, from far away it leads further away. A step that
 does not converge in 40 iterations is halved. If it still fails at 1 ps the run stops with
-a diagnostic that names the net. Results are never silently wrong.
+a diagnostic that names the nets and the parts whose currents do not settle.
+
+What is known of a result: a step is as exact as the tolerance of the fidelity, a net at rest to 10 µV,
+and one that a pin with `resolution` reads to a tenth of that, or S025 says that it is not. A pin that reads finer than
+10 µV and does not say so gets what is known of its net, and nobody is told.
 
 A cluster whose voltages would change by less than 10 µV in the next second is
 settled and costs nothing until something disturbs it.
@@ -350,6 +358,10 @@ Where a pin tells smaller voltages apart (`resolution` in its package), its clus
 has arrived at a tenth of that instead of 10 µV, but at no less than 1 nV, and its steps may err
 less in the same proportion. What it knows of the supplies it draws from is no further off than
 `resolution`, or 50 µV if that is more: those copies are told on their own, the others at `band`.
+Two kinds of clusters need neither. The supplies stay as they are: what counts between two of them is what flows through the
+shunt, and as fine as a pin reads they would never rest. A net alone in closed form is told at `band`, and
+whoever reads it gets it with the supplies as they are at that moment (`follow_supplies`): with their shares in it,
+and behind them by its time constant.
 
 `rt/` brings its own exp, log, atan, sin and Wright omega in plain C, and everything
 is compiled with `-ffp-contract=off` and for the baseline of the architecture, because

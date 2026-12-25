@@ -139,7 +139,193 @@ fn what_a_solid_holds() {
     assert!(down.contains("times the load jar: 30 N towards -z\n") && down.contains(" mm towards -z\n"), "{down}");
     let up = said(&shelf.replace("back z", "z"));
     assert!(up.contains("times the load jar: 30 N towards +z\n") && up.contains(" mm towards +z\n"), "{up}");
-    assert!(up.contains("not looked at: whether a solid goes through a board"), "{up}");
+    assert!(up.contains("not looked at: whether Shelf goes through a board"), "{up}");
+}
+
+/// A foot under the case: the device is in the assembly, closed or in pieces.
+#[test]
+fn a_device_stands_on_its_foot() {
+    let dir = Dir::new("foot");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let write = |text: &str| std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+    let foot =
+        "solid Foot { material \"PLA\"; box plate 60mm x 50mm x 5mm; hole screws 3mm in plate.top through grid 2 x 2 by 52mm x 42mm }\n";
+    let stand = |what: &str, z: f64| format!("{foot}assembly Stand {{ put Foot at 20mm 15mm {z}mm\nput {what} glued }}\n");
+    let name = device.lines().find_map(|l| l.strip_prefix("device ")).unwrap().trim_end_matches(" {").to_string();
+
+    write(&stand(&name, -50.0));
+    let check = nihilo(&dir.0, &["check"]);
+    assert_eq!((check["ok"].as_bool(), codes(&check)), (Some(true), Vec::new()), "{check:#}");
+    assert!(check["result"]["assemblies"].as_array().unwrap().is_empty());
+    let far = nihilo(&dir.0, &["solids"]);
+    assert_eq!(far["ok"], true, "{far:#}");
+    let low = far["result"]["device_mm"]["base"][2][0].as_f64().unwrap();
+    // The board of 1.6 mm, 3 mm for the solder below it and a floor of 2 mm at least.
+    assert!(low <= -6.6 && low > -12.0, "{low}");
+    assert_eq!(far["result"]["device_mm"]["board"][0], serde_json::json!([0.0, 40.0]), "{far:#}");
+    // Walls of 2 mm, and 0.4 mm of air.
+    assert_eq!(far["result"]["device_mm"]["base"][0], serde_json::json!([-2.4, 42.4]));
+
+    // The upper side of the foot is the lower one of the case, and then half a millimetre in it.
+    let near = |up: f64, what: &str| {
+        write(&stand(what, low - 5.0 + up));
+        nihilo(&dir.0, &["solids"])
+    };
+    let good = near(0.0, &name);
+    assert_eq!((good["ok"].as_bool(), codes(&good)), (Some(true), Vec::new()), "{good:#}");
+    let steps = good["result"]["assemblies"][0]["steps"].to_string();
+    assert!(steps.contains("until it meets Foot"), "{steps}");
+    let deep = near(0.5, &format!("{name}.base"));
+    assert_eq!(codes(&deep), ["M009"], "{deep:#}");
+    assert_eq!(codes(&near(0.5, &format!("{name}.board"))), Vec::<String>::new());
+
+    // `fab` goes the same way, and the page shows what stands around the device.
+    write(&stand(&name, low - 4.0));
+    assert!(codes(&nihilo(&dir.0, &["fab", "--draft"])).contains(&"M009"));
+    write(&stand(&name, low - 5.0));
+    nihilo(&dir.0, &["view"]);
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    assert!(page.contains("\"kind\":\"solid\""));
+
+    std::fs::write(&main, format!("{}\n{}", device.replace("enclosure { wall 2mm }", ""), stand(&format!("{name}.lid"), 0.0))).unwrap();
+    assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E030"]);
+}
+
+/// Half a millimetre of air between an aluminium bar and the test points is one crooked screw away from a short.
+#[test]
+fn metal_keeps_away_from_contacts() {
+    let dir = Dir::new("metal");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let found = |device: &str, material: &str, air: f64, more: &str| {
+        // The lower side of the board is at -1.6 mm.
+        let bar = format!(
+            "solid Bar {{ material \"{material}\"; box b 60mm x 50mm x 4mm }}\nsolid Sheet {{ material \"PETG\"; box s 60mm x 50mm x 0.2mm }}\n"
+        );
+        let stand = format!("assembly Stand {{ put Bar at 20mm 15mm {}mm\n{more}\n}}\n", -5.6 - air);
+        std::fs::write(&main, format!("{device}\n{bar}{stand}")).unwrap();
+        let v = nihilo(&dir.0, &["solids"]);
+        let about = |d: &Value| d["code"] == "M013";
+        let all: Vec<Value> = v["diagnostics"].as_array().unwrap().iter().filter(|d| about(d)).cloned().collect();
+        assert!(v["diagnostics"].as_array().unwrap().iter().all(|d| about(d) || d["code"] != "M009"), "{v:#}");
+        all
+    };
+    let open = device.replace("enclosure { wall 2mm }", "");
+    let near = found(&open, "6061", 0.5, "put Thing.board glued");
+    assert!(near.len() == 1 && near[0]["message"].as_str().unwrap().contains("0.50 mm"), "{near:#?}");
+    assert_eq!(near[0]["subject"].as_array().unwrap().len(), 2);
+    assert!(found(&open, "6061", 1.1, "put Thing.board glued").is_empty());
+    assert!(found(&open, "PLA", 0.5, "put Thing.board glued").is_empty());
+    assert!(found(&open, "6061", 0.5, "put Sheet at 20mm 15mm -2mm glued\nput Thing.board glued").is_empty());
+    // The floor of the case is in between.
+    assert!(found(&device, "6061", 5.2, "put Thing glued").is_empty());
+}
+
+/// The limit holds for what somebody gets: with the socket that the placer lets stand over the edge, and with what an
+/// assembly puts around the board.
+#[test]
+fn the_size_is_that_of_the_whole() {
+    let dir = Dir::new("whole-size");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    // What the source places, `check` knows before.
+    let kept = |l: &&str| !l.trim_start().starts_with("place ") && !l.contains("enclosure { wall 2mm }");
+    let device = std::fs::read_to_string(&main).unwrap().lines().filter(kept).collect::<Vec<_>>().join("\n");
+    let draft = |limit: &str, more: &str| {
+        let mut text = device.replacen("board {", &format!("limits {{ {limit} }}\n board {{"), 1);
+        assert_ne!(text, device);
+        text.push_str(more);
+        std::fs::write(&main, text).unwrap();
+        let v = nihilo(&dir.0, &["fab", "--draft"]);
+        let said: Vec<String> =
+            v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C032").map(|d| d["message"].to_string()).collect();
+        let size: Vec<f64> =
+            v["result"]["size_mm"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap()).collect();
+        (size, said)
+    };
+    let (alone, said) = draft("size 100mm x 100mm x 50mm", "");
+    assert!(said.is_empty());
+    // Of the board 40 x 30 mm; the shell of the socket stands over one edge.
+    assert!(alone[0] + alone[1] > 70.3 && alone[0] + alone[1] < 72.0 && alone[2] > 4.0 && alone[2] < 6.0, "{alone:?}");
+    let (_, said) = draft("size 40.1mm x 30.1mm x 50mm", "");
+    assert!(said.len() == 1 && said[0].contains("usb"), "{said:?}");
+    let tray =
+        "\nsolid Tray { material \"PLA\"; box floor 50mm x 40mm x 3mm }\nassembly Whole { put Tray at 20mm 15mm -5mm; put Thing glued }\n";
+    let (with, said) = draft("size 100mm x 100mm x 7mm", tray);
+    assert!((with[0], with[1]) == (50.0, 40.0) && (with[2] - alone[2] - 3.4).abs() < 0.41, "{with:?} {alone:?}");
+    assert!(said.len() == 1 && said[0].contains("Whole") && said[0].contains("from Tray to"), "{said:?}");
+}
+
+/// Between two bounds, the lower of which is what can be worked out by hand.
+#[test]
+fn the_weight_has_a_limit() {
+    let dir = Dir::new("weight");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap().replace("enclosure { wall 2mm }", "");
+    let draft = |limit: &str, more: &str| {
+        let text = device.replacen("board {", &format!("limits {{ {limit} }}\n board {{"), 1) + more;
+        std::fs::write(&main, text).unwrap();
+        let v = nihilo(&dir.0, &["fab", "--draft"]);
+        let said = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["code"] == "C066");
+        let said: Vec<String> = said.map(|d| format!("{} {}", d["severity"], d["message"])).collect();
+        let grams = v["result"]["mass_g"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap());
+        (grams.collect::<Vec<_>>(), said)
+    };
+    let (alone, said) = draft("mass 1kg", "");
+    assert!(said.is_empty(), "{said:?}");
+    // 40 x 30 x 1.6 mm of FR-4 are 3.55 g, less the holes.
+    assert!((3.3..3.56).contains(&alone[0]) && (4.0..20.0).contains(&alone[1]), "{alone:?}");
+    let (_, said) = draft("mass 4g", "");
+    assert!(said.len() == 1 && said[0].starts_with("\"warning") && said[0].contains("between"), "{said:?}");
+    // 50 x 40 x 3 mm of PLA are 7.44 g.
+    let tray =
+        "\nsolid Tray { material \"PLA\"; box floor 50mm x 40mm x 3mm }\nassembly Whole { put Tray at 20mm 15mm -5mm; put Thing glued }\n";
+    let (with, said) = draft("mass 10g", tray);
+    assert!((with[0] - alone[0] - 7.44).abs() < 0.01 && (with[1] - alone[1] - 7.44).abs() < 0.01, "{with:?} {alone:?}");
+    assert!(said.len() == 1 && said[0].starts_with("\"error"), "{said:?}");
+    let (_, said) = draft("mass 1kg", &tray.replace("material \"PLA\"; ", ""));
+    assert!(said.len() == 1 && said[0].contains("nobody says what Tray weighs"), "{said:?}");
+    // Off the board, without a body: a part says what it weighs or nobody knows.
+    let motor = |mass: &str| {
+        format!(
+            "\npart Hummer {{ class motor; off-board; {mass}; source {{ maker \"Works\"; mpn \"M-130\"; supplier \"Motor shop\"; price 1.20USD }}; pin 1 A passive; pin 2 B passive; model {{ resistor r A B ohms 10ohm }} }}\n"
+        )
+    };
+    let with_motor = |mass: &str| {
+        let text = device.replacen("board {", "limits { mass 1kg }\n hummer: Hummer\n hummer.A -- GND\n hummer.B -- GND\n board {", 1)
+            + &motor(mass);
+        std::fs::write(&main, text).unwrap();
+        nihilo(&dir.0, &["fab", "--draft"])
+    };
+    let v = with_motor("brief \"motor\"; mass 17.5g");
+    assert!(v["result"].is_object(), "{v:#}");
+    assert!((v["result"]["mass_g"][0].as_f64().unwrap() - alone[0] - 17.5).abs() < 0.01, "{v:#}");
+    assert!(with_motor("brief \"motor\"").to_string().contains("nobody says what hummer weighs"));
+}
+
+/// 484 g of plastic beside a board are no gift.
+#[test]
+fn a_solid_is_in_the_bill() {
+    let dir = Dir::new("bill");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let usd = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        let v = nihilo(&dir.0, &["fab", "--draft"]);
+        v["result"]["cost"]["total_usd"].as_f64().unwrap_or_else(|| panic!("{v:#}"))
+    };
+    let bare = usd("");
+    let block = "solid Block { material \"PLA\"; box b 100mm x 100mm x 10mm }\n";
+    // 100 cm3 of 1.24 g at 19.99 a kilogram.
+    assert!((usd(block) - bare - 0.124 * 19.99).abs() < 1e-6);
+    // As often as it is put there, also from inside of another assembly.
+    let twice = "assembly Pair { put Block as a; put Block as b at 0mm 0mm 10mm glued }\nassembly Four { put Pair as low; put Pair as high at 0mm 0mm 20mm glued }\n";
+    assert!((usd(&format!("{block}{twice}")) - bare - 4.0 * 0.124 * 19.99).abs() < 1e-6);
 }
 
 /// The assemblies of the guide, and what becomes of them when a solid cannot be made.
@@ -753,7 +939,7 @@ scenario rests for 4s {
     let first = &v["result"]["who"][0];
     assert_eq!((&first["shares"][0]["part"], &first["shares"][0]["way"]), (&json!("cell"), &json!("gives")), "{first:#}");
     assert!(first["rest"][1].as_f64().unwrap().abs() < 1e-3, "{first:#}");
-    let found = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "S027").unwrap_or_else(|| panic!("{v:#}"));
+    let found = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "S029").unwrap_or_else(|| panic!("{v:#}"));
     assert_eq!(v["ok"], false);
     assert_eq!(found["message"], "`cell` lasts 48 min at what `same-heat` draws, 1.35A on average; `limits` asks for 10 h");
     assert!(found["span"]["line"] == 6 && found["help"].as_str().unwrap().contains("`nihilo sim same-heat --who V`"), "{found:#}");
@@ -764,7 +950,7 @@ scenario rests for 4s {
     let end = v["result"]["runs"][1]["nodes"][0]["batteries"][0]["used"]["at_end"].as_f64().unwrap();
     assert!((3e-4..5e-4).contains(&end), "{end}");
 
-    assert!(!codes(&played("47min", "same-heat")).contains(&"S027"));
+    assert!(!codes(&played("47min", "same-heat")).contains(&"S029"));
     let v = played("47min", "same-heet");
     let wrong = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "E040").unwrap_or_else(|| panic!("{v:#}"));
     assert_eq!(wrong["help"], "did you mean `same-heat`?");
@@ -826,8 +1012,8 @@ fn headers_are_explained_by_name() {
             assert!(text.contains(holds) && text.contains(&format!("package {package}")), "{what}: {text}");
         }
     }
-    // Drivers keep this one to themselves.
-    assert_eq!(codes(&nihilo(&dir.0, &["explain", "font8x8.h"])), ["E010"]);
+    // Models of displays keep this one to themselves.
+    assert_eq!(codes(&nihilo(&dir.0, &["explain", "st77xx.h"])), ["E010"]);
 
     let v = nihilo(&dir.0, &["explain", "board.h"]);
     assert_eq!(codes(&v), ["E001"]);
@@ -1125,6 +1311,27 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     // Another source may be about other currents.
     hardware("9A");
     assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
+}
+
+/// Names of small parts give way first, and whoever orders the board hears of it.
+#[test]
+fn names_without_room_are_told() {
+    let dir = Dir::new("unnamed");
+    let rows = |n: usize| -> String { (0..n).map(|i| format!("V -- r{i}: Res(1kohm) -- n{i}: Res(1kohm) -- GND\n")).collect() };
+    let draft = |n: usize, board: &str| {
+        let rows = rows(n);
+        let text = format!(
+            "use connector/header, passive\ndevice Many {{\nnet V 5V; net GND ground\nin: Header4; in.P1 -- V; in.P2 -- GND
+            {rows}board {{ {board}; test-points none; text \"5V\" near in.P1 }}\n}}"
+        );
+        with_hardware(&dir, &text);
+        let v = nihilo(&dir.0, &["fab", "--draft", "--effort", "1"]);
+        let names = v["result"]["unnamed"].as_array().unwrap_or_else(|| panic!("{v:#}")).clone();
+        names.iter().map(|n| n.as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    assert_eq!(draft(2, "size 60mm x 50mm"), [""; 0]);
+    let lost = draft(12, "size 20mm x 12mm");
+    assert!(!lost.is_empty() && lost.iter().all(|n| n.starts_with('R')), "{lost:?}");
 }
 
 const STRIP: &str = "use connector/screw-terminal

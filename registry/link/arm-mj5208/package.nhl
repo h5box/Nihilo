@@ -1,4 +1,4 @@
-package "0.2.0"
+package "0.3.0"
 use gear/cycloid-mj5208
 brief "Links of an arm: three drives gear/cycloid-mj5208 and a wrist of three servos STS3215"
 
@@ -39,7 +39,8 @@ solid Foot {
     cylinder wall 120mm x 34mm
     cut cylinder room 106mm x 28mm at 0mm 0mm 0mm   // for the board, its plugs and the heads of the screws
     cut cylinder eye 88mm x 6mm at 0mm 0mm 28mm
-    cut plate cables 70mm at 0mm 40mm 15mm along y { circle 12mm at -8mm 3mm; circle 12mm at 8mm 3mm }
+    cut plate cables 70mm at 0mm 40mm 15mm along y { circle 10mm at -8mm 0mm; circle 10mm at 8mm 0mm }
+    cut box power from -8mm 40mm 22.5mm to 8mm 62mm 31mm // the XT30 of the board looks at it
     hole table 6.5mm in flange.top through ring 4 across 138mm start 45deg
     hole rim 3.4mm in wall.top through ring 4 across 99mm start 45deg
     round root 3mm wall.side flange.top
@@ -76,6 +77,7 @@ solid Stand {
         point -39mm 8mm
     }
     cut cylinder eye 88mm x 10mm at -54mm 0mm 74mm along x
+    cut box power from -54mm -8mm 74mm to -44mm 8mm 130mm // the plug of the board comes from above
     hole output 4.5mm in base.top through head 8mm depth 4.4mm ring 6 across 40mm at 0mm 0mm
     hole through 4.5mm in boss.bottom through ring 6 across 40mm
     hole rim 3.4mm in back.top through ring 4 across 99mm start 45deg at 0mm 74mm

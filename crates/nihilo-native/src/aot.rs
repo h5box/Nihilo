@@ -121,7 +121,9 @@ pub fn instruction_set(mcu: &McuInfo) -> Result<Box<dyn InstructionSet>, Diag> {
     }
     let arm = || thumb::Core::parse(&mcu.isa).map(|core| Box::new(core) as Box<dyn InstructionSet>);
     arm().ok_or_else(|| {
-        unknown().help("known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus and cortex-m4")
+        unknown().help(
+            "known are rv32i and rv32e with the extensions m, c, zicsr and zifencei, and the cores cortex-m0plus, cortex-m4 and cortex-m33",
+        )
     })
 }
 
@@ -386,6 +388,7 @@ impl Tables {
     fn of(about: &About, found: &Finder, in_ram: &[(&Segment, Finder)]) -> Result<Tables, Diag> {
         let mut table = Table::new(about, !decodes(about.mcu));
         let flash = table.read(found, true);
+        table.expect(found.isa);
         let (mut pieces, mut copied) = (Vec::new(), Vec::new());
         for (segment, finder) in in_ram {
             let entries = table.read(finder, false);

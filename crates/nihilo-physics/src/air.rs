@@ -1,6 +1,7 @@
 //! How surfaces give heat to still air and to each other. Lengths in metres,
 //! temperatures in kelvin, coefficients in watts per square metre and kelvin.
 
+use nihilo_ir::math::Exact as _;
 /// Of solder mask, plastic and laminate alike.
 pub const EMISSIVITY: f64 = 0.9;
 const STEFAN_BOLTZMANN: f64 = 5.670e-8;
@@ -11,15 +12,15 @@ const PRANDTL: f64 = 0.71;
 /// Conductivity of dry air at sea level. The powers follow the tables of
 /// Incropera & DeWitt within 1 % from 250 to 400 K.
 fn conductivity(kelvin: f64) -> f64 {
-    0.0263 * (kelvin / 300.0).powf(0.86)
+    0.0263 * (kelvin / 300.0).powf_(0.86)
 }
 
 /// Rayleigh number: what drives the flow over what brakes it.
 fn rayleigh(length: f64, warm: f64, cold: f64) -> f64 {
     let film = (warm + cold) / 2.0;
-    let viscosity = 1.589e-5 * (film / 300.0).powf(1.77);
-    let diffusivity = 2.25e-5 * (film / 300.0).powf(1.85);
-    GRAVITY / film * (warm - cold).abs() * length.powi(3) / (viscosity * diffusivity)
+    let viscosity = 1.589e-5 * (film / 300.0).powf_(1.77);
+    let diffusivity = 2.25e-5 * (film / 300.0).powf_(1.85);
+    GRAVITY / film * (warm - cold).abs() * length.powi_(3) / (viscosity * diffusivity)
 }
 
 /// Natural convection around a box in the open: Culham, Yovanovich and Lee,
@@ -40,14 +41,14 @@ impl Cuboid {
         let around = height * (width + depth);
         let half = width * depth + around;
         let slender = height / (width * depth).sqrt();
-        let still = (3.192 + 1.868 * slender.powf(0.76)) / (1.0 + 1.189 * slender).sqrt();
-        let body = (2f64.sqrt() * around * (width + depth) / half.powf(1.5)).powf(0.25);
-        let fluid = 0.670 / (1.0 + (0.5 / PRANDTL).powf(9.0 / 16.0)).powf(4.0 / 9.0);
+        let still = (3.192 + 1.868 * slender.powf_(0.76)) / (1.0 + 1.189 * slender).sqrt();
+        let body = (2f64.sqrt() * around * (width + depth) / half.powf_(1.5)).powf_(0.25);
+        let fluid = 0.670 / (1.0 + (0.5 / PRANDTL).powf_(9.0 / 16.0)).powf_(4.0 / 9.0);
         Cuboid { length: (2.0 * half).sqrt(), still, drive: fluid * body }
     }
 
     pub fn coefficient(&self, surface: f64, air: f64) -> f64 {
-        let nusselt = self.still + self.drive * rayleigh(self.length, surface, air).powf(0.25);
+        let nusselt = self.still + self.drive * rayleigh(self.length, surface, air).powf_(0.25);
         nusselt * conductivity((surface + air) / 2.0) / self.length
     }
 }
@@ -59,7 +60,7 @@ pub fn layer(thickness: f64, below: f64, above: f64) -> f64 {
     let still = conductivity((below + above) / 2.0) / thickness;
     let rayleigh = if below > above { rayleigh(thickness, below, above) } else { 0.0 };
     let cells = if rayleigh > 1708.0 { 1.44 * (1.0 - 1708.0 / rayleigh) } else { 0.0 };
-    still * (1.0 + cells + ((rayleigh / 5830.0).cbrt() - 1.0).max(0.0))
+    still * (1.0 + cells + ((rayleigh / 5830.0).cbrt_() - 1.0).max(0.0))
 }
 
 /// Between a surface and black surroundings.
@@ -111,7 +112,7 @@ mod tests {
         assert!((layer(0.005, warm, room) / (conductivity(313.0) / 0.005) - 1.0).abs() < 1e-9);
         // Globe and Dropkin measured 0.069 Ra^1/3 Pr^0.074 for a thick layer.
         let turning = layer(0.05, warm, room) / (conductivity(313.0) / 0.05);
-        let measured = 0.069 * rayleigh(0.05, warm, room).cbrt() * PRANDTL.powf(0.074);
+        let measured = 0.069 * rayleigh(0.05, warm, room).cbrt_() * PRANDTL.powf_(0.074);
         assert!((turning / measured - 1.0).abs() < 0.15, "{turning} {measured}");
     }
 }

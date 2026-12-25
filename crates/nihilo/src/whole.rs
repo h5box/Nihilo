@@ -3,13 +3,14 @@
 use crate::check::checked_machine;
 use crate::deploy::{compared, verified};
 use crate::fab::Fab;
-use crate::known::{Known, plastic_cm3, shown_by};
-use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
+use crate::known::{Known, bodies, shown_by};
+use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
+use crate::pieces::{self, Placed};
 use crate::sim::together;
 use crate::stages::{currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
-use crate::{Context, Done, Outcome};
+use crate::{Context, Done, Outcome, frame, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
@@ -28,6 +29,12 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         out.text = "nothing is built from a machine with errors\n".into();
         return Ok(out);
     };
+    let frame = c.bodies.as_ref().map(|b| {
+        let (f, wrong) = frame::made(b);
+        out.diags.extend(Diags(wrong.0.into_iter().chain(f.compared(m).0).filter(|x| x.severity > Severity::Note).collect()));
+        f
+    });
+    let whole = frame.as_ref().map(|f| f.step(m)).transpose()?.flatten();
     // What is manufactured is the state in which the command began.
     let source = state(project, &c.devices)?;
     // All of them, so that everything that is wrong is known after one run.
@@ -126,6 +133,15 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
             p.add(&name, "links and joints, for programs that train and plan", xml.into_bytes());
         }
     }
+    if let (Some(f), Some(step)) = (&frame, &whole) {
+        for m in &f.solids {
+            for (name, bytes) in solids::files(m)? {
+                p.add(&format!("mechanics/{name}"), "one of the links' parts, to be made", bytes);
+            }
+        }
+        p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.clone().into_bytes());
+        p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
+    }
     p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &stops).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
@@ -178,6 +194,11 @@ fn state(p: &MachineProject, devices: &[Used]) -> Result<Source, Diags> {
     for name in [MANIFEST_FILE, &p.manifest.hardware] {
         let bytes = read_file(&p.root.join(name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
         out.insert(name.into(), sha256(&bytes));
+    }
+    // Its own packages may hold the solids.
+    for name in files_below(&p.root, vec!["packages".into()])? {
+        let bytes = read_file(&p.root.join(&name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
+        out.insert(name, sha256(&bytes));
     }
     for used in devices {
         let own = source_state(&used.project)?;
@@ -303,14 +324,18 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
             }
         };
         let l = laid_out(&used.project, d, &shown, &options.layout(), &mut inner.watch())?;
-        let plastic = plastic_cm3(enclosure(d, &l)?.as_ref());
+        let (solids, _) = solids::made(&used.compiled.solids, &used.project);
+        let case = enclosure(d, &l)?;
+        let there = Placed { design: d, layout: &l, enclosure: case.as_ref() };
+        let (together, _) = pieces::assembled(&used.compiled.assemblies, &solids, Some(d), Some(there));
+        let plastic = bodies(case.as_ref(), &solids, &together);
         boards.push((used, d, l, plastic));
     }
     let jobs = boards.iter().enumerate().map(|(i, (used, d, l, plastic))| Job {
         name: &used.place,
         d,
         l,
-        plastic_cm3: *plastic,
+        bodies: plastic.clone(),
         each: each(m, i),
     });
     Ok(machine_cost(&jobs.collect::<Vec<_>>(), m.limits.quantity))
@@ -386,12 +411,16 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
         s += "\nLabel them: from outside two units of one device look alike.\n";
     }
 
+    let drawn = m.links.iter().any(|l| l.body.is_some());
     s += "\n## 4. Put it together\n\n";
     for l in &m.links {
         let _ = writeln!(s, "- `{}`, {} g by the source", l.name, short(l.mass_kg * 1e3));
     }
     for j in &m.joints {
         let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
+    }
+    if drawn {
+        s += "\n`mechanics/machine.md` lists what to make and to buy for them, and the steps; `mechanics/machine.step` shows all of it.\n";
     }
     s += "\n`units.csv` says on which link each unit stands, and where.\n";
     // What stands for the world in a test is not there to be set.
@@ -430,7 +459,9 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
     if played.is_empty() && m.units.iter().any(|u| !u.defines.is_empty()) {
         s += "- Firmware with macros of its own was compiled, not simulated.\n";
     }
-    s += "- The links are bodies with a mass. No drawing of them is in this package.\n";
+    if !drawn {
+        s += "- The links are bodies with a mass. No drawing of them is in this package.\n";
+    }
     s
 }
 

@@ -5,6 +5,7 @@ use crate::parser::{Arg, Node as Syntax, Value};
 use crate::partdef::{ParamValue, SIDES, same};
 use crate::read::{Args, Words, each_node, quantity, range, unknown, wrong};
 use crate::scenario::{find_net, find_part};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -42,6 +43,47 @@ fn sold(n: &Syntax, value: f64, all: &[f64], unit: &str) -> Result<f64, Diag> {
     let text = format!("no factory sells boards of `{word} {value}{unit}`");
     let help = format!("the nearest is `{word} {nearest}{unit}`; there are {} {unit}", all.join(", "));
     Err(Diag::error("E021", text).at(&n.head.span).help(help))
+}
+
+/// `on base`, and otherwise what is usual.
+const HALVES: &Words<Face> = &[("base", Face::Bottom), ("lid", Face::Top)];
+
+/// `text "plus" at 10mm 20mm rot 90deg size 6mm on base`
+fn case_text(a: &mut Args) -> Result<CaseText, Diag> {
+    let arg = a.next("a text in quotes")?;
+    let text = arg.str().filter(|t| !t.trim().is_empty()).ok_or_else(|| wrong(arg, "a text in quotes"))?;
+    a.expect("at")?;
+    let mut t = CaseText { text: text.into(), face: Face::Top, x_mm: a.mm()?, y_mm: a.mm()?, rot_deg: 0.0, size_mm: 5.0 };
+    while let Some(at) = a.peek() {
+        match at.word() {
+            _ if a.eat("rot") => t.rot_deg = a.quantity(Unit::Degree)?,
+            _ if a.eat("size") => t.size_mm = a.size()?,
+            _ if a.eat("on") => t.face = a.one_of("a half of the case", HALVES)?,
+            _ => return Err(wrong(at, "what belongs to a text").help("known are `rot 90deg`, `size 6mm` and `on base`")),
+        }
+    }
+    Ok(t)
+}
+
+/// `magnet 10mm x 2mm at 10mm 15mm 30mm 15mm on lid`
+fn magnets(a: &mut Args) -> Result<Vec<Magnet>, Diag> {
+    let (across_mm, thick_mm) = a.size2()?;
+    a.expect("at")?;
+    let mut middles = vec![(a.mm()?, a.mm()?)];
+    while a.peek().is_some_and(|p| p.num().is_some()) {
+        middles.push((a.mm()?, a.mm()?));
+    }
+    let face = if a.eat("on") { a.one_of("a half of the case", HALVES)? } else { Face::Bottom };
+    Ok(middles.into_iter().map(|(x_mm, y_mm)| Magnet { across_mm, thick_mm, face, x_mm, y_mm }).collect())
+}
+
+/// `door 50mm x 24mm at 30mm 20mm on lid`
+fn door(a: &mut Args) -> Result<Door, Diag> {
+    let (wide_mm, high_mm) = a.size2()?;
+    a.expect("at")?;
+    let (x_mm, y_mm) = (a.mm()?, a.mm()?);
+    let face = if a.eat("on") { a.one_of("a half of the case", HALVES)? } else { Face::Bottom };
+    Ok(Door { wide_mm, high_mm, face, x_mm, y_mm })
 }
 
 /// `"M2.5"`: thread, clearance hole and room for the head of an ISO 7380 or
@@ -387,7 +429,7 @@ pub fn finish_board(b: &mut BoardSpec, stated: &Stated, diags: &mut Diags) {
             diags.push(Diag::error("C030", format!("the hole at {} {what}", spot(h))).at_opt(stated.get(&hole_name(i))).help(help));
         }
         for (k, other) in b.holes.iter().enumerate().skip(i + 1) {
-            let left = (h.x_mm - other.x_mm).hypot(h.y_mm - other.y_mm) - (h.drill_mm + other.drill_mm) / 2.0;
+            let left = (h.x_mm - other.x_mm).hypot_(h.y_mm - other.y_mm) - (h.drill_mm + other.drill_mm) / 2.0;
             if left < web - ROUNDING_MM {
                 let what = if left <= 0.0 { "run into each other".into() } else { format!("are {} mm apart", short(left)) };
                 let help = format!("the wall between them needs {web} mm: leave one of them out, or move it");
@@ -408,7 +450,8 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
         match n.head.text.as_str() {
             "enclosure" => {
                 let mut s = d.enclosure.take().unwrap_or_default();
-                const WORDS: &[&str] = &["wall", "gap", "below", "above", "corner", "material", "color", "ears"];
+                const WORDS: &[&str] =
+                    &["wall", "gap", "below", "above", "corner", "material", "color", "ears", "stands-out", "text", "magnet", "door"];
                 each_node(&block, "`enclosure`", WORDS, &mut diags, |n, _, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -440,6 +483,15 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             }
                             s.ears = Some(Ears { hole_mm, sides });
                         }
+                        "text" => s.texts.push(case_text(&mut a)?),
+                        "magnet" => s.magnets.extend(magnets(&mut a)?),
+                        "door" => s.doors.push(door(&mut a)?),
+                        "stands-out" => {
+                            s.stands_out.push(find_part(d, a.next("a part")?)?);
+                            while a.peek().is_some() {
+                                s.stands_out.push(find_part(d, a.next("a part")?)?);
+                            }
+                        }
                         _ => return Ok(false),
                     }
                     a.done()?;
@@ -450,7 +502,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
             "limits" => {
                 let l = &mut d.limits;
                 d.stated.insert("limits".into(), n.head.span.clone());
-                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "board-temperature", "lasts"];
+                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "mass", "board-temperature", "lasts"];
                 each_node(&block, "`limits`", WORDS, &mut diags, |n, at, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
@@ -484,6 +536,7 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             a.expect("in")?;
                             l.lasts.push((seconds, a.word("a scenario")?.to_string()));
                         }
+                        "mass" => l.mass_g = Some(a.positive(Unit::Gram)?),
                         "board-temperature" => l.board_c = Some(a.quantity(Unit::Celsius)?),
                         _ => return Ok(false),
                     }
