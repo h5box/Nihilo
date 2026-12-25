@@ -86,7 +86,7 @@ sha256 = "8572ba220d057687c7fe5f8dd4e642e3186c556f77bfc860842f0a6b8d20ca59"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "7cc3e26ec7746785f68fb454ab5d96e1fa8f58ddfa7d588ab2580c12dbde2752"
+sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
