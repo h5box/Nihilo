@@ -48,7 +48,8 @@ HAL_IN_RAM int main(void) {
     good = good && hal_spi_exchange16(b, BOARD_CSB, 0x1234) == 0xa5a5;
     took = hal_cycles() - from;
     tell("mode 1", good);
-    tell("gap", took >= 26 * 80 && took < 26 * 80 + 300);
+    /* The unit itself is ready 1.8 us after the last bit, as measured on a real chip. */
+    tell("gap", took >= 26 * 80 && took < 26 * 80 + 144 + 300);
 
     good = !hal_spi_init(c, 3000000, 2);
     hal_spi_exchange(c, BOARD_CSC, out, in, sizeof out);

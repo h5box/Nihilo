@@ -1,0 +1,3 @@
+# What the simulation may be off by from the record of a real chip. Whatever else `nihilo compare` lists is a difference.
+*          1%      # our choice, less than a cycle in any sequence: where the first of a thousand rounds begins
+Build:Feb  ignore  # the greeting of the ROM

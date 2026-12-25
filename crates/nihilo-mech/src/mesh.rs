@@ -2,6 +2,7 @@ use crate::boundary::{Boundary, Curve, Surface, Use};
 use crate::solid::Solid;
 use nihilo_geom::exact::Edge;
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 use std::collections::{HashMap, HashSet};
 
 /// Triangles, counter-clockwise seen from outside. Millimetres.
@@ -222,7 +223,7 @@ fn positions(chain: &[(f64, f64)]) -> Vec<f64> {
     let mut sum = 0.0;
     let mut out = vec![0.0];
     for w in chain.windows(2) {
-        sum += (w[1].0 - w[0].0).hypot(w[1].1 - w[0].1);
+        sum += (w[1].0 - w[0].0).hypot_(w[1].1 - w[0].1);
         out.push(sum);
     }
     out.iter().map(|v| v / sum).collect()
@@ -307,8 +308,8 @@ mod tests {
         let mut open = Vec::new();
         for i in 0..60 {
             let (turn, half) = (1e-4 * (i % 6) as f64, 1.5 + 0.02 * i as f64);
-            let at = |x: f64, y: f64| (2.0 + x * turn.cos() - y * turn.sin(), 4.5 + x * turn.sin() + y * turn.cos());
-            let x = -2.0 * half.cos();
+            let at = |x: f64, y: f64| (2.0 + x * turn.cos_() - y * turn.sin_(), 4.5 + x * turn.sin_() + y * turn.cos_());
+            let x = -2.0 * half.cos_();
             let kept = polygon(&[at(-3.0, -3.0), at(x, -3.0), at(x, 3.0), at(-3.0, 3.0)]);
             let mut s = Solid::new("post", "");
             s.add(0.0, 1.0, &[polygon(&[(0.0, 0.0), (9.0, 0.0), (9.0, 9.0), (0.0, 9.0)])]);

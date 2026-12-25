@@ -454,6 +454,9 @@ TEST(misuse) {
     put(MCR, INRQ);
     put(BTR, 1u | 10u << 16 | 1u << 20);
     put(MCR, 0);
+    run_for(NH_MS); /* so far nobody has sent anything */
+    CHECK(!(reg(MSR) & (INAK | SLAK)));
+    put(TX(0, 0), 5u << 21 | 1);
     expect_fault("1.50 Mbit/s, but 1 Mbit/s");
 }
 

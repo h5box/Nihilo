@@ -42,7 +42,9 @@ layer to layer through laminate and plated holes, and leaves through the surface
   current makes it in the resistance of its channel: mean times largest current, the only two that
   a run keeps, times the resistance at the gate voltage of the run, but no more than all its heat.
   The product is no less than the mean square, so this errs to the warm side. Heat of a
-  transistor that is not driven to the end stays, and that at its edges. The report states the
+  transistor that is not driven to the end stays, and that at its edges. A chip that switches a load through transistors
+  of its own, up to 2 ohm each and without a linear regulator beside them, tells only the current of its supply: the
+  square of the largest counts, which mostly makes all of its heat grow. DRV8871 draws 1.55 times at 125 C. The report states the
   watts at the temperature found. Growth ends at 1083 C, where copper melts: a transistor that runs
   away gets a temperature that no part has.
 - **Currents** warm the copper that they pass: `t E^2` of the field that "Voltage lost in copper"
@@ -311,6 +313,9 @@ loss larger than the computed one.
 What pulses do to copper: it is warmed by the square of a current, but here counts the average of
 its magnitude. A motor that a transistor feeds a quarter of the time warms its tracks like twice
 the average that is reported.
+
+The transistors of a leg of a bridge take turns, and a winding keeps its current meanwhile: the
+contact between them carries what both carry. Until 24 December 2026 it was the larger one alone.
 
 What is on for less than a second counts with its average over that second: while it is on,
 copper loses more than reported.

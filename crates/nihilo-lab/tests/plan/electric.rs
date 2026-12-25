@@ -2,9 +2,12 @@
 
 use crate::common::*;
 use crate::spice;
+use crate::watched;
 use nihilo_ir::*;
 use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
 use nihilo_lab::plan::faults::damaged;
+use nihilo_lab::test_plan;
+use nihilo_native::{Injection, Session, SessionOptions};
 
 fn read(b: &mut Bench, action: TestAction) -> f64 {
     match b.step(&action) {
@@ -22,7 +25,7 @@ fn resistances_against_ngspice() {
     let dir = scratch("ngspice");
     for name in ["VBUS", "V3V3"] {
         let net = d.net_by_name(name).unwrap();
-        let ohms = read(&mut b, TestAction::MeasureOhms { from: net, to: d.ground, min: 0.0, max: OPEN_OHMS });
+        let ohms = read(&mut b, TestAction::MeasureOhms { from: net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0 });
         let farads = read(&mut b, TestAction::MeasureFarads { net, min: 0.0, max: 1.0 });
         let Some(curve) = spice::charge(&stand.design, net, 1.0, &dir) else { return };
         let end = curve.last().unwrap().1;
@@ -58,7 +61,7 @@ fn a_pull_up_ends_at_the_adapter() {
     let ohms = |serial| {
         let stand = Stand::new(&p, &d, serial, &[]).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
-        read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS })
+        read(&mut b, TestAction::MeasureOhms { from: net("V3V3"), to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0 })
     };
     let (alone, wired) = (ohms(None), ohms(Some(serial)));
     let both = 1.0 / (1.0 / alone + 1.0 / 1050.0);
@@ -143,4 +146,46 @@ fn a_problem_at_the_end_of_the_line() {
     };
     assert!(matches!(says(" ERR 7"), Reading::Wrong(why) if why.contains("ERR 7")));
     assert!(matches!(says(" fine"), Reading::Text { line, .. } if line == "T=22 fine"));
+}
+
+/// A large capacitor behind a diode climbs for a minute. Whoever reads the meter then has a good
+/// board in the hand as much as somebody who reads it at once.
+#[test]
+fn a_reading_that_climbs() {
+    let (mut p, _) = device("node");
+    let file = p.manifest.device.hardware.clone();
+    let text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    let plug = "    plug: Header4\n";
+    assert!(text.contains(plug));
+    let hoard = "    net TAP 3V\n    net HOARD 3V\n    tap: TestPoint\n    tap.P -- TAP\n    TAP -- into: Diode4148 -- HOARD\n    \
+                 TAP -- rtap: Res(1M) -- GND\n    HOARD -- hoard: Cap(22uF) -- GND\n    HOARD -- rhoard: Res(1M) -- GND\n";
+    p.overlay.insert(
+        file,
+        text.replace(plug, &format!("{plug}{hoard}")).replace("use connector/header\n", "use connector/header\nuse diode/1n4148w\n"),
+    );
+    let c = nihilo_lang::compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let f = nihilo_native::build_firmware(&p, &d).unwrap();
+    let plan = watched(|w| test_plan(&p, &d, &rows(&d), &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let tap = d.net_by_name("TAP").unwrap();
+    let step = plan.steps.iter().find(|s| matches!(s.action, TestAction::MeasureOhms { from, .. } if from == tap));
+    let TestAction::MeasureOhms { min, max, after_seconds, .. } = step.unwrap_or_else(|| panic!("{:#?}", plan.steps)).action else {
+        unreachable!()
+    };
+    assert!((1.0..=5.0).contains(&after_seconds), "{after_seconds} s");
+    // Too little would be lost: a short is still one.
+    assert!(min > 100e3, "{min} ohm");
+    let image = nihilo_native::build_with(&p, &d, &f).unwrap();
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+    s.hold_core(None, true).unwrap();
+    s.stimulus(None, d.part_by_path("term").unwrap(), "connected", 0.0, 0.0).unwrap();
+    s.inject(None, tap, Injection::Source { volts: 0.2, ohms: 1000.0 }).unwrap();
+    let mut seen = Vec::new();
+    for after in [0.0, 0.5, 2.0, 5.0, 10.0, 60.0, 300.0] {
+        s.run_until(after_seconds + after).unwrap();
+        let v = s.volts(0, tap).unwrap();
+        seen.push(1000.0 * v / (0.2 - v));
+    }
+    println!("{min:.3e}..{max:.3e} ohm after {after_seconds} s: {seen:.0?}");
+    assert!(seen.iter().all(|r| (min..=max).contains(r)), "{min:.3e}..{max:.3e} ohm after {after_seconds} s: {seen:.0?}");
 }

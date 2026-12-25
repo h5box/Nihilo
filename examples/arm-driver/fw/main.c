@@ -12,9 +12,12 @@ enum {
     DEBOUNCE_US = 20000,
     MEASURE_US = 2000,
     LOOK_FOR_COMPUTER_US = 50000,
+    /* A computer that got no answer a few times leaves the board alone until its cable is pulled. Only until one
+     * has been there: to one that sleeps it would look like the board coming and going all night. */
+    REPLUG_US = 3000000,
     SHUNT_MICROOHMS = 2000,
-    /* The monitor sees the supply behind a diode that feeds the board: 0.65 V to 0.85 V. */
-    DIODE_MV = 750,
+    /* The monitor sees the supply behind a diode that feeds the board: 0.7 V to 0.9 V. */
+    DIODE_MV = 800,
     /* A short that is there when the switch closes slowly heats it: until the capacitors are full
      * nothing takes more than this. */
     CLOSING_MA = 8000,
@@ -107,8 +110,8 @@ int main(void) {
     guard_start(&arm, hal_reset_reason() != HAL_RESET_POWER, hal_micros());
     hal_watchdog_start(WATCHDOG_MS);
 
-    bool pressed = false, computer = false;
-    uint32_t edge = hal_micros(), measured = edge, looked = edge;
+    bool pressed = false, computer = false, met = false;
+    uint32_t edge = hal_micros(), measured = edge, looked = edge, alone = edge;
     for (;;) {
         const uint32_t now = hal_micros();
         hal_watchdog_feed();
@@ -127,8 +130,11 @@ int main(void) {
         } else if (now - edge >= DEBOUNCE_US) {
             pressed = down;
             edge = now;
-            if (pressed)
+            if (pressed) {
                 guard_button(&arm, now);
+                if (!computer)
+                    hal_usb_replug(BOARD_COMPUTER);
+            }
         }
         if (now - measured >= MEASURE_US) {
             measured = now;
@@ -137,6 +143,11 @@ int main(void) {
         if (now - looked >= LOOK_FOR_COMPUTER_US) {
             looked = now;
             computer = hal_usb_connected(BOARD_COMPUTER);
+            met |= computer;
+            if (!met && now - alone >= REPLUG_US) {
+                alone = now;
+                hal_usb_replug(BOARD_COMPUTER);
+            }
         }
         guard_step(&arm, hal_pin_read(BOARD_CHAIN), computer, now);
         if (!heard)

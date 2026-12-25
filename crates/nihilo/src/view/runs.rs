@@ -6,6 +6,7 @@ use super::pack::blob;
 use super::shapes::light_colour;
 use super::waves::{self, Edge, Eye, Levels, Packed, edges, edges_of};
 use crate::picture;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
@@ -304,14 +305,14 @@ fn lights(d: &Design, n: &NodeReport) -> Vec<Glow> {
 /// What a screen has to show for shares of red, green and blue light: its numbers are steps
 /// that look alike, not shares. A lamp with 14 of 255 is dim, a dot with 14 of 255 is black.
 fn on_screen(light: [f64; 3]) -> String {
-    let step = |v: f64| if v <= 0.0031308 { 12.92 * v } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 };
+    let step = |v: f64| if v <= 0.0031308 { 12.92 * v } else { 1.055 * v.powf_(1.0 / 2.4) - 0.055 };
     Rgb(light.map(|v| (255.0 * step(v)).round() as u8)).to_string()
 }
 
 /// The share of light that a number of a screen stands for.
 fn light_of(number: u8) -> f64 {
     let v = f64::from(number) / 255.0;
-    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf_(2.4) }
 }
 
 /// Across every diode that shines visibly while current flows.

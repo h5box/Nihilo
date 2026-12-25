@@ -10,6 +10,12 @@ pub const STEADY: f64 = 0.01;
 pub const SETTLED: f64 = 0.05;
 /// Seconds after which a reading counts that never came to rest.
 pub const PATIENCE: f64 = 5.0;
+/// Seconds after the contact is made at which a reading that climbs may be asked for, if it
+/// has come this near to where it ends by then.
+pub const WAITS: [f64; 3] = [1.0, 2.0, 5.0];
+pub const NEAR: f64 = 0.8;
+/// Three looks so many seconds apart tell where a reading ends.
+pub const CLIMB: f64 = 20.0;
 /// Above this the source voltage and the voltage at the board differ by less
 /// than 40 uV, and a meter shows "open".
 pub const OPEN: f64 = 5e6;

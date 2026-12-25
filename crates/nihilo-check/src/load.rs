@@ -2,6 +2,7 @@
 //! follow from the netlist alone.
 
 use crate::facts::{Facts, Role};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -310,7 +311,7 @@ fn diode_current(e: &Element, v: f64, ohms: f64) -> f64 {
     let (mut lo, mut hi) = (0.0, v / r);
     for _ in 0..60 {
         let i = 0.5 * (lo + hi);
-        if n * VT * (i / is).ln_1p() + r * i > v { hi = i } else { lo = i }
+        if n * VT * (i / is).ln_1p_() + r * i > v { hi = i } else { lo = i }
     }
     lo
 }
@@ -400,7 +401,7 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
     let ends = [a, b].map(|n| [true, false].map(|high| sources(f, n, high, id, 3)));
-    let watts = |up: &Path, down: &Path| ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi(2) * ohms;
+    let watts = |up: &Path, down: &Path| ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi_(2) * ohms;
     let between = |up: &[Path], down: &[Path]| up.iter().flat_map(|u| down.iter().map(move |d| watts(u, d))).fold(0.0, f64::max);
     let most = between(&ends[0][0], &ends[1][1]).max(between(&ends[1][0], &ends[0][1]));
     if most > max {
@@ -522,7 +523,7 @@ mod tests {
             bind: Default::default(),
         };
         let i = diode_current(&e, 3.3, 1000.0);
-        let v = 2.0 * VT * (i / 1e-20f64).ln_1p() + 1005.0 * i;
+        let v = 2.0 * VT * (i / 1e-20f64).ln_1p_() + 1005.0 * i;
         assert!((v - 3.3).abs() < 1e-9, "{v}");
         assert_eq!(diode_current(&e, -1.0, 10.0), 0.0);
     }

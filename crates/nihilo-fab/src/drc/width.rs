@@ -5,6 +5,7 @@ use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Copper, EPS_MM, Form, Scene, What, closest, pad_name, pad_path, side_by_side};
 use nihilo_geom::pads::{self, PadFault};
 use nihilo_geom::{Grid, Point, Rect, Shape, point_segment, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Half of what a neck may lack: polygons that stand for arcs come and go by as much.
@@ -180,7 +181,7 @@ pub fn cuts(p: &Polygon, limit: f64) -> Vec<Neck> {
         let mut start = 0.0;
         for i in 0..n {
             sides.push(Side { ring, from: r[i], to: r[(i + 1) % n], before: way(i + n - 1), after: way(i + 1), start });
-            start += way(i).0.hypot(way(i).1);
+            start += way(i).0.hypot_(way(i).1);
         }
         lengths.push(start);
     }
@@ -248,7 +249,7 @@ impl Side {
 }
 
 fn dist(a: Point, b: Point) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 fn middle(a: Point, b: Point) -> Point {

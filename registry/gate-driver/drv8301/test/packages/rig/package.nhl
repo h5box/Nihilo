@@ -4,6 +4,8 @@ use passive
 use gate-driver/drv8301
 use transistor/mosfet
 use world/bench-supply
+use world/bench-load
+use bench
 
 part Commander {
     class harness
@@ -131,7 +133,7 @@ module Stage {
 
     qah: Bsc014n06ns
     qal: Bsc014n06ns
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A
     qah.D -- vbus
     qah.G -- u.GH_A
     qah.S -- u.SH_A
@@ -142,7 +144,7 @@ module Stage {
 
     qbh: Bsc014n06ns
     qbl: Bsc014n06ns
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B
     qbh.D -- vbus
     qbh.G -- u.GH_B
     qbh.S -- u.SH_B
@@ -153,7 +155,7 @@ module Stage {
 
     qch: Bsc014n06ns
     qcl: Bsc014n06ns
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C
     qch.D -- vbus
     qch.G -- u.GH_C
     qch.S -- u.SH_C
@@ -236,7 +238,7 @@ module StageByPins {
 
     qah: Bsc014n06ns
     qal: Bsc014n06ns
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A
     qah.D -- vbus
     qah.G -- u.GH_A
     qah.S -- u.SH_A
@@ -247,7 +249,7 @@ module StageByPins {
 
     qbh: Bsc014n06ns
     qbl: Bsc014n06ns
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B
     qbh.D -- vbus
     qbh.G -- u.GH_B
     qbh.S -- u.SH_B
@@ -258,7 +260,7 @@ module StageByPins {
 
     qch: Bsc014n06ns
     qcl: Bsc014n06ns
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C
     qch.D -- vbus
     qch.G -- u.GH_C
     qch.S -- u.SH_C
@@ -360,9 +362,9 @@ module Alone {
     u.M_OC -- gnd
     u.GAIN -- gnd
     u.DVDD -- u.OC_ADJ
-    u.BST_A -- cba: Cap(100nF, volts: 25V) -- u.SH_A -- gnd
-    u.BST_B -- cbb: Cap(100nF, volts: 25V) -- u.SH_B -- gnd
-    u.BST_C -- cbc: Cap(100nF, volts: 25V) -- u.SH_C -- gnd
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A -- gnd
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B -- gnd
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C -- gnd
     u.SL_A -- gnd
     u.SL_B -- gnd
     u.SL_C -- gnd
@@ -372,6 +374,93 @@ module Alone {
     u.SN2 -- gnd
 
     harness {
+        bench: HighSupply
+        bench.P -- vbus
+        bench.N -- gnd
+    }
+}
+
+// The chip by itself with its converter at work: figure 52 of SLVSB56C, 3.3 V and 1.5 A at 1.2 MHz. EN_BUCK is open.
+module Converter {
+    port vbus
+    port v3v3 3.3V
+    port gnd ground
+    // Where a Schottky diode from ground belongs.
+    port node
+    net VOUT 3.3V
+    net FB
+    net ZERO
+
+    u: Drv8302
+    u.PVDD1 -- vbus
+    u.PVDD2 -- vbus
+    u.AGND -- gnd
+    u.GND -- gnd
+    u.BIAS -- rbias: Res(1M) -- gnd
+    u.REF -- v3v3
+    u.DTC -- rdtc: Res(1k) -- gnd
+    u.CP1 -- ccp: Cap(22nF, volts: 50V) { near u.CP1 within 5mm } -- u.CP2
+    u.GVDD -- cgvdd: Cap(2.2uF, volts: 25V) { near u.GVDD within 5mm } -- gnd
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    u.AVDD -- cavdd: Cap(1uF, volts: 16V) { near u.AVDD within 4mm } -- gnd
+    vbus -- bus: BusCap(4.7uF) { near u.PVDD1 within 10mm } -- gnd
+    u.EN_GATE -- gnd
+    u.DC_CAL -- gnd
+    u.INH_A -- gnd
+    u.INL_A -- gnd
+    u.INH_B -- gnd
+    u.INL_B -- gnd
+    u.INH_C -- gnd
+    u.INL_C -- gnd
+    u.M_PWM -- gnd
+    u.M_OC -- gnd
+    u.GAIN -- gnd
+    u.DVDD -- u.OC_ADJ
+    u.BST_A -- cba: Cap(100nF, volts: 25V) { near u.BST_A } -- u.SH_A -- gnd
+    u.BST_B -- cbb: Cap(100nF, volts: 25V) { near u.BST_B } -- u.SH_B -- gnd
+    u.BST_C -- cbc: Cap(100nF, volts: 25V) { near u.BST_C } -- u.SH_C -- gnd
+    u.SL_A -- gnd
+    u.SL_B -- gnd
+    u.SL_C -- gnd
+    u.SP1 -- gnd
+    u.SN1 -- gnd
+    u.SP2 -- gnd
+    u.SN2 -- gnd
+
+    u.PH -- node
+    u.BST_BK -- cbk: Cap(100nF, volts: 25V) -- node
+    u.VSENSE -- FB
+    u.SS_TR -- css: Cap(10nF) -- gnd
+    v3v3 -- rgood: Res(10k) -- u.PWRGD
+
+    harness {
+        rt: BenchOhms(90.9k)
+        rt.A -- u.RT_CLK
+        rt.B -- gnd
+        rc: BenchOhms(76.8k)
+        rc.A -- u.COMP
+        rc.B -- ZERO
+        cc: BenchFarads(2.7nF)
+        cc.A -- ZERO
+        cc.B -- gnd
+        cf: BenchFarads(6.8pF)
+        cf.A -- u.COMP
+        cf.B -- gnd
+        coil: BenchCoil(10uH, ohms: 50mohm)
+        coil.A -- node
+        coil.B -- VOUT
+        out: BenchFarads(47uF)
+        out.A -- VOUT
+        out.B -- gnd
+        upper: BenchOhms(31.6k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- gnd
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- gnd
         bench: HighSupply
         bench.P -- vbus
         bench.N -- gnd

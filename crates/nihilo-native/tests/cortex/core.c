@@ -1,4 +1,4 @@
-/* core.c - nh_cortex.c against the Armv7-M and Armv6-M manuals (DDI 0403E, DDI 0419E). */
+/* core.c - nh_cortex.c against the Armv7-M, Armv6-M and Armv8-M manuals (DDI 0403E, DDI 0419E, DDI 0553). */
 #include <stdio.h>
 
 #include "rig.h"
@@ -500,6 +500,14 @@ static void tells_faults(void) {
     X[13] = 0x30000000;
     set(ISER, 2);
     line(1, true);
+    CHECK(said("no memory in which an exception could save"));
+    /* The interrupt has not begun and waits. HardFault runs until it needs the stack itself. */
+    EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
+    EQUAL(X[14], 0xfffffff9);
+    EQUAL(get(ISPR), 2);
+    EQUAL(it.core.locked, 0);
+    arm.write(NULL, &it, X[13] - 8, 0, 4);
+    set(ICER, 0);
     CHECK(said("locks up"));
 
     start(NH_CORTEX_M4F);
@@ -545,6 +553,79 @@ static void keeps_users_out(void) {
     EQUAL(it.core.enabled[0], 0);
 }
 
+/* v8-M: what EXC_RETURN is on a core that knows no secure state, and what it is on one that does. */
+static void tells_its_state(void) {
+    for (int known = 0; known < 2; known++) {
+        arm.secure = known;
+        arm.cpuid = 0x410fd214;
+        start(NH_CORTEX_M33);
+        EQUAL(get(0xe000ed00u), 0x410fd214);
+        EQUAL(get(CCR), 0x201);
+        set(ISER, 3);
+        set(IPR, 0x4080);
+        /* The program is on the other stack. */
+        it.core.banked_sp = RAM + 0x800;
+        X[0] = 2;
+        core(NH_CORTEX_MSR, 20, 0);
+        EQUAL(X[13], RAM + 0x800);
+        line(0, true);
+        EQUAL(X[14], known ? 0xfffffffd : 0xffffffbc);
+        EQUAL(X[13], STACK);
+        work(50);
+        line(1, true);
+        EQUAL(it.core.ipsr, IRQ(1));
+        EQUAL(X[14], known ? 0xfffffff1 : 0xffffffb0);
+        line(1, false);
+        bx_lr();
+        EQUAL(it.core.ipsr, IRQ(0));
+        line(0, false);
+        X[14] = known ? 0xfffffffd : 0xffffffbc;
+        bx_lr();
+        EQUAL(it.core.ipsr, 0);
+        EQUAL(X[13], RAM + 0x800);
+        EQUAL(it.core.control, 2);
+        EQUAL(faults(), 0);
+        /* What belongs to the other kind of core is refused. */
+        line(0, true);
+        X[14] = known ? 0xffffffbc : 0xfffffffd;
+        bx_lr();
+        CHECK(said("does not fit"));
+        EQUAL(get(CFSR), 1 << 18);
+    }
+    arm.secure = false;
+}
+
+/* v8-M: a limit counts for its own stack alone, and CCR.STKOFHFNMIGN takes it from HardFault and NMI. */
+static void watches_its_stacks(void) {
+    start(NH_CORTEX_M33);
+    X[0] = RAM + 0x1007;
+    core(NH_CORTEX_MSR, 10, 0);
+    X[0] = RAM + 0x2000;
+    core(NH_CORTEX_MSR, 11, 0);
+    core(NH_CORTEX_MRS, 10, 1);
+    EQUAL(X[1], RAM + 0x1000);
+    EQUAL(it.core.cpu.traps, NH_TRAP_STACK);
+    EQUAL(X[NH_LIMIT_REGISTER], RAM + 0x1000);
+    it.core.banked_sp = RAM + 0x2100;
+    X[0] = 2;
+    core(NH_CORTEX_MSR, 20, 0);
+    EQUAL(X[NH_LIMIT_REGISTER], RAM + 0x2000);
+    event(NH_CPU_STACK, RAM + 0x1ff8);
+    CHECK(said("would go to 0x20001ff8 at 0x08000400, below its limit 0x20002000"));
+    EQUAL(it.core.ipsr, NH_CORTEX_HARDFAULT);
+    EQUAL(get(CFSR), 1 << 20);
+    EQUAL(X[NH_LIMIT_REGISTER], RAM + 0x1000);
+    set(CCR, 0x601);
+    EQUAL(it.core.cpu.traps, 0);
+    bx_lr();
+    EQUAL(X[NH_LIMIT_REGISTER], RAM + 0x2000);
+    EQUAL(it.core.cpu.traps, NH_TRAP_STACK);
+    /* No other core has these registers. */
+    start(NH_CORTEX_M4F);
+    core(NH_CORTEX_MRS, 10, 1);
+    CHECK(said("special register 10"));
+}
+
 int main(void) {
     resets_as_told();
     takes_an_interrupt();
@@ -558,6 +639,8 @@ int main(void) {
     counts_cycles();
     sleeps_and_wakes();
     tells_faults();
+    tells_its_state();
+    watches_its_stacks();
     lines_that_do_not_exist();
     keeps_users_out();
     puts("ok");

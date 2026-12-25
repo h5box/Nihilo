@@ -83,6 +83,7 @@ enum {
     WAIT_USB,
     WAIT_TWAI,
     WAIT_RMT,
+    WAIT_SPI2,
     WAIT_SPI1,
     WAIT_SPI0,  /* the registers of the cache have settled */
     WAIT_FLASH, /* the end of erasing or programming */
@@ -242,11 +243,12 @@ typedef struct chip {
 
     nh_time now; /* moment of the callback under way */
     nh_time due[WAITS];
-    nh_time asked;    /* the wake-up asked for */
-    bool replan;      /* something in `due` has changed */
-    bool enabled;     /* level of the pin EN */
-    nh_time supplied; /* when the supply had come up */
-    enum { RUNNING, ROM_BEGINS, ROM_SPOKE } boot;
+    nh_time asked;     /* the wake-up asked for */
+    bool replan;       /* something in `due` has changed */
+    bool enabled;      /* level of the pin EN */
+    nh_time supplied;  /* when the supply had come up */
+    uint32_t saved_pc; /* where a reset caught the program */
+    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED } boot;
     uint32_t cause;      /* of the last reset */
     uint32_t raw;        /* levels at the input cells, bit = pad */
     uint32_t seen;       /* those that the digital part sees */
@@ -284,6 +286,7 @@ typedef struct chip {
         uint64_t count[2];  /* of the units at the time `since` */
         nh_time since[2];
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
+        nh_time valid[2];   /* when what a unit was asked for can be read */
     } systimer;
     uint32_t timg[2][TIMG_WORDS];
     struct {

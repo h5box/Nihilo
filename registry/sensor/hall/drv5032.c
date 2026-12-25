@@ -1,25 +1,10 @@
-/* TI DRV5032FA, datasheet of February 2022: looks 20 times a second and pulls its output low near
- * either pole of a magnet. */
-#include "nh_model.h"
-#include <math.h>
-
-#define STARTS (55 * NH_US)
-#define PERIOD (50 * NH_MS)
-
-typedef struct hall {
-    bool near;
-} hall;
-
-/* The least, the usual or the most of a range, as the stimulus from -1 to 1 asks. */
-static double within(double least, double usual, double most, double at) {
-    return at < 0 ? usual + at * (usual - least) : usual + at * (most - usual);
-}
+/* TI DRV5032FA: looks 20 times a second and pulls its output low near either pole of a magnet. */
+#include "drv5032.h"
 
 static void wake(nh_part *p, void *state) {
+    static const thresholds FA = {{1.5, 3, 4.8}, {0.5, 1.5, 3}};
     hall *h = state;
-    double at = nh_stimulus(p, STIM_THRESHOLD), field = fabs(nh_stimulus(p, STIM_FIELD));
-    double operates = within(1.5, 3, 4.8, at), releases = within(0.5, 1.5, 3, at);
-    h->near = field > operates || (h->near && field >= releases);
+    look(h, &FA, nh_stimulus(p, STIM_THRESHOLD), nh_stimulus(p, STIM_FIELD));
     nh_drive(p, PIN_OUT, h->near ? NH_LOW : NH_HIGH);
     nh_wake_at(p, nh_now(p) + PERIOD);
 }

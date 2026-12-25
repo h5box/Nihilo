@@ -1,0 +1,37 @@
+# Wisevision Optronics, N096-1608TBBIG11-H13, revision B, 2019-12-06, 0.96 inch TFT 80 x 160, driver ST7735S, 13 fingers on a flexible tail, table and symbol PDF page 6, table in the drawing page 5: agree in numbers
+# 1, 2, 9 NC "No Connect"; what the maker does with them inside is not said
+# 3 SDA "input/output"; 5 RS = data/command; 6 RESET active low (RES in the drawing and symbol); 7 CS low = enabled. No pull-ups mentioned
+# 10 called VDD in the table and symbol of page 6, VCC in the drawing (page 5); described "Power Supply for Analog". There is NO VDDIO finger although VDDIO is specified (page 7)
+# 11, 12 one white LED straight between LEDA and LEDK, no resistor drawn (page 5)
+# Wisevision Optronics, N114-2413THBIG01-H13, revision A, 2020-05-08, 1.14 inch TFT 135 x 240, driver ST7789V, 13 fingers on a flexible tail, table and symbol PDF page 6, table in the drawing page 5: agree in numbers
+# 1, 2, 9 NC "No Connect"; what the maker does with them inside is not said
+# 3 SDA "input/output"; 5 RS = data/command; 6 RESET active low (RES in the drawing and symbol); 7 CS low = enabled. No pull-ups mentioned
+# 10 called VDD in the table (page 6), VCC in the drawing (page 5) and in the symbol of page 6; described "Power Supply for Analog". There is NO VDDIO finger although VDDIO is specified (page 7)
+# 11, 12 one white LED straight between LEDA and LEDK, no resistor drawn (page 5)
+part,pad,name,kind
+Tft096,1,NC,no-connect
+Tft096,2,NC,no-connect
+Tft096,3,SDA,bidir
+Tft096,4,SCL,input
+Tft096,5,RS,input
+Tft096,6,RESET,input
+Tft096,7,CS,input
+Tft096,8,GND,ground
+Tft096,9,NC,no-connect
+Tft096,10,VDD,power-in
+Tft096,11,LEDK,passive
+Tft096,12,LEDA,passive
+Tft096,13,GND,ground
+Tft114,1,NC,no-connect
+Tft114,2,NC,no-connect
+Tft114,3,SDA,bidir
+Tft114,4,SCL,input
+Tft114,5,RS,input
+Tft114,6,RESET,input
+Tft114,7,CS,input
+Tft114,8,GND,ground
+Tft114,9,NC,no-connect
+Tft114,10,VDD,power-in
+Tft114,11,LEDK,passive
+Tft114,12,LEDA,passive
+Tft114,13,GND,ground

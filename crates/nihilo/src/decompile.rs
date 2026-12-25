@@ -53,7 +53,7 @@ impl Decompile {
         }
         let names: Vec<&str> = found.project.iter().map(|(n, _)| n.as_str()).collect();
         let (questions, assumed) = (marked(&found, QUESTION), marked(&found, ASSUMED));
-        let result = json!({ "root": out, "files": names, "questions": questions, "assumed": assumed });
+        let result = json!({ "root": crate::answered(&out), "files": names, "questions": questions, "assumed": assumed });
         let text = summary(&out, &names, &questions, assumed.len());
         let sources = found.project.iter().filter_map(|(n, b)| Some((n.clone(), String::from_utf8(b.clone()).ok()?))).collect();
         let mut diags = given.refused;

@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Bar that bends under a load and tells it in microvolts, for a scale"
+
+// After the data sheet SC133 of Sensor and Control, one page without a date, read on 2026-12-24.
+//
+// It gives 1 mV for each volt that feeds it when 3 kg lie on it: a gram at 5 V is 1.7 uV. What one piece differs from another
+// in is large beside what it is good for, so a scale is set to zero and to a known weight before it is right.
+// Left out: hysteresis and repeatability, where on the plate the load lies, how the bar swings, and what a
+// load beyond 4.5 kg does to it, which is reported.
+part Sc133 {
+    class sensor
+    off-board
+    mass 32g
+    brief "Sensorcon SC133, weighing bar for 3 kg, 1 mV/V, 1 kilohm, 80 mm x 12.7 mm x 12.7 mm"
+
+    // Its wires, what feeds it on red and what comes back on green and white; the numbers are ours.
+    pin 1 RED passive
+    pin 2 GREEN passive
+    pin 3 BLACK passive
+    pin 4 WHITE passive
+
+    stimulus load 0 -4500..20000 "grams on it"
+    stimulus temperature 25C -10C..40C "of the bar"
+    // What one piece differs from another in.
+    stimulus gain_error 0 -1..1 bench -1..1 "1: 1.15 mV/V, -1: 0.85 mV/V"
+    stimulus zero 0 -1..1 bench -1..1 "with nothing on it, as a share of the 0.1 mV/V of the data sheet"
+    stimulus creep 0 -1..1 bench -1..1 "how it goes on giving way, as a share of 0.05 % in 3 minutes"
+    stimulus bend 0 -1..1 bench -1..1 "how far it is from a straight line at half its range, as a share of 0.05 %"
+    stimulus gain_drift 0 -1..1 bench -1..1 "as a share of 0.05 % for 10 K away from 25 C"
+    stimulus zero_drift 0 -1..1 bench -1..1 "as a share of 0.2 % for 10 K away from 25 C"
+
+    model {
+        resistor a RED GREEN ohms 1kohm
+        resistor b GREEN BLACK ohms 1kohm
+        resistor c RED WHITE ohms 1kohm
+        resistor d WHITE BLACK ohms 1kohm
+    }
+    behavior "bar.c" { symbol weighing_bar }
+    source {
+        maker "Sensorcon"; mpn "SC133-3kg"; supplier "Sensor and Control"
+        // For a sample; from 100 on it is less.
+        price 2.50USD; as-of "2026-12-24"; datasheet "https://akizukidenshi.com/goodsaffix/SC133-3kg.pdf"
+        fitting "Two screws M5 hold one end and two M4 the plate on the other, with room below and above for the bar to bend; the arrow shows where the load pushes."
+    }
+}

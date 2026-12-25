@@ -131,8 +131,13 @@ static void spi_heard(chip *c, const nh_msg *m) {
         uint32_t byte = value >> 8 * (m->flags & NH_LSB ? i : bytes - 1 - i) & 0xff;
         *word = (*word & ~(0xffu << spi_shift(at))) | byte << spi_shift(at);
     }
-    if (c->spi.got < c->spi.bytes)
-        return;
+    /* On a real chip of revision 0.4 it took one and a half clocks and 0.3 us more until the unit was ready, at every
+     * rate and in every mode (examples/truth/records/fourth-revision-0.4.txt). */
+    if (c->spi.got >= c->spi.bytes)
+        wait_for(c, WAIT_SPI2, c->now + 3 * (nh_time)c->spi.bit_ps / 2 + 300 * NH_NS);
+}
+
+static void spi_due(chip *c) {
     c->spi.r[SPI_CMD] &= ~SPI_USR;
     c->spi.r[SPI_RAW] |= SPI_TRANS_DONE;
     spi_irqs(c);

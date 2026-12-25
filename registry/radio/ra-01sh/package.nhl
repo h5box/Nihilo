@@ -1,0 +1,79 @@
+package "1.0.0"
+brief "LoRa radio for 803 to 930 MHz"
+use passive
+use model/sx126x
+use model/lora
+use model/spi
+
+// Ai-Thinker's specification V1.1 of 2020, and Semtech's DS.SX1261-2.W.APP, revision 1.1, for the chip on it.
+// The antenna goes to pad 1, over a track of 50 ohm, or into the small socket on the module; never both, and
+// never none while it sends. The model does not know whether there is one. The model knows LoRa, no FSK.
+// 803 to 930 MHz is what it can do. Where, how loud and how often one may send is law: around 868 MHz in
+// Europe, 902 to 928 MHz in America.
+// The maker wants 10 to 100 ohm in lines to the controller, against ringing, and a supply of more than 200 mA
+// with less than 30 mV of ripple.
+part Ra01sh {
+    class module
+    brief "Ai-Thinker Ra-01SH, Semtech SX1262, LoRa, 803 to 930 MHz, 22 dBm, SPI"
+    // The specification has "0.2 V" and "0.8 V" for the levels, which can only be shares. Its numbers are
+    // tighter than Semtech's, 0.3 and 0.7. 0.33 V at 2.5 mA make 130 ohm.
+    cell in { supply 3V3; vih 0.8; vil 0.2; over-supply 0.3V; absolute -0.3V..; leakage 1uA }
+    cell out { supply 3V3; drive 130ohm; max 2.5mA }
+    pin 1 ANT analog
+    pin 2 9 16 GND ground
+    pin 3 3V3 power-in operating 2.7V..3.6V absolute -0.5V..3.9V
+    // How strong the pull-up is that the chip has here is not said: 50 kohm is an estimate.
+    pin 4 RESET input cell in pull 50k
+    // One line with DIO2 on the module: open, or an input of the controller. RXEN leads to nothing, the
+    // resistor behind it is not fitted.
+    pin 5 TXEN analog
+    pin 6 DIO1 output cell out
+    pin 7 DIO2 output cell out
+    pin 8 DIO3 output cell out
+    pin 10 BUSY output cell out
+    pin 11 RXEN no-connect
+    pin 12 SCK input cell in
+    pin 13 MISO output cell out
+    pin 14 MOSI input cell in
+    pin 15 NSS input cell in
+    port spi SPI { sck SCK; mosi MOSI; miso MISO; cs NSS; max 10MHz }
+    need decoupling 3V3 10uF within 8mm
+    need decoupling 3V3 100nF within 5mm
+    // The base of the transistor that turns the switch around: 1 kohm and a diode, here all in one.
+    model {
+        resistor joined DIO2 TXEN ohms 0.1ohm
+        resistor base TXEN GND ohms 1.3k
+    }
+    rating { peak-amps 140mA; ambient -40C..85C; esd-hbm 2kV }
+    behavior "ra_01sh.c" { symbol ra_01sh; supply 3V3 on 1.8V off 1.7V }
+    driver "model/sx126x/sx126x_drv.c" "model/sx126x/sx126x_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+    source {
+        maker "Shenzhen Ai-Thinker Technology"; mpn "Ra-01SH"; lcsc "C2764087"
+        cpl 0deg; look-for "the antenna socket on the module is at pad 1, the longer one; and an antenna has to be on it before it is switched on"
+        price 4.5895USD; price 3.9601USD from 10; price 3.3439USD from 30
+        price 2.966USD from 100; price 2.7918USD from 500; price 2.713USD from 800
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/db987134788ee576ad3bf25a0f11cde1.pdf"
+    }
+    // Page 13.
+    footprint "RA-01SH" {
+        pad 1 rect 2.262mm x 1.27mm at -7.319mm 7mm
+        pad 2 rect 1.5358mm x 1mm at -7.682mm 5mm
+        pad 3 rect 1.5358mm x 1mm at -7.682mm 3mm
+        pad 4 rect 1.5358mm x 1mm at -7.682mm 1mm
+        pad 5 rect 1.5358mm x 1mm at -7.682mm -1mm
+        pad 6 rect 1.5358mm x 1mm at -7.682mm -3mm
+        pad 7 rect 1.5358mm x 1mm at -7.682mm -5mm
+        pad 8 rect 1.5358mm x 1mm at -7.682mm -7mm
+        pad 9 rect 1.5358mm x 1mm at 7.682mm -7mm
+        pad 10 rect 1.5358mm x 1mm at 7.682mm -5mm
+        pad 11 rect 1.5358mm x 1mm at 7.682mm -3mm
+        pad 12 rect 1.5358mm x 1mm at 7.682mm -1mm
+        pad 13 rect 1.5358mm x 1mm at 7.682mm 1mm
+        pad 14 rect 1.5358mm x 1mm at 7.682mm 3mm
+        pad 15 rect 1.5358mm x 1mm at 7.682mm 5mm
+        pad 16 rect 1.5358mm x 1mm at 7.682mm 7mm
+        pin1 -9mm 7mm
+    }
+    body 16mm x 17mm x 3.2mm color "#205030"
+}

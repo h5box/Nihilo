@@ -3,6 +3,7 @@
 
 use crate::copper::{RESISTIVITY, RESISTIVITY_PER_KELVIN, warmer};
 use crate::heat::{LAMINATE_ACROSS, LAMINATE_ALONG};
+use nihilo_ir::math::Exact as _;
 use std::f64::consts::PI;
 
 /// Joules per cubic metre and kelvin: 8960 kg/m3 of 385 J/kgK.
@@ -26,8 +27,8 @@ pub struct Strip {
 
 /// Seconds after which `amps_per_mm2` have warmed copper that gives nothing away.
 pub fn alone_seconds(amps_per_mm2: f64, from_c: f64, to_c: f64) -> f64 {
-    let squared = (amps_per_mm2 * 1e6).powi(2);
-    COPPER_CAPACITY / (RESISTIVITY * RESISTIVITY_PER_KELVIN * squared) * (warmer(to_c) / warmer(from_c)).ln()
+    let squared = (amps_per_mm2 * 1e6).powi_(2);
+    COPPER_CAPACITY / (RESISTIVITY * RESISTIVITY_PER_KELVIN * squared) * (warmer(to_c) / warmer(from_c)).ln_()
 }
 
 impl Strip {

@@ -191,6 +191,7 @@ fn a_part_that_cannot_be_meant() {
         ),
         ("vih 0.7 vil 0.3", "vih 0.5V", "E021", 7, "pin IN takes 500mV for high and 600mV for low with 2V at VCC, the wrong way round"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
+        ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),
         ("package \"1.0.0\"\n", "", "E022", 1, "the package a/b has no version"),
         ("circle 1mm x 1mm", "circle 1mm x 2mm", "E021", 12, "a circle of 1 x 2 mm is none"),
         (" \"light on it\"", "", "E022", 8, "stimulus light needs words that say what it means"),

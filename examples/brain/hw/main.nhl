@@ -10,12 +10,14 @@ use connector/jst-xh
 use connector/header
 use comms/can
 use comms/can-controller
-use crystal/yxc-3225
+use clock/oscillator
 use diode/bus-clamp
 use diode/usblc6-2sc6
 use diode/b5819w
 use diode/schottky
-use diode/smbj
+use diode/tvs-both
+use diode/smf5v0a
+use fuse/0451
 use power/tps26600
 use inductor/fxl0630
 use power/lmr16030
@@ -24,8 +26,10 @@ use imu/lsm6dsv16x
 use led/indicator
 use switch/ts1187a
 use transistor/ao3400a
+use transistor/mosfet
 use world/bench-load
-use world/bench-supply
+use rail
+use module-pulls
 use world/can-node
 use world/spi-node
 
@@ -34,20 +38,14 @@ module Bus {
     net V3V3
     net GND
     net STOP
+    net CLK
     net CANH
     net CANL
 
     ctl: Mcp2518fd(crystal: 40MHz)
     ctl.VDD -- V3V3
     ctl.VSS -- GND
-    y: Crystal3225(40MHz)
-    y.X1 -- ctl.OSC1
-    y.X2 -- ctl.OSC2
-    y.GND -- GND
-    y.X1 -- rfeed: Res(1M) -- y.X2
-    // Twice the load of the crystal, less some 5 pF of copper and pins on each side, which is an estimate.
-    y.X1 -- cy1: Cap(22pF) -- GND
-    y.X2 -- cy2: Cap(22pF) -- GND
+    CLK -- rclk: Res(22) -- ctl.OSC1
     ctl.INT -- rint: Res(100k) -- V3V3
 
     can: Tcan3414
@@ -77,23 +75,27 @@ module Bus {
 device Brain {
     brief "Carrier for a Raspberry Pi CM5 with two CAN FD buses"
 
-    net V5 5V
+    // The most that the module takes, with the peaks of the converter.
+    net V5 5V amps 3A
     net V3V3 3.3V
     net GND ground
     net STOP
 
     // --------------------------------------------------------------- supply
 
-    // 24 V of the robot, as the joints have them. The switch bears a supply that is connected the wrong way
-    // round, fills the capacitors slowly, and lets through 1.8 A at most and only between 15 and 33 V.
+    // 24 V of the robot, as the joints have them. Joints that brake may lift them to 32 V: nothing here opens or
+    // conducts below 33 V. The switch bears a supply that is connected the wrong way round, fills the
+    // capacitors slowly, and lets through 1.8 A at most and only between 15 and some 35 V.
     input: Xt30Plug
-    net VIN24 24V
+    net PLUG 24V amps 2A
+    net VIN24 24V amps 2A
     net V24 24V
     // Ground of what lies around the switch. It is not GND: between the two sits what holds off a reversed supply.
     net RTN
     net SLOPE
     net LIMIT
-    input.PLUS -- VIN24
+    // For the wires and for a clamp that has died as a short.
+    input.PLUS -- PLUG -- fuse: Fuse0451 -- VIN24
     input.MINUS -- GND
     gate: Tps26600
     gate.IN -- VIN24
@@ -102,15 +104,16 @@ device Brain {
     gate.RTN -- RTN
     gate.POWERPAD -- RTN
     gate.MODE -- RTN
-    // So it takes the thresholds for 24 V that are built in.
+    // So it takes the lower threshold that is built in for 24 V. The upper one could open at 31 V already;
+    // this one does at 35 V: 1.19 V over 3.3 kohm.
     gate.UVLO -- RTN
-    gate.OVP -- RTN
+    VIN24 -- rover1: Res(47k) -- rover2: Res(47k) -- gate.OVP -- rover3: Res(3.3k) -- RTN
     gate.ILIM -- LIMIT -- rlimit: Res(6.8k) -- RTN
     // 24 V in some 5 ms.
     gate.DVDT -- SLOPE -- cslope: Cap(22nF) -- RTN
     VIN24 -- cgate1: Cap(100nF, volts: 50V) -- GND
     // Both ways, or a reversed supply would be shorted by it.
-    VIN24 -- tvs: Smbj24ca -- GND
+    VIN24 -- tvs: TvsBoth33 -- GND
 
     // Figure 22 of the datasheet of the converter, with 5.01 V: the module wants 4.75 V to 5.25 V,
     // also behind the copper and with the worst resistors.
@@ -135,7 +138,7 @@ device Brain {
     V24 -- cin1: Cap(10uF, volts: 50V) -- GND
     V24 -- cin2: Cap(10uF, volts: 50V) -- GND
     V24 -- cin3: Cap(100nF, volts: 50V) -- GND
-    // It blocks 33 V at most: above that the switch is open.
+    // It blocks 36 V at most: above that the switch is open.
     GND -- catch: Schottky(3A, volts: 40V) -- SW
     SW -- coil: PowerInductor(10uH, amps: 3A) -- V5
     V5 -- cout1: Cap(22uF, volts: 25V) -- GND
@@ -159,6 +162,10 @@ device Brain {
     boot: Button
     boot.A -- low.nRPIBOOT
     boot.B -- GND
+    // After `poweroff` it wakes the module, otherwise only new 24 V would.
+    power: Button
+    power.A -- low.PWR_Button
+    power.B -- GND
     V3V3 -- ract: Res(1k) -- lact: Led(green) -- low.LED_nACT
 
     // ------------------------------------------------------------------- USB
@@ -169,6 +176,9 @@ device Brain {
     net USB_N
     net USB_5V
     usb.VBUS -- USB_5V
+    USB_5V -- tusb: Smf5v0a -- GND
+    // What leaks into it must not look like a supply: then a computer would never give one.
+    USB_5V -- rusb: Res(10k) -- GND
     usb.GND -- GND
     usb.SHELL -- GND
     usb.CC1 -- rcc1: Res(5.1k) -- GND
@@ -181,13 +191,23 @@ device Brain {
     guard: Usblc6
     guard.IO1 -- USB_P
     guard.IO2 -- USB_N
-    guard.VBUS -- USB_5V
+    // Not to VBUS: the module pulls D+ up, and through this part that would lift it to 2.7 V.
+    guard.VBUS -- V5
+    V5 -- cguard: Cap(100nF) { near guard.VBUS within 5mm } -- GND
     guard.GND -- GND
     high.USB_P -- USB_P
     high.USB_N -- USB_N
     pair USB_P USB_N 90ohm
 
     // ----------------------------------------------------------------- buses
+
+    // One clock for both controllers. A crystal at each of them would have no reserve to start with.
+    osc: Oscillator40MHz
+    net CLK
+    osc.VDD -- V3V3
+    osc.GND -- GND
+    osc.OE -- V3V3
+    osc.OUT -- CLK
 
     // SPI0, so that the two do not wait for each other.
     net SCK0
@@ -198,6 +218,7 @@ device Brain {
     left.V3V3 -- V3V3
     left.GND -- GND
     left.STOP -- STOP
+    left.CLK -- CLK
     left.ctl.SCK -- SCK0 -- low.GPIO11
     left.ctl.SDI -- MOSI0 -- low.GPIO10
     left.ctl.SDO -- MISO0 -- low.GPIO9
@@ -213,6 +234,7 @@ device Brain {
     right.V3V3 -- V3V3
     right.GND -- GND
     right.STOP -- STOP
+    right.CLK -- CLK
     right.ctl.SCK -- SCK1 -- low.GPIO21
     right.ctl.SDI -- MOSI1 -- low.GPIO20
     right.ctl.SDO -- MISO1 -- low.GPIO19
@@ -236,7 +258,14 @@ device Brain {
     dstop.L1 -- LOOP
     dstop.L2 -- STOP
     dstop.COM -- GND
-    STOP -- rsense: Res(22k) -- low.GPIO23
+    // What the clamps let stand stays before these transistors: the source comes no higher than a threshold below
+    // the gate. So the resistor behind it can be small beside the pulls inside the module.
+    net FENCE
+    V5 -- rfence: Res(10k) -- FENCE
+    qstop: Bss138
+    qstop.G -- FENCE
+    qstop.D -- STOP
+    qstop.S -- rsense: Res(4.7k) -- low.GPIO23
     // The module can stop them too, and cannot keep them from being stopped.
     pull: Ao3400a
     pull.D -- STOP
@@ -270,14 +299,26 @@ device Brain {
     // 115200 baud, 3.3 V: ground, what the module says, what it hears, ground.
     talk: Header4
     talk.P1 -- GND
-    talk.P2 -- rtx: Res(22k) -- low.GPIO14
-    talk.P3 -- rrx: Res(22k) -- low.GPIO15
+    qtx: Bss138
+    qtx.G -- FENCE
+    qtx.D -- talk.P2
+    qtx.S -- rtx: Res(4.7k) -- low.GPIO14
+    qrx: Bss138
+    qrx.G -- FENCE
+    qrx.D -- talk.P3
+    qrx.S -- rrx: Res(4.7k) -- low.GPIO15
     talk.P4 -- GND
     // Here, too, 24 V do no harm.
     dtalk: BusClamp("PESD2CAN")
     dtalk.L1 -- talk.P2
     dtalk.L2 -- talk.P3
     dtalk.COM -- GND
+
+    // For the clip of a meter.
+    ground1: TestPoint
+    ground1.P -- GND
+    ground2: TestPoint
+    ground2.P -- GND
 
     board {
         size 100mm x 80mm
@@ -287,13 +328,21 @@ device Brain {
         screws "M3" inset 4mm
         place low at 34mm 70mm
         place high at 0mm -34mm from low
-        place usb edge bottom at 34mm
+        // Below its pins at the module, with nothing between: the pair wants a straight way.
+        place usb edge bottom at 40mm
         // Turned so that the pair goes straight through.
-        place guard at 34mm 14mm rot 90deg
+        place guard at 40mm 14mm rot 90deg
         place left.plug edge right
         place right.plug edge right
         place halt edge right
-        place talk edge bottom
+        place talk edge bottom at 60mm
+        place qtx near talk.P2 within 14mm
+        place qrx near talk.P3 within 14mm
+        place rtx near qtx.S within 5mm
+        place rrx near qrx.S within 5mm
+        place qstop near halt.P2 within 25mm
+        place rsense near qstop.S within 5mm
+        place pull near halt.P2 within 25mm
         // The supply has the corner for itself, away from the sensor.
         place input edge left at 14mm
         place buck at 14mm 28mm
@@ -303,7 +352,14 @@ device Brain {
         place cin3 near buck.VIN within 4mm
         place cin1 near buck.VIN within 6mm
         place rfb3 near buck.FB within 6mm
-        place tvs near input.PLUS within 12mm
+        place cout1 at 32mm 28mm rot 90deg
+        place cout2 at 32mm 24.5mm rot 90deg
+        place cout3 at 32mm 21mm rot 90deg
+        place c5a near low.VIN within 10mm
+        place c5b near low.VIN within 10mm
+        place tvs near input.PLUS within 20mm
+        text "24V FUSE 5A" at 12.5mm 6mm
+        text "STOP: HUB OR BRAIN, NOT BOTH" at 80mm 35mm
         // Clamps stand where a spark comes in.
         place dstop near halt.P1 within 6mm
         place dtalk near talk.P2 within 6mm
@@ -313,9 +369,9 @@ device Brain {
     }
 
     harness {
-        bench: BenchSupply
-        bench.P -- input.PLUS
-        bench.N -- input.MINUS
+        rail: Rail
+        rail.P -- input.PLUS
+        rail.N -- input.MINUS
         // The button of the stop, not pressed.
         button: BenchLoad
         button.P -- halt.P1
@@ -325,6 +381,15 @@ device Brain {
         busy: BenchLoad
         busy.P -- V5
         busy.N -- GND
+        // Whoever types at the console: P3 to ground is a zero.
+        types: BenchLoad
+        types.P -- talk.P3
+        types.N -- GND
+        pulls: ModulePulls
+        pulls.V -- V3V3
+        pulls.G -- GND
+        pulls.HEARS -- low.GPIO15
+        pulls.STOP -- low.GPIO23
         // In place of Linux.
         spi0: SpiNode(8MHz)
         spi0.SCK -- SCK0
@@ -358,18 +423,19 @@ device Brain {
 
 // 24 V become 5 V, of these the module makes 3.3 V, and the closed button lets the joints work.
 scenario wakes for 40ms {
-    set bench.volts 24V
+    set rail.volts 24V
     set button.shorted 1
     expect volts V5 4.85V..5.2V from 22ms
     expect volts V3V3 3.1V..3.5V from 22ms
     expect volts STOP 2.8V..3.5V from 22ms
-    expect volts low.GPIO23 2.8V..3.5V from 22ms
+    // 2 V are a one for the module.
+    expect volts low.GPIO23 2.3V..3.5V from 22ms
 }
 
 // 1.8 A, what the contacts of the module bear for good, and for a moment 2.5 A, the most that it takes. The
 // converter keeps the voltage.
 scenario works for 60ms {
-    set bench.volts 24V
+    set rail.volts 24V
     set button.shorted 1
     at 25ms set busy.amps 0.85A over 1ms
     at 40ms set busy.amps 1.55A over 100us
@@ -378,9 +444,33 @@ scenario works for 60ms {
     expect volts V3V3 3.1V..3.5V from 22ms
 }
 
+// A bit of 115200 baud reaches the module past the pull inside it: 0.8 V are a zero, 2 V a one.
+scenario hears for 26ms {
+    set rail.volts 24V
+    set button.shorted 1
+    at 25ms set types.shorted 1
+    at 25.0087ms set types.shorted 0
+    expect volts low.GPIO15 2.3V..3.5V from 22ms to 24.9ms
+    expect volts low.GPIO15 -0.1V..0.6V from 25.006ms to 25.008ms
+    // Here only the pull lifts it again, an adapter would push.
+    expect volts low.GPIO15 2.3V..3.5V from 25.1ms
+}
+
+// Joints that brake lift the supply to 32 V. Everything goes on.
+scenario brakes for 45ms {
+    set rail.volts 24V
+    set button.shorted 1
+    at 25ms set rail.volts 32V over 2ms
+    at 35ms set rail.volts 33V over 1ms
+    // A supply that is 5 % low at first is no reason to open.
+    expect volts V24 22.5V..33.1V from 22ms
+    expect volts V5 4.85V..5.2V from 22ms
+    expect volts STOP 2.3V..3.5V from 22ms
+}
+
 // What Linux writes into the controllers: 1 Mbit/s and 5 Mbit/s, one queue each way with 64 bytes to a frame.
 scenario buses for 30ms {
-    set bench.volts 24V
+    set rail.volts 24V
     set button.shorted 1
     at 25ms send spi0 "20 04 07 07 1E 00\n"
     at 25.05ms send spi0 "20 08 01 01 04 00\n"
@@ -427,7 +517,7 @@ scenario buses for 30ms {
 
 // It says who it is: 0x70 from the register 0x0F.
 scenario feels for 40ms {
-    set bench.volts 24V
+    set rail.volts 24V
     set button.shorted 1
     at 35ms send spi3 "8F 00\n"
     expect spi3 "FF 70" by 35.1ms
@@ -435,7 +525,7 @@ scenario feels for 40ms {
 
 // The button opens the loop, and within a millisecond no joint has its permission.
 scenario stops for 30ms {
-    set bench.volts 24V
+    set rail.volts 24V
     set button.shorted 1
     expect volts STOP 2.8V..3.5V from 22ms to 25ms
     at 25ms set button.shorted 0

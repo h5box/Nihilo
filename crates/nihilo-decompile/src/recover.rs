@@ -44,8 +44,10 @@ pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result
     let modules = modules::find(&base, &library, &found, &wiring);
     let texts = extras::texts(&board.outline, &writings, &found, notes);
     let look = Look { letters: extras::letters(&texts, notes), ..extras::look(files) };
+    let (holes, cutouts) = extras::screw_holes(&board, &found, notes);
     let mut sheet = Sheet {
-        holes: extras::screw_holes(&board, &found, notes),
+        holes,
+        cutouts,
         texts,
         look,
         names: source::names(&found, &library, &modules),
