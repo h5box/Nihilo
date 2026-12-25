@@ -118,7 +118,7 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/can-node"]
 version = "1.0.0"
