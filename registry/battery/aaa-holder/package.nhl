@@ -57,7 +57,7 @@ part AaaHolder2 {
     pin 2 MINUS passive required
     rating { ambient -10C..80C }
     source {
-        maker "MYOUNG"; mpn "BH-AAA-A1AJ020"; lcsc "C5290191"
+        maker "MYOUNG"; mpn "BH-AAA-A1AJ020"; lcsc "C5290191"; by-hand
         cpl 0deg
         look-for "both wires come out at the same end: minus below a spring, plus below a flat contact"
         fitting "cut the wires after soldering; no cells in it while the board is soldered"
