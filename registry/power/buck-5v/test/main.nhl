@@ -1,0 +1,61 @@
+// The supply of a board on a 24 V bus.
+use power/buck-5v
+use bench
+use world/bench-load
+
+device Buck5Test {
+    net BUS 24V
+    net V5 5V
+    net GND ground
+    buck: Buck5
+    buck.vin -- BUS
+    buck.vout -- V5
+    buck.gnd -- GND
+    harness {
+        bench: BenchSource
+        bench.P -- BUS
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- V5
+        load.N -- GND
+    }
+}
+
+scenario loaded for 14ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 24V over 1ms
+    expect volts V5 4.95V..5.1V from 9ms to 10ms
+    at 10ms set load.amps 2A over 20us
+    expect volts V5 4.75V..5.1V from 10ms to 11ms
+    expect volts V5 4.95V..5.1V from 11ms
+}
+
+// From a power brick that is plugged in live: its cable swings, to 29 V here because the coil bears no more, and 5 V come up regardless.
+scenario swings for 14ms {
+    set bench.volts 0V
+    at 1ms set bench.volts 29V over 10us
+    at 1.1ms set bench.volts 24V over 1ms
+    set load.amps 1A
+    expect volts V5 ..5.2V from 0ms
+    expect volts V5 4.95V..5.1V from 10ms
+}
+
+// Half the voltage, and a third, as when a battery has to start a motor.
+scenario sags for 24ms {
+    set bench.volts 24V
+    set load.amps 1A
+    at 12ms set bench.volts 12V over 100us
+    at 15ms set bench.volts 8V over 100us
+    at 18ms set bench.volts 24V over 100us
+    expect volts V5 4.85V..5.2V from 10ms
+}
+
+// A short circuit at the output, and back.
+scenario shorted for 50ms {
+    set bench.volts 24V
+    set load.amps 0.5A
+    at 12ms set load.shorted 1
+    at 16ms set load.shorted 0
+    expect volts V5 ..1V from 12.5ms to 16ms
+    expect volts V5 4.95V..5.15V from 45ms
+}

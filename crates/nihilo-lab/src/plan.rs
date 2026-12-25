@@ -91,11 +91,46 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
         let text = format!("no time for `{}`, which would find {only} more", all[*step].step.name);
         notes.push(Diag::note("Q006", text));
     }
+    notes.extend(asleep(d, &steps));
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes, around, compared })
+}
+
+/// Promises of the source about how little the device takes from its supply, on which a year on batteries
+/// may depend, that no step of the test looks after.
+fn asleep(d: &Design, steps: &[TestStep]) -> Vec<Diag> {
+    // Without a word a supply that somebody reads shows no less.
+    const LITTLE: f64 = 1e-3;
+    const NEAR: f64 = 2.0;
+    let most = steps.iter().filter_map(|s| if let TestAction::MeasureSupplyAmps { max, .. } = s.action { Some(max) } else { None });
+    let tested = most.fold(f64::INFINITY, f64::min);
+    let source = |part: PartId| d.parts[part].elements.iter().any(|e| e.kind == ElementKind::Supply);
+    let mut told: Vec<PartId> = Vec::new();
+    let mut notes = Vec::new();
+    for sc in d.scenarios.iter().filter(|sc| sc.nodes == 1) {
+        for e in &sc.expects {
+            let Expectation::Amps { part, range, .. } = &e.check else { continue };
+            if range.max >= LITTLE || tested <= NEAR * range.max || !source(*part) || told.contains(part) {
+                continue;
+            }
+            told.push(*part);
+            let promised = format_si(range.max, Unit::Ampere);
+            let passes = match tested.is_finite() {
+                true => format!(": a board that takes {} passes", format_si(tested, Unit::Ampere)),
+                false => String::new(),
+            };
+            let text = format!(
+                "not tested: the current asleep, at most {promised} from `{}` in scenario `{}`{passes}",
+                d.parts[*part].path, sc.name
+            );
+            let help = "read it on some of the boards with a meter for microamperes in the lead of the supply, once the device sleeps";
+            notes.push(Diag::note("Q012", text).about(&d.parts[*part].path).help(help));
+        }
+    }
+    notes
 }
 
 /// Runs the plan against boards with one fault each.

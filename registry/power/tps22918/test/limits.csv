@@ -12,3 +12,10 @@ Tps22918,theta-ja,,,183.2C/W,4
 Tps22918,junction,,,150C,4
 Tps22918,ambient,,-40C,105C,4
 Tps22918,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Tps22918,absolute,QOD,,,-
+# not in the absolute ratings (VIN, VOUT, ON: -0.3..6 V)
+Tps22918,operating,VOUT,,,-
+# upper end is VIN, which is 1..5.5 V; no lower end
+Tps22918,peak-amps,,,2.5A,4
+# pulse < 300 us, 2 % duty cycle

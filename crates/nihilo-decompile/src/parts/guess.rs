@@ -8,6 +8,7 @@ use crate::lands::Land;
 use crate::library::Library;
 use crate::search::{Fit, REDRAWN, Where, turn};
 use nihilo_geom::Rect;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags};
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -113,12 +114,12 @@ impl Finder<'_> {
                 let (claims, crowded) = self.all_with(i, lands, group);
                 let missed = 1.0 - claims.len() as f64 / group.len() as f64;
                 let crowded = TWIN * around.weight(candidate.pads) * crowded as f64 / claims.len() as f64;
-                let cost = candidate.cost() + crowded + MISSED * missed - 10.0 * (claims.len() as f64).ln();
+                let cost = candidate.cost() + crowded + MISSED * missed - 10.0 * (claims.len() as f64).ln_();
                 if best.as_ref().is_some_and(|b| b.cost <= cost) {
                     continue;
                 }
                 let told = around.promise.is_some_and(|p| p.sure);
-                let kept = around.promise.is_none_or(|p| p.pads == candidate.pads.len());
+                let kept = around.promise.is_none_or(|p| p.kept(candidate.pads.len()));
                 let doubtful = !kept || candidate.against >= DOUBTFUL || missed > 0.0 && !told;
                 best = Some(Guess { cost, sure: told && !doubtful, doubtful, claims, seen: BTreeSet::new() });
             }

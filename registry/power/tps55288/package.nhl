@@ -1,0 +1,137 @@
+package "1.0.0"
+brief "Makes 0.8 to 22 V out of 2.7 to 36 V, higher or lower, as firmware says: the supply of a USB PD port"
+use passive
+use model/regmap
+
+// Texas Instruments TPS55288, ZHCSKY4B (English SLVSF01B), December 2020, pages 3 to 40 and 49 to 51. Typical values.
+// Two transistors on the board switch the input side, so every pulse is computed, in `fast` as well.
+// Not in the document and an estimate: 0.75 V at COMP for no current, the control of the coil's current, that
+// the limit of the output current moves COMP like the voltage does (190 uA/V, as slow as in figure 8-12), the bursts of
+// 1 A in PFM, 20 ns between two transistors, the diodes, that the limit of the coil stays above a quarter while the
+// output is at 0 V, and 20 nC for the transistors inside.
+// Left out: a clock at DITH/SYNC, the turn-off at 175 C, and what the transistors inside lose while they switch, so it
+// is more efficient here than in figures 6-1 to 6-10.
+part Tps55288 {
+    class regulator
+    brief "TPS55288RPMR, 16 A in the coil, address 0x74, VQFN-HR-26"
+    pin 1 DR1L passive absolute -0.3V..6V required
+    pin 2 DR1H passive absolute -0.3V..46V required
+    pin 3 VIN power-in operating 2.7V..36V absolute -0.3V..40V
+    // Above 1.23 V: on. It gives 5 uA out then, so that a divider makes a hysteresis.
+    pin 4 EN_UVLO analog absolute -0.3V..20V required
+    pin 5 SCL input vih 1.2V vil 0.4V absolute -0.3V..6V
+    // 0.1 V at 4 mA, as for FB_INT: the document gives none for SDA.
+    pin 6 SDA bidir vih 1.2V vil 0.4V drive 25ohm absolute -0.3V..6V
+    // To ground: a steady frequency. 10 nF: it wanders by 7 %.
+    pin 7 DITH_SYNC analog absolute -0.3V..6V required
+    // 49.9 kohm: 400 kHz.
+    pin 8 FSW analog absolute -0.3V..6V required
+    pin 9 24 PGND ground
+    pin 10 AGND ground
+    pin 11 26 VOUT power-out absolute -0.3V..25V
+    pin 12 ISP analog absolute -0.3V..25V required
+    // 10 mohm between the two and register 2 limit the current. Both to VOUT: no limit.
+    pin 13 ISN analog absolute -0.3V..25V required
+    // Low after a fault, until firmware has read what it was. With an outer divider it is FB.
+    pin 14 FB_INT analog absolute -0.3V..6V required
+    // To ground: address 0x74, and pulses however small the load. 6.19 kohm: bursts then.
+    pin 15 MODE analog absolute -0.3V..6V
+    pin 16 CDC analog absolute -0.3V..6V
+    // 330 kA ohm over this is the most that the coil gets.
+    pin 17 ILIM analog absolute -0.3V..6V required
+    pin 18 COMP analog absolute -0.3V..6V required
+    pin 19 VCC power-out absolute -0.3V..6V
+    // 100 nF to SW2, and from BOOT1 to SW1.
+    pin 20 BOOT2 passive absolute -0.3V..31V required
+    pin 21 25 SW2 passive absolute -0.3V..25V required
+    pin 22 BOOT1 passive absolute -0.3V..46V required
+    pin 23 SW1 passive absolute -0.3V..40V required
+    port i2c I2C { sda SDA; scl SCL; address 0x74; max 1MHz }
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling VCC 4.7uF within 5mm
+    model {
+        resistor inner SW2 MID ohms 0.5mohm
+        switch h2 MID VOUT ron 7.1mohm roff 1e7ohm
+        diode h2_body MID VOUT is 1e-10A n 1.2 rs 5mohm
+        switch l2 MID PGND ron 6.6mohm roff 1e7ohm
+        diode l2_body PGND MID is 1e-10A n 1.2 rs 5mohm
+        switch h1_up BOOT1 DR1H ron 2ohm roff 1e8ohm
+        switch h1_down DR1H SW1 ron 1ohm roff 1e8ohm closed 1
+        switch l1_up VCC DR1L ron 2ohm roff 1e8ohm
+        switch l1_down DR1L PGND ron 1ohm roff 1e8ohm closed 1
+        diode fills1 VCC BOOT1 is 1e-7A n 1 rs 2ohm
+        diode fills2 VCC BOOT2 is 1e-7A n 1 rs 2ohm
+        load floats1 BOOT1 SW1 amps 20uA volts_min 1V
+        load floats2 BOOT2 SW2 amps 20uA volts_min 1V
+        // Section 7.3.10: what keeps the capacitor full whose side does not switch.
+        supply pump1 KEPT1 SW1 volts 0V ohms 2kohm
+        diode keeps1 KEPT1 BOOT1 is 1e-7A n 1 rs 1ohm
+        supply pump2 KEPT2 SW2 volts 0V ohms 2kohm
+        diode keeps2 KEPT2 BOOT2 is 1e-7A n 1 rs 1ohm
+        supply run_in ENABLE_IN AGND volts 0V ohms 1kohm
+        supply run_out ENABLE_OUT AGND volts 0V ohms 1kohm
+        ldo from_in VIN VCC AGND ENABLE_IN volts 5.2V dropout_ohms 3.3ohm limit 100mA iq 0A en_volts 1V
+        ldo from_out VOUT VCC AGND ENABLE_OUT volts 5.2V dropout_ohms 1.8ohm limit 100mA iq 0A en_volts 1V
+        load gates VCC AGND amps 0A volts_min 1V
+        load more VCC COMP amps 0A volts_min 0.3V
+        load less COMP AGND amps 0A volts_min 0.1V
+        switch nothing COMP AGND ron 1kohm closed 1
+        supply timer FSW AGND volts 1V ohms 10kohm
+        supply most ILIM AGND volts 0.6V ohms 10kohm
+        supply told CDC AGND volts 0V ohms 100ohm
+        load asks VCC MODE amps 0A volts_min 0.1V
+        load dith_up VCC DITH_SYNC amps 0A volts_min 0.1V
+        load dith_down DITH_SYNC AGND amps 0A volts_min 0.1V
+        load hysteresis VCC EN_UVLO amps 0A volts_min 0.3V
+        load lifts FB_INT AGND amps 0A volts_min 10mV
+        switch tells FB_INT AGND ron 7.5ohm roff 1e8ohm
+        load empties VOUT PGND amps 0A volts_min 0.3V
+        load self VIN AGND amps 0A volts_min 1V
+        load held VOUT AGND amps 0A volts_min 1V
+    }
+    behavior "tps55288.c" { symbol tps55288; supply VIN on 2.9V off 2.65V }
+    driver "tps55288_drv.c" "tps55288_drv.h"
+    rating { amps 16A; theta-ja 47.5C/W; theta-jb 12.8C/W; junction -40C..150C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS55288RPMR"; lcsc "C2864583"
+        cpl 90deg
+        price 2.1778USD; price 2.0225USD from 10; price 1.925USD from 30
+        price 1.8242USD from 100; price 1.7796USD from 500; price 1.7598USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/tps55288.pdf"
+    }
+    // The maker's land pattern, RPM0026A.
+    footprint "VQFN-HR-26-4x3.5" {
+        pad 1 rect 0.6mm x 0.225mm at -1.9mm 1.4875mm
+        pad 1 rect 0.4mm x 0.575mm at -1.625mm 1.6625mm
+        pad 2 rect 0.6mm x 0.25mm at -1.9mm 1mm
+        pad 3 rect 0.725mm x 0.25mm at -1.8375mm 0.5mm
+        pad 4 rect 0.725mm x 0.25mm at -1.8375mm 0mm
+        pad 5 rect 0.725mm x 0.25mm at -1.8375mm -0.5mm
+        pad 6 rect 0.6mm x 0.25mm at -1.9mm -1mm
+        pad 7 rect 0.6mm x 0.225mm at -1.9mm -1.4875mm
+        pad 7 rect 0.35mm x 0.575mm at -1.675mm -1.6625mm
+        pad 8 rect 0.25mm x 0.625mm at -1.125mm -1.6375mm
+        pad 9 rect 0.25mm x 0.625mm at -0.625mm -1.6375mm
+        pad 10 rect 0.25mm x 0.625mm at -0.125mm -1.6375mm
+        pad 11 rect 0.25mm x 0.625mm at 0.625mm -1.6375mm
+        pad 12 rect 0.25mm x 0.625mm at 1.125mm -1.6375mm
+        pad 13 rect 0.6mm x 0.225mm at 1.9mm -1.4875mm
+        pad 13 rect 0.35mm x 0.575mm at 1.675mm -1.6625mm
+        pad 14 rect 0.6mm x 0.25mm at 1.9mm -1mm
+        pad 15 rect 0.725mm x 0.25mm at 1.8375mm -0.5mm
+        pad 16 rect 0.725mm x 0.25mm at 1.8375mm 0mm
+        pad 17 rect 0.725mm x 0.25mm at 1.8375mm 0.5mm
+        pad 18 rect 0.6mm x 0.25mm at 1.9mm 1mm
+        pad 19 rect 0.6mm x 0.225mm at 1.9mm 1.4875mm
+        pad 19 rect 0.4mm x 0.575mm at 1.625mm 1.6625mm
+        pad 20 rect 0.25mm x 0.675mm at 1.05mm 1.6125mm
+        pad 21 rect 0.25mm x 0.6mm at 0.25mm 1.65mm
+        pad 22 rect 0.25mm x 0.6mm at -0.25mm 1.65mm
+        pad 23 rect 0.25mm x 0.675mm at -1.05mm 1.6125mm
+        pad 24 rect 0.375mm x 1.425mm at -0.625mm 0mm
+        pad 25 rect 0.375mm x 1.425mm at 0mm 0mm
+        pad 26 rect 0.375mm x 1.425mm at 0.625mm 0mm
+        pin1 -2.5mm 2mm
+    }
+    body 4mm x 3.5mm x 0.9mm color "#202020"
+}

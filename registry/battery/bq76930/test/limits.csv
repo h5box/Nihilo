@@ -58,3 +58,30 @@ Bq76930,operating,REGSRC,6V,25V,9
 Bq76930,theta-ja,,,86.5C/W,10
 Bq76930,ambient,,-40C,85C,10
 Bq76930,esd-hbm,,,2kV,8
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq76930,absolute,BAT,-0.3V,72V,8
+# relative to VC5X as printed, not to VSS; VC5X-VSS has the same limits, so the sum against VSS is 72 V (my sum)
+Bq76930,absolute,CAP2,-0.3V,39.6V,8
+# relative to VC5X as printed, not to VSS; with VC5X at 36 V that is 39.6 V against VSS (my sum)
+Bq76930,absolute,CHG,-0.3V,20V,8
+# upper end is printed as VCHGCLAMP; VCHG_CLAMP is 18 V min, 20 V typ, 22 V max (p. 13)
+Bq76930,absolute,TS2,-0.3V,39.6V,8
+# relative to VC5X as printed, not to VSS; with VC5X at 36 V that is 39.6 V against VSS (my sum)
+Bq76930,absolute,VC10,-0.3V,72V,8
+# relative to VC5X as printed, not to VSS: (n-5) x 7.2 V, n=10; against VSS n x 7.2 = 72 V (my sum)
+Bq76930,absolute,VC5B,-0.3V,39.6V,8
+# relative to VC5X as printed, not to VSS; with VC5X at 36 V that is 39.6 V against VSS (my sum)
+Bq76930,absolute,VC6,-0.3V,43.2V,8
+# relative to VC5X as printed, not to VSS: (n-5) x 7.2 V, n=6; against VSS n x 7.2 = 43.2 V (my sum)
+Bq76930,absolute,VC7,-0.3V,50.4V,8
+# relative to VC5X as printed, not to VSS: (n-5) x 7.2 V, n=7; against VSS n x 7.2 = 50.4 V (my sum)
+Bq76930,absolute,VC8,-0.3V,57.6V,8
+# relative to VC5X as printed, not to VSS: (n-5) x 7.2 V, n=8; against VSS n x 7.2 = 57.6 V (my sum)
+Bq76930,absolute,VC9,-0.3V,64.8V,8
+# relative to VC5X as printed, not to VSS: (n-5) x 7.2 V, n=9; against VSS n x 7.2 = 64.8 V (my sum)
+Bq76930,max,ALERT,,,-
+# no sink rating; VALERT_OL is specified unloaded, VALERT_OH at 1 mA (p. 13)
+Bq76930,max,SDA,,,-
+# VOL 0.20 V max is given without a test current (p. 14)
+Bq76930,operating,BAT,12V,50V,9
+# relative to VC5X as printed, not to VSS; VC5X-VSS also 6..25 V, so 12..50 V against VSS (my sum)

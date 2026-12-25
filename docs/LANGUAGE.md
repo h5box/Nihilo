@@ -265,7 +265,10 @@ It counts for the heat only: order it and fix it yourself, with a pad that insul
 Coordinates are millimetres from the lower left corner, y up. Each `place` gives one hint,
 and several for one part add up. Everything not placed is placed by the compiler, a display
 upright if it can be (F022). The same words work in a block behind a part:
-`c1: Cap(100nF) { near mcu.VDD within 2mm }`. Where `board` says nothing it is 50 x 40 mm with
+`c1: Cap(100nF) { near mcu.VDD within 2mm }`. So does `owned`: `servo: Mg90s { owned }` says that whoever
+builds the device has it already. It stays in the circuit, the drawings and the enclosure, and is in no price, nor in
+`limits { cost .. }`; the order sheet lists it apart. The assembler does not get it, so you solder it yourself. What the part
+needs beside it, an `accessory`, is still bought. Where `board` says nothing it is 50 x 40 mm with
 corners of 2 mm, has two layers of 35 um, is 1.6 mm thick and green, `hasl`.
 
 `layers 4` puts ground on the second layer and areas for the supplies on the third, `layers 6` has
@@ -291,7 +294,7 @@ letters, digits and signs of ASCII, and `µ Ω ° ±`.
 ```
 enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }     // PLA, PETG, ABS or ASA
 
-limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; board-temperature 70C }
+limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; mass 80g; board-temperature 70C }
 
 evolve {
     vary rled in 220ohm..4.7k            // every stocked value in the range
@@ -315,6 +318,17 @@ limited. The values of `enclosure` above are the defaults; without the block the
 
 `ears 4.5mm [left right top bottom]` puts ears on the floor with holes of that size, to screw the case onto
 something: on the left and the right unless sides are named, two on each side or, where that is short, one.
+
+What reaches over the edge of the board farther than the wall is refused, unless it is a socket or a button: `gap 6mm` makes room
+inside, `stands-out mcu` allows it for an antenna that shall look into the air. `limits size` counts it.
+
+`text "MAX 5V" at 20mm 15mm [rot 90deg] [size 6mm] [on base]` cuts words into the outside of the lid, or of the base, 0.4 mm deep and
+readable from there; the point is their middle in the axes of the board, the size, 5 mm unless you say so, that of a capital letter.
+`magnet 10mm x 2mm at 14mm 11mm [46mm 11mm ..] [on lid]` makes seats for round magnets in the base or the lid. They go in from inside, before the
+board, and stay behind 0.8 mm of plastic.
+`door 50mm x 24mm at 30mm 20mm [on lid]` leaves that hole in the base, or the lid, and makes a plate that closes it level with the
+outside: what lies behind it, such as cells, can be changed without opening the case. Two screws of the kind that closes the case hold it, beyond the
+two ends of its longer side; they need some 9 mm between the outside and the board, and the message says which `below` gives them that.
 
 An enclosure needs at least two screws in the board. `gap` is the air between the board's
 edge and the wall, `below` the room under the board, `above` the air over the tallest
@@ -409,6 +423,9 @@ behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a c
 edges of the foot. Features are made in the order in which they stand; round first and drill
 afterwards.
 
+**Thin on purpose.** `thin window 0.6mm` after a cut called `window` says that a wall beside it may be as thin as that, such as one
+that a lamp shines through. `M006` then speaks only of what is thinner, or thinner than a mill can leave standing.
+
 **Sheet metal** is a flat `box` with flanges, which a maker cuts out with a laser and bends:
 
 ```
@@ -493,6 +510,21 @@ a solid that was bought.
 that are too long or too short, that hit nothing with a thread, or that no key can reach are `M010`; what nothing holds is `M011`. You
 get the steps in words, with what each part comes to rest on and how deep every screw goes, the mass and inertia of all, and the lists of what to make and what
 to buy: `solids` and `fab` write them as a text with the name of the assembly.
+
+The device itself is there to be put, too, by its name: `put Lamp` is all of it, closed, and `put Lamp.board`, `Lamp.base`, `Lamp.lid` and
+`Lamp.buttons` are its pieces, called `board`, `base`, `lid` and `buttons` unless you say `as`. Each stands in the axes of the board: x and y begin at
+its lower left corner, z at its upper face, so that pieces put without `at` stand as they do in the device.
+
+```
+assembly Desk {
+    put Foot at 20mm 15mm -11.6mm
+    put Lamp glued
+}
+```
+
+Where the parts and the walls are is known once the board is laid out, so `solids` and `fab` go through such an assembly, and `check` only says
+that it waits. `solids` also says from where to where each piece reaches. Its parts are boxes there, its screws and cables are not looked
+at, and it has no mass. `view.html` shows the solids around the device.
 
 ### Gears
 
@@ -743,6 +775,23 @@ there up along z. With a `material` they are full: `aluminium`, `steel`, `PLA`, 
 taken from a drawing is said without shapes, `mass 640g; centre 0mm 0mm 90mm; inertia 1.2e-3kgm2
 1.2e-3kgm2 2e-4kgm2`: about the centre, xx yy zz and, if they are not 0, xy xz yz.
 
+**What links are made of.** `solid`, `gear` and `assembly` may stand beside the `machine`, and `use link/arm-mj5208` brings those of a
+package. `body Base` in a link says that this solid or assembly is the link, in its axes; `body Arm` in the machine names the assembly of
+the whole, in the order in which somebody builds it, with all joints at 0:
+
+```
+use link/arm-mj5208
+
+machine Arm {
+    body Arm
+    link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 3.18e-3kgm2 3.19e-3kgm2 2.59e-3kgm2 }
+}
+```
+
+`nihilo solids` then writes, beside a STEP and an STL file for each solid, `machine.step` with all of them where the joints put them, and
+`machine.md`: what to make, what to buy, the boards, the cables with their lengths, and the steps. It tells the mass, centre and inertia
+of every assembly as a link wants them, and `check` compares (J018, J019). `fab` puts these files into `mechanics/`.
+
 **Joints** make a tree of the links. The one that no joint goes `to` stands still, with
 its z pointing up. `at` and `turn` say
 where the child lies in the parent while the joint is at 0. A joint is `hinge`, `slide` or `fixed`; an
@@ -923,6 +972,7 @@ for good in `rating { amps 500mA }`.
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+| `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
 that its model reads finely, or `nihilo sim` rounds away what it measures: elsewhere a net counts as
@@ -1094,7 +1144,7 @@ model {
 | `diode` | anode cathode | `is`, `n` (1), `rs` (0), `cj` (0), `bv` (0 = none), `rbv` (1), `tc_v` (-2mV) |
 | `nmos`, `pmos` | drain gate source | `vto`, `kp`, `lambda` (0), `rds` (0), `cgs cgd cds` (0), `body_is` (1e-12), `body_n` (1), `body_rs` (0.01) |
 | `ldo` | in out gnd enable | `volts`, `dropout_ohms`, `limit`, `short` (0 = no foldback): limit into a short, `dropout_volts` (0), `iq` (0), `en_volts` (0 = works from 1 V on `in`), `out_ohms` (0.02), `line` (0.001), `soft_start` (0) |
-| `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0) |
+| `switch` | a b | `ron` (0.05), `roff` (1e9), `closed` (0), `limit` (0 = none): what a load switch lets through at most, in either direction |
 | `supply` | plus minus | `volts`, `ohms` (0.1) |
 | `load` | plus minus | `amps`, `volts_min` (1) |
 | `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |
@@ -1108,7 +1158,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing | instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1119,6 +1169,10 @@ if somebody can turn it round: what lies beyond is never tried, and an attack th
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
 end of a cable, or holds a button there. Afterwards the device has to work again.
+
+`instrument` is what an instrument of the harness is told, such as the current of an electronic load. How
+far it goes says nothing about the world: the red team turns it between the values that the scenarios
+set, and where none sets it `R018` names it.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:
@@ -1157,7 +1211,7 @@ and what its registers mean; the header says how, `sensor/tmp117` is an example.
 linker-script "x.ld"; include "fw"; cflags "-Os"; program "tool flash {image}" "programmer"`,
 the last one for whoever tests the finished boards: a command that everybody can get, and
 what one has to buy for it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or
-`cortex-m4`, with floating point. With those two, start-up code includes
+`cortex-m4` or `cortex-m33`, both with floating point. With these three, start-up code includes
 `cortex.h`, and the linker script ends with `INCLUDE cortex.ld`; both say in their first lines what
 the package has to add.
 
@@ -1217,7 +1271,9 @@ within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,
 the series resistance with which the part does not swing. A crystal says
-`load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency.
+`load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency. A chip that can run
+from one says `crystal XI XO hse`, after `param hse frequency 0Hz`: with `hse: 8MHz` no function gets the two pins any
+more, and there has to be a crystal of that frequency between them.
 
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or

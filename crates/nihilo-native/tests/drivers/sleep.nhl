@@ -1,0 +1,40 @@
+//! hal_sleep_deep, hal_pin_wakes
+//! needs HAL_HAS_SLEEP
+device Sleep {
+    @chip
+    mcu.out(mark) -- load: Res(10k) -- GND
+    mcu.in(door) -- DOOR
+    mcu.in(other) -- calm: Res(10k) -- GND
+    V3V3 -- upper: Res(10k) -- half -- lower: Res(10k) -- GND
+    mcu.adc(half) -- half
+    net half
+    net DOOR
+    DOOR -- down: Res(10k) -- GND
+    harness {
+        hand: BenchSupply
+        hand.P -- DOOR
+        hand.N -- GND
+    }
+}
+scenario it for 1300ms {
+    @on
+    at 0s set hand.volts 0V
+    expect term "half ok\nbegins\n" by 30ms
+    // Four sleeps of 100 ms, each with the output at the other level. What the program says of the time holds in
+    // the clock of the scenario too: 11 ms after its first word they begin.
+    expect pulses mark 2
+    expect term "time ok\n" from 411ms to 450ms
+    expect term "returns ok\n" by 450ms
+    // A millisecond of hal_sleep_ms() right after it is one
+    expect term "ticks ok\n" by 500ms
+    // Asleep for good now, with the reference value of no chip above half a milliampere
+    expect current mcu ..0.5mA from 520ms to 795ms
+    at 800ms set hand.volts 3.3V
+    expect term "door 1 ok\n" from 800ms to 810ms
+    // The next change comes while the core is awake, and is not missed
+    at 830ms set hand.volts 0V
+    expect term "door 0 ok\n" from 850ms to 870ms
+    // Nobody listens to the pin any more.
+    at 900ms set hand.volts 3.3V
+    expect term "deaf ok\nstill ok\n" from 1050ms to 1090ms
+}

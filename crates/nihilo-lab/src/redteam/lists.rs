@@ -7,6 +7,7 @@ use super::device::{Button, Contact, Feed, Serial, Surface, feet, is_usb, neighb
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::collections::BTreeMap;
@@ -373,7 +374,7 @@ impl Facts<'_> {
             }
             // While it starts: at moments spread evenly over the orders of magnitude,
             // and shortly after something has begun.
-            let mut starts: Vec<f64> = (0..STARTS).map(|i| 1e-5 * (self.seconds / 1e-5).powf(i as f64 / STARTS as f64)).collect();
+            let mut starts: Vec<f64> = (0..STARTS).map(|i| 1e-5 * (self.seconds / 1e-5).powf_(i as f64 / STARTS as f64)).collect();
             starts.extend(self.events.iter().map(|t| t + 50e-6));
             starts.sort_by(f64::total_cmp);
             let cuts = [20e-6, 1e-3, 5e-3, 20e-3, 0.1, 0.5];

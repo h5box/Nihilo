@@ -2,6 +2,7 @@
 
 use super::{Sheet, mm};
 use crate::geometry::distance;
+use crate::packages::quoted;
 use crate::wiring::Kind;
 use nihilo_geom::Point;
 use nihilo_ir::{Need, PartClass};
@@ -33,6 +34,9 @@ pub(super) struct Written {
     pub order: Vec<usize>,
 }
 
+/// Files of placements round to so many mm.
+const NEARLY: f64 = 0.01;
+
 impl Sheet<'_> {
     /// `mcu.PD7`, or the port of a module that the pin hangs on.
     pub(super) fn pin(&self, p: usize, pin: usize) -> String {
@@ -56,6 +60,11 @@ impl Sheet<'_> {
             args.retain(|(n, _)| t.params.first().is_some_and(|m| m.name == *n));
             args.push((column.into(), format!("\"{}\"", row.get(column))));
         }
+        // What is more than one word or number stands in quotes.
+        let plain = |v: &str| v.starts_with('"') || v.chars().all(|c| c.is_alphanumeric() || "._-+%/".contains(c));
+        for (_, v) in args.iter_mut().filter(|(_, v)| !plain(v)) {
+            *v = quoted(v);
+        }
         let main = t.params.first().map(|p| p.name.as_str());
         let args: Vec<String> = args.iter().map(|(n, v)| if Some(n.as_str()) == main { v.clone() } else { format!("{n}: {v}") }).collect();
         let args = if args.is_empty() { String::new() } else { format!("({})", args.join(", ")) };
@@ -65,9 +74,19 @@ impl Sheet<'_> {
         format!("{}: {}{args}{near}", self.names.parts[p], t.def.name)
     }
 
-    /// Supply pins that a capacitor is there for.
+    /// Supply pins that a capacitor is there for, and how near the data sheet wants it.
     fn served(&self, cap: usize) -> Vec<(usize, usize, f64)> {
-        self.decoupling().into_iter().filter(|(c, ..)| *c == cap).map(|(_, q, pin, within)| (q, pin, within)).collect()
+        let own = self.decoupling().into_iter().filter(|(c, ..)| *c == cap);
+        own.map(|(_, q, pin, within)| (q, pin, within)).collect()
+    }
+
+    /// Between the centres of the closest two pads of one net, as the language counts `near`.
+    fn gap(&self, cap: usize, q: usize, pin: usize) -> f64 {
+        let net = self.wiring.of[q][pin];
+        let own = (0..self.def(cap).pins.len()).filter(|i| net.is_some() && self.wiring.of[cap][*i] == net);
+        let own: Vec<Point> = own.flat_map(|i| self.pads_of(cap, i)).collect();
+        let there: Vec<Point> = self.pads_of(q, pin).collect();
+        own.iter().flat_map(|a| there.iter().map(|b| distance(*a, *b))).reduce(f64::min).unwrap_or(0.0)
     }
 
     /// The capacitor for every pin that needs one: capacitor, part, pin and the
@@ -96,7 +115,8 @@ impl Sheet<'_> {
                 let cost = |c: &usize| {
                     let other = if value(*c) > 3.0 * farads { within_mm } else { 0.0 };
                     let taken = out.iter().any(|(o, ..)| o == c);
-                    (taken, distance(self.found.parts[*c].fit.at, at) + other)
+                    let far = self.gap(*c, q, pin) > within_mm + NEARLY;
+                    ((far, taken), distance(self.found.parts[*c].fit.at, at) + other)
                 };
                 let caps = (0..self.found.parts.len()).filter(alone).filter(serves);
                 let best = caps.min_by(|a, b| cost(a).0.cmp(&cost(b).0).then(cost(a).1.total_cmp(&cost(b).1)));
@@ -116,11 +136,15 @@ impl Sheet<'_> {
 
     /// Middle of the first pad of a pin.
     fn pin_at(&self, p: usize, pin: usize) -> Point {
+        self.pads_of(p, pin).next().unwrap_or(self.found.parts[p].fit.at)
+    }
+
+    fn pads_of(&self, p: usize, pin: usize) -> impl Iterator<Item = Point> {
         let part = &self.found.parts[p];
         let f = self.library.types[part.ty].footprint(part.footprint);
         let pads = &self.def(p).pins[pin].pads;
-        let pad = f.pads.iter().find(|x| x.kind.is_land() && pads.contains(&x.num));
-        pad.map_or(part.fit.at, |x| crate::search::placed(part.fit.at, part.fit.rot, part.fit.layer, (x.x, x.y)))
+        let of_pin = f.pads.iter().filter(|x| x.kind.is_land() && pads.contains(&x.num));
+        of_pin.map(|x| crate::search::placed(part.fit.at, part.fit.rot, part.fit.layer, (x.x, x.y)))
     }
 
     /// Two pins, one way through.

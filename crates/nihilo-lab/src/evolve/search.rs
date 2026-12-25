@@ -4,6 +4,7 @@ use super::front::{Rated, hypervolume, turned};
 use super::score::Verdict;
 use super::table::{Ends, Field, Models, Table};
 use super::variant::Pick;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diags, Goal, Sense};
 
 /// As many variants are looked at one by one, for the price of a compilation each.
@@ -179,7 +180,7 @@ fn spread_out(t: &Table, now: Option<Pick>, count: usize, random: &mut Random) -
 }
 
 fn distance(a: &[f64], b: &[f64]) -> f64 {
-    a.iter().zip(b).map(|(x, y)| (x - y).powi(2)).sum()
+    a.iter().zip(b).map(|(x, y)| (x - y).powi_(2)).sum()
 }
 
 /// The best ones with another value in one place. Any other: the next one is often no
@@ -272,7 +273,7 @@ impl<'a> Outlook<'a> {
         let (mut kept, mut all) = (0.5, 0.6);
         for r in &self.t.rows {
             let Some(v) = r.verdict.as_ref().filter(|v| v.holds() || v.dark) else { continue };
-            let weight = (-distance(&r.point, point) * 12.0).exp();
+            let weight = (-distance(&r.point, point) * 12.0).exp_();
             all += weight;
             kept += if v.holds() { weight } else { 0.0 };
         }
@@ -310,7 +311,7 @@ fn promising(t: &Table, models: &Models, size: usize, random: &mut Random) -> Ve
         };
         // Two that are alike teach little more than one.
         let apart = |g: &Guess| {
-            let near = |i: &usize| (-12.0 * distance(&t.rows[*i].point, &t.rows[g.row].point)).exp();
+            let near = |i: &usize| (-12.0 * distance(&t.rows[*i].point, &t.rows[g.row].point)).exp_();
             chosen.iter().map(|i| 1.0 - near(i)).product::<f64>()
         };
         // Now and then where the models know least: they expect no jumps.

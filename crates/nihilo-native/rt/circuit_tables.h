@@ -45,6 +45,8 @@ typedef struct nh_step {
      * end of the step. */
     double *at_once, *after;
     double *mutual; /* and how much it falls with that of each other one, row by row; or NULL */
+    double *
+        swing; /* where the nodes were in the last round but one, and in the last, when there is no solution; or NULL */
 } nh_step;
 
 /* Newton's rounds, 0 when they did not get anywhere. */
@@ -307,19 +309,22 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
          * with the first one that is found on the way. Where nothing else takes the current
          * the way leads over 1e10 V, and the piece is some millivolts long. */
         double from = 0, to = 1, in = at->vin, out = at->vout;
+        bool passes = false;
         for (int i = 0; i < 60; i++) {
             double half = (from + to) / 2, vin_half = in + half * (vin - in), vout_half = out + half * (vout - out);
             int between = nh_regulator_zone(l, vin_half, vout_half);
             if (between == at->zone) {
                 from = half;
-            } else if (between == z) {
-                to = half;
             } else {
+                passes |= between != z;
                 z = between;
-                vin = vin_half;
-                vout = vout_half;
-                break;
+                to = half;
             }
+        }
+        /* A longer way would lead over this piece, too, and end behind it. */
+        if (passes) {
+            vin = in + to * (vin - in);
+            vout = out + to * (vout - out);
         }
     }
     *at = (nh_footing){z, vin, vout};
@@ -337,6 +342,25 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
     default:
         return (nh_plane){0, 0, 0};
     }
+}
+
+/* A switch that lets no more than `limit` through in either direction: a resistor, and beyond that
+ * a straight line that does not rise. */
+typedef struct nh_throttle {
+    double siemens, limit;
+} nh_throttle;
+enum { NH_FRESH = 2 }; /* no piece yet: these are -1, 0 and 1 */
+static inline int nh_throttle_zone(const nh_throttle *e, double v) {
+    double i = e->siemens * v;
+    return i > e->limit ? 1 : i < -e->limit ? -1 : 0;
+}
+static inline nh_line nh_throttled(const nh_throttle *e, double v, int *at) {
+    int z = nh_throttle_zone(e, v);
+    /* From one end to the other the way leads over the resistor. */
+    if (*at != NH_FRESH && *at * z < 0)
+        z = 0;
+    *at = z;
+    return z ? (nh_line){0, z * e->limit} : (nh_line){e->siemens, 0};
 }
 
 /* Currents through the two switches of a bridge into its middle, over the voltages of `high` and
@@ -799,6 +823,7 @@ typedef struct nh_element_def {
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
+    bool limited; /* a switch that lets no more than some current through */
 } nh_element_def;
 
 /* Two transistors between a supply and something with a coil or a motor at their middle. First the

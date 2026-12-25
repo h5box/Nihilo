@@ -2,17 +2,19 @@
 // hub that a computer talks to. README.md tells what has been computed and simulated of it, and what has not.
 use hub
 use joint24
+use link/arm-mj5208
 
 machine Arm6 {
     brief "Arm with six joints, 240 mm from shoulder to wrist, that a computer moves over USB"
 
+    body Arm
     // Bodies with the drives and servos that are screwed to them, from registry/link/arm-mj5208/README.md.
-    link base { mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.62e-07kgm2 -7.14e-06kgm2 }
-    link turret { mass 1893g; centre 0.8mm 0mm 67.7mm; inertia 0.00329kgm2 0.00336kgm2 0.00313kgm2 0kgm2 -0.00011kgm2 0kgm2 }
-    link upper { mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 }
-    link fore { mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 }
-    link nod { mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 }
-    link aside { mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 }
+    link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.62e-07kgm2 -7.14e-06kgm2 }
+    link turret { body Shoulder; mass 1893g; centre 0.8mm 0mm 67.7mm; inertia 0.00329kgm2 0.00336kgm2 0.00313kgm2 0kgm2 -0.00011kgm2 0kgm2 }
+    link upper { body Upper; mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 }
+    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 }
+    link nod { body Nod; mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 }
+    link aside { body Turn; mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 }
     // What the arm carries, an example.
     link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }
 

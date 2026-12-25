@@ -1,0 +1,15 @@
+# IP2326, V1.11
+part,what,pin,low,high,page
+Ip2326,absolute,DM,-0.3V,20V,3
+Ip2326,absolute,DP,-0.3V,20V,3
+Ip2326,absolute,VIN,-0.3V,25V,3
+Ip2326,operating,VIN,4.5V,9.5V,3
+Ip2326,absolute,BST,-0.3V,20V,3
+Ip2326,absolute,LX,-0.3V,20V,3
+Ip2326,absolute,VSYS,-0.3V,20V,3
+Ip2326,absolute,VOUT,-0.3V,20V,3
+Ip2326,absolute,VBATM,-0.3V,20V,3
+Ip2326,amps,,,1.5A,3
+Ip2326,theta-ja,,,60C/W,3
+Ip2326,junction,,-40C,150C,3
+Ip2326,esd-hbm,,,4kV,3

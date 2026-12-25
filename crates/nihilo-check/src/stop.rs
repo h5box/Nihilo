@@ -20,6 +20,7 @@ mod witness;
 use crate::machine::{Wiring, contact};
 use nihilo_ir::Unit;
 use nihilo_ir::machine::{Machine, Stop, UnitId};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::cell::RefCell;
 use std::cmp::Reverse;
@@ -830,7 +831,7 @@ impl Drop {
     }
 
     fn volts(&self, amps: f64) -> f64 {
-        self.slope * (amps / self.amps).ln_1p() + amps * self.ohms + self.cold
+        self.slope * (amps / self.amps).ln_1p_() + amps * self.ohms + self.cold
     }
 }
 

@@ -3,6 +3,7 @@
 use crate::model::Bodies;
 use crate::space::Mass;
 use nihilo_ir::Diag;
+use nihilo_ir::math::Exact as _;
 
 /// Twelve digits, which is more than anybody can measure and hides the noise of calculating.
 pub fn short(x: f64) -> String {
@@ -22,7 +23,7 @@ pub fn some_inertia(m: Mass) -> [f64; 6] {
     let mut i = m.inertia;
     let size = i[0] + i[1] + i[2];
     let whole = i[0] * (i[1] * i[2] - i[5] * i[5]) - i[3] * (i[3] * i[2] - i[5] * i[4]) + i[4] * (i[3] * i[5] - i[1] * i[4]);
-    if whole <= 1e-9 * size.powi(3) || whole < 1e-40 {
+    if whole <= 1e-9 * size.powi_(3) || whole < 1e-40 {
         i[..3].iter_mut().for_each(|x| *x += (1e-6 * size).max(1e-12));
     }
     i

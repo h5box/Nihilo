@@ -100,6 +100,8 @@ pub struct PlacedElement {
     /// What keeps the current of a bridge flowing: a coil or a motor, by number. Of such a one:
     /// the first bridge that leads to it.
     pub choke: Option<usize>,
+    /// A switch that lets no more than some current through.
+    pub limited: bool,
     /// The terminal of the choke on the side of the bridge, which may lie behind a resistor.
     pub choke_end: usize,
     /// Of a bridge whose coil meets others in a star: how many they are. 0: it does not.
@@ -379,6 +381,7 @@ impl<'d> Plan<'d> {
                     nodes,
                     cluster: None,
                     measured,
+                    limited: e.kind == ElementKind::Switch && (e.params["limit"] != 0.0 || e.bind.contains_key("limit")),
                     choke: None,
                     choke_end: 0,
                     arms: 0,
@@ -427,6 +430,7 @@ impl<'d> Plan<'d> {
                 nodes,
                 cluster: None,
                 measured: false,
+                limited: false,
                 choke: None,
                 choke_end: 0,
                 arms: 0,
@@ -1111,7 +1115,7 @@ impl<'d> Plan<'d> {
         use ElementKind::*;
         let c = &self.clusters[k];
         let fits = |e: &PlacedElement| match e.kind {
-            Resistor | Switch => e.nodes[0] != e.nodes[1],
+            Resistor | Switch => e.nodes[0] != e.nodes[1] && !e.limited,
             Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground),
             _ => false,
         };
@@ -1136,7 +1140,7 @@ impl<'d> Plan<'d> {
         let c = &self.clusters[k];
         let is_no_supply = |n: &NodeId| *n == self.ground || c.nodes.contains(n);
         let fits = |e: &PlacedElement| match e.kind {
-            Resistor | Switch => e.nodes[0] != e.nodes[1] && !self.is_fed_by_signal(e),
+            Resistor | Switch => e.nodes[0] != e.nodes[1] && !e.limited && !self.is_fed_by_signal(e),
             Capacitor => e.nodes[0] != e.nodes[1] && e.nodes.iter().all(is_no_supply) && !self.is_fed_by_signal(e),
             Diode => e.nodes[0] != e.nodes[1] && e.nodes.contains(&self.ground) && !self.is_fed_by_signal(e),
             _ => false,
@@ -1248,7 +1252,7 @@ impl PlacedElement {
     /// loses capacitance under bias is a matter of values, so any may bend.
     pub fn bends(&self) -> bool {
         use ElementKind::*;
-        matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Npn | Pnp | Ldo | Load | Bridge | Opamp | Sense | Battery)
+        self.limited || matches!(self.kind, Capacitor | Diode | Nmos | Pmos | Npn | Pnp | Ldo | Load | Bridge | Opamp | Sense | Battery)
     }
     /// The current grows exponentially with a voltage, somewhere.
     pub fn is_steep(&self) -> bool {

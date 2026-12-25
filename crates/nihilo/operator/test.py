@@ -34,6 +34,9 @@ If the board tells something about the air around it, you are asked once what th
 Whoever cannot measure it presses Enter: the board is then only held against what it may
 be anywhere, and the list says "not compared".
 
+Where a number climbs for a while, the function is called again and again until it is time
+to read; the last answer counts.
+
 What lies outside the limits is read a second time. If a function fails, or returns
 no number, you are asked after all, and told to switch the supply off yourself.
 
@@ -160,6 +163,10 @@ TEXT = {
     "written": (
         "Left out: this is measured on an empty chip, and this board got its firmware in an earlier test.",
         "跳过：这一步只对空芯片有效，这块板子在之前的测试中已写入固件。",
+    ),
+    "climbs": (
+        "The number climbs for a while. Keep the leads there for {seconds} s at least, then read it.",
+        "读数会慢慢上升。表笔保持接触至少 {seconds} 秒后再读。",
     ),
     "measure_again": (
         "{value} is not within {range}. See that the board sits right and the leads touch, and measure once more (Enter if it still shows the same): ",
@@ -772,6 +779,12 @@ def understood(entry, answer):
     return value
 
 
+def climbs(a):
+    """Tells whoever reads the meter to wait, if that matters."""
+    if a.get("after_seconds"):
+        print("    " + say("climbs", seconds="%g" % a["after_seconds"]))
+
+
 class Bench:
     """The real thing: a person with a meter, a serial port, a programming tool."""
 
@@ -881,14 +894,21 @@ class Bench:
         net = a.get("from", a.get("net"))
         contacts = () if net is None else (self.plan.contact(net), self.plan.contact(self.plan.ground))
         value = self.instrument(entry, *contacts)
+        # What fills up behind a diode takes its time.
+        ready = time.monotonic() + a.get("after_seconds", 0)
+        while value is not None and time.monotonic() < ready:
+            time.sleep(min(0.1, max(0.0, ready - time.monotonic())))
+            value = self.instrument(entry, *contacts)
         if value is not None:
             return value, True
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
+        climbs(a)
         return self.type_number(say("ask_" + entry), usual, signed=unit == "V"), False
 
     def read_again(self, a, _step, value, shown, wanted):
         """The first reading was bad: contacts do not always touch."""
         unit, usual, _ = METERS[a["do"]]
+        climbs(a)
         question = "    " + say("measure_again", value=shown, range=wanted)
         return self.type_number(question, usual, value, first="", signed=unit == "V")
 
@@ -1050,6 +1070,7 @@ class PracticeBench(Bench):
         unit, usual, entry = METERS[a["do"]]
         net = a.get("from", a.get("net"))
         print("    " + say(entry, **(self.plan.names(net) if net is not None else {})))
+        climbs(a)
         shown = show(self.typical(a), unit)
         if self.fails(step):
             # A supply in its limit gives that much and no voltage.

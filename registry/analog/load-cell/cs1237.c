@@ -5,6 +5,7 @@
  * second (the same share of the range, and growing with the root of the rate), the count of the
  * temperature sensor (it tells only that it follows the absolute temperature), and that the chip
  * takes what the controller writes when SCLK falls. */
+#include "model/filter/filter.h"
 #include "nh_model.h"
 #include "noise.h"
 #include <math.h>
@@ -27,6 +28,7 @@ typedef struct cs1237 {
     int next;                               /* level that reaches the pin at `due` */
     nh_time done, blank, due, changed, off; /* `blank`: DOUT goes high before a new result */
     uint64_t dice;
+    filter filter;
 } cs1237;
 
 static int speed(const cs1237 *c) {
@@ -51,11 +53,17 @@ static void show(nh_part *p, cs1237 *c, int level) {
     c->due = nh_now(p) + ANSWER;
 }
 
-/* The first result comes after three or four whole periods. */
+/* Results until a step is all there. */
+static int settles(const cs1237 *c) {
+    return speed(c) > 1 ? 4 : 3;
+}
+
+/* The first result comes after so many whole periods. */
 static void settle(nh_part *p, cs1237 *c, nh_time more) {
     c->waiting = false;
     c->pulses = 0;
-    c->done = nh_now(p) + more + (speed(c) > 1 ? 4 : 3) * period(c);
+    c->done = nh_now(p) + more + settles(c) * period(c);
+    filter_clear(&c->filter);
     c->blank = NH_NEVER;
     nh_drive(p, PIN_DRDY_DOUT, NH_HIGH);
     c->due = NH_NEVER;
@@ -92,7 +100,7 @@ static int32_t convert(nh_part *p, cs1237 *c) {
     /* 180 nV from peak to peak are 6.6 times the spread. */
     double spread = 180e-9 / 6.6 * 128 / gain * sqrt((double)NH_S / 10 / (double)period(c));
     double seen = (plus - minus) * (1 + 0.005 * nh_stimulus(p, STIM_GAIN_ERROR)) + 1.4e-6 * nh_stimulus(p, STIM_OFFSET);
-    seen += spread * noise(&c->dice) * nh_stimulus(p, STIM_NOISE);
+    seen = filter_step(&c->filter, settles(c), seen) + spread * noise(&c->dice) * nh_stimulus(p, STIM_NOISE);
     double x = floor(seen * gain / (reference / 2) * (FULL - 1) + 0.5);
     return (int32_t)fmin(fmax(x, -FULL), FULL - 1);
 }

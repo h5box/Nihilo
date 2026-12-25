@@ -8,6 +8,7 @@ use passive
 // How soon the oscillator turns, 440 ms and 60 ms, is an estimate: the maker states only 88 % high.
 // Left out: that a dip of VDD must last 6 us to be seen, and the undefined RESET below 1.1 V, which
 // is low here.
+// The datasheet names no lowest voltage for VDD; -0.3 V, where a diode begins to conduct, is an estimate.
 part Tps3823_33 {
     class logic
     brief "TPS3823-33, 2.93 V, watchdog 1.6 s, SOT-23-5"

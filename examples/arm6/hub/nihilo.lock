@@ -18,7 +18,7 @@ sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -106,11 +106,11 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
+sha256 = "2a78bfcb0aadb435d5a566ee7794ba8fa57734803aa9ff50959a2b0980e95d39"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
+sha256 = "4510958e204aa61965056bc0cbebf0dd459af7f70b96125cd3970552861dbd4d"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -118,15 +118,15 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "e6b9aa937e38920bdb71db8fac97c6384b23c7b013be575a0694161861710396"
+sha256 = "7db3bcb128510c744a6e1b5ac001b736a06e2f8df06a2c513f4fbc0669b4ecfd"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "fe0eddd8b26fc4c8787cf717f2f88f2f4a28348f3dd24bde5f44147b148bf0dc"
+sha256 = "7b5efe180839c654028ae293eab10f9eaec28260e2aa834d32cb3048d9948075"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "55c153acc1e171cf0d81c76793a644b1861509dc8f36e4e4393232e7f4bd5791"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
@@ -166,11 +166,11 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "d636bbd12625faa7150c354ee04b9e548323c34a948a9ca2aeaa8192ab4ee7de"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
+sha256 = "d85cd468666cf251ce8f65990dd70a8704c7fb2933fe4e3218d995e8a71f87e9"
 
 [packages."world/usb-host"]
 version = "1.0.0"

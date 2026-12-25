@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, solids};
+use crate::{Context, Done, Outcome, frame, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
 use serde_json::{Value, json};
@@ -37,7 +37,7 @@ impl Check {
         diags.extend(unmade);
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
-        let (together, wrong) = solids::assembled(&compiled.assemblies, &solids);
+        let (together, wrong) = pieces::assembled(&compiled.assemblies, &solids, Some(d), None);
         diags.extend(wrong);
 
         if project.lock != compiled.lock && !diags.has_errors() {
@@ -54,6 +54,7 @@ impl Check {
 
         let mut text = summary(d);
         text.push_str(&solids::list(&solids));
+        text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));
         text.push_str(&gears);
         text.push_str(&solids::steps(&together));
         for n in &d.notes {
@@ -111,8 +112,20 @@ impl Check {
             .map(|h| json!({ "joint": h.joint, "torque": h.torque, "most": h.most, "unit": h.unit.symbol() }))
             .collect();
         result["buses"] = numbers.buses.iter().map(|b| json!({ "name": b.name, "share": b.share, "most": b.most })).collect();
+        // The numbers of a link belong to its solids; whether these can be made has been said.
+        let frame = c.bodies.as_ref().map(frame::made);
+        let frame = frame.map(|(f, wrong)| {
+            diags.extend(wrong);
+            diags.extend(f.compared(m));
+            f
+        });
         let mut text = machine_summary(m);
         text.push_str(&told(&numbers));
+        if let Some((b, f)) = c.bodies.as_ref().zip(frame) {
+            text.push_str(&frame::told(b, &f));
+            result["solids"] = solids::numbers(&f.solids);
+            result["assemblies"] = solids::assembled_numbers(&f.together);
+        }
         if self.netlist {
             let devices = m.designs.iter().zip(&m.places);
             result["netlist"] =

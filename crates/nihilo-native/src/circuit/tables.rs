@@ -187,7 +187,7 @@ impl Tables<'_, '_> {
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
@@ -199,7 +199,8 @@ impl Tables<'_, '_> {
                 number(e.behind),
                 number(e.mate),
                 number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
-                join(&meters)
+                join(&meters),
+                e.limited
             ));
             card += card_size(e.kind);
             store += (e.kind == ElementKind::Capacitor) as i64;

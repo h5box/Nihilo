@@ -34,22 +34,6 @@ static uint32_t below(uint32_t n) {
     return (chip.noise >> 16) % n;
 }
 
-static button_state board(hal_mode mode, double bounce) {
-    chip.sw = bench_new(&button, 2);
-    chip.start = 0;
-    bench_stimulus(chip.sw, STIM_PRESSED, 0);
-    bench_stimulus(chip.sw, STIM_BOUNCE, bounce);
-    bench_power(chip.sw, true);
-    button_state b;
-    button_init(&b, PIN, mode);
-    CHECK(chip.mode == mode);
-    return b;
-}
-
-static void finger(bool down) {
-    bench_stimulus(chip.sw, STIM_PRESSED, down);
-}
-
 static void pass(uint32_t us) {
     bench_run(chip.sw, bench_now(chip.sw) + us * NH_US);
 }
@@ -69,6 +53,23 @@ static seen loop(button_state *b, uint32_t ms) {
         pass(500 + below(3000));
     }
     return s;
+}
+
+static button_state board(hal_mode mode, double bounce) {
+    chip.sw = bench_new(&button, 2);
+    chip.start = 0;
+    bench_stimulus(chip.sw, STIM_PRESSED, 0);
+    bench_stimulus(chip.sw, STIM_BOUNCE, bounce);
+    bench_power(chip.sw, true);
+    button_state b;
+    button_init(&b, PIN, mode);
+    CHECK(chip.mode == mode);
+    CHECK(loop(&b, 30).presses == 0 && button_held(&b) == 0);
+    return b;
+}
+
+static void finger(bool down) {
+    bench_stimulus(chip.sw, STIM_PRESSED, down);
 }
 
 static void every_press_counts_once(void) {
@@ -131,15 +132,25 @@ static void disturbances_are_no_presses(void) {
     bench_free(chip.sw);
 }
 
+/* A button that something leans on, or that shorted while the power was off, starts nothing, unless the device
+ * says that it wants that. */
 static void held_while_the_chip_starts(void) {
-    button_state b = board(HAL_IN_PULLDOWN, 0.010);
-    finger(true);
-    loop(&b, 100);
-    button_init(&b, PIN, HAL_IN_PULLDOWN);
-    CHECK(loop(&b, 100).presses == 1);
-    finger(false);
-    CHECK(loop(&b, 100).presses == 0);
-    bench_free(chip.sw);
+    for (int counts = 0; counts < 2; counts++) {
+        button_state b = board(HAL_IN_PULLDOWN, 0.010);
+        finger(true);
+        loop(&b, 100);
+        button_init(&b, PIN, HAL_IN_PULLDOWN);
+        if (counts)
+            button_counts_start(&b);
+        seen s = loop(&b, 100);
+        CHECK(s.presses == counts && (!counts || (s.after >= 20 && s.after < 28)));
+        CHECK(counts ? button_held(&b) >= 95 : button_held(&b) == 0);
+        finger(false);
+        CHECK(loop(&b, 100).presses == 0);
+        finger(true);
+        CHECK(loop(&b, 100).presses == 1 && button_held(&b) > 60);
+        bench_free(chip.sw);
+    }
 }
 
 /* hal_millis() starts again at 0 after 49 days. */

@@ -10,14 +10,20 @@
 /* clang-format off */
 #include "soc/clock.c"
 #include "soc/pins.c"
+#include "soc/rtc.c"
 #include "soc/power.c"
+#include "soc/flash.c"
+#include "soc/watchdog.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/dma.c"
+#include "soc/i2c.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/dac.c"
 #include "soc/spi.c"
 #include "soc/can.c"
+#include "soc/usb.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -201,8 +207,11 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     }
     uint32_t at = addr < FLASH_BASE ? addr : addr - FLASH_BASE;
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : lanes(bytes);
+        uint32_t value = 0;
+        if (!nh_firmware_of(p))
+            return lanes(bytes);
+        nh_flash_load(p, FLASH_BASE + at, &value, (uint32_t)bytes);
+        return value;
     }
     if (addr >> 16 == 0x1fff)
         return factory_read(p, addr, bytes);
@@ -223,7 +232,9 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
         if (n >= 0)
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
     } else if (addr - FLASH_BASE < FLASH_BYTES) {
-        refuse(p, "erasing and writing the flash");
+        flash_store(p, c, addr - FLASH_BASE, value, bytes);
+    } else if (addr < FLASH_BYTES && !(c->flash.cr & F_PG)) {
+        flash_store(p, c, addr, value, bytes);
     } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
         refuse(p, "writing the flash at its second address, its option bytes or its OTP area");
     } else {
@@ -242,10 +253,14 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
 }
 
 static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
+    chip *c = state;
+    nh_time late = 0;
     if (on && deep)
-        refuse(p, "a Stop or Standby mode (SLEEPDEEP)");
-    supply_current(p, state);
-    return 0;
+        stop(p, c);
+    else if (!on && c->stopped)
+        late = go_on(p, c);
+    supply_current(p, c);
+    return late;
 }
 
 const nh_cortex_chip SOC_(_arm) = {
@@ -265,6 +280,11 @@ static void irq_line(nh_part *p, chip *c, int irq, bool on) {
     c->replan = true;
 }
 
+static void core_nmi(nh_part *p, chip *c) {
+    nh_cortex_nmi(p, &arm, c);
+    c->replan = true;
+}
+
 static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
     uint32_t *asks = &c->shares[irq], old = *asks;
     *asks = on ? old | BIT(who) : old & ~BIT(who);
@@ -274,10 +294,15 @@ static void irq_share(nh_part *p, chip *c, int irq, int who, bool on) {
 
 /* ---------------------------------------------- what the runtime calls */
 
+/* DBGMCU lies among the registers of the core, but ST has put it there. */
+static bool of_debug(uint32_t addr) {
+    return addr >> 10 == 0xe0042000 >> 10;
+}
+
 uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
     chip *c = state;
     begin(p, c);
-    if (nh_cortex_owns(addr)) {
+    if (nh_cortex_owns(addr) && !of_debug(addr)) {
         uint32_t value = nh_cortex_read(p, &arm, state, addr, bytes);
         plan(p, c);
         return value;
@@ -291,7 +316,7 @@ uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
 void SOC_(_write)(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {
     chip *c = state;
     begin(p, c);
-    if (nh_cortex_owns(addr)) {
+    if (nh_cortex_owns(addr) && !of_debug(addr)) {
         nh_cortex_write(p, &arm, state, addr, value, bytes);
         plan(p, c);
         return;
@@ -386,8 +411,10 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         usart_heard(p, c, talk, m);
     else if (talk < TALK_CAN)
         spi_heard(p, c, talk - TALK_SPI, m);
-    else
+    else if (talk < TALK_USB)
         can_heard(p, c, talk - TALK_CAN, m);
+    else
+        usb_heard(p, c, m);
     settle(p, c);
 }
 
@@ -397,15 +424,17 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     int talk = port - NH_CHIP_PORT;
     if (talk < TALK_SPI)
         usart_sent(p, c, talk, m);
-    else if (talk >= TALK_CAN)
+    else if (talk >= TALK_CAN && talk < TALK_USB)
         can_sent(p, c, talk - TALK_CAN, m, good);
     settle(p, c);
 }
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (!on)
+    if (!on) {
+        dac_power_off(p, c);
         return;
+    }
     nh_core_lags(p);
     c->now = nh_now(p);
     c->asked = NEVER;

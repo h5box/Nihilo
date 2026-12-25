@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "42103251b4414be4ae392eac2cf726433661b6aaddbd9a54c873d28e95c1caf9"
+sha256 = "658ec5544e005693829e65ab69c22467e71a9f07a4107ee4f0187d7c6f25c29b"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -14,7 +14,7 @@ sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "ccd62c5215f2e903d8cec7af761692788d8ae75c2733f255e9fb63d431154441"
+sha256 = "fb1aa6c8d854931436c8230ecd23ed9ce67739198b89e0fa7013721a9863460b"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -102,7 +102,7 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."power/l78m05"]
 version = "1.0.0"
-sha256 = "b993d61e20f36624f896fded1ecaa65c2f5070683f1130ddf209d54bec637436"
+sha256 = "e69a63d8598d1870fe5282d8f88d3ca3a7401191acacff40e3ea808f0e362cc4"
 
 [packages."power/lm74502"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "a23be359e8afa7965c811ca79643ef1c3f7c1286b4efad2a52ae56d08460a5a5"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
@@ -126,11 +126,11 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "d636bbd12625faa7150c354ee04b9e548323c34a948a9ca2aeaa8192ab4ee7de"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
+sha256 = "d85cd468666cf251ce8f65990dd70a8704c7fb2933fe4e3218d995e8a71f87e9"
 
 [packages."world/so101"]
 version = "1.0.0"

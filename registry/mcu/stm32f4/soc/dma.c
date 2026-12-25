@@ -19,6 +19,10 @@ enum { ROUTES = 8, SHARED = 3 };
     { REQ_SPI1_TX + (n) - 1 }
 #define SPI_RX(n)                                                                                                      \
     { REQ_SPI1_RX + (n) - 1 }
+#define I2C_TX(n)                                                                                                      \
+    { REQ_I2C1_TX + (n) - 1 }
+#define I2C_RX(n)                                                                                                      \
+    { REQ_I2C1_RX + (n) - 1 }
 #define ONE(request)                                                                                                   \
     { REQ_##request }
 #define TWO(a, b)                                                                                                      \
@@ -26,15 +30,15 @@ enum { ROUTES = 8, SHARED = 3 };
 #define THREE(a, b, c)                                                                                                 \
     { REQ_##a, REQ_##b, REQ_##c }
 static const uint8_t routes[2 * STREAMS][ROUTES][SHARED] = {
-    /* DMA1. OTHER are I2C, the second halves of I2S2 and I2S3, and the DAC. */
-    {SPI_RX(3), OTHER, ONE(TIM4_CH1), OTHER, USART_RX(5), [6] = TWO(TIM5_CH3, TIM5_UP)},
+    /* DMA1. OTHER are the second halves of I2S2 and I2S3. */
+    {SPI_RX(3), I2C_RX(1), ONE(TIM4_CH1), OTHER, USART_RX(5), [6] = TWO(TIM5_CH3, TIM5_UP)},
     {[3] = TWO(TIM2_UP, TIM2_CH3), USART_RX(3), [6] = TWO(TIM5_CH4, TIM5_TRIG), ONE(TIM6_UP)},
-    {SPI_RX(3), ONE(TIM7_UP), OTHER, OTHER, USART_RX(4), TWO(TIM3_CH4, TIM3_UP), ONE(TIM5_CH1), OTHER},
-    {SPI_RX(2), [2] = ONE(TIM4_CH2), OTHER, USART_TX(3), [6] = TWO(TIM5_CH4, TIM5_TRIG), OTHER},
-    {SPI_TX(2), ONE(TIM7_UP), OTHER, OTHER, USART_TX(4), TWO(TIM3_CH1, TIM3_TRIG), ONE(TIM5_CH2), USART_TX(3)},
-    {SPI_TX(3), OTHER, OTHER, ONE(TIM2_CH1), USART_RX(2), ONE(TIM3_CH2), [7] = OTHER},
-    {[1] = OTHER, ONE(TIM4_UP), TWO(TIM2_CH2, TIM2_CH4), USART_TX(2), [6] = ONE(TIM5_UP), OTHER},
-    {SPI_TX(3), OTHER, ONE(TIM4_CH3), TWO(TIM2_UP, TIM2_CH4), USART_TX(5), ONE(TIM3_CH3), [7] = OTHER},
+    {SPI_RX(3), ONE(TIM7_UP), OTHER, I2C_RX(3), USART_RX(4), TWO(TIM3_CH4, TIM3_UP), ONE(TIM5_CH1), I2C_RX(2)},
+    {SPI_RX(2), [2] = ONE(TIM4_CH2), OTHER, USART_TX(3), [6] = TWO(TIM5_CH4, TIM5_TRIG), I2C_RX(2)},
+    {SPI_TX(2), ONE(TIM7_UP), OTHER, I2C_TX(3), USART_TX(4), TWO(TIM3_CH1, TIM3_TRIG), ONE(TIM5_CH2), USART_TX(3)},
+    {SPI_TX(3), I2C_RX(1), OTHER, ONE(TIM2_CH1), USART_RX(2), ONE(TIM3_CH2), [7] = ONE(DAC1)},
+    {[1] = I2C_TX(1), ONE(TIM4_UP), TWO(TIM2_CH2, TIM2_CH4), USART_TX(2), [6] = ONE(TIM5_UP), ONE(DAC2)},
+    {SPI_TX(3), I2C_TX(1), ONE(TIM4_CH3), TWO(TIM2_UP, TIM2_CH4), USART_TX(5), ONE(TIM3_CH3), [7] = I2C_TX(2)},
     /* DMA2. OTHER is SDIO; the camera and the cipher are not on this chip. */
     {ONE(ADC1), [2] = ONE(ADC3), SPI_RX(1), [6] = ONE(TIM1_TRIG)},
     {[2] = ONE(ADC3), [5] = USART_RX(6), ONE(TIM1_CH1), ONE(TIM8_UP)},
@@ -153,6 +157,16 @@ static void dma_pulse(nh_part *p, chip *c, int request) {
 
 static void dma_forget(chip *c, int request) {
     c->dma.pulses[request >> 5] &= ~BIT(request & 31);
+}
+
+static uint32_t dma_left(const chip *c, int request) {
+    for (int i = 0; i < 2 * STREAMS; i++) {
+        const uint8_t *from = route_of(c, i);
+        for (int k = 0; k < SHARED && c->dma.stream[i].cr & DMA_EN; k++)
+            if (from[k] == request)
+                return c->dma.stream[i].left;
+    }
+    return ~0u;
 }
 
 /* ------------------------------------------------------------------ flags */

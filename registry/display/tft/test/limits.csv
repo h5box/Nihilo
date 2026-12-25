@@ -1,0 +1,38 @@
+# Wisevision Optronics, N096-1608TBBIG11-H13, revision B, 2019-12-06, 0.96 inch TFT 80 x 160, driver ST7735S
+# storage -30..80C. ESD of the module (page 9): contact 2kV, air 4kV at 150pF 330ohm, not HBM. No junction temperature, no theta-ja
+# VDDIO (no finger of its own): absolute -0.3 to 4.6V, operating 1.65 / 1.8 / 3.3V. VIL and VIH not given
+# backlight voltage 2.9 / 3.0 / 3.1V is LEDA against LEDK. Current: 15 mA min, 20 mA max, no typical (page 7); drawing: IF = 20 mA, VF = 3.0 V. No absolute maximum of the LED
+# Wisevision Optronics, N114-2413THBIG01-H13, revision A, 2020-05-08, 1.14 inch TFT 135 x 240, driver ST7789V
+# storage -30..80C. ESD of the module (page 9): contact 2kV, air 4kV at 150pF 330ohm, not HBM. No junction temperature, no theta-ja
+# VDDIO (no finger of its own): absolute -0.3 to 4.6V, operating 1.65 / 1.8 / 3.3V. VIL and VIH not given
+# backlight voltage 2.9 / 3.0 / 3.1V is LEDA against LEDK. Current: 20 mA TYPICAL, neither min nor max (page 7); drawing: IF = 20 mA, VF = 3.0 V. No absolute maximum of the LED
+# so there is no max row for LEDA here: 20mA is a typical value
+# 2.9 to 3.1V at LEDA, page 7 of both, is what the LED takes at 20 mA and no limit: it stands in the model
+part,what,pin,low,high,page
+Tft096,absolute,VDD,-0.3V,4.6V,7
+Tft096,absolute,SDA,-0.3V,,7
+Tft096,over-supply,SDA,,0.3V,7
+Tft096,absolute,SCL,-0.3V,,7
+Tft096,over-supply,SCL,,0.3V,7
+Tft096,absolute,RS,-0.3V,,7
+Tft096,over-supply,RS,,0.3V,7
+Tft096,absolute,RESET,-0.3V,,7
+Tft096,over-supply,RESET,,0.3V,7
+Tft096,absolute,CS,-0.3V,,7
+Tft096,over-supply,CS,,0.3V,7
+Tft096,operating,VDD,2.5V,3.3V,7
+Tft096,max,LEDA,,20mA,7
+Tft096,ambient,,-20C,70C,7
+Tft114,absolute,VDD,-0.3V,4.6V,7
+Tft114,absolute,SDA,-0.3V,,7
+Tft114,over-supply,SDA,,0.3V,7
+Tft114,absolute,SCL,-0.3V,,7
+Tft114,over-supply,SCL,,0.3V,7
+Tft114,absolute,RS,-0.3V,,7
+Tft114,over-supply,RS,,0.3V,7
+Tft114,absolute,RESET,-0.3V,,7
+Tft114,over-supply,RESET,,0.3V,7
+Tft114,absolute,CS,-0.3V,,7
+Tft114,over-supply,CS,,0.3V,7
+Tft114,operating,VDD,2.4V,3.3V,7
+Tft114,ambient,,-20C,70C,7

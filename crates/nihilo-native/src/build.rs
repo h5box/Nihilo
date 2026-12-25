@@ -32,8 +32,13 @@ pub const FILES: &[(&str, &str)] = &[
     ("tape.c", include_str!("../rt/tape.c")),
     ("serve.c", include_str!("../rt/serve.c")),
     ("host.h", include_str!("../rt/host.h")),
-    ("host.c", if cfg!(windows) { include_str!("../rt/host_windows.c") } else { include_str!("../rt/host_posix.c") }),
 ];
+
+/// Pipes, time and memory, which each system has its own way for.
+fn host_file(host: Host) -> (&'static str, &'static str) {
+    let text = if host == Host::Windows { include_str!("../rt/host_windows.c") } else { include_str!("../rt/host_posix.c") };
+    ("host.c", text)
+}
 
 #[derive(Clone, Debug)]
 pub struct Image {
@@ -56,6 +61,15 @@ const NOTHING_RUNS_IT: &str = "there is firmware but no microcontroller to run i
 /// the board object is new.
 pub fn build_with(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
     build_driven(p, d, firmware, None)
+}
+
+/// Everything but the firmware, for another system: whether the models of a device compile and link there.
+#[doc(hidden)]
+pub fn build_for(host: Host, cc: &Cc, p: &Project, d: &Design) -> Result<PathBuf, Diags> {
+    let pieces = Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, &[])?, bodies: None };
+    let units = units_for(host, p, d, &pieces, cc)?;
+    let objects: Vec<PathBuf> = cc.objects(&units, Key::Path)?.into_iter().map(|b| b.path).collect();
+    host.link(cc, &objects)
 }
 
 /// With bodies that the shafts on `d` move.
@@ -146,16 +160,21 @@ pub fn compiler(p: &Project) -> Result<Cc, Diag> {
 /// Everything an image consists of.
 #[doc(hidden)]
 pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
+    units_for(Host::here(), p, d, pieces, cc)
+}
+
+fn units_for(host: Host, p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Unit>, Diags> {
     let bodies: Vec<(&str, &str)> = body::headers().collect();
+    let system = [host_file(host)];
     let runtime: BTreeMap<&str, &str> =
-        [HEADERS, FILES, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
+        [HEADERS, FILES, &system, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
-    let mut flags = Host::here().flags(cc)?;
+    let mut flags = host.flags(cc)?;
     flags.push(format!("-I{}", rt.display()));
     let mut units: Vec<Unit> = Vec::new();
 
     let own = FILES.iter().filter(|(name, _)| !pieces.circuit_files.iter().any(|(other, _)| other == name));
-    let compiled = own.chain(pieces.circuit_files).filter(|(name, _)| name.ends_with(".c"));
+    let compiled = own.chain(&system).chain(pieces.circuit_files).filter(|(name, _)| name.ends_with(".c"));
     units.extend(compiled.map(|(name, _)| (rt.join(name), flags.clone())));
     let models: BTreeSet<Model> = (0..d.parts.len()).filter_map(|part| Model::of(d, part)).collect();
     for m in &models {
