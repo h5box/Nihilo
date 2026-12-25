@@ -3,9 +3,9 @@
 //! comparator and a latch. Both know the same gain, limit and losses; what is compared is what
 //! the looking and the averaging leave out.
 
-use nihilo_ir::Fidelity;
+use nihilo_ir::{Design, Fidelity};
 use nihilo_lang::{Project, Registry, compile};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_with, run_scenario};
+use nihilo_native::{Image, RunOptions, Session, SessionOptions, build_with, final_word, run_scenario, windows};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
@@ -17,17 +17,28 @@ fn here() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/converter")
 }
 
-/// OUT and MAIN.
-fn ours(fidelity: Fidelity) -> [Wave; 2] {
+fn project(dir: &Path) -> (Project, Design) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
-    let mut project = Project::load(&here()).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let mut project = Project::load(dir).unwrap_or_else(|d| panic!("{:?}", d.0));
     let mut registry = Registry::default();
     registry.add_dir(&root);
     registry.add_dir(&root.join("power/tps54202/test/packages"));
     project.registry = registry;
     let compiled = compile(&project);
     let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags.0));
+    (project, d)
+}
+
+/// The device and its simulator.
+fn built() -> (Design, Image) {
+    let (project, d) = project(&here());
     let image = build_with(&project, &d, &[]).unwrap_or_else(|d| panic!("{:?}", d.0));
+    (d, image)
+}
+
+/// OUT and MAIN.
+fn ours(fidelity: Fidelity) -> [Wave; 2] {
+    let (d, image) = built();
     let sc = &d.scenarios[0];
     let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
     let nets = [net("VOUT"), net("MAIN")];
@@ -71,7 +82,7 @@ fn mean(w: &Wave, from: f64, to: f64) -> f64 {
 #[test]
 fn a_whole_converter_does_what_every_pulse_of_it_does() {
     let Some(theirs) = theirs() else { return };
-    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+    for fidelity in [Fidelity::Fast, Fidelity::Fine, Fidelity::Exact] {
         let ours = ours(fidelity);
         // The mean of every period, and by how many volts it may differ. The first 0.3 ms of the start are
         // left out: there the shortest pulse of the comparator decides, which the chip does not name.
@@ -97,4 +108,60 @@ fn a_whole_converter_does_what_every_pulse_of_it_does() {
             assert!((amps[0] / amps[1] - 1.0).abs() < 0.015, "{fidelity:?} takes {} A for {load}, not {}", amps[0], amps[1]);
         }
     }
+}
+
+/// Whether the mean may stand for the pulses is found out from the same state both ways. That what is compared are pulses
+/// shows at SW, which goes from below ground to the supply only with them.
+#[test]
+fn the_mean_leaves_out_nothing_but_pulses() {
+    let (d, image) = built();
+    assert_eq!(final_word(&d), Fidelity::Fine);
+    let sc = &d.scenarios[0];
+    let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
+    let found = windows(&image, &d, sc, &|_| Ok(())).unwrap();
+    println!("{found:?}");
+    // It comes up after 1 ms, and the heaviest load is the last.
+    assert_eq!(found.len(), 2);
+    assert!(found[0].at < 2e-3 && found[1].at + found[1].seconds > 8.5e-3, "{found:?}");
+    for w in &found {
+        let (worst, share) = w.worst(&d).unwrap();
+        assert!(share < 0.02, "{share} at {}", d.nets[worst].name);
+        assert!(w.amps[0] > 0.0 && (w.amps[1] / w.amps[0] - 1.0).abs() < 0.03, "{:?}", w.amps);
+        assert!(w.nets.iter().any(|(_, [mean, pulses])| mean != pulses), "nothing was switched");
+    }
+
+    let options = SessionOptions { fidelity: Fidelity::Fine, nodes: sc.nodes, chain: sc.chain };
+    let mut s = Session::start(&image, &d, &options).unwrap();
+    s.begin(&d, sc, &RunOptions::default()).unwrap();
+    s.run_until(6.2e-3).unwrap();
+    let state = s.snapshot().unwrap();
+    for pulses in [false, true, false] {
+        s.restore(&state).unwrap();
+        if pulses {
+            s.every_pulse().unwrap();
+        }
+        s.reset_stats().unwrap();
+        s.run_until(6.4e-3).unwrap();
+        let report = &s.report().unwrap()[0];
+        // Which circuit keeps the processor busy, and that it is the pulses.
+        println!("{:?}", report.laborious);
+        if let Some(l) = &report.laborious {
+            assert_eq!(l.bridges, [d.parts.iter().position(|p| p.path == "u").unwrap()]);
+            // The rest is the supply, which follows each pulse.
+            assert!(l.share > 0.5 && l.share < 1.0);
+        }
+        assert_eq!(pulses, report.laborious.as_ref().is_some_and(|l| l.pace > 5.0));
+        let sw = &report.nets[net("SW")];
+        println!("{pulses}: {} V to {} V", sw.min_volts, sw.max_volts);
+        assert_eq!(pulses, sw.min_volts < 0.0 && sw.max_volts > 11.0);
+        // 5.1 V of the divider, and what 0.5 A lose in the coil.
+        assert!((sw.avg_volts - 5.11).abs() < 0.05, "{}", sw.avg_volts);
+    }
+}
+
+/// Where nothing goes by a mean the final word stays what it was: every device without a bridge that drives a coil.
+#[test]
+fn without_a_bridge_nothing_changes() {
+    let (_, d) = project(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-lab/tests/plan/blink"));
+    assert_eq!(final_word(&d), Fidelity::Exact);
 }

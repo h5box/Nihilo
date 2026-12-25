@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Brushed gear motor for 24 V, 200 turns a minute, 1 Nm for good: bought, screwed on, and wired to a board"
+
+// Pololu, "37D Metal Gearmotors", revision 1.2 of January 2020: the table on page 1 and the graph of items 4683 and
+// 4693 at 24 V, page 31. Its lines are 200 - 0.85 T turns a minute and 0.055 + 0.013 T ampere for T kg mm, measured
+// up to some 100 and extrapolated from there to where the motor stands still, at 230 kg mm and 3 A. (The table
+// has 0.1 A without a load, rounded.) From them follow, all of it at the output of the gear:
+//   24 V = 7.71 ohm x 0.055 A + 1.126 V s x 20.9 rad/s, and the same with 3.045 A and 0.47 rad/s;
+//   1.126 Nm for an ampere, of which the gear lets 67 % through once 0.062 Nm of friction are overcome.
+// 100 kg mm, 0.98 Nm, are "the recommended upper limit for continuously applied loads", 250 for a moment, and a
+// quarter of the stall current the "general recommendation" for a motor with brushes: 0.75 A, which is less.
+// At 12 V (page 32) it is the same without a load and 10 % slower at 50 kg mm than the maker measured.
+part Gearmotor37d50 {
+    class motor
+    off-board
+    mass 185g // "175 g to 195 g" for all without an encoder, page 2
+    brief "Pololu 4683, 24 V, 50:1, 200 turns a minute, 37 mm across"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 SHAFT passive
+    through A B
+    port shaft SHAFT { shaft SHAFT }
+    // No document has the inductance or what the rotor weighs. Estimates: 5 mH, usual for motors of this size and
+    // resistance, and a cylinder of 40 g with a radius of 10 mm, whose 2e-6 kg m2 are 5e-3 kg m2 behind 50:1.
+    model { dcmotor turns A B ohms 7.71ohm henries 5mH kt 1.126 }
+    behavior "gearmotor.c" { symbol gearmotor }
+    source {
+        maker "Pololu"; mpn "4683"; supplier "Pololu"
+        price 38.95USD; price 35.83USD from 5; price 32.97USD from 25; price 30.33USD from 100
+        as-of "2026-12-24"; datasheet "https://www.pololu.com/file/0J1736/pololu-37d-metal-gearmotors-rev-1-2.pdf"
+        fitting "M3 screws into its face hold it, no deeper than 3 mm. Solder a wire to each terminal; swapped it turns the other way."
+    }
+}

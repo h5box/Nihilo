@@ -21,6 +21,8 @@ pub struct Segment {
     /// Where it is kept until then: start values of variables lie in flash.
     pub stored: u32,
     pub bytes: Vec<u8>,
+    /// Where the bytes stand in the file.
+    pub offset: u32,
     /// Including what is not in the file because it starts as zero.
     pub size: u32,
 }
@@ -29,6 +31,8 @@ pub struct Segment {
 pub struct Section {
     pub name: String,
     pub address: u32,
+    /// Where it lies in the file.
+    pub offset: u32,
     pub size: u32,
     /// Takes up memory while the program runs.
     pub allocated: bool,
@@ -156,7 +160,13 @@ impl Elf {
             if p.word(0) == PROGRAM_LOAD {
                 let (at, stored_size) = (p.word(4), p.word(16));
                 let content = file.part(at, stored_size, "a segment")?;
-                segments.push(Segment { address: p.word(8), stored: p.word(12), bytes: content.bytes.to_vec(), size: p.word(20) });
+                segments.push(Segment {
+                    address: p.word(8),
+                    stored: p.word(12),
+                    bytes: content.bytes.to_vec(),
+                    offset: at,
+                    size: p.word(20),
+                });
             }
         }
         let headers: Vec<View> = file.records(head.word(32), head.half(48), head.half(46), 40, "the table of sections")?.collect();
@@ -173,6 +183,7 @@ impl Elf {
             sections.push(Section {
                 name: names.text(s.word(0))?,
                 address: s.word(12),
+                offset: s.word(16),
                 size: s.word(20),
                 allocated: flags & FLAG_ALLOCATED != 0,
                 executable: flags & FLAG_EXECUTABLE != 0,

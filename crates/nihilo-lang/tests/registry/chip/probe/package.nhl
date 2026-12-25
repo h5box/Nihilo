@@ -80,3 +80,31 @@ module Endless {
     port gnd ground
     again: Endless
 }
+
+// Pumps between two nets of 24 V, of which its capacitor sees 11 V.
+part Pump {
+    class logic
+    pin 1 VM power-in operating 4.5V..40V
+    pin 2 VCP passive
+    pin 3 VSS ground
+    need decoupling VCP to VM 100nF volts 16V
+    footprint "x" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+// Runs on 12 V and takes the high level for a share of it.
+// Reads 3.3 V whatever feeds it.
+part Easy {
+    class logic
+    pin 1 VDD power-in operating 4V..20V
+    pin 2 IN input supply VDD vih 3V vil 0.8V pull 1M
+    pin 3 VSS ground
+    footprint "x" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}
+
+part Driver {
+    class logic
+    pin 1 VDD power-in operating 10V..20V
+    pin 2 IN input supply VDD vih 0.7
+    pin 3 VSS ground
+    footprint "x" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm }
+}

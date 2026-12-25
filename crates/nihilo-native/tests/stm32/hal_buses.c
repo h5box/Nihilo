@@ -1,7 +1,9 @@
 /* The serial ports of hal.h, hal_half.h, hal_spi.h and hal_can.h against what the headers promise. */
 #include "program.h"
 
+#ifndef STM32G031
 #include "hal_can.h"
+#endif
 #include "hal_half.h"
 #include "hal_spi.h"
 
@@ -54,10 +56,17 @@ static const struct {
     int tx, rx;
     uint32_t baud;
 } ports[] = {
+#ifdef STM32G031
+    {HAL_UART(PB6, PB7, USART1), PIN_PB6, PIN_PB7, 115200},
+    {HAL_UART(PA2, PA3, USART2), PIN_PA2, PIN_PA3, 1000000},
+    {HAL_UART(PA2, PA15, USART2), PIN_PA2, PIN_PA15, 9600},
+    {HAL_UART(PA2, PA3, LPUART1), PIN_PA2, PIN_PA3, 460800},
+#else
     {HAL_UART(PA9, PA10, USART1), PIN_PA9, PIN_PA10, 115200}, {HAL_UART(PA2, PA3, USART2), PIN_PA2, PIN_PA3, 1000000},
     {HAL_UART(PB10, PB11, USART3), PIN_PB10, PIN_PB11, 9600}, {HAL_UART(PA2, PA3, LPUART1), PIN_PA2, PIN_PA3, 460800},
 #ifdef BIG
     {HAL_UART(PC10, PC11, UART4), PIN_PC10, PIN_PC11, 57600}, {HAL_UART(PC12, PD2, UART5), PIN_PC12, PIN_PD2, 250000},
+#endif
 #endif
 };
 
@@ -102,19 +111,25 @@ static void uart_buffer(void) {
 /* One wire: the chip does not hear itself, lets go at once, and hears the answer. */
 static void half_wire(void) {
     program_start();
+#ifdef STM32G031
+    static const hal_half wire = HAL_HALF(PB6, USART1);
+    enum { WIRE = PIN_PB6 };
+#else
     static const hal_half wire = HAL_HALF(PA9, USART1);
-    bench_pull_up(b, PIN_PA9);
+    enum { WIRE = PIN_PA9 };
+#endif
+    bench_pull_up(b, WIRE);
     CHECK(hal_half_init(wire, 1000000, HAL_NO_PIN) == HAL_OK);
     program_runs(20 * NH_US);
-    CHECK(bench_drives(b, PIN_PA9) == NH_Z);
+    CHECK(bench_drives(b, WIRE) == NH_Z);
     nh_time from = bench_now(b);
     hal_half_write(wire, "ping", 4);
     CHECK_NEAR((double)(bench_now(b) - from), 40e6, 1.5e6);
-    CHECK(bench_drives(b, PIN_PA9) == NH_Z);
+    CHECK(bench_drives(b, WIRE) == NH_Z);
     char got[8] = {0};
-    CHECK(peer_reads(PIN_PA9, from, 1e6, got, 8) == 4 && !strcmp(got, "ping"));
-    peer_says(PIN_PA9, "pong", 4, 1e6);
-    bench_wire(b, PIN_PA9, NH_Z);
+    CHECK(peer_reads(WIRE, from, 1e6, got, 8) == 4 && !strcmp(got, "ping"));
+    peer_says(WIRE, "pong", 4, 1e6);
+    bench_wire(b, WIRE, NH_Z);
     for (int i = 0; i < 4; i++)
         CHECK(hal_half_get(wire) == "pong"[i]);
     CHECK(hal_half_get(wire) == -1);
@@ -179,13 +194,23 @@ static void target_sees(int pin, bool high) {
     }
 }
 
+#ifdef STM32G031
+enum { SPI_TOO_SLOW = 249999 };
+#else
+enum { SPI_TOO_SLOW = 600000 };
+#endif
+
 static void spi_exchanges(void) {
     static const hal_spi bus = HAL_SPI(PA5, PA7, PA6, SPI1);
     static const hal_pin select = HAL_PIN(PB0);
     static const struct {
         uint32_t asked, made;
         int mode;
+#ifdef STM32G031
+    } rows[] = {{10000000, 8000000, 0}, {1000000, 1000000, 3}, {50000000, 32000000, 0}, {15999999, 8000000, 3}};
+#else
     } rows[] = {{10000000, 5312500, 0}, {1000000, 664062, 3}, {50000000, 42500000, 0}, {42500000, 42500000, 3}};
+#endif
     for (size_t i = 0; i < sizeof rows / sizeof *rows; i++) {
         program_start();
         memset(&target, 0, sizeof target);
@@ -211,9 +236,10 @@ static void spi_exchanges(void) {
         hal_spi_exchange(bus, select, NULL, in, 1);
         CHECK(target.heard[2] == 0 && in[0] == 0xa5);
     }
-    CHECK(hal_spi_init(bus, 600000, 0) == HAL_ERANGE);
+    CHECK(hal_spi_init(bus, SPI_TOO_SLOW, 0) == HAL_ERANGE);
 }
 
+#ifdef HAL_HAS_CAN
 /* --------------------------------------------------------------------- CAN */
 
 static const struct {
@@ -403,12 +429,15 @@ static void cans_together(void) {
     which_can = 0;
 }
 
+#endif
+
 int main(void) {
     RUN(uart_talks);
     RUN(uart_buffer);
     RUN(half_wire);
     RUN(half_direction);
     RUN(spi_exchanges);
+#ifdef HAL_HAS_CAN
     for (which_can = 0; which_can < HAL_CAN_BUSES; which_can++) {
         RUN(can_rates);
         RUN(can_sends);
@@ -416,5 +445,6 @@ int main(void) {
         RUN(can_trouble);
     }
     RUN(cans_together);
+#endif
     return verdict();
 }

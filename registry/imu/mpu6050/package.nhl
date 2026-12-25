@@ -86,7 +86,7 @@ part Mpu6050 {
         pad 22 rect 0.3mm x 0.8mm at -0.25mm 2mm
         pad 23 rect 0.3mm x 0.8mm at -0.75mm 2mm
         pad 24 rect 0.3mm x 0.8mm at -1.25mm 2mm
-        pin1 -2.7mm 1.25mm
+        pin1 -2.75mm 1.25mm
         keepout 2.7mm x 2.6mm
     }
     body 4mm x 4mm x 0.9mm color "#202020"

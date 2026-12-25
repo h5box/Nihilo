@@ -3,17 +3,20 @@
 use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
-use crate::{Context, Outcome};
+use crate::{Context, Outcome, pieces};
 use nihilo_fab::{LayoutOptions, Shown};
+use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
+use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, test_plan_kept};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
-use nihilo_solid::Assembled;
+use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, name_places, windows};
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// How many results of each kind did not have to be found again, and of how many.
@@ -41,7 +44,7 @@ pub struct Sound {
     pub project: Project,
     pub design: Design,
     pub solids: Vec<Made>,
-    pub assembled: Vec<Assembled>,
+    pub assemblies: Vec<AssemblySpec>,
     /// Warnings.
     pub diags: Diags,
     /// What earlier commands had found out already.
@@ -52,15 +55,32 @@ pub struct Sound {
 /// Compiles, checks and brings the lock file up to date. The inner `Err` is what
 /// a command answers when the device has errors.
 pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
+    looked_at(ctx, false)
+}
+
+/// The same for whoever only wants to see the circuit run: what is wrong with a printed part does not touch that. It is
+/// told all the same, and stops the package.
+pub fn running(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
+    looked_at(ctx, true)
+}
+
+fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>, Diags> {
     kept::room()?;
     let mut project = ctx.project()?;
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    let (solids, unmade) = solids::made(&compiled.solids, &project);
-    diags.extend(unmade);
-    diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
-    let (assembled, wrong) = solids::assembled(&compiled.assemblies, &solids);
+    let (solids, mut wrong) = solids::made(&compiled.solids, &project);
+    wrong.extend(solids::gears(&compiled.gears, &compiled.solids).2);
+    let (_, apart) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
+    wrong.extend(apart);
+    if circuit_only {
+        for x in wrong.0.iter_mut().filter(|x| x.is_error()) {
+            let help = x.help.take().map_or_else(String::new, |h| h + "; ");
+            x.help = Some(help + "the circuit runs without it, `nihilo fab` does not");
+            x.severity = Severity::Warning;
+        }
+    }
     diags.extend(wrong);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
@@ -72,7 +92,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, solids, assembled, diags, taken: Taken::default(), sources }))
+    Ok(Ok(Sound { project, design, solids, assemblies: compiled.assemblies, diags, taken: Taken::default(), sources }))
 }
 
 impl Sound {
@@ -118,13 +138,27 @@ impl Sound {
 }
 
 /// Firmware and simulator. What the compiler warns of goes to `found`.
-pub fn built(s: &Sound, found: &mut Diags) -> Result<(Vec<Firmware>, Image), Diags> {
-    let firmware = build_firmware(&s.project, &s.design)?;
+pub fn built(s: &Sound, found: &mut Diags, w: &mut Watch) -> Result<(Vec<Firmware>, Image), Diags> {
+    let (firmware, image) = building("building the simulator", w, || {
+        let firmware = build_firmware(&s.project, &s.design)?;
+        let image = build_with(&s.project, &s.design, &firmware);
+        Ok((firmware, image))
+    })?;
     for f in &firmware {
         found.extend(f.warnings.clone());
     }
-    let image = build_with(&s.project, &s.design, &firmware)?;
-    Ok((firmware, image))
+    Ok((firmware, image?))
+}
+
+/// Something that clang works on for a while the first time.
+pub fn building<R: Send>(what: &str, w: &mut Watch, f: impl Fn() -> Result<R, Diags> + Sync) -> Result<R, Diags> {
+    let before = cc::finished();
+    let far = || match cc::finished() - before {
+        0 => String::new(),
+        1 => ", 1 file compiled".into(),
+        n => format!(", {n} files compiled"),
+    };
+    w.during(what, f, far)?
 }
 
 /// What scenarios showed, and which of them did not have to run again.
@@ -177,7 +211,60 @@ pub fn played(
             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
         }
     }
-    Played { runs: all.into_iter().flatten().collect(), kept }
+    let mut runs: Vec<SimReport> = all.into_iter().flatten().collect();
+    // Not kept with them: the same program may come from sources whose lines stand elsewhere.
+    name_places(&s.project, &s.design, "", &mut runs);
+    Played { runs, kept }
+}
+
+/// By how much of its nominal voltage a supply may differ between pulses and their mean without a warning.
+const ALIKE: f64 = 0.10;
+
+/// What the mean of the bridges left out of these runs: the scenario that takes most from the supply is
+/// looked at pulse by pulse where it matters.
+pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Result<Diags, Diags> {
+    let taken = |r: &SimReport| r.nodes.iter().map(|n| n.supply.second_amps.max(n.supply.avg_amps)).sum::<f64>();
+    let busiest = runs.iter().max_by(|a, b| taken(a).total_cmp(&taken(b)));
+    let Some(sc) = busiest.and_then(|r| s.design.scenarios.iter().find(|sc| sc.name == r.scenario)) else { return Ok(Diags::default()) };
+    let store = Kept::new(&s.project, "means");
+    let name = kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc))]);
+    let found: Vec<Window> = match store.get(&name) {
+        Some(found) => found,
+        None => {
+            w.say(format!("comparing the mean of the bridges with their pulses in `{}`", sc.name));
+            let cancel = w.cancel;
+            let stop = |_| if cancel.load(Ordering::Relaxed) { Err(Diag::error("T011", "interrupted")) } else { Ok(()) };
+            let found = windows(image, &s.design, sc, &stop)?;
+            store.put(&name, &found);
+            found
+        }
+    };
+    Ok(Diags(found.iter().filter_map(|w| compared(&s.design, w)).collect()))
+}
+
+fn compared(d: &Design, w: &Window) -> Option<Diag> {
+    let (net, share) = w.worst(d)?;
+    let [mean, pulses] = w.nets.iter().find(|(n, _)| *n == net)?.1;
+    let text = format!(
+        "bridges went by the mean of their pulses; every pulse of `{}` from {} for {} gives {} at {} where the mean gives {} ({:.1} % of the nominal voltage, no other supply differs more), and {} from the supply, not {}",
+        w.scenario,
+        format_si(w.at, Unit::Second),
+        format_si(w.seconds, Unit::Second),
+        format_si(pulses, Unit::Volt),
+        d.nets[net].name,
+        format_si(mean, Unit::Volt),
+        100.0 * share,
+        format_si(w.amps[1], Unit::Ampere),
+        format_si(w.amps[0], Unit::Ampere),
+    );
+    let data = json!({ "scenario": w.scenario, "at": w.at, "seconds": w.seconds, "share": share, "volts": [mean, pulses], "amps": w.amps });
+    let diag = if share > ALIKE {
+        let help = format!("`nihilo sim {} --exact` computes every pulse of the whole scenario, which takes long", w.scenario);
+        Diag::warning("S026", text).help(help)
+    } else {
+        Diag::note("S026", text)
+    };
+    Some(diag.about(&d.nets[net].name).data(data))
 }
 
 /// All that a run of one scenario reads of a design.
@@ -205,6 +292,20 @@ pub fn attacked(s: &Sound, image: &Image, o: &RedteamOptions, w: &mut Watch) -> 
     let whose: Vec<_> = r.attacks.iter().map(|a| kept::whose(d, &a.findings)).collect();
     store.put(&name, &(&r, whose));
     Ok(r)
+}
+
+/// What broken parts do to the device: all that `nihilo faults` has found out before, or else what comes of
+/// each at its first moment. None when the device promises nothing for that.
+pub fn broken(s: &Sound, w: &mut Watch) -> Result<Option<FaultsReport>, Diags> {
+    let (store, d) = (Kept::new(&s.project, "faults"), &s.design);
+    if d.safety.is_none() {
+        return Ok(None);
+    }
+    if let Some(r) = faults::known(&s.project, d, &FaultsOptions::default(), &store)? {
+        return Ok(Some(r));
+    }
+    let first = FaultsOptions { rounds: 1, ..FaultsOptions::default() };
+    faults::faults(&s.project, d, &first, &store, w).map(Some)
 }
 
 /// Currents by the state of the whole source: what flows is up to the firmware as well.
@@ -395,7 +496,7 @@ mod tests {
                 project: project.clone(),
                 design: design.clone(),
                 solids: Vec::new(),
-                assembled: Vec::new(),
+                assemblies: Vec::new(),
                 diags: Diags(said.into()),
                 taken: Taken::default(),
                 sources: BTreeMap::new(),

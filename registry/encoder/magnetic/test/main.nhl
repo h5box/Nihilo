@@ -25,9 +25,6 @@ device Magnetic {
     low.VDD3V3 -- VDD
     low.GND -- GND
     low.Test -- GND
-    low.CSn -- VDD
-    low.CLK -- GND
-    low.MOSI -- GND
     low.MISO -- rm: Res(10k) -- GND
     VDD -- cl: Cap(100nF) -- GND
 
@@ -117,6 +114,19 @@ device Magnetic {
         r.CS_K -- k.CS
         r.MOSI_K -- k.MOSI
         r.MISO_K -- k.MISO
+        m: Master
+        m.VCC -- VDD
+        m.GND -- GND
+        m.CS -- low.CSn
+        m.CLK -- low.CLK
+        m.MOSI -- low.MOSI
+        m.MISO -- low.MISO
+        s0: Scope
+        s0.X -- low.U
+        s0.Y -- low.V
+        s0.Z -- low."W/PWM"
+        s00: Scope
+        s00.X -- low.I
         s5: Scope
         s5.X -- k.A
         s5.Y -- k.B
@@ -358,4 +368,53 @@ scenario a-shaft-turns-them for 200ms {
     expect volts level.OUT 2.37V..2.4V from 115ms
     expect volts halls.U 3V..3.4V from 115ms
     expect volts halls.V 3V..3.4V from 115ms
+}
+
+// Registers of the AS5047P: UVW_ABI and PWMon are 0x88 in SETTINGS1, two pairs of poles are 1 in SETTINGS2. The PWM
+// then comes at I, 4119 clocks of 444 ns. Bit 6 of ZPOSL takes the lines to 000 when the magnet is too strong,
+// and DIAAGC tells it with bit 10.
+scenario registers-of-the-as5047p for 160ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set r.read 0
+    set low.speed 10Hz
+    at 12ms set m.word 24
+    at 12.1ms set m.word 136
+    at 12.2ms set m.word 32793
+    at 12.3ms set m.word 32769
+    expect pulses low.U 2 from 20ms to 119.5ms
+    expect pulses low.V 2 from 20ms to 119.5ms
+    expect frequency low.I 545Hz..549Hz from 20ms to 119ms
+    at 130ms set m.word 23
+    at 130.1ms set m.word 32832
+    at 135ms set low.field 80
+    expect volts low.U 0V..0.1V from 137ms
+    expect volts low.V 0V..0.1V from 137ms
+    expect volts low."W/PWM" 0V..0.1V from 137ms
+    at 140ms set m.word 65532
+    at 140.1ms set m.word 49152
+    expect m "0500 " from 140ms
+}
+
+// Figure 32: at 30 degrees U and W are high, at 150 U and V, at 270 V and W. It counts
+// clockwise, so these are 330, 210 and 90 degrees here.
+scenario commutation-of-the-as5047p for 40ms {
+    set main.volts 5V
+    set logic.volts 3.3V
+    set r.read 0
+    set low.linearity 0
+    set low.angle 330deg
+    at 12ms set m.word 24
+    at 12.1ms set m.word 32776
+    expect volts low.U 3V..3.4V from 13ms to 20ms
+    expect volts low.V 0V..0.1V from 13ms to 20ms
+    expect volts low."W/PWM" 3V..3.4V from 13ms to 20ms
+    at 20ms set low.angle 210deg
+    expect volts low.U 3V..3.4V from 22ms to 30ms
+    expect volts low.V 3V..3.4V from 22ms to 30ms
+    expect volts low."W/PWM" 0V..0.1V from 22ms to 30ms
+    at 30ms set low.angle 90deg
+    expect volts low.U 0V..0.1V from 32ms
+    expect volts low.V 3V..3.4V from 32ms
+    expect volts low."W/PWM" 3V..3.4V from 32ms
 }

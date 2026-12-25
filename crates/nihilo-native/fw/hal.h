@@ -71,6 +71,12 @@ void hal_uart_write(hal_uart port, const void *data, size_t n);
 void hal_uart_puts(hal_uart port, const char *text);
 /* Next received byte, or -1. */
 int hal_uart_get(hal_uart port);
+/* Another frame than the one that hal_uart_init() sets, 8 bits of data, no parity and one stop bit: `parity` is 'N',
+ * 'E' for even or 'O' for odd, and `stop_bits` 1 or 2. Modbus wants 'E' and 1. What has been written goes out first,
+ * in the old frame. HAL_ERANGE: anything else, or the port is not at work. */
+int hal_uart_format(hal_uart port, char parity, int stop_bits);
+/* Bytes dropped since hal_uart_init() because their parity or stop bit was wrong. */
+uint32_t hal_uart_damaged(hal_uart port);
 
 /* Square wave; duty in 1/1000. A frequency or duty of 0 parks the output at
  * its inactive level. Outputs on one timer share the frequency of the latest
@@ -102,7 +108,8 @@ int hal_pulses_from(hal_pwm out, uint8_t (*next)(void *state), void *state, size
 /* One conversion against the supply, scaled to 0..65535. */
 uint16_t hal_adc_read(hal_adc in);
 /* The supply itself, measured through the internal reference, millivolts. A chip that cannot do it
- * lacks the function and takes the supply for 3300; the others define HAL_HAS_SUPPLY. */
+ * lacks the function and takes the supply for 3300; the others define HAL_HAS_SUPPLY. 0: not now, for
+ * reasons that hal_mcu.h names. */
 uint32_t hal_supply_mv(void);
 
 /* Why the chip last started. */

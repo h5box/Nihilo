@@ -1,0 +1,120 @@
+package "1.0.0"
+brief "STM32G474CEU6 of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value STM32G474CEU6, footprint UFQFPN-48_7X7X0P55MM.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Stm32g474ceu6 {
+    class other
+    brief "STM32G474CEU6 of the old board"
+
+    pin 1  VBAT passive
+    pin 2  PC13 passive
+    pin 3  PC14_OSC32_IN passive
+    pin 4  PC15_OSC32_OUT passive
+    pin 5  PF0_OSC_IN passive
+    pin 6  PF1_OSC_OUT passive
+    pin 7  PG10_NRST passive
+    pin 8  PA0 passive
+    pin 9  PA1 passive
+    pin 10 PA2 passive
+    pin 11 PA3 passive
+    pin 12 PA4 passive
+    pin 13 PA5 output supply VDD
+    pin 14 PA6 passive
+    pin 15 PA7 output supply VDD
+    pin 16 PC4 passive
+    pin 17 PB0 passive
+    pin 18 PB1 passive
+    pin 19 PB2 output supply VDD
+    pin 20 VREFP passive
+    pin 21 VDDA passive
+    pin 22 PB10 passive
+    pin 23 VDD power-in operating 1.71V..3.6V
+    pin 24 PB11 passive
+    pin 25 PB12 passive
+    pin 26 PB13 passive
+    pin 27 PB14 passive
+    pin 28 PB15 passive
+    pin 29 PC6 passive
+    pin 30 PA8 passive
+    pin 31 PA9 passive
+    pin 32 PA10 passive
+    pin 33 PA11 passive
+    pin 34 PA12 passive
+    pin 35 P35 passive
+    pin 36 PA13 passive
+    pin 37 PA14 passive
+    pin 38 PA15 passive
+    pin 39 PC10 passive
+    pin 40 PC11 passive
+    pin 41 PB3 passive
+    pin 42 PB4 passive
+    pin 43 PB5 passive
+    pin 44 PB6 passive
+    pin 45 PB7 passive
+    pin 46 PB8_BOOT0 passive
+    pin 47 PB9 passive
+    pin 48 P48 passive
+    pin 49 EPAD passive
+
+    footprint "UFQFPN-48_7X7X0P55MM" {
+        pad 1 rect 0.813mm x 0.305mm at -3.454mm 2.75mm
+        pad 2 rect 0.813mm x 0.305mm at -3.454mm 2.25mm
+        pad 3 rect 0.813mm x 0.305mm at -3.454mm 1.75mm
+        pad 4 rect 0.813mm x 0.305mm at -3.454mm 1.25mm
+        pad 5 rect 0.813mm x 0.305mm at -3.454mm 0.75mm
+        pad 6 rect 0.813mm x 0.305mm at -3.454mm 0.25mm
+        pad 7 rect 0.813mm x 0.305mm at -3.454mm -0.25mm
+        pad 8 rect 0.813mm x 0.305mm at -3.454mm -0.75mm
+        pad 9 rect 0.813mm x 0.305mm at -3.454mm -1.25mm
+        pad 10 rect 0.813mm x 0.305mm at -3.454mm -1.75mm
+        pad 11 rect 0.813mm x 0.305mm at -3.454mm -2.25mm
+        pad 12 rect 0.813mm x 0.305mm at -3.454mm -2.75mm
+        pad 13 rect 0.305mm x 0.813mm at -2.75mm -3.454mm
+        pad 14 rect 0.305mm x 0.813mm at -2.25mm -3.454mm
+        pad 15 rect 0.305mm x 0.813mm at -1.75mm -3.454mm
+        pad 16 rect 0.305mm x 0.813mm at -1.25mm -3.454mm
+        pad 17 rect 0.305mm x 0.813mm at -0.75mm -3.454mm
+        pad 18 rect 0.305mm x 0.813mm at -0.25mm -3.454mm
+        pad 19 rect 0.305mm x 0.813mm at 0.25mm -3.454mm
+        pad 20 rect 0.305mm x 0.813mm at 0.75mm -3.454mm
+        pad 21 rect 0.305mm x 0.813mm at 1.25mm -3.454mm
+        pad 22 rect 0.305mm x 0.813mm at 1.75mm -3.454mm
+        pad 23 rect 0.305mm x 0.813mm at 2.25mm -3.454mm
+        pad 24 rect 0.305mm x 0.813mm at 2.75mm -3.454mm
+        pad 25 rect 0.813mm x 0.305mm at 3.454mm -2.75mm
+        pad 26 rect 0.813mm x 0.305mm at 3.454mm -2.25mm
+        pad 27 rect 0.813mm x 0.305mm at 3.454mm -1.75mm
+        pad 28 rect 0.813mm x 0.305mm at 3.454mm -1.25mm
+        pad 29 rect 0.813mm x 0.305mm at 3.454mm -0.75mm
+        pad 30 rect 0.813mm x 0.305mm at 3.454mm -0.25mm
+        pad 31 rect 0.813mm x 0.305mm at 3.454mm 0.25mm
+        pad 32 rect 0.813mm x 0.305mm at 3.454mm 0.75mm
+        pad 33 rect 0.813mm x 0.305mm at 3.454mm 1.25mm
+        pad 34 rect 0.813mm x 0.305mm at 3.454mm 1.75mm
+        pad 35 rect 0.813mm x 0.305mm at 3.454mm 2.25mm
+        pad 36 rect 0.813mm x 0.305mm at 3.454mm 2.75mm
+        pad 37 rect 0.305mm x 0.813mm at 2.75mm 3.454mm
+        pad 38 rect 0.305mm x 0.813mm at 2.25mm 3.454mm
+        pad 39 rect 0.305mm x 0.813mm at 1.75mm 3.454mm
+        pad 40 rect 0.305mm x 0.813mm at 1.25mm 3.454mm
+        pad 41 rect 0.305mm x 0.813mm at 0.75mm 3.454mm
+        pad 42 rect 0.305mm x 0.813mm at 0.25mm 3.454mm
+        pad 43 rect 0.305mm x 0.813mm at -0.25mm 3.454mm
+        pad 44 rect 0.305mm x 0.813mm at -0.75mm 3.454mm
+        pad 45 rect 0.305mm x 0.813mm at -1.25mm 3.454mm
+        pad 46 rect 0.305mm x 0.813mm at -1.75mm 3.454mm
+        pad 47 rect 0.305mm x 0.813mm at -2.25mm 3.454mm
+        pad 48 rect 0.305mm x 0.813mm at -2.75mm 3.454mm
+        pad 49 rect 5.69mm x 5.69mm at 0mm 0mm no-paste
+        courtyard 7.722mm x 7.722mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 7.422mm x 7.422mm x 1mm
+}

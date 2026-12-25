@@ -94,13 +94,29 @@ enum {
 #define RXFT BIT(26)
 #define TXFT BIT(27)
 
-enum { LPUART = 4 }; /* its number among the serial ports */
+#ifdef CHIP_IS_G0
+enum { LPUART = 2 }; /* its number among the serial ports */
+static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_LPUART1};
+static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2, IRQ_LPUART1};
+static const uint8_t usart_requests[USARTS] = {DMA_USART1_RX, DMA_USART2_RX, DMA_LPUART1_RX};
+#else
+enum { LPUART = 4 };
 static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_LPUART1, COMMS_BIG(B_UART5)};
 static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2,  IRQ_USART3,
                                            IRQ_UART4,  IRQ_LPUART1, COMMS_BIG(IRQ_UART5)};
 /* Requests to the DMA for receiving; those for sending follow them (RM table 93). */
 static const uint8_t usart_requests[USARTS] = {DMA_USART1_RX, DMA_USART2_RX,  DMA_USART3_RX,
                                                DMA_UART4_RX,  DMA_LPUART1_RX, COMMS_BIG(DMA_UART5_RX)};
+#endif
+/* RM0444 tables 183 and 184: USART2 of an STM32G031 has the basic features. */
+static bool is_basic(int n) {
+#ifdef CHIP_IS_G0
+    return usart_blocks[n] == B_USART2;
+#else
+    (void)n;
+    return false;
+#endif
+}
 #define USART_NAME blocks[usart_blocks[n]].name
 
 /* --------------------------------------------------------------- settings */
@@ -570,8 +586,8 @@ static uint32_t usart_fixed(nh_part *p, const usart *u, int n, const char *reg, 
                             uint32_t mask) {
     if (!(u->cr1 & UE) || !((old ^ value) & mask))
         return value;
-    nh_fault(p, "bits 0x%08x of %s_%s can only be written while UE = 0 (RM 40.8)", (unsigned)((old ^ value) & mask),
-             USART_NAME, reg);
+    nh_fault(p, "bits 0x%08x of %s_%s can only be written while UE = 0 (" CITE("40.8", "33.8") ")",
+             (unsigned)((old ^ value) & mask), USART_NAME, reg);
     return (value & ~mask) | (old & mask);
 }
 
@@ -590,9 +606,14 @@ static void usart_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
     uint32_t old = u->cr1;
     if (value & (UESM | MME | EOBIE) || (n == LPUART && value & (OVER8 | RTOIE)))
         refuse(p, "mute mode, waking up from Stop or a block of a smart card (UESM, MME, EOBIE of a serial port)");
+    if (is_basic(n) && value & (FIFOEN | TXFEIE | RXFFIE | RTOIE)) {
+        nh_fault(p, "%s of this chip has no FIFO and no time limit (RM table 184)", USART_NAME);
+        value &= ~(FIFOEN | TXFEIE | RXFFIE | RTOIE);
+    }
     value = usart_fixed(p, u, n, "CR1", old, value, CR1_FIXED) & ~(UESM | MME | EOBIE);
     if ((old & ~value & (UE | TE)) && usart_busy(u))
-        nh_fault(p, "%s is switched off while it is sending, which spoils the character (RM 40.5.5)", USART_NAME);
+        nh_fault(p, "%s is switched off while it is sending, which spoils the character (" CITE("40.5.5", "33.5.5") ")",
+                 USART_NAME);
     u->cr1 = value;
     if (!(old & UE) && (value & UE))
         usart_check_rate(p, c, n);
@@ -632,7 +653,8 @@ static void usart_write_tdr(nh_part *p, chip *c, int n, uint32_t value) {
     }
     uint32_t room = u->cr1 & FIFOEN ? USART_FIFO : 1;
     if (u->tx_count == room) {
-        nh_fault(p, "%s_TDR is written while TXE/TXFNF = 0: a character is lost (RM 40.8.13)", USART_NAME);
+        nh_fault(p, "%s_TDR is written while TXE/TXFNF = 0: a character is lost (" CITE("40.8.13", "33.8.13") ")",
+                 USART_NAME);
         u->tx_count--;
     }
     u->tx[u->tx_count++] = value & 0x1ff;
@@ -648,7 +670,7 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case USART_CR2:
         value = merged(u->cr2, value, at, bytes);
-        if (value & CR2_REFUSED || (n == LPUART && value & RTOEN))
+        if (value & CR2_REFUSED || ((n == LPUART || is_basic(n)) && value & RTOEN))
             refuse(p, "LIN, a clock, measuring the baud rate or a time limit of LPUART (USART_CR2)");
         if (value & STOP_HALF)
             refuse(p, "half a stop bit, which is for smart cards (STOP in USART_CR2)");
@@ -687,6 +709,10 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case USART_PRESC:
         value = merged(u->presc, value, at, bytes) & 15;
+        if (is_basic(n) && value) {
+            nh_fault(p, "%s of this chip has no prescaler (RM table 184)", USART_NAME);
+            value = 0;
+        }
         u->presc = (uint8_t)usart_fixed(p, u, n, "PRESC", u->presc, value, ~0u);
         break;
     case USART_GTPR:

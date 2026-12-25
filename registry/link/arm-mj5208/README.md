@@ -19,21 +19,31 @@ order of the screws for each.
 A drive counts as part of the link that carries its housing, a servo as part of the link that its case is screwed to.
 A grip goes on the disc of the last servo: four M3 on a circle of 14 mm, 60.2 mm from the axis it turns aside about.
 
+## The boards
+
+One board `examples/joint24` goes behind each drive, its parts away from the motor, on spacers of 3 mm with four screws M3 x 8. In
+the stand its power plug looks up into the slot, in the foot to the window in the wall, above the two holes for the other cables. The
+plugs of the bus have 4 mm between their ends and the wall there, so bend their wires away from the motor. Solder the wires of the
+motor before the board is screwed on.
+
 ## In a machine
 
-All of it at 0: the arm stands upright. The numbers are those of the assemblies. Boards, cables and the
+All of it at 0: the arm stands upright. `nihilo solids` writes it as one STEP file, with the parts to make and to buy and the steps. The numbers are those of the assemblies. Boards, cables and the
 `drive` of each joint are yours; a board is a unit `on` its link.
 
 ```
+use link/arm-mj5208
+
 machine Arm {
     brief "The body of an arm: six axes, two drives of 120 mm links, a wrist of three servos"
+    body Arm
 
-    link base { mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.62e-07kgm2 -7.14e-06kgm2 } // Base
-    link turret { mass 1893g; centre 0.8mm 0mm 67.7mm; inertia 0.00329kgm2 0.00336kgm2 0.00313kgm2 0kgm2 -0.00011kgm2 0kgm2 } // Shoulder
-    link upper { mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 } // Upper
-    link fore { mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 } // Fore
-    link nod { mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 } // Nod
-    link aside { mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 } // Turn
+    link base { body Base; mass 1759g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.63e-07kgm2 -9.58e-06kgm2 } // Base
+    link turret { body Shoulder; mass 1891g; centre 0.9mm 0mm 67.7mm; inertia 0.00329kgm2 0.00335kgm2 0.00312kgm2 0kgm2 -0.000115kgm2 0kgm2 } // Shoulder
+    link upper { body Upper; mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 } // Upper
+    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 } // Fore
+    link nod { body Nod; mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 } // Nod
+    link aside { body Turn; mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 } // Turn
     link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }  // yours, on the disc of the last servo
 
     joint turn from base to turret { hinge z; at 0mm 0mm 125.5mm; range -170deg..170deg; torque 8Nm }

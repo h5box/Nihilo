@@ -84,7 +84,12 @@ impl Keep<'_> {
 
 impl Kept {
     pub fn new(p: &Project, kind: &str) -> Kept {
-        let root = std::env::var_os("NIHILO_CACHE").map_or_else(|| p.build_dir().join("cache"), PathBuf::from);
+        Kept::within(&p.build_dir(), kind)
+    }
+
+    /// Beside what else is built, unless `NIHILO_CACHE` names another place.
+    pub fn within(build: &Path, kind: &str) -> Kept {
+        let root = std::env::var_os("NIHILO_CACHE").map_or_else(|| build.join("cache"), PathBuf::from);
         let (all, Some(program)) = (root.join(kind), program(&root)) else { return Kept::nowhere() };
         // What other versions left behind is of no use to anybody.
         for old in fs::read_dir(&all).into_iter().flatten().flatten().filter(|e| e.file_name() != **program) {
@@ -94,6 +99,11 @@ impl Kept {
         let kept = Kept { dir: Some(dir), root };
         kept.make_room();
         kept
+    }
+
+    /// In this directory, whichever program it was.
+    pub fn at(dir: &Path) -> Kept {
+        Kept { dir: Some(dir.to_path_buf()), root: dir.to_path_buf() }
     }
 
     /// Keeps nothing.

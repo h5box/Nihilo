@@ -17,6 +17,8 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 struct Chip {
     name: &'static str,
     package: &'static str,
+    /// The macro by which the drivers of a package for several chips tell them apart
+    define: &'static str,
     /// It and its supplies, between `V3V3` and `GND`; what stands for a crystal keeps its pins.
     wiring: &'static str,
     /// For a pin that can stop the bridge of a motor by itself
@@ -26,19 +28,28 @@ struct Chip {
 }
 
 const CHIPS: &[Chip] = &[
-    Chip { name: "ch32v003", package: "mcu/ch32v003", wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n", trip: "", boots: 0 },
+    Chip {
+        name: "ch32v003",
+        package: "mcu/ch32v003",
+        define: "",
+        wiring: "mcu: Ch32v003\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n",
+        trip: "",
+        boots: 0,
+    },
     Chip {
         name: "esp32c3",
         package: "mcu/esp32c3",
+        define: "",
         wiring: "mcu: Esp32c3Mini1\nmcu.3V3 -- V3V3\nmcu.GND -- GND
                  V3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8\n",
         trip: "",
-        // Its ROM tells about itself at 115200 baud.
-        boots: 27,
+        // Its ROM tells about itself at 115200 baud, and hal_uart_init() waits for the end of that.
+        boots: 21,
     },
     Chip {
         name: "stm32g431",
         package: "mcu/stm32",
+        define: "STM32G431",
         wiring: "mcu: Stm32g431cb(hse: 8MHz)
                  mcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
                  mcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND
@@ -49,6 +60,7 @@ const CHIPS: &[Chip] = &[
     Chip {
         name: "stm32g474",
         package: "mcu/stm32",
+        define: "STM32G474",
         wiring: "mcu: Stm32g474rb(hse: 8MHz)
                  mcu.VDD_16 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
                  mcu.VDDA -- V3V3\nmcu.VREF -- V3V3\nmcu.VBAT -- V3V3
@@ -57,14 +69,54 @@ const CHIPS: &[Chip] = &[
         trip: "mcu.in(trip, pin: PB12)",
         boots: 0,
     },
+    Chip {
+        name: "stm32g031",
+        package: "mcu/stm32",
+        define: "STM32G031",
+        wiring: "mcu: Stm32g031g8\nmcu.VDD -- V3V3\nmcu.VSS -- GND\n",
+        trip: "",
+        boots: 0,
+    },
+    Chip {
+        name: "stm32f405",
+        package: "mcu/stm32f4",
+        define: "",
+        wiring: "mcu: Stm32f405rg(hse: 8MHz)
+                 mcu.VDD_19 -- V3V3\nmcu.VDD_32 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDD_64 -- V3V3
+                 mcu.VDDA -- V3V3\nmcu.VBAT -- V3V3
+                 mcu.VSS_18 -- GND\nmcu.VSS_63 -- GND\nmcu.VSSA -- GND
+                 mcu.PH0 -- crystal: Res(100k) -- mcu.PH1\n",
+        trip: "mcu.in(trip, pin: PB12)",
+        boots: 0,
+    },
+    Chip {
+        name: "rp2354a",
+        package: "mcu/rp2350",
+        define: "",
+        wiring: "net V1V1 1.1V\nnet QUIET 3.3V\nmcu: Rp2354a(crystal: 12MHz)
+                 mcu.IOVDD_1 -- V3V3\nmcu.IOVDD_11 -- V3V3\nmcu.IOVDD_20 -- V3V3\nmcu.IOVDD_30 -- V3V3\nmcu.IOVDD_38 -- V3V3
+                 mcu.IOVDD_45 -- V3V3\nmcu.QSPI_IOVDD -- V3V3\nmcu.USB_OTP_VDD -- V3V3\nmcu.ADC_AVDD -- V3V3
+                 mcu.VREG_VIN -- V3V3\nmcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+                 mcu.VREG_LX -- coil: Coil3u3 -- V1V1\nmcu.VREG_FB -- V1V1
+                 mcu.DVDD_6 -- V1V1\nmcu.DVDD_23 -- V1V1\nmcu.DVDD_39 -- V1V1\nmcu.VREG_PGND -- GND\nmcu.GND -- GND
+                 mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND
+                 y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n",
+        trip: "",
+        // Of that the ROM takes 3 ms, clearing the RAM and the crystal the rest.
+        boots: 8,
+    },
 ];
 
-/// The supply and the terminal that every program talks to.
-const AROUND: &str = "
+const SUPPLY: &str = "
     harness {
         supply: BenchSupply
         supply.P -- V3V3
         supply.N -- GND
+    }
+";
+/// The terminal that every program talks to, but for one that comes with `@bare` in place of `@chip`.
+const TERMINAL: &str = "
+    harness {
         term: Terminal(115200baud)
         term.GND -- GND
         term.uart -- mcu.uart(serial)
@@ -99,10 +151,11 @@ fn project(chip: &Chip, case: &str, text: &str) -> Project {
     p.manifest.device.firmware = vec!["fw/main.c".into()];
     let text = later(text, chip.boots);
     let wired = text
-        .replacen("    @chip\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{AROUND}", chip.wiring), 1)
+        .replacen("    @chip\n", &format!("    @bare\n{TERMINAL}"), 1)
+        .replacen("    @bare\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{SUPPLY}", chip.wiring), 1)
         .replace("@trip", chip.trip)
         .replace("    @on\n", "    at 0s set supply.volts 3.3V\n");
-    let used = format!("use {}\nuse passive, world/bench-supply, world/terminal\n", chip.package);
+    let used = format!("use {}\nuse crystal/yxc-3225, passive, suite/coil, world/bench-supply, world/terminal\n", chip.package);
     p.overlay.insert(p.manifest.device.hardware.clone(), used + &wired);
     p.overlay.insert("fw/main.c".into(), read(&here(&format!("drivers/{case}.c"))));
     p.overlay.insert("fw/say.h".into(), read(&here("drivers/say.h")));
@@ -184,10 +237,34 @@ fn cases() -> Vec<(String, String)> {
     out
 }
 
-/// What the hal_mcu.h of a chip says it has.
+/// What the hal_mcu.h of a chip says it has: its lines `#define HAL_HAS_..`, without those that a condition
+/// leaves out. Conditions ask only which chip it is.
 fn has(chip: &Chip) -> BTreeSet<String> {
     let text = read(&here("../../../registry").join(chip.package).join("fw/hal_mcu.h"));
-    text.lines().filter_map(|l| l.strip_prefix("#define ")).filter(|l| l.starts_with("HAL_HAS_")).map(|l| l.trim().to_string()).collect()
+    let is = |name: &str| !chip.define.is_empty() && name.trim() == chip.define;
+    let any = |names: &str| names.split("||").any(|n| is(n.trim().strip_prefix("defined").unwrap_or(n)));
+    let (mut found, mut open) = (BTreeSet::new(), Vec::new());
+    for line in text.lines() {
+        // Whether this part counts, and whether one of its alternatives has counted.
+        let (word, rest) = line.split_once(' ').unwrap_or((line, ""));
+        match word {
+            "#if" => open.push((any(rest), any(rest))),
+            "#ifdef" => open.push((is(rest), is(rest))),
+            "#ifndef" => open.push((!is(rest), !is(rest))),
+            "#elif" => {
+                let (_, before) = open.pop().unwrap();
+                open.push((!before && any(rest), before || any(rest)));
+            }
+            "#else" => {
+                let (_, before) = open.pop().unwrap();
+                open.push((!before, true));
+            }
+            "#endif" => drop(open.pop().unwrap()),
+            "#define" if rest.starts_with("HAL_HAS_") && open.iter().all(|o| o.0) => drop(found.insert(rest.trim().to_string())),
+            _ => {}
+        }
+    }
+    found
 }
 
 #[test]

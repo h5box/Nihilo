@@ -57,6 +57,9 @@ enum {
     SIGNAL_U0TXD = 6,
     SIGNAL_U1RXD = 9,
     SIGNAL_U1TXD = 9,
+    SIGNAL_I2SO_BCK = 13,
+    SIGNAL_I2SO_WS,
+    SIGNAL_I2S_SD,    /* in and out */
     SIGNAL_LEDC = 45, /* the first of six */
     SIGNAL_SPI_CLK = 63,
     SIGNAL_SPI_Q = 64,
@@ -83,9 +86,13 @@ enum {
     WAIT_USB,
     WAIT_TWAI,
     WAIT_RMT,
+    WAIT_SPI2,
     WAIT_SPI1,
     WAIT_SPI0,  /* the registers of the cache have settled */
     WAIT_FLASH, /* the end of erasing or programming */
+    WAIT_LINES, /* what the flash draws is counted anew */
+    WAIT_RTC_TIMER,
+    WAIT_RISE,  /* the end of a sleep: the crystal swings again */
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -120,12 +127,15 @@ typedef struct reg {
     const char *name;
 } reg;
 
+/* Instead of bit 31, which is reserved in both. */
+#define SECOND BIT(31)
+
 typedef struct unit {
     uint32_t base, size;
     const reg *regs;
     uint32_t count;
     size_t at;       /* where its values lie in the chip */
-    uint32_t enable; /* its bit in PERIP_CLK_EN0 and PERIP_RST_EN0 */
+    uint32_t enable; /* its bit in PERIP_CLK_EN0 and PERIP_RST_EN0; from EN1 with SECOND */
     const char *name;
 } unit;
 
@@ -134,12 +144,13 @@ enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
-enum { SPI_WORDS = 0xec / 4 };
-enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9 };
+enum { SPI_WORDS = 0xec / 4, I2S_WORDS = 0x70 / 4, I2S_FIFO = 64 /* words, TRM 29.4 */ };
+enum { DMA_WORDS = 0x284 / 4, DMA_CHANNELS = 3, DMA_FOR_I2S = 3 /* TRM table 2.4-1 */ };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9, SYSCON_WORDS = 0xb0 / 4 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
-enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT, UART_PORT /* and the next */ };
+enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT, I2S_PORT, UART_PORT /* and the next */ };
 
 typedef struct uart {
     uint32_t r[UART_WORDS];
@@ -229,6 +240,13 @@ typedef struct rmt {
     nh_time until; /* the end of the code that is sent */
 } rmt;
 
+/* One direction of a channel of GDMA: the descriptor in use, as it was read, and the bytes moved by it */
+typedef struct dma_way {
+    bool runs;
+    uint32_t at, first, buffer, next;
+    uint32_t size, done;
+} dma_way;
+
 typedef struct watchdog {
     nh_time since; /* start of the stage */
     uint8_t stage;
@@ -239,15 +257,19 @@ typedef struct chip {
     uint8_t ram[RAM_BYTES];
     uint8_t fast[FAST_BYTES];
     NH_CACHE(16384 / 32) cache;
+    uint64_t lines_before; /* that had come into it when the current was last computed */
+    double line_amps;
 
     nh_time now; /* moment of the callback under way */
     nh_time due[WAITS];
-    nh_time asked;    /* the wake-up asked for */
-    bool replan;      /* something in `due` has changed */
-    bool enabled;     /* level of the pin EN */
-    nh_time supplied; /* when the supply had come up */
-    enum { RUNNING, ROM_BEGINS, ROM_SPOKE } boot;
+    nh_time asked;     /* the wake-up asked for */
+    bool replan;       /* something in `due` has changed */
+    bool enabled;      /* level of the pin EN */
+    nh_time supplied;  /* when the supply had come up */
+    uint32_t saved_pc; /* where a reset caught the program */
+    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED, ROM_LOADS } boot;
     uint32_t cause;      /* of the last reset */
+    bool loads;          /* the last one over USB was for the loader */
     uint32_t raw;        /* levels at the input cells, bit = pad */
     uint32_t seen;       /* those that the digital part sees */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */
@@ -260,13 +282,20 @@ typedef struct chip {
     uint32_t mstatus, mtvec, mscratch, mepc, mcause, mtval, mpcer, mpcmr;
     uint32_t mpccr; /* count of cycles up to the time `counted_at` */
     nh_time counted_at;
-    nh_time period;     /* of the core */
-    uint64_t sources;   /* that ask, bit = number */
-    uint32_t lines;     /* interrupts of the core that a source asks for */
-    uint32_t latched;   /* rising edges of those, for the type `edge` */
-    uint32_t bus_error; /* mcause + 1 of an access to nowhere that waits to be taken */
-    uint32_t bad_address;
+    nh_time period;   /* of the core */
+    uint64_t sources; /* that ask, bit = number */
+    uint32_t lines;   /* interrupts of the core that a source asks for */
+    uint32_t latched; /* rising edges of those, for the type `edge` */
     enum { AWAKE, IN_WFI, HALTED } sleep;
+
+    /* The mode Light-sleep: the core is HALTED in it */
+    enum { NO_DOZE, DOZING, RISING } dozes;
+    bool dozing;          /* the program has asked for it */
+    nh_time dozed;        /* since */
+    nh_time held[WAITS];  /* what would have come while the crystal stands still */
+    bool pll_set;         /* since it was switched on */
+    uint64_t rtc_counted; /* by the timer of the RTC until `rtc_since` */
+    nh_time rtc_since;
 
     uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];
     uint32_t gpio[GPIO_WORDS], mux[MUX_WORDS];
@@ -284,6 +313,7 @@ typedef struct chip {
         uint64_t count[2];  /* of the units at the time `since` */
         nh_time since[2];
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
+        nh_time valid[2];   /* when what a unit was asked for can be read */
     } systimer;
     uint32_t timg[2][TIMG_WORDS];
     struct {
@@ -302,6 +332,20 @@ typedef struct chip {
         uint32_t bit_ps;
         uint32_t bytes, said, got; /* all, given to the wire, and answered */
     } spi;
+    struct {
+        uint32_t r[I2S_WORDS];
+        uint32_t stale; /* settings wait for UPDATE: bit 0 of the receiver, bit 1 of the sender */
+        uint32_t fifo[I2S_FIFO], first, count;
+        uint32_t last[2]; /* the frame sent last */
+        uint32_t waiting; /* frames given to the runtime */
+        uint32_t words;   /* received since the last end */
+        uint32_t bit_ps;
+        bool hears; /* the frame under way began when the receiver was on */
+    } i2s;
+    struct {
+        uint32_t r[DMA_WORDS];
+        dma_way ways[DMA_CHANNELS][2]; /* to memory, and from it */
+    } dma;
     twai twai;
     rmt rmt;
     uint32_t spi1[SPI1_WORDS], spi0[SPI0_WORDS];
@@ -314,7 +358,9 @@ typedef struct chip {
         uint8_t data[FLASH_BUFFER]; /* to be programmed */
     } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
-    uint8_t sar[8];    /* analog registers of the converter */
+    uint8_t sar[8]; /* analog registers: of the converter, the regulators and the PLL */
+    uint8_t regulators[16], pll[16];
+    uint32_t syscon[SYSCON_WORDS];
     uint32_t adc_code; /* of the conversion under way */
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
@@ -332,7 +378,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 static void ask_reset(chip *c, uint32_t cause);
 static uint32_t line_cycles(const chip *c);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
-static void supply_current(nh_part *p, const chip *c);
+static void supply_current(nh_part *p, chip *c);
 static nh_time apb_period(const chip *c);
 static bool from_pll(const chip *c);
 static uint32_t rubbish(uint32_t n);
@@ -341,6 +387,12 @@ static uint32_t rubbish(uint32_t n);
 static void watchdogs_plan(chip *c);
 static void uart_clock(nh_part *p, chip *c, int n);
 static void ledc_clock(nh_part *p, chip *c);
+
+/* sleep.c */
+static void sleep_begin(nh_part *p, chip *c);
+static void sleep_look(chip *c);
+static void rtc_alarm_plan(chip *c);
+static double sleep_amps(nh_part *p, const chip *c);
 
 /* pins.c */
 static void pad_refresh(nh_part *p, chip *c, int pad);

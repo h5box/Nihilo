@@ -1,7 +1,9 @@
 //! From a design to a board: placement, routing, design rules, factory files,
 //! cost. The rules and formats are in docs/FAB.md.
+#![deny(clippy::disallowed_methods)]
 
 mod assembly;
+mod bodies;
 mod cost;
 mod drc;
 mod drill;
@@ -15,6 +17,7 @@ mod several;
 mod sheet;
 mod zip;
 
+pub use bodies::{Bodies, OwnSolid};
 pub use cost::{OWNED, cost};
 pub use drc::drc;
 pub use kicad::kicad_project;
@@ -43,7 +46,7 @@ pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(Strin
     out.push((format!("{name}-bom.csv"), assembly::bill(d, &placed).into_bytes()));
     out.push((format!("{name}-cpl.csv"), assembly::positions(&placed).into_bytes()));
     let order = order::Order::new(d, l, d.limits.quantity);
-    out.push(("purchase.csv".into(), purchase::shopping_list(&order, beside.screw_mm).into_bytes()));
+    out.push(("purchase.csv".into(), purchase::shopping_list(&order, beside.screw_mm, beside.door_mm).into_bytes()));
     out
 }
 

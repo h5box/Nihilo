@@ -9,6 +9,7 @@ on the computer that tests it.
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
 | `firmware/motion` | `motion.h`: ways of joints within limits of speed, acceleration and jerk, several that arrive together |
 | `firmware/joint-group` | `joint_group.h`: the other end of the bus, up to eight joints as one arm |
+| `firmware/bus-loader` | `bus_loader.h`: new firmware for a board over its CAN bus, `bus_update.h`: the hub's half |
 | `motor/brushless` | motors for the harness of a device: the mjbots mj5208, with friction, cogging, saturation, heat and the thermistor beside it |
 | `gear/reducer` | gears between two shafts: a printed cycloidal gear 15:1 with the efficiency, stiffness and backlash that were measured on one |
 
@@ -32,6 +33,8 @@ have been converted fills a `joint_sense`, calls `joint_step()`, writes duties a
 
 - `asleep` when something other than the firmware has taken the gate driver's enable away, such as the
   line of an emergency stop: the joint is then `STOPPED`, and does nothing when it wakes up until it is told to.
+- `unguarded` when an emergency stop has not come through on every way that it has: the joint is then `UNGUARDED`, 15, and
+  stays off until a stop has shown that both work again.
 
 ## How it behaves
 
@@ -133,7 +136,7 @@ machine that cannot move without it by more than half a turn of a rotor.
 | 4 | supply too low | 12 | calibration: a phase is open |
 | 5 | encoder | 13 | calibration: the rotor does not follow |
 | 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
-| 7 | too hot | | |
+| 7 | too hot | 15 | one of two ways to stop does not work |
 | 8 | thermometer | | |
 
 ## Several joints as one arm
@@ -180,8 +183,8 @@ pulse with a dead time of 200. `registry/motor/brushless/test` holds the motor
 against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
 calculated in six seconds with a hundredth of the heat capacity.
 
-`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with parts that are not in
-the registry yet (docs/STATUS.md). In five seconds of its time it calibrated itself over the bus: 53.5 mohm and 28.6 uH, 7
+`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with a newer
+simulator (docs/STATUS.md). In five seconds of its time it calibrated itself over the bus: 53.5 mohm and 28.6 uH, 7
 pairs, 0.04 degrees beside the electrical zero, 391 ns lost of each pulse, against 50.4 mohm of winding, transistor and
 shunt at 25 C, 28.6 uH, 7, 0 and about 406. With a calibration given over the bus, a brake that feels 0.0129 Nm of friction less
 than the magnets give:
@@ -191,6 +194,12 @@ than the magnets give:
 | 10 A at stall, 4.1 Nm at the joint | 0.260 Nm | 0.260 to 0.261 Nm |
 | 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.520 to 0.521 Nm |
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
+
+Ten minutes at 10 A at stall in a room of 40 C, by the physics stage in a trial with branches that are still to come: the gate
+driver is the hottest part with 76 C inside, and the board at its thermistor is 26 K warmer than the room. By hand, before that:
+two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
+hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
+in the open, without the warmth of the motor beside it, which nobody has calculated.
 
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
@@ -208,10 +217,45 @@ overshoots.
 
 - a magnet, magnetized across, on the axis of the motor, 0.5 to 2.5 mm above the encoder and within 0.5 mm of its middle;
 - a fuse of 15 A in the cable of the supply: nothing on the board switches off a supply that feeds a broken transistor;
-- pin 4 of the bus is the ground of the board. Supply and bus of a chain must have one ground, joined where the supply
-  comes from, so that no current of a motor finds its way through the thin wire of the bus;
+- pin 4 of the bus is the ground the bus is measured against, and no path for power. Supply and bus of a chain have one
+  ground, joined where the supply comes from. Between pin 4 and the minus of its own plug each joint has a resettable
+  fuse, 0.5 A and 0.9 ohm at most: were that minus to open, 10 A of the motor would go home through the thin wire of
+  the bus. The simulated fuse does not open, it tells when more flows than it holds;
+- while joints brake, the 24 V may stand at 32 V: a joint gives everything back up to 27 V, less and less above, and
+  nothing from 32 V on. Whatever else hangs on the same 24 V works up to 33 V, and no clamp conducts below that;
+- the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
+  that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
-  It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
+  It does so in two ways: two inverters and an AND take the enable of the gate driver away, and the firmware, which looks at the line
+  through a resistor of its own, ends the pulses. When the line has been open for 4 ms the firmware looks whether the
+  other way has worked, and does not start again otherwise (fault 15). So open the line now and then: a stop that is
+  never used does not tell that half of it is broken;
+  It is a single line all the same: a machine that can hurt somebody needs a switch in its supply as well.
+
+The lamp, in each second:
+
+| lamp | |
+|---|---|
+| one short flash | awake, off |
+| two short flashes | a fault, the answer on the bus says which |
+| steady | running or calibrating |
+| ten flashes | the bus of the encoder, that of the hub or the timer of the motor did not start: nothing answers |
+| dark | no supply, or no firmware |
+
+### First switch-on
+
+1. Without a motor, 24 V from a supply of the laboratory, limited to 0.5 A. Against the middle pad of the row on the side of the
+   motor (3.3 V, SWDIO, ground, SWCLK, reset): 3.3 V at the first pad; 5 V and 24 V at the capacitors of the converter.
+   Anything else: switch off and look for it, there is no point in writing firmware.
+2. Connect a probe for SWD to the same row. `nihilo firmware` builds the firmware and says which command writes it. The lamp
+   then gives one short flash a second.
+3. **Number the joints one at a time.** Every new board is node 1, and two of the same number answer over each other: errors on
+   the bus, and neither can be reached. So: only this joint and the hub on the bus, with the terminating switch at 1; write
+   parameter 1, `node`, a number from 1 to 127; save (action 5); switch off; the next one. A new board that joins an old
+   chain first gets its number alone, too.
+4. Close the line of the emergency stop, connect the motor, its shaft free, the limit of the supply at 3 A. Calibrate (action 2): it
+   takes some seconds, turns the shaft and saves itself. Fault 11 to 14 says what it did not like.
+5. Set the reference (action 3 or 4), then command a small torque. The limit of the supply goes up last.
 
 Not shown, not modelled:
 

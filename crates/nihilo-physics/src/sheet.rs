@@ -8,6 +8,7 @@
 
 use nihilo_geom::{Point, Rect};
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 use std::ops::Range;
 
 /// Corners of polygons are whole nanometres, and lines run between two of them,
@@ -391,7 +392,7 @@ impl Walk<'_> {
         let c = self.lattice.centre(self.visit().cell);
         let visit = self.visit();
         visit.sweep += (from.0 - c.0) * (to.1 - c.1) - (from.1 - c.1) * (to.0 - c.0);
-        visit.length += (to.0 - from.0).hypot(to.1 - from.1);
+        visit.length += (to.0 - from.0).hypot_(to.1 - from.1);
         self.rims.push(Rim { from, to, visit: self.visits.len() as u32 - 1 });
     }
 
@@ -726,7 +727,7 @@ mod tests {
     fn strips_at_any_angle() {
         for degrees in [0.0, 7.0, 30.0, 45.0, 72.0f64] {
             for width in [0.11, 0.5, 2.3] {
-                let (s, c) = degrees.to_radians().sin_cos();
+                let (s, c) = degrees.to_radians().sin_cos_();
                 let along = |p: Point| (p.0 - 15.0) * c + (p.1 - 15.0) * s;
                 let strip = Shape::rect((15.0, 15.0), (28.0, width), degrees, 0.0).polygon(0.0).into();
                 let lattice = Lattice::over(board(30.0, 30.0), 0.5);
@@ -754,7 +755,7 @@ mod tests {
             let ring = nihilo_geom::intersect(&subtract(&disc(9.0), &disc(5.0)), &[rectangle(0.0, 0.0, 10.0, 10.0)]);
             let r = squares(&ring, &Lattice::over(board(10.0, 10.0), cell), |c| c.1 < cell, |c| c.0 < cell);
             // The held rows of cells end half a cell inside.
-            r / (FRAC_PI_2 / (9.0f64 / 5.0).ln()) - 1.0
+            r / (FRAC_PI_2 / (9.0f64 / 5.0).ln_()) - 1.0
         };
         let (coarse, fine) = (quarter(0.5), quarter(0.25));
         println!("{coarse:.4} {fine:.4}");

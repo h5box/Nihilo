@@ -3,7 +3,8 @@
 //! allows keeps every distance exactly.
 
 use super::lines::Lines;
-use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets, VIA_TO_OWN_PAD};
+use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets, Terminal, VIA_TO_OWN_PAD};
+use nihilo_geom::classes::PIN_RELIEF_MM;
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::NetId;
 
@@ -45,9 +46,13 @@ pub struct Raster {
     pub half: [f64; 3],
     /// Between the middles of two vias, for the sake of their holes.
     pub via_apart: f64,
-    /// Thin and wide tracks, the component side first, then the layers below it.
-    pub tracks: [Vec<Spot>; 2],
-    pub vias: Vec<ViaSpot>,
+    /// By net, whether it goes through the rasters for high volts.
+    pub levels: Vec<u8>,
+    /// By [`Raster::class`], thin and wide tracks of each level; the component side first, then
+    /// the layers below it.
+    pub tracks: Vec<Vec<Spot>>,
+    /// By level.
+    pub vias: Vec<Vec<ViaSpot>>,
 }
 
 pub fn owner(net: Option<NetId>) -> u16 {
@@ -60,6 +65,15 @@ type Reach = [Option<f64>; 3];
 
 impl Raster {
     pub fn new(s: &Scene) -> Raster {
+        Raster::around_pads(s, |_| true)
+    }
+
+    /// As if nothing had been laid before the others.
+    pub fn without_laid(s: &Scene) -> Raster {
+        Raster::around_pads(s, |p| !p.is_laid())
+    }
+
+    fn around_pads(s: &Scene, counts: impl Fn(&Terminal) -> bool) -> Raster {
         let (b, r) = (s.board, &s.board.rules);
         let Lines { pitch, first } = s.lines;
         // One line beyond the board on each side, so that neighbours always exist.
@@ -76,11 +90,12 @@ impl Raster {
             first,
             half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, s.via_reach()],
             via_apart: r.via_drill_mm + r.hole_to_hole_mm,
-            tracks: [vec![Spot::default(); nodes], vec![Spot::default(); nodes]],
-            vias: vec![ViaSpot::default(); nx * ny],
+            levels: (0..s.kinds.len()).map(|n| u8::from(s.apart.is_high(n))).collect(),
+            tracks: vec![vec![Spot::default(); nodes]; 2 * s.apart.levels()],
+            vias: vec![vec![ViaSpot::default(); nx * ny]; s.apart.levels()],
         };
         a.edge(s);
-        a.pads(s);
+        a.pads(s, counts);
         a.holes(s);
         a.keepouts(s);
         for (layer, gap) in &s.gaps {
@@ -92,8 +107,18 @@ impl Raster {
 
     /// Whether a thin track of this owner may run through a node.
     pub fn may_pass(&self, node: usize, who: u16) -> bool {
-        let o = self.tracks[0][node].owner;
+        let o = self.tracks[Raster::class(self.level(who), false)][node].owner;
         !self.shut[node / self.side()] && (o == FREE || o == who)
+    }
+
+    /// The level of the net to which an owner number belongs.
+    pub fn level(&self, who: u16) -> usize {
+        who.checked_sub(1).and_then(|n| self.levels.get(usize::from(n))).map_or(0, |l| usize::from(*l))
+    }
+
+    /// Where tracks of this level and width are in `tracks`.
+    pub fn class(level: usize, wide: bool) -> usize {
+        2 * level + usize::from(wide)
     }
 
     /// Nodes of one layer.
@@ -168,8 +193,8 @@ impl Raster {
     fn edge(&mut self, s: &Scene) {
         for k in 0..self.side() {
             let p = self.point(k);
-            for class in 0..2 {
-                if !s.inside(p, self.half[class]) {
+            for class in 0..self.tracks.len() {
+                if !s.inside(p, self.half[class % 2]) {
                     for node in self.column(k) {
                         self.tracks[class][node].owner = CLOSED;
                         self.tracks[class][node].cell_owner = CLOSED;
@@ -177,19 +202,43 @@ impl Raster {
                 }
             }
             if !s.inside(p, self.half[2]) {
-                self.vias[k].owner = CLOSED;
+                self.vias.iter_mut().for_each(|v| v[k].owner = CLOSED);
             }
         }
     }
 
-    fn pads(&mut self, s: &Scene) {
+    fn pads(&mut self, s: &Scene, counts: impl Fn(&Terminal) -> bool) {
         let clearance = s.board.rules.clearance_mm;
-        for p in &s.pads {
+        for p in s.pads.iter().filter(|p| counts(p)) {
             let reach = self.half.map(|h| Some(h + clearance));
             self.close(&p.shape, p.on, reach, owner(p.net), |_| false);
+            if p.net.is_some() && s.apart.levels() > 1 {
+                self.high(s, p);
+            }
             if p.kind == Kind::Surface && !p.open {
                 self.close(&p.shape, p.on, [None, None, Some(self.half[2] + VIA_TO_OWN_PAD)], CLOSED, |_| false);
             }
+        }
+    }
+
+    /// Around a pad: what nets of more than 30 V keep beyond `clearance`, but for the places where
+    /// tracks leave the pins beside it.
+    fn high(&mut self, s: &Scene, p: &Terminal) {
+        let beside = s.apart.neighbours(&s.pads, p, 2.0 * self.half[0]);
+        let spared = |q: Point| beside.iter().any(|o| o.shape.distance_to(q) < PIN_RELIEF_MM);
+        for level in 0..s.apart.levels() {
+            let gap = |layer: usize| {
+                let own = s.apart.between(p.net, p.net, layer);
+                own.max(s.apart.between_levels(level, 0, layer))
+            };
+            for layer in (0..self.layers).filter(|l| p.on.has(*l) && gap(*l) > s.board.rules.clearance_mm) {
+                for wide in [false, true] {
+                    let r = self.half[usize::from(wide)] + gap(layer);
+                    self.close_tracks(Raster::class(level, wide), &p.shape, Sheets(1 << layer), r, owner(p.net), spared);
+                }
+            }
+            let widest = (0..self.layers).filter(|l| p.on.has(*l)).map(gap).fold(0.0, f64::max);
+            self.close_vias(level, &p.shape, self.half[2] + widest, owner(p.net));
         }
     }
 
@@ -216,18 +265,22 @@ impl Raster {
         }
     }
 
-    /// Marks what is closer to the shape than `reach` as belonging to `who`.
+    /// Marks what is closer to the shape than `reach` as belonging to `who`, for nets of any level.
     fn close(&mut self, shape: &Shape, on: Sheets, reach: Reach, who: u16, spared: impl Fn(Point) -> bool) {
         for (class, r) in reach.iter().take(2).enumerate() {
             if let Some(r) = r {
-                self.close_tracks(class, shape, on, *r, who, &spared);
+                (0..self.vias.len()).for_each(|level| self.close_tracks(2 * level + class, shape, on, *r, who, &spared));
             }
         }
         if let Some(r) = reach[2] {
-            for k in self.around(shape, r) {
-                if shape.distance_to(self.point(k)) < r - ROUNDING {
-                    claim(&mut self.vias[k].owner, who);
-                }
+            (0..self.vias.len()).for_each(|level| self.close_vias(level, shape, r, who));
+        }
+    }
+
+    fn close_vias(&mut self, level: usize, shape: &Shape, r: f64, who: u16) {
+        for k in self.around(shape, r) {
+            if shape.distance_to(self.point(k)) < r - ROUNDING {
+                claim(&mut self.vias[level][k].owner, who);
             }
         }
     }
@@ -274,7 +327,7 @@ fn claim(owner: &mut u16, who: u16) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::trial::{Random, device, scene};
+    use super::super::trial::{Random, device, high, scene};
     use super::*;
     use nihilo_geom::Shape;
 
@@ -288,7 +341,8 @@ mod tests {
             let own = s.pads.iter().filter(|p| Some(p.part) == k.part).map(|p| p.core(half - 0.01));
             spare && own.into_iter().any(|core| core.distance_to_segment(a, b) == 0.0)
         };
-        let pads = s.pads.iter().filter(|p| p.on.has(side) && p.net != Some(net)).map(|p| to(&p.shape, rules.clearance_mm));
+        let pads =
+            s.pads.iter().filter(|p| p.on.has(side) && p.net != Some(net)).map(|p| to(&p.shape, s.apart.between(p.net, Some(net), side)));
         let holes = s.holes.iter().filter(|h| !h.plated).map(|h| to(&h.shape, rules.hole_clearance_mm));
         let closed = s.closed.iter().filter(|k| k.tracks && k.on.has(side) && !on_core(k)).map(|k| to(&k.area, CLEAR_OF_KEEPOUT));
         let gaps =
@@ -299,21 +353,33 @@ mod tests {
 
     #[test]
     fn allows_what_has_room_and_nothing_else() {
-        let (d, mut rng) = (device(), Random(1));
+        allows_what_has_room(&device());
+        allows_what_has_room(&high());
+    }
+
+    fn allows_what_has_room(d: &nihilo_ir::Design) {
+        let mut rng = Random(1);
         let (mut allowed, mut denied) = (0, 0);
         for _ in 0..8 {
-            let (s, r) = scene(&d, &mut rng);
+            let (s, r) = scene(d, &mut rng);
             for _ in 0..20_000 {
                 let (net, class) = (rng.below(d.nets.len()), rng.below(2));
                 let (x, y) = (1 + rng.below(r.nx - 2), 1 + rng.below(r.ny - 2));
                 let (side, k) = (rng.below(2), rng.below(8));
                 let a = side * r.side() + y * r.nx + x;
                 let b = a.wrapping_add_signed(r.steps()[k]);
-                let spots = &r.tracks[class];
+                let level = r.level(owner(Some(net)));
+                let spots = &r.tracks[Raster::class(level, class == 1)];
                 let mine = |o: u16| o == FREE || o == owner(Some(net));
                 let cell = super::super::zone::crossed(a, b, r.nx).is_none_or(|c| mine(spots[c].cell_owner));
                 let may = mine(spots[a].owner) && mine(spots[b].owner) && cell;
                 let (p, q) = (r.point(a), r.point(b));
+                // At the pins of one part `clearance` is enough, which the drawing looks after.
+                let pads = s.pads.iter().filter(|x| x.shape.distance_to_segment(p, q) < 2.0);
+                let mut beside = pads.flat_map(|x| s.apart.neighbours(&s.pads, x, 2.0 * r.half[0]));
+                if s.apart.levels() > 1 && beside.any(|o| o.shape.distance_to_segment(p, q) < PIN_RELIEF_MM + r.pitch) {
+                    continue;
+                }
                 let room = room(&s, net, side, (p, q), r.half[class], may);
                 if may {
                     allowed += 1;
@@ -332,10 +398,15 @@ mod tests {
 
     #[test]
     fn allows_vias_where_they_fit() {
-        let (d, mut rng) = (device(), Random(2));
+        allows_vias(&device());
+        allows_vias(&high());
+    }
+
+    fn allows_vias(d: &nihilo_ir::Design) {
+        let mut rng = Random(2);
         let mut allowed = 0;
         for _ in 0..8 {
-            let (s, r) = scene(&d, &mut rng);
+            let (s, r) = scene(d, &mut rng);
             let rules = &s.board.rules;
             for _ in 0..10_000 {
                 let net = rng.below(d.nets.len());
@@ -344,7 +415,7 @@ mod tests {
                 let half = r.half[2];
                 let pads = s.pads.iter().map(|x| {
                     let own = if x.kind != Kind::Surface || x.open { f64::MIN } else { VIA_TO_OWN_PAD };
-                    x.shape.distance_to(p) - half - if x.net == Some(net) { own } else { rules.clearance_mm }
+                    x.shape.distance_to(p) - half - if x.net == Some(net) { own } else { s.apart.at_via(x.net, Some(net)) }
                 });
                 let holes = s.holes.iter().map(|h| {
                     let wall = h.shape.distance_to(p) - rules.via_drill_mm / 2.0 - rules.hole_to_hole_mm;
@@ -353,7 +424,7 @@ mod tests {
                 let closed = s.closed.iter().filter(|c| c.vias).map(|c| c.area.distance_to(p) - half - CLEAR_OF_KEEPOUT);
                 let edge = if s.inside(p, half) { f64::MAX } else { -1.0 };
                 let room = pads.chain(holes).chain(closed).fold(edge, f64::min);
-                let may = r.vias[k].owner == FREE || r.vias[k].owner == owner(Some(net));
+                let may = [FREE, owner(Some(net))].contains(&r.vias[r.level(owner(Some(net)))][k].owner);
                 assert!(if may { room > -2e-6 } else { room < 2e-6 }, "net {net} at {p:?}: {room}");
                 allowed += usize::from(may);
             }

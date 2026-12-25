@@ -4,7 +4,7 @@
 mod files;
 
 use files::*;
-use nihilo_fab::{Beside, cost, order_sheet, order_sheet_with};
+use nihilo_fab::{Beside, Bodies, OwnSolid, cost, order_sheet, order_sheet_with};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -237,6 +237,23 @@ fn five_of_the_example() {
     assert!(told.flat("When the boards arrive").contains("12 possible mistakes") && !s.text.contains("can still have a mistake"));
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
+    let solid = |name: &str, count, bought: bool| OwnSolid {
+        name: name.into(),
+        how: "printed, PLA".into(),
+        count,
+        cm3: 1.0,
+        material: "PLA".into(),
+        printed: !bought,
+        bought,
+    };
+    let solids = vec![solid("Foot", 4, false), solid("Bearing", 1, true)];
+    let sheet = Read::new(order_sheet_with(d, l, 5, &Beside { solids, case: vec!["base".into()], ..Beside::default() }));
+    let more = sheet.flat("What else belongs to it");
+    assert!(more.contains("| Foot | printed, PLA | 20 | `mechanics/solids/Foot.stl`") && more.contains("it is bought"), "{more}");
+    assert!(more.contains("`mechanics/base.stl`") && more.contains("only its plastic is known: ask"), "{more}");
+    assert!(sheet.text.contains("| around the board | base, Foot, Bearing, see"), "{}", sheet.text);
+    assert!(sheet.text.contains("USD, without what goes around the board, shipping"), "{}", sheet.text);
+    assert!(!s.text.contains("mechanics/solids"));
 }
 
 /// Who buys from the list needs to know how long the screws are, as who reads the sheet does.
@@ -347,7 +364,7 @@ fn hundred_of_the_example() {
     assert!(s.text.contains("Then order 5 first"));
     let few = format!(
         "The 5 come to about {:.0} USD together, without the printed enclosure, shipping and taxes.",
-        5.0 * cost(d, l, 0.0, 5).total_usd
+        5.0 * cost(d, l, &Bodies::default(), 5).total_usd
     );
     assert!(s.flat("How to order sentinel 0.1.0").contains(&few), "{few}");
     assert_eq!(s.choice("Switch on the assembly", "type of assembly"), "**Standard**");
@@ -391,7 +408,7 @@ fn bill_agrees_with_cost() {
             assert_eq!(of, if devices == 1 { "1 device".to_string() } else { format!("{devices} devices") });
             assert!(s.text.contains(&format!("about {sum:.0} USD")) || (sum.fract() - 0.5).abs() < 0.01);
 
-            let c = cost(d, l, 0.0, devices);
+            let c = cost(d, l, &Bodies::default(), devices);
             let screws: f64 = c.extras.iter().filter(|x| x.what == "screws").map(|x| x.usd).sum();
             let hand: f64 = match s.has("What you buy and solder yourself") {
                 true => tables(s.section("What you buy and solder yourself"))[0][1..].iter().map(|r| usd(&r[4])).sum(),
@@ -509,7 +526,7 @@ fn odd_boards() {
     let d = &sentinel_board().0;
     let s = Read::new(order_sheet(d, &Layout::default(), 5));
     assert!(s.text.contains("You buy and solder all parts yourself"));
-    assert!(cost(d, &Layout::default(), 0.0, 5).total_usd > 0.0);
+    assert!(cost(d, &Layout::default(), &Bodies::default(), 5).total_usd > 0.0);
 
     // Nothing is asked for: one is the least.
     let (d, l) = lantern_board();

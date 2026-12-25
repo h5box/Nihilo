@@ -4,14 +4,16 @@
 //! 2026-12-23; docs/FAB.md has the sources.
 
 use crate::assembly::{Placed, comment, designators, kinds};
+use crate::bodies::{Bodies, OwnSolid};
 use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{owner, parts, screws};
+use crate::purchase::{door_screws, magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::openings;
 use nihilo_geom::{Rect, place};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -20,8 +22,14 @@ use std::collections::BTreeMap;
 pub struct Beside {
     /// Length of the screws that close the enclosure.
     pub screw_mm: Option<f64>,
+    /// Of those that hold its doors.
+    pub door_mm: Option<f64>,
     /// `test/jig.md` tells about the jig.
     pub jig: bool,
+    /// The printed parts of the enclosure, by the names of their files in `mechanics/`.
+    pub case: Vec<String>,
+    /// They lie in `mechanics/solids/`.
+    pub solids: Vec<OwnSolid>,
     /// The test of finished boards is still worked out, and `test/` is not there.
     pub untested: bool,
     /// What the test does not find, the most of it first, and what a person can do about it.
@@ -90,6 +98,7 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     step("When the boards arrive", &mut p);
     s.arrival(&mut p);
     s.by_hand(&mut p);
+    s.solids(&mut p);
     s.unverified(&mut p);
     p.text()
 }
@@ -109,10 +118,11 @@ impl<'a> Sheet<'a> {
              of {AS_OF}. The page may call a field a little differently; go by the meaning then."
         ));
         if o.devices > 5 {
-            let few = crate::cost::cost(d, self.l, 0.0, 5);
+            let few = crate::cost::cost(d, self.l, &Bodies::default(), 5);
             let left_out = [
                 (few.lines.iter().any(|b| b.usd.is_none()), "parts whose price nobody knows, "),
                 (d.enclosure.is_some(), "the printed enclosure, "),
+                (!self.beside.solids.is_empty(), "the solids, "),
             ];
             let left_out: String = left_out.iter().filter(|x| x.0).map(|x| x.1).collect();
             // A limit of the cost that is meant for all of them would refuse five.
@@ -141,7 +151,12 @@ impl<'a> Sheet<'a> {
             let own: Vec<&str> = own.iter().map(|(id, _)| d.parts[*id].refdes.as_str()).collect();
             rows.push(["left to you".into(), format!("{}, see [below](#what-you-buy-and-solder-yourself)", own.join(", "))]);
         }
-        rows.push(["bill".into(), format!("about {:.0} USD, without shipping, customs and taxes", self.bill().0)]);
+        let more: Vec<&str> = self.beside.case.iter().chain(self.beside.solids.iter().map(|b| &b.name)).map(String::as_str).collect();
+        let without = if more.is_empty() { "" } else { "what goes around the board, " };
+        if !more.is_empty() {
+            rows.push(["around the board".into(), format!("{}, see [below](#what-else-belongs-to-it)", more.join(", "))]);
+        }
+        rows.push(["bill".into(), format!("about {:.0} USD, without {without}shipping, customs and taxes", self.bill().0)]);
         p.table(["in short", ""], rows);
     }
 
@@ -506,7 +521,7 @@ impl<'a> Sheet<'a> {
     fn marked(&self, part: PartId) -> Option<&'a Pad> {
         let f = self.d.footprint(part);
         let (x, y) = f.pin1_mark?;
-        f.pads.iter().min_by(|a, b| (a.x - x).hypot(a.y - y).total_cmp(&(b.x - x).hypot(b.y - y)))
+        f.pads.iter().min_by(|a, b| (a.x - x).hypot_(a.y - y).total_cmp(&(b.x - x).hypot_(b.y - y)))
     }
 
     /// A pin in the words of a data sheet.
@@ -610,7 +625,7 @@ impl<'a> Sheet<'a> {
     /// Real parts that the assembler does not fit, and why.
     fn own_parts(&self) -> Vec<(PartId, &'static str)> {
         let fitted: Vec<PartId> = self.o.assembly.iter().flat_map(|a| &a.placed).map(|p| p.id).collect();
-        let left = self.d.real_parts().filter(|(id, _)| self.d.def(*id).class != PartClass::TestPoint && !fitted.contains(id));
+        let left = self.d.real_parts().filter(|(id, _)| !self.d.is_bare(*id) && !fitted.contains(id));
         let mut out: Vec<(PartId, &str)> = left
             .map(|(id, p)| match &p.source {
                 s if s.owned => (id, "you have it already"),
@@ -626,6 +641,7 @@ impl<'a> Sheet<'a> {
 
     fn by_hand(&self, p: &mut Page) {
         let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
+        let doors = door_screws(self.d, self.o.devices, self.beside.door_mm);
         let own = self.own_parts();
         let beside: Vec<&str> =
             self.d.parts.iter().enumerate().filter(|(id, _)| self.d.def(*id).off_board).map(|(_, p)| p.refdes.as_str()).collect();
@@ -653,7 +669,8 @@ impl<'a> Sheet<'a> {
                 price(&b),
             ]);
         }
-        for b in &screws {
+        let magnets = magnets(self.d, self.o.devices);
+        for b in screws.iter().chain(&doors).chain(&magnets) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
         if buys {
@@ -675,6 +692,21 @@ impl<'a> Sheet<'a> {
                 "The enclosure is printed{plastic} from the files in `mechanics/` and closed from below with {}. {length}",
                 many(count, "screw")
             ));
+            if let Some(b) = doors.first() {
+                let length = self.beside.door_mm.map_or(String::new(), |mm| format!(", {} mm long: others", number(mm)));
+                let length = if length.is_empty() { ". Longer ones".to_string() } else { length };
+                p.say(format!(
+                    "What is called `door` in `mechanics/` closes a hole in the case with {}{length} go through to the board or do not hold. \
+                     They cut their thread into the plastic: turn them in by hand, and not a hundred times. A `lid-door` is printed turned over, as the lid.",
+                    many(b.count, "screw")
+                ));
+            }
+            if !magnets.is_empty() {
+                p.say(
+                    "Glue the magnets into their seats inside before the board goes in: they sit behind 0.8 mm of plastic, one layer of \
+                     glue behind them. Hold each against what it shall stick to first, so that the right side looks out.",
+                );
+            }
             let pressed = |id| self.d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Button);
             let plungers = if self.d.real_parts().any(|(id, _)| pressed(id)) {
                 ", what presses a button standing on the end that touches it"
@@ -721,6 +753,42 @@ impl<'a> Sheet<'a> {
         };
         p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
         p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+        for part in self.d.parts.iter().filter(|x| self.d.defs[x.def].off_board) {
+            if let Some(more) = &part.source.fitting {
+                p.say(format!("**{}**: {more}", part.refdes));
+            }
+        }
+    }
+
+    /// The case, brackets and the like, which no factory of boards makes.
+    fn solids(&self, p: &mut Page) {
+        let (all, case) = (&self.beside.solids, &self.beside.case);
+        if all.is_empty() && case.is_empty() {
+            return;
+        }
+        p.title(2, "What else belongs to it");
+        let files = |at: &str| format!("`mechanics/{at}.stl`, `.step`");
+        let price = |printed: bool, material: &str| match Plastic::named(material) {
+            Some(_) if printed => "only its plastic is known: ask",
+            _ => "no price: ask",
+        };
+        let plastic = self.d.enclosure.as_ref().map_or("", |e| &e.material);
+        let mut rows: Vec<[String; 5]> = Vec::new();
+        for name in case {
+            let how = if plastic.is_empty() { "printed".into() } else { format!("printed, {plastic}") };
+            rows.push([name.clone(), how, self.o.devices.to_string(), files(name), price(true, plastic).into()]);
+        }
+        let row = |b: &OwnSolid| {
+            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name)) };
+            [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files, price(b.printed, &b.material).into()]
+        };
+        rows.extend(all.iter().map(row));
+        p.table(["part", "how", "pieces", "files", "USD"], rows);
+        p.say(format!(
+            "That is for {}. An STL file is for a printer and lies as it is printed; a workshop takes the STEP file. Nobody has made \
+             them yet: try one before you make them all.",
+            many(self.o.devices, "device")
+        ));
     }
 
     fn solder(&self, id: PartId) -> String {

@@ -1,6 +1,7 @@
-//! The instructions of the floating-point unit FPv4-SP, chapters A6 and A7 of the Armv7-M manual. It
-//! calculates with single precision only; double registers are pairs that are moved.
+//! The instructions of the floating-point unit FPv4-SP, chapters A6 and A7 of the Armv7-M manual, and
+//! what FPv5 adds, C2.4 of the Armv8-M manual (ARM DDI 0553). It calculates with single precision only; double registers are pairs that are moved.
 
+use super::decode::Place;
 use super::insn::*;
 
 const SP: Reg = 13;
@@ -73,6 +74,8 @@ fn with_one(w: u32, d: Single, m: Single) -> Option<Insn> {
         3 => convert(Convert::ToHalf { top: upper }),
         4 => Some(Insn::FloatCompare { d, m: Some(m), signals: upper }),
         5 => only(m == 0, Insn::FloatCompare { d, m: None, signals: upper }),
+        6 => two(Float2::Round(if upper { Round::Z } else { Round::R })),
+        7 => only(!upper, Insn::Float2 { op: Float2::Round(Round::X), d, m }),
         8 => convert(Convert::FromInt { signed: upper }),
         12 | 13 => convert(Convert::ToInt { signed: bit(w, 16), zero: upper }),
         op @ (10 | 11 | 14 | 15) => {
@@ -83,6 +86,27 @@ fn with_one(w: u32, d: Single, m: Single) -> Option<Insn> {
                 if op & 4 == 0 { Convert::FromFixed { signed, bits, fraction } } else { Convert::ToFixed { signed, bits, fraction } };
             Some(Insn::Convert { what, d, m: d })
         }
+        _ => None,
+    }
+}
+
+/// FPv5: these stand behind no IT.
+pub fn unconditional(w: u32, place: Place) -> Option<Insn> {
+    if w >> 24 != 0xfe || four(w, 8) != 10 || bit(w, 4) || place.conditional {
+        return None;
+    }
+    let (d, n, m) = (register(w, 12, 22), register(w, 16, 7), register(w, 0, 5));
+    let (upper, other) = (bit(w, 7), bit(w, 6));
+    if !bit(w, 23) {
+        // EQ, VS, GE, GT
+        let condition = [0, 6, 10, 12][(w >> 20 & 3) as usize];
+        return only(!other, Insn::FloatChoose { condition, d, n, m });
+    }
+    let round = [Round::A, Round::N, Round::P, Round::M][(w >> 16 & 3) as usize];
+    match w >> 20 & 3 {
+        0 => Some(Insn::Float3 { op: if other { Float3::Minnm } else { Float3::Maxnm }, d, n, m }),
+        3 if other && w >> 18 & 3 == 2 => only(!upper, Insn::Float2 { op: Float2::Round(round), d, m }),
+        3 if other && w >> 18 & 3 == 3 => Some(Insn::Convert { what: Convert::Rounded { signed: upper, round }, d, m }),
         _ => None,
     }
 }

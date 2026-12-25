@@ -17,6 +17,9 @@ pub struct Scenario {
     /// Virtual serial terminal whose cable is replaced by a link: whatever
     /// node k sends to its terminal arrives as if node k+1's terminal sent it.
     pub chain: Option<PartId>,
+    /// Attacks are judged by this one, whatever others promise.
+    #[serde(default)]
+    pub judge: bool,
     /// Sorted by time.
     pub steps: Vec<Step>,
     pub expects: Vec<Expect>,
@@ -47,6 +50,9 @@ pub enum Action {
     /// Air around the device. A stimulus called `temperature` follows it until
     /// the first `Set`.
     Ambient { celsius: f64, over: f64 },
+    /// The program of a controller stands and no interrupt gets through. Its timers and its watchdogs go on, and any
+    /// reset ends it.
+    Hang { part: PartId },
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

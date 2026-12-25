@@ -1,0 +1,59 @@
+// A lamp for a corridor: it goes on when somebody walks past, and off three seconds after the last of them.
+use mcu/ch32v003
+use passive
+use sensor/ekmc1601
+use led/indicator
+use power/usb-c-3v3
+use world/usb-host
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    m: MotionSensor
+    m.supply -- V3
+    m.gnd -- GND
+    mcu.in(motion) -- m.out
+    mcu.out(lamp) -- r: Res(1k) -- d: Led(green) -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+    board {
+        size 40mm x 35mm
+        place usb.j edge bottom
+    }
+    limits { quantity 100 }
+}
+
+// It settles faster than it may, and the firmware waits its 30 s all the same.
+scenario walks_past for 45s {
+    at 0s set m.sensor.settles 20
+    at 0s set m.sensor.metres 5
+    at 0s set m.sensor.warmer 5
+    expect current d 0A..10uA from 1s to 34s
+    at 25s set m.sensor.walks 1
+    at 27s set m.sensor.walks 0
+    at 34s set m.sensor.walks 1
+    at 38s set m.sensor.walks 0
+    expect current d 0.5mA..5mA from 34.1s to 40s
+    expect current d 0A..10uA from 42.5s to 45s
+}
+
+scenario too_far for 40s {
+    at 0s set m.sensor.metres 6
+    at 0s set m.sensor.warmer 4
+    at 32s set m.sensor.walks 1
+    expect current d 0A..10uA from 1s to 40s
+}

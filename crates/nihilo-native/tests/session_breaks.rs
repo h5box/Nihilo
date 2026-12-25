@@ -69,6 +69,22 @@ device Breaks {
     }
 }
 scenario runs for 400ms { }
+scenario hangs for 320ms {
+    at 100ms hang mcu
+    // 200 periods of 1 ms go on, and nobody speaks.
+    expect pulses FAN 199..201 from 110ms to 310ms
+    expect volts LAMP 4.5V.. from 110ms
+    expect pc never \"n\" from 110ms
+}
+scenario bitten for 320ms {
+    at 100ms hang mcu
+    expect pc never \"n\" from 110ms to 125ms
+    expect pc \"begins\" from 125ms to 200ms
+}
+scenario dead for 100ms {
+    at 0ms set power.volts 0V
+    at 50ms hang mcu
+}
 ";
         p.overlay.insert(p.manifest.device.hardware.clone(), hardware.into());
         let d = fake::compile(&p);
@@ -140,6 +156,25 @@ fn a_program_that_hangs_leaves_its_timers_alone() {
         assert_eq!(later.matches("begins").count(), 1, "{later}");
         assert!(later.contains(&format!("n{:03}\nn{:03}\n", last(&before), last(&before) + 1)), "{later}");
     }
+}
+
+/// The same as a scenario says it.
+#[test]
+fn a_scenario_lets_a_program_hang() {
+    for (guarded, name) in [(false, "hangs"), (true, "bitten")] {
+        let (d, image) = made(guarded);
+        let r = fake::run(image, d, name);
+        assert!(r.checks.len() >= 2 && r.checks.iter().all(|c| c.passed), "{name}: {:#?}", r.checks);
+    }
+    // With a watchdog it does not stay silent, and without one it does not begin again.
+    for (guarded, name) in [(true, "hangs"), (false, "bitten")] {
+        let (d, image) = made(guarded);
+        assert!(!fake::run(image, d, name).passed);
+    }
+    let (d, image) = made(false);
+    let r = fake::run(image, d, "dead");
+    let faults: Vec<_> = r.nodes[0].log.iter().filter(|l| l.fault).map(|l| (l.part.as_str(), l.text.as_str())).collect();
+    assert_eq!(faults, [("mcu", "the scenario lets its program hang, but it has no supply at this moment")]);
 }
 
 #[test]

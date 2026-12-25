@@ -91,6 +91,26 @@ impl Watch<'_> {
         (self.progress)(what.as_ref());
     }
 
+    /// Says `what` goes on now, and as long as it does every few seconds for how long already, with what
+    /// `far` says of how far it is.
+    pub fn during<R: Send>(&mut self, what: &str, f: impl Fn() -> R + Sync, far: impl FnMut() -> String) -> Result<R, Diags> {
+        self.during_within(what, f, far, PATIENCE)
+    }
+
+    fn during_within<R: Send>(
+        &mut self,
+        what: &str,
+        f: impl Fn() -> R + Sync,
+        mut far: impl FnMut() -> String,
+        patience: Duration,
+    ) -> Result<R, Diags> {
+        self.say(what);
+        let started = Instant::now();
+        let meanwhile = || Some(format!("{what}: {:.0} s so far{}", started.elapsed().as_secs_f64(), far()));
+        let mut done = self.each_meanwhile(&[()], |()| f(), |_, _| None, patience, meanwhile)?;
+        Ok(done.remove(0))
+    }
+
     /// Applies `f` to all jobs, as many at a time as there are processors. The
     /// results come in the order of the jobs. `news` hears of each as it is done,
     /// and how many are.
@@ -311,6 +331,20 @@ mod tests {
         assert_eq!(after(60, 60, 100, 1).unwrap(), "40 s");
         // Nobody needs to know that it is over soon, or over.
         assert_eq!((after(60, 99, 100, 1), after(60, 100, 100, 1), after(0, 0, 0, 0)), (None, None, None));
+    }
+
+    #[test]
+    fn what_goes_on_is_told_again_and_again() {
+        let mut said = Vec::new();
+        let mut progress = |s: &str| said.push(s.to_string());
+        let mut w = Watch { progress: &mut progress, cancel: &AtomicBool::new(false) };
+        let slow = || {
+            thread::sleep(Duration::from_millis(200));
+            7
+        };
+        assert_eq!(w.during_within("cooking", slow, || ", 3 pots".into(), Duration::from_millis(20)).unwrap(), 7);
+        assert!(said.len() > 2, "{said:?}");
+        assert_eq!((said[0].as_str(), said[1].as_str()), ("cooking", "cooking: 0 s so far, 3 pots"));
     }
 
     #[test]

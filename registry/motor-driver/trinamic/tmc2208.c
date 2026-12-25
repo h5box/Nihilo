@@ -1,6 +1,5 @@
 /* Trinamic TMC2208, datasheet revision 1.02. */
 #include "nh_model.h"
-#define RON 0.285
 #define PULLED_DOWN PIN_MS1, PIN_MS2, PIN_DIR
 #define VERSION 0x20u
 #define MICROSTEPS                                                                                                     \

@@ -162,7 +162,7 @@ fn facts(s: &Scene) -> Facts {
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
     let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
-    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d), supply, hottest, tightest, promises, attacks, test }
+    Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d, s.size_mm), supply, hottest, tightest, promises, attacks, test }
 }
 
 /// The part of which `much` says most; the first of several.
@@ -182,10 +182,10 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
     }
 }
 
-fn size(d: &Design) -> SizeFact {
+fn size(d: &Design, measured: Option<[f64; 3]>) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
-    let (x, y, z) = d.size_mm();
-    SizeFact { mm: [x, y, z], limit_mm, enclosed: d.enclosure.is_some() }
+    let mm = measured.unwrap_or_else(|| d.size_mm().into());
+    SizeFact { mm, limit_mm, enclosed: d.enclosure.is_some() }
 }
 
 // ---------------------------------------------------------------------------
@@ -266,7 +266,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
 /// it lies, and never what is bought along with a part.
 fn own(d: &Design) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();
-    for (id, p) in d.delivered_parts().filter(|(id, _)| d.def(*id).class != PartClass::TestPoint) {
+    for (id, p) in d.delivered_parts().filter(|(id, _)| !d.is_bare(*id)) {
         out.extend((!d.fitted_by_factory(id)).then(|| (p.refdes.clone(), 1)));
         let along = d.def(id).accessories.iter().enumerate();
         out.extend(along.map(|(i, a)| (format!("{}-{}", p.refdes, i + 1), a.count)));
@@ -610,6 +610,10 @@ pub enum Gap<'a> {
     },
     /// Printed parts nobody has fitted together.
     Fit,
+    /// Solids that belong to the device and stand nowhere.
+    Unseen {
+        names: String,
+    },
     /// Sparks into anything but the contacts of sockets.
     Sparks,
     /// Ageing, water, falls.
@@ -659,6 +663,9 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     if let Some(p) = s.physics {
         out.extend(p.thermal.is_some().then_some(Gap::Heat));
         out.push(Gap::Emissions);
+    }
+    if !s.unseen.is_empty() {
+        out.push(Gap::Unseen { names: s.unseen.join(", ") });
     }
     out.push(Gap::Sparks);
     if d.enclosure.is_some() {
@@ -761,7 +768,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
         found,
         parts: parts(s),
         nets: d.nets.iter().map(|n| NetText { name: &n.name, kind: n.kind, volts: n.volts }).collect(),
-        model: s.layout.map(|l| model(d, l, s.enclosure, &pixels)),
+        model: s.layout.map(|l| model(d, l, s.enclosure, s.around, &pixels)),
         runs: runs(s),
         unplayed: unplayed(s),
         signals: signals(s),

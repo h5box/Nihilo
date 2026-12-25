@@ -1,7 +1,8 @@
-//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected, hal_usb_replug
+//! hal_usb_init, hal_usb_write, hal_usb_puts, hal_usb_get, hal_usb_connected, hal_usb_given_up, hal_usb_replug
 //! needs HAL_HAS_USB
 use test/talk
 use world/computer
+use world/bench-load
 device Usb {
     @chip
     harness {
@@ -9,12 +10,17 @@ device Usb {
         pc: Computer(packets: 0)
         pc.GND -- GND
         pc.usb -- mcu.usbfs(host)
+        // A wire that touches ground
+        fault: BenchLoad
+        fault.P -- pc.DP
+        fault.N -- GND
     }
 }
+// OTG_FS of the STM32F405 has to be left alone for 25 ms of its hal_usb_init(), says RM0090 34.16.2.
 // 100 ms until the computer believes in the plug, 50 ms of reset, then questions.
 scenario echoes for 700ms {
     @on
-    expect term "init\n" by 30ms
+    expect term "init\n" by 40ms
     expect term "there\n" by 250ms
     expect pc "hello" by 260ms
     at 300ms send pc "the quick brown fox jumps over the lazy dog, and then it does the same once more\n"
@@ -50,8 +56,9 @@ scenario closed for 1.2s {
 scenario alone for 400ms {
     @on
     set pc.connected 0
-    expect term "init\n" by 30ms
+    expect term "init\n" by 40ms
     expect term never "there"
+    expect term never "given up"
     expect term "time-out -2 in 20 ms\n" by 200ms
 }
 scenario replugged for 1s {
@@ -64,6 +71,16 @@ scenario replugged for 1s {
     at 900ms send pc "again"
     expect pc "again" by 950ms
 }
+// A computer that found the device, and on which no program has opened the port yet, goes to sleep: it has not given up.
+// The 2.3 s are those of a real one, examples/truth/records/asleep-disabled-revision-0.4.txt.
+scenario unheard for 5s {
+    @on
+    set pc.open 0
+    at 2.5s set pc.connected 0
+    expect term "there\n" by 250ms
+    expect term "gone\n" by 2.52s
+    expect term never "given up"
+}
 // The program pulls the plug itself. The computer believes in the next one 100 ms later.
 scenario anew for 1s {
     @on
@@ -72,4 +89,13 @@ scenario anew for 1s {
     expect term "there\n" from 450ms to 800ms
     at 900ms send pc "again"
     expect pc "again" from 900ms to 950ms
+}
+// A computer that got no answer three times leaves the device alone, also when the wire is whole again.
+scenario shorted for 5s {
+    @on
+    at 130ms set fault.shorted 1
+    at 1900ms set fault.shorted 0
+    expect term "given up\n" by 3.5s
+    expect term "there\n" by 4s
+    expect pc "hello" by 4s
 }

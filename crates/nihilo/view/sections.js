@@ -269,9 +269,10 @@ function putStage(view) {
 }
 
 function stateSwitch(view) {
-  if (stage === false || !DATA.model.items.some((i) => i.kind === "lid")) return null;
+  const has = (kind) => DATA.model.items.some((i) => i.kind === kind);
+  if (stage === false || !(has("lid") || has("solid"))) return null;
   const mode = stage?.mode ?? "closed";
-  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage?.show(m));
+  return choice("state", [["closed", "closed"], ...(has("lid") ? [["opened", "opened"]] : []), ["board", "board_only"]], mode, (m) => stage?.show(m));
 }
 
 /** A row of buttons of which one is down. */
@@ -477,6 +478,7 @@ function eventText(e, path) {
   const to = () => el("span", null, space(), e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
   if (e.do === "ambient") return [say("event_room", { value: num(`${path}.celsius`, "celsius"), time }), to()];
   if (e.do === "send") return [say("event_send", { part, text: quote(`${path}.text`) }), to()];
+  if (e.do === "hang") return [say("event_hang", { part }), to()];
   // A finger, a plug: things that are one way or the other.
   const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
   if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
@@ -833,7 +835,7 @@ function emissionsView() {
 // Attacks
 
 // From best to worst.
-const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", stuck: "warning", damaged: "bad" };
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", shifted: "warning", stuck: "warning", damaged: "bad" };
 
 /** The kinds of attacks that have a name in words, those first that need the least
  *  explanation. */
@@ -1006,7 +1008,7 @@ function gapsSection() {
     const path = `gaps.${i}`;
     const n = g.count != null && num(`${path}.count`, "count");
     const what = ["stage", "later"].includes(g.gap) ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
-    const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
+    const text = g.gap === "unseen" ? say("gap_unseen_do", { names: g.names }) : g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
       : many(g.attacked === false ? "gap_situations_only" : `gap_${g.gap}_do`, g.count, { n });
     return el("li", null, el("strong", null, what), el("p", null, text));
   };

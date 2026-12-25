@@ -1,0 +1,6 @@
+# MYOUNG drawings MY-CP-0325 A/1 and MY-CP-0007 A/0: the signs in the land patterns
+part,pad,name,kind
+CoinHolder,1,PLUS,passive
+CoinHolder,2,MINUS,passive
+CoinHolderFlat,1,PLUS,passive
+CoinHolderFlat,2,MINUS,passive

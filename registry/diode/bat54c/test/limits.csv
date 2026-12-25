@@ -1,0 +1,11 @@
+# Zhuhai Hongjiacheng, BAT54 to BAT54S, Rev 2.0
+part,what,pin,low,high,page
+Bat54c,amps,,,200mA,1
+Bat54c,peak-amps,,,600mA,1
+Bat54c,volts,,,30V,1
+Bat54c,watts,,,200mW,1
+Bat54c,theta-ja,,,500C/W,1
+Bat54c,junction,,,125C,1
+Bat54c,ambient,,,,-
+Bat54c,esd-contact,,,,-
+Bat54c,esd-hbm,,,,-

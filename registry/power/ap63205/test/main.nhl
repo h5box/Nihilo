@@ -17,7 +17,6 @@ device Ap63205Test {
     u.GND -- GND
     u.SW -- SW
     u.BST -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.FB -- VOUT
     MAIN -- cin: Cap(10uF, volts: 50V) -- GND
     VOUT -- c1: Cap(22uF, volts: 25V) -- GND

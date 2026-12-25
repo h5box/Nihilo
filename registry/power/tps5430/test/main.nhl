@@ -19,7 +19,6 @@ device Tps5430Test {
     u.EP -- GND
     u.PH -- SW
     u.BOOT -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.VSENSE -- FB
     MAIN -- cin: Cap(10uF, volts: 50V) -- GND
     VOUT -- c1: Cap(100nF) -- GND

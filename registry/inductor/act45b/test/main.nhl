@@ -1,0 +1,30 @@
+// There and back through 100 ohm: each wire has 1 ohm at the most.
+use inductor/act45b
+use passive
+use world/bench-supply
+
+device Wires {
+    net CANH 5V
+    net OUT
+    net BACK
+    net GND ground
+    l: Act45b
+    CANH -- l.A1
+    l.A2 -- OUT
+    OUT -- r1: PowerRes(100) -- BACK
+    BACK -- l.B2
+    l.B1 -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- CANH
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario there-and-back for 10ms {
+    set supply.volts 5V
+    // 5 V over 102 ohm are 49 mA, and 49 mV in each wire.
+    expect volts OUT 4.94V..4.96V from 1ms
+    expect volts BACK 45mV..53mV from 1ms
+}

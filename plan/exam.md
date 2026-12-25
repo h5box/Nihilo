@@ -74,6 +74,7 @@ right ones pass `check` and `sim`. 32 of the 47 messages lead to the cause, 12 h
 | a capacitor of a charge pump, or of the driver of an upper transistor, goes to ground instead of to its other pin | `need decoupling CP to CN 100nF` has been a word of the language since the fifth train, and **not one of 396 packages says it**; the model makes the upper supply without looking at the capacitor | packages with such pins: `parts-motion` (drv8301, drv8323, drv8701, half-bridge, h-bridge, stepper, three-phase, tmc2240, tmc5160, trinamic), `parts-power` (every converter with BST, BOOT or VBST, tps60403, the bq769x0); a test in `crates/nihilo/tests/packages.rs` that a part with such pins says it: `parts-base` |
 | a clamp whose stand-off voltage lies below the full supply | the package has the 14 V only in a sentence, as a number the highest breakdown alone | `working 14V` as a rating of every clamp, and a rule in `check` that compares it with the highest voltage of the net: `parts-base` |
 | two sources feed one net, one of them through a diode | C016 does not count it | `parts-base` |
+| a motor of 16 A on a connector for 3 A | nobody judged the current of a contact in `sim`; it says P012 now, as `fab` does | done, `power-physics` |
 | **an encoder stops answering, the firmware waits for it for ever and feeds the watchdog meanwhile, and the motor goes on with its last command** | the attacks on a bus owe nothing while they last (`During::Nothing` in `redteam/lists.rs`): "recovered by itself" is all one reads. The dangerous one of the five | `power-physics`: while a bus is held, whatever `safety`, `limits` or the scenario says about something that moves or heats still has to hold, or the finding says for how long the motor went on blindly |
 | a pair of RS-485 that nothing holds at rest | the model says so in a remark, but a remark is no finding | J036 of `parts-base` is on its branch |
 
@@ -101,3 +102,28 @@ C025 three (`parts-base` for the C, `runtime` for S006, `machine` for J007); a d
 more" (`runtime`: the remarks about the part of the broken promise and its neighbours come first).
 
 The exam is repeated with a program of the last trains.
+
+## The third exam: buses, pins and firmware
+
+25 December, program of the seventh train (7de018d4). `stm32-comms` built 30 small devices with one mistake each and 8 without, and read the answers itself; nobody else
+has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 are only mentioned beside a green result, 14 are missed. None of the 8 right ones is refused.**
+
+| what gets through | why it matters | whose |
+|---|---|---|
+| a CAN bus without any 120 ohm; one with three | works on the table, not in the machine | a rule that counts the ends of a bus: `parts-base`, for cables between units `machine` |
+| the text of a flash read in SPI mode 1 | eight models take a word without looking at its mode (W25Q, MCP2515, MCP2518FD, ADS1220, ADS1256, ADS131M04, DAC8552, MAX7219) | `stm32-comms` |
+| two parts drive MISO at once | the bus reads nonsense, and both outputs heat | `parts-base`, who drives a net: `reader-sim` |
+| the driver of an RS-485 pair is never released | nobody else can speak | `runtime` |
+| DE of an RS-485 driver without a resistor | the bus is jammed while the chip is in reset | `parts-base` |
+| TX of a serial line stays open for 200 ms after reset, into a level shifter | the far end receives rubbish | `parts-base` |
+| a sensor whose supply is off lives on through the pull-ups of I2C | hangs the bus, is damaged in the long run | `runtime` |
+| firmware turns the pin of the debugger into an output | the second programming fails | the chips: `cortex`, `stm32-comms`, `esp32` |
+| an EEPROM is written every 10 ms | worn out within hours | `parts-signal` |
+| firmware waits for ever for a sensor that says nothing | the device is dead with a green light | a bus that falls silent, `power-physics` |
+| `millis() >= next` | stands still after 49 days | `esp32`, `runtime` |
+| a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed | `power-physics` |
+| a GPS receiver at the wrong baud rate | nothing comes, nothing is said | `runtime` |
+
+Beside them: a CAN controller behind a transceiver that sleeps loses the bus after 256 errors and comes back by itself 3 ms later, as a real one does, but `sim` does not say
+so, and firmware that asks every 100 ms never learns of it (`stm32-comms`; the first reading, that the simulator calls such frames sent, was wrong); C013 does not count
+capacitors that are drawn (330 pF at each wire with 4.7 kohm pass, `parts-base`); and the documented way to share an SPI bus is refused with C007 (`stm32-comms`).

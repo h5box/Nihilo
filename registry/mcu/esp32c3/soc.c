@@ -19,12 +19,15 @@ enum {
     U_LEDC,
     U_SPI,
     U_TWAI,
+    U_DMA,
+    U_I2S,
     U_RMT,
     U_SPI1,
     U_SPI0,
     U_ADC,
     U_ANALOG,
     U_EFUSE,
+    U_SYSCON,
     U_SYSTEM,
     UNITS,
 };
@@ -32,6 +35,14 @@ enum {
 static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
+static bool resets_rtc(uint32_t cause);
+
+static uint32_t assemble(const uint8_t *from, int bytes) {
+    uint32_t v = 0;
+    for (int i = 0; i < bytes; i++)
+        v |= (uint32_t)from[i] << (8 * i);
+    return v;
+}
 
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
@@ -43,9 +54,12 @@ static void watchdogs_silence(chip *c);
 #include "soc/ledc.c"
 #include "soc/spi.c"
 #include "soc/twai.c"
+#include "soc/dma.c"
+#include "soc/i2s.c"
 #include "soc/rmt.c"
 #include "soc/flash.c"
 #include "soc/adc.c"
+#include "soc/sleep.c"
 #include "soc/power.c"
 /* clang-format on */
 
@@ -134,6 +148,12 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_RMT:
         rmt_due(p, c);
         break;
+    case WAIT_SPI2:
+        spi_due(c);
+        break;
+    case WAIT_LINES:
+        lines_due(p, c);
+        break;
     case WAIT_SPI1:
         spi1_due(p, c);
         break;
@@ -148,6 +168,12 @@ static void happens(nh_part *p, chip *c, int what) {
         break;
     case WAIT_USB:
         usb_due(c);
+        break;
+    case WAIT_RTC_TIMER:
+        rtc_timer_due(c);
+        break;
+    case WAIT_RISE:
+        sleep_ends(p, c);
         break;
     case WAIT_START:
         start_due(p, c);
@@ -174,12 +200,15 @@ static const unit units[UNITS] = {
     [U_LEDC] = UNIT(0x60019000, ledc_regs, ledc.r, BIT(11), "the LEDC"),
     [U_SPI] = UNIT(0x60024000, spi_regs, spi.r, BIT(6), "SPI2"),
     [U_TWAI] = UNIT(0x6002b000, twai_regs, twai.r, BIT(19), "the CAN controller"),
+    [U_DMA] = UNIT(0x6003f000, dma_regs, dma.r, SECOND | BIT(6), "GDMA"),
+    [U_I2S] = UNIT(0x6002d000, i2s_regs, i2s.r, BIT(21), "I2S"),
     [U_RMT] = UNIT(0x60016000, rmt_regs, rmt.r, BIT(9), "the RMT"),
     [U_SPI0] = UNIT(0x60003000, fill_regs, spi0, 0, "SPI0"),
     [U_SPI1] = UNIT(0x60002000, flash_regs, spi1, 0, "SPI1"),
     [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
     [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
     [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
+    [U_SYSCON] = UNIT(0x60026000, syscon_regs, syscon, 0, "SYSCON"),
     [U_SYSTEM] = UNIT(0x600c0000, system_regs, system, 0, "SYSTEM"),
 };
 /* clang-format on */
@@ -239,6 +268,12 @@ static void unit_reset(nh_part *p, chip *c, int n) {
     case U_TWAI:
         twai_reset(p, c);
         break;
+    case U_DMA:
+        dma_reset(c);
+        break;
+    case U_I2S:
+        i2s_reset(p, c);
+        break;
     case U_SPI:
         spi_reset(p, c);
         break;
@@ -250,6 +285,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         break;
     case U_ANALOG:
         memset(c->sar, 0, sizeof c->sar);
+        memset(c->regulators, 0, sizeof c->regulators);
+        memset(c->pll, 0, sizeof c->pll);
         break;
     case U_EFUSE:
         efuse_init(c);
@@ -258,9 +295,10 @@ static void unit_reset(nh_part *p, chip *c, int n) {
 }
 
 /* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
- * leaves the USB port as it is, or the computer would lose it. */
+ * leaves the USB port as it is, or the computer would lose it, and so did one by software on a real chip. */
 static void units_reset(nh_part *p, chip *c) {
-    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART ? BIT(U_USB) : 0);
+    bool all = resets_rtc(c->cause);
+    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (all ? 0 : BIT(U_USB));
     for (int n = 0; n < 2; n++)
         uart_cut(p, c, n);
     memset(c->uarts, 0, sizeof c->uarts);
@@ -275,9 +313,9 @@ static void units_reset(nh_part *p, chip *c) {
 }
 
 static void system_wrote(nh_part *p, chip *c, uint32_t at, uint32_t old, uint32_t value) {
-    if (at == SYS_RST_EN0)
+    if (at == SYS_RST_EN0 || at == SYS_RST_EN1)
         for (int n = 0; n < UNITS; n++)
-            if (units[n].enable & value & ~old)
+            if (!(units[n].enable & SECOND) == (at == SYS_RST_EN0) && units[n].enable & ~SECOND & value & ~old)
                 unit_reset(p, c, n);
     if (at - SYS_FROM_CPU < 4)
         source(c, 50 + (int)(at - SYS_FROM_CPU), value);
@@ -290,7 +328,7 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
     case U_GPIO:
         return gpio_reads(c, at);
     case U_SYSTIMER:
-        return c->systimer.r[ST_RAW] & c->systimer.r[ST_ENA];
+        return systimer_reads(c, at);
     case U_UART0:
     case U_UART1:
         return uart_reads(p, c, n - U_UART0, at);
@@ -302,6 +340,10 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
         return ledc_reads(c, at);
     case U_TWAI:
         return twai_reads(c, at);
+    case U_DMA:
+        return dma_reads(c, at);
+    case U_I2S:
+        return i2s_reads(c);
     case U_SPI:
         return c->spi.r[SPI_RAW] & c->spi.r[SPI_ENA];
     case U_ADC:
@@ -332,7 +374,7 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         mux_wrote(p, c, at, value);
         break;
     case U_RTC:
-        rtc_wrote(c, at, old, value);
+        rtc_wrote(p, c, at, old, value);
         break;
     case U_TIMG0:
     case U_TIMG1:
@@ -351,6 +393,12 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         break;
     case U_TWAI:
         twai_wrote(p, c, at, old, value);
+        break;
+    case U_DMA:
+        dma_wrote(p, c, at, value);
+        break;
+    case U_I2S:
+        i2s_wrote(p, c, at, old, value);
         break;
     case U_SPI:
         spi_wrote(p, c, at, old, value);
@@ -380,10 +428,12 @@ static int unit_of(nh_part *p, chip *c, uint32_t addr, int bytes) {
         const unit *u = &units[n];
         if (addr >> 11 != u->base >> 11) /* no unit here has more than 2 KiB of registers */
             continue;
-        if (u->enable & ~c->system[SYS_CLK_EN0])
-            nh_fault(p, "%s is used while its clock is off (SYSTEM_PERIP_CLK_EN0_REG)", u->name);
-        else if (u->enable & c->system[SYS_RST_EN0])
-            nh_fault(p, "%s is used while it is held in reset (SYSTEM_PERIP_RST_EN0_REG)", u->name);
+        int second = u->enable & SECOND ? 1 : 0;
+        uint32_t bit = u->enable & ~SECOND;
+        if (bit & ~c->system[SYS_CLK_EN0 + second])
+            nh_fault(p, "%s is used while its clock is off (SYSTEM_PERIP_CLK_EN%d_REG)", u->name, second);
+        else if (bit & c->system[SYS_RST_EN0 + second])
+            nh_fault(p, "%s is used while it is held in reset (SYSTEM_PERIP_RST_EN%d_REG)", u->name, second);
         else if (bytes != 4)
             nh_fault(p, "%s is modelled for accesses of whole words only", u->name);
         else
@@ -441,13 +491,6 @@ static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int b
 
 /* ------------------------------------------------------------------ buses */
 
-static uint32_t assemble(const uint8_t *from, int bytes) {
-    uint32_t v = 0;
-    for (int i = 0; i < bytes; i++)
-        v |= (uint32_t)from[i] << (8 * i);
-    return v;
-}
-
 /* The memory at an address, or NULL. */
 static uint8_t *memory(chip *c, uint32_t addr, int bytes) {
     if (addr - RAM_DATA <= (uint32_t)(RAM_BYTES - bytes))
@@ -466,11 +509,10 @@ static void check_bus(nh_part *p, uint32_t addr, int bytes) {
                  bytes > 1 ? "s" : "", (unsigned)addr);
 }
 
-static void nowhere(nh_part *p, chip *c, uint32_t addr, uint32_t cause) {
+/* It is a mistake of the program. The chip goes on without a word: a real one raised no exception, read 0 and lost what
+ * was written (examples/truth/records/crash-revision-0.4.txt). */
+static void nowhere(nh_part *p, uint32_t addr) {
     nh_fault(p, "there is nothing at the address 0x%08x", (unsigned)addr);
-    c->bus_error = cause + 1;
-    c->bad_address = addr;
-    wait_for(c, WAIT_CORE, c->now);
 }
 
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
@@ -487,7 +529,7 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
             nh_flash_load(p, FLASH_CODE + at, there, (uint32_t)bytes);
         return assemble(there, bytes);
     }
-    nowhere(p, c, addr, 5);
+    nowhere(p, addr);
     return 0;
 }
 
@@ -499,7 +541,7 @@ static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int by
     check_bus(p, addr, bytes);
     uint8_t *to = memory(c, addr, bytes);
     if (!to)
-        nowhere(p, c, addr, 7);
+        nowhere(p, addr);
     for (int i = 0; to && i < bytes; i++)
         to[i] = value >> (8 * i) & 0xff;
 }
@@ -573,8 +615,9 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     if (index != STIM_SLOW_CLOCK)
         return;
     begin(p, c);
-    c->slow_tick = (nh_time)((double)NH_S / value + 0.5);
+    rtc_clock(c, (nh_time)((double)NH_S / value + 0.5));
     watchdogs_plan(c);
+    rtc_alarm_plan(c);
     settle(p, c);
 }
 
@@ -585,6 +628,8 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
         usb_heard(p, c, m);
     else if (port == CAN_PORT)
         twai_heard(p, c, m);
+    else if (port == I2S_PORT)
+        i2s_heard(p, c, m);
     else if (port >= UART_PORT)
         uart_heard(c, port - UART_PORT, m);
     else
@@ -599,6 +644,8 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
     begin(p, c);
     if (port == CAN_PORT)
         twai_sent(p, c, m, good);
+    else if (port == I2S_PORT)
+        i2s_sent(p, c);
     else if (port >= UART_PORT)
         uart_sent(p, c, port - UART_PORT, m);
     else

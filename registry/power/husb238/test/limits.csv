@@ -17,3 +17,6 @@ Husb238,theta-ja,,,75C/W,7
 Husb238,junction,,-40C,125C,5
 Husb238,ambient,,-40C,85C,5
 Husb238,esd-hbm,,,6kV,7
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Husb238,max,GATE,,10mA,6
+# "maximum input current" of the open-drain GATE in the specification table

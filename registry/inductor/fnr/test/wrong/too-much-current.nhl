@@ -1,0 +1,24 @@
+// S003
+// The small one of 10 uH bears 1.5 A for long; here are 1.65 A.
+use inductor/fnr
+use world/bench-supply
+use world/bench-load
+
+device Chokes {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- l: ShieldedInductor(10uH, amps: 1.5A) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario heavy for 100ms {
+    at 0s set supply.volts 5V
+    at 0s set load.amps 1.65A
+}

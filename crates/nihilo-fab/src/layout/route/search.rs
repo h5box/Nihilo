@@ -13,6 +13,8 @@ const START: usize = 9;
 const STATES: usize = 9;
 /// A pressure under which nobody shares a place.
 pub const HARD: u32 = 1 << 20;
+/// So many nodes are looked at for a pocket around an end.
+const POCKET: usize = 10_000;
 /// What the bends of most ways cost together.
 const BENDS: u32 = 60;
 
@@ -113,6 +115,8 @@ pub struct Search {
     starts: Vec<u32>,
     goals: Vec<u32>,
     near: Vec<u32>,
+    /// The round in which a node was reached, times two, and one more if from the target.
+    pocket: Vec<u64>,
     /// The round in which it was found, and the least way to the target.
     ahead: Vec<u64>,
     round: u32,
@@ -176,6 +180,7 @@ impl Search {
             starts: vec![0; n],
             goals: vec![0; n],
             near: vec![0; n],
+            pocket: vec![0; n],
             ahead: vec![0; n],
             round: 0,
             heap: BinaryHeap::new(),
@@ -188,6 +193,9 @@ impl Search {
     /// A cheap way and its price. Every node remembers only the best way to it,
     /// so bends are not always counted right.
     pub fn quick(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
+        if e.pressure >= HARD && e.to_plane.is_none() && self.is_enclosed(&Walk::new(r, extra, prices, e)) {
+            return None;
+        }
         self.spaced(r, e, |search, e| search.any(r, extra, prices, e))
     }
 
@@ -207,6 +215,40 @@ impl Search {
                 None => return Some(found),
             }
         }
+    }
+
+    /// Whether one of the two ends lies in a small pocket without a way out. A search would look at the
+    /// whole board before it knew.
+    fn is_enclosed(&mut self, w: &Walk<false>) -> bool {
+        self.begin(w);
+        let sides = [2 * u64::from(self.round), 2 * u64::from(self.round) + 1];
+        let mut open = [w.errand.from, w.errand.to].map(|ends| ends.iter().map(|end| end.node as usize).collect::<Vec<_>>());
+        for (nodes, side) in open.iter().zip(sides) {
+            nodes.iter().for_each(|node| self.pocket[*node] = side);
+        }
+        // By turns, so that the smaller pocket ends the search.
+        for _ in 0..POCKET {
+            for i in 0..2 {
+                let Some(node) = open[i].pop() else { return true };
+                self.effort += 1;
+                let along = (0..DIRECTIONS).filter_map(|d| {
+                    let next = node.wrapping_add_signed(w.step[d]);
+                    (next < w.nodes).then(|| (next, w.others(0, node, next, d).is_some()))
+                });
+                let through = w.other_layers(node).filter(|_| w.drop(node).is_some()).map(|k| (k, w.free(w.thin(k))));
+                for (next, free) in along.chain(through) {
+                    // The end itself may lie where nothing else may.
+                    if self.pocket[next] == sides[1 - i] {
+                        return false;
+                    }
+                    if free && self.pocket[next] != sides[i] {
+                        self.pocket[next] = sides[i];
+                        open[i].push(next);
+                    }
+                }
+            }
+        }
+        false
     }
 
     fn any(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
@@ -240,7 +282,7 @@ impl Search {
                     price += w.drop(a)? + w.via();
                 }
                 let through = nodes.get(i + 2).is_some_and(|c| r.direction(b, *c as usize).is_none());
-                if !through && !w.free(r.tracks[0][b].owner) {
+                if !through && !w.free(w.thin(b)) {
                     return None;
                 }
                 path.wide.push(false);
@@ -324,13 +366,13 @@ impl Search {
             }
             let before = node.wrapping_add_signed(-w.step[d]);
             if before < w.nodes
-                && w.free(w.raster.tracks[0][before].owner)
+                && w.free(w.thin(before))
                 && let Some((step, _)) = w.step(before, node, d, near)
             {
                 self.offer_before(w, before, price + step);
             }
         }
-        if w.free(w.raster.tracks[0][node].owner)
+        if w.free(w.thin(node))
             && let Some(drop) = w.drop(node)
         {
             for other in w.other_layers(node) {
@@ -398,7 +440,7 @@ impl Search {
             self.spread(w, labels, (node, came), price);
             if let Some(p) = w.errand.to_plane
                 && came != DROP
-                && w.landing(node).is_some_and(|k| w.free(w.raster.tracks[0][k].owner))
+                && w.landing(node).is_some_and(|k| w.free(w.thin(k)))
                 && let Some(drop) = w.drop(node)
                 && plane.is_none_or(|(best, _)| price + drop + p < best)
             {
@@ -428,7 +470,7 @@ impl Search {
             && came != DROP
             && let Some(drop) = w.drop(node)
         {
-            for other in w.other_layers(node).filter(|other| w.free(w.raster.tracks[0][*other].owner)) {
+            for other in w.other_layers(node).filter(|other| w.free(w.thin(*other))) {
                 self.offer(w, labels, (other, DROP), (node, came), price + drop + w.via(), false);
             }
         }
@@ -476,6 +518,8 @@ struct Walk<'a, const EXACT: bool> {
     extra: &'a [u16],
     prices: &'a Prices,
     errand: &'a Errand<'a>,
+    /// Of the net.
+    level: usize,
     target: Target,
     /// From a node to the next one in each direction, and to the cell that a
     /// diagonal step crosses.
@@ -497,6 +541,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
             extra,
             prices,
             errand,
+            level: raster.level(errand.owner),
             target,
             step: raster.steps(),
             cell: [0, 0, 0, -1, 0, -nx - 1, 0, -nx],
@@ -532,6 +577,11 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
         known[node] as u32
     }
 
+    /// Who owns a node as a thin track sees it.
+    fn thin(&self, node: usize) -> u16 {
+        self.raster.tracks[2 * self.level][node].owner
+    }
+
     fn free(&self, owner: u16) -> bool {
         owner == FREE || owner == self.errand.owner
     }
@@ -552,7 +602,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     /// What tracks of a class find on a step: the number of others in their way,
     /// `None` where the board itself is.
     fn others(&self, class: usize, node: usize, next: usize, d: usize) -> Option<u32> {
-        let spots = &self.raster.tracks[class];
+        let spots = &self.raster.tracks[2 * self.level + class];
         let mut busy = spots[next].busy;
         if !self.free(spots[next].owner) {
             return None;
@@ -608,7 +658,7 @@ impl<'a, const EXACT: bool> Walk<'a, EXACT> {
     fn drop(&self, node: usize) -> Option<u32> {
         let (e, r) = (self.errand, self.raster);
         let k = node % self.side;
-        let v = r.vias[k];
+        let v = r.vias[self.level][k];
         let hard = v.busy > 0 && e.pressure >= HARD;
         if !self.free(v.owner) || hard || e.vias.iter().any(|other| r.too_close(*other as usize, k)) {
             return None;
@@ -717,8 +767,9 @@ mod tests {
             first: [0.0; 2],
             half: [0.1, 0.2, 0.3],
             via_apart: 0.45,
-            tracks: [vec![Spot::default(); layers * nx * ny], vec![Spot::default(); layers * nx * ny]],
-            vias: vec![ViaSpot::default(); nx * ny],
+            levels: Vec::new(),
+            tracks: vec![vec![Spot::default(); layers * nx * ny]; 2],
+            vias: vec![vec![ViaSpot::default(); nx * ny]],
         };
         for _ in 0..9 * layers {
             let (x, y, w, h) = (rng.below(nx), rng.below(ny), 1 + rng.below(9), 1 + rng.below(5));
@@ -735,7 +786,7 @@ mod tests {
                             _ => (s.busy, s.cell_busy) = (s.busy + 1, s.cell_busy + 1),
                         }
                     }
-                    let v = &mut r.vias[k % (nx * ny)];
+                    let v = &mut r.vias[0][k % (nx * ny)];
                     if what == 0 { v.owner = CLOSED } else { v.busy += (what == 3) as u16 }
                 }
             }
@@ -794,14 +845,50 @@ mod tests {
             }
             let k = node % r.side();
             let apart = e.vias.iter().all(|v| !r.too_close(*v as usize, k));
-            if came != DROP && apart && mine(r.vias[k].owner) {
+            if came != DROP && apart && mine(r.vias[0][k].owner) {
                 let there: u32 = r.column(k).map(|k| u32::from(extra[k])).sum();
-                let price = price + p.via[usize::from(e.supply)] + u32::from(r.vias[k].busy) * e.pressure + there;
+                let price = price + p.via[usize::from(e.supply)] + u32::from(r.vias[0][k].busy) * e.pressure + there;
                 let others = r.column(k).filter(|o| *o != node && !r.shut[*o / r.side()] && mine(r.tracks[0][*o].owner));
                 open.extend(others.map(|other| (price, other, DROP)));
             }
         }
         None
+    }
+
+    /// Whoever is said to be enclosed finds no way, however long the search takes.
+    #[test]
+    fn who_is_enclosed_has_no_way() {
+        let mut rng = Random(9);
+        let prices = Prices { step: [[[10, 14]; MOST_LAYERS]; 2], via: [60, 90], bend: [8, 40], thin: [30, 300], tight: 20 };
+        let mut seen = [0; 2];
+        for round in 0..2000 {
+            let r = random(&mut rng, [2, 2, 4, 3][round % 4]);
+            let extra = vec![0; r.nodes()];
+            let open: Vec<u32> = (0..r.nodes() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
+            let mut end = || [End { node: open[rng.below(open.len())], ways: 0xff }];
+            let (from, to) = (end(), end());
+            if from[0].node == to[0].node {
+                continue;
+            }
+            let e = Errand {
+                owner: ME,
+                supply: false,
+                from: &from,
+                to: &to,
+                aim: 1,
+                to_plane: None,
+                near_pads: &[],
+                vias: &[],
+                pressure: HARD,
+                limit: u32::MAX,
+            };
+            let mut search = Search::new(&r, u64::MAX);
+            let enclosed = search.is_enclosed(&Walk::new(&r, &extra, &prices, &e));
+            let found = search.any(&r, &extra, &prices, &e).filter(|(_, price)| *price < HARD);
+            assert!(!enclosed || found.is_none(), "round {round}");
+            seen[usize::from(enclosed)] += 1;
+        }
+        assert!(seen.iter().all(|n| *n > 40), "{seen:?}");
     }
 
     #[test]

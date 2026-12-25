@@ -29,6 +29,14 @@ device Test {
     // It reads a high level only 0.1 V below its supply.
     V3 -- rsda: Res(2.2k) -- t.SDA
     V3 -- rscl: Res(2.2k) -- t.SCL
+    // The one with the narrow view answers at the same address, so nobody asks it here: test/bench does.
+    narrow: Mlx90614Bcc
+    narrow.VDD -- V3
+    narrow.VSS -- GND
+    V3 -- rsda2: Res(2.2k) -- narrow.SDA
+    V3 -- rscl2: Res(2.2k) -- narrow.SCL
+    narrow.SDA -- asda: TestPoint
+    narrow.SCL -- ascl: TestPoint
 
     j: Header4
     j.P1 -- GND
@@ -44,7 +52,7 @@ device Test {
         term.RX -- j.P2
     }
     board {
-        size 50mm x 35mm
+        size 60mm x 40mm
         place usb.j edge bottom
         place j edge right
         place t away usb.ldo 12mm

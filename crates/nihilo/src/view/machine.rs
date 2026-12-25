@@ -31,9 +31,10 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         let result = json!({ "page": "build/view.html", "package": true });
         return Ok(Outcome { text: "build/view.html shows the package in build/fab\n".into(), result, ..Outcome::default() });
     }
-    let (c, mut diags) = checked_machine(project, false)?;
+    let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
+    let doubts = crate::whole::doubts(&out.diags);
     let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
         // An old page would be taken for new.
         let file = project.root.join("build/view.html");
@@ -44,14 +45,14 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         return Ok(out);
     };
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().collect();
-    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Fast, false, ctx)? {
+    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Some(Fidelity::Fast), false, ctx)? {
         Ok(ran) => ran,
         Err(diags) => {
             out.diags.extend(diags);
             return Ok(out);
         }
     };
-    write(page(m, &ran, false).as_bytes())?;
+    write(page(m, &ran, &doubts, false).as_bytes())?;
     out.diags.extend(ran.diags);
     out.text = "build/view.html shows a draft: nothing is verified before `nihilo fab` has made a package\n".into();
     out.result = json!({ "page": "build/view.html", "package": false });
@@ -64,7 +65,8 @@ fn both(en: &str, zh: &str) -> String {
 }
 
 /// The page as one file that needs nothing else.
-pub fn page(m: &Machine, ran: &Together, package: bool) -> String {
+/// `doubts`: stops that nobody has proved.
+pub fn page(m: &Machine, ran: &Together, doubts: &[String], package: bool) -> String {
     let script = format!("{PLAYER}{START}");
     let hash = base64::encode(&Sha256::digest(&script));
     // Nothing is fetched, and nothing runs but what is written here.
@@ -73,6 +75,12 @@ pub fn page(m: &Machine, ran: &Together, package: bool) -> String {
     );
     let mut films: Vec<&Film> = Vec::new();
     let mut body = String::new();
+    if !doubts.is_empty() {
+        let title = both("A stop is not proved", "有停机未被证明");
+        let _ = writeln!(body, "<section>\n<h2>{title}</h2>\n<ul class=\"bad\">");
+        doubts.iter().for_each(|text| body.extend(["<li>", &escaped(text), "</li>\n"]));
+        body += "</ul>\n</section>\n";
+    }
     let mut player = |film, body: &mut String| {
         let _ = writeln!(body, "<div id=\"film-{}\"></div>", films.len());
         films.push(film);
@@ -134,6 +142,10 @@ fn expected(r: &SimReport, more: &Moved) -> String {
             wanted(&c.text),
             escaped(&c.measured)
         );
+    }
+    for (good, text) in &more.cut {
+        let (class, sign) = if *good { ("good", both("held", "符合")) } else { ("bad", both("broken", "不符")) };
+        let _ = writeln!(rows, "<tr><td class=\"{class}\">{sign}</td><td colspan=\"2\">{}</td></tr>", escaped(text));
     }
     for text in &more.open {
         let _ = writeln!(

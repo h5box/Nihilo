@@ -30,6 +30,10 @@ static inline uint32_t nh_piece_of_page(uint32_t at, uint32_t bytes) {
 
 /* Bytes from `at` on, counted from the start of the flash. */
 static inline void nh_flash_get(const nh_firmware *f, const nh_page *own, uint32_t at, void *to, uint32_t bytes) {
+    if (at + bytes <= f->image_size) { /* where nothing can differ, and most of what a program reads */
+        memcpy(to, f->flash + at, bytes);
+        return;
+    }
     for (uint8_t *next = to; bytes;) {
         uint32_t n = nh_piece_of_page(at, bytes);
         const nh_page *page = nh_page_with(f, own, at / NH_PAGE_BYTES + 1);

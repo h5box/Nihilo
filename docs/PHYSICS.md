@@ -42,7 +42,9 @@ layer to layer through laminate and plated holes, and leaves through the surface
   current makes it in the resistance of its channel: mean times largest current, the only two that
   a run keeps, times the resistance at the gate voltage of the run, but no more than all its heat.
   The product is no less than the mean square, so this errs to the warm side. Heat of a
-  transistor that is not driven to the end stays, and that at its edges. The report states the
+  transistor that is not driven to the end stays, and that at its edges. A chip that switches a load through transistors
+  of its own, up to 2 ohm each and without a linear regulator beside them, tells only the current of its supply: the
+  square of the largest counts, which mostly makes all of its heat grow. DRV8871 draws 1.55 times at 125 C. The report states the
   watts at the temperature found. Growth ends at 1083 C, where copper melts: a transistor that runs
   away gets a temperature that no part has.
 - **Currents** warm the copper that they pass: `t E^2` of the field that "Voltage lost in copper"
@@ -534,7 +536,9 @@ edges that take `t` from one level to the other. `A` is the difference of the ex
 runs; `t` is 2.5 times the shorter one of the slowest rise and the slowest fall (they are timed
 from 30 to 70 %), at least 2.5 ns. If none was timed it is 5 ns, and longer where the driver has to
 charge a capacitor. `n` is counted. I2C counts with twice its clock, serial lines with at least
-10 000 per second, because they send in bursts, and so do nets behind their resistors. The envelope of the spectrum, as a receiver 120 kHz wide shows it
+10 000 per second, because they send in bursts, and so do nets behind their resistors. Such a net with a
+capacitor `C` behind a resistor or a diode moves by no more than `A' / (R n C)`, with `A'` of the signal it comes from and
+`R` up to its driver: the rail of a clamp is charged once and stands still. The envelope of the spectrum, as a receiver 120 kHz wide shows it
 (effective value):
 
     U(f) = A max(n, 120 kHz) / (sqrt(2) pi f) min(1, 1/(pi f t)) w(n)

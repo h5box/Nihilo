@@ -8,7 +8,7 @@ use super::room::Block;
 use super::support::Taken;
 use super::wires::{Wiring, run};
 use nihilo_geom::Point;
-use nihilo_geom::place::{EXCESS_MM, WALL_MM};
+use nihilo_geom::place::WALL_MM;
 use nihilo_geom::plunger;
 
 /// Things that only just clash are as wrong as others.
@@ -21,6 +21,8 @@ const EXACT_MM: f64 = 0.0005;
 pub const TIGHT: f64 = 1.0;
 /// The same between two of which one disturbs the other.
 const DISTURBED: f64 = 4.0;
+/// The same where vias around the pins of a chip need the room.
+const ENCLOSED: f64 = 8.0;
 /// Two small parts in line.
 const ROW: f64 = 0.8;
 /// How far neighbours may be off a common line to be worth something.
@@ -41,6 +43,9 @@ pub const HIDDEN: f64 = 6.0;
 /// Per millimetre that something takes from the room beside a plunger. Its collar does
 /// with less, but not on all sides.
 pub const CRAMPED: f64 = 12.0;
+/// Per millimetre by which pads are closer than the volts between them allow. No track makes
+/// up for it, and the layout has an error.
+const SPARKING: f64 = 60.0;
 /// Per millimetre by which two plugs are too close at the edge of a board without a case.
 /// They may be slimmer than their package allows.
 const UNPLUGGED: f64 = 20.0;
@@ -417,6 +422,16 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if let Some(air) = pair.bodies {
             c.hard += depth(gap(&s.body, &t.body) - air);
         }
+        if pair.volts > 0.0 {
+            for (own, others) in s.live.iter().zip(&t.live) {
+                for (pad, net) in own {
+                    for (other, its) in others {
+                        let missing = self.m.volts_mm(*net, *its) - other.shifted(dx, dy).gap(pad);
+                        c.soft += if missing > ROUNDING_MM { SPARKING * (TOUCH_MM + missing) } else { 0.0 };
+                    }
+                }
+            }
+        }
         if let Some(wrong) = pair.plugs {
             let ways = s.ways.iter().map(|w| w.shifted(p.x, p.y));
             let shared = ways.flat_map(|w| t.ways.iter().map(move |v| w.shared(&v.shifted(q.x, q.y)))).fold(0.0, f64::max);
@@ -449,10 +464,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             c.hard += t.ways.iter().map(|w| depth(-self.m.board.in_the_way(&w.shifted(q.x, q.y), s, p))).sum::<f64>();
         }
         if pair.crowds[0] {
-            c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy));
+            c.soft += CRAMPED * crowded((a, p.turn), (b, t), (dx, dy), self.m.excess);
         }
         if pair.crowds[1] {
-            c.soft += CRAMPED * crowded((b, q.turn), (a, s), (-dx, -dy));
+            c.soft += CRAMPED * crowded((b, q.turn), (a, s), (-dx, -dy), self.m.excess);
         }
         if pair.plungers {
             for ((x, y), one) in &s.plungers {
@@ -467,9 +482,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         if let (Some(layer), Some(dot)) = (pair.dots[1], &t.dot) {
             c += self.marked(dot, s, layer, (-dx, -dy));
         }
-        if pair.apart > 0.0 || pair.aloof > 0.0 || pair.row {
+        if pair.apart > 0.0 || pair.aloof > 0.0 || pair.escape > 0.0 || pair.row {
             let between = gap(&s.yard, &t.yard).max(0.0);
             c.soft += self.m.tight * (pair.apart - between).max(0.0) + DISTURBED * (pair.aloof - between).max(0.0);
+            c.soft += ENCLOSED * (pair.escape - between).max(0.0);
             if pair.row && between < ROW_REACH_MM && (p.turn + q.turn) % 2 == 0 {
                 let off = dx.abs().min(dy.abs());
                 c.soft -= ROW * (1.0 - off / ROW_WIDTH_MM).max(0.0);
@@ -533,10 +549,10 @@ impl<'m, 'd> Arrangement<'m, 'd> {
 }
 
 /// How much an item takes from the room beside the plungers of another one, which is
-/// shifted.
-fn crowded((item, turn): (&Item, usize), (under, s): (&Item, &Stance), shift: Point) -> f64 {
+/// shifted. On the other side stand its pins, with `excess` around them.
+fn crowded((item, turn): (&Item, usize), (under, s): (&Item, &Stance), shift: Point, excess: f64) -> f64 {
     let (layer, height) = (under.layer, item.height(under.layer));
-    let more = if layer == item.layer { 0.0 } else { EXCESS_MM };
+    let more = if layer == item.layer { 0.0 } else { excess };
     let taken = |((x, y), p): &(Point, plunger::Plunger)| {
         let middle = (x + shift.0, y + shift.1);
         let gap = item.beside(layer, turn).iter().map(|b| b.gap_to(middle)).fold(f64::INFINITY, f64::min);

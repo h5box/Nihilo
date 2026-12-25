@@ -32,7 +32,7 @@ fn node() -> (Project, Design, Vec<Firmware>) {
 /// What the person at the jig gets to see of one board, up to the step it fails.
 fn board(p: &Project, d: &Design, f: &[Firmware], plan: &TestPlan, fault: Option<Fault>, name: &str) -> Value {
     let design = fault.map_or_else(|| d.clone(), |f| faults::damaged(d, f));
-    let stand = Stand::new(p, &design, plan.serial, f).unwrap();
+    let stand = Stand::new(p, &design, plan, f).unwrap();
     let mut bench = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
     let mut readings = Vec::new();
     let mut failed = None;

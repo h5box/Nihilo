@@ -2,8 +2,10 @@
 //! follow from the netlist alone.
 
 use crate::facts::{Facts, Role};
+use crate::power::SUPPLY_OHMS;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Thermal voltage at 25 °C.
 const VT: f64 = 0.02569;
@@ -15,13 +17,14 @@ const SHORT_AMPS: f64 = 1.0;
 pub fn check(f: &Facts, out: &mut Diags) {
     let mut loads = Loads::new();
     for (id, p) in f.d.real_parts() {
+        let too_low = clamp(f, id, out);
         for e in &p.elements {
             let net = |i: usize| match &e.nodes[i] {
                 Node::Pin(pin) => p.pins[*pin],
                 Node::Internal(_) => None,
             };
             match (e.kind, net(0), net(1)) {
-                (ElementKind::Diode, Some(a), Some(k)) => diode(f, id, e, a, k, &mut loads, out),
+                (ElementKind::Diode, Some(a), Some(k)) if !too_low => diode(f, id, e, a, k, &mut loads, out),
                 (ElementKind::Resistor, Some(a), Some(b)) => resistor(f, id, e, a, b, out),
                 (ElementKind::Capacitor, Some(a), Some(b)) => capacitor(f, id, a, b, out),
                 (ElementKind::Ldo, Some(i), Some(o)) => regulator(f, id, e, i, o, out),
@@ -34,6 +37,9 @@ pub fn check(f: &Facts, out: &mut Diags) {
                 _ => {}
             }
         }
+    }
+    for (id, _) in f.d.real_parts() {
+        limited(f, id, out);
     }
     pin_loads(f, &mut loads, out);
     together(f, loads, out);
@@ -54,6 +60,8 @@ struct Path {
     pin: Option<PinRef>,
     /// The chip whose own switch it leads through, the one next to the source.
     switch: Option<PartId>,
+    /// So many transistors have to conduct at once.
+    transistors: usize,
 }
 
 /// What a pin carries as long as it is high or low: from its own level to a supply or to ground.
@@ -106,14 +114,14 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
-        return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None }];
+        return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None, transistors: 0 }];
     }
     let mut out = Vec::new();
     for (r, pin, role) in f.digital(net) {
         let drives = role == Role::Drives || (role == Role::Sinks && !high);
         if let (true, Some(v)) = (drives, f.cell_volts(r)) {
             let ohms = pin.drive_ohms.unwrap_or(DRIVE_OHMS);
-            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), switch: None });
+            out.push(Path { volts: if high { v } else { 0.0 }, ohms, pin: Some(r), switch: None, transistors: 0 });
         }
     }
     if depth == 0 {
@@ -131,10 +139,36 @@ fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -
             _ => continue,
         };
         let switch = (w.element.kind == ElementKind::Switch).then_some(w.part);
-        let on = sources(f, w.to, high, w.part, depth - 1).into_iter();
-        out.extend(on.map(|p| Path { ohms: p.ohms + ohms, switch: p.switch.or(switch), ..p }));
+        let one = usize::from(matches!(w.element.kind, ElementKind::Nmos | ElementKind::Pmos));
+        let behind = sources(f, w.to, high, w.part, depth - 1).into_iter();
+        out.extend(behind.map(|p| Path { ohms: p.ohms + ohms, switch: p.switch.or(switch), transistors: p.transistors + one, ..p }));
     }
     out
+}
+
+/// The lowest breakdown of a clamp is a tenth above its standoff, by the usual tables (14 V and 15.6 V).
+const TO_BREAKDOWN: f64 = 1.1;
+
+/// Up to its standoff a clamp does nothing, and between that and its breakdown it may do anything.
+fn clamp(f: &Facts, id: PartId, out: &mut Diags) -> bool {
+    let Some(standoff) = f.d.def(id).ratings.standoff_volts else { return false };
+    let nets: BTreeSet<NetId> = f.d.parts[id].pins.iter().flatten().copied().collect();
+    let known = |n: NetId| match f.d.nets[n].kind {
+        NetKind::Ground => Some(0.0),
+        _ => f.d.nets[n].volts,
+    };
+    let low = nets.iter().filter_map(|n| known(*n)).fold(f64::INFINITY, f64::min);
+    // What the source says, and what may come out of the battery or the socket that feeds it.
+    let said =
+        |n: NetId| known(n).into_iter().chain(f.d.nets[n].class.peak_volts).reduce(f64::max).map(|v| (v, 1.0, f.d.nets[n].name.clone()));
+    let comes = |n: NetId| crate::power::kept_at(f, n).map(|(r, range)| (range.max, TO_BREAKDOWN, f.d.pin_path(r)));
+    let over = |x: &(f64, f64, String)| x.0 - low > standoff * x.1;
+    let Some((high, _, from)) = nets.iter().find_map(|n| said(*n).filter(over).or_else(|| comes(*n).filter(over))) else { return false };
+    let text = format!("{} is made for {} at most, and {from} has {}", f.path(id), volts(standoff), volts(high - low));
+    out.push(
+        f.about(Diag::error("C020", text), id).help("take a clamp with a standoff voltage no lower than the highest voltage of the net"),
+    );
+    true
 }
 
 /// Whether a full bridge is wired to turn one way only: an input of its own lies at ground. Which of its
@@ -196,7 +230,9 @@ fn diode<'a>(f: &Facts, id: PartId, e: &'a Element, a: NetId, k: NetId, loads: &
     {
         let d = Diag::error("C020", format!("{} carries {}, its limit is {}", f.path(id), amps(i), amps(max)));
         let ohms = up.ohms + down.ohms;
-        let d = if ohms < 2.0 * DRIVE_OHMS {
+        let d = if def.class == PartClass::Diode && ohms < 2.0 * DRIVE_OHMS {
+            d.help(format!("turn it around: {ends}"))
+        } else if ohms < 2.0 * DRIVE_OHMS {
             d.help("nothing limits the current; put a resistor in series")
         } else {
             let wanted = ohms * i / (0.5 * max);
@@ -296,7 +332,8 @@ fn floating_gate(f: &Facts, id: PartId, gate: NetId, source: NetId, out: &mut Di
 /// Whether resistors keep a net at a supply or at ground while nobody drives it.
 fn held(f: &Facts, net: NetId, depth: usize) -> bool {
     f.d.nets[net].kind != NetKind::Signal
-        || f.d.pins_on(net).any(|(_, p)| p.pull_ohms.is_some())
+        // A controller switches its own on when its firmware runs.
+        || f.d.pins_on(net).any(|(r, p)| p.pull_ohms.is_some() && f.d.def(r.part).class != PartClass::Mcu)
         || (depth > 0 && f.resistors(net).any(|(_, _, to)| held(f, to, depth - 1)))
 }
 
@@ -310,7 +347,7 @@ fn diode_current(e: &Element, v: f64, ohms: f64) -> f64 {
     let (mut lo, mut hi) = (0.0, v / r);
     for _ in 0..60 {
         let i = 0.5 * (lo + hi);
-        if n * VT * (i / is).ln_1p() + r * i > v { hi = i } else { lo = i }
+        if n * VT * (i / is).ln_1p_() + r * i > v { hi = i } else { lo = i }
     }
     lo
 }
@@ -395,12 +432,39 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     }
 }
 
+/// The largest voltage between two supplies of the device; without any, nothing is known.
+fn most_volts(f: &Facts) -> f64 {
+    let told = || f.d.nets.iter().filter_map(|n| n.volts);
+    if told().next().is_none() {
+        return f64::INFINITY;
+    }
+    told().fold(0.0, f64::max) - told().fold(0.0, f64::min)
+}
+
 /// What a resistor turns into heat as long as whatever is in series with it conducts.
 /// It may do so for moments only, and nobody knows that here.
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
+    // What is said of a net holds for everything in it, but where a part would take more than half of the highest supply
+    // for itself, the word is about another branch. A capacitor behind it lets that through for moments only, an input
+    // next to nothing.
+    let told = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
+    let is_meant = |i: f64| i * ohms <= 0.5 * most_volts(f);
+    if let Some(i) = told.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
+        if i * i * ohms > max {
+            let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
+            let text = format!("{} dissipates {most} with the {} of its net, its rating is {max}", f.path(id), amps(i));
+            out.push(f.about(Diag::warning("C022", text), id).help("use a larger package or a lower value"));
+        }
+        return;
+    }
     let ends = [a, b].map(|n| [true, false].map(|high| sources(f, n, high, id, 3)));
-    let watts = |up: &Path, down: &Path| ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi(2) * ohms;
+    // The two transistors of a half bridge never conduct at once: what the resistor below them
+    // carries is up to the motor, and nobody has said how much that is.
+    let watts = |up: &Path, down: &Path| match up.transistors + down.transistors {
+        0 | 1 => ((up.volts - down.volts).max(0.0) / (up.ohms + ohms + down.ohms)).powi_(2) * ohms,
+        _ => 0.0,
+    };
     let between = |up: &[Path], down: &[Path]| up.iter().flat_map(|u| down.iter().map(move |d| watts(u, d))).fold(0.0, f64::max);
     let most = between(&ends[0][0], &ends[1][1]).max(between(&ends[1][0], &ends[0][1]));
     if most > max {
@@ -408,6 +472,14 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
         let text = format!("{} dissipates {most} as long as what is in series with it conducts, its rating is {max}", f.path(id));
         out.push(f.about(Diag::warning("C022", text), id).help("use a larger package or a higher value, unless it is only for moments"));
     }
+}
+
+/// Whether nothing but capacitors and inputs lies behind a part at one of its ends.
+fn only_charges(f: &Facts, part: PartId, net: NetId) -> bool {
+    let n = &f.d.nets[net];
+    let mut others = f.d.pins_on(net).filter(|(r, _)| r.part != part && f.d.def(r.part).class != PartClass::TestPoint).peekable();
+    let listens = |p: &PinDef| n.class.amps.is_none() && matches!(p.kind, PinKind::Input | PinKind::Analog);
+    n.volts.is_none() && others.peek().is_some() && others.all(|(r, p)| f.d.def(r.part).class == PartClass::Capacitor || listens(p))
 }
 
 /// Between the outside world and the device it has to carry all that the device may take.
@@ -435,6 +507,94 @@ fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
     }
 }
 
+/// What hangs on the output of a regulator.
+struct Behind {
+    /// Of those that say what they draw.
+    amps: f64,
+    /// The others.
+    silent: Vec<PartId>,
+}
+
+fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
+    if let Some(amps) = f.d.nets[output].class.amps {
+        return Behind { amps, silent: Vec::new() };
+    }
+    let mut nets = vec![output];
+    let (mut amps, mut silent) = (0.0, BTreeSet::new());
+    let mut at = 0;
+    while let Some(&net) = nets.get(at) {
+        at += 1;
+        let mut more = Vec::new();
+        for w in f.ways(net).into_iter().filter(|w| w.part != id && !f.d.def(w.part).is_virtual()) {
+            let ohms = w.element.params.get("ohms").copied().unwrap_or(0.0);
+            if w.element.kind == ElementKind::Resistor && ohms > SUPPLY_OHMS {
+                // No more than if its other end lay on ground.
+                amps += f.d.nets[net].volts.or(f.d.nets[output].volts).unwrap_or(0.0) / ohms;
+            } else if w.element.kind != ElementKind::Diode || w.forward {
+                more.push(w.to);
+            }
+        }
+        for part in BTreeSet::from_iter(f.d.pins_on(net).map(|(r, _)| r.part)) {
+            let (p, def) = (&f.d.parts[part], f.d.def(part));
+            if part == id || def.is_virtual() {
+                continue;
+            }
+            // Another regulator passes on what is behind it.
+            let through: Vec<NetId> = p
+                .elements
+                .iter()
+                .filter(|e| e.kind == ElementKind::Ldo && def.class == PartClass::Regulator)
+                .filter_map(|e| match (&e.nodes[0], &e.nodes[1]) {
+                    (Node::Pin(i), Node::Pin(o)) if p.pins[*i] == Some(net) => p.pins[*o],
+                    _ => None,
+                })
+                .collect();
+            if !through.is_empty() {
+                more.extend(through);
+                continue;
+            }
+            let here = def.pins.iter().zip(&p.pins).filter(|(d, n)| d.kind == PinKind::PowerIn && **n == Some(net));
+            let mut takes = here.map(|(d, _)| d.draws_amps).peekable();
+            // What is plugged in there takes what it likes.
+            if takes.peek().is_some() {
+                match takes.sum::<Option<f64>>() {
+                    Some(i) => amps += i,
+                    None => _ = silent.insert(part),
+                }
+            } else if def.class == PartClass::Connector {
+                silent.insert(part);
+            }
+        }
+        for n in more {
+            if n != input && f.d.nets[n].kind != NetKind::Ground && !nets.contains(&n) {
+                nets.push(n);
+            }
+        }
+    }
+    Behind { amps, silent: silent.into_iter().collect() }
+}
+
+/// A switch that lets through what the resistor at one of its pins allows. Lamps that share one take their
+/// currents in the same moment, and what is too much for it takes the supply away from all of them.
+fn limited(f: &Facts, id: PartId, out: &mut Diags) {
+    let (def, p) = (f.d.def(id), &f.d.parts[id]);
+    for need in &def.needs {
+        let Need::Limit { pins: (from, to), by, volts: over } = *need else { continue };
+        let (Some(input), Some(output), Some(at)) = (p.pins[from], p.pins[to], p.pins[by]) else { continue };
+        let siemens: f64 = f.resistors(at).filter(|(_, ohms, _)| *ohms > 0.0).map(|(_, ohms, _)| 1.0 / ohms).sum();
+        let (least, takes) = (over.min * siemens, behind(f, id, input, output).amps);
+        if siemens > 0.0 && takes > least {
+            let text = format!("{} may stop at {} already, and what is behind it takes up to {}", f.path(id), amps(least), amps(takes));
+            let help = if def.ratings.amps.is_some_and(|most| takes * over.max / over.min > most) {
+                "let less hang on it: one that lets this through may let more through than it bears".to_string()
+            } else {
+                format!("{} at most at {}", format_si(over.min / takes, Unit::Ohm), f.d.pin_path(PinRef { part: id, pin: by }))
+            };
+            out.push(f.about(Diag::warning("C024", text).help(help), id).about(&f.d.nets[output].name));
+        }
+    }
+}
+
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
     if let Some(Node::Pin(pin)) = e.nodes.get(1)
@@ -442,9 +602,37 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
     {
         return;
     }
-    // How much of the budget passes through here only a simulation can tell, so
-    // with all of it there is reason to look but none to refuse.
-    let load = f.d.limits.supply_amps.unwrap_or(0.0);
+    let set = e.params["volts"];
+    let at = |net: NetId| f.d.parts[id].pins.iter().position(|n| *n == Some(net)).and_then(|i| f.d.def(id).pins[i].operating);
+    let makes = at(output);
+    // A switch is modelled as a regulator that never gets as high as it wants to.
+    if makes.is_some_and(|r| !r.contains(set)) {
+        return;
+    }
+    let Behind { amps: known, silent } = behind(f, id, input, output);
+    // All that the device may take is the most that can come through here. In front of a
+    // converter from a higher voltage less of it was enough.
+    let highest = f.d.nets.iter().filter_map(|n| n.volts).fold(vi, f64::max);
+    let budget = f.d.limits.supply_amps.map(|i| i * highest / vi);
+    let load = if silent.is_empty() { known.min(budget.unwrap_or(f64::INFINITY)) } else { budget.unwrap_or(known) };
+    // A cell on the same net gives what its charger does not.
+    let stored = f.d.pins_on(output).any(|(r, p)| f.is_plus(r) || p.kind == PinKind::PowerOut && f.d.def(r.part).is_virtual());
+    let load = if stored { load.min(e.params["limit"]) } else { load };
+    // With somebody who does not say what it draws there is reason to look, and none to warn.
+    let tell = |code: &str, text: String| {
+        if silent.is_empty() {
+            return f.about(Diag::warning(code, text), id);
+        }
+        let names: Vec<&str> = silent.iter().map(|p| f.path(*p)).collect();
+        let help = format!(
+            "{} may take that all, for no package says what they draw: write `draws` at their supply pins, or how much `{}` carries: `net {} {} amps 50mA`",
+            names.join(", "),
+            f.d.nets[output].name,
+            f.d.nets[output].name,
+            volts(vo)
+        );
+        f.about(Diag::note(code, text).help(help), id)
+    };
     let headroom = vi - vo;
     let dropout = e.params["dropout_volts"] + e.params["dropout_ohms"] * load;
     if headroom < e.params["dropout_volts"] || headroom <= 0.0 {
@@ -453,7 +641,7 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         let needs = if least > 0.0 { format!("{} more", volts(least)) } else { "more than it makes".into() };
         let text = format!("{} cannot make {} from {}: it needs {needs}", f.path(id), volts(vo), volts(vi));
         out.push(f.about(Diag::error("C024", text), id));
-    } else if headroom < dropout {
+    } else if headroom < dropout && load <= e.params["limit"] {
         let text = format!(
             "{} may not hold {}: at {} it needs {} more than that, and gets {}",
             f.path(id),
@@ -462,10 +650,17 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
             volts(dropout),
             volts(headroom)
         );
-        out.push(f.about(Diag::warning("C024", text), id));
+        out.push(tell("C024", text));
     }
-    let set = e.params["volts"];
-    if (set - vo).abs() > 0.03 * vo {
+    // A net with a cell carries its nominal voltage, and is charged to that of a full one. Which cell a charger
+    // without one is for is not known here: it may make what the net is said to carry.
+    let cell = f.cell(output).map(|e| e.params["v100"]);
+    if let Some(full) = cell.filter(|full| *full > vo && set > 1.03 * vo) {
+        if set > 1.03 * full {
+            let text = format!("{} delivers {}, but a full cell has {}", f.path(id), volts(set), volts(full));
+            out.push(f.about(Diag::error("C024", text), id).about(&f.d.nets[output].name));
+        }
+    } else if (set - vo).abs() > 0.03 * vo && (cell.is_some() || !makes.is_some_and(|r| r.contains(vo))) {
         out.push(
             f.about(
                 Diag::error(
@@ -478,24 +673,22 @@ fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, ou
         );
     }
     if load > e.params["limit"] {
-        let text = format!("{} limits at {}, the device may draw {}", f.path(id), amps(e.params["limit"]), amps(load));
-        out.push(f.about(Diag::warning("C024", text), id));
+        out.push(tell("C024", format!("{} limits at {}, what is behind it may draw {}", f.path(id), amps(e.params["limit"]), amps(load))));
     }
     let r = &f.d.def(id).ratings;
     if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-        let watts = headroom.max(0.0) * load + vi * e.params["iq"];
+        // It heats itself with no more than it lets through: a reference that ends at 45 mA not with what a motor may take.
+        let through = load.min(e.params["limit"]);
+        let watts = headroom.max(0.0) * through + vi * e.params["iq"];
         let hot = f.d.limits.ambient_c.max + watts * theta;
         if hot > junction.max {
-            let text = format!(
-                "{} would reach {hot:.0} °C if all of {} went through it; its limit is {:.0} °C",
-                f.path(id),
-                amps(load),
-                junction.max
-            );
-            out.push(
-                f.about(Diag::warning("C025", text), id)
-                    .help("simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load"),
-            );
+            let text = format!("{} would reach {hot:.0} °C with {}; its limit is {:.0} °C", f.path(id), amps(through), junction.max);
+            let d = tell("C025", text);
+            out.push(if silent.is_empty() {
+                d.help("simulate the worst case and read its real temperature; if it is too high, lower the input voltage or the load")
+            } else {
+                d
+            });
         }
     }
 }
@@ -515,7 +708,7 @@ mod tests {
             bind: Default::default(),
         };
         let i = diode_current(&e, 3.3, 1000.0);
-        let v = 2.0 * VT * (i / 1e-20f64).ln_1p() + 1005.0 * i;
+        let v = 2.0 * VT * (i / 1e-20f64).ln_1p_() + 1005.0 * i;
         assert!((v - 3.3).abs() < 1e-9, "{v}");
         assert_eq!(diode_current(&e, -1.0, 10.0), 0.0);
     }

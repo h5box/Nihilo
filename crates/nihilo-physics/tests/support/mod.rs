@@ -232,6 +232,7 @@ pub fn report(d: &Design, l: &Layout, watts: &[f64], amps: &[(PinRef, f64)], run
         rails: nihilo_physics::rail_drop(d, l, amps),
         shunts: Vec::new(),
         stated: nihilo_physics::stated(d, runs),
+        from_nowhere: nihilo_physics::from_nowhere(d, runs),
         hot_loops: nihilo_physics::hot_loops(d, l, runs),
         spacings: nihilo_physics::spacings(d, l, runs),
         contacts: nihilo_physics::contacts(d, runs),

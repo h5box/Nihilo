@@ -32,6 +32,7 @@ enum {
     MUX_PAD = 0x04 / 4,
 };
 #define PIN_OPEN_DRAIN BIT(2)
+#define PIN_WAKEUP BIT(10)
 #define PIN_INT_ENA BIT(13)
 #define IN_INV BIT(5)
 #define IN_MATRIX BIT(6)
@@ -57,7 +58,7 @@ static const reg gpio_regs[] = {
     {GPIO_STATUS_SET, 1, ACTS, 0, GPIO_ALL, "GPIO_STATUS_W1TS_REG"},
     {GPIO_STATUS_CLEAR, 1, ACTS, 0, GPIO_ALL, "GPIO_STATUS_W1TC_REG"},
     {GPIO_CPU_INT, 1, SHOWN, 0, 0, "GPIO_PCPU_INT_REG"},
-    {GPIO_PIN, 26, PLAIN, 0, PIN_OPEN_DRAIN | 7 << 7 | PIN_INT_ENA, "GPIO_PINn_REG"},
+    {GPIO_PIN, 26, PLAIN, 0, PIN_OPEN_DRAIN | 7 << 7 | PIN_WAKEUP | PIN_INT_ENA, "GPIO_PINn_REG"},
     {GPIO_IN_SEL, INPUTS, PLAIN, 0, 0x7f, "GPIO_FUNCn_IN_SEL_CFG_REG"},
     {GPIO_OUT_SEL, 26, PLAIN, SIGNAL_GPIO, 0x7ff, "GPIO_FUNCn_OUT_SEL_CFG_REG"},
 };
@@ -92,6 +93,7 @@ static void uarts_wire(nh_part *p, chip *c);
 static output ledc_output(const chip *c, int n);
 static output spi_output(const chip *c, uint32_t signal);
 static output rmt_output(const chip *c);
+static output i2s_output(void);
 
 static output signal_output(const chip *c, uint32_t signal, int pad) {
     if (signal == SIGNAL_GPIO)
@@ -102,6 +104,8 @@ static output signal_output(const chip *c, uint32_t signal, int pad) {
         return ledc_output(c, (int)(signal - SIGNAL_LEDC));
     if (signal == SIGNAL_SPI_CLK || signal == SIGNAL_SPI_D)
         return spi_output(c, signal);
+    if (signal - SIGNAL_I2SO_BCK < 3)
+        return i2s_output();
     if (signal == SIGNAL_RMT)
         return rmt_output(c);
     if (signal == SIGNAL_TWAI) /* recessive as long as nothing is sent */
@@ -208,6 +212,10 @@ static uint32_t gpio_asks(const chip *c) {
 /* TRM register 5.13, INT_TYPE. The bit in GPIO_STATUS comes whether the interrupt is enabled or
  * not; a level sets it again as long as it lasts. */
 static void gpio_look(chip *c) {
+    if (c->dozes) {
+        sleep_look(c);
+        return;
+    }
     uint32_t changed = c->seen ^ c->gpio_was;
     c->gpio_was = c->seen;
     for (int pad = 0; pad < PADS; pad++) {

@@ -1,0 +1,11 @@
+# MDD, US1A to US1M, Rev 2025A6
+part,what,pin,low,high,page
+Us1m,amps,,,1A,1
+Us1m,peak-amps,,,30A,1
+Us1m,volts,,,1000V,1
+Us1m,watts,,,,-
+Us1m,theta-ja,,,55C/W,1
+Us1m,junction,,-55C,150C,1
+Us1m,ambient,,,,-
+Us1m,esd-contact,,,,-
+Us1m,esd-hbm,,,,-

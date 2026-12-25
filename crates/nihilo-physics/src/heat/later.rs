@@ -161,9 +161,9 @@ mod tests {
         let (sheet, held) = (COPPER * 35e-6, COPPER_CAPACITY * 35e-6);
         let exact = |x: f64, t: f64| {
             let along = |n: u32| {
-                let k2 = (f64::from(n) * PI / length).powi(2);
+                let k2 = (f64::from(n) * PI / length).powi_(2);
                 let rate = |u: f64| (LAMINATE_ACROSS * u * u + LAMINATE_ALONG * k2) / LAMINATE_CAPACITY;
-                let miss = |u: f64| sheet * k2 + even - held * rate(u) - LAMINATE_ACROSS * u * (u * half).tan();
+                let miss = |u: f64| sheet * k2 + even - held * rate(u) - LAMINATE_ACROSS * u * (u * half).tan_();
                 let branch = |m: u32| {
                     let quarter = PI / 2.0 / half;
                     let (mut low, mut high) = ((2.0 * f64::from(m) - 1.0).max(0.0) * quarter, (2.0 * f64::from(m) + 1.0) * quarter);
@@ -172,13 +172,13 @@ mod tests {
                         if miss(u) > 0.0 { low = u } else { high = u }
                     }
                     let u = (low + high) / 2.0;
-                    let stored = LAMINATE_CAPACITY * (half / 2.0 + (2.0 * u * half).sin() / (4.0 * u)) + held * (u * half).cos().powi(2);
-                    (u * half).cos().powi(2) / (stored * rate(u)) * (1.0 - (-rate(u) * t).exp())
+                    let stored = LAMINATE_CAPACITY * (half / 2.0 + (2.0 * u * half).sin_() / (4.0 * u)) + held * (u * half).cos_().powi_(2);
+                    (u * half).cos_().powi_(2) / (stored * rate(u)) * (1.0 - (-rate(u) * t).exp_())
                 };
                 let k = k2.sqrt();
                 // The land is a millimetre long.
-                let spread = if n == 0 { 1.0 } else { 2.0 * (k * 1e-3).sin() / (k * 1e-3) };
-                0.5 / (length * across) * spread * (k * x).cos() * (0..60).map(branch).sum::<f64>()
+                let spread = if n == 0 { 1.0 } else { 2.0 * (k * 1e-3).sin_() / (k * 1e-3) };
+                0.5 / (length * across) * spread * (k * x).cos_() * (0..60).map(branch).sum::<f64>()
             };
             (0..400).map(along).sum::<f64>()
         };

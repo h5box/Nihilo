@@ -1,10 +1,18 @@
-# TI SBOS662C, page 3, D package
-pad,name,kind
-1,IN_N,analog
-2,GND,ground
-3,REF2,analog
-4,NC,no-connect
-5,OUT,analog
-6,VS,power-in
-7,REF1,analog
-8,IN_P,analog
+# TI SBOS662C, page 3, table 6-1: columns SOIC and TSSOP
+part,pad,name,kind
+Ina240a1,1,IN_N,analog
+Ina240a1,2,GND,ground
+Ina240a1,3,REF2,analog
+Ina240a1,4,NC,no-connect
+Ina240a1,5,OUT,analog
+Ina240a1,6,VS,power-in
+Ina240a1,7,REF1,analog
+Ina240a1,8,IN_P,analog
+Ina240a2,1,NC,no-connect
+Ina240a2,2,IN_P,analog
+Ina240a2,3,IN_N,analog
+Ina240a2,4,GND,ground
+Ina240a2,5,VS,power-in
+Ina240a2,6,REF2,analog
+Ina240a2,7,REF1,analog
+Ina240a2,8,OUT,analog
