@@ -58,5 +58,6 @@ part Bq34z100 {
         dual 14 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm rect
         pin1 -3.8mm 2.5mm
     }
+    // No opening: it measures voltages at its pins.
     body 4.4mm x 5mm x 1.2mm color "#202020"
 }

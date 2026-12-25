@@ -1432,6 +1432,8 @@ z]`, what the enclosure must leave open. Its middle is given like that of a pad,
 the surface that the part stands on. That of a `plug` is in the wall, H high and z its
 middle; all others are in the lid, seen from above, and z is the height of what lies below
 them. Holes for buttons, lights and sound are round, as wide as the smaller of W and H.
+A package of a sensor, a display, a lamp, a switch or a sounder without one says why in a line `// No opening: ..`; else the
+case would be closed over it without a word.
 Except below a `plug`, no other part may stand under the opening that is higher than its z:
 it would hide what looks out there. `plugged 9.6mm` at the end of a `plug` says how far the plug that belongs there
 stands out from that middle when it is in, without its cable: `fab` then gives the size with it. A wide opening therefore pushes even the capacitor of the

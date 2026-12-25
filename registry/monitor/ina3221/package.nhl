@@ -74,5 +74,6 @@ part Ina3221 {
         pad 17 rect 2.1mm x 2.1mm at 0mm 0mm
         pin1 -2.6mm 1.6mm
     }
+    // No opening: it measures voltages at its pins.
     body 4mm x 4mm x 1mm color "#202020"
 }

@@ -661,6 +661,27 @@ fn a_boosted_supply_names_both_ends_of_its_capacitor() {
 
 /// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
 /// from the view below runs the other way, and every pad but two carries the wrong net.
+/// The case is closed over whatever does not ask for an opening, without a word: a light sensor would sit in the dark.
+#[test]
+fn what_looks_and_listens_gets_an_opening() {
+    use nihilo_ir::PartClass::{Display, Led, Sensor, Sounder, Switch};
+    let registry = registry();
+    let mut wrong = Vec::new();
+    for package in chosen(&registry) {
+        let project = Project::detached();
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        let text = std::fs::read_to_string(root().join(&package).join("package.nhl")).unwrap();
+        for p in &info.parts {
+            let d = &p.def;
+            let meets_people = matches!(d.class, Display | Led | Sensor | Sounder | Switch) && !d.off_board && !d.is_virtual();
+            if meets_people && d.body.openings.is_empty() && !text.contains("// No opening: ") {
+                wrong.push(format!("{package}: {} has no `opening`, and no line `// No opening: ..` says why it needs none", d.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 #[test]
 fn pads_run_counter_clockwise() {
     let project = Project { registry: registry(), ..Project::detached() };

@@ -1602,6 +1602,9 @@ fn a_charger_carries_no_more_than_it_has() {
     };
     assert_eq!(found(""), ["c limits at 500mA, what is behind it may draw 2A"]);
     assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
+    // Behind the transistor that guards it against the wrong polarity as well.
+    let guarded = "net CELL 4.2V\nh: Guarded\nh.P -- CELL\nh.N -- GND\nq1: High\nq1.D -- CELL\nq1.S -- VB\nq1.G -- GND";
+    assert_eq!(found(guarded), [""; 0]);
 }
 
 /// The two transistors of a half bridge are never on at once.
