@@ -143,3 +143,55 @@ double nh_sin_turns(double turns) {
         y = y * x2 + c[i];
     return y * x;
 }
+
+static const double PI = 3.141592653589793;
+
+double nh_atan2(double y, double x) {
+    if (x == 0 && y == 0)
+        return 0;
+    /* The smaller by the larger, so that nothing is divided by 0. */
+    if (fabs(y) > fabs(x))
+        return (y > 0 ? PI / 2 : -PI / 2) - nh_atan(x / y);
+    double a = nh_atan(y / x);
+    return x > 0 ? a : y < 0 ? a - PI : a + PI;
+}
+
+double nh_asin(double x) {
+    return nh_atan2(x, sqrt(fmax((1 - x) * (1 + x), 0)));
+}
+
+double nh_sin(double x) {
+    return nh_sin_turns(x * (0.5 / PI));
+}
+
+double nh_cos(double x) {
+    /* 1 at 0, and even, to the last bit. */
+    double half = nh_sin_turns(x * (0.25 / PI));
+    return 1 - 2 * half * half;
+}
+
+double nh_pow(double base, double power) {
+    if (power == floor(power) && fabs(power) <= 64) {
+        /* Squares and products: 10^3 is 1000. */
+        double all = 1, square = base;
+        for (int left = (int)fabs(power); left; left >>= 1, square *= square)
+            all *= left & 1 ? square : 1;
+        return power < 0 ? 1 / all : all;
+    }
+    return base > 0 ? nh_exp(power * nh_log(base)) : 0;
+}
+
+/* The nearest whole number where the power of the base comes out exactly: what counts decades or bits must not miss
+ * them. */
+static double whole(double y, double base, double x) {
+    double n = round(y);
+    return fabs(y - n) < 1e-12 && fabs(n) <= 64 && nh_pow(base, n) == x ? n : y;
+}
+
+double nh_log2(double x) {
+    return whole(nh_log(x) * 1.4426950408889634, 2, x);
+}
+
+double nh_log10(double x) {
+    return whole(nh_log(x) * 0.4342944819032518, 10, x);
+}

@@ -5,7 +5,7 @@
 
 use crate::assembly::{Placed, comment, designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
-use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
+use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_ray_usd};
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
@@ -251,9 +251,11 @@ impl<'a> Sheet<'a> {
             Finish::Enig => "ENIG",
         };
         let (hole, pad) = (b.rules.via_drill_mm, b.rules.via_mm);
-        let via = match hole >= 0.3 - 1e-6 && pad >= 0.45 - 1e-6 {
-            true => "0.3 mm / (0.4/0.45 mm)".into(),
-            false => format!("the one for holes of {} mm in {} mm; it costs extra", number(hole), number(pad)),
+        let via = if hole >= 0.3 - 1e-6 {
+            "0.3 mm / (0.4/0.45 mm)".into()
+        } else {
+            let price = if vias_cost_more(b) { "it costs extra" } else { "with a pad this wide it costs nothing extra" };
+            format!("the one for holes of {} mm in {} mm; {price}", number(hole), number(pad))
         };
         p.say("Choose this, and leave every field that is not in the table as it is.");
         let mut rows = vec![

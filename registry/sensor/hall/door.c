@@ -1,5 +1,6 @@
 /* TI DRV5032AJ and the disc magnet that it watches, axis upright like that of the chip. */
 #include "drv5032.h"
+#include "nh_math.h"
 
 #define PI 3.14159265358979
 #define PIECES 180 /* of half the rim: more change nothing beyond a millionth outside of the magnet */
@@ -9,10 +10,10 @@
 static double field_of_disc(double tesla, double radius, double height, double beside, double above) {
     double sum = 0, top = above + height / 2, bottom = above - height / 2;
     for (int i = 0; i < PIECES; i++) {
-        double angle = PI * (i + 0.5) / PIECES, x = beside - radius * cos(angle), y = radius * sin(angle);
+        double angle = PI * (i + 0.5) / PIECES, x = beside - radius * nh_cos(angle), y = radius * nh_sin(angle);
         double flat = x * x + y * y;
         double along = top / sqrt(flat + top * top) - bottom / sqrt(flat + bottom * bottom);
-        sum += radius * (radius - beside * cos(angle)) / flat * along;
+        sum += radius * (radius - beside * nh_cos(angle)) / flat * along;
     }
     return 1e3 * tesla / (4 * PI) * sum * 2 * PI / PIECES;
 }

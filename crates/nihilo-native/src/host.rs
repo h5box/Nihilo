@@ -106,6 +106,7 @@ fflush
 floor
 floorf
 fma
+fmaf
 fmax
 fmaxf
 fmin

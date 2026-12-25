@@ -117,6 +117,30 @@ pub struct Lookers {
 /// Seconds up to which a scenario is played with other pieces, if that is more than ten times the usual one.
 const EFFORT: f64 = 60.0;
 
+/// Every resistor has a tolerance, whether the source says so or not, and the usual scenario need not be the one in which the device
+/// works hardest. So whole devices of other pieces are played through the scenarios that are not long, the shorter ones first, until
+/// all of that takes as many simulated seconds as the other attacks, `others`; and through those that `show` how pieces differ.
+/// Returns them, and those that are left out with their seconds.
+pub fn played(stand: &Stand, show: &[String], others: f64) -> (Vec<String>, Vec<(String, f64)>) {
+    let judge = &stand.proof.scenario;
+    let most = effort(stand).max(EFFORT);
+    // From its first moment on an attack plays that one anyway, if nothing of it was taken away.
+    let anyway = |sc: &Scenario| sc.name == judge.name && stand.proof.is_complete();
+    let mut all: Vec<&Scenario> = stand.bench.d.scenarios.iter().filter(|sc| !anyway(sc)).collect();
+    all.sort_by(|a, b| (a.name != judge.name).cmp(&(b.name != judge.name)).then(a.duration.total_cmp(&b.duration)));
+    let mut left = (others / f64::from(RUNS)).max(EFFORT);
+    let mut fits = |sc: &Scenario| {
+        let fits = (sc.nodes, sc.chain) == (judge.nodes, judge.chain) && sc.duration <= most.min(left);
+        left -= if fits { sc.duration } else { 0.0 };
+        fits || show.contains(&sc.name)
+    };
+    let (now, never): (Vec<&Scenario>, Vec<&Scenario>) = all.into_iter().partition(|sc| fits(sc));
+    (now.into_iter().map(|sc| sc.name.clone()).collect(), never.into_iter().map(|sc| (sc.name.clone(), sc.duration)).collect())
+}
+
+/// So often a scenario is played for them: two corners, two random devices, and the usual one beside them.
+const RUNS: u32 = 5;
+
 /// Plays scenarios with each of these pieces at either end, and with all of them at the lower and at the upper ends: two that both
 /// lie at one end may make up for each other. If none of the short ones finds anything, longer ones are tried until one does.
 pub fn lookers(stand: &Stand, pieces: &[&Knob], w: &mut Watch) -> Result<Lookers, Diags> {
@@ -143,50 +167,81 @@ pub fn lookers(stand: &Stand, pieces: &[&Knob], w: &mut Watch) -> Result<Lookers
             r => Ok(r.unwrap_or(true)),
         }
     };
-    // Which knobs a scenario shows, and whether it shows anything of all together.
-    let look = |sc: &&Scenario| -> Result<(Vec<bool>, bool), Diag> {
-        let mine: Vec<&&Knob> = pieces.iter().filter(|k| !sets(sc, k.part, &k.stimulus)).collect();
-        let mut any = false;
-        for end in ends {
-            any |= differs(sc, &mine.iter().map(|k| set(k, end(k.range))).collect::<Vec<_>>())?;
-        }
-        let alone = |k: &&Knob| -> Result<bool, Diag> {
-            if sets(sc, k.part, &k.stimulus) {
-                return Ok(false);
-            }
-            for value in ends.map(|end| end(k.range)).into_iter().filter(|v| *v != k.default) {
-                if differs(sc, &[set(k, value)])? {
-                    return Ok(true);
-                }
-            }
-            Ok(false)
-        };
-        let shown = pieces.iter().map(alone).collect::<Result<Vec<_>, _>>()?;
-        Ok((shown, any))
+    // The tries that could tell something: this piece at this end in a scenario that does not set it itself.
+    let alone = |sc: &Scenario, i: usize, end: usize| -> Option<Vec<Move>> {
+        let (k, value) = (pieces[i], ends[end](pieces[i].range));
+        (value != k.default && !sets(sc, k.part, &k.stimulus)).then(|| vec![set(k, value)])
+    };
+    let together = |sc: &Scenario, end: usize| -> Vec<Move> {
+        let mine = pieces.iter().filter(|k| !sets(sc, k.part, &k.stimulus));
+        mine.map(|k| set(k, ends[end](k.range))).collect()
+    };
+    // The longest first: whoever begins it last keeps everybody waiting.
+    let play = |mut tries: Vec<Try>, w: &mut Watch| -> Result<Vec<(usize, Option<usize>)>, Diags> {
+        tries.sort_by_key(|t| std::cmp::Reverse(t.at));
+        let done = w.each_of_few("how pieces differ", &tries, |t| differs(all[t.at], &t.moves))?;
+        let told = tries.iter().zip(done).map(|(t, r)| Ok(r?.then_some((t.at, t.piece))));
+        Ok(told.collect::<Result<Vec<_>, Diag>>()?.into_iter().flatten().collect())
     };
     let most = effort(stand).max(EFFORT);
-    let (short, long): (Vec<&Scenario>, Vec<&Scenario>) = all.into_iter().partition(|sc| sc.duration <= most);
-    let mut found: Vec<(&Scenario, (Vec<bool>, bool))> = Vec::new();
-    for (sc, r) in short.iter().zip(w.each_of_few("how pieces differ", &short, look)?) {
-        found.push((sc, r?));
-    }
+    let short = all.iter().take_while(|sc| sc.duration <= most).count();
     let mut out = Lookers::default();
-    for sc in long {
-        let left = |i: usize| !found.iter().any(|(_, (shown, _))| shown[i]);
-        if (0..pieces.len()).any(left) {
+    // The first scenario that shows each piece, and whether a scenario shows anything.
+    let mut first: Vec<Option<usize>> = vec![None; pieces.len()];
+    let mut shows = vec![false; all.len()];
+    let (mut from, mut wide) = (0, 1);
+    while from < all.len() {
+        let left: Vec<usize> = (0..pieces.len()).filter(|i| first[*i].is_none()).collect();
+        // Of the long ones each is a decision of its own.
+        let to = if from < short { (from + wide).min(short) } else { from + 1 };
+        if from >= short {
+            let sc = all[from];
+            if left.is_empty() {
+                out.untried.push((sc.name.clone(), sc.duration));
+                from = to;
+                continue;
+            }
             w.say(format!("no short scenario finds how some pieces differ, trying `{}`, {} s long", sc.name, sc.duration));
-            found.push((sc, look(&sc)?));
-        } else {
-            out.untried.push((sc.name.clone(), sc.duration));
         }
+        // A piece that a shorter scenario shows need not be tried in a longer one, unless that shows nothing else.
+        let one = &|at: usize, i: usize| {
+            let moves = (0..ends.len()).filter_map(|end| alone(all[at], i, end));
+            moves.map(|moves| Try { at, piece: Some(i), moves }).collect::<Vec<_>>()
+        };
+        let mut tries: Vec<Try> = (from..to).flat_map(|at| left.iter().flat_map(move |i| one(at, *i))).collect();
+        for (at, sc) in all.iter().enumerate().take(to).skip(from) {
+            tries.extend((0..ends.len()).map(|end| Try { at, piece: None, moves: together(sc, end) }));
+        }
+        // Everybody is compared with these.
+        let usual: Vec<&Scenario> = all[from..to].iter().rev().copied().collect();
+        for r in w.each_of_few("how pieces differ, the usual ones", &usual, |sc| stand.as_written(sc, &[], Fidelity::Fast, |_| ()))? {
+            r?;
+        }
+        let mut told = play(tries, w)?;
+        let silent: Vec<usize> = (from..to).filter(|at| !told.iter().any(|(x, _)| x == at)).collect();
+        let known = (0..pieces.len()).filter(|i| !left.contains(i));
+        told.extend(play(known.flat_map(|i| silent.iter().flat_map(move |at| one(*at, i))).collect(), w)?);
+        for (at, piece) in told {
+            shows[at] = true;
+            if let Some(i) = piece {
+                first[i] = Some(first[i].map_or(at, |x| x.min(at)));
+            }
+        }
+        (from, wide) = (to, 2 * wide);
     }
-    let finds = |i: usize| found.iter().find(|(_, (shown, _))| shown[i]).map(|(sc, _)| sc.name.clone());
-    out.shown = (0..pieces.len()).map(finds).collect();
+    out.shown = first.iter().map(|at| at.map(|at| all[at].name.clone())).collect();
     // From its first moment on an attack plays that one anyway, if nothing of it was taken away.
     let anyway = |sc: &Scenario| sc.name == judge.name && stand.proof.is_complete();
-    let any = found.iter().filter(|(sc, (shown, any))| (*any || shown.contains(&true)) && !anyway(sc));
-    out.names = any.map(|(sc, _)| sc.name.clone()).collect();
+    let names = all.iter().zip(&shows).filter(|(sc, shows)| **shows && !anyway(sc));
+    out.names = names.map(|(sc, _)| sc.name.clone()).collect();
     Ok(out)
+}
+
+/// A scenario, by its place among all, played with a certain piece, or with other pieces everywhere.
+struct Try {
+    at: usize,
+    piece: Option<usize>,
+    moves: Vec<Move>,
 }
 
 impl Lookers {

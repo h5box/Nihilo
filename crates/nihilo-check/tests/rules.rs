@@ -1116,6 +1116,27 @@ fn an_enclosure_needs_the_height_of_every_part() {
     assert_eq!(found.0[0].severity, nihilo_ir::Severity::Warning);
 }
 
+/// A body in the air that no lead goes to is a mistake of the package; a resistor held a little off the
+/// board is none, and neither is a body whose holes lie below it.
+#[test]
+fn a_body_hangs_on_its_leads() {
+    let said = |apart: f64, body: &str| {
+        let pad = |n: u32, x: f64| format!("pad {n} tht oval 3mm x 12mm at {x}mm 0mm drill 2mm x 11mm; ");
+        let part = format!(
+            "part Band {{ class other; pin 1 A passive; pin 2 B passive; through A B; footprint \"F\" {{ {} {} }}\nbody {body} leads 3mm }}\n",
+            pad(1, -apart / 2.0),
+            pad(2, apart / 2.0)
+        );
+        let found = check(&format!("use checked\n{part}device T {{ {BASE}\nV3 -- a: Band -- GND\nV3 -- b: Band -- GND\n}}"));
+        found.0.iter().filter(|d| d.code == "C075").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    let told = "the body of a hangs 22 mm above the board, and a lead that goes straight up passes 2.0 mm beside it";
+    assert_eq!(said(25.0, "19mm x 10mm x 1.5mm at 0mm 0mm 22mm"), [told]);
+    assert_eq!(said(25.0, "25mm x 10mm x 1.5mm at 0mm 0mm 22mm"), [""; 0], "above its holes");
+    assert_eq!(said(25.0, "19mm x 10mm x 1.5mm"), [""; 0], "on the board");
+    assert_eq!(said(25.0, "19mm x 10mm x 1.5mm at 0mm 0mm 1.5mm"), [""; 0], "held a little off it");
+}
+
 #[test]
 fn fixed_places() {
     let at = |place: &str| with(&format!("board {{ screws \"M2.5\" inset 3.5mm; {place} }}"));

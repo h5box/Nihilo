@@ -43,4 +43,5 @@ part HeatedBody {
         supply meter C GND volts 0.25V ohms 1ohm
     }
     behavior "body.c" { symbol heated_body }
+    tells temperature
 }

@@ -62,6 +62,8 @@ impl Shop {
         let package = self.project.registry.get(PACKAGE).unwrap();
         let mut files: Vec<_> = names.iter().map(|n| (n.to_string(), package.text(n).unwrap().to_string())).collect();
         files.push(("kinds.h".into(), self.kinds()));
+        let math = [("nh_math.h", include_str!("../rt/nh_math.h")), ("nh_math.c", include_str!("../rt/nh_math.c"))];
+        files.extend(math.map(|(name, text)| (name.into(), text.into())));
         files
     }
 

@@ -34,6 +34,8 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 1. **A machine without a fixed base.** The bodies of `examples/walker` live in MuJoCo, and only board and servos here, at 0.3 times real time. The first small
    step is a car: two wheels, a gyroscope, a table with an edge. [examples/walker/README.md; OLD/reviews/blind/README.md, 109]
+   After a board that lets a robot of 40 cm walk come a servo of 20 g instead of one of 55 g, sensors of distance and a camera's socket, a gait that was
+   learned from outside and feels what the sensors feel. Its shells come from outside: [duck/README.md](duck/README.md), goal 4 of this week.
 2. **Speed.** A second of the arm takes some 200 s of one core, so nobody has played ten minutes of work, in which motors get warm. Steps of their own length
    for units on one supply wait in first-train.md, 2: six joints in 35 s instead of 70. `nihilo fit` finds a joint without circuit and firmware
    (`nh_reduced`), and no machine can be played with such joints yet. [`nihilo -C examples/arm6 sim move`; docs/ARCHITECTURE.md, `reduced`]
@@ -55,7 +57,7 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 ## 5. Boards, chips, parts
 
 1. Of seven hard boards, laid out twice each, 6 of 14 come out complete, and 15 connections are missing.
-   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes; first-train.md, 7]
+   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes]
 2. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
 3. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
    `battery/bq25756`]
