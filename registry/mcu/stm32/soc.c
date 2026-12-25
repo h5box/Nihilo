@@ -339,6 +339,8 @@ uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
 #ifndef CHIP_IS_G0
     if (addr == 0xe0042000 && bytes == 4) /* DBGMCU_IDCODE, among the registers of the core */
         return DEVICE_ID;
+    if (addr > 0xe0042000 && addr <= 0xe0042010 && bytes == 4 && !(addr & 3))
+        return c->debug[(addr - 0xe0042004) / 4];
 #endif
     if (nh_cortex_owns(addr)) {
         uint32_t value = nh_cortex_read(p, &arm, state, addr, bytes);
@@ -354,6 +356,16 @@ uint32_t SOC_(_read)(nh_part *p, void *state, uint32_t addr, int bytes) {
 void SOC_(_write)(nh_part *p, void *state, uint32_t addr, uint32_t value, int bytes) {
     chip *c = state;
     begin(p, c);
+#ifndef CHIP_IS_G0
+    /* RM 47.16.3 to 47.16.6: nothing halts the core here, so all of it can be read again and does nothing. That a mode
+     * for saving takes more current with the lower bits of DBGMCU_CR is not computed. */
+    if (addr > 0xe0042000 && addr <= 0xe0042010 && bytes == 4 && !(addr & 3)) {
+        if (addr == 0xe0042004 && value & BIT(5))
+            refuse(p, "TRACE at pins (DBGMCU_CR)");
+        c->debug[(addr - 0xe0042004) / 4] = addr == 0xe0042004 ? value & 0xc7 : value;
+        return;
+    }
+#endif
     if (nh_cortex_owns(addr)) {
         nh_cortex_write(p, &arm, state, addr, value, bytes);
         plan(p, c);

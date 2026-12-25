@@ -326,6 +326,7 @@ struct chip {
     bool dac_shown[DACS][2]; /* the pad is connected to the converter's source, which a reset does not undo itself */
 #endif
     rtc rtc;
+    uint32_t debug[4];     /* DBGMCU_CR and what stands still while a debugger halts the core, RM 47.16 */
     uint32_t pwr_cr5;      /* only a loss of the supply resets it, RM 6.4.22 */
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with, fills_with, data_with;

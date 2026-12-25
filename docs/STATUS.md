@@ -696,6 +696,10 @@ says that nothing watches the crystal and goes on with the oscillator inside, wh
 it on, so the bridge of a motor goes off and the program starts anew. That `hal_store.h` tells a broken word in its
 own pages from one in the program follows the manual and has not run: the models have no ECC.
 
+A register that sets up something which is off does nothing and is no error, as ST's library and ChibiOS expect it:
+the sawtooth of the DAC, the pulls and wake-up pins of PWR, and the clocks in RCC_xSMENR, which are looked at when the
+core falls asleep. A block whose clock is on and would stop then is refused, whether or not it is at work.
+
 What the models lack they refuse with a message, among it: Standby and Shutdown, MCO, fast
 programming of the flash and writing its option bytes (as they leave the factory, PB8 decides whether the G4 starts
 its boot loader, and the package asks for a resistor there), two converters that take turns

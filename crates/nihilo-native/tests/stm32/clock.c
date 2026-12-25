@@ -179,6 +179,14 @@ TEST(power_in_advance) {
     expect_fault("PWR_PUCRx");
 }
 
+/* RM0440 7.4.3 reserves SW = 0, and ChibiOS writes it on every G4 before it switches the PLL on. */
+TEST(no_source_chosen) {
+    rig_start();
+    set(RCC_CFGR, 0);
+    CHECK((get(RCC_CFGR) & 12) == HSI << 2);
+    no_fault();
+}
+
 TEST(crystals) {
     rig_new();
     bench_param(b, PARAM_HSE, 24e6);
@@ -331,6 +339,12 @@ TEST(identity) {
     CHECK((get(0xe0042000) & 0xfff) == 0x468);
 #endif
     CHECK(get(0xe0042000) >> 28 == 2);
+    /* ChibiOS halts its timer along with the core, RM 47.16.4. */
+    set_bits(0xe0042008, 1);
+    CHECK(get(0xe0042008) == 1);
+    set(0xe0042004, 7);
+    CHECK(get(0xe0042004) == 7);
+    no_fault();
     set(0xe0042000, 1);
     expect_fault("not modelled");
 }
@@ -347,6 +361,7 @@ int main(void) {
     RUN(limits_of_the_pll);
     RUN(clocks_of_a_sleeping_core);
     RUN(power_in_advance);
+    RUN(no_source_chosen);
     RUN(crystals);
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);

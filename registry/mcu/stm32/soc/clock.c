@@ -468,8 +468,9 @@ static void write_cfgr(nh_part *p, chip *c, uint32_t value) {
     if (value & MCOSEL)
         refuse(p, "a clock at the pin MCO (MCOSEL in RCC_CFGR)");
     if (system_source(value & SW) < 0)
-        nh_fault(p, "SW in RCC_CFGR is set to the reserved value %u (" CITE("7.4.3", "5.4.3") ")",
-                 (unsigned)(value & SW));
+        /* ChibiOS does this each time a G4 starts, while HSI is SYSCLK, and its boards run. */
+        nh_note(p, "SW in RCC_CFGR is set to the reserved value %u; it is assumed that SYSCLK stays as it is (%s)",
+                (unsigned)(value & SW), CITE("7.4.3", "5.4.3"));
     bool switches = (value ^ c->rcc.cfgr) & SW;
     c->rcc.cfgr = (value & CFGR_PLAIN) | (c->rcc.cfgr & SW << SWS_AT);
     if (switches)

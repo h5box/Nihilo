@@ -70,7 +70,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->core.cpu.asleep = 1;
     c->pwr.cr1 = 1 << 9;
     if (cause & RESET_BOR)
-        c->pwr_cr5 = BIT(8);
+        c->pwr_cr5 = BIT(8), memset(c->debug, 0, sizeof c->debug);
     c->pwr.cr5 = c->pwr_cr5;
     if (cause != RESET_PIN)
         wait_time(c, WAIT_RELEASE, c->now + (cause & RESET_BOR ? POWER_ON_DELAY : RESET_PULSE));
