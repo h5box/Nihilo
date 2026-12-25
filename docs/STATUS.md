@@ -78,6 +78,11 @@ way there:
   solutions; the solder mask in it is an estimate, no factory's test strip was measured, and such
   boards are not ordered with impedance control. No other field is solved: heat, edges and
   emissions are estimates with their basis, see below.
+- Parts that devices like these often ask for and `registry/` does not have: sensors that measure a distance with light
+  (ST gives a driver for them and no list of registers), readers for NFC, codecs and arrays of microphones (what the ES8311
+  tells is not enough for a model), motors that vibrate and their drivers, displays of electronic paper, cellular modules, and radios
+  as bare chips, where only modules for WLAN, LoRa and satellites are there. `nihilo parts` finds what there is; a part of
+  one's own goes into the project, see "Packages" in docs/LANGUAGE.md.
 - Several devices talk to each other over a serial line and run the same firmware.
 - Stock and prices are those of the day that each package states. Nothing asks a supplier.
 - `deploy` prepares an order and checks that it is what was verified. No factory is told.
