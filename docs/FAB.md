@@ -1,8 +1,8 @@
 # From layout to factory
 
 What `nihilo fab` writes and the rules it follows. Limits and prices are those of JLCPCB, which makes and assembles single prototypes and
-publishes both; other factories read the same files. The facts are of 23 to 25 December 2026, from the pages at the end; where the factory contradicts
-itself, the stricter statement counts.
+publishes both; other factories read the same files. The facts are of 23 to 25 December 2026, from the pages at the end; where the factory
+contradicts itself, the stricter statement counts.
 
 ## The package
 
@@ -22,10 +22,10 @@ build/fab/
   test/                 test plan, script for the operator, jig: .step and .stl, jig.md
 ```
 
-An error at any stage, a scenario that fails, an attack that is not tolerated: no package. The board is written as soon as it has passed.
-`test/` takes longest and is added when it is done; until then the report, the page, `manifest.json` and `nihilo deploy` say what is
-lacking. With it `order.md`, "When the boards arrive", names the three largest groups of mistakes that the test does not find, and the parts
-to look at.
+An error at any stage, a scenario that fails, an attack that is not tolerated: no package. An attack on what no scenario looks at counts as
+`not judged` and stops none (R022). The board is written as soon as it has passed. `test/` takes longest and comes last; until then the
+report, the page, `manifest.json` and `nihilo deploy` say what is lacking. With it `order.md`, "When the boards arrive", names the three
+largest groups of mistakes that the test does not find, and the parts to look at.
 
 ## Board files
 
@@ -62,10 +62,10 @@ digits, `-`, `_` and `.` becomes one `-`.
 
 ## Assembly files
 
-All are CSV after RFC 4180, UTF-8 without a mark at the beginning, lines ending with carriage return and line feed.
+All are CSV after RFC 4180, UTF-8 without a mark at the beginning, lines ending with CR LF.
 
 `<name>-bom.csv`: one line per part number, or one for every 200 designators. The comment is the value in ASCII (`470R`, `1k`, `100nF`), or
-else the maker's number. A land pattern whose name is only a size gets the letter of its class.
+the maker's number. A land pattern whose name is only a size gets the letter of its class.
 
 ```
 Comment,Designator,Footprint,JLCPCB Part #
@@ -82,7 +82,7 @@ C1,12.4000,8.1000,T,90
 The factory places what is in both files, parts with leads included. In neither are parts fitted by hand and their accessories, parts
 without an LCSC number, parts of which nobody has said how the factory draws them, and test points.
 
-`purchase.csv`: everything there is to buy for the `quantity`, screws included, and with 0 pieces to buy what is `owned`: who fits it,
+`purchase.csv`: everything to buy for the `quantity`, screws included, and with 0 pieces to buy what is `owned`: who fits it,
 `assembler` or `you`, how many a device needs, how many to buy, price and day, maker, numbers, datasheet. What both fit is there twice.
 
 **Angles.** The assembler lays its own drawing of the part number at the given place and angle. `cpl` in the package says how that drawing
