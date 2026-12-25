@@ -1,0 +1,4 @@
+kind = alarm
+net = plate/HEAT
+limit = 1V
+why = a buffer with its input at ground holds the gate of the P channel at ground, so LOG is fed

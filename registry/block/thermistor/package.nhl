@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Reads a thermistor on a cable, -40 C to 125 C, tells a broken wire, and bears 28 V on it"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Reads a thermistor on a cable, -40 C to 125 C, tells a broken wire, and bears 28 V on it"
 use diode/series-pair
 use passive
 

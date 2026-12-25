@@ -1,0 +1,4 @@
+kind = alarm
+net = plate/HEAT
+limit = 1V
+why = forwards a Zener diode takes 0.7 V, and LOG has 4.3 V

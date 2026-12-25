@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Burns in a resistor what motors feed back into a supply of 24 V that cannot take it"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Burns in a resistor what motors feed back into a supply of 24 V that cannot take it"
 use passive
 use analog/comparator
 use power/cj431

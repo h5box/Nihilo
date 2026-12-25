@@ -1,0 +1,23 @@
+coil-at-a-bridge-with-a-shunt: after the press
+* The two switches of the half bridge take turns, 20 us each: a step-up converter from 12 V.
+v12 v12 0 12
+rdc v12 a 0.1
+l1 a sw 47u
+vb b 0 pulse(0 1 0 100n 100n 20u 40u)
+.model low sw vt=0.5 ron=0.258 roff=1e8
+.model high sw vt=-0.5 ron=0.307 roff=1e8
+.model body d is=1e-12 rs=0.086
+slow sw 0 b 0 low
+shigh out sw 0 b high
+dhigh sw out body
+dlow 0 sw body
+c1 out 0 10u
+* The contact is open.
+rl out 0 10k
+.control
+tran 1u 40m 0 1u uic
+meas tran level min v(out) from=30m to=40m
+echo v(out) = $&level
+quit
+.endc
+.end

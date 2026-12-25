@@ -37,20 +37,22 @@ part Bq76930 {
     pin 13 TS2 analog absolute -0.3V..39.6V required
     pin 14 CAP2 analog absolute -0.3V..39.6V required
     pin 15 BAT power-in draws 75uA operating 12V..50V absolute -0.3V..72V  // draws: p10, NORMAL mode, ADC on, -40C..85C
-    pin 16 VC10 analog absolute -0.3V..72V required
-    pin 17 VC9 analog absolute -0.3V..64.8V required
-    pin 18 VC8 analog absolute -0.3V..57.6V required
-    pin 19 VC7 analog absolute -0.3V..50.4V required
-    pin 20 VC6 analog absolute -0.3V..43.2V required
-    pin 21 VC5B analog absolute -0.3V..39.6V required
-    pin 22 VC5 analog absolute -0.3V..36V required
-    pin 23 VC4 analog absolute -0.3V..28.8V required
-    pin 24 VC3 analog absolute -0.3V..21.6V required
-    pin 25 VC2 analog absolute -0.3V..14.4V required
-    pin 26 VC1 analog absolute -0.3V..7.2V required
-    pin 27 VC0 analog absolute -0.3V..3.6V required
-    pin 28 SRP analog absolute -0.3V..3.6V required
-    pin 29 SRN analog absolute -0.3V..3.6V required
+    // One step of the converter that measures the cells.
+    pin 16 VC10 analog resolution 382uV absolute -0.3V..72V required
+    pin 17 VC9 analog resolution 382uV absolute -0.3V..64.8V required
+    pin 18 VC8 analog resolution 382uV absolute -0.3V..57.6V required
+    pin 19 VC7 analog resolution 382uV absolute -0.3V..50.4V required
+    pin 20 VC6 analog resolution 382uV absolute -0.3V..43.2V required
+    pin 21 VC5B analog resolution 382uV absolute -0.3V..39.6V required
+    pin 22 VC5 analog resolution 382uV absolute -0.3V..36V required
+    pin 23 VC4 analog resolution 382uV absolute -0.3V..28.8V required
+    pin 24 VC3 analog resolution 382uV absolute -0.3V..21.6V required
+    pin 25 VC2 analog resolution 382uV absolute -0.3V..14.4V required
+    pin 26 VC1 analog resolution 382uV absolute -0.3V..7.2V required
+    pin 27 VC0 analog resolution 382uV absolute -0.3V..3.6V required
+    // One step of the coulomb counter.
+    pin 28 SRP analog resolution 8.44uV absolute -0.3V..3.6V required
+    pin 29 SRN analog resolution 8.44uV absolute -0.3V..3.6V required
     pin 30 ALERT bidir supply REGOUT vih 1.5V vil 1V drive 500ohm max 1mA absolute -0.3V..3.6V
     // 0x10 to write, 0x11 to read.
     port i2c I2C { sda SDA; scl SCL; address 0x08; max 100kHz }

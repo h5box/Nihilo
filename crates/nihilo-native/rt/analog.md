@@ -355,7 +355,8 @@ a diagnostic that names the nets and the parts whose currents do not settle.
 
 What is known of a result: a step is as exact as the tolerance of the fidelity, a net at rest to 10 µV,
 and one that a pin with `resolution` reads to a tenth of that, or S025 says that it is not. A pin that reads finer than
-10 µV and does not say so gets what is known of its net, and nobody is told.
+10 µV and does not say so gets what is known of its net; S039 names it if its part never saw it further than 5 mV
+from ground or from what it read elsewhere at that moment. Above that nobody is told: at 5 mV it is one part in 500.
 
 A cluster whose voltages would change by less than 10 µV in the next second is
 settled and costs nothing until something disturbs it.

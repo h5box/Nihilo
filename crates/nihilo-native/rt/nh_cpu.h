@@ -143,7 +143,7 @@ static inline uint64_t nh_access(uint32_t address, int bytes) {
  * + fill  behind a load from flash, for each line that is not there either; on a chip without a
  *         cache such a load costs what one from RAM costs
  *
- * What a chip has fetched ahead is not counted, which errs on the slow side: docs/STATUS.md,
+ * What a chip has fetched ahead is not counted, which errs on the slow side: docs/LIMITS.md,
  * "Processor", compares with a measurement.
  *
  * What a package may add for the zeros of a divisor, for an access that reaches into a second word and
@@ -220,6 +220,7 @@ typedef struct nh_firmware {
     uint32_t pages;               /* and so many NH_PAGE_BYTES of the others can */
     size_t data_cache;            /* the size of the second NH_CACHE, 0 if the chip has none */
     uint8_t *(*ram)(void *state); /* <soc>_ram() */
+    uint32_t stack_top;           /* where the stack begins; the RAM above is not the program's */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;

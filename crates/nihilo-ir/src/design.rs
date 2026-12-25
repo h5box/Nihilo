@@ -872,6 +872,17 @@ pub struct BoardSpec {
     pub rules: DesignRules,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub heatsinks: Vec<HeatSink>,
+    /// Whether nets get bare [`Spot`](crate::Spot)s for the contacts of a jig, where there is room.
+    #[serde(default = "yes", skip_serializing_if = "is_yes")]
+    pub spots: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+fn is_yes(b: &bool) -> bool {
+    *b
 }
 
 /// A finger reaches a button that lies no deeper than this in its hole; for others the
@@ -917,6 +928,7 @@ impl Default for BoardSpec {
             finish: Finish::default(),
             rules: DesignRules::default(),
             heatsinks: Vec::new(),
+            spots: true,
         }
     }
 }

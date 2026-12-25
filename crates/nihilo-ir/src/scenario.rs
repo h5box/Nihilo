@@ -26,6 +26,14 @@ pub struct Scenario {
     pub origin: Option<Span>,
 }
 
+impl Scenario {
+    /// The ambient when it is at its warmest.
+    pub fn warmest_c(&self) -> f64 {
+        let said = self.steps.iter().filter_map(|s| if let Action::Ambient { celsius, .. } = s.action { Some(celsius) } else { None });
+        said.fold(self.ambient_c, f64::max)
+    }
+}
+
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Step {
     pub at: f64,
@@ -80,6 +88,9 @@ pub enum Expectation {
     /// Average current of a part during the window, as in
     /// [`PartStress`](crate::PartStress).
     Amps { part: PartId, range: Range, from: f64, to: f64 },
+    /// What the model of the part tells of itself during the window; else what the mean heat of the window
+    /// makes of it in the warmest air of the scenario if it goes on like this, by its thermal resistance.
+    Temperature { part: PartId, range: Range, from: f64, to: f64 },
     /// Half the number of logic transitions during the window divided by its
     /// length. Transitions are those the first input on the net sees; the net
     /// has one.
@@ -98,6 +109,9 @@ pub enum Expectation {
     ColorThroughout { part: PartId, range: Colors, from: f64, to: f64 },
 }
 
+/// What is not switched on is as warm as its room.
+const ROOM_C: f64 = 25.0;
+
 impl Expectation {
     /// The number that is measured has to lie in here.
     pub fn range(&self) -> Option<Range> {
@@ -109,6 +123,7 @@ impl Expectation {
             | Expectation::ColorThroughout { .. } => None,
             Expectation::Volts { range, .. }
             | Expectation::Amps { range, .. }
+            | Expectation::Temperature { range, .. }
             | Expectation::Frequency { range, .. }
             | Expectation::Pulses { range, .. }
             | Expectation::Lit { range, .. }
@@ -127,6 +142,7 @@ impl Expectation {
             Expectation::NotReceived { from, to, .. }
             | Expectation::Volts { from, to, .. }
             | Expectation::Amps { from, to, .. }
+            | Expectation::Temperature { from, to, .. }
             | Expectation::Frequency { from, to, .. }
             | Expectation::Pulses { from, to, .. }
             | Expectation::LitThroughout { from, to, .. }
@@ -140,6 +156,7 @@ impl Expectation {
             Expectation::Received { .. } | Expectation::Fault { .. } => false,
             Expectation::NotReceived { .. } => true,
             Expectation::Color { range, .. } | Expectation::ColorThroughout { range, .. } => range.contains(Rgb::BLACK),
+            Expectation::Temperature { range, .. } => range.contains(ROOM_C),
             other => other.range().is_none_or(|r| r.contains(0.0)),
         }
     }

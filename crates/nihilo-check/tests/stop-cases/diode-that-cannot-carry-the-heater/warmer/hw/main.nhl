@@ -1,0 +1,36 @@
+use diode/b5819w
+use logic/gate
+use mcu/ch32v003
+use passive
+use switch/np2-bs542
+use transistor/mosfet
+use world/adapter
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    // The controller has a supply of its own.
+    net CORE 3.3V
+    harness { usb: Adapter(3.3V, 1A); usb.P -- CORE; usb.N -- GND }
+    chip: Ch32v003; chip.VDD -- CORE; chip.VSS -- GND
+    net AUX 5V
+    harness { side: Adapter(5V, 20A); side.P -- AUX; side.N -- GND }
+    net LOG 5V
+    AUX -- ds: B5819w -- LOG
+    net COIL
+    big: Si2302cds; big.D -- COIL; big.S -- GND; big.G -- chip.out(big)
+    big.G -- rg: Res(56k) -- GND
+    LOG -- strip: PowerRes(1ohm, bears: 1W) -- COIL
+    LOG -- twin: PowerRes(1ohm, bears: 1W) -- COIL
+    // Pressed, the wire of the contact falls, and the buffer pulls the gate of the switch down against 22k.
+    net ASK
+    net GATE
+    BUS -- top: Res(1k) -- knob: EmergencyStop -- ASK -- rest: Res(15k) -- GND
+    say: SchmittBuffer; say.VCC -- LOG; say.GND -- GND; say.A -- ASK; say.Y -- GATE
+    BUS -- open: Res(22k) -- GATE
+    net HEAT 5V
+    sw: Si2302cds; sw.D -- BUS; sw.G -- GATE; sw.S -- HEAT
+    HEAT -- plate: Res(330ohm) -- GND
+}
