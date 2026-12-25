@@ -41,6 +41,7 @@ enum {
     USB_DAINT = 0x818,
     USB_DAINTMSK = 0x81c,
     USB_DIEPEMPMSK = 0x834,
+    USB_DEACHMSK = 0x83c, /* OTG_HS only; ST's shared USB_DeactivateEndpoint() clears bits here on OTG_FS */
     USB_IN_ENDS = 0x900,
     USB_OUT_ENDS = 0xb00,
     USB_PCGCCTL = 0xe00,
@@ -871,6 +872,8 @@ static uint32_t usb_word(nh_part *p, chip *c, uint32_t reg) {
         return u->daintmsk;
     case USB_DIEPEMPMSK:
         return u->diepempmsk;
+    case USB_DEACHMSK:
+        return 0;
     case USB_PCGCCTL:
         return u->pcgcctl | (u->pcgcctl & STPPCLK ? BIT(4) : 0);
     }
@@ -1023,6 +1026,10 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         break;
     case USB_DIEPEMPMSK:
         u->diepempmsk = value & 0xf;
+        break;
+    case USB_DEACHMSK:
+        if (value)
+            no_register(p, "OTG_FS", reg);
         break;
     case USB_PCGCCTL:
         u->pcgcctl = value & 3;

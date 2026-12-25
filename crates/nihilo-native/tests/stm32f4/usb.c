@@ -448,6 +448,13 @@ TEST(as_the_library_of_the_maker) {
     put(OUT_(4, CTL), 0);
     put(OUT_(4, CTL), USBAEP);
     expect_fault("no such register at offset 0xb80");
+    /* 08-14: STM32CubeF4 stm32f4xx_ll_usb.c USB_DeactivateEndpoint() clears DEACHMSK (0x83c) on OTG_FS. */
+    prepare();
+    CHECK(reg(0x83c) == 0);
+    put(0x83c, reg(0x83c) & ~(1u << 1));
+    no_fault();
+    put(0x83c, 1u);
+    expect_fault("no such register at offset 0x83c");
     put(DCFG, 0);
     put(GCCFG, WORKS | UNSENSED);
     line(NH_HIGH, NH_LOW);
