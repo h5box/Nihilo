@@ -500,17 +500,18 @@ fn an_enable_that_floats() {
 #[test]
 fn two_that_answer_at_once() {
     let memory = |n: usize, cs: &str| {
-        format!("m{n}: Memory\nm{n}.VCC -- V3\nm{n}.GND -- GND\nm{n}.CK -- SCK\nm{n}.DI -- MOSI\nm{n}.DO -- MISO\nm{n}.CS -- {cs}\n")
+        let part = if n == 1 { "Memory" } else { "Both" };
+        format!("m{n}: {part}\nm{n}.VCC -- V3\nm{n}.GND -- GND\nm{n}.CK -- SCK\nm{n}.DI -- MOSI\nm{n}.DO -- MISO\nm{n}.CS -- {cs}\n")
     };
     let bus = "net SCK\nnet MOSI\nnet MISO\nmcu.P1 -- SCK\nmcu.P2 -- MOSI\nmcu.P3 -- MISO\nnet CS1\nnet CS2\nmcu.P0 -- CS1\nmcu.P4 -- CS2\nV3 -- a: Res(10k) -- CS1\nV3 -- b: Res(10k) -- CS2\n";
     let found = |first: &str, second: &str| {
         let all = wires(&(bus.to_string() + &memory(1, first) + &memory(2, second)));
-        all.into_iter().filter(|c| c.starts_with("C07")).collect::<Vec<_>>()
+        all.into_iter().filter(|c| c == "C007").collect::<Vec<_>>()
     };
     assert_eq!(found("CS1", "CS2"), [""; 0]);
-    assert_eq!(found("CS1", "CS1"), ["C072"]);
-    assert_eq!(found("CS1", "GND"), ["C072"]);
-    assert_eq!(found("GND", "GND"), ["C072"]);
+    assert_eq!(found("CS1", "CS1"), ["C007"]);
+    assert_eq!(found("CS1", "GND"), ["C007"]);
+    assert_eq!(found("GND", "GND"), ["C007"]);
 }
 
 #[test]

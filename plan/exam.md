@@ -112,7 +112,7 @@ has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 
 |---|---|---|
 | a CAN bus without any 120 ohm; one with three | works on the table, not in the machine | done by `parts-base`: C071; for cables between units J031 counted them already |
 | the text of a flash read in SPI mode 1 | eight models take a word without looking at its mode (W25Q, MCP2515, MCP2518FD, ADS1220, ADS1256, ADS131M04, DAC8552, MAX7219) | `stm32-comms` |
-| two parts drive MISO at once | the bus reads nonsense, and both outputs heat | done for `check` by `parts-base`: C072; who drives a net: `reader-sim` |
+| two parts drive MISO at once | the bus reads nonsense, and both outputs heat | `check` says C007 where the chip selects are one net or one lies on ground, now also of answers that go both ways (`parts-base`); who drives a net: `reader-sim` |
 | the driver of an RS-485 pair is never released | nobody else can speak | `runtime` |
 | DE of an RS-485 driver without a resistor | the bus is jammed while the chip is in reset | done by `parts-base`: C029 |
 | TX of a serial line stays open for 200 ms after reset, into a level shifter | the far end receives rubbish | done by `parts-base`: a note, C013 |

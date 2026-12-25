@@ -349,6 +349,9 @@ give while it is charged (S003).
 Whenever they disagree they short each other. Use open-drain outputs with a pull-up,
 or a buffer that can be switched off.
 
+Chips that share the answering wire of an `spi` take turns as long as each has a chip select of its own. With one net for two of them, or
+with one on ground, both answer at once.
+
 ### C008 - An output is shorted
 
 A push-pull output is wired straight to a supply or to ground. One that is all that feeds the supply is judged by C006.
@@ -705,12 +708,6 @@ and what works with 20 cm on the table fails in the machine. A third one takes s
 it: it is made for 45 ohm and more. Everything between the two wires counts, resistors in a row and split ones too, and those of
 the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
 a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
-
-### C072 - Two answer at once
-
-Chips that share the answering wire of an `spi` push against each other as soon as two are selected: with one net for both chip selects,
-or with a chip select on ground beside another chip. The controller reads nonsense, and both outputs get hot. Give each its own pin, or its own
-wire for the answer. Chips that hand their data from one to the next do not share that wire and are not meant.
 
 ### C070 - A warm diode against a resistor
 

@@ -50,7 +50,14 @@ fn both_drive(f: &Facts, drivers: &[PinRef]) -> Option<(PinRef, PinRef)> {
 
 fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     let n = &f.d.nets[net];
-    let drivers: Vec<PinRef> = f.digital(net).filter(|(_, _, role)| *role == Role::Drives).map(|(r, _, _)| r).collect();
+    // A pin that goes both ways pushes as well while its chip answers.
+    let answers = |r: &PinRef| {
+        let ports = &f.d.def(r.part).ports;
+        let miso = |p: &PortDef| p.roles.iter().any(|(role, pin)| role == "miso" && *pin == r.pin);
+        !f.d.is_mcu(r.part) && ports.iter().any(|p| p.interface == Interface::Spi && miso(p))
+    };
+    let pushes = |r: &PinRef, role: Role| role == Role::Drives || (role == Role::Free && answers(r));
+    let drivers: Vec<PinRef> = f.digital(net).filter(|(r, _, role)| pushes(r, *role)).map(|(r, _, _)| r).collect();
     if n.kind != NetKind::Signal {
         // One that feeds the net is no short; whether it can is said with C006.
         let feeds = f.lives_on(net).map(|(r, _)| r);
@@ -349,14 +356,12 @@ fn selects(f: &Facts, out: &mut Diags) {
         for port in f.d.def(part).ports.iter().filter(|p| p.interface == Interface::Spi) {
             let pin = |role: &str| port.roles.iter().find(|(r, _)| r == role).map(|(_, pin)| *pin);
             let net = |role: &str| p.pins[pin(role)?];
-            let pushes = pin("miso").is_some_and(|m| f.d.def(part).pins[m].kind != PinKind::OpenDrain);
-            if let (Some(answer), Some(cs), Some(select), true) = (net("miso"), pin("cs"), net("cs"), pushes) {
+            if let (Some(answer), Some(cs), Some(select)) = (net("miso"), pin("cs"), net("cs")) {
                 by_answer.entry(answer).or_default().push((PinRef { part, pin: cs }, select));
             }
         }
     }
     for all in by_answer.into_values().filter(|all| all.len() > 1) {
-        answers(f, &all, out);
         for (r, net) in all {
             let lets_go = f.d.nets[net].kind == NetKind::Signal && f.d.pins_on(net).any(|(x, _)| f.d.is_mcu(x.part));
             if lets_go && pull_ups(f, net).0 == 0.0 {
@@ -368,26 +373,6 @@ fn selects(f: &Facts, out: &mut Diags) {
                 out.push(f.about(Diag::warning("C013", text), r.part).about(name).help(help));
             }
         }
-    }
-}
-
-/// Of all that answer on one wire only one may be selected at a time.
-fn answers(f: &Facts, all: &[(PinRef, NetId)], out: &mut Diags) {
-    let help = "one pin of the controller for each chip select, or a wire of its own for each answer";
-    let mut by_select: BTreeMap<NetId, Vec<PinRef>> = BTreeMap::new();
-    for (r, net) in all {
-        by_select.entry(*net).or_default().push(*r);
-    }
-    for (net, same) in by_select {
-        let names: Vec<String> = same.iter().map(|r| f.d.pin_path(*r)).collect();
-        let text = match f.d.nets[net].kind {
-            NetKind::Ground if all.len() > same.len() || same.len() > 1 => {
-                format!("{} on ground: selected all the time, while others answer on the same wire", names.join(" and "))
-            }
-            NetKind::Signal if same.len() > 1 => format!("{} are one net: both answer on the same wire at once", names.join(" and ")),
-            _ => continue,
-        };
-        out.push(f.about(Diag::error("C072", text), same[0].part).about(&f.d.nets[net].name).help(help));
     }
 }
 

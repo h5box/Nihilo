@@ -789,3 +789,17 @@ part Enabled {
     source { mpn "ENABLED"; price 0.2USD }
     footprint "row" { dual 4 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
 }
+
+// Its answering pin goes both ways.
+part Both {
+    class logic
+    pin 1 CS input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 2 CK input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 DI input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 4 DO bidir supply VCC vih 0.7 vil 0.3 drive 40ohm
+    pin 5 VCC power-in operating 2.7V..3.6V absolute -0.3V..4V
+    pin 6 GND ground
+    port spi spi { sck CK; mosi DI; miso DO; cs CS }
+    source { mpn "BOTH"; price 0.2USD }
+    footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
+}
