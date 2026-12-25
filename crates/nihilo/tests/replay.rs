@@ -319,3 +319,46 @@ fn solder_between_two_pads() {
     assert_eq!(codes(&v), ["H025"], "{v:#}");
     assert_eq!(explained(&v)[0].0, "connection between `VIN` and `warm.D`", "{v:#}");
 }
+
+/// What a real ESP32-C3 of revision 0.4 kept in its flash over a bite of its watchdog and a reset, examples/truth/box-flash.
+/// Nothing was made to fit: the box has three starts that came from outside, and one can begin with each.
+#[test]
+fn a_real_chip_does_the_same() {
+    let dir = Dir::new("replay-real-chip");
+    let truth = Path::new(CHIP).join("..");
+    for file in ["nihilo.toml", "main.c", "main.nhl"] {
+        std::fs::copy(truth.join("box-flash").join(file), dir.0.join(file)).unwrap();
+    }
+    let shown = std::fs::read_to_string(truth.join("records/box-flash-revision-0.4.txt")).unwrap();
+    // Before each line stands when it came.
+    let record: Vec<&str> = shown.lines().map(|l| l.trim_start().split_once("  ").map_or("", |(_, said)| said)).collect();
+    std::fs::write(dir.0.join("chip.box"), record.join("\n")).unwrap();
+
+    let last = run(&dir.0, &["replay", "chip.box"]);
+    let r = &last["result"]["records"][0];
+    assert_eq!((last["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{last:#}");
+    assert_eq!((&r["start"], &r["other_starts"], &r["steps"]), (&4.into(), &serde_json::json!([1, 2]), &4.into()));
+    assert!(last["text"].as_str().is_none_or(|t| t.contains("`--start 1`, `--start 2`")), "{last:#}");
+
+    // With the watchdog: the box says nothing about how long the reset took.
+    let bitten = run(&dir.0, &["replay", "chip.box", "--start", "2"]);
+    let r = &bitten["result"]["records"][0];
+    assert_eq!((bitten["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{bitten:#}");
+    assert!((23.0..23.5).contains(&r["seconds"].as_f64().unwrap()) && r["steps"] == 6, "{r:#}");
+    // The third began with the watchdog, so what was before belongs to it.
+    assert_eq!(codes(&run(&dir.0, &["replay", "chip.box", "--start", "3"])), ["H022"]);
+
+    // A resistor that the real board does not have.
+    let source = std::fs::read_to_string(dir.0.join("main.nhl")).unwrap();
+    let pad = "mcu.in(probe) -- tprobe: TestPoint";
+    assert_eq!(source.matches(pad).count(), 1);
+    let wrong = source.replace(pad, &format!("{pad}\n    tprobe.P -- wrong: Res(10k) -- GND"));
+    std::fs::write(dir.0.join("main.nhl"), wrong).unwrap();
+    let v = run(&dir.0, &["replay", "chip.box", "--start", "2", "--keep"]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    assert_eq!(v["result"]["records"][0]["explanations"][0]["name"], "resistance of `wrong`", "{v:#}");
+    // A record that is kept knows where to begin.
+    std::fs::write(dir.0.join("main.nhl"), source).unwrap();
+    let v = run(&dir.0, &["replay"]);
+    assert_eq!((v["ok"].as_bool(), &v["result"]["records"][0]["start"]), (Some(true), &2.into()), "{v:#}");
+}

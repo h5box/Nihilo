@@ -61,11 +61,24 @@ and `spi3` of the harness speak on its wires. The scenarios write into the regis
 what a driver writes. With `nihilo sim --live` they wait for a program on your computer: one line of
 hexadecimal bytes is one transfer, and the answer is another line.
 
-The fine simulation of the converter and of the 40 MHz clock is slow: `nihilo fab` took 1 h 50 min on four cores that had
-other work beside it. `nihilo sim` takes seconds.
+## What `nihilo fab` said
 
-On 24 December 2026 it wrote the files: 7 scenarios, 311 attacks survived, and KiCad finds no error in the board, no open
-connection and no wrong footprint. The warnings that stand are printed at each run; the ones that matter are below.
+On 24 December 2026 it wrote the files:
+
+| | |
+|---|---|
+| Board | 100 x 80 mm, 4 layers, 91 parts |
+| Time | 1 h 50 min on four cores that had other work beside it: the fine simulation of the converter and of the 40 MHz clock is slow. `nihilo sim` takes seconds |
+| Scenarios, attacks | 7 of 7 pass, 311 of 311 are survived |
+| KiCad on the board | no violation, no open connection, no wrong footprint |
+| Test at the factory | finds 19 % of 783 mistakes of the assembly |
+| Price of a device | 135.39 USD if five are made, 115.63 USD if fifty are |
+
+99.35 USD of each price are the module with 2 GB (92.50) and its cooler (6.85), which you buy and put on yourself; the factory's
+board is the rest: 36.04 or 16.28 USD. Not in it: shipping, taxes, what gold on the pads may cost more, the supply of
+24 V, cables and their plugs, a case, a button for `halt`. The bare boards for fifty are an estimate from a price of 2024.
+
+The warnings that stand are printed at each run; the ones that matter are below.
 
 ## What nobody has checked
 

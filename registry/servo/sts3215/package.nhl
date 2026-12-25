@@ -40,11 +40,10 @@ part Sts3215C018 {
 
     pin 1 GND ground
     pin 2 VCC power-in operating 4V..14V
-    // 2 V to 5 V is high, 0 V to 0.45 V low; that it bears and gives a tenth more than that and no more is an
-    // estimate. How strongly it drives is not published: that of a
+    // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated. So is its pull-up: without one a servo at the end of a
     // cut wire would hear whatever its cable catches.
-    pin 3 SIGNAL bidir vih 2V vil 0.45V absolute -0.5V..5.5V drive 50ohm pull 45kohm
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm pull 45kohm
     port bus HALF { data SIGNAL }
     pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
     // `nh_angle()` of a part on it begins at 0, wherever `angle` has the servo start.
@@ -104,7 +103,7 @@ part Sts3215C001 {
     // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated. So is its pull-up: without one a servo at the end of a
     // cut wire would hear whatever its cable catches.
-    pin 3 SIGNAL bidir vih 2V vil 0.45V absolute -0.5V..5.5V drive 50ohm pull 45kohm
+    pin 3 SIGNAL bidir vih 2V vil 0.45V drive 50ohm pull 45kohm
     port bus HALF { data SIGNAL }
     pin 4 OUT passive // the shaft; one turn of the arm is one turn of it
     // `nh_angle()` of a part on it begins at 0, wherever `angle` has the servo start.

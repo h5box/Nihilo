@@ -1,0 +1,13 @@
+package "1.0.0"
+brief "The pin of a program"
+
+part Beat {
+    class harness
+    brief "A pin that toggles, or stands still"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 PIN output supply VCC drive 50ohm
+    stimulus hertz 20Hz 1Hz..20kHz "how often it goes up"
+    stimulus stands 2 0..3 "0: low, 1: high, 2: nobody drives it, 3: it toggles"
+    behavior "beat.c" { symbol beat_model; supply VCC on 2.5V off 2V }
+}

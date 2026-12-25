@@ -530,6 +530,72 @@ fn spi_with_faults() {
     assert!(heard["t"].iter().any(|n| n == "FAULT cs goes high after 8 of the 16 bits of a word"), "{heard:?}");
 }
 
+const SOUND: &str = "h.BCK -- t.BCK\nh.WS -- t.WS\nh.PLAY -- t.PLAY\nh.RECORD -- t.RECORD\n";
+
+fn sound(host: &str, part: &str, wires: &str, text: &str) -> BTreeMap<String, Vec<String>> {
+    let parts = format!("h: SoundHost({host})\nh.GND -- GND\nt: SoundPart({part})\nt.GND -- GND\n");
+    play("", &format!("{parts}{wires}"), &format!("at 1ms send h \"{text}\""))
+}
+
+/// Letters are 0x61, 0x62, 0x63; the right channel has what they lack to 0xff.
+#[test]
+fn sound_goes_both_ways() {
+    let heard = sound("", "", SOUND, "abc");
+    assert_eq!(of(&heard, "t"), ["frame 61000100 9e000000 of 32", "frame 62000100 9d000000 of 32", "frame 63000100 9c000000 of 32"]);
+    // Nobody drives the first one, and the wire is pulled down.
+    assert_eq!(of(&heard, "h"), ["got 00000000 00000000", "got 9efffeff 61ffffff", "got 9dfffeff 62ffffff"]);
+    assert_eq!([time(&heard["h"][0]), time(&heard["t"][2])], [1020.0, 1060.0]);
+    // Of 16 bits the rest is not on the wire.
+    let heard = sound("bits: 16", "", SOUND, "ab");
+    assert_eq!(of(&heard, "t"), ["frame 61000000 9e000000 of 16", "frame 62000000 9d000000 of 16"]);
+    assert_eq!(of(&heard, "h")[1], "got 9eff0000 61ff0000");
+}
+
+/// Two microphones on one wire, one for each channel, and two that are both the left one.
+#[test]
+fn two_share_a_wire_of_sound() {
+    let two = |a: &str, b: &str| {
+        let parts = format!("t: SoundPart(channels: {a})\nt.GND -- GND\nu: SoundPart(channels: {b})\nu.GND -- GND\n");
+        play("", &format!("h: SoundHost\nh.GND -- GND\n{parts}{SOUND}{}", SOUND.replace("t.", "u.")), "at 1ms send h \"ab\"")
+    };
+    let heard = two("1", "2");
+    assert_eq!(of(&heard, "h")[1], "got 9efffeff 61ffffff");
+    assert!(heard.values().flatten().all(|n| !n.starts_with("FAULT")), "{heard:?}");
+    let heard = two("1", "1");
+    assert_eq!(of(&heard, "h")[1], "got 9efffeff 00000000");
+    assert!(heard.values().flatten().any(|n| n.starts_with("FAULT puts sound on a wire on which another")), "{heard:?}");
+}
+
+#[test]
+fn sound_with_faults() {
+    // Without the word select or the clock nobody knows a frame.
+    for wire in ["h.WS -- t.WS\n", "h.BCK -- t.BCK\n"] {
+        assert!(of(&sound("", "", &SOUND.replace(wire, ""), "ab"), "t").is_empty(), "{wire}");
+    }
+    // Without data the level of the wire counts.
+    let heard = sound("", "", &SOUND.replace("h.PLAY -- t.PLAY", "t.PLAY -- r: Res(10k) -- VDD"), "a");
+    assert_eq!(of(&heard, "t"), ["frame ffffffff ffffffff of 32"]);
+    let heard = sound("", "", &SOUND.replace("h.PLAY -- t.PLAY", "t.PLAY -- r: Res(10ohm) -- GND"), "a");
+    assert_eq!(of(&heard, "t"), ["frame 00000000 00000000 of 32"]);
+    let heard = sound("frames: 100kHz", "", SOUND, "a");
+    assert!(heard["t"][0].starts_with("FAULT the clock runs at 6400 kHz"), "{heard:?}");
+}
+
+/// Somebody who reads the wires as Philips' specification of I2S says finds the same numbers.
+#[test]
+fn sound_reaches_parts_that_read_edges() {
+    for bits in [16, 24, 32] {
+        let parts = format!("h: SoundHost(bits: {bits})\nh.GND -- GND\nt: SoundEdges\nt.GND -- GND\n");
+        let wires = SOUND.replace("h.RECORD -- t.RECORD\n", "");
+        let heard = play("", &format!("{parts}{wires}"), "at 1ms send h \"abc\"");
+        let digits = |x: &str| x[..bits / 4].to_string();
+        let left = format!("left {}", digits("62000100"));
+        let right = [format!("right {}", digits("9e000000")), format!("right {}", digits("9d000000"))];
+        let at = of(&heard, "t");
+        assert!(at.contains(&left) && at.contains(&right[0]) && at.contains(&right[1]), "{bits}: {heard:?}");
+    }
+}
+
 #[test]
 fn pulses_are_a_message_or_edges() {
     let parts = "p: Pulser\np.GND -- GND\nf: Follower\nf.GND -- GND\n";

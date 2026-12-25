@@ -185,6 +185,25 @@ static void the_faults(void) {
     bench_free(b);
 }
 
+/* Page 11: the switches at the inputs open above VDD + 100 mV and below GND - 400 mV, and without a supply. */
+static void keeps_off_what_is_too_much(void) {
+    static const struct {
+        double volts;
+        bool closed;
+    } ROWS[] = {{3.35, true}, {5, false}, {1, true}, {-0.3, true}, {-0.5, false}, {-45, false}, {1, true}};
+    bench *b = chip(100, false);
+    CHECK_NEAR(bench_tuned(b, ELEM_FORCE_CLOSED), 1, 0);
+    for (int i = 0; i < 7; i++) {
+        bench_volts(b, PIN_FORCEP, ROWS[i].volts);
+        bench_run(b, bench_now(b) + 2 * NH_MS);
+        CHECK((bench_tuned(b, ELEM_FORCE_CLOSED) == 1) == ROWS[i].closed);
+        CHECK((bench_tuned(b, ELEM_RETURN_CLOSED) == 1) == ROWS[i].closed);
+    }
+    bench_power(b, false);
+    CHECK(bench_tuned(b, ELEM_FORCE_CLOSED) != 1);
+    bench_free(b);
+}
+
 static void three_wires(void) {
     bench *b = chip(100, false);
     put(b, 0, 0x90);
@@ -254,6 +273,7 @@ int main(void) {
     one_after_the_other();
     the_faults();
     three_wires();
+    keeps_off_what_is_too_much();
     the_driver();
     return 0;
 }

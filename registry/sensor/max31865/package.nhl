@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Converter for resistors of platinum, PT100 to PT1000"
 use passive
 use model/spi
+use diode/esd5z5v0
 
 // The reference is a resistor of four times what the sensor has at 0 C, 350 ohm to 10 kohm, between
 // REFINP, which is joined with BIAS, and REFINM, which is joined with ISENSOR. Every percent that it is
@@ -44,11 +45,12 @@ part Max31865 {
 
     model {
         // 30 mV less for each mA are the most that the sheet allows. What the switches to FORCEP and from
-        // FORCEM have, and hold the inputs against the ground, are estimates.
+        // FORCEM have, and hold the inputs against the ground, are estimates. Both are open without a supply and
+        // while an input is 0.1 V above it or 0.4 V below the ground.
         supply source B GND1 volts 2V ohms 30ohm
         switch bias B BIAS ron 0.1ohm closed 0
-        switch force ISENSOR FORCEP ron 10ohm closed 1
-        switch return FORCEM GND2 ron 10ohm closed 1
+        switch force ISENSOR FORCEP ron 10ohm closed 0
+        switch return FORCEM GND2 ron 10ohm closed 0
         resistor leak_plus RTDINP GND1 ohms 1000Mohm
         resistor leak_minus RTDINM GND1 ohms 1000Mohm
         resistor leak_two FORCE2 GND1 ohms 1000Mohm
@@ -94,6 +96,30 @@ part Max31865 {
         pin1 -3.1mm 2.1mm
     }
     body 5mm x 5mm x 0.8mm color "#202020"
+}
+
+module Pt100 {
+    brief "MAX31865 for a PT100 on two wires that come from outside"
+    port v3v3 3.3V
+    port gnd ground
+    port spi SPI { sck chip.SCLK; mosi chip.SDI; miso chip.SDO; cs chip.CS }
+    port ready
+    port plus
+    port minus
+    chip: Max31865
+    chip.VDD -- chip.DVDD -- v3v3
+    chip.GND1 -- chip.GND2 -- chip.DGND -- chip.PAD -- gnd
+    chip.DRDY -- ready
+    // 400 ohm, four times what the sensor has at 0 C.
+    chip.BIAS -- chip.REFINP -- ref1: Res(100) -- ref2: Res(100) -- ref3: Res(100) -- ref4: Res(100) -- chip.REFINM
+    chip.REFINM -- chip.ISENSOR
+    // The chip itself keeps off up to 45 V, the diodes are for sparks.
+    plus -- chip.FORCEP -- chip.RTDINP
+    minus -- chip.FORCEM -- chip.RTDINM
+    chip.FORCE2 -- gnd
+    chip.RTDINP -- cf: Cap(100nF) -- chip.RTDINM
+    plus -- dp: Esd5z5v0 -- gnd
+    minus -- dm: Esd5z5v0 -- gnd
 }
 
 // `lead` is the resistance of each of its two wires.

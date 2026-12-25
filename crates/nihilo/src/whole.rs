@@ -48,6 +48,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().chain(&more).filter(|_| !options.draft).collect();
     let mut played: Vec<Simulated> = Vec::new();
     let mut shown = String::new();
+    let mut stops = Vec::new();
     if !options.draft {
         let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Exact, true, ctx)? {
             Ok(ran) => ran,
@@ -69,6 +70,19 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         complete &= ran.runs.len() == scenarios.len();
         shown = page(m, &ran, &doubts, true);
         out.diags.extend(ran.diags);
+        if !m.stops.is_empty() {
+            let found;
+            (stops, found) = match crate::redteam::stops(&project.root, &c, m, ctx) {
+                Ok(done) => done,
+                Err(diags) => {
+                    out.diags.extend(diags);
+                    return Ok(out);
+                }
+            };
+            complete &= !found.has_errors();
+            stops.iter().for_each(|text| out.text.extend([text, "\n"]));
+            out.diags.extend(found);
+        }
     }
     for used in &c.devices {
         complete &= device(options, used, ctx, &mut out)?;
@@ -88,7 +102,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     if !complete || out.diags.has_errors() {
         out.failed |= !complete;
-        out.text += "no package of the machine: its scenarios have to pass, and each of its devices needs a package first\n";
+        out.text +=
+            "no package of the machine: its scenarios have to pass, its stops to stop, and each of its devices needs a package first\n";
         return Ok(out);
     }
 
@@ -132,7 +147,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.clone().into_bytes());
         p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
     }
-    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &doubts, &stops).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
@@ -372,8 +387,6 @@ fn total(c: &MachineCost) -> String {
     format!("The devices of {what} cost {:.2} USD, by prices of which the oldest is of {}", c.usd, c.as_of)
 }
 
-/// `order.md`
-/// `played`: every scenario that passed, with the expectations that nothing judged.
 /// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
 type Simulated = (String, Vec<String>, Vec<String>);
 
@@ -382,7 +395,8 @@ pub fn doubts(diags: &Diags) -> Vec<String> {
     diags.0.iter().filter(|d| ["J022", "J024"].contains(&d.code.as_str())).map(|d| d.message.clone()).collect()
 }
 
-fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String]) -> String {
+/// `order.md`. `stops`: what firmware gone mad could not do.
+fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[Simulated], doubts: &[String], stops: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
@@ -446,6 +460,11 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
             open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
             cut.iter().for_each(|text| s.extend(["  - ", text, "\n"]));
         }
+    }
+
+    if !stops.is_empty() {
+        s += "\n## The stops\n\nEach was pressed in the simulation while firmware gone mad moved all pins of all controllers:\n\n";
+        stops.iter().for_each(|text| s.extend(["- ", text, "\n"]));
     }
 
     s += "\n## What nobody has verified\n\n";

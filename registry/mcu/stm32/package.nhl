@@ -244,8 +244,9 @@ part Stm32g431cb {
     mcu {
         isa cortex-m4
         flash 128KiB at 0x08000000
-        // For the last two pages, where hal_store.h keeps settings
-        rewritable 4KiB
+        // The last two pages, where hal_store.h keeps settings, and 58 KiB for what comes over the bus, see
+        // package `firmware/bus-loader`
+        rewritable 62KiB
         // RM0440 3.3.4 and 5.3.4: 1 KB and 256 bytes; what is not there comes in reads of 64 bits
         cache 1KiB line 8 ways 128
         data-cache 256B line 8 ways 32

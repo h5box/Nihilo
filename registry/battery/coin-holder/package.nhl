@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "Holders for one CR2032: through the board or soldered flat onto it"
+
+// The cell is `Cr2032` of `battery/cells`. Its plus is the case, which lies above: a cell the wrong way round
+// touches plus with its rim and minus with its case, so it is short-circuited or not connected, and gives no -3 V.
+
+// MYOUNG BS-02-A1AJ010, drawing MY-CP-0325 A/1: a ring of 22.1 mm, 24.5 mm long over the contact of plus, 8.6 mm high; two legs
+// of 0.7 mm in holes of 1.2 mm, 7.9 and 12.1 mm from the middle of the cell. Contacts of 100 mohm at most.
+part CoinHolder {
+    class battery
+    brief "MYOUNG BS-02-A1AJ010, one CR2032, two legs through the board"
+    pin 1 PLUS passive required
+    pin 2 MINUS passive required
+    rating { ambient -25C..85C }
+    source {
+        maker "MYOUNG"; mpn "BS-02-A1AJ010"; lcsc "C5239862"
+        cpl 0deg
+        look-for "the square end with the plus contact lies over the hole marked by the dot"
+        fitting "no cell in it while the board is soldered"
+        price 0.0624USD; price 0.0586USD from 50; price 0.0431USD from 1000; price 0.0412USD from 6400
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/84b61278e621b31be350bf54b3f8ff8c.pdf"
+    }
+    footprint "BS-02-A1AJ010" {
+        pad 1 tht circle 2.4mm x 2.4mm at 12.1mm 0mm drill 1.2mm
+        pad 2 tht circle 2.4mm x 2.4mm at -7.9mm 0mm drill 1.2mm
+        silk -9mm -6.6mm to -4mm -10.3mm
+        silk -4mm -10.3mm to 4mm -10.3mm
+        silk 4mm -10.3mm to 9mm -6.6mm
+        silk 9mm 6.6mm to 4mm 10.3mm
+        silk 4mm 10.3mm to -4mm 10.3mm
+        silk -4mm 10.3mm to -9mm 6.6mm
+        courtyard 25mm x 22.6mm at 1.2mm 0mm
+        pin1 12.1mm 2mm
+    }
+    body 24.5mm x 22.1mm x 8.6mm at 1.2mm 0mm 0mm leads 3.5mm color "#101010"
+}
+
+// MYOUNG BS-08-B2AA001-R, drawing MY-CP-0007 A/0: 24.1 x 15.7 x 5.3 mm, and the cell of 20 mm stands out at both sides. Its land
+// pattern ends 10.95 mm left and 14.75 mm right of the middle of the cell. Contacts of 30 mohm at most.
+part CoinHolderFlat {
+    class battery
+    brief "MYOUNG BS-08-B2AA001-R, one CR2032, SMD, 5.3 mm high"
+    pin 1 PLUS passive required
+    pin 2 MINUS passive required
+    rating { ambient -25C..85C }
+    source {
+        maker "MYOUNG"; mpn "BS-08-B2AA001-R"; lcsc "C964778"
+        cpl 0deg
+        look-for "the end with the open jaw, plus, lies at the rounded land with the dot"
+        fitting "no cell in it while the board is soldered"
+        price 0.4235USD; price 0.3391USD from 50; price 0.3044USD from 150
+        price 0.2349USD from 500; price 0.2151USD from 2500; price 0.2035USD from 6000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f9ae83706260461758b68f42311beb61.pdf"
+    }
+    footprint "BS-08-B2AA001" {
+        pad 1 rect 3.5mm x 3.8mm at 13mm 0mm
+        pad 2 rect 4.3mm x 2.8mm at -8.8mm 0mm
+        silk -7mm -7.7mm to 12.5mm -7.7mm
+        silk -7mm 7.7mm to 12.5mm 7.7mm
+        silk 12.5mm -7.7mm to 12.5mm -2.5mm
+        silk 12.5mm 7.7mm to 12.5mm 2.5mm
+        courtyard 26.6mm x 20.6mm at 1.7mm 0mm
+        pin1 13.5mm 2.6mm
+    }
+    // As wide as the cell that lies in it.
+    body 24.1mm x 20mm x 5.3mm at 0.9mm 0mm 0mm color "#6b4a2f"
+}

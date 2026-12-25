@@ -450,6 +450,79 @@ static void turned(nh_part *p, void *state, int index, double value) {
 }
 const nh_model motor = {.name = "motor", .power = power, .stimulus = turned};
 
+#elif defined PARAM_FRAMES
+
+/* Each letter is a frame: left the letter, right what it lacks to 0xff, both in the uppermost of 24 bits. */
+static void say(nh_part *p, queue *q) {
+    uint32_t c = q->text[q->first];
+    taken(q);
+    nh_msg m = nh_sound_frame(c << 24 | 0x100, (0xff - c) << 24, (int)nh_param(p, PARAM_BITS),
+                              (uint32_t)(1e12 / nh_param(p, PARAM_FRAMES) / 2 / nh_param(p, PARAM_BITS) + 0.5));
+    nh_send(p, PORT_SOUND, &m);
+}
+static void power(nh_part *p, void *state, bool on) {
+    (void)state;
+    if (on) {
+        nh_drive(p, PIN_BCK, NH_LOW);
+        nh_drive(p, PIN_WS, NH_LOW);
+        nh_drive(p, PIN_PLAY, NH_LOW);
+    }
+}
+static void typed(nh_part *p, void *state, uint8_t byte) {
+    put(p, state, byte);
+    if (nh_can_send(p, PORT_SOUND)) {
+        say(p, state);
+    }
+}
+static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
+    (void)port;
+    nh_note(p, "got %08x %08x at %.3f us", (unsigned)nh_sample(m, 0), (unsigned)nh_sample(m, 1),
+            (double)nh_now(p) / NH_US);
+    if (((queue *)state)->count) {
+        say(p, state);
+    }
+}
+const nh_model soundhost = {
+    .name = "sound", .state_size = sizeof(queue), .power = power, .console = typed, .heard = heard};
+
+#elif defined PARAM_CHANNELS
+
+static unsigned sound(nh_part *p, void *state, int port, const nh_msg *in, uint32_t out[2]) {
+    (void)state, (void)port;
+    nh_note(p, "frame %08x %08x of %d at %.3f us", (unsigned)nh_sample(in, 0), (unsigned)nh_sample(in, 1), in->bits,
+            (double)nh_now(p) / NH_US);
+    out[0] = nh_sample(in, 0) ^ 0xffffffff;
+    out[1] = nh_sample(in, 1) ^ 0xffffffff;
+    return (unsigned)nh_param(p, PARAM_CHANNELS);
+}
+const nh_model soundpart = {.name = "sound part", .sound = sound};
+
+#elif defined PARAM_SLOT
+
+/* Reads the bus as the specification of Philips says, bit by bit: the first bit of a channel comes at the second
+ * rising edge of the clock after `ws` has changed. */
+typedef struct ear {
+    bool ws, begun;
+    uint32_t value;
+    int bits;
+} ear;
+static void edge(nh_part *p, void *state, int pin, bool high) {
+    ear *e = state;
+    if (pin != PIN_BCK || !high) {
+        return;
+    }
+    e->value = e->value << 1 | nh_level(p, PIN_PLAY);
+    e->bits++;
+    if (nh_level(p, PIN_WS) != e->ws) { /* this was the last bit of the channel before */
+        if (e->begun) {
+            nh_note(p, "%s %0*x at %.3f us", e->ws ? "right" : "left", e->bits / 4, (unsigned)e->value,
+                    (double)nh_now(p) / NH_US);
+        }
+        *e = (ear){.ws = !e->ws, .begun = true};
+    }
+}
+const nh_model soundedges = {.name = "sound by edges", .state_size = sizeof(ear), .edge = edge};
+
 #else
 
 /* Follower and Watcher. */

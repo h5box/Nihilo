@@ -50,6 +50,8 @@ pub struct Stand {
     talks: bool,
     /// The line on which the board listens. The script holds it low until there is power.
     held: Option<NetId>,
+    /// It talks through a cable in the USB socket of the board.
+    pub usb: bool,
     /// Chips that get firmware in the jig.
     written: Vec<PartId>,
 }
@@ -60,10 +62,12 @@ pub struct Room {
     pub celsius: f64,
     /// Voltage of the supplies over what they are set to.
     pub supply: f64,
+    /// Seconds until the station has the port open that the board has over USB.
+    pub opens: f64,
 }
 
 impl Room {
-    pub const USUAL: Room = Room { celsius: 25.0, supply: 1.0 };
+    pub const USUAL: Room = Room { celsius: 25.0, supply: 1.0, opens: station::OPENS };
 }
 
 /// The terminal of the jig as the registry describes it.
@@ -79,23 +83,64 @@ pub fn terminal(p: &Project, baud: u32) -> Result<(PartDef, Part), Diags> {
     Ok((d.def(id).clone(), d.parts[id].clone()))
 }
 
+/// What the station talks to the firmware through.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Line {
+    None,
+    /// An adapter at two contacts of the jig.
+    Adapter(SerialPort),
+    /// A cable in the USB socket of the board, for this computer of the harness.
+    Usb(PartId),
+}
+
+impl From<Option<SerialPort>> for Line {
+    fn from(port: Option<SerialPort>) -> Line {
+        port.map_or(Line::None, Line::Adapter)
+    }
+}
+
+impl From<&TestPlan> for Line {
+    fn from(plan: &TestPlan) -> Line {
+        plan.usb.as_ref().map_or(plan.serial.into(), |usb| Line::Usb(usb.computer))
+    }
+}
+
 impl Stand {
     /// Takes the outside world off the board and puts it into the jig.
-    pub fn new(p: &Project, d: &Design, serial: Option<SerialPort>, f: &[Firmware]) -> Result<Stand, Diags> {
+    pub fn new(p: &Project, d: &Design, line: impl Into<Line>, f: &[Firmware]) -> Result<Stand, Diags> {
+        let line = line.into();
         let mut design = d.clone();
         design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
-        let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id)).collect();
+        let stays = |id: PartId| line == Line::Usb(id);
+        let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id) && !stays(*id)).collect();
         for part in world {
             for pin in 0..design.parts[part].pins.len() {
                 unwire(&mut design, PinRef { part, pin });
             }
         }
-        let terminal = match serial {
-            None => None,
-            Some(port) => {
+        // Unplugged until the board has power, and nobody has opened a port that is not there yet.
+        let idle = |def: &mut PartDef| {
+            def.stimuli.iter_mut().filter(|s| ["connected", "open"].contains(&s.name.as_str())).for_each(|s| s.default.value = 0.0);
+        };
+        let terminal = match line {
+            Line::None => None,
+            Line::Usb(id) => {
+                let mut def = design.def(id).clone();
+                idle(&mut def);
+                design.defs.push(def);
+                design.parts[id].def = design.defs.len() - 1;
+                // The cable ends in the socket, wherever that leads on this board.
+                for (pin, real) in d.plugs.iter().filter(|(pin, _)| pin.part == id) {
+                    unwire(&mut design, *pin);
+                    if let Some(net) = design.parts[real.part].pins[real.pin] {
+                        wire(&mut design, *pin, net);
+                    }
+                }
+                Some(id)
+            }
+            Line::Adapter(port) => {
                 let (mut def, part) = terminal(p, port.baud)?;
-                // Unplugged until the board has power.
-                def.stimuli.iter_mut().filter(|s| s.name == "connected").for_each(|s| s.default.value = 0.0);
+                idle(&mut def);
                 let (tx, rx, gnd) = (def.pin("TX"), def.pin("RX"), def.pin("GND"));
                 let id = add_part(&mut design, "~terminal", def, part.elements);
                 design.parts[id].params = part.params;
@@ -110,8 +155,9 @@ impl Stand {
         };
         let image = build_with(p, &design, f)?;
         let written = f.iter().map(|f| f.chip).collect();
-        let held = serial.and_then(|port| port.rx);
-        Ok(Stand { design, image, terminal, talks: held.is_some(), held, written })
+        let held = if let Line::Adapter(port) = line { port.rx } else { None };
+        let usb = matches!(line, Line::Usb(_));
+        Ok(Stand { design, image, terminal, talks: held.is_some() || usb, held, usb, written })
     }
 }
 
@@ -146,6 +192,8 @@ pub struct Bench<'a> {
     /// Averages of the last look, until something happens to the board.
     look: Option<(NodeReport, f64)>,
     lost: Option<String>,
+    /// The station has the port of the board open, where it has one over USB.
+    opened: bool,
     /// Largest supply current of a step so far, averaged over the step.
     pub most_amps: f64,
 }
@@ -171,6 +219,7 @@ impl<'a> Bench<'a> {
             read: 0,
             look: None,
             lost: None,
+            opened: false,
             most_amps: 0.0,
         })
     }
@@ -448,6 +497,10 @@ impl<'a> Bench<'a> {
         }
         // The jig resets the board when the last chip has been written: all of them start as after power-up.
         self.blank.retain(|chip| *chip != mcu);
+        if let Some(t) = self.stand.terminal.filter(|_| self.stand.usb) {
+            self.s.stimulus(None, t, "open", 0.0, 0.0)?;
+            self.opened = false;
+        }
         if self.blank.is_empty() {
             self.s.hold_core(None, false)?;
         }
@@ -466,7 +519,18 @@ impl<'a> Bench<'a> {
         Ok(format!("{}{now}", self.heard))
     }
 
+    /// Opens the serial port that the board has over USB, once it has had the time to appear.
+    fn open(&mut self) -> Result<(), Diag> {
+        if let Some(t) = self.stand.terminal.filter(|_| self.stand.usb && !self.opened) {
+            self.go(self.room.opens)?;
+            self.s.stimulus(None, t, "open", 1.0, 0.0)?;
+            self.opened = true;
+        }
+        Ok(())
+    }
+
     fn expect(&mut self, wanted: &str, within: f64, never: &[String]) -> Result<Reading, Diag> {
+        self.open()?;
         let start = self.s.now();
         // When the text was there for the first time.
         let mut came = None;
@@ -496,6 +560,7 @@ impl<'a> Bench<'a> {
         let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
             return Ok(Reading::Refused("the jig cannot talk to the board".into()));
         };
+        self.open()?;
         self.read = self.listen()?.len();
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
         Ok(Reading::Done)
@@ -526,6 +591,7 @@ impl<'a> Bench<'a> {
             ambient_c: self.room.celsius,
             nodes: 1,
             chain: None,
+            judge: false,
             steps: acts.iter().map(|(at, action)| Step { at: *at, node: None, action: action.clone() }).collect(),
             expects: checks.map(|c| Expect { node: None, check: c.clone(), text: String::new(), origin: None }).collect(),
             origin: None,

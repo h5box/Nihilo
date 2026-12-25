@@ -17,6 +17,7 @@ const MORE: &[(&str, &str)] = &[
     ("hal_dac.h", include_str!("../../fw/hal_dac.h")),
     ("hal_encoder.h", include_str!("../../fw/hal_encoder.h")),
     ("hal_half.h", include_str!("../../fw/hal_half.h")),
+    ("hal_i2s.h", include_str!("../../fw/hal_i2s.h")),
     ("hal_motor.h", include_str!("../../fw/hal_motor.h")),
     ("hal_sleep.h", include_str!("../../fw/hal_sleep.h")),
     ("hal_spi.h", include_str!("../../fw/hal_spi.h")),

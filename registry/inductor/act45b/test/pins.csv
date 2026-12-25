@@ -1,0 +1,6 @@
+# TDK, ACT45B type, page 3, circuit diagram: 1 and 4 are the ends of one wire, 2 and 3 of the other. It has no names.
+pad,name,kind
+1,A1,passive
+2,B1,passive
+3,B2,passive
+4,A2,passive

@@ -30,7 +30,7 @@ device Ip2326Test {
     u.VIN -- VIN
     u.EN -- INPUT
     u.LX -- LX
-    u.BST -- BST -- c2: Cap(100nF, volts: 25V) -- LX
+    u.BST -- BST
     u.VSYS -- VSYS
     u.VOUT -- VOUT
     u.PGND -- GND

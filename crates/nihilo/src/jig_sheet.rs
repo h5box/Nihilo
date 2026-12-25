@@ -128,6 +128,9 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
         let level = serial_volts(d).map_or(String::new(), |v| format!(" for signals of {}", format_si(v, Unit::Volt)));
         out.push(format!("a USB-serial adapter{level}"));
     }
+    if let Some(usb) = &plan.usb {
+        out.push(format!("a USB cable for data from the computer into {}, whose 5 V wire (red) is cut: the jig feeds the board", usb.plug));
+    }
     if actions().any(|a| matches!(a, TestAction::Flash { .. })) {
         let tool = tool(d).and_then(|(command, with)| Some((command.split_whitespace().next()?, with)));
         out.push(match tool {

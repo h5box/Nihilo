@@ -6,7 +6,7 @@ sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
@@ -14,7 +14,7 @@ sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
 
 [packages."power/ap2112k"]
 version = "1.0.0"

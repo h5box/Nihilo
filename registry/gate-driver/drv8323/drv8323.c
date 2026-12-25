@@ -820,7 +820,7 @@ static void begin_mean(nh_part *p, driver *d, int k) {
     int high = 2 * k, low = high + 1;
     if (!u->pausing) {
         /* Asks at first, with what changes nothing, whether anybody could take a mean. */
-        if (halted(d, k) || !d->gates[high].on || d->gates[low].on ||
+        if (d->low_at != NH_NEVER || halted(d, k) || !d->gates[high].on || d->gates[low].on ||
             !nh_half_bridge(p, GATE[high], GATE[low], &(nh_half){0}))
             return;
         turn(p, d, high, false, sink_amps(d, high));
@@ -999,6 +999,9 @@ static void go_on(nh_part *p, driver *d) {
 static void enable(nh_part *p, driver *d, bool high) {
     if (!high) {
         d->low_at = nh_now(p);
+        /* Which gates are on when it lets go of them, only the edges tell. */
+        for (int k = 0; k < PHASES; k++)
+            end_mean(p, d, k);
         return;
     }
     nh_time low = d->low_at == NH_NEVER ? 0 : nh_now(p) - d->low_at;

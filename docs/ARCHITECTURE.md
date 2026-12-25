@@ -181,7 +181,7 @@ they are conductances into the same node.
 
 ### Messages
 
-A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
+A character of a serial line, a word over SPI, a frame of CAN, a packet of USB and a pair of samples over I2S are one event each, `nh_msg`,
 with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
 when a port sends, the runtime solves the small network around its output twice, once with the
 line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
@@ -202,7 +202,8 @@ arrives damaged. Which packet follows which, retries and time-outs are up to the
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
 character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
 the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
-A port that hears characters samples those that others make bit by bit.
+A port that hears characters samples those that others make bit by bit. A frame of I2S is told at its end to all parts with
+`sound()`, which then say what they put on the wire during the next one.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
@@ -640,6 +641,9 @@ impl Session {                           // one process running an Image
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
     /// A part is off, or a controller hangs or stands still; `Broken::Sound` mends it.
     pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag>;
+    /// The memory of a controller's firmware at an address of its RAM, as a debugger sees it.
+    pub fn peek(&mut self, node: usize, chip: PartId, address: u32, bytes: usize) -> Result<Vec<u8>, Diag>;
+    pub fn poke(&mut self, node: Option<usize>, chip: PartId, address: u32, bytes: &[u8]) -> Result<(), Diag>;
     /// The temperature that a model has told last with `nh_tell()`.
     pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag>;
 
@@ -1091,6 +1095,17 @@ what the harness tells the device, such as a level switch or a start button on a
 switches that are no buttons; nothing at all is owed while a load of the harness is told to take
 another current. How long the device needs afterwards does not matter there, up to the 10 s below.
 
+A scenario in which a heater never comes on says nothing about the heater. So all scenarios run once
+undisturbed, in fifty pieces, and a part that takes 0.25 W or more in one and less than a quarter of that ever in the usual one is
+a load that no attack would meet at work (`redteam/loads.rs`). The scenario that shows it joins the others, and
+the attacks that speak for their kind are made again in it at the moment at which the load takes the most. The limit of 0.25 W
+is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
+several devices in a row are left out.
+
+Most attacks begin within a second of the start, and some firmware only looks for what it has lost for so
+long. Where the longest scenario is three times as long as the usual one or more, the attacks on lines and buses that speak for
+their kind come once more after that time (`.., 35s later`). The report has the time of the first blow of each attack.
+
 A promise about the supply cannot judge a device that gets another supply. The usual scenario runs
 with each supply at both ends of its range: what it promises of the net of the supply, or of a signal
 that rises by more than 80 % of what the supply rises by, is not owed in the attacks that change it,
@@ -1100,7 +1115,8 @@ scenario sets around the device, such as a temperature, is owed whatever the sup
 
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
-that helps. A scenario that a dead device would pass, or one whose firmware is held, proves
+that helps. Where that does not help, and all it misses are voltages, currents or frequencies at most 5 %
+from what they were before, it is `Shifted` (`R019`): it works, and somebody has to say whether it may. A scenario that a dead device would pass, or one whose firmware is held, proves
 nothing: then no attack counts as survived, they are `Unknown` with R008 as the reason. Where a
 device of other pieces breaks a promise, half of the deviations are taken back, and half of the
 rest, until only those are left that it takes, and up to three of them are named.
@@ -1151,6 +1167,12 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 (`MachineAction`) put into the scenario at that moment, which then goes on for 0.3 s at least, and 1.1 s while a joint is held, since currents that heat
 count over a second. Only a loose plug leaves the promises of the scenario standing, moved to 110 ms after it. The work that a gear does to
 its joint tells a drive that pushes from one that brakes. A finding that the undisturbed run has as well is not the attack's.
+
+The attacks `mad` need no scenario (`nihilo-lab/src/mad.rs`). `Stand::mad` builds `fw/mad.c` for every controller in place of its own
+firmware and gives it the wired pins. What each pin does stands in its RAM, and the host writes it from outside with
+`Session::poke`, so a chip that lost its supply under one pattern goes on with the next one once it runs again. A counter in the same
+RAM proves that it runs: a pattern counts only for as long as all controllers do that still can. After the press all pins are low, so that nothing
+from before is taken for something new, and a snapshot of that moment lets each pin be tried alone.
 
 ### Steps from outside
 

@@ -56,9 +56,15 @@ separated by commas; without it every package has its turn. The test
   the errors and warnings named in the first line have to be found, no more and no less;
 - compares `pins.csv` with the package: pads, names and kinds. A part needs one if it has
   more than two pads, or two that are not alike, as a diode has;
-- compares `limits.csv` with the package, number by number, if there is one;
+- compares `limits.csv` with the package, number by number, if there is one. Different numbers are a
+  mistake, and so is a number that only one of the two has. The packages in
+  `crates/nihilo/tests/packages/open.txt` are older than that second rule: nothing is added to the
+  list, and whoever fills the gaps of a package takes it out;
 - refuses pads that run clockwise seen from above, a mark of pin 1 that lies beside another pad, and
   limits that contradict each other, such as a dissipation that the thermal resistance does not allow;
+- refuses a part with a large land below its body that names `theta-ja` without `theta-jb`: how well the
+  land hands the heat to the board decides how large the copper has to be. The packages in
+  `crates/nihilo/tests/packages/tabs.txt` are older than that; that list, too, only gets shorter;
 - refuses a part without maker, number, price, day or datasheet, numbers that nobody can order, and
   files with the mark of a library that may not be passed on.
 
@@ -133,7 +139,8 @@ footprint "QFN-32" {
 
 Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
 battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
-docs/LANGUAGE.md, "Packages".
+docs/LANGUAGE.md, "Packages". Cells with their price and weight are in `battery/cells`, what they lie in is
+`battery/holder-18650`, `battery/coin-holder` and `battery/aaa-holder`.
 
 ## A sensor: a model in C and a driver
 

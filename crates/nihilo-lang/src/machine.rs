@@ -54,8 +54,7 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     if diags.has_errors() {
         return CompiledMachine { machine: None, diags, sources, devices, bodies: None };
     }
-    let (mut machine, mut scenarios, mut beginnings) = (None, Vec::new(), Vec::new());
-    let (mut packages, mut own) = (Vec::new(), Vec::new());
+    let (mut machine, mut scenarios, mut packages, mut own, mut beginnings) = (None, Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut shelf: Option<Result<Project, Diags>> = None;
     for s in stmts {
         let StmtKind::Node(n) = s.kind else {

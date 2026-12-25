@@ -1,0 +1,43 @@
+package "1.0.0"
+brief "Optocoupler LTV-817S, rank C: a light and a phototransistor, 5 kV between them"
+
+part Ltv817s {
+    class other
+    brief "Lite-On LTV-817S-TA1-C, optocoupler, 200 % to 400 % at 5 mA, 35 V, SMD-4"
+    pin 1 A passive max 50mA
+    pin 2 K passive
+    pin 3 E passive
+    pin 4 C passive max 50mA
+
+    // Page 9, rank C, with 5 mA in the light and 5 V at the transistor. The document has no typical value: 3 is the middle.
+    stimulus ratio 3 2..4 bench 2..4 "collector current of this very piece for each milliampere in its light"
+    // Light: figure 4, and 1.2 V at 20 mA from the table. Transistor: 0.1 V at 1 mA while the light has 20 mA, and
+    // the knees of figure 6, are 90 ohm in front of a source of current. The capacitance is not one of the
+    // document: with it the edges are as slow at 10 kohm as in figure 10.
+    model {
+        diode light A K is 5e-14A n 1.68 rs 2ohm cj 30pF
+        resistor body C inner ohms 90ohm
+        load detector inner E amps 1nA volts_min 0.2V
+        capacitor store inner E farads 4.7nF
+    }
+    behavior "ltv817.c" { symbol ltv817_model }
+    // All of it together; the transistor alone bears 150 mW, which its model watches.
+    rating { volts 35V; watts 200mW; ambient -30C..110C; esd-hbm 8kV }
+    source {
+        maker "Lite-On"; mpn "LTV-817S-TA1-C"; lcsc "C109227"
+        cpl 0deg; look-for "the dot of the case at the anode"
+        price 0.0753USD from 10; price 0.0603USD from 100; price 0.0525USD from 300
+        price 0.0397USD from 1000; price 0.0375USD from 5000; price 0.0359USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/9ee634772e765f142c2d3c612c5a386f.pdf"
+    }
+    // Page 12. Nothing of either side belongs between the rows of pads.
+    footprint "SMD-4 2.54" {
+        pad 1 rect 1.5mm x 1.3mm at -1.27mm -4.5mm
+        pad 2 rect 1.5mm x 1.3mm at 1.27mm -4.5mm
+        pad 3 rect 1.5mm x 1.3mm at 1.27mm 4.5mm
+        pad 4 rect 1.5mm x 1.3mm at -1.27mm 4.5mm
+        pin1 -2.5mm -4.5mm
+        keepout 4.6mm x 7mm
+    }
+    body 4.6mm x 6.5mm x 3.85mm color "#202020"
+}

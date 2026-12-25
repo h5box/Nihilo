@@ -30,8 +30,6 @@ const LITTLE: f64 = 1e7;
 /// to get there.
 const CLOSE: f64 = 0.5e-3;
 const REHEARSALS: usize = 6;
-/// `HAL_RESET_POWER` and `HAL_RESET_PIN` of hal.h: somebody outside has done it.
-const FROM_OUTSIDE: [i64; 2] = [0, 1];
 
 /// Something that the world did, as one change of one channel of the record.
 #[derive(Clone, Debug)]
@@ -66,16 +64,36 @@ pub struct Script {
     cues: Vec<Cue>,
     /// Asks for the box after the end.
     ask: Option<Move>,
+    /// Asks for it anywhere before: where the box has to be put away first, with the command for that.
+    ask_early: Option<Move>,
 }
 
 impl Script {
-    /// `around` is how the world stands before anything of the record happens.
-    pub fn new(d: &Design, surface: &Surface, r: &Record, terminals: &[PartId], around: &[Move]) -> Result<Script, Diag> {
-        let boot = r.boots.iter().rposition(|b| FROM_OUTSIDE.contains(&b.cause)).unwrap_or(0);
+    /// `around` is how the world stands before anything of the record happens, `away` the command that put the box away. If
+    /// the record ends before that, the simulated device has to be told at the end.
+    pub fn new(
+        d: &Design,
+        surface: &Surface,
+        r: &Record,
+        terminals: &[PartId],
+        around: &[Move],
+        away: Option<&[u8]>,
+    ) -> Result<Script, Diag> {
+        let boot = r.beginnings().pop().unwrap_or(0);
         let zero = r.boots[boot].from.map_or(0.0, |from| (from - LEAD).max(0.0));
         let course = Course::new(r, boot, zero);
         let starts = course.starts.iter().map(|(at, _)| (*at, *at)).collect();
-        let mut s = Script { boot, zero, end: course.end, starts, played: Vec::new(), start: around.to_vec(), cues: Vec::new(), ask: None };
+        let mut s = Script {
+            boot,
+            zero,
+            end: course.end,
+            starts,
+            played: Vec::new(),
+            start: around.to_vec(),
+            cues: Vec::new(),
+            ask: None,
+            ask_early: None,
+        };
         let mut last_word: Option<(f64, Vec<u8>)> = None;
         let mut mouth = None;
         for (channel, c) in r.channels.iter().enumerate() {
@@ -135,12 +153,15 @@ impl Script {
             }
         }
         let ends_with_ask = last_word.is_some_and(|(at, text)| text == r.ask.as_bytes() && at + LOOK >= s.end);
-        if !ends_with_ask {
+        let cut = away.is_some() && !r.stopped;
+        if !ends_with_ask || cut {
             let part = mouth.or(terminals.first().copied()).ok_or_else(|| {
                 Diag::error("H024", "the simulated device cannot be asked for its black box: its harness has no terminal")
                     .help("put a `Terminal` from world/terminal into the harness, at the line on which the firmware prints the box")
             })?;
-            s.ask = Some(Move::Send(part, [r.ask.as_bytes(), b"\n"].concat()));
+            let ask = |first: &[&[u8]]| Some(Move::Send(part, [first, &[r.ask.as_bytes(), b"\n"]].concat().concat()));
+            s.ask_early = away.and_then(|word| ask(&[word, b"\n"]));
+            s.ask = if cut { s.ask_early.clone() } else { ask(&[]) };
         }
         s.sort();
         Ok(s)
@@ -318,7 +339,8 @@ impl<'a> Stage<'a> {
             act(&mut s, &c.act)?;
         }
         let last_words = script.cues.iter().rev().map(|c| &c.act).find(|m| matches!(m, Move::Send(..)));
-        let ask = script.ask.as_ref().or(last_words).ok_or_else(|| self.silent(&[], PRINTS))?;
+        let early = script.ask_early.as_ref().filter(|_| !whole);
+        let ask = early.or(script.ask.as_ref()).or(last_words).ok_or_else(|| self.silent(&[], PRINTS))?;
         if !whole || script.ask.is_some() {
             // Where it starts again, the moment before still belongs to the last start.
             let last = script.starts.iter().rev().find(|s| s.0 < until).unwrap_or(&script.starts[0]);

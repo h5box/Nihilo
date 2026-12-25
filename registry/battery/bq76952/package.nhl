@@ -72,6 +72,7 @@ part Bq76952 {
     port i2c I2C { sda SDA; scl SCL; address 0x08; max 400kHz }
     need decoupling BAT 1uF within 10mm
     need decoupling REG18 2.2uF within 5mm
+    need decoupling CP1 to BAT 470nF within 5mm at-most 2.2uF
     // What one piece differs from another in.
     stimulus deviation 0 -1..1 bench -1..1 "1: reads every cell 5 mV too high, as much as the datasheet allows at 25 C"
     model {

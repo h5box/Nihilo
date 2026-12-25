@@ -36,6 +36,8 @@ const TOPICS: &[Topic] = &[
             "\n",
             include_str!("../../nihilo-native/fw/hal_spi.h"),
             "\n",
+            include_str!("../../nihilo-native/fw/hal_i2s.h"),
+            "\n",
             include_str!("../../nihilo-native/fw/hal_half.h"),
             "\n",
             include_str!("../../nihilo-native/fw/hal_can.h"),
