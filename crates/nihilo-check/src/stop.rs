@@ -1300,7 +1300,9 @@ impl Circuit {
             next[b].insert(a);
         }
         let mut gates = BTreeSet::new();
-        let most = self.highest() * (self.stores.len() + 1) as f64;
+        // Those side by side are one.
+        let places: BTreeSet<[usize; 2]> = self.stores.iter().map(|([a, b], _)| [*a.min(b), *a.max(b)]).collect();
+        let most = self.highest() * (places.len() + 1) as f64;
         let live = self.live(most);
         // An N channel at ground stays off for good when nothing but leaks lifts its gate, and all of them together do not get
         // it to its threshold through its resistor to ground.
@@ -1329,9 +1331,7 @@ impl Circuit {
         }
         let rounds: BTreeMap<usize, BTreeSet<usize>> = gates.into_iter().map(|gate| (gate, reached(gate, &next))).collect();
         for (gate, round) in &rounds {
-            // Those side by side are one.
-            let stores = self.stores.iter().map(|(ends, _)| ends).filter(|ends| self.floats(ends) && round.contains(&ends[0]));
-            let stores = stores.map(|[a, b]| [a.min(b), a.max(b)]).collect::<BTreeSet<_>>().len();
+            let stores = places.iter().filter(|ends| self.floats(ends) && round.contains(&ends[0])).count();
             let coil = self.ways[0].iter().any(|w| w.add >= ANY_VOLTS && (round.contains(&w.from) || round.contains(&w.to)));
             let second = rounds.iter().any(|(other, back)| other != gate && round.contains(other) && back.contains(gate));
             if stores > 1 || stores > 0 && (coil || second) {
