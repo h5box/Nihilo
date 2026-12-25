@@ -1,3 +1,0 @@
-# SC133 of Sensor and Control, one page without a date; read by somebody who looked for what the package leaves out.
-part,what,pin,low,high,page
-Sc133,ambient,,-10C,40C,1
