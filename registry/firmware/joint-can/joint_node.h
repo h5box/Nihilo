@@ -38,6 +38,9 @@ typedef struct {
     uint32_t saved, unsaved; /* how often that went well, and how often not: main() counts */
     uint8_t counter;
     bool heard, refused, told, rested, calibrating;
+    /* For a board whose joint brakes while it is off: `called` with each command to move and each wish to calibrate,
+     * for the board to take back, and `moves` until the next word to let go. */
+    bool called, moves;
 } joint_node;
 
 /* Sets up the joint as well. `stored` may be anything that lies in flash: it is taken if it is whole
@@ -46,6 +49,8 @@ typedef struct {
 bool joint_node_init(joint_node *n, joint *j, const joint_config *config, uint8_t number, const joint_stored *stored);
 /* True if `out` is to be sent. */
 bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *out);
+/* Whether that frame asks this joint, which is off, to calibrate: that takes an awake board. It counts as a call. */
+bool joint_node_calibrates(joint_node *n, const joint_can_frame *in);
 /* What has to be said unasked: a new fault, once. Also takes the reference after waking up. */
 bool joint_node_speaks(joint_node *n, joint_can_frame *out);
 void joint_node_store(const joint_node *n, joint_stored *out);

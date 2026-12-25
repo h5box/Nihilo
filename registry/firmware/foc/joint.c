@@ -12,8 +12,10 @@
 #define BLIND 10
 /* rad of the rotor: no motor gets so far away from where the filter expects it. */
 #define JUMP 0.15f
-/* Periods for the zero of the amplifiers. */
+/* Periods for the zero of the amplifiers: so many for a calibration, and the first of them are enough to start, 6 ms at
+ * 20 kHz. An arm whose brake has let go falls meanwhile. */
 #define SETTLE 1024
+#define SETTLED 128
 #define ASTRAY_S 0.01f
 #define LEAK 20
 
@@ -744,7 +746,7 @@ bool joint_order(joint *j, const joint_command *c) {
         return true;
     }
     if (j->state == JOINT_OFF) {
-        if (!j->motor.valid || !j->seen || j->settled < SETTLE) {
+        if (!j->motor.valid || !j->seen || j->settled < SETTLED) {
             return false;
         }
     } else if (j->state != JOINT_RUNNING) {

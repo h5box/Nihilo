@@ -17,6 +17,11 @@ enum {
     PIN_SUPPLY,
     PIN_BOARD_NTC,
     PIN_MOTOR_NTC,
+    PIN_RELEASE,
+    PIN_COIL,
+    PIN_ASK,
+    PIN_AWAY_U,
+    PIN_AWAY_W,
     PINS
 };
 
@@ -32,6 +37,11 @@ enum {
 #define BOARD_SUPPLY ((hal_adc){PIN_SUPPLY})
 #define BOARD_BOARD_NTC ((hal_adc){PIN_BOARD_NTC})
 #define BOARD_MOTOR_NTC ((hal_adc){PIN_MOTOR_NTC})
+#define BOARD_RELEASE ((hal_pin)PIN_RELEASE)
+#define BOARD_ASK ((hal_pin)PIN_ASK)
+#define BOARD_COIL ((hal_pin)PIN_COIL)
+#define BOARD_AWAY_U ((hal_pin)PIN_AWAY_U)
+#define BOARD_AWAY_W ((hal_pin)PIN_AWAY_W)
 #define BOARD_ENC ((hal_spi){0, 0, 0})
 #define BOARD_NET ((hal_can){0, 0})
 #define BOARD_DRIVE ((hal_motor){0})

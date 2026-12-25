@@ -33,6 +33,10 @@ static struct {
     uint16_t answer, errors;
     double board_c, motor_c;
     bool ntc_open;
+    bool leads[2]; /* the contacts of the brake in U and W stand at the bridge */
+    int pulls;     /* periods since the coils got their current, or lost it */
+    int welded[2]; /* 1: such a contact stays at the bridge, 2: at rest */
+    bool coil_broken;
     bool deaf; /* what stands between the stop line and the enable of the gate driver is broken */
     joint_can_frame to[64], from;
     unsigned put, got; /* `to` */
@@ -47,8 +51,30 @@ static struct {
 
 /* ---------------------------------------------------------- what is on the board */
 
+/* The coils of the relays have their current. */
+static bool pulled(void) {
+    return H.level[PIN_RELEASE] && (H.level[PIN_PERMIT] || H.deaf) && !H.coil_broken && B.bus > 17;
+}
+
 static bool enabled(void) {
-    return H.level[PIN_ENABLE] && (H.level[PIN_PERMIT] || H.deaf);
+    return H.level[PIN_ENABLE] && (H.level[PIN_PERMIT] || H.deaf) && pulled();
+}
+
+/* The contacts take 8 ms to the bridge and bounce there for 1 ms, and 5 ms back. */
+static void relays(void) {
+    const bool on = pulled();
+    H.pulls = on == H.level[PIN_COIL] ? H.pulls + 1 : 0;
+    H.level[PIN_COIL] = on;
+    for (int i = 0; i < 2; i++) {
+        if (on && H.pulls >= 160) {
+            H.leads[i] = H.pulls >= 180 || H.pulls % 8 < 4;
+        } else if (!on && H.pulls >= 100) {
+            H.leads[i] = false;
+        }
+        H.leads[i] = H.welded[i] ? H.welded[i] == 1 : H.leads[i];
+        /* While the bridge works its wires are anywhere. */
+        H.level[PIN_AWAY_U + i] = H.level[PIN_ASK] && (B.next.on ? H.periods & 1 : !H.leads[i]);
+    }
 }
 
 static bool awake(void) {
@@ -91,6 +117,7 @@ static double ntc(double celsius, double beta) {
 
 /* One period: the converter, the interrupt, the motor. */
 static void pass(void) {
+    relays();
     driver();
     joint_sense in;
     bench_sense(&B, &in);
@@ -111,6 +138,10 @@ static void pass(void) {
         H.step(NULL, &s);
     }
     B.next.on = H.on && awake();
+    if (B.next.on && !(H.leads[0] && H.leads[1])) {
+        printf("FAIL the bridge works on a motor that is not there\n");
+        exit(1);
+    }
     bench_turn(&B);
     H.periods++;
     if (H.patience && H.periods - H.fed > H.patience) {
@@ -338,10 +369,10 @@ static void ready(void) {
 
 static void test_new_board(void) {
     wait(0.2);
+    torque(1);
+    move(0.05);
     BETWEEN("periods for the zero of the amplifiers", H.trimmed, 3, 10);
     IS("which are over", H.level[PIN_ZERO], false);
-    torque(1);
-    move(0.01);
     IS("refused without calibration", H.told.refused, true);
     ready();
     torque(0);
@@ -448,6 +479,70 @@ static void test_stop_line_stuck(void) {
     IS("no fault", H.told.fault, JOINT_FINE);
 }
 
+/* Nobody has to press a button for that: a joint that is off brakes. */
+static void test_brakes_at_rest(void) {
+    wait(0.5);
+    IS("nobody has asked for anything", H.leads[0] || H.leads[1] || H.level[PIN_RELEASE], false);
+    ready();
+    wait(0.2);
+    IS("after a calibration", H.leads[0] || H.leads[1], false);
+    torque(1);
+    move(0.03);
+    IS("runs 30 ms after the first word", H.told.state, JOINT_RUNNING);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.001);
+    IS("bridge", B.now.on, false);
+    IS("coils", H.level[PIN_COIL], false);
+    move(0.007);
+    IS("brakes", H.leads[0] || H.leads[1], false);
+    /* A supply that sags is no fault of the relays. */
+    torque(1);
+    move(0.05);
+    B.bus = 15;
+    move(0.05);
+    IS("off below what the coils need", B.now.on, false);
+    ORDER.kind = JOINT_CAN_OFF;
+    move(0.1);
+    IS("which is no broken brake", H.told.fault, JOINT_STOPPED);
+    /* Whoever asks once and falls silent holds no arm up. */
+    B.bus = 24;
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    H.told.state = JOINT_FAULT;
+    ORDER = (joint_can_command){.kind = JOINT_CAN_MOVE, .kp = 1, .limit = 1, .counter = ORDER.counter};
+    move(0.001);
+    wait(0.15);
+    IS("one word is not enough", H.leads[0] || H.leads[1], false);
+}
+
+static void test_broken_brake(void) {
+    ready();
+    for (int how = 0; how < 5; how++) {
+        ORDER.kind = JOINT_CAN_OFF;
+        move(0.05);
+        H.welded[0] = how == 0 ? 1 : how == 1 ? 2 : 0;
+        H.welded[1] = how == 2 ? 1 : how == 3 ? 2 : 0;
+        H.coil_broken = how == 4;
+        wait(0.005);
+        torque(1);
+        move(0.05);
+        IS("why", H.told.fault, JOINT_UNGUARDED);
+        IS("bridge", B.now.on, false);
+        IS("coils", H.level[PIN_RELEASE], false);
+        request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+        move(0.05);
+        IS("clear alone does not help", H.told.fault, JOINT_UNGUARDED);
+        /* Repaired. The line has to be open for once. */
+        H.welded[0] = H.welded[1] = 0;
+        H.coil_broken = false;
+        H.level[PIN_PERMIT] = false;
+        wait(0.05);
+        H.level[PIN_PERMIT] = true;
+        request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+        move(0.05);
+        IS("runs again", H.told.state, JOINT_RUNNING);
+    }
+}
+
 /* 1: cut, reads as ones; 2: on ground, reads as zeros; 3: the magnet falls off. */
 static void test_encoder_wire(void) {
     ready();
@@ -494,7 +589,8 @@ static void test_gate_driver(void) {
     B.ground = false;
     B.tripped = true;
     request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
-    wait(0.005);
+    /* The driver has slept while the joint braked, and wakes up for the next start. */
+    move(0.05);
     B.tripped = true;
     move(0.1);
     IS("still there", H.told.fault, JOINT_OVERCURRENT);
@@ -606,6 +702,8 @@ int main(int count, char **names) {
         {"stall", test_stall_on_board},
         {"stop-line", test_stop_line},
         {"stop-line-stuck", test_stop_line_stuck},
+        {"brakes-at-rest", test_brakes_at_rest},
+        {"broken-brake", test_broken_brake},
         {"encoder-wire", test_encoder_wire},
         {"gate-driver", test_gate_driver},
         {"hub-is-gone", test_hub_is_gone},

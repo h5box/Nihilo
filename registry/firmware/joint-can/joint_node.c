@@ -220,6 +220,8 @@ static bool command(joint_node *n, const joint_can_frame *in, joint_can_frame *o
     bool fresh = !n->heard || c.counter != n->counter;
     n->heard = true;
     n->counter = c.counter;
+    n->moves = c.kind == JOINT_CAN_MOVE;
+    n->called |= n->moves;
     if (c.kind == JOINT_CAN_OFF) {
         n->refused = !joint_order(n->joint, &(joint_command){.kind = JOINT_COMMAND_OFF});
     } else if (fresh) {
@@ -341,6 +343,7 @@ static bool request(joint_node *n, const joint_can_frame *in, joint_can_frame *o
 
 bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *out) {
     if (in->id == JOINT_CAN_STOP || in->id == JOINT_CAN_STOP + n->number) {
+        n->moves = false;
         joint_stop(n->joint);
         return false;
     }
@@ -351,6 +354,15 @@ bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *
         return request(n, in, out);
     }
     return false;
+}
+
+bool joint_node_calibrates(joint_node *n, const joint_can_frame *in) {
+    if (in->id != JOINT_CAN_REQUEST + n->number || in->length != 8 || in->data[0] != JOINT_CAN_DO ||
+        in->data[2] != JOINT_CAN_CALIBRATE || in->data[3] != 0 || n->joint->state != JOINT_OFF) {
+        return false;
+    }
+    n->called = n->moves = true;
+    return true;
 }
 
 bool joint_node_speaks(joint_node *n, joint_can_frame *out) {
