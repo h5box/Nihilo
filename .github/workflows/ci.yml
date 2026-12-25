@@ -126,11 +126,12 @@ jobs:
       - name: GCC for images by others, and ST's library
         if: ${{ startsWith(matrix.part, 'simulator') }}
         run: |
-          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi ninja-build
           sudo chown -R "$USER" ~/packages
           arm-none-eabi-gcc --version
           sudo tools/st-library.sh
           sudo tools/krc-firmware.sh
+          sudo tools/esp-direct.sh
           sudo tools/moteus-firmware.sh
       - name: The tool and the firmware of a motor controller by others
         if: ${{ matrix.part == 'foreign firmware' }}
