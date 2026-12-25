@@ -7,6 +7,7 @@
     H(TIMER0_IRQ_0_IRQHandler, 0)                                                                                      \
     H(TIMER1_IRQ_0_IRQHandler, 4)                                                                                      \
     H(USBCTRL_IRQ_IRQHandler, 14)                                                                                      \
+    H(PIO1_IRQ_0_IRQHandler, 17)                                                                                       \
     H(UART0_IRQ_IRQHandler, 33)                                                                                        \
     H(UART1_IRQ_IRQHandler, 34)
 #include "../bench/cortex_program.c"
