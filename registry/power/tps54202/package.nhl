@@ -34,7 +34,7 @@ part Tps54202 {
         resistor boot BOOT SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 4.2V off 3.72V }
-    rating { amps 2A; theta-ja 89.2C/W; junction -40C..125C; esd-hbm 4kV }
+    rating { amps 2A; theta-ja 118.6C/W; junction -40C..125C; esd-hbm 4kV }
     source {
         maker "Texas Instruments"; mpn "TPS54202DDCR"; lcsc "C191884"
         cpl 180deg
