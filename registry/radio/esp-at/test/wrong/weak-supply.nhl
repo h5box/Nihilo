@@ -1,4 +1,4 @@
-// S001 S006
+// S001
 // The module draws 350 mA whenever it sends, more than three times what this regulator can carry. It starts, answers,
 // and falls over its own first packet, again and again.
 use mcu/stm32
