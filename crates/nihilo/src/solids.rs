@@ -480,7 +480,14 @@ impl Solids {
             // As `fab` lays it out unless it is told otherwise.
             let shown = currents_of(&project);
             guessed = shown.is_none() && !d.scenarios.is_empty();
-            match laid_out(&project, d, &shown.unwrap_or_default(), &LayoutOptions::default(), &mut ctx.watch()) {
+            match laid_out(
+                &project,
+                d,
+                &shown.unwrap_or_default(),
+                &LayoutOptions::default(),
+                &crate::stages::Taken::default(),
+                &mut ctx.watch(),
+            ) {
                 Ok(layout) => {
                     let enclosure = pieces::enclosure(d, &layout, &mut diags);
                     let there = pieces::Placed { design: d, layout: &layout, enclosure: enclosure.as_ref() };

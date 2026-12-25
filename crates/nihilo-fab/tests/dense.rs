@@ -73,6 +73,17 @@ fn controllers_on_four_layers_are_complete() {
     }
 }
 
+/// With the usual rules a chip of 64 pins leaves little to choose. When everybody only paid more from
+/// round to round one connection was missing in the end, after a longer search.
+#[test]
+fn the_last_connections_are_made_one_by_one() {
+    let (d, p) = kept(&LQFP64, 0, WIDE, include_str!("dense/lqfp64-wide.json"));
+    let l = route(&d, p, 0);
+    assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
+    let found = audit::audit(&d, &l);
+    assert!(found.is_empty(), "{found:#?}");
+}
+
 fn number(name: &str, otherwise: u64) -> u64 {
     std::env::var(name).map_or(otherwise, |n| n.parse().unwrap())
 }

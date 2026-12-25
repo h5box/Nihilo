@@ -5,7 +5,8 @@ mod cli;
 
 use cli::{Dir, codes, nihilo, nihilo_with, started};
 use serde_json::{Value, json};
-use std::path::Path;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 fn fine(v: Value) -> Value {
@@ -184,6 +185,93 @@ fn from_nothing_to_an_order_and_back() {
     expect volts V3V3",
     );
     fine(nihilo(&back, &["sim"]));
+}
+
+/// Every file below `dir` with what is in it.
+fn all_of(dir: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
+    let mut all = BTreeMap::new();
+    let mut left = vec![dir.to_path_buf()];
+    while let Some(next) = left.pop() {
+        for path in std::fs::read_dir(next).unwrap().map(|e| e.unwrap().path()) {
+            if path.is_dir() {
+                left.push(path);
+            } else {
+                all.insert(path.strip_prefix(dir).unwrap().to_path_buf(), std::fs::read(&path).unwrap());
+            }
+        }
+    }
+    all
+}
+
+/// Killed while it plays, while it attacks and while it tests boards, it goes on each time where it was,
+/// and the factory gets the same as from one that nobody disturbed.
+#[test]
+fn whoever_is_killed_goes_on() {
+    let dir = Dir::new("killed");
+    let [calm, killed] = ["calm", "killed"].map(|name| {
+        let place = dir.0.join(name);
+        std::fs::create_dir_all(&place).unwrap();
+        fine(nihilo(&place, &["init", "sentinel", "--from", "sentinel"]));
+        (place.join("sentinel"), place.join("cache"))
+    });
+    fine(nihilo_with(&calm.0, &["fab"], &[("NIHILO_CACHE", calm.1.to_str().unwrap())]));
+
+    let (project, cache) = killed;
+    // The compiled things lie there too, but results have one more directory: that of the program.
+    let kept = |kind: &str| {
+        let programs = std::fs::read_dir(cache.join(kind)).into_iter().flatten().flatten();
+        programs.map(|p| std::fs::read_dir(p.path()).unwrap().count()).sum::<usize>()
+    };
+    for (kind, some) in [("runs", 1), ("attacks", 20), ("boards", 20)] {
+        let mut early = started(&project, &["fab"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+        while kept(kind) < some {
+            assert_eq!(early.try_wait().unwrap(), None, "over before {some} {kind} were kept");
+            std::thread::sleep(Duration::from_millis(5));
+        }
+        early.kill().unwrap();
+        early.wait().unwrap();
+    }
+    assert_eq!((kept("coverage"), kept("redteam")), (0, 1));
+
+    let mut last = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let last = last.current_dir(&project).env("NIHILO_CACHE", &cache).arg("fab").output().unwrap();
+    let told = String::from_utf8(last.stdout).unwrap();
+    assert!(last.status.success(), "{told}");
+    let line = told.lines().last().unwrap();
+    let share = |what: &str| -> (usize, usize) {
+        let part = line.split([':', ',']).find_map(|p| p.trim().strip_suffix(what)).unwrap_or_else(|| panic!("{what}: {line}"));
+        let (known, of) = part.trim().split_once(" of ").unwrap();
+        (known.parse().unwrap(), of.parse().unwrap())
+    };
+    for all in ["scenarios", "boards laid out", "attacks"] {
+        assert_eq!(share(all).0, share(all).1, "{line}");
+    }
+    let (known, of) = share("boards in the test");
+    assert!(20 <= known && known < of, "{line}");
+
+    let [calm, killed] = [&calm.0, &project].map(|p| all_of(&p.join("build/fab")));
+    assert_eq!(calm.keys().collect::<Vec<_>>(), killed.keys().collect::<Vec<_>>());
+    let other: Vec<_> = calm.iter().filter(|(path, bytes)| killed[*path] != **bytes).map(|(path, _)| path).collect();
+    assert!(other.is_empty(), "{other:?} differ");
+
+    // `sim` asks for the same with `--exact`, so each finds what the other has kept.
+    let sim = fine(nihilo_with(&project, &["sim", "--exact"], &[("NIHILO_CACHE", cache.to_str().unwrap())]));
+    let (runs, known) = (&sim["result"]["runs"], &sim["result"]["kept"]);
+    assert_eq!(runs.as_array().unwrap().len(), known.as_array().unwrap().len());
+    assert!(!known.as_array().unwrap().is_empty());
+}
+
+/// A wrong size is said, not guessed at.
+#[test]
+fn room_for_what_is_kept() {
+    let dir = Dir::new("room");
+    fine(nihilo(&dir.0, &["init", "sentinel", "--from", "sentinel"]));
+    let check = |mb: &str| nihilo_with(&dir.0.join("sentinel"), &["sim"], &[("NIHILO_CACHE_MB", mb)]);
+    for wrong in ["many", "-1", "1.5", "99999999999999"] {
+        assert_eq!(codes(&check(wrong)), ["T015"], "{wrong}");
+    }
+    // With room for nothing the command still has what it needs.
+    fine(check("0"));
 }
 
 fn copy_source(from: &Path, to: &Path) {

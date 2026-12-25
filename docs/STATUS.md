@@ -44,6 +44,12 @@ way there:
   so was QFN-56 on three of three; with places that were found for two layers it lacked 2 and 3 connections.
   A device with such a chip gets the finer rules by itself, unless its source has others (I006).
   `crates/nihilo-fab/tests/dense.rs` makes them.
+- Seven boards that were picked because the router did not finish them, around an RP2354A on two or four
+  layers, an LQFP-48 or an LQFP-64 on four, each with two seeds. 6 of the 14 runs are complete now, and 18
+  connections are missing in the others; before nets were helped one by one it was 4 and 26, and took
+  a third longer. It is not better everywhere: one LQFP-48 with the usual rules lacked 1 connection in
+  its two runs together and lacks 4 now. Nothing proves that what is missing could be laid. One of the
+  boards is in `dense.rs`, the others are not in the repository.
 - Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
   complete, and KiCad found nothing on them. On four
   cores 178 parts took 42 to 102 seconds, 410 took 244. They consist of small chips with a pitch of
