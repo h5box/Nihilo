@@ -259,6 +259,35 @@ fn is_ground(m: &Machine, (unit, net): Place) -> bool {
     false
 }
 
+/// Ohm. A net that nothing but resistors of no more joins with anything, and with ground alone, is the ground of a wire that is to carry
+/// next to nothing: no signal, for nobody could hear it. Our own choice.
+const THIN_OHMS: f64 = 1000.0;
+
+/// Whether this net is only the end of a thin ground wire. It is no wrong wire then, but no ground that two boards share.
+fn is_thin_ground(m: &Machine, (unit, net): Place) -> bool {
+    let d = m.design(unit);
+    let mut tied = false;
+    for (pin, _) in d.pins_on(net) {
+        if m.units[unit].replaced.contains(&pin.part) {
+            continue;
+        }
+        match d.def(pin.part).class {
+            PartClass::Connector | PartClass::Capacitor | PartClass::TestPoint => {}
+            PartClass::Resistor => {
+                let part = &d.parts[pin.part];
+                let to_ground = part.pins.iter().flatten().all(|n| *n == net || d.nets[*n].kind == NetKind::Ground);
+                let ohms: f64 = part.elements.iter().filter_map(|e| e.params.get("ohms")).sum();
+                if !to_ground || part.elements.is_empty() || ohms > THIN_OHMS {
+                    return false;
+                }
+                tied = true;
+            }
+            _ => return false,
+        }
+    }
+    tied
+}
+
 /// Voltages of two boards mean the same only against one ground.
 fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
     for c in &m.cables {
@@ -269,6 +298,8 @@ fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
             let kinds = [a, b].map(|p| if is_ground(m, p) { NetKind::Ground } else { kind(m, p) });
             match kinds {
                 [NetKind::Ground, NetKind::Ground] => common = true,
+                [NetKind::Ground, _] if is_thin_ground(m, b) => {}
+                [_, NetKind::Ground] if is_thin_ground(m, a) => {}
                 [NetKind::Ground, _] | [_, NetKind::Ground] => {
                     let text = format!("a wire of cable {} joins {} with {}", c.name, m.net_name(a.0, a.1), m.net_name(b.0, b.1));
                     let help = format!(
