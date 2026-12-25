@@ -232,6 +232,48 @@ TEST(slow_crystal) {
     CHECK(strstr(bench_log(b), "LSE is switched on, but the board has no crystal"));
 }
 
+/* RM 5.1.2, 5.4.2 and 7.1.3: the 4 KiB beside the calendar, and their regulator */
+TEST(backup_ram) {
+    enum { DBP = BIT(8), BRR = BIT(3), BRE = BIT(9), BKPSRAM = 0x40024000, SYSRESETREQ = 0x05fa0004 };
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    get(BKPSRAM);
+    expect_fault("BKPSRAM is used while its clock is off");
+    set_bits(RCC_AHB1ENR, BIT(18));
+    CHECK(get(RCC_AHB1ENR) & BIT(18));
+    set(BKPSRAM, get(BKPSRAM) ^ 1);
+    expect_fault("while DBP in PWR_CR protects it");
+    set_bits(PWR_CSR, BRE);
+    expect_fault("while DBP in PWR_CR protects it");
+    CHECK(!(get(PWR_CSR) & BRE));
+    set_bits(PWR_CR, DBP);
+    set(BKPSRAM, 0x11223344);
+    set(BKPSRAM + 0xffc, 0x55667788);
+    set8(BKPSRAM + 1, 0xaa);
+    CHECK(get(BKPSRAM) == 0x1122aa44 && get(BKPSRAM + 0xffc) == 0x55667788);
+    CHECK(get(BKPSRAM) == 0x1122aa44 && get(BKPSRAM + 0xffc) == 0x55667788);
+    set_bits(PWR_CSR, BRE);
+    CHECK((get(PWR_CSR) & (BRE | BRR)) == BRE);
+    CHECK(wait_bits(PWR_CSR, BRR, BRR, NH_MS));
+    no_fault();
+    /* A reset of the chip leaves both alone, one of the domain only the memory. */
+    set(AIRCR, SYSRESETREQ);
+    run_for(NH_MS);
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(RCC_AHB1ENR, BIT(18));
+    CHECK((get(PWR_CSR) & (BRE | BRR)) == (BRE | BRR) && get(BKPSRAM) == 0x1122aa44);
+    set_bits(PWR_CR, DBP);
+    set(RCC_BDCR, BIT(16));
+    set(RCC_BDCR, 0);
+    CHECK(!(get(PWR_CSR) & (BRE | BRR)) && get(BKPSRAM) == 0x1122aa44);
+    no_fault();
+    set_bits(PWR_CSR, BIT(8));
+    expect_fault("the pin WKUP (EWUP in PWR_CSR) is not modelled");
+    /* It has no reset of its own. */
+    set(RCC_AHB1RSTR, BIT(18));
+    CHECK(get(BKPSRAM) == 0x1122aa44);
+}
+
 /* RM 7.3.4: a flag for each oscillator that is ready */
 TEST(interrupt) {
     rig_start();
@@ -413,6 +455,7 @@ int main(void) {
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);
     RUN(interrupt);
+    RUN(backup_ram);
     RUN(clock_error);
     RUN(resets);
     RUN(stray_write);

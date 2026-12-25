@@ -333,7 +333,8 @@ state with an `nh_cortex`, describes its core in an `nh_cortex_chip` and passes 
 - Into a handler it takes 12 cycles (M4) or 15 (M0+), 6 from one handler into the next, 29 when floating-point registers
   are stored at once, as Arm says for memory without wait states. The 8 cycles of the way back are an estimate; the M33
   counts like the M4.
-- What is not modelled, such as the memory protection unit, is told when firmware switches it on.
+- What is not modelled is told when firmware switches it on. The memory protection unit holds its regions, and `TT` tells
+  what they say, but no access is compared with them: a program that switches it on runs, with one note about that.
 
 ### The model of a chip
 

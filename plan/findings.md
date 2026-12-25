@@ -41,6 +41,8 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 
 ## chips
 - ESP32-C3: PMP and triggers hold what is written, and nothing is compared with them.
+- ESP32-C3: ESP-IDF and Zephyr cannot start. Missing are the image format of the loader in the ROM (0xe9, segments), the mapping of the flash (MMU at 0x600c5000), which translated code would have to know ahead of time, and functions of the ROM for flash and cache that their second loader calls.
+- Arm: the MPU holds its regions, and nothing is compared with them. A load or store of translated code would need a test each, or the guard of a stack a trap like `NH_TRAP_STACK`.
 - What a temperature below zero does to a display or to what goes out by radio nobody compares (R029 looks at terminals and at the pins of controllers).
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
