@@ -13,20 +13,28 @@ enum {
     SERVO_REGISTERS = SERVO_REG_MOVING - SERVO_FROM,
     /* Three of them get 12 V and 3 A together. A third of what they can: 1 A each when blocked. */
     SERVO_LIMIT = 330,
+    SERVO_HERE_IS_MIDDLE = 128, /* in its register of the torque */
+    SERVO_BESIDE = 6,           /* half a degree */
     /* Three questions that a servo has not heard. */
     MISSING = 3 * SERVO_TICKS + 2,
     TAG_LINE = 1,
     /* 0.1 s. A joint that saves its parameters is deaf for 22 ms. */
     ANSWER_TICKS = 50,
+    /* A line that is closed, and not about to be when the supply comes. */
+    CLOSED_TICKS = 5,
+    /* An estimate, 20 ms: the makers give no time for what a servo keeps for good. */
+    CHORE_TICKS = 10,
+    SLOW_PERCENT = 10,
 };
 
 static const float FOREVER_S = 1e8f;
+static const char UNPROVEN[] = "press the stop and let it go first: then the power comes";
 
 /* The gear of a joint gives 8 Nm and 20 rad/s: registry/firmware/foc. It gets less than half of that speed. */
-#define ON_CAN(number, from, to)                                                                                       \
+#define ON_CAN(number, from, to, most)                                                                                 \
     {                                                                                                                  \
         .node = number, .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {2, 8, 100}, .kp = 120, .kd = 3,    \
-        .torque = 8, .astray = 0.12f                                                                                   \
+        .torque = most, .astray = 0.12f, .give = 2 / DEGREES                                                           \
     }
 /* 4.7 rad/s without a load, of which SERVO_LIMIT leaves a third: it limits the voltage of the motor. */
 #define SERVO(from, to)                                                                                                \
@@ -37,8 +45,9 @@ static const joint_group_config ARM = {
     .missing = MISSING,
     .patience_s = 1e8f,
     .joints = HUB_JOINTS,
-    .member = {ON_CAN(1, -170, 170), ON_CAN(2, -100, 100), ON_CAN(3, -150, 150), SERVO(-100, 100), SERVO(-100, 100),
-               SERVO(-170, 170)},
+    /* The angles that the bodies of examples/arm6 allow, or less. */
+    .member = {ON_CAN(1, -170, 170, 8), ON_CAN(2, -100, 100, 8), ON_CAN(3, -100, 100, 3), SERVO(-90, 90),
+               SERVO(-80, 80), SERVO(-150, 150)},
 };
 
 static bool is_servo(int joint) {
@@ -48,7 +57,7 @@ static bool is_servo(int joint) {
 /* -------------------------------------------------------------------- text */
 
 typedef struct {
-    char text[96];
+    char text[128];
     uint8_t n;
 } words;
 
@@ -88,6 +97,17 @@ static void add_hex(words *w, uint32_t x) {
 static void end(words *w) {
     add(w, "\n");
     board_say(w->text);
+}
+
+static void ok(void) {
+    board_say("ok\n");
+}
+
+static void no(const char *why) {
+    words w = {0};
+    add(&w, "no: ");
+    add(&w, why);
+    end(&w);
 }
 
 static bool next_word(const char **at, const char *word) {
@@ -191,11 +211,95 @@ static void ask_servos(void) {
     board_servos(out, servo_sync_read(out, ids, HUB_SERVOS, SERVO_FROM, SERVO_REGISTERS));
 }
 
+/* One packet each CHORE_TICKS. `step` is NULL in the last one, which looks at what came back. */
+struct hub_step {
+    enum { TO_ALL, TO_FOUND, TO_NUMBER, DONE } to;
+    uint8_t instruction, at;
+    enum { NOTHING, GIVEN, ITS_NUMBER } says; /* what is written: nothing, `value`, its number */
+    uint8_t value;
+};
+
+/* The lock is open while it takes what it shall keep. */
+static const hub_step NUMBER_IT[] = {
+    {TO_ALL, SERVO_PING, 0, NOTHING, 0},
+    {TO_FOUND, SERVO_WRITE, SERVO_REG_LOCK, GIVEN, 0},
+    {TO_FOUND, SERVO_WRITE, SERVO_REG_ID, ITS_NUMBER, 0},
+    {TO_NUMBER, SERVO_WRITE, SERVO_REG_LOCK, GIVEN, 1},
+    {TO_NUMBER, SERVO_READ, SERVO_REG_ID, GIVEN, 1},
+    {DONE, 0, 0, NOTHING, 0},
+};
+static const hub_step SET_MIDDLE[] = {
+    {TO_NUMBER, SERVO_WRITE, SERVO_REG_TORQUE, GIVEN, SERVO_HERE_IS_MIDDLE},
+    {TO_NUMBER, SERVO_READ, SERVO_REG_POSITION, GIVEN, 2},
+    {DONE, 0, 0, NOTHING, 0},
+};
+
+static void begin_chore(hub *h, const hub_step *steps, uint32_t number) {
+    h->chore.step = steps;
+    h->chore.number = (uint8_t)number;
+    h->chore.answers = h->chore.found = 0;
+    h->chore.right = false;
+    /* The answers to the last question of ask_servos() come first. */
+    h->chore.wait = CHORE_TICKS;
+}
+
+/* The step that has been taken is the one before `step`. */
+static void chore_hears(hub *h, const uint8_t *packet) {
+    const uint8_t n = servo_bytes(packet), *data = servo_data(packet);
+    if (h->chore.step == NUMBER_IT + 1 && n == 0) {
+        h->chore.answers++;
+        h->chore.found = servo_id(packet);
+    }
+    if (h->chore.step->to != DONE || servo_id(packet) != h->chore.number)
+        return;
+    if (h->chore.step == NUMBER_IT + 5 && n == 1)
+        h->chore.right = data[0] == h->chore.number;
+    if (h->chore.step == SET_MIDDLE + 2 && n == 2) {
+        const int32_t beside = servo_signed(servo_word(data)) - SERVO_MIDDLE;
+        h->chore.right = beside >= -SERVO_BESIDE && beside <= SERVO_BESIDE;
+    }
+}
+
+static void do_chore(hub *h) {
+    if (--h->chore.wait)
+        return;
+    h->chore.wait = CHORE_TICKS;
+    const hub_step *s = h->chore.step;
+    if (s == NUMBER_IT + 1 && h->chore.answers != 1) {
+        h->chore.step = NULL;
+        no(h->chore.answers ? "more than one servo is plugged in"
+                            : "no servo is understood: plug in one, and only one");
+        return;
+    }
+    if (s->to == DONE) {
+        h->chore.step = NULL;
+        if (h->chore.right)
+            ok();
+        else
+            no("the servo does not say what it was told: once more");
+        return;
+    }
+    uint8_t out[16];
+    const uint8_t value = s->says == ITS_NUMBER ? h->chore.number : s->value;
+    const uint8_t to = s->to == TO_ALL ? SERVO_EVERYBODY : s->to == TO_FOUND ? h->chore.found : h->chore.number;
+    h->chore.step++;
+    if (s->instruction == SERVO_READ)
+        board_servos(out, servo_read(out, to, s->at, value));
+    else if (s->instruction == SERVO_WRITE)
+        board_servos(out, servo_write(out, to, s->at, &value, 1));
+    else
+        board_servos(out, servo_ping(out, to));
+}
+
 void hub_servo_byte(hub *h, uint8_t byte) {
     if (!servo_feed(&h->bus, byte))
         return;
     const uint8_t *packet = h->bus.bytes, *data = servo_data(packet);
     const int joint = servo_id(packet) - 1;
+    if (h->chore.step) {
+        chore_hears(h, packet);
+        return;
+    }
     if (!is_servo(joint) || joint >= HUB_JOINTS || servo_bytes(packet) != SERVO_REGISTERS)
         return;
     const int32_t steps = servo_signed(servo_word(data + SERVO_REG_POSITION - SERVO_FROM));
@@ -214,17 +318,6 @@ void hub_servo_byte(hub *h, uint8_t byte) {
 
 /* ------------------------------------------------------------------- lines */
 
-static void ok(void) {
-    board_say("ok\n");
-}
-
-static void no(const char *why) {
-    words w = {0};
-    add(&w, "no: ");
-    add(&w, why);
-    end(&w);
-}
-
 static void add_joint(words *w, int joint) {
     add(w, "joint ");
     add_whole(w, (uint32_t)joint + 1);
@@ -235,22 +328,27 @@ static bool heard(const hub *h, int i) {
 }
 
 /* Which one keeps the arm from starting, and why. */
-static void cannot_start(const hub *h) {
+static void cannot_start(const hub *h, uint32_t which) {
     const joint_group *g = &h->group;
-    if (g->state != JOINT_GROUP_OFF) {
+    const bool cleared = joint_group_cleared(g);
+    if (g->state != JOINT_GROUP_OFF && !cleared) {
         no(g->state == JOINT_GROUP_ON ? "it is on" : "something stopped it: clear");
         return;
     }
     for (int i = 0; i < HUB_JOINTS; i++) {
+        if (!(which >> i & 1) || (cleared && g->absent[i]))
+            continue;
         const joint_can_answer *a = &g->answer[i];
         const joint_group_member *m = &g->config.member[i];
         const char *why = !heard(h, i)                                         ? " says nothing"
+                          : joint_group_calibrating(g, i)                      ? " is being calibrated"
                           : a->state == JOINT_FAULT                            ? " has a fault: clear"
                           : !a->calibrated                                     ? " is not calibrated"
                           : !a->referenced                                     ? " does not know its place: here"
                           : !(a->position >= m->low && a->position <= m->high) ? " is out of its range"
-                          : a->state != JOINT_OFF || g->clearing[i]            ? " is not off yet"
-                                                                               : NULL;
+                          : g->clearing[i] || a->state != (cleared && !g->out[i] ? JOINT_RUNNING : JOINT_OFF)
+                              ? " is not off yet"
+                              : NULL;
         if (why) {
             words w = {0};
             add(&w, "no: ");
@@ -260,6 +358,8 @@ static void cannot_start(const hub *h) {
             return;
         }
     }
+    /* All of them could: it is held with others than these. */
+    no("off first");
 }
 
 static void where(const hub *h) {
@@ -269,7 +369,7 @@ static void where(const hub *h) {
     add(&w, h->group.state == JOINT_GROUP_ON && !joint_group_arrived(&h->group) ? "moving" : STATE[h->group.state]);
     for (int i = 0; i < HUB_JOINTS; i++) {
         add(&w, " ");
-        if (heard(h, i))
+        if (heard(h, i) && h->group.answer[i].referenced)
             add_tenths(&w, h->group.answer[i].position * DEGREES);
         else
             add(&w, "?");
@@ -279,7 +379,9 @@ static void where(const hub *h) {
 
 static void request(hub *h, uint32_t joint, uint8_t operation, uint32_t index, uint32_t value) {
     joint_can_frame f;
-    joint_can_put_request(&f, (uint8_t)joint, operation, TAG_LINE, (uint16_t)index, value);
+    if (operation != JOINT_CAN_DO || index != JOINT_CAN_CALIBRATE ||
+        !joint_group_calibrate(&h->group, (int)joint - 1, TAG_LINE, &f))
+        joint_can_put_request(&f, (uint8_t)joint, operation, TAG_LINE, (uint16_t)index, value);
     h->waits[joint - 1] = ANSWER_TICKS;
     board_frame(&f);
 }
@@ -292,8 +394,35 @@ static void ask_joint(hub *h, const char *p, uint8_t operation) {
         no("a joint on CAN, a number, and what to write in hexadecimal");
     else if (h->group.state != JOINT_GROUP_OFF)
         no("only while off");
+    else if (!h->proven)
+        no(UNPROVEN);
     else
         request(h, joint, operation, index, value);
+}
+
+/* What `do J 2 0` has begun, which takes some seconds. */
+static void look_at_calibrations(hub *h) {
+    for (int i = 0; i < HUB_ON_CAN; i++) {
+        const bool now = joint_group_calibrating(&h->group, i);
+        const joint_can_answer *a = &h->group.answer[i];
+        if (h->calibrates[i] && !now) {
+            words w = {0};
+            add(&w, "calibration: ");
+            add_joint(&w, i);
+            if (heard(h, i) && a->state == JOINT_OFF && a->calibrated && !h->gives_up) {
+                add(&w, " is done");
+            } else {
+                add(&w, " has not finished");
+                if (heard(h, i) && a->state == JOINT_FAULT) {
+                    add(&w, ", fault ");
+                    add_whole(&w, a->fault);
+                }
+            }
+            end(&w);
+        }
+        h->calibrates[i] = now;
+    }
+    h->gives_up = false;
 }
 
 /* What only somebody at the arm can change, or NULL. */
@@ -306,7 +435,7 @@ static const char *power_is_out(const hub *h) {
     case RAIL_BLIND:
         return "nobody measures the supply";
     default:
-        return NULL;
+        return h->proven ? NULL : UNPROVEN;
     }
 }
 
@@ -324,6 +453,39 @@ static void power(const hub *h) {
     end(&w);
 }
 
+static void out_of_range(const joint_group *g, const float *to) {
+    for (int i = 0; i < HUB_JOINTS; i++) {
+        const joint_group_member *m = &g->config.member[i];
+        if (g->absent[i] || (to[i] >= m->low && to[i] <= m->high))
+            continue;
+        words w = {0};
+        add(&w, "no: ");
+        add_joint(&w, i);
+        add(&w, " goes from ");
+        add_tenths(&w, m->low * DEGREES);
+        add(&w, " to ");
+        add_tenths(&w, m->high * DEGREES);
+        end(&w);
+        return;
+    }
+}
+
+static void ask_servo(hub *h, const char *p, const hub_step *steps) {
+    uint32_t number;
+    if (!next_whole(&p, 10, &number) || !at_end(p) || number <= HUB_ON_CAN || number > HUB_JOINTS)
+        no("a servo: 4, 5 or 6");
+    else if (h->group.state != JOINT_GROUP_OFF)
+        no("only while off");
+    else if (h->stop_open)
+        no("the stop is pressed");
+    else if (power_is_out(h))
+        no(power_is_out(h));
+    else if (h->chore.step)
+        no("a servo is being asked");
+    else
+        begin_chore(h, steps, number);
+}
+
 static void run_line(hub *h) {
     const char *p = h->line;
     joint_group *g = &h->group;
@@ -335,9 +497,11 @@ static void run_line(hub *h) {
         if (n < HUB_JOINTS || !at_end(p)) {
             no("six numbers in degrees");
         } else if (g->state != JOINT_GROUP_ON) {
-            no(g->state == JOINT_GROUP_OFF ? "it is off: start" : "something stopped it: clear");
+            no(g->state == JOINT_GROUP_OFF ? "it is off: start"
+               : joint_group_cleared(g)    ? "it is held: start"
+                                           : "something stopped it: clear");
         } else if (!joint_group_go(g, to)) {
-            no("out of range");
+            out_of_range(g, to);
         } else {
             h->travels = true;
             ok();
@@ -350,6 +514,8 @@ static void run_line(hub *h) {
             no("three numbers in degrees");
         } else if (g->state != JOINT_GROUP_OFF) {
             no("only while off");
+        } else if (!h->proven) {
+            no(UNPROVEN);
         } else {
             for (int i = 0; i < HUB_ON_CAN; i++)
                 request(h, (uint32_t)i + 1, JOINT_CAN_DO, JOINT_CAN_REFERENCE, joint_can_bits(to[i] / DEGREES));
@@ -368,16 +534,38 @@ static void run_line(hub *h) {
             g->config.patience_s = ms ? (float)ms * 1e-3f : FOREVER_S;
             ok();
         }
-    } else if (next_word(&p, "start") && at_end(p)) {
-        if (h->stop_open) {
+    } else if (next_word(&p, "servo")) {
+        ask_servo(h, p, NUMBER_IT);
+    } else if (next_word(&p, "middle")) {
+        ask_servo(h, p, SET_MIDDLE);
+    } else if (next_word(&p, "speed")) {
+        uint32_t percent;
+        if (!next_whole(&p, 10, &percent) || !at_end(p) || percent < 1 || percent > 100) {
+            no("percent, from 1 to 100");
+        } else {
+            g->pace = (float)percent * 0.01f;
+            ok();
+        }
+    } else if (next_word(&p, "start")) {
+        uint32_t which = at_end(p) ? (1u << HUB_JOINTS) - 1 : 0, joint;
+        bool sense = true;
+        while (sense && !at_end(p)) {
+            sense = next_whole(&p, 10, &joint) && joint >= 1 && joint <= HUB_JOINTS;
+            which |= sense ? 1u << (joint - 1) : 0;
+        }
+        if (!sense) {
+            no("joints from 1 to 6, or none for all");
+        } else if (h->stop_open) {
             no("the stop is pressed");
         } else if (power_is_out(h)) {
             no(power_is_out(h));
-        } else if (joint_group_start(g)) {
+        } else if (h->chore.step) {
+            no("a servo is being asked");
+        } else if (joint_group_start_some(g, which)) {
             h->travels = false;
             ok();
         } else {
-            cannot_start(h);
+            cannot_start(h, which);
         }
     } else if (next_word(&p, "rest") && at_end(p)) {
         if (g->state == JOINT_GROUP_ON) {
@@ -388,9 +576,11 @@ static void run_line(hub *h) {
         }
     } else if (next_word(&p, "off") && at_end(p)) {
         joint_group_release(g);
+        h->gives_up = true;
         ok();
     } else if (next_word(&p, "clear") && at_end(p)) {
         joint_group_clear(g);
+        h->gives_up = true;
         rail_clear(&h->rail);
         ok();
     } else if (next_word(&p, "where") && at_end(p)) {
@@ -398,7 +588,7 @@ static void run_line(hub *h) {
     } else if (next_word(&p, "power") && at_end(p)) {
         power(h);
     } else {
-        no("here, start, go, rest, off, clear, where, power, watch, do, set or get");
+        no("here, start, go, speed, rest, off, clear, where, power, watch, servo, middle, do, set or get");
     }
 }
 
@@ -491,27 +681,50 @@ static void forget_requests(hub *h) {
         }
 }
 
+/* A stop that never opens looks like one that nobody presses. */
+static void prove_the_stop(hub *h, bool closed) {
+    if (closed && h->opened)
+        h->proven = true;
+    else if (closed && h->closed_for < CLOSED_TICKS)
+        h->closed_for++;
+    else if (!closed)
+        h->opened = h->closed_for == CLOSED_TICKS;
+}
+
 bool hub_tick(hub *h, const rail_sight *see) {
     joint_group *g = &h->group;
     joint_can_frame out[JOINT_GROUP_MOST];
     h->seen = *see;
-    const bool power = rail_tick(&h->rail, see);
-    const bool opens = !see->chain && !h->stop_open;
+    prove_the_stop(h, see->chain);
+    rail_sight allowed = *see;
+    allowed.chain = see->chain && h->proven;
+    const bool power = rail_tick(&h->rail, &allowed);
+    const bool opens = !see->chain && !h->stop_open, was_on = g->state == JOINT_GROUP_ON;
     if ((opens || (h->rail.state == RAIL_SHORTED && h->rail_told != RAIL_SHORTED)) && g->state != JOINT_GROUP_OFF) {
         joint_group_drop(g, out);
         board_frame(&out[0]);
     }
+    /* Otherwise it is what stopped the arm, and why_stopped() says so. */
+    if (opens && !was_on)
+        board_say("stop: pressed\n");
+    if (see->chain && h->stop_open)
+        board_say("stop: released\n");
     h->stop_open = !see->chain;
     look_at_power(h);
     forget_requests(h);
+    look_at_calibrations(h);
 
     const int n = joint_group_tick(g, out);
     for (int i = 0; i < n; i++)
         board_frame(&out[i]);
-    if (h->ticks % SERVO_TICKS == 0)
-        tell_servos(h);
-    if (h->ticks % SERVO_TICKS == 1)
-        ask_servos();
+    if (h->chore.step) {
+        do_chore(h);
+    } else {
+        if (h->ticks % SERVO_TICKS == 0)
+            tell_servos(h);
+        if (h->ticks % SERVO_TICKS == 1)
+            ask_servos();
+    }
     h->ticks++;
 
     if (h->travels && joint_group_arrived(g)) {
@@ -530,4 +743,5 @@ void hub_init(hub *h) {
     *h = (hub){0};
     /* ARM makes sense: the tests start with it. */
     (void)joint_group_init(&h->group, &ARM);
+    h->group.pace = SLOW_PERCENT * 0.01f;
 }

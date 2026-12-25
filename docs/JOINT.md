@@ -143,7 +143,8 @@ machine that cannot move without it by more than half a turn of a rotor.
 
 `firmware/joint-group` sends every joint its place, speed and torque in each tick, 500 times a second for six joints:
 at 1 and
-5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time.
+5 Mbit/s a frame of 16 bytes takes up to 70 us, so that the twelve of a tick fill 40 % of the bus. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
+next goals begin.
 
 | what happens | what the group does |
 |---|---|
@@ -154,10 +155,14 @@ at 1 and
 | the computer says nothing for `patience_s` | all come to rest and are held |
 | `joint_group_drop()` | one frame, `0x000`, to all |
 
-After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`, and that starts only if
+After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`. Joints that are held stay held in
+between, for an arm that lets go falls; `joint_group_release()` lets go. It starts only if
 every joint answers, is calibrated and referenced, and is within its range; `joint_group_start_some()` asks that only
 of the joints that it names, and leaves the others off. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.
+
+A joint measures its motor only while nobody tells it to be off, and that is what the group tells it in every tick: `joint_group_calibrate()`
+starts it, and until it has ended the group only asks how it is, by a move with the counter of the command before.
 
 A member without a node is a joint on another bus, such as a servo in the wrist. It moves in step with the others
 and stops with them: the board drives it by `order` after each tick and says with `joint_group_heard()` how it is.
