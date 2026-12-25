@@ -1,10 +1,11 @@
 //! Whether the links of a machine hit each other on the way that a scenario took. The simulator lets bodies pass through each
 //! other; this looks at the recorded motion afterwards.
 
-use crate::frame::Frame;
+use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::machine::{JointKind, Machine, MachineScenario};
-use nihilo_ir::solid::{Form, Pose};
+use nihilo_ir::solid::{Form, Pose, SolidSpec};
 use nihilo_ir::{Diag, Diags, Unit, format_si};
+use nihilo_lang::Bodies;
 use nihilo_motion::machine::Moving;
 use nihilo_motion::{Joint, space};
 use nihilo_native::Motion;
@@ -51,7 +52,8 @@ struct Hit {
     pair: (usize, usize),
     seconds: f64,
     from_start: bool,
-    deepest: Common,
+    place_mm: [f64; 3],
+    deep_mm: f64,
     deepest_at: f64,
 }
 
@@ -70,6 +72,19 @@ fn around(ends: Ends, at: &Pose) -> Ends {
     })
 }
 
+/// The solids of a body, each by its name and in the axes of the body. Whether they can be put together like this is for `check`
+/// to say, which takes much longer. Screws are not among them.
+fn solids_of(name: &str, all: &[AssemblySpec]) -> Vec<(String, Pose)> {
+    // An assembly comes after those that are put into it.
+    let Some(i) = all.iter().position(|a| a.name == name) else { return vec![(name.into(), Pose::default())] };
+    let puts = all[i].steps.iter().filter_map(|s| if let Step::Put(p) = s { Some(p) } else { None });
+    puts.flat_map(|p| {
+        let own = solids_of(&p.what, &all[..i]);
+        p.places.iter().flat_map(move |at| own.clone().into_iter().map(|(name, inner)| (name, inner.then(at))))
+    })
+    .collect()
+}
+
 fn listed(all: &[String]) -> String {
     let more = all.len().saturating_sub(NAMED);
     let named = all[..all.len() - more].join(", ");
@@ -77,21 +92,28 @@ fn listed(all: &[String]) -> String {
 }
 
 impl<'a> Hits<'a> {
-    pub fn new(m: &'a Machine, moving: &'a Moving, frame: Option<&Frame>) -> Hits<'a> {
+    pub fn new(m: &'a Machine, moving: &'a Moving, bodies: Option<&Bodies>) -> Hits<'a> {
         let mut things = Vec::new();
         let mut bare = Vec::new();
-        let mut meshes: BTreeMap<usize, Option<Mesh>> = BTreeMap::new();
+        let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();
+        let wanted: BTreeSet<String> = m.links.iter().filter_map(|l| l.body.as_ref()).flat_map(within).map(|(name, _)| name).collect();
+        let made: BTreeMap<&str, Mesh> = std::thread::scope(|s| {
+            let specs = bodies.iter().flat_map(|b| &b.solids).filter(|s| wanted.contains(&s.name));
+            let one = |spec| Some((spec, nihilo_solid::build(spec).ok()?.mesh(ERROR_MM).ok()?));
+            let running: Vec<_> = specs.map(|spec| s.spawn(move || one(spec))).collect();
+            let all = running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e)));
+            all.flatten().map(|(spec, mesh): (&SolidSpec, Mesh)| (spec.name.as_str(), mesh)).collect()
+        });
         for (l, &link) in m.links.iter().zip(&moving.links) {
             let before = things.len();
             let mut put = |name: String, mesh: Mesh| {
                 let hard = Hard::new(mesh);
                 things.extend(hard.bounds().map(|ends| Thing { link, name, hard, ends }));
             };
-            if let (Some(f), Some(body)) = (frame, &l.body) {
-                for (which, at) in f.places(body) {
-                    let mesh = meshes.entry(which).or_insert_with(|| f.solids[which].solid.mesh(ERROR_MM).ok());
-                    if let Some(mesh) = mesh.clone() {
-                        put(f.solids[which].spec.name.clone(), mesh.placed(&at));
+            if let Some(body) = &l.body {
+                for (name, at) in within(body) {
+                    if let Some(mesh) = made.get(name.as_str()) {
+                        put(name, mesh.clone().placed(&at));
                     }
                 }
             } else {
@@ -110,7 +132,13 @@ impl<'a> Hits<'a> {
                 bare.push(l.name.clone());
             }
         }
-        let mut out = Hits { m, moving, things, pairs: Vec::new(), notes: Diags::default() };
+        let mut notes = Diags::default();
+        let lost: Vec<String> = wanted.into_iter().filter(|name| !made.contains_key(name.as_str())).collect();
+        if !lost.is_empty() {
+            let text = format!("not judged: {}, of which no solid can be made", listed(&lost));
+            notes.push(Diag::warning("J026", text).help("`nihilo solids` tells what is wrong with it"));
+        }
+        let mut out = Hits { m, moving, things, pairs: Vec::new(), notes };
         let apart = out.apart();
         for (i, a) in out.things.iter().enumerate() {
             let more = out.things.iter().enumerate().skip(i + 1);
@@ -215,21 +243,28 @@ impl<'a> Hits<'a> {
             for (pair, c) in self.meetings(at) {
                 let links = (self.things[pair.0].link, self.things[pair.1].link);
                 let hit = hits.entry(links).or_insert_with(|| {
-                    let mut hit = Hit { pair, seconds, from_start: seconds == motion.at[0], deepest: c, deepest_at: seconds };
+                    let mut hit = Hit {
+                        pair,
+                        seconds,
+                        from_start: seconds == motion.at[0],
+                        place_mm: c.at_mm,
+                        deep_mm: c.thick_mm,
+                        deepest_at: seconds,
+                    };
                     let mut free = looked;
                     for _ in 0..if hit.from_start { 0 } else { 20 } {
                         let middle = f64::midpoint(free, hit.seconds);
                         let then: Vec<f64> = motion.links.iter().map(|t| motion.read_at(&t.angle, middle)).collect();
-                        if self.meet(pair, &self.places(&then)).is_some() {
-                            hit.seconds = middle;
+                        if let Some(c) = self.meet(pair, &self.places(&then)) {
+                            (hit.seconds, hit.place_mm) = (middle, c.at_mm);
                         } else {
                             free = middle;
                         }
                     }
                     hit
                 });
-                if c.thick_mm > hit.deepest.thick_mm {
-                    (hit.deepest, hit.deepest_at) = (c, seconds);
+                if c.thick_mm > hit.deep_mm {
+                    (hit.deep_mm, hit.deepest_at) = (c.thick_mm, seconds);
                 }
             }
             looked = seconds;
@@ -283,18 +318,18 @@ impl<'a> Hits<'a> {
             joints.insert(j.name.clone(), json!(value));
         }
         let when = if h.from_start { "from the start".into() } else { format!("at {}", time(h.seconds)) };
-        let deep = h.deepest.thick_mm;
         let text = format!(
-            "{}: {a} hits {b} {when}, with {}; {} go up to {deep:.1} mm into each other, at {}",
+            "{}: {a} hits {b} {when}, with {}; {} meet first; what the links share is up to {:.1} mm thick, at {}",
             sc.name,
             said.join(", "),
             self.named(h.pair),
+            h.deep_mm,
             time(h.deepest_at)
         );
         let help = "bodies pass through each other here, so nothing after that would happen like this: give a joint a smaller `range`, take another way, or make a link shorter";
         let data = json!({
             "scenario": sc.name, "links": [a, b], "solids": [self.things[h.pair.0].name, self.things[h.pair.1].name],
-            "at": h.seconds, "joints": joints, "deep_mm": deep, "deepest_at": h.deepest_at, "place_mm": h.deepest.at_mm,
+            "at": h.seconds, "joints": joints, "deep_mm": h.deep_mm, "deepest_at": h.deepest_at, "place_mm": h.place_mm,
         });
         Diag::error("J026", text).at_opt(sc.origin.as_ref()).about(a).about(b).help(help).data(data)
     }

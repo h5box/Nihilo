@@ -6,7 +6,7 @@ use crate::solids::{self, Made};
 use nihilo_ir::machine::{Link, Machine};
 use nihilo_ir::solid::Pose;
 use nihilo_ir::{Design, Diag, Diags, PartClass};
-use nihilo_lang::{Bodies, CompiledMachine};
+use nihilo_lang::Bodies;
 use nihilo_solid::{Assembled, Mass, Solid};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
@@ -35,11 +35,6 @@ pub fn made(b: &Bodies) -> (Frame, Diags) {
     (Frame { solids: all, together, gears: (text, numbers) }, diags)
 }
 
-/// What the links are made of, if any of them says so. What is wrong with it is for `check` and `solids` to say.
-pub fn of_links(c: &CompiledMachine, m: &Machine) -> Option<Frame> {
-    c.bodies.as_ref().filter(|_| m.links.iter().any(|l| l.body.is_some())).map(|b| made(b).0)
-}
-
 /// What there is of what: first the made, then the bought.
 type Lists = [BTreeMap<String, usize>; 2];
 
@@ -60,7 +55,7 @@ impl Frame {
     }
 
     /// The solids of a body, in its axes.
-    pub fn places(&self, name: &str) -> Vec<(usize, Pose)> {
+    fn places(&self, name: &str) -> Vec<(usize, Pose)> {
         match self.assembled(name) {
             Some(a) => a.solids_at(),
             None => self.solid(name).map(|i| (i, Pose::default())).into_iter().collect(),

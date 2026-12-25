@@ -826,6 +826,18 @@ with what is cut, and that the grounds of two boards differ by less than so much
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 
+### J026 - Links that hit each other
+
+`sim` lets bodies pass through each other. After each scenario of a machine it looks at the recorded motion, as exactly as the solids of
+`body` are drawn, or at the `box` and `cylinder` of a link without one. The error names the moment, the angles of all joints then, the two solids
+that meet first, and how thick what the links share gets: the smallest measure across it. Nothing after that moment would happen like this. Give a
+joint a smaller `range`, take another way, or make a link shorter. A table is a link that is `fixed` to the base, or a shape of the base itself.
+
+- Two links on one joint are not compared: they are made to be in one another there, and the `range` has to keep them apart.
+- No point goes farther than 2 mm between two looks, so what is thinner can pass a corner unseen. Less than 0.1 mm counts as touching.
+- "Not judged" as a note: solids that stand in each other while all joints are at rest, and links of which nobody says what shape they have.
+- As a warning: something moves more than 5 mm from one recorded moment to the next, and nobody knows its way in between.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
