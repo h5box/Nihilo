@@ -1,0 +1,57 @@
+use passive
+use block/usb-c-5v
+use block/rail-3v3
+use imu/lsm6dsv16x
+use world/usb-host
+
+device Repro07_8 {
+    brief "Minimal board with a registry part whose pin names contain slashes"
+
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    net BUS_SCL
+    net BUS_SDA
+    net SDO_BUS
+
+    usb: UsbC5v
+    usb.vout -- V5
+    usb.gnd -- GND
+    V5 -- r_usb_pg: Res(10k) -- usb.good
+
+    reg: Rail3v3
+    reg.vin -- V5
+    reg.v3v3 -- V3V3
+    reg.gnd -- GND
+    V3V3 -- r_pg: Res(10k) -- reg.good
+    V3V3 -- rbleed: Res(3.3k) -- GND
+
+    u1: Lsm6dsv16x
+    u1.Vdd_IO -- V3V3
+    u1.Vdd -- V3V3
+    u1.CS -- V3V3
+    u1.GND -- GND
+    u1.SCL -- BUS_SCL -- r_scl: Res(4.7k) -- V3V3
+    u1.SDA -- BUS_SDA -- r_sda: Res(4.7k) -- V3V3
+    u1."SDO/SA0" -- SDO_BUS -- r_lo: Res(10k) -- GND
+    SDO_BUS -- r_lo2: Res(10k) -- GND
+    u1."SDx/AH1/Qvar1" -- GND
+    u1."SCx/AH2/Qvar2" -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+    }
+
+    board {
+        size 44mm x 32mm
+        corner 2mm
+        layers 2
+        rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+        place usb.j edge bottom
+    }
+}
+
+scenario steady for 320ms {
+    expect volts V3V3 3.1V..3.5V from 260ms
+}
