@@ -10,9 +10,9 @@ part LiveLegBus {
     pin 1 P power-out
     pin 2 N ground
     stimulus volts 24V -60V..60V "leg battery bus voltage (24 V nominal, up to 31 V braking)"
-    stimulus plugged 1 0..1 "1: XT30(2+2) cable plugged in, 0: unplugged"
-    stimulus surge 0V -1000V..1000V "IEC 61000-4-5 surge voltage behind 42 ohm"
-    stimulus striking 0 0..1 "1: surge active"
+    stimulus plugged 1 0..1 passing "1: XT30(2+2) cable plugged in, 0: unplugged"
+    stimulus surge 0V -1000V..1000V passing "IEC 61000-4-5 surge voltage behind 42 ohm"
+    stimulus striking 0 0..1 passing "1: surge active"
     model {
         supply s far N volts volts ohms 0.04ohm
         inductor cable far near henries 1.6uH dcr 0.01ohm
@@ -35,11 +35,11 @@ part Breakable4 {
     pin 6 CELL_SP passive
     pin 7 CELL_SN passive
     pin 8 CELL_EN passive
-    stimulus intact_ep 1 0..1 "1: EXC+ (red) wire intact, 0: broken open"
-    stimulus intact_sp 1 0..1 "1: SIG+ (green) wire intact, 0: broken open"
-    stimulus intact_sn 1 0..1 "1: SIG- (white) wire intact, 0: broken open"
-    stimulus intact_en 1 0..1 "1: EXC- (black) wire intact, 0: broken open"
-    stimulus short_exc 0 0..1 "1: pinched cable shorting EXC+ to EXC- on board side"
+    stimulus intact_ep 1 0..1 passing "1: EXC+ (red) wire intact, 0: broken open"
+    stimulus intact_sp 1 0..1 passing "1: SIG+ (green) wire intact, 0: broken open"
+    stimulus intact_sn 1 0..1 passing "1: SIG- (white) wire intact, 0: broken open"
+    stimulus intact_en 1 0..1 passing "1: EXC- (black) wire intact, 0: broken open"
+    stimulus short_exc 0 0..1 passing "1: pinched cable shorting EXC+ to EXC- on board side"
     model {
         // 28 AWG thin cable (~0.22 ohm/m, ~0.3 ohm total per conductor including contact).
         switch w_ep BOARD_EP CELL_EP ron 0.3ohm roff 1Gohm closed intact_ep
@@ -56,7 +56,7 @@ part BusTerm {
     brief "Switchable 120 ohm CAN bus end termination in the test harness"
     pin 1 H passive
     pin 2 L passive
-    stimulus enabled 1 0..1 "1: 120 ohm connected across H and L, 0: open"
+    stimulus enabled 1 0..1 passing "1: 120 ohm connected across H and L, 0: open"
     model {
         switch term H L ron 120ohm roff 1Gohm closed enabled
     }

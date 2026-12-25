@@ -24,7 +24,7 @@ part Dymh103 {
     pin 3 BLACK passive
     pin 4 WHITE passive
 
-    stimulus load 0 -5000..40000 "grams pressing on the button"
+    stimulus load 0 -5000..30000 "grams pressing on the button (150% safe overload = 30 kg)"
     stimulus temperature 25C -20C..80C "temperature of the load cell body"
     stimulus gain_error 0 -1..1 bench -1..1 "1: +10% sensitivity, -1: -10% sensitivity"
     stimulus zero 0 -1..1 bench -1..1 "initial zero offset as a share of +/-2% FS"

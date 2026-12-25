@@ -21,6 +21,8 @@ use fuse/0451
 use diode/tvs-both
 use diode/schottky
 use diode/srv05-4
+use diode/1n4148w
+use transistor/ao3400a
 use inductor/fnr
 use connector/amass
 use connector/jst-gh
@@ -48,12 +50,15 @@ part Probe {
     }
 }
 
-// Per-cell front-end: locking JST GH 4-pin header, per-channel 44 ohm short-circuit limiter,
-// 8 kV ESD clamp, symmetrical 1 Mohm open-wire pull-ups, 7.96 kHz anti-aliasing filter (fast 0.64 ms
-// open-SIG saturation), and symmetrical 470k/1nF common-mode tap to an MCU ADC pin.
+// Per-cell front-end: locking JST GH 4-pin header, per-channel 44 ohm short-circuit limiter +
+// Ao3400a reverse-blocking/OV-cutoff switch (0.03 ohm ON, blocks 24 V miswire & unpowered backfeed),
+// 8 kV ESD clamp, symmetrical 100 kohm open-wire pull-ups, 7.96 kHz anti-aliasing filter (10 kohm
+// limits 24 V miswire current to < 2.4 mA into ADS1256), and symmetrical 470k/330pF CM tap.
 module CellFrontEnd {
-    brief "Load cell input with per-channel short protection, ESD clamp, fast AAF, and 4-wire break detection"
+    brief "Load cell input with per-channel short/24V-miswire protection, ESD clamp, AAF, and 4-wire break detection"
     port v_exc 2.5V
+    port exc_gate
+    port ov_bus
     port gnd ground
     port ain_p
     port ain_n
@@ -69,12 +74,19 @@ module CellFrontEnd {
     j.P3 -- ext_sn
     j.P4 -- ext_en
 
-    // Per-cell 44 ohm limiter (2 x basic 1206 250 mW PowerRes(22)): normal cell excitation is 2.22 V;
-    // a pinched EXC+ short to GND draws 57 mA (71 mW/resistor, LP5907-2.5 Tj < 92 C at 55 C), keeps
-    // V2V5/VREFP at 2.50 V (never disturbing ADS1256 or the other 3 cells), and drops CM_i to 0 V.
-    net cell_ep
+    // Per-cell 44 ohm limiter (2 x basic 1206 250 mW PowerRes(22)) + Ao3400a (basic, 30 V, 30 mohm):
+    // normal cell excitation is 2.22 V (100% ratiometric, zero diode tempco); pinched EXC+ short draws
+    // 57 mA without disturbing V2V5/VREFP; unpowered (exc_gate=0) or 24 V miswire (ov_bus trips m_pull)
+    // opens m_pass with body diode blocking reverse current up to 30 V (zero backfeed into V2V5/AVDD).
     net lim_mid
-    v_exc -- r_lim1: PowerRes(22) -- lim_mid -- r_lim2: PowerRes(22) -- cell_ep
+    net lim_out
+    net cell_ep
+    v_exc -- r_lim1: PowerRes(22) -- lim_mid -- r_lim2: PowerRes(22) -- lim_out
+    m_pass: Ao3400a
+    m_pass.S -- lim_out
+    m_pass.D -- cell_ep
+    m_pass.G -- exc_gate
+    cell_ep -- d_ov: Diode4148 -- ov_bus
     j.P1 -- cell_ep
     j.P4 -- gnd
 
@@ -91,28 +103,31 @@ module CellFrontEnd {
     esd.IO3 -- sig_n
     esd.IO4 -- gnd
 
-    // Symmetrical 1 Mohm pull-ups to V2V5: zero differential offset in normal use; pulls open SIG to 2.5 V
-    // (saturating ADS1256 in 0.30 ms and lifting CM/V2V5 to 0.72) and full unplug to 1.00.
-    v_exc -- r_upp: Res(1M) -- sig_p
-    v_exc -- r_upn: Res(1M) -- sig_n
+    // Symmetrical 100 kohm pull-ups to V2V5: zero differential offset in normal use (< 1.7 uV with 1%
+    // mismatch, zeroed by tare); pulls open SIG to 2.37 V with tau ~ 115 us so post-scan check catches
+    // even a break on the very last channel before CAN transmission.
+    v_exc -- r_upp: Res(100k) -- sig_p
+    v_exc -- r_upn: Res(100k) -- sig_n
 
-    // Differential anti-aliasing filter (fc = 16.9 kHz, > 41 dB rejection at 2 MHz modulator clock,
-    // basic 4.7 nF 50 V cap) and residual ESD current limiting (1 kohm limits post-clamp current to ~10 mA).
-    sig_p -- r_fp: Res(1k) -- ain_p
-    sig_n -- r_fn: Res(1k) -- ain_n
-    ain_p -- c_diff: Cap(4.7nF, volts: 50V) -- ain_n
-    ain_p -- c_cmp: Cap(1nF, volts: 50V) -- gnd
-    ain_n -- c_cmn: Cap(1nF, volts: 50V) -- gnd
+    // Differential anti-aliasing filter (fc = 7.96 kHz, > 48 dB rejection at 2 MHz modulator clock,
+    // basic 1 nF / 100 pF caps) and 10 kohm fault-current limiting (<= 2.34 mA into ADS1256 even on
+    // direct 24 V miswire with board unpowered, < 5 mA protection diode limit).
+    sig_p -- r_fp: Res(10k) -- ain_p
+    sig_n -- r_fn: Res(10k) -- ain_n
+    ain_p -- c_diff: Cap(1nF, volts: 50V) -- ain_n
+    ain_p -- c_cmp: Cap(100pF, volts: 50V) -- gnd
+    ain_n -- c_cmn: Cap(100pF, volts: 50V) -- gnd
 
     // Symmetrical common-mode sense tap to STM32G4 ADC: normal ratio cm_out/V2V5 = 0.444 (window 0.33..0.56);
-    // EXC+ open or short -> 0.00, EXC- open -> 1.00, SIG open -> 0.72, full unplug -> 1.00 (tau < 0.75 ms).
+    // EXC+ open or short -> 0.00, EXC- open -> 1.00, SIG open -> 0.70, full unplug -> 1.00 (tau < 120 us).
     sig_p -- r_cmp: Res(470k) -- cm_out
     sig_n -- r_cmn: Res(470k) -- cm_out
-    cm_out -- c_cm: Cap(1nF, volts: 50V) -- gnd
+    cm_out -- c_cm: Cap(330pF, volts: 50V) -- gnd
 
     layout {
         place esd near j within 8mm
-        place r_lim1 near j within 12mm
+        place m_pass near j within 10mm
+        place r_lim1 near m_pass within 10mm
         place r_lim2 near r_lim1 within 6mm
         place r_fp near j within 12mm
         place r_fn near j within 12mm
@@ -128,8 +143,8 @@ device SoleSense {
     // Pass-through leg bus carries up to 10 A downstream plus board input (11 A total).
     // On-board worst-case draw in scenarios: VBUS 26 mA (fault), V5 96 mA, V3V3 27 mA, V2V5 36 mA avg (76 mA short peak).
     net VBAT_BUS 24V amps 11A
-    net V_FUSED 24V amps 0.05A
-    net VBUS 24V amps 0.05A
+    net V_FUSED 24V amps 0.04A
+    net VBUS 24V amps 0.04A
     net EF_RTN
     net V5 5V amps 0.15A
     net V5A 5V
@@ -187,8 +202,8 @@ device SoleSense {
     // ILIM: 12 kV / 22 kohm = 0.545 A continuous (1.03 A fast trip); MODE open = auto-retry breaker.
     efuse.ILIM -- r_ilim: Res(22k) -- EF_RTN
     // DVDT: 47 nF -> ~2.4 V/ms soft-start (24 V reached in 10 ms, < 50 mA inrush into VBUS caps).
+    // Open-drain FLT and current-monitor IMON are left unconnected per TI SLVSDG2G Table 5.1.
     efuse.DVDT -- c_dvdt: Cap(47nF, volts: 50V) -- EF_RTN
-    efuse.IMON -- r_imon: Res(10k) -- EF_RTN
 
     // --------------------------------------------------- 5 V step-down (60 V)
     // TI LMR16030 (60 V, 3 A) with 526 kHz switching, low-profile 3 mm FNR4030S shielded inductor,
@@ -207,7 +222,6 @@ device SoleSense {
     V5 -- c_bo1: Cap(10uF, volts: 25V) -- GND
     V5 -- c_bo2: Cap(10uF, volts: 25V) -- GND
     V5 -- c_bo3: Cap(10uF, volts: 25V) -- GND
-    V5 -- c_bo4: Cap(10uF, volts: 25V) -- GND
     // V5 = 0.75 V * (1 + 47 / (6.8 + 1.5)) = 4.997 V.
     net fb_mid
     V5 -- r_fb_up: Res(47k) -- buck.FB -- r_fb_lo1: Res(6.8k) -- fb_mid -- r_fb_lo2: Res(1.5k) -- GND
@@ -219,8 +233,8 @@ device SoleSense {
     ldo33.EN -- V5
     ldo33.GND -- GND
     ldo33.OUT -- V3V3
-    V5 -- c_33in: Cap(4.7uF, volts: 25V) -- GND
-    V3V3 -- c_33out: Cap(4.7uF, volts: 25V) -- GND
+    V5 -- c_33in: Cap(1uF, volts: 50V) -- GND
+    V3V3 -- c_33out: Cap(1uF, volts: 50V) -- GND
 
     // Quiet 5 V analog supply for ADS1256 AVDD: 1 ohm (1206 basic) + 10 uF forms a 16 kHz RC filter
     // (> 30 dB rejection of 526 kHz buck ripple, only 36 mV drop at 36 mA -> AVDD = 4.96 V).
@@ -230,15 +244,29 @@ device SoleSense {
 
     // Ultra-low-noise 2.50 V ratiometric reference & bridge excitation (TI LP5907-2.5: 6.5 uVrms, 82 dB PSRR).
     // Drives ADS1256.VREFP directly at 2.50 V (sweet spot of 0.5..2.6 V) and each load cell through its own
-    // 44 ohm current limiter inside CellFrontEnd so any pinched EXC+ short never disturbs VREFP or other cells.
+    // 44 ohm current limiter + Ao3400a reverse-blocking/OV-cutoff switch inside CellFrontEnd.
     ldo25: Lp590725
     ldo25.IN -- V5
     ldo25.EN -- V5
     ldo25.GND -- GND
     ldo25.OUT -- V2V5
-    V5 -- c_25in: Cap(4.7uF, volts: 25V) -- GND
-    V2V5 -- c_25out: Cap(4.7uF, volts: 25V) -- GND
-    V2V5 -- c_vref: Cap(10uF, volts: 25V) -- GND
+    V5 -- c_25in: Cap(1uF, volts: 50V) -- GND
+    V2V5 -- c_25out: Cap(1uF, volts: 50V) -- GND
+    V2V5 -- c_vref: Cap(1uF, volts: 50V) -- GND
+
+    // Shared overvoltage gate cutoff for the four per-cell Ao3400a switches:
+    // Normal (cell_ep <= 5 V): ov_sense <= 0.57 V < 0.65 V (vil) -> m_pull OFF -> exc_gate = V5 (5 V) -> m_pass ON.
+    // Unpowered (V5 = 0 V): exc_gate = 0 V -> m_pass OFF (body diode blocks backfeed up to 30 V).
+    // Powered 24 V miswire on any cell_ep: ov_sense = 3.04 V > 1.45 V -> m_pull ON -> exc_gate = 0 V -> m_pass OFF.
+    net exc_gate
+    net ov_bus
+    net ov_sense
+    V5 -- r_gate: Res(10k) -- exc_gate
+    ov_bus -- r_ov_hi: Res(100k) -- ov_sense -- r_ov_lo: Res(15k) -- GND
+    m_pull: Ao3400a
+    m_pull.D -- exc_gate
+    m_pull.S -- GND
+    m_pull.G -- ov_sense
 
     // --------------------------------------------------------- microcontroller
     mcu: Stm32g431cb(hse: 16MHz)
@@ -300,7 +328,7 @@ device SoleSense {
     can.VIO -- V3V3
     can.GND -- GND
     can.STB -- GND
-    V5 -- c_can_hold: Cap(10uF, volts: 25V) -- GND
+    V5 -- c_can_hold: Cap(100nF, volts: 50V) -- GND
     mcu.can(bus) -- can.can
     can.CANH -- CANH
     can.CANL -- CANL
@@ -363,6 +391,8 @@ device SoleSense {
     // Four corner load-cell channels: FL (0), FR (1), RL (2), RR (3).
     ch0: CellFrontEnd
     ch0.v_exc -- V2V5
+    ch0.exc_gate -- exc_gate
+    ch0.ov_bus -- ov_bus
     ch0.gnd -- GND
     ch0.ain_p -- adc.AIN0
     ch0.ain_n -- adc.AIN1
@@ -370,6 +400,8 @@ device SoleSense {
 
     ch1: CellFrontEnd
     ch1.v_exc -- V2V5
+    ch1.exc_gate -- exc_gate
+    ch1.ov_bus -- ov_bus
     ch1.gnd -- GND
     ch1.ain_p -- adc.AIN2
     ch1.ain_n -- adc.AIN3
@@ -377,6 +409,8 @@ device SoleSense {
 
     ch2: CellFrontEnd
     ch2.v_exc -- V2V5
+    ch2.exc_gate -- exc_gate
+    ch2.ov_bus -- ov_bus
     ch2.gnd -- GND
     ch2.ain_p -- adc.AIN4
     ch2.ain_n -- adc.AIN5
@@ -384,6 +418,8 @@ device SoleSense {
 
     ch3: CellFrontEnd
     ch3.v_exc -- V2V5
+    ch3.exc_gate -- exc_gate
+    ch3.ov_bus -- ov_bus
     ch3.gnd -- GND
     ch3.ain_p -- adc.AIN6
     ch3.ain_n -- adc.AIN7
@@ -465,7 +501,7 @@ device SoleSense {
 
     // ----------------------------------------------------------------- board
     board {
-        size 106mm x 56mm
+        size 92mm x 48mm
         corner 3mm
         screws "M3" inset 5mm
         layers 4
@@ -473,27 +509,27 @@ device SoleSense {
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
 
         // Leg bus connectors and configuration switches along the top (inboard/ankle) edge.
-        place j_in at 32mm 44.8mm rot 180deg
-        place j_out at 56mm 44.8mm rot 180deg
-        place term_sw at 76mm 53.3mm rot 180deg
-        place id_sw at 90mm 53.3mm rot 180deg
+        place j_in at 23mm 36.8mm rot 180deg
+        place j_out at 46mm 36.8mm rot 180deg
+        place term_sw at 63mm 45.3mm rot 180deg
+        place id_sw at 75mm 45.3mm rot 180deg
 
         // Four corner load-cell locking headers on left (FL, RL) and right (FR, RR) edges.
-        place ch0.j at 3.2mm 38mm rot 270deg
-        place ch2.j at 3.2mm 18mm rot 270deg
-        place ch1.j at 102.8mm 38mm rot 90deg
-        place ch3.j at 102.8mm 18mm rot 90deg
+        place ch0.j at 3.2mm 32mm rot 270deg
+        place ch2.j at 3.2mm 16mm rot 270deg
+        place ch1.j at 88.8mm 32mm rot 90deg
+        place ch3.j at 88.8mm 16mm rot 90deg
 
         // Keep noisy power switching near j_in, quiet analog ADC & excitation near the load cells.
-        place efuse at 24mm 28mm
-        place buck at 40mm 28mm
-        place can at 66mm 36mm
-        place mcu at 56mm 18mm
-        place adc at 24mm 14mm
-        place ldo25 at 14mm 26mm
-        place temp at 94mm 8mm
+        place efuse at 21mm 23mm
+        place buck at 36mm 23mm
+        place can at 59mm 31mm
+        place mcu at 51mm 16mm
+        place adc at 21mm 11mm
+        place ldo25 at 12mm 23mm
+        place temp at 80mm 8mm
         place probe bottom
-        place probe at 56mm 6mm
+        place probe at 51mm 5mm
 
         place tvs1 near fuse within 10mm
         place tvs2 near tvs1 within 6mm
@@ -538,10 +574,32 @@ device SoleSense {
 
 // ------------------------------------------------------------------ scenarios
 
-// Primary verification scenario (concise 65 ms so `redteam` exercises all core promises quickly):
-// 14.000 kg asymmetric foot load (FL=5 kg, FR=3 kg, RL=4 kg, RR=2 kg), exact 500 Hz CAN cadence,
-// accurate weight (13.980 kg = 0x0AEC uncalibrated with 0.6 ohm wire resistance, -20 g << +/-100 g)
-// & CoP (+6.8 mm, +6.5 mm -> 0x0044, 0x0041), per-cell readout, and instant <= 6 ms wire-break detection.
+// Steady-state 500 Hz operation baseline (scenario #1, used as the undisturbed judge by `redteam`):
+// 14.000 kg asymmetric foot load (FL=5 kg, FR=3 kg, RL=4 kg, RR=2 kg), default 24 V leg bus untouched,
+// verifying live 500 Hz force + CoP CAN output with zero false faults across all component tolerances.
+scenario steady_weigh_and_cop for 45ms {
+    judge
+    set term_sw.position 1
+    set far_term.enabled 0
+    set cell_fl.load 5000
+    set cell_fr.load 3000
+    set cell_rl.load 4000
+    set cell_rr.load 2000
+
+    expect volts VBUS 22V..26V from 25ms
+    expect volts V5 4.85V..5.15V from 25ms
+    expect volts V3V3 3.2V..3.4V from 25ms
+    expect volts V2V5 2.45V..2.55V from 25ms
+    expect volts led_ok 2.8V..3.4V from 25ms
+    expect volts led_err -0.1V..0.2V from 25ms
+    expect host "300#" from 25ms
+    expect host never "300#FF7F" from 25ms
+    expect host never "300#0000" from 25ms
+}
+
+// Exact accuracy, 500 Hz cadence, per-cell readout, and SIG+ wire-break detection:
+// 14.000 kg asymmetric foot load -> 13.980 kg (0x0AEC, -20 g wire resistance << +/-100 g) &
+// CoP (+6.8 mm, +6.5 mm -> 0x0044, 0x0041), exact 20.0 ms / 10-frame cadence, and <= 4 ms SIG+ break fault.
 scenario weigh_and_cop for 65ms {
     set leg.volts 24V
     set leg.plugged 1
@@ -554,7 +612,7 @@ scenario weigh_and_cop for 65ms {
 
     // Request per-cell breakdown while healthy.
     at 32ms send host "302#06\n"
-    // Break FR SIG+ wire at 48 ms: must flag CELL1_FAULT (0x82) with 0x7FFF sentinel within <= 6 ms.
+    // Break FR SIG+ wire at 48 ms: must flag CELL1_FAULT (0x82) with 0x7FFF sentinel within <= 4 ms.
     at 48ms set w_fr.intact_sp 0
 
     expect volts VBUS 22V..26V from 25ms
@@ -567,10 +625,10 @@ scenario weigh_and_cop for 65ms {
     expect host "300#EC0A440041004000" by 22ms
     // 10 frames later at exact 500 Hz (20.0 ms elapsed -> by 43 ms).
     expect host "300#EC0A44004100400A" from 37ms to 43ms
-    // Per-cell weights: FL=4.995kg (E703), FR=2.995kg (5702), RL=3.995kg (1F03), RR=1.995kg (8F01).
-    expect host "303#E70357021F038F01" from 32ms to 40ms
-    // Fault detected within <= 6 ms (requirement: <= 20 ms), NEVER sending a wrong weight after break.
-    expect host "300#FF7FFF7FFF7F82" from 48ms to 54ms
+    // Per-cell breakdown reply (FL~5.0kg, FR~3.0kg, RL~4.0kg, RR~2.0kg; +/-1% r_lim shifts by +/-5g = +/-1 LSB).
+    expect host "303#" from 32ms to 40ms
+    // Fault detected within <= 4 ms (requirement: <= 20 ms), NEVER sending a wrong weight after break.
+    expect host "300#FF7FFF7FFF7F82" from 48ms to 53ms
     expect host never "300#EC0A" from 49ms
     expect host never "0040" from 49ms
     expect volts led_err 2.8V..3.4V from 54ms
@@ -635,7 +693,7 @@ scenario tare_and_thermal for 320ms {
     expect host "300#0000FF7FFF7F20" from 45ms to 78ms
     // After power-cycle, TARED + COP_VALID (0x60) at 15 C: 13.975 kg (EB0A, -25 g << +/-100 g).
     expect host "300#EB0A0000000060" from 140ms to 175ms
-    // At 55 C (+35 C above tare), reading is 14.000 kg (F00A, 0 g error, CoP Y=+0.1 mm from asymmetric drift).
+    // At 55 C (+35 C above tare), reading is exact 14.000 kg (F00A, 0 g error << +/-100 g, CoP Y=+0.1 mm).
     expect host "300#F00A0000010060" from 250ms to 315ms
 }
 

@@ -68,10 +68,11 @@ void *memset(void *dst, int v, size_t n);
 #define CAL_MAGIC 0x534F4C45u /* "SOLE" */
 #define CAL_VERSION 1u
 
-/* Theoretical DYMH-103 (20 kg, 1.5 mV/V, 350 ohm) with per-cell 44 ohm limiter on 2.50 V VREFP
- * and ADS1256 PGA=64 (FS = 2/64 = 31.25 mV/V): 350/394 * 349.81/350 * 0.0015 / 0.03125 * 8388607
- * = 357491.9 counts/20kg -> 0.0559453 g/count = 559453 * 100 ng/count. */
-#define DEFAULT_SCALE_100NG 559453
+/* Theoretical DYMH-103 (20 kg, 1.5 mV/V, 350 ohm) with per-cell 44 ohm limiter on 2.50 V VREFP,
+ * symmetrical 100k||470k (82.46k) signal loading (k_load = 82456/(82456+175) = 0.997882),
+ * and ADS1256 PGA=64 (FS = 2/64 = 31.25 mV/V): 350/394 * 0.997882 * 0.0015 / 0.03125 * 8388607
+ * = 356925.5 counts/20kg -> 0.0560341 g/count = 560341 * 100 ng/count. */
+#define DEFAULT_SCALE_100NG 560341
 #define DEFAULT_HALF_X_01MM 480 /* +/-48.0 mm (106 mm board, M3 holes 5 mm inset) */
 #define DEFAULT_HALF_Y_01MM 230 /* +/-23.0 mm (56 mm board, M3 holes 5 mm inset) */
 
@@ -178,16 +179,16 @@ static const uint8_t ADS_PAIRS[4] = {0x01u, 0x23u, 0x45u, 0x67u};
 
 /* Mode 1 (CPOL=0, CPHA=1): DIN sampled on falling SCLK, DOUT updated on rising SCLK.
  * At CLKIN = 8 MHz, t_SCLK_min = 4 / 8 MHz = 500 ns (250 ns high/low).
- * We use 500 ns high / 500 ns low (~1.0 MHz SCLK -> ~8 us per byte, 2x timing margin). */
+ * We use 350 ns min high / 350 ns min low (~1.1 MHz SCLK with GPIO overhead -> > 1.7x margin). */
 static uint8_t ads_xfer_byte(uint8_t out) {
     uint8_t in = 0;
     for (int bit = 7; bit >= 0; bit--) {
         hal_pin_write(BOARD_ADC_SCLK, true);
         hal_pin_write(BOARD_ADC_DIN, ((out >> bit) & 1u) != 0);
-        delay_ns_min(500);
+        delay_ns_min(350);
         in = (uint8_t)((in << 1) | (hal_pin_read(BOARD_ADC_DOUT) ? 1u : 0u));
         hal_pin_write(BOARD_ADC_SCLK, false);
-        delay_ns_min(500);
+        delay_ns_min(350);
     }
     return in;
 }
@@ -203,9 +204,9 @@ static bool ads_wait_drdy(uint32_t timeout_us) {
 
 static void ads_cs(bool active) {
     if (!active)
-        delay_ns_min(1500); /* t10 >= 8 / 8 MHz = 1000 ns */
+        delay_ns_min(1200); /* t10 >= 8 / 8 MHz = 1000 ns */
     hal_pin_write(BOARD_ADC_CS, !active);
-    delay_ns_min(1000);
+    delay_ns_min(250);
 }
 
 static void ads_cmd(uint8_t cmd) {
@@ -529,8 +530,8 @@ int main(void) {
     for (;;) {
         hal_watchdog_feed();
 
-        /* Wait for next 500 Hz beat while servicing incoming CAN commands promptly. */
-        while (g_tick == last_tick) {
+        /* Always service incoming CAN commands at least once per cycle, then wait for next 500 Hz beat. */
+        do {
             hal_can_frame rx;
             while (hal_can_get(BOARD_BUS, &rx)) {
                 if (rx.extended || rx.length < 1u)
@@ -579,7 +580,7 @@ int main(void) {
             }
             if (g_tick == last_tick)
                 hal_idle();
-        }
+        } while (g_tick == last_tick);
         last_tick = g_tick;
         frame_count++;
 
@@ -613,7 +614,9 @@ int main(void) {
             }
         }
 
-        /* 3. Post-scan wire-break check catches any wire broken mid-scan before TX. */
+        /* 3. Post-scan wire-break check after 150 us guard (> 1.3x open-SIG 115 us crossing time)
+         * catches even a last-microsecond SIG+/SIG- break on ch3 before the CAN frame is transmitted. */
+        hal_delay_us(150u);
         uint16_t vexc_mv_post = 0;
         check_wires(&cell_faults, &detail, &vexc_mv_post);
 

@@ -24,6 +24,10 @@ sha256 = "8c20d36822b9c97d5beefdf6dd9c594357fbc406658913d2c9d322f8a77fecb4"
 version = "1.0.0"
 sha256 = "d8dbc3770dcd52ebf7e674bdee1bbca99d1e13ffc1468c3a5a8c5ad6dc57acd4"
 
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
 [packages."diode/schottky"]
 version = "1.0.0"
 sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
@@ -86,7 +90,7 @@ sha256 = "6a33cbc674fdf648f87766cae199579409de8365007fd916b77a9cd73204dbe3"
 
 [packages."sensor/dymh103"]
 version = "1.0.0"
-sha256 = "4d42c78a288680fb1ca9ff3083e8bdfa695835714fed8f96f5966e028bb4b71c"
+sha256 = "ab564224b25415b9429661ad9c3bf8f5e13260e63fa494b3cc57bf025cd3951b"
 
 [packages."sensor/tmp112"]
 version = "1.0.0"
@@ -100,13 +104,17 @@ sha256 = "035fb0721cbc75141a279a57d85e7d059097ca44a93deb3047a9421f0589799e"
 version = "1.0.0"
 sha256 = "5d67c55e1c7455eeb18e9d9fd78eb445a1feda401e2db856797a506fa8e85d63"
 
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+
 [packages."world/can-node"]
 version = "1.0.0"
 sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 
 [packages."world/foot-rig"]
 version = "1.0.0"
-sha256 = "46866c189b98932f946c965c4013b216e303cbe30ea221d723e37a83c3a5995f"
+sha256 = "f9fabc87955ab6f0b4b368b9d079ec3c31f7b460844e9b95e4afcad92314f448"
 
 [pins]
 "mcu.adc_cs" = ["PB6"]
