@@ -70,3 +70,11 @@ scenario backlash for 2.1s {
     expect volts OUT_ANGLE -0.543V..-0.536V from 650ms to 700ms
     expect volts OUT_ANGLE 0.536V..0.543V from 2s
 }
+
+// Starting with the output already at 10 deg (0.17453 rad, as `pose` does in a machine) while the
+// motor stands at 0 must not twist the gear: output stays at 10 deg (1.745 V) and torque stays 0 Nm.
+scenario posed for 100ms {
+    set load.start 0.17453
+    expect volts OUT_TORQUE -0.01V..0.01V
+    expect volts OUT_ANGLE 1.74V..1.75V from 1ms
+}

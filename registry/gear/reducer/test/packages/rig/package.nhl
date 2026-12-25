@@ -15,6 +15,7 @@ part End {
     stimulus speed 0 -1000..1000 "rad/s"
     stimulus push 0 -30..30 "Nm on it otherwise"
     stimulus rubs 0 0..10 "Nm of dry friction"
+    stimulus start 0 -10..10 "rad where the shaft stands at t = 0"
     // 1 V is 1 Nm that the gear pushes with, and 0.1 rad.
     model {
         supply torque TORQUE GND volts 0V ohms 1ohm

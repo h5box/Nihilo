@@ -1,5 +1,6 @@
 /* end.c - a heavy machine on one end of a gear. */
 #include "nh_model.h"
+#include <math.h>
 
 #define STEP (10 * NH_US)
 #define INERTIA 0.01
@@ -32,6 +33,11 @@ static void power(nh_part *p, void *state, bool on) {
     if (!on)
         return;
     nh_inertia(p, PIN_SHAFT, INERTIA);
+    double start = nh_stimulus(p, STIM_START);
+    if (start != 0) {
+        nh_stops(p, PIN_SHAFT, start, start);
+        nh_stops(p, PIN_SHAFT, -INFINITY, INFINITY);
+    }
     nh_wake_at(p, nh_now(p) + 1);
 }
 
