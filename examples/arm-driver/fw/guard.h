@@ -16,7 +16,7 @@
  * was gone is no exception: when it is back, the servos that had their torque on hold where they are.
  *
  * A gripper that presses on something does its work and is not blocked. Its torque goes down after
- * SERVO_MS, and further when it gets warm, until it has reached its goal; the arm goes on.
+ * GRIP_MS, and further when it gets warm, until it has reached its goal; the arm goes on.
  *
  * The board itself is on the bus as number GUARD_ID: with the same READ and WRITE a program learns
  * why the arm stopped. A ping to all does not reach it, so nobody takes it for a servo.
@@ -95,7 +95,7 @@ enum {
     GRIPPER = 6,            /* of the SO-101 */
     GRIP_WARM = 55,         /* degrees C: from here on it presses with */
     GRIP_WARM_LIMIT = 200,  /* 0.1 % of its torque, 0.5 A */
-    GRIP_LIMIT = 400,       /* and with this after SERVO_MS above SERVO_MA: 1.1 A */
+    GRIP_LIMIT = 400,       /* and with this after GRIP_MS above SERVO_MA: 1.1 A */
     GRIP_NEAR = 57,         /* steps, 5 degrees: it has got where it should */
     SUPPLY_LOW_MS = 100,
     SUPPLY_HIGH_MS = 5,
@@ -104,7 +104,10 @@ enum {
     LEAK_MS = 100,
     BREAKS_DOWN_MS = 5,
     CLOSED_MS = 500, /* a supply that breaks down so soon after the switch has closed did so because of that */
-    SERVO_MS = 1000,
+    /* A goal that swings to and fro within 2 s asks a blocked servo for all its torque for 1.1 s: seen in time only
+     * with room for the 0.2 s between two questions. */
+    SERVO_MS = 700,
+    GRIP_MS = 1000,
     SETTLE_MS = 200,       /* the supply has to be good for so long before the servos get it */
     HOLD_MS = 3000,        /* a servo that is too hot or takes too much may cool down in rest for so long */
     HOLD_MOST_MS = 600000, /* nobody comes */

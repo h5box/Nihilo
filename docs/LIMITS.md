@@ -623,6 +623,15 @@ degrees), the integral and the differential part of the position loop, a coarser
 direction, the torque limit while braking. How it closes its loop in the speed mode is not
 published and only keeps the speed. The price of the 12 V servo is that of one shop in the EU, turned into dollars.
 
+**The arm with six joints after a stop.** The button of `examples/arm6` is meant to switch off the drives of the base, the shoulder and the
+elbow by itself, whatever the firmware does. In the simulation it does; `check` does not prove it (J024), though it finds no way that surely keeps
+them on. The three servos of the wrist may keep power after the button for a time that nobody has computed in the whole arm, because the capacitors on
+the boards of the joints go on feeding the hub's 12 V converter (on the hub's own bench it is below 4 V after 0.3 s): count on it that the wrist
+and whatever it holds still push.
+When something holds a joint and the hub says `stopped: ... is held by something`, only that joint stops pressing. Another one that is held at the
+same time presses on: the shoulder with 7.7 Nm, 64 N at 120 mm. A servo of the wrist that is held less than 11 degrees before its goal presses on, too,
+and the hub says `there`. Whoever is caught gets free with the button or `off`, and both let the arm fall.
+
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
 arm through the board's USB port, and the way of every joint agrees within 0.2 degrees with
@@ -633,9 +642,11 @@ circuit, a supply that breaks down under the load, a hot servo, the emergency st
 without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
 The emergency stop has one channel, which goes through one transistor. In every plug
 the data wire lies beside 12 V: where the two touch, the board bears it in the simulation; whether the servos bear it no document says. Without USB a supply that gives up in a
-short circuit takes the board's memory along, which then closes the switch again each time. `fab` makes
-its factory files: 451 attacks are survived, and nobody has built the board yet. Its fuse gets 140 °C hot in a room of 40 °C if six blocked
-servos last, 125 °C are allowed; a spark into the data wire of a servo's socket runs up to 81 mm to its clamp. The
+short circuit takes the board's memory along, which then closes the switch again each time. Nobody has built the board yet.
+`fab` made its factory files with the program of commit 00535bfa2, 25 December 01:27 UTC: 451 attacks were survived, the fuse got 140 °C hot in a
+room of 40 °C if six blocked servos last, where 125 °C are allowed, and a spark into the data wire of a servo's socket ran up to 81 mm to its
+clamp. The circuit of the stop has changed since, and there are no files of it: the program of the ninth merge did not come to an end with the
+tracks of this board. The
 plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
 while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed

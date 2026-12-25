@@ -1,5 +1,9 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages."capacitor/x7r-100v"]
+version = "1.0.0"
+sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
+
 [packages."comms/can"]
 version = "1.0.0"
 sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
@@ -52,6 +56,10 @@ sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
 version = "1.0.0"
 sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
 
+[packages."diode/smbj33a"]
+version = "1.0.0"
+sha256 = "9760cf7e957663854704c2f274dbd18e38f56181d67a642f8221a9b9c8917604"
+
 [packages."diode/smf5v0a"]
 version = "1.0.0"
 sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
@@ -78,7 +86,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "bf197942d06690642b5b7148e5a5d7d37682ca4da605fb11ba37f4d4968dc6f2"
+sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -158,7 +166,7 @@ sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "286bd3cb4012ab740f258215ed3c5b72032421fd72e7cad516e0f3407248646f"
+sha256 = "d13bb9d7713106afce0ba3428e90be40049651093821bf3725c98b226fef65ed"
 
 [packages.stop-button]
 version = "1.0.0"
