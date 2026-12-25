@@ -456,7 +456,9 @@ It would run hotter than its rating allows: take a larger resistance or package.
 more current than it is made for. A fuse belongs in series with what it protects. As a
 warning: a resistor in series with a switch or a transistor gets too hot if that stays on;
 short pulses may be fine. Two transistors in the same path, as in a half bridge, are not taken to be on at
-once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by. Or the fuse at the entry of the supply is smaller than
+once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by.
+Where a resistor on such a net would take more than half of the highest supply for itself, the word is taken to be
+about another branch, and one in front of capacitors and inputs carries nothing to speak of. Or the fuse at the entry of the supply is smaller than
 `limits { supply-current .. }`, so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor

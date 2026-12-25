@@ -1311,6 +1311,8 @@ fn a_resistor_on_a_net_for_many_amperes() {
     // The filter in front of an amplifier that measures: nothing to speak of flows into it.
     assert_eq!(found("VBUS -- a: Watt(10ohm) -- X -- c: Cap(100nF) -- GND\nl: Limiter\nX -- l.SET"), [""; 0]);
     assert_eq!(found("VBUS -- a: Watt(100mohm) -- OUT"), ["C022?"]);
+    // What feeds a small regulator beside the large load: 10 A through 4.7 ohm are more than there is.
+    assert_eq!(found("VBUS -- a: Watt(4.7ohm) -- X -- d: Rectifier -- OUT"), [""; 0]);
 }
 
 /// 3.3 V into the input of a gate driver on 12 V: one maker calls that enough, the other asks for 9 V.

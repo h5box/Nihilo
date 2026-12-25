@@ -436,12 +436,13 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
 /// It may do so for moments only, and nobody knows that here.
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
-    // What is said of a net holds for everything in it, up to what the highest supply drives through this one.
+    // What is said of a net holds for everything in it.
     // A capacitor behind it lets that through for moments only, an input next to nothing.
     let said = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
-    if let Some(i) = said.filter(|_| ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
-        let highest = f.d.nets.iter().filter_map(|n| n.volts.or(n.class.peak_volts)).fold(0.0, f64::max);
-        let i = if highest > 0.0 { i.min(highest / ohms) } else { i };
+    let highest = f.d.nets.iter().filter_map(|n| n.volts.or(n.class.peak_volts)).fold(0.0, f64::max);
+    // Where it would take more than half of the supply for itself, the word is about another branch of the net.
+    let is_meant = |i: f64| highest <= 0.0 || i * ohms <= 0.5 * highest;
+    if let Some(i) = said.filter(|i| is_meant(*i) && ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
         if i * i * ohms > max {
             let (most, max) = (format_si(i * i * ohms, Unit::Watt), format_si(max, Unit::Watt));
             let text = format!("{} dissipates {most} with the {} of its net, its rating is {max}", f.path(id), amps(i));
