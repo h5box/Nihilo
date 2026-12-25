@@ -178,6 +178,8 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 158 | **B** | A lithium cell is charged below 0 °C, because the input for the thermistor of the charger lies on ground, and nobody says so: not the package of the charger, not `check`, not the hand-over. | The package says what the pin on ground means; `check` asks for a line where `limits` lets the device be colder than that. | `parts-power` |
 | 159 | **C** | S017 ("no pin decides about this net") at the two pins of a crystal. | Silent there. | `reader-sim`, later |
 | 160 | **C** | C005 three times for nets that stand behind a diode and a cable of the bench. | Once, with the way to the source. | `parts-base`, later |
+| 161 | C | A pin that the firmware polls and that changes twice between two looks loses both edges: a wheel counts too little, and nothing says so | the program runs the real firmware and knows every read of a pin and every edge of its net: a note "PIN changed 14 times between two looks", with the scenario and the time; the car of the blind trial at its fastest | cpu, runtime later |
+| 162 | C | A wire of the harness, class `other`, is struck by no spark and by no contact: the four wires of a load cell on a kitchen scale | attacks reach what a hand reaches, whatever its class; the honey scale | power-physics later |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors

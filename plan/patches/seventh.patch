@@ -1,0 +1,254 @@
+diff --git a/crates/nihilo-mech/src/jig/contacts.rs b/crates/nihilo-mech/src/jig/contacts.rs
+index 42b7a1f4..8c3450c9 100644
+--- a/crates/nihilo-mech/src/jig/contacts.rs
++++ b/crates/nihilo-mech/src/jig/contacts.rs
+@@ -17,6 +17,9 @@ pub(super) const BORE_MM: f64 = 1.6;
+ pub(super) const RING_MM: f64 = BORE_MM / 2.0 + WALL_MM;
+ /// Least distance between two contacts on the same side.
+ const APART_MM: f64 = BORE_MM + WALL_MM;
++/// From that ring to a part or a lead beside it. `inspect` wants half of [`AIR_MM`] on
++/// every side of them, so at their corners 1.42 times as much.
++const BESIDE_MM: f64 = 0.36;
+ /// From what the tip touches to the receptacle: as it should be, so that both kinds
+ /// are pushed in by 1.5 to 2 mm, and at most, beside something high.
+ const MOUTH_MM: (f64, f64) = (2.6, 3.0);
+@@ -137,11 +140,11 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
+             };
+             return Err((message, help));
+         }
+-        if gap < RING_MM + 0.3 {
++        if gap < RING_MM + BESIDE_MM {
+             mouth = mouth.max(height + AIR_MM);
+             if mouth > touches + MOUTH_MM.1 + 1e-9 {
+                 let message = format!("{path} reaches {height:.1} mm out of the board and leaves no room for the receptacle of {name}");
+-                return Err((message, format!("move {pad} {} mm away from {path}", far(&outline, RING_MM + 0.3))));
++                return Err((message, format!("move {pad} {} mm away from {path}", far(&outline, RING_MM + BESIDE_MM))));
+             }
+         }
+     }
+diff --git a/crates/nihilo-mech/tests/jig.rs b/crates/nihilo-mech/tests/jig.rs
+index 73baf847..28830940 100644
+--- a/crates/nihilo-mech/tests/jig.rs
++++ b/crates/nihilo-mech/tests/jig.rs
+@@ -372,3 +372,26 @@ fn a_board_held_from_one_side_only_tilts() {
+     let Err(refused) = jig(&d, &l, &plan(&d, &l)) else { panic!("only two places are free on both sides") };
+     assert!(refused.0.iter().any(|x| x.code == "M002" && x.message.contains("the board would tilt")), "{refused:?}");
+ }
++
++/// The ring around a receptacle is round, what is kept free around the lead of a part is
++/// square: beside its corner the receptacle has to stand as deep as beside its sides.
++#[test]
++fn a_contact_stands_beside_the_corner_of_a_lead() {
++    for step in 0..24 {
++        // The screw hole of the display at 18.35 mm 15.1 mm counts as a lead 2.5 mm wide.
++        let (sin, cos) = (15.0 * f64::from(step % 6 + 1) - 7.5).to_radians().sin_cos();
++        let gap = 1.82 + 0.05 * f64::from(step / 6);
++        let (x, y) = (18.35 + 1.25 + gap * cos, 15.1 - 1.25 - gap * sin);
++        let places = format!("place o at 30mm 27mm; place t at {x:.4}mm {y:.4}mm; place t bottom");
++        let board = format!("size 60mm x 50mm; corner 3mm; screws \"M2.5\" inset 3.5mm; {places}");
++        let d = common::device("o: Oled096; t: TestPoint", &board, "");
++        let fixed = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).expect("both have their place"));
++        let l = Layout { placements: fixed.collect(), ..Layout::default() };
++        let mut plan = plan(&d, &l);
++        plan.probes.retain(|p| p.from_below && p.at_mm.1 < 20.0);
++        assert_eq!(plan.probes.len(), 1);
++        assert_eq!(nihilo_mech::obstacle(&d, &l, &plan.probes[0]), None, "{gap:.2} at {x:.2} {y:.2}");
++        let made = jig(&d, &l, &plan);
++        assert!(made.is_ok(), "{gap:.2} at {x:.2} {y:.2}: {made:?}");
++    }
++}
+diff --git a/crates/nihilo-native/rt/nh_model.h b/crates/nihilo-native/rt/nh_model.h
+index 2c41d26a..f69f39f5 100644
+--- a/crates/nihilo-native/rt/nh_model.h
++++ b/crates/nihilo-native/rt/nh_model.h
+@@ -105,8 +105,8 @@ typedef struct nh_msg {
+ /* I2S. The first half of a frame, with `ws` low, is the left channel. `data` has two numbers of 32 bits, see
+  * nh_sample(): in the uppermost `bits` of each what goes over the wire, the highest bit first. That it comes one
+  * clock later than the change of `ws`, as Philips wants it, needs nobody's care here. */
+-#define NH_LEFT 1u
+-#define NH_RIGHT 2u
++#define NH_CHANNEL_LEFT 1u
++#define NH_CHANNEL_RIGHT 2u
+ 
+ /* USB. `id` is the identifier of a packet as it goes over the wire, one of these, and from bit 8 on the
+  * 11 bits of a token: address and endpoint << 7, or the number of the frame. Data has 0 to 64 bytes.
+@@ -196,8 +196,8 @@ typedef struct nh_model {
+     uint32_t (*spi)(nh_part *p, void *state, int port, uint32_t in, int bits);
+     /* I2S target. A frame is over: `in` has what was on `play`, all ones or zeros if nobody puts anything there. The
+      * part puts what `out` says for the left and the right channel on `record` during the next frame, in the channels
+-     * that it returns, NH_LEFT | NH_RIGHT, and lets go of the wire in the other. Nothing comes while there is no clock
+-     * at `bck` or `ws`. */
++     * that it returns, NH_CHANNEL_LEFT | NH_CHANNEL_RIGHT, and lets go of the wire in the other. Nothing comes while
++     * there is no clock at `bck` or `ws`. */
+     unsigned (*sound)(nh_part *p, void *state, int port, const nh_msg *in, uint32_t out[2]);
+     /* An input is given a pulse train by nh_pwm(), at the start of the first period that is as `pulses`
+      * says. All that change at one moment are told one after the other before any wake() of that
+diff --git a/crates/nihilo-native/rt/talk.c b/crates/nihilo-native/rt/talk.c
+index 689fcde6..cf526fa2 100644
+--- a/crates/nihilo-native/rt/talk.c
++++ b/crates/nihilo-native/rt/talk.c
+@@ -1784,7 +1784,7 @@ static nh_msg deliver_sound(nh_device *d, int from) {
+             continue;
+         }
+         for (int right = 0; right < 2; right++) {
+-            unsigned channel = right ? NH_RIGHT : NH_LEFT;
++            unsigned channel = right ? NH_CHANNEL_RIGHT : NH_CHANNEL_LEFT;
+             if (back.how == NOTHING || !((unsigned)t->got & channel)) {
+                 continue;
+             }
+@@ -1808,7 +1808,7 @@ static nh_msg deliver_sound(nh_device *d, int from) {
+         t = talker_at(d, i);
+         t->out = out[0];
+         t->answer = out[1];
+-        t->got = (int32_t)(puts & (NH_LEFT | NH_RIGHT));
++        t->got = (int32_t)(puts & (NH_CHANNEL_LEFT | NH_CHANNEL_RIGHT));
+     }
+     return nh_sound_frame(read[0], read[1], bits_of(&m), m.bit_ps);
+ }
+diff --git a/crates/nihilo-native/tests/drivers/i2s.c b/crates/nihilo-native/tests/drivers/i2s.c
+new file mode 100644
+index 00000000..d1bd583e
+--- /dev/null
++++ b/crates/nihilo-native/tests/drivers/i2s.c
+@@ -0,0 +1,49 @@
++/* Sound to two parts that answer, one for each channel. What they hear goes on whatever the program does. */
++#include "hal_i2s.h"
++#include "say.h"
++
++enum { HERTZ = 16000, FRAMES = 600, PIECE = 64 };
++
++static int32_t sample(uint32_t i) {
++    return (int32_t)(i * 0x01234567u + 0x40000001u);
++}
++
++int main(void) {
++    static int32_t some[2 * FRAMES], heard[2 * PIECE];
++    for (uint32_t i = 0; i < 2 * FRAMES; i++) {
++        some[i] = sample(i);
++    }
++    say_begin();
++    say_within("none", hal_i2s_init(BOARD_SOUND, 0) == HAL_ERANGE, 1, 1);
++    say_within("init", hal_i2s_init(BOARD_SOUND, HERTZ) == 0, 1, 1);
++    uint32_t from = hal_micros(), count = 0;
++    while (count < HERTZ / 10) {
++        count += hal_i2s_record(BOARD_SOUND, heard, PIECE);
++    }
++    say_within("rate", hal_micros() - from, 100000 - 1000, 100000 + 1000 + HAL_I2S_LATE * 1000000 / HERTZ);
++
++    say_within("played", hal_i2s_play(BOARD_SOUND, some, FRAMES), FRAMES, FRAMES);
++    uint32_t right = 0, wrong = 0;
++    for (count = 0; count < 4 * FRAMES;) {
++        size_t n = hal_i2s_record(BOARD_SOUND, heard, PIECE);
++        for (size_t i = 0; i < n; i++, count++) {
++            bool next =
++                right < FRAMES && ~heard[2 * i] == sample(2 * right) && ~heard[2 * i + 1] == sample(2 * right + 1);
++            wrong += !next && right && right < FRAMES;
++            right += next;
++        }
++    }
++    say_within("both ways", right, FRAMES, FRAMES);
++    say_within("gaps", wrong, 0, 0);
++
++    /* Nobody asks for a tenth of a second. */
++    say_within("in time", hal_i2s_lost(BOARD_SOUND), 0, 0);
++    hal_sleep_ms(100);
++    size_t n;
++    for (count = 0; (n = hal_i2s_record(BOARD_SOUND, heard, PIECE)); count += n) {
++    }
++    say_within("waiting", count, HAL_I2S_WAIT, HERTZ / 10 - 1);
++    say_within("lost", count + hal_i2s_lost(BOARD_SOUND), HERTZ / 10 - HAL_I2S_LATE, HERTZ / 10 + 2 * HAL_I2S_LATE);
++    say("done\n");
++    rest();
++}
+diff --git a/crates/nihilo-native/tests/drivers/i2s.nhl b/crates/nihilo-native/tests/drivers/i2s.nhl
+new file mode 100644
+index 00000000..2fa73bd6
+--- /dev/null
++++ b/crates/nihilo-native/tests/drivers/i2s.nhl
+@@ -0,0 +1,23 @@
++//! hal_i2s_init, hal_i2s_play, hal_i2s_record, hal_i2s_lost
++//! needs HAL_HAS_I2S
++use test/talk
++device I2s {
++    @chip
++    mcu.i2s(sound).bck -- left.BCK -- right.BCK
++    mcu.i2s(sound).ws -- left.WS -- right.WS
++    mcu.i2s(sound).play -- left.PLAY -- right.PLAY
++    mcu.i2s(sound).record -- left.RECORD -- right.RECORD
++    harness {
++        // Each says what it has heard in its channel upside down during the next frame.
++        left: SoundPart(channels: 1)
++        left.GND -- GND
++        right: SoundPart(channels: 2)
++        right.GND -- GND
++    }
++}
++scenario it for 600ms {
++    @on
++    expect term "none ok\ninit ok\nrate ok\n" by 200ms
++    expect term "played ok\nboth ways ok\ngaps ok\n" by 400ms
++    expect term "in time ok\nwaiting ok\nlost ok\ndone\n" by 550ms
++}
+diff --git a/crates/nihilo-native/tests/firmware_build.rs b/crates/nihilo-native/tests/firmware_build.rs
+index 464072b7..41affd0e 100644
+--- a/crates/nihilo-native/tests/firmware_build.rs
++++ b/crates/nihilo-native/tests/firmware_build.rs
+@@ -358,7 +358,7 @@ fn mistakes_in_sources() {
+         (
+             &[("fw/main.c", "#include \"hal_cam.h\"\nint main(void) { return 0; }\n")],
+             &[
+-                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
++                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_i2s.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
+             ],
+         ),
+         (
+diff --git a/crates/nihilo-native/tests/models/ics43434.c b/crates/nihilo-native/tests/models/ics43434.c
+index 89b3a72e..66b88932 100644
+--- a/crates/nihilo-native/tests/models/ics43434.c
++++ b/crates/nihilo-native/tests/models/ics43434.c
+@@ -26,7 +26,7 @@ static double level(bench *b, double hertz, double *rest) {
+         unsigned puts = frame(b, 48000, 32, out);
+         if (i < 0)
+             continue;
+-        CHECK(puts == NH_LEFT && (out[0] & 0xff) == 0);
++        CHECK(puts == NH_CHANNEL_LEFT && (out[0] & 0xff) == 0);
+         tone_add(&t, i * hertz / 48000, (int32_t)out[0] / 2147483648.0);
+     }
+     CHECK(bench_faults(b) == 0);
+@@ -53,7 +53,7 @@ int main(void) {
+     while (!frame(b, 48000, 32, out)) {
+     }
+     CHECK_NEAR((double)bench_now(b) / NH_MS, 10.7, 0.05);
+-    CHECK(frame(b, 48000, 32, out) == NH_RIGHT);
++    CHECK(frame(b, 48000, 32, out) == NH_CHANNEL_RIGHT);
+     CHECK_NEAR(bench_load(b, PIN_VDD), 490e-6, 1e-9);
+     bench_run(b, bench_now(b) + NH_MS); /* no clock */
+     CHECK_NEAR(bench_load(b, PIN_VDD), 12e-6, 1e-9);
+diff --git a/crates/nihilo/tests/chain.rs b/crates/nihilo/tests/chain.rs
+index 282a0e7d..fc0da3aa 100644
+--- a/crates/nihilo/tests/chain.rs
++++ b/crates/nihilo/tests/chain.rs
+@@ -191,7 +191,9 @@ fn a_machine_is_packed_with_all_its_devices() {
+     assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
+     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
+     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
+-    assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
++    let order = text("order.md");
++    assert!(order.contains("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  "), "{order}");
++    assert!(order.contains("V\n- `falls` passed\n"), "{order}");
+     let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do\n"];
+     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
+     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
+diff --git a/registry/sensor/ics43434/ics43434.c b/registry/sensor/ics43434/ics43434.c
+index b241737a..45e0735a 100644
+--- a/registry/sensor/ics43434/ics43434.c
++++ b/registry/sensor/ics43434/ics43434.c
+@@ -65,7 +65,7 @@ static unsigned sound(nh_part *p, void *state, int port, const nh_msg *in, uint3
+     if (!good || e->frames < FIRST)
+         return 0;
+     out[0] = out[1] = hears(p, e, seconds);
+-    return nh_level(p, PIN_LR) ? NH_RIGHT : NH_LEFT;
++    return nh_level(p, PIN_LR) ? NH_CHANNEL_RIGHT : NH_CHANNEL_LEFT;
+ }
+ 
+ static void power(nh_part *p, void *state, bool on) {
