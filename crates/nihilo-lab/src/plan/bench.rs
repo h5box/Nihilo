@@ -139,9 +139,16 @@ impl Stand {
                 Some(id)
             }
             Line::Adapter(port) => {
-                let (mut def, part) = terminal(p, port.baud)?;
+                // A node of the harness understands whole characters, which a terminal does not.
+                let own = super::wires::terminal(d).filter(|t| d.def(*t).package == super::wires::NODES);
+                let (mut def, part) = match own {
+                    Some(own) => (d.def(own).clone(), d.parts[own].clone()),
+                    None => terminal(p, port.baud)?,
+                };
                 idle(&mut def);
-                let (tx, rx, gnd) = (def.pin("TX"), def.pin("RX"), def.pin("GND"));
+                // What the jig hears, and where it talks. A bus is one line for both.
+                let (rx, tx) = if port.pair { (def.pin("A"), def.pin("B")) } else { (def.pin("RX"), def.pin("TX")) };
+                let gnd = def.pin("GND");
                 let id = add_part(&mut design, "~terminal", def, part.elements);
                 design.parts[id].params = part.params;
                 design.parts[id].options = part.options;
@@ -155,9 +162,11 @@ impl Stand {
         };
         let image = build_with(p, &design, f)?;
         let written = f.iter().map(|f| f.chip).collect();
-        let held = if let Line::Adapter(port) = line { port.rx } else { None };
+        // Nobody holds a bus: an adapter for one listens until it has something to say.
+        let held = if let Line::Adapter(port) = line { port.rx.filter(|_| !port.pair) } else { None };
         let usb = matches!(line, Line::Usb(_));
-        Ok(Stand { design, image, terminal, talks: held.is_some() || usb, held, usb, written })
+        let talks = usb || matches!(line, Line::Adapter(port) if port.rx.is_some());
+        Ok(Stand { design, image, terminal, talks, held, usb, written })
     }
 }
 
@@ -261,7 +270,10 @@ impl<'a> Bench<'a> {
             TestAction::Power { net, volts, limit_amps } => self.power(*net, *volts, *limit_amps)?,
             TestAction::Flash { net, clock, .. } => self.flash(*net, *clock)?,
             TestAction::Expect { text, within_seconds, never, .. } => self.expect(text, *within_seconds, never)?,
-            TestAction::Send { text } => self.send(text)?,
+            TestAction::Send { text, after_seconds } => {
+                self.go(*after_seconds)?;
+                self.send(text)?
+            }
             TestAction::Operator { acts, sees, .. } => self.operate(acts, sees)?,
             TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. } => unreachable!("handled above"),
         };
@@ -423,7 +435,8 @@ impl<'a> Bench<'a> {
             let rest = self.rest.clone();
             self.s.restore(&rest)?;
             self.powered = true;
-            if let Some(t) = self.stand.terminal {
+            let plug = self.stand.terminal.filter(|t| self.stand.design.def(*t).stimuli.iter().any(|s| s.name == "connected"));
+            if let Some(t) = plug {
                 self.s.stimulus(None, t, "connected", 1.0, 0.0)?;
             }
         }

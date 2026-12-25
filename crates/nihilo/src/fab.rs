@@ -217,6 +217,7 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     // The long ones, once everything else is fine.
     let d = &s.design;
     let layout = k.layout.as_ref()?;
+    out_of_reach(d, layout, &k.firmware, &mut k.found, w);
     // Seconds, and without it all the minutes of the attacks would lead to no package.
     let work = take(nihilo_lab::starts(&s.project, d, layout, &k.firmware, w), &mut k.found)?;
     w.say(format!("to come: the attacks, then build/fab is written; then its test, {work}"));
@@ -225,6 +226,23 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     k.attacks = Some(attacks);
     // The test belongs to a circuit that is going to change now.
     (!k.found.has_errors()).then_some(())
+}
+
+/// Whoever can still move a contact hears at once which one the jig does not get to.
+fn out_of_reach(d: &Design, l: &Layout, f: &[Firmware], found: &mut Diags, w: &mut Watch) {
+    for note in nihilo_lab::contacts(d, l, f) {
+        w.say(format!("{}: {}", note.code, note.message));
+        found.push(note);
+    }
+}
+
+/// What the plan has to say, unless it was said before there was one.
+fn noted(notes: &[Diag], found: &mut Diags) {
+    for n in notes {
+        if !found.0.contains(n) {
+            found.push(n.clone());
+        }
+    }
 }
 
 /// Whether the test of this board is known from an earlier run.
@@ -240,7 +258,7 @@ fn tested(s: &Sound, k: &mut Known, w: &mut Watch) -> Option<()> {
     let firmware = &k.firmware[..];
     let image = k.image.as_ref()?;
     let mut plan = take(planned(s, image, layout, firmware, w), &mut k.found)?;
-    plan.notes.iter().for_each(|n| k.found.push(n.clone()));
+    noted(&plan.notes, &mut k.found);
     for step in &mut plan.steps {
         if let TestAction::Flash { image, sha256, .. } = &mut step.action
             && let Some(f) = firmware.iter().find(|f| f.sha256 == *sha256)
@@ -366,6 +384,7 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     // The board is no worse for it, and `nihilo fab` says it as an error.
     let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
     let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    out_of_reach(d, l, &firmware, found, w);
     if !crate::stages::tested_before(s, &image, l, &firmware) {
         let work = nihilo_lab::starts(&s.project, d, l, &firmware, w).map_err(first)?;
         if work.seconds > DRAFT_SECONDS {
@@ -374,7 +393,7 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     }
     let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
     let c = covered(s, &image, l, &plan, &firmware, w).map_err(first)?;
-    found.extend(Diags(plan.notes));
+    noted(&plan.notes, found);
     Ok(c)
 }
 

@@ -6,7 +6,7 @@ use crate::watched;
 use nihilo_ir::*;
 use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
 use nihilo_lab::plan::faults::damaged;
-use nihilo_lab::test_plan;
+use nihilo_lab::{coverage, test_plan};
 use nihilo_native::{Injection, Session, SessionOptions};
 
 fn read(b: &mut Bench, action: TestAction) -> f64 {
@@ -57,7 +57,7 @@ fn a_pull_up_ends_at_the_adapter() {
     p.overlay.insert(file, text.replace(plug, &pulled));
     let d = nihilo_lang::compile(&p).design.unwrap();
     let net = |name| d.net_by_name(name).unwrap();
-    let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
+    let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200, pair: false, hex: false };
     let ohms = |serial| {
         let stand = Stand::new(&p, &d, serial, &[]).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
@@ -137,7 +137,7 @@ fn a_problem_at_the_end_of_the_line() {
         let d = nihilo_lang::compile(&p).design.unwrap();
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let net = |name| d.net_by_name(name).unwrap();
-        let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200 };
+        let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200, pair: false, hex: false };
         let stand = Stand::new(&p, &d, Some(serial), &f).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
         b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 0.2 });
@@ -188,6 +188,36 @@ fn a_reading_that_climbs() {
     }
     println!("{min:.3e}..{max:.3e} ohm after {after_seconds} s: {seen:.0?}");
     assert!(seen.iter().all(|r| (min..=max).contains(r)), "{min:.3e}..{max:.3e} ohm after {after_seconds} s: {seen:.0?}");
+}
+
+/// A node of a bus says nothing by itself, and what it answers is no text. The jig asks it as the node beside it does in
+/// the scenario, and hears whether the driver of the bus and what leads to it are soldered.
+#[test]
+fn a_node_of_a_bus_is_asked() {
+    let (p, d) = device("bus");
+    let l = rows(&d);
+    let f = nihilo_native::build_firmware(&p, &d).unwrap();
+    let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let net = |name: &str| d.net_by_name(name).unwrap();
+    let serial = SerialPort { tx: net("BUS_A"), rx: Some(net("BUS_B")), baud: 115200, pair: true, hex: true };
+    assert_eq!(plan.serial, Some(serial));
+    let at = |wanted: &TestAction| plan.steps.iter().position(|s| s.action == *wanted);
+    let asked = at(&TestAction::Send { text: "01 03 00 10".into(), after_seconds: 0.1 })
+        .unwrap_or_else(|| panic!("nobody asks: {:?} {:?}", plan.steps.iter().map(|s| &s.name).collect::<Vec<_>>(), plan.notes));
+    let TestAction::Expect { text, numbers, .. } = &plan.steps[asked + 1].action else { panic!("{:?}", plan.steps[asked + 1]) };
+    assert!(text == "01 03 02 00 2A" && numbers.is_empty(), "{text} {numbers:?}");
+    let c = watched(|w| coverage(&p, &d, &l, &plan, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let pin = |path: &str, name: &str| {
+        let part = d.part_by_path(path).unwrap();
+        PinRef { part, pin: d.def(part).pin(name).unwrap() }
+    };
+    // Without A the node still answers a neighbour nearby: B alone, high or low, is a zero or a line at rest to a receiver
+    // that takes 0 V between its wires for rest (THVD2450, SLLSF20B, 6.6).
+    for (name, found) in [("A", false), ("B", true), ("D", true), ("R", true), ("DE", true), ("VCC", true)] {
+        let open = Fault::Open { pin: pin("node.phy", name) };
+        let (at, _) = c.faults.iter().enumerate().find(|(_, f)| f.0 == open).unwrap_or_else(|| panic!("no {open:?}"));
+        assert_eq!(c.faults[at].1.is_some(), found, "{name} open: {}", c.reasons[at]);
+    }
 }
 
 /// A cell that is full takes nothing, and one that is not a third of an ampere: both are on good

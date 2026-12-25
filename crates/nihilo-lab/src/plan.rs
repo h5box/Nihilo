@@ -51,6 +51,14 @@ impl std::fmt::Display for Work {
     }
 }
 
+/// What the jig cannot reach on this board, as far as that is seen without any simulation: a contact in the way of
+/// another, a chip that cannot be written.
+pub fn contacts(d: &Design, l: &Layout, f: &[Firmware]) -> Vec<Diag> {
+    let mut notes = Vec::new();
+    wires::wires(d, l, f, &mut notes);
+    notes
+}
+
 /// Whether good boards start in the jig and take their firmware, in every state they may be in. Takes seconds, and
 /// without it there is no test. Says how much work the test will be.
 pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<Work, Diags> {

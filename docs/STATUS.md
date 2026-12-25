@@ -884,6 +884,12 @@ script looks 15 s for it, and good boards have to pass with one that opens 0.2 s
 comes on: estimates, no computer has been timed. A device with a terminal and such a port is tested
 through the terminal alone.
 
+At a device that talks over RS-485 the jig asks what `PairNode` asks in the scenarios, over an adapter of
+its own. A single open wire may stay unseen: a receiver nearby understands some boards by the other wire
+alone, and the volts of the wires are not compared because nobody knows the resistors in the adapter. So plug
+a finished device into its real cable once. With a `WireNode`, on one wire that all share, the jig does
+not talk.
+
 What a sensor says is held against what somebody measures beside the jig. How far the two may
 be apart, 2 C and 8 % of humidity for the SHT40, is an assumption about cheap instruments and the
 air there. A board that has been on for a while warms its own sensor, and the simulation leaves

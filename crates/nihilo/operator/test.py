@@ -94,6 +94,10 @@ TEXT = {
         "电阻档测试电压低于 0.3 V 的万用表（确认方法见 test.py --help）",
     ),
     "need_serial": ("a USB-serial adapter ({baud} baud)", "USB 转串口线（{baud} 波特）"),
+    "need_pair": (
+        "a USB adapter for RS-485 ({baud} baud) that switches between talking and listening by itself",
+        "USB 转 RS-485 转换器（{baud} 波特，自动收发切换）",
+    ),
     "need_serial_volts": ("a USB-serial adapter for {volts} ({baud} baud)", "{volts} 电平的 USB 转串口线（{baud} 波特）"),
     "need_cable": (
         "a USB cable for data whose 5 V wire (red) is cut: the jig feeds the board, not the computer",
@@ -126,6 +130,10 @@ TEXT = {
     "picture_above": ("P1, P2.. are spring contacts on top of the board.", "P1、P2……是板子上方的探针。"),
     "picture_both": ("Spring contacts under the board: {below}; on top: {above}.", "板子下方的探针：{below}；上方：{above}。"),
     "wires": ("P1.. carry these signals:", "各探针对应的信号："),
+    "wire_pair": (
+        "RS-485 adapter: its A (D+) to {a}, its B (D-) to {b}, its GND to {gnd}. If no board answers, swap A and B: makers do not agree on the names.",
+        "RS-485 转换器：A（D+）接 {a}，B（D-）接 {b}，GND 接 {gnd}。如果每块板子都没有回答，把 A 和 B 对调：各厂家的叫法不一致。",
+    ),
     "wire_serial": ("Serial adapter: its RX to {tx}, its TX to {rx}, its GND to {gnd}.", "串口线：RX 接 {tx}，TX 接 {rx}，GND 接 {gnd}。"),
     "wire_listen": ("Serial adapter: its RX to {tx}, its GND to {gnd}. Its TX stays free.", "串口线：RX 接 {tx}，GND 接 {gnd}。TX 不接。"),
     "wire_cable": (
@@ -665,8 +673,11 @@ def by_number(name):
 class Listener:
     """Collects what the board sends, from another thread."""
 
-    def __init__(self, port):
+    def __init__(self, port, line):
         self.port = port
+        # Bytes that are no text are written as numbers, as the plan has them: "01 0A FF ".
+        self.hex = line.get("hex", False)
+        self.pair = line.get("pair", False)
         self.text = ""
         self.lock = threading.Lock()
         self.error = None
@@ -684,7 +695,7 @@ class Listener:
                 return
             if data:
                 with self.lock:
-                    self.text += data.decode("latin-1")
+                    self.text += "".join("%02X " % b for b in data) if self.hex else data.decode("latin-1")
 
     def heard(self):
         if self.error is not None:
@@ -698,11 +709,14 @@ class Listener:
 
     def write(self, text):
         try:
-            self.port.write(text.encode("latin-1", "replace"))
+            self.port.write(bytes.fromhex(text) if self.hex else text.encode("latin-1", "replace"))
         except Exception as e:
             raise CableGone(e)
 
     def hold_low(self, low):
+        # A bus belongs to all that are on it, and an adapter that listens feeds nobody.
+        if self.pair:
+            return
         # An idle line feeds the board through its input while it has no power.
         try:
             self.port.hold_low(low)
@@ -943,12 +957,12 @@ class Bench:
         if self.line is not None:
             self.line.close()
             self.line = None
-        baud = self.plan.data["serial"]["baud"]
+        line = self.plan.data["serial"]
         refused = None
         while True:
             port = self.station.get("port") or self.choose_port(refused)
             try:
-                self.line = Listener(open_port(port, baud))
+                self.line = Listener(open_port(port, line["baud"]), line)
                 self.station.set("port", port)
                 return
             except Exception as e:
@@ -1302,6 +1316,8 @@ class Test:
             self.expect(i, a)
         elif kind == "send":
             print("    " + say("send"))
+            if not self.bench.practice:
+                time.sleep(a.get("after_seconds", 0))
             self.port(i)
             self.from_now()
             self.bench.send(a["text"])
@@ -1601,7 +1617,9 @@ def introduce(plan, practice):
         things.append(say("need_meter"))
     if plan.does("flash"):
         things.append(say("need_tool"))
-    if data.get("serial"):
+    if data.get("serial") and data["serial"].get("pair"):
+        things.append(say("need_pair", baud=data["serial"]["baud"]))
+    elif data.get("serial"):
         volts = data.get("serial_volts")
         things.append(say("need_serial_volts" if volts else "need_serial", baud=data["serial"]["baud"], volts=show(volts or 0, "V")))
     if data.get("usb"):
@@ -1625,7 +1643,9 @@ def introduce(plan, practice):
     ground = plan.contact(plan.ground)
     if data.get("serial"):
         port = data["serial"]
-        if port["rx"] is None:
+        if port.get("pair"):
+            print("  " + say("wire_pair", a=plan.contact(port["tx"]), b=plan.contact(port["rx"]), gnd=ground))
+        elif port["rx"] is None:
             print("  " + say("wire_listen", tx=plan.contact(port["tx"]), gnd=ground))
         else:
             print("  " + say("wire_serial", tx=plan.contact(port["tx"]), rx=plan.contact(port["rx"]), gnd=ground))
