@@ -194,6 +194,7 @@ typedef struct unit {
     U(EXTEN, 0x40023800, 0x04, ALWAYS, 0, 4, "EXTEN")                    \
     U(SPI, 0x40013000, 0x28, APB2, APB2_SPI, 2, "SPI1")                  \
     U(PFIC, 0xe000e000, 0xd14, ALWAYS, 0, 1, "the interrupt controller")
+#define DATA0 0xe00000f4u
 /* clang-format on */
 
 #define NUMBER(name, ...) U_##name,
@@ -380,8 +381,17 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
     return v;
 }
 
+/* Two words of the debug module, through which a program and a debugger talk: QingKeV2 debug manual V1.0, tables 3-2,
+ * 3-3 and 3-6. There is no debugger here, so they keep what the program writes. Neither manual says what narrower
+ * accesses do. */
+static uint32_t *debug_data(chip *c, uint32_t addr, int bytes) {
+    return (addr == DATA0 || addr == DATA0 + 4) && bytes == 4 ? &c->debug_data[addr != DATA0] : NULL;
+}
+
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
     c->bad_access = false;
+    if (debug_data(c, addr, bytes))
+        return *debug_data(c, addr, bytes);
     if (addr >= UNITS_BASE) {
         int n = unit_of(p, c, addr, bytes);
         return n < 0 ? 0 : unit_read(p, c, n, addr - units[n].base, bytes);
@@ -401,6 +411,10 @@ static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
 
 static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
     c->bad_access = false;
+    if (debug_data(c, addr, bytes)) {
+        *debug_data(c, addr, bytes) = value;
+        return;
+    }
     if (addr >= UNITS_BASE) {
         int n = unit_of(p, c, addr, bytes);
         if (n >= 0)

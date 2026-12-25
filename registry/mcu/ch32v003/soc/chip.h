@@ -163,6 +163,8 @@ typedef struct chip {
     uint8_t pull[PADS];
     uint32_t reset_flags; /* RCC_RSTSCKR 31:26 */
     uint32_t reset_wanted;
+    /* DATA0 and DATA1 of the debug module. That a reset of the chip leaves them is an assumption. */
+    uint32_t debug_data[2];
     double amps;
     nh_time lsi_tick; /* of the slow oscillator */
     bool powering_up; /* the reset pin is not looked at yet */
