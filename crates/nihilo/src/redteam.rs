@@ -178,7 +178,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 8] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024"];
+const ABOUT_THE_DEVICE: [&str; 9] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
@@ -339,7 +339,13 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
         let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Shifted, Verdict::Stuck, Verdict::Damaged];
         let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
-        let sign = if bad > 0 { "FAIL" } else { "ok  " };
+        let sign = if bad > 0 {
+            "FAIL"
+        } else if count(Verdict::Unknown) > 0 {
+            "open"
+        } else {
+            "ok  "
+        };
         let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };
         let _ = writeln!(out, "{sign}  {kind:width$}  {:4} {attacks} {}", of.len(), seen.join(", "));
         let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();

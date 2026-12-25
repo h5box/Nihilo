@@ -69,6 +69,10 @@ pub struct Facts<'a> {
     pub plugged: Vec<(String, String)>,
     /// What the world does to the device and the usual scenario does not show.
     pub unseen: Vec<Unseen>,
+    /// Scenarios that look at how pieces of the world differ.
+    pub lookers: Vec<String>,
+    /// Those in which nobody tried other pieces because they are long, and their seconds.
+    pub untried: Vec<(String, f64)>,
     pub seed: u64,
 }
 
@@ -558,10 +562,13 @@ impl Facts<'_> {
                 PartClass::Harness => bit(3),
                 _ => bit(2),
             };
-            out.push(set(new(name).speaks(corner == 0 || corner == 15), Box::new(pick)));
+            let ends = corner == 0 || corner == 15;
+            let also = if ends { self.lookers.clone() } else { Vec::new() };
+            out.push(set(Attack { also, ..new(name).speaks(ends) }, Box::new(pick)));
         }
         for i in 1..=DEVICES {
-            let a = new(format!("device {i}"));
+            let also = if i <= WHOLE_DEVICES { self.lookers.clone() } else { Vec::new() };
+            let a = Attack { also, ..new(format!("device {i}")) };
             let mut r = self.random(&a.name);
             out.push(set(a, Box::new(move |_| r.share())));
         }
@@ -583,6 +590,16 @@ impl Facts<'_> {
             class if is_told_by_the_world(class) => During::Calm,
             _ => During::Everything,
         }
+    }
+
+    /// Whether the source says that one piece differs from the next in this.
+    pub fn is_of_a_piece(&self, k: &Knob) -> bool {
+        self.d.def(k.part).stimuli.iter().any(|s| s.name == k.stimulus && s.differs)
+    }
+
+    /// What pieces of the world differ in.
+    pub fn pieces(&self) -> impl Iterator<Item = &Knob> {
+        self.others().filter(|k| self.is_of_a_piece(k))
     }
 
     /// Those that have no attacks of their own.
@@ -619,14 +636,15 @@ impl Facts<'_> {
             };
             for value in [k.range.min, k.range.max].into_iter().filter(|v| *v != k.default) {
                 let a = new(format!("at {}", format_si(value, k.unit))).owes(owed).at(0.0, set(value, 0.0));
-                let a = Attack { measure: measure.clone(), ..a };
+                let also = if self.is_of_a_piece(k) { self.lookers.clone() } else { Vec::new() };
+                let a = Attack { measure: measure.clone(), also, unwatched: self.is_unwatched(k), ..a };
                 out.push(match lasts {
                     true => Attack { length: self.seconds, lasts, ..a.from(Start::Starting(0.0)) },
                     false => a.at(seconds, set(k.default, 0.0)),
                 });
             }
             if self.d.def(k.part).class == PartClass::Sensor && !k.differs {
-                let a = Attack { measure, ..new("from end to end".into()).owes(During::Calm) };
+                let a = Attack { measure, unwatched: self.is_unwatched(k), ..new("from end to end".into()).owes(During::Calm) };
                 out.push(a.at(0.0, set(k.range.min, 0.1)).at(0.5, set(k.range.max, 2.0)).at(3.0, set(k.default, 0.0)));
             }
         }
@@ -677,6 +695,8 @@ const REST: f64 = 0.2e-3;
 const STARTS: usize = 16;
 /// Random devices.
 const DEVICES: usize = 24;
+/// So many of them are played through every scenario that looks at how pieces of the world differ.
+const WHOLE_DEVICES: usize = 2;
 /// Degrees outside the limits that a device survives, even if it does not work.
 pub const BEYOND: f64 = 10.0;
 pub const ROOM: f64 = 25.0;

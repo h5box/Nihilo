@@ -80,6 +80,10 @@ pub struct Attack {
     /// Name of the scenario that shows best what this attack does, if it is not the
     /// usual one.
     pub measure: Option<String>,
+    /// Other scenarios that this piece has to stand from beginning to end as well, because they look at how it differs.
+    pub also: Vec<String>,
+    /// No promise of any scenario that was tried finds a difference: whatever happens, nobody has looked at it.
+    pub unwatched: bool,
     /// Something that people do with a device as well, or that just happens to it. It may do
     /// something else then, and nothing is wrong.
     pub uses: Option<What>,
@@ -171,6 +175,8 @@ impl Attack {
             hottest: None,
             rewires: false,
             measure: None,
+            also: Vec::new(),
+            unwatched: false,
             uses: None,
             impossible: None,
             cause,

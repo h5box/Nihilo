@@ -2315,6 +2315,9 @@ For each stimulus ten times the length of the usual scenario is simulated at the
 turn it themselves first, then the short ones. Those for which that was not enough are named in the message; whether they would
 have shown it nobody knows. A short scenario that promises the same is tried.
 
+An attack on such a stimulus ends as "not judged" and never as "unharmed", and its line begins with `open` in place of `ok`: nothing broke, and nobody
+has looked. That stops no package, for not every stimulus is there to be noticed.
+
 ### R023 - Values that no scenario goes to
 
 The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
@@ -2338,6 +2341,14 @@ second half of that second is compared with the same device left alone.
 
 A load that comes on later than ten times the length of the usual scenario is not waited for.
 A core that is never at rest is not told from one that waits, and a bus of another kind is not held.
+
+### R025 - Scenarios in which nobody tried other pieces
+
+`differs` at a stimulus says that every piece has a value of its own. Then all promises of all scenarios have to hold with the
+value at either end, from the first moment to the last, and so for whole devices: two of the corners of `tolerance` and two of its random
+devices go through every scenario that finds a difference. That takes as long as those scenarios are. One that is longer than a minute and than ten
+times the usual one is left out, unless no shorter one finds how pieces differ; this names it. In a scenario that sets the
+stimulus itself its value stays, for that one is about a certain piece, and the supply is what that scenario says.
 
 ## Records of real devices
 

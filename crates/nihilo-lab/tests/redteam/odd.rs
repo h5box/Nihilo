@@ -321,7 +321,7 @@ fn a_device_that_judges_what_it_measures() {
     let r =
         device(&[("    expect term \"pong\"", "    expect term \"fine\" by 600ms\n    expect term \"pong\"")]).attacked(&[&at("at 125C")]);
     let codes: Vec<&str> = r.attacks[0].findings.iter().map(|f| f.code.as_str()).collect();
-    assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R014"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
+    assert_eq!((codes.as_slice(), r.attacks[0].verdict), (["R014", "R023"].as_slice(), Verdict::Unharmed), "{}", tell(&[&r.attacks[0]]));
     assert!(r.attacks[0].findings[0].message.contains("says `hot`"), "{}", tell(&[&r.attacks[0]]));
     // Here the scenario itself makes it hot, which the attack undoes.
     let warmed = &[
@@ -329,7 +329,11 @@ fn a_device_that_judges_what_it_measures() {
         ("    expect term \"T=23.0\" by 600ms\n", ""),
     ];
     let r = device(warmed).attacked(&[&at("at -40C"), &at("at 125C")]);
-    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed && a.findings.is_empty()), "{}", tell(&[&r.attacks[0], &r.attacks[1]]));
+    assert!(
+        r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed && a.findings.iter().all(|f| f.code == "R023")),
+        "{}",
+        tell(&[&r.attacks[0], &r.attacks[1]])
+    );
 }
 
 /// The usual scenario never hears it cry in the heat. Another one makes it hot and expects
@@ -1497,6 +1501,60 @@ fn pieces_that_differ() {
     for name in ["fork.gap at 500", "fork.gap at 2k", "chips high"] {
         assert!(codes(&pieces, name).iter().any(|c| c == "R005"), "{name}: {}", tell(&pieces.attacks.iter().collect::<Vec<_>>()));
     }
+}
+
+/// The usual scenario never looks at the disc, and the one that does is long. A disc whose slots are wider makes its number wrong.
+/// Whoever says that pieces differ hears of it, from the slot alone and from whole devices; whoever does not hears that nobody has looked,
+/// also if he asks for this one attack.
+#[test]
+fn a_piece_that_only_a_long_scenario_sees() {
+    const COUNTS: (&str, &str) = (
+        "scenario shine",
+        "scenario counts for 5s {\n    at 0s set c.closed 1\n    expect volts OUT 1.5V..1.8V from 50ms\n}\n\nscenario shine",
+    );
+    let [a, b, c, d] = FORK;
+    let of = |range: &str, only: &[&str]| {
+        let gap: (&str, &str) = (b.0, b.1.replace("500..2000", range).leak());
+        lamp(Box::leak(Box::new([a, gap, c, d, COUNTS]))).attacked(only)
+    };
+    let r = of("500..2000", &["stimulus fork.gap at 2k"]);
+    assert_eq!((r.attacks[0].verdict, r.passed()), (Verdict::Unknown, true), "{}", tell(&[&r.attacks[0]]));
+    let blind = r.attacks[0].findings.iter().find(|f| f.code == "R022").expect("a word that nobody looks at it");
+    assert!(blind.message.contains("fork.gap") && blind.message.contains("`counts` (5s)"), "{}", blind.message);
+
+    let corner = "tolerance resistors high capacitors high chips high supply high";
+    for only in ["stimulus fork.gap at 2k", "stimulus fork.gap at 500", corner] {
+        let r = of("500..2000 differs", &[only]);
+        assert_eq!(r.judged_by.as_deref(), Some("shine"));
+        let a = &r.attacks[0];
+        let broken = a.findings.iter().find(|f| f.code == "R005").unwrap_or_else(|| panic!("{}", tell(&[a])));
+        assert!(!r.passed() && broken.data["scenario"] == "counts" && broken.message.contains("OUT"), "{}", tell(&[a]));
+    }
+    // One whose pieces are all good enough stands, and has been looked at.
+    let r = of("980..1020 differs", &["stimulus fork.gap at 1.02k", corner]);
+    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+}
+
+/// Whole devices of other pieces stand too, and one of the pieces is something that no promise looks at.
+#[test]
+fn a_piece_that_nobody_looks_at() {
+    let [a, b, c, d] = FORK;
+    let gap: (&str, &str) = (b.0, b.1.replace("500..2000", "500..2000 differs").leak());
+    let r = lamp(Box::leak(Box::new([a, gap, c, d]))).attacked(&["tolerance device 1"]);
+    let told = |f: &nihilo_ir::Diag| f.code == "R022" && f.message.contains("fork.gap");
+    assert!(r.passed() && r.attacks[0].findings.iter().any(told), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// A name that no attack has is told before anything long is played.
+#[test]
+fn a_wrong_name_is_told_at_once() {
+    let (p, d) = Case::healthy().compile();
+    let mut said = Vec::new();
+    let mut w = Watch { progress: &mut |s| said.push(s.to_string()), cancel: &AtomicBool::new(false) };
+    let options = RedteamOptions { seed: 1, only: vec!["stimulus env.humidity at 0.6".into()] };
+    let e = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
+    assert_eq!(e.0[0].code, "E040");
+    assert!(!said.iter().any(|s| s.starts_with("looking for loads") || s.starts_with("looking for the scenarios")), "{said:#?}");
 }
 
 /// A sensor that falls silent: the firmware that waits for it feeds the watchdog meanwhile, and what it has switched on stays

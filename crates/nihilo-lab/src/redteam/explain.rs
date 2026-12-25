@@ -154,7 +154,8 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
     let mut long: Vec<&(String, f64)> = all.iter().filter(|u| u.shown_by.is_none()).flat_map(|u| &u.too_long).collect();
     long.sort_by(|a, b| a.0.cmp(&b.0));
     long.dedup();
-    let mut text = format!("turned from end to end, and no promise of any scenario finds anything else: {}", names.join(", "));
+    let mut text =
+        format!("turned from end to end, and no promise of any scenario that was tried finds anything else: {}", names.join(", "));
     if !long.is_empty() {
         let all: Vec<String> = long.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
         text += &format!("; not every one was tried with {}, which would take long", all.join(", "));
@@ -167,6 +168,15 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
 }
 
 /// Where only survival was judged.
+/// Scenarios that were too long for pieces that differ.
+pub fn untried(all: &[(String, f64)]) -> Option<Diag> {
+    let names: Vec<String> = all.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
+    let text = format!("nobody tried how pieces differ in {}, which would take long", names.join(", "));
+    let help = "what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried";
+    let data = json!({ "scenarios": all.iter().map(|x| &x.0).collect::<Vec<_>>() });
+    (!all.is_empty()).then(|| Diag::note("R025", text).help(help).data(data))
+}
+
 pub fn beyond(all: &[Beyond]) -> Option<Diag> {
     let one = |b: &Beyond| {
         let end = |word: &str, v: Option<f64>| v.map(|v| format!("{word} {}", format_si(v, b.unit)));
@@ -649,6 +659,8 @@ mod tests {
                 .to_vec(),
             pressed: Vec::new(),
             elsewhere: Vec::new(),
+            lookers: Vec::new(),
+            untried: Vec::new(),
             plugged: Vec::new(),
             unseen: Vec::new(),
             seed: 1,

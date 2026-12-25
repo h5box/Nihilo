@@ -24,6 +24,8 @@ pub struct Unseen {
     pub shown_by: Option<Scenario>,
     /// Those that nobody looked at, because they are long, and their seconds.
     pub too_long: Vec<(String, f64)>,
+    /// How pieces differ, and nothing that happens.
+    of_a_piece: bool,
 }
 
 /// What was found out about one knob, by the names of scenarios.
@@ -49,6 +51,8 @@ pub fn look(
     stand: &Stand,
     knobs: &[&Knob],
     ranked: &[&Scenario],
+    // Those are for pieces that differ, and all of them short enough.
+    of_a_piece: bool,
     finds: &(impl Fn(&Knob) -> String + Sync),
     store: &Kept,
     w: &mut Watch,
@@ -62,11 +66,15 @@ pub fn look(
     }
     w.say("looking for the scenarios that show what the world does");
     let all: Vec<&Proof> = std::iter::once(&stand.proof).chain(&others).collect();
-    let effort = effort(stand);
+    let effort = if of_a_piece { f64::MAX } else { effort(stand) };
     // Only those are played that somebody asks for.
     let usual: Vec<OnceLock<Result<SimReport, Diag>>> = all.iter().map(|_| OnceLock::new()).collect();
     // None if there is no time left for it.
     let judged = |i: usize, k: &Knob, left: &mut f64| -> Result<Option<bool>, Diag> {
+        // That one is about a certain piece.
+        if i > 0 && of_a_piece && sets(&all[i].scenario, k.part, &k.stimulus) {
+            return Ok(Some(false));
+        }
         let quiet = all[i].without(k.part);
         let mut may = || {
             let seconds = all[i].seconds();
@@ -132,10 +140,78 @@ pub fn look(
         let of = |name: &String| all.iter().map(|p| &p.scenario).find(|sc| sc.name == *name).cloned();
         let too_long = found.too_long.iter().filter_map(of).map(|sc| (sc.name, sc.duration)).collect();
         let shown_by = found.shown_by.as_ref().and_then(of);
-        Ok((!found.usual).then(|| Unseen { part: k.part, stimulus: k.stimulus.clone(), name: k.name.clone(), shown_by, too_long }))
+        Ok((!found.usual).then(|| Unseen {
+            part: k.part,
+            stimulus: k.stimulus.clone(),
+            name: k.name.clone(),
+            shown_by,
+            too_long,
+            of_a_piece,
+        }))
     };
     let found = w.each_of_few("what the world does", knobs, one)?.into_iter().collect::<Result<Vec<_>, _>>()?;
     Ok(found.into_iter().flatten().collect())
+}
+
+/// Seconds up to which a scenario is played with other pieces, if that is more than ten times the usual one.
+const PIECES_EFFORT: f64 = 60.0;
+
+pub fn sets(sc: &Scenario, part: PartId, name: &str) -> bool {
+    sc.steps.iter().any(|s| match &s.action {
+        Action::Set { part: p, stimulus, .. } | Action::Pulse { part: p, stimulus, .. } => *p == part && stimulus == name,
+        _ => false,
+    })
+}
+
+#[derive(Default)]
+pub struct Lookers {
+    pub names: Vec<String>,
+    /// Too long to try, and their seconds.
+    pub untried: Vec<(String, f64)>,
+}
+
+/// Scenarios beside the usual one whose promises find that pieces differ, with all of them at their lower ends or all at their upper
+/// ends, and those that were too long to try. If none of the short ones does, the longer ones are tried until one does.
+pub fn lookers(stand: &Stand, pieces: &[&Knob], w: &mut Watch) -> Result<Lookers, Diags> {
+    let d = &stand.bench.d;
+    let judge = &stand.proof.scenario;
+    let alike = |sc: &&Scenario| (sc.nodes, sc.chain) == (judge.nodes, judge.chain) && sc.name != judge.name;
+    let mut all: Vec<Proof> = d.scenarios.iter().filter(alike).map(|sc| Proof::new(d, sc, &stand.feeds)).collect();
+    if pieces.is_empty() || all.is_empty() {
+        return Ok(Lookers::default());
+    }
+    w.say("looking for the scenarios that find how pieces differ");
+    all.sort_by(|a, b| a.seconds().total_cmp(&b.seconds()));
+    let finds = |p: &Proof| -> Result<bool, Diag> {
+        let mine = || pieces.iter().filter(|k| !sets(&p.scenario, k.part, &k.stimulus));
+        if mine().next().is_none() {
+            return Ok(false);
+        }
+        let usual = run(stand, p, &[])?;
+        for end in [|r: Range| r.min, |r: Range| r.max] {
+            let set = |k: &&Knob| (0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value: end(k.range), over: 0.0 });
+            match run(stand, p, &mine().map(set).collect::<Vec<_>>()) {
+                Ok(r) if p.shows_no_difference(d, &usual, &r) => {}
+                Err(e) if e.code == INTERRUPTED => return Err(e),
+                Ok(_) | Err(_) => return Ok(true),
+            }
+        }
+        Ok(false)
+    };
+    let most = effort(stand).max(PIECES_EFFORT);
+    let (short, long): (Vec<&Proof>, Vec<&Proof>) = all.iter().partition(|p| p.seconds() <= most);
+    let found = w.each_of_few("how pieces differ", &short, |p| finds(p))?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let mut out: Vec<String> = short.iter().zip(found).filter(|(_, f)| *f).map(|(p, _)| p.scenario.name.clone()).collect();
+    let mut untried = Vec::new();
+    for p in long {
+        if out.is_empty() {
+            w.say(format!("no short scenario finds how pieces differ, trying `{}`, {} s long", p.scenario.name, p.scenario.duration));
+            out.extend(finds(p)?.then(|| p.scenario.name.clone()));
+        } else {
+            untried.push((p.scenario.name.clone(), p.scenario.duration));
+        }
+    }
+    Ok(Lookers { names: out, untried })
 }
 
 /// What no scenario makes of a knob, and the attacks did.
@@ -148,7 +224,7 @@ pub struct Beyond {
 
 /// Knobs of the world that the attacks turned further than any scenario does. That the device survives there is all that
 /// was judged: what it measures and tells then, no promise says.
-pub fn beyond(facts: &Facts) -> Vec<Beyond> {
+pub fn beyond(facts: &Facts, asked: impl Fn(&Knob) -> bool) -> Vec<Beyond> {
     let d = facts.d;
     let known = |k: &Knob| -> Range {
         let mut seen = Range::new(f64::INFINITY, f64::NEG_INFINITY);
@@ -167,7 +243,7 @@ pub fn beyond(facts: &Facts) -> Vec<Beyond> {
         seen
     };
     // Of the others R022 speaks.
-    let looked_at = |k: &&Knob| !facts.unseen.iter().any(|u| (u.part, &u.stimulus) == (k.part, &k.stimulus) && u.shown_by.is_none());
+    let looked_at = |k: &&Knob| asked(k) && !facts.is_unwatched(k);
     let one = |k: &Knob| {
         let seen = known(k);
         let (below, above) = ((k.range.min < seen.min).then_some(seen.min), (k.range.max > seen.max).then_some(seen.max));
@@ -183,7 +259,18 @@ fn run(stand: &Stand, p: &Proof, moves: &[(f64, Move)]) -> Result<SimReport, Dia
     })
 }
 
+impl Unseen {
+    /// The scenario that judges what the world does with it.
+    pub fn judge(&self) -> Option<&Scenario> {
+        self.shown_by.as_ref().filter(|_| !self.of_a_piece)
+    }
+}
+
 impl Facts<'_> {
+    pub fn is_unwatched(&self, k: &Knob) -> bool {
+        self.unseen.iter().any(|u| (u.part, &u.stimulus) == (k.part, &k.stimulus) && u.shown_by.is_none())
+    }
+
     /// Another scenario than the usual one that shows what this knob does.
     pub fn shown_by(&self, k: &Knob) -> Option<&Scenario> {
         self.unseen.iter().find(|u| (u.part, &u.stimulus) == (k.part, &k.stimulus))?.shown_by.as_ref()

@@ -1125,7 +1125,14 @@ For the same reason what the world tells a device is turned to both ends of its 
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
 attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
 by simulated seconds, not by those of the clock, so that it finds the same on every machine; what it found about a stimulus is
-kept with the attacks. What goes on while a bus
+kept with the attacks. An attack on what no promise sees
+ends as `Unknown`, which is tolerated and is not green.
+
+What a piece of the world differs in (`differs`) is no event, and one judge is not enough for it: the scenario in which the sensor sleeps says
+nothing about its pulses. All scenarios up to a minute are played with these pieces at their lower ends and at their upper ends, and the attacks on them,
+two corners and two random devices are judged in each that finds a difference (`Attack::also`). If none does, longer ones are tried until one does.
+
+What goes on while a bus
 is held is looked at once per bus and not attack by attack (`blind.rs`, R024).
 
 A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and
