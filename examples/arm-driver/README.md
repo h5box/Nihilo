@@ -93,3 +93,7 @@ python computer/wave.py /dev/pts/3
 
 The arm lies folded, waves, and lies down again. `wave.py` is a program for the real arm as well: it needs only another
 port and the `id` of that arm's calibration.
+
+The arm stops short of its goals: folded as here the elbow by 3 to 4 degrees, the other joints by about one. The servo has no
+integral part, so the weight of the links needs an error to be held, and LeRobot halves its P from 32 to 16. The bodies of MuJoCo
+on BAM's model of the servo stay 3.1 degrees short at the elbow with 16, and 1.6 degrees with 32.
