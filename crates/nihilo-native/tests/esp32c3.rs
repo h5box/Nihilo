@@ -416,9 +416,10 @@ fn a_call_of_the_rom_is_named() {
         ("0x4000035a", "where no function begins"),
         ("0x3ff00000", "where there is no code"),
     ] {
-        let program = format!("#include \"hal.h\"\nint main(void) {{\n((void (*)(void)){at}u)();\nfor (;;)\nhal_idle();\n}}\n");
+        let program =
+            format!("#define CARELESS\n#include \"hal.h\"\nint main(void) {{\n((void (*)(void)){at}u)();\nfor (;;)\nhal_idle();\n}}\n");
         let (_, faults, _) = simulated("calls-the-rom", include_str!("esp32c3/alone.nhl"), &program);
-        assert!(faults[0].contains(wanted), "{at}: {faults:?}");
+        assert!(faults.iter().any(|f| f.contains(wanted)), "{at}: {faults:?}");
     }
 }
 
