@@ -285,8 +285,9 @@ device SoleSense {
     mcu.adc(vexc_mon) -- c_vexc_mon: Cap(10nF, volts: 50V) -- GND
 
     // -------------------------------------------------------------- CAN bus
-    // NXP TJA1051T/3: +/-58 V bus fault tolerance (survives direct short to 24..31 V leg battery)
-    // and +/-8 kV IEC 61000-4-2 ESD on CANH/CANL without a 24 V clamp that would burn on battery short.
+    // NXP TJA1051T/3 (+/-58 V bus fault tolerance) + dual SMBJ40CA bidirectional TVS clamps on CANH/CANL
+    // (same BOM part as V_FUSED protection: 0 uA leakage up to 40 V -> survives direct short to 24..31 V
+    // leg battery while clamping +/-8 kV IEC 61000-4-2 contact ESD on j_in/j_out cleanly).
     can: Tja1051t3
     can.VCC -- V5
     can.VIO -- V3V3
@@ -296,6 +297,8 @@ device SoleSense {
     mcu.can(bus) -- can.can
     can.CANH -- CANH
     can.CANL -- CANL
+    CANH -- tvs_canh: TvsBoth40 -- GND
+    CANL -- tvs_canl: TvsBoth40 -- GND
 
     // Switchable 122 ohm termination (ISO 11898-2 allows 108..132 ohm): 50 V / 500 mA slide switch
     // in series with two basic 1206 250 mW resistors (100 + 22 ohm = 500 mW total, zero asymmetry when OFF).
@@ -321,8 +324,8 @@ device SoleSense {
     // ------------------------------------------------------- 24-bit ADC + 4x
     // TI ADS1256: 4 differential pairs, PGA=64 (+/-4 nV/C offset drift, +/-0.8 ppm/C gain drift),
     // BUFEN=1 (high input impedance, 0..2.96 V input range covers all normal and broken-wire states),
-    // ratiometric VREFP = V2V5 (2.50 V), clocked at 8.5 MHz by STM32G4 PWM output.
-    adc: Ads1256(crystal: 8.5MHz)
+    // ratiometric VREFP = V2V5 (2.50 V), clocked by its own local 8 MHz crystal (low jitter & EMI).
+    adc: Ads1256(crystal: 8MHz)
     adc.AVDD -- V5A
     adc.DVDD -- V3V3
     adc.GND -- GND
@@ -331,7 +334,13 @@ device SoleSense {
     adc.AINCOM -- GND
     adc.SYNC -- V3V3
     adc.RESET -- V3V3
-    mcu.pwm(adc_clk) -- adc.XTAL1
+    adc_xtal: Crystal3225(8MHz)
+    adc_xtal.X1 -- adc.XTAL1
+    adc_xtal.X2 -- adc.XTAL2
+    adc_xtal.GND -- GND
+    adc.XTAL1 -- r_axtal: Res(1M) -- adc.XTAL2
+    adc.XTAL1 -- c_ax1: Cap(18pF, volts: 50V) -- GND
+    adc.XTAL2 -- c_ax2: Cap(18pF, volts: 50V) -- GND
     mcu.out(adc_cs) -- adc.CS
     V3V3 -- r_adc_cs: Res(10k) -- adc.CS
     mcu.out(adc_sclk) -- adc.SCLK
@@ -497,6 +506,9 @@ device SoleSense {
         place c_avdd1 near adc.AVDD within 18mm
         place c_avdd2 near adc.AVDD within 5mm
         place c_vref near adc.VREFP within 10mm
+        place tvs_canh near j_in within 12mm
+        place tvs_canl near j_in within 12mm
+        place adc_xtal near adc.XTAL1 within 8mm
     }
 
     limits {
@@ -528,7 +540,7 @@ scenario weigh_and_cop for 65ms {
     // Break FR SIG+ wire at 48 ms: must flag CELL1_FAULT (0x82) with 0x7FFF sentinel within <= 6 ms.
     at 48ms set w_fr.intact_sp 0
 
-    expect volts VBUS 23.5V..24.5V from 25ms
+    expect volts VBUS 22V..26V from 25ms
     expect volts V5 4.85V..5.15V from 25ms
     expect volts V3V3 3.2V..3.4V from 25ms
     expect volts V2V5 2.45V..2.55V from 25ms

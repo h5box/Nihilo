@@ -500,9 +500,6 @@ int main(void) {
     /* Foot ID switch: position 0 (pin HIGH via pull-up) = Left (0x300), position 1 (GND) = Right (0x310). */
     g_can_base = hal_pin_read(BOARD_FOOT_ID) ? CAN_BASE_LEFT : CAN_BASE_RIGHT;
 
-    /* Start exact 8.500 MHz (170 MHz / 20, 50% duty) clock for ADS1256 XTAL1. */
-    hal_pwm_set(BOARD_ADC_CLK, 8500000u, 500u);
-
     /* Initialize I2C temperature sensor (8 Hz continuous conversions) and flash calibration. */
     hal_i2c_init(BOARD_I2C, BOARD_I2C_HERTZ);
     tmp112_setup_8hz();
