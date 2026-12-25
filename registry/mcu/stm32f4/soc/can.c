@@ -301,12 +301,21 @@ static bool can_alone(const chip *c, int n) {
     return (f->btr & CAN_LBKM) && ((f->btr & CAN_SILM) || !talk_attached(c, TALK_CAN + n));
 }
 
+/* Asked where a frame begins: after a reset the rate is too high as well, and programs leave sleep mode with it on
+ * their way to the initialization mode. */
+static void can_rate(nh_part *p, const chip *c, int n) {
+    const bxcan *f = &c->can[n];
+    if (can_quanta(f) * (uint64_t)((f->btr & 0x3ff) + 1) * can_clock_fs(c, n) < 990000000)
+        nh_fault(p, "%s runs at %.2f Mbit/s, but 1 Mbit/s is the most (RM 32.2)", CAN_NAME, 1e6 / can_bit(c, n));
+}
+
 /* The next frame goes to the runtime, which waits until the bus is free. */
 static void can_send(nh_part *p, chip *c, int n) {
     bxcan *f = &c->can[n];
     int next = can_pick(f, false);
     if (f->on_wire || !f->joined || next < 0 || (f->btr & (CAN_SILM | CAN_LBKM)) == CAN_SILM)
         return;
+    can_rate(p, c, n);
     const uint32_t *e = f->tx[next];
     nh_msg m = {.bit_ps = can_bit(c, n), .length = (uint8_t)(e[1] & 15)};
     m.id = e[0] & CAN_IDE ? e[0] >> 3 : e[0] >> 21;
@@ -433,8 +442,6 @@ static void can_mode(nh_part *p, chip *c, int n) {
         if (want == CAN_SLAK && (f->ier & CAN_SLKIE))
             f->msr |= CAN_SLAKI;
     } else {
-        if (can_quanta(f) * (uint64_t)((f->btr & 0x3ff) + 1) * can_clock_fs(c, n) < 990000000)
-            nh_fault(p, "%s runs at %.2f Mbit/s, but 1 Mbit/s is the most (RM 32.2)", CAN_NAME, 1e6 / can_bit(c, n));
         f->recovers = f->off ? CAN_RECOVERY : 1;
         can_waits(c, n, CAN_IDLE_BITS);
     }

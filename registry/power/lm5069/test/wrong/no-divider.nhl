@@ -1,0 +1,52 @@
+// C004 C022
+// OVLO without its divider: it bears 7 V.
+use passive
+use power/lm5069
+use bench/fet
+use bench/supply
+use world/bench-load
+
+// 55 mV at 0.56 ohm: 98 mA. 100 kohm at PWR: 1.4 W in the transistor. 100 nF at TIMER: 73 ms before
+// the first start, 4.7 ms of limiting. On from 20.8 V to 27.5 V.
+device Wrong {
+    net GND ground
+    // No nominal voltage: the rule C009 takes an input that is to stay low for a mistake.
+    net VIN 24V
+    net DRAIN
+    net VOUT
+    net GATE
+    net UV
+    net CLOCK
+    net MOST
+    net GOOD
+    c: Lm5069
+    c.VIN -- VIN
+    c.SENSE -- DRAIN
+    c.OUT -- VOUT
+    c.GND -- GND
+    c.GATE -- GATE
+    c.UVLO -- UV
+    c.OVLO -- VIN
+    c.TIMER -- CLOCK
+    c.PWR -- MOST
+    c.PGD -- GOOD
+    VIN -- sense: PowerRes(0.56) -- DRAIN
+    VIN -- uv_top: Res(47k) -- UV -- uv_low: Res(6.8k) -- GND
+    CLOCK -- time: Cap(100nF) -- GND
+    MOST -- most: Res(100k) -- GND
+    GOOD -- pull: Res(100k) -- VOUT
+    VOUT -- held: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        pass: BenchFet
+        pass.G -- GATE
+        pass.S -- VOUT
+        pass.D -- DRAIN
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}

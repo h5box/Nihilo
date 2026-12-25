@@ -1,19 +1,17 @@
 //! The shape of the board.
 
+use crate::edges::{self, FIT_MM};
 use crate::excellon::Hole;
-use crate::geometry::{distance, signed_area, to_ring, trace};
+use crate::geometry::{distance, signed_area, trace};
 use crate::gerber::{Form, Image};
-use nihilo_geom::{Point, Rect, Shape, area, bounds, contains, grow, union};
-use nihilo_ir::{Diag, Diags, Polygon};
+use nihilo_geom::{Point, Rect, Shape, TOLERANCE_MM, area, bounds, contains, grow, subtract, union};
+use nihilo_ir::{BoardSpec, Corner, Cutout, Diag, Diags, Polygon};
 
 /// Pens that redraw the outline, in mm: gaps in it may be as wide as the pen.
 const PENS: [f64; 3] = [0.05, 0.3, 1.0];
 /// Smaller closed lines are letters and marks.
 const SMALLEST_BOARD_MM2: f64 = 20.0;
 const SMALLEST_CUTOUT_MM2: f64 = 0.2;
-/// How far the drawn outline may be from a rectangle with round corners to pass
-/// for one.
-const FIT_MM: f64 = 0.02;
 /// Widest border that programs draw inside of the edge to keep copper away.
 const KEEPOUT_MM: f64 = 2.0;
 
@@ -24,8 +22,25 @@ pub struct Outline {
     pub width: f64,
     pub height: f64,
     pub corner: f64,
+    /// Another outline within this rectangle, counted from its lower left corner; else empty.
+    pub corners: Vec<Corner>,
+    /// Pieces milled out of it, counted from there, too.
+    pub cutouts: Vec<Cutout>,
     /// Round openings that only the outline shows, no drill file.
     pub holes: Vec<Hole>,
+}
+
+impl Outline {
+    /// The line around the board, where the files have it.
+    pub fn ring(&self) -> Vec<Point> {
+        let there = |p: Point| (p.0 + self.min.0, p.1 + self.min.1);
+        if self.corners.is_empty() {
+            let middle = (self.width / 2.0, self.height / 2.0);
+            return Shape::rect(middle, (self.width, self.height), 0.0, self.corner).polygon(TOLERANCE_MM).into_iter().map(there).collect();
+        }
+        let spec = BoardSpec { outline: self.corners.clone(), ..BoardSpec::default() };
+        nihilo_geom::edge::polygon(&spec).outer.into_iter().map(there).collect()
+    }
 }
 
 /// What a closed line goes around.
@@ -66,6 +81,17 @@ pub fn largest_ring(image: &Image) -> f64 {
     faces(image, PENS[0]).first().map_or(0.0, Face::area)
 }
 
+/// The board without its cut-outs, as the outline draws it. None if that is not a closed line.
+pub fn board_area(image: &Image) -> Option<Vec<Polygon>> {
+    let closed = |pen: &f64| {
+        let faces = faces(image, *pen);
+        let largest = faces.first().filter(|f| f.area() > SMALLEST_BOARD_MM2)?;
+        let cut: Vec<Polygon> = faces.iter().skip(1).filter(|f| nested(f, largest)).flat_map(|f| f.inside.clone()).collect();
+        Some(subtract(&largest.inside, &cut))
+    };
+    PENS.iter().find_map(closed)
+}
+
 /// One closed line that goes around everything else in the drawing.
 pub fn is_outline(image: &Image) -> bool {
     let lines = image.objects.iter().all(|o| matches!(o.form, Form::Stroke(..)));
@@ -83,7 +109,15 @@ pub fn is_outline(image: &Image) -> bool {
 /// Finds the board among the closed lines of the outline. `copper` is the copper of
 /// both sides; `pads` are points that lie on the board.
 pub fn find(image: Option<&Image>, copper: Rect, pads: &[Point], holes: &[Hole], notes: &mut Diags) -> Result<Outline, Diags> {
-    let guess = |r: Rect| Outline { min: r.min, width: r.max.0 - r.min.0, height: r.max.1 - r.min.1, corner: 0.0, holes: Vec::new() };
+    let guess = |r: Rect| Outline {
+        min: r.min,
+        width: r.max.0 - r.min.0,
+        height: r.max.1 - r.min.1,
+        corner: 0.0,
+        corners: Vec::new(),
+        cutouts: Vec::new(),
+        holes: Vec::new(),
+    };
     let Some(image) = image.filter(|i| !i.objects.is_empty()) else {
         return Ok(guess(copper.grown(0.5)));
     };
@@ -107,10 +141,22 @@ pub fn find(image: Option<&Image>, copper: Rect, pads: &[Point], holes: &[Hole],
     let ring = &board.inside[0].outer;
     match rounded(ring, r) {
         Some(corner) => outline.corner = corner,
-        None => notes.push(
-            Diag::warning("D008", "the board is no rectangle, which is all that Nihilo can make; the source holds the rectangle around it")
-                .help("change the outline in the files for the factory before you order, or accept the larger board"),
-        ),
+        None => match edges::corners(ring) {
+            Some((min, mut spec)) => {
+                if edges::milled(&mut spec) {
+                    notes.push(Diag::note(
+                        "D008",
+                        "sharp inner corners of the outline get the radius of the cutter, as they had on the board",
+                    ));
+                }
+                (outline.min, outline.width, outline.height) = (min, spec.width_mm, spec.height_mm);
+                outline.corners = spec.outline;
+            }
+            None => notes.push(
+                Diag::warning("D008", "lines and arcs do not describe this outline; the source holds the rectangle around it")
+                    .help("change the outline in the files for the factory before you order, or accept the larger board"),
+            ),
+        },
     }
     if board.parts > 1 {
         let text = format!("lines divide the outline into {} areas, as in a panel; the board is taken as a whole", board.parts);
@@ -123,13 +169,29 @@ pub fn find(image: Option<&Image>, copper: Rect, pads: &[Point], holes: &[Hole],
         match &hole {
             Some(_) if holes.iter().any(drilled) => {}
             Some(h) => outline.holes.push(h.clone()),
-            None => cut.push(place(&f.inside, r.min)),
+            None => match edges::cutout(&f.inside[0].outer, rounded).filter(|c| c.w_mm.min(c.h_mm) >= Cutout::CUTTER_MM) {
+                Some(c) => {
+                    let c = Cutout { x_mm: c.x_mm - outline.min.0, y_mm: c.y_mm - outline.min.1, ..c };
+                    if c.corner_mm < Cutout::CUTTER_MM / 2.0 - 0.001 {
+                        let text = format!(
+                            "the sharp corners of the cut-out at {:.1}, {:.1} get the radius of the cutter, as they had on the board",
+                            c.x_mm, c.y_mm
+                        );
+                        notes.push(Diag::note("D008", text));
+                    }
+                    outline.cutouts.push(c);
+                }
+                None => cut.push(place(&f.inside, outline.min)),
+            },
         }
     }
     if !cut.is_empty() {
         notes.push(
-            Diag::warning("D008", format!("the board has cut-outs, which Nihilo cannot make: {}", cut.join(", ")))
-                .help("the source leaves them out; draw them into the outline of the new files if they are needed"),
+            Diag::warning(
+                "D008",
+                format!("the board has cut-outs that are no circle, slot or rectangle of 1 mm or more: {}", cut.join(", ")),
+            )
+            .help("the source leaves them out; draw them into the outline of the new files if they are needed"),
         );
     }
     Ok(outline)
@@ -203,12 +265,11 @@ fn rounded(ring: &[Point], r: Rect) -> Option<f64> {
     let ideal = Shape::rect(centre, (w, h), 0.0, corner.min(w.min(h) / 2.0));
     // Of each line towards the other: bulges and notches both count.
     let ideal = ideal.polygon(0.002);
-    let near = |line: &[Point], other: &[Point]| line.iter().all(|p| to_ring(*p, other) <= FIT_MM);
     // The area of a circle in many corners is a little small; people choose round
     // numbers.
     let round = (corner * 20.0).round() / 20.0;
     let corner = if (round - corner).abs() < 0.01 { round } else { corner };
-    (near(ring, &ideal) && near(&ideal, ring)).then_some(corner)
+    edges::alike(ring, &ideal).then_some(corner)
 }
 
 /// The hole that a closed line draws, if it is a circle.
@@ -217,7 +278,7 @@ fn disc(ring: &[Point]) -> Option<Hole> {
     let (w, h) = (r.max.0 - r.min.0, r.max.1 - r.min.1);
     let c = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
     let round = ring.len() > 8 && ring.iter().all(|p| (distance(*p, c) - w / 2.0).abs() < 0.02 + 0.002 * w);
-    (round && (w - h).abs() < 0.05).then_some(Hole { from: c, to: c, diameter: w, plated: Some(false), function: None })
+    (round && (w - h).abs() < 0.05).then_some(Hole { from: c, to: c, diameter: w, plated: Some(false), function: None, span: None })
 }
 
 #[cfg(test)]
@@ -309,7 +370,12 @@ mod tests {
             (0.0, 30.0, None),
             (0.0, 0.0, None),
         ]);
-        assert!(told(&l).1.contains("no rectangle"));
+        let corners = |o: &Outline| o.corners.iter().map(|c| (c.x_mm, c.y_mm, c.r_mm)).collect::<Vec<_>>();
+        let (o, text) = told(&l);
+        // The inner corner is that of the cutter, and this is said.
+        assert!(text.contains("cutter"), "{text}");
+        let sides = [(0.0, 0.0, 0.0), (30.0, 0.0, 0.0), (30.0, 10.0, 0.0), (10.0, 10.0, 0.5), (10.0, 30.0, 0.0), (0.0, 30.0, 0.0)];
+        assert!(corners(&o).len() == 6 && sides.iter().all(|c| corners(&o).contains(c)), "{:?}", corners(&o));
         // One round corner of four, and a notch of a tenth of a millimetre.
         let one = lines(&[
             (0.0, 0.0, None),
@@ -319,7 +385,8 @@ mod tests {
             (0.0, 30.0, None),
             (0.0, 0.0, None),
         ]);
-        assert!(told(&one).1.contains("no rectangle"));
+        let (o, text) = told(&one);
+        assert!(text.is_empty() && o.corners.len() == 4 && corners(&o).contains(&(30.0, 0.0, 5.0)), "{:?} {text}", corners(&o));
         let notch = lines(&[
             (0.0, 0.0, None),
             (30.0, 0.0, None),
@@ -330,9 +397,11 @@ mod tests {
             (0.0, 14.0, None),
             (0.0, 0.0, None),
         ]);
-        assert!(told(&notch).1.contains("no rectangle"));
+        assert!(corners(&told(&notch).0).iter().any(|c| near(c.0, 0.1) && near(c.1, 15.0)));
         let (o, text) = told(&(square(0.0, 0.0, 30.0) + &square(10.0, 10.0, 4.0) + &circle(20.0, 20.0, 1.6)));
-        assert!(text.contains("4.0 x 4.0 mm at 12.0, 12.0"), "{text}");
+        assert!(text.contains("cutter") && o.cutouts.len() == 1, "{text}");
+        let c = o.cutouts[0];
+        assert!(near(c.x_mm, 12.0) && near(c.y_mm, 12.0) && near(c.w_mm, 4.0) && near(c.h_mm, 4.0) && c.rot_deg == 0.0, "{c:?}");
         assert!(o.holes.len() == 1 && near(o.holes[0].diameter, 3.2) && near(o.holes[0].from.0, 20.0), "{o:?}");
         let open = lines(&[(0.0, 0.0, None), (30.0, 0.0, None), (30.0, 30.0, None), (0.0, 30.0, None), (0.0, 0.2, None)]);
         assert!(told(&open).1.contains("gaps"));

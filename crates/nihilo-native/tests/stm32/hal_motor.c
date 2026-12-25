@@ -601,6 +601,15 @@ static void readings_between(void) {
     busy.input[3] = (hal_adc)HAL_ADC(PB14, 5);
     CHECK(with(&busy) == HAL_OK);
     CHECK_NEAR(hal_supply_mv(), 3300, 3);
+    busy.pwm_hertz = 100000; /* no period has room for it: it says so, soon, and nothing is left behind */
+    CHECK(with(&busy) == HAL_OK);
+    nh_time from = bench_now(b);
+    CHECK(hal_supply_mv() == 0);
+    CHECK(bench_now(b) - from < 1100 * NH_US);
+    CHECK_NEAR(hal_adc_read((hal_adc)HAL_ADC(PA3, 4)), 65535 / 3.0, 20);
+    busy.pwm_hertz = 20000;
+    CHECK(with(&busy) == HAL_OK);
+    CHECK_NEAR(hal_supply_mv(), 3300, 3);
     quiet = false;
 }
 

@@ -1,4 +1,4 @@
-# RUILON, SMD1210 series
+# RUILON, SMD1210 series; PTTC, SMD1210 HF series
 part,what,pin,low,high,page
 Ptc1210,amps,,,0.5A,2
 Ptc1210,peak-amps,,,30A,2
@@ -7,3 +7,10 @@ Ptc1210,watts,,,,-
 Ptc1210,theta-ja,,,,-
 Ptc1210,ambient,,-40C,85C,1
 Ptc1210,esd-hbm,,,,-
+Ptc1210v30,amps,,,0.5A,2
+Ptc1210v30,peak-amps,,,40A,2
+Ptc1210v30,volts,,,30V,2
+Ptc1210v30,watts,,,,-
+Ptc1210v30,theta-ja,,,,-
+Ptc1210v30,ambient,,-40C,85C,7
+Ptc1210v30,esd-hbm,,,,-

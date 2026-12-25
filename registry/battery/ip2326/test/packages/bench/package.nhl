@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "What the charger is tried with"
+
+part BenchCoil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param henries inductance
+    param ohms resistance 20mohm
+    model { inductor l A B henries henries dcr ohms }
+}
+
+// A resistor that a scenario can change.
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus ohms 10000000 0.01..1000000000 "between the ends"
+    model { supply s A B volts 0V ohms ohms }
+}
+
+// Two cells, or three with one of 8 V.
+part BenchCells {
+    class harness
+    brief "Cells that keep their voltage"
+    pin 1 P power-out
+    pin 2 M passive
+    pin 3 N ground
+    stimulus low 3.7V 0V..9V "the cell at N"
+    stimulus high 3.7V 0V..9V "the cell at P"
+    stimulus connected 1 0..1 "to the board"
+    model {
+        supply one MIDDLE N volts low ohms 50mohm
+        supply two TOP MIDDLE volts high ohms 50mohm
+        switch plug TOP P ron 1mohm roff 1Gohm closed connected
+        switch tap MIDDLE M ron 1mohm roff 1Gohm closed connected
+    }
+}
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the battery"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..5A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}

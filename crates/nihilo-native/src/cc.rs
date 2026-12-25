@@ -1,6 +1,7 @@
 //! Runs clang, and never twice on the same input: what it makes is kept in a
 //! directory under the hash of everything that went into it.
 
+use crate::host::{Host, taken_help};
 use nihilo_ir::{Diag, Diags, Severity, Span};
 use nihilo_lang::{real_path, touch};
 use serde::de::DeserializeOwned;
@@ -463,12 +464,18 @@ impl Cc {
     }
 
     fn keep(&self, new: &Path, goal: &Path) -> Result<(), Diag> {
-        match fs::rename(new, goal) {
+        let rename = || match fs::rename(new, goal) {
+            // It is not going to be let go of.
+            Err(_) if cfg!(windows) && goal.exists() => Ok(false),
+            done => done.map(|()| true),
+        };
+        match Host::here().patiently(rename) {
             // Somebody else was faster, with the same content.
-            Err(_) if goal.is_dir() => fs::remove_dir_all(new).map_err(|e| failed(new, e)),
+            Ok(true) => Ok(()),
+            Err(_) | Ok(false) if goal.is_dir() => fs::remove_dir_all(new).map_err(|e| failed(new, e)),
             // Windows does not let go of a program that runs, and of nothing that somebody reads.
-            Err(_) if cfg!(windows) && goal.is_file() => fs::remove_file(new).map_err(|e| failed(new, e)),
-            r => r.map_err(|e| given_up(new, goal, e)),
+            Ok(false) => fs::remove_file(new).map_err(|e| failed(new, e)),
+            Err(e) => Err(given_up(new, goal, e)),
         }
     }
 }
@@ -535,7 +542,9 @@ fn given_up(new: &Path, goal: &Path, e: io::Error) -> Diag {
 }
 
 fn failed(path: &Path, e: io::Error) -> Diag {
-    Diag::error("T001", format!("{}: {e}", path.display()))
+    let help = taken_help(&e, path);
+    let d = Diag::error("T001", format!("{}: {e}", path.display()));
+    help.into_iter().fold(d, Diag::help)
 }
 
 /// Whether something lies below `at` in `dir` that is none of these files. A header nobody

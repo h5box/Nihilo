@@ -2,10 +2,14 @@
 //! docs/FAB.md under "Cost".
 
 use crate::assembly::{designators, kinds};
+use crate::bodies::{Bodies, OwnSolid};
 use crate::gerber::number;
 use crate::order::{Both, Order, Service, both, colour_zh, finish};
-use crate::purchase::{parts, screws};
+use crate::purchase::{door_screws, magnets, parts, screws};
 use nihilo_ir::*;
+
+/// Names the item that tells what is not in the sum, because nobody has to buy it.
+pub const OWNED: &str = "parts that are there already";
 
 /// The day of every price in this file.
 pub const AS_OF: &str = "2026-12-23";
@@ -21,16 +25,16 @@ pub struct Charge {
     pub as_of: Option<&'static str>,
 }
 
-/// `plastic_cm3`: volume of the printed parts of one device.
-pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport {
+pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport {
     let order = Order::new(d, l, devices);
     let each = f64::from(order.devices);
-    let mut charges = work(&order, plastic_cm3);
-    for s in screws(d, order.devices, None) {
+    let mut charges = work(&order, bodies);
+    let doors = door_screws(d, order.devices, None).into_iter().map(|s| ("screws of the doors", s));
+    for (what, s) in screws(d, order.devices, None).into_iter().map(|s| ("screws", s)).chain(doors) {
         let (count, mpn, buy, usd) = (s.count, &s.source.mpn, s.buy, number(s.unit_usd.unwrap_or_default()));
         let basis =
             both(format!("{count} x {mpn} a device, {buy} pieces at {usd}"), format!("每台 {count} 个 {mpn}，共买 {buy} 个，每个 {usd}"));
-        charges.push(Charge { what: "screws", usd: s.usd.unwrap_or_default(), basis, as_of: None });
+        charges.push(Charge { what, usd: s.usd.unwrap_or_default(), basis, as_of: None });
     }
     let item = |what: &str, usd: f64, basis: Both| CostItem { what: what.into(), usd, basis: basis.en, basis_zh: basis.zh };
     let dated = |day: &str| both(format!("; prices of {day}"), format!("；{day} 的价格"));
@@ -41,10 +45,23 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
     let lines: Vec<BomLine> = parts(&order).into_iter().map(|p| p.line).collect();
     let parts_usd = lines.iter().filter_map(|b| b.usd).sum::<f64>() / each;
     let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
+    let magnets: Vec<String> = magnets(d, order.devices).iter().map(|b| format!("{} x magnet {}", b.count, b.source.mpn)).collect();
+    let unknown: Vec<&str> = unknown.into_iter().chain(magnets.iter().map(String::as_str)).collect();
     if !unknown.is_empty() {
         let names = unknown.join(", ");
         let basis = both(format!("the sum lacks these, because no price is known: {names}"), format!("查不到价格，没有算进总价：{names}"));
         extras.push(item("parts without a price", 0.0, basis));
+    }
+    let owned: Vec<&BomLine> = lines.iter().filter(|b| b.source.owned).collect();
+    if !owned.is_empty() {
+        let names = owned.iter().flat_map(|b| &b.refdes).map(String::as_str).collect::<Vec<_>>().join(", ");
+        let worth: Option<f64> = owned.iter().map(|b| b.unit_usd.map(|u| u * f64::from(b.count))).sum();
+        let (en, zh) = match worth {
+            Some(usd) => (format!("worth {usd:.2} USD a device"), format!("每台值 {usd:.2} USD")),
+            None => ("of unknown worth".into(), "不知道值多少".into()),
+        };
+        let basis = both(format!("not in the sum, {en}: {names}"), format!("没有算进总价，{zh}：{names}"));
+        extras.push(item(OWNED, 0.0, basis));
     }
     let total_usd = parts_usd + extras.iter().map(|x| x.usd).sum::<f64>();
     let dates = lines.iter().filter(|b| b.usd.is_some()).filter_map(|b| b.source.as_of.clone());
@@ -53,9 +70,10 @@ pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostRepor
 }
 
 /// Everything but parts and screws: what the factory asks, and the printed plastic.
-pub fn work(o: &Order, plastic_cm3: f64) -> Vec<Charge> {
+pub fn work(o: &Order, bodies: &Bodies) -> Vec<Charge> {
     let mut out = charges(o);
-    out.extend(plastic(o.d, plastic_cm3, o.devices));
+    out.extend(plastic(o.d, bodies.case_cm3, o.devices));
+    out.extend(solids(&bodies.solids, o.devices));
     out
 }
 
@@ -316,6 +334,33 @@ fn between(known: [f64; 4], n: f64) -> f64 {
     }
     let t = (n - QUOTED[i - 1]) / (QUOTED[i] - QUOTED[i - 1]);
     known[i - 1] + t * (known[i] - known[i - 1])
+}
+
+/// The material of printed solids, one position for each plastic, and what no price is known for.
+fn solids(all: &[OwnSolid], devices: u32) -> Vec<Charge> {
+    let name = |b: &OwnSolid| if b.count == 1 { b.name.clone() } else { format!("{} x {}", b.count, b.name) };
+    let priced = |b: &OwnSolid| if b.printed { Plastic::named(&b.material) } else { None };
+    let mut out = Vec::new();
+    for Plastic { name: plastic, density, usd_per_kg, .. } in PLASTICS {
+        let of: Vec<&OwnSolid> = all.iter().filter(|b| priced(b).is_some_and(|p| p.name == plastic)).collect();
+        if of.is_empty() {
+            continue;
+        }
+        let cm3: f64 = of.iter().map(|b| f64::from(b.count) * b.cm3).sum();
+        let (grams, names) = (cm3 * density, of.iter().map(|b| name(b)).collect::<Vec<_>>().join(", "));
+        let basis = both(
+            format!("{names}: {cm3:.1} cm3 of {plastic}, printed solid: {grams:.0} g a device at {usd_per_kg} per kg, without the work"),
+            format!("{names}：{cm3:.1} cm3 的 {plastic}，按实心算：每台 {grams:.0} g，每公斤 {usd_per_kg}，不含打印的人工"),
+        );
+        out.push(Charge { what: "printed solids", usd: f64::from(devices) * grams * usd_per_kg / 1e3, basis, as_of: None });
+    }
+    let others: Vec<String> = all.iter().filter(|b| priced(b).is_none()).map(|b| format!("{} ({})", name(b), b.how)).collect();
+    if !others.is_empty() {
+        let names = others.join(", ");
+        let basis = both(format!("the sum lacks these, because no price is known: {names}"), format!("查不到价格，没有算进总价：{names}"));
+        out.push(Charge { what: "solids without a price", usd: 0.0, basis, as_of: None });
+    }
+    out
 }
 
 fn plastic(d: &Design, cm3: f64, devices: u32) -> Option<Charge> {

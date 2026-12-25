@@ -3,6 +3,7 @@
  *
  * Not in here: the slopes of the currents (0.1 to 1 us), the turn-off when the chip is too hot (the check of the
  * ratings tells of that). */
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 enum { HIGH_SIDE, LOW_SIDE };
@@ -15,7 +16,10 @@ enum { HIGH_SIDE, LOW_SIDE };
 typedef struct l298 {
     bool powered, told, wanted[8], is[8];
     nh_time due[8], watched;
+    ignored ignored[2];
 } l298;
+
+static const char *const WHY[2][2] = {{0, "Enable_A is low"}, {0, "Enable_B is low"}};
 
 static const int OUTPUT[4] = {PIN_OUT_1, PIN_OUT_2, PIN_OUT_3, PIN_OUT_4};
 static const int INPUT[4] = {PIN_INPUT_1, PIN_INPUT_2, PIN_INPUT_3, PIN_INPUT_4};
@@ -68,6 +72,11 @@ static void go_on(nh_part *p, l298 *s) {
         look_for_diodes(p, s);
         if (next > nh_now(p) + LOOK)
             next = nh_now(p) + LOOK;
+    }
+    for (int i = 0; i < 2; i++) {
+        bool asks = nh_level(p, INPUT[2 * i]) != nh_level(p, INPUT[2 * i + 1]);
+        nh_time told = ignored_ask(p, &s->ignored[i], asks, !nh_level(p, ENABLE[i]), WHY[i]);
+        next = told < next ? told : next;
     }
     nh_wake_at(p, next);
 }

@@ -73,7 +73,8 @@ Corners are rounded by at most 1 mA; `io` is below 1 µA at `vout ≥ target`. T
 loop itself is ideal: no load-step undershoot beyond `out_ohms`, no thermal
 shutdown.
 
-**switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`.
+**switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`. With `limit` above 0, as a load switch has it, no more than that
+flows in either direction, and what is over stays as a voltage across it. The corner is not rounded.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 
@@ -330,7 +331,11 @@ way, so that no two points can send it to each other for ever. What is inside a 
 capacitance depends on its voltage stops at 0 before it goes to the other side: from there the
 arc tangent leads to the solution from one side, from far away it leads further away. A step that
 does not converge in 40 iterations is halved. If it still fails at 1 ps the run stops with
-a diagnostic that names the net. Results are never silently wrong.
+a diagnostic that names the nets and the parts whose currents do not settle.
+
+What is known of a result: a step is as exact as the tolerance of the fidelity, a net at rest to 10 µV,
+and one that a pin with `resolution` reads to a tenth of that, or S025 says that it is not. A pin that reads finer than
+10 µV and does not say so gets what is known of its net, and nobody is told.
 
 A cluster whose voltages would change by less than 10 µV in the next second is
 settled and costs nothing until something disturbs it.

@@ -272,7 +272,7 @@ static void save(void) {
     node.save = false;
 }
 
-/* On: running. Two short flashes a second: a fault. One: off. */
+/* On: running. Two short flashes a second: a fault. One: off. Ten: something did not start. */
 static void light(uint32_t ms) {
     uint32_t at = ms % 1000;
     joint_state s = the_joint.state;
@@ -316,8 +316,8 @@ int main(void) {
     }
     if (wrong) {
         /* Pins or clocks that this chip does not have: a board that was never right. */
-        hal_pin_write(BOARD_LED, true);
         for (;;) {
+            hal_pin_write(BOARD_LED, hal_millis() % 100 < 50);
             hal_idle();
         }
     }

@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "L298P: two full bridges of the old kind for 2 A each, with bipolar transistors and no diodes"
+use model/ignored
 
 // After ST's data sheet L298 of January 2000, for the case PowerSO20.
 

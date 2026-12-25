@@ -31,6 +31,9 @@
  * behind `supply amplifier COMP GND` with the ohms of the amplifier. What the voltage there asks for
  * is the peak in the coil, and `gain` and `lag` have no meaning.
  *
+ * CONVERTER_SHARES is for a chip that has more in it than a converter: its model asks to be woken itself, no later
+ * than at `due`, and then calls converter_wake() if converter_due().
+ *
  * CONVERTER_SS is the pin whose capacitor sets the soft start in place of `rise`: `load slow VIN SS`
  * charges it and `resistor slow_drain SS GND` empties it. FB follows CONVERTER_SS_SHARE of the voltage there, all of
  * it if nothing is said. */
@@ -129,6 +132,9 @@ typedef struct converter_state {
     nh_time ended;       /* and when that was */
     nh_time rest;        /* since then both switches have been open */
     double ratio;        /* volts at the other end of the coil for each at FB */
+#ifdef CONVERTER_SHARES
+    nh_time due; /* the next call of converter_wake() */
+#endif
 } converter_state;
 
 static inline double converter_between(double x, double low, double high) {
@@ -155,10 +161,20 @@ static inline nh_time converter_period(const converter_numbers *k) {
     return whole + ((double)whole < ticks);
 }
 
+static inline void converter_later(nh_part *p, converter_state *s, nh_time at) {
+#ifdef CONVERTER_SHARES
+    (void)p;
+    s->due = at;
+#else
+    (void)s;
+    nh_wake_at(p, at);
+#endif
+}
+
 /* Just before a period begins, so that what is set now counts for all of it. */
-static inline void converter_next(nh_part *p, const converter_numbers *k) {
+static inline void converter_next(nh_part *p, const converter_numbers *k, converter_state *s) {
     nh_time period = converter_period(k), early = period / 256, n = (nh_now(p) + early) / period + (nh_time)k->every;
-    nh_wake_at(p, n * period - early);
+    converter_later(p, s, n * period - early);
 }
 
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
@@ -317,7 +333,7 @@ static inline void converter_begin(nh_part *p, const converter_numbers *k, conve
 #ifdef CONVERTER_SS
     nh_tune(p, ELEM_SLOW_DRAIN_OHMS, 1e9);
 #endif
-    converter_next(p, k);
+    converter_next(p, k, s);
 }
 
 static inline void converter_stop(nh_part *p, const converter_numbers *k, converter_state *s) {
@@ -333,7 +349,7 @@ static inline void converter_stop(nh_part *p, const converter_numbers *k, conver
     nh_tune(p, ELEM_AMPLIFIER_OHMS, k->amplifier_ohms);
     s->pushed = s->held = 0;
 #endif
-    nh_wake_at(p, NH_NEVER);
+    converter_later(p, s, NH_NEVER);
 }
 
 static inline double converter_seconds(nh_time from, nh_time to) {
@@ -607,14 +623,14 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
             converter_amplify(p, k, s, converter_aim(p, k, s) - nh_volts(p, CONVERTER_FB));
 #endif
         if (!s->switches || s->phase != CONVERTER_RUNS) {
-            converter_next(p, k);
+            converter_next(p, k, s);
             return;
         }
         s->seen = nh_amps(p, ELEMENT_SENSE);
         double rest = s->share / k->hertz / 2, across = nh_volts(p, PIN_VIN) - s->ratio * nh_volts(p, CONVERTER_FB);
         s->peak = s->seen + (across > 0 ? across * rest / s->henries : 0);
         s->ended = now + (nh_time)(rest * (double)NH_S);
-        converter_next(p, k);
+        converter_next(p, k, s);
         return;
     }
     if (s->phase == CONVERTER_RESTS && converter_seconds(s->since, now) >= k->rest) {
@@ -624,7 +640,7 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         s->integral = s->back = 0;
     }
     if (s->phase == CONVERTER_RESTS) {
-        nh_wake_at(p, s->since + (nh_time)(k->rest * (double)NH_S));
+        converter_later(p, s, s->since + (nh_time)(k->rest * (double)NH_S));
         return;
     }
     double in = nh_volts(p, PIN_VIN), back = nh_volts(p, CONVERTER_FB), aim = converter_aim(p, k, s);
@@ -648,12 +664,13 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         nh_time period = converter_period(k);
         s->half = true;
         /* The gaps push the pulse out of the middle of the period. */
-        nh_wake_at(p, (now + period / 256) / period * period +
-                          (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
+        converter_later(p, s,
+                        (now + period / 256) / period * period +
+                            (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
     } else if (s->phase != CONVERTER_RESTS)
-        converter_next(p, k);
+        converter_next(p, k, s);
     else
-        nh_wake_at(p, s->since + (nh_time)(k->rest * (double)NH_S));
+        converter_later(p, s, s->since + (nh_time)(k->rest * (double)NH_S));
 }
 
 static inline void converter_power(nh_part *p, const converter_numbers *k, converter_state *s, bool on) {
@@ -674,5 +691,24 @@ static inline void converter_edge(nh_part *p, const converter_numbers *k, conver
     else
         converter_stop(p, k, s);
 }
+
+#ifdef CONVERTER_SHARES
+/* How often a converter that is wanted and has no supply looks whether that has come. */
+#define CONVERTER_LOOK (100 * NH_US)
+
+/* Begins and ends with the supply, of which it needs `volts`, and with CONVERTER_EN. True if converter_wake() is due.
+ */
+static inline bool converter_due(nh_part *p, const converter_numbers *k, converter_state *s, double volts) {
+    bool asked = nh_level(p, CONVERTER_EN) == CONVERTER_EN_LEVEL, runs = asked && nh_volts(p, PIN_VIN) > volts;
+    if (runs && s->phase == CONVERTER_OFF) {
+        converter_begin(p, k, s);
+    } else if (!runs) {
+        if (s->phase != CONVERTER_OFF)
+            converter_stop(p, k, s);
+        s->due = asked ? nh_now(p) + CONVERTER_LOOK : NH_NEVER;
+    }
+    return runs && s->due <= nh_now(p);
+}
+#endif
 
 #endif

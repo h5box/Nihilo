@@ -1,0 +1,18 @@
+# Shenzhen Ai-Thinker, Ra-01SH Specification V1.1, 18 August 2020, pages 11 and 12
+pad,name,kind
+1,ANT,analog
+2,GND,ground
+3,3V3,power-in
+4,RESET,input
+5,TXEN,analog
+6,DIO1,output
+7,DIO2,output
+8,DIO3,output
+9,GND,ground
+10,BUSY,output
+11,RXEN,no-connect
+12,SCK,input
+13,MISO,output
+14,MOSI,input
+15,NSS,input
+16,GND,ground

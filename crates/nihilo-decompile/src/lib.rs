@@ -1,11 +1,14 @@
 //! From factory files back to a source.
+#![deny(clippy::disallowed_methods)]
 
 mod board;
 mod drills;
+mod edges;
 pub mod excellon;
 mod firmware;
 mod geometry;
 pub mod gerber;
+mod inner;
 mod intake;
 mod lands;
 mod layers;

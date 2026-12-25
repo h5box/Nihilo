@@ -1,0 +1,19 @@
+# BQ24650, SLUSA75B, pages 4 and 5. EP is the thermal pad.
+pad,name,kind
+1,VCC,power-in
+2,MPPSET,analog
+3,STAT1,open-drain
+4,TS,analog
+5,STAT2,open-drain
+6,VREF,power-out
+7,TERM_EN,input
+8,VFB,analog
+9,SRN,analog
+10,SRP,analog
+11,GND,ground
+12,REGN,power-out
+13,LODRV,passive
+14,PH,passive
+15,HIDRV,passive
+16,BTST,passive
+EP,GND,ground

@@ -7,6 +7,7 @@ use super::raster::Raster;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
 use crate::layout::demands::takes;
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -157,7 +158,7 @@ struct Map {
 
 impl Map {
     fn new(s: &Scene, net: NetId, width: f64, vias: usize, others: &[Room]) -> Map {
-        let (b, r) = (s.board, &s.board.rules);
+        let b = s.board;
         let step = STEP_MM.max((b.width_mm * b.height_mm / MOST_PLACES).sqrt());
         let count = |mm: f64| (mm / step).floor() as usize + 1;
         let (nx, ny, most) = (count(b.width_mm), count(b.height_mm), width / 2.0);
@@ -178,7 +179,9 @@ impl Map {
             }
         }
         for p in s.pads.iter().filter(|p| p.net != Some(net)) {
-            m.keep(&p.shape, p.on, r.clearance_mm);
+            for layer in layers.into_iter().filter(|c| p.on.has(c.index())) {
+                m.keep(&p.shape, Sheets::one(layer), s.apart.between(p.net, Some(net), layer.index()));
+            }
         }
         for h in s.holes.iter().filter(|h| !h.plated || h.net != Some(net)) {
             m.keep(&h.shape, Sheets::ALL, h.keep.unwrap_or(0.0));
@@ -186,8 +189,10 @@ impl Map {
         for k in s.closed.iter().filter(|k| k.pour) {
             m.keep(&k.area, k.on, CLEAR_OF_KEEPOUT);
         }
-        for (layer, shape) in others.iter().flat_map(|o| &o.areas) {
-            m.keep(shape, Sheets::one(*layer), r.clearance_mm);
+        for o in others {
+            for (layer, shape) in &o.areas {
+                m.keep(shape, Sheets::one(*layer), s.apart.between(Some(o.net), Some(net), layer.index()));
+            }
         }
         m
     }
@@ -402,13 +407,13 @@ impl Map {
                 if (0..nx).contains(&i) && (0..self.ny as isize).contains(&j) {
                     let q = (k / side) * side + (j * nx + i) as usize;
                     let length = self.step * f64::from((dx * dx + dy * dy) as i32).sqrt();
-                    offer(q, length / half(q).min(half(k)).powi(2));
+                    offer(q, length / half(q).min(half(k)).powi_(2));
                 }
             }
             let q = (k + side) % (2 * side);
             // Where there is room for a few vias only, each of them carries more.
             let crowd = (self.bundle / self.half[q].min(self.half[k]).max(least)).max(1.0);
-            offer(q, THROUGH_MM / self.most.powi(2) * crowd.powi(4));
+            offer(q, THROUGH_MM / self.most.powi_(2) * crowd.powi_(4));
         }
         None
     }

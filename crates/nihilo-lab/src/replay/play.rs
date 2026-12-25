@@ -21,11 +21,11 @@ const PRINTS: f64 = 20.0;
 const OFF: [f64; 4] = [0.5, 2.0, 8.0, 32.0];
 /// When nothing at all has come after so long, it is asked again.
 const PATIENCE: f64 = 1.0;
-/// A changed device may take so many times the work of the sound one, and as much more at once. One that swings
-/// faster than that is given up; the report has their number.
-const PATIENT: f64 = 10.0;
-/// Work for which nobody would be impatient: ten times that is half a second of a processor.
-const LITTLE: f64 = 4e6;
+/// A changed device may take so many times the work of the sound one, and as much more at once as that needs for
+/// the whole script or for a second of it. One that swings faster is given up; the report has their number.
+const PATIENT: f64 = 4.0;
+/// Work for which nobody would be impatient: four times that is half a second of a processor.
+const LITTLE: f64 = 1e7;
 /// Moments that are closer than this are the same, seconds; and how often the inputs are moved
 /// to get there.
 const CLOSE: f64 = 0.5e-3;
@@ -41,6 +41,13 @@ struct Cue {
     noticed: f64,
     at: f64,
     act: Move,
+}
+
+#[derive(Clone, Copy, Debug)]
+struct Pace {
+    work: f64,
+    /// Seconds that it took to print its box.
+    prints: f64,
 }
 
 /// All that a record says about the world.
@@ -227,7 +234,7 @@ pub struct Stage<'a> {
     record: &'a Record,
     cancel: &'a AtomicBool,
     /// Of the undisturbed device, once it is known; see [`Session::pace`].
-    pace: OnceLock<f64>,
+    pace: OnceLock<Pace>,
 }
 
 impl<'a> Stage<'a> {
@@ -292,9 +299,12 @@ impl<'a> Stage<'a> {
     fn play_and_ask(&self, script: &Script, changes: &[Move], until: f64, wait: f64) -> Result<Found, Diag> {
         let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
         let mut s = Session::start(self.image, self.d, &options)?;
+        let mut prints = PRINTS;
         if let (Some(pace), false) = (self.pace.get(), changes.is_empty()) {
-            let work = PATIENT * pace.max(LITTLE);
-            s.allow(work, work)?;
+            let at_once = PATIENT * (pace.work * script.end.min(1.0)).max(LITTLE);
+            s.allow(at_once, PATIENT * pace.work.max(LITTLE))?;
+            // Long enough to be asked twice.
+            prints = PATIENT * pace.prints + PATIENCE;
         }
         for m in script.start.iter().chain(changes) {
             act(&mut s, m)?;
@@ -308,7 +318,7 @@ impl<'a> Stage<'a> {
             act(&mut s, &c.act)?;
         }
         let last_words = script.cues.iter().rev().map(|c| &c.act).find(|m| matches!(m, Move::Send(..)));
-        let ask = script.ask.as_ref().or(last_words).ok_or_else(|| self.silent(&[]))?;
+        let ask = script.ask.as_ref().or(last_words).ok_or_else(|| self.silent(&[], PRINTS))?;
         if !whole || script.ask.is_some() {
             // Where it starts again, the moment before still belongs to the last start.
             let last = script.starts.iter().rev().find(|s| s.0 < until).unwrap_or(&script.starts[0]);
@@ -318,7 +328,7 @@ impl<'a> Stage<'a> {
         }
         let (first, mut asked) = (s.now(), s.now());
         let mut texts: Vec<(PartId, Vec<u8>)> = Vec::new();
-        while s.now() < first + PRINTS {
+        while s.now() < first + prints {
             // It may have been off, and then nobody has heard the question.
             if texts.is_empty() && s.now() > asked + PATIENCE {
                 act(&mut s, ask)?;
@@ -340,7 +350,7 @@ impl<'a> Stage<'a> {
                 let text = String::from_utf8_lossy(text);
                 if Record::is_whole(&text) {
                     if changes.is_empty() {
-                        let pace = s.pace()?;
+                        let pace = Pace { work: s.pace()?, prints: s.now() - first };
                         self.pace.get_or_init(|| pace);
                     }
                     let record = Record::read(&text)?;
@@ -349,7 +359,7 @@ impl<'a> Stage<'a> {
                 }
             }
         }
-        Err(self.silent(texts.first().map_or(&[], |t| &t.1)))
+        Err(self.silent(texts.first().map_or(&[], |t| &t.1), prints))
     }
 
     fn go(&self, s: &mut Session, to: f64) -> Result<(), Diag> {
@@ -362,13 +372,17 @@ impl<'a> Stage<'a> {
         Ok(())
     }
 
-    fn silent(&self, said: &[u8]) -> Diag {
+    fn silent(&self, said: &[u8], waited: f64) -> Diag {
         let said = String::from_utf8_lossy(said);
         let last: String = said.trim_end().chars().rev().take(80).collect::<Vec<_>>().into_iter().rev().collect();
         let said = if last.is_empty() { "nothing".to_string() } else { format!("\u{2026}{last:?}") };
         Diag::error(
             "H024",
-            format!("the simulated device does not print its black box within {PRINTS} s of `{}`; it says {said}", self.record.ask),
+            format!(
+                "the simulated device does not print its black box within {} s of `{}`; it says {said}",
+                (waited * 1e3).round() / 1e3,
+                self.record.ask
+            ),
         )
         .help(
             "the third argument of box_print() is the line at which this firmware prints the box; let a scenario send it and expect `@end`",

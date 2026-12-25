@@ -2,11 +2,13 @@
 
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
+use std::io::Error;
 use std::path::PathBuf;
 use std::process::{Command, Stdio};
 
 /// Whatever goes wrong is its exit code. The numbers are those of C11, or follow from it.
 const PROGRAM: &str = r#"
+#include <assert.h>
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -34,6 +36,8 @@ static __attribute__((noinline)) int deep(volatile int n) {
 }
 
 int main(int count, char **names) {
+    static_assert(sizeof(int) == 4, "C11 7.2 has this in assert.h");
+    assert(count >= 0);
     (void)names;
     volatile uint64_t big = 0x123456789abcdefu, small = (uint64_t)(count > 0 ? 1000003 : 0);
     unsigned __int128 wide = (unsigned __int128)big * 0xfedcba987654321u;
@@ -102,6 +106,25 @@ fn a_program_for_this_computer() {
     let out = Command::new(&exe).output().unwrap();
     assert_eq!((out.status.code(), &*String::from_utf8_lossy(&out.stderr).replace('\r', "")), (Some(0), "said\n"));
     std::fs::remove_dir_all(exe.parent().unwrap()).unwrap();
+}
+
+/// Windows says 5 or 32 while a scanner looks at a new file; that passes, or somebody has to hear of it.
+#[test]
+fn what_a_scanner_holds() {
+    let tries = |host: Host, code: i32, held: u32| {
+        let mut count = 0;
+        let done = host.patiently(|| {
+            count += 1;
+            if count > held { Ok(()) } else { Err(Error::from_raw_os_error(code)) }
+        });
+        (done.map_err(|e| e.raw_os_error().unwrap()), count)
+    };
+    assert_eq!(tries(Host::Windows, 5, 3), (Ok(()), 4));
+    assert_eq!(tries(Host::Windows, 32, 1), (Ok(()), 2));
+    assert_eq!(tries(Host::Windows, 5, 1000), (Err(5), 8));
+    // A file that is not there does not come by waiting, and other systems mean what they say.
+    assert_eq!(tries(Host::Windows, 2, 1), (Err(2), 1));
+    assert_eq!(tries(Host::Linux, 5, 1), (Err(5), 1));
 }
 
 /// Until its input ends.
