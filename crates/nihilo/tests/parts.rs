@@ -154,7 +154,7 @@ part Unmodelled {
     brief "A controller of which only the pins are known"
     pin 1 VDD power-in operating 2V..3.6V absolute -0.3V..4V
     pin 2 GND ground
-    pin 3 PA0 bidir
+    pin 3 PA0 bidir vih 2V vil 0.8V
     source { maker "Nobody"; mpn "UNMODELLED"; price 1USD; as-of "2026-12-25" }
     footprint "SOT-23" {
         pad 1 rect 0.6mm x 1mm at -0.95mm 1.1mm

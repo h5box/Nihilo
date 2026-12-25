@@ -1157,7 +1157,8 @@ On that board the gates of the upper transistors, up to 36 V, come within 0.15 m
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
 does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware. In a trial with `nihilo faults`, which
 is still to come, the three gates between the line and the gate driver and the resistors at the line were broken in every way it knows:
-the motor let go within 10 ms each time. When the firmware still read the line behind those gates nine of these faults kept it running. The
+the motor let go within 10 ms each time. When the firmware still read the line behind those gates nine of these faults kept it running.
+After that trial the resistors at the line were given other values. The
 gate driver, the transistors and the controller have not been broken that way.
 
 `firmware/motion` plans in joints, not in space: a tool that has to follow a straight line needs points on
