@@ -71,7 +71,7 @@ part Drv8301 {
     // The supply of whoever listens to SDO.
     pin 49 VDD_SPI power-in operating 3V..5.5V absolute -0.3V..7V
     pin 50 51 PH power-out absolute -0.6V..65V
-    pin 52 BST_BK passive absolute -0.3V..73V
+    pin 52 BST_BK passive absolute -0.3V..73V supply PH over-supply 8V
     pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
     // Open: the converter runs. It does not bear the supply.
     pin 55 EN_BUCK input vih 1.36V vil 1.11V pull 1Mohm absolute -0.3V..5V
@@ -190,7 +190,7 @@ part Drv8302 {
     pin 5 nOCTW open-drain cell report
     pin 6 nFAULT open-drain cell report
     // To ground: 50 ns of dead time, and 3 ns more for each kiloohm, up to 150.
-    pin 7 DTC analog required
+    pin 7 DTC analog max 1mA required
     // Low: six inputs. High: INH_A, INH_B and INH_C alone.
     pin 8 M_PWM input cell logic
     // Low: a transistor with too much current is off until its next pulse. High: its phase stops until a reset.
@@ -243,7 +243,7 @@ part Drv8302 {
     // 1 megohm or 100 nF to ground.
     pin 49 BIAS analog required
     pin 50 51 PH power-out absolute -0.6V..65V
-    pin 52 BST_BK passive absolute -0.3V..73V
+    pin 52 BST_BK passive absolute -0.3V..73V supply PH over-supply 8V
     pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
     // Open: the converter runs. It does not bear the supply.
     pin 55 EN_BUCK input vih 1.36V vil 1.11V pull 1Mohm absolute -0.3V..5V

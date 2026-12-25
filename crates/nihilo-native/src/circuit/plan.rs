@@ -1363,7 +1363,8 @@ impl<'d> Plan<'d> {
                 if e.measured {
                     kinds.insert(MeterKind::Volts(e.part));
                 }
-                if matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos) && self.design.def(e.part).ratings.gate_volts.is_some() {
+                let steered = matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos | ElementKind::Npn | ElementKind::Pnp);
+                if steered && self.design.def(e.part).ratings.gate_volts.is_some() {
                     kinds.insert(MeterKind::Gate(number));
                 }
                 if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
