@@ -2,7 +2,7 @@
 
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
 use crate::project::{MachineProject, Project};
-use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, wrong};
+use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
@@ -54,7 +54,8 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     if diags.has_errors() {
         return CompiledMachine { machine: None, diags, sources, devices, bodies: None };
     }
-    let (mut machine, mut scenarios, mut packages, mut own, mut beginnings) = (None, Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let (mut machine, mut scenarios, mut beginnings) = (None, Vec::new(), Vec::new());
+    let (mut packages, mut own) = (Vec::new(), Vec::new());
     let mut shelf: Option<Result<Project, Diags>> = None;
     for s in stmts {
         let StmtKind::Node(n) = s.kind else {
@@ -88,7 +89,8 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         bodies(shelf.unwrap_or_else(|| project.packages()), &file, &packages, own, &mut sources, &mut diags)
     };
     let broken = devices.iter().any(|u: &Used| u.compiled.design.is_none());
-    let scenarios = with_beginnings(scenarios, beginnings, &mut diags);
+    let mut scenarios = with_beginnings(scenarios, beginnings, &mut diags);
+    with_files(&mut scenarios, &|file| project.bytes(file), &mut diags);
     let machine = match machine {
         None => {
             diags.push(Diag::error("E022", format!("{file} has no `machine {{ .. }}` block")));
@@ -1025,7 +1027,12 @@ impl Builder<'_> {
                 "cuts" => {
                     let unit = self.of_unit(&mut a, "a net of a unit, such as power/VSERVO")?;
                     let net = find_net(self.m.design(unit), a.next("a net")?)?;
-                    cuts.push(Cut { unit, net, range: a.range(Measure::Volt)? });
+                    let mut range = a.range(Measure::Volt)?;
+                    // `..1V` allows as much below ground as above.
+                    if range.min == f64::NEG_INFINITY && range.max >= 0.0 {
+                        range.min = -range.max;
+                    }
+                    cuts.push(Cut { unit, net, range });
                 }
                 "within" => within = Some(a.positive(Measure::Second)?),
                 _ => return Ok(false),
@@ -1213,7 +1220,7 @@ impl Builder<'_> {
                 let celsius = a.quantity(Measure::Celsius)?;
                 MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
             }
-            "set" | "pulse" | "press" | "send" | "hang" => {
+            "set" | "pulse" | "press" | "send" | "fill" | "hang" => {
                 let arg = a.next("a part of a unit")?;
                 let e = wrong(arg, "a part of a unit");
                 return Err(e.help(format!("the unit comes first: `{} hub/..`", n.head.text)));
@@ -1341,7 +1348,7 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "hang"];
+const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 33k beside the contact leave 2 V at EN/UVLO of the fuse, which is on from 1.2 V

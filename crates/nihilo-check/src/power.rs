@@ -131,6 +131,26 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// A supply of the world that says what it gives, on a net that is declared as something else: every other rule believes the net.
+pub fn sources(f: &Facts, out: &mut Diags) {
+    // A brick is built for its voltage within 5 %, and nets are named for it.
+    const NEAR: f64 = 0.1;
+    for (id, p) in f.d.parts.iter().enumerate().filter(|(id, _)| f.d.def(*id).class == PartClass::Harness) {
+        let Some(gives) = p.params.get("volts").filter(|q| q.unit == Unit::Volt).map(|q| q.value) else { continue };
+        let outputs = f.d.def(id).pins.iter().zip(&p.pins).filter(|(pin, _)| pin.kind == PinKind::PowerOut);
+        for net in outputs.filter_map(|(_, net)| *net).map(|n| &f.d.nets[n]) {
+            let (Some(far), Some(near)) = (net.most_volts().filter(|v| *v > 0.0), net.volts) else { continue };
+            if gives > far * (1.0 + NEAR) || gives < near * (1.0 - NEAR) {
+                let show = |v| format_si(v, Unit::Volt);
+                let is = if near == far { show(far) } else { Range::new(near, far).show(Unit::Volt) };
+                let text = format!("{} gives {} to {}, which is declared as {is}", f.path(id), show(gives), net.name);
+                let help = "all that hangs on it is checked for what is declared: correct the supply or the net";
+                out.push(f.about(Diag::error("C003", text), id).about(&net.name).help(help));
+            }
+        }
+    }
+}
+
 /// A cable that ends at a contact with nothing behind it: the simulated world is wired to it and the
 /// board is not. A whole interface may bring lines that this device has no use for.
 fn outside_only(f: &Facts, n: &Net, out: &mut Diags) {

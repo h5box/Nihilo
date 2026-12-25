@@ -5,6 +5,8 @@ use passive
 // Texas Instruments SLVSAG6D (TLV702), pages 3 to 5, and SLVSA00 (TLV700), pages 4 to 6. Typical
 // values. Without the P at the end of the name a switched-off regulator leaves its output alone.
 // Left out: that the ground current rises to 370 uA at full load; the shutdown at 165 C.
+// From output to input when the input collapses first: the body diode of the pass transistor, without a limit
+// (SLVSAG6B); TI recommends no more than 5 % of the rated current for good. Its resistance is an estimate.
 
 part Tlv70233 {
     class regulator
@@ -17,7 +19,7 @@ part Tlv70233 {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 35uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 35uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us; diode back OUT IN is 1e-12A rs 0.6ohm
     }
     rating { amps 300mA; watts 0.4W; theta-ja 249.2C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
@@ -51,7 +53,7 @@ part Tlv70033 {
     need decoupling OUT 1uF within 4mm
     // Between 220 and 860 mA, says the maker; 540 mA is the middle, an estimate.
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 31uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 31uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us; diode back OUT IN is 1e-12A rs 0.6ohm
     }
     rating { amps 200mA; watts 0.42W; theta-ja 235.9C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {

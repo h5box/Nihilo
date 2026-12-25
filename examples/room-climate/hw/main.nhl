@@ -4,7 +4,7 @@
 // While the module sends, the sensor gets some 2 K warmer than the room, says `nihilo fab` (P007), and the numbers are not
 // corrected: do it when a finished device has been compared with a good thermometer.
 //
-// Nobody has built it. The network in the simulation is our own, see docs/STATUS.md; the module comes without
+// Nobody has built it. The network in the simulation is our own, see docs/LIMITS.md; the module comes without
 // its firmware, which goes in through the pads `ttx`, `trx` and `tboot` before the board can do anything.
 use mcu/ch32v003
 use power/usb-c-3v3

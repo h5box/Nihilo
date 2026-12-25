@@ -130,6 +130,21 @@ fn the_links_are_the_solids_of_the_package() {
     assert!(arm.join("build/solids/machine.step").is_file());
 }
 
+/// What its page says under "The first time", steps 2 to 4, typed into the hub with one joint as it comes from the factory.
+#[test]
+#[ignore = "takes a quarter of an hour"]
+fn the_first_time_goes_as_the_page_says() {
+    let dir = Dir::new("arm6-first-time");
+    let arm = arm(&dir);
+    let page = include_str!("../../../examples/arm6/README.md");
+    let bench = std::fs::read_to_string(arm.join("bench/hw/main.nhl")).unwrap();
+    for line in ["set 1 14 1", "set 1 4 4009999a", "set 1 1 2", "do 2 5 0", "do 2 2 0", "do 2 3 0", "start 2", "go 0 30 0 0 0 0", "clear"] {
+        assert!(page.contains(&format!("`{line}`")) && bench.contains(&format!("\"{line}\\n\"")), "{line}");
+    }
+    let v = nihilo(&arm.join("bench"), &["sim"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+}
+
 /// Four boards with their firmware, and the arm between them. On the way there and back all six joints and the hand are where
 /// MuJoCo has them; let go by the stop or by a cable the arm falls as fast as there.
 #[test]

@@ -44,7 +44,8 @@ enum {
 #define RXFFIE BIT(31)
 #define CR1_FIXED (PS | PCE | BIT(11) | M0 | OVER8 | 0x03ff0000u | M1 | FIFOEN) /* only while UE = 0 */
 /* CR2 */
-#define CR2_REFUSED 0x00704f69u /* SLVEN, DIS_NSS, LBDL, LBDIE, the clock output, LINEN, ABREN, ABRMOD */
+#define CR2_REFUSED (BIT(0) | BIT(11) | BIT(14) | BIT(20)) /* SLVEN, CLKEN, LINEN, ABREN */
+#define CR2_LIN (BIT(5) | BIT(6))                          /* LBDL, LBDIE: without LINEN they do nothing */
 #define STOP_HALF BIT(12)
 #define STOP_TWO BIT(13)
 #define SWAP BIT(15)
@@ -678,6 +679,10 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             refuse(p, "a serial line that rests at low (TXINV, RXINV in USART_CR2)");
         if ((value & MSBFIRST) && (u->cr1 & PCE))
             refuse(p, "MSBFIRST of a serial port together with parity");
+        if ((value & CR2_LIN) && (n == LPUART || is_basic(n))) {
+            nh_note(p, "LBDL and LBDIE of %s are reserved, for it knows no LIN (" CITE("40.4", "33.4") ")", USART_NAME);
+            value &= ~CR2_LIN;
+        }
         u->cr2 = usart_fixed(p, u, n, "CR2", u->cr2, value, CR2_FIXED | (u->cr1 & RE ? 0xff000000u : 0)) &
                  ~(CR2_REFUSED | STOP_HALF | INVERTED);
         break;

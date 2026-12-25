@@ -3,7 +3,7 @@
 use super::attack::Move;
 use crate::crew::mistrust;
 use nihilo_ir::*;
-use nihilo_native::{Image, Injection, Session, SessionOptions, Snapshot};
+use nihilo_native::{Image, Injection, Moves, RunOptions, Session, SessionOptions, Snapshot, run_while};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering, Ordering::Relaxed};
 
@@ -122,6 +122,14 @@ impl Run<'_> {
 
     pub fn wait(&mut self, seconds: f64) -> Result<(), Diag> {
         self.until(self.s.now() + seconds)
+    }
+
+    /// The whole scenario as `nihilo sim` plays it.
+    pub fn whole(&mut self, d: &Design, sc: &Scenario) -> Result<SimReport, Diag> {
+        let cancel = self.cancel;
+        let still = |_: f64| if cancel.load(Ordering::Relaxed) { Err(Diag::error(INTERRUPTED, "interrupted")) } else { Ok(()) };
+        self.simulated += sc.duration;
+        run_while(self.s, d, sc, &RunOptions::default(), &Moves::default(), &still)
     }
 
     pub fn act(&mut self, m: &Move) -> Result<(), Diag> {

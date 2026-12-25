@@ -1,0 +1,4 @@
+kind = alarm
+net = plate/HEAT
+limit = 1V
+why = 0.5 A for a lamp are little for an adapter of 3 A

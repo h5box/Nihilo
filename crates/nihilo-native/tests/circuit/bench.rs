@@ -172,6 +172,7 @@ impl Bench {
             supply,
             supply_on: on,
             supply_off: off,
+            tunes: Default::default(),
         };
         self.add(path, class, pins, Some(behavior), Vec::new())
     }

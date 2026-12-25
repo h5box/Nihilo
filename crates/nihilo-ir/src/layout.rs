@@ -115,6 +115,9 @@ pub struct Layout {
     pub placements: Vec<Placement>,
     pub tracks: Vec<Track>,
     pub vias: Vec<Via>,
+    /// Bare copper outside, for the contacts of a jig.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub spots: Vec<Spot>,
     pub pours: Vec<Pour>,
     pub texts: Vec<SilkText>,
     /// Connections the router could not make. Empty for a usable layout.
@@ -153,6 +156,16 @@ pub struct Via {
     pub x_mm: f64,
     pub y_mm: f64,
     pub drill_mm: f64,
+    pub diameter_mm: f64,
+}
+
+/// A round piece of copper that no mask covers, and that no part stands on: a jig touches the net there.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Spot {
+    pub net: NetId,
+    pub face: Face,
+    pub x_mm: f64,
+    pub y_mm: f64,
     pub diameter_mm: f64,
 }
 

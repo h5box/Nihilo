@@ -53,7 +53,8 @@ fn copper(d: &Design, l: &Layout, layer: Copper) -> String {
         image.about(".N", piece.net.map(|n| text(&d.nets[n].name)));
         match piece.origin {
             Origin::Track(i) => image.draw(l.tracks[i].from, l.tracks[i].to, l.tracks[i].width_mm, "Conductor"),
-            _ => image.flash(&Blank::of(d, l, piece.origin, &piece.shape, |p, pad| p.has_copper(pad, &d.board, layer)), "ViaPad"),
+            Origin::Spot(_) => image.flash(&Blank::upright(&piece.shape), "TestPad"),
+            _ => image.flash(&Blank::upright(&piece.shape), "ViaPad"),
         }
     }
     // Pads come last, so that nothing else inherits what is said about their pins.

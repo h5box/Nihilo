@@ -894,3 +894,59 @@ fn steps_and_requests() {
     assert!(a == b, "steps and requests differ");
     assert_ne!(a.nodes, run(&empty, false).nodes);
 }
+
+/// Behind the 50 milliohm of the supply 5 V make 2.475 W in 10 ohm and at 20 K/W 49.5 K, 4 V make 1.584 W and 31.7 K.
+#[test]
+fn temperatures() {
+    let source = r#"
+use test/warm, world/bench-supply
+device Stage {
+    net VDD 5V
+    net GND ground
+    VDD -- r: Warm -- GND
+    harness {
+        power: BenchSupply
+        power.P -- VDD
+        power.N -- GND
+        pad: Told
+        pad.P -- VDD
+        pad.N -- GND
+        mute: Told
+        mute.P -- VDD
+        mute.N -- GND
+    }
+}
+scenario stage for 100ms {
+    at 20ms set pad.celsius 80
+    at 30ms set pad.celsius 40
+    at 40ms set power.volts 4V
+    at 70ms ambient 35C
+    at 80ms ambient 10C
+}
+"#;
+    // Heat is what the circuit computes, so it is the real one here.
+    let p = fake::project(source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap();
+    let (r, pad, mute) = (part(&d, "r"), part(&d, "pad"), part(&d, "mute"));
+    let warm = |part, max, from, to| Expectation::Temperature { part, range: Range::new(f64::NEG_INFINITY, max), from, to };
+    judge(
+        &d,
+        &image,
+        0.1,
+        vec![
+            // By its heat, in the warmest air of the scenario: 35 degrees.
+            (warm(r, 84.6, MS, 40.0 * MS), (true, "84.5C", Some(40.0 * MS))),
+            (warm(r, 84.4, MS, 40.0 * MS), (false, "84.5C", Some(40.0 * MS))),
+            (warm(r, 66.8, 50.0 * MS, 0.1), (true, "66.68C", Some(0.1))),
+            // Half of the window at each: the mean.
+            (warm(r, 75.7, 30.0 * MS, 50.0 * MS), (true, "75.59C", Some(50.0 * MS))),
+            // What the model tells, from what it had told before the window on.
+            (warm(pad, 80.0, 25.0 * MS, 0.1), (true, "40C..80C", Some(0.1))),
+            (warm(pad, 79.9, 25.0 * MS, 0.1), (false, "40C..80C", Some(0.1))),
+            (warm(pad, 79.9, 30.0 * MS + PS, 0.1), (true, "40C", Some(0.1))),
+            (warm(pad, 100.0, 0.0, 10.0 * MS), (false, "its model has told no temperature", Some(10.0 * MS))),
+            (warm(mute, 100.0, 0.0, 0.1), (false, "its model has told no temperature", Some(0.1))),
+        ],
+    );
+}

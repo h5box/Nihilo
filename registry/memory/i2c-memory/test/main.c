@@ -45,6 +45,16 @@ static char start(void) {
     return (char)('0' + count % 10);
 }
 
+/* What lies in the memory before the firmware has written anything. */
+static void tell_contents(void) {
+    char word[6] = "";
+    if (!i2c_memory_read(BOARD_BUS, BOARD_STORE_ADDRESS, CHIP, 0, (uint8_t *)word, 5) && (uint8_t)word[0] != 0xff) {
+        hal_uart_puts(BOARD_SERIAL, "it holds ");
+        hal_uart_puts(BOARD_SERIAL, word);
+        hal_uart_puts(BOARD_SERIAL, "\n");
+    }
+}
+
 int main(void) {
     char digit[2] = "";
     hal_init();
@@ -53,6 +63,7 @@ int main(void) {
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
     hal_sleep_ms(2);
+    tell_contents();
     digit[0] = start();
     hal_uart_puts(BOARD_SERIAL, "start ");
     hal_uart_puts(BOARD_SERIAL, digit);

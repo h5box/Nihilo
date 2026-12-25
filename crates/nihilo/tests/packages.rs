@@ -701,9 +701,6 @@ fn pads_run_counter_clockwise() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
-/// Every land pattern alone in the middle of a board that is large enough, through the rules of the
-/// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
-/// with is found here and not by the first who orders it.
 /// Pins with a highest voltage above their supply, and no fixed lowest one in the document: package, part, pins (none for all of
 /// them), and where it does not say so.
 const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
@@ -791,6 +788,9 @@ fn every_capacitor_with_a_plus_says_so() {
     assert!(silent.is_empty(), "{silent:?}");
 }
 
+/// Every land pattern alone in the middle of a board that is large enough, through the rules of the
+/// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
+/// with is found here and not by the first who orders it.
 #[test]
 fn every_land_pattern_can_be_made() {
     let mut project = Project { registry: registry(), ..Project::detached() };

@@ -38,15 +38,19 @@ sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
+sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 
 [packages."diode/schottky"]
 version = "1.0.0"
 sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
 
+[packages."diode/series-pair"]
+version = "1.0.0"
+sha256 = "2657674f90f54576b11d406320b3bc58d49ea1c60cac4a1a1de6dcc6314ec7ed"
+
 [packages."diode/smbj"]
 version = "1.0.0"
-sha256 = "deda73d169af0a18e290be0251b5aa6a3908aa58b021dd7176155a9f4e58e561"
+sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -74,7 +78,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "ac2092cc6da9f8cbc95b8baace3e3a8823ff538a61bc3092712b5866b6922f40"
+sha256 = "bf197942d06690642b5b7148e5a5d7d37682ca4da605fb11ba37f4d4968dc6f2"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -90,7 +94,7 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "1a786cc8bcd831778b7b6c3c6a57641cb65a06403bc5dd4560f22295bff3cb45"
+sha256 = "16f71ddb05880865bca8172a0a96f6ad18657f6852f4da030959141b56e8b24e"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -106,11 +110,11 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "72535a5a00baaea85f6970ffe934c6727aec032f8e92c00a3f99d2a1836cf226"
+sha256 = "be0d652302b51bdd036de33ea17e33df4dc6a90d1bbb9442a9cd8baf4f9f233e"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
+sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -146,7 +150,7 @@ sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "b4d39c5eb48c84113583f09d91cfc672ac1c4dfad8c30b563996c48ebd244f75"
+sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
@@ -177,10 +181,10 @@ version = "1.0.0"
 sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
-"mcu.allowed" = ["PC14"]
 "mcu.chain" = ["PC13"]
 "mcu.computer" = ["PA12", "PA11"]
 "mcu.joints" = ["PB6", "PB5"]
+"mcu.permitted" = ["PC14"]
 "mcu.sense" = ["PB7", "PA15"]
 "mcu.servos" = ["PC1"]
 "mcu.status" = ["PC4"]
