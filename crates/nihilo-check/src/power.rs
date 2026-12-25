@@ -520,8 +520,9 @@ fn doubled(f: &Facts, out: &mut Diags) {
     let delivers = |r: &&PinRef| {
         let def = f.d.def(r.part);
         let host = |p: &PortDef| p.interface == Interface::Usb && p.roles.iter().any(|(role, pin)| role == "vbus" && *pin == r.pin);
-        // What starts at nothing passes on what it gets, or charges the cell that lies on its net.
-        let passes = def.pins[r.pin].operating.is_some_and(|made| made.min <= 0.0);
+        // What starts at nothing passes on what it gets. Where a cell lies it is a charger, and two of them are two sources.
+        let charges = || f.d.parts[r.part].pins[r.pin].is_some_and(|net| f.cell(net).is_some());
+        let passes = def.pins[r.pin].operating.is_some_and(|made| made.min <= 0.0) && !charges();
         let is_source = (def.pins[r.pin].kind == PinKind::PowerOut && !passes)
             || (def.class == PartClass::Connector && def.ports.iter().any(host))
             || f.is_plus(**r);
@@ -533,6 +534,7 @@ fn doubled(f: &Facts, out: &mut Diags) {
         // A diode keeps what is behind it from being fed, and not the one that lies on the net itself.
         if let [only] = Vec::from_iter(&parts).as_slice()
             && let Some((other, through)) = fed_through(f, net, **only)
+            && !is_charged(f, **only, other)
         {
             let computer = if net.pins.iter().any(|r| socket(&r)) { "the computer at " } else { "" };
             let at = f.path(**only);
@@ -551,6 +553,14 @@ fn doubled(f: &Facts, out: &mut Diags) {
         let help = "the stronger one feeds the other; join them through diodes or a switch, or use only one";
         out.push(f.about(Diag::warning("C016", text).help(help), last).about(&net.name));
     }
+}
+
+/// Whether one of the two is a cell and the other its charger, which starts at nothing: a fuse may lie between them.
+fn is_charged(f: &Facts, a: PartId, b: PartId) -> bool {
+    let cell = |id: PartId| f.d.def(id).class == PartClass::Battery;
+    let starts_at_nothing = |p: &PinDef| p.kind == PinKind::PowerOut && p.operating.is_some_and(|made| made.min <= 0.0);
+    let charger = |id: PartId| !cell(id) && f.d.def(id).pins.iter().any(starts_at_nothing);
+    (cell(a) && charger(b)) || (cell(b) && charger(a))
 }
 
 /// Another source whose current a diode, a coil or a small resistor lets into this net, and the

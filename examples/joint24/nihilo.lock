@@ -20,6 +20,10 @@ sha256 = "8b725ab818c71c50058a562e5777bbca0d3a128ece1e0fc81a326c76adb7ea16"
 version = "1.0.0"
 sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
+[packages."diode/bus-clamp"]
+version = "1.0.0"
+sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
+
 [packages."diode/esd5z5v0"]
 version = "1.0.0"
 sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
@@ -58,7 +62,7 @@ sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "a0e5f9b65757260d30a7041728b63e6203a479139fb960c463dddb4a00e6b6c2"
+sha256 = "08810bc603b70efa8db7d2d39aa1144f0b02749ef7a73b4f5477517816e70bad"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -74,7 +78,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "315519e3f5ee43c98886d9faa950f4430cee91b867d1e81daffe3064b282f0aa"
+sha256 = "66d532cf2e548fe4126ae80d046e1c99bb73bff68d49a2ac9fd4ad1c12aeba8c"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -82,7 +86,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "d8f18a545145e9d1bf0ad40cee927572cf79c2542a11b05b4f30ee833b2e1b78"
+sha256 = "4f615019a26201602e0aabb46258ddd6b9a749e73e4d71d85813a8e00d7e9c96"
 
 [packages."model/ignored"]
 version = "1.0.0"
@@ -114,7 +118,7 @@ sha256 = "d201d89bb48ab6578e7b6195df5b7792ef40ee92962c877332185bc32a75afe0"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "325758bfe0ff862a35d5345ad563bd7560f52b92199febb7452ea94fabfb0184"
+sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
 
 [packages."power/tlv702"]
 version = "1.0.0"
@@ -138,7 +142,7 @@ sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
 
 [packages."world/can-node"]
 version = "1.0.0"
-sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
+sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 
 [pins]
 "mcu.amps_u" = ["PA0"]

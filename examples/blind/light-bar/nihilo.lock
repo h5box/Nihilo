@@ -2,7 +2,7 @@
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/m7"]
 version = "1.0.0"
@@ -10,23 +10,23 @@ sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."led/ws2812b"]
 version = "1.0.0"
-sha256 = "6b981233b12e87124bf62e167548a6e1849d407de3db7593a280673e462ba6c5"
+sha256 = "1c38c562187a20afd6fa87c1a629be3aa054ad46a1d8e81553803c481631d210"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "ccd62c5215f2e903d8cec7af761692788d8ae75c2733f255e9fb63d431154441"
+sha256 = "7d82e97b341270a3038bfbb74f4a3ef53954dc09fe9c5a3332fc17e228481aa9"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "ab50af0b67eface916fc96a22315576afe158ba0d336fe7671df20c759e552c5"
+sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "4ed04c6db072cabbb2d57c624743ff3ade5a0af7332152ac3e644ce576420d77"
+sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
 
 [packages."my/boot-key"]
 version = "1.0.0"
@@ -38,11 +38,11 @@ sha256 = "c330b6aaf114afc14d40d717164e2e5b7074c1905b677c2abdf520c38c798b68"
 
 [packages."my/tps2553"]
 version = "1.0.0"
-sha256 = "9011433f4ec7abadaeaa8e94ba82eb00fc3d1115506a449771f9a1e3d470ab10"
+sha256 = "8e423d8183706c71468c03f64ba26cfd41223d208c98a90a53947b7d15d4e512"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -50,19 +50,19 @@ sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"
-sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
+sha256 = "c333dac78eda49260b1b95b9c1a8fdafd31eb08f6f4e462fdd1d8ad5c6190d8f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "7cf0316727006b465211fbb9c696c097a69cffd1b4d2eb8df64a7ff88763e8ce"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
+sha256 = "46cb494d3acf9f1f5ade32e9d208f68f0c8001f3d67d11f903107650fc17d773"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
 "mcu.lamps_on" = ["IO3"]

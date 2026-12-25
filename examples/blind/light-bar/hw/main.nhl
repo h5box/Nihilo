@@ -184,7 +184,7 @@ device LightBar {
         place l12 at 93.9mm 21.9mm rot 180deg
     }
 
-    enclosure { wall 1.6mm; above 1.3mm; corner 1mm; material "PETG"; color "#f2f2f2" }
+    enclosure { wall 1.6mm; above 1.3mm; corner 1mm; material "PETG"; color "#f2f2f2"; stands-out mcu }
 
     limits {
         quantity 40

@@ -183,7 +183,6 @@ fn end(name: String) -> PinDef {
         leakage_amps: None,
         clamp_max_amps: None,
         farads: None,
-        draws_amps: None,
         resolution: None,
         required: false,
         optional: false,
