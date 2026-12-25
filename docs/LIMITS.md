@@ -51,8 +51,10 @@ No factory has made a board from these files. The ten most important things, and
 - **A lithium cell in the frost.** `check` sees whether a thermistor is there (C070), not whether it stops the charger, and no simulation says that a
   cell is charged below 0 °C.
 - **Ripple.** Without `--exact` a converter and the bridge of a motor are the mean of their pulses, also in `fab`, `redteam` and `evolve`: without
-  ripple, peaks and the heat of both in capacitors, copper and supply. `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test
-  devices none gets another verdict with `--exact`.
+  ripple, peaks and the heat of both in capacitors, copper and supply. `fab` judges the pulses of two stretches of the scenario that takes most
+  from the supply, where the supplies come up and at the heaviest load; what only another scenario overloads, such as a diode at a short
+  output, it does not find. The heat of a second it takes as the least that it can be, up to a sixth less in a trial with 24 V and 2 A.
+  `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test devices none gets another verdict with `--exact`.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
