@@ -313,6 +313,7 @@ static void refusals(void) {
     CHECK(get(RCC_CSR) & BIT(29));
 }
 
+#ifndef STM32F405
 /* 08-18: RM0440 37.6.7 / RM0444 30.6.7 — TAMPALRM_TYPE (bit 30) and TAMPALRM_PU (bit 29) only
  * configure the output pad when an RTC output is enabled; HAL_RTC_Init() writes them with
  * RTC_OUTPUT_DISABLE (OSEL=0, COE=0, TAMPOE=0, OUT2EN=0). */
@@ -326,6 +327,7 @@ static void output_pad_bits_when_disabled(void) {
     set(CR, BIT(31));
     expect_fault("RTC_CR");
 }
+#endif
 
 int main(void) {
     RUN(calendar);
@@ -334,6 +336,8 @@ int main(void) {
     RUN(stop);
     RUN(after_a_stop);
     RUN(refusals);
+#ifndef STM32F405
     RUN(output_pad_bits_when_disabled);
+#endif
     return verdict();
 }
