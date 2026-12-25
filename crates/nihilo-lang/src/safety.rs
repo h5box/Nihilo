@@ -82,6 +82,26 @@ pub fn safety(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags: 
     s
 }
 
+/// Whether anybody knows how warm this part gets.
+pub(crate) fn tells_warmth(def: &PartDef) -> bool {
+    def.tells_temperature || def.ratings.theta_ja.is_some()
+}
+
+/// A part whose temperature somebody knows.
+pub(crate) fn warm_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
+    let part = find_part(d, arg)?;
+    let def = d.def(part);
+    if tells_warmth(def) {
+        return Ok(part);
+    }
+    let help = if def.is_virtual() {
+        "a model says it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and its package that it does: `tells temperature`"
+    } else {
+        "give its package the thermal resistance of the datasheet: `rating { theta-ja 60C/W }`"
+    };
+    Err(Diag::error("H007", format!("nobody knows the temperature of `{}`", d.parts[part].path)).at(&arg.span).help(help))
+}
+
 fn promise(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> String) -> Result<Promise, Diag> {
     let mut a = Args::new(n);
     let first = a.next(if n.head.text == "volts" || n.head.text == "frequency" { "a net" } else { "a part" })?;
@@ -105,18 +125,7 @@ fn promise(n: &Syntax, span: &Span, d: &Design, sources: &impl Fn(&Span) -> Stri
         }
         _ if first.word() == Some("any") => (Promised::AnyTemperature, Unit::Celsius),
         _ => {
-            let part = find_part(d, first)?;
-            let def = d.def(part);
-            if !def.tells_temperature && def.ratings.theta_ja.is_none() {
-                let help = if def.is_virtual() {
-                    "a model says it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and its package that it does: `tells temperature`"
-                } else {
-                    "give its package the thermal resistance of the datasheet: `rating { theta-ja 60C/W }`"
-                };
-                return Err(Diag::error("H007", format!("nobody knows the temperature of `{}`", d.parts[part].path))
-                    .at(&first.span)
-                    .help(help));
-            }
+            let part = warm_part(d, first)?;
             (Promised::Temperature { part }, Unit::Celsius)
         }
     };

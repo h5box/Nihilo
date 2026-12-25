@@ -1,3 +1,0 @@
-kind = alarm
-net = b/OUT
-why = a capacitor to ground is what belongs at CT (TI SLVSCZ8B, page 3), and it lifts nothing

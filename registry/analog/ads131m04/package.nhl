@@ -32,7 +32,7 @@ part Ads131m04 {
     pin 17 CLKIN input cell in required
     pin 18 CAP power-out absolute -0.3V..2.2V
     pin 20 DVDD power-in draws 0.5mA operating 2.7V..3.6V absolute -0.3V..3.9V  // draws: p8, high-resolution mode, SPI idle
-    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS }
+    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS; max 25MHz }
     need decoupling AVDD 1uF within 5mm
     need decoupling DVDD 1uF within 5mm
     // 220 nF, which the catalogue does not have.

@@ -52,6 +52,8 @@ pub struct Stand {
     talks: bool,
     /// The line on which the board listens. The script holds it low until there is power.
     held: Option<NetId>,
+    /// Nets that a plug touches, and what its wire is on: on a board where that joint is open, nothing.
+    through: BTreeMap<NetId, NetId>,
     /// It talks through a cable in the USB socket of the board.
     pub usb: bool,
     /// Chips that get firmware in the jig.
@@ -101,25 +103,70 @@ impl From<Option<SerialPort>> for Line {
     }
 }
 
-impl From<&TestPlan> for Line {
-    fn from(plan: &TestPlan) -> Line {
-        plan.usb.as_ref().map_or(plan.serial.into(), |usb| Line::Usb(usb.computer))
+/// All that the jig is connected to a board through, but its contacts.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Leads {
+    pub line: Line,
+    pub plugs: Vec<JigPlug>,
+}
+
+impl<L: Into<Line>> From<L> for Leads {
+    fn from(line: L) -> Leads {
+        Leads { line: line.into(), plugs: Vec::new() }
+    }
+}
+
+impl From<&TestPlan> for Leads {
+    fn from(plan: &TestPlan) -> Leads {
+        let line = plan.usb.as_ref().map_or(plan.serial.into(), |usb| Line::Usb(usb.computer));
+        Leads { line, plugs: plan.plugs.clone() }
+    }
+}
+
+/// The simulator protects every input with a diode from ground, but a transistor has none at its gate. With one a net
+/// would seem to clamp where a meter shows nothing. An input that stands volts below ground gets none.
+fn bare_gate(def: &mut PartDef) {
+    const BELOW: f64 = -8.0;
+    for pin in def.pins.iter_mut().filter(|pin| pin.kind == PinKind::Input) {
+        let max = pin.absolute.map_or(-BELOW, |a| a.max);
+        pin.absolute = Some(Range::new(BELOW, max));
     }
 }
 
 impl Stand {
     /// Takes the outside world off the board and puts it into the jig.
-    pub fn new(p: &Project, d: &Design, line: impl Into<Line>, f: &[Firmware]) -> Result<Stand, Diags> {
-        let line = line.into();
+    pub fn new(p: &Project, d: &Design, leads: impl Into<Leads>, f: &[Firmware]) -> Result<Stand, Diags> {
+        let Leads { line, plugs } = leads.into();
         let mut design = d.clone();
         design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
+        design.defs.iter_mut().filter(|def| def.class == PartClass::Transistor).for_each(bare_gate);
         let stays = |id: PartId| line == Line::Usb(id);
         let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id) && !stays(*id)).collect();
         for part in world {
             for pin in 0..design.parts[part].pins.len() {
                 unwire(&mut design, PinRef { part, pin });
             }
+            // It is not there. A converter that goes on for itself would take most of the time.
+            design.parts[part].elements.clear();
+            let def = PartDef { behavior: None, ..design.def(part).clone() };
+            design.defs.push(def);
+            design.parts[part].def = design.defs.len() - 1;
         }
+        let mut through = BTreeMap::new();
+        for plug in &plugs {
+            for pin in 0..design.parts[plug.part].pins.len() {
+                let r = PinRef { part: plug.part, pin };
+                let own = design.parts[r.part].pins[r.pin].unwrap_or_else(|| {
+                    let net = faults::add_net(&mut design, format!("~{}", d.pin_path(r)));
+                    wire(&mut design, r, net);
+                    net
+                });
+                if let Some((_, net)) = plug.wires.iter().find(|w| w.0 == pin) {
+                    through.insert(*net, own);
+                }
+            }
+        }
+        let touched = |net: NetId| through.get(&net).copied().unwrap_or(net);
         // Unplugged until the board has power, and nobody has opened a port that is not there yet.
         let idle = |def: &mut PartDef| {
             def.stimuli.iter_mut().filter(|s| ["connected", "open"].contains(&s.name.as_str())).for_each(|s| s.default.value = 0.0);
@@ -156,7 +203,7 @@ impl Stand {
                 design.parts[id].options = part.options;
                 for (pin, net) in [(tx, port.rx), (rx, Some(port.tx)), (gnd, Some(d.ground))] {
                     if let (Some(pin), Some(net)) = (pin, net) {
-                        wire(&mut design, PinRef { part: id, pin }, net);
+                        wire(&mut design, PinRef { part: id, pin }, touched(net));
                     }
                 }
                 Some(id)
@@ -165,10 +212,15 @@ impl Stand {
         let image = build_with(p, &design, f)?;
         let written = f.iter().map(|f| f.chip).collect();
         // Nobody holds a bus: an adapter for one listens until it has something to say.
-        let held = if let Line::Adapter(port) = line { port.rx.filter(|_| !port.pair) } else { None };
+        let held = if let Line::Adapter(port) = line { port.rx.filter(|_| !port.pair).map(touched) } else { None };
         let usb = matches!(line, Line::Usb(_));
         let talks = usb || matches!(line, Line::Adapter(port) if port.rx.is_some());
-        Ok(Stand { design, image, terminal, talks, held, usb, written })
+        Ok(Stand { design, image, terminal, talks, held, through, usb, written })
+    }
+
+    /// Where the jig touches this net.
+    fn at(&self, net: NetId) -> NetId {
+        self.through.get(&net).copied().unwrap_or(net)
     }
 }
 
@@ -285,8 +337,12 @@ impl<'a> Bench<'a> {
         }
         let start = self.s.now();
         let reading = match action {
-            TestAction::MeasureOhms { from, to, after_seconds, .. } => Reading::Number(self.charge(*from, *to, *after_seconds)?.ohms),
-            TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground, 0.0)?.farads()),
+            TestAction::MeasureOhms { from, to, after_seconds, held, .. } => {
+                Reading::Number(self.charge(*from, *to, *after_seconds, *held)?.ohms)
+            }
+            TestAction::MeasureFarads { net, .. } => Reading::Number(self.charge(*net, self.board.ground, 0.0, None)?.farads()),
+            TestAction::MeasurePlugs { contacts, to, .. } => Reading::Number(self.between(contacts, *to)?),
+            TestAction::MeasureDrop { net, .. } => Reading::Number(self.drop(*net)?),
             TestAction::Power { net, volts, limit_amps } => self.power(*net, *volts, *limit_amps)?,
             TestAction::Flash { net, clock, .. } => self.flash(*net, *clock)?,
             TestAction::Expect { text, within_seconds, never, .. } => self.expect(text, *within_seconds, never)?,
@@ -346,7 +402,7 @@ impl<'a> Bench<'a> {
 
     /// Voltage of a net at this moment.
     pub fn volts(&mut self, net: NetId) -> Result<f64, Diag> {
-        self.s.volts(0, net)
+        self.s.volts(0, self.stand.at(net))
     }
 
     fn report(&mut self) -> Result<NodeReport, Diag> {
@@ -371,14 +427,64 @@ impl<'a> Bench<'a> {
             return Ok(Reading::Overload(*amps));
         }
         Ok(Reading::Number(match action {
-            TestAction::MeasureVolts { net, .. } => r.nets.get(*net).map_or(0.0, |n| n.avg_volts),
+            TestAction::MeasureVolts { net, .. } => r.nets.get(self.stand.at(*net)).map_or(0.0, |n| n.avg_volts),
             _ => *amps,
         }))
     }
 
     /// Holds the leads of the source for resistances to the board at rest.
-    fn touch(&mut self, from: NetId, to: NetId) -> Result<NetId, Diag> {
+    fn touch(&mut self, from: NetId, to: NetId, held: Option<PartId>) -> Result<NetId, Diag> {
         let (from, to) = if from == self.board.ground { (to, from) } else { (from, to) };
+        let (from, to) = (self.stand.at(from), self.stand.at(to));
+        self.at_rest(from, to)?;
+        if let Some(button) = held {
+            self.s.stimulus(None, button, "pressed", 1.0, 0.0)?;
+        }
+        self.s.inject(None, from, Injection::Source { volts: station::OHMS_VOLTS, ohms: station::OHMS_SOURCE })?;
+        Ok(from)
+    }
+
+    /// Resistance to another one, or to ground, of these contacts of the plugs, tied together.
+    fn between(&mut self, contacts: &[PinRef], to: Option<PinRef>) -> Result<f64, Diag> {
+        let at = |r: &PinRef| self.board.parts[r.part].pins[r.pin];
+        let to = to.map_or(Some(self.board.ground), |r| at(&r)).unwrap_or(self.board.ground);
+        let mut nets: Vec<NetId> = contacts.iter().filter_map(at).collect();
+        nets.sort_unstable();
+        nets.dedup();
+        let mut siemens = 0.0;
+        for net in nets {
+            if net == to {
+                return Ok(0.0);
+            }
+            // Nothing else hangs there.
+            if [net, to].iter().all(|net| self.board.nets[*net].pins.len() > 1) {
+                siemens += 1.0 / self.charge(net, to, 0.0, None)?.ohms.max(1e-3);
+            }
+        }
+        let ohms = 1.0 / siemens;
+        Ok(if ohms >= station::OPEN { OPEN_OHMS } else { ohms })
+    }
+
+    /// By how much a net lies below ground while the jig draws a current out of it.
+    fn drop(&mut self, net: NetId) -> Result<f64, Diag> {
+        let net = self.stand.at(net);
+        self.at_rest(net, self.board.ground)?;
+        self.s.inject(None, net, Injection::Source { volts: -station::DROP_VOLTS, ohms: station::DROP_SOURCE })?;
+        let start = self.s.now();
+        let mut last = 0.0;
+        for look in 1.. {
+            self.s.run_until(start + look as f64 * station::SETTLED)?;
+            let v = -self.s.volts(0, net)?;
+            if (v - last).abs() < station::STEADY * v.abs() || look as f64 * station::SETTLED >= station::PATIENCE {
+                return Ok(v);
+            }
+            last = v;
+        }
+        Ok(last)
+    }
+
+    /// A board without power between the leads of a meter.
+    fn at_rest(&mut self, from: NetId, to: NetId) -> Result<(), Diag> {
         let rest = self.rest.clone();
         self.s.restore(&rest)?;
         self.powered = false;
@@ -388,14 +494,13 @@ impl<'a> Bench<'a> {
         if to != self.board.ground {
             self.s.inject(None, to, Injection::Source { volts: 0.0, ohms: 0.0 })?;
         }
-        self.s.inject(None, from, Injection::Source { volts: station::OHMS_VOLTS, ohms: station::OHMS_SOURCE })?;
-        Ok(from)
+        Ok(())
     }
 
     /// What a meter shows that nobody takes off: at each of [`station::WAITS`] and later, and in the
     /// end, which comes at infinity. [`OPEN_OHMS`] or nothing if there is no end in sight.
-    pub fn lasting(&mut self, from: NetId, to: NetId) -> Result<Vec<(f64, f64)>, Diag> {
-        let from = self.touch(from, to)?;
+    pub fn lasting(&mut self, from: NetId, to: NetId, held: Option<PartId>) -> Result<Vec<(f64, f64)>, Diag> {
+        let from = self.touch(from, to, held)?;
         let start = self.s.now();
         let mut volts = Vec::new();
         for t in station::WAITS.into_iter().chain([0.5, 1.0, 2.0, 3.0].map(|n| n * station::CLIMB)) {
@@ -425,8 +530,8 @@ impl<'a> Bench<'a> {
 
     /// Charges a net of the board at rest from the source for resistances. A meter is read as soon as
     /// it stands still, or `after` so many seconds.
-    fn charge(&mut self, from: NetId, to: NetId, after: f64) -> Result<Charging, Diag> {
-        let from = self.touch(from, to)?;
+    fn charge(&mut self, from: NetId, to: NetId, after: f64, held: Option<PartId>) -> Result<Charging, Diag> {
+        let from = self.touch(from, to, held)?;
         let start = self.s.now();
         let mut curve = Vec::new();
         let mut t = 1e-6;
@@ -457,6 +562,7 @@ impl<'a> Bench<'a> {
 
     /// Feeds the board from a supply that gives no more than `limit`.
     fn power(&mut self, net: NetId, volts: f64, limit: f64) -> Result<Reading, Diag> {
+        let net = self.stand.at(net);
         let volts = volts * self.room.supply;
         if !self.powered {
             let rest = self.rest.clone();
@@ -529,6 +635,7 @@ impl<'a> Bench<'a> {
         if vdd < least {
             return refused(format!("the chip has {}", volts_text(vdd)));
         }
+        let (net, clock) = (self.stand.at(net), clock.map(|c| self.stand.at(c)));
         for (line, other) in std::iter::once((net, clock)).chain(clock.map(|c| (c, Some(net)))) {
             let level = |b: &mut Self, volts: f64, ohms: f64| -> Result<f64, Diag> {
                 if let Some(other) = other {

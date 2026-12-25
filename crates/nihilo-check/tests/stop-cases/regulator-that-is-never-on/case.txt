@@ -1,4 +1,0 @@
-kind = proof
-net = b/OUT
-limit = 1V
-why = the enable pin of the regulator lies at ground, below the 0.4 V of its datasheet, so the gate behind it has no supply: `sim` leaves 3.3 V

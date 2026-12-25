@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = a load of 1 A that firmware turns on, on an adapter for 0.5 A: the logic goes away with it, and 10k open qn

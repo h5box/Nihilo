@@ -24,6 +24,7 @@ part Lm259650 {
     pin 5 ON_OFF input vih 2V vil 0.6V pull 1Mohm absolute -0.3V..25V
     pin 6 TAB ground
     need decoupling VIN 1uF within 10mm
+    need diode GND to OUTPUT under VIN
     model {
         supply saturation VIN TOP volts 0.74V ohms 1mohm
         bridge stage TOP HALF FOOT hertz 150kHz ron_high 135mohm ron_low 35mohm vf 3V on 0

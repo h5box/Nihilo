@@ -61,7 +61,8 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     c->times = 69;
     if (nh_volts(p, PIN_DVI) > 0.4)
-        nh_fault(p, "DVI is not low when VCC has come: this is its reset, without it nobody knows how it starts");
+        nh_fault(p, "DVI is not low when VCC has come: this is its reset, without it nobody knows how it starts; 1 "
+                    "kohm from VCC and 1 uF to ground at DVI do it");
     c->done = nh_now(p) + LOOK;
     update(p, c);
 }

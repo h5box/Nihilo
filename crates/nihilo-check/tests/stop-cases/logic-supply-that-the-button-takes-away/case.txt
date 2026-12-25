@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = q3 passes the logic its supply only while the button is closed; with nothing at its gate 10k open q2: 5 V stay

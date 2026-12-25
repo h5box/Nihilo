@@ -192,7 +192,7 @@ pub fn tables(s: &Show) -> Value {
         "findings": findings(s.attacks.as_ref().unwrap()),
         "bars": bars(s.cost.as_ref().unwrap()),
         "bom": bom(s.cost.as_ref().unwrap()),
-        "steps": s.plan.as_ref().unwrap().steps.iter().map(|x| step(d, &x.action)).collect::<Vec<_>>(),
+        "steps": s.plan.as_ref().unwrap().steps.iter().map(|x| step(d, &x.name, &x.action)).collect::<Vec<_>>(),
         "faults": faults(s.coverage.as_ref().unwrap()),
         "missed": missed(d, s.coverage.as_ref().unwrap()),
         "gaps": gaps(s),
@@ -373,16 +373,25 @@ fn bom(c: &CostReport) -> Vec<Value> {
     lines.into_iter().map(row).collect()
 }
 
-fn step(d: &Design, a: &TestAction) -> String {
+fn step(d: &Design, name: &str, a: &TestAction) -> String {
     let net = |n: &NetId| &d.nets[*n].name;
     match a {
-        TestAction::MeasureOhms { from, to, min, max, after_seconds } => {
+        TestAction::MeasureOhms { from, to, min, max, after_seconds, held } => {
             let later = match *after_seconds {
                 0.0 => String::new(),
                 s => format!(" Read it {} after the contact is made, or later.", si(s, "s")),
             };
             let range = between(*min, *max, "Ω");
-            format!("Without power: measure the resistance from {} to {}. It must be {range}.{later}", net(from), net(to))
+            let button = held.map_or(String::new(), |b| format!(" Hold {} down meanwhile.", d.parts[b].refdes));
+            format!("Without power: measure the resistance from {} to {}. It must be {range}.{button}{later}", net(from), net(to))
+        }
+        TestAction::MeasurePlugs { min, max, .. } => {
+            let range = between(*min, *max, "Ω");
+            format!("Without power, at the contacts of the plugs: measure the resistance from {name}. It must be {range}.")
+        }
+        TestAction::MeasureDrop { net: n, min, max } => {
+            let range = between(*min, *max, "V");
+            format!("Without power, meter set to diodes: measure from ground to {}. It must show {range}.", net(n))
         }
         TestAction::MeasureFarads { net: n, min, max } => {
             format!("Without power: measure the capacitance from {} to ground. It must be {}.", net(n), between(*min, *max, "F"))

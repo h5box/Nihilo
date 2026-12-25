@@ -1,4 +1,0 @@
-kind = proof
-net = b/OUT
-limit = 1V
-why = a gate that is high keeps the P channel before the supply of the other gate off: ngspice leaves 5.000 V at b/OUT and 50 nV at b/LOGIC

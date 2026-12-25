@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = a regulator that is off has no diode back to its input that somebody may count on: the logic has no supply, and 10k open qn

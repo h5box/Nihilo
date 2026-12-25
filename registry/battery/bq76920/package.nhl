@@ -24,14 +24,16 @@ part Bq76920 {
     pin 9 REGSRC power-in draws 120uA operating 6V..25V absolute -0.3V..36V  // draws: p10, NORMAL mode, coulomb counter on, -40C..85C
     pin 10 BAT power-in draws 100uA operating 6V..25V absolute -0.3V..36V  // draws: p10, NORMAL mode, ADC on, ALERT active
     pin 11 NC no-connect
-    pin 12 VC5 analog absolute -0.3V..36V required
-    pin 13 VC4 analog absolute -0.3V..28.8V required
-    pin 14 VC3 analog absolute -0.3V..21.6V required
-    pin 15 VC2 analog absolute -0.3V..14.4V required
-    pin 16 VC1 analog absolute -0.3V..7.2V required
-    pin 17 VC0 analog absolute -0.3V..3.6V required
-    pin 18 SRP analog absolute -0.3V..3.6V required
-    pin 19 SRN analog absolute -0.3V..3.6V required
+    // One step of the converter that measures the cells.
+    pin 12 VC5 analog resolution 382uV absolute -0.3V..36V required
+    pin 13 VC4 analog resolution 382uV absolute -0.3V..28.8V required
+    pin 14 VC3 analog resolution 382uV absolute -0.3V..21.6V required
+    pin 15 VC2 analog resolution 382uV absolute -0.3V..14.4V required
+    pin 16 VC1 analog resolution 382uV absolute -0.3V..7.2V required
+    pin 17 VC0 analog resolution 382uV absolute -0.3V..3.6V required
+    // One step of the coulomb counter.
+    pin 18 SRP analog resolution 8.44uV absolute -0.3V..3.6V required
+    pin 19 SRN analog resolution 8.44uV absolute -0.3V..3.6V required
     pin 20 ALERT bidir supply REGOUT vih 1.5V vil 1V drive 500ohm max 1mA absolute -0.3V..3.6V
     // 0x10 to write, 0x11 to read.
     port i2c I2C { sda SDA; scl SCL; address 0x08; max 100kHz }

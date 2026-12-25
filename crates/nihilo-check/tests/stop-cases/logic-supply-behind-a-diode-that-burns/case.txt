@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = firmware draws 10 A and more through a diode for 1 A: it burns, the gate has no supply any more, and 10k open qn

@@ -1696,13 +1696,20 @@ fn names_without_room_are_told() {
     assert!(!lost.is_empty() && lost.iter().all(|n| n.starts_with('R')), "{lost:?}");
 }
 
-/// Two contacts of the jig need 2.4 mm from middle to middle, and the leads of this plug are 2 mm apart. That
-/// is known as soon as the board is laid out, and said before anything else is simulated.
+/// Two contacts of the jig need 2.4 mm from middle to middle, and the leads of this header are 2 mm apart. That is known as
+/// soon as the board is laid out, and said before anything else is simulated. The header has no hole for a plug here, or the
+/// jig would touch both through one.
 #[test]
 fn a_contact_without_room_is_heard_of_early() {
     let dir = Dir::new("contacts");
+    let header =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/connector/jst-ph/package.nhl")).unwrap();
+    let blind: Vec<&str> = header.lines().filter(|line| !line.trim_start().starts_with("opening ")).collect();
+    assert!(blind.len() < header.lines().count());
+    std::fs::create_dir_all(dir.0.join("packages/blind-ph")).unwrap();
+    std::fs::write(dir.0.join("packages/blind-ph/package.nhl"), blind.join("\n")).unwrap();
     let two = "net ONE\n    net TWO\n    mid: PhSide2\n    mid.P1 -- ONE\n    mid.P2 -- TWO\n    ONE -- r: Res(1k) -- TWO\n    VIN -- c:";
-    let text = format!("use connector/jst-ph\n{}", STRIP.replace("VIN -- c:", two));
+    let text = format!("use blind-ph\n{}", STRIP.replace("VIN -- c:", two));
     with_hardware(&dir, &text);
     let mut draft = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
     let out = draft.current_dir(&dir.0).args(["fab", "--draft", "--effort", "1"]).output().unwrap();

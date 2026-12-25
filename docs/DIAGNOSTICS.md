@@ -121,7 +121,8 @@ as `size`, must not have one: nobody would read it.
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
 letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
-also: a pin whose `vih` is below its `vil`, a circle that is wider than high. `nihilo parts`
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high, the plus of a
+`battery` at a pin that is no `power-out`. `nihilo parts`
 wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
@@ -238,10 +239,11 @@ to, or waits for darkness `by` some moment: before anything happens everything i
 
 ### E071 - This current is only one of several
 
-`expect current PART` means what a part draws at its supply pin or, where it has none, what flows through the first
-element of its `model`. This part has another way for a current beside that, such as a contact that shorts what it stands
-over, and what flows there is not in the number: the promise may hold while everything goes the other way. Put a part with
-two ends in series, such as a resistor of a milliohm, and ask for the current of that.
+`expect current PART` means what a part draws at its supply pin. Of a part with two ends it is all that flows through it,
+and of one with more ends and no supply pin what flows through the first element of its `model`. This part is of the last
+kind and has another way for a current beside that element, such as a contact that shorts it, and what flows there is not
+in the number: the promise may hold while everything goes the other way. Put a part with two ends in series, such as a
+resistor of a milliohm, and ask for the current of that.
 
 ### E080 - Nothing to vary
 
@@ -324,9 +326,10 @@ left open, an interface of which only a part is wired, or a plug to which the `h
 and nothing on the board. Harmless on its own, but nearly
 always a wire that was forgotten or misspelt.
 
-### C003 - Supply outside the operating range
+### C003 - Outside the operating range
 
-The part may work, or not, or only when warm. Feed it from another supply. As a warning:
+The part may work, or not, or only when warm. Feed it from another supply. For a pin that carries a signal it is a level above
+what its document allows, from an output, a pull-up or a supply: shift it, or let two resistors share it. As a warning:
 the voltage a net is declared with suits the part, but not all of what the regulator
 behind it is allowed to make. It is also said of a supply of the harness that gives another voltage, `Adapter(24V)`,
 than its net is declared with: every rule believes the net.
@@ -777,8 +780,6 @@ it: it is made for 45 ohm and more. Everything between the two wires counts, res
 the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
 a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
 
-## Static laws: purchase
-
 ### C072 - A warm diode against a resistor
 
 A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of
@@ -787,6 +788,28 @@ curve of the datasheet (`leaks` in the package) at 25 K above the highest ambien
 and named from a tenth of the voltage on. A single piece may leak ten times as much: the tables of the makers allow it.
 The simulation does not play it: backwards its diodes carry the saturation current of their forward curve, whatever stands
 in `leaks`.
+
+### C073 - A gate too far from its source
+
+Between the gate and the source of a field-effect transistor lies a skin of oxide that bears 8, 12 or 20 V, whichever way round,
+and is broken for good by more. A P-channel transistor in a supply of 15 V whose gate another one pulls to ground gets all of the 15 V.
+The rule takes the source where it stands at a known voltage, and the levels that the gate can reach: with its resistors alone,
+and with each transistor, switch and pin around it on by itself. Resistors share the voltage, and a diode between the gate and a
+known voltage holds it: a Zener diode at its breakdown. `gate` in the package is what it bears. Not looked at are gates that a chip
+holds with a pin whose level no package tells, sources that move, and spikes; the simulation measures the voltage in all of them (S003).
+
+### C074 - The diode of a converter
+
+Many converters switch only one half themselves. In the other the current of the coil goes on through a diode outside. Without it
+the coil drives the pin tens of volts below ground, or above the output, and the chip breaks at the first period. The rule looks
+for a diode between the nets that the package names with `need diode`, straight or behind a shunt of up to 1 ohm; the one inside
+of a transistor counts. It says when there is none, when it stands the wrong way round, when it blocks less than it gets in
+every period (the input of a step-down converter, the output of a step-up one), and warns when the average current is more than
+it is made for: at a step-down converter what the output takes, `amps` of its net or the sum of what the parts say, times the share of
+the period in which the switch is open. Not looked at here are the peak of the current, the heat, and the spike that comes with a
+long way: `nihilo sim --exact` computes the first two.
+
+## Static laws: purchase
 
 ### C050 - Firmware and microcontroller do not match
 
@@ -1498,7 +1521,7 @@ In deep sleep it is many times what the rest of the chip takes, and a cell that 
 were digital inputs in deep sleep, and either nothing held their net, not even a pull of their own, or what
 held it did so between the two guaranteed levels. After a reset most pins of a controller are just that, also those without a wire: before it sleeps, give each
 of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
-current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
+current that is stands in no datasheet we know of; docs/LIMITS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
 ### S032 - What was held had not moved
@@ -1561,6 +1584,16 @@ over the last second, or what of a short scenario stands for that. As long as it
 and the answer to a question is lost. Only drivers that firmware switches are looked at: one whose `DE` is tied to the
 supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
 character has been handed over.
+
+### S039 - A part does not say how finely it measures
+
+A model read a voltage of less than 5 mV and never a larger one in any of these runs: against ground, or against its other half. Only pins that have one are looked at: `INP` and `INN`, `T+` and `T-`, `AIN0` and `AIN1`.
+The package of the part has no `resolution` behind these pins, so their nets are solved as all others are, to some 10 uV. That is
+too much for a load cell, a thermocouple or a shunt: a scale showed 482 g for 500 g. Write `resolution` behind the inputs in the
+package, with one step of the converter at its largest gain or its noise if that is more, and the nets are solved to a tenth of it. Whoever does measure no finer
+than 10 uV writes that, and the message is gone. Asked
+of parts that hear and answer on digital pins, and not of a pin that the part feeds itself: an amplifier or the output of a
+converter from numbers to volts reads back what it does, and nobody computes with that. S025 tells when `resolution` is there and the simulation cannot keep up with it.
 
 ## Layout, enclosure, physics
 
@@ -2492,8 +2525,8 @@ it gave the joint more than its rotor held at that moment and more than its torq
 damps takes work and is no finding. What a stop cuts reaches a drive on the same board, and through the wires of cables on others.
 
 A drive that no stop of the machine reaches is looked at all the same, for whoever presses the button expects that it stands. If it
-works on, that is an error if this stop reaches no drive at all, and a warning if it is there for others. If it did not work at
-that moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 look for the same in the circuit; this one looks at the motion.
+works on, that is an error, also if this stop is there for other drives: nobody can stop this one. If it did not work at that
+moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 look for the same in the circuit; this one looks at the motion.
 
 ### R017 - A machine does not go on after a loose plug
 
@@ -2553,6 +2586,9 @@ For each stimulus ten times the length of the usual scenario is simulated at the
 turn it themselves first, then the short ones. Those for which that was not enough are named in the message; whether they would
 have shown it nobody knows. A short scenario that promises the same is tried.
 
+An attack on such a stimulus ends as "not judged" and never as "unharmed", and its line begins with `open` in place of `ok`: nothing broke, and nobody
+has looked. That stops no package, for not every stimulus is there to be noticed.
+
 ### R023 - Values that no scenario goes to
 
 The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
@@ -2583,6 +2619,23 @@ The device has firmware and a motor, a shaft or a part whose model tells how war
 does the worst it can (R021), and that was not tried. It is a warning, so that nobody reads the other attacks as if they had shown it. Write what has to hold, such as
 `current motor ..2A` or the voltage of an enable line after a button. A heater whose model does
 not tell its temperature, such as a row of resistors, is not recognised as one.
+
+### R026 - Scenarios in which nobody tried other pieces
+
+`differs` at a stimulus says that every piece has a value of its own. A device with another piece is another device: scenarios are
+played with it as `nihilo sim` plays them, from the first moment without any charge and with every step, and every promise that the usual piece
+keeps has to hold. That is done with each such stimulus at either end, with all of them at the lower and at the upper ends (`tolerance every piece
+low`), and with two corners and two random devices of `tolerance`, in each scenario that finds a difference. One that is longer than a minute and
+than ten times the usual one is left out, unless no shorter one finds how some piece differs; this names it. A stimulus that the scenario sets itself
+keeps that value, for that one is about a certain piece, and the supply is what the scenario says.
+To see such a run, write `set PART.STIMULUS VALUE` as the first line of that scenario and call `nihilo sim`: it is the same run.
+
+### R027 - Scenarios that a device at work cannot play
+
+An attack finds the device at work and does not switch it off: what a scenario does to the only supply is left out, and one that begins
+with a button may find that it was pressed long ago. A scenario that does not keep then what it keeps from power-up on, or from which such a step was left out and which finds
+nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
+same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
 
 ## Records of real devices
 
@@ -2709,7 +2762,7 @@ happened. Take the line out, so that the others stand out.
 
 ### H007 - Nobody knows this temperature
 
-A promise about the temperature of a part needs somebody who knows it. The model of a harness part
+A promise about the temperature of a part, in `safety` or as `expect temperature` of a scenario, needs somebody who knows it. The model of a harness part
 tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in its package says that
 it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
 gives, `rating { theta-ja 60C/W }`.
@@ -2917,6 +2970,13 @@ another piece. `nh_amps(p, ELEMENT_..)` asks the element what it has.
 Such boards read something else than the others, so the limits of the test are wider than they need be, or a step
 is left out (Q005).
 
+### Q014 - A test point would be worth its place
+
+No contact of the jig gets to this net: it has no test point, no round hole and no place for a spot of
+bare copper on the solder side. With one the test would find at least three mistakes more, which it
+now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
+leave more room around its tracks. The test is right without it, and finds less.
+
 ## Bodies and joints
 
 ### B001 - A robot description is not proper XML
@@ -2944,7 +3004,8 @@ Reading: the robot moves, but not entirely as the file says. Left out is the law
 a word.
 
 Writing: the format has no word for something that the robot has, such as the losses of a gear in MJCF, or
-rotors, springs and servos in URDF. Whoever uses the file sees a robot that moves more easily.
+rotors, springs and servos in URDF; or no package says what brakes the shaft of a motor, as `drag` in N m
+and `drag-speed` in N m s/rad, or `friction` and `viscous` of a servo. Whoever uses the file sees a robot that moves more easily.
 
 ### B005 - Bodies that cannot move like this
 

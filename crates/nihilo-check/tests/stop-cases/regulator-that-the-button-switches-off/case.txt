@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = the regulator of the logic is enabled by the wire that the button opens; without supply the gate holds nothing low, and 10k open q2: 5 V stay

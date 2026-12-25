@@ -1,4 +1,0 @@
-kind = proof
-net = b/OUT
-limit = 1V
-why = the output of an isolated converter is joined with ground and its own ground feeds the load through a diode: -4.5 V, with nothing but what is inside of the chip on the way

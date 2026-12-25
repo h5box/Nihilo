@@ -570,6 +570,9 @@ TEST(misuse) {
     expect_fault("while the transmitter is off");
     set(USART1_ + CR2, 1 << 14);
     expect_fault("not modelled");
+    /* RM 40.8.3: what waits for LINEN, CLKEN, SLVEN or ABREN does nothing, and is read back. */
+    set(USART1_ + CR2, 0x600768);
+    CHECK(get(USART1_ + CR2) == 0x600768);
     set(USART1_ + CR2, 3 << 16);
     expect_fault("rests at low");
     set(USART1_ + 0x40, 1);

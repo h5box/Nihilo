@@ -486,7 +486,7 @@ fn a_diode_that_has_little_to_give() {
 /// Machines of readers who took no part in the proof, each with the netlist that ngspice solved (`truth.cir`): `proof` is
 /// alive although the first version of the proof called it dead, `alarm` is good and was refused, and in `list` something was
 /// left out of what the proof rests on. `doubt` is good as well, but what makes it so no package says. Those without a netlist
-/// were judged by `nihilo sim`, and `why` tells the reckoning.
+/// were judged by `nihilo sim` or by a reckoning, which `why` tells; the boards called `warmer` are of this kind.
 #[test]
 fn machines_of_another_reader() {
     let cases = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/stop-cases");
@@ -514,7 +514,7 @@ fn machines_of_another_reader() {
             wrong.push(name.into_owned());
         }
     }
-    assert!(wrong.is_empty() && all.len() == 73, "{wrong:?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 74, "{wrong:?} of {}", all.len());
 }
 
 /// Cutting a net that never has a voltage is no stop.

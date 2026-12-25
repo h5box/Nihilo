@@ -139,17 +139,22 @@ impl Tested {
         let adapter = serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten();
         let touched = |s: &TestStep| match s.action {
             TestAction::MeasureOhms { from, to, .. } => vec![from, to],
-            TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
+            TestAction::MeasureFarads { net, .. } | TestAction::MeasureDrop { net, .. } | TestAction::Power { net, .. } => vec![net],
             TestAction::MeasureVolts { net, .. } => vec![net],
             TestAction::Flash { net, clock, .. } => std::iter::once(net).chain(clock).collect(),
             TestAction::Send { .. } | TestAction::Expect { .. } if self.plan.usb.is_some() => vec![],
             TestAction::Send { .. } => vec![serial.expect("there is a line").rx.expect("the board listens")],
             TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
-            TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
+            TestAction::MeasurePlugs { .. } | TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
         };
         let mut used: Vec<NetId> = self.plan.steps.iter().flat_map(touched).chain([self.d.ground]).chain(adapter).collect();
         used.sort();
         used.dedup();
+        let in_plugs: Vec<NetId> = self.plan.plugs.iter().flat_map(|plug| &plug.wires).map(|w| w.1).collect();
+        used.retain(|net| !in_plugs.contains(net));
+        for (part, (pin, net)) in self.plan.plugs.iter().flat_map(|plug| plug.wires.iter().map(|w| (plug.part, *w))) {
+            assert_eq!(self.d.parts[part].pins[pin], Some(net), "{} {pin}", self.d.parts[part].path);
+        }
         let mut there: Vec<NetId> = self.plan.probes.iter().map(|p| p.net).collect();
         there.sort();
         assert_eq!(there, used, "nets with a contact, and nets that need one");
@@ -241,7 +246,7 @@ impl Tested {
             for step in &self.plan.steps {
                 let r = b.step(&step.action);
                 assert!(passes(&step.action, &r), "`{}`, {pause} s after the step before: {}", step.name, r.show(&step.action));
-                if !matches!(step.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. }) {
+                if !referee::still(&step.action) {
                     b.idle(pause);
                 }
             }
@@ -292,7 +297,7 @@ impl Tested {
     /// Good boards of all kinds on good jigs pass.
     fn no_false_alarms(&self, boards: usize) {
         let stand = bench::Stand::new(&self.p, &self.d, &self.plan, &self.f).unwrap();
-        let still = |s: &&TestStep| matches!(s.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
+        let still = |s: &&TestStep| referee::still(&s.action);
         let (still, live) = self.plan.steps.split_at(self.plan.steps.iter().take_while(still).count());
         let jobs: Vec<u64> = (1..=boards as u64).collect();
         let one = |seed: &u64| {
@@ -358,9 +363,9 @@ impl Tested {
 fn a_light_without_a_chip() {
     let t = tested("lamp");
     // The light goes out with the finger.
-    t.asks(&["Is connector J1 in its place?", "Hold button SW1 down. Is red light D1 lit?"]);
-    // The jig touches the board and not the plug.
-    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open", "plug.P4 open"]]);
+    t.asks(&["Put the plug of the jig into connector J1: does it go in?", "Hold button SW1 down. Is red light D1 lit?"]);
+    // The plug feels its contacts.
+    t.only_these_escape(&[]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -386,11 +391,32 @@ fn a_store_that_fills_at_once() {
     assert_ne!(start(0.15), bench::Reading::Done);
 }
 
+/// What is not in the jig costs nothing there: a power brick has a converter of its own, and it is not on the board.
+#[test]
+fn a_brick_that_stays_at_home() {
+    let work = |supply: &str| {
+        let text = format!(
+            "use passive\nuse connector/header\nuse world/adapter\nuse world/bench-supply\ndevice D {{\n net V12 12V\n net GND ground\n j: Header4\n \
+             j.P1 -- V12\n j.P2 -- GND\n V12 -- c: Cap(10uF, volts: 25V) -- GND\n harness {{\n a: {supply}\n a.P -- j.P1\n a.N -- j.P2\n }}\n}}\n"
+        );
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), text);
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let stand = bench::Stand::new(&p, &d, None, &[]).unwrap();
+        let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
+        b.idle(0.2);
+        b.pace().unwrap()
+    };
+    let (ideal, brick) = (work("BenchSupply"), work("Adapter(12V, 2A)"));
+    assert!(brick <= 1.1 * ideal, "{brick} steps a second with a brick, {ideal} with an ideal supply");
+}
+
 #[test]
 fn two_supplies() {
     let t = tested("valve");
-    t.asks(&["Is connector J1 in its place?", "Hold button SW1 down. Are green lights D1 and D2 lit?"]);
-    t.only_these_escape(&[&["plug.P1 open", "plug.P2 open", "plug.P3 open", "plug.P4 open"]]);
+    t.asks(&["Put the plug of the jig into connector J1: does it go in?", "Hold button SW1 down. Are green lights D1 and D2 lit?"]);
+    t.only_these_escape(&[]);
     t.second_opinion(usize::MAX);
     t.no_false_alarms(20);
 }
@@ -398,13 +424,13 @@ fn two_supplies() {
 #[test]
 fn parts_on_both_sides() {
     let t = tested("node");
-    t.asks(&["Does green light D1 flash, and is connector J1 in its place?"]);
+    t.asks(&["Put the plug of the jig into connector J1: does it go in?", "Does green light D1 flash?"]);
     let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
-    // The firmware listens to nobody, and the jig touches the board and not the plug.
-    let unheard = ["mcu.PD6 open", "plug.P1 open", "plug.P2 open", "plug.P2 - plug.P3", "plug.P3 - plug.P4"];
+    // The firmware listens to nobody, and no step measures from one unused contact of a plug to the next.
+    let unheard = ["mcu.PD6 open", "plug.P3 - plug.P4"];
     let spare = ["mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC2 - mcu.PC3"];
-    // The light is on as it should be, and 43 mA flow only while the firmware starts.
-    let hidden = ["env.SCL - rled.B", "mcu.VDD - mcu.PC0"];
+    // The light is on as it should be.
+    let hidden = ["env.SCL - rled.B"];
     // A free pin on the line on which it speaks, and the capacitor of the reset on the one on
     // which nobody listens. Only leakage would tell, and the adapter is on both lines.
     let beside_the_adapter = ["mcu.PD4 - mcu.PD5", "mcu.PD6 - mcu.PD7"];
@@ -418,43 +444,28 @@ fn parts_on_both_sides() {
 fn a_chip_that_says_nothing() {
     let t = tested("blink");
     // The button switches the light over.
-    t.asks(&["Is connector J1 in its place?", "Press button SW1 once, briefly. Is green light D1 lit?"]);
+    t.asks(&["Put the plug of the jig into connector J1: does it go in?", "Press button SW1 once, briefly. Is green light D1 lit?"]);
     // The supply behind the damping resistor is fed through that.
     let fed = |s: &TestStep| if let TestAction::Power { net, .. } = s.action { Some(t.d.nets[net].name.clone()) } else { None };
     assert_eq!(t.plan.steps.iter().filter_map(fed).collect::<Vec<_>>(), ["VBUS"]);
     // Filters: at the reset, 100 nF beside 10 uF, and 1 uF beside 10 uF.
     let filter = ["mcu.c_pd7 missing", "mcu.PD7 open", "mcu.c_pd7.A open", "mcu.c_pd7.B open"];
     let small = ["mcu.c_vdd missing", "mcu.c_vdd.A open", "mcu.c_vdd.B open", "usb.cin missing", "usb.cin.A open", "usb.cin.B open"];
-    // No contact reaches the lines that tell a USB host to switch the power on, and the
-    // jig feeds the board without them.
-    let host = [
-        "usb.rcc1 missing",
-        "usb.rcc2 missing",
-        "usb.rcc1.A open",
-        "usb.rcc1.B open",
-        "usb.rcc2.A open",
-        "usb.rcc2.B open",
-        "usb.rcc1.A - usb.rcc1.B",
-        "usb.rcc1.B - usb.rcc2.A",
-        "usb.rcc2.A - usb.rcc2.B",
-    ];
-    let plug = ["usb.j.VBUS open", "usb.j.CC1 open", "usb.j.CC2 open", "usb.j.GND open", "usb.j.SHELL open"];
-    // Lines for data, which this device leaves free and a computer does not.
-    let data = [
-        "usb.j.VBUS - usb.j.SBU2",
-        "usb.j.CC1 - usb.j.SBU2",
-        "usb.j.CC1 - usb.j.DN2",
-        "usb.j.DP1 - usb.j.DN2",
-        "usb.j.DP1 - usb.j.DN1",
-        "usb.j.DN1 - usb.j.DP2",
-        "usb.j.DP2 - usb.j.SBU1",
-        "usb.j.CC2 - usb.j.SBU1",
-    ];
-    // Half an ohm in series with a capacitor counts only while a live cable is plugged in.
-    let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open", "usb.rdamp.B - usb.tvs.K"];
+    // Lines for data, which this device leaves free and a computer does not. The plug holds them together.
+    let data = ["usb.j.DP1 - usb.j.DN2", "usb.j.DP1 - usb.j.DN1", "usb.j.DN1 - usb.j.DP2", "usb.j.DP2 - usb.j.SBU1"];
+    // It only works while a surge comes in.
+    let surge = ["usb.tvs missing", "usb.tvs.A open", "usb.tvs.K open"];
     let spare =
         ["mcu.PD6 - mcu.PD7", "mcu.PD7 - mcu.PA1", "mcu.PA2 - mcu.VSS", "mcu.VSS - mcu.PD0", "mcu.PD0 - mcu.VDD", "mcu.PC1 - mcu.PC2"];
-    t.only_these_escape(&[&filter, &small, &host, &plug, &data, &surge, &spare]);
+    t.only_these_escape(&[&filter, &small, &data, &surge, &spare]);
+    // What a contact more, or a meter between two wires of the plug, would find is not hidden from all.
+    let c = &t.coverage;
+    let unseen: Vec<String> = c.unseen.iter().map(|i| t.fault(c.faults[*i].0)).collect();
+    for hidden in small.iter().chain(&surge).chain(&["mcu.VSS - mcu.PD0"]) {
+        assert!(unseen.iter().any(|f| f == hidden), "{hidden}: {unseen:?}");
+    }
+    assert!(!unseen.iter().any(|f| filter.contains(&f.as_str()) || data.contains(&f.as_str())), "{unseen:?}");
+    assert!(c.unseen.iter().all(|i| c.faults[*i].1.is_none()));
     t.second_opinion(20);
     t.no_false_alarms(20);
 }
@@ -462,7 +473,7 @@ fn a_chip_that_says_nothing() {
 #[test]
 fn what_depends_on_the_moment() {
     let t = tested("patient");
-    t.asks(&["Is connector J1 in its place?", "Press button SW1 once, briefly."]);
+    t.asks(&["Put the plug of the jig into connector J1: does it go in?", "Press button SW1 once, briefly."]);
     let says = |s: &TestStep| match &s.action {
         TestAction::Expect { text, numbers, .. } => Some((text.clone(), numbers.clone())),
         _ => None,

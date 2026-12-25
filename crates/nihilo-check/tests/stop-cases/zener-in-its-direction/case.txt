@@ -1,3 +1,0 @@
-kind = alarm
-net = b/OUT
-why = forwards a Zener diode is a diode: the logic has 4.3 V whatever q3 does

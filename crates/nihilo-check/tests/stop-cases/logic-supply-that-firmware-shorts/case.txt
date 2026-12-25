@@ -1,4 +1,0 @@
-kind = proof
-net = b/OUT
-limit = 1V
-why = a supply counts as there behind up to 10 ohm and behind a diode, whatever pulls it down: a transistor of the program, a lamp of 2.2 ohm, even a resistor of 1 ohm to ground that is always there; only a contact right at ground is looked at

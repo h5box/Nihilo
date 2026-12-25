@@ -236,3 +236,37 @@ fn a_stop_on_another_board() {
     assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Unknown, vec!["R016".to_string()]));
     assert!(matches!(&of(&r)[..], [(false, text)] if text.starts_with("not judged")), "{:?}", of(&r));
 }
+
+/// The only stop is there for one of two drives. The other one has a board and a supply of its own, and nobody can stop it.
+#[test]
+fn a_stop_that_forgets_a_drive() {
+    let changes = [
+        ("    joint turn from", "    link disc { box 100mm x 100mm x 10mm; mass 100g }\n    joint turn from"),
+        (
+            "    drive: Drive { on stand }\n",
+            "    joint spin from stand to disc {
+        hinge z; at 200mm 0mm 60mm; range -2000deg..2000deg; damping 0.1Nms/rad
+        drive second/m.SHAFT ratio 20; safe coast; speed 160deg/s
+    }
+    drive: Drive { on stand }
+    second: Drive { on stand }
+    own: Panel { on stand }
+    cable other from own/out to second/plug {
+        length 100mm; gauge 22
+        wire V to V
+        wire M to M
+        wire G to G
+    }
+",
+        ),
+        ("    set panel/bench.volts 12V\n", "    set panel/bench.volts 12V\n    set own/bench.volts 12V\n"),
+    ];
+    let r = attacked_with("forgets", 0, "1mohm", &changes, &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Damaged, vec!["R016".to_string()]));
+    let [f] = &r.attacks[0].findings[..] else { panic!("{:?}", r.attacks[0].findings) };
+    assert!(
+        f.is_error() && f.message.contains("the drive of spin works on") && f.message.ends_with("no stop cuts anything at it"),
+        "{f:?}"
+    );
+    assert!(!r.passed());
+}

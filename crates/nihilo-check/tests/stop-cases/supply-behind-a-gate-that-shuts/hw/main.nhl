@@ -1,6 +1,0 @@
-use board
-machine M {
-    b: Board
-    stop halt { press b/sw; cuts b/OUT ..1V; within 50ms }
-}
-scenario press for 150ms { at 20ms stop halt }

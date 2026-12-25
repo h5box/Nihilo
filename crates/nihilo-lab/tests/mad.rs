@@ -372,15 +372,11 @@ fn copy(from: &Path, to: &Path) {
 /// running them; most have no controller at all, and what goes on without its button has its reason in the circuit alone.
 #[test]
 fn machines_of_another_reader() {
-    // Alive, and nobody sees it here: a chip without a model, a rectifier in a regulator that its package does not know, two boards without a common ground.
+    // Alive, and nobody sees it here: a chip without a model, two boards without a common ground.
     // A chip whose package has no program, so that it never begins. And a gate that has less than its datasheet asks for: its model works on.
-    let unseen = [
-        "chip-without-a-model",
-        "feedback-through-a-regulator",
-        "no-ground-wire",
-        "fuse-chip-enabled-beside-the-button",
-        "gate-with-too-little-behind-a-diode",
-    ];
+    // And a chip that gets its supply only by the body diode of a regulator: the diode is in the circuit, for the document
+    // names it, but nobody promises a supply by it.
+    let unseen = ["chip-without-a-model", "no-ground-wire", "supply-hoped-for-through-a-regulator"];
     let unsolved = ["boost-converter-with-a-shunt"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
     let mut all: Vec<_> = std::fs::read_dir(cases).unwrap().map(|e| e.unwrap().path()).collect();
@@ -414,5 +410,5 @@ fn machines_of_another_reader() {
         }
     });
     let wrong = wrong.into_inner().unwrap();
-    assert!(wrong.is_empty() && all.len() == 73, "{wrong:#?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 74, "{wrong:#?} of {}", all.len());
 }

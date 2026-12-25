@@ -1,0 +1,3 @@
+[device]
+name = "warmer"
+firmware = ["src/tick.c"]

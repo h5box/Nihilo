@@ -18,6 +18,7 @@ attacks in the table are those of the judged device.
 | `hand-warmer` | 5 W in a glove from a cell of its own, with a second barrier against burning | 59.9 x 39.6 x 14.4 mm | 6.24 USD at 50 | 13 scenarios, 199 attacks |
 | `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
 | `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 354 attacks |
+| `honey-scale` | shows whole grams while honey runs into a jar, green at 500 and red above 505; one button, one weight to calibrate it | 88.2 x 58.2 x 29.4 mm without its plate | 7.81 USD at 30, without the weighing bar | 18 scenarios, 235 attacks |
 
 ## freezer-door: fit
 
@@ -73,3 +74,16 @@ a bottle with 14 N for a minute without change.
 
 The judge found four gaps, and the designer has mended them since: a wrist turned by hand had gone the wrong way, the stop had first said "too much current", and the hand-over had promised a soft grip for hard things as well
 (it is 3 to 6 N there). The changed firmware went through the whole `nihilo fab` on 25 December: 354 attacks, and its test of finished boards finds 42 % of 476 mistakes. Since then the simulated servos have the friction that others have measured; with it every scenario passes. Still open: two wires to the stop button that chafe through and touch make it useless, and nothing on the board can tell.
+
+## honey-scale: fit, in the second round
+
+The first version was unfit for one reason: honey that ran in was weighed right, but a weight that was put on gave `HANDS OFF!` for as long as it lay there. The second one was judged by somebody else.
+100 g to 2.5 kg put on are right to the gram after 2.0 s, honey 0.1 s after it stops running, 0.2 g/s are counted gram by gram. Each of the four wires that breaks is named after 0.1 s, and no number
+stands beside it. Its plug pulled in the middle of saving a calibration, fifteen times, it knew the old one or the new one afterwards and never a third.
+
+That second judge found what no rule of the program had said: the two holes for the plate's screws ended in the post, so nobody could have put it together. Version 1.1.1, the one here, has them all the way through
+and puts bar, plate and screws together on paper in each `check`. The judge's 122 scenarios were played again with it: the same verdicts, and of the 40 in which a jar is lifted or pulled slowly none loses the number any
+more, where 15 had. No third judge has seen it.
+
+Weak spots. A wrong weight that is no more than a quarter off is taken for the right one when it is calibrated. A hand that rests on the plate without moving is weighed. A spark into the plug's CC contacts puts 3.6 kV on
+two small resistors, of which no datasheet says what they stand. The test of finished boards finds 45 % of the mistakes it knows.

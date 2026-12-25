@@ -27,7 +27,7 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
     };
     let chosen = d.scenarios.iter().filter(|s| only.is_empty() || only.contains(&s.name.as_str()));
     let played: Vec<_> = chosen.map(play).collect();
-    assert_eq!(played.len(), if only.is_empty() { 7 } else { only.len() });
+    assert_eq!(played.len(), if only.is_empty() { 8 } else { only.len() });
     found.extend(findings(&d, &played).0);
     found.into_iter().filter(Diag::is_error).map(|d| (d.code, d.message)).collect()
 }
@@ -36,7 +36,7 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
 fn it_does_what_its_source_says() {
     assert_eq!(errors(&brain(), Fidelity::Fast, &[]), []);
     // The converter takes a minute for each; `nihilo fab` plays them all this way.
-    assert_eq!(errors(&brain(), Fidelity::Exact, &["wakes", "stops"]), []);
+    assert_eq!(errors(&brain(), Fidelity::Exact, &["wakes", "stops", "overruled"]), []);
 }
 
 /// With the two wires of one bus crossed at its plug nothing arrives there, and the other goes on.

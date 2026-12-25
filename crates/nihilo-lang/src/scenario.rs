@@ -2,6 +2,7 @@
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
 use crate::read::{Args, HEX, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::safety::{tells_warmth, warm_part};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -130,6 +131,10 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             }
             "set" | "pulse" | "press" | "send" | "fill" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
+                if let Some(all) = any_warmth(x, d, duration, &sources(span))? {
+                    s.expects.extend(all.into_iter().map(|e| Expect { origin: Some(span.clone()), ..e }));
+                    return Ok(true);
+                }
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
             }
@@ -167,6 +172,11 @@ fn beside(d: &Design, part: PartId) -> Option<Diag> {
         return None;
     }
     let ends = |e: &Element| e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None }).collect::<BTreeSet<_>>();
+    // Of a part with two ends all is counted.
+    let pins = |e: &Element| e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).collect::<Vec<_>>();
+    if p.elements.iter().flat_map(pins).collect::<BTreeSet<_>>().len() == 2 {
+        return None;
+    }
     let (first, others) = p.elements.split_first()?;
     let through = ends(first);
     // What belongs to the nature of a part is no second way: the diode of a transistor, the capacitance of a winding.
@@ -465,18 +475,48 @@ enum Seen {
     Always(f64, f64),
 }
 
+/// Begin and end of a window; what is not said is that of the scenario.
+fn window(n: &Syntax, a: &mut Args, duration: f64) -> Result<(f64, f64), Diag> {
+    let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
+    let to = if a.eat("to") { moment(a, duration)? } else { duration };
+    if from >= to {
+        return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
+    }
+    Ok((from, to))
+}
+
+/// `expect temperature any ..80C` is one expectation for each part whose temperature somebody knows.
+fn any_warmth(n: &Syntax, d: &Design, duration: f64, text: &str) -> Result<Option<Vec<Expect>>, Diag> {
+    let mut a = Args::new(n);
+    let node = node_prefix(&mut a)?;
+    if !a.eat("temperature") {
+        return Ok(None);
+    }
+    let first = a.peek();
+    let Some(first) = first.filter(|_| a.eat("any")) else { return Ok(None) };
+    let range = a.range(Unit::Celsius)?;
+    let (from, to) = window(n, &mut a, duration)?;
+    a.done()?;
+    let known = (0..d.parts.len()).filter(|part| tells_warmth(d.def(*part)));
+    let one = |part: PartId| Expect {
+        node,
+        check: Expectation::Temperature { part, range, from, to },
+        text: format!("{text} ({})", d.parts[part].path),
+        origin: None,
+    };
+    let all: Vec<Expect> = known.map(one).collect();
+    if all.is_empty() {
+        let e = Diag::error("H007", "nobody knows the temperature of any part of this device").at(&first.span);
+        return Err(e.help("give a package the thermal resistance of the datasheet: `rating { theta-ja 60C/W }`"));
+    }
+    Ok(Some(all))
+}
+
 fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expectation), Diag> {
     let mut a = Args::new(n);
     let node = node_prefix(&mut a)?;
     let first = a.next("what to expect")?;
-    let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
-        let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
-        let to = if a.eat("to") { moment(a, duration)? } else { duration };
-        if from >= to {
-            return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
-        }
-        Ok((from, to))
-    };
+    let window = |a: &mut Args| window(n, a, duration);
     let looks = |a: &mut Args, dark: bool| -> Result<Seen, Diag> {
         let Some(first) = a.peek() else { return Ok(Seen::Once(None)) };
         if !a.eat("by") {
@@ -516,6 +556,12 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             let range = a.range(Unit::Ampere)?;
             let (from, to) = window(&mut a)?;
             Expectation::Amps { part, range, from, to }
+        }
+        "temperature" => {
+            let part = warm_part(d, a.next("a part")?)?;
+            let range = a.range(Unit::Celsius)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Temperature { part, range, from, to }
         }
         "frequency" => {
             let net = logic(&mut a)?;
