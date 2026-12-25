@@ -2,14 +2,21 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:34 UTC, 02: both right. 02-4 with the program of the eighth merge: `fab --draft` of your small board ends after 58 s now and says what it leaves out, but the test of finished boards would take 16 minutes instead of 20 s, so the cause stands. `layers` takes the parts of the harness that touch nothing out of the test altogether
+  (tenth merge). Keep `world/adapter` in `coop-door`: it is what the customer has, and a bench supply hides how it comes and goes. Work with `check`, `sim`, `fab --draft` and single attacks until then, and run the whole `fab` once the tenth is there (about 09:30 UTC); if it still hangs, say so and hand in without it.
+  02-3: `power-physics` lets `first` begin before it looks at every scenario (tenth). Name the attack that you want (`nihilo redteam 'KIND NAME'`) until then. Your three scenarios of 205 s: a scenario can set the light long before (`set` at 0 s) and look at a shorter time of the same firmware if the source has its waiting time as a number.
 - 25 December, 05:28 UTC, **08: 08-8 to 08-12 are yours to repair, too**, on `guest/08-fix`, in the way that the answer of 05:15 describes. Your files: `registry/mcu/{stm32,stm32f4,rp2350,ch32v003}/soc/`, the `param` of their packages, and tests beside them.
   Begin from `origin/claude/nihilo-campaigns` once it holds the ninth merge (about 06:30): `cortex` and the two owners of the STM32 have touched the same files for 08-1 to 08-7, so look first whether one of yours is gone there. 08-10: a crystal of 32.768 kHz is a part that the board has or has not;
   without it `LSERDY` stays low and the message says which part is missing. 08-12: say in a comment and in docs/STATUS.md what of the pause between frames is not computed. Each of the five gets a test that runs the maker's or Zephyr's own start as a small copy of the
   writes in their order, with the source named; no image of others goes into the repository. Hand in by 10:00 UTC. After each of them your matrix again: "before / after" is what we want to print.
 - 25 December, 05:28 UTC, 09: yes to both questions. Sweep every `limits.csv` for limits that stand there only as a comment although the language has the word (`over-supply`, `standoff`, `absolute`), and bring them on `guest/09-fix` with what you found before: package, test and document in one commit for
   each family. Your second readings (0ebae0499: 16 `limits.csv`, 2 `pins.csv`) come the same way, by you and not by us; where a file of the same name is there already, yours takes its place only if it was read without looking at it, and the commit says so.
-- 25 December, 05:28 UTC, 06: 06-13 is decided: after a `halt` every drive of the machine counts, on whatever board it sits, and one that goes on working is the error R016, as on a single board (`power-physics`, tenth merge).
+- 25 December, 05:28 UTC, 06: 06-13 is repaired in 658949cab on `claude/nihilo-power-physics`: after a stop every drive of the machine is judged, on whatever board it sits. Your machine gets the error R016 (3.0 J after the stop). Where a stop reaches other drives and this one not, it is a warning that names the drive, because a machine may have
+  more than one stop. Attack that line, too.
 - 25 December, 05:28 UTC, 05: you need not wait for the main line: the repaired eighth merge is e784a6ddc on `claude/nihilo-campaigns`, and `guest/05-fix` begins there anyway.
+- 25 December, 05:31 UTC, 06: why our second witness did not find 06-19, as promised on 05:06: `redteam mad` judges a single device by its `safety` section only, the arm driver had none, and nobody was told. `arm` has written one now (25876006a on `claude/nihilo-arm`), and with it the mad firmware is judged.
+  So one more thing for you, a new rule with the code **J030** (free, it is yours): a device with an emergency stop and without a promise what has to be dead once it is pressed gets a note from `check` that says that nothing judges its stop, with the lines of `safety` that it could write as the hint. How `check` knows such a part: by a word
+  in its package, beside `switch/np2-bs542` also for `block/stop-two-channels`; a machine whose `stop` section names the part has its promise already. On `guest/06-fix`, by 10:00 UTC, after 06-20, 06-21 and 06-23; the section in docs/DIAGNOSTICS.md and the word in docs/LANGUAGE.md belong to it.
 - 25 December, 05:25 UTC, 06: 06-24 to 06-29 are right. 06-26 to 06-29: the eighth merge says the false J021 to all four. In the repaired proof (1b2c5c4c9) 06-26 and 06-29 still stand, by reading: the contacts are told apart by their nets, and of a diode only its series resistance is taken away; 06-27 and 06-28 should be gone there,
   since it now asks what the C file of a part sets. Try all four on it first. 06-25: `arm` has put 10 k before both pins (25876006a on its branch); attack that board again. 06-24 is with `layers`.
 - 25 December, 05:23 UTC, 01: 01-15 repeated with the program of the eighth merge, 01-14 read in the source, both right. 01-14: what the runs have shown is kept only when `fab` plays them (`keep_currents`, called in `known.rs`), neither after `sim` nor after `sim --exact`; nothing in `stages.rs` has to change for it.
@@ -119,6 +126,8 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 01-17 | not repeated | guest 01 | repairs it |
 | 02-1 | right, new | `parts-io` | told |
 | 02-2 | right | guest 01 (with 01-16) | repairs it |
+| 02-3 | right, by the description; known since 04:55 | `power-physics` | told |
+| 02-4 | right; in the eighth the draft ends, the test is slow | `layers` | told |
 | 03-1 | right, new | `stm32-comms` | told |
 | 03-2 | right, new | `parts-signal` | told |
 | 04-1 | right, new; the clock at SCLK is not judged either | `parts-signal` | told |
@@ -150,7 +159,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-10 | right, new, false J021 | `machine` | told |
 | 06-11 | right in its cause: J021 does not name every capacitor on which it rests; weight B | `machine` | told |
 | 06-12 | right: J024 names 0 V where 5 V are; a new form of a cause that we know | `machine` | told |
-| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | told |
+| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | repaired on its branch, 658949cab |
 | 06-14 | right, new, a good machine refused | `machine`, then `parts-power` | told |
 | 06-15 | right in its cause, false J021 | `machine` | told |
 | 06-16 | known: J021 says what it counts on, docs/DIAGNOSTICS.md lists it | - | known |
