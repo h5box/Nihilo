@@ -183,6 +183,22 @@ impl Way {
     }
 }
 
+/// The gate, and what is joined with it otherwise than by its source.
+fn around(v: &Valve, joints: &[[usize; 2]]) -> BTreeSet<usize> {
+    let mut round = BTreeSet::from([v.gate]);
+    loop {
+        let before = round.len();
+        for [a, b] in joints.iter().filter(|ends| !ends.contains(&v.source)) {
+            if round.contains(a) || round.contains(b) {
+                round.extend([*a, *b]);
+            }
+        }
+        if round.len() == before {
+            return round;
+        }
+    }
+}
+
 /// The first pin of an element, to name it by.
 fn at_pin(e: &Element) -> usize {
     e.nodes.iter().find_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).unwrap_or(0)
@@ -322,6 +338,8 @@ struct Circuit {
     switching: BTreeSet<usize>,
     /// What something moves without end.
     moving: BTreeSet<usize>,
+    /// For the gates of P channels whose sources move, by gate and source: what joins them with a capacitor, and through which valves.
+    slow: BTreeMap<(usize, usize), Vec<([usize; 2], Vec<usize>)>>,
     /// Supplies that somebody can join with ground by hand. They have too little then for the chips that live on them, and
     /// yet some.
     shorted: BTreeSet<usize>,
@@ -1008,6 +1026,7 @@ impl Circuit {
             switching: BTreeSet::new(),
             moving: BTreeSet::new(),
             shorted: BTreeSet::new(),
+            slow: BTreeMap::new(),
             firm: BTreeSet::new(),
             contacts: Vec::new(),
             drains: Vec::new(),
@@ -1073,6 +1092,7 @@ impl Circuit {
             c.pump();
         }
         c.give_nothing_back();
+        c.slow = c.slow();
         c.most = c.highest();
         c.ways[1] = (c.ways[0].iter())
             .map(|w| Way { from: w.to, to: w.from, add: w.add, part: w.part, diode: w.diode, valves: w.valves.clone(), fed: w.fed.clone() })
@@ -2375,24 +2395,36 @@ impl Circuit {
 
     /// Whether a capacitor keeps a gate where it was while its source goes up and down, be it through resistors.
     fn lags(&self, v: &Valve, state: &State) -> bool {
-        if !self.moving.contains(&v.source) {
-            return false;
+        self.slow.get(&(v.gate, v.source)).is_some_and(|joints| {
+            let near = joints.iter().filter(|(_, valves)| valves.iter().all(|v| state.open[*v])).map(|(ends, _)| *ends);
+            self.keeps(v, &around(v, &near.collect::<Vec<_>>()))
+        })
+    }
+
+    /// Whether a capacitor joins one of these nodes with something else than the source.
+    fn keeps(&self, v: &Valve, round: &BTreeSet<usize>) -> bool {
+        let ends = self.stores.iter().map(|(ends, _)| ends).filter(|ends| ends[0] != ends[1] && !ends.contains(&v.source));
+        ends.into_iter().any(|ends| ends.iter().any(|n| round.contains(n)))
+    }
+
+    fn slow(&self) -> BTreeMap<(usize, usize), Vec<([usize; 2], Vec<usize>)>> {
+        let mut slow = BTreeMap::new();
+        let below = self.valves.iter().filter(|v| v.kind == ValveKind::Below && self.moving.contains(&v.source)).collect::<Vec<_>>();
+        if below.is_empty() {
+            return slow;
         }
-        let mut seen = BTreeSet::from([v.gate, v.source]);
-        let mut queue = vec![v.gate];
-        while let Some(n) = queue.pop() {
-            if self.stores.iter().any(|(ends, _)| ends.contains(&n) && !ends.contains(&v.source) && ends[0] != ends[1]) {
-                return true;
+        let of_ways = self.ways[0].iter().map(|w| ([w.from, w.to], w.valves.clone()));
+        let joints = of_ways.chain(self.resistors.iter().filter(|r| !r.leaks).map(|r| (r.ends, Vec::new())));
+        let joints: Vec<_> = joints.filter(|(ends, _)| ends[0] != ends[1] && !ends.iter().any(|n| self.stands(*n))).collect();
+        let all: Vec<[usize; 2]> = joints.iter().map(|(ends, _)| *ends).collect();
+        for v in below {
+            let round = around(v, &all);
+            if self.keeps(v, &round) {
+                let near = joints.iter().filter(|(ends, _)| ends.iter().any(|n| round.contains(n)));
+                slow.insert((v.gate, v.source), near.cloned().collect());
             }
-            let of_ways = self.ways[0].iter().filter(|w| w.valves.iter().all(|v| state.open[*v])).map(|w| [w.from, w.to]);
-            let near: Vec<usize> = of_ways
-                .chain(self.resistors.iter().filter(|r| !r.leaks).map(|r| r.ends))
-                .filter(|ends| ends.contains(&n))
-                .flatten()
-                .collect();
-            queue.extend(near.into_iter().filter(|k| *k != GROUND && !self.stands(*k) && seen.insert(*k)));
         }
-        false
+        slow
     }
 
     /// Whether one end of a coil hangs on nothing but this coil and what lies beside it, such as its diode. Then no current has a
