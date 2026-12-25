@@ -8,6 +8,8 @@ hour before it starts. So from now on GitHub belongs to the trains, and the four
 2. **You run your tests yourself**: what `python3 .github/parts.py claude/nihilo-NAME origin/claude/trusting-ride-beymu0` prints for your branch, before you hand over.
 3. **A hand-over is a letter of ten lines to `campaigns`**, a copy to the coordinator only if somebody else must do something: the commit, which commands ran on
    it and what they said, what did not run. What has not run at all does not get on.
+4. **From the ninth on, a branch has merged the last tree of `campaigns` before it is handed over**, so that its owner solves the conflicts and not `campaigns`: the newest
+   commit of `claude/nihilo-campaigns` counts, also while GitHub has not tested it yet.
 
 | train | hand-overs until | what |
 |---|---|---|
