@@ -7,7 +7,8 @@
  * ACT never says that a receiver is active, and what an error was is a guess, see can_error().
  *
  * Left out and refused: time stamps and the timeout counter, internal loop-back, restricted operation,
- * clock stop, pauses between frames, frames after the first draft of CAN FD (NISO). ESI is not carried:
+ * clock stop, frames after the first draft of CAN FD (NISO). TXP (transmit pause, RM 44.4.7) is accepted
+ * and readable, but the 2-bit-time pause between transmitted frames is not computed. ESI is not carried:
  * it is received as 0. TDCV shows the offset alone, without the delay of the transceiver. */
 
 enum {
@@ -57,7 +58,10 @@ enum {
 #define CAN_TESTS BIT(7)
 #define CAN_FDOE BIT(8)
 #define CAN_BRSE BIT(9)
-#define CAN_CCCR_REFUSED (BIT(2) | BIT(4) | BIT(14) | BIT(15)) /* ASM, CSR, TXP, NISO */
+/* RM 44.4.7: TXP pauses 2 CAN bit times before the next transmitted frame; the bit is stored, the delay is not
+ * computed. */
+#define CAN_TXP BIT(14)
+#define CAN_CCCR_REFUSED (BIT(2) | BIT(4) | BIT(15)) /* ASM, CSR, NISO */
 #define CAN_CCCR_BITS 0xf3f7u
 /* TEST */
 #define CAN_LBCK BIT(4)
@@ -721,12 +725,13 @@ static void can_write_cccr(nh_part *p, chip *c, int n, uint32_t value) {
     fdcan *f = &c->comms.can[n];
     uint32_t old = f->cccr;
     if (value & CAN_CCCR_REFUSED)
-        refuse(p, "restricted operation, clock stop, transmit pause or the format before ISO (FDCAN_CCCR)");
+        refuse(p, "restricted operation, clock stop or the format before ISO (FDCAN_CCCR)");
     value &= CAN_CCCR_BITS & ~CAN_CCCR_REFUSED;
     if (!can_changeable(f)) {
         uint32_t set = value & ~old, changed = value ^ old;
-        if ((set & (CAN_MON | CAN_TESTS)) || (changed & (CAN_DAR | CAN_FDOE | CAN_BRSE | BIT(12) | BIT(13)))) {
-            nh_fault(p, "MON, TEST, DAR, FDOE, BRSE, PXHD and EFBI %s", only);
+        if ((set & (CAN_MON | CAN_TESTS)) ||
+            (changed & (CAN_DAR | CAN_FDOE | CAN_BRSE | BIT(12) | BIT(13) | CAN_TXP))) {
+            nh_fault(p, "MON, TEST, DAR, FDOE, BRSE, PXHD, EFBI and TXP %s", only);
             value = (value & (CAN_INIT | CAN_CCE)) | (old & ~(CAN_INIT | CAN_CCE));
         }
     }

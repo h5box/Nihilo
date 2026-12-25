@@ -591,6 +591,22 @@ TEST(stopping) {
     CHECK((reg(PSR) >> 16) == 27);
 }
 
+/* 08-12: RM0440 44.4.7 — FDCAN_CCCR.TXP (bit 14, transmit pause) is enabled by default in all
+ * STM32CubeG4 FDCAN examples (HAL_FDCAN_Init). Accepted and readable; only changeable with
+ * INIT = CCE = 1; the 2-bit-time pause between frames is not computed. */
+TEST(transmit_pause) {
+    open(BIT(14));
+    CHECK(reg(CCCR) == BIT(14));
+    fill(0, STANDARD(0x123), LENGTH(3), "txp");
+    put(TXBAR, 1);
+    CHECK(sends() == 0x123);
+    no_fault();
+    /* Changing TXP outside INIT = CCE = 1 still faults per RM 44.3.4. */
+    put(CCCR, 0);
+    expect_fault("INIT = CCE = 1");
+    CHECK(reg(CCCR) == BIT(14));
+}
+
 int main(void) {
     for (size_t i = 0; i < sizeof nodes / sizeof *nodes; i++) {
         node = &nodes[i];
@@ -606,6 +622,7 @@ int main(void) {
         RUN(without_pins);
         RUN(misuse);
         RUN(stopping);
+        RUN(transmit_pause);
     }
     return verdict();
 }

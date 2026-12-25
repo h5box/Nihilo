@@ -776,7 +776,8 @@ overtaken any more, and which kind of error the chip reports is a guess: that so
 is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
 bits, SMBus and its timeouts are refused. An address of its own may be set, as ST's library always does; the
 model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
-stamps, the timeout counter, internal loop-back, the pause after a frame (TXP) and the restricted mode are refused, and the delay of
+stamps, the timeout counter, internal loop-back and the restricted mode are refused; the pause after a frame (TXP in
+FDCAN_CCCR) is accepted without computing the 2-bit-time delay before the next transmitted frame, and the delay of
 the transceiver is missing from what TDCV shows.
 
 A program of others runs on these models too: ST's own library with ST's start-up code, HAL 1.2.7 on the STM32G431 at
@@ -797,14 +798,14 @@ measures them as its user would, over CAN FD with a free shaft: 14 poles; 299.6 
 the constants of our motor come to 302.1 and the maker's page says 304; 0.060 and 0.064 ohm for a winding, a transistor and a shunt that come to 0.061; 33.1 and 33.3 uH, which is 17 % above the 28.6 uH that our motor has. By the
 formula of its way of measuring it should read about so much too high, but that has not been checked separately. That takes half an hour and is left out unless asked for:
 `NIHILO_MOTEUS=PYTHON cargo test --release --locked -p nihilo --test moteus -- --ignored`, with a Python that has
-tools/moteus.txt. Not tried is its second encoder port. The simulation names eleven things and goes on as if nothing were; what
+tools/moteus.txt. Not tried is its second encoder port. The simulation names ten things and goes on as if nothing were; what
 a real chip does then we have not measured. Looked up in RM0440 and DS12288: the converters run at 85 MHz where table 66 gives 60 MHz for one and
 52 MHz for all of them, a slow channel is sampled for 2.5 clocks where table 67 begins with 6.5, 170 MHz with the regulator not in its boost mode, whose
 register is written while its clock is off, and a converter is given its sequence after its start. After the package of
 the encoder: its clock of 10.6 MHz where 10 are the most. Not certain: a master among the converters is started before its slave is ready, and the slave once more by itself, of which the manual only
 says that the master starts both; a timer is stopped and made centre-aligned by one and the same write, of
 which the manual does not say whether it counts as running, and the word of 0 bits at the gate driver, whose origin in the
-firmware we have not traced. The last one is ours: the pause of FDCAN after a frame (TXP) is not modelled.
+firmware we have not traced. The pause of FDCAN after a frame (TXP) is now accepted without computing the 2-bit-time delay.
 
 FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
 examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
