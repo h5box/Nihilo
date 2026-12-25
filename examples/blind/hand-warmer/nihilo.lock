@@ -42,7 +42,7 @@ sha256 = "845dac2c3fa1ad35da753c791a5e64e114af1f5afcd5275b443c34a107e6c084"
 
 [packages."my/cell"]
 version = "1.0.0"
-sha256 = "bef71ea53c7a60b8b2948775107d689853a0ae6b997a9a9d73e6c29f00ac80da"
+sha256 = "031f63c2a98e332ec01522ef8af3acc6e8a93f7212ddb41b72c0c1a0f9709ac8"
 
 [packages."my/glove"]
 version = "1.0.0"
