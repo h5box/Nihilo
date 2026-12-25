@@ -21,6 +21,7 @@ use sensor/scd40
 use sensor/sgp40
 use sensor/sht30
 use sensor/shtc3
+use sensor/aht20
 use sensor/bmp581
 use amplifier/max98357a
 use analog/pcm5100a
@@ -144,6 +145,9 @@ device Parts {
     room.VDD -- V3
     room.VSS -- GND
     room.EP -- GND
+    cellar: Aht20
+    cellar.VDD -- V3
+    cellar.GND -- GND
     nose: Sgp40
     nose.VDD -- V3
     nose.VDDH -- V3
