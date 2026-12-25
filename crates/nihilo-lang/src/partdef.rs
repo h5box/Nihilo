@@ -443,12 +443,10 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 let instrument = a.eat("instrument");
-                if instrument && (passing || def.class != PartClass::Harness) {
+                if instrument && def.class != PartClass::Harness {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
-                    return Err(Diag::error("E021", text)
-                        .at(&n.head.span)
-                        .help("say `class harness` before it and not `passing`, or leave the word out"));
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
@@ -2559,6 +2557,9 @@ mod tests {
         };
         assert!(template(&cell("off-board;"), &[]).0.def.stimuli[0].passing);
         assert_eq!(template(&cell(""), &[]).1.0[0].code, "E021");
+        let both = r#"part Load { class harness; pin 1 A passive; stimulus shorted 0 0..1 passing instrument "a short" }"#;
+        let both = &template(both, &[]).0.def.stimuli[0];
+        assert!(both.instrument && both.passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

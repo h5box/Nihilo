@@ -312,6 +312,8 @@ device ArmDriver {
         worn.A -- SERVO; worn.B -- VSERVO
         touch: Touch
         touch.A -- CLOSED; touch.B -- INPUT
+        leak: Leak
+        leak.A -- VIN; leak.B -- SOURCES
         stuck: Touch
         stuck.A -- monitor.SCL; stuck.B -- GND
         supply.P -- power.PLUS
@@ -419,6 +421,15 @@ scenario released for 3s {
     expect pc "board off: emergency stop" by 1s
     expect volts VSERVO 9V..14V from 2500ms
     expect pc "board running" from 2s to 2500ms
+}
+
+// A transistor that is off lets a little through, 1 uA here: an estimate. That is none that has died, and the board starts.
+scenario leaks for 1200ms {
+    at 0s set leak.leaks 1
+    at 0s set supply.volts 12V
+    expect volts VSERVO 11V..12.7V from 700ms
+    expect pc "board running" by 1s
+    expect pc never "the switch does not open"
 }
 
 // The elbow runs against something at 80 degrees; its goal is far behind that.

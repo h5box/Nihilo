@@ -46,7 +46,9 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    silent, out of its range, has a fault or does not know its place.
 3. `go A B C D E F` moves all six so that they arrive together; `there` follows.
 4. The emergency stop cuts 24 V and 12 V without the hub: that is up to the board. The hub sees the
-   line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls.**
+   line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls, and
+   nobody may stand or reach below it.** How fast this one falls is not computed here. A smaller arm of six such servos has
+   fallen 10 degrees after 0.32 s, 30 after 0.51 s and 60 after 0.72 s (examples/arm-driver, in the simulation).
 5. If a joint falls silent, is held or reports a fault, the others come to rest and are held, and
    `stopped: ...` says which one it was.
 6. After any stop only `clear`, then `start`, move it again; releasing the button does not.
