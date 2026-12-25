@@ -940,6 +940,21 @@ grounds no wire joins or only a thin one, a gate that hangs on the line of anoth
 a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
 range of its threshold stay unseen, too. So the proof and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
 
+### J027 - A scenario takes a joint beyond its limits
+
+`speed` and `torque` (of a slide `force`) say the most that a joint may ever do, and `sim` holds every scenario to them, whatever it
+expects itself. The scenario fails if
+
+- the gear gave the joint more than its `torque` for 10 ms or longer, or, where the `drive` says its `stiffness`, for any moment;
+- the joint was more than 2 % faster than its `speed` for 10 ms or longer while its drive did work on it.
+
+A warning, and no failure: a joint that is too fast because it falls or is moved; and a blow shorter than 10 ms through a gear of which nobody says
+how far it gives way. Such a gear is reckoned as rigid. Run against a stop it takes all the momentum of the rotor in a single step of
+the bodies, and the number says that there is a blow but not how hard it is. With `drive .. stiffness 500Nm/rad` it does: a rotor
+that counts J at the joint and turns with w winds the gear up to about w times the root of stiffness times J.
+
+R015 is the same under an attack of `nihilo redteam`.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
@@ -2382,8 +2397,9 @@ its stiffness in proportion to its damping.
 ### B009 - Nobody says how heavy a rotor is to turn
 
 The rotor of a motor turns many times faster than the joint, so behind a gear of 15 to 1 its moment of inertia counts 225 times. Without it
-the joint speeds up too easily, and a gear that has play or gives way cannot be computed: it is taken as stiff. Give the moment of inertia
-in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
+the joint speeds up too easily. In a simulation the model of the motor says it with `nh_inertia` when it wakes, and from then on that counts; before
+that, and in all that is not simulated, such as `nihilo motion`, it counts nothing, or behind a gear with `stiffness` or `backlash` a hundredth of what
+hangs on the joint. Give the moment of inertia in the package of the motor, `param inertia number 0.000056` in kg m2; data sheets often have it in g cm2, 1e-7 of that.
 
 ## Files and tools
 

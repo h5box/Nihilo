@@ -377,6 +377,11 @@ six STS3215 were simulated, the three joints that carry the arm come to within 0
 | most torque of the loop | 6.4 N m | 6.0, 6.0, 5.6 |
 | acceleration of the target | 39.0 rad/s2 | 39.0, 38.7, 38.9 |
 
+That record is of a servo with one dry friction and a loss in proportion. The STS3215 of the registry has had a friction since that grows with the load in
+another way at rest than in motion, which `identify` has no words for. A record of the same arm with it, tried by hand on 25 December 2026 and by no
+test, is still met within 0.13 degrees (root mean square), but the values are farther off: stiffness 17.8, 18.2, 16.5 of 18.6; damping 1.03, 1.09, 1.05 of 1.27; rotor 0.013, 0.022, 0.017
+of 0.023 kg m2, up to 11, 19 and 44 % too low; the acceleration of the target 7.67, 7.66, 7.67 of 7.67.
+
 The valleys of such a search are long and have false ends, so it starts from several places, also from what fits another joint. The last corrections play in steps of 0.1 ms, and slopes are taken
 along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
 uncertainty has to say so.

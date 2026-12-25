@@ -132,6 +132,42 @@ fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
     Some(Diag::error("R012", text).at_opt(first.span.as_ref()).help(format!("mend it first; `nihilo sim {}` shows it", sc.name)))
 }
 
+/// Where a scenario takes joints beyond what the source allows them. Only an error is a failure.
+pub fn overdriven(stand: &Stand, motion: &Motion) -> Vec<Diag> {
+    let m = &stand.whole.machine;
+    let one = |(j, link)| {
+        let mut all = beyond(m, j, link, motion, None);
+        all.extend(jolted(m, j, link, motion));
+        all.into_iter().map(|d| Diag { code: "J027".into(), ..d }).collect::<Vec<_>>()
+    };
+    joints(stand).flat_map(one).collect()
+}
+
+/// A blow through a gear, shorter than what [`beyond`] tells. How hard it is depends on how far the gear gives way.
+fn jolted(m: &Machine, joint: JointId, link: usize, motion: &Motion) -> Option<Diag> {
+    let j = &m.joints[joint];
+    let (drive, limit) = (j.drive.as_ref()?, j.max_torque?);
+    let torque = &motion.links[link].torque;
+    let (at, most) = motion.at.iter().zip(torque).map(|(t, v)| (*t, v.abs())).max_by(|a, b| a.1.total_cmp(&b.1))?;
+    if most <= limit * SLACK || lasting(&motion.at, torque, j.max_torque).is_some() {
+        return None;
+    }
+    let slides = j.kind == JointKind::Slide;
+    let push = |v: f64| short(v, if slides { Unit::Newton } else { Unit::NewtonMetre });
+    let text = format!("at {} the gear of {} gets a blow of {}, it may bear {}", short(at, Unit::Second), j.name, push(most), push(limit));
+    let data = json!({ "value": most, "limit": limit, "what": "blow", "at": at });
+    let told = |d: Diag, help: &str| Some(d.at_opt(j.origin.as_ref()).about(&j.name).data(data).help(help));
+    if drive.stiffness.is_some() {
+        told(Diag::error("J027", text), "slower, softer, or stop before the joint runs against something; a gear that bears more")
+    } else {
+        let example = if slides { "`stiffness 100000N/m`" } else { "`stiffness 500Nm/rad`" };
+        let help = format!(
+            "the source says no `stiffness`, so the gear is taken as rigid and nobody can tell how hard the blow really is: say it behind `drive`, such as {example}"
+        );
+        told(Diag::warning("J027", format!("{text}, if it does not give way at all")), &help)
+    }
+}
+
 /// The joints that move, each with its link of the bodies.
 fn joints(stand: &Stand) -> impl Iterator<Item = (JointId, usize)> {
     let m = &stand.whole.machine;

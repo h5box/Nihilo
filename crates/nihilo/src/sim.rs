@@ -552,6 +552,9 @@ pub fn together(
                 diags.push(Diag::error("J023", text).at_opt(stop.origin.as_ref()).about(net).help(help));
             }
         }
+        let beyond = nihilo_lab::overdriven(&stand, &p.motion);
+        let bears = !beyond.iter().any(Diag::is_error);
+        diags.extend(Diags(beyond.into_iter().map(|d| Diag { message: format!("{}: {}", sc.name, d.message), ..d }).collect()));
         if p.motion.unsolved > 0 {
             let text = format!("{}: in {} steps the motion was not solved to the end", sc.name, p.motion.unsolved);
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
@@ -559,7 +562,7 @@ pub fn together(
         }
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport {
-            passed: p.report.passed && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
+            passed: p.report.passed && bears && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
             checks,
             ..p.report
         };
