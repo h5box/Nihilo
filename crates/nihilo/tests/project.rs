@@ -9,14 +9,16 @@ use std::path::{Path, PathBuf};
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "wifi", "sentinel", "lever"] {
+    for from in ["blank", "battery", "wifi", "sentinel", "lever"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
         assert!(project.join("AGENTS.md").exists());
         let found = nihilo(&project, &["check"]);
         assert_eq!(found["ok"], true, "{found:#}");
-        assert_eq!(codes(&found), [""; 0]);
+        // A cell behind a linear regulator is seen down to some 3.3 V, as is told; the firmware acts at 3.45 V.
+        let told: &[&str] = if from == "battery" { &["C069"] } else { &[] };
+        assert_eq!(codes(&found), told);
         // The first check wrote the lock file, the next one agrees with it.
         assert_eq!(nihilo(&project, &["check", "--locked"])["ok"], true);
         assert_eq!(codes(&nihilo(&dir.0, &["init", from, "--from", from])), ["E001"]);
@@ -72,7 +74,7 @@ fn every_example_passes_its_check() {
 #[test]
 fn templates_keep_their_promises() {
     let dir = Dir::new("promises");
-    for from in ["blank", "wifi"] {
+    for from in ["blank", "battery", "wifi"] {
         assert_eq!(nihilo(&dir.0, &["init", "my-own", "--name", "my own", "--from", from])["ok"], true, "{from}");
         let ran = nihilo(&dir.0.join("my-own"), &["sim"]);
         assert_eq!(ran["ok"], true, "{from}: {ran:#}");
