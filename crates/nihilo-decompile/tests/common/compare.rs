@@ -106,18 +106,41 @@ fn same_pads(a: &Footprint, b: &Footprint) -> bool {
     a.pads.len() == b.pads.len() && a.pads.iter().all(|a| b.pads.iter().any(|b| same(a, b)))
 }
 
+/// The part that a spot of bare copper came back as, with the net of the spot, for all of them. Files say of such a pad only
+/// that it is there, so it is a point for a needle now. Those parts leave `theirs`; a pad that is no spot stays.
+fn spots(layout: &Layout, new: &Design, theirs: &mut Vec<usize>) -> Result<Vec<(usize, usize)>, String> {
+    let mut found = Vec::new();
+    for spot in &layout.spots {
+        let is_it = |q: &usize| {
+            let pads = &new.footprint(*q).pads;
+            let bare = new.def(*q).class == PartClass::TestPoint && new.parts[*q].source.lcsc.is_none();
+            let round =
+                matches!(&pads[..], [p] if p.kind == PadKind::Smd && [p.w, p.h].iter().all(|x| (x - spot.diameter_mm).abs() < 0.01));
+            let there = place(new, *q)
+                .is_some_and(|(x, y, _, face)| (x - spot.x_mm).abs() < 0.01 && (y - spot.y_mm).abs() < 0.01 && face == spot.face);
+            bare && round && there
+        };
+        let Some(i) = theirs.iter().position(is_it) else { return Err(format!("no bare pad at the place of {spot:?}")) };
+        found.push((spot.net, theirs.remove(i)));
+    }
+    Ok(found)
+}
+
 /// The first thing in which two devices differ: parts by type, value, product,
 /// place and angle, wires, outline, holes.
 pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
     // What hangs on a cable is not on the board, and its files say nothing of it.
     let ours: Vec<usize> = real(old).into_iter().filter(|p| !old.def(*p).footprints.is_empty()).collect();
-    let theirs = real(new);
+    let mut theirs = real(new);
     if let Some(p) = new.parts.iter().find(|p| p.inferred.is_some()) {
         return Some(format!("{} was added", p.path));
     }
-    // Bare copper for a jig is a test point to whoever reads the files.
-    if ours.len() + layout.spots.len() != theirs.len() {
-        return Some(format!("{} parts and {} spots became {}", ours.len(), layout.spots.len(), theirs.len()));
+    let spots = match spots(layout, new, &mut theirs) {
+        Ok(spots) => spots,
+        Err(what) => return Some(what),
+    };
+    if ours.len() != theirs.len() {
+        return Some(format!("{} parts became {}", ours.len(), theirs.len()));
     }
     let mut twin: BTreeMap<usize, usize> = BTreeMap::new();
     for part in ours {
@@ -152,27 +175,18 @@ pub fn difference(old: &Design, layout: &Layout, new: &Design) -> Option<String>
         }
         twin.insert(part, q);
     }
-    let mut spots: BTreeMap<usize, BTreeSet<(usize, String)>> = BTreeMap::new();
-    for s in &layout.spots {
-        let is = |q: &&usize| {
-            new.def(**q).class == PartClass::TestPoint
-                && place(new, **q).is_some_and(|(x, y, _, face)| (x - s.x_mm).abs() < 0.01 && (y - s.y_mm).abs() < 0.01 && face == s.face)
-        };
-        let Some(q) = theirs.iter().find(is) else { return Some(format!("no test point at {s:?}")) };
-        let pad = new.def(*q).pins[0].pads.first().cloned().unwrap_or_default();
-        spots.entry(s.net).or_default().insert((*q, pad));
-    }
-    let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>, more: &BTreeMap<usize, BTreeSet<(usize, String)>>| {
+    let wires = |d: &Design, name: &dyn Fn(usize) -> Option<usize>, more: &[(usize, usize)]| {
         // By their pads, for one product may be two parts that count their pins differently.
         let pad = |r: &nihilo_ir::PinRef| d.def(r.part).pins[r.pin].pads.first().cloned();
         let own = d.nets.iter().enumerate().map(|(i, n)| {
-            let pins = n.pins.iter().filter_map(|r| Some((name(r.part)?, pad(r)?)));
-            pins.chain(more.get(&i).into_iter().flatten().cloned()).collect::<BTreeSet<_>>()
+            let spots = more.iter().filter(|(net, _)| *net == i).filter_map(|(_, q)| Some((*q, new.def(*q).pins[0].pads.first()?.clone())));
+            n.pins.iter().filter_map(|r| Some((name(r.part)?, pad(r)?))).chain(spots).collect::<BTreeSet<_>>()
         });
         own.filter(|s| s.len() > 1).collect::<BTreeSet<_>>()
     };
-    let known: BTreeSet<usize> = twin.values().copied().chain(spots.values().flatten().map(|(q, _)| *q)).collect();
-    let (a, b) = (wires(old, &|p| twin.get(&p).copied(), &spots), wires(new, &|p| known.contains(&p).then_some(p), &BTreeMap::new()));
+    // A spot is on the net that it was made for: with the same pins as there.
+    let back = |p: usize| (twin.values().any(|q| *q == p) || spots.iter().any(|(_, q)| *q == p)).then_some(p);
+    let (a, b) = (wires(old, &|p| twin.get(&p).copied(), &spots), wires(new, &back, &[]));
     if let Some(net) = a.symmetric_difference(&b).next() {
         let pins: Vec<String> = net.iter().map(|(p, pad)| format!("{}, pad {pad}", new.parts[*p].path)).collect();
         return Some(format!("the wire {} is on one side only", pins.join(" ")));
@@ -243,7 +257,11 @@ pub fn other_error(old: &Design, new: &Design, but: &[&str]) -> Option<String> {
 /// Like [`difference`], for files that do not say which way round a part stands: the
 /// parts by type, number and place, and the pads on each net, wherever they count from.
 pub fn difference_of_pads(old: &Design, layout: &Layout, new: &Design) -> Option<String> {
-    let theirs = real(new);
+    let mut theirs = real(new);
+    let spots = match spots(layout, new, &mut theirs) {
+        Ok(spots) => spots,
+        Err(what) => return Some(what),
+    };
     if real(old).len() != theirs.len() {
         return Some(format!("{} parts became {}", real(old).len(), theirs.len()));
     }
@@ -270,6 +288,12 @@ pub fn difference_of_pads(old: &Design, layout: &Layout, new: &Design) -> Option
             (None, None) => {}
             (Some(a), Some(b)) if *nets.entry(a).or_insert(b) == b => {}
             _ => return Some(format!("{name} is on another net")),
+        }
+    }
+    for (net, q) in spots {
+        match new.parts[q].pins[0] {
+            Some(b) if *nets.entry(net).or_insert(b) == b => {}
+            _ => return Some(format!("the bare pad {} is not on the net {}", new.parts[q].path, old.nets[net].name)),
         }
     }
     let joined = nets.values().collect::<BTreeSet<_>>().len() < nets.len();
