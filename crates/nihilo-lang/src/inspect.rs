@@ -111,9 +111,26 @@ impl PackageInfo {
 pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
     let mut e = Elab::new(project);
     e.require_package(path);
-    if e.diags.has_errors() {
-        return Err(e.diags);
-    }
+    if e.diags.has_errors() { Err(e.diags) } else { Ok(info(project, &e, path)) }
+}
+
+/// [`describe`] for every package of the project's registry, in the order of their paths. A package that many others use is
+/// read once.
+pub fn describe_all(project: &Project) -> impl Iterator<Item = (&str, Result<PackageInfo, Diags>)> {
+    let mut e = Elab::new(project);
+    project.registry.paths().map(move |path| {
+        e.require_package(path);
+        if e.diags.has_errors() {
+            // What was found wrong may lie in a package that this one uses. The next ones begin without it.
+            e = Elab::new(project);
+            return (path, describe(project, path));
+        }
+        (path, Ok(info(project, &e, path)))
+    })
+}
+
+/// What a package says that has been read without an error.
+fn info(project: &Project, e: &Elab, path: &str) -> PackageInfo {
     let package = project.registry.get(path).expect("it was just loaded");
     let mut info = PackageInfo {
         path: path.to_string(),
@@ -172,7 +189,7 @@ pub fn describe(project: &Project, path: &str) -> Result<PackageInfo, Diags> {
             }
         }
     }
-    Ok(info)
+    info
 }
 
 /// The one line that says what a package is for.
