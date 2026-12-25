@@ -1,0 +1,43 @@
+// S002
+// 2.2 ohm join the pins between which the capacitor of the charge pump belongs: DIAG says that the driver is off.
+use passive
+use motor-driver/trinamic
+use world/bench-supply
+
+device Wrong {
+    net VM 24V
+    net V33 3.3V
+    net GND ground
+    ic: Tmc2209
+    ic.VS -- VM
+    ic.VCC_IO -- V33
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.ENN -- GND
+    ic.CLK -- GND
+    ic.PDN_UART -- GND
+    ic.STEP -- GND
+    ic.DIR -- GND
+    ic.BRA -- GND
+    ic.BRB -- GND
+    ic.CPO -- bridge: Res(2.2ohm) -- ic.CPI
+    ic.VCP -- c2: Cap(100nF, volts: 16V) { near ic.VCP within 5mm } -- VM
+    V33 -- c4: Cap(100nF, volts: 50V) -- GND
+    ic."5VOUT" -- c5: Cap(4.7uF) -- GND
+    ic.DIAG -- r1: Res(10k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VM
+        supply.N -- GND
+        logic: BenchSupply
+        logic.P -- V33
+        logic.N -- GND
+    }
+    board { test-points none; rules { clearance 0.15mm } }
+}
+
+scenario it-shows for 4ms {
+    set supply.volts 24V
+    set logic.volts 3.3V
+    expect volts ic.DIAG 3V.. from 1ms
+}

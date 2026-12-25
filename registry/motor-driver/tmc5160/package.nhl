@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Motion controller and gate driver for large stepping motors, over SPI, one wire or on its own"
+use model/flying
 use model/ignored
 use motor-driver/trinamic
 
@@ -10,11 +11,11 @@ use motor-driver/trinamic
 part Tmc5160a {
     class other
     brief "Trinamic TMC5160A, ramps, silent chopper and gate drivers for eight transistors, 10 V to 55 V, TQFP-48"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V }
-    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 100ohm; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V.. }
+    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 100ohm; over-supply 0.5V; absolute -0.5V.. }
     pin 1 HB1 passive
     // Between each Cxx and its BMxx 470 nF, or 220 nF for transistors of less than 20 nC.
-    pin 2 CB1 passive absolute -0.5V..76V
+    pin 2 CB1 passive absolute -0.5V..76V supply BMB1 over-supply 16V
     // 11.5 V for the gates; 2.2 to 10 uF, and ten times what the four bootstrap capacitors have.
     pin 3 "12VOUT" power-out absolute -0.5V..14V max 20mA required
     // Feeds both regulators; up to 13 V it may be tied to 12VOUT and to a supply for the gates.
@@ -59,21 +60,21 @@ part Tmc5160a {
     pin 32 CPI passive required
     pin 33 VS power-in operating 10V..55V absolute -0.5V..60V
     pin 34 VCP power-out absolute -0.5V..76V required
-    pin 35 CA2 passive absolute -0.5V..76V
+    pin 35 CA2 passive absolute -0.5V..76V supply BMA2 over-supply 16V
     pin 36 HA2 passive
     // The datasheet lets them go to 6 V beyond ground and VS; -0.5 V at the pins of the capacitors are an estimate.
-    pin 37 BMA2 passive absolute -6V..66V
+    pin 37 BMA2 passive absolute -6V..66V supply VS over-supply 6V
     pin 38 LA2 passive
     pin 39 LA1 passive
-    pin 40 BMA1 passive absolute -6V..66V
+    pin 40 BMA1 passive absolute -6V..66V supply VS over-supply 6V
     pin 41 HA1 passive
-    pin 42 CA1 passive absolute -0.5V..76V
-    pin 43 CB2 passive absolute -0.5V..76V
+    pin 42 CA1 passive absolute -0.5V..76V supply BMA1 over-supply 16V
+    pin 43 CB2 passive absolute -0.5V..76V supply BMB2 over-supply 16V
     pin 44 HB2 passive
-    pin 45 BMB2 passive absolute -6V..66V
+    pin 45 BMB2 passive absolute -6V..66V supply VS over-supply 6V
     pin 46 LB2 passive
     pin 47 LB1 passive
-    pin 48 BMB1 passive absolute -6V..66V
+    pin 48 BMB1 passive absolute -6V..66V supply VS over-supply 6V
     pin EP EP ground
     need decoupling VSA 100nF within 5mm
     need decoupling VS 100nF within 5mm
@@ -100,6 +101,8 @@ part Tmc5160a {
         supply on enabled GNDA volts 0V ohms 1k
         ldo gate_rail VSA "12VOUT" GNDA enabled volts 11.5V dropout_ohms 25ohm limit 20mA en_volts 0.5V out_ohms 1ohm soft_start 100us
         ldo five VSA "5VOUT" GNDA enabled volts 5V dropout_ohms 25ohm limit 30mA en_volts 0.5V out_ohms 0.5ohm soft_start 100us
+        supply lift CPI GNDA volts 0V ohms 10ohm
+        resistor hold CPO GNDA ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 100ohm
         diode boot_a1 "12VOUT" CA1 is 1e-12A rs 1ohm
         load ca1_kept VCP CA1 amps 0 volts_min 0.1V

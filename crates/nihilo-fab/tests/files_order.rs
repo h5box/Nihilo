@@ -172,8 +172,13 @@ fn five_of_the_example() {
     assert!(board("Surface Finish").contains("LeadFree HASL"));
     assert_eq!(board("Outer Copper Weight"), "1 oz");
     assert_eq!(board("Min via hole size/diameter"), "0.3 mm / (0.4/0.45 mm)");
-    // The contacts of the USB socket are 0.2 mm apart, less twice 0.05 mm of margin.
+    // The contacts of the USB socket are 0.2 mm apart. What is left beside the holes for its plastic pegs holds no solder back.
     let web = s.flat("Choose the board");
+    assert!(web.contains("Leave the remark for the board (*PCB Remark*) empty"), "{web}");
+    // With 0.05 mm of margin on both sides half of that is left.
+    let mut wide = d.clone();
+    wide.board.rules.mask_margin_mm = 0.05;
+    let web = Read::new(order_sheet(&wide, l, 5)).flat("Choose the board");
     assert!(web.contains("between pads of J2 is only 0.10 mm") && web.contains("Solder mask bridge is required."), "{web}");
 
     let assembly = |field: &str| s.choice("Switch on the assembly", field);
@@ -337,6 +342,28 @@ fn every_field() {
     let s = Read::new(order_sheet(&d, l, 2));
     assert!(s.choice("Choose the board", "Surface Finish").starts_with("**HASL (with lead)**."));
     assert!(s.flat("When the boards arrive").contains("There is lead in the solder."));
+}
+
+/// Words are looked for on the side where they are printed.
+#[test]
+fn words_on_both_sides() {
+    let d = compile(
+        r#"
+        use passive
+        device Two {
+            net V3 3.3V
+            net GND ground
+            V3 -- r1: Res(1k) -- GND
+            V3 -- r2: Res(1k) -- GND
+            board { size 20mm x 20mm; place r1 at 6mm 10mm; place r2 at 14mm 10mm; place r2 bottom; text "TOP" near r1; text "BOT" near r2 }
+        }"#,
+    );
+    let l = board(&d, 1, &[0.0]);
+    let s = Read::new(order_sheet(&d, &l, 5));
+    let rows = tables(s.section("Upload the board")).remove(0);
+    let words = |side: &str| rows.iter().filter(|r| r[0] == side && r[1].contains("the words")).map(|r| r[1].clone()).collect::<Vec<_>>();
+    assert_eq!(words("component side"), ["the words \"TOP\" can be read, they are not mirrored"]);
+    assert_eq!(words("solder side"), ["the words \"BOT\" can be read, they are not mirrored"]);
 }
 
 /// What is different for boards with layers inside.

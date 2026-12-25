@@ -131,6 +131,38 @@ static void complains_about_the_load(void) {
 }
 
 #ifdef CHANGES_OVER
+static bool nc(const bench *b) {
+    return bench_tuned(b, ELEM_NC_CLOSED) == 1;
+}
+/* The contact that is closed without current bears no more than the other one: the sheet has one line for both. */
+static void judges_the_resting_contact_as_well(void) {
+    bench *b = rest();
+    contact(b, AMPS * 0.99 * OHMS);
+    wait_ms(b, 1000);
+    CHECK(nc(b) && bench_faults(b) == 0);
+    contact(b, AMPS * 1.05 * OHMS);
+    wait_ms(b, 1000);
+    CHECK(bench_faults(b) == 1 && strstr(bench_log(b), "through the contact to NC"));
+    bench_free(b);
+    static const struct {
+        double share, volts;
+        const char *says;
+    } ROWS[] = {{0.9, 29, 0}, {0.9, 36, "the arc may stay"}, {0.001, 36, 0}, {1.5, 24, "can break"}};
+    for (int i = 0; i < 4; i++) {
+        b = rest();
+        contact(b, ROWS[i].share * AMPS * OHMS);
+        coil(b, RATED);
+        for (int step = 0; nc(b); step++) {
+            CHECK(step < 200);
+            wait_ms(b, 0.25);
+        }
+        contact(b, ROWS[i].volts);
+        wait_ms(b, 1);
+        CHECK((bench_faults(b) > 0) == (ROWS[i].says != 0));
+        CHECK(!ROWS[i].says || strstr(bench_log(b), ROWS[i].says));
+        bench_free(b);
+    }
+}
 static void never_joins_all_three(void) {
     bench *b = rest();
     CHECK(bench_tuned(b, ELEM_NC_CLOSED) == 1);
@@ -155,6 +187,7 @@ int main(void) {
     starts_and_stops_at_the_worst_voltage();
     complains_about_the_load();
 #ifdef CHANGES_OVER
+    judges_the_resting_contact_as_well();
     never_joins_all_three();
 #endif
     return 0;

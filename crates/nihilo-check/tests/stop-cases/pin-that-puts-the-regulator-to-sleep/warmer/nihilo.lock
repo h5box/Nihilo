@@ -10,7 +10,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "66718dec4a58c397bba63d7f20114ee1990bf64433d65f31aea8c0b520f427c8"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages.passive]
 version = "1.0.0"
@@ -18,7 +18,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/me6211"]
 version = "1.0.0"
-sha256 = "9d830a6437324ae1f2274202feac9630fc22c095836602d901d656ce0d4f4550"
+sha256 = "29b6eb0e0ebc78c9da8eaf1fb1e001533ba3f8f888fb88fb19c6c5563a2570d4"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"

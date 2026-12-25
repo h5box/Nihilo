@@ -136,7 +136,7 @@ fn curves_are_thinned_out() {
     let count = |n: &NodeReport| n.waves.iter().map(|w| w.points.len()).sum::<usize>();
     assert!(count(&truth) > 15 * POINTS && count(&kept) <= POINTS, "{} and {} points", count(&truth), count(&kept));
     let faults: Vec<f64> = kept.log.iter().filter(|l| l.fault).map(|l| l.at).collect();
-    assert_eq!(faults.len(), 2, "{:?}", kept.log);
+    assert_eq!(faults.len(), 6, "{:?}", kept.log);
     for (w, t) in kept.waves.iter().zip(&truth.waves) {
         if w.pulses.is_none() {
             assert_eq!(w, t);

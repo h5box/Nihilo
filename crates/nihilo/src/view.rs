@@ -261,7 +261,7 @@ pub fn drawn(p: &Project, s: &Scene) -> Result<(String, serde_json::Value), Diag
 pub fn write(p: &Project, page: &[u8]) -> Result<(), Diags> {
     let dir = p.build_dir();
     std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, &e))?;
-    std::fs::write(dir.join(PAGE), page).map_err(|e| failed(&dir.join(PAGE), &e))
+    nihilo_lang::replace_file(&dir.join(PAGE), page).map_err(|e| failed(&dir.join(PAGE), &e))
 }
 
 /// Without a device there is no page, and an old one would be taken for new.

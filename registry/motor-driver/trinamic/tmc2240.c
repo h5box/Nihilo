@@ -2,7 +2,7 @@
  *
  * The clock is the inner one of 12.5 MHz. Not in here besides what tmc_smart.h names: a clock at CLK, the warmth of
  * the chip's own losses, so that ADC_TEMP shows the ambient temperature and nothing ever overheats, the rate of the
- * edges, "chopper on" at DIAG1, SG4_IND, the detection of a failed charge pump. */
+ * edges, "chopper on" at DIAG1, SG4_IND, a charge pump that fails while the chip runs. */
 #include "tmc_abn.h"
 #include "tmc_smart.h"
 #include "tmc_spi.h"
@@ -29,7 +29,7 @@ enum {
     SG4_RESULT = 0x75,
     SG4_IND = 0x76,
 };
-enum { WAS_RESET = 1, DRIVER_ERROR = 2, REGISTERS_RESET = 8 }; /* GSTAT */
+enum { WAS_RESET = 1, DRIVER_ERROR = 2, PUMP_WEAK = 4, REGISTERS_RESET = 8 }; /* GSTAT */
 
 /* Of a lower transistor by the range of the current: typical, and the most. */
 static const double TYPICAL_OHMS[4] = {0.28, 0.15, 0.11, 0.11};
@@ -49,6 +49,7 @@ typedef struct chip {
 
     abn encoder;
     chain chain;
+    flying flying;
     ignored ignored;
 } chip;
 
@@ -131,7 +132,8 @@ static uint32_t status(nh_part *p, const chip *s) {
 static void show(nh_part *p, const chip *s) {
     uint32_t how = s->e.gconf, now = status(p, s);
     bool shorts = s->e.c[0].shorted || s->e.c[1].shorted, stall = now >> 24 & 1;
-    bool zero = (shorts && how >> 5 & 1) || (now >> 26 & 1 && how >> 6 & 1) || (stall && how >> 7 & 1);
+    bool zero = ((shorts || s->gstat & PUMP_WEAK) && how >> 5 & 1) || (now >> 26 & 1 && how >> 6 & 1) ||
+                (stall && how >> 7 & 1);
     bool one = (stall && how >> 8 & 1) || (!place(p, &s->e) && how >> 9 & 1);
     nh_drive(p, PIN_DIAG0, how >> 12 & 1 ? (zero ? NH_HIGH : NH_LOW) : zero ? NH_LOW : NH_Z);
     if (nh_level(p, PIN_UART_EN))
@@ -283,7 +285,7 @@ static void reset(nh_part *p, chip *s) {
     nh_load(p, PIN_VS, 2.3e-3);
     nh_load(p, PIN_VCC_IO, 35e-6);
     nh_tune(p, ELEM_ON_VOLTS, 1);
-    nh_tune(p, ELEM_PUMP_VOLTS, PUMP_VOLTS);
+    flying_begin(p, &s->flying, ELEM_LIFT_VOLTS);
     nh_tune(p, ELEM_IREF_VOLTS, 0.9);
     nh_drive(p, PIN_SDO_NAO, NH_Z);
     nh_drive(p, PIN_DIAG1_SW, NH_Z);
@@ -299,6 +301,7 @@ static void lie_down(nh_part *p, chip *s) {
     nh_load(p, PIN_VCC_IO, 5e-6);
     nh_tune(p, ELEM_ON_VOLTS, 0);
     nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    flying_end(p, &s->flying, ELEM_LIFT_VOLTS);
     nh_tune(p, ELEM_IREF_VOLTS, 0);
     nh_drive(p, PIN_SDO_NAO, NH_Z);
     nh_drive(p, PIN_DIAG1_SW, NH_Z);
@@ -330,6 +333,11 @@ static void go_on(nh_part *p, chip *s) {
         nh_wake_at(p, sleeps ? told : next);
         return;
     }
+    if (s->flying.at != FLYING_DONE) {
+        next = earlier(next, flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CPO, "CPI and CPO"));
+        if (s->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, PUMP_VOLTS);
+    }
     if (now < s->awake_at) {
         nh_drive(p, PIN_DIAG0, NH_LOW);
         nh_wake_at(p, earlier(next, s->awake_at));
@@ -342,9 +350,11 @@ static void go_on(nh_part *p, chip *s) {
     chopper k[2];
     choppers(p, s, k);
     next = earlier(next, wire_step(p, &s->w, PIN_DIAG1_SW, PORT_WIRE, s));
-    next = earlier(next, chop(p, &s->e, k, s, !nh_level(p, PIN_DRV_ENN)));
+    next = earlier(next, chop(p, &s->e, k, s, s->flying.good && !nh_level(p, PIN_DRV_ENN)));
     if (s->e.c[0].shorted || s->e.c[1].shorted)
         s->gstat |= DRIVER_ERROR;
+    if (!s->flying.good)
+        s->gstat |= PUMP_WEAK;
     show(p, s);
     nh_wake_at(p, next);
 }

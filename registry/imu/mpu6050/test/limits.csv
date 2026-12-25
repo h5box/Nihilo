@@ -19,3 +19,8 @@ Mpu6050,esd-hbm,,,2kV,20
 # Mpu6050: AUX_CL is not named in the rating
 Mpu6050,over-supply,AD0 AUX_DA CLKIN FSYNC INT SCL SDA,,0.5V,20
 Mpu6050,over-supply,AUX_CL,,,-
+# Mpu6050: the table on page 20 counts the pins of the logic from VDD, too; the package counts them from VLOGIC, which is the highest input
+# voltage of page 16 and never lies above VDD. AUX_CL is not in the table.
+Mpu6050,over-supply,VLOGIC,,0.5V,20
+Mpu6050,absolute,AD0 AUX_DA CLKIN FSYNC INT SCL SDA,-0.5V,,20
+Mpu6050,absolute,AUX_CL,,,-

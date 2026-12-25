@@ -9,7 +9,7 @@ part Atgm336h {
     // 50 mV of ripple from a linear regulator, a track of 50 ohm to the antenna, ground below the
     // whole module and nothing fast beside it. An antenna with an amplifier gets its supply
     // through 47 nH from VCC_RF to RF_IN; one without needs an amplifier in front.
-    cell in { supply VCC; vih 0.7; vil 0.2; over-supply 0.2V }
+    cell in { supply VCC; vih 0.7; vil 0.2; absolute -0.3V..; over-supply 0.2V }
     // 0.4 V below and 0.5 V above with 12 mA.
     cell out { supply VCC; drive 40ohm; max 12mA }
     pin 1 GND ground

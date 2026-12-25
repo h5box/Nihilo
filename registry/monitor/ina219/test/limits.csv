@@ -2,7 +2,6 @@
 # IN+ to IN- may be -26 V to 26 V. A0 and A1 have no rating.
 # Ambient is the recommended TA; the absolute maximum operating temperature is -40 to 125 C, which page 1 also calls the operating range.
 # Limits that hang on another pin, or that the package has no word for:
-# Ina219 absolute SCL: -0.3V to VS+0.3V, page 4
 # Ina219 operating IN_P: 0V to 26V, page 1
 # Ina219 operating IN_N: 0V to 26V, page 1
 # No lowest absolute voltage is printed for VS: -0.3 V is the estimate of the package.
@@ -19,5 +18,6 @@ Ina219,esd-hbm,,,4kV,4
 # From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
 Ina219,max,SDA,,10mA,4
 # absolute, open-drain digital output current; VOL tested at 3 mA
+Ina219,absolute,SCL,-0.3V,,4
 Ina219,over-supply,SCL,,0.3V,4
 # above VS; low end -0.3 V

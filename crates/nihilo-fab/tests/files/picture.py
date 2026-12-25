@@ -8,8 +8,6 @@ named = {n.rsplit("-", 1)[-1] if n.endswith(".drl") else n.rsplit(".", 1)[-1]: o
 layer = {kind: draw(read(path)[0], size, step).on for kind, path in named.items()}
 
 # Inside the outline: what cannot be reached from the corner of the picture.
-from scipy import ndimage
-
 inside = ndimage.binary_fill_holes(layer["GKO"])
 holes = layer["PTH.drl"] | layer["NPTH.drl"]
 sides = []

@@ -11,7 +11,8 @@ use model/converter
 part Tlv62569 {
     class regulator
     brief "TLV62569DBVR, 2 A, SOT-23-5"
-    pin 1 EN input vih 0.95V vil 0.85V absolute -0.3V..6V
+    // What is guaranteed. A typical one switches at 0.95 V and 0.85 V.
+    pin 1 EN input vih 1.2V vil 0.4V absolute -0.3V..6V
     pin 2 GND ground
     // For 10 ns; from -0.3 V to 0.3 V above VIN otherwise.
     pin 3 SW power-out absolute -3V..9V required

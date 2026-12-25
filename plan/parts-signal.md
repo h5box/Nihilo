@@ -1,6 +1,6 @@
 # Parts: signals (`parts-signal`)
 
-Read `plan/parts.md`, then your list, `plan/lists/parts-signal.txt`. You own `registry/comms`,
+Read docs/PARTS.md. You own `registry/comms`,
 `registry/analog`, `registry/logic` (what is there stays), `registry/memory`, `registry/clock`.
 
 First what others wait for: the model `gate` (logic with a truth table as a column; three sessions use it),

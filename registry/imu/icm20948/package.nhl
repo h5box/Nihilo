@@ -11,7 +11,7 @@ part Icm20948 {
 
     // Page 14 lets the signals go to VDDIO + 0.5 V, page 18 to VDD + 0.5 V: here it is the lower one. The strength is
     // the 0.1 V at 0.3 mA of INT1.
-    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 330ohm; over-supply 0.5V }
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 330ohm; over-supply 0.5V; absolute -0.5V.. }
     pin 1 2 3 4 5 6 14 15 16 17 NC no-connect
     // For another sensor behind this one, which the model does not know: open. The pull-up is an estimate.
     pin 7 AUX_CL bidir cell io pull 100k
@@ -61,6 +61,7 @@ part Icm20948 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "TDK InvenSense"; mpn "ICM-20948"; lcsc "C726001"
+        lifecycle not-recommended // TDK's pages say "Production (NRND)" and, on another one, "EOL"; read in excerpts of them only.
         cpl 0deg
         price 22.9299USD; price 21.8068USD from 10; price 19.863USD from 30; price 18.1652USD from 100
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf11f4924c888c7b17dec3d8006fb433.pdf"

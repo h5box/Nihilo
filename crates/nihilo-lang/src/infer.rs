@@ -181,6 +181,9 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
                 continue; // `check` reports the missing supply.
             }
             let other = to.map_or(Some(own_ground(e, &g, part, ground)), |to| g.of_pin(e, part, to));
+            if to.is_some() && net.is_some() && net == other {
+                continue; // Both ends on one net: none would help, and `check` says so.
+            }
             // Capacitors between the right two nets that the source wrote.
             let candidates: Vec<usize> = (0..written)
                 .filter(|&c| e.parts[c].template.def.class == PartClass::Capacitor)

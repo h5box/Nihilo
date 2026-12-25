@@ -69,6 +69,7 @@ typedef struct chip {
     int size;                 /* of a step */
     nh_time stepped, period;  /* the last step, and the time between it and the one before; 0: unknown */
     double automatic, offset; /* of the voltage chopper: PWM_SCALE_AUTO and PWM_OFS_AUTO */
+    flying flying;
     ignored ignored;
 } chip;
 
@@ -144,11 +145,16 @@ static bool spreads(nh_part *p, const chip *s) {
     return always || (s->tpwmthrs && tstep(p, s) < s->tpwmthrs);
 }
 
+/* uv_cp: the driver is off, DIAG is high, and the bit in GSTAT is there as long as that. */
+static bool unpumped(const chip *s) {
+    return s->flying.at == FLYING_DONE && !s->flying.good;
+}
+
 static void show(nh_part *p, const chip *s, bool on) {
     uint32_t t = tstep(p, s);
     bool stalls = STALLS && s->tcoolthrs >= t && t > s->tpwmthrs && !s->spreads && LOAD(p) <= 2 * s->sgthrs;
     bool failed = s->c[0].shorted || s->c[1].shorted;
-    nh_drive(p, PIN_DIAG, on && (failed || stalls) ? NH_HIGH : NH_LOW);
+    nh_drive(p, PIN_DIAG, unpumped(s) || (on && (failed || stalls)) ? NH_HIGH : NH_LOW);
     nh_drive(p, PIN_INDEX, place(p, s) < (s->size > 1 ? s->size : 1) ? NH_HIGH : NH_LOW);
 }
 
@@ -240,7 +246,8 @@ static void reset(nh_part *p, chip *s) {
     nh_load(p, PIN_VCC_IO, 15e-6);
     nh_drive(p, PIN_PDN_UART, NH_Z);
     nh_tune(p, ELEM_FIVE_VOLTS, 5);
-    nh_tune(p, ELEM_PUMP_VOLTS, 4.78);
+    nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    flying_begin(p, &s->flying, ELEM_LIFT_VOLTS);
     nh_tune(p, ELEM_REF_VOLTS, 2.5);
 }
 
@@ -252,6 +259,7 @@ static bool alive(nh_part *p, chip *s) {
     } else if (volts < 2.25 && s->live) {
         for (int i = 0; i < 2; i++)
             coil_off(p, &CHOPPERS[i], &s->c[i]);
+        flying_end(p, &s->flying, ELEM_LIFT_VOLTS);
         s->live = false;
     }
     if (!s->live)
@@ -263,7 +271,12 @@ static void go_on(nh_part *p, chip *s) {
     if (!alive(p, s))
         return;
     nh_time next = wire_step(p, &s->w, PIN_PDN_UART, PORT_WIRE, s);
-    bool on = !nh_level(p, PIN_ENN) && bits(s->chopconf, 0, 4) && !ASLEEP(p);
+    if (s->flying.at != FLYING_DONE) {
+        next = earlier(next, flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CPO, "CPI and CPO"));
+        if (s->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, 4.78);
+    }
+    bool on = s->flying.good && !nh_level(p, PIN_ENN) && bits(s->chopconf, 0, 4) && !ASLEEP(p);
     bool how = spreads(p, s);
     if (!on || how != s->spreads) {
         if (s->on)
@@ -310,7 +323,7 @@ static uint32_t wire_read(nh_part *p, void *state, uint8_t reg) {
     case GCONF:
         return s->gconf;
     case GSTAT:
-        return s->gstat;
+        return s->gstat | (unpumped(s) ? 4 : 0);
     case IFCNT:
         return s->ifcnt;
     case OTP_READ:

@@ -272,7 +272,9 @@ def as_a_meter_shows(kind, value):
             if value >= scale or scale == 1:
                 return "%.4g%s" % (value / scale, letter)
     scale = {"measure_farads": 1e6, "measure_volts": 1, "measure_drop": 1, "measure_supply_amps": 1e3}[kind]
-    return "%.4g" % (value * scale) if value * scale >= 1e-4 else "0"
+    # A supply shows no current backwards.
+    signed = kind in ("measure_volts", "measure_drop")
+    return "%.4g" % (value * scale) if (abs(value) if signed else value) * scale >= 1e-4 else "0"
 
 
 class Board:
@@ -303,8 +305,9 @@ class Board:
                 assert f.read() == self.station.image, "another file was written into the chip"
             os.remove(self.written)
             self.woken = next(i for i, s in enumerate(self.steps) if s["action"]["do"] == "flash")
-            # A board that never says anything shows no port either.
-            if self.station.own and any(r.get("line") for r in self.data["readings"]):
+            # The simulation says whether the computer finds a port: without one nothing can be sent or waited for.
+            talk = [r for s, r in zip(self.steps, self.data["readings"]) if s["action"]["do"] in ("send", "expect")]
+            if self.station.own and not any(r.get("done") is False for r in talk):
                 self.station.appear()
         if self.station.own and self.woken is not None:
             if self.station.serial is None or not self.station.is_open():
@@ -383,7 +386,8 @@ def verdict(text, data, serial, station):
     check(row[0] == serial and row[2] == ("PASS" if good else "FAIL"), "%s: the list says %s" % (data["name"], row[:4]))
     readings = [c for c in row[6 + len(station.plan.get("around", [])):] if c != ""]
     talk = sum(1 for s in station.steps[: len(data["readings"])] if s["action"]["do"] == "send")
-    silent = sum(1 for r in data["readings"] if "line" in r and not r["line"])
+    waits = [r for s, r in zip(station.steps, data["readings"]) if s["action"]["do"] == "expect"]
+    silent = sum(1 for r in waits if not r.get("line"))
     check(len(readings) == len(data["readings"]) - talk - silent, "%s: readings are missing in the list: %s" % (data["name"], row))
 
 

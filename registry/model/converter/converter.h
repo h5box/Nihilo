@@ -600,6 +600,16 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #ifdef CONVERTER_DIODE
     /* The pulse ends at the limit, wherever the output has gone since the last one. */
     double across = in - s->ratio * back, valley = amps > ripple / 2 ? amps - ripple / 2 : 0;
+    if (s->switches && s->ended > 0) {
+        /* The ripple is that of the output before. When that breaks down it is far too large, and the coil would climb
+         * past the limit. What the last pulse left has fallen until the next one begins, which ends the period but a
+         * quarter. */
+        double waits = 0.75 * (1 - converter_between(share, 0, 1)) * step;
+        if (nh_now(p) > s->ended)
+            waits += converter_seconds(s->ended, nh_now(p));
+        valley = s->peak - (s->ratio * back + CONVERTER_DROP) * waits / s->henries;
+        valley = valley > 0 ? valley : 0;
+    }
     if (s->switches && k->most > 0 && across > 0 && share * across * step > (k->most - valley) * s->henries)
         share = (k->most - valley) * s->henries / (across * step);
     double top = converter_duty(s->ratio * back + s->henries * (k->most - ripple / 2 - amps) / step, in);

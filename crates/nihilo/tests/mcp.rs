@@ -189,3 +189,101 @@ fn an_older_client_starts_with_a_handshake() {
     c.send(&json!([ping(4), ping(5)]).to_string());
     assert_eq!([c.receive()["id"].clone(), c.receive()["id"].clone()], [4, 5]);
 }
+
+/// MCP, "Tool Execution Errors": what the command line ends with 1 for is an error here as well.
+#[test]
+fn a_device_that_fails_is_an_error() {
+    let mut c = Client::new("fails");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    let source = c.dir.join("hw/main.nhl");
+    let good = std::fs::read_to_string(&source).unwrap();
+    std::fs::write(&source, format!("{good}\nscenario wrong for 10ms {{ expect volts V3V3 7V..8V from 5ms }}\n")).unwrap();
+    for as_json in [false, true] {
+        let played = c.call(2, "sim", json!({ "scenarios": ["wrong"], "json": as_json }));
+        assert_eq!(played["isError"], true, "{played}");
+        // And still says what happened.
+        assert!(played["content"][0]["text"].as_str().unwrap().contains("wrong"), "{played}");
+    }
+    std::fs::write(&source, format!("{good}\nscenario wrong for 10ms {{ expect volts NOWHERE 7V..8V }}\n")).unwrap();
+    for (tool, args) in [("check", json!({})), ("firmware", json!({})), ("faults", json!({})), ("fab", json!({})), ("view", json!({}))] {
+        let answer = c.call(3, tool, args);
+        assert_eq!(answer["isError"], true, "{tool}: {answer}");
+    }
+}
+
+/// What was asked before the input ended is answered before the program goes.
+#[test]
+fn the_last_questions_are_answered() {
+    let mut c = Client::new("last");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    for (id, tool, args) in [(2, "sim", json!({})), (3, "parts", json!({ "what": "mcu" })), (4, "explain", json!({ "what": "C013" }))] {
+        c.send(
+            &json!({ "jsonrpc": "2.0", "id": id, "method": "tools/call", "params": modern(json!({ "name": tool, "arguments": args })) })
+                .to_string(),
+        );
+    }
+    c.input = None;
+    let mut ids: Vec<Value> =
+        (0..3).map(|_| c.receive()).map(|m| if m["result"]["isError"] == false { m["id"].clone() } else { m }).collect();
+    ids.sort_by_key(Value::as_u64);
+    assert_eq!(ids, [2, 3, 4]);
+    let mut rest = String::new();
+    c.output.read_line(&mut rest).unwrap();
+    assert_eq!(rest, "", "and nothing else");
+}
+
+/// But for an answer that nobody can read it does not wait.
+#[cfg(unix)]
+#[test]
+fn nobody_is_left() {
+    let mut c = Client::new("left");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    let source = c.dir.join("hw/main.nhl");
+    let long = std::fs::read_to_string(&source).unwrap() + "\nscenario patient for 36000s { expect volts V3V3 0V..5V }\n";
+    std::fs::write(&source, long).unwrap();
+    let sim = json!({ "name": "sim", "arguments": { "scenarios": ["patient"] } });
+    c.send(&json!({ "jsonrpc": "2.0", "id": 2, "method": "tools/call", "params": modern(sim) }).to_string());
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    c.input = None;
+    std::thread::sleep(std::time::Duration::from_secs(1));
+    assert!(c.child.try_wait().unwrap().is_none(), "somebody may still read");
+    let silent = Command::new("true").stdout(Stdio::piped()).spawn().unwrap().stdout.unwrap();
+    drop(std::mem::replace(&mut c.output, BufReader::new(silent)));
+    let since = std::time::Instant::now();
+    while c.child.try_wait().unwrap().is_none() {
+        assert!(since.elapsed().as_secs() < 20, "it goes on for nobody");
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+}
+
+/// An argument that the command line refuses is refused here, and in its words.
+#[test]
+fn arguments_as_on_the_command_line() {
+    let mut c = Client::new("arguments");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+    for (tool, args, why) in [
+        ("parts", json!({ "what": "mcu", "count": 0 }), "--count"),
+        ("faults", json!({ "rounds": 0 }), "--rounds"),
+        ("faults", json!({ "rounds": 99, "list": true }), "--rounds"),
+        ("sim", json!({ "exact": true, "fine": true }), "cannot be used with"),
+        ("replay", json!({ "keep": true }), "<RECORD>"),
+        ("replay", json!({ "start": 1 }), "<RECORD>"),
+        ("decompile", json!({ "files": [], "out": "board" }), "FILES"),
+    ] {
+        let answer = c.call(2, tool, args.clone());
+        assert_eq!(answer["isError"], true, "{tool} {args}: {answer}");
+        let text = answer["content"][0]["text"].as_str().unwrap();
+        assert!(text.starts_with(&format!("wrong arguments for `{tool}`: ")) && text.contains(why), "{tool} {args}: {text}");
+    }
+    // What it takes is taken: a switch that is off, a value with a minus or a blank in front, a choice of two words.
+    for (tool, args) in [
+        ("parts", json!({ "what": "mcu", "count": 1 })),
+        ("parts", json!({ "what": "-40C mcu" })),
+        ("faults", json!({ "rounds": 3, "list": true })),
+        ("sim", json!({ "exact": true, "fine": false, "wave": ["V3V3"], "wrap": 5 })),
+        ("init", json!({ "path": "--one", "from": "battery" })),
+    ] {
+        let answer = c.call(3, tool, args.clone());
+        assert!(!answer["content"][0]["text"].as_str().unwrap().contains("wrong arguments"), "{tool} {args}: {answer}");
+    }
+}

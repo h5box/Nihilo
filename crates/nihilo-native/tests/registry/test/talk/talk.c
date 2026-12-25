@@ -62,10 +62,19 @@ static void on(nh_part *p, void *state, bool on) {
     if (on && nh_param(p, PARAM_OWN) > 0) {
         listen(p);
     }
+#ifdef PARAM_UNTIL
+    if (on && nh_param(p, PARAM_UNTIL) > 0) {
+        nh_wake_at(p, (nh_time)(nh_param(p, PARAM_UNTIL) * NH_S + 0.5));
+    }
+#endif
 }
 #ifdef PARAM_FROM
 static void wake(nh_part *p, void *state) {
     (void)state;
+    if (nh_param(p, PARAM_UNTIL) > 0) {
+        nh_listen(p, PORT, NULL);
+        return;
+    }
     listen(p);
 }
 #endif

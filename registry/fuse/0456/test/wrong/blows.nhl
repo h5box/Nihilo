@@ -1,0 +1,23 @@
+// S003
+// 33 A for long.
+use fuse/0456
+use world/bench-supply
+use world/bench-load
+
+device Blows {
+    net VIN 24V
+    net OUT 24V
+    net GND ground
+    VIN -- f: Fuse0456030 -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario on for 100ms {
+    at 1ms set load.amps 33A over 1ms
+}

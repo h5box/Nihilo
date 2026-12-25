@@ -9,17 +9,20 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 - **Nobody has built it.** Every number here is computed.
 - **It falls when it is stopped, and it hits hard.** The button takes the force from all six joints, and nothing brakes them: there is no brake, and a motor without its bridge turns
   freely. Pressed on the way of the scenario `stop`, the hand comes down on the table 0.55 s later with 4 m/s and 3.8 J, as much as 0.4 kg dropped from a metre; let go at rest 10 degrees beside upright
-  with nearly as much, stretched out level after 0.18 s with 2.4 m/s and 1.3 J. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
+  with nearly as much, stretched out level after 0.18 s with 2.4 m/s and 1.3 J. The shoulder then turns with 635 degrees/s, five times what it is ever driven with: the 2.2 rad/s that no joint passes hold as long as the arm has
+  its supply, and `nihilo redteam` tells of the fall as R015. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
   broken cable. Hold the arm or let it rest on something before you press the button to work at it.
 - **What turns goes on turning after the stop.** The base at its 2 rad/s, with the arm stretched out, turns 35 degrees more in the next half second, 0.22 m at the hand, and is not at rest then: from a
   second model, in MuJoCo, of somebody who did not build this one. What would brake all this without any current is a relay on each joint's board that shorts the motor when it has no
   supply. **These boards have none.**
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
   pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). It lists what the stop rests on: a contact that welds or one of these parts
-  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the simulation shows that they let go. The button has one channel and belongs to no safety category. What else goes wrong with it
+  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the hub tells them to let go, but they may keep their supply for a while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it
   stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
   pushed with 2.9 Nm. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
+- **Stopped is not let go.** After `stopped: joint 3 is held by something` only that joint gives way. Whoever also stands in the way of the shoulder goes on being pressed by it, with 7.8 Nm or
+  65 N at 120 mm in the simulation. The button or `off` frees them, and **both let the arm fall**: hold it first.
 - **It does not know its place after the supply was gone.** Somebody has to put it into a known pose and tell it. A wrong `here` is a wrong arm.
 - Nothing keeps the links from running into each other or into the table. `nihilo sim` lets them pass through each other and says so afterwards (J026); of the table it knows nothing.
 

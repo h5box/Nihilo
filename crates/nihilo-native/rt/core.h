@@ -95,6 +95,7 @@ struct nh_part {
     uint16_t width, height; /* 0: nothing is known about a picture */
     uint64_t picture;       /* place of the last one on its tape, counted from 1 */
     nh_time heard;          /* last byte of its console */
+    uint64_t hushed;        /* faults that differ from those in the log only in what fills their text */
     uint64_t read;          /* which text of a display went to its console last; 0: none */
 };
 
@@ -748,7 +749,10 @@ typedef struct nh_line {
 } nh_line;
 void nh_write_line(nh_device *d, nh_time at, int part, bool fault, const char *text, size_t length);
 /* False: this part has said the same before. */
-bool nh_first_time(nh_device *d, int part, const char *format);
+bool nh_first_time(nh_device *d, int part, const char *text);
+/* The same for a fault, `text` made of `format`. False as well where that has made enough others: then it is counted.
+ */
+bool nh_new_fault(nh_device *d, int part, const char *format, const char *text);
 
 /* A byte on its way to a terminal. */
 typedef struct nh_letter {

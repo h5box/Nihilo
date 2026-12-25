@@ -58,7 +58,7 @@ sha256 = "77b7ef305da408f6a59cff4cfd734fff05c50cab0f814932de51c973c10b06d5"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "7480d614ccfae6de0187c0113720041a006471d0dbf456ff76f71696d602a4bd"
+sha256 = "902d83cb77b0e8479fd6b7badf31096c0e67b2a07c6c460ef5a5b92c4f2280f6"
 
 [packages.ledv2]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "6cdab54cca595db4169684bea800064b975a8a7c04bdf2ecd5408a17cbcf1d26"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages.powerm2_5]
 version = "1.0.0"

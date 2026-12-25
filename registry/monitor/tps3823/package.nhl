@@ -12,10 +12,10 @@ use passive
 part Tps3823_33 {
     class logic
     brief "TPS3823-33, 2.93 V, watchdog 1.6 s, SOT-23-5"
-    pin 1 RESET output supply VDD drive 8k over-supply 0.3V
+    pin 1 RESET output supply VDD drive 8k over-supply 0.3V absolute -0.3V..
     pin 2 GND ground
-    pin 3 MR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
-    pin 4 WDI input supply VDD vih 0.7 vil 0.3 over-supply 0.3V pull 40k
+    pin 3 MR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V..
+    pin 4 WDI input supply VDD vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V.. pull 40k
     pin 5 VDD power-in draws 25uA operating 1.1V..5.5V absolute -0.3V..6V  // draws: p7, WDI, MR and outputs unconnected
     need decoupling VDD 100nF within 4mm
     stimulus delay 200ms 120ms..300ms "how long RESET stays low once all is well"

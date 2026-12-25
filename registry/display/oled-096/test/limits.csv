@@ -5,6 +5,7 @@ part,what,pin,low,high,page
 Oled096,absolute,VCC,,,-
 # 3.3 V at SCL and SDA, which is the supply.
 Oled096,over-supply,SCL SDA,,,-
+Oled096,absolute,SCL SDA,,,-
 # The drawing says "OPERATING VOLTAGE: VOP=3.3V ~3.3V". The DC table p10 speaks of nets of the bare panel: VDD 1.65-3.3 V, VBAT 2.8-3.3 V; its "VCC" (7.0-7.5 V or 11.5-12.5 V) is NOT the module pin VCC.
 Oled096,operating,VCC,,,-
 # No limit stated; consumption: IBAT 32 mA max plus IDD 300 uA max with all pixels on (p10).

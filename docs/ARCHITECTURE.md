@@ -172,7 +172,8 @@ they are conductances into the same node.
 - Every net carries the capacitance of its pins (5 pF where the datasheet is
   silent, nothing for passives) plus 2 pF for each pin's share of the trace.
 - Digital and analog pins have protection that conducts beyond the supplies. What
-  goes through it is recorded per pin.
+  goes through it is recorded per pin. A pin whose `over-supply` is more than 1 V has
+  none towards its supply: with an `absolute` it conducts to ground 3 V above that.
 - A behavioural model is off, high-impedance and draws nothing until its supply
   exceeds `supply_on`; it stops below `supply_off` and starts from zeroed state,
   10 us later at the earliest. After less than 1 ms of life the pause is twice as long
@@ -397,7 +398,9 @@ rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multipli
 `Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
 put the same player into another page. `Film::curve` adds what a joint went through (torque, force, current, voltage, temperature, with
 its limit): one chart for each quantity, a pointer in it moves the machine to that moment, and a table says every value at it.
-`Film::dress` gives a link its real shape as triangles in millimetres, such as `nihilo-solid` makes them, instead of simple solids. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+`Film::dress` gives a link its real shape instead of simple solids: numbers of `Film::shapes`, triangles such as `nihilo-solid` makes them, each at its
+place, so what several links wear is there once. In the page of a machine the shapes stand beside all its films. `nihilo::dressed` makes them once and keeps
+them in the cache. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
 fills the box that its solids should fill to a pixel.
 
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101
@@ -1380,6 +1383,8 @@ for the operator (an alarm sounds until somebody stops it), averaged over half a
 rounded up, at least 50 mA. The resistances come first, so a short never gets any power that
 way; one that shows only under power gets `volts · limit_amps` at most, and for 0.1 s if the
 voltage does not come up.
+Where a good board with unlucky tolerances does not come up with that, the limit goes up to the next mark until all do: a
+charger that ends above the voltage of a full cell takes all that a small supply has.
 
 `Coverage` is what the finished plan finds, one fault at a time: every part missing, every
 part that does not fit both ways turned by 180°, every wired joint open, every two

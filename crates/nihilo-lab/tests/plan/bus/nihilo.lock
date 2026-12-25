@@ -6,7 +6,7 @@ sha256 = "7eb176ea3c5680a1cb9268bfc260f3c3abbde531b4a2a45b67d4d08b78c14874"
 
 [packages."comms/rs485"]
 version = "1.0.0"
-sha256 = "556b7153c3e6456fd273fca0511a61d2bacb9bd4cdcad09b17a9921c60ee9a37"
+sha256 = "d326bb1e97a6510fbcf79749af94f14a37756f91ec46da5cfa83d6186cc716d2"
 
 [packages."connector/header"]
 version = "1.0.0"
@@ -14,11 +14,11 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "ee3e099d8214006d70db8f5959fdecd1e9df097a32b522b830efaf1d9395b275"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
@@ -26,7 +26,7 @@ sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
 
 [packages."world/serial-node"]
 version = "1.0.0"
-sha256 = "17894305a49b65781161518b4c1b5fc83d18ad0e17367420bd7b54ae3d7e65a8"
+sha256 = "b2170239ba2e698b20bf08bb9cb66ae9c470c9bbb33950f922b642b4b062bcab"
 
 [pins]
 "mcu.line" = ["PD5", "PD6"]

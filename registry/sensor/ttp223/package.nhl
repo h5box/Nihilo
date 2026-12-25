@@ -10,12 +10,12 @@ part TouchKey {
     pin 2 GND ground
     // To the electrode, through 100 ohm to 1 kohm against disturbances. Up to 50 pF from there to
     // ground make it less sensitive, for a thin cover.
-    pin 3 SO analog supply VDD over-supply 0.3V
+    pin 3 SO analog supply VDD absolute -0.3V.. over-supply 0.3V
     // Neither may be left open. SLH high: OUT is low while a finger is there.
-    pin 4 SLH input supply VDD vih 0.8 vil 0.2 over-supply 0.3V
+    pin 4 SLH input supply VDD vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
     pin 5 VDD power-in operating 2V..5.5V absolute -0.3V..5.5V
     // High: every touch turns OUT over. Low: OUT follows the finger, for 6 s at most.
-    pin 6 STG input supply VDD vih 0.8 vil 0.2 over-supply 0.3V
+    pin 6 STG input supply VDD vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
     need decoupling VDD 100nF within 5mm
     need decoupling VDD 10uF within 20mm
 

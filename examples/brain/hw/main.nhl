@@ -13,6 +13,7 @@ use comms/can-controller
 use clock/oscillator
 use diode/bus-clamp
 use diode/usblc6-2sc6
+use diode/1n4148w
 use diode/b5819w
 use diode/schottky
 use diode/tvs-both
@@ -326,13 +327,21 @@ device Brain {
     // 115200 baud, 3.3 V: ground, what the module says, what it hears, ground.
     talk: Header4
     talk.P1 -- GND
+    // The clamp that lets 24 V stand lets 85 V of a spark through. Below ground they would pull the sources along, and the
+    // gates bear 20 V: behind 1 kohm a diode holds the drains at ground.
     qtx: Bss138
     qtx.G -- FENCE
-    qtx.D -- talk.P2
+    talk.P2 -- rtalk: Res(1k) -- qtx.D
+    utx: Diode4148
+    utx.A -- GND
+    utx.K -- qtx.D
     qtx.S -- rtx: Res(4.7k) -- low.GPIO14
     qrx: Bss138
     qrx.G -- FENCE
-    qrx.D -- talk.P3
+    talk.P3 -- rhear: Res(1k) -- qrx.D
+    urx: Diode4148
+    urx.A -- GND
+    urx.K -- qrx.D
     qrx.S -- rrx: Res(4.7k) -- low.GPIO15
     talk.P4 -- GND
     // Here, too, 24 V do no harm.
@@ -365,6 +374,10 @@ device Brain {
         place talk edge bottom at 60mm
         place qtx near talk.P2 within 14mm
         place qrx near talk.P3 within 14mm
+        place rtalk near talk.P2 within 14mm
+        place rhear near talk.P3 within 14mm
+        place utx near qtx.D within 5mm
+        place urx near qrx.D within 5mm
         place rtx near qtx.S within 5mm
         place rrx near qrx.S within 5mm
         place qstop near halt.P2 within 25mm

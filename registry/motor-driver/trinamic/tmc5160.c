@@ -56,6 +56,7 @@ typedef struct chip {
     int32_t counted; /* the position up to which the sine has gone along */
     uint8_t gstat, ifcnt;
     bool nao, enabled, deviates;
+    flying flying;
     ignored ignored;
 } chip;
 
@@ -428,6 +429,7 @@ static void lie_down(nh_part *p, chip *s) {
     s->live = s->awake = false;
     nh_tune(p, ELEM_ON_VOLTS, 0);
     nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    flying_end(p, &s->flying, ELEM_LIFT_VOLTS);
     nh_load(p, PIN_VS, 0);
     nh_load(p, PIN_VSA, 0);
     nh_load(p, PIN_VCC, 0);
@@ -458,6 +460,7 @@ static void reset(nh_part *p, chip *s) {
     s->chain.rests = clocks(&s->e, 2) + 10 * NH_NS;
     s->chain.period = 250 * NH_NS;
     nh_tune(p, ELEM_ON_VOLTS, 1);
+    flying_begin(p, &s->flying, ELEM_LIFT_VOLTS);
     /* 18 mA in all with the drivers off, 15 of them from VSA, and of those 10 by way of 5VOUT and VCC. */
     nh_load(p, PIN_VS, 3e-3);
     nh_load(p, PIN_VSA, 5e-3);
@@ -476,7 +479,8 @@ static void go_on(nh_part *p, chip *s) {
         nh_wake_at(p, next);
         return;
     }
-    nh_tune(p, ELEM_PUMP_VOLTS, fmax(nh_volts(p, PIN_12VOUT) - PUMP_BELOW_GATE, 0));
+    next = earlier(next, flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CPO, "CPI and CPO"));
+    nh_tune(p, ELEM_PUMP_VOLTS, s->flying.good ? fmax(nh_volts(p, PIN_12VOUT) - PUMP_BELOW_GATE, 0) : 0);
     bool ready = nh_volts(p, PIN_5VOUT) > 3.5 && nh_volts(p, PIN_VCC) > 3.5;
     if (!s->awake && (now < s->awake_at || !ready)) {
         nh_wake_at(p, now < s->awake_at ? earlier(next, s->awake_at) : next);
@@ -488,7 +492,7 @@ static void go_on(nh_part *p, chip *s) {
         read_straps(p, s);
     /* While the pump is still filling its capacitor for the first time nobody is told. */
     bool weak = nh_volts(p, PIN_VCP) - nh_volts(p, PIN_VS) < PUMP_LEAST;
-    if (weak && s->enabled)
+    if (weak && (s->enabled || (s->flying.at == FLYING_DONE && !s->flying.good)))
         s->gstat |= PUMP_WEAK;
     s->enabled = !weak && !nh_level(p, PIN_DRV_ENN);
     chopper k[2];

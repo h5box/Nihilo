@@ -37,6 +37,7 @@ part Acs758x100 {
     rating { amps 100A; peak-amps 1200A; theta-ja 7C/W; junction ..165C; ambient -40C..150C }
     source {
         maker "Allegro"; mpn "ACS758LCB-100B-PFF-T"; lcsc "C82405"
+        lifecycle not-recommended // Allegro's product page, 25 December 2026: in production, for new designs the ACS772 or ACS773.
         cpl 0deg
         price 8.0764USD; price 7.2136USD from 10; price 6.0577USD from 30; price 5.6165USD from 100
         as-of "2026-12-24"; datasheet "https://www.allegromicro.com/en/products/sense/current-sensor-ics/fifty-to-two-hundred-amp-integrated-conductor-sensor-ics/acs758"
