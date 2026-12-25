@@ -512,7 +512,7 @@ impl Facts<'_> {
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
     fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.d.def(part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+        !is_told_by_the_world(self.d.def(part).class)
     }
 
     fn stimulus(&self, out: &mut Vec<Attack>) {
@@ -540,8 +540,8 @@ impl Facts<'_> {
                 PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
                 // A load may be told to take more than anybody promised.
                 PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
-                // What the device is told by the world, it need not hold against.
-                PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
+                // What the device is told by the world, or what pulls at its shafts, it need not hold against.
+                class if is_told_by_the_world(class) => During::Calm,
                 _ => During::Everything,
             };
             // How a piece differs from others is so from its first moment to its last.
@@ -559,6 +559,11 @@ impl Facts<'_> {
             }
         }
     }
+}
+
+/// What the knobs of such a part say happens around it: heat, a finger, a cable, what pulls at a shaft.
+fn is_told_by_the_world(class: PartClass) -> bool {
+    matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo)
 }
 
 /// A name stands for one attack.

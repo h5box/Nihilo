@@ -308,6 +308,19 @@ scenario heat for 700ms {
     assert!(f.code == "R005" && f.message.contains("ERR") && told, "{}", tell(&[&r.attacks[0]]));
 }
 
+/// What pulls at a shaft is not how one motor differs from the next: only the story says how much hangs there.
+#[test]
+fn what_hangs_on_a_motor() {
+    let r = lamp(&[
+        ("use power/ap2112k\n", "use power/ap2112k\nuse lab/contact\n"),
+        ("    net GND ground\n", "    net GND ground\n    V3V3 -- winch: Winch -- GND\n"),
+        ("    expect volts V3V3", "    expect current winch -100uA..100uA from 100ms\n    expect volts V3V3"),
+    ])
+    .attacked(&["stimulus winch.weight at 1", "tolerance resistors high capacitors high chips high supply high"]);
+    assert_eq!(r.attacks.len(), 2);
+    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+}
+
 /// Every piece of the device differs from the usual one, and one of them is enough.
 #[test]
 fn the_piece_to_blame_is_named() {
