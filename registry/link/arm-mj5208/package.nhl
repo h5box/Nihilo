@@ -62,17 +62,18 @@ solid Stand {
         point -30mm 130mm round 20mm
         point -62mm 104mm round 4mm
     }
+    // The drive of the elbow swings past 65 mm away from the axis; these corners reach out to 63.6 mm.
     plate left 6.5mm at 0mm -62mm 0mm along y {
         point 45mm 8mm
-        point 45mm 98mm
-        point 34mm 98mm round 4mm
+        point 45mm 88mm
+        point 34mm 88mm round 4mm
         point -39mm 24mm round 4mm
         point -39mm 8mm
     }
     plate right 6.5mm at 0mm 55.5mm 0mm along y {
         point 45mm 8mm
-        point 45mm 98mm
-        point 34mm 98mm round 4mm
+        point 45mm 88mm
+        point 34mm 88mm round 4mm
         point -39mm 24mm round 4mm
         point -39mm 8mm
     }
