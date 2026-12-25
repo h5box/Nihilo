@@ -85,7 +85,7 @@ part Bq25895 {
     }
     behavior "bq25895.c" { symbol bq25895 }
     driver "bq25895_drv.c" "bq25895_drv.h"
-    rating { amps 5A; theta-ja 32.2C/W; theta-jb 2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 5A; theta-ja 31.8C/W; theta-jb 2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "BQ25895RTWR"; lcsc "C80200"
         cpl 90deg

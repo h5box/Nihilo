@@ -17,7 +17,8 @@ part Lm74700 {
     // Up to 15 V above ANODE, wherever that is.
     pin 1 VCAP analog absolute -65V..80V required
     pin 2 GND ground
-    pin 3 EN input vih 2V vil 0.9V absolute -65V..65V required
+    // What is guaranteed; 2 V and 0.9 V are typical.
+    pin 3 EN input vih 2.6V vil 0.5V absolute -65V..65V required
     // It may have 5 V below ANODE and 75 V above it; the model tells of more.
     pin 4 CATHODE input supply ANODE vih 1 vil 1 -50mV absolute -5V..75V required
     // Its low level is ANODE, which no output has.

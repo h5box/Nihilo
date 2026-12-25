@@ -43,7 +43,7 @@ part Tps5430 {
         resistor boot BOOT PH ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 5.3V off 4.97V }
-    rating { amps 3A; theta-ja 42.3C/W; theta-jb 0.8C/W; junction -40C..125C; esd-hbm 2kV }
+    rating { amps 3A; theta-ja 42.3C/W; theta-jb 6C/W; junction -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS5430DDAR"; lcsc "C9864"
         cpl 270deg

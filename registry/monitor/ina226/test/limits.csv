@@ -4,6 +4,7 @@
 # Limits that hang on another pin, or that the package has no word for:
 # Ina226 operating VBUS: 0V to 36V, page 5
 # No lowest absolute voltage is printed for VS: -0.3 V is the estimate of the package.
+# Theta-JA after SBOS547C, August 2026: 171.4 C/W before.
 part,what,pin,low,high,page
 Ina226,absolute,VS,-0.3V,6V,4
 Ina226,absolute,IN_P,-0.3V,40V,4
@@ -11,7 +12,7 @@ Ina226,absolute,IN_N,-0.3V,40V,4
 Ina226,absolute,VBUS,-0.3V,40V,4
 Ina226,absolute,SDA,-0.3V,6V,4
 Ina226,operating,VS,2.7V,5.5V,3
-Ina226,theta-ja,,,171.4C/W,4
+Ina226,theta-ja,,,144.6C/W,4
 Ina226,junction,,,150C,4
 Ina226,ambient,,-40C,125C,4
 Ina226,esd-hbm,,,2.5kV,4
