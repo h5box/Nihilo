@@ -397,7 +397,9 @@ rests are 13 kB of JSON and put no link off by more than 0.2 mm. A page multipli
 `Film::page` is a file that plays it (`crates/nihilo-motion/page/film.js`, WebGL, nothing loaded); `film::PLAYER` and `film::STYLE`
 put the same player into another page. `Film::curve` adds what a joint went through (torque, force, current, voltage, temperature, with
 its limit): one chart for each quantity, a pointer in it moves the machine to that moment, and a table says every value at it.
-`Film::dress` gives a link its real shape as triangles in millimetres, such as `nihilo-solid` makes them, instead of simple solids. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
+`Film::dress` gives a link its real shape instead of simple solids: numbers of `Film::shapes`, triangles such as `nihilo-solid` makes them, each at its
+place, so what several links wear is there once. In the page of a machine the shapes stand beside all its films. `nihilo::dressed` makes them once and keeps
+them in the cache. In Chromium its poses agree with those of `Film::poses` to 1e-12, and every link drawn alone
 fills the box that its solids should fill to a pixel.
 
 The judge is MuJoCo 4.2.0 (`crates/nihilo-motion/tests`). Accelerations of 300 random states of the SO-101

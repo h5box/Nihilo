@@ -722,7 +722,9 @@ SO-101 make of a controller that was tuned on ideal joints has been
   millisecond, and their rotors came out 14 to 20 % too light, their torques 2 to 13 % too small. In a test with motors that give out one
   value was 0.7 % off and claimed to be five times better. A joint that carries nothing shows neither what its gear loses nor how
   strong it is. A search takes two to four minutes on four cores.
-- `nihilo sim` writes a film of the poses and torques of a machine, a page of its own. `nihilo view` does not show it.
+- The films of a machine show each link as the solids of its `body`, no farther than 0.2 mm from them, and without the screws of its assemblies. A
+  link without a `body` is the box or cylinder of its source, or nothing; `view` and `sim --frames` name them. A board on a link is a bare
+  plate: neither its parts nor its case are drawn, nor cables.
 - Links pass through each other, the table and the floor (`sim` of a machine tells it afterwards, J026), except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.

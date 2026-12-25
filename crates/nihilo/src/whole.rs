@@ -70,6 +70,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         }
         complete &= ran.runs.len() == scenarios.len();
         shown = page(m, &ran, &doubts, true);
+        out.text += &ran.dressed.told();
         out.diags.extend(ran.diags);
         if !m.stops.is_empty() {
             let found;

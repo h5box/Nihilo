@@ -135,7 +135,7 @@ fn around(ends: Ends, at: &Pose) -> Ends {
 
 /// The solids of a body, each by its name and in the axes of the body. Whether they can be put together like this is for `check`
 /// to say, which takes much longer. Screws are not among them.
-fn solids_of(name: &str, all: &[AssemblySpec]) -> Vec<(String, Pose)> {
+pub fn solids_of(name: &str, all: &[AssemblySpec]) -> Vec<(String, Pose)> {
     // An assembly comes after those that are put into it.
     let Some(i) = all.iter().position(|a| a.name == name) else { return vec![(name.into(), Pose::default())] };
     let puts = all[i].steps.iter().filter_map(|s| if let Step::Put(p) = s { Some(p) } else { None });
