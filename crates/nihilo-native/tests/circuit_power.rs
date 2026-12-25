@@ -173,7 +173,7 @@ fn a_motor_that_is_let_go_between_pulses() {
         }
         let solves = r.time().solves / f64::from(periods);
         println!("{way}: {solves:.0} calls of a solver for each period, {:.3} mA", 1e3 * amps);
-        assert!(way == "exact" || solves < 500.0, "{solves} calls of a solver for each period");
+        assert!(way == "exact" || solves < 200.0, "{solves} calls of a solver for each period");
     }
 }
 

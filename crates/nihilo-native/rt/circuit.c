@@ -5157,8 +5157,15 @@ static void set_leeway(nh_circuit *c) {
         cluster_of(c)[k].swing = 0;
         for (int i = d->elements; c->averaged && i < d->elements + d->element_count; i++) {
             const nh_element_def *e = &nh_design.element[i];
-            if (e->kind == NH_INDUCTOR || e->kind == NH_PMSM || e->kind == NH_DCMOTOR)
-                cluster_of(c)[k].swing = larger(cluster_of(c)[k].swing, swing_of(c, e, k));
+            if (e->kind != NH_INDUCTOR && e->kind != NH_PMSM && e->kind != NH_DCMOTOR)
+                continue;
+            double swing = swing_of(c, e, k), henries = ((const nh_coil *)(card_of(c) + e->card))->henries;
+            cluster_of(c)[k].swing = larger(cluster_of(c)[k].swing, swing);
+            /* What rings with these volts takes them from as many amperes. */
+            double amps = RING_VOLTS * swing / (TURN * henries);
+            for (int p = d->at + d->nodes; swing > 0 && p < d->at + d->nodes + d->coils; p++)
+                if (nh_design.coil_at[p] == i)
+                    leeway_of(c)[p + nh_design.positions] = larger(volts, amps * coil_ohms(c, p));
         }
     }
 }
@@ -5327,7 +5334,9 @@ static void set_step(cluster_state *s, double h, double wanted, bool cut, double
     /* Right after a jump there is not much to go by, but a long way to go. */
     bool young = s->fresh < 4;
     /* An error that passes through zero is no sign of calm. */
-    double seen = young ? off : larger(off, REMEMBERED * s->missed), most = young ? 10 : 2;
+    double seen = young ? off : larger(off, REMEMBERED * s->missed);
+    /* Steps that double at most keep the formula that looks back stable. The damped one always is. */
+    double most = young ? 10 : larger(2, smaller(10, s->swing / h));
     double grow = seen * most * most * most > 0.6 ? stretch_by(seen, s->order) : most;
     grow = grow > most ? most : grow < 0.3 ? 0.3 : grow;
     s->missed = off;
@@ -5363,6 +5372,25 @@ static bool goes_alone(const nh_circuit *c, int k) {
     return k && nh_design.cluster[k].stride && !s->fed && !s->moving && s->order;
 }
 
+/* Whether a step of h seconds of cluster k may take the damped formula, which lets a coil that rings with a net come to
+ * rest. That is wrong by half the second derivative times the square of the length, and what the last three points say
+ * of it must be tolerated everywhere: at the open end of a coil it is, in what somebody looks at it is not. */
+static bool may_damp(const nh_circuit *c, int k, double h) {
+    const nh_cluster_def *d = &nh_design.cluster[k];
+    const cluster_state *s = &cluster_of(c)[k];
+    if (h > s->swing || s->order < 2)
+        return false;
+    const double *x = x_of(c) + d->at, *x1 = x1_of(c) + d->at, *x2 = x2_of(c) + d->at;
+    const double *volts = tolerated(c, k, h), share = allowed(c, k).share;
+    double t1 = s->span1, t2 = s->span2, w = h * h / (t1 + t2);
+    for (int i = 0; i < d->nodes + d->coils; i++) {
+        double off = w * ((x[i] - x1[i]) / t1 - (x1[i] - x2[i]) / t2);
+        if (!(nh_miss(x[i] + off, x[i], i < d->nodes ? 1 : coil_ohms(c, d->at + i), volts[i], share) <= 1))
+            return false;
+    }
+    return true;
+}
+
 /* Solves such a cluster for the time `end`. Returns the error as a share of what is tolerated,
  * or UNSOLVED. */
 static double solve_alone(nh_circuit *c, int k, nh_time end) {
@@ -5373,7 +5401,8 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
     double at_once[d->rails + 1], after[d->rails + 1], h = seconds(s->at, end), w[2];
     double *y = y_of(c) + at;
     const tolerance most = allowed(c, k);
-    set_formula(s, h, false);
+    const bool damped = may_damp(c, k, h);
+    set_formula(s, h, damped);
     weigh_points(s, h, w);
     if (s->turning)
         follow_motors(c, k, end);
@@ -5422,7 +5451,7 @@ static double solve_alone(nh_circuit *c, int k, nh_time end) {
     s->turn = moved ? first_turn(c, k) : 1;
     moved |= settle_loads(c, k);
     if (moved)
-        return solve(c, k, end, false, AS_FORESEEN, guess) ? miss(c, k, h, guess) : UNSOLVED;
+        return solve(c, k, end, damped, AS_FORESEEN, guess) ? miss(c, k, h, guess) : UNSOLVED;
     read_pins(c, k, end);
     for (int i = 0; i < d->rails; i++)
         set_answer(&piece_of(c)[at + unknown + i], at_once[i], after[i], 1 / s->rate);
@@ -5491,7 +5520,10 @@ static bool step_ahead(nh_circuit *c, int k, nh_time limit) {
         }
         if (k == 0)
             reckon(c, end);
-        bool solved = solve_group(c, k, end, cluster_of(c)[k].order == 0, AS_FORESEEN, guess);
+        bool damped = cluster_of(c)[k].order == 0;
+        for (int i = 0; i < n; i++)
+            damped |= may_damp(c, member(c, k, i), h);
+        bool solved = solve_group(c, k, end, damped, AS_FORESEEN, guess);
         for (int i = 0; i < n; i++) {
             int m = member(c, k, i);
             bool first = cluster_of(c)[m].order == 0;
