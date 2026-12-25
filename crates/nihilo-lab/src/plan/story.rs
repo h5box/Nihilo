@@ -95,6 +95,25 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
     stages
 }
 
+/// Stories without what a story before them has shown already: each ends with its last stage that is new. The same
+/// is done and expected for the second time in one story where a button switches on and off, so that counts as new.
+/// Many scenarios differ only in what happens around the device, of which a jig knows nothing.
+pub fn each_once(stories: Vec<Vec<Stage>>) -> Vec<Vec<Stage>> {
+    let mut known: Vec<(Stage, usize)> = Vec::new();
+    let mut all = Vec::new();
+    for mut stages in stories {
+        // The first one is the start, which belongs to all.
+        let alike: Vec<Stage> = stages.iter().skip(1).map(|s| Stage { at: 0.0, ..s.clone() }).collect();
+        let times = |i: usize| (alike[i].clone(), alike[..i].iter().filter(|s| **s == alike[i]).count());
+        let mine: Vec<(Stage, usize)> = (0..alike.len()).map(times).collect();
+        let Some(last) = mine.iter().rposition(|s| !known.contains(s)) else { continue };
+        stages.truncate(last + 2);
+        known.extend(mine.into_iter().take(last + 1));
+        all.push(stages);
+    }
+    all
+}
+
 /// The first step of a scenario that nobody at a jig can do, and whether something comes
 /// after it that somebody could.
 pub fn blocked<'d>(d: &Design, terminal: Option<PartId>, sc: &'d Scenario) -> Option<(&'d Step, bool)> {
@@ -246,6 +265,27 @@ impl Line {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn nothing_is_told_twice() {
+        let told = |text: &str, at: f64| Stage { at, sends: Some(text.into()), ..Stage::default() };
+        let story = |texts: &[&str]| -> Vec<Stage> {
+            let stages = texts.iter().enumerate().map(|(i, t)| told(t, 1.0 + i as f64 + texts.len() as f64 / 10.0));
+            std::iter::once(Stage::default()).chain(stages).collect()
+        };
+        let left = |stories: &[&[&str]]| -> Vec<Vec<String>> {
+            let all = each_once(stories.iter().map(|s| story(s)).collect());
+            all.into_iter().map(|s| s.into_iter().filter_map(|s| s.sends).collect()).collect()
+        };
+        assert_eq!(left(&[&["on", "off"], &["on"], &["off", "on"], &[]]), [["on", "off"]]);
+        // What comes before the new one is done again, for it may depend on that.
+        assert_eq!(left(&[&["on"], &["on", "faster", "on"]]), [vec!["on"], vec!["on", "faster", "on"]]);
+        assert_eq!(left(&[&["on"], &["on", "faster", "off", "faster"], &["off", "on"]])[1..], [["on", "faster", "off", "faster"]]);
+        // Another answer is something new.
+        let mut other = story(&["on"]);
+        other[1].texts.push(("too hot".into(), 1.0));
+        assert_eq!(each_once(vec![story(&["on"]), other.clone()])[1..], [other]);
+    }
 
     #[test]
     fn lines_that_are_still_to_come() {

@@ -79,7 +79,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
     let mut wires = wires::wires(d, l, f, &mut notes);
-    let good = Stand::new(p, d, wires.line(), f)?;
+    let good = Stand::new(p, d, wires.leads(), f)?;
     wires::feed(d, &good, &mut wires, &mut notes)?;
     let relay = wires::relay(p, d, f, wires.serial)?;
     let factors = spread::factors(d);
@@ -93,8 +93,8 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let tried = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, line: wires.line(), all: &all, faults: &faults, pace, cases, readings: tried };
-    let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
+    let mut shop = Shop { p, f, leads: wires.leads(), all: &all, faults: &faults, pace, cases, readings: tried };
+    let budget = [choose::BUDGET, choose::LONGEST].map(|all| all - station::time::LOAD - station::time::UNLOAD).into();
     let quick = good::quick(&all);
     shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
     let known = shop.verdicts(quick, ranges).1;
@@ -118,7 +118,15 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
         });
         draft::spare(&good, &mut steps, states)?;
         let (around, compared) = around::used(around.all.clone(), compared);
-        let draft = TestPlan { serial: wires.serial, usb: wires.usb.clone(), steps, around, compared, ..TestPlan::default() };
+        let draft = TestPlan {
+            serial: wires.serial,
+            usb: wires.usb.clone(),
+            plugs: wires.plugs.clone(),
+            steps,
+            around,
+            compared,
+            ..TestPlan::default()
+        };
         let Some((step, why)) = refused(&draft, &readings(&mut Bench::new(&good, &good.design, Room::USUAL)?, &draft)) else {
             break (draft.steps, (draft.around, draft.compared));
         };
@@ -136,9 +144,12 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     notes.extend(asleep(d, &steps));
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
     let used = nets_of(&steps, &wires);
-    let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
+    let on_the_board = |nets: &[NetId]| nets.iter().copied().filter(|n| !wires.in_a_socket(*n)).collect::<Vec<_>>();
+    let probes = probes::some(d, l, &on_the_board(&wires.nets), &on_the_board(&used), &wires.first);
+    let (unseen, untouched) = shop.beyond(d, &choice.steps, &found.0);
+    notes.extend(untouched);
     notes.extend(probes::both_sides(d, l, &probes));
-    Ok(TestPlan { probes, serial: wires.serial, usb: wires.usb, steps, seconds, notes, around, compared })
+    Ok(TestPlan { probes, plugs: wires.plugs, unseen, serial: wires.serial, usb: wires.usb, steps, seconds, notes, around, compared })
 }
 
 /// Promises of the source about how little the device takes from its supply, on which a year on batteries
@@ -203,6 +214,7 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmw
         faults: faults.iter().map(|f| (*f, None)).collect(),
         reasons: vec![String::new(); faults.len()],
         harmless: (0..faults.len()).filter(|i| !faults::matters(d, faults[*i])).collect(),
+        unseen: Vec::new(),
     };
     for (case, r) in cases.iter().zip(done) {
         for &fault in &case.faults {
@@ -226,6 +238,8 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmw
             all.reasons[i] = "it is not there".into();
         }
     }
+    let missed = |i: &usize| all.faults[*i].1.is_none() && !all.harmless.contains(i) && plan.unseen.contains(&faults[*i]);
+    all.unseen = (0..faults.len()).filter(missed).collect();
     Ok(all)
 }
 
@@ -320,9 +334,16 @@ fn nets_of(steps: &[TestStep], wires: &draft::Wires) -> Vec<NetId> {
     for s in steps {
         match &s.action {
             TestAction::MeasureOhms { from, to, .. } => used.extend([*from, *to]),
-            TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } | TestAction::MeasureVolts { net, .. } => used.push(*net),
+            TestAction::MeasureFarads { net, .. }
+            | TestAction::MeasureDrop { net, .. }
+            | TestAction::Power { net, .. }
+            | TestAction::MeasureVolts { net, .. } => used.push(*net),
             TestAction::Flash { net, clock, .. } => used.extend(std::iter::once(*net).chain(*clock)),
-            TestAction::Send { .. } | TestAction::Expect { .. } | TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => {}
+            TestAction::MeasurePlugs { .. }
+            | TestAction::Send { .. }
+            | TestAction::Expect { .. }
+            | TestAction::MeasureSupplyAmps { .. }
+            | TestAction::Operator { .. } => {}
         }
     }
     wires.nets.iter().filter(|n| used.contains(n)).copied().collect()

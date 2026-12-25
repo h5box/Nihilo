@@ -964,9 +964,18 @@ No jig has held a board yet. The limits of the test come from simulated boards w
 differ by assumed shares and from the errors of a cheap meter; expect to move some after the
 first hundred. The coverage counts single faults: a part missing or turned, an open joint, a
 bridge between neighbours. It does not count parts of a wrong value, damaged ones, or a poor
-joint that still conducts. About a third of the faults it counts are not found within the time
-that a board gets, and the report names them: of the `sentinel` even one without its button passes.
-Press every button of a finished device once.
+joint that still conducts. What is not found the report names, and what no instrument could show it counts
+apart: a small capacitor beside a large one, a diode against surges, solder between pins with the same voltage. These need
+eyes or a camera. JLCPCB's help page "What Inspection Capabilities Does JLCPCB's SMT Assembly Service Provide?" (of
+9 September 2026) says that its optical inspection looks for parts that are missing, wrong or turned round, for too little solder and for
+solder between joints, and that joints below a part need X-rays. It does not say whether every order is looked at that way, nor how many
+mistakes get through. Ask before you rely on it.
+
+The diodes of the chips are measured against one model for all of them, 0.65 V at the knee and 2 ohm, with 0.2 V to
+spare: estimates. The first good boards tell whether a chip of yours lies outside; then the step fails at every
+board. Whether a chip has a diode from ground at each pin is taken for granted, too. Plugs are tried as if each contact
+had a wire of its own and touched. A spot of bare copper is 1 mm wide, as our test points are, and has the free room of
+a jig in mind, not that of a machine with flying probes.
 
 The serial port that a board has over USB has been tried with simulated boards and computers only. The
 script looks 15 s for it, and good boards have to pass with one that opens 0.2 s to 3 s after the power

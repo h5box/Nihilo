@@ -72,6 +72,7 @@ def answer(*call):
 def ohms(contact, ground): return answer("ohms", contact, ground)
 def farads(contact, ground): return answer("farads", contact, ground)
 def volts(contact, ground): return answer("volts", contact, ground)
+def drop(plus, minus): return answer("drop", plus, minus)
 def amps(): return answer("amps")
 def power_on(contact, volts, limit): return answer("power_on", contact, volts, limit)
 def power_off(): answer("power_off")
@@ -241,13 +242,13 @@ class Station:
 
 def as_a_meter_shows(kind, value):
     """What somebody types who reads the meter."""
-    if kind == "measure_ohms" and value >= 5e6:
+    if kind in ("measure_ohms", "measure_plugs") and value >= 5e6:
         return "OL"
-    if kind == "measure_ohms":
+    if kind in ("measure_ohms", "measure_plugs"):
         for scale, letter in ((1e6, "M"), (1e3, "k"), (1, "")):
             if value >= scale or scale == 1:
                 return "%.4g%s" % (value / scale, letter)
-    scale = {"measure_farads": 1e6, "measure_volts": 1, "measure_supply_amps": 1e3}[kind]
+    scale = {"measure_farads": 1e6, "measure_volts": 1, "measure_drop": 1, "measure_supply_amps": 1e3}[kind]
     return "%.4g" % (value * scale) if value * scale >= 1e-4 else "0"
 
 
@@ -364,7 +365,8 @@ def every_board(folder, boards):
     end = station.read()
     good = sum(1 for b in boards if b["step"] is None)
     check("%d good, %d bad" % (good, len(boards) - good) in end, "the sum is wrong", end)
-    check("Plug a real cable into each of them on every finished device" in end, "nobody hears of the cable", end)
+    if station.plan["unfelt"]:
+        check("Plug a real cable into each of them on every finished device" in end, "nobody hears of the cable", end)
     check(station.process.returncode == 0, "it ends with %s" % station.process.returncode)
     check(len(station.rows()) == len(boards) + 1, "not one line for each board")
     station.close()
@@ -545,7 +547,7 @@ def calls(station, good):
     """For each step that an instrument can do: its number, what the instrument is asked,
     and what it answers on a good board."""
     contact = {}
-    for p in station.plan["probes"]:
+    for p in station.plan["probes"] + station.plan.get("in_plugs", []):
         contact.setdefault(p["net"], p["name"])
     ground = contact[station.plan["ground"]]
     names = {"measure_ohms": "ohms", "measure_farads": "farads", "measure_volts": "volts"}
@@ -553,7 +555,11 @@ def calls(station, good):
     for i, (s, r) in enumerate(zip(station.steps, good)):
         a = s["action"]
         if a["do"] in names:
-            found.append((i, [names[a["do"]], contact[a.get("from", a.get("net"))], ground], r["number"]))
+            found.append((i, [names[a["do"]], contact[a.get("from", a.get("net"))], contact[a.get("to", station.plan["ground"])]], r["number"]))
+        elif a["do"] == "measure_plugs":
+            found.append((i, ["ohms", a["at"], a.get("against") or ground], r["number"]))
+        elif a["do"] == "measure_drop":
+            found.append((i, ["drop", ground, contact[a["net"]]], r["number"]))
         elif a["do"] == "measure_supply_amps":
             found.append((i, ["amps"], r["number"]))
         elif a["do"] == "power":
@@ -573,7 +579,7 @@ def instruments(folder, boards):
     good = good[: powered + 1] + live + good[powered + 1:]
     plan = calls(station, good)
     ask, tell = [c[1] for c in plan], [c[2] for c in plan]
-    check({c[0] for c in ask} == {"ohms", "farads", "power_on", "amps", "volts"}, "not every instrument is asked: %s" % ask)
+    check({c[0] for c in ask} >= {"ohms", "farads", "power_on", "amps", "volts"}, "not every instrument is asked: %s" % ask)
     before = sum(1 for c in plan if c[0] < powered)
     by_hand = "Switch the supply off"
 
@@ -599,7 +605,7 @@ def instruments(folder, boards):
     # A contact that touches at the second try.
     play("late", None, good, [math.inf] + tell + [None], ask[:1] + ask + [["power_off"]])
     # It is bad at the second try, too, and never gets any power.
-    play("bad", plan[0][0], [{"number": 1.0}], [1.0, 1.0], ask[:1] * 2)
+    play("bad", plan[0][0], good[: plan[0][0]] + [{"number": 1.0}], [1.0, 1.0], ask[:1] * 2)
     # The supply gives up and is switched off at once.
     dead = good[:powered] + [{"done": False}]
     text = play("short", powered, dead, tell[:before] + [False, None], ask[: before + 1] + [["power_off"]])

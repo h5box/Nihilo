@@ -188,8 +188,9 @@ impl<'a, 'n> Player<'a, 'n> {
         self.tell_what_stays_out();
         let start = self.b.told()?.0;
         self.silent = start.is_empty();
-        for stages in self.stories() {
+        for stages in story::each_once(self.stories()) {
             let begin = self.b.told()?.0.len();
+            let own = self.all.len();
             let mut after = None;
             for stage in stages.into_iter().skip(1) {
                 let first = self.all.len();
@@ -209,8 +210,25 @@ impl<'a, 'n> Player<'a, 'n> {
                     }
                 }
             }
+            self.trim(own);
         }
         Ok(())
+    }
+
+    /// Takes the end off a story, whose steps begin at `own`, that shows on the jig nothing which a story before it has
+    /// not shown: every faulty board would go through it. The same once more within one story may be something new.
+    fn trim(&mut self, own: usize) {
+        let mut kept = 0;
+        for i in own..self.all.len() {
+            let same = |c: &&Candidate| c.step.action == self.all[i].step.action;
+            let before = self.all[own..i].iter().filter(same).count();
+            let new = self.all[..own].iter().filter(same).count() <= before;
+            // Nothing comes of a text to which nobody hears or sees an answer.
+            if new && !matches!(self.all[i].step.action, TestAction::Send { .. }) {
+                kept = i + 1 - own;
+            }
+        }
+        self.all.truncate(own + kept);
     }
 
     fn tell_what_stays_out(&mut self) {
@@ -244,9 +262,10 @@ impl<'a, 'n> Player<'a, 'n> {
         let pictures = pictures(stage);
         let mut looks = self.afterwards(stage);
         looks.extend(pictures.iter().map(|p| Look { part: p.0, window: (0.0, GAZE) }));
-        let soon = self.signs(&[], &looks)?;
-        let later: Vec<Look> = looks.iter().map(|l| Look { window: (READ, READ + GAZE), ..*l }).collect();
-        let later = self.signs(&[], &later)?;
+        let later = looks.iter().map(|l| Look { window: (READ, READ + GAZE), ..*l });
+        let both: Vec<Look> = looks.iter().copied().chain(later).collect();
+        let mut soon = self.signs(&[], &both)?;
+        let later = soon.split_off(looks.len());
         let lasts: Vec<Option<Sign>> = soon.iter().zip(&later).map(|(a, b)| a.filter(|_| a == b)).collect();
         let mut asked = self.changes(&looks, &lasts, tone(stage).is_some());
         asked.extend(pictures.into_iter().filter(|p| looks.iter().zip(&lasts).any(|(l, s)| l.part == p.0 && s.is_some())));
@@ -555,7 +574,18 @@ mod tests {
         let good = Stand::new(&p, &d, serial, &f).unwrap();
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
-        let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, usb: None, program, first: Vec::new() };
+        let wires = Wires {
+            nets: Vec::new(),
+            plugs: Vec::new(),
+            others: Vec::new(),
+            pairs: Vec::new(),
+            feeds: vec![(net("VBUS"), 5.0)],
+            limit: 1.0,
+            serial,
+            usb: None,
+            program,
+            first: Vec::new(),
+        };
         candidates(&d, &good, &wires, &f, None, 0.0, &mut Vec::new()).unwrap()
     }
 
@@ -606,7 +636,18 @@ mod tests {
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
-        let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, usb: None, program, first: Vec::new() };
+        let wires = Wires {
+            nets: Vec::new(),
+            plugs: Vec::new(),
+            others: Vec::new(),
+            pairs: Vec::new(),
+            feeds,
+            limit: 1.0,
+            serial: None,
+            usb: None,
+            program,
+            first: Vec::new(),
+        };
         let all = candidates(&d, &good, &wires, &f, None, 0.0, &mut Vec::new()).unwrap();
         let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
             TestAction::Operator { prompt, .. } => prompt.as_str(),

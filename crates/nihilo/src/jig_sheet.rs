@@ -70,6 +70,16 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid
         [c.name.clone(), pad(d, l, c), d.nets[c.net].name.clone(), place, leads_to(d, plan, c.net).join("; ")]
     };
     p.table(["contact", "touches", "net", "at", "leads to"], plan.probes.iter().map(row));
+    if !plan.plugs.is_empty() {
+        p.say("These are touched through a plug in the socket, so that the test tells whether the socket is soldered:");
+        let wires = plan.plugs.iter().flat_map(|plug| plug.wires.iter().map(|w| (PinRef { part: plug.part, pin: w.0 }, w.1)));
+        let row = |(r, net): (PinRef, NetId)| {
+            let own = [d.parts[r.part].refdes.clone(), pin_name(d, r), d.nets[net].name.clone()];
+            own.into_iter().chain([leads_to(d, plan, net).join("; ")])
+        };
+        p.table(["plug", "contact", "net", "leads to"], wires.map(|w| row(w).collect::<Vec<_>>().try_into().expect("four")));
+        p.say("The other contacts of the plugs need a wire each, too: some steps ask for them.");
+    }
 
     p.title(2, "Use it");
     p.list(
@@ -90,7 +100,7 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage, jig: &[Solid
     let unfelt = unfelt(d, c);
     if !unfelt.is_empty() {
         p.title(2, "Then plug in a real cable");
-        p.say("The jig touches the board and not what is plugged into it. A board passes although one of these contacts is not soldered:");
+        p.say("A board passes although one of these contacts is not soldered:");
         p.list(unfelt.iter().map(|u| format!("{}: {}", u.plug, u.contacts.join(", "))));
         let turns: Vec<&str> = unfelt.iter().filter(|u| u.turns).map(|u| u.plug.as_str()).collect();
         let both = match &turns[..] {
@@ -115,7 +125,14 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
         _ => None,
     };
     let mut out: Vec<String> = actions().filter_map(supply).collect();
-    if actions().any(|a| matches!(a, TestAction::MeasureOhms { .. })) {
+    out.extend(plan.plugs.iter().map(|plug| {
+        let p = &d.parts[plug.part];
+        format!("a plug that fits {} ({}, {}), with a wire at each of its contacts", p.refdes, p.source.maker, p.source.mpn)
+    }));
+    if actions().any(|a| matches!(a, TestAction::MeasureDrop { .. })) {
+        out.push("a multimeter with a setting for diodes, which drives about 1 mA with 3 V at most".into());
+    }
+    if actions().any(|a| matches!(a, TestAction::MeasureOhms { .. } | TestAction::MeasurePlugs { .. })) {
         out.push(
             "a multimeter that measures resistances with less than 0.3 V, for with more the chips begin to conduct: `test.py --help` \
              tells how to find out"
@@ -158,7 +175,12 @@ fn pad(d: &Design, l: &Layout, probe: &Probe) -> String {
             return if d.def(p.part).class == PartClass::TestPoint { name.clone() } else { format!("{name}, pad {}", pad.num) };
         }
     }
+    // Bare copper has no name.
     String::new()
+}
+
+fn pin_name(d: &Design, r: PinRef) -> String {
+    d.def(r.part).pins[r.pin].name.clone()
 }
 
 /// Where the wires of a contact go.
@@ -262,7 +284,7 @@ mod tests {
         assert!(!flat.contains("resistances with less than"), "nobody measures any here: {text}");
         // One that is reached from above only needs no bed with contacts, and who only measures
         // resistances needs a meter for that and nothing else.
-        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6, after_seconds: 0.0 });
+        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6, after_seconds: 0.0, held: None });
         let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
         let text = sheet(&d, &l, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));
@@ -286,7 +308,7 @@ mod tests {
             (open("usb.j", "SBU1"), None),
             (open("mcu", "PD1"), None),
         ];
-        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![4] };
+        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![4], ..Coverage::default() };
         let text = sheet(&d, &Layout::default(), &TestPlan::default(), &c, &[]);
         let end = text.split("## Then plug in a real cable").nth(1).unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
         assert!(end.contains("(link): P2 ") && end.contains("(usb.j): CC1, VBUS "), "{end}");

@@ -19,6 +19,17 @@ const TOO_SOON: &str = "let the device answer only once it has settled, or `expe
 /// Extreme boards on which an operator tries everything, at least.
 const FEW: usize = 4;
 
+/// The board has no power yet and is as before after this step.
+fn rests(action: &TestAction) -> bool {
+    use TestAction::*;
+    match action {
+        MeasureOhms { .. } | MeasurePlugs { .. } | MeasureDrop { .. } | MeasureFarads { .. } => true,
+        // Plugs go in first.
+        Operator { acts, sees, .. } => acts.is_empty() && sees.is_empty(),
+        _ => false,
+    }
+}
+
 /// All steps on a good board whose values `at` picks, 0..1 between their edges.
 pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<Vec<Reading>, Diag> {
     Ok(tried(good, factors, steps, at)?.0)
@@ -41,10 +52,9 @@ impl Aside {
 
 /// The same, and what else there is to know.
 pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, Aside), Diag> {
-    let rests = |s: &&TestAction| matches!(s, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
     let (still, room) = spread::board(&good.design, factors, true, &at);
     let mut b = Bench::new(good, &still, room)?;
-    let mut readings: Vec<Reading> = steps.iter().take_while(rests).map(|s| b.step(s)).collect();
+    let mut readings: Vec<Reading> = steps.iter().take_while(|s| rests(s)).map(|s| b.step(s)).collect();
     let (board, room) = spread::board(&good.design, factors, false, &at);
     let mut b = Bench::new(good, &board, room)?;
     readings.extend(steps.iter().skip(readings.len()).map(|s| b.step(s)));
@@ -58,10 +68,10 @@ pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn
 fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Reading>>, Aside), Diag> {
     let action = |i: usize| &all[i].step.action;
     let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
-    let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
+    let still = all.iter().take_while(|c| rests(&c.step.action)).count();
     let mut b = Bench::new(good, &good.design, room)?;
     let mut read = vec![Vec::new(); all.len()];
-    let steps: Vec<usize> = (0..all.len()).filter(|i| !still(i)).collect();
+    let steps: Vec<usize> = (still..all.len()).collect();
     for part in steps.chunk_by(|_, next| !all[*next].needed) {
         let (first, others) = part.split_at(usize::from(all[part[0]].needed));
         for i in first {
@@ -71,6 +81,10 @@ fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Rea
         let shown = b.watch(&meters.iter().map(|i| action(*i)).collect::<Vec<_>>(), station::MOMENTS)?;
         for (i, shown) in meters.into_iter().zip(shown) {
             read[i] = shown;
+        }
+        // Whoever has read a meter or looked at a light does not type at once.
+        if !others.is_empty() {
+            b.idle(station::GAZE);
         }
         for i in others {
             read[i].push(b.step(action(i)));
@@ -177,6 +191,9 @@ pub fn ranges(
         let (tried, readings): (Vec<usize>, Vec<&Reading>) =
             readings.iter().enumerate().filter_map(|(run, r)| Some((run, r.get(i)?))).unzip();
         let mut leave_out = |why: String, help: &str| {
+            if !c.reached {
+                return;
+            }
             let note = Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name));
             notes.push(if help.is_empty() { note } else { note.help(help) });
         };
@@ -232,13 +249,13 @@ pub fn ranges(
             limits::at_any_moment(action, now, &column(k, &later), digit(k))
         };
         let mut spreads: Vec<Spread> = (0..count).map(one).collect();
-        if let (true, TestAction::MeasureOhms { from, to, after_seconds, .. }) = (climbs.contains(&i), action) {
+        if let (true, TestAction::MeasureOhms { from, to, after_seconds, held, .. }) = (climbs.contains(&i), action) {
             w.say(format!("test plan: where {} ends, which climbs for seconds, on {runs} good boards", c.step.name));
             let jobs: Vec<usize> = (0..runs).collect();
             let later = |run: &usize| {
                 let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
                 let (board, room) = spread::board(&good.design, factors_of_all, true, edge);
-                let all = Bench::new(good, &board, room)?.lasting(*from, *to)?;
+                let all = Bench::new(good, &board, room)?.lasting(*from, *to, *held)?;
                 let all = all.into_iter().filter(|(t, _)| t >= after_seconds).map(|(_, ohms)| ohms);
                 // It may fall before it climbs.
                 Ok::<_, Diag>(all.fold((f64::INFINITY, 0.0), |(low, high), v| (v.min(low), v.max(high))))
@@ -294,10 +311,10 @@ pub fn ranges(
 fn climbing(good: &Stand, all: &mut [Candidate]) -> Result<Vec<usize>, Diag> {
     let mut found = Vec::new();
     for (i, c) in all.iter_mut().enumerate() {
-        let TestAction::MeasureOhms { from, to, .. } = c.step.action else { continue };
+        let TestAction::MeasureOhms { from, to, held, .. } = c.step.action else { continue };
         let mut b = Bench::new(good, &good.design, Room::USUAL)?;
         let Reading::Number(soon) = b.step(&c.step.action) else { continue };
-        let later = b.lasting(from, to)?;
+        let later = b.lasting(from, to, held)?;
         if soon >= OPEN_OHMS || later.iter().all(|(_, v)| (v - soon).abs() <= station::ohms_error(soon)) {
             continue;
         }

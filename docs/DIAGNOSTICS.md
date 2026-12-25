@@ -2616,6 +2616,13 @@ another piece. `nh_amps(p, ELEMENT_..)` asks the element what it has.
 Such boards read something else than the others, so the limits of the test are wider than they need be, or a step
 is left out (Q005).
 
+### Q014 - A test point would be worth its place
+
+No contact of the jig gets to this net: it has no test point, no round hole and no place for a spot of
+bare copper on the solder side. With one the test would find at least three mistakes more, which it
+now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
+leave more room around its tracks. The test is right without it, and finds less.
+
 ## Bodies and joints
 
 ### B001 - A robot description is not proper XML

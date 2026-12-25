@@ -39,6 +39,11 @@ fn places(d: &Design, l: &Layout) -> Vec<Place> {
             all.push(Place { net, at_mm, below, test_point, lead_mm, blocked });
         }
     }
+    for s in &l.spots {
+        let (net, at_mm, below) = (s.net, (s.x_mm, s.y_mm), s.face == Face::Bottom);
+        let blocked = obstacle(d, l, &Probe { name: "the contact".into(), net, at_mm, from_below: below });
+        all.push(Place { net, at_mm, below, test_point: true, lead_mm: 0.0, blocked });
+    }
     all
 }
 

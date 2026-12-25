@@ -367,7 +367,8 @@ component side.
 ### Production test
 
 What the test measures by itself needs no word in the source: resistance and capacitance of
-every contact, voltages, currents, and whether the big parts are there. What it asks of the
+every contact, the diodes in the chips behind it, neighbours against each other, buttons held down, voltages, currents, and
+whether the big parts are there. What it asks of the
 firmware and of a person comes from the scenarios, and only from these:
 
 | in a scenario | at the jig |
@@ -391,13 +392,20 @@ firmware and of a person comes from the scenarios, and only from these:
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
   finds, and if there is time for it (`Q006`).
 - A part that complains on good boards and not on the usual one is named (`Q013`).
+- The report counts apart the mistakes that no instrument shows, wherever it touches the board: only somebody
+  who looks at the solder finds them.
+
+The operator puts a plug into every socket, for a soldered socket is one through which the current goes. Buy the
+mating plugs of `test/jig.md` once and lead every contact out on a wire. Nets without a test point or a round hole get
+spots of bare copper on the solder side where there is room, 1 mm wide; they cost nothing at the factory. `test-points none`
+in `board` does without them. Of a net that stays out of reach although it would be worth a contact, `Q014` tells.
 
 The jig talks through a serial adapter at two contacts. If no scenario expects or sends anything at a
 `Terminal`, but at a `Computer` that opens the serial port the board has over USB, a cable goes into the
 socket of the board and stays there during the whole test. Cut its 5 V wire: the jig feeds the board, and must
 see all of its current. `test.py` takes the port that was not there before the board had power, or the one
 under `port` in station.json, finds it again after a reset, and starts the clock of a step when the port is open.
-The other row of contacts of a USB-C socket, and those of its plug that carry no data, stay untested.
+Of a socket that the cable stays in, the other row of contacts and those that carry no data stay untested.
 
 Machines type without a pause, one line right after the answer to the last. A device that needs
 a while in between should answer when it is ready, not before.

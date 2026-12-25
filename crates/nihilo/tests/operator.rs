@@ -66,20 +66,36 @@ fn boards(p: &Project, d: &Design, f: &[Firmware], plan: &TestPlan, sheet: &Valu
     let mut all = vec![board(p, d, f, plan, None, "a good board")];
     let mut seen = Vec::new();
     for known in sheet["faults"].as_array().unwrap() {
-        let part = known["part"].as_str().and_then(|name| name.split(['(', ')']).nth(1)).and_then(|path| d.part_by_path(path));
-        let fault = match (known["kind"].as_str(), part) {
-            (Some("missing"), Some(part)) => Fault::Missing { part },
-            (Some("reversed"), Some(part)) => Fault::Reversed { part },
-            _ => continue,
-        };
-        if !seen.contains(&known["step"]) {
-            seen.push(known["step"].clone());
-            let bad = board(p, d, f, plan, Some(fault), known["part"].as_str().unwrap());
-            assert_eq!(bad["step"], known["step"], "{known}: the stored plan is out of date");
-            all.push(bad);
+        // A supply in its limit shows no reading that a meter could.
+        if seen.contains(&known["step"]) || known["reads"].as_str().is_some_and(|r| r.contains("the supply runs into its limit")) {
+            continue;
         }
+        seen.push(known["step"].clone());
+        let bad = board(p, d, f, plan, Some(fault(d, known)), &known.to_string());
+        assert_eq!(bad["step"], known["step"], "{known}: the stored plan is out of date");
+        all.push(bad);
     }
     all
+}
+
+/// The mistake that the plan names.
+fn fault(d: &Design, known: &Value) -> Fault {
+    let part = |key: &str| {
+        let path = known[key].as_str().and_then(|name| name.split(['(', ')']).nth(1)).unwrap();
+        d.part_by_path(path).unwrap()
+    };
+    let pin = |key: &str| {
+        let part = part(key);
+        let name = known[key].as_str().and_then(|name| name.split(") ").nth(1)).unwrap();
+        PinRef { part, pin: d.def(part).pins.iter().position(|p| p.name == name).unwrap() }
+    };
+    match known["kind"].as_str().unwrap() {
+        "missing" => Fault::Missing { part: part("part") },
+        "reversed" => Fault::Reversed { part: part("part") },
+        "open" => Fault::Open { pin: pin("pin") },
+        "bridge" => Fault::Bridge { a: pin("a"), b: pin("b") },
+        other => panic!("no such mistake: {other}"),
+    }
 }
 
 #[test]

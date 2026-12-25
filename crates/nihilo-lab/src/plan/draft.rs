@@ -5,12 +5,14 @@ use super::bench::{Bench, Reading, Room, Stand};
 use super::play::Player;
 use super::spread::{self, Factor};
 use super::story::Line;
+use super::wires::connects;
 use super::words::{self, Words};
 use super::{station, text};
 use crate::Watch;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Firmware;
+use std::collections::BTreeMap;
 
 /// A step that may become part of the plan. Its limits are still open.
 #[derive(Clone, Debug)]
@@ -28,11 +30,14 @@ pub struct Candidate {
     pub signs: Vec<(PartId, words::Sign)>,
     /// The line a good board sends, for a step that waits for text.
     pub line: Option<Line>,
+    /// The jig can do it. What it cannot tells which mistakes a contact more would find.
+    pub reached: bool,
 }
 
 impl Candidate {
     pub fn new(name: String, action: TestAction, seconds: f64) -> Candidate {
-        Candidate { step: TestStep { name, action }, seconds, needed: false, after: None, acts: Vec::new(), signs: Vec::new(), line: None }
+        let step = TestStep { name, action };
+        Candidate { step, seconds, needed: false, after: None, acts: Vec::new(), signs: Vec::new(), line: None, reached: true }
     }
     fn needed(self) -> Candidate {
         Candidate { needed: true, ..self }
@@ -46,6 +51,12 @@ pub type Feed = (NetId, f64);
 pub struct Wires {
     /// Nets with a contact; ground first.
     pub nets: Vec<NetId>,
+    /// Those that the jig touches in a socket.
+    pub plugs: Vec<JigPlug>,
+    /// Nets of more than one pin that it does not touch.
+    pub others: Vec<NetId>,
+    /// Those between which there is a part, or solder may get.
+    pub pairs: Vec<(NetId, NetId)>,
     pub feeds: Vec<Feed>,
     /// A supply may give this much, in amperes.
     pub limit: f64,
@@ -90,9 +101,9 @@ pub fn candidates(
     states: f64,
     notes: &mut Vec<Diag>,
 ) -> Result<Vec<Candidate>, Diag> {
-    let mut all = at_rest(d, wires);
+    let mut all = at_rest(d, wires, &clamps(d, good)?);
     if wires.feeds.is_empty() {
-        all.extend(fitted(d).into_iter().filter(|_| !wires.nets.is_empty()));
+        all.extend(fitted(d, wires).into_iter().filter(|_| !wires.nets.is_empty()));
         return Ok(all);
     }
     let first = all.len();
@@ -196,7 +207,7 @@ fn powered(
         }
         // An empty chip does nothing that a scenario tells of.
         _ if d.mcus().next().is_some() => {
-            all.extend(fitted(d));
+            all.extend(fitted(d, wires));
             return Ok((all, b.most_amps));
         }
         _ => false,
@@ -204,7 +215,7 @@ fn powered(
     let mut player = Player::new(d, b, all, wires.serial.is_some() || wires.usb.is_some(), notes);
     player.start()?;
     player.look()?;
-    player.all.extend(fitted(d));
+    player.all.extend(fitted(d, wires));
     if written {
         player.all.extend(meters(d, wires, ", running"));
     }
@@ -217,24 +228,20 @@ fn powered(
 
 /// Whether everything that a person sees from afar is there. Of a connector the jig
 /// feels nothing.
-fn fitted(d: &Design) -> Vec<Candidate> {
+fn fitted(d: &Design, wires: &Wires) -> Vec<Candidate> {
     let seen = |id: &PartId| matches!(d.def(*id).class, PartClass::Connector | PartClass::Switch | PartClass::Display | PartClass::Sounder);
-    let one = |id: PartId| {
-        let signs = vec![(id, words::Sign::Fitted)];
-        let prompt = words::prompt(d, &[], &signs);
-        let action = TestAction::Operator {
-            prompt: prompt.en,
-            prompt_zh: prompt.zh,
-            acts: Vec::new(),
-            sees: Vec::new(),
-            fitted: vec![id],
-            seconds: station::time::GLANCE,
-        };
-        let mut c = Candidate::new(format!("look for {}", d.parts[id].refdes), action, station::time::GLANCE);
-        c.signs = signs;
-        c
-    };
-    d.real_parts().map(|(id, _)| id).filter(seen).map(one).collect()
+    let one = |id: PartId| looked_for(d, id, words::Sign::Fitted, format!("look for {}", d.parts[id].refdes), station::time::GLANCE);
+    let plugged = |id: &PartId| wires.plugs.iter().any(|plug| plug.part == *id);
+    d.real_parts().map(|(id, _)| id).filter(|id| seen(id) && !plugged(id)).map(one).collect()
+}
+
+/// One question about a part that is there or not.
+fn looked_for(d: &Design, id: PartId, sign: words::Sign, name: String, seconds: f64) -> Candidate {
+    let signs = vec![(id, sign)];
+    let prompt = words::prompt(d, &[], &signs);
+    let action =
+        TestAction::Operator { prompt: prompt.en, prompt_zh: prompt.zh, acts: Vec::new(), sees: Vec::new(), fitted: vec![id], seconds };
+    Candidate { signs, ..Candidate::new(name, action, seconds) }
 }
 
 /// Lowers the current limit to what these steps take: a fault that shows only under
@@ -267,21 +274,119 @@ fn fitting(amps: f64) -> f64 {
 /// nets a meter in the hand and one that shares its ground with the jig read
 /// different things. What the jig feeds is looked at first, whatever that finds. The serial
 /// lines have the adapter on them: it holds one low, and has a pull-up at the other.
-fn at_rest(d: &Design, wires: &Wires) -> Vec<Candidate> {
+fn at_rest(d: &Design, wires: &Wires, clamps: &[bool]) -> Vec<Candidate> {
     let name = |n: NetId| &d.nets[n].name;
-    let mut all = Vec::new();
+    let mut all: Vec<Candidate> = wires.plugs.iter().map(|plug| plugged(d, plug.part)).collect();
     let adapter: Vec<NetId> = wires.serial.iter().flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
-    let nets = || wires.nets.iter().filter(|n| **n != d.ground && !adapter.contains(n));
-    for net in nets() {
-        let action = TestAction::MeasureOhms { from: *net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0 };
-        let c = Candidate::new(format!("{} to {}", name(*net), name(d.ground)), action, station::time::READING);
-        all.push(Candidate { needed: wires.feeds.iter().any(|f| f.0 == *net), ..c });
+    let own = wires.nets.iter().map(|n| (*n, true));
+    let nets: Vec<(NetId, bool)> =
+        own.chain(wires.others.iter().map(|n| (*n, false))).filter(|(n, _)| *n != d.ground && !adapter.contains(n)).collect();
+    let mut add = |reached: bool, needed: bool, name: String, action: TestAction| {
+        let c = Candidate::new(name, action, station::time::READING);
+        all.push(Candidate { reached, needed, ..c });
+    };
+    for (net, reached) in &nets {
+        let action = TestAction::MeasureOhms { from: *net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0, held: None };
+        let fed = wires.feeds.iter().any(|f| f.0 == *net);
+        add(*reached, fed, format!("{} to {}", name(*net), name(d.ground)), action);
     }
-    for net in nets() {
+    for (net, reached) in &nets {
         let action = TestAction::MeasureFarads { net: *net, min: 0.0, max: 1.0 };
-        all.push(Candidate::new(format!("capacitance of {}", name(*net)), action, station::time::READING));
+        add(*reached, false, format!("capacitance of {}", name(*net)), action);
+    }
+    for (net, reached) in nets.iter().filter(|(net, _)| clamps[*net]) {
+        let action = TestAction::MeasureDrop { net: *net, min: 0.0, max: station::DROP_VOLTS };
+        add(*reached, false, format!("diodes at {}", name(*net)), action);
+    }
+    for (from, to) in &wires.pairs {
+        let of = |net: &NetId| nets.iter().find(|n| n.0 == *net).map(|n| n.1);
+        let Some((one, other)) = of(from).zip(of(to)) else { continue };
+        let action = TestAction::MeasureOhms { from: *from, to: *to, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0, held: None };
+        add(one && other, false, format!("{} to {}", name(*from), name(*to)), action);
+    }
+    for (button, net) in buttons(d) {
+        let Some((_, reached)) = nets.iter().find(|n| n.0 == net) else { continue };
+        let action = TestAction::MeasureOhms { from: net, to: d.ground, min: 0.0, max: OPEN_OHMS, after_seconds: 0.0, held: Some(button) };
+        let who = format!("{} to {} with {} held down", name(net), name(d.ground), d.parts[button].refdes);
+        let c = Candidate::new(who, action, station::time::READING + station::time::PRESS);
+        all.push(Candidate { reached: *reached, ..c });
+    }
+    for (contacts, to) in other_contacts(d, wires) {
+        let who = |r: &PinRef| format!("{} {}", d.parts[r.part].refdes, d.def(r.part).pins[r.pin].name);
+        let name = match to {
+            Some(to) => format!("{} to {}", who(&contacts[0]), who(&to)),
+            None if contacts.len() == 1 => format!("{} to {}", who(&contacts[0]), name(d.ground)),
+            None => format!("free contacts of the plugs to {}", name(d.ground)),
+        };
+        let action = TestAction::MeasurePlugs { contacts, to, min: 0.0, max: OPEN_OHMS };
+        all.push(Candidate::new(name, action, station::time::READING));
     }
     all
+}
+
+/// Every button with the nets at it.
+fn buttons(d: &Design) -> Vec<(PartId, NetId)> {
+    let is_button = |id: &PartId| d.def(*id).class == PartClass::Switch && d.def(*id).stimuli.iter().any(|s| s.name == "pressed");
+    let nets = |id: PartId| {
+        let mut nets: Vec<NetId> = d.parts[id].pins.iter().flatten().copied().filter(|net| *net != d.ground).collect();
+        nets.sort_unstable();
+        nets.dedup();
+        nets.into_iter().map(move |net| (id, net))
+    };
+    d.real_parts().map(|(id, _)| id).filter(is_button).flat_map(nets).collect()
+}
+
+/// Contacts of the plugs through which the jig touches no net. Those that belong to one net are measured against
+/// each other, which shows an open joint at both; those at which the board has nothing, all together, for solder may
+/// have joined one of them to a neighbour.
+fn other_contacts(d: &Design, wires: &Wires) -> Vec<(Vec<PinRef>, Option<PinRef>)> {
+    let mut free = Vec::new();
+    let mut by_net: BTreeMap<NetId, Vec<PinRef>> = BTreeMap::new();
+    for plug in &wires.plugs {
+        for pin in 0..d.parts[plug.part].pins.len() {
+            let r = PinRef { part: plug.part, pin };
+            match d.parts[r.part].pins[r.pin] {
+                _ if d.def(r.part).pins[pin].kind == PinKind::NoConnect => {}
+                None => free.push(r),
+                Some(net) if !connects(d, net) => free.push(r),
+                // The data lines of USB hang on the computer.
+                Some(net) if !wires.nets.contains(&net) || plug.wires.iter().any(|w| w.0 == pin) => {}
+                Some(net) => by_net.entry(net).or_default().push(r),
+            }
+        }
+    }
+    let mut all = Vec::new();
+    for (net, contacts) in by_net {
+        let touched = |plug: &JigPlug| plug.wires.iter().find(|w| w.1 == net).map(|w| PinRef { part: plug.part, pin: w.0 });
+        let first = wires.plugs.iter().find_map(touched);
+        for pair in contacts.chunks(2) {
+            // The last one has only the contact that the jig has there anyway.
+            all.push((vec![pair[0]], pair.get(1).copied().or(first)));
+        }
+    }
+    all.extend((!free.is_empty()).then_some((free, None)));
+    all
+}
+
+/// Somebody puts a plug into the board: that shows whether there is a socket.
+fn plugged(d: &Design, part: PartId) -> Candidate {
+    looked_for(d, part, words::Sign::Plugged, format!("plug into {}", d.parts[part].refdes), station::time::PLUG).needed()
+}
+
+/// Nets at which something leads from ground: where a good board holds the voltage while the jig draws a current
+/// out of it. What the supply pin of a chip does there no document says.
+fn clamps(d: &Design, good: &Stand) -> Result<Vec<bool>, Diag> {
+    let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+    let supplies =
+        |net: NetId| d.pins_on(net).any(|(r, pin)| matches!(pin.kind, PinKind::PowerIn | PinKind::PowerOut) && d.def(r.part).on_board());
+    let mut one = |net: NetId| {
+        if net == d.ground || d.nets[net].pins.len() < 2 || supplies(net) {
+            return false;
+        }
+        let r = b.step(&TestAction::MeasureDrop { net, min: 0.0, max: station::DROP_VOLTS });
+        matches!(r, Reading::Number(v) if v > 0.0 && v <= station::CLAMPED)
+    };
+    Ok((0..d.nets.len()).map(&mut one).collect())
 }
 
 /// Volts of every contact and the current of the supply.
@@ -289,9 +394,11 @@ fn meters(d: &Design, wires: &Wires, when: &str) -> Vec<Candidate> {
     let mut all = Vec::new();
     // Where a bus rests depends on the resistors in the adapter, which nobody knows.
     let bus: Vec<NetId> = wires.serial.iter().filter(|s| s.pair).flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
-    for net in wires.nets.iter().filter(|n| **n != d.ground && !bus.contains(n) && wires.feeds.iter().all(|f| f.0 != **n)) {
+    let nets = wires.nets.iter().chain(&wires.others);
+    for net in nets.filter(|n| **n != d.ground && !bus.contains(n) && wires.feeds.iter().all(|f| f.0 != **n)) {
         let action = TestAction::MeasureVolts { net: *net, min: f64::MIN, max: f64::MAX };
-        all.push(Candidate::new(format!("{}{when}", d.nets[*net].name), action, station::time::READING));
+        let c = Candidate::new(format!("{}{when}", d.nets[*net].name), action, station::time::READING);
+        all.push(Candidate { reached: !wires.others.contains(net), ..c });
     }
     let amps = TestAction::MeasureSupplyAmps { min: 0.0, max: f64::MAX };
     all.push(Candidate::new(format!("supply current{when}"), amps, station::time::READING));

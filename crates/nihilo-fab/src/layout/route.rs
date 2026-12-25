@@ -1,6 +1,6 @@
 //! Connects the pads of placed parts.
 
-mod apart;
+pub(crate) mod apart;
 mod blame;
 mod draw;
 mod ground;
