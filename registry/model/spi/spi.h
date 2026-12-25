@@ -19,7 +19,7 @@
  * Pins are SPI_SCK, SPI_MOSI, SPI_MISO and SPI_CS, unless defined otherwise PIN_SCK and so on;
  * without a data input SPI_MOSI is -1. SPI_CPHA is 1 if bits are taken at the second edge of
  * the clock. SPI_CPOL is the level at which it rests; an expression with `p` for a chip that
- * looks when CS goes low. */
+ * looks when CS goes low, and with SPI_CPHA `w->rests` one that takes bits at the rising edge of either. */
 #ifndef SPI_H
 #define SPI_H
 

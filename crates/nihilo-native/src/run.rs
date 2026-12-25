@@ -17,6 +17,12 @@ pub struct Seconds {
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
+    /// Whether some part bears a surge: only then the heat of short times is of interest.
+    surges: bool,
+    bursts: u64,
+    /// By device and part: joules until the last look, those since the one before, and the most in two times
+    /// that follow each other, for a pulse may lie in both.
+    joules: Vec<Vec<[f64; 3]>>,
     /// When the end begins, and the averages until then.
     end: Option<f64>,
     before: Vec<NodeReport>,
@@ -26,6 +32,9 @@ pub struct Seconds {
 
 /// Length of the end of a scenario, s. Of a shorter one than two of them it is the second half.
 const END: f64 = 1.0;
+
+/// Looks for bursts in a second.
+const BURSTS: u64 = 100;
 
 /// Currents that differ by less than this share of all current are alike.
 const ALIKE: f64 = 0.02;
@@ -79,15 +88,17 @@ impl Busy {
 }
 
 impl Seconds {
-    /// For a scenario of this length, whose end is to be told by itself.
-    pub fn of(duration: f64) -> Self {
-        Self { end: Some((duration - END).max(duration / 2.0)), ..Self::default() }
+    /// For a scenario of this length, if its end is to be told by itself.
+    pub fn of(d: &Design, ends: Option<f64>) -> Self {
+        let surges = d.real_parts().any(|(part, _)| d.def(part).ratings.surge_seconds.is_some());
+        Self { end: ends.map(|at| (at - END).max(at / 2.0)), surges, ..Self::default() }
     }
 
     /// Runs until so many seconds after `start`, the moment when the scenario began.
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
         loop {
-            let next = (self.counted + 1) as f64;
+            let second = (self.counted + 1) as f64;
+            let next = if self.surges { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
             if let Some(end) = self.end.filter(|end| *end <= next.min(to) && self.before.is_empty()) {
                 s.run_until(start + end)?;
                 self.before = s.counts()?;
@@ -96,11 +107,32 @@ impl Seconds {
             if next > to {
                 break;
             }
-            self.counted += 1;
-            s.run_until(start + self.counted as f64)?;
-            self.count(&s.counts()?);
+            s.run_until(start + next)?;
+            let nodes = s.counts()?;
+            if self.surges {
+                self.bursts += 1;
+                self.burst(&nodes, next);
+            }
+            if next >= second {
+                self.counted += 1;
+                self.count(&nodes);
+            }
         }
         s.run_until(start + to)
+    }
+
+    /// `nodes` count from the start until `now`.
+    fn burst(&mut self, nodes: &[NodeReport], now: f64) {
+        self.joules.resize(nodes.len(), Vec::new());
+        for (n, parts) in nodes.iter().zip(&mut self.joules) {
+            parts.resize(n.parts.len(), [0.0; 3]);
+            for (p, [joules, before, most]) in n.parts.iter().zip(parts) {
+                let until_now = p.avg_watts * now;
+                let more = until_now - *joules;
+                *most = most.max(*before + more);
+                [*joules, *before] = [until_now, more];
+            }
+        }
     }
 
     fn count(&mut self, nodes: &[NodeReport]) {
@@ -133,7 +165,14 @@ impl Seconds {
     }
 
     /// Notes the worst seconds in what `finish` returned.
-    pub fn note(&self, r: &mut SimReport) {
+    pub fn note(&mut self, r: &mut SimReport) {
+        if self.surges {
+            // What came after the last look counts, too.
+            self.burst(&r.nodes, r.seconds);
+            for (p, [_, _, most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.joules.iter().flatten()) {
+                p.burst_joules = *most;
+            }
+        }
         for (n, [_, most]) in r.nodes.iter_mut().zip(&self.supply) {
             n.supply.second_amps = *most;
         }
@@ -145,8 +184,9 @@ impl Seconds {
             let seconds = whole - until;
             let since = |now: f64, then: f64| (now * whole - then * until) / seconds;
             let amps = n.parts.iter().zip(&before.parts).map(|(p, q)| since(p.avg_amps, q.avg_amps)).collect();
+            let watts = n.parts.iter().zip(&before.parts).map(|(p, q)| since(p.avg_watts, q.avg_watts)).collect();
             let volts = n.nets.iter().zip(&before.nets).map(|(p, q)| since(p.avg_volts, q.avg_volts)).collect();
-            n.end = (seconds > 0.0).then_some(End { seconds, amps, volts });
+            n.end = (seconds > 0.0).then_some(End { seconds, amps, watts, volts });
         }
         for ((n, then), now) in r.nodes.iter_mut().zip(&self.batteries[0]).zip(&self.batteries[1]) {
             let used = |(&(_, _, before), &(part, coulombs, left)): (&(_, _, f64), &(PartId, f64, f64))| {
@@ -181,7 +221,7 @@ const STRIDE: f64 = 0.05;
 /// its error ends the run.
 pub fn run_while(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions, moves: &Moves, at: At) -> Result<SimReport, Diag> {
     s.begin_moving(d, sc, o, moves)?;
-    let mut seconds = Seconds::of(sc.duration);
+    let mut seconds = Seconds::of(d, Some(sc.duration));
     let start = s.now();
     let strides = (sc.duration / STRIDE).ceil().max(1.0) as u64;
     for n in 1..=strides {

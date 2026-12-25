@@ -40,6 +40,7 @@ part Ina240a1 {
         dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
         pin1 -2.7mm 2.8mm
     }
+    // No opening: it measures voltages at its pins.
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }
 

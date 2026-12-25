@@ -17,7 +17,7 @@ part Sh4 {
     // Solder tabs that hold the housing.
     pin M1 TAB1 no-connect
     pin M2 TAB2 no-connect
-    rating { amps 1A; volts 50V; ambient -25C..85C }
+    rating { amps 1A; volts 50V; ambient -25C..85C; wires ..0.082mm2 }
     source {
         maker "JST"; mpn "SM04B-SRSS-TB(LF)(SN)"; lcsc "C160404"
         cpl 180deg

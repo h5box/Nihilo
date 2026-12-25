@@ -360,3 +360,97 @@ scenario characters for 22ms {
     at 15ms set master.go 5
     expect volts value.X 0.09V..0.11V from 19ms
 }
+
+// Section 5.5.1, PWMCONF: with IHOLD 0 and freewheel 3 the coils are shorted through the high sides once the motor stands,
+// 2^20 clocks after the last step. SPREAD is high, and so the bit for SpreadCycle asks for StealthChop.
+scenario brakes-without-current for 125ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set rquiet_1.ohms 330mohm
+    set rquiet_2.ohms 330mohm
+    set rloud_1.ohms 330mohm
+    set rloud_2.ohms 330mohm
+    set rtmc2208_1.ohms 330mohm
+    set rtmc2208_2.ohms 330mohm
+    set rest.volts 3.3V
+    at 1ms set master.address 3
+    at 1ms set master.reg 0
+    at 1ms set master.writes 1
+    at 1ms set master.value 325
+    at 1ms set master.shift 0
+    at 1ms set master.go 1
+    at 2ms set master.address 3
+    at 2ms set master.reg 17
+    at 2ms set master.writes 1
+    at 2ms set master.value 0
+    at 2ms set master.shift 0
+    at 2ms set master.go 2
+    at 3ms set master.address 3
+    at 3ms set master.reg 16
+    at 3ms set master.writes 1
+    at 3ms set master.value 7936
+    at 3ms set master.shift 0
+    at 3ms set master.go 3
+    at 4ms set master.address 3
+    at 4ms set master.reg 112
+    at 4ms set master.writes 1
+    at 4ms set master.value 3359444516
+    at 4ms set master.shift 0
+    at 4ms set master.go 4
+    expect volts loud.OA1 23.9V..24.1V from 110ms
+    expect volts loud.OA2 23.9V..24.1V from 110ms
+    expect volts loud.OB2 23.9V..24.1V from 110ms
+    expect volts mloud_2.X -0.01V..0.01V from 110ms
+}
+
+// StallGuard4 belongs to StealthChop: section 11. The same load is none to be told of as long as SpreadCycle is chosen.
+scenario no-stall-in-spreadcycle for 30ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    set rquiet_1.ohms 330mohm
+    set rquiet_2.ohms 330mohm
+    set rloud_1.ohms 330mohm
+    set rloud_2.ohms 330mohm
+    set rtmc2208_1.ohms 330mohm
+    set rtmc2208_2.ohms 330mohm
+    set rest.volts 3.3V
+    set loud.load 0.9
+    at 1ms set master.address 3
+    at 1ms set master.reg 0
+    at 1ms set master.writes 1
+    at 1ms set master.value 321
+    at 1ms set master.shift 0
+    at 1ms set master.go 1
+    at 2ms set master.address 3
+    at 2ms set master.reg 64
+    at 2ms set master.writes 1
+    at 2ms set master.value 100
+    at 2ms set master.shift 0
+    at 2ms set master.go 2
+    at 3ms set master.address 3
+    at 3ms set master.reg 20
+    at 3ms set master.writes 1
+    at 3ms set master.value 1000
+    at 3ms set master.shift 0
+    at 3ms set master.go 3
+    at 4ms set master.address 3
+    at 4ms set master.reg 16
+    at 4ms set master.writes 1
+    at 4ms set master.value 7951
+    at 4ms set master.shift 0
+    at 4ms set master.go 4
+    at 5ms set master.address 3
+    at 5ms set master.reg 34
+    at 5ms set master.writes 1
+    at 5ms set master.value 20000
+    at 5ms set master.shift 0
+    at 5ms set master.go 5
+    at 20ms set master.address 3
+    at 20ms set master.reg 0
+    at 20ms set master.writes 1
+    at 20ms set master.value 325
+    at 20ms set master.shift 0
+    at 20ms set master.go 6
+    expect volts loud.DIAG ..0.4V from 10ms to 20ms
+    expect volts loud.DIAG 2.9V.. from 23ms
+}

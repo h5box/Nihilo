@@ -17,12 +17,22 @@ const ALIKE: f64 = 0.02;
 /// A switch inside a chip that has more ohms carries a signal.
 const SWITCHES_A_LOAD: f64 = 2.0;
 
+/// What of the average heat of a part goes on. In a scenario of less than a second that is what its end
+/// shows, and what happened once, such as the charge of the capacitors at the start, is spread over a whole second.
+fn goes_on(r: &SimReport, n: &NodeReport, part: PartId) -> f64 {
+    let average = n.parts[part].avg_watts;
+    match n.end.as_ref().and_then(|e| e.watts.get(part)) {
+        Some(end) if r.seconds < 1.0 => end.max(average * r.seconds).min(average),
+        _ => average,
+    }
+}
+
 /// Heat of every part, by id, in the scenario that heats it most.
 pub fn watts(d: &Design, runs: &[SimReport]) -> Vec<f64> {
     let mut out = vec![0.0f64; d.parts.len()];
-    for n in runs.iter().flat_map(|r| &r.nodes) {
-        for (o, s) in out.iter_mut().zip(&n.parts) {
-            *o = o.max(s.avg_watts);
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, o) in out.iter_mut().enumerate().take(n.parts.len()) {
+            *o = o.max(goes_on(r, n, part));
         }
     }
     out
@@ -64,11 +74,12 @@ impl Growing {
 /// Of a chip that switches a load through its own transistors only the current of its supply is known,
 /// which may be that of the load for a part of the time: the largest counts, and no more than all its heat.
 pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
-    let one = |p: PartId, n: &NodeReport| -> (f64, Growing) {
+    let one = |p: PartId, r: &SimReport, n: &NodeReport| -> (f64, Growing) {
         let s = &n.parts[p];
-        let (amps, watts) = match lasting && s.second_watts > s.avg_watts {
+        let usual = goes_on(r, n, p);
+        let (amps, watts) = match lasting && s.second_watts > usual {
             true => (s.second_amps, s.second_watts),
-            false => (s.avg_amps, s.avg_watts),
+            false => (s.avg_amps, usual),
         };
         let elements = &d.parts[p].elements;
         let channels = elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)).count();
@@ -83,7 +94,7 @@ pub fn growing(d: &Design, runs: &[SimReport], lasting: bool) -> Vec<Growing> {
         (watts, growing)
     };
     let all = |p: PartId| {
-        let nodes = runs.iter().flat_map(|r| &r.nodes).map(|n| one(p, n));
+        let nodes = runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))).map(|(r, n)| one(p, r, n));
         nodes.fold((0.0, Growing::default()), |most, x| if x.0 > most.0 { x } else { most }).1
     };
     (0..d.parts.len()).map(all).collect()
@@ -277,11 +288,23 @@ fn directed(d: &Design, mut all: Vec<Between>) -> Vec<(PinRef, PinRef, f64)> {
     all.into_iter().map(way).collect()
 }
 
+/// Whether nobody measured what this pin of a part off the board takes or brings: a model in C draws it, or several
+/// elements meet there, of which only the first is measured.
+fn hides(d: &Design, at: PinRef) -> bool {
+    let (part, def) = (&d.parts[at.part], d.def(at.part));
+    let here = |e: &&Element| e.nodes.contains(&Node::Pin(at.pin));
+    match &def.behavior {
+        Some(b) => b.supply != Some(at.pin),
+        None => part.elements.iter().filter(here).count() != 1 || part.elements.first().filter(here).is_none(),
+    }
+}
+
 /// The currents of a net add up to zero: what the parts take comes from the
 /// regulator that makes it or from the socket it enters the board by, and goes back
 /// there. What hangs on a cable takes its share through the contact that it is plugged into, or
-/// through those of all connectors if the source does not say. Nets that nothing on the board
-/// feeds are left out.
+/// through those of all connectors if the source does not say. If more was measured to come than the parts on the board
+/// take, the rest leaves by the cables of which nobody knows what they carry, and by these comes what nothing on the
+/// board brings. Nets that nothing feeds are left out.
 fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
     let amps = |part: PartId| amps.get(part).copied().unwrap_or(0.0);
     let rail = |pin: PinRef| d.parts[pin.part].pins[pin.pin].filter(|&n| d.nets[n].kind != NetKind::Signal);
@@ -382,7 +405,13 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         d.def(part).class == PartClass::Connector && on_feed
     };
     let mut out = BTreeMap::new();
-    for (net, mut pins) in nets {
+    // Ground comes last: what leaves by a cable comes back there.
+    let (grounds, supplies): (Vec<_>, Vec<_>) = nets.into_iter().partition(|(net, _)| d.nets[*net].kind == NetKind::Ground);
+    let mut returns: Currents = BTreeMap::new();
+    for (net, mut pins) in supplies.into_iter().chain(grounds) {
+        for (r, amps) in returns.iter().filter(|(r, _)| d.parts[r.part].pins[r.pin] == Some(net)) {
+            *pins.entry(*r).or_default() += amps;
+        }
         let mut doors: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| socket(r.part)).collect();
         // The contacts of the cable, not the shell around them.
         let contact = |r: &PinRef| d.def(r.part).ports.iter().any(|p| p.roles.iter().any(|(_, pin)| *pin == r.pin));
@@ -413,7 +442,18 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         }
         // What a regulator delivers is measured, what the parts take is added up;
         // the regulator closes the gap.
+        // Contacts of what hangs there and may take or bring more than was measured in it.
+        let hides = |r: &PinRef| !d.def(r.part).on_board() && !feeds(r.part) && hides(d, *r);
+        let hidden: Vec<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| d.nets[net].kind == NetKind::Power && hides(r)).collect();
+        let mut ways: BTreeSet<PinRef> = BTreeSet::new();
+        for r in &hidden {
+            let there: Vec<PinRef> = d.plugged(*r).filter(|r| d.parts[r.part].pins[r.pin] == Some(net)).collect();
+            ways.extend(if there.is_empty() { contacts.clone() } else { there });
+        }
+        let guessed = ways.iter().any(|w| Some(w.part) != ways.first().map(|f| f.part));
+        let fed = !doors.is_empty();
         let mut doors = if doors.is_empty() { pins.iter().filter(|(_, a)| **a < 0.0).map(|(p, _)| *p).collect() } else { doors };
+        let mut brought: f64 = if fed { 0.0 } else { doors.iter().map(|p| -pins[p]).sum() };
         // Neither: it comes through a switch or a diode from a net that is no supply by
         // name. All that the others take passes there, so no pin carries more, and what was measured
         // there has to be enough for it: a divider that measures the net feeds nobody.
@@ -421,17 +461,42 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
             let here = || inlets.iter().filter(|(p, a, _)| *a > 0.0 && d.parts[p.part].pins[p.pin] == Some(net));
             let most = here().map(|x| x.1).fold(0.0, f64::max);
             let taken: f64 = pins.values().sum();
-            if here().map(|x| x.1).sum::<f64>() < 0.5 * taken {
-                continue;
+            if here().map(|x| x.1).sum::<f64>() >= 0.5 * taken {
+                // A load in series with a resistor may carry the same.
+                let strong = here().filter(|x| x.1 > 0.5 * most);
+                let door = strong.max_by(|a, b| a.2.cmp(&b.2).then(a.1.total_cmp(&b.1)));
+                doors.extend(door.map(|x| x.0));
+                brought = door.map_or(0.0, |x| x.1);
             }
-            // A load in series with a resistor may carry the same.
-            let strong = here().filter(|x| x.1 > 0.5 * most);
-            doors.extend(strong.max_by(|a, b| a.2.cmp(&b.2).then(a.1.total_cmp(&b.1))).map(|x| x.0));
+            if doors.is_empty() && !fed_from_outside(net) {
+                doors.extend(&ways);
+                paths = if guessed { Paths::Assumed } else { paths };
+            }
+        }
+        let by_cable = !doors.is_empty() && doors.iter().all(|p| ways.contains(p));
+        ways.retain(|w| !doors.contains(w));
+        // Beside the contact by which so much leaves, it comes back.
+        let mut back = |w: &PinRef, amps: f64| {
+            let ground = |i: &usize| d.parts[w.part].pins[*i].is_some_and(|n| d.nets[n].kind == NetKind::Ground);
+            let all: Vec<usize> = (0..d.parts[w.part].pins.len()).filter(ground).collect();
+            all.iter().for_each(|&pin| *returns.entry(PinRef { part: w.part, pin }).or_default() -= amps / all.len() as f64);
+        };
+        let taken: f64 = pins.iter().filter(|(p, _)| !doors.contains(p)).map(|(_, a)| a).sum();
+        if !ways.is_empty() && brought - taken > ALIKE * brought {
+            let each = (brought - taken) / ways.len() as f64;
+            for w in &ways {
+                *pins.entry(*w).or_default() += each;
+                back(w, each);
+            }
+            paths = if guessed { Paths::Assumed } else { paths };
         }
         if doors.is_empty() || d.nets[net].kind == NetKind::Ground && !doors.iter().any(|p| socket(p.part)) {
             continue;
         }
         let rest: f64 = pins.iter().filter(|(p, _)| !doors.contains(p)).map(|(_, a)| a).sum();
+        if by_cable {
+            doors.iter().for_each(|w| back(w, -rest / doors.len() as f64));
+        }
         for p in &doors {
             pins.insert(*p, -rest / doors.len() as f64);
         }
@@ -794,6 +859,68 @@ mod tests {
         assert_eq!(look("VOUT", wiring), wanted);
     }
 
+    /// What was measured to come and nobody on the board takes leaves by the cables whose load was not measured: that of
+    /// a servo with a model in C, that of a switch in a cable. Another box feeds this one the same way.
+    #[test]
+    fn more_comes_than_the_board_takes() {
+        let mut grounds = Vec::new();
+        let mut look = |wiring: &str, amps: &[(&str, f64)]| {
+            let mut p = Project::detached();
+            let servo = "package \"1.0.0\"
+                part Servo {
+                    class servo
+                    off-board
+                    pin 1 VCC power-in
+                    pin 2 GND ground
+                    model { capacitor input VCC GND farads 10uF }
+                    behavior \"servo.c\" { symbol servo }
+                    source { maker \"X\"; mpn \"Y\"; supplier \"Z\"; price 1USD; as-of \"2026-12-24\" }
+                }";
+            let files = [("package.nhl", servo), ("servo.c", "")].map(|(name, text)| (name.to_string(), text.as_bytes().into()));
+            p.registry.insert(Package { path: "servo/any".into(), files: files.into() });
+            let source = format!(
+                "use connector/header, passive, passive/shunt, servo/any
+                part Supply {{ class harness; pin 1 P power-out; pin 2 N ground; model {{ supply s P N volts 5V ohms 10mohm }} }}
+                part Cable {{ class harness; pin 1 A passive; pin 2 B passive
+                    model {{ capacitor c A B farads 1nF; switch s A B closed 1 }} }}
+                device T {{
+                    net VOUT 5V; net GND ground; net FUSED 5V
+                    j: Header4; j.P1 -- FUSED; j.P2 -- GND
+                    FUSED -- shunt: Shunt2m -- VOUT
+                    VOUT -- lamp: Res(1k) -- GND
+                    one: Header4; one.P1 -- VOUT; one.P2 -- GND
+                    two: Header4; two.P1 -- VOUT; two.P2 -- GND
+                    harness {{ supply: Supply; supply.P -- j.P1; supply.N -- j.P2 }}
+                    {wiring}
+                    board {{ size 50mm x 38mm }}
+                }}"
+            );
+            p.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let all = balanced(&d, &averages(&one(&d, amps)));
+            if let Some((pins, _)) = all.get(&d.net_by_name("GND").unwrap()) {
+                grounds.push(
+                    ["j.P2", "one.P2", "two.P2"].map(|name| pins.iter().find(|(p, _)| d.pin_path(**p) == name).map_or(0.0, |x| *x.1)),
+                );
+            }
+            let (pins, paths) = &all[&d.net_by_name("VOUT").unwrap()];
+            assert!(pins.values().sum::<f64>().abs() < 1e-12, "{pins:?}");
+            let at = |name: &str| pins.iter().find(|(p, _)| d.pin_path(**p) == name).map_or(0.0, |x| *x.1);
+            (["shunt.B", "lamp.A", "one.P1", "two.P1"].map(at), *paths == Paths::Assumed)
+        };
+        let amps = [("shunt", 9.0), ("lamp", 1.0)];
+        let servo = "lift: Servo; lift.VCC -- VOUT; lift.GND -- GND";
+        assert_eq!(look(servo, &amps), ([-9.0, 1.0, 4.0, 4.0], true));
+        let short = "harness { cable: Cable; cable.A -- two.P1; cable.B -- two.P2 }";
+        assert_eq!(look(short, &amps), ([-9.0, 1.0, 0.0, 8.0], false));
+        // Nothing comes through the shunt: the other end of the cable feeds this box.
+        assert_eq!(look(short, &[("lamp", 1.0)]), ([0.0, 1.0, 0.0, -1.0], false));
+        // Nothing hangs there: it is no matter of the connectors that the shunt was said to carry more.
+        assert_eq!(look("", &amps), ([-1.0, 1.0, 0.0, 0.0], false));
+        assert_eq!(grounds, [[9.0, -4.0, -4.0], [9.0, 0.0, -8.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]]);
+    }
+
     /// The drain of a transistor goes to two connectors, a load hangs on one of them.
     #[test]
     fn a_load_at_one_of_two_connectors() {
@@ -870,6 +997,30 @@ mod tests {
                 assert_eq!([look(upper, "GND", end), look(upper, "LOW", end)], [4.5, 4.5], "{upper} {end}");
             }
         }
+    }
+
+    /// Capacitors take 0.09 J through a transistor when the supply comes, and the scenario ends after 0.1 s: that is no 0.9 W.
+    /// What the same transistor turns into heat until the end is.
+    #[test]
+    fn a_start_does_not_go_on() {
+        let d = sample();
+        let mcu = d.part_by_path("mcu").unwrap();
+        let look = |seconds: f64, average: f64, end: f64| {
+            let mut r = one(&d, &[]);
+            r.seconds = seconds;
+            r.nodes[0].parts[mcu].avg_watts = average;
+            let mut watts = vec![0.0; d.parts.len()];
+            watts[mcu] = end;
+            r.nodes[0].end = Some(End { seconds: seconds / 2.0, watts, ..End::default() });
+            super::watts(&d, &[r])[mcu]
+        };
+        let same = |seen: f64, expected: f64| assert!((seen - expected).abs() < 1e-12, "{seen} for {expected}");
+        same(look(0.1, 0.9, 0.0), 0.09);
+        same(look(0.1, 0.9, 0.2), 0.2);
+        same(look(0.3, 2.0, 2.0), 2.0);
+        same(look(2.0, 0.9, 0.0), 0.9);
+        // It got more towards its end: the average of the scenario stays what counts.
+        same(look(0.3, 1.0, 1.8), 1.0);
     }
 
     #[test]

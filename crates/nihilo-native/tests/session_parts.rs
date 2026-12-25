@@ -615,6 +615,71 @@ scenario runs for 20ms { at 0ms set s.volts 3.3V }
     println!("{}", both[0]);
 }
 
+/// Two outputs of 40 ohm on one net, or two that let go before the other one drives.
+#[test]
+fn two_outputs_that_work_against_each_other() {
+    let source = "use mcu/ch32v003, passive, world/bench-supply
+device Both {
+    net V 3.3V
+    net LINE
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    mcu.out(one) -- LINE
+    mcu.out(two) -- LINE
+    LINE -- load: Res(100kohm) -- GND
+    V -- c1: Cap(22uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 3.3V }
+";
+    let found = |body: &str| {
+        let mut p = fake::project(source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let main = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\n#define ONE(on) hal_pin_write(BOARD_ONE, on)\n#define TWO(on) hal_pin_write(BOARD_TWO, on)\n\
+             #define MODE(pin, mode) hal_pin_mode(BOARD_##pin, HAL_##mode)\nint main(void) {{\nhal_init();\n{body}\nfor (;;) {{}}\n}}\n"
+        );
+        p.overlay.insert("main.c".into(), main);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let line = d.nets.iter().position(|n| n.name == "LINE").unwrap();
+        let said = findings(&d, std::slice::from_ref(&r)).0.into_iter().filter(|x| x.code == "S037").map(|x| x.message);
+        (r.nodes[0].nets[line].fight, said.collect::<Vec<_>>())
+    };
+    let start = "ONE(1); TWO(0); MODE(ONE, OUT);";
+    // Half the supply between two equal stages, and 3.3 V over both.
+    let (fight, said) = found(&format!("{start} MODE(TWO, OUT); hal_delay_us(100); MODE(TWO, IN);"));
+    let f = fight.unwrap();
+    assert!(f.times == 1 && (100e-6..120e-6).contains(&f.seconds) && f.longest == f.seconds, "{f:?}");
+    assert!((f.volts - 1.65).abs() < 0.01 && (f.amps - 3.3 / 80.0).abs() < 0.3e-3, "{f:?}");
+    assert!(said.len() == 1 && said[0].contains("drives LINE high") && said[0].contains("41"), "{said:?}");
+    println!("{}", said[0]);
+    // One that never ends, too.
+    let (fight, said) = found(&format!("{start} MODE(TWO, OUT);"));
+    let f = fight.unwrap();
+    assert!(said.len() == 1 && (f.from + f.seconds - 20e-3).abs() < 1e-9, "{f:?} {said:?}");
+    // Short ones add up.
+    let often = "for (int i = 0; i < 100; i++) { MODE(TWO, OUT); MODE(TWO, IN); }";
+    let (fight, said) = found(&format!("{start} {often}"));
+    assert!(fight.unwrap().times == 100 && said.len() == 1, "{fight:?} {said:?}");
+    // Both to the same side, open drain, and one after the other.
+    for quiet in [
+        "ONE(1); TWO(1); MODE(ONE, OUT); MODE(TWO, OUT); hal_delay_us(100);",
+        "ONE(1); TWO(0); MODE(ONE, OUT_OPEN_DRAIN); MODE(TWO, OUT); hal_delay_us(100);",
+        "ONE(1); TWO(0); MODE(ONE, OUT); hal_delay_us(100); MODE(ONE, IN); MODE(TWO, OUT); hal_delay_us(100);",
+    ] {
+        assert_eq!(found(quiet), (None, Vec::new()), "{quiet}");
+    }
+}
+
 /// A Zener diode of 12 V holds 12 V and a little more. That is no overload, too much current through it is one.
 #[test]
 fn a_zener_diode_that_does_its_work() {
@@ -709,4 +774,68 @@ scenario pressed for 300ms {
         "S027 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
     );
     assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
+}
+
+/// The supply of a sensor is switched off, and its bus is still pulled up beside the switch: it goes on with less than a volt
+/// missing, on some microamperes that no limit of a pin forbids.
+#[test]
+fn a_sensor_that_lives_on_its_pull_ups() {
+    let source = r#"use passive, sensor/sht30, world/bench-supply
+part Contact {
+    class harness
+    brief "Switches a supply"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "1 while it is closed"
+    model { switch s A B ron 10mohm roff 1Gohm closed closed }
+}
+device Rests {
+    net V3 3.3V
+    net VS 3.3V
+    net GND ground
+    env: Sht30
+    env.VDD -- VS
+    env.VSS -- GND
+    env.EP -- GND
+    env.ADDR -- GND
+    env.nRESET -- VS
+    VS -- c: Cap(100nF) -- GND
+    env.SDA -- r1: Res(10k) -- @UP
+    env.SCL -- r2: Res(10k) -- @UP
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        q: Contact
+        q.A -- V3
+        q.B -- VS
+    }
+}
+scenario sleeps for 2s {
+    at 0ms set s.volts 3.3V
+    at 100ms set q.closed 0
+}
+"#;
+    let found = |source: &str| {
+        let p = fake::project(source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        println!("{:?} {:?}", r.nodes[0].nets[d.net_by_name("VS").unwrap()], r.nodes[0].pins);
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S016").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let kept = found(&source.replace("@UP", "V3"));
+    println!("{kept:?}");
+    assert!(kept.len() == 1 && kept[0].starts_with("`env` still has ") && kept[0].contains("env.SDA"), "{kept:?}");
+    // At a supply that is lower than its signals, but there, nothing is wrong. The controller takes more than they give.
+    let lower = source.replace("set q.closed 0", "set s.volts 3V").replace("@UP", "HIGH").replace("net GND", "net HIGH\n    net GND");
+    let lower = lower.replace("q: Contact", "h: BenchSupply\n        h.P -- HIGH\n        h.N -- GND\n        q: Contact");
+    let lower = lower.replace("env: Sht30", "mcu: Ch32v003\n    mcu.VDD -- VS\n    mcu.VSS -- GND\n    env: Sht30");
+    let lower = lower
+        .replace("use passive", "use mcu/ch32v003, passive")
+        .replace("at 0ms set", "at 0ms { set h.volts 3.3V; set s.volts 0V }\n    at 20ms set");
+    assert_eq!(found(&lower), [""; 0]);
+    // With the pull-ups behind the switch it is dark.
+    assert_eq!(found(&source.replace("@UP", "VS")), [""; 0]);
 }

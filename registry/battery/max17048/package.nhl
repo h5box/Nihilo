@@ -54,5 +54,6 @@ part Max17048 {
         pad 9 rect 0.8mm x 1.2mm at 0mm 0mm
         pin1 -1.75mm 0.75mm
     }
+    // No opening: it measures voltages at its pins.
     body 2mm x 2mm x 0.75mm color "#202020"
 }

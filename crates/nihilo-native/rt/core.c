@@ -147,6 +147,9 @@ void nh_lay_out(void) {
     nh_at.parts = take(&end, (size_t)nh_board.parts, sizeof(nh_part));
     nh_at.cores = take(&end, (size_t)nh_board.cores, sizeof(nh_core));
     nh_at.tellings = take(&end, (size_t)nh_board.parts, sizeof(nh_telling));
+    nh_at.begins = take(&end, (size_t)nh_board.parts, sizeof(nh_time));
+    nh_at.debugs = take(&end, NH_DEBUG_PINS, sizeof(nh_debug));
+    nh_at.wears = take(&end, NH_WEARS, sizeof(nh_wear));
     nh_at.knobs = take(&end, (size_t)nh_board.knobs, sizeof(nh_knob));
     nh_at.buses = take(&end, (size_t)nh_board.ports, sizeof(nh_bus));
     nh_at.alarms = take(&end, (size_t)nh_at.alarm_count, sizeof(nh_time));
@@ -419,6 +422,7 @@ static void power(nh_device *d, int part, bool on) {
         memset((uint8_t *)state + m->keeps, 0, m->state_size - m->keeps);
     }
     if (nh_parts[part].core >= 0) {
+        nh_chip_begins(d, part);
         nh_core_power(d, nh_parts[part].core);
     }
     if (m->power) {
@@ -1360,6 +1364,63 @@ void nh_tell(nh_part *p, nh_quantity what, double value) {
     t->high = t->told && t->high > value ? t->high : value;
     t->now = value;
     t->told = true;
+}
+
+static nh_time *begin_of(nh_device *d, int part) {
+    return (nh_time *)((uint8_t *)d + nh_at.begins) + part;
+}
+
+void nh_chip_begins(nh_device *d, int part) {
+    const nh_part_info *info = &nh_parts[part];
+    *begin_of(d, part) = nh_time_of(d);
+    for (int i = 0; i < NH_DEBUG_PINS; i++) {
+        nh_debug *k = nh_debug_at(d, i);
+        if (k->off && k->pin >= info->first_pin && k->pin < info->first_pin + info->pins) {
+            k->off = false;
+        }
+    }
+}
+
+void nh_debugger_off(nh_part *p, int pin, bool off) {
+    nh_device *d = nh_acting(p, "nh_debugger_off");
+    int n = pin_number(p, "nh_debugger_off", pin), at = -1;
+    for (int i = NH_DEBUG_PINS - 1; i >= 0; i--) {
+        const nh_debug *k = nh_debug_at(d, i);
+        if (k->off && k->pin == n) {
+            nh_debug_at(d, i)->off = off;
+            return;
+        }
+        at = k->off ? at : i;
+    }
+    if (!off) {
+        return;
+    }
+    if (at < 0) {
+        nh_die("`%s`: more than %d pins are taken away from debuggers", nh_parts[p->index].path, NH_DEBUG_PINS);
+    }
+    *nh_debug_at(d, at) = (nh_debug){n, true, nh_time_of(d) - *begin_of(d, p->index)};
+}
+
+void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles) {
+    nh_device *d = nh_acting(p, "nh_wears");
+    nh_wear *place = nh_wear_at(d, 0);
+    for (int i = 0; i < NH_WEARS; i++) {
+        nh_wear *w = nh_wear_at(d, i);
+        if (w->times && w->part == p->index && w->at == at && w->bytes == bytes) {
+            place = w;
+            break;
+        }
+        if (place->times && (!w->times || w->last[NH_WEAR_TIMES - 1] < place->last[NH_WEAR_TIMES - 1])) {
+            place = w;
+        }
+    }
+    if (!place->times || place->part != p->index || place->at != at || place->bytes != bytes) {
+        *place = (nh_wear){.part = p->index, .at = at, .bytes = bytes};
+    }
+    place->times++;
+    place->cycles = finite(p, "nh_wears", cycles);
+    memmove(place->last, place->last + 1, sizeof place->last - sizeof place->last[0]);
+    place->last[NH_WEAR_TIMES - 1] = nh_time_of(d);
 }
 
 void nh_reset_tellings(nh_device *d) {

@@ -232,7 +232,7 @@ harness parts on that net are disconnected: a spark meets an open connector.
 Ground is fixed. The supply nets, the elements that lie only between supply nets,
 ground and inner nodes, and every `ldo` form the **supply clusters**. A signal net
 belongs to them too if a transistor, diode, inductor or switch on it conducts
-between two different supply nets.
+between two different supply nets, and a supply net without a capacitor also if a resistor does.
 
 A device has one supply cluster. In a machine each unit has its own, unless something other than a cable
 joins two, and takes its steps at its own pace. A wire that carries current to another unit has

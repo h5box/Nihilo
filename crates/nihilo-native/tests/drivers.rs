@@ -8,6 +8,7 @@
 
 use nihilo_ir::{Diag, Fidelity};
 use nihilo_lang::{Project, compile};
+use nihilo_native::firmware::clock_from;
 use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -190,11 +191,13 @@ fn a_chip_that_starts_later_gets_a_later_scenario() {
     assert_eq!(later(text, 0), text);
 }
 
-fn attempt(chip: &Chip, case: &str, text: &str) -> Result<(), String> {
+/// With `wraps_ms` the clock of the firmware begins anew so long after its start.
+fn attempt(chip: &Chip, case: &str, text: &str, wraps_ms: u32) -> Result<(), String> {
     let p = project(chip, case, text);
     let all = |d: &[Diag]| d.iter().filter(|d| d.is_error()).map(shown).collect::<Vec<_>>().join("\n");
     let compiled = compile(&p);
     let d = compiled.design.ok_or_else(|| all(&compiled.diags.0))?;
+    let d = if wraps_ms > 0 { clock_from(&d, wraps_ms.wrapping_neg()) } else { d };
     let firmware = build_firmware(&p, &d).map_err(|e| all(&e.0))?;
     let image = build_with(&p, &d, firmware.as_ref()).map_err(|e| all(&e.0))?;
     let hears = told(text, "hears");
@@ -269,6 +272,16 @@ fn has(chip: &Chip) -> BTreeSet<String> {
 
 #[test]
 fn every_chip_does_what_hal_h_promises() {
+    every_chip(|_| true, 0);
+}
+
+/// 49.7 days after the start. The programs of the other cases take the clock for the time since then.
+#[test]
+fn a_clock_that_begins_anew_disturbs_no_driver() {
+    every_chip(|case| ["half", "i2c", "sleep", "time", "uart"].contains(&case), 60);
+}
+
+fn every_chip(takes: fn(&str) -> bool, wraps_ms: u32) {
     let wanted = std::env::var("NIHILO_DRIVERS").unwrap_or_default();
     let wanted: Vec<&str> = wanted.split(',').map(str::trim).filter(|w| !w.is_empty()).collect();
     let chosen = |names: &[&str], one: &str| !wanted.iter().any(|w| names.contains(w)) || wanted.contains(&one);
@@ -280,7 +293,7 @@ fn every_chip_does_what_hal_h_promises() {
     let (mut trials, mut summary) = (Vec::new(), Vec::new());
     for chip in CHIPS.iter().filter(|c| chosen(&chip_names, c.name)) {
         let has = has(chip);
-        for (name, text) in cases.iter().filter(|c| chosen(&case_names, &c.0)) {
+        for (name, text) in cases.iter().filter(|c| takes(&c.0) && chosen(&case_names, &c.0)) {
             match told(text, "needs").into_iter().find(|n| !has.contains(*n)) {
                 Some(lacks) => summary.push(format!("{} {name}: left out, the chip has no {lacks}", chip.name)),
                 None => trials.push((chip, name, text)),
@@ -292,7 +305,7 @@ fn every_chip_does_what_hal_h_promises() {
         for _ in 0..std::thread::available_parallelism().map_or(4, usize::from).min(trials.len()) {
             s.spawn(|| {
                 while let Some((chip, name, text)) = trials.get(next.fetch_add(1, Ordering::Relaxed)) {
-                    let result = attempt(chip, name, text);
+                    let result = attempt(chip, name, text, wraps_ms);
                     results.lock().unwrap().push((format!("{} {name}", chip.name), result));
                 }
             });

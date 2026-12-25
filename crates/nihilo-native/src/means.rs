@@ -7,7 +7,7 @@
 use crate::build::Image;
 use crate::circuit::fastest_mean;
 use crate::session::{RunOptions, Session, SessionOptions, Snapshot};
-use nihilo_ir::{Design, Diag, Fidelity, NetId, Scenario};
+use nihilo_ir::{Design, Diag, Fidelity, NetId, PartId, Scenario};
 use serde::{Deserialize, Serialize};
 
 /// Periods of the fastest bridge in one stretch.
@@ -28,6 +28,12 @@ pub struct Window {
     pub nets: Vec<(NetId, [f64; 2])>,
     /// The same of the amperes that all supplies give.
     pub amps: [f64; 2],
+    /// From the lowest to the highest voltage of the same nets, in the second half: a coil that carried the mean of its
+    /// current at the edge of a pulse swings for a while. The mean has no ripple, so the first says how far a supply
+    /// moves by itself.
+    pub swing: Vec<[f64; 2]>,
+    /// The part whose heat differs most, and the watts.
+    pub heat: Option<(PartId, [f64; 2])>,
 }
 
 impl Window {
@@ -87,20 +93,29 @@ fn compared(s: &mut Session, sc: &Scenario, supplies: &[NetId], (at, seconds): (
             s.every_pulse()?;
         }
         s.reset_stats()?;
-        s.run_until(s.now() + seconds)?;
-        s.report()
+        s.run_until(s.now() + seconds / 2.0)?;
+        let first = s.report()?;
+        s.reset_stats()?;
+        s.run_until(s.now() + seconds / 2.0)?;
+        Ok([first, s.report()?])
     };
     let both = [run(false)?, run(true)?];
+    let halves = |k: usize| both[k][0].iter().zip(&both[k][1]);
     // Of several devices the one that differs most.
-    let of = |n: NetId| {
-        let pairs = both[0].iter().zip(&both[1]).map(|(a, b)| [a.nets[n].avg_volts, b.nets[n].avg_volts]);
-        pairs.max_by(|a, b| (a[0] - a[1]).abs().total_cmp(&(b[0] - b[1]).abs())).unwrap_or_default()
-    };
+    let volts = |k: usize, n: NetId| halves(k).map(move |(a, b)| (a.nets[n].avg_volts + b.nets[n].avg_volts) / 2.0);
+    let most = |a: &[f64; 2], b: &[f64; 2]| (a[0] - a[1]).abs().total_cmp(&(b[0] - b[1]).abs());
+    let of = |n: NetId| volts(0, n).zip(volts(1, n)).map(|(a, b)| [a, b]).max_by(most).unwrap_or_default();
+    let swing = |n: NetId| [0, 1].map(|k| both[k][1].iter().map(|r| r.nets[n].max_volts - r.nets[n].min_volts).fold(0.0, f64::max));
+    let watts =
+        |k: usize| halves(k).flat_map(|(a, b)| a.parts.iter().zip(&b.parts).map(|(a, b)| (a.avg_watts + b.avg_watts) / 2.0).enumerate());
+    let heat = watts(0).zip(watts(1)).map(|((part, a), (_, b))| (part, [a, b])).filter(|(_, w)| w[0] != w[1]);
     Ok(Window {
         scenario: sc.name.clone(),
         at,
         seconds,
         nets: supplies.iter().map(|&n| (n, of(n))).collect(),
-        amps: [0, 1].map(|k| both[k].iter().map(|n| n.supply.avg_amps).sum()),
+        amps: [0, 1].map(|k| halves(k).map(|(a, b)| (a.supply.avg_amps + b.supply.avg_amps) / 2.0).sum()),
+        swing: supplies.iter().map(|&n| swing(n)).collect(),
+        heat: heat.max_by(|a, b| most(&a.1, &b.1)),
     })
 }

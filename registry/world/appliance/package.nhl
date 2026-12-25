@@ -1,0 +1,16 @@
+package "1.0.0"
+brief "What hangs at the output of a supply: a resistance behind a plug"
+
+part Appliance {
+    class harness
+    brief "A lamp, a heater, a small computer: so many ohms, and somebody who pulls the plug and puts it back"
+    param ohms resistance
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus plugged 1 0..1 passing "whether the plug is in"
+    model {
+        switch contact P IN ron 1mohm roff 1Gohm closed plugged
+        resistor r IN N ohms ohms
+    }
+}

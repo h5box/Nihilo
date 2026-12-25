@@ -62,5 +62,6 @@ part Tsc2046 {
         dual 16 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm
         pin1 -3mm 3mm
     }
+    // No opening: it only reads the glass, which has the window.
     body 4.4mm x 5mm x 1.2mm color "#202020"
 }

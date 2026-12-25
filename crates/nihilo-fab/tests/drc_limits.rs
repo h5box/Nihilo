@@ -1216,7 +1216,7 @@ fn parts_in_each_others_way() {
     // Nothing may be above a window.
     for (x, wrong) in [(10.51, None), (10.49, Some("needs an opening in the lid"))] {
         let mut b = shelf(x, 2.0);
-        let window = Opening { kind: OpeningKind::Window, at_mm: (0.0, 6.0, 1.0), size_mm: (1.0, 1.0) };
+        let window = Opening { kind: OpeningKind::Window, at_mm: (0.0, 6.0, 1.0), size_mm: (1.0, 1.0), plugged_mm: None };
         b.comb(0).body.as_mut().unwrap().openings.push(window);
         judge(&b, wrong);
     }

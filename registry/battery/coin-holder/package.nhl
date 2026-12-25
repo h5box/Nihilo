@@ -16,6 +16,7 @@ part CoinHolder {
         maker "MYOUNG"; mpn "BS-02-A1AJ010"; lcsc "C5239862"
         cpl 0deg
         look-for "the square end with the plus contact lies over the hole marked by the dot"
+        // By hand: no cell in it while the board is soldered.
         price 0.0624USD; price 0.0586USD from 50; price 0.0431USD from 1000; price 0.0412USD from 6400
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/84b61278e621b31be350bf54b3f8ff8c.pdf"
     }
@@ -46,6 +47,7 @@ part CoinHolderFlat {
         maker "MYOUNG"; mpn "BS-08-B2AA001-R"; lcsc "C964778"
         cpl 0deg
         look-for "the end with the open jaw, plus, lies at the rounded land with the dot"
+        // By hand: no cell in it while the board is soldered.
         price 0.4235USD; price 0.3391USD from 50; price 0.3044USD from 150
         price 0.2349USD from 500; price 0.2151USD from 2500; price 0.2035USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/f9ae83706260461758b68f42311beb61.pdf"

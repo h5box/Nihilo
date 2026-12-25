@@ -1,0 +1,82 @@
+package "1.0.0"
+brief "The two others on the line: a PLC that asks modules in turn and says what it learns, and a module that works"
+
+// Both are nodes of RS-485 that drive the pair only while they talk. They were written from the Modbus documents, apart from the
+// firmware; the raw bytes are held against known frames in the scenarios `frames`, `address` and `bench`.
+part Plc {
+    class harness
+    brief "Asks address 1 and address 2 by turns for two registers, takes as many bytes as the answer has to have and prints what came"
+    param baud baud 9600baud
+    param volts voltage 3.3V
+    param every time 100ms
+    stimulus asking 1 0..1 passing "0: its program stands still and leaves the line to others"
+    stimulus drill 0 0..1 passing "1: in the next turn of address 1 it writes 0xDEAD to register 240, once"
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 GND ground
+    pin 4 VCC power-out operating 3.2V..3.4V
+    pin 5 TX output supply VCC drive 40ohm
+    pin 6 RX input supply VCC vih 0.7 vil 0.3
+    pin 7 D input supply VCC vih 0.7 vil 0.3
+    pin 8 R output supply VCC drive 40ohm
+    port own UART { tx TX; rx RX }
+    port inside UART { tx D; rx R }
+    port wires RS485 { a A; b B }
+    model {
+        supply own VCC GND volts volts
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+    }
+    behavior "plc.c" { symbol plc }
+}
+
+part Neighbour {
+    class harness
+    brief "A module with the address 2 whose bar has 40.0 C"
+    param baud baud 9600baud
+    param volts voltage 3.3V
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 GND ground
+    pin 4 VCC power-out operating 3.2V..3.4V
+    pin 5 TX output supply VCC drive 40ohm
+    pin 6 RX input supply VCC vih 0.7 vil 0.3
+    pin 7 D input supply VCC vih 0.7 vil 0.3
+    pin 8 R output supply VCC drive 40ohm
+    port own UART { tx TX; rx RX }
+    port inside UART { tx D; rx R }
+    port wires RS485 { a A; b B }
+    model {
+        supply own VCC GND volts volts
+        resistor out TX D ohms 1ohm
+        resistor back R RX ohms 1ohm
+    }
+    behavior "neighbour.c" { symbol neighbour }
+}
+
+// 40 m of twisted pair with eleven modules at rest
+part Rest {
+    class harness
+    brief "40 m of twisted pair with eleven modules at rest"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 GND ground
+
+    stimulus terminated 1 0..1 "1: 120 ohm at both ends, as the books and HANDOVER.md say; 0: nobody has put them in"
+    stimulus shorted 0 0..1 "1: the transceiver of another module has died as a short from A to B; its two resistors of 47 ohm remain"
+    stimulus leg 0 0..1 "1: a transistor in the transceiver of another module has died as a short: B hangs on its 3.3 V behind 47 ohm"
+    model {
+        // Eleven receivers of an eighth of a unit load, 96 kohm each (THVD2450)
+        resistor ra A GND ohms 8.7kohm
+        resistor rb B GND ohms 8.7kohm
+        // 40 m at 50 to 100 pF/m between the wires, and a tenth of a nanofarad for each module
+        capacitor c A B farads 4nF
+        switch s_term A T closed terminated
+        resistor r_term T B ohms 60ohm
+        switch s_bad A S closed shorted
+        resistor r_bad S B ohms 94ohm
+        supply v_leg W GND volts 3.3V ohms 0.1ohm
+        switch s_leg W X closed leg
+        resistor r_leg X B ohms 57ohm
+    }
+}

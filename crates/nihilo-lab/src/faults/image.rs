@@ -185,6 +185,7 @@ fn end(name: String) -> PinDef {
         clamp_max_amps: None,
         farads: None,
         resolution: None,
+        rests_high: None,
         required: false,
         optional: false,
     }

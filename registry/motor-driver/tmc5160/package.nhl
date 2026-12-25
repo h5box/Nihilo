@@ -51,7 +51,7 @@ part Tmc5160a {
     // Both are open drain and active low until GCONF says otherwise.
     pin 26 DIAG0_SWN bidir cell report
     pin 27 DIAG1_SWP bidir cell report
-    pin 28 DRV_ENN input cell logic required
+    pin 28 DRV_ENN input cell logic rests high required
     // The supply of the logic, from 5VOUT, directly or by 2.2 ohms.
     pin 29 VCC power-in absolute -0.5V..5.5V
     // 22 nF, 100 V between CPO and CPI, 100 nF, 16 V from VCP to VS.

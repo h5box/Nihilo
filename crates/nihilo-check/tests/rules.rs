@@ -413,6 +413,12 @@ fn i2c() {
     let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{strong}\n}}"));
     let window = &found.0.iter().find(|d| d.code == "C013").unwrap().data;
     assert!(window["ohms"].as_f64() < window["low"].as_f64() && window["low"].as_f64() < window["high"].as_f64(), "{window}");
+    // Capacitors that somebody draws at the wires count: the resistors that are added get smaller.
+    let loaded = |farads: &str| {
+        let caps = format!("mcu.i2c(bus).sda -- ca: Small({farads}) -- GND\nmcu.i2c(bus).scl -- cb: Small({farads}) -- GND\n");
+        check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{caps}\n}}")).0
+    };
+    assert!(loaded("330pF").iter().all(|d| d.code != "C013"));
     // Pulled up to 5 V, the 3.3 V side is overdriven.
     let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
@@ -467,6 +473,52 @@ fn one_wire_for_both_sides_rests_high() {
     assert_eq!(wires(&format!("{bus}GND -- down: Res(10k) -- D")), ["C013?"]);
 }
 
+/// What a level shifter catches while the controller starts goes on as characters.
+#[test]
+fn a_serial_line_before_the_firmware_runs() {
+    let quiet = |v: Vec<String>| v.into_iter().filter(|c| c != "C002?").collect::<Vec<_>>();
+    let base = "h: Gate\nh.VCC -- V3\nh.GND -- GND\nh.EN -- V3\nnet TX\nmcu.uart(gps).tx -- TX\nTX -- h.A\n";
+    assert_eq!(quiet(wires(base)), ["C013?"]);
+    assert_eq!(quiet(wires(&format!("{base}V3 -- up: Res(10k) -- TX"))), [""; 0]);
+}
+
+/// The driver of a bus or of a motor keeps still until the firmware runs.
+#[test]
+fn an_enable_that_floats() {
+    let found =
+        |de: &str, enn: &str, more: &str| wires(&format!("x: Enabled\nx.VCC -- V3\nx.GND -- GND\nx.DE -- {de}\nx.ENN -- {enn}\n{more}"));
+    // On a rail it is so by intention.
+    assert_eq!(found("GND", "GND", ""), [""; 0]);
+    assert_eq!(found("mcu.out(talk)", "V3", ""), ["C029?"]);
+    assert_eq!(found("mcu.out(talk)", "V3", "GND -- d: Res(10k) -- x.DE"), [""; 0]);
+    assert_eq!(found("GND", "mcu.out(hold)", ""), ["C029?"]);
+    assert_eq!(found("GND", "mcu.out(hold)", "V3 -- u: Res(10k) -- x.ENN"), [""; 0]);
+    // The other way round it is held on.
+    assert_eq!(found("mcu.out(talk)", "V3", "V3 -- d: Res(10k) -- x.DE"), ["C029?"]);
+}
+
+/// Two outputs on one wire that nobody tells apart.
+#[test]
+fn two_that_answer_at_once() {
+    let memory = |n: usize, cs: &str| {
+        let part = if n == 1 { "Memory" } else { "Both" };
+        format!("m{n}: {part}\nm{n}.VCC -- V3\nm{n}.GND -- GND\nm{n}.CK -- SCK\nm{n}.DI -- MOSI\nm{n}.DO -- MISO\nm{n}.CS -- {cs}\n")
+    };
+    let bus = "net SCK\nnet MOSI\nnet MISO\nmcu.P1 -- SCK\nmcu.P2 -- MOSI\nmcu.P3 -- MISO\nnet CS1\nnet CS2\nmcu.P0 -- CS1\nmcu.P4 -- CS2\nV3 -- a: Res(10k) -- CS1\nV3 -- b: Res(10k) -- CS2\n";
+    let found = |first: &str, second: &str| {
+        let all = wires(&(bus.to_string() + &memory(1, first) + &memory(2, second)));
+        all.into_iter().filter(|c| c == "C007").collect::<Vec<_>>()
+    };
+    assert_eq!(found("CS1", "CS2"), [""; 0]);
+    assert_eq!(found("CS1", "CS1"), ["C007"]);
+    assert_eq!(found("CS1", "GND"), ["C007"]);
+    assert_eq!(found("GND", "GND"), ["C007"]);
+    // The second one speaks I2C, and its answering pin is a bit of its address.
+    assert_eq!(found("CS1", "V3"), [""; 0]);
+    let address = "x: Both\nx.VCC -- V3\nx.GND -- GND\nx.CS -- V3\nx.CK -- V3\nx.DI -- V3\nx.DO -- GND";
+    assert_eq!(wires(address), [""; 0]);
+}
+
 #[test]
 fn a_shared_bus_and_nobody_selected() {
     let memory =
@@ -496,6 +548,12 @@ fn i2c_wire_by_wire() {
     assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL"), ["C013?", "C013?"]);
     let pulled = "mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL\nV3 -- a: Res(2.2k) -- m.SDA\nV3 -- b: Res(2.2k) -- m.SCL";
     assert_eq!(found(pulled), [""; 0]);
+    // 4.7 kilohm and 330 pF rise in 1.3 us, and 1 us is allowed at 100 kHz.
+    let slow = pulled.replace("2.2k", "4.7k");
+    let caps = |farads: &str| format!("\nm.SDA -- ca: Small({farads}) -- GND\nm.SCL -- cb: Small({farads}) -- GND");
+    assert_eq!(found(&(slow.clone() + &caps("100pF"))), [""; 0]);
+    assert_eq!(found(&(slow + &caps("330pF"))), ["C013?", "C013?"]);
+    assert_eq!(found(&(pulled.to_string() + &caps("330pF"))), [""; 0]);
     let second = "n: Meter\nn.VCC -- V3\nn.GND -- GND\nn.SDA -- m.SDA\nn.SCL -- m.SCL";
     assert_eq!(found(&format!("{pulled}\n{second}")), ["C012"]);
 }
@@ -1261,14 +1319,32 @@ fn a_motor_beside_the_board() {
     assert_eq!(with("m: Servo\nm.VM -- VIN\nm.GND -- GND"), ["H013"]);
 }
 
-/// 500 mA through it would be 280 °C; it ends at 45 mA, and says so.
+/// Two regulators and nobody who says what he draws: how they share the current of the device is not known, and with a motor
+/// most of it goes past them. One line for all, and no temperature that nobody has reckoned.
 #[test]
-fn a_reference_is_not_heated_by_a_motor() {
-    let source = format!("use checked\ndevice T {{ {BASE}\nnet REF 3.3V\nu: Ref33\nu.IN -- VIN\nu.OUT -- REF\nu.GND -- GND\nx: Fussy\nx.VCC -- REF\nx.GND -- GND\n}}")
-        .replace("supply-current 100mA", "supply-current 500mA");
-    let found = check(&source).0.into_iter().filter(|d| d.message.starts_with("u ")).collect::<Vec<_>>();
-    let told: Vec<_> = found.iter().map(|d| (d.code.as_str(), d.severity)).collect();
-    assert_eq!(told, [("C024", nihilo_ir::Severity::Note)], "{found:?}");
+fn several_regulators_are_not_heated_by_a_guess() {
+    let source =
+        |extra: &str| format!("use checked\ndevice T {{ {}\n{extra}\n}}", BASE.replace("supply-current 100mA", "supply-current 1A"));
+    let regulators = |source: &str| {
+        let of = |d: &nihilo_ir::Diag| d.code == "C024" || d.code == "C025";
+        check(source).0.into_iter().filter(of).map(|d| (d.code, d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let second = "net REF 3.3V\nu: Ref33\nu.IN -- VIN\nu.OUT -- REF\nu.GND -- GND\nx: Fussy\nx.VCC -- REF\nx.GND -- GND";
+    let text = "nobody says what g, x take, so whether reg, u can carry that is not looked at here";
+    assert_eq!(regulators(&source(second)), [("C024".to_string(), nihilo_ir::Severity::Note, text.to_string())]);
+    let motor = regulators(&source("m: Servo\nm.VM -- VIN\nm.GND -- GND"));
+    assert_eq!(motor.len(), 1, "{motor:?}");
+    assert!(motor[0].2.starts_with("nobody says what g take"), "{motor:?}");
+    // What is said is counted, motor or not.
+    let said = source("m: Servo\nm.VM -- VIN\nm.GND -- GND").replace("net V3 3.3V", "net V3 3.3V amps 500mA");
+    assert_eq!(regulators(&said).iter().map(|d| (d.0.as_str(), d.1)).collect::<Vec<_>>(), [("C025", nihilo_ir::Severity::Warning)]);
+    assert_eq!(regulators(&said.replace("500mA", "20mA")), []);
+    // Of a net behind a small resistor, too.
+    let behind = BASE
+        .replace("supply-current 100mA", "supply-current 1A")
+        .replace("g.VCC -- V3", "net VG 3.3V amps 500mA\ng.VCC -- VG\nV3 -- small: Sense(0.1ohm) -- VG");
+    let behind = regulators(&format!("use checked\ndevice T {{ {behind}\n}}"));
+    assert!(behind.iter().any(|d| d.0 == "C025" && d.1 == nihilo_ir::Severity::Warning), "{behind:?}");
 }
 
 #[test]
@@ -1289,6 +1365,10 @@ fn a_bridged_regulator_feeds_nobody() {
     let found = |wires: &str| with(&format!("b: Bridged\nb.GND -- GND\n{wires}"));
     assert_eq!(found("b.VDD -- V3\nb.V3 -- V3"), [""; 0]);
     assert_eq!(found("b.VDD -- VIN\nb.V3 -- V3"), ["C016"]);
+    // A small resistor in front of both, or of one.
+    let filtered = |wires: &str| found(&format!("net VB 3.3V\nV3 -- r: Sense(1ohm) -- VB\n{wires}"));
+    assert_eq!(filtered("b.VDD -- VB\nb.V3 -- VB"), [""; 0]);
+    assert_eq!(filtered("b.VDD -- VB\nb.V3 -- V3"), [""; 0]);
 }
 
 #[test]
@@ -1376,6 +1456,76 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// A supply between two voltages is wrong if it is so at one of them.
+#[test]
+fn a_supply_that_varies() {
+    let found = |volts: &str, extra: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\n{extra}\n}}")).0;
+        all.into_iter().filter(|d| d.severity > nihilo_ir::Severity::Note).map(|d| (d.code, d.message)).collect::<Vec<_>>()
+    };
+    let clean = found("5V", "");
+    assert_eq!(found("4.5V..5.5V", ""), clean);
+    // Reg33 needs a third of a volt above its output, which it does not have at the lower end.
+    let low = found("3.2V..5V", "");
+    assert_eq!(low.len(), clean.len() + 1, "{low:?}");
+    assert!(low.iter().any(|(code, text)| code == "C024" && text.ends_with("(with VIN at the lower end)")), "{low:?}");
+    // 10 V across 400 ohm are 250 mW, 5 V are 62.5 mW, and 100 mW are allowed.
+    let watt = "VIN -- hot: Watt(400ohm) -- GND";
+    let quiet = found("5V", watt);
+    assert!(quiet.iter().all(|(code, _)| code != "C022"), "{quiet:?}");
+    let high = found("5V..10V", watt);
+    assert!(
+        high.iter().any(|(code, text)| code == "C022" && text.contains("250mW") && text.ends_with("(with VIN at the upper end)")),
+        "{high:?}"
+    );
+    // Wrong at both ends it is told once, with the numbers of the worse one.
+    let both = found("5V..5.5V", "VIN -- hot: Watt(150ohm) -- GND");
+    let told: Vec<_> = both.iter().filter(|(code, _)| code == "C022").collect();
+    assert!(told.len() == 1 && told[0].1.contains("201.7mW") && !told[0].1.contains("end)"), "{both:?}");
+}
+
+/// The wires of a CAN bus are joined by 120 ohm at both ends, and nowhere else.
+#[test]
+fn the_ends_of_a_can_bus() {
+    let found = |more: &str| {
+        let nodes =
+            "a: CanChip\nb: CanChip\na.VCC -- V3\nb.VCC -- V3\na.GND -- GND\nb.GND -- GND\na.H -- CH\nb.H -- CH\na.L -- CL\nb.L -- CL";
+        let all = check(&format!("use checked\ndevice T {{ {BASE}\nnet CH\nnet CL\n{nodes}\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C071").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let end = |n: usize| format!("CH -- r{n}: Sense(120ohm) -- CL\n");
+    let open = "nothing ends the CAN bus between a, b: no 120 ohm from one wire to the other";
+    assert_eq!(found(""), [(nihilo_ir::Severity::Warning, open.to_string())]);
+    // Where it leaves the board, the ends may be elsewhere.
+    assert_eq!(found("p: Plug\np.P -- CH\np.N -- CL"), [(nihilo_ir::Severity::Note, open.to_string())]);
+    assert_eq!(found(&(end(1) + &end(2))), []);
+    assert_eq!(found(&end(1)), []);
+    // Split in two, with a capacitor in the middle.
+    let split = "net M\nCH -- s1: Sense(60ohm) -- M\nM -- s2: Sense(60ohm) -- CL\nM -- c: Bulk(4.7uF) -- GND\n";
+    assert_eq!(found(&(end(1) + split)), []);
+    let three = found(&(end(1) + &end(2) + split));
+    let text = "r1, r2, s1 with s2 make 40Ω between the wires of the CAN bus of a, and its drivers are made for 45Ω and more";
+    assert_eq!(three, [(nihilo_ir::Severity::Warning, text.to_string())]);
+}
+
+/// A Schottky diode lets a hundred times as much through when it is hot.
+#[test]
+fn a_warm_diode_against_a_resistor() {
+    let found = |ohms: &str, more: &str| {
+        let base = BASE.replace("0C..50C", "0C..37.5C");
+        let parts = format!("net S\nV3 -- r: Sense({ohms}) -- S\nd: Leaks\nd.K -- S\n{more}");
+        let all = check(&format!("use checked\ndevice T {{ {base}\n{parts}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C072").map(|d| d.message).collect::<Vec<_>>()
+    };
+    // 0.2 uA at 25 °C and 20 uA at 100 °C: ten times as much for 37.5 K, and it is reckoned with 25 K more than outside.
+    let text = "at 62 °C some 2uA leak through d: that is 600mV at the 300kΩ of r, and S no longer gets as high as it should";
+    assert_eq!(found("300kohm", "d.A -- GND"), [text]);
+    assert_eq!(found("100kohm", "d.A -- GND"), [""; 0]);
+    // What lies above the signal cannot pull it down.
+    assert_eq!(found("300kohm", "d.A -- V3"), [""; 0]);
+}
+
 /// One word for a net, with the way to where its voltage comes from.
 #[test]
 fn a_supply_without_a_voltage_is_named_once() {
@@ -1452,6 +1602,9 @@ fn a_charger_carries_no_more_than_it_has() {
     };
     assert_eq!(found(""), ["c limits at 500mA, what is behind it may draw 2A"]);
     assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
+    // Behind the transistor that guards it against the wrong polarity as well.
+    let guarded = "net CELL 4.2V\nh: Guarded\nh.P -- CELL\nh.N -- GND\nq1: High\nq1.D -- CELL\nq1.S -- VB\nq1.G -- GND";
+    assert_eq!(found(guarded), [""; 0]);
 }
 
 /// The two transistors of a half bridge are never on at once.

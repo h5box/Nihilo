@@ -71,6 +71,7 @@ part Tm1637 {
         dual 20 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
         pin1 -5.3mm 6.7mm
     }
+    // No opening: what shines are the digits and lamps that it drives.
     body 7.5mm x 12.6mm x 2.55mm color "#202020"
 }
 

@@ -1,11 +1,11 @@
-// A load cell of 350 ohm and 2 mV/V, read as uV/V. At no load 0.099 of the supply over 2 Mohm make 17 uV/V of 350 ohm.
+// A load cell of 350 ohm and 2 mV/V, read as uV/V. At no load 0.048 of the supply over 0.94 Mohm make 17 uV/V of 350 ohm.
 use passive
 use mcu/ch32v003
 use block/load-cell
 use connector/jst-xh
 use world/bench-supply
 use world/terminal
-use bench/scale
+use world/load-cell
 
 device LoadCellTest {
     net V3 3.3V
@@ -56,7 +56,7 @@ device LoadCellTest {
 scenario weighs for 1s {
     set supply.volts 3.3V
     set cell.load 0.5
-    expect volts EXCITE 3V..3.1V from 20ms
+    expect volts EXCITE 2.8V..2.9V from 20ms
     expect term "uV/V 101" by 200ms
     at 300ms set cell.load -0.05
     expect term "uV/V -8" from 400ms to 600ms

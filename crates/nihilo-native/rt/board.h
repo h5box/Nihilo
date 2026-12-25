@@ -69,7 +69,8 @@ typedef struct nh_part_info {
     int first_value, values;
     int first_port, ports;
     int first_talker, talkers;
-    int core; /* its number in nh_chips[], or -1: no microcontroller */
+    int core;     /* its number in nh_chips[], or -1: no microcontroller */
+    bool harness; /* of the world around the device */
 } nh_part_info;
 
 typedef struct nh_board_info {
