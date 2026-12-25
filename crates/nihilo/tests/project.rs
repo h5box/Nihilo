@@ -908,6 +908,33 @@ fn add_handles_cr_only_line_endings() {
 }
 
 #[test]
+fn add_wires_buses_to_mcu_inside_module() {
+    let dir = Dir::new("mod-mcu");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    std::fs::write(
+        &main,
+        "use power/usb-c-3v3\nuse world/usb-host\n\ndevice Thing {\n    net VBUS 5V\n    net V3V3 3.3V\n    net GND ground\n    usb: UsbPower\n    usb.vbus -- VBUS\n    usb.v3v3 -- V3V3\n    usb.gnd -- GND\n    harness { host: UsbHost; host.cable -- usb.cable }\n}\n",
+    )
+    .unwrap();
+    let added_mcu = nihilo(&dir.0, &["add", "mcu/rp2350", "--type", "Rp2354aCore", "--name", "brain"]);
+    assert_eq!(added_mcu["ok"], true, "{added_mcu:#}");
+
+    let env = nihilo(&dir.0, &["add", "sensor/sht40", "--name", "env"]);
+    assert_eq!(env["ok"], true, "{env:#}");
+    let wrote_env: Vec<&str> = env["result"]["added"][0]["wrote"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    assert!(wrote_env.contains(&"brain.mcu.i2c(bus) -- env.i2c"), "expected I2C wired to brain.mcu: {wrote_env:?}");
+
+    let lamp = nihilo(&dir.0, &["add", "led/ws2812b", "--name", "lamp"]);
+    assert_eq!(lamp["ok"], true, "{lamp:#}");
+    let wrote_lamp: Vec<&str> = lamp["result"]["added"][0]["wrote"].as_array().unwrap().iter().map(|x| x.as_str().unwrap()).collect();
+    assert!(wrote_lamp.contains(&"brain.mcu.pwm(lamp) -- lamp.data"), "expected PWM wired to brain.mcu: {wrote_lamp:?}");
+
+    let checked = nihilo(&dir.0, &["check"]);
+    assert_eq!(checked["ok"], true, "{checked:#}");
+}
+
+#[test]
 fn what_updates_the_lock_file_says_so() {
     let dir = Dir::new("lock");
     nihilo(&dir.0, &["init", "--name", "thing"]);

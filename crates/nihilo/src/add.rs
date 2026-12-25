@@ -231,7 +231,7 @@ struct Plan<'a> {
     open: Vec<String>,
 }
 
-impl Plan<'_> {
+impl<'a> Plan<'a> {
     fn part(&mut self, p: &PartInfo, info: &PackageInfo) -> Result<(), Diags> {
         let def = &p.def;
         let in_port: BTreeSet<usize> = def.ports.iter().flat_map(|x| x.roles.iter().map(|r| r.1)).collect();
@@ -271,9 +271,18 @@ impl Plan<'_> {
                 _ if in_port.contains(&i) => {}
                 // Microcontroller pins are handed out by function.
                 _ if def.class == PartClass::Mcu => {}
-                PinKind::Input => self.open.push(format!("mcu.out({label}) -- {at}")),
-                PinKind::Output | PinKind::OpenDrain => self.open.push(format!("mcu.in({label}) -- {at}  (an output, may stay open)")),
-                PinKind::Analog => self.open.push(format!("mcu.adc({label}) -- {at}")),
+                PinKind::Input => {
+                    let mcu = self.sole_mcu().map_or("mcu", |(_, p)| p);
+                    self.open.push(format!("{mcu}.out({label}) -- {at}"));
+                }
+                PinKind::Output | PinKind::OpenDrain => {
+                    let mcu = self.sole_mcu().map_or("mcu", |(_, p)| p);
+                    self.open.push(format!("{mcu}.in({label}) -- {at}  (an output, may stay open)"));
+                }
+                PinKind::Analog => {
+                    let mcu = self.sole_mcu().map_or("mcu", |(_, p)| p);
+                    self.open.push(format!("{mcu}.adc({label}) -- {at}"));
+                }
                 k => self.open.push(format!(".. -- {at}  ({})", card::kind(k))),
             }
         }
@@ -313,13 +322,18 @@ impl Plan<'_> {
         }
     }
 
+    /// The sole microcontroller and its path, including one inside a module such as `Rp2354aCore`.
+    /// With several controllers, whoever adds a part has to say which it belongs to.
+    fn sole_mcu(&self) -> Option<(PartId, &'a str)> {
+        let only = self.d.mcus().next().filter(|_| self.d.mcus().count() == 1)?;
+        Some((only, self.d.parts[only].path.as_str()))
+    }
+
     fn port(&mut self, port: &str, interface: Interface) {
         let at = format!("{}.{port}", self.name);
-        // Functions of a microcontroller inside a module cannot be named here.
-        // With several controllers, whoever adds a part has to say which it belongs to.
-        let only = self.d.mcus().next().filter(|_| self.d.mcus().count() == 1);
-        let mcu = only.map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
-        let able = only.is_some_and(|m| self.d.def(m).functions.iter().any(|f| f.interface == interface));
+        let sole = self.sole_mcu();
+        let mcu = sole.map(|(_, p)| p);
+        let able = sole.is_some_and(|(m, _)| self.d.def(m).functions.iter().any(|f| f.interface == interface));
         match (interface, mcu) {
             (i, _) if i.is_between_parts() => match self.source.peer(self.project, i) {
                 Some(p) => self.lines.push(format!("{at} -- {p}")),
@@ -344,9 +358,11 @@ impl Plan<'_> {
         let own = self.d.functions.iter().any(|f| f.interface == Interface::Spi && f.pins.iter().any(|(role, _)| role == "cs"));
         let Some((_, pin)) = port.roles.iter().find(|(role, _)| port.interface == Interface::Spi && role == "cs") else { return };
         if !own {
+            let mcu = self.sole_mcu().map_or("mcu", |(_, p)| p);
             let line =
-                format!("mcu.out({}) -- {}.{}", self.free_label(&format!("{}_cs", self.name)), self.name, written(&def.pins[*pin].name));
-            let to = if self.lines.iter().any(|l| l.starts_with("mcu.spi(")) { &mut self.lines } else { &mut self.open };
+                format!("{mcu}.out({}) -- {}.{}", self.free_label(&format!("{}_cs", self.name)), self.name, written(&def.pins[*pin].name));
+            let spi = format!("{mcu}.spi(");
+            let to = if self.lines.iter().any(|l| l.starts_with(&spi)) { &mut self.lines } else { &mut self.open };
             to.push(line);
         }
     }
