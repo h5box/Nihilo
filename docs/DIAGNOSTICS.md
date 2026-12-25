@@ -1047,13 +1047,15 @@ With J020 the help names at its end how high the net can come through both kinds
 
 `nihilo redteam` (`nihilo redteam mad` for this alone) does not argue from the drawing as J020 and J021 do, but runs the machine.
 Every controller gets a firmware that does the worst it can with the pins that are wired: all open, pulled up, low, high, at 25 kHz
-in step, every other one against the rest, each alone at 25 kHz with the others low, each alone low with the others high, for 2 ms
-each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last 25 kHz for 50 ms.
+in step, every other one against the rest, each alone at 25 kHz or high with the others low, each alone low with the others high, for 2 ms
+each. While no pin toggles it goes on for as long as a net behind a resistor and a capacitor, or a gate behind a resistor, moves by more
+than 1 mV in 2 ms, up to 500 ms: both are choices of ours. "Each alone" is the pin of the same number of every controller at once. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last 25 kHz for 50 ms.
 Supplies that a scenario sets have the highest voltage that any scenario gives them. A net that stays within its limit is tried
 once more with a tenth more and once with a tenth less from all supplies of the bench, within the range of their stimulus.
 
 - An error: a net of `cuts` has a voltage that is not allowed. The message has the worst voltage and the least that suffices for being
-  beyond the limit, tried pin by pin from the same moment. If no pin suffices alone it names the pattern that showed it first.
+  beyond the limit, tried pin by pin on a machine whose pins rested until the press, and if nothing suffices there, after all that the
+  pins did before it, which the message then says. If no pin suffices alone it names the pattern that showed it first.
   A transistor whose gate rests where one piece conducts and another does not (S002) is tried with the lowest threshold of its
   datasheet as well, and the message then names it. If the net falls while all pins rest, it says so: then capacitors need longer
   than `within`, or a smaller resistor beside them.
@@ -1063,7 +1065,8 @@ once more with a tenth more and once with a tenth less from all supplies of the 
   time; the message has the peak, the longest time and the share, for whoever reads it to judge. The 10 kohm, the 10 Mohm, the 20 us and the
   hundredth are estimates of ours and no rule of any standard. A rail that jumps when a short on it opens can take the gate of a
   P channel along.
-- A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
+- A note: the highest voltage that the net had, how long the pins were held, and which nets still moved after 500 ms, for what those would
+  do later nobody has seen. If it was as low before the button was pressed, the message says that this shows nothing.
   Else it says what happens once the button is let go of: the net comes back by itself while all pins are low, it comes back if
   firmware wants it, or it stays off. A button that locks holds a net off that would come back; one that springs back does not, and
   then only a circuit that stays off, or firmware that waits for a new command, keeps the machine still. Whether it locks stands in no
@@ -1075,7 +1078,7 @@ Only the nets of `cuts` are looked at. A stop that cuts the enable lines of the 
 an arm that falls once its drives let go.
 
 That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
-grounds no wire joins or only a thin one, and chips without a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
+grounds no wire joins or only a thin one, and chips without a model. Two or more pins that have to differ from the rest, a pin that needs another rhythm or longer than 50 ms of it, a resistor at the end of its tolerance or a transistor whose package does not know the
 range of its threshold stay unseen, too. So the proof and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
 
 ### J026 - Links that hit each other
