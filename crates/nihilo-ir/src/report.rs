@@ -284,6 +284,25 @@ pub struct NetStress {
     /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
     #[serde(default)]
     pub fastest: f64,
+    /// Outputs drove it against each other for longer than it takes them to take turns.
+    #[serde(default)]
+    pub fight: Option<Fight>,
+}
+
+/// One output drove a net high while another one drove it low.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Fight {
+    pub times: u64,
+    /// In all, seconds.
+    pub seconds: f64,
+    /// Of the longest time: its seconds, its beginning, the two outputs, and at its end the voltage of the
+    /// net and what flowed from one output to the other.
+    pub longest: f64,
+    pub from: f64,
+    pub high: PinRef,
+    pub low: PinRef,
+    pub volts: f64,
+    pub amps: f64,
 }
 
 /// Picture on a display.

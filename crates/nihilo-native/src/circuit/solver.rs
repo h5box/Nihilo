@@ -207,14 +207,14 @@ impl Writer<'_, '_> {
             }
         }
     }
-    /// The own current and voltage of the i-th element, when its part is measured there. A
+    /// The own current and voltage of the i-th element, when they are those of its part. A
     /// steep current is watched in any case.
     fn stress(&mut self, i: usize, e: &PlacedElement, amps: &str, volts: &str) {
         let first = self.plan.clusters[self.cluster].elements.start;
         if e.is_steep() {
             self.measure(MeterKind::Steep(first + i), true, amps);
-        } else if e.measured {
-            self.measure(MeterKind::Through(e.part), true, amps);
+        } else if let Some(backwards) = e.counted {
+            self.measure(MeterKind::Through(e.part), !backwards, amps);
         }
         if e.measured {
             self.measure(MeterKind::Volts(e.part), true, volts);

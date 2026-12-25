@@ -176,6 +176,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
     crossed(d, runs, &mut out);
+    fights(d, runs, &mut out);
     loose(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
@@ -807,6 +808,51 @@ fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
             ))
             .data(serde_json::json!({
                 "lower": low, "times": t.times, "seconds": t.seconds, "amps": t.amps, "watts": t.watts, "scenario": r.scenario
+            })),
+        );
+    }
+}
+
+/// Outputs that drive a net against each other, in the run in which that takes longest.
+fn fights(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// Whoever does it for less in a whole run has only been slow to let go, s.
+    const SLOW: f64 = 5e-6;
+    let mut worst: BTreeMap<NetId, (Fight, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (net, f) in n.nets.iter().enumerate().filter_map(|(i, n)| Some((i, n.fight?))) {
+            if f.seconds > SLOW && worst.get(&net).is_none_or(|(w, _)| f.seconds > w.seconds) {
+                worst.insert(net, (f, r));
+            }
+        }
+    }
+    for (net, (f, r)) in worst {
+        let name = |p: PinRef| format!("{}.{}", d.parts[p.part].path, d.def(p.part).pins[p.pin].name);
+        let (high, low, net) = (name(f.high), name(f.low), &d.nets[net].name);
+        let [seconds, longest, from] = [f.seconds, f.longest, f.from.max(0.0)].map(|s| format_si(s, Unit::Second));
+        let often = if f.times == 1 {
+            format!("for {seconds} from {from} on")
+        } else {
+            format!("{} times, {seconds} in all, the longest time for {longest} from {from} on", f.times)
+        };
+        out.push(
+            Diag::warning(
+                "S037",
+                format!(
+                    "{high} drives {net} high and {low} drives it low at the same time in `{}`: {often}; {} flow from one to the other and leave {} there",
+                    r.scenario,
+                    format_si(f.amps, Unit::Ampere),
+                    format_si(f.volts, Unit::Volt)
+                ),
+            )
+            .at_opt(d.parts[f.high.part].origin.as_ref())
+            .about(net.clone())
+            .help(
+                "only one output may drive a net at a time: let the others go first (chip select, output enable, direction of the pin), take \
+                 open-drain outputs with a resistor to the supply, or give each its own net",
+            )
+            .data(serde_json::json!({
+                "net": net, "high": high, "low": low, "times": f.times, "seconds": f.seconds, "longest": f.longest, "from": f.from,
+                "volts": f.volts, "amps": f.amps, "scenario": r.scenario
             })),
         );
     }

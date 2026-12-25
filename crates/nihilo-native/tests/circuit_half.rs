@@ -428,6 +428,20 @@ fn what_has_to_be_switched() {
     }
     assert!(with(|b| touch(b, 0.0)));
     assert!(!with(|b| touch(b, 1.0)));
+    // The same with the losses that a wire has at high frequencies.
+    fn lossy(b: &mut Bench, closed: f64) {
+        wire(b, closed);
+        b.resistor("skin", "SH", "W", 10e3);
+    }
+    assert!(with(|b| lossy(b, 0.0)));
+    assert!(!with(|b| lossy(b, 1.0)));
+    // The other end of a wire that may touch two middles: here the contact comes first.
+    fn end_of_wire(b: &mut Bench, closed: f64) {
+        b.element("touch", Switch, &["W", "SH"], &[("ron", 5e-3), ("roff", 1e9), ("closed", closed)]);
+        b.element("wire", Inductor, &["W", "GND"], &[("henries", 0.5e-6)]);
+    }
+    assert!(with(|b| end_of_wire(b, 0.0)));
+    assert!(!with(|b| end_of_wire(b, 1.0)));
     assert!(!with(|b| _ = b.element("second", Inductor, &["SH", "GND"], &[("henries", 50e-6)])));
     assert!(!with(|b| _ = b.modelled("counter", PartClass::Other, None, 4.0, 3.0, &[(pin("X", PinKind::Input), Some("SH"))])));
     assert!(!with(|b| _ = b.element("faster", Diode, &["G1", "GH"], &[("is", 1e-9)])));

@@ -376,6 +376,9 @@ point. Closed chains and a base that moves cannot be said.
 - `S028` sees two field-effect transistors that lie one above the other between a net that is declared as a supply and
   ground, with no more than 1 Ω on either side. While a driver tells the mean of its bridge nothing is seen, and nothing can be: it
   is only taken when the pause is long enough.
+- `S037` sees outputs of digital pins on one net of one board. Two that work against each other through a resistor, over a cable from board to board
+  or through a level shifter are not seen, nor is an output against a supply. Overlaps of less than 20 ns and 5 us in all are taken for
+  outputs that take turns; both numbers are estimates.
 - `S027` tells of a gate that nothing holds; the charge itself never leaks away in the simulation, neither through the
   transistor nor over the board. A diode does not count as a hold, the gate of a transistor inside a chip is not looked at, and
   neither is that of a part whose pins nobody describes: a part without a model and without elements holds what it touches.
@@ -944,6 +947,8 @@ it and whether anybody was told. What it does not do:
 - A clock of a controller that runs too slow or too fast is in the list, but not played (H010); neither are scenarios with several devices.
 - What a broken part overloads breaks next, three parts in a row and 16 runs at most, each beginning at the moment at which the
   first was put in. An overloaded pin breaks alone and not the rest of its chip.
+- What is overloaded only on the average of a longer time than the fault is played, but bears it for the moment, is
+  neither broken nor named: a resistor at three times its watts behind a shorted capacitor, for instance.
 - Of the wires to something outside, such as a button, two that touch or one that breaks are played. Wires of different things in one cable are not, nor a
   wire that touches metal that is not ground, and of more than four wires to one thing only neighbours touch.
 - Second faults are looked for only in parts one or two signals away, 16 for each fault of which nobody is told,

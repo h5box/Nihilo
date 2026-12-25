@@ -47,7 +47,7 @@ fn solvers(plan: &Plan, out: &mut String) -> Vec<String> {
     let mut known: BTreeMap<String, String> = BTreeMap::new();
     let mut names = Vec::new();
     for (k, c) in plan.clusters.iter().enumerate() {
-        if c.nodes.is_empty() {
+        if c.nodes.is_empty() && c.elements.is_empty() {
             names.push("0".into());
             continue;
         }
@@ -78,13 +78,15 @@ fn strides(plan: &Plan, solvers: &[String], out: &mut String) -> Vec<String> {
     for (k, c) in plan.clusters.iter().enumerate() {
         // A single net takes steps only if a capacitor loses capacitance with its voltage.
         let stores = plan.elements[c.elements.clone()].iter().any(|e| e.kind == ElementKind::Capacitor);
-        if c.nodes.is_empty() || (c.simple && !stores) {
+        if (c.nodes.is_empty() && c.elements.is_empty()) || (c.simple && !stores) {
             names.push("0".into());
             continue;
         }
         let (nodes, coils, rails) = (c.nodes.len(), c.coils.len(), c.rails.len());
+        // C has no arrays of nothing.
+        let some = nodes.max(1);
         let body = format!(
-            "double past[{}], siemens[{nodes}], amps[{nodes}];\n    return nh_go_on(r, {}, past, siemens, amps, {nodes}, {coils}, {rails});",
+            "double past[{}], siemens[{some}], amps[{some}];\n    return nh_go_on(r, {}, past, siemens, amps, {nodes}, {coils}, {rails});",
             nodes + coils + rails,
             solvers[k]
         );
@@ -190,11 +192,15 @@ impl Tables<'_, '_> {
                 coil = number(c.coils.iter().position(|x| *x == i).map(|n| c.at + c.nodes.len() + n));
                 let measured = |kind| if e.measured { p.meter(k, kind) } else { None };
                 let enters = (0..e.nodes.len()).any(|t| p.is_supply_terminal(e, t));
-                let amps = if enters { p.meter(k, MeterKind::Amps(e.part)) } else { measured(MeterKind::Through(e.part)) };
+                let amps = if enters {
+                    p.meter(k, MeterKind::Amps(e.part))
+                } else {
+                    e.counted.and_then(|_| p.meter(k, MeterKind::Through(e.part)))
+                };
                 meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
-                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}}}",
+                "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
                 e.kind.name().to_uppercase(),
                 e.harness,
                 e.part,
@@ -207,6 +213,7 @@ impl Tables<'_, '_> {
                 number(e.mate),
                 number(e.pair.or_else(|| p.pairs.iter().position(|x| x.fets.contains(&i)))),
                 join(&meters),
+                e.counted == Some(true),
                 e.limited
             ));
             card += card_size(e.kind);
@@ -240,10 +247,10 @@ impl Tables<'_, '_> {
     fn pairs(&mut self) {
         let p = self.plan;
         let pin = |r| p.pins.iter().position(|q| q.r == r);
-        // Only the current of a measured element is that of its part.
+        // Only a current that counts is that of its part.
         let idle = |fet: usize| {
             let e = &p.elements[fet];
-            e.measured.then(|| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet))).flatten()
+            e.counted.and_then(|_| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet)))
         };
         let rows = p.pairs.iter().map(|x| {
             format!(
@@ -694,7 +701,7 @@ impl Tables<'_, '_> {
 fn gauge(plan: &Plan, kind: MeterKind) -> Option<usize> {
     let parts = plan.design.parts.len();
     match kind {
-        MeterKind::Steep(element) => plan.elements[element].measured.then_some(2 * plan.elements[element].part),
+        MeterKind::Steep(element) => plan.elements[element].counted.map(|_| 2 * plan.elements[element].part),
         MeterKind::Through(part) | MeterKind::Amps(part) => Some(2 * part),
         MeterKind::Heat(part) => Some(2 * part + 1),
         MeterKind::Source => Some(2 * parts),
