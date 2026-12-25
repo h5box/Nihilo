@@ -36,8 +36,8 @@ jobs:
       - run: rustup toolchain install 1.89.0 --profile minimal
       - run: cargo +1.89.0 check --workspace --locked
 
-  # Many branches at a time share the machines, so each tests what it touched. The merge train
-  # tests everything, and nothing gets into the main line without it.
+  # Many branches at a time share the machines, so each tests what it touched. The main line, where they
+  # are merged, tests everything, and nothing gets into `main` without it.
   parts:
     if: ${{ !startsWith(github.event.head_commit.message, 'WIP') }}
     runs-on: ubuntu-24.04
@@ -54,10 +54,10 @@ jobs:
           BRANCH: ${{ github.event_name == 'pull_request' && 'main' || github.ref_name }}
         run: |
           matrix=$(python3 .github/parts.py "$BRANCH" origin/claude/trusting-ride-beymu0)
-          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/nihilo-campaigns&status=success"
+          runs="repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=claude/trusting-ride-beymu0&status=success"
           for commit in $(git rev-list --no-walk HEAD HEAD^@); do
             if git diff --quiet "$commit" HEAD -- . ':!plan' && [ "$(gh api "$runs&head_sha=$commit" --jq .total_count)" -gt 0 ]; then
-              echo "The merge train has tested $commit, and nothing else has changed but the plan."
+              echo "The main line has tested $commit, and nothing else has changed but the plan."
               matrix='{"include": []}'
             fi
           done
