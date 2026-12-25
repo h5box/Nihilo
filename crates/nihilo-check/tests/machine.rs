@@ -409,6 +409,22 @@ fn a_stop_that_takes_the_brake_away() {
     // Another net, and a relay across the motor.
     assert_eq!(said("other", "damp", "SIDE", "net SIDE\nd.LAMP -- SIDE\nSIDE -- r9: Res(10k) -- GND"), [""; 0]);
     assert_eq!(said("shorted", "damp", "EN", "k: Short\nk.A -- m.A\nk.B -- m.B"), [""; 0]);
+    // What the stop takes away on another board comes through a cable.
+    let hub = "use a/parts\nuse passive\ndevice Hub {\nnet V 12V\nnet EN\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+               V -- stop: Nc -- EN -- r: Res(10k) -- GND\nout: Plug\nout.V -- V\nout.D -- EN\nout.G -- GND\n}\n";
+    let far = |name: &str, wires: &str| {
+        let machine = format!(
+            "use hub drive\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\nlink arm {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\n\
+             joint turn from base to arm {{ hinge z; range -90deg..90deg; drive u/m.S ratio 10; safe damp; speed 60rpm; torque 1Nm }}\n\
+             h: Hub {{ on base }}\nu: Drive {{ on base; without b }}\ncable p from h/out to u/in {{ length 200mm; section 1mm2; {wires} }}\n\
+             stop halt {{ press h/stop; cuts h/EN ..0.4V; within 50ms }}\n}}\n"
+        );
+        let drive = board("in: Plug\nin.V -- V\nin.D -- EN\nin.G -- GND").replace("V -- stop: Nc -- EN -- r:", "EN -- r:");
+        let found = found_in(name, &format!("{PARTS}{bridge}"), &[("hub", hub), ("drive", &drive)], &machine);
+        told(found.into_iter().filter(|d| d.code == "J029").collect())
+    };
+    assert_eq!(far("far", "wire V to V; wire D to D; wire G to G"), [free]);
+    assert_eq!(far("far-without", "wire V to V; wire G to G"), [""; 0]);
 }
 
 #[test]

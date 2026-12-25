@@ -1033,7 +1033,9 @@ less than a few ohms. While X falls it is for some milliseconds in between, and 
 does what it likes.
 
 A chip holds a net only while it has a supply. That counts as there if it comes from a supply outside through wires, a few ohms, diodes
-forwards, regulators that nothing turns off and transistors that are surely on. Behind diodes at least two thirds
+forwards, regulators that are surely on and transistors that are surely open: an input is high from its `vih` on, an enable pin of a
+regulator below 0.5 V switches it off, and what a gate gives to a transistor follows from `low-while-low` and `inverts` in its package.
+Where that cannot be told J024 comes instead of J021. Behind diodes at least two thirds
 have to be left, and as much as the packages of the chips ask for. What only may be a diode, and one that has to break down, feed nothing.
 Everything that firmware can turn on counts as turned on. If that takes more than the `amps` of a supply outside, or more than five times
 what a fuse, a shunt, a bead or a diode in the line is made for, the stop is looked at twice: with this supply or this part as it is, and once it
@@ -1075,6 +1077,10 @@ No way through ordinary parts leads to the net after the press, but a small one 
 - a capacitor or a coil that something moves, which is every kind of pump;
 - what a diode or a zener lets back;
 - a gate or an input that no resistor holds: it keeps what it had;
+- a chip that holds something with a supply of which nobody can tell: a regulator with an input that does not reach the `vih` of its package
+  or has none there, a transistor that a chip opens of which the package does not say how, two or more transistors in a row from that supply
+  to ground, unless one chip drives them and keeps them apart, or loads that ask for more than the `limit` of its regulator. The stop is then
+  looked at a second time without that supply, and the help says which it is;
 - a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input
   does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
 - a way through ordinary parts of which only the bounds say that so much gets through. They count a pin, a transistor and a diode as
@@ -1169,7 +1175,7 @@ and less than 0.1 mm counts as touching, so a gap that is too small for a screw 
 ### J029 - A joint that is to brake, and a stop that takes the brake away
 
 `safe damp` says that the shorted windings of the motor slow the joint down, and `safe hold` that its drive holds it. Both take a driver that is
-awake: a stop whose `cuts` names an input or the supply of that driver opens all its transistors, and the joint turns freely, an arm down
+awake: a stop whose `cuts` names an input or the supply of that driver, or a net that a cable joins with it, opens all its transistors, and the joint turns freely, an arm down
 to the table. Looked at is the chip whose outputs lead to the windings, or to the gates of the transistors at them, and a servo itself.
 With a relay or a switch at the windings nothing is said, for that may short them. `safe coast` is the honest word for such a joint;
 `safe brake` needs a brake (J016).

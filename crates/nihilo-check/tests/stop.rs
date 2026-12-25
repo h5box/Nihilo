@@ -514,7 +514,7 @@ fn machines_of_another_reader() {
             wrong.push(name.into_owned());
         }
     }
-    assert!(wrong.is_empty() && all.len() == 70, "{wrong:?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 73, "{wrong:?} of {}", all.len());
 }
 
 /// Cutting a net that never has a voltage is no stop.

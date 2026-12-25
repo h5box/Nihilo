@@ -892,6 +892,7 @@ fn moves(d: &Design, motors: &BTreeSet<PartId>) -> Option<BTreeSet<PartId>> {
 
 /// Joints that are to brake or to hold when something is wrong, by a drive from which the stop takes what it needs for that.
 fn lets_go(m: &Machine, out: &mut Diags) {
+    let wiring = Wiring::new(m, None);
     for j in m.joints.iter().filter(|j| matches!(j.safe, Safe::Damp | Safe::Hold)) {
         let Some(drive) = &j.drive else { continue };
         let d = m.design(drive.unit);
@@ -901,7 +902,12 @@ fn lets_go(m: &Machine, out: &mut Diags) {
             let taken = |pin: &&PinRef| {
                 chips.contains(&pin.part) && matches!(d.def(pin.part).pins[pin.pin].kind, PinKind::Input | PinKind::PowerIn)
             };
-            let lost = s.cuts.iter().filter(|c| c.unit == drive.unit).find_map(|c| d.nets[c.net].pins.iter().find(taken));
+            let mut nets = s.cuts.iter().flat_map(|c| {
+                let place = (c.unit, c.net);
+                // Through a cable as well.
+                wiring.groups.iter().find(|g| g.contains(&place)).map_or_else(|| vec![place], |g| g.iter().copied().collect())
+            });
+            let lost = nets.find_map(|(unit, net)| if unit == drive.unit { d.nets[net].pins.iter().find(taken) } else { None });
             let Some(pin) = lost else { continue };
             let (word, does) = if j.safe == Safe::Damp { ("damp", "slows it down") } else { ("hold", "holds it") };
             let (chip, pin) = (m.part_name(drive.unit, pin.part), &d.def(pin.part).pins[pin.pin].name);

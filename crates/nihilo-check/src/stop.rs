@@ -368,6 +368,9 @@ impl Fault {
 struct Circuit {
     /// Whether the small ways count as well: what chips have inside, leaks, what moves, gates in the air.
     small: bool,
+    /// Whether a supply of which nobody can tell counts as gone, and what made it one.
+    strict: bool,
+    doubts: BTreeSet<String>,
     names: Vec<String>,
     /// Upwards, and the same downwards.
     ways: [Vec<Way>; 2],
@@ -473,12 +476,29 @@ struct Feeder {
     fed: Vec<usize>,
     /// Where nothing but supplies, ground and resistors may be.
     inputs: Vec<usize>,
+    /// From what on each of them is high.
+    highs: Vec<Option<Threshold>>,
+    /// Those that switch a regulator in it off while they are low.
+    enables: Vec<usize>,
+    /// Amperes that it gives at the most, as far as its package says.
+    limit: f64,
+    /// What it holds high while all these inputs are high, or, if it inverts, low.
+    says: Vec<(usize, Vec<usize>, bool)>,
     /// Other pins that could be told something: nothing from another part may drive them.
     others: Vec<usize>,
     /// What it feeds.
     feeds: Vec<usize>,
     /// Outputs, which may hold a transistor.
     outputs: Vec<usize>,
+}
+
+/// Whether something is so whatever happens. A supply counts as there only if that can be told; where it cannot, the stop is looked at without
+/// it as well, and what comes of that is a doubt.
+enum Trust {
+    Yes,
+    /// If this is so, it is not.
+    Doubt(String),
+    No,
 }
 
 /// Why a node has its voltage.
@@ -599,15 +619,15 @@ fn stops(m: &Machine, out: &mut Diags) {
     for s in &m.stops {
         let mut proved = true;
         // Voltages count against the ground of the board that has the net.
-        let judged = |unit: UnitId, small: bool, off: &Parts| {
-            let c = Circuit::new(m, s, None, unit, small, off);
+        let judged = |unit: UnitId, small: bool, strict: bool, off: &Parts| {
+            let c = Circuit::new(m, s, None, unit, small, strict, off);
             let settled = c.settle(None);
             let all = |c: &Circuit, settled: &Settled| {
                 let mut of_unit = s.cuts.iter().filter(|x| x.unit == unit);
                 of_unit.all(|x| too_far(x, c.nets[&(x.unit, x.net)], &settled.high, &settled.low).is_none())
             };
             if !all(&c, &settled) {
-                let mut cases = Circuit::new(m, s, None, unit, small, off);
+                let mut cases = Circuit::new(m, s, None, unit, small, strict, off);
                 if cases.split_board(unit, &settled) {
                     let settled = cases.settle(None);
                     if all(&cases, &settled) {
@@ -618,7 +638,7 @@ fn stops(m: &Machine, out: &mut Diags) {
             (c, settled)
         };
         let units: BTreeSet<UnitId> = s.cuts.iter().map(|c| c.unit).collect();
-        let mut sound: BTreeMap<UnitId, (Circuit, Settled)> = units.iter().map(|u| (*u, judged(*u, true, &Parts::new()))).collect();
+        let mut sound: BTreeMap<UnitId, (Circuit, Settled)> = units.iter().map(|u| (*u, judged(*u, true, false, &Parts::new()))).collect();
         // A supply that firmware can pull down is there or it is not.
         let weak: Vec<_> = sound.values().flat_map(|(c, _)| c.overloaded()).collect::<Parts>().into_iter().collect();
         let all = 1usize << weak.len().min(RAILS);
@@ -631,7 +651,7 @@ fn stops(m: &Machine, out: &mut Diags) {
         for off in std::iter::once(Parts::new()).chain(offs) {
             let without: BTreeMap<UnitId, (Circuit, Settled)> = match off.is_empty() {
                 true => BTreeMap::new(),
-                false => units.iter().map(|u| (*u, judged(*u, true, &off))).collect(),
+                false => units.iter().map(|u| (*u, judged(*u, true, false, &off))).collect(),
             };
             let circuits = if off.is_empty() { &sound } else { &without };
             let mut ordinary: BTreeMap<UnitId, (Circuit, Settled)> = BTreeMap::new();
@@ -639,7 +659,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                 let (every, settled) = &circuits[&cut.unit];
                 let node = |c: &Circuit| c.nets[&(cut.unit, cut.net)];
                 let any = too_far(cut, node(every), &settled.high, &settled.low);
-                let strong = any.map(|_| &*ordinary.entry(cut.unit).or_insert_with(|| judged(cut.unit, false, &off)));
+                let strong = any.map(|_| &*ordinary.entry(cut.unit).or_insert_with(|| judged(cut.unit, false, false, &off)));
                 let strong = strong.and_then(|of| too_far(cut, node(&of.0), &of.1.high, &of.1.low).map(|side| (of, side)));
                 // The bounds count every way as firm. In a small circuit it can be seen whether so much gets there.
                 let seen = strong.and_then(|(of, side)| of.0.reached_by(m, node(&of.0), side));
@@ -717,6 +737,27 @@ fn stops(m: &Machine, out: &mut Diags) {
                 }
             }
         }
+        // A supply of which nobody can tell whether it is there: without it, too, the stop has to cut.
+        if proved && sound.values().any(|(c, _)| !c.doubts.is_empty()) {
+            let without: BTreeMap<UnitId, _> = units.iter().map(|u| (*u, judged(*u, true, true, &Parts::new()))).collect();
+            for cut in &s.cuts {
+                let (c, settled) = &without[&cut.unit];
+                let at = c.nets[&(cut.unit, cut.net)];
+                let Some(side) = too_far(cut, at, &settled.high, &settled.low) else { continue };
+                proved = false;
+                let levels = if side == Side::Up { &settled.high } else { &settled.low };
+                let (way, _) = c.trace(m, levels, at);
+                let net = m.net_name(cut.unit, cut.net);
+                let doubts: Vec<&str> = c.doubts.iter().map(String::as_str).collect();
+                let text = format!("not proved that {} cuts {net}: it may stay alive after it, from {way}", s.name);
+                let help = format!(
+                    "a chip that should hold it has no supply if {}, and nobody here can tell; so the stop may well cut it, and nothing is stopped. \
+                     Look at it with whoever knows safety",
+                    doubts.join(", or if ")
+                );
+                out.push(told(m, s, Diag::warning("J024", text)).about(net).help(help));
+            }
+        }
         let names = weak
             .iter()
             .map(|(u, p)| format!("{} gives its volts or nothing, for firmware can ask for more than it bears", m.part_name(*u, *p)));
@@ -756,7 +797,7 @@ fn told(m: &Machine, s: &Stop, d: Diag) -> Diag {
 fn dead_before(m: &Machine, s: &Stop, out: &mut Diags) -> bool {
     let mut dead = false;
     for cut in &s.cuts {
-        let c = Circuit::new(m, s, Some(Fault::Button), cut.unit, true, &Parts::new());
+        let c = Circuit::new(m, s, Some(Fault::Button), cut.unit, true, false, &Parts::new());
         let settled = c.settle(None);
         if too_far(cut, c.nets[&(cut.unit, cut.net)], &settled.high, &settled.low).is_none() {
             let net = m.net_name(cut.unit, cut.net);
@@ -992,7 +1033,7 @@ fn rests_on(m: &Machine, s: &Stop, circuits: &BTreeMap<UnitId, (Circuit, Settled
         if !f.rebuilds() {
             return is_far(sound, true);
         }
-        let mut broken = Circuit::new(m, s, Some(f), unit, true, &Parts::new());
+        let mut broken = Circuit::new(m, s, Some(f), unit, true, false, &Parts::new());
         let of = |v: &Valve| v.part;
         let same = sound.valves.iter().map(of).eq(broken.valves.iter().map(of));
         if still.is_none() {
@@ -1282,7 +1323,7 @@ fn grounds(m: &Machine, wiring: &Wiring) -> Vec<usize> {
 impl Circuit {
     /// `home`: voltages count against the ground of this board.
     /// Without the supplies that are `off`.
-    fn new<'a>(m: &'a Machine, stop: &Stop, fault: Option<Fault>, home: UnitId, small: bool, off: &Parts) -> Circuit {
+    fn new<'a>(m: &'a Machine, stop: &Stop, fault: Option<Fault>, home: UnitId, small: bool, strict: bool, off: &Parts) -> Circuit {
         let wiring = match fault {
             Some(Fault::Wire(cable, wire)) => Wiring::with(m, |i, k| (i, k) != (cable, wire), None),
             Some(Fault::Cable(cable)) => Wiring::with(m, |i, _| i != cable, None),
@@ -1291,6 +1332,8 @@ impl Circuit {
         };
         let mut c = Circuit {
             small,
+            strict,
+            doubts: BTreeSet::new(),
             names: vec!["ground".into()],
             ways: [Vec::new(), Vec::new()],
             sources: Vec::new(),
@@ -1849,8 +1892,8 @@ impl Circuit {
     /// What draws current from a node, in siemens, and how many chips live there. All that no resistor parts from it counts as one with it.
     /// Behind `past` lies the supply. Something that comes to ground without any ohms draws without end.
     /// `by`: the chip that feeds it, and then only what one transistor or contact alone brings to ground counts. Two in a row are a bridge,
-    /// which would blow up.
-    fn drawn(&self, node: usize, past: usize, by: Option<(UnitId, PartId)>) -> (f64, f64) {
+    /// which would blow up; with `rows` they count as well, but for those that a chip with several such outputs drives, which keeps them apart.
+    fn drawn(&self, node: usize, past: usize, by: Option<(UnitId, PartId)>, rows: bool) -> (f64, f64) {
         // How many transistors lie before each, and how much of its current comes to the node: a converter to fewer volts takes less than it gives.
         let mut one = BTreeMap::from([(node, (0, 1.0))]);
         let mut queue = vec![node];
@@ -1872,6 +1915,9 @@ impl Circuit {
                 let volts = self.volts_at(node);
                 let shut = w.diode.is_some_and(|d| d.guess || w.from != n || d.cold >= volts) || w.diode.is_none() && w.add != 0.0;
                 let of_chip = w.diode.is_none() && self.living.iter().any(|(_, part)| *part == w.part);
+                if rows && (of_chip || w.valves.iter().any(|v| self.kept_apart(self.valves[*v].gate))) {
+                    continue;
+                }
                 let k = w.from + w.to - n;
                 if of_chip && k == GROUND {
                     to_ground |= !self.converters.contains_key(&w.part);
@@ -1888,7 +1934,7 @@ impl Circuit {
             for (k, many, share) in next {
                 if k == past
                     || self.within.contains(&k)
-                    || by.is_some() && many > 1
+                    || by.is_some() && !rows && many > 1
                     || one.get(&k).is_some_and(|known| known.0 <= many && known.1 >= share)
                 {
                     continue;
@@ -1922,6 +1968,12 @@ impl Circuit {
         (siemens, chips.values().sum())
     }
 
+    /// Whether a chip holds this gate that holds others too, as the driver of a bridge does.
+    fn kept_apart(&self, gate: usize) -> bool {
+        let gates = |f: &Feeder| self.valves.iter().map(|v| v.gate).filter(|g| f.outputs.contains(g)).collect::<BTreeSet<_>>().len();
+        self.feeders.iter().any(|f| f.outputs.contains(&gate) && gates(f) > 1)
+    }
+
     fn volts_at(&self, node: usize) -> f64 {
         let has = || self.has.get(&node).copied().unwrap_or_else(|| self.highest());
         self.named.get(&node).map_or_else(has, |v| v * RAIL)
@@ -1929,7 +1981,7 @@ impl Circuit {
 
     /// Volts that are lost between a supply and what hangs on it through a part of so many ohms, and whether that counts on the part to give way.
     fn loses(&self, from: usize, to: usize, ohms: f64, part: (UnitId, PartId)) -> Loss {
-        let (siemens, chips) = self.drawn(to, from, None);
+        let (siemens, chips) = self.drawn(to, from, None, false);
         let volts = if from == GROUND { self.volts_at(to) } else { self.volts_at(from) };
         let load = if siemens.is_finite() { volts * siemens / (1.0 + ohms * siemens) } else { f64::INFINITY };
         // What lies before it has given way before.
@@ -1949,7 +2001,7 @@ impl Circuit {
     /// Supplies outside that pins and firmware can short, or ask for more than they are made for, and lines that they can burn.
     fn overloaded(&self) -> BTreeSet<(UnitId, PartId)> {
         let weak = |(node, amps, _): &&(usize, f64, _)| {
-            let (siemens, chips) = self.drawn(*node, usize::MAX, None);
+            let (siemens, chips) = self.drawn(*node, usize::MAX, None, false);
             siemens * self.volts_at(*node) + CHIP_AMPS * chips > *amps
         };
         self.gives.iter().filter(weak).map(|(.., part)| *part).chain(self.burns.iter().copied()).collect()
@@ -2106,33 +2158,44 @@ impl Circuit {
     fn feed_through_chips(&mut self) {
         loop {
             let before = (self.sure.len(), self.firm.len());
+            let doubts = RefCell::new(BTreeSet::new());
+            let trusted = |t: Trust| match t {
+                Trust::Yes => true,
+                Trust::Doubt(why) => {
+                    doubts.borrow_mut().insert(why);
+                    !self.strict
+                }
+                Trust::No => false,
+            };
             let steady: Vec<&Feeder> = self.feeders.iter().filter(|f| self.steady(f)).collect();
             // One whose inputs keep it off holds nothing, and then such a pin moves what it feeds.
-            let fed: Vec<usize> = steady
-                .iter()
-                .flat_map(|f| f.feeds.iter().copied().filter(|n| !self.driven(*n, f) && !self.is_shorted(*n, f.part)))
-                .collect();
+            let alive = |f: &Feeder, n: usize| {
+                !self.sure.contains(&n) && !self.driven(n, f) && trusted(self.is_on(f)) && trusted(self.bears_it(n, f.part, f.limit))
+            };
+            let fed: Vec<usize> = steady.iter().flat_map(|f| f.feeds.iter().copied().filter(|n| alive(f, *n))).collect();
             let mut more = fed.clone();
             let on = |w: &Way| {
                 let v = &self.valves[w.valves[0]];
-                let drives = |f: &&Feeder| f.outputs.contains(&v.gate) && f.inputs.iter().all(|n| self.surely_high(*n));
-                steady.iter().any(|f| drives(f) && self.left_alone(v.gate, f.part)) || self.conducts_surely(v, w.from)
+                let drives = |f: &&&Feeder| f.outputs.contains(&v.gate) && self.left_alone(v.gate, f.part);
+                self.conducts_surely(v, w.from) || steady.iter().find(drives).is_some_and(|f| trusted(self.opens(f, v, w.from)))
             };
             let transistor = |w: &&Way| matches!(w.valves[..], [v] if matches!(self.valves[v].kind, ValveKind::Above | ValveKind::Below));
-            let passes = self.ways[0].iter().filter(|w| w.diode.is_none() && self.sure.contains(&w.from)).filter(transistor);
-            more.extend(passes.filter(|w| on(w) && self.untouched(w.to, w.part) && !self.is_shorted(w.to, w.part)).map(|w| w.to));
-            let holds = |w: &&Way| {
+            let passes = |w: &&Way| {
                 w.diode.is_none()
-                    && self.firm.contains(&w.from)
+                    && self.sure.contains(&w.from)
+                    && !(self.sure.contains(&w.to) && self.firm.contains(&w.to))
                     && transistor(w)
-                    && on(w)
                     && self.untouched(w.to, w.part)
-                    && !self.is_shorted(w.to, w.part)
-                    && self.calm(w.to, w.part).is_some()
+                    && on(w)
+                    && trusted(self.bears_it(w.to, w.part, f64::INFINITY))
             };
-            let mut firm: Vec<usize> = self.ways[0].iter().filter(holds).map(|w| w.to).collect();
+            let passed: Vec<&Way> = self.ways[0].iter().filter(passes).collect();
+            more.extend(passed.iter().map(|w| w.to));
+            let holds = |w: &&&Way| self.firm.contains(&w.from) && self.calm(w.to, w.part).is_some();
+            let mut firm: Vec<usize> = passed.iter().filter(holds).map(|w| w.to).collect();
             // Whatever is not known to be linear switches.
             firm.extend(fed.into_iter().filter(|k| self.linear.contains(k) && !self.switching.contains(k)));
+            self.doubts.extend(doubts.into_inner());
             self.firm.extend(firm);
             self.sure.extend(more.into_iter().filter(|n| *n != GROUND));
             self.feed_surely();
@@ -2140,6 +2203,90 @@ impl Circuit {
                 return;
             }
         }
+    }
+
+    /// The least that a node has which supplies and resistors set.
+    fn at_least(&self, node: usize, part: (UnitId, PartId)) -> Option<f64> {
+        self.rests_at(node, part).map(|v| v / RAIL - self.dropped(node))
+    }
+
+    /// Whether what sets the inputs of a chip switches it on.
+    fn is_on(&self, f: &Feeder) -> Trust {
+        let supply = f.fed.iter().map(|n| self.volts_at(*n)).fold(0.0, f64::max);
+        for (n, high) in f.inputs.iter().zip(&f.highs) {
+            let volts = self.at_least(*n, f.part);
+            let is_high = match (volts, high) {
+                (Some(v), Some(high)) => v >= high.at(supply),
+                _ => self.surely_high(*n),
+            };
+            if !is_high && f.enables.contains(n) && volts.is_some_and(|v| v < ASLEEP) {
+                return Trust::No;
+            }
+            if !is_high {
+                let what = f.feeds.first().map_or("a gate", |k| &self.names[*k]);
+                let why =
+                    if *n == GROUND { "with an input at ground".into() } else { format!("while {} is not surely high", self.names[*n]) };
+                return Trust::Doubt(format!("the chip that feeds {what} is off {why}"));
+            }
+        }
+        Trust::Yes
+    }
+
+    /// Whether what a chip gives to a gate opens the transistor behind it, which has its source or its supply at `from`.
+    fn opens(&self, f: &Feeder, v: &Valve, from: usize) -> Trust {
+        let enough = |volts: f64| if volts > SURELY_ON / SURELY_OFF * v.threshold { Trust::Yes } else { Trust::No };
+        let above = v.kind == ValveKind::Above;
+        let high = |n: &usize| self.surely_high(*n);
+        let source = self.volts_at(from);
+        let gives = f.fed.iter().map(|n| self.volts_at(*n) / RAIL - self.dropped(*n)).fold(f64::INFINITY, f64::min);
+        match f.says.iter().find(|(out, ..)| *out == v.gate) {
+            Some((_, inputs, true)) if inputs.iter().all(high) => {
+                if above {
+                    Trust::No
+                } else {
+                    enough(source / RAIL - self.dropped(from))
+                }
+            }
+            Some((_, inputs, true)) if inputs.iter().all(|n| self.rests_at(*n, f.part).is_some_and(|v| v < ASLEEP)) => {
+                if above {
+                    enough(gives - source)
+                } else {
+                    Trust::No
+                }
+            }
+            Some((_, _, false)) if f.inputs.iter().all(high) => {
+                if above {
+                    enough(gives - source)
+                } else {
+                    Trust::No
+                }
+            }
+            Some(_) => Trust::No,
+            None if !f.inputs.iter().all(high) => Trust::No,
+            // A pump that the package tells of is there for such a gate.
+            None if above && self.ways[0].iter().any(|w| w.part == f.part && w.to == v.gate && w.add > 0.0) => Trust::Yes,
+            None => Trust::Doubt(format!("the chip at {} does not open the transistor there", self.names[v.gate])),
+        }
+    }
+
+    /// Whether what feeds a node, and gives so many amperes at the most, can bear all that firmware can switch to it.
+    fn bears_it(&self, node: usize, part: (UnitId, PartId), limit: f64) -> Trust {
+        if node == GROUND {
+            return Trust::Yes;
+        }
+        if self.drawn(node, node, Some(part), false).0.is_infinite() {
+            return Trust::No;
+        }
+        let (siemens, _) = self.drawn(node, node, Some(part), true);
+        if siemens.is_infinite() {
+            return Trust::Doubt(format!("transistors in a row join {} with ground", self.names[node]));
+        }
+        let amps = siemens * self.volts_at(node);
+        if amps > limit {
+            let (amps, limit) = (format_si(amps, Unit::Ampere), format_si(limit, Unit::Ampere));
+            return Trust::Doubt(format!("{} has to give {amps} and what feeds it no more than {limit}", self.names[node]));
+        }
+        Trust::Yes
     }
 
     /// Whether something other than this chip moves what it feeds: a pin of another one right there, and, unless the chip surely is on, one behind
@@ -2159,11 +2306,6 @@ impl Circuit {
         let open = |n: usize| near.contains(&n) && (n == node || !self.stands(n) && !self.sure.contains(&n));
         let lifts = |w: &&Way| !w.valves.is_empty() && w.part != part && open(w.to) && w.from != GROUND && !near.contains(&w.from);
         self.sources.iter().filter(other).any(|s| near.contains(&s.at)) || self.ways[0].iter().any(|w| lifts(&w))
-    }
-
-    /// Whether one transistor or contact alone brings a node to ground. What feeds it is no supply then.
-    fn is_shorted(&self, node: usize, part: (UnitId, PartId)) -> bool {
-        node != GROUND && self.drawn(node, node, Some(part)).0.is_infinite()
     }
 
     /// Whether resistors hold a node at supplies that are there, and none at ground.
@@ -2499,11 +2641,24 @@ impl Circuit {
                 self.within.extend(spots.iter().filter(|(s, _)| within(s)).map(|(_, node)| *node));
             }
         } else if !matches!(def.class, PartClass::Mcu | PartClass::Connector | PartClass::Module) && !fed.is_empty() && !broken {
+            let ldos = || p.elements.iter().filter(|e| e.kind == ElementKind::Ldo);
+            let words = [(LOW_WHILE_LOW, false), (INVERTS, true)].into_iter();
+            let words = words.flat_map(|(word, inverts)| listed(p, def, word).into_iter().map(move |(out, of)| (out, of, inverts)));
+            let says = words
+                .flat_map(|(outputs, inputs, inverts)| {
+                    let inputs: Vec<usize> = inputs.into_iter().map(|i| pins[i]).collect();
+                    outputs.into_iter().map(|o| (pins[o], inputs.clone(), inverts)).collect::<Vec<_>>()
+                })
+                .collect();
             let of = |kinds: &[PinKind]| (0..pins.len()).filter(|i| kinds.contains(&def.pins[*i].kind)).map(|i| pins[i]).collect();
             self.feeders.push(Feeder {
                 part: id,
                 fed: fed.clone(),
                 inputs: of(&[PinKind::Input]),
+                highs: def.pins.iter().filter(|pin| pin.kind == PinKind::Input).map(|pin| pin.vih).collect(),
+                enables: ldos().filter_map(|e| if let Node::Pin(i) = e.nodes[3] { Some(pins[i]) } else { None }).collect(),
+                limit: ldos().filter_map(|e| e.params.get("limit")).copied().fold(f64::INFINITY, f64::min),
+                says,
                 others: of(&[PinKind::Bidir, PinKind::Analog]),
                 feeds: of(&[PinKind::PowerOut]),
                 outputs: of(&[PinKind::Output]),

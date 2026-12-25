@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = two transistors in a row, one of them held by the supply and one by a pin, short the regulator, which folds back to 73 mA: ngspice leaves 3.300 V
