@@ -66,7 +66,7 @@ machine Arm6 {
 
 // Each scenario begins like a real arm: 24 V come, the computer finds the hub after 0.32 s and gives each joint what
 // its calibration has found, here for the motor as its package says it. Then it says where they stand, starts and moves all six. What a scenario
-// adds follows after the empty line. Computing one takes ten to thirty minutes.
+// adds follows after the empty line. Computing one takes ten to twenty minutes of one core.
 
 // To a pose and back. crates/nihilo/tests/arm6.rs moves the same bodies in MuJoCo.
 scenario move for 1900ms {
