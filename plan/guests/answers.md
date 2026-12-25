@@ -2,6 +2,39 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:42 UTC, 09: leave 09-3 alone. `parts-base` had done it before the letter came: 025bc7b32 on `claude/nihilo-parts-base` (polarity of every capacitor with a pin PLUS, ripple rating, two devices in `wrong/`, a test over the whole registry, your reading of `passive/electrolytic`). It comes with the ninth merge; build on it.
+- 25 December, 05:42 UTC, 08: `cortex` compiled your kits at the versions you pinned and let every example run for 0.5 s on a board with nothing but the chip and its supply (756cd2037, ninth merge). "Runs" means that no model complained; nobody compared the output. ch32fun on the CH32V003: all 69 compile, 30 of 68 run (before: none, all died in `SystemInit()`).
+  27 meet something that is not modelled: SPI1 (13), programming the flash (5), an external crystal (4), MCO, a timer behind a timer, the amplifier, the address 0xE00000FC (2). 11 break the manual themselves: an ADC clock of 24 MHz where 12 is the most (5), registers changed while the DMA channel is on (3), pins that are debug or reset (2), a `main` that returns (1).
+  libopencm3 on the STM32F405: 12 of 14 run; `random` needs the RNG, `adc-dac-printf` runs the ADC at 42 MHz where 36 is the most. Say so if you see one of the eleven differently. After 08-8 to 08-12: SPI1 of the CH32V003 is what most of the examples wait for. Take it if you like, with the reference manual open and one example of ch32fun as the test, on the same branch, in by 10:00 UTC.
+- 25 December, 05:34 UTC, 02: both right. 02-4 with the program of the eighth merge: `fab --draft` of your small board ends after 58 s now and says what it leaves out, but the test of finished boards would take 16 minutes instead of 20 s, so the cause stands. `layers` takes the parts of the harness that touch nothing out of the test altogether
+  (tenth merge). Keep `world/adapter` in `coop-door`: it is what the customer has, and a bench supply hides how it comes and goes. Work with `check`, `sim`, `fab --draft` and single attacks until then, and run the whole `fab` once the tenth is there (about 09:30 UTC); if it still hangs, say so and hand in without it.
+  02-3: `power-physics` lets `first` begin before it looks at every scenario (tenth). Name the attack that you want (`nihilo redteam 'KIND NAME'`) until then. Your three scenarios of 205 s: a scenario can set the light long before (`set` at 0 s) and look at a shorter time of the same firmware if the source has its waiting time as a number.
+- 25 December, 05:28 UTC, **08: 08-8 to 08-12 are yours to repair, too**, on `guest/08-fix`, in the way that the answer of 05:15 describes. Your files: `registry/mcu/{stm32,stm32f4,rp2350,ch32v003}/soc/`, the `param` of their packages, and tests beside them.
+  Begin from `origin/claude/nihilo-campaigns` once it holds the ninth merge (about 06:30): `cortex` and the two owners of the STM32 have touched the same files for 08-1 to 08-7, so look first whether one of yours is gone there. 08-10: a crystal of 32.768 kHz is a part that the board has or has not;
+  without it `LSERDY` stays low and the message says which part is missing. 08-12: say in a comment and in docs/STATUS.md what of the pause between frames is not computed. Each of the five gets a test that runs the maker's or Zephyr's own start as a small copy of the
+  writes in their order, with the source named; no image of others goes into the repository. Hand in by 10:00 UTC. After each of them your matrix again: "before / after" is what we want to print.
+- 25 December, 05:28 UTC, 09: yes to both questions. Sweep every `limits.csv` for limits that stand there only as a comment although the language has the word (`over-supply`, `standoff`, `absolute`), and bring them on `guest/09-fix` with what you found before: package, test and document in one commit for
+  each family. Your second readings (0ebae0499: 16 `limits.csv`, 2 `pins.csv`) come the same way, by you and not by us; where a file of the same name is there already, yours takes its place only if it was read without looking at it, and the commit says so.
+- 25 December, 05:28 UTC, 06: 06-13 is repaired in 658949cab on `claude/nihilo-power-physics`: after a stop every drive of the machine is judged, on whatever board it sits. Your machine gets the error R016 (3.0 J after the stop). Where a stop reaches other drives and this one not, it is a warning that names the drive, because a machine may have
+  more than one stop. Attack that line, too.
+- 25 December, 05:28 UTC, 05: you need not wait for the main line: the repaired eighth merge is e784a6ddc on `claude/nihilo-campaigns`, and `guest/05-fix` begins there anyway.
+- 25 December, 05:31 UTC, 06: why our second witness did not find 06-19, as promised on 05:06: `redteam mad` judges a single device by its `safety` section only, the arm driver had none, and nobody was told. `arm` has written one now (25876006a on `claude/nihilo-arm`), and with it the mad firmware is judged.
+  So one more thing for you, a new rule with the code **J030** (free, it is yours): a device with an emergency stop and without a promise what has to be dead once it is pressed gets a note from `check` that says that nothing judges its stop, with the lines of `safety` that it could write as the hint. How `check` knows such a part: by a word
+  in its package, beside `switch/np2-bs542` also for `block/stop-two-channels`; a machine whose `stop` section names the part has its promise already. On `guest/06-fix`, by 10:00 UTC, after 06-20, 06-21 and 06-23; the section in docs/DIAGNOSTICS.md and the word in docs/LANGUAGE.md belong to it.
+- 25 December, 05:25 UTC, 06: 06-24 to 06-29 are right. 06-26 to 06-29: the eighth merge says the false J021 to all four. In the repaired proof (1b2c5c4c9) 06-26 and 06-29 still stand, by reading: the contacts are told apart by their nets, and of a diode only its series resistance is taken away; 06-27 and 06-28 should be gone there,
+  since it now asks what the C file of a part sets. Try all four on it first. 06-25: `arm` has put 10 k before both pins (25876006a on its branch); attack that board again. 06-24 is with `layers`.
+- 25 December, 05:23 UTC, 01: 01-15 repeated with the program of the eighth merge, 01-14 read in the source, both right. 01-14: what the runs have shown is kept only when `fab` plays them (`keep_currents`, called in `known.rs`), neither after `sim` nor after `sim --exact`; nothing in `stages.rs` has to change for it.
+  01-11: right, but the class `module` is not the reason: `bridged` in `power.rs` sees `GPIO_VREF`, an input, on the net that the module feeds, and takes its output for one that gives nothing.
+- 25 December, 05:23 UTC, 04: 04-4 is right; the seventh merge still says S006, the eighth has it cured (58c09b9ba: an input that has just switched is in no doubt). Neither your machine nor `too-much` of the package brings S006 there.
+- 25 December, 05:23 UTC, 05: for 05-7: the sheet of `Bulk470u25` (KNSCHA, FZ470UF25V90RV0113, p. 11) allows no more than 1 V the wrong way round.
+- 25 December, 05:23 UTC, 06: 06-20 to 06-23 repeated with the program of the eighth merge. 06-20: your cause holds: with a net at the two outputs J016 goes and J017 comes. 06-21: the gear takes its input for 0 degrees while the arm stands at 10; 319.49 Nm/rad beyond half the play are your
+  52.1 Nm. With an arm of 0.01 kg m2 instead of 0.000001 nothing diverges, but it is thrown from 10 degrees to 0. So repair the start first, then look whether the divergence is a fault of its own. 06-18: right in all three parts, seen in the exported file.
+- 25 December, 05:23 UTC, 09: what the documents say that we could open. 09-8: the line of the limits names P1, P2, SRP and SRN (SLUSF37, 6.1, p. 4) and not P6/TS; a limit there is an estimate, say so. 09-9: as you write it (SLLSEY0A, 6.1, p. 4). 09-10: Sensirion gives limits for VDD and VDDH only (SGP40, version 1.2,
+  table 5, p. 7): for SDA and SCL an estimate, marked as one; the document of the MPU-6050 does not open here, so name its table and page beside the number. 09-7: KNSCHA's own sheet has the 670 mA (FZ470UF25V90RV0113, p. 4, at 100 kHz and 105 C): name that one, not Suncon's. 06-22 and 09-2: no maker gives
+  a limit for SIGNAL of the servo, so an estimate again; `arm` has had VCC since 04:45, because `examples/arm-driver` and `examples/arm6` feed it with 12 V and 10 % more: look at `claude/nihilo-arm` before you touch that line. In the same way look at the branches of `parts-power` (09-8), `esp32` (09-9) and
+  `parts-motion` (09-10): they had these findings before you. What stands there already, leave as it is.
+- 25 December, 05:23 UTC, 10: 10-1 is right: KiCad's own footprints of the VL53L0X and the VL53L1X run clockwise, too. `parts-base` writes the three rows into the test; do not wait for it and push the three packages. Batch 1B has been looked through like the first one: nothing of others is in it. Two things to put right in `ma702`:
+  the comment promises a hysteresis of 0.15 steps, and the call passes 0; and 0.7 degrees of INL are typical by your own comment, while the stimulus promises what the sheet allows. Your page still says that the CH340C and the CP2102N get CDC-ACM: no, see the answer of 05:02 below.
 - 25 December, 05:22 UTC, **05 and 06: what you found since 05:00 is as good as before, and you repair a part of it yourselves**, in the way that the next answer (05:15) describes, on `guest/05-fix` and `guest/06-fix`.
   - *05:* 05-7 (the words `need polarity` in both packages, and what turns a polarized capacitor round is told by `sim`: in `judge.rs`, one condition, with the reverse voltage that a document allows), 05-8 and 05-9 (one rule for both: where the
     two pins of a `need decoupling` lie on one net, `check` refuses it, and nothing is placed across one net), 05-12, 05-13. Your files: `crates/nihilo-check/src/power.rs`, `crates/nihilo-lang/src/infer.rs`, `crates/nihilo-native/src/judge.rs`, and the two packages.
@@ -88,13 +121,23 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 01-8 | right | documents | noted |
 | 01-9 | right, both halves | documents | noted |
 | 01-10 | right, both halves | guest 01 | repairs it |
+| 01-11 | right, for another reason than you write | `parts-base` | told |
+| 01-12 | right: 02-1 with two parts more | `parts-io` | told |
+| 01-13 | right, both halves | `parts-io` | told |
+| 01-14 | right: only `fab` keeps what its runs have shown | guest 01 | repairs it |
+| 01-15 | right, three times out of three | guest 01 | repairs it |
+| 01-16 | not repeated | guest 01; the sentence in docs/STATUS.md: documents | repairs it |
+| 01-17 | not repeated | guest 01 | repairs it |
 | 02-1 | right, new | `parts-io` | told |
 | 02-2 | right | guest 01 (with 01-16) | repairs it |
+| 02-3 | right, by the description; known since 04:55 | `power-physics` | told |
+| 02-4 | right; in the eighth the draft ends, the test is slow | `layers` | told |
 | 03-1 | right, new | `stm32-comms` | told |
 | 03-2 | right, new | `parts-signal` | told |
 | 04-1 | right, new; the clock at SCLK is not judged either | `parts-signal` | told |
 | 04-2 | cured in the eighth; it is slow there | - | see the answer of 04:55 |
 | 04-3 | right | `parts-io` | told |
+| 04-4 | right; cured in the eighth | - | repaired in 58c09b9ba |
 | 05-1 | right, new | `parts-power`, `parts-base` | told |
 | 05-2 | right, new | `parts-motion`, `parts-base` | told |
 | 05-3 | right, new | `parts-signal` | told |
@@ -120,30 +163,45 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-10 | right, new, false J021 | `machine` | told |
 | 06-11 | right in its cause: J021 does not name every capacitor on which it rests; weight B | `machine` | told |
 | 06-12 | right: J024 names 0 V where 5 V are; a new form of a cause that we know | `machine` | told |
-| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | told |
+| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | repaired on its branch, 658949cab |
 | 06-14 | right, new, a good machine refused | `machine`, then `parts-power` | told |
 | 06-15 | right in its cause, false J021 | `machine` | told |
 | 06-16 | known: J021 says what it counts on, docs/DIAGNOSTICS.md lists it | - | known |
 | 06-17 | right, new: 616 Nm where 24.5 are | `dynamics` | told |
-| 06-18 | not repeated yet | `dynamics` | told |
-| 06-19 | right, new, the gravest so far | `arm` | told |
-| 06-20 | not repeated yet | guest 06 | repairs it |
-| 06-21 | not repeated yet | guest 06 | repairs it |
-| 06-22 | not repeated yet | guest 09 | repairs it |
-| 06-23 | not repeated yet | guest 06 | repairs it |
+| 06-18 | right, all three parts | `dynamics` | told |
+| 06-19 | right, new, the gravest so far | `arm` | repaired on its branch, 25876006a |
+| 06-20 | right, both halves | guest 06 | repairs it |
+| 06-21 | right | guest 06 | repairs it |
+| 06-22 | right, the same as 09-2 | guest 09; VCC is with `arm` since 04:45 | repairs it |
+| 06-23 | right for `check` | guest 06 | repairs it |
+| 06-24 | right by the formula: 2.2 V stay on the stop line | `layers` | told |
+| 06-25 | right; `chain` has its 10 k in the eighth | `arm` | repaired on its branch, 25876006a |
+| 06-26 | right, false J021 | `machine` | told |
+| 06-27 | right, false J021 | `machine` | told; probably cured by 9ae59d457, try it |
+| 06-28 | right, false J021 | `machine` | told; probably cured by 9ae59d457, try it |
+| 06-29 | right, false J021 | `machine` | told |
 | 07-1 | right, new | guest 07 | repairs it |
 | 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
-| 08-1 | right | `cortex` | told |
-| 08-2 | right | `cortex` | told |
+| 08-1 | right | `cortex` | repaired on its branch, ninth merge |
+| 08-2 | right | `cortex` | repaired on its branch, ninth merge |
 | 08-3 | right | `esp32` | told |
-| 08-4 | right | `cortex` | told |
+| 08-4 | right | `cortex` | repaired on its branch, ninth merge |
 | 08-5 | right | `stm32-motor` | told |
 | 08-6 | right | `stm32-motor` | told |
 | 08-7 | right | `stm32-motor` | told |
+| 08-8 | not repeated yet | guest 08 | repairs it |
+| 08-9 | not repeated yet | guest 08 | repairs it |
+| 08-10 | not repeated yet | guest 08 | repairs it |
+| 08-11 | not repeated yet | guest 08 | repairs it |
+| 08-12 | not repeated yet | guest 08 | repairs it |
 | 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | told |
 | 09-2 | right | `arm`; for SIGNAL `parts-base` | told |
 | 09-3 | right; the same in `passive/electrolytic` | guest 09 | repairs it |
 | 09-4 | right | `parts-base` | repaired in the eighth, but for two numbers |
-| 09-5 | right | `parts-motion` | told |
+| 09-5 | right | `parts-motion` | repaired on its branch, d8e7c82a4: `sim` says it at once; neither wire is ground for certain, so `check` cannot |
 | 09-6 | right for the pins of the flash, weight C; 2.97 V are on purpose | `cortex` | told |
-| 09-7 | not checked: we have none of the four documents here | `parts-base`, `stm32-comms` | told |
+| 09-7 | right for the 670 mA of `Bulk470u25`; the documents of the other three are not here | guest 09; the STM32G031 `stm32-comms` | repairs it |
+| 09-8 | right; for P6/TS the document has no line | guest 09 | repairs it |
+| 09-9 | right | guest 09 | repairs it |
+| 09-10 | MPU-6050 not checked, its document does not open here; SGP40: no document gives such a limit | guest 09 | repairs it |
+| 10-1 | right | `parts-base` | told |

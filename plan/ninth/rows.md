@@ -6,7 +6,7 @@ The directories go to `examples/blind/`, the rows and paragraphs below into its 
 ROWS (after hand-warmer):
 
 | `busbar-thermometer` | watches one joint of a busbar in a switchgear cabinet and tells a PLC over Modbus RTU; a dozen on one pair of wires | 61.5 x 38.8 x 22.3 mm with its plug | 11.51 USD at 60 | 15 scenarios, 231 attacks |
-| `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 338 attacks (the version before the last change of its firmware) |
+| `gripper-board` | five buttons and a USB console for the two bus servos of a gripper, with an emergency stop that needs no firmware | 85 x 54 mm, a bare board | 15.09 USD at 10 | 9 scenarios, 354 attacks |
 
 PARAGRAPHS (at the end):
 
@@ -28,4 +28,4 @@ the chip is in reset or hangs; after its release nothing moves until somebody pr
 a bottle with 14 N for a minute without change.
 
 The judge found four gaps, and the designer has mended them since: a wrist turned by hand had gone the wrong way, the stop had first said "too much current", and the hand-over had promised a soft grip for hard things as well
-(it is 3 to 6 N there). The changed firmware passes every scenario; the whole `nihilo fab` was last run on the version before it. Still open: two wires to the stop button that chafe through and touch make it useless, and nothing on the board can tell.
+(it is 3 to 6 N there). The changed firmware went through the whole `nihilo fab` on 25 December: 354 attacks, and its test of finished boards finds 42 % of 476 mistakes. Since then the simulated servos have the friction that others have measured; with it every scenario passes. Still open: two wires to the stop button that chafe through and touch make it useless, and nothing on the board can tell.
