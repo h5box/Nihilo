@@ -23,8 +23,9 @@ extern const nh_machine machine;
 #define ANSWER stdout
 #endif
 
-/* kp, all damping, dry friction, rotor, delay, 1 / rate, 1 / change, 1 / most torque of the loop */
-enum { VALUES = 8 };
+/* kp, all damping, dry friction, rotor, delay, 1 / rate, 1 / change, 1 / most torque of the loop,
+ * share that the gear loses */
+enum { VALUES = 9 };
 
 static FILE *question, *answer;
 
@@ -70,10 +71,13 @@ int main(void) {
         for (int j = 0; j < joints; j++) {
             const double *x = v + j * VALUES;
             nh_link *l = &links[(int)link[j]];
-            l->damping = x[1]; /* of joint and motor: at the end of the step, whatever its length */
-            l->friction = x[2];
+            /* Of joint and motor, taken before the gear, and at the end of the step, whatever its length. */
+            l->rotor_damping = x[1];
+            l->rotor_friction = x[2];
+            l->damping = l->friction = 0;
             l->rotor = x[3];
-            l->ratio = l->efficiency = l->efficiency_back = 1;
+            l->ratio = 1;
+            l->efficiency = l->efficiency_back = 1 - x[8];
             l->stiffness = 0;
             joint[j] = (nh_reduced){
                 .kp = x[0], .delay = x[4], .rate = inverse(x[5]), .change = inverse(x[6]), .most = inverse(x[7])};
@@ -84,7 +88,7 @@ int main(void) {
         fwrite(start, sizeof *start, joints, answer);
         /* All steps have the same length; what lies between two of them is a line. */
         double h = head[3], now = time[0];
-        long steps = 0;
+        int64_t steps = 0;
         int told = 0;
         for (int k = 1; k < samples; k++) {
             while (now < time[k]) {

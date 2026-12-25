@@ -322,6 +322,7 @@ pub fn about(e: &Expectation) -> Option<String> {
     Some(match e {
         Expectation::Received { part, .. } => format!("text {part}"),
         Expectation::NotReceived { .. } => return None,
+        Expectation::Fault { part, .. } => format!("fault {part}"),
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
@@ -364,6 +365,7 @@ fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool
         Expectation::Lit { .. } => !e.suits_the_dead() && c.measured != "0 pixels",
         Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
         Expectation::Amps { .. }
+        | Expectation::Fault { .. }
         | Expectation::Frequency { .. }
         | Expectation::Pulses { .. }
         | Expectation::LitThroughout { .. }

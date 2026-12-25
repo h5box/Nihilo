@@ -57,7 +57,7 @@ def run(out):
     (out / "mcp.txt").write_bytes(done.stdout)
     if done.returncode or b'"id":2' not in done.stdout.replace(b" ", b""):
         failed.append(f"mcp ends with {done.returncode}: {done.stdout[:2000]}")
-    sys.exit("\n".join(failed))
+    sys.exit("\n".join(failed) or 0)
 
 
 def compare(root):

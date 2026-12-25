@@ -10,11 +10,15 @@ into the files a factory needs to build it. There is nothing to draw.
 1. **Write the wish down so that it can fail.** Budgets go into `limits`: cost,
    size, supply current, ambient temperature, quantity. Everything the device must
    do becomes a `scenario`. Do this first and show it to whoever asked: it is the
-   contract.
+   contract. What the person will do with it belongs there, too: whatever your note for
+   them says ("press the button, then set the weight on it") is played by a scenario,
+   step by step and with the pauses a person makes. A scale once passed everything and
+   refused the first weight, because nobody had played its own instructions.
 2. **Choose parts.** `nihilo explain` lists the packages, `nihilo explain
    sensor/sht40` shows one: pins, limits, price, driver. `nihilo parts "transistor
    volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
-   sensor/sht40 --name env` brings one in and wires supply, ground and bus.
+   sensor/sht40 --name env` brings one in and wires supply, ground and bus. A circuit that
+   many devices need is a package, too, and says what it holds: `nihilo explain block/rs485`.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
@@ -42,6 +46,12 @@ into the files a factory needs to build it. There is nothing to draw.
 
 `nihilo view` writes one page that shows the result to people. Every command takes
 `--json`. The same commands exist as MCP tools (`nihilo mcp`).
+
+`nihilo sim --live` keeps pace with the clock on the wall and lends the device's serial cable to
+other programs. `nihilo firmware` compiles for a board that is there already.
+
+When a real device misbehaves: put `firmware/black-box` into the firmware (its header says how), save what
+the device prints, and `nihilo replay FILE` tells when it leaves the simulation and what explains it.
 
 For machines and what is not a board:
 

@@ -133,6 +133,7 @@ fn table(joints: &[Shown]) -> String {
             line("resistance", show(r, 1.0), "ohm");
             line("constant", show(k, 1.0), "Nm/A at the joint");
         }
+        line("gear loses", j.loss.map_or("nothing that is seen".into(), |k| show(k, 100.0)), if j.loss.is_some() { "%" } else { "" });
         for (what, limit, unit) in
             [("speed", j.rate, "rad/s"), ("acceleration", j.change, "rad/s2"), ("torque", j.most, "Nm of the loop at rest")]
         {

@@ -1,0 +1,52 @@
+// The hub and one joint with its real board, firmware and motor. The other two joints are played on
+// the bench of the hub.
+use hub
+use joint24
+
+machine FirstJoint {
+    brief "The first joint of the arm behind its hub"
+
+    link stand { box 120mm x 120mm x 80mm; material aluminium }
+    link arm { box 300mm x 40mm x 10mm; material aluminium }
+
+    joint base from stand to arm {
+        hinge z
+        at 0mm 0mm 90mm
+        range -170deg..170deg
+        speed 180rpm; torque 8Nm
+        friction 0.1Nm
+        drive drive/m.SHAFT ratio 15 efficiency 85%
+        safe damp
+    }
+
+    hub: Arm6Hub { on stand at 0mm 0mm 10mm; without base end }
+    drive: Joint24 { on stand at 0mm 0mm 40mm; without source plug chain brake bare hub; set end.position 1 }
+
+    cable power from hub/joints to drive/power {
+        length 300mm
+        section 1.5mm2
+        wire PLUS to PLUS
+        wire MINUS to MINUS
+    }
+    cable data from hub/bus to drive/in {
+        length 300mm
+        gauge 26
+        wire P1 to P1
+        wire P2 to P2
+        wire P3 to P3
+        wire P4 to P4
+    }
+}
+
+scenario moves for 433.057ms {
+    set hub/source.volts 24V
+    at 350ms send hub/pc "set 1 64 3d4a57a8\n"
+    at 360ms send hub/pc "set 1 65 37efea08\n"
+    at 370ms send hub/pc "set 1 66 7\n"
+    at 380ms send hub/pc "set 1 67 bf800000\n"
+    at 390ms send hub/pc "set 1 68 0\n"
+    at 400ms send hub/pc "set 1 69 34d9f837\n"
+    at 410ms send hub/pc "do 1 6 0\n"
+    at 430ms send hub/pc "here 0 0 0\n"
+}
+

@@ -1,0 +1,21 @@
+// C023 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// A piezo that bears 15 V to either side, between a supply of 16.5 V and ground.
+use passive
+use sounder/sfn-1407
+use world/bench-supply
+
+device Wrong {
+    net VIN 16.5V
+    net GND ground
+    VIN -- r: Res(1k) -- bz: Sfn1407 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 16.5V
+}

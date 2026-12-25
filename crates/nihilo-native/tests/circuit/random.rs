@@ -310,7 +310,9 @@ impl Maker {
                 let farads = self.d.decade(10e-12, 1e-6);
                 let esr = if self.d.chance(0.5) { self.d.decade(1e-3, 10.0) } else { 0.0 };
                 let half = if self.d.chance(0.4) { self.d.between(2.0, 50.0) } else { 0.0 };
-                self.b.element(&name, kind, &[a, b], &[("farads", farads), ("esr", esr), ("v_half", half)]);
+                // Makers' curves: 0 to 0.09.
+                let floor = if half > 26.0 { 0.05 } else { 0.0 };
+                self.b.element(&name, kind, &[a, b], &[("farads", farads), ("esr", esr), ("v_half", half), ("floor", floor)]);
             }
             Inductor => {
                 // With a resistor that calms it against the picofarads around.

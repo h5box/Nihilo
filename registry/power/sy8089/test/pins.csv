@@ -1,0 +1,7 @@
+# Silergy AN_SY8089/A Rev. 0.9A, page 2
+pad,name,kind
+1,EN,input
+2,GND,ground
+3,LX,power-out
+4,IN,power-in
+5,FB,analog

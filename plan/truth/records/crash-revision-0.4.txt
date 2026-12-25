@@ -1,0 +1,94 @@
+A real ESP32-C3, revision v0.4, on the USB cable of a computer with Windows 11, 25 December 2026.
+Program: examples/truth/crash of 37269646, played with its steps.json; seconds of the computer's clock since the reset at the start.
+Each table is the same after each start, so only the last is kept here.
+
+What came of it:
+- Loads from addresses where nothing is raise no exception and read 0. Stores to address 0, to the ROM and to the flash are lost without a word.
+- A jump to where nothing is and an instruction that is none: mcause 2. ecall 11, ebreak 3; mtval is the instruction for most of them.
+- A jump into the data RAM hangs the chip; the watchdog of timer group 0 frees it after 1.0 s, and the port stays with the computer.
+- `0`, a store to address 0, therefore starts nothing anew. `1` and `2` do, reason 3.
+- `h`, a program that hangs: bitten after 1.0 s, reason 2, the port stays.
+- `x`, the same with the clock of the timer groups off: the port is gone after 10.0 s, of which Windows needs about 2.1 to notice, reason 2.
+- Ten times esptool 5.7.0 against a firmware whose watchdog is 500 ms (examples/arm-driver of the same commit): ten times written and verified.
+  With the driver before, each of seven attempts had failed.
+- On Windows esptool ends each time with "Cannot configure port", exit 1, since `--after watchdog-reset` takes the port away. "Hash of data verified" is
+  what counts.
+
+   0.000 ESP-ROM:esp32c3-api1-20210207
+   0.000 Build:Feb  7 2021
+   0.000 rst:0x15 (USB_UART_CHIP_RESET),boot:0xd (SPI_FAST_FLASH_BOOT)
+   0.000 Saved PC:0x40380958
+   1.001 ## sent=a
+   2.002 ESP-ROM:esp32c3-api1-20210207
+   2.003 Build:Feb  7 2021
+   2.003 rst:0x7 (TG0WDT_SYS_RST),boot:0xd (SPI_FAST_FLASH_BOOT)
+   2.004 Saved PC:0x40381210
+  20.000 ## sent=l
+  20.001 
+  20.018 starts 3
+  20.018 reasons 0 1 2
+  22.000 ## sent=0
+  30.001 ## sent=l
+  30.002 
+  30.018 starts 3
+  30.018 reasons 0 1 2
+  32.001 ## sent=1
+  32.002 ESP-ROM:esp32c3-api1-20210207
+  32.002 Build:Feb  7 2021
+  32.003 rst:0x3 (RTC_SW_SYS_RST),boot:0xd (SPI_FAST_FLASH_BOOT)
+  32.003 Saved PC:0x403801b4
+  40.001 ## sent=l
+  40.001 
+  40.018 starts 4
+  40.019 reasons 0 1 2 3
+  42.001 ## sent=2
+  42.002 ESP-ROM:esp32c3-api1-20210207
+  42.002 Build:Feb  7 2021
+  42.004 rst:0x3 (RTC_SW_SYS_RST),boot:0xd (SPI_FAST_FLASH_BOOT)
+  42.004 Saved PC:0x403801b4
+  50.001 ## sent=l
+  50.002 
+  50.018 starts 5
+  50.019 reasons 0 1 2 3 3
+  52.001 ## sent=h
+  52.001 hangs
+  53.002 ESP-ROM:esp32c3-api1-20210207
+  53.003 Build:Feb  7 2021
+  53.003 rst:0x7 (TG0WDT_SYS_RST),boot:0xd (SPI_FAST_FLASH_BOOT)
+  53.004 Saved PC:0x40380eba
+  60.001 ## sent=l
+  60.001 
+  60.019 starts 6
+  60.019 reasons 0 1 2 3 3 2
+  62.001 ## sent=x
+  62.001 hangs without clock
+  72.018 ## did=the port is gone
+  72.474 ## did=the port is back
+  80.001 ## sent=l
+  80.001 
+  80.001 load_0 99 0 0 0 0
+  80.001 load_byte_0 99 0 0 0 0
+  80.002 store_0 99 0 0 0 1515870810
+  80.003 load_below_the_ram 99 0 0 0 0
+  80.004 load_behind_the_ram 99 0 0 0 0
+  80.004 load_behind_the_code_ram 99 0 0 0 0
+  80.006 load_behind_the_rtc_ram 99 0 0 0 0
+  80.006 load_between_units 99 0 0 0 0
+  80.007 load_behind_the_units 99 0 0 0 0
+  80.008 load_80000000 99 0 0 0 0
+  80.008 load_ffffffff 99 0 0 0 0
+  80.009 load_rom 99 0 0 0 1762660463
+  80.010 store_rom 99 0 0 0 1515870810
+  80.010 store_flash 99 0 0 0 1515870810
+  80.011 store_flash_code 99 0 0 0 1515870810
+  80.012 jump_0 2 3217550832 0 1 1515870810
+  80.013 jump_data 99 0 0 77 0
+  80.013 jump_ffffffff 2 3217550828 0 1 1515870810
+  80.015 zeros 2 0 0 1 1515870810
+  80.015 ones 2 0 4294967295 1 1515870810
+  80.016 no_csr 2 0 2146445043 1 1515870810
+  80.017 ecall 11 0 115 1 1515870810
+  80.018 ebreak 3 0 1048691 1 1515870810
+  80.018 starts 7
+  80.018 reasons 0 1 2 3 3 2 2
+  80.019 that is all

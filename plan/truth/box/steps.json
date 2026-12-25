@@ -1,0 +1,8 @@
+[
+ {"at": 1.0, "send": "pull\n"},
+ {"at": 2.5, "send": "pull\n"},
+ {"at": 3.0, "send": "hang\n"},
+ {"at": 8.0, "send": "pull\n"},
+ {"at": 9.0, "send": "box\n"},
+ {"at": 11.0, "end": true}
+]

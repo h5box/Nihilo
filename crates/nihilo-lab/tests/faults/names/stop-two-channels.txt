@@ -1,0 +1,122 @@
+lower open
+lower always-on
+lower through
+lower.G open
+lower.G to lower.S
+mcu.PD7 open
+mcu.PD7 to GND
+mcu.PD7 to V5
+mcu.PA2 open
+mcu.PA2 to GND
+mcu.PA2 to V5
+mcu.VSS open
+mcu.VDD open
+mcu.PC0 open
+mcu.PC0 to GND
+mcu.PC0 to V5
+mcu.PC1 open
+mcu.PC1 to GND
+mcu.PC1 to V5
+mcu.PC2 open
+mcu.PC2 to GND
+mcu.PC2 to V5
+mcu.PC3 open
+mcu.PC3 to GND
+mcu.PC3 to V5
+mcu.PD1 open
+mcu.PD1 to GND
+mcu.PD1 to V5
+mcu.PA2 to mcu.VSS = mcu.PA2 to GND
+mcu.PC0 to mcu.VDD = mcu.PC0 to V5
+mcu.PC1 to mcu.PC2
+mcu.PC2 to mcu.PC3
+mcu stands-still
+mcu hangs
+mcu restarts
+mcu slow
+mcu fast
+mcu.c_pd7 open
+mcu.c_pd7 short = mcu.PD7 to GND
+mcu.c_vdd open
+mcu.c_vdd short
+plug.P1 open
+plug.P2 open
+plug.P3 open
+plug.P4 open
+plug unplugged
+plug.P1 to plug.P2
+plug.P2 to plug.P3 = plug.P1 to plug.P2
+plug.P3 to plug.P4
+rchain open
+rchain short
+rchain half
+rchain double
+rclosed open
+rclosed short = mcu.PC1 to GND
+rclosed half
+rclosed double
+rdown1 open
+rdown1 short = lower.G to lower.S
+rdown1 half
+rdown1 double
+rdown2 open
+rdown2 short
+rdown2 half
+rdown2 double
+red open
+red short
+reg off
+reg through
+reg low
+reg high
+reg.GND to reg.INPUT = plug.P1 to plug.P2
+reg.GND to reg.OUTPUT = mcu.c_vdd short
+reg.c_input open
+reg.c_input short = plug.P1 to plug.P2
+reg.c_output open
+reg.c_output short = mcu.c_vdd short
+rfeed1 open
+rfeed1 short
+rfeed1 half
+rfeed1 double
+rfeed2 open
+rfeed2 short
+rfeed2 half
+rfeed2 double
+rgate open
+rgate short
+rgate half
+rgate double
+rlook open
+rlook short
+rlook half
+rlook double
+rred open
+rred short
+rred half
+rred double
+rsee_low open
+rsee_low short = mcu.PA2 to GND
+rsee_low half
+rsee_low double
+rsee_top open
+rsee_top short
+rsee_top half
+rsee_top double
+rstop open
+rstop short
+rstop half
+rstop double
+stop.P1 open
+stop.P2 open
+stop.P3 open
+stop.P4 open
+stop unplugged
+stop.P1 to stop.P2
+stop.P2 to stop.P3
+stop.P3 to stop.P4
+upper open
+upper always-on
+upper through
+upper.G open
+upper.G to upper.S

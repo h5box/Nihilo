@@ -266,6 +266,8 @@ impl Builder<'_> {
             class: PartClass::Harness,
             off_board: false,
             mass_g: None,
+            fails: Vec::new(),
+            tells_temperature: false,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),
@@ -596,6 +598,7 @@ impl Whole {
         match &mut check {
             Expectation::Received { part, .. }
             | Expectation::NotReceived { part, .. }
+            | Expectation::Fault { part, .. }
             | Expectation::Amps { part, .. }
             | Expectation::Lit { part, .. }
             | Expectation::LitThroughout { part, .. }

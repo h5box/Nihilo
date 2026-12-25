@@ -1,0 +1,27 @@
+# Texas Instruments SLUSC88A, pages 3 and 4: DP and DM are printed D+ and D-, pad 25 PowerPAD, to PGND
+pad,name,kind
+1,VBUS,power-in
+2,DP,analog
+3,DM,analog
+4,STAT,open-drain
+5,SCL,input
+6,SDA,bidir
+7,INT,open-drain
+8,OTG,input
+9,CE,input
+10,ILIM,analog
+11,TS,analog
+12,QON,input
+13,BAT,power-out
+14,BAT,power-out
+15,SYS,power-out
+16,SYS,power-out
+17,PGND,ground
+18,PGND,ground
+19,SW,power-out
+20,SW,power-out
+21,BTST,analog
+22,REGN,power-out
+23,PMID,power-out
+24,DSEL,open-drain
+25,PGND,ground

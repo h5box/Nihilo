@@ -340,15 +340,14 @@ impl Sim {
 
         if let Some(seconds) = self.live {
             let sc = self.alone(&chosen)?.map(|i| &m.scenarios[i]);
-            ctx.watch().say("building the simulator");
-            let (stand, diags) = match standing(&project.root, &c, m) {
+            let stand = match stand(&project.root, &c, m, ctx) {
                 Ok(built) => built,
                 Err(wrong) => {
                     out.diags.extend(wrong);
                     return Ok(out);
                 }
             };
-            out.diags.extend(diags);
+            out.diags.extend(stand.notes.clone());
             let folder = project.root.join("build/live");
             let mut run = || {
                 let mut session = live::machine(&stand, sc, self.fidelity())?;
@@ -448,18 +447,30 @@ fn from_here(c: &CompiledMachine, m: &Machine, unit: &str, span: &mut Option<Spa
     }
 }
 
-/// The simulator of a machine, and what could be better about it.
-fn standing(root: &Path, c: &CompiledMachine, m: &Machine) -> Result<(Stand, Diags), Diags> {
+/// The same for a finding about parts or pins of the whole.
+pub fn told_from_here(c: &CompiledMachine, m: &Machine, whole: &Design, x: &mut Diag) {
+    // Only parts have their place in the source of a device; joints, stops and scenarios have it in that of the machine.
+    let of_a_part = x
+        .subject
+        .first()
+        .is_some_and(|s| whole.parts.iter().any(|p| s.strip_prefix(&p.path).is_some_and(|r| r.is_empty() || r.starts_with('.'))));
+    if let Some((unit, _)) = x.subject.first().filter(|_| of_a_part).and_then(|s| s.split_once('/')) {
+        let unit = unit.to_string();
+        from_here(c, m, &unit, &mut x.span);
+    }
+}
+
+/// The simulator of a machine, or what is wrong with its firmware.
+pub fn stand(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<Stand, Diags> {
+    ctx.watch().say("building the simulator");
     let projects: Vec<&Project> = c.devices.iter().map(|u| &u.project).collect();
-    let stand = Stand::build(m, root, &projects).map_err(|mut wrong| {
+    Stand::build(m, root, &projects).map_err(|mut wrong| {
         for d in &mut wrong.0 {
             let unit = d.subject.first().cloned().unwrap_or_default();
             from_here(c, m, &unit, &mut d.span);
         }
         wrong
-    })?;
-    let notes = stand.notes.clone();
-    Ok((stand, notes))
+    })
 }
 
 /// Plays scenarios of a machine side by side, and with `loads` tells what that does to its boards. The inner `Err` is what is wrong with its firmware.
@@ -475,11 +486,12 @@ pub fn together(
     loads: bool,
     ctx: &mut Context,
 ) -> Result<Result<Together, Diags>, Diags> {
-    ctx.watch().say("building the simulator");
-    let (stand, mut diags) = match standing(root, c, m) {
-        Ok(built) => built,
+    let stand = match stand(root, c, m, ctx) {
+        Ok(stand) => stand,
         Err(wrong) => return Ok(Err(wrong)),
     };
+    let mut diags = Diags::default();
+    diags.extend(stand.notes.clone());
     let mut d = stand.whole.design.clone();
     for p in &mut d.parts {
         let unit = p.path.split_once('/').map_or(String::new(), |(unit, _)| unit.into());

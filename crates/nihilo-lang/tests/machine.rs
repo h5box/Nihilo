@@ -19,7 +19,7 @@ const HEAD: &str = "use hub drives/one\n";
 const ARM: &str = "link base { box 100mm x 100mm x 50mm; material steel }\nlink arm { box 20mm x 20mm x 200mm; material aluminium }\n\
     joint turn from base to arm { hinge y; at 0mm 0mm 50mm; range -90deg..90deg; drive m/motor.SHAFT ratio 15 efficiency 90% stiffness 500Nm/rad backlash 0.2deg; safe brake; speed 60rpm; torque 20Nm; friction 0.1Nm; damping 0.01Nms/rad }\n\
     hub: Hub\nm: Drive { on base at 0mm 0mm 10mm turn z 90deg; mass 200g; without b }\n\
-    cable bus from hub/out to m/in { length 1000mm; section 0.5mm2; over turn }\n\
+    cable bus from hub/out to m/in { length 1000mm; section 0.5mm2; over turn; over turn }\n\
     stop off { press hub/key; cuts m/V ..1V; within 50ms }\n";
 
 struct Dir(PathBuf);
@@ -85,7 +85,7 @@ fn a_whole_machine() {
     let after = "scenario swing for 2s {\nambient 30C\npose turn 45deg\npress hub/key for 10ms\nat 1s { block turn for 100ms; load turn -2Nm }\n\
         at 500ms push arm 0N 0N -20N at 0mm 0mm 200mm for 300ms\nat 1.5s cut bus.D for 20ms\nat 1.6s cut bus\nat 1.7s stop off\n\
         at 1.8s release turn\nexpect angle turn -10deg..10deg by 1s\nexpect speed turn ..60rpm\nexpect torque turn -5Nm..5Nm from 1s to 1.5s\n\
-        expect temperature m/motor ..90C\nexpect volts m/V 11V..13V to 1s\nexpect rest turn by 1.9s\nexpect rest by 1.95s\n}\n";
+        expect temperature m/motor ..90C\nexpect volts m/V 11V..13V to 1s\nexpect rest turn by 1.9s\nexpect rest by 1.95s\nexpect rest from 1.96s\n}\n";
     // Statements may come in any order.
     let reversed: Vec<&str> = ARM.lines().rev().collect();
     let m = machine(&dir.0, &whole(ARM, after));
@@ -127,10 +127,11 @@ fn a_whole_machine() {
     assert_eq!(steps[4], (1.5, &MachineAction::Cut { cable: 0, wire: Some(1), hold: Some(0.02) }));
     assert_eq!(steps[5], (1.6, &MachineAction::Cut { cable: 0, wire: None, hold: None }));
     assert_eq!(steps[6].1, &MachineAction::Stop { stop: 0 });
-    assert_eq!(s.expects.len(), 7);
+    assert_eq!(s.expects.len(), 8);
     assert!(matches!(&s.expects[0].check, MachineExpectation::MotionBy { what: Motion::Angle, by: 1.0, .. }));
     assert!(matches!(&s.expects[4].check, MachineExpectation::Unit { unit: 1, check: Expectation::Volts { .. } }));
     assert_eq!(s.expects[6].check, MachineExpectation::Rest { joint: None, by: 1.95 });
+    assert_eq!(s.expects[7].check, MachineExpectation::Rest { joint: None, by: 1.96 });
     assert_eq!(s.expects[3].text, "expect temperature m/motor ..90C");
 
     let text = serde_json::to_string(&m).unwrap();
@@ -216,6 +217,7 @@ fn scenarios_that_make_no_sense() {
         ("expect angel turn 0deg..1deg", "did you mean `angle`?"),
         ("expect position turn 0mm..1mm", "E070 turn is a hinge: it has `angle`, `speed` and `torque`"),
         ("expect rest", "E022 by when does it have to stand still?"),
+        ("expect rest at 1s", "E040 there is no joint `at`"),
         ("push arm 1N 0N 0N 5mm", "`push` takes no further argument here"),
         ("jump arm", "E020 `jump` means nothing in a scenario of a machine"),
     ];

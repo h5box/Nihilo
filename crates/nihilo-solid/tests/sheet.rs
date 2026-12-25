@@ -197,6 +197,6 @@ fn a_bent_wall_holds_what_a_beam_does() {
         })
         .sum();
     let moves = straight + turning;
-    println!("{} mm, by hand {moves}", holds[0].moves_mm);
-    assert!((holds[0].moves_mm / moves - 1.0).abs() < 0.06, "{} instead of {moves}", holds[0].moves_mm);
+    println!("{} mm, by hand {moves}", holds[0].moves_mm());
+    assert!((holds[0].moves_mm() / moves - 1.0).abs() < 0.06, "{} instead of {moves}", holds[0].moves_mm());
 }

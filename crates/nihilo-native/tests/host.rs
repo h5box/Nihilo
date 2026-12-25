@@ -3,7 +3,7 @@
 use nihilo_native::Host;
 use nihilo_native::cc::{Cc, Key};
 use std::path::PathBuf;
-use std::process::Command;
+use std::process::{Command, Stdio};
 
 /// Whatever goes wrong is its exit code. The numbers are those of C11, or follow from it.
 const PROGRAM: &str = r#"
@@ -79,10 +79,14 @@ int main(int count, char **names) {
 }
 "#;
 
-fn built(host: Host) -> Option<PathBuf> {
-    let cache = std::env::temp_dir().join(format!("nihilo-host-{host:?}-{}", std::process::id()));
+fn built(host: Host, test: &str) -> Option<PathBuf> {
+    let cache = std::env::temp_dir().join(format!("nihilo-host-{test}-{}", std::process::id()));
     let cc = Cc::new(&cache).unwrap();
-    if host != Host::here() && !Command::new("lld-link").arg("--version").output().is_ok_and(|o| o.status.success()) {
+    // The one that belongs to clang, which need not be on the path.
+    let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
+    let linker = Command::new(&clang).arg("-print-prog-name=lld-link").output().unwrap();
+    let linker = String::from_utf8(linker.stdout).unwrap();
+    if host != Host::here() && !Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
         eprintln!("lld-link is not installed, nothing was tested");
         return None;
     }
@@ -94,19 +98,108 @@ fn built(host: Host) -> Option<PathBuf> {
 
 #[test]
 fn a_program_for_this_computer() {
-    let exe = built(Host::here()).unwrap();
+    let exe = built(Host::here(), "here").unwrap();
     let out = Command::new(&exe).output().unwrap();
     assert_eq!((out.status.code(), &*String::from_utf8_lossy(&out.stderr).replace('\r', "")), (Some(0), "said\n"));
     std::fs::remove_dir_all(exe.parent().unwrap()).unwrap();
 }
 
+/// Until its input ends.
+const WAITS: &str = "#include <stdio.h>
+#ifdef _WIN32
+#define stdin nh_binary(0)
+#endif
+int main(void) { char c; return (int)fread(&c, 1, 1, stdin); }
+";
+
+/// Two programs may come to the same result at the same time, and one of them runs already.
+#[test]
+fn a_program_that_runs_is_made_again() {
+    let cache = std::env::temp_dir().join(format!("nihilo-host-again-{}", std::process::id()));
+    let cc = Cc::new(&cache).unwrap();
+    let dir = cc.directory([("main.c", WAITS)]).unwrap();
+    let main = cc.object(&dir.join("main.c"), &Host::here().flags(&cc).unwrap(), Key::Path).unwrap().path;
+    let make = || Host::here().link(&cc, std::slice::from_ref(&main)).unwrap();
+    std::thread::scope(|s| {
+        for _ in 0..8 {
+            s.spawn(|| {
+                let mut child = Command::new(make()).stdin(Stdio::piped()).spawn().unwrap();
+                make();
+                drop(child.stdin.take());
+                assert!(child.wait().unwrap().success());
+            });
+        }
+    });
+    std::fs::remove_dir_all(&cache).unwrap();
+}
+
 /// Clang and lld are all it takes, on any system.
 #[test]
 fn a_program_for_windows() {
-    let Some(exe) = built(Host::Windows) else { return };
+    let Some(exe) = built(Host::Windows, "windows") else { return };
     let bytes = std::fs::read(&exe).unwrap();
     assert_eq!(&bytes[..2], b"MZ");
     let named = |dll: &[u8]| bytes.windows(dll.len()).any(|w| w.eq_ignore_ascii_case(dll));
     assert!(named(b"ucrtbase.dll") && !named(b"vcruntime") && !named(b"msvcrt"));
     std::fs::remove_dir_all(exe.parent().unwrap()).unwrap();
+}
+
+/// `long` has 64 bits on Linux and macOS and 32 on Windows: a number that fits here would be another one there.
+#[test]
+fn no_long_in_models() {
+    let mut todo: Vec<PathBuf> =
+        ["../../registry", "rt", "../nihilo-motion/c"].map(|d| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(d)).into();
+    let (mut seen, mut wrong) = (0, Vec::new());
+    while let Some(at) = todo.pop() {
+        if at.is_dir() {
+            // What the library of Windows says of itself, and what tests have built.
+            let skip = at.ends_with("rt/windows") || at.ends_with("build");
+            todo.extend(std::fs::read_dir(&at).unwrap().map(|e| e.unwrap().path()).filter(|_| !skip));
+        } else if at.extension().is_some_and(|e| e == "c" || e == "h") {
+            seen += 1;
+            let text = std::fs::read_to_string(&at).unwrap();
+            wrong.extend(with_long(&text).map(|line| format!("{}:{line}", at.display())));
+        }
+    }
+    assert!(seen > 200, "only {seen} files");
+    assert!(wrong.is_empty(), "int64_t, long long or strtoll():\n{}", wrong.join("\n"));
+}
+
+/// Lines of C that use it, in code and in formats.
+fn with_long(text: &str) -> impl Iterator<Item = usize> {
+    let mut comment = false;
+    let code = |line: &str| {
+        let mut out = String::new();
+        let mut rest = line;
+        while !rest.is_empty() {
+            let (end, inside) = if comment { ("*/", true) } else { ("/*", false) };
+            let (part, after) = rest.split_once(end).map_or((rest, None), |(a, b)| (a, Some(b)));
+            if !inside {
+                out += part;
+            }
+            comment = if after.is_some() { !comment } else { comment };
+            rest = after.unwrap_or("");
+        }
+        let out = out.split("//").next().unwrap_or("").replace("long long", "").replace("long double", "");
+        let quoted: Vec<&str> = out.split('"').collect();
+        let word =
+            |s: &&str| s.split(|c: char| !c.is_alphanumeric() && c != '_').any(|w| ["long", "strtol", "strtoul", "atol"].contains(&w));
+        // `%ld`, `%06lx`, but not `%lld` or `%lf`.
+        let format = |s: &&str| {
+            s.split('%').skip(1).any(|f| {
+                let f = f.trim_start_matches(|c: char| c.is_ascii_digit() || " .-+*#".contains(c));
+                f.strip_prefix('l').is_some_and(|f| f.starts_with(['d', 'i', 'u', 'x', 'X']))
+            })
+        };
+        quoted.iter().step_by(2).any(word) || quoted.iter().skip(1).step_by(2).any(format)
+    };
+    let found: Vec<bool> = text.lines().map(code).collect();
+    found.into_iter().enumerate().filter(|(_, f)| *f).map(|(i, _)| i + 1)
+}
+
+#[test]
+fn long_is_found() {
+    let text =
+        "long a;\nlong long b; // long\n/* a long\n long */ unsigned long c;\nsay(\"too long\");\nsay(\"%06lx %d\");\nsay(\"%lld\");";
+    assert_eq!(with_long(text).collect::<Vec<_>>(), [1, 4, 6]);
 }

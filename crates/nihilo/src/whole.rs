@@ -3,17 +3,16 @@
 use crate::check::checked_machine;
 use crate::deploy::{compared, verified};
 use crate::fab::Fab;
-use crate::known::plastic_cm3;
+use crate::known::{Known, plastic_cm3, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, sha256, source_state};
 use crate::sim::together;
-use crate::stages::laid_out;
+use crate::stages::{currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::{Context, Done, Outcome};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, Wire};
 use nihilo_ir::*;
-use nihilo_lab::Watch;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
@@ -100,7 +99,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     p.add("units.csv", "what stands where, and with which firmware", units(m, &images).into_bytes());
     p.add("cables.csv", "every wire of every cable, to cut and crimp", cables(m).into_bytes());
-    let cost = costs(options, m, &c.devices, &mut ctx.watch())?;
+    let cost = costs(options, m, &c.devices, ctx)?;
     p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
     p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
@@ -271,11 +270,24 @@ fn cables(m: &Machine) -> String {
 }
 
 /// What all machines cost: each kind of board is an order of its own, what a person buys is bought once.
-fn costs(options: &Fab, m: &Machine, devices: &[Used], w: &mut Watch) -> Result<MachineCost, Diags> {
+fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Result<MachineCost, Diags> {
     let mut boards = Vec::new();
     for used in devices {
         let Some(d) = &used.compiled.design else { continue };
-        let l = laid_out(&used.project, d, &options.layout(), w)?;
+        // Its scenarios have run for its package and are kept: they say what the board was made for.
+        let mut progress = |line: &str| (ctx.progress)(&format!("{}: {line}", used.place));
+        let mut inner = Context { dir: used.project.root.clone(), progress: &mut progress, cancel: ctx.cancel.clone() };
+        let shown = match currents_of(&used.project) {
+            Some(shown) => shown,
+            None => {
+                let mut k = Known::default();
+                if let Ok(s) = sound(&inner)? {
+                    k.simulate(&s, Fidelity::Exact, &mut inner.watch());
+                }
+                shown_by(d, &k.runs)
+            }
+        };
+        let l = laid_out(&used.project, d, &shown, &options.layout(), &mut inner.watch())?;
         let plastic = plastic_cm3(enclosure(d, &l)?.as_ref());
         boards.push((used, d, l, plastic));
     }

@@ -24,6 +24,7 @@ pub mod pins;
 mod project;
 mod read;
 mod registry;
+mod safety;
 mod scenario;
 mod solid;
 
@@ -97,6 +98,9 @@ pub fn compile(project: &Project) -> Compiled {
                         }
                         d.scenarios.push(s);
                     }
+                }
+                if let Some(n) = e.safety.take() {
+                    d.safety = Some(safety::safety(&n, &d, |s| scenario::source_text(&sources, s), &mut e.diags));
                 }
                 e.sources = sources;
                 d.notes = inferred.notes.clone();

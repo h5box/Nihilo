@@ -1,0 +1,498 @@
+// Hand warmer with a battery of its own. The board is the warm plate: its smooth side lies on the hand,
+// all parts stand on the other side, the cell lies above them, and a printed cup covers both.
+
+use passive
+use passive/ntc
+use mcu/ch32v003
+use connector/usb-c
+use battery/tp4056
+use battery/dw01a
+use battery/fs8205a
+use analog/comparator
+use power/ref30xx
+use led/indicator
+use switch/ts1088
+use transistor/ao3400a
+use transistor/ao3401a
+use transistor/mosfet
+use diode/smf5v0a
+use diode/1n4148w
+use world/usb-host
+use world/terminal
+use my/cell
+use my/glove
+
+// A quarter of a row of the heating field: 14 resistors of 220 ohm side by side, 1.6 mm apart.
+// The rails stay at the same ends when r1 is turned; the row goes to the right with 90deg, to the left with 270deg.
+module HeatBank {
+    port hot 4.2V
+    port cold
+    hot -- r1: Res(220) -- cold
+    hot -- r2: Res(220) -- cold
+    hot -- r3: Res(220) -- cold
+    hot -- r4: Res(220) -- cold
+    hot -- r5: Res(220) -- cold
+    hot -- r6: Res(220) -- cold
+    hot -- r7: Res(220) -- cold
+    hot -- r8: Res(220) -- cold
+    hot -- r9: Res(220) -- cold
+    hot -- r10: Res(220) -- cold
+    hot -- r11: Res(220) -- cold
+    hot -- r12: Res(220) -- cold
+    hot -- r13: Res(220) -- cold
+    hot -- r14: Res(220) -- cold
+    layout {
+        place r2 at 0mm -1.6mm from r1
+        place r3 at 0mm -3.2mm from r1
+        place r4 at 0mm -4.8mm from r1
+        place r5 at 0mm -6.4mm from r1
+        place r6 at 0mm -8.0mm from r1
+        place r7 at 0mm -9.6mm from r1
+        place r8 at 0mm -11.2mm from r1
+        place r9 at 0mm -12.8mm from r1
+        place r10 at 0mm -14.4mm from r1
+        place r11 at 0mm -16.0mm from r1
+        place r12 at 0mm -17.6mm from r1
+        place r13 at 0mm -19.2mm from r1
+        place r14 at 0mm -20.8mm from r1
+    }
+}
+
+device Handwarmer {
+    brief "Hand warmer for a glove: 5 W from its own cell, thermostat of 42 C, charged by USB-C"
+
+    net VBUS 5V                          // the socket
+    net VCHG 5V                          // behind the resistor that damps the plugging in
+    net VBAT 4.2V amps 2.2A              // plus of the cell, 3.0 to 4.2 V
+    net CELLN amps 2.2A volts 4.5V       // minus of the cell, before the protection
+    net GND ground
+    net VSYS 4.2V                        // behind the switch: nothing of this lives while the device is off
+    net HOT 4.2V amps 2.2A               // behind the switch of the thermostat
+    net COLD amps 2.2A volts 4.5V        // the other end of the heater
+
+    // ---- charging
+    usb: UsbC5V
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    VBUS -- tvs: Smf5v0a -- GND
+    VBUS -- rin: PowerRes(560mΩ) -- VCHG
+    VCHG -- cin: Cap(10uF, volts: 10V) -- GND
+    chg: Tp4056
+    chg.VCC -- VCHG
+    chg.CE -- VCHG
+    chg.GND -- GND
+    chg.EP -- GND
+    chg.BAT -- VBAT
+    VBAT -- cbat: Cap(10uF) -- GND
+    chg.PROG -- rprog: Res(3.3k) -- GND          // 1200 V / 3.3k = 364 mA: the cell bears 405 mA below 20 C
+    VCHG -- rt1: Res(4.7k) -- rt2: Res(1.5k) -- chg.TEMP -- tc: Ntc10k -- GND    // charges from 3 to 44 C only
+
+    // ---- the cell and its second protection; the first one is in the cell's own pack
+    cell: Lp803448
+    cell.PLUS -- VBAT
+    cell.MINUS -- CELLN
+    prot: Dw01a
+    net VPROT 4.2V
+    VBAT -- rprot: Res(100) -- VPROT -- prot.VCC
+    VPROT -- cprot: Cap(100nF) -- CELLN
+    prot.GND -- CELLN
+    prot.VM -- rvm: Res(1k) -- GND
+    fets: Fs8205a
+    fets.S1 -- CELLN
+    fets.S2 -- GND
+    fets.G1 -- prot.OD
+    fets.G2 -- prot.OC
+
+    // ---- on and off: the button, the program or the charger hold the switch closed
+    qon: Ao3401a
+    qon.S -- VBAT
+    qon.D -- VSYS
+    net ON
+    qon.G -- ON
+    ON -- ron: Res(100k) -- VBAT
+    net KEY
+    ON -- dkey: Diode4148 -- KEY
+    KEY -- sw: SmallButton -- GND
+    qhold: Bss138                        // closes at 1.5 V at most: enough also with a nearly empty cell in the frost
+    qhold.D -- ON
+    qhold.S -- GND
+    net LATCH
+    qhold.G -- LATCH
+    LATCH -- rhold: Res(100k) -- GND
+    VSYS -- csys: Cap(1uF) -- GND
+
+    // ---- the heater and its two switches
+    a1: HeatBank
+    a2: HeatBank
+    b1: HeatBank
+    b2: HeatBank
+    c1: HeatBank
+    c2: HeatBank
+    d1: HeatBank
+    d2: HeatBank
+    a1.hot -- HOT
+    a2.hot -- HOT
+    b1.hot -- HOT
+    b2.hot -- HOT
+    c1.hot -- HOT
+    c2.hot -- HOT
+    d1.hot -- HOT
+    d2.hot -- HOT
+    a1.cold -- COLD
+    a2.cold -- COLD
+    b1.cold -- COLD
+    b2.cold -- COLD
+    c1.cold -- COLD
+    c2.cold -- COLD
+    d1.cold -- COLD
+    d2.cold -- COLD
+
+    // the program's switch, at the cold end
+    qheat: Ao3400a
+    qheat.D -- COLD
+    qheat.S -- GND
+    net GATE
+    qheat.G -- GATE
+    GATE -- rgate: Res(100k) -- GND
+
+    // the thermostat's switch, at the hot end: no program can close it when the plate has 45 C
+    qsafe: Ao3401a
+    qsafe.S -- VBAT
+    qsafe.D -- HOT
+    qsafe2: Ao3401a                      // two side by side: a quarter of the heat in each spot
+    qsafe2.S -- VBAT
+    qsafe2.D -- HOT
+    net SAFE
+    qsafe.G -- SAFE
+    qsafe2.G -- SAFE
+    SAFE -- rsafe: Res(100k) -- VBAT
+    qen: Bss138
+    qen.D -- SAFE
+    qen.S -- GND
+    net ENABLE
+    qen.G -- ENABLE
+    therm: Lmv331
+    therm.VCC -- VSYS
+    therm.GND -- GND
+    therm.OUT1 -- ENABLE
+    ENABLE -- ren: Res(10k) -- VSYS
+    net LIMIT
+    VSYS -- rl1: Res(10k) -- LIMIT -- rl2: Res(10k) -- GND
+    LIMIT -- rl3: Res(100k) -- rl4: Res(100k) -- ENABLE
+    therm.IN1P -- LIMIT
+    net GUARD
+    VSYS -- tg: Ntc10k -- GUARD -- rg: Res(5.1k) -- GND
+    therm.IN1N -- GUARD
+
+    // ---- the program
+    mcu: Ch32v003
+    mcu.VDD -- VSYS
+    mcu.VSS -- GND
+    mcu.out(hold) -- dhold: Diode4148 -- LATCH
+    VBUS -- dusb: Diode4148 -- rusb: Res(10k) -- LATCH
+    mcu.in(key, pin: PC2) -- KEY
+    VBUS -- rs1: Res(6.8k) -- mcu.in(plugged, pin: PC5) -- rs2: Res(10k) -- GND   // 2.6 V from 4.4, 5.5 from the 9.2 of a surge
+    mcu.in(charging) -- chg.CHRG
+    mcu.in(full) -- chg.STDBY
+    mcu.out(heat) -- rdrive: Res(100) -- GATE
+    mcu.in(sense, pin: PC6) -- rsense: Res(10k) -- COLD
+    net PLATE
+    VSYS -- tp: Ntc10k -- PLATE -- rp: Res(5.1k) -- GND
+    mcu.adc(plate) -- PLATE
+    mcu.adc(guard) -- GUARD
+    net VREF 3V                          // 0.2 %: that of the chip is off by up to 2.5 %, a quarter of the charge
+    ref: Ref3030
+    ref.IN -- VSYS
+    ref.GND -- GND
+    ref.OUT -- VREF
+    mcu.adc(reference) -- VREF
+
+    mcu.out(red) -- rred: Res(680) -- lred: Led(red) -- GND
+    mcu.out(green) -- rgreen: Res(220) -- lgreen: Led(green) -- GND
+
+    // for the bench only, two pads inside of the case
+    mcu.uart(serial, tx: PC0, rx: PC1).tx -- ptx: TestPoint
+    mcu.uart(serial).rx -- rrx: Res(1k) -- prx: TestPoint
+    mcu.uart(serial).rx -- rup: Res(100k) -- VSYS
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.usb
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- ptx.P
+        term.TX -- prx.P
+        glove: Glove(heater: 1.964ohm)
+        glove.HOT -- HOT
+        glove.COLD -- COLD
+        glove.VS -- VSYS
+        glove.PLATE -- PLATE
+        glove.GUARD -- GUARD
+        glove.GND -- GND
+    }
+
+    board {
+        size 59.4mm x 39.6mm
+        corner 4mm
+        thickness 1.6mm
+        copper 35um
+        // The hand, through 0.15 mm of film: what `same-heat` puts on the plate. Without it the thermostat saves.
+        heatsink bottom 49mm x 37mm at 33.7mm 19.8mm 2C/W through 0.3C/W
+        rules { edge 1.15mm }                // the wall of the cup stands on the rim
+        place usb edge left at 19.8mm
+        place cell at 4.3mm 8mm
+        place sw at 4.4mm 29.5mm rot 90deg
+        place lgreen at 2.6mm 35mm rot 90deg
+        place lred at 4.3mm 35mm rot 90deg
+        // the heating field: two bands of two rows, each at a quarter of the width
+        place a1.r1 at 9.6mm 7.4mm rot 90deg
+        place a2.r1 at 35.6mm 7.4mm rot 90deg
+        place b1.r1 at 30.4mm 10.4mm rot 270deg
+        place b2.r1 at 56.4mm 10.4mm rot 270deg
+        place c1.r1 at 9.6mm 29.2mm rot 90deg
+        place c2.r1 at 35.6mm 29.2mm rot 90deg
+        place d1.r1 at 30.4mm 32.2mm rot 270deg
+        place d2.r1 at 56.4mm 32.2mm rot 270deg
+        text "+" near cell.PLUS
+        text "-" near cell.MINUS
+        place tp at 33mm 8.9mm rot 90deg
+        place tg at 33mm 30.7mm rot 90deg
+        place ptx bottom
+        place prx bottom
+    }
+
+    limits {
+        quantity 50
+        cost 8.9USD
+        ambient -20C..40C
+        size 60mm x 40mm x 15mm
+    }
+}
+
+// ---------------------------------------------------------------------------------------- the case
+//
+// The board is the bottom of the device and its warm side. The cup is glued on its component side. All of this is
+// drawn as it lies on the table while it is put together: the outside of the cup below, the board on top with its
+// parts down. So x is that of the board, y counts from its other long side, and z = 11.8 mm is the surface the parts
+// stand on.
+solid Cup {
+    material "PETG"                       // natural colour: the light shines through a thin place
+    color "#e8ecef"
+    box body from 0mm 0mm 0mm to 59.4mm 39.6mm 11.8mm
+    round corners 4mm body.side body.side
+    cut plate room 10.6mm at 0mm 0mm 1.2mm {                     // leaves walls of 1 mm
+        circle 6mm at 4mm 4mm
+        circle 6mm at 55.4mm 4mm
+        circle 6mm at 55.4mm 35.6mm
+        circle 6mm at 4mm 35.6mm
+    }
+    cut box socket from -1mm 15mm 8.4mm to 2mm 24.6mm 11.8mm
+    cylinder guide 6.4mm x 3.8mm at 4.4mm 10.1mm 1.2mm           // of the button
+    cut cylinder shaft 4.4mm x 6mm at 4.4mm 10.1mm -0.5mm
+    cut cylinder window 4mm x 1mm at 4.2mm 4.6mm 0.6mm           // 0.6 mm are left above the two lights
+    box stop_a 0.8mm x 2.5mm x 7mm at 7mm 2mm 1.2mm              // keep the cell away from socket and button
+    box stop_b 0.8mm x 2.5mm x 7mm at 7mm 27mm 1.2mm
+}
+
+solid Plunger {
+    material "PETG"
+    color "#ff7a1a"
+    cylinder shaft 4mm x 10.4mm
+    cylinder collar 6mm x 2.4mm at 0mm 0mm 6mm
+    bevel lead-in 0.9mm collar.side collar.bottom
+}
+
+solid Cell { bought "LP803448-PCM, the cell with its protection" 28g; color "#9aa3ad"; box pouch 50mm x 34.5mm x 8.3mm }
+
+// What the board and its parts need, as far as something else could be in the way; the weight is reckoned from
+// 7.0 g of laminate, 1.2 g of copper and 1.8 g of parts and solder.
+solid Board {
+    bought "the assembled board" 10g
+    color "#1c6b3a"
+    box laminate from 0mm 0mm 0mm to 59.4mm 39.6mm 1.6mm
+    box socket from 0mm 15.33mm -3.16mm to 6.86mm 24.27mm 0mm
+    box button from 2.9mm 8.15mm -1.5mm to 5.9mm 12.05mm 0mm
+    box parts from 8mm 2mm -1.6mm to 57mm 37.6mm 0mm             // nothing below the cell is higher
+}
+
+solid Film { bought "PET film with glue, 0.15 mm" 0.5g; color "#f0f0ff"; box sheet 59mm x 39.2mm x 0.15mm }
+
+assembly Warmer {
+    put Cup
+    put Plunger at 4.4mm 10.1mm -0.8mm
+    put Cell at 32.9mm 19.8mm 1.4mm glued
+    put Board at 0mm 0mm 11.8mm glued
+    put Film at 29.7mm 19.8mm 13.4mm glued
+}
+
+// ---------------------------------------------------------------------------------------- promises
+//
+// The part `glove` of the harness tells every 2 s how much heat it got and how warm the plate is. "full heat" is
+// 5 W within 5 %: what the wire patch takes that this device replaces, 5 V x 1 A.
+//
+// The jig feeds the socket, and plugged in the device only charges: all that can be played there is `plugged`. The other
+// scenarios set the charge of the cell, which tells the jig to leave them alone; on every finished device a person
+// tries them by hand.
+
+// From the charger into the glove. All this holds however full the cell is, so the red team judges by it.
+scenario alive for 2500ms {
+    ambient 10C
+    set cell.charge 0.6
+    at 400ms set host.connected 0
+    at 700ms press sw for 1100ms                  // sooner it still sees the charge that is left behind the socket
+    expect term "charge" by 300ms
+    expect pulses green 1.. to 400ms
+    expect term "asked" from 700ms to 1200ms
+    expect term never "broken"
+    expect volts VSYS 3V..4.3V from 800ms
+    expect term "U=" from 1900ms                  // it comes every 500 ms: the program goes on, and heats
+}
+
+// "As warm as the patch I have": a cold hand is pressed on the plate, so the thermostat has no reason to save.
+// What the cell gives meanwhile tells how long it lasts: 1250 mAh / 1.45 A = 51 min, NOT the 10 hours of the wish.
+scenario same-heat for 4200ms {
+    ambient -10C
+    set host.connected 0
+    set cell.charge 1
+    set glove.hand 2
+    set glove.skin 10
+    at 100ms press sw for 1200ms
+    expect glove "full heat" from 3900ms to 4100ms
+    expect glove never "too much heat"
+    expect current cell ..1.45A from 2s
+    expect pulses green 4 from 1400ms to 4s
+    expect pulses red 0
+}
+
+// Nearly empty it still gives the same heat, and says with one red blink that it will soon be over.
+scenario last-quarter for 4200ms {
+    ambient -10C
+    set host.connected 0
+    set cell.charge 0.12
+    set glove.hand 2
+    set glove.skin 10
+    at 100ms press sw for 1200ms
+    expect glove "full heat" from 3900ms to 4100ms
+    expect glove never "too much heat"
+    expect pulses red 1 from 1400ms to 4s
+    expect pulses green 0 from 1400ms to 4s
+}
+
+// "Never burn a hand": nobody takes the heat away, the glove lies in a warm room, the plate is warm already.
+scenario no-burn for 8200ms {
+    ambient 30C
+    set host.connected 0
+    set cell.charge 1
+    set glove.start 41
+    set glove.hand 80
+    at 100ms press sw for 1200ms
+    expect glove "less heat" by 5s
+    expect glove never "over 44C"
+}
+
+// The same with a program that has gone mad and heats without looking at any thermometer: typed on the pads
+// for the bench. The thermostat of the hardware ends it at 45 C.
+scenario second-thermostat for 8200ms {
+    ambient 30C
+    set host.connected 0
+    set cell.charge 1
+    set glove.start 42
+    set glove.hand 80
+    at 100ms press sw for 1200ms
+    at 1500ms send term "THERMOSTAT"
+    expect term "TEST" by 3s
+    expect glove "over 44C" by 7s
+    expect volts HOT -0.5V..0.5V from 7800ms
+    expect glove never "over 46.5C"
+}
+
+// "Used until nothing is left it must not break": the maker of the cell warns of less than 3.0 V. It heats, stops
+// by itself while the cell still has that, says so in red, and takes nothing any more.
+scenario empty for 6500ms {
+    ambient 0C
+    set host.connected 0
+    set cell.charge 0.04
+    at 100ms press sw for 1200ms
+    expect volts VBAT 3.0V..4.3V from 10ms
+    expect term "heat" by 2s
+    expect term "empty" from 1500ms to 3s
+    expect term "off" from 4s to 6s
+    expect volts VSYS -0.1V..0.4V from 6s         // the terminal of the bench feeds a little
+    expect current cell ..20uA from 6s
+}
+
+// A short touch in the glove switches nothing on; it shows the charge and goes out again.
+scenario touch for 3500ms {
+    ambient 10C
+    set host.connected 0
+    set cell.charge 0.35
+    at 200ms press sw for 200ms
+    expect term never "heat"
+    expect pulses heat 0
+    expect pulses green 2
+    expect term "off" by 3s
+    expect current cell ..20uA from 3s
+}
+
+// One button: on, and off again. The light says when to let go: green for on, red for off.
+scenario on-and-off for 4500ms {
+    ambient 0C
+    set host.connected 0
+    set cell.charge 1
+    at 100ms press sw for 1200ms
+    at 2s press sw for 1200ms
+    expect volts green 1.8V..4.3V from 1200ms to 1280ms
+    expect term "heat" from 1300ms to 1500ms
+    expect volts red 1.5V..4.3V from 3100ms to 3180ms
+    expect term "off" from 3200ms to 3500ms
+    expect current cell ..20uA from 4s
+}
+
+// Something heavy lies on the button, in a bag or on a handlebar: nothing is switched on.
+scenario squeezed for 4s {
+    ambient 10C
+    set host.connected 0
+    set cell.charge 1
+    at 100ms press sw for 3300ms
+    expect term never "heat"
+    expect pulses heat 0
+    expect term "off" from 3s to 3300ms
+    expect current cell ..20uA from 3700ms
+}
+
+// Charging: 1350 mAh with some 330 mA are full in 5 hours, and less than the 405 mA that the cell bears in the cold.
+scenario charge for 3s {
+    ambient 20C
+    set cell.charge 0.3
+    expect current cell 320mA..405mA from 1s
+    expect current rin 320mA..500mA from 1s       // what the port of a computer gives without being asked
+    expect pulses green 1..2
+    expect pulses heat 0
+}
+
+// Full: the light stays on.
+scenario full for 3s {
+    ambient 20C
+    set cell.charge 1
+    expect volts VBAT 4.1V..4.25V from 1s
+    expect term "charge" by 1s
+    expect volts green 2V..4.3V from 2500ms
+    expect pulses red 0
+}
+
+// What the jig can play: plugged in, the device says that it charges.
+scenario plugged for 1s {
+    ambient 20C
+    expect term "charge" by 800ms
+}
+
+// No charging in the frost: that ruins a lithium cell and makes it dangerous.
+scenario frost for 3s {
+    ambient -10C
+    set cell.charge 0.5
+    expect current cell ..10mA from 1s
+    expect pulses red 1..2
+}

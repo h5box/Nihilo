@@ -396,6 +396,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         name: m.name.clone(),
         version: m.version.clone(),
         brief: e.brief.clone(),
+        used: e.used(),
         defs,
         parts,
         nets,
@@ -414,6 +415,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         libraries: e.libraries.iter().map(|(package, drivers)| Library { package: package.clone(), drivers: drivers.clone() }).collect(),
         scenarios: Vec::new(),
         search: SearchSpace::default(),
+        safety: None,
         notes: Vec::new(),
     };
     let mut told: BTreeSet<String> = BTreeSet::new();

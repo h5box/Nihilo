@@ -106,7 +106,15 @@ TEST(alternate_functions) {
     set(MODER(B), 0xfffffebe);
     expect_fault("the alternate function 15 of PB0 is not modelled");
     set(AFR(B, 0), 1);
+    run_for(200 * NH_US);
     expect_fault("PB0 has no alternate function 1");
+    /* A program may be on its way to another function. */
+    set(AFR(B, 0), 0);
+    set(MODER(B), 0xffffffbe);
+    run_for(20 * NH_US);
+    set(AFR(B, 0), 2);
+    run_for(NH_MS);
+    no_fault();
 }
 
 static void falling(int pin) {

@@ -138,6 +138,8 @@ const PART_WORDS: &[&str] = &[
     "opening",
     "through",
     "driver",
+    "fails",
+    "tells",
 ];
 
 /// The files that a part may name.
@@ -277,6 +279,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             accessories: Vec::new(),
             off_board: false,
             mass_g: None,
+            fails: Vec::new(),
+            tells_temperature: false,
             span: Some(name.span.clone()),
         },
         params: Vec::new(),
@@ -511,11 +515,30 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "driver" => {
                 def.drivers.extend(drivers(&mut a, files)?);
             }
+            // Both look at elements, stimuli and the model, which may stand below them.
+            "fails" | "tells" => return Ok(true),
             _ => return Ok(false),
         }
         a.done()?;
         Ok(true)
     });
+    if !diags.0[before..].iter().any(Diag::is_error) {
+        let of_failure = [of("fails"), of("tells")].concat();
+        each_node(&of_failure, "a part", PART_WORDS, diags, |n, _, _| {
+            if n.head.text == "tells" {
+                crate::safety::tells(n, names(&program, "nh_tell"))?;
+                t.def.tells_temperature = true;
+                return Ok(true);
+            }
+            for f in crate::safety::failures(n, &t.def, &t.elements)? {
+                if t.def.fails.iter().any(|g| (&g.of, g.mode) == (&f.of, f.mode)) {
+                    return Err(Diag::error("E041", format!("`{}` of {} is given twice", f.mode.name(), f.of)).at(&n.head.span));
+                }
+                t.def.fails.push(f);
+            }
+            Ok(true)
+        });
+    }
 
     // A role that takes `any` pin has none so far.
     let outputs = t.def.functions.iter().find(|f| f.interface == Interface::Output);
@@ -812,6 +835,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "max",
     "leakage",
     "clamp-max",
+    "resolution",
     "capacitance",
     "required",
 ];
@@ -900,6 +924,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "leakage" => p.leakage_amps = Some(a.quantity(Unit::Ampere)?),
         "clamp-max" => p.clamp_max_amps = Some(a.positive(Unit::Ampere)?),
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
+        "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
         _ => return Ok(false),
     }
@@ -1404,7 +1429,8 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         kind: BehaviorKind::Device,
         file: file.into(),
         symbol: String::new(),
-        shows_text: names(text, "nh_console"),
+        // A terminal says it letter by letter, a display lets it be read.
+        shows_text: names(text, "nh_console") || names(text, ".font"),
         takes_text: names(text, ".console"),
         supply: None,
         supply_on: 0.0,
@@ -1452,6 +1478,9 @@ const CYCLES: &Words<Field> = &[
     ("branch", |c| &mut c.branch),
     ("multiply-high", |c| &mut c.multiply_high),
     ("divide", |c| &mut c.divide),
+    ("divisor-zeros", |c| &mut c.divisor_zeros),
+    ("unaligned", |c| &mut c.unaligned),
+    ("across", |c| &mut c.across),
     ("csr", |c| &mut c.csr),
 ];
 
@@ -1529,7 +1558,8 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 a.eat("line");
                 let line = a.count("the bytes of a line")?;
                 a.eat("ways");
-                let cache = Some(MemoryCache { bytes, line, ways: a.count("a number of places")? });
+                let ways = a.count("a number of places")?;
+                let cache = Some(MemoryCache { bytes, line, ways, oldest: a.eat("oldest-first") });
                 *(if x.head.text == "cache" { &mut m.cache } else { &mut m.data_cache }) = cache;
             }
             // cycles load 1 store 1 jump 2; the others as they are without a word
@@ -1636,11 +1666,12 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
             "body" => {
                 fp.body = Some(body(&mut a)?);
             }
-            // keepout 1.5mm x 1.5mm [at 0mm 0mm] [vias]
+            // keepout 1.5mm x 1.5mm [at 0mm 0mm] [vias | through]
             "keepout" => {
                 let area = area(&mut a)?;
                 let all = !a.eat("vias");
-                fp.keepouts.push(Keepout { area, tracks: all, vias: true, pour: all });
+                let through = all && a.eat("through");
+                fp.keepouts.push(Keepout { area, tracks: all, vias: true, pour: all, through });
             }
             "silk" => {
                 let from = (a.mm()?, a.mm()?);

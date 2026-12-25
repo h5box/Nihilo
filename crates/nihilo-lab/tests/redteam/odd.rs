@@ -847,7 +847,7 @@ fn what_an_instrument_is_never_told() {
     let r = attack(&p, &d, &["stimulus load.amps at 5mA"]);
     assert_eq!(r.attacks.len(), 1);
     let r = attack(&p, &d, &["stimulus"]);
-    let notes: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R015").collect();
+    let notes: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R018").collect();
     assert_eq!(notes.len(), 1);
     assert_eq!(notes[0].data["stimuli"], serde_json::json!(["load.shorted"]));
     let options = RedteamOptions { seed: 1, only: vec!["short".into()] };
@@ -907,11 +907,11 @@ fn a_promise_that_is_too_tight() {
     let r = lamp(KEEPS).attacked(&["supply power at 5.25V", "supply power at 9V"]);
     let found = |name: &str| {
         let a = r.attacks.iter().find(|a| a.name == name).unwrap();
-        let f = a.findings.iter().find(|f| ["R004", "R016"].contains(&f.code.as_str())).unwrap_or_else(|| panic!("{}", tell(&[a])));
+        let f = a.findings.iter().find(|f| ["R004", "R019"].contains(&f.code.as_str())).unwrap_or_else(|| panic!("{}", tell(&[a])));
         (a.verdict, f.code.clone(), f.message.clone())
     };
     let (verdict, code, text) = found("supply power at 5.25V");
-    assert_eq!((verdict, code.as_str()), (Verdict::Shifted, "R016"), "{text}");
+    assert_eq!((verdict, code.as_str()), (Verdict::Shifted, "R019"), "{text}");
     assert!(verdict > Verdict::Recovered && text.contains("seen: 4.36") && text.contains("before 4."), "{text}");
     // Almost twice as much is no trifle. VIN lies behind a diode as well, and never had 5 V.
     let (_, code, text) = found("supply power at 9V");

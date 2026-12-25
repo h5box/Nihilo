@@ -169,9 +169,14 @@ pub fn put_back(d: &Design, found: &mut [Diag], whose: &[Option<PartId>]) {
 /// The device without the places in the source: a line more or less changes nothing
 /// about it.
 pub fn device(d: &Design) -> String {
-    let mut design = serde_json::to_value(d).expect("a design is plain data");
-    forget_places(&mut design);
-    design.to_string()
+    without_places(d)
+}
+
+/// The same for anything that the source describes.
+pub fn without_places<T: Serialize>(what: &T) -> String {
+    let mut value = serde_json::to_value(what).expect("what a source says is plain data");
+    forget_places(&mut value);
+    value.to_string()
 }
 
 fn forget_places(v: &mut Value) {

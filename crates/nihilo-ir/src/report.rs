@@ -208,6 +208,9 @@ impl Frame {
     }
 }
 
+/// So many moments a report names at which a watchdog has reset a chip.
+pub const BITES_TOLD: usize = 4;
+
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct FirmwareUse {
     /// The controller it runs on.
@@ -224,6 +227,12 @@ pub struct FirmwareUse {
     /// Whether it ever started a watchdog of the chip.
     #[serde(default)]
     pub watched: bool,
+    /// How often one has reset the chip because the program did not feed it.
+    #[serde(default)]
+    pub bites: u32,
+    /// When: the first ones, and in the last place the last one.
+    #[serde(default)]
+    pub bitten: [f64; BITES_TOLD],
 }
 
 /// Voltage over time, thinned out so that connecting the points stays within a
@@ -563,6 +572,9 @@ pub struct CostReport {
     pub extras: Vec<CostItem>,
     /// One device, without shipping, customs and taxes.
     pub total_usd: f64,
+    /// Pieces and price of one device where `limits { cost .. from .. }` asks for another number of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged: Option<(u32, f64)>,
     /// Oldest date among the prices used.
     pub as_of: Option<String>,
 }

@@ -98,7 +98,7 @@ pub fn nobody_knows(facts: &Facts, o: &Overload) -> Diag {
         "{} has {value} across it while a spark strikes, and is made for {limit}: whether it survives that nobody has told",
         o.subject
     );
-    Diag::note("R017", text)
+    Diag::note("R020", text)
         .at_opt(facts.d.parts[o.part].origin.as_ref())
         .about(&o.subject)
         .help("a clamp right at the contact takes the spark before it, or several resistors in series, or one that its maker has tested for sparks")
@@ -140,7 +140,7 @@ pub fn unasked(surface: &Surface) -> Option<Diag> {
     let names = &surface.unasked;
     let text = format!("not turned, because no scenario does: {}", names.join(", "));
     let help = "set it in a scenario if the device has to live with it: it is then turned as far as scenarios turn it";
-    (!names.is_empty()).then(|| Diag::note("R015", text).help(help).data(json!({ "stimuli": names })))
+    (!names.is_empty()).then(|| Diag::note("R018", text).help(help).data(json!({ "stimuli": names })))
 }
 
 /// Findings about the work of the device.
@@ -169,7 +169,7 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
         let text = format!("the device works, but 10 s later `{scenario}` still misses by a little: {all}");
         let help = "if the device may have that value the promise is written too tight: give it the room that such an attack takes; \
                     if not, find out what keeps it there, a capacitor that nothing discharges for instance";
-        out.push(Diag::error("R016", text).help(help).data(data));
+        out.push(Diag::error("R019", text).help(help).data(data));
     } else if verdict > a.tolerated() && a.during != During::Nothing {
         let trouble =
             if seen.missed.is_empty() { "it needs a while to work again".to_string() } else { format!("missed {}", list(&seen.missed)) };

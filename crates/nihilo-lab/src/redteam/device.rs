@@ -324,7 +324,8 @@ pub fn serials(d: &Design) -> Vec<Serial> {
     };
     let one = |(part, p): (PartId, &Part)| {
         let port = d.def(part).ports.iter().find(|x| x.interface == Interface::Uart)?;
-        let (_, pin) = port.roles.iter().find(|(role, _)| role == "rx")?;
+        // Some name the roles as the device sees them, others as the terminal does.
+        let (_, pin) = port.roles.iter().find(|(_, pin)| d.def(part).pins[*pin].kind == PinKind::Output)?;
         let value = |name: &str, silent: f64| p.params.get(name).map_or(silent, |q| q.value);
         let net = p.pins[*pin].filter(|net| hears(*net))?;
         Some(Serial { name: p.path.clone(), part, net, baud: value("baud", 115_200.0), volts: value("volts", 3.3) })
@@ -584,5 +585,24 @@ mod tests {
             matches!(&seen[..], [(made, r)] if made == "made" && (3.2..3.25).contains(&r.min) && (3.35..=3.4).contains(&r.max)),
             "{seen:?}"
         );
+    }
+
+    /// Whichever way round the port of a terminal is, it speaks where its output is, never against that of the device.
+    #[test]
+    fn a_terminal_speaks_at_its_output() {
+        for (role, package) in [("tx", "world/serial-node"), ("rx", "world/terminal")] {
+            let mut p = nihilo_lang::Project::detached();
+            let part = if role == "tx" { "SerialNode" } else { "Terminal" };
+            let device = format!(
+                "use {package}\nuse logic/level-shift\ndevice X {{\n net V3 3.3V\n net GND ground\n net SAID\n net HEARD\n \
+                 u: LevelShift\n u.VCC -- V3\n u.GND -- GND\n u.A -- SAID\n u.Y -- HEARD\n \
+                 harness {{ t: {part}; t.TX -- SAID; t.RX -- HEARD; t.GND -- GND }}\n}}\n"
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), device);
+            let c = nihilo_lang::compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let nets: Vec<&str> = serials(&d).iter().map(|s| d.nets[s.net].name.as_str()).collect();
+            assert_eq!(nets, ["SAID"], "{package}");
+        }
     }
 }

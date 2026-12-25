@@ -265,20 +265,20 @@ static bool mqtt_link(const args *a) {
 
 /* The patience for a command, from argument `i` on. False: it is no such number. */
 static bool mqtt_patience(nh_part *p, modem *m, const args *a, int i) {
-    long ms = whole(a, i, 3000, 60000, 15000);
+    long long ms = whole(a, i, 3000, 60000, 15000);
     m->gives_up = nh_now(p) + (ms < 0 ? 0 : ms) * NH_MS;
     return ms >= 0;
 }
 
 static bool mqtt_user(nh_part *p, modem *m, const args *a) {
     mqtt_client *q = &m->mqtt;
-    long scheme = whole(a, 1, 1, 10, -1);
+    long long scheme = whole(a, 1, 1, 10, -1);
     if (q->phase != NO_CLIENT || a->count != 8 || !mqtt_link(a) || scheme < 0 || !is_text(a, 2, 256) ||
         !is_text(a, 3, 64) || !is_text(a, 4, 64) || whole(a, 5, 0, 0, -1) || whole(a, 6, 0, 0, -1) ||
         !is_text(a, 7, 32))
         return false;
     if (scheme != 1) {
-        nh_fault(p, "AT+MQTTUSERCFG with scheme %ld: this model knows MQTT over TCP only, which is 1", scheme);
+        nh_fault(p, "AT+MQTTUSERCFG with scheme %lld: this model knows MQTT over TCP only, which is 1", scheme);
         return false;
     }
     if (!a->text[2][0]) {
@@ -296,8 +296,8 @@ static bool mqtt_user(nh_part *p, modem *m, const args *a) {
 
 static bool mqtt_connection(nh_part *p, modem *m, const args *a) {
     mqtt_client *q = &m->mqtt;
-    long keepalive = whole(a, 1, 0, 7200, -1), keeps = whole(a, 2, 0, 1, -1), quality = whole(a, 5, 0, 2, -1),
-         stays = whole(a, 6, 0, 1, -1);
+    long long keepalive = whole(a, 1, 0, 7200, -1), keeps = whole(a, 2, 0, 1, -1), quality = whole(a, 5, 0, 2, -1),
+              stays = whole(a, 6, 0, 1, -1);
     if (q->phase != KNOWS_USER || a->count != 7 || !mqtt_link(a) || keepalive < 0 || keeps < 0 || !is_text(a, 3, 128) ||
         !is_text(a, 4, 128) || quality < 0 || stays < 0)
         return false;
@@ -316,7 +316,7 @@ static bool mqtt_connection(nh_part *p, modem *m, const args *a) {
 
 static bool mqtt_connect(nh_part *p, modem *m, const args *a) {
     mqtt_client *q = &m->mqtt;
-    long port = whole(a, 2, 1, 65535, -1), again = whole(a, 3, 0, 1, -1);
+    long long port = whole(a, 2, 1, 65535, -1), again = whole(a, 3, 0, 1, -1);
     if (q->phase != KNOWS_USER || !mqtt_link(a) || !is_text(a, 1, 64) || !a->text[1][0] || port < 0 || again < 0 ||
         a->count > 5 || !mqtt_patience(p, m, a, 4) || m->wifi != JOINED)
         return false;
@@ -336,7 +336,7 @@ static bool mqtt_connect(nh_part *p, modem *m, const args *a) {
 /* Topic, quality and patience; `i`: where the quality stands */
 static bool mqtt_topic(nh_part *p, modem *m, const args *a, int i, int patience) {
     mqtt_client *q = &m->mqtt;
-    long quality = whole(a, i, 0, 2, -1);
+    long long quality = whole(a, i, 0, 2, -1);
     if (q->line != TALKS || !mqtt_link(a) || !is_text(a, 1, 128) || !a->text[1][0] || quality < 0 ||
         a->count > patience + 1 || !mqtt_patience(p, m, a, patience))
         return false;
@@ -350,7 +350,7 @@ static bool mqtt_topic(nh_part *p, modem *m, const args *a, int i, int patience)
 }
 
 static bool mqtt_says(nh_part *p, modem *m, const args *a) {
-    long stays = whole(a, 4, 0, 1, -1);
+    long long stays = whole(a, 4, 0, 1, -1);
     if (stays < 0 || a->count < 3 || !a->quoted[2] || !mqtt_topic(p, m, a, 3, 5))
         return false;
     m->mqtt.stays = stays;
@@ -359,11 +359,11 @@ static bool mqtt_says(nh_part *p, modem *m, const args *a) {
 }
 
 static bool mqtt_says_raw(nh_part *p, modem *m, const args *a) {
-    long count = whole(a, 2, 1, 0x7fffffff, -1), stays = whole(a, 4, 0, 1, -1);
+    long long count = whole(a, 2, 1, 0x7fffffff, -1), stays = whole(a, 4, 0, 1, -1);
     if (count < 0 || stays < 0 || !mqtt_topic(p, m, a, 3, 5))
         return false;
     if (count > MQTT_LONGEST) {
-        nh_fault(p, "AT+MQTTPUBRAW of %ld bytes: this model takes %d", count, MQTT_LONGEST);
+        nh_fault(p, "AT+MQTTPUBRAW of %lld bytes: this model takes %d", count, MQTT_LONGEST);
         return false;
     }
     m->mqtt.stays = stays;
