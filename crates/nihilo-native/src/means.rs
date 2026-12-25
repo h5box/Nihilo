@@ -51,6 +51,9 @@ impl Window {
             let mut n = n.clone();
             for s in &mut n.parts {
                 (s.avg_amps, s.second_amps) = (share * s.avg_amps, share * s.second_amps);
+                if let Some(b) = &mut s.beside {
+                    (b.avg_amps, b.second_amps) = (share * b.avg_amps, share * b.second_amps);
+                }
                 (s.avg_watts, s.second_watts) = (share * share * s.avg_watts, share * share * s.second_watts);
             }
             n.pins.iter_mut().for_each(|s| s.clamp_sustained_amps *= share);

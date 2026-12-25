@@ -1,7 +1,7 @@
 //! What runs say about a device: promises it did not keep, faults its parts
 //! report, and loads no datasheet allows.
 
-use crate::circuit::fed_at;
+use crate::circuit::{fed_at, is_clamped};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -126,11 +126,10 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             }
         };
         above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
-        // Below its minimum a protected pin conducts, and the current decides.
-        let protected = pin.kind.is_digital() || pin.kind == PinKind::Analog;
         above("driven current", s.drive_amps, pin.max_amps, Unit::Ampere);
         above("current through the protection", s.clamp_sustained_amps, Some(pin.clamp_max_amps.unwrap_or(CLAMP_AMPS)), Unit::Ampere);
-        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !protected && s.min_volts < low - 1e-3) {
+        // Below its minimum a protected pin conducts, and the current decides.
+        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !is_clamped(pin) && s.min_volts < low - 1e-3) {
             let subject = d.pin_path(s.pin);
             out.push(Overload { part: s.pin.part, subject, what: "voltage", value: s.min_volts, limit: low, unit: Unit::Volt });
         }
@@ -148,7 +147,9 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         // At its own voltage a Zener diode begins to work: heat and current end that, not a few tenths of a volt more.
         let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv > 0.0 && *bv <= 1.1 * volts));
         let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
-        above("voltage", s.peak_volts, rated, Unit::Volt);
+        // Of several transistors, diodes or contacts each has the same limits.
+        let beside = s.beside.unwrap_or_default();
+        above("voltage", s.peak_volts.max(beside.peak_volts), rated, Unit::Volt);
         let bipolar = p.elements.iter().any(|e| matches!(e.kind, ElementKind::Npn | ElementKind::Pnp));
         let steered = if bipolar { "voltage backwards between base and emitter" } else { "voltage between gate and source" };
         above(steered, s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
@@ -156,9 +157,14 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let watts = s.avg_watts.max(s.second_watts);
         match ripple(d, id, n) {
             Some(amps) => above(RIPPLE, amps, r.amps, Unit::Ampere),
-            None => above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere),
+            None => above(
+                "average current",
+                [s.avg_amps, s.second_amps, beside.avg_amps, beside.second_amps].into_iter().fold(0.0, f64::max),
+                r.amps,
+                Unit::Ampere,
+            ),
         }
-        above("peak current", s.peak_amps, r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
+        above("peak current", s.peak_amps.max(beside.peak_amps), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
         let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
         above("heat", watts, r.watts.filter(|_| !cooled), Unit::Watt);
@@ -233,6 +239,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     needs_sink(d, runs, &mut out);
     budget(d, runs, &mut out);
     empties(d, runs, &mut out);
+    misnamed(d, runs, &mut out);
     memory(runs, &mut out);
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
@@ -653,6 +660,53 @@ fn empties(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .about(part.clone())
                 .help(format!("a larger battery, or less current: `nihilo sim {name} --who {net}` tells who takes it"))
                 .data(serde_json::json!({ "scenario": name, "seconds": lasts, "wanted": wanted, "amps": b.amps, "coulombs": b.coulombs })),
+        );
+    }
+}
+
+/// Supplies that never come to the voltage that the source writes on their net, though the harness gives the device what it
+/// is made for. Every rule believes what is written there. One that is off tells nothing, nor one with a ground of its own,
+/// whose voltage against that of the device can be anything.
+fn misnamed(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// What a battery does between full and empty is no other voltage.
+    const APART: f64 = 0.2;
+    let feeders = crate::circuit::feeders(d);
+    let own_ground = |r: &PinRef| {
+        let mut grounds = d.def(r.part).pins.iter().zip(&d.parts[r.part].pins).filter(|(p, _)| p.kind == PinKind::Ground);
+        grounds.find_map(|(_, net)| *net).is_some_and(|net| net != d.ground)
+    };
+    // How far a voltage lies outside of what a net is said to have, as a share of that.
+    let off = |id: NetId, volts: f64| {
+        let net = &d.nets[id];
+        let one = net.volts.filter(|v| *v != 0.0)?;
+        let other = net.class.varies_to_volts.unwrap_or(one);
+        let (low, high) = (one.min(other), one.max(other));
+        Some(((volts - high).max(0.0) - (low - volts).max(0.0)) / one.abs())
+    };
+    let is_off = |id: NetId, volts: f64| off(id, volts).is_some_and(|x| x.abs() > APART);
+    let inlets: Vec<NetId> = (0..d.nets.len()).filter(|id| d.nets[*id].pins.iter().any(|p| feeders.contains(&p.part))).collect();
+    for (id, net) in d.nets.iter().enumerate().filter(|(id, n)| n.kind == NetKind::Power && !inlets.contains(id)) {
+        let Some(nominal) = net.volts.filter(|_| !net.pins.iter().any(own_ground)) else { continue };
+        let fed = |n: &&NodeReport| inlets.iter().all(|i| !is_off(*i, n.nets[*i].final_volts));
+        let on = runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))).filter(|(_, n)| n.nets.len() == d.nets.len() && fed(n));
+        let on: Vec<_> = on.filter(|(_, n)| n.nets[id].final_volts / nominal > 0.5 || n.nets[id].settled_at.is_some()).collect();
+        if on.iter().any(|(_, n)| n.nets[id].settled_at.is_some() || !is_off(id, n.nets[id].final_volts)) {
+            continue;
+        }
+        let Some((r, n)) = on.first() else { continue };
+        let (volts, said) = (n.nets[id].final_volts, format_si(nominal, Unit::Volt));
+        out.push(
+            Diag::error(
+                "S040",
+                format!("{} is written down as {said} and has {} in `{}`", net.name, format_si(volts, Unit::Volt), r.scenario),
+            )
+            .at_opt(net.origin.as_ref())
+            .about(net.name.clone())
+            .help(format!(
+                "`check` holds all parts on it against {said}: repair what makes this voltage, such as the resistors at the feedback of a \
+                     regulator, or write the real one"
+            ))
+            .data(serde_json::json!({ "scenario": r.scenario, "volts": volts, "nominal": nominal })),
         );
     }
 }

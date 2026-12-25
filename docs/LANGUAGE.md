@@ -630,6 +630,15 @@ scenario relay for 3s {
 `judge` in a scenario makes it the one by which `redteam` tells harm (R008). Take a short one in which the device does what can become
 dangerous: every attack plays it from its beginning.
 
+Devices of other pieces (`differs`, tolerances) are played through the other scenarios as well. **What a scenario sets itself stays as it
+says**, for it is about that piece; whatever it does not set takes every value that its package names, also in a scenario in which the world
+outside is already at fault. Then both have to be borne at once. Who does not promise that sets the usual value there, and the
+scenario says for which piece it holds: `set disc.slot 0.5`. A stimulus without `differs` is an event: it is attacked beside the usual
+scenario alone, and of two that set the same thing the later one counts.
+
+Where a cell hangs on a plug, or a connector lies on its net, a supply for 9 V or 12 V fits as well, and `redteam` plugs it in. In a holder that
+has the net for itself only a cell fits: it is put in the wrong way round, where its holder allows that, and no other voltage is tried.
+
 ## When a part breaks
 
 **Safety.** `safety`, at most once in a device, is what has to hold with any one part of it broken:

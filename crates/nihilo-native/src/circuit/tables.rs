@@ -29,6 +29,7 @@ pub fn source(plan: &Plan) -> String {
     t.gates();
     t.meters();
     t.gauges();
+    t.beside();
     t.ties();
     t.watches();
     t.pins();
@@ -195,9 +196,10 @@ impl Tables<'_, '_> {
                 let amps = if enters {
                     p.meter(k, MeterKind::Amps(e.part))
                 } else {
-                    e.counted.and_then(|_| p.meter(k, MeterKind::Through(e.part)))
+                    e.counted.and_then(|_| p.meter(k, MeterKind::Through(e.part))).or_else(|| p.meter(k, MeterKind::Beside(i)))
                 };
-                meters = [number(amps), number(measured(MeterKind::Volts(e.part))), number(p.meter(k, MeterKind::Heat(e.part)))];
+                let volts = measured(MeterKind::Volts(e.part)).or_else(|| p.meter(k, MeterKind::VoltsBeside(i)));
+                meters = [number(amps), number(volts), number(p.meter(k, MeterKind::Heat(e.part)))];
             }
             rows.push(format!(
                 "{{NH_{}, {}, {}, {param}, {card}, {}, {{{}}}, {slot}, {coil}, {}, {}, {}, {}, {}, {}, {}, {}, {}}}",
@@ -247,25 +249,35 @@ impl Tables<'_, '_> {
     fn pairs(&mut self) {
         let p = self.plan;
         let pin = |r| p.pins.iter().position(|q| q.r == r);
-        // Only a current that counts is that of its part.
+        // Only a current that counts is that of its part, or of an element beside the first.
         let idle = |fet: usize| {
             let e = &p.elements[fet];
-            e.counted.and_then(|_| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet)))
+            e.counted.map(|_| ()).or(e.beside.map(|_| ())).and_then(|_| p.meter(e.cluster.expect("a pair is solved"), MeterKind::Idle(fet)))
         };
         let rows = p.pairs.iter().map(|x| {
             format!(
-                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}}}",
+                "{{{}, {{{}}}, {{{}}}, {{{}}}, {}, {{{}}}, {{{}}}, {{{}}}}}",
                 x.bridge,
                 join(&x.fets),
                 join(&x.pins.map(|r| number(pin(r)))),
                 join(&x.resistors.map(number)),
                 number(x.shunt),
                 join(&x.contacts.map(number)),
-                join(&x.fets.map(|fet| number(idle(fet))))
+                join(&x.fets.map(|fet| number(idle(fet)))),
+                join(&x.fets.map(|fet| number(gauge(p, MeterKind::Steep(fet)))))
             )
         });
         let rows: Vec<String> = rows.collect();
         self.table("nh_pair_def", "pairs", &rows);
+    }
+
+    fn beside(&mut self) {
+        let p = self.plan;
+        let volts = |i: usize| p.meters.iter().position(|m| m.kind == MeterKind::VoltsBeside(i));
+        let others = p.elements.iter().enumerate().filter(|(_, e)| e.beside.is_some());
+        let rows: Vec<String> =
+            others.map(|(i, e)| format!("{{{}, {}, {}}}", e.part, number(gauge(p, MeterKind::Steep(i))), number(volts(i)))).collect();
+        self.table("nh_beside_def", "besides", &rows);
     }
 
     fn stacks(&mut self) {
@@ -292,6 +304,7 @@ impl Tables<'_, '_> {
         for m in &p.meters {
             let (kind, part) = match m.kind {
                 MeterKind::Through(part) => ("THROUGH", part),
+                MeterKind::Beside(element) => ("THROUGH", p.elements[element].part),
                 MeterKind::Amps(part) => ("AMPS", part),
                 MeterKind::Heat(part) => ("HEAT", part),
                 MeterKind::Idle(element) => ("IDLE", p.elements[element].part),
@@ -300,6 +313,7 @@ impl Tables<'_, '_> {
                 MeterKind::Source => ("SOURCE", 0),
                 MeterKind::Power => ("POWER", 0),
                 MeterKind::Volts(part) => ("VOLTS", part),
+                MeterKind::VoltsBeside(element) => ("VOLTS", p.elements[element].part),
                 MeterKind::Gate(element) => ("GATE", p.elements[element].part),
                 MeterKind::Draw(_) => ("DRAW", 0),
             };
@@ -592,7 +606,7 @@ impl Tables<'_, '_> {
                 self.first.store[k + 1] - self.first.store[k],
                 c.meters.start,
                 c.meters.len(),
-                count(|kind| matches!(kind, MeterKind::Through(_))),
+                count(|kind| matches!(kind, MeterKind::Through(_) | MeterKind::Beside(_))),
                 count(MeterKind::is_current),
                 count(MeterKind::is_gentle),
                 count(MeterKind::is_summed),
@@ -647,6 +661,7 @@ impl Tables<'_, '_> {
             ("regulators", self.first.regulators),
             ("legs", self.first.legs),
             ("pairs", p.pairs.len()),
+            ("besides", p.others()),
             ("stacks", p.stacks.len()),
             ("gates", p.gates.len()),
             ("motors", self.first.motors),
@@ -658,6 +673,7 @@ impl Tables<'_, '_> {
             ("cluster", "clusters"),
             ("element", "elements"),
             ("pair", "pairs"),
+            ("beside", "besides"),
             ("stack", "stacks"),
             ("gate", "gates"),
             ("gate_items", "gate_items"),
@@ -702,7 +718,11 @@ impl Tables<'_, '_> {
 fn gauge(plan: &Plan, kind: MeterKind) -> Option<usize> {
     let parts = plan.design.parts.len();
     match kind {
-        MeterKind::Steep(element) => plan.elements[element].counted.map(|_| 2 * plan.elements[element].part),
+        MeterKind::Steep(element) | MeterKind::Beside(element) => {
+            let e = &plan.elements[element];
+            let own = |n: usize| 2 * parts + 1 + plan.pins.len() + n;
+            e.counted.map(|_| 2 * e.part).or_else(|| e.beside.map(own))
+        }
         MeterKind::Through(part) | MeterKind::Amps(part) => Some(2 * part),
         MeterKind::Heat(part) => Some(2 * part + 1),
         MeterKind::Source => Some(2 * parts),
@@ -711,7 +731,7 @@ fn gauge(plan: &Plan, kind: MeterKind) -> Option<usize> {
     }
 }
 fn gauge_count(plan: &Plan) -> usize {
-    2 * plan.design.parts.len() + 1 + plan.pins.len()
+    2 * plan.design.parts.len() + 1 + plan.pins.len() + plan.others()
 }
 
 /// An index, -1 for none.

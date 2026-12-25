@@ -42,12 +42,12 @@ No factory has made a board from these files. The ten most important things, and
   fast it turns off.
 - **Fuses** never blow and never trip: too much current is reported as for any other part (S003). Whether one acts before a wire burns nobody
   computes.
-- **Limits that no run judges**: the volts of a pin that its package calls `passive` (24 V pass at the gate of an FS8205A for 10 V), those below
-  ground at a pin that bears less than -1 V (-24 V pass at an INA240 for -6 V), the current of a supply pin (33 mA pass at V3 of a CH343P for 10 mA),
-  the volts and amps of all but the first element of a part (the N-channel half of an AO4606), and more than the 40 V of a B5819W or an MMBT3906, at
-  which their models break down. Write the volts at each net: those `check` compares (C004).
-- **The volts in a source are believed.** Nothing holds `net V3V3 3.3V` against what the net has: at 4.3 V `check` and `sim` pass as long as no part
-  on it complains. Promise it with `expect volts`.
+- **Limits that no run judges**: the `max` of a supply input, of a ground pin and of an analog pin (`max 1.6A` at VDD of a MAX98357A), and more than the
+  40 V of a B5819W or an MMBT3906, at which their models break down. Write the volts at each net: those `check` compares (C004). What leaves a
+  supply that a chip makes for others (P012) is what the parts on it are known to take: not what the chip itself draws from it, nor a second
+  current that a model takes.
+- **The volts in a source are believed** by `check`. A run holds `net V3V3 3.3V` against what the net has at its end, and tells if it is more than a
+  fifth away in every run (S040). For less, promise it with `expect volts`.
 - **A lithium cell in the frost.** `check` sees whether a thermistor is there (C070), not whether it stops the charger, and no simulation says that a
   cell is charged below 0 °C.
 - **Ripple.** Without `--exact` a converter and the bridge of a motor are the mean of their pulses, also in `fab`, `redteam` and `evolve`: without

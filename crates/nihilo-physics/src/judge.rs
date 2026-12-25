@@ -523,6 +523,8 @@ fn busy_via(d: &Design, r: &RailDrop) -> Option<Diag> {
 
 fn loaded_contact(d: &Design, c: &ContactLoad) -> Option<Diag> {
     let path = d.pin_path(c.pin);
+    let feeds = d.def(c.pin.part).pins[c.pin.pin].kind == PinKind::PowerOut;
+    let made = if feeds { "it may give" } else { "its contact is made for" };
     let [amps, second, max] = [c.amps, c.second_amps, c.max_amps].map(|a| format_si(a, Unit::Ampere));
     // For a time that is not stated a contact may bear more, but that is a limit, too.
     let peak = d.def(c.pin.part).ratings.peak_amps.filter(|p| c.second_amps > *p);
@@ -530,11 +532,12 @@ fn loaded_contact(d: &Design, c: &ContactLoad) -> Option<Diag> {
         Some(peak) => {
             format!("{path} carries {second} in its worst second, {} at most even for a short time", format_si(peak, Unit::Ampere))
         }
-        None if c.amps > c.max_amps => format!("{path} carries {amps}, its contact is made for {max}"),
-        None => format!("{path} carries {second} in its worst second, its contact is made for {max} for good"),
+        None if c.amps > c.max_amps => format!("{path} carries {amps}, {made} {max}"),
+        None => format!("{path} carries {second} in its worst second, {made} {max} for good"),
     })?;
     let help = match c.assumed {
         true => "it is not said which contact the cable goes to, so this is an assumption: name it in `harness`, `lamp.PLUS -- out.P1`",
+        false if feeds => "feed what hangs on it from a regulator of its own",
         false => "take a connector with larger contacts, or share the current among several",
     };
     let numbers = json!({ "amps": c.amps, "second_amps": c.second_amps, "max_amps": c.max_amps });

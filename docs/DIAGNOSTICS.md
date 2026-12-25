@@ -1631,6 +1631,15 @@ than 10 uV writes that, and the message is gone. Asked
 of parts that hear and answer on digital pins, and not of a pin that the part feeds itself: an amplifier or the output of a
 converter from numbers to volts reads back what it does, and nobody computes with that. S025 tells when `resolution` is there and the simulation cannot keep up with it.
 
+### S040 - A supply has another voltage than the one written down
+
+`net V3V3 3.3V` stands in the source, and in every run in which the harness feeds the device what it is made for this net ends more
+than a fifth away from it and never stayed within 5 % of it for 1 ms. All rules of `check` believe what is written, so what they said of the
+parts on this net holds for a voltage that it does not have. Usually the two resistors at the feedback of a regulator do not fit; or the
+net was given another voltage later, and its line was forgotten. Repair the one or write the other. A net that varies, `8V..30V`, is held
+against both its ends. Not looked at: a net that stays below half of its voltage in all runs, which may be switched off; one that a
+source of the harness feeds directly, see C003; and one that supplies a part with a ground of its own.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board
@@ -2185,7 +2194,8 @@ insulation that protects people: other standards ask for ten times as much there
 
 ### P012 - A contact carries more than it is made for
 
-What the runs send through a pin of a connector, against its `max`; `sim` says it as well as `fab`. An error if it is more over a
+What the runs send through a pin of a connector, or out of a supply that a chip makes for others, such as the 3.3 V of a USB bridge,
+against its `max`; `sim` says it as well as `fab`. An error if it is more over a
 whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
 more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
 worse contact and hotter still. Take a larger connector, or share the current among several contacts.
