@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 #[test]
 fn templates_start_clean() {
     let dir = Dir::new("templates");
-    for from in ["blank", "sentinel", "lever"] {
+    for from in ["blank", "wifi", "sentinel", "lever"] {
         let made = nihilo(&dir.0, &["init", from, "--from", from]);
         assert_eq!(made["ok"], true, "{made:#}");
         let project = dir.0.join(from);
@@ -66,6 +66,19 @@ fn every_example_passes_its_check() {
     };
     let bad: Vec<String> = found.iter().filter_map(bad).collect();
     assert!(bad.is_empty(), "{}", bad.join("\n"));
+}
+
+/// Whoever starts from one starts from a device that keeps its promises, under whatever name.
+#[test]
+fn templates_keep_their_promises() {
+    let dir = Dir::new("promises");
+    for from in ["blank", "wifi"] {
+        assert_eq!(nihilo(&dir.0, &["init", "my-own", "--name", "my own", "--from", from])["ok"], true, "{from}");
+        let ran = nihilo(&dir.0.join("my-own"), &["sim"]);
+        assert_eq!(ran["ok"], true, "{from}: {ran:#}");
+        assert!(ran["result"]["runs"].as_array().is_some_and(|r| !r.is_empty()), "{from}: {ran:#}");
+        std::fs::remove_dir_all(dir.0.join("my-own")).unwrap();
+    }
 }
 
 #[test]
@@ -232,6 +245,10 @@ fn the_sample_takes_another_name() {
     assert_eq!((found["ok"].as_bool(), found["result"]["device"].as_str()), (Some(true), Some("weather")), "{found:#}");
     let text = std::fs::read_to_string(project.join("hw/main.nhl")).unwrap();
     assert!(text.contains("device Weather {") && text.contains("expect term \"weather 0.1.0\""), "{text}");
+    nihilo(&dir.0, &["init", "porch", "--from", "wifi"]);
+    let text = std::fs::read_to_string(dir.0.join("porch/hw/main.nhl")).unwrap();
+    assert!(text.contains("device Porch {"), "{text}");
+    assert!(std::fs::read_to_string(dir.0.join("porch/nihilo.toml")).unwrap().contains("name = \"porch\""));
 }
 
 #[test]
