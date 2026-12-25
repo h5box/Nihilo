@@ -28,6 +28,10 @@ pub struct Beside {
     pub jig: bool,
     /// They lie in `mechanics/solids/`.
     pub solids: Vec<OwnSolid>,
+    /// The test of finished boards is still worked out, and `test/` is not there.
+    pub untested: bool,
+    /// What the test does not find, the most of it first, and what a person can do about it.
+    pub unfound: Vec<String>,
 }
 
 /// `order.md`: what to upload, what to choose, what to look at before paying.
@@ -593,12 +597,22 @@ impl<'a> Sheet<'a> {
             _ => "Load the programs from `firmware/`, each into its own chip, and test",
         };
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
-        todo.push(format!(
-            "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \
-             any board.{}",
-            if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
-        ));
+        todo.push(match self.beside.untested {
+            true => format!(
+                "{load} every board{before}. How is not worked out yet: the boards can be ordered meanwhile, and `nihilo fab`, run to its end, \
+                 puts the test into `test/` and tells here how it is used."
+            ),
+            false => format!(
+                "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, \
+                 without any board.{}",
+                if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
+            ),
+        });
         p.list(todo);
+        if !self.beside.unfound.is_empty() {
+            p.say("**A board that passes the test can still have a mistake.** Of those that the test does not find these are the most. Look for them with a magnifier:");
+            p.list(self.beside.unfound.iter().cloned());
+        }
     }
 
     /// Real parts that the assembler does not fit, and why.

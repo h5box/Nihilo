@@ -1395,6 +1395,11 @@ does not throw away what it has not made.
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
 still holds an earlier one.
 
+`nihilo fab` writes the package as soon as the board has passed everything, and adds the test of
+finished boards when it is worked out, which can take longer than all the rest. Whoever interrupts it
+meanwhile has a package without `test/`: the board can be ordered, and the same command goes on
+where it was. `nihilo deploy` warns of it.
+
 ### M001 - The enclosure cannot be made as described
 
 The message names the place, the help says what to change and by how much. The reasons:
@@ -2267,7 +2272,10 @@ reads the question before listening.
 The jig does to the device what no scenario does: it feeds the supplies directly, holds the
 chip empty until it writes it, and measures. The simulated good board does not get through
 that. Most often a supply rises too slowly behind the current limit, or the chip holds its
-programming pin. The message names the step and what was read there. No plan is written,
+programming pin. The message names the step and what was read there; for a supply also the limit and
+the part that takes most of the current. The jig gives 3 A at most. It gives twice of what a good board takes in the state in
+which it takes most: a stimulus of a part on the board with `bench MIN..MAX`, such as how full its cell is,
+is tried at both ends. `fab` looks for this before the attacks. No plan is written,
 because without power or firmware nothing is tested. Any other step that a good board fails is
 left out, see Q005.
 

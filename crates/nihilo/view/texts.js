@@ -20,6 +20,8 @@ const TEXTS = {
     // Verdict
     ready: "Ready to be ordered",
     ready_why: "Exactly this version of the design has passed every check. What no calculation can promise is listed at the end.",
+    board_ready: "The board is ready to be ordered",
+    board_ready_why: "Exactly this version of the design has passed every check. Only the test at the factory is still being worked out.",
     not_ready: "Not ready to be ordered",
     not_ready_why: "Something is missing or wrong. It has to be settled before money is spent.",
     draft: "Draft: not ready to be ordered",
@@ -435,6 +437,7 @@ const TEXTS = {
     gaps_intro: "This is what no calculation here can promise. Read it before you decide.",
     gap_stage: "Not worked out: {stage}",
     gap_stage_do: "The full verification does this; nothing can be ordered without it.",
+    gap_later_do: "The board does not depend on it and can be ordered. It was still being worked out when this page was written; `nihilo fab` adds it.",
     gap_situations: "Situations nobody described",
     gap_situations_do: "The device was tried in the {n} situations above, and in the attacks. In any other situation nobody knows what it does.",
     gap_situations_do_1: "The device was tried in the one situation above, and in the attacks. In any other situation nobody knows what it does.",
@@ -493,6 +496,8 @@ const TEXTS = {
 
     ready: "可以下单",
     ready_why: "这一版设计通过了全部检查。任何计算都无法保证的事情，列在最后一节。",
+    board_ready: "电路板可以下单",
+    board_ready_why: "这一版设计通过了全部检查，只有工厂测试还在计算。",
     not_ready: "还不能下单",
     not_ready_why: "有内容缺失或有错误，花钱之前必须先解决。",
     draft: "草稿：还不能下单",
@@ -886,6 +891,7 @@ const TEXTS = {
     gaps_intro: "以下是这里的任何计算都无法保证的事情。做决定之前请先读一遍。",
     gap_stage: "尚未得出：{stage}",
     gap_stage_do: "完整验证会完成这一步；没有它就不能下单。",
+    gap_later_do: "电路板与它无关，可以先下单。写这一页时它还没有算完；`nihilo fab` 会把它补上。",
     gap_situations: "没有人描述过的情境",
     gap_situations_do: "设备只在上述 {n} 个情境和各种攻击中试过。在其他情境中它会怎样，没有人知道。",
     gap_situations_only: "设备只在上述 {n} 个情境中试过。在其他情境中它会怎样，没有人知道。",

@@ -230,6 +230,11 @@ fn five_of_the_example() {
     assert!(with.flat("What you buy and solder yourself").contains("M2.5 x 10 mm"));
     assert!(!with.flat("What nobody has verified").contains("length of the screws"));
     assert!(with.text.contains("`test/jig.md`") && !s.text.contains("jig.md"));
+    let early = order_sheet_with(d, l, 5, &Beside { untested: true, ..Beside::default() });
+    assert!(s.text.contains("test/test.py") && !early.contains("test/test.py") && early.contains("not worked out yet"), "{early}");
+    let unfound = vec!["Leads that are not soldered: 12 possible mistakes. Look at U1.".into()];
+    let told = Read::new(order_sheet_with(d, l, 5, &Beside { unfound, ..Beside::default() }));
+    assert!(told.flat("When the boards arrive").contains("12 possible mistakes") && !s.text.contains("can still have a mistake"));
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
     let solid = |name: &str, count, bought: bool| OwnSolid {
@@ -253,7 +258,7 @@ fn five_of_the_example() {
 fn screws_have_a_length() {
     let (d, l) = sentinel_board();
     let list = |screw_mm: Option<f64>| {
-        let files = nihilo_fab::factory_files_with(d, l, &Beside { screw_mm, jig: false, ..Beside::default() });
+        let files = nihilo_fab::factory_files_with(d, l, &Beside { screw_mm, ..Beside::default() });
         String::from_utf8(files.into_iter().find(|(name, _)| name == "purchase.csv").unwrap().1).unwrap()
     };
     let known = list(Some(12.0));

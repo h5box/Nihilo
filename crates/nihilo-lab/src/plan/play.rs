@@ -533,7 +533,7 @@ mod tests {
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let wires = Wires { nets: Vec::new(), feeds: vec![(net("VBUS"), 5.0)], limit: 1.0, serial, usb: None, program, first: Vec::new() };
-        candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap()
+        candidates(&d, &good, &wires, &f, None, 0.0, &mut Vec::new()).unwrap()
     }
 
     /// No instrument tells whether a display shows anything, and a device rarely knows it. Its
@@ -583,7 +583,7 @@ mod tests {
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
         let wires = Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, usb: None, program, first: Vec::new() };
-        let all = candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap();
+        let all = candidates(&d, &good, &wires, &f, None, 0.0, &mut Vec::new()).unwrap();
         let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
             TestAction::Operator { prompt, .. } => prompt.as_str(),
             other => panic!("{other:?}"),

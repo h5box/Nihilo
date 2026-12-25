@@ -249,6 +249,12 @@ pub fn planned(s: &Sound, image: &Image, l: &Layout, f: &[Firmware], w: &mut Wat
     Ok(plan)
 }
 
+/// Whether the test of these boards was planned before, and what it finds.
+pub fn tested_before(s: &Sound, image: &Image, l: &Layout, f: &[Firmware]) -> bool {
+    let plan = Kept::new(&s.project, "plan").get::<(TestPlan, Vec<Option<PartId>>)>(&tested(s, image, l, f, &TestPlan::default()));
+    plan.is_some_and(|(plan, _)| Kept::new(&s.project, "coverage").get::<Coverage>(&tested(s, image, l, f, &plan)).is_some())
+}
+
 /// What a test finds of all that can be wrong with a board, unless that is known.
 pub fn covered(s: &Sound, image: &Image, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags> {
     let store = Kept::new(&s.project, "coverage");

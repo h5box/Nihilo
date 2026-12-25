@@ -170,12 +170,14 @@ impl View {
             return machine::run(&m, ctx);
         }
         let project = ctx.project()?;
-        if let Some(page) = packaged(&project)? {
+        if let Some((page, whole)) = packaged(&project)? {
             write(&project, &page)?;
-            let text = "build/view.html shows the package in build/fab\n".to_string();
+            let lacks = if whole { "\n".into() } else { format!(", {}\n", crate::fab::NO_TEST) };
+            let missing: &[&str] = if whole { &[] } else { &data::OF_THE_TEST };
+            let text = format!("build/view.html shows the package in build/fab{lacks}");
             return Ok(Outcome {
                 text,
-                result: json!({ "page": "build/view.html", "package": true, "missing": [] }),
+                result: json!({ "page": "build/view.html", "package": true, "missing": missing }),
                 ..Outcome::default()
             });
         }
@@ -194,15 +196,15 @@ impl View {
     }
 }
 
-/// The page of a complete package that was made from the present source.
-fn packaged(p: &Project) -> Result<Option<Vec<u8>>, Diags> {
+/// The page of a package that was made from the present source, and whether nothing is missing in it.
+fn packaged(p: &Project) -> Result<Option<(Vec<u8>, bool)>, Diags> {
     let dir = p.build_dir().join(DIR);
     let read = |name: &str| std::fs::read(dir.join(name)).ok();
     let Some(m) = read(MANIFEST).and_then(|b| serde_json::from_slice::<Manifest>(&b).ok()) else { return Ok(None) };
     if m.source != source_state(p)? || !m.files.iter().any(|f| f.path == IN_PACKAGE) || damaged(&dir, &m).has_errors() {
         return Ok(None);
     }
-    Ok(read(IN_PACKAGE))
+    Ok(read(IN_PACKAGE).map(|page| (page, m.lacks.is_none())))
 }
 
 fn nothing(d: &Design) -> Scene<'_> {
@@ -295,7 +297,7 @@ mod tests {
         make(&[("order.md", b"1. wait")]);
         assert_eq!(page(), None, "the package has no page");
         make(&[(IN_PACKAGE, b"<p>"), ("order.md", b"1. wait")]);
-        assert_eq!(page().unwrap(), b"<p>");
+        assert_eq!(page().unwrap(), (b"<p>".to_vec(), true));
 
         let order = p.build_dir().join(DIR).join("order.md");
         std::fs::write(&order, "2. go").unwrap();

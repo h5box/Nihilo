@@ -427,6 +427,8 @@ impl<'a> Bench<'a> {
                 self.s.stimulus(None, t, "connected", 1.0, 0.0)?;
             }
         }
+        // Of a board that does not come up nobody has to look longer to know who takes the current.
+        self.s.reset_stats()?;
         let start = self.s.now();
         let mut dt = 10e-6;
         let mut ohms = f64::INFINITY;
@@ -444,8 +446,18 @@ impl<'a> Bench<'a> {
             self.go(dt)?;
             dt = (dt * 1.1).min(1e-3);
         }
-        let reached = self.s.volts(0, net)?;
-        Ok(Reading::Refused(format!("only {} after {}", volts_text(reached), seconds_text(station::RISE))))
+        let reached = volts_text(self.s.volts(0, net)?);
+        let taker = self.taker(net)?.map_or(String::new(), |who| format!(", most of which `{who}` takes"));
+        let given = format_si(limit, Unit::Ampere);
+        Ok(Reading::Refused(format!("only {reached} after {}: the supply gives {given} at most{taker}", seconds_text(station::RISE))))
+    }
+
+    /// The part on this net through which most of the current of this step went, if it is one of the design.
+    fn taker(&mut self, net: NetId) -> Result<Option<String>, Diag> {
+        let amps = self.report()?.parts;
+        let on_it = (0..self.board.parts.len()).filter(|p| self.board.parts[*p].pins.contains(&Some(net)));
+        let most = on_it.max_by(|a, b| amps[*a].avg_amps.abs().total_cmp(&amps[*b].avg_amps.abs()));
+        Ok(most.filter(|p| self.board.def(*p).on_board() && amps[*p].avg_amps != 0.0).map(|p| self.board.parts[p].path.clone()))
     }
 
     /// The tool can talk to the chip if the chip has power and if its pin, or each of the two
