@@ -664,10 +664,7 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             // The defaults are fractions of the supply.
             None => {
                 let fixed = |t: Option<Threshold>| t.is_some_and(|t| t.ratio == 0.0);
-                // A flag that only pulls down has no levels, unless something is read there.
-                let read = def.ports.iter().any(|x| x.roles.iter().any(|(_, pin)| *pin == i));
-                let only_pulls = p.kind == PinKind::OpenDrain && p.vih.is_none() && p.vil.is_none() && !read;
-                if p.kind.has_input() && !only_pulls && !(fixed(p.vih) && fixed(p.vil)) {
+                if def.listens(i) && !(fixed(p.vih) && fixed(p.vil)) {
                     complain("E022", format!("pin {} needs a `supply`, or `vih` and `vil` in volts", p.name), None);
                 }
             }

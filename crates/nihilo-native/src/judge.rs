@@ -1047,7 +1047,8 @@ fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
         }
     }
     let powers = |net: NetId, part: PartId| d.pins_on(net).any(|(r, def)| r.part == part && def.kind == PinKind::PowerIn);
-    worst.retain(|pin, _| !d.parts[pin.part].pins[pin.pin].is_some_and(|net| powers(net, pin.part)));
+    let looks = |pin: &PinRef| d.def(pin.part).listens(pin.pin);
+    worst.retain(|pin, _| looks(pin) && !d.parts[pin.part].pins[pin.pin].is_some_and(|net| powers(net, pin.part)));
     for (pin, (count, r)) in worst.into_iter().filter(|(_, (count, _))| *count > 0) {
         let path = d.pin_path(pin);
         let text = format!("{path} left the guaranteed level {count} times in `{}` without switching", r.scenario);
@@ -1332,6 +1333,24 @@ mod tests {
         r.nodes[0].firmware[0].ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
+    }
+
+    /// A flag that only pulls down looks at nothing, so a slow supply behind its resistor is no doubt of its own.
+    #[test]
+    fn a_flag_that_only_pulls_down() {
+        let mut d = sample();
+        let id = d.part_by_path("env").unwrap();
+        let mut r = quiet(&d, "boot", 1);
+        pin(&d, &mut r, "env.SDA").doubtful = 3;
+        let def = d.parts[id].def;
+        d.defs[def].ports.clear();
+        for reads in [true, false] {
+            let sda = d.defs[def].pins.iter_mut().find(|p| p.name == "SDA").unwrap();
+            let level = |ratio| reads.then_some(Threshold { ratio, offset: 0.0 });
+            (sda.kind, sda.vih, sda.vil) = (PinKind::OpenDrain, level(0.7), level(0.3));
+            let told: &[&str] = if reads { &["S006 env.SDA"] } else { &[] };
+            assert_eq!(codes(&d, std::slice::from_ref(&r)), told);
+        }
     }
 
     /// Of its address pin, tied to its own supply, the sensor says nothing when both fall.
