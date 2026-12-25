@@ -263,6 +263,8 @@ device Arm6Hub {
     // Before the switch, so that the hub can tell why it stopped.
     // 22 ohm: whoever plugs the cable in fills these capacitors at once, and that would be 70 A.
     VIN -- din: Schottky(2A, 100V) -- FEED -- rin: PlugResistor -- LOGIC
+    // What `din` lets back when the plug is turned round: the converter bears no more than 0.3 V of it.
+    GND -- dback: Schottky(2A, 100V) -- LOGIC
     // The coil has to bear what the converter's own limit lets through in a short, 3.8 A at least, not the 0.3 A of the hub.
     buck5: Buck(upper: 47k, more: 10k, coil: 10uH, coil_amps: 3.5A, diode_amps: 2A)
     buck5.vin -- LOGIC
@@ -330,12 +332,17 @@ device Arm6Hub {
     net LINE
     net SERVO
     mcu.half(servos).data -- LINE
-    V3V3 -- rpull: Res(1k) -- LINE
+    V3V3 -- rpull: Res(2.2k) -- LINE
     qbus: Bss138
-    V5 -- rgate: Res(10k) -- qbus.G
-    qbus.S -- LINE
+    // At 3.3 V: with 5 V it would let more through than the pin takes, and what the pin lets into its supply would lift the
+    // gate further. The capacitor stands beside it, for a spark would lift it, too.
+    V3V3 -- qbus.G
+    qbus.G -- cgate: Cap(100nF, volts: 50V) -- GND
+    // 12 V on the wire while the pin holds it low: the resistor closes the transistor at some 15 mA, and the pin may take
+    // 20 mA. A servo sees 0.3 V for low and takes up to 0.45 V.
+    qbus.S -- rline: Res(100) -- LINE
     qbus.D -- SERVO
-    V3V3 -- rrest: Res(1k) -- SERVO
+    V3V3 -- rrest: Res(2.2k) -- SERVO
     SERVO -- dbus: Esd5z12 -- GND
     // Datasheet of the socket: the signal is at the bevelled corner, contact 1.
     j4: Spox3
@@ -451,9 +458,11 @@ scenario wakes for 800ms {
     expect volts V3V3 3.2V..3.4V from 50ms
     // Nothing gets a supply before the button has been pressed and let go.
     expect volts V24 ..1V to 80ms
-    expect volts V24 23V..24.6V from 180ms
-    expect volts VSERVO 11.3V..12.3V from 180ms
+    expect volts V24 23V..24.6V from 480ms
+    expect volts VSERVO 11.3V..12.3V from 480ms
     expect volts STOP 4V..4.4V from 90ms
+    // Whoever begins forgets what was before: after a short nothing else brings the supply back.
+    at 400ms send pc "clear\n"
     at 500ms send pc "where\n"
     expect pc "ok off ? ? ? 0.0 0.0 0.0" by 600ms
     // No joint knows its place after power-up.
