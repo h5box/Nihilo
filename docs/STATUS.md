@@ -747,7 +747,8 @@ retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as
 timer, comparators as its ETR or to clear OCxREF, bursts of a
 timer's DMA. Random numbers and UCPD are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
-that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
+that touches them is told so. Of several blocks that are missing altogether it is told the first one that it touches; the
+models of the STM32F405, the ESP32-C3, the RP2354A and the CH32V003 tell only the first of all things that they lack. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
 apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves

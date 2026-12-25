@@ -1,5 +1,5 @@
 //! What an STM32G4 and an STM32F405 with a motor does when its crystal breaks, and when an NMI comes that nobody expects:
-//! it switches the bridge off and starts anew.
+//! it switches the bridge off and starts anew. And whether a program hears of everything that the model of its chip lacks.
 
 mod cpu;
 
@@ -71,4 +71,31 @@ fn starts_anew(name: &str, hardware: &str) {
                     expect volts V 1.3V..2V from 50ms\n}\n";
     let (wrong, said) = run(name, &format!("{device}{scenario}"), &format!("#define BY_HAND\n{}", read("main.c")));
     assert!(wrong.is_empty(), "{wrong:#?}\n{said}");
+}
+
+/// Not of the first thing alone.
+#[test]
+fn a_program_hears_of_all_that_is_not_modelled() {
+    let hardware = read("main.nhl");
+    let device = hardware.split("scenario").next().unwrap();
+    // FDCAN1 in restricted operation, and USART3 for smart cards
+    let program = "#include \"say.h\"\n
+        static volatile uint32_t *at(uint32_t address) {
+            return (volatile uint32_t *)address;
+        }
+        int main(void) {
+            say_begin();
+            *at(0x40021058u) |= 1u << 25 | 1u << 18;
+            (void)*at(0x40021058u);
+            *at(0x40006418u) = 3;
+            *at(0x40006418u) = 7;
+            *at(0x40006418u) = 7;
+            *at(0x40004810u) = 1;
+            say(\"done\\n\");
+            rest();
+        }\n";
+    let (wrong, said) = run("refusals", &format!("{device}scenario two for 20ms {{\n    at 0s set supply.volts 3.3V\n}}\n"), program);
+    let told: Vec<_> = said.lines().filter(|l| l.ends_with("is not modelled")).collect();
+    assert_eq!(told.len(), 2, "{wrong:#?}\n{said}");
+    assert!(told[0].contains("restricted operation") && told[1].contains("USART_GTPR"), "{said}");
 }

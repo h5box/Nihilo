@@ -47,10 +47,6 @@
 #include "soc/comms.c"
 /* clang-format on */
 
-static void refuse(nh_part *p, const char *what) {
-    nh_fault(p, "%s is not modelled", what);
-}
-
 static void no_register(nh_part *p, const char *unit, uint32_t reg) {
     nh_core_steady(p, 0);
     nh_fault(p, "%s has no such register at offset 0x%02x", unit, (unsigned)reg);
@@ -190,7 +186,7 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
     if (block_on(c, n) && b->kind->read)
         return n;
     if (!b->kind->read)
-        refuse(p, b->name);
+        nh_fault(p, "%s is not modelled", b->name);
     else if (!(c->rcc.on[b->bus] & BIT(b->bit)))
         nh_fault(p, "%s is used while its clock is off (" CITE("7.2.17", "5.2.17") ")", b->name);
     else

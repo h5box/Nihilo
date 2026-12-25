@@ -442,7 +442,8 @@ static void core_nmi(nh_part *p, chip *c);
 /* The same for one of several, `who` from 0 to 31, whose lines meet in one interrupt */
 static void irq_share(nh_part *p, chip *c, int irq, int who, bool on);
 static void stays(nh_part *p, const chip *c, uint64_t change); /* see soc.c */
-static void refuse(nh_part *p, const char *what);              /* "... is not modelled" */
+/* The runtime tells each wording once for a part, so each of these is one of its own. */
+#define refuse(p, what) nh_fault(p, what " is not modelled")
 static void no_register(nh_part *p, const char *unit, uint32_t reg);
 static uint32_t merged(uint32_t word, uint32_t value, uint32_t at, int bytes);
 static uint32_t lanes(int bytes);
