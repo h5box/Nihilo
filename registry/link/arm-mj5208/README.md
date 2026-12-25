@@ -39,7 +39,7 @@ machine Arm {
     body Arm
 
     link base { body Base; mass 1759g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.63e-07kgm2 -9.58e-06kgm2 } // Base
-    link turret { body Shoulder; mass 1891g; centre 0.9mm 0mm 67.7mm; inertia 0.00329kgm2 0.00335kgm2 0.00312kgm2 0kgm2 -0.000115kgm2 0kgm2 } // Shoulder
+    link turret { body Shoulder; mass 1885g; centre 0.9mm 0mm 67.6mm; inertia 0.00326kgm2 0.00334kgm2 0.0031kgm2 0kgm2 -0.000118kgm2 0kgm2 } // Shoulder
     link upper { body Upper; mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 } // Upper
     link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 } // Fore
     link nod { body Nod; mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 } // Nod
@@ -55,9 +55,11 @@ machine Arm {
 }
 ```
 
-Stretched out level and empty it asks 2.9 Nm of the shoulder and 0.4 Nm of the elbow; the motor can give 3.7 Nm for
-long and 8 Nm for a short while.
+Stretched out level and empty it asks 2.9 Nm of the shoulder and 0.4 Nm of the elbow; with 10 A in its motor, for long,
+a drive gives 3.0 Nm, and 6.1 Nm for a short while with 20 A, if its gear loses 22 % as `examples/arm6` takes it.
 
-The ranges are those in which nothing of the arm meets itself. With the wrist straight or nodding outwards the elbow
+The drive turns its output the other way round than its motor, 15 to 1: `drive .. ratio -15`, and the firmware has to know it, too.
+
+The ranges are those in which nothing of the arm meets itself; the shoulder passes the side plates of its stand with 1.4 mm of air at 66 to 80 degrees. With the wrist straight or nodding outwards the elbow
 bends by 150 degrees to either side. Cables have no way through the axes: they go around outside, and what they allow
 is not in these ranges.

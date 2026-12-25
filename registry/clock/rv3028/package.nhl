@@ -17,10 +17,11 @@ part Rv3028 {
     // These two also work from VBACKUP. The limit is 0.3 V above the supply, and there is no diode to it: this is
     // the limit at 5.5 V, the highest supply, for any.
     cell awake { supply VDD; vih 0.8; vil 0.2; absolute -0.3V..5.8V; capacitance 7pF; leakage 0.5uA }
+    cell says { supply VDD; absolute -0.3V..5.8V; capacitance 7pF; leakage 0.5uA }
     // 0.3 V at 1 mA.
     pin 1 CLKOUT output supply VDD over-supply 0.3V absolute -0.3V.. drive 300ohm max 1mA
     // 0.4 V at 3 mA.
-    pin 2 INT open-drain cell awake drive 133ohm max 3mA
+    pin 2 INT open-drain cell says drive 133ohm max 3mA
     pin 3 SCL input cell bus
     pin 4 SDA open-drain cell bus drive 133ohm max 3mA
     pin 5 VSS ground

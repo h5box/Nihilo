@@ -13,6 +13,8 @@ enum {
     PWR_CR5 = 0x80, /* not in an STM32G0 */
 };
 /* The last of the registers PWR_PDCRx */
+#define PLS 0xeu   /* PWR_CR2 */
+#define VBE BIT(8) /* PWR_CR4 */
 #define PWR_PULLS_END (CHIP_PORTS * 8 + PWR_PUCRA)
 #define VOSF BIT(10)
 #ifdef CHIP_IS_G0
@@ -68,7 +70,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->core.cpu.asleep = 1;
     c->pwr.cr1 = 1 << 9;
     if (cause & RESET_BOR)
-        c->pwr_cr5 = BIT(8);
+        c->pwr_cr5 = BIT(8), memset(c->debug, 0, sizeof c->debug);
     c->pwr.cr5 = c->pwr_cr5;
     if (cause != RESET_PIN)
         wait_time(c, WAIT_RELEASE, c->now + (cause & RESET_BOR ? POWER_ON_DELAY : RESET_PULSE));
@@ -274,15 +276,21 @@ static uint32_t pwr_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
     stays(p, c, NEVER);
     if (word == PWR_CR1)
         value = c->pwr.cr1;
-    else if (word == PWR_CR2 || word == PWR_CR4 || word == PWR_SR1 || word == PWR_SCR)
+    else if (word == PWR_SR1 || word == PWR_SCR)
         value = 0;
+    else if (word == PWR_CR2)
+        value = c->pwr.cr2;
     else if (word == PWR_CR3)
         value = c->pwr.cr3;
+    else if (word == PWR_CR4)
+        value = c->pwr.cr4;
     else if (word == PWR_SR2)
         value = BIT(7) | BIT(8) | (c->pwr.changing ? VOSF : 0); /* the flash and the low-power regulator are ready */
     else if (word == PWR_CR5 && HAS_BOOST)
         value = c->pwr.cr5;
-    else if (word < PWR_PUCRA || word >= PWR_PULLS_END)
+    else if (word >= PWR_PUCRA && word < PWR_PULLS_END)
+        value = c->pwr.pulls[(word - PWR_PUCRA) / 4];
+    else
         no_register(p, "PWR", reg);
     return value >> 8 * (reg & 3) & lanes(bytes);
 }
@@ -312,21 +320,22 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     } else if (word == PWR_CR3) {
         if (value & BIT(10))
             refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx (APC in PWR_CR3)");
-        c->pwr.cr3 = value & 0xe000;
+        c->pwr.cr3 = value & 0xe11f; /* EWUPx and RRS matter in Standby only */
 #ifndef CHIP_IS_G0
         dead_battery(p, c);
 #endif
     } else if (word == PWR_CR2) {
-        if (value)
+        if (value & ~PLS)
             refuse(p, "the voltage detectors (PWR_CR2)");
+        c->pwr.cr2 = value & PLS; /* the threshold of a detector that is off */
     } else if (word == PWR_CR4) {
-        if (value)
-            refuse(p, "waking up from Standby by a pin (PWR_CR4)");
+        if (value & VBE)
+            refuse(p, "charging the battery at VBAT (VBE in PWR_CR4)");
+        c->pwr.cr4 = value & 0x23f; /* the edges that end Standby, which is refused itself */
     } else if (word == PWR_SR1 || word == PWR_SR2) {
         nh_fault(p, "PWR_SR1 and PWR_SR2 can only be read (" CITE("6.4.5", "4.4.5") ")");
     } else if (word >= PWR_PUCRA && word < PWR_PULLS_END) {
-        if (value)
-            refuse(p, "the pulls of PWR_PUCRx and PWR_PDCRx");
+        c->pwr.pulls[(word - PWR_PUCRA) / 4] = value & 0xffff; /* nothing before APC in PWR_CR3 */
     } else if (word != PWR_SCR) {
         no_register(p, "PWR", reg);
     }

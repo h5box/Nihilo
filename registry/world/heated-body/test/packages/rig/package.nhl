@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "A gate that is high for half of every period"
+
+part Square {
+    class harness
+    brief "Square wave of 5 V"
+    pin 1 OUT output drive 50ohm
+    pin 2 GND ground
+    param volts voltage 5V
+    stimulus hertz 0 0..100k "how often, 0: low"
+    behavior "square.c" { symbol square }
+}

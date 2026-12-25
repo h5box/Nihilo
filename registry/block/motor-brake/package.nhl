@@ -12,7 +12,7 @@ use capacitor/hybrid
 // onsemi LM393/D rev. 25, pages 2 and 3; JSCJ CJ431, M, page 2; TI SLUSAQ3F (UCC27524), pages 4 and 5.
 module MotorBrake {
     brief "Keeps bus below 31.5 V, with a resistor from bus to resistor, on wires of up to 1 m: 3 ohm, that is 10 A, for 10 s at a time; 5 ohm or more for good. It closes at 30.3 V, 29.4 to 31.1 V over all pieces, and opens 1.2 V lower, so a supply of up to 28 V is left alone. It switches at up to 15 kHz, and brings its own capacitors for that. The resistor must bear 31 V for good, or have a thermal cut-out in series: this block does not know how hot it is, and a supply that stays above 30 V heats it for ever, as a switch that failed does. A short of the resistor or its wires ends the switch: a fuse belongs into the supply of bus. Without the resistor nothing holds the bus. braking is low while it closes; its pull-up, up to 5 V, belongs to who reads it. No reversed voltage at bus: the diodes and capacitors in it conduct then, so it stands behind what protects the plug. One for each bus, however many motors. 6 cm2 of copper at the switch for 10 A"
-    port bus 24V amps 11A
+    port bus amps 11A
     port gnd ground
     port resistor amps 11A
     port braking

@@ -12,7 +12,7 @@ part Tmc2208 {
     cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
     cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
     pin 1 OB2 passive
-    pin 2 ENN input cell logic required
+    pin 2 ENN input cell logic rests high required
     pin 3 18 GND ground
     // 22 nF, 50 V between CPO and CPI, 100 nF from VCP to VS.
     pin 4 CPO passive required
@@ -133,7 +133,7 @@ part Tmc2209 {
     cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
     cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
     pin 1 OB2 passive
-    pin 2 ENN input cell logic required
+    pin 2 ENN input cell logic rests high required
     pin 3 18 GND ground
     // 22 nF, 50 V between CPO and CPI, 100 nF from VCP to VS.
     pin 4 CPO passive required

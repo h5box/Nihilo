@@ -20,7 +20,7 @@ part SeriesPair {
     }
     // Heat is judged of both together, current and voltage of the lower one alone. BAV99 bears 215 mA
     // in one of them, 125 mA in each if both conduct; its surge is that of 1 ms.
-    rating { amps amps; peak-amps surge; volts volts; watts watts; theta-ja theta; junction junction; ambient ambient }
+    rating { amps amps; peak-amps surge; volts volts; watts watts; theta-ja theta; junction junction; ambient ambient; leaks leaks }
     source { cpl 180deg; look-for "the single leg lies on the pad that stands alone"; as-of "2026-12-24" }
     footprint "SOT-23" {
         pad 1 rect 0.9mm x 0.8mm at -1mm 0.95mm

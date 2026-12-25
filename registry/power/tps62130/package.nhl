@@ -25,7 +25,7 @@ part Tps62130 {
     pin 7 FSW input vih 0.9V vil 0.3V absolute -0.3V..7V
     // High for five per cent more at the output.
     pin 8 DEF input vih 0.9V vil 0.3V absolute -0.3V..7V
-    pin 9 SS analog absolute -0.3V..20V over-supply 0.3V supply AVIN
+    pin 9 SS analog absolute -0.3V..20V over-supply 0.3V supply AVIN optional
     pin 10 AVIN power-in operating 3V..17V absolute -0.3V..20V
     pin 11 12 PVIN power-in operating 3V..17V absolute -0.3V..20V
     pin 13 EN input vih 0.9V vil 0.3V absolute -0.3V..20V over-supply 0.3V supply AVIN
