@@ -151,6 +151,23 @@ fn a_receiver_at_another_rate_hears_something_else() {
     assert_eq!(twice[..2], ["heard 66 bad", "it was sent with 100000 baud"], "{twice:?}");
 }
 
+/// On the bench there is only noise in the buffer; the reason is said once.
+#[test]
+fn a_chip_at_another_rate_is_told() {
+    let at = |own: &str, text: &str| {
+        let board = format!("net FAR\nchip: SerialChip(115200baud, own: {own})\nchip.VCC -- VDD\nchip.GND -- GND\nchip.RX -- FAR");
+        let harness = "a: Serial(9600baud)\na.GND -- GND\na.TX -- FAR";
+        let all = play(&board, harness, &format!("at 1ms send a \"{text}\""));
+        let said = all.get("chip").cloned().unwrap_or_default();
+        said.into_iter().filter(|l| l.starts_with("its serial input") || l.starts_with("FAULT")).collect::<Vec<_>>()
+    };
+    let said = "its serial input RX listens with 115200 baud, but what comes has 9600 baud";
+    assert_eq!(at("115200baud", "$GP"), [said]);
+    assert!(at("9600baud", "$GP").is_empty() && at("9800baud", "$GP").is_empty());
+    // A break is zeros at a lower rate.
+    assert!(at("115200baud", "\\0").is_empty());
+}
+
 #[test]
 fn parity_is_checked() {
     let both = |a: u8, b: u8| {

@@ -567,6 +567,9 @@ pub struct SolidSpec {
     /// Features beside which a wall may be as thin as this, mm, because it is meant.
     #[serde(default)]
     pub thin: Vec<(String, f64)>,
+    /// Holes that were written as `through`: as deep as the form that they begin in.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub through: Vec<String>,
 }
 
 impl SolidSpec {

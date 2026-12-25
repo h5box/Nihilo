@@ -1,4 +1,4 @@
-// S002
+// S003
 // Low-side P-channel wiring from habit: 24 V between the gate and the source of a gate for 20 V.
 use passive
 use transistor/mosfet

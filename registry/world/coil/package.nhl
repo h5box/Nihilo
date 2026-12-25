@@ -1,0 +1,21 @@
+package "1.0.0"
+brief "The coil of a valve, a relay or a brake, and its cable"
+
+part Coil {
+    class harness
+    brief "The coil of a valve, 100 mH, behind a plug, and a volt at SEEN for each volt across its resistance"
+    param ohms resistance 24ohm
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 SEEN power-out
+    pin 4 GND ground
+    pin 5 MID passive
+    stimulus plugged 1 0..1 passing "whether the plug is in"
+    model {
+        switch contact P IN ron 1mohm roff 1Mohm closed plugged
+        inductor l IN MID henries 100mH
+        resistor r MID N ohms ohms
+        supply seen SEEN GND volts 0V ohms 1ohm
+    }
+    behavior "coil.c" { symbol coil }
+}

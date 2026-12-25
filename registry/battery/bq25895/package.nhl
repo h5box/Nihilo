@@ -15,8 +15,8 @@ part Bq25895 {
     class other
     brief "BQ25895RTWR, 5 A, WQFN-24"
     pin 1 VBUS power-in operating 3.9V..14V absolute -2V..22V
-    pin 2 DP analog absolute -0.3V..7V
-    pin 3 DM analog absolute -0.3V..7V
+    pin 2 DP analog absolute -0.3V..7V optional
+    pin 3 DM analog absolute -0.3V..7V optional
     // 0.4 V at 5 mA.
     pin 4 STAT open-drain vih 1.3V vil 0.4V drive 80ohm max 6mA absolute -0.3V..20V
     pin 5 SCL input vih 1.3V vil 0.4V absolute -0.3V..7V
@@ -26,7 +26,7 @@ part Bq25895 {
     pin 9 CE input vih 1.3V vil 0.4V absolute -0.3V..7V required
     // 355 over this resistance is the current of the input. Open it takes nothing.
     pin 10 ILIM analog absolute -0.3V..5V required
-    pin 11 TS analog absolute -0.3V..7V required
+    pin 11 TS analog absolute -0.3V..7V required thermistor "two resistors that hold it at 0.6 of REGN let it charge however cold or hot the cell is, and ground itself stops it"
     pin 12 QON input vih 1.3V vil 0.4V pull 200kohm absolute -0.3V..7V
     pin 13 14 BAT power-out operating 0V..4.608V absolute -0.3V..6V
     pin 15 16 SYS power-out absolute -0.3V..6V required

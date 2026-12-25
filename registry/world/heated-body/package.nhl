@@ -1,0 +1,46 @@
+package "1.0.0"
+brief "Something with a heater and a thermistor in it: a bed, a nozzle, a hotplate, a box for dough"
+
+// Every body that a device warms by a wire and watches with a thermistor, wired to its contacts by four leads.
+//
+//     dT/dt = (P - (T - room) / kelvin_per_watt) / joules_per_kelvin
+//
+// P is what the wire of `ohms` turns into heat. Left alone at P it ends P x kelvin_per_watt above the room, and is
+// two thirds there after kelvin_per_watt x joules_per_kelvin seconds. Both are measured with a thermometer and a clock on
+// the real thing. All numbers here are estimates, for a plate of aluminium of some 50 g on 12 V, 12 W: 108 degrees above
+// the room for good. For a scenario of seconds make `joules_per_kelvin` smaller, and say so there.
+//
+// The thermistor follows with `lag`: in an oven, or badly fastened, that is minutes, and what a controller overshoots by.
+// It is R = sensor_ohms at 25 C with `beta`, as makers state it.
+//
+// Pin C is an instrument: 10 mV for each degree of the body, so 60 C are 0.6 V. The thermistor can lie, it does not.
+// Left out: that the body is not equally warm everywhere, heat that goes with the fourth power, and a wire that changes its
+// resistance. Its watts are right up to some 20 kHz of switching. No heat reaches the board, and none of the board's gets here.
+part HeatedBody {
+    class harness
+    brief "Body with a heater and a thermistor"
+    param ohms resistance 12
+    param kelvin_per_watt number 9
+    param joules_per_kelvin number 45
+    param sensor_ohms resistance 100k
+    param beta number 3950
+    param lag time 1s
+    param bears number 150
+    pin 1 H1 input vih 2V vil 1V
+    pin 2 H2 input vih 2V vil 1V
+    pin 3 T1 passive
+    pin 4 T2 passive
+    pin 5 C power-out
+    pin 6 GND ground
+    stimulus temperature 25C -40C..125C "air around the body"
+    stimulus draught 1 1..20 "how many times more heat it loses than in still air"
+    stimulus loose 0 0..1 "the thermistor has come off, and hangs in the air beside the body"
+    stimulus burnt 0 0..1 "the wire of the heater is broken"
+    model {
+        resistor wire H1 HOT ohms ohms
+        switch whole HOT H2 ron 1mohm roff 1e9ohm closed 1
+        resistor sensor T1 T2 ohms sensor_ohms
+        supply meter C GND volts 0.25V ohms 1ohm
+    }
+    behavior "body.c" { symbol heated_body }
+}

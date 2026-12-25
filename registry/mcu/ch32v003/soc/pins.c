@@ -445,6 +445,7 @@ static void afio_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         if (value & TIM1_IREMAP)
             refuse(p, "LSI as input of TIM1_CH1 (TIM1_IREMAP in AFIO_PCFR1)");
         c->pcfr1 = value & (0x076603c6 | SPI1_RM); /* SPI1 itself is refused in soc.c */
+        nh_debugger_off(p, PIN_PD1, (c->pcfr1 & SWCFG) == SWIO_OFF);
     } else if (reg == AFIO_EXTICR) {
         for (int line = 0; line < 8; line++)
             if ((value >> (2 * line) & 3) == 1)

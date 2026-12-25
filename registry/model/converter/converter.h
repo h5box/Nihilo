@@ -8,7 +8,8 @@
  * works against is not known to the chip; it follows from what the last share did to the current.
  *
  * Light loads: when less than `least` amperes are asked for, both switches open, the coil empties
- * itself through the diode of the low side, and pulses come again when more is asked for.
+ * itself through the diode of the low side, and pulses come again when more is asked for. Only where the pulses
+ * themselves are computed: their average goes on, and draws what the pulses would.
  *
  * The package has pins VIN, SW, FB and EN and the elements
  *     bridge stage VIN HALF GND, resistor sense HALF SW, load self VIN GND, supply enable_pull EN GND
@@ -88,7 +89,7 @@ typedef struct converter_numbers {
     /* That charge was read from a curve of the efficiency and contains what SW takes, which its capacitors take
      * themselves where every pulse is simulated. */
     bool charge_of_node;
-    double high, low; /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
+    double high, low; /* ohms of the two sides: see `heat` in converter_run() */
     double amplifier; /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
     double amplifier_ohms;
     double hurry;     /* volts missing at FB: with more its current stays the same */
@@ -103,6 +104,11 @@ typedef struct converter_numbers {
     double pull;      /* ohms behind EN to CONVERTER_PULL_VOLTS; 0: EN has no pull-up */
     double pull_more; /* the same once it is on */
 } converter_numbers;
+
+/* The middle of the two switches: a module that does not lead it out has to measure it inside. */
+#ifndef CONVERTER_NODE_VOLTS
+#define CONVERTER_NODE_VOLTS(p) nh_volts(p, PIN_SW)
+#endif
 
 typedef enum converter_phase { CONVERTER_OFF, CONVERTER_RUNS, CONVERTER_WAITS, CONVERTER_RESTS } converter_phase;
 
@@ -128,6 +134,7 @@ typedef struct converter_state {
     double comp;   /* volts at it at the last decision; 0: it asked for nothing */
     int held;      /* 1 and -1: at its highest and at its lowest voltage */
     bool switches; /* seen at SW: this is no average */
+    bool averaged; /* seen at SW, without CONVERTER_DIODE: this is one */
     bool half;     /* the next look is into the middle of a pulse */
     double seen;   /* amperes there */
     double peak;   /* amperes when that pulse ended, */
@@ -189,10 +196,8 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
 #define CONVERTER_CALM_DRAWN 0.1
 
 static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
-    double change = amps - s->drawn;
-    if (change < 0)
-        change = -change;
-    if (change <= CONVERTER_CALM_DRAWN * s->drawn)
+    double change = amps - s->drawn, calm = CONVERTER_CALM_DRAWN * (s->drawn < 0 ? -s->drawn : s->drawn);
+    if (change <= calm && change >= -calm)
         return;
     s->drawn = amps;
     nh_tune(p, ELEM_SELF_AMPS, amps);
@@ -246,7 +251,11 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
     if (CONVERTER_DROP == 0 || s->first)
         s->amps = nh_amps(p, ELEMENT_SENSE);
     double out = s->back > 0.1 * k->volts ? s->against * back / s->back : nh_volts(p, PIN_SW);
-#ifdef CONVERTER_DIODE
+#ifndef CONVERTER_DIODE
+    /* On the average nothing swings. */
+    if (s->averaged && s->first)
+        out = nh_volts(p, PIN_SW);
+#else
     /* SW swings around the voltage of the output for some time after the last current. */
     if (nh_now(p) - s->rest >= 3 * converter_period(k) || s->ratio == 0) {
         out = nh_volts(p, PIN_SW);
@@ -394,8 +403,9 @@ static inline void converter_learn(const converter_numbers *k, converter_state *
                                    double step) {
     double across = converter_mean(s->share, in) - s->against;
     /* With less than this the resistances decide what flows. And if the output has fallen within the pulse, as in a
-     * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. */
-    if (across > 0.02 * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
+     * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. An
+     * average can begin with almost nothing across the coil. */
+    if (across > (s->averaged ? 0.05 : 0.02) * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
     s->first = false;
 }
@@ -444,6 +454,12 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         amps = amps > 0 ? amps : 0;
     }
 #endif
+#ifndef CONVERTER_DIODE
+    /* At the end of a period the low side is closed, unless the high side was all the time, and an average of that
+     * share is far above ground. */
+    if (s->share * in > 1 && s->share < 0.9)
+        s->averaged = CONVERTER_NODE_VOLTS(p) > s->share * in / 2;
+#endif
 #ifdef CONVERTER_DIODE
     if (s->share >= 0 && (s->switches ? s->first || empty || s->seen < 0.55 * s->ripple : s->share == 0 && !s->first)) {
         /* The coil has emptied itself or is about to: what the last share did to the current tells nothing. */
@@ -465,16 +481,16 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     /* The mean is half the ripple below the peak. */
     double ripple = in > 0 ? (in - s->against) * converter_duty(s->against, in) / (s->henries * k->hertz) : 0;
     s->ripple = ripple;
-#ifdef CONVERTER_DIODE
     /* An average has no pulses to leave out: it goes on with the little that is asked for, and what the pauses
      * save is taken off below. To open and close the switches in each period would be the slowest way to the
      * same mean. */
+#ifdef CONVERTER_DIODE
     double fewest = k->least - ripple / 2 > k->least * k->least / (2 * ripple) || ripple <= 0
                         ? k->least - ripple / 2
                         : k->least * k->least / (2 * ripple);
     double least = s->least = s->switches ? k->least - ripple / 2 : -ripple / 2;
 #else
-    double least = s->least = k->least > 0 ? k->least : ripple / 2;
+    double fewest = k->least > 0 ? k->least : ripple / 2, least = s->least = s->averaged ? -ripple / 2 : fewest;
 #endif
     double most = k->most > 0 ? k->most - ripple / 2 : k->most_after + ripple / 2,
            asked = converter_ask(p, k, s, missing, most);
@@ -484,7 +500,9 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #elif defined(CONVERTER_DIODE)
     if (asked < least && s->pulses <= 0) {
 #else
-    if (asked < (k->least > 0 ? least : least / 2) && missing < 0 && s->pulses <= 0) {
+    if (((s->averaged && asked < 0 && amps > ripple / 2) ||
+         asked < (k->least > 0 || s->averaged ? least : least / 2)) &&
+        missing < 0 && s->pulses <= 0) {
 #endif
         converter_open(p, k, s, CONVERTER_WAITS);
         return;
@@ -513,7 +531,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
                        ? converter_duty(s->against, in) * peak / ripple
                        : converter_duty(s->against + swift * s->henries * (peak - ripple / 2 - amps) / step, in);
 #else
-    asked = converter_between(asked, least, most);
+    asked = converter_between(asked, s->averaged ? 0 : least, most);
     double share = converter_duty(s->against + swift * s->henries * (asked - amps) / step, in);
 #endif
     if (share < k->shortest * k->hertz)
@@ -545,11 +563,18 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         busy *= mean / fewest;
         heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
+#else
+    if (s->averaged && carries < fewest) {
+        busy *= carries / fewest;
+        carries = fewest;
+        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
+    }
 #endif
     double charge = k->charge_of_node && s->switches ? 0 : k->charge;
     double drawn = k->quiet + busy * k->hertz * (charge + k->transition * carries);
     drawn -= in > 0 ? heat / in : 0;
-    converter_draw(p, s, drawn > k->quiet ? drawn : k->quiet);
+    /* Below nothing, if the average has counted more heat than the part itself needs. */
+    converter_draw(p, s, drawn);
 }
 
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {

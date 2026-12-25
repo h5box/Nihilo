@@ -30,7 +30,7 @@ part Stusb4500 {
     // 0.4 V at 3 mA.
     pin 8 SDA open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V required
     // Takes the charge out of what lies behind the switch, through a resistor.
-    pin 9 DISCH analog absolute ..28V max 500mA
+    pin 9 DISCH analog absolute ..28V max 500mA optional
     pin 10 25 GND ground
     pin 11 ATTACH open-drain vih 1.2V vil 0.35V drive 133ohm absolute -0.3V..6V
     pin 12 ADDR0 input vih 1.2V vil 0.35V absolute -0.3V..6V required

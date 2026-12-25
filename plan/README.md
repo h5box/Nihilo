@@ -69,6 +69,10 @@ Each of these states can be used and is described: whoever comes later can go on
 - Documents: the owner of a thing writes its section in docs/LANGUAGE.md, docs/ARCHITECTURE.md and
   docs/STATUS.md in the same commit. What is not there does not exist for whoever uses Nihilo.
 - **Red** through somebody else's work: tell the owner, go on with your own.
+- **Guests:** since 25 December, 04:00 UTC, ten sessions of another model try, examine and read what we have built, on branches `guest/NN` (`guests/README.md`).
+  What they find comes to its owner through the coordinator. New parts out of `lists/` that are still missing are
+  built by guest 10, second readings of pins and limits by guest 09: nobody of us begins those any more. Since 25 December, 05:15 UTC, guests 01, 05, 06, 07, 08 and
+  09 repair a part of their own findings on `guest/NN-fix`; which, and in which files, stands on top of `guests/answers.md`. Nothing of theirs is merged before one of us has read every line.
 - Codes of diagnostics: take the next free number of the letter in the newest main line; if the
   train finds two, the later one moves.
 - New dependencies of the product need a reason in the commit. None of ours: a C++ library, a licence
@@ -107,6 +111,11 @@ Each of these states can be used and is described: whoever comes later can go on
 
 `decompile` and `crates/nihilo` have no owner yet: whoever needs a change there makes it,
 small, and keeps the rest right.
+
+**From 25 December, 05:35 UTC, five of these sessions rest: `cpu`, `placer`, `solids`, `parts-motion`, `reader-sim`.** The allowance is short. Do not write to them; what
+has to change in their files is done by whoever needs it, one commit, with a test, and named in the letter to `campaigns`. The others finish what their last letter
+lists and rest from 08:15 UTC, at the latest from 10:00 UTC on: no new subject, no run of whole test suites that GitHub runs anyway, no subagents. From 11:45 UTC on the
+ten guests accept the last version (`acceptance.md`, "Who runs it").
 
 ## Contracts
 

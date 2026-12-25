@@ -1,0 +1,183 @@
+//! One connection after the other that is still missing takes the way that it wants, and those that
+//! were there look for others. It is taken back if more are missing then: so the board gets no
+//! worse, while a round in which everybody pays more gains nothing once few nets are left that
+//! only push each other to and fro.
+
+use super::negotiate::Router;
+use super::net::Net;
+use super::search::{HARD, Path};
+
+/// What sharing a place costs the net that is mended, by lot. Dear: a long way around and few that
+/// have to move; cheap: straight through many.
+const PUSHES: [u32; 3] = [50, 200, 800];
+/// In so many of a hundred cases one more missing is accepted. Without that nothing moves any more
+/// where two have to make room for a third.
+const BOLD: u64 = 10;
+/// States that searches may look at each time that the board is mended.
+const EFFORT: u64 = 40_000_000;
+
+/// The ways of a net.
+#[derive(Clone)]
+struct Kept {
+    net: usize,
+    chains: Vec<Path>,
+    links: Vec<Path>,
+    missing: Vec<(usize, usize)>,
+}
+
+impl Kept {
+    fn of(net: usize, nets: &[Net]) -> Kept {
+        let n = &nets[net];
+        Kept { net, chains: n.chains.clone(), links: n.links.clone(), missing: n.missing.clone() }
+    }
+}
+
+impl Router<'_> {
+    fn lacking(&self) -> usize {
+        self.nets.iter().map(|net| net.missing.len()).sum()
+    }
+
+    /// Tells whether fewer connections are missing than before.
+    pub fn mend(&mut self, order: &[usize]) -> bool {
+        let start = self.lacking();
+        let end = self.patience.min(self.search.effort + EFFORT);
+        // What was fought over so far says little about who needs what now.
+        self.marks.copy_from_slice(&self.calm);
+        let mut left = start;
+        // The fewest that were missing, and the ways of all nets then, unless they are those on the board.
+        let mut best: (usize, Option<Vec<Kept>>) = (start, None);
+        // Not even with others in the way: something that does not move is there.
+        let mut hopeless = vec![false; self.nets.len()];
+        let (mut turn, mut tries) = (0, 0);
+        while left > 0 && self.search.effort < end {
+            let short = |i: &usize| !self.nets[order[*i]].missing.is_empty() && !hopeless[order[*i]];
+            let Some(at) = (turn..order.len()).chain(0..turn).find(short) else { break };
+            (turn, tries) = (at + 1, tries + 1);
+            let before = self.push_through(order[at], order, PUSHES[super::lot(3, tries) as usize % PUSHES.len()]);
+            hopeless[order[at]] = !self.nets[order[at]].missing.is_empty();
+            let now = self.lacking();
+            let bold = now == best.0 + 1 && super::lot(7, tries) % 100 < BOLD;
+            if now > left && !bold {
+                self.restore(before);
+                continue;
+            }
+            if now <= best.0 {
+                best = (now, None);
+            } else if best.1.is_none() {
+                let mut all: Vec<Kept> = (0..self.nets.len()).map(|n| Kept::of(n, &self.nets)).collect();
+                before.iter().for_each(|k| all[k.net] = k.clone());
+                best.1 = Some(all);
+            }
+            left = now;
+            before.iter().for_each(|k| self.note_changes(k));
+        }
+        if let Some(all) = best.1 {
+            let on_board: Vec<Kept> = (0..self.nets.len()).map(|n| Kept::of(n, &self.nets)).collect();
+            self.restore(all);
+            on_board.iter().for_each(|k| self.note_changes(k));
+        }
+        best.0 < start
+    }
+
+    /// Lays a net where it would like to be, and those anew that are in its way. Returns how all of
+    /// them lay before.
+    fn push_through(&mut self, n: usize, order: &[usize], pressure: u32) -> Vec<Kept> {
+        let mut before = vec![Kept::of(n, &self.nets)];
+        self.lift(n);
+        self.connect(n, pressure);
+        self.lay(n);
+        let own = self.conflicts(n);
+        self.learn(&own, pressure);
+        let others = order.iter().filter(|m| **m != n).map(|m| (*m, self.conflicts(*m)));
+        let moved: Vec<_> = others.filter(|(_, fought)| !fought.is_empty()).collect();
+        for (m, fought) in &moved {
+            before.push(Kept::of(*m, &self.nets));
+            self.lift(*m);
+            self.give_up(*m, fought);
+            self.lay(*m);
+        }
+        for (m, _) in moved {
+            self.lift(m);
+            self.connect(m, HARD);
+            self.lay(m);
+        }
+        before
+    }
+
+    fn restore(&mut self, kept: Vec<Kept>) {
+        // First all go: two of them may lie in each other's way.
+        kept.iter().for_each(|k| self.lift(k.net));
+        for k in kept {
+            let net = &mut self.nets[k.net];
+            (net.chains, net.links, net.missing) = (k.chains, k.links, k.missing);
+            self.lay(k.net);
+        }
+    }
+
+    /// Remembers where a net lies otherwise than before.
+    fn note_changes(&mut self, before: &Kept) {
+        let old: Vec<&Path> = before.chains.iter().chain(&before.links).collect();
+        let new: Vec<Path> = self.nets[before.net].paths().cloned().collect();
+        old.iter().filter(|p| !new.contains(p)).for_each(|p| self.note(p));
+        new.iter().filter(|p| !old.contains(p)).for_each(|p| self.note(p));
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::Care;
+    use super::super::scene::{Closed, Scene, Sheets};
+    use super::super::trial::{device, pad};
+    use super::*;
+    use nihilo_geom::Shape;
+    use nihilo_ir::Copper;
+
+    /// A net that has to leave a pocket through a gap as wide as one track, another whose way lies
+    /// across the gap. `room` says whether that one has another way. How many are missing when all is
+    /// done, and whether something was gained.
+    fn blocked(room: bool) -> (usize, bool) {
+        let d = device();
+        let mut signals = (0..d.nets.len()).filter(|n| d.nets[*n].kind == nihilo_ir::NetKind::Signal);
+        let (shut_in, other) = (signals.next().expect("a signal"), signals.next().expect("another"));
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        let small = |net, at| pad(net, at, (0.3, 0.6));
+        scene.pads =
+            vec![small(shut_in, (13.0, 10.0)), small(shut_in, (13.0, 15.0)), small(other, (9.0, 11.3)), small(other, (17.0, 11.3))];
+        let wall = |at, size, on, vias| Closed { area: Shape::rect(at, size, 0.0, 0.0), on, tracks: true, vias, pour: true, part: None };
+        let top = Sheets::one(Copper::TOP);
+        scene.closed.extend([
+            wall((12.6, 10.0), (0.2, 1.6), top, true),
+            wall((13.4, 10.0), (0.2, 1.6), top, true),
+            wall((13.0, 9.1), (1.0, 0.2), top, true),
+        ]);
+        if !room {
+            // Nothing passes on the other side, nor around the pocket, nor around the ends of the second.
+            scene.closed.push(wall((13.0, 10.5), (26.0, 21.0), Sheets::one(Copper(1)), true));
+            scene.closed.extend([wall((13.0, 4.0), (0.4, 10.0), top, true), wall((13.0, 18.3), (0.4, 5.4), top, true)]);
+            scene.closed.extend([wall((3.5, 11.3), (10.6, 0.2), top, true), wall((22.5, 11.3), (10.6, 0.2), top, true)]);
+        }
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles), &[]);
+        let order: Vec<usize> = (0..router.nets.len()).collect();
+        let at = |net| router.nets.iter().position(|n| n.id == net).expect("a net with two pads");
+        let (first, second) = (at(shut_in), at(other));
+        for n in [second, first] {
+            router.lift(n);
+            router.connect(n, HARD);
+            router.lay(n);
+        }
+        assert!(router.nets[second].missing.is_empty() && router.nets[first].missing.len() == 1);
+        let gained = router.mend(&order);
+        assert!(order.iter().all(|n| router.conflicts(*n).is_empty()));
+        (router.lacking(), gained)
+    }
+
+    #[test]
+    fn makes_room_for_what_is_missing() {
+        assert_eq!(blocked(true), (0, true));
+    }
+
+    #[test]
+    fn leaves_a_board_that_cannot_be_better() {
+        assert_eq!(blocked(false), (1, false));
+    }
+}

@@ -75,7 +75,7 @@ pub fn hot_loops(d: &Design, l: &Layout, runs: &[SimReport]) -> Vec<HotLoop> {
         let inductance = |flat: bool| if capacitors.is_empty() { None } else { inductance(d, l, &ways, flat, MOST_CELLS) };
         let most = |s: &Switch| runs.iter().flat_map(|r| &r.nodes).map(|n| n.parts[s.part].peak_amps).fold(0.0, f64::max);
         let amps = [high, low].iter().filter(|s| s.is_transistor()).map(most).fold(0.0, f64::max);
-        let volts = d.nets[high.upper].volts.unwrap_or(0.0);
+        let volts = d.nets[high.upper].most_volts().unwrap_or(0.0);
         if [high, low].iter().filter(|s| s.is_transistor()).all(|s| harmless(d, s, volts, amps, around(d, l, &ways))) {
             continue;
         }

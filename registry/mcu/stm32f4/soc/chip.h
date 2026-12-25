@@ -265,6 +265,7 @@ typedef struct bxcan {
     uint8_t told, calls;     /* what the runtime knows of it, and its interrupts */
     bool alone;              /* the frame on its way does not leave the chip */
     bool joined, off;        /* takes part in the bus; bus-off */
+    bool noted;              /* that it went off */
 } bxcan;
 typedef struct can_filters {
     uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];
@@ -399,8 +400,7 @@ struct chip {
 
     struct {
         uint32_t cr, pllcfgr, cfgr, cir, bdcr, csr;
-        uint32_t reset[BUSES], on[BUSES];
-        uint32_t naps[BUSES];  /* bits of RCC_xLPENR that are cleared */
+        uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk; /* periods in femtoseconds */
         uint64_t period[5];    /* of the oscillators and of the VCO, see clock.c */
     } rcc;
@@ -490,7 +490,6 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, chip *c);
 /* The core has fallen asleep with SLEEPDEEP; and it wakes from the Stop mode, after the time returned. */
 static void stop(nh_part *p, chip *c);
-static void sleeps_partly(nh_part *p, const chip *c);
 static nh_time go_on(nh_part *p, chip *c);
 
 /* rtc.c: its domain is reset */
