@@ -1,0 +1,32 @@
+// C004 C050
+// Sensirion SHT3x-DIS v7.1 p. 7 limits SDA/SCL/ADDR/ALERT/nRESET to -0.3 V..VDD + 0.3 V;
+// -1 V on ADDR violates the -0.3 V lower bound.
+use sensor/sht30
+use passive
+use world/bench-supply
+
+device AddrBelowGround {
+    net V3V3 3.3V
+    net VNEG -1V
+    net GND ground
+
+    ic: Sht30
+    ic.VDD -- V3V3
+    ic.VSS -- GND
+    ic.R -- GND
+    ic.EP -- GND
+    ic.ADDR -- VNEG
+    ic.nRESET -- V3V3
+    ic.SDA -- r1: Res(10k) -- V3V3
+    ic.SCL -- r2: Res(10k) -- V3V3
+
+    harness {
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+        sn: BenchSupply
+        sn.P -- VNEG
+        sn.N -- GND
+    }
+    board { test-points none }
+}

@@ -1,8 +1,8 @@
 # TDSEMIC TTP223-BA6-TD, no revision or date
-# Not below -0.3V, with a limit above the supply: the package has no word for the lower end alone: SO SLH STG
 # OUT: typically 10 mA to ground and 6 mA from the supply; the package has the lower one.
 part,what,pin,low,high,page
 TouchKey,absolute,VDD,-0.3V,5.5V,5
+TouchKey,absolute,SO SLH STG,-0.3V,,5
 TouchKey,over-supply,SO SLH STG,,0.3V,5
 TouchKey,operating,VDD,2V,5.5V,5
 TouchKey,max,OUT,,6mA,5
