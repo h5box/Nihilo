@@ -5,6 +5,7 @@ use crate::model::*;
 use crate::space::*;
 use nihilo_ir::math::Exact as _;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::f64::consts::PI;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -14,6 +15,9 @@ pub struct Film {
     pub pictures: usize,
     pub links: Vec<Shown>,
     pub around: Vec<Solid>,
+    /// What the links wear, each shape once. May stand beside several films instead, see [`PLAYER`].
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub shapes: Vec<Skin>,
     pub tracks: Vec<Track>,
     /// What the joints went through, see [`Film::curve`].
     pub curves: Vec<Curve>,
@@ -28,19 +32,65 @@ pub struct Shown {
     pub pose: Pose,
     pub moves: Moves,
     pub solids: Vec<Solid>,
-    /// Its real shape, see [`Film::dress`]: shown instead of the solids.
-    pub skins: Vec<Skin>,
+    /// Its real shape, see [`Film::dress`].
+    pub skins: Vec<Worn>,
+}
+
+/// A shape that a link has somewhere.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Worn {
+    /// Index in [`Film::shapes`].
+    pub shape: usize,
+    /// In the frame of the link.
+    pub pose: Pose,
+    /// `#rrggbb`; without one that of the link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub colour: Option<String>,
 }
 
 /// Triangles, counter-clockwise from outside.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Skin {
-    /// `#rrggbb`
-    pub colour: String,
     /// x y z of each corner in steps of [`SKIN_STEP_MM`], each since the corner before.
     pub corners: Vec<i64>,
     /// Three numbers of corners each, all since the number before.
     pub triangles: Vec<i64>,
+}
+
+impl Skin {
+    /// Corners in millimetres. Those that fall together are one, and triangles without an area are left out.
+    pub fn new(corners_mm: &[V3], triangles: &[[u32; 3]]) -> Skin {
+        let mut known: BTreeMap<[i64; 3], i64> = BTreeMap::new();
+        let mut out = Skin { corners: Vec::new(), triangles: Vec::new() };
+        let (mut last, mut before) = ([0i64; 3], 0);
+        for t in triangles {
+            let at = t.map(|i| corners_mm[i as usize].map(|x| (x / SKIN_STEP_MM).round() as i64));
+            if at[0] == at[1] || at[1] == at[2] || at[2] == at[0] {
+                continue;
+            }
+            for p in at {
+                let next = known.len() as i64;
+                let i = *known.entry(p).or_insert_with(|| {
+                    out.corners.extend([0, 1, 2].map(|a| p[a] - last[a]));
+                    last = p;
+                    next
+                });
+                out.triangles.push(i - before);
+                before = i;
+            }
+        }
+        out
+    }
+
+    /// Its corners in millimetres.
+    pub fn corners_mm(&self) -> Vec<V3> {
+        let mut last = [0i64; 3];
+        let step = |d: &[i64; 3]| {
+            last = [0, 1, 2].map(|a| last[a] + d[a]);
+            last.map(|x| x as f64 * SKIN_STEP_MM)
+        };
+        self.corners.as_chunks::<3>().0.iter().map(step).collect()
+    }
 }
 
 pub const SKIN_STEP_MM: f64 = 0.01;
@@ -102,7 +152,7 @@ pub const STEP: f64 = 1e-4;
 const NEAR: f64 = 5e-4;
 
 const HTML: &str = include_str!("../page/page.html");
-/// What shows a film in any page: `filmPlayer(film).node` is an element.
+/// What shows a film in any page: `filmPlayer(film).node` is an element, `filmPlayer({ ...film, shapes })` if it has no shapes of its own.
 pub const PLAYER: &str = include_str!("../page/film.js");
 pub const STYLE: &str = include_str!("../page/film.css");
 
@@ -148,7 +198,7 @@ impl Film {
             tracks.extend(values.iter().enumerate().map(|(value, v)| track(i, value, v)));
             links.push(Shown { name: l.name.clone(), parent: l.parent, pose: l.pose, moves, solids: l.solids.clone(), skins: Vec::new() });
         }
-        Film { every, pictures: pictures.len(), links, around: b.around.clone(), tracks, curves: Vec::new() }
+        Film { every, pictures: pictures.len(), links, around: b.around.clone(), shapes: Vec::new(), tracks, curves: Vec::new() }
     }
 
     /// Adds what a joint went through: one finite value for each picture. The curve stays within 0.15 % of the
@@ -163,23 +213,10 @@ impl Film {
         self.curves.push(Curve { quantity, link, limit, step, after, by });
     }
 
-    /// Gives a link its real shape: corners in its own frame in millimetres, triangles counter-clockwise from
-    /// outside, `#rrggbb`. A link may have several.
-    pub fn dress(&mut self, link: usize, colour: &str, corners_mm: &[V3], triangles: &[[u32; 3]]) {
-        assert!(triangles.iter().flatten().all(|&i| (i as usize) < corners_mm.len()));
-        let mut last = [0i64; 3];
-        let mut corners = Vec::with_capacity(3 * corners_mm.len());
-        for c in corners_mm {
-            for (last, x) in last.iter_mut().zip(c) {
-                let now = (x / SKIN_STEP_MM).round() as i64;
-                corners.push(now - *last);
-                *last = now;
-            }
-        }
-        let mut before = 0;
-        let since = |&i: &u32| i64::from(i) - std::mem::replace(&mut before, i64::from(i));
-        let triangles = triangles.iter().flatten().map(since).collect();
-        self.links[link].skins.push(Skin { colour: colour.into(), corners, triangles });
+    /// Gives a link its real shape instead of the solids it has now. What it wears counts in [`Film::shapes`].
+    pub fn dress(&mut self, link: usize, skins: Vec<Worn>) {
+        self.links[link].solids.clear();
+        self.links[link].skins = skins;
     }
 
     /// Where every link stands in the world at a time, as a page works it out.

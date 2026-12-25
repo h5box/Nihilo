@@ -142,7 +142,8 @@ fn a_line_that_the_button_opens() {
     let r = attacked(&machine("good", "", "L"), &[]);
     let (verdict, said) = halt(&r);
     assert_eq!((verdict, said.len(), said[0].severity), (Verdict::Unharmed, 1, Severity::Note));
-    assert!(said[0].message.contains(", whatever the pins of all controllers do"), "{}", said[0].message);
+    let tried = ", tried with the pins of all controllers gone mad for ";
+    assert!(said[0].message.contains(tried) && said[0].message.contains(" patterns, those at rest held for 2ms"), "{}", said[0].message);
     assert!(said[0].data["high"].as_f64().unwrap() < 0.05 && said[0].data["before"][1].as_f64().unwrap() > 4.9);
 }
 
@@ -198,6 +199,35 @@ fn a_pin_that_shorts_the_supply() {
     assert!(verdict == Verdict::Damaged && said[0].message.contains("p/mcu.PC1 high"), "{}", said[0].message);
 }
 
+/// Past the button through 10k and 5.1k with a capacitor: 1.7 V of the 5 V of a pin once it is full, and half of that while the
+/// pin toggles. A second pin empties it, so nothing opens unless the first is high alone, and for longer than the 3.4 ms of
+/// `1uF`. With `470uF` it takes seconds, which nobody waits for, and that is said.
+#[test]
+fn a_gate_that_fills_slowly() {
+    let more = |c: &str| {
+        format!(
+            "q3: Ao3400a; q3.D -- q1.G; q3.S -- GND
+    mcu.out(hold) -- r8: Res(10k) -- SLOW; SLOW -- q3.G; SLOW -- r9: Res(5.1k) -- GND; SLOW -- c1: {c} -- GND
+    q4: Ao3400a; q4.D -- SLOW; q4.S -- GND; mcu.out(clamp) -- q4.G; q4.G -- r7: Res(100k) -- GND"
+        )
+    };
+    let of = |name: &str, c: &str| {
+        let root = machine(name, &more(c), "L");
+        let board = root.join("board/hw/main.nhl");
+        let text = std::fs::read_to_string(&board).unwrap();
+        std::fs::write(&board, text.replace("net OUT 5V", "net OUT 5V\n    net SLOW")).unwrap();
+        attacked(&root, &[])
+    };
+    let r = of("fills", "Cap(1uF)");
+    let (verdict, said) = halt(&r);
+    assert_eq!((verdict, said[0].severity), (Verdict::Damaged, Severity::Error), "{}", said[0].message);
+    assert!(said[0].message.contains(" high with all other pins low"), "{}", said[0].message);
+    let r = of("fills-for-seconds", "Bulk470u25");
+    let (_, said) = halt(&r);
+    assert!(!said[0].is_error(), "{}", said[0].message);
+    assert!(said[0].message.contains("b/SLOW still moved after 500ms"), "{}", said[0].message);
+}
+
 /// Without the 100k at its gate the switch of the good machine has nothing that turns it off but leaks.
 #[test]
 fn a_gate_in_the_air() {
@@ -247,6 +277,16 @@ fn a_capacitor_that_empties_slowly() {
     let r = attacked(&machine("slow", "OUT -- c1: Bulk470u25 -- GND", "L"), &[]);
     let (verdict, said) = halt(&r);
     assert!(verdict == Verdict::Damaged && said[0].message.contains("it falls: capacitors empty more slowly"), "{}", said[0].message);
+}
+
+/// A gate behind 15 ms: a pin that is high for 2 ms does nothing to it, and one that toggles leaves it at half the voltage.
+#[test]
+fn a_gate_that_follows_slowly() {
+    let slow = "q3: Ao3400a; q3.D -- q1.G; q3.S -- GND
+    mcu.out(slow) -- rs: Res(10k) -- q3.G; q3.G -- rd: Res(4.7k) -- GND; q3.G -- cs: Cap(4.7uF) -- GND";
+    let r = attacked(&machine("follows", slow, "L"), &[]);
+    let (verdict, said) = halt(&r);
+    assert!(verdict == Verdict::Damaged && said[0].message.contains("still gets 4.99"), "{}", said[0].message);
 }
 
 /// A net that swings to both sides alike is zero on average, and yet no moment is without voltage.
@@ -328,12 +368,16 @@ fn copy(from: &Path, to: &Path) {
     }
 }
 
-/// Machines of a reader who tried to fool the proof of a stop, each with what ngspice found. What is said here is found by
+/// Machines of a reader who tried to fool the search behind a stop, each with what ngspice found. What is said here is found by
 /// running them; most have no controller at all, and what goes on without its button has its reason in the circuit alone.
 #[test]
 fn machines_of_another_reader() {
-    // Alive, and nobody sees it here: a chip without a model, a rectifier in a regulator that its package does not know, two boards without a common ground.
-    let unseen = ["chip-without-a-model", "feedback-through-a-regulator", "no-ground-wire"];
+    // Alive, and nobody sees it here: a chip without a model, two boards without a common ground.
+    // A chip whose package has no program, so that it never begins. And a gate that has less than its datasheet asks for: its model works on.
+    // And a chip that gets its supply only by the body diode of a regulator: the diode is in the circuit, for the document
+    // names it, but nobody promises a supply by it.
+    let unseen = ["chip-without-a-model", "no-ground-wire", "supply-hoped-for-through-a-regulator"];
+    let unsolved = ["boost-converter-with-a-shunt"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
     let mut all: Vec<_> = std::fs::read_dir(cases).unwrap().map(|e| e.unwrap().path()).collect();
     all.sort();
@@ -343,6 +387,13 @@ fn machines_of_another_reader() {
         let to = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mad-case-{name}"));
         copy(dir, &to);
         let r = attacked(&to, &["mad"]);
+        // The simulator gives up at a coil that rings without end, and says so.
+        if unsolved.contains(&name.as_str()) {
+            if (r.attacks[0].verdict, r.attacks[0].findings[0].code.as_str()) != (Verdict::Unknown, "R007") {
+                wrong.lock().unwrap().push(format!("{name} is solved now"));
+            }
+            return;
+        }
         let (verdict, said) = halt(&r);
         let alive = std::fs::read_to_string(dir.join("case.txt")).unwrap().contains("kind = proof") && !unseen.contains(&name.as_str());
         if verdict != if alive { Verdict::Damaged } else { Verdict::Unharmed } {
@@ -359,5 +410,5 @@ fn machines_of_another_reader() {
         }
     });
     let wrong = wrong.into_inner().unwrap();
-    assert!(wrong.is_empty() && all.len() == 26, "{wrong:#?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 74, "{wrong:#?} of {}", all.len());
 }

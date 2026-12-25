@@ -62,10 +62,19 @@ static void on(nh_part *p, void *state, bool on) {
     if (on && nh_param(p, PARAM_OWN) > 0) {
         listen(p);
     }
+#ifdef PARAM_UNTIL
+    if (on && nh_param(p, PARAM_UNTIL) > 0) {
+        nh_wake_at(p, (nh_time)(nh_param(p, PARAM_UNTIL) * NH_S + 0.5));
+    }
+#endif
 }
 #ifdef PARAM_FROM
 static void wake(nh_part *p, void *state) {
     (void)state;
+    if (nh_param(p, PARAM_UNTIL) > 0) {
+        nh_listen(p, PORT, NULL);
+        return;
+    }
     listen(p);
 }
 #endif
@@ -386,7 +395,15 @@ static void power(nh_part *p, void *state, bool on) {
     }
 }
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
-    (void)state, (void)port;
+    (void)state;
+    nh_when w = nh_when_of(p, port);
+    double late = nh_param(p, PARAM_LATE);
+    if (late > 0) {
+        nh_note(p, "from %.3f to %.3f, bits of %u", (double)w.from / NH_US, (double)w.until / NH_US,
+                (unsigned)w.bit_ps);
+        nh_answer_from(p, port, w.until + (nh_time)(late * (double)NH_S), 0);
+        return ~0u;
+    }
     if (!bits) {
         return 0xa5a5a5a5;
     }

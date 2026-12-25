@@ -11,8 +11,8 @@ use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
 use crate::purchase::{door_screws, magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
-use nihilo_geom::surface::openings;
-use nihilo_geom::{Rect, place};
+use nihilo_geom::surface::{Opening, dots_over_vias, openings, text_face};
+use nihilo_geom::{Rect, Shape, place};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeMap;
@@ -181,17 +181,17 @@ impl<'a> Sheet<'a> {
             });
             rows.push(["order of the copper".into(), format!("{}, from the top down", order.collect::<Vec<_>>().join(", "))]);
         }
-        let mut words: Vec<String> = Vec::new();
-        for text in &b.texts {
-            let word = format!("\"{}\"", text.text);
-            if !words.contains(&word) {
-                words.push(word);
-            }
-        }
-        if !words.is_empty() {
-            rows.push([side_name(Face::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
-        }
         for side in Face::ALL {
+            let mut words: Vec<String> = Vec::new();
+            for text in b.texts.iter().filter(|t| text_face(self.d, self.l, t) == side) {
+                let word = format!("\"{}\"", text.text);
+                if !words.contains(&word) {
+                    words.push(word);
+                }
+            }
+            if !words.is_empty() {
+                rows.push([side_name(side).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
+            }
             let bare = self
                 .d
                 .real_parts()
@@ -200,6 +200,13 @@ impl<'a> Sheet<'a> {
             bare.sort_by_key(|r| natural(r));
             if !bare.is_empty() {
                 rows.push([side_name(side).into(), format!("the test points {} are blank metal, not covered", bare.join(", "))]);
+            }
+            let spots = self.l.spots.iter().filter(|s| s.face == side).count();
+            if spots > 0 {
+                rows.push([
+                    side_name(side).into(),
+                    format!("round spots of blank metal without a part, for the contacts of the test: {spots}"),
+                ]);
             }
         }
         let mut wide: BTreeMap<String, usize> = BTreeMap::new();
@@ -290,28 +297,29 @@ impl<'a> Sheet<'a> {
     }
 
     /// The narrowest web of solder mask that has to be asked for, and between whose
-    /// pads it is.
+    /// pads it is. Where there is no copper, or the same net on both sides, no solder has to be held back.
     fn narrowest_web(&self) -> Option<(f64, String)> {
-        let mut found: Option<(f64, [Origin; 2])> = None;
+        let mut found: Option<(f64, [PartId; 2])> = None;
         for layer in Face::ALL {
-            let all = openings(self.d, self.l, layer);
-            let near: Vec<Rect> = all.iter().map(|o| o.shape.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
+            let soldered = |o: Opening| {
+                let Origin::Pad(part, i) = o.origin else { return None };
+                let pad = &self.d.footprint(part).pads[i];
+                let copper = self.l.placement(part).is_some_and(|p| p.pad_faces(pad).contains(&layer));
+                copper.then(|| (o.shape, part, self.d.pad_net(part, pad)))
+            };
+            let all: Vec<(Shape, PartId, Option<NetId>)> = openings(self.d, self.l, layer).into_iter().filter_map(soldered).collect();
+            let near: Vec<Rect> = all.iter().map(|o| o.0.bounds().grown(PLAIN_WEB_MM / 2.0)).collect();
             for (i, a) in all.iter().enumerate() {
-                for (k, b) in all.iter().enumerate().skip(i + 1) {
-                    let web = if near[i].touches(&near[k]) { a.shape.distance(&b.shape) } else { f64::MAX };
+                for (k, b) in all.iter().enumerate().skip(i + 1).filter(|(_, b)| a.2.is_none() || a.2 != b.2) {
+                    let web = if near[i].touches(&near[k]) { a.0.distance(&b.0) } else { f64::MAX };
                     if web > HAIR_MM && web < found.map_or(PLAIN_WEB_MM - HAIR_MM, |f| f.0) {
-                        found = Some((web, [a.origin, b.origin]));
+                        found = Some((web, [a.1, b.1]));
                     }
                 }
             }
         }
-        let (web, origins) = found?;
-        let [a, b] = origins.map(|o| match o {
-            Origin::Pad(part, _) => self.d.parts[part].refdes.clone(),
-            Origin::Cutout(_) => "a cut-out".into(),
-            Origin::Beyond(_) => "the edge".into(),
-            _ => "a screw hole".into(),
-        });
+        let (web, parts) = found?;
+        let [a, b] = parts.map(|part| self.d.parts[part].refdes.clone());
         Some((web, if a == b { a } else { format!("{a} and {b}") }))
     }
 
@@ -857,6 +865,14 @@ impl<'a> Sheet<'a> {
             open.push(format!(
                 "The solder mask between pads of {whose}. It is {mm:.2} mm wide; the least the factory names for {} is {least_web} mm.",
                 b.color
+            ));
+        }
+        let covered = dots_over_vias(d, self.l);
+        if !covered.is_empty() {
+            let who: Vec<&str> = covered.iter().map(|p| d.parts[*p].refdes.as_str()).collect();
+            open.push(format!(
+                "The printed dots at pin 1 of {}. There is no room for them but over the hole of a via, where they may come out broken.",
+                who.join(", ")
             ));
         }
         let narrow = self.slots(|kind, mm| kind == PadKind::Tht && mm < PLAIN_SLOT_MM - 1e-6);

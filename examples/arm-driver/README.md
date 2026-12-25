@@ -19,6 +19,10 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   the fuse stops a short circuit.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
+- **Before the first servo** put a loose lead into its socket and measure: black has to be ground, red 12 V, the third is the signal. The
+  order of the contacts comes from drawings, and nobody has held a real plug against them.
+- What voltage destroys a servo its maker does not publish. 12 V or 24 V on its data wire, or 24 V on its supply, are judged for this board
+  only: afterwards look at every servo.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
   is soldered in: once it has melted the board is broken anyway. It breaks 300 A at 24 V; a battery that gives more needs one in its wire.
 - **For good the board carries 3 A per socket and 8 A in all.** Above 8 A it holds the arm after half a second, above 3 A times
@@ -37,6 +41,8 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - A spark into a servo's socket runs through up to 62 mm of copper before a clamp takes it, where 10 mm are wanted. What
   reaches the parts behind it is not computed: touch metal before you plug in a servo.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
+- A program that sets RTS and clears DTR at the port of the board, as tools that load firmware and some terminals do, resets the chip,
+  and the arm falls. LeRobot on Linux does not. What programs on Windows and macOS do nobody has looked at.
 
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.
 
@@ -54,14 +60,14 @@ python computer/why.py /dev/ttyACM0
 python computer/go_on.py /dev/ttyACM0
 ```
 
-**The gripper may press on something**, the others may not: a joint that pushes against something for a second stops the arm. The
+**The gripper may press on something**, the others may not: a joint that pushes against something for 0.7 s stops the arm. The
 gripper presses with what it has for a second, then with 40 % of its torque, and with 20 % when it gets warm; when it has reached its
 goal it is as strong as before. It is servo 6; another number, or 0 for none, goes into register 34 of the board.
 
 **Goals pass as they are.** A jump of the goal is a jump of the arm, at up to 288 degrees/s, and so is the first goal of a program
 after the board has started. The 31 degrees/s are only for the way back after a stop.
 
-Nobody has built it yet. What the simulation leaves out stands in `docs/STATUS.md` of Nihilo.
+Nobody has built it yet. What the simulation leaves out stands in `docs/LIMITS.md` of Nihilo.
 
 ```bash
 nihilo check

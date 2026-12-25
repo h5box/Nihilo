@@ -22,8 +22,9 @@ part Bq27220 {
     pin B1 BIN input supply VDD over-supply 0.3V vih 1.4V vil 0.6V absolute -0.3V..2.3V required
     pin B2 VSS ground
     pin B3 VDD power-out absolute -0.3V..2V
-    pin C1 SRP analog supply BAT over-supply 0.3V absolute -0.3V..6.3V required
-    pin C2 SRN analog supply BAT over-supply 0.3V absolute -0.3V..6.3V required
+    // 16 bits of -80 mV to 80 mV.
+    pin C1 SRP analog resolution 2.4uV supply BAT over-supply 0.3V absolute -0.3V..6.3V required
+    pin C2 SRN analog resolution 2.4uV supply BAT over-supply 0.3V absolute -0.3V..6.3V required
     pin C3 BAT power-in operating 2.45V..4.5V absolute -0.3V..6V
     port i2c I2C { sda SDA; scl SCL; address 0x55; max 400kHz }
     need decoupling BAT 1uF within 5mm

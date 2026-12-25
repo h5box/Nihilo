@@ -17,7 +17,7 @@ use nihilo_ir::*;
 use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
-use nihilo_native::build_firmware;
+use nihilo_native::{build_firmware, final_word};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -44,7 +44,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let mut complete = true;
     // It takes seconds where a package takes minutes.
     let pressed: BTreeSet<StopId> = m.scenarios.iter().flat_map(|sc| m.presses(sc)).map(|(stop, ..)| stop).collect();
-    // Every button once: what is proved of it is seen as well.
+    // Every button once: what is said of it is seen as well.
     let more: Vec<MachineScenario> = (0..m.stops.len()).filter(|s| !pressed.contains(s)).filter_map(|s| m.pressing(s)).collect();
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().chain(&more).filter(|_| !options.draft).collect();
     let mut played: Vec<Simulated> = Vec::new();
@@ -70,6 +70,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         }
         complete &= ran.runs.len() == scenarios.len();
         shown = page(m, &ran, &doubts, true);
+        out.text += &ran.dressed.told();
         out.diags.extend(ran.diags);
         if !m.stops.is_empty() {
             let found;
@@ -132,7 +133,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
         // What nobody knows about a rotor stands in what `check` found.
-        let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
+        let (bodies, left) = Moving::new(m, |d| rotor(m, d)).0.alone(m);
+        out.diags.extend(left);
         for (end, (xml, said)) in [("xml", nihilo_motion::mjcf::write(&bodies)), ("urdf", nihilo_motion::urdf::write(&bodies))] {
             let name = format!("motion/{}.{end}", m.name);
             out.diags.extend(Diags(said.0.into_iter().map(|d| d.about(&name)).collect()));
@@ -324,7 +326,7 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
             None => {
                 let mut k = Known::default();
                 if let Ok(s) = sound(&inner)? {
-                    k.simulate(&s, Fidelity::Exact, &mut inner.watch());
+                    k.simulate(&s, final_word(&s.design), &mut inner.watch());
                 }
                 shown_by(d, &k.runs)
             }
@@ -391,7 +393,7 @@ fn total(c: &MachineCost) -> String {
 /// The name of a scenario, what nobody judged in it, and what its stops left of the nets that they cut.
 type Simulated = (String, Vec<String>, Vec<String>);
 
-/// The stops that are neither proved to cut nor found not to.
+/// What is said of the stops of which nobody can tell whether they cut.
 pub fn doubts(diags: &Diags) -> Vec<String> {
     diags.0.iter().filter(|d| ["J022", "J024"].contains(&d.code.as_str())).map(|d| d.message.clone()).collect()
 }
@@ -404,7 +406,7 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
         let _ = writeln!(s, "{}\n", m.brief);
     }
     if !doubts.is_empty() {
-        s += "**A stop of this machine is not proved.** Somebody who knows safety has to look at it before anybody stands beside it:\n\n";
+        s += "**Nobody can tell whether a stop of this machine cuts.** Somebody who knows safety has to look at it before anybody stands beside it:\n\n";
         doubts.iter().for_each(|text| s.extend(["- ", text, "\n"]));
         s += "\n";
     }

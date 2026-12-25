@@ -53,7 +53,10 @@ fn keeps_what_it_promises() {
     let dir = arm("arm-promises");
     let v = nihilo(&dir.0, &["sim"]);
     assert_eq!(v["ok"], true, "{v:#}");
-    assert_eq!(v["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "note").count(), 0, "{v:#}");
+    // One thing is to be said about it, and nothing else: what Espressif says of the module.
+    let told: Vec<&Value> = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "note").collect();
+    assert!(told.len() == 1 && told[0]["code"] == "C040" && told[0]["severity"] == "warning", "{v:#}");
+    assert!(told[0]["message"].as_str().unwrap().contains("(ESP32-C3-MINI-1-N4) is not recommended for new designs"), "{v:#}");
 }
 
 /// The board that joins three joints on CAN to three servos: all six arrive together, and the stop cuts both
@@ -71,26 +74,29 @@ fn the_hub_moves_six_and_stops_them() {
 #[test]
 fn no_pin_holds_the_stop() {
     let _cores = shared();
-    let (project, source, press) = ("examples/arm-driver", "supply.volts 12V", "estop.closed 0");
-    let play = |name: &str, act: &str, change: &dyn Fn(String) -> String| {
-        let dir = arm_of(project, &format!("{name}-{}", project.rsplit('/').next().unwrap()));
-        let path = dir.0.join("hw/main.nhl");
-        let more = format!(
-            "\nscenario held for 1800ms {{\n    set {source}\n    at 1400ms set {act}\n    \
+    for (project, source, press, first) in [
+        ("examples/arm-driver", "supply.volts 12V", "estop.closed 0", ""),
+        ("examples/arm6/hub", "source.volts 24V", "estop.pressed 1", "    at 60ms set estop.pressed 1\n    at 80ms set estop.pressed 0\n"),
+    ] {
+        let play = |name: &str, act: &str, change: &dyn Fn(String) -> String| {
+            let dir = arm_of(project, &format!("{name}-{}", project.rsplit('/').next().unwrap()));
+            let path = dir.0.join("hw/main.nhl");
+            let more = format!(
+                "\nscenario held for 1800ms {{\n    set {source}\n{first}    at 1400ms set {act}\n    \
                  expect volts VSERVO 11V..13V from 1300ms to 1400ms\n    expect volts VSERVO ..4V from 1700ms\n}}\n"
-        );
-        std::fs::write(&path, std::fs::read_to_string(&path).unwrap() + &more).unwrap();
-        let main = dir.0.join("fw/main.c");
-        let text = std::fs::read_to_string(&main).unwrap();
-        let changed = change(text.clone());
-        assert_ne!(changed, text);
-        std::fs::write(&main, changed).unwrap();
-        let v = nihilo(&dir.0, &["sim", "held"]);
-        let held = &v["result"]["runs"][0];
-        assert_eq!(held["passed"], true, "{project}, {act}: {:#}", held["checks"]);
-    };
-    play("arm-held-stop", press, &|text| {
-        let pins = "int main(void) {
+            );
+            std::fs::write(&path, std::fs::read_to_string(&path).unwrap() + &more).unwrap();
+            let main = dir.0.join("fw/main.c");
+            let text = std::fs::read_to_string(&main).unwrap();
+            let changed = change(text.clone());
+            assert_ne!(changed, text);
+            std::fs::write(&main, changed).unwrap();
+            let v = nihilo(&dir.0, &["sim", "held"]);
+            let held = &v["result"]["runs"][0];
+            assert_eq!(held["passed"], true, "{project}, {act}: {:#}", held["checks"]);
+        };
+        play("arm-held-stop", press, &|text| {
+            let pins = "int main(void) {
     hal_init();
     static const uint8_t PINS[] = {BOARD_CHAIN, BOARD_PERMITTED, BOARD_SUPPLY};
     for (int i = 0; i < 3; i++) {
@@ -101,12 +107,43 @@ fn no_pin_holds_the_stop() {
         hal_delay_us(10000);
 }
 ";
-        text[..text.find("int main(void) {").unwrap()].to_string() + pins
-    });
-    play("arm-held-alert", "accident.shorted 1", &|text| {
-        let look = "hal_pin_mode(BOARD_PERMITTED, HAL_IN);";
-        text.replacen(look, "hal_pin_mode(BOARD_PERMITTED, HAL_OUT);\n    hal_pin_write(BOARD_PERMITTED, 1);", 1)
-    });
+            text[..text.find("int main(void) {").unwrap()].to_string() + pins
+        });
+        play("arm-held-alert", "accident.shorted 1", &|text| {
+            let look = "hal_pin_mode(BOARD_PERMITTED, HAL_IN);";
+            text.replacen(look, "hal_pin_mode(BOARD_PERMITTED, HAL_OUT);\n    hal_pin_write(BOARD_PERMITTED, 1);", 1)
+        });
+    }
+}
+
+/// The hub numbers a servo as it comes out of the box, and says where its middle is, over the real wire: its own words
+/// come back on it.
+#[test]
+fn a_servo_from_the_box_gets_its_number() {
+    let dir = arm_of("examples/arm6/hub", "arm-number");
+    let path = dir.0.join("hw/main.nhl");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let boxed = source.replace("Sts3215C018(id: 6)", "Sts3215C018(id: 1, angle: 20)");
+    let alone: Vec<&str> = boxed.lines().filter(|l| !["w4", "w5"].iter().any(|w| l.trim_start().starts_with(w))).collect();
+    assert_eq!(alone.len() + 4, source.lines().count());
+    let more = "
+scenario numbered for 1300ms {
+    set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    at 400ms send pc \"middle 6\\n\"
+    expect pc \"no: the servo does not say what it was told: once more\" by 600ms
+    at 600ms send pc \"servo 6\\n\"
+    at 800ms send pc \"middle 6\\n\"
+    at 1000ms send pc \"where\\n\"
+    expect pc \"ok off ? ? ? ? ? 0.\" by 1100ms
+    at 1100ms send pc \"power\\n\"
+    expect pc never \"understood\"
+}
+";
+    std::fs::write(&path, alone.join("\n") + more).unwrap();
+    let v = nihilo(&dir.0, &["sim", "numbered"]);
+    assert_eq!(v["ok"], true, "{v:#}");
 }
 
 /// Two servos with the same number, as they come out of the box. It is no scenario of the device: the

@@ -12,6 +12,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     loaded(f, out);
     clocked(f, out);
     contacts(f, out);
+    fuses(f, out);
     turned(f, out);
     tied(f, out);
     doubled(f, out);
@@ -131,6 +132,26 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// A supply of the world that says what it gives, on a net that is declared as something else: every other rule believes the net.
+pub fn sources(f: &Facts, out: &mut Diags) {
+    // A brick is built for its voltage within 5 %, and nets are named for it.
+    const NEAR: f64 = 0.1;
+    for (id, p) in f.d.parts.iter().enumerate().filter(|(id, _)| f.d.def(*id).class == PartClass::Harness) {
+        let Some(gives) = p.params.get("volts").filter(|q| q.unit == Unit::Volt).map(|q| q.value) else { continue };
+        let outputs = f.d.def(id).pins.iter().zip(&p.pins).filter(|(pin, _)| pin.kind == PinKind::PowerOut);
+        for net in outputs.filter_map(|(_, net)| *net).map(|n| &f.d.nets[n]) {
+            let (Some(far), Some(near)) = (net.most_volts().filter(|v| *v > 0.0), net.volts) else { continue };
+            if gives > far * (1.0 + NEAR) || gives < near * (1.0 - NEAR) {
+                let show = |v| format_si(v, Unit::Volt);
+                let is = if near == far { show(far) } else { Range::new(near, far).show(Unit::Volt) };
+                let text = format!("{} gives {} to {}, which is declared as {is}", f.path(id), show(gives), net.name);
+                let help = "all that hangs on it is checked for what is declared: correct the supply or the net";
+                out.push(f.about(Diag::error("C003", text), id).about(&net.name).help(help));
+            }
+        }
+    }
+}
+
 /// A cable that ends at a contact with nothing behind it: the simulated world is wired to it and the
 /// board is not. A whole interface may bring lines that this device has no use for.
 fn outside_only(f: &Facts, n: &Net, out: &mut Diags) {
@@ -164,7 +185,7 @@ pub fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
         // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
         // its cell, and may have found an empty one, but does not go below that.
         (Some(one), None) => {
-            let made = f.works_at(*one)?;
+            let made = f.makes(*one)?;
             let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
             (least > 0.0).then_some((*one, Range { min: least, ..made }))
         }
@@ -207,7 +228,20 @@ const BRIDGE_OHMS: f64 = 10.0;
 /// Many chips run without their own regulator when its output is wired to their supply: then it
 /// delivers nothing.
 fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
-    let supply = |x: &PinRef| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn;
+    let (own_part, pins) = (&f.d.parts[r.part], &f.d.def(r.part).pins);
+    // The pins that feed this regulator. A chip has others beside them, such as the reference for its levels, that
+    // belong on what it makes.
+    let regulates = |e: &&Element| e.kind == ElementKind::Ldo && matches!(e.nodes[1], Node::Pin(o) if o == r.pin);
+    let feeds: Vec<usize> =
+        own_part.elements.iter().filter(regulates).filter_map(|e| if let Node::Pin(i) = e.nodes[0] { Some(i) } else { None }).collect();
+    let supply = |x: &PinRef| {
+        x.part == r.part
+            && if feeds.is_empty() {
+                pins[x.pin].kind == PinKind::PowerIn
+            } else {
+                own_part.pins[x.pin].is_some_and(|n| feeds.iter().any(|i| own_part.pins[*i] == Some(n)))
+            }
+    };
     // A bead or a small resistor in front of either pin changes nothing.
     let near = |w: &Way| match w.element.kind {
         ElementKind::Resistor => w.element.params["ohms"] <= BRIDGE_OHMS,
@@ -306,9 +340,8 @@ fn voltages(f: &Facts, out: &mut Diags) {
                         .about(&net.name)
                         .help(format!("its absolute maximum is {}", show(ceiling))),
                 );
-            } else if def.kind == PinKind::PowerIn
-                && let Some(range) = def.operating
-                && !range.contains(v)
+            } else if let Some(range) = def.operating
+                && (def.kind == PinKind::PowerIn && !range.contains(v) || def.kind.is_digital() && v > range.max * (1.0 + 1e-6))
             {
                 out.push(
                     f.about(Diag::error("C003", format!("{name} gets {} but needs {}", show(v), range.show(Unit::Volt))), r.part)
@@ -350,6 +383,13 @@ fn decoupled(f: &Facts, out: &mut Diags) {
             let is_end = |n: NetId| to.map_or_else(|| is_own_ground(f, id, n), |to| p.pins[to] == Some(n));
             let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
             if let Some(to) = to {
+                if let Some(how) = joined(f, net, p.pins[to]) {
+                    let other = f.d.pin_path(PinRef { part: id, pin: to });
+                    let text = format!("{name} and {other} are {how}, but {name} asks for {} between them", show(farads));
+                    let help = "what it feeds, a driver or a pump, gets no voltage: give each pin a net of its own, and the compiler adds the capacitor";
+                    out.push(f.about(Diag::error("C015", text).help(help), id).about(name));
+                    continue;
+                }
                 astray(f, (id, pin, to), farads, out);
             }
             let all: Vec<(PartId, f64)> = capacitors(f, net, is_end).collect();
@@ -389,6 +429,19 @@ fn decoupled(f: &Facts, out: &mut Diags) {
         }
     }
 }
+
+/// What leaves no voltage between two pins that need a capacitor.
+fn joined(f: &Facts, a: NetId, b: Option<NetId>) -> Option<String> {
+    let b = b?;
+    if a == b {
+        return Some("one net".into());
+    }
+    let (part, ..) = f.resistors(a).find(|(_, ohms, to)| *to == b && *ohms <= WIRE_OHMS)?;
+    Some(format!("joined by {}", f.path(part)))
+}
+
+/// A resistor up to here is a bridge of wire.
+const WIRE_OHMS: f64 = 1.0;
 
 /// A capacitor of a bootstrap or a charge pump that hangs with its other end somewhere else. The compiler
 /// adds the right one all the same, and the wrong one is charged anew at every edge.
@@ -486,7 +539,10 @@ fn clocked(f: &Facts, out: &mut Diags) {
                 ),
                 (Some((c, _)), _) if wanted == 0.0 => (
                     format!("{} does not know of the crystal {} between {ends} and runs from its own clock", f.path(id), f.path(c)),
-                    format!("say its frequency: `{name}: {}`", hertz.map_or("8MHz".into(), |h| format_si(h, Unit::Hertz).replace(' ', ""))),
+                    hertz.map_or_else(
+                        || format!("say with `{name}` what frequency it has"),
+                        |h| format!("say its frequency: `{name}: {}`", format_si(h, Unit::Hertz).replace(' ', "")),
+                    ),
                 ),
                 (Some((c, _)), Some(there)) if (there / wanted - 1.0).abs() > 1e-6 => (
                     format!("{} is told of {}, and its crystal {} has {}", f.path(id), show(wanted), f.path(c), show(there)),
@@ -511,6 +567,20 @@ fn contacts(f: &Facts, out: &mut Diags) {
         if between > max {
             let show = |v| format_si(v, Unit::Volt);
             let text = format!("{} stands between the contacts of {}, which is made for {}", show(between), f.path(id), show(max));
+            out.push(f.about(Diag::error("C004", text), id).help("take one with a higher rating"));
+        }
+    }
+}
+
+/// A fuse that has opened has nothing behind it: all that its supply has stands across it, and above its rating it arcs.
+fn fuses(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        let (PartClass::Fuse, Some(max)) = (f.d.def(id).class, f.d.def(id).ratings.volts) else { continue };
+        let supplies = p.pins.iter().flatten().filter_map(|n| f.d.nets[*n].volts).map(f64::abs);
+        let across = supplies.fold(0.0, f64::max);
+        if across > max {
+            let show = |v| format_si(v, Unit::Volt);
+            let text = format!("{} has to break {}, and is made for {}", f.path(id), show(across), show(max));
             out.push(f.about(Diag::error("C004", text), id).help("take one with a higher rating"));
         }
     }
@@ -679,11 +749,47 @@ fn through(f: &Facts, ohms: f64, from: NetId, to: NetId) -> Through {
         return Through::Feeds;
     }
     let sum: Option<f64> = takers().map(|(_, p)| p.draws_amps).sum();
+    if let (Some(high), Some(low)) = (f.d.nets[from].volts, f.d.nets[to].volts)
+        && shunted(f, to).is_some_and(|made| (made / low - 1.0).abs() <= 0.1)
+    {
+        // What is taken comes out of the same resistor.
+        let known: f64 = takers().filter_map(|(_, p)| p.draws_amps).sum();
+        return if known < (high - low) / ohms { Through::Feeds } else { Through::Signal };
+    }
     match (takers().next().is_some().then_some(sum), f.d.nets[to].volts.or(f.d.nets[from].volts)) {
         (Some(Some(i)), Some(v)) if i * ohms <= 0.1 * v => Through::Feeds,
         (Some(None), Some(v)) if 1e-3 * ohms <= 0.101 * v => Through::Untold,
         _ => Through::Signal,
     }
+}
+
+/// The voltage at which a shunt reference such as the TL431 holds a net: that of its own at REF, times what the divider between
+/// the net and its ANODE makes of it.
+fn shunted(f: &Facts, net: NetId) -> Option<f64> {
+    f.d.pins_on(net).find_map(|(r, _)| {
+        let (p, def) = (&f.d.parts[r.part], f.d.def(r.part));
+        let power = |p: &PinDef| matches!(p.kind, PinKind::PowerIn | PinKind::PowerOut);
+        if def.class != PartClass::Regulator || def.pins.iter().any(power) {
+            return None;
+        }
+        let first = |kind: ElementKind| match p.elements.iter().find(|e| e.kind == kind)?.nodes[0] {
+            Node::Pin(pin) => Some(pin),
+            Node::Internal(_) => None,
+        };
+        let (cathode, reference) = (first(ElementKind::Npn)?, first(ElementKind::Sense)?);
+        let grounded = p.pins.iter().flatten().any(|n| f.d.nets[*n].kind == NetKind::Ground);
+        if cathode != r.pin || !grounded {
+            return None;
+        }
+        let volts = def.stimuli.iter().find(|s| s.name == "volts")?.default.value;
+        let at = p.pins[reference]?;
+        if at == net {
+            return Some(volts);
+        }
+        let siemens = |end: &dyn Fn(NetId) -> bool| f.resistors(at).filter(|(.., to)| end(*to)).map(|(_, ohms, _)| 1.0 / ohms).sum::<f64>();
+        let (up, down) = (siemens(&|n| n == net), siemens(&|n| f.d.nets[n].kind == NetKind::Ground));
+        (up > 0.0).then(|| volts * (1.0 + down / up))
+    })
 }
 
 /// Every supply net must be reachable from something that delivers power.

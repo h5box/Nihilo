@@ -208,6 +208,16 @@ fn a_receiver_that_comes_late() {
     }
 }
 
+/// A receiver that is switched off within a character that comes bit by bit drops it, and the next edge finds nobody.
+#[test]
+fn a_receiver_that_goes_early() {
+    for (bits, whole) in [(4.3, ""), (9.2, ""), (9.8, "heard 55")] {
+        let own = format!("100000baud, own: 100000baud, until: {}us", 1000.0 + 10.0 * bits);
+        let harness = format!("a: BitTerminal(100000baud)\na.GND -- GND\nb: Serial({own})\nb.GND -- GND\na.TX -- b.RX\n");
+        assert_eq!(of(&play("", &harness, "at 1ms send a \"UU\""), "b").join(", "), whole, "{bits}");
+    }
+}
+
 const BUS: &str = "
         a: OneWire(1000000baud)
         b: OneWire(1000000baud)
@@ -526,6 +536,26 @@ fn a_word_begins_together_with_cs() {
         assert_eq!(heard["t"][0], "word 61 at 1008.000 us", "{fidelity:?}: {heard:?}");
         assert_eq!(of(&heard, "h"), ["got a5"], "{fidelity:?}: {heard:?}");
     }
+}
+
+/// A target whose answer needs a time after each word, zeros until then: the controller reads ones from the first bit on
+/// that begins after it. The times of its words hold also when two of them are one of the controller.
+#[test]
+fn an_answer_that_needs_a_time() {
+    let answers = |host: &str, late: &str, text: &str| {
+        let heard = spi(host, &format!("8, late: {late}"), FOUR, text);
+        // What it says first belongs to the moment when the supply comes.
+        (of(&heard, "h").iter().map(|s| s.to_string()).collect::<Vec<_>>(), heard["t"][1..].to_vec())
+    };
+    // Selected at 1000 us, and the first bit begins at 1001 us; the second word begins without a pause.
+    let (read, words) = answers("1MHz", "2.9us", "ab");
+    assert_eq!(read, ["got 3f", "got 1f"]);
+    assert!(words[0].starts_with("from 1000.001 to 1000.001, bits of 0"), "{words:?}");
+    assert!(words[1].starts_with("from 1001.000 to 1009.000, bits of 1000000"), "{words:?}");
+    let (read, words) = answers("1MHz, bits: 16", "4us", "ab");
+    assert_eq!(read, ["got 0f0f"]);
+    assert!(words[1].starts_with("from 1001.000 to 1009.000, bits of 1000000"), "{words:?}");
+    assert!(words[2].starts_with("from 1009.000 to 1017.000, bits of 1000000"), "{words:?}");
 }
 
 #[test]

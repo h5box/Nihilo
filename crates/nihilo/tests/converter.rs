@@ -17,12 +17,13 @@ fn here() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/converter")
 }
 
-fn project(dir: &Path) -> (Project, Design) {
+/// `bench` is the part whose bench it uses.
+fn project(dir: &Path, bench: &str) -> (Project, Design) {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
     let mut project = Project::load(dir).unwrap_or_else(|d| panic!("{:?}", d.0));
     let mut registry = Registry::default();
     registry.add_dir(&root);
-    registry.add_dir(&root.join("power/tps54202/test/packages"));
+    registry.add_dir(&root.join("power").join(bench).join("test/packages"));
     project.registry = registry;
     let compiled = compile(&project);
     let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags.0));
@@ -31,7 +32,7 @@ fn project(dir: &Path) -> (Project, Design) {
 
 /// The device and its simulator.
 fn built() -> (Design, Image) {
-    let (project, d) = project(&here());
+    let (project, d) = project(&here(), "tps54202");
     let image = build_with(&project, &d, &[]).unwrap_or_else(|d| panic!("{:?}", d.0));
     (d, image)
 }
@@ -159,9 +160,60 @@ fn the_mean_leaves_out_nothing_but_pulses() {
     }
 }
 
+/// The highest voltage at the output, that at the end, the lowest at SW and the largest current of the chip.
+fn started(dir: &Path, fidelity: Fidelity) -> [f64; 4] {
+    let (project, d) = project(dir, "lmr14050");
+    let image = build_with(&project, &d, &[]).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let sc = &d.scenarios[0];
+    let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain }).unwrap();
+    let report = run_scenario(&mut s, &d, sc, &RunOptions { waves: vec![net("VOUT"), net("SW")], frames_every: None }).unwrap();
+    let wave = |n: usize| &report.nodes[0].waves.iter().find(|w| w.net == n).unwrap().points;
+    let out = wave(net("VOUT"));
+    let highest = out.iter().map(|p| p.1).fold(f64::MIN, f64::max);
+    let lowest = wave(net("SW")).iter().map(|p| p.1).fold(f64::MAX, f64::min);
+    // Two capacitors of 22 uF: what fills them comes through the coil on top of the load.
+    let steepest = out.windows(2).filter(|w| w[1].0 - w[0].0 > 1e-6).map(|w| (w[1].1 - w[0].1) / (w[1].0 - w[0].0)).fold(0.0, f64::max);
+    [highest, mean(out, 15e-3, 16e-3), lowest, steepest * 44e-6]
+}
+
+/// With its diode outside and a small capacitor at the output it comes up without a leap, although the steps of its frequency lie on
+/// the way, and the mean says the same as the pulses. Equation 1 of the datasheet: 0.75 V at the divider are 5.025 V.
+#[test]
+fn it_starts_into_a_load_without_a_leap() {
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let [highest, end, lowest, fills] = started(&here().join("diode"), fidelity);
+        println!("{fidelity:?}: {highest:.3} V at most, {end:.3} V at the end, SW {lowest:.3} V, {fills:.2} A into the capacitors");
+        assert!(highest < 5.15, "{fidelity:?}: {highest} V");
+        assert!((end - 5.025).abs() < 0.03, "{fidelity:?}: {end} V");
+        assert!(lowest > -1.0, "{fidelity:?}: {lowest} V at SW");
+        // The limit of the chip is 7.9 A, and 2 A go into the load.
+        assert!(fills < 5.9, "{fidelity:?}: {fills} A");
+    }
+}
+
+/// Without the diode nothing carries the current of the coil while the switch is open: SW goes below what the chip bears, -3 V,
+/// also where only the mean is computed.
+#[test]
+fn a_diode_that_is_missing_shows() {
+    let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("no-diode");
+    std::fs::create_dir_all(&dir).unwrap();
+    let from = here().join("diode");
+    std::fs::copy(from.join("nihilo.toml"), dir.join("nihilo.toml")).unwrap();
+    let text = std::fs::read_to_string(from.join("main.nhl")).unwrap();
+    let without: Vec<&str> = text.lines().filter(|l| !l.trim_start().starts_with("d.") && !l.contains("BenchSchottky")).collect();
+    assert_eq!(without.len() + 3, text.lines().count());
+    std::fs::write(dir.join("main.nhl"), without.join("\n")).unwrap();
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let [.., lowest, _] = started(&dir, fidelity);
+        println!("{fidelity:?}: SW {lowest:.3} V");
+        assert!(lowest < -3.0, "{fidelity:?}: {lowest} V at SW");
+    }
+}
+
 /// Where nothing goes by a mean the final word stays what it was: every device without a bridge that drives a coil.
 #[test]
 fn without_a_bridge_nothing_changes() {
-    let (_, d) = project(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-lab/tests/plan/blink"));
+    let (_, d) = project(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-lab/tests/plan/blink"), "tps54202");
     assert_eq!(final_word(&d), Fidelity::Exact);
 }

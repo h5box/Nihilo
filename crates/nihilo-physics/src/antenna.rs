@@ -1,7 +1,7 @@
 //! Cables as antennas: how many volts per metre a volt makes three metres away that
 //! drives them. A cable is a line on which the current is a standing wave, and the board
 //! at its end a short, wide one; what they radiate is lost where the current is
-//! largest. The worst length counts. docs/PHYSICS.md has the derivation.
+//! largest. The worst length counts. docs/PHYSICS.md has the formulas.
 
 use nihilo_ir::math::Exact as _;
 use std::f64::consts::PI;

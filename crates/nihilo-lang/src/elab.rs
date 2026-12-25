@@ -576,9 +576,9 @@ impl<'p> Elab<'p> {
         let d = Diag::error("E030", format!("unknown part or module `{}`", name.text)).at(&name.span);
         let elsewhere = self.project.registry.paths().find(|p| {
             let text = self.project.registry.get(p).and_then(|x| x.text("package.nhl")).unwrap_or("");
-            ["part", "module"]
-                .iter()
-                .any(|k| text.lines().any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text)))
+            ["part", "module"].iter().any(|k| {
+                nihilo_ir::lines(text).any(|l| l.trim_start().strip_prefix(k).and_then(|r| r.split_whitespace().next()) == Some(&name.text))
+            })
         });
         let names = seen.iter().filter_map(|p| self.types.get(*p)).flat_map(|t| t.keys().map(String::as_str));
         Err(match (elsewhere, closest(&name.text, names)) {
@@ -904,7 +904,7 @@ impl<'p> Elab<'p> {
                             self.texts.push((scope.prefix.clone(), b.clone()));
                             Ok(())
                         }
-                        "test-points" => test_points(b).map(|on| self.wants_test_points = on),
+                        "test-points" => test_points(b).map(|on| (self.wants_test_points, self.board.spots) = (on, on)),
                         _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
                     if let Err(d) = r {

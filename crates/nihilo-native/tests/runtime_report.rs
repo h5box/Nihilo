@@ -2,7 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, SimReport, SupplyUse, Together};
+use nihilo_ir::{Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, Read, SimReport, SupplyUse, Together};
 use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 
@@ -105,7 +105,8 @@ fn every_number_in_its_place() {
     assert_eq!(names, ["P0", "P1", "P2", "P3", "VDD"]);
     for p in &n.pins {
         let before: usize = d.parts[..p.pin.part].iter().map(|part| part.pins.len()).sum();
-        let at = |place: usize| (100 * (before + p.pin.pin) + place) as f64;
+        let number = before + p.pin.pin;
+        let at = |place: usize| (100 * number + place) as f64;
         let expected = PinStress {
             pin: p.pin,
             min_volts: at(1),
@@ -117,6 +118,7 @@ fn every_number_in_its_place() {
             clamp_coulombs: at(7),
             doubtful: at(8) as u64,
             held: p.held,
+            read: (number > 0).then(|| Read { apart: at(9), from: (number > 1).then_some(PinRef { part: 0, pin: 0 }) }),
         };
         assert_eq!(*p, expected);
     }
@@ -177,7 +179,7 @@ scenario talk for 15ms {
 }
 "#;
 
-/// Ten thousand notes are enough for anyone, but no fault is lost.
+/// Ten thousand notes are enough for anyone, but no kind of fault is lost, and none for another that is only like it.
 #[test]
 fn a_log_that_is_full() {
     let (d, image) = fake::bench(TALKATIVE, None);
@@ -191,6 +193,9 @@ fn a_log_that_is_full() {
     // The rogue says three times that it is still here.
     let notes = 1 + (15_000_000_000 - on) / 1_000_000 + 3;
     let rest = format!("{} more notes are not shown", notes - 10_000);
-    assert_eq!(faults, [("complaint 0", true), ("something else", true), (&rest, false)]);
-    assert_eq!((log[10_001].at, log[10_002].at), (0.012000001, 0.015));
+    let more = "2 more like these, with other numbers or names, are not shown";
+    let want = ["complaint 0", "complaint 1", "something else", "complaint 2", "complaint 3", more].map(|text| (text, true));
+    assert_eq!(faults[..6], want);
+    assert_eq!(faults[6..], [(rest.as_str(), false)]);
+    assert_eq!((log[10_002].at, log[10_003].at, log[10_006].at), (0.012000001, 0.013000001, 0.015));
 }

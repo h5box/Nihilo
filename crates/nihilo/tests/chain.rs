@@ -47,7 +47,7 @@ fn from_nothing_to_an_order_and_back() {
     let out = out.output().unwrap();
     let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
     let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
-    assert!(at("board-top.png") < at("a good board in the jig"), "{said}");
+    assert!(at("board-top.png").max(at(" USD")) < at("a good board in the jig"), "{said}");
     assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
 
     // What the test finds takes longest, and the board does not depend on it: whoever has no patience
@@ -314,7 +314,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     let order = text("order.md");
     assert!(order.contains("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  "), "{order}");
     assert!(order.contains("V\n- `falls` passed\n"), "{order}");
-    let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do; "];
+    let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, tried with the pins of all controllers gone mad for "];
     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");

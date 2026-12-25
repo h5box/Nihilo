@@ -1,0 +1,321 @@
+# Limits
+
+What the simulation, the checks and a source leave out, and what that means for a device. What was tried, and what came of it, stands in
+[STATUS.md](STATUS.md), assumed numbers in [ESTIMATES.md](ESTIMATES.md).
+
+As a rule a model refuses with a message what it lacks, and a command names what it did not judge. This page is mostly about what is different without
+a word.
+
+## What can go wrong with a board that passed
+
+No factory has made a board from these files. The ten most important things, and what to do about each.
+
+1. **A part sits turned on its pads.** Its angle for the assembler is calculated from drawings, and only a few parts were seen in a preview. One wrong
+   angle spoils the batch. Order five pieces, and compare each part that has a pin 1 or a polarity with the factory's preview, first those that
+   `order.md` names.
+2. **The chip is not its model.** Only the ESP32-C3 was held against a real one ([TRUTH.md](TRUTH.md)). Try your firmware on a board from a shop with
+   the same chip, and keep its programming contacts within reach.
+3. **A datasheet asks for something that the package does not name**, such as the diodes at the cells of a BQ76940, or 15 mm of air around the antenna
+   of an ESP32-C3. Lay your circuit beside the typical one in the datasheet of each chip.
+4. **Diode, switch and coil of a converter get more than they bear.** `sim` and `fab` see the mean of its pulses: a diode for 1 A passes with 1.6 A.
+   Run `nihilo sim --exact` once before you order a board with one.
+5. **What switches fast gets hotter than the report says.** Losses at the edges are left out, and coils do not saturate. Take a coil that bears the
+   peak current, stay well below the limits of heat, and measure the first piece.
+6. **A transistor that opens slowly dies.** It is judged by its highest current and the heat of its worst second, not by the volts and amps that its
+   datasheet allows at once: one in a SOT-23 that turns up to 75 W into heat for 2 ms passes. Hold soft starts and load switches against the diagram
+   "safe operating area".
+7. **The worst case was never played.** Parts, contacts and copper are judged by what the scenarios reach. State `amps` and `volts` at the nets, and
+   write scenarios for the full load, a stalled motor, and an alarm that does not end.
+8. **A measured voltage is wrong.** No analog input notices that a source is too weak for its sampling time: a divider of large resistors reads right
+   here. Stay below the resistance that the datasheet allows, or put a capacitor at the pin.
+9. **The world does what no attack does**, such as a charger that gives 9 to 20 V unasked, a surge on a long wire, or a spark through the air. Take
+   parts that bear what your device can meet.
+10. **A bad board passes its test.** `report.md` names the mistakes that the test does not find. Use one finished device for a day as its owner will,
+    before you order more.
+
+## What the simulation leaves out
+
+### Power
+
+- **Losses at the edges.** A bridge or a converter loses nothing when it switches: not in its transistors, not for the charge of their gates, not by
+  the recovery of a diode. How far the voltage overshoots (P009) is judged only where a resistor at the gate or the package of the driver says how
+  fast it turns off.
+- **Fuses** never blow and never trip: too much current is reported as for any other part (S003). Whether one acts before a wire burns nobody
+  computes.
+- **Limits that no run judges**: the volts of a pin that its package calls `passive` (24 V pass at the gate of an FS8205A for 10 V), those below
+  ground at a pin that bears less than -1 V (-24 V pass at an INA240 for -6 V), the current of a supply pin (33 mA pass at V3 of a CH343P for 10 mA),
+  the volts and amps of all but the first element of a part (the N-channel half of an AO4606), and more than the 40 V of a B5819W or an MMBT3906, at
+  which their models break down. Write the volts at each net: those `check` compares (C004).
+- **The volts in a source are believed.** Nothing holds `net V3V3 3.3V` against what the net has: at 4.3 V `check` and `sim` pass as long as no part
+  on it complains. Promise it with `expect volts`.
+- **A lithium cell in the frost.** `check` sees whether a thermistor is there (C070), not whether it stops the charger, and no simulation says that a
+  cell is charged below 0 °C.
+- **Between a cell and its charger** the net from a fuse to a transistor against wrong polarity may count as without current. P001 to P003 and F031 do
+  not look at it then: state its `amps`, as `nihilo init --from battery` does.
+- **Ripple.** Without `--exact` a converter and the bridge of a motor are the mean of their pulses, also in `fab`, `redteam` and `evolve`: without
+  ripple, peaks and the heat of both in capacitors, copper and supply. `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test
+  devices none gets another verdict with `--exact`.
+- **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
+  chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
+  wants their heat runs `sim --exact`.
+- **Shorts.** A dead short is where plain `sim` is least exact: up to four times the energy that `--exact` finds in the parts. No attack shorts a
+  supply inside the device for good; `nihilo faults` does.
+- **One ground.** There are no isolators with two grounds, and no ground bounces between two boards. A chip whose ground pin lies elsewhere, such as
+  the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
+- **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
+  run (P002, P003), so a device that would stumble over the drop runs on.
+- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do. At `world/bench-supply` and the
+  USB hosts nothing rings when a plug goes in. `redteam` takes 1 uH there, an estimate.
+- **Starting.** A converter that starts into empty capacitors takes more than its mean, 376 mA and not 215 mA in `examples/arm6/hub`. Size fuses with
+  `--exact`.
+- **Little load.** A real converter then leaves out pulses: only `--exact` shows that ripple, and the mean draws up to 22 % too little (AP63205 at
+  1 mA), and is far off at the chargers IP2326 and IP5306. A battery may last less long than said.
+- **Hot chips.** A transistor inside a chip keeps its resistance of 25 °C: a hot motor bridge gives a little less voltage than simulated. A regulator
+  has no thermal shutdown, and takes nothing while it is switched off.
+- **Enable, UVLO and OVLO pins** switch at their typical voltage, which `check` takes for guaranteed. Real pieces lie up to 15 % beside it
+  ([ESTIMATES.md](ESTIMATES.md)): give a divider that much to spare.
+- **Limits that count from another pin** than ground are not all judged: not those of most bootstrap pins (5.5 to 8 V above SW), nor of the TPS55288,
+  TPS26600, LM74700, LM74502, BQ25895, BQ76930, BQ76940, BQ76952, TSC2046 and DAC8552, nor between the inputs of an INA228 or INA237 or the wires of
+  CAN. [ESTIMATES.md](ESTIMATES.md) has the pins and volts.
+- **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
+- **Warm diodes.** A Schottky diode lets a hundred times as much back at 100 °C as at 25 °C. The circuit does not have that; `check` warns of it by a
+  rule of thumb (C072).
+- **Lamps in a chain** take the mean of their current. A real WS2812B-V6 switches 12 mA for each colour, all lamps nearly at once: behind a current
+  limit it may go dark where the simulated one shines. C024 adds up the peaks.
+- **Batteries** neither warm nor age. **Capacitors** do not age, and how a ceramic one shrinks under voltage comes from typical curves.
+- **Bipolar transistors** have the same gain at every temperature and no storage time. **Operational amplifiers** have one pole, no noise and no limit
+  to their input.
+- **Small voltages.** Nets are solved to about 10 uV, and finer only where a pin says how fine it reads (`resolution`). A converter without that shows
+  wrong last digits; S039 names it if it never measured more than 5 mV.
+- **Nominal values.** `sim` uses nothing else. `evolve` and `redteam` vary them, `redteam` not those of diodes, lamps and transistors.
+- **Ranges.** `net VIN 8V..25V` is checked with all supplies at their lower ends and with all at their upper ends, never with one low and one high. No
+  scenario runs at the ends by itself.
+- **Two outputs on one net** are named (S037), but not through a resistor, a cable or a level shifter, nor an output against a supply. That a supply
+  fights the regulator inside a chip, such as 5VOUT of a TMC2209, says only `sim`. **Two transistors in a row** are seen (S028) only between a
+  declared supply and ground with at most 1 ohm on either side.
+- **A gate that nobody holds** keeps its charge for ever, which S027 names, but not for a transistor inside a chip.
+
+### Firmware and chips
+
+All models but that of the ESP32-C3 follow manuals and datasheets alone, and their instructions were compared with QEMU. Driver and model of a chip
+were written from the same documents: where both misread one, no test shows it.
+
+| | refused with a message, among others | different without a word |
+|---|---|---|
+| CH32V003 | external crystal, MCO, SPI, the amplifier, timers that trigger each other, DMA bursts, writing flash and option bytes, LIN, IrDA, synchronous and mute mode | the speed setting of an output does not change its edges; an input that hangs in standby costs 100 uA (S031), an estimate |
+| ESP32-C3 | the radio, 160 MHz, the I2C unit, commands and wide modes of SPI, GDMA but for I2S, the second converter, attenuations but 12 dB, sleeps but Light-sleep as our driver sets it, functions of the ROM for flash, cache, pins, interrupts, hashes and radio, and those that call the program back, such as `qsort()`; it starts directly, so no update over the air and no encrypted flash | an erase takes 70 ms, half of that on a real chip; old values that the cache holds after a write to flash are not noticed; below 2.7 V it is off, a real one may do anything from 3.0 V down |
+| STM32G431, STM32G474 | Standby, Shutdown, MCO, option bytes, random numbers, UCPD, pulses of NSS between words of SPI (NSSP, which STM32CubeMX sets), amplifiers that drive a pin, converters that take turns, I2C as a target, SMBus; HRTIM1, SPI4, FMC and QUADSPI of the G474 | amplifiers follow at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; asleep an input that hangs costs nothing |
+| STM32G031 | LPTIM1, LPTIM2, CRC, oversampling, NSSP, PA9 and PA10 at the pins of PA11 and PA12; it has no `hal_motor.h` | loops that jump about take longer on the chip; one that was never programmed starts its boot loader until its supply has been off once |
+| STM32F405 | USB as a host, OTG_HS, Standby, option bytes, random numbers, SMBus, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
+| RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed |
+
+- **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
+  9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
+  follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
+- **Firmware made with ESP-IDF, esp-hal, Embassy, Klipper or ST's own drivers** may end with a fault right at its start, at things that do nothing on
+  a real chip or that a model lacks. On the ESP32-C3: the address and version in the eFuses, bits that force a supply on or an isolation off,
+  `rom_i2c_readReg()`. On the STM32G0 and G4: WUS, EGE, APC, and a pad that becomes an output of MCO for a moment. On the RP2354A: `INT_EP_CTRL`. On
+  all with an Arm core: registers of interrupts that the chip does not have.
+- **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises
+  then is not modelled.
+- **A program that replaces itself** cannot run. `firmware/bus-loader` has never run on a chip, and takes a program from whoever can write to the bus.
+- **A chip without supply.** That a sensor lives on through the pull-up of its bus is not told, nor that a pin of an STM32 that takes 5 V bears only
+  4 V then.
+- **Of several things that a model lacks** all but the STM32G0 and G4 tell a program only the first that it touches. Repair it and run again.
+- **Crystals.** Their load is checked (C061, C065). Whether the chip is strong enough to start one is not.
+- **Worn memory** never fails. S036 counts only what is written at an even pace within a scenario.
+- **I2C of `hal.h`** is made in software: 271 to 289 kHz on the CH32V003 and some 345 kHz on the ESP32-C3 where 400 are asked for.
+- **A pin that a program polls** misses a pulse between two looks, on the board as here, and nothing says so. An interrupt or a timer sees them all.
+- **Displays.** `expect DISPLAY "text"` reads the letters of the package's own driver only, whole, and where nothing covers them.
+- **Messages.** A character, a word of SPI, a frame of CAN and one of I2S are one event each; I2C has all its edges. In plain `sim` the net stays at
+  rest meanwhile: `expect volts`, `expect pulses` and an oscilloscope see nothing, and the current of its bits is missing. `--exact` makes edges for
+  serial lines, SPI and I2S. CAN and the pair of RS-485 stay at rest even there.
+- **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
+  levels suffer. Transceivers have typical values.
+- **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
+  knows no hubs, and notices every reset at once, which the real one did not. The firmware of the STM32G4 gives the computer ST's vendor number 0483,
+  that of the RP2354A and the STM32F405 a number for trials unless `usb-vendor` names another. To sell a device you need your own.
+
+**Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
+compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
+clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one. The module comes without that firmware,
+and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. Its maker no longer
+recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with the model.
+
+### Motors and mechanics
+
+- **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other
+  (J026), and a table only if it is a link. Only pads and blocks push, never edge against edge.
+- **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
+- **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
+  one need not do.
+- **Motors** induce sines and have the same inductance in every direction. Only `motor/brushless` knows cogging, an estimate, and a torque that grows
+  more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
+- **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
+  and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
+- **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
+- **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
+  press gets between two flanges.
+- **Assemblies** are tried with one straight movement for each step, in one pose, without hands, cables, gravity and the screws of the device.
+- **Gears.** `gear` makes cycloidal ones only. Its strength is for one load at room temperature, its efficiency a mean from the friction in the
+  source, its life that of the bearings alone (ISO 281). Wear and the errors of a printer are left out.
+- **`gear/reducer`** begins with its input at 0, whatever `pose` says of the joint behind it. Away from 0 a scenario begins with a torque that no gear
+  bears.
+- **`servo/sts3215`** has the friction that others have measured and a part that grows with the torque, an estimate. Backlash of up to 0.5 degrees, a
+  part of its position loop and its torque limit while braking are missing. At the rated load it draws 0.69 A; its datasheet says 0.9 A. While
+  something holds its shaft the goal inside it runs on: told to open again, a gripper presses until that goal has come back, in one device for two
+  seconds. Nobody knows whether a real one does so.
+- **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
+  blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
+  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. A servo of the wrist that a finger holds less than 11 degrees short of its
+  goal is told as `there`, and presses on.
+- **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
+- **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
+
+### Heat, light and sound
+
+- **Heat is an average over the scenario.** An alarm that sounds for one second out of five gives only a warning (P001, P003), even if it sounds in
+  the field until somebody comes.
+- **In `sim` every part is as warm as the room.** What gets hot goes on working as if cool. `P007` tells by how much a sensor will feel its own
+  device.
+- **Heat from a part of the `harness`** warms neither board nor case. What will sit inside the device has to be a part of its board.
+- **Parts store no heat**, nor do heat sinks and enclosures; only copper and laminate do. They get warm later than said, never sooner.
+- **A `heatsink`** is in no drawing, list of parts or enclosure, and nobody asks whether its pad insulates. The placer does not keep hot parts apart.
+- **P005 is an estimate** of what radiates, without supplies, converters, clocks inside chips and plugs. Passing it is no proof of passing a
+  laboratory.
+- **Light, sound and heat reach no sensor of the device**, nor does the field of a magnet in its case. A scenario has to set what a sensor sees.
+
+How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
+
+## Attacks and faults
+
+`redteam` does to a device what its connectors, supplies, buses, tolerances and stimuli allow. What is not in its list was not survived but not tried:
+
+- **No attack** is a charger that gives 9 to 20 V unasked, a surge or a burst after IEC 61000-4, lightning, mains, water, dust, a fall, vibration, a
+  radio nearby, or age.
+- **Sparks** jump into the contacts of connectors only, not through the air, and not into buttons, screws, ground or the enclosure. A pin counts as
+  damaged by the current and charge that its rating for handling (HBM) stands for. Latch-up and the field of a spark are not modelled.
+- **A positive spark into the gate of a transistor** is no harm here, however many volts the gate gets: +8 kV over 100 ohm into an AO3400A, which
+  bears 12 V, count as unharmed. Put a clamp from every contact that leads to a gate to ground.
+- **Tolerances.** Unless a stimulus says `differs`, resistors, capacitors and chips at the ends of their tolerance are judged by one scenario only:
+  the one with the word `judge`, or else the one whose promises are about most things. A capacitor too small for what another one promises counts as
+  unharmed. The report names the judge: let it promise what hangs on exact values.
+- **The device that is struck has nominal values.** Where no package says how much pieces differ, 20 % for capacitors and 5 % for supplies are
+  assumed.
+- **A supply turned round** counts as `recovered` also at a pin whose datasheet names no lowest voltage, such as the input of an AMS1117 of UMW.
+  Nobody knows what it bears.
+- **One thing at a time**, or two out of heat, a supply away and back, a USB plug away and back, and a button. Cells are turned round all together.
+- **Few promises.** A device whose scenarios promise little survives nearly everything: R008, R022 and R023 say where nobody could tell.
+- **`clock wrap`** lets the clock begin again once. What a program adds up or runs out of over days is not looked for.
+
+`nihilo faults` breaks every part of a device once and judges by its `safety` block.
+
+- **At most eight moments** for each fault. What is dangerous only at another one is not found.
+- **Second faults** are looked for among parts one or two signals away, 16 for each fault that nobody is told of. Two at the same moment are not
+  tried.
+- **Somebody was told**, it says, as soon as a line, a lamp, a sound or a picture differs from those without the fault. What it means nobody checks.
+- **What is overloaded only on the average** of a longer time than the fault is played is neither broken nor named.
+- **Not played** are shorts between tracks of different parts, what happens inside a chip, a clock that runs too slow or too fast, scenarios with
+  several devices (H010 says so), wires of different things in one cable, and a wire that touches metal other than ground.
+- `world/bench-supply` gives any current, so a short across it leaves half its voltage and the rest works on. Take `world/adapter`.
+- It is no certificate, and knows no failure rates and no common cause.
+
+`redteam mad` replaces the firmware of a device by one that holds its pins in the worst ways, and judges by the `safety` block (R021). It tries 6
+patterns of all pins and 3 of each, at rest or at 1 kHz, but no pairs of pins, no other beats, and no firmware that goes mad in the midst of its work.
+A device without `safety` is not tried: R025 says so if it has a motor or a part that tells its temperature, and nothing does for any other heater.
+
+## Emergency stop
+
+- **It is a search and no proof.** `check` looks in the drawing for a way that keeps a net of `cuts` alive after the button is pressed, and J021 says
+  that it found none. It does not replace a person who knows safety. There are surely gaps.
+- **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
+  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; a gate that the button pulls low through a diode; and an
+  inverter that takes a gate away when a contact opens and its line rises.
+- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
+  shoulder and elbow alone. The arm falls, and the three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+  For how long nobody has computed.
+- **An arm that stops by itself does not let go of whoever is in its way.** Only the joint that noticed gives way. Somebody across shoulder and elbow
+  of `examples/arm6` is let go by the elbow, and the shoulder presses on with 7.8 Nm, 65 N at 120 mm, until somebody presses the button or types
+  `off`, and then the arm falls. `clear` does not let go. Nobody belongs within reach of an arm that is switched on.
+- **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
+  may give any. Write the volts at that net and ask again.
+- **Not looked at**: contacts that weld, parts that age, two failures at once, water, solder where it does not belong. J021 lists all of it, each
+  single part that the stop hangs on, and pins between which solder would end it.
+- **Time.** How long a net takes to fall is measured only where a scenario presses the button (J023), with the parts as drawn.
+- **Firmware gone mad** (J025) tries so much: pins open, high, low, pulled up or at 25 kHz, all alike, every other one or one against the rest. No
+  other combination is tried, no analog output, no bus, no other beat. What a resting pin brings about only after more than 0.5 s, or a toggling one
+  after more than 50 ms, it misses. A chip without a model does nothing there, one with too little supply works on, and a board without firmware of
+  ours is not tried.
+- **Neither sees** a beat that comes from outside through a capacitor, or a ground wire so thin that a load lifts the ground of the button.
+- **What starts again** when the button is let go of is told, but is no fault.
+- `stop` belongs to machines. A device alone can say with `safety` what has to hold, and nobody searches its circuit for a way around its button.
+
+## Board and factory
+
+- **The production test** counts missing and turned parts, open joints and bridges between neighbours, and apart from them what no instrument shows,
+  such as a small capacitor beside a large one. For that the factory needs a camera; what JLCPCB publishes does not say whether it looks at every
+  order. A part of a wrong value, a damaged one and a poor joint that conducts are not counted. Of a display a person is asked only whether it shows
+  something. Plug a finished device into its real cable once: an open wire of RS-485 may stay unseen.
+- **No jig has held a board**, and `test.py` was tried with simulated boards only. Its limits come from assumed tolerances, and the diodes in all
+  chips are held against one model: a step that fails at every board may be a wrong limit. Its contacts suit a jig, not a machine with flying probes.
+- **Pairs** get their impedance from a computed field, within 1 % of published solutions; no test strip was measured.
+- **Converters.** Which capacitor belongs to the switch inside a chip the placer does not know: say it with `place .. near`. The maker of the RP2354A
+  asks for one exact layout around its regulator; the program keeps distances only.
+- **Pads 0.2 mm wide**, as at a pitch of 0.4 mm, follow from two numbers of the factory, which does not say so itself. Ask before you order many.
+- **Where boards bend** only ceramic capacitors of 1206 and larger are watched (F028), not smaller ones, crystals or a narrow neck.
+- **Enclosures and jigs** were never printed. Gaps and holes come from datasheets. Print one of each first. A display hangs on its soldered pins
+  alone.
+- **Prices** are those of the day that a package names, and nobody asks a supplier for stock. Those of boards with four and six layers are estimates,
+  and thicker copper is not priced.
+- **Parts that are given up** `check` knows only where their package says so (C040). Look at the maker's page of all others.
+- **Law.** The compiler does not know the rules for selling a device: safety, radio, waste, batteries.
+
+`decompile` reads the files that a factory gets, and is exact about nets.
+
+- Tracks, areas and the source of the firmware do not come back. It reads no photographs and no project files of other programs.
+- Without names in the files (Gerber X2) a part of a crowded board can be given to the wrong pads: of 189 parts beside each other 135 were found, at
+  least 12 of them wrong. A warning says where.
+- A pin whose name holds a slash, as in `imu/icm45686`, is written without quotes, and `check` says L010: write `u1."AP_SDO/AP_AD0"`.
+- An empty file for the paste of one side counts as a missing one: the bare pads of that side come back with paste.
+- Damage that nothing else contradicts, such as a wrong digit in a drill file, goes unnoticed.
+
+## Machines
+
+- **What the source says is believed**: that a cable is long enough, that a link has room for its unit, that a motor gives the `torque` of its joint,
+  that `bus` lists the frames that the firmware sends.
+- **Not looked at on the way of the joints**: cables, boards and cases on the links, what the arm carries, and how far anything bends. `check` turns
+  each joint alone and two at their limits (J028).
+- **One circuit, one ground point.** What the ground wires lose is taken from the supply wires. A signal that does not bear the difference is reported
+  (S019), but no transfer fails by it.
+- **`redteam`** cuts each cable and wire, loosens each cable, holds each joint and presses each stop, once, at the moment of the fastest motion.
+  Shorts between wires, a joint that somebody throws, and tolerances are not tried. All other attacks are made on each device alone.
+- **A machine that stands still** after a cut cable counts as well behaved, also if only a person gets it going again.
+- **Temperature.** Parts on boards are judged as if the scenario went on for good, a winding only by what it reaches within it: one that takes minutes
+  to get hot passes.
+- A machine has no `safety` and no `limits { cost }`, and does not hold its devices to their `supply-current`. Links, bearings, screws and cables have
+  no price.
+
+## What the commands leave out
+
+- `nihilo init --from battery` makes a device that keeps its promises, but `fab` refuses it: 12 V in place of its cell destroys the regulator (R003).
+  Protect that plug, or take another regulator.
+- `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
+  computer can connect to them.
+- `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
+  does not note it cannot see.
+- `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.
+- `nihilo firmware` names the command that flashes a chip. Only that for the ESP32-C3 has flashed a real one.
+
+## What a source cannot say
+
+- Two grounds, mains voltage, an FPGA, a radio of one's own.
+- Different devices in one scenario, but in a machine: `nodes` are copies of one, on one serial line.
+- That a warning is accepted, and why. It comes with every run and stands in the report.
+- A promise that begins with an event: a promise looks at a fixed stretch of its scenario. It counts pulses, not bursts or pauses. Leave room at both
+  ends, for `sim` and `fab` can differ by milliseconds.
+- Parts whose pads are there and which are not fitted; a part that reaches over a cut-out; an outline with other arcs than round corners.
+- An enclosure with a clear pane, feet, clips, hooks, hinges or a seal, or one that is no box. A foot can be a `solid` in an `assembly`.
+- How wide the copper of a `module` has to be, but in its brief.
+- One cable that ends in more than two connectors.
+- For a package: a lowest voltage that follows another pin, such as 0.3 V below VS at the upper output of a gate driver.
+- A machine without a fixed base, a closed chain of links, a planetary gear or a belt but as a `ratio`.

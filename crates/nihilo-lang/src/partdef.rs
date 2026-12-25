@@ -589,6 +589,16 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             None => diags.push(Diag::error("E022", "`mcu` also needs a `behavior` with its peripheral model").at(&name.span)),
         }
     }
+    if let Some(b) = &mut t.def.behavior {
+        // Names put together by a macro cannot be read here, so then it may be any.
+        let any = program.contains("ELEM_##");
+        for e in &t.elements {
+            let whole = any || names(&program, &format!("ELEMENT_{}", macro_name(&e.name)));
+            let set = e.kind.params().iter().map(|(param, _)| *param);
+            let set = set.filter(|param| whole || names(&program, &format!("ELEM_{}", macro_name(&format!("{}_{param}", e.name)))));
+            b.tunes.extend(set.map(|param| format!("{}.{param}", e.name)));
+        }
+    }
     if of("class").is_empty() {
         let help = format!("the checks and the parts list go by it: `class` and one of {}", listed(CLASSES));
         diags.push(Diag::error("E022", format!("part {} has no class", name.text)).at(&name.span).help(help));
@@ -708,6 +718,19 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
     }
     // A node inside the part joins at least two things. With one it is a pin
     // name spelt wrong.
+    for e in t.elements.iter().filter(|e| e.kind == ElementKind::Battery) {
+        let says = |pin: usize| def.pins[pin].kind == PinKind::PowerOut;
+        let (why, at) = match e.nodes.first() {
+            Some(Node::Pin(pin)) if !says(*pin) => (format!("its plus is at `{}`, which is no `power-out`", def.pins[*pin].name), *pin),
+            // Something of the part lies between.
+            Some(Node::Internal(_)) if !(0..def.pins.len()).any(says) => ("no pin of the part is `power-out`".to_string(), 0),
+            _ => continue,
+        };
+        let help = "say `power-out` at the pin on which the battery stands: otherwise nobody knows that it feeds the device, and no \
+                    attack takes it away";
+        let text = format!("nothing tells that the battery `{}` feeds the device: {why}", e.name);
+        diags.push(Diag::error("E021", text).at(pins_at.get(at).unwrap_or(&name.span)).help(help));
+    }
     let ends = || t.elements.iter().flat_map(|e| e.nodes.iter().map(move |n| (e, n)));
     for (e, n) in ends() {
         if let Node::Internal(n) = n
@@ -910,6 +933,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "max",
     "leakage",
     "clamp-max",
+    "draws",
     "resolution",
     "rests",
     "capacitance",
@@ -918,6 +942,9 @@ pub const PIN_ATTRS: &[&str] = &[
     "inside",
     "thermistor",
 ];
+
+/// Those of them that have no value behind them.
+pub const PIN_FLAGS: &[&str] = &["required", "optional", "inside"];
 
 const OPENINGS: &Words<OpeningKind> = &[
     ("plug", OpeningKind::Plug),
@@ -1113,7 +1140,7 @@ fn param_value(arg: &Arg, unit: Option<Unit>) -> Result<ParamValue, Diag> {
 fn catalog(file: &str, text: &str) -> Result<Catalog, String> {
     // Spreadsheets like to put a byte order mark in front.
     let text = text.trim_start_matches('\u{feff}');
-    let mut lines = text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
+    let mut lines = nihilo_ir::lines(text).enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     let (_, header) = lines.next().ok_or("the catalog is empty")?;
     let mut c = Catalog { file: file.into(), columns: csv_fields(header)?, ..Default::default() };
     if let Some((_, name)) = c.columns.iter().enumerate().find(|(i, name)| c.columns[..*i].contains(name)) {
@@ -1441,8 +1468,25 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             a.eat("by");
             Need::Limit { pins, by: pin_arg(a.next("the pin with the resistor")?, &def.pins)?, volts: a.range(Unit::Volt)? }
         }
+        // need diode GND to SW under VIN
+        // need diode SW
+        "diode" => {
+            let anode = pin_arg(a.next("the pin at its anode")?, &def.pins)?;
+            let (mut cathode, mut under) = (None, None);
+            if a.eat("to") {
+                let other = a.next("the pin at its cathode")?;
+                cathode = Some(pin_arg(other, &def.pins)?).filter(|k| *k != anode);
+                if cathode.is_none() {
+                    return Err(wrong(other, "another pin than the first"));
+                }
+                if a.eat("under") {
+                    under = Some(pin_arg(a.next("the pin whose voltage it blocks")?, &def.pins)?);
+                }
+            }
+            Need::Diode { anode, cathode, under }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode or access")),
     })
 }
 
@@ -1473,6 +1517,7 @@ const RATING_WORDS: &[&str] = &[
     "standoff",
     "leaks",
     "gate",
+    "base",
     "wires",
 ];
 
@@ -1484,7 +1529,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
         "leaks" => r.leaks_amps = Some(a.range(Unit::Ampere)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
-        "gate" => r.gate_volts = Some(a.positive(Unit::Volt)?),
+        "gate" | "base" => r.gate_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
@@ -1594,6 +1639,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         supply: None,
         supply_on: 0.0,
         supply_off: 0.0,
+        tunes: BTreeSet::new(),
     };
     for s in n.block.iter().flatten() {
         let StmtKind::Node(m) = &s.kind else { return Err(Diag::error("E020", "unexpected statement").at(&s.span)) };
@@ -2621,6 +2667,26 @@ mod tests {
         assert!(both.instrument && both.passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
+        }
+    }
+
+    /// Whoever looks for what feeds a device looks for pins that say so.
+    #[test]
+    fn a_battery_that_nobody_knows_of() {
+        let cell = |kind: &str, plus: &str, more: &str| {
+            let v = "v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800";
+            template(
+                &format!("part Cell {{ class battery; brief \"Cell\"; pin 1 P {kind}; pin 2 N passive; model {{ battery c {plus} N {v}; {more} }} }}"),
+                &[],
+            )
+            .1
+        };
+        let wrong = |d: &Diags| d.0.iter().any(|d| d.code == "E021" && d.message.contains("battery `c`") && d.help.is_some());
+        let through = "resistor r CELL P ohms 1mohm";
+        for (plus, more) in [("P", ""), ("CELL", through)] {
+            assert!(wrong(&cell("passive", plus, more)), "{plus}");
+            let good = cell("power-out", plus, more);
+            assert!(!wrong(&good), "{plus}: {good:?}");
         }
     }
 

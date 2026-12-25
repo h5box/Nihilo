@@ -1,0 +1,43 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."diode/1n4148w"]
+version = "1.0.0"
+sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."sounder/mlt8530"]
+version = "1.0.0"
+sha256 = "a6e57f9b7ce16d0ba025ef6a162232da00b50bfa90447d84561c084af397b468"
+
+[packages."sounder/sfn-1407"]
+version = "1.0.0"
+sha256 = "cb74d15b6fa00e8a795541c4ae312f71edf5ccad8577496c45ea92501ce38150"
+
+[packages."switch/np2-bs542"]
+version = "1.0.0"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "e571691a74cb0c9205ce3e701497d43e2ca2dbf698e7fa4d9de22e0eaf496897"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

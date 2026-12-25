@@ -203,6 +203,16 @@ scenario cut-off for 120ms {
     expect term "alone" by 120ms
 }
 
+// The clock multiplied by ten is there when the PLL has locked, and PLLRDY says so later than OSCRDY.
+scenario multiplied for 8ms {
+    at 0s { set s5.volts 5V; set s3.volts 3.3V }
+    at 4ms send spi "2E 00 61\n"
+    at 4.1ms send spi "3E 00 00 00 00 00\n"
+    expect spi "00 00 61 04 00 00" by 4.2ms
+    at 7.5ms send spi "3E 00 00 00 00 00\n"
+    expect spi "00 00 61 05 00 00" by 7.6ms
+}
+
 scenario registers for 19ms {
     at 0s { set s5.volts 5V; set s3.volts 3.3V }
     // After the reset: configuration, the bit times of the document, the clock runs.

@@ -93,7 +93,9 @@ pub fn compile(project: &Project) -> Compiled {
                 device::deferred(&mut e, &mut d);
                 let sources = std::mem::take(&mut e.sources);
                 let (all, beginnings) = (std::mem::take(&mut e.scenarios), std::mem::take(&mut e.beginnings));
-                for n in read::with_beginnings(all, beginnings, &mut e.diags) {
+                let mut all = read::with_beginnings(all, beginnings, &mut e.diags);
+                read::with_files(&mut all, &|file| project.bytes(file), &mut e.diags);
+                for n in all {
                     let text = |s: &nihilo_ir::Span| scenario::source_text(&sources, s);
                     if let Some(s) = scenario::scenario(&n, &d, text, &mut e.diags) {
                         if d.scenarios.iter().any(|x| x.name == s.name) {

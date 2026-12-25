@@ -4,7 +4,8 @@
 
 mod fake;
 
-use nihilo_native::{RunOptions, run_scenario};
+use nihilo_ir::Fidelity;
+use nihilo_native::{RunOptions, Session, SessionOptions, run_scenario};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -289,17 +290,29 @@ fn fetches_as_fast_as_the_flash_reads() {
 
 /// A program of examples/truth, in a scenario.
 fn asked(program: &str, scenario: &str) -> String {
+    asked_at(program, scenario, Fidelity::Fast)
+}
+
+fn asked_at(program: &str, scenario: &str, fidelity: Fidelity) -> String {
+    let text = std::fs::read_to_string(truth().join(program).join("main.c")).unwrap();
+    asked_as(program, scenario, fidelity, &text).0
+}
+
+/// With another text, and what the log has.
+fn asked_as(program: &str, scenario: &str, fidelity: Fidelity, text: &str) -> (String, Vec<String>) {
     let from = truth().join(program);
     let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
-    p.root = fake::own_file(&format!("{program}-{scenario}"));
+    p.root = fake::own_file(&format!("{program}-{scenario}-{fidelity:?}-{}", text.len()));
     std::fs::create_dir_all(&p.root).unwrap();
-    std::fs::copy(from.join("main.c"), p.root.join("main.c")).unwrap();
+    std::fs::write(p.root.join("main.c"), text).unwrap();
     p.manifest.device.firmware = vec!["main.c".into()];
     let d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
     let sc = fake::scenario(&d, scenario);
-    let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
-    report.nodes[0].consoles["pc"].replace('\r', "")
+    let mut session = Session::start(&image, &d, &SessionOptions { fidelity, ..fake::options(sc) }).unwrap();
+    let report = run_scenario(&mut session, &d, sc, &RunOptions::default()).unwrap();
+    let node = &report.nodes[0];
+    (node.consoles["pc"].replace('\r', ""), node.log.iter().map(|l| l.text.clone()).collect())
 }
 
 fn truth() -> std::path::PathBuf {
@@ -308,6 +321,38 @@ fn truth() -> std::path::PathBuf {
 
 fn recorded(name: &str) -> String {
     std::fs::read_to_string(truth().join("records").join(name)).unwrap().replace('\r', "")
+}
+
+/// In half duplex the receiver comes on when an answer may have begun already. Up to half a start bit is not too late;
+/// behind that it takes the rest for something else, or hears nothing of 0xff.
+#[test]
+fn a_receiver_that_comes_on_late_hears_what_a_real_chip_hears() {
+    /* The numbers of the lines that begin with `name`, in the order in which they are said */
+    let of = |text: &str, name: &str, also: [&str; 3]| -> Vec<[i32; 4]> {
+        let text = text.replace('|', " ");
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let at = |i: usize| words[i + 1].parse().unwrap();
+        let starts = (0..words.len()).filter(|&i| words[i] == name);
+        let row = |i: usize| also.map(|name| at((i..).find(|&k| words[k] == name).unwrap()));
+        starts.map(|i| (row(i), at(i))).map(|([a, b, c], first)| [first, a, b, c]).collect()
+    };
+    let chip = recorded("fifth-revision-0.4.txt");
+    /* The program sees the start bit at its own pin, and so bit by bit. */
+    let ours = asked_at("fifth", "late", Fidelity::Exact);
+    let [chip_late, late] = [&chip, &ours].map(|t| of(t, "late_cycles", ["right_of_40", "wrong", "none"]));
+    assert_eq!((chip_late.len(), late.len()), (50, 50), "{ours}");
+    for (rate, is, was) in [(1_000_000, &late[..25], &chip_late[..25]), (115_200, &late[25..], &chip_late[25..])] {
+        let heard = was.iter().filter(|r| r[1] == 40).map(|r| r[0]).max().unwrap();
+        let lost = was.iter().filter(|r| r[1] == 0).map(|r| r[0]).min().unwrap();
+        assert!(heard < lost, "{chip}");
+        for [late, rest @ ..] in is {
+            let chip = if *late <= heard { [40, 0, 0] } else { [0, 32, 8] };
+            assert!(*rest == chip || (heard < *late && *late < lost), "{rate} Bd, {late} cycles late: {rest:?}, not {chip:?}");
+        }
+    }
+    let [was, is] = [&chip, &asked("fifth", "quick")].map(|t| of(t, "gap_cycles", ["right_of_40", "in_part", "nothing"]));
+    assert!(was.len() > 30);
+    assert_eq!(is, was);
 }
 
 /// Short sequences of instructions, a thousand times each.
@@ -407,11 +452,87 @@ fn measures_what_a_real_chip_measured() {
     assert!(compared > 150, "{compared}");
 }
 
+/// What the ROM leaves to a program, and what the system timer, the calibration and the converter do as Espressif's own
+/// software sets them: `examples/truth/handover`, which a real chip answered after three kinds of reset.
+#[test]
+fn hands_over_and_is_set_as_a_real_chip() {
+    let chip = ["port", "watchdog", "button"].map(|after| recorded(&format!("handover-{after}-revision-0.4.txt"))).concat();
+    let ours = asked("handover", "handover");
+    // The first round is read from the middle, and in the last one the end may be missing.
+    let round = |text: &str| {
+        let whole = &text[..text.rfind("\ndone").expect("the end of a round")];
+        whole[whole.rfind("\nfirst mstatus").expect("its beginning")..].to_string()
+    };
+    let ours = round(&ours);
+    let last = |text: &str, name: &str| {
+        let line = text.lines().rfind(|l| l.starts_with(name)).unwrap_or_else(|| panic!("no {name} in {text}"));
+        u32::from_str_radix(line.rsplit(' ').next().unwrap(), 16).unwrap()
+    };
+    // Interrupts are on. The model knows neither user mode nor its interrupts.
+    assert_eq!((last(&chip, "first mstatus") & 8, last(&ours, "first mstatus") & 8), (8, 8));
+    for name in ["first mtvec", "interrupts 600c2054", "interrupts 600c2128", "interrupts 600c2194"] {
+        assert_eq!(last(&ours, name), last(&chip, name), "{name}");
+    }
+
+    // When the target reports, in cycles; each case as it was in one of the rounds.
+    let moments = |text: &str| -> Vec<(String, Vec<i64>)> {
+        let lines = text.lines().filter_map(|l| l.strip_prefix("systimer ")).filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase()));
+        let read = |l: &str| Some((l.split_once(' ')?.0.to_string(), l.split(' ').skip(1).map(|n| n.parse().unwrap()).collect()));
+        lines.filter(|l| !l.starts_with("the_rest")).filter_map(read).collect()
+    };
+    let (was, is) = (moments(&chip), moments(&ours));
+    assert_eq!(is.len(), 13, "{ours}");
+    for (name, at) in &is {
+        let same = |w: &Vec<i64>| w.len() == at.len() && w.iter().zip(at).all(|(w, a)| (w - a).abs() < 60);
+        assert!(was.iter().any(|(n, w)| n == name && same(w)), "{name}: {at:?}, and {was:?} on the chip");
+    }
+
+    // What the three registers become. The clocks that are measured are not those of that chip to a fifth.
+    let steps = |text: &str| -> Vec<(String, f64, [u32; 3])> {
+        let mut out: Vec<(String, f64, [u32; 3])> = Vec::new();
+        for l in text.lines().filter(|l| l.starts_with("calibration ")) {
+            let w: Vec<&str> = l.split(' ').collect();
+            let r = [3, 4, 5].map(|i| u32::from_str_radix(w[i], 16).unwrap());
+            // The result may be there one look before the bit that says so.
+            if out.last().is_some_and(|o| o.0 == w[1] && [o.2[0], o.2[2]] == [r[0], r[2]]) {
+                continue;
+            }
+            out.push((w[1].into(), w[2].parse().unwrap(), r));
+        }
+        out.retain(|(name, ..)| name != "as_found" && name != "cycling");
+        out
+    };
+    let (was, is) = (steps(&round(&chip)), steps(&ours));
+    assert_eq!(was.len(), is.len(), "{ours}");
+    for (is, was) in is.iter().zip(&was) {
+        assert_eq!((&is.0, is.2[0], is.2[2]), (&was.0, was.2[0], was.2[2]), "{ours}");
+        let near = |a: f64, b: f64| (a - b).abs() <= 0.2 * b + 70.0;
+        assert!(near(is.1, was.1) && near((is.2[1] >> 7).into(), (was.2[1] >> 7).into()) && is.2[1] & 1 == was.2[1] & 1, "{is:?} {was:?}");
+    }
+    // Between its measurements it says for a moment that one is ready.
+    let ready = |text: &str| text.lines().any(|l| l.starts_with("calibration cycling ") && l.contains(" 00019000 "));
+    assert!(ready(&chip) && ready(&ours));
+
+    // Cycles of a conversion with each divider: the least of 20, of which some take up to 150 more there.
+    let least = |text: &str| -> Vec<(String, f64)> {
+        let lines = text.lines().filter_map(|l| l.strip_prefix("adc ")?.split_once(" : "));
+        lines.filter_map(|(set, n)| Some((set.to_string(), n.split(' ').next()?.parse().ok()?))).collect()
+    };
+    let mut compared = 0;
+    for ((set, was), (_, is)) in least(&round(&chip)).iter().zip(&least(&ours)).filter(|((s, _), _)| s.split(' ').nth(1) == Some("2")) {
+        // With faster clocks the program itself takes a part of it, and up to a sixth is missing.
+        let off = if set.split(' ').nth(2) == Some("15") { 0.02 } else { 0.17 };
+        assert!((is / was - 1.0).abs() < off, "{set}: {is}, and {was} on the chip");
+        compared += 1;
+    }
+    assert_eq!(compared, 26);
+}
+
 /// Whoever links with ESP-IDF's esp32c3.rom.ld is told which function is missing.
 #[test]
 fn a_call_of_the_rom_is_named() {
     for (at, wanted) in [
-        ("0x40000358", "memcpy() of the ROM, at 0x40000358, is not modelled"),
+        ("0x40000434", "qsort() of the ROM, at 0x40000434, is not modelled"),
         ("0x400018b4", "a function for the radio"),
         ("0x4000035a", "where no function begins"),
         ("0x3ff00000", "where there is no code"),
@@ -420,6 +541,117 @@ fn a_call_of_the_rom_is_named() {
             format!("#define CARELESS\n#include \"hal.h\"\nint main(void) {{\n((void (*)(void)){at}u)();\nfor (;;)\nhal_idle();\n}}\n");
         let (_, faults, _) = simulated("calls-the-rom", include_str!("esp32c3/alone.nhl"), &program);
         assert!(faults.iter().any(|f| f.contains(wanted)), "{at}: {faults:?}");
+    }
+}
+
+/// What the model does instead of the functions of the ROM: the emulator has the true ROM.
+#[test]
+fn the_functions_of_the_rom_are_as_in_the_emulator() {
+    for part in ["PRINTS", "STRINGS", "SUMS"] {
+        let program = format!("#define {part}\n{}", include_str!("../../../examples/truth/rom/main.c"));
+        let (ours, log, image) = simulated(&format!("rom-{part}"), include_str!("esp32c3/alone.nhl"), &program);
+        assert!(!log.iter().any(|l| l.contains("ROM")), "{part}: {log:#?}");
+        if !Path::new(EMULATOR).exists() {
+            eprintln!("skipped: {EMULATOR} is not installed");
+            return;
+        }
+        let flash = fake::own_file(&format!("{part}.bin"));
+        std::fs::write(&flash, flash_of(&image)).unwrap();
+        let true_rom = emulated(&flash, |said| said.contains("done\r\n"));
+        // Both begin anew after a pause.
+        let once = |said: &str| said.split_inclusive("done\r\n").next().unwrap().to_string();
+        assert_eq!(once(&comparable(&ours)), once(&true_rom), "{part}");
+    }
+}
+
+/// All that examples/truth/rom says there, over USB, and what each call took.
+#[test]
+fn the_functions_of_the_rom_are_as_in_a_real_chip() {
+    let from = |text: &str| -> Vec<String> {
+        // The second time: a computer may have missed the first.
+        let once = text.split("begin\n").nth(2).unwrap().split_inclusive("done\n").next().unwrap();
+        once.lines().filter(|l| !l.starts_with("reset ")).map(String::from).collect()
+    };
+    let (ours, chip) = (from(&asked("rom", "rom")), from(&recorded("rom-revision-0.4.txt")));
+    assert!(chip.len() > 200);
+    assert_eq!(ours.len(), chip.len(), "{ours:#?}");
+    for (ours, chip) in ours.iter().zip(&chip) {
+        let cycles = |l: &str| l.strip_prefix("cycles-")?.split_once(' ')?.1.parse::<i32>().ok();
+        match (cycles(ours), cycles(chip)) {
+            (Some(is), Some(was)) => assert!((is - was).abs() <= 2, "{ours}, and {chip} there"),
+            _ => assert_eq!(ours, chip),
+        }
+    }
+}
+
+/// The first image that ran on the chip had the place for `memset()` 8 bytes behind a multiple of 16, and took longer.
+#[test]
+fn the_rom_sets_memory_slower_beside_a_multiple_of_16() {
+    let program = include_str!("../../../examples/truth/rom/main.c");
+    let place = "static uint32_t from[260], to[260];";
+    assert!(program.contains(place));
+    let beside = "static uint32_t from[260], room[262] __attribute__((aligned(16)));\nuint32_t *const to = room + 2;";
+    let (said, _) = asked_as("rom", "rom", Fidelity::Fast, &program.replace(place, beside));
+    let took = |name: &str| said.rsplit(name).next().unwrap().split_whitespace().next().unwrap().parse::<i32>().unwrap();
+    for (name, was) in [("cycles-memset-16 ", 63), ("cycles-memset-1024 ", 583)] {
+        assert!((took(name) - was).abs() <= 2, "{name}{}, and {was} there", took(name));
+    }
+}
+
+/// While the ROM waits for a computer to fetch something it goes through a pointer at the end of the RAM.
+#[test]
+fn a_stack_over_the_variables_of_the_rom_is_told() {
+    let program = include_str!("../../../examples/truth/rom/main.c");
+    let (said, log) = asked_as("rom", "rom", Fidelity::Fast, &format!("#define STACK_AT_THE_END\n{program}"));
+    assert!(log.iter().any(|l| l.contains("0x3fcdfffc, where the program has written 0x00000000")), "{log:#?}");
+    assert!(!said.contains("done"), "{said}");
+}
+
+/// A text that waits for the port, copying and a delay go on where an interrupt left them that calls the ROM as well.
+#[test]
+fn an_interrupt_may_call_the_rom_while_a_function_of_it_runs() {
+    let (said, log, _) = simulated("interrupted", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/interrupted.c"));
+    assert!(said.contains("delay right, beats right, wrong 0\r\n"), "{said}\n{log:#?}");
+    assert!(said.matches("<7>").count() > 5, "{said}");
+    let said = said.replace("<7>", "");
+    for i in 0..40 {
+        let line = format!("line {i:02} of a text that is longer than the buffer {:08x}\r\n", i * 0x11111);
+        assert!(said.contains(&line), "{line}: {said}");
+    }
+}
+
+/// The two examples of https://github.com/espressif/esp32c3-direct-boot-example, which know nothing of us, built as their
+/// README says: `NIHILO_ESP_DIRECT` names a directory with `hello_world.bin` and `blink.bin`.
+#[test]
+fn direct_boot_examples_of_espressif_run_as_they_are() {
+    let Some(dir) = std::env::var_os("NIHILO_ESP_DIRECT") else {
+        eprintln!("skipped: NIHILO_ESP_DIRECT is not set");
+        return;
+    };
+    for name in ["hello_world", "blink"] {
+        let image = std::fs::read(Path::new(&dir).join(format!("{name}.bin"))).unwrap();
+        let mut p =
+            fake::project(&include_str!("esp32c3/alone.nhl").replace("expect term \"done\"", "expect term \"SPI_FAST_FLASH_BOOT\""));
+        p.root = fake::own_file(name);
+        std::fs::create_dir_all(&p.root).unwrap();
+        std::fs::write(p.root.join("theirs.bin"), &image).unwrap();
+        p.manifest.device.firmware = vec!["theirs.bin".into()];
+        let d = fake::compile(&p);
+        let built = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let sc = fake::scenario(&d, "talks");
+        let report = run_scenario(&mut fake::start(&built, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let ours = comparable(&report.nodes[0].consoles["term"]);
+        assert!(report.passed, "{name}: {ours} {:#?}", report.nodes[0].log);
+        // Neither feeds the super watchdog, which the emulator does not have.
+        let ours = ours.split("ESP-ROM:").nth(1).unwrap();
+        assert_eq!(ours.matches("Hello, world!\n").count() >= 9, name == "hello_world", "{ours}");
+        if Path::new(EMULATOR).exists() {
+            let flash = fake::own_file(&format!("{name}.flash"));
+            std::fs::write(&flash, flash_of(&image)).unwrap();
+            let long = ours.len() + "ESP-ROM:".len();
+            let theirs = emulated(&flash, |said| said.len() >= long);
+            assert!(theirs.contains(ours), "{name}: {ours}\n{theirs}");
+        }
     }
 }
 

@@ -24,6 +24,7 @@ mod stand;
 mod stop;
 mod twice;
 mod unseen;
+mod whole;
 mod wrap;
 
 use crate::Watch;
@@ -46,6 +47,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::thread;
 use std::time::Instant;
 use stop::Cut;
+use whole::Lookers;
 use wrap::{Wrapped, wrapped};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -143,7 +145,18 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
             done.insert(format!("{a:?}"), r?);
         }
     }
+    // A name that is wrong is told before anything long is played. Loads of other scenarios are not known yet.
+    let names: Vec<String> = o.only.iter().filter(|o| !o.contains(" while ")).cloned().collect();
+    let mut known = crew.facts.attacks();
+    known.push(wrap::attack());
+    select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
+        let whole = makes_devices(&o.only);
+        if crew.facts.pieces().any(|k| whole || turns(&o.only, k)) {
+            w.say("building the device as it is written");
+            let (sc, image) = (&crew.scenario, build_with(p, d, &firmware)?);
+            crew.main.plain = Some(Bench::new(d.clone(), image, sc.nodes, sc.chain.filter(|_| sc.nodes > 1), cancel));
+        }
         crew.look_around(&wanted, w)?;
     }
     let mut attacks = crew.facts.attacks();
@@ -201,6 +214,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         report.seconds += seconds;
     }
     crew.blame(&attacks, &mut report.attacks, w)?;
+    report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(explain::untried(&crew.facts.untried)));
     let surface = &crew.facts.surface;
     // Without a contact there is no spark that could say what was not struck.
     let sparks = o.only.is_empty() || o.only.iter().any(|x| x == FIRST);
@@ -213,11 +227,13 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         let all = blind::look(&crew.main, &surface.buses, &report.at_work, w)?;
         report.attacks.iter_mut().rfind(|a| holds(a)).into_iter().for_each(|a| a.findings.extend(blind::told(crew.facts.d, &all)));
     }
-    if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
+    let asked = |k: &Knob| turns(&o.only, k) || crew.facts.is_of_a_piece(k) && makes_devices(&o.only);
+    if crew.facts.told().chain(crew.facts.pieces()).any(asked) {
         report.attacks.last_mut().into_iter().for_each(|a| {
             a.findings.extend(explain::unasked(surface));
             a.findings.extend(explain::unseen(&crew.facts.unseen));
-            a.findings.extend(explain::beyond(&unseen::beyond(&crew.facts)));
+            a.findings.extend(explain::not_played(&crew.facts.unseen));
+            a.findings.extend(explain::beyond(&unseen::beyond(&crew.facts, asked)));
         });
     }
     Ok(report)
@@ -285,6 +301,11 @@ struct Wanted<'o> {
 fn turns(only: &[String], k: &Knob) -> bool {
     let start = format!("stimulus {} ", k.name);
     only.is_empty() || only.iter().any(|o| o == "stimulus" || o.starts_with(&start))
+}
+
+/// Whether whole devices of other pieces are among what is asked for.
+fn makes_devices(only: &[String]) -> bool {
+    only.is_empty() || only.iter().any(|o| o.starts_with("tolerance"))
 }
 
 fn picked(mut all: Vec<Attack>, only: &[String]) -> Vec<Attack> {
@@ -407,6 +428,8 @@ impl<'a> Crew<'a> {
             elsewhere: Vec::new(),
             plugged: Vec::new(),
             unseen: Vec::new(),
+            lookers: Vec::new(),
+            untried: Vec::new(),
             seed,
         };
         facts.plugged = plugged.iter().map(|(feed, stand)| (feed.clone(), stand.proof.scenario.name.clone())).collect();
@@ -435,7 +458,7 @@ impl<'a> Crew<'a> {
         // Those on a load that only another scenario switches on are not in this list yet.
         let known = |o: &String| o == FIRST || all.iter().any(|a| a.name == *o || a.category == o && o != "power-loss");
         let all_known = !only.is_empty() && only.iter().all(known);
-        !all_known || picked(all, only).iter().any(|a| a.speaks || matches!(a.category, "stimulus" | "bus"))
+        !all_known || picked(all, only).iter().any(|a| a.speaks || matches!(a.category, "stimulus" | "bus" | "tolerance"))
     }
 
     /// What is at work and what is noticed in the other scenarios alone. Each of them is played for that.
@@ -448,7 +471,22 @@ impl<'a> Crew<'a> {
         let asked = |k: &&Knob| wanted.only.is_some_and(|only| turns(only, k));
         let knobs: Vec<&Knob> = self.facts.told().filter(asked).collect();
         let finds = |k: &Knob| kept::name(&[&wanted.device, &self.scenario.name, &format!("unseen {k:?}")]);
-        let unseen = unseen::look(&self.main, &knobs, &ranked, &finds, wanted.store, w)?;
+        let mut unseen = unseen::look(&self.main, &knobs, &ranked, &finds, wanted.store, w)?;
+        let whole = wanted.only.is_some_and(makes_devices);
+        let mine: Vec<&Knob> = self.facts.pieces().filter(|k| whole || asked(k)).collect();
+        if !mine.is_empty() {
+            let name = kept::name(&[&wanted.device, &self.scenario.name, &format!("pieces {mine:?}")]);
+            let found = match wanted.store.get::<Lookers>(&name) {
+                Some(known) => known,
+                None => {
+                    let found = whole::lookers(&self.main, &mine, w)?;
+                    wanted.store.put(&name, &found);
+                    found
+                }
+            };
+            unseen.extend(found.unseen(&mine));
+            (self.facts.lookers, self.facts.untried) = (found.names, found.untried);
+        }
         self.facts.unseen = unseen;
         let new = |more: &[&Scenario], sc: &Scenario| more.iter().all(|m| m.name != sc.name);
         for sc in ranked.iter().filter(|sc| self.facts.elsewhere.iter().any(|x| x.scenario == sc.name)) {
@@ -495,6 +533,14 @@ impl<'a> Crew<'a> {
                 self.facts.pressed.push((b.part, sc.name.clone(), sc.duration));
             }
         }
+    }
+
+    /// The same device in a scenario that is played as it is written, and what is different in it, if anything is.
+    fn in_another(&self, a: &Attack, name: &str) -> Option<(Attack, &'a Scenario, Vec<Move>)> {
+        let sc = self.facts.d.scenarios.iter().find(|sc| sc.name == name)?;
+        let moves = whole::moves(a, sc, &self.facts.surface.feeds);
+        let b = Attack { measure: Some(sc.name.clone()), length: sc.duration, speaks: false, ..a.clone() };
+        (!moves.is_empty()).then_some((b, sc, moves))
     }
 
     /// Finds out what an undisturbed device makes of the other scenarios.
@@ -584,16 +630,22 @@ impl<'a> Crew<'a> {
                 out.findings.extend(explain::function(&self.facts, a, stand.measure(a), &seen));
             }
         }
-        if out.close
-            && let Some((loads, simulated)) = out.unless(self.facts.d, a, main.damage(a, late))?
-        {
-            out.seconds += simulated;
-            let (unknown, loads): (Vec<_>, Vec<_>) = loads.into_iter().partition(|o| o.load.what == harm::SPARK_ACROSS);
-            out.findings.extend(unknown.iter().map(|o| explain::nobody_knows(&self.facts, &o.load)));
-            if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
-                out.verdict = Some(Verdict::Damaged);
+        let mut judged_by = a.measure.clone();
+        for name in &a.also {
+            let Some((b, sc, moves)) = self.in_another(a, name) else { continue };
+            let Some((proof, seen, harms)) = out.unless(self.facts.d, &b, main.whole(sc, &moves))? else { continue };
+            out.seconds += seen.simulated;
+            let verdict = if harms.is_empty() { seen.verdict } else { Some(Verdict::Damaged) };
+            if out.verdict <= Some(a.tolerated()) && verdict > Some(a.tolerated()) {
+                judged_by.clone_from(&b.measure);
             }
-            out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
+            out.verdict = out.verdict.max(verdict);
+            out.findings.extend(explain::function(&self.facts, &b, &proof, &seen));
+            out.findings.extend(harms.iter().map(|o| explain::damage(&self.facts, &b, o)));
+            out.findings.extend(explain::broken(&b, &proof));
+        }
+        if out.close {
+            self.harm(a, main, late, &mut out)?;
         }
         if let Some(why) = &self.mute {
             out.unknown(why.clone());
@@ -608,7 +660,26 @@ impl<'a> Crew<'a> {
             Vec::new()
         };
         let seconds = out.seconds;
-        Ok((out.result(a, waves), seconds))
+        let mut result = AttackResult { judged_by, ..out.result(a, waves) };
+        // Nobody has looked, which is not green and no fault of the device. What failed for another reason still has failed.
+        if a.unwatched && result.verdict <= a.tolerated() {
+            (result.verdict, result.tolerated) = (Verdict::Unknown, Verdict::Unknown);
+        }
+        Ok((result, seconds))
+    }
+
+    /// What this attack does to the ratings of parts.
+    fn harm(&self, a: &Attack, main: &Stand, late: f64, out: &mut Judgement) -> Result<(), Diag> {
+        if let Some((loads, simulated)) = out.unless(self.facts.d, a, main.damage(a, late))? {
+            out.seconds += simulated;
+            let (unknown, loads): (Vec<_>, Vec<_>) = loads.into_iter().partition(|o| o.load.what == harm::SPARK_ACROSS);
+            out.findings.extend(unknown.iter().map(|o| explain::nobody_knows(&self.facts, &o.load)));
+            if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
+                out.verdict = Some(Verdict::Damaged);
+            }
+            out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
+        }
+        Ok(())
     }
 
     /// Where a device of other pieces broke a promise, names the pieces that are enough for
@@ -646,7 +717,14 @@ impl<'a> Crew<'a> {
         const MOST: usize = 3;
         let missed: Vec<&str> = f.data["missed"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
         let a = Attack { measure: f.data["scenario"].as_str().map(String::from), speaks: false, ..a.clone() };
+        let whole = a.measure.as_ref().filter(|name| a.also.contains(name));
         let fails = |moves: &[(f64, Move)]| {
+            if let Some(name) = whole {
+                let b = Attack { moves: moves.to_vec(), ..a.clone() };
+                let Some((_, sc, moves)) = self.in_another(&b, name) else { return Ok(false) };
+                let (_, seen, _) = self.main.whole(sc, &moves)?;
+                return Ok(seen.missed.iter().any(|(expected, _)| missed.contains(&expected.as_str())));
+            }
             let seen = self.stand_for(&a).function(&Attack { moves: moves.to_vec(), ..a.clone() }, Fidelity::Fast)?;
             Ok(seen.missed.iter().any(|(expected, _)| missed.contains(&expected.as_str())))
         };
@@ -822,7 +900,7 @@ fn all_of(d: &Design, sc: &Scenario, counts: fn(&Expectation) -> Option<String>)
     out.extend(sc.chain.filter(|_| sc.nodes > 1).map(|c| format!("listens {c}")));
     for s in &sc.steps {
         match &s.action {
-            Action::Send { part, .. } => out.push(format!("listens {part}")),
+            Action::Send { part, .. } if d.def(*part).is_virtual() => out.push(format!("listens {part}")),
             Action::Set { part, .. } | Action::Pulse { part, .. } if d.def(*part).class == PartClass::Switch => {
                 out.push(finger(*part));
             }
@@ -895,7 +973,10 @@ fn commands(d: &Design, all: &[Firmware]) -> Vec<Vec<u8>> {
     let mut out: Vec<Vec<u8>> = Vec::new();
     let steps = d.scenarios.iter().flat_map(|s| &s.steps);
     for s in steps {
-        if let Action::Send { bytes, .. } = &s.action {
+        // What a memory is filled with is no command.
+        if let Action::Send { part, bytes } = &s.action
+            && d.def(*part).is_virtual()
+        {
             out.push(bytes.trim_ascii_end().to_vec());
         }
     }

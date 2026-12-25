@@ -1379,11 +1379,11 @@ static void take_samples(nh_talker *t, nh_time now, bool level) {
     }
 }
 
-static void begin_to_take(nh_device *d, nh_talker *t) {
+static void begin_to_take(nh_talker *t, nh_time from) {
     t->taking = true;
     t->taken = 0;
     t->samples = 0;
-    t->takes_from = d->now;
+    t->takes_from = from;
     t->takes_until = sample_at(t, bits_of(&t->as) + ((t->as.flags & (NH_EVEN | NH_ODD)) != 0) + 1);
 }
 
@@ -1415,7 +1415,7 @@ static void take_edge(nh_device *d, int i, bool high) {
                  0);
         return;
     }
-    begin_to_take(d, t);
+    begin_to_take(t, d->now);
 }
 
 /* In the middle of the stop bit. */
@@ -1600,7 +1600,9 @@ static void clock_through(nh_device *d, int from, int to, int until) {
         int i = t->fed, bit = nth(nh_value(m), bits, shifted && i + 1 < bits ? i + 1 : i, low_first);
         bool late = 2 * (uint64_t)latest(there) > m->bit_ps;
         bit = there.how == CLEAN && !late ? bit : there.how == LOW ? 0 : 1;
-        int answer = nth(t->out, size, t->got, own_low_first);
+        nh_time begins = c->begun + (nh_time)i * m->bit_ps;
+        t->word.from = t->got ? t->word.from : begins;
+        int answer = nth(begins < t->settles ? t->before : t->out, size, t->got, own_low_first);
         late = 2 * (uint64_t)latest(back) > m->bit_ps;
         answer = back.how == CLEAN && !late ? answer : back.how == LOW ? 0 : 1;
         if (!answer) {
@@ -1611,6 +1613,9 @@ static void clock_through(nh_device *d, int from, int to, int until) {
             uint32_t in = t->in;
             t->got = 0;
             t->in = 0;
+            t->word.until = begins + m->bit_ps;
+            t->word.bit_ps = m->bit_ps;
+            t->settles = 0;
             uint32_t out = ask_target(d, to, in, size);
             talker_at(d, to)->out = out;
         }
@@ -1666,6 +1671,8 @@ static void select_target(nh_device *d, int to, bool on) {
     t->got = 0;
     t->in = 0;
     if (on) {
+        t->word = (nh_when){.from = nh_time_of(d), .until = nh_time_of(d)};
+        t->settles = 0;
         uint32_t out = ask_target(d, to, 0, 0);
         talker_at(d, to)->out = out;
     }
@@ -2393,6 +2400,7 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     t->set = as != NULL;
     if (!as) {
         t->taking = false;
+        talk_next(d);
         return;
     }
     t->as = *as;
@@ -2402,13 +2410,31 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     if (was_deaf) {
         t->hears = nh_time_of(d);
     }
+    for (int k = 0; comes_on && is_serial(t->kind) && k < nh_board.talkers; k++) {
+        /* What is under way since before this port was there reaches it as well, and is told as a message. */
+        if (talker_at(d, k)->sending && is_serial(talker_at(d, k)->kind)) {
+            know_ways(d, k);
+        }
+    }
     int in[2];
     ends_of(t, false, in);
     if (comes_on && as->flags & NH_FROM_LOW && is_serial(t->kind) && in[0] >= 0 && !is_told(d, i) &&
         !nh_circuit_level(nh_circuit_at(d), in[0])) {
-        begin_to_take(d, t);
+        begin_to_take(t, nh_time_of(d));
         talk_next(d);
     }
+}
+
+nh_when nh_when_of(nh_part *p, int port) {
+    int i;
+    return port_of(nh_acting(p, "nh_when_of"), p, "nh_when_of", port, &i)->word;
+}
+
+void nh_answer_from(nh_part *p, int port, nh_time when, uint32_t before) {
+    int i;
+    nh_talker *t = port_of(nh_acting(p, "nh_answer_from"), p, "nh_answer_from", port, &i);
+    t->settles = when;
+    t->before = before;
 }
 
 void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {

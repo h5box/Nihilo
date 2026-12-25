@@ -4,7 +4,9 @@
  *
  * Names that it expects: pins VDD VREF CS CLK DIN DOUT and CH0 to CH7, as many as there are;
  * stimuli `offset` and `gain`, how one piece differs from the ideal one, in steps of the result;
- * columns of the catalog `bits` (of the result), `fastest_5v` and `fastest_2v7` (the clock).
+ * columns of the catalog `bits` (of the result), `fastest_5v` and `fastest_2v7` (the clock), `late_5v` and
+ * `late_2v7` (from the falling edge of the clock to a valid bit, limits), `apart` (how long CS is high between two
+ * conversions, at least), and the typical supply currents `awake_5v`, `awake_2v7` and `asleep`.
  *
  * Left out: that a source of more than about 1 kohm does not fill the sampling capacitor of
  * 20 pF in the 1.5 clocks that it is connected; the noise; the curve of the nonlinearity. */
@@ -14,16 +16,9 @@
 
 #define SELECT_BITS 4 /* single-ended or differential, D2, D1, D0 */
 
-/* Typical supply currents, and what flows into the reference meanwhile. */
-#define AMPS_5V 425e-6
-#define AMPS_2V7 225e-6
-#define AMPS_ASLEEP 5e-9
+/* What flows into the reference while it is awake, typically. */
 #define REFERENCE_AMPS 100e-6
-/* From the falling edge of the clock to a valid bit, limits. */
-#define DELAY_5V 125e-9
-#define DELAY_2V7 200e-9
 #define RELEASE (100 * NH_NS)
-#define HIGH_BETWEEN (270 * NH_NS) /* what CS needs */
 /* So long the sampling capacitor keeps its charge at 85 C. */
 #define KEEPS (1200 * NH_US)
 /* How far IN- may be from ground. */
@@ -72,7 +67,7 @@ static void show(nh_part *p, adc *a, nh_out out, nh_time after) {
 
 static void sleep(nh_part *p, adc *a) {
     a->phase = ASLEEP;
-    nh_load(p, PIN_VDD, AMPS_ASLEEP);
+    nh_load(p, PIN_VDD, nh_param(p, PARAM_ASLEEP));
     nh_load(p, PIN_VREF, 0);
 }
 
@@ -111,19 +106,19 @@ static void wake(nh_part *p, void *state) {
     nh_drive(p, PIN_DOUT, (nh_out)a->next);
 }
 
-static void selected(nh_part *p, adc *a, bool high) {
-    if (high) {
+static void selected(nh_part *p, adc *a, bool rises) {
+    if (rises) {
         a->deselected = nh_now(p);
         sleep(p, a);
         show(p, a, NH_Z, RELEASE);
         return;
     }
-    if (a->deselected && nh_now(p) - a->deselected < HIGH_BETWEEN)
-        nh_fault(p, "CS was high for %.0f ns between two conversions and needs 270 ns",
-                 (double)(nh_now(p) - a->deselected) / 1e3);
+    double high = (double)(nh_now(p) - a->deselected) / (double)NH_S, apart = nh_param(p, PARAM_APART);
+    if (a->deselected && high < apart * (1 - 1e-9))
+        nh_fault(p, "CS was high for %.0f ns between two conversions and needs %.0f ns", high * 1e9, apart * 1e9);
     a->phase = WAITING;
     a->ever_rose = false;
-    nh_load(p, PIN_VDD, between(nh_volts(p, PIN_VDD), AMPS_2V7, AMPS_5V));
+    nh_load(p, PIN_VDD, between(nh_volts(p, PIN_VDD), nh_param(p, PARAM_AWAKE_2V7), nh_param(p, PARAM_AWAKE_5V)));
     nh_load(p, PIN_VREF, REFERENCE_AMPS);
 }
 
@@ -155,7 +150,8 @@ static void falling(nh_part *p, adc *a) {
     if (a->phase != ANSWERING)
         return;
     int bits = (int)nh_param(p, PARAM_BITS), n = a->count - 2; /* 0 is the first bit of the result */
-    nh_time delay = (nh_time)(between(nh_volts(p, PIN_VDD), DELAY_2V7, DELAY_5V) * 1e12);
+    nh_time delay =
+        (nh_time)(between(nh_volts(p, PIN_VDD), nh_param(p, PARAM_LATE_2V7), nh_param(p, PARAM_LATE_5V)) * 1e12);
     if (n < 2 * bits)
         a->count++;
     if (n == -2)

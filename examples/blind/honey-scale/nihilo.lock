@@ -1,0 +1,83 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."analog/load-cell"]
+version = "1.0.0"
+sha256 = "77ba184502cac577d473d9f77230a6a673bb29d85e5a57434d6920b9ab7a177a"
+
+[packages."analog/serial-adc"]
+version = "1.0.0"
+sha256 = "d76db3e9ce6d46e87310fe9bb0898a25660f61f18dd08c21860827c8817322fe"
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+
+[packages."diode/esd5z5v0"]
+version = "1.0.0"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+
+[packages."display/oled-096"]
+version = "1.0.0"
+sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
+
+[packages."led/lamp-5mm"]
+version = "1.0.0"
+sha256 = "f1ef889555d28781a31b5216cccd9bf707d124f485e574d209dc4ed3a08a19c9"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+
+[packages."mechanics/bar-mount"]
+version = "1.0.0"
+sha256 = "66cda0f63582a792c87ddcc496185180f2387ea71bc011428e2bc44d61dbf01f"
+
+[packages."memory/i2c-memory"]
+version = "1.0.0"
+sha256 = "75999d7b281e51167913d0255d17e06655b9b0c0f537ac28f7b65a38822109cc"
+
+[packages."model/filter"]
+version = "1.0.0"
+sha256 = "d4cb8c295493f5a8e17b5dc20169f5935cba5d7cc01a5fe79b2a075aa008d5fc"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
+
+[packages."power/usb-c-3v3"]
+version = "1.0.0"
+sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."world/honey-bench"]
+version = "1.0.0"
+sha256 = "b411e8561a119a953497f2f8567fcc6387636afce8acafedca41591d4665a7de"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+
+[pins]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.dout" = ["PC6"]
+"mcu.excite" = ["PA2"]
+"mcu.green" = ["PC3"]
+"mcu.key" = ["PC5"]
+"mcu.red" = ["PC0"]
+"mcu.sclk" = ["PC7"]
+"mcu.serial" = ["PD5", "PD6"]

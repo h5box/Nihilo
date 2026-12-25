@@ -1,0 +1,31 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."diode/zener"]
+version = "1.1.0"
+sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."switch/np2-bs542"]
+version = "1.0.0"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

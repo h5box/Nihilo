@@ -3,8 +3,9 @@ brief "Instrumentation amplifiers: the difference of two voltages, times what on
 use passive
 use analog/op-amp
 
-// Which one? Ina333 for boards of 3.3 V and 5 V, Ad620 for two supplies of up to 18 V. The resistor sits between RG1 and
-// RG8: 100 kohm / (gain - 1) for the Ina333, 49.4 kohm / (gain - 1) for the Ad620; without one the gain is 1. OUT is
+// Which one? Ina333 for boards of 3.3 V and 5 V, Ina826 for one supply of 3 V to 36 V or two, with inputs down to the
+// lower one, Ad620 for two supplies of up to 18 V. The resistor sits between the two pins RG: 100 kohm / (gain - 1) for the
+// Ina333, 49.4 kohm / (gain - 1) for the other two; without one the gain is 1. OUT is
 // measured from REF, and what drives REF has to have less than an ohm or so: use an amplifier of analog/op-amp, for a
 // bare divider spoils the rejection. Both inputs need a way for their currents: a thermocouple alone floats.
 //
@@ -103,6 +104,56 @@ part Ad620 {
         price 8.1241USD from 1; price 7.2125USD from 10; price 6.6305USD from 30; price 6.0667USD from 100
         datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/AD620.pdf"
         as-of "2026-12-24"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// TI SBOS562G (2020), pages 4 to 7, 18 and 19. A strain gauge or a load cell on the 5 V, 12 V or 24 V of a machine. The first two
+// amplifiers lie 0.8 V above their inputs (page 19), which gives the inputs their reach down to VEE and takes it from the upper end;
+// that all three end alike is an estimate, for the document has it of the last one only. The output ends 0.1 V and 0.15 V from the supplies with 10 kohm at 15 V.
+// An input bears 40 V beyond either supply; the 8 mA that it then takes are left out.
+part Ina826 {
+    class other
+    brief "INA826, instrumentation amplifier, 3 V to 36 V or +-1.5 V to +-18 V, 200 uA, SO-8"
+    param floor voltage 0V
+    param headroom voltage 1V
+    param least voltage 3V
+    param most voltage 36V
+    cell in { supply VCC; over-supply 40V; absolute -40V.. }
+    pin 1 INN analog cell in
+    pin 2 RG1 analog
+    pin 3 RG2 analog
+    pin 4 INP analog cell in
+    pin 5 VEE power-in operating -18V..0V absolute -20V..
+    pin 6 REF analog absolute -20V..20V
+    pin 7 OUT analog
+    // 40 V from rail to rail is what the document allows as +-20 V.
+    pin 8 VCC power-in operating 1.5V..36V absolute ..40V
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    rating { theta-ja 141.4C/W; junction ..175C; ambient -40C..125C; esd-hbm 2.5kV }
+    stimulus offset 0V -350uV..350uV "error at the inputs"
+    stimulus late 0V -0.85mV..0.85mV "error of the last amplifier"
+    model {
+        opamp minus INN RG1 high1 VCC VEE gain 1e7 gbw 6MHz ib 35nA ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA
+        opamp plus INP RG2 high2 VCC VEE gain 1e7 gbw 6MHz vos offset ib 35nA ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA
+        supply lift1 high1 a volts 0.8V ohms 1ohm
+        supply lift2 high2 b volts 0.8V ohms 1ohm
+        resistor r1 a RG1 ohms 24.7kohm
+        resistor r2 b RG2 ohms 24.7kohm
+        resistor r3 high1 m ohms 50kohm
+        resistor r4 m OUT ohms 50kohm
+        resistor r5 high2 n ohms 50kohm
+        resistor r6 n REF ohms 50kohm
+        opamp last n m OUT VCC VEE gain 1e6 gbw 2MHz slew 1e6 vos late ohms 10ohm low 0.085V high 0.135V amps 16mA iq 66uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.4V off 1.2V }
+    source {
+        maker "Texas Instruments"; mpn "INA826AIDR"; lcsc "C38433"; cpl 270deg
+        price 1.3762USD from 1; price 1.2008USD from 10; price 1.0354USD from 30; price 0.9131USD from 100; price 0.8634USD from 500; price 0.8386USD from 1000 // none in stock there on that day
+        datasheet "https://www.ti.com/lit/ds/symlink/ina826.pdf"
+        as-of "2026-12-25"
     }
     footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"

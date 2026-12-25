@@ -5,7 +5,7 @@ use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
-    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    PartStress, PinKind, PinRef, PinStress, Pulses, Read, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -114,15 +114,18 @@ impl Layout<'_> {
         Some((n, seen(Reader(r.text()?))?))
     }
 
+    fn pin(&self, number: f64) -> Option<PinRef> {
+        let all = |part: PartId| (0..self.d.parts[part].pins.len()).map(move |pin| PinRef { part, pin });
+        (0..self.d.parts.len()).flat_map(all).nth(number as usize)
+    }
+
     fn fight(&self, r: &mut Reader, moment: impl Fn(u64) -> f64) -> Option<Option<Fight>> {
         let (times, seconds, longest, from) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
         let (high, low, volts, amps) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
         if times == 0.0 {
             return Some(None);
         }
-        let all = |part: PartId| (0..self.d.parts[part].pins.len()).map(move |pin| PinRef { part, pin });
-        let pin = |number: f64| (0..self.d.parts.len()).flat_map(all).nth(number as usize);
-        let (high, low, from) = (pin(high)?, pin(low)?, moment(from as u64));
+        let (high, low, from) = (self.pin(high)?, self.pin(low)?, moment(from as u64));
         Some(Some(Fight { times: times as u64, seconds, longest, from, high, low, volts, amps }))
     }
 
@@ -201,7 +204,10 @@ impl Layout<'_> {
             for (pin, net) in part.pins.iter().enumerate() {
                 let kind = def.pins[pin].kind;
                 let (at, told) = (PinRef { part: id, pin }, told.next()?);
-                let stress = PinStress { held: told & 1 != 0, ..pin_stress(r, at)? };
+                let stress = pin_stress(r, at)?;
+                let (apart, from) = (r.f64()?, r.f64()?);
+                let from = if from < 0.0 { None } else { Some(self.pin(from)?) };
+                let stress = PinStress { held: told & 1 != 0, read: (apart > 0.0).then_some(Read { apart, from }), ..stress };
                 if told & 2 != 0 && def.class == PartClass::Mcu && net.is_none_or(|n| self.d.nets[n].pins.len() < 2) {
                     nowhere.push(at);
                 }
@@ -241,6 +247,7 @@ fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
         clamp_coulombs: r.f64()?,
         doubtful: r.f64()? as u64,
         held: false,
+        read: None,
     })
 }
 
@@ -282,8 +289,9 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
         *at = if i < bites as usize { seconds(t) } else { 0.0 };
     }
     let (flash_bytes, flash_total) = (r.u32()?, r.u32()?);
-    let (ram_base, ram_total, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
-    let stack_bytes = if lowest == u32::MAX { 0 } else { (ram_base.wrapping_add(ram_total)).wrapping_sub(lowest) };
+    let (ram_base, stack_top, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
+    let ram_total = stack_top.wrapping_sub(ram_base);
+    let stack_bytes = if lowest == u32::MAX { 0 } else { stack_top.saturating_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
     Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes, watched, bites, bitten })
 }

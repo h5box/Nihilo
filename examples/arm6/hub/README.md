@@ -12,8 +12,8 @@ The first simulation takes some minutes. The joints in it are played: `packages/
 one does and turns a wheel. `cargo test -p nihilo-native --test hub` runs `hub.c` against the firmware of three joints
 with simulated motors.
 
-**What is missing:** the board has never been routed or built, and `redteam` has not attacked it. A run with the bodies of the arm is the matter of
-`examples/arm6` as a whole.
+**What is missing:** nobody has built the board. `nihilo fab --draft` routes it with every connection; a whole `nihilo fab`, with
+its attacks and the check of heat, has not run to its end on this version. A run with the bodies of the arm is the matter of `examples/arm6` as a whole.
 
 ## Who is who
 
@@ -21,10 +21,10 @@ with simulated motors.
 |---|---|---|---|---|
 | 1 base | brushless joint, docs/JOINT.md | CAN node 1 | ±170° | 2 rad/s |
 | 2 shoulder | the same | CAN node 2 | ±100° | 2 rad/s |
-| 3 elbow | the same | CAN node 3 | ±150° | 2 rad/s |
-| 4 wrist | STS3215, 12 V | servo 4 | ±100° | 1.2 rad/s |
-| 5 wrist | the same | servo 5 | ±100° | 1.2 rad/s |
-| 6 wrist | the same | servo 6 | ±170° | 1.2 rad/s |
+| 3 elbow | the same | CAN node 3 | ±100° | 2 rad/s |
+| 4 wrist | STS3215, 12 V | servo 4 | ±90° | 1.2 rad/s |
+| 5 wrist | the same | servo 5 | ±80° | 1.2 rad/s |
+| 6 wrist | the same | servo 6 | ±150° | 1.2 rad/s |
 
 A servo stands at 0° at step 2048. The ranges are those of the table `ARM` in `fw/hub.c`; the links
 have to allow them.
@@ -40,18 +40,37 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 
 ## Starting and stopping
 
+0. **Press the button and let it go, after each power-up.** Nobody gets a supply before that: a stop that never opens would
+   look like one that nobody presses. The lamp blinks fast until then.
+   Once for each joint on CAN, while it can turn freely by a turn of its rotor: `do 2 2 0` calibrates joint 2, some 5 s. Then
+   `calibration: joint 2 is done` comes, or `... has not finished` with the fault. `off`, `clear` and the button end it.
 1. Power on, stop released: everything is off. The joints on CAN do not know their place after
    power-up; `here A B C` tells it to them, in degrees.
 2. `start` holds the arm where it is. It is refused, with the joint and the reason, as long as one is
    silent, out of its range, has a fault or does not know its place.
-3. `go A B C D E F` moves all six so that they arrive together; `there` follows.
+   `start 1` holds only joint 1, and `start 1 3` two of them: the others stay off and need not be there. For a first test on
+   a bench. `go` still takes six numbers and does not look at those of the others.
+3. `go A B C D E F` moves all six so that they arrive together; `there` follows. After power-up they go with a tenth of the speeds in
+   the table above: `speed 100` allows all of it, from the next `go` on.
+   **A computer that dies stops nothing by itself**: the arm goes on to its last goal and is held there. A program should write
+   `watch 500` before its first `go` and then a line, such as `where`, at least every half second: without one the arm comes to rest.
 4. The emergency stop cuts 24 V and 12 V without the hub: that is up to the board. The hub sees the
    line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls, and
-   nobody may stand or reach below it.** How fast this one falls is not computed here. A smaller arm of six such servos has
-   fallen 10 degrees after 0.32 s, 30 after 0.51 s and 60 after 0.72 s (examples/arm-driver, in the simulation).
+   nobody may stand or reach below it.** Its hand hits the table with 4 m/s half a second later (`../README.md`).
+   The button is named in every state: `stop: pressed` while the arm was not on, and `stop: released`.
 5. If a joint falls silent, is held or reports a fault, the others come to rest and are held, and
-   `stopped: ...` says which one it was.
-6. After any stop only `clear`, then `start`, move it again; releasing the button does not.
+   `stopped: ...` says which one it was. A joint on CAN that falls 2° behind at once is waited for, 0.1 s long: let go before that,
+   the arm goes on; after that it counts as held. So nothing that held a joint lets a wound-up spring go: in the test, with
+   a wheel instead of an arm, no joint got faster than 1.6 rad/s after 30, 70 or 90 ms, where it had been 3.8. The elbow
+   presses with 3 Nm at most, the other two with 8 Nm.
+   **Stopped is not let go.** Only the joint that is named stops pressing. Another one that is held at the same time presses on, the shoulder with
+   up to 8 Nm, and a servo of the wrist that is held close to its goal is told as `there`. Whoever is caught gets free with the button or `off`,
+   and **both let the arm fall**: hold it first.
+6. After any stop only `clear`, then `start`, move it again; releasing the button does not. **`clear` does not let go**: an arm
+   that is held stays held until `start` or `off`, and **`off` lets it fall**. A joint that had let go by itself comes back with
+   `start`, where it is by then.
+7. After the button or a loss of power the joints on CAN have forgotten their place: `where` says `?` for them. Lift the arm into a
+   pose that you know, then `clear`, `here A B C`, `start`. By eye is enough: `here` has to be right within 12°, half a turn of a rotor.
 
 `fw/hub.h` lists all lines.
 
@@ -69,20 +88,26 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 An STM32G474: its smaller sister has a single CAN, on the pins of its USB. The hub is one end of the CAN bus, with its
 resistor on the board; the last joint is the other.
 
-The button carries the line of the stop, 3 V while it is closed. Open, or with its cable off, the line falls, and three
+The button carries the line of the stop, about 4.3 V with no joint, 4.2 V with three and 4.1 V with six, while it is closed: a joint
+loads it with 10 kohm. Open, or with its cable off, the line falls, and three
 things follow without the controller: each joint takes the gates of its motor away, the switch at the input takes 24 V
-from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch. The firmware
+from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch: not at once, for capacitors
+feed it on. How long the wrist still pushes in the whole arm nobody has computed. The firmware
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
 supply and says what happened.
 
-A monitor measures what flows behind the switch and opens it within some 0.2 ms, without the program: above 8 A while the
+A monitor measures what flows behind the switch and opens it within some 0.2 ms, without the program once that has set it up at the start: above 8 A while the
 capacitors behind it fill, above 20 A afterwards. The hub says `power: short circuit behind the switch: clear` and does not try again
-by itself. After each opening the voltage behind the switch has to fall. Where it does not within 3 s, a transistor has died with a short:
+by itself. A supply that jumps up by some volts at once, such as a battery that is plugged in under voltage, fills the capacitors with as
+much current and is called a short as well. After each opening the voltage behind the switch has to fall. Where it does not within 3 s, a transistor has died with a short:
 `power: the switch does not open: pull the plug`, and it is never told to close again. `power` gives the voltages of the
 supply, of the joints and of the servos.
 
 The lamp blinks as long as the program lives: a short flash each second while the arm is off, a short gap while it is held,
 five times a second when somebody has to do something.
+
+`safety` in `hw/main.nhl` says what the button has to do with any firmware, and `nihilo redteam "mad in stops"` tries 54 that
+hold the pins high, low, open or against each other. It does not try firmware that talks to the monitor.
 
 **What still goes wrong.** If the switch transistor fails shorted while the arm moves, the button no longer takes 24 V away; the
 hub says so 3 s after the button was pressed. The joints still let go by the line, but the servos keep their 12 V, and the hub can
@@ -91,15 +116,18 @@ stop for a small arm on a table, not a safety function of any standard.
 
 ## Cables
 
-- **The supply**: 24 V, 10 A, XT30, copper of 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
+- **The supply**: 24 V, 10 A, XT30, copper of 1.3 mm² (AWG 16) or 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
   in a short needs a fuse of its own at its terminals.
-- **To the joints**: a cable of its own for each, XT30 at both ends, with 1.5 mm² for plus and for minus, the first two at most 0.5 m
-  and that to the elbow 0.7 m. The hub's fuse of 15 A protects such a wire, so the cables need none; thinner ones would. Never put a
+- **To the joints**: a cable of its own for each, XT30 at both ends, with 1.3 mm² (AWG 16) for plus and for minus, the first two at most 0.5 m
+  and that to the elbow 0.7 m. The hub's fuse of 15 A protects that copper, so the cables need no fuse of their own; thinner ones would. Never put a
   joint on a supply directly: nothing would protect its cable.
 - **Minus first.** Ground also runs through contact 4 of the thin bus cable. If the minus of a joint is loose in its XT30, the current
-  of its motor takes that way, 10 A through a contact for 1 A. Pull on each wire before you use it.
+  of its motor looks for that way. The joint's board has 220 ohm in it (docs/JOINT.md, "The board"), so the joint gets too little supply and lets
+  go. Pull on each wire before you use it.
 - **The bus** goes from joint to joint, `CANH` and `CANL` twisted. The resistor of 120 ohm at its far end is switched on in the last joint
   only.
+- **24 V on a wire of the servos** the hub is built to outlive. Whether the servos do nobody can say, for their maker publishes no limit:
+  look at each of them afterwards.
 - **One source for the line of the stop.** The hub feeds it with 5 V, and other boards may do the same, such as one with a computer for the robot. Two on one cable hold it
   high for each other: the button would stop nothing. Only one of them on contact 3 of the bus.
 
@@ -110,7 +138,12 @@ Nobody has built it yet; these are the values of the simulation.
 1. Without joints and servos, from a supply set to 24 V and 0.5 A. Pads: 3.3 V at `tlevel` against `tgnd`, 5 V at V5. If not, pull the plug.
 2. The program goes in through SWDIO, SWCLK, NRST, `tlevel` and `tgnd`. Or through USB: hold the pad `tboot` to `tlevel`
    while the supply comes on, and the loader of the chip appears at the computer as `0483:df11`.
-3. The lamp flashes once a second. `power` says about 24, 24 with the button plugged in and let go, and 11.8.
+3. The lamp blinks fast. Press the button and let it go: now it flashes once a second, and `power` says about 24, 24 and 11.9.
 4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board.
 5. Before the first servo put a loose lead into its header: black is ground, red 12 V, and the third is the signal.
-6. Give each joint its number with one joint at a time on the bus: all leave the factory as number 1.
+6. Give each joint on CAN its number with one joint at a time on the bus: all leave the factory as number 1.
+7. **The servos leave the factory as number 1, too**, and three with one number talk over each other. Plug in one alone, in any of the
+   three headers, and write `servo 4`; then the next one alone and `servo 5`, and the third with `servo 6`. Each is answered by `ok` within
+   0.1 s. The hub refuses when it hears two different numbers; two with the *same* number may answer as one, and it cannot tell.
+8. Before the forks are screwed on: turn the shaft of servo 4 by hand to where the wrist shall be at 0° and write `middle 4`; the same for
+   5 and 6. The fork sits on 25 teeth, 14.4° apart: this takes the up to 7° that are left. The servo keeps both without a supply.

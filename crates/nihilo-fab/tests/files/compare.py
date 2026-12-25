@@ -7,7 +7,6 @@ of gerbonara and of gerbv differ from the expected polygons."""
 import shutil
 from concurrent.futures import ThreadPoolExecutor
 
-from gerbonara.graphic_objects import Region
 from raster import *
 
 

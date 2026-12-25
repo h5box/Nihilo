@@ -1,8 +1,12 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages.bulk]
+version = "1.0.0"
+sha256 = "9e172431170e235c4621be425478977b989601adf28e83438db1b2ab1324ce1d"
+
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
+sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -14,7 +18,7 @@ sha256 = "14459e3db67a517c561378db6179e0e5a45a68bac610e9d78fea496d02b414ca"
 
 [packages."crystal/smd3225"]
 version = "1.0.0"
-sha256 = "8b725ab818c71c50058a562e5777bbca0d3a128ece1e0fc81a326c76adb7ea16"
+sha256 = "5a36345a2251ce52b22c1c527770076d0bc256d74f549f5bae53eb56cf9ee924"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -24,17 +28,13 @@ sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 version = "1.0.0"
 sha256 = "cc8fb6ed851e9697f814f5be2d9061dea11e65e643ccac23223e5ca9a61a8063"
 
-[packages."diode/esd5z5v0"]
-version = "1.0.0"
-sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
-
 [packages."diode/schottky"]
 version = "1.0.0"
 sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
-sha256 = "9760cf7e957663854704c2f274dbd18e38f56181d67a642f8221a9b9c8917604"
+sha256 = "17a17f6105dc325161a079c427953bb91a7c676b0890f84ab332f5b13fa9f176"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "80dd462a84b4a6ae1762f342ca865b2f2517bf435e0ab63633f045ea8c799b48"
+sha256 = "902d83cb77b0e8479fd6b7badf31096c0e67b2a07c6c460ef5a5b92c4f2280f6"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -56,13 +56,9 @@ sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
 version = "1.0.0"
 sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
-[packages."fuse/ptc-1210"]
-version = "1.0.0"
-sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
-
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "100860924d388288bb811adb2633c57e09385b7bb037989b07e79ecbbf246f41"
+sha256 = "4e83b62c066ac54e87406fe13258e2f2f165fe1fe3e8b5261d2c52891ba2eb79"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -78,7 +74,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "72535a5a00baaea85f6970ffe934c6727aec032f8e92c00a3f99d2a1836cf226"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -86,7 +82,11 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
+sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
+
+[packages."model/flying"]
+version = "1.0.0"
+sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
 
 [packages."model/ignored"]
 version = "1.0.0"
@@ -99,10 +99,6 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 [packages.passive]
 version = "1.0.0"
 sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
-
-[packages."passive/hybrid"]
-version = "1.0.0"
-sha256 = "466c231dea029e43dae20fdb030bc38fd4003adb44567b59679beabca60b44eb"
 
 [packages."passive/ntc"]
 version = "1.0.0"
@@ -118,15 +114,15 @@ sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
+sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
 
 [packages."power/tlv702"]
 version = "1.0.0"
-sha256 = "d847d022d26dc23aaaadd4e89f8e6c473c7000b8b81fbf4ad0bdefa0e4fc986a"
+sha256 = "ed89631907c83b9fcc38b5387b9351ebe55ca5d90813f3fa5361d968cb3a69bb"
 
 [packages.rig]
 version = "1.0.0"
-sha256 = "be71d0d246cb58a4bc6c2e98474f7f7f2b948a2430d1c5b71c054df5ec88fded"
+sha256 = "cef692aca2588c2bacfe119ec6a86b9d80ae64998f962fcdc64064f89f30a952"
 
 [packages."switch/msk12c02"]
 version = "1.0.0"

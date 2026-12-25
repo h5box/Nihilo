@@ -1,7 +1,7 @@
 # How to add a part
 
 A part is a directory below `registry/`, or below `packages/` in a project of your own. What
-may stand in it is described in docs/LANGUAGE.md, "Packages". This page says how to make one
+may stand in it is described in docs/PACKAGES.md. This page says how to make one
 that can be trusted.
 
     registry/<group>/<name>/
@@ -25,7 +25,7 @@ that can be trusted.
    the original is refused.
 2. **Choose the package.** Parts with one pin table and one model are one package with a catalog.
    Limits, currents and the height may differ from row to row: name the column where the number
-   would stand (docs/LANGUAGE.md, "Parameters and catalogs").
+   would stand (docs/PACKAGES.md, "Parameters and catalogs").
    Other pins or another behaviour: another package.
 3. **Write the pins** from the datasheet's table, with their limits. The name is the one in the
    datasheet, the pad number too. Mind drawings that show the part from below.
@@ -68,7 +68,8 @@ Some mistakes are found only if the package says what the circuit has to do:
   `need decoupling BST to SW 100nF`. On ground it does nothing. A test asks for this at pins with such names;
 - `standoff` of a clamp, the highest voltage at which it does nothing: C020 compares it with the full battery;
 - `gate` in the rating of a field-effect transistor, how far it may stand from its source: S003 compares it with every step
-  of a run;
+  of a run; `base` in that of a bipolar one is the same for its base, pulled backwards against the emitter (the limits
+  file has both as `gate`);
 - `operating 3V..4.2V per cells` at the plus of a battery, so that a full one is known;
 - `required` or `optional` at a pin whose name does not tell;
 - `draws` at a supply pin: without it a regulator in front can only be warned about in a note.
@@ -163,10 +164,11 @@ part Oled096 {
     // The module maker prints 3.3 V as the limit; the controller on it works up
     // to 3.5 V and survives 4 V.
     pin 2 VCC power-in draws 32.3mA operating 3V..3.35V absolute -0.3V..4V  // draws: p10, display wholly on, internal charge pump
-    pin 3 SCL input supply VCC vih 0.8 vil 0.2 over-supply 0.3V
+    // What the inputs bear is said of the SSD1306, with which the controller is compatible: revision 1.1, table 11-1, page 47.
+    pin 3 SCL input supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
     // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
     // that still gives a valid low against the module's own pull-up.
-    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 over-supply 0.3V drive 300ohm
+    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V drive 300ohm
     port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
     rating { ambient -40C..70C }
     model {
@@ -300,7 +302,7 @@ footprint "QFN-32" {
 
 Pads that belong together, as those of a drain, are still told one by one. What hangs on a wire, a motor or a
 battery, says `off-board`: it is ordered and simulated, but has no place on the board. The words are in
-docs/LANGUAGE.md, "Packages". Cells with their price and weight are in `battery/cells`, what they lie in is
+docs/PACKAGES.md. Cells with their price and weight are in `battery/cells`, what they lie in is
 `battery/holder-18650`, `battery/coin-holder`, `battery/aa-holder` and `battery/aaa-holder`.
 
 ## A sensor: a model in C and a driver

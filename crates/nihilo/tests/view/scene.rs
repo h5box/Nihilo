@@ -359,6 +359,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
             }
             Expectation::Amps { to, .. } => ("12.1mA".to_string(), Some(*to)),
+            Expectation::Temperature { to, .. } => ("41.2C".to_string(), Some(*to)),
             Expectation::Frequency { range, to, .. } => (if range.min > 0.0 { "2.7kHz".into() } else { "0Hz".to_string() }, Some(*to)),
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
             Expectation::Lit { by: Some(by), .. } => (format!("611 pixels at {:.2}s", by * 0.4), Some(by * 0.4)),
@@ -738,7 +739,10 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
     let plug = (0..d.nets.len()).max_by(|a, b| volts(a).total_cmp(&volts(b))).unwrap_or(d.ground);
     let button = (0..d.parts.len()).find(|p| d.def(*p).class == PartClass::Switch);
     let mut steps = vec![
-        step("no short", TestAction::MeasureOhms { from: plug, to: d.ground, min: 400.0, max: f64::INFINITY, after_seconds: 2.0 }),
+        step(
+            "no short",
+            TestAction::MeasureOhms { from: plug, to: d.ground, min: 400.0, max: f64::INFINITY, after_seconds: 2.0, held: None },
+        ),
         step("supply", TestAction::Power { net: plug, volts: 5.0, limit_amps: 0.15 }),
         step("regulator", TestAction::MeasureVolts { net: net("V3V3"), min: 3.2, max: 3.4 }),
         step("current", TestAction::MeasureSupplyAmps { min: 0.004, max: 0.04 }),

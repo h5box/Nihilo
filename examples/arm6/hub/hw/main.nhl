@@ -16,9 +16,12 @@ use diode/1n4148w
 use diode/schottky
 use diode/tvs
 use diode/smbj
+use diode/smbj33a
+use capacitor/x7r-100v
 use diode/tvs-both
 use diode/zener
 use diode/bus-clamp
+use diode/series-pair
 use diode/esd5z12
 use diode/smf5v0a
 use protection/tpd2s701
@@ -42,8 +45,8 @@ use passive/shunt
 use world/bench-load
 
 // What the plug asks of the resistor before the hub's own supply: 26 W at once, gone after some 0.1 ms. A small one opens
-// after some of that. The maker names no single pulse; that
-// this size bears it is judged by a like part of Vishay (plan/reviews/boards.md, H4).
+// after some of that: of a like part in 0603 Vishay allows 20 W for 10 us and 8.5 W for 100 us (document 20035, page 5).
+// The maker names no single pulse; that this size bears it is judged by its power, ten times that of a 0603.
 part PlugResistor {
     class resistor
     brief "RC2512JK-0722RL, 22 ohm, 5 %, 1 W, 2512"
@@ -137,8 +140,10 @@ device Arm6Hub {
     supply.MINUS -- GND
     // Conducts from 36.7 V on, above what braking joints make of the supply.
     VIN -- tcable: TvsBoth33 -- GND
-    VIN -- cin1: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
-    VIN -- cin2: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
+    // A plug that goes in under voltage lets the cable swing with the capacitor to twice the supply. Two clamps and a small
+    // capacitor keep that below the 50 V of what is small behind it: with 20 uF and one clamp it was 66 V.
+    VIN -- tcable2: TvsBoth33 -- GND
+    VIN -- cin: Cap100v(1uF) { near qswitch.D within 8mm } -- GND
     qswitch: Bsc014n06ns
     qswitch.D -- VIN
     qswitch.S -- SOURCES
@@ -183,7 +188,7 @@ device Arm6Hub {
     V3V3 -- rscl: Res(4.7k) -- monitor.SCL
     VIN -- rvin_top: Res(100k) -- mcu.adc(volts_in) -- rvin_low: Res(6.8k) -- GND
     mcu.adc(volts_in) -- cvin: Cap(4.7nF) -- GND
-    VSERVO -- rvservo_top: Res(100k) -- mcu.adc(volts_servos) -- rvservo_low: Res(22k) -- GND
+    VSERVO -- rvservo_top: Res(100k) -- mcu.adc(volts_servos) -- rvservo_low: Res(10k) -- GND
     mcu.adc(volts_servos) -- cvservo: Cap(4.7nF) -- GND
     // One for each joint: a plug takes one cable.
     joints: Xt30Socket
@@ -196,47 +201,63 @@ device Arm6Hub {
     joints3.PLUS -- V24
     joints3.MINUS -- GND
     V24 -- rempty: Res(22k) -- GND
+    // A spark below ground would go through the monitor. Stands behind the switch, so that a plug the wrong way round never
+    // reaches it.
+    V24 -- tjoints: Smbj33a { near joints.PLUS within 20mm } -- GND
 
     // 11.8 V, 3 A, for the servos: hub.c holds them to a third of their torque, so that three blocked ones take
     // about that.
-    buck12: Buck(upper: 100k, more: 47k, coil: 10uH, coil_amps: 3.5A, diode_amps: 5A)
+    buck12: Buck(upper: 100k, more: 51k, coil: 10uH, coil_amps: 3.5A, diode_amps: 5A)
     // When the cable to the joints is shorted, the servos' capacitor would empty itself into it backwards through coil and
     // regulator, 18 A.
     V24 -- dservos: Schottky(5A, 40V) -- buck12.vin
-    buck12.vout -- VSERVO
+    // 12.1 V before the diode. It keeps 24 V that a loose wire brings to a servo's plug out of the converter.
+    // Two, for a shorted plug gets all that the converter gives.
+    // Named for its voltage: without one `check` has to allow the converter any, and cannot tell whether the stop holds.
+    net V12 12V
+    buck12.vout -- V12
+    buck12.vout -- dout: Schottky(5A, 40V) -- VSERVO
+    buck12.vout -- dout2: Schottky(5A, 40V) -- VSERVO
     buck12.gnd -- GND
     VSERVO -- bulk: Bulk470u25 -- GND
     // Servos that brake.
-    VSERVO -- tservo: Smbj14a -- GND
-    VSERVO -- rempty_servos: Res(4.7k) -- GND
+    VSERVO -- tservo: Tvs(24V) -- GND
+    // Two of each: 24 V from a loose wire are too much heat for one.
+    VSERVO -- rempty_servos: Res(2.4k) -- rempty_servos2: Res(2.4k) -- GND
 
     // -------------------------------------------------------------------------- the emergency stop
 
     // A contact that opens. It feeds the line that every joint obeys by itself, and it holds the switch above:
     // neither goes through the controller, which only reads it. A cable that is cut or off stops, too.
     stop: Xh2
-    // 1.6 mA keep the contact clean. The diode: a cable that touches 24 V must not feed the board backwards.
-    V5 -- dfeed: Diode4148 -- rfeed: Res(680) -- stop.P1
+    // Strong, because each joint loads the line, so that a leak cannot hold it up: with 10 kohm each, as joint24 has, six
+    // see 4.1 V, with 1 kohm 3 V, and 2.4 V are enough. A line that touches ground takes 0.1 A. The diode: a cable that touches 24 V must
+    // not feed the board backwards.
+    V5 -- dfeed: Diode4148 -- rfeed: PowerRes(47ohm, bears: 1W) -- stop.P1
     stop.P2 -- STOP
     estop: StopButton
     estop.A -- stop.P1
     estop.B -- stop.P2
-    STOP -- rstop1: Res(1k) -- rstop2: Res(1k) -- GND
-    STOP -- dstop: Esd5z12 -- GND
-    // What the clamp lets stand stays before this transistor: its source comes no higher than a threshold below its gate.
+    STOP -- rstop1: Res(2.2k) -- rstop2: Res(2.2k) -- GND
+    // Quiet at 24 V, for that lies beside it in the cable to the joints.
+    dstop: BusClamp("PESD2CAN")
+    dstop.L1 -- STOP; dstop.L2 -- STOP; dstop.COM -- GND
+    // The line rests at 4.1 V to 4.3 V, and its clamp lets 24 V stand: of these 0.9 mA go through the resistor into the
+    // 3.3 V.
     net HELD
-    qstop: Bss138
-    qstop.D -- STOP
-    V5 -- rstop_gate: Res(10k) -- qstop.G
-    qstop.S -- HELD
-    HELD -- rheld: Res(10k) -- GND
-    // 10 us, for sparks and what the motors' cables send across. The gate wants edges faster than 10 ns/V: the Schmitt
+    STOP -- rheld: Res(22k) -- HELD
+    // No Schottky: with what leaks through one from 3.3 V into the line `check` does not let the stop pass.
+    held: SeriesPair("BAV99,215")
+    held.AK -- HELD
+    held.K -- V3V3
+    held.A -- GND
+    // 22 us, for sparks and what the motors' cables send across. The gate wants edges faster than 10 ns/V: the Schmitt
     // input makes them.
-    HELD -- rclean: Res(1k) -- clean.A
+    HELD -- cclean: Cap(1nF, volts: 50V) -- GND
     clean: SchmittBuffer
+    clean.A -- HELD
     clean.VCC -- V3V3
     clean.GND -- GND
-    clean.A -- cclean: Cap(10nF, volts: 50V) -- GND
     // 10k: a pin that firmware makes an output cannot hold the gate against the line. 1k: nor can it when the buffer has no supply.
     clean.Y -- rchain: Res(10k) -- mcu.in(chain)
     clean.Y -- rlow: Res(1k) -- GND
@@ -249,7 +270,8 @@ device Arm6Hub {
     mcu.out(supply) -- rsupply: Res(1.5k) -- ALLOWED
     ALLOWED -- roff: Res(10k) -- GND
     monitor.ALERT -- ALLOWED
-    mcu.in(allowed) -- ALLOWED
+    // As above: ALERT has to win against this pin, too.
+    ALLOWED -- rallowed: Res(10k) -- mcu.in(permitted)
     ALLOWED -- both.B
     both.Y -- high.EN_UVLO
 
@@ -258,6 +280,8 @@ device Arm6Hub {
     // Before the switch, so that the hub can tell why it stopped.
     // 22 ohm: whoever plugs the cable in fills these capacitors at once, and that would be 70 A.
     VIN -- din: Schottky(2A, 100V) -- FEED -- rin: PlugResistor -- LOGIC
+    // What `din` lets back when the plug is turned round: the converter bears no more than 0.3 V of it.
+    GND -- dback: Schottky(2A, 100V) -- LOGIC
     // The coil has to bear what the converter's own limit lets through in a short, 3.8 A at least, not the 0.3 A of the hub.
     buck5: Buck(upper: 47k, more: 10k, coil: 10uH, coil_amps: 3.5A, diode_amps: 2A)
     buck5.vin -- LOGIC
@@ -325,13 +349,19 @@ device Arm6Hub {
     net LINE
     net SERVO
     mcu.half(servos).data -- LINE
-    V3V3 -- rpull: Res(1k) -- LINE
+    V3V3 -- rpull: Res(2.2k) -- LINE
     qbus: Bss138
-    V5 -- rgate: Res(10k) -- qbus.G
-    qbus.S -- LINE
+    // At 3.3 V: with 5 V it would let more through than the pin takes, and what the pin lets into its supply would lift the
+    // gate further. The capacitor stands beside it, for a spark would lift it, too.
+    V3V3 -- qbus.G
+    qbus.G -- cgate: Cap(100nF, volts: 50V) -- GND
+    // 12 V on the wire while the pin holds it low: the resistor closes the transistor at some 10 mA, and the pin may take
+    // 20 mA. A servo sees 0.3 V for low and takes up to 0.45 V.
+    qbus.S -- rline: Res(150) -- LINE
     qbus.D -- SERVO
-    V3V3 -- rrest: Res(1k) -- SERVO
-    SERVO -- dbus: Esd5z12 -- GND
+    V3V3 -- rrest: PowerRes(1k) -- rrest2: PowerRes(1k) -- SERVO
+    dbus: BusClamp("PESD2CAN")
+    dbus.L1 -- SERVO; dbus.L2 -- SERVO; dbus.COM -- GND
     // Datasheet of the socket: the signal is at the bevelled corner, contact 1.
     j4: Spox3
     j5: Spox3
@@ -408,6 +438,15 @@ device Arm6Hub {
         end.B -- bus.P2
     }
 
+    // Whatever the firmware does with its pins: `nihilo redteam mad` holds this against 54 ways of it.
+    safety {
+        when set estop.pressed 1 {
+            volts V24 ..1V within 500ms
+            volts VSERVO ..4V within 500ms
+            volts STOP ..0.3V within 2ms
+        }
+    }
+
     board {
         size 90mm x 60mm
         corner 3mm
@@ -423,6 +462,8 @@ device Arm6Hub {
         place bus edge top at 30mm
         place stop edge top at 48mm
         place usb edge top at 66mm
+        place dstop near stop within 6mm
+        place dbus near j5 within 8mm
         place j4 edge bottom at 30mm
         place j5 edge bottom at 45mm
         place j6 edge bottom at 60mm
@@ -432,12 +473,18 @@ device Arm6Hub {
 // Power on: joints and servos have their supplies, and nothing moves.
 scenario wakes for 800ms {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts V24 23V..24.6V from 100ms
-    expect volts VSERVO 11.3V..12.3V from 100ms
-    expect volts STOP 2.5V..3.6V from 50ms
+    // Nothing gets a supply before the button has been pressed and let go.
+    expect volts V24 ..1V to 80ms
+    expect volts V24 22.5V..25.5V from 480ms // of a supply that gives 5 % more or less
+    expect volts VSERVO 11.3V..12.3V from 480ms
+    expect volts STOP 4V..4.4V from 90ms
+    // Whoever begins forgets what was before: after a short nothing else brings the supply back.
+    at 400ms send pc "clear\n"
     at 500ms send pc "where\n"
-    expect pc "ok off 0.0 0.0 0.0 0.0 0.0 0.0" by 600ms
+    expect pc "ok off ? ? ? 0.0 0.0 0.0" by 600ms
     // No joint knows its place after power-up.
     at 600ms send pc "start\n"
     expect pc "no: joint 1 does not know its place: here" by 700ms
@@ -446,8 +493,11 @@ scenario wakes for 800ms {
 // All six go and arrive together, and are where they say.
 scenario moves for 3s {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
+    at 650ms send pc "speed 100\n"
     at 700ms send pc "go 40 -20 30 25 -15 20\n"
     expect pc "there" by 2500ms
     at 2600ms send pc "where\n"
@@ -462,9 +512,11 @@ scenario moves for 3s {
 // Joints that brake lift their supply to 32 V, and nothing on the rail minds up to 33 V: no switch opens, no clamp conducts.
 scenario braked for 600ms {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 400ms set source.volts 33V over 1ms
     expect volts V24 32.5V..33.1V from 402ms
-    expect volts VSERVO 11.3V..12.3V from 100ms
+    expect volts VSERVO 11.3V..12.3V from 180ms
     expect volts V3V3 3.2V..3.4V from 50ms
     expect current source ..200mA from 410ms
 }
@@ -473,7 +525,9 @@ scenario braked for 600ms {
 scenario into-a-short for 700ms {
     at 0s set accident.shorted 1
     set source.volts 24V
-    expect volts V24 -0.1V..3V from 150ms
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    expect volts V24 -0.1V..3V from 230ms
     expect volts V3V3 3.2V..3.4V from 50ms
     at 500ms send pc "power\n"
     expect pc "ok supply 24.0 joints 0.0 servos 0.0" by 600ms
@@ -484,6 +538,8 @@ scenario into-a-short for 700ms {
 // The cable is worn through while the arm is held.
 scenario shorted for 2s {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
     at 800ms set accident.shorted 1
@@ -499,8 +555,11 @@ scenario shorted for 2s {
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.
 scenario stops for 3s {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
+    at 650ms send pc "speed 100\n"
     at 700ms send pc "go 60 0 0 40 0 0\n"
     at 1s set estop.pressed 1
     expect base "lets go" by 1005ms

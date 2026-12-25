@@ -1305,7 +1305,7 @@ bool nh_wired(const nh_part *p, int pin) {
 double nh_volts(nh_part *p, int pin) {
     nh_device *d = device_of(p);
     int n = pin_number(p, "nh_volts", pin);
-    return nh_circuit_volts(nh_circuit_at(d), nh_time_of(d), nh_pins[n].net);
+    return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
 }
 
 bool nh_hangs(nh_part *p, int pin) {
@@ -1376,6 +1376,7 @@ void nh_tell(nh_part *p, nh_quantity what, double value) {
     t->high = t->told && t->high > value ? t->high : value;
     t->now = value;
     t->told = true;
+    nh_check_warmth(d, p->index, value);
 }
 
 static nh_time *begin_of(nh_device *d, int part) {
@@ -1480,10 +1481,13 @@ void nh_radio(nh_part *p, const void *bytes, size_t length) {
 static void say(nh_part *p, bool fault, bool once, const char *format, va_list list) {
     char text[500];
     nh_device *d = nh_acting(p, fault ? "nh_fault" : once ? "nh_note_once" : "nh_note");
-    if (once && !nh_first_time(d, p->index, format)) {
+    if (once && !fault && !nh_first_time(d, p->index, format)) {
         return;
     }
     vsnprintf(text, sizeof text, format, list);
+    if (fault && !nh_new_fault(d, p->index, format, text)) {
+        return;
+    }
     nh_write_line(d, nh_time_of(d), p->index, fault, text, strlen(text));
 }
 

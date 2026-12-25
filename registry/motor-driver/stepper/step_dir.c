@@ -5,7 +5,9 @@
  * and sine, as the tables of the datasheets have them.
  *
  * Not in here: the turn-off when the chip is too hot (the check of the ratings tells of that), the
- * slopes of the outputs, the charge pump. */
+ * slopes of the outputs, how much the charge pump gives. Without its capacitor all outputs stay open: the
+ * A4988 says so, and in the DRV8825 the gates of the upper transistors have no other source. */
+#include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "winding.h"
 
@@ -18,11 +20,16 @@ typedef struct chip {
     bool powered, awake, step, told;
     int at, size;
     nh_time wakes_at, stepped, turned;
+    flying flying;
     ignored ignored;
 } chip;
 
-static const char *const WHY[] = {0, "it slept", "its reset was low", "it was disabled",
-                                  "it was off after a short circuit"};
+static const char *const WHY[] = {0,
+                                  "it slept",
+                                  "its reset was low",
+                                  "it was disabled",
+                                  "it was off after a short circuit",
+                                  "its charge pump had no capacitor"};
 
 /* A place in WHY. */
 static unsigned rests(nh_part *p, const chip *s) {
@@ -30,6 +37,7 @@ static unsigned rests(nh_part *p, const chip *s) {
            : !nh_level(p, PIN_CLEAR)                          ? 2
            : nh_level(p, PIN_OFF)                             ? 3
            : s->awake && (s->w[0].shorted || s->w[1].shorted) ? 4
+           : s->awake && !s->flying.good                      ? 5
                                                               : 0;
 }
 
@@ -72,12 +80,15 @@ static void go_on(nh_part *p, chip *s) {
     if (!nh_level(p, PIN_AWAKE)) {
         if (s->awake || s->wakes_at) {
             rails(p, false);
+            nh_tune(p, ELEM_PUMP_VOLTS, 0);
+            flying_end(p, &s->flying, ELEM_LIFT_VOLTS);
             home(s);
         }
         s->awake = false;
         s->wakes_at = 0;
     } else if (!s->awake && !s->wakes_at) {
         rails(p, true);
+        flying_begin(p, &s->flying, ELEM_LIFT_VOLTS);
         s->wakes_at = now + WAKE;
     }
     if (s->wakes_at && now >= s->wakes_at) {
@@ -86,10 +97,15 @@ static void go_on(nh_part *p, chip *s) {
     }
     if (s->wakes_at)
         next = s->wakes_at;
+    if (s->flying.at != FLYING_DONE) {
+        next = earlier(next, flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CP2, "CP1 and CP2"));
+        if (s->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, PUMP);
+    }
     bool runs = nh_level(p, PIN_AWAKE), clear = nh_level(p, PIN_CLEAR);
     if (!clear && (s->at != HOME || !s->falls[0] || !s->falls[1]))
         home(s);
-    bool on = runs && clear && !nh_level(p, PIN_OFF);
+    bool on = runs && clear && s->flying.good && !nh_level(p, PIN_OFF);
     for (int i = 0; i < 2; i++) {
         if (on)
             next = earlier(next, winding_step(p, &KIND, &s->w[i], i, s->target[i], limit(p, i),
@@ -111,6 +127,8 @@ static void power(nh_part *p, void *state, bool on) {
     for (int i = 0; i < 2; i++)
         winding_off(p, &KIND, &s->w[i], i);
     rails(p, false);
+    nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    flying_end(p, &s->flying, ELEM_LIFT_VOLTS);
     go_on(p, s);
 }
 

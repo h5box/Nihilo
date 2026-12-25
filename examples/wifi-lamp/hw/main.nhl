@@ -1,7 +1,7 @@
 // A lamp that a server switches over a wireless network. The controller costs a tenth of a dollar and has 2 KiB of
 // RAM; the network is the business of a module with Espressif's AT firmware on its only serial port.
 //
-// Nobody has built it. The network in the simulation is our own, see docs/STATUS.md; the module comes without
+// Nobody has built it. The network in the simulation is our own, see docs/LIMITS.md; the module comes without
 // its firmware, which goes in through the pads `ttx`, `trx` and `tboot` before the board can do anything.
 use mcu/ch32v003
 use led/indicator

@@ -178,6 +178,9 @@ fn part(s: &mut String, p: &PartInfo) {
     }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}", product(&p.source));
+        if let Some(aged) = crate::parts::aged(&p.source) {
+            let _ = writeln!(s, "  {aged}");
+        }
         let line =
             [(p.source.by_hand, "soldered by hand, not by the assembly line"), (p.source.standard_only, "needs the dearer assembly line")];
         for (_, what) in line.iter().filter(|(is, _)| *is) {
@@ -323,6 +326,11 @@ fn need(d: &PartDef, n: &Need) -> String {
         Need::Limit { pins: (a, b), by, volts } => {
             let (a, b, by) = (&d.pins[a].name, &d.pins[b].name, &d.pins[by].name);
             format!("a resistor at {by}, which limits what goes from {a} to {b}: {} over it", volts.show(Unit::Volt))
+        }
+        Need::Diode { anode, cathode, under } => {
+            let to = cathode.map_or("the output", |k| &d.pins[k].name);
+            let bears = under.map_or(String::new(), |v| format!(", that bears what {} gets", d.pins[v].name));
+            format!("a diode outside from {} to {to}{bears}", d.pins[anode].name)
         }
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }

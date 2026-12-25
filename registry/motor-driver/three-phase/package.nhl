@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Three half bridges in one chip for a brushless motor: DRV8313, DRV8316C, DRV8317H"
+use model/flying
 use model/ignored
 
 // After the datasheet ZHCSAD6A, revised November 2012. Its table of pins calls pin 12 a ground;
@@ -25,8 +26,9 @@ part Drv8313 {
     pin 8 OUT2 passive max 2.5A
     pin 9 OUT3 passive max 2.5A
     pin 10 PGND3 passive operating -0.5V..0.5V absolute -0.6V..0.6V required
-    pin 12 COMPP analog operating 0V..5V absolute -0.5V..7V
-    pin 13 COMPN analog operating 0V..5V absolute -0.5V..7V
+    // A comparator.
+    pin 12 COMPP analog resolution 1mV operating 0V..5V absolute -0.5V..7V
+    pin 13 COMPN analog resolution 1mV operating 0V..5V absolute -0.5V..7V
     pin 14 20 28 GND ground
     // It works in sleep too, and wants at least 470 nF.
     pin 15 V3P3OUT power-out operating 3.1V..3.52V max 10mA required
@@ -68,6 +70,8 @@ part Drv8313 {
         switch l3 OUT3 PGND3 ron low-ohms roff 1e8ohm
         diode dh3 OUT3 VM is 1e-12A rs 100mohm
         diode dl3 PGND3 OUT3 is 1e-12A rs 100mohm
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump VCP VM volts 0V ohms 1k
         ldo three VM V3P3OUT GND VM volts 3.3V dropout_ohms 20ohm limit 30mA en_volts 3V out_ohms 1ohm
     }
@@ -101,17 +105,17 @@ part Drv8316c {
     // to GND_BK have to be there even if nothing uses it.
     pin 3 FB_BK analog absolute -0.3V..5.75V required
     pin 4 GND_BK ground
-    pin 5 SW_BK power-out required
+    pin 5 SW_BK power-out absolute -0.3V.. supply VM over-supply 0.3V required
     // 47 nF between them, for twice the supply.
-    pin 6 CPL passive required
-    pin 7 CPH passive required
+    pin 6 CPL passive absolute -0.3V.. supply VM over-supply 0.3V required
+    pin 7 CPH passive absolute -0.3V.. supply VM over-supply 6V required
     // 1 uF for 16 V to VM.
-    pin 8 CP power-out required
+    pin 8 CP power-out absolute -0.3V.. supply VM over-supply 6V required
     pin 9 10 11 VM power-in operating 4.5V..35V absolute -0.3V..40V
     pin 12 15 18 PGND ground
-    pin 13 14 OUTA passive max 8A
-    pin 16 17 OUTB passive max 8A
-    pin 19 20 OUTC passive max 8A
+    pin 13 14 OUTA passive absolute -1V.. supply VM over-supply 1V max 8A
+    pin 16 17 OUTB passive absolute -1V.. supply VM over-supply 1V max 8A
+    pin 19 20 OUTC passive absolute -1V.. supply VM over-supply 1V max 8A
     // High: all six transistors off.
     pin 21 DRVOFF input cell logic pull 100k operating -0.1V..5.5V
     // It needs its pull-up even if nobody reads it: below 2.2 V at power up the chip enters a test mode.
@@ -164,6 +168,8 @@ part Drv8316c {
         switch lc OUTC PGND ron low-ohms roff 1e8ohm
         diode dhc OUTC VM is 1e-12A rs 25mohm
         diode dlc PGND OUTC is 1e-12A rs 25mohm
+        supply lift CPH AGND volts 0V ohms 10ohm
+        resistor hold CPL AGND ohms 2.2kohm
         supply pump CP VM volts 0V ohms 100ohm
         ldo rail VM AVDD AGND enabled volts 3.3V dropout_ohms 20ohm limit 60mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         supply buck SW_BK GND_BK volts 0V ohms 1e6ohm
@@ -256,13 +262,13 @@ part Drv8317h {
     pin 4 CPL passive required
     pin 5 CPH passive required
     // 1 uF for 16 V to VM.
-    pin 6 CP power-out required
+    pin 6 CP power-out absolute -0.3V.. supply VM over-supply 6V required
     pin 7 VIN_AVDD power-in operating 4.5V..20V absolute -0.3V..24V
     pin 8 9 20 VM power-in operating 4.5V..20V absolute -0.3V..24V
     pin 10 13 16 19 PGND ground
-    pin 11 12 OUTA passive absolute -1V..24V max 5A
-    pin 14 15 OUTB passive absolute -1V..24V max 5A
-    pin 17 18 OUTC passive absolute -1V..24V max 5A
+    pin 11 12 OUTA passive absolute -1V..24V supply VM over-supply 1V max 5A
+    pin 14 15 OUTB passive absolute -1V..24V supply VM over-supply 1V max 5A
+    pin 17 18 OUTC passive absolute -1V..24V supply VM over-supply 1V max 5A
     pin 21 AGND ground
     pin 22 AVDD power-out operating 3.15V..3.45V absolute -0.3V..4V max 80mA required
     pin 23 INHA input cell logic pull 200k operating 0V..3.6V
@@ -311,6 +317,8 @@ part Drv8317h {
         switch lc OUTC PGND ron low-ohms roff 1e8ohm
         diode dhc OUTC VM is 1e-12A rs 35mohm
         diode dlc PGND OUTC is 1e-12A rs 35mohm
+        supply lift CPH AGND volts 0V ohms 10ohm
+        resistor hold CPL AGND ohms 2.2kohm
         supply pump CP VM volts 0V ohms 100ohm
         ldo rail VIN_AVDD AVDD AGND enabled volts 3.3V dropout_ohms 5ohm limit 125mA en_volts 2V out_ohms 0.5ohm soft_start 100us
         load reference CSAREF AGND amps 12uA

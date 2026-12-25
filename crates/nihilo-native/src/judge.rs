@@ -25,6 +25,8 @@ const CONDUCTS_VOLTS: f64 = 0.2;
 const LEAKS_AMPS: f64 = 1e-4;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
+/// Less than this the wrong way round is what a pulse of current makes in the resistance of a capacitor that is empty.
+const TURNED_VOLTS: f64 = 0.1;
 
 /// Something was driven beyond what its datasheet allows.
 #[derive(Clone, Debug, PartialEq)]
@@ -46,7 +48,8 @@ impl Overload {
     }
 
     fn excess(&self) -> f64 {
-        (self.value / self.limit).abs()
+        // No voltage at all is a limit too.
+        self.value.abs() / self.limit.abs().max(1e-3)
     }
 }
 
@@ -80,6 +83,21 @@ fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
     // Of half a sine wave the mean square is half the square of its peak.
     let rated_squares = rated * rated * seconds / 2.0;
     s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi_(2) * s.burst_joules / ohms <= rated * rated * rated_squares
+}
+
+/// How many volts `minus` was above `plus` at some moment for certain. That is all there was where one of them stood still,
+/// as ground does; where both moved it can have been more.
+fn turned_volts(n: &NodeReport, plus: Option<NetId>, minus: Option<NetId>) -> f64 {
+    let (Some(plus), Some(minus)) = (plus.and_then(|i| n.nets.get(i)), minus.and_then(|i| n.nets.get(i))) else { return 0.0 };
+    (minus.min_volts - plus.min_volts).max(minus.max_volts - plus.max_volts)
+}
+
+/// How warm a chip gets at least on the hottest day: with the resistance to the air of its datasheet, and beside it the heat
+/// sinks of the board, as if it lay in the middle of each. Where it lies only the board knows.
+fn coolest(d: &Design, r: &Ratings, theta: f64, watts: f64) -> f64 {
+    let below = r.theta_jb.unwrap_or(0.0);
+    let away: f64 = d.board.heatsinks.iter().map(|s| 1.0 / (below + s.through + s.to_air)).sum();
+    d.limits.ambient_c.max + watts / (1.0 / theta + away)
 }
 
 /// Everything beyond a rating in one device, protection of pins included. What
@@ -117,15 +135,34 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv > 0.0 && *bv <= 1.1 * volts));
         let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
         above("voltage", s.peak_volts, rated, Unit::Volt);
-        above("voltage between gate and source", s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
+        let bipolar = p.elements.iter().any(|e| matches!(e.kind, ElementKind::Npn | ElementKind::Pnp));
+        let steered = if bipolar { "voltage backwards between base and emitter" } else { "voltage between gate and source" };
+        above(steered, s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
         above("peak current", s.peak_amps, r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
-        above("heat", watts, r.watts, Unit::Watt);
+        // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
+        let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
+        above("heat", watts, r.watts.filter(|_| !cooled), Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
-            let hot = d.limits.ambient_c.max + watts * theta;
+            let hot = if cooled { coolest(d, r, theta, watts) } else { d.limits.ambient_c.max + watts * theta };
             above("chip temperature on the hottest day", hot, Some(junction.max), Unit::Celsius);
+        }
+        for need in &d.def(id).needs {
+            let Need::Polarity { pins: (plus, minus), reverse } = *need else { continue };
+            let volts = turned_volts(n, p.pins[plus], p.pins[minus]);
+            if volts > reverse + TURNED_VOLTS {
+                let subject = p.path.clone();
+                out.push(Overload {
+                    part: id,
+                    subject,
+                    what: "voltage the wrong way round",
+                    value: volts,
+                    limit: reverse,
+                    unit: Unit::Volt,
+                });
+            }
         }
     }
     out
@@ -176,6 +213,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
         said.help = help;
         said
     }));
+    needs_sink(d, runs, &mut out);
     budget(d, runs, &mut out);
     empties(d, runs, &mut out);
     memory(runs, &mut out);
@@ -186,6 +224,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
+    untold(d, runs, &mut out);
     crossed(d, runs, &mut out);
     fights(d, runs, &mut out);
     loose(d, runs, &mut out);
@@ -195,6 +234,36 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     undebugged(d, runs, &mut out);
     worn(d, runs, &mut out);
     out
+}
+
+/// Chips that the heat sink of the board has to save. Whether it does depends on where they lie.
+fn needs_sink(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    if d.board.heatsinks.is_empty() {
+        return;
+    }
+    let mut bare = d.clone();
+    bare.board.heatsinks.clear();
+    let mut told = BTreeSet::new();
+    for r in runs {
+        for n in &r.nodes {
+            let saved = overloads(d, n);
+            for o in overloads(&bare, n) {
+                // What not even the heat sink saves is an error already.
+                let same = |x: &Overload| x.part == o.part;
+                if saved.iter().any(same) || !told.insert(o.part) {
+                    continue;
+                }
+                let text = format!("{} (in `{}`), unless the heat sink takes it away", o.message(), r.scenario);
+                out.push(
+                    Diag::warning("S003", text)
+                        .at_opt(d.parts[o.part].origin.as_ref())
+                        .about(o.subject)
+                        .help("`nihilo fab` works out how warm it gets where it lies (P001); place it above or below the heat sink")
+                        .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario })),
+                );
+            }
+        }
+    }
 }
 
 /// Where so many amperes come from, if they flow while the supply comes.
@@ -266,7 +335,7 @@ fn held_pairs(d: &Design, runs: &[SimReport], out: &mut Diags) {
             format_si(seconds, Unit::Second)
         );
         out.push(
-            Diag::warning("S032", text)
+            Diag::warning("S038", text)
                 .at_opt(p.origin.as_ref())
                 .about(d.nets[on].name.clone())
                 .help(format!("let the firmware take {} low when the stop bit of the last character is out", d.nets[on].name))
@@ -329,6 +398,10 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
             format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
         }
+        Some(Expectation::Temperature { part, .. }) if !d.def(*part).tells_temperature => {
+            let theta = d.def(*part).ratings.theta_ja.unwrap_or(0.0);
+            format!("that is the air and {theta} K for each watt that `{}` turned into heat in this window", d.parts[*part].path)
+        }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
@@ -359,6 +432,7 @@ fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
         | Expectation::NotReceived { part, .. }
         | Expectation::Fault { part, .. }
         | Expectation::Amps { part, .. }
+        | Expectation::Temperature { part, .. }
         | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }
@@ -924,6 +998,88 @@ fn loose(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
+/// Pins that read a few millivolts and do not say how finely, so that nobody has computed their nets better than others.
+fn untold(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// What a net is off by when it counts as settled, and what a difference of so many of them is off by, V.
+    const OFF: f64 = 10e-6;
+    const FEW: f64 = 500.0 * OFF;
+    /// What two nets may differ by that are the same to the part, V.
+    const NOTHING: f64 = 1e-6;
+    let resolves = |net: NetId| {
+        let on = |(p, i): (PartId, usize)| d.parts[p].pins[i] == Some(net) && d.def(p).pins[i].resolution.is_some();
+        (0..d.parts.len()).flat_map(|p| (0..d.parts[p].pins.len()).map(move |i| (p, i))).any(on)
+    };
+    // A converter hears and answers on digital pins; an amplifier does not.
+    let tells = |def: &PartDef| {
+        let any = |kinds: &[PinKind]| def.pins.iter().any(|p| kinds.contains(&p.kind));
+        any(&[PinKind::Input, PinKind::Bidir]) && any(&[PinKind::Output, PinKind::OpenDrain, PinKind::Bidir])
+    };
+    // What the part puts out itself it only reads back.
+    let feeds = |p: PinRef| {
+        let out = |kind| match kind {
+            ElementKind::Supply => Some(0),
+            ElementKind::Ldo => Some(1),
+            ElementKind::Opamp | ElementKind::Sense => Some(2),
+            _ => None,
+        };
+        d.parts[p.part].elements.iter().any(|e| out(e.kind).is_some_and(|i: usize| e.nodes[i] == Node::Pin(p.pin)))
+    };
+    // Two pins that happen to have the same voltage, such as the phases of a motor that rests, are no difference that a part
+    // measures. Those are named for it: INP and INN, T+ and T-, AIN0 and AIN1.
+    let halves = |a: &PinDef, b: &PinDef| {
+        let (a, b) = (a.name.as_bytes(), b.name.as_bytes());
+        let mut apart = a.iter().zip(b).filter(|(x, y)| x != y);
+        let named = |x: u8, y: u8| {
+            x.is_ascii_digit() && y.is_ascii_digit() || matches!((x, y), (b'P', b'N') | (b'N', b'P') | (b'+', b'-') | (b'-', b'+'))
+        };
+        a.len() == b.len() && apart.next().is_some_and(|(x, y)| named(*x, *y)) && apart.next().is_none()
+    };
+    let pair = |a: PinRef, b: PinRef| halves(&d.def(a.part).pins[a.pin], &d.def(b.part).pins[b.pin]);
+    // The net of an input that measures, if nobody has it computed finely.
+    let coarse = |p: PinRef| {
+        let net = d.parts[p.part].pins[p.pin]?;
+        let measures = d.def(p.part).pins[p.pin].kind == PinKind::Analog && d.nets[net].kind == NetKind::Signal;
+        let half = || d.def(p.part).pins.iter().any(|q| q.kind == PinKind::Analog && halves(&d.def(p.part).pins[p.pin], q));
+        let measures = measures && tells(d.def(p.part)) && half() && !feeds(p);
+        (measures && !resolves(net)).then_some(net)
+    };
+    let mut most: BTreeMap<PinRef, (Read, &SimReport)> = BTreeMap::new();
+    for r in runs {
+        for (pin, read) in r.nodes.iter().flat_map(|n| &n.pins).filter_map(|s| Some((s.pin, s.read?))) {
+            if most.get(&pin).is_none_or(|(m, _)| read.apart > m.apart) {
+                most.insert(pin, (read, r));
+            }
+        }
+    }
+    let mut told = BTreeSet::new();
+    for (&pin, (read, r)) in &most {
+        if !(NOTHING..FEW).contains(&read.apart)
+            || told.contains(&pin)
+            || coarse(pin).is_none()
+            || read.from.is_some_and(|p| coarse(p).is_none() || !pair(pin, p))
+        {
+            continue;
+        }
+        told.extend(read.from);
+        let path = d.pin_path(pin);
+        let from = read.from.map_or("ground".to_string(), |p| d.pin_path(p));
+        let [volts, off] = [read.apart, OFF].map(|v| format_si(v, Unit::Volt));
+        out.push(
+            Diag::warning(
+                "S039",
+                format!("{path} never measures more than {volts} against {from}, as in `{}`, and does not say how finely: the simulation only computes these nets to some {off}", r.scenario),
+            )
+            .at_opt(d.parts[pin.part].origin.as_ref())
+            .about(path)
+            .help(format!(
+                "write `resolution` behind such pins of {}: one step at the largest gain, or the noise if that is more, for example `resolution 100nV`; until then do not believe what this part measures",
+                d.def(pin.part).name
+            ))
+            .data(serde_json::json!({ "volts": read.apart, "from": from, "scenario": r.scenario })),
+        );
+    }
+}
+
 /// Transistors one above the other that conduct together again and again, in the run in which that
 /// makes the most heat.
 fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
@@ -1178,6 +1334,7 @@ mod tests {
                 clamp_sustained_amps: 0.0,
                 doubtful: 0,
                 held: true,
+                read: None,
             })
             .collect();
         let node = NodeReport { pins, parts: vec![PartStress::default(); d.parts.len()], ..NodeReport::default() };
@@ -1335,6 +1492,56 @@ mod tests {
         let hot = (r.junction_c.unwrap().max - 50.0) / r.theta_ja.unwrap();
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot), [""; 0]);
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
+    }
+
+    /// A regulator that its package alone cannot cool, over 30 mm of a housing.
+    #[test]
+    fn a_heat_sink_counts() {
+        let mut d = sample();
+        let part = d.part_by_path("usb.ldo").unwrap();
+        let r = d.def(part).ratings.clone();
+        let mut run = quiet(&d, "boot", 1);
+        let watts = 1.3 * (r.junction_c.unwrap().max - d.limits.ambient_c.max) / r.theta_ja.unwrap();
+        run.nodes[0].parts[part].avg_watts = watts;
+        let found = |d: &Design| -> Vec<(String, Severity)> {
+            findings(d, std::slice::from_ref(&run)).0.into_iter().map(|x| (x.code, x.severity)).collect()
+        };
+        // More heat than it is made for, and a chip that is too warm.
+        assert_eq!(found(&d), [("S003".to_string(), Severity::Error), ("S003".to_string(), Severity::Error)]);
+        let sink = |to_air| HeatSink {
+            side: Face::Bottom,
+            x_mm: 20.0,
+            y_mm: 20.0,
+            width_mm: 30.0,
+            height_mm: 30.0,
+            to_air,
+            through: 1.0,
+            watts: 0.0,
+        };
+        d.board.heatsinks = vec![sink(8.0)];
+        assert_eq!(found(&d), [("S003".to_string(), Severity::Warning)]);
+        // One that takes nothing away saves nothing.
+        d.board.heatsinks = vec![sink(1e5)];
+        assert_eq!(found(&d), [("S003".to_string(), Severity::Error)]);
+    }
+
+    /// A capacitor whose maker allows no voltage the other way, between a supply and ground.
+    #[test]
+    fn a_capacitor_with_a_plus() {
+        let mut d = sample();
+        let part = d.part_by_path("cs").unwrap();
+        let id = d.parts[part].def;
+        let mut r = quiet(&d, "boot", 1);
+        r.nodes[0].nets = vec![NetStress::default(); d.nets.len()];
+        let supply = d.parts[part].pins.iter().flatten().copied().find(|n| d.nets[*n].kind != NetKind::Ground).unwrap();
+        let plus = d.parts[part].pins.iter().position(|n| *n == Some(supply)).unwrap();
+        r.nodes[0].nets[supply] = NetStress { min_volts: -1.5, max_volts: 3.3, ..NetStress::default() };
+        let of = |d: &Design, r: &SimReport| overloads(d, &r.nodes[0]).iter().map(Overload::message).collect::<Vec<_>>();
+        assert_eq!(of(&d, &r), [""; 0]);
+        d.defs[id].needs = vec![Need::Polarity { pins: (plus, 1 - plus), reverse: 0.0 }];
+        assert!(of(&d, &r).contains(&"cs: voltage the wrong way round of 1.5V, the limit is 0V".to_string()), "{:?}", of(&d, &r));
+        d.defs[id].needs = vec![Need::Polarity { pins: (plus, 1 - plus), reverse: 2.0 }];
+        assert_eq!(of(&d, &r), [""; 0]);
     }
 
     /// A Zener diode of 12 V has more than that across it whenever it does its work, and a capacitor for 12 V never.

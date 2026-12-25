@@ -14,19 +14,19 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."led/ws2812b"]
 version = "1.0.0"
-sha256 = "1c38c562187a20afd6fa87c1a629be3aa054ad46a1d8e81553803c481631d210"
+sha256 = "6eb5508bbe4a8ccc3fd7bdebe6ea008a2ea0a89cd986415fe37490fa9da2b667"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "17fc9f2293a95ba239f0b9262ca53e553a5d1965392b4d84a76ab1f2406ca893"
+sha256 = "d4a162d5b66b566c6c66287ac4f7309ab7f66b860cbd3d8b475deb35384a49e5"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
+sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
+sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
 
 [packages."my/boot-key"]
 version = "1.0.0"

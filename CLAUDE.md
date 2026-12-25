@@ -2,11 +2,11 @@
 
 Nihilo compiles one text source of a device into a program that behaves like the finished
 device and into everything a factory needs to build it. README.md says what it does,
-docs/STATUS.md what it leaves out, docs/ARCHITECTURE.md how it is made and which contracts
-hold between the crates, docs/LANGUAGE.md what a source may say.
+docs/STATUS.md and docs/LIMITS.md what it leaves out, docs/ARCHITECTURE.md how it is made and which contracts
+hold between the crates, docs/LANGUAGE.md what a source may say, docs/PACKAGES.md what the package of a part may.
 
-Until 25 December 2026 many sessions work side by side: plan/README.md says who owns what, how
-work is handed over and which contracts the new parts are written against.
+In the week from 26 December 2026 five sessions and a coordinator work side by side: plan/README.md says
+who owns what and how work is handed over, plan/NEXT.md what is worth doing next.
 
 ## The machine
 
@@ -28,7 +28,7 @@ Before a commit: `cargo fmt`, `clang-format -i` for C (not `font8x8.h`), and
 - Units are SI, `f64`; lengths of geometry are millimetres and say so (`_mm`); temperatures °C.
 - What a user can do wrong becomes a `Diag` with a code explained in docs/DIAGNOSTICS.md and a
   hint what to do. Nothing a user writes makes the program panic.
-- Nothing is claimed that was not computed. What a stage leaves out stands in docs/STATUS.md.
+- Nothing is claimed that was not computed. What a stage leaves out stands in docs/STATUS.md or docs/LIMITS.md.
 - A number about a part comes from its datasheet; the package names the document. What no
   document says is marked as an estimate where it stands.
 - Programs of others are referees in tests, never needed at run time; clang is the only exception.
@@ -44,7 +44,7 @@ Before a commit: `cargo fmt`, `clang-format -i` for C (not `font8x8.h`), and
 
 ## Packages
 
-A part is a directory below `registry/`; docs/LANGUAGE.md, "Packages", says what it holds. What
+A part is a directory below `registry/`; docs/PACKAGES.md says what it holds. What
 belongs in it: pins and pads from the datasheet's own table, footprint from its land pattern,
 ratings, a price with its date, a model if it does anything, a driver if firmware talks to it,
 and tests beside it.

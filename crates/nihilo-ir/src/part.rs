@@ -565,6 +565,14 @@ pub enum Need {
         by: usize,
         volts: Range,
     },
+    /// A converter that switches one half itself needs a diode outside that carries the current of the coil in the
+    /// other: from the first pin to the second, or to its output if there is no second. It has to block what stands
+    /// at `under`, or what the converter makes.
+    Diode {
+        anode: usize,
+        cathode: Option<usize>,
+        under: Option<usize>,
+    },
     /// The factory must be able to touch this pin: programming, test.
     Access {
         pin: usize,
@@ -609,7 +617,8 @@ pub struct Ratings {
     /// What a typical diode lets through backwards at some 5 V, amperes: at 25 °C and at 100 °C.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub leaks_amps: Option<Range>,
-    /// How far the gate of a field-effect transistor may stand from its source, either way.
+    /// How far the gate of a field-effect transistor may stand from its source, either way; how far the base of a
+    /// bipolar one from its emitter, which only the way backwards can reach.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_volts: Option<f64>,
 }
@@ -683,6 +692,9 @@ pub struct Behavior {
     /// Model starts above `on` volts and stops below `off` volts.
     pub supply_on: f64,
     pub supply_off: f64,
+    /// `element.parameter` of the circuit in the part that the model sets while it runs. What the package says of them is where they begin.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub tunes: std::collections::BTreeSet<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

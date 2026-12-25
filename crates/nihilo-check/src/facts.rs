@@ -149,6 +149,39 @@ impl<'a> Facts<'a> {
         pin.operating.map(|range| Range::new(range.min * times, range.max * times))
     }
 
+    /// What a regulator makes at its output. One that two resistors set can make all that its `operating` says and makes
+    /// what they say, as much more or less as its reference may differ: the least it can make is that reference at its
+    /// lowest. `None` where something else than two resistors sets it.
+    pub fn makes(&self, r: PinRef) -> Option<Range> {
+        let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
+        let set = p.elements.iter().filter(|e| e.kind == ElementKind::Ldo).find_map(|e| match e.nodes[2] {
+            Node::Pin(foot) if def.pins[foot].kind == PinKind::Analog => Some((e, foot)),
+            _ => None,
+        });
+        let able = self.works_at(r)?;
+        let Some((ldo, foot)) = set else { return Some(able) };
+        let (out, foot, reference) = (p.pins[r.pin]?, p.pins[foot]?, ldo.params["volts"]);
+        let is_ground = |net: NetId| self.d.nets[net].kind == NetKind::Ground;
+        let volts = if is_ground(foot) {
+            reference
+        } else {
+            let (mut up, mut down) = (0.0, 0.0);
+            for (_, ohms, to) in self.resistors(foot) {
+                match to {
+                    to if to == out => up += 1.0 / ohms,
+                    to if is_ground(to) => down += 1.0 / ohms,
+                    _ => return None,
+                }
+            }
+            if up == 0.0 || down == 0.0 {
+                return None;
+            }
+            reference + (reference * up + ldo.params["iq"]) / down
+        };
+        let least = able.min / reference;
+        Some(Range::new(volts * least, volts * (2.0 - least)))
+    }
+
     /// Whether a cell gives its current at this pin, whatever its package calls the pin.
     pub fn is_plus(&self, r: PinRef) -> bool {
         let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
@@ -178,7 +211,7 @@ impl<'a> Facts<'a> {
             }
             let n = &self.d.nets[to];
             match (n.kind, self.driver(to)) {
-                (NetKind::Ground, _) => out.push((0.0, ohms, String::new())),
+                (NetKind::Ground, _) => out.push((0.0, self.most_ohms(part, ohms), String::new())),
                 (NetKind::Power, _) => out.extend(n.volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),
                 (NetKind::Signal, Some((v, name))) => out.push((v, ohms, name)),
                 (NetKind::Signal, None) if seen.insert(to) => {
@@ -189,6 +222,17 @@ impl<'a> Facts<'a> {
             }
         }
         Some(out)
+    }
+
+    /// The highest value of a resistor that somebody turns, such as a contact at the end of a cable: it lets a level rise
+    /// as far as it gets.
+    fn most_ohms(&self, part: PartId, ohms: f64) -> f64 {
+        let follows = self.d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Resistor && e.params["ohms"] == ohms);
+        let ends = follows.filter_map(|e| {
+            let name = e.bind.get("ohms")?;
+            self.d.def(part).stimuli.iter().find(|s| s.name == *name)?.range.map(|r| r.max)
+        });
+        ends.fold(ohms, f64::max)
     }
 
     /// Highest level this net can take, with the pin or part that puts it there.

@@ -3,6 +3,7 @@
 mod common;
 
 use common::*;
+use nihilo_motion::film::{Skin, Worn};
 use nihilo_motion::space::*;
 use nihilo_motion::*;
 use std::path::Path;
@@ -108,7 +109,9 @@ fn a_page_shows_the_film() {
         if name == "odd" {
             // A wedge in the place of the egg.
             let corners = [[0.0, 0.0, 0.0], [60.0, 0.0, 0.0], [0.0, 40.0, 0.0], [0.0, 0.0, 90.0]];
-            film.dress(b.link("egg").unwrap(), "#c04020", &corners, &[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]);
+            film.shapes.push(Skin::new(&corners, &[[0, 2, 1], [0, 1, 3], [0, 3, 2], [1, 2, 3]]));
+            let pose = Pose { at: [0.01, 0.0, -0.02], turn: Turn::about([0.0, 0.0, 1.0], 0.5) };
+            film.dress(b.link("egg").unwrap(), vec![Worn { shape: 0, pose, colour: Some("#c04020".into()) }]);
         }
         let times: Vec<f64> = (0..=20).map(|i| -0.05 + 0.1053 * f64::from(i)).collect();
         let poses: Vec<Vec<Pose>> = times.iter().map(|&t| film.poses(t)).collect();
@@ -118,7 +121,9 @@ fn a_page_shows_the_film() {
             .map(|p| {
                 let of = |(l, p): (&Link, &Pose)| -> Vec<V3> {
                     if name == "odd" && l.name == "egg" {
-                        return [[0.0; 3], [0.06, 0.0, 0.0], [0.0, 0.04, 0.0], [0.0, 0.0, 0.09]].map(|c| p.apply(c)).into();
+                        return [[0.0; 3], [0.06, 0.0, 0.0], [0.0, 0.04, 0.0], [0.0, 0.0, 0.09]]
+                            .map(|c| p.apply(Pose { at: [0.01, 0.0, -0.02], turn: Turn::about([0.0, 0.0, 1.0], 0.5) }.apply(c)))
+                            .into();
                     }
                     l.solids.iter().flat_map(|s| corners(s.shape).into_iter().map(move |c| p.carry(s.pose).apply(c))).collect()
                 };

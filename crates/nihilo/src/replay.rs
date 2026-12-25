@@ -108,7 +108,7 @@ impl Replay {
                 if let Some(n) = self.start {
                     let _ = writeln!(first, "{START}{n}");
                 }
-                std::fs::write(&to, first + &record).map_err(|e| failed("write", &to, &e))?;
+                nihilo_lang::replace_file(&to, first + &record).map_err(|e| failed("write", &to, &e))?;
                 let _ = writeln!(text, "kept as {KEPT}/{name}.box; `nihilo replay` plays it from now on");
             }
         }
@@ -273,7 +273,7 @@ fn findings(s: &Sound, r: &ReplayReport) -> Diags {
                        beginning is not compared"
             .into(),
         [] => "no single part, joint or bridge explains it: it may be something that lasted a moment, two things at once, or what the \
-             simulation leaves out, docs/STATUS.md"
+             simulation leaves out, docs/LIMITS.md"
             .into(),
         [first, ..] if !first.whole => format!(
             "nothing alone explains all of it; closest comes {} of {} instead of {}. Look there first, and for something that lasted a \

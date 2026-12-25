@@ -323,6 +323,31 @@ pub fn with_beginnings(scenarios: Vec<Node>, beginnings: Vec<Node>, diags: &mut 
     out
 }
 
+/// The name of the argument that `fill mem "file"` has once the file is read: its bytes as hexadecimal digits.
+pub const HEX: &str = "hex";
+
+/// Reads the files that `fill` names, wherever it stands in these scenarios.
+pub fn with_files(scenarios: &mut [Node], read: &dyn Fn(&str) -> Result<Vec<u8>, Diag>, diags: &mut Diags) {
+    for n in scenarios {
+        // `at 0s fill mem ".."` and `node 1 fill mem ".."` have the word among their arguments.
+        let from = if n.head.text == "fill" { Some(0) } else { n.args.iter().position(|a| a.word() == Some("fill")).map(|i| i + 1) };
+        // A part of a unit is more than one of them: `hub/mem`.
+        if let Some(arg) = from.and_then(|i| n.args.get_mut(i..)).and_then(|rest| rest.iter_mut().find(|a| a.str().is_some()))
+            && let Some(file) = arg.str()
+        {
+            let bytes = read(file).unwrap_or_else(|d| {
+                diags.push(d.at(&arg.span).help("a file of the project, named from the directory that `nihilo.toml` is in"));
+                Vec::new()
+            });
+            arg.value = Value::Str(bytes.iter().map(|b| format!("{b:02x}")).collect());
+            arg.name = Some(Word { text: HEX.into(), span: arg.span.clone() });
+        }
+        let inner = n.block.iter_mut().flatten();
+        let inner = inner.filter_map(|s| if let StmtKind::Node(inner) = &mut s.kind { Some(inner) } else { None });
+        inner.for_each(|x| with_files(std::slice::from_mut(x), read, diags));
+    }
+}
+
 /// What several scenarios share is wrong once.
 pub fn said_once(diags: &mut Diags) {
     let mut seen: Vec<(String, String, Option<Span>)> = Vec::new();

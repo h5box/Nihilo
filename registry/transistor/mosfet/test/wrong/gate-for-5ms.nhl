@@ -1,23 +1,24 @@
 // S003
-// A P-channel transistor for 8 V at its gate switches 15 V, and its gate is pulled to ground for 5 ms, shorter than anybody would look by the clock.
+// A P-channel transistor for 8 V at its gate gets 15 V from a supply that is
+// said to give 7 V, and its gate is pulled to ground for 5 ms, shorter than anybody would look by the clock.
 use passive
 use transistor/mosfet
 use world/bench-supply
 
 device GateFor5ms {
-    net V15 15V
+    net VIN 7V
     net GND ground
     q: Si2301cds
-    q.S -- V15
+    q.S -- VIN
     q.D -- load: Res(10k) -- GND
-    V15 -- up: Res(10k) -- q.G
+    VIN -- up: Res(10k) -- q.G
     pull: M2n7002
     pull.D -- q.G
     pull.S -- GND
     pull.G -- rest: Res(100k) -- GND
     harness {
         main: BenchSupply
-        main.P -- V15
+        main.P -- VIN
         main.N -- GND
         signal: BenchSupply
         signal.P -- pull.G
@@ -31,5 +32,5 @@ scenario pulse for 30ms {
     set signal.volts 0V
     at 12ms set signal.volts 5V
     at 17ms set signal.volts 0V
-    expect volts V15 14.5V..15.5V from 5ms
+    expect volts VIN 14.5V..15.5V from 5ms
 }

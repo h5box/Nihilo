@@ -178,9 +178,14 @@ impl Project {
         read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
     }
 
+    /// What is in any file of the project, `path` relative to the root.
+    pub fn bytes(&self, path: &str) -> Result<Vec<u8>, Diag> {
+        self.overlay.get(path).map_or_else(|| bytes_of(&self.root, path), |text| Ok(text.clone().into_bytes()))
+    }
+
     pub fn save_lock(&self) -> std::io::Result<()> {
         let body = toml::to_string(&self.lock).expect("a lock file always serialises");
-        replace_file(&self.root.join(LOCK_FILE), &format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
+        replace_file(&self.root.join(LOCK_FILE), format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
     }
 
     pub fn build_dir(&self) -> PathBuf {
@@ -226,6 +231,18 @@ impl MachineProject {
             None => read_text(&self.root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}"))),
         }
     }
+
+    /// What is in any file of the project, `path` relative to the root.
+    pub fn bytes(&self, path: &str) -> Result<Vec<u8>, Diag> {
+        self.overlay.get(path).map_or_else(|| bytes_of(&self.root, path), |text| Ok(text.clone().into_bytes()))
+    }
+}
+
+fn bytes_of(root: &Path, path: &str) -> Result<Vec<u8>, Diag> {
+    if !stays_inside(path) {
+        return Err(Diag::error("T001", format!("{path} is not in the project")));
+    }
+    std::fs::read(root.join(path)).map_err(|e| Diag::error("T001", format!("cannot read {path}: {e}")))
 }
 
 impl MachineProject {
@@ -353,7 +370,7 @@ pub fn stays_inside(path: &str) -> bool {
 
 /// Writes a file that people keep, completely or not at all: on a full disk what
 /// was there before stays.
-pub fn replace_file(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn replace_file(path: &Path, text: impl AsRef<[u8]>) -> std::io::Result<()> {
     static NUMBER: AtomicU32 = AtomicU32::new(0);
     // A link stays a link.
     let path = real_path(path).unwrap_or_else(|_| path.to_path_buf());
@@ -452,7 +469,7 @@ mod tests {
 
         // Two commands that write at once do not get into each other's way.
         let file = dir.join("main.nhl");
-        let write = |text: &str| (0..200).for_each(|_| replace_file(&file, &text.repeat(1000)).unwrap());
+        let write = |text: &str| (0..200).for_each(|_| replace_file(&file, text.repeat(1000)).unwrap());
         std::thread::scope(|s| {
             s.spawn(|| write("a"));
             s.spawn(|| write("b"));

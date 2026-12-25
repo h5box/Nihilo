@@ -87,9 +87,11 @@ fn attacked_with(name: &str, sulks: u8, key: &str, changes: &[(&str, &str)], onl
         std::fs::write(file, text).unwrap();
     };
     write("nihilo.toml", "[machine]\nname = \"table\"\n");
+    // Fastest before the supply falls a little, and then somebody pulls the button.
+    let later = if name == "released" { "at 1.1s set panel/bench.volts 11.7V\n    at 1.2s set panel/key.pressed 0" } else { "" };
     write(
         "hw/main.nhl",
-        "use drive panel
+        &"use drive panel
 machine Table {
     link stand { box 80mm x 80mm x 60mm; mass 1kg }
     link plate { box 100mm x 100mm x 10mm; mass 100g }
@@ -108,10 +110,12 @@ machine Table {
     stop halt { press panel/key; cuts drive/M ..1V; within 50ms }
 }
 scenario turns for 2s {
+    LATER
     set panel/bench.volts 12V
     expect speed turn 20rpm.. from 1s
 }
-",
+"
+        .replace("LATER", later),
     );
     let drive = format!(
         "use test/parts\ndevice Drive {{\nnet V 12V\nnet M\nnet GND ground\nplug: Plug\nplug.V -- V\nplug.M -- M\nplug.G -- GND\n\
@@ -189,6 +193,13 @@ fn a_motor_that_stays_off_after_a_loose_plug() {
     assert!(!r.passed());
 }
 
+/// The scenario lets go of the button by itself. The attack asks what the stop does as long as it is pressed.
+#[test]
+fn a_stop_that_the_scenario_releases() {
+    let r = attacked("released", 0, "1mohm", &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Unharmed, vec![]));
+}
+
 /// 5 ohm behind the button leave more than 1 V, with which the motor goes on.
 #[test]
 fn a_stop_that_does_not_stop() {
@@ -224,4 +235,38 @@ fn a_stop_on_another_board() {
     let r = attacked_with("still", 0, "1mohm", &[&changes[..], &[still]].concat(), &["stop"]);
     assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Unknown, vec!["R016".to_string()]));
     assert!(matches!(&of(&r)[..], [(false, text)] if text.starts_with("not judged")), "{:?}", of(&r));
+}
+
+/// The only stop is there for one of two drives. The other one has a board and a supply of its own, and nobody can stop it.
+#[test]
+fn a_stop_that_forgets_a_drive() {
+    let changes = [
+        ("    joint turn from", "    link disc { box 100mm x 100mm x 10mm; mass 100g }\n    joint turn from"),
+        (
+            "    drive: Drive { on stand }\n",
+            "    joint spin from stand to disc {
+        hinge z; at 200mm 0mm 60mm; range -2000deg..2000deg; damping 0.1Nms/rad
+        drive second/m.SHAFT ratio 20; safe coast; speed 160deg/s
+    }
+    drive: Drive { on stand }
+    second: Drive { on stand }
+    own: Panel { on stand }
+    cable other from own/out to second/plug {
+        length 100mm; gauge 22
+        wire V to V
+        wire M to M
+        wire G to G
+    }
+",
+        ),
+        ("    set panel/bench.volts 12V\n", "    set panel/bench.volts 12V\n    set own/bench.volts 12V\n"),
+    ];
+    let r = attacked_with("forgets", 0, "1mohm", &changes, &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Damaged, vec!["R016".to_string()]));
+    let [f] = &r.attacks[0].findings[..] else { panic!("{:?}", r.attacks[0].findings) };
+    assert!(
+        f.is_error() && f.message.contains("the drive of spin works on") && f.message.ends_with("no stop cuts anything at it"),
+        "{f:?}"
+    );
+    assert!(!r.passed());
 }

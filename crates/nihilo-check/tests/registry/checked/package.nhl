@@ -50,6 +50,18 @@ part Lamp6 {
     body 1mm x 1mm x 1mm
 }
 
+// Two resistors set it, from 1.25 V.
+part RegAdj {
+    class regulator
+    pin 1 ADJ analog required
+    pin 2 OUT power-out operating 1.2V..37V required
+    pin 3 IN power-in operating 4.25V..40V
+    model { ldo reg IN OUT ADJ IN volts 1.25V dropout_ohms 0.5ohm limit 1.5A iq 50uA }
+    rating { theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
+    source { mpn "REGADJ"; price 0.1USD }
+    footprint "adj" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 0mm 0mm }
+}
+
 part Reg33 {
     class regulator
     pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
@@ -194,7 +206,7 @@ part Fuse {
     pin 2 B passive
     through A B
     model { resistor wire A B ohms 100mohm }
-    rating { amps 100mA }
+    rating { amps 100mA; volts 30V }
     source { mpn "FUSE"; price 0.05USD }
     footprint "fuse" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
@@ -349,6 +361,17 @@ part Quartz {
     through X1 X2
     need load X1 X2 12pF
     source { mpn "QUARTZ"; price 0.05USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+// As one that is sold with a single frequency: no parameter says it.
+part Fork {
+    class crystal
+    pin 1 X1 passive
+    pin 2 X2 passive
+    through X1 X2
+    need load X1 X2 12pF
+    source { mpn "FORK"; price 0.05USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
 
@@ -862,4 +885,133 @@ part Both {
     port spi spi { sck CK; mosi DI; miso DO; cs CS }
     source { mpn "BOTH"; price 0.2USD }
     footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
+}
+
+// A step-down converter whose diode stands outside.
+part Steps {
+    class regulator
+    pin 1 VIN power-in operating 4V..60V absolute -0.3V..65V
+    pin 2 GND ground
+    pin 3 SW power-out absolute -1V..65V required
+    need diode GND to SW under VIN
+    source { mpn "STEPS"; price 0.3USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+// A step-up converter whose diode stands outside.
+part Lifts {
+    class regulator
+    pin 1 VIN power-in operating 2V..12V absolute -0.3V..15V
+    pin 2 GND ground
+    pin 3 SW analog absolute -0.3V..90V required
+    need diode SW
+    source { mpn "LIFTS"; price 0.3USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+part Choke {
+    class inductor
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { inductor l A B henries 10uH dcr 20mohm }
+    source { mpn "CHOKE"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+// A computer that makes 3.3 V, and asks for the levels of its pins.
+part Computer {
+    class module
+    pin 1 VIN power-in operating 3V..5.5V absolute -0.3V..7V draws 15mA
+    pin 2 GND ground
+    pin 3 OUT power-out operating 3.135V..3.465V max 600mA
+    pin 4 VREF power-in operating 1.7V..3.6V absolute -0.3V..4V draws 1mA
+    model { ldo rail VIN OUT GND VIN volts 3.3V dropout_ohms 0.1ohm limit 0.7A }
+    source { mpn "COMPUTER"; price 5USD }
+    footprint "row" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pad 4 rect 1mm x 1mm at 6mm 0mm; pin1 -4mm 4mm }
+}
+
+// It bears 3.3 V and nothing above.
+part Exact33 {
+    class crystal
+    pin 1 VDD power-in operating 1.8V..3.3V absolute -0.3V..4V draws 5mA
+    pin 2 GND ground
+    source { mpn "EXACT33"; price 0.3USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
+}
+
+// A contact at the end of a cable, closed as long as nobody comes near.
+part EndSwitch {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 100mohm 100mohm..10M "the contact"
+    model { resistor r A B ohms ohms }
+}
+
+// The same, and it never opens far.
+part Leaky {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 100mohm 100mohm..1k "the contact"
+    model { resistor r A B ohms ohms }
+}
+
+// Its gate bears 8 V.
+part ShyHigh {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { pmos m D G S vto 1.2V kp 37 }
+    rating { gate 8V }
+    source { mpn "SHYHIGH"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+part ShyLow {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 1.4V kp 140 }
+    rating { gate 8V }
+    source { mpn "SHYLOW"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+// Its document says what the line is made for, and not what breaks it.
+part Line5 {
+    class other
+    pin 1 SIG bidir vih 2V vil 0.45V operating 0V..5V drive 50ohm
+    pin 2 GND ground
+    pin 3 VDD power-in operating 4V..14V
+    source { mpn "LINE5"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+// A shunt reference, as the TL431: it takes what is left over, so that REF stays at 2.5 V.
+part Shunts {
+    class regulator
+    pin 1 CATHODE analog required
+    pin 2 REF analog required
+    pin 3 ANODE analog required
+    stimulus volts 2.5V 2.45V..2.55V "at REF"
+    model {
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        sense error REF IDEAL BASE ANODE CATHODE ANODE gain 67 gbw 1MHz ohms 100ohm low 0V high 1V
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        resistor foot FOOT ANODE ohms 10ohm
+    }
+    source { mpn "SHUNTS"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+part Picky3 {
+    class logic
+    pin 1 VCC power-in operating 2.4V..3.6V draws 1mA
+    pin 2 GND ground
+    source { mpn "PICKY3"; price 0.05USD }
+    footprint "picky3" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }

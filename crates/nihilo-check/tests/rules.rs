@@ -132,6 +132,42 @@ fn power() {
     );
 }
 
+/// Whoever plugs a brick of 24 V into a net of 12 V has all rules look at the wrong voltage.
+#[test]
+fn a_brick_on_the_wrong_net() {
+    let of = |volts: &str, net: &str| {
+        let brick = "part Brick { class harness; param volts voltage 12V; pin 1 P power-out; pin 2 N ground }";
+        let more = format!("net W {net}\nharness {{ b: Brick({volts})\nb.P -- W\nb.N -- GND }}\nw: Jack\nw.P -- W\nw.N -- GND");
+        let all = check(&format!("use checked\n{brick}\ndevice T {{ {BASE}\n{more}\n}}"));
+        all.0.iter().filter(|d| d.code == "C003").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(of("24V", "12V"), ["b gives 24V to W, which is declared as 12V"]);
+    assert_eq!(of("5V", "8V..25V"), ["b gives 5V to W, which is declared as 8V..25V"]);
+    for (volts, net) in [("12V", "12V"), ("12V", "8V..25V"), ("8V", "8V..25V"), ("24V", "8V..25V"), ("5V", "5.2V")] {
+        assert_eq!(of(volts, net), [""; 0], "{volts} on {net}");
+    }
+}
+
+/// Each rule takes the end of the range that is worse for it.
+#[test]
+fn a_supply_with_a_range() {
+    let of = |volts: &str| {
+        let source = format!("use checked\ndevice T {{ {}\n}}", BASE.replace("net VIN 5V", &format!("net VIN {volts}")));
+        check(&source).0.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    assert_eq!(of("4.5V..6V"), none);
+    let makes_no = |volts: &str| format!("C024 reg cannot make 3.3V from {volts}: it needs more than it makes (with VIN at the lower end)");
+    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2.2V")]);
+    assert_eq!(of("4V..6.4V"), ["C003 reg.IN gets 6.4V but needs 2.5V..6V (with VIN at the upper end)"]);
+    assert_eq!(of("4V..7V"), ["C004 7V on reg.IN destroys it (with VIN at the upper end)"]);
+    // Both ends are wrong, each in its way.
+    let lower = ["C003 reg.IN gets 2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2V")];
+    assert_eq!(of("2V..7V"), [&lower[..], &["C004 7V on reg.IN destroys it (with VIN at the upper end)".into()]].concat());
+    // What is wrong at both in the same way is said once.
+    assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
+}
+
 /// A regulator keeps its output between two voltages, not at the one the net is named for.
 #[test]
 fn what_a_regulator_makes_of_3v3() {
@@ -146,6 +182,29 @@ fn what_a_regulator_makes_of_3v3() {
         "use checked\ndevice T {{ {BASE}\n{HELD}\nx: Fussy\nx.VCC -- V2\nx.GND -- GND\nnet V2 3.3V\nk: Jack {{ edge right }}\nk.P -- V2\nk.N -- GND\n}}"
     );
     assert_eq!(codes(&source), [""; 0]);
+}
+
+/// An adjustable regulator makes what its two resistors say, not all that it could.
+/// The formula is that of every document of an LM317: 1.25 V x (1 + low / top) + 50 uA x low.
+#[test]
+fn what_two_resistors_make_of_a_regulator() {
+    let said = |divider: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet VIN 12V\nnet V5 5V\nj: Jack {{ edge left }}\nj.P -- VIN\nj.N -- GND\n\
+             a: RegAdj\na.IN -- VIN\na.OUT -- V5\n{divider}\nx: Reg33\nx.IN -- V5\nx.GND -- GND\nnet V3 3.3V\nx.OUT -- V3\n}}"
+        );
+        let told = check(&source).0;
+        told.iter().filter(|d| ["C003", "C004"].contains(&d.code.as_str())).map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    let divider = |top: &str, low: &str| said(&format!("V5 -- t: Watt({top}) -- a.ADJ -- l: Watt({low}) -- GND"));
+    // 5.087 V, and 4 % more at most.
+    assert_eq!(divider("270", "820"), [""; 0]);
+    // 1.25 V x (1 + 1200 / 240) + 0.06 V = 7.56 V, whatever the net is called: x bears 6.5 V.
+    assert_eq!(divider("240", "1.2k"), ["C004 x.IN may get 7.862V from a.OUT and does not survive that"]);
+    // 2.55 V, and less than x works from at the lowest.
+    assert_eq!(divider("1k", "1k"), ["C003 a.OUT makes 2.448V..2.652V, and x.IN needs 2.5V..6V"]);
+    // Something else sets it: only the voltage of the net is known, and the simulation shows the rest.
+    assert_eq!(said("V5 -- t: Watt(270) -- a.ADJ -- l: Watt(820) -- GND\na.ADJ -- m: Watt(10k) -- V3"), [""; 0]);
 }
 
 /// What the last module in a row passes on may lead nowhere, a net of the device not.
@@ -301,6 +360,13 @@ fn a_chip_and_its_crystal_know_each_other() {
     assert_eq!(on("(hse: 8MHz)", &straight), [""; 0]);
     assert_eq!(on("(hse: 8MHz)", &spared), [""; 0]);
     assert_eq!(on("", &format!("m.XO -- XO\n{loads}")), [""; 0]);
+    // The hint names no frequency that nobody has said: this one may be the crystal of a clock.
+    let source = format!(
+        "use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Clocked\nm.VCC -- V3\nm.GND -- GND\nnet XI\nnet XO\nm.XI -- XI\n{}\n}}",
+        straight.replace("Quartz", "Fork")
+    );
+    let hint = check(&source).0.into_iter().find(|d| d.code == "C065").and_then(|d| d.help);
+    assert_eq!(hint.as_deref(), Some("say with `hse` what frequency it has"));
     // Not told, told of another one, not there, and with only one end at the chip
     assert_eq!(on("", &straight), ["C065"]);
     assert_eq!(on("(hse: 16MHz)", &straight), ["C065"]);
@@ -431,6 +497,20 @@ fn contacts_bear_what_stands_between_them() {
     assert_eq!(found("VIN"), 1);
 }
 
+/// All that the supply has stands across a fuse that has opened.
+#[test]
+fn a_fuse_breaks_the_voltage_of_its_supply() {
+    let told = |volts: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet MAIN {volts}\nnet behind\nj: Jack {{ edge left }}\nj.P -- MAIN\nj.N -- GND\n\
+             MAIN -- f: Fuse -- behind -- r: Watt(100k) -- GND\n}}"
+        );
+        check(&source).0.iter().filter(|d| d.code == "C004").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(told("24V"), [""; 0]);
+    assert_eq!(told("48V"), ["f has to break 48V, and is made for 30V"]);
+}
+
 #[test]
 fn the_right_way_round() {
     let bulk = |plus: &str, minus: &str| with(&format!("c: Bulk(100uF)\nc.PLUS -- {plus}\nc.MINUS -- {minus}"));
@@ -469,6 +549,8 @@ fn one_wire_for_both_sides_rests_high() {
     let bus = "net D\nmcu.half(bus).data -- D\nD -- r: Small(100pF) -- GND\n";
     assert_eq!(wires(bus), ["C013?"]);
     assert_eq!(wires(&format!("{bus}V3 -- up: Res(10k) -- D")), [""; 0]);
+    // Also behind one that keeps sparks away from the chip.
+    assert_eq!(wires(&format!("{bus}D -- rd: Res(1k) -- W\nnet W\nV3 -- up: Res(10k) -- W")), [""; 0]);
     // A resistor to ground holds it at the wrong level.
     assert_eq!(wires(&format!("{bus}GND -- down: Res(10k) -- D")), ["C013?"]);
 }
@@ -1271,6 +1353,31 @@ fn nobody_said_what_must_hold() {
     assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
 }
 
+/// A button that is there to stop a device, and what is said of it.
+#[test]
+fn a_stop_and_no_promise() {
+    let button = |param: &str, safety: &str| {
+        let part = format!(
+            "part Halt {{ class switch; {param}; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"\nstimulus other 0 0..1 \"a hand\""
+        );
+        let text = format!(
+            "use checked\nuse chip/tiny\n{part}\nmodel {{ switch s A B closed 1 }}\n\
+             footprint \"K\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 3mm 0mm }} }}\ndevice T {{ {BASE}\n net HELD\n halt: Halt\n halt.A -- V3\n halt.B -- HELD\n\n {safety} }}"
+        );
+        check(&text).0.into_iter().find(|d| d.code == "J039").map(|d| (d.severity, d.subject, d.message))
+    };
+    let stops = "param stops text \"pressed\"";
+    let (severity, subject, said) = button(stops, "").unwrap();
+    assert_eq!((severity, &subject[..]), (nihilo_ir::Severity::Note, &["halt".to_string()][..]));
+    assert_eq!(said, "halt is there to stop this device, and nothing says what is dead once it is pressed");
+    // Another promise is none for this button, and neither is one of what else it can do.
+    assert!(button(stops, "safety { volts V3 ..4V }").is_some());
+    assert!(button(stops, "safety { when set halt.other 1 { volts HELD ..1V within 10ms } }").is_some());
+    assert!(button(stops, "safety { when set halt.pressed 1 { volts HELD ..1V within 10ms } }").is_none());
+    // A button of which its package says nothing.
+    assert!(button("param size length 6mm", "").is_none());
+}
+
 /// Only what hangs on its output goes through a regulator, whatever a motor takes in front of it.
 #[test]
 fn what_is_behind_a_regulator() {
@@ -1369,6 +1476,168 @@ fn a_bridged_regulator_feeds_nobody() {
     let filtered = |wires: &str| found(&format!("net VB 3.3V\nV3 -- r: Sense(1ohm) -- VB\n{wires}"));
     assert_eq!(filtered("b.VDD -- VB\nb.V3 -- VB"), [""; 0]);
     assert_eq!(filtered("b.VDD -- VB\nb.V3 -- V3"), [""; 0]);
+}
+
+/// A reference for its levels on what it makes does not bridge it.
+#[test]
+fn a_regulator_feeds_beside_a_reference() {
+    let found = |vin: &str, vref: &str| {
+        with(&format!(
+            "net VC 3.3V\nnet VD 3.3V\nVD -- jd: Watt(1ohm) -- V3\nc: Computer\nc.GND -- GND\nc.VIN -- {vin}\nc.OUT -- VC\nc.VREF -- {vref}\nx: Exact33\nx.VDD -- VC\nx.GND -- GND"
+        ))
+    };
+    assert_eq!(found("VIN", "VD"), ["C003"]);
+    assert_eq!(found("VIN", "VC"), ["C003"]);
+    // Here it really makes nothing.
+    assert_eq!(with("c: Computer\nc.GND -- GND\nc.VIN -- V3\nc.OUT -- V3\nc.VREF -- V3"), [""; 0]);
+}
+
+/// How far a level rises is not told by a contact as it lies at rest.
+#[test]
+fn a_contact_that_opens() {
+    let found = |contact: &str| {
+        with(&format!(
+            "net LOOP\ng2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nV3 -- up: Watt(10k) -- LOOP\nLOOP -- end: Watt(4.7k) -- g2.A\n\
+             p: Plug\np.P -- LOOP\np.N -- GND\nharness {{ far: {contact}\nfar.A -- LOOP\nfar.B -- GND }}"
+        ))
+    };
+    assert_eq!(found("EndSwitch"), [""; 0]);
+    assert_eq!(found("Leaky"), ["C009"]);
+}
+
+/// While its switch is open the current of the coil goes through a diode outside, or nowhere.
+#[test]
+fn a_converter_and_its_diode() {
+    let device = |supply: &str, out: &str, diode: &str| {
+        severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet VB {supply}\nnet VO {out}\nnet SW\nu: Steps\nu.VIN -- VB\nu.GND -- GND\nu.SW -- SW\n\
+             l: Choke\nl.A -- SW\nl.B -- VO\n{diode}\n}}"
+        ))
+        .into_iter()
+        .filter(|c| c.starts_with("C074") || c.starts_with("C020"))
+        .collect::<Vec<_>>()
+    };
+    let wheel = "d: Freewheel\nd.A -- GND\nd.K -- SW";
+    assert_eq!(device("24V", "5V amps 2A", wheel), [""; 0]);
+    assert_eq!(device("24V", "5V amps 2A", ""), ["C074"]);
+    assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.K -- GND\nd.A -- SW").len(), 1);
+    // Behind a shunt it is one as well, and between other nets it is none.
+    assert_eq!(device("24V", "5V amps 2A", "net S\nd: Freewheel\nd.A -- S\nd.K -- SW\nS -- r: Sense(100mohm) -- GND"), [""; 0]);
+    assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.A -- GND\nd.K -- VO"), ["C074"]);
+    // 2 A and 60 V are what it is made for. At 24 V it carries 19/24 of the current.
+    assert_eq!(device("24V", "5V amps 2.5A", wheel), [""; 0]);
+    assert_eq!(device("24V", "5V amps 2.6A", wheel), ["C074?"]);
+    assert_eq!(device("24V", "5V amps 2.6A", &format!("{wheel}\nd2: Freewheel\nd2.A -- GND\nd2.K -- SW")), [""; 0]);
+    assert_eq!(device("61V", "5V amps 1A", wheel), ["C074"]);
+    let varies = device("9V..61V", "5V amps 1A", wheel);
+    assert_eq!(varies, ["C074"]);
+
+    let up = |out: &str, diode: &str| {
+        severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet VO {out}\nnet SW\nu: Lifts\nu.VIN -- VIN\nu.GND -- GND\nu.SW -- SW\nl: Choke\nl.A -- VIN\nl.B -- SW\n{diode}\n}}"
+        ))
+        .into_iter()
+        .filter(|c| c.starts_with("C074") || c.starts_with("C020"))
+        .collect::<Vec<_>>()
+    };
+    let to_out = "d: Freewheel\nd.A -- SW\nd.K -- VO";
+    assert_eq!(up("24V amps 1A", to_out), [""; 0]);
+    assert_eq!(up("24V amps 1A", ""), ["C074"]);
+    // From 24 V to 5 V it conducts for good, and that says enough.
+    assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- VO"), ["C020"]);
+    // A clamp at the switch is not the way out.
+    assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- GND"), ["C074"]);
+    assert_eq!(up("80V amps 1A", to_out), ["C074"]);
+    assert_eq!(up("24V amps 3A", to_out), ["C074?"]);
+}
+
+/// The gate of a P-channel transistor in a supply, and everything that keeps it from getting too far from its source.
+#[test]
+fn a_gate_too_far_from_its_source() {
+    let found = |supply: &str, gate: &str| {
+        severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet VB {supply}\nnet VL {supply}\nnet G\nq: ShyHigh\nq.S -- VB\nq.D -- VL\nq.G -- G\n{gate}\n}}"
+        ))
+        .into_iter()
+        .filter(|c| c.starts_with("C073"))
+        .count()
+    };
+    let pulled = "VB -- up: Res(10k) -- G\nn: Low\nn.D -- G\nn.S -- GND\nn.G -- g.Y";
+    assert_eq!(found("15V", pulled), 1);
+    assert_eq!(found("7.9V", pulled), 0);
+    // At its upper end.
+    assert_eq!(found("7V..9V", pulled), 1);
+    // Two of 10k share it: 7.5 V. With 4.7k below, 10.2 V.
+    let shared =
+        |below: &str| format!("net N\nVB -- up: Res(10k) -- G\nG -- down: Watt({below}) -- N\nn: Low\nn.D -- N\nn.S -- GND\nn.G -- g.Y");
+    assert_eq!(found("15V", &shared("10k")), 0);
+    assert_eq!(found("15V", &shared("4.7k")), 1);
+    // Protection against a supply the wrong way round, with a Zener diode of 3.2 V and without.
+    let protects = "G -- down: Watt(10k) -- GND";
+    assert_eq!(found("15V", protects), 1);
+    assert_eq!(found("15V", &format!("{protects}\nz: Zener\nz.K -- VB\nz.A -- G")), 0);
+    // Turned round it is a diode from the supply to nobody's gate.
+    assert_eq!(found("15V", &format!("{protects}\nz: Zener\nz.K -- GND\nz.A -- G")), 1);
+
+    let low = |gate: &str| {
+        let more = format!("net VB 12V\nnet G\nq: ShyLow\nq.S -- GND\nq.D -- VB\nq.G -- G\n{gate}");
+        with(&more).into_iter().filter(|c| c == "C073").count()
+    };
+    assert_eq!(low("G -- up: Watt(10k) -- VB"), 1);
+    assert_eq!(low("G -- up: Watt(10k) -- VB\nG -- down: Watt(10k) -- GND"), 0);
+    assert_eq!(low("G -- r: Watt(1k) -- g.Y"), 0);
+}
+
+/// A signal above what its document allows, where no absolute maximum is known.
+#[test]
+fn a_line_above_its_range() {
+    let found = |wiring: &str| {
+        let more = format!("net VM 12V\nnet VL 5V\nnet LINE\ns: Line5\ns.VDD -- VM\ns.GND -- GND\n{wiring}");
+        with(&more).into_iter().filter(|c| c == "C003").count()
+    };
+    assert_eq!(found("s.SIG -- LINE\nVM -- r: Watt(1k) -- LINE"), 1);
+    assert_eq!(found("s.SIG -- VM"), 1);
+    assert_eq!(found("s.SIG -- LINE\nVL -- r: Watt(1k) -- LINE"), 0);
+    assert_eq!(found("s.SIG -- LINE\nVM -- r: Watt(10k) -- LINE\nLINE -- d: Watt(5.6k) -- GND"), 0);
+}
+
+/// A shunt reference behind a resistor makes a supply of the voltage that its divider says, for less than the resistor passes.
+#[test]
+fn a_shunt_reference_feeds() {
+    let found = |volts: &str, ohms: &str, wiring: &str| {
+        let more = format!("net own {volts}\nVIN -- r: Watt({ohms}) -- own\nu: Shunts\n{wiring}\nown -- load: Watt(10k) -- GND");
+        with(&more).into_iter().filter(|c| c == "C006").count()
+    };
+    let plain = "u.CATHODE -- own\nu.REF -- own\nu.ANODE -- GND";
+    assert_eq!(found("2.5V", "470ohm", plain), 0);
+    assert_eq!(found("3.3V", "470ohm", plain), 1);
+    // 2.5 V * (1 + 1k / 5.1k) = 2.99 V.
+    let divided = "net MID\nu.CATHODE -- own\nown -- up: Watt(1k) -- MID -- low: Watt(5.1k) -- GND\nu.REF -- MID\nu.ANODE -- GND";
+    assert_eq!(found("3V", "470ohm", divided), 0);
+    assert_eq!(found("2.5V", "470ohm", divided), 1);
+    // Without its ground it takes nothing.
+    assert_eq!(found("2.5V", "470ohm", "net AIR\nu.CATHODE -- own\nu.REF -- own\nu.ANODE -- AIR"), 1);
+    // The chip behind it takes 1 mA, of which 10 kohm leave a quarter.
+    let chip = format!("{plain}\np: Picky3\np.VCC -- own\np.GND -- GND");
+    assert_eq!(found("2.5V", "470ohm", &chip), 0);
+    assert_eq!(found("2.5V", "10k", &chip), 1);
+}
+
+/// The two ends of the capacitor of a bootstrap or a charge pump on one net: there is no capacitor, whatever stands there.
+#[test]
+fn a_capacitor_with_its_ends_together() {
+    let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
+    let said = |more: &str| {
+        let d = design(&format!("use checked\ndevice T {{ {BASE}\n{picky}{more} }}"));
+        assert!(d.parts.iter().filter(|p| p.path.starts_with("p.c_c")).all(|c| c.pins[0] != c.pins[1]), "a shorted one was added");
+        nihilo_check::check(&d).0.into_iter().filter(|x| x.code == "C015").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let told = ["p.CP and p.CN are one net, but p.CP asks for 100nF between them"];
+    assert_eq!(said("p.CP -- p.CN"), told);
+    assert_eq!(said("net PUMP\np.CP -- PUMP\np.CN -- PUMP\nPUMP -- c: Cap(100nF) -- PUMP"), told);
+    let bridged = ["p.CP and p.CN are joined by r, but p.CP asks for 100nF between them"];
+    assert_eq!(said("p.CP -- r: Watt(0.1ohm) -- p.CN"), bridged);
+    assert_eq!(said(""), [""; 0]);
 }
 
 #[test]

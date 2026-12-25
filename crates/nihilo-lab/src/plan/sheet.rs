@@ -46,6 +46,23 @@ pub fn sheet(d: &Design, l: &Layout, plan: &TestPlan, c: &Coverage) -> Value {
             action["tool"] = json!(command);
         }
     }
+    // Contacts in the plugs have the names of the pins they touch.
+    let contact = |r: PinRef| format!("{} {}", d.parts[r.part].refdes, d.def(r.part).pins[r.pin].name);
+    if !plan.plugs.is_empty() {
+        sheet["sockets"] = plan.plugs.iter().map(|plug| d.parts[plug.part].refdes.as_str()).collect();
+        let wires = plan.plugs.iter().flat_map(|plug| plug.wires.iter().map(|(pin, net)| (PinRef { part: plug.part, pin: *pin }, net)));
+        sheet["in_plugs"] = wires.map(|(r, net)| json!({ "net": net, "name": contact(r) })).collect();
+    }
+    for (step, own) in sheet["steps"].as_array_mut().into_iter().flatten().zip(&plan.steps) {
+        match &own.action {
+            TestAction::MeasurePlugs { contacts, to, .. } => {
+                step["action"]["at"] = json!(contacts.iter().map(|r| contact(*r)).collect::<Vec<_>>().join(" + "));
+                step["action"]["against"] = json!(to.map(contact));
+            }
+            TestAction::MeasureOhms { held: Some(button), .. } => step["action"]["button"] = json!(d.parts[*button].refdes),
+            _ => {}
+        }
+    }
     // As people write and read it.
     for (shown, a) in sheet["around"].as_array_mut().into_iter().flatten().zip(&plan.around) {
         let (symbol, scale) = to_people(a.unit);

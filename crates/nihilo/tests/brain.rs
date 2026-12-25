@@ -2,7 +2,7 @@
 
 use nihilo_ir::{Diag, Fidelity};
 use nihilo_lang::{Project, compile};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
+use nihilo_native::{Injection, RunOptions, Session, SessionOptions, build_firmware, build_with, findings, run_scenario};
 use std::path::Path;
 
 fn brain() -> Project {
@@ -27,7 +27,7 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
     };
     let chosen = d.scenarios.iter().filter(|s| only.is_empty() || only.contains(&s.name.as_str()));
     let played: Vec<_> = chosen.map(play).collect();
-    assert_eq!(played.len(), if only.is_empty() { 7 } else { only.len() });
+    assert_eq!(played.len(), if only.is_empty() { 8 } else { only.len() });
     found.extend(findings(&d, &played).0);
     found.into_iter().filter(Diag::is_error).map(|d| (d.code, d.message)).collect()
 }
@@ -36,7 +36,7 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
 fn it_does_what_its_source_says() {
     assert_eq!(errors(&brain(), Fidelity::Fast, &[]), []);
     // The converter takes a minute for each; `nihilo fab` plays them all this way.
-    assert_eq!(errors(&brain(), Fidelity::Exact, &["wakes", "stops"]), []);
+    assert_eq!(errors(&brain(), Fidelity::Exact, &["wakes", "stops", "overruled"]), []);
 }
 
 /// With the two wires of one bus crossed at its plug nothing arrives there, and the other goes on.
@@ -53,4 +53,49 @@ fn a_crossed_bus_is_noticed() {
     let found = errors(&project, Fidelity::Fast, &[]);
     assert!(found.iter().any(|(_, text)| text.contains("legs")), "{found:?}");
     assert!(!found.iter().any(|(_, text)| text.contains("arms")), "{found:?}");
+}
+
+/// Whoever plugs in the console brings a spark along, or 24 V. The transistors behind it bear 20 V at the gate and 50 V
+/// from drain to source, as onsemi's document of the BSS138 says; and what the module sees stays a voltage it can bear.
+#[test]
+fn the_console_bears_a_spark_and_the_supply() {
+    let project = brain();
+    let compiled = compile(&project);
+    let d = compiled.design.unwrap();
+    let image = build_with(&project, &d, &[]).unwrap();
+    let net = |part: &str, pin: &str| {
+        let id = d.part_by_path(part).unwrap();
+        let i = d.def(id).pins.iter().position(|p| p.name == pin).unwrap();
+        d.parts[id].pins[i].unwrap()
+    };
+    let pins = [("P2", "qtx", "rtx"), ("P3", "qrx", "rrx")];
+    let spark = |volts| Injection::Discharge { volts, farads: 150e-12, ohms: 330.0 };
+    let wire = Injection::Source { volts: 24.0, ohms: 0.1 };
+    let options = SessionOptions { fidelity: Fidelity::Exact, nodes: 1, chain: None };
+    let mut s = Session::start(&image, &d, &options).unwrap();
+    let (rail, button) = (d.part_by_path("rail").unwrap(), d.part_by_path("button").unwrap());
+    s.stimulus(None, rail, "volts", 24.0, 0.0).unwrap();
+    s.stimulus(None, button, "shorted", 1.0, 0.0).unwrap();
+    s.run_until(25e-3).unwrap();
+    let working = s.snapshot().unwrap();
+    for (pin, q, r) in pins {
+        for (what, injection, dt, steps) in
+            [("8 kV", spark(8e3), 2e-9, 1000), ("-8 kV", spark(-8e3), 2e-9, 1000), ("24 V", wire, 1e-6, 2000)]
+        {
+            s.restore(&working).unwrap();
+            s.inject(None, net("talk", pin), injection).unwrap();
+            let (gate, source, drain, inner) = (net(q, "G"), net(q, "S"), net(q, "D"), net(r, "B"));
+            let (mut most_gate, mut most_drain, mut most_inner) = (0f64, 0f64, 0f64);
+            for i in 1..=steps {
+                s.run_until(25e-3 + i as f64 * dt).unwrap();
+                let [gate, source, drain, inner] = [gate, source, drain, inner].map(|n| s.volts(0, n).unwrap());
+                most_gate = most_gate.max((gate - source).abs());
+                most_drain = most_drain.max((drain - source).abs());
+                most_inner = most_inner.max(inner.abs());
+            }
+            println!("{what} on {pin}: {most_gate} V at the gate, {most_drain} V from drain to source, {most_inner} V at the module");
+            assert!(most_gate < 20.0, "{what} on {pin}: {most_gate} V at the gate");
+            assert!(most_drain < 50.0, "{what} on {pin}: {most_drain} V from drain to source");
+        }
+    }
 }

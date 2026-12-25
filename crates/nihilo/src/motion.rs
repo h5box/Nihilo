@@ -30,8 +30,10 @@ impl Motion {
         diags.extend(c.diags);
         diags.0.retain(Diag::is_error);
         let Some(m) = &c.machine else { return Ok(Outcome { refused: true, diags, sources: c.sources, ..Outcome::default() }) };
-        let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
+        let (moving, light) = Moving::new(m, |d| rotor(m, d));
         diags.extend(light);
+        let (bodies, left) = moving.alone(m);
+        diags.extend(left);
         let wrong = bodies.check();
         if wrong.has_errors() {
             diags.extend(wrong);
@@ -61,7 +63,7 @@ impl Motion {
         let mut files = Vec::new();
         for (end, (xml, said)) in [("xml", mjcf::write(&bodies)), ("urdf", urdf::write(&bodies))] {
             let name = format!("{}.{end}", m.name);
-            std::fs::write(dir.join(&name), xml).map_err(failed)?;
+            nihilo_lang::replace_file(&dir.join(&name), xml).map_err(failed)?;
             let _ = writeln!(text, "wrote build/motion/{name}");
             files.push(format!("build/motion/{name}"));
             diags.extend(Diags(said.0.into_iter().map(|d| d.about(&name)).collect()));

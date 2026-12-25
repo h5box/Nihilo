@@ -151,6 +151,7 @@ part Tja1050 {
     rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
     source {
         maker "NXP"; mpn "TJA1050T/CM,118"; lcsc "C6952"; cpl 270deg
+        lifecycle obsolete // NXP's product page, 25 December 2026: "End of Life"
         price 0.7773USD from 1; price 0.6425USD from 10; price 0.5456USD from 30
         price 0.4667USD from 100; price 0.4421USD from 500; price 0.4273USD from 1000
         as-of "2026-12-24"; datasheet "https://media.digikey.com/pdf/Data%20Sheets/NXP%20PDFs/TJA1050.pdf"

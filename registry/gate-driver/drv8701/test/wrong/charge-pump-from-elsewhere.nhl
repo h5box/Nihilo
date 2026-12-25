@@ -1,0 +1,41 @@
+// C004
+// 28 V from elsewhere at VCP instead of the charge pump: with 12 V at VM the pin bears 12 V more than that.
+use passive
+use gate-driver/drv8701
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net V28 28V
+    net GND ground
+    ic: Drv8701e
+    ic.VM -- V12
+    ic.VCP -- V28
+    ic.GND -- GND
+    ic.CPH -- c1: Cap(100nF, volts: 50V) { near ic.CPH within 5mm } -- ic.CPL
+    ic.AVDD -- c2: Cap(1uF, volts: 10V) { near ic.AVDD within 4mm } -- GND
+    ic.DVDD -- c3: Cap(1uF, volts: 10V) { near ic.DVDD within 4mm } -- GND
+    ic.VREF -- ic.AVDD
+    ic.IDRIVE -- GND
+    ic.nSLEEP -- GND
+    ic.EN -- GND
+    ic.PH -- GND
+    ic.SP -- GND
+    ic.SN -- GND
+    V12 -- c4: Cap(100nF, volts: 50V) -- GND
+    V12 -- c5: Cap(10uF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V12
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V28
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 12V
+    set s1.volts 28V
+}

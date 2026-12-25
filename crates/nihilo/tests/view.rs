@@ -152,7 +152,7 @@ fn a_machine_moves() {
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((said["ok"].as_bool(), said["result"]["package"].as_bool()), (Some(true), Some(false)), "{said:#}");
     let page = dir.0.join("build/view.html");
-    let films = data(&std::fs::read_to_string(&page).unwrap());
+    let films = &data(&std::fs::read_to_string(&page).unwrap())["films"];
     assert_eq!(films.as_array().unwrap().len(), 2);
     // Both links, and the board of its unit on each.
     let solids: Vec<&str> = films[1]["links"].as_array().unwrap().iter().filter_map(|l| l["solids"][1]["name"].as_str()).collect();
@@ -650,6 +650,28 @@ fn plungers_go_with_their_half() {
         kinds.iter().filter(|k| **k != "part").collect::<Vec<_>>(),
         [&"board", &"base", &"lid", &"plunger", &"base", &"base", &"lid"]
     );
+}
+
+/// A kind of part without its words stops the page where it is named.
+#[test]
+fn every_kind_of_part_has_its_words() {
+    let source = include_str!("../../nihilo-ir/src/part.rs");
+    let kinds = source.split_once("pub enum PartClass {").unwrap().1.split_once("\n}").unwrap().0;
+    let kinds: Vec<String> = kinds.lines().map(str::trim).filter(|l| !l.is_empty() && !l.starts_with("//")).map(snake).collect();
+    assert!(kinds.len() > 25 && kinds.contains(&"test_point".into()), "{kinds:?}");
+    for language in include_str!("../view/texts.js").split("\n  zh: {") {
+        let without: Vec<&String> = kinds
+            .iter()
+            .filter(|k| !language.contains(&format!(" class_{k}: \"")) || !language.contains(&format!(" class_{k}_does: \"")))
+            .collect();
+        assert!(without.is_empty(), "{without:?}");
+    }
+}
+
+/// `TestPoint,` as `test_point`.
+fn snake(name: &str) -> String {
+    let parts = name.trim_end_matches(',').chars().map(|c| if c.is_uppercase() { format!("_{}", c.to_lowercase()) } else { c.to_string() });
+    parts.collect::<String>().trim_start_matches('_').into()
 }
 
 /// Of two texts with the same name one would never be seen.

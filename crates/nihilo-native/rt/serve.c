@@ -192,13 +192,29 @@ void nh_say_busy(void) {
 static void put_log(nh_device *d) {
     const nh_tape *t = nh_tape_at(d, NH_LOG);
     nh_line line;
-    put_u64(d->lines);
+    uint64_t hushed = 0;
+    for (int part = 0; part < nh_board.parts; part++) {
+        hushed += nh_part_at(d, part)->hushed > 0;
+    }
+    put_u64(d->lines + hushed);
     for (size_t i = 0; i < t->length; i += sizeof line + line.length) {
         memcpy(&line, t->bytes + i, sizeof line);
         put_u64(line.at);
         put_u32((uint32_t)line.part);
         put_u32(line.fault);
         put_text(t->bytes + i + sizeof line, line.length);
+    }
+    for (int part = 0; part < nh_board.parts; part++) {
+        uint64_t more = nh_part_at(d, part)->hushed;
+        if (more) {
+            char text[120];
+            int length = snprintf(text, sizeof text, "%llu more like these, with other numbers or names, are not shown",
+                                  (unsigned long long)more);
+            put_u64(d->now);
+            put_u32((uint32_t)part);
+            put_u32(true);
+            put_text(text, (size_t)length);
+        }
     }
     put_u64(d->lines_lost);
 }
@@ -306,7 +322,7 @@ static void put_cores(nh_device *d) {
         put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
-        put_u32(f->ram_size);
+        put_u32(f->stack_top);
         put_u32(f->stack_limit);
     }
     put_u32(0);
@@ -622,7 +638,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_COLOR_THROUGHOUT) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_WARMTH) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -666,7 +682,7 @@ static bool get_checks(reader *r, nh_time origin) {
         if (!thinkable(to)) {
             return false;
         }
-        if (nh_of_pixels(&k)) {
+        if (nh_of_pixels(&k) || k.kind == NH_WARMTH) {
             k.a = INFINITY;
             k.b = -INFINITY;
         }

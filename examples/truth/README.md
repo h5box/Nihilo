@@ -36,13 +36,13 @@ is what counts.
 | `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; one record is of a port that is opened and closed, one of a computer that switches the device off, no computer has slept yet | `asleep-*` |
 | `sleeps` | how long `hal_sleep_deep()` really sleeps, and whether clocks, pins and the converter are all right afterwards (`steps.json`); three sleeps of 10 s for a meter in the cable (`long.json`); whether the port stays when a program wants to sleep with the plug in (`port.json`) | `sleeps-*` |
 | `found` | what the unit of the port shows while a computer finds the device (`steps.json`), and what the computer does with one that never answers (`mute.json`: a computer with a screen says that it does not know the device). **The simulation refuses it**: it does not know the words of the endpoints | `found-*` |
-| `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
-| `box-flash` | the same box, written into the flash and read back after the watchdog has bitten | `box-flash-*` |
 | `crash` | what the core says when a program loads, stores or jumps where nothing is, and whether the driver starts it anew. **The simulation reports each of them as a mistake** and then does what the chip did, but for a jump into the data RAM, which hangs the chip | `crash-*` |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `box` | what a black box keeps over a hung program, a watchdog and a reset, and what noting costs. `nihilo replay ../records/box-2-revision-0.4.txt` in `box` plays the chip's own record | `box-*` |
 | `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. In `box-flash`, `nihilo replay` plays the chip's own record, without the times before its lines | `box-flash-*` |
+| `rom` | functions of the ROM: what they give, which Espressif's emulator says as well, and how many cycles they take. It repeats itself every 3 s; `begin` to `done` is one round | `rom-*` |
+| `handover` | what the ROM leaves to a program at its first instruction, registers and all; what the system timer, the calibration of the slow oscillator and the converter do as Espressif's software sets them. Every 3 s it says all of it. **The simulation reports a few mistakes**: registers that it does not have, a comparator that hangs, a divider of 0 | `handover-*`, after the button, a watchdog's reset and one by the computer |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
@@ -101,7 +101,7 @@ In the order of how much a wrong number would hurt. Where it says "alone" the ch
 3. **Into an interrupt and out of it**, alone: the handler reads first the counter of the timer that has called it. The scatter counts more than
    the mean.
 4. **CH32V003: cycles of loads, stores and jumps, and into an interrupt**, alone, at 24 and 48 MHz.
-   [Somebody has timed](https://github.com/CaiB/CH32V003-Architecture-Exploration) its plain instructions; ours are an estimate where docs/STATUS.md says so.
+   [Somebody has timed](https://github.com/CaiB/CH32V003-Architecture-Exploration) its plain instructions; ours are an estimate where docs/LIMITS.md says so.
 5. **Current**, awake and asleep, with a meter: on the Nucleo over JP6, with JP8 at [2-3]. An awake ESP32-C3 can only be measured with its board.
 6. **Dead time and trip of the PWM** of the STM32G431: two wires back to a timer that captures both edges, to 5.9 ns.
 7. **A servo**: a step and a sine, its position read back as fast as the wire allows.

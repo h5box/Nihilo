@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the same with 2 milliohm between ground and the transistor that lets the gate go: a net behind a transistor that is off does not stand still

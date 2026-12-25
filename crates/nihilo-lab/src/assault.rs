@@ -4,14 +4,15 @@
 use crate::Watch;
 use crate::crew::{Clock, interrupted};
 use crate::mad;
-use crate::redteam::RedteamOptions;
+use crate::redteam::{Listed, RedteamOptions};
 use nihilo_ir::machine::{
     CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Stop, StopId,
     UnitId,
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict, format_si,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    format_si,
 };
 use nihilo_lang::closest;
 use nihilo_motion::machine::rotor;
@@ -59,6 +60,25 @@ struct Attack {
     what: What,
 }
 
+/// All attacks on this machine in the order of the report, and none of them made. It has to move for it nevertheless:
+/// which joints there are to hold shows only then.
+pub fn attacks_on(stand: &Stand, w: &mut Watch) -> Result<Vec<Listed>, Diags> {
+    let calm = undisturbed(stand, &stand.whole.machine.scenarios, w)?;
+    let listed = |a: Attack| Listed { kind: a.category.into(), name: a.name, first: false, impossible: None };
+    Ok(list(stand, &calm).into_iter().map(listed).collect())
+}
+
+/// Plays these scenarios as they are written.
+fn undisturbed(stand: &Stand, scenarios: &[MachineScenario], w: &mut Watch) -> Result<Vec<Played>, Diags> {
+    if !scenarios.is_empty() {
+        w.say(format!("watching the undisturbed machine in {} scenarios", scenarios.len()));
+    }
+    let cancel = w.cancel;
+    let calm = w.each(scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let broken: Vec<Diag> = scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
+    if broken.is_empty() { Ok(calm) } else { Err(Diags(broken)) }
+}
+
 /// Plays every scenario undisturbed, and then again with everything that can happen to it.
 pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
@@ -66,15 +86,8 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
     // Firmware that has gone mad has nothing to do with a scenario.
     let mad_alone = !o.only.is_empty() && o.only.iter().all(|name| name == "mad" || m.stops.iter().any(|s| mad::name(s) == *name));
     let scenarios = if mad_alone { &[] } else { &m.scenarios[..] };
-    if !scenarios.is_empty() {
-        w.say(format!("watching the undisturbed machine in {} scenarios", scenarios.len()));
-    }
     let cancel = w.cancel;
-    let calm = w.each(scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
-    let broken: Vec<Diag> = scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
-    if !broken.is_empty() {
-        return Err(Diags(broken));
-    }
+    let calm = undisturbed(stand, scenarios, w)?;
     let attacks = select(list(stand, &calm), &o.only)?;
     let mad = attacks.iter().any(|a| matches!(a.what, What::Mad(_))).then(|| {
         w.say("building firmware that has gone mad for every controller");
@@ -231,7 +244,7 @@ fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
             continue;
         }
         let names = CATEGORIES.into_iter().chain(all.iter().map(|a| a.name.as_str()));
-        let help = closest(wanted, names).map_or("`nihilo redteam` lists them".to_string(), |c| format!("did you mean `{c}`?"));
+        let help = closest(wanted, names).map_or("`nihilo redteam --list` names them".to_string(), |c| format!("did you mean `{c}`?"));
         return Err(Diag::error("E040", format!("there is no attack `{wanted}` on this machine")).help(help).into());
     }
     all.retain(|a| only.is_empty() || only.iter().any(|o| *o == a.name || o == a.category));
@@ -259,6 +272,13 @@ fn attacked(m: &Machine, a: &Attack) -> MachineScenario {
         }
         What::Stop(stop) => {
             let stop = &m.stops[stop];
+            // Whoever pulls the button out again in the scenario does not do so here: the stop is to last.
+            sc.steps.retain(|s| match &s.action {
+                MachineAction::Unit { unit, action: Action::Set { part, .. } | Action::Pulse { part, .. } } => {
+                    s.at <= a.at || (*unit, *part) != (stop.unit, stop.part)
+                }
+                _ => true,
+            });
             sc.expects = Vec::new();
             for cut in &stop.cuts {
                 let check = Expectation::Volts { net: cut.net, range: cut.range, from: a.at + stop.within, to: sc.duration };
@@ -489,8 +509,7 @@ fn reached(m: &Machine, stop: &Stop) -> BTreeSet<UnitId> {
 fn left_of(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Motion, at: f64) -> Option<Diag> {
     let (stops, stop, j) = (&m.stops, &m.stops[stop], &m.joints[joint]);
     let drive = j.drive.as_ref()?;
-    let here = reached(m, stop);
-    let mine = here.contains(&drive.unit);
+    let mine = reached(m, stop).contains(&drive.unit);
     if !mine && stops.iter().any(|s| reached(m, s).contains(&drive.unit)) {
         return None;
     }
@@ -515,9 +534,7 @@ fn left_of(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Moti
             return told(Diag::error, text, "what the stop cuts has to take the current from this drive");
         }
         let help = "let the stop cut what this drive lives on, and say so in its `cuts`; or give the drive a stop of its own";
-        // A stop may be there for one of several drives, but not for none.
-        let some = m.joints.iter().filter_map(|j| j.drive.as_ref()).any(|d| here.contains(&d.unit));
-        return told(if some { Diag::warning } else { Diag::error }, format!("{text}; no stop cuts anything at it"), help);
+        return told(Diag::error, format!("{text}; no stop cuts anything at it"), help);
     }
     let moved = work(motion, link, at - AFTER, at).fold(0.0, |a: f64, w| a.max(w.abs()));
     if mine || moved > torque * LEFT {

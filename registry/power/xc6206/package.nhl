@@ -7,15 +7,16 @@ use passive
 // The pins are not those of most three-legged regulators: ground is pin 1.
 
 // The datasheet names no lowest voltage for VIN; -0.3 V, where a diode begins to conduct, is an estimate.
+// From output to input when the input collapses first: the parasitic diode of the block diagram. Its resistance is an estimate.
 part Xc6206p332 {
     class regulator
     brief "XC6206P332MR-G, 3.3 V, 200 mA, SOT-23"
     pin 1 VSS ground
-    pin 2 VOUT power-out supply VIN over-supply 0.3V operating 3.234V..3.366V
+    pin 2 VOUT power-out supply VIN over-supply 0.3V absolute -0.3V.. operating 3.234V..3.366V
     pin 3 VIN power-in operating 1.8V..6V absolute -0.3V..7V
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
-    model { ldo reg VIN VOUT VSS VIN volts 3.3V dropout_ohms 2.5ohm limit 440mA short 100mA iq 1uA out_ohms 50mohm line 0.00165 }
+    model { ldo reg VIN VOUT VSS VIN volts 3.3V dropout_ohms 2.5ohm limit 440mA short 100mA iq 1uA out_ohms 50mohm line 0.00165; diode back VOUT VIN is 1e-12A rs 1.8ohm }
     rating { amps 200mA; watts 0.25W; theta-ja 400C/W; junction -40C..125C; ambient -40C..85C }
     source {
         maker "Torex"; mpn "XC6206P332MR-G"; lcsc "C5446"

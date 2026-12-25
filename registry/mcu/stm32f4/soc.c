@@ -167,7 +167,7 @@ static int block_of(nh_part *p, chip *c, uint32_t addr, bool write) {
         return n;
     if (!b->kind->read)
         refuse(p, b->name);
-    else if (!(c->rcc.on[b->bus] & BIT(b->bit)))
+    else if (!(c->rcc.on[b->bus] & clock_bits(n)))
         nh_fault(p, "%s is used while its clock is off (RM 7.3)", b->name);
     else
         nh_fault(p, "%s is used while it is held in reset", b->name);
@@ -259,8 +259,8 @@ static void clocks_in_sleep(nh_part *p, const chip *c) {
     for (int bus = 0; bus < BUSES; bus++)
         stopped |= c->rcc.on[bus] & ~c->rcc.in_sleep[bus];
     for (int n = 0; stopped && n < REGISTER_BLOCKS; n++)
-        if (n != B_PWR && n != B_SYSCFG && n != B_CRC && n != B_FLASH && block_on(c, n) &&
-            !(c->rcc.in_sleep[blocks[n].bus] >> blocks[n].bit & 1))
+        if (n != B_PWR && n != B_SYSCFG && n != B_CRC && n != B_FLASH && block_on(c, n) && blocks[n].bus != FREE &&
+            !(c->rcc.on[blocks[n].bus] & c->rcc.in_sleep[blocks[n].bus] & clock_bits(n)))
             refuse(p, "a block whose clock is on and stops while the core sleeps (RCC_xLPENR)");
 }
 

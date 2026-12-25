@@ -47,7 +47,8 @@ into the files a factory needs to build it. There is nothing to draw.
    writes everything to `build/fab/`. It refuses while anything above fails.
    `nihilo fab --draft` only lays out the board and shows it, with its size, its cost and
    the share of assembly mistakes that the test of finished boards finds: soon enough to
-   give that test more to go by. It takes a minute or two. `nihilo explain fab` tells what the factory makes and what it costs.
+   give that test more to go by. Size, cost and pictures come first, that share can take
+   minutes. `nihilo explain fab` tells what the factory makes and what it costs.
 9. **`nihilo deploy`** prepares the order. Ordering costs money: a person decides.
 
 `nihilo diff ../before` tells whoever has to approve a change what it means: promises that
@@ -82,7 +83,7 @@ What passed every check here and was wrong all the same:
 - **What only you have read.** A value read off a curve, the price of one broker, a friction that you guessed:
   nothing here checks them. They belong at the top of your note to whoever asked.
 
-Then hand over what `nihilo explain status` says was not simulated, and what the test of finished boards does
+Then hand over what `nihilo explain limits` says was not simulated, and what the test of finished boards does
 not find.
 
 ## Machines, and what is not a board
@@ -115,10 +116,10 @@ part or the value of a capacitor.
   wrong pin helps nobody.
 - If the registry lacks a part, write a package of your own. For a light sensor that is
   the file `packages/my/level/package.nhl`, and `hw/main.nhl` says
-  `use my/level` as for any other. "Packages" in the language reference tells what
+  `use my/level` as for any other. `nihilo explain packages` tells what
   goes into it, `nihilo explain model` has the interface of its behaviour,
   `nihilo explain circuit` the equations of its electrical model. Take every number from
   the datasheet, link it, and say in a comment what you had to assume.
-- Report what was not verified. `nihilo explain status` lists what the simulation
+- Report what was not verified. `nihilo explain limits` lists what the simulation
   does not cover.
 - Commit `nihilo.lock`; do not commit `build/`.

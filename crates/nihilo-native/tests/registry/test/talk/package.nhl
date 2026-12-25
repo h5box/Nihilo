@@ -9,6 +9,7 @@ part Serial {
     param own baud 0baud // rate of the receiver; 0: takes what comes
     param mode number 0  // flags of both
     param from time 0s   // the receiver is off until then
+    param until time 0s  // and from then on again; 0: it stays on
     param more number 0  // is added to what is typed, for bytes that no text has
     param volts voltage 3.3V
     pin 1 TX output drive 50ohm
@@ -249,6 +250,7 @@ part SpiPart {
     class harness
     brief "Answers each word with the one before it, the first with 0xa5.."
     param bits number 8
+    param late time 0s // its answer is there so long after a word; it says when the word came
     param mode number 0
     param volts voltage 3.3V
     pin 1 SCK input vih 2V vil 0.8V

@@ -3,16 +3,16 @@ brief "Reset for a 3.3 V supply, open drain, SOT-23"
 use passive
 use monitor/tps3823
 
-// Texas Instruments SBVS157C (TLV803), pages 3 to 5. RESET stays low until VDD has been above
-// 2.93 V for 200 ms. It needs a pull-up, which may go to any supply up to 7 V.
+// Texas Instruments SBVS157C (TLV803) and, for the limits, SBVS157E, pages 3 to 5. RESET stays low until VDD has been above
+// 2.93 V for 200 ms. It needs a pull-up, which may go to any supply up to 6.5 V.
 // The same package of the TLV853 and TLV863, and that of most rivals, has other pins.
 // Left out: the undefined RESET below 1.1 V, which is low here.
 part Tlv803s {
     class logic
     brief "TLV803S, 2.93 V, open drain, SOT-23"
     pin 1 GND ground
-    pin 2 RESET open-drain supply VDD absolute -0.3V..7V drive 80ohm
-    pin 3 VDD power-in draws 30uA operating 1.1V..6V absolute 0V..7V  // draws: p6, VDD 6V, output unconnected
+    pin 2 RESET open-drain supply VDD absolute -0.3V..6.5V drive 80ohm
+    pin 3 VDD power-in draws 30uA operating 1.1V..6V absolute 0V..6.5V  // draws: p6, VDD 6V, output unconnected
     need decoupling VDD 100nF within 4mm
     need pull-up RESET 10k
     stimulus delay 200ms 120ms..280ms "how long RESET stays low once all is well"

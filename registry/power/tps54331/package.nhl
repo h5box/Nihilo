@@ -24,6 +24,7 @@ part Tps54331 {
     // It needs the cathode of a Schottky diode from ground.
     pin 8 PH power-out absolute -0.6V..30V required
     need decoupling VIN 10uF within 5mm
+    need diode GND to PH under VIN
     need decoupling BOOT to PH 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 570kHz ron_high 75mohm ron_low 50mohm vf 3V on 0

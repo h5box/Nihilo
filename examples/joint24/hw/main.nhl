@@ -10,22 +10,20 @@ use comms/can
 use logic/gate
 use power/lmr16030
 use power/tlv702
-use passive/hybrid
 use passive/ntc
 use passive/shunt
-use fuse/ptc-1210
 use power/lm74502
 use diode/1n4148w
 use diode/smbj33a
 use diode/tvs-both
 use diode/bus-clamp
 use crystal/smd3225
-use diode/esd5z5v0
 use diode/zener
 use diode/schottky
 use inductor/fxl0630
 use led/indicator
 use world/can-node
+use bulk
 use rig
 use switch/sk12d07
 use connector/amass
@@ -96,7 +94,7 @@ device Joint24 {
     power.PLUS -- VIN
     power.MINUS -- GND
     // A plug the wrong way round stays outside. The other way the capacitors fill slowly: 60 uA into 22 nF lift
-    // the gates by 2.7 V in a millisecond, which is 1 A into 360 uF. Once on, both let current flow either way,
+    // the gates by 2.7 V in a millisecond, which is 1.4 A into 510 uF. Once on, both let current flow either way,
     // so a braking motor can feed a battery.
     let_in: Lm74502
     let_in.VS -- VIN
@@ -127,13 +125,14 @@ device Joint24 {
     // less from 27 V on and nothing at 32 V; this is for the case that it does not stop. Whatever else hangs on the
     // same 24 V has to work up to 33 V.
     VBUS -- tvs: Smbj33a -- GND
-    // The bridge takes up to 4.6 A of ripple at 10 A: 1.6 A each at 125 C.
-    VBUS -- cb1: Hybrid100u50 -- GND
-    VBUS -- cb2: Hybrid100u50 -- GND
-    VBUS -- cb3: Hybrid100u50 -- GND
+    // The bridge takes up to 4.6 A of ripple at 10 A, and a supply with 2.4 V of ripple at 10 kHz drives 7 A through
+    // them: 3.5 A each at 125 C, 2.6 A of it at 10 kHz.
+    VBUS -- cb1: Hybrid150u63 -- GND
+    VBUS -- cb2: Hybrid150u63 -- GND
+    VBUS -- cb3: Hybrid150u63 -- GND
 
     // 5 V for the regulator of the chip, which would turn 3 W into heat at 24 V. 0.75 V x (1 + 47 / 8.3) = 5 V, and
-    // 42904 / 47^(1 / 1.088) = 526 kHz.
+    // (42904 / 47)^(1 / 1.088) = 526 kHz.
     buck: Lmr16030
     buck.VIN -- VBUS
     buck.EN -- VBUS
@@ -142,7 +141,6 @@ device Joint24 {
     buck.RT_SYNC -- rrate: Res(47k) -- GND
     VBUS -- cbuck: Cap(10uF, volts: 50V) -- GND
     buck.SW -- lbuck: PowerInductor(10uH) -- V5
-    buck.BOOT -- cboot: Cap(100nF) -- buck.SW
     GND -- dbuck: Schottky(2A, volts: 60V) -- buck.SW
     V5 -- co1: Cap(22uF, volts: 10V) -- GND
     V5 -- co2: Cap(22uF, volts: 10V) -- GND
@@ -194,8 +192,6 @@ device Joint24 {
     drv.AGND -- GND
     drv.EP -- GND
     drv.VREF -- V3V3
-    drv.CPL -- cfly: Cap(47nF, volts: 50V) -- drv.CPH
-    drv.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
     // Six inputs. GAIN open is 20 V/V, IDRIVE open 120 mA up and 240 mA down.
     drv.MODE -- GND
     // High for a moment after waking up, so that the amplifiers find their zero.
@@ -222,7 +218,8 @@ device Joint24 {
     edge.GND -- GND
     edge.A -- ropen: Res(470k) -- GND
     edge.A -- cstop: Cap(1nF) -- GND
-    edge.A -- dstop: Esd5z5v0 -- GND
+    // 24 V by mistake on the line come through 47 kohm, and the inverter bears 6.5 V.
+    edge.A -- dstop: Diode4148 -- V3V3
     again: SchmittInverter
     again.VCC -- V3V3
     again.GND -- GND
@@ -235,7 +232,7 @@ device Joint24 {
     mcu.in(permit) -- PERMIT
     PERMIT -- rlost: Res(1M) -- GND
     PERMIT -- cwatch: Cap(100pF) -- GND
-    PERMIT -- dwatch: Esd5z5v0 -- GND
+    PERMIT -- dwatch: Diode4148 -- V3V3
 
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
@@ -336,7 +333,7 @@ device Joint24 {
     enc.GND -- GND
     enc.Test -- GND
     mcu.spi(enc) -- enc.spi
-    // A wire that is cut then reads as ones, which the parity does not let pass.
+    // A wire that is cut then reads as ones, and one of them is the bit with which the chip reports an error.
     V3V3 -- rmiso: Res(10k) -- enc.MISO
 
     // ------------------------------------------------------------------- bus
@@ -368,8 +365,12 @@ device Joint24 {
     end.FRAME -- GND
 
     // Pin 4 is the ground of the other boards on the bus. Were the minus of the plug to open, 10 A of the motor would go
-    // home through the thin wire of the bus.
-    BUS_GND -- thin: Ptc1210v30 -- GND
+    // home through the thin wire of the bus: with 220 ohm in the way the board goes off instead, and no more than 0.7 W
+    // come out of 24 V, whatever it draws. Edges take the capacitors, and so does the wire of a minus when a plug that
+    // bounces breaks the 88 A of capacitors that fill again: 0.5 uH at that current are 1.9 mJ.
+    BUS_GND -- thin: PowerRes(220, bears: 1W) -- GND
+    BUS_GND -- cthin1: Cap(1uF, volts: 100V) -- GND
+    BUS_GND -- cthin2: Cap(1uF, volts: 100V) -- GND
 
     in: Gh4
     in.P1 -- CANH
@@ -429,7 +430,7 @@ device Joint24 {
     }
 
     board {
-        // Behind the motor, with the magnet of its axis 0.5 to 2.5 mm above the encoder in the middle: within
+        // Behind the motor, with the magnet of its axis 0.5 to 2 mm above the encoder in the middle: within
         // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
         circle 76mm
         screws "M3" circle 68mm count 4 from 45deg
@@ -438,8 +439,8 @@ device Joint24 {
         copper 35um
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
-        place calm near can.CANH within 12mm
-        place spark near in.P3 within 12mm
+        place calm near in.P1 within 5mm
+        place spark near in.P3 within 5mm
         place enc bottom
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
@@ -468,6 +469,11 @@ device Joint24 {
         place shunt_w at 53mm 39.1mm
         place out_w at 60.5mm 50mm
         place drv at 38mm 31mm rot 180deg
+        // Its own capacitors, out of the way of the gates' tracks, the one of phase W above all, and of the six inputs.
+        place drv.c_cph at 43mm 28.2mm rot 270deg
+        place drv.c_vcp at 44.8mm 29.9mm rot 90deg
+        place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
+        place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
     }
 }

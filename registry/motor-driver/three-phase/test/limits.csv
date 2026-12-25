@@ -38,11 +38,11 @@ Drv8313,theta-ja,,,31.6C/W,4
 Drv8313,junction,,-40C,150C,4
 # Drv8313: no ambient range and no ESD rating in the document's ratings.
 Drv8316c,absolute,VM,-0.3V,40V,6
-# not in the package (end): Drv8316c,absolute,CP,-0.3V,,6
-# not in the package (end): Drv8316c,absolute,CPH,-0.3V,,6
-# not in the package (end): Drv8316c,absolute,CPL,-0.3V,,6
+Drv8316c,absolute,CP,-0.3V,,6
+Drv8316c,absolute,CPH,-0.3V,,6
+Drv8316c,absolute,CPL,-0.3V,,6
 Drv8316c,absolute,FB_BK,-0.3V,5.75V,6
-# not in the package (end): Drv8316c,absolute,SW_BK,-0.3V,,6
+Drv8316c,absolute,SW_BK,-0.3V,,6
 Drv8316c,absolute,AVDD,-0.3V,4V,6
 Drv8316c,absolute,DRVOFF,-0.3V,5.75V,6
 Drv8316c,absolute,nSCS,-0.3V,5.75V,6
@@ -57,9 +57,9 @@ Drv8316c,absolute,INLB,-0.3V,5.75V,6
 Drv8316c,absolute,INLC,-0.3V,5.75V,6
 Drv8316c,absolute,nFAULT,-0.3V,5.75V,6
 Drv8316c,absolute,SDO,-0.3V,5.75V,6
-# not in the package (end): Drv8316c,absolute,OUTA,-1V,,6
-# not in the package (end): Drv8316c,absolute,OUTB,-1V,,6
-# not in the package (end): Drv8316c,absolute,OUTC,-1V,,6
+Drv8316c,absolute,OUTA,-1V,,6
+Drv8316c,absolute,OUTB,-1V,,6
+Drv8316c,absolute,OUTC,-1V,,6
 # not in the package (ground): Drv8316c,absolute,PGND,-0.3V,0.3V,6
 # not in the package (ground): Drv8316c,absolute,GND_BK,-0.3V,0.3V,6
 # Drv8316c: CP, CPH high VM + 6 V; CPL, SW_BK high VM + 0.3 V; OUTx high VM + 1 V; PGND, GND_BK are differences between ground pins. No absolute maximum for VREF/ILIM and SOx.
@@ -90,7 +90,7 @@ Drv8316c,ambient,,-40C,125C,6
 Drv8316c,esd-hbm,,,2000V,6
 Drv8317h,absolute,VM,-0.3V,24V,6
 Drv8317h,absolute,VIN_AVDD,-0.3V,24V,6
-# not in the package (end): Drv8317h,absolute,CP,-0.3V,,6
+Drv8317h,absolute,CP,-0.3V,,6
 Drv8317h,absolute,AVDD,-0.3V,4V,6
 Drv8317h,absolute,nSLEEP,-0.3V,6V,6
 Drv8317h,absolute,INHA,-0.3V,6V,6
@@ -151,3 +151,10 @@ Drv8317h,max,OUTA OUTB OUTC,,5A,6
 Drv8317h,operating,AVDD,3.15V,3.45V,7
 Drv8317h,operating,INHA INHB INHC INLA INLB INLC,0V,3.6V,13
 Drv8317h,operating,nSLEEP,0V,5.5V,13
+# Absolute maxima that count from VM.
+Drv8316c,over-supply,CP CPH,,6V,6
+Drv8316c,over-supply,CPL SW_BK,,0.3V,6
+Drv8316c,over-supply,OUTA OUTB OUTC,,1V,6
+Drv8317h,over-supply,CP,,6V,6
+Drv8317h,over-supply,OUTA OUTB OUTC,,1V,6
+# Drv8317h: no absolute maximum for CPH and CPL

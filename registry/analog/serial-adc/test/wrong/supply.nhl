@@ -14,10 +14,10 @@ part LoadCellConverter {
     pin 1 DVDD power-in operating 2.6V..5.5V
     pin 2 AVDD power-in operating 2.6V..5.5V
     pin 3 GND ground
-    pin 4 INNA analog
-    pin 5 INPA analog
-    pin 6 INNB analog
-    pin 7 INPB analog
+    pin 4 INNA analog resolution 50nV
+    pin 5 INPA analog resolution 50nV
+    pin 6 INNB analog resolution 50nV
+    pin 7 INPB analog resolution 50nV
     pin 8 PD_SCK input supply DVDD required
     pin 9 DOUT output supply DVDD drive 100ohm
     pin 10 RATE input supply DVDD required

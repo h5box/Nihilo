@@ -45,6 +45,12 @@ const LONGEST: f64 = 4e6;
 /// Whoever has said `quit` can read the answer for so long: with this process its terminal is gone, and all that is in it.
 const FAREWELL: Duration = Duration::from_millis(200);
 
+/// How long a session is to last, as it is typed.
+pub fn length(text: &str) -> Result<f64, String> {
+    let seconds = text.parse().ok().filter(|s| *s > 0.0 && *s <= LONGEST);
+    seconds.ok_or_else(|| format!("it takes seconds, more than 0 and at most {LONGEST}"))
+}
+
 /// How it went.
 pub struct Lived {
     /// Of the device, and by the clock.

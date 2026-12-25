@@ -33,6 +33,10 @@ pub fn openings(d: &Design, l: &Layout, face: Face) -> Vec<Opening> {
             out.extend(shape.map(|shape| Opening { shape, origin: Origin::Pad(p.part, i) }));
         }
     }
+    for (i, s) in l.spots.iter().enumerate().filter(|(_, s)| s.face == face) {
+        let shape = Shape::disc((s.x_mm, s.y_mm), s.diameter_mm).grown(d.board.rules.mask_margin_mm);
+        out.push(Opening { shape, origin: Origin::Spot(i) });
+    }
     for (i, h) in d.board.holes.iter().enumerate() {
         let shape = Shape::disc((h.x_mm, h.y_mm), h.drill_mm + 2.0 * HOLE_MARGIN_MM);
         out.push(Opening { shape, origin: Origin::Screw(i) });
@@ -99,7 +103,7 @@ pub fn ink(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
         for (i, s) in fp.silk.iter().enumerate() {
             out.push(Ink { from: p.apply(s.from), to: p.apply(s.to), width_mm: s.width_mm, mark: Mark::Line(p.part, i) });
         }
-        if let Some(dot) = pin1_dot(d, p.part).map(|m| p.apply(m)) {
+        if let Some((dot, _)) = dot_on_board(d, l, p) {
             out.push(Ink { from: dot, to: dot, width_mm: PIN1_DOT_MM, mark: Mark::Pin1(p.part) });
         }
     }
@@ -112,6 +116,66 @@ pub fn ink(d: &Design, l: &Layout, face: Face) -> Vec<Ink> {
         }));
     }
     out
+}
+
+/// The parts whose dot beside pin 1 lies over the hole of a via, as it finds no better place.
+pub fn dots_over_vias(d: &Design, l: &Layout) -> Vec<PartId> {
+    l.placements.iter().filter(|p| dot_on_board(d, l, p).is_some_and(|(_, clear)| !clear)).map(|p| p.part).collect()
+}
+
+/// The middle of the dot beside pin 1 on the board, and whether it keeps off the holes of vias: the mask over
+/// them has dents, where ink breaks. It goes as far aside as it has to and as pin 1 is still what it stands at.
+fn dot_on_board(d: &Design, l: &Layout, p: &Placement) -> Option<(Point, bool)> {
+    const STEP_MM: f64 = 0.05;
+    /// Ink and holes are not made in one step. An estimate: no document names a distance.
+    const AIR_MM: f64 = 0.1;
+    /// So many steps to each side.
+    const REACH: i32 = 16;
+    let was = p.apply(pin1_dot(d, p.part)?);
+    let off_holes = |at: Point| {
+        l.vias.iter().all(|v| crate::length((v.x_mm - at.0, v.y_mm - at.1)) >= (v.drill_mm + PIN1_DOT_MM) / 2.0 + AIR_MM - 1e-9)
+    };
+    if off_holes(was) {
+        return Some((was, true));
+    }
+    let far = REACH as f64 * STEP_MM + INK_GAP_MM + PIN1_DOT_MM;
+    let around = Shape::disc(was, 2.0 * far).bounds();
+    let mut open = unprintable(d, l, p.face);
+    open.retain(|o| o.shape.bounds().touches(&around));
+    let inside = place::outline(&d.board, INK_GAP_MM + PIN1_DOT_MM / 2.0);
+    // Bodies and lines may be as close as they were, but not closer.
+    let on_face = || l.placements.iter().filter(|q| q.face == p.face);
+    let bodies = on_face().filter_map(|q| place::needs(d, q.part).body.map(|(plan, ..)| place::rect(q, &plan)));
+    let lines = on_face().flat_map(|q| {
+        d.footprint(q.part).silk.iter().map(|s| Shape::stroke(q.apply(s.from), q.apply(s.to), s.width_mm)).collect::<Vec<_>>()
+    });
+    let dots = on_face().filter(|q| q.part != p.part).filter_map(|q| Some(Shape::disc(q.apply(pin1_dot(d, q.part)?), PIN1_DOT_MM)));
+    let seen: Vec<(Shape, f64)> = bodies
+        .chain(lines)
+        .chain(dots)
+        .filter(|s| s.bounds().touches(&around))
+        .map(|s| (s.distance_to(was).min(INK_GAP_MM + PIN1_DOT_MM / 2.0), s))
+        .map(|(least, s)| (s, least))
+        .collect();
+    let pads: Vec<((PartId, usize), Shape)> = on_face()
+        .flat_map(|q| d.footprint(q.part).pads.iter().enumerate().map(|(i, pad)| ((q.part, i), place::pad(q, pad))).collect::<Vec<_>>())
+        .filter(|(_, s)| s.bounds().touches(&around))
+        .collect();
+    let stands_at = |at: Point| pads.iter().min_by(|a, b| a.1.distance_to(at).total_cmp(&b.1.distance_to(at))).map(|(pad, _)| *pad);
+    let own = stands_at(was);
+    let good = |at: &Point| {
+        off_holes(*at)
+            && inside.distance_to(*at) <= 0.0
+            && open.iter().all(|o| o.shape.distance_to(*at) >= INK_GAP_MM + PIN1_DOT_MM / 2.0 - 1e-9)
+            && seen.iter().all(|(s, least)| s.distance_to(*at) >= least - 1e-9)
+            && stands_at(*at) == own
+    };
+    let steps = -REACH..=REACH;
+    let mut aside: Vec<(i32, i32)> = steps.clone().flat_map(|x| steps.clone().map(move |y| (x, y))).collect();
+    aside.retain(|(x, y)| x * x + y * y <= REACH * REACH);
+    aside.sort_by_key(|(x, y)| (x * x + y * y, *x, *y));
+    let there = aside.into_iter().map(|(x, y)| (was.0 + x as f64 * STEP_MM, was.1 + y as f64 * STEP_MM)).find(good);
+    Some(there.map_or((was, false), |at| (at, true)))
 }
 
 /// The middle of the dot beside pin 1, in the frame of the footprint. Packages put it as

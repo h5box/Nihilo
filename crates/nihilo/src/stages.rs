@@ -11,7 +11,7 @@ use nihilo_lab::faults::{self, FaultsOptions, FaultsReport};
 use nihilo_lab::kept::{self, Keep, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage_kept, play, redteam_kept, test_plan_kept};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, name_places, windows};
+use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, final_word, name_places, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -327,11 +327,22 @@ fn of_source(p: &Project) -> Option<String> {
     Some(kept::name(&source.iter().flat_map(|(file, hash)| [&file[..], &hash[..]]).collect::<Vec<_>>()))
 }
 
-/// For whoever lays out the same source without playing its scenarios.
-pub fn keep_currents(p: &Project, shown: &Shown) {
-    if let Some(name) = of_source(p) {
-        Kept::new(p, "currents").put(&name, shown);
+/// For whoever lays out the same source without playing its scenarios. Only what `fab` itself would find: all scenarios,
+/// with the tolerances that it plays them with. Anything else would give another board.
+pub fn keep_currents(s: &Sound, fidelity: Fidelity, runs: &[SimReport]) {
+    let as_fab = fidelity == final_word(&s.design) && runs.len() == s.design.scenarios.len();
+    if let Some(name) = of_source(&s.project).filter(|_| as_fab && !runs.is_empty()) {
+        Kept::new(&s.project, "currents").put(&name, &Shown::by(&s.design, runs));
     }
+}
+
+/// What to do about currents that are not known. None if there are none to be found, or they are.
+pub fn unplayed(p: &Project, d: &Design) -> Option<String> {
+    if d.scenarios.is_empty() || currents_of(p).is_some() {
+        return None;
+    }
+    let how = if final_word(d) == Fidelity::Fine { "--fine" } else { "--exact" };
+    Some(format!("not all scenarios of this source have run as `nihilo fab` plays them, which `nihilo sim {how}` does as well"))
 }
 
 pub fn currents_of(p: &Project) -> Option<Shown> {
@@ -459,7 +470,7 @@ pub fn write_all(build: &Path, dir: &str, files: &[(String, Vec<u8>)]) -> Result
     let mut out = Vec::new();
     for (name, bytes) in files {
         let path = root.join(name);
-        let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
+        let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| nihilo_lang::replace_file(&path, bytes));
         made.map_err(|e| failed(&path, e))?;
         out.push(path.strip_prefix(build.parent().unwrap_or(build)).unwrap_or(&path).to_path_buf());
     }

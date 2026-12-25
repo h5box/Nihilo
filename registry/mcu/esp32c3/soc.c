@@ -1,6 +1,7 @@
 /* soc.c - ESP32-C3: everything around its core. soc/chip.h says what the model is written after;
  * the other files of soc/ hold the peripherals. This one has the time, the buses and the functions
  * the runtime calls. */
+#include <math.h>
 #include <string.h>
 
 #include "soc/chip.h"
@@ -37,6 +38,11 @@ static void units_reset(nh_part *p, chip *c);
 static void unit_values(chip *c, int n);
 static void watchdogs_silence(chip *c);
 static bool resets_rtc(uint32_t cause);
+static void bus_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes);
+static bool rom_called(nh_part *p, chip *c, uint32_t at);
+static void rom_left(chip *c);
+static void rom_variables(nh_part *p, chip *c);
+static void rom_due(nh_part *p, chip *c);
 
 static uint32_t assemble(const uint8_t *from, int bytes) {
     uint32_t v = 0;
@@ -62,6 +68,7 @@ static uint32_t assemble(const uint8_t *from, int bytes) {
 #include "soc/adc.c"
 #include "soc/sleep.c"
 #include "soc/power.c"
+#include "soc/rom.c"
 /* clang-format on */
 
 static void refuse(nh_part *p, const char *what) {
@@ -106,7 +113,7 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_SYSTIMER:
     case WAIT_SYSTIMER + 1:
     case WAIT_SYSTIMER + 2:
-        systimer_due(c, what - WAIT_SYSTIMER);
+        systimer_due(p, c, what - WAIT_SYSTIMER);
         break;
     case WAIT_SEND:
     case WAIT_SEND + 1:
@@ -178,6 +185,9 @@ static void happens(nh_part *p, chip *c, int what) {
         break;
     case WAIT_START:
         start_due(p, c);
+        break;
+    case WAIT_ROM:
+        rom_due(p, c);
         break;
     }
 }
@@ -352,7 +362,7 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
     case U_USB:
         return usb_reads(p, c, at);
     default: /* the timer groups; the others have none of this kind */
-        return c->timg[n - U_TIMG0][TG_INT_RAW] & c->timg[n - U_TIMG0][TG_INT_ENA];
+        return timg_reads(c, n - U_TIMG0, at);
     }
 }
 
@@ -362,7 +372,7 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         gpio_wrote(p, c, at, old, value);
         break;
     case U_SYSTIMER:
-        systimer_wrote(p, c, at, old, value);
+        systimer_wrote(c, at, old, value);
         break;
     case U_UART0:
     case U_UART1:
