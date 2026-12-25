@@ -21,15 +21,38 @@ type Played = Arc<OnceLock<Result<SimReport, Diag>>>;
 #[derive(Default)]
 pub struct Plays(Mutex<BTreeMap<String, Played>>);
 
+/// The scenario with these pieces: what a part is told from the beginning stands in its first lines, as somebody would write it who
+/// wants to see the same.
+fn with_pieces(sc: &Scenario, moves: &[Move]) -> Scenario {
+    let line = |m: &Move| match m {
+        Move::Set { part, stimulus, value, over } => {
+            let action = Action::Set { part: *part, stimulus: stimulus.clone(), value: *value, over: *over };
+            Some(Step { at: 0.0, node: None, action })
+        }
+        _ => None,
+    };
+    let steps = moves.iter().filter_map(line).chain(sc.steps.iter().cloned()).collect();
+    Scenario { steps, ..sc.clone() }
+}
+
 impl Stand<'_> {
-    /// The scenario as it is written, on a device in which nothing but `moves` is different, and that from the beginning.
+    /// The design that is played as it is written, and this scenario in it.
+    fn source<'s>(&'s self, sc: &'s Scenario) -> (&'s Design, &'s Scenario) {
+        let d = &self.plain.as_ref().unwrap_or(&self.bench).d;
+        (d, d.scenarios.iter().find(|s| s.name == sc.name).unwrap_or(sc))
+    }
+
+    /// The scenario as it is written, on a device in which nothing but `moves` is different, and that from the beginning. With
+    /// `plain` it is to the last bit what `nihilo sim` finds with the same lines in the scenario.
     pub fn as_written<R>(&self, sc: &Scenario, moves: &[Move], fidelity: Fidelity, f: impl FnOnce(&SimReport) -> R) -> Result<R, Diag> {
         let name = format!("{fidelity:?} {} {moves:?}", sc.name);
         let slot = self.plays.0.lock().unwrap_or_else(|e| e.into_inner()).entry(name).or_default().clone();
         let play = || {
-            self.bench.fresh(fidelity, |run| {
-                moves.iter().try_for_each(|m| run.act(m))?;
-                run.whole(&self.bench.d, sc)
+            let (d, sc) = self.source(sc);
+            self.plain.as_ref().unwrap_or(&self.bench).fresh(fidelity, |run| {
+                // What no line of a scenario can say: the values of parts.
+                moves.iter().filter(|m| !matches!(m, Move::Set { .. })).try_for_each(|m| run.act(m))?;
+                run.whole(d, &with_pieces(sc, moves))
             })
         };
         slot.get_or_init(play).as_ref().map(f).map_err(Clone::clone)
@@ -37,7 +60,7 @@ impl Stand<'_> {
 
     /// What such a device does with the scenario, beside what the usual one does with it, and the proof that was asked for.
     pub fn whole(&self, sc: &Scenario, moves: &[Move]) -> Result<(Proof, Seen, Vec<Harm>), Diag> {
-        let d = &self.bench.d;
+        let (d, sc) = self.source(sc);
         let usual = self.as_written(sc, &[], Fidelity::Fast, Clone::clone)?;
         let other = self.as_written(sc, moves, Fidelity::Fast, Clone::clone)?;
         let mut p = Proof::new(d, sc, &[]);
@@ -112,6 +135,7 @@ pub fn lookers(stand: &Stand, pieces: &[&Knob], w: &mut Watch) -> Result<Lookers
             return Ok(false);
         }
         let usual = stand.as_written(sc, &[], Fidelity::Fast, Clone::clone)?;
+        let (d, sc) = stand.source(sc);
         let p = Proof::new(d, sc, &[]);
         match stand.as_written(sc, moves, Fidelity::Fast, |r| !p.shows_no_difference(d, &usual, r)) {
             Err(e) if e.code == INTERRUPTED => Err(e),
@@ -169,5 +193,60 @@ impl Lookers {
     /// Pieces, in the order in which they were asked for, that no scenario tells apart.
     pub fn unseen(&self, pieces: &[&Knob]) -> Vec<Unseen> {
         pieces.iter().zip(&self.shown).filter(|(_, shown)| shown.is_none()).map(|(k, _)| Unseen::piece(k)).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::bench::Bench;
+    use super::super::cable::with_plugs;
+    use super::super::device::Surface;
+    use super::*;
+    use nihilo_lang::{Project, compile};
+    use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, run_scenario};
+    use std::path::PathBuf;
+    use std::sync::atomic::AtomicBool;
+
+    /// Whoever writes the piece into the scenario and calls `nihilo sim` finds the same, to the last bit.
+    #[test]
+    fn the_same_as_sim() {
+        const BEGIN: &str = "scenario work for 700ms {\n";
+        let hardware = include_str!("../../tests/redteam/healthy.nhl");
+        assert_eq!(hardware.matches(BEGIN).count(), 1);
+        let of = |text: String| {
+            let mut p = Project::detached();
+            p.root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/tmp/same-as-sim");
+            p.manifest.device.firmware = vec!["fw/main.c".into()];
+            p.overlay.insert("fw/main.c".into(), include_str!("../../tests/redteam/patient.c").into());
+            p.overlay.insert(p.manifest.device.hardware.clone(), text);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let firmware = build_firmware(&p, &d).unwrap();
+            (p, d, firmware)
+        };
+        let work = |d: &Design| d.scenarios.iter().find(|sc| sc.name == "work").unwrap().clone();
+        let bare = |mut r: SimReport| {
+            r.host_seconds = 0.0;
+            r
+        };
+
+        let (p, d, firmware) = of(hardware.replace(BEGIN, "scenario work for 700ms { set env.deviation 0.7\n"));
+        let image = build_with(&p, &d, &firmware).unwrap();
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+        let sim = bare(run_scenario(&mut s, &d, &work(&d), &RunOptions::default()).unwrap());
+
+        let (p, d, firmware) = of(hardware.into());
+        let surface = Surface::of(&d);
+        let wired = with_plugs(&d, surface.feeds.iter().map(|f| f.pin));
+        let cancel = AtomicBool::new(false);
+        let bench = |d: &Design| Bench::new(d.clone(), build_with(&p, d, &firmware).unwrap(), 1, None, &cancel);
+        let proof = Proof::new(&wired, &work(&wired), &surface.feeds);
+        let mut stand = Stand::new(bench(&wired), surface.feeds.clone(), proof, Vec::new(), &[]).unwrap();
+        stand.plain = Some(bench(&d));
+        let env = d.part_by_path("env").unwrap();
+        let moves = [Move::Set { part: env, stimulus: "deviation".into(), value: 0.7, over: 0.0 }];
+        let here = |moves: &[Move]| bare(stand.as_written(&work(&wired), moves, Fidelity::Fast, Clone::clone).unwrap());
+        assert!(here(&moves) == sim, "{:#?}\n{:#?}", here(&moves).checks, sim.checks);
+        assert!(here(&[]) != sim, "the piece makes no difference");
     }
 }

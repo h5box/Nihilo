@@ -1162,7 +1162,8 @@ kept with the attacks. An attack on what no promise sees
 ends as `Unknown`, which is tolerated and is not green.
 
 What a piece of the world differs in (`differs`) is no event but another device (`redteam/whole.rs`). Scenarios are played with it as
-`nihilo sim` plays them, without a snapshot of a device at work and without leaving any step out, beside the same run of the usual device: what that one keeps the other
+`nihilo sim` plays them, without a snapshot of a device at work and without leaving any step out,
+on the device without the plugs that other attacks pull, and what a part is told stands in the first lines of the scenario: whoever writes them there finds the same to the last bit, beside the same run of the usual device: what that one keeps the other
 has to keep, and what overloads only the other is damage. Scenarios up to a minute are tried with each piece at either end and with all of them at one end; if a piece makes no
 difference in any, longer ones are tried until one does. The attacks are judged in each that finds a difference (`Attack::also`). The same run is made once.
 

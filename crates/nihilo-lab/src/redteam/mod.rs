@@ -151,6 +151,12 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     known.push(wrap::attack());
     select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
+        let whole = makes_devices(&o.only);
+        if crew.facts.pieces().any(|k| whole || turns(&o.only, k)) {
+            w.say("building the device as it is written");
+            let (sc, image) = (&crew.scenario, build_with(p, d, &firmware)?);
+            crew.main.plain = Some(Bench::new(d.clone(), image, sc.nodes, sc.chain.filter(|_| sc.nodes > 1), cancel));
+        }
         crew.look_around(&wanted, w)?;
     }
     let mut attacks = crew.facts.attacks();

@@ -2524,6 +2524,7 @@ keeps has to hold. That is done with each such stimulus at either end, with all 
 low`), and with two corners and two random devices of `tolerance`, in each scenario that finds a difference. One that is longer than a minute and
 than ten times the usual one is left out, unless no shorter one finds how some piece differs; this names it. A stimulus that the scenario sets itself
 keeps that value, for that one is about a certain piece, and the supply is what the scenario says.
+To see such a run, write `set PART.STIMULUS VALUE` as the first line of that scenario and call `nihilo sim`: it is the same run.
 
 ### R027 - Scenarios that a device at work cannot play
 

@@ -59,6 +59,8 @@ pub struct Stand<'a> {
     /// The fidelity of the final word on this circuit, and its states.
     fine: Fidelity,
     exact: OnceLock<Result<States, Diag>>,
+    /// The device without the plugs that attacks pull, for scenarios that are played as they are written.
+    pub plain: Option<Bench<'a>>,
     pub plays: Plays,
     /// What to keep of the fine runs.
     moments: Vec<Start>,
@@ -136,6 +138,7 @@ impl<'a> Stand<'a> {
             fast,
             fine,
             exact: OnceLock::new(),
+            plain: None,
             plays: Plays::default(),
             moments: Vec::new(),
         })
