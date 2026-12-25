@@ -1,0 +1,28 @@
+use power/lmr16030
+use inductor/fnr
+use diode/schottky, diode/m7
+use passive
+use switch/np2-bs542
+use world/adapter
+
+device Board {
+    net V24 24V
+    net VBUCK 3.3V
+    net GND ground
+    harness { main: Adapter(24V, 2A); main.P -- V24; main.N -- GND }
+
+    buck: Lmr16030
+    buck.VIN -- V24; buck.EN -- V24; buck.GND -- GND; buck.EP -- GND
+    buck.RT_SYNC -- r_rt: Res(47k) -- GND
+    buck.BOOT -- c_boot: Cap(100nF) -- buck.SW
+    GND -- d_catch: Schottky(3A, volts: 40V) -- buck.SW
+    buck.SW -- l1: ShieldedInductor(22uH) -- VBUCK
+    VBUCK -- c_out: Cap(10uF, volts: 35V) -- GND
+    // Wrong feedback divider (100k/3.3k -> 23.5V instead of net label 3.3V!)
+    VBUCK -- r_fb1: Res(33k) -- buck.FB -- r_fb2: Res(2.2k) -- GND
+
+    net OUT
+    V24 -- estop: EmergencyStop -- OUT
+    VBUCK -- d_or: M7 -- OUT
+    OUT -- load: Res(10k) -- GND
+}

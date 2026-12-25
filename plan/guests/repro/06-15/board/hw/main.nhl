@@ -1,0 +1,34 @@
+use logic/gate
+use power/ap2112k
+use diode/zener
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use switch/np2-bs542
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net LOGIC 3.3V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+
+    // Reverse 12V Zener from 5V to LDO EN: conducts 0A (5V < 12V), EN_SAFE = 0V, LOGIC = 0V!
+    net EN_SAFE
+    z: Zener(12V); z.K -- V5; z.A -- EN_SAFE
+    EN_SAFE -- r_pd: Res(10k) -- GND
+    ldo: Ap2112k33; ldo.VIN -- V5; ldo.GND -- GND; ldo.EN -- EN_SAFE; ldo.VOUT -- LOGIC
+    LOGIC -- r_l: Res(10k) -- GND
+
+    net OUT 5V
+    q1: Ao3401a; q1.S -- V5; q1.D -- OUT
+    V5 -- r1: Res(10k) -- q1.G
+    q2: Ao3400a; q2.D -- q1.G; q2.S -- GND
+
+    net STOP_IN
+    V5 -- estop: EmergencyStop -- STOP_IN -- r_s: Res(10k) -- GND
+    u: And2; u.VCC -- LOGIC; u.GND -- GND
+    u.A -- STOP_IN; u.B -- STOP_IN
+    u.Y -- q2.G
+    V5 -- r8: Res(10k) -- q2.G
+    OUT -- load: Res(1k) -- GND
+}
