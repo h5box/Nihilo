@@ -481,8 +481,9 @@ capacitance; above the rating they fail short. Ask for more: `Cap(10uF, volts: 2
 Its input is too low for the output, or its output does not match the declared net. A
 warning means that it could not carry what hangs on its output: what the supply pins there `draws`, the
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
-`limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
-all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
+`limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part. If the device has only
+one regulator, and nothing that moves or heats, the note counts all of the supply current; otherwise nobody knows how that is
+shared, and one line for the whole device names the regulators that were not looked at. What really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone. Of a charger with a cell on its output nothing is asked: the cell gives the rest.
 
 The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of

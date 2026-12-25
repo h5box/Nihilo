@@ -3,10 +3,8 @@
 use crate::facts::Facts;
 use nihilo_ir::*;
 
-pub fn check(f: &Facts, out: &mut Diags) {
-    if f.d.safety.is_some() {
-        return;
-    }
+/// A part that moves or heats something, and which of the two.
+pub fn acts(f: &Facts) -> Option<(PartId, &'static str)> {
     let does = |id: PartId| {
         let def = f.d.def(id);
         match def.class {
@@ -17,7 +15,14 @@ pub fn check(f: &Facts, out: &mut Diags) {
             _ => None,
         }
     };
-    if let Some((id, what)) = (0..f.d.parts.len()).find_map(|id| Some((id, does(id)?))) {
+    (0..f.d.parts.len()).find_map(|id| Some((id, does(id)?)))
+}
+
+pub fn check(f: &Facts, out: &mut Diags) {
+    if f.d.safety.is_some() {
+        return;
+    }
+    if let Some((id, what)) = acts(f) {
         let text = format!("{} {what} something, and nothing says what has to hold when a part breaks", f.d.parts[id].path);
         out.push(
             f.about(Diag::note("H013", text), id)

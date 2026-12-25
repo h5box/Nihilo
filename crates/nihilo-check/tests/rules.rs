@@ -1169,14 +1169,32 @@ fn a_motor_beside_the_board() {
     assert_eq!(with("m: Servo\nm.VM -- VIN\nm.GND -- GND"), ["H013"]);
 }
 
-/// 500 mA through it would be 280 °C; it ends at 45 mA, and says so.
+/// Two regulators and nobody who says what he draws: how they share the current of the device is not known, and with a motor
+/// most of it goes past them. One line for all, and no temperature that nobody has reckoned.
 #[test]
-fn a_reference_is_not_heated_by_a_motor() {
-    let source = format!("use checked\ndevice T {{ {BASE}\nnet REF 3.3V\nu: Ref33\nu.IN -- VIN\nu.OUT -- REF\nu.GND -- GND\nx: Fussy\nx.VCC -- REF\nx.GND -- GND\n}}")
-        .replace("supply-current 100mA", "supply-current 500mA");
-    let found = check(&source).0.into_iter().filter(|d| d.message.starts_with("u ")).collect::<Vec<_>>();
-    let told: Vec<_> = found.iter().map(|d| (d.code.as_str(), d.severity)).collect();
-    assert_eq!(told, [("C024", nihilo_ir::Severity::Note)], "{found:?}");
+fn several_regulators_are_not_heated_by_a_guess() {
+    let source =
+        |extra: &str| format!("use checked\ndevice T {{ {}\n{extra}\n}}", BASE.replace("supply-current 100mA", "supply-current 1A"));
+    let regulators = |source: &str| {
+        let of = |d: &nihilo_ir::Diag| d.code == "C024" || d.code == "C025";
+        check(source).0.into_iter().filter(of).map(|d| (d.code, d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let second = "net REF 3.3V\nu: Ref33\nu.IN -- VIN\nu.OUT -- REF\nu.GND -- GND\nx: Fussy\nx.VCC -- REF\nx.GND -- GND";
+    let text = "nobody says what g, x take, so whether reg, u can carry that is not looked at here";
+    assert_eq!(regulators(&source(second)), [("C024".to_string(), nihilo_ir::Severity::Note, text.to_string())]);
+    let motor = regulators(&source("m: Servo\nm.VM -- VIN\nm.GND -- GND"));
+    assert_eq!(motor.len(), 1, "{motor:?}");
+    assert!(motor[0].2.starts_with("nobody says what g take"), "{motor:?}");
+    // What is said is counted, motor or not.
+    let said = source("m: Servo\nm.VM -- VIN\nm.GND -- GND").replace("net V3 3.3V", "net V3 3.3V amps 500mA");
+    assert_eq!(regulators(&said).iter().map(|d| (d.0.as_str(), d.1)).collect::<Vec<_>>(), [("C025", nihilo_ir::Severity::Warning)]);
+    assert_eq!(regulators(&said.replace("500mA", "20mA")), []);
+    // Of a net behind a small resistor, too.
+    let behind = BASE
+        .replace("supply-current 100mA", "supply-current 1A")
+        .replace("g.VCC -- V3", "net VG 3.3V amps 500mA\ng.VCC -- VG\nV3 -- small: Sense(0.1ohm) -- VG");
+    let behind = regulators(&format!("use checked\ndevice T {{ {behind}\n}}"));
+    assert!(behind.iter().any(|d| d.0 == "C025" && d.1 == nihilo_ir::Severity::Warning), "{behind:?}");
 }
 
 #[test]
