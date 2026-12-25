@@ -8,6 +8,7 @@ import hashlib
 import json
 import math
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -53,11 +54,16 @@ TALK = [
 ]
 # How long it took is another matter.
 TIMES = {"host_seconds"}
+# So is how long a draft says that the rest would take on this computer.
+WOULD_TAKE = re.compile(r"(?<=, roughly )[0-9.]+ (s|min|h)(?=, and `nihilo fab` does it$)")
 
 
 def timeless(value):
     if isinstance(value, dict):
-        return {k: timeless(v) for k, v in value.items() if k not in TIMES}
+        kept = {k: timeless(v) for k, v in value.items() if k not in TIMES}
+        if isinstance(kept.get("no_coverage"), str):
+            kept["no_coverage"] = WOULD_TAKE.sub("SOME TIME", kept["no_coverage"])
+        return kept
     return [timeless(v) for v in value] if isinstance(value, list) else value
 
 
@@ -144,23 +150,25 @@ def compare(root):
     found = {}
     for part in sorted(p for p in root.iterdir() if p.is_dir()):
         _, system, group = part.name.split(".")
-        found.setdefault(system, {})[group] = {p.relative_to(part).as_posix(): p for p in part.rglob("*") if p.is_file()}
-    for system, groups in found.items():
-        if sorted(groups) != GROUPS or not all(groups.values()):
-            sys.exit(f"{system} has results of {sorted(groups)} instead of {GROUPS}")
-    systems = sorted(found)
-    files = [
-        {name: hashlib.sha256(p.read_bytes()).digest() for part in found[s].values() for name, p in part.items()} for s in systems
-    ]
-    if len(systems) < 2:
+        files = {p.relative_to(part).as_posix(): p for p in part.rglob("*") if p.is_file()}
+        found.setdefault(system, {})[group] = {name: hashlib.sha256(p.read_bytes()).digest() for name, p in files.items()}
+    if len(found) < 2:
         sys.exit("nothing to compare")
-    wrong = 0
-    for system, its in zip(systems[1:], files[1:]):
-        for name in sorted(files[0].keys() | its.keys()):
-            if files[0].get(name) != its.get(name):
-                wrong += 1
-                print(f"{system}: {name} differs from {systems[0]}")
-    print(f"{len(files[0])} files, {len(systems)} systems, {wrong} differences")
+    wrong = compared = 0
+    for group in GROUPS:
+        have = [system for system in sorted(found) if found[system].get(group)]
+        # What the others made is compared all the same.
+        for system in sorted(found.keys() - set(have)):
+            wrong += 1
+            print(f"{system}: no results of {group}")
+        for system in have[1:]:
+            first, its = found[have[0]][group], found[system][group]
+            compared += len(first)
+            for name in sorted(first.keys() | its.keys()):
+                if first.get(name) != its.get(name):
+                    wrong += 1
+                    print(f"{system}: {name} differs from {have[0]}")
+    print(f"{compared} files compared, {len(found)} systems, {wrong} differences")
     sys.exit(1 if wrong else 0)
 
 
