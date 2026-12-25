@@ -96,6 +96,8 @@ typedef struct {
     bool goes;                     /* to `to`, and not to rest */
     int waits_for;                 /* a joint, or -1 */
     uint32_t waited, since_start;
+    bool eases[JOINT_GROUP_MOST]; /* yields as soon as it has braked */
+    uint32_t since_yield[JOINT_GROUP_MOST];
     uint16_t late[JOINT_GROUP_MOST]; /* ticks that it has been beside its goal after its time */
 } joint_group;
 

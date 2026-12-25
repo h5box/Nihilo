@@ -1251,6 +1251,9 @@ real servos' models and three joints that are played: a wheel each, without moto
 bears in that 0.2 ms is judged by its heating alone, not by the safe area of its datasheet. It is not
 attacked and not built. `hub.c` has also moved three joints with their own firmware and calculated motors on the host.
 
+The stop takes the 24 V from the converter of its servos, but the capacitors of the joints go on feeding that converter for a while, and those of the servos'
+supply come after: how long the wrist has power after a stop is neither proved nor simulated with the whole arm. On the hub's own bench it is below 4 V after 0.3 s.
+
 **The whole arm**, `examples/arm6`: hub, three boards of `examples/joint24` with their motors, three servos, bus, cables and bodies, each chip with its
 firmware. Two seconds of it have been simulated: it moves, meets something that holds it, loses its bus, is stopped. On the whole way its joints are
 within 0.3 degrees of MuJoCo, except where something holds the elbow, which nobody compared. Both sides take masses, friction and

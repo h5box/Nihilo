@@ -9,6 +9,8 @@ enum { TAG = 0x67, CALIBRATES = 51 };
 static const float USUAL_S = 0.3f;
 /* After a start the springs take the weight, in some 0.1 s. */
 static const float SETTLES_S = 0.3f, SETTLING_S = 0.02f;
+/* After its way a servo needs some 60 ms until it is there, too. */
+static const float STANDS_S = 0.1f;
 
 static bool above_0(float x) {
     return x > 0 && x < 1e9f;
@@ -142,24 +144,50 @@ void joint_group_rest(joint_group *g) {
     brake(g);
 }
 
-static float beyond(const joint_group *g, int i) {
-    const float off = g->answer[i].position - g->now[i].position - g->usual[i];
-    return off < 0 ? -off : off;
+/* It stays where it is instead of pressing on. Nothing that it has done before says what it has to carry here: on the
+ * way that was what speeds up the arm, too. It gives way until its spring bears its load. */
+static void yield(joint_group *g, int i) {
+    g->now[i] = (motion_state){g->answer[i].position, 0, 0};
+    motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
+    g->usual[i] = 0;
+    g->eases[i] = false;
+    g->since_yield[i] = 0;
 }
 
-/* It stays where it is instead of pressing on, but carries what it has carried. */
-static void yield(joint_group *g, int i) {
-    g->now[i] = (motion_state){g->answer[i].position - g->usual[i], 0, 0};
+/* A clutch: where it should be follows what pushes it, by no more than that goes beyond what the spring may hold. So
+ * the spring is never wound up further, and a load that is taken away does not send it anywhere. */
+static void slip(joint_group *g, int i, float most) {
+    const float usual = g->usual[i], off = g->answer[i].position - g->now[i].position;
+    const float low = (usual < 0 ? usual : 0) - most, high = (usual > 0 ? usual : 0) + most;
+    if (off >= low && off <= high)
+        return;
+    g->now[i].position = g->answer[i].position - (off < low ? low : high);
     motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
 }
 
-/* Every one that something is in the way of, not only the one that was noticed first. */
-static void yield_all(joint_group *g, float share) {
+static bool can_yield(const joint_group *g, int i) {
+    return !g->absent[i] && !g->out[i] && heard(g, i);
+}
+
+/* After a stop. When something was in the way it may be in that of any joint: each yields once. Later each yields
+ * whenever it is pushed. A servo lags behind while it moves, and what it lags is no push: first all have to stand. */
+static void hold(joint_group *g) {
+    const float period = g->config.period_s;
     for (int i = 0; i < g->joints; i++) {
         const joint_group_member *m = &g->config.member[i];
-        const float most = m->give > 0 ? m->give * share : m->arrives;
-        if (!g->absent[i] && !g->out[i] && heard(g, i) && most > 0 && beyond(g, i) > most)
+        if (!can_yield(g, i) || (float)g->ticks * period < g->way[i].seconds + STANDS_S)
+            continue;
+        if (g->eases[i])
             yield(g, i);
+        const float most = m->give > 0 ? m->give : m->arrives;
+        if ((float)g->since_yield[i] * period < SETTLES_S) {
+            g->since_yield[i]++;
+            if (m->give > 0)
+                g->usual[i] +=
+                    (g->answer[i].position - g->now[i].position - g->usual[i]) * (period / (period + SETTLING_S));
+        } else if (most > 0) {
+            slip(g, i, most);
+        }
     }
 }
 
@@ -169,12 +197,12 @@ static void stop(joint_group *g, joint_group_reason reason, int who) {
     g->state = JOINT_GROUP_STOPPED;
     g->reason = reason;
     g->who = who;
-    if (reason == JOINT_GROUP_ASTRAY) {
-        yield(g, who);
-        yield_all(g, 0.5f);
-    } else {
-        yield_all(g, 1);
+    for (int i = 0; i < g->joints; i++) {
+        g->eases[i] = reason == JOINT_GROUP_ASTRAY;
+        g->since_yield[i] = 0;
     }
+    if (reason == JOINT_GROUP_ASTRAY)
+        yield(g, who);
     joint_group_rest(g);
 }
 
@@ -308,7 +336,7 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
         g->silent++;
         watch(g);
     } else if (g->held) {
-        yield_all(g, 1);
+        hold(g);
     }
     if (g->ticks < UINT32_MAX)
         g->ticks++;

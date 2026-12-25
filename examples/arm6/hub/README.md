@@ -94,7 +94,8 @@ resistor on the board; the last joint is the other.
 The button carries the line of the stop, about 4.3 V with no joint, 4.2 V with three and 4.1 V with six, while it is closed: a joint
 loads it with 10 kohm. Open, or with its cable off, the line falls, and three
 things follow without the controller: each joint takes the gates of its motor away, the switch at the input takes 24 V
-from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch. The firmware
+from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch: not at once, for capacitors
+feed it on. How long the wrist still pushes in the whole arm nobody has computed. The firmware
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
 supply and says what happened.
 

@@ -560,6 +560,81 @@ static void two_in_the_way(void) {
     BETWEEN("stays there, degrees", at(1) - stays, -0.3, 0.3);
 }
 
+/* Runs for `seconds`, and adds up by how much the joint and what it is told have moved, in degrees. */
+static void walks(int i, double seconds, double *joint, double *told_to) {
+    double was = at(i), goal = 180 / M_PI * (double)H.group.now[i].position;
+    *joint = *told_to = 0;
+    for (int k = 0; k < (int)lround(seconds / 0.002); k++) {
+        run(0.002);
+        *joint += fabs(at(i) - was);
+        *told_to += fabs(180 / M_PI * (double)H.group.now[i].position - goal);
+        was = at(i);
+        goal = 180 / M_PI * (double)H.group.now[i].position;
+    }
+}
+
+/* It stops with a load on it, and that changes: the spring gives back what it holds, and nothing runs away. */
+static void load_changes(void) {
+    static const double NEXT[] = {0, 3, -3, 7};
+    for (int k = 0; k < 4; k++) {
+        on_the_way();
+        B[1].load_torque = 6;
+        run(1.4);
+        told("stopped: joint 2 is held by something\n");
+        const double before = at(1);
+        double joint, told_to;
+        B[1].load_torque = NEXT[k];
+        walks(1, 1, &joint, &told_to);
+        BETWEEN("the joint moves, degrees", fabs(at(1) - before), 0, 8);
+        BETWEEN("told to move no further than pushed, degrees", told_to, 0, joint);
+        const double stays = at(1);
+        run(1);
+        BETWEEN("stays there, degrees", at(1) - stays, -0.1, 0.1);
+        B[1].load_torque = 0;
+    }
+}
+
+/* Pushed by 20 degrees and let go: there it stays. */
+static void pushed_and_let_go(void) {
+    on_the_way();
+    say("watch 50");
+    run(1);
+    told("stopped: no line for too long\n");
+    const double before = at(1);
+    double joint, told_to, all = 0, all_told = 0;
+    B[1].load_torque = 6;
+    for (int k = 0; k < 2000 && fabs(at(1) - before) < 20; k++) {
+        walks(1, 0.002, &joint, &told_to);
+        all += joint;
+        all_told += told_to;
+    }
+    BETWEEN("pushed away, degrees", fabs(at(1) - before), 20, 25);
+    BETWEEN("told to move no further than pushed, degrees", all_told, 0, all);
+    B[1].load_torque = 0;
+    run(0.5);
+    BETWEEN("stays about there, degrees", fabs(at(1) - before), 15, 25);
+    const double stays = at(1);
+    run(1);
+    BETWEEN("and stands, degrees", at(1) - stays, -0.1, 0.1);
+}
+
+/* What the arm needed to get going is not what it weighs: whoever is in the way right after the start does not have to
+ * bear it either. */
+static void in_the_way_at_the_start(void) {
+    stand_up();
+    B[1].load_inertia = 0.25;
+    hears("go 20 25 -30 20 15 30", "ok\n");
+    run(0.16);
+    B[2].blocked = true;
+    run(0.01);
+    B[1].blocked = true;
+    run(0.6);
+    told("stopped: joint 2 is held by something\n");
+    for (int i = 1; i < CAN; i++)
+        BETWEEN("what it still pushes, Nm", fabs(B[i].torque * B[i].ratio), 0, 1);
+    B[1].load_inertia = 0;
+}
+
 /* 3 Nm are what the arm weighs at most: it does not creep down once it has stopped. */
 static void stopped_under_weight(void) {
     on_the_way();
@@ -776,6 +851,9 @@ int main(int n, char **words) {
         {"calibrates", calibrates},
         {"early", early},
         {"two-in-the-way", two_in_the_way},
+        {"load-changes", load_changes},
+        {"let-go-of", pushed_and_let_go},
+        {"at-the-start", in_the_way_at_the_start},
         {"stopped-under-weight", stopped_under_weight},
         {"finger", finger_at_a_servo},
         {"number-servos", number_servos},
