@@ -39,6 +39,7 @@ Drv8301,max,SDI,,1mA,6
 Drv8301,max,nSCS,,1mA,6
 Drv8301,max,DC_CAL,,1mA,6
 Drv8301,max,DTC,,1mA,6
+Drv8302,max,DTC,,1mA,5
 Drv8301,max,REF,,100uA,6
 Drv8301,theta-ja,,,30.3C/W,7
 Drv8301,junction,,-40C,150C,6
@@ -128,6 +129,7 @@ Drv8301,absolute,VSENSE,-0.3V,3V,5
 Drv8301,absolute,PWRGD,-0.3V,6V,5
 Drv8301,absolute,SS_TR,-0.3V,3V,5
 Drv8301,absolute,BST_BK,-0.3V,73V,5
+Drv8301,over-supply,BST_BK,,8V,5
 Drv8301,absolute,EN_BUCK,-0.3V,5V,5
 Drv8301,absolute,PH,-0.6V,65V,5
 Drv8302,absolute,RT_CLK,-0.3V,3.6V,5
@@ -136,5 +138,6 @@ Drv8302,absolute,VSENSE,-0.3V,3V,5
 Drv8302,absolute,PWRGD,-0.3V,6V,5
 Drv8302,absolute,SS_TR,-0.3V,3V,5
 Drv8302,absolute,BST_BK,-0.3V,73V,5
+Drv8302,over-supply,BST_BK,,8V,5
 Drv8302,absolute,EN_BUCK,-0.3V,5V,5
 Drv8302,absolute,PH,-0.6V,65V,5

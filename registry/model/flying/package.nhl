@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Lets the model of a chip with a charge pump find the capacitor between its two pins, before it lifts anything"

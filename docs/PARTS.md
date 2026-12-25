@@ -68,7 +68,8 @@ Some mistakes are found only if the package says what the circuit has to do:
   `need decoupling BST to SW 100nF`. On ground it does nothing. A test asks for this at pins with such names;
 - `standoff` of a clamp, the highest voltage at which it does nothing: C020 compares it with the full battery;
 - `gate` in the rating of a field-effect transistor, how far it may stand from its source: S003 compares it with every step
-  of a run;
+  of a run; `base` in that of a bipolar one is the same for its base, pulled backwards against the emitter (the limits
+  file has both as `gate`);
 - `operating 3V..4.2V per cells` at the plus of a battery, so that a full one is known;
 - `required` or `optional` at a pin whose name does not tell;
 - `draws` at a supply pin: without it a regulator in front can only be warned about in a note.

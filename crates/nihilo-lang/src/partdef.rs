@@ -1513,6 +1513,7 @@ const RATING_WORDS: &[&str] = &[
     "standoff",
     "leaks",
     "gate",
+    "base",
     "wires",
 ];
 
@@ -1524,7 +1525,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
         "leaks" => r.leaks_amps = Some(a.range(Unit::Ampere)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
-        "gate" => r.gate_volts = Some(a.positive(Unit::Volt)?),
+        "gate" | "base" => r.gate_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
