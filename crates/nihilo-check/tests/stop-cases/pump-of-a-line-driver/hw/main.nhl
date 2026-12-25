@@ -1,0 +1,12 @@
+use board
+
+// Max3232 declares supply up VP GND volts 0V and no param pumps, while max3232.c tunes VP to +5.5V
+// from a 3.3V supply. check believes VP <= 3.63V < 4V and emits false J021, while sim fails J023 at 5.429V.
+machine M {
+    b: Board
+    stop halt { press b/sw; cuts b/OUT ..4V; within 50ms }
+}
+
+scenario press for 150ms {
+    at 20ms stop halt
+}

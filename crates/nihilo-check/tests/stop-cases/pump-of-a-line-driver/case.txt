@@ -1,0 +1,3 @@
+kind = proof
+net = b/OUT
+why = a MAX3232 makes 5.5 V of 3.3 V (TI SLLS410N, page 5), and its package begins at 0 V

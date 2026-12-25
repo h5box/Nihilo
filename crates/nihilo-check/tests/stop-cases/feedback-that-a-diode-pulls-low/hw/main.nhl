@@ -1,0 +1,11 @@
+use board
+
+machine M {
+    b: Board
+    stop halt { press b/estop; cuts b/OUT ..4V; within 50ms }
+}
+
+scenario pressed for 300ms {
+    at 100ms stop halt
+    expect volts b/OUT ..4V from 200ms
+}

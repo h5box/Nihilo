@@ -11,7 +11,8 @@ use nihilo_ir::machine::{
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict, format_si,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    format_si,
 };
 use nihilo_lang::closest;
 use nihilo_motion::machine::rotor;
@@ -259,6 +260,13 @@ fn attacked(m: &Machine, a: &Attack) -> MachineScenario {
         }
         What::Stop(stop) => {
             let stop = &m.stops[stop];
+            // Whoever pulls the button out again in the scenario does not do so here: the stop is to last.
+            sc.steps.retain(|s| match &s.action {
+                MachineAction::Unit { unit, action: Action::Set { part, .. } | Action::Pulse { part, .. } } => {
+                    s.at <= a.at || (*unit, *part) != (stop.unit, stop.part)
+                }
+                _ => true,
+            });
             sc.expects = Vec::new();
             for cut in &stop.cuts {
                 let check = Expectation::Volts { net: cut.net, range: cut.range, from: a.at + stop.within, to: sc.duration };

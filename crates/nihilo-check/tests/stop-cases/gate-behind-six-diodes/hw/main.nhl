@@ -1,0 +1,14 @@
+use board
+
+// feed_surely() propagates self.sure through any forward diode chain without subtracting Vf or checking
+// And2's minimum supply (1.65V operating, 1.4V on-threshold in gate.c).
+// Six 1N4148 diodes drop 5V to 1.399V (ngspice), leaving And2 unpowered (Hi-Z) and b/OUT at 4.999V (J023),
+// while check trusts low-while-low and emits false J021.
+machine M {
+    b: Board
+    stop halt { press b/sw; cuts b/OUT ..1V; within 50ms }
+}
+
+scenario press for 150ms {
+    at 20ms stop halt
+}

@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = a pin shorts the supply of the gate through 10k and 1 uF, the adapter of 0.5 A gives up above 0.625 A, and the gate without supply lets go: `sim` leaves 4.997 V

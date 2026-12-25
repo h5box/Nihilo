@@ -1,0 +1,3 @@
+kind = proof
+net = b/OUT
+why = the contact that rests closed joins the same two nets as the one that the coil closes: 5 V stay

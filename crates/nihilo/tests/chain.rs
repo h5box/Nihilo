@@ -314,11 +314,7 @@ fn a_machine_is_packed_with_all_its_devices() {
     let order = text("order.md");
     assert!(order.contains("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  "), "{order}");
     assert!(order.contains("V\n- `falls` passed\n"), "{order}");
-    let pressed = [
-        "\n## The stops\n",
-        "- after `held` tip/KEY has at most ",
-        "mV, with the pins of all controllers all alike or one against the rest, held for ",
-    ];
+    let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, tried with the pins of all controllers gone mad for "];
     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
     let cables = text("cables.csv");

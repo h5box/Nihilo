@@ -1,0 +1,3 @@
+kind = alarm
+net = b/OUT
+why = the same load on an adapter for 3 A: the logic keeps its supply

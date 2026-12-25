@@ -1,0 +1,3 @@
+kind = proof
+net = b/OUT
+why = firmware lets the source of q1 jump, and its gate follows through 100k and 1uF, 0.1 s behind
