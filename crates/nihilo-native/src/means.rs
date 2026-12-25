@@ -6,8 +6,9 @@
 
 use crate::build::Image;
 use crate::circuit::fastest_mean;
+use crate::judge::{Overload, overloads};
 use crate::session::{RunOptions, Session, SessionOptions, Snapshot};
-use nihilo_ir::{Design, Diag, Fidelity, NetId, PartId, Scenario};
+use nihilo_ir::{Design, Diag, Fidelity, NetId, NodeReport, PartId, Scenario, SimReport};
 use serde::{Deserialize, Serialize};
 
 /// Periods of the fastest bridge in one stretch.
@@ -34,9 +35,31 @@ pub struct Window {
     pub swing: Vec<[f64; 2]>,
     /// The part whose heat differs most, and the watts.
     pub heat: Option<(PartId, [f64; 2])>,
+    /// What every pulse did to the parts and pins of each device, in the second half as well.
+    pub pulses: Vec<NodeReport>,
 }
 
 impl Window {
+    /// Ratings that the pulses break and their mean in `run`, the whole scenario, does not: the diode of a converter has no
+    /// current in the mean. Peaks count as they are. What takes a second to hurt is less than in this stretch, for that is
+    /// the one with the heaviest load: currents by the share of what the supplies give in the worst second of the scenario,
+    /// and heat by its square, for less than that no resistance makes of the same mean current.
+    pub fn beyond(&self, d: &Design, run: &SimReport) -> Vec<Overload> {
+        let taken: f64 = run.nodes.iter().map(|n| n.supply.second_amps.max(n.supply.avg_amps)).sum();
+        let share = if self.amps[1] > 0.0 { (taken / self.amps[1]).clamp(0.0, 1.0) } else { 0.0 };
+        let of = |(n, whole): (&NodeReport, &NodeReport)| {
+            let mut n = n.clone();
+            for s in &mut n.parts {
+                (s.avg_amps, s.second_amps) = (share * s.avg_amps, share * s.second_amps);
+                (s.avg_watts, s.second_watts) = (share * share * s.avg_watts, share * share * s.second_watts);
+            }
+            n.pins.iter_mut().for_each(|s| s.clamp_sustained_amps *= share);
+            let known = overloads(d, whole);
+            overloads(d, &n).into_iter().filter(move |o| !known.iter().any(|k| k.subject == o.subject && k.what == o.what))
+        };
+        self.pulses.iter().zip(&run.nodes).flat_map(of).collect()
+    }
+
     /// The net that differs most, by which share of its nominal voltage.
     pub fn worst(&self, d: &Design) -> Option<(NetId, f64)> {
         let off = |&(n, [mean, pulses]): &(NetId, [f64; 2])| Some((n, (mean - pulses).abs() / d.nets[n].volts?.abs()));
@@ -86,6 +109,11 @@ pub fn windows(image: &Image, d: &Design, sc: &Scenario, at: crate::At) -> Resul
     chosen.into_iter().map(|(t, state)| compared(&mut s, sc, &supplies, (t, seconds), &state)).collect()
 }
 
+/// What ratings are held against.
+fn judged(n: &NodeReport) -> NodeReport {
+    NodeReport { parts: n.parts.clone(), pins: n.pins.clone(), nets: n.nets.clone(), ..NodeReport::default() }
+}
+
 fn compared(s: &mut Session, sc: &Scenario, supplies: &[NetId], (at, seconds): (f64, f64), state: &Snapshot) -> Result<Window, Diag> {
     let mut run = |pulses: bool| {
         s.restore(state)?;
@@ -117,5 +145,6 @@ fn compared(s: &mut Session, sc: &Scenario, supplies: &[NetId], (at, seconds): (
         amps: [0, 1].map(|k| halves(k).map(|(a, b)| (a.supply.avg_amps + b.supply.avg_amps) / 2.0).sum()),
         swing: supplies.iter().map(|&n| swing(n)).collect(),
         heat: heat.max_by(|a, b| most(&a.1, &b.1)),
+        pulses: both[1][1].iter().map(judged).collect(),
     })
 }

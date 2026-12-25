@@ -41,11 +41,11 @@ static __attribute__((noinline)) int deep(volatile int n) {
     return room[99000];
 }
 
-int main(int count, char **names) {
+/* Nothing is handed to it: `mainCRTStartup` of rt/windows/base.c calls it like that. */
+int main(void) {
     static_assert(sizeof(int) == 4, "C11 7.2 has this in assert.h");
-    assert(count >= 0);
-    (void)names;
-    volatile uint64_t big = 0x123456789abcdefu, small = (uint64_t)(count > 0 ? 1000003 : 0);
+    volatile uint64_t big = 0x123456789abcdefu, small = 1000003;
+    assert(big > small);
     unsigned __int128 wide = (unsigned __int128)big * 0xfedcba987654321u;
     if ((uint64_t)(wide / 0xfedcba987654321u) != big || wide % 0xfedcba987654321u)
         return 1;

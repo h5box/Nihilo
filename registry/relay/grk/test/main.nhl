@@ -1,0 +1,62 @@
+// Two relays with their coils in series on 24 V: at rest they join three wires, as those of a motor that is to stop.
+use passive
+use relay/grk
+use world/bench-supply
+
+device Test {
+    net COIL 24V
+    net MIDDLE
+    net FEED 12V
+    net GND ground
+    net U
+    net V
+    net W
+    a: Grk112
+    b: Grk112
+    COIL -- a.COIL1
+    a.COIL2 -- MIDDLE
+    MIDDLE -- b.COIL1
+    b.COIL2 -- GND
+    // Without these the middle swings when the supply comes, and one coil gets 22 V for a moment.
+    COIL -- r1: Res(4.7k) -- MIDDLE -- r2: Res(4.7k) -- GND
+    a.COM -- U
+    a.NC -- V
+    b.NC -- V
+    b.COM -- W
+    FEED -- ru: Res(10k) -- U
+    V -- rv: Res(10k) -- GND
+    W -- rw: Res(10k) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- COIL
+        s.N -- GND
+        t: BenchSupply
+        t.P -- FEED
+        t.N -- GND
+    }
+    board { size 50mm x 40mm }
+}
+
+// 12 V x 5k / 15k where all three hang together.
+scenario joins-at-rest for 200ms {
+    at 0s set s.volts 0V
+    at 0s set t.volts 12V
+    expect volts U 3.9V..4.1V from 10ms to 50ms
+    expect volts W 3.9V..4.1V from 10ms to 50ms
+    at 50ms set s.volts 24V
+    // Apart within 10 ms.
+    expect volts U 11.8V..12.1V from 63ms to 120ms
+    expect volts V 0V..10mV from 63ms to 120ms
+    expect volts W 0V..10mV from 63ms to 120ms
+    at 120ms set s.volts 0V
+    expect volts U 3.9V..4.1V from 145ms
+    expect volts W 3.9V..4.1V from 145ms
+}
+
+// 14.4 V is what two need at 20 C. Below, neither may be counted on.
+scenario too-little for 100ms {
+    at 0s set s.volts 14V
+    at 0s set t.volts 12V
+    expect volts U 3.9V..4.1V from 20ms
+}

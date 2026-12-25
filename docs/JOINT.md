@@ -9,6 +9,7 @@ on the computer that tests it.
 | `firmware/joint-can` | `joint_can.h`: the frames, for both ends of the bus. `joint_node.h`: the joint as a node, with its parameters and what it keeps in flash |
 | `firmware/motion` | `motion.h`: ways of joints within limits of speed, acceleration and jerk, several that arrive together |
 | `firmware/joint-group` | `joint_group.h`: the other end of the bus, up to eight joints as one arm |
+| `firmware/arm-weight` | `arm_weight.h`: the torque with which each joint bears what hangs on it, from masses and angles, for `feed` of the group |
 | `firmware/bus-loader` | `bus_loader.h`: new firmware for a board over its CAN bus, `bus_update.h`: the hub's half |
 | `motor/brushless` | motors for the harness of a device: the mjbots mj5208, with friction, cogging, saturation, heat and the thermistor beside it |
 | `gear/reducer` | gears between two shafts: a printed cycloidal gear 15:1 with the efficiency, stiffness and backlash that were measured on one |
@@ -163,12 +164,13 @@ next goals begin.
 | a joint does not answer for `missing` ticks | that one gets `0x000` + node until all start again, so that it reacts as to silence and does not jump if it comes back; the others come to rest within their limits and are held |
 | a joint has a fault or does not follow commands | the others come to rest and are held; its fault stands in `answer` |
 | a joint falls `give` further behind than it usually does | all stop for it, and go on when it follows again: whoever lets it go lets no wound-up spring go. After 0.1 s it counts as astray |
-| a joint is further than `astray` from where it should be | all come to rest; that one is held where it is and does not press on |
+| a joint is further than `astray` from where it should be, or `arrives` beside its goal 0.3 s after its time | all come to rest; that one and every other that is pushed away are held where they are and do not press on |
 | the computer says nothing for `patience_s` | all come to rest and are held |
 | `joint_group_drop()` | one frame, `0x000`, to all |
 
 After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`. Joints that are held stay held in
-between, for an arm that lets go falls; `joint_group_release()` lets go. It starts only if
+between, for an arm that lets go falls; `joint_group_release()` lets go. One that is pushed `give` further away than its load
+does stays where it is pushed. It starts only if
 every joint answers, is calibrated and referenced, and is within its range; `joint_group_start_some()` asks that only
 of the joints that it names, and leaves the others off. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.

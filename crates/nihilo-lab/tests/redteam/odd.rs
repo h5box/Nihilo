@@ -941,6 +941,29 @@ fn a_guard_in_the_way_back() {
     assert_eq!(verdict(&r, "supply power reversed"), Verdict::Recovered, "{}", tell(&bad(&r)));
 }
 
+/// Many a document has an upper limit for a supply and no lower one. That the device works again proves nothing then.
+#[test]
+fn turned_round_without_a_word() {
+    const DIODE: &str = "plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN";
+    // Beside the regulator of the lamp, whose package has a lower limit.
+    const BESIDE: (&str, &str) = (
+        "    ldo: Ap2112k33",
+        "    net V1V8 1.8V\n    more: UmwAms1117_18\n    more.VIN -- VIN\n    more.GROUND -- GND\n    more.VOUT -- V1V8\n    \
+         V1V8 -- c18: Cap(22uF) -- GND\n    ldo: Ap2112k33",
+    );
+    let other = [("use passive\n", "use passive\nuse power/ams1117-umw\n"), BESIDE];
+    let turned =
+        |changes: &[(&'static str, &'static str)]| lamp(Box::leak(changes.into())).attacked(&["supply power reversed"]).attacks.remove(0);
+    let untold = |a: &AttackResult| a.findings.iter().filter(|f| f.code == "R028" && f.subject == ["more.VIN"]).count();
+    let bare = turned(&[&other[..], &[(DIODE, "plug.P2 -- VIN")]].concat());
+    assert_eq!(untold(&bare), 1, "{}", tell(&[&bare]));
+    // Where the package has a limit it is harm, and not told twice.
+    let twice = bare.findings.iter().any(|f| f.code == "R028" && f.subject == ["ldo.VIN"]);
+    assert_eq!((bare.verdict, twice), (Verdict::Damaged, false), "{}", tell(&[&bare]));
+    let kept_away = turned(&other);
+    assert_eq!(untold(&kept_away), 0, "{}", tell(&[&kept_away]));
+}
+
 /// Why there are second blows at all: each of the two alone leaves this device unharmed.
 #[test]
 fn one_blow_does_not_show_it() {
@@ -1678,6 +1701,39 @@ fn a_piece_that_fails_away_from_the_charger() {
     assert!(good.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&good));
 }
 
+/// Nobody says that pieces differ, but resistors always do. 5 V over 1 kohm are 5 mA, and with one of 1 % too little 5.05 mA, more
+/// than the scenario promises in which the load is on. The usual one knows nothing of it.
+#[test]
+fn a_resistor_that_only_the_work_shows() {
+    let of = |high: &str| {
+        let work = format!(
+            "scenario works for 600ms {{\n    at 100ms set go.closed 1\n    expect current load ..{high} from 200ms\n}}\n\nscenario shine"
+        );
+        let changes = [
+            ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+            ("device Lamp {", "device Lamp {\n    net ON"),
+            ("    harness {", "    ON -- load: Res(1k) -- GND\n    harness {"),
+            ("power.N -- GND", "power.N -- GND\n        go: Contact\n        plug.P2 -- go.A\n        go.B -- ON"),
+            ("scenario shine", work.leak()),
+        ];
+        let r = lamp(Box::leak(Box::new(changes))).attacked(&["tolerance"]);
+        assert_eq!(r.judged_by.as_deref(), Some("shine"));
+        r
+    };
+    let r = of("5.03mA");
+    let bad = bad(&r);
+    assert!(!bad.is_empty(), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+    for a in bad {
+        assert_eq!((a.judged_by.as_deref(), &a.also_in[..]), (Some("works"), &["works".to_string()][..]), "{}", tell(&[a]));
+    }
+    let r = of("5.3mA");
+    assert!(
+        r.passed() && r.attacks.iter().filter(|a| a.also_in == ["works"]).count() == 4,
+        "{}",
+        tell(&r.attacks.iter().collect::<Vec<_>>())
+    );
+}
+
 /// If the disc is something that happens, the attack finds the toy at the charger. Then the scenario in which it runs has not been
 /// played, and that is told instead of a word about its promises.
 #[test]
@@ -1744,4 +1800,19 @@ fn a_bus_that_nobody_can_speak_on() {
     let (severity, subject, text) = look(HEATER, &["WAITS_FOR_THE_BUS"]).unwrap();
     assert_eq!((severity, subject.as_str()), (nihilo_ir::Severity::Warning, "mcu warm"), "{text}");
     assert!(text.contains("the firmware of mcu did nothing but wait, and warm went on with"), "{text}");
+}
+
+/// Playing whole devices through every scenario must not cost many times what all the rest does. What does not fit is named.
+#[test]
+fn stories_that_do_not_fit() {
+    const LONG: &[(&str, &str)] = &[(
+        "scenario shine",
+        "scenario first for 1s {\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario most for 50s {\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\n\
+         scenario last for 55s {\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine",
+    )];
+    let r = lamp(LONG).attacked(&["tolerance device 1"]);
+    let a = &r.attacks[0];
+    assert_eq!((r.judged_by.as_deref(), &a.also_in[..]), (Some("shine"), &["first".to_string(), "most".to_string()][..]), "{}", tell(&[a]));
+    let named = a.findings.iter().find(|f| f.code == "R026").unwrap_or_else(|| panic!("{}", tell(&[a])));
+    assert_eq!(named.data["scenarios"], serde_json::json!(["last"]));
 }

@@ -53,6 +53,8 @@ scenario warms for 4500ms {
     expect volts HOT 1.166V..1.186V from 1799ms to 1801ms
     expect volts SLOW 1.02V..1.08V from 1799ms to 1801ms
     expect volts HOT 1.304V..1.324V from 4400ms
+    // What the pin says as a voltage the model tells whoever asks for the part.
+    expect temperature always 130.4C..132.4C from 4400ms
 }
 
 // Half of the time at a thousand and at ten thousand switchings a second: half of the heat. While both bodies are on the supply

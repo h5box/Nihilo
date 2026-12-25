@@ -1,0 +1,100 @@
+// An RP2354A with its regulator and a USB socket on 60 mm x 50 mm; 28 of its pins go to headers in the order of
+// their numbers, which nobody would choose who may choose. Made for this test: the crystal is missing.
+use mcu/rp2350
+use led/indicator
+use passive
+use connector/header
+use power/usb-c-3v3
+
+// The RP2350 datasheet, 6.3.7 and 6.3.8, names AOTA-B201610S3R3-101-T by Abracon. Its resistance is an estimate.
+part Coil3u3 {
+    class inductor
+    brief "3.3 uH, 2.0 mm x 1.6 mm"
+    param henries inductance 3.3uH
+    param ohms resistance 200mohm
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model {
+        inductor coil A B henries henries dcr ohms
+    }
+    footprint "0806" {
+        pad 1 rect 0.8mm x 1.7mm at -0.75mm 0mm
+        pad 2 rect 0.8mm x 1.7mm at 0.75mm 0mm
+    }
+    body 2mm x 1.6mm x 1mm color "#404040"
+}
+
+device Pico {
+    net VBUS 5V
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    QUIET -- cq: Cap(4.7uF) -- GND
+    mcu.VREG_LX -- coil: Coil3u3 -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    V1V1 -- cv: Cap(4.7uF) -- GND
+    V3V3 -- ci: Cap(4.7uF) -- GND
+    mcu.XIN -- c1: Cap(22pF) -- GND
+    mcu.XOUT -- c2: Cap(22pF) -- GND
+    h0: Header4
+    h0.P1 -- mcu.GPIO0
+    h0.P2 -- mcu.GPIO1
+    h0.P3 -- mcu.GPIO2
+    h0.P4 -- mcu.GPIO3
+    h1: Header4
+    h1.P1 -- mcu.GPIO4
+    h1.P2 -- mcu.GPIO5
+    h1.P3 -- mcu.GPIO6
+    h1.P4 -- mcu.GPIO7
+    h2: Header4
+    h2.P1 -- mcu.GPIO8
+    h2.P2 -- mcu.GPIO9
+    h2.P3 -- mcu.GPIO10
+    h2.P4 -- mcu.GPIO11
+    h3: Header4
+    h3.P1 -- mcu.GPIO12
+    h3.P2 -- mcu.GPIO13
+    h3.P3 -- mcu.GPIO14
+    h3.P4 -- mcu.GPIO15
+    h4: Header4
+    h4.P1 -- mcu.GPIO16
+    h4.P2 -- mcu.GPIO17
+    h4.P3 -- mcu.GPIO18
+    h4.P4 -- mcu.GPIO19
+    h5: Header4
+    h5.P1 -- mcu.GPIO20
+    h5.P2 -- mcu.GPIO21
+    h5.P3 -- mcu.GPIO22
+    h5.P4 -- mcu.GPIO23
+    h6: Header4
+    h6.P1 -- mcu.GPIO24
+    h6.P2 -- mcu.GPIO25
+    h6.P3 -- mcu.GPIO26
+    h6.P4 -- mcu.GPIO27
+    mcu.GPIO28 -- r: Res(1k) -- d: Led(red) -- GND
+    mcu.RUN -- rr: Res(10k) -- V3V3
+    board { size 60mm x 50mm }
+}

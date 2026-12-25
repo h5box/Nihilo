@@ -3,6 +3,7 @@
  *
  * Figure 5 was drawn from a piece of a lower rank; its shape is taken for all ranks. Not in here: the current that
  * grows by a quarter from 1 to 9 V (figure 6), and the 1 pF from one side to the other. */
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -47,7 +48,7 @@ static double ratio(double milliamps) {
     if (milliamps <= 0)
         return 0;
     double share = LINE(RATIO, milliamps) / AT_5MA;
-    return milliamps < 1 ? share * pow(milliamps, 0.386) : share;
+    return milliamps < 1 ? share * nh_pow(milliamps, 0.386) : share;
 }
 
 static void guard(nh_part *p, coupler *s, double light) {
@@ -76,7 +77,7 @@ static void wake(nh_part *p, void *state) {
     double light = nh_amps(p, ELEMENT_LIGHT), air = nh_ambient(p);
     guard(p, s, light);
     double amps =
-        light * ratio(light * 1000) * nh_stimulus(p, STIM_RATIO) * LINE(WARMTH, air) + pow(10, LINE(DARK, air));
+        light * ratio(light * 1000) * nh_stimulus(p, STIM_RATIO) * LINE(WARMTH, air) + nh_pow(10, LINE(DARK, air));
     if (fabs(amps - s->amps) > 1e-3 * s->amps) {
         s->amps = amps;
         nh_tune(p, ELEM_DETECTOR_AMPS, amps);

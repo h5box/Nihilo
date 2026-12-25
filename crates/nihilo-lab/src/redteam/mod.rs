@@ -153,7 +153,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
         let whole = makes_devices(&o.only);
-        if crew.facts.pieces().any(|k| whole || turns(&o.only, k)) {
+        if whole || crew.facts.pieces().any(|k| turns(&o.only, k)) {
             w.say("building the device as it is written");
             let (sc, image) = (&crew.scenario, build_with(p, d, &firmware)?);
             crew.main.plain = Some(Bench::new(d.clone(), image, sc.nodes, sc.chain.filter(|_| sc.nodes > 1), cancel));
@@ -432,6 +432,7 @@ impl<'a> Crew<'a> {
             plugged: Vec::new(),
             unseen: Vec::new(),
             lookers: Vec::new(),
+            played: Vec::new(),
             untried: Vec::new(),
             seed,
         };
@@ -489,6 +490,10 @@ impl<'a> Crew<'a> {
             };
             unseen.extend(found.unseen(&mine));
             (self.facts.lookers, self.facts.untried) = (found.names, found.untried);
+        }
+        if whole {
+            let others = self.facts.attacks().iter().map(|a| a.length).sum();
+            (self.facts.played, self.facts.untried) = whole::played(&self.main, &self.facts.lookers, others);
         }
         self.facts.unseen = unseen;
         let new = |more: &[&Scenario], sc: &Scenario| more.iter().all(|m| m.name != sc.name);
@@ -634,10 +639,12 @@ impl<'a> Crew<'a> {
             }
         }
         let mut judged_by = a.measure.clone();
+        let mut also_in = Vec::new();
         for name in &a.also {
             let Some((b, sc, moves)) = self.in_another(a, name) else { continue };
             let Some((proof, seen, harms)) = out.unless(self.facts.d, &b, main.whole(sc, &moves))? else { continue };
             out.seconds += seen.simulated;
+            also_in.push(sc.name.clone());
             let verdict = if harms.is_empty() { seen.verdict } else { Some(Verdict::Damaged) };
             if out.verdict <= Some(a.tolerated()) && verdict > Some(a.tolerated()) {
                 judged_by.clone_from(&b.measure);
@@ -663,7 +670,7 @@ impl<'a> Crew<'a> {
             Vec::new()
         };
         let seconds = out.seconds;
-        let mut result = AttackResult { judged_by, ..out.result(a, waves) };
+        let mut result = AttackResult { judged_by, also_in, ..out.result(a, waves) };
         // Nobody has looked, which is not green and no fault of the device. What failed for another reason still has failed.
         if a.unwatched && result.verdict <= a.tolerated() {
             (result.verdict, result.tolerated) = (Verdict::Unknown, Verdict::Unknown);
@@ -675,7 +682,7 @@ impl<'a> Crew<'a> {
     fn harm(&self, a: &Attack, main: &Stand, late: f64, out: &mut Judgement) -> Result<(), Diag> {
         if let Some((loads, simulated)) = out.unless(self.facts.d, a, main.damage(a, late))? {
             out.seconds += simulated;
-            let (unknown, loads): (Vec<_>, Vec<_>) = loads.into_iter().partition(|o| o.load.what == harm::SPARK_ACROSS);
+            let (unknown, loads): (Vec<_>, Vec<_>) = loads.into_iter().partition(|o| harm::is_unknown(&o.load));
             out.findings.extend(unknown.iter().map(|o| explain::nobody_knows(&self.facts, &o.load)));
             if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
                 out.verdict = Some(Verdict::Damaged);
@@ -832,6 +839,7 @@ impl Judgement {
             verdict: self.verdict.unwrap_or(Verdict::Unknown),
             tolerated: a.tolerated(),
             judged_by: a.measure.clone(),
+            also_in: Vec::new(),
             findings: self.findings,
             at: self.at,
             reproduce: format!("nihilo redteam '{}'{seed}", a.name),

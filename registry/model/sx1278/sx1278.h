@@ -31,6 +31,7 @@
 
 #include "model/lora/lora.h"
 #include "model/spi/spi.h"
+#include "nh_math.h"
 
 enum { SI_SLEEP, SI_STANDBY, SI_FSTX, SI_TX, SI_FSRX, SI_RX, SI_RX_ONCE, SI_CAD };
 enum {
@@ -368,7 +369,7 @@ static double si_least(const si_chip *c) {
                                         {118, 122, 125, 128, 131, 133, 134},
                                         {112, 118, 121, 124, 127, 129, 130}};
     int bw = si_width(c), sf = si_row(c);
-    return bw < 6 ? -LEAST[0][sf] + 10 * log10(si_bandwidth(c) / 62.5e3) : -LEAST[bw - 6][sf];
+    return bw < 6 ? -LEAST[0][sf] + 10 * nh_log10(si_bandwidth(c) / 62.5e3) : -LEAST[bw - 6][sf];
 }
 static bool si_would_hear(const si_chip *c) {
     return c->busy == NH_NEVER && !si_missing(c);

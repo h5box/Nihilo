@@ -582,6 +582,7 @@ impl<'a> Stand<'a> {
         let d = &self.bench.d;
         let near = harm::nearly(d, n, seconds, a.length, a.hottest);
         seen.close |= harm::may_be_news(&near, self.own_loads()?, &self.fast.loads);
+        seen.close |= !a.is_spark() && !harm::backwards(d, n).is_empty();
         for l in n.log.iter().filter(|l| l.fault) {
             if d.part_by_path(&l.part).is_some_and(|p| d.def(p).is_virtual()) {
                 let text = format!("{} says: {}", l.part, l.text);
@@ -709,6 +710,7 @@ impl<'a> Stand<'a> {
                 let loads = harm::loaded(d, &n, seconds, a.hottest);
                 hung.extend(loads.iter().filter_map(|o| Some((o.clone(), harm::hung(d, &n, o.part)?))));
                 found.extend(loads);
+                found.extend(harm::backwards(d, &n));
             }
             run.s.reset_stats()?;
             at = next;

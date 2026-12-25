@@ -7,6 +7,7 @@
  * change nothing, for the knob is what a right setting gives; the self-calibration and the
  * recalibration, which is told; and the memory: what is stored is gone with the supply. */
 #include "model/sensirion/sensirion.h"
+#include "nh_math.h"
 
 #include <math.h>
 
@@ -57,7 +58,7 @@ static double air(nh_part *p) {
 }
 static void follow(nh_part *p, chip *c) {
     double seconds = (double)(nh_now(p) - c->at) / NH_S;
-    c->ppm += (air(p) - c->ppm) * (1 - exp(-seconds / TIME_CONSTANT));
+    c->ppm += (air(p) - c->ppm) * (1 - nh_exp(-seconds / TIME_CONSTANT));
     c->at = nh_now(p);
 }
 

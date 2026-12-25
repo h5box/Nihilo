@@ -55,12 +55,12 @@ A crate uses no others. The packages below `registry/` ([PARTS.md](PARTS.md)) ar
 ## Same input, same bytes
 
 Every stage gives the same bytes for the same input, with any number of threads. Only the field `host_seconds` of a
-report may differ, and the time that `fab --draft` expects the whole `fab` to take. On another system the last digits of
-`sim` may differ too: the models of some parts still take `sin()`, `exp()` and the like from there. What this asks of you:
+report may differ, and the time that `fab --draft` expects the whole `fab` to take. What this asks of you:
 
 - Take functions such as sine and logarithm from `nihilo_ir::math::Exact`, whose methods end in an underscore (`sin_`,
   `exp_`). Those of `f64` come from the C library of the system and differ in the last digit; `clippy.toml` forbids
-  them, `tools/exact_math.py` replaces them. In C take `rt/nh_math.h`.
+  them, `tools/exact_math.py` replaces them. In C take `rt/nh_math.h`, in the
+  models of parts as well; `tests/same_everywhere.rs` looks for others.
 - Generated C is compiled with `-O2 -ffp-contract=off -fno-strict-aliasing`, firmware with `-Werror=date-time`.
 - Seeds are arguments. No result may hang on the order of a hash map, on the clock or on which thread was first.
   `Watch::each` runs jobs side by side and gives their results in the order of the jobs.
@@ -600,7 +600,8 @@ disturbed, power fails at bad moments of the start.
 its `Fast` run came within 1 % of a voltage, 5 % of a current or 0.6 mA through a protection.
 
 - A strike counts for 10 us, by current and charge as R002 says; for a part with `esd_contact_volts` that number alone.
-  A gate and the wires of a transceiver have no protection in the model: nobody judges what a strike does there.
+  A gate and the wires of a transceiver have no protection in the model: there the volts count, against `gate` and `absolute`, unless the
+  strike is one that `esd_bus_volts` covers.
 - Everything else counts, after a strike from 1 ms on: clamp current (5 mA where the datasheet is silent), `absolute`,
   `max_amps`, `ratings`. Averages are taken second by second.
 
@@ -610,7 +611,11 @@ anew (`wrap.rs`), a temperature below zero (`cold.rs`, R029), a second blow (`tw
 
 Pieces that differ (`differs`) are no event but another device (`whole.rs`). It plays the scenarios from power-up, with
 each piece at either end of its range and with all at one end. It has to keep what the usual device keeps, what
-overloads it alone is damage, and every scenario that finds a difference judges it (`Attack::also`). All other attacks
+overloads it alone is damage, and every scenario that finds a difference judges it (`Attack::also`). A piece
+that a shorter scenario shows is not tried again in a longer one that shows something already. Two corners of the tolerances and two
+random devices are played through all scenarios that are not long, whether anything `differs` or not, the shorter ones first and at most
+until that takes as many simulated seconds as the other attacks (`whole::played`): simulated and not measured, so that every machine finds
+the same. All other attacks
 find the device at work: a scenario that it cannot play then as from power-up is no witness (R027).
 
 ### Attacks on machines

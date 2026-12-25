@@ -31,7 +31,9 @@ static char SAID[4000];
 static double BUSY_US; /* what the wire of the servos had to carry in the last tick */
 static double BUSIEST_US;
 static double FASTEST[HUB_JOINTS];
-static float PACE; /* after power-up */
+static float PACE;        /* after power-up */
+static bool WHOLE;        /* the joints carry the arm */
+static double BEARS[CAN]; /* what of `load_torque` is its weight, Nm */
 
 static double at(int i) {
     return 180 / M_PI * (i < CAN ? bench_position(&B[i]) - ZERO[i] : S[i - CAN].m.angle);
@@ -67,10 +69,34 @@ void board_servos(const uint8_t *bytes, size_t n) {
     BUSY_US += last;
 }
 
+/* What the arm of examples/arm6 weighs, in the plane in which it bends, with its masses once more by hand: here for the
+ * sum of the lever arms, in the hub from link to link. One that lets go is caught by somebody. */
+static void weigh(void) {
+    const double q2 = at(1) * M_PI / 180, q3 = q2 + at(2) * M_PI / 180, q4 = q3 + S[0].m.angle, c5 = cos(S[1].m.angle);
+    const double wrist = (0.074 * 0.0416 + (0.072 + 0.020) * 0.0595 + (0.072 * 0.0356 + 0.020 * 0.0702) * c5 -
+                          0.072 * 0.0123 * sin(S[1].m.angle)) *
+                             sin(q4) +
+                         0.074 * 0.0003 * cos(q4);
+    const double elbow = (0.213 * 0.0417 + 0.166 * 0.120) * sin(q3) + wrist;
+    const double shoulder = (1.844 * 0.1122 + 0.040 * 0.120 + 0.379 * 0.120) * sin(q2) + elbow;
+    const double all[CAN] = {0, 9.80665 * shoulder, 9.80665 * elbow};
+    for (int i = 0; i < CAN; i++) {
+        const double now = WHOLE && J[i].state == JOINT_RUNNING ? all[i] : 0;
+        B[i].load_torque += now - BEARS[i];
+        BEARS[i] = now;
+    }
+}
+
+/* What somebody feels who is in its way, Nm: the arm bears its own weight. */
+static double presses(int i) {
+    return fabs(B[i].torque * B[i].ratio + BEARS[i]);
+}
+
 static void run(double seconds) {
     joint_can_frame out;
     for (long n = lround(seconds * HUB_HERTZ); n > 0; n--) {
         BUSY_US = 0;
+        weigh();
         /* The monitor lets go when it is told to, before the switch closes again. */
         TRIPPED = TRIPPED && !(H.rail.state != RAIL_SHORTED && !SWITCH);
         const bool now = hub_tick(&H, &(rail_sight){CLOSED, !UNREAD, TRIPPED, 24000, BEHIND_MV});
@@ -124,6 +150,7 @@ static void told(const char *what) {
 }
 
 static void power_joint(int i) {
+    BEARS[i] = 0;
     bench_init(&B[i], false);
     B[i].dice = (uint64_t)i * 77 + 1;
     B[i].encoder_bent = 0;
@@ -140,6 +167,7 @@ static void stand_up(void) {
     SHORT = DEAD_SHORT = UNREAD = SWITCH = TRIPPED = false;
     BEHIND_MV = 0;
     BUSIEST_US = 0;
+    WHOLE = true;
     hub_init(&H);
     PACE = H.group.pace;
     H.servos_mv = 11800;
@@ -333,7 +361,7 @@ static void weight(void) {
             stand_up();
             hears("off", "ok\n");
             run(0.1);
-            B[1].load_torque = sign * 4.5;
+            B[1].load_torque = BEARS[1] + sign * 4.5;
             B[1].load_inertia = 0.11;
             hears("start", "ok\n");
             run(k ? 0.5 : 0.004);
@@ -351,6 +379,7 @@ static void weight(void) {
 /* As the first of all, by the line of the page: nothing but that and the hub's questions reaches the joint. */
 static void calibrates(void) {
     stand_up();
+    WHOLE = false;
     hears("off", "ok\n");
     run(0.1);
     say("do 2 2 0");
@@ -395,7 +424,7 @@ static void early(void) {
 /* `clear` is what a frightened person writes. The arm does not fall by it. */
 static void clear_holds(void) {
     on_the_way();
-    B[1].load_torque = 3;
+    B[1].load_torque = BEARS[1] + 3;
     B[2].blocked = true;
     run(0.5);
     told("stopped: joint 3 is held by something\n");
@@ -532,8 +561,217 @@ static void slowly(void) {
     hears("go 0 0 0 0 81 0", "no: joint 5 goes from -80.0 to 80.0\n");
 }
 
+/* Somebody stands across two joints: when the arm has stopped, neither goes on pressing. */
+static void two_in_the_way(void) {
+    on_the_way();
+    B[2].blocked = true;
+    run(0.01);
+    B[1].blocked = true;
+    run(0.6);
+    told("stopped: joint 3 is held by something\n");
+    for (int i = 1; i < CAN; i++)
+        BETWEEN("what it still pushes, Nm", presses(i), 0, 1);
+    /* Held, but not against somebody who pushes it away. */
+    B[1].blocked = B[2].blocked = false;
+    run(0.3);
+    const double before = at(1);
+    double most = 0;
+    B[1].load_torque = BEARS[1] + 6;
+    for (int k = 0; k < 100 && fabs(at(1) - before) < 10; k++) {
+        run(0.01);
+        most = fmax(most, FASTEST[1]);
+    }
+    BETWEEN("pushed away, degrees", fabs(at(1) - before), 10, 20);
+    B[1].load_torque = BEARS[1];
+    run(0.3);
+    const double stays = at(1);
+    run(0.5);
+    BETWEEN("stays there, degrees", at(1) - stays, -0.3, 0.3);
+}
+
+/* Runs for `seconds`, and adds up by how much the joint and what it is told have moved, in degrees. */
+static void walks(int i, double seconds, double *joint, double *told_to) {
+    double was = at(i), goal = 180 / M_PI * (double)H.group.now[i].position;
+    *joint = *told_to = 0;
+    for (int k = 0; k < (int)lround(seconds / 0.002); k++) {
+        run(0.002);
+        *joint += fabs(at(i) - was);
+        *told_to += fabs(180 / M_PI * (double)H.group.now[i].position - goal);
+        was = at(i);
+        goal = 180 / M_PI * (double)H.group.now[i].position;
+    }
+}
+
+/* It stops with a load on it, and that changes: the spring gives back what it holds, and nothing runs away. */
+static void load_changes(void) {
+    static const double NEXT[] = {0, 3, -3, 7};
+    for (int k = 0; k < 4; k++) {
+        on_the_way();
+        B[1].load_torque = BEARS[1] + 6;
+        run(1.4);
+        told("stopped: joint 2 is held by something\n");
+        const double before = at(1);
+        double joint, told_to;
+        B[1].load_torque = BEARS[1] + NEXT[k];
+        walks(1, 1, &joint, &told_to);
+        BETWEEN("the joint moves, degrees", fabs(at(1) - before), 0, 8);
+        BETWEEN("told to move no further than pushed, degrees", told_to, 0, joint);
+        const double stays = at(1);
+        run(1);
+        BETWEEN("stays there, degrees", at(1) - stays, -0.1, 0.1);
+        B[1].load_torque = BEARS[1];
+    }
+}
+
+/* Pushed by 20 degrees and let go: there it stays. */
+static void pushed_and_let_go(void) {
+    on_the_way();
+    say("watch 50");
+    run(1);
+    told("stopped: no line for too long\n");
+    const double before = at(1);
+    double joint, told_to, all = 0, all_told = 0;
+    B[1].load_torque = BEARS[1] + 6;
+    for (int k = 0; k < 2000 && fabs(at(1) - before) < 20; k++) {
+        walks(1, 0.002, &joint, &told_to);
+        all += joint;
+        all_told += told_to;
+    }
+    BETWEEN("pushed away, degrees", fabs(at(1) - before), 20, 25);
+    BETWEEN("told to move no further than pushed, degrees", all_told, 0, all);
+    B[1].load_torque = BEARS[1];
+    run(0.5);
+    BETWEEN("stays about there, degrees", fabs(at(1) - before), 15, 25);
+    const double stays = at(1);
+    run(1);
+    BETWEEN("and stands, degrees", at(1) - stays, -0.1, 0.1);
+}
+
+/* Somebody shoves the arm off while it stops, harder than it can hold: the shove is no weight, and nobody gets it back.
+ */
+static void shoved_at_the_stop(void) {
+    on_the_way();
+    B[1].load_inertia = 0.5;
+    int left = 175;
+    for (int k = 0; k < 675 && left; k++) {
+        B[1].load_torque = 9; /* with what the arm itself weighs */
+        run(0.002);
+        left -= H.group.state == JOINT_GROUP_STOPPED;
+    }
+    const double before = at(1);
+    B[1].load_torque = BEARS[1];
+    double most = 0;
+    for (int k = 0; k < 1000; k++) {
+        run(0.002);
+        most = fmax(most, fabs(at(1) - before));
+    }
+    BETWEEN("comes back, degrees", most, 0, 15);
+    IS("no fault of the joint", J[1].fault, JOINT_FINE);
+    const double stays = at(1);
+    run(0.5);
+    BETWEEN("and stands, degrees", at(1) - stays, -0.1, 0.1);
+    B[1].load_inertia = 0;
+}
+
+/* What it carries all the time is not in its way. */
+static void carries(void) {
+    stand_up();
+    for (int k = 0; k < 6; k++) { /* and up to 1 Nm of the arm itself */
+        B[1].load_torque -= 1;
+        run(0.3);
+    }
+    run(1);
+    IS("holds it", H.group.state, JOINT_GROUP_ON);
+    hears("go 0 -10 35 0 0 0", "ok\n");
+    run(3);
+    told("there\n");
+    say("off");
+    run(0.1);
+    SAID[0] = 0;
+    B[1].load_torque = BEARS[1];
+}
+
+/* What the arm needed to get going is not what it weighs: whoever is in the way right after the start does not have to
+ * bear it either. */
+static void in_the_way_at_the_start(void) {
+    stand_up();
+    B[1].load_inertia = 0.25;
+    hears("go 20 25 -30 20 15 30", "ok\n");
+    run(0.16);
+    B[2].blocked = true;
+    run(0.01);
+    B[1].blocked = true;
+    run(0.6);
+    told("stopped: joint 2 is held by something\n");
+    for (int i = 1; i < CAN; i++)
+        BETWEEN("what it still pushes, Nm", presses(i), 0, 1);
+    B[1].load_inertia = 0;
+}
+
+/* Something is in the way of the elbow, and none in that of the shoulder, which has the whole arm to carry: it lets
+ * nobody be pressed, and does not sink meanwhile. */
+static void does_not_sink(void) {
+    stand_up();
+    hears("go 0 0 0 0 0 0", "ok\n");
+    run(2);
+    B[1].load_inertia = 0.12;
+    hears("go 20 25 -30 20 15 30", "ok\n");
+    run(0.2);
+    B[2].blocked = true;
+    for (int k = 0; k < 500 && H.group.state != JOINT_GROUP_STOPPED; k++)
+        run(0.002);
+    told("stopped: joint 3 is held by something\n");
+    run(0.23);
+    BETWEEN("carries, Nm", fabs(BEARS[1]), 0.5, 3);
+    const double stands = at(1);
+    double most = 0;
+    for (int k = 0; k < 100; k++) {
+        const double was = at(1);
+        run(0.01);
+        most = fmax(most, fabs(at(1) - was) / 0.01);
+    }
+    BETWEEN("moves, degrees/s", most, 0, 1);
+    BETWEEN("sinks, degrees", at(1) - stands, -0.2, 0.2);
+    B[1].load_inertia = 0;
+}
+
+/* Stretched out level it is where it was sent. */
+static void stands_right(void) {
+    stand_up();
+    hears("go 0 90 0 0 0 0", "ok\n");
+    run(3);
+    told("there\n");
+    BETWEEN("carries, Nm", fabs(BEARS[1]), 2.9, 3.2);
+    BETWEEN("the shoulder, degrees", at(1) - 90, -0.3, 0.3);
+}
+
+/* 3 Nm more than the arm weighs, as of something in its hand: it does not creep down once it has stopped. */
+static void stopped_under_weight(void) {
+    on_the_way();
+    B[1].load_torque = BEARS[1] - 3;
+    run(0.5);
+    say("watch 50");
+    run(0.3);
+    told("stopped: no line for too long\n");
+    const double before = at(1);
+    run(5);
+    BETWEEN("held, degrees", at(1) - before, -0.3, 0.3);
+}
+
+/* A finger between the wrist and the hand. */
+static void finger_at_a_servo(void) {
+    stand_up();
+    hears("go 0 -20 35 -2 0 11", "ok\n");
+    LOAD[0].low = LOAD[0].high = S[0].m.angle;
+    run(3);
+    told("stopped: joint 4 is held by something\n");
+    IS("does not say there", strstr(SAID, "there") == NULL, true);
+    BETWEEN("where it is told to go, steps", sts_word(&S[0], STS_GOAL) - sts_word(&S[0], STS_POSITION), -6, 6);
+}
+
 static void one_alone(void) {
     stand_up();
+    WHOLE = false; /* on a bench */
     hears("off", "ok\n");
     for (int i = 1; i < HUB_JOINTS; i++)
         CUT[i] = true;
@@ -702,7 +940,20 @@ static void lines(void) {
     }
 }
 
+/* `weigh` and six angles in rad: what the hub gives the first three joints ahead, for whoever knows better. */
+static int says_what_it_weighs(char **words) {
+    float angle[HUB_JOINTS], torque[HUB_JOINTS];
+    for (int i = 0; i < HUB_JOINTS; i++)
+        angle[i] = strtof(words[i], NULL);
+    arm_weight(HUB_LINKS, HUB_JOINTS, angle, torque);
+    for (int i = 0; i < HUB_JOINTS; i++)
+        printf("%.5f\n", (double)torque[i]);
+    return 0;
+}
+
 int main(int n, char **words) {
+    if (n == 2 + HUB_JOINTS)
+        return says_what_it_weighs(words + 2);
     static const struct {
         const char *name;
         void (*run)(void);
@@ -723,6 +974,16 @@ int main(int n, char **words) {
         {"weight", weight},
         {"calibrates", calibrates},
         {"early", early},
+        {"two-in-the-way", two_in_the_way},
+        {"load-changes", load_changes},
+        {"let-go-of", pushed_and_let_go},
+        {"shoved", shoved_at_the_stop},
+        {"carries", carries},
+        {"at-the-start", in_the_way_at_the_start},
+        {"does-not-sink", does_not_sink},
+        {"stands-right", stands_right},
+        {"stopped-under-weight", stopped_under_weight},
+        {"finger", finger_at_a_servo},
         {"number-servos", number_servos},
         {"slowly", slowly},
         {"clear-holds", clear_holds},

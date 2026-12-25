@@ -6,6 +6,7 @@
  * Left out: noise, the drift of the first hour, and that humidity changes the signal; what
  * firmware sends to compensate that is taken and changes nothing. */
 #include "model/sensirion/sensirion.h"
+#include "nh_math.h"
 
 #include <math.h>
 
@@ -28,13 +29,13 @@ typedef struct chip {
 } chip;
 
 static double octaves(nh_part *p) {
-    return log2(sensirion_knob(p, STIM_VOC, 0.05, 1000) / 0.5);
+    return nh_log2(sensirion_knob(p, STIM_VOC, 0.05, 1000) / 0.5);
 }
 
 /* What it has felt until now follows the air. */
 static void follow(nh_part *p, chip *c) {
     double seconds = (double)(nh_now(p) - c->at) / NH_S;
-    c->octaves += (octaves(p) - c->octaves) * (1 - exp(-seconds / TIME_CONSTANT));
+    c->octaves += (octaves(p) - c->octaves) * (1 - nh_exp(-seconds / TIME_CONSTANT));
     c->at = nh_now(p);
 }
 

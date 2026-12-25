@@ -44,6 +44,7 @@ fn limits(def: &PartDef) -> Vec<Limit> {
         ("ambient", r.ambient_c, Unit::Celsius),
         ("esd-hbm", r.esd_hbm_volts.map(up_to), Unit::Volt),
         ("esd-contact", r.esd_contact_volts.map(up_to), Unit::Volt),
+        ("esd-bus", r.esd_bus_volts.map(up_to), Unit::Volt),
         ("standoff", r.standoff_volts.map(up_to), Unit::Volt),
         ("gate", r.gate_volts.map(up_to), Unit::Volt),
     ];
@@ -53,7 +54,7 @@ fn limits(def: &PartDef) -> Vec<Limit> {
 
 const PIN_WORDS: &[&str] = &["absolute", "over-supply", "operating", "max"];
 const PART_WORDS: &[&str] =
-    &["amps", "peak-amps", "volts", "watts", "theta-ja", "junction", "ambient", "esd-hbm", "esd-contact", "standoff", "gate"];
+    &["amps", "peak-amps", "volts", "watts", "theta-ja", "junction", "ambient", "esd-hbm", "esd-contact", "esd-bus", "standoff", "gate"];
 
 fn same(a: f64, b: f64) -> bool {
     // Without the first question every number would be as large as infinity.

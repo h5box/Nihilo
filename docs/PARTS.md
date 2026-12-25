@@ -341,7 +341,7 @@ Lp590733,watts,,,,-
 A limit ten times too large passes every test of a device that is right. So the numbers are read
 twice, too, and compared. `what` is the word of the package. Of a pin: `absolute`, `over-supply`,
 `operating`, `max`. Of the whole part, with `pin` left empty: `amps peak-amps volts watts theta-ja
-junction ambient esd-hbm esd-contact standoff gate`. An end that is empty has no limit; one with `-`
+junction ambient esd-hbm esd-contact esd-bus standoff gate`. An end that is empty has no limit; one with `-`
 is an end that the document does not state although the package does. A line may name several
 pins, `PA0 PA1`, or all that begin alike, `PA*`.
 

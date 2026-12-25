@@ -9,6 +9,7 @@
 #ifndef LORA_H
 #define LORA_H
 
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -59,11 +60,11 @@ static inline nh_time lora_ends(const lora_frame *f) {
 /* What still can be heard, dBm. Table 3-8: -124 at SF7 and -137 at SF12 with 125 kHz, and 10 dB less for ten
  * times the bandwidth. */
 static inline double lora_limit(int sf, double bandwidth) {
-    return -124 - (sf - 7) * 13 / 5.0 + 10 * log10(bandwidth / 125e3);
+    return -124 - (sf - 7) * 13 / 5.0 + 10 * nh_log10(bandwidth / 125e3);
 }
 /* kTB at 25 C and 6 dB of the receiver, which is an estimate. */
 static inline double lora_noise(double bandwidth) {
-    return -174 + 10 * log10(bandwidth) + 6;
+    return -174 + 10 * nh_log10(bandwidth) + 6;
 }
 static inline double lora_rssi(const lora_frame *f, double loss) {
     return f->outside ? f->dbm : f->dbm - loss;

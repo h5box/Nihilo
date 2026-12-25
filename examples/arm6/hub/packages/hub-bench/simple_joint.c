@@ -114,8 +114,9 @@ static void wake(nh_part *p, void *state) {
         j->torque = j->c.kp * (j->c.position - j->position) + j->c.kd * (j->c.speed - j->speed) + j->c.torque;
         j->torque = fmin(fmax(j->torque, -j->c.limit), j->c.limit);
     }
+    const double falls = j->state == RUNNING ? nh_param(p, PARAM_WEIGHT) * sin(j->position) : 0;
     /* A little friction, so that it stops when it is let go. */
-    j->speed = (j->speed + j->torque / INERTIA * dt) / (1 + 2 / INERTIA * dt * (j->state != RUNNING));
+    j->speed = (j->speed + (j->torque + falls) / INERTIA * dt) / (1 + 2 / INERTIA * dt * (j->state != RUNNING));
     if (nh_stimulus(p, STIM_HELD) >= 0.5)
         j->speed = 0;
     j->position += j->speed * dt;
