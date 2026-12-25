@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Feeds 2.7 V to 23 V at up to 5 A only while a program keeps toggling a pin; breaks at a short"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Feeds 2.7 V to 23 V at up to 5 A only while a program keeps toggling a pin; breaks at a short"
 use diode/series-pair
 use passive
 use power/tps259474

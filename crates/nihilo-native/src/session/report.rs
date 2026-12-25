@@ -289,8 +289,9 @@ fn firmware(r: &mut Reader, mean: impl Fn(f64) -> f64, seconds: impl Fn(u64) -> 
         *at = if i < bites as usize { seconds(t) } else { 0.0 };
     }
     let (flash_bytes, flash_total) = (r.u32()?, r.u32()?);
-    let (ram_base, ram_total, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
-    let stack_bytes = if lowest == u32::MAX { 0 } else { (ram_base.wrapping_add(ram_total)).wrapping_sub(lowest) };
+    let (ram_base, stack_top, stack_limit) = (r.u32()?, r.u32()?, r.u32()?);
+    let ram_total = stack_top.wrapping_sub(ram_base);
+    let stack_bytes = if lowest == u32::MAX { 0 } else { stack_top.saturating_sub(lowest) };
     let ram_bytes = stack_limit.wrapping_sub(ram_base).wrapping_add(stack_bytes);
     Some(FirmwareUse { chip, busy, instructions, flash_bytes, flash_total, ram_bytes, ram_total, stack_bytes, watched, bites, bitten })
 }

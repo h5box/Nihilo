@@ -307,6 +307,18 @@ bool nh_passed_on(nh_part *p, int port);
  * words and `flags` its mode; it says a fault if the controller uses another. */
 void nh_listen(nh_part *p, int port, const nh_msg *as);
 
+/* For spi() of a target. When the word that has just come was on the wire, and how long a bit of it was; when cs has
+ * just gone low both times are now and bit_ps is 0. A controller may send several words of the target in one of its
+ * own, so that they come at the same moment: these times tell them apart. */
+typedef struct nh_when {
+    nh_time from, until;
+    uint32_t bit_ps;
+} nh_when;
+nh_when nh_when_of(nh_part *p, int port);
+/* What this call of spi() returns is not there before `when`: each bit of the next word that begins earlier reads as it
+ * is in `before`. The model says the fault itself, when that word has come and nh_when_of() shows it too early. */
+void nh_answer_from(nh_part *p, int port, nh_time when, uint32_t before);
+
 /* For what joins two wires: a transceiver, a buffer, an isolator. As long as this is on, what
  * comes in at port `from` goes out at port `to`, `delay` later and without waiting for its end;
  * nothing is heard of it here. An rs485 port drives its wires, and so hinders others, as long as

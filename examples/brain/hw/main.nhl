@@ -21,6 +21,8 @@ use fuse/0451
 use power/tps26600
 use inductor/fxl0630
 use power/lmr16030
+use power/ref30xx
+use logic/gate
 use connector/amass
 use imu/lsm6dsv16x
 use led/indicator
@@ -28,6 +30,7 @@ use switch/ts1187a
 use transistor/ao3400a
 use transistor/mosfet
 use world/bench-load
+use world/bench-touch
 use rail
 use module-pulls
 use world/can-node
@@ -204,9 +207,17 @@ device Brain {
     // One clock for both controllers. A crystal at each of them would have no reserve to start with.
     osc: Oscillator40MHz
     net CLK
-    osc.VDD -- V3V3
+    // It bears 3.3 V and no more, and those of the module may be 3.465 V. From 3.135 V on the reference still has what
+    // it needs, and it never comes before the controllers have power.
+    net VCLK 3V
+    calm: Ref3030
+    calm.IN -- V3V3
+    V3V3 -- ccalm: Cap(100nF) { near calm.IN within 4mm } -- GND
+    calm.OUT -- VCLK
+    calm.GND -- GND
+    osc.VDD -- VCLK
     osc.GND -- GND
-    osc.OE -- V3V3
+    osc.OE -- VCLK
     osc.OUT -- CLK
 
     // SPI0, so that the two do not wait for each other.
@@ -254,18 +265,34 @@ device Brain {
     V3V3 -- keep: B5819w -- rloop: Res(470) -- LOOP -- halt.P1
     halt.P2 -- STOP
     STOP -- rstop: Res(10k) -- GND
+    // One for each wire: a clamp that breaks between its two lines would bridge the button.
+    dloop: BusClamp("PESD2CAN")
+    dloop.L1 -- LOOP
+    dloop.L2 -- LOOP
+    dloop.COM -- GND
     dstop: BusClamp("PESD2CAN")
-    dstop.L1 -- LOOP
+    dstop.L1 -- STOP
     dstop.L2 -- STOP
     dstop.COM -- GND
     // What the clamps let stand stays before these transistors: the source comes no higher than a threshold below
-    // the gate. So the resistor behind it can be small beside the pulls inside the module.
+    // the gate.
     net FENCE
-    V5 -- rfence: Res(10k) -- FENCE
+    // Large beside `rstop`: a gate that breaks through to its channel must not feed the line.
+    V5 -- rfence: Res(100k) -- FENCE
     qstop: Bss138
     qstop.G -- FENCE
     qstop.D -- STOP
-    qstop.S -- rsense: Res(4.7k) -- low.GPIO23
+    // The module hears it through a buffer. A pin that is an output by mistake would hold the line up through a resistor,
+    // and with it every joint against the button.
+    ears: SchmittBuffer
+    ears.VCC -- V3V3
+    ears.GND -- GND
+    V3V3 -- cears: Cap(100nF) { near ears.VCC within 4mm } -- GND
+    // 39k: with a broken input at 3.465 V there are 0.71 V on the line, a zero for the Schmitt inputs of the joints. The 5 uA
+    // that a sound one may leak cost 0.2 V.
+    qstop.S -- rears: Res(39k) -- ears.A
+    ears.A -- rquiet: Res(1M) -- GND
+    ears.Y -- rsense: Res(1k) -- low.GPIO23
     // The module can stop them too, and cannot keep them from being stopped.
     pull: Ao3400a
     pull.D -- STOP
@@ -341,7 +368,10 @@ device Brain {
         place rtx near qtx.S within 5mm
         place rrx near qrx.S within 5mm
         place qstop near halt.P2 within 25mm
-        place rsense near qstop.S within 5mm
+        place ears near qstop.S within 8mm
+        place rears near ears.A within 5mm
+        place rquiet near ears.A within 6mm
+        place rsense near ears.Y within 8mm
         place pull near halt.P2 within 25mm
         // The supply has the corner for itself, away from the sensor.
         place input edge left at 14mm
@@ -361,11 +391,18 @@ device Brain {
         text "24V FUSE 5A" at 12.5mm 6mm
         text "STOP: HUB OR BRAIN, NOT BOTH" at 80mm 35mm
         // Clamps stand where a spark comes in.
-        place dstop near halt.P1 within 6mm
+        place dloop near halt.P1 within 7mm
+        place dstop near halt.P2 within 7mm
         place dtalk near talk.P2 within 6mm
         // Far from what is warm. Its axes are those of the board: x to the right, y up.
         place imu at 76mm 10mm
         rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+    }
+
+    // Also with any one part of the board broken, for which `nihilo faults` looks. Below 0.9 V the inputs of the joints
+    // read a zero for sure.
+    safety {
+        when set button.shorted 0 { volts STOP ..0.8V within 1ms }
     }
 
     harness {
@@ -390,6 +427,10 @@ device Brain {
         pulls.G -- GND
         pulls.HEARS -- low.GPIO15
         pulls.STOP -- low.GPIO23
+        // The same pin as an output that is high, by mistake: 3.3 V behind the 59 ohm of a strong one.
+        mistake: Touch(59ohm)
+        mistake.P -- low.GPIO23
+        mistake.N -- GND
         // In place of Linux.
         spi0: SpiNode(8MHz)
         spi0.SCK -- SCK0
@@ -531,4 +572,15 @@ scenario stops for 30ms {
     at 25ms set button.shorted 0
     expect volts STOP -0.1V..0.3V from 26ms
     expect volts low.GPIO23 -0.1V..0.3V from 26ms
+}
+
+// The pin that only listens is an output, and high. The button is stronger.
+scenario overruled for 30ms {
+    set rail.volts 24V
+    set button.shorted 1
+    set mistake.volts 3.3V
+    set mistake.touching 1
+    at 25ms set button.shorted 0
+    expect volts STOP 2.8V..3.5V from 22ms to 25ms
+    expect volts STOP -0.1V..0.3V from 26ms
 }

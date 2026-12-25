@@ -98,6 +98,7 @@ static void matrix_wrote(chip *c, uint32_t at, uint32_t value) {
 /* ------------------------------------------------------------------ traps */
 
 static void enter(nh_part *p, chip *c, int entry, uint32_t cause) {
+    rom_left(c);
     c->mepc = c->cpu.pc;
     c->mcause = cause;
     c->mstatus = MPP | (c->mstatus & MIE ? MPIE : 0);
@@ -201,7 +202,7 @@ void esp32c3_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
     } else if (event == NH_CPU_MRET) {
         c->cpu.pc = c->mepc & ~1u;
         c->mstatus = MPP | (c->mstatus & MPIE ? MIE : 0);
-    } else {
+    } else if (event != NH_CPU_BAD_FETCH || !rom_called(p, c, arg)) {
         complain(p, c, event, arg);
         trap(p, c, causes[event],
              event == NH_CPU_EBREAK || event == NH_CPU_ECALL || event == NH_CPU_BAD_FETCH ? values[event] : arg);

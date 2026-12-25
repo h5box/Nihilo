@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = a pin feeds the source of a P channel and, through 220k and 470 nF, its gate: each jump upwards opens it

@@ -267,7 +267,7 @@ fn held_pairs(d: &Design, runs: &[SimReport], out: &mut Diags) {
             format_si(seconds, Unit::Second)
         );
         out.push(
-            Diag::warning("S032", text)
+            Diag::warning("S038", text)
                 .at_opt(p.origin.as_ref())
                 .about(d.nets[on].name.clone())
                 .help(format!("let the firmware take {} low when the stop bit of the last character is out", d.nets[on].name))
@@ -330,6 +330,10 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
             format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
         }
+        Some(Expectation::Temperature { part, .. }) if !d.def(*part).tells_temperature => {
+            let theta = d.def(*part).ratings.theta_ja.unwrap_or(0.0);
+            format!("that is the air and {theta} K for each watt that `{}` turned into heat in this window", d.parts[*part].path)
+        }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
@@ -360,6 +364,7 @@ fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
         | Expectation::NotReceived { part, .. }
         | Expectation::Fault { part, .. }
         | Expectation::Amps { part, .. }
+        | Expectation::Temperature { part, .. }
         | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }

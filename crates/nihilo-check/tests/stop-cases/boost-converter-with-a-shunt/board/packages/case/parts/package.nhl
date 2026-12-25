@@ -1,0 +1,9 @@
+package "1.0.0"
+part Coil {
+    class inductor
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { inductor l A B henries 100uH dcr 200mohm }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}

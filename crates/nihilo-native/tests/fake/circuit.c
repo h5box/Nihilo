@@ -893,6 +893,13 @@ double nh_circuit_coulombs(const nh_circuit *c, nh_time t, int part) {
     return m->total + m->amps * (double)(t - m->until) * 1e-12;
 }
 
+double nh_circuit_joules(const nh_circuit *c, nh_time t, int part) {
+    const part_meter *m = parts_of(c) + part;
+    int supply = fake_parts[part].supply;
+    double v = supply < 0 ? 0 : 0.5 * (volts_at(c, supply, m->until) + volts_at(c, supply, t));
+    return m->joules + m->amps * v * (double)(t - m->until) * 1e-12;
+}
+
 void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls) {
     *rises = meters_of(c)[net].rises;
     *falls = meters_of(c)[net].falls;

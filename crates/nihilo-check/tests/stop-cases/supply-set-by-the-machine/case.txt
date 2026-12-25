@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the machine sets the supply to 24 V, and J021 counts on 5.5 V: what `set` says of a unit does not reach the proof

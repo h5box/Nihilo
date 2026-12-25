@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "One lithium cell: charged from 5 V, protected, counted, and the device runs on meanwhile"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. One lithium cell: charged from 5 V, protected, counted, and the device runs on meanwhile"
 use battery/bq24074
 use battery/bq34z100
 use battery/dw01a

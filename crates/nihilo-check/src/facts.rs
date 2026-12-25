@@ -211,7 +211,7 @@ impl<'a> Facts<'a> {
             }
             let n = &self.d.nets[to];
             match (n.kind, self.driver(to)) {
-                (NetKind::Ground, _) => out.push((0.0, ohms, String::new())),
+                (NetKind::Ground, _) => out.push((0.0, self.most_ohms(part, ohms), String::new())),
                 (NetKind::Power, _) => out.extend(n.volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),
                 (NetKind::Signal, Some((v, name))) => out.push((v, ohms, name)),
                 (NetKind::Signal, None) if seen.insert(to) => {
@@ -222,6 +222,17 @@ impl<'a> Facts<'a> {
             }
         }
         Some(out)
+    }
+
+    /// The highest value of a resistor that somebody turns, such as a contact at the end of a cable: it lets a level rise
+    /// as far as it gets.
+    fn most_ohms(&self, part: PartId, ohms: f64) -> f64 {
+        let follows = self.d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Resistor && e.params["ohms"] == ohms);
+        let ends = follows.filter_map(|e| {
+            let name = e.bind.get("ohms")?;
+            self.d.def(part).stimuli.iter().find(|s| s.name == *name)?.range.map(|r| r.max)
+        });
+        ends.fold(ohms, f64::max)
     }
 
     /// Highest level this net can take, with the pin or part that puts it there.

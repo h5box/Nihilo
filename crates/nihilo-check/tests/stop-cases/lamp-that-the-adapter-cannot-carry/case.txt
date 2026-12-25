@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 0.5 A for a lamp are too much for an adapter of 0.3 A, and LOG goes away with it

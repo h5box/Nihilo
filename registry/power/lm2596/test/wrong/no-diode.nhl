@@ -1,0 +1,45 @@
+// C074
+use passive
+use power/lm2596
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Its test without the diode outside.
+device Wrong {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net GND ground
+
+    u: Lm259650
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.TAB -- GND
+    u.ON_OFF -- GND
+    u.OUTPUT -- SW
+    u.FEEDBACK -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(68uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        can: BenchCan(220uF, 50mohm)
+        can.A -- VOUT
+        can.B -- GND
+        bulk: BenchFarads(470uF)
+        bulk.A -- MAIN
+        bulk.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

@@ -1,0 +1,24 @@
+use gate-driver/drv8701
+use passive
+use switch/np2-bs542
+use transistor/mosfet
+use world/adapter
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net HIGH 12V
+    harness { bench: Adapter(12V, 2A); bench.P -- HIGH; bench.N -- GND }
+    drv: Drv8701e; drv.VM -- HIGH; drv.GND -- GND
+    drv.nSLEEP -- drv.DVDD; drv.VREF -- drv.AVDD; drv.SP -- GND; drv.SN -- GND; drv.EN -- GND; drv.PH -- GND; drv.SH1 -- GND; drv.SH2 -- GND
+    drv.DVDD -- c1: Cap(1uF) -- GND; drv.AVDD -- c2: Cap(1uF) -- GND
+    drv.CPH -- c3: Cap(100nF, volts: 50V) -- drv.CPL; TOP -- c4: Cap(1uF, volts: 50V) -- HIGH
+    net TOP
+    drv.VCP -- TOP
+    net LINE
+    HIGH -- knob: EmergencyStop -- LINE -- rd: Res(100k) -- GND
+    TOP -- ru: Res(220k) -- LINE
+    net HEAT 12V
+    sw: Irlml0060; sw.D -- HIGH; sw.G -- LINE; sw.S -- HEAT
+    HEAT -- plate: Res(1.5k) -- GND
+}

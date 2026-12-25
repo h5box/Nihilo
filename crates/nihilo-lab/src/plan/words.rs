@@ -133,6 +133,8 @@ pub fn held(d: &Design, action: &Action) -> Words {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Sign {
     Fitted,
+    /// A plug goes into it.
+    Plugged,
     Shows,
     Lit,
     Flashes,
@@ -149,7 +151,7 @@ impl Sign {
             Sign::Lit | Sign::Flashes | Sign::Sounds => low > station::FAINT,
             Sign::Dark | Sign::Silent => high < station::NOTICED,
             Sign::Shows => low > 0.0,
-            Sign::Fitted => true,
+            Sign::Fitted | Sign::Plugged => true,
         }
     }
 }
@@ -162,6 +164,15 @@ fn sign(d: &Design, ids: &[PartId], sign: Sign) -> Words {
     let all = if many { "都" } else { "" };
     let (en, zh) = match sign {
         Sign::Fitted => (format!("{be} {} in {places}", who.en), format!("{} 是否{all}已装好", who.zh)),
+        Sign::Plugged => (
+            format!(
+                "put the {} of the jig into {}: {does} {} go in",
+                if many { "plugs" } else { "plug" },
+                who.en,
+                if many { "they" } else { "it" }
+            ),
+            format!("把治具的插头插入{}：{all}插得进去吗", who.zh),
+        ),
         Sign::Shows => (format!("{does} {} show a clean picture", who.en), format!("{} 是否{all}显示清晰完整", who.zh)),
         Sign::Lit => (format!("{be} {} lit", who.en), format!("{} 是否{all}亮着", who.zh)),
         Sign::Flashes => (format!("{does} {} flash", who.en), format!("{} 是否{all}在闪烁", who.zh)),

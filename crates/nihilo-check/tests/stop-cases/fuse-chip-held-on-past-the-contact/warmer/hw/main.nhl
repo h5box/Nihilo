@@ -1,0 +1,19 @@
+use passive
+use power/tps259474
+use switch/np2-bs542
+use world/adapter
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net HIGH 12V
+    harness { bench: Adapter(12V, 2A); bench.P -- HIGH; bench.N -- GND }
+    net RUN
+    HIGH -- top: Res(47k) -- knob: EmergencyStop -- RUN -- rest: Res(6.8k) -- GND
+    net HEAT 12V
+    fuse: Tps259474; fuse.IN -- HIGH; fuse.OUT -- HEAT; fuse.GND -- GND; fuse.EN_UVLO -- RUN; fuse.OVLO -- GND
+    fuse.PGTH -- GND; fuse.ILM -- ri: Res(1.5k) -- GND
+    HIGH -- ci: Cap(100nF) -- GND
+    HEAT -- plate: Res(2.2k) -- GND
+    HIGH -- past: Res(33k) -- RUN
+}

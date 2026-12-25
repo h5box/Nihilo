@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "What a weighing bar below the board needs of it: four holes for its wires, and a hole in the lid for the post of the plate"
+
+// The wires of these bars are 0.8 mm thick with their insulation (SC133: "0.8 x 220 mm"), too thin for
+// the screw terminals on the market, which begin at 0.2 mm2 of copper. So they are soldered.
+//
+// No connector: these joints lie inside the closed case, where nobody plugs, touches or miswires
+// anything once it is built.
+part BarMount {
+    class other
+    brief "4 plated holes for the thin wires of the bar; the lid is open above its free end"
+    pin 1 EP passive max 50mA
+    pin 2 SP passive
+    pin 3 SN passive
+    pin 4 EN passive max 50mA
+
+    footprint "BAR-WIRES" {
+        pad 1 tht rect 2.2mm x 2.2mm at 0mm 6mm drill 1mm
+        pad 2 tht circle 2.2mm x 2.2mm at 0mm 2mm drill 1mm
+        pad 3 tht circle 2.2mm x 2.2mm at 0mm -2mm drill 1mm
+        pad 4 tht circle 2.2mm x 2.2mm at 0mm -6mm drill 1mm
+        courtyard 4mm x 15mm
+        pin1 -1.7mm 6mm
+    }
+    body 2mm x 14mm x 1.2mm leads 2mm color "#c0c0c0"
+    // The post is 12 x 23.4 mm; 1.8 mm of air around it let it move and let the case be a little off.
+    opening window 15.6mm x 27mm at -12.5mm 30mm 0mm
+
+    // Whoever builds the scale has the bars. What holds them and carries the jar is printed: the solids of
+    // the device. The prices of the screws are estimates, no offer was asked for: from bags of 100.
+    source { maker "your own"; mpn "weighing bar, 3 kg, 1 mV/V, 4 wires"; by-hand
+             fitting "The wires come from below, in the colours that are printed beside the holes" }
+    accessory 2 "screw M5 x 12, countersunk, for the fixed end of the bar" { mpn "ISO 10642 M5x12"; price 0.05USD; as-of "2026-12-24" }
+    accessory 2 "screw M4 x 25, countersunk, for the plate" { mpn "ISO 10642 M4x25"; price 0.05USD; as-of "2026-12-24" }
+}

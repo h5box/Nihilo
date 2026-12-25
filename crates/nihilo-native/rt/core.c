@@ -1376,6 +1376,7 @@ void nh_tell(nh_part *p, nh_quantity what, double value) {
     t->high = t->told && t->high > value ? t->high : value;
     t->now = value;
     t->told = true;
+    nh_check_warmth(d, p->index, value);
 }
 
 static nh_time *begin_of(nh_device *d, int part) {
