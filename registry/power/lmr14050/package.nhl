@@ -3,7 +3,7 @@ brief "Step-down converter 4 to 40 V, 5 A, 0.2 to 2.5 MHz, diode outside, HSOIC-
 use passive
 use model/converter
 
-// Texas Instruments SNVSAA6A (LMR14050), pages 3 to 5 and 9 to 20. Typical values. In `fast` the current of the diode on
+// Texas Instruments SNVSAA6A (LMR14050) and, for the limits, SNVSAA6B of December 2024, pages 3 to 5 and 9 to 20. Typical values. In `fast` the current of the diode on
 // the board flows in the part, through a Schottky diode for 5 A with 0.42 V and 25 mohm, an estimate; its own ratings and
 // heat are checked in `exact` alone, where it carries the current itself. How the loop inside is made is not said: what one
 // volt at FB asks for is such that the step of figure 27 comes out, and the edges cost 5 ns times input voltage and current
@@ -19,7 +19,7 @@ part Lmr14050 {
     pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..44V
     // Neither open nor at ground: a resistor of 9.2 to 130 kohm to ground sets the frequency.
     pin 4 RT_SYNC analog absolute -0.3V..3.6V required
-    pin 5 FB analog absolute -0.3V..7V required
+    pin 5 FB analog absolute -0.3V..5.5V required
     pin 6 SS analog absolute -0.3V..5V required
     pin 7 GND ground
     pin 9 EP ground

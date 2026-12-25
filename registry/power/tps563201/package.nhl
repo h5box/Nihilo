@@ -3,7 +3,7 @@ brief "Synchronous step-down converter 4.5 to 17 V, 3 A, 580 kHz, SOT-23-6"
 use passive
 use model/converter
 
-// Texas Instruments SLVSD90 (TPS563201), pages 3 to 5, 8 to 11 and 16. Typical values. The chip closes
+// Texas Instruments SLVSD90 (TPS563201) and, for the limits, SLVSD90B of September 2024, pages 3 to 5, 8 to 11 and 16. Typical values. The chip closes
 // its high side for a time that follows input and output so that some 580 kHz result; the model has 580 kHz
 // at every load that keeps the coil busy, and leaves out pulses below that. The limit holds the valley:
 // 4.2 A on the average at 1.05 V and 1.5 uH are 3.65 A there. The gain is as high as it can be for a model that looks once
@@ -18,7 +18,7 @@ part Tps563201 {
     // For 10 ns; -2 V otherwise.
     pin 2 SW power-out absolute -3.5V..21V required
     pin 3 VIN power-in operating 4.5V..17V absolute -0.3V..19V
-    pin 4 VFB analog absolute -0.3V..6.5V required
+    pin 4 VFB analog absolute -0.3V..6V required
     pin 5 EN input vih 1.6V vil 0.8V absolute -0.3V..19V
     pin 6 VBST analog absolute -0.3V..25V required
     need decoupling VIN 10uF within 5mm
