@@ -508,6 +508,20 @@ fn the_functions_of_the_rom_are_as_in_a_real_chip() {
     }
 }
 
+/// The first image that ran on the chip had the place for `memset()` 8 bytes behind a multiple of 16, and took longer.
+#[test]
+fn the_rom_sets_memory_slower_beside_a_multiple_of_16() {
+    let program = include_str!("../../../examples/truth/rom/main.c");
+    let place = "static uint32_t from[260], to[260];";
+    assert!(program.contains(place));
+    let beside = "static uint32_t from[260], room[262] __attribute__((aligned(16)));\nuint32_t *const to = room + 2;";
+    let (said, _) = asked_as("rom", "rom", Fidelity::Fast, &program.replace(place, beside));
+    let took = |name: &str| said.rsplit(name).next().unwrap().split_whitespace().next().unwrap().parse::<i32>().unwrap();
+    for (name, was) in [("cycles-memset-16 ", 63), ("cycles-memset-1024 ", 583)] {
+        assert!((took(name) - was).abs() <= 2, "{name}{}, and {was} there", took(name));
+    }
+}
+
 /// While the ROM waits for a computer to fetch something it goes through a pointer at the end of the RAM.
 #[test]
 fn a_stack_over_the_variables_of_the_rom_is_told() {

@@ -198,9 +198,11 @@ At 50 questions a second, the pace of LeRobot, the question to the board itself 
 - **The stack lay on variables of the ROM.** The image passed in the simulation and in Espressif's emulator, and hung on the chip after its first word.
   Where the 64 bytes of the USB port are not free the ROM waits, and calls its own delay through a pointer in the last word of the RAM, the first that our stack wrote.
   The stack of `hal.h` now begins below what the ROM keeps, 6 KiB lower, and the model says so if a program writes over that pointer.
+  The repaired image ran on the chip, four rounds from beginning to end; the record is of that one.
 - **`uart_tx_one_char()` sends to USB as well** while it sends to the serial port. The emulator, whose USB port nobody reads, could not show that.
-- **The cycles had been guessed**, from 85 % too few (a division of 32 bits, 441: the ROM divides bit by bit although the core can do it) to 146 % too many.
-  Copying is quick with `memcpy()` between whole words, 741 for 1024 bytes, but takes 8219 from an odd address, and `memmove()` always 9244.
+- **The cycles had been guessed**, from 85 % too few (a division of 32 bits, 442: the ROM divides bit by bit although the core can do it) to 146 % too many.
+  `memset()` of 1024 bytes takes 549 from a multiple of 16, and took 583 in an image where the place began 8 bytes behind one.
+  Copying is quick with `memcpy()` between whole words, 744 for 1024 bytes, but takes 8221 from an odd address, and `memmove()` always 9245.
 
 ## What was not asked
 

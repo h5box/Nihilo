@@ -607,6 +607,23 @@ static bool rom_counts(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
 
 /* ------------------------------------------------------------------------------ calls */
 
+/* memset(): byte by byte to a multiple of 16, 16 bytes at a time in 8 cycles, and the rest byte by byte. Measured with
+ * 16 and 1024 bytes from a multiple of 16 and from 8 behind one; how the 26 for both ends divide is an estimate. */
+static uint64_t set_cycles(uint32_t at, uint32_t n) {
+    enum { HEAD = 17, TAIL = 9, BLOCKS = 16 };
+    uint64_t cycles = 0;
+    uint32_t head = -at & 15;
+    if (n >= 16 && head) {
+        cycles = HEAD + head;
+        n -= head;
+    }
+    if (n >= 16)
+        cycles += BLOCKS + n / 16 * 8;
+    if (n % 16 || !cycles)
+        cycles += TAIL + n % 16;
+    return cycles;
+}
+
 /* Strings and memory */
 static bool rom_strings(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
     enum { UPPER = 1, LOWER = 2, DIGIT = 4, SPACE = 8, POINT = 0x10, CONTROL = 0x20, BLANK = 0x80 };
@@ -620,12 +637,12 @@ static bool rom_strings(nh_part *p, chip *c, uint32_t at, uint64_t *cycles) {
         y = at == 0x4000037c ? 0 : y & 0xff;
         for (i = 0; i < n; i++)
             bus_write(p, c, x + i, y, 1);
-        *cycles = 34 + 33 * (uint64_t)n / 64;
+        *cycles = set_cycles(x, n);
         break;
     case 0x40000358: /* memcpy */
     case 0x4000035c: /* memmove, byte by byte */
         rom_copy(p, c, x, y, n);
-        *cycles = at == 0x4000035c ? 9 * (uint64_t)n + 7 : odd ? 8 * (uint64_t)n + 2 : 35 + 2 * (uint64_t)n / 3;
+        *cycles = at == 0x4000035c ? 9 * (uint64_t)n + 7 : odd ? 8 * (uint64_t)n + 2 : 37 + 2 * (uint64_t)n / 3;
         break;
     case 0x40000360: /* memcmp */
     case 0x40000814: /* __gcc_bcmp */
