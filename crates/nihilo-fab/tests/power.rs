@@ -183,7 +183,8 @@ fn a_small_plug_takes_a_small_current() {
 /// What is plugged in from outside has no pads, though it takes the current in the end.
 #[test]
 fn what_is_plugged_in_has_no_copper() {
-    let mut d = bridge(2, 1, 3.0, false);
+    let bare = bridge(2, 1, 3.0, false);
+    let mut d = bare.clone();
     let net = d.nets.iter().position(|n| n.name == "PH0").unwrap();
     let fet = d.nets[net].pins[0];
     let mut def = d.def(fet.part).clone();
@@ -193,7 +194,11 @@ fn what_is_plugged_in_has_no_copper() {
     d.nets[net].pins.push(PinRef { part: d.parts.len(), pin: fet.pin });
     d.parts.push(motor);
     let l = layout(&d, &LayoutOptions { seed: 0, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
-    assert!(l.unrouted.is_empty() && remarks(&d, &l).0.iter().all(|f| f.code != "F029"));
+    let said = |d: &Design| remarks(d, &l).0.into_iter().filter(|f| f.code == "F029").map(|f| (f.severity, f.message)).collect::<Vec<_>>();
+    assert!(l.unrouted.is_empty());
+    assert_eq!(said(&d), said(&bare));
+    // A note is less than what the layout tries again for.
+    assert!(said(&d).iter().all(|(severity, _)| *severity == Severity::Note), "{:?}", said(&d));
 }
 
 /// A chip that switches 2.5 A through pads of 0.7 square millimetres each, between two terminals.
