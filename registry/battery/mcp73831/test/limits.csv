@@ -20,3 +20,6 @@ Mcp73831,max,STAT,,25mA,4
 # ISINK maximum in the characteristics; source current 35 mA; VOL tested at 4 mA
 Mcp73831,operating,VBAT,0V,4.232V,3
 # regulated output of the 4.20 V option (-2), TA -5..55 C; other options: 4.317..4.383, 4.367..4.433, 4.466..4.534 V
+Mcp73831,over-supply,STAT,,0.3V,3
+Mcp73831,over-supply,VBAT,,0.3V,3
+Mcp73831,over-supply,PROG,,0.3V,3

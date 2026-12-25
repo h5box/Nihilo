@@ -5,7 +5,6 @@
 # No thermal resistance is specified; 125 C/W (page 12) is only assumed in an example and 130 C/W stands in the plot on page 2. No ESD rating.
 # BAT pin current 1200 mA is an absolute maximum; 1000 mA is the greatest programmable charge current.
 # Limits that hang on another pin, or that the package has no word for:
-# Tp4056 absolute PROG: -0.3V to VCC+0.3V, page 2
 part,what,pin,low,high,page
 Tp4056,absolute,VCC,-0.3V,8V,2
 Tp4056,absolute,TEMP,-0.3V,10V,2
@@ -25,3 +24,4 @@ Tp4056,over-supply,PROG,,0.3V,2
 # lower end -0.3 V
 Tp4056,theta-ja,,,,-
 # no rating; only conditions in passing: 130 C/W in the charge cycle figure (p. 2), "assuming" 125 C/W in an example (p. 12)
+Tp4056,absolute,PROG,-0.3V,,2

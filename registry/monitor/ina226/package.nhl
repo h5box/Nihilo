@@ -17,7 +17,7 @@ part Ina226 {
     // 0.4 V at 3 mA at most.
     pin 3 ALERT open-drain supply VS drive 133ohm max 10mA absolute -0.3V..6V
     pin 4 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 10mA absolute -0.3V..6V
-    pin 5 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
+    pin 5 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V..
     pin 6 VS power-in draws 420uA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, 3.3V, 25C
     pin 7 GND ground
     pin 8 VBUS analog absolute -0.3V..40V optional

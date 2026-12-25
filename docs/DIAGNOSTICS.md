@@ -333,7 +333,10 @@ behind it is allowed to make.
 
 The part is destroyed or its life is cut short. Nothing in simulation will be
 kinder. For a connector or a switch it is the voltage between its contacts, as far
-as their nets have one.
+as their nets have one. For a fuse it is that of its supply, which stands across it once it has opened.
+
+A supply is taken to be as high as what makes it may make it. An adjustable regulator makes what its two resistors say,
+whatever the net is declared as. Where more than two resistors set it, only the declared voltage is looked at.
 
 ### C005 - Unknown supply voltage
 

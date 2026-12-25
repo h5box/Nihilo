@@ -1,7 +1,6 @@
 # INA228, SLYS021A, May 2022
 # IN+ to IN- may be -40 V to 40 V. A0 and A1 have no rating.
 # Limits that hang on another pin, or that the package has no word for:
-# Ina228 absolute ALERT: -0.3V to VS+0.3V, page 3
 # Ina228 operating IN_P: -0.3V to 85V, page 4
 # Ina228 operating IN_N: -0.3V to 85V, page 4
 # Ina228 operating VBUS: 0V to 85V, page 5
@@ -23,5 +22,6 @@ Ina228,max,ALERT,,10mA,3
 # absolute, digital output current; VOL tested at 3 mA
 Ina228,max,SDA,,10mA,3
 # absolute, digital output current; VOL tested at 3 mA
+Ina228,absolute,ALERT,-0.3V,,3
 Ina228,over-supply,ALERT,,0.3V,3
 # above VS; low end -0.3 V

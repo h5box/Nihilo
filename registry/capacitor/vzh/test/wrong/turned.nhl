@@ -1,0 +1,18 @@
+// C018
+use capacitor/vzh
+use passive
+use world/bench-supply
+
+device Bulk {
+    net VIN 3.3V
+    net TOP 3.3V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    GND -- c: Vzh(100uF) -- TOP
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

@@ -148,6 +148,29 @@ fn what_a_regulator_makes_of_3v3() {
     assert_eq!(codes(&source), [""; 0]);
 }
 
+/// An adjustable regulator makes what its two resistors say, not all that it could.
+/// The formula is that of every document of an LM317: 1.25 V x (1 + low / top) + 50 uA x low.
+#[test]
+fn what_two_resistors_make_of_a_regulator() {
+    let said = |divider: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet VIN 12V\nnet V5 5V\nj: Jack {{ edge left }}\nj.P -- VIN\nj.N -- GND\n\
+             a: RegAdj\na.IN -- VIN\na.OUT -- V5\n{divider}\nx: Reg33\nx.IN -- V5\nx.GND -- GND\nnet V3 3.3V\nx.OUT -- V3\n}}"
+        );
+        let told = check(&source).0;
+        told.iter().filter(|d| ["C003", "C004"].contains(&d.code.as_str())).map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    let divider = |top: &str, low: &str| said(&format!("V5 -- t: Watt({top}) -- a.ADJ -- l: Watt({low}) -- GND"));
+    // 5.087 V, and 4 % more at most.
+    assert_eq!(divider("270", "820"), [""; 0]);
+    // 1.25 V x (1 + 1200 / 240) + 0.06 V = 7.56 V, whatever the net is called: x bears 6.5 V.
+    assert_eq!(divider("240", "1.2k"), ["C004 x.IN may get 7.862V from a.OUT and does not survive that"]);
+    // 2.55 V, and less than x works from at the lowest.
+    assert_eq!(divider("1k", "1k"), ["C003 a.OUT makes 2.448V..2.652V, and x.IN needs 2.5V..6V"]);
+    // Something else sets it: only the voltage of the net is known, and the simulation shows the rest.
+    assert_eq!(said("V5 -- t: Watt(270) -- a.ADJ -- l: Watt(820) -- GND\na.ADJ -- m: Watt(10k) -- V3"), [""; 0]);
+}
+
 /// What the last module in a row passes on may lead nowhere, a net of the device not.
 /// A socket for 5 V may bring 5.5 V, straight or through a fuse.
 #[test]
@@ -429,6 +452,20 @@ fn contacts_bear_what_stands_between_them() {
     let found = |net: &str| with(&format!("k: Plug\nk.P -- {net}\nk.N -- GND")).into_iter().filter(|c| c == "C004").count();
     assert_eq!(found("V3"), 0);
     assert_eq!(found("VIN"), 1);
+}
+
+/// All that the supply has stands across a fuse that has opened.
+#[test]
+fn a_fuse_breaks_the_voltage_of_its_supply() {
+    let told = |volts: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet MAIN {volts}\nnet behind\nj: Jack {{ edge left }}\nj.P -- MAIN\nj.N -- GND\n\
+             MAIN -- f: Fuse -- behind -- r: Watt(100k) -- GND\n}}"
+        );
+        check(&source).0.iter().filter(|d| d.code == "C004").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(told("24V"), [""; 0]);
+    assert_eq!(told("48V"), ["f has to break 48V, and is made for 30V"]);
 }
 
 #[test]

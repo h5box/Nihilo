@@ -50,6 +50,18 @@ part Lamp6 {
     body 1mm x 1mm x 1mm
 }
 
+// Two resistors set it, from 1.25 V.
+part RegAdj {
+    class regulator
+    pin 1 ADJ analog required
+    pin 2 OUT power-out operating 1.2V..37V required
+    pin 3 IN power-in operating 4.25V..40V
+    model { ldo reg IN OUT ADJ IN volts 1.25V dropout_ohms 0.5ohm limit 1.5A iq 50uA }
+    rating { theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
+    source { mpn "REGADJ"; price 0.1USD }
+    footprint "adj" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 0mm 0mm }
+}
+
 part Reg33 {
     class regulator
     pin 1 IN power-in operating 2.5V..6V absolute -0.3V..6.5V
@@ -194,7 +206,7 @@ part Fuse {
     pin 2 B passive
     through A B
     model { resistor wire A B ohms 100mohm }
-    rating { amps 100mA }
+    rating { amps 100mA; volts 30V }
     source { mpn "FUSE"; price 0.05USD }
     footprint "fuse" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
 }
