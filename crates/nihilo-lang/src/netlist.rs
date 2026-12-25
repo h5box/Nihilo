@@ -208,8 +208,10 @@ pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
             if let (Some(net), Some((name, (other, at)))) = (g.of[r.first_terminal + role], named)
                 && net != *other
             {
+                // The wire of a function has its name in capitals.
+                let case = if **name == r.label { "" } else { ", for small and capital letters count as the same" };
                 diags.push(
-                    Diag::error("E041", format!("the function `{}` and the net {name} have one name but are not connected", r.label))
+                    Diag::error("E041", format!("the function `{}` and the net {name} have one name but are not connected{case}", r.label))
                         .at(&r.span)
                         .help(format!("rename one of them; the net is declared in line {}", at.line)),
                 );

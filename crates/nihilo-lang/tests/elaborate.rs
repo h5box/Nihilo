@@ -733,6 +733,25 @@ fn places_and_texts_may_name_what_inference_adds() {
 
 /// A connector that belongs a fixed way from another one, whatever is said first, also inside a
 /// module that is turned as a whole.
+/// What somebody tried first who had only the documents.
+#[test]
+fn messages_that_say_how_to_write_it() {
+    let said = |body: &str| {
+        let c = run(&device(body));
+        let d = c.diags.0.iter().find(|d| d.is_error()).unwrap();
+        format!("{} {}; {}", d.code, d.message, d.help.as_deref().unwrap_or(""))
+    };
+    let two = "V3 -- r: Res(1k) -- GND\nboard { place r at 1mm 2mm bottom }";
+    assert_eq!(
+        said(two),
+        "E021 `at` and `bottom` do not go into one statement; each of them is a `place` of its own: `place x at ..; place x bottom`"
+    );
+    let apart = design(&device("V3 -- r: Res(1k) -- GND\nboard { place r at 1mm 2mm; place r bottom }"));
+    assert_eq!(apart.parts[apart.part_by_path("r").unwrap()].hints.len(), 2);
+    let named = said(&format!("{MCU}net LAMP\nV3 -- r: Res(1k) -- LAMP\nmcu.out(lamp) -- s: Res(1k) -- GND"));
+    assert!(named.starts_with("E041 ") && named.contains("small and capital letters count as the same"), "{named}");
+}
+
 #[test]
 fn places_from_another_part() {
     let parts = "V3 -- a: Res(1k) -- GND\nV3 -- b: Res(1k) -- GND\nV3 -- c: Res(1k) -- GND\n";
