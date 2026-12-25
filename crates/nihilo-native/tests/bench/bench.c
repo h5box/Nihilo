@@ -669,6 +669,13 @@ void nh_note(nh_part *p, const char *format, ...) {
     va_end(args);
 }
 
+void nh_note_once(nh_part *p, const char *format, ...) {
+    va_list args;
+    va_start(args, format);
+    add_line(p->b, "", format, args);
+    va_end(args);
+}
+
 void nh_fault(nh_part *p, const char *format, ...) {
     va_list args;
     va_start(args, format);

@@ -846,8 +846,10 @@ controller; or the rate is above what a transceiver bears; or the frames are lon
 The scenario promises something the simulated device did not do. The message has what
 was seen instead. Look at the nets involved (`nihilo sim NAME --wave NET`) and at what the
 device says on its console. What parts, and the world around the device, remarked in this
-scenario stands with the first expectation it broke, and often is the reason. Change the
-expectation only when it is wrong, and say so.
+scenario stands with the first expectation it broke, and often is the reason: three remarks, first those of parts
+that are wired to what the expectation is about, and of each part one before any has a second. A controller remarks
+that its serial input listens with another baud rate than the one that comes, and that a pin it converts has more
+volts than its converter can tell. Change the expectation only when it is wrong, and say so.
 
 When the firmware has driven pins high to which nothing is connected, the first broken promise of a run names them:
 the wire is missing, or the program uses another pin than the device.
