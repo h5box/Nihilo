@@ -172,6 +172,7 @@ fn a_record_stays_as_a_test() {
     assert!(shown(&dir.0, "field-day-1").contains("\n@end "));
 }
 
+// C040 in what is told of it: the maker no longer recommends its module for new designs.
 const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/truth/box");
 
 #[test]
@@ -201,7 +202,7 @@ fn a_watchdog_is_in_the_record() {
     // Were the program a better one, it would not have hung.
     std::fs::write(dir.0.join("main.c"), source.replace("hangs = 1", "hangs = 0")).unwrap();
     let v = run(&dir.0, &["replay", "it.box"]);
-    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    assert_eq!(codes(&v), ["C040", "H025"], "{v:#}");
     let what = v["result"]["records"][0]["difference"]["what"].as_str().unwrap();
     assert!(what.contains("the device started again, because its watchdog bit"), "{what}");
 }
@@ -264,7 +265,7 @@ fn what_was_forgotten_is_no_defect() {
     // `pull` has been said once, and the box does not know it any more.
     let (dir, record) = kept_in_flash("replay-forgotten", 12);
     assert!(record.contains("\n@from ") && !record.contains("\n@start "), "{record}");
-    assert_eq!(codes(&run(&dir.0, &["replay", "it.box"])), ["H027", "H029"]);
+    assert_eq!(codes(&run(&dir.0, &["replay", "it.box"])), ["C040", "H027", "H029"]);
 }
 
 #[test]
@@ -347,7 +348,7 @@ fn a_real_chip_does_the_same() {
     assert_eq!((bitten["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{bitten:#}");
     assert!((23.0..23.5).contains(&r["seconds"].as_f64().unwrap()) && r["steps"] == 6, "{r:#}");
     // The third began with the watchdog, so what was before belongs to it.
-    assert_eq!(codes(&run(&dir.0, &["replay", "chip.box", "--start", "3"])), ["H022"]);
+    assert_eq!(codes(&run(&dir.0, &["replay", "chip.box", "--start", "3"])), ["C040", "H022"]);
 
     // A resistor that the real board does not have.
     let source = std::fs::read_to_string(dir.0.join("main.nhl")).unwrap();
@@ -356,7 +357,7 @@ fn a_real_chip_does_the_same() {
     let wrong = source.replace(pad, &format!("{pad}\n    tprobe.P -- wrong: Res(10k) -- GND"));
     std::fs::write(dir.0.join("main.nhl"), wrong).unwrap();
     let v = run(&dir.0, &["replay", "chip.box", "--start", "2", "--keep"]);
-    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    assert_eq!(codes(&v), ["C040", "H025"], "{v:#}");
     assert_eq!(v["result"]["records"][0]["explanations"][0]["name"], "resistance of `wrong`", "{v:#}");
     // A record that is kept knows where to begin.
     std::fs::write(dir.0.join("main.nhl"), source).unwrap();
