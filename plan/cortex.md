@@ -23,8 +23,6 @@ need to know how a chip talks to its core.
 
 First program on an STM32G431 by midnight: blink, serial port, SysTick.
 
-Facts: `plan/facts/chips.md`, sections 5, 7, 8 and 9.
-
 ## Cortex-M33
 
 The core of STM32H5, U5, G5 and RP2350. Its instructions are compared with LLVM's disassembler and with
