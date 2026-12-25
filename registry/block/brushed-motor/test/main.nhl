@@ -1,0 +1,218 @@
+use passive
+use passive/hybrid
+use block/brushed-motor
+use connector/amass
+use bench/guard
+use world/bench-supply
+use world/bench-touch
+use bench/motor
+
+device MotorTest {
+    net IN 24V amps 10A
+    net VIN 24V amps 10A
+    net GND ground amps 10A
+    net PLUS amps 10A
+    net MINUS amps 10A
+    net FORWARD
+    net BACKWARD
+    net AWAKE
+    net READY
+    net AMPS
+    plug: Xt30Plug
+    plug.PLUS -- IN
+    plug.MINUS -- GND
+    guard: Guard
+    guard.plug -- IN
+    guard.gnd -- GND
+    guard.vin -- VIN
+    // The guard lets nothing back, and a motor that is let go of at 52 A has 0.4 J in its coil: 1000 uF take that from 28 V to 38 V.
+    VIN -- c_1: Hybrid100u50 -- GND
+    VIN -- c_2: Hybrid100u50 -- GND
+    VIN -- c_3: Hybrid100u50 -- GND
+    VIN -- c_4: Hybrid100u50 -- GND
+    VIN -- c_5: Hybrid100u50 -- GND
+    VIN -- c_6: Hybrid100u50 -- GND
+    VIN -- c_7: Hybrid100u50 -- GND
+    VIN -- c_8: Hybrid100u50 -- GND
+    wires: Xt30Plug
+    wires.PLUS -- PLUS
+    wires.MINUS -- MINUS
+    x: BrushedMotor
+    x.vin -- VIN
+    x.gnd -- GND
+    x.plus -- PLUS
+    x.minus -- MINUS
+    x.forward -- FORWARD
+    x.backward -- BACKWARD
+    x.awake -- AWAKE
+    x.ready -- READY
+    x.amps -- AMPS
+    net LOGIC 3.3V
+    harness {
+        supply: Cable
+        supply.P -- plug.PLUS
+        supply.N -- plug.MINUS
+        logic: BenchSupply
+        logic.P -- LOGIC
+        logic.N -- GND
+        cmd: Commander
+        cmd.VCC -- LOGIC
+        cmd.GND -- GND
+        cmd.FORWARD -- FORWARD
+        cmd.BACKWARD -- BACKWARD
+        cmd.AWAKE -- AWAKE
+        motor: Motor
+        motor.A -- wires.PLUS
+        motor.B -- wires.MINUS
+        across: Fault
+        across.A -- wires.PLUS
+        across.B -- wires.MINUS
+        low: Fault
+        low.A -- wires.PLUS
+        low.B -- GND
+        high: Fault
+        high.A -- wires.MINUS
+        high.B -- VIN
+    }
+    board { size 100mm x 80mm; layers 4; place plug edge left; place wires edge right }
+}
+
+// 5 A for good.
+scenario works for 40ms {
+    set logic.volts 3.3V
+    set supply.volts 24V
+    set motor.turns 8.4V
+    set cmd.awake 1
+    set cmd.duty 50%
+    expect current motor 4.5A..5.8A from 5ms
+    expect volts READY 2.7V..3.3V from 1ms
+    expect volts VIN 22V..26V from 5ms
+    expect volts AMPS 0V..1.2V from 5ms
+    expect volts AWAKE 3V..3.4V from 1ms
+}
+
+// 5 A at both ends of the supply, the other way as well. The motor turns at what is left of the pulses after
+// 5 A times 0.5 ohm in it and 10 mohm in the bridge, and the time in which nobody conducts.
+scenario runs for 50ms {
+    set logic.volts 3.3V
+    set supply.volts 7V
+    set cmd.awake 1
+    at 2ms { set cmd.duty 90%; set motor.turns 3.3V }
+    expect current motor 4.6A..5.4A from 8ms to 12ms
+    at 12ms { set supply.volts 28V over 1ms; set motor.turns 21.15V over 1ms }
+    expect current motor 4.5A..5.5A from 18ms to 24ms
+    at 24ms { set cmd.duty 0%; set motor.turns 0V }
+    at 27ms { set cmd.phase 0; set cmd.duty 90%; set motor.turns -21.15V }
+    expect current motor 4.5A..5.5A from 34ms
+    expect volts READY 2.7V..3.3V from 1ms
+}
+
+// All of 24 V, so that the voltage at AMPS stands still: 0.34 V of the two chips at rest, 0.26 V for 5 A.
+scenario tells-its-current for 40ms {
+    set logic.volts 3.3V
+    set supply.volts 24V
+    set cmd.awake 1
+    expect volts AMPS 0.28V..0.35V from 1ms to 2ms
+    at 2ms { set cmd.duty 100%; set motor.turns 21.2V }
+    expect current motor 4.8A..5.2A from 8ms
+    expect volts AMPS 0.54V..0.6V from 8ms
+}
+
+// 10 A do not end it, and with both inputs low the current of the short goes round through the two lower
+// switches. Then it is told to sleep.
+scenario stops for 24ms {
+    set logic.volts 3.3V
+    set supply.volts 24V
+    set cmd.awake 1
+    at 2ms { set cmd.duty 100%; set motor.turns 18.8V }
+    expect current motor 9A..10.5A from 8ms to 12ms
+    at 12ms { set cmd.duty 0%; set motor.turns 2V over 2ms }
+    expect current motor 3.5A..4.2A from 18ms to 19ms
+    expect volts READY 2.7V..3.3V from 1ms to 19ms
+    at 19ms set cmd.awake 0
+    expect current motor 0A..10mA from 21ms
+}
+
+// The faults come at 28 V, while it works, on a wire of 1 uH. What the motor still makes goes through the diodes.
+scenario wires-touch for 175ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.awake 1
+    at 2ms { set cmd.duty 90%; set motor.turns 21.15V }
+    at 6ms { set across.closed 1; set motor.turns 0V over 10ms }
+    expect volts READY 0V..1V from 6.1ms to 160ms
+    expect volts VIN 15V..40V from 1ms
+    expect current motor 0A..0.1A from 24ms to 160ms
+    at 26ms set across.closed 0
+    at 160ms set cmd.awake 0
+    at 161ms { set cmd.awake 1; set motor.turns 21.15V }
+    expect volts READY 2.7V..3.3V from 162ms
+    expect current motor 4.5A..5.5A from 168ms
+}
+
+// Past the motor.
+scenario plus-on-ground for 175ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.awake 1
+    at 2ms { set cmd.duty 90%; set motor.turns 21.15V }
+    at 6ms { set low.closed 1; set motor.turns 0V over 10ms }
+    expect volts READY 0V..1V from 6.1ms to 160ms
+    expect volts VIN 15V..40V from 1ms
+    expect current motor 0A..0.1A from 24ms to 160ms
+    at 26ms set low.closed 0
+    at 160ms set cmd.awake 0
+    at 161ms { set cmd.awake 1; set motor.turns 21.15V }
+    expect volts READY 2.7V..3.3V from 162ms
+    expect current motor 4.5A..5.5A from 168ms
+}
+
+// The lower switch finds this one.
+scenario minus-on-supply for 175ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.awake 1
+    at 2ms { set cmd.duty 90%; set motor.turns 21.15V }
+    at 6ms { set high.closed 1; set motor.turns 0V over 10ms }
+    expect volts READY 0V..1V from 6.1ms to 160ms
+    expect volts VIN 15V..40V from 1ms
+    expect current motor 0A..0.1A from 24ms to 160ms
+    at 26ms set high.closed 0
+    at 160ms set cmd.awake 0
+    at 161ms { set cmd.awake 1; set motor.turns 21.15V }
+    expect volts READY 2.7V..3.3V from 162ms
+    expect current motor 4.5A..5.5A from 168ms
+}
+
+// Told to work while its wires touch already.
+scenario starts-shorted for 40ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set across.closed 1
+    at 2ms { set cmd.awake 1; set cmd.duty 50% }
+    expect volts READY 0V..1V from 3ms
+    expect volts VIN 15V..40V from 1ms
+}
+
+// Held fast it would take 56 A at 28 V.
+scenario stands-still for 60ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.awake 1
+    at 2ms set cmd.duty 100%
+    // 28 V over 0.52 ohm end at 54 A, little more than what it takes here, and with 300 uH that is 2 ms later.
+    expect volts READY 0V..1V from 4.5ms
+    expect current motor 0A..0.1A from 6ms
+}
+
+// Pulled out at 5 A and pushed in again while the motor still turns.
+scenario unplugged for 26ms {
+    set logic.volts 3.3V
+    set supply.volts 28V
+    set cmd.awake 1
+    at 2ms { set cmd.duty 90%; set motor.turns 21.15V }
+    at 8ms set supply.plugged 0
+    at 14ms set supply.plugged 1
+    expect volts VIN -0.3V..40V
+    expect current motor 0A..20A
+}

@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "Switches one wire between plus and ground, 10 A at 7 V to 28 V, and lets go when the wire touches either"
+use passive
+use capacitor/hybrid
+use motor-driver/h-bridge
+use transistor/bipolar
+
+// Infineon BTN8982TA, revision 1.0: limits on pages 6 and 7, sections 5.3 and 5.4, figure 17. What figure 17 has
+// and this has not: 1000 uF at the supply, for the limit of the current works once here and not again and again; 220 nF beside it, where
+// the compiler puts 100 nF; 220 nF at the output, which at 28 V and 20 kHz turn 3 W into heat; the protection against a reversed supply.
+module HalfBridge {
+    brief "One wire on plus or on ground, 10 A for good at 7 to 28 V, for a coil, a heater or a third of a motor whose other end is on gnd, on vin or on another of these, on wires of up to 1 m. pulse high: out is on vin, low: on gnd, up to 20 kHz, 20 to 90 %. awake low opens both, at 7 uA. Both take 3.3 or 5 V and are low when open; awake gives 2 mA. A short of out to gnd or to vin while it works ends within 20 us, and so does a load that takes 21 to 60 A from vin: both are open until awake has been low for 100 us. ready is as high as awake while it may work, below 1 V afterwards. amps is 1 V for each milliampere of sense: 0.03 to 0.4 V at rest, to be measured with pulse low, and 40 to 72 mV more for each ampere out of vin; up to 6.5 V through 10 kohm in a short. A current from out to gnd does not show. Nothing limits the current between 10 A and that: the program does. vin bears 40 V, not reversed: it stands behind what protects the plug. 3 cm2 of copper for its heat of 1.4 W"
+    port vin 24V amps 10A
+    port gnd ground
+    port out amps 10A
+    port pulse
+    port awake
+    port ready
+    port amps
+
+    half: Btn8982ta
+    half.VS -- vin
+    half.GND -- gnd
+    half.OUT -- out
+    // At least 7 kohm, says 6.2.
+    pulse -- r_pulse: Res(10k) -- half.IN
+    // The edges take 0.4 us.
+    half.SR -- r_slow: Res(5.1k) -- gnd
+    vin -- c_1: Hybrid(56uF) -- gnd
+    vin -- c_2: Hybrid(56uF) -- gnd
+    vin -- c_3: Hybrid(56uF) -- gnd
+    vin -- c_4: Hybrid(56uF) -- gnd
+    // A metre of cable swings with them at 13 kHz and makes more of the pulses: with four, each has 1.42 A and bears 1.4 A.
+    vin -- c_5: Hybrid(56uF) -- gnd
+
+    // It says what its upper switch carries, over 14000 to 25000, or 4 to 6.5 mA when it has found 55 A or more.
+    net sense
+    half.IS -- sense
+    sense -- r_sense: Res(1k) -- gnd
+    sense -- r_amps: Res(10k) -- amps
+
+    // Two transistors that hold each other: once `sense` has been at 2.3 to 3.5 V for 3 us they keep `hold` below 1 V, where
+    // the chip is off below 1.1 V, for as long as `awake` feeds them.
+    net hold
+    net on
+    net off
+    awake -- r_awake: Res(2.2k) -- hold
+    awake -- r_asleep: Res(47k) -- gnd
+    hold -- r_inh: Res(10k) -- half.INH
+    hold -- r_ready: Res(10k) -- ready
+    sense -- r_high: Res(12k) -- on -- r_low: Res(3.3k) -- gnd
+    on -- c_on: Cap(1nF) -- gnd
+    pull: Mmbt3904
+    pull.B -- on
+    pull.E -- gnd
+    pull.C -- off
+    keep: Mmbt3906
+    keep.B -- off
+    keep.E -- hold
+    keep.C -- on
+    hold -- r_off: Res(10k) -- off
+
+    layout {
+        place c_1 near half.VS within 20mm
+        place c_2 near half.VS within 20mm
+        place c_3 near half.VS within 25mm
+        place c_4 near half.VS within 25mm
+        place c_5 near half.VS within 30mm
+        place r_slow near half.SR within 8mm
+        place r_sense near half.IS within 15mm
+        place c_on near pull.B within 5mm
+        place pull away half 15mm
+    }
+}
