@@ -417,6 +417,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {
         defs.iter_mut().for_each(|def| crate::partdef::keep_apart(def, board.rules.part_gap_mm));
     }
+    let mut stop_modules = e.stop_modules.clone();
+    stop_modules.sort_by(|a, b| a.path.cmp(&b.path));
     let design = Design {
         name: m.name.clone(),
         version: m.version.clone(),
@@ -441,6 +443,7 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
         scenarios: Vec::new(),
         search: SearchSpace::default(),
         safety: None,
+        stop_modules,
         notes: Vec::new(),
     };
     let mut told: BTreeSet<String> = BTreeSet::new();

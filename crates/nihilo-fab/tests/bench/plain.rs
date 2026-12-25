@@ -125,6 +125,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             accessories: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
+            emergency_stop: false,
             span: None,
         });
         d.parts.push(Part {

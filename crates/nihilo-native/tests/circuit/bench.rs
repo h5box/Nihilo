@@ -99,6 +99,7 @@ impl Bench {
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
+            emergency_stop: false,
             span: None,
         });
         self.design.parts.push(Part {

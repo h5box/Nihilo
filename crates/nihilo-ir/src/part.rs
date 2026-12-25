@@ -124,6 +124,9 @@ pub struct PartDef {
     /// Its model says how warm it is.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub tells_temperature: bool,
+    /// An emergency stop, whose device or machine should promise what is dead once it is pressed.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub emergency_stop: bool,
     #[serde(default)]
     pub span: Option<Span>,
 }

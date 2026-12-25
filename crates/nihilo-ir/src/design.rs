@@ -53,8 +53,19 @@ pub struct Design {
     /// What holds even when a part is broken, if the source says so.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub safety: Option<crate::Safety>,
+    /// Module instances marked `emergency-stop`, such as `StopTwoChannels`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub stop_modules: Vec<StopModule>,
     /// What inference added or decided, with reasons (`I` codes).
     pub notes: Vec<Diag>,
+}
+
+/// An instance of a module whose definition carries `emergency-stop`.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StopModule {
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<Span>,
 }
 
 impl Design {

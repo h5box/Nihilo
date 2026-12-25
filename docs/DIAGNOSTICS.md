@@ -1038,6 +1038,13 @@ joint a smaller `range`, take another way, or make a link shorter. A table is a 
 - "Not judged" as a note: solids that stand in each other while all joints are at rest, and links of which nobody says what shape they have.
 - As a warning: something moves more than 5 mm from one recorded moment to the next, and nobody knows its way in between.
 
+### J029 - An emergency stop that nothing judges
+
+A part or module whose package marks it with `emergency-stop` (such as `switch/np2-bs542` or `block/stop-two-channels`) is in the
+device, and nothing says what has to be dead once it is pressed: neither a `when` promise in the device's `safety` block nor, in a
+machine, a `stop` section that names it. Without that promise neither `nihilo faults` nor `nihilo redteam mad` tests whether the
+stop works. The hint prints the `safety` or `stop` lines to add.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare

@@ -1065,6 +1065,10 @@ part Motor {
 }
 ```
 
+**`emergency-stop`** marks a `part` (such as `switch/np2-bs542`) or a `module` (such as `block/stop-two-channels`) as an emergency
+stop. A device that uses it without a `when` promise in `safety`, or a machine whose `stop` section does not name it, gets a note
+from `check` (J029) reminding that nothing judges the stop yet.
+
 **`fails r open 59%, half 18% "document"`** says how an element of `model` breaks, with its share among the failures
 of such parts if a document gives one. It replaces what is assumed of elements of its kind, so a way that it does not
 name does not exist. `fails stuck at 1 "its contacts weld"` is for a part of the harness: the stimulus `stuck` stays at 1.
@@ -1426,7 +1430,7 @@ module UsbInput {
 }
 ```
 
-A module may also have a `value` or a `harness` as a device does; its `layout` holds only
+A module may also have a `value`, a `harness` or `emergency-stop`; its `layout` holds only
 `place`.
 
 A module's port is a net of the module, or an interface that lists its roles. Its

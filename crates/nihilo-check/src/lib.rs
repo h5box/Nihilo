@@ -24,6 +24,7 @@ mod traffic;
 
 pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers};
 use nihilo_ir::{Design, Diags};
+pub use safety::UNGUARDED_STOP;
 pub use stop::proof;
 pub use traffic::Busy;
 

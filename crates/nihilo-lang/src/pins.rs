@@ -533,6 +533,7 @@ mod tests {
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
+            emergency_stop: false,
             span: None,
         }
     }

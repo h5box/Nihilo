@@ -69,6 +69,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     busy(m, &w, &mut out);
+    unguarded_stops(m, &mut out);
     for stop in &m.stops {
         let mut found = proof(&crate::stop::read_by_a_proof(m, stop));
         found.0.iter_mut().for_each(|d| d.span = stop.origin.clone());
@@ -884,4 +885,53 @@ fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
         }
     }
     all
+}
+
+/// Emergency-stop parts or modules in the units that no `stop` section of the machine names.
+fn unguarded_stops(m: &Machine, out: &mut Diags) {
+    for (unit_id, unit) in m.units.iter().enumerate() {
+        let d = m.design(unit_id);
+        let net = format!("{}/{}", unit.name, crate::safety::example_net(d));
+        let mut flagged_part = false;
+        for part in (0..d.parts.len()).filter(|&p| d.def(p).emergency_stop && !unit.replaced.contains(&p)) {
+            if m.stops.iter().any(|s| s.unit == unit_id && s.part == part) {
+                continue;
+            }
+            flagged_part = true;
+            let path = m.part_name(unit_id, part);
+            let text = format!("{path} is an emergency stop, and no `stop` section names it");
+            let help =
+                format!("add `stop halt {{ press {path}; cuts {net} ..1V; within 50ms }}` so `check`, `sim` and `redteam mad` judge it");
+            let origin = d.parts[part].origin.as_ref().or(unit.origin.as_ref());
+            out.push(Diag::note(crate::safety::UNGUARDED_STOP, text).at_opt(origin).about(&path).help(help));
+        }
+        if flagged_part {
+            continue;
+        }
+        for sm in &d.stop_modules {
+            let prefix = format!("{}.", sm.path);
+            let has_parts = d.parts.iter().any(|p| p.path.starts_with(&prefix));
+            let active = !has_parts || d.parts.iter().enumerate().any(|(i, p)| p.path.starts_with(&prefix) && !unit.replaced.contains(&i));
+            if !active {
+                continue;
+            }
+            let covered = m.stops.iter().any(|s| {
+                s.unit == unit_id
+                    || s.cuts
+                        .iter()
+                        .any(|c| c.unit == unit_id && d.nets[c.net].pins.iter().any(|pin| d.parts[pin.part].path.starts_with(&prefix)))
+            });
+            if covered {
+                continue;
+            }
+            let path = format!("{}/{}", unit.name, sm.path);
+            let text = format!("{path} is an emergency stop, and no `stop` section names it");
+            let help = format!(
+                "add `stop halt {{ press {}/stop; cuts {net} ..1V; within 50ms }}` naming its contact so `check`, `sim` and `redteam mad` judge it",
+                unit.name
+            );
+            let origin = sm.origin.as_ref().or(unit.origin.as_ref());
+            out.push(Diag::note(crate::safety::UNGUARDED_STOP, text).at_opt(origin).about(&path).help(help));
+        }
+    }
 }

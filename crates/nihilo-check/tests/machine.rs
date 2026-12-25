@@ -356,3 +356,73 @@ fn one_gear_said_twice() {
     );
     assert_eq!(on_the_shaft("once-unnetted", open_gear, &[("x/t.S ratio 10", "x/g.O")]), [""; 0]);
 }
+
+#[test]
+fn unguarded_emergency_stop_in_machine() {
+    let stop_parts = format!(
+        "{PARTS}\n\
+         part EStop {{ class switch; off-board; emergency-stop; pin 1 A passive; pin 2 B passive; through A B;\n\
+         stimulus pressed 0 0..1 \"pressed\"; model {{ switch s A B ron 50mohm roff 50Mohm closed 1 }};\n\
+         source {{ maker \"X\"; mpn \"S\"; supplier \"Y\"; price 1USD; as-of \"2026-12-24\" }} }}\n\
+         module StopMod {{ emergency-stop; port vin 12V; port vout 12V; port gnd ground;\n\
+         vin -- r: Res(10k) -- vout; vout -- rl: Res(10k) -- gnd }}\n"
+    );
+    let hub = "use a/parts\ndevice Hub {\nnet V 12V\nnet OUT 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+        V -- sw: EStop -- OUT\nOUT -- rl: Res(1k) -- GND\n}\n";
+    let base_m = "use hub\nmachine M {\n\
+        link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\n\
+        h: Hub { on base }\n";
+    // Without a `stop` section, J029 notes that nothing judges h/sw.
+    let bare = found_in("estop-bare", &stop_parts, &[("hub", hub)], &format!("{base_m}}}\n"));
+    let note = bare.iter().find(|d| d.code == "J029").unwrap_or_else(|| panic!("expected J029, got {bare:?}"));
+    assert_eq!(note.severity, Severity::Note);
+    assert!(note.help.as_deref().unwrap_or_default().contains("stop "), "{note:?}");
+    // With a `stop` section naming h/sw, J029 is gone.
+    let guarded = found_in(
+        "estop-guarded",
+        &stop_parts,
+        &[("hub", hub)],
+        &format!("{base_m}stop halt {{ press h/sw; cuts h/OUT ..1V; within 50ms }}\n}}\n"),
+    );
+    assert!(!guarded.iter().any(|d| d.code == "J029"), "{guarded:?}");
+    // Removing a harness emergency-stop part via `without` also removes J029.
+    let harness_parts = format!(
+        "{stop_parts}\n\
+         part BenchStop {{ class harness; emergency-stop; pin 1 A passive; pin 2 B passive; through A B;\n\
+         stimulus pressed 0 0..1 \"pressed\"; model {{ switch s A B ron 50mohm roff 50Mohm closed 1 }} }}\n"
+    );
+    let harness_hub = "use a/parts\ndevice Hub {\nnet V 12V\nnet OUT 12V\nnet GND ground\n\
+        harness { b: Bench\nb.P -- V\nb.N -- GND\nV -- sw: BenchStop -- OUT }\nOUT -- rl: Res(1k) -- GND\n}\n";
+    let removed = found_in(
+        "estop-without",
+        &harness_parts,
+        &[("hub", harness_hub)],
+        &format!("{}\n", base_m.replace("on base", "on base; without sw") + "}"),
+    );
+    assert!(!removed.iter().any(|d| d.code == "J029"), "{removed:?}");
+
+    // The same for an `emergency-stop` module (`StopTwoChannels`).
+    let mod_hub = "use a/parts\ndevice Hub {\nnet V 12V\nnet OUT 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+        V -- sw: EStop -- M\nnet M 12V\nx: StopMod\nx.vin -- M\nx.vout -- OUT\nx.gnd -- GND\n}\n";
+    let mod_only_hub = "use a/parts\npart PlainSw { class switch; off-board; pin 1 A passive; pin 2 B passive; through A B;\n\
+        stimulus pressed 0 0..1 \"pressed\"; model { switch s A B ron 50mohm roff 50Mohm closed 1 };\n\
+        source { maker \"X\"; mpn \"S\"; supplier \"Y\"; price 1USD; as-of \"2026-12-24\" } }\n\
+        device Hub {\nnet V 12V\nnet OUT 12V\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+        V -- sw: PlainSw -- M\nnet M 12V\nx: StopMod\nx.vin -- M\nx.vout -- OUT\nx.gnd -- GND\n}\n";
+    let mod_bare = found_in("estop-mod-bare", &stop_parts, &[("hub", mod_only_hub)], &format!("{base_m}}}\n"));
+    assert!(mod_bare.iter().any(|d| d.code == "J029"), "{mod_bare:?}");
+    let mod_guarded = found_in(
+        "estop-mod-guarded",
+        &stop_parts,
+        &[("hub", mod_only_hub)],
+        &format!("{base_m}stop halt {{ press h/sw; cuts h/OUT ..1V; within 50ms }}\n}}\n"),
+    );
+    assert!(!mod_guarded.iter().any(|d| d.code == "J029"), "{mod_guarded:?}");
+    let both_guarded = found_in(
+        "estop-both-guarded",
+        &stop_parts,
+        &[("hub", mod_hub)],
+        &format!("{base_m}stop halt {{ press h/sw; cuts h/OUT ..1V; within 50ms }}\n}}\n"),
+    );
+    assert!(!both_guarded.iter().any(|d| d.code == "J029"), "{both_guarded:?}");
+}

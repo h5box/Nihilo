@@ -283,6 +283,7 @@ impl Builder<'_> {
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
+            emergency_stop: false,
             pins,
             ports: Vec::new(),
             functions: Vec::new(),

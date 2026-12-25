@@ -1549,3 +1549,79 @@ fn a_diode_across_the_supply() {
     let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
 }
+
+/// A device with an emergency stop and no `safety` promise for when it is pressed gets a note.
+#[test]
+fn unguarded_emergency_stop() {
+    let defs = "\
+        part StopBtn {\n\
+            class switch\n\
+            off-board\n\
+            emergency-stop\n\
+            pin 1 A passive\n\
+            pin 2 B passive\n\
+            through A B\n\
+            stimulus pressed 0 0..1 \"pressed\"\n\
+            model { switch s A B ron 50mohm roff 50Mohm closed 1 }\n\
+            source { maker \"X\"; mpn \"S\"; supplier \"Y\"; price 1USD; as-of \"2026-12-24\" }\n\
+        }\n\
+        module TwoCh {\n\
+            emergency-stop\n\
+            port vin 5V\n\
+            port vout 5V\n\
+            port gnd ground\n\
+            vin -- r: Res(10k) -- vout\n\
+            vout -- rl: Res(10k) -- gnd\n\
+        }\n";
+    let with_part = |safety: &str| {
+        check(&format!(
+            "use checked\n{defs}\ndevice T {{ {BASE}\nnet OUT 5V\nVIN -- sw: StopBtn -- OUT\nOUT -- ro: Res(1k) -- GND\n{safety}\n}}"
+        ))
+    };
+    let bare = with_part("");
+    let note = bare.0.iter().find(|d| d.code == "J029").unwrap_or_else(|| panic!("expected J029, got {bare:?}"));
+    assert_eq!(note.severity, nihilo_ir::Severity::Note);
+    assert!(note.help.as_deref().unwrap_or_default().contains("when set sw.pressed 1"), "{note:?}");
+    // An unconditional `safety` line does not judge the stop either.
+    let always_only = with_part("safety { volts V3 ..4V }");
+    assert!(always_only.0.iter().any(|d| d.code == "J029"), "{always_only:?}");
+    // Naming the stop in `safety { when set ... }` answers the note.
+    let guarded = with_part("safety { when set sw.pressed 1 { volts OUT ..1V within 50ms } }");
+    assert!(!guarded.0.iter().any(|d| d.code == "J029"), "{guarded:?}");
+
+    // The same for a module marked `emergency-stop` (such as `block/stop-two-channels`).
+    let with_mod = |safety: &str| {
+        check(&format!(
+            "use checked\n{defs}\n\
+             part Contact {{ class harness; pin 1 A passive; pin 2 B passive; stimulus pressed 0 0..1 \"pressed\"; model {{ switch s A B ron 50mohm roff 50Mohm closed 1 }} }}\n\
+             device T {{ {BASE}\nnet OUT 5V\nx: TwoCh\nx.vin -- VIN\nx.vout -- OUT\nx.gnd -- GND\nharness {{ btn: Contact; btn.A -- VIN; btn.B -- GND }}\n{safety}\n}}"
+        ))
+    };
+    let mod_bare = with_mod("");
+    let mod_note = mod_bare.0.iter().find(|d| d.code == "J029").unwrap_or_else(|| panic!("expected J029, got {mod_bare:?}"));
+    assert_eq!(mod_note.severity, nihilo_ir::Severity::Note);
+    assert!(mod_note.help.as_deref().unwrap_or_default().contains("safety {"), "{mod_note:?}");
+    let mod_guarded = with_mod("safety { when set btn.pressed 1 { volts OUT ..1V within 50ms } }");
+    assert!(!mod_guarded.0.iter().any(|d| d.code == "J029"), "{mod_guarded:?}");
+
+    // The real registry packages `switch/np2-bs542` and `block/stop-two-channels` both carry `emergency-stop`.
+    let real = |source: &str| {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        nihilo_check::check(&d)
+    };
+    let np2 = real(
+        "use passive\nuse switch/np2-bs542\nuse world/bench-supply\n\
+         device T { net V5 5V; net OUT 5V; net GND ground; harness { s: BenchSupply; s.P -- V5; s.N -- GND }\n\
+         V5 -- estop: EmergencyStop -- OUT; OUT -- rl: Res(1k) -- GND }",
+    );
+    assert!(np2.0.iter().any(|d| d.code == "J029"), "{np2:?}");
+    let two_ch = real(
+        "use block/stop-two-channels\nuse passive\nuse world/bench-supply\n\
+         device T { net VIN 24V; net VOUT 24V; net GND ground; harness { s: BenchSupply; s.P -- VIN; s.N -- GND }\n\
+         x: StopTwoChannels; x.vin -- VIN; x.vout -- VOUT; x.gnd -- GND }",
+    );
+    assert!(two_ch.0.iter().any(|d| d.code == "J029"), "{two_ch:?}");
+}

@@ -25,6 +25,7 @@ pub struct ModuleDef {
     pub name: String,
     /// Empty for a module of the project's own source.
     pub package: String,
+    pub emergency_stop: bool,
     pub params: Vec<Param>,
     pub block: Vec<Stmt>,
 }
@@ -167,6 +168,8 @@ pub struct Elab<'p> {
     pub beginnings: Vec<Syntax>,
     /// Waits for the scenarios, which it names.
     pub safety: Option<Syntax>,
+    /// Instantiated modules marked `emergency-stop`.
+    pub stop_modules: Vec<StopModule>,
     solids: Vec<Syntax>,
     gears: Vec<Syntax>,
     assemblies: Vec<Syntax>,
@@ -194,7 +197,7 @@ pub struct Elab<'p> {
 const MOST_INSTANCES: usize = 10_000;
 
 const DEVICE_WORDS: &[&str] = &["brief", "net", "pair", "sense", "value", "harness", "board", "enclosure", "limits", "safety", "evolve"];
-const MODULE_WORDS: &[&str] = &["brief", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
+const MODULE_WORDS: &[&str] = &["brief", "emergency-stop", "param", "net", "port", "pair", "sense", "value", "harness", "layout"];
 
 impl<'p> Elab<'p> {
     pub fn new(project: &'p Project) -> Self {
@@ -217,6 +220,7 @@ impl<'p> Elab<'p> {
             scenarios: Vec::new(),
             beginnings: Vec::new(),
             safety: None,
+            stop_modules: Vec::new(),
             solids: Vec::new(),
             gears: Vec::new(),
             assemblies: Vec::new(),
@@ -523,6 +527,8 @@ impl<'p> Elab<'p> {
             let files = PackageFiles { own, registry: &self.project.registry, uses, footprints: &self.footprints };
             TypeDef::Part(Rc::new(part_template(&name, block, &files, version, &mut self.diags)))
         } else {
+            once(block, &["emergency-stop"], &mut self.diags);
+            let mut emergency_stop = false;
             let mut params = Vec::new();
             let mut rest = Vec::new();
             for s in block {
@@ -531,6 +537,13 @@ impl<'p> Elab<'p> {
                         Ok(p) => params.push(p),
                         Err(d) => self.diags.push(d),
                     },
+                    StmtKind::Node(p) if p.head.text == "emergency-stop" => {
+                        if let Err(d) = no_block(p).and_then(|()| Args::new(p).done()) {
+                            self.diags.push(d);
+                        } else {
+                            emergency_stop = true;
+                        }
+                    }
                     _ => rest.push(s.clone()),
                 }
             }
@@ -543,7 +556,7 @@ impl<'p> Elab<'p> {
                     );
                 }
             }
-            TypeDef::Module(Rc::new(ModuleDef { name: name.text.clone(), package: package.into(), params, block: rest }))
+            TypeDef::Module(Rc::new(ModuleDef { name: name.text.clone(), package: package.into(), emergency_stop, params, block: rest }))
         };
         self.types.entry(package.into()).or_default().insert(name.text, def);
     }
@@ -722,6 +735,9 @@ impl<'p> Elab<'p> {
                     return Err(Diag::error("E041", format!("module {} contains itself", m.name)).at(&i.ty.span));
                 }
                 self.expanding.push(id);
+                if m.emergency_stop {
+                    self.stop_modules.push(StopModule { path: path.clone(), origin: Some(i.name.span.clone()) });
+                }
                 let mut inner = Scope { prefix: format!("{path}."), depth: scope.depth + 1, names: BTreeMap::new() };
                 self.block(&substitute_block(&m.block, &params), &mut inner, false);
                 self.expanding.pop();

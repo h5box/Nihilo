@@ -11,6 +11,7 @@ use switch/ts1187a
 part EmergencyStop {
     class switch
     off-board
+    emergency-stop
     brief "CHINT NP2-BS542, emergency stop, 40 mm, turn to release, one contact that opens"
     mass 60g // estimate, the catalogue has none
     // It carries 10 A. What it can break of a coil or a motor is 0.6 A at 110 V and 0.3 A at 220 V, 66 W; nothing is
