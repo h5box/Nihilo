@@ -2086,6 +2086,13 @@ Judged are scenarios with one device that `safety` does not call accidents, and 
 in which that act comes. Currents and frequencies are averages over a second, or with `within` over a hundredth of a second and less. That nothing is found does not mean that there is nothing: a
 circuit that wants a beat may need another one than 1 kHz, two pins against all others are not tried, and firmware is mad from the beginning, not in the midst of its work.
 
+### R022 - Something moves or gets warm, and firmware gone mad was not tried
+
+The device has firmware and a motor, a shaft or a part whose model tells how warm it is, but no `safety { .. }` with a scenario, so nothing says what has to hold when the firmware
+does the worst it can (R021), and that was not tried. The other attacks were made. Write what has to hold, such as
+`current motor ..2A` or the voltage of an enable line after a button. A heater whose model does
+not tell its temperature, such as a row of resistors, is not recognised as one.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the

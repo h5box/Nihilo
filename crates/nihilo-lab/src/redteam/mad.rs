@@ -53,11 +53,34 @@ pub fn wanted(o: &RedteamOptions, name: &str) -> bool {
     o.only.is_empty() || o.only.iter().any(|x| x == CATEGORY || x == name)
 }
 
+/// That nobody has asked what firmware gone mad does with something that moves or heats. Nothing if there is no such thing, or if
+/// the device was tried.
+pub fn untried(d: &Design) -> Option<Diag> {
+    let firmware = d.parts.iter().enumerate().any(|(i, _)| runs(d, i));
+    if !firmware || !stories(d).is_empty() {
+        return None;
+    }
+    let motor = |p: &Part| p.elements.iter().any(|e| matches!(e.kind, ElementKind::Pmsm | ElementKind::Dcmotor));
+    let turns = |def: &PartDef| def.tells_temperature || (0..def.pins.len()).any(|pin| def.turns(pin));
+    let strong: Vec<&str> =
+        d.parts.iter().enumerate().filter(|(i, p)| motor(p) || turns(d.def(*i))).map(|(_, p)| p.path.as_str()).collect();
+    let first = strong.first()?;
+    let more = if strong.len() > 1 { format!(" and {} more", strong.len() - 1) } else { String::new() };
+    let text = format!(
+        "not tried against firmware gone mad: `{first}`{more} can move or get warm, and nothing says what has to hold whatever the firmware does"
+    );
+    let help = "`safety { .. }` says it, with a scenario in which it does; `nihilo explain language`, \"When a part breaks\", shows how";
+    Some(Diag::note("R022", text).help(help).data(json!({ "moves": strong })))
+}
+
+fn runs(d: &Design, part: PartId) -> bool {
+    matches!(d.def(part).behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_)))
+}
+
 /// Of a scenario only what the world does is left, and what the world must never say: what `never` promises of a part of the
 /// harness that computes how warm or how fast something gets. What a terminal shows comes from the firmware and says nothing here.
 fn stories(d: &Design) -> Vec<Story<'_>> {
-    let runs = |part: PartId| matches!(d.def(part).behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_)));
-    if !(0..d.parts.len()).any(runs) {
+    if !(0..d.parts.len()).any(|part| runs(d, part)) {
         return Vec::new();
     }
     let accidents = d.safety.iter().flat_map(|s| &s.accidents);
@@ -282,8 +305,7 @@ fn burdened(d: &Design, last: &Seconds) -> Vec<Overload> {
             ..PartStress::default()
         };
     }
-    let mcu = |part: PartId| matches!(d.def(part).behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_)));
-    overloads(d, &n).into_iter().filter(|o| !mcu(o.part)).collect()
+    overloads(d, &n).into_iter().filter(|o| !runs(d, o.part)).collect()
 }
 
 /// All alike; every other one against the rest; each alone against all others, both ways, and at 1 kHz with the others high, as a

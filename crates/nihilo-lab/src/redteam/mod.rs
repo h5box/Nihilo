@@ -79,6 +79,9 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
             report.seconds += seconds;
         }
     }
+    if o.only.is_empty() {
+        report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(mad::untried(d)));
+    }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
 }

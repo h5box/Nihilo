@@ -154,6 +154,24 @@ fn a_promise_after_an_act() {
     assert!((0.55..0.56).contains(&at) && f.message.contains("after `press off`"), "{}", f.message);
 }
 
+/// The plate is there, but nothing says how warm it may get: the whole red team reminds of it, and does not try.
+#[test]
+fn a_plate_that_nobody_speaks_of() {
+    let text = HARDWARE
+        .replace("WATCH", "mcu.adc(watch) -- GUARD")
+        .replace("; expect plate never \"too hot\"", "; expect volts V3V3 3V..3.6V from 1s");
+    let (from, to) = (text.find("    safety {").unwrap(), text.find("    board {").unwrap());
+    let (mut p, _) = compiled("untold", &format!("{}{}", &text[..from], &text[to..]).replace("for 4s", "for 2s"));
+    p.manifest.device.firmware = vec!["fw/main.c".into()];
+    p.overlay.insert("fw/main.c".into(), "int main(void) {\n    for (;;)\n        ;\n}\n".into());
+    let d = compile(&p).design.unwrap();
+    let cancel = AtomicBool::new(false);
+    let r = redteam(&p, &d, &RedteamOptions::default(), &mut Watch { progress: &mut |_| {}, cancel: &cancel }).unwrap();
+    let told: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R022").collect();
+    assert!(told.len() == 1 && told[0].severity == Severity::Note && told[0].message.contains("`plate` can move or get warm"), "{told:?}");
+    assert!(r.attacks.iter().all(|a| a.category != "mad"));
+}
+
 /// Nothing in it moves or heats, and it promises nothing of that kind.
 #[test]
 fn a_device_with_nothing_to_say() {

@@ -782,7 +782,7 @@ what happens at its pins. That a resistor halves or doubles and that a regulator
 assumptions. A machine cannot say `safety` yet.
 
 `redteam mad` on a device (R021) replaces its firmware by one that holds its pins in 6 ways together and 3 ways each. A device that says neither `safety` nor
-what a part of its harness must never tell is not tried, also if it has a motor or a heater. Not tried are pairs of pins against the rest, any beat but
+what a part of its harness must never tell is not tried; with a motor or a part that tells its temperature R022 says so, with any other heater nothing does. Not tried are pairs of pins against the rest, any beat but
 1 kHz, firmware that goes mad in the midst of its work, several devices together, and pins that `hal.h` does not know. `limits`
 is not judged by it. The temperature of a part without a model of its own is what its worst second would make of it on the hottest day.
 
