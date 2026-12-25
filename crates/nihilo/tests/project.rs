@@ -963,6 +963,25 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
 }
 
+/// Two contacts of the jig need 2.4 mm from middle to middle, and the leads of this plug are 2 mm apart. That
+/// is known as soon as the board is laid out, and said before anything else is simulated.
+#[test]
+fn a_contact_without_room_is_heard_of_early() {
+    let dir = Dir::new("contacts");
+    let two = "net ONE\n    net TWO\n    mid: PhSide2\n    mid.P1 -- ONE\n    mid.P2 -- TWO\n    ONE -- r: Res(1k) -- TWO\n    VIN -- c:";
+    let text = format!("use connector/jst-ph\n{}", STRIP.replace("VIN -- c:", two));
+    with_hardware(&dir, &text);
+    let mut draft = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    let out = draft.current_dir(&dir.0).args(["fab", "--draft", "--effort", "1"]).output().unwrap();
+    let [said, told] = [out.stderr, out.stdout].map(|b| String::from_utf8(b).unwrap());
+    let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}\n{told}"));
+    let (early, played) = (at("Q008: no room for a contact on"), at("a good board in the jig"));
+    assert!(early < played, "{said}");
+    // Once more among the findings, and not twice.
+    let findings = said[played..].to_string() + &told;
+    assert_eq!(findings.matches("no room for a contact on").count(), 1, "{said}\n{told}");
+}
+
 const STRIP: &str = "use connector/screw-terminal
 use world/bench-supply
 use world/bench-load
