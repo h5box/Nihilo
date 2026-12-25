@@ -1,11 +1,14 @@
 # ZhongKe Microelectronics ATGM336H-5N User Manual, version 1.3, 2018/01/05
-# Not below -0.3V, with a limit above the supply: the package has no word for the lower end alone: Atgm336h.RXD Atgm336h.ON/OFF Atgm336h.nRESET Atgm336h.SDA
 part,what,pin,low,high,page
 Atgm336h,absolute,VCC,-0.3V,3.6V,11
 Atgm336h,absolute,VBAT,-0.3V,3.6V,11
+Atgm336h,absolute,RXD,-0.3V,,11
 Atgm336h,over-supply,RXD,,0.2V,11
+Atgm336h,absolute,ON/OFF,-0.3V,,11
 Atgm336h,over-supply,ON/OFF,,0.2V,11
+Atgm336h,absolute,nRESET,-0.3V,,11
 Atgm336h,over-supply,nRESET,,0.2V,11
+Atgm336h,absolute,SDA,-0.3V,,11
 Atgm336h,over-supply,SDA,,0.2V,11
 Atgm336h,absolute,RF_IN,,,-
 Atgm336h,absolute,VCC_RF,,,-

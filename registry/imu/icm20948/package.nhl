@@ -61,6 +61,7 @@ part Icm20948 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "TDK InvenSense"; mpn "ICM-20948"; lcsc "C726001"
+        lifecycle not-recommended // TDK's pages say "Production (NRND)" and, on another one, "EOL"; read in excerpts of them only.
         cpl 0deg
         price 22.9299USD; price 21.8068USD from 10; price 19.863USD from 30; price 18.1652USD from 100
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cf11f4924c888c7b17dec3d8006fb433.pdf"

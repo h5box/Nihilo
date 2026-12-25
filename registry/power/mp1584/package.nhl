@@ -53,6 +53,7 @@ part Mp1584 {
     rating { amps 3A; theta-ja 50C/W; theta-jb 10C/W; junction -20C..125C; ambient -20C..85C }
     source {
         maker "Monolithic Power Systems"; mpn "MP1584EN-LF-Z"; lcsc "C15051"
+        lifecycle not-recommended // MPS says so of the MP1584 on its product page, which goes on being made; read in an excerpt of it only.
         cpl 270deg
         price 1.7724USD
         as-of "2026-12-24"; datasheet "https://docs.rs-online.com/b924/A700000013716646.pdf"
