@@ -23,6 +23,8 @@ pub struct PartTemplate {
     pub variants: Rc<Vec<PartDef>>,
     /// The columns that it names.
     pub differ_in: Rc<BTreeSet<String>>,
+    /// The stimuli that begin with the value of a parameter, and its name.
+    pub starts: Vec<(usize, String)>,
     /// What a solid must look like where the part sits, see `solid.rs`.
     pub mount: Option<Vec<Stmt>>,
     /// There are complaints about its definition: what uses it adds none.
@@ -289,6 +291,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
         source: Sourcing::default(),
         variants: Rc::default(),
         differ_in: Rc::default(),
+        starts: Vec::new(),
         mount: None,
         broken: false,
     };
@@ -396,7 +399,14 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "stimulus" => {
                 let name = a.word("a stimulus name")?.to_string();
                 let arg = a.next("a default value")?;
-                let default = arg.num().ok_or_else(|| wrong(arg, "a default value"))?;
+                let param = t.params.iter().find(|p| arg.word() == Some(&p.name));
+                let default = match param.map(|p| &p.default) {
+                    Some(Some(ParamValue::Num(q))) => Some(*q),
+                    Some(_) => return Err(wrong(arg, "a parameter with a number of its own, which counts where none is given")),
+                    None => arg.num(),
+                };
+                let default = default.ok_or_else(|| wrong(arg, "a value to begin with, or a parameter that stands above it"))?;
+                t.starts.extend(param.map(|p| (def.stimuli.len(), p.name.clone())));
                 let lacks = |what: &str| {
                     let help = "for example `stimulus lux 0 0..65535 \"light on it\"`: scenarios, attacks and the test of finished boards go by it";
                     Diag::error("E022", format!("stimulus {name} needs {what}")).at(&n.head.span).help(help)
@@ -421,8 +431,9 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     None
                 };
                 let passing = a.eat("passing");
-                if passing && def.class != PartClass::Harness {
-                    let text = "only what is done to a part of the harness can be `passing`: a device has to live with its own parts";
+                if passing && !(def.class == PartClass::Harness || def.class == PartClass::Battery && def.off_board) {
+                    let text = "only what is done to a part of the harness or to an `off-board` battery can be `passing`: a device has to \
+                                live with its own parts";
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 let instrument = a.eat("instrument");
@@ -1937,6 +1948,14 @@ impl PartTemplate {
                 footprint = self.def.footprints.iter().position(|f| f.name == *name).unwrap_or(0);
             }
         }
+        for (s, name) in self.starts.iter().map(|(s, name)| (&self.def.stimuli[*s], name)) {
+            if let (Some(ParamValue::Num(q)), Some(range)) = (env.get(name), s.range)
+                && !range.contains(q.value)
+            {
+                let text = format!("`{name}` of {} is {q}, and `{}` begins with it", self.def.name, s.name);
+                return Err(Diag::error("E021", text).at(at).help(format!("it can be {}", range.show(s.default.unit))));
+            }
+        }
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
@@ -1966,6 +1985,15 @@ impl PartTemplate {
             Some(def) if *def != self.def => Rc::new(PartTemplate { def: def.clone(), ..PartTemplate::clone(self) }),
             _ => self.clone(),
         }
+    }
+
+    /// The same part with stimuli that begin where the parameters of one instance say.
+    pub fn with_starts(self: &Rc<Self>, params: &BTreeMap<String, Quantity>) -> Rc<Self> {
+        let mut def = self.def.clone();
+        for (s, name) in &self.starts {
+            def.stimuli[*s].default.value = params.get(name).map_or(def.stimuli[*s].default.value, |q| q.value);
+        }
+        if def == self.def { self.clone() } else { Rc::new(PartTemplate { def, ..PartTemplate::clone(self) }) }
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
@@ -2108,7 +2136,11 @@ impl PartTemplate {
                         match (stimulus, env.get(name)) {
                             (Some(s), _) => {
                                 bind.insert(key.clone(), name.clone());
-                                s.default.value
+                                let from = self.starts.iter().find(|(i, _)| self.def.stimuli[*i].name == *name);
+                                match from.and_then(|(_, param)| env.get(param)) {
+                                    Some(ParamValue::Num(q)) => q.value,
+                                    _ => s.default.value,
+                                }
                             }
                             (None, Some(ParamValue::Num(q))) => q.value,
                             _ => {
@@ -2306,6 +2338,37 @@ mod tests {
         assert_eq!(t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap_err().code, "E031");
     }
 
+    /// What an adapter gives until somebody changes it is what it was bought for.
+    #[test]
+    fn a_stimulus_begins_with_a_parameter() {
+        let part = |start: &str| {
+            template(
+                &format!(
+                    r#"part Brick {{ class harness; pin 1 P power-out; pin 2 N ground
+                       param volts voltage 12V
+                       param name text
+                       stimulus level {start} 0V..60V "its voltage"
+                       model {{ supply s P N volts level ohms 1ohm }} }}"#
+                ),
+                &[],
+            )
+        };
+        let (t, d) = part("volts");
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let t = Rc::new(t);
+        let of = |given: &str| t.resolve(&args(given), &at(), &BTreeMap::new());
+        for (given, volts) in [("12V, name: \"a\"", 12.0), ("24V, name: \"a\"", 24.0)] {
+            let r = of(given).unwrap();
+            assert_eq!((r.elements[0].params["volts"], r.elements[0].bind["volts"].as_str()), (volts, "level"));
+            assert_eq!(t.with_starts(&r.params).def.stimuli[0].default.value, volts);
+        }
+        let e = of("90V, name: \"a\"").unwrap_err();
+        assert!(e.code == "E021" && e.message.contains("`level` begins with it"), "{e:?}");
+        for wrong in ["amps", "name"] {
+            assert_eq!(part(wrong).1.0[0].code, "E021", "{wrong}");
+        }
+    }
+
     #[test]
     fn stimulus_becomes_a_binding() {
         let (t, d) = template(
@@ -2355,6 +2418,11 @@ mod tests {
         let (load, _) =
             template(r#"part Load { class harness; pin 1 A passive; stimulus amps 0A 0A..9A instrument "what it draws" }"#, &[]);
         assert!(load.def.stimuli[0].instrument && !load.def.stimuli[0].passing);
+        let cell = |off: &str| {
+            format!("part Cell {{ class battery; {off} pin 1 A passive; stimulus turned 0 0..1 passing \"the wrong way round\" }}")
+        };
+        assert!(template(&cell("off-board;"), &[]).0.def.stimuli[0].passing);
+        assert_eq!(template(&cell(""), &[]).1.0[0].code, "E021");
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

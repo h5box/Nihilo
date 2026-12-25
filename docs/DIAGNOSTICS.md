@@ -388,6 +388,10 @@ The datasheet may also name a largest value, which holds for everything between 
 together, and a range for the series resistance. Outside of them a regulator swings, or a charge
 pump does not get to its voltage in time.
 
+Some capacitors go from pin to pin: the one that feeds the driver of the upper transistor lies
+between its pin and the switching output. Taken to ground, it is charged and emptied through the
+chip with every pulse, and the upper transistor stays without a drive.
+
 ### C016 - Two sources feed one supply
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its

@@ -85,8 +85,11 @@ typedef struct converter_numbers {
     double off;        /* amperes drawn while EN is low */
     double transition; /* s: with VIN and the current of the coil this is lost in every period */
     double charge;     /* coulombs taken from VIN in every period for the gates */
-    double high, low;  /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
-    double amplifier;  /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
+    /* That charge was read from a curve of the efficiency and contains what SW takes, which its capacitors take
+     * themselves where every pulse is simulated. */
+    bool charge_of_node;
+    double high, low; /* ohms of the two sides, with CONVERTER_DIODE: see `busy` in converter_run() */
+    double amplifier; /* volts behind the ohms of CONVERTER_COMP for each volt missing at FB */
     double amplifier_ohms;
     double hurry;     /* volts missing at FB: with more its current stays the same */
     double comp_low;  /* volts at CONVERTER_COMP: it stops there, and pulses are left out */
@@ -115,6 +118,7 @@ typedef struct converter_state {
     double back;    /* volts at FB when `against` was last known */
     double amps;    /* in the coil at the last decision */
     double henries; /* of the coil */
+    double sure;    /* most volts that have told so, as a share of those at VIN */
     double least;   /* amperes below which pulses were left out at the last decision */
     bool first;     /* pulse after a pause, which began without current */
     int pulses;     /* that still have to come before the next pause */
@@ -431,13 +435,18 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
 
 /* A real chip compares the current at every moment and need not know the coil. This looks once in a
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
-static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double amps,
+static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
                                    double step) {
     double across = converter_mean(s->share, in) - s->against;
-    /* With less than this the resistances decide what flows. A mean can begin with almost nothing across the coil,
-     * where the error of `against` would count as inductance. */
-    if (across > (converter_is_even(s) ? 0.1 : 0.02) * in && amps > 5e-3)
+    /* With less than this the resistances decide what flows. `against` is an estimate, so a small difference to it
+     * tells little: what an output near ground has told at the start is not forgotten for that, and a mean, which can
+     * begin with almost nothing across the coil, has to have more. And a short or a load that comes within the pulse
+     * lets the current rise as if the coil were a small one. */
+    double moved = back - s->back, least = converter_is_even(s) ? 0.1 : 0.02;
+    if (across > least * in && across > 0.4 * s->sure * in && amps > 5e-3 && moved > -0.05 * k->volts) {
+        s->sure = across / in > s->sure ? across / in : s->sure;
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
+    }
     s->first = false;
 }
 
@@ -499,7 +508,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     } else
 #endif
         if (s->share >= 0 && s->first)
-        converter_learn(k, s, in, amps, step);
+        converter_learn(k, s, in, back, amps, step);
     else if (s->share >= 0) {
         double off = converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against;
         double small = CONVERTER_CALM_AMPS * s->henries / step;
@@ -607,7 +616,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         busy *= mean / fewest;
         heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
-    double drawn = k->quiet + busy * k->hertz * (k->charge + k->transition * carries);
+    double charge = k->charge_of_node && s->switches ? 0 : k->charge;
+    double drawn = k->quiet + busy * k->hertz * (charge + k->transition * carries);
     drawn -= in > 0 ? heat / in : 0;
     /* Below nothing, if the average has counted more heat than the part itself needs. */
     converter_draw(p, s, drawn);

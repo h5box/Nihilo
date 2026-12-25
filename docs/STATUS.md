@@ -1180,3 +1180,4 @@ the package.
 | BQ24650, TPS55288, IP2326, IP5306 | how strongly their loops answer, the switches of the two chips by INJOINIC, and more that their packages name. Left out: that the BQ24650, the TPS55288 and the IP5306 turn off when too hot; that the IP2326 asks a charger at DP and DM for a higher voltage |
 | STUSB4500 | the strength of its regulators. Left out: its registers, which another document describes, so firmware cannot change what it asks for |
 | MAX17048 | its algorithm is not published; the model follows a voltage at rest that the cell would have |
+| Cells of `battery/cells` | the resistance of the LP503035, its voltage at rest and how long its protection waits are estimates, for its maker names none of them; the CR2032 answers a pulse with an estimated share of its resistance. Left out: that they are weak in the cold, warm themselves, age and differ from piece to piece |

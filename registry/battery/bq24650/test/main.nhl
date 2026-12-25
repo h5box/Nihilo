@@ -37,7 +37,6 @@ device Bq24650Test {
     d2: Diode4148
     REGN -- d2.A
     d2.K -- BOOT -- u.BTST
-    BOOT -- c5: Cap(100nF, volts: 50V) -- PH
     u.PH -- PH
     u.HIDRV -- GH
     u.LODRV -- GL

@@ -43,8 +43,8 @@ device Tps55288Test {
     u.VCC -- VCC
     u.SW1 -- SW1
     u.SW2 -- SW2
-    u.BOOT1 -- BOOT1 -- c4: Cap(100nF, volts: 50V) -- SW1
-    u.BOOT2 -- BOOT2 -- c5: Cap(100nF, volts: 50V) -- SW2
+    u.BOOT1 -- BOOT1
+    u.BOOT2 -- BOOT2
     u.DR1H -- GH
     u.DR1L -- GL
     q1: Aon7544

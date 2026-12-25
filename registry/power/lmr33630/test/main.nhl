@@ -25,7 +25,6 @@ device Lmr33630Test {
     u.VCC -- VCC
     VCC -- cvcc: Cap(1uF, volts: 25V) -- GND
     u.BOOT -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     VOUT -- up: Res(100k) -- GOOD
     u.PG -- GOOD
     MAIN -- cin: Cap(10uF, volts: 50V) -- GND
@@ -148,4 +147,16 @@ scenario fed-back for 30ms {
     expect volts VOUT 4.95V..20V from 9ms
     expect volts GOOD -20mV..0.1V from 11.9ms to 12ms
     expect volts VOUT 4.966V..5.076V from 25ms
+}
+
+// With 0.1 A it leaves out pulses. The short circuit falls into one of them, and the coil is no smaller for that: after
+// the rest of 94 ms the output is as good as before.
+scenario struck-in-a-pulse for 125ms {
+    set main.volts 0V
+    at 0ms set main.volts 24V over 1ms
+    set load.amps 0.1A
+    at 15.01ms set load.shorted 1
+    at 20ms set load.shorted 0
+    at 20ms set load.amps 1A
+    expect volts VOUT 4.966V..5.076V from 122ms
 }
