@@ -284,3 +284,25 @@ for 6 s when nobody had opened the port since the device was found: after one se
 plug (`hal_usb_replug()`) would do so whenever a computer goes to sleep whose user has not opened the port, and might wake it up again and again. The driver takes
 the first question for data as the sign that the device was found; it needs another one, such as frames that go on for more than some seconds after a reset.
 Whether a computer that sleeps looks the same as one that switches the device off, nobody has tried.
+
+## How a computer finds a device, and when it gives one up
+
+`records/found-revision-0.4.txt`: what the words of the endpoints show while Windows finds the port again after the chip has pulled its plug. A reset of 71 ms; 59 ms
+later the first question; right after the answer a second reset of 71 ms; 59 ms later the address, and 0.48 s after the first reset it is done. The mark of a reset
+comes at its beginning, and from there until the first question the word at 0x38 (`out0`) reads 0. **After the first question it never reads 0 again until the next reset**: that is
+the sign for "found since the last reset", without any program at the port.
+
+`records/found-mute-revision-0.4.txt`: a device that never answers. Windows resets it four times, 0.10, 0.73, 1.43 and 2.14 s after the plug, each time for 71 ms, and 2.34 s after
+the plug the bus moves for the last time: nothing more for the 37.7 s that the chip kept quiet. Then the chip pulled its plug again and answered, and was found at once. A computer that
+gives up looks the same on the wires as one that sleeps or switches the device off; only what was asked before tells them apart.
+
+The first reset came 2.0 s after the plug in the first of the two runs and 0.1 s after it in the second. Why, nobody has found out; a driver that waits for it must wait longer than 2 s.
+
+## Crashes, and the watchdog that no longer keeps programs out
+
+`records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
+500 ms, where the driver before had failed seven times out of seven. A program that hangs is freed after the time that was asked for, and the port stays; if the clock
+of that watchdog is off, the one of the RTC frees it after eight seconds.
+
+The chip is more patient than our simulator: a store to address 0 and a load from nowhere raise nothing on it, they are lost, or read 0. The simulator stops there and
+says where, which a program should be glad of, but a real device goes on.
