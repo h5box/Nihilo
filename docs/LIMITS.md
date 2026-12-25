@@ -523,13 +523,16 @@ retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as
 timer, comparators as its ETR or to clear OCxREF, bursts of a
 timer's DMA. Random numbers and UCPD are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
-that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
+that touches them is told so. Of several blocks that are missing altogether it is told the first one that it touches; the
+models of the STM32F405, the ESP32-C3, the RP2354A and the CH32V003 tell only the first of all things that they lack. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
 apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves
 60 KiB for a program. The crystal is the parameter `hse`: that there is one of this frequency at PF0 and PF1, with
-the right capacitors, is checked (C065, C061); whether the chip is strong enough to start it is not. A program that puts
-something out there while the crystal runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
+the right capacitors, is checked (C065, C061); whether the chip is strong enough to start it is not. The one of 32.768 kHz at
+PC14 and PC15 is the parameter `lse`, of the G031 too; no driver of ours uses it. A program that puts
+something out at the pins of a crystal while it runs is told so. A pin that takes 5 V bears no more than 4 V while the
+chip has no supply; nobody checks that. A source too weak for the sampling time of the converter goes unnoticed. A break
 takes effect after the time of its filter; what its path through the chip takes beside that is left
 out.
 
@@ -581,7 +584,8 @@ register is written while its clock is off, and a converter is given its sequenc
 the encoder: its clock of 10.6 MHz where 10 are the most. Not certain: a master among the converters is started before its slave is ready, and the slave once more by itself, of which the manual only
 says that the master starts both; a timer is stopped and made centre-aligned by one and the same write, of
 which the manual does not say whether it counts as running, and the word of 0 bits at the gate driver, whose origin in the
-firmware we have not traced. The last one is ours: the pause of FDCAN after a frame (TXP) is not modelled.
+firmware we have not traced. One more is ours: for a while the firmware runs without the caches of the
+flash, where the model counts four wait states instead of eight.
 
 FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
 examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
@@ -647,6 +651,9 @@ When a stop is cleared while no program sends, the servos have their supply but 
 Told to hold at full speed a joint runs on for up to 40 degrees: the ramp inside the servo, as BAM describes it, does not stop sooner.
 The numbers for pressing with the gripper (40 % after a second, 20 % from 55 C on) were chosen so that the simulated servo stays below
 40 C for two minutes; how much a real grip needs nobody has measured.
+
+Of many parts at once:
+
 - The charge pumps of A4988, DRV8825, DRV8876, DRV8313, DRV8316C, DRV8317H, DRV8301, DRV8302, DRV8323, DRV8353,
   DRV8701E, TMC2208, TMC2209, TMC2240, TMC5160A: when the chip comes on, the model looks for the capacitor between
   the two pins of the pump: without it, or with a wire in its place, the pump lifts nothing, the outputs stay open

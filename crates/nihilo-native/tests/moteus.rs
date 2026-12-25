@@ -51,15 +51,16 @@ fn a_controller_of_others_turns_as_it_is_told() {
     told[12..].iter().for_each(|t| near(t[2], -0.3, 0.01));
 
     // What goes past the limits of RM0440, DS12288 and the sheets of driver and encoder; each was looked up there and
-    // in the source of the firmware. Only the pause after a frame, TXP in FDCAN_CCCR, is what our model lacks.
+    // in the source of the firmware. Only code that runs without the caches of the flash is what our model lacks: it
+    // counts four wait states then, not eight.
     let faults: Vec<_> = report.nodes[0].log.iter().filter(|l| l.fault).map(|l| l.text.as_str()).collect();
     let known = [
         "PWR is used while its clock is off",
         "SYSCLK is 170 MHz, but range 1 normal mode",
-        "restricted operation, clock stop, transmit pause",
         "SPI word of 0 bits",
         "the ADC runs at 85.00 MHz, but 0.14 to 60 MHz are allowed here (DS table 66)",
         "TIM5 is switched to centre-aligned mode while it runs",
+        "code without the caches of the flash",
         "ADC1 starts a conversion with ADC2 before ADRDY",
         "ADC2 is started, but its master ADC1 starts both",
         "a register of ADC1 is written while ADSTART is set",
