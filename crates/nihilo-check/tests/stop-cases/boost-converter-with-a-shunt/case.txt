@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = 2 milliohm between the coil and its transistor, and J022 says that there is nothing to cut

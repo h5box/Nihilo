@@ -129,7 +129,7 @@ fn a_pair_that_is_never_let_go() {
     let once = "int main(void) {\nbegin();\nsay(\"a012\\n\", 5);\nfor (;;)\nhal_idle();\n}\n";
     let told = |name: &str, line: &str| {
         let (d, r) = played(name, Fidelity::Fast, &[line, once].concat());
-        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S032").map(|x| x.message).collect::<Vec<_>>()
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S038").map(|x| x.message).collect::<Vec<_>>()
     };
     assert_eq!(told("talk-lets-go", LINE), [""; 0]);
     let found = told("talk-holds", &LINE.replace("hal_pin_write(BOARD_TALK, false);", ""));

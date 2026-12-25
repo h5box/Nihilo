@@ -1,0 +1,59 @@
+// C074
+use passive
+use power/lmr16030
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Its test without the diode outside.
+device Wrong {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net GOOD
+    net GND ground
+
+    u: Lmr16030
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    u.FB -- FB
+    u.EN -- MAIN
+    u.RT_SYNC -- RT
+    VOUT -- up: Res(100k) -- GOOD
+    u.PGOOD -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(8.2uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(100k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(17.8k)
+        lower.A -- FB
+        lower.B -- GND
+        rt: BenchOhms(49.9k)
+        rt.A -- RT
+        rt.B -- GND
+        more: BenchFarads(80uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

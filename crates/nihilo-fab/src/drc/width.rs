@@ -148,6 +148,7 @@ fn solid_width<'s>(s: &Scene, c: &'s Copper) -> Option<(&'s Shape, f64)> {
         }
         What::Track(i) => s.l.tracks[i].width_mm,
         What::Via(i) => s.l.vias[i].diameter_mm,
+        What::Spot(i) => s.l.spots[i].diameter_mm,
         What::Area(..) => return None,
     };
     match &c.form {
