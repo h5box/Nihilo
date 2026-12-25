@@ -951,6 +951,7 @@ fn every_source_of_the_world() {
         .collect();
     sources.sort();
     let known = [
+        ("aa-cells", "AaCells", "P N", "3V"),
         ("aaa-cells", "AaaCells", "P N", "4.5V"),
         ("adapter", "Adapter(12V, 3A)", "P N", "12V"),
         ("battery-pack", "LithiumPack", "P N", "14.8V"),

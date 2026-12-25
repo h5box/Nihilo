@@ -13,6 +13,8 @@ use model/converter
 // % where the figure has 91 %.
 // Left out: the thermal shutdown and the standby between 1.1 and 1.5 V at EN, which draws a little more. What the pin
 // RON does to a resistor is an estimate.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
+// That one bears 63 V; above it something else has to hold the input down.
 part Lm5164 {
     class regulator
     brief "LM5164DDAR, 1 A, HSOIC-8"

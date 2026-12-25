@@ -44,6 +44,11 @@ impl Kept {
         Kept { dir: Some(dir) }
     }
 
+    /// In this directory, whichever program it was.
+    pub fn at(dir: &Path) -> Kept {
+        Kept { dir: Some(dir.to_path_buf()) }
+    }
+
     /// Keeps nothing.
     pub fn nowhere() -> Kept {
         Kept { dir: None }

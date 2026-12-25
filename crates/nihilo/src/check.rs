@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, frame, pieces, solids};
+use crate::{Context, Done, Outcome, assumed, frame, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
@@ -72,6 +72,7 @@ impl Check {
             "parts_usd": d.parts_usd(d.limits.quantity),
             "quantity": d.limits.quantity,
             "added": d.notes,
+            "assumed": assumed::numbers(d),
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
             "assemblies": solids::assembled_numbers(&together),
@@ -150,7 +151,7 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
             found.extend(nihilo_check::check(d));
         }
         // In a machine only its own `safety` counts.
-        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013"));
+        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013" || x.code == "H014"));
         if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
             if locked {
                 let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
@@ -199,7 +200,7 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
 }
 
 /// What the parts of a machine ask of each other, and what they bear.
-fn told(n: &nihilo_check::Numbers) -> String {
+pub fn told(n: &nihilo_check::Numbers) -> String {
     let mut s = String::new();
     // Of units that say nothing there is no sum.
     for f in n.feeds.iter().filter(|f| f.silent.len() < f.units.len()) {

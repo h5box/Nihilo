@@ -25,6 +25,8 @@ static const converter_numbers NUMBERS = {
     .off = 18e-6,
     .transition = 20e-9, /* 0.01 times input voltage and current */
     .charge = 14e-9,     /* 10 mA in all */
+    .high = 0.105,
+    .low = 0.035,
     .pull = 0.6e6,
     .pull_more = 0.6e6,
 };

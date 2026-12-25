@@ -1,0 +1,42 @@
+// The model of the switch computes with what the usual piece of it has, and takes every other piece for one with a
+// wrong resistor.
+
+use passive
+use connector/header
+use world/bench-supply
+
+use limit
+
+device Scatter {
+    brief "A supply behind a switch that limits its current"
+
+    net VIN 5V
+    net GND ground
+    net VOUT
+    net SET
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- VIN
+    plug.P3 -- VOUT
+
+    limit: Limit
+    limit.IN -- VIN
+    limit.GND -- GND
+    limit.OUT -- VOUT
+    limit.SET -- SET -- rset: Res(10k) -- GND
+    VOUT -- rload: Res(1k) -- GND
+
+    harness {
+        bench: BenchSupply
+        bench.P -- VIN
+        bench.N -- GND
+    }
+
+    board { size 40mm x 30mm }
+}
+
+scenario works for 20ms {
+    at 0s set bench.volts 5V
+    expect volts VOUT 4.5V..5.1V from 10ms
+}

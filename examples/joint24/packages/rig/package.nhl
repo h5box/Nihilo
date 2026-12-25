@@ -24,3 +24,22 @@ part Short {
     stimulus closed 0 0..1 "it touches"
     model { inductor wire A m henries 0.5uH dcr 10mohm; switch s m B ron 5mohm closed closed }
 }
+
+part Plug {
+    class harness
+    brief "One wire of half a metre, with a plug that somebody may pull"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it is plugged in"
+    // For what is faster than some 30 MHz two wires are no coil but a line, of about 100 ohm: an estimate.
+    model { inductor wire A m henries 0.5uH dcr 10mohm; resistor line A m ohms 100ohm; switch s m B ron 5mohm closed closed }
+}
+
+part Contact {
+    class harness
+    brief "The contact of an emergency stop, closed until somebody hits it"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "nobody has hit it"
+    model { switch s A B ron 50mohm closed closed }
+}

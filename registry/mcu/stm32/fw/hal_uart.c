@@ -20,6 +20,9 @@
 #define TE BIT(3)
 #define RXFNEIE BIT(5)
 #define TXEIE BIT(7)
+#define PS BIT(9)
+#define PCE BIT(10)
+#define NINE BIT(12) /* bits, that of the parity among them */
 #define DEAT_LSB 21
 #define FIFOEN BIT(29)
 /* cr3 */
@@ -28,6 +31,7 @@
 #define TXFTIE BIT(23)
 #define TXFTCFG_EMPTY (5u << 29)
 /* isr */
+#define PE BIT(0)
 #define FE BIT(1)
 #define NE BIT(2)
 #define ORE BIT(3)
@@ -67,8 +71,9 @@ typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
     volatile uint32_t head; /* bytes that have come in; only the interrupt writes it */
     volatile uint32_t tail; /* bytes that have been fetched */
-    volatile bool drained;  /* the transmit FIFO has run empty */
-    bool deaf;              /* what is sent on one wire comes back, and is dropped */
+    volatile uint32_t damaged;
+    volatile bool drained; /* the transmit FIFO has run empty */
+    bool deaf;             /* what is sent on one wire comes back, and is dropped */
     hal_pin direction;
 } serial;
 static serial ports[HAL_SERIAL_PORTS];
@@ -79,11 +84,14 @@ static void interrupt(int unit) {
     uint32_t isr;
     while ((isr = io_get(ISR(u))) & RXFNE) {
         uint8_t byte = (uint8_t)io_get(RDR(u));
-        if (!(isr & (FE | NE)) && !s->deaf && s->head - s->tail < HAL_UART_BUFFER - 1) {
+        bool damaged = isr & (PE | FE | NE);
+        if (damaged && !s->deaf)
+            s->damaged++;
+        if (!damaged && !s->deaf && s->head - s->tail < HAL_UART_BUFFER - 1) {
             s->bytes[s->head % HAL_UART_BUFFER] = byte;
             s->head++;
         }
-        io_put(ICR(u), isr & (FE | NE));
+        io_put(ICR(u), isr & (PE | FE | NE));
     }
     io_put(ICR(u), ORE); /* the byte that found no room is gone, those before it have been read */
     if (is_basic(unit)) {
@@ -159,7 +167,7 @@ static void start(hal_uart port, uint32_t presc, uint32_t brr, uint32_t cr3) {
         }
     io_clear(CR1(u), UE); /* first and alone: FIFOEN cannot change with it */
     io_put(CR1(u), 0);
-    s->head = s->tail = 0;
+    s->head = s->tail = s->damaged = 0;
     s->deaf = false;
     io_put(CR2(u), 0);
     uint32_t fifo = is_basic(port.unit) ? 0 : FIFOEN;
@@ -207,13 +215,16 @@ void hal_uart_write(hal_uart port, const void *data, size_t n) {
     write(port.unit, data, n);
 }
 
+static bool sends(int unit) {
+    uint32_t u = units[unit].base;
+    return u && (io_get(units[unit].enable) & BIT(units[unit].bit)) && (io_get(CR1(u)) & TE);
+}
+
 void uart_flush(void) {
-    for (int i = 0; i < HAL_SERIAL_PORTS; i++) {
-        uint32_t u = units[i].base;
-        if (u && (io_get(units[i].enable) & BIT(units[i].bit)) && (io_get(CR1(u)) & TE))
-            while (!(io_get(ISR(u)) & TC)) {
+    for (int i = 0; i < HAL_SERIAL_PORTS; i++)
+        if (sends(i))
+            while (!(io_get(ISR(units[i].base)) & TC)) {
             }
-    }
 }
 
 void hal_uart_puts(hal_uart port, const char *text) {
@@ -230,6 +241,29 @@ int hal_uart_get(hal_uart port) {
     uint8_t byte = s->bytes[s->tail % HAL_UART_BUFFER];
     s->tail++;
     return byte;
+}
+
+uint32_t hal_uart_damaged(hal_uart port) {
+    return ports[port.unit].damaged;
+}
+
+int hal_uart_format(hal_uart port, char parity, int stop_bits) {
+    uint32_t u = units[port.unit].base;
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 || !sends(port.unit))
+        return HAL_ERANGE;
+    while (!(io_get(ISR(u)) & TC)) {
+    }
+    uint32_t mask = irqs_off();
+    interrupt(port.unit); /* what has come in is lost when the unit goes off */
+    /* RM 40.8.1: these bits change only while it is off. The line would be low then, so the pin lets go of it. */
+    hal_pin_mode(port.tx.pin, HAL_IN_PULLUP);
+    io_clear(CR1(u), UE);
+    io_put(CR2(u), (uint32_t)(stop_bits - 1) << 13);
+    io_change(CR1(u), NINE | PCE | PS, (parity == 'N' ? 0 : NINE | PCE) | (parity == 'O' ? PS : 0));
+    io_set(CR1(u), UE);
+    pin_signal(port.tx, io_get(CR3(u)) & HDSEL ? OPEN_DRAIN : PUSH_PULL, PULL_UP);
+    irqs_back(mask);
+    return HAL_OK;
 }
 
 /* -------------------------------------------------------------- hal_half.h */
@@ -284,4 +318,12 @@ void hal_half_write(hal_half half, const void *data, size_t n) {
 
 int hal_half_get(hal_half half) {
     return hal_uart_get(half.port);
+}
+
+int hal_half_format(hal_half half, char parity, int stop_bits) {
+    return hal_uart_format(half.port, parity, stop_bits);
+}
+
+uint32_t hal_half_damaged(hal_half half) {
+    return hal_uart_damaged(half.port);
 }

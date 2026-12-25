@@ -1,0 +1,5 @@
+# Page 2: two flat terminals that nothing tells apart, and no word on which way it turns. The numbers are ours.
+pad,name,kind
+1,A,passive
+2,B,passive
+3,SHAFT,passive

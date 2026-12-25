@@ -1,16 +1,23 @@
-//! Does a device that can do harm say what has to hold when a part of it breaks?
+//! Does a device that can do harm say what has to hold when a part of it breaks, and who tries it?
 
 use crate::facts::Facts;
 use nihilo_ir::*;
 
 pub fn check(f: &Facts, out: &mut Diags) {
-    if f.d.safety.is_some() {
+    if let Some(safety) = &f.d.safety {
+        out.push(
+            Diag::note("H014", "nobody has tried here whether `safety` holds when a part breaks: neither `check` nor `sim` does")
+                .at_opt(safety.origin.as_ref())
+                .help("`nihilo faults` breaks every part once and judges by this block"),
+        );
         return;
     }
     let does = |id: PartId| {
         let def = f.d.def(id);
         match def.class {
             PartClass::Motor | PartClass::Servo => Some("moves"),
+            // One that stands beside the board is called a part of the harness.
+            _ if f.d.parts[id].elements.iter().any(|e| matches!(e.kind, ElementKind::Dcmotor | ElementKind::Pmsm)) => Some("moves"),
             _ if def.tells_temperature => Some("heats"),
             _ => None,
         }

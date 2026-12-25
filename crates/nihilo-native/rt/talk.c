@@ -309,12 +309,11 @@ static double volts_of(const nh_device *d, int net) {
     return nh_circuit_volts(nh_circuit_at((nh_device *)(uintptr_t)d), nh_time_of(d), net);
 }
 
-static bool take_in(const nh_device *d, int node) {
+static bool take_in(int node) {
     if (node < 0 || is_fixed(node) || place[node]) {
         return true;
     }
     if (here.count == MOST) {
-        nh_give_up(d, "more than %d nets hang together with a wire that carries messages", MOST);
         return false;
     }
     here.node[here.count++] = node;
@@ -322,7 +321,8 @@ static bool take_in(const nh_device *d, int node) {
     return true;
 }
 
-static bool gather(const nh_device *d, const source *s) {
+/* Fills `here.node` with all that hangs together with an output. False if that is too much. */
+static bool collect(const source *s) {
     place = place ? place : need(calloc((size_t)nh_board.nodes + 1, sizeof(int)));
     for (int i = 0; i < here.count; i++) {
         place[here.node[i]] = 0;
@@ -330,17 +330,25 @@ static bool gather(const nh_device *d, const source *s) {
     here.count = 0;
     bool fits = true;
     for (int i = 0; i < 2; i++) {
-        fits &= s->pin[i] < 0 || take_in(d, nh_pins[s->pin[i]].net);
+        fits &= s->pin[i] < 0 || take_in(nh_pins[s->pin[i]].net);
     }
     for (int i = 0; i < here.count; i++) {
         for (int k = joints_at.first[here.node[i]]; fits && k < joints_at.first[here.node[i] + 1]; k++) {
             const nh_joint_info *j = &nh_joints[joints_at.item[k]];
             for (int e = 0; e < 3; e++) {
-                fits &= take_in(d, j->at[e]);
+                fits &= take_in(j->at[e]);
             }
         }
     }
     return fits;
+}
+
+static bool gather(const nh_device *d, const source *s) {
+    if (collect(s)) {
+        return true;
+    }
+    nh_give_up(d, "more than %d nets hang together with a wire that carries messages", MOST);
+    return false;
 }
 
 /* The voltage at a node; one that is not among these is a supply. */
@@ -612,6 +620,41 @@ static bool look_around(const nh_device *d, source s) {
     }
     solve(here.late[0]);
     return true;
+}
+
+/* The limit of the leakage in a datasheet is no matter here, what is usual is: an input that leaks some 50 nA is moved
+ * by a volt behind this resistance, S. */
+#define TOO_WEAK 50e-9
+
+bool nh_talk_hangs(const nh_device *d, int pin) {
+    source s = {-1, {-1, -1}, false};
+    const nh_pin_info *info = &nh_pins[pin];
+    if (is_fixed(info->net)) {
+        return false;
+    }
+    s.pin[1] = pin; /* where to begin; nobody sends */
+    if (!collect(&s)) {
+        return false;
+    }
+    for (int i = 0; i < here.count; i++) {
+        if (nh_unsure[here.node[i]]) {
+            return false;
+        }
+    }
+    double *volts = here.volts[0], ohms[MOST] = {0};
+    int at = place[info->net] - 1;
+    memset(volts, 0, sizeof here.volts[0]);
+    settle(d, &s, volts);
+    assemble(d, &s, volts);
+    factor();
+    ohms[at] = 1;
+    solve(ohms);
+    if (1 / ohms[at] - here.count * LEAK < TOO_WEAK) {
+        return true;
+    }
+    double supply = supply_of(d, pin);
+    return volts[at] > info->down_ratio * supply + info->down_volts &&
+           volts[at] < info->up_ratio * supply + info->up_volts;
 }
 
 /* What one input, or a pair of them, sees: volts at a mark and at a space, and the levels. */
@@ -1203,6 +1246,22 @@ static void check_speed(nh_device *d, int to, uint32_t bit_ps) {
     }
 }
 
+/* A controller that hears nonsense because its port is set to another rate cannot know that; whoever looks for the
+ * reason why the device is silent should. Terminals and their like say it themselves. */
+static void tell_rates(nh_device *d, int to, const nh_msg *as, const nh_msg *m) {
+    static const char *const FORMAT = "its serial input %s listens with %.0f baud, but what comes has %.0f baud";
+    const nh_talker_info *info = &nh_talkers[to];
+    double off = (double)as->bit_ps / m->bit_ps - 1;
+    int pin[2];
+    if (nh_parts[info->part].core < 0 || fabs(off) < 0.03 || !nh_first_time(d, info->part, FORMAT)) {
+        return;
+    }
+    ends_of(talker_at(d, to), false, pin);
+    char text[200];
+    snprintf(text, sizeof text, FORMAT, pin[0] < 0 ? "" : nh_pins[pin[0]].name, 1e12 / as->bit_ps, 1e12 / m->bit_ps);
+    nh_write_line(d, nh_time_of(d), info->part, false, text, strlen(text));
+}
+
 static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, bool damaged) {
     const nh_talker *t = talker_at(d, to);
     nh_way way = *way_at(d, from, to);
@@ -1224,6 +1283,9 @@ static void deliver_character(nh_device *d, int from, int to, const nh_msg *m, b
     for (int i = 0; i < 16 && receive(&w, &as, &at, low, &out); i++) {
         low = false;
         out.flags |= damaged ? NH_BAD : 0;
+        if (out.flags & NH_BAD || out.length != m->length || memcmp(out.data, m->data, out.length) != 0) {
+            tell_rates(d, to, &as, m);
+        }
         if (out.flags & NH_BAD) {
             out.bit_ps = m->bit_ps;
         }
@@ -1970,7 +2032,7 @@ static bool talker_due(nh_device *d) {
 static bool all_know(const nh_device *d, int pin) {
     source s = {-1, {pin, -1}, false};
     int count = 0;
-    if (d->exact || is_fixed(nh_pins[pin].net) || !gather(d, &s)) {
+    if (d->pulses || is_fixed(nh_pins[pin].net) || !gather(d, &s)) {
         return false;
     }
     for (int i = 0; i < here.count; i++) {

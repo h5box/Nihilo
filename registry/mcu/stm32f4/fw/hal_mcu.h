@@ -1,6 +1,6 @@
 /* hal_mcu.h - the handles of hal.h for the STM32F4, and what is special here.
  *
- * Clock: 168 MHz. A crystal between PH0 and PH1 is told to the part in the source, `hse 8MHz`, and then
+ * Clock: 168 MHz. A crystal between PH0 and PH1 is told to the part in the source, `hse: 8MHz`, and then
  * everything counts by it. Without one it is the internal oscillator, which is up to 1 % off at 25 C and
  * up to 4 % from -10 to 85 C (DS8626 table 34): hal_millis() and all delays and baud rates are as good
  * as that, and it is too coarse for a serial port of somebody else in the heat.

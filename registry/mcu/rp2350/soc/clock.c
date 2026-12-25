@@ -484,12 +484,6 @@ static void clocks_check(nh_part *p, const chip *c, double error) {
     }
 }
 
-/* What a line of the cache costs that has to come from the flash, in cycles of clk_sys, as the ROM leaves
- * the interface: command EBh, a byte on one wire, then address, mode, four dummy clocks and 8 bytes on four, at
- * a third of clk_sys. That lines in a row follow each other without a new command is left out: such
- * code is faster on the chip. */
-#define FLASH_LINE (3 * (8 + 6 + 2 + 4 + 16))
-
 /* Brings all clocks in line with the registers and the oscillators. */
 static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR), ring = 1 + nh_stimulus(p, STIM_ROSC_ERROR);
@@ -515,7 +509,6 @@ static void clocks_update(nh_part *p, chip *c) {
     if (period[CLK_SYS] != c->clocked_with) {
         c->clocked_with = period[CLK_SYS];
         nh_cortex_clock(p, c, period[CLK_SYS], 0);
-        nh_core_cache(p, &c->lines, sizeof c->lines, FLASH_LINE);
         c->cycle = nh_cortex_cycle(p, c);
     }
     for (int n = 0; n < BLOCKS; n++)

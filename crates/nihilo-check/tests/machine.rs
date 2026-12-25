@@ -78,7 +78,7 @@ fn what_moves_a_cable() {
         said.into_iter().filter(|s| s.starts_with("J03")).collect::<Vec<_>>()
     };
     assert_eq!(slides("length 210mm"), [""; 0]);
-    assert_eq!(slides("length 190mm"), ["J036! cable one is 190mm long, and turn takes its ends 400mm along each other"]);
+    assert_eq!(slides("length 190mm"), ["J038! cable one is 190mm long, and turn takes its ends 400mm along each other"]);
 }
 
 /// Servos on one wire, each with its number.

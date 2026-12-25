@@ -7,8 +7,8 @@ use nihilo_ir::*;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Sag of a loaded CMOS output below its supply.
-const DRIVER_SAG: f64 = 0.4;
+/// The highest supply on which logic of 5 V works.
+const SHIFTED_VOLTS: f64 = 5.5;
 
 pub fn check(f: &Facts, out: &mut Diags) {
     for net in 0..f.d.nets.len() {
@@ -31,18 +31,36 @@ pub fn check(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// Two outputs that can drive at once. The answers of an SPI bus take turns, as long as each chip
+/// has a select line of its own.
+fn both_drive(f: &Facts, drivers: &[PinRef]) -> Option<(PinRef, PinRef)> {
+    let select = |r: &PinRef| {
+        let port =
+            f.d.def(r.part)
+                .ports
+                .iter()
+                .find(|p| p.interface == Interface::Spi && p.roles.iter().any(|(role, pin)| role == "miso" && *pin == r.pin))?;
+        let (_, cs) = port.roles.iter().find(|(role, _)| role == "cs")?;
+        f.d.parts[r.part].pins[*cs].filter(|n| f.d.nets[*n].kind == NetKind::Signal)
+    };
+    let pairs = drivers.iter().enumerate().flat_map(|(i, a)| drivers[i + 1..].iter().map(move |b| (*a, *b)));
+    pairs.into_iter().find(|(a, b)| !matches!((select(a), select(b)), (Some(x), Some(y)) if x != y))
+}
+
 fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     let n = &f.d.nets[net];
     let drivers: Vec<PinRef> = f.digital(net).filter(|(_, _, role)| *role == Role::Drives).map(|(r, _, _)| r).collect();
     if n.kind != NetKind::Signal {
-        for r in &drivers {
+        // One that feeds the net is no short; whether it can is said with C006.
+        let feeds = f.lives_on(net).map(|(r, _)| r);
+        for r in drivers.iter().filter(|r| Some(**r) != feeds) {
             out.push(
                 f.about(Diag::error("C008", format!("output {} is shorted to {}", f.d.pin_path(*r), n.name)), r.part)
                     .about(f.d.pin_path(*r))
                     .about(&n.name),
             );
         }
-    } else if let [a, b, ..] = drivers[..] {
+    } else if let Some((a, b)) = both_drive(f, &drivers) {
         out.push(
             f.about(Diag::error("C007", format!("{} and {} both drive {}", f.d.pin_path(a), f.d.pin_path(b), n.name)), a.part)
                 .about(f.d.pin_path(a))
@@ -62,9 +80,20 @@ fn is_comparator(pin: &PinDef) -> bool {
 /// A divider between supplies alone, and all of it below the lower threshold: made for the moment when the
 /// supply is too high.
 fn surely_low(f: &Facts, net: NetId, pin: &PinDef, high: f64) -> bool {
-    f.resistors(net).all(|(_, _, to)| f.d.nets[to].kind != NetKind::Signal)
-        && f.digital(net).all(|(_, _, role)| role != Role::Drives)
-        && pin.vil.is_some_and(|down| high < down.offset)
+    // Each arm may be several resistors in a row.
+    let (mut nets, mut at) = (vec![net], 0);
+    while let Some(&here) = nets.get(at) {
+        at += 1;
+        if f.digital(here).any(|(_, _, role)| role == Role::Drives) {
+            return false;
+        }
+        for (_, _, to) in f.resistors(here) {
+            if f.d.nets[to].kind == NetKind::Signal && !nets.contains(&to) {
+                nets.push(to);
+            }
+        }
+    }
+    pin.vil.is_some_and(|down| high < down.offset)
 }
 
 fn levels(f: &Facts, net: NetId, out: &mut Diags) {
@@ -99,8 +128,7 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             (None, Some(v)) => 0.7 * v,
             _ => continue,
         };
-        // A pull-up reaches the rail; a loaded output does not quite.
-        let reached = if f.digital(net).any(|(_, _, role)| role == Role::Drives) { high - DRIVER_SAG } else { high };
+        let reached = high - sag(f, net, high);
         if reached < vih && !(is_comparator(pin) && surely_low(f, net, pin, high)) {
             out.push(
                 f.about(
@@ -112,10 +140,29 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
                 )
                 .about(name)
                 .about(driver.clone())
-                .help("power both sides from the same supply or use a level shifter"),
+                .help(match supply.filter(|v| *v > SHIFTED_VOLTS) {
+                    None => "power both sides from the same supply or use a level shifter".to_string(),
+                    Some(v) => format!(
+                        "take a driver that reads {} as high (one with a fixed `vih`), or one that is fed with less than {}, which no shifter for logic bears",
+                        show(high),
+                        show(v)
+                    ),
+                }),
             );
         }
     }
+}
+
+/// How far below its supply the output of a net stays. A pull-up reaches the rail; a loaded output does not quite.
+fn sag(f: &Facts, net: NetId, high: f64) -> f64 {
+    let Some((out, driver, _)) = f.digital(net).find(|(_, _, role)| *role == Role::Drives) else { return 0.0 };
+    let others = f.d.pins_on(net).filter(|(r, _)| *r != out).map(|(r, p)| match f.d.def(r.part).class {
+        PartClass::Resistor | PartClass::Capacitor | PartClass::TestPoint => Some(0.0),
+        _ if f.d.def(r.part).is_virtual() => None,
+        _ => p.takes(high),
+    });
+    let through: f64 = f.resistors(net).map(|(_, ohms, _)| high / ohms).sum();
+    driver.sag(others.sum::<Option<f64>>().map(|i| i + through))
 }
 
 /// What pulls a wire low through a resistor shares its voltage with what pulls it up.

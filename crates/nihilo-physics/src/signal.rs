@@ -57,7 +57,13 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
 }
 
 fn receivers(d: &Design, net: NetId) -> impl Iterator<Item = PinRef> {
-    d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r)).map(|x| x.0)
+    d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r) && !guards(d, *r, p)).map(|x| x.0)
+}
+
+/// Whether the threshold of an input lies above its own supply: it opens when there is too much, and no signal gets there.
+fn guards(d: &Design, r: PinRef, pin: &PinDef) -> bool {
+    let supply = d.supply_net(r).and_then(|net| d.nets[net].volts);
+    matches!((pin.vih, supply), (Some(vih), Some(volts)) if volts > 0.0 && vih.at(volts) > volts)
 }
 
 /// The receiver that asks for the highest high level, or for the lowest low one, and
@@ -378,5 +384,21 @@ mod tests {
         let ramp = |name: &str| all.iter().find(|s| s.net == net(&d, name)).unwrap().ramp;
         assert!((USUAL_EDGE..2.0 * USUAL_EDGE).contains(&ramp("STATUS")), "{}", ramp("STATUS"));
         assert!((5e-6..6e-6).contains(&ramp("VSENSE")), "25 ohms and 100 nF: {}", ramp("VSENSE"));
+    }
+
+    /// Guards of data lines open above 1.25 times the supply of the chip behind them. No signal has to get there.
+    #[test]
+    fn a_guard_against_high_volts_asks_for_no_level() {
+        let (mut d, _) = sentinel();
+        let sda = net(&d, "BUS_SDA");
+        let asked = |d: &Design| (strictest(d, sda, true).unwrap().1, strictest(d, sda, false).unwrap().1);
+        let usual = asked(&d);
+        assert!((1.0..3.0).contains(&usual.0), "{usual:?}");
+        let pin = receivers(&d, sda).find(|r| d.def(r.part).class != PartClass::Mcu && d.supply_net(*r).is_some()).unwrap();
+        let part = d.parts[pin.part].def;
+        let guard = &mut d.defs[part].pins[pin.pin];
+        guard.vih = Some(Threshold { ratio: 1.25, offset: 0.0 });
+        guard.vil = Some(Threshold { ratio: 1.242, offset: 0.0 });
+        assert_eq!(asked(&d), usual);
     }
 }

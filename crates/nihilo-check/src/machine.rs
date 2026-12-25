@@ -900,7 +900,7 @@ fn moved(m: &Machine, out: &mut Diags) {
                     format!("cable {} is {} long, and {} takes its ends {} along each other", c.name, mm(c.length_mm), j.name, mm(travel));
                 let help =
                     format!("at one end of the travel they are {} apart at least, and a cable that is moved needs a loop", mm(least));
-                out.push(about(m, Diag::error("J036", text), c).help(help));
+                out.push(about(m, Diag::error("J038", text), c).help(help));
             }
         }
     }
