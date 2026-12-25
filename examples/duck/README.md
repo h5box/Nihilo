@@ -23,6 +23,8 @@ meets the bow that carries it.
 
 ## What is missing
 
+- The walk. It comes from outside, as a table of the base and the fourteen angles: `nihilo -C examples/duck motion --play walk.csv` plays it with all
+  that the links wear and says what hits what on the way, but not what meets the ground.
 - The main board, its firmware and the battery's protection: no joint has a drive yet, and nothing has walked.
 - The skin, and with it seats and screws. Until then everything is `glued`, which no servo should be.
 - The foot. The bones do not say what theirs is like; a sole of 100 x 53 mm, 31 mm below the ankle, is ours.

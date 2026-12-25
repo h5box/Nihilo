@@ -12,6 +12,7 @@ use nihilo_ir::*;
 use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
+use nihilo_motion::machine::Moving;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
 use nihilo_native::firmware::clock_from;
@@ -552,14 +553,14 @@ impl Sim {
 }
 
 /// Gives the links their real shapes and adds the bare boards of the units.
-fn with_boards(m: &Machine, stand: &Stand, dressed: &Wardrobe, mut film: Film) -> Film {
+pub fn with_boards(m: &Machine, moving: &Moving, dressed: &Wardrobe, mut film: Film) -> Film {
     dressed.dress(&mut film);
     for u in &m.units {
         let Some((link, at)) = u.mount else { continue };
         let board = &m.designs[u.design].board;
         let half = [board.width_mm, board.height_mm, board.thickness_mm].map(|x| x * 0.5e-3);
         let pose = Pose::from(at).carry(Pose::NONE.moved([0.0, 0.0, half[2]]));
-        film.links[stand.moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
+        film.links[moving.links[link]].solids.push(Solid { name: u.name.clone(), pose, shape: Shape::Box { half }, hard: false });
     }
     film
 }
@@ -733,7 +734,7 @@ pub fn together(
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));
-        films.push(with_boards(m, &stand, &dressed, stand.film(&p.motion)));
+        films.push(with_boards(m, &stand.moving, &dressed, stand.film(&p.motion)));
     }
 
     for (id, unit) in m.units.iter().enumerate() {
@@ -754,7 +755,7 @@ pub fn together(
         diags.extend(boards.findings(&runs, &mut ctx.watch()));
     }
     let bodies = &stand.moving.bodies;
-    let still = with_boards(m, &stand, &dressed, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
+    let still = with_boards(m, &stand.moving, &dressed, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
     Ok(Ok(Together { design: d, runs, more, tables, films, still, dressed, diags }))
 }
 

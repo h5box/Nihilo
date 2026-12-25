@@ -803,7 +803,9 @@ scenario reach for 3s {
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. `redteam` cuts and opens cables, holds
+scenario, `film.html` beside it, with the links as the solids of their `body`. `nihilo motion --play way.csv` does that with a way that
+something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
+`JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).
 `fab` packs all devices with `units.csv`, `cables.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
 

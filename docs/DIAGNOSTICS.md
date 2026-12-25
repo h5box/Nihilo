@@ -1295,6 +1295,12 @@ different legs, so nothing excuses it. As a warning: they are neighbours, and li
 before hollowing them out. Two printed walls cannot be at one place: an opening is missing. How far from the axis they may do so while the joint
 turns is said by J028. Not said of what is drawn in the source, where a shaft in its hub is meant.
 
+### J041 - A recorded way that the machine cannot go
+
+`nihilo motion --play FILE` reads a way that something else has worked out, a gait from MuJoCo for instance, and the file does not fit the machine:
+a column that no joint has, a line with too few numbers, a time that does not go on, a turn of the base that is no unit quaternion, or a joint
+beyond its `range`. The way is played all the same if only a range is broken. What hits what on it is said by J026.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
