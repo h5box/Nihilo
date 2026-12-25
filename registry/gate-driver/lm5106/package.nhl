@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "TI LM5106, 100 V half-bridge gate driver with single PWM input and resistor-programmable dead-time"
+use passive
+
+// After Texas Instruments datasheet SNVS424D (January 2006, revised December 2014), DGS 10-pin VSSOP.
+// VSSOP-10 (DGS) has no exposed thermal pad (RthetaJA = 165.3 C/W, Section 6.4 p. 5).
+// LM5106 has no internal bootstrap diode; an external fast diode from VDD to HB is required (Fig. 17 p. 12).
+// Note 3 (p. 4): HS negative transient must not go below VDD - 15 V (-5 V at VDD = 10 V); DC abs max is 100 V.
+part Lm5106 {
+    class other
+    brief "TI LM5106MMX/NOPB, 100 V half-bridge gate driver, single PWM, programmable dead-time, VSSOP-10"
+    // Section 6.1 and 6.5 (pp. 4-5): TTL inputs with 200 kohm internal pulldown, VIL <= 0.8 V, VIH >= 2.2 V.
+    cell logic { supply VDD; vih 2.2V; vil 0.8V; over-supply 0.3V; absolute -0.3V.. }
+
+    pin 1 VDD power-in draws 2.1mA operating 8V..14V absolute -0.3V..18V // draws: p5, 500kHz, no load
+    pin 2 HB passive absolute -0.3V..118V required
+    pin 3 HO passive
+    pin 4 HS passive absolute -5V..100V operating -1V..100V required
+    pin 5 NC no-connect
+    // Dead-time programming resistor to VSS (5 kohm..100 kohm recommended, or tie to VSS for min dead-time, p. 11).
+    pin 6 RDT analog absolute -0.3V..5V required
+    pin 7 EN input cell logic pull 200k
+    pin 8 IN input cell logic pull 200k
+    pin 9 VSS ground
+    pin 10 LO passive
+
+    need decoupling VDD 1uF within 4mm
+    // Section 8.2.2 (p. 13): ceramic bootstrap capacitor between HB and HS (100 nF typical).
+    need decoupling HB to HS 100nF within 5mm
+
+    // Section 6.5 (pp. 5-6): Ron_src = 5.0 ohm (0.5 V at 100 mA), Ron_sink = 2.1 ohm (0.21 V at 100 mA);
+    // RDT is biased at 3.0 V typ with 1.5 mA typ short-circuit current (2 kohm source impedance).
+    model {
+        switch h_up HB HO ron 5ohm roff 1e8ohm
+        switch h_down HO HS ron 2.1ohm roff 1e8ohm closed 1
+        switch l_up VDD LO ron 5ohm roff 1e8ohm
+        switch l_down LO VSS ron 2.1ohm roff 1e8ohm closed 1
+        load q HB HS amps 60uA
+        supply rdt_bias RDT VSS volts 3V ohms 2k
+    }
+    behavior "lm5106.c" { symbol lm5106_model; supply VDD on 6.9V off 6.4V }
+    // Section 6.1, 6.2, 6.3, 6.4 (pp. 4-5): VSSOP-10 (DGS) thermal metrics; operating TJ -40..125 C.
+    rating { theta-ja 165.3C/W; theta-jb 54.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 1.5kV }
+    source {
+        maker "Texas Instruments"; mpn "LM5106MMX/NOPB"; lcsc "C91879"
+        cpl 0deg; look-for "pin 1 dot on the VSSOP-10 body"
+        price 0.9166USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lm5106.pdf"
+    }
+    // Land pattern DGS0010A (4221984/A, p. 23): 10-pin VSSOP, 0.50 mm pitch, 4.40 mm span, 1.45 x 0.30 mm pads.
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm
+        pin1 -3.3mm 1.4mm
+    }
+    body 3.1mm x 3.1mm x 1.1mm color "#202020"
+}

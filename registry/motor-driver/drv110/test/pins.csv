@@ -1,0 +1,16 @@
+# TI DRV110APWR (TSSOP-14 PW): SLVSBA8G, March 2018, Sec. 5 p. 4.
+pad,name,kind
+1,NC,no-connect
+2,KEEP,analog
+3,PEAK,analog
+4,HOLD,analog
+5,OSC,analog
+6,NC,no-connect
+7,VIN,power-in
+8,GND,ground
+9,SENSE,analog
+10,NC,no-connect
+11,OUT,passive
+12,STATUS,open-drain
+13,EN,input
+14,NC,no-connect

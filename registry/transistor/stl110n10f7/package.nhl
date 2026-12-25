@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "ST STL110N10F7, 100 V 107 A 5 mohm typ N-channel STripFET F7 power MOSFET in PowerFLAT 5x6"
+
+// After STMicroelectronics datasheet DS9392, Rev. 6 of March 2020 (PowerFLAT 5x6 type C).
+// Level-1 curve fitted to datasheet typicals at 25 C: RDS(on) = 5 mohm typ (6 mohm max) at VGS = 10 V,
+// Ciss = 5117 pF, Coss = 992 pF, Crss = 39 pF, VSD <= 1.2 V at ISD = 21 A (Table 4-6, p. 3).
+// `amps` (21 A) and `watts` (4.8 W) are the board-mounted ratings per Rthj-pcb = 31.3 C/W (Table 1-2, p. 2);
+// cooled-case ratings are 107 A and 136 W at Tc = 25 C.
+part Stl110n10f7 {
+    class transistor
+    brief "ST STL110N10F7, N-channel, 100 V, 21 A on a board (107 A Tc), 5 mohm at 10 V, PowerFLAT 5x6"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    model {
+        nmos m D G S vto 3.5V kp 300 lambda 0.005 rds 4.49mohm cgs 5078pF cgd 39pF cds 953pF body_is 5e-11A body_n 1.1 body_rs 5mohm
+    }
+    behavior "stl110n10f7.c" { symbol gate_model }
+    // Table 1 and Table 2 (p. 2): VDS 100 V, ID 21 A (Rthj-pcb), IDM 428 A (Rthj-c; 84 A per Rthj-pcb),
+    // PTOT 4.8 W (Rthj-pcb), Rthj-pcb 31.3 C/W, Rthj-case 1.1 C/W (mapped to theta-jb), TJ -55..175 C.
+    rating { amps 21A; peak-amps 428A; volts 100V; watts 4.8W; theta-ja 31.3C/W; theta-jb 1.1C/W; junction -55C..175C; ambient -55C..175C }
+    source {
+        maker "STMicroelectronics"; mpn "STL110N10F7"; lcsc "C672185"
+        cpl 270deg; look-for "pin 1 chamfer on the exposed drain pad pointing to pad 1"
+        price 3.07USD; price 0.6079USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.st.com/resource/en/datasheet/stl110n10f7.pdf"
+    }
+    // Recommended footprint PowerFLAT 5x6 type C (Fig. 19 p. 9, rotated 90 deg CCW so pin 1 is top-left):
+    // overall span 6.60 x 4.60 mm, pins 1-4 1.15 x 0.65 mm at 1.27 mm pitch, 0.80 mm gap to 4.10 x 4.60 mm
+    // drain pad + 0.55 mm drain tabs 5-8; segmented ~66% solder paste apertures on EP.
+    footprint "PowerFLAT-5x6" {
+        pad 1 rect 1.15mm x 0.65mm at -2.725mm 1.905mm
+        pad 2 rect 1.15mm x 0.65mm at -2.725mm 0.635mm
+        pad 3 rect 1.15mm x 0.65mm at -2.725mm -0.635mm
+        pad 4 rect 1.15mm x 0.65mm at -2.725mm -1.905mm
+        pad 5 rect 0.55mm x 0.65mm at 3.025mm -1.905mm
+        pad 6 rect 0.55mm x 0.65mm at 3.025mm -0.635mm
+        pad 7 rect 0.55mm x 0.65mm at 3.025mm 0.635mm
+        pad 8 rect 0.55mm x 0.65mm at 3.025mm 1.905mm
+        pad EP rect 4.1mm x 4.6mm at 0.7mm 0mm no-paste
+        pad EP rect 1.65mm x 0.92mm at -0.325mm 1.725mm
+        pad EP rect 1.65mm x 0.92mm at -0.325mm 0.575mm
+        pad EP rect 1.65mm x 0.92mm at -0.325mm -0.575mm
+        pad EP rect 1.65mm x 0.92mm at -0.325mm -1.725mm
+        pad EP rect 1.65mm x 0.92mm at 1.725mm 1.725mm
+        pad EP rect 1.65mm x 0.92mm at 1.725mm 0.575mm
+        pad EP rect 1.65mm x 0.92mm at 1.725mm -0.575mm
+        pad EP rect 1.65mm x 0.92mm at 1.725mm -1.725mm
+        pin1 -3.85mm 1.905mm
+    }
+    body 6.15mm x 5.2mm x 1mm color "#202020"
+}

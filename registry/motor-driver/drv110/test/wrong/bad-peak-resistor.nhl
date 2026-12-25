@@ -1,0 +1,28 @@
+// S002
+// 47 kohm on PEAK falls inside the forbidden 30..55 kohm zone (Fig. 4, p. 11).
+use passive
+use motor-driver/drv110
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net GND ground
+    u: Drv110
+    u.VIN -- V12 -- cvin: Cap(4.7uF, volts: 25V) -- GND
+    u.GND -- GND
+    u.PEAK -- rp: Res(47k) -- GND
+    u.HOLD -- GND
+    u.OSC -- GND
+    u.SENSE -- GND
+    u.EN -- GND
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario bad-peak for 1ms {
+    set s12.volts 12V
+}

@@ -1,0 +1,24 @@
+// S002
+// 24 V on the gate exceeds STL110N10F7 +/-20 V VGS absolute maximum.
+use passive
+use transistor/stl110n10f7
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net GND ground
+    q: Stl110n10f7
+    q.S -- GND
+    V24 -- rload: Res(10k) -- q.D
+    V24 -- rg: Res(1k) -- q.G
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario gate-too-high for 20ms {
+    set s0.volts 24V
+}

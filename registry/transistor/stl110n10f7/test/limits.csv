@@ -1,0 +1,11 @@
+# ST STL110N10F7 (PowerFLAT 5x6): DS9392 Rev. 6, March 2020.
+# Table 1-2 (p. 2): ID = 21 A and PTOT = 4.8 W per Rthj-pcb = 31.3 C/W (107 A / 136 W at Tc = 25 C);
+# IDM = 428 A per Rthj-c (84 A per Rthj-pcb).
+part,what,pin,low,high,page
+Stl110n10f7,volts,,,100V,2
+Stl110n10f7,amps,,,21A,2
+Stl110n10f7,peak-amps,,,428A,2
+Stl110n10f7,watts,,,4.8W,2
+Stl110n10f7,theta-ja,,,31.3C/W,2
+Stl110n10f7,junction,,-55C,175C,2
+Stl110n10f7,ambient,,,,-

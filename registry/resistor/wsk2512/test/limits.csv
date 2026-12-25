@@ -1,0 +1,9 @@
+# Vishay Dale WSK2512, Doc 30108, Rev. 11-Dec-2023.
+# Page 1 rates P70C = 1.0 W; page 2 gives maximum working voltage sqrt(P*R), so amps = sqrt(1 W / R).
+part,what,pin,low,high,page
+WSK25122L000FEA,watts,,,1W,1
+WSK25122L000FEA,amps,,,22.36A,2
+WSK25122L000FEA,ambient,,-65C,170C,2
+WSK2512R0200FEA,watts,,,1W,1
+WSK2512R0200FEA,amps,,,7.07A,2
+WSK2512R0200FEA,ambient,,-65C,170C,2

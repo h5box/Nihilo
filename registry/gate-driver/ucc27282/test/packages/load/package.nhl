@@ -1,0 +1,10 @@
+package "1.0.0"
+brief "Harness phase load resistor for 48 V half-bridge gate driver testbench"
+
+part PhaseLoad {
+    class harness
+    brief "100 ohm phase load resistor"
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 100ohm }
+}

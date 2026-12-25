@@ -1,0 +1,30 @@
+// C004
+// 22 V on VDD exceeds UCC27282 absolute maximum of 20 V.
+use passive
+use gate-driver/ucc27282
+use world/bench-supply
+
+device Wrong {
+    net V22 22V
+    net GND ground
+    u: Ucc27282
+    u.VDD -- V22
+    u.VSS -- GND
+    u.PAD -- GND
+    u.EN -- GND
+    u.HI -- GND
+    u.LI -- GND
+    u.HS -- GND
+    u.HB -- cboot: Cap(100nF, volts: 50V) -- u.HS
+    V22 -- cvdd: Cap(1uF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V22
+        s0.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario over-vdd for 1ms {
+    set s0.volts 22V
+}

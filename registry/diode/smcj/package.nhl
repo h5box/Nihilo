@@ -44,7 +44,7 @@ part Smcj {
     footprint "SMC" {
         pad 1 rect 1.8mm x 3.3mm at -3.165mm 0mm
         pad 2 rect 1.8mm x 3.3mm at 3.165mm 0mm
-        pin1 -4.4mm 0mm
+        pin1 -4.65mm 0mm
     }
     // Page 5, DO-214AB max outline: 8.13 mm over leads x 6.22 mm wide x 2.62 mm tall.
     body 8.13mm x 6.22mm x 2.62mm color "#202020"

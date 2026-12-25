@@ -1,0 +1,11 @@
+# Toshiba TPH2R608NH, Rev. 3.0, 2019-10-18.
+# Datasheet states ID = 150 A package limit (168 A silicon at Tc = 25 C) and no ambient current rating;
+# the package uses 22 A derived from Board (a) PD = 2.5 W at 150 C.
+part,what,pin,low,high,page
+Tph2r608nh,volts,,,75V,1
+Tph2r608nh,amps,,,,-
+Tph2r608nh,peak-amps,,,500A,1
+Tph2r608nh,watts,,,2.5W,1
+Tph2r608nh,theta-ja,,,50C/W,2
+Tph2r608nh,junction,,-,150C,1
+Tph2r608nh,ambient,,,,-

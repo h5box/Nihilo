@@ -1,0 +1,56 @@
+// Verify WSK2512 4-terminal Kelvin sensing: 10 A through 2 mohm produces 20 mV across E1-E2,
+// and 2 A through 20 mohm produces 40 mV across E1-E2.
+use passive
+use resistor/wsk2512
+use world/bench-supply
+use world/bench-load
+
+device Wsk2512Test {
+    net V12 12V
+    net F_LO
+    net S_HI
+    net S_LO
+    net F2_LO
+    net S2_HI
+    net S2_LO
+    net GND ground
+
+    // 2 mohm Kelvin shunt (WSK25122L000FEA) carrying 10 A on the low side -> E1 - E2 = 20 mV.
+    r2m: Wsk2512(2mohm)
+    r2m.I1 -- F_LO
+    r2m.I2 -- GND
+    r2m.E1 -- S_HI -- rp1: Res(10k) -- GND
+    r2m.E2 -- S_LO
+
+    // 20 mohm Kelvin shunt (WSK2512R0200FEA) carrying 2 A on the low side -> E1 - E2 = 40 mV.
+    r20m: Wsk2512(20mohm)
+    r20m.I1 -- F2_LO
+    r20m.I2 -- GND
+    r20m.E1 -- S2_HI -- rp2: Res(10k) -- GND
+    r20m.E2 -- S2_LO
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        l1: BenchLoad
+        l1.P -- V12
+        l1.N -- F_LO
+        l2: BenchLoad
+        l2.P -- V12
+        l2.N -- F2_LO
+    }
+    board { test-points none }
+}
+
+scenario kelvin-drop for 2ms {
+    set s12.volts 12V
+    set l1.amps 10A
+    set l2.amps 2A
+    // Force voltage includes 0.1 mohm stub drop (~21 mV); Kelvin sense E1 sees exact 20 mV drop!
+    expect volts S_HI 0.0195V..0.0215V from 0.5ms
+    expect volts S_LO ..0.001V from 0.5ms
+    // 20 mohm * 2 A = 40 mV across Kelvin sense pins.
+    expect volts S2_HI 0.039V..0.0415V from 0.5ms
+    expect volts S2_LO ..0.001V from 0.5ms
+}

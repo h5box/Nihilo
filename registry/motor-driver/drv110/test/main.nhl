@@ -1,0 +1,83 @@
+// Verify DRV110 peak-and-hold PWM solenoid brake control:
+//  - Default PEAK (300 mV) / HOLD (50 mV) across RSENSE = 1 ohm -> 300 mA peak, 50 mA hold.
+//  - CKEEP = 10 nF -> tKEEP = 1.0 ms peak duration before dropping to hold current.
+//  - STATUS open-drain pulls LOW when enabled and goes HIGH when disabled.
+use passive
+use diode/us1m
+use transistor/mosfet
+use motor-driver/drv110
+use coil
+use world/bench-supply
+
+device Drv110Test {
+    net V24 24V
+    net V12 12V
+    net V33 3.3V
+    net EN_NET 3.3V
+    net STAT_NET
+    net COIL_LO
+    net SENSE_NET
+    net GND ground
+
+    u: Drv110
+    u.VIN -- V12 -- cvin: Cap(4.7uF, volts: 25V) -- GND
+    u.GND -- GND
+    // CKEEP = 10 nF -> tKEEP = 10e-9 * 1e5 = 1.0 ms (Eq. 1, p. 9).
+    u.KEEP -- ckeep: Cap(10nF, volts: 25V) -- GND
+    // Tie PEAK, HOLD, and OSC to GND for default 300 mV / 50 mV / 20 kHz (p. 6).
+    u.PEAK -- GND
+    u.HOLD -- GND
+    u.OSC -- GND
+    u.EN -- EN_NET
+    u.STATUS -- STAT_NET -- rstat: Res(10k) -- V33
+    u.SENSE -- SENSE_NET
+
+    // External low-side N-MOSFET driving 24 V solenoid brake coil with freewheeling diode and 1 ohm sense resistor.
+    q: Csd19532q5b
+    u.OUT -- rg: Res(10) -- q.G
+    q.D -- COIL_LO
+    q.S -- SENSE_NET -- rsense: Res(1) -- GND
+    COIL_LO -- dfree: Us1m -- V24
+
+    harness {
+        s24: BenchSupply
+        s24.P -- V24
+        s24.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s33: BenchSupply
+        s33.P -- V33
+        s33.N -- GND
+        sen: BenchSupply
+        sen.P -- EN_NET
+        sen.N -- GND
+        // 24 V solenoid brake coil: 10 mH inductance, 20 ohm DC resistance.
+        coil: BrakeCoil
+        coil.A -- V24
+        coil.B -- COIL_LO
+    }
+    board { test-points none }
+}
+
+scenario peak-and-hold for 4.5ms {
+    set s24.volts 24V
+    set s12.volts 12V
+    set s33.volts 3.3V
+    set sen.volts 0V
+    // Disabled: STATUS open-drain is pulled HIGH, coil unenergized.
+    expect volts STAT_NET 3.1V..3.4V from 0.2ms to 0.4ms
+    expect volts COIL_LO 23.5V..24.5V from 0.2ms to 0.4ms
+
+    // Enable at 0.5 ms -> STATUS pulls LOW, coil ramps up toward 300 mA peak during 1.0 ms keep window.
+    at 0.5ms set sen.volts 3.3V
+    expect volts STAT_NET ..0.2V from 0.6ms to 3.9ms
+    expect current coil 0.22A..0.38A from 0.9ms to 1.4ms
+
+    // After 1.5 ms (tKEEP elapsed), regulator drops solenoid coil current to ~50 mA hold (plus ripple).
+    expect current coil 0.03A..0.14A from 2.8ms to 3.8ms
+
+    // Disable at 4.0 ms -> STATUS releases HIGH and OUT turns off.
+    at 4ms set sen.volts 0V
+    expect volts STAT_NET 3.1V..3.4V from 4.2ms
+}

@@ -1,0 +1,30 @@
+// S002
+// RDT set to 1 kohm is outside LM5106's allowed range (grounded or 5 to 100 kohm).
+use passive
+use gate-driver/lm5106
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net GND ground
+    u: Lm5106
+    u.VDD -- V12
+    u.VSS -- GND
+    u.EN -- GND
+    u.IN -- GND
+    u.RDT -- rdt: Res(1k) -- GND
+    u.HS -- GND
+    u.HB -- V12
+    V12 -- cvdd: Cap(1uF, volts: 25V) -- GND
+    V12 -- cboot: Cap(100nF, volts: 25V) -- GND
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario bad-rdt for 1ms {
+    set s12.volts 12V
+}

@@ -1,0 +1,13 @@
+# TI UCC27282DRCR (VSON-10 DRC, 3x3 mm): SNVSAQ5B, May 2022, Table 5-1 p. 3.
+pad,name,kind
+1,VDD,power-in
+2,NC,no-connect
+3,HB,passive
+4,HO,passive
+5,HS,passive
+6,EN,input
+7,HI,input
+8,LI,input
+9,VSS,ground
+10,LO,passive
+EP,PAD,ground

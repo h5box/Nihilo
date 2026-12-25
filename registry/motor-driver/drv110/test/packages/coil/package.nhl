@@ -1,0 +1,13 @@
+package "1.0.0"
+brief "Harness solenoid brake coil for DRV110 testbench"
+
+part BrakeCoil {
+    class harness
+    brief "10 mH, 20 ohm solenoid brake coil"
+    pin 1 A passive
+    pin 2 B passive
+    model {
+        inductor l A MID henries 10mH
+        resistor r MID B ohms 20ohm
+    }
+}

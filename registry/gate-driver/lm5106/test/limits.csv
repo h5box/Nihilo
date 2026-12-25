@@ -1,0 +1,17 @@
+# TI LM5106MMX/NOPB (VSSOP-10 DGS): SNVS424D, Rev. D, Dec 2014.
+# Note 3 (p. 4): HS negative transient >= VDD - 15 V (-5 V at VDD = 10 V); HB-HS abs max is 18 V (checked in model).
+part,what,pin,low,high,page
+Lm5106,absolute,VDD,-0.3V,18V,4
+Lm5106,operating,VDD,8V,14V,4
+Lm5106,absolute,HB,-0.3V,118V,4
+Lm5106,absolute,HS,-5V,100V,4
+Lm5106,operating,HS,-1V,100V,4
+Lm5106,absolute,RDT,-0.3V,5V,4
+Lm5106,absolute,EN,-0.3V,,4
+Lm5106,over-supply,EN,,0.3V,4
+Lm5106,absolute,IN,-0.3V,,4
+Lm5106,over-supply,IN,,0.3V,4
+Lm5106,theta-ja,,,165.3C/W,5
+Lm5106,junction,,,150C,4
+Lm5106,ambient,,-40C,125C,4
+Lm5106,esd-hbm,,,1500V,4

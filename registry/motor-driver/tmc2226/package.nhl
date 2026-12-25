@@ -10,8 +10,8 @@ use model/ignored
 part Tmc2226 {
     class other
     brief "Trinamic TMC2226-SA, silent stepper driver, 2 A rms at 29 V, one-wire UART, HTSSOP-28"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
-    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V; absolute -0.5V.. }
 
     pin 1 OB1 passive
     // Sense resistor return for bridge B (325 mV full scale across external Rsense + 20 mohm internal).

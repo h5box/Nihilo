@@ -1,0 +1,101 @@
+// Verify LM5106 single-PWM complementary outputs, programmable dead-time via RDT,
+// external bootstrap diode charging, enable gating, and VDD UVLO.
+use passive
+use diode/us1m
+use gate-driver/lm5106
+use transistor/mosfet
+use load
+use world/bench-supply
+use world/bench-source
+
+device Lm5106Test {
+    net V48 48V
+    net V12 12V
+    net EN_NET 3.3V
+    net IN_NET 3.3V
+    net HO_NET
+    net LO_NET
+    net SW_NET
+    net HB_NET
+    net GND ground
+
+    u: Lm5106
+    u.VDD -- V12
+    u.VSS -- GND
+    V12 -- cvdd: Cap(1uF, volts: 25V) -- GND
+    // External fast bootstrap diode (LM5106 has no integrated bootstrap diode).
+    V12 -- dboot: Us1m -- HB_NET
+    u.HB -- HB_NET
+    u.HS -- SW_NET
+    HB_NET -- cboot: Cap(100nF, volts: 25V) { near u.HB } -- SW_NET
+    // 10 kohm RDT sets ~86 ns dead-time (EC table p. 6).
+    u.RDT -- rdt: Res(10k) -- GND
+    u.EN -- EN_NET
+    u.IN -- IN_NET
+    u.HO -- HO_NET
+    u.LO -- LO_NET
+
+    // Half-bridge switching 48 V bus with 100 ohm harness load.
+    qh: Csd19532q5b
+    ql: Csd19532q5b
+    qh.D -- V48
+    qh.S -- SW_NET
+    HO_NET -- rgh: Res(10) -- qh.G
+    ql.D -- SW_NET
+    ql.S -- GND
+    LO_NET -- rgl: Res(10) -- ql.G
+
+    harness {
+        rload: PhaseLoad
+        rload.A -- SW_NET
+        rload.B -- GND
+        s48: BenchSource(10mohm)
+        s48.P -- V48
+        s48.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        sen: BenchSupply
+        sen.P -- EN_NET
+        sen.N -- GND
+        sin: BenchSupply
+        sin.P -- IN_NET
+        sin.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario single-pwm-and-uvlo for 6ms {
+    set s48.volts 48V
+    set s12.volts 12V
+    set sen.volts 0V
+    set sin.volts 0V
+    // EN low disables both outputs.
+    expect volts LO_NET ..0.2V from 0.2ms to 0.9ms
+    expect volts HO_NET ..0.2V from 0.2ms to 0.9ms
+
+    // Enable with IN=0 -> LO drives high, charging external bootstrap capacitor.
+    at 1ms set sen.volts 3.3V
+    expect volts LO_NET 11.5V..12.2V from 1.1ms to 1.9ms
+    expect volts HB_NET 10.2V..11.6V from 1.5ms to 1.9ms
+
+    // IN=1 -> LO turns off, then after RDT dead-time HO turns on and lifts SW_NET to ~48 V.
+    at 2ms set sin.volts 3.3V
+    expect volts LO_NET ..0.2V from 2.1ms to 2.9ms
+    expect volts SW_NET 46V..48.2V from 2.1ms to 2.9ms
+    expect volts HO_NET 55V..60V from 2.1ms to 2.9ms
+
+    // IN=0 -> HO turns off, LO turns back on and pulls SW_NET to 0 V.
+    at 3ms set sin.volts 0V
+    expect volts LO_NET 11.5V..12.2V from 3.1ms to 3.9ms
+    expect volts SW_NET ..0.2V from 3.1ms to 3.9ms
+
+    // EN=0 -> disables both outputs.
+    at 4ms set sen.volts 0V
+    expect volts LO_NET ..0.2V from 4.1ms to 4.9ms
+
+    // Re-enable, then drop VDD below 6.4 V UVLO -> LO turns off.
+    at 5ms set sen.volts 3.3V
+    at 5.2ms set s12.volts 6V
+    expect volts LO_NET ..0.2V from 5.4ms
+}

@@ -1,0 +1,48 @@
+// Verify TPH2R608NH off-state blocking at 48 V and low RDS(ON) conduction (~2.1 mohm at VGS = 10 V, 10 A).
+use passive
+use transistor/tph2r608nh
+use world/bench-supply
+use world/bench-source
+use world/bench-load
+
+device Tph2r608nhTest {
+    net V48 48V
+    net V10 10V
+    net DRAIN
+    net GND ground
+
+    q: Tph2r608nh
+    q.D -- DRAIN
+    q.S -- GND
+    V10 -- rg: Res(10) -- q.G
+    V48 -- pull: Res(100k) -- DRAIN
+
+    harness {
+        bus: BenchSource(10mohm)
+        bus.P -- V48
+        bus.N -- GND
+        gate: BenchSupply
+        gate.P -- V10
+        gate.N -- GND
+        load: BenchLoad
+        load.P -- V48
+        load.N -- DRAIN
+    }
+    board { test-points none }
+}
+
+scenario conduction-and-blocking for 4ms {
+    set bus.volts 48V
+    set gate.volts 0V
+    set load.amps 0A
+    expect volts DRAIN 47.5V..48.2V from 0.6ms to 0.9ms
+
+    // On state at VGS = 10 V, ID = 10 A: VDS = 10 A * 2.1 mohm = 21 mV.
+    at 1ms set gate.volts 10V
+    at 1.1ms set load.amps 10A
+    expect volts DRAIN 0.015V..0.030V from 1.5ms to 2.8ms
+
+    at 3ms set load.amps 0A
+    at 3.1ms set gate.volts 0V
+    expect volts DRAIN 47.5V..48.2V from 3.7ms
+}

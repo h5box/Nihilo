@@ -1,0 +1,29 @@
+// C004
+// 49 V on VS exceeds TPS1H100B 48 V absolute maximum while remaining within 100 V cap 2x derating.
+use passive
+use capacitor/x7r-100v
+use power/tps1h100
+use world/bench-source
+
+device Wrong {
+    net V49 49V
+    net GND ground
+    u: Tps1h100b
+    u.VS -- V49 -- cv: Cap100v(100nF) -- GND
+    u.GND -- GND
+    u.PAD -- GND
+    u.IN -- GND
+    u.DIAG_EN -- GND
+    u.CL -- GND
+    u.OUT -- rbleed: Res(10k) -- GND
+    harness {
+        s49: BenchSource(10mohm)
+        s49.P -- V49
+        s49.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario over-vs for 1ms {
+    set s49.volts 49V
+}

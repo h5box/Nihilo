@@ -25,7 +25,7 @@ part UheBulk {
         by-hand
         fitting "white minus stripe on black sleeve marks pin 2 (shorter lead)"
         as-of "2026-12-25"
-        datasheet "https://www.nichicon.co.jp/english/products/pdf_x/e-uhe.pdf"
+        datasheet "https://www.nichicon.co.jp/products/pdfs/uhe.pdf"
     }
     // Page 1: D+0.5 MAX, L+2.0 MAX (for L >= 20 mm), lead length 4 mm min (short lead).
     // D = 10 mm: P = 5.0 mm, lead d = 0.6 mm -> drill 0.9 mm.

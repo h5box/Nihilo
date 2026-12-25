@@ -6,7 +6,9 @@ SMCJ48A-M3/57T,peak-amps,,,19.4A,2
 SMCJ48A-M3/57T,watts,,,,-
 SMCJ48A-M3/57T,theta-ja,,,75C/W,3
 SMCJ48A-M3/57T,junction,,-55C,150C,1
+SMCJ48A-M3/57T,standoff,,,48V,2
 SMCJ58A-M3/57T,peak-amps,,,16A,2
 SMCJ58A-M3/57T,watts,,,,-
 SMCJ58A-M3/57T,theta-ja,,,75C/W,3
 SMCJ58A-M3/57T,junction,,-55C,150C,1
+SMCJ58A-M3/57T,standoff,,,58V,2

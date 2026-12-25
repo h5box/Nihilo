@@ -1,0 +1,35 @@
+// C004
+// 130 V common-mode bus exceeds INA241A's 120 V absolute maximum on IN_P and IN_N.
+use passive
+use monitor/ina241a
+use world/bench-supply
+use world/bench-source
+
+device Wrong {
+    net V130 130V
+    net V5 5V
+    net GND ground
+    u: Ina241a1
+    u.VS -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.NC -- GND
+    u.REF1 -- V5
+    u.REF2 -- GND
+    u.IN_P -- V130
+    u.IN_N -- V130
+    u.OUT -- r1: Res(10k) -- GND
+    harness {
+        s130: BenchSource(10mohm)
+        s130.P -- V130
+        s130.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario over-vcm for 1ms {
+    set s130.volts 130V
+    set s5.volts 5V
+}

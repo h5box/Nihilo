@@ -1,0 +1,7 @@
+# Vishay Dale WSK2512 (4-terminal Kelvin 2512): Doc 30108, Rev. 11-Dec-2023, pp. 2-3.
+# Vishay labels terminals I1/I2 (force) and E1/E2 (sense) without numbers; numbered CCW from top view.
+pad,name,kind
+1,I2,passive
+2,E2,passive
+3,I1,passive
+4,E1,passive

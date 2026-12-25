@@ -49,7 +49,7 @@ part Ma702 {
     behavior "ma702.c" { symbol ma702_model; supply VDD on 2.9V off 2.8V }
     driver "ma702_drv.c" "ma702_drv.h"
 
-    // Page 3 (JESD51-7 4-layer PCB: theta-ja 50 C/W, theta-jc 12 C/W) and page 4. ESD ratings are not published in Rev. 1.2.
+    // Page 3 (JESD51-7 4-layer PCB: theta-ja 50 C/W, theta-jc 12 C/W to exposed bottom pad, mapped to theta-jb) and page 4. ESD ratings are not published in Rev. 1.2.
     rating { amps 13.8mA; watts 2W; theta-ja 50C/W; theta-jb 12C/W; junction ..125C; ambient -40C..125C }
     source {
         maker "Monolithic Power Systems"; mpn "MA702GQ-P"

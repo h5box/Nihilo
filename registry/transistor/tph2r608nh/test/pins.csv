@@ -1,0 +1,11 @@
+# Toshiba TPH2R608NH (SOP Advance 5x6, 2-5Q1S): Rev. 3.0, 2019-10-18, p. 1 and p. 8.
+pad,name,kind
+1,S,passive
+2,S,passive
+3,S,passive
+4,G,passive
+5,D,passive
+6,D,passive
+7,D,passive
+8,D,passive
+EP,D,passive

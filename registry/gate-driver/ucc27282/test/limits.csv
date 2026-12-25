@@ -1,0 +1,16 @@
+# TI UCC27282DRCR (VSON-10 DRC): SNVSAQ5B, Rev. B, May 2022.
+# Note 3 (p. 4): HS, HB, and HO are rated 500 V HBM ESD (other pins 2000 V HBM).
+# Operating EN/HI/LI are 0 to VDD+0.3 V; HB-HS absolute max is 20 V (checked in model).
+part,what,pin,low,high,page
+Ucc27282,absolute,VDD,-0.3V,20V,4
+Ucc27282,operating,VDD,5.5V,16V,4
+Ucc27282,absolute,HB,-0.3V,120V,4
+Ucc27282,absolute,HS,-10V,100V,4
+Ucc27282,operating,HS,-8V,100V,4
+Ucc27282,absolute,EN,-5V,20V,4
+Ucc27282,absolute,HI,-5V,20V,4
+Ucc27282,absolute,LI,-5V,20V,4
+Ucc27282,theta-ja,,,47.3C/W,5
+Ucc27282,junction,,-40C,150C,4
+Ucc27282,ambient,,-40C,140C,4
+Ucc27282,esd-hbm,,,500V,4

@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "TI TPS1H100B-Q1, 40 V 100 mohm smart high-side power switch with adjustable current limit and analog current sense"
+use passive
+
+// After Texas Instruments datasheet SLVSCM2D (October 2014, revised December 2019), Version B, PWP 14-pin HTSSOP.
+// High-side N-MOSFET switch (80 mohm typ / 100 mohm max at 25 C) with resistor-programmed current limit
+// Ilim = (VCL,th * KCL) / RCL = 2466 V / RCL (CL tied to GND selects 10 A typ internal limit, pp. 18-19).
+// Version B provides analog current sensing on pin 14 (CS): ICS = Iout / 500 when DIAG_EN is high,
+// pulling CS up to VCS,H = 4.75 V typ during current-limit or off-state open-load faults (pp. 7, 16-21).
+// ESD HBM is +/-5 kV on VS/OUT/GND and +/-4 kV on other pins (p. 4); whole-part rating uses 4 kV.
+part Tps1h100b {
+    class other
+    brief "TI TPS1H100BQPWPRQ1, 40 V 4 A 100 mohm smart high-side switch, CL limit and CS sense, HTSSOP-14"
+    param open-while-low text "VS OUT: IN"
+
+    pin 1 4 11 NC no-connect
+    pin 2 GND ground
+    // Active-high channel control (VIH >= 2.0 V, VIL <= 0.8 V, 500 kohm internal pulldown, pp. 6-7).
+    pin 3 IN input vih 2V vil 0.8V pull 500k operating 0V..5V absolute -0.3V..7V required
+    pin 5 6 7 OUT power-out operating 0V..40V absolute -18V..48V
+    pin 8 9 10 VS power-in draws 5mA operating 5V..40V absolute -18V..48V // draws: p6, Inom max no load
+    // Diagnostic enable (VIH >= 2.0 V, VIL <= 0.8 V, 150 kohm internal pulldown, pp. 6-7).
+    pin 12 DIAG_EN input vih 2V vil 0.8V pull 150k operating 0V..5V absolute -0.3V..7V
+    // External current-limit resistor RCL to device GND (RCL = 2466 / Ilim, or tie to GND for 10 A internal limit).
+    pin 13 CL analog absolute -0.3V..7V required
+    // Version B analog current-sense output: ICS = Iout / 500 (0..4 V linear); VCS,H = 4.75 V on fault.
+    pin 14 CS analog absolute -2.7V..6.5V
+    // Thermal pad: connect to device GND (pin 2) or leave floating (Table p. 3, Sec. 10.2 pp. 37-38).
+    pin EP PAD ground
+
+    need decoupling VS 100nF within 5mm
+    need limit VS OUT by CL 1.97kV..2.96kV
+
+    // Pass element models 80 mohm typ switch + programmable current limit; probe measures RCL at 50 uA;
+    // cs_sense mirrors Iout/500 onto CS and cs_fault pulls CS to 4.75 V on current-limit fault.
+    model {
+        ldo pass VS OUT GND RUN volts 45V dropout_ohms 80mohm limit 1uA iq 3mA en_volts 1V out_ohms 1mohm line 0 soft_start 50us
+        supply on RUN GND volts 0V ohms 1k
+        supply cl_src CL_HI GND volts 2V ohms 100ohm
+        load probe CL_HI CL amps 50uA volts_min 0.2V
+        supply cs_src CS_HI GND volts 4.85V ohms 10ohm
+        load cs_sense CS_HI CS amps 0A volts_min 0.1V
+        switch cs_fault CS_HI CS ron 15ohm roff 1e9ohm
+    }
+    behavior "tps1h100.c" { symbol tps1h100_model; supply VS on 3.7V off 3.2V }
+    // Section 6.1, 6.2, 6.3, 6.4 (pp. 4-5): PWP 14-pin HTSSOP (RthetaJA 41 C/W, RthetaJC(bot) 2.7 C/W).
+    rating { amps 4A; theta-ja 41C/W; theta-jb 2.7C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 4kV }
+    source {
+        maker "Texas Instruments"; mpn "TPS1H100BQPWPRQ1"; lcsc "C475505"; supplier "DigiKey"
+        cpl 0deg; look-for "pin 1 dot on the HTSSOP-14 body"
+        price 2.567USD; price 2.12USD from 100; price 1.523USD from 250; price 1.146USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/tps1h100-q1.pdf"
+    }
+    // Land pattern PWP0014K (4229706/B, pp. 45-46): 14-pin HTSSOP, 0.65 mm pitch, 5.80 mm span,
+    // 1.50 x 0.45 mm pads, 2.60 x 2.59 mm exposed PowerPAD opening and stencil aperture.
+    footprint "HTSSOP-14-EP" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pad EP rect 2.6mm x 2.59mm at 0mm 0mm
+        pin1 -4.1mm 2.3mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

@@ -1,0 +1,48 @@
+// Verify STL110N10F7 off-state blocking at 60 V and ~5 mohm conduction at VGS = 10 V, ID = 10 A.
+use passive
+use transistor/stl110n10f7
+use world/bench-supply
+use world/bench-source
+use world/bench-load
+
+device Stl110n10f7Test {
+    net V60 60V
+    net V10 10V
+    net DRAIN
+    net GND ground
+
+    q: Stl110n10f7
+    q.D -- DRAIN
+    q.S -- GND
+    V10 -- rg: Res(10) -- q.G
+    V60 -- pull: Res(100k) -- DRAIN
+
+    harness {
+        bus: BenchSource(10mohm)
+        bus.P -- V60
+        bus.N -- GND
+        gate: BenchSupply
+        gate.P -- V10
+        gate.N -- GND
+        load: BenchLoad
+        load.P -- V60
+        load.N -- DRAIN
+    }
+    board { test-points none }
+}
+
+scenario conduction-and-blocking for 4ms {
+    set bus.volts 60V
+    set gate.volts 0V
+    set load.amps 0A
+    expect volts DRAIN 59.5V..60.2V from 0.6ms to 0.9ms
+
+    // On state at VGS = 10 V, ID = 10 A: VDS = 10 A * 5 mohm = 50 mV.
+    at 1ms set gate.volts 10V
+    at 1.1ms set load.amps 10A
+    expect volts DRAIN 0.042V..0.060V from 1.5ms to 2.8ms
+
+    at 3ms set load.amps 0A
+    at 3.1ms set gate.volts 0V
+    expect volts DRAIN 59.5V..60.2V from 3.7ms
+}

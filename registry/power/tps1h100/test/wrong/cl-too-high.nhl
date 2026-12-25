@@ -1,0 +1,28 @@
+// S002
+// 10 kohm on CL sets 0.25 A current limit, below the 0.5 A recommended minimum (Sec. 7.3.2).
+use passive
+use power/tps1h100
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net GND ground
+    u: Tps1h100b
+    u.VS -- V24 -- cv: Cap(100nF, volts: 50V) -- GND
+    u.GND -- GND
+    u.PAD -- GND
+    u.IN -- GND
+    u.DIAG_EN -- GND
+    u.CL -- rcl: Res(10k) -- GND
+    u.OUT -- rbleed: Res(10k) -- GND
+    harness {
+        s24: BenchSupply
+        s24.P -- V24
+        s24.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario cl-too-high for 1ms {
+    set s24.volts 24V
+}

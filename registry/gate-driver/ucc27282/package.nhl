@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "TI UCC27282, 100 V 3 A half-bridge gate driver with cross-conduction interlock, enable, and bootstrap diode"
+use passive
+
+// After Texas Instruments datasheet SNVSAQ5B (November 2018, revised May 2022), DRC 10-pin VSON.
+// Exposed thermal pad (pad 11) connects electrically to VSS only (Table 5-1 p. 3, Section 10.1 p. 27).
+// Note 3 (p. 4): HS, HB, and HO are rated 500 V HBM ESD (all other pins 2000 V HBM); the whole-part
+// rating uses the conservative 500 V limit.
+part Ucc27282 {
+    class other
+    brief "TI UCC27282DRCR, 100 V 3 A half-bridge gate driver with interlock and EN, VSON-10 3x3"
+    // Section 6.1 and 6.5 (pp. 4-5): HI/LI have 250 kohm typ internal pulldown; VHIT <= 2.4 V, VLIT >= 0.9 V.
+    cell logic { vih 2.4V; vil 0.9V; absolute -5V..20V }
+
+    pin 1 VDD power-in draws 2.2mA operating 5.5V..16V absolute -0.3V..20V // draws: p5, 500kHz, no load
+    pin 2 NC no-connect
+    pin 3 HB passive absolute -0.3V..120V required
+    pin 4 HO passive
+    pin 5 HS passive absolute -10V..100V operating -8V..100V required
+    // Section 6.5 (p. 5): active-high enable with 250 kohm internal pulldown; VEN <= 2.0 V, VDIS >= 0.7 V.
+    pin 6 EN input vih 2V vil 0.7V pull 250k absolute -5V..20V
+    pin 7 HI input cell logic pull 250k
+    pin 8 LI input cell logic pull 250k
+    pin 9 VSS ground
+    pin 10 LO passive
+    pin EP PAD ground
+
+    need decoupling VDD 1uF within 4mm
+    // Section 8.2.2 (p. 21): typical 0.1 uF bootstrap capacitor between HB and HS.
+    need decoupling HB to HS 100nF within 5mm
+
+    // Resistances match 12 ns rise and 10 ns fall into 1800 pF (p. 6); bootstrap diode matches
+    // VF = 0.55 V at 100 uA and RD = 1.5 ohm at 80..100 mA (p. 6).
+    model {
+        switch h_up HB HO ron 3ohm roff 1e8ohm
+        switch h_down HO HS ron 2.5ohm roff 1e8ohm closed 1
+        switch l_up VDD LO ron 3ohm roff 1e8ohm
+        switch l_down LO VSS ron 2.5ohm roff 1e8ohm closed 1
+        load q HB HS amps 200uA
+        diode boot VDD HB is 5e-14A rs 1.5ohm
+    }
+    behavior "ucc27282.c" { symbol ucc27282_model; supply VDD on 5V off 4.5V }
+    // Section 6.1, 6.2, 6.3, 6.4 (pp. 4-5): DRC-10 thermal metrics; operating TJ -40..140 C.
+    rating { theta-ja 47.3C/W; theta-jb 21.3C/W; junction -40C..150C; ambient -40C..140C; esd-hbm 500V }
+    source {
+        maker "Texas Instruments"; mpn "UCC27282DRCR"; lcsc "C2677035"; supplier "DigiKey"
+        cpl 0deg; look-for "pin 1 index area at top-left of VSON-10 package"
+        price 2.34USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ucc27282.pdf"
+    }
+    // Land pattern DRC0010J (4218878/B, pp. 42-43): 10 pads 0.60 x 0.24 mm at 0.50 mm pitch, 2.80 mm span;
+    // exposed pad 1.65 x 2.40 mm with two 1.50 x 1.06 mm paste windows.
+    footprint "VSON-10-3x3" {
+        dual 10 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm
+        pad EP rect 1.65mm x 2.4mm at 0mm 0mm no-paste
+        pad EP rect 1.5mm x 1.06mm at 0mm 0.63mm
+        pad EP rect 1.5mm x 1.06mm at 0mm -0.63mm
+        pin1 -2.1mm 1mm
+    }
+    body 3mm x 3mm x 1mm color "#202020"
+}

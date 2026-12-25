@@ -1,0 +1,10 @@
+# TI DRV110APWR (TSSOP-14 PW): SLVSBA8G, Rev. G, March 2018, Sec. 6.1-6.4 p. 5.
+part,what,pin,low,high,page
+Drv110,absolute,VIN,-0.3V,20V,5
+Drv110,operating,VIN,6V,15V,5
+Drv110,absolute,OUT,-0.3V,20V,5
+Drv110,absolute,KEEP PEAK HOLD OSC SENSE STATUS EN,-0.3V,7V,5
+Drv110,theta-ja,,,122.6C/W,5
+Drv110,junction,,-40C,150C,5
+Drv110,ambient,,-40C,125C,5
+Drv110,esd-hbm,,,2kV,5

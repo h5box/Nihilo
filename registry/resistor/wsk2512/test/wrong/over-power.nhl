@@ -1,0 +1,32 @@
+// S003
+// 10 A through the 20 mohm 1 W shunt dissipates 2 W (> 1 W rating, > 7.07 A limit).
+use passive
+use resistor/wsk2512
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net V12 12V
+    net F_LO
+    net GND ground
+
+    r: Wsk2512(20mohm)
+    r.I1 -- F_LO
+    r.I2 -- GND
+    r.E1 -- rpull: Res(10k) -- r.E2
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        load: BenchLoad
+        load.P -- V12
+        load.N -- F_LO
+    }
+    board { test-points none }
+}
+
+scenario over-power for 2ms {
+    set s12.volts 12V
+    set load.amps 10A
+}

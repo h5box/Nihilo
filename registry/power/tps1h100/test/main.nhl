@@ -1,0 +1,75 @@
+// Verify TPS1H100B high-side switching at 24 V, analog current sense (ICS = Iout / 500 across RCS = 1k -> 2 V/A),
+// programmable current limiting (RCL = 1.2k -> Ilim = 2466 / 1200 = 2.055 A), and CS fault high voltage (4.75 V).
+use passive
+use power/tps1h100
+use world/bench-supply
+use world/bench-load
+
+device Tps1h100Test {
+    net V24 24V
+    net IN_NET 3.3V
+    net DIAG_NET 3.3V
+    net OUT_NET 24V
+    net CS_NET
+    net GND ground
+
+    u: Tps1h100b
+    u.VS -- V24 -- cv: Cap(100nF, volts: 50V) -- GND
+    u.GND -- GND
+    u.PAD -- GND
+    u.IN -- IN_NET
+    u.DIAG_EN -- DIAG_NET
+    // RCL = 1.2 kohm sets Ilim = 2466 / 1200 = 2.055 A (Eq. 2, p. 18).
+    u.CL -- rcl: Res(1.2k) -- GND
+    // RCS = 1 kohm gives VCS = (Iout / 500) * 1000 = 2.0 V per ampere (Eq. 1, p. 16).
+    u.CS -- CS_NET -- rcs: Res(1k) -- GND
+    u.OUT -- OUT_NET -- rbleed: Res(10k) -- GND
+
+    harness {
+        s24: BenchSupply
+        s24.P -- V24
+        s24.N -- GND
+        sin: BenchSupply
+        sin.P -- IN_NET
+        sin.N -- GND
+        sdiag: BenchSupply
+        sdiag.P -- DIAG_NET
+        sdiag.N -- GND
+        load: BenchLoad
+        load.P -- OUT_NET
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario switch-sense-and-limit for 10ms {
+    set s24.volts 24V
+    set sin.volts 0V
+    set sdiag.volts 3.3V
+    set load.amps 0A
+    // Off state: OUT near 0 V, CS near 0 V (bleed resistor pulls OUT low, so no off-state open-load fault).
+    expect volts OUT_NET ..0.2V from 0.2ms to 0.9ms
+    expect volts CS_NET ..0.1V from 0.2ms to 0.9ms
+
+    // Turn ON with 1.0 A load -> OUT ~ 23.92 V (80 mohm drop), CS = (1 A / 500) * 1k = 2.0 V.
+    at 1ms set sin.volts 3.3V
+    at 1.1ms set load.amps 1A
+    expect volts OUT_NET 23.6V..24.1V from 1.5ms to 2.4ms
+    expect volts CS_NET 1.85V..2.15V from 1.5ms to 2.4ms
+
+    // Disable diagnostics -> CS drops to 0 V while load stays powered.
+    at 2.5ms set sdiag.volts 0V
+    expect volts CS_NET ..0.1V from 2.7ms to 3.2ms
+    expect volts OUT_NET 23.6V..24.1V from 2.7ms to 3.2ms
+
+    // Re-enable diagnostics and apply brief 3.0 A overload (> 2.055 A limit) -> OUT collapses, CS pulls to VCS,H (~4.73 V).
+    at 3.3ms set sdiag.volts 3.3V
+    at 3.5ms set load.amps 3A
+    expect volts OUT_NET ..15V from 3.65ms to 3.75ms
+    expect volts CS_NET 4.3V..4.9V from 3.65ms to 3.75ms
+
+    // Recover load to 0.5 A -> OUT returns to ~24 V, CS = 1.0 V (average junction temp stays < 150 C).
+    at 3.8ms set load.amps 0.5A
+    expect volts OUT_NET 23.7V..24.1V from 4.5ms to 9.5ms
+    expect volts CS_NET 0.9V..1.1V from 4.5ms to 9.5ms
+}

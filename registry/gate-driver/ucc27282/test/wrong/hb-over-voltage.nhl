@@ -1,0 +1,36 @@
+// S002
+// 22 V across HB-HS exceeds the 20 V floating-supply absolute maximum.
+use passive
+use gate-driver/ucc27282
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net V22 22V
+    net GND ground
+    u: Ucc27282
+    u.VDD -- V12
+    u.VSS -- GND
+    u.PAD -- GND
+    u.EN -- V12
+    u.HI -- GND
+    u.LI -- GND
+    u.HS -- GND
+    u.HB -- V22
+    V12 -- cvdd: Cap(1uF, volts: 25V) -- GND
+    V22 -- cboot: Cap(100nF, volts: 50V) -- GND
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s22: BenchSupply
+        s22.P -- V22
+        s22.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario over-hb for 1ms {
+    set s12.volts 12V
+    set s22.volts 22V
+}

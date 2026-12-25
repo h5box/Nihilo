@@ -37,8 +37,8 @@ part Sx1262 {
     pin 12 DIO2 bidir cell io
     pin 13 DIO1 bidir cell io
     pin 14 BUSY output cell io
-    // NRESET is referred to VBAT (Table 3-10 fn. 1 p. 21); internal pull-up resistance is an estimate.
-    pin 15 NRESET input supply VBAT vih 0.7 vil 0.3 pull 50k over-supply 0.3V absolute -0.3V..
+    // NRESET is referred to VBAT (Table 3-10 p. 21: VIL_N = 0.2*VBAT); internal pull-up resistance is an estimate.
+    pin 15 NRESET input supply VBAT vih 0.7 vil 0.2 pull 50k over-supply 0.3V absolute -0.3V..
     pin 16 MISO output cell io
     pin 17 MOSI input cell io_in
     pin 18 SCK input cell io_in

@@ -1,0 +1,29 @@
+// C004
+// 20 V on VDD exceeds LM5106 absolute maximum of 18 V.
+use passive
+use gate-driver/lm5106
+use world/bench-supply
+
+device Wrong {
+    net V20 20V
+    net GND ground
+    u: Lm5106
+    u.VDD -- V20
+    u.VSS -- GND
+    u.EN -- GND
+    u.IN -- GND
+    u.RDT -- GND
+    u.HS -- GND
+    u.HB -- cboot: Cap(100nF, volts: 50V) -- u.HS
+    V20 -- cvdd: Cap(1uF, volts: 50V) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V20
+        s0.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario over-vdd for 1ms {
+    set s0.volts 20V
+}

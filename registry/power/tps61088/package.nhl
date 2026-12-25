@@ -95,7 +95,7 @@ part Tps61088 {
         pad 19 rect 0.6mm x 0.24mm at 1.65mm 1.75mm
         pad 20 rect 0.24mm x 0.6mm at 0.75mm 2.15mm
         pad EP rect 2.05mm x 3.05mm at 0mm 0mm
-        pin1 -1.1mm 2.7mm
+        pin1 -1.25mm 2.85mm
     }
     body 3.5mm x 4.5mm x 0.9mm color "#202020"
 }

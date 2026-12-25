@@ -1,0 +1,32 @@
+# TI INA241A1IDR / INA241A2IDR / INA241A3IDR (SOIC-8 D): SBOSA30D, Rev. D, Dec 2024, Sec. 6.1-6.4 p. 4.
+part,what,pin,low,high,page
+Ina241a1,absolute,VS,,22V,4
+Ina241a1,operating,VS,2.7V,20V,4
+Ina241a1,absolute,IN_P IN_N,-20V,120V,4
+Ina241a1,operating,IN_P IN_N,-5V,110V,4
+Ina241a1,absolute,REF1 REF2 OUT,-0.3V,,4
+Ina241a1,over-supply,REF1 REF2 OUT,,0.3V,4
+Ina241a1,theta-ja,,,122.9C/W,4
+Ina241a1,junction,,,150C,4
+Ina241a1,ambient,,-40C,125C,4
+Ina241a1,esd-hbm,,,2kV,4
+Ina241a2,absolute,VS,,22V,4
+Ina241a2,operating,VS,2.7V,20V,4
+Ina241a2,absolute,IN_P IN_N,-20V,120V,4
+Ina241a2,operating,IN_P IN_N,-5V,110V,4
+Ina241a2,absolute,REF1 REF2 OUT,-0.3V,,4
+Ina241a2,over-supply,REF1 REF2 OUT,,0.3V,4
+Ina241a2,theta-ja,,,122.9C/W,4
+Ina241a2,junction,,,150C,4
+Ina241a2,ambient,,-40C,125C,4
+Ina241a2,esd-hbm,,,2kV,4
+Ina241a3,absolute,VS,,22V,4
+Ina241a3,operating,VS,2.7V,20V,4
+Ina241a3,absolute,IN_P IN_N,-20V,120V,4
+Ina241a3,operating,IN_P IN_N,-5V,110V,4
+Ina241a3,absolute,REF1 REF2 OUT,-0.3V,,4
+Ina241a3,over-supply,REF1 REF2 OUT,,0.3V,4
+Ina241a3,theta-ja,,,122.9C/W,4
+Ina241a3,junction,,,150C,4
+Ina241a3,ambient,,-40C,125C,4
+Ina241a3,esd-hbm,,,2kV,4

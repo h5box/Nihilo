@@ -1,0 +1,99 @@
+// Verify INA241A1 (10 V/V), INA241A2 (20 V/V), and INA241A3 (50 V/V) bidirectional phase-current
+// sensing across a 5 mohm shunt at 48 V and 100 V common-mode voltages.
+use passive
+use resistor/shunt
+use monitor/ina241a
+use world/bench-source
+use world/bench-load
+
+device Ina241aTest {
+    net BUS 48V
+    net PHASE 48V
+    net V3 3.3V
+    net OUT10
+    net OUT20
+    net OUT50
+    net PUSH 105V
+    net GND ground
+
+    BUS -- sh: Shunt(5mohm) -- PHASE
+
+    a1: Ina241a1
+    a1.VS -- V3 -- c1: Cap(100nF) -- GND
+    a1.GND -- GND
+    a1.NC -- GND
+    a1.REF1 -- V3
+    a1.REF2 -- GND
+    a1.IN_P -- BUS
+    a1.IN_N -- PHASE
+    a1.OUT -- OUT10 -- r1: Res(10k) -- GND
+
+    a2: Ina241a2
+    a2.VS -- V3 -- c2: Cap(100nF) -- GND
+    a2.GND -- GND
+    a2.NC -- GND
+    a2.REF1 -- V3
+    a2.REF2 -- GND
+    a2.IN_P -- BUS
+    a2.IN_N -- PHASE
+    a2.OUT -- OUT20 -- r2: Res(10k) -- GND
+
+    a3: Ina241a3
+    a3.VS -- V3 -- c3: Cap(100nF) -- GND
+    a3.GND -- GND
+    a3.NC -- GND
+    a3.REF1 -- V3
+    a3.REF2 -- GND
+    a3.IN_P -- BUS
+    a3.IN_N -- PHASE
+    a3.OUT -- OUT50 -- r3: Res(10k) -- GND
+
+    harness {
+        main: BenchSource(10mohm)
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSource(10mohm)
+        logic.P -- V3
+        logic.N -- GND
+        load: BenchLoad
+        load.P -- PHASE
+        load.N -- GND
+        motor: BenchLoad
+        motor.P -- PUSH
+        motor.N -- PHASE
+        push: BenchSource(10mohm)
+        push.P -- PUSH
+        push.N -- GND
+    }
+    board { test-points none }
+}
+
+// Across 5 mohm: 10 A -> 50 mV -> A1: +0.5 V (2.15 V), A2: +1.0 V (2.65 V), A3: +2.5 V (clamped near 3.23 V).
+scenario bidirectional-and-high-cm for 6ms {
+    set main.volts 48V
+    set push.volts 55V
+    set logic.volts 3.3V
+    expect volts OUT10 1.64V..1.66V from 0.3ms to 0.9ms
+    expect volts OUT20 1.64V..1.66V from 0.3ms to 0.9ms
+    expect volts OUT50 1.64V..1.66V from 0.3ms to 0.9ms
+
+    at 1ms set load.amps 10A
+    expect volts OUT10 2.14V..2.16V from 1.2ms to 1.9ms
+    expect volts OUT20 2.64V..2.66V from 1.2ms to 1.9ms
+    expect volts OUT50 3.1V..3.3V from 1.2ms to 1.9ms
+
+    at 2ms set load.amps 0A
+    at 2ms set motor.amps 4A
+    expect volts OUT10 1.44V..1.46V from 2.2ms to 2.9ms
+    expect volts OUT20 1.24V..1.26V from 2.2ms to 2.9ms
+    expect volts OUT50 0.64V..0.66V from 2.2ms to 2.9ms
+
+    // Step common-mode bus to 100 V (above INA240's 80 V limit) with +4 A -> +20 mV drop.
+    at 3ms set motor.amps 0A
+    at 3ms set main.volts 100V
+    at 3ms set push.volts 105V
+    at 3.1ms set load.amps 4A
+    expect volts OUT10 1.84V..1.86V from 3.5ms to 5.5ms
+    expect volts OUT20 2.04V..2.06V from 3.5ms to 5.5ms
+    expect volts OUT50 2.64V..2.66V from 3.5ms to 5.5ms
+}

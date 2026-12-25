@@ -1,0 +1,15 @@
+# TI TPS1H100BQPWPRQ1 (HTSSOP-14 PWP): SLVSCM2D, Rev. D, Dec 2019, Sec. 6.1-6.4 pp. 4-5.
+# ESD HBM is +/-5 kV on VS/OUT/GND and +/-4 kV on other pins; whole-part rating uses 4 kV.
+part,what,pin,low,high,page
+Tps1h100b,absolute,VS OUT,-18V,48V,4
+Tps1h100b,operating,VS,5V,40V,4
+Tps1h100b,operating,OUT,0V,40V,4
+Tps1h100b,absolute,IN DIAG_EN,-0.3V,7V,4
+Tps1h100b,operating,IN DIAG_EN,0V,5V,4
+Tps1h100b,absolute,CL,-0.3V,7V,4
+Tps1h100b,absolute,CS,-2.7V,6.5V,4
+Tps1h100b,amps,,,4A,4
+Tps1h100b,theta-ja,,,41C/W,5
+Tps1h100b,junction,,-40C,150C,4
+Tps1h100b,ambient,,-40C,125C,4
+Tps1h100b,esd-hbm,,,4kV,4

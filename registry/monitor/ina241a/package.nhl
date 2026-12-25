@@ -1,0 +1,112 @@
+package "1.0.0"
+brief "TI INA241A, -5 V to +110 V bidirectional current-sense amplifiers (10, 20, 50 V/V) with enhanced PWM rejection"
+use passive
+
+// After Texas Instruments datasheet SBOSA30D (March 2022, revised December 2024), D 8-pin SOIC.
+// Transfer function (Eq. 1, p. 17): VOUT = G * (VIN+ - VIN-) + (VREF1 + VREF2) / 2.
+// Table 5-1 (p. 2) classifies pin 4 (NC) as Type = Ground ("Reserved. Connect to ground.").
+// Internal REF1/REF2 divider resistors (50 kohm each) are an estimate; datasheet specifies only ratio matching.
+// Left out: enhanced PWM rejection 1 us blanking hold on large dVcm/dt edges, noise, and 0.01% gain error.
+part Ina241a1 {
+    class sensor
+    brief "TI INA241A1IDR, 10 V/V, -5 to 110 V common-mode, 1.1 MHz, SOIC-8"
+    pin 1 IN_N analog operating -5V..110V absolute -20V..120V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    // Table 5-1 (p. 2): Reserved, Type = Ground; connect to ground.
+    pin 4 NC ground
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V..
+    pin 6 VS power-in draws 2.5mA operating 2.7V..20V absolute ..22V // draws: p5, IQ typ at 25 C
+    pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
+    need decoupling VS 100nF within 4mm
+    stimulus error 0V -20uV..20uV "input-referred offset voltage (INA241A1 max +/-20 uV at 25 C)"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 10 gbw 11MHz slew 8e6 vos error low 8mV high 70mV amps 10mA iq 2.5mA
+        load bias_p IN_P GND amps 35uA volts_min 0.5V
+        load bias_n IN_N GND amps 35uA volts_min 0.5V
+    }
+    rating { theta-ja 122.9C/W; theta-jb 68.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA241A1IDR"; supplier "DigiKey"
+        cpl 270deg; look-for "pin 1 dot on the SOIC-8 body"
+        price 3.76USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
+    }
+    // Land pattern D0008A (4214825/C, p. 39): 8-pin SOIC, 1.27 mm pitch, 5.40 mm span, 1.55 x 0.60 mm pads.
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -2.85mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Ina241a2 {
+    class sensor
+    brief "TI INA241A2IDR, 20 V/V, -5 to 110 V common-mode, 1.1 MHz, SOIC-8"
+    pin 1 IN_N analog operating -5V..110V absolute -20V..120V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 4 NC ground
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V..
+    pin 6 VS power-in draws 2.5mA operating 2.7V..20V absolute ..22V // draws: p5, IQ typ at 25 C
+    pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
+    need decoupling VS 100nF within 4mm
+    stimulus error 0V -15uV..15uV "input-referred offset voltage (INA241A2 max +/-15 uV at 25 C)"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 20 gbw 22MHz slew 8e6 vos error low 8mV high 70mV amps 10mA iq 2.5mA
+        load bias_p IN_P GND amps 35uA volts_min 0.5V
+        load bias_n IN_N GND amps 35uA volts_min 0.5V
+    }
+    rating { theta-ja 122.9C/W; theta-jb 68.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA241A2IDR"; supplier "DigiKey"
+        cpl 270deg; look-for "pin 1 dot on the SOIC-8 body"
+        price 3.76USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -2.85mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+part Ina241a3 {
+    class sensor
+    brief "TI INA241A3IDR, 50 V/V, -5 to 110 V common-mode, 1.1 MHz, SOIC-8"
+    pin 1 IN_N analog operating -5V..110V absolute -20V..120V required
+    pin 2 GND ground
+    pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 4 NC ground
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V..
+    pin 6 VS power-in draws 2.5mA operating 2.7V..20V absolute ..22V // draws: p5, IQ typ at 25 C
+    pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
+    pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
+    need decoupling VS 100nF within 4mm
+    stimulus error 0V -10uV..10uV "input-referred offset voltage (INA241A3 max +/-10 uV at 25 C)"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 50 gbw 55MHz slew 8e6 vos error low 8mV high 70mV amps 10mA iq 2.5mA
+        load bias_p IN_P GND amps 35uA volts_min 0.5V
+        load bias_n IN_N GND amps 35uA volts_min 0.5V
+    }
+    rating { theta-ja 122.9C/W; theta-jb 68.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA241A3IDR"; supplier "DigiKey"
+        cpl 270deg; look-for "pin 1 dot on the SOIC-8 body"
+        price 3.76USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/ina241a.pdf"
+    }
+    footprint "SOIC-8" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pin1 -2.85mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

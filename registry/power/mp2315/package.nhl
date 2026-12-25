@@ -57,7 +57,7 @@ part Mp2315 {
     // Page 18 TSOT23-8 recommended land pattern: 0.65 mm pitch, 2.60 mm center-to-center span, 1.20 x 0.40 mm pads.
     footprint "TSOT23-8" {
         dual 8 pitch 0.65mm span 2.6mm pad 1.2mm x 0.4mm rect
-        pin1 -2.1mm 1.4mm
+        pin1 -2.35mm 1.45mm
     }
     body 1.6mm x 2.9mm x 0.9mm color "#202020"
 }

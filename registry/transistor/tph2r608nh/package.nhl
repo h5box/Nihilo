@@ -1,0 +1,51 @@
+package "1.0.0"
+brief "Toshiba TPH2R608NH, 75 V 150 A 2.1 mohm typ N-channel U-MOSVIII-H power MOSFET in SOP Advance 5x6"
+
+// After Toshiba datasheet TPH2R608NH, Rev. 3.0 of 18 October 2019 (package 2-5Q1S, SOP Advance 5x6).
+// Level-1 curve fitted to datasheet typicals at 25 C: RDS(ON) = 2.1 mohm typ (2.6 mohm max) at VGS = 10 V,
+// Ciss = 4600 pF, Coss = 1100 pF, Crss = 50 pF (p. 3), body diode VDSF <= 1.2 V at 150 A.
+// `amps` is the steady board-mounted current allowed by PD = 2.5 W on Board (a) at 150 C where RDS(ON)
+// is ~2x the 25 C max (~5.2 mohm); the package/silicon cooled-case ratings are 150 A / 168 A (p. 1).
+part Tph2r608nh {
+    class transistor
+    brief "Toshiba TPH2R608NH, N-channel, 75 V, 22 A on a board (150 A Tc), 2.1 mohm at 10 V, SOP Advance 5x6"
+    pin 1 2 3 S passive required
+    pin 4 G passive required
+    pin 5 6 7 8 EP D passive required
+    model {
+        nmos m D G S vto 3V kp 400 lambda 0.005 rds 1.74mohm cgs 4550pF cgd 50pF cds 1050pF body_is 5e-11A body_n 1.1 body_rs 2.5mohm
+    }
+    behavior "tph2r608nh.c" { symbol gate_model }
+    // Page 1-2: VDSS 75 V, IDP 500 A (100 us), PD 2.5 W and Rth(ch-a) 50 C/W on Board (a),
+    // Rth(ch-c) 0.88 C/W (mapped to theta-jb), Tch max 150 C. No numeric ESD rating published.
+    rating { amps 22A; peak-amps 500A; volts 75V; watts 2.5W; theta-ja 50C/W; theta-jb 0.88C/W; junction ..150C; ambient -55C..150C }
+    source {
+        maker "Toshiba"; mpn "TPH2R608NH,L1Q(M"; lcsc "C5379811"
+        cpl 270deg; look-for "pin 1 circular mark at the corner near pad 1"
+        price 0.91USD; price 0.819USD from 10; price 0.771USD from 30
+        as-of "2026-12-25"; datasheet "https://www.farnell.com/datasheets/3622632.pdf"
+    }
+    // Page 8 gives the 2-5Q1S package outline (5.0 x 6.0 mm, 1.27 mm pitch, 4.25 x 3.50 mm drain pad)
+    // without a PCB land pattern; standard 5x6 mm SON-8 land pattern with ~65% segmented EP paste.
+    footprint "SOP-Advance-5x6" {
+        pad 1 rect 1.1mm x 0.71mm at -2.906mm 1.905mm
+        pad 2 rect 1.1mm x 0.71mm at -2.906mm 0.635mm
+        pad 3 rect 1.1mm x 0.71mm at -2.906mm -0.635mm
+        pad 4 rect 1.1mm x 0.71mm at -2.906mm -1.905mm
+        pad 5 rect 0.61mm x 0.71mm at 3.151mm -1.905mm
+        pad 6 rect 0.61mm x 0.71mm at 3.151mm -0.635mm
+        pad 7 rect 0.61mm x 0.71mm at 3.151mm 0.635mm
+        pad 8 rect 0.61mm x 0.71mm at 3.151mm 1.905mm
+        pad EP rect 3.85mm x 4.52mm at 0.941mm 0mm no-paste
+        pad EP rect 1.55mm x 0.91mm at -0.021mm 1.695mm
+        pad EP rect 1.55mm x 0.91mm at -0.021mm 0.565mm
+        pad EP rect 1.55mm x 0.91mm at -0.021mm -0.565mm
+        pad EP rect 1.55mm x 0.91mm at -0.021mm -1.695mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm 1.695mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm 0.565mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm -0.565mm
+        pad EP rect 1.55mm x 0.91mm at 1.904mm -1.695mm
+        pin1 -3.95mm 1.905mm
+    }
+    body 6mm x 5mm x 1mm color "#202020"
+}

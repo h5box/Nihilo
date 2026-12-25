@@ -1,0 +1,27 @@
+# TI INA241A1IDR / INA241A2IDR / INA241A3IDR (SOIC-8 D): SBOSA30D, Dec 2024, Table 5-1 p. 2.
+# Pin 4 (NC) is explicitly listed as Type = Ground ("Reserved. Connect to ground.").
+part,pad,name,kind
+Ina241a1,1,IN_N,analog
+Ina241a1,2,GND,ground
+Ina241a1,3,REF2,analog
+Ina241a1,4,NC,ground
+Ina241a1,5,OUT,analog
+Ina241a1,6,VS,power-in
+Ina241a1,7,REF1,analog
+Ina241a1,8,IN_P,analog
+Ina241a2,1,IN_N,analog
+Ina241a2,2,GND,ground
+Ina241a2,3,REF2,analog
+Ina241a2,4,NC,ground
+Ina241a2,5,OUT,analog
+Ina241a2,6,VS,power-in
+Ina241a2,7,REF1,analog
+Ina241a2,8,IN_P,analog
+Ina241a3,1,IN_N,analog
+Ina241a3,2,GND,ground
+Ina241a3,3,REF2,analog
+Ina241a3,4,NC,ground
+Ina241a3,5,OUT,analog
+Ina241a3,6,VS,power-in
+Ina241a3,7,REF1,analog
+Ina241a3,8,IN_P,analog

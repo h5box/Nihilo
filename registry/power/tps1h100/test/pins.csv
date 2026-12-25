@@ -1,0 +1,17 @@
+# TI TPS1H100BQPWPRQ1 (Version B, HTSSOP-14 PWP): SLVSCM2D, Dec 2019, Sec. 5 p. 3.
+pad,name,kind
+1,NC,no-connect
+2,GND,ground
+3,IN,input
+4,NC,no-connect
+5,OUT,power-out
+6,OUT,power-out
+7,OUT,power-out
+8,VS,power-in
+9,VS,power-in
+10,VS,power-in
+11,NC,no-connect
+12,DIAG_EN,input
+13,CL,analog
+14,CS,analog
+EP,PAD,ground

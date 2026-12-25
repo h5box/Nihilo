@@ -1,0 +1,29 @@
+// S002
+// 3.5 V on the gate rests inside STL110N10F7's 2.5 V to 4.5 V threshold spread.
+use passive
+use transistor/stl110n10f7
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net V35 3.5V
+    net GND ground
+    q: Stl110n10f7
+    q.S -- GND
+    V12 -- rload: Res(10k) -- q.D
+    V35 -- rg: Res(1k) -- q.G
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s35: BenchSupply
+        s35.P -- V35
+        s35.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario gate-between for 50ms {
+    set s12.volts 12V
+    set s35.volts 3.5V
+}

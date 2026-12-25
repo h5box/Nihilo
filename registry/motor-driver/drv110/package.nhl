@@ -1,0 +1,67 @@
+package "1.0.0"
+brief "TI DRV110, peak-and-hold PWM solenoid and electromagnetic brake controller, 6 to 48 V DC, TSSOP-14"
+use passive
+
+// After Texas Instruments datasheet SLVSBA8G (March 2012, revised March 2018), PW 14-pin TSSOP.
+// Drives an external low-side N-MOSFET with cycle-by-cycle peak current regulation, holding peak
+// current for tKEEP = CKEEP * 1e5 s/F before dropping to lower hold current (Sec. 7.3, pp. 9-11).
+// Internal 15 V Zener clamp on VIN allows feeding from 24 V or 48 V rails via a series resistor.
+// EN has an internal resistor divider (500 kohm pull-up + 250 kohm pull-down) so floating EN is HIGH.
+// STATUS is open-drain active-LOW OK: pulled LOW when EN=1, UVLO=0, TSD=0; Hi-Z when disabled or faulted.
+part Drv110 {
+    class other
+    brief "TI DRV110APWR, peak-and-hold PWM solenoid/brake controller, 6..15 V VIN (Zener clamped), TSSOP-14"
+    pin 1 6 10 14 NC no-connect
+    // Peak-current keep time capacitor to GND: tKEEP [s] = CKEEP [F] * 1e5 (1 uA into 100 mV comparator, p. 9).
+    pin 2 KEEP analog absolute -0.3V..7V
+    // Peak sense threshold: tie to GND for 300 mV default, or RPEAK (66.67k..2M) for VPEAK = 60k / RPEAK (p. 10).
+    pin 3 PEAK analog absolute -0.3V..7V required
+    // Hold sense threshold: tie to GND for 50 mV default, or RHOLD (66.67k..333k) for VHOLD = 10k / RHOLD (p. 10).
+    pin 4 HOLD analog absolute -0.3V..7V required
+    // PWM clock frequency: tie to GND for 20 kHz default, or ROSC (160k..2M) for fPWM = 4000 kHz*kohm / ROSC (p. 11).
+    pin 5 OSC analog absolute -0.3V..7V required
+    pin 7 VIN power-in draws 570uA operating 6V..15V absolute -0.3V..20V // draws: p6, IQ max EN=1 bypass off
+    pin 8 GND ground
+    // Voltage across external low-side current sense resistor RSENSE (recommended > 30 mV, p. 10).
+    pin 9 SENSE analog absolute -0.3V..7V required
+    // Gate drive output to external N-MOSFET (0 to VIN, +/-15 mA typ, p. 6).
+    pin 11 OUT passive absolute -0.3V..20V
+    // Open-drain active-LOW normal status output (VOL <= 0.3 V at 2 mA, p. 6).
+    pin 12 STATUS open-drain vih 1.65V vil 1.3V drive 150ohm absolute -0.3V..7V
+    // Active-high enable; internal 500k pull-up + 250k pull-down defaults floating EN HIGH (p. 6, Fig. 7.2 p. 8).
+    pin 13 EN input vih 1.65V vil 1.3V pull 500k absolute -0.3V..7V
+
+    need decoupling VIN 1uF within 5mm
+
+    // Internal 15 V Zener clamp on VIN, +/-15 mA gate driver switches (~500 ohm at 12..15 V),
+    // 1 uA charging source + discharge switch on KEEP (exact Eq. 1), and 1 V / 100 kohm probe
+    // dividers for PEAK, HOLD, and OSC resistors (probing method is a model convenience).
+    model {
+        diode zener GND VIN is 1e-12A bv 15V rbv 50ohm
+        switch out_hi VIN OUT ron 500ohm roff 1e8ohm
+        switch out_lo OUT GND ron 500ohm roff 1e8ohm closed 1
+        switch stat STATUS GND ron 150ohm roff 1e8ohm
+        supply keep_hi KEEP_HI GND volts 2V ohms 100ohm
+        load keep_chg KEEP_HI KEEP amps 1uA volts_min 0.2V
+        switch keep_dis KEEP GND ron 50ohm roff 1e12ohm closed 1
+        capacitor keep_own KEEP GND farads 10pF
+        supply probe_peak PEAK GND volts 1V ohms 100k
+        supply probe_hold HOLD GND volts 1V ohms 100k
+        supply probe_osc OSC GND volts 1V ohms 100k
+    }
+    behavior "drv110.c" { symbol drv110_model; supply VIN on 4.7V off 4.5V }
+    // Section 6.1, 6.2, 6.3, 6.4 (p. 5): PW 14-pin TSSOP.
+    rating { theta-ja 122.6C/W; theta-jb 64.3C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "DRV110APWR"; lcsc "C2653796"
+        cpl 0deg; look-for "pin 1 index mark on the TSSOP-14 body"
+        price 1.4725USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/drv110.pdf"
+    }
+    // Land pattern PW0014A (4220202/B, p. 25): 14-pin TSSOP, 0.65 mm pitch, 5.80 mm span, 1.50 x 0.45 mm pads.
+    footprint "TSSOP-14" {
+        dual 14 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -4.1mm 2.3mm
+    }
+    body 4.4mm x 5mm x 1.2mm color "#202020"
+}

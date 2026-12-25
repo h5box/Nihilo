@@ -1,0 +1,28 @@
+// C004 C020
+// 24 V directly on VIN (without a series dropping resistor) exceeds DRV110 20 V absolute maximum.
+use passive
+use motor-driver/drv110
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net GND ground
+    u: Drv110
+    u.VIN -- V24 -- cvin: Cap(4.7uF, volts: 50V) -- GND
+    u.GND -- GND
+    u.PEAK -- GND
+    u.HOLD -- GND
+    u.OSC -- GND
+    u.SENSE -- GND
+    u.EN -- GND
+    harness {
+        s24: BenchSupply
+        s24.P -- V24
+        s24.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario over-vin for 1ms {
+    set s24.volts 24V
+}

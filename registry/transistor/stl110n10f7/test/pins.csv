@@ -1,0 +1,11 @@
+# ST STL110N10F7 (PowerFLAT 5x6 type C): DS9392 Rev. 6, March 2020, p. 1 and Fig. 18 p. 7.
+pad,name,kind
+1,S,passive
+2,S,passive
+3,S,passive
+4,G,passive
+5,D,passive
+6,D,passive
+7,D,passive
+8,D,passive
+EP,D,passive

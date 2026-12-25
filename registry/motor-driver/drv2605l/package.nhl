@@ -22,7 +22,7 @@ part Drv2605l {
     // Active-high enable with 2 Mohm internal pull-down (p. 7).
     pin 5 EN input cell in pull 2Mohm required
     // Optional supply input: tie to VDD or leave floating (p. 5).
-    pin 6 VDD_NC power-in operating 2V..5.2V absolute -0.3V..5.5V
+    pin 6 VDD_NC power-in optional operating 2V..5.2V absolute -0.3V..5.5V
     // Differential H-bridge outputs (min load impedance 8 ohm at 5.2 V, OC threshold 4 ohm typ, pp. 6-7).
     pin 7 OUTP passive
     pin 8 GND ground
