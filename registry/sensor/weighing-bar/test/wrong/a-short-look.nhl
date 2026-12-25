@@ -1,0 +1,25 @@
+// S002
+// The bar takes 10 V and gets 24 V, in a run of 10 ms.
+use passive
+use sensor/weighing-bar
+use world/bench-supply
+
+device ShortLook {
+    net V24 24V
+    net GND ground
+    bar: Sc133
+    bar.RED -- V24
+    bar.BLACK -- GND
+    bar.GREEN -- one: Res(100k) -- GND
+    bar.WHITE -- other: Res(100k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V24
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario too-much for 10ms {
+    set supply.volts 24V
+}
