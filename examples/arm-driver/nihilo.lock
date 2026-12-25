@@ -66,7 +66,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "580e3451ea8913b00e8b864e7adb58d4a104a48aa217bc1b287a73fc3f2447d4"
+sha256 = "fef8fa7b06ff7512b1b77c2dfdabacdde5f7010eb9a74239d6c14afb237ac54b"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -74,15 +74,15 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "97044b90e659bcf2dac32db4acc72f8ccf009712eb319167efd459cedb29bf82"
+sha256 = "b082cc8f2c2a8d8678b1ae02e6cdc18e917219578f075f2bc3cfecaf83335fad"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
+sha256 = "0594558817e5ee2bb912acb64d78979bdecd48a3b7d225992db04748497d68da"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
+sha256 = "5f2e668dbea460131fad8c61daaa9fdd2a9c90a11f0d2f83634462e9369c0bc0"
 
 [packages.passive]
 version = "1.0.0"

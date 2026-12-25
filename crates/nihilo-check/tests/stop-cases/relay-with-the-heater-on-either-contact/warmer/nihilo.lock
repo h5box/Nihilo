@@ -2,7 +2,7 @@
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "441ce7acb9525acde90968764dbb847f89906eb82b81e74070add90c77c871f8"
+sha256 = "aec64b913b18b446956abf4f2c8b16a9215eed6350970065ee9f8b029ab6ea71"
 
 [packages.passive]
 version = "1.0.0"

@@ -6,11 +6,11 @@ sha256 = "72907350a3dcdf075f08237d3efa7295463cea31f903478db52a2478fb1e7faa"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."world/battery-pack"]
 version = "1.0.0"
-sha256 = "da4f4a40f09cb7e103320b851cf93450ce09fb5fd88848e7d610a695eaad306a"
+sha256 = "3d0b59e6f9083313d4e0dcb3d70dc632e2de72e2ba6b0b2a0d211a51d3b81e8d"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

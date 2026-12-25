@@ -6,7 +6,7 @@ sha256 = "443735cd79afbdd4487ddce193922f711760f9a2dd65ffc0bd877fdcb9997198"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
+sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "2f0f585988670fd0d03b404d7926d1184184dc58d8fbeead974a7484d2620a89"
 
 [packages."connector/raspberry-cm5"]
 version = "1.0.0"
-sha256 = "6c027edf0934d5707e0ccf0346abcdf8216da80624377f6b81824d8d6d88204d"
+sha256 = "99e8d725a207256907f86c9190e4ae24e759d5fbfaf6b58ffd84376891b2577f"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -70,11 +70,11 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
-sha256 = "f55bc66c72ad31b07a59e8fe102c5d8a7eff7abb996e391e1d8058641411c55f"
+sha256 = "6115823f44faae4e1813b8933f0214ad94d0fce25f8346b160dc00e0d3b25c03"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "c7a2afb4691173a7bfe11f3f120dd4f248f55b68e56cfb70854acc3f4c46f04b"
+sha256 = "78f97cc4c493c59f1f0153c388d750c52d32580e9b56056971eb750d7c90e9bf"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"

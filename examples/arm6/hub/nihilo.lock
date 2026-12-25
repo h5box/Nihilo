@@ -58,7 +58,7 @@ sha256 = "deda73d169af0a18e290be0251b5aa6a3908aa58b021dd7176155a9f4e58e561"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
-sha256 = "9760cf7e957663854704c2f274dbd18e38f56181d67a642f8221a9b9c8917604"
+sha256 = "17a17f6105dc325161a079c427953bb91a7c676b0890f84ab332f5b13fa9f176"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
@@ -86,7 +86,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
+sha256 = "bf197942d06690642b5b7148e5a5d7d37682ca4da605fb11ba37f4d4968dc6f2"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "be0d652302b51bdd036de33ea17e33df4dc6a90d1bbb9442a9cd8baf4f9f233e"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
 
 [packages."model/converter"]
 version = "1.0.0"
@@ -130,11 +130,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina228"]
 version = "1.0.0"
-sha256 = "7a69929c10bc55549459f914a6254585a29ab336d37011702840ae0d93fe4fdd"
+sha256 = "903a0a17e60ff0838153ee549eca76b558ec1e842f141a879e3652a560dc9a10"
 
 [packages."monitor/ina237"]
 version = "1.0.0"
-sha256 = "a60b05e5583ee932598eeb2475ae1a5690b2e30517a9ff46bc9d458f5a9d3a97"
+sha256 = "55fe36b1833cb88acdddcf111955504b77bb0e2693ea728c2b4adba95dc16548"
 
 [packages.passive]
 version = "1.0.0"

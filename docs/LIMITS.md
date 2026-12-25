@@ -688,6 +688,9 @@ Of many parts at once:
   less with the others: a divider needs that much to spare.
 - BOOT and BST of step-down converters, except the LM5146: only their limit against ground is checked. Against SW
   they bear 5.5 to 8 V.
+- Every pin with `over-supply`: up to 1 V it has a diode to its supply, 0.65 V and 2 ohm, above 1 V none. The border is
+  our choice.
+- Inputs with one voltage for both thresholds: they go low 5 mV below where they go high. No datasheet says how far.
 
 ## Bodies and joints
 

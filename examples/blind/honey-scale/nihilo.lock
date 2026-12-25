@@ -2,11 +2,11 @@
 
 [packages."analog/load-cell"]
 version = "1.0.0"
-sha256 = "fd43b6627cd271140019371f33c379361003e31728a23bd257c8f8b32fae7a3d"
+sha256 = "77ba184502cac577d473d9f77230a6a673bb29d85e5a57434d6920b9ab7a177a"
 
 [packages."analog/serial-adc"]
 version = "1.0.0"
-sha256 = "88af7056313d4514d4c602c8e9b7996f5fad82dc162ef1422308bfb64b32e9d3"
+sha256 = "d76db3e9ce6d46e87310fe9bb0898a25660f61f18dd08c21860827c8817322fe"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -22,7 +22,7 @@ sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "b7af043fd3b0d9f15b3fba600d042491e84e4252d78b90ac4bfd8b782c5d76f9"
+sha256 = "718ebe968d30d0164f219d8701c1df6e2f31d9406fd2dd33aab4c1f8c7a4646e"
 
 [packages."led/lamp-5mm"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "f1ef889555d28781a31b5216cccd9bf707d124f485e574d209dc4ed3a08a19c9"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "13f4c72d25c010694b8972ef995fde001e93959a4ef5c99e1461d35fdca19c41"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages."mechanics/bar-mount"]
 version = "1.0.0"
