@@ -197,6 +197,11 @@ impl Attack {
         self
     }
 
+    /// Whether it is among those to begin with, and no other scenario than the usual one has a say in it.
+    pub fn stands_alone(&self) -> bool {
+        self.first && !self.speaks && !self.rewires && self.measure.is_none()
+    }
+
     pub fn speaks(mut self, speaks: bool) -> Attack {
         self.speaks = speaks;
         self

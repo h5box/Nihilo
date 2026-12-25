@@ -1117,6 +1117,10 @@ the attacks that speak for their kind are made again in it at the moment at whic
 is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
 several devices in a row are left out.
 
+That takes as long as all scenarios together, and a spark does not ask what the others are like. So the attacks of `first` that only
+the usual scenario judges are made before it, whether they were asked for alone or among all, and one that is asked for by its name
+waits for the other scenarios only if they have a say in it.
+
 For the same reason what the world tells a device is turned to both ends of its range in the usual scenario before any attack
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
 attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
