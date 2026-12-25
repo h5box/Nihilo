@@ -139,6 +139,6 @@ Nobody has built it yet; these are the values of the simulation.
 6. Give each joint on CAN its number with one joint at a time on the bus: all leave the factory as number 1.
 7. **The servos leave the factory as number 1, too**, and three with one number talk over each other. Plug in one alone, in any of the
    three headers, and write `servo 4`; then the next one alone and `servo 5`, and the third with `servo 6`. Each is answered by `ok` within
-   0.1 s. The hub refuses when it hears two different numbers; two with the *same* number answer as one, and it cannot tell.
+   0.1 s. The hub refuses when it hears two different numbers; two with the *same* number may answer as one, and it cannot tell.
 8. Before the forks are screwed on: turn the shaft of servo 4 by hand to where the wrist shall be at 0° and write `middle 4`; the same for
    5 and 6. The fork sits on 25 teeth, 14.4° apart: this takes the up to 7° that are left. The servo keeps both without a supply.
