@@ -171,7 +171,10 @@ function overview() {
         notes: [note([many("promises_note", runs.length, { n: count("runs") }),
           unplayed.length > 0 && [semicolon(), many("promises_unplayed", unplayed.length, { n: count("unplayed") })]])],
       }),
-      tile("attacks", "attacks", "attacks", facts.attacks && { value: share("facts.attacks"), all: true, notes: [note(attacksTold())] }),
+      tile("attacks", "attacks", "attacks", facts.attacks && {
+        value: share("facts.attacks"), all: true, short: facts.attacks.unjudged > 0,
+        notes: [facts.attacks.unjudged > 0 && note(many("attacks_unjudged", facts.attacks.unjudged, { n: num("facts.attacks.unjudged", "count") })), note(attacksTold())],
+      }),
       tile("test", "mistakes", "mistakes", facts.test && {
         value: num("facts.test.percent", "percent"),
         notes: [note(say("mistakes_note", { good: num("facts.test.good", "count"), all: num("facts.test.all", "count") }))],
@@ -865,14 +868,14 @@ function attacksSection() {
   const kinds = attacks.map((k, i) => {
     const path = `attacks.${i}`;
     const known = KINDS.includes(k.name);
-    const all = k.survived.good === k.survived.all;
-    if (!all) state.open.add(path);
+    const borne = !k.stood.harmful;
+    if (!borne) state.open.add(path);
     /** Where each finding is shown in full. */
     const first = new Map();
     return fold(path, el("span", { class: "kind" },
       el("span", { class: "title" }, el("strong", null, known ? say(`kind_${keyOf(k.name)}`) : raw(`${path}.name`)), known && el("span", { class: "muted small" }, raw(`${path}.name`))),
-      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("survived")), el("span", null, icon(all ? "good" : "bad"), share(`${path}.survived`))),
-      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("worst")), verdict(k.worst, all)),
+      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("survived")), el("span", null, icon(!borne ? "bad" : k.stood.unjudged ? "warning" : "good"), share(`${path}.stood`))),
+      el("span", { class: "cell" }, el("span", { class: "muted small" }, say("worst")), verdict(k.worst, borne)),
       el("span", { class: "cell" }, el("span", { class: "muted small" }, say("tolerated")), el("span", null, say(k.tolerated ? `verdict_${k.tolerated}` : "tolerated_varies")))),
     el("ul", { class: "attacks" }, k.attacks.map((a, j) => {
       const at_ = `${path}.attacks.${j}`;
