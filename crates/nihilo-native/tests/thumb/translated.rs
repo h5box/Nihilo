@@ -19,7 +19,7 @@ impl Writer<'_> {
 
     /// Says what all registers hold and what lies in the RAM. Some of them hold something else after that.
     fn tell(&mut self) {
-        let large = self.chip.core == Core::M4F;
+        let large = self.chip.core != Core::M0Plus;
         self.set(7, KEPT);
         // stmia r7!, {r0-r6}
         self.put(short(0xc77f));
@@ -55,7 +55,7 @@ fn program(chip: &Chip, seed: u64, size: usize, ways: &dyn Fn(u32) -> Vec<u8>) -
     w.set(0, CODE);
     w.set(1, DATA);
     (0..DATA_SIZE / 16).for_each(|_| w.shorts(&[0xc83c, 0xc13c]));
-    if chip.core == Core::M4F {
+    if chip.core != Core::M0Plus {
         for s in 0..32 {
             let v = w.float_number();
             w.set_single(s, v);
@@ -77,7 +77,7 @@ fn program(chip: &Chip, seed: u64, size: usize, ways: &dyn Fn(u32) -> Vec<u8>) -
     while w.code.len() < end {
         match w.random.below(20) {
             0 => w.branch(),
-            1 if chip.core == Core::M4F => w.block(&kinds),
+            1 if chip.core != Core::M0Plus => w.block(&kinds),
             _ => w.one(&kinds),
         }
         if w.code.len() - told > 200 {
@@ -101,7 +101,7 @@ fn by_hand(chip: &Chip, dir: &std::path::Path, at: u32) -> Vec<u8> {
     let objcopy = referee(&["llvm-objcopy", "llvm-objcopy-18", "llvm-objcopy-19", "llvm-objcopy-20"]).expect("it comes with clang");
     let path = |name: &str| dir.join(name).to_str().unwrap().to_string();
     let source = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/thumb/ways.s");
-    let small = if chip.core == Core::M0Plus { "-Wa,-defsym,SMALL=1" } else { "-Wa,-defsym,LARGE=1" };
+    let small = chip.symbol();
     let (cpu, target, start) = (format!("-mcpu={}", chip.cpu), format!("--target={}", chip.target), format!("-Wl,-Ttext={at:#x}"));
     run(&clang(), &[&target, &cpu, small, "-nostdlib", "-fuse-ld=lld", &start, "-Wl,-e,0", source, "-o", &path("ways.elf")]);
     run(&objcopy, &["-O", "binary", "--only-section=.text", &path("ways.elf"), &path("ways.bin")]);
@@ -118,17 +118,17 @@ fn compare(chip: &Chip, name: &str, seed: u64, size: usize) {
     let theirs = limited(Command::new(qemu).args(["-cpu", chip.cpu]).arg(&wrapped), 60);
     assert_eq!(theirs.status.code(), Some(42), "{name}: {} {}", theirs.status, String::from_utf8_lossy(&theirs.stderr));
 
-    let isa = if chip.core == Core::M4F { "cortex-m4" } else { "cortex-m0plus" };
+    let isa = chip.isa();
     let mcu = McuInfo { flash_base: CODE, flash_bytes: 1 << 18, ram_base: DATA, ram_bytes: RAM_BYTES, isa: isa.into(), ..cpu::mcu(isa) };
     // As a finished image, of which nobody knows what is code.
     let wrapped = Elf::wrap(&code, CODE, &chip.core);
     let elf = cc().directory([("firmware.elf", wrapped)]).unwrap().join("firmware.elf");
     let f = Firmware::read(&elf, &mcu).unwrap_or_else(|e| panic!("{e:#?}"));
-    let part = (KEPT - DATA) as usize + 4 * if chip.core == Core::M4F { 48 } else { 15 };
+    let part = (KEPT - DATA) as usize + 4 * if chip.core != Core::M0Plus { 48 } else { 15 };
     // Without the exceptions that have happened, which we do not collect: bits 0 to 4 and 7 of FPSCR,
     // the last word.
     let heard = |mut out: Vec<u8>| {
-        if chip.core == Core::M4F {
+        if chip.core != Core::M0Plus {
             out.chunks_exact_mut(part).for_each(|report| report[part - 4] &= 0x60);
         }
         out
@@ -164,6 +164,11 @@ fn large_core_translated() {
     compare(&M4, "whole-m4", 1, 10_000);
 }
 
+#[test]
+fn later_core_translated() {
+    compare(&M33, "whole-m33", 1, 10_000);
+}
+
 /// `SEEDS=5..50` takes others.
 #[test]
 #[ignore = "takes minutes"]
@@ -172,6 +177,7 @@ fn campaign_translated() {
     let (from, to) = seeds.split_once("..").expect("a range");
     for seed in from.parse::<u64>().unwrap()..to.parse().unwrap() {
         compare(&M4, "whole-campaign-m4", seed, 10_000);
+        compare(&M33, "whole-campaign-m33", seed, 10_000);
         compare(&M0, "whole-campaign-m0", seed, 5_000);
     }
 }

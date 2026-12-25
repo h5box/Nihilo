@@ -222,7 +222,11 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
     return HAL_ERANGE; /* the internal oscillator is up to 1 % off, DS table 42 */
 #else
     int n = bus.unit;
-    timing slow, fast = {.prescaler = 1, .before = 4, .after = 1};
+    timing slow, fast;
+    /* One by one, for clang would keep the whole as a constant in a section of its choice: package
+     * `firmware/bus-loader` puts this file into the pages of its loader. */
+    fast.prescaler = fast.after = 1;
+    fast.before = 4;
     /* RM 44.4.7 and 44.4.3 */
     if (!divide(bit_rate, 512, 256, 128, &slow) ||
         (data_rate && (data_rate < bit_rate || !divide(data_rate, 32, 32, 16, &fast))))

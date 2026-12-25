@@ -1,0 +1,113 @@
+//! Programs that the SDK of the RP2350's maker builds, as it is, on our model of the chip: its start, its drivers and
+//! its library for doubles are not our work. The SDK is not here. `NIHILO_PICO_SDK` names a checkout of
+//! <https://github.com/raspberrypi/pico-sdk> (BSD 3-clause); 2.3.1 is known to work. It needs CMake, make and
+//! arm-none-eabi-gcc with its libraries for C and C++ (`libstdc++-arm-none-eabi-newlib` on Debian).
+
+mod fake;
+
+use nihilo_ir::SimReport;
+use nihilo_native::{RunOptions, run_scenario};
+use std::path::{Path, PathBuf};
+use std::process::Command;
+use std::sync::LazyLock;
+
+const HERE: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/pico");
+/// Rounds of numbers.h
+const NUMBERS: u32 = 100_000;
+
+fn done(command: &mut Command) -> String {
+    let out = command.output().unwrap_or_else(|e| panic!("{command:?}: {e}"));
+    let said = String::from_utf8_lossy(&out.stdout).into_owned();
+    assert!(out.status.success(), "{command:?}\n{said}\n{}", String::from_utf8_lossy(&out.stderr));
+    said
+}
+
+/// Where the programs lie. None if something is not installed.
+static BUILT: LazyLock<Option<PathBuf>> = LazyLock::new(|| {
+    let Some(sdk) = std::env::var_os("NIHILO_PICO_SDK") else {
+        eprintln!("NIHILO_PICO_SDK names no checkout of the SDK: its programs are not tried");
+        return None;
+    };
+    for tool in ["cmake", "make", "arm-none-eabi-g++"] {
+        if Command::new(tool).arg("--version").output().is_err() {
+            eprintln!("{tool} is not installed: the SDK is not tried");
+            return None;
+        }
+    }
+    let to = Path::new(env!("CARGO_TARGET_TMPDIR")).join("pico");
+    let _ = std::fs::remove_dir_all(&to);
+    // Its picotool would be fetched, and only makes files for the boot over USB.
+    done(
+        Command::new("cmake")
+            .args(["-G", "Unix Makefiles", "-DPICO_NO_PICOTOOL=1", &format!("-DNUMBERS={NUMBERS}"), "-S", HERE, "-B"])
+            .arg(&to)
+            .env("PICO_SDK_PATH", sdk),
+    );
+    done(Command::new("cmake").args(["--build", to.to_str().unwrap(), "-j", "4"]));
+    Some(to)
+});
+
+/// Runs `program` until it has said `text`, or through the scenario of main.nhl.
+fn run(program: &str, says: Option<(&str, &str)>) -> Option<SimReport> {
+    let built = BUILT.as_ref()?;
+    let mut source = std::fs::read_to_string(Path::new(HERE).join("main.nhl")).unwrap();
+    if let Some((text, time)) = says {
+        source.truncate(source.find("\nscenario ").unwrap());
+        source += &format!("\nscenario runs for {time} {{\n    at 0s set supply.volts 3.3V\n    at 0s set hand.volts 0V\n");
+        source += &format!("    at 0s set source.volts 0V\n    expect term {text:?}\n}}\n");
+    }
+    let mut p = fake::project(&source);
+    p.registry.add_dir(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/rp2350/test/packages"));
+    p.root = built.clone();
+    p.manifest.device.firmware = vec![format!("{program}.bin")];
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    let sc = fake::scenario(&d, "runs");
+    let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    for c in &report.checks {
+        assert!(c.passed, "{program}: {} but {}\n{:#?}", c.text, c.measured, fake::log(&report.nodes[0]));
+    }
+    Some(report)
+}
+
+fn passes(program: &str, says: Option<(&str, &str)>) {
+    if let Some(report) = run(program, says) {
+        assert!(report.passed, "{program}: {:#?}", fake::log(&report.nodes[0]));
+    }
+}
+
+/// Clocks, timers, the frequency counter, GPIO interrupts, PWM, the converter and the watchdog, by its drivers
+#[test]
+fn drivers() {
+    passes("sdk", None);
+}
+
+/// The unit for doubles, in the sequences of the SDK, comes to the numbers of this computer, bit for bit.
+#[test]
+fn doubles() {
+    if BUILT.is_none() {
+        return;
+    }
+    let own = Path::new(env!("CARGO_TARGET_TMPDIR")).join("pico_numbers");
+    done(
+        Command::new(std::env::var_os("NIHILO_CLANG").unwrap_or("clang".into()))
+            .args(["-O2", "-ffp-contract=off", &format!("-DNUMBERS={NUMBERS}"), "-o"])
+            .arg(&own)
+            .args([&format!("{HERE}/here.c"), "-lm"]),
+    );
+    let wanted = done(&mut Command::new(own));
+    passes("numbers", Some((wanted.trim(), "1s")));
+}
+
+/// What the SDK itself asks of the unit. Each ends in `_exit`, which is a BKPT, so the core stops for good.
+#[test]
+fn its_own_tests() {
+    for (name, time) in [("custom_double_funcs_test", "100ms"), ("pico_double_test", "3s")] {
+        let Some(report) = run(name, Some(("PASSED", time))) else {
+            return;
+        };
+        for fault in fake::faults(&report.nodes[0]) {
+            assert!(fault.contains("BKPT") || fault.contains("locks up"), "{name}: {fault}");
+        }
+    }
+}

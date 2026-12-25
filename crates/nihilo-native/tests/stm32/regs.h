@@ -10,10 +10,27 @@ void set(uint32_t addr, uint32_t value);
 
 #define BIT(n) (1u << (n))
 
+/* What rig_fast() sets, in MHz, and numbers in which the families differ */
+#ifdef STM32G031
+enum { MHZ = 64, AF_SPI1 = 0, AF_I2C1 = 6, IRQ_I2C1_EV = 23, IRQ_I2C1_ER = 23, IRQ_SPI1 = 25 };
+enum { DMA_SPI1_RX = 16, DMA_USART1_RX = 50, DMA_CLOCKS = 1 };
+#else
+enum { MHZ = 170, AF_SPI1 = 5, AF_I2C1 = 4, IRQ_I2C1_EV = 31, IRQ_I2C1_ER = 32, IRQ_SPI1 = 35 };
+enum { DMA_SPI1_RX = 10, DMA_USART1_RX = 24, DMA_CLOCKS = 7 };
+#endif
+
 #define RCC_ 0x40021000u
 #define RCC_CR (RCC_ + 0x00)
 #define RCC_CFGR (RCC_ + 0x08)
 #define RCC_PLLCFGR (RCC_ + 0x0c)
+#ifdef STM32G031 /* RM0444 5.4; there is one bus behind both registers of the APB. */
+#define RCC_IOPENR (RCC_ + 0x34)
+#define RCC_AHB1ENR (RCC_ + 0x38)
+#define RCC_APB1ENR (RCC_ + 0x3c)
+#define RCC_APB2ENR (RCC_ + 0x40)
+#define RCC_CCIPR (RCC_ + 0x54)
+#define RCC_CSR (RCC_ + 0x60)
+#else
 #define RCC_AHB1RSTR (RCC_ + 0x28)
 #define RCC_AHB2RSTR (RCC_ + 0x2c)
 #define RCC_AHB1ENR (RCC_ + 0x48)
@@ -24,12 +41,17 @@ void set(uint32_t addr, uint32_t value);
 #define RCC_APB2ENR (RCC_ + 0x60)
 #define RCC_CCIPR (RCC_ + 0x88)
 #define RCC_CSR (RCC_ + 0x94)
+#endif
 #define FLASH_ACR 0x40022000u
 #define PWR_CR1 0x40007000u
 #define PWR_SR2 0x40007014u
 #define PWR_CR5 0x40007080u
 
+#ifdef STM32G031
+#define GPIO_(port) (0x50000000u + 0x400u * (uint32_t)(port))
+#else
 #define GPIO_(port) (0x48000000u + 0x400u * (uint32_t)(port))
+#endif
 enum { A, B, C, D, E, F, G };
 #define MODER(port) (GPIO_(port) + 0x00)
 #define OTYPER(port) (GPIO_(port) + 0x04)
@@ -55,6 +77,7 @@ enum { A, B, C, D, E, F, G };
 #define TIM4 0x40000800u
 #define TIM6 0x40001000u
 #define TIM8 0x40013400u
+#define TIM14 0x40002000u
 #define TIM15 0x40014000u
 #define TIM16 0x40014400u
 #define TIM17 0x40014800u
@@ -87,7 +110,11 @@ enum { A, B, C, D, E, F, G };
 #define DMAMUX(channel) (0x40020800u + 4 * (channel)) /* from 0 */
 /* Which of them belongs to the first channel of DMA2, RM 13.3.2; and where the CCM SRAM ends that of the
  * system, RM 2.4. */
-#ifdef BIG
+#ifdef STM32G031 /* has only one: the tests that use the last one take the first. */
+enum { DMA2_MUX = 0 };
+#undef DMA2
+#define DMA2 DMA1
+#elif defined BIG
 enum { DMA2_MUX = 8 };
 #define CCM_AGAIN 0x20018000u
 #define RAM_END 0x20020000u

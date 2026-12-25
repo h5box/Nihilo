@@ -2,6 +2,7 @@
 #include "rig.h"
 
 #include <math.h>
+#include <string.h>
 
 enum { AWD = 1, EOC = 2, JEOC = 4, JSTRT = 8, STRT = 16, OVR = 32 };
 enum { EOCIE = 1 << 5, JEOCIE = 1 << 7, SCAN = 1 << 8, AWDSGL = 1 << 9, JAUTO = 1 << 10, DISCEN = 1 << 11 };
@@ -338,6 +339,17 @@ TEST(watchdog) {
         }
 }
 
+/* A pin that is an input, or an output for that matter, is measured all the same, and one line says so. */
+TEST(digital_pin) {
+    start();
+    bench_volts(b, PIN_PA1, 1.1);
+    pin_mode(A, 1, 0);
+    for (int i = 0; i < 3; i++)
+        CHECK(convert(1, 1) == code_of(1.1));
+    const char *said = strstr(bench_log(b), "PA1 is converted, but it is not in analog mode");
+    CHECK(said && !strstr(said + 1, "PA1 is converted"));
+}
+
 TEST(wrong_order) {
     start();
     set(ADC_CR2(1), 0);
@@ -347,16 +359,13 @@ TEST(wrong_order) {
     set_bits(ADC_CR2(1), SWSTART);
     expect_fault("less than 3 us after ADON");
     run_for(5 * NH_US);
-    pin_mode(A, 1, 0);
     set(ADC_SQR3(1), 1);
     set_bits(ADC_CR2(1), SWSTART);
     run_for(2 * NH_US);
-    expect_fault("PA1 is converted, but it is not in analog mode");
     set(ADC_CCR, 0);
     set_bits(ADC_CR2(1), SWSTART);
     expect_fault("the ADC runs at 42.00 MHz");
     run_for(2 * NH_US);
-    expect_fault("not in analog mode");
     set(ADC_CCR, 1 << 16 | 6);
     expect_fault("converters that work together");
     set(ADC_CR1(1), JAUTO | DISCEN);
@@ -386,6 +395,7 @@ int main(void) {
     RUN(triggered_by_the_timer);
     RUN(other_triggers);
     RUN(watchdog);
+    RUN(digital_pin);
     RUN(wrong_order);
     RUN(resets);
     return verdict();

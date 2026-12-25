@@ -1,4 +1,4 @@
-//! What an STM32G4 with a motor does when its crystal breaks, and when an NMI comes that nobody expects:
+//! What an STM32G4 and an STM32F405 with a motor does when its crystal breaks, and when an NMI comes that nobody expects:
 //! it switches the bridge off and starts anew.
 
 mod cpu;
@@ -40,7 +40,17 @@ fn read(file: &str) -> String {
 
 #[test]
 fn a_bridge_goes_off_when_the_crystal_breaks() {
-    let (wrong, said) = run("crystal", &read("main.nhl"), &read("main.c"));
+    goes_off("crystal", &read("main.nhl"));
+}
+
+/// Its bridge has no trip input, so the timer keeps driving until the program starts anew.
+#[test]
+fn a_bridge_of_an_stm32f405_goes_off_when_the_crystal_breaks() {
+    goes_off("crystal-f405", &read("f405.nhl"));
+}
+
+fn goes_off(name: &str, hardware: &str) {
+    let (wrong, said) = run(name, hardware, &read("main.c"));
     assert!(wrong.is_empty(), "{wrong:#?}\n{said}");
     assert!(said.contains("the clock security system has told the timers and the core"), "{said}");
     assert!(!said.contains("nothing watches it"), "{said}");
@@ -48,11 +58,17 @@ fn a_bridge_goes_off_when_the_crystal_breaks() {
 
 #[test]
 fn an_nmi_that_nobody_expects_starts_the_program_anew() {
-    let whole = read("main.nhl").replace(", hse-lasts: 40ms", "");
+    for (name, hardware) in [("nmi", "main.nhl"), ("nmi-f405", "f405.nhl")] {
+        starts_anew(name, &read(hardware));
+    }
+}
+
+fn starts_anew(name: &str, hardware: &str) {
+    let whole = hardware.replace(", hse-lasts: 40ms", "");
     let device = whole.split("scenario").next().unwrap();
     let scenario = "scenario anew for 60ms {\n    at 0s set supply.volts 3.3V\n    \
                     expect term \"start 0 drives 0\\nstart 3 drives 0\\n\"\n    \
                     expect volts V 1.3V..2V from 50ms\n}\n";
-    let (wrong, said) = run("nmi", &format!("{device}{scenario}"), &format!("#define BY_HAND\n{}", read("main.c")));
+    let (wrong, said) = run(name, &format!("{device}{scenario}"), &format!("#define BY_HAND\n{}", read("main.c")));
     assert!(wrong.is_empty(), "{wrong:#?}\n{said}");
 }

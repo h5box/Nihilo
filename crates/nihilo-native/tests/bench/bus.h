@@ -1,6 +1,6 @@
 /* bus.h - an I2C bus around the chip: wires that take their time to rise, a target, and an
  * instrument that decodes and measures. Written from the I2C specification (NXP UM10204),
- * without a look at the model. */
+ * without a look at the model. rig.h is that of the chip under test. */
 #ifndef BUS_H
 #define BUS_H
 

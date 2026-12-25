@@ -45,9 +45,19 @@ static inline void io_irq_restore(uint32_t old) {
 static inline void io_sleep(void) {
     __asm__ volatile("dsb\n wfi\n isb" : : : "memory");
 }
+/* Sleeps until an event, which may have come since the last time already; interrupts are none. */
+static inline void io_wait(void) {
+    __asm__ volatile("dsb\n wfe\n isb" : : : "memory");
+}
 /* What was written before has arrived: a flag that is cleared, a clock that is switched on. */
 static inline void io_barrier(void) {
     __asm__ volatile("dsb" : : : "memory");
+}
+/* Leaves for a program whose vectors stand there, with an empty stack. */
+static inline void io_launch(uint32_t vectors) {
+    const uint32_t *table = (const uint32_t *)vectors;
+    __asm__ volatile("msr msp, %0\n bx %1" : : "r"(table[0]), "r"(table[1]) : "memory");
+    __builtin_unreachable();
 }
 /* Does not return. */
 static inline void io_give_up(void) {

@@ -440,8 +440,8 @@ firmware can include the freestanding headers, and `fw/builtins.c` and
 `fw/softfloat.c` supply multiplication, division, memory functions and floating
 point where the chip has none, `fw/math.c` `sqrtf` and `fmaf`.
 
-For a Cortex-M the target is `thumbv6m-none-eabi`, or `thumbv7em-none-eabihf` with
-`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
+For a Cortex-M the target is `thumbv6m-none-eabi`, `thumbv7em-none-eabihf` with
+`-mcpu=cortex-m4 -mfpu=fpv4-sp-d16`, or `thumbv8m.main-none-eabihf` with `-mcpu=cortex-m33 -mfpu=fpv5-sp-d16`. `fw/arm.c` gives those routines the names and the ways of passing
 values that Arm's run-time ABI asks for. What starts such a chip is the same for all of them:
 `fw/cortex.c` from reset to `main()`, `fw/cortex.ld` with the sections, `fw/cortex.h` for the
 vectors, the interrupt controller and code in fast memory. A package adds its memories and
@@ -464,7 +464,8 @@ that the program copies to RAM is translated, too: each block is
 compared with what stands in RAM before it runs, and what has changed is interpreted. If it is an
 instruction that stands anywhere in the image, that has an entry already. For RISC-V
 `interp_rv32.h` decodes what does not; on other processors code that is made at run time is a fault
-that is told.
+that is told, apart from the few instructions that `InstructionSet::composed` names because a known library makes
+them: the SDK of the RP2350 writes jumps into RAM to chain the handlers of an interrupt.
 
 A chip has one flash and one RAM; `McuInfo.windows` names the other addresses at which parts of them
 are seen: tightly coupled RAM, flash that is mapped twice. `aot/memory.rs` turns an address into a place
@@ -507,10 +508,19 @@ Every fault is told with what the firmware did, also if the firmware has a handl
 A bus error comes after the instruction that caused it: `BFAR` is right, the saved `pc` may be a few
 instructions late. Entering a handler takes the cycles Arm names for memory without
 wait states: 12 (M4), 15 (M0+), 6 from one handler into the next, 29 when floating-point
-registers are stored at once; the way back takes 8, which is an estimate. The memory protection
+registers are stored at once; the way back takes 8, which is an estimate, and so is everything about the time
+of the M33, for which Arm publishes no cycles: it counts like the M4. The memory protection
 unit, trace and debugging are not modelled, and firmware that switches them on is told.
 
-`src/thumb.rs` decodes Armv6-M and Armv7E-M with single precision floating point, and
+An exception that finds no memory for its frame, or no room above the limit of the stack, has not begun: it and the
+fault compete, and the more important one comes first (`tests/thumb/nowhere.c`, `tests/thumb/limits.c`).
+
+The limits of the two stacks came with Armv8-M. Whatever moves the stack pointer there says so first with an
+`Op::Limit`; the model puts the limit in force into `x[16]` of `nh_cpu` and sets `NH_TRAP_STACK` while there is one.
+A Cortex-M33 with the Security Extension (`secure` in its `nh_cortex_chip`) runs everything in the secure state, in
+which it starts.
+
+`src/thumb.rs` decodes Armv6-M, Armv7E-M with single precision floating point and Armv8-M Mainline with the same, and
 `src/thumb/lower.rs` says what each instruction does in the operations of `src/ops.rs`. What an
 encoding must not be by Arm's manual (UNPREDICTABLE) is no instruction here. An IT hands its
 conditions on as the context of the next instruction. Data that looks like an IT may stand in front of
@@ -527,7 +537,9 @@ have the same output as under QEMU, translated and interpreted (`tests/thumb/tra
 
 ### STM32
 
-All of them are one package, `registry/mcu/stm32`. `g431.c` and `g474.c` are tables of what one chip has:
+Those of the families G4 and G0, whose blocks are nearly the same by the headers of ST, are one package,
+`registry/mcu/stm32`; the STM32F405, whose blocks have those names and other registers, is `registry/mcu/stm32f4`, made
+the same way. `g431.c`, `g474.c` and `g031.c` are tables of what one chip has:
 blocks of registers with address, clock enable and kind, interrupts, timers with their
 abilities, inputs of the converters. Each includes `soc.c`, which knows no chip, and that the kinds of
 blocks in `soc/`. A block gets reads and writes by offset only while its clock runs; outside of that
@@ -535,7 +547,9 @@ the access is a fault, as in silicon nobody would answer. A block that is in the
 model says so when firmware touches it. Blocks that work in time have an alarm each; the one
 wake-up of the part is the earliest of all and of the core. Timers go from event to event, never
 cycle by cycle, and are compared at random with a second, slow description that does
-(`tests/stm32/timer.c`). All test programs run for each chip; `BIG` names the pads of the G474.
+(`tests/stm32/timer.c`). What the families do in different ways lies in
+files of its own, `clock_g0.c` beside `clock_g4.c`. All test programs run for each chip that has what they
+test; `BIG` names the pads of the G474.
 
 The drivers in `fw/` reach registers through `stm32_io.h` only. The tests of `nihilo-native` put
 another file of that name in front of it and so run the same drivers on this computer against the
@@ -547,6 +561,23 @@ program, which knows `hal.h` and no chip. A new chip is one entry in `CHIPS` of 
 and how it gets its supplies. What a chip lacks its `hal_mcu.h` does not define as `HAL_HAS_..`; the
 suite then leaves the case out and says so. A second test compares the headers with the cases, so that no
 function is without one unnoticed. `NIHILO_DRIVERS=uart,stm32g431` runs only what is named.
+
+### A further chip
+
+There are the CH32V003 for the smallest things, the ESP32-C3 for radio, the STM32G031 as a cheap node, the STM32G431
+and STM32G474 for motors and CAN FD, and the STM32F405, which many published motor controllers have. A further one is
+worth its work if it brings what none of these has. It needs a core whose instructions `src/rv32.rs` or `src/thumb.rs`
+decodes (the double precision of an STM32H7 and the Armv8-M of an RP2350 are more than that), and then, each compared with something that
+is not ours:
+
+1. The part: pins, pads and alternate functions by a generator in `tools/` from the maker's own data, never typed.
+2. The model from the reference manual, block by block: clocks and their limits, flash and its wait states, pins with their
+   interrupts, resets first. What is not modelled is in the table of blocks all the same, so that it is refused by name.
+3. Start-up code, linker script and the drivers behind `hal.h`, with a `hal_mcu.h` that says what they cannot do.
+4. Its entry in `CHIPS` of `drivers.rs`. The chip is there when that suite passes with nothing left out that it has.
+5. A witness: a finished image that says the same on a board which QEMU plays, if it plays one, and a program on the
+   library of the maker (`tests/stm32_library.rs`). The library has found faults that our own tests had not: it does
+   things in another order, and other people's firmware does as it does.
 
 ### Rust interface
 

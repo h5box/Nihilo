@@ -1,17 +1,22 @@
-/* hal_pwm.c - hal_pwm_set() for the STM32G4, and the clocks of its timers for all who use one. RM is RM0440
- * Rev 8. */
+/* hal_pwm.c - hal_pwm_set(), and the clocks of the timers for all who use one. RM is RM0440 Rev 8. */
 #include "stm32.h"
 
-/* Address, whether on APB2, bit of its clock and of its reset, by HAL_TIM1 .. */
+/* Address, whether on APB2 or, for the STM32G031, in RCC_APBENR2, bit of its clock and of its reset, by
+ * HAL_TIM1 .. */
 static const struct {
     uint32_t base;
     uint8_t fast_bus, bit;
 } timers[] = {
+#ifdef STM32G031
+    [HAL_TIM1] = {0x40012c00, 1, 11},  [HAL_TIM2] = {0x40000000, 0, 0},   [HAL_TIM3] = {0x40000400, 0, 1},
+    [HAL_TIM16] = {0x40014400, 1, 17}, [HAL_TIM17] = {0x40014800, 1, 18}, [HAL_TIM14] = {0x40002000, 1, 15},
+#else
     [HAL_TIM1] = {0x40012c00, 1, 11},  [HAL_TIM8] = {0x40013400, 1, 13},  [HAL_TIM2] = {0x40000000, 0, 0},
     [HAL_TIM3] = {0x40000400, 0, 1},   [HAL_TIM4] = {0x40000800, 0, 2},   [HAL_TIM15] = {0x40014000, 1, 16},
     [HAL_TIM16] = {0x40014400, 1, 17}, [HAL_TIM17] = {0x40014800, 1, 18}, [HAL_TIM7] = {0x40001400, 0, 5},
 #ifdef STM32G474
     [HAL_TIM5] = {0x40000c00, 0, 3},   [HAL_TIM20] = {0x40015000, 1, 20},
+#endif
 #endif
 };
 

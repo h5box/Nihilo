@@ -207,6 +207,7 @@ part Stm32g431cb {
     need decoupling VREF 100nF within 3mm
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
+    need crystal PF0 PF1 hse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -243,8 +244,9 @@ part Stm32g431cb {
     mcu {
         isa cortex-m4
         flash 128KiB at 0x08000000
-        // For the last two pages, where hal_store.h keeps settings
-        rewritable 4KiB
+        // The last two pages, where hal_store.h keeps settings, and 58 KiB for what comes over the bus, see
+        // package `firmware/bus-loader`
+        rewritable 62KiB
         // RM0440 3.3.4 and 5.3.4: 1 KB and 256 bytes; what is not there comes in reads of 64 bits
         cache 1KiB line 8 ways 128
         data-cache 256B line 8 ways 32
@@ -252,7 +254,7 @@ part Stm32g431cb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 10KiB at 0x10000000 of 0x20005800
         window 128KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g431xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G431"
@@ -570,6 +572,7 @@ part Stm32g474rb {
     need decoupling VREF 100nF within 3mm
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
+    need crystal PF0 PF1 hse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -618,7 +621,7 @@ part Stm32g474rb {
         // RM0440 tables 3 and 4: the CCM SRAM on the buses for code, and the flash from which it starts
         window 32KiB at 0x10000000 of 0x20018000
         window 64KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/g474xb.ld"
         include "fw"
         cflags "-Os" "-DSTM32G474"
@@ -792,7 +795,6 @@ part Stm32g031g8 {
         map TIM3 channel 2 { out PB5 PA7 }
         map TIM3 channel 3 { out PB0 }
         map TIM3 channel 4 { out PB1 }
-        map TIM14 channel 1 { out PA4 PB1 PA7 }
         map TIM16 channel 1 { out PB8 PA6 }
         map TIM16 channel 1 { out PB6; attr complementary 1 }
         map TIM17 channel 1 { out PA7 }
@@ -839,6 +841,34 @@ part Stm32g031g8 {
 
     rating { theta-ja 83C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
 
+    // DS12992 Rev 4, tables 41, 42 and 27. The first holds the tolerance at 30 C and the drift with the
+    // temperature and with the supply.
+    stimulus clock-error 0% -2.8%..2.1% bench -2.8%..2.1% "deviation of the internal oscillators"
+    stimulus slow-clock 32kHz 29.5kHz..34kHz bench 29.5kHz..34kHz "low-speed oscillator, which clocks the watchdog"
+    stimulus reference 1.212V 1.182V..1.232V bench 1.182V..1.232V "internal voltage reference"
+
+    port swd SWD { swdio PA13; swclk PA14 }
+
+    // The thresholds of the reset as ST delivers the chip (DS12992 table 23)
+    behavior "g031.c" { symbol stm32g031; supply VDD on 1.66V off 1.64V }
+    mcu {
+        isa cortex-m0plus
+        flash 64KiB at 0x08000000
+        ram 8KiB at 0x20000000
+        // The last two pages, for hal_store.h
+        rewritable 4KiB
+        // RM0444 table 3: the flash from which it starts
+        window 64KiB at 0x0 of 0x08000000
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc_g0.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_uart.c" "fw/hal_i2c.c" "fw/hal_spi.c"
+        linker-script "fw/g031x8.ld"
+        include "fw"
+        cflags "-Os" "-DSTM32G031"
+        // Through SWDIO and SWCLK: https://openocd.org. A chip whose flash was empty when the supply came goes
+        // on starting its boot loader, also after a reset, until EMPTY in FLASH_ACR is cleared (RM0444 2.5.4);
+        // st-flash does not do that, and a board would seem dead until its supply has been off.
+        program "openocd -f interface/stlink.cfg -f target/stm32g0x.cfg -c \"program {{image}} 0x08000000 verify; mmw 0x40022000 0 0x10000; reset run; shutdown\"" "STLINK-V3MINIE"
+    }
+
     source {
         maker "STMicroelectronics"; mpn "STM32G031G8U6"; lcsc "C432211"
         cpl 270deg
@@ -846,37 +876,37 @@ part Stm32g031g8 {
         as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/stm32g031g8.pdf"
     }
 
-    // DS12992 Rev 4, figure 42; without the bevels of the pads in the corners, which leave 0.21 mm
-    // there. The pads are a little shorter for that.
+    // DS12992 Rev 4, figure 42. There a bevel keeps the pads in the corners 0.21 mm apart; here they begin
+    // 0.1 mm further out for that, and still lie under 0.25 mm of the 0.35 mm that the contacts have there.
     footprint "UFQFPN-28" {
-        pad 1 roundrect 0.5mm x 0.3mm at -1.9mm 1.5mm
+        pad 1 roundrect 0.4mm x 0.3mm at -1.95mm 1.5mm
         pad 2 roundrect 0.5mm x 0.3mm at -1.9mm 1mm
         pad 3 roundrect 0.5mm x 0.3mm at -1.9mm 0.5mm
         pad 4 roundrect 0.5mm x 0.3mm at -1.9mm 0mm
         pad 5 roundrect 0.5mm x 0.3mm at -1.9mm -0.5mm
         pad 6 roundrect 0.5mm x 0.3mm at -1.9mm -1mm
-        pad 7 roundrect 0.5mm x 0.3mm at -1.9mm -1.5mm
-        pad 8 roundrect 0.3mm x 0.5mm at -1.5mm -1.9mm
+        pad 7 roundrect 0.4mm x 0.3mm at -1.95mm -1.5mm
+        pad 8 roundrect 0.3mm x 0.4mm at -1.5mm -1.95mm
         pad 9 roundrect 0.3mm x 0.5mm at -1mm -1.9mm
         pad 10 roundrect 0.3mm x 0.5mm at -0.5mm -1.9mm
         pad 11 roundrect 0.3mm x 0.5mm at 0mm -1.9mm
         pad 12 roundrect 0.3mm x 0.5mm at 0.5mm -1.9mm
         pad 13 roundrect 0.3mm x 0.5mm at 1mm -1.9mm
-        pad 14 roundrect 0.3mm x 0.5mm at 1.5mm -1.9mm
-        pad 15 roundrect 0.5mm x 0.3mm at 1.9mm -1.5mm
+        pad 14 roundrect 0.3mm x 0.4mm at 1.5mm -1.95mm
+        pad 15 roundrect 0.4mm x 0.3mm at 1.95mm -1.5mm
         pad 16 roundrect 0.5mm x 0.3mm at 1.9mm -1mm
         pad 17 roundrect 0.5mm x 0.3mm at 1.9mm -0.5mm
         pad 18 roundrect 0.5mm x 0.3mm at 1.9mm 0mm
         pad 19 roundrect 0.5mm x 0.3mm at 1.9mm 0.5mm
         pad 20 roundrect 0.5mm x 0.3mm at 1.9mm 1mm
-        pad 21 roundrect 0.5mm x 0.3mm at 1.9mm 1.5mm
-        pad 22 roundrect 0.3mm x 0.5mm at 1.5mm 1.9mm
+        pad 21 roundrect 0.4mm x 0.3mm at 1.95mm 1.5mm
+        pad 22 roundrect 0.3mm x 0.4mm at 1.5mm 1.95mm
         pad 23 roundrect 0.3mm x 0.5mm at 1mm 1.9mm
         pad 24 roundrect 0.3mm x 0.5mm at 0.5mm 1.9mm
         pad 25 roundrect 0.3mm x 0.5mm at 0mm 1.9mm
         pad 26 roundrect 0.3mm x 0.5mm at -0.5mm 1.9mm
         pad 27 roundrect 0.3mm x 0.5mm at -1mm 1.9mm
-        pad 28 roundrect 0.3mm x 0.5mm at -1.5mm 1.9mm
+        pad 28 roundrect 0.3mm x 0.4mm at -1.5mm 1.95mm
         pin1 -2.4mm 2.1mm
     }
     body 4mm x 4mm x 0.6mm color "#202020"

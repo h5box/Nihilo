@@ -222,12 +222,26 @@ part Small {
 
 part Quartz {
     class crystal
+    param hertz frequency 8MHz
     pin 1 X1 passive
     pin 2 X2 passive
     through X1 X2
     need load X1 X2 12pF
     source { mpn "QUARTZ"; price 0.05USD }
     footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+}
+
+// Runs from a crystal if it is told so.
+part Clocked {
+    class logic
+    param hse frequency 0Hz
+    pin 1 VCC power-in operating 2V..5.5V
+    pin 2 GND ground
+    pin 3 XI bidir supply VCC vih 0.7 vil 0.3
+    pin 4 XO bidir supply VCC vih 0.7 vil 0.3
+    need crystal XI XO hse
+    source { mpn "CLOCKED"; price 0.05USD }
+    footprint "SOT-23-4" { dual 4 pitch 0.95mm span 2.6mm pad 1mm x 0.6mm }
 }
 
 part Glow {

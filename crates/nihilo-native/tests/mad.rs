@@ -40,6 +40,14 @@ const CHIPS: &[Chip] = &[
         others: &["IO9"],
     },
     Chip {
+        name: "stm32g031",
+        package: "mcu/stm32",
+        wiring: "mcu: Stm32g031g8\nmcu.VDD -- V3V3\nmcu.VSS -- GND",
+        rest: "GND",
+        reset: "PF2",
+        others: &["PA13", "PA14"],
+    },
+    Chip {
         name: "stm32g431",
         package: "mcu/stm32",
         wiring: "mcu: Stm32g431cb\nmcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3\nmcu.VREF -- V3V3
