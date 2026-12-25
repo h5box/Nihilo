@@ -3,8 +3,11 @@
 //! To close it, lay the lid on its face, drop the plungers into their holes, the
 //! board onto the posts and the base onto the board, and drive in the screws.
 
+use nihilo_ir::math::Exact as _;
 mod buttons;
+mod doors;
 mod ears;
+mod marks;
 mod openings;
 mod plugs;
 mod screws;
@@ -27,6 +30,18 @@ pub struct Enclosure {
     /// a part is `button-<refdes>-2`.
     pub plungers: Vec<Solid>,
     pub screws: Screws,
+    /// `base-door`, `lid-door-2`: the number is that of the door in the source.
+    pub doors: Vec<Solid>,
+    pub door_screws: Option<Screws>,
+    /// It can be made so, but somebody may want it otherwise.
+    pub notes: Diags,
+}
+
+impl Enclosure {
+    /// Everything that is printed.
+    pub fn printed(&self) -> impl Iterator<Item = &Solid> {
+        [&self.base, &self.lid].into_iter().chain(&self.plungers).chain(&self.doors)
+    }
 }
 
 /// What to buy to close it: screws with a flat round head (ISO 7380), whose length
@@ -49,6 +64,8 @@ pub enum Reason {
     Below,
     /// Too few screws.
     Screws,
+    /// A part reaches through a wall.
+    StandsOut(PartId),
     Other,
 }
 
@@ -82,12 +99,17 @@ pub fn enclosure(d: &Design, l: &Layout) -> Result<Option<Enclosure>, Diags> {
     let plungers = case.plungers(&holes);
     let ears = case.ears();
     case.break_edges(&ears);
+    let (doors, door_screws) = case.doors();
+    case.marks();
     if !case.found.has_errors() {
         case.inspect(&plungers);
     }
+    let notes = case.muffled(&holes);
     let plungers = plungers.into_iter().map(|p| p.solid).collect();
     match screws {
-        Some(screws) if !case.found.has_errors() => Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws })),
+        Some(screws) if !case.found.has_errors() => {
+            Ok(Some(Enclosure { base: case.base.solid, lid: case.lid.solid, plungers, screws, doors, door_screws, notes }))
+        }
         _ => Err(case.found),
     }
 }
@@ -118,6 +140,14 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
     let widest = widest_corner(d, s);
     let round = format!("with corners of {} mm the wall gets too thin around those of the board", s.corner_mm);
     need(s.corner_mm.min(half_width(d, s)) <= widest + 1e-9, other, round, "corner", (widest * 10.0).floor() / 10.0);
+    out.extend(marks::troubles(s));
+    out.extend(doors::troubles(d, s));
+    for (part, side, by) in d.out_of_walls_mm() {
+        if !d.looks_out(part) && !s.stands_out.contains(&part) {
+            let (message, help) = stands_out(d, s, part, &format!("{side:?}").to_lowercase(), by);
+            out.push(Trouble { reason: Reason::StandsOut(part), message, help });
+        }
+    }
     if b.holes.len() < 2 {
         out.push(Trouble {
             reason: Reason::Screws,
@@ -139,6 +169,15 @@ fn wrong_sizes(d: &Design, s: &EnclosureSpec) -> Vec<Trouble> {
         out.push(Trouble { reason: other, message: format!("the screws {message}, their heads need {apart:.1} mm"), help });
     }
     out
+}
+
+fn stands_out(d: &Design, s: &EnclosureSpec, part: PartId, side: &str, by: f64) -> (String, String) {
+    let name = &d.parts[part].path;
+    let gap = tenth(s.gap_mm + s.wall_mm + by + AIR_MM);
+    (
+        format!("{name} stands {by:.1} mm out of the {side} wall of the case, and nobody asked for that"),
+        format!("write `gap {gap}mm` in `enclosure` to have it inside, or `stands-out {name}` if it may, such as an antenna"),
+    )
 }
 
 fn half_width(d: &Design, s: &EnclosureSpec) -> f64 {
@@ -197,7 +236,10 @@ impl<'a> Case<'a> {
         };
         let wrong = wrong_sizes(d, spec);
         if !wrong.is_empty() {
-            wrong.into_iter().for_each(|x| case.refuse(None, x.message, x.help));
+            for x in wrong {
+                let part = if let Reason::StandsOut(part) = x.reason { Some(part) } else { None };
+                case.refuse(part, x.message, x.help);
+            }
             return Err(case.found);
         }
         case.shells();
@@ -291,6 +333,20 @@ impl<'a> Case<'a> {
     /// Looks for everything that the steps before could not foresee.
     fn inspect(&mut self, plungers: &[Plunger]) {
         let mut found = self.beside_screws();
+        // What the source places was looked at before; the rest may have come to lie anywhere.
+        let (d, s) = (self.d, self.spec);
+        let outside = |i: &&Item| !d.looks_out(i.part) && !s.stands_out.contains(&i.part);
+        for item in self.items.iter().filter(outside) {
+            let far = item.blocks(0.0).iter().flat_map(|b| &b.plan).map(Area::bounds).fold(0.0, |far: f64, r| {
+                let over = [-r.min.0, -r.min.1, r.max.0 - d.board.width_mm, r.max.1 - d.board.height_mm];
+                over.into_iter().fold(far, f64::max)
+            });
+            let by = far - s.gap_mm - s.wall_mm;
+            if by > 1e-6 {
+                let (what, help) = stands_out(d, s, item.part, "outer", by);
+                found.push((Some(item.part), what, help));
+            }
+        }
         if !found.is_empty() {
             found.into_iter().for_each(|(part, what, help)| self.refuse(part, what, help));
             return;
@@ -332,7 +388,7 @@ impl<'a> Case<'a> {
     /// is so far away that it cannot have to do with it.
     fn nearest(&self, at: Point) -> Option<PartId> {
         const FAR_MM: f64 = 10.0;
-        let gap = |i: &Item| (i.at.x_mm - at.0).hypot(i.at.y_mm - at.1) - i.body.size_mm.0.hypot(i.body.size_mm.1) / 2.0;
+        let gap = |i: &Item| (i.at.x_mm - at.0).hypot_(i.at.y_mm - at.1) - i.body.size_mm.0.hypot_(i.body.size_mm.1) / 2.0;
         let closest = |open: bool| {
             let some = self.items.iter().filter(|i| i.body.openings.is_empty() != open && gap(i) < FAR_MM);
             some.min_by(|a, b| gap(a).total_cmp(&gap(b))).map(|i| i.part)

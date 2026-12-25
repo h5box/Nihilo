@@ -179,6 +179,15 @@ fn told(s: &Sound, name: &str, r: &ReplayReport, out: &mut String) {
         return;
     };
     let _ = writeln!(out, "first difference: {}", parted(r, p));
+    let mut others: Vec<&Parting> = r.each.iter().filter_map(|(_, o)| o.as_ref()).filter(|o| *o != p).collect();
+    others.sort_by(|a, b| a.at.total_cmp(&b.at));
+    for o in others {
+        let _ = writeln!(out, "  then {}", parted(r, o));
+    }
+    let same: Vec<&str> = r.each.iter().filter(|(_, o)| o.is_none()).map(|(c, _)| r.record.channels[*c].name.as_str()).collect();
+    if !same.is_empty() {
+        let _ = writeln!(out, "  the same to the end: {}", same.join(", "));
+    }
     if r.tolerated {
         let _ = writeln!(out, "devices whose parts are within their tolerances do that as well; one of them has");
         for x in &r.deviations {
@@ -265,7 +274,9 @@ fn digest(name: &str, r: &ReplayReport) -> Value {
         .parting
         .as_ref()
         .map(|p| json!({ "at": p.at + r.zero, "what": parted(r, p), "within_tolerances": r.tolerated, "deviations": r.deviations }));
+    let differ: Vec<&str> = r.each.iter().filter(|(_, o)| o.is_some()).map(|(c, _)| r.record.channels[*c].name.as_str()).collect();
     json!({
+        "differ": differ,
         "name": name, "device": r.record.device, "seconds": r.seconds, "steps": r.scenario.len(),
         "channels": r.record.channels, "difference": difference, "explanations": r.explanations, "devices_tried": r.tried, "devices_given_up": r.given_up,
         "faults": r.faults.iter().map(|l| json!({ "at": l.at, "part": l.part, "text": l.text })).collect::<Vec<_>>(),

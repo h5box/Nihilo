@@ -48,8 +48,7 @@ static void switch_on(uint32_t enable, uint32_t ccr, const uint32_t both[2]) {
         io_change(RCC_CCIPR, 3u << 28, 2u << 28);
     else
         io_change(RCC_CCIPR, 3u << 30, 2u << 30);
-    io_set(RCC_AHB2ENR, enable);
-    io_get(RCC_AHB2ENR);
+    clocks_on(RCC_AHB2ENR, enable);
     io_put(ccr, 3u << 18 | VREFEN);
     for (int i = 0; i < 2; i++) {
         io_put(ADC_CR(both[i]), 0); /* out of DEEPPWD */
@@ -80,12 +79,17 @@ void adc_on(void) {
 }
 
 /* One conversion, 0..4095. Those in step with a motor may come in between. */
+enum { NOTHING = 4096 }; /* the motor has broken off every attempt for a millisecond */
 static uint32_t convert_once(uint32_t adc, uint32_t channel) {
     io_put(ADC_SQR1(adc), channel << 6);
     io_put(ADC_ISR(adc), EOC);
     io_put(ADC_CR(adc), ADVREGEN | ADSTART); /* the other bits do nothing when written 0 */
-    if (!turns(ADC_ISR(adc), EOC, EOC, 10000))
-        io_give_up();
+    if (!turns(ADC_ISR(adc), EOC, EOC, 1000)) {
+        io_put(ADC_CR(adc), ADVREGEN | ADSTP);
+        if (!turns(ADC_CR(adc), ADSTART, 0, 1000))
+            io_give_up();
+        return NOTHING;
+    }
     return io_get(ADC_DR(adc));
 }
 
@@ -93,10 +97,18 @@ static uint32_t convert_once(uint32_t adc, uint32_t channel) {
 static uint32_t convert(uint32_t adc, uint32_t channel) {
     static uint32_t used[8]; /* the millisecond after each converter's last conversion, 0 for none yet */
     uint32_t *last = &used[adc >> 8 & 7], now = hal_millis() + 1;
-    if (*last != now)
-        convert_once(adc, channel);
+    if (*last != now && convert_once(adc, channel) == NOTHING)
+        return NOTHING;
     *last = now;
     return convert_once(adc, channel);
+}
+
+/* hal_motor_init() takes no frequency that leaves no time for it. */
+static uint16_t reading(uint32_t adc, uint32_t channel) {
+    uint32_t value = convert(adc, channel);
+    if (value == NOTHING)
+        io_give_up();
+    return (uint16_t)(value * 65535 / 4095);
 }
 
 uint16_t hal_adc_read(hal_adc in) {
@@ -107,13 +119,13 @@ uint16_t hal_adc_read(hal_adc in) {
             if (!(io_get(RCC_AHB2ENR) & BIT(14)))
                 switch_on(BIT(14), ADC345_CCR, both);
             hal_pin_mode(in.pin, HAL_ANALOG);
-            return (uint16_t)(convert(others[i].adc, others[i].channel) * 65535 / 4095);
+            return reading(others[i].adc, others[i].channel);
         }
 #endif
     uint32_t adc = adc_channel(ADC1, in.pin) ? ADC1 : ADC2;
     adc_on();
     hal_pin_mode(in.pin, HAL_ANALOG);
-    return (uint16_t)(convert(adc, adc_channel(adc, in.pin)) * 65535 / 4095);
+    return reading(adc, adc_channel(adc, in.pin));
 }
 
 /* The maker measured the reference at 3.0 V, DS table 24. */
@@ -123,7 +135,11 @@ uint16_t hal_adc_read(hal_adc in) {
 uint32_t hal_supply_mv(void) {
     adc_on();
     uint32_t sum = 0;
-    for (int i = 0; i < 16; i++)
-        sum += convert(ADC1, VREFINT);
+    for (int i = 0; i < 16; i++) {
+        uint32_t one = convert(ADC1, VREFINT);
+        if (one == NOTHING)
+            return 0;
+        sum += one;
+    }
     return (3000 * 16 * io_get16(VREFINT_CAL) + sum / 2) / sum;
 }

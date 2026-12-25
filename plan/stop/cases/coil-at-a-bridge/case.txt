@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 15V
+why = a coil counts as a step-up converter at transistors, pins and relays, and not at the switches inside a driver chip, which are made for coils

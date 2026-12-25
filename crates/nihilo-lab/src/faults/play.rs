@@ -474,15 +474,6 @@ impl<'a> Player<'a> {
         self.lines.iter().filter(|l| l.demand == Some(demand)).map(|l| l.promise.within).fold(0.0, f64::max)
     }
 
-    fn act(&self, run: &mut Run, a: &Action) -> Result<(), Diag> {
-        match a {
-            Action::Set { part, stimulus, value, over } => run.s.stimulus(None, *part, stimulus, *value, *over),
-            Action::Pulse { part, stimulus, value, hold } => run.s.pulse(None, *part, stimulus, *value, *hold),
-            Action::Send { part, bytes } => run.s.send(None, *part, bytes),
-            Action::Ambient { celsius, over } => run.s.ambient(None, *celsius, *over),
-        }
-    }
-
     /// The sound device in a whole story, and its state at some moments of it.
     pub fn sound(&'a self, bench: &Bench, story: &'a Story, moments: &[f64]) -> Result<(Sound, Vec<Snapshot>), Diag> {
         bench.fresh(Fidelity::Fast, |run| {
@@ -511,7 +502,7 @@ impl<'a> Player<'a> {
     /// The act of a `when` now, and what follows.
     fn asked(&self, stage: &mut Stage, demand: usize) -> Result<(usize, f64), Diag> {
         let asked = (demand, stage.now());
-        self.act(stage.run, &self.safety.demands[demand].act)?;
+        stage.run.s.act(None, &self.safety.demands[demand].act)?;
         for (part, stimulus, value) in stage.held.clone() {
             stage.run.s.stimulus(None, part, &stimulus, value, 0.0)?;
         }

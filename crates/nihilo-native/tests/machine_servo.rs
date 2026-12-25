@@ -93,6 +93,14 @@ const ALONE: &str = "scenario lifts for 1.2s {
     at 0ms set motors.volts 12V
 }
 ";
+/// On its stop the servo is asked to go on, and without a supply the bar comes down on the other one.
+const STOPS: &str = "scenario pushes for 1s {
+    pose pivot 0deg
+    at 0ms set lifter/logic.volts 3.3V
+    at 0ms set lifter/motors.volts 12V
+}
+scenario comes-down for 2s { pose pivot -40deg }
+";
 const MACHINE: &str = "use lifter
 machine Lifts {
     link stand { box 80mm x 80mm x 60mm; mass 1kg }
@@ -112,6 +120,38 @@ scenario lifts for 1.2s {
     at 0ms set lifter/motors.volts 12V
 }
 ";
+
+fn machine(name: &str, source: &str) -> machines::Made {
+    made(&written(
+        name,
+        &[
+            ("nihilo.toml", "[machine]\nname = \"lifts\"\n"),
+            ("hw/main.nhl", source),
+            ("lifter/nihilo.toml", "[device]\nname = \"lifter\"\nfirmware = [\"fw/main.c\"]\n"),
+            ("lifter/hw/main.nhl", DEVICE),
+            ("lifter/fw/main.c", FIRMWARE),
+        ],
+    ))
+}
+
+/// Gears rub, and what rubs only slows down: a joint that has run against its stop stays there, and nothing is
+/// stronger there than the motor with the weight.
+#[test]
+fn a_joint_on_its_stop_stays_there() {
+    let source = MACHINE.replace("-400deg..400deg", "-60deg..60deg") + STOPS;
+    let m = machine("servo-stops", &source);
+    for (name, stop) in [("pushes", 60.0_f64), ("comes-down", -60.0)] {
+        let played = m.play(&m.with(name, &[]), Fidelity::Fast, &[]);
+        let link = &played.motion.links[m.stand.moving.joints[0]];
+        let there = link.angle.iter().position(|a| (a - stop.to_radians()).abs() < 1e-3);
+        let there = there.unwrap_or_else(|| panic!("{name}: ends at {:?}", link.angle.last()));
+        let off = link.angle[there..].iter().map(|a| (a - stop.to_radians()).abs()).fold(0.0, f64::max);
+        assert!(off < 5e-3, "{name}: {off} rad off its stop");
+        // The stall torque of the servo at 12 V is 3 Nm; the blow itself takes a millisecond or two.
+        let torque = link.torque[there + 10..].iter().fold(0.0_f64, |m, t| m.max(t.abs()));
+        assert!(torque < 3.5, "{name}: {torque} Nm");
+    }
+}
 
 #[test]
 fn a_weight_is_as_heavy_on_a_link_as_on_a_shaft() {
@@ -136,17 +176,7 @@ fn a_weight_is_as_heavy_on_a_link_as_on_a_shaft() {
     let report = fake::run(&image, &d, "lifts");
     let alone: Vec<f64> = report.nodes[0].consoles["bar"].lines().map(|l| l.parse().unwrap()).collect();
 
-    let root = written(
-        "servo-machine",
-        &[
-            ("nihilo.toml", "[machine]\nname = \"lifts\"\n"),
-            ("hw/main.nhl", MACHINE),
-            ("lifter/nihilo.toml", "[device]\nname = \"lifter\"\nfirmware = [\"fw/main.c\"]\n"),
-            ("lifter/hw/main.nhl", DEVICE),
-            ("lifter/fw/main.c", FIRMWARE),
-        ],
-    );
-    let m = made(&root);
+    let m = machine("servo-machine", MACHINE);
     let played = m.play(&m.with("lifts", &[]), Fidelity::Fast, &[]);
     let angles = &played.motion.links[m.stand.moving.joints[0]].angle;
     let mut worst: f64 = 0.0;

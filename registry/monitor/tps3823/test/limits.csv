@@ -6,7 +6,17 @@
 # Tps3823_33 absolute WDI: -0.3V to VDD+0.3V, page 4
 # Tps3823_33 operating MR: 0V to VDD+0.3V, page 4
 # Tps3823_33 operating WDI: 0V to VDD+0.3V, page 4
+# No lowest absolute voltage is printed for VDD: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Tps3823_33,absolute,VDD,,6V,4
+Tps3823_33,absolute,VDD,-0.3V,6V,4
 Tps3823_33,operating,VDD,1.1V,5.5V,4
 Tps3823_33,ambient,,-40C,85C,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Tps3823_33,over-supply,MR,,0.3V,4
+# low end -0.3 V
+Tps3823_33,over-supply,RESET,,0.3V,4
+# low end -0.3 V
+Tps3823_33,over-supply,WDI,,0.3V,4
+# low end -0.3 V
+Tps3823_33,watts,,,0.437W,4
+# DBV (SOT-23-5), TA <= 25 C

@@ -3,6 +3,7 @@
 //! A flange is made of ordinary features, so that the solid is the one that comes back from the maker; what
 //! it was before it was bent is kept beside them.
 
+use crate::math::Exact as _;
 use crate::solid::{Feature, Form, Loop, Piece, Pose, SolidSpec, Work};
 use serde::{Deserialize, Serialize};
 
@@ -59,14 +60,14 @@ pub fn edge(form: &Form, side: &str) -> Option<Edge> {
 
 /// Sine and cosine that are exact for a right angle.
 fn turn(degrees: f64) -> (f64, f64) {
-    let (s, c) = degrees.to_radians().sin_cos();
+    let (s, c) = degrees.to_radians().sin_cos_();
     if degrees == 90.0 { (1.0, 0.0) } else { (s, c) }
 }
 
 impl Flange {
     /// From where the outer faces would meet back to where the bend begins or ends.
     pub fn setback_mm(&self) -> f64 {
-        let half = if self.angle_deg == 90.0 { 1.0 } else { (self.angle_deg.to_radians() / 2.0).tan() };
+        let half = if self.angle_deg == 90.0 { 1.0 } else { (self.angle_deg.to_radians() / 2.0).tan_() };
         (self.radius_mm + self.thick_mm) * half
     }
 

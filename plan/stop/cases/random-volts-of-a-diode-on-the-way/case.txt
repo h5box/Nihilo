@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = what comes through a diode has no less than before it

@@ -71,18 +71,16 @@ int main(void) {
     hal_pin_mode(BOARD_LAMP, HAL_OUT);
     hal_usb_init(BOARD_HOST);
     bool greeted = false, lost = false;
-    uint32_t alone = 0; /* tenths of a second without a computer */
     for (uint32_t ticks = 0, next = hal_millis();; hal_idle()) {
         if ((int32_t)(hal_millis() - next) >= 0) {
             next += 100;
             ticks++;
             hal_pin_write(BOARD_LAMP, ticks & 1);
             if (!hal_usb_connected(BOARD_HOST)) {
-                /* It may have given up when a wire was shorted. */
-                if (++alone % 30 == 0)
+                /* A wire was shorted. */
+                if (hal_usb_given_up(BOARD_HOST))
                     hal_usb_replug(BOARD_HOST);
             } else {
-                alone = 0;
                 if (!greeted) {
                     greeted = !hal_usb_puts(BOARD_HOST, "hello, reset ");
                     number(hal_reset_reason());

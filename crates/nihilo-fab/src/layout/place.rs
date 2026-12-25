@@ -13,6 +13,8 @@ mod rings;
 mod room;
 mod search;
 mod support;
+mod tree;
+
 mod wires;
 
 use array::Array;

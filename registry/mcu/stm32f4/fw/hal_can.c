@@ -190,8 +190,7 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
     if (!btr)
         return HAL_ERANGE;
     bool first = !(io_get(RCC_APB1ENR) & BIT(25));
-    io_set(RCC_APB1ENR, BIT(25) | BIT(units[bus.unit].bit));
-    io_get(RCC_APB1ENR);
+    clocks_on(RCC_APB1ENR, BIT(25) | BIT(units[bus.unit].bit));
     if (first) { /* all filters have 32 bits and a mask, and lead to the first FIFO */
         io_put(FMR, FILTERS << 8 | FINIT);
         io_put(FS1R, 0x0fffffff);

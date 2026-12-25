@@ -5,6 +5,7 @@ use crate::air::{self, Cuboid, EMISSIVITY};
 use crate::copper::{PLATING_MM, RESISTIVITY, warmer};
 use crate::heat::{COPPER, LAMINATE_ACROSS, LAMINATE_ALONG};
 use crate::pulse::Strip;
+use nihilo_ir::math::Exact as _;
 use std::f64::consts::PI;
 
 const KELVIN: f64 = 273.15;
@@ -37,7 +38,7 @@ impl Strip {
     fn gives(&self, kelvin: f64, room_c: f64) -> f64 {
         let (wide, thick) = (self.width_mm * 1e-3, self.board_mm * 1e-3);
         let stretch = (LAMINATE_ACROSS / LAMINATE_ALONG).sqrt();
-        let near = stretch / (LAMINATE_ACROSS * PI) * (1.0 + 4.0 * thick / (wide * stretch)).ln();
+        let near = stretch / (LAMINATE_ACROSS * PI) * (1.0 + 4.0 * thick / (wide * stretch)).ln_();
         let far = |board: f64| {
             let air = both_faces(board, room_c, thick);
             board * (air * wide + 2.0 * (air * LAMINATE_ALONG * thick).sqrt())
@@ -93,7 +94,7 @@ impl Barrel {
         let sheet = COPPER * self.copper_um * 1e-6 + LAMINATE_ALONG * board / 2.0;
         let reach = (sheet / (both_faces(USUAL_K, room_c, board) / 2.0)).sqrt();
         let radius = (self.drill_mm / 2.0 + PLATING_MM) * 1e-3;
-        along + ((2.0 * reach / radius).ln() - 0.5772) / (2.0 * PI * sheet) / 2.0
+        along + ((2.0 * reach / radius).ln_() - 0.5772) / (2.0 * PI * sheet) / 2.0
     }
 
     /// Square metres of its wall.

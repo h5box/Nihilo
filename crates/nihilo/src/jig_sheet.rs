@@ -1,6 +1,7 @@
 //! `test/jig.md`: how the test jig is printed, put together, wired and used.
 
 use nihilo_fab::markdown::Page;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lab::plan::{serial_volts, to_people, tool, unfelt};
 use nihilo_mech::{Solid, how_to_print};
@@ -145,7 +146,7 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
 
 /// What a contact touches, by the name that is printed beside it.
 fn pad(d: &Design, l: &Layout, probe: &Probe) -> String {
-    let here = |at: (f64, f64)| (at.0 - probe.at_mm.0).hypot(at.1 - probe.at_mm.1) < 0.01;
+    let here = |at: (f64, f64)| (at.0 - probe.at_mm.0).hypot_(at.1 - probe.at_mm.1) < 0.01;
     for p in &l.placements {
         if let Some((pad, ..)) = p.pads(d.footprint(p.part)).find(|(pad, at, _)| here(*at) && d.pad_net(p.part, pad) == Some(probe.net)) {
             let name = &d.parts[p.part].refdes;
@@ -255,7 +256,7 @@ mod tests {
         assert!(!flat.contains("resistances with less than"), "nobody measures any here: {text}");
         // One that is reached from above only needs no bed with contacts, and who only measures
         // resistances needs a meter for that and nothing else.
-        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6 });
+        let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6, after_seconds: 0.0 });
         let above = TestPlan { probes: plan.probes[3..4].to_vec(), steps: vec![ohms], serial: None, ..plan };
         let text = sheet(&d, &l, &above, &c, &[]);
         assert!(text.contains("Lay the bed into the foot."));

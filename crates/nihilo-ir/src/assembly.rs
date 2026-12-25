@@ -29,8 +29,11 @@ pub enum Step {
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Put {
     pub name: String,
-    /// A solid, or an assembly before this one.
+    /// A solid, an assembly before this one, or the device: `Lamp`, `Lamp.board`.
     pub what: String,
+    /// It is the device or one of its [`PIECES`].
+    #[serde(default)]
+    pub device: bool,
     /// In the axes of the assembly.
     pub places: Vec<Pose>,
     /// The axis it comes along, and whether from its positive end.
@@ -38,6 +41,10 @@ pub struct Put {
     pub fast: Fast,
     pub span: Option<Span>,
 }
+
+/// What the device can be put as, each in the axes of its board: x and y from its lower left corner, z from its upper
+/// face. Its name alone is all of it, closed.
+pub const PIECES: [&str; 5] = ["board", "base", "lid", "buttons", "doors"];
 
 /// What holds a part besides screws and its neighbours.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]

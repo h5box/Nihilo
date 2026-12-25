@@ -1,0 +1,15 @@
+asleep/ on a real ESP32-C3, revision v0.4, at a computer with Windows 11, 24 December 2026, 23:04 to 23:06 UTC. Milliseconds since
+the start of the chip, what, value. The device itself was never disabled and the computer never slept.
+
+After a reset by the watchdog (esptool --after watchdog-reset); the port is opened 5 s later, and only then an `l` is sent. Four times:
+1 : 1997 reset 1 / 2069 frames 1 / 2130 frames 0 / 2130 reset 1 / 2202 frames 1 / 7122 asked 1 / now 7149 / changes 6 / done
+2 : 1992 reset 1 / 2064 frames 1 / 2124 frames 0 / 2124 reset 1 / 2196 frames 1 / 7094 asked 1 / now 7121 / changes 6 / done
+3 : 1989 reset 1 / 2060 frames 1 / 2121 frames 0 / 2121 reset 1 / 2193 frames 1 / 7081 asked 1 / now 7109 / changes 6 / done
+4 : 2001 reset 1 / 2073 frames 1 / 2133 frames 0 / 2133 reset 1 / 2205 frames 1 / 7095 asked 1 / now 7122 / changes 6 / done
+
+After a reset by the control lines of the port (rst:0x15), the port open all the time; closed from 2.0 to 5.0 s:
+  l at 1.0 s: 0 asked 1 / 0 frames 1 / now 1048 / changes 2
+  l at 5.6 s: the same two lines / now 5648 / changes 2
+  l at 7.0 s: the same two lines / now 7048 / changes 2
+
+The simulation (1fe00f9a) after its power-up: 91 reset 1 / 141 frames 1 / 154 asked 1

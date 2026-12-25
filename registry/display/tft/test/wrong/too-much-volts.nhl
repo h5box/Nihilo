@@ -1,0 +1,26 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The screen bears 4.6 V, and gets a tenth more.
+use display/tft
+use world/bench-supply
+
+device Wrong {
+    net VIN 5.1V
+    net GND ground
+    s: Tft114
+    s.VDD -- VIN
+    s.GND -- GND
+    s.CS -- VIN
+    s.RESET -- VIN
+    s.SCL -- GND
+    s.SDA -- GND
+    s.RS -- GND
+    s.LEDA -- GND
+    s.LEDK -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

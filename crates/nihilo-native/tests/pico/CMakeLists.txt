@@ -1,0 +1,31 @@
+# A program with the SDK of the maker as it is; tests/pico.rs builds it. PICO_SDK_PATH names the SDK.
+cmake_minimum_required(VERSION 3.13)
+set(PICO_PLATFORM rp2350-arm-s)
+set(PICO_BOARD none)
+include($ENV{PICO_SDK_PATH}/pico_sdk_init.cmake)
+project(sdk C CXX ASM)
+pico_sdk_init()
+add_compile_definitions(PICO_FLASH_SIZE_BYTES=2097152 PICO_DEFAULT_UART=0 PICO_DEFAULT_UART_TX_PIN=0 PICO_DEFAULT_UART_RX_PIN=1)
+
+function(program name)
+    add_executable(${name} ${ARGN})
+    target_link_libraries(${name} pico_stdlib)
+    pico_enable_stdio_uart(${name} 1)
+    pico_add_bin_output(${name})
+endfunction()
+
+program(sdk main.c)
+target_link_libraries(sdk hardware_adc hardware_pwm hardware_watchdog hardware_clocks)
+program(numbers numbers.c)
+target_compile_definitions(numbers PRIVATE NUMBERS=${NUMBERS})
+target_link_libraries(numbers m)
+
+# Its own tests of the coprocessor for doubles
+set(from ${PICO_SDK_PATH}/test/pico_float_test)
+foreach (name IN ITEMS custom_double_funcs_test pico_double_test)
+    program(${name} ${from}/${name}.c ${from}/llvm/call_apsr.S)
+    target_include_directories(${name} PRIVATE ${from}/llvm)
+    pico_set_double_implementation(${name} pico_dcp)
+    pico_set_printf_implementation(${name} compiler)
+    target_link_libraries(${name} m)
+endforeach ()

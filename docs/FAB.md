@@ -112,7 +112,7 @@ The factory places what is in both files, parts with leads included. Parts fitte
 hand, their accessories, parts without an LCSC number and parts of which nobody has said
 how the factory draws them are in neither; test points are bare copper.
 
-`purchase.csv` lists everything there is to buy for the quantity of the device: who fits
+`purchase.csv` lists everything there is to buy for the quantity of the device, and with 0 pieces to buy what is `owned`: who fits
 it, `assembler` or `you`, how many a device needs, how many have to be bought, the price
 and its day, maker, numbers and data sheet. If both fit the same part, it is there twice,
 because they do not buy together. The screws of the enclosure are in it, with their length.
@@ -221,6 +221,11 @@ Beyond the tables:
   of this pin than to any other pad of the part.
 - A part that is soldered by hand has its designator printed on its side. Where there is no room
   for it, `drc` says so as a note, F021.
+- Letters give way in this order: first the designators of parts with two contacts that a machine
+  solders, then those of its larger parts, then those of parts soldered by hand, last the texts of
+  the source. The placement leaves room for the names of connectors. `fab` names the parts whose designator
+  found no room; the machine goes by the placement list and does not miss it. Letters never get
+  smaller than `silk-text`.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
   is printed. With a `mask-margin` the dot makes way for the larger openings of its part. Lines
   of a footprint may be cut.
@@ -312,6 +317,13 @@ side of the board. What cannot be made is refused with M001, which says what to 
 - **Ears** (`ears`) lie level with the floor and are 3 mm thick, or as thick as the floor if that is thicker.
   The hole is its own width and 0.5 mm away from the wall, 3 mm of plastic are around it. Above them it is free, so that a
   screwdriver gets there. `limits` counts them.
+- **Words** (`text`) are cut 0.4 mm deep with strokes of 0.8 mm, so a capital letter is at least 4.8 mm high. What is too narrow for
+  the nozzle between two strokes is cut away with them. They keep 0.8 mm away from whatever goes through the wall.
+- **Magnets** (`magnet`) sit in a round seat that is 0.2 mm wider than they are and 0.1 mm deeper, behind a skin of 0.8 mm and with a wall of 0.8 mm
+  around them. No bridge is needed for that, the magnet pulls itself onto the skin, and it cannot get lost.
+- **Doors** (`door`) are plates as thick as the wall with 0.2 mm of air around, and a tab at both ends of the longer side. Each tab is pulled by a
+  screw against a boss, with its head sunk in, and only the tabs lie on something: a ledge around the hole would hang in the printer. The screws cut
+  their thread into the plastic, at least one diameter deep, and two where there is room.
 - **Openings** follow the parts, on whichever side these stand: what is on the solder side
   looks out through the floor. Plugs go through the side wall. Their openings are as large as
   the package says, which includes the grip of the cable, so those of two sockets must not
@@ -356,6 +368,9 @@ firmware and of a person comes from the scenarios, and only from these:
 - `at 0s set` of a part of `harness`, and `ambient` at 0 s, are skipped: the jig feeds the board.
 - Anything else ends the scenario for the test, and what comes after it is lost (`Q011`). So
   commands belong into scenarios that do nothing but `send` and `press`.
+- A resistance that climbs, because something behind a diode or a transistor fills, says after how many
+  seconds to read it. Its limits hold from then on, however late it is read; where the climb has no
+  end in sight there is no upper limit, and the step finds shorts only.
 - `expect volts` gives no step: contacts are measured anyway.
 - Of a scenario with several devices the test takes one line that the first passes to the second.
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
@@ -416,9 +431,16 @@ written, without a jig.
   | 300 V | 0.2 mm | 0.8 mm | 1.25 mm |
   | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
 
+  The router and the areas keep these distances of their own accord; other nets stay at `clearance`.
+  Pins of one part are as close as their maker made them, and so may be the tracks that leave them:
+  within 0.25 mm of its own pad a track needs only `clearance` to the pins beside it. The placer
+  does not know of it yet: where pads of two parts come too close, F010 says so.
+
   This is about sparks and leakage on a working board. It is not the insulation that protects
   people from mains voltage; no device here has any. The KiCad project has the same distances as
   rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
+  For the tracks at the pins KiCad's rule is wider than ours: it cannot measure from the pin, and
+  takes all tracks that touch the courtyard of the part.
 - **Pairs**: the potential is solved in the cross section, for each layer on its own, with an
   unbroken plane on the next layer, inside on both next ones,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
@@ -510,7 +532,9 @@ with the price of 2024 is as old as that. Gold on four layers and a build that i
 one are named as unknown.
 
 **Plastic** is counted as if it were printed solid, material only: PLA 1.24 g/cm3 at
-19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. **Screws**
+19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. Every `solid` of the source
+counts the same if it is printed in one of these, as often as the assemblies have it; for the others no price is known, and the
+report names them. **Screws**
 cost 0.0069 from 50, the smallest order, 0.0064 from 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, with as many pieces as the

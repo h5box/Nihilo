@@ -279,6 +279,62 @@ pub fn power_stage(legs: usize, board: &str) -> Design {
     d
 }
 
+/// A socket for USB and a plug for 24 V, each with the part that takes a spark into it, a
+/// controller and what fills the board between them.
+pub fn sparks(board: &str) -> Design {
+    let mut s = String::from(
+        "use passive, connector/usb-c, connector/screw-terminal, diode/usblc6-2sc6, diode/tvs
+        use power/ht75xx, mcu/stm32, switch/ts1187a, led/indicator
+        device Sparks {
+            net VM 24V amps 1A
+            net VBUS 5V
+            net V3 3.3V
+            net GND ground
+            feed: Screw2
+            feed.P1 -- VM
+            feed.P2 -- GND
+            VM -- tvs: Tvs(26V) -- GND
+            VM -- cin: Cap(1uF, 50V) -- GND
+            logic: Ht7533
+            logic.VIN -- VM
+            logic.VOUT -- V3
+            logic.GND -- GND
+            V3 -- cout: Cap(10uF, 10V) -- GND
+            usb: UsbC5V
+            usb.VBUS -- VBUS
+            usb.GND -- GND
+            usb.SHELL -- GND
+            usb.CC1 -- rcc1: Res(5.1k) -- GND
+            usb.CC2 -- rcc2: Res(5.1k) -- GND
+            VBUS -- rv: Res(2.2k) -- GND
+            clamp: Usblc6
+            clamp.GND -- GND
+            clamp.IO1 -- usb.DP1
+            clamp.IO1 -- usb.DP2
+            clamp.IO2 -- usb.DN1
+            clamp.IO2 -- usb.DN2
+            mcu: Stm32g431cb
+            mcu.VBAT -- V3
+            mcu.VDDA -- V3
+            mcu.VREF -- V3
+            mcu.VDD_24 -- V3
+            mcu.VDD_36 -- V3
+            mcu.VDD_48 -- V3
+            mcu.VSSA -- GND
+            mcu.VSS_23 -- GND
+            mcu.VSS_35 -- GND
+            mcu.VSS_47 -- GND
+            mcu.usbfs(host).dp -- rdp: Res(47ohm) -- clamp.IO1
+            mcu.usbfs(host).dm -- rdm: Res(47ohm) -- clamp.IO2\n",
+    );
+    for i in 0..4 {
+        let _ = writeln!(s, "V3 -- cv{i}: Cap(100nF) -- GND");
+        let _ = writeln!(s, "mcu.in(key{i}) -- key{i}: Button -- GND");
+        let _ = writeln!(s, "mcu.out(lamp{i}) -- rl{i}: Res(1k) -- lamp{i}: Led(green) -- GND");
+    }
+    design_of(&format!("{s} board {{ {board} }} }}"))
+}
+
 /// The device put together from the examples of the guide.
 pub fn guide() -> Design {
     const GUIDE: &str = include_str!("../../../../docs/LANGUAGE.md");

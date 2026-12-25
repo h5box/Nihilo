@@ -1,0 +1,310 @@
+//! What the links of a machine are made of: every solid at its place while all joints are at 0, and what somebody needs who
+//! puts the whole together.
+
+use crate::pieces;
+use crate::solids::{self, Made};
+use nihilo_ir::machine::{Link, Machine};
+use nihilo_ir::math::Exact as _;
+use nihilo_ir::solid::Pose;
+use nihilo_ir::{Diag, Diags, PartClass};
+use nihilo_lang::Bodies;
+use nihilo_solid::{Assembled, Mass, Solid};
+use std::collections::{BTreeMap, BTreeSet};
+use std::fmt::Write as _;
+
+/// The source and the solids may differ by so much of the mass, and of the largest moment of inertia: its numbers are rounded.
+const SAME: f64 = 0.02;
+const SAME_INERTIA: f64 = 0.05;
+const SAME_MM: f64 = 1.0;
+/// Between a link and the same solid in the whole body. Printed parts are no more exact.
+const APART_MM: f64 = 0.2;
+
+pub struct Frame {
+    pub solids: Vec<Made>,
+    pub together: Vec<Assembled>,
+    /// Lines and numbers of the gears.
+    pub gears: (String, serde_json::Value),
+}
+
+/// Everything that can be made, and what is wrong with it.
+pub fn made(b: &Bodies) -> (Frame, Diags) {
+    let (all, mut diags) = solids::made(&b.solids, &b.project);
+    let (text, numbers, weak) = solids::gears(&b.gears, &b.solids);
+    diags.extend(weak);
+    let (together, wrong) = pieces::assembled(&b.assemblies, &all, None, None);
+    diags.extend(wrong);
+    (Frame { solids: all, together, gears: (text, numbers) }, diags)
+}
+
+/// What there is of what: first the made, then the bought.
+type Lists = [BTreeMap<String, usize>; 2];
+
+impl Frame {
+    fn assembled(&self, name: &str) -> Option<&Assembled> {
+        self.together.iter().find(|a| a.name == name)
+    }
+
+    fn solid(&self, name: &str) -> Option<usize> {
+        self.solids.iter().position(|m| m.spec.name == name)
+    }
+
+    fn mass(&self, name: &str) -> Option<Mass> {
+        match self.assembled(name) {
+            Some(a) => a.mass,
+            None => solids::mass(self.solids.get(self.solid(name)?)?),
+        }
+    }
+
+    /// The solids of a body, in its axes.
+    fn places(&self, name: &str) -> Vec<(usize, Pose)> {
+        match self.assembled(name) {
+            Some(a) => a.solids_at(),
+            None => self.solid(name).map(|i| (i, Pose::default())).into_iter().collect(),
+        }
+    }
+
+    fn lists(&self, name: &str) -> Lists {
+        let mut out = Lists::default();
+        match (self.assembled(name), self.solid(name)) {
+            (Some(a), _) => [&a.made, &a.bought].into_iter().zip(&mut out).for_each(|(l, out)| out.extend(l.iter().cloned())),
+            (None, Some(i)) => {
+                let m = &self.solids[i];
+                let (list, what) = m.spec.stock.as_ref().map_or((0, &m.spec.name), |s| (1, &s.what));
+                out[list].insert(what.clone(), 1);
+            }
+            (None, None) => {}
+        }
+        out
+    }
+
+    /// The machine as one STEP file, a group for each link. None if no link says what it is made of.
+    pub fn step(&self, m: &Machine) -> Result<Option<String>, Diag> {
+        let bodies: Vec<&Solid> = self.solids.iter().map(|m| &m.solid).collect();
+        let group = |(l, at): (&Link, Pose)| Some((l.name.clone(), at, self.places(l.body.as_ref()?)));
+        let groups: Vec<_> = m.links.iter().zip(m.at_zero()).filter_map(group).filter(|g| !g.2.is_empty()).collect();
+        if groups.is_empty() {
+            return Ok(None);
+        }
+        Solid::scene(&m.name, &bodies, &groups).map(Some)
+    }
+
+    /// Where the solids are not what the machine is computed with.
+    pub fn compared(&self, m: &Machine) -> Diags {
+        let mut out = Diags::default();
+        for l in &m.links {
+            let Some((name, own)) = l.body.as_ref().and_then(|b| Some((b, self.mass(b)?))) else { continue };
+            let far = (0..3).map(|i| (l.centre_mm[i] - own.centre_mm[i]).powi_(2)).sum::<f64>().sqrt();
+            let most = own.inertia.iter().fold(0.0_f64, |a, b| a.max(b.abs()));
+            let turns = (0..6).map(|i| (l.inertia[i] - own.inertia[i]).abs()).fold(0.0, f64::max);
+            if (l.mass_kg - own.kg).abs() > SAME * own.kg || far > SAME_MM || turns > SAME_INERTIA * most {
+                let text = format!("link {} is not as heavy as {name}, or not in the same place: {name} has {}", l.name, numbers(&own));
+                out.push(Diag::warning("J018", text).about(&l.name).at_opt(l.origin.as_ref()).help(format!("write `{}`", numbers(&own))));
+            }
+        }
+        if let Some(whole) = &m.body
+            && m.links.iter().all(|l| l.body.is_some() || self.is_not_ours(m, l))
+        {
+            out.0.extend(self.whole(m, whole));
+        }
+        out
+    }
+
+    /// Whether the drawing of the links and the body that somebody puts together are the same thing: the joints say where the
+    /// links stand, the assembly says it once more.
+    fn whole(&self, m: &Machine, whole: &str) -> Option<Diag> {
+        let there = self.places(whole);
+        let mut left: Vec<Option<&(usize, Pose)>> = there.iter().map(Some).collect();
+        let mut worst: Option<(f64, String)> = None;
+        let mut lacking: BTreeMap<&str, usize> = BTreeMap::new();
+        for (l, at) in m.links.iter().zip(m.at_zero()) {
+            for (which, own) in l.body.iter().flat_map(|b| self.places(b)) {
+                let place = own.then(&at);
+                let name = self.solids[which].spec.name.as_str();
+                let near = left.iter().enumerate().filter_map(|(i, x)| x.filter(|x| x.0 == which).map(|x| (apart(&place, &x.1), i)));
+                match near.min_by(|a, b| a.0.total_cmp(&b.0).then(a.1.cmp(&b.1))) {
+                    Some((mm, i)) => {
+                        left[i] = None;
+                        if worst.as_ref().is_none_or(|w| mm > w.0) {
+                            worst = Some((mm, format!("{name} of link {}", l.name)));
+                        }
+                    }
+                    None => *lacking.entry(name).or_default() += 1,
+                }
+            }
+        }
+        let list = |all: BTreeMap<&str, usize>| all.iter().map(|(name, n)| format!("{n} {name}")).collect::<Vec<_>>().join(", ");
+        // What is bought and goes in last may hold a joint, and belongs to neither link.
+        let mut more: BTreeMap<&str, usize> = BTreeMap::new();
+        for (which, _) in left.into_iter().flatten().filter(|x| self.solids[x.0].spec.stock.is_none()) {
+            *more.entry(self.solids[*which].spec.name.as_str()).or_default() += 1;
+        }
+        let what = match (lacking.is_empty(), more.is_empty(), worst) {
+            (false, ..) => format!("the links have {} that {whole} has not", list(lacking)),
+            (_, false, _) => format!("{whole} has {} that no link has", list(more)),
+            (_, _, Some((mm, name))) if mm > APART_MM => {
+                format!("{name} stands {mm:.1} mm from where it is in {whole} while all joints are at 0")
+            }
+            _ => return None,
+        };
+        let help = "`body` of the machine is put together with all joints at 0, in the axes of the link that stands still";
+        Some(Diag::warning("J019", what).at_opt(m.links.iter().find_map(|l| l.origin.as_ref())).help(help))
+    }
+
+    /// The last link is often a tool that somebody else brings: it says so by weighing something without a body.
+    fn is_not_ours(&self, m: &Machine, l: &Link) -> bool {
+        let id = m.links.iter().position(|x| x.name == l.name);
+        l.body.is_none() && !m.joints.iter().any(|j| Some(j.parent) == id)
+    }
+
+    /// An assembly and those that are in it, however deep.
+    fn within(&self, name: &str) -> BTreeSet<&str> {
+        let mut out = BTreeSet::new();
+        let mut open: Vec<&Assembled> = self.assembled(name).into_iter().collect();
+        while let Some(a) = open.pop() {
+            if out.insert(a.name.as_str()) {
+                open.extend(a.within.iter().filter_map(|n| self.assembled(n)));
+            }
+        }
+        out
+    }
+
+    /// For whoever builds one machine: what to have at hand, and in which order it goes together.
+    pub fn sheet(&self, m: &Machine) -> String {
+        let whole: Vec<&str> = match &m.body {
+            Some(b) => vec![b],
+            None => m.links.iter().filter_map(|l| l.body.as_deref()).collect(),
+        };
+        let mut lists = Lists::default();
+        for name in &whole {
+            for (sum, own) in lists.iter_mut().zip(self.lists(name)) {
+                own.into_iter().for_each(|(what, n)| *sum.entry(what).or_default() += n);
+            }
+        }
+        let mut s = format!("# Putting {} together\n\nFor one machine.\n", m.name);
+        let [made, bought] = &lists;
+        if !made.is_empty() {
+            s += "\n## To be made\n\n| Pieces | What | How | Size mm | File |\n| ---: | --- | --- | --- | --- |\n";
+            for (name, n) in made {
+                let Some(m) = self.solid(name).map(|i| &self.solids[i]) else { continue };
+                let size = solids::size(m).map(|v| format!("{v:.1}")).join(" x ");
+                let _ = writeln!(s, "| {n} | {name} | {} | {size} | `{name}.step`, `{name}.stl` |", solids::how(m));
+            }
+        }
+        if !bought.is_empty() {
+            s += "\n## To be bought\n\nBeside what stands on the boards. Nobody has looked up what it costs.\n\n| Pieces | What |\n| ---: | --- |\n";
+            bought.iter().for_each(|(name, n)| s += &format!("| {n} | {name} |\n"));
+        }
+        if !m.units.is_empty() {
+            s += "\n## Boards\n\n| Unit | Device | On | Middle of its underside, mm |\n| --- | --- | --- | --- |\n";
+            for u in &m.units {
+                let (on, at) = match &u.mount {
+                    Some((l, p)) => (m.links[*l].name.as_str(), p.at_mm.map(|v| format!("{}", round(v))).join(" ")),
+                    None => ("nothing, says the source", String::new()),
+                };
+                let _ = writeln!(s, "| {} | {} | {on} | {at} |", u.name, m.places[u.design]);
+            }
+        }
+        if !m.cables.is_empty() {
+            s += "\n## Cables\n\n| Cable | From | To | Length mm | Wires | Over the joints |\n| --- | --- | --- | ---: | --- | --- |\n";
+            for c in &m.cables {
+                let over: Vec<&str> = c.over.iter().map(|j| m.joints[*j].name.as_str()).collect();
+                let mut wires: BTreeMap<String, usize> = BTreeMap::new();
+                c.wires.iter().for_each(|w| *wires.entry(format!("{} mm2", round(w.section_mm2))).or_default() += 1);
+                let wires: Vec<String> = wires.iter().map(|(w, n)| format!("{n} x {w}")).collect();
+                let ends = [c.from, c.to].map(|(u, p)| m.part_name(u, p));
+                let _ = writeln!(
+                    s,
+                    "| {} | {} | {} | {} | {} | {} |",
+                    c.name,
+                    ends[0],
+                    ends[1],
+                    round(c.length_mm),
+                    wires.join(", "),
+                    over.join(" ")
+                );
+            }
+        }
+        s += "\n## Order\n";
+        // What goes into something is put together before it.
+        let parts: BTreeSet<&str> = whole.iter().flat_map(|w| self.within(w)).collect();
+        let inside = |a: &Assembled| parts.contains(a.name.as_str());
+        let mut steps = self.together.iter().filter(|a| inside(a)).peekable();
+        if steps.peek().is_none() {
+            s += "\nThe source has no `assembly` for it.\n";
+        }
+        for a in steps {
+            let _ = writeln!(s, "\n### {}\n\nDirections are the axes of this one.\n", a.name);
+            for (i, step) in a.steps.iter().enumerate() {
+                let _ = writeln!(s, "{}. {}", i + 1, step.text);
+            }
+        }
+        if m.body.is_none() && !m.joints.is_empty() {
+            s += "\n### The joints\n\nThe source has no `body` of the whole machine, so no order is known.\n\n";
+            for j in &m.joints {
+                let _ = writeln!(s, "- `{}` joins `{}` to `{}`", j.name, m.links[j.child].name, m.links[j.parent].name);
+            }
+        }
+        if !m.units.is_empty() {
+            s += "\n### Boards and cables\n\n";
+            for u in &m.units {
+                if let Some((l, _)) = &u.mount {
+                    let _ = writeln!(s, "- Fix `{}` to `{}`.", u.name, m.links[*l].name);
+                }
+            }
+            for c in &m.cables {
+                let _ = writeln!(s, "- Plug `{}` in at both ends.", c.name);
+            }
+        }
+        s += "\n## What nobody has worked out\n\n";
+        s += "- How the boards are held, whether they can still go in when the links are together, and where the cables run.\n";
+        s += "- `machine.step` has no screws, and nothing that is put in between two links to hold their joint.\n";
+        s += "- Preload of bearings, torque of screws, glue.\n";
+        s += "- How far the links bend, unless a solid has a `load`, and what the play of the joints makes of it at the end.\n";
+        if m.units
+            .iter()
+            .any(|u| m.designs[u.design].parts.iter().enumerate().any(|(p, _)| m.designs[u.design].def(p).class == PartClass::Motor))
+        {
+            s += "- Motors that a board lists as its own and that sit in a link as a bought solid are in both lists: buy them once.\n";
+        }
+        s
+    }
+}
+
+/// How far a point of a hand's breadth is from where it should be, mm.
+fn apart(a: &Pose, b: &Pose) -> f64 {
+    let far = |p: [f64; 3]| {
+        let (a, b) = (a.point(p), b.point(p));
+        (0..3).map(|i| (a[i] - b[i]).powi_(2)).sum::<f64>().sqrt()
+    };
+    [[0.0; 3], [50.0, 0.0, 0.0], [0.0, 50.0, 0.0]].map(far).into_iter().fold(0.0, f64::max)
+}
+
+/// As the source of a link says it: `mass 1760g; centre 0mm -0.1mm 76.6mm; inertia ..`
+pub fn numbers(m: &Mass) -> String {
+    let [x, y, z] = m.centre_mm.map(|v| format!("{}mm", round(v)));
+    let inertia: Vec<String> = m.inertia.iter().map(|v| format!("{}kgm2", three(*v))).collect();
+    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0).round(), inertia.join(" "))
+}
+
+fn round(v: f64) -> f64 {
+    (v * 100.0).round() / 100.0 + 0.0
+}
+
+/// Three digits, and nothing where there is only rounding.
+fn three(v: f64) -> f64 {
+    if v.abs() < 1e-12 { 0.0 } else { format!("{v:.2e}").parse().unwrap_or(v) }
+}
+
+/// Lines for `check` and `solids`.
+pub fn told(b: &Bodies, f: &Frame) -> String {
+    let mut s = solids::list(&f.solids) + &solids::not_looked_at(&f.solids, &b.assemblies, &f.together) + &f.gears.0;
+    for a in &f.together {
+        let _ = writeln!(
+            s,
+            "  {}: {}",
+            a.name,
+            a.mass.as_ref().map_or("something in it has no material, so its mass is unknown".into(), numbers)
+        );
+    }
+    s
+}

@@ -1,0 +1,24 @@
+use case/parts
+use logic/gate
+use relay/srd
+use connector/header
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net LOGIC 5V
+    net Y
+    net OUT
+    // The button takes the supply from the logic and from a relay.
+    V5 -- stop: Mushroom -- LOGIC
+    k: Srd05; k.COIL1 -- LOGIC; k.COIL2 -- GND
+    // The enable line of a drive, which the logic only reads.
+    V5 -- r1: Res(10k) -- OUT
+    j: Header4; j.P1 -- OUT; j.P2 -- GND
+    g: And2; g.A -- OUT; g.B -- LOGIC; g.VCC -- LOGIC; g.GND -- GND; g.Y -- Y
+    Y -- r2: Res(10k) -- GND
+}

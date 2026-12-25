@@ -33,6 +33,7 @@ use nihilo_ir::*;
 use nihilo_lang::{Project, closest, describe};
 use nihilo_native::{Firmware, build_firmware, build_with};
 use proof::{OFFSETS, Proof, about, edges, subject};
+use serde::Serialize;
 use serde_json::Value;
 use stand::{BRIEF, Stand};
 use std::collections::BTreeSet;
@@ -136,10 +137,39 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     let sparks = o.only.is_empty() || o.only.iter().any(|x| x == FIRST);
     let teller = report.attacks.iter().position(|a| a.category == "esd").or(sparks.then_some(0));
     if let Some(a) = teller.and_then(|i| report.attacks.get_mut(i)) {
-        a.findings.extend(explain::untouched(surface));
+        a.findings.extend(explain::untouched(&surface.spared));
+    }
+    if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
+        report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(explain::unasked(surface)));
     }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
+}
+
+/// An attack that can be asked for by its name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct Listed {
+    pub kind: String,
+    pub name: String,
+    /// Among those that [`FIRST`] stands for.
+    pub first: bool,
+    /// Why it cannot be made on this device.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub impossible: Option<String>,
+}
+
+/// All attacks on this device in the order of the report, and none of them made. The device has to run
+/// for it nevertheless: when its bus is busy shows only then.
+pub fn attacks(p: &Project, d: &Design, seed: u64, w: &mut Watch) -> Result<Vec<Listed>, Diags> {
+    let cancel = w.cancel;
+    let firmware = build_firmware(p, d)?;
+    let surface = Surface::of(d);
+    let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
+    let image = build_with(p, &wired, &firmware)?;
+    let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
+    let crew = Crew::gather(p, &wired, surface, &bench, &firmware, seed, w)?;
+    let listed = |a: Attack| Listed { kind: a.category.to_string(), name: a.name, first: a.first, impossible: a.impossible };
+    Ok(crew.facts.attacks().into_iter().map(listed).collect())
 }
 
 /// Asks for those that are cheap, common and often deadly: a spark into each contact, wires that slip to
@@ -157,7 +187,8 @@ fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {
             continue;
         }
         let names = CATEGORIES.into_iter().chain([FIRST]).chain(all.iter().map(|a| a.name.as_str()));
-        let help = closest(wanted, names).map_or("`nihilo redteam` lists them".to_string(), |c| format!("did you mean `{c}`?"));
+        let meant = closest(wanted, names).map_or(String::new(), |c| format!("did you mean `{c}`? "));
+        let help = format!("{meant}kinds of attacks: {FIRST}, {}; `nihilo redteam --list` names every single one", CATEGORIES.join(", "));
         diags.push(Diag::error("E040", format!("there is no attack `{wanted}` on this device")).help(help));
     }
     if !diags.0.is_empty() {

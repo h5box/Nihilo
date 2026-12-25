@@ -1,0 +1,47 @@
+// C001 C005
+// Nobody says at how many volts it shall open: OV hangs in the air.
+use passive
+use power/lm74502
+use bench/fet
+use bench/supply
+use world/bench-load
+
+// On from 9.8 V to 19 V, off below 9 V.
+device Wrong {
+    net GND ground
+    // No nominal voltage: the rule C009 takes an input that is to stay low for a mistake.
+    net VIN
+    net VOUT
+    net PUMP
+    net GATE
+    net SRC
+    net UV
+    c: Lm74502
+    c.VS -- VIN
+    c.GND -- GND
+    c.EN_UVLO -- UV
+    c.SRC -- SRC
+    c.VCAP -- PUMP
+    c.GATE -- GATE
+    PUMP -- pumped: Cap(100nF) -- VIN
+    VIN -- uv_top: Res(47k) -- UV -- uv_low: Res(6.8k) -- GND
+    VOUT -- held: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        // Against a reversed supply, and the switch.
+        guard: BenchFet
+        guard.G -- GATE
+        guard.S -- SRC
+        guard.D -- VIN
+        pass: BenchFet
+        pass.G -- GATE
+        pass.S -- SRC
+        pass.D -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}

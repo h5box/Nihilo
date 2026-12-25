@@ -1,0 +1,36 @@
+use case/parts
+use mcu/ch32v003
+use diode/1n4148w, diode/m7
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    // A valve gets 12 V to pull and 5 V to hold: V5 through a diode, V12 through a transistor.
+    net VX
+    V5 -- d9: M7 -- VX
+    q9: Ao3401a; q9.S -- V12; q9.D -- VX
+    V12 -- r9: Res(1k) -- q9.G
+    q8: Ao3400a; q8.D -- q9.G; q8.S -- GND; q8.G -- mcu.out(beat)
+    q8.G -- r8: Res(10k) -- GND
+    VX -- valve: Res(1k) -- GND
+    // The switch for the motor: its gate comes through the button.
+    net OUT 5V
+    net G
+    net LINE
+    q1: Ao3400a; q1.D -- V5; q1.S -- OUT; q1.G -- G
+    OUT -- load: Res(1k) -- GND
+    G -- r1: Res(100k) -- GND
+    V5 -- stop: Mushroom -- LINE -- d1: Diode4148 -- G
+    LINE -- r2: Res(10k) -- GND
+    net Q
+    VX -- c1: Cap(100nF, volts: 50V) -- Q
+    GND -- d2: Diode4148 -- Q
+    Q -- d3: Diode4148 -- G
+}

@@ -1,8 +1,10 @@
 //! From copper and holes to nets.
 
 use crate::excellon::Hole;
+use crate::inner::reaches;
 use crate::locate::Locator;
-use nihilo_geom::{Point, Shape, grow, subtract};
+use nihilo_geom::{Point, Shape, bounds, grow, subtract};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, Polygon};
 
 /// Narrowest copper that a factory makes (docs/FAB.md, "Rules"). What is narrower
@@ -17,7 +19,8 @@ const REACH_MM: f64 = SHRINK_MM + 0.01;
 /// Every piece of copper with its net. Pieces are drawn narrower than they are.
 #[derive(Default)]
 pub struct Nets {
-    sides: [Side; 2],
+    /// From the top downwards.
+    layers: Vec<Side>,
     pub count: usize,
 }
 
@@ -25,6 +28,8 @@ pub struct Nets {
 struct Side {
     /// Number of the net of each piece of copper.
     net: Vec<usize>,
+    /// Larger side of the rectangle around each piece, mm.
+    size: Vec<f64>,
     locator: Locator,
 }
 
@@ -39,7 +44,8 @@ impl Side {
             pieces = subtract(&pieces, &nihilo_geom::union(&drilled, &[]));
             locator = Locator::new(&pieces);
         }
-        Side { net: vec![0; pieces.len()], locator }
+        let size = |p: &Polygon| bounds(std::slice::from_ref(p)).map_or(0.0, |r| (r.max.0 - r.min.0).max(r.max.1 - r.min.1));
+        Side { net: vec![0; pieces.len()], size: pieces.iter().map(size).collect(), locator }
     }
 }
 
@@ -49,14 +55,16 @@ fn removed(h: &Hole) -> Polygon {
 }
 
 impl Nets {
-    /// `copper` as drawn, top and bottom. Holes whose plating the files leave open
+    /// `copper` as drawn, from the top downwards. Holes whose plating the files leave open
     /// are plated where copper reaches them.
-    pub fn new(copper: [&[Polygon]; 2], holes: &[Hole]) -> Nets {
-        let sides = copper.map(|c| Side::new(grow(c, -SHRINK_MM), holes));
-        let first_below = sides[0].net.len();
-        let mut joined = Joined::new(first_below + sides[1].net.len());
+    pub fn new(copper: &[&[Polygon]], holes: &[Hole]) -> Nets {
+        let mut layers: Vec<Side> = copper.iter().map(|c| Side::new(grow(c, -SHRINK_MM), holes)).collect();
+        // Pieces are counted through all layers.
+        let mut first_of = vec![0];
+        layers.iter().for_each(|l| first_of.push(first_of[first_of.len() - 1] + l.net.len()));
+        let mut joined = Joined::new(first_of[layers.len()]);
         for h in holes.iter().filter(|h| h.plated != Some(false)) {
-            let mut touched = touched(&sides, h).map(|(side, piece)| piece + side * first_below);
+            let mut touched = touched(&layers, h).map(|(layer, piece)| piece + first_of[layer]);
             if let Some(first) = touched.next() {
                 touched.for_each(|other| joined.join(first, other));
             }
@@ -73,38 +81,56 @@ impl Nets {
             }
             all.push(number[root]);
         }
-        let below = all.split_off(first_below);
-        let [mut top, mut bottom] = sides;
-        (top.net, bottom.net) = (all, below);
-        Nets { sides: [top, bottom], count }
+        for (l, first) in layers.iter_mut().zip(first_of) {
+            let count = l.net.len();
+            l.net.copy_from_slice(&all[first..first + count]);
+        }
+        Nets { layers, count }
     }
 
     /// The net of the copper at a point.
     pub fn at(&self, layer: Face, p: Point) -> Option<usize> {
-        let side = &self.sides[layer as usize];
-        side.locator.find(p).map(|i| side.net[i])
+        let layer = if layer == Face::Top { self.layers.first() } else { self.layers.last() }?;
+        layer.locator.find(p).map(|i| layer.net[i])
     }
 
-    /// Nets whose copper touches a hole, on either side.
+    /// Pieces of copper on a layer, the first being 0, that a hole touches.
+    pub fn pieces(&self, layer: usize, h: &Hole) -> Vec<usize> {
+        if reaches(h, layer) { on(&self.layers[layer], &around(h)) } else { Vec::new() }
+    }
+
+    /// Larger side of the rectangle around a piece, mm.
+    pub fn size(&self, layer: usize, piece: usize) -> f64 {
+        self.layers[layer].size[piece]
+    }
+
+    /// The net of the largest piece on every layer.
+    pub fn widest(&self) -> Vec<Option<usize>> {
+        let widest = |l: &Side| (0..l.net.len()).max_by(|a, b| l.size[*a].total_cmp(&l.size[*b])).map(|i| l.net[i]);
+        self.layers.iter().map(widest).collect()
+    }
+
+    /// Nets whose copper touches a hole, on any layer.
     pub fn of_hole(&self, h: &Hole) -> Vec<usize> {
-        let mut nets: Vec<usize> = touched(&self.sides, h).map(|(side, piece)| self.sides[side].net[piece]).collect();
+        let mut nets: Vec<usize> = touched(&self.layers, h).map(|(layer, piece)| self.layers[layer].net[piece]).collect();
         nets.sort_unstable();
         nets.dedup();
         nets
     }
 }
 
-/// Pieces that touch a hole, as side and index.
-fn touched<'a>(sides: &'a [Side; 2], h: &Hole) -> impl Iterator<Item = (usize, usize)> + 'a {
+/// Pieces that touch a hole, as layer and index.
+fn touched<'a>(layers: &'a [Side], h: &'a Hole) -> impl Iterator<Item = (usize, usize)> + 'a {
     let points = around(h);
-    let on = move |side: &Side| {
-        let mut found: Vec<usize> = points.iter().filter_map(|p| side.locator.find(*p)).collect();
-        found.sort_unstable();
-        found.dedup();
-        found
-    };
-    let found = [on(&sides[0]), on(&sides[1])];
-    found.into_iter().enumerate().flat_map(|(side, pieces)| pieces.into_iter().map(move |p| (side, p)))
+    let there = layers.iter().enumerate().filter(|(i, _)| reaches(h, *i));
+    there.flat_map(move |(i, layer)| on(layer, &points).into_iter().map(move |p| (i, p)))
+}
+
+fn on(layer: &Side, points: &[Point]) -> Vec<usize> {
+    let mut found: Vec<usize> = points.iter().filter_map(|p| layer.locator.find(*p)).collect();
+    found.sort_unstable();
+    found.dedup();
+    found
 }
 
 /// Points in and close around a hole, no two neighbours further apart than copper
@@ -121,7 +147,7 @@ fn around(h: &Hole) -> Vec<Point> {
         out.push(c);
         for r in [reach / 2.0, reach] {
             for i in 0..steps as usize {
-                let (s, co) = (std::f64::consts::TAU * i as f64 / steps).sin_cos();
+                let (s, co) = (std::f64::consts::TAU * i as f64 / steps).sin_cos_();
                 out.push((c.0 + r * co, c.1 + r * s));
             }
         }
@@ -161,14 +187,14 @@ mod tests {
     }
 
     fn hole(at: Point, diameter: f64, plated: Option<bool>) -> Hole {
-        Hole { from: at, to: at, diameter, plated, function: None }
+        Hole { from: at, to: at, diameter, plated, function: None, span: None }
     }
 
     #[test]
     fn holes_join_sides() {
         let top = union(&[stroke((0.0, 0.0), (5.0, 0.0), 0.2), stroke((0.0, 3.0), (5.0, 3.0), 0.2)], &[]);
         let bottom = union(&[stroke((5.0, -1.0), (5.0, 4.0), 0.6)], &[]);
-        let nets = |a: Option<bool>, b: Option<bool>| Nets::new([&top, &bottom], &[hole((5.0, 0.0), 0.3, a), hole((5.0, 3.0), 0.3, b)]);
+        let nets = |a: Option<bool>, b: Option<bool>| Nets::new(&[&top, &bottom], &[hole((5.0, 0.0), 0.3, a), hole((5.0, 3.0), 0.3, b)]);
         let joined = nets(Some(true), None);
         assert_eq!(joined.count, 1);
         assert_eq!(joined.at(Face::Top, (1.0, 0.0)), Some(0));
@@ -180,7 +206,7 @@ mod tests {
     #[test]
     fn a_hole_without_plating_cuts_a_track() {
         let track = union(&[stroke((0.0, 0.0), (6.0, 0.0), 0.4)], &[]);
-        let nets = |diameter: f64, plated: bool| Nets::new([&track, &[]], &[hole((3.0, 0.1), diameter, Some(plated))]);
+        let nets = |diameter: f64, plated: bool| Nets::new(&[&track, &[]], &[hole((3.0, 0.1), diameter, Some(plated))]);
         assert_eq!(nets(1.0, true).count, 1);
         // What is left beside the smaller one is wide enough to be made.
         assert_eq!(nets(0.3, false).count, 1);
@@ -195,7 +221,7 @@ mod tests {
         let pads = [stroke((0.0, 0.0), (0.0, 0.0), 1.0), stroke((3.0, 0.0), (3.0, 0.0), 1.0)];
         for (width, count) in [(0.08, 2), (0.1, 1), (0.2, 1)] {
             let copper = union(&[pads.to_vec(), vec![stroke((0.0, 0.0), (3.0, 0.0), width)]].concat(), &[]);
-            assert_eq!(Nets::new([&copper, &[]], &[]).count, count, "{width}");
+            assert_eq!(Nets::new(&[&copper, &[]], &[]).count, count, "{width}");
         }
     }
 
@@ -203,11 +229,11 @@ mod tests {
     fn slots_and_rings() {
         // A ring around a slot, drawn with the hole left out, and a line on the
         // other side that ends at the far end of the slot.
-        let slot = Hole { from: (0.0, 0.0), to: (2.0, 0.0), diameter: 0.6, plated: Some(true), function: None };
+        let slot = Hole { from: (0.0, 0.0), to: (2.0, 0.0), diameter: 0.6, plated: Some(true), function: None, span: None };
         let ring = nihilo_geom::subtract(&[stroke((0.0, 0.0), (2.0, 0.0), 1.2)], &[stroke((0.0, 0.0), (2.0, 0.0), 0.6)]);
         let line = union(&[stroke((2.2, 0.0), (5.0, 0.0), 0.2)], &[]);
-        assert_eq!(Nets::new([&ring, &line], std::slice::from_ref(&slot)).count, 1);
+        assert_eq!(Nets::new(&[&ring, &line], std::slice::from_ref(&slot)).count, 1);
         let beside = union(&[stroke((2.6, 0.0), (5.0, 0.0), 0.2)], &[]);
-        assert_eq!(Nets::new([&ring, &beside], &[slot]).count, 2);
+        assert_eq!(Nets::new(&[&ring, &beside], &[slot]).count, 2);
     }
 }

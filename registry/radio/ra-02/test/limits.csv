@@ -1,0 +1,15 @@
+# Shenzhen Ai-Thinker, Ra-02 specification V1.1, June 2026, page 7, for the module
+# Semtech, SX1276/77/78/79 datasheet, revision 4, March 2015, for the chip: pages 13, 14 and 22
+part,what,pin,low,high,page
+Ra02,operating,3V3,2.7V,3.6V,7
+Ra02,ambient,,-40C,85C,7
+Ra02,absolute,3V3,-0.5V,3.9V,13
+Ra02,esd-hbm,,,2kV,13
+Ra02,max,DIO0,,1mA,22
+Ra02,max,DIO1,,1mA,22
+Ra02,max,DIO2,,1mA,22
+Ra02,max,DIO3,,1mA,22
+Ra02,max,DIO4,,1mA,22
+Ra02,max,DIO5,,1mA,22
+Ra02,max,MISO,,1mA,22
+Ra02,peak-amps,,,120mA,14
