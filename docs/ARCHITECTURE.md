@@ -1000,7 +1000,9 @@ contacts that are exchanged, so that a plug is pulled without touching the sourc
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
 pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
 second design that only the attacks get which need them: the wires that change places, and 1 uH in
-each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
+each supply cable for the moment at which it is plugged in under voltage. The voltage of a laboratory supply is turned; a power brick, a
+charger or a battery makes its own, so its plug is pulled and a source of 50 mohm put on the net instead, and before the plug goes
+back that source has the voltage that was there before. What that is shows when the device has come to work. In a USB socket no
 contact meets more volts than the plug brings. Where a source of the harness stands on another net
 than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
 there is a short of the source. Contacts on ground are not struck and are listed

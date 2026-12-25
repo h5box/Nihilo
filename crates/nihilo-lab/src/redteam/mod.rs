@@ -285,7 +285,7 @@ impl<'a> Crew<'a> {
             resistors: resistors(p, d),
             clamps: clamps(p),
             pressed: Vec::new(),
-            surface: surface.found_by(d, &scenario),
+            surface: Surface { feeds: main.feeds().to_vec(), ..surface.found_by(d, &scenario) },
             elsewhere: Vec::new(),
             seed,
         };

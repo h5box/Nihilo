@@ -1769,8 +1769,8 @@ once each way; that alone is not told.
 
 ### R007 - An attack could not be simulated
 
-The simulator gave up, for the reason given, or the attack has nothing to take hold of: a
-supply of the harness without a source whose voltage could be changed. The device has not
+The simulator gave up, for the reason given, or the attack has nothing to take hold of: a part of the harness with
+several outputs, none of which is a source whose voltage could be changed. The device has not
 survived this attack; nobody knows. A frequent reason is a `stimulus` whose range is that of good
 days: cells `3V..4.95V` cannot be taken out. Let it begin at 0 V.
 
@@ -1780,7 +1780,7 @@ After an attack the device has to keep the promises of its own scenarios again. 
 scenario promises anything that a dead device, or one whose firmware stands still, would fail
 to do when it begins while the device is at work: there is none, or it only holds right after
 power-up. A button that switches on and off by turns is no obstacle: the presses and texts of the
-scenario are repeated behind it to get the device back. Where on and off are two buttons or two
+scenario are repeated behind it to get the device back, in their order, the other way round, and each twice in a row. Where on and off are two buttons or two
 texts, let the scenario use both. Write one about what the device does all the time: what it says, shows, switches.
 Until then the attacks tell what is damaged and nothing else, and none counts as survived.
 

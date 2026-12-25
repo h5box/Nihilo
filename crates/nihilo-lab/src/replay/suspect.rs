@@ -62,7 +62,7 @@ impl Suspect {
                 return elements.iter().map(one).collect();
             }
             Turn::Knob { part, stimulus } => Move::Set { part: *part, stimulus: stimulus.clone(), value, over: 0.0 },
-            Turn::Volts(feed) => feed.volts(value, 0.0),
+            Turn::Volts(feed) => feed.turned(value, 0.0),
             Turn::Cable(feed) => feed.cable(value),
             Turn::Ambient => Move::Ambient { celsius: value, over: 0.0 },
         };

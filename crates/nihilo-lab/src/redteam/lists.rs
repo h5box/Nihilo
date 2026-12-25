@@ -135,13 +135,10 @@ impl Facts<'_> {
             let cause = || Cause::Supply { feed: f.name.clone() };
             let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), cause());
             let range = f.range();
-            for v in [range.min, range.max] {
-                out.push(
-                    new(format!("at {}", volts(v)))
-                        .owes(During::Everything)
-                        .at(0.0, f.volts(v, 0.0))
-                        .at(self.seconds, f.volts(f.volts, 0.0)),
-                );
+            let ends = [range.min, range.max];
+            for v in ends.into_iter().filter(|_| range.min < range.max) {
+                let a = new(format!("at {}", volts(v))).owes(During::Everything);
+                out.push(a.volts(0.0, f, v).volts(self.seconds, f, f.volts));
             }
             if (f.contact.is_some() || f.cells) && !f.usb {
                 self.wrong_supply(f, out);
@@ -149,7 +146,7 @@ impl Facts<'_> {
             for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
                 let v = f.volts * share;
                 let a = new(format!("sags to {}", volts(v))).speaks(share == 0.5);
-                out.push(a.at(0.0, f.volts(v, 0.0)).at(0.3, f.volts(f.volts, 0.0)));
+                out.push(a.volts(0.0, f, v).volts(0.3, f, f.volts));
             }
             let a = new("falls and rises slowly".into());
             out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
@@ -163,7 +160,7 @@ impl Facts<'_> {
                 let a = self.hot_plug(f, new("plugged in under voltage".into()));
                 out.push(Attack { rewires: true, ..a });
             }
-            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6] {
+            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| !f.battery) {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
                 let seconds = (RIPPLE_PERIODS / hertz).min(self.seconds).max(0.03);
@@ -189,7 +186,7 @@ impl Facts<'_> {
         }
         let common = [5.0, 9.0, 12.0, 24.0];
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
-            out.push(new(format!("at {}", volts(v))).at(0.0, f.volts(v, 0.0)).at(1.0, f.volts(f.volts, 0.0)));
+            out.push(new(format!("at {}", volts(v))).volts(0.0, f, v).volts(1.0, f, f.volts));
         }
     }
 
@@ -507,7 +504,7 @@ impl Facts<'_> {
                 );
             }
             for f in &self.surface.feeds {
-                a = a.at(0.0, f.volts(at(f.range(), share(PartClass::Harness)), 0.0));
+                a = a.volts(0.0, f, at(f.range(), share(PartClass::Harness)));
             }
             a
         };
@@ -635,12 +632,12 @@ pub const ROOM: f64 = 25.0;
 /// The supply moves in a straight line, or in steps where the source has no knob.
 fn ramp(a: Attack, f: &Feed, from: f64, to: f64, start: f64, over: f64) -> Attack {
     if f.knob.is_some() {
-        return a.at(start, f.volts(to, over)).at(start + over, f.volts(to, 0.0));
+        return f.volts(start, to, over).into_iter().fold(a, |a, (at, m)| a.at(at, m)).volts(start + over, f, to);
     }
     const STEPS: usize = 200;
     (1..=STEPS).fold(a, |a, i| {
         let share = i as f64 / STEPS as f64;
-        a.at(start + over * share, f.volts(from + (to - from) * share, 0.0))
+        a.volts(start + over * share, f, from + (to - from) * share)
     })
 }
 

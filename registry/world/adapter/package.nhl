@@ -27,7 +27,7 @@ part Adapter {
     pin 1 P power-out
     pin 2 N ground
     stimulus connected 1 0..1 "plug in the device"
-    stimulus mains 1 0..1 "adapter in the socket"
+    stimulus mains 1 0..1 passing "adapter in the socket"
     model {
         supply mains RAW N volts 0V ohms 1mohm
         supply on RUN N volts 0V ohms 1kohm

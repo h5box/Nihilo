@@ -33,6 +33,31 @@ fn without_connector() {
     assert!(r.attacks.iter().all(|a| !a.name.contains("reversed") && !a.name.contains("at 9V")));
 }
 
+/// The same lamp on a laboratory supply, on a power brick with a cable, and on a cell with leads: what is put in place of
+/// the last two does to it what the first one does when somebody turns it. A battery has no tolerance and no ripple.
+#[test]
+fn a_supply_that_nobody_can_turn() {
+    let seen = |changes, attacks: &[&str]| {
+        let r = lamp(changes).attacked(attacks);
+        assert!(r.attacks.iter().flat_map(|a| &a.findings).all(|f| f.code != "R007" && f.code != "R005"), "{}", tell(&bad(&r)));
+        let losses = r.attacks.iter().filter(|a| a.category == "power-loss").count();
+        let supply = r.attacks.into_iter().filter(|a| a.category == "supply").map(|a| (a.name, a.verdict)).collect::<Vec<_>>();
+        (losses, supply)
+    };
+    let (losses, bench) = seen(&[], &["supply", "power-loss"]);
+    assert!(losses > 5 && bench.len() > 20);
+    let brick = &[("use world/bench-supply", "use world/adapter"), ("power: BenchSupply", "power: Adapter(5V, 1A)")];
+    let (losses, brick) = seen(brick, &["supply", "power-loss", "stimulus"]);
+    assert!(losses > 5);
+    assert_eq!(brick, bench);
+    let cell = &[("use world/bench-supply", "use world/battery-pack"), ("power: BenchSupply", "power: LithiumPack(cells: 1)")];
+    let (losses, cell) = seen(cell, &["supply", "power-loss"]);
+    assert!(losses > 5);
+    // A cell of 4.2 V, as full as it is when the device meets it.
+    assert_eq!(cell.iter().filter(|(name, _)| name == "supply power sags to 2.1V").count(), 1, "{cell:?}");
+    assert!(cell.iter().all(|(name, _)| !name.contains("ripple") && !name.ends_with("at 4.41V")), "{cell:?}");
+}
+
 /// Nobody knows what it is for, so nothing counts as survived. Damage is still seen.
 #[test]
 fn without_scenario() {
@@ -185,6 +210,28 @@ fn a_device_with_modes() {
 "
     );
     quiet(warmed, &["HOLDS_THE_ALARM"], &["stimulus env.temperature at 125C", "stimulus env.temperature from end to end"]);
+}
+
+/// While one button is held down its second press by the scenario goes unnoticed, and the light is a step brighter than
+/// before from then on. Two presses of that button alone bring it back, never one of each by turns.
+#[test]
+fn a_step_that_was_missed() {
+    const LEVELS: &[(&str, &str); 2] = with_a_light!(
+        "    judge
+    at 300ms press sw for 75ms
+    at 550ms press less for 75ms
+    expect current dled ..1uA to 290ms
+    expect current dled 500uA.. from 400ms to 540ms
+    expect current dled ..1uA from 650ms
+"
+    );
+    const BUTTON: &str = "mcu.in(button) -- sw: Button -- GND";
+    const CHANGES: &[(&str, &str)] =
+        &[LEVELS[0], LEVELS[1], (BUTTON, "mcu.in(button) -- sw: Button -- GND\n    mcu.in(darker) -- less: Button -- GND")];
+    let attack = "operator less pressed for good";
+    let r = Case { hardware: HEALTHY, changes: CHANGES, defines: &["BRIGHTER_AND_DARKER"] }.attacked(&[attack]);
+    assert_eq!(verdict(&r, attack), Verdict::Recovered, "{}", tell(&[&r.attacks[0]]));
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
 /// Nobody can end this mode, or only by pulling the plug. A device that nobody attacks does

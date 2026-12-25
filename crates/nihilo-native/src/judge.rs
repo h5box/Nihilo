@@ -104,7 +104,10 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
                 out.push(Overload { part: id, subject: p.path.clone(), what, value, limit, unit });
             }
         };
-        above("voltage", s.peak_volts, p.params.get("volts").map(|q| q.value).filter(|_| r.volts.is_none()).or(r.volts), Unit::Volt);
+        // `Cap(1uF, volts: 50V)` bears that; `Zener(12V)` gives way there, and what it bears is told by its heat.
+        let gives_way = p.elements.iter().any(|e| e.kind == ElementKind::Diode && e.params.get("bv").is_some_and(|v| *v > 0.0));
+        let asked = p.params.get("volts").map(|q| q.value).filter(|_| !gives_way);
+        above("voltage", s.peak_volts, r.volts.or(asked), Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
@@ -151,10 +154,13 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
         }
     }
     out.0.extend(worst.into_values().map(|(r, o)| {
-        Diag::error("S003", format!("{} (in `{}`)", o.message(), r.scenario))
+        let help = if o.what == "peak current" { plugged_in(r, o.value) } else { None };
+        let mut said = Diag::error("S003", format!("{} (in `{}`)", o.message(), r.scenario))
             .at_opt(d.parts[o.part].origin.as_ref())
             .about(o.subject)
-            .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }))
+            .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }));
+        said.help = help;
+        said
     }));
     budget(d, runs, &mut out);
     memory(runs, &mut out);
@@ -165,6 +171,20 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     too_fine(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
+}
+
+/// Where so many amperes come from, if they flow while the supply comes.
+fn plugged_in(r: &SimReport, amps: f64) -> Option<String> {
+    /// After that a supply with a ramp is still on its way.
+    const AT_ONCE: f64 = 1e-3;
+    let s = r.nodes.iter().map(|n| &n.supply).find(|s| s.peak_at < AT_ONCE && s.peak_amps > amps / 2.0)?;
+    Some(format!(
+        "these are the capacitors behind it, which take {} from a supply that is there at once, {} after the start. `BenchSupply` has neither \
+         cable nor ramp; if the real one has, say so with `Adapter` of `world/adapter`. A plug that goes in under voltage does the same: against \
+         that help smaller capacitors, a larger part, or a switch that turns on slowly",
+        format_si(s.peak_amps, Unit::Ampere),
+        format_si(s.peak_at, Unit::Second)
+    ))
 }
 
 /// `boot`, or `relay`, node 2.
@@ -722,6 +742,41 @@ mod tests {
         let hot = (r.junction_c.unwrap().max - 50.0) / r.theta_ja.unwrap();
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot), [""; 0]);
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
+    }
+
+    /// A Zener diode of 12 V has more than that across it whenever it does its work, and a capacitor for 12 V never.
+    #[test]
+    fn a_clamp_is_no_capacitor() {
+        let mut d = sample();
+        let part = d.part_by_path("dled").unwrap();
+        d.parts[part].params.insert("volts".into(), Quantity { value: 12.0, unit: Unit::Volt });
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings::default();
+        let mut r = quiet(&d, "boot", 1);
+        r.nodes[0].parts[part].peak_volts = 12.2;
+        for (bv, found) in [(0.0, 1), (12.0, 0)] {
+            for e in &mut d.parts[part].elements {
+                e.params.insert("bv".into(), bv);
+            }
+            assert_eq!(codes(&d, std::slice::from_ref(&r)).len(), found);
+        }
+    }
+
+    /// The help tells where it comes from only when it comes with the supply.
+    #[test]
+    fn inrush_is_called_so() {
+        let mut d = sample();
+        let part = d.part_by_path("dled").unwrap();
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings { peak_amps: Some(20.0), ..Ratings::default() };
+        let help = |at: f64| {
+            let mut r = quiet(&d, "boot", 1);
+            r.nodes[0].parts[part].peak_amps = 42.0;
+            (r.nodes[0].supply.peak_amps, r.nodes[0].supply.peak_at) = (42.0, at);
+            findings(&d, &[r]).0.into_iter().find(|x| x.code == "S003").unwrap().help
+        };
+        assert!(help(1e-6).is_some_and(|h| h.contains("42A") && h.contains("Adapter")));
+        assert_eq!(help(0.1), None);
     }
 
     /// Half a sine wave as long as in the test, a shorter and a longer one, against `I2√t` by hand: 30 A for 8.3 ms are

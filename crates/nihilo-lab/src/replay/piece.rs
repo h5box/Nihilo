@@ -104,7 +104,7 @@ impl<'a> Pieces<'a> {
         match &x.knob {
             Knob::Param { part, element, param } => Move::Param { part: *part, element: element.clone(), param: param.clone(), value },
             Knob::Set { part, stimulus } => Move::Set { part: *part, stimulus: stimulus.clone(), value, over: 0.0 },
-            Knob::Feed(i) => self.surface.feeds[*i].volts(value, 0.0),
+            Knob::Feed(i) => self.surface.feeds[*i].turned(value, 0.0),
         }
     }
 

@@ -19,8 +19,12 @@ use std::sync::OnceLock;
 pub const BRIEF: f64 = 0.02;
 /// How long a device may need to find its way back. Longer than usual watchdogs.
 const PATIENCE: f64 = 10.0;
-/// How often somebody tries every button and every word: some devices have more than two modes.
-const ROUNDS: usize = 3;
+/// Everything that somebody tries: each button and each word, once more from the last to the first, for some devices have
+/// more than two modes, and then each twice in a row. By turns alone "brighter" and "darker" would get nowhere.
+fn trials<T>(hands: &[T]) -> impl Iterator<Item = &T> {
+    let twice = hands.iter().rev().flat_map(|x| [x, x]);
+    hands.iter().chain(hands.iter().rev()).chain(twice)
+}
 /// Without supply before it comes back, when nothing else helped.
 const POWER_OFF: f64 = 2.0;
 /// Time of a spark, and when what follows it counts as something of its own.
@@ -93,10 +97,23 @@ pub struct Seen {
 
 impl<'a> Stand<'a> {
     /// Starts devices and lets them come to work.
-    pub fn new(bench: Bench<'a>, feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
+    pub fn new(bench: Bench<'a>, mut feeds: Vec<Feed>, proof: Proof, others: Vec<Proof>, moments: &[Start]) -> Result<Stand<'a>, Diag> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
         let acts = acts(&bench.d);
+        if feeds.iter().any(|f| f.inside) {
+            bench.on(&fast.working, |run| {
+                feeds.iter_mut().filter(|f| f.inside).try_for_each(|f| {
+                    f.volts = run.s.volts(0, f.net)?;
+                    Ok(())
+                })
+            })?;
+        }
         Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fed: None, acts, fast, exact: OnceLock::new(), moments: Vec::new() })
+    }
+
+    /// What feeds the device, with the voltages that were found.
+    pub fn feeds(&self) -> &[Feed] {
+        &self.feeds
     }
 
     /// When the first blow of an attack falls, seconds after the supply came for the first time.
@@ -235,12 +252,12 @@ impl<'a> Stand<'a> {
     /// judge a device that gets another one.
     pub fn learn_supply(&mut self, w: &mut Watch) -> Result<(), Diags> {
         let d = &self.bench.d;
-        let ends = self.feeds.iter().map(|f| (f, f.range()));
+        let ends = self.feeds.iter().map(|f| (f, f.range())).filter(|(_, r)| r.min < r.max);
         let volts: Vec<(&Feed, f64)> = ends.flat_map(|(f, r)| [(f, f.volts), (f, r.max), (f, r.min)]).collect();
         let runs: Vec<(Start, &Feed, f64)> =
             [Start::Starting(0.0), Start::Working(0.0)].into_iter().flat_map(|s| volts.iter().map(move |(f, v)| (s, *f, *v))).collect();
         let play = |(start, f, volts): &(Start, &Feed, f64)| {
-            let moves = [(0.0, f.volts(*volts, 0.0))];
+            let moves = f.volts(0.0, *volts, 0.0);
             self.from(*start, Fidelity::Fast, |run| {
                 run.play(run.s.now(), &moves, 0.0)?;
                 self.proof.run(d, run, &moves)
@@ -398,7 +415,7 @@ impl<'a> Stand<'a> {
         // one step behind since.
         let unseen = |x: &Act| a.length >= BRIEF && a.during == During::Nothing && self.meanwhile(a).does(d, &x.what);
         let hands: Vec<&Act> = self.acts.iter().filter(|x| x.by_hand && (known || unseen(x))).collect();
-        let mut hands = hands.iter().cycle().take(ROUNDS * hands.len());
+        let mut hands = trials(&hands);
         let mut least: Option<Vec<String>> = None;
         let mut tries = 0;
         loop {
@@ -659,7 +676,7 @@ impl States {
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
         let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
-                run.act(&f.volts(f.volts, 0.0))?;
+                f.volts(0.0, f.volts, 0.0).iter().try_for_each(|(_, m)| run.act(m))?;
             }
             let cold = run.s.snapshot()?;
             let seconds = to_work(proof);
