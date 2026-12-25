@@ -1205,6 +1205,12 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
+the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
+
+A capacitor with a plus (`need polarity` in its package) is judged the other way round as well: 0.1 V more than its maker
+allows breaks it. That is certain where one of its ends lies on ground.
+
 No moment may have more than the peak current. Of a rectifier whose rating has a `surge` time that is the peak of half
 a sine wave so long, and what is shorter may be higher: by the `I2√t` that makers state down to 0.1 ms, up to three times as
 high. So a diode may charge the capacitors behind it when the plug goes in.

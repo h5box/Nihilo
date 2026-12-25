@@ -481,7 +481,7 @@ void nh_console(nh_part *p, uint8_t byte);
 
 /* Log lines. A fault is something the real part would not forgive, such as a
  * command sequence the datasheet forbids; it fails the scenario. The same
- * fault from the same place is reported once. */
+ * text is reported once, and of the different ones that one `format` makes the first four; the rest is counted. */
 void nh_note(nh_part *p, const char *format, ...) __attribute__((format(printf, 2, 3)));
 /* The same, but each `format` only once in the life of a device: for what goes on and on. */
 void nh_note_once(nh_part *p, const char *format, ...) __attribute__((format(printf, 2, 3)));

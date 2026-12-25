@@ -192,13 +192,29 @@ void nh_say_busy(void) {
 static void put_log(nh_device *d) {
     const nh_tape *t = nh_tape_at(d, NH_LOG);
     nh_line line;
-    put_u64(d->lines);
+    uint64_t hushed = 0;
+    for (int part = 0; part < nh_board.parts; part++) {
+        hushed += nh_part_at(d, part)->hushed > 0;
+    }
+    put_u64(d->lines + hushed);
     for (size_t i = 0; i < t->length; i += sizeof line + line.length) {
         memcpy(&line, t->bytes + i, sizeof line);
         put_u64(line.at);
         put_u32((uint32_t)line.part);
         put_u32(line.fault);
         put_text(t->bytes + i + sizeof line, line.length);
+    }
+    for (int part = 0; part < nh_board.parts; part++) {
+        uint64_t more = nh_part_at(d, part)->hushed;
+        if (more) {
+            char text[120];
+            int length = snprintf(text, sizeof text, "%llu more like these, with other numbers or names, are not shown",
+                                  (unsigned long long)more);
+            put_u64(d->now);
+            put_u32((uint32_t)part);
+            put_u32(true);
+            put_text(text, (size_t)length);
+        }
     }
     put_u64(d->lines_lost);
 }

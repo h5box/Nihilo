@@ -324,6 +324,8 @@ point. Closed chains and a base that moves cannot be said.
   Units on one supply make each other slower: 0.3 s of 1, 3 and 6 units of `examples/joint24` whose motors stall take 3.7, 20 and
   70 s, which is 12, 68 and 230 times as long. A repair that takes 3.3, 12 and 35 s is written and is not in this version, because it
   changes the length of the steps and came after the last date for that.
+- Of a capacitor with a plus between two nets that both move, `S003` counts only what the extremes of both prove of a voltage the
+  wrong way round; the most at one moment can have been more. One with an end on ground is judged exactly.
 - A program that polls a pin does not see a pulse that comes and goes between two looks, on the real chip as here, and
   nothing says so: a wheel or a button that is read this way can count too little. An interrupt or a timer sees them all.
 - A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`

@@ -540,7 +540,7 @@ void nh_forget_words(nh_device *d) {
     d->lines = d->lines_lost = d->last_line = 0;
     for (int part = 0; part < nh_board.parts; part++) {
         nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
-        nh_part_at(d, part)->read = 0;
+        nh_part_at(d, part)->read = nh_part_at(d, part)->hushed = 0;
     }
 }
 

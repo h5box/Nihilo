@@ -1480,10 +1480,13 @@ void nh_radio(nh_part *p, const void *bytes, size_t length) {
 static void say(nh_part *p, bool fault, bool once, const char *format, va_list list) {
     char text[500];
     nh_device *d = nh_acting(p, fault ? "nh_fault" : once ? "nh_note_once" : "nh_note");
-    if (once && !nh_first_time(d, p->index, format)) {
+    if (once && !fault && !nh_first_time(d, p->index, format)) {
         return;
     }
     vsnprintf(text, sizeof text, format, list);
+    if (fault && !nh_new_fault(d, p->index, format, text)) {
+        return;
+    }
     nh_write_line(d, nh_time_of(d), p->index, fault, text, strlen(text));
 }
 
