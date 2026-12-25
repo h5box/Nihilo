@@ -1,0 +1,38 @@
+// C001
+// It cannot see the current: VM hangs in the air.
+use passive
+use battery/dw01a
+use battery/fs8205a
+use bench/cell
+use bench/charger
+use world/bench-load
+
+device Wrong {
+    net BAT 3.7V
+    net VCC 3.7V
+    net VM
+    net OD
+    net OC
+    net MINUS
+    net GND ground
+    d: Dw01a
+    k: Fs8205a
+    BAT -- r1: Res(100) -- VCC -- d.VCC
+    VCC -- c1: Cap(100nF) -- GND
+    d.GND -- GND
+    d.OD -- OD -- k.G1
+    d.OC -- OC -- k.G2
+    k.S1 -- GND
+    k.S2 -- MINUS
+    harness {
+        cell: BenchCell
+        cell.P -- BAT
+        cell.N -- GND
+        load: BenchLoad
+        load.P -- BAT
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- BAT
+        charger.N -- MINUS
+    }
+}

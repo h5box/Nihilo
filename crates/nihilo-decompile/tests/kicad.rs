@@ -3,7 +3,7 @@
 mod common;
 
 use common::compare::{compiled, keep, rendered};
-use common::kicad::{SETTINGS, compared, demo, demos, differences, pad_differences, plot, truth};
+use common::kicad::{SETTINGS, boards, compared, demo, differences, pad_differences, plot, truth};
 use nihilo_decompile::{Board, Recovered, decompile};
 use nihilo_ir::Severity;
 use nihilo_lang::Registry;
@@ -38,6 +38,30 @@ fn nets_of_a_board_in_inches() {
     check("pic_programmer", 1);
 }
 
+/// Four layers with tracks on all of them.
+#[test]
+fn nets_of_a_board_with_four_layers() {
+    check("video", 0);
+}
+
+/// Without attributes, in inches, and with names that only say `In1`.
+#[test]
+fn nets_of_a_board_with_planes() {
+    check("kit-dev-coldfire-xilinx_5213", 1);
+}
+
+/// Among their parts are a link of 0 ohm and a chip that the registry does not have, on the pads of
+/// one that it has.
+#[test]
+fn projects_of_boards_with_four_layers() {
+    for (name, setting) in [("video", 0), ("kit-dev-coldfire-xilinx_5213", 1)] {
+        let Some((truth, files)) = sample(name, setting) else { return };
+        let found = decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{name}: {}", rendered(&e)));
+        assert_eq!(faults(&found, &truth, setting == 0), Vec::<String>::new(), "{name}");
+        assert_eq!(compiled(&found).design.expect("no faults").board.layers, 4);
+    }
+}
+
 /// The files do not say which pads belong together, only where the parts are.
 #[test]
 fn parts_of_a_board_without_names() {
@@ -53,7 +77,7 @@ fn parts_of_a_board_without_names() {
 fn nets_of_all_samples_in_all_settings() {
     let mut failed = 0;
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
-    for board in demos() {
+    for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().into_owned();
         if !name.contains(&only) {
             continue;
@@ -64,11 +88,8 @@ fn nets_of_all_samples_in_all_settings() {
             let start = Instant::now();
             let result = Board::read(&files);
             let took = start.elapsed().as_millis();
-            let two = truth["layers"] == 2;
             let verdict = match &result {
-                Err(e) if !two && e.0.iter().any(|d| d.code == "D005") => Ok("refused, as it should".to_string()),
                 Err(e) => Err(e.render(&Default::default())),
-                Ok(_) if !two => Err("not refused".to_string()),
                 Ok((b, _)) => match differences(b, &truth) {
                     w if w.is_empty() => {
                         let pads = pad_differences(b, &truth);
@@ -170,9 +191,10 @@ fn a_bill_of_materials_without_places() {
 fn all_samples_without_places() {
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
     let mut failed = 0;
-    for board in demos() {
+    for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
         let truth = truth(&board).expect("KiCad is installed");
+        // docs/STATUS.md: with 189 parts beside each other more than one place fits a line of the list.
         if !name.contains(&only) || truth["layers"] != 2 {
             continue;
         }
@@ -186,7 +208,7 @@ fn all_samples_without_places() {
     assert_eq!(failed, 0);
 }
 
-/// Every two-layer sample becomes a project that compiles. NIHILO_OUT names a
+/// Every sample becomes a project that compiles. NIHILO_OUT names a
 /// directory in which to leave the projects, NIHILO_SETTINGS=0,1 picks settings.
 #[test]
 #[ignore = "a campaign of some minutes"]
@@ -194,10 +216,10 @@ fn projects_of_all_samples_in_all_settings() {
     let only = std::env::var("NIHILO_DEMO").unwrap_or_default();
     let settings = std::env::var("NIHILO_SETTINGS").unwrap_or("0,1,2,3,4".into());
     let mut failed = 0;
-    for board in demos() {
+    for board in boards() {
         let name = board.file_stem().unwrap().to_string_lossy().replace(' ', "_");
         let truth = truth(&board).expect("KiCad is installed");
-        if !name.contains(&only) || truth["layers"] != 2 {
+        if !name.contains(&only) {
             continue;
         }
         for (i, setting) in SETTINGS.iter().enumerate().filter(|(i, _)| settings.contains(&i.to_string())) {

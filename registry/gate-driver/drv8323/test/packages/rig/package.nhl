@@ -4,6 +4,8 @@ use passive
 use gate-driver/drv8323
 use transistor/mosfet
 use world/bench-supply
+use world/bench-load
+use bench
 
 part Commander {
     class harness
@@ -63,6 +65,15 @@ part Fault {
     pin 2 B passive
     stimulus closed 0 0..1 "it touches"
     model { inductor wire A m henries 2uH dcr 10mohm; switch s m B ron 5mohm closed closed }
+}
+
+part Solder {
+    class harness
+    brief "Solder between two pads that should not touch"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { switch s A B ron 50mohm closed closed }
 }
 
 part Scope {
@@ -455,6 +466,9 @@ module StageBySpi {
         source: Fault
         source.A -- u.SHA
         source.B -- vbus
+        stuck: Solder
+        stuck.A -- u.GLB
+        stuck.B -- gnd
         motor.U -- u.SHA
         motor.V -- u.SHB
         motor.W -- u.SHC
@@ -472,5 +486,80 @@ module StageBySpi {
         spi.SDI -- u.SDI
         spi.nSCS -- u.nSCS
         spi.SDO -- u.SDO
+    }
+}
+
+// The chip by itself, asleep, with its converter at work: figure 9 of SNVSA24, 5 V and 0.6 A. nSHDN is open.
+module Converter {
+    port vbus 24V
+    port v3v3 3.3V
+    port gnd ground
+    // Where a Schottky diode from ground belongs.
+    port node
+    net VOUT 5V
+    net FB
+
+    u: Drv8323rs
+    u.VM -- vbus
+    u.VIN -- vbus
+    u.VDRAIN -- vbus
+    u.PGND -- gnd
+    u.AGND -- gnd
+    u.DGND -- gnd
+    u.BGND -- gnd
+    u.EP -- gnd
+    u.VREF -- v3v3
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH within 5mm } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP within 5mm } -- vbus
+    u.DVDD -- cdvdd: Cap(1uF, volts: 10V) { near u.DVDD within 4mm } -- gnd
+    vbus -- cvm: Cap(100nF, volts: 50V) { near u.VM within 4mm } -- gnd
+    vbus -- cin: Cap(4.7uF, volts: 50V) { near u.VIN within 5mm } -- gnd
+    v3v3 -- cref: Cap(100nF) -- gnd
+    v3v3 -- rfault: Res(10k) -- u.nFAULT
+    v3v3 -- rsdo: Res(1k) -- u.SDO
+    u.ENABLE -- gnd
+    u.CAL -- gnd
+    u.SDI -- gnd
+    u.SCLK -- gnd
+    u.nSCS -- v3v3
+    u.INHA -- gnd
+    u.INLA -- gnd
+    u.INHB -- gnd
+    u.INLB -- gnd
+    u.INHC -- gnd
+    u.INLC -- gnd
+    u.SHA -- gnd
+    u.SHB -- gnd
+    u.SHC -- gnd
+    u.SPA -- gnd
+    u.SNA -- gnd
+    u.SPB -- gnd
+    u.SNB -- gnd
+    u.SPC -- gnd
+    u.SNC -- gnd
+
+    u.SW -- node
+    u.CB -- cboot: Cap(100nF, volts: 25V) { near u.CB } -- node
+    u.FB -- FB
+
+    harness {
+        coil: BenchCoil(22uH, ohms: 50mohm)
+        coil.A -- node
+        coil.B -- VOUT
+        out: BenchFarads(10uF)
+        out.A -- VOUT
+        out.B -- gnd
+        upper: BenchOhms(54.9k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- gnd
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- gnd
+        bench: BenchSupply
+        bench.P -- vbus
+        bench.N -- gnd
     }
 }

@@ -1,8 +1,8 @@
 //! `machine` blocks: devices on bodies, with joints, cables and stops.
 
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
-use crate::project::{MachineProject, Project, stays_inside};
-use crate::read::{Args, Words, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::project::{MachineProject, Project};
+use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
@@ -26,6 +26,17 @@ pub struct CompiledMachine {
     pub sources: BTreeMap<String, String>,
     /// In the order of [`Machine::designs`].
     pub devices: Vec<Used>,
+    /// What its links are made of, if the source says it.
+    pub bodies: Option<Bodies>,
+}
+
+/// The solids of a machine and how they go together.
+pub struct Bodies {
+    /// Without a device: whose packages they are from and where the results are kept.
+    pub project: Project,
+    pub solids: Vec<nihilo_ir::solid::SolidSpec>,
+    pub gears: Vec<nihilo_ir::gear::Cycloid>,
+    pub assemblies: Vec<nihilo_ir::assembly::AssemblySpec>,
 }
 
 /// Compiles a machine and every device it uses.
@@ -36,14 +47,15 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
     let mut devices = Vec::new();
     let text = match project.source(&file) {
         Ok(t) => t,
-        Err(d) => return CompiledMachine { machine: None, diags: Diags(vec![d]), sources, devices },
+        Err(d) => return CompiledMachine { machine: None, diags: Diags(vec![d]), sources, devices, bodies: None },
     };
     let stmts = parse(&file, &text, &mut diags);
     sources.insert(file.clone(), text);
     if diags.has_errors() {
-        return CompiledMachine { machine: None, diags, sources, devices };
+        return CompiledMachine { machine: None, diags, sources, devices, bodies: None };
     }
-    let (mut machine, mut scenarios) = (None, Vec::new());
+    let (mut machine, mut scenarios, mut packages, mut own, mut beginnings) = (None, Vec::new(), Vec::new(), Vec::new(), Vec::new());
+    let mut shelf: Option<Result<Project, Diags>> = None;
     for s in stmts {
         let StmtKind::Node(n) = s.kind else {
             diags.push(Diag::error("E020", "units belong inside `machine { .. }`").at(&s.span));
@@ -52,16 +64,31 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         match n.head.text.as_str() {
             "use" => {
                 for (place, at) in n.package_paths(|a| diags.push(wrong(a, "the directory of a device, such as boards/joint"))) {
-                    use_device(project, &place, &at, &mut devices, &mut diags);
+                    // What is no device below the machine may be a package with solids.
+                    if !project.has_device(&place)
+                        && shelf.get_or_insert_with(|| project.packages()).as_ref().is_ok_and(|p| p.registry.get(&place).is_some())
+                    {
+                        packages.push((place, at));
+                    } else {
+                        use_device(project, &place, &at, &mut devices, &mut diags);
+                    }
                 }
             }
             "scenario" => scenarios.push(n),
+            "before" => beginnings.push(n),
+            "solid" | "gear" | "assembly" => own.push(n),
             "machine" if machine.is_some() => diags.push(Diag::error("E041", "a project has exactly one `machine`").at(&n.head.span)),
             "machine" => machine = Some(n),
-            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario"])),
+            _ => diags.push(unknown(&n.head, &file, &["use", "machine", "scenario", "before", "solid", "gear", "assembly"])),
         }
     }
+    let bodies = if packages.is_empty() && own.is_empty() {
+        None
+    } else {
+        bodies(shelf.unwrap_or_else(|| project.packages()), &file, &packages, own, &mut sources, &mut diags)
+    };
     let broken = devices.iter().any(|u: &Used| u.compiled.design.is_none());
+    let scenarios = with_beginnings(scenarios, beginnings, &mut diags);
     let machine = match machine {
         None => {
             diags.push(Diag::error("E022", format!("{file} has no `machine {{ .. }}` block")));
@@ -70,7 +97,9 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         // Whatever is said of units without a device would be a false alarm.
         Some(_) if broken || diags.has_errors() => None,
         Some(n) => {
-            let mut b = Builder { m: empty(project, &devices), types: types(&devices), diags: &mut diags };
+            let named = |b: &Bodies| b.solids.iter().map(|s| &s.name).chain(b.assemblies.iter().map(|a| &a.name)).cloned().collect();
+            let known = bodies.as_ref().map(named).unwrap_or_default();
+            let mut b = Builder { m: empty(project, &devices), types: types(&devices), bodies: known, diags: &mut diags };
             b.machine(&n);
             // Names that do not exist because of an earlier mistake are no mistakes.
             if !b.diags.has_errors() {
@@ -81,19 +110,48 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
             Some(b.m)
         }
     };
+    said_once(&mut diags);
     let machine = machine.filter(|_| !diags.has_errors());
-    CompiledMachine { machine, diags, sources, devices }
+    CompiledMachine { machine, diags, sources, devices, bodies }
+}
+
+fn bodies(
+    shelf: Result<Project, Diags>,
+    file: &str,
+    packages: &[(String, Span)],
+    own: Vec<Syntax>,
+    sources: &mut BTreeMap<String, String>,
+    diags: &mut Diags,
+) -> Option<Bodies> {
+    let project = match shelf {
+        Ok(p) => p,
+        Err(e) => {
+            diags.extend(e);
+            return None;
+        }
+    };
+    let mut e = crate::elab::Elab::new(&project);
+    e.bodies(file, packages, own);
+    let gears = e.gears();
+    let solids = e.solids(&gears);
+    let assemblies = e.assemblies(&solids);
+    diags.extend(std::mem::take(&mut e.diags));
+    sources.extend(std::mem::take(&mut e.sources));
+    Some(Bodies { solids, gears, assemblies, project })
 }
 
 fn use_device(project: &MachineProject, place: &str, at: &Span, devices: &mut Vec<Used>, diags: &mut Diags) {
     if devices.iter().any(|u| u.place == place) {
         return diags.push(Diag::error("E041", format!("`use {place}` stands here twice")).at(at));
     }
-    let dir = project.root.join(place);
-    if !stays_inside(place) || !dir.join(crate::MANIFEST_FILE).is_file() {
+    let Some(dir) = project.device_dir(place).filter(|dir| dir.join(crate::MANIFEST_FILE).is_file()) else {
         let e = Diag::error("E010", format!("there is no device in {place}")).at(at);
-        return diags.push(e.help(format!("a machine uses projects below its own directory: {place}/{}", crate::MANIFEST_FILE)));
-    }
+        let file = crate::MANIFEST_FILE;
+        return diags.push(e.help(match project.manifest.devices.get(place) {
+            Some(dir) => format!("`devices` in {file} says that it is in {dir}, and there is no {dir}/{file}"),
+            None => format!("a machine uses projects below its own directory: {place}/{file}. `devices` in its {file} names others"),
+        }));
+    };
     match Project::load(&dir) {
         Ok(p) => {
             let compiled = compile(&p);
@@ -157,12 +215,22 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
         buses: Vec::new(),
         scenarios: Vec::new(),
         limits: MachineLimits::default(),
+        body: None,
     }
+}
+
+/// One action as a scenario of a machine writes it, such as `press hub/sw for 80ms`, for a machine that runs already.
+pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
+    let one = crate::scenario::alone(text)?;
+    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), diags: &mut Diags::default() };
+    Ok(builder.step(0.0, &one)?.action)
 }
 
 struct Builder<'a> {
     m: Machine,
     types: Vec<String>,
+    /// Names of solids and assemblies.
+    bodies: Vec<String>,
     diags: &'a mut Diags,
 }
 
@@ -170,7 +238,7 @@ struct Builder<'a> {
 /// frames that have to be repeated and for those that wait for others to end.
 const FULL: f64 = 0.8;
 
-const WORDS: &[&str] = &["brief", "link", "joint", "cable", "stop", "bus", "limits"];
+const WORDS: &[&str] = &["brief", "body", "link", "joint", "cable", "stop", "bus", "limits"];
 
 const AXES: &Words<[f64; 3]> = &[("x", [1.0, 0.0, 0.0]), ("y", [0.0, 1.0, 0.0]), ("z", [0.0, 0.0, 1.0])];
 
@@ -263,7 +331,7 @@ impl Builder<'_> {
             self.diags.push(e);
         }
         let block = n.block.as_deref().unwrap_or(&[]);
-        once(block, &["brief", "limits"], self.diags);
+        once(block, &["brief", "body", "limits"], self.diags);
         // Things may be used before the line that brings them in.
         for word in ["link", "unit", "joint", "cable", "stop", "bus", "rest"] {
             for s in block {
@@ -279,6 +347,7 @@ impl Builder<'_> {
                     },
                     StmtKind::Node(n) if word == "rest" => match n.head.text.as_str() {
                         "brief" => self.brief(n),
+                        "body" => self.body(&mut Args::new(n)).map(|name| self.m.body = Some(name)),
                         "limits" => self.limits(n),
                         known if WORDS.contains(&known) => Ok(()),
                         _ => Err(unknown(&n.head, "a machine", WORDS)),
@@ -469,12 +538,21 @@ impl Builder<'_> {
     }
 
     /// link upper { box 40mm x 30mm x 200mm; material aluminium }
+    /// `body Base`
+    fn body(&self, a: &mut Args) -> Result<String, Diag> {
+        let names: Vec<&str> = self.bodies.iter().map(String::as_str).collect();
+        let i = place(&names, a.next("a solid or an assembly")?, "a body")?;
+        a.done()?;
+        Ok(self.bodies[i].clone())
+    }
+
     fn link(&mut self, n: &Syntax) -> Result<(), Diag> {
-        const KNOWN: &[&str] = &["box", "cylinder", "material", "mass", "centre", "inertia"];
+        const KNOWN: &[&str] = &["box", "cylinder", "material", "mass", "centre", "inertia", "body"];
         let mut a = Args::new(n);
         let name = self.named(&mut a, "a name for the link", self.links().into_iter().map(String::from).collect())?;
         finished(&a)?;
         let (mut forms, mut made_of, mut kg, mut centre, mut inertia) = (Vec::new(), None, None, None, None);
+        let mut body = None;
         let block = n.block.as_deref().unwrap_or(&[]);
         let mut found = Diags::default();
         once(block, &KNOWN[2..], &mut found);
@@ -500,6 +578,7 @@ impl Builder<'_> {
                             .help(format!("one of {}; or give the link its `mass`", known.collect::<Vec<_>>().join(", ")))
                     })?);
                 }
+                "body" => body = Some(self.body(&mut a)?),
                 "mass" => kg = Some(a.positive(Measure::Gram)? * 1e-3),
                 "centre" => centre = Some(point(&mut a)?),
                 "inertia" => {
@@ -527,7 +606,11 @@ impl Builder<'_> {
         }
         if forms.is_empty() && (kg.is_none() || inertia.is_none()) {
             let text = format!("nobody knows what `{name}` weighs and how hard it is to turn");
-            return Err(missing(at, text, "give it a `box` or `cylinder` with a `material`, or its `mass`, `centre` and `inertia`"));
+            let help = match &body {
+                Some(b) => format!("`nihilo solids` tells `mass`, `centre` and `inertia` of {b}, to be written here"),
+                None => "give it a `box` or `cylinder` with a `material`, or its `mass`, `centre` and `inertia`".into(),
+            };
+            return Err(missing(at, text, &help));
         }
         if !forms.is_empty() && made_of.is_none() && kg.is_none() {
             return Err(missing(at, format!("nobody knows what `{name}` is made of"), "say `material aluminium`, or give its `mass`"));
@@ -551,6 +634,7 @@ impl Builder<'_> {
             mass_kg: own.kg,
             centre_mm: centre.unwrap_or(own.centre_mm),
             inertia: inertia.unwrap_or(own.inertia),
+            body,
             origin: Some(at.clone()),
         });
         Ok(())
@@ -1007,7 +1091,7 @@ impl Builder<'_> {
     }
 
     fn scenario(&mut self, n: &Syntax, text: impl Fn(&Span) -> String) {
-        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect"];
+        const KNOWN: &[&str] = &["ambient", "pose", "at", "expect", "before"];
         let mut a = Args::new(n);
         let head = (|| {
             let name = self.named(&mut a, "a name", self.m.scenarios.iter().map(|s| s.name.clone()).collect())?;
@@ -1129,7 +1213,7 @@ impl Builder<'_> {
                 let celsius = a.quantity(Measure::Celsius)?;
                 MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
             }
-            "set" | "pulse" | "press" | "send" => {
+            "set" | "pulse" | "press" | "send" | "hang" => {
                 let arg = a.next("a part of a unit")?;
                 let e = wrong(arg, "a part of a unit");
                 return Err(e.help(format!("the unit comes first: `{} hub/..`", n.head.text)));
@@ -1257,7 +1341,7 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send"];
+const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "hang"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

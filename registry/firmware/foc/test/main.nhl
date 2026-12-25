@@ -27,8 +27,8 @@ device Foc {
     u.AGND -- GND
     u.EP -- GND
     u.VREF -- V3V3
-    u.CPL -- cfly: Cap(100nF, volts: 50V) -- u.CPH
-    u.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
+    u.CPL -- cfly: Cap(100nF, volts: 50V) { near u.CPH } -- u.CPH
+    u.VCP -- cvcp: Cap(1uF, volts: 25V) { near u.VCP } -- VBUS
     u.DVDD -- cdvdd: Cap(1uF) -- GND
     VBUS -- cvm: Cap(100nF, volts: 50V) -- GND
     V3V3 -- cref: Cap(100nF) -- GND

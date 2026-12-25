@@ -27,6 +27,13 @@
  *
  * Watchdog: its own oscillator runs at 100 to 150 kHz. It bites after the time asked for
  * at the earliest and after 1.5 times that at the latest; 6900 ms are the most it can.
+ *
+ * Deep sleep (hal_sleep.h): 9 uA (DS table 3-8). Its time comes from the
+ * same slow oscillator, which is measured against the fast one, the first time and after every minute of
+ * sleep: that takes a millisecond. Up to 0.1 % longer than asked for in steps of the counter, beside what the
+ * two oscillators are off. To wake up takes some 0.3 ms. After a pin has ended a sleep nobody knows
+ * how long it was: only pieces that are over count, the first of which is most of the sleep, so
+ * hal_millis() is behind by up to that. Pins of the same number exclude each other in hal_pin_wakes().
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -37,6 +44,7 @@
 
 #define HAL_HAS_SUPPLY
 #define HAL_HAS_PULSES
+#define HAL_HAS_SLEEP
 
 /* The port, 0 for A, 2 for C, 3 for D, times 16 plus the number of the pin. PD1 and PD7 are
  * the debug pin and the reset pin, and not for programs. */

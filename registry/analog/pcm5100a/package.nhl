@@ -1,0 +1,91 @@
+package "1.0.0"
+brief "Stereo converter from I2S to a line output, 2.1 V"
+use passive
+
+part Pcm5100a {
+    class other
+    brief "TI PCM5100A, 16 to 32 bits, stereo, 2.1 V rms around the ground, TSSOP-20"
+    // Datasheet SLAS859, here ZHCSA60C. With SCK at ground it makes its clocks from BCK. Then BCK is 32 or 64 times
+    // the rate, 64 at 16 kHz, and 8 kHz does not work (table 11).
+    // FMT low: I2S. FLT low: the filter with the longer delay. DEMP low, unless what is played was recorded with emphasis.
+    // XSMT low is silence, also for as long as the supply falls: 150 frames and 0.2 ms before (page 32).
+    // XSMT bears no more than DVDD + 0.3 V (page 30), whatever table 8.1 says of the others.
+    // CAPP to CAPM and VNEG to ground want 2.2 uF each; the pump makes -3.3 V with them. LineOut below has them all.
+    cell in { supply DVDD; vih 0.7; vil 0.3; absolute -0.3V..3.9V; leakage 10uA }
+    // Passive are the pins that go below the ground: the sheet gives no limits for them.
+    pin 1 CPVDD power-in operating 3.1V..3.46V absolute -0.3V..3.9V
+    pin 2 CAPP passive
+    pin 3 CPGND ground
+    pin 4 CAPM passive
+    pin 5 VNEG passive
+    pin 6 OUTL passive
+    pin 7 OUTR passive
+    pin 8 AVDD power-in operating 3.2V..3.46V absolute -0.3V..3.9V
+    pin 9 AGND ground
+    pin 10 DEMP input cell in required
+    pin 11 FLT input cell in required
+    pin 12 SCK input cell in required
+    pin 13 BCK input cell in
+    pin 14 DIN input cell in
+    pin 15 LRCK input cell in
+    pin 16 FMT input cell in required
+    pin 17 XSMT input cell in over-supply 0.3V required
+    pin 18 LDOO power-out
+    pin 19 DGND ground
+    pin 20 DVDD power-in operating 3.1V..3.46V absolute -0.3V..3.9V
+    port sound i2s { bck BCK; ws LRCK; play DIN; max 24.576MHz }
+    need decoupling CPVDD 100nF within 4mm
+    need decoupling AVDD 100nF within 4mm
+    need decoupling DVDD 100nF within 4mm
+    need decoupling LDOO 100nF within 4mm
+    model {
+        // How strong the outputs are is an estimate: with the 1 kohm that they have to bear they lose 1 %.
+        supply left OUTL AGND volts 0V ohms 10ohm
+        supply right OUTR AGND volts 0V ohms 10ohm
+        supply pump VNEG CPGND volts 0V ohms 10ohm
+        supply core LDOO DGND volts 0V ohms 1ohm
+    }
+    stimulus error 0 -6..6 bench -6..6 "of what comes out, %"
+    behavior "pcm5100a.c" { symbol pcm5100a; supply DVDD on 2.8V off 2.7V }
+    rating { theta-ja 91.2C/W; junction -40C..130C; ambient -25C..85C; esd-hbm 2kV }
+    source {
+        maker "TI"; mpn "PCM5100APWR"; lcsc "C131154"
+        cpl 0deg
+        price 1.8234USD; price 1.5513USD from 10; price 1.3799USD from 30
+        price 1.2051USD from 100; price 1.032USD from 500; price 0.9974USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/427cb50cd71d4fa092a8afe7bc909457.pdf"
+    }
+    // TI drawing 4211284-5/G
+    footprint "TSSOP-20-PW" {
+        dual 20 pitch 0.65mm span 5.6mm pad 1.6mm x 0.3mm
+        pin1 -3.05mm 3.6mm
+    }
+    body 4.4mm x 6.5mm x 1.2mm color "#202020"
+}
+
+module LineOut {
+    brief "I2S in, line outputs for left and right: PCM5100A with all that figure 33 of its datasheet has around it"
+    port v3v3 3.3V
+    port gnd ground
+    port sound i2s { bck dac.BCK; ws dac.LRCK; play dac.DIN }
+    // High: it plays. Low: silence.
+    port awake
+    port left
+    port right
+    net CORE 1.8V
+    net NEGATIVE
+    dac: Pcm5100a
+    dac.CPVDD -- dac.AVDD -- dac.DVDD -- v3v3
+    dac.CPGND -- dac.AGND -- dac.DGND -- gnd
+    dac.SCK -- dac.DEMP -- dac.FLT -- dac.FMT -- gnd
+    dac.XSMT -- awake
+    dac.CAPP -- fly: Cap(2.2uF) -- dac.CAPM
+    dac.VNEG -- NEGATIVE -- cneg: Cap(2.2uF) -- gnd
+    dac.LDOO -- CORE -- ccore: Cap(100nF) -- gnd
+    v3v3 -- c1: Cap(100nF) -- gnd
+    v3v3 -- c2: Cap(100nF) -- gnd
+    v3v3 -- c3: Cap(100nF) -- gnd
+    v3v3 -- bulk: Cap(10uF) -- gnd
+    dac.OUTL -- rl: Res(470) -- left -- cl: Cap(2.2nF) -- gnd
+    dac.OUTR -- rr: Res(470) -- right -- cr: Cap(2.2nF) -- gnd
+}

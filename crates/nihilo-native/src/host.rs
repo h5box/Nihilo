@@ -6,7 +6,9 @@
 
 use crate::cc::{Built, Cc, HOST_FLAGS, Key};
 use nihilo_ir::Diags;
-use std::path::PathBuf;
+use std::io;
+use std::path::{Path, PathBuf};
+use std::time::Duration;
 
 /// What a program is for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -184,7 +186,38 @@ trunc
 truncf
 ";
 
+/// So often something is tried that the system refuses for now, and so long later each time: 1.4 s in all.
+const TRIES: u32 = 8;
+const PAUSE: Duration = Duration::from_millis(50);
+
+/// What a scanner for viruses is looking at, Windows gives to nobody else: access is denied (5), or another
+/// process is using the file (32). That is over in a moment.
+fn is_taken(e: &io::Error) -> bool {
+    matches!(e.raw_os_error(), Some(5 | 32))
+}
+
+/// Why something still did not work, for whoever can do something about it.
+pub(crate) fn taken_help(e: &io::Error, at: &Path) -> Option<String> {
+    let dir = at.parent().unwrap_or(at).display();
+    (cfg!(windows) && is_taken(e)).then(|| {
+        format!(
+            "a scanner for viruses may hold what was just compiled: exclude {dir}, or let NIHILO_CACHE name a directory that is excluded"
+        )
+    })
+}
+
 impl Host {
+    /// Does it, and on Windows again if somebody has the file for a moment.
+    pub fn patiently<T>(self, mut act: impl FnMut() -> io::Result<T>) -> io::Result<T> {
+        for i in 1..TRIES {
+            match act() {
+                Err(e) if self == Host::Windows && is_taken(&e) => std::thread::sleep(PAUSE * i),
+                done => return done,
+            }
+        }
+        act()
+    }
+
     pub fn here() -> Host {
         match () {
             () if cfg!(windows) => Host::Windows,

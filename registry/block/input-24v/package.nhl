@@ -1,0 +1,81 @@
+package "1.0.0"
+brief "Input for 9 to 28 V and 1.6 A: fuse, reversed plug, surge, overvoltage, inrush, short circuit"
+use passive
+use capacitor/x7r-100v
+use fuse/0451
+use diode/tvs-both
+use power/tps26600
+
+// Texas Instruments SLVSDG2G (TPS26600), pages 6, 7, 14, 19, 33 and 38.
+module Input24 {
+    brief "The plug of a device: 9 to 28 V, 1.6 A for good. Between vin and gnd it bears 42 V for good either way round, a live plug on 0.5 to 4 m of cable, 500 V of surge behind 42 ohm; behind it a short for good. Below 7.3 V and above 33 V it is off. Up to 470 uF behind vout, as they are charged with 1.16 V/ms, and a load above 1 A only once good is high. good needs a pull-up of 100 kohm to vout and is low in a fault. amps gives 0.78 V per ampere. Not for motors that feed back: what they lift vout to stays there. One for each plug"
+    // 12 kV over this is the current: 6.8k for 1.76 A, which any piece gives 1.6 A of; 10k for 1.2 A, 22k for 0.55 A.
+    // The chip works down to 5.36k.
+    param limit resistance 6.8k
+    // How fast the output rises: 1.16 V/ms with 100 nF, half of that with twice as much. What charges the
+    // capacitors behind it is their capacitance times this: 0.54 A for 470 uF.
+    param slope capacitance 100nF
+    port vin 24V amps 1.8A
+    port gnd ground
+    // Whatever hangs here has a capacitor of 1 uF or more; the chip is measured with that.
+    port vout 24V amps 1.8A
+    // 0.78 V for each ampere and 20 mV more, for a converter.
+    port amps
+    // Open drain, low while the output is not there or more flows than may.
+    port good
+
+    // The chip opens long before it. It is for what fails in front of the chip, and breaks 300 A at 32 V.
+    fuse: Fuse0451
+    // Behind the fuse, before the chip: up to 60 V may stand here for a moment.
+    net fused 24V amps 1.8A
+    vin -- fuse -- fused
+    // They conduct from 44 V on, either way round, so that 42 V may stay. Two, for a surge of 500 V behind 42 ohm brings
+    // 10.5 A, and with one of them 62 V are passed.
+    fused -- tvs_1: TvsBoth40 -- gnd
+    fused -- tvs_2: TvsBoth40 -- gnd
+    fused -- cin: Cap100v(100nF) -- gnd
+    // Plugged into a cable that is live already, `cin` alone makes 78 V of 42 V with its inductance, more than the chip
+    // bears. The three resistors in a row take the ringing out: with 0.5 to 4 m of cable it stays below 51 V. They
+    // share the heat of that moment, 0.4 mJ each at 42 V. No current flows through them later.
+    net damp amps 0.3A
+    net damp_2 amps 0.3A
+    net damp_3 amps 0.3A
+    fused -- rdamp_1: PowerRes(0.56ohm) -- damp_2 -- rdamp_2: PowerRes(0.56ohm) -- damp_3 -- rdamp_3: PowerRes(0.56ohm) -- damp
+    damp -- cdamp_1: Cap100v(1uF) -- gnd
+    damp -- cdamp_2: Cap100v(1uF) -- gnd
+
+    chip: Tps26600
+    // The ground of what lies around the chip. It is not `gnd`: between the two the chip keeps a reversed supply away.
+    // It cools the chip, 0.6 W into a short: 3 A do not flow in it, but ask for an area of copper.
+    net quiet amps 3A
+    chip.IN -- fused
+    chip.OUT -- vout
+    chip.GND -- gnd
+    chip.RTN -- quiet
+    chip.POWERPAD -- quiet
+    // On from 7.3 V, off below 6.7 V.
+    fused -- r_on: Res(24k) -- chip.UVLO
+    chip.UVLO -- r_low: Res(4.7k) -- quiet
+    // Its own limit: off above 33 V, on again below 31 V.
+    chip.OVP -- quiet
+    // MODE stays open: a short circuit gets the limit for 4 ms and then nothing for 540 ms, so that nothing becomes hot.
+    chip.ILIM -- r_limit: Res(limit) -- quiet
+    chip.DVDT -- c_slope: Cap(slope) -- quiet
+    chip.IMON -- r_amps: Res(10k) -- quiet
+    chip.IMON -- amps
+    chip.FLT -- good
+
+    layout {
+        place tvs_1 near fuse within 10mm
+        place tvs_2 near tvs_1 within 6mm
+        place cin near chip.IN within 5mm
+        place rdamp_1 near chip.IN within 12mm
+        place cdamp_1 near rdamp_3 within 6mm
+        place cdamp_2 near rdamp_3 within 8mm
+        place r_limit near chip.ILIM within 6mm
+        place c_slope near chip.DVDT within 6mm
+        place r_amps near chip.IMON within 6mm
+        place r_on near chip.UVLO within 8mm
+        place r_low near chip.UVLO within 8mm
+    }
+}

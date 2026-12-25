@@ -6,6 +6,7 @@
 //! reached first when the disc turns. So the play is part of the strength.
 
 use nihilo_ir::gear::Cycloid;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::Material;
 use std::f64::consts::{PI, TAU};
 
@@ -97,7 +98,7 @@ fn contacts(g: &Cycloid, crank: f64, way: f64, play_mm: f64) -> [Vec<Contact>; 2
         let push = [-d[1], d[0]];
         // The disc turns back by one lobe in a turn while its middle goes round with the crank. The rollers stand.
         let back = -1.0 / f64::from(g.lobes);
-        let moves = [-back * on[1] - g.offset_mm * seen.sin(), back * on[0] + g.offset_mm * seen.cos()];
+        let moves = [-back * on[1] - g.offset_mm * seen.sin_(), back * on[0] + g.offset_mm * seen.cos_()];
         Contact {
             lever_mm: way * (on[1] * push[0] - on[0] * push[1]),
             open_mm: play_mm,
@@ -111,9 +112,9 @@ fn contacts(g: &Cycloid, crank: f64, way: f64, play_mm: f64) -> [Vec<Contact>; 2
     let pin = |i: u32| {
         let at = TAU * f64::from(i) / f64::from(g.outputs);
         Contact {
-            lever_mm: way * g.output_ring_mm / 2.0 * (at - seen).sin(),
+            lever_mm: way * g.output_ring_mm / 2.0 * (at - seen).sin_(),
             open_mm: play_mm,
-            direction: [-seen.cos(), -seen.sin()],
+            direction: [-seen.cos_(), -seen.sin_()],
             curvature: 2.0 / g.output_mm - 2.0 / g.window_mm(),
             slip_mm: g.offset_mm,
         }
@@ -197,10 +198,10 @@ pub fn load(g: &Cycloid, disc: &Material, torque_nm: f64) -> Load {
                         worst.pressure_mpa = worst.pressure_mpa.max(pressure);
                     }
                 }
-                let bearing = sum[0].hypot(sum[1]);
+                let bearing = sum[0].hypot_(sum[1]);
                 worst.bearing_n = worst.bearing_n.max(bearing);
                 pushed[disc] += bearing;
-                cubed[disc] += bearing.powi(3);
+                cubed[disc] += bearing.powi_(3);
             }
         }
     }
@@ -214,10 +215,10 @@ pub fn load(g: &Cycloid, disc: &Material, torque_nm: f64) -> Load {
         worst.efficiency = Some(useful / (useful + friction * mean(rubbed) + balls + 1000.0 * g.drag_nm));
     }
     if let Some(rated) = g.bearing_n {
-        let equal = mean(cubed[0].max(cubed[1])).cbrt();
-        worst.turns = Some(1e6 * (rated / equal).powi(3) / rolls / f64::from(g.lobes));
+        let equal = mean(cubed[0].max(cubed[1])).cbrt_();
+        worst.turns = Some(1e6 * (rated / equal).powi_(3) / rolls / f64::from(g.lobes));
     }
-    worst.safety = (YIELD * disc.strength_mpa / worst.pressure_mpa).powi(2);
+    worst.safety = (YIELD * disc.strength_mpa / worst.pressure_mpa).powi_(2);
     worst
 }
 
@@ -291,7 +292,7 @@ mod tests {
             for i in 0..16 {
                 let t = crank / 15.0 + TAU * f64::from(i) / 16.0;
                 let (on, d) = (g.flank(t), g.slope(t));
-                let moves = [on[1] / 15.0 - 1.5 * seen.sin(), -on[0] / 15.0 + 1.5 * seen.cos()];
+                let moves = [on[1] / 15.0 - 1.5 * seen.sin_(), -on[0] / 15.0 + 1.5 * seen.cos_()];
                 assert!((moves[0] * d[1] - moves[1] * d[0]).abs() < 1e-9, "{i}: {moves:?} {d:?}");
             }
         }
@@ -314,9 +315,9 @@ mod tests {
         let (mut work, mut torque) = (0.0, 0.0);
         for i in 0..steps {
             let b = PI * (f64::from(i) + 0.5) / f64::from(steps);
-            let s = (1.0 + k * k - 2.0 * k * b.cos()).sqrt();
+            let s = (1.0 + k * k - 2.0 * k * b.cos_()).sqrt();
             // Lever of the force about the middle of the disc; the force grows with it.
-            let lever = 1.5 * z * b.sin() / s;
+            let lever = 1.5 * z * b.sin_() / s;
             // From the pole to the middle of the roller; its flank is 3 mm nearer.
             let pole = r * s;
             work += lever * (pole - 3.0).abs() / z;
@@ -346,7 +347,7 @@ mod tests {
         let (a, b) = (one.turns.unwrap(), two.turns.unwrap());
         assert!((a / b / 8.0 - 1.0).abs() < 1e-3, "{a} {b}");
         // At the hardest force all the time it would be the formula itself.
-        let least = 1e6 * (4300.0 / two.bearing_n).powi(3) / 16.0;
+        let least = 1e6 * (4300.0 / two.bearing_n).powi_(3) / 16.0;
         assert!(b >= least && b < 2.0 * least, "{b} {least}");
     }
 

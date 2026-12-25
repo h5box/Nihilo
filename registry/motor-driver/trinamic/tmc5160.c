@@ -56,7 +56,15 @@ typedef struct chip {
     int32_t counted; /* the position up to which the sine has gone along */
     uint8_t gstat, ifcnt;
     bool nao, enabled, deviates;
+    ignored ignored;
 } chip;
+
+static unsigned rests(nh_part *p, const chip *s) {
+    return nh_level(p, PIN_DRV_ENN)                 ? DISABLED
+           : !bits(s->e.chopconf, 0, 4)             ? NO_TOFF
+           : s->e.c[0].shorted || s->e.c[1].shorted ? SHORTED
+                                                    : WORKS;
+}
 
 typedef struct half {
     int up_high, down_high, up_low, down_low, keep;
@@ -494,6 +502,8 @@ static void go_on(nh_part *p, chip *s) {
     if (s->e.c[0].shorted || s->e.c[1].shorted)
         s->gstat |= DRIVER_ERROR;
     show(p, s);
+    next = earlier(next, steps_outside(p) ? ignored_steps(p, &s->ignored, WHY)
+                                          : ignored_ask(p, &s->ignored, s->r.v != 0, rests(p, s), WHY));
     nh_wake_at(p, next > now ? next : now + 1);
 }
 
@@ -547,8 +557,10 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     bool halted = s->e.gconf >> 15 & 1 && nh_level(p, PIN_ENCA_DCIN_CFG5);
     if (outside && on_spi(p) && pin == PIN_ENCB_DCEN_CFG4 && high)
         nh_fault(p, "DCEN is high, which asks for DcStep: this model does not have it");
-    if (outside && pin == PIN_REFL_STEP && (high || s->e.chopconf >> 29 & 1) && !halted)
+    if (outside && pin == PIN_REFL_STEP && (high || s->e.chopconf >> 29 & 1) && !halted) {
+        ignored_step(p, &s->ignored, rests(p, s));
         step(p, &s->e, nh_level(p, PIN_REFR_DIR) == !!(s->e.gconf & SHAFT));
+    }
     go_on(p, s);
 }
 

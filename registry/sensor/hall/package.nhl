@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Hall sensors: one whose voltage follows the field, and a switch that lives on microamperes"
+brief "Hall sensors: one whose voltage follows the field, a switch that lives on microamperes, and one with its magnet"
 
 // Positive fields run from the board through the chip to its marked side: a south pole above it.
 
@@ -61,6 +61,52 @@ part Drv5032fa {
         price 0.1727USD from 5; price 0.1346USD from 50; price 0.1183USD from 150
         price 0.098USD from 500; price 0.0889USD from 3000; price 0.0835USD from 6000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b047002428ba8c7e48cff6d07986fab.pdf"
+    }
+    // TI's land DBZ0003A.
+    footprint "SOT-23" {
+        pad 1 rect 1.3mm x 0.6mm at -1.05mm 0.95mm
+        pad 2 rect 1.3mm x 0.6mm at -1.05mm -0.95mm
+        pad 3 rect 1.3mm x 0.6mm at 1.05mm 0mm
+        pin1 -1.9mm 1.6mm
+    }
+    body 1.3mm x 2.92mm x 1.12mm color "#202020"
+}
+
+// After TI's datasheet ZHCSGW2F, February 2022, and the maker's sheet of the magnet, S-10-03-N, read on 2026-12-24. The
+// field is that of the whole disc; its axis stands upright on the board, as that of the chip does. Iron nearby changes
+// it, which is left out: a sheet of steel below the magnet can take or add a good part. The magnet loses some 0.1 % for each
+// degree, left out as well.
+part DoorSwitch {
+    class sensor
+    brief "TI DRV5032AJ with a disc magnet of 10 mm x 3 mm for a door or a lid, open drain, 1.6 uA, SOT-23"
+    param across length 10mm
+    param height length 3mm
+    // Tesla: 1.29 to 1.32 for N42.
+    param remanence number 1.305
+
+    pin 1 VCC power-in operating 1.65V..5.5V absolute -0.3V..5.5V
+    // Low near the magnet. 0.1 V at 1 mA.
+    pin 2 OUT open-drain supply VCC drive 100ohm max 5mA over-supply 0.3V operating 0V..5.5V
+    pin 3 GND ground
+    need decoupling VCC 100nF within 5mm
+
+    stimulus beside 100mm 0mm..500mm bench 60mm..500mm "from the middle of the magnet to the chip, along the board"
+    stimulus above 0mm -500mm..500mm bench -100mm..100mm "from the middle of the magnet to the chip, along its axis"
+    stimulus field 0 -500..500 bench -1..1 "of something else, in mT"
+    // What one piece differs from another in: it operates from 4 mT to 9.5 mT, usually at 7 mT.
+    stimulus threshold 0 -1..1 bench -1..1 "-1: the lowest thresholds of the datasheet, 1: the highest"
+    behavior "door.c" { symbol door_switch; supply VCC on 1.6V off 1.5V }
+    rating { theta-ja 356C/W; junction ..105C; ambient -40C..85C; esd-hbm 6kV }
+    source {
+        maker "TI"; mpn "DRV5032AJDBZR"; lcsc "C266120"
+        cpl 180deg
+        price 0.3963USD; price 0.3089USD from 50; price 0.2714USD from 150; price 0.2247USD from 500
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3b047002428ba8c7e48cff6d07986fab.pdf"
+    }
+    // 0.50 EUR at 10 pieces, less the German VAT of 19 %, at 1.17 USD for a euro.
+    accessory 1 "disc magnet NdFeB N42, 10 mm across, 3 mm high, magnetised through its height" {
+        maker "supermagnete"; mpn "S-10-03-N"; price 0.49USD; as-of "2026-12-24"
+        datasheet "https://www.supermagnete.de/eng/data_sheet_S-10-03-N.pdf"
     }
     // TI's land DBZ0003A.
     footprint "SOT-23" {

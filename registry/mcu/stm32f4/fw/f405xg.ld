@@ -1,8 +1,8 @@
-/* STM32F405xG: 1 MiB of flash; SRAM1 and SRAM2, 128 KiB in one piece (RM0090 2.3.1). The 64 KiB of CCM
+/* STM32F405xG: 1 MiB of flash, of which hal_store.h has the last two sectors, 256 KiB; SRAM1 and SRAM2, 128 KiB in one piece (RM0090 2.3.1). The 64 KiB of CCM
  * RAM behind them hold no code and DMA does not reach them; variables go there that say so:
  * __attribute__((section(".ccm"))). They start with any value. */
 MEMORY {
-    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 1024K
+    FLASH (rx)  : ORIGIN = 0x08000000, LENGTH = 768K
     RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 128K
     CCM   (rw)  : ORIGIN = 0x10000000, LENGTH = 64K
 }

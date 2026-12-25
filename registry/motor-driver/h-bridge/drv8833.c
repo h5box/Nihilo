@@ -18,8 +18,8 @@ static double share_b(nh_part *p) {
 }
 static const kind KIND[2] = {
     {
-        .legs = {{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_AOUT1, PIN_VM, PIN_AISEN, 0.2, 0.16},
-                 {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_AOUT2, PIN_VM, PIN_AISEN, 0.2, 0.16}},
+        .legs = {{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_AOUT1, PIN_VM, PIN_AISEN},
+                 {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_AOUT2, PIN_VM, PIN_AISEN}},
         .delay = 1100 * NH_NS,
         .dead = 450 * NH_NS,
         .blank = 3750 * NH_NS,
@@ -30,8 +30,8 @@ static const kind KIND[2] = {
         .share = share_a,
     },
     {
-        .legs = {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BOUT1, PIN_VM, PIN_BISEN, 0.2, 0.16},
-                 {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BOUT2, PIN_VM, PIN_BISEN, 0.2, 0.16}},
+        .legs = {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BOUT1, PIN_VM, PIN_BISEN},
+                 {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BOUT2, PIN_VM, PIN_BISEN}},
         .delay = 1100 * NH_NS,
         .dead = 450 * NH_NS,
         .blank = 3750 * NH_NS,

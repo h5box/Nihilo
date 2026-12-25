@@ -15,11 +15,7 @@ static const struct {
 };
 
 uint32_t timer_on(uint8_t timer) {
-    uint32_t enable = timers[timer].fast_bus ? RCC_APB2ENR : RCC_APB1ENR;
-    uint32_t old = io_irq_off();
-    io_set(enable, BIT(timers[timer].bit));
-    io_get(enable); /* RM 7.2.12: some cycles until it answers */
-    io_irq_restore(old);
+    clocks_on(timers[timer].fast_bus ? RCC_APB2ENR : RCC_APB1ENR, BIT(timers[timer].bit));
     return timers[timer].base;
 }
 
@@ -32,7 +28,23 @@ uint32_t timer_fresh(uint8_t timer) {
     return timer_on(timer);
 }
 
-#define PWM1_PRELOADED 0x68u
+/* RM 7.2: a timer runs twice as fast as its bus. */
+uint32_t timer_hertz(uint8_t timer) {
+    return 2 * (timers[timer].fast_bus ? APB2_HERTZ : APB1_HERTZ);
+}
+
+void timer_drives(uint8_t timer) {
+    if (timers[timer].breaks)
+        io_set(TIM_BDTR(timers[timer].base), TIM_MOE);
+}
+
+/* The timer has a new period: outputs of its that were set before keep their share of it. */
+static void keep_duties(uint32_t tim, uint64_t old, uint64_t period) {
+    uint32_t on = io_get(TIM_CCER(tim));
+    for (uint32_t i = 0; i < 4 && old != period; i++)
+        if (on >> 4 * i & 5) /* CCxE and CCxNE */
+            io_put(TIM_CCR(tim, i + 1), (uint32_t)((io_get(TIM_CCR(tim, i + 1)) * period + old / 2) / old));
+}
 
 void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     uint32_t tim = timer_on(out.timer), n = out.channel;
@@ -43,16 +55,16 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
      * this driver count upwards only and repeat nothing, so one that is left out is made up for by the next. */
     io_set(TIM_CR1(tim), TIM_ARPE | TIM_UDIS | TIM_URS);
     uint32_t steps = 0; /* high */
-    if (hertz && permille) {
-        /* RM 7.2: a timer runs twice as fast as its bus. */
-        uint32_t clock = 2 * (timers[out.timer].fast_bus ? APB2_HERTZ : APB1_HERTZ);
+    if (hertz) {        /* also without a pulse: from reset on, the period of a timer of 32 bits lasts 51 s */
+        uint32_t clock = timer_hertz(out.timer);
         uint32_t cycles = (clock + hertz / 2) / hertz, divider = cycles / 65536;
         uint32_t period = (cycles + divider / 2) / (divider + 1);
         steps = permille >= 1000 ? period : (uint32_t)(((uint64_t)period * permille + 500) / 1000);
+        keep_duties(tim, (uint64_t)io_get(TIM_ARR(tim)) + 1, period);
         io_put(TIM_PSC(tim), divider);
         io_put(TIM_ARR(tim), period - 1);
     }
-    io_change(TIM_CCMR(tim, n), 0xffu << shift, PWM1_PRELOADED << shift);
+    io_change(TIM_CCMR(tim, n), 0xffu << shift, TIM_PWM1_PRELOADED << shift);
     if (!(io_get(TIM_CCER(tim)) & enable)) { /* low at first, as nothing has been compared with yet */
         io_set(TIM_CCER(tim), enable);
         pin_signal(out.out, PUSH_PULL, NO_PULL);
@@ -60,9 +72,9 @@ void hal_pwm_set(hal_pwm out, uint32_t hertz, uint32_t permille) {
     if (!runs) { /* A first period without a pulse; then the first one is whole. */
         io_clear(TIM_CR1(tim), TIM_UDIS);
         io_put(TIM_EGR(tim), TIM_UG);
-        if (timers[out.timer].breaks)
-            io_set(TIM_BDTR(tim), TIM_MOE);
+        timer_drives(out.timer);
     }
     io_put(TIM_CCR(tim, n), steps);
-    io_change(TIM_CR1(tim), TIM_UDIS, TIM_CEN);
+    /* Without a period it stands still, or the first one that it gets would wait for the end of that. */
+    io_change(TIM_CR1(tim), TIM_UDIS, hertz || runs ? TIM_CEN : 0);
 }

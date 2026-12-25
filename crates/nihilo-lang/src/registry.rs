@@ -81,6 +81,13 @@ impl Registry {
             .filter(|f| f.file_name().is_some_and(|n| n == "package.nhl"))
             .filter_map(|f| f.parent().map(Path::to_path_buf))
             .collect();
+        // Every file belongs to the nearest package above it, as in the standard registry.
+        let mut own: BTreeMap<&Path, Vec<&PathBuf>> = roots.iter().map(|r| (r.as_path(), Vec::new())).collect();
+        for f in &files {
+            if let Some(root) = f.ancestors().skip(1).find(|a| own.contains_key(a)) {
+                own.entry(root).or_default().push(f);
+            }
+        }
         for root in &roots {
             let Some(path) = relative(root, dir) else {
                 self.problems.push(unread(root, &NOT_TEXT));
@@ -95,9 +102,7 @@ impl Registry {
                 continue;
             }
             let mut pkg = Package { path: path.clone(), files: BTreeMap::new() };
-            // The nearest package above a file, as in the standard registry.
-            let own = |f: &&PathBuf| f.ancestors().skip(1).find(|a| roots.iter().any(|r| r == a)) == Some(root.as_path());
-            for f in files.iter().filter(own) {
+            for &f in &own[root.as_path()] {
                 match (relative(f, root), read_file(f)) {
                     (Some(rel), Ok(data)) => _ = pkg.files.insert(rel, Cow::Owned(data)),
                     (None, _) => self.problems.push(unread(f, &NOT_TEXT)),

@@ -20,6 +20,7 @@ part Ap63205 {
     pin 5 SW power-out supply VIN over-supply 0.3V absolute -1V..35V required
     pin 6 BST analog absolute -0.3V..41V required
     need decoupling VIN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
     model {
         bridge stage VIN HALF GND hertz 1.1MHz ron_high 120mohm ron_low 63mohm vf 0.75V on 0
         // Part of both switches: what flows through it is the current of the coil.

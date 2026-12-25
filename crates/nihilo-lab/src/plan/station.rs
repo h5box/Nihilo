@@ -10,6 +10,12 @@ pub const STEADY: f64 = 0.01;
 pub const SETTLED: f64 = 0.05;
 /// Seconds after which a reading counts that never came to rest.
 pub const PATIENCE: f64 = 5.0;
+/// Seconds after the contact is made at which a reading that climbs may be asked for, if it
+/// has come this near to where it ends by then.
+pub const WAITS: [f64; 3] = [1.0, 2.0, 5.0];
+pub const NEAR: f64 = 0.8;
+/// Three looks so many seconds apart tell where a reading ends.
+pub const CLIMB: f64 = 20.0;
 /// Above this the source voltage and the voltage at the board differ by less
 /// than 40 uV, and a meter shows "open".
 pub const OPEN: f64 = 5e6;
@@ -22,6 +28,13 @@ pub const LEAKY: f64 = 1e6;
 
 /// Resistance of leads and contacts of the supply.
 pub const SUPPLY_OHMS: f64 = 0.1;
+/// From the power, or the end of the writing, until the station has found and opened the serial port that a
+/// board has over USB, s. An estimate: the system takes some tenths of a second, the script looks
+/// every twentieth.
+pub const OPENS: f64 = 1.0;
+/// The same of a quick and of a slow computer, estimates as well.
+pub const OPENS_FROM: f64 = 0.2;
+pub const OPENS_BY: f64 = 3.0;
 /// Driver of a serial adapter that holds its line low, ohms.
 pub const ADAPTER_OHMS: f64 = 50.0;
 /// Seconds in which the supply must reach its voltage. With the current limited,

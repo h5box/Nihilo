@@ -12,16 +12,20 @@ use passive
 part Lm74502 {
     class other
     brief "LM74502DDFR, 4 to 60 V, gate 60 uA, SOT-23-8"
+    param pumps text "VCAP GATE: VS"
+    param pumps-by voltage 15V
     pin 1 EN_UVLO input vih 1.24V vil 1.14V absolute -65V..65V required
     pin 2 GND ground
     pin 3 NC no-connect
     // Up to 15 V above VS, wherever that is.
     pin 4 VCAP analog absolute -65V..80V
     pin 5 VS power-in operating 4V..60V absolute -65V..65V
-    pin 6 GATE output supply VS absolute -65V..80V
+    // Its low is the voltage of SRC, not ground.
+    pin 6 GATE analog absolute -65V..80V
     pin 7 OV input vih 1.25V vil 1.143V absolute -65V..65V required
     pin 8 SRC analog absolute -70V..65V required
     need decoupling VS 100nF within 6mm
+    need decoupling VCAP to VS 100nF within 5mm
     model {
         supply pump top VS volts 12.5V ohms 100ohm
         load charge top VCAP amps 0A volts_min 0.5V

@@ -203,7 +203,29 @@ static void sleep(void) {
     CHECK(hal_usb_get(port) == 'z');
 }
 
+/* USB 2.0, 7.1.7.5: a computer leaves 10 ms after a reset before it asks. By then the frames have to have trimmed an
+ * oscillator that is as far off as it may be, for what the device says has to be exact to 0.25 % from the start. */
+static void first_answer(void) {
+    static const double errors[] = {-0.029, 0, 0.021};
+    for (int i = 0; i < 3; i++) {
+        program_start();
+        bench_stimulus(b, STIM_CLOCK_ERROR, errors[i]);
+        bus(false, false);
+        hal_usb_init(port);
+        program_runs(12 * NH_MS);
+        bus(true, false);
+        for (uint32_t n = 0; n < 10; n++) {
+            frame(n);
+            program_runs(NH_MS);
+        }
+        address = 0;
+        CHECK(control(0x80, 6, 0x100, 0, 18, NULL) == 18);
+        rig_end();
+    }
+}
+
 int main(void) {
+    RUN(first_answer);
     RUN(descriptors);
     RUN(requests);
     RUN(line_coding);

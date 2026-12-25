@@ -1,0 +1,20 @@
+package "1.0.0"
+brief "Another LoRa radio somewhere outside, with a person who types and reads"
+use model/lora
+
+// A line that is typed goes out as one frame, without its end; one that is heard is a line.
+part LoraNode {
+    class harness
+    brief "LoRa radio at a distance: `send` and `expect` are the frames it sends and hears"
+    param frequency number 868100000    // Hz
+    param spreading number 7            // 5 to 12
+    param bandwidth number 125000       // Hz
+    param coding number 1               // 1 to 4 for 4/5 to 4/8
+    param preamble number 8             // symbols
+    param public number 0               // 1: the sync word of LoRaWAN, 0x3444; 0: 0x1424
+    param power number 14               // dBm
+    stimulus connected 1 0..1 "it has power"
+    // 100 dB are 2.7 km of free space at 868 MHz; a wall takes 5 to 20.
+    stimulus loss 100 40..170 passing "from its antenna to that of the device, dB"
+    behavior "node.c" { symbol lora_node }
+}

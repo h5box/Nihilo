@@ -703,6 +703,12 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return at(&c->ambient, t);
 }
 
+/* No battery is in it. */
+double nh_circuit_charge(const nh_circuit *c, nh_time t, int param) {
+    (void)c, (void)t, (void)param;
+    return 0;
+}
+
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
     return at(shown_of(c) + param, t);
 }
@@ -846,6 +852,12 @@ void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls
 void nh_circuit_trace(nh_circuit *c, nh_time t, int net, bool on) {
     (void)t;
     traced_of(c)[net] = on;
+}
+
+/* Its nets stay where they are put. */
+void nh_circuit_rest(const nh_circuit *c, nh_time t, int net, void (*point)(void *to, nh_time t, double volts),
+                     void *to) {
+    point(to, t, nh_circuit_volts(c, t, net));
 }
 
 /* All of it costs next to nothing. */

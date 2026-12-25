@@ -1,0 +1,26 @@
+package "1.0.0"
+brief "Half a metre of cable with four wires between two plugs"
+
+part Lead {
+    class harness
+    brief "Four wires, 0.5 m"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 A3 passive
+    pin 4 A4 passive
+    pin 5 B1 passive
+    pin 6 B2 passive
+    pin 7 B3 passive
+    pin 8 B4 passive
+    stimulus plugged 1 0..1 "whether it is in"
+    // 24 AWG with its return: 0.5 uH, 42 mohm and 25 pF from wire to wire. The last wire is the return.
+    model {
+        inductor feed A1 one henries 0.5uH dcr 42mohm
+        switch s1 one B1 ron 20mohm roff 1Gohm closed plugged
+        switch s2 A2 B2 ron 60mohm roff 1Gohm closed plugged
+        switch s3 A3 B3 ron 60mohm roff 1Gohm closed plugged
+        switch s4 A4 B4 ron 60mohm roff 1Gohm closed plugged
+        capacitor data A2 A4 farads 25pF
+        capacitor clock A3 A4 farads 25pF
+    }
+}

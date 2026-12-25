@@ -19,7 +19,7 @@ part Tlv70233 {
     model {
         ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.867ohm limit 500mA iq 35uA en_volts 0.65V out_ohms 3.3mohm line 0.0006 soft_start 100us
     }
-    rating { amps 300mA; watts 0.4W; theta-ja 249.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 300mA; watts 0.4W; theta-ja 249.2C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TLV70233DBVR"; lcsc "C26833"
         cpl 180deg
@@ -53,7 +53,7 @@ part Tlv70033 {
     model {
         ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.85ohm limit 540mA iq 31uA en_volts 0.65V out_ohms 5mohm line 0.0005 soft_start 100us
     }
-    rating { amps 200mA; watts 0.42W; theta-ja 235.9C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 200mA; watts 0.42W; theta-ja 235.9C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TLV70033DDCR"; lcsc "C11337"
         cpl 180deg

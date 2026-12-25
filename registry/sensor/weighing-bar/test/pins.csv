@@ -1,0 +1,6 @@
+# The wires of the data sheet: Exc(+) red, Sig(+) green, Exc(-) black, Sig(-) white. The numbers are ours.
+pad,name,kind
+1,RED,passive
+2,GREEN,passive
+3,BLACK,passive
+4,WHITE,passive

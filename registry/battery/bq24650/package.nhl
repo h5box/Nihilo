@@ -1,0 +1,95 @@
+package "1.0.0"
+brief "Controller that charges a battery of 2.1 to 26 V from a solar panel and holds the panel at its best voltage"
+use passive
+
+// Texas Instruments SLUSA75, July 2010, revised January 2020, pages 4 to 27 and 37 to 39. Typical values. It switches two
+// transistors on the board, so every pulse is computed, in `fast` as well. After power it waits for 1.5 s and then looks
+// for 1 s whether there is a battery, before it charges.
+// Not in the document and an estimate: how strongly it answers to a current or a voltage that is wrong, the 20 uA that
+// the driver of the high side takes, and the shortest pulse, 50 ns. Precharge goes over to the full current at 1.55 V
+// and comes back at 1.45 V; section 7.5 can also be read as 1.65 and 1.55 V.
+// Left out: the turn-off when the chip is too hot, the current out of TERM_EN, and the current that the chip takes for
+// the gates beyond what the transistors of the board ask for. It gives up after 30 minutes of precharge, which no
+// scenario is long enough to show.
+part Bq24650 {
+    class other
+    brief "BQ24650RVAR, 600 kHz, up to 10 A with two transistors, VQFN-16"
+    // 10 ohm from the input, against noise.
+    pin 1 VCC power-in operating 5V..28V absolute -0.3V..33V
+    // 1.2 V: the voltage below which the input does not sink. Below 75 mV: off.
+    pin 2 MPPSET analog absolute -0.3V..7V required
+    // Low: it charges. Both open: a fault, no battery, or asleep.
+    pin 3 STAT1 open-drain vih 1.6V vil 0.4V drive 100ohm absolute -0.3V..33V
+    // Between 47.5 and 73.5 % of VREF it charges.
+    pin 4 TS analog absolute -0.3V..7V required
+    // Low: full.
+    pin 5 STAT2 open-drain vih 1.6V vil 0.4V drive 100ohm absolute -0.3V..33V
+    pin 6 VREF power-out max 35mA absolute -0.3V..3.6V
+    // High: it ends at a tenth of the current.
+    pin 7 TERM_EN input vih 1.6V vil 0.4V absolute -0.3V..7V required
+    // 2.1 V.
+    pin 8 VFB analog absolute -0.3V..16V required
+    // 40 mV between the two at the full current.
+    pin 9 SRN analog absolute -0.3V..33V required
+    pin 10 SRP analog absolute -0.3V..33V required
+    pin 11 EP GND ground
+    pin 12 REGN power-out max 40mA absolute -0.3V..7V
+    pin 13 LODRV passive absolute -0.3V..7V required
+    pin 14 PH passive absolute -2V..36V required
+    pin 15 HIDRV passive absolute -0.3V..39V required
+    // 100 nF to PH and a diode from REGN.
+    pin 16 BTST passive absolute -0.3V..39V required
+    need decoupling VCC 1uF within 3mm
+    need decoupling VREF 1uF within 3mm
+    need decoupling REGN 1uF within 3mm
+    need decoupling BTST to PH 100nF within 3mm
+    model {
+        switch h_up BTST HIDRV ron 3.3ohm roff 1e8ohm
+        switch h_down HIDRV PH ron 1ohm roff 1e8ohm closed 1
+        switch l_up REGN LODRV ron 4.1ohm roff 1e8ohm
+        switch l_down LODRV GND ron 1ohm roff 1e8ohm closed 1
+        load floats BTST PH amps 20uA volts_min 1V
+        supply run_ref ENABLE_REF GND volts 0V ohms 1kohm
+        supply run_drive ENABLE_DRIVE GND volts 0V ohms 1kohm
+        ldo reference VCC VREF GND ENABLE_REF volts 3.3V dropout_ohms 20ohm limit 35mA iq 0A en_volts 1V
+        ldo drive VCC REGN GND ENABLE_DRIVE volts 6V dropout_ohms 20ohm limit 40mA iq 0A en_volts 1V
+        load self VCC GND amps 0A volts_min 1V
+        load probe SRN GND amps 0A volts_min 0.3V
+        load bleed SRP GND amps 0A volts_min 0.3V
+    }
+    behavior "bq24650.c" { symbol bq24650; supply VCC on 3.85V off 3.5V }
+    rating { theta-ja 43.8C/W; theta-jb 16C/W; junction -40C..155C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ24650RVAR"; lcsc "C53712"
+        cpl 90deg
+        price 3.0128USD; price 2.6736USD from 10; price 2.4618USD from 30
+        price 2.2021USD from 100; price 2.1028USD from 500; price 2.0615USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq24650.pdf"
+    }
+    // The maker's land pattern, 4211274.
+    footprint "VQFN-16-3.5x3.5" {
+        pad 1 rect 0.8mm x 0.28mm at -1.75mm 0.75mm
+        pad 2 rect 0.8mm x 0.28mm at -1.75mm 0.25mm
+        pad 3 rect 0.8mm x 0.28mm at -1.75mm -0.25mm
+        pad 4 rect 0.8mm x 0.28mm at -1.75mm -0.75mm
+        pad 5 rect 0.28mm x 0.8mm at -0.75mm -1.75mm
+        pad 6 rect 0.28mm x 0.8mm at -0.25mm -1.75mm
+        pad 7 rect 0.28mm x 0.8mm at 0.25mm -1.75mm
+        pad 8 rect 0.28mm x 0.8mm at 0.75mm -1.75mm
+        pad 9 rect 0.8mm x 0.28mm at 1.75mm -0.75mm
+        pad 10 rect 0.8mm x 0.28mm at 1.75mm -0.25mm
+        pad 11 rect 0.8mm x 0.28mm at 1.75mm 0.25mm
+        pad 12 rect 0.8mm x 0.28mm at 1.75mm 0.75mm
+        pad 13 rect 0.28mm x 0.8mm at 0.75mm 1.75mm
+        pad 14 rect 0.28mm x 0.8mm at 0.25mm 1.75mm
+        pad 15 rect 0.28mm x 0.8mm at -0.25mm 1.75mm
+        pad 16 rect 0.28mm x 0.8mm at -0.75mm 1.75mm
+        pad EP rect 2.14mm x 2.14mm at 0mm 0mm no-paste
+        pad EP rect 0.85mm x 0.85mm at -0.575mm 0.575mm
+        pad EP rect 0.85mm x 0.85mm at -0.575mm -0.575mm
+        pad EP rect 0.85mm x 0.85mm at 0.575mm 0.575mm
+        pad EP rect 0.85mm x 0.85mm at 0.575mm -0.575mm
+        pin1 -2.4mm 1.2mm
+    }
+    body 3.5mm x 3.5mm x 0.9mm color "#202020"
+}

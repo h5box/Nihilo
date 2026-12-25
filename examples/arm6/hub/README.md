@@ -58,7 +58,7 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 | Plug | What | Contacts |
 |---|---|---|
 | `supply` | XT30, 24 V in | + and - |
-| `joints` | XT30, 24 V out for the three joints | + and - |
+| `joints`, `joints2`, `joints3` | XT30, 24 V out, one for each joint | + and - |
 | `bus` | JST GH, to the first joint | CANH, CANL, stop, ground |
 | `stop` | JST XH, the button `estop` | its contact that opens |
 | `j4`, `j5`, `j6` | Molex SPOX, one servo each | signal, 12 V, ground |
@@ -73,7 +73,42 @@ from the joints, and with that 12 V go away from the servos, whose converter han
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
 supply and says what happened.
 
-**What still goes wrong.** If the switch transistor fails shorted, the button no longer takes 24 V away; the fuse melts
-only when more than its 15 A flow. The joints still let go by the line, but the servos keep their 12 V, and the hub can
+A monitor measures what flows behind the switch and opens it within some 0.2 ms, without the program: above 8 A while the
+capacitors behind it fill, above 20 A afterwards. The hub says `power: short circuit behind the switch: clear` and does not try again
+by itself. After each opening the voltage behind the switch has to fall. Where it does not within 3 s, a transistor has died with a short:
+`power: the switch does not open: pull the plug`, and it is never told to close again. `power` gives the voltages of the
+supply, of the joints and of the servos.
+
+The lamp blinks as long as the program lives: a short flash each second while the arm is off, a short gap while it is held,
+five times a second when somebody has to do something.
+
+**What still goes wrong.** If the switch transistor fails shorted while the arm moves, the button no longer takes 24 V away; the
+hub says so 3 s after the button was pressed. The joints still let go by the line, but the servos keep their 12 V, and the hub can
 do no more than tell them to go loose. Two wires of the stop's cable that touch each other stop nothing at all. This is a
 stop for a small arm on a table, not a safety function of any standard.
+
+## Cables
+
+- **The supply**: 24 V, 10 A, XT30, copper of 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
+  in a short needs a fuse of its own at its terminals.
+- **To the joints**: one XT30 at the hub, one in each joint, so a splitter: a plug, and from it three branches with 1.5 mm² for plus
+  and for minus, each at most 0.5 m. The hub's fuse of 15 A protects such a wire, so the branches need none; thinner ones would. Never put a
+  joint on a supply directly: nothing would protect its cable.
+- **Minus first.** Ground also runs through contact 4 of the thin bus cable. If the minus of a joint is loose in its XT30, the current
+  of its motor takes that way, 10 A through a contact for 1 A. Pull on each wire of the splitter before you use it.
+- **The bus** goes from joint to joint, `CANH` and `CANL` twisted. The resistor of 120 ohm at its far end is switched on in the last joint
+  only.
+- **One source for the line of the stop.** The hub feeds it with 5 V, and other boards may do the same, such as one with a computer for the robot. Two on one cable hold it
+  high for each other: the button would stop nothing. Only one of them on contact 3 of the bus.
+
+## First switch-on
+
+Nobody has built it yet; these are the values of the simulation.
+
+1. Without joints and servos, from a supply set to 24 V and 0.5 A. Pads: 3.3 V at `tlevel` against `tgnd`, 5 V at V5. If not, pull the plug.
+2. The program goes in through SWDIO, SWCLK, NRST, `tlevel` and `tgnd`. Or through USB: hold the pad `tboot` to `tlevel`
+   while the supply comes on, and the loader of the chip appears at the computer as `0483:df11`.
+3. The lamp flashes once a second. `power` says about 24, 24 with the button plugged in and let go, and 11.8.
+4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board.
+5. Before the first servo put a loose lead into its header: black is ground, red 12 V, and the third is the signal.
+6. Give each joint its number with one joint at a time on the bus: all leave the factory as number 1.

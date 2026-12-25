@@ -1,0 +1,21 @@
+// C004
+// A tenth more than it bears.
+use passive
+use monitor/tps3823
+use world/bench-supply
+
+device Wrong {
+    net MAIN 6.6V
+    net OUT
+    net GND ground
+    u: Tps3823_33
+    u.VDD -- MAIN
+    u.GND -- GND
+    u.MR -- MAIN
+    u.RESET -- OUT -- r1: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

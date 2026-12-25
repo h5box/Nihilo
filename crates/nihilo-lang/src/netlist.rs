@@ -246,7 +246,7 @@ pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
         let p = &e.parts[i];
         match resolved {
             Ok(r) => {
-                e.parts[i].template = e.parts[i].template.as_row(r.row);
+                e.parts[i].template = e.parts[i].template.as_row(r.row).with_starts(&r.params);
                 out.push(Some(r));
             }
             Err(d) => {
@@ -279,7 +279,8 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     for &old in &order {
         let p = &e.parts[old];
         let def = &p.template.def;
-        let one = |x: &PartDef| x.name == def.name && x.package == def.package && (p.template.variants.is_empty() || x == def);
+        let alike = p.template.variants.is_empty() && p.template.starts.is_empty();
+        let one = |x: &PartDef| x.name == def.name && x.package == def.package && (alike || x == def);
         let d = defs.iter().position(one).unwrap_or_else(|| {
             defs.push(def.clone());
             defs.len() - 1
@@ -303,7 +304,12 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             def: d,
             value: r.value,
             pins: (0..def.pins.len()).map(|pin| g.of_pin(e, old, pin)).collect(),
-            source: r.source.clone(),
+            source: Sourcing {
+                owned: p.owned,
+                // The assembler does not get it.
+                by_hand: r.source.by_hand || p.owned,
+                ..r.source.clone()
+            },
             footprint: r.footprint,
             elements: r.elements.clone(),
             params: r.params.clone(),

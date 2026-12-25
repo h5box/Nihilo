@@ -15,6 +15,7 @@ brief "Switching power supply with a cable: it gives up when too much is taken, 
 // apart; AWG 18 has 21 mohm/m, there and back. Together with a ceramic capacitor it swings to
 // nearly twice the voltage when the plug goes in with the supply running (`connected`).
 // Estimates: 470 uF with 30 mohm at its output and 5 ms until it has risen, 5 mA that it burns itself.
+// `level` is `volts` until somebody changes it. Down it goes only as fast as the load empties the 470 uF.
 // Left out: its ripple, and that it is slow to answer a step of the load.
 part Adapter {
     class harness
@@ -27,14 +28,15 @@ part Adapter {
     pin 1 P power-out
     pin 2 N ground
     stimulus connected 1 0..1 "plug in the device"
+    stimulus level volts 0V..100V "its voltage: a mains that sags, or another adapter whose plug fits"
     stimulus mains 1 0..1 "adapter in the socket"
     model {
         supply mains RAW N volts 0V ohms 1mohm
         supply on RUN N volts 0V ohms 1kohm
-        ldo converter RAW BULK N RUN volts volts dropout_ohms 10mohm limit amps iq 0A en_volts 1V out_ohms 5mohm line 0 soft_start 5ms
+        ldo converter RAW BULK N RUN volts level dropout_ohms 10mohm limit amps iq 0A en_volts 1V out_ohms 5mohm line 0 soft_start 5ms
         capacitor bulk BULK N farads 470uF esr 30mohm
         load own BULK N amps 5mA volts_min 0.5V
-        supply level LEVEL N volts volts ohms 1mohm
+        supply other LEVEL N volts level ohms 50mohm
         // Steep, so that it takes over some 50 mV above.
         diode eats BULK TAKEN is 1e-9A n 0.1 rs 5mohm
         switch sink TAKEN LEVEL ron 1mohm closed 0

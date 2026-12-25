@@ -160,8 +160,9 @@ fn lerobot_cannot_tell_it_from_a_real_arm() {
     let server = include_str!("servo/bus_server.c");
     // Both at once: they wait most of the time.
     std::thread::scope(|s| {
-        for program in [shop.program("bus_server.c", server), shop.guarded(server)] {
-            s.spawn(move || referee("lerobot_referee.py", "lerobot", &[&program]));
-        }
+        let (bare, guarded) = (shop.program("bus_server.c", server), shop.guarded(server));
+        s.spawn(move || referee("lerobot_referee.py", "lerobot", &[&bare]));
+        let tools = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/arm-driver/computer");
+        s.spawn(move || referee("lerobot_referee.py", "lerobot", &[&guarded, &tools]));
     });
 }

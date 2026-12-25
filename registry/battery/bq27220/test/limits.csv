@@ -14,3 +14,22 @@ Bq27220,operating,BAT,2.45V,4.5V,6
 Bq27220,theta-ja,,,64.1C/W,5
 Bq27220,ambient,,-40C,85C,4
 Bq27220,esd-hbm,,,1.5kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq27220,absolute,BIN,-0.3V,2.3V,4
+# upper end is VDD+0.3 V
+Bq27220,absolute,GPOUT,,,-
+# VIOD row names only SDA and SCL (-0.3..6 V); GPOUT is not listed in the absolute ratings; recommended pull-up voltage 1.62..3.6 V (p. 5)
+Bq27220,absolute,SRN,-0.3V,6.3V,4
+# upper end is VBAT+0.3 V
+Bq27220,absolute,SRP,-0.3V,6.3V,4
+# upper end is VBAT+0.3 V
+Bq27220,max,GPOUT,,3mA,5
+# IOL(OD), output sink current low, printed as -3 mA in the MAX column; characteristic, not an absolute rating
+Bq27220,max,SDA,,3mA,5
+# as GPOUT
+Bq27220,over-supply,BIN,,0.3V,4
+# above VDD (the 1.8 V LDO output)
+Bq27220,over-supply,SRN,,0.3V,4
+# above VBAT
+Bq27220,over-supply,SRP,,0.3V,4
+# above VBAT

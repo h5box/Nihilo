@@ -4,6 +4,7 @@
 use super::fault::Owner;
 use nihilo_geom::copper::{self, Hole, Origin};
 use nihilo_geom::{Grid, Point, Rect, Shape, TOLERANCE_MM, edges, point_segment, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Shortfalls up to this are rounding.
@@ -290,7 +291,7 @@ fn area_gap(a: &Area, b: &Area, limit: f64) -> Option<Gap> {
         let around = Rect::around([*p, *q]).expect("two points").grown(limit);
         for (s, t) in b.near(&around) {
             let (u, v) = closest(*p, *q, s, t);
-            let mm = (u.0 - v.0).hypot(u.1 - v.1);
+            let mm = (u.0 - v.0).hypot_(u.1 - v.1);
             if mm < limit && best.is_none_or(|g| mm < g.mm) {
                 best = Some(Gap { mm, at: ((u.0 + v.0) / 2.0, (u.1 + v.1) / 2.0) });
             }
@@ -314,7 +315,7 @@ fn between(a: &[(Point, Point)], b: &[(Point, Point)]) -> Point {
     for (p, q) in a {
         for (s, t) in b {
             let (u, v) = closest(*p, *q, *s, *t);
-            let mm = (u.0 - v.0).hypot(u.1 - v.1);
+            let mm = (u.0 - v.0).hypot_(u.1 - v.1);
             if mm < best.0 {
                 best = (mm, ((u.0 + v.0) / 2.0, (u.1 + v.1) / 2.0));
             }
@@ -334,14 +335,14 @@ pub fn closest(a: Point, b: Point, c: Point, d: Point) -> (Point, Point) {
             return (p, p);
         }
     }
-    let far = |(p, q): &(Point, Point)| (p.0 - q.0).hypot(p.1 - q.1);
+    let far = |(p, q): &(Point, Point)| (p.0 - q.0).hypot_(p.1 - q.1);
     feet(a, b, c, d).into_iter().min_by(|x, y| far(x).total_cmp(&far(y))).expect("four pairs")
 }
 
 /// The first and the last of the closest points of two segments that do not cross. They
 /// differ if the segments run along each other.
 pub fn side_by_side(a: Point, b: Point, c: Point, d: Point) -> [(Point, Point); 2] {
-    let far = |(p, q): &(Point, Point)| (p.0 - q.0).hypot(p.1 - q.1);
+    let far = |(p, q): &(Point, Point)| (p.0 - q.0).hypot_(p.1 - q.1);
     let mut all = feet(a, b, c, d).to_vec();
     let least = all.iter().map(far).fold(f64::INFINITY, f64::min);
     all.retain(|x| far(x) <= least + EPS_MM);
@@ -361,7 +362,7 @@ fn foot(p: Point, a: Point, b: Point) -> Point {
     let t = if long > 0.0 { ((p.0 - a.0) * dx + (p.1 - a.1) * dy) / long } else { 0.0 };
     let t = t.clamp(0.0, 1.0);
     let q = (a.0 + t * dx, a.1 + t * dy);
-    debug_assert!(((p.0 - q.0).hypot(p.1 - q.1) - point_segment(p, a, b)).abs() < 1e-9);
+    debug_assert!(((p.0 - q.0).hypot_(p.1 - q.1) - point_segment(p, a, b)).abs() < 1e-9);
     q
 }
 
@@ -370,5 +371,5 @@ pub fn depth(b: &BoardSpec, p: Point) -> f64 {
     let (w, h) = (b.width_mm / 2.0, b.height_mm / 2.0);
     let c = b.corner_mm.min(w).min(h).max(0.0);
     let (x, y) = ((p.0 - w).abs() - (w - c), (p.1 - h).abs() - (h - c));
-    c - if x > 0.0 && y > 0.0 { x.hypot(y) } else { x.max(y) }
+    c - if x > 0.0 && y > 0.0 { x.hypot_(y) } else { x.max(y) }
 }

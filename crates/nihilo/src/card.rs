@@ -217,8 +217,14 @@ fn pin(x: &PinDef) -> String {
     if let Some(i) = x.max_amps {
         add(format!("up to {}", format_si(i, Unit::Ampere)));
     }
+    if let Some(i) = x.draws_amps {
+        add(format!("takes up to {}", format_si(i, Unit::Ampere)));
+    }
     if x.required {
         add("must be wired".into());
+    }
+    if x.inside {
+        add("out of reach of a plug".into());
     }
     s
 }
@@ -240,12 +246,13 @@ pub fn kind(k: PinKind) -> &'static str {
 
 fn need(d: &PartDef, n: &Need) -> String {
     match *n {
-        Need::Decoupling { pin, to, farads, within_mm, at_most, esr } => {
+        Need::Decoupling { pin, to, farads, within_mm, at_most, esr, volts } => {
             let end = to.map_or("ground", |to| d.pins[to].name.as_str());
             let most = at_most.map_or(String::new(), |m| format!(", {} at most", format_si(m, Unit::Farad)));
             let esr = esr.map_or(String::new(), |r| format!(", series resistance {}", r.show(Unit::Ohm)));
+            let volts = volts.map_or(String::new(), |v| format!(" for {}", format_si(v, Unit::Volt)));
             let farads = format_si(farads, Unit::Farad);
-            format!("{farads} from {} to {end} within {within_mm} mm{most}{esr}, added when missing", d.pins[pin].name)
+            format!("{farads}{volts} from {} to {end} within {within_mm} mm{most}{esr}, added when missing", d.pins[pin].name)
         }
         Need::PullUp { pin, ohms } => format!("a {} pull-up at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
         Need::PullDown { pin, ohms } => format!("a {} pull-down at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
@@ -256,6 +263,9 @@ fn need(d: &PartDef, n: &Need) -> String {
                 d.pins[a].name,
                 d.pins[b].name
             )
+        }
+        Need::Crystal { pins: (a, b), param } => {
+            format!("a crystal between {} and {} as soon as `{}` says its frequency", d.pins[a].name, d.pins[b].name, d.params[param])
         }
         Need::Polarity { pins: (a, b), reverse } if reverse > 0.0 => {
             format!("{} no more than {} below {}", d.pins[a].name, format_si(reverse, Unit::Volt), d.pins[b].name)

@@ -1,0 +1,27 @@
+# Texas Instruments, PCM510xA data sheet ZHCSA60C (Chinese edition of SLAS859), revision C, May 2015, 43 pages with addendum 6-May-2016 (C131154.pdf); PCM5100A, consumer grade, TSSOP-20 (PW)
+# pin table and top view PDF page 5 agree, also with the layout example page 34. The sheet gives no pull-up or pull-down for any input: tie each one
+# 12, 13, 14, 15, 17 and 10 are "failsafe LVCMOS Schmitt trigger" inputs; 11 FLT and 16 FMT lack that footnote
+# 18 LDOO: type P; output of the 1.8V LDO for decoupling, may be driven with external 1.8V, which switches the LDO off (pages 28, 33)
+# 12 SCK low: the PLL makes the system clock from BCK. 17 XSMT low = mute; also senses a falling voltage (page 30)
+# CAPP, CAPM, VNEG, OUTL, OUTR: type O in the sheet; "analog" as asked
+part,pad,name,kind
+Pcm5100a,1,CPVDD,power-in
+Pcm5100a,2,CAPP,passive
+Pcm5100a,3,CPGND,ground
+Pcm5100a,4,CAPM,passive
+Pcm5100a,5,VNEG,passive
+Pcm5100a,6,OUTL,passive
+Pcm5100a,7,OUTR,passive
+Pcm5100a,8,AVDD,power-in
+Pcm5100a,9,AGND,ground
+Pcm5100a,10,DEMP,input
+Pcm5100a,11,FLT,input
+Pcm5100a,12,SCK,input
+Pcm5100a,13,BCK,input
+Pcm5100a,14,DIN,input
+Pcm5100a,15,LRCK,input
+Pcm5100a,16,FMT,input
+Pcm5100a,17,XSMT,input
+Pcm5100a,18,LDOO,power-out
+Pcm5100a,19,DGND,ground
+Pcm5100a,20,DVDD,power-in

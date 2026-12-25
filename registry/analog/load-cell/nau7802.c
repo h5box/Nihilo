@@ -6,6 +6,7 @@
  *
  * The datasheet does not tell how long a calibration takes, here it is six conversions, nor how
  * large the offset is that it takes away. */
+#include "model/filter/filter.h"
 #include "nh_model.h"
 #include "noise.h"
 #include <math.h>
@@ -29,7 +30,7 @@ enum { CAL_ERR = 0x08, CALS = 0x04 };
 
 #define FULL 8388608.0
 #define STARTS (200 * NH_US)
-#define SETTLES 6
+#define SETTLES 6 /* conversions, page 22: "to stabilize all functions and to flush all data" */
 
 typedef struct nau7802 {
     uint8_t own[0x20];
@@ -38,6 +39,7 @@ typedef struct nau7802 {
     bool pointed;
     nh_time up, done, calibrated;
     uint64_t dice;
+    filter filter;
 } nau7802;
 
 static nh_time period(const nau7802 *a) {
@@ -62,6 +64,7 @@ static void show(nh_part *p, const nau7802 *a) {
 
 static void settle(nh_part *p, nau7802 *a) {
     a->own[PU_CTRL] &= (uint8_t)~CR;
+    filter_clear(&a->filter);
     a->done = runs(a) ? nh_now(p) + SETTLES * period(a) : NH_NEVER;
     show(p, a);
 }
@@ -94,8 +97,8 @@ static double bits(double reference, int gain) {
     return LOW[gain] + share * (HIGH[gain] - LOW[gain]);
 }
 
-/* The input as a share of full scale, before calibration. */
-static double measure(nh_part *p, nau7802 *a, bool shorted) {
+/* The input as a share of full scale, before calibration; `through` the filter, or as it is now. */
+static double measure(nh_part *p, nau7802 *a, bool shorted, bool through) {
     uint8_t special = a->own[I2C_CONTROL], pga = a->own[PGA];
     bool second = a->own[CTRL2] & 0x80, bypass = pga & 0x10;
     int gain = bypass ? 0 : a->own[CTRL1] & 7;
@@ -120,6 +123,8 @@ static double measure(nh_part *p, nau7802 *a, bool shorted) {
                  high);
     }
     double x = (plus - minus + nh_stimulus(p, STIM_OFFSET) * 1e-6) * (1 << gain) / (reference / 2);
+    if (through)
+        x = filter_step(&a->filter, SETTLES, x);
     double spread = 2 / exp2(bits(reference, gain)) * sqrt((double)NH_S / 10 / (double)period(a));
     return x + spread * noise(&a->dice) * nh_stimulus(p, STIM_NOISE);
 }
@@ -131,7 +136,7 @@ static int32_t offset(const uint8_t *r) {
 static void convert(nh_part *p, nau7802 *a) {
     const uint8_t *cal = a->own + (a->own[CTRL2] & 0x80 ? 7 : 0), *g = cal + GCAL;
     double gain = ((uint32_t)g[0] << 24 | (uint32_t)g[1] << 16 | (uint32_t)g[2] << 8 | g[3]) / FULL;
-    double x = floor(gain * (measure(p, a, false) * FULL - offset(cal + OCAL)) + 0.5);
+    double x = floor(gain * (measure(p, a, false, true) * FULL - offset(cal + OCAL)) + 0.5);
     int32_t code = (int32_t)fmin(fmax(x, -FULL), FULL - 1);
     a->own[RESULT] = (uint8_t)(code >> 16);
     a->own[RESULT + 1] = (uint8_t)(code >> 8);
@@ -145,7 +150,7 @@ static void calibrate(nh_part *p, nau7802 *a) {
     /* 32 conversions in one: the datasheet promises 0.3 ppm for what is left. */
     double x = 0;
     for (int i = 0; i < 32; i++)
-        x += measure(p, a, mode == 0) / 32;
+        x += measure(p, a, mode == 0, false) / 32;
     a->own[CTRL2] &= (uint8_t) ~(CALS | CAL_ERR);
     if (mode == 3) {
         double gain = 1 / (x - offset(cal + OCAL) / FULL);

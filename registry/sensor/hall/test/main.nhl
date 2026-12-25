@@ -8,6 +8,7 @@ device Halls {
     net V5 5V
     net GND ground
     net NEAR
+    net SHUT
 
     low: Drv5055a3
     low.VCC -- V33
@@ -25,6 +26,13 @@ device Halls {
     lid.OUT -- NEAR
     NEAR -- r3: Res(100k) -- GND
     V33 -- c3: Cap(100nF) -- GND
+
+    door: DoorSwitch
+    door.VCC -- V33
+    door.GND -- GND
+    door.OUT -- SHUT
+    SHUT -- r4: Res(100k) -- V33
+    V33 -- c4: Cap(100nF) -- GND
 
     harness {
         three: BenchSupply
@@ -82,4 +90,41 @@ scenario lid for 800ms {
     expect volts NEAR 3V.. from 660ms to 700ms
     at 700ms set lid.field 5
     expect volts NEAR ..0.4V from 760ms
+}
+
+// The magnet comes from the side. A sum over its rim and its height, made elsewhere, has 7 mT at 15.71 mm and 5.6 mT,
+// where the switch lets go again, at 16.84 mm; the highest threshold, 9.5 mT, lies at 14.29 mm.
+scenario door for 900ms {
+    set three.volts 3.3V
+    set five.volts 5V
+    set door.beside 15.9mm
+    expect volts SHUT 3V.. from 60ms to 100ms
+    at 100ms set door.beside 15.5mm
+    expect volts SHUT ..0.4V from 160ms to 200ms
+    at 200ms set door.beside 16.7mm
+    expect volts SHUT ..0.4V from 260ms to 300ms
+    at 300ms set door.beside 17mm
+    expect volts SHUT 3V.. from 360ms to 400ms
+    at 400ms set door.threshold 1
+    at 400ms set door.beside 14.4mm
+    expect volts SHUT 3V.. from 460ms to 500ms
+    at 500ms set door.beside 14.2mm
+    expect volts SHUT ..0.4V from 560ms to 600ms
+}
+
+// It comes from above. For that way there is a formula in every book on magnets:
+//     B = Br / 2 ((z + h/2) / sqrt(R^2 + (z + h/2)^2) - (z - h/2) / sqrt(R^2 + (z - h/2)^2))
+// and it has 7 mT at 18.53 mm, 5.6 mT at 20.05 mm.
+scenario lid-with-a-magnet for 500ms {
+    set three.volts 3.3V
+    set five.volts 5V
+    set door.beside 0mm
+    set door.above 18.6mm
+    expect volts SHUT 3V.. from 60ms to 100ms
+    at 100ms set door.above 18.4mm
+    expect volts SHUT ..0.4V from 160ms to 200ms
+    at 200ms set door.above -20mm
+    expect volts SHUT ..0.4V from 260ms to 300ms
+    at 300ms set door.above -20.1mm
+    expect volts SHUT 3V.. from 360ms to 400ms
 }

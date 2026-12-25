@@ -4,12 +4,15 @@
  * at 160 MHz, but the maker's software raises its voltage for that, by values from the eFuses.
  *
  * The program is executed out of the serial flash through a cache of 16 KiB. For every 32 bytes that it does not
- * hold the core waits 14 us. The drivers and their interrupts run in RAM; a function of the program does if
- * HAL_IN_RAM stands before it. What it calls, and constants that it reads, may still be in flash.
+ * hold the core waits 2 us, or 14 us if hal_flash_is_fast() says no. The drivers and their interrupts run in RAM; a
+ * function of the program does if HAL_IN_RAM stands before it. What it calls, and constants that it reads, may still
+ * be in flash. That matters to a control loop: on a real chip a beat of 20 kHz, 4000 cycles, came 3767 to 4120 cycles
+ * after the one before while main() read constants that the cache did not hold, and 2358 to 5895 with the slow flash.
  *
  * Starting: the program in the ROM needs some milliseconds before main() runs, and tells
- * something about itself on IO21 (U0TXD) and on the USB port. IO9 has to be high then, otherwise
- * the chip waits for a new program; so has IO8, for otherwise it could not be given one.
+ * something about itself on IO21 (U0TXD) and on the USB port. The end of that is still on its way when main() begins:
+ * hal_uart_init() of HAL_UART0 waits for it, up to 7 ms, and a program that gives IO21 another task cuts it short. IO9
+ * has to be high then, otherwise the chip waits for a new program; so has IO8, for otherwise it could not be given one.
  *
  * hal_idle(): time goes on once per millisecond, so it returns after one at the latest.
  *
@@ -36,6 +39,10 @@
  * 64 and 1 to 16. How fast it may be depends on how late the answers come, and no document says how
  * much of that is lost in the chip. After 64 bytes the clock rests for some 10 us.
  *
+ * hal_i2s.h: one bus on any pins, from 2452 to 156 250 frames in a second. All usual rates from 8 to 96 kHz are exact,
+ * others are HAL_ERANGE. The buffers take 16 KiB of RAM. While hal_store.h writes, which stops all interrupts for
+ * 70 ms, what was to be played is repeated and what is recorded is lost, and hal_i2s_lost() does not count it.
+ *
  * PWM: six outputs on any pins, from 10 Hz to 5 MHz. 0 and 4 share a timer, so do 1 and 5. The duty
  * is right to 1/4096 up to 9.7 kHz and to frequency / 80 MHz above. A new duty begins with a
  * period; if another frequency comes with it, one period may have the old duty at the new one.
@@ -49,10 +56,18 @@
  * some microseconds late, but the next one is on time again. hal_cycles() stands still in hal_idle().
  *
  * hal_store.h: in the last 8 KiB of the flash, which stay as they are when esptool writes a new program. 100 000
- * erasures of each half. Usually a write takes 0.1 s; interrupts wait 70 ms of it in one piece.
+ * erasures of each half. After the datasheet a write usually takes 0.1 s, and interrupts wait 70 ms of it in one
+ * piece; on a real chip the longest of a dozen took 40 to 58 ms.
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
- * computer. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ * computer, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
+ * After a reset by the watchdog the port is away for a moment, and the computer decides when it takes notice: the one
+ * with a real chip mostly did at once, but sometimes only 1 to 3 s later, and what the program says meanwhile is lost.
+ * Let a program wait until the computer has said something, and not for a time.
+ *
+ * Variables in the section `.noinit` keep what they hold over a reset, but not over a loss of the supply. The
+ * linker keeps them below 0x3fccae00: what is above belongs to the program in the ROM when it loads over a cable. On
+ * a real chip of revision 0.4 that started from its flash it used what is above 0x3fcde400.
  *
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
@@ -118,6 +133,12 @@ typedef struct {
 typedef struct {
     hal_pin sck, mosi, miso;
 } hal_spi;
+#define HAL_HAS_I2S
+#define HAL_I2S_WAIT 768
+#define HAL_I2S_LATE 256
+typedef struct {
+    hal_pin bck, ws, play, record;
+} hal_i2s;
 typedef struct {
     hal_pin dp, dm;
 } hal_usb;
@@ -149,6 +170,7 @@ bool hal_flash_is_fast(void);
 #define HAL_USBFS(dp, dm, unit) ((hal_usb){HAL_##dp, HAL_##dm})
 #define HAL_CAN(tx, rx, unit) ((hal_can){HAL_##tx, HAL_##rx})
 #define HAL_SPI(sck, mosi, miso, unit) ((hal_spi){HAL_##sck, HAL_##mosi, HAL_##miso})
+#define HAL_I2S(bck, ws, play, record, unit) ((hal_i2s){HAL_##bck, HAL_##ws, HAL_##play, HAL_##record})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_HALF(data, unit) ((hal_half){HAL_##data, HAL_##data, HAL_##unit})
 #define HAL_HALF_OF(port) (port)

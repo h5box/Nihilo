@@ -1,0 +1,163 @@
+use passive
+use block/input-24v
+use capacitor/rvt
+use connector/screw-terminal
+use bench/cable
+use world/bench-load
+
+device InputTest {
+    net VIN 24V amps 1.8A
+    net VOUT amps 1.8A
+    net GND ground
+    net AMPS
+    net GOOD
+    plug: Screw2
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    input: Input24
+    input.vin -- VIN
+    input.gnd -- GND
+    input.vout -- VOUT
+    input.amps -- AMPS
+    input.good -- GOOD
+    GOOD -- r_good: Res(100k) -- VOUT
+    // What stands behind it in a device.
+    VOUT -- bulk: Electrolytic(100uF, volts: 50V) -- GND
+    harness {
+        supply: LiveCable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { size 60mm x 50mm; place plug edge bottom; }
+}
+
+// What any device with this at its entry has to do; the exact figures are below.
+// Long enough to count as lasting.
+scenario works for 1.2s {
+    set supply.volts 24V
+    set load.amps 0.5A
+    expect volts input.fused 21V..27V from 60ms
+    expect volts VOUT 21V..27V from 60ms
+    expect volts GOOD 21V..27V from 60ms
+    expect volts AMPS 0.3V..0.5V from 60ms
+}
+
+scenario lowest for 100ms {
+    set supply.volts 9V
+    at 60ms set load.amps 1.6A
+    // 1.6 A through 150 + 12.5 + 60 mohm.
+    expect volts VOUT 8.98V..9.01V from 40ms to 60ms
+    expect volts VOUT 8.6V..8.7V from 61ms
+    expect volts AMPS 1.25V..1.3V from 61ms
+    expect volts GOOD 8.5V..9.01V from 61ms
+}
+
+scenario highest for 1.2s {
+    set supply.volts 28V
+    at 60ms set load.amps 1.6A
+    expect volts VOUT 27.95V..28.01V from 40ms to 60ms
+    expect volts VOUT 27.6V..27.7V from 61ms
+}
+
+// The contact closes on 28 V. The capacitors behind take their charge slowly, and the ringing of the cable stays below
+// the 62 V of the chip.
+scenario live-plug for 400ms {
+    set supply.volts 28V
+    set supply.plugged 0
+    at 1ms set supply.plugged 1
+    expect volts input.fused -1V..40V
+    expect volts VOUT -0.1V..13V from 1ms to 12ms
+    expect volts VOUT 27.9V..28.1V from 45ms
+}
+
+// 1.5 times the highest voltage. Nothing of it gets through, and it may stay.
+scenario too-much for 200ms {
+    set supply.volts 42V
+    set supply.plugged 0
+    at 1ms set supply.plugged 1
+    expect volts input.fused -1V..52V
+    expect volts VOUT -0.1V..0.1V to 100ms
+    at 100ms set supply.volts 24V over 1ms
+    expect volts VOUT 23.9V..24.1V from 150ms
+}
+
+scenario rises-too-high for 1.2s {
+    set supply.volts 24V
+    set load.amps 0.5A
+    expect volts VOUT 23.8V..24V from 40ms to 60ms
+    at 60ms set supply.volts 42V over 1ms
+    expect volts VOUT -0.1V..33.5V
+    expect volts VOUT -0.1V..0.5V from 80ms
+}
+
+scenario reversed for 200ms {
+    set supply.volts -42V
+    set supply.plugged 0
+    at 1ms set supply.plugged 1
+    expect volts input.fused -52V..1V to 100ms
+    expect volts VOUT -0.3V..0.1V to 100ms
+    at 100ms set supply.volts 24V over 1ms
+    expect volts VOUT 23.9V..24.1V from 150ms
+}
+
+// A short behind it: 4 ms of current, then none for 540 ms, then it tries again, for good once the short is gone.
+scenario short for 700ms {
+    set supply.volts 28V
+    at 60ms set load.shorted 1
+    expect volts input.fused 18V..62V from 40ms
+    expect volts VOUT -0.1V..0.1V from 70ms to 200ms
+    at 200ms set load.shorted 0
+    expect volts VOUT 27.9V..28.1V from 680ms
+}
+
+// More than 1.76 A and less than 1.87 times that passes for 4 ms, for the start of a motor.
+scenario overload for 100ms {
+    set supply.volts 24V
+    at 60ms set load.amps 2.2A
+    expect volts VOUT 23.4V..24V from 60.5ms to 63ms
+    expect volts VOUT -0.1V..0.5V from 80ms
+}
+
+scenario unplugged for 1.2s {
+    set supply.volts 24V
+    at 60ms set load.amps 1.6A
+    at 100ms set supply.plugged 0
+    expect volts input.fused -60V..62V
+    expect volts VOUT -0.5V..0.5V from 130ms to 140ms
+    at 140ms set supply.plugged 1
+    at 140ms set load.amps 0A
+    expect volts VOUT 23.9V..24.1V from 185ms
+}
+
+// Switched on into a short, and the short stays: 4 ms of 1.76 A at each try, which is 0.4 W on average over whole periods of 544 ms.
+scenario born-shorted for 1.63s {
+    set supply.volts 28V
+    set load.shorted 1
+    expect volts VOUT -0.1V..0.3V
+    expect volts VOUT -0.1V..0.01V from 50ms to 500ms
+}
+
+// 500 V, 50 us long to the half, level 1 of IEC 61000-4-5, while it works; then the other way round. The supply is
+// kept apart from it meanwhile, as the coupling network of that standard does.
+scenario surge for 1.2s {
+    set supply.volts 24V
+    set load.amps 0.5A
+    at 60ms set supply.plugged 0
+    at 60ms set supply.surge 500V
+    at 60ms set supply.striking 1
+    at 60.001ms set supply.surge 0V over 100us
+    at 60.12ms set supply.striking 0
+    at 60.12ms set supply.plugged 1
+    at 120ms set supply.plugged 0
+    at 120ms set supply.surge -500V
+    at 120ms set supply.striking 1
+    at 120.001ms set supply.surge 0V over 100us
+    at 120.12ms set supply.striking 0
+    at 120.12ms set supply.plugged 1
+    expect volts input.fused -60V..61V
+    expect volts VOUT 23.5V..33.5V from 40ms to 60ms
+    expect volts VOUT 23.5V..24.1V from 180ms
+}

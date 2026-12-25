@@ -1,4 +1,6 @@
 # The document numbers no pads, and either way round is right.
-pad,name,kind
-1,P,passive
-2,N,passive
+part,pad,name,kind
+TvsBoth40,1,P,passive
+TvsBoth40,2,N,passive
+TvsBoth33,1,P,passive
+TvsBoth33,2,N,passive

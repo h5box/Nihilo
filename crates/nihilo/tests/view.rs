@@ -180,6 +180,7 @@ fn sentences_fit_a_small_device() {
         range: None,
         bench: None,
         passing: false,
+        instrument: false,
         brief: "light on it, in lux".into(),
         ask: None,
         hand: None,
@@ -638,10 +639,16 @@ fn plungers_go_with_their_half() {
         lid: block("lid", 0.0, 8.0),
         plungers: vec![block("button-SW1", 2.0, 9.0), block("button-SW2", -8.0, -3.0)],
         screws: Screws { count: 0, thread_mm: 2.5, length_mm: 8.0 },
+        doors: vec![block("base-door", -8.0, -6.0), block("lid-door-2", 6.0, 8.0)],
+        door_screws: None,
+        notes: Default::default(),
     });
     let page = data(&page(&s.scene()));
     let kinds: Vec<&str> = page["model"]["items"].as_array().unwrap().iter().map(|i| i["kind"].as_str().unwrap()).collect();
-    assert_eq!(kinds.iter().filter(|k| **k != "part").collect::<Vec<_>>(), [&"board", &"base", &"lid", &"plunger", &"base"]);
+    assert_eq!(
+        kinds.iter().filter(|k| **k != "part").collect::<Vec<_>>(),
+        [&"board", &"base", &"lid", &"plunger", &"base", &"base", &"lid"]
+    );
 }
 
 /// Of two texts with the same name one would never be seen.
