@@ -186,7 +186,8 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
 
 /// Sockets whose plugs are not in any size, by their names in the source.
 pub fn plugs(d: &Design) -> Option<String> {
-    let socket = |id: PartId| d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Plug);
+    // The slider of a switch comes through the wall like a plug, and is in the size.
+    let socket = |id: PartId| d.def(id).class != PartClass::Switch && d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Plug);
     let names: Vec<&str> = d.real_parts().filter(|(id, _)| socket(*id)).map(|(_, p)| p.path.as_str()).collect();
     (!names.is_empty()).then(|| names.join(", "))
 }
@@ -755,6 +756,19 @@ mod tests {
                 no_jig: Vec::new(),
             }),
         }
+    }
+
+    #[test]
+    fn only_sockets_take_plugs() {
+        let mut p = Project::detached();
+        let source = "use connector/jst-gh\nuse switch/msk12c02\ndevice X {\nnet A\nnet GND ground\nj: Gh3\nj.P1 -- A\nj.P2 -- GND\nj.P3 -- GND\n\
+                      s: SWITCH\nboard { size 40mm x 30mm }\n}";
+        let switch = std::fs::read_to_string(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/switch/msk12c02/package.nhl")).unwrap();
+        let name = switch.split("\npart ").nth(1).unwrap().split_whitespace().next().unwrap();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.replace("SWITCH", name));
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        assert_eq!(plugs(&d).as_deref(), Some("j"));
     }
 
     #[test]
