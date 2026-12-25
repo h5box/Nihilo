@@ -1,7 +1,8 @@
 //! The mean of a bridge laid beside its pulses, and both beside the formulas of a step-down converter.
 
+use nihilo_ir::{Fidelity, SimReport};
 use nihilo_lang::{Package, Project, compile};
-use nihilo_native::{build, windows};
+use nihilo_native::{RunOptions, Session, SessionOptions, build, run_scenario, windows};
 
 const VOLTS: f64 = 12.0;
 const SHARE: f64 = 0.4;
@@ -71,4 +72,50 @@ fn a_step_down_converter() {
     for w in watts {
         assert!((w - heat).abs() < 0.01 * heat, "{w} W, not {heat} W");
     }
+}
+
+/// 24 V to 5 V and 2 A with the diode of the converter on the board. Its mean lies in the converter, so only the pulses
+/// say that a diode for 1 A gets more: (1 - 5 / 24) x 2 A = 1.58 A.
+fn with_diode(diode: &str, load: &str) -> Vec<(String, &'static str, f64)> {
+    let mut p = Project::detached();
+    let source = format!(
+        "use passive, power/lmr16030, diode/b5819w, diode/schottky, model/converter, world/bench-supply, world/bench-load\n\
+         part Coil {{\n class harness\n pin 1 A passive\n pin 2 B passive\n model {{ inductor l A B henries 10uH dcr 20mohm }}\n}}\n\
+         device Buck {{\n net VIN 24V\n net VOUT 5V\n net SW\n net BOOT\n net FB\n net RT\n net GND ground\n\
+         u: Lmr16030; u.VIN -- VIN; u.GND -- GND; u.EP -- GND; u.SW -- SW; u.BOOT -- BOOT; u.FB -- FB; u.EN -- VIN; u.RT_SYNC -- RT\n\
+         VIN -- cin: Cap(10uF, volts: 50V) -- GND\n VOUT -- c1: Cap(22uF, volts: 25V) -- GND\n VOUT -- c2: Cap(22uF, volts: 25V) -- GND\n\
+         SW -- cb: Cap(100nF) -- BOOT\n VOUT -- up: Res(100k) -- FB -- low: Res(18k) -- GND\n RT -- rt: Res(49.9k) -- GND\n\
+         catch: {diode}; catch.K -- SW; catch.A -- GND\n\
+         harness {{ psu: BenchSupply; psu.P -- VIN; psu.N -- GND; coil: Coil; coil.A -- SW; coil.B -- VOUT; \
+         load: BenchLoad; load.P -- VOUT; load.N -- GND }}\n}}\n\
+         scenario works for 40ms {{\n set psu.volts 24V over 1ms\n {load}\n}}\n"
+    );
+    p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let image = build(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
+    let sc = &d.scenarios[0];
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fine, nodes: sc.nodes, chain: sc.chain }).unwrap();
+    let run: SimReport = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+    let catch = d.part_by_path("catch").unwrap();
+    assert!(run.nodes[0].parts[catch].avg_amps < 0.1, "the mean shows it after all: {:?}", run.nodes[0].parts[catch]);
+    let seen = windows(&image, &d, sc, &|_| Ok(())).unwrap();
+    seen.iter().flat_map(|w| w.beyond(&d, &run)).map(|o| (o.subject, o.what, o.value)).collect()
+}
+
+#[test]
+fn a_diode_that_only_pulses_burn() {
+    let steady = "at 5ms set load.amps 2A over 1ms";
+    let found = with_diode("B5819w", steady);
+    println!("{found:?}");
+    let amps = found.iter().find(|(who, what, _)| who == "catch" && *what == "average current").expect("1.6 A through a diode for 1 A").2;
+    // It flows for 34.5 of the 40 ms.
+    let want = (1.0 - 5.0 / 24.0) * 2.0 * 34.5 / 40.0;
+    assert!((amps - want).abs() < 0.05 * want, "{amps} A, not {want} A");
+    assert!(found.iter().any(|(who, what, _)| who == "catch" && *what == "heat"), "{found:?}");
+    let enough = with_diode("Schottky(3A)", steady);
+    assert!(enough.is_empty(), "{enough:?}");
+    // For 2 ms of 40 it bears that: no word of heat.
+    let short = with_diode("B5819w", "at 5ms set load.amps 2A over 1ms\n at 8ms set load.amps 0.1A");
+    assert!(short.iter().all(|(_, what, _)| what.starts_with("peak")), "{short:?}");
 }

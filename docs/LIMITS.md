@@ -99,7 +99,10 @@ that is off keeps its elements in the circuit, such as the regulator of a module
   average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
   pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
   The diode itself shows next to no current there, and no heat: its share is counted in the converter. Whether the diode
-  bears what it gets says `sim --exact`: `fab` goes by the mean, so play the heaviest load that way before you order.
+  bears what it gets says `sim --exact` of every scenario. `fab` goes by the mean and judges the pulses of two stretches
+  of the scenario that takes most from the supply: where the supplies come up, and the heaviest load. Its heat over a second is taken as
+  the least that it can be, up to a sixth less in a trial with 24 V and 2 A. A diode that gets too much only in another scenario, a short output
+  for instance, is not found by `fab`.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
