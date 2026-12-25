@@ -7,8 +7,6 @@ use link/arm-mj5208
 machine Arm6 {
     brief "Arm with six joints, 240 mm from shoulder to wrist, that a computer moves over USB"
     body Arm
-
-    body Arm
     // Bodies with the drives and servos that are screwed to them, from registry/link/arm-mj5208/README.md.
     link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.62e-07kgm2 -7.14e-06kgm2 }
     link turret { body Shoulder; mass 1893g; centre 0.8mm 0mm 67.7mm; inertia 0.00329kgm2 0.00336kgm2 0.00313kgm2 0kgm2 -0.00011kgm2 0kgm2 }

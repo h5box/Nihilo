@@ -8175,6 +8175,7 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
 }
 
 void nh_circuit_every_pulse(nh_circuit *c, nh_time t) {
+    nh_circuit_changed();
     catch_up(c, t);
     if (c->failed || !c->averaged)
         return;

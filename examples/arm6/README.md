@@ -17,7 +17,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 110 ms; until then it
   pushed, and the blow that stops the rotor was three times as strong for a moment.
 - **It does not know its place after the supply was gone.** Somebody has to put it into a known pose and tell it. A wrong `here` is a wrong arm.
-- Nothing keeps the links from running into each other or into the table.
+- Nothing keeps the links from running into each other or into the table. `nihilo sim` lets them pass through each other and says so afterwards (J026); of the table it knows nothing.
 
 ## What was simulated
 
@@ -67,7 +67,7 @@ short while (`registry/link/arm-mj5208/README.md`). That leaves about 0.24 kg at
 
 ## What is not modelled
 
-- Links pass through each other, through the table and through cables. The end of a range is a soft stop, no metal.
+- Links pass through each other, which is told (J026), through the table and through cables, which is not. The end of a range is a soft stop, no metal.
 - The gears are an efficiency of 78 %, which is an estimate, and dry friction: no play, no springiness. The hand of a real arm will hang and shake more than here.
 - All boards share one ground. That a cable carries 10 A and lifts the ground at its far end does not show.
 - The half bridges of the motors are simulated as their mean while they switch evenly: noise of the switching and what it does to
