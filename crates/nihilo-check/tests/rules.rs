@@ -1364,6 +1364,35 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// A supply between two voltages is wrong if it is so at one of them.
+#[test]
+fn a_supply_that_varies() {
+    let found = |volts: &str, extra: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\n{extra}\n}}")).0;
+        all.into_iter().filter(|d| d.severity > nihilo_ir::Severity::Note).map(|d| (d.code, d.message)).collect::<Vec<_>>()
+    };
+    let clean = found("5V", "");
+    assert_eq!(found("4.5V..5.5V", ""), clean);
+    // Reg33 needs a third of a volt above its output, which it does not have at the lower end.
+    let low = found("3.2V..5V", "");
+    assert_eq!(low.len(), clean.len() + 1, "{low:?}");
+    assert!(low.iter().any(|(code, text)| code == "C024" && text.ends_with("(with VIN at the lower end)")), "{low:?}");
+    // 10 V across 400 ohm are 250 mW, 5 V are 62.5 mW, and 100 mW are allowed.
+    let watt = "VIN -- hot: Watt(400ohm) -- GND";
+    let quiet = found("5V", watt);
+    assert!(quiet.iter().all(|(code, _)| code != "C022"), "{quiet:?}");
+    let high = found("5V..10V", watt);
+    assert!(
+        high.iter().any(|(code, text)| code == "C022" && text.contains("250mW") && text.ends_with("(with VIN at the upper end)")),
+        "{high:?}"
+    );
+    // Wrong at both ends it is told once, with the numbers of the worse one.
+    let both = found("5V..5.5V", "VIN -- hot: Watt(150ohm) -- GND");
+    let told: Vec<_> = both.iter().filter(|(code, _)| code == "C022").collect();
+    assert!(told.len() == 1 && told[0].1.contains("201.7mW") && !told[0].1.contains("end)"), "{both:?}");
+}
+
 /// The wires of a CAN bus are joined by 120 ohm at both ends, and nowhere else.
 #[test]
 fn the_ends_of_a_can_bus() {

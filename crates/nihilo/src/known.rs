@@ -183,7 +183,10 @@ fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
     let say = |&(net, amps): &(NetId, f64)| {
         let n = &d.nets[net];
         let volts = match (n.kind, n.volts) {
-            (NetKind::Power, Some(v)) => format!(" {}", format_si(v, Unit::Volt)),
+            (NetKind::Power, Some(v)) => {
+                let to = n.class.varies_to_volts.map_or(String::new(), |to| format!("..{}", format_si(to, Unit::Volt)));
+                format!(" {}{to}", format_si(v, Unit::Volt))
+            }
             _ => String::new(),
         };
         format!("`net {}{volts} amps {}`", n.name, format_si(amps, Unit::Ampere))

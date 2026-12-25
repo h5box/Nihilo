@@ -526,7 +526,7 @@ fn dead_before(m: &Machine, s: &Stop, out: &mut Diags) -> bool {
             let net = m.net_name(cut.unit, cut.net);
             let text = format!("{net} has no more before {} than after it", s.name);
             dead = true;
-            let volts = m.design(cut.unit).nets[cut.net].volts.filter(|v| *v > cut.range.max || *v < cut.range.min);
+            let volts = m.design(cut.unit).nets[cut.net].most_volts().filter(|v| *v > cut.range.max || *v < cut.range.min);
             let unseen = volts.map_or(String::new(), |v| {
                 format!(
                     "; it is drawn with {}, so either its supply is missing or nobody sees here how it gets there, and nothing is proved",
@@ -1072,7 +1072,8 @@ impl Circuit {
                 let chips =
                     self.feeders.iter().filter(|f| f.feeds.contains(&at) && m.design(f.part.0).def(f.part.1).class == PartClass::Regulator);
                 let quiet = |f: &&Feeder| f.others.iter().all(|n| self.only_looks(*n, f, Some(far)));
-                let named = self.nets.iter().filter(|(_, n)| **n == far).find_map(|((unit, net), _)| m.design(*unit).nets[*net].volts);
+                let named =
+                    self.nets.iter().filter(|(_, n)| **n == far).find_map(|((unit, net), _)| m.design(*unit).nets[*net].most_volts());
                 if let (Some(f), Some(volts)) = (chips.clone().find(quiet), named.filter(|v| *v > 0.0)) {
                     kept.push((at, far, volts * RAIL, f.part, coil));
                 }
@@ -1595,7 +1596,7 @@ impl Circuit {
             let battery = source.elements.iter().any(|i| p.elements[*i].kind == ElementKind::Battery);
             for pin in &source.outputs {
                 touched.insert(*pin);
-                let volts = p.pins[*pin].and_then(|n| d.nets[n].volts).or(def.pins[*pin].operating.map(|r| r.max));
+                let volts = p.pins[*pin].and_then(|n| d.nets[n].most_volts()).or(def.pins[*pin].operating.map(|r| r.max));
                 let most = volts.map_or(ANY_VOLTS, |v| v * if battery { FULL } else { RAIL });
                 if volts.is_some() {
                     let text = format!("{} gives no more than {}", m.part_name(unit, part), format_si(most, Unit::Volt));
@@ -1701,7 +1702,7 @@ impl Circuit {
                 match pin.kind {
                     PinKind::Input | PinKind::PowerIn => self.diode(*foot, pins[i], id, GUESS),
                     PinKind::PowerOut => {
-                        let volts = p.pins[i].and_then(|n| d.nets[n].volts).or(pin.operating.map(|r| r.max)).unwrap_or(ANY_VOLTS);
+                        let volts = p.pins[i].and_then(|n| d.nets[n].most_volts()).or(pin.operating.map(|r| r.max)).unwrap_or(ANY_VOLTS);
                         self.way(*foot, pins[i], volts.max(0.0) * RAIL, id, &[]);
                     }
                     _ => self.way(*foot, pins[i], 0.0, id, &[]),

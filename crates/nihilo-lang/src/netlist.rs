@@ -65,7 +65,10 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         {
             let show = |d: &DeclaredNet| match d.kind {
                 NetKind::Ground => format!("{} (ground)", d.name),
-                _ => format!("{} ({})", d.name, format_si(d.volts.unwrap_or(0.0), Unit::Volt)),
+                _ => match d.class.varies_to_volts {
+                    Some(to) => format!("{} ({}..{})", d.name, format_si(d.volts.unwrap_or(0.0), Unit::Volt), format_si(to, Unit::Volt)),
+                    None => format!("{} ({})", d.name, format_si(d.volts.unwrap_or(0.0), Unit::Volt)),
+                },
             };
             if let Some(diags) = report.as_deref_mut()
                 && shorts.insert((&x.name, &y.name))
@@ -83,7 +86,7 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         }
         parent[gone] = keep;
         // A net of the device says more than the port of a module.
-        supply[keep] = [supply[keep], supply[gone]].into_iter().flatten().min_by_key(|d| d.depth);
+        supply[keep] = [supply[keep], supply[gone]].into_iter().flatten().min_by_key(|d| outermost(d));
     }
 
     let mut ids: BTreeMap<usize, usize> = BTreeMap::new();
@@ -110,7 +113,7 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
             name: String::new(),
             kind: declared.map_or(NetKind::Signal, |d| d.kind),
             volts: declared.map(|d| if d.kind == NetKind::Ground { 0.0 } else { d.volts.unwrap_or(0.0) }),
-            class: NetClass::default(),
+            class: NetClass { varies_to_volts: declared.and_then(|d| d.class.varies_to_volts), ..NetClass::default() },
             pins: Vec::new(),
             span: None,
         };
@@ -136,6 +139,9 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
                 net.name = name;
                 net.span = span;
             }
+        }
+        if let Some(to) = net.class.varies_to_volts {
+            net.class.peak_volts = Some(net.class.peak_volts.filter(|p| p.abs() > to.abs()).unwrap_or(to));
         }
         // An undeclared net driven by a regulator is that regulator's supply.
         if net.volts.is_none() {
@@ -174,11 +180,20 @@ fn same_supply(a: &DeclaredNet, b: &DeclaredNet) -> bool {
     match (a.kind, b.kind) {
         (NetKind::Ground, NetKind::Ground) => true,
         (NetKind::Power, NetKind::Power) if a.depth > 0 || b.depth > 0 => {
-            let (v, w) = (a.volts.unwrap_or(0.0), b.volts.unwrap_or(0.0));
-            (v - w).abs() <= 0.01 * v.abs().max(w.abs())
+            // The outer one says what is there, a range at the port of a module what it can do with.
+            let (is, takes) = if outermost(b) < outermost(a) { (b, a) } else { (a, b) };
+            let ends = |d: &DeclaredNet| (d.volts.unwrap_or(0.0), d.class.varies_to_volts.or(d.volts).unwrap_or(0.0));
+            let ((near, far), (least, most)) = (ends(is), ends(takes));
+            let slack = 0.01 * far.abs().max(most.abs());
+            near * least >= 0.0 && near.abs() >= least.abs() - slack && far.abs() <= most.abs() + slack
         }
         _ => false,
     }
+}
+
+/// Of several names for one supply the net of the device says what it is, and of two ports the one with a single voltage.
+fn outermost(d: &DeclaredNet) -> (usize, bool) {
+    (d.depth, d.class.varies_to_volts.is_some())
 }
 
 /// `BUZZ`, `BUS_SDA`: what the net of a function is called unless the source
@@ -242,7 +257,7 @@ fn hottest(e: &Elab) -> f64 {
 
 /// Values each part would get if the design were finished now.
 pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
-    let highest = g.nets.iter().filter_map(|n| n.volts).fold(0.0, f64::max);
+    let highest = g.nets.iter().filter_map(|n| n.class.varies_to_volts.or(n.volts)).fold(0.0, f64::max);
     let hot = hottest(e) + BOARD_WARMS_K;
     let mut out = Vec::new();
     for i in 0..e.parts.len() {
@@ -251,7 +266,8 @@ pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
         if p.template.params.iter().any(|x| x.name == "volts" && x.at_least) && p.template.def.pins.len() == 2 {
             // Ceramic capacitors lose capacitance near their rating and fail
             // short above it: insist on twice the voltage they will see.
-            let v = |pin| g.of_pin(e, i, pin).map(|n| g.nets[n].volts.unwrap_or(highest)).unwrap_or(0.0);
+            let v =
+                |pin| g.of_pin(e, i, pin).map(|n| g.nets[n].class.varies_to_volts.or(g.nets[n].volts).unwrap_or(highest)).unwrap_or(0.0);
             minimums.insert("volts".to_string(), 2.0 * (v(0) - v(1)).abs());
         }
         let at =

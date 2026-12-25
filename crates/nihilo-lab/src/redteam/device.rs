@@ -280,7 +280,7 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
             let source = only().or_else(|| sources().find(direct));
             let knob = source.and_then(|e| e.bind.get("volts")).cloned();
             // A model may give a battery another number of cells than stands in its circuit. The net knows.
-            let full = |e: &Element| d.nets[net].volts.unwrap_or(e.params["v100"]);
+            let full = |e: &Element| d.nets[net].most_volts().unwrap_or(e.params["v100"]);
             let (volts, ohms) = match (source, battery) {
                 (Some(e), _) => (knob.as_ref().map_or(e.params["volts"], |k| untouched(d, part, k)), e.params["ohms"]),
                 (None, Some(e)) => (full(e), e.params["ohms"]),

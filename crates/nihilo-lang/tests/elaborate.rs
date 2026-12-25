@@ -586,6 +586,39 @@ fn mistakes_are_named() {
     assert_eq!(codes(&device("e: Endless\ne.gnd -- GND")), ["E041"]);
 }
 
+/// A battery, or a socket for several adapters.
+#[test]
+fn a_supply_between_two_voltages() {
+    let vary = |range: &str, body: &str| device(body).replace("net V5 5V", &format!("net V5 {range}"));
+    let d = design(&vary("8V..25V", "V5 -- r: Res(1k) -- GND"));
+    let net = &d.nets[d.net_by_name("V5").unwrap()];
+    assert_eq!((net.volts, net.most_volts(), net.reaches_volts()), (Some(8.0), Some(25.0), Some(25.0)));
+    // The end nearer to ground comes first, whatever its sign.
+    let d = design(&vary("-15V..-12V", "V5 -- r: Res(1k) -- GND"));
+    let net = &d.nets[d.net_by_name("V5").unwrap()];
+    assert_eq!((net.volts, net.most_volts()), (Some(-12.0), Some(-15.0)));
+    for wrong in ["-5V..5V", "0V..5V", "5V..5V", "8V.."] {
+        assert_eq!(codes(&vary(wrong, "")), ["E021"], "{wrong}");
+    }
+    assert!(error(&vary("8V..25V volts 20V", ""), "E021").contains("of 25V or beyond"));
+    // At the port of a module it says what the module can do with.
+    let joined = |port: &str, net: &str| {
+        let module = format!("module Takes {{\nport v {port}\nport g ground\nv -- r: Res(1k) -- g\n}}\n");
+        run(&(module + &vary(net, "t: Takes\nt.v -- V5\nt.g -- GND")))
+    };
+    let net = |c: &Compiled| {
+        let d = c.design.as_ref().expect("fits");
+        let n = &d.nets[d.net_by_name("V5").unwrap()];
+        (n.volts, n.class.varies_to_volts, n.class.peak_volts)
+    };
+    assert_eq!(net(&joined("8V..30V", "24V")), (Some(24.0), None, None));
+    assert_eq!(net(&joined("8V..30V", "12V..25V")), (Some(12.0), Some(25.0), Some(25.0)));
+    for (port, is) in [("8V..30V", "12V..36V"), ("8V..30V", "5V"), ("12V", "8V..25V")] {
+        let told = joined(port, is).diags;
+        assert!(told.0.iter().any(|d| d.code == "E050"), "{port} on {is}: {told:?}");
+    }
+}
+
 /// What stands in the source is shown the way it stands there, so that it can be found.
 #[test]
 fn a_wrong_value_is_shown_as_it_was_written() {

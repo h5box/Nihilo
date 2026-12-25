@@ -237,6 +237,8 @@ point. Closed chains and a base that moves cannot be said.
   time and the same currents at every temperature.
 - A diode carries backwards the saturation current of its forward curve. What a warm Schottky diode really lets through, a
   hundred times as much at 100 °C as at 25 °C, only `check` knows, from the typical curve and by a rule of thumb (C070).
+- Supplies that vary (`net VIN 8V..25V`) are checked at both ends, all of them at the lower one together and at the upper one together:
+  a mistake that needs one at its lower end and another at its upper is not seen. No scenario is run at the ends by itself.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
   docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word;
   the `Ina226`, `Ina228` and `Ina237` are such, for their shunt lies in the supply and all of that would be solved as finely:
