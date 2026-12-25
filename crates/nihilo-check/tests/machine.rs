@@ -5,6 +5,7 @@ use nihilo_ir::machine::Machine;
 use nihilo_ir::{Diag, Severity};
 use nihilo_lang::{Found, compile_machine};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
@@ -46,7 +47,10 @@ fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) ->
 }
 
 fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str, ask: impl Fn(&Machine) -> R) -> R {
-    let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}", std::process::id())));
+    // Two tests that run at once may give the same name.
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let own = MADE.fetch_add(1, Ordering::Relaxed);
+    let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}-{own}", std::process::id())));
     let write = |path: &str, text: &str| {
         let path = dir.0.join(path);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
