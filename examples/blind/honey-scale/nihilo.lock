@@ -2,7 +2,7 @@
 
 [packages."analog/load-cell"]
 version = "1.0.0"
-sha256 = "77ba184502cac577d473d9f77230a6a673bb29d85e5a57434d6920b9ab7a177a"
+sha256 = "bb8aa8ec3d348cfce3ab5329635e9bc3eb2a178b6fbd52a169918ac15d6ce110"
 
 [packages."analog/serial-adc"]
 version = "1.0.0"
