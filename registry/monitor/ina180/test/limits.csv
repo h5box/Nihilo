@@ -4,6 +4,7 @@ part,what,pin,low,high,page
 Ina180a3,absolute,VS,,6V,5
 Ina180a3,absolute,IN_P,-0.3V,26V,5
 Ina180a3,absolute,IN_N,-0.3V,26V,5
+Ina180a3,absolute,OUT,-0.3V,,5
 Ina180a3,over-supply,OUT,,0.3V,5
 Ina180a3,operating,VS,2.7V,5.5V,5
 Ina180a3,theta-ja,,,197.1C/W,5

@@ -1,0 +1,42 @@
+// C004
+// 09-28: REF absolute minimum is GND - 0.3 V (TI INA181 SBOS793F, section 6.1, page 7).
+use passive
+use monitor/ina181
+use bench
+use world/bench-supply
+use world/bench-load
+
+device RefNegative {
+    net BUS 12V
+    net LOAD 12V
+    net V5 5V
+    net VNEG -1V
+    net OUT
+    net GND ground
+
+    u: Ina181a2
+    u.VS -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.REF -- VNEG
+    u.IN_P -- BUS
+    u.IN_N -- LOAD
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+
+    harness {
+        shunt: BenchOhms(10mohm)
+        shunt.A -- BUS
+        shunt.B -- LOAD
+        main: BenchSupply
+        main.P -- BUS
+        main.N -- GND
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        neg: BenchSupply
+        neg.P -- VNEG
+        neg.N -- GND
+        load: BenchLoad
+        load.P -- LOAD
+        load.N -- GND
+    }
+}
