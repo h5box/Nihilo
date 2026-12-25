@@ -1,25 +1,67 @@
 // S002
-// The bar takes 10 V and gets 24 V, in a run of 10 ms.
+// The bar takes 10 V and gets 24 V, in a run that ends before a second is over.
 use passive
+use mcu/ch32v003
+use analog/load-cell
 use sensor/weighing-bar
 use world/bench-supply
+use world/terminal
 
 device ShortLook {
-    net V24 24V
+    net VIN 24V
+    net VDD 5V
+    net PLUS
+    net MINUS
     net GND ground
+    net EXCITE
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+
+    cs1237: Cs1237
+    cs1237.VDD -- VDD
+    cs1237.GND -- GND
+    cs1237.REFOUT -- EXCITE
+    cs1237.REFIN -- EXCITE
+    mcu.out(cs_sclk) -- cs1237.SCLK
+    mcu.in(cs_dout) -- cs1237."DRDY/DOUT"
     bar: Sc133
-    bar.RED -- V24
+    bar.RED -- EXCITE
     bar.BLACK -- GND
-    bar.GREEN -- one: Res(100k) -- GND
-    bar.WHITE -- other: Res(100k) -- GND
+    bar.GREEN -- cs1237.AINP
+    bar.WHITE -- cs1237.AINN
+
+    hx711: Hx711
+    hx711.DVDD -- VDD
+    hx711.AVDD -- VDD
+    hx711.VSUP -- VDD
+    hx711.AGND -- GND
+    hx711.VFB -- GND
+    hx711.XI -- GND
+    hx711.RATE -- VDD
+    mcu.out(hx_sck) -- hx711.PD_SCK
+    mcu.in(hx_dout) -- hx711.DOUT
+    other: Sc133
+    other.RED -- VIN
+    other.BLACK -- GND
+    other.GREEN -- PLUS -- r1: Res(47k) -- hx711.INPA -- r2: Res(10k) -- GND
+    other.WHITE -- MINUS -- r3: Res(47k) -- hx711.INNA -- r4: Res(10k) -- GND
+
     harness {
+        high: BenchSupply
+        high.P -- VIN
+        high.N -- GND
         supply: BenchSupply
-        supply.P -- V24
+        supply.P -- VDD
         supply.N -- GND
+        term: Terminal(115200baud, volts: 5V)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
     }
     board { test-points none }
 }
 
-scenario too-much for 10ms {
-    set supply.volts 24V
+scenario it-shows for 900ms {
+    set supply.volts 5V
+    set high.volts 24V
 }
