@@ -318,3 +318,24 @@ scenario stalls for 30ms {
     expect volts ERROR ..0.4V from 15.5ms to 20ms
     expect volts ERROR 3.2V.. from 20.5ms
 }
+
+// Page 66: ADC_TEMP is 7.7 for each degree and 2038. At 60 C that is 2500, 0x9c4, and beyond the 2304 that are set here the
+// chip warns: bit 26 of DRV_STATUS, and DIAG0 if bit 6 of GCONF asks for it.
+scenario gets-warm for 12ms {
+    set logic.volts 3.3V
+    set awake.volts 3.3V
+    set off.volts 3.3V
+    set motor.volts 24V
+    ambient 25C
+    at 3ms set spi.message 549755813952             // errors of the temperature at DIAG0
+    at 3.1ms set spi.message 902094130981
+    at 5ms ambient 60C
+    at 7ms set spi.message 347892350976             // asks for ADC_TEMP
+    at 7.1ms set spi.message 476741369856           // and DRV_STATUS
+    at 7.2ms set spi.message 347892350976
+    at 9ms ambient 25C
+    expect volts ERROR 3.2V.. from 4ms to 5ms
+    expect volts ERROR ..0.4V from 6ms to 9ms
+    expect volts ERROR 3.2V.. from 10ms
+    expect spi "000009c4" by 8ms
+}

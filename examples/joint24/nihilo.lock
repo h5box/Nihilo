@@ -62,7 +62,7 @@ sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "08810bc603b70efa8db7d2d39aa1144f0b02749ef7a73b4f5477517816e70bad"
+sha256 = "bc0b8d13edec932dd1a242568cbfd796f5daddb123555bcddce44e471be84110"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "d201d89bb48ab6578e7b6195df5b7792ef40ee92962c877332185bc32a75afe0"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
+sha256 = "b4d39c5eb48c84113583f09d91cfc672ac1c4dfad8c30b563996c48ebd244f75"
 
 [packages."power/tlv702"]
 version = "1.0.0"
@@ -134,7 +134,7 @@ sha256 = "035fb0721cbc75141a279a57d85e7d059097ca44a93deb3047a9421f0589799e"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+sha256 = "af07b32c92dcc6341ddd1c5bf1b0268779e97530f111fbe8b88a8255a4b7bbfa"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

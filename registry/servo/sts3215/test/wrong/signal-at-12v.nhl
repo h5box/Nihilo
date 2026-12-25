@@ -1,0 +1,19 @@
+// C003
+use passive
+use servo/sts3215
+use world/bench-supply
+
+// A pull-up to the supply of the motor: the line is made for up to 5 V.
+device Wrong {
+    net V12 12V
+    net GND ground
+    s: Sts3215C018
+    s.VCC -- V12
+    s.GND -- GND
+    V12 -- r: Res(1k) -- s.SIGNAL
+    harness {
+        s1: BenchSupply
+        s1.P -- V12
+        s1.N -- GND
+    }
+}

@@ -314,9 +314,10 @@ left open, an interface of which only a part is wired, or a plug to which the `h
 and nothing on the board. Harmless on its own, but nearly
 always a wire that was forgotten or misspelt.
 
-### C003 - Supply outside the operating range
+### C003 - Outside the operating range
 
-The part may work, or not, or only when warm. Feed it from another supply. As a warning:
+The part may work, or not, or only when warm. Feed it from another supply. For a pin that carries a signal it is a level above
+what its document allows, from an output, a pull-up or a supply: shift it, or let two resistors share it. As a warning:
 the voltage a net is declared with suits the part, but not all of what the regulator
 behind it is allowed to make.
 
@@ -738,6 +739,15 @@ every period (the input of a step-down converter, the output of a step-up one), 
 it is made for: at a step-down converter what the output takes, `amps` of its net or the sum of what the parts say, times the share of
 the period in which the switch is open. Not looked at here are the peak of the current, the heat, and the spike that comes with a
 long way: `nihilo sim --exact` computes the first two.
+
+### C073 - A gate too far from its source
+
+Between the gate and the source of a field-effect transistor lies a skin of oxide that bears 8, 12 or 20 V, whichever way round,
+and is broken for good by more. A P-channel transistor in a supply of 15 V whose gate another one pulls to ground gets all of the 15 V.
+The rule takes the source where it stands at a known voltage, and the levels that the gate can reach: with its resistors alone,
+and with each transistor, switch and pin around it on by itself. Resistors share the voltage, and a diode between the gate and a
+known voltage holds it: a Zener diode at its breakdown. `gate` in the package is what it bears. Not looked at are gates that a chip
+holds with a pin whose level no package tells, sources that move, and spikes; the simulation measures the voltage in all of them (S003).
 
 ## Static laws: purchase
 
@@ -1165,7 +1175,10 @@ allows. Heat and average current are those of the worst second, however long the
 on. Each is reported once, for the run in which it was worst.
 
 Volts count from the ground pin of the part, as in its datasheet, also where that is not the
-ground of the device: a chip that guards a cell stands on the cell's minus.
+ground of the device: a chip that guards a cell stands on the cell's minus. Those of a gate count from the
+source, and the highest of every step counts, however short: a transistor for 8 V whose gate is pulled to
+ground from 15 V does not outlast a microsecond of that for certain. A resistor between gate and source and
+one before whatever pulls divide the voltage, or a Zener diode of less than the limit holds it.
 
 ### S004 - More supply current than allowed
 

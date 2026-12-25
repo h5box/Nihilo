@@ -57,10 +57,10 @@ fn volts(v: f64) -> String {
 
 /// A source of voltage and what lies between it and the net.
 #[derive(Clone, Debug)]
-struct Path {
-    volts: f64,
-    ohms: f64,
-    pin: Option<PinRef>,
+pub struct Path {
+    pub volts: f64,
+    pub ohms: f64,
+    pub pin: Option<PinRef>,
     /// The chip whose own switch it leads through, the one next to the source.
     switch: Option<PartId>,
     /// So many transistors have to conduct at once.
@@ -114,7 +114,7 @@ fn own_ohms(f: &Facts, pin: PinRef) -> f64 {
 
 /// Everything that can pull this net up (`high`) or down, looking through
 /// resistors, switches and transistors that may be on.
-fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
+pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usize) -> Vec<Path> {
     let n = &f.d.nets[net];
     if let Some(v) = n.volts {
         return vec![Path { volts: v, ohms: 0.0, pin: None, switch: None, transistors: 0 }];

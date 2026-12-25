@@ -1412,6 +1412,56 @@ fn a_converter_and_its_diode() {
     assert_eq!(up("24V amps 3A", to_out), ["C072?"]);
 }
 
+/// The gate of a P-channel transistor in a supply, and everything that keeps it from getting too far from its source.
+#[test]
+fn a_gate_too_far_from_its_source() {
+    let found = |supply: &str, gate: &str| {
+        severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet VB {supply}\nnet VL {supply}\nnet G\nq: ShyHigh\nq.S -- VB\nq.D -- VL\nq.G -- G\n{gate}\n}}"
+        ))
+        .into_iter()
+        .filter(|c| c.starts_with("C073"))
+        .count()
+    };
+    let pulled = "VB -- up: Res(10k) -- G\nn: Low\nn.D -- G\nn.S -- GND\nn.G -- g.Y";
+    assert_eq!(found("15V", pulled), 1);
+    assert_eq!(found("7.9V", pulled), 0);
+    // At its upper end.
+    assert_eq!(found("7V..9V", pulled), 1);
+    // Two of 10k share it: 7.5 V. With 4.7k below, 10.2 V.
+    let shared =
+        |below: &str| format!("net N\nVB -- up: Res(10k) -- G\nG -- down: Watt({below}) -- N\nn: Low\nn.D -- N\nn.S -- GND\nn.G -- g.Y");
+    assert_eq!(found("15V", &shared("10k")), 0);
+    assert_eq!(found("15V", &shared("4.7k")), 1);
+    // Protection against a supply the wrong way round, with a Zener diode of 3.2 V and without.
+    let protects = "G -- down: Watt(10k) -- GND";
+    assert_eq!(found("15V", protects), 1);
+    assert_eq!(found("15V", &format!("{protects}\nz: Zener\nz.K -- VB\nz.A -- G")), 0);
+    // Turned round it is a diode from the supply to nobody's gate.
+    assert_eq!(found("15V", &format!("{protects}\nz: Zener\nz.K -- GND\nz.A -- G")), 1);
+
+    let low = |gate: &str| {
+        let more = format!("net VB 12V\nnet G\nq: ShyLow\nq.S -- GND\nq.D -- VB\nq.G -- G\n{gate}");
+        with(&more).into_iter().filter(|c| c == "C073").count()
+    };
+    assert_eq!(low("G -- up: Watt(10k) -- VB"), 1);
+    assert_eq!(low("G -- up: Watt(10k) -- VB\nG -- down: Watt(10k) -- GND"), 0);
+    assert_eq!(low("G -- r: Watt(1k) -- g.Y"), 0);
+}
+
+/// A signal above what its document allows, where no absolute maximum is known.
+#[test]
+fn a_line_above_its_range() {
+    let found = |wiring: &str| {
+        let more = format!("net VM 12V\nnet VL 5V\nnet LINE\ns: Line5\ns.VDD -- VM\ns.GND -- GND\n{wiring}");
+        with(&more).into_iter().filter(|c| c == "C003").count()
+    };
+    assert_eq!(found("s.SIG -- LINE\nVM -- r: Watt(1k) -- LINE"), 1);
+    assert_eq!(found("s.SIG -- VM"), 1);
+    assert_eq!(found("s.SIG -- LINE\nVL -- r: Watt(1k) -- LINE"), 0);
+    assert_eq!(found("s.SIG -- LINE\nVM -- r: Watt(10k) -- LINE\nLINE -- d: Watt(5.6k) -- GND"), 0);
+}
+
 #[test]
 fn a_sensor_behind_a_filter() {
     let found = |part: &str, ohms: &str| with(&format!("net VT 3.3V\nV3 -- r: Watt({ohms}) -- VT\nx: {part}\nx.VCC -- VT\nx.GND -- GND"));

@@ -319,9 +319,8 @@ fn voltages(f: &Facts, out: &mut Diags) {
                         .about(&net.name)
                         .help(format!("its absolute maximum is {}", show(ceiling))),
                 );
-            } else if def.kind == PinKind::PowerIn
-                && let Some(range) = def.operating
-                && !range.contains(v)
+            } else if let Some(range) = def.operating
+                && (def.kind == PinKind::PowerIn && !range.contains(v) || def.kind.is_digital() && v > range.max * (1.0 + 1e-6))
             {
                 out.push(
                     f.about(Diag::error("C003", format!("{name} gets {} but needs {}", show(v), range.show(Unit::Volt))), r.part)

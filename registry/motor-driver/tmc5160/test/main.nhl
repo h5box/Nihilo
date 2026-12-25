@@ -397,3 +397,27 @@ scenario stalls-on-one-wire for 24ms {
     expect volts ERROR 3.2V.. from 11ms to 15ms
     expect volts ERROR ..0.4V from 15.2ms
 }
+
+// Whole words, as the SPI of a controller sends them; and the motor's supply goes for 3 ms: no current without it, and
+// afterwards the chip has forgotten its settings and says so in bit 0 of GSTAT.
+scenario supply-comes-back for 24ms {
+    set shunt-a.ohms 0.1
+    set shunt-b.ohms 0.1
+    set off.volts 0V
+    set outside.volts 3.3V
+    set bus.volts 3.3V
+    set logic.volts 3.3V
+    set spi.whole 1
+    set motor.volts 24V over 200us
+    at 3.9ms set spi.message 554050781191           // clears GSTAT
+    at 4.05ms set spi.message 618475298591          // IRUN and IHOLD 31
+    at 4.1ms set spi.message 1013884977493          // TOFF 5
+    at 4.2ms set spi.message 4294967296             // asks for GSTAT
+    at 10ms set motor.volts 0V over 100us
+    at 13ms set motor.volts 24V over 200us
+    at 18ms set spi.message 4294967296              // asks for GSTAT
+    at 18.2ms set spi.message 4294967296
+    expect volts mb.X 3.157V..3.317V from 9ms to 10ms
+    expect volts mb.X -0.080V..0.080V from 16ms
+    expect spi "00.00000000 00.00000007 00.00001f1f 00.10410155 00.00000000 01.00000001 " by 19ms
+}

@@ -910,3 +910,36 @@ part Leaky {
     stimulus ohms 100mohm 100mohm..1k "the contact"
     model { resistor r A B ohms ohms }
 }
+
+// Its gate bears 8 V.
+part ShyHigh {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { pmos m D G S vto 1.2V kp 37 }
+    rating { gate 8V }
+    source { mpn "SHYHIGH"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+part ShyLow {
+    class transistor
+    pin 1 G passive
+    pin 2 S passive
+    pin 3 D passive
+    model { nmos m D G S vto 1.4V kp 140 }
+    rating { gate 8V }
+    source { mpn "SHYLOW"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+// Its document says what the line is made for, and not what breaks it.
+part Line5 {
+    class other
+    pin 1 SIG bidir vih 2V vil 0.45V operating 0V..5V drive 50ohm
+    pin 2 GND ground
+    pin 3 VDD power-in operating 4V..14V
+    source { mpn "LINE5"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
