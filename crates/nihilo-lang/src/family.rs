@@ -3,7 +3,7 @@
 //! checked like a part of its own.
 
 use crate::parser::{Arg, Node, Stmt, StmtKind, Value};
-use crate::partdef::{Catalog, NAMES, ORDERING, PIN_ATTRS, PIN_KINDS, ParamValue, Row, param};
+use crate::partdef::{Catalog, NAMES, ORDERING, PIN_ATTRS, PIN_FLAGS, PIN_KINDS, ParamValue, Row, param};
 use crate::read::{Args, lookup};
 use nihilo_ir::{Diag, Diags, Quantity, Unit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -141,13 +141,9 @@ fn attributes(n: &Node) -> Vec<usize> {
     let mut i = kind_at(n).map_or(n.args.len(), |k| k + 1);
     while let Some(a) = n.args.get(i) {
         match a.word().filter(|w| PIN_ATTRS.contains(w)) {
-            Some("required") => {
+            Some(w) => {
                 out.push(i);
-                i += 1;
-            }
-            Some(_) => {
-                out.push(i);
-                i += 2;
+                i += if PIN_FLAGS.contains(&w) { 1 } else { 2 };
             }
             None => i += 1,
         }
