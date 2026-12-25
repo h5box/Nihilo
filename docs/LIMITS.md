@@ -297,7 +297,7 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 ## What the commands leave out
 
-- `nihilo init --from battery` makes a device that keeps its promises, but `fab` refuses it: 12 V in place of its cell destroys the regulator (R003).
+- `nihilo init --from battery` makes a device that keeps its promises, but `fab` refuses it: 9 V or 12 V in place of its cell destroys the regulator (R003).
   Protect that plug, or take another regulator.
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
