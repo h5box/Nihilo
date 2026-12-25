@@ -1,0 +1,138 @@
+// Three rows of levers, each contact between 3.3 V and a resistor.
+use switch/dip
+use world/bench-supply
+
+device Rows {
+    net V3 3.3V
+    net GND ground
+    d4: Dip4
+    V3 -- d4.A1
+    d4.B1 -- r41: Res(10k) -- GND
+    V3 -- d4.A2
+    d4.B2 -- r42: Res(10k) -- GND
+    V3 -- d4.A3
+    d4.B3 -- r43: Res(10k) -- GND
+    V3 -- d4.A4
+    d4.B4 -- r44: Res(10k) -- GND
+    d6: Dip6
+    V3 -- d6.A1
+    d6.B1 -- r61: Res(10k) -- GND
+    V3 -- d6.A2
+    d6.B2 -- r62: Res(10k) -- GND
+    V3 -- d6.A3
+    d6.B3 -- r63: Res(10k) -- GND
+    V3 -- d6.A4
+    d6.B4 -- r64: Res(10k) -- GND
+    V3 -- d6.A5
+    d6.B5 -- r65: Res(10k) -- GND
+    V3 -- d6.A6
+    d6.B6 -- r66: Res(10k) -- GND
+    d8: Dip8
+    V3 -- d8.A1
+    d8.B1 -- r81: Res(10k) -- GND
+    V3 -- d8.A2
+    d8.B2 -- r82: Res(10k) -- GND
+    V3 -- d8.A3
+    d8.B3 -- r83: Res(10k) -- GND
+    V3 -- d8.A4
+    d8.B4 -- r84: Res(10k) -- GND
+    V3 -- d8.A5
+    d8.B5 -- r85: Res(10k) -- GND
+    V3 -- d8.A6
+    d8.B6 -- r86: Res(10k) -- GND
+    V3 -- d8.A7
+    d8.B7 -- r87: Res(10k) -- GND
+    V3 -- d8.A8
+    d8.B8 -- r88: Res(10k) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V3
+        supply.N -- GND
+    }
+}
+
+// Five is lever 1 and lever 3. The last lever of each row, alone, and all of them.
+scenario levers for 40ms {
+    at 0s set supply.volts 3.3V
+    expect volts d4.B1 0V..1mV from 2ms to 9ms
+    expect volts d4.B2 0V..1mV from 2ms to 9ms
+    expect volts d4.B3 0V..1mV from 2ms to 9ms
+    expect volts d4.B4 0V..1mV from 2ms to 9ms
+    at 10ms set d4.number 5
+    expect volts d4.B1 2.9V..3.7V from 12ms to 19ms
+    expect volts d4.B2 0V..1mV from 12ms to 19ms
+    expect volts d4.B3 2.9V..3.7V from 12ms to 19ms
+    expect volts d4.B4 0V..1mV from 12ms to 19ms
+    at 20ms set d4.number 8
+    expect volts d4.B1 0V..1mV from 22ms to 29ms
+    expect volts d4.B2 0V..1mV from 22ms to 29ms
+    expect volts d4.B3 0V..1mV from 22ms to 29ms
+    expect volts d4.B4 2.9V..3.7V from 22ms to 29ms
+    at 30ms set d4.number 15
+    expect volts d4.B1 2.9V..3.7V from 32ms to 39ms
+    expect volts d4.B2 2.9V..3.7V from 32ms to 39ms
+    expect volts d4.B3 2.9V..3.7V from 32ms to 39ms
+    expect volts d4.B4 2.9V..3.7V from 32ms to 39ms
+    expect volts d6.B1 0V..1mV from 2ms to 9ms
+    expect volts d6.B2 0V..1mV from 2ms to 9ms
+    expect volts d6.B3 0V..1mV from 2ms to 9ms
+    expect volts d6.B4 0V..1mV from 2ms to 9ms
+    expect volts d6.B5 0V..1mV from 2ms to 9ms
+    expect volts d6.B6 0V..1mV from 2ms to 9ms
+    at 10ms set d6.number 5
+    expect volts d6.B1 2.9V..3.7V from 12ms to 19ms
+    expect volts d6.B2 0V..1mV from 12ms to 19ms
+    expect volts d6.B3 2.9V..3.7V from 12ms to 19ms
+    expect volts d6.B4 0V..1mV from 12ms to 19ms
+    expect volts d6.B5 0V..1mV from 12ms to 19ms
+    expect volts d6.B6 0V..1mV from 12ms to 19ms
+    at 20ms set d6.number 32
+    expect volts d6.B1 0V..1mV from 22ms to 29ms
+    expect volts d6.B2 0V..1mV from 22ms to 29ms
+    expect volts d6.B3 0V..1mV from 22ms to 29ms
+    expect volts d6.B4 0V..1mV from 22ms to 29ms
+    expect volts d6.B5 0V..1mV from 22ms to 29ms
+    expect volts d6.B6 2.9V..3.7V from 22ms to 29ms
+    at 30ms set d6.number 63
+    expect volts d6.B1 2.9V..3.7V from 32ms to 39ms
+    expect volts d6.B2 2.9V..3.7V from 32ms to 39ms
+    expect volts d6.B3 2.9V..3.7V from 32ms to 39ms
+    expect volts d6.B4 2.9V..3.7V from 32ms to 39ms
+    expect volts d6.B5 2.9V..3.7V from 32ms to 39ms
+    expect volts d6.B6 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B1 0V..1mV from 2ms to 9ms
+    expect volts d8.B2 0V..1mV from 2ms to 9ms
+    expect volts d8.B3 0V..1mV from 2ms to 9ms
+    expect volts d8.B4 0V..1mV from 2ms to 9ms
+    expect volts d8.B5 0V..1mV from 2ms to 9ms
+    expect volts d8.B6 0V..1mV from 2ms to 9ms
+    expect volts d8.B7 0V..1mV from 2ms to 9ms
+    expect volts d8.B8 0V..1mV from 2ms to 9ms
+    at 10ms set d8.number 5
+    expect volts d8.B1 2.9V..3.7V from 12ms to 19ms
+    expect volts d8.B2 0V..1mV from 12ms to 19ms
+    expect volts d8.B3 2.9V..3.7V from 12ms to 19ms
+    expect volts d8.B4 0V..1mV from 12ms to 19ms
+    expect volts d8.B5 0V..1mV from 12ms to 19ms
+    expect volts d8.B6 0V..1mV from 12ms to 19ms
+    expect volts d8.B7 0V..1mV from 12ms to 19ms
+    expect volts d8.B8 0V..1mV from 12ms to 19ms
+    at 20ms set d8.number 128
+    expect volts d8.B1 0V..1mV from 22ms to 29ms
+    expect volts d8.B2 0V..1mV from 22ms to 29ms
+    expect volts d8.B3 0V..1mV from 22ms to 29ms
+    expect volts d8.B4 0V..1mV from 22ms to 29ms
+    expect volts d8.B5 0V..1mV from 22ms to 29ms
+    expect volts d8.B6 0V..1mV from 22ms to 29ms
+    expect volts d8.B7 0V..1mV from 22ms to 29ms
+    expect volts d8.B8 2.9V..3.7V from 22ms to 29ms
+    at 30ms set d8.number 255
+    expect volts d8.B1 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B2 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B3 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B4 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B5 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B6 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B7 2.9V..3.7V from 32ms to 39ms
+    expect volts d8.B8 2.9V..3.7V from 32ms to 39ms
+}
