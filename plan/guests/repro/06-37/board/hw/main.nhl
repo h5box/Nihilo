@@ -1,0 +1,30 @@
+use logic/gate
+use mcu/ch32v003
+use passive
+use power/ap2112k
+use switch/np2-bs542
+use transistor/ao3400a
+use transistor/ao3401a
+use world/adapter
+use world/bench-supply
+device Board {
+    net V5 5V; net V3 3.3V; net V3L 3.3V; net LOGIC 3.3V; net OUT 3.3V; net GATE; net PGATE; net KILL; net MID amps 5A; net GND ground
+    harness { s5: BenchSupply; s5.P -- V5; s5.N -- GND }
+    harness { s3: Adapter(3.3V, 1A); s3.P -- V3; s3.N -- GND }
+    reg: Ap2112k33; reg.VIN -- V5; reg.EN -- V5; reg.GND -- GND; reg.VOUT -- V3L; V3L -- rsep: Res(1ohm) -- LOGIC
+    LOGIC -- r_l: Res(10k) -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3; mcu.VSS -- GND
+    V3 -- c_m: Cap(100nF) -- GND
+    mcu.out(kill) -- KILL; KILL -- rk: Res(10k) -- GND
+    q1: Ao3400a; q1.G -- V5; q1.D -- V3L; q1.S -- MID
+    q2: Ao3400a; q2.G -- KILL; q2.D -- MID; q2.S -- GND
+    V3 -- rsw: Res(1k) -- sw: EmergencyStop -- u.A
+    u: And2; u.VCC -- LOGIC; u.GND -- GND; u.B -- LOGIC
+    u.A -- ra: Res(10k) -- GND
+    u.Y -- GATE; V3 -- rpu: Res(10k) -- GATE
+    qn: Ao3400a; qn.G -- GATE; qn.S -- GND; qn.D -- PGATE
+    V3 -- rpg: Res(10k) -- PGATE
+    qp: Ao3401a; qp.S -- V3; qp.G -- PGATE; qp.D -- OUT
+    OUT -- rl: Res(1k) -- GND
+}

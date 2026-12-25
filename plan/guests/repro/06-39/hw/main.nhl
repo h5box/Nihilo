@@ -1,0 +1,15 @@
+use hub
+use drv
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    joint j from base to arm {
+        hinge z; range -90deg..90deg; speed 60rpm; torque 1Nm
+        drive d/m.SHAFT ratio 10
+        safe damp
+    }
+    h: Hub { on base }
+    d: Drv { on base }
+    cable p from h/out to d/pwr { length 200mm; gauge 18; wire P1 to P1; wire P2 to P2 }
+    stop halt { press h/estop; cuts h/V12 ..1V; within 50ms }
+}

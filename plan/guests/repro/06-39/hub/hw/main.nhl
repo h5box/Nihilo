@@ -1,0 +1,11 @@
+use connector/header
+use passive
+use switch/np2-bs542
+use world/bench-supply
+device Hub {
+    net VIN 12V; net V12 12V; net GND ground
+    harness { s: BenchSupply; s.P -- VIN; s.N -- GND }
+    VIN -- estop: EmergencyStop -- V12
+    V12 -- rpd: Res(10k) -- GND
+    out: Header4; out.P1 -- V12; out.P2 -- GND
+}

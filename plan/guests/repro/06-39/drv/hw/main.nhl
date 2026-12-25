@@ -1,0 +1,16 @@
+use connector/header
+use gate-driver/drv8701
+use motor/gearmotor-37d
+use passive
+use power/ams1117
+device Drv {
+    net V12 12V; net V3 3.3V; net GND ground
+    pwr: Header4; pwr.P1 -- V12; pwr.P2 -- GND
+    reg: Ams1117_33; reg.VIN -- V12; reg.GROUND -- GND; reg.VOUT -- V3
+    V3 -- c3: Cap(10uF) -- GND
+    d: Drv8701e
+    d.VM -- V12; d.GND -- GND; d.nSLEEP -- V3; d.EN -- V3; d.PH -- GND; d.VREF -- GND
+    d.SP -- GND; d.SN -- GND
+    m: Gearmotor37d50
+    d.SH1 -- m.A; d.SH2 -- m.B
+}
