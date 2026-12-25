@@ -1,5 +1,6 @@
 package "2.0.0"
-brief "CAN FD up to 5 Mbit/s for a 3.3 V controller: a node, and one with the resistors for the end of the bus"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. CAN FD up to 5 Mbit/s for a 3.3 V controller: a node, and one with the resistors for the end of the bus"
 use passive
 use comms/can
 

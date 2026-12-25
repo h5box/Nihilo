@@ -5,18 +5,27 @@
  *
  *     here A B C        the joints 1..3 are at these degrees now: they know their place
  *     start             from off to held where it is
+ *     start J K ...     only these joints; the others stay off and need not be there
  *     go A B C D E F    degrees; all arrive together. "there" when they have
+ *     speed P           percent of the fastest speed, for each `go` from now on; 10 after power-up
  *     rest              to a halt, held
  *     off               no torque; the arm falls
- *     clear             off, and what stopped it is forgotten
- *     where             the degrees of all, and the state
+ *     clear             what stopped it is forgotten. An arm that is held stays held, until `start` or `off`
+ *     where             the degrees of all, and the state; `?` for one that is silent or does not know its place
  *     power             the voltages of the supply, behind the switch and at the servos
  *     watch MS          from now on the arm rests if no line comes for so long; 0: never
  *     do J WHAT V       an action of docs/JOINT.md at joint J, and with `set J INDEX V` and `get J INDEX`
- *                       its parameters; V is 32 bits in hexadecimal. Only while off
+ *                       its parameters; V is 32 bits in hexadecimal. Only while off. `do J 2 0` calibrates, some 5 s,
+ *                       then "calibration: joint J is done" comes, or "... has not finished"; `off` ends it
+ *
+ *     servo N           4..6: the only servo that is plugged in gets this number and keeps it. Only while off
+ *     middle J          4..6: where servo J stands now is its 0, and it keeps that. Only while off
  *
  * Each line is answered by "ok ..." or "no: ...", also when the joint that it is for says nothing. When something stops
- * the arm, "stopped: ..." comes by itself. */
+ * the arm, "stopped: ..." comes by itself; while it is not on, the button says "stop: pressed", and in any state
+ * "stop: released".
+ *
+ * After power-up nobody gets a supply before the button has been pressed and let go once: so it is known to work. */
 #ifndef HUB_H
 #define HUB_H
 
@@ -31,10 +40,14 @@ enum {
     HUB_JOINTS = HUB_ON_CAN + HUB_SERVOS,
 };
 
+typedef struct hub_step hub_step;
+
 typedef struct {
     joint_group group;
     float patience_s; /* 0: without */
     bool stop_open, travels;
+    uint8_t closed_for;  /* ticks that the line has been closed since power-up */
+    bool opened, proven; /* after that it has opened, and closed again */
     rail rail;
     rail_state rail_told;
     rail_sight seen;
@@ -42,8 +55,18 @@ typedef struct {
     uint8_t waits[HUB_ON_CAN]; /* ticks that a request may still wait for its answer */
     bool lively;               /* the servos may accelerate as the way asks, not as gently as the factory wants */
     joint_group_state told;
+    bool calibrates[HUB_ON_CAN];
+    bool gives_up; /* a calibration that ends now has been ended by a line */
 
     servo_reader bus;
+    /* What a line has asked of one servo. Meanwhile nobody else speaks on their wire. */
+    struct {
+        const hub_step *step; /* the next one; NULL: nothing */
+        uint8_t number;       /* its own, after the first step also if it is new */
+        uint8_t found;        /* who answered the question to everybody */
+        uint8_t answers, wait;
+        bool right; /* it says what it was told */
+    } chore;
     uint32_t ticks;
 
     char line[80];

@@ -14,7 +14,7 @@ use passive
 part Tps259474 {
     class other
     brief "TPS259474LRPWR, latches off, 28 mohm, VQFN-HR-10"
-    // At EN_UVLO below 1.076 V the path is open, page 9.
+    // Page 21: with EN/UVLO low the path is off; it is two transistors, whose body diodes face each other.
     param open-while-low text "IN OUT: EN_UVLO"
     pin 1 EN_UVLO input vih 1.2V vil 1.09V absolute -0.3V..6.5V required
     pin 2 OVLO input vih 1.2V vil 1.09V absolute -0.3V..6.5V required

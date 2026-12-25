@@ -26,18 +26,19 @@ part Drv8323h {
     pin 6 GHA passive absolute -5V..80V max 25mA
     pin 7 SHA analog absolute -5V..70V
     pin 8 GLA passive absolute -0.5V..13.5V max 25mA
-    pin 9 SPA analog absolute -1V..1V required
-    pin 10 SNA analog absolute -1V..1V required
-    pin 11 SNB analog absolute -1V..1V required
-    pin 12 SPB analog absolute -1V..1V required
+    // The offset of its amplifiers is some mV.
+    pin 9 SPA analog resolution 100uV absolute -1V..1V required
+    pin 10 SNA analog resolution 100uV absolute -1V..1V required
+    pin 11 SNB analog resolution 100uV absolute -1V..1V required
+    pin 12 SPB analog resolution 100uV absolute -1V..1V required
     pin 13 GLB passive absolute -0.5V..13.5V max 25mA
     pin 14 SHB analog absolute -5V..70V
     pin 15 GHB passive absolute -5V..80V max 25mA
     pin 16 GHC passive absolute -5V..80V max 25mA
     pin 17 SHC analog absolute -5V..70V
     pin 18 GLC passive absolute -0.5V..13.5V max 25mA
-    pin 19 SPC analog absolute -1V..1V required
-    pin 20 SNC analog absolute -1V..1V required
+    pin 19 SPC analog resolution 100uV absolute -1V..1V required
+    pin 20 SNC analog resolution 100uV absolute -1V..1V required
     pin 21 SOC analog supply VREF max 5mA
     pin 22 SOB analog supply VREF max 5mA
     pin 23 SOA analog supply VREF max 5mA
@@ -184,18 +185,18 @@ part Drv8323s {
     pin 6 GHA passive absolute -5V..80V max 25mA
     pin 7 SHA analog absolute -5V..70V
     pin 8 GLA passive absolute -0.5V..13.5V max 25mA
-    pin 9 SPA analog absolute -1V..1V required
-    pin 10 SNA analog absolute -1V..1V required
-    pin 11 SNB analog absolute -1V..1V required
-    pin 12 SPB analog absolute -1V..1V required
+    pin 9 SPA analog resolution 100uV absolute -1V..1V required
+    pin 10 SNA analog resolution 100uV absolute -1V..1V required
+    pin 11 SNB analog resolution 100uV absolute -1V..1V required
+    pin 12 SPB analog resolution 100uV absolute -1V..1V required
     pin 13 GLB passive absolute -0.5V..13.5V max 25mA
     pin 14 SHB analog absolute -5V..70V
     pin 15 GHB passive absolute -5V..80V max 25mA
     pin 16 GHC passive absolute -5V..80V max 25mA
     pin 17 SHC analog absolute -5V..70V
     pin 18 GLC passive absolute -0.5V..13.5V max 25mA
-    pin 19 SPC analog absolute -1V..1V required
-    pin 20 SNC analog absolute -1V..1V required
+    pin 19 SPC analog resolution 100uV absolute -1V..1V required
+    pin 20 SNC analog resolution 100uV absolute -1V..1V required
     pin 21 SOC analog max 5mA
     pin 22 SOB analog max 5mA
     pin 23 SOA analog max 5mA
@@ -338,18 +339,18 @@ part Drv8323rs {
     pin 8 GHA passive absolute -5V..80V max 25mA
     pin 9 SHA analog absolute -5V..70V
     pin 10 GLA passive absolute -0.5V..13.5V max 25mA
-    pin 11 SPA analog absolute -1V..1V required
-    pin 12 SNA analog absolute -1V..1V required
-    pin 13 SNB analog absolute -1V..1V required
-    pin 14 SPB analog absolute -1V..1V required
+    pin 11 SPA analog resolution 100uV absolute -1V..1V required
+    pin 12 SNA analog resolution 100uV absolute -1V..1V required
+    pin 13 SNB analog resolution 100uV absolute -1V..1V required
+    pin 14 SPB analog resolution 100uV absolute -1V..1V required
     pin 15 GLB passive absolute -0.5V..13.5V max 25mA
     pin 16 SHB analog absolute -5V..70V
     pin 17 GHB passive absolute -5V..80V max 25mA
     pin 18 GHC passive absolute -5V..80V max 25mA
     pin 19 SHC analog absolute -5V..70V
     pin 20 GLC passive absolute -0.5V..13.5V max 25mA
-    pin 21 SPC analog absolute -1V..1V required
-    pin 22 SNC analog absolute -1V..1V required
+    pin 21 SPC analog resolution 100uV absolute -1V..1V required
+    pin 22 SNC analog resolution 100uV absolute -1V..1V required
     pin 23 SOC analog max 5mA
     pin 24 SOB analog max 5mA
     pin 25 SOA analog max 5mA
@@ -517,18 +518,18 @@ part Drv8353s {
     pin 6 GHA passive absolute -5V..118V max 25mA
     pin 7 SHA analog absolute -5V..102V
     pin 8 GLA passive absolute -1V..18V max 25mA
-    pin 9 SPA analog absolute -1V..1V required
-    pin 10 SNA analog absolute -1V..1V required
-    pin 11 SNB analog absolute -1V..1V required
-    pin 12 SPB analog absolute -1V..1V required
+    pin 9 SPA analog resolution 100uV absolute -1V..1V required
+    pin 10 SNA analog resolution 100uV absolute -1V..1V required
+    pin 11 SNB analog resolution 100uV absolute -1V..1V required
+    pin 12 SPB analog resolution 100uV absolute -1V..1V required
     pin 13 GLB passive absolute -1V..18V max 25mA
     pin 14 SHB analog absolute -5V..102V
     pin 15 GHB passive absolute -5V..118V max 25mA
     pin 16 GHC passive absolute -5V..118V max 25mA
     pin 17 SHC analog absolute -5V..102V
     pin 18 GLC passive absolute -1V..18V max 25mA
-    pin 19 SPC analog absolute -1V..1V required
-    pin 20 SNC analog absolute -1V..1V required
+    pin 19 SPC analog resolution 100uV absolute -1V..1V required
+    pin 20 SNC analog resolution 100uV absolute -1V..1V required
     pin 21 SOC analog supply VREF max 5mA
     pin 22 SOB analog supply VREF max 5mA
     pin 23 SOA analog supply VREF max 5mA

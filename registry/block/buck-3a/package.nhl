@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Steps 24 V down to 5 V or 12 V at 3 A, with an enable that a stop line can hold off"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Steps 24 V down to 5 V or 12 V at 3 A, with an enable that a stop line can hold off"
 use capacitor/hybrid
 use inductor/fxl0630
 use passive

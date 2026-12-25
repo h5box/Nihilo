@@ -46,7 +46,7 @@ behaves like the finished device, and the files a factory needs to build it.
   documents (`docs/DIAGNOSTICS.md`). Stages collect as many as they can instead
   of stopping at the first. Bad user input never panics.
 - **Nothing is claimed that was not computed.** Estimates carry their basis.
-  What a stage does not model is listed in [STATUS.md](STATUS.md).
+  What a stage does not model is listed in [LIMITS.md](LIMITS.md) and [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes (`cargo test -- --show-output` shows it); CI installs all of
@@ -861,7 +861,8 @@ ground is shut for tracks. Tracks of different nets may first run over each othe
 that grows, until none does. After ten rounds of that `layout/route/mend.rs` helps those that still
 have no way one by one: each takes the way that it wants, the others make room, and all is taken
 back if more is missing then. What still lacks a few connections is laid again: more patiently, and in the way where all
-fight for long and nobody is helped (`WAYS` in `layout/route.rs`); the best is kept. Nets of more than 30 V have a grid of their own over the same
+fight for long and nobody is helped (`QUICK` and `PATIENT` in
+`layout/route.rs`); the best is kept. Of several arrangements only the best gets the patient ways. Nets of more than 30 V have a grid of their own over the same
 nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
@@ -882,7 +883,7 @@ from the copper, so a layout that connects the wrong things cannot pass.
 What somebody who takes over the layout should know:
 
 - The search has three knobs that matter: how many rounds nets fight (`ROUNDS`), how dear a fought
-  place gets (`DEAREST`), how quickly they learn (`WAYS` in `route.rs`). Every value is the best on some board. Change one only
+  place gets (`DEAREST`), how quickly they learn (`QUICK` and `PATIENT` in `route.rs`). Every value is the best on some board. Change one only
   with several hard boards and two seeds each; a change that looks good on one is mostly luck.
 - What lacks a few connections in all four ways is placed again with more room (`ROOMIER` in
   `layout.rs`). `blame.rs` says what stands in the way of a connection.
@@ -1158,7 +1159,18 @@ For the same reason what the world tells a device is turned to both ends of its 
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
 attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
 by simulated seconds, not by those of the clock, so that it finds the same on every machine; what it found about a stimulus is
-kept with the attacks. What goes on while a bus
+kept with the attacks. An attack on what no promise sees
+ends as `Unknown`, which is tolerated and is not green.
+
+What a piece of the world differs in (`differs`) is no event but another device (`redteam/whole.rs`). Scenarios are played with it as
+`nihilo sim` plays them, without a snapshot of a device at work and without leaving any step out,
+on the device without the plugs that other attacks pull, and what a part is told stands in the first lines of the scenario: whoever writes them there finds the same to the last bit, beside the same run of the usual device: what that one keeps the other
+has to keep, and what overloads only the other is damage. Scenarios up to a minute are tried with each piece at either end and with all of them at one end; if a piece makes no
+difference in any, longer ones are tried until one does. The attacks are judged in each that finds a difference (`Attack::also`). The same run is made once.
+
+A scenario is a witness of what the world does only if a device at work keeps in it what it keeps from power-up on; the others are named (R027).
+
+What goes on while a bus
 is held is looked at once per bus and not attack by attack (`blind.rs`, R024).
 
 A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and
@@ -1270,6 +1282,13 @@ only when the last has its firmware. The line it listens to is the one that lead
 node of `world/serial-node`: with `SerialPort::pair` `tx` and `rx` are wires A and B of an RS-485 bus, with `hex` texts are
 bytes written as numbers.
 
+Two things bring the jig to nets that have neither a test point nor a round hole. `Layout::spots` are discs of
+bare copper, 1 mm wide, that `fab/layout/spots.rs` puts on finished copper: on tracks of the solder side,
+beside a via or a track, or behind a via of their own. They cut into the pours and move nothing; only those stay with
+which the design rules say no more than before. And into every socket whose contacts are not all alike the
+operator puts a plug with a wire at each contact (`TestPlan::plugs`). Where a plug touches a net, no spring contact does:
+what is measured there goes through the joint of the socket. A USB socket through which the board is talked to keeps its cable.
+
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,
 what the firmware says, and last what only a person can do and judge. Every step is the result
@@ -1278,12 +1297,18 @@ of simulations:
 1. **Candidates.** Everything the contacts allow, against ground, and everything a person or
    a terminal can follow of the scenarios with one device: texts that arrive (`{}` where a
    number stands), a command typed, a button pressed, hot air on a sensor, lights, displays and
-   sounders before and after, and whether connectors and other big parts are there (`fitted`):
-   of a connector the jig feels nothing. From a scenario with several devices comes one line
+   sounders before and after, and whether connectors and other big parts are there (`fitted`).
+   Without power there are also the resistance between nets whose pads are neighbours, that of a button held
+   down, the contacts of the plugs that lead to no net or are the second one of a net, and the drop of the
+   diodes that lead from ground to a net (`MeasureDrop`): most chips have one at every pin, so a
+   joint that is open shows although nothing is driven. The gate of a transistor has none, which the bench knows
+   although the simulator protects every input. From a scenario with several devices comes one line
    that the first sends and what the second makes of it. Texts that the source forbids fail the
    board at any time.
    A scenario is followed up to the first thing that nobody at a jig can do (`Q011`). Commands come
-   without a pause, but a person lets go of a button before doing the next thing.
+   without a pause, but a person lets go of a button before doing the next thing. Many scenarios differ only in
+   what happens around the device; the end of one that repeats what others have shown is left out, for every faulty
+   board would go through it.
 2. **Limits.** Good boards differ in every value of every part (`plan/spread.rs` has the
    shares), in the room (15 to 35 °C), in the supply of the jig (±2 %) and in what else the
    world does to them: anything within `StimulusDef::bench`, or where a package does not say
@@ -1312,12 +1337,16 @@ of simulations:
    times the slope. The number counts as following only if its slope moves it by more than what
    is left. `test.py` shifts this range to the values it is told. `Coverage` does not count what
    only this range finds, for the operator may have nothing to measure with.
-3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
+3. **Choice.** One board with each fault goes through the candidates that are left. A good one does so first: without
+   the steps that went, a command may come too soon after another, and what the good board then fails is no step. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
    everything they do. A look at every display is always among them: nothing measures a picture,
    and a cracked glass is none of the faults that are tried. What needs a person is only tried on
    boards that the plan so far lets through, in rounds, for such a step may push another one out.
-   55 s is all a board may take (`Q006` if that costs anything).
+   70 s is what a board may take, and up to 180 s where a step finds at least one mistake in 2 s that no
+   other one does (`Q006` names what had to go).
+   A net without a contact is a candidate, too, which no plan takes: it tells whether a test point is
+   worth its place (`Q014`), and what no instrument could show wherever it touched (`TestPlan::unseen`).
    A step that was fine among all candidates may fail among the chosen ones. Good boards at
    their extremes and one with nominal values go through the finished plan; what one of them
    fails goes, with what depends on it, and they start again (`Q005`). Only `Power` and `Flash`
@@ -1337,9 +1366,11 @@ people would see it, and most do not fit. Solder is 50 mohm. A chip whose supply
 not where it belongs stays off: what would come in through its signals is not worked out.
 `reasons` says what the failing step reads, or why a board passes; `harmless` names faults that
 are none: solder between two free pins of chips, or at a pin that ends inside its package. An
-open or bridged contact of a connector is never harmless. The jig cannot see it, for it touches
-the board and not the plug, but the next device may live on the ground and the 3.3 V it finds
-there. `unfelt` lists these contacts; `jig.md` and `test.py` end with them, and ask for a real
+open or bridged contact of a connector is never harmless: the next device may live on the ground
+and the 3.3 V it finds there. `unseen` names the mistakes with which a board reads as good ones do at every
+net and in every step, and does all that the scenarios tell: a capacitor beside a hundred times
+larger one, a diode that waits for a spark. Only somebody who looks at the board finds these, and reports count them apart.
+`unfelt` lists contacts of connectors that may be loose on a board that passes; `jig.md` and `test.py` end with them, and ask for a real
 cable in every finished device. For these runs
 
 - all pins of harness parts are unconnected; numbers of parts stay as they are. When the
@@ -1357,6 +1388,10 @@ cable in every finished device. For these runs
   `MeasureFarads` takes the time to 63 % of the same curve. A chip far below its supply
   voltage draws an unknown current; limits allow for anything between none and what its model
   says or 10 kohm.
+- `MeasureDrop` draws current out of a net through 2.2 kohm from -2.8 V, 1 mA at a drop of 0.6 V, and reads
+  how far the net lies below ground. It is a step only where a good board shows less than 0.8 V. Limits leave
+  0.2 V beside the error of the meter, an estimate: all protection diodes have one model.
+- `MeasurePlugs` ties contacts of the plugs together and measures as `MeasureOhms` does.
 - `Session::hold_core` keeps the chip blank until `Flash`, which asks whether the chip has
   its supply and whether the programming pin follows a tool with 1 kohm and 50 ohm. A chip with
   SWDIO and SWCLK gets a contact on each, and either has to follow while the other one is held

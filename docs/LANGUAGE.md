@@ -214,7 +214,7 @@ board {
     heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W   // see below
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
-    test-points auto                     // or none
+    test-points auto                     // or none: no test points, and no spots of bare copper for the jig
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
     place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge
@@ -611,6 +611,7 @@ scenario too-hot for 4s {
 
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
     expect current mcu ..10mA from 1s to 2s
+    expect temperature any ..85C from 1s               // of one part, or of all whose temperature is known
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
     expect pulses led 3..5                             // or exactly: `pulses led 4`
     expect lit oled 200.. by 3s                        // at some moment until then
@@ -633,6 +634,7 @@ written before it was soldered; in a machine `fill hub/mem ..` takes a file of t
 |---|---|
 | `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window, a supply not for 10 ps: what is shorter there, the tracks would swallow, and they are not in the circuit. A microvolt beside a limit is less than the simulation knows of any net, and still inside; beside one below 1 mV it is a thousandth of the limit |
 | `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is all that flows through it, whichever of its elements it takes, both ways counted as positive; of one with more ends and no supply pin, what flows through the first element of its model: a capacitor that is charged and discharged does not average to nothing |
+| `temperature PART ..80C` | what the model of the part tells during the window. Where it tells nothing: the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja` if it goes on for good. `temperature any` is this for each part of which one of the two is known, as in `safety` |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
@@ -841,7 +843,8 @@ its place and needs supply, `safe brake` has a brake.
 
 `check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
-`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan. There each drive has a
+motor that gives up to the `torque` of its joint, and the dry friction and damping that the package of the motor says.
 
 `nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
@@ -1206,7 +1209,7 @@ model {
 | `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0), `tc_v` (-2mV) |
 | `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
 | `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |
-| `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current |
+| `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current. The pin at which the plus comes out has to be `power-out` |
 
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
@@ -1342,6 +1345,8 @@ with; without it the chip has a reference of its own, or nobody knows (C069).
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
 in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`diode GND to SW under VIN` (a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`
+for a step-up converter, from there to its output),
 `limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
 C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
@@ -1358,7 +1363,7 @@ rectifier, tested with half a sine wave so long: a shorter pulse may be higher, 
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
+(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
 A connector says with
 `wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a

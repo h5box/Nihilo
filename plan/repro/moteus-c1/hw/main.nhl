@@ -46,7 +46,7 @@ device MoteusC1 {
 
     net V3 3V
     net V5 5V
-    net VDD    // QUESTION: the parts on it work from 3V to 5.5V; which voltage is it?
+    net VDD 3V // V3 behind r28
     net VP    // QUESTION: which voltage is it?
     net GND ground
 
@@ -472,7 +472,7 @@ device MoteusC1 {
         // Inside, the old board has most copper of GND, VP, from the top downwards.
         thickness 1.6mm
         color black
-        rules { edge 0.3mm; clearance 0.15mm; track 0.127mm; hole-to-hole 0.45mm }
+        rules { edge 0.3mm; part-gap 0.2mm; clearance 0.15mm; track 0.127mm; hole-to-hole 0.45mm }
         // ASSUMED, as the files do not say: lead-free tin on the pads.
         // The board has the test points it had.
         test-points none

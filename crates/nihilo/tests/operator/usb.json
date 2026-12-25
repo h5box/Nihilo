@@ -1,0 +1,1527 @@
+{
+  "format": 1,
+  "device": "socket",
+  "version": "1.0.0",
+  "board": {
+    "width_mm": 34.0,
+    "height_mm": 45.0
+  },
+  "ground": 2,
+  "nets": [
+    "VBUS",
+    "V3V3",
+    "GND",
+    "usb.j.CC1",
+    "usb.j.CC2",
+    "usb.j.DP1",
+    "usb.j.DN1",
+    "usb.damp",
+    "mcu.EN",
+    "LAMP",
+    "mcu.IO8",
+    "mcu.IO9",
+    "HOST_DM",
+    "HOST_DP",
+    "rled.B",
+    "esd.DP",
+    "esd.DM"
+  ],
+  "marks": [
+    {
+      "name": "J1",
+      "at_mm": [
+        21.400000000000002,
+        25.875
+      ]
+    }
+  ],
+  "tool": "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}",
+  "serial_volts": 3.3,
+  "faults": [
+    {
+      "kind": "missing",
+      "part": "D1 (dled)",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "missing",
+      "part": "U1 (esd)",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "missing",
+      "part": "U2 (mcu)",
+      "step": 7,
+      "reads": "the chip has no supply or no ground"
+    },
+    {
+      "kind": "missing",
+      "part": "C6 (mcu.c_3v3)",
+      "step": 3,
+      "reads": "12.8uF"
+    },
+    {
+      "kind": "missing",
+      "part": "R2 (rdm)",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "missing",
+      "part": "R3 (rdp)",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "missing",
+      "part": "R4 (ren)",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "missing",
+      "part": "R5 (rled)",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "missing",
+      "part": "C9 (usb.cdamp)",
+      "step": 2,
+      "reads": "2.99uF"
+    },
+    {
+      "kind": "missing",
+      "part": "C11 (usb.cout)",
+      "step": 3,
+      "reads": "12.8uF"
+    },
+    {
+      "kind": "missing",
+      "part": "J1 (usb.j)",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "missing",
+      "part": "U3 (usb.ldo)",
+      "step": 6,
+      "reads": "-1.23e-25V"
+    },
+    {
+      "kind": "missing",
+      "part": "R8 (usb.rdamp)",
+      "step": 2,
+      "reads": "2.99uF"
+    },
+    {
+      "kind": "reversed",
+      "part": "D1 (dled)",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "reversed",
+      "part": "U1 (esd)",
+      "step": 1,
+      "reads": "641kΩ"
+    },
+    {
+      "kind": "reversed",
+      "part": "U2 (mcu)",
+      "step": 7,
+      "reads": "the chip has no supply or no ground"
+    },
+    {
+      "kind": "reversed",
+      "part": "U3 (usb.ldo)",
+      "step": 6,
+      "reads": "3.55V"
+    },
+    {
+      "kind": "reversed",
+      "part": "D2 (usb.tvs)",
+      "step": 5,
+      "reads": "only 763.7mV after 100ms: the supply gives 50mA at most, most of which `usb.tvs` takes"
+    },
+    {
+      "kind": "open",
+      "pin": "D1 (dled) A",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "open",
+      "pin": "D1 (dled) K",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (esd) VDM",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (esd) VDP",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (esd) GND",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (esd) VPWR",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (esd) DP",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (esd) DM",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) 3V3",
+      "step": 7,
+      "reads": "the chip has no supply or no ground"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) GND",
+      "step": 7,
+      "reads": "the chip has no supply or no ground"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) EN",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) IO10",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) IO9",
+      "step": 7,
+      "reads": "the contact does not reach the chip"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) IO18",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (mcu) IO19",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "C6 (mcu.c_3v3) A",
+      "step": 3,
+      "reads": "12.8uF"
+    },
+    {
+      "kind": "open",
+      "pin": "C6 (mcu.c_3v3) B",
+      "step": 3,
+      "reads": "12.8uF"
+    },
+    {
+      "kind": "open",
+      "pin": "R2 (rdm) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "R2 (rdm) B",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "R3 (rdp) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "R3 (rdp) B",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "R4 (ren) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "R4 (ren) B",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "R5 (rled) A",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "open",
+      "pin": "R5 (rled) B",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "open",
+      "pin": "C9 (usb.cdamp) A",
+      "step": 2,
+      "reads": "2.99uF"
+    },
+    {
+      "kind": "open",
+      "pin": "C9 (usb.cdamp) B",
+      "step": 2,
+      "reads": "2.99uF"
+    },
+    {
+      "kind": "open",
+      "pin": "C11 (usb.cout) A",
+      "step": 3,
+      "reads": "12.8uF"
+    },
+    {
+      "kind": "open",
+      "pin": "C11 (usb.cout) B",
+      "step": 3,
+      "reads": "12.8uF"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (usb.j) DP1",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (usb.j) DN1",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "open",
+      "pin": "U3 (usb.ldo) VIN",
+      "step": 6,
+      "reads": "-1.21e-25V"
+    },
+    {
+      "kind": "open",
+      "pin": "U3 (usb.ldo) GND",
+      "step": 2,
+      "reads": "36.5uF"
+    },
+    {
+      "kind": "open",
+      "pin": "U3 (usb.ldo) EN",
+      "step": 6,
+      "reads": "60.5pV"
+    },
+    {
+      "kind": "open",
+      "pin": "U3 (usb.ldo) VOUT",
+      "step": 6,
+      "reads": "-1.21e-25V"
+    },
+    {
+      "kind": "open",
+      "pin": "R8 (usb.rdamp) A",
+      "step": 2,
+      "reads": "2.99uF"
+    },
+    {
+      "kind": "open",
+      "pin": "R8 (usb.rdamp) B",
+      "step": 2,
+      "reads": "2.99uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C1 (cen) A",
+      "b": "C1 (cen) B",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "C1 (cen) B",
+      "b": "C2 (cpwr) A",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C2 (cpwr) A",
+      "b": "C2 (cpwr) B",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C2 (cpwr) B",
+      "b": "C3 (cref) A",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C3 (cref) A",
+      "b": "C3 (cref) B",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "D1 (dled) A",
+      "b": "D1 (dled) K",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "bridge",
+      "a": "D1 (dled) A",
+      "b": "U1 (esd) EN",
+      "step": 10,
+      "reads": "not as it should: 0A"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) VDM",
+      "b": "U1 (esd) VDP",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) VDM",
+      "b": "U1 (esd) GND",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) VDP",
+      "b": "U1 (esd) GND",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) GND",
+      "b": "U1 (esd) VPWR",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) GND",
+      "b": "U1 (esd) VREF",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) GND",
+      "b": "U1 (esd) DP",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) GND",
+      "b": "U1 (esd) DM",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) MODE",
+      "b": "U1 (esd) VPWR",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) MODE",
+      "b": "C4 (esd.c_vpwr) A",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) VPWR",
+      "b": "U1 (esd) VREF",
+      "step": 2,
+      "reads": "36.5uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) VREF",
+      "b": "U1 (esd) DP",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) DP",
+      "b": "U1 (esd) DM",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (esd) DM",
+      "b": "C6 (mcu.c_3v3) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "C4 (esd.c_vpwr) A",
+      "b": "C4 (esd.c_vpwr) B",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C4 (esd.c_vpwr) B",
+      "b": "C5 (esd.c_vref) A",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C5 (esd.c_vref) A",
+      "b": "C5 (esd.c_vref) B",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (mcu) 3V3",
+      "b": "U2 (mcu) GND",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (mcu) IO18",
+      "b": "U2 (mcu) IO19",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "C6 (mcu.c_3v3) A",
+      "b": "C6 (mcu.c_3v3) B",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C6 (mcu.c_3v3) B",
+      "b": "C7 (mcu.c_3v32) A",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C7 (mcu.c_3v32) A",
+      "b": "C7 (mcu.c_3v32) B",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C7 (mcu.c_3v32) B",
+      "b": "C8 (mcu.c_en) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "C8 (mcu.c_en) A",
+      "b": "C8 (mcu.c_en) B",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "C8 (mcu.c_en) B",
+      "b": "R1 (r8) A",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "R2 (rdm) B",
+      "b": "R3 (rdp) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "R4 (ren) B",
+      "b": "R5 (rled) A",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "R5 (rled) A",
+      "b": "R5 (rled) B",
+      "step": 10,
+      "reads": "not as it should: 12.4mA"
+    },
+    {
+      "kind": "bridge",
+      "a": "R5 (rled) B",
+      "b": "C9 (usb.cdamp) A",
+      "step": 5,
+      "reads": "only 3.462V after 100ms: the supply gives 50mA at most, most of which `usb.rdamp` takes"
+    },
+    {
+      "kind": "bridge",
+      "a": "C9 (usb.cdamp) A",
+      "b": "C9 (usb.cdamp) B",
+      "step": 0,
+      "reads": "610mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C9 (usb.cdamp) B",
+      "b": "C10 (usb.cin) A",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C10 (usb.cin) A",
+      "b": "C10 (usb.cin) B",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C10 (usb.cin) B",
+      "b": "C11 (usb.cout) A",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C11 (usb.cout) A",
+      "b": "C11 (usb.cout) B",
+      "step": 3,
+      "reads": "34.3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (usb.j) VBUS",
+      "b": "J1 (usb.j) GND",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (usb.j) VBUS",
+      "b": "J1 (usb.j) CC2",
+      "step": 1,
+      "reads": "5.1kΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (usb.j) DP1",
+      "b": "J1 (usb.j) DN1",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (usb.j) DP1",
+      "b": "J1 (usb.j) DN2",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (usb.j) DN1",
+      "b": "J1 (usb.j) DP2",
+      "step": 8,
+      "reads": "nothing in 1s"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (usb.j) SHELL",
+      "b": "U3 (usb.ldo) VIN",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U3 (usb.ldo) VIN",
+      "b": "U3 (usb.ldo) GND",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U3 (usb.ldo) GND",
+      "b": "U3 (usb.ldo) EN",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "R7 (usb.rcc2) B",
+      "b": "R8 (usb.rdamp) A",
+      "step": 0,
+      "reads": "1.22mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "R8 (usb.rdamp) B",
+      "b": "D2 (usb.tvs) K",
+      "step": 4,
+      "reads": "1.22mΩ"
+    }
+  ],
+  "unfelt": [
+    {
+      "plug": "J1 (usb.j)",
+      "contacts": [
+        "VBUS",
+        "GND",
+        "CC1",
+        "CC2",
+        "DP2",
+        "DN2",
+        "SHELL"
+      ],
+      "turns": true
+    }
+  ],
+  "probes": [
+    {
+      "name": "P1",
+      "net": 2,
+      "at_mm": [
+        5.1,
+        2.2
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P2",
+      "net": 0,
+      "at_mm": [
+        13.799999999999999,
+        2.2
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P3",
+      "net": 1,
+      "at_mm": [
+        10.899999999999999,
+        2.2
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P4",
+      "net": 7,
+      "at_mm": [
+        8.0,
+        2.2
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P5",
+      "net": 11,
+      "at_mm": [
+        2.2,
+        2.2
+      ],
+      "from_below": true
+    }
+  ],
+  "serial": null,
+  "usb": {
+    "computer": 11,
+    "plug": "J1"
+  },
+  "steps": [
+    {
+      "name": "VBUS to GND",
+      "action": {
+        "do": "measure_ohms",
+        "from": 0,
+        "to": 2,
+        "min": 825.0,
+        "max": 1000000000.0
+      }
+    },
+    {
+      "name": "usb.damp to GND",
+      "action": {
+        "do": "measure_ohms",
+        "from": 7,
+        "to": 2,
+        "min": 1170000.0,
+        "max": 1000000000.0
+      }
+    },
+    {
+      "name": "capacitance of VBUS",
+      "action": {
+        "do": "measure_farads",
+        "net": 0,
+        "min": 8.64e-6,
+        "max": 0.000019
+      }
+    },
+    {
+      "name": "capacitance of V3V3",
+      "action": {
+        "do": "measure_farads",
+        "net": 1,
+        "min": 0.0000154,
+        "max": 0.0000321
+      }
+    },
+    {
+      "name": "VBUS to usb.damp",
+      "action": {
+        "do": "measure_ohms",
+        "from": 0,
+        "to": 7,
+        "min": 0.181,
+        "max": 1.2
+      }
+    },
+    {
+      "name": "VBUS on",
+      "action": {
+        "do": "power",
+        "net": 0,
+        "volts": 5.0,
+        "limit_amps": 0.05
+      }
+    },
+    {
+      "name": "V3V3, chip still empty",
+      "action": {
+        "do": "measure_volts",
+        "net": 1,
+        "min": 3.16,
+        "max": 3.45
+      }
+    },
+    {
+      "name": "firmware",
+      "action": {
+        "do": "flash",
+        "net": 11,
+        "image": "firmware/socket.bin",
+        "sha256": "8ab67b4c0d26bd3f6eabbda79ac3c29ce0f50923bebc92c020f8911600597ba8"
+      }
+    },
+    {
+      "name": "says `socket 1.0`",
+      "action": {
+        "do": "expect",
+        "text": "socket 1.0",
+        "within_seconds": 1.0
+      }
+    },
+    {
+      "name": "told `test`",
+      "action": {
+        "do": "send",
+        "text": "test"
+      }
+    },
+    {
+      "name": "D1 after `test`",
+      "action": {
+        "do": "operator",
+        "prompt": "Is green light D1 lit?",
+        "prompt_zh": "绿色指示灯 D1 是否亮着？",
+        "acts": [],
+        "sees": [
+          {
+            "kind": "amps",
+            "part": 3,
+            "range": {
+              "min": 0.000174,
+              "max": 0.00382
+            },
+            "from": 0.09999999999999998,
+            "to": 2.1
+          }
+        ],
+        "fitted": [],
+        "seconds": 2.5
+      }
+    }
+  ],
+  "seconds": 44.0,
+  "notes": [
+    {
+      "code": "Q013",
+      "severity": "note",
+      "message": "on 64 of 64 good boards, `mcu` says: EN rises less than 50 us after the supply; it needs a resistor and a capacitor (DS table 2-11)",
+      "help": "either the device leaves a part no room for its tolerances, or the model of the part takes its own for a fault: until that is known, the limits of the test are wider than they need be"
+    },
+    {
+      "code": "Q005",
+      "severity": "note",
+      "message": "good boards differ too much for `says `half way``: with a computer that finds the port of the board sooner or later than usual, one reads nothing in 2.5s"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to usb.j.CC1, where a meter would find 4 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to usb.j.CC2, where a meter would find 4 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to mcu.EN, where a meter would find 7 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to mcu.IO8, where a meter would find 6 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    }
+  ],
+  "around": [],
+  "compared": [],
+  "unseen": [
+    {
+      "kind": "missing",
+      "part": 1
+    },
+    {
+      "kind": "missing",
+      "part": 2
+    },
+    {
+      "kind": "missing",
+      "part": 5
+    },
+    {
+      "kind": "missing",
+      "part": 6
+    },
+    {
+      "kind": "missing",
+      "part": 9
+    },
+    {
+      "kind": "missing",
+      "part": 24
+    },
+    {
+      "kind": "missing",
+      "part": 31
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 1,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 1,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 2,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 2,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 4,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 4,
+        "pin": 5
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 4,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 6,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 6,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 9,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 9,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 24,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 24,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 3
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 6
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 26,
+        "pin": 10
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 31,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 31,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 3,
+        "pin": 0
+      },
+      "b": {
+        "part": 4,
+        "pin": 3
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 4,
+        "pin": 0
+      },
+      "b": {
+        "part": 7,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 4,
+        "pin": 2
+      },
+      "b": {
+        "part": 4,
+        "pin": 3
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 4,
+        "pin": 3
+      },
+      "b": {
+        "part": 4,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 0
+      },
+      "b": {
+        "part": 7,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 1
+      },
+      "b": {
+        "part": 7,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 1
+      },
+      "b": {
+        "part": 7,
+        "pin": 6
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 1
+      },
+      "b": {
+        "part": 7,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 3
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 5
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 8
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 9
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 14
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 15
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 16
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 17
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 7,
+        "pin": 18
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 2
+      },
+      "b": {
+        "part": 8,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 4
+      },
+      "b": {
+        "part": 7,
+        "pin": 5
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 6
+      },
+      "b": {
+        "part": 7,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 9
+      },
+      "b": {
+        "part": 7,
+        "pin": 10
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 10
+      },
+      "b": {
+        "part": 7,
+        "pin": 11
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 11
+      },
+      "b": {
+        "part": 7,
+        "pin": 12
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 12
+      },
+      "b": {
+        "part": 7,
+        "pin": 13
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 7,
+        "pin": 17
+      },
+      "b": {
+        "part": 7,
+        "pin": 18
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 13,
+        "pin": 0
+      },
+      "b": {
+        "part": 13,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 14,
+        "pin": 0
+      },
+      "b": {
+        "part": 14,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 26,
+        "pin": 0
+      },
+      "b": {
+        "part": 26,
+        "pin": 9
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 26,
+        "pin": 2
+      },
+      "b": {
+        "part": 26,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 26,
+        "pin": 2
+      },
+      "b": {
+        "part": 26,
+        "pin": 9
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 26,
+        "pin": 3
+      },
+      "b": {
+        "part": 26,
+        "pin": 8
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 26,
+        "pin": 6
+      },
+      "b": {
+        "part": 26,
+        "pin": 8
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 27,
+        "pin": 3
+      },
+      "b": {
+        "part": 27,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 27,
+        "pin": 3
+      },
+      "b": {
+        "part": 28,
+        "pin": 0
+      }
+    }
+  ]
+}

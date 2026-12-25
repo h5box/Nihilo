@@ -213,6 +213,36 @@ fn a_drive_turns_its_joint() {
     assert!(more > 0.0 && more < 1e-3, "{more}");
 }
 
+/// What a file for others says of a motor: 0.02 Nm and 1e-4 Nm s/rad at the shaft are 0.08 and 0.0016 behind 4:1, and 0.75 Nm at the
+/// joint are 0.1875 at the shaft. A motor that turns its joint without a gear is written like any other.
+#[test]
+fn a_file_has_the_motors() {
+    for (ratio, dry, viscous, most) in [(1.0, "0.02", "0.0001", "0.75"), (-4.0, "0.08", "0.0016", "0.1875")] {
+        let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
+        let j = &mut m.joints[0];
+        (j.friction, j.damping, j.max_torque) = (0.0, 0.0, Some(0.75));
+        j.drive = Some(Drive { unit: 0, part: 0, pin: 0, ratio, efficiency: 1.0, stiffness: None, backlash: 0.0 });
+        let (moving, _) = Moving::new(&m, |_| Some(1e-5));
+        let (_, said) = moving.alone(&m);
+        assert!(said.0.len() == 1 && said.0[0].code == "B004" && said.0[0].message.contains("no package says what brakes"), "{said:?}");
+        let number = |value| nihilo_ir::Quantity { value, unit: nihilo_ir::Unit::One };
+        m.designs[0].parts[0].params.insert("drag".into(), number(0.02));
+        m.designs[0].parts[0].params.insert("drag-speed".into(), number(1e-4));
+        let (bodies, said) = moving.alone(&m);
+        assert!(said.0.is_empty(), "{said:?}");
+        let xml = nihilo_motion::mjcf::write(&bodies).0;
+        let gear = if ratio == 1.0 { String::new() } else { format!(" gear=\"{ratio}\"") };
+        for word in [
+            format!("damping=\"{viscous}\" frictionloss=\"{dry}\""),
+            format!("<motor name=\"pivot\" joint=\"pivot\"{gear} ctrlrange=\"-{most} {most}\"/>"),
+        ] {
+            assert!(xml.contains(&word), "{word}\n{xml}");
+        }
+        let words = format!("<dynamics damping=\"{viscous}\" friction=\"{dry}\"/>");
+        assert!(nihilo_motion::urdf::write(&bodies).0.contains(&words), "{words}");
+    }
+}
+
 /// Joints of a machine in the order of its source, links of the film in that of the bodies.
 #[test]
 fn a_film_of_a_machine() {
