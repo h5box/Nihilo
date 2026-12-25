@@ -1,0 +1,64 @@
+// C010
+use mcu/rp2350
+use led/indicator
+use passive
+use world/bench-supply
+use world/terminal
+
+device Rp2350Test {
+    board { rules { clearance 0.18mm } }
+    net V3V3 3.3V
+    net V3V0 3V
+    net V3V6 3.6V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    // The flash inside has 3 V, and somebody pulls the pin that selects it to 3.6 V. Table 1680 of the datasheet allows
+    // 0.5 V above the supply of the pin; 3.63 V, its other limit, would be kept.
+    mcu.QSPI_IOVDD -- V3V0
+    V3V6 -- boot: Res(10k) -- mcu.QSPI_SS
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    // The crystal has no model that swings: these only keep its pins free.
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    net KEY
+    mcu.in(key) -- KEY
+    mcu.uart(near, tx: GPIO4, rx: GPIO5).tx -- mcu.uart(near).rx
+
+    net HALF
+    KEY -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
+    mcu.adc(level) -- KEY
+    mcu.adc(half) -- HALF
+    mcu.pwm(tone) -- load: Res(10k) -- GND
+
+    harness {
+        flash: BenchSupply
+        flash.P -- V3V0
+        flash.N -- GND
+        high: BenchSupply
+        high.P -- V3V6
+        high.N -- GND
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
