@@ -75,7 +75,8 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 An STM32G474: its smaller sister has a single CAN, on the pins of its USB. The hub is one end of the CAN bus, with its
 resistor on the board; the last joint is the other.
 
-The button carries the line of the stop, 3 V with six joints of 1 kohm each and 4 V with none, while it is closed. Open, or with its cable off, the line falls, and three
+The button carries the line of the stop, about 4.3 V with no joint, 4.2 V with three and 4.1 V with six, while it is closed: a joint
+loads it with 10 kohm. Open, or with its cable off, the line falls, and three
 things follow without the controller: each joint takes the gates of its motor away, the switch at the input takes 24 V
 from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch. The firmware
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own

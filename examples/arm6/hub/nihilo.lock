@@ -44,6 +44,10 @@ sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 version = "1.0.0"
 sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
+[packages."diode/series-pair"]
+version = "1.0.0"
+sha256 = "6ccfe39690de1dc2d543005b9f342ec26a4962febe273fa7e7becf6125b6e774"
+
 [packages."diode/smbj"]
 version = "1.0.0"
 sha256 = "1eb722ca3b9b552af3fd700f2b36b2b4e2507cff77ee815940a795bfb5ab6d9c"
@@ -90,7 +94,7 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "a95746f368d4c06f392439a19cf2c3425a8723626aaf362dabc3fdbe3e81d410"
+sha256 = "16f71ddb05880865bca8172a0a96f6ad18657f6852f4da030959141b56e8b24e"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
