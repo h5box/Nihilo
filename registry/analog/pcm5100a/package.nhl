@@ -10,7 +10,7 @@ part Pcm5100a {
     // FMT low: I2S. FLT low: the filter with the longer delay. DEMP low, unless what is played was recorded with emphasis.
     // XSMT low is silence, also for as long as the supply falls: 150 frames and 0.2 ms before (page 32).
     // XSMT bears no more than DVDD + 0.3 V (page 30), whatever table 8.1 says of the others.
-    // CAPP to CAPM and VNEG to ground want 2.2 uF each; the pump makes -3.3 V with them. LineOut below has them all.
+    // CAPP to CAPM and VNEG to ground want 2.2 uF each; the pump makes -3.3 V with them.
     cell in { supply DVDD; vih 0.7; vil 0.3; absolute -0.3V..3.9V; leakage 10uA }
     // Passive are the pins that go below the ground: the sheet gives no limits for them.
     pin 1 CPVDD power-in operating 3.1V..3.46V absolute -0.3V..3.9V
@@ -38,6 +38,8 @@ part Pcm5100a {
     need decoupling AVDD 100nF within 4mm
     need decoupling DVDD 100nF within 4mm
     need decoupling LDOO 100nF within 4mm
+    need decoupling CAPP to CAPM 2.2uF within 4mm
+    need decoupling VNEG 2.2uF within 4mm
     model {
         // How strong the outputs are is an estimate: with the 1 kohm that they have to bear they lose 1 %.
         supply left OUTL AGND volts 0V ohms 10ohm
@@ -79,8 +81,7 @@ module LineOut {
     dac.CPGND -- dac.AGND -- dac.DGND -- gnd
     dac.SCK -- dac.DEMP -- dac.FLT -- dac.FMT -- gnd
     dac.XSMT -- awake
-    dac.CAPP -- fly: Cap(2.2uF) -- dac.CAPM
-    dac.VNEG -- NEGATIVE -- cneg: Cap(2.2uF) -- gnd
+    dac.VNEG -- NEGATIVE
     dac.LDOO -- CORE -- ccore: Cap(100nF) -- gnd
     v3v3 -- c1: Cap(100nF) -- gnd
     v3v3 -- c2: Cap(100nF) -- gnd

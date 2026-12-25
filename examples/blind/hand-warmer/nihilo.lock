@@ -2,7 +2,7 @@
 
 [packages."analog/comparator"]
 version = "1.0.0"
-sha256 = "9ce227dab48fc83271cd020ee3bcf081eeab25cd92b45bc8b3c234e7ba202651"
+sha256 = "262a2ab2e312f546c6ddfb863efe06e9ea6931dbf8cfb7a54e9ad30130848bb4"
 
 [packages."battery/dw01a"]
 version = "1.0.0"

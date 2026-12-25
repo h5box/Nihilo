@@ -7,4 +7,5 @@ finished circuits of `registry/block`, `higher-of-two`, `buck-3a`, `rail-3v3` an
 
 It has not been built.
 
-Draft: a whole `nihilo fab` of it has not ended with 0 yet.
+Draft: its scenarios pass and its board is laid, but the attacks of `nihilo fab` would take some six hours on four cores and have
+not been run.

@@ -10,7 +10,7 @@ sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
 
 [packages."comms/can-controller"]
 version = "1.0.0"
-sha256 = "5e65d87a8902ad8c6da8c16c5982075753efa81963bb721a3afce08917b5d227"
+sha256 = "89d21baa7d96e441949ddac11bfca4b54351a6cd91b6b25cfe6053d7310848fb"
 
 [packages."connector/amass"]
 version = "1.0.0"
