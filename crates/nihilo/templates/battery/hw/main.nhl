@@ -9,12 +9,15 @@ use battery/cells
 use battery/tp4056
 use connector/usb-c
 use connector/jst-ph
+use diode/1n4148w
 use diode/smf5v0a
+use diode/zener
 use fuse/0451
 use led/indicator
 use power/ap2112k
 use switch/msk12c02
 use transistor/ao3401a
+use transistor/bipolar
 use world/usb-host
 
 device {{Name}} {
@@ -24,6 +27,7 @@ device {{Name}} {
     net VCHG 5V amps 0.3A
     net CELL 4.2V amps 0.3A // the plug of the cell
     net FUSED 4.2V amps 0.3A
+    net INNER 4.2V amps 0.3A // between the two that open
     net BAT 4.2V amps 0.3A
     net V3V3 3.3V
     net GND ground
@@ -42,9 +46,26 @@ device {{Name}} {
     guard: Ao3401a
     // Should something short the cell in spite of its own protection, this melts and not the board.
     CELL -- fuse: Fuse2410(amps: 2A) -- FUSED
-    guard.D -- FUSED
+    guard.D -- INNER
     guard.S -- BAT
     guard.G -- rguard: Res(10k) -- GND
+
+    // Packs of two cells are sold with the same plug. The regulator bears 6.5 V, and of the charger nobody says. This one opens above
+    // some 5.5 V: at 50 uA through `limit` there are 0.5 V at `rknee`, `lift` takes the gate up to the source, and nothing gets
+    // through. `limit` gives way between 4.85 V and 5.36 V, `lift` needs 0.45 V to 0.65 V: 5.3 V to 6 V, far enough from
+    // the 4.25 V of a full cell. Until a cell is plugged in for a millisecond `cgate` keeps it shut, too.
+    brake: Ao3401a
+    brake.S -- FUSED
+    brake.D -- INNER
+    brake.G -- rbrake: Res(100k) -- GND
+    FUSED -- cgate: Cap(10nF, volts: 50V) -- brake.G
+    lift: Mmbt3906
+    lift.E -- FUSED
+    lift.C -- brake.G
+    lift.B -- rlimit: Res(4.7k) -- limit: Mmsz4689 -- GND
+    FUSED -- rknee: Res(10k) -- lift.B
+    // Backwards the transistor bears 5 V there: less than a pack the wrong way round has, or a contact that bounces.
+    lift.B -- dback: Diode4148 -- lift.E
 
     // The moment the plug goes in, small capacitors swing with the leads of the cell to 6.5 V, which is all that the
     // regulator bears. This takes the swing away.

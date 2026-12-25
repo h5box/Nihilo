@@ -152,3 +152,11 @@ scenario fed-back for 30ms {
     expect volts VOUT 3.27V..10V from 9ms
     expect volts VOUT 3.279V..3.372V from 25ms
 }
+
+// A load that takes its 3A from the first tenth of a volt on: the pulses are slow then, and end at the limit of the current.
+scenario into-load for 14ms {
+    set main.volts 0V
+    at 0ms set main.volts 12V over 1ms
+    set load.amps 3A
+    expect volts VOUT 3.27V..3.38V from 12ms
+}

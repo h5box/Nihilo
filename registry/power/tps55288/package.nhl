@@ -15,8 +15,8 @@ use model/regmap
 part Tps55288 {
     class regulator
     brief "TPS55288RPMR, 16 A in the coil, address 0x74, VQFN-HR-26"
-    pin 1 DR1L passive absolute -0.3V..6V required
-    pin 2 DR1H passive absolute -0.3V..46V required
+    pin 1 DR1L passive supply VCC over-supply 0.3V absolute -0.3V..6V required
+    pin 2 DR1H passive supply SW1 over-supply 6V absolute -0.3V..46V required
     pin 3 VIN power-in operating 2.7V..36V absolute -0.3V..40V
     // Above 1.23 V: on. It gives 5 uA out then, so that a divider makes a hysteresis.
     pin 4 EN_UVLO analog absolute -0.3V..20V required
@@ -43,9 +43,9 @@ part Tps55288 {
     pin 18 COMP analog absolute -0.3V..6V required
     pin 19 VCC power-out absolute -0.3V..6V
     // 100 nF to SW2, and from BOOT1 to SW1.
-    pin 20 BOOT2 passive absolute -0.3V..31V required
+    pin 20 BOOT2 passive supply SW2 over-supply 6V absolute -0.3V..31V required
     pin 21 25 SW2 passive absolute -0.3V..25V required
-    pin 22 BOOT1 passive absolute -0.3V..46V required
+    pin 22 BOOT1 passive supply SW1 over-supply 6V absolute -0.3V..46V required
     pin 23 SW1 passive absolute -0.3V..40V required
     port i2c I2C { sda SDA; scl SCL; address 0x74; max 1MHz }
     need decoupling VIN 4.7uF within 5mm

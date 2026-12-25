@@ -27,3 +27,13 @@ BZT52C12,junction,,-55C,150C,1
 BZT52C12,ambient,,,,-
 BZT52C12,esd-contact,,,,-
 BZT52C12,esd-hbm,,,,-
+# onsemi, MMSZ4678T1/D, Rev. 12
+MMSZ4689T1G,amps,,,,-
+MMSZ4689T1G,peak-amps,,,,-
+MMSZ4689T1G,volts,,,,-
+MMSZ4689T1G,watts,,,500mW,1
+MMSZ4689T1G,theta-ja,,,340C/W,1
+MMSZ4689T1G,junction,,-55C,150C,1
+MMSZ4689T1G,ambient,,,,-
+MMSZ4689T1G,esd-contact,,,,-
+MMSZ4689T1G,esd-hbm,,,16kV,1

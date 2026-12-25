@@ -6,6 +6,7 @@
 # Tps54202 operating FB: -0.1V to 7V, page 4
 # Tps54202 operating BOOT: SW-0.1V to SW+7V, page 4
 # Tps54202 operating SW: -0.1V to 28V, page 4
+# Theta-JA after SLVSD26C, February 2026: 89.2 C/W before.
 part,what,pin,low,high,page
 Tps54202,absolute,VIN,-0.3V,30V,4
 Tps54202,absolute,EN,-0.3V,7V,4
@@ -13,7 +14,7 @@ Tps54202,absolute,FB,-0.3V,7V,4
 Tps54202,absolute,SW,-5V,30V,4
 Tps54202,operating,VIN,4.5V,28V,4
 Tps54202,amps,,,2A,1
-Tps54202,theta-ja,,,89.2C/W,4
+Tps54202,theta-ja,,,118.6C/W,4
 Tps54202,junction,,-40C,125C,4
 Tps54202,esd-hbm,,,4kV,4
 # BOOT: SW + 7 V, so 37 V.

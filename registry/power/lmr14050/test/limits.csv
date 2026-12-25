@@ -7,6 +7,7 @@
 # Lmr14050 operating FB: 0V to 5V, page 4
 # Lmr14050 operating SS: 0V to 3V, page 4
 # Lmr14050 operating RT_SYNC: 0V to 3.3V, page 4
+# Theta-JA after SNVSAA6B, December 2024: 42.5 C/W before.
 part,what,pin,low,high,page
 Lmr14050,absolute,VIN,-0.3V,44V,4
 Lmr14050,absolute,EN,-0.3V,44V,4
@@ -17,6 +18,6 @@ Lmr14050,absolute,RT_SYNC,-0.3V,3.6V,4
 Lmr14050,absolute,SW,-3V,44V,4
 Lmr14050,operating,VIN,4V,40V,4
 Lmr14050,amps,,,5A,1
-Lmr14050,theta-ja,,,42.5C/W,4
+Lmr14050,theta-ja,,,43.2C/W,5
 Lmr14050,esd-hbm,,,2kV,4
 Lmr14050,junction,,-40C,150C,4

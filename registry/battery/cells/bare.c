@@ -2,7 +2,10 @@
 #include "nh_model.h"
 
 #define CHARGE_AMPS 9.0
-#define CHARGE_VOLTS 4.25 /* 4.2 V and the 50 mV that a plain charger is off */
+#define CHARGE_VOLTS 4.25  /* 4.2 V and the 50 mV that a plain charger is off */
+#define COLDEST_CHARGE 0.0 /* C, and the next: where its maker allows a charge */
+#define WARMEST_CHARGE 60.0
+#define CHARGED_AMPS 0.01 /* less is leakage of what lies beside it; an estimate */
 #define EMPTY_VOLTS 2.5
 #define LEAST_OHMS 1e-6
 #define GAUGE_OHMS 10e6 /* of the resistor in the package that shows the voltage */
@@ -10,8 +13,8 @@
 #define LATE 5 /* looks in a row, so that a peak is no charge */
 
 typedef struct cell_state {
-    uint8_t amps_for, high_for, low_for;
-    bool said_amps, said_high, said_low;
+    uint8_t amps_for, high_for, low_for, air_for;
+    bool said_amps, said_high, said_low, said_air;
 } cell_state;
 
 static void place(nh_part *p) {
@@ -49,6 +52,10 @@ static void wake(nh_part *p, void *state) {
         nh_fault(p, "%.1f A charge a cell that bears %.0f A", into, CHARGE_AMPS);
     if (tell(&s->high_for, &s->said_high, into > 0 && volts > CHARGE_VOLTS))
         nh_fault(p, "charged up to %.2f V, and 4.2 V is its end: lithium plates out, and it may burn", volts);
+    double air = nh_ambient(p);
+    if (tell(&s->air_for, &s->said_air, into > CHARGED_AMPS && (air < COLDEST_CHARGE || air > WARMEST_CHARGE)))
+        nh_fault(p, "charged with %.2f A at %.0f C, and its maker allows that from %.0f to %.0f C", into, air,
+                 COLDEST_CHARGE, WARMEST_CHARGE);
     if (tell(&s->low_for, &s->said_low, into < 0 && volts < EMPTY_VOLTS))
         nh_fault(p, "emptied below %.1f V, to %.2f V: it is damaged, and nothing in it opens the circuit", EMPTY_VOLTS,
                  volts);
