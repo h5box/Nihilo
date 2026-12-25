@@ -1,0 +1,73 @@
+package "1.0.0"
+brief "ST LPS22HH, 260-1260 hPa 24-bit piezoresistive absolute barometer and temperature sensor (I2C/SPI, HLGA-10)"
+use passive
+
+// After STMicroelectronics datasheet DocID030890 Rev 2 (February 2019), order code LPS22HHTR.
+// 260 to 1260 hPa absolute pressure sensor (4096 LSB/hPa, 0.5 hPa accuracy) with embedded temperature
+// sensor (100 LSB/C) and I2C (0x5C/0x5D up to 400 kHz), MIPI I3C, or SPI interface.
+// Left out: MIPI I3C dynamic addressing, SPI interface mode (CS must be high for I2C), 128-sample FIFO,
+// differential pressure interrupt thresholds (INTERRUPT_CFG / THS_P), and low-pass filter dynamics.
+
+part Lps22hh {
+    class sensor
+    brief "ST LPS22HHTR, 260-1260 hPa 24-bit absolute pressure & temperature sensor, I2C, HLGA-10 (2x2 mm)"
+
+    // Table 2 p. 8, Table 4 p. 10, Table 8 p. 13 (top view CCW from Pin 1 top-left).
+    pin 1 VDD_IO power-in operating 1.7V..3.6V absolute -0.3V..4.8V
+    pin 2 SCL input supply VDD_IO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..4.8V
+    // Table 2 p. 8: pin 3 (Reserved) must be connected to GND.
+    pin 3 RES ground
+    // Table 4 p. 10: VOL <= 0.2 V at 4 mA -> 50 ohm drive.
+    pin 4 SDA open-drain supply VDD_IO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..4.8V drive 50ohm max 4mA
+    // I2C address LSB SA0 (0 -> 0x5C, 1 -> 0x5D); tie to GND or VDD_IO.
+    pin 5 SDO_SA0 input supply VDD_IO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..4.8V
+    // Mode select: tie to VDD_IO for I2C communication.
+    pin 6 CS input supply VDD_IO vih 0.8 vil 0.2 over-supply 0.3V absolute -0.3V..4.8V
+    // Programmable data-ready / interrupt output (PP or OD); leave open if unused.
+    pin 7 INT_DRDY output supply VDD_IO over-supply 0.3V absolute -0.3V..4.8V drive 50ohm max 4mA optional
+    pin 8 9 GND ground
+    // Table 4 p. 10: IDD = 12 uA typ in low-noise mode (4 uA typ low-current) at 1 Hz ODR; max not published.
+    pin 10 VDD power-in draws 12uA operating 1.7V..3.6V absolute -0.3V..4.8V
+
+    // Sec. 7.2.1 p. 27: 7-bit I2C address 0x5C when SDO_SA0 = GND (0x5D when SDO_SA0 = VDD_IO).
+    port i2c I2C { sda SDA; scl SCL; address 0x5C; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+    need decoupling VDD_IO 100nF within 5mm
+
+    // Table 3 p. 9 (Top -40..+85 C), Table 8 p. 13 (ESD HBM 2.5 kV). TJ and theta-JA not published.
+    rating { ambient -40C..85C; esd-hbm 2.5kV }
+
+    stimulus pressure 1013.25 260..1260 "absolute ambient air pressure, in hPa"
+    stimulus temperature 25C -40C..85C "ambient temperature, in degrees Celsius"
+
+    // POR threshold (1.6 V on / 1.4 V off) is an estimate; Table 4 guarantees operation from 1.7 V.
+    behavior "lps22hh.c" { symbol lps22hh_model; supply VDD on 1.6V off 1.4V }
+    driver "lps22hh_drv.c" "lps22hh_drv.h"
+
+    source {
+        maker "STMicroelectronics"; mpn "LPS22HHTR"; lcsc "C2827824"
+        cpl 0deg; look-for "pin 1 mark at upper-left corner beside sensing hole offset toward bottom-right"
+        price 5.2176USD; price 4.4413USD from 10; price 3.9801USD from 30
+        price 3.514USD from 100; price 3.299USD from 500; price 3.2005USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.st.com/resource/en/datasheet/lps22hh.pdf"
+    }
+
+    // Derived from Fig. 26 p. 55 HLGA-10L 2.0x2.0 mm package terminals (0.5 mm pitch, 1.525 mm span;
+    // PCB land pattern not published in DocID030890 Rev 2; uses 0.30 x 0.325 mm pads matching 2x2 mm LGA-10).
+    footprint "HLGA-10-2x2" {
+        pad 1 rect 0.325mm x 0.3mm at -0.7625mm 0.25mm
+        pad 2 rect 0.325mm x 0.3mm at -0.7625mm -0.25mm
+        pad 3 rect 0.3mm x 0.325mm at -0.5mm -0.7625mm
+        pad 4 rect 0.3mm x 0.325mm at 0mm -0.7625mm
+        pad 5 rect 0.3mm x 0.325mm at 0.5mm -0.7625mm
+        pad 6 rect 0.325mm x 0.3mm at 0.7625mm -0.25mm
+        pad 7 rect 0.325mm x 0.3mm at 0.7625mm 0.25mm
+        pad 8 rect 0.3mm x 0.325mm at 0.5mm 0.7625mm
+        pad 9 rect 0.3mm x 0.325mm at 0mm 0.7625mm
+        pad 10 rect 0.3mm x 0.325mm at -0.5mm 0.7625mm
+        pin1 -1.35mm 0.25mm
+    }
+    body 2mm x 2mm x 0.8mm color "#b8bcc0"
+    // Fig. 26 p. 55: exposed silicon pressure-sensing port on top face (0.91 x 0.91 mm).
+    opening vent 4.5mm x 4.5mm at 0mm 0mm 0.8mm
+}

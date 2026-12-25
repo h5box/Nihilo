@@ -1,0 +1,9 @@
+# Sensirion SGP41 (Datasheet v1.0, Table 6 p. 7 & Fig. 18 p. 19, DFN-6 2.44x2.44 mm). Top view CCW.
+pad,name,kind
+1,VDD,power-in
+2,VSS,ground
+3,SDA,open-drain
+4,NC,ground
+5,VDDH,power-in
+6,SCL,input
+EP,EP,ground

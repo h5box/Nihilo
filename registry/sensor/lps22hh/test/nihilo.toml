@@ -1,0 +1,4 @@
+[device]
+name = "lps22hh-test"
+hardware = "main.nhl"
+firmware = ["main.c"]

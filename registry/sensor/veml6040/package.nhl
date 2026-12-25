@@ -1,0 +1,59 @@
+package "1.0.0"
+brief "Vishay VEML6040, 16-bit RGBW ambient colour sensor over I2C (OPLGA-4, 2.0x1.25 mm)"
+use passive
+
+// After Vishay Semiconductors datasheet Doc. 84276 Rev. 1.7 (28-Nov-2024), VEML6040A3OG.
+// Fixed 7-bit I2C address 0x10 (up to 400 kHz), 16-bit LSB-first Send/Receive Word protocol.
+// Enforces Table 2-2 integration times (40/80/160/320/640/1280 ms) before updating R/G/B/W registers.
+// Left out: spectral cross-talk curves, correlated colour temperature (CCT) algorithm, and SMBus timeout.
+
+part Veml6040 {
+    class sensor
+    brief "Vishay VEML6040A3OG, 16-bit RGBW colour & ambient light sensor, I2C 0x10, OPLGA-4"
+
+    // Pin Description p. 2 & Fig. 9-10 p. 10 (top view CCW from Pin 1 top-left).
+    pin 1 GND ground
+    // Product Summary p. 1 & Fig. 7 p. 6: I2C bus voltage 1.7..3.6 V; p. 3: VIH >= 1.5 V, VIL <= 0.6 V.
+    pin 2 SDAT open-drain vih 1.5V vil 0.6V drive 133ohm operating 1.7V..3.6V
+    pin 3 SCLK input vih 1.5V vil 0.6V operating 1.7V..3.6V
+    // Page 2-3: VDD operating 2.5..3.6 V, abs max 0..3.6 V; active IDD = 200 uA typ (max not published).
+    pin 4 VDD power-in draws 200uA operating 2.5V..3.6V absolute 0V..3.6V
+
+    // Page 7: fixed 7-bit I2C address 0x10, 10..400 kHz.
+    port i2c I2C { sda SDAT; scl SCLK; address 0x10; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+
+    // Page 2: Tamb -40..+85 C. TJ, theta-JA, and ESD ratings are not published in Rev. 1.7.
+    rating { ambient -40C..85C }
+
+    stimulus lux 500 0..16496 "green-channel ambient illuminance, in lux"
+    stimulus red_ratio 0.8 0..4 "red-to-green photodiode count ratio"
+    stimulus blue_ratio 0.6 0..4 "blue-to-green photodiode count ratio"
+
+    // POR threshold (2.3 V on / 2.0 V off) is an estimate; p. 3 guarantees operation from 2.5 V.
+    behavior "veml6040.c" { symbol veml6040_model; supply VDD on 2.3V off 2V }
+    driver "veml6040_drv.c" "veml6040_drv.h"
+
+    source {
+        maker "Vishay"; mpn "VEML6040A3OG"; lcsc "C78465"
+        // Rev. 1.7 p. 1: Not for New Designs; Vishay recommends VEML3328.
+        lifecycle not-recommended
+        cpl 0deg; look-for "pin 3 (SCLK) has the longer keyed pad at bottom-right"
+        price 1.344USD; price 1.1209USD from 10; price 0.9987USD from 30
+        price 0.8602USD from 100; price 0.7413USD from 500; price 0.7136USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.vishay.com/docs/84276/veml6040.pdf"
+    }
+
+    // Fig. 10 p. 10 Recommended PCB Land Pattern: outer X 2.80 mm, Y pitch 0.70 mm;
+    // pads 1, 2, 4 are 0.90 x 0.35 mm, keyed pad 3 is 1.00 x 0.35 mm.
+    footprint "OPLGA-4-2x1.25" {
+        pad 1 rect 0.9mm x 0.35mm at -0.95mm 0.35mm
+        pad 2 rect 0.9mm x 0.35mm at -0.95mm -0.35mm
+        pad 3 rect 1mm x 0.35mm at 0.9mm -0.35mm
+        pad 4 rect 0.9mm x 0.35mm at 0.95mm 0.35mm
+        pin1 -1.8mm 0.7mm
+    }
+    body 2mm x 1.25mm x 1mm color "#d8dce0"
+    // Fig. 9 p. 10: transparent top mold with RGBW photodiode array centered at package center.
+    opening light 2mm x 1.25mm at 0mm 0mm 1mm
+}

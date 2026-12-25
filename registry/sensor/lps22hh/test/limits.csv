@@ -1,0 +1,27 @@
+# STMicroelectronics, LPS22HH, DocID030890 Rev 2 (February 2019), Tables 3-4 pp. 9-10, Table 8 p. 13.
+part,what,pin,low,high,page
+Lps22hh,absolute,VDD,-0.3V,4.8V,13
+Lps22hh,operating,VDD,1.7V,3.6V,10
+Lps22hh,absolute,VDD_IO,-0.3V,4.8V,13
+Lps22hh,operating,VDD_IO,1.7V,3.6V,10
+Lps22hh,absolute,SCL,-0.3V,4.8V,13
+Lps22hh,over-supply,SCL,,0.3V,13
+Lps22hh,absolute,SDA,-0.3V,4.8V,13
+Lps22hh,over-supply,SDA,,0.3V,13
+Lps22hh,max,SDA,,4mA,10
+Lps22hh,absolute,SDO_SA0,-0.3V,4.8V,13
+Lps22hh,over-supply,SDO_SA0,,0.3V,13
+Lps22hh,absolute,CS,-0.3V,4.8V,13
+Lps22hh,over-supply,CS,,0.3V,13
+Lps22hh,absolute,INT_DRDY,-0.3V,4.8V,13
+Lps22hh,over-supply,INT_DRDY,,0.3V,13
+Lps22hh,max,INT_DRDY,,4mA,10
+Lps22hh,amps,,,,-
+Lps22hh,peak-amps,,,,-
+Lps22hh,volts,,,,-
+Lps22hh,watts,,,,-
+Lps22hh,theta-ja,,,,-
+Lps22hh,junction,,,,-
+Lps22hh,ambient,,-40C,85C,9
+Lps22hh,esd-hbm,,,2.5kV,13
+Lps22hh,esd-contact,,,,-

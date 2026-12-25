@@ -1,0 +1,58 @@
+package "1.0.0"
+brief "TI HDC1080, 14-bit low-power I2C digital relative humidity and temperature sensor (WSON-6)"
+use passive
+
+// After Texas Instruments datasheet SNAS672A (November 2015, revised January 2016), HDC1080DMBR (PWSON DMB-6).
+// Fixed 7-bit I2C address 0x40 (up to 400 kHz). Models Manufacturer ID (0xFE = 0x5449), Device ID (0xFF = 0x1050),
+// Configuration (0x02: RST, HEAT, MODE, BTST < 2.8 V, TRES, HRES), 15 ms startup busy NACK, conversion-time NACK
+// (TEMPCT 6.35/3.65 ms, RHCT 6.50/3.85/2.50 ms), and sequential or single 14/11/8-bit T/RH reads.
+// Left out: heater self-warming thermal effect on sensor readings and humidity response time lag.
+
+part Hdc1080 {
+    class sensor
+    brief "TI HDC1080DMBR, 14-bit I2C relative humidity (+/-2 %RH) & temperature (+/-0.2 C) sensor, WSON-6"
+
+    // Pin Functions p. 3 & Sec. 7.1-7.6 pp. 4-6 (top view CCW).
+    pin 1 SDA open-drain supply VDD vih 0.7 vil 0.3 drive 133ohm max 3mA absolute -0.3V..6V
+    pin 2 GND ground
+    pin 3 4 NC no-connect
+    // Sec. 7.5 p. 5: active RH measurement IDD max 220 uA (190 uA typ), sleep 200 nA max.
+    pin 5 VDD power-in draws 220uA operating 2.7V..5.5V absolute -0.3V..6V
+    pin 6 SCL input supply VDD vih 0.7 vil 0.3 absolute -0.3V..6V
+    // Pin Functions p. 3 & Sec. 11.2 p. 19: Die Attach Pad (DAP) must be left floating (NOT connected to GND).
+    pin 7 DAP no-connect
+
+    // Sec. 8.5.1.1 p. 10: fixed 7-bit address 0x40, 10..400 kHz.
+    port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
+    need decoupling VDD 100nF within 5mm
+
+    // Sec. 7.2-7.4 p. 4: RthetaJA 49.4 C/W, RthetaJB 23.1 C/W, HBM 2 kV; humidity functional ambient -20..85 C
+    // (temperature sensor operates -40..125 C). TJ max is not published in SNAS672A.
+    rating { theta-ja 49.4C/W; theta-jb 23.1C/W; ambient -20C..85C; esd-hbm 2kV }
+
+    stimulus temperature 25C -40C..125C "ambient air temperature, in degrees Celsius"
+    stimulus humidity 50% 0%..100% "ambient relative humidity, in percent"
+
+    // POR threshold (2.5 V on / 2.2 V off) is an estimate; Sec. 7.3 guarantees operation from 2.7 V.
+    behavior "hdc1080.c" { symbol hdc1080_model; supply VDD on 2.5V off 2.2V }
+    driver "hdc1080_drv.c" "hdc1080_drv.h"
+
+    source {
+        maker "Texas Instruments"; mpn "HDC1080DMBR"; lcsc "C82227"
+        cpl 0deg; look-for "pin 1 mark at top-left; humidity cavity offset toward bottom (pins 3-4)"
+        price 2.9731USD; price 2.6157USD from 10; price 2.3642USD from 30
+        price 2.1343USD from 100; price 2.0284USD from 500; price 1.9854USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/hdc1080.pdf"
+    }
+
+    // DMB0006A Example Board Layout p. 27: 1.0 mm pitch, 2.8 mm center span, 0.6 x 0.4 mm pads,
+    // plus isolated floating 1.5 x 2.4 mm DAP (pad 7).
+    footprint "WSON-6-DMB" {
+        dual 6 pitch 1mm span 2.8mm pad 0.6mm x 0.4mm rect
+        pad 7 rect 1.5mm x 2.4mm at 0mm 0mm
+        pin1 -1.8mm 1.65mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
+    // Page 26: top-side humidity sensing cavity 1.2 x 1.3 mm offset 0.45 mm toward pin 3-4 edge.
+    opening vent 1.2mm x 1.3mm at 0mm -0.45mm 0.8mm
+}

@@ -1,0 +1,4 @@
+[device]
+name = "veml6040-test"
+hardware = "main.nhl"
+firmware = ["main.c"]

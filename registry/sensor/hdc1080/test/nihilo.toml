@@ -1,0 +1,4 @@
+[device]
+name = "hdc1080-test"
+hardware = "main.nhl"
+firmware = ["main.c"]

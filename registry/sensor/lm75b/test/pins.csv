@@ -1,0 +1,10 @@
+# NXP LM75BD (Rev. 6.1, Table 3 p. 5 & Fig. 2 p. 4, SO8 SOT96-1). Top view CCW.
+pad,name,kind
+1,SDA,open-drain
+2,SCL,input
+3,OS,open-drain
+4,GND,ground
+5,A2,input
+6,A1,input
+7,A0,input
+8,VCC,power-in

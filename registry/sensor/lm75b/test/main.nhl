@@ -1,0 +1,50 @@
+// CH32V003 reading NXP LM75B temperature and testing OS overtemperature comparator hysteresis.
+use passive
+use mcu/ch32v003
+use sensor/lm75b
+use world/bench-supply
+use world/terminal
+
+device Lm75bTest {
+    net V3 3.3V
+    net GND ground
+    net OS_PIN
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    ts: Lm75b
+    ts.VCC -- V3
+    ts.GND -- GND
+    ts.A0 -- GND
+    ts.A1 -- GND
+    ts.A2 -- GND
+    ts.i2c -- mcu.i2c(bus)
+    V3 -- ros: Res(10k) -- OS_PIN -- ts.OS
+    mcu.in(os) -- OS_PIN
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario temp-and-os for 260ms {
+    set s.volts 3.3V
+    set ts.temperature 25.125C
+    at 60ms set ts.temperature 60C
+    at 150ms set ts.temperature 40C
+    expect term "t1=OK" by 55ms
+    expect term "hot=OK" by 145ms
+    expect term "cool=OK" by 250ms
+    expect term never "ERR"
+}

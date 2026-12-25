@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "Sensirion SGP41, dual-pixel VOC and NOx indoor air quality gas sensor over I2C (DFN-6)"
+use passive
+use model/sensirion
+
+// After Sensirion Datasheet SGP41 version 1.0 (December 2021), orderable SGP41-D-R4.
+// Fixed 7-bit I2C address 0x59 (up to 400 kHz), CRC-8 (poly 0x31, init 0xFF) on every 16-bit word.
+// Models conditioning (0x2612, 45-50 ms), dual VOC+NOx raw measurement (0x2619, 45-50 ms), self-test
+// (0x280E, 300-320 ms), heater-off (0x3615), get-serial (0x3682), and general-call soft reset (0x06).
+// Left out: Gas Index Algorithm (runs on host MCU), humidity cross-sensitivity compensation math,
+// and long-term sensor baseline drift.
+
+part Sgp41 {
+    class sensor
+    brief "Sensirion SGP41-D-R4, I2C VOC + NOx raw gas sensor with CRC-8, DFN-6 (2.44x2.44 mm)"
+
+    // Table 2 p. 5, Table 5-6 p. 7, Fig. 6 p. 8 (top view CCW).
+    pin 1 VDD power-in operating 1.7V..3.6V absolute -0.3V..3.6V
+    pin 2 VSS ground
+    // Sec. 4.3 p. 12: NXP I2C levels (0.7/0.3 VDD, 0.4 V at 3 mA); Table 5 specifies VDD/VDDH abs max only.
+    pin 3 SDA open-drain supply VDDH vih 0.7 vil 0.3 drive 133ohm max 3mA
+    // Table 6 p. 7 & Fig. 6 p. 8: pin 4 (n/a) must be connected to ground.
+    pin 4 NC ground
+    // Table 2 p. 5: conditioning max 7.2 mA at 1.8 V (4.6 mA at 3.3 V); VOC+NOx max 4.8 mA at 1.8 V.
+    pin 5 VDDH power-in draws 7.2mA operating 1.7V..3.6V absolute -0.3V..3.6V
+    pin 6 SCL input supply VDDH vih 0.7 vil 0.3
+    // Table 6 p. 7: center die pad is internally connected to GND; solder to PCB ground.
+    pin EP EP ground
+
+    // Sec. 4.2 p. 12: fixed 7-bit address 0x59, up to 400 kHz.
+    port i2c I2C { sda SDA; scl SCL; address 0x59; max 400kHz }
+    need decoupling VDD 1uF within 5mm
+    need decoupling VDDH 1uF within 5mm
+
+    // Table 5 p. 7: operating ambient abs max -20..+55 C (recommended -10..+50 C, Table 4 p. 6), HBM 2 kV.
+    rating { ambient -20C..55C; esd-hbm 2kV }
+
+    stimulus voc 0.5 0.3..30 bench 0.4..0.7 "ethanol-equivalent VOC concentration in air, in ppm"
+    stimulus nox 0.05 0.01..10 bench 0.02..0.1 "NO2-equivalent NOx concentration in air, in ppm"
+    stimulus slowness 0 0..1 bench 0..1 "0: typical command times, 1: maximum command times"
+
+    // POR threshold (1.6 V on / 1.5 V off) is an estimate; Table 2 guarantees operation from 1.7 V.
+    behavior "sgp41.c" { symbol sgp41_model; supply VDD on 1.6V off 1.5V }
+    driver "sgp41_drv.c" "sgp41_drv.h"
+
+    source {
+        maker "Sensirion"; mpn "SGP41-D-R4"; lcsc "C3659325"
+        cpl 0deg; look-for "pin 1 mark at top-left; circular gas vent offset toward bottom-right"
+        price 8.9625USD; price 7.8013USD from 10; price 7.0939USD from 30; price 6.5003USD from 100
+        as-of "2026-12-25"; datasheet "https://sensirion.com/media/documents/5FE8673C/61E96F50/Sensirion_Gas_Sensors_Datasheet_SGP41.pdf"
+    }
+
+    // Fig. 18 p. 19 Recommended PCB Land Pattern: 0.8 mm pitch, 2.3 mm span, 0.55 x 0.40 mm pads, 1.25 x 1.70 mm EP.
+    footprint "DFN-6-2.44x2.44" {
+        dual 6 pitch 0.8mm span 2.3mm pad 0.55mm x 0.4mm
+        pad EP rect 1.25mm x 1.7mm at 0mm 0mm
+        pin1 -1.75mm 1.2mm
+    }
+    body 2.44mm x 2.44mm x 0.85mm color "#202020"
+    // Sec. 5 & Fig. 16-17 p. 18: top circular gas vent opening (0.8 mm dia; keep-clear vent window above).
+    opening vent 6mm x 6mm at 0mm 0mm 0.85mm
+}

@@ -1,0 +1,21 @@
+# NXP, LM75B, Rev. 6.1 (6 February 2015), Table 15 p. 16, Tables 16-17 p. 19.
+part,what,pin,low,high,page
+Lm75b,absolute,VCC,-0.3V,6V,19
+Lm75b,operating,VCC,2.8V,5.5V,19
+Lm75b,absolute,SDA,-0.3V,6V,19
+Lm75b,max,SDA,,3mA,20
+Lm75b,absolute,SCL,-0.3V,6V,19
+Lm75b,absolute,OS,-0.3V,6V,19
+Lm75b,max,OS,,10mA,19
+Lm75b,absolute,A2,-0.3V,6V,19
+Lm75b,absolute,A1,-0.3V,6V,19
+Lm75b,absolute,A0,-0.3V,6V,19
+Lm75b,amps,,,,-
+Lm75b,peak-amps,,,,-
+Lm75b,volts,,,,-
+Lm75b,watts,,,,-
+Lm75b,theta-ja,,,,-
+Lm75b,junction,,,150C,19
+Lm75b,ambient,,-55C,125C,19
+Lm75b,esd-hbm,,,4.5kV,16
+Lm75b,esd-contact,,,,-

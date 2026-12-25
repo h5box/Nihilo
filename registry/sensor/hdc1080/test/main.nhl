@@ -1,0 +1,44 @@
+// CH32V003 reading TI HDC1080 temperature and relative humidity over I2C (sequential 14-bit mode).
+use passive
+use mcu/ch32v003
+use sensor/hdc1080
+use world/bench-supply
+use world/terminal
+
+device Hdc1080Test {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    hum: Hdc1080
+    hum.VDD -- V3
+    hum.GND -- GND
+    hum.i2c -- mcu.i2c(bus)
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario temp-and-rh for 110ms {
+    set s.volts 3.3V
+    set hum.temperature 25C
+    set hum.humidity 50%
+    at 55ms set hum.temperature 35.5C
+    at 55ms set hum.humidity 75%
+    expect term "m1=OK" by 55ms
+    expect term "m2=OK" by 105ms
+    expect term never "ERR"
+}

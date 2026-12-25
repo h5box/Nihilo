@@ -1,0 +1,4 @@
+[device]
+name = "sgp41-test"
+hardware = "main.nhl"
+firmware = ["main.c"]

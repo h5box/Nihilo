@@ -1,0 +1,38 @@
+// C004 C040
+// Supplying 5 V to VEML6040 VDD exceeds its 3.6 V absolute maximum rating (p. 2).
+use passive
+use mcu/ch32v003
+use sensor/veml6040
+use world/bench-supply
+use world/terminal
+
+device Veml6040OverVoltage {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    rgb: Veml6040
+    rgb.VDD -- V5
+    rgb.GND -- GND
+    rgb.i2c -- mcu.i2c(bus)
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

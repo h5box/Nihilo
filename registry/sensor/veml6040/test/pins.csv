@@ -1,0 +1,6 @@
+# Vishay VEML6040 (Doc. 84276 Rev. 1.7, p. 2 & Fig. 9-10 p. 10). Top view CCW: 1 top-left, 2 bottom-left, 3 bottom-right (keyed), 4 top-right.
+pad,name,kind
+1,GND,ground
+2,SDAT,open-drain
+3,SCLK,input
+4,VDD,power-in

@@ -1,0 +1,41 @@
+// C004
+// Supplying 7 V to LM75B VCC exceeds its 6.0 V absolute maximum rating (Table 16 p. 19).
+use passive
+use mcu/ch32v003
+use sensor/lm75b
+use world/bench-supply
+use world/terminal
+
+device Lm75bOverVoltage {
+    net V7 7V
+    net V5 5V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    V5 -- cmcu: Cap(100nF) -- GND
+    V5 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V5 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    ts: Lm75b
+    ts.VCC -- V7
+    ts.GND -- GND
+    ts.A0 -- GND
+    ts.A1 -- GND
+    ts.A2 -- GND
+    ts.i2c -- mcu.i2c(bus)
+
+    harness {
+        s7: BenchSupply
+        s7.P -- V7
+        s7.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

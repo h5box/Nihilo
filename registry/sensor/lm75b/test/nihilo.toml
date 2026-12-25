@@ -1,0 +1,4 @@
+[device]
+name = "lm75b-test"
+hardware = "main.nhl"
+firmware = ["main.c"]

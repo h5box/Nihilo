@@ -1,0 +1,55 @@
+package "1.0.0"
+brief "NXP LM75B, 11-bit (0.125 C) I2C digital temperature sensor and overtemperature thermostat (SOIC-8)"
+use passive
+
+// After NXP Semiconductors datasheet LM75B Rev. 6.1 (6 February 2015), orderable LM75BD,118 (SO8 SOT96-1).
+// 11-bit signed temperature register (0.125 C/LSB, -55..+125 C), programmable Tos (POR 80 C) and Thyst
+// (POR 75 C) 9-bit thresholds, and open-drain OS overtemperature output (comparator or interrupt mode).
+// Left out: SDA-low bus-fault timeout (75-200 ms) and I2C glitch filtering.
+
+part Lm75b {
+    class sensor
+    brief "NXP LM75BD,118, 11-bit I2C temperature sensor & open-drain OS thermal watchdog, SOIC-8"
+
+    // Table 3 p. 5, Table 16 p. 19, Table 18 p. 20 (SO8 top view CCW).
+    pin 1 SDA open-drain supply VCC vih 0.7 vil 0.3 drive 133ohm max 3mA absolute -0.3V..6V
+    pin 2 SCL input supply VCC vih 0.7 vil 0.3 absolute -0.3V..6V
+    // Table 16 p. 19 & Table 18 p. 20: open-drain OS, VOL <= 0.4 V @ 4 mA (100 ohm), IO(sink) <= 10 mA, VO <= 6 V.
+    pin 3 OS open-drain drive 100ohm max 10mA absolute -0.3V..6V optional
+    pin 4 GND ground
+    // Address pins A2..A0 must be tied to GND or VCC (7-bit address 1001 A2 A1 A0 = 0x48..0x4F, p. 7).
+    pin 5 A2 input supply VCC vih 0.7 vil 0.3 absolute -0.3V..6V
+    pin 6 A1 input supply VCC vih 0.7 vil 0.3 absolute -0.3V..6V
+    pin 7 A0 input supply VCC vih 0.7 vil 0.3 absolute -0.3V..6V
+    // Table 17 p. 19 & Table 18 p. 20: VCC 2.8..5.5 V, abs max -0.3..6 V; IDD max 300 uA active (1 uA shutdown).
+    pin 8 VCC power-in draws 300uA operating 2.8V..5.5V absolute -0.3V..6V
+
+    // Table 4 p. 7: base 7-bit address 0x48 when A2=A1=A0=GND (0x48..0x4F selectable).
+    port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
+    need decoupling VCC 100nF within 5mm
+
+    // Table 15 p. 16 (HBM > 4500 V), Table 16 p. 19 (Tj <= 150 C), Table 17 p. 19 (Tamb -55..125 C).
+    // Package-specific theta-JA is not published in Rev. 6.1.
+    rating { junction ..150C; ambient -55C..125C; esd-hbm 4.5kV }
+
+    stimulus temperature 25C -55C..125C "temperature of the board at the sensor"
+
+    // POR threshold (2.5 V on / 2.2 V off) is an estimate; Table 17 guarantees operation from 2.8 V.
+    behavior "lm75b.c" { symbol lm75b_model; supply VCC on 2.5V off 2.2V }
+    driver "lm75b_drv.c" "lm75b_drv.h"
+
+    source {
+        maker "NXP"; mpn "LM75BD,118"; supplier "DigiKey"
+        cpl 0deg; look-for "pin 1 bevelled edge and dot near SDA"
+        price 0.85USD
+        as-of "2026-12-25"; datasheet "https://www.nxp.com/docs/en/data-sheet/LM75B.pdf"
+    }
+
+    // Fig. 26 p. 30 SO8 (SOT96-1) reflow land pattern: 1.27 mm pitch, 5.30 mm center span, 1.30 x 0.60 mm pads.
+    footprint "SOIC-8-SOT96-1" {
+        dual 8 pitch 1.27mm span 5.3mm pad 1.3mm x 0.6mm rect
+        pin1 -3.1mm 2.7mm
+    }
+    // No opening: measures board and package temperature through its leads.
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

@@ -1,0 +1,12 @@
+# STMicroelectronics LPS22HH (DocID030890 Rev 2, Table 2 p. 8, Fig. 14 p. 24). Top view CCW from Pin 1 top-left.
+pad,name,kind
+1,VDD_IO,power-in
+2,SCL,input
+3,RES,ground
+4,SDA,open-drain
+5,SDO_SA0,input
+6,CS,input
+7,INT_DRDY,output
+8,GND,ground
+9,GND,ground
+10,VDD,power-in

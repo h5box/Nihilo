@@ -1,0 +1,9 @@
+# Texas Instruments HDC1080 (SNAS672A, p. 3 & p. 27, PWSON-6 DMB). Top view CCW; pin 7 (DAP) floating.
+pad,name,kind
+1,SDA,open-drain
+2,GND,ground
+3,NC,no-connect
+4,NC,no-connect
+5,VDD,power-in
+6,SCL,input
+7,DAP,no-connect

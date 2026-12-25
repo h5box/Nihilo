@@ -1,0 +1,47 @@
+// CH32V003 reading Vishay VEML6040 RGBW colour channels over I2C with integration-time enforcement.
+use passive
+use mcu/ch32v003
+use sensor/veml6040
+use world/bench-supply
+use world/terminal
+
+device Veml6040Test {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    rgb: Veml6040
+    rgb.VDD -- V3
+    rgb.GND -- GND
+    rgb.i2c -- mcu.i2c(bus)
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario colour-integration for 150ms {
+    set s.volts 3.3V
+    set rgb.lux 500
+    set rgb.red_ratio 0.8
+    set rgb.blue_ratio 0.6
+    at 80ms set rgb.lux 1000
+    at 80ms set rgb.red_ratio 1.2
+    at 80ms set rgb.blue_ratio 0.4
+    expect term "early=0" by 45ms
+    expect term "c1=OK" by 80ms
+    expect term "c2=OK" by 145ms
+    expect term never "ERR"
+}

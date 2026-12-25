@@ -1,0 +1,42 @@
+// C004
+// Supplying 5 V to LPS22HH VDD exceeds its 4.8 V absolute maximum rating (Table 8 p. 13).
+use passive
+use mcu/ch32v003
+use sensor/lps22hh
+use world/bench-supply
+use world/terminal
+
+device Lps22hhOverVoltage {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- cmcu: Cap(100nF) -- GND
+    V3 -- rsda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- rscl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    baro: Lps22hh
+    baro.VDD -- V5
+    baro.VDD_IO -- V3
+    baro.GND -- GND
+    baro.RES -- GND
+    baro.SDO_SA0 -- GND
+    baro.CS -- V3
+    baro.i2c -- mcu.i2c(bus)
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

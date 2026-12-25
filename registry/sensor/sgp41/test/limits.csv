@@ -1,0 +1,16 @@
+# Sensirion, SGP41, Datasheet version 1.0 (December 2021), Table 2 p. 5, Table 5 p. 7.
+part,what,pin,low,high,page
+Sgp41,absolute,VDD,-0.3V,3.6V,7
+Sgp41,operating,VDD,1.7V,3.6V,5
+Sgp41,absolute,VDDH,-0.3V,3.6V,7
+Sgp41,operating,VDDH,1.7V,3.6V,5
+Sgp41,max,SDA,,3mA,12
+Sgp41,amps,,,,-
+Sgp41,peak-amps,,,,-
+Sgp41,volts,,,,-
+Sgp41,watts,,,,-
+Sgp41,theta-ja,,,,-
+Sgp41,junction,,,,-
+Sgp41,ambient,,-20C,55C,7
+Sgp41,esd-hbm,,,2kV,7
+Sgp41,esd-contact,,,,-

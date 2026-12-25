@@ -1,0 +1,16 @@
+# Texas Instruments, HDC1080, SNAS672A (January 2016), Sec. 7.1-7.4 p. 4.
+part,what,pin,low,high,page
+Hdc1080,absolute,VDD,-0.3V,6V,4
+Hdc1080,operating,VDD,2.7V,5.5V,4
+Hdc1080,absolute,SDA,-0.3V,6V,4
+Hdc1080,max,SDA,,3mA,6
+Hdc1080,absolute,SCL,-0.3V,6V,4
+Hdc1080,amps,,,,-
+Hdc1080,peak-amps,,,,-
+Hdc1080,volts,,,,-
+Hdc1080,watts,,,,-
+Hdc1080,theta-ja,,,49.4C/W,4
+Hdc1080,junction,,,,-
+Hdc1080,ambient,,-20C,85C,4
+Hdc1080,esd-hbm,,,2kV,4
+Hdc1080,esd-contact,,,,-
