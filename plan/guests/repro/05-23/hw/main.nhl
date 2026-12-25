@@ -1,0 +1,44 @@
+use passive
+use passive/ntc
+use battery/tp4056
+use battery/cells
+use world/bench-supply
+
+device Repro0523 {
+    net V5 5V
+    net BAT 4.2V
+    net PROG
+    net TEMP
+    net GND ground
+
+    limits { ambient -10C..50C }
+
+    u: Tp4056
+    u.VCC -- V5 -- cin: Cap(10uF, volts: 16V) -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u.CE -- V5
+    // Mis-biased NTC divider: parallel 22k across Ntc10k with 4.7k pull-up keeps V(TEMP)
+    // at 0.75*VCC at -10 C and 0.78*VCC at -20 C (below TP4056's 0.80*VCC cold cutoff),
+    // so TP4056 charges 549 mA into Inr18650P30b (charge-ambient 0C..60C) below freezing!
+    V5 -- rbias: Res(4.7k) -- TEMP -- ntc: Ntc10k -- GND
+    TEMP -- rpar: Res(22k) -- GND
+    u.TEMP -- TEMP
+    u.PROG -- PROG -- rprog: Res(2k) -- GND
+    u.BAT -- BAT -- cbat: Cap(10uF, volts: 16V) -- GND
+
+    cell: Inr18650P30b
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- V5
+        psu.N -- GND
+    }
+}
+
+scenario cold_charge for 200ms {
+    at 0s { set psu.volts 5V; set cell.charge 0.5; ambient -10C; set ntc.temperature -10C }
+    expect volts BAT 3.4V..4.3V from 20ms
+}
