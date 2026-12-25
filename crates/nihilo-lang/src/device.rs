@@ -263,6 +263,7 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
                 "edge",
                 "hole-to-hole",
                 "hole-clearance",
+                "part-gap",
                 "mask-margin",
                 "silk-width",
                 "silk-text",
@@ -284,6 +285,7 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
                     "edge" => rules.edge_mm = a.size()?,
                     "hole-to-hole" => rules.hole_to_hole_mm = a.size()?,
                     "hole-clearance" => rules.hole_clearance_mm = a.size()?,
+                    "part-gap" => rules.part_gap_mm = a.size()?,
                     "mask-margin" => rules.mask_margin_mm = a.gap()?,
                     "silk-width" => rules.silk_width_mm = a.size()?,
                     "silk-text" => rules.silk_text_mm = a.size()?,
@@ -526,12 +528,12 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
             "limits" => {
                 let l = &mut d.limits;
                 d.stated.insert("limits".into(), n.head.span.clone());
-                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "mass", "board-temperature"];
+                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "mass", "board-temperature", "lasts"];
                 each_node(&block, "`limits`", WORDS, &mut diags, |n, at, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
                         // `size` is that of the board.
-                        "cost" => d.stated.insert("cost".into(), at.clone()),
+                        word @ ("cost" | "lasts") => d.stated.insert(word.into(), at.clone()),
                         _ => None,
                     };
                     match n.head.text.as_str() {
@@ -553,6 +555,12 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             let (x, y) = a.size2()?;
                             a.eat("x");
                             l.size_mm = Some((x, y, a.size()?));
+                        }
+                        // `lasts 10h in NAME`; the scenarios are read later, see `lasting`.
+                        "lasts" => {
+                            let seconds = a.positive(Unit::Second)?;
+                            a.expect("in")?;
+                            l.lasts.push((seconds, a.word("a scenario")?.to_string()));
                         }
                         "mass" => l.mass_g = Some(a.positive(Unit::Gram)?),
                         "board-temperature" => l.board_c = Some(a.quantity(Unit::Celsius)?),
@@ -622,7 +630,13 @@ fn vary(n: &Syntax, span: &Span, d: &Design, builds: &[PartBuild]) -> Result<Sea
     let (Some(unit), false) = (unit, t.catalog.rows.is_empty()) else {
         return Err(Diag::error("E080", format!("{} has no catalog of values to choose from", t.def.name)).at(&arg.span));
     };
-    if !t.variants.is_empty() {
+    // At which temperature the device is used decides the check of the source that comes out of the search, and no run.
+    let judged = |def: &PartDef| {
+        let mut def = def.clone();
+        def.ratings.ambient_c = None;
+        def
+    };
+    if t.variants.windows(2).any(|pair| judged(&pair[0]) != judged(&pair[1])) {
         let text = format!("the limits of {} differ from value to value, and `vary` cannot follow that", t.def.name);
         return Err(Diag::error("E080", text).at(&arg.span).help("build the device once with each of them"));
     }
@@ -680,4 +694,16 @@ fn metric(a: &mut Args, d: &Design) -> Result<Metric, Diag> {
                 .help("cost, bom-lines, supply-current, current PART, peak-current PART, rise-time NET or ripple NET"));
         }
     })
+}
+
+/// Scenarios that `lasts` of `limits` names and nobody wrote.
+pub fn lasting(d: &Design, diags: &mut Diags) {
+    let there = || d.scenarios.iter().map(|s| s.name.as_str());
+    for (_, name) in d.limits.lasts.iter().filter(|(_, name)| !there().any(|s| s == name)) {
+        let e = Diag::error("E040", format!("there is no scenario `{name}`")).at_opt(d.stated.get("lasts"));
+        diags.push(match crate::closest(name, there()) {
+            Some(near) => e.help(format!("did you mean `{near}`?")),
+            None => e.help("`lasts 10h in NAME` names a scenario of this file that shows an ordinary day of the device"),
+        });
+    }
 }

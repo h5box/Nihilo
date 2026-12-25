@@ -4,6 +4,7 @@ description = "Placement, routing, design rules and the files a factory needs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
+license.workspace = true
 publish.workspace = true
 
 [lints]

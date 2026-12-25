@@ -1,0 +1,258 @@
+// What a circuit makes of a voltage is a ratio of resistors, how fast it does so is the bandwidth divided
+// by the gain, and a large step climbs as fast as the slew rate of the document.
+use passive
+use analog/op-amp
+use world/bench-supply
+
+device OpAmpTest {
+    net V5 5V
+    net V12 12V
+    net VP 15V
+    net VM -15V
+    net GND ground
+    net IN
+    net STEP
+    net MID
+
+    V5 -- m1: Res(10k) -- MID -- m2: Res(10k) -- GND
+
+    // 11 times IN, and a follower behind it.
+    a: Lm358
+    a.VCC -- V5
+    a.GND -- GND
+    IN -- a.INAP
+    a.OUTA -- A11 -- af: Res(100k) -- a.INAN -- ag: Res(10k) -- GND
+    A11 -- a.INBP
+    a.OUTB -- a.INBN
+    a.OUTB -- AF -- al: Res(2.2k) -- GND
+    net A11
+    net AF
+
+    // Four followers in a row at 12 V, the last one with a load that asks for more than it gives.
+    q: Lm324
+    q.VCC -- V12
+    q.GND -- GND
+    STEP -- q.IN1P
+    q.OUT1 -- q.IN1N
+    q.OUT1 -- Q1
+    Q1 -- q.IN2P
+    q.OUT2 -- q.IN2N
+    q.OUT2 -- Q2
+    Q2 -- q.IN3P
+    q.OUT3 -- q.IN3N
+    q.OUT3 -- Q3
+    Q3 -- q.IN4P
+    q.OUT4 -- q.IN4N
+    q.OUT4 -- Q4 -- ql: Res(100ohm) -- GND
+    net Q1
+    net Q2
+    net Q3
+    net Q4
+
+    l: Lmv321
+    l.VCC -- V5
+    l.GND -- GND
+    STEP -- l.IN1P
+    l.OUT1 -- l.IN1N
+    l.OUT1 -- L1 -- ll: Res(10k) -- MIDS
+    net L1
+
+    // Upside down around the middle; and a comparator, which shows how far the output goes.
+    k: Lmv358
+    k.VCC -- V5
+    k.GND -- GND
+    STEP -- k1: Res(10k) -- k.INAN -- k2: Res(10k) -- KA
+    k.OUTA -- KA
+    MID -- k.INAP
+    STEP -- k.INBP
+    MID -- k.INBN
+    k.OUTB -- KB -- kl: Res(2.2k) -- MIDS
+    net KA
+    net KB
+    // A middle that bears loads.
+    net MIDS
+    c: Mcp6001
+    c.VCC -- V5
+    c.GND -- GND
+    MID -- c.IN1P
+    c.OUT1 -- c.IN1N
+    c.OUT1 -- MIDS
+
+    h: Mcp6002
+    h.VCC -- V5
+    h.GND -- GND
+    STEP -- h.INAP
+    h.OUTA -- h.INAN
+    h.OUTA -- HA
+    V5 -- h.INBP
+    h.OUTB -- h.INBN
+    h.OUTB -- HB -- hl: Res(10k) -- MIDS
+    net HA
+    net HB
+
+    t: Tlv9002
+    t.VCC -- V5
+    t.GND -- GND
+    STEP -- t.INAP
+    t.OUTA -- t.INAN
+    t.OUTA -- TA
+    V5 -- t.INBP
+    t.OUTB -- t.INBN
+    t.OUTB -- TB -- tl: Res(2.2k) -- MIDS
+    net TA
+    net TB
+
+    f: Tlv9062
+    f.VCC -- V5
+    f.GND -- GND
+    STEP -- f.INAP
+    f.OUTA -- f.INAN
+    f.OUTA -- FA
+    GND -- f.INBP
+    f.OUTB -- f.INBN
+    f.OUTB -- FB -- fl: Res(10k) -- MIDS
+    net FA
+    net FB
+
+    // 227 uA through 22 ohm, 101 times; and the difference of two voltages, one of them the ground of the shunt.
+    z: Opa333
+    z.VCC -- V5
+    z.GND -- GND
+    V5 -- zi: Res(22k) -- SHUNT -- zs: Res(22ohm) -- GND
+    SHUNT -- z.IN1P
+    z.OUT1 -- ZOUT -- zf: Res(100k) -- z.IN1N -- zg: Res(1k) -- GND
+    net SHUNT
+    net ZOUT
+    y: Opa2333
+    y.VCC -- V5
+    y.GND -- GND
+    SHUNT -- y1: Res(1k) -- y.INAP -- y2: Res(100k) -- MIDS
+    GND -- y3: Res(1k) -- y.INAN -- y4: Res(100k) -- YOUT
+    y.OUTA -- YOUT
+    STEP -- y.INBP
+    y.OUTB -- y.INBN
+    y.OUTB -- YB
+    net YOUT
+    net YB
+
+    // Below ground, too: 10 times upside down.
+    n: Ne5532
+    n.VCC -- VP
+    n.VEE -- VM
+    IN -- n1: Res(1k) -- n.INAN -- n2: Res(10k) -- NA
+    n.OUTA -- NA
+    GND -- n.INAP
+    NA -- n.INBP
+    n.OUTB -- n.INBN
+    n.OUTB -- NB -- nl: Res(1k) -- GND
+    net NA
+    net NB
+
+    o: Op07c
+    o.VCC -- VP
+    o.VEE -- VM
+    NA -- o.IN1P
+    o.OUT1 -- OA -- of: Res(10k) -- o.IN1N -- og: Res(1k) -- GND
+    net OA
+
+    j: Tl072
+    j.VCC -- VP
+    j.VEE -- VM
+    STEP -- j.INAP
+    j.OUTA -- j.INAN
+    j.OUTA -- JA
+    OA -- j.INBP
+    j.INBN -- GND
+    j.OUTB -- JB -- jl: Res(10k) -- GND
+    net JA
+    net JB
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        sp: BenchSupply
+        sp.P -- VP
+        sp.N -- GND
+        sm: NegativeSupply
+        sm.N -- VM
+        sm.P -- GND
+        in: BenchSupply
+        in.P -- IN
+        in.N -- GND
+        step: BenchSupply
+        step.P -- STEP
+        step.N -- GND
+    }
+}
+
+scenario levels for 5ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set sp.volts 15V; set sm.volts -15V; set in.volts 0.2V; set step.volts 1V }
+    expect volts A11 2.19V..2.21V from 3ms to 5ms
+    expect volts AF 2.19V..2.21V from 3ms to 5ms
+    expect volts Q3 0.99V..1.01V from 3ms to 5ms
+    expect volts L1 0.99V..1.01V from 3ms to 5ms
+    // 2.5 V - (1 V - 2.5 V)
+    expect volts KA 3.99V..4.01V from 3ms to 5ms
+    expect volts MIDS 2.49V..2.51V from 3ms to 5ms
+    // 120 mV with 1.25 mA, 65 mV with 0.25 mA are the typical values
+    expect volts KB 0.05V..0.13V from 3ms to 5ms
+    // At most 25 mV (and 2 mV for the resistance of the supply), 55 mV and 20 mV from the rail, says the document.
+    expect volts HB 4.975V..5V from 3ms to 5ms
+    expect volts TB 4.945V..5V from 3ms to 5ms
+    expect volts FB 0V..0.02V from 3ms to 5ms
+    // 227 uA and, through y2 and y1, 25 uA make 5.538 mV of 22 ohm
+    expect volts ZOUT 0.556V..0.563V from 3ms to 5ms
+    expect volts YOUT 3.050V..3.058V from 3ms to 5ms
+    expect volts NA -2.01V..-1.99V from 3ms to 5ms
+    expect volts NB -2.01V..-1.99V from 3ms to 5ms
+    // 11 times -2 V is more than there is: -13 V with 10 kohm is typical.
+    expect volts OA -13.1V..-12.8V from 3ms to 5ms
+    // +-13.5 V with 10 kohm
+    expect volts JB -13.7V..-13.3V from 3ms to 5ms
+}
+
+// The bandwidth of 1 MHz leaves 91 kHz at 11 times: half of a small step is there after ln 2 / (2 pi 91 kHz)
+// = 1.21 us.
+scenario small for 4ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set sp.volts 15V; set sm.volts -15V; set in.volts 0.2V; set step.volts 1V }
+    at 3ms set in.volts 0.21V
+    expect volts A11 2.19V..2.256V from 2.9ms to 3.0010ms
+    expect volts A11 2.254V..2.32V from 3.0014ms to 4ms
+}
+
+// 1 V to 3 V: after 2 V / slew rate it is there, and half-way after half of that.
+scenario slew for 4ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set sp.volts 15V; set sm.volts -15V; set in.volts 0.2V; set step.volts 1V }
+    at 3ms set step.volts 3V
+    // 0.4 V/us
+    expect volts Q1 0.9V..2V from 2ms to 3.0024ms
+    expect volts Q1 2.9V..3.1V from 3.0058ms to 4ms
+    // 0.6 V/us
+    expect volts HA 0.9V..2V from 2ms to 3.0016ms
+    expect volts HA 2.9V..3.1V from 3.0040ms to 4ms
+    // 2 V/us
+    expect volts TA 0.9V..2V from 2ms to 3.00045ms
+    expect volts TA 2.9V..3.1V from 3.0016ms to 4ms
+    // 6.5 V/us
+    expect volts FA 0.9V..2V from 2ms to 3.00014ms
+    expect volts FA 2.9V..3.1V from 3.00040ms to 4ms
+    // 0.16 V/us
+    expect volts YB 0.9V..2V from 2ms to 3.0060ms
+    expect volts YB 2.9V..3.1V from 3.0150ms to 4ms
+    // 16 V/us
+    expect volts JA 0.9V..2V from 2ms to 3.00005ms
+    expect volts JA 2.9V..3.1V from 3.0003ms to 4ms
+    // 3 V into 100 ohm would be 30 mA: it gives 20 mA.
+    expect volts Q4 1.9V..2.1V from 3.1ms to 4ms
+}
+
+// 9 mV at the inputs are 99 mV behind 11 times, 15 uV are 1.5 mV behind 101 times.
+scenario offset for 4ms {
+    at 0s { set s5.volts 5V; set s12.volts 12V; set sp.volts 15V; set sm.volts -15V; set in.volts 0.2V; set step.volts 1V; set a.offset 9mV; set z.offset 15uV }
+    expect volts A11 2.29V..2.31V from 3ms to 4ms
+    expect volts ZOUT 0.558V..0.565V from 3ms to 4ms
+}

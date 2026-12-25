@@ -1,0 +1,36 @@
+// A motor of 200 turns a minute, first one way round, then the other.
+use motor/gearmotor-37d
+use world/tachometer
+use world/bench-supply
+
+device Turning {
+    net GND ground
+    net VM
+    net ONE
+    net OTHER
+    m: Gearmotor37d50
+    m.A -- VM
+    m.B -- GND
+    back: Gearmotor37d50
+    back.A -- GND
+    back.B -- VM
+    harness {
+        s: BenchSupply
+        s.P -- VM
+        s.N -- GND
+        t: Tachometer
+        t.SHAFT -- m.SHAFT
+        t.RPM -- ONE
+        t.GND -- GND
+        u: Tachometer
+        u.SHAFT -- back.SHAFT
+        u.RPM -- OTHER
+        u.GND -- GND
+    }
+}
+
+scenario turns for 500ms {
+    set s.volts 24V
+    expect volts ONE 1.98V..2.02V from 400ms
+    expect volts OTHER -2.02V..-1.98V from 400ms
+}

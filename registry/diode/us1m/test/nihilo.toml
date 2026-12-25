@@ -1,0 +1,3 @@
+[device]
+name = "us1m"
+hardware = "main.nhl"

@@ -60,7 +60,7 @@ static struct {
     uint64_t numbers;
     void (*watchers[WATCHERS])(int pin, bool high);
     int watching, told; /* `told` edges have been shown to the watchers */
-    int faults_seen, wakes;
+    int faults_seen, wakes, resets;
 } r;
 
 /* ------------------------------------------------- what nh_cpu.h asks for */
@@ -82,7 +82,11 @@ bool nh_core_ready(nh_part *p) {
     return !r.behind;
 }
 void nh_core_reset(nh_part *p) {
-    (void)p; /* nothing hangs here */
+    (void)p;
+    r.resets++;
+}
+int rig_resets(void) {
+    return r.resets;
 }
 void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
     (void)p;
@@ -482,6 +486,10 @@ void rig_off(void) {
     bench_power(b, false);
     r.stands = true;
     r.stalled = 0;
+}
+
+bool rig_is_on(void) {
+    return b->on;
 }
 
 void rig_on(void) {

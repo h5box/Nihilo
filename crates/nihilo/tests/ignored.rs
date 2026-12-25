@@ -3,6 +3,7 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 mod cli;
 use cli::Dir;
@@ -23,7 +24,9 @@ fn copy(from: &Path, to: &Path) {
 
 /// Every remark of this kind in a run of the package's test board.
 fn remarks(package: &str, change: (&str, &str), scenario: &str) -> Vec<String> {
-    let dir = Dir::new(&format!("ignored-{}", package.replace('/', "-")));
+    // Tests run side by side, and more than one takes the board of a package.
+    static RUNS: AtomicUsize = AtomicUsize::new(0);
+    let dir = Dir::new(&format!("ignored-{}", RUNS.fetch_add(1, Ordering::Relaxed)));
     copy(&Path::new(REGISTRY).join(package).join("test"), &dir.0);
     let source = std::fs::read_to_string(dir.0.join("main.nhl")).unwrap();
     assert_eq!(source.matches(change.0).count().min(1), 1, "{}", change.0);

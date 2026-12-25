@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Converter for a thermocouple of type K, with the temperature of its cold end"
 use passive
 use model/spi
+use diode/esd5z5v0
 
 part Max31855K {
     class sensor
@@ -56,6 +57,25 @@ part Max31855K {
         pin1 -2.7mm 2.6mm
     }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+module Thermocouple {
+    brief "MAX31855K behind a terminal: bears sparks and 5 V at its wires"
+    port v3v3 3.3V
+    port gnd ground
+    port spi SPI { sck chip.SCK; miso chip.SO; cs chip.CS }
+    port plus
+    port minus
+    chip: Max31855K
+    chip.VCC -- v3v3
+    chip.GND -- gnd
+    // The diodes belong to the terminal, the capacitor to the pins. The 100 nA that the chip may take make 68 uV at a
+    // resistor, 1.7 C more or less where the two are not alike.
+    plus -- rp: Res(680) -- chip.TP
+    minus -- rm: Res(680) -- chip.TM
+    plus -- dp: Esd5z5v0 -- gnd
+    minus -- dm: Esd5z5v0 -- gnd
+    chip.TP -- cf: Cap(10nF) -- chip.TM
 }
 
 // The cold end lies in the air beside the board, as in a plug.

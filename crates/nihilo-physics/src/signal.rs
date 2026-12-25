@@ -57,7 +57,13 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
 }
 
 fn receivers(d: &Design, net: NetId) -> impl Iterator<Item = PinRef> {
-    d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r)).map(|x| x.0)
+    d.pins_on(net).filter(|(r, p)| p.kind.has_input() && listens(d, *r) && !guards(d, *r, p)).map(|x| x.0)
+}
+
+/// Whether the threshold of an input lies above its own supply: it opens when there is too much, and no signal gets there.
+fn guards(d: &Design, r: PinRef, pin: &PinDef) -> bool {
+    let supply = d.supply_net(r).and_then(|net| d.nets[net].volts);
+    matches!((pin.vih, supply), (Some(vih), Some(volts)) if volts > 0.0 && vih.at(volts) > volts)
 }
 
 /// The receiver that asks for the highest high level, or for the lowest low one, and
@@ -140,7 +146,8 @@ pub(crate) fn signals(d: &Design, runs: &[SimReport]) -> Vec<Signal> {
     for _ in 0..d.nets.len() {
         let known = found.clone();
         for l in links.iter().filter(|l| known[l.to].is_none()) {
-            let (volts, amps) = strongest(d, runs, l.to);
+            let (seen, amps) = strongest(d, runs, l.to);
+            let volts = known[l.from].map_or(0.0, |s| seen.min(l.swing(d, &s, ohms[l.from])));
             if let Some(from) = known[l.from].filter(|_| volts > 0.0) {
                 found[l.to] = Some(Signal { net: l.to, volts, amps, edges: from.edges, ramp: from.ramp.hypot_(lag(d, l.to, l.ohms)) });
             }
@@ -222,6 +229,18 @@ struct Link {
     from: NetId,
     to: NetId,
     ohms: f64,
+    /// All that comes through is what a driver can push, not what the supply of a transistor gives.
+    passive: bool,
+}
+
+impl Link {
+    /// How far a capacitor behind this can move from one edge of the signal to the next, V. That it was
+    /// charged once, as the rail of a clamp is, is no signal.
+    fn swing(&self, d: &Design, from: &Signal, source_ohms: f64) -> f64 {
+        let ohms = self.ohms + if source_ohms.is_finite() { source_ohms } else { USUAL_OHMS };
+        let farads = farads(d, self.to);
+        if !self.passive || farads == 0.0 { f64::INFINITY } else { from.volts / ohms / (from.edges * farads) }
+    }
 }
 
 /// Ways on which a signal gets from one net to another.
@@ -234,8 +253,9 @@ fn links(d: &Design) -> Vec<Link> {
                 _ => None,
             };
             let mut link = |from: usize, to: usize, ohms: f64| {
+                let passive = matches!(e.kind, ElementKind::Resistor | ElementKind::Diode);
                 if let (Some(from), Some(to)) = (signal(from), signal(to)) {
-                    out.push(Link { from, to, ohms });
+                    out.push(Link { from, to, ohms, passive });
                 }
             };
             let param = |name: &str| e.params.get(name).copied().unwrap_or(0.0);
@@ -300,7 +320,7 @@ pub(crate) fn drivers_first(d: &Design, net: NetId) -> Vec<PinRef> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::support::{net, sentinel, sentinel_run};
+    use crate::support::{design, net, quiet_run, sentinel, sentinel_run};
 
     /// However seldom a run has seen a serial line, it sends in bursts, and so does
     /// the net behind its resistor, which is the one that leaves the board.
@@ -328,6 +348,29 @@ mod tests {
         assert_eq!((e.rise_seconds, e.fall_seconds), (0.0, 1e-9));
     }
 
+    /// The rail of a clamp is charged by the first edges and stands still from then on, if it has a capacitor.
+    /// What it has moved in all is no signal.
+    #[test]
+    fn what_was_charged_once_stands_still() {
+        let volts = |rail: &str| {
+            let d = design(&format!(
+                "use passive\nuse diode/1n4148w\npart From {{ class logic; pin 1 S output drive 45ohm; pin 2 G ground; body 1mm x 1mm x 1mm leads 3mm\n\
+                 footprint \"From\" {{ pad 1 rect 0.3mm x 0.3mm at 0mm 0mm; pad 2 rect 0.3mm x 0.3mm at 0mm 1mm }} }}\n\
+                 device T {{ net GND ground; net S; net RAIL; a: From; a.S -- S; a.G -- GND\nS -- up: Diode4148 -- RAIL\n{rail} }}"
+            ));
+            let mut nets = vec![NetStress::default(); d.nets.len()];
+            nets[net(&d, "S")] =
+                NetStress { max_volts: 3.3, edges: 24_000, rise_seconds: 4e-9, fall_seconds: 4e-9, ..NetStress::default() };
+            nets[net(&d, "RAIL")] = NetStress { max_volts: 2.7, ..NetStress::default() };
+            let mut run = quiet_run(&d, 1e-3);
+            run.nodes[0].nets = nets;
+            signals(&d, &[run]).iter().find(|s| s.net == net(&d, "RAIL")).map_or(0.0, |s| s.volts)
+        };
+        // 3.3 V behind 45 ohms for 42 ns into 100 nF.
+        assert!((0.02..0.04).contains(&volts("RAIL -- c: Cap(100nF) -- GND")), "{}", volts("RAIL -- c: Cap(100nF) -- GND"));
+        assert_eq!(volts("RAIL -- r: Res(10k) -- GND"), 2.7);
+    }
+
     /// The middle of a divider comes up with its supply and passes the threshold of an
     /// input on its way. Nobody timed that, but its capacitor makes it no fast signal.
     #[test]
@@ -341,5 +384,21 @@ mod tests {
         let ramp = |name: &str| all.iter().find(|s| s.net == net(&d, name)).unwrap().ramp;
         assert!((USUAL_EDGE..2.0 * USUAL_EDGE).contains(&ramp("STATUS")), "{}", ramp("STATUS"));
         assert!((5e-6..6e-6).contains(&ramp("VSENSE")), "25 ohms and 100 nF: {}", ramp("VSENSE"));
+    }
+
+    /// Guards of data lines open above 1.25 times the supply of the chip behind them. No signal has to get there.
+    #[test]
+    fn a_guard_against_high_volts_asks_for_no_level() {
+        let (mut d, _) = sentinel();
+        let sda = net(&d, "BUS_SDA");
+        let asked = |d: &Design| (strictest(d, sda, true).unwrap().1, strictest(d, sda, false).unwrap().1);
+        let usual = asked(&d);
+        assert!((1.0..3.0).contains(&usual.0), "{usual:?}");
+        let pin = receivers(&d, sda).find(|r| d.def(r.part).class != PartClass::Mcu && d.supply_net(*r).is_some()).unwrap();
+        let part = d.parts[pin.part].def;
+        let guard = &mut d.defs[part].pins[pin.pin];
+        guard.vih = Some(Threshold { ratio: 1.25, offset: 0.0 });
+        guard.vil = Some(Threshold { ratio: 1.242, offset: 0.0 });
+        assert_eq!(asked(&d), usual);
     }
 }

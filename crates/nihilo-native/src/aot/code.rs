@@ -261,11 +261,11 @@ impl<'a> Chunk<'a> {
             out.push_str("strange:\n    left = nh_image_undo(c, left, place);\n    interpret = true;\n    goto keep;\n");
         }
         if misses {
-            out.push_str("missed:\n    left = nh_image_undo(c, left, place);\n    interpret = NH_LEFT(left);\n    goto keep;\n");
+            out.push_str("missed:\n    left = nh_image_undo(c, left, place);\n    interpret = NH_LASTS(left);\n    goto keep;\n");
         }
         if calls {
             // With nothing left the instruction comes next time. Otherwise it raises an event.
-            out.push_str("refused:\n    interpret = NH_LEFT(left);\n    goto keep;\n");
+            out.push_str("refused:\n    interpret = NH_LASTS(left);\n    goto keep;\n");
         }
         out.push_str("leave:\n    c->pc = pc;\n");
         if undoes || calls || misses {

@@ -1,0 +1,88 @@
+use passive
+use block/motor-brake
+use connector/screw-terminal
+use world/bench-touch
+use world/bench-load
+use bench/motors
+
+device BrakeTest {
+    net BUS 24V amps 11A
+    net GND ground amps 11A
+    net R_MINUS amps 11A
+    net BRAKING
+    net V3 3.3V
+    plug: Screw2
+    plug.P1 -- BUS
+    plug.P2 -- GND
+    resistor: Screw2
+    resistor.P1 -- BUS
+    resistor.P2 -- R_MINUS
+    brake: MotorBrake
+    brake.bus -- BUS
+    brake.gnd -- GND
+    brake.resistor -- R_MINUS
+    brake.braking -- BRAKING
+    BUS -- r_tell: Res(22k) -- BRAKING -- r_tell_2: Res(3.3k) -- GND
+    harness {
+        supply: Cable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        burns: Resistor
+        burns.A -- resistor.P1
+        burns.B -- resistor.P2
+        motors: Motors
+        motors.P -- BUS
+        motors.N -- GND
+    }
+    board { size 70mm x 50mm; place plug edge bottom; place resistor edge bottom }
+}
+
+// A supply at its highest is left alone, plugged in live as well, where the capacitors swing on the cable.
+scenario quiet for 40ms {
+    set supply.volts 28V
+    set supply.plugged 0
+    at 1ms set supply.plugged 1
+    expect volts BUS 27.9V..28.1V from 20ms
+    expect volts BRAKING 3.4V..3.8V from 20ms
+    expect volts R_MINUS 27.9V..28.1V from 20ms
+}
+
+// The supply is unplugged while 9.5 A come back.
+scenario feeds-back for 60ms {
+    set supply.volts 24V
+    at 20ms set supply.plugged 0
+    at 20ms set motors.amps 9.5A over 100us
+    at 50ms set motors.amps 1mA over 100us
+    expect volts BUS 23.9V..24.1V from 15ms to 20ms
+    expect volts BUS 20V..32V from 20ms
+    expect volts BUS 28.5V..32V from 25ms to 50ms
+    expect volts R_MINUS -0.5V..33V
+    expect volts brake.own 11.3V..12.7V from 15ms to 50ms
+}
+
+// Half of what the resistor takes, which makes it switch as often as it ever does.
+scenario half for 60ms {
+    set supply.volts 24V
+    at 20ms set supply.plugged 0
+    at 20ms set motors.amps 5A over 100us
+    expect volts BUS 28.5V..31V from 25ms
+    expect frequency BRAKING 8kHz..15kHz from 25ms
+}
+
+// The same with little: 0.5 A, from 28 V on, and the supply stays.
+scenario little for 60ms {
+    set supply.volts 28V
+    at 20ms set supply.plugged 0
+    at 20ms set motors.amps 0.5A over 100us
+    expect volts BUS 27V..32V from 15ms
+    expect volts BUS 28.2V..31.5V from 45ms
+}
+
+// A supply that is too high burns in the resistor for good, and `braking` says so.
+scenario too-high for 40ms {
+    set supply.volts 24V
+    at 20ms set supply.volts 32V over 1ms
+    expect volts BRAKING -0.1V..0.4V from 25ms
+    expect volts R_MINUS -0.1V..0.3V from 25ms
+    expect volts BUS 30.5V..32V from 25ms
+}

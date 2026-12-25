@@ -17,13 +17,14 @@ EVERYTHING = ("main", "claude/trusting-ride-beymu0", "claude/nihilo-campaigns")
 # are the longest and stand apart.
 PARTS = {
     "language, board and decompiler": ["ir", "lang", "check", "geom", "fab", "decompile"],
-    "simulator": ["native"],
     "heat, attacks and production test": ["physics", "lab"],
     # A new crate comes here by itself.
     "case and bodies": ["mech"],
 }
 # Test programs of the program: `chain` plays whole devices from source to factory.
 CHAIN = ["chain", "operator"]
+# Test programs of the simulator with the most to do, about half of its time: the drivers and libraries of whole chips.
+CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
 PACKAGES = "packages"
 # Machines that share the devices of the registry, the longest of all.
 SHARES = 3
@@ -39,25 +40,30 @@ def crates():
     return sorted(p.parent.name.removeprefix("nihilo").removeprefix("-") for p in pathlib.Path("crates").glob("*/Cargo.toml"))
 
 
-def programs():
-    """Test programs of the program."""
-    return sorted(p.stem for p in pathlib.Path("crates/nihilo/tests").glob("*.rs"))
+def programs(crate="nihilo"):
+    """Test programs of a crate, by default of the program."""
+    return sorted(p.stem for p in pathlib.Path("crates", crate, "tests").glob("*.rs"))
 
 
 def named(some):
     return " ".join(f"-p nihilo-{c}" for c in some)
 
 
-def of_program(tests, more=""):
-    return f"{TEST} -p nihilo{more} " + " ".join(f"--test {t}" for t in tests) + SAY
+def of_program(tests, more="", crate="nihilo"):
+    return f"{TEST} -p {crate}{more} " + " ".join(f"--test {t}" for t in tests) + SAY
 
 
 def everything():
     known = [c for c in crates() if c]
-    placed = {c for part in PARTS.values() for c in part}
+    placed = {c for part in PARTS.values() for c in part} | {"native"}
     parts = {k: list(v) for k, v in PARTS.items()}
     parts["case and bodies"] += [c for c in known if c not in placed]
     include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
+    native = programs("nihilo-native")
+    quick, chips = [t for t in native if t not in CHIPS], [t for t in native if t in CHIPS]
+    doc = f"{TEST} -p nihilo-native --doc{SAY}"
+    include.append({"part": "simulator", "run": both([of_program(quick, " --lib --bins", "nihilo-native"), doc])})
+    include.append({"part": "simulator, chips", "run": of_program(chips, crate="nihilo-native")})
     chain = [t for t in programs() if t in CHAIN]
     rest = [t for t in programs() if t not in CHAIN and t != PACKAGES]
     include.append({"part": "whole chain", "run": of_program(chain)})
@@ -108,7 +114,8 @@ def touched(files):
     if "" in own:
         quick = [t for t in programs() if t in tests or t not in CHAIN + [PACKAGES, "view"]]
         commands.append(of_program(quick, " --lib --bins"))
-    if packages and PACKAGES in programs():
+    # Unless it runs with all of them above.
+    if packages and PACKAGES in programs() and not ("" in own and PACKAGES in tests):
         commands.append(f"NIHILO_PACKAGES={','.join(sorted(packages))} {of_program([PACKAGES])}")
     # Models are tried on a bench, too, whoever may own it.
     if packages and "native" not in own and any(f.startswith("registry/") and f.endswith((".c", ".h")) for f in files):

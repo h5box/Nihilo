@@ -11,7 +11,7 @@ part Ref3030 {
     class regulator
     brief "REF3030AIDBZR, 3V, 0.2 %, SOT-23"
     pin 1 IN power-in operating 3.05V..5.5V absolute -0.3V..7V
-    pin 2 OUT power-out operating 2.994V..3.006V
+    pin 2 OUT power-out operating 2.994V..3.006V required
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
     model { ldo reg IN OUT GND IN volts 3V dropout_ohms 11ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00012 soft_start 120us }
@@ -37,7 +37,7 @@ part Ref3033 {
     class regulator
     brief "REF3033AIDBZR, 3.3V, 0.2 %, SOT-23"
     pin 1 IN power-in operating 3.35V..5.5V absolute -0.3V..7V
-    pin 2 OUT power-out operating 3.294V..3.306V
+    pin 2 OUT power-out operating 3.294V..3.306V required
     pin 3 GND ground
     need decoupling IN 100nF within 5mm
     model { ldo reg IN OUT GND IN volts 3.3V dropout_ohms 11ohm limit 45mA iq 42uA out_ohms 9mohm line 0.00013 soft_start 120us }

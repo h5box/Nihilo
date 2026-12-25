@@ -1,0 +1,27 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The amplifier bears 6 V, and gets a tenth more.
+use amplifier/max98357a
+use passive
+use world/bench-supply
+use world/speaker
+
+device Wrong {
+    net VIN 6.6V
+    net GND ground
+    amp: Max98357a
+    amp.VDD1 -- amp.VDD2 -- VIN
+    amp.GND1 -- amp.GND2 -- amp.GND3 -- amp.PAD -- GND
+    amp.SD_MODE -- VIN
+    amp.GAIN_SLOT -- GND
+    amp.BCLK -- amp.LRCLK -- amp.DIN -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        ls: Speaker
+        ls.P -- amp.OUTP
+        ls.N -- amp.OUTN
+    }
+    board { test-points none }
+}

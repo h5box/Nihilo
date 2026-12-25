@@ -43,7 +43,7 @@ part Tps61023 {
     // The maker's land pattern, DRL0006A.
     footprint "SOT-563" {
         dual 6 pitch 0.5mm span 1.48mm pad 0.67mm x 0.3mm rect
-        pin1 -0.75mm 0.9mm
+        pin1 -0.75mm 1mm
     }
     body 1.2mm x 1.6mm x 0.6mm color "#202020"
 }

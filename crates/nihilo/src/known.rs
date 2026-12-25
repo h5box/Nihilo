@@ -2,12 +2,13 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
+use nihilo_lab::faults::FaultsReport;
 use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
 use nihilo_solid::Assembled;
@@ -37,11 +38,15 @@ pub struct Known {
     pub weight: Option<Weight>,
     /// What the last of them puts beside the device.
     pub around: Vec<view::Around>,
+    /// Solids that are not in it.
+    pub unseen: Vec<String>,
     pub physics: Option<PhysicsReport>,
     pub cost: Option<CostReport>,
     pub attacks: Option<RedteamReport>,
     /// Those that are made before all others, if there were no more.
     pub first: Option<RedteamReport>,
+    /// What broken parts do, where the device promises something for that.
+    pub faults: Option<FaultsReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
     pub coverage: Option<Coverage>,
@@ -67,8 +72,11 @@ impl Known {
         if d.scenarios.is_empty() {
             return;
         }
-        w.say("building firmware and simulator");
-        let made = built(s, &mut self.found);
+        let made = built(s, &mut self.found, w);
+        if fidelity != Fidelity::Fast {
+            let how = if fidelity == Fidelity::Fine { "--fine" } else { "--exact" };
+            w.say(format!("playing all scenarios with the finer tolerances of `sim {how}`, except those that this has played before"));
+        }
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
         let all: Vec<&Scenario> = d.scenarios.iter().collect();
@@ -82,6 +90,9 @@ impl Known {
             keep_currents(&s.project, &shown_by(d, &self.runs));
         }
         self.found.extend(nihilo_native::findings(d, &self.runs));
+        if fidelity == Fidelity::Fine {
+            self.found.extend(means(s, &image, &self.runs, w).unwrap_or_else(|why| why));
+        }
         self.image = Some(image);
     }
 
@@ -106,6 +117,7 @@ impl Known {
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
             self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
             self.around = pieces::around(&self.assembled, &s.solids);
+            self.unseen = pieces::unseen(&self.assembled, &s.solids);
             self.outside = outside(&there, &self.assembled);
             self.found.extend(self.outside.as_ref().and_then(|o| o.too_large(d)).map(Diags::from).unwrap_or_default());
             let weight = weight(&there, &s.assemblies, &s.solids, &self.assembled);
@@ -130,6 +142,7 @@ impl Known {
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
             around: &self.around,
+            unseen: &self.unseen,
             size_mm: self.outside.as_ref().map(|o| o.mm),
             runs: &self.runs,
             physics: self.physics.as_ref(),

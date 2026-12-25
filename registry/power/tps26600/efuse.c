@@ -1,5 +1,6 @@
 /* An electronic fuse: waits, lets the output rise, watches current and voltages, tries again. */
 #include "nh_model.h"
+#include <math.h>
 
 #define TICK (50 * NH_US)
 #define ON_DELAY (250 * NH_US)
@@ -19,7 +20,6 @@
 #define REVERSE_VOLTS -10e-3
 #define FORWARD_VOLTS 96e-3
 
-#define PROBE_AMPS 10e-6 /* as the element `probe` has it */
 #define LIMIT_FACTOR 12e3
 #define LEAST_OHMS 5360.0
 #define MOST_OHMS 120e3
@@ -29,6 +29,7 @@
 #define FAST_OFFSET 0.015
 
 #define ON_OHMS 0.15
+#define BEHIND_VOLTS 0.5
 #define TARGET_VOLTS 65.0 /* `volts` of the element `pass` */
 #define RAMP_AMPS 4.7e-6
 #define RAMP_GAIN 24.6
@@ -56,6 +57,8 @@ typedef struct efuse_state {
     phase phase;
     nh_time until;    /* the end of WAITING, MEASURED, BLOCKED or TRIPPED */
     nh_time overload; /* since when, or NH_NEVER */
+    nh_time begun;    /* when the output began to rise, */
+    double slope;     /* V/s, as fast as DVDT lets it */
     nh_time good;     /* when the output counts as good, or NH_NEVER */
     double farads;
     double amps;  /* the limit */
@@ -64,7 +67,8 @@ typedef struct efuse_state {
 } efuse_state;
 
 static double limit(nh_part *p) {
-    double ohms = nh_volts(p, PIN_ILIM) / PROBE_AMPS, amps = LIMIT_FACTOR / (ohms > 1 ? ohms : 1);
+    double ohms = nh_volts(p, PIN_ILIM) / fmax(nh_amps(p, ELEMENT_PROBE), 1e-9),
+           amps = LIMIT_FACTOR / (ohms > 1 ? ohms : 1);
     if (ohms > 0.98 * LEAST_OHMS && ohms < 1.02 * MOST_OHMS)
         return amps * nh_stimulus(p, STIM_SHARE);
     nh_fault(p, "%.0f ohm at ILIM set no limit between 0.1 and 2.23 A", ohms);
@@ -107,6 +111,13 @@ static void count(nh_part *p, efuse_state *s, bool at_limit) {
         nh_note(p, "more than %.2f A for 4 ms: off for 540 ms", s->amps);
         enter(p, s, TRIPPED, RETRY);
     }
+}
+
+/* Whether the limit holds the output back while it rises: then it stays behind the slope of DVDT. The current itself
+ * says nothing, as a few millivolts between two steps make it leap. */
+static bool held(nh_part *p, const efuse_state *s) {
+    double in = nh_volts(p, PIN_IN), asked = s->slope * seconds(nh_now(p) - s->begun);
+    return nh_volts(p, PIN_OUT) < (asked < in ? asked : in) - ON_OHMS * s->amps - BEHIND_VOLTS;
 }
 
 /* The fuse is closed: how much flows, and for how long already? */
@@ -158,13 +169,15 @@ static void step(nh_part *p, efuse_state *s) {
     case MEASURED:
         if (now < s->until)
             break;
-        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / (s->outside ? RAMP_AMPS * RAMP_GAIN / s->farads : OPEN_SLOPE));
+        s->begun = now;
+        s->slope = s->outside ? RAMP_AMPS * RAMP_GAIN / s->farads : OPEN_SLOPE;
+        nh_tune(p, ELEM_PASS_SOFT_START, TARGET_VOLTS / s->slope);
         nh_tune(p, ELEM_PASS_LIMIT, s->amps);
         enter(p, s, RISING, 0);
         break;
     case RISING:
         if (nh_volts(p, PIN_IN) - nh_volts(p, PIN_OUT) > ON_OHMS * s->amps) {
-            count(p, s, nh_amps(p, ELEMENT_PASS) >= 0.98 * s->amps);
+            count(p, s, held(p, s));
             break;
         }
         enter(p, s, RUNNING, 0);

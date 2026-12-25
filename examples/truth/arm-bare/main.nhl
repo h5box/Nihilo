@@ -1,0 +1,61 @@
+// A small ESP32-C3 board as one buys it: a blue light from 3.3 V to IO8, nothing else at its pins.
+
+use firmware/sts-servo
+use mcu/esp32c3
+use monitor/ina226
+use led/indicator
+use power/usb-c-3v3
+use world/computer
+use world/usb-host
+
+device Esp32c3ArmBare {
+    brief "The light of a bought ESP32-C3 board swells and fades"
+
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    V3V3 -- dled: Led(green) -- rled: Res(1k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    // The pins of the arm board, with nothing at them.
+    // Nothing pulls these two up on the bare board: the compiler would, if they were called a bus.
+    mcu.IO10 -- rsda: Res(1M) -- GND
+    mcu.IO3 -- rscl: Res(1M) -- GND
+    mcu.in(chain, pin: IO4) -- rchain: Res(1M) -- GND
+    mcu.out(supply, pin: IO5) -- tsupply: TestPoint
+    mcu.in(allowed, pin: IO6) -- rallowed: Res(1M) -- GND
+    mcu.out(sends, pin: IO7) -- tsends: TestPoint
+    mcu.uart(bus, tx: IO21, rx: IO20).tx -- tbus: TestPoint
+    mcu.uart(bus).rx -- rrx: Res(1M) -- V3V3
+    mcu.in(button, pin: IO1) -- tbutton: TestPoint
+    mcu.out(status, pin: IO0) -- tstatus: TestPoint
+    mcu.usbfs(computer).dp -- usb.j.DP1 -- usb.j.DP2
+    mcu.usbfs(computer).dm -- usb.j.DN1 -- usb.j.DN2
+
+    board {
+        size 34mm x 45mm
+        rules { edge 0.3mm }
+        place mcu edge top at 17mm
+        place usb.j edge bottom at 17mm
+        place tboot bottom
+    }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.DP -- usb.j.DP1
+        pc.DM -- usb.j.DN1
+    }
+}

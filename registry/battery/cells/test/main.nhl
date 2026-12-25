@@ -1,0 +1,161 @@
+// A pouch, a bare cell and a coin, each with a load, and a supply that charges them.
+use passive
+use battery/cells
+use world/bench-supply
+use world/bench-load
+
+device CellTest {
+    net GND ground
+    net POUCH 3.7V
+    net ROUND 3.6V
+    net HIGH 5V
+    net COIN 3V
+    pouch: Lp503035
+    pouch.PLUS -- POUCH
+    pouch.MINUS -- GND
+    round: Inr18650P30b
+    round.PLUS -- ROUND
+    round.MINUS -- GND
+    coin: Cr2032
+    coin.PLUS -- COIN
+    coin.MINUS -- GND
+    POUCH -- c1: Cap(10uF, volts: 25V) -- GND
+    ROUND -- c2: Cap(10uF, volts: 25V) -- GND
+    POUCH -- r1: Res(100k) -- GND
+    ROUND -- r2: Res(100k) -- GND
+    HIGH -- r3: Res(10k) -- GND
+    COIN -- r4: Res(100k) -- GND
+    harness {
+        pick: BenchLoad
+        pick.P -- COIN
+        pick.N -- GND
+        load: BenchLoad
+        load.P -- POUCH
+        load.N -- GND
+        heavy: BenchLoad
+        heavy.P -- ROUND
+        heavy.N -- GND
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+        fill: BenchLoad
+        fill.P -- HIGH
+        fill.N -- POUCH
+        refill: BenchLoad
+        refill.P -- HIGH
+        refill.N -- ROUND
+    }
+}
+
+// The curves of Molicel: 3.67 V at 10 A when 1 Ah has gone, and 3.57 V at 20 A, where the maker's cell has warmed itself.
+scenario curve for 0.4s {
+    set high.volts 0V
+    set round.charge 0.6667
+    at 0.1s set heavy.amps 10A
+    at 0.2s set heavy.amps 20A
+    at 0.3s set heavy.amps 0A
+    expect volts ROUND 3.82V..3.87V from 0.05s to 0.1s
+    expect volts ROUND 3.62V..3.72V from 0.12s to 0.2s
+    expect volts ROUND 3.49V..3.6V from 0.22s to 0.3s
+}
+
+// The same curve with 3 A, when 2 Ah have gone: 3.43 V.
+scenario emptier for 0.2s {
+    set high.volts 0V
+    set round.charge 0.3333
+    set heavy.amps 3A
+    expect volts ROUND 3.38V..3.48V from 0.1s
+}
+
+// 0.5 A through 150 mohm. The voltage at rest is an estimate, so only the fall is a claim: 75 mV.
+scenario gives for 0.3s {
+    set high.volts 0V
+    at 0.1s set load.amps 0.5A
+    expect volts POUCH 4.19V..4.21V from 50ms to 0.1s
+    expect volts POUCH 4.115V..4.135V from 0.15s
+}
+
+// 2 A for 5 ms, as a radio takes them, pass. 3 A do not, and as long as somebody draws, it stays dark.
+scenario too-much for 0.4s {
+    set high.volts 0V
+    at 50ms set load.amps 2A
+    at 55ms set load.amps 0.2A
+    at 0.1s set load.amps 3A
+    at 0.2s set load.amps 0A
+    at 0.3s set pouch.connected 0
+    expect volts POUCH 3.85V..4.22V from 40ms to 0.1s
+    expect volts POUCH 3.65V..4.22V from 0.1s to 0.105s
+    expect volts POUCH ..0.1V from 0.12s to 0.2s
+    expect volts POUCH ..0.5V from 0.21s to 0.3s
+}
+
+// A short circuit. The 100 kohm that stay on the board keep it open, until somebody pulls the plug.
+scenario shorted for 0.5s {
+    set high.volts 0V
+    at 0.1s set load.shorted 1
+    at 0.2s set load.shorted 0
+    at 0.3s set pouch.connected 0
+    at 0.4s set pouch.connected 1
+    expect volts POUCH ..0.1V from 0.102s to 0.2s
+    expect volts POUCH ..2.5V from 0.21s to 0.3s
+    expect volts POUCH 4.19V..4.21V from 0.41s
+}
+
+// Empty: it opens at 3 V, and a charger wakes it. Nearly nothing has gone in when that leaves, so it opens again.
+scenario empty for 0.9s {
+    set pouch.charge 0
+    set high.volts 0V
+    set load.amps 20mA
+    at 0.4s set load.amps 0A
+    at 0.5s set high.volts 5V
+    at 0.5s set fill.amps 0.25A
+    at 0.8s set fill.amps 0A
+    expect volts POUCH 2.9V..3.01V from 50ms to 0.14s
+    expect volts POUCH ..0.1V from 0.25s to 0.4s
+    expect volts POUCH 3V..3.1V from 0.6s to 0.8s
+}
+
+// Full, and a charger that goes on: 4.2 V and 66 mV across the cell. A protection that opens early, at 4.255 V, ends
+// it after 1.2 s; what is drawn afterwards comes at once.
+scenario overfilled for 2.2s {
+    set pouch.deviation -1
+    set high.volts 5V
+    set pouch.charge 1
+    at 0.1s set fill.amps 0.5A
+    at 1.9s set fill.amps 0A
+    at 1.9s set high.volts 0V
+    at 2s set load.amps 0.2A
+    expect current pouch 0.45A..0.55A from 0.2s to 1s
+    expect current pouch ..1mA from 1.6s to 1.8s
+    expect volts POUCH 4.1V..4.3V from 2.05s
+}
+
+// The bare cell the wrong way round.
+scenario turned for 0.3s {
+    set high.volts 0V
+    at 0.1s set round.turned 1
+    at 0.2s set round.turned 0
+    expect volts ROUND 4.15V..4.21V from 50ms to 0.1s
+    expect volts ROUND -4.21V..-4.1V from 0.15s to 0.2s
+    expect volts ROUND 4.15V..4.21V from 0.25s
+}
+
+// The motor of a device gives 5 A back.
+scenario takes for 0.3s {
+    set high.volts 5V
+    set round.charge 0.6
+    at 0.1s set refill.amps 5A
+    expect volts ROUND 3.77V..3.79V from 50ms to 0.1s
+    expect volts ROUND 3.85V..3.88V from 0.15s
+}
+
+// Panasonic's curve at half discharge: 2.97 V at 30 uA and 2.70 V at 1 kohm, which are 2.7 mA. At first only 15 ohm
+// answer.
+scenario coin for 6s {
+    set high.volts 0V
+    set coin.charge 0.5
+    at 1s set pick.amps 2.7mA
+    expect volts COIN 2.93V..2.98V from 0.5s to 1s
+    expect volts COIN 2.88V..2.93V from 1.001s to 1.01s
+    expect volts COIN 2.66V..2.74V from 5.5s
+}

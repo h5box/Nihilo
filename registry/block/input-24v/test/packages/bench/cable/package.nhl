@@ -1,0 +1,23 @@
+package "1.0.0"
+brief "A supply with switch and cable"
+
+// A supply without a limit behind 2 m of cable: 0.8 uH and 20 mohm each way, an estimate. A contact that closes on a
+// live supply makes the inductance ring with what lies behind it.
+part LiveCable {
+    class harness
+    brief "Supply, contact and 1.6 uH of cable"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V -60V..60V "voltage of the supply"
+    stimulus plugged 1 0..1 "whether the contact is closed"
+    // IEC 61000-4-5 couples a surge between a line of direct current and earth through 42 ohm.
+    stimulus surge 0V -1000V..1000V "voltage behind 42 ohm"
+    stimulus striking 0 0..1 "whether the surge comes"
+    model {
+        supply s far N volts volts ohms 0.04ohm
+        inductor cable far near henries 1.6uH dcr 0.01ohm
+        switch contact near P ron 0.01ohm roff 1Mohm closed plugged
+        supply burst struck N volts surge ohms 42ohm
+        switch strike struck P ron 0.01ohm roff 1Gohm closed striking
+    }
+}

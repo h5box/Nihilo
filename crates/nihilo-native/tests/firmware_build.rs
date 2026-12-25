@@ -306,7 +306,7 @@ fn mistakes_in_sources() {
         (
             &[("fw/main.c", "#include <string.h>\nint main(void) { return 0; }\n")],
             &[
-                "S010 fw/main.c:1:10: 'string.h' file not found [there is no C library; memcpy, memmove, memset, memcmp, sqrtf and fmaf exist and need a declaration]",
+                "S010 fw/main.c:1:10: 'string.h' file not found [there is no C library. memcpy, memmove, memset and memcmp exist: include <stddef.h> and declare the one you need, such as `void *memset(void *, int, size_t);`. strlen and its kind do not: the length of a text in quotes is `sizeof \"text\" - 1`, and any other takes a loop]",
             ],
         ),
         (
@@ -358,7 +358,7 @@ fn mistakes_in_sources() {
         (
             &[("fw/main.c", "#include \"hal_cam.h\"\nint main(void) { return 0; }\n")],
             &[
-                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
+                "S010 fw/main.c:1:10: 'hal_cam.h' file not found [there are board.h, hal.h, hal_can.h, hal_dac.h, hal_encoder.h, hal_half.h, hal_i2s.h, hal_motor.h, hal_sleep.h, hal_spi.h, hal_store.h, hal_timer.h, hal_usb.h, thermo.h, and your own files relative to the one that includes them]",
             ],
         ),
         (

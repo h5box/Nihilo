@@ -32,6 +32,7 @@ impl Show {
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
             around: &[],
+            unseen: &[],
             size_mm: None,
             runs: &self.runs,
             physics: self.physics.as_ref(),
@@ -664,7 +665,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
     let mut attacks = Vec::new();
     let mut add = |category: &str, name: String, verdict, tolerated, findings: Vec<Diag>| {
         let reproduce = format!("nihilo redteam '{name}'");
-        attacks.push(AttackResult { name, category: category.into(), verdict, tolerated, findings, reproduce, waves: Vec::new() });
+        attacks.push(AttackResult { name, category: category.into(), verdict, tolerated, findings, at: 0.0, reproduce, waves: Vec::new() });
     };
     use Verdict::*;
     add("supply", "supply reversed on VBUS".into(), Recovered, Recovered, vec![]);
@@ -695,7 +696,15 @@ pub fn attacks(d: &Design) -> RedteamReport {
         let note = Diag::note("R003", format!("{net} was held low for 100 ms; the firmware reset the bus after 25 ms"));
         add("bus", format!("bus stuck low on {net}"), Recovered, Recovered, vec![note]);
     }
-    RedteamReport { attacks, seconds: 91.0, host_seconds: 3.21, judged_by: None, judged_seconds: 0.0, passed_over: Vec::new() }
+    RedteamReport {
+        attacks,
+        seconds: 91.0,
+        host_seconds: 3.21,
+        judged_by: None,
+        judged_seconds: 0.0,
+        passed_over: Vec::new(),
+        at_work: Vec::new(),
+    }
 }
 
 pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
@@ -765,6 +774,12 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
             faults.push((Fault::Bridge { a: PinRef { part, pin: 0 }, b: PinRef { part, pin: 1 } }, Some(0)));
         }
     }
-    let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort { tx, rx: Some(rx), baud: 115_200 });
+    let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort {
+        tx,
+        rx: Some(rx),
+        baud: 115_200,
+        pair: false,
+        hex: false,
+    });
     (TestPlan { probes, serial, steps, ..TestPlan::default() }, Coverage { faults, ..Coverage::default() })
 }

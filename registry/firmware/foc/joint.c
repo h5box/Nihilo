@@ -571,6 +571,9 @@ void joint_step(joint *j, const joint_sense *in, joint_drive *out) {
     j->speed = j->rotor.speed * j->joint_per_motor;
     j->position = foc_turns(j->rotor.at - j->home) * FOC_TAU * j->joint_per_motor;
 
+    if (in->unguarded && j->state != JOINT_FAULT) {
+        give_up(j, JOINT_UNGUARDED);
+    }
     if (in->asleep) {
         /* Nothing moves by itself when it wakes up: that takes a joint_clear(). */
         j->cut = j->state != JOINT_OFF;

@@ -186,7 +186,11 @@ fn disconnect(d: &mut Design, r: PinRef) {
     let contacts = |d: &Design, class| d.pins_on(net).filter(|(p, _)| d.def(p.part).class == class).map(|(p, _)| p).collect::<Vec<_>>();
     let cable = match contacts(d, PartClass::Connector)[..] {
         [only] if only == r => contacts(d, PartClass::Harness),
-        _ => Vec::new(),
+        // Of two contacts of a socket that turn both ways round the cable has one.
+        _ => contacts(d, PartClass::Harness)
+            .into_iter()
+            .filter(|h| d.plugged(*h).count() > 0 && d.plugged(*h).all(|real| real == r))
+            .collect(),
     };
     unwire(d, r);
     if !cable.is_empty() {
@@ -307,6 +311,7 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         drivers: Vec::new(),
         accessories: Vec::new(),
         off_board: false,
+        plug: None,
         mass_g: None,
         fails: Vec::new(),
         tells_temperature: false,

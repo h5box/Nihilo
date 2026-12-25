@@ -20,6 +20,7 @@ use led/indicator
 use fuse/0451
 use logic/gate
 use monitor/ina226
+use monitor/tlv803
 use passive/electrolytic
 use passive/shunt
 use power/ap2112k
@@ -216,6 +217,11 @@ device ArmDriver {
     mcu: Esp32c3Mini1
     mcu.3V3 -- V3V3
     mcu.GND -- GND
+    // The capacitor at EN would keep it high through a dip of the supply, and the chip would start without a reset.
+    watch: Tlv803s
+    watch.VDD -- V3V3
+    watch.GND -- GND
+    watch.RESET -- mcu.EN
     mcu.IO9 -- tboot: TestPoint
     GND -- tgnd: TestPoint
     // Read at the start; its datasheet wants it up.
@@ -306,6 +312,10 @@ device ArmDriver {
         worn.A -- SERVO; worn.B -- VSERVO
         touch: Touch
         touch.A -- CLOSED; touch.B -- INPUT
+        leak: Leak
+        leak.A -- VIN; leak.B -- SOURCES
+        stuck: Touch
+        stuck.A -- monitor.SCL; stuck.B -- GND
         supply.P -- power.PLUS
         supply.N -- power.MINUS
         estop: Contact
@@ -393,6 +403,7 @@ scenario calibrate for 2s {
 // The emergency stop is pressed in motion. What the falling arm feeds back does no harm.
 scenario stops for 2500ms {
     at 0s set supply.volts 12V
+    at 800ms set arm.report 10
     at 1s set pc.go 1
     at 1500ms set estop.closed 0
     expect volts VSERVO 0V..4V from 1600ms // below what a servo runs at
@@ -410,6 +421,15 @@ scenario released for 3s {
     expect pc "board off: emergency stop" by 1s
     expect volts VSERVO 9V..14V from 2500ms
     expect pc "board running" from 2s to 2500ms
+}
+
+// A transistor that is off lets a little through, 1 uA here: an estimate. That is none that has died, and the board starts.
+scenario leaks for 1200ms {
+    at 0s set leak.leaks 1
+    at 0s set supply.volts 12V
+    expect volts VSERVO 11V..12.7V from 700ms
+    expect pc "board running" by 1s
+    expect pc never "the switch does not open"
 }
 
 // The elbow runs against something at 80 degrees; its goal is far behind that.
@@ -500,6 +520,14 @@ scenario stop-at-12V for 1500ms {
     at 1s set touch.closed 0
     expect volts HELD ..5V
     expect volts V3V3 3.2V..3.4V from 300ms
+}
+
+// A chip that holds its bus: that is when somebody asks the board what is wrong.
+scenario monitor-stuck for 2500ms {
+    at 0s set supply.volts 12V
+    at 1s set stuck.closed 1
+    expect pc "board holding: no monitor" by 1600ms
+    expect pc never "board answers late"
 }
 
 // The cable to the computer comes out in motion: the arm stays where it is until somebody has looked at it.

@@ -178,7 +178,7 @@ fn functions(finder: &mut Finder, elf: &Elf) -> Vec<Vec<Block>> {
 
 /// The code that the program copies to RAM.
 fn copied<'a>(memory: &Memory, isa: &'a dyn InstructionSet, elf: &'a Elf) -> Vec<(&'a Segment, Finder<'a>)> {
-    let whole = |s: &&Segment| memory.ram(s.address, s.bytes.len() as u32).is_some();
+    let whole = |s: &&Segment| memory.runs(s.address, s.bytes.len() as u32);
     let find = |s: &'a Segment| {
         let mut finder = Finder::new(&s.bytes, s.address, isa);
         elf.symbols.iter().filter(|f| f.function && is_code(elf, f.address)).for_each(|f| finder.function(f.address, f.size));
@@ -361,7 +361,7 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
     let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram)}};",
         f.image.len()
     );
     out

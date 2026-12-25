@@ -11,6 +11,7 @@ use model/converter
 // alone, where it carries the current itself. How long the limit lasts before the pause, 0.2 ms, is an estimate, as is
 // the smallest pulse.
 // Left out: the thermal shutdown, the pauses in which BOOT is charged again.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps5430 {
     class regulator
     brief "TPS5430DDAR, 36 V, 3 A, HSOIC-8"
@@ -26,6 +27,7 @@ part Tps5430 {
     pin 8 PH power-out absolute -0.6V..40V required
     pin 9 EP ground
     need decoupling VIN 4.7uF within 5mm
+    need decoupling BOOT to PH 10nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 105mohm ron_low 35mohm vf 3V on 0
         // The diode on the board, for `fast`.

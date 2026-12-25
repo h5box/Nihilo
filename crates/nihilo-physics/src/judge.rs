@@ -78,6 +78,11 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out
 }
 
+/// What the contacts of connectors carry too much of. It takes no board to know that.
+pub fn overloaded_contacts(d: &Design, runs: &[SimReport]) -> Diags {
+    Diags(crate::contacts(d, runs).iter().filter_map(|x| loaded_contact(d, x)).collect())
+}
+
 fn enters_nowhere(d: &Design, x: &FromNowhere) -> Diag {
     let (net, pin) = (&d.nets[x.net].name, d.pin_path(x.pin));
     let amps = format_si(format!("{:.2e}", x.amps).parse().unwrap_or(x.amps), Unit::Ampere);

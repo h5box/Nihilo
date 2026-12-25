@@ -1,0 +1,140 @@
+// A device that is charged, unplugged, overloaded, and asks how much is left.
+use passive
+use mcu/ch32v003
+use block/li-cell
+use power/tlv755
+use bench/pouch
+use world/bench-load
+use world/bench-supply
+use world/bench-touch
+use world/terminal
+
+device LiCellTest {
+    net VIN 5V
+    net OUT 4.4V amps 3A
+    net PLUS 4.2V amps 3A
+    net MINUS amps 3A
+    net TS
+    net V3 3.3V
+    net CHARGING
+    net PLUGGED
+    net TERM
+    net HOST
+    net GND ground
+    x: LiCell(input: 1.5k)
+    x.vin -- VIN
+    x.gnd -- GND
+    x.out -- OUT
+    x.cell_plus -- PLUS
+    x.cell_minus -- MINUS
+    x.ts -- TS
+    x.charging -- CHARGING
+    x.plugged -- PLUGGED
+    TS -- warm: Res(10k) -- GND
+    V3 -- up1: Res(10k) -- CHARGING
+    V3 -- up2: Res(10k) -- PLUGGED
+
+    ldo: Tlv75533
+    ldo.IN -- OUT
+    ldo.EN -- OUT
+    ldo.GND -- GND
+    ldo.OUT -- V3
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- x.gauge
+    mcu.uart(serial).tx -- rtx: Res(1k) -- TERM
+    mcu.uart(serial).rx -- rrx: Res(10k) -- HOST
+
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+        cell: Pouch
+        cell.P -- PLUS
+        cell.N -- MINUS
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+        short: BenchLoad
+        short.P -- PLUS
+        short.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- TERM
+        term.TX -- HOST
+    }
+    board { test-points none }
+}
+
+// Charged at 0.4 A: 20 mV in the cell and 17 mV in the protector; the device takes 0.3 A meanwhile. Pulled out, the device runs on.
+scenario charges for 700ms {
+    set cell.volts 3.7V
+    at 0s set s.volts 5V
+    at 100ms set load.amps 0.3A
+    expect volts OUT 4.25V..4.45V from 150ms to 399ms
+    expect volts PLUS 3.73V..3.745V from 200ms to 399ms
+    expect volts CHARGING 0V..0.3V from 200ms to 399ms
+    expect volts PLUGGED 0V..0.3V from 200ms to 399ms
+    at 400ms set s.volts 0V
+    expect volts OUT 3.55V..3.7V from 410ms
+    expect volts V3 3.2V..3.4V from 100ms
+    expect volts PLUGGED 3.2V..3.4V from 500ms
+}
+
+// Full: it stops, and only the device draws. The protector lets the cell be used at 4.2 V.
+scenario full for 700ms {
+    set cell.volts 4.199V
+    at 0s set s.volts 5V
+    expect volts CHARGING 3.2V..3.4V from 500ms
+    expect volts OUT 4.35V..4.45V from 200ms
+    expect volts PLUS 4.19V..4.205V from 500ms
+}
+
+// 1 A for the device from the cell: the gauge says so, and how high the cell is meanwhile: 3.8 V
+// less some 0.1 ohm of cell and protector.
+scenario counted for 12s {
+    set cell.volts 3.8V
+    set s.volts 0V
+    at 100ms set load.amps 1A
+    expect term "mV 36" by 12s
+    expect term "dA -10" by 12s
+    expect term "dC 24" by 12s
+    expect term never "ERR"
+}
+
+// 5 A are too much for the protector, which cuts the cell off. The controller alone keeps it so, the charger ends it.
+scenario overload for 600ms {
+    set cell.volts 3.8V
+    set s.volts 0V
+    at 100ms set load.amps 2A
+    expect volts OUT 3.3V..3.6V from 105ms to 200ms
+    at 200ms set load.amps 5A
+    expect volts OUT -0.1V..0.3V from 230ms to 300ms
+    at 300ms set load.amps 0A
+    expect volts OUT -0.1V..1V from 300ms to 390ms
+    at 400ms set s.volts 5V
+    at 500ms set s.volts 0V
+    expect volts OUT 3.7V..3.85V from 550ms
+}
+
+// Empty: at 2.4 V the protector cuts it off, and a charger brings it back.
+scenario empty for 900ms {
+    set cell.volts 3V
+    set s.volts 0V
+    at 50ms set load.amps 0.1A
+    at 150ms set cell.volts 2.3V
+    expect volts OUT -0.1V..0.3V from 400ms to 500ms
+    at 500ms { set load.amps 0A; set s.volts 5V; set cell.volts 2.7V }
+    expect volts OUT 4.3V..4.45V from 700ms
+    expect volts CHARGING 0V..0.3V from 700ms
+}
+
+// The charger's side of it fails to a short: the protector ends it within the time of the datasheet.
+scenario shorted for 300ms {
+    set cell.volts 3.8V
+    set s.volts 0V
+    at 100ms set short.shorted 1
+    // Cut off, the minus of the cell lies below that of the device.
+    expect volts MINUS -4V..-3V from 130ms
+}
