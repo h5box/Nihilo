@@ -139,10 +139,13 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
         c->told_fast = true;
         nh_fault(p, "SCLK has %.1f MHz: up to 3.6 V at VDD 20 MHz are allowed", 1e6 / bit);
     }
-    if (bits)
+    if (bits) {
         take(p, c, in, bits);
-    else
-        c->bits = 0;
+        return 0;
+    }
+    c->bits = 0;
+    /* It takes bits at the falling edge, wherever the clock rests. */
+    nh_listen(p, port, &(nh_msg){.flags = nh_level(p, PIN_SCLK) ? NH_CPOL : NH_CPHA});
     return 0;
 }
 

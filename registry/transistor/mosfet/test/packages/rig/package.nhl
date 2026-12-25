@@ -36,3 +36,14 @@ part PTester {
         load backward X low amps back
     }
 }
+
+part Amplifier {
+    class harness
+    brief "Moves its output until both inputs are alike"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 OUT passive
+    pin 4 VCC passive
+    pin 5 GND ground
+    model { opamp a P N OUT VCC GND gbw 1MHz slew 1000000 ohms 100ohm }
+}

@@ -497,6 +497,8 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
+    if (!bits)
+        nh_listen(p, port, &(nh_msg){.flags = NH_CPHA});
     if (c->starting)
         return 0;
     nh_when w = nh_when_of(p, port);

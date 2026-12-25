@@ -1447,8 +1447,9 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     timer *t = &c->tim[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(&traits[n], word)) {
-        /* ST's library looks at SMCR of every timer whose TRGO it sets, and writes it only where there is one. */
-        if (word != TIM_SMCR)
+        /* Reserved, and read as 0. ST's library looks at SMCR of every timer whose TRGO it sets, and at CCER of each
+         * that it stops, also of those without channels. */
+        if (word != TIM_SMCR && word != TIM_CCER)
             no_register(p, traits[n].name, reg);
         return 0;
     }
@@ -1646,7 +1647,7 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     const timer_traits *has = &traits[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(has, word)) {
-        if (word == TIM_SMCR && !value)
+        if ((word == TIM_SMCR || word == TIM_CCER) && !value)
             return; /* as ST's library does with every timer */
         no_register(p, has->name, reg);
         return;

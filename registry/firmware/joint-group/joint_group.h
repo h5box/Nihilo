@@ -17,6 +17,7 @@
 #include "../motion/motion.h"
 
 enum { JOINT_GROUP_MOST = 8 };
+#define JOINT_GROUP_WAIT_S 0.1f
 
 typedef struct {
     uint8_t node;         /* 1..127; 0: not on this bus, and yours to drive by g.order */
@@ -26,6 +27,10 @@ typedef struct {
     float torque;         /* Nm, never more */
     float inertia;        /* kg m2 that the joint speeds up: gives the torque for it ahead. 0: none */
     float astray;         /* rad between where it should be and where it is that mean: something holds it */
+    /* rad. When a joint falls behind by so much at once, all stop and wait for it: whatever let it go would
+     * otherwise let go a spring that `kp` winds up. For JOINT_GROUP_WAIT_S, then it counts as held. What it
+     * always lags behind, as under a weight, does not count. 0: nobody waits for it. */
+    float give;
 } joint_group_member;
 
 typedef struct {
@@ -73,6 +78,13 @@ typedef struct {
      * its supply, it would jump there. */
     bool out[JOINT_GROUP_MOST];
     bool clearing[JOINT_GROUP_MOST];
+    bool absent[JOINT_GROUP_MOST]; /* joint_group_start_some() left it out */
+
+    float to[JOINT_GROUP_MOST];    /* where joint_group_go() sends them */
+    float usual[JOINT_GROUP_MOST]; /* rad that they lag behind, without what is sudden */
+    bool goes;                     /* to `to`, and not to rest */
+    int waits_for;                 /* a joint, or -1 */
+    uint32_t waited, since_start;
 } joint_group;
 
 /* False, and nothing is done, if the configuration makes no sense. */
@@ -81,6 +93,9 @@ bool joint_group_init(joint_group *g, const joint_group_config *config);
 /* From off to held where they are. False unless every joint answers, is calibrated, knows its place,
  * is off without a fault, and is within its range. */
 bool joint_group_start(joint_group *g);
+/* The same with only some of them, such as one on a bench: bit 0 of `which` is the first. The others stay off, need not
+ * answer, and what joint_group_go() says about them is not looked at. */
+bool joint_group_start_some(joint_group *g, uint32_t which);
 /* A new goal for all, at any time, also while they move. They arrive together. False if one of the goals
  * is outside the range or no number, or the group is not on: then nothing changes. */
 bool joint_group_go(joint_group *g, const float *to);

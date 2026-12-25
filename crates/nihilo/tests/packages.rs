@@ -661,6 +661,27 @@ fn a_boosted_supply_names_both_ends_of_its_capacitor() {
 
 /// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
 /// from the view below runs the other way, and every pad but two carries the wrong net.
+/// The case is closed over whatever does not ask for an opening, without a word: a light sensor would sit in the dark.
+#[test]
+fn what_looks_and_listens_gets_an_opening() {
+    use nihilo_ir::PartClass::{Display, Led, Sensor, Sounder, Switch};
+    let registry = registry();
+    let mut wrong = Vec::new();
+    for package in chosen(&registry) {
+        let project = Project::detached();
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        let text = std::fs::read_to_string(root().join(&package).join("package.nhl")).unwrap();
+        for p in &info.parts {
+            let d = &p.def;
+            let meets_people = matches!(d.class, Display | Led | Sensor | Sounder | Switch) && !d.off_board && !d.is_virtual();
+            if meets_people && d.body.openings.is_empty() && !text.contains("// No opening: ") {
+                wrong.push(format!("{package}: {} has no `opening`, and no line `// No opening: ..` says why it needs none", d.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 #[test]
 fn pads_run_counter_clockwise() {
     let project = Project { registry: registry(), ..Project::detached() };
@@ -683,6 +704,26 @@ fn pads_run_counter_clockwise() {
 /// Every land pattern alone in the middle of a board that is large enough, through the rules of the
 /// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
 /// with is found here and not by the first who orders it.
+/// A capacitor with a side that is plus bursts the other way round, and only `need polarity` lets `check` say so.
+#[test]
+fn every_capacitor_with_a_plus_says_so() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut seen, mut silent) = (0, Vec::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for def in info.parts.iter().map(|p| &p.def).filter(|d| d.class == nihilo_ir::PartClass::Capacitor) {
+            if def.pins.iter().any(|p| p.name == "PLUS") {
+                seen += 1;
+                if !def.needs.iter().any(|n| matches!(n, nihilo_ir::Need::Polarity { .. })) {
+                    silent.push(format!("{path}: {}", def.name));
+                }
+            }
+        }
+    }
+    println!("{seen} capacitors with a plus");
+    assert!(silent.is_empty(), "{silent:?}");
+}
+
 #[test]
 fn every_land_pattern_can_be_made() {
     let mut project = Project { registry: registry(), ..Project::detached() };

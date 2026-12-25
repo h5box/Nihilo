@@ -60,5 +60,6 @@ part Bq27220 {
         pad C3 circle 0.25mm x 0.25mm at 0.5mm -0.5mm
         pin1 -0.95mm 0.95mm
     }
+    // No opening: it measures voltages at its pins.
     body 1.58mm x 1.62mm x 0.625mm color "#202020"
 }

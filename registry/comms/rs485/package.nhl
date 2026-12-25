@@ -139,6 +139,7 @@ part Sn65hvd75 {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..5.7V; capacitance 5pF }
     pin 1 R output supply VCC drive 25ohm max 8mA
     pin 2 RE input cell in required
+    // Left open the chip pulls it down, page 15; how strongly the document does not say.
     pin 3 DE input cell in required
     pin 4 D input cell in required
     pin 5 GND ground
@@ -191,7 +192,7 @@ part Sp3485 {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..6V; capacitance 5pF }
     pin 1 RO output supply VCC drive 100ohm max 2.5mA absolute -0.3V..6V
     pin 2 RE input cell in required
-    pin 3 DE input cell in required
+    pin 3 DE input cell in rests low required
     pin 4 DI input cell in required
     pin 5 GND ground
     pin 6 A analog absolute -15V..15V capacitance 15pF required
@@ -245,7 +246,7 @@ part Max3485 {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; absolute -0.3V..7V; capacitance 5pF }
     pin 1 RO output supply VCC drive 100ohm max 2.5mA over-supply 0.3V absolute -0.3V..
     pin 2 RE input cell in required
-    pin 3 DE input cell in required
+    pin 3 DE input cell in rests low required
     pin 4 DI input cell in required
     pin 5 GND ground
     pin 6 A analog absolute -7.5V..12.5V capacitance 15pF required
@@ -300,7 +301,7 @@ part Sp485e {
     cell in { supply VCC; vih 0 2V; vil 0 0.8V; over-supply 0.5V; absolute -0.3V..7V; capacitance 5pF }
     pin 1 RO output supply VCC drive 100ohm max 4mA over-supply 0.5V absolute -0.3V..
     pin 2 RE input cell in required
-    pin 3 DE input cell in required
+    pin 3 DE input cell in rests low required
     pin 4 DI input cell in required
     pin 5 GND ground
     pin 6 A analog absolute -15V..15V capacitance 15pF required

@@ -20,24 +20,24 @@ part Bq79616 {
     pin 1 BAT power-in operating 9V..80V absolute -0.3V..100V
     pin 2 CB16 analog absolute -0.3V..100V required
     pin 3 VC16 analog absolute -0.3V..100V required
-    pin 4 CB15 analog absolute -0.3V..100V
-    pin 5 VC15 analog absolute -0.3V..100V
-    pin 6 CB14 analog absolute -0.3V..100V
-    pin 7 VC14 analog absolute -0.3V..100V
-    pin 8 CB13 analog absolute -0.3V..100V
-    pin 9 VC13 analog absolute -0.3V..100V
-    pin 10 CB12 analog absolute -0.3V..100V
-    pin 11 VC12 analog absolute -0.3V..100V
-    pin 12 CB11 analog absolute -0.3V..100V
-    pin 13 VC11 analog absolute -0.3V..100V
-    pin 14 CB10 analog absolute -0.3V..100V
-    pin 15 VC10 analog absolute -0.3V..100V
-    pin 16 CB9 analog absolute -0.3V..100V
-    pin 17 VC9 analog absolute -0.3V..100V
-    pin 18 CB8 analog absolute -0.3V..100V
-    pin 19 VC8 analog absolute -0.3V..100V
-    pin 20 CB7 analog absolute -0.3V..100V
-    pin 21 VC7 analog absolute -0.3V..100V
+    pin 4 CB15 analog absolute -0.3V..100V required
+    pin 5 VC15 analog absolute -0.3V..100V required
+    pin 6 CB14 analog absolute -0.3V..100V required
+    pin 7 VC14 analog absolute -0.3V..100V required
+    pin 8 CB13 analog absolute -0.3V..100V required
+    pin 9 VC13 analog absolute -0.3V..100V required
+    pin 10 CB12 analog absolute -0.3V..100V required
+    pin 11 VC12 analog absolute -0.3V..100V required
+    pin 12 CB11 analog absolute -0.3V..100V required
+    pin 13 VC11 analog absolute -0.3V..100V required
+    pin 14 CB10 analog absolute -0.3V..100V required
+    pin 15 VC10 analog absolute -0.3V..100V required
+    pin 16 CB9 analog absolute -0.3V..100V required
+    pin 17 VC9 analog absolute -0.3V..100V required
+    pin 18 CB8 analog absolute -0.3V..100V required
+    pin 19 VC8 analog absolute -0.3V..100V required
+    pin 20 CB7 analog absolute -0.3V..100V required
+    pin 21 VC7 analog absolute -0.3V..100V required
     pin 22 CB6 analog absolute -0.3V..100V required
     pin 23 VC6 analog absolute -0.3V..100V required
     pin 24 CB5 analog absolute -0.3V..100V required
@@ -79,8 +79,8 @@ part Bq79616 {
     pin 60 GPIO2 bidir supply CVDD vih 0.75 vil 0.25 drive 300ohm pull 38kohm max 5mA absolute -0.3V..5.5V
     pin 61 GPIO1 bidir supply CVDD vih 0.75 vil 0.25 drive 300ohm pull 38kohm max 5mA absolute -0.3V..5.5V
     pin 62 NFAULT open-drain supply CVDD drive 300ohm absolute -0.3V..100V
-    pin 63 BBN analog absolute -0.3V..100V
-    pin 64 BBP analog absolute -0.3V..100V
+    pin 63 BBN analog absolute -0.3V..100V required
+    pin 64 BBP analog absolute -0.3V..100V required
     need decoupling AVDD 1uF within 5mm
     need decoupling CVDD 4.7uF within 5mm
     need decoupling DVDD 2.2uF within 5mm

@@ -1,0 +1,91 @@
+// Gear motors against the curves of their maker: "Pololu 37D Metal Gearmotors", revision 1.2, pages 13 and 14. The
+// model has its numbers from the curves at 6 V; those at 12 V are what it is held against. 1 V at SPEED is 10 rad/s.
+use motor/brushed
+use world/bench-supply
+use rig
+
+device Bench {
+    net GND ground
+    net V5 5V
+    cold: Pololu4753
+    cold.M2 -- GND
+    cold.GND -- GND
+    cold.VCC -- V5
+    // As warm as the curve at 12 V has it.
+    warm: Pololu4743(ohms: 2.27ohm, passes: 0.67)
+    warm.M2 -- GND
+    harness {
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        source: BenchSupply
+        source.P -- cold.M1
+        source.N -- GND
+        other: BenchSupply
+        other.P -- warm.M1
+        other.N -- GND
+        load: Load
+        load.SHAFT -- cold.SHAFT
+        load.GND -- GND
+        speed: Meter
+        speed.X -- load.SPEED
+        weight: Load
+        weight.SHAFT -- warm.SHAFT
+        weight.GND -- GND
+        slow: Meter
+        slow.X -- weight.SPEED
+        counter: Counter
+        counter.A -- cold.A
+        counter.B -- cold.B
+        counter.GND -- GND
+        turns: Meter
+        turns.X -- counter.TURNS
+    }
+    board { test-points none }
+}
+
+// 200 turns in a minute are 20.9 rad/s, 0.12 A at the most; 64 edges for a fiftieth of a turn are 2.67 kHz at A.
+scenario runs-free for 1500ms {
+    set logic.volts 5V
+    set source.volts 12V
+    expect volts speed.X 2.03V..2.15V from 1s
+    expect current source 0.075A..0.12A from 1s
+    expect frequency cold.A 2.58kHz..2.75kHz from 1s
+    expect frequency cold.B 2.58kHz..2.75kHz from 1s
+    expect volts turns.X 2V..4.9V from 1s
+}
+
+// 22 kg mm, where it is best: 180 turns in a minute, 0.66 A.
+scenario at-its-best for 1500ms {
+    set logic.volts 5V
+    set source.volts 12V
+    set load.nm 0.2157
+    expect volts speed.X 1.83V..1.95V from 1s
+    expect current source 0.6A..0.69A from 1s
+}
+
+// 6 V and 63 kg mm: 50 turns in a minute, 1.6 A. And 12 V and 100 kg mm: 98 and 2.7 A, with warm copper.
+scenario much-to-do for 1500ms {
+    set logic.volts 5V
+    set source.volts 6V
+    set load.nm 0.618
+    set other.volts 12V
+    set weight.nm 0.981
+    expect volts speed.X 0.5V..0.55V from 1s
+    expect current source 1.55A..1.68A from 1s
+    expect volts slow.X 0.98V..1.08V from 1s
+    expect current other 2.55A..2.8A from 1s
+}
+
+// Without power its friction holds a hundredth of a newton metre, but not a tenth, which turns it backwards: then it is a
+// generator into the supply of 0 V, that is a short circuit, and brakes.
+scenario is-turned for 1s {
+    set logic.volts 5V
+    set source.volts 0V
+    set other.volts 0V
+    set load.nm 0.01
+    at 300ms set load.nm 0.1
+    expect volts speed.X -1mV..1mV from 100ms to 300ms
+    expect volts speed.X -0.08V..-0.02V from 800ms
+    expect volts turns.X -1V..-0.01V from 800ms
+}

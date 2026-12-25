@@ -30,6 +30,8 @@ module HalfBridge {
     vin -- c_2: Hybrid(56uF) -- gnd
     vin -- c_3: Hybrid(56uF) -- gnd
     vin -- c_4: Hybrid(56uF) -- gnd
+    // A metre of cable swings with them at 13 kHz and makes more of the pulses: with four, each has 1.42 A and bears 1.4 A.
+    vin -- c_5: Hybrid(56uF) -- gnd
 
     // It says what its upper switch carries, over 14000 to 25000, or 4 to 6.5 mA when it has found 55 A or more.
     net sense
@@ -63,8 +65,10 @@ module HalfBridge {
         place c_2 near half.VS within 20mm
         place c_3 near half.VS within 25mm
         place c_4 near half.VS within 25mm
+        place c_5 near half.VS within 30mm
         place r_slow near half.SR within 8mm
         place r_sense near half.IS within 15mm
         place c_on near pull.B within 5mm
+        place pull away half 15mm
     }
 }

@@ -144,15 +144,21 @@ static void slept(void) {
     waiting = false;
 }
 
+/* What hal_millis() says at the start. `nihilo sim --wrap` begins shortly before the count is full, which takes 49 days
+ * otherwise. */
+#ifndef HAL_BEGINS_MS
+#define HAL_BEGINS_MS 0u
+#endif
+
 uint32_t hal_micros(void) {
-    return (uint32_t)(ticks() / 16);
+    return (uint32_t)(ticks() / 16) + HAL_BEGINS_MS * 1000u;
 }
 
 /* ticks() / 16000 without a division of 64 bits: 2^32 is 34359738 * 125 + 46. */
 uint32_t hal_millis(void) {
     uint64_t eighths = ticks() >> 7;
     uint32_t high = (uint32_t)(eighths >> 32), low = (uint32_t)eighths;
-    return high * 34359738 + low / 125 + (low % 125 + high * 46) / 125;
+    return high * 34359738 + low / 125 + (low % 125 + high * 46) / 125 + HAL_BEGINS_MS;
 }
 
 void hal_delay_us(uint32_t us) {

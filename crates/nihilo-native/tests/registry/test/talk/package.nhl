@@ -18,6 +18,28 @@ part Serial {
     behavior "talk.c" { symbol serial }
 }
 
+// The same as a chip of the device.
+part SerialChip {
+    class logic
+    brief "A serial port of 8 bits"
+    param baud baud 115200baud
+    param own baud 0baud
+    param mode number 0
+    param volts voltage 3.3V
+    pin 1 TX output supply VCC drive 50ohm
+    pin 2 RX input supply VCC vih 2V vil 0.8V
+    pin 3 VCC power-in operating 3V..5.5V
+    pin 4 GND ground
+    port uart UART { tx TX; rx RX }
+    behavior "talk.c" { symbol serial }
+    source {
+        maker "None"; mpn "SERIAL"; by-hand
+        price 1USD; as-of "2026-12-25"; datasheet "https://example.com/serial.pdf"
+    }
+    footprint "SERIAL" { dual 4 pitch 1mm span 4mm pad 1mm x 0.6mm }
+    body 3mm x 3mm x 1mm
+}
+
 part OneWire {
     class harness
     brief "The same on one wire"

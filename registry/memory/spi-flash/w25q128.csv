@@ -1,3 +1,3 @@
-# W25Q128JV, Revision J of 2024: typical and longest times; limits of the quiet currents, typical ones of the others
-family,program,program_max,sector,sector_max,block32,block32_max,block64,block64_max,chip,chip_max,status,status_max,quiet,asleep,reading,writing,maker,mpn,lcsc,usd,datasheet,as_of
-nor,0.4ms,3ms,45ms,400ms,120ms,1.6s,150ms,2s,40s,200s,10ms,15ms,60uA,20uA,8mA,20mA,Winbond,W25Q128JVSIQ,C97521,1:2.1045 10:1.8283 30:1.6343 100:1.4567 500:1.3745 1000:1.34,https://datasheet.lcsc.com/datasheet/pdf/d009d960f1daec6149edaa35b7dae856.pdf,2026-12-24
+# W25Q128JV, Revision J of 2024: typical and longest times; limits of the quiet currents, typical ones of the others; the least cycles of a sector
+family,program,program_max,sector,sector_max,block32,block32_max,block64,block64_max,chip,chip_max,status,status_max,quiet,asleep,reading,writing,cycles,maker,mpn,lcsc,usd,datasheet,as_of
+nor,0.4ms,3ms,45ms,400ms,120ms,1.6s,150ms,2s,40s,200s,10ms,15ms,60uA,20uA,8mA,20mA,100000,Winbond,W25Q128JVSIQ,C97521,1:2.1045 10:1.8283 30:1.6343 100:1.4567 500:1.3745 1000:1.34,https://datasheet.lcsc.com/datasheet/pdf/d009d960f1daec6149edaa35b7dae856.pdf,2026-12-24

@@ -456,6 +456,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
         }
         take(p, c, (uint8_t)in);
     } else {
+        nh_listen(p, port, &(nh_msg){.flags = NH_CPHA});
         select(p, c);
     }
     return next(c);
