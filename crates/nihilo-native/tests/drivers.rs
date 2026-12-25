@@ -91,12 +91,16 @@ const CHIPS: &[Chip] = &[
     },
 ];
 
-/// The supply and the terminal that every program talks to.
-const AROUND: &str = "
+const SUPPLY: &str = "
     harness {
         supply: BenchSupply
         supply.P -- V3V3
         supply.N -- GND
+    }
+";
+/// The terminal that every program talks to, but for one that comes with `@bare` in place of `@chip`.
+const TERMINAL: &str = "
+    harness {
         term: Terminal(115200baud)
         term.GND -- GND
         term.uart -- mcu.uart(serial)
@@ -131,7 +135,8 @@ fn project(chip: &Chip, case: &str, text: &str) -> Project {
     p.manifest.device.firmware = vec!["fw/main.c".into()];
     let text = later(text, chip.boots);
     let wired = text
-        .replacen("    @chip\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{AROUND}", chip.wiring), 1)
+        .replacen("    @chip\n", &format!("    @bare\n{TERMINAL}"), 1)
+        .replacen("    @bare\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{SUPPLY}", chip.wiring), 1)
         .replace("@trip", chip.trip)
         .replace("    @on\n", "    at 0s set supply.volts 3.3V\n");
     let used = format!("use {}\nuse passive, world/bench-supply, world/terminal\n", chip.package);
