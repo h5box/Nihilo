@@ -599,6 +599,18 @@ scenario wakes for 100ms {
     expect volts led -0.1V..0.2V from 80ms
 }
 
+// The plug is not in: nobody on the bus answers, and nothing comes to life by the line of the stop or that of the data.
+scenario unplugged for 100ms {
+    set source.volts 24V
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    at 60ms send hub "101##10101000000000000c8002c0100000000\n"
+    expect hub "alone" from 60ms
+    expect volts V3V3 -0.1V..0.8V
+    expect volts drv.ENABLE -0.1V..0.8V
+}
+
 // The motor pushes against a brake that does not give way.
 // The plug goes in under voltage: wire and small capacitors swing.
 scenario pushed-in for 100ms {
@@ -833,6 +845,28 @@ scenario magnet-lost for 260ms {
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     at 230ms set enc.field 0
+    expect hub "181##11305" from 230ms to 232ms
+    expect volts TORQUE -0.05V..0.05V from 240ms
+}
+
+// The magnet turns on the shaft, by a quarter of a turn: an angle that jumps is none.
+scenario magnet-slips for 260ms {
+    set source.volts 24V
+    set plug.closed 1
+    set minus.closed 1
+    set chain.volts 3.3V
+    set end.position 1
+    set brake.drives 1
+    at 90ms send hub "201##102014000a8574a3d\n"
+    at 91ms send hub "201##10201410008eaef37\n"
+    at 92ms send hub "201##10201420007000000\n"
+    at 93ms send hub "201##102014300000080bf\n"
+    at 94ms send hub "201##10201440000000000\n"
+    at 95ms send hub "201##10201450037f8d934\n"
+    at 97ms send hub "201##10401060000000000\n"
+    at 140ms send hub "101##10101000000000000c8002c0100000000\n"
+    at 190ms send hub "101##11101000000000000c8002c0100000000\n"
+    at 230ms set enc.angle 90deg
     expect hub "181##11305" from 230ms to 232ms
     expect volts TORQUE -0.05V..0.05V from 240ms
 }
