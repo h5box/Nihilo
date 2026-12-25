@@ -142,7 +142,7 @@ fn a_line_that_the_button_opens() {
     let r = attacked(&machine("good", "", "L"), &[]);
     let (verdict, said) = halt(&r);
     assert_eq!((verdict, said.len(), said[0].severity), (Verdict::Unharmed, 1, Severity::Note));
-    assert!(said[0].message.contains(", whatever the pins of all controllers do"), "{}", said[0].message);
+    assert!(said[0].message.contains(", tried with the pins of all controllers gone mad for "), "{}", said[0].message);
     assert!(said[0].data["high"].as_f64().unwrap() < 0.05 && said[0].data["before"][1].as_f64().unwrap() > 4.9);
 }
 

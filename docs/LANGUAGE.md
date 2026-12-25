@@ -871,9 +871,9 @@ bits as it can get at worst; more than 8 bytes, or `fast`, make it one of CAN FD
 of one wire a byte is ten bits, and pauses between frames are not counted.
 
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
-the firmware does, and within what time. It may have several lines `cuts ..`, and all of them hold. `nihilo check` proves the first part from the circuit, with
-every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
-(J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
+the firmware does, and within what time. It may have several lines `cuts ..`, and all of them hold. `nihilo check` looks in the circuit for a way that
+keeps such a net alive, with every pin of a controller at its worst. It finds none and says on which contacts, transistors and wires that
+rests (J021, a search and no proof), it finds one (J020), or nobody can tell (J024). The range after `cuts` is that in which nothing moves any
 more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
 `..1V` without a lower end means as far below ground as above, -1 V to 1 V.
 
@@ -1127,7 +1127,7 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
 the unit is too coarse for it:
 
-Parameters that the proof of a stop reads, or columns of these names; several sets are parted by `;`. The proof of a machine's
+Parameters that the search behind a stop reads, or columns of these names; several sets are parted by `;`. What J020 and J021 say of a machine's
 `stop` rests on them, so take them from the truth table of the datasheet:
 
 | parameter | what the part does |

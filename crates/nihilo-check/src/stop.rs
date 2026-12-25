@@ -1078,7 +1078,7 @@ fn rests_on(m: &Machine, s: &Stop, circuits: &BTreeMap<UnitId, (Circuit, Settled
     let cuts: Vec<String> = s.cuts.iter().map(|x| m.net_name(x.unit, x.net)).collect();
     let (cuts, button) = (cuts.join(", "), m.part_name(s.unit, s.part));
     let text = format!(
-        "{} cuts {cuts} as long as {button} is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching",
+        "no way found that keeps {cuts} alive after {} while {button} is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching",
         s.name
     );
     let mut help = match rests.is_empty() {

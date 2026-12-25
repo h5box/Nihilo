@@ -980,7 +980,7 @@ Layouts, runs of scenarios, attacks, the test of finished boards with what it fi
 verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
-firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
+firmware nor scenarios route anything again. What was found of a stop of a machine (J020, J021, J024) is kept as well, under
 what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Each scenario, each attack and each
 good or faulty board on which the test is tried is kept as soon as it is over
 (`Watch::each_kept`), so that whoever was interrupted, or killed, goes on there; the last line

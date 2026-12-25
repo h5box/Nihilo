@@ -938,7 +938,7 @@ Both kinds of ways are looked at with the worst that can be:
   set; a resistance that the model of a part changes while it runs, such as that of a thermistor, may be none at all,
   and a voltage that it changes may be all that the pin bears; a threshold that it changes in a chip counts as none. What heat takes from the
   threshold of a single transistor is in the quarter of the next line;
-- a transistor conducts unless its gate is proved to stay below a quarter of the threshold in its model, a regulator likewise with
+- a transistor conducts unless its gate surely stays below a quarter of the threshold in its model, a regulator likewise with
   its enable pin, a bipolar transistor below 0.3 V; an N channel lifts its source no higher than its gate less that quarter;
 - a field-effect transistor has a capacitor from its gate to each of its other ends, and whatever else moves one of those takes the gate along
   by the share that `cgs` and `cgd` in its package give: a switch behind pulses of 24 V opens at every pulse, though a resistor holds its gate;
@@ -952,7 +952,7 @@ Both kinds of ways are looked at with the worst that can be:
   Beside ground, a supply, a net that at most 10 ohm join with one, or the output of a linear regulator that nothing switches a capacitor
   does nothing. Those few ohms are a wire only as long as all that draws behind them takes less than half a volt away: with a lamp or a
   transistor there the net goes up and down; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
-  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the proof of a stop reads");
+  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the search behind a stop reads");
 - a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, and which gets current from
   nowhere else, not through a resistor either, gives no more than that
   supply. That it does not lift the supply itself is counted on, and J021 says so;
@@ -971,7 +971,7 @@ in the supply itself, or between the gate of the switch and all that turns it on
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
 beside it. A button that only the controller sees proves nothing.
 
-A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the proof of a stop reads"):
+A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the search behind a stop reads"):
 an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
 a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
 a pin of a controller, for instance, that has no resistor between itself and the net.
@@ -988,15 +988,18 @@ A pin gives no more than its absolute maximum, and an `output` or `bidir` no mor
 `operating`. A switching regulator with its coil keeps the net that it feeds at 1.1 times what the
 source says of it, if nothing but resistors comes to the pin that measures; J021 then says so.
 
-Where the numbers do not settle, a net counts as alive. A net may be alive in the proof and dead on the bench, because no firmware
+Where the numbers do not settle, a net counts as alive. A net may be alive for this search and dead on the bench, because no firmware
 does what is assumed.
 The other way round is an error in Nihilo.
 
 ### J021 - What a stop rests on
 
-The stop cuts its nets as long as its button is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching. Whether the button
-stays pressed by itself is a matter of the button. That is a statement about a drawing and
-no certificate: somebody who knows safety still has to look at the machine. Never looked at are
+Nihilo has looked for a way that keeps a net of `cuts` alive while the button is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching, and has found none. Whether the button
+stays pressed by itself is a matter of the button.
+
+**This is a search and no proof.** Two readers who looked for its gaps built 15 and 20 circuits of which some version of Nihilo said J021 although the net
+stayed alive. What they found is repaired or stands in docs/STATUS.md; there are surely more that nobody has found.
+It speaks of a drawing and is no certificate: somebody who knows safety still has to look at the machine. Never looked at are
 
 - how long it takes: capacitors keep their voltage for a while, and a motor that turns feeds back;
 - what leaks through open contacts and through transistors that are off;
@@ -1013,7 +1016,7 @@ gone, for example because a capacitor beside the chip has become a wire), wires 
 "Solder between two pins that lie beside each other ends it as well" names pairs of pins of chips, transistors and plugs whose pads are at
 most 1 mm apart, where one of the two has another voltage because the button is pressed. A stop with two ways that both hang on one wire
 is found out here. Each pair of nets is named once, at the first part that has it. It is a hint for whoever lays out the board and
-whoever looks at the finished one, and changes nothing about the proof: a resistor in the line, another order of the pins or a net in
+whoever looks at the finished one, and changes nothing about the answer: a resistor in the line, another order of the pins or a net in
 between takes a pair off the list.
 
 "Counted is that ..." names what nobody can see in the source and was taken for granted: that a supply that somebody
@@ -1024,7 +1027,7 @@ grounds of two boards differ by less than so much where one holds a gate of the 
 0.75 mm2 are 1.6 V, and open a transistor.
 
 "X is either high enough for the chips on it or gone, whatever leaks into it" stands there where the stop takes the supply of a
-chip away that would hold the net: both cases are looked at, what lies between them is not. The proof takes it for granted only
+chip away that would hold the net: both cases are looked at, what lies between them is not. The search takes it for granted only
 if after the stop no pin of a controller can tell the regulators and transistors on the way to X what to do, nor feed it through
 less than a few ohms. While X falls it is for some milliseconds in between, and a chip below the lowest supply of its datasheet
 does what it likes.
@@ -1033,21 +1036,21 @@ A chip holds a net only while it has a supply. That counts as there if it comes 
 forwards, regulators that nothing turns off and transistors that are surely on. Behind diodes at least two thirds
 have to be left, and as much as the packages of the chips ask for. What only may be a diode, and one that has to break down, feed nothing.
 Everything that firmware can turn on counts as turned on. If that takes more than the `amps` of a supply outside, or more than five times
-what a fuse, a shunt, a bead or a diode in the line is made for, the stop is proved twice: with this supply or this part as it is, and once it
+what a fuse, a shunt, a bead or a diode in the line is made for, the stop is looked at twice: with this supply or this part as it is, and once it
 gives nothing any more; J021 says "X gives its volts or nothing". What lies between the two, a supply that sags and still
 gives something, is not looked at, and neither is which single part matters while it gives nothing.
 
 Backwards a diode lets through what it `leaks` at 25 °C, or what its model says if that is more, four times as much on a warm board. That is all up to its
 rated `volts` where its package says both, and up to a tenth of its breakdown voltage where it does not, as with zener diodes.
 
-This is a proof on paper. Where the simulator shows that a net stays alive (J023) the simulator is right. J021 says which scenario presses the button, and there the nets are measured (J023).
+All this happens on paper. Where the simulator shows that a net stays alive (J023) the simulator is right. J021 says which scenario presses the button, and there the nets are measured (J023).
 
 ### J022 - A stop that takes nothing away
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 If the net is drawn with volts, `net OUT 12V`, the help says that nobody sees how they get there: then the supply is missing, or the
-proof does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nothing is proved.
+search does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nothing is proved.
 
 A source of the world outside, such as `world/adapter`, counts as there and as giving the volts of the net at its output and a tenth
 more, whatever switches and regulators its model has inside.
@@ -1057,15 +1060,15 @@ more, whatever switches and regulators its model has inside.
 A scenario presses the button of a stop, and once `within` is over a net has a voltage that `cuts` does not allow: measured from
 then until the button is let go, the scenario changes a wire or a part, or it ends. This is an error whatever the scenario
 expects, and where J021 says that the net is cut do not trust it here. Mostly a capacitor holds the net for longer than `within`,
-of which the proof says nothing: give it a resistor, or the stop more time. If it is not that, either the proof or the simulator is
+of which the search says nothing: give it a resistor, or the stop more time. If it is not that, either the search or the simulator is
 wrong, which is an error in Nihilo.
 
 `nihilo sim` and `nihilo redteam` look whenever a scenario presses such a button. `nihilo fab` presses each one that no scenario
 presses once by itself, in the longest scenario, and order.md lists what it saw.
 
-### J024 - A stop that nobody has proved
+### J024 - A stop of which nobody can tell
 
-No way through ordinary parts leads to the net after the press, but a small one does that the proof cannot rule out:
+No way through ordinary parts leads to the net after the press, but a small one does that the search cannot rule out:
 
 - what is inside of a chip: the protection diode from a pin to a supply, whether the datasheet shows one or not, and passive pins of
   which the package does not say what is between them;
@@ -1091,6 +1094,9 @@ With J020 the help names at its end how high the net can come through both kinds
 Every controller gets a firmware that does the worst it can with the pins that are wired: all open, pulled up, low, high, at 25 kHz
 in step, every other one against the rest, each alone at 25 kHz with the others low, each alone low with the others high, for 2 ms
 each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last all pins high for 50 ms and 25 kHz for as long.
+Converters go by the mean of their pulses. Only where a capacitor leads from a switching pin to something else than ground or the
+chip itself is every pulse computed, for that can pump: such a machine takes minutes instead of seconds.
+The message says for how long after the press that went on, and in how many patterns. That is a trial of so many moments and no more.
 Supplies that a scenario sets have the highest voltage that any scenario gives them. A net that stays within its limit is tried
 once more with a tenth more and once with a tenth less from all supplies of the bench, within the range of their stimulus.
 
@@ -1118,7 +1124,7 @@ an arm that falls once its drives let go.
 
 That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
 grounds no wire joins or only a thin one, and chips without a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
-range of its threshold stay unseen, too. So the proof and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
+range of its threshold stay unseen, too. So the search in the circuit and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
 
 ### J026 - Links that hit each other
 
@@ -1485,13 +1491,11 @@ of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
-### S032 - A pair of wires is not let go
+### S032 - What was held had not moved
 
-The driver of an RS-485 transceiver has said something and stays on until the end of the scenario, while its input rests:
-over the last second, or what of a short scenario stands for that. As long as it drives the pair nobody else can talk,
-and the answer to a question is lost. Only drivers that firmware switches are looked at: one whose `DE` is tied to the
-supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
-character has been handed over.
+A scenario blocks a joint or presses a stop, and until then the joint, or everything that has a drive, stood still. What it expects after that,
+such as `expect rest`, holds without any merit of the machine. Often the motion began later than the scenario believes, or not at all:
+an `expect speed` or `expect angle` before that moment tells. If the machine is to be held before it starts, nothing is wrong.
 
 ### S033 - It was true from the beginning
 
@@ -1540,11 +1544,13 @@ to the supply, or a net of its own for each. Overlaps of less than 20 ns do not 
 time to let go. An open drain that lets go, a resistor that pulls and a supply are no outputs here. An output behind a resistor of its own
 and one on another board are not looked at.
 
-### S038 - What was held had not moved
+### S038 - A pair of wires is not let go
 
-A scenario blocks a joint or presses a stop, and until then the joint, or everything that has a drive, stood still. What it expects after that,
-such as `expect rest`, holds without any merit of the machine. Often the motion began later than the scenario believes, or not at all:
-an `expect speed` or `expect angle` before that moment tells. If the machine is to be held before it starts, nothing is wrong.
+The driver of an RS-485 transceiver has said something and stays on until the end of the scenario, while its input rests:
+over the last second, or what of a short scenario stands for that. As long as it drives the pair nobody else can talk,
+and the answer to a question is lost. Only drivers that firmware switches are looked at: one whose `DE` is tied to the
+supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
+character has been handed over.
 
 ## Layout, enclosure, physics
 
@@ -2477,7 +2483,7 @@ damps takes work and is no finding. What a stop cuts reaches a drive on the same
 
 A drive that no stop of the machine reaches is looked at all the same, for whoever presses the button expects that it stands. If it
 works on, that is an error if this stop reaches no drive at all, and a warning if it is there for others. If it did not work at
-that moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
+that moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 look for the same in the circuit; this one looks at the motion.
 
 ### R017 - A machine does not go on after a loose plug
 

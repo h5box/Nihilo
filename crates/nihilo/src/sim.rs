@@ -437,7 +437,7 @@ fn stood(m: &Machine, stand: &Stand, sc: &MachineScenario, motion: &Motion) -> D
         };
         let text = format!("{}: {what} at {}, and nothing has moved until then", sc.name, format_si(rounded(s.at), Unit::Second));
         let help = "if it was meant to be moving, the scenario passes without having tried that: `expect speed` before it tells";
-        out.push(Diag::note("S038", text).at_opt(sc.origin.as_ref()).help(help));
+        out.push(Diag::note("S032", text).at_opt(sc.origin.as_ref()).help(help));
     }
     out
 }

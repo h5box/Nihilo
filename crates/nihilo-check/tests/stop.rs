@@ -129,7 +129,7 @@ fn a_contact_in_the_supply() {
     let good = alone("contact", "stop: Nc\nstop.A -- V\nstop.B -- OUT");
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop; if one of them fails, the stop does"
+        "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop; if one of them fails, the stop does"
     );
     let beside = alone("beside", "stop: Nc\nstop.A -- V\nstop.B -- OUT\nother: No\nother.A -- V\nother.B -- OUT");
     assert!(
@@ -147,7 +147,7 @@ fn a_transistor_that_the_button_turns_off() {
     let good = alone("rail", &format!("{RAIL}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D"));
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: D and G of b/q1"
+        "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: D and G of b/q1"
     );
     // The controller sees the button and is trusted to do something.
     let trusting = alone("trusting", &format!("{RAIL}q1.G -- q2.D\nstop: No\nmcu.in(stop) -- stop -- GND"));
@@ -192,7 +192,7 @@ fn a_button_at_the_end_of_a_cable() {
     let good = said("far", &format!("{RAIL}q1.G -- j.A\nq2.D -- j.B"), "p/stop", cable);
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as p/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of p/stop, b/q1, b/r1, \
+        "J021 no way found that keeps b/OUT alive after halt while p/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of p/stop, b/q1, b/r1, \
          the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does; \
          solder between two pins that lie beside each other ends it as well: A and B of b/j, D and G of b/q1"
     );
@@ -350,7 +350,7 @@ fn a_gate_that_takes_the_enable_away() {
     assert_eq!(
         good,
         format!(
-            "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
+            "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
         )
     );
     let open = gate("gate-open", "");
@@ -417,7 +417,7 @@ fn two_inverters_before_the_gate() {
     assert_eq!(
         good,
         format!(
-            "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
+            "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
         )
     );
     let open = pair("inverters-open", "w.VCC -- V3");

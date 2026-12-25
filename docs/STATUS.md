@@ -194,7 +194,7 @@ chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of th
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 70 machines made to
-fool the proof 55 are alive after the stop by what a datasheet allows, and this finds 49. Every stop is tried
+fool the search of J021 55 are alive after the stop by what a datasheet allows, and this finds 49. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
 It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
@@ -204,13 +204,13 @@ That firmware gone mad found nothing is no proof. Seven kinds of machines are kn
 
 | what gets past the stop | why it is not seen | who says so instead |
 |---|---|---|
-| a beat that comes from the world outside, through a capacitor | the pins move, the sources of the world stand still | nobody: the proof counts them as standing still, too, and says J021 |
+| a beat that comes from the world outside, through a capacitor | the pins move, the sources of the world stand still | nobody: the search in the circuit counts them as standing still, too, and says J021 |
 | a chip that has less supply than its datasheet asks for | its model works on | J020 or J024 |
 | a chip whose package has no model | in the simulator it does nothing | J020 |
 | a supply that comes back from the output of a regulator to its input | the package has no diode there, so the simulator has none | J020 |
 | a multiplexer fed through its inputs | the package does not say which supply the protection of a pin leads to | J020 |
 | boards whose grounds no wire joins | all boards have one ground in the simulator | J020, and J002 for the missing wire |
-| a ground wire so thin that a load lifts the ground of the button | the same | nobody: the proof knows no resistance of wires either, and at most J005 says that the cable is not judged |
+| a ground wire so thin that a load lifts the ground of the button | the same | nobody: the search in the circuit knows no resistance of wires either, and at most J005 says that the cable is not judged |
 
 A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
 plain `sim`: an overload of less than about 5 % may be missed.
@@ -242,12 +242,14 @@ joint does within a step is not recorded. The shaft of a motor turns with the ci
 hangs on it pulls evenly for that time. Bodies pass through each other; whether they should have hit is looked at afterwards (J026). The angles before 0 s are those of `pose`, whatever
 the parts on a shaft say about where they are.
 
-The proof of a stop is about a drawing and is no certificate: docs/DIAGNOSTICS.md, J021, lists what is never looked at, and
-J024 where neither yes nor no is proved. How
+J021 is the end of a search in a drawing, neither a proof nor a certificate: docs/DIAGNOSTICS.md, J021, lists what is never looked at, and
+J024 where nobody can tell. **Three circuits are known of which it says J021 though the net stays alive**, all three where a chip that
+should hold the net has no supply: a regulator before it whose enable pin lies at ground counts as on, a P channel before it whose gate
+an AND gate holds high counts as on, and two transistors in line that join its supply with ground count as no short. How
 long a net takes to fall is seen only where a scenario presses the button (J023), with the parts as they are drawn and no fault.
 J020 shows one way to the net, the first that it finds, and that need not be the one that somebody has just opened. `block/stop-two-channels`
 with one channel only is refused, though it is right: no package says that the LM74502 holds its gate at the source while EN is low.
-The proof counts every single failure of a part, a wire and an insulation: with three motor boards that takes up to five minutes on
+The search counts every single failure of a part, a wire and an insulation: with three motor boards that takes up to five minutes on
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
