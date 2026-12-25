@@ -2,6 +2,7 @@
  * the other way round, from their datasheets. */
 #include "bench.h"
 
+#include <math.h>
 #include <string.h>
 
 #if HIGH_SIDE
@@ -34,6 +35,8 @@ static int faults_with(double volts, double across, double amps) {
     /* The looks at 110, 120 and 131.1 ms: the gate rests, the threshold is lowered, it is back again. Only then
      * it is known that the source does not follow. */
     bench_run(b, 132 * NH_MS);
+    /* What is given from outside, such as the threshold of another piece, counts again. */
+    CHECK(bench_leans(b, ELEM_M_VTO) == 0 && isnan(bench_tuned(b, ELEM_M_VTO)));
     int faults = bench_faults(b);
     CHECK(!faults || strstr(bench_log(b), "the gate rests at ") != NULL);
     bench_free(b);
