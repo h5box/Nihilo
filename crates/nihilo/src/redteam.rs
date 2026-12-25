@@ -6,7 +6,7 @@ use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
-use nihilo_lab::{FIRST, Listed, RedteamOptions, assault};
+use nihilo_lab::{FIRST, Listed, RedteamOptions, assault, attacks_on};
 use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -29,7 +29,7 @@ pub struct Redteam {
     #[arg(long, default_value_t = 1)]
     #[serde(default = "one")]
     seed: u64,
-    /// Names the attacks on this device, kind by kind, and makes none
+    /// Names the attacks on this device or machine, kind by kind, and makes none
     #[arg(long)]
     #[serde(default)]
     list: bool,
@@ -50,7 +50,7 @@ impl Redteam {
         };
         if self.list {
             return Ok(match nihilo_lab::attacks(&s.project, &s.design, self.seed, &mut ctx.watch()) {
-                Ok(all) => Outcome { text: catalog(&all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
+                Ok(all) => Outcome { text: catalog("device", &all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
                 Err(diags) => Outcome { refused: true, ..s.outcome(diags) },
             });
         }
@@ -96,6 +96,19 @@ impl Redteam {
             }
         };
         out.diags.extend(stand.notes.clone());
+        if self.list {
+            match attacks_on(&stand, &mut ctx.watch()) {
+                Ok(all) => {
+                    out.text = catalog("machine", &all);
+                    out.result = json!({ "attacks": all });
+                }
+                Err(wrong) => {
+                    out.diags.extend(wrong);
+                    out.refused = true;
+                }
+            }
+            return Ok(out);
+        }
         match assault(&stand, &options, &mut ctx.watch()) {
             Ok(report) => {
                 out.text = text(&report, !self.attacks.is_empty());
@@ -128,12 +141,24 @@ pub fn stops(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -
 }
 
 /// The names of all attacks under their kinds.
-fn catalog(all: &[Listed]) -> String {
+fn catalog(on: &str, all: &[Listed]) -> String {
     let count = |n: usize| if n == 1 { "1 attack".to_string() } else { format!("{n} attacks") };
     let first = all.iter().filter(|a| a.first).count();
-    let mut out = format!("{} on this device; `{FIRST}` stands for {first} of them, marked with *\n", count(all.len()));
-    for of_kind in all.chunk_by(|a, b| a.kind == b.kind) {
-        let _ = writeln!(out, "{} ({})", of_kind[0].kind, of_kind.len());
+    let mut out = format!("{} on this {on}", count(all.len()));
+    if first > 0 {
+        let _ = write!(out, "; `{FIRST}` stands for {first} of them, marked with *");
+    }
+    out.push('\n');
+    // Those on a machine come scenario by scenario.
+    let mut kinds: Vec<&str> = Vec::new();
+    for a in all {
+        if !kinds.contains(&&a.kind[..]) {
+            kinds.push(&a.kind);
+        }
+    }
+    for kind in kinds {
+        let of_kind: Vec<&Listed> = all.iter().filter(|a| a.kind == kind).collect();
+        let _ = writeln!(out, "{kind} ({})", of_kind.len());
         for a in of_kind {
             let why = a.impossible.as_ref().map_or(String::new(), |why| format!(" (cannot be made: {why})"));
             let _ = writeln!(out, "  {} {}{why}", if a.first { '*' } else { ' ' }, a.name);

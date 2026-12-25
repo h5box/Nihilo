@@ -1788,6 +1788,11 @@ fn a_machine_is_attacked_as_a_whole() {
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec![]), "{v:#}");
     let verdict = |name: &str| attacks[names.iter().position(|n| *n == name).unwrap()]["verdict"].as_str().unwrap();
     assert_eq!([verdict("wire lead.P2 in touched"), verdict("loose lead in touched")], ["stuck", "unharmed"]);
+    // The list has the same and makes none of them.
+    let v = nihilo(&dir.0, &["redteam", "--list"]);
+    let listed = v["result"]["attacks"].as_array().unwrap();
+    assert_eq!(listed.iter().map(|a| a["name"].as_str().unwrap()).collect::<Vec<_>>(), names);
+    assert!(v["ok"] == true && listed.iter().all(|a| a["kind"].is_string() && a.get("verdict").is_none()), "{v:#}");
 
     let path = dir.0.join("hw/main.nhl");
     let source = std::fs::read_to_string(&path).unwrap();
