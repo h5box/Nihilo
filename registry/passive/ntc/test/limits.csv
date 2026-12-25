@@ -1,0 +1,5 @@
+# Murata, NCP18XH103F03RB, Catalog R44E.pdf, Dec 17 2012, pp. 6, 10-11
+# Permissive Operating Current (0.31 mA at 25 C) is the 1 C self-heating measurement limit (p. 6), not a damage rating.
+part,what,pin,low,high,page
+Ntc10k,watts,,,100mW,10
+Ntc10k,ambient,,-40C,125C,11

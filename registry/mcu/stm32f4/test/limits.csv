@@ -1,0 +1,17 @@
+# STMicroelectronics, STM32F405xx/STM32F407xx, DS8626 Rev 12, March 2026
+# Output driving current p. 118: GPIOs +/-20 mA (relaxed VOL/VOH), PC13..PC15 +/-3 mA; Table 12 p. 81: abs max 25 mA (NRST).
+part,what,pin,low,high,page
+Stm32f405rg,absolute,VDD_19 VDD_32 VDD_48 VDD_64 VDDA VBAT,-0.3V,4.0V,80
+Stm32f405rg,operating,VDD_19 VDD_32 VDD_48 VDD_64 VDDA,1.8V,3.6V,81
+Stm32f405rg,operating,VBAT,1.65V,3.6V,81
+Stm32f405rg,absolute,PA4 PA5,-0.3V,4.0V,80
+Stm32f405rg,over-supply,PA4 PA5,,0.3V,82
+Stm32f405rg,absolute,NRST,-0.3V,4.0V,80
+Stm32f405rg,max,NRST,,25mA,81
+Stm32f405rg,absolute,BOOT0 PA0 PA1 PA2 PA3 PA6 PA7 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15 PB* PC* PD2 PH0 PH1,-0.3V,5.5V,82
+Stm32f405rg,max,PC13 PC14 PC15,,3mA,118
+Stm32f405rg,max,PA* PB* PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PD2 PH0 PH1,,20mA,118
+Stm32f405rg,theta-ja,,,46C/W,185
+Stm32f405rg,ambient,,-40C,85C,82
+Stm32f405rg,junction,,-40C,105C,82
+Stm32f405rg,esd-hbm,,,2kV,114

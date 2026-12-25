@@ -1,0 +1,6 @@
+# HCTL, HC-5264-3AW (5264 right-angle wafer), Rev A, sheet 1/1
+part,what,pin,low,high,page
+Spox3,amps,,,3A,1
+Spox3,max,P1 P2 P3,,3A,1
+Spox3,volts,,,250V,1
+Spox3,ambient,,-25C,85C,1

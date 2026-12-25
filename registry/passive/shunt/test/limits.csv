@@ -1,0 +1,5 @@
+# Milliohm, HoLLR2512-3W-2mR-1%, Rev Ho-A0, 2022-01-06
+# Rated current formula on p. 3: I = sqrt(P/R) = sqrt(3W / 0.002ohm) = 38.73A; table p. 2 lists max 77.50A (for 0.5mR)
+part,what,pin,low,high,page
+Shunt2m,watts,,,3W,2
+Shunt2m,ambient,,-55C,170C,2

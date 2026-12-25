@@ -1,0 +1,8 @@
+# XKB Industrial Precision, TS-1187A-X-X-X (TS-1187A-B-A-B), Rev A0, sheet 1/1
+# Top view: A (top-left) and B (top-right) are connected; C (bottom-left) and D (bottom-right) are connected.
+# Package numbers pads in Z-order: 1=A (top-left), 2=B (top-right), 3=C (bottom-left), 4=D (bottom-right).
+pad,name,kind
+1,A,passive
+2,A,passive
+3,B,passive
+4,B,passive
