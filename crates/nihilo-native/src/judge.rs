@@ -629,7 +629,7 @@ fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
         let lasted = format_si(t.seconds, Unit::Second);
         out.push(
             Diag::warning(
-                "S026",
+                "S028",
                 format!("{who} together {} times in `{}`, for up to {lasted} with {amps} from the supply to ground", t.times, r.scenario),
             )
             .at_opt(high.origin.as_ref())

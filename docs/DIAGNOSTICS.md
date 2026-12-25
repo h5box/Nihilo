@@ -1059,16 +1059,6 @@ to the pin that follows the supply most alike: a bridge does not notice it. A di
 whenever the pin looks, and is never meant. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
-### S026 - Two transistors conduct together
-
-Two transistors lie one above the other between a supply and ground, and both conducted at the same moment, more than ten
-times in one run and with more than 10 mW of heat on the average of it: the current goes from the supply straight to ground. The message says how often,
-how long the longest time lasted, and what flowed on the average of that time. The motor or the coil gets less than it should, and the transistors get warm. The gate
-of one of them is still charged when the other one comes on: make the pause of the timer or of the driver longer than
-the gate takes, take a smaller resistor in front of the gate, or put a diode across it that discharges it. The first few times count for nothing. A stage inside of a
-chip, bipolar transistors and a pair whose supply net says no `power` are not looked at. That the transistors
-bear it is judged by S003.
-
 ### S027 - Nothing holds a gate
 
 The gate of a field-effect transistor is a small capacitor that hardly leaks. When its driver lets go, a contact opens, or
@@ -1079,6 +1069,16 @@ between gate and source, on the board of the transistor and not behind a plug. T
 It is told when the transistor conducts for a millisecond like that, or when its gate hangs free for a tenth of a second with more than a volt
 across the transistor. A resistor, a closed switch, a pin that is driven or pulled, another
 transistor and any supply hold a gate; a diode does not. Whether a second transistor at the gate conducts is not asked.
+
+### S028 - Two transistors conduct together
+
+Two transistors lie one above the other between a supply and ground, and both conducted at the same moment, more than ten
+times in one run and with more than 10 mW of heat on the average of it: the current goes from the supply straight to ground. The message says how often,
+how long the longest time lasted, and what flowed on the average of that time. The motor or the coil gets less than it should, and the transistors get warm. The gate
+of one of them is still charged when the other one comes on: make the pause of the timer or of the driver longer than
+the gate takes, take a smaller resistor in front of the gate, or put a diode across it that discharges it. The first few times count for nothing. A stage inside of a
+chip, bipolar transistors and a pair whose supply net says no `power` are not looked at. That the transistors
+bear it is judged by S003.
 
 ## Layout, enclosure, physics
 

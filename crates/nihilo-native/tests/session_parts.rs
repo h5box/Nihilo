@@ -437,7 +437,7 @@ scenario runs for 20ms { at 0ms set s.volts 3.3V }
         let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
         let sc = &d.scenarios[0];
         let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
-        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S026").map(|x| x.message).collect::<Vec<_>>()
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S028").map(|x| x.message).collect::<Vec<_>>()
     };
     let [high, low] = ["HIGH", "LOW"].map(|pin| move |on: u8| format!("hal_pin_write(BOARD_{pin}, {on});"));
     // The upper one conducts while its gate is low.
