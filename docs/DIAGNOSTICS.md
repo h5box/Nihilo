@@ -1343,6 +1343,16 @@ of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
+### S037 - Two outputs work against each other
+
+One output drove a net high while another one drove it low, for more than 5 us in all over one run. Both names stand in the message, how
+often and how long, when the longest time began, what flowed from one to the other and which voltage that left: with two equal stages it is
+half the supply, which no input reads for sure. Both get warm, and each may be the one that breaks. Let only one of them
+drive at a time: the chip select or the enable of the others, the direction of the pin in the program, outputs with an open drain and a resistor
+to the supply, or a net of its own for each. Overlaps of less than 20 ns do not count, for outputs that take turns on a wire need some
+time to let go. An open drain that lets go, a resistor that pulls and a supply are no outputs here. An output behind a resistor of its own
+and one on another board are not looked at.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

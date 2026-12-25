@@ -698,6 +698,7 @@ static int queue_length(void) {
     X(watch_state, watch, nh_design.watches)                                                                           \
     X(nh_time, cross, nh_design.watches) /* when each will switch, or NH_NEVER */                                      \
     X(net_state, net, nh_design.nets)                                                                                  \
+    X(fight_state, fight, nh_design.nets)                                                                              \
     X(part_state, part, nh_design.parts)                                                                               \
     X(load_state, load, nh_design.loads)                                                                               \
     X(regulator_state, regulator, nh_design.regulators)                                                                \
@@ -720,6 +721,14 @@ typedef struct gate_state {
     double seconds, began, volts, across;
     bool on;
 } gate_state;
+
+/* A net that outputs drive against each other, since the last reset. */
+typedef struct fight_state {
+    int highs, lows; /* outputs that drive it so now */
+    nh_time since;   /* there are both */
+    double count, seconds, longest, began, volts, amps;
+    int high, low; /* pins, of the longest time */
+} fight_state;
 
 /* What went through two transistors one above the other, since the last reset. */
 typedef struct stack_state {
@@ -7548,12 +7557,68 @@ static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
     }
 }
 
+/* The side to which a pin drives its net, or NH_Z. */
+static nh_out side_of(const nh_circuit *c, int pin) {
+    nh_out out = (nh_out)pin_of(c)[pin].out;
+    return out == NH_HIGH && nh_design.pin[pin].open_drain ? NH_Z : out;
+}
+
+/* Outputs that take turns on a wire overlap for as long as their gates take, and no datasheet promises less. */
+#define TAKE_TURNS 20000 /* ps */
+
+/* The outputs of a net have worked against each other up to now. */
+static void count_fight(nh_circuit *c, int net, nh_time t) {
+    fight_state *f = &fight_of(c)[net];
+    if (nh_design.net[net].cluster < 0 || f->highs == 0 || f->lows == 0 || t < f->since + TAKE_TURNS)
+        return;
+    double seconds = (double)(t - f->since) * TICK;
+    f->count++;
+    f->seconds += seconds;
+    if (seconds <= f->longest)
+        return;
+    int pins[NH_HIGH + 1] = {-1, -1, -1};
+    for (int i = nh_design.pins - 1; i >= 0; i--)
+        if (nh_design.pin[i].net == net)
+            pins[side_of(c, i)] = i;
+    const nh_pin_def *high = &nh_design.pin[pins[NH_HIGH]], *low = &nh_design.pin[pins[NH_LOW]];
+    const double *x = x_of(c);
+    double v = node_volts(c, t, high->cluster, high->at),
+           from = high->high_volts != 0 ? high->high_volts : x[high->high];
+    f->longest = seconds;
+    f->began = (double)f->since;
+    f->high = pins[NH_HIGH];
+    f->low = pins[NH_LOW];
+    f->volts = v;
+    f->amps = larger(0, smaller((from - v) * high->drive, (v - x[low->low]) * low->drive));
+}
+
+/* An output of the net lets go or drives, `by` more of them to this side. */
+static void change_side(nh_circuit *c, int net, nh_time t, nh_out side, int by) {
+    fight_state *f = &fight_of(c)[net];
+    if (side == NH_Z)
+        return;
+    bool fought = f->highs > 0 && f->lows > 0;
+    *(side == NH_HIGH ? &f->highs : &f->lows) += by;
+    if (!fought)
+        f->since = t;
+}
+
 static void set_pin(nh_circuit *c, int pin, nh_time t, nh_out out, nh_out pull) {
     pin_state *p = &pin_of(c)[pin];
     if (p->out == out && p->pull == pull)
         return;
+    int net = nh_design.pin[pin].net;
     if (nh_design.pin[pin].cluster >= 0)
         disturb(c, nh_design.pin[pin].cluster, t);
+    if (net >= 0 && p->out != out) {
+        fight_state *f = &fight_of(c)[net];
+        nh_out side = side_of(c, pin);
+        if (side == NH_HIGH ? f->highs == 1 : side == NH_LOW && f->lows == 1)
+            count_fight(c, net, t);
+        change_side(c, net, t, side, -1);
+        p->out = (uint8_t)out;
+        change_side(c, net, t, side_of(c, pin), 1);
+    }
     p->out = (uint8_t)out;
     p->pull = (uint8_t)pull;
     rewire(c, pin);
@@ -8679,6 +8744,8 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         n->lowest_high = ALWAYS;
         n->highest_low = -ALWAYS;
         n->edge = 0;
+        const fight_state *f = &fight_of(c)[i];
+        fight_of(c)[i] = (fight_state){.highs = f->highs, .lows = f->lows, .since = t};
     }
     for (int k = 0; k < nh_design.clusters; k++)
         follow_gates(c, k, t);
@@ -8710,6 +8777,8 @@ static nh_circuit *counted_copy(const nh_circuit *c, nh_time t) {
     nh_circuit *copy = planned_copy(c);
     settle_all(copy, t);
     count_all(copy, t);
+    for (int i = 0; i < nh_design.nets; i++)
+        count_fight(copy, i, t);
     return copy;
 }
 
@@ -8719,6 +8788,7 @@ static double or_never(double x) {
 
 static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) {
     const net_state *n = &net_of(c)[i];
+    const fight_state *f = &fight_of(c)[i];
     bool settled = n->settled_at != NH_NEVER;
     int cluster = nh_design.net[i].cluster;
     *out = (nh_net_stats){.min = n->min,
@@ -8734,7 +8804,15 @@ static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) 
                           .fall = n->fall,
                           .rises = n->rises,
                           .falls = n->falls,
-                          .work = cluster < 0 ? 0 : (double)cluster_of(c)[cluster].work};
+                          .work = cluster < 0 ? 0 : (double)cluster_of(c)[cluster].work,
+                          .fights = f->count,
+                          .fought = f->seconds,
+                          .fight_seconds = f->longest,
+                          .fight_from = f->began,
+                          .fight_high = f->high,
+                          .fight_low = f->low,
+                          .fight_volts = f->volts,
+                          .fight_amps = f->amps};
 }
 
 static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {

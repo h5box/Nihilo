@@ -2,7 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, Loose, NetStress, PartStress, PinStress, SimReport, SupplyUse, Together};
+use nihilo_ir::{Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, SimReport, SupplyUse, Together};
 use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 
@@ -138,6 +138,17 @@ fn every_number_in_its_place() {
             fall_seconds: at(11),
             edges: (at(12) + at(13)) as u64,
             fastest: 0.0,
+            // Pins 0 and 1 of the first part.
+            fight: (i > 0).then(|| Fight {
+                times: at(15) as u64,
+                seconds: at(16),
+                longest: at(17),
+                from: (at(18) - 0.25e12) / 1e12,
+                high: PinRef { part: 0, pin: i.min(1) },
+                low: PinRef { part: 0, pin: 0 },
+                volts: at(21),
+                amps: at(22),
+            }),
         };
         assert_eq!(*net, expected);
     }
