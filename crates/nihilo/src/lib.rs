@@ -135,6 +135,30 @@ commands! {
     parts: Parts, Effect::None;
 }
 
+/// Compiles hardware: one source, simulated as a native program and built as a real device
+#[derive(clap::Parser)]
+#[command(name = "nihilo", version, propagate_version = true)]
+pub struct Cli {
+    /// Project directory; the current one, or the nearest one above it with a nihilo.toml
+    #[arg(long, short = 'C', global = true, value_name = "DIR", default_value = ".")]
+    pub dir: PathBuf,
+    /// Print one JSON object instead of text
+    #[arg(long, global = true)]
+    pub json: bool,
+    #[command(subcommand)]
+    pub command: Top,
+}
+
+#[derive(clap::Subcommand)]
+pub enum Top {
+    #[command(flatten)]
+    Command(Command),
+    /// Serve the commands to an agent: MCP over standard input and output
+    Mcp,
+    /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
+    Step(step::Step),
+}
+
 /// What a command changes.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Effect {
