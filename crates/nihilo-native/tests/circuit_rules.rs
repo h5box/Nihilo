@@ -463,6 +463,26 @@ fn the_end_of_protection() {
     }
 }
 
+/// The sheet of an AP2112K (Diodes, page 4) has 55 uA for one that works and 0.01 uA for one that is switched off:
+/// what a cell in a drawer lives on.
+#[test]
+fn a_regulator_that_is_off_takes_nothing_for_itself() {
+    let mut b = Bench::new();
+    b.source("cell", "BAT", 3.7, 0.1);
+    b.source("knob", "EN", 0.0, 1e3);
+    let ldo = [("volts", 3.3), ("dropout_ohms", 0.4), ("limit", 0.4), ("iq", 55e-6), ("en_volts", 1.0)];
+    b.element("ldo", Ldo, &["BAT", "V3V3", "GND", "EN"], &ldo);
+    let d = Device::of(&b);
+    for (knob, amps) in [(0.0, 0.0), (0.4, 0.0), (3.0, 55e-6)] {
+        let mut s = Script::default();
+        s.at(1e-6, at_once(d.param("knob.e.volts"), knob));
+        for fidelity in BOTH {
+            let run = d.run(&measured(&s, 10e-3), &[fidelity]);
+            near(&format!("from the cell with {knob} V at EN"), run.supply()[0], amps * 10e-3, 2e-9);
+        }
+    }
+}
+
 /// No chip draws anything from the 0.2 V of a meter: neither a regulator, with an enable
 /// or without, nor a load, nor what a model asks for. From 0.5 V to 1 V they wake up.
 #[test]
