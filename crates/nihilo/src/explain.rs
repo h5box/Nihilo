@@ -323,13 +323,20 @@ fn headers(project: &Project) -> Vec<Header> {
                 all.push(Header { is_own: project.owns(&of.path), name, text: text.into(), package: of.path.clone() });
             }
         }
-        for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
-            // Several packages may use the driver of one.
-            if all.iter().any(|x| x.package == h.package && x.name == h.name) {
-                continue;
-            }
-            if let Some(text) = project.registry.get(&h.package).and_then(|p| p.text(&h.file)) {
-                all.push(Header { is_own: project.owns(&h.package), name: h.name, text: text.into(), package: h.package });
+        for p in &info.parts {
+            let explicit: Vec<&str> = p.def.drivers.iter().filter_map(|d| d.rsplit('/').next()).collect();
+            for h in nihilo_native::headers(project, &p.def) {
+                // Internal MCU driver headers (register maps, pin tables) are not for firmware to include.
+                if p.def.class == nihilo_ir::PartClass::Mcu && h.name != "hal_mcu.h" && !explicit.contains(&h.name.as_str()) {
+                    continue;
+                }
+                // Several packages may use the driver of one.
+                if all.iter().any(|x| x.package == h.package && x.name == h.name) {
+                    continue;
+                }
+                if let Some(text) = project.registry.get(&h.package).and_then(|p| p.text(&h.file)) {
+                    all.push(Header { is_own: project.owns(&h.package), name: h.name, text: text.into(), package: h.package });
+                }
             }
         }
     }
@@ -341,12 +348,49 @@ fn header(project: &Project, name: &str) -> Option<String> {
     if !name.ends_with(".h") {
         return None;
     }
+    if let Some((pkg, file)) = name.rsplit_once('/') {
+        let h = headers(project).into_iter().find(|h| h.package == pkg && h.name == file)?;
+        return Some(format!("`{}` of package {}:\n\n{}", h.name, h.package, h.text));
+    }
     let mut found: Vec<Header> = headers(project).into_iter().filter(|h| h.name == name).collect();
     if found.iter().any(|h| h.is_own) {
         found.retain(|h| h.is_own);
     }
+    if found.len() > 1 {
+        let used = used_packages(project);
+        if found.iter().any(|h| used.contains(&h.package)) {
+            found.retain(|h| used.contains(&h.package));
+        }
+    }
     let texts: Vec<String> = found.iter().map(|h| format!("`{name}` of package {}:\n\n{}", h.package, h.text)).collect();
     (!texts.is_empty()).then(|| texts.join("\n"))
+}
+
+/// Packages used by this project directly or through modules it imports.
+fn used_packages(project: &Project) -> std::collections::BTreeSet<String> {
+    let mut used = std::collections::BTreeSet::new();
+    let Ok(text) = project.source(&project.manifest.device.hardware) else { return used };
+    let mut queue = uses_in(&text);
+    while let Some(pkg) = queue.pop() {
+        if used.insert(pkg.clone())
+            && let Some(text) = project.registry.get(&pkg).and_then(|p| p.text("package.nhl"))
+        {
+            queue.extend(uses_in(text));
+        }
+    }
+    used
+}
+
+fn uses_in(text: &str) -> Vec<String> {
+    use nihilo_lang::parser::{StmtKind, parse};
+    parse("", text, &mut Diags::default())
+        .iter()
+        .filter_map(|s| match &s.kind {
+            StmtKind::Node(n) if n.head.text == "use" => Some(n.package_paths(|_| ()).into_iter().map(|(p, _)| p)),
+            _ => None,
+        })
+        .flatten()
+        .collect()
 }
 
 impl Topic {

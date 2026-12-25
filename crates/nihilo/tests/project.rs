@@ -1220,6 +1220,43 @@ fn headers_are_explained_by_name() {
     assert_eq!(codes(&header), ["E021"]);
 }
 
+#[test]
+fn headers_can_be_picked_by_package_and_internal_mcu_headers_stay_hidden() {
+    let dir = Dir::new("headers-qualified");
+    let text = |at: &Path, what: &str| {
+        let v = nihilo(at, &["explain", what]);
+        assert_eq!(v["ok"], true, "{what}: {v:#}");
+        v["result"]["text"].as_str().unwrap().to_string()
+    };
+    // Qualified `<package>/<header>` picks just that package's header.
+    let esp = text(&dir.0, "mcu/esp32c3/hal_mcu.h");
+    assert!(esp.contains("package mcu/esp32c3") && !esp.contains("package mcu/ch32v003"), "{esp}");
+    let rp = text(&dir.0, "mcu/rp2350/hal_mcu.h");
+    assert!(rp.contains("package mcu/rp2350") && !rp.contains("package mcu/ch32v003"), "{rp}");
+
+    // Internal MCU driver headers are not firmware headers.
+    let list = nihilo(&dir.0, &["explain"]);
+    let headers: Vec<&str> = list["result"]["headers"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    for hidden in ["stm32.h", "stm32_io.h", "esp32c3.h", "rp2350.h", "rp2350_io.h", "af_g0.h", "af_g4.h", "af_f4.h"] {
+        assert!(!headers.contains(&hidden), "{hidden} should not be listed as a firmware header");
+    }
+    for hidden in ["stm32_io.h", "esp32c3.h", "rp2350.h", "rp2350_io.h"] {
+        assert_eq!(codes(&nihilo(&dir.0, &["explain", hidden])), ["E010"], "{hidden}");
+    }
+    assert!(!text(&dir.0, "stm32.h").contains("`stm32.h` of package"), "stm32.h must not be served as a firmware header");
+
+    // Inside a project, `explain hal_mcu.h` prefers the MCU package the project uses (directly or via a block).
+    nihilo(&dir.0, &["init", "ch32", "--name", "ch32"]);
+    let ch32_h = text(&dir.0.join("ch32"), "hal_mcu.h");
+    assert!(ch32_h.contains("package mcu/ch32v003") && !ch32_h.contains("package mcu/esp32c3"), "{ch32_h}");
+    std::fs::write(dir.0.join("ch32/hw/main.nhl"), "use mcu/esp32c3\ndevice E { net GND ground }\n").unwrap();
+    let esp_h = text(&dir.0.join("ch32"), "hal_mcu.h");
+    assert!(esp_h.contains("package mcu/esp32c3") && !esp_h.contains("package mcu/ch32v003"), "{esp_h}");
+    std::fs::write(dir.0.join("ch32/hw/main.nhl"), "use block/stm32f405-core\ndevice S { net GND ground }\n").unwrap();
+    let f4_h = text(&dir.0.join("ch32"), "hal_mcu.h");
+    assert!(f4_h.contains("package mcu/stm32f4") && !f4_h.contains("package mcu/ch32v003"), "{f4_h}");
+}
+
 /// A project that cannot be read may be the reason why nothing is found.
 #[test]
 fn a_broken_manifest_is_not_ignored() {
