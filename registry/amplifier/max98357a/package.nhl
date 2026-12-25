@@ -50,7 +50,7 @@ part Max98357a {
         resistor rgl GAIN_SLOT GND1 ohms 200k
     }
     behavior "max98357a.c" { symbol max98357a; supply VDD1 on 1.8V off 1.7V }
-    rating { watts 1666mW; theta-ja 48C/W; junction ..150C; ambient -40C..85C }
+    rating { watts 1666mW; theta-ja 48C/W; theta-jb 7C/W; junction ..150C; ambient -40C..85C }
     source {
         maker "Maxim Integrated"; mpn "MAX98357AETE+T"; lcsc "C910544"
         cpl 0deg; look-for "the dot at pin 1"
