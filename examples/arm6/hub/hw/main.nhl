@@ -213,7 +213,7 @@ device Arm6Hub {
     V24 -- dservos: Schottky(5A, 40V) -- buck12.vin
     // 12.1 V before the diode. It keeps 24 V that a loose wire brings to a servo's plug out of the converter.
     // Two, for a shorted plug gets all that the converter gives.
-    // Named for its voltage: without one the proof of the stop lets the converter give any.
+    // Named for its voltage: without one `check` has to allow the converter any, and cannot tell whether the stop holds.
     net V12 12V
     buck12.vout -- V12
     buck12.vout -- dout: Schottky(5A, 40V) -- VSERVO
@@ -246,7 +246,7 @@ device Arm6Hub {
     // 3.3 V.
     net HELD
     STOP -- rheld: Res(22k) -- HELD
-    // No Schottky: the proof of the stop does not hold with what leaks through one from 3.3 V into the line.
+    // No Schottky: with what leaks through one from 3.3 V into the line `check` does not let the stop pass.
     held: SeriesPair("BAV99,215")
     held.AK -- HELD
     held.K -- V3V3
