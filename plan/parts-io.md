@@ -1,6 +1,6 @@
 # Parts: outside world (`parts-io`)
 
-Read `plan/parts.md`, then your list, `plan/lists/parts-io.txt`. You own `registry/sensor`,
+Read docs/PARTS.md. You own `registry/sensor`,
 `registry/connector`, `registry/switch`, `registry/display`, `registry/sounder` (what is there stays),
 `registry/relay`, `registry/audio`, `registry/radio`.
 
