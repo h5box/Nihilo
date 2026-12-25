@@ -236,6 +236,25 @@ TEST(low_voltage) {
     expect_fault("range 2");
 }
 
+/* 08-16: RM0440 5.7.6 / RM0444 3.7.5 — OPTLOCK (bit 30) is set-only (`rs`), so writing 0 is a no-op.
+ * Mirrors embassy-stm32 src/flash/v4.rs (writes PER|PNB and PG with bit 30 = 0). */
+TEST(optlock_is_set_only) {
+    open();
+    set(FLASH_CR, PER | 10 << 3);
+    CHECK(get(FLASH_CR) == (OPTLOCK | PER | 10 << 3));
+    started_at = bench_now(b);
+    set(FLASH_CR, PER | 10 << 3 | STRT);
+    CHECK(lasts() > 0);
+    CHECK(get(PAGE(10)) == ~0u);
+    set(FLASH_CR, PG);
+    CHECK(get(FLASH_CR) == (OPTLOCK | PG));
+    program(PAGE(10), 0xdeadbeef, 0xcafebabe);
+    CHECK(lasts() > 0);
+    CHECK(get(PAGE(10)) == 0xdeadbeef && get(PAGE(10) + 4) == 0xcafebabe);
+    set(FLASH_CR, BIT(31));
+    CHECK(get(FLASH_CR) == LOCKS);
+}
+
 int main(void) {
     RUN(keys);
     RUN(a_double_word);
@@ -246,5 +265,6 @@ int main(void) {
     RUN(busy);
     RUN(broken_off);
     RUN(low_voltage);
+    RUN(optlock_is_set_only);
     return verdict();
 }
