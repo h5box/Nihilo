@@ -24,8 +24,9 @@ const PICTURE_PIXELS: f64 = 1200.0;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fab {
-    /// Only lay out the board, check it and show it: a minute or two, and nothing is written for the factory.
-    /// What a test of finished boards would find is said if it takes no longer than a minute
+    /// Only lay out the board, check it and show it; nothing is written for the factory. Pictures, size and price come first.
+    /// How much a test of finished boards would find comes after them and can take minutes; where that is long work,
+    /// it is left to `nihilo fab`
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
