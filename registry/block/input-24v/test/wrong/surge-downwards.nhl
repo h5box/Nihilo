@@ -1,0 +1,47 @@
+// S003
+// A surge of negative sign while the output holds 24 V: the chip's own ground follows the input to -53 V, and FLT bears 62 V above it.
+use passive
+use block/input-24v
+use capacitor/rvt
+use connector/screw-terminal
+use bench/cable
+use world/bench-load
+
+device SurgeDownwards {
+    net VIN 24V amps 1.8A
+    net VOUT amps 1.8A
+    net GND ground
+    net AMPS
+    net GOOD
+    plug: Screw2
+    plug.P1 -- VIN
+    plug.P2 -- GND
+    input: Input24
+    input.vin -- VIN
+    input.gnd -- GND
+    input.vout -- VOUT
+    input.amps -- AMPS
+    input.good -- GOOD
+    GOOD -- r_good: Res(100k) -- VOUT
+    // What stands behind it in a device.
+    VOUT -- bulk: Electrolytic(100uF, volts: 50V) -- GND
+    harness {
+        supply: LiveCable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { size 60mm x 50mm; place plug edge bottom; }
+}
+
+scenario surge for 200ms {
+    set supply.volts 24V
+    at 120ms set supply.plugged 0
+    at 120ms set supply.surge -500V
+    at 120ms set supply.striking 1
+    at 120.001ms set supply.surge 0V over 100us
+    at 120.12ms set supply.striking 0
+    at 120.12ms set supply.plugged 1
+}
