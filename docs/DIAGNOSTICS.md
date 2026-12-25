@@ -888,6 +888,10 @@ the wire is missing, or the program uses another pin than the device.
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
 command sent too early, a timing that was not kept. The real part may work, now and then.
 
+Where a controller did wrong itself, the function and the line stand behind the address: ``illegal
+instruction 0xffffffff at 0x044e (in `go_wrong`, fw/main.c:5)``. That is where the instruction stands, not who called the
+function. Nothing stands there for a finished image, which has no sources.
+
 ### S003 - Beyond a rating
 
 During a run a pin or a part was driven beyond the absolute maximum of its datasheet:

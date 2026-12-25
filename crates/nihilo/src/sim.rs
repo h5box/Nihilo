@@ -12,7 +12,7 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -563,6 +563,9 @@ pub fn together(
         films.push(with_boards(m, &stand, stand.film(&p.motion)));
     }
 
+    for (id, unit) in m.units.iter().enumerate() {
+        name_places(&c.devices[unit.design].project, &m.device(id), &format!("{}/", unit.name), &mut runs);
+    }
     let mut found = findings(&d, &runs);
     for x in found.0.iter_mut().filter(|x| x.code == "S001") {
         let sc = scenarios.iter().find(|sc| x.data["scenario"] == sc.name.as_str());

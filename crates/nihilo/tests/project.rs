@@ -539,6 +539,25 @@ fn a_package_uses_the_files_of_another() {
     assert_eq!(header.matches("of package switch/ts1187a").count(), 1, "{header}");
 }
 
+/// Who reads that something went wrong at an address wants to know which line that is. The second time the run is
+/// taken from the cache, though the line stands elsewhere by then.
+#[test]
+fn a_program_that_goes_wrong_is_told_by_its_line() {
+    let dir = Dir::new("lines");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let program = |above: &str| {
+        let c = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\n{above}__attribute__((noinline)) static void go_wrong(void) {{\n    hal_pin_mode(BOARD_STATUS, \
+             HAL_OUT);\n    __asm__ volatile(\".word 0xffffffff\");\n}}\nint main(void) {{\n    go_wrong();\n    for (;;) {{\n    }}\n}}\n"
+        );
+        std::fs::write(dir.0.join("fw/main.c"), c).unwrap();
+        nihilo(&dir.0, &["sim"]).to_string()
+    };
+    let (first, second) = (program(""), program("// Something new\n\n"));
+    assert!(first.contains("illegal instruction 0xffffffff at 0x") && first.contains(" (in `go_wrong`, fw/main.c:5)"), "{first}");
+    assert!(second.contains(" (in `go_wrong`, fw/main.c:7)") && second.contains("\"kept\":[\""), "{second}");
+}
+
 /// Pins may be called anything, and what `add` writes has to be read again.
 #[test]
 fn add_writes_odd_names_of_pins() {

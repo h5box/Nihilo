@@ -29,6 +29,8 @@ pub struct Segment {
 pub struct Section {
     pub name: String,
     pub address: u32,
+    /// Where it lies in the file.
+    pub offset: u32,
     pub size: u32,
     /// Takes up memory while the program runs.
     pub allocated: bool,
@@ -173,6 +175,7 @@ impl Elf {
             sections.push(Section {
                 name: names.text(s.word(0))?,
                 address: s.word(12),
+                offset: s.word(16),
                 size: s.word(20),
                 allocated: flags & FLAG_ALLOCATED != 0,
                 executable: flags & FLAG_EXECUTABLE != 0,

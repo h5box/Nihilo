@@ -2,10 +2,12 @@
 
 mod explain;
 mod header;
+mod lines;
 mod packages;
 mod place;
 mod sources;
 
+pub use lines::{Places, name_places};
 pub use packages::headers;
 
 use crate::aot;
@@ -74,6 +76,11 @@ pub fn build_firmware(p: &Project, d: &Design) -> Result<Vec<Firmware>, Diags> {
 }
 
 fn build_one(p: &Project, d: &Design, spec: &FirmwareSpec) -> Result<Firmware, Diags> {
+    build_with_lines(p, d, spec, None)
+}
+
+/// With `lines`, clang also says from which line of the sources each instruction is; what that is goes there.
+fn build_with_lines(p: &Project, d: &Design, spec: &FirmwareSpec, lines: Option<&mut Vec<PathBuf>>) -> Result<Firmware, Diags> {
     let chip = d.def(spec.chip);
     let Some(BehaviorKind::Mcu(mcu)) = chip.behavior.as_ref().map(|b| &b.kind) else {
         let why = format!("package `{}` does not say how firmware for {} is made", chip.package, chip.name);
@@ -91,7 +98,7 @@ fn build_one(p: &Project, d: &Design, spec: &FirmwareSpec) -> Result<Firmware, D
         }
         let macros = sources::macros(&spec.defines);
         let (packages, sources, macros) = all(packages, sources, macros)?;
-        Job { p, mcu, cc: cc?, header: Header::of(d, spec.chip), packages, sources, macros }.run()?
+        Job { p, mcu, cc: cc?, header: Header::of(d, spec.chip), packages, sources, macros }.run(lines)?
     };
     made.chip = spec.chip;
     Ok(made)
@@ -143,7 +150,7 @@ struct Job<'a> {
 }
 
 impl Job<'_> {
-    fn run(&self) -> Result<Firmware, Diags> {
+    fn run(&self, lines: Option<&mut Vec<PathBuf>>) -> Result<Firmware, Diags> {
         let own = self.cc.directory(&self.sources.files)?;
         let texts: Vec<&str> = self.sources.texts().chain(self.macros.iter().map(String::as_str)).collect();
         let others = self.packages.place(&self.cc, &texts)?;
@@ -154,7 +161,10 @@ impl Job<'_> {
         let origins = [own, others.dir];
         let flags = self.flags(&origins, false)?;
 
-        let built = self.compile(&units, &flags)?;
+        let built = match &lines {
+            Some(_) => self.with_lines(&units, &flags)?,
+            None => self.compile(&units, &flags)?,
+        };
         let objects: Vec<PathBuf> = built.iter().map(|b| b.path.clone()).collect();
         let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
         let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, &others.routines, some(true)), "elf");
@@ -163,6 +173,10 @@ impl Job<'_> {
         if f.image.is_empty() {
             let script = &self.packages.script_file;
             return Err(Diag::error("S010", format!("the linker script `{script}` keeps nothing of the firmware")).into());
+        }
+        if let Some(lines) = lines {
+            lines.extend(origins);
+            return Ok(f);
         }
         f.warnings = self.warnings(&units, &built, &flags, &origins)?;
         f.warnings.extend(elf.warnings);
@@ -204,6 +218,8 @@ impl Job<'_> {
             flags.push(format!("-L{}", dir.display()));
         }
         flags.push(format!("-T{}", script.display()));
+        // Lines of functions that nobody needs must not look like those at address 0.
+        flags.extend(["-Xlinker", "-z", "-Xlinker", "dead-reloc-in-nonalloc=.debug_line=0xffffffff"].map(String::from));
         flags.push("-Wl,--start-lib".into());
         flags.extend(spare.map(|o| o.display().to_string()));
         flags.push("-Wl,--end-lib".into());
@@ -214,6 +230,14 @@ impl Job<'_> {
         self.nothing_hidden(units, flags)?;
         let units: Vec<(PathBuf, Vec<String>)> = units.iter().map(|u| (u.file.clone(), flags.to_vec())).collect();
         self.cc.objects(&units, Key::Text).map_err(|e| explain::compiling(e, self))
+    }
+
+    /// The same objects with their lines. These are of just these sources: [`Key::Text`] would take those of
+    /// a text whose lines stood elsewhere.
+    fn with_lines(&self, units: &[Unit], flags: &[String]) -> Result<Vec<Built>, Diags> {
+        let flags = [flags, &["-gline-tables-only".to_string(), "-gdwarf-4".to_string()]].concat();
+        let units: Vec<(PathBuf, Vec<String>)> = units.iter().map(|u| (u.file.clone(), flags.clone())).collect();
+        self.cc.objects(&units, Key::Path)
     }
 
     /// Files from outside would be in the image without anybody noticing them, nor when

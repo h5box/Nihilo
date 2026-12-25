@@ -10,7 +10,7 @@ use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, windows};
+use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, cc, name_places, windows};
 use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
@@ -170,7 +170,10 @@ pub fn played(
             Err(e) => found.push(Diag { message: format!("scenario `{}`: {}", scenarios[i].name, e.message), ..e }),
         }
     }
-    Played { runs: all.into_iter().flatten().collect(), kept }
+    let mut runs: Vec<SimReport> = all.into_iter().flatten().collect();
+    // Not kept with them: the same program may come from sources whose lines stand elsewhere.
+    name_places(&s.project, &s.design, "", &mut runs);
+    Played { runs, kept }
 }
 
 /// By how much of its nominal voltage a supply may differ between pulses and their mean without a warning.

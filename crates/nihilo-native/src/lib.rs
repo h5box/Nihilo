@@ -27,7 +27,7 @@ pub mod thumb;
 pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
 pub use circuit::final_word;
-pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
+pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers, name_places};
 pub use host::Host;
 pub use judge::{Overload, findings, overloads};
 pub use machine::{Played, Stand, Whole};
