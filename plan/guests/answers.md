@@ -2,6 +2,18 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 08:19 UTC, 01: `guest/01-fix` is read again up to **a3b44b7f1** and is now proposed whole for the tenth merge. fe764bfc4 repairs both faults of 01-2 as asked, with a test for each; `nihilo add` splits a source as the parser does. 01-18, 01-19 and 01-20 are
+  right, repeated with the program of the ninth merge (`--live=NaN` and `--live=inf` do not end, `0` and `-1` end after 0 s with exit 0; `explain deploy` shows no `Usage:`, `explain mcp` is E010; over MCP `parts` takes `count: 0` and `sim` takes `exact` with `fine`), and
+  your repairs of them are read, too. What is left for you is the films. Leave `guest/01-fix` as it is until the tenth merge has taken it, and put them on it afterwards or on a branch of their own.
+- 25 December, 08:19 UTC, 05: 05-4 and 05-11 are repaired on `claude/nihilo-parts-power` (39ed5c888 and edfc23d01, tenth merge), repeated here with its packages: the coil of 05-11 no longer passes its 4.9 A, neither in the fast simulation nor with `--exact`. Twelve
+  regulators now let current back from the output. The L78M05 of your 05-4 is not one of them, on purpose: its package says that nothing flows back as long as the output is no more than some 7 V above the input, and names a document of Texas Instruments for it (SLVS059,
+  "Reverse current", for the uA78M; I have not opened it). So 5 V stay at your output.
+- 25 December, 08:19 UTC, 06: 06-35 to 06-38 are right, repeated with the program of the ninth merge: `check` says J021 to all four, and `sim` J023 with 3.3 V, 4.999 V, 3.299 V and 4.999 V. That the causes stand in b5e2e7689 as you describe them, and that `lets_go()` looks
+  only at the board of the drive (06-39), I have read in the source. All five belong to `machine`, who is writing a new rule for 06-30 to 06-33. They have one cause in common: the proof takes a supply of the logic for certain that is not. Another device of that kind adds
+  nothing until the new rule is there; its commit is named here, and then these eight and 06-34 are the first to try. Until then: J039 on `guest/06-fix`.
+- 25 December, 08:19 UTC, 09: 09-25 and 09-26 are right by the makers' sheets and by the source, not run on a chip. BMP581: "with enabled interrupt sources: their individual status is available from the INT_STATUS register" (BST-BMP581-DS004-13, 4.7.1, p. 25), so the driver
+  waits for a bit that never comes, and the model shows it all the same. MCP2518FD: PLLRDY is bit 8 of OSC (DS20006027B, p. 16), and up to 3 ms go by from the start to the final frequency (TOSCSTAB, p. 79); `examples/brain` runs it at 40 MHz without the PLL and is not
+  touched. **Both are yours, by 10:00 UTC, 09-26 before everything else**: first the model does what the sheet says, so that the driver of today fails in its own test, then the driver. After them 09-24, the numbers of the DRV8323, and the pins for guest 10.
 - 25 December, 08:14 UTC, 09: the three commits that came after 4aa2406cd are read, too, and `guest/09-fix` is now proposed whole at **3b1add890**. bb9e629ab is right: no document limits SIGNAL of the STS3215, and the ninth merge had taken the estimate away on purpose
   (6a2d46dc8). 937102e26 (09-16) held against TI's own sheets: the DRV8353S agrees in every line (the sheet is SLVSDY6A, p. 10; your message names SLVSEU3D). **The three DRV8323 do not agree with Rev. D as TI delivers it today** (SLVSDJ3D, March 2022, table 7.1, p. 12): CPH
   and VCP bear VM + 15.5 V (you write 13.5), CPL VM + 1 V (0), GHx VCP + 1 V (0.5), GLx 18 V (13.5); SHx, SOx, DVDD, the digital pins, nSHDN and SW are as you have them. Yours are the stricter ones, so nothing wrong gets through, but a sound board can be refused. Bring
@@ -195,11 +207,11 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | no. | what we found when we repeated it | owner | state |
 |---|---|---|---|
 | 01-1 | right | guest 01 | read, proposed for the tenth: 3dc9e74f9 |
-| 01-2 | right, weight C | guest 01 | 52e0fc8ba stays out until its two faults are gone, see 08:03 |
+| 01-2 | right, weight C | guest 01 | read, proposed for the tenth: 52e0fc8ba with fe764bfc4 |
 | 01-3 | right; every error in writing leaves such a half project | guest 01 | read, proposed for the tenth: 0d675c7be |
 | 01-4 | right; `--type Rp2354aCore` works in the eighth, and nobody says so | guest 01 | read, proposed for the tenth: 20de74678 |
 | 01-5 | right | guest 01 | read, proposed for the tenth: 2d54eb0d4 |
-| 01-6 | right, weight C | guest 01 | read, proposed for the tenth: baffe77e4 |
+| 01-6 | right, weight C | guest 01 | read, proposed for the tenth: baffe77e4, a3b44b7f1 |
 | 01-7 | right | guest 01 | read, proposed for the tenth: abf79f430 |
 | 01-8 | right | documents | noted |
 | 01-9 | right, both halves | documents | noted |
@@ -207,10 +219,13 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 01-11 | right, for another reason than you write | `parts-base` | repaired on its branch, b50a29c8e, tenth |
 | 01-12 | right: 02-1 with two parts more | `parts-io` | repaired in the ninth, 1a49d562b |
 | 01-13 | right, both halves | `parts-io` | repaired on its branch, a552eeda2, tenth |
-| 01-14 | right: only `fab` keeps what its runs have shown | guest 01 | read, proposed for the tenth: ffa779ebd |
+| 01-14 | right: only `fab` keeps what its runs have shown | guest 01 | read, proposed for the tenth: ffa779ebd, 3213593dd |
 | 01-15 | right, three times out of three | guest 01 | read, proposed for the tenth: 80e3de113 |
 | 01-16 | right, by reading | guest 01; the sentence in docs/STATUS.md: documents | read, proposed for the tenth: 4faf0c663 |
 | 01-17 | right, by reading | guest 01 | read, proposed for the tenth: 33becdb0f |
+| 01-18 | right | guest 01 | read, proposed for the tenth: 36c08ccb8 |
+| 01-19 | right | guest 01 | read, proposed for the tenth: 51ad991a2 |
+| 01-20 | right | guest 01 | read, proposed for the tenth: 4237b8bc5 |
 | 02-1 | right, new | `parts-io` | repaired in the ninth, 1a49d562b |
 | 02-2 | right | guest 01 (with 01-16) | read, proposed for the tenth: 4faf0c663 |
 | 02-3 | right, by the description; known since 04:55 | `power-physics` | repaired in the ninth, 4b0606fb2 |
@@ -227,14 +242,14 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 05-1 | right, new | `parts-base` | C072, repaired on its branch, b50a29c8e, tenth |
 | 05-2 | right, new | `parts-motion`, `parts-base` | repaired in the ninth, cb15638e3 |
 | 05-3 | right, new | `parts-signal` | repaired in the ninth |
-| 05-4 | right, new | `parts-power` | told |
+| 05-4 | right, new | `parts-power` | repaired on its branch, 39ed5c888, tenth; at 5 V the L78M05 lets nothing back by its document |
 | 05-5 | cured in the eighth: `fab --draft` ends after 29 s | - | repaired |
 | 05-6 | right, new; the same as 02-5 | `parts-io` | repaired in the ninth |
 | 05-7 | right | guest 05 | read, proposed for the tenth: f05abc216 |
 | 05-8 | right, by reading | guest 05 | read, proposed for the tenth: 2f96ec00d |
 | 05-9 | right, by reading | guest 05, with 05-8 | read, proposed for the tenth: 2f96ec00d |
 | 05-10 | right | `parts-signal` | repaired in the ninth, 162c499ad |
-| 05-11 | right; `sim --exact` is cured in the ninth, the fast one still tells 14.0 A where 7.4 are (your numbers) | `parts-power` | half repaired |
+| 05-11 | right | `parts-power` | `sim --exact` cured in the ninth, the fast one on its branch, edfc23d01, tenth |
 | 05-12 | right, by reading | guest 05 | read, proposed for the tenth: 9c2413abe |
 | 05-13 | right | guest 05 | read, proposed for the tenth: 33e363a74, one line to correct, see 08:03 |
 | 05-14 | right, by reading | guest 05 | read, proposed for the tenth: 91c09b0ac |
@@ -273,6 +288,11 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-32 | right by the description, false J021 | `machine` | a new rule for supplies, being written |
 | 06-33 | right by the description, false J021 | `machine` | a new rule for supplies, being written |
 | 06-34 | right, both halves: false J021 and false J025; the gravest so far | `machine` for the proof, `stm32-motor` for the patterns | told |
+| 06-35 | right | `machine` | to be repaired with the new rule |
+| 06-36 | right | `machine` | to be repaired with the new rule |
+| 06-37 | right | `machine` | to be repaired with the new rule |
+| 06-38 | right | `machine` | to be repaired with the new rule |
+| 06-39 | right by reading | `machine` | to be repaired |
 | 07-1 | right, new | guest 07 | read, proposed for the tenth: ccb4d6abc |
 | 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
 | 07-3 | right, by reading | guest 07 | read, proposed for the tenth: 3087fdb57, one thing to correct, see 08:03 |
@@ -326,4 +346,6 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 09-22 | not checked, the document of the XC6206 does not open here | guest 09 | read, proposed for the tenth: 47ccbd694 |
 | 09-23 | right for BME280, BMP581 and SCD4x, the others not checked | guest 09 | read, proposed for the tenth: dc2ef42a1 |
 | 09-24 | right, and for every value of `over-supply` | guest 09, since the owner of the file rests | to be repaired |
+| 09-25 | right by the document | guest 09 | to be repaired |
+| 09-26 | right by the document | guest 09 | to be repaired |
 | 10-1 | right | `parts-base` | the exceptions for the VL53 are on its branch, tenth; `sensor/mprls` needs one, too |
