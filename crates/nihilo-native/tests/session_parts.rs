@@ -641,3 +641,67 @@ scenario pressed for 300ms {
     );
     assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
 }
+
+/// The supply of a sensor is switched off, and its bus is still pulled up beside the switch: it goes on with less than a volt
+/// missing, on some microamperes that no limit of a pin forbids.
+#[test]
+fn a_sensor_that_lives_on_its_pull_ups() {
+    let source = r#"use passive, sensor/sht30, world/bench-supply
+part Contact {
+    class harness
+    brief "Switches a supply"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "1 while it is closed"
+    model { switch s A B ron 10mohm roff 1Gohm closed closed }
+}
+device Rests {
+    net V3 3.3V
+    net VS 3.3V
+    net GND ground
+    env: Sht30
+    env.VDD -- VS
+    env.VSS -- GND
+    env.EP -- GND
+    env.ADDR -- GND
+    env.nRESET -- VS
+    VS -- c: Cap(100nF) -- GND
+    env.SDA -- r1: Res(10k) -- @UP
+    env.SCL -- r2: Res(10k) -- @UP
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        q: Contact
+        q.A -- V3
+        q.B -- VS
+    }
+}
+scenario sleeps for 2s {
+    at 0ms set s.volts 3.3V
+    at 100ms set q.closed 0
+}
+"#;
+    let found = |source: &str| {
+        let p = fake::project(source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        println!("{:?} {:?}", r.nodes[0].nets[d.net_by_name("VS").unwrap()], r.nodes[0].pins);
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S016").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let kept = found(&source.replace("@UP", "V3"));
+    println!("{kept:?}");
+    assert!(kept.len() == 1 && kept[0].starts_with("`env` still has ") && kept[0].contains("env.SDA"), "{kept:?}");
+    // At a supply that is lower than its signals, but there, nothing is wrong. The controller takes more than they give.
+    let lower = source.replace("set q.closed 0", "set s.volts 3V").replace("@UP", "HIGH").replace("net GND", "net HIGH\n    net GND");
+    let lower = lower.replace("q: Contact", "h: BenchSupply\n        h.P -- HIGH\n        h.N -- GND\n        q: Contact");
+    let lower = lower.replace("env: Sht30", "mcu: Ch32v003\n    mcu.VDD -- VS\n    mcu.VSS -- GND\n    env: Sht30");
+    let lower = lower
+        .replace("use passive", "use mcu/ch32v003, passive")
+        .replace("at 0ms set", "at 0ms { set h.volts 3.3V; set s.volts 0V }\n    at 20ms set");
+    assert_eq!(found(&lower), [""; 0]);
+    // With the pull-ups behind the switch it is dark.
+    assert_eq!(found(&source.replace("@UP", "VS")), [""; 0]);
+}

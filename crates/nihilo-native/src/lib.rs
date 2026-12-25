@@ -29,7 +29,7 @@ pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers};
 pub use host::Host;
-pub use judge::{Overload, findings, overloads};
+pub use judge::{Overload, findings, from_the_start, overloads};
 pub use machine::{Played, Stand, Whole};
 pub use mad::{Does, Mad, MadChip};
 pub use run::{At, Seconds, run_scenario, run_while};

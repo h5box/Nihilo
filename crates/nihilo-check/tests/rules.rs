@@ -85,11 +85,13 @@ fn examples_are_sound() {
     let mut example = |mark: &str| blocks.find(|(_, b)| b.contains(mark)).unwrap().1.to_string();
     let device = example("device Sentinel {");
     let rest = ["board {", "enclosure {", "harness {"].map(&mut example).join("\n");
+    // One of the limits is about it.
+    let scenario = example("scenario too-hot ");
     let mut project = Project::detached();
     // The guide shows no firmware.
     project.manifest.device.firmware = vec!["fw/main.c".into()];
     project.overlay.insert("fw/main.c".into(), String::new());
-    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}", device.trim_end().strip_suffix('}').unwrap()));
+    project.overlay.insert("hw/main.nhl".into(), format!("{}{rest}\n}}\n{scenario}", device.trim_end().strip_suffix('}').unwrap()));
     sound(&project);
 }
 

@@ -5,7 +5,7 @@ use crate::live::{self, Lived, live};
 use crate::stages::{Played, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
-use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
+use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep};
 use nihilo_ir::*;
 use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
@@ -14,7 +14,7 @@ use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
 use nihilo_native::judge::lasting;
 use nihilo_native::who::{Share, Way, Who, who};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, from_the_start};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -627,6 +627,8 @@ pub fn together(
             ..p.report
         };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
+        let by = |c: &&CheckResult| sc.expects.iter().any(|e| e.text == c.text && matches!(e.check, MachineExpectation::MotionBy { .. }));
+        diags.0.extend(r.checks.iter().filter(by).filter_map(|c| from_the_start(&r, c)));
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));

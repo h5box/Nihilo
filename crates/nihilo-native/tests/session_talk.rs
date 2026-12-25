@@ -1,6 +1,8 @@
 //! CH32V003 that talk over transceivers. Their characters pass as messages in `fast` and as edges in
 //! `exact`, and what is heard is the same.
 
+mod fake;
+
 use nihilo_ir::{Fidelity, SimReport};
 use nihilo_lang::{FirmwareSection, Project, compile};
 use nihilo_native::{RunOptions, Session, SessionOptions, build, findings, run_scenario};
@@ -72,15 +74,16 @@ int main(void) {
 }
 "#;
 
-fn played(name: &str, fidelity: Fidelity) -> SimReport {
+/// With what the first one runs.
+fn played(name: &str, fidelity: Fidelity, first: &str) -> (nihilo_ir::Design, SimReport) {
     let mut p = Project::detached();
     p.root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     p.manifest.device.name = "pair".into();
     p.manifest.device.firmware.clear();
     std::fs::create_dir_all(p.root.join("fw")).unwrap();
-    for (chip, text) in [("one", ASKS), ("two", ANSWERS)] {
+    for (chip, text) in [("one", first), ("two", &[LINE, ANSWERS].concat())] {
         let file = format!("fw/{chip}.c");
-        std::fs::write(p.root.join(&file), format!("#define BAUD 115200\n{LINE}{text}")).unwrap();
+        std::fs::write(p.root.join(&file), format!("#define BAUD 115200\n{text}")).unwrap();
         p.manifest.firmware.insert(chip.into(), FirmwareSection { sources: vec![file], ..Default::default() });
     }
     let nodes = ["one", "two"].map(node);
@@ -116,12 +119,27 @@ scenario talk for 60ms {{
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&Default::default())));
     let image = build(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
     let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
-    run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap()
+    let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    (d, r)
+}
+
+/// Whoever has talked and does not let go of the pair again keeps everybody else from it, and hears no answer.
+#[test]
+fn a_pair_that_is_never_let_go() {
+    let once = "int main(void) {\nbegin();\nsay(\"a012\\n\", 5);\nfor (;;)\nhal_idle();\n}\n";
+    let told = |name: &str, line: &str| {
+        let (d, r) = played(name, Fidelity::Fast, &[line, once].concat());
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S032").map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(told("talk-lets-go", LINE), [""; 0]);
+    let found = told("talk-holds", &LINE.replace("hal_pin_write(BOARD_TALK, false);", ""));
+    assert!(found.len() == 1 && found[0].starts_with("`onebus` drives its pair to the end of `talk`"), "{found:?}");
 }
 
 #[test]
 fn two_ch32v003_on_a_pair() {
-    let [fast, exact] = [("talk-fast", Fidelity::Fast), ("talk-exact", Fidelity::Exact)].map(|(name, f)| played(name, f));
+    let first = [LINE, ASKS].concat();
+    let [fast, exact] = [("talk-fast", Fidelity::Fast), ("talk-exact", Fidelity::Exact)].map(|(name, f)| played(name, f, &first).1);
     for r in [&fast, &exact] {
         let n = &r.nodes[0];
         println!("{:?} {:?} {:?}\n{:?} {} s", n.consoles, n.lines, n.log, n.nowhere, r.host_seconds);
@@ -248,7 +266,9 @@ scenario asked for @Ems {
     let mut s = Session::start(&image, &d, &options).unwrap();
     let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
     let log: Vec<String> = r.nodes[0].log.iter().filter(|l| l.part == "mcu").map(|l| l.text.clone()).collect();
-    let help = findings(&d, &[r]).0.into_iter().find(|f| f.code == "S001").and_then(|f| f.help);
+    let found = findings(&d, &[r]).0;
+    assert_eq!(found.iter().any(|f| f.code == "S031"), log.iter().any(|l| l.contains(" listens with ")), "{found:#?}");
+    let help = found.into_iter().find(|f| f.code == "S001").and_then(|f| f.help);
     println!("{name}: {log:#?} {help:?}");
     (log, help)
 }
@@ -278,6 +298,56 @@ fn why_nobody_answers() {
     // Slower than it listens
     let (log, _) = told("deaf-fast", 230400, "3.2V");
     assert!(log.len() == 1 && tells_rates(&log[0], 230400.0, 115200.0), "{log:#?}");
+    // A whole character is shorter than half a bit, or ends before the first edge comes.
+    for baud in [9600, 1_500_000] {
+        let (log, _) = told(&format!("deaf-far-{baud}"), baud, "3.2V");
+        assert!(log.len() == 1 && tells_rates(&log[0], f64::from(baud), 115200.0), "{log:#?}");
+    }
+}
+
+/// A terminal whose bits are twelve times as long as those that come never sees a start bit. It has an excuse, its owner has none.
+#[test]
+fn a_terminal_that_hears_nothing_at_all() {
+    let g431 = "mcu.VBAT -- V3V3\nmcu.VDD_24 -- V3V3\nmcu.VDD_36 -- V3V3\nmcu.VDD_48 -- V3V3\nmcu.VDDA -- V3V3
+mcu.VREF -- V3V3\nmcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.VSSA -- GND";
+    // One hears levels, the other one sends messages.
+    for (chip, wires) in [("mcu/ch32v003, Ch32v003", "mcu.VDD -- V3V3\nmcu.VSS -- GND"), ("mcu/stm32, Stm32g431cb", g431)] {
+        let (package, chip) = chip.split_once(", ").unwrap();
+        let said = hears_nothing(&TALKS.replace("@M", package).replace("@C", chip).replace("@W", wires));
+        assert!(said.len() == 1, "{chip}: {said:#?}");
+        assert!(["115200 baud", "9600"].iter().all(|rate| said[0].contains(rate)), "{chip}: {said:#?}");
+    }
+}
+
+const TALKS: &str = "use @M, passive, world/bench-supply, world/terminal
+device Talks {
+    net V3V3 3.3V
+    net GND ground
+    mcu: @C
+    @W
+    V3V3 -- c: Cap(100nF) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        pc: Terminal(9600baud)
+        pc.GND -- GND
+        pc.uart -- mcu.uart(link)
+    }
+}
+scenario talks for 50ms { at 0ms set bench.volts 3.3V }
+";
+
+fn hears_nothing(source: &str) -> Vec<String> {
+    let mut p = fake::project(source);
+    p.manifest.device.firmware = vec!["main.c".into()];
+    let main = "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {\nhal_init();\nhal_uart_init(BOARD_LINK, 115200);\n\
+                hal_uart_puts(BOARD_LINK, \"ready\\n\");\nfor (;;)\nhal_idle();\n}\n";
+    p.overlay.insert("main.c".into(), main.into());
+    let d = fake::compile(&p);
+    let image = build(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+    let r = run_scenario(&mut fake::start(&image, &d, &d.scenarios[0]), &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    r.nodes[0].log.iter().filter(|l| l.part == "pc").map(|l| l.text.clone()).collect()
 }
 
 #[test]
@@ -304,5 +374,10 @@ mcu.VREF -- V3V3\nmcu.VSS_23 -- GND\nmcu.VSS_35 -- GND\nmcu.VSS_47 -- GND\nmcu.V
             assert!(help.contains(text), "{chip}: {help}");
         }
         assert!(tells_rates(log.iter().find(|l| l.contains(" listens with ")).unwrap(), 57600.0, 115200.0), "{chip}: {log:#?}");
+        for baud in [9600, 1_500_000] {
+            let (log, _) = deaf(&format!("{chip}-far-{baud}"), chip, wires, baud, fits);
+            let said: Vec<_> = log.iter().filter(|l| l.contains(" listens with ")).collect();
+            assert!(said.len() == 1 && tells_rates(said[0], f64::from(baud), 115200.0), "{chip}, {baud}: {log:#?}");
+        }
     }
 }

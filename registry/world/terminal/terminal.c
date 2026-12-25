@@ -6,6 +6,7 @@
 #include "nh_model.h"
 
 #include <math.h>
+#include <stdio.h>
 
 enum { START_BIT = 0, STOP_BIT = 9, QUEUE_SIZE = 4096 };
 
@@ -23,6 +24,7 @@ typedef struct adapter {
     uint32_t rx_edges;   /* how many those are */
     uint32_t rx_alike;   /* and how often they were as close together as that */
     nh_time rx_length;   /* of one bit, when that was seen often enough; else 0 */
+    bool rx_any;         /* something has come that looked like a character */
 
     /* Sender. */
     bool sending;
@@ -76,13 +78,24 @@ static bool other_speed(nh_part *p, const adapter *t) {
     double baud = (double)NH_S / (double)t->rx_length, own = nh_param(p, PARAM_BAUD), usual = usual_rate(baud);
     if (fabs(baud / own - 1) < 0.04)
         return false;
-    nh_note(p, "framing error %u: the device sends %.0f baud%s, this terminal listens at %.0f", (unsigned)t->rx_errors,
-            usual > 0 ? usual : baud, usual > 0 ? "" : ", which is no usual rate", own);
+    char what[40] = "no character";
+    if (t->rx_errors)
+        snprintf(what, sizeof what, "framing error %u", (unsigned)t->rx_errors);
+    nh_note(p, "%s: the device sends %.0f baud%s, this terminal listens at %.0f", what, usual > 0 ? usual : baud,
+            usual > 0 ? "" : ", which is no usual rate", own);
     return true;
+}
+
+/* When all that comes is over before the middle of a start bit there is not even an error. */
+static void too_short(nh_part *p, adapter *t) {
+    double bit = (double)NH_S / nh_param(p, PARAM_BAUD);
+    if (!t->rx_any && t->rx_length > 0 && (double)t->rx_length < bit / 2)
+        t->rx_any = other_speed(p, t);
 }
 
 static void framing_error(nh_part *p, adapter *t, uint8_t byte) {
     t->rx_errors++;
+    t->rx_any = true;
     if (!worth_a_note(t->rx_errors) || other_speed(p, t))
         return;
     if (byte == 0)
@@ -91,6 +104,11 @@ static void framing_error(nh_part *p, adapter *t, uint8_t byte) {
     else
         nh_note(p, "framing error %u: no stop bit after 0x%02x at %.0f baud", (unsigned)t->rx_errors, byte,
                 nh_param(p, PARAM_BAUD));
+}
+
+static void character_came(nh_part *p, adapter *t, uint8_t byte) {
+    t->rx_any = true;
+    nh_console(p, byte);
 }
 
 static void look_at_bit(nh_part *p, adapter *t) {
@@ -103,7 +121,7 @@ static void look_at_bit(nh_part *p, adapter *t) {
     } else {
         t->receiving = false;
         if (high)
-            nh_console(p, t->rx_byte);
+            character_came(p, t, t->rx_byte);
         else
             framing_error(p, t, t->rx_byte);
     }
@@ -171,7 +189,7 @@ static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     if (m->flags & NH_BAD)
         framing_error(p, state, m->data[0]);
     else
-        nh_console(p, m->data[0]);
+        character_came(p, state, m->data[0]);
 }
 
 static void set_plugged(nh_part *p, adapter *t, bool plugged) {
@@ -218,6 +236,8 @@ static void measure(nh_part *p, adapter *t) {
     }
     if (t->rx_alike >= 4)
         t->rx_length = t->rx_shortest;
+    if (t->plugged)
+        too_short(p, t);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {

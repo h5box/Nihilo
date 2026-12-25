@@ -1202,6 +1202,11 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!(v["result"]["runs"][0]["not_judged"], serde_json::json!(["expect temperature hub/term 0C..90C"]));
     change("hub/term 0C..90C", "tip/mcu 0C..90C");
     assert!(runs[1]["checks"][0]["text"] == "expect angle pivot 55deg..60deg by 2s" && runs[1]["checks"][0]["passed"] == true);
+    // It begins at 10 degrees: there it would be if it were nailed to the wall.
+    change("55deg..60deg by 2s", "5deg..15deg by 2s");
+    let v = nihilo(&dir.0, &["sim", "falls"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["S030"]), "{v:#}");
+    change("5deg..15deg by 2s", "55deg..60deg by 2s");
 
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");
