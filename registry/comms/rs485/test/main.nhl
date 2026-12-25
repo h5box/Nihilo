@@ -280,3 +280,15 @@ scenario held for 80ms {
     at 70ms send ng "talks"
     expect pg "talks" by 70.1ms
 }
+
+// The same in a cabinet of 60 C: the supply still hears nothing of the 24 V.
+scenario held-warm for 80ms {
+    ambient 60C
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V; set dea.volts 0V; set deb.volts 0V; set dec.volts 0V; set ded.volts 0V; set dee.volts 0V; set deg.volts 5V }
+    at 1ms { set wrong_a.volts 24V; set wrong_a.touching 1 }
+    at 21ms set wrong_a.touching 0
+    expect volts V5 4.9V..5.02V from 0.5ms
+    expect volts HARDA 4.1V..4.2V from 45ms to 69ms
+    at 70ms send ng "talks"
+    expect pg "talks" by 70.1ms
+}

@@ -51,7 +51,7 @@ struct bench {
     bench_train train[MAX_PINS];
     bool hangs[MAX_PINS], pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
-    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
+    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], leans[MAX_VALUES], amps[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
     double ambient;
     bool settling;
@@ -192,6 +192,7 @@ void bench_power(bench *b, bool on) {
         memset(b->sends, 0, sizeof b->sends);
         for (int i = 0; i < MAX_VALUES; i++)
             b->tuned[i] = NAN;
+        memset(b->leans, 0, sizeof b->leans);
         b->wake = NH_NEVER;
     }
     settle(b);
@@ -451,6 +452,9 @@ double bench_load(const bench *b, int pin) {
 double bench_tuned(const bench *b, int element_param) {
     return b->tuned[element_param];
 }
+double bench_leans(const bench *b, int element_param) {
+    return b->leans[element_param];
+}
 void *bench_state(bench *b) {
     return b->state;
 }
@@ -650,6 +654,9 @@ int nh_node(const nh_part *p) {
 }
 void nh_tune(nh_part *p, int param, double value) {
     p->b->tuned[param] = value;
+}
+void nh_lean(nh_part *p, int param, double by) {
+    p->b->leans[param] = by;
 }
 
 void nh_attach(nh_part *p, int port, nh_wire kind, const int pins[4]) {
