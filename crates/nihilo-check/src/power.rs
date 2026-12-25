@@ -486,7 +486,10 @@ fn clocked(f: &Facts, out: &mut Diags) {
                 ),
                 (Some((c, _)), _) if wanted == 0.0 => (
                     format!("{} does not know of the crystal {} between {ends} and runs from its own clock", f.path(id), f.path(c)),
-                    format!("say its frequency: `{name}: {}`", hertz.map_or("8MHz".into(), |h| format_si(h, Unit::Hertz).replace(' ', ""))),
+                    match hertz {
+                        Some(h) => format!("say its frequency: `{name}: {}`", show(h).replace(' ', "")),
+                        None => format!("say its frequency with `{name}`"),
+                    },
                 ),
                 (Some((c, _)), Some(there)) if (there / wanted - 1.0).abs() > 1e-6 => (
                     format!("{} is told of {}, and its crystal {} has {}", f.path(id), show(wanted), f.path(c), show(there)),

@@ -23,6 +23,7 @@
 #include "soc/timer.c"
 #ifdef CHIP_IS_G0
 #include "soc/adc_g0.c"
+#include "soc/debug_g0.c"
 #else
 #include "soc/adc.c"
 #include "soc/dac.c"

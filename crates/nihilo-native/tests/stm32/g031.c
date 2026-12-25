@@ -200,6 +200,37 @@ TEST(no_such_register) {
     expect_fault("TIM14");
 }
 
+/* RM0444 40.10: at the bus and not in the core, behind a clock, by words; only a loss of the supply resets them. */
+TEST(debugging) {
+    enum { DBG = 0x40015800, CR = DBG + 4, FZ1 = DBG + 8, FZ2 = DBG + 12 };
+    rig_start();
+    get(DBG);
+    expect_fault("DBG is used while its clock is off");
+    set_bits(RCC_APB1ENR, BIT(27));
+    CHECK(get(DBG) == 0x10036466); /* table 265, revision Y */
+    CHECK(!get(CR) && !get(FZ1) && !get(FZ2));
+    set(CR, ~0u);
+    set(FZ1, ~0u);
+    set(FZ2, ~0u);
+    CHECK(get(CR) == 6 && get(FZ1) == 0xc0601c33 && get(FZ2) == 0x00068800);
+    no_fault();
+    get8(CR);
+    expect_fault("by words");
+    get(DBG + 0x10);
+    expect_fault("no such register");
+    int resets = rig_resets();
+    set(0xe000ed0c, 0x05fa0004); /* a reset by the program */
+    run_for(NH_MS);
+    CHECK(rig_resets() == resets + 1);
+    set_bits(RCC_APB1ENR, BIT(27));
+    CHECK(get(CR) == 6 && get(FZ1) == 0xc0601c33);
+    rig_off();
+    run_for(NH_MS);
+    rig_on();
+    set_bits(RCC_APB1ENR, BIT(27));
+    CHECK(!get(CR) && !get(FZ1) && !get(FZ2));
+}
+
 /* --------------------------------------------------------------- converter */
 
 #define ADC_ 0x40012400u
@@ -508,6 +539,7 @@ int main(void) {
     RUN(edges_of_pins);
     RUN(timers);
     RUN(no_such_register);
+    RUN(debugging);
     RUN(voltages);
     RUN(inner_channels);
     RUN(sequences);
