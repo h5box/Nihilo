@@ -1,0 +1,1 @@
+// CR-only line endingsuse power/usb-c-3v3use world/usb-hostdevice Repro016 {    net VBUS 5V    net V3V3 3.3V    net GND ground    usb: UsbPower    usb.vbus -- VBUS    usb.v3v3 -- V3V3    usb.gnd -- GND    harness { host: UsbHost; host.cable -- usb.cable }}
