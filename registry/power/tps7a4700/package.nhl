@@ -14,14 +14,14 @@ part Tps7a4700 {
     pin 1 OUT_A power-out absolute -0.4V..36V
     pin 2 NC_A no-connect
     pin 3 SENSE analog absolute -0.4V..36V required
-    pin 4 P6V4_2 analog absolute -0.4V..36V
-    pin 5 P6V4_1 analog absolute -0.4V..36V
-    pin 6 P3V2 analog absolute -0.4V..36V
-    pin 8 P1V6 analog absolute -0.4V..36V
-    pin 9 P0V8 analog absolute -0.4V..36V
-    pin 10 P0V4 analog absolute -0.4V..36V
-    pin 11 P0V2 analog absolute -0.4V..36V
-    pin 12 P0V1 analog absolute -0.4V..36V
+    pin 4 P6V4_2 analog absolute -0.4V..36V optional
+    pin 5 P6V4_1 analog absolute -0.4V..36V optional
+    pin 6 P3V2 analog absolute -0.4V..36V optional
+    pin 8 P1V6 analog absolute -0.4V..36V optional
+    pin 9 P0V8 analog absolute -0.4V..36V optional
+    pin 10 P0V4 analog absolute -0.4V..36V optional
+    pin 11 P0V2 analog absolute -0.4V..36V optional
+    pin 12 P0V1 analog absolute -0.4V..36V optional
     pin 7 GND ground
     // The thresholds are the limits of the document; in between the enable switches where it likes.
     pin 13 EN input vih 2V vil 0.4V supply IN_A over-supply 0.4V absolute -0.4V..36V required
@@ -31,7 +31,7 @@ part Tps7a4700 {
     pin 17 NC_B no-connect
     pin 18 NC_C no-connect
     pin 19 NC_D no-connect
-    pin 20 OUT_B power-out absolute -0.4V..36V
+    pin 20 OUT_B power-out absolute -0.4V..36V required
     pin 21 EP ground
     need decoupling IN_A 1uF within 5mm
     need decoupling OUT_A 10uF within 5mm

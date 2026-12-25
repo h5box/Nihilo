@@ -16,10 +16,10 @@ use passive
 part Ip2326 {
     class other
     brief "IP2326, 1.5 A, QFN-24"
-    pin 1 DM analog absolute -0.3V..20V
-    pin 2 DP analog absolute -0.3V..20V
+    pin 1 DM analog absolute -0.3V..20V optional
+    pin 2 DP analog absolute -0.3V..20V optional
     // Open: 8.4 or 12.6 V. 120, 68 and 1 kohm to ground: 0.1, 0.2 and 0.3 V less.
-    pin 3 VSET analog
+    pin 3 VSET analog optional
     // 20 uA flow out. 51 kohm to ground without a thermistor.
     pin 4 NTC analog required
     // Low while it trickles.
@@ -27,13 +27,13 @@ part Ip2326 {
     // For an LED of 5 mA to ground: lit while it charges, dark when full, blinks when something is wrong.
     pin 6 LED output supply VIN drive 600ohm
     // Open, 120, 68 and 1 kohm: 24, 12 and 4 hours, no end.
-    pin 7 TIME_SET analog
+    pin 7 TIME_SET analog optional
     // Open, 120, 68 and 1 kohm: 4.65, 4.45, 4.35 and 4.25 V.
-    pin 8 VIN_UVSET analog
+    pin 8 VIN_UVSET analog optional
     // Open, 120, 68 and 1 kohm: 8.75, 8.4 and 8 V, or 11.25, 10.8 and 10.3 V, or no limit.
-    pin 9 VIN_OVSET analog
+    pin 9 VIN_OVSET analog optional
     // Open: two cells. 1 kohm to ground: three.
-    pin 10 CON_SEL analog
+    pin 10 CON_SEL analog optional
     // The current is 90 kV over the resistance to ground.
     pin 11 ISET analog required
     pin 12 EN input supply VIN vih 1.4V vil 1.2V required
@@ -46,8 +46,8 @@ part Ip2326 {
     pin 19 20 VSYS power-out absolute -0.3V..20V required
     pin 21 22 VOUT power-out absolute -0.3V..20V required
     // Between the two cells, behind at least 100 ohm.
-    pin 23 VBATM analog absolute -0.3V..20V
-    pin 24 VBAT_GND analog
+    pin 23 VBATM analog absolute -0.3V..20V optional
+    pin 24 VBAT_GND analog optional
     pin 25 GND ground
     need decoupling VIN 10uF within 3mm
     need decoupling BST to LX 100nF within 5mm

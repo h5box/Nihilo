@@ -12,13 +12,13 @@ use passive
 part Cc6920x5 {
     class sensor
     brief "CC6920BSO-5A, 5 A, 264 mV/A, SOIC-8"
-    pin 1 2 IP_P passive
-    pin 3 4 IP_N passive
+    pin 1 2 IP_P passive required
+    pin 3 4 IP_N passive required
     pin 5 GND ground
     // It gives 0.4 mA and takes 3 mA.
-    pin 6 VZCR analog supply VCC over-supply 0.3V
+    pin 6 VZCR analog supply VCC over-supply 0.3V optional
     // It bears 1.5 kohm and 1 nF.
-    pin 7 OUT analog supply VCC over-supply 0.3V
+    pin 7 OUT analog supply VCC over-supply 0.3V required
     pin 8 VCC power-in operating 3V..3.6V absolute ..7V
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm

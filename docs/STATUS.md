@@ -258,7 +258,7 @@ point. Closed chains and a base that moves cannot be said.
   up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel` and
   `wifi-lamp`, every promise is kept or broken alike; mean currents and powers above a milliampere and a milliwatt agree
   within 2 %, short peaks within 8 %.
-- A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
+- A converter leaves out pulses when little is asked for, whether its diode is on the board or its low side inside. Only `--exact` has the pauses: the
   average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
   pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no

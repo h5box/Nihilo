@@ -2,6 +2,8 @@
 #define CONVERTER_FB PIN_VOUT
 /* Before the first pulse both ends of the coil have the voltage of the output. */
 #define PIN_SW PIN_VOUT
+/* The resistor from the middle of the switches to GND. */
+#define CONVERTER_NODE_VOLTS(p) (nh_amps(p, ELEMENT_NODE_VOLTS) * 10e6)
 #define CONVERTER_EN PIN_VIN
 #include "model/converter/converter.h"
 

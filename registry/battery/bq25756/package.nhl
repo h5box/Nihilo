@@ -29,7 +29,7 @@ part Bq25756 {
     // 100 over this resistance in kohm are the mV between ACP and ACN at most. Above 3.7 V all is off.
     pin 10 ILIM_HIZ analog absolute -0.3V..6V required
     // The lower end of the divider of FB: open while there is no input.
-    pin 11 FBG analog absolute -0.3V..85V
+    pin 11 FBG analog absolute -0.3V..85V optional
     pin 12 FB analog absolute -0.3V..85V required
     // 5 mohm between the two, whatever the current.
     pin 13 SRN analog absolute -0.3V..85V required
