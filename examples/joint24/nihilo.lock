@@ -128,6 +128,10 @@ sha256 = "be71d0d246cb58a4bc6c2e98474f7f7f2b948a2430d1c5b71c054df5ec88fded"
 version = "1.0.0"
 sha256 = "035fb0721cbc75141a279a57d85e7d059097ca44a93deb3047a9421f0589799e"
 
+[packages."switch/sk12d07"]
+version = "1.0.0"
+sha256 = "5d67c55e1c7455eeb18e9d9fd78eb445a1feda401e2db856797a506fa8e85d63"
+
 [packages."transistor/mosfet"]
 version = "1.0.0"
 sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"

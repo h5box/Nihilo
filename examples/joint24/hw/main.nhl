@@ -27,7 +27,7 @@ use inductor/fxl0630
 use led/indicator
 use world/can-node
 use rig
-use switch/msk12c02
+use switch/sk12d07
 use connector/amass
 use connector/jst-gh
 use firmware/foc
@@ -355,7 +355,8 @@ device Joint24 {
     calm.L2 -- CANL
     calm.COM -- GND
     // The two joints at the ends of the bus have this at 1.
-    end: SlideSwitch
+    // Not the smallest: 24 V by mistake on the bus stand between its contacts and the frame.
+    end: SlideSwitchBig
     end.COM -- CANH
     end.ONE -- rend: Res(120) -- CANL
     end.FRAME -- GND
@@ -436,7 +437,7 @@ device Joint24 {
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
         place out at 72.5mm 38mm rot 90deg
-        place end at 38mm 2.25mm
+        place end at 38mm 3mm
         // On the side of the motor: the program gets in before the board is mounted, later ones too, over the wires.
         place probe bottom
 
