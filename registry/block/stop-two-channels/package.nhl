@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Takes the supply from motors in two ways when a stop is pressed, one of them without a program, and lets each be tried"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Takes the supply from motors in two ways when a stop is pressed, one of them without a program, and lets each be tried"
 use diode/zener
 use passive
 use power/lm74502

@@ -16,6 +16,8 @@ use passive
 part Tps26600 {
     class other
     brief "TPS26600PWPR, 0.1 to 2.23 A, 150 mohm, HTSSOP-16"
+    // Page 5: SHDN low shuts it down; two transistors block both ways. Not UVLO: on ground that asks for the threshold inside.
+    param open-while-low text "IN OUT: SHDN"
     pin 1,2 IN power-in operating 4.2V..60V absolute -60V..62V
     pin 3 UVLO input vih 1.19V vil 1.1V absolute -60V..62V required
     pin 4,13 NC no-connect

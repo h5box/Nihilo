@@ -131,6 +131,26 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// A supply of the world that says what it gives, on a net that is declared as something else: every other rule believes the net.
+pub fn sources(f: &Facts, out: &mut Diags) {
+    // A brick is built for its voltage within 5 %, and nets are named for it.
+    const NEAR: f64 = 0.1;
+    for (id, p) in f.d.parts.iter().enumerate().filter(|(id, _)| f.d.def(*id).class == PartClass::Harness) {
+        let Some(gives) = p.params.get("volts").filter(|q| q.unit == Unit::Volt).map(|q| q.value) else { continue };
+        let outputs = f.d.def(id).pins.iter().zip(&p.pins).filter(|(pin, _)| pin.kind == PinKind::PowerOut);
+        for net in outputs.filter_map(|(_, net)| *net).map(|n| &f.d.nets[n]) {
+            let (Some(far), Some(near)) = (net.most_volts().filter(|v| *v > 0.0), net.volts) else { continue };
+            if gives > far * (1.0 + NEAR) || gives < near * (1.0 - NEAR) {
+                let show = |v| format_si(v, Unit::Volt);
+                let is = if near == far { show(far) } else { Range::new(near, far).show(Unit::Volt) };
+                let text = format!("{} gives {} to {}, which is declared as {is}", f.path(id), show(gives), net.name);
+                let help = "all that hangs on it is checked for what is declared: correct the supply or the net";
+                out.push(f.about(Diag::error("C003", text), id).about(&net.name).help(help));
+            }
+        }
+    }
+}
+
 /// A cable that ends at a contact with nothing behind it: the simulated world is wired to it and the
 /// board is not. A whole interface may bring lines that this device has no use for.
 fn outside_only(f: &Facts, n: &Net, out: &mut Diags) {
@@ -207,7 +227,20 @@ const BRIDGE_OHMS: f64 = 10.0;
 /// Many chips run without their own regulator when its output is wired to their supply: then it
 /// delivers nothing.
 fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
-    let supply = |x: &PinRef| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn;
+    let (own_part, pins) = (&f.d.parts[r.part], &f.d.def(r.part).pins);
+    // The pins that feed this regulator. A chip has others beside them, such as the reference for its levels, that
+    // belong on what it makes.
+    let regulates = |e: &&Element| e.kind == ElementKind::Ldo && matches!(e.nodes[1], Node::Pin(o) if o == r.pin);
+    let feeds: Vec<usize> =
+        own_part.elements.iter().filter(regulates).filter_map(|e| if let Node::Pin(i) = e.nodes[0] { Some(i) } else { None }).collect();
+    let supply = |x: &PinRef| {
+        x.part == r.part
+            && if feeds.is_empty() {
+                pins[x.pin].kind == PinKind::PowerIn
+            } else {
+                own_part.pins[x.pin].is_some_and(|n| feeds.iter().any(|i| own_part.pins[*i] == Some(n)))
+            }
+    };
     // A bead or a small resistor in front of either pin changes nothing.
     let near = |w: &Way| match w.element.kind {
         ElementKind::Resistor => w.element.params["ohms"] <= BRIDGE_OHMS,
@@ -306,9 +339,8 @@ fn voltages(f: &Facts, out: &mut Diags) {
                         .about(&net.name)
                         .help(format!("its absolute maximum is {}", show(ceiling))),
                 );
-            } else if def.kind == PinKind::PowerIn
-                && let Some(range) = def.operating
-                && !range.contains(v)
+            } else if let Some(range) = def.operating
+                && (def.kind == PinKind::PowerIn && !range.contains(v) || def.kind.is_digital() && v > range.max * (1.0 + 1e-6))
             {
                 out.push(
                     f.about(Diag::error("C003", format!("{name} gets {} but needs {}", show(v), range.show(Unit::Volt))), r.part)

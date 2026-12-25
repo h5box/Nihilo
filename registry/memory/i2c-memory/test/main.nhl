@@ -70,5 +70,14 @@ scenario keeps for 400ms {
     at 250ms set supply.volts 3.3V
     at 251ms set term.connected 1
     expect term never "start 2" to 250ms
+    expect term never "it holds"
     expect term "start 2 text ok locked ok" by 350ms
+}
+
+// A memory that somebody has written before it came onto the board.
+scenario filled for 150ms {
+    at 0s fill store "holds.txt"
+    at 0s set supply.volts 3.3V
+    expect term "it holds yeast" by 100ms
+    expect term "start 1 text ok locked ok" by 100ms
 }

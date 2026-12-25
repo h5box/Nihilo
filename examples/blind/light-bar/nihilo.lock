@@ -18,7 +18,7 @@ sha256 = "1c38c562187a20afd6fa87c1a629be3aa054ad46a1d8e81553803c481631d210"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "17fc9f2293a95ba239f0b9262ca53e553a5d1965392b4d84a76ab1f2406ca893"
+sha256 = "580e3451ea8913b00e8b864e7adb58d4a104a48aa217bc1b287a73fc3f2447d4"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"

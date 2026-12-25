@@ -25,6 +25,7 @@ part Xl150950 {
     pin 4 ON_OFF input vih 1.4V vil 0.8V pull 1Mohm absolute -0.3V..45V over-supply 0V supply VIN
     pin 5 6 7 8 GND ground
     need decoupling VIN 1uF within 5mm
+    need diode GND to OUTPUT under VIN
     model {
         supply saturation VIN TOP volts 0.9V ohms 1mohm
         bridge stage TOP HALF FOOT hertz 150kHz ron_high 145mohm ron_low 35mohm vf 3V on 0
@@ -67,6 +68,7 @@ part Xl1509Adj {
     pin 4 ON_OFF input vih 1.4V vil 0.8V pull 1Mohm absolute -0.3V..45V over-supply 0V supply VIN
     pin 5 6 7 8 GND ground
     need decoupling VIN 1uF within 5mm
+    need diode GND to OUTPUT under VIN
     model {
         supply saturation VIN TOP volts 0.9V ohms 1mohm
         bridge stage TOP HALF FOOT hertz 150kHz ron_high 145mohm ron_low 35mohm vf 3V on 0

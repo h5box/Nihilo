@@ -116,6 +116,8 @@ fn a_whole_machine() {
     let c = &m.cables[0];
     assert_eq!((c.wires.len(), &c.over[..], c.length_mm), (3, &[0][..], 1000.0));
     assert_eq!(m.stops[0].within, 0.05);
+    // One volt below ground is as far as one above.
+    assert_eq!((m.stops[0].cuts[0].range.min, m.stops[0].cuts[0].range.max), (-1.0, 1.0));
 
     let s = &m.scenarios[0];
     near(s.pose[&0], std::f64::consts::FRAC_PI_4);
@@ -139,6 +141,25 @@ fn a_whole_machine() {
 }
 
 /// The same thing said in another way is the same machine.
+/// A memory in a unit is filled with a file of the machine.
+#[test]
+fn a_memory_in_a_unit() {
+    let dir = project("filled");
+    let package = dir.0.join("hub/packages/a/parts");
+    let memory = "part Holds { class other; pin 1 A passive; pin 2 B passive; through A B; behavior \"holds.c\" { symbol holds }\n\
+                  footprint \"H\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    std::fs::write(package.join("package.nhl"), format!("{PARTS}{memory}")).unwrap();
+    std::fs::write(package.join("holds.c"), "const nh_model holds = { .console = fill };").unwrap();
+    std::fs::write(dir.0.join("hub/hw/main.nhl"), HUB.replace("key: Key", "V -- mem: Holds -- GND\nkey: Key")).unwrap();
+    std::fs::write(dir.0.join("holds.bin"), [0, 255, 7]).unwrap();
+    let m = machine(&dir.0, &whole(ARM, "scenario s for 1s { at 0s fill hub/mem \"holds.bin\" }\n"));
+    let action = &m.scenarios[0].steps[0].action;
+    assert!(
+        matches!(action, MachineAction::Unit { unit: 0, action: Action::Send { bytes, .. } } if bytes[..] == [0, 255, 7]),
+        "{action:?}"
+    );
+}
+
 #[test]
 fn a_mass_beside_the_shape() {
     let dir = project("mass");

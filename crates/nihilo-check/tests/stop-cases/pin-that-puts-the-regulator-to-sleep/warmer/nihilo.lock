@@ -1,0 +1,44 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "66718dec4a58c397bba63d7f20114ee1990bf64433d65f31aea8c0b520f427c8"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/me6211"]
+version = "1.0.0"
+sha256 = "9757bfe5584b725cf4998437860ecda41fc7f4e347c2af2e3580b037b3219afa"
+
+[packages."switch/np2-bs542"]
+version = "1.0.0"
+sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "e571691a74cb0c9205ce3e701497d43e2ca2dbf698e7fa4d9de22e0eaf496897"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]
+"chip.sleep" = ["PC0"]

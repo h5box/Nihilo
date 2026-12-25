@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = a transistor takes LOG to ground behind a diode, and an adapter for 0.4 A gives up

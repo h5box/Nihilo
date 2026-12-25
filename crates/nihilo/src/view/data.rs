@@ -539,6 +539,13 @@ pub struct FaultText {
     /// `R1 (rled)` or `mcu.VDD`; the second one for solder between two pins.
     pub at: String,
     pub and: Option<String>,
+    /// No instrument shows it.
+    #[serde(skip_serializing_if = "is_not")]
+    pub unseen: bool,
+}
+
+fn is_not(b: &bool) -> bool {
+    !*b
 }
 
 fn fault(d: &Design, f: &Fault) -> FaultText {
@@ -549,7 +556,7 @@ fn fault(d: &Design, f: &Fault) -> FaultText {
         Fault::Open { pin } => ("open", d.pin_path(pin), None),
         Fault::Bridge { a, b } => ("bridge", d.pin_path(a), Some(d.pin_path(b))),
     };
-    FaultText { kind, at, and }
+    FaultText { kind, at, and, unseen: false }
 }
 
 fn test<'a>(d: &Design, plan: &'a TestPlan, coverage: Option<&Coverage>) -> Test<'a> {
@@ -563,12 +570,16 @@ fn test<'a>(d: &Design, plan: &'a TestPlan, coverage: Option<&Coverage>) -> Test
         let of = || faults.iter().filter(|(f, _)| fault(d, f).kind == kind);
         (of().count() > 0).then(|| FaultKind { kind, found: Share::of(of().filter(|f| f.1.is_some()).count(), of().count()) })
     });
+    let unseen = |i: usize| coverage.is_some_and(|c| c.unseen.contains(&i));
     Test {
         contacts: plan.probes.len(),
         baud: plan.serial.map(|s| s.baud),
         steps: plan.steps.iter().enumerate().map(step).collect(),
         faults: kinds.collect(),
-        missed: faults.iter().filter(|(_, step)| step.is_none()).map(|(f, _)| fault(d, f)).collect(),
+        missed: (0..faults.len())
+            .filter(|i| faults[*i].1.is_none())
+            .map(|i| FaultText { unseen: unseen(i), ..fault(d, &faults[i].0) })
+            .collect(),
     }
 }
 

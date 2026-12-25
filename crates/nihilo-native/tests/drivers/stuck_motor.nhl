@@ -1,0 +1,21 @@
+//! hal_motor_init, hal_watchdog_start, hal_reset_reason
+//! needs HAL_HAS_MOTOR
+device StuckMotor {
+    @chip
+    mcu.bridge(drive).uh -- tuh: TestPoint
+    mcu.bridge(drive).vh -- tvh: TestPoint
+    mcu.bridge(drive).wh -- twh: TestPoint
+    mcu.bridge(drive).ul -- tul: TestPoint
+    mcu.bridge(drive).vl -- tvl: TestPoint
+    mcu.bridge(drive).wl -- twl: TestPoint
+    net HALF
+    V3V3 -- ra: Res(1k) -- HALF -- rb: Res(1k) -- GND
+    HALF -- mcu.adc(amps_u)
+    HALF -- mcu.adc(amps_v)
+    V3V3 -- rs: Res(1k) -- @trip
+}
+scenario it for 200ms {
+    @on
+    // In its first life the program hangs before it can count.
+    expect term "start 0\ninit 0\nstart 2\ninit 0\nbeats ok\n"
+}

@@ -1,0 +1,24 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use passive/ntc
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net OUT 12V
+    q1: Ao3401a; q1.S -- V12; q1.D -- OUT
+    V12 -- r1: Res(220ohm) -- q1.G
+    // A fan that switches itself on when it gets hot; the program does it through the button.
+    q1.G -- hot: Ntc10k -- GND
+    q1.G -- stop: Mushroom -- r2: Res(470ohm) -- q2.D
+    q2: Ao3400a; q2.S -- GND; q2.G -- mcu.out(on)
+    q2.G -- r3: Res(100k) -- GND
+    OUT -- load: Res(2.2k) -- GND
+}
