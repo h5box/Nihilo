@@ -1590,7 +1590,7 @@ fn a_piece_that_only_a_long_scenario_sees() {
         assert!(!r.passed() && broken.data["scenario"] == "counts" && broken.message.contains("OUT"), "{}", tell(&[a]));
     }
     // One whose pieces are all good enough stands, and has been looked at.
-    let r = of("980..1020 differs", &["stimulus fork.gap at 1.02k", corner]);
+    let r = of("980..1020 differs", &["stimulus fork.gap at 1020", corner]);
     assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
 }
 
