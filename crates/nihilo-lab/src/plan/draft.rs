@@ -7,8 +7,8 @@ use super::spread::{self, Factor};
 use super::story::Line;
 use super::words::{self, Words};
 use super::{station, text};
-use nihilo_ir::math::Exact as _;
 use crate::Watch;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::Firmware;
 
