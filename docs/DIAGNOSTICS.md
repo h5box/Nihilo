@@ -1703,6 +1703,14 @@ small load only: ten amperes heat copper four times as much as five. Write a sce
 the load is as large as it may get, two seconds long or more. The width of copper is laid out for the
 stated current either way.
 
+### P014 - A supply comes onto the board at no contact
+
+A supply in `harness` hangs on a net that no connector of the board leads to, and brings more than a track
+of the usual width carries. Copper is judged between the place where a current comes in and the parts that
+take it. Here the first is unknown, so the net gets no wider copper for what the scenarios have shown,
+and nobody has looked at its heat and lost volts. Write how it is on the finished device: `supply.P --
+power.PLUS` instead of `supply.P -- VIN`. Then the fuse and the switch in between carry the current, too.
+
 ## Reading boards back
 
 `nihilo decompile` tells with these what it could not read, what it assumed and what is left to

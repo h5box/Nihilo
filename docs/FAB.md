@@ -439,6 +439,8 @@ written, without a jig.
   | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
 
   The router and the areas keep these distances of their own accord; other nets stay at `clearance`.
+  They go by the voltage and the `volts` of a net in the source, and by more if a scenario has shown it, rounded up to two
+  digits; F010 and KiCad's rules hold the board to the source, P011 to the scenarios.
   Pins of one part are as close as their maker made them, and so may be the tracks that leave them:
   within 0.25 mm of its own pad a track needs only `clearance` to the pins beside it. The placer
   does not know of it yet: where pads of two parts come too close, F010 says so.

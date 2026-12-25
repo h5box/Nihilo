@@ -529,6 +529,9 @@ pub struct PhysicsReport {
     /// What flowed at most in each net for which the source states a current.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stated: Vec<StatedCurrent>,
+    /// Large currents that come onto the board at no contact, so that nobody can tell their way.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub from_nowhere: Vec<FromNowhere>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -551,6 +554,16 @@ pub struct StatedCurrent {
     /// The most in any scenario, or in one second of it, and in which. None where no run tells what
     /// flows in the net.
     pub seen: Option<(f64, String)>,
+}
+
+/// A supply of the outside world on a net of the board that has no connector.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FromNowhere {
+    pub net: NetId,
+    /// Of the part outside.
+    pub pin: PinRef,
+    /// The most in any scenario, or in one second of it.
+    pub amps: f64,
 }
 
 // ---------------------------------------------------------------------------

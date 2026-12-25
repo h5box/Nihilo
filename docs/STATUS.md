@@ -72,10 +72,12 @@ way there:
   taken to be as far apart as their voltage needs.
 - Pairs are laid on their own layer, and through the board where there is a second layer next to
   ground: with two layers and with six, not with four, where the solder side has supplies above it.
-  Their pads have to stand at a multiple of 45 degrees. The arrangement keeps other
-  parts out of the straight way of a pair, but does not know which way round its ends have to stand: with
-  parts left free the protector of a USB plug came to stand with its pads the wrong way
-  round. Give what a pair passes its place with `at` and `rot`. In a gap for equal length, at a via
+  Their pads have to stand at a multiple of 45 degrees. The arrangement turns
+  the parts at both ends towards each other, puts a protector with contacts on two sides between them and
+  keeps others out of the straight way. Of 24 boards with a USB plug, a protector and a chip, of which
+  16 left the turn or the place to the placer, all pairs came out as asked. Three pairs side by side
+  between two rows of contacts 0.5 mm apart, as of a camera, did so on three of three boards. The two of a
+  pair are made equally long, pairs among each other are not. In a gap for equal length, at a via
   and in front of pads the impedance is another one; how much is not calculated.
 - `examples/brain` carries a computer that runs Linux. What stands in for that writes registers on the
   wires; Linux itself, its drivers, and what the module does with its high frequencies are not simulated.
@@ -851,8 +853,10 @@ that out: see on the first boards by how much.
   if its worst second lasted. Write a scenario in which it sounds from start to end; then it
   is an error. Lost volts (`P002`) count in every second. Seconds are counted from the start
   of the scenario, so a load that is on for less than two may be seen in part only.
-- Distances by voltage are judged (`P011`), not made: the router keeps the one `clearance` of the board
-  and does not know which nets carry 48 V.
+- Distances by voltage are kept by tracks and areas, for what the source says of a net and for what the
+  scenarios have shown, each net counted from ground: two that rise together get more than they need.
+  Parts are not placed by it, so that pads of two of them can come too close (`P011`, `F010`). `fab --draft`
+  runs no scenario and knows of the source and of what an earlier run of the same source has shown.
 - A `heatsink` counts for the heat only. It is in no drawing, list of parts or enclosure, nothing
   keeps parts away from it (`P010` finds them), and whether its pad insulates is up to you. Heat that
   goes through the upper side of a package into a heat sink on top of it is not known.

@@ -1,5 +1,6 @@
-//! Currents that a run has shown, for nets of which the source says none.
+//! Currents and voltages that a run has shown, where the source tells of none or of less.
 
+use nihilo_geom::classes;
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
@@ -18,14 +19,18 @@ pub struct Most {
 pub struct Shown {
     pub nets: Vec<(NetId, f64)>,
     pub most: Vec<Most>,
+    /// The voltage farthest from ground, of nets that get high ones.
+    #[serde(default)]
+    pub volts: Vec<(NetId, f64)>,
 }
 
 impl Shown {
     /// From `nihilo_physics::demands`. The larger of a run and of what the source states counts, and
     /// where it states something, any part may take all of it: somebody has thought about more than
     /// was simulated. Ground is an area anyway.
-    pub fn by(d: &Design, demands: &[Demand]) -> Shown {
-        let mut s = Shown::default();
+    pub fn by(d: &Design, runs: &[SimReport]) -> Shown {
+        let mut s = Shown { volts: high_volts(d, runs), ..Shown::default() };
+        let demands = nihilo_physics::demands(d, runs);
         for x in demands.iter().filter(|x| x.net != d.ground) {
             let (amps_shown, said) = (amps(d, x.width_mm), d.nets[x.net].class.amps);
             if said.is_some_and(|said| said >= amps_shown) {
@@ -46,12 +51,30 @@ impl Shown {
         s
     }
 
+    /// What the board is laid out for: these voltages, too. The rules do not hold it to them, for
+    /// `nihilo_physics::spacings` does, and knows how far each net really goes.
+    pub fn laid_for(&self, d: &Design) -> Design {
+        let mut d = self.stated(d);
+        self.volts.iter().for_each(|(net, volts)| d.nets[*net].class.peak_volts = Some(*volts));
+        d
+    }
+
     /// The design as if the source had stated these currents.
     pub fn stated(&self, d: &Design) -> Design {
         let mut d = d.clone();
         self.nets.iter().for_each(|(net, amps)| d.nets[*net].class.amps = Some(*amps));
         d
     }
+}
+
+fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
+    let seen = |net: NetId| {
+        let all = runs.iter().flat_map(|r| &r.nodes).filter_map(|n| n.nets.get(net));
+        all.flat_map(|n| [n.min_volts, n.max_volts]).fold(0.0, |a: f64, b| if b.abs() > a.abs() { b } else { a })
+    };
+    let nets = (0..d.nets.len()).filter(|n| *n != d.ground).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
+    let said = |n: NetId| d.nets[n].reaches_volts().unwrap_or(0.0).abs();
+    nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect()
 }
 
 /// The most that goes from a net through a part: what its pins are made for (`max`), and what the
@@ -66,7 +89,14 @@ pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
 /// What a track of this width carries for good. A current of a second counts as the smaller one that
 /// asks for as much copper.
 fn amps(d: &Design, width_mm: f64) -> f64 {
-    let exact = nihilo_physics::lasting_amps(d, width_mm);
+    two_digits(nihilo_physics::lasting_amps(d, width_mm))
+}
+
+/// Rounded up. Nothing stays nothing.
+fn two_digits(exact: f64) -> f64 {
+    if exact == 0.0 {
+        return 0.0;
+    }
     let digit = 10f64.powi_(exact.log10_().floor() as i32 - 1);
     // What a run measures is off by some millionths. Whole numbers over whole numbers print as what
     // they are.

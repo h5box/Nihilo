@@ -164,6 +164,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         lasting,
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
+        from_nowhere: nihilo_physics::from_nowhere(d, runs),
         shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
         hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
         spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
@@ -175,7 +176,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
 
 /// Currents that runs have shown, by the rules of the physics.
 pub fn shown_by(d: &Design, runs: &[SimReport]) -> Shown {
-    Shown::by(d, &nihilo_physics::demands(d, runs))
+    Shown::by(d, runs)
 }
 
 /// What the runs know better than the source, with the line that says it.
