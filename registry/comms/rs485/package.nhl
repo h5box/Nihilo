@@ -56,7 +56,7 @@ part Thvd1450 {
     }
     behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
     // Contact: IEC 61000-4-2, on A and B.
-    rating { theta-ja 114.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-contact 18kV }
+    rating { theta-ja 114.3C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 18kV }
     source {
         maker "Texas Instruments"; mpn "THVD1450DR"; lcsc "C2671361"; cpl 270deg
         price 1.4633USD from 1; price 1.2843USD from 10; price 1.1168USD from 30
@@ -111,7 +111,7 @@ part Thvd2450 {
     }
     behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
     // Contact: IEC 61000-4-2, on A and B.
-    rating { theta-ja 115.9C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-contact 12kV }
+    rating { theta-ja 115.9C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "THVD2450DR"; lcsc "C2672621"; cpl 270deg
         price 1.0741USD from 1; price 0.8774USD from 10; price 0.7799USD from 30
@@ -165,7 +165,7 @@ part Sn65hvd75 {
     }
     behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 2.7V off 2.5V }
     // Contact: IEC 61000-4-2, on A and B.
-    rating { theta-ja 110.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-contact 12kV }
+    rating { theta-ja 110.7C/W; junction ..150C; ambient -40C..125C; esd-hbm 8kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "SN65HVD75DR"; lcsc "C57928"; cpl 270deg
         price 0.9274USD from 1; price 0.8125USD from 10; price 0.7041USD from 30
@@ -331,7 +331,7 @@ part Sp485e {
     }
     behavior "rs485.c" { symbol rs485_transceiver; supply VCC on 4V off 3.8V }
     // Contact: IEC 61000-4-2, on A and B.
-    rating { theta-ja 152C/W; junction ..150C; ambient -40C..85C; esd-hbm 3kV; esd-contact 8kV }
+    rating { theta-ja 152C/W; junction ..150C; ambient -40C..85C; esd-hbm 3kV; esd-bus 8kV }
     source {
         maker "MaxLinear"; mpn "SP485EEN-L/TR"; lcsc "C6855"; cpl 270deg
         price 0.2433USD from 5; price 0.185USD from 50; price 0.1566USD from 150

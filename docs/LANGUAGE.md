@@ -1196,7 +1196,7 @@ model {
 | `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0), `tc_v` (-2mV) |
 | `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
 | `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |
-| `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current |
+| `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current. The pin at which the plus comes out has to be `power-out` |
 
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
@@ -1343,7 +1343,9 @@ rectifier, tested with half a sine wave so long: a shorter pulse may be higher, 
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
+(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
+`esd-bus 12kV` (the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
+themselves and protect nothing beside them) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
 A connector says with
 `wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a

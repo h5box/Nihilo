@@ -64,7 +64,7 @@ part Sp3232e {
     }
     behavior "rs232.c" { symbol rs232; supply VCC on 2.7V off 2.5V }
     // Contact: IEC 61000-4-2, on the outputs of the drivers and the inputs of the receivers.
-    rating { theta-ja 95C/W; ambient -40C..85C; esd-contact 8kV }
+    rating { theta-ja 95C/W; ambient -40C..85C; esd-bus 8kV }
     source {
         maker "MaxLinear"; mpn "SP3232EEY-L/TR"; lcsc "C13482"; cpl 270deg
         price 0.3052USD from 5; price 0.2316USD from 50; price 0.1957USD from 150

@@ -178,7 +178,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 9] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025"];
+const ABOUT_THE_DEVICE: [&str; 11] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025", "R026", "R027"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
@@ -308,6 +308,11 @@ pub fn judged(r: &RedteamReport) -> String {
         let rest = if attacks.len() > 1 { format!(" and {} more", attacks.len() - 1) } else { String::new() };
         let _ = writeln!(out, "  but by `{name}`, which looks at what they do: `{}`{rest}", attacks[0]);
     }
+    let wide: Vec<&AttackResult> = r.attacks.iter().filter(|a| !a.also_in.is_empty()).collect();
+    if let Some(a) = wide.iter().max_by_key(|a| a.also_in.len()) {
+        let rest = if wide.len() > 1 { format!(" and {} more", wide.len() - 1) } else { String::new() };
+        let _ = writeln!(out, "  and `{}`{rest} from the first moment of {} as well", a.name, listed(&a.also_in, 4));
+    }
     for p in &r.passed_over {
         let _ = if p.kept_by_the_dead.is_empty() {
             writeln!(out, "  not by `{}`: a dead device, or one whose firmware stands still, passes it as well", p.scenario)
@@ -339,7 +344,13 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
         let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Shifted, Verdict::Stuck, Verdict::Damaged];
         let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
-        let sign = if bad > 0 { "FAIL" } else { "ok  " };
+        let sign = if bad > 0 {
+            "FAIL"
+        } else if count(Verdict::Unknown) > 0 {
+            "open"
+        } else {
+            "ok  "
+        };
         let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };
         let _ = writeln!(out, "{sign}  {kind:width$}  {:4} {attacks} {}", of.len(), seen.join(", "));
         let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();
@@ -402,7 +413,7 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             a.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": format!("build/redteam/{}", file(d, a, w)) })).collect();
         json!({
             "name": a.name, "category": a.category, "verdict": a.verdict, "tolerated": a.tolerated,
-            "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
+            "also_in": a.also_in, "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
         })
     };
     json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over })
@@ -419,6 +430,7 @@ mod tests {
             verdict,
             tolerated,
             judged_by: None,
+            also_in: Vec::new(),
             findings,
             at: 0.012,
             reproduce: format!("nihilo redteam '{name}'"),

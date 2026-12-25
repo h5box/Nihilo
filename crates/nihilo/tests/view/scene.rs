@@ -672,6 +672,7 @@ pub fn attacks(d: &Design) -> RedteamReport {
             verdict,
             tolerated,
             judged_by: None,
+            also_in: Vec::new(),
             findings,
             at: 0.0,
             reproduce,

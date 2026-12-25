@@ -18,7 +18,7 @@ Thvd1450,ambient,,-40C,125C,9
 Thvd1450,theta-ja,,,114.3C/W,9
 # all other pins; bus pins and GND 30 kV
 Thvd1450,esd-hbm,,,8kV,8
-Thvd1450,esd-contact,,,18kV,8
+Thvd1450,esd-bus,,,18kV,8
 Thvd2450,absolute,VCC,-0.5V,7V,4
 Thvd2450,absolute,A,-70V,70V,4
 Thvd2450,absolute,B,-70V,70V,4
@@ -33,7 +33,7 @@ Thvd2450,junction,,,150C,5
 Thvd2450,ambient,,-40C,125C,5
 Thvd2450,theta-ja,,,115.9C/W,5
 Thvd2450,esd-hbm,,,8kV,4
-Thvd2450,esd-contact,,,12kV,4
+Thvd2450,esd-bus,,,12kV,4
 # SN65HVD72/75/78, SLLSE11H, March 2019 (its VCC maximum is 5 V; the older Chinese ZHCS823F of December 2016 has 5.5 V). The receiver output has no voltage rating.
 Sn65hvd75,absolute,VCC,-0.5V,5V,5
 Sn65hvd75,absolute,A,-13V,16.5V,5
@@ -52,7 +52,7 @@ Sn65hvd75,junction,,,150C,5
 Sn65hvd75,ambient,,-40C,125C,5
 Sn65hvd75,theta-ja,,,110.7C/W,6
 Sn65hvd75,esd-hbm,,,8kV,5
-Sn65hvd75,esd-contact,,,12kV,5
+Sn65hvd75,esd-bus,,,12kV,5
 # SP3485, Exar, SP3485_100_061912 (Rev. 1.0.0, June 2012). No junction temperature or ESD value; thermal resistance only as derating of 6.90 mW/K above 70 C (145 K/W by division).
 Sp3485,absolute,VCC,,6V,2
 Sp3485,absolute,DI,-0.3V,6V,2
@@ -99,7 +99,7 @@ Sp485e,max,RO,,4mA,3
 Sp485e,ambient,,-40C,85C,4
 # all other pins; A and B 15 kV
 Sp485e,esd-hbm,,,3kV,2
-Sp485e,esd-contact,,,8kV,2
+Sp485e,esd-bus,,,8kV,2
 # what the document does not say
 Sp3485,junction,,,,-
 Max3485,junction,,,,-

@@ -20,4 +20,4 @@ Sp3232e,junction,,,,-
 Sp3232e,ambient,,-40C,85C,20
 # 15 kV (page 12), but only for driver outputs and receiver inputs
 Sp3232e,esd-hbm,,,,-
-Sp3232e,esd-contact,,,8kV,1
+Sp3232e,esd-bus,,,8kV,1

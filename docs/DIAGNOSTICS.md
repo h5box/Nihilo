@@ -121,7 +121,8 @@ as `size`, must not have one: nobody would read it.
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
 letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
-also: a pin whose `vih` is below its `vil`, a circle that is wider than high. `nihilo parts`
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high, the plus of a
+`battery` at a pin that is no `power-out`. `nihilo parts`
 wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
@@ -132,6 +133,9 @@ input without a `supply` or thresholds in volts, plated holes without the length
 `leads`, a machine-placed part without `cpl`, an `mcu` without its memory or start-up files,
 a part without `class`, a `stimulus` without its range or without words that say what it
 means, a file that does not begin with `package "1.0.0"`.
+
+A warning: the model of a part calls `nh_tell(p, NH_TEMPERATURE, ..)`, but its package lacks `tells temperature`, so neither `safety`
+nor `redteam` hears of it.
 
 ### E023 - A package refers to a file that is missing or malformed
 
@@ -2248,7 +2252,8 @@ A contact discharge of 4 or 8 kV into a contact of a connector (IEC 61000-4-2: 1
 330 ohm) drives more current or more charge through the protection of a pin than the pin is
 rated for: `esd-hbm` volts across 1500 ohm, and the charge of 100 pF at that voltage; 2 kV
 where the datasheet says nothing. Or it exceeds the `absolute` voltage of a pin without
-protection, or the `esd-contact` rating of a part that is there to take it. A TVS diode from
+protection, as one that may go far below ground, or the `gate` rating of a transistor, or the `esd-contact` rating of a part that is there to take it, or `esd-bus` of a transceiver whose wires bear it
+themselves. A TVS diode from
 the contact to ground, right at the connector, takes the spark: `diode/esd5z5v0` for signals, `diode/esd5z12` for those in one plug with 12 V, as CC1 and CC2 of USB-C,
 `diode/smf5v0a` or one of `diode/tvs` for supplies, whose capacitance would be too much for a signal. A series
 resistor behind it keeps the rest away from the chip. `data.value` and `data.limit` are the
@@ -2420,8 +2425,8 @@ it gave the joint more than its rotor held at that moment and more than its torq
 damps takes work and is no finding. What a stop cuts reaches a drive on the same board, and through the wires of cables on others.
 
 A drive that no stop of the machine reaches is looked at all the same, for whoever presses the button expects that it stands. If it
-works on, that is an error if this stop reaches no drive at all, and a warning if it is there for others. If it did not work at
-that moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
+works on, that is an error, also if this stop is there for other drives: nobody can stop this one. If it did not work at that
+moment, a note says that it was not judged. A drive that another stop reaches is judged with that one. J020 and J021 prove the same from the circuit; this one looks at the motion.
 
 ### R017 - A machine does not go on after a loose plug
 
@@ -2445,11 +2450,14 @@ the limits are narrower than the device needs, and `expect` should give them the
 something behind that should not stay. It counts as a failure until the source says which. A promise missed by
 more, or a text that does not come, is `R004`.
 
-### R020 - More volts across a resistor than anybody has tested
+### R020 - More volts than anybody has tested
 
 A spark is over in some hundred nanoseconds, and while it lasts a resistor behind a contact has thousands of volts across
 it. Its datasheet gives a limit for good and, by IEC 60115-1, one of two and a half times that for some seconds; most say
-nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. Neither harm nor
+nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. With a ceramic capacitor it is the
+same: it is tested at two and a half times its voltage (IEC 60384-22), KEMET has one for 16 V that bears 12 kV of a charged
+person, and another may be pierced. And a pin may go higher than anything that its package says of the part, without a limit
+of its own (`absolute`) and without a supply that its protection leads to. Neither harm nor
 safety is claimed, so this is a note and the verdict of the attack is that of the other parts. A clamp right at the contact, in
 front of the resistor, is the usual way out.
 
@@ -2481,6 +2489,9 @@ For each stimulus ten times the length of the usual scenario is simulated at the
 turn it themselves first, then the short ones. Those for which that was not enough are named in the message; whether they would
 have shown it nobody knows. A short scenario that promises the same is tried.
 
+An attack on such a stimulus ends as "not judged" and never as "unharmed", and its line begins with `open` in place of `ok`: nothing broke, and nobody
+has looked. That stops no package, for not every stimulus is there to be noticed.
+
 ### R023 - Values that no scenario goes to
 
 The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
@@ -2511,6 +2522,26 @@ The device has firmware and a motor, a shaft or a part whose model tells how war
 does the worst it can (R021), and that was not tried. It is a warning, so that nobody reads the other attacks as if they had shown it. Write what has to hold, such as
 `current motor ..2A` or the voltage of an enable line after a button. A heater whose model does
 not tell its temperature, such as a row of resistors, is not recognised as one.
+
+### R026 - Scenarios in which nobody tried other pieces
+
+`differs` at a stimulus says that every piece has a value of its own. A device with another piece is another device: scenarios are
+played with it as `nihilo sim` plays them, from the first moment without any charge and with every step, and every promise that the usual piece
+keeps has to hold. That is done with each such stimulus at either end, with all of them at the lower and at the upper ends (`tolerance every piece
+low`), in each scenario that finds a difference. Every
+device has resistors and capacitors that differ, whether its source says `differs` anywhere or not: two corners of `tolerance`, everything low and everything
+high, and two random devices are played through every scenario. One that is longer than a minute and
+than ten times the usual one is left out, unless no shorter one finds how some piece differs, and so is one with another number of
+devices; this names it. The other corners and random devices are judged by the usual scenario alone. A stimulus that the scenario sets itself
+keeps that value, for that one is about a certain piece, and the supply is what the scenario says.
+To see such a run, write `set PART.STIMULUS VALUE` as the first line of that scenario and call `nihilo sim`: it is the same run.
+
+### R027 - Scenarios that a device at work cannot play
+
+An attack finds the device at work and does not switch it off: what a scenario does to the only supply is left out, and one that begins
+with a button may find that it was pressed long ago. A scenario that does not keep then what it keeps from power-up on, or from which such a step was left out and which finds
+nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
+same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
 
 ## Records of real devices
 

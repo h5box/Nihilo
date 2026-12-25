@@ -660,6 +660,7 @@ mod tests {
             verdict: Verdict::Recovered,
             tolerated: Verdict::Recovered,
             judged_by: None,
+            also_in: Vec::new(),
             findings: Vec::new(),
             at: 0.0,
             reproduce: String::new(),

@@ -54,7 +54,7 @@ part Tja1051t3 {
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
     // Contact: IEC 61000-4-2, on CANH and CANL.
-    rating { theta-ja 155C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-contact 8kV }
+    rating { theta-ja 155C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 8kV }
     source {
         maker "NXP"; mpn "TJA1051T/3/1J"; lcsc "C38695"; cpl 270deg
         price 0.5479USD from 1; price 0.4519USD from 10; price 0.3841USD from 30
@@ -103,7 +103,7 @@ part Tja1042t3 {
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.1V off 3.9V }
     // Contact: IEC 61000-4-2, on CANH and CANL.
-    rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-contact 8kV }
+    rating { theta-ja 145C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 8kV }
     source {
         maker "NXP"; mpn "TJA1042T/3/1J"; lcsc "C132227"; cpl 270deg
         price 0.4615USD from 1; price 0.3515USD from 10; price 0.2989USD from 30
@@ -200,7 +200,7 @@ part Tcan1042v {
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 4.2V off 4V }
     // Contact: IEC 61000-4-2, on CANH and CANL, while it is powered; 15 kV without a supply.
-    rating { theta-ja 105.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV; esd-contact 8kV }
+    rating { theta-ja 105.8C/W; junction ..150C; ambient -40C..125C; esd-hbm 6kV; esd-bus 8kV }
     source {
         maker "Texas Instruments"; mpn "TCAN1042VDRQ1"; lcsc "C485806"; cpl 270deg
         price 1.0357USD from 1; price 0.8573USD from 10; price 0.7681USD from 30
@@ -295,7 +295,7 @@ part Tcan3414 {
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.75V off 2.65V }
     // Contact: IEC 61000-4-2, on CANH and CANL.
-    rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-contact 10kV }
+    rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 10kV }
     source {
         maker "Texas Instruments"; mpn "TCAN3414DR"; lcsc "C22396693"; cpl 270deg
         price 1.9124USD from 1; price 1.6299USD from 10; price 1.4541USD from 30
@@ -339,7 +339,7 @@ part Tcan332 {
     }
     behavior "can.c" { symbol can_transceiver; supply VCC on 2.2V off 2V }
     // Contact: IEC 61000-4-2, on CANH and CANL.
-    rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-contact 12kV }
+    rating { theta-ja 114.4C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV; esd-bus 12kV }
     source {
         maker "Texas Instruments"; mpn "TCAN332DR"; lcsc "C73651"; cpl 270deg
         price 1.8229USD from 1; price 1.5536USD from 10; price 1.3171USD from 30

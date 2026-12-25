@@ -13,9 +13,10 @@ pub const SPARK_AMPS: &str = "peak current of a spark through the protection";
 pub const SPARK_COULOMBS: &str = "charge of a spark through the protection";
 pub const SPARK_VOLTS: &str = "voltage while a spark strikes";
 pub const SPARK: &str = "contact discharge";
+pub const SPARK_GATE: &str = "voltage between gate and source while a spark strikes";
 
 pub fn is_strike(o: &Overload) -> bool {
-    [SPARK_AMPS, SPARK_COULOMBS, SPARK_VOLTS, SPARK].contains(&o.what)
+    [SPARK_AMPS, SPARK_COULOMBS, SPARK_VOLTS, SPARK, SPARK_GATE].contains(&o.what)
 }
 
 /// Heat needs time: an average over less than this counts as spread over it.
@@ -27,8 +28,19 @@ pub fn spark_limits(d: &Design, part: PartId) -> (f64, f64) {
     (volts / BODY_OHMS, volts * BODY_FARADS)
 }
 
-fn is_protected(pin: &PinDef) -> bool {
+fn is_signal(pin: &PinDef) -> bool {
     pin.kind.is_digital() || pin.kind == PinKind::Analog
+}
+
+/// A signal that may go far below ground has no diode to it, nor to the supply: no current tells what a spark does to it, but
+/// its voltage. The solver gives such a pin no protection either.
+fn is_wide(pin: &PinDef) -> bool {
+    pin.absolute.is_some_and(|a| a.min < -1.0)
+}
+
+/// A signal of which the package says neither how high it may go nor which supply its protection leads to.
+fn is_untold(pin: &PinDef) -> bool {
+    is_signal(pin) && pin.absolute.is_none() && pin.supply.is_none()
 }
 
 /// Damage done by a spark of so many volts into `net`, from the report of the first
@@ -43,11 +55,18 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
             }
         };
         // Of a part that is made for the contact it counts what it bears there, see below.
-        let made_for_it = d.def(s.pin.part).ratings.esd_contact_volts.is_some() && d.parts[s.pin.part].pins[s.pin.pin] == Some(net);
+        let at_the_contact = d.parts[s.pin.part].pins[s.pin.pin] == Some(net);
+        let ratings = &d.def(s.pin.part).ratings;
+        // Whatever comes to a pin for wires through other parts is less than the spark itself.
+        let bus = ratings.esd_bus_volts.filter(|_| is_signal(pin) && is_wide(pin));
+        if at_the_contact && bus.is_some_and(|l| volts.abs() > l) {
+            above(SPARK, volts, bus.unwrap_or(0.0), Unit::Volt);
+        }
+        let made_for_it = at_the_contact && ratings.esd_contact_volts.is_some() || bus.is_some_and(|l| at_the_contact || volts.abs() <= l);
         if made_for_it {
             continue;
         }
-        if is_protected(pin) {
+        if is_signal(pin) && !is_wide(pin) {
             // One pin is one finding, by whichever limit is exceeded further.
             let (amps, coulombs) = spark_limits(d, s.pin.part);
             if s.clamp_amps * coulombs >= s.clamp_coulombs * amps {
@@ -69,6 +88,13 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
             }
         }
     }
+    // Nothing leads the charge away from a gate.
+    for ((part, p), s) in d.parts.iter().enumerate().zip(&n.parts) {
+        let Some((value, limit)) = s.gate_volts.zip(d.def(part).ratings.gate_volts) else { continue };
+        if value > limit {
+            out.push(Overload { part, subject: p.path.clone(), what: SPARK_GATE, value, limit, unit: Unit::Volt });
+        }
+    }
     for (part, p) in d.real_parts().filter(|(_, p)| p.pins.contains(&Some(net))) {
         if let Some(limit) = d.def(part).ratings.esd_contact_volts.filter(|l| volts.abs() > *l) {
             out.push(Overload { part, subject: p.path.clone(), what: SPARK, value: volts.abs(), limit, unit: Unit::Volt });
@@ -77,18 +103,40 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
     out
 }
 
-pub const SPARK_ACROSS: &str = "voltage across a resistor while a spark strikes";
+pub const SPARK_ACROSS: &str = "voltage across a part while a spark strikes";
 
-/// Resistors with more volts across them than any datasheet speaks of. Makers test them for some seconds at
-/// two and a half times their limit (IEC 60115-1); what they bear for nanoseconds hardly one tells.
+pub const SPARK_UNTOLD: &str = "voltage at a pin without a limit while a spark strikes";
+
+pub fn is_unknown(o: &Overload) -> bool {
+    [SPARK_ACROSS, SPARK_UNTOLD].contains(&o.what)
+}
+
+/// Resistors and capacitors with more volts across them than any datasheet speaks of, and pins that go higher than anything the
+/// package says about the part. Makers test resistors for some seconds at two and a half times their limit (IEC 60115-1), and
+/// ceramic capacitors as well (IEC 60384-22); what they bear for nanoseconds hardly one tells, and some bear a lot more.
 pub fn beyond_knowledge(d: &Design, n: &NodeReport) -> Vec<Overload> {
     const TESTED: f64 = 2.5;
     let one = |(part, p): (PartId, &Part)| {
-        let limit = d.def(part).ratings.volts.filter(|_| d.def(part).class == PartClass::Resistor)?;
+        if !matches!(d.def(part).class, PartClass::Resistor | PartClass::Capacitor) {
+            return None;
+        }
+        let limit = d.def(part).ratings.volts.or_else(|| p.params.get("volts").map(|q| q.value))?;
         let value = n.parts.get(part)?.peak_volts.abs();
         (value > TESTED * limit).then(|| Overload { part, subject: p.path.clone(), what: SPARK_ACROSS, value, limit, unit: Unit::Volt })
     };
-    d.real_parts().filter_map(one).collect()
+    let untold = |s: &PinStress| {
+        let def = d.def(s.pin.part);
+        // What the package says of the gate of a transistor is judged as harm.
+        if def.is_virtual() || def.ratings.gate_volts.is_some() || !is_untold(&def.pins[s.pin.pin]) {
+            return None;
+        }
+        let told = def.pins.iter().flat_map(|p| [p.absolute, p.operating]).flatten().map(|r| r.max);
+        let supplies = d.parts[s.pin.part].pins.iter().flatten().filter_map(|n| d.nets[*n].volts);
+        let limit = told.chain(supplies).fold(0.0, f64::max);
+        let (part, subject) = (s.pin.part, d.pin_path(s.pin));
+        (s.max_volts > limit).then_some(Overload { part, subject, what: SPARK_UNTOLD, value: s.max_volts, limit, unit: Unit::Volt })
+    };
+    d.real_parts().filter_map(one).chain(n.pins.iter().filter_map(untold)).collect()
 }
 
 /// There is no unit for charge; its symbol is added where it is shown.
@@ -311,6 +359,28 @@ mod tests {
         assert!(what(at_the_pin, 8e3).is_empty());
         assert_eq!(what(at_the_pin, 15e3), [SPARK]);
         assert!(what(elsewhere, 8e3).contains(&SPARK_VOLTS));
+    }
+
+    /// A wire of RS-485 may go to 70 V either way, so nothing in the simulation leads the spark away from it, and no current tells.
+    /// The THVD2450 bears 12 kV there itself, by its datasheet, page 4, and at no other pin.
+    #[test]
+    fn a_transceiver_that_bears_it_itself() {
+        let mut d = healthy(&[]);
+        let struck_at = |d: &Design, at: bool, volts: f64| {
+            let s = PinStress { max_volts: 4e3, clamp_amps: 0.0, clamp_coulombs: 0.0, ..spark(d, "mcu.PD6", 0.0, 0.0) };
+            let net = if at { d.parts[s.pin.part].pins[s.pin.pin].unwrap() } else { d.net_by_name("GND").unwrap() };
+            struck(d, &report(d, s, 0, PartStress::default()), net, volts).into_iter().map(|o| (o.what, o.limit)).collect::<Vec<_>>()
+        };
+        let PinRef { part, pin } = spark(&d, "mcu.PD6", 0.0, 0.0).pin;
+        let def = d.parts[part].def;
+        (d.defs[def].pins[pin].supply, d.defs[def].pins[pin].absolute) = (None, Some(nihilo_ir::Range::new(-70.0, 70.0)));
+        assert_eq!(struck_at(&d, true, 8e3), [(SPARK_VOLTS, 70.0)]);
+        d.defs[def].ratings.esd_bus_volts = Some(12e3);
+        assert!(struck_at(&d, true, 8e3).is_empty() && struck_at(&d, false, 8e3).is_empty());
+        assert_eq!(struck_at(&d, true, 15e3), [(SPARK, 12e3)]);
+        d.defs[def].pins[pin].absolute = Some(nihilo_ir::Range::new(-0.3, 5.5));
+        d.defs[def].pins[pin].kind = PinKind::PowerIn;
+        assert_eq!(struck_at(&d, true, 8e3), [(SPARK_VOLTS, 5.5)]);
     }
 
     /// The M7 behind a plug with 12 V, which charges 10 uF and then carries 0.3 A: 33 A for a microsecond, by the solver, and
