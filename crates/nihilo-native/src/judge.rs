@@ -359,7 +359,10 @@ fn budget(d: &Design, runs: &[SimReport], out: &mut Diags) {
         r.scenario,
         format_si(limit, Unit::Ampere)
     );
-    out.push(Diag::error("S004", text).data(serde_json::json!({ "amps": amps, "limit": limit, "scenario": r.scenario })));
+    let fed = |x: &&Net| x.kind == NetKind::Power && x.pins.iter().any(|p| !d.def(p.part).on_board());
+    let net = d.nets.iter().find(fed).map_or("NET", |x| x.name.as_str());
+    let diag = Diag::error("S004", text).help(format!("`nihilo sim {} --who {net}` tells which part takes how much of it", r.scenario));
+    out.push(diag.data(serde_json::json!({ "amps": amps, "limit": limit, "scenario": r.scenario })));
 }
 
 /// Stack and data in the same bytes.

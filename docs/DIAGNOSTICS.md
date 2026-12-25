@@ -881,6 +881,8 @@ ground of the device: a chip that guards a cell stands on the cell's minus.
 ### S004 - More supply current than allowed
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.
+`nihilo sim NAME --who NET` lists who takes how much from a net and who gives it, over the scenario and over its last
+second, when a device that sleeps is asleep: the most first, resistors that somebody forgot among them.
 
 ### S005 - The stack runs into the data
 

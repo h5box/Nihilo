@@ -9,7 +9,7 @@ mod tables;
 pub(crate) use follow::followers;
 pub(crate) use tables::{DRIVE_OHMS, PULL_OHMS};
 
-use nihilo_ir::{Design, Diags};
+use nihilo_ir::{Design, Diags, PartId, PinKind};
 
 /// Files of the runtime that do not depend on the design.
 pub const FILES: &[(&str, &str)] = &[
@@ -22,4 +22,14 @@ pub const FILES: &[(&str, &str)] = &[
 /// One C file. The same text for designs that differ in values only.
 pub fn source(d: &Design) -> Result<String, Diags> {
     Ok(tables::source(&plan::Plan::of(d)))
+}
+
+/// Where the current of a part with a model enters it: at the supply that starts and stops the model,
+/// or at the only one it has if it is there without a supply too, as a motor is.
+pub fn fed_at(d: &Design, part: PartId) -> Option<usize> {
+    let def = d.def(part);
+    def.behavior.as_ref()?.supply.or_else(|| {
+        let mut fed = (0..def.pins.len()).filter(|&i| def.pins[i].kind == PinKind::PowerIn);
+        fed.next().filter(|_| fed.next().is_none())
+    })
 }

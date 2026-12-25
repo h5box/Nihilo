@@ -12,6 +12,7 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
+use nihilo_native::who::{Share, Way, Who, who};
 use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -38,6 +39,11 @@ pub struct Sim {
     #[arg(long, value_name = "NET")]
     #[serde(default)]
     wave: Vec<String>,
+    /// Say who takes how much current from a net and who gives it, on average over the scenario and over its last
+    /// second, the most first: what empties the battery of a device that sleeps. May be repeated
+    #[arg(long, value_name = "NET", conflicts_with = "live")]
+    #[serde(default)]
+    who: Vec<String>,
     /// Show what lights and displays look like whenever it changes: colours of lights in the
     /// text, pictures of displays in build/sim
     #[arg(long)]
@@ -98,6 +104,7 @@ impl Sim {
         let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
         let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
         let waves = by_name("net", &self.wave.iter().map(called).collect::<Vec<_>>(), &nets)?;
+        self.asked(d)?;
 
         ctx.watch().say("building the simulator");
         let mut found = Diags::default();
@@ -133,12 +140,46 @@ impl Sim {
         if !kept.is_empty() {
             let _ = writeln!(text, "nothing has changed for {} since an earlier run, so it was not repeated", kept.join(", "));
         }
-        let (result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        let (mut result, files) = (json!({ "runs": digest(d, &runs), "kept": kept }), files(d, &runs));
+        self.tell_who(d, &runs, &mut text, &mut result)?;
         let images = shown(&files);
         found.extend(findings(d, &runs));
         write_runs(&s.project.build_dir(), &runs, &files)?;
         s.answered(&runs, false);
         Ok(crate::Outcome { text, result, images, ..s.outcome(found) })
+    }
+
+    /// The nets of `--who`.
+    fn asked(&self, d: &Design) -> Result<Vec<NetId>, Diags> {
+        let nets: Vec<&str> = d.nets.iter().map(|n| n.name.as_str()).collect();
+        let called = |name: &String| d.net_called(name).map_or(name.clone(), |n| d.nets[n].name.clone());
+        by_name("net", &self.who.iter().map(called).collect::<Vec<_>>(), &nets)
+    }
+
+    fn tell_who(&self, d: &Design, runs: &[SimReport], text: &mut String, result: &mut Value) -> Result<(), Diags> {
+        let nets = self.asked(d)?;
+        let mut all = Vec::new();
+        for r in runs {
+            for (i, n) in r.nodes.iter().enumerate() {
+                for &net in &nets {
+                    let who = who(d, n, net);
+                    text.push_str(&takers(d, r, i, n, net, &who));
+                    let named = |s: &Share| {
+                        let to = s.to.map(|n| &d.nets[n].name);
+                        json!({ "part": d.parts[s.part].path, "way": s.way, "to": to, "amps": s.amps, "at_end": s.at_end })
+                    };
+                    let uncounted: Vec<&String> = who.uncounted.iter().map(|p| &d.parts[*p].path).collect();
+                    all.push(json!({
+                        "scenario": r.scenario, "node": i, "net": d.nets[net].name, "end_seconds": n.end.as_ref().map(|e| e.seconds),
+                        "shares": who.shares.iter().map(named).collect::<Vec<_>>(), "uncounted": uncounted, "rest": who.rest,
+                    }));
+                }
+            }
+        }
+        if !all.is_empty() {
+            result["who"] = json!(all);
+        }
+        Ok(())
     }
 
     /// `more`: for each run of a machine what it has besides.
@@ -390,6 +431,7 @@ impl Sim {
         write_runs(&project.root.join("build"), &runs, &files)?;
         out.images = shown(&files);
         out.result = json!({ "runs": told });
+        self.tell_who(&d, &runs, &mut out.text, &mut out.result)?;
         Ok(out)
     }
 }
@@ -646,6 +688,48 @@ fn console_file(r: &SimReport, node: usize, part: &str) -> String {
     format!("build/sim/{}/{part}.txt", folder(r, node))
 }
 
+/// Shares of a current that are smaller than this part of the largest are told by their number only.
+const SMALL_SHARE: f64 = 1e-4;
+
+/// The answer to `--who` as a table: over the scenario, and at its end.
+fn takers(d: &Design, r: &SimReport, node: usize, n: &NodeReport, net: NetId, who: &Who) -> String {
+    let amps = |a: f64| format_si(rounded(a), Unit::Ampere);
+    let name = &d.nets[net].name;
+    let on = if r.nodes.len() > 1 { format!(" of node {node}") } else { String::new() };
+    let end = n.end.as_ref().map(|e| format!(", and in its last {}", format_si(rounded(e.seconds), Unit::Second)));
+    let mut out = format!("{name}{on} in {}: on average{}\n", r.scenario, end.unwrap_or_default());
+    let size = |s: &Share| s.amps.abs().max(s.at_end.unwrap_or(0.0).abs());
+    let most = who.shares.iter().map(size).fold(0.0, f64::max);
+    let (told, small): (Vec<&Share>, Vec<&Share>) = who.shares.iter().partition(|s| size(s) > SMALL_SHARE * most);
+    let width = told.iter().map(|s| d.parts[s.part].path.chars().count()).max().unwrap_or(0);
+    for s in &told {
+        let way = match s.way {
+            Way::Takes => "takes",
+            Way::Gives => "gives",
+            Way::Either => "bears",
+        };
+        let to = s.to.filter(|_| s.way == Way::Takes).map_or(String::new(), |n| format!("  to {}", d.nets[n].name));
+        let at_end = s.at_end.map_or(String::new(), amps);
+        let line = format!("  {way}  {:width$}  {:>9}  {at_end:>9}{to}", d.parts[s.part].path, amps(s.amps));
+        out.extend([line.trim_end(), "\n"]);
+    }
+    if told.is_empty() {
+        out.push_str("  no part of this net has a current that is counted\n");
+    }
+    if !small.is_empty() {
+        let _ = writeln!(out, "  {} more with less than {}", small.len(), amps(SMALL_SHARE * most));
+    }
+    if let Some((whole, end)) = who.rest {
+        let end = end.map_or(String::new(), |e| format!(", {} in the end", amps(e)));
+        let _ = writeln!(out, "  not told apart: {}{end}: pins of signals, capacitors, inner branches of parts", amps(whole));
+    }
+    if !who.uncounted.is_empty() {
+        let names: Vec<&str> = who.uncounted.iter().map(|p| d.parts[*p].path.as_str()).collect();
+        let _ = writeln!(out, "  gives, but how much is not counted: {}", names.join(", "));
+    }
+    out
+}
+
 /// What terminals received, waves as tables, frames as pictures, by path below `build/sim`.
 fn files(d: &Design, runs: &[SimReport]) -> Vec<(String, Vec<u8>)> {
     let mut out = Vec::new();
@@ -751,7 +835,7 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), frames: true, exact: false, live: None };
+        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), who: Vec::new(), frames: true, exact: false, live: None };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
         let text = sim.text(&d, &runs, &[], true);

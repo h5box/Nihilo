@@ -182,6 +182,7 @@ mod tests {
         let mut parts = vec![PartStress::default(); d.parts.len()];
         parts[part] = load;
         NodeReport {
+            end: None,
             nowhere: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),

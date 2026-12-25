@@ -21,6 +21,7 @@ pub mod run;
 pub mod rv32;
 pub mod session;
 pub mod thumb;
+pub mod who;
 
 pub use body::{Motion, Moves, Track};
 pub use build::{Image, build, build_with};
