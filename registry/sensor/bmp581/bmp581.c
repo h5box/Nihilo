@@ -149,10 +149,13 @@ static void update(nh_part *p, chip *c) {
     nh_wake_at(p, first);
 }
 
+/* Section 4.7.1: only sources enabled in INT_SOURCE appear in INT_STATUS (POR comes from reset). */
 static void flag(nh_part *p, chip *c, unsigned bits) {
-    bool enabled = bits & get(p, c, INT_SOURCE);
-    regmap_set(p, &c->map, INT_STATUS, get(p, c, INT_STATUS) | bits);
-    if (!(get(p, c, INT_CONFIG) & LATCHED) && enabled && c->pulse == NH_NEVER && c->silent == NH_NEVER)
+    unsigned enabled = bits & get(p, c, INT_SOURCE);
+    if (!enabled)
+        return;
+    regmap_set(p, &c->map, INT_STATUS, get(p, c, INT_STATUS) | enabled);
+    if (!(get(p, c, INT_CONFIG) & LATCHED) && c->pulse == NH_NEVER && c->silent == NH_NEVER)
         c->pulse = nh_now(p) + PULSE;
 }
 

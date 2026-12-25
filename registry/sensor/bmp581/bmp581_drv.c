@@ -1,6 +1,6 @@
 #include "bmp581_drv.h"
 
-enum { ID = 0x01, DATA = 0x1d, INT_STATUS = 0x27, OSR = 0x36, ODR = 0x37 };
+enum { ID = 0x01, INT_SOURCE = 0x15, DATA = 0x1d, INT_STATUS = 0x27, OSR = 0x36, ODR = 0x37 };
 enum { BOTH_16 = 0x60, ONE_HERTZ = 0x70, FORCED = 0x02, MODE = 0x03, READY = 0x01 };
 
 static int get(hal_i2c bus, uint8_t address, uint8_t reg, uint8_t *b, size_t n) {
@@ -8,8 +8,8 @@ static int get(hal_i2c bus, uint8_t address, uint8_t reg, uint8_t *b, size_t n) 
 }
 
 int bmp581_read(hal_i2c bus, uint8_t address, bmp581_air *air) {
-    /* Two writes: a new oversampling holds from the next measurement on. */
-    static const uint8_t samples[] = {OSR, BOTH_16}, start[] = {ODR, ONE_HERTZ | FORCED};
+    /* Section 4.7.1: INT_STATUS reports only enabled sources; a new oversampling holds from the next measurement on. */
+    static const uint8_t source[] = {INT_SOURCE, READY}, samples[] = {OSR, BOTH_16}, start[] = {ODR, ONE_HERTZ | FORCED};
     uint8_t id, mode, status, raw[6];
     int e = get(bus, address, ID, &id, 1);
     if (e) { /* a bus that was held since a reset is free now, and the sensor has started */
@@ -31,7 +31,9 @@ int bmp581_read(hal_i2c bus, uint8_t address, bmp581_air *air) {
             return HAL_EDATA;
         hal_sleep_ms(3);
     }
-    e = hal_i2c_write(bus, address, samples, sizeof samples);
+    e = hal_i2c_write(bus, address, source, sizeof source);
+    if (!e)
+        e = hal_i2c_write(bus, address, samples, sizeof samples);
     if (!e)
         e = get(bus, address, INT_STATUS, &status, 1); /* which forgets what was ready */
     if (!e)

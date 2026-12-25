@@ -89,12 +89,15 @@ static void measures_once(void) {
     wait_ms(b, 15.2);
     CHECK(get(b, ODR) == 0x72);
     wait_ms(b, 0.3);
-    CHECK(get(b, ODR) == 0x70 && get(b, INT_STATUS) == 0x11);
+    /* Section 4.7.1: with INT_SOURCE at reset (0), only POR (0x10) stands in INT_STATUS, not drdy. */
+    CHECK(get(b, ODR) == 0x70 && get(b, INT_STATUS) == 0x10);
     CHECK_NEAR(celsius(b), -12.25, 1e-4);
     CHECK_NEAR(pascals(b), 100000, 0.02);
+    put(b, SOURCE, 1); /* now drdy_data_reg_en is set */
     put(b, OSR, 0); /* without pressure */
     put(b, ODR, 0x72);
     wait_ms(b, 5.2);
+    CHECK(get(b, INT_STATUS) == 0x01);
     CHECK_NEAR(celsius(b), -12.25, 1e-4);
     CHECK(pascals(b) == 0x7f7f7f / 64.0);
     bench_free(b);
@@ -123,6 +126,7 @@ static void keeps_its_rates(void) {
                 {0x60, CONTINUOUS, 87}};
     for (int i = 0; i < 6; i++) {
         bench *b = supplied();
+        put(b, SOURCE, 1);
         put(b, OSR, ROWS[i].osr);
         put(b, ODR, ROWS[i].odr);
         wait_ms(b, 20);
@@ -151,6 +155,7 @@ static void says_which_rate_is_too_fast(void) {
 
 static void changes_modes_by_standby(void) {
     bench *b = supplied();
+    put(b, SOURCE, 1);
     put(b, OSR, 0x40);
     put(b, ODR, 0x70 | NORMAL);
     put(b, ODR, 0x70 | CONTINUOUS);
@@ -200,12 +205,12 @@ static void watches_the_pressure(void) {
         (void)get(b, INT_STATUS);
         put(b, ODR, 0x72);
         wait_ms(b, 6.2);
-        CHECK(get(b, INT_STATUS) == (i < 6 ? 1 : 9));
+        CHECK(get(b, INT_STATUS) == (i < 6 ? 0 : 8));
     }
     bench_stimulus(b, STIM_PRESSURE, 97099);
     put(b, ODR, 0x72);
     wait_ms(b, 6.2);
-    CHECK(get(b, INT_STATUS) == 9);
+    CHECK(get(b, INT_STATUS) == 8);
     bench_free(b);
 }
 
