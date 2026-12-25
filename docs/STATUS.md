@@ -563,7 +563,8 @@ CAN, I2S as the controller of two channels of 32 bits with GDMA behind it, pulse
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, every other
 format, role and clock of I2S, GDMA for anything but I2S,
 JTAG, the greeting of the ROM over USB, every sleep but Light-sleep with the settings of our driver, the timers of the timer groups,
-user mode, drive strengths of the outputs, a reset of the core alone; of
+user mode, drive strengths of the outputs, a reset of the core alone; **every function of the ROM** (`memcpy()` at 0x40000358 and all others of
+`esp32c3.rom.ld`, which programs made with ESP-IDF or `esp32c3-direct-boot-example` call): the message says which one was called; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
