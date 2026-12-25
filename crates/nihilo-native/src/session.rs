@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 12;
+const PROTOCOL: u32 = 13;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -199,6 +199,16 @@ impl Known {
 
     fn display(&self, part: PartId) -> Result<PartId, Diag> {
         self.talks(part, &self.displays, "display")
+    }
+
+    /// Number of the voltage of a source.
+    fn source(&self, part: PartId, element: &str, volts: f64) -> Result<usize, Diag> {
+        let p = &self.design.parts[self.part(part)?];
+        let name = format!("`{}.{element}`", p.path);
+        let is_source = p.elements.iter().any(|e| e.name == element && e.kind == nihilo_ir::ElementKind::Supply);
+        let number = self.numbers.param(&self.design, part, element, "volts").filter(|_| is_source);
+        finite(&name, volts)?;
+        number.ok_or_else(|| wrong(format!("there is no source {name}")).about(&p.path))
     }
 
     /// Number of an element's parameter that can take this value.
@@ -434,6 +444,13 @@ impl Session {
     pub fn param(&mut self, node: Option<usize>, part: PartId, element: &str, param: &str, value: f64) -> Result<(), Diag> {
         let index = self.known.param(part, element, param, value)?;
         self.step(node, &Step { act: PARAM, index, value, span: 0, bytes: &[] })
+    }
+
+    /// The voltage of a source whatever its stimulus says, until that is set again: below nothing it is one with its poles
+    /// exchanged.
+    pub fn source(&mut self, node: Option<usize>, part: PartId, element: &str, volts: f64) -> Result<(), Diag> {
+        let index = self.known.source(part, element, volts)?;
+        self.step(node, &Step { act: PARAM, index, value: volts, span: 0, bytes: &[] })
     }
 
     /// What a scenario can do, now.

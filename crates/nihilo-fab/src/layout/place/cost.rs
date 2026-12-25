@@ -1,6 +1,7 @@
 //! What an arrangement is worth, and what it is worth after a step. Everything
 //! is counted in millimetres of track.
 
+use super::crowd::Crowd;
 use super::lanes::Piece;
 use super::model::{Contact, Freedom, Item, Model, Pose, ROW_REACH_MM, Stance, TieKind};
 use super::near::{Grid, Set};
@@ -93,6 +94,7 @@ pub struct Arrangement<'m, 'd> {
     /// Where the hulls are.
     grid: Grid,
     ties: Vec<Cost>,
+    pub crowd: Crowd,
     /// How far parts reach into the places where the test jig holds the board.
     taken: Taken,
     /// The ways of large currents, what their lengths cost, and what every item takes of them.
@@ -145,6 +147,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             ways: Vec::new(),
             narrowed: Vec::new(),
             taken: Taken::default(),
+            crowd: Crowd::new(m),
             trial: Trial { moved: vec![0; items], near: Set::new(items), ..Trial::default() },
         };
         for i in 0..items {
@@ -165,12 +168,17 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             a.take(i, 1.0, a.poses[i]);
         }
         a.taken = a.trial.taken;
+        for i in 0..items {
+            a.crowd.take(m, i, 1, a.poses[i]);
+        }
+        a.crowd.finish(true);
         a
     }
 
     pub fn total(&self) -> Cost {
         let items = self.poses.len();
-        let mut c = Cost { hard: 0.0, soft: self.wiring.cost() + self.m.board.supports.cost(&self.taken) + self.currents() };
+        let mut c =
+            Cost { hard: 0.0, soft: self.wiring.cost() + self.m.board.supports.cost(&self.taken) + self.currents() + self.crowd.cost() };
         for i in 0..items {
             for j in i..items {
                 c += self.pairs[i * items + j];
@@ -240,7 +248,9 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             self.trial.old.push(was);
             self.trial.shifts.push((was.turn == p.turn).then_some((p.x - was.x, p.y - was.y)));
             self.trial.moved[*i] = k + 1;
+            self.crowd.take(self.m, *i, -1, was);
             self.stand(*i, *p);
+            self.crowd.take(self.m, *i, 1, *p);
         }
         let good = self.weigh(moves, weight, limit);
         if good {
@@ -253,6 +263,7 @@ impl<'m, 'd> Arrangement<'m, 'd> {
             }
         }
         self.wiring.finish();
+        self.crowd.finish(good);
         good
     }
 
@@ -275,7 +286,8 @@ impl<'m, 'd> Arrangement<'m, 'd> {
         let (m, items) = (self.m, self.poses.len());
         self.trial.pairs.clear();
         self.trial.ties.clear();
-        let mut more = self.tilt(moves) - self.wiring.begin(moves.iter().flat_map(|(i, _)| m.ends_of[*i].iter().copied()));
+        let mut more =
+            self.tilt(moves) + self.crowd.more() - self.wiring.begin(moves.iter().flat_map(|(i, _)| m.ends_of[*i].iter().copied()));
         // What was paid so far for all that changes.
         for k in 0..moves.len() {
             let row = &self.pairs[moves[k].0 * items..][..items];

@@ -1,0 +1,177 @@
+// {{Name}}: shows how warm and how humid it is, runs from one lithium cell and charges it at any USB-C charger.
+//
+// First steps: another sensor is `env` here and `sht40_read` in fw/main.c; what stands on the display is
+// fw/screen.c; what the device promises are the scenarios at the end.
+use mcu/ch32v003
+use sensor/sht40
+use display/oled-096
+use battery/cells
+use battery/tp4056
+use connector/usb-c
+use connector/jst-ph
+use diode/smf5v0a
+use fuse/0451
+use led/indicator
+use power/ap2112k
+use switch/msk12c02
+use transistor/ao3401a
+use world/usb-host
+
+device {{Name}} {
+    brief "Thermometer and hygrometer with a display and a rechargeable cell"
+
+    net VBUS 5V
+    net VCHG 5V amps 0.3A
+    net CELL 4.2V amps 0.3A // the plug of the cell
+    net FUSED 4.2V amps 0.3A
+    net BAT 4.2V amps 0.3A
+    net V3V3 3.3V
+    net GND ground
+
+    // ---------------------------------------------------------------- the cell and its charger
+
+    // It has its own protection against emptying and short circuits; another one needs that, too: nothing here stops
+    // at 3 V. Cells with this plug are sold both ways round, look at yours before you plug it in.
+    cell: Lp503035
+    j: PhSide2
+    j.P1 -- CELL
+    j.P2 -- GND
+    cell.PLUS -- j.P1
+    cell.MINUS -- j.P2
+    // Stays shut while the plug is the wrong way round, as long as no charger is connected.
+    guard: Ao3401a
+    // Should something short the cell in spite of its own protection, this melts and not the board.
+    CELL -- fuse: Fuse2410(amps: 2A) -- FUSED
+    guard.D -- FUSED
+    guard.S -- BAT
+    guard.G -- rguard: Res(10k) -- GND
+
+    // The moment the plug goes in, small capacitors swing with the leads of the cell to 6.5 V, which is all that the
+    // regulator bears. This takes the swing away.
+    BAT -- rswing: PowerRes(0.56ohm) -- cswing: Cap(22uF, volts: 25V) -- GND
+
+    usb: UsbC
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    // They ask a charger for its 5 V, one for either way round of the plug.
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    VBUS -- tvs: Smf5v0a -- GND
+    // Without it the capacitor of the charger rings with the cable to nearly twice the voltage.
+    VBUS -- rdamp: PowerRes(0.56ohm) -- VCHG
+
+    // 1100 V / 4.7 kohm: 0.23 A, half of what the cell bears. The device runs meanwhile; what it takes is
+    // less than the 30 mA at which the charger calls the cell full.
+    charger: Tp4056
+    charger.VCC -- VCHG
+    charger.GND -- GND
+    charger.EP -- GND
+    charger.CE -- VCHG
+    charger.TEMP -- GND // no thermistor
+    charger.PROG -- rprog: Res(4.7k) -- GND
+    charger.BAT -- BAT
+    // Red while it charges, green when it is full.
+    VCHG -- rred: Res(1k) -- dred: Led(red) -- charger.CHRG
+    VCHG -- rgreen: Res(1k) -- dgreen: Led(green) -- charger.STDBY
+
+    // ---------------------------------------------------------------- the device
+
+    // The knob moves only the enable pin of the regulator, so the switch carries no current and what is left
+    // of it when it is off is that of the regulator and the charger, some microamperes.
+    power: SlideSwitch
+    // 0 is on, so that the board lives on the jig that tests it: slide the knobs there first.
+    power.THREE -- BAT
+    power.COM -- ldo.EN -- roff: Res(100k) -- GND
+    ldo: Ap2112k33
+    ldo.VIN -- BAT
+    ldo.GND -- GND
+    ldo.VOUT -- V3V3
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    env: Sht40
+    env.VDD -- V3V3
+    env.VSS -- GND
+    oled: Oled096
+    oled.VCC -- V3V3
+    oled.GND -- GND
+    mcu.i2c(bus) -- env.i2c
+    mcu.i2c(bus) -- oled.i2c
+
+    // The cell behind a divider of one half, 2 uA for good.
+    BAT -- rtop: Res(1M) -- mcu.adc(vcell) -- rbot: Res(1M) -- GND
+    mcu.adc(vcell) -- cs: Cap(100nF) -- GND
+    // Whether a charger is there. The board gets warm then and the sensor with it, so the display says so.
+    VBUS -- rplug: Res(1M) -- mcu.adc(plugged) -- rpull: Res(1M) -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.usb
+    }
+
+    board {
+        size 56mm x 42mm
+        corner 3mm
+        screws "M2.5" inset 3.5mm
+        place usb edge bottom at 18mm
+        place power edge right at 14mm
+        place j edge left at 14mm
+        place oled at 28mm 26mm
+        // The charger warms the board while it works, the sensor should not know of it.
+        place env at 50mm 34mm
+        place charger away env 18mm
+        place charger near usb within 20mm
+        place rcc1 near usb.CC1 within 6mm
+        place rcc2 near usb.CC2 within 6mm
+        place tvs near usb.VBUS within 8mm
+    }
+
+    enclosure { wall 2mm; material "PETG" }
+
+    limits {
+        quantity 10
+        ambient 0C..40C // what a lithium cell may be charged at
+    }
+}
+
+scenario shows for 5s {
+    set host.connected 0
+    set env.noise 0
+    set env.temperature 21.5C
+    set env.humidity 40%
+    expect volts V3V3 3.2V..3.4V from 300ms
+    expect oled "21.5" by 2s
+    expect oled "40 %" by 2s
+    expect oled never "WARM"
+    at 2s set env.temperature -5.3C
+    expect oled "-5.3" from 2s to 4s
+}
+
+// Off is off: the cell lasts for years in a drawer.
+scenario off for 4s {
+    set host.connected 0
+    at 2s set power.position 1
+    expect volts V3V3 ..0.1V from 3s
+    expect current guard 0A..25uA from 3s
+}
+
+// It works while it charges, and the cell gets what was set.
+scenario charges for 3s {
+    set cell.charge 0.3
+    set env.noise 0
+    set env.temperature 25C
+    expect current charger 0.2A..0.26A from 1s
+    expect current dred 1mA.. from 1s
+    expect oled "25.0" by 3s
+    expect oled "WARM: USB" by 3s
+}
+
+// Nearly empty: it says so while it still can.
+scenario empty for 3s {
+    set host.connected 0
+    set cell.charge 0.05
+    expect oled "LOW" by 3s
+}

@@ -139,7 +139,10 @@ impl Reader<'_> {
                 self.push(frame, name, Work::Cut { form, places }, span);
             }
             "hole" => {
-                let (name, form, places) = self.hole(&mut a, frame)?;
+                let (name, form, places, through) = self.hole(&mut a, frame)?;
+                if through {
+                    self.solid.through.push(format!("{}{name}", frame.prefix));
+                }
                 self.push(frame, name, Work::Cut { form, places }, span);
             }
             word @ ("round" | "bevel") => {
@@ -347,7 +350,7 @@ impl Reader<'_> {
     }
 
     /// `hole mount 5.5mm in foot.top through at 30mm 8mm, 52mm 8mm`
-    fn hole<'n>(&self, a: &mut Args<'n>, frame: &Frame) -> Read<(&'n str, Form, Vec<Pose>)> {
+    fn hole<'n>(&self, a: &mut Args<'n>, frame: &Frame) -> Read<(&'n str, Form, Vec<Pose>, bool)> {
         let name = a.word("a name")?;
         let across = a.size()?;
         let (flat, name_of_side) = if a.eat("in") {
@@ -360,6 +363,7 @@ impl Reader<'_> {
             return Err(wrong(at, "`in` and the side it starts in").help("for example `hole screw 3.4mm in foot.top through at 10mm 10mm`"));
         };
         let at = a.next("`through` or `depth`")?;
+        let through = at.word() == Some("through");
         let depth = match at.word() {
             Some("through") => flat.depth,
             Some("depth") => a.size()?,
@@ -407,7 +411,7 @@ impl Reader<'_> {
         } else {
             Form::Cylinder { radius: across / 2.0, height: depth }
         };
-        Ok((name, form, places))
+        Ok((name, form, places, through))
     }
 
     /// A flat side of a feature that has one place, seen from outside.

@@ -18,6 +18,9 @@ const GEAR_DAMPING: f64 = 0.05;
 /// N m/rad per kg m2 of a gear with play of which nobody says that it gives way: 300 Hz, stiffer than any joint
 /// that a source would call stiff.
 const STIFF: f64 = 1885.0 * 1885.0;
+/// A rotor of which only the model of its motor says how heavy it is counts as this share of what hangs on the joint until that
+/// speaks: little enough to change nothing about how the joint moves by itself.
+const UNTOLD: f64 = 0.01;
 
 /// The bodies of a machine, and which is which.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -55,7 +58,8 @@ pub enum Deed {
 
 impl Moving {
     /// The base stands still in the world and its z points up. `rotor` knows the moment of inertia of what turns with the shaft of a drive,
-    /// kg m2, usually [`rotor`]; the machine itself does not say it. Without it a gear is as good as stiff, and that is said (B009).
+    /// kg m2, usually [`rotor`]; the machine itself does not say it. Without it only a simulation knows, from the model of the
+    /// motor, and that is said (B009).
     pub fn new(m: &Machine, rotor: impl Fn(&Drive) -> Option<f64>) -> (Moving, Diags) {
         let mut said = Diags::default();
         let mut out = Moving { links: vec![usize::MAX; m.links.len()], ..Moving::default() };
@@ -89,8 +93,11 @@ impl Moving {
             let Some(m) = l.joint.axis_mut().and_then(|a| a.motor.as_mut()) else { continue };
             let rotor = m.rotor * m.ratio * m.ratio;
             let Some(g) = &mut m.gear else { continue };
-            // The two sides swing against each other.
-            let swings = rotor * (felt - rotor).max(0.0) / felt;
+            // The two sides swing against each other. Of an unknown rotor: as if it weighed as much as the other side.
+            let swings = if rotor > 0.0 { rotor * (felt - rotor).max(0.0) / felt } else { felt / 2.0 };
+            if rotor == 0.0 {
+                m.rotor = UNTOLD * felt / (m.ratio * m.ratio);
+            }
             if g.stiffness == 0.0 {
                 g.stiffness = STIFF * swings;
             }
@@ -150,17 +157,23 @@ impl Moving {
     }
 }
 
-/// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it.
+/// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it, and of a gear
+/// `in-inertia` or `out-inertia`, for the side that is there.
 /// `None` if none has one. What stands for the load on the bench, and is not there in the machine, does not count.
 pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
     let design = m.design(d.unit);
     let own = PinRef { part: d.part, pin: d.pin };
     let net = design.parts[d.part].pins[d.pin].map(|n| &design.nets[n].pins[..]);
-    let mut parts: Vec<usize> = net.unwrap_or(&[own]).iter().map(|p| p.part).collect();
-    parts.sort_unstable();
-    parts.dedup();
-    parts.retain(|p| !m.units[d.unit].replaced.contains(p));
-    let each: Vec<f64> = parts.iter().filter_map(|&p| design.parts[p].params.get("inertia")).map(|q| q.value).collect();
+    let mut pins: Vec<PinRef> = net.unwrap_or(&[own]).to_vec();
+    pins.sort_unstable_by_key(|p| (p.part, p.pin));
+    pins.dedup_by_key(|p| p.part);
+    pins.retain(|p| !m.units[d.unit].replaced.contains(&p.part));
+    let says = |p: &PinRef| {
+        let params = &design.parts[p.part].params;
+        let side = design.def(p.part).ports.iter().find(|port| port.roles.first().is_some_and(|r| r.1 == p.pin));
+        params.get("inertia").or_else(|| params.get(&format!("{}-inertia", side?.name)))
+    };
+    let each: Vec<f64> = pins.iter().filter_map(says).map(|q| q.value).collect();
     (!each.is_empty()).then(|| each.iter().sum())
 }
 
@@ -201,8 +214,11 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
         let turns = rotor(d);
         let gives = d.stiffness.is_some() || d.backlash > 0.0;
         if turns.is_none() {
-            let without = if gives { ", so its gear neither gives way nor has play" } else { "" };
-            let text = format!("nobody says how heavy the rotor of {} is to turn{without}", m.part_name(d.unit, d.part));
+            let without = if gives { "a hundredth of what hangs on the joint" } else { "nothing" };
+            let name = m.part_name(d.unit, d.part);
+            let text = format!(
+                "nobody says how heavy what turns with the shaft of {name} is: until a model does so in a simulation, it counts {without}"
+            );
             let help = "give its moment of inertia in the package of the motor";
             said.push(Diag::warning("B009", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
         }
@@ -212,11 +228,7 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
             efficiency: d.efficiency,
             // What is lost is taken for dry friction between the teeth: that takes as much on the way back.
             efficiency_back: 2.0 - 1.0 / d.efficiency,
-            gear: (gives && turns.is_some_and(|t| t > 0.0)).then(|| Gear {
-                stiffness: d.stiffness.unwrap_or(0.0),
-                damping: 0.0,
-                backlash: d.backlash,
-            }),
+            gear: (gives && turns != Some(0.0)).then(|| Gear { stiffness: d.stiffness.unwrap_or(0.0), damping: 0.0, backlash: d.backlash }),
             ..Motor::default()
         }
     });

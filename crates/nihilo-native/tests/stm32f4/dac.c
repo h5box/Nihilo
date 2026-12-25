@@ -184,6 +184,8 @@ TEST(narrow) {
 TEST(mistakes) {
     start();
     set(DAC_CR, TEN | 1 << 6);
+    no_fault(); /* 14.5.1: the channel is off */
+    set(DAC_CR, 1 | TEN | 1 << 6);
     expect_fault("triangles of the DAC (WAVE in DAC_CR) is not modelled");
     set(DAC_CR, EN | TEN);
     set(DAC_CR, EN | TEN | TSEL(BY_TIM7));

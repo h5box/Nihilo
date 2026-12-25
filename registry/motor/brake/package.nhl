@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Brakes that hold a shaft while they have no power"
+
+// The page of the shop, read on 2026-12-24: 0.32 Nm, 24 V and 6.1 W, which are 94.4 ohm; "closing time" 35 and "disconnection time" 30, both
+// given in "m/s" and taken here for milliseconds until it holds and until it lets go. 2000 turns in a minute at the most.
+part AtoPobS040 {
+    class motor
+    off-board
+    mass 260g
+    brief "ATO-POB-S040: spring-applied brake, 0.32 Nm, let go by 24 V and 0.25 A"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    // Nm of a shaft that stands. The page gives no other for one that turns: here it is the same.
+    param holds number 0.32
+    param closes number 0.035 // s
+    param opens number 0.03   // s
+    param fastest number 209.4 // rad/s
+    param ohms resistance 94.4ohm
+    // The page does not say these: estimates. The coil lets go with the first share of its 0.254 A and holds again below the second.
+    param henries inductance 150mH
+    param pulls number 0.6
+    param drops number 0.2
+    param rotor number 0.000001 // kg m2
+    model { inductor coil P m henries henries; resistor copper m N ohms ohms }
+    behavior "brake.c" { symbol brake_model }
+    source {
+        maker "ATO"; mpn "ATO-POB-S040"; supplier "ATO"
+        price 129.86USD; as-of "2026-12-24"; datasheet "https://www.ato.com/0-3-nm-electromagnetic-power-off-brake"
+        fitting "The shaft it holds is 6 mm thick. Its coil needs a diode or a clamp where it is switched off."
+    }
+}

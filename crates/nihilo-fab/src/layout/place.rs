@@ -3,6 +3,7 @@
 mod alike;
 mod array;
 mod cost;
+mod crowd;
 mod fit;
 mod lanes;
 mod manners;
@@ -19,7 +20,7 @@ mod wires;
 
 use array::Array;
 use cost::Arrangement;
-use model::{Freedom, Model, Pose};
+use model::{Freedom, Manner, Model, Pose};
 use nihilo_geom::place;
 use nihilo_ir::{Design, Diags, Layout, Placement};
 pub use random::Random;
@@ -71,6 +72,17 @@ impl<'d> Placer<'d> {
         self.m.with_any_picture().map(|m| Placer { m })
     }
 
+    /// The same with pins of both sides away from each other.
+    pub fn spread(&self) -> Placer<'d> {
+        Placer { m: self.m.in_manner(Manner::Spread) }
+    }
+
+    /// With chips that have many fine pins on their corner, too; `None` if there are none that may turn.
+    pub fn askew(&self) -> Option<Placer<'d>> {
+        let m = self.m.in_manner(Manner::Askew);
+        m.items.iter().any(|i| i.lean_deg != 0.0).then_some(Placer { m })
+    }
+
     /// With so many times the room for tracks between parts, where the board has it.
     pub fn with_room(&self, times: f64) -> Placer<'d> {
         Placer { m: self.m.with_room(times) }
@@ -107,7 +119,7 @@ impl<'d> Placer<'d> {
             missed: missed + tilting,
             untidy: self.m.alike.len() - s.arrays.len(),
             cost: plan.strict.1 * cost.hard + cost.soft + arrays,
-            looks: cost.soft - s.now.wiring.cost() + arrays,
+            looks: cost.soft - s.now.wiring.cost() - s.now.crowd.cost() + arrays,
             seed,
             poses: s.now.poses,
             arrays: s.arrays,
@@ -119,7 +131,7 @@ fn placements(a: &Arrangement) -> Vec<Placement> {
     let place = |(i, p): (&model::Item, &Pose)| {
         let part = i.part?;
         let fixed = place::fixed(a.m.d, part).filter(|_| matches!(i.freedom, Freedom::Fixed));
-        Some(fixed.unwrap_or(Placement { part, x_mm: p.x, y_mm: p.y, rot_deg: 90.0 * p.turn as f64, face: i.layer }))
+        Some(fixed.unwrap_or(Placement { part, x_mm: p.x, y_mm: p.y, rot_deg: i.lean_deg + 90.0 * p.turn as f64, face: i.layer }))
     };
     a.m.items.iter().zip(&a.poses).filter_map(place).collect()
 }

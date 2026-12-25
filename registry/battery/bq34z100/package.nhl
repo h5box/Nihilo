@@ -25,7 +25,7 @@ part Bq34z100 {
     pin 8 VSS ground
     pin 9 SRP analog absolute -0.3V..2.8V required
     pin 10 SRN analog absolute -0.3V..2.8V required
-    pin 11 P6_TS analog
+    pin 11 P6_TS analog optional
     pin 12 P5_HDQ bidir vih 1.2V vil 0.6V drive 133ohm max 3mA absolute -0.3V..5.5V
     pin 13 P4_SCL input vih 1.2V vil 0.6V absolute -0.3V..5.5V
     pin 14 P3_SDA bidir vih 1.2V vil 0.6V drive 133ohm max 3mA absolute -0.3V..5.5V
@@ -58,5 +58,6 @@ part Bq34z100 {
         dual 14 pitch 0.65mm span 5.6mm pad 1.6mm x 0.35mm rect
         pin1 -3.8mm 2.5mm
     }
+    // No opening: it measures voltages at its pins.
     body 4.4mm x 5mm x 1.2mm color "#202020"
 }

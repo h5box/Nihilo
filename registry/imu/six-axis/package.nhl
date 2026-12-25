@@ -71,6 +71,7 @@ part Bmi088 {
         pin1 1.9mm 1.9mm
         keepout 1.7mm x 3.2mm
     }
+    // No opening: it feels how the case moves.
     body 3mm x 4.5mm x 0.95mm color "#202020"
 }
 

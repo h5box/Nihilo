@@ -17,16 +17,20 @@ part Rp2354a {
     param usb-product number 1
 
     // Tables 1680, 1683 and 1684. The output resistance is what the greatest loss at 12 mA comes to: 0.5 V. 5 V are
-    // only allowed while the chip has its supply: without one a pin stands 3.63 V.
+    // only allowed while the chip has its supply: without one a pin stands 3.63 V. The other pins stand 0.5 V above theirs
+    // (table 1680), and are read as high up to 0.3 V above it (table 1683).
     cell ft {
         supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..5.5V
         drive 40ohm; pull 50k; max 12mA; leakage 1uA; capacitance 5pF
     }
     cell analog {
-        supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.3V
+        supply IOVDD_1; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.5V
         drive 40ohm; pull 50k; max 12mA; leakage 1uA; capacitance 5pF
     }
-    cell flash { supply QSPI_IOVDD; vih 2V; vil 0.8V; absolute -0.5V..3.63V; drive 40ohm; max 12mA; capacitance 5pF }
+    cell flash {
+        supply QSPI_IOVDD; vih 2V; vil 0.8V; absolute -0.5V..3.63V; over-supply 0.5V
+        drive 40ohm; max 12mA; capacitance 5pF
+    }
     cell usb { supply USB_OTP_VDD; vih 2V; vil 0.8V; absolute -0.5V..3.63V; drive 45ohm; max 12mA; capacitance 5pF }
     // The levels at the pins above are those for 3.3 V.
     cell io-supply { operating 2.97V..3.63V; absolute -0.5V..3.63V }
@@ -176,7 +180,7 @@ part Rp2354a {
 
     // Table 1670 has the thermal resistance of the RP2350A; that of the RP2354A is still to come. It names
     // 12.6 C/W to the board and 14.3 C/W to the case, without the side: the higher one.
-    rating { theta-ja 40.5C/W; theta-jb 14.3C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { theta-ja 40.542C/W; theta-jb 14.3C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
 
     // The model of the chip sets the first two: what the regulator makes, and what it takes for that. RUN and the
     // pins of the debugger have pull-up resistors that nothing switches off (table 1677).

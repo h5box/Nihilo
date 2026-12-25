@@ -7,7 +7,7 @@ use crate::known::{Known, bodies, shown_by};
 use crate::package::{DIR, MANIFEST, Package, Source, changed, files_below, sha256, source_state};
 use crate::pieces::{self, Placed};
 use crate::sim::together;
-use crate::stages::{currents_of, laid_out, sound};
+use crate::stages::{Taken, currents_of, laid_out, sound};
 use crate::view::IN_PACKAGE;
 use crate::view::machine::page;
 use crate::{Context, Done, Outcome, frame, solids};
@@ -36,6 +36,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         out.diags.extend(Diags(wrong.0.into_iter().chain(f.compared(m).0).filter(|x| x.severity > Severity::Note).collect()));
         f
     });
+    out.diags.extend(Diags(crate::hits::ranges(m, c.bodies.as_ref()).0.0.into_iter().filter(|x| x.severity > Severity::Note).collect()));
     let whole = frame.as_ref().map(|f| f.step(m)).transpose()?.flatten();
     // What is manufactured is the state in which the command began.
     let source = state(project, &c.devices)?;
@@ -130,8 +131,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     p.add("purchase.csv", "all parts of all boards, once", cost.parts_csv().into_bytes());
     p.add("report/cost.json", "what all machines cost", serde_json::to_vec_pretty(&cost).unwrap_or_default());
     if !m.joints.is_empty() {
-        let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
-        out.diags.extend(light);
+        // What nobody knows about a rotor stands in what `check` found.
+        let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
         for (end, (xml, said)) in [("xml", nihilo_motion::mjcf::write(&bodies)), ("urdf", nihilo_motion::urdf::write(&bodies))] {
             let name = format!("motion/{}.{end}", m.name);
             out.diags.extend(Diags(said.0.into_iter().map(|d| d.about(&name)).collect()));
@@ -328,7 +329,7 @@ fn costs(options: &Fab, m: &Machine, devices: &[Used], ctx: &mut Context) -> Res
                 shown_by(d, &k.runs)
             }
         };
-        let l = laid_out(&used.project, d, &shown, &options.layout(), &mut inner.watch())?;
+        let l = laid_out(&used.project, d, &shown, &options.layout(), &Taken::default(), &mut inner.watch())?;
         let (solids, _) = solids::made(&used.compiled.solids, &used.project);
         let case = enclosure(d, &l)?;
         let there = Placed { design: d, layout: &l, enclosure: case.as_ref() };

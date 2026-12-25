@@ -98,5 +98,6 @@ part Icm20948 {
         pin1 -2.15mm 1mm
         keepout 1.7mm x 1.54mm
     }
+    // No opening: it feels how the case moves.
     body 3mm x 3mm x 1mm color "#202020"
 }

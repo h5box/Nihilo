@@ -1,0 +1,8 @@
+# ASAIR (Aosong) AHT20 datasheet (Chinese), July 2024, page 8
+pad,name,kind
+1,NC,no-connect
+2,VDD,power-in
+3,SCL,input
+4,SDA,open-drain
+5,GND,ground
+6,NC2,no-connect

@@ -10,7 +10,7 @@ part B5819w {
     // Fitted to the curve for 25 C: 0.31 V at 0.1 A, 0.48 V at 1 A, 0.82 V at 3 A, within 0.07 V. Turned
     // round it lets 1.6 uA through where the curve has 5 uA to 30 uA, and 100 times that at 100 C.
     model { diode d A K is 1.6e-6A n 1.05 rs 0.12ohm cj 180pF bv 40V rbv 1ohm tc_v -1.1mV }
-    rating { amps 1A; peak-amps 9A; volts 40V; watts 500mW; theta-ja 200C/W; junction -55C..125C; ambient -55C..125C }
+    rating { amps 1A; peak-amps 9A; surge 8.3ms; volts 40V; watts 500mW; theta-ja 200C/W; junction -55C..125C; ambient -55C..125C; leaks 6uA..550uA }
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "B5819W SL"; lcsc "C8598"
         cpl 0deg alike; basic

@@ -715,8 +715,12 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg) {
     case TIM_INTFR:
         return t->flags;
     case TIM_SWEVGR:
+        return 0;
     case TIM_DMACFGR:
-    case TIM_DMAADR:
+        return t->dmacfgr;
+    case TIM_DMAADR: /* RM 10.4.20: without a setting it shows CTLR1 */
+        if (t->dmacfgr || t->ctlr1)
+            refuse(p, "a burst of a timer's DMA requests (TIMx_DMAADR)");
         return 0;
     case TIM_CHCTLR1:
         return t->chctlr & 0xffff;
@@ -762,6 +766,13 @@ static void write_smcfgr(nh_part *p, timer *t, uint32_t value) {
     t->smcfgr = value & 0xfff7;
 }
 
+/* RM 10.4.7: OCxFE lets a trigger act on an output sooner. It says nothing where no trigger is chosen. */
+static void quick_outputs(nh_part *p, const timer *t) {
+    for (int i = 0; i < 4 && t->smcfgr & 0x77; i++)
+        if (!(t->chctlr >> 8 * i & CCS) && t->chctlr >> 8 * i & OCFE)
+            refuse(p, "an output that a trigger speeds up (OCxFE in TIMx_CHCTLRx)");
+}
+
 static void write_chctlr(nh_part *p, timer *t, int first, uint32_t value) {
     uint32_t old = t->chctlr;
     t->chctlr = first ? (old & 0xffff) | value << 16 : (old & 0xffff0000) | value;
@@ -771,8 +782,8 @@ static void write_chctlr(nh_part *p, timer *t, int first, uint32_t value) {
             nh_fault(p, "CC%dS in TIMx_CHCTLRx changes while the channel is on (RM 10.4.7)", i + 1);
         if ((now & CCS) == CCS)
             refuse(p, "TRC as input of a capture channel (CCxS = 11b)");
-        if (!(now & CCS) && (now & (OCFE | OCCE)))
-            refuse(p, "OCxFE and OCxCE in TIMx_CHCTLRx");
+        if (!(now & CCS) && (now & OCCE))
+            refuse(p, "OCxCE in TIMx_CHCTLRx");
         if (!(now & CCS) && !(now & OCPE))
             t->ccr_now[i] = t->ccr[i];
     }
@@ -780,6 +791,7 @@ static void write_chctlr(nh_part *p, timer *t, int first, uint32_t value) {
         t->chctlr_now = (t->chctlr & ~OC_MODES) | (t->chctlr_now & OC_MODES);
     else
         t->chctlr_now = t->chctlr;
+    quick_outputs(p, t);
 }
 
 static void write_ccer(timer *t, uint32_t value) {
@@ -865,6 +877,7 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         break;
     case TIM_SMCFGR:
         write_smcfgr(p, t, value);
+        quick_outputs(p, t);
         t->trigger = trigger_level(t);
         break;
     case TIM_DMAINTENR:
@@ -905,10 +918,11 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
         if (!n)
             write_bdtr(p, c, value);
         break;
-    case TIM_DMACFGR:
+    case TIM_DMACFGR: /* RM 10.4.19: what it says counts once somebody uses TIMx_DMAADR */
+        t->dmacfgr = value & 0x1f1f;
+        break;
     case TIM_DMAADR:
-        if (value)
-            refuse(p, "a burst of a timer's DMA requests (TIMx_DMACFGR)");
+        refuse(p, "a burst of a timer's DMA requests (TIMx_DMAADR)");
         break;
     default:
         no_register(p, n ? "TIM2" : "TIM1", reg);

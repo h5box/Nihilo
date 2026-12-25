@@ -273,6 +273,7 @@ part Talker {
     pin 7 P4 bidir cell io
     pin 8 P5 bidir cell io
     function half data { map P0 UART1 }
+    function uart tx rx { map P1 P2 UART2 }
     function adc in against VDD { map P5 ADC1 channel 0 }
     function spi sck mosi miso { map P1 P2 P3 SPI1 }
     function out pin { map P4; map P5 }
@@ -606,6 +607,30 @@ part Sense {
     footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
 }
 
+part FeelingCharger {
+    class other
+    pin 1 IN power-in
+    pin 2 OUT power-out operating 0V..4.6V
+    pin 3 GND ground
+    pin 4 TS analog required thermistor "on ground it charges at any temperature"
+    model { ldo fill IN OUT GND IN volts 4.2V dropout_ohms 0.5ohm limit 0.4A iq 10uA }
+    source { mpn "FEELINGCHARGER"; price 0.1USD }
+    footprint "sot23" {
+        pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm
+        pad 3 rect 1mm x 1mm at 4mm 0mm; pad 4 rect 1mm x 1mm at 6mm 0mm
+    }
+    body 1mm x 1mm x 1mm
+}
+
+part Feels {
+    class sensor
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 10kohm }
+    source { mpn "FEELS"; price 0.1USD }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
+}
+
 // Says what it draws.
 part Thrifty {
     class sensor
@@ -717,7 +742,7 @@ part Guarded {
     pin 1 P power-out
     pin 2 N passive required
     model { battery c P N v0 3V v20 3.5V v40 3.7V v60 3.8V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
-    rating { amps 0.5A }
+    rating { amps 0.5A; charge-ambient 0C..45C }
     source { mpn "GUARDED"; supplier "Shop 1"; price 5USD }
 }
 
@@ -788,4 +813,53 @@ part Gulps {
     pin 2 GND ground
     source { mpn "GULPS"; price 0.2USD }
     footprint "row" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -3mm 3mm }
+}
+
+part Leaks {
+    class diode
+    pin 1 K passive
+    pin 2 A passive
+    through A K
+    model { diode d A K is 1e-7A rs 50mohm bv 60V }
+    rating { amps 1A; volts 60V; leaks 0.2uA..20uA }
+    source { mpn "LEAKS"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -4mm 4mm }
+}
+
+// The side of a transceiver that lies on the bus.
+part CanChip {
+    class logic
+    pin 1 VCC power-in operating 2.7V..5.5V draws 5mA
+    pin 2 GND ground
+    pin 3 H analog
+    pin 4 L analog
+    port wires canbus { h H; l L }
+    source { mpn "CANCHIP"; price 0.2USD }
+    footprint "row" { dual 4 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
+}
+
+// Two drivers: one keeps still at a low level of its enable, the other at a high one.
+part Enabled {
+    class other
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.3V }
+    pin 1 VCC power-in operating 2.7V..5.5V draws 5mA
+    pin 2 GND ground
+    pin 3 DE input cell io rests low required
+    pin 4 ENN input cell io rests high required
+    source { mpn "ENABLED"; price 0.2USD }
+    footprint "row" { dual 4 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
+}
+
+// Its answering pin goes both ways.
+part Both {
+    class logic
+    pin 1 CS input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 2 CK input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 3 DI input supply VCC vih 0.7 vil 0.3 over-supply 0.3V
+    pin 4 DO bidir supply VCC vih 0.7 vil 0.3 drive 40ohm
+    pin 5 VCC power-in operating 2.7V..3.6V absolute -0.3V..4V
+    pin 6 GND ground
+    port spi spi { sck CK; mosi DI; miso DO; cs CS }
+    source { mpn "BOTH"; price 0.2USD }
+    footprint "so6" { dual 6 pitch 1.27mm span 5mm pad 1.5mm x 0.6mm; pin1 -4mm 4mm }
 }

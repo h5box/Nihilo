@@ -31,6 +31,7 @@ pub fn made(b: &Bodies) -> (Frame, Diags) {
     let (all, mut diags) = solids::made(&b.solids, &b.project);
     let (text, numbers, weak) = solids::gears(&b.gears, &b.solids);
     diags.extend(weak);
+    diags.extend(solids::loose_screws(&b.solids, &b.assemblies, None));
     let (together, wrong) = pieces::assembled(&b.assemblies, &all, None, None);
     diags.extend(wrong);
     (Frame { solids: all, together, gears: (text, numbers) }, diags)
