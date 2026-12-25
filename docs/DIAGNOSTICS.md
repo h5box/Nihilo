@@ -874,6 +874,12 @@ a million times is another one than a cable that lies still, and only with `over
 A slide moves the ends of the cable along each other. Wherever the boards stand, at one end of the travel the ends are at least half
 of it apart, and the cable is shorter than that. That a longer one reaches is not said: the way that it takes nobody has told.
 
+### J039 - An emergency stop that nothing is said of
+
+A part whose package calls it a stop (`param stops`) is on the board, and neither `safety { when set BUTTON.pressed 1 { .. } }` of the device nor
+a `stop` of the machine says what is dead once it is pressed. So no program tries this button, and a wrong wire at it stays unseen. The hint
+has the lines to write. Other buttons get no such note: whether they stop something nobody can tell from their package.
+
 ### J012 - A cable over a joint that turns without end
 
 It would wind up and tear.
@@ -1011,7 +1017,9 @@ It speaks of a drawing and is no certificate: somebody who knows safety still ha
 
 The help lists all that keeps the net alive if it fails alone:
 contacts that stay closed, transistors, resistors that break, diodes and capacitors that become a wire, chips ("and its supply": also if only that is
-gone, for example because a capacitor beside the chip has become a wire), wires and plugs of cables that open, and the insulation between two wires beside each other.
+gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
+Capacitors between such a supply and ground are among them: if one becomes a wire, whatever holds the net has nothing to hold it with. Up to
+three are named each, of more the number and the first three.
 
 "Solder between two pins that lie beside each other ends it as well" names pairs of pins of chips, transistors and plugs whose pads are at
 most 1 mm apart, where one of the two has another voltage because the button is pressed. A stop with two ways that both hang on one wire
@@ -1033,7 +1041,8 @@ less than a few ohms. While X falls it is for some milliseconds in between, and 
 does what it likes.
 
 A chip holds a net only while it has a supply. That counts as there if it comes from a supply outside through wires, a few ohms, diodes
-forwards, regulators that are surely on and transistors that are surely open: an input is high from its `vih` on, an enable pin of a
+forwards, regulators that are surely on and transistors that are surely open: an input is high from its `vih` on, counted with what diodes
+take off the supply before its divider, an enable pin of a
 regulator below 0.5 V switches it off, and what a gate gives to a transistor follows from `low-while-low` and `inverts` in its package.
 Where that cannot be told J024 comes instead of J021. Behind diodes at least two thirds
 have to be left, and as much as the packages of the chips ask for. What only may be a diode, and one that has to break down, feed nothing.
@@ -1079,7 +1088,8 @@ No way through ordinary parts leads to the net after the press, but a small one 
 - a gate or an input that no resistor holds: it keeps what it had;
 - a chip that holds something with a supply of which nobody can tell: a regulator with an input that does not reach the `vih` of its package
   or has none there, a transistor that a chip opens of which the package does not say how, two or more transistors in a row from that supply
-  to ground, unless one chip drives them and keeps them apart, or loads that ask for more than the `limit` of its regulator. The stop is then
+  to ground, unless one chip drives them and keeps them apart, which one with `low-while-low` or `inverts` for them does not, or loads that ask
+  for more than the `limit` of its regulator, or than the `amps` of its rating where it has no `limit`. The stop is then
   looked at a second time without that supply, and the help says which it is;
 - a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input
   does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;

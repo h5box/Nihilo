@@ -1132,6 +1132,7 @@ Parameters that the search behind a stop reads, or columns of these names; sever
 
 | parameter | what the part does |
 |---|---|
+| `stops text "pressed"` | it is there to stop what it belongs to, and this stimulus presses it: without a promise for that `check` says J039 |
 | `low-while-low text "Y: A B"` | holds its output `Y` low while `A` or `B` is low |
 | `inverts text "Y: A"` | `Y` is always the opposite of `A` |
 | `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
