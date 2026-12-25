@@ -1,0 +1,5 @@
+# leader-3176, page 9: the drawing marks (+) and (-) at the ends. The numbers are ours, and SHAFT is no wire.
+pad,name,kind
+1,P,passive
+2,N,passive
+3,SHAFT,passive

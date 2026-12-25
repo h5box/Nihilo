@@ -33,6 +33,7 @@ part Bh1750 {
     driver "bh1750_drv.c" "bh1750_drv.h"
     source {
         maker "ROHM"; mpn "BH1750FVI-TR"; lcsc "C78960"
+        lifecycle not-recommended // Two of DigiKey's pages say "Not For New Designs", Octopart "Obsolete"; read in excerpts, 25 December 2026. ROHM's page was not to be had.
         cpl 0deg; look-for "the lead of pin 1 is wider than the others"
         price 0.9336USD; price 0.7799USD from 10; price 0.6709USD from 30
         price 0.58USD from 100; price 0.5205USD from 500; price 0.504USD from 1000

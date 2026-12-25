@@ -1,0 +1,61 @@
+package "1.0.0"
+brief "Sensors for distances on a cable: HC-SR04 with sound to 4 m, GP2Y0A21YK0F with light to 80 cm"
+
+// ElecFreaks, "Ultrasonic Ranging Module HC - SR04", three pages without a date. Many makers build this board and few say how theirs differs.
+// The document promises 2 cm to 4 m and 3 mm, in a cone of 15 degrees, from a flat thing of half a square metre; what is
+// smaller, soft or stands askew is seen later or not at all.
+// It says nothing of the supply but 5 V, of its levels but TTL, of what ECHO does when nothing comes back, and of the pause before ECHO
+// rises: 4.5 V to 5.5 V, the 5 V of its supply at ECHO, 38 ms and 0.45 ms are estimates.
+// ECHO is a pulse of 5 V: it needs a pin that bears that, or two resistors.
+part HcSr04 {
+    class sensor
+    off-board
+    mass 8.7g // Adafruit, product 3942
+    brief "HC-SR04, distance by ultrasound, 2 cm to 4 m, 5 V, 45 mm x 20 mm x 15 mm"
+    pin 1 VCC power-in operating 4.5V..5.5V draws 15mA
+    pin 2 TRIG input vih 2V vil 0.8V supply VCC
+    pin 3 ECHO output supply VCC
+    pin 4 GND ground
+
+    stimulus distance 1 0.02..10 bench 0.05..4 "m to what is in front of it; beyond 4 m nothing comes back"
+    stimulus temperature 25C -20C..60C "temperature of the air, which makes sound faster"
+    stimulus error 0 -1..1 bench -1..1 "what it is wrong by, as a share of the 3 mm of the document"
+    behavior "hcsr04.c" { symbol hcsr04; supply VCC on 4V off 3.8V }
+    driver "hcsr04_drv.c" "hcsr04_drv.h"
+    source {
+        maker "ElecFreaks"; mpn "HC-SR04"; supplier "Adafruit"
+        price 3.95USD; as-of "2026-12-25"; datasheet "https://cdn.sparkfun.com/datasheets/Sensors/Proximity/HCSR04.pdf"
+        fitting "Its two cans must look out freely, and nothing may stand in the cone of 15 degrees in front of them. GND goes on first, says its maker."
+    }
+}
+
+// Sharp, "GP2Y0A21YK0F", E4-A00201EN, pages 1 to 5. It is a triangle of light: nearer than 6 cm its voltage falls again, and something at
+// 3 cm looks like something at 13 cm. So keep things 10 cm away. Direct sunlight blinds it.
+// Sharp wants 10 uF or more between VCC and GND: put them beside the plug on your board.
+part Gp2y0a21 {
+    class sensor
+    off-board
+    mass 3.5g // an estimate, from its size
+    brief "Sharp GP2Y0A21YK0F, distance by infrared light, 10 cm to 80 cm as 2.3 V to 0.4 V, 29.5 mm x 13 mm x 13.5 mm"
+    // The numbers are those of its plug S3B-PH, page 2.
+    pin 1 VO passive absolute -0.3V.. over-supply 0.3V supply VCC
+    pin 2 GND ground
+    // It pulses its lamp; how high the pulses are the document does not say.
+    pin 3 VCC power-in operating 4.5V..5.5V absolute -0.3V..7V draws 40mA
+
+    stimulus distance 0.3 0..2 bench 0.1..0.8 "m to what is in front of it"
+    // Page 3: 0.25 V to 0.55 V at 80 cm, and 1.65 V to 2.15 V more at 10 cm.
+    stimulus offset 0 -1..1 bench -1..1 "of this very piece, as a share of 0.15 V"
+    stimulus span 0 -1..1 bench -1..1 "of this very piece, as a share of 0.25 V between 80 cm and 10 cm"
+    stimulus slowness 0 -1..1 bench -1..1 "how long it measures, as a share of 9.6 ms more than 38.3 ms"
+    // How strong its output is no document says: an estimate.
+    model { supply out VO GND volts 0V ohms 100ohm }
+    behavior "gp2y0a21.c" { symbol gp2y0a21; supply VCC on 4V off 3.8V }
+    driver "gp2y0a21_drv.c" "gp2y0a21_drv.h"
+    rating { ambient -10C..60C }
+    source {
+        maker "Sharp"; mpn "GP2Y0A21YK0F"; lcsc "C148469"; supplier "LCSC"
+        price 5.9877USD; as-of "2026-12-25"; datasheet "https://www.pololu.com/file/0J85/gp2y0a21yk0f.pdf"
+        fitting "Two screws M3, 37 mm apart. Its plug is a JST PH with 3 contacts. Do not wash it, and keep fingers off its lenses."
+    }
+}

@@ -69,7 +69,7 @@ All of these refuse programs of others that are right; none makes a false green.
 - 03-6: flags that only pull down still have input levels, 53 pins in 30 packages, so a right pull-up to 1.8 V is refused with C009 (CH221K). Run. A few of them are real inputs, as LIN.
 - 10-20: ground at pin 2 of the BMI088, where Bosch wants it, is refused with C001. Run.
 - 02-6: a DRV8876 that is awake with a capacitor at VREF wakes every 10 us: 3.4 s of a device take 90 s. Run. Costs time only.
-- 09-27: no `lifecycle` at TJA1021, TJA1042, TJA1051, LSM6DS3TR-C, TB6612FNG and BH1750, which are said to be no longer recommended. Not checked; for the last two our own session found nothing of the kind on the maker's page.
+- Not known whether they are still recommended, for their makers' pages were not to be had: LSM6DS3TR-C (an ST employee in the forum: made for one customer), BTN8982TA (has a successor), IRLR7843, and the parts of Microchip and Analog Devices. All 120 parts of TI are active by the tables at the end of its datasheets; TJA1021, TJA1042, TJA1051, PCA9685 and PCF8563 by NXP's pages; FUSB302B by that of onsemi (25 December 2026).
 - 01-27, 09-38: small: the help of C002 names `mcu.i2c(bus)` for every port (crates/nihilo-check/src/power.rs:50); the IP2326 asks twice for one capacitor. Read.
 - The thermal resistances of the LMR16030 were not held against TI's newest sheet, as those of nine others were.
 - The NP2-BS542 is rated 5.5 A though its comment says 2.7 A at 24 V.
