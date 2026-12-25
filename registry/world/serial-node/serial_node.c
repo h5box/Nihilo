@@ -1,4 +1,4 @@
-/* A serial port of 8 data bits, no parity and one stop bit whose characters are one event each. */
+/* A serial port of 8 data bits whose characters are one event each. */
 #include "nh_model.h"
 #include <stdio.h>
 #include <string.h>
@@ -14,6 +14,14 @@ typedef struct node {
 
 static uint32_t bit(nh_part *p) {
     return (uint32_t)(1e12 / nh_param(p, PARAM_BAUD) + 0.5);
+}
+
+/* A byte in the frame of this node */
+static nh_msg framed(nh_part *p, uint8_t byte) {
+    double parity = nh_param(p, PARAM_PARITY), stop = nh_param(p, PARAM_STOP);
+    nh_msg m = nh_character(byte, bit(p));
+    m.flags = (uint8_t)((parity == 1 ? NH_ODD : parity == 2 ? NH_EVEN : 0) | (stop == 2 ? NH_STOP2 : 0));
+    return m;
 }
 
 static bool plugged(nh_part *p) {
@@ -33,7 +41,7 @@ static void go_on(nh_part *p, node *n) {
     nh_pass(p, PORT_WIRES, PORT_INSIDE, 0, !(n->waiting || n->sending));
 #endif
     while (n->waiting && nh_can_send(p, PORT_LINE)) {
-        nh_msg m = nh_character(n->queue[n->first], bit(p));
+        nh_msg m = framed(p, n->queue[n->first]);
         n->first = (uint16_t)((n->first + 1) % ROOM);
         n->waiting--;
         n->sending++;
@@ -50,7 +58,10 @@ static void power(nh_part *p, void *state, bool on) {
 #ifdef PIN_TX
     nh_drive(p, PIN_TX, plugged(p) ? NH_HIGH : NH_Z);
 #endif
-    nh_msg as = nh_character(0, bit(p));
+    double parity = nh_param(p, PARAM_PARITY), stop = nh_param(p, PARAM_STOP);
+    if ((parity != 0 && parity != 1 && parity != 2) || (stop != 1 && stop != 2))
+        nh_fault(p, "`parity` is 0, 1 or 2, not %g, and `stop` 1 or 2, not %g", parity, stop);
+    nh_msg as = framed(p, 0);
     nh_listen(p, PORT_LINE, &as);
     go_on(p, n);
 }

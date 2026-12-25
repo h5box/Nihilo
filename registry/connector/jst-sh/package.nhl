@@ -9,6 +9,7 @@ brief "JST SH: the smallest headers for cables, 1.0 mm, 1 A on each contact"
 part Sh4 {
     class connector
     brief "JST SH header, 4 pins, 1.0 mm, lying, 1 A; takes the housing SHR-04V-S with contacts SSH-003T-P0.2-H"
+    plug "SHR-04V-S"
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A

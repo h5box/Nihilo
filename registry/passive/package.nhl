@@ -61,14 +61,16 @@ part Cap {
     // what can go has gone, and the share `floor` stays at any voltage. Fitted to the makers'
     // DC-bias curves up to the rated voltage; `half` 0 means constant,
     // `floor` 0 that half of the capacitance is left at `half`.
-    // Below 100 pF the series resistance is an estimate: at such currents it does nothing.
+    // `esr` is the makers' figure at 1 MHz. Of the class 1 ceramics up to 330 pF it is an estimate: at
+    // such currents it does nothing.
+    // `ambient` is that of the ceramic, by EIA-198: X5R up to 85 C, X7R and C0G up to 125 C.
     catalog "capacitors.csv"
 
     pin 1 A passive
     pin 2 B passive
     through A B
     model { capacitor c A B farads value esr esr v_half half floor floor }
-    rating { ambient -55C..85C }
+    rating { ambient ambient }
     source { cpl 0deg }
 
     footprint "0603" {
@@ -79,6 +81,11 @@ part Cap {
         pad 1 rect 0.96mm x 1.4mm at -0.92mm 0mm
         pad 2 rect 0.96mm x 1.4mm at 0.92mm 0mm
         body 2mm x 1.25mm x 1.45mm color "#b59a74"
+    }
+    footprint "1206" {
+        pad 1 rect 1.13mm x 1.75mm at -1.46mm 0mm
+        pad 2 rect 1.13mm x 1.75mm at 1.46mm 0mm
+        body 3.2mm x 1.6mm x 1.8mm color "#b59a74"
     }
     body 1.6mm x 0.8mm x 0.9mm color "#b59a74"
 }

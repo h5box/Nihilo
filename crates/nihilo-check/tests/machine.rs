@@ -66,6 +66,28 @@ fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &st
     ask(m)
 }
 
+/// The ground of a thin wire may lie behind a fuse, so that the current of a thick one does not take that way.
+#[test]
+fn a_ground_behind_a_fuse() {
+    let two = |class: &str, model: &str| {
+        let part = format!(
+            "part Between {{ class {class}; pin 1 A passive; pin 2 B passive; through A B; model {{ {model} }}\n\
+             footprint \"B\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }} }}\n"
+        );
+        let leaf = LEAF.replace("a.G -- GND", "a.G -- THIN\nnet THIN\nTHIN -- f: Between -- GND");
+        let all =
+            told(found_in(&format!("thin-{class}-{}", model.len()), &(PARTS.to_string() + &part), &[("hub", HUB), ("leaf", &leaf)], GOOD));
+        all.iter().filter(|x| x.starts_with("J002!")).count()
+    };
+    assert_eq!(two("fuse", "resistor r A B ohms 900mohm"), 0);
+    assert_eq!(two("resistor", "resistor r A B ohms 22ohm"), 0);
+    assert_eq!(two("inductor", "resistor r A m ohms 100mohm\ninductor l m B henries 1uH"), 0);
+    // It has to be a way for current that comes back: neither of these is one, and 1 kohm is a load.
+    assert_ne!(two("capacitor", "capacitor c A B farads 100nF"), 0);
+    assert_ne!(two("diode", "diode d A B is 1nA n 1"), 0);
+    assert_ne!(two("resistor", "resistor r A B ohms 1kohm"), 0);
+}
+
 /// Codes and messages after one change of the machine.
 fn after(name: &str, old: &str, new: &str) -> Vec<String> {
     assert!(GOOD.contains(old), "{old}");

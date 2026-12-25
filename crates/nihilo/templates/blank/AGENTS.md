@@ -14,11 +14,14 @@ into the files a factory needs to build it. There is nothing to draw.
    them says ("press the button, then set the weight on it") is played by a scenario,
    step by step and with the pauses a person makes. A scale once passed everything and
    refused the first weight, because nobody had played its own instructions.
-2. **Choose parts.** `nihilo explain` lists the packages, `nihilo explain
-   sensor/sht40` shows one: pins, limits, price, driver. `nihilo parts "transistor
+2. **Choose blocks, then parts.** `nihilo explain` lists the packages, and first the
+   finished circuits below `block/`: a supply behind a plug, a bus on a cable, a stop. Take
+   one wherever it fits. Its brief, `nihilo explain block/input-24v`, says what it bears and
+   what has to stand outside of it. `nihilo explain sensor/sht40` shows a part: pins,
+   limits, price, driver; `nihilo explain sht40` and the name of a part, such as `bss138`,
+   find it too. `nihilo parts "transistor
    volts>=60V amps>=20A"` finds them by what they stand, the cheapest first. `nihilo add
-   sensor/sht40 --name env` brings one in and wires supply, ground and bus. A circuit that
-   many devices need is a package, too, and says what it holds: `nihilo explain block/rs485`.
+   sensor/sht40 --name env` brings one in and wires supply, ground and bus.
 3. **Write circuit and firmware.** `nihilo explain language` is the reference.
    Firmware includes `board.h`, which is generated: a function wired as
    `mcu.pwm(tone)` is `BOARD_TONE` there. Never write a pin name into firmware.
@@ -28,8 +31,8 @@ into the files a factory needs to build it. There is nothing to draw.
 4. **`nihilo check`** after every edit. It takes milliseconds. `nihilo explain
    C013` tells what a code means and what to do about it.
 5. **`nihilo sim`** runs the real firmware on the whole circuit, for every
-   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened. `--exact` takes the
-   finer steps that `redteam` and `fab` insist on; run it once before them.
+   scenario. `nihilo sim boot --wave V3V3 --frames` shows what happened, `--who V3V3` who takes the current.
+   `--exact` takes the finer steps that `redteam` and `fab` insist on; run it once before them.
 6. **`nihilo evolve`** tries the variants the `evolve` block allows and lists those
    that no other beats.
 7. **`nihilo redteam`** attacks the device: reversed and noisy supply, sparks, heat,

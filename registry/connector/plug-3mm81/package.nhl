@@ -1,0 +1,144 @@
+package "1.0.0"
+brief "Lying headers for plugs with screws, 3.81 mm"
+
+// Kangnex, drawings WJ15EDGRC-3.81 (header) and WJ15EDGK-3.81 (plug), both version A of 10 March 2024: 7 A and 160 V after
+// IEC, 8 A and 300 V after UL. The plug takes wires of up to 1.5 mm2. Standing ones are in `connector/screw-terminal`.
+// The maker does not number the contacts; 1 is on the left, seen from where the plug comes.
+
+part Plug2 {
+    class connector
+    brief "Kangnex WJ15EDGRC-3.81-02P, two wires on a plug, lying, 3.81 mm, 7 A"
+    pin 1 P1 passive max 7A
+    pin 2 P2 passive max 7A
+    rating { amps 7A; volts 160V; ambient -40C..105C }
+    source {
+        maker "Kangnex"; mpn "WJ15EDGRC-3.81-02P-14-00A"; lcsc "C8387"
+        cpl 0deg
+        price 0.0384USD from 20; price 0.0302USD from 200; price 0.0257USD from 500
+        price 0.023USD from 2000; price 0.0219USD from 10000; price 0.0212USD from 20000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
+    }
+    accessory "plug with screws for two wires, WJ15EDGK-3.81-02P" {
+        maker "Kangnex"; mpn "WJ15EDGK-3.81-02P-14-00A"; lcsc "C8466"
+        price 0.1824USD from 5; price 0.1459USD from 50; price 0.1281USD from 150
+        price 0.1USD from 500; price 0.0956USD from 2500; price 0.093USD from 5000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
+    }
+    // The pins stand 1.2 mm in front of the rear and 8 mm behind the face for the plug, which reaches 2.4 mm over the edge:
+    // through the wall of a case.
+    footprint "WJ15EDGRC-3.81-02P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -1.905mm 0mm drill 1.4mm
+        pad 2 tht oval 2.4mm x 2.4mm at 1.905mm 0mm drill 1.4mm
+        edge bottom 5.6mm
+        pin1 -4.85mm 0mm
+    }
+    body 8.5mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
+    opening plug 9.1mm x 7.85mm at 0mm -8mm 3.63mm
+}
+
+part Plug3 {
+    class connector
+    brief "Kangnex WJ15EDGRC-3.81-03P, three wires on a plug, lying, 3.81 mm, 7 A"
+    pin 1 P1 passive max 7A
+    pin 2 P2 passive max 7A
+    pin 3 P3 passive max 7A
+    rating { amps 7A; volts 160V; ambient -40C..105C }
+    source {
+        maker "Kangnex"; mpn "WJ15EDGRC-3.81-03P-14-00A"; lcsc "C8406"
+        cpl 0deg
+        price 0.054USD from 10; price 0.0432USD from 100; price 0.0374USD from 350
+        price 0.0333USD from 1050; price 0.0301USD from 4900; price 0.0285USD from 10150
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
+    }
+    accessory "plug with screws for three wires, WJ15EDGK-3.81-03P" {
+        maker "Kangnex"; mpn "WJ15EDGK-3.81-03P-14-00A"; lcsc "C8413"
+        price 0.2672USD from 5; price 0.2128USD from 50; price 0.1863USD from 150
+        price 0.1506USD from 350; price 0.1441USD from 2450; price 0.1402USD from 4900
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
+    }
+    // The pins stand 1.2 mm in front of the rear and 8 mm behind the face for the plug, which reaches 2.4 mm over the edge:
+    // through the wall of a case.
+    footprint "WJ15EDGRC-3.81-03P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -3.81mm 0mm drill 1.4mm
+        pad 2 tht oval 2.4mm x 2.4mm at 0mm 0mm drill 1.4mm
+        pad 3 tht oval 2.4mm x 2.4mm at 3.81mm 0mm drill 1.4mm
+        edge bottom 5.6mm
+        pin1 -6.755mm 0mm
+    }
+    body 12.31mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
+    opening plug 12.91mm x 7.85mm at 0mm -8mm 3.63mm
+}
+
+part Plug4 {
+    class connector
+    brief "Kangnex WJ15EDGRC-3.81-04P, four wires on a plug, lying, 3.81 mm, 7 A"
+    pin 1 P1 passive max 7A
+    pin 2 P2 passive max 7A
+    pin 3 P3 passive max 7A
+    pin 4 P4 passive max 7A
+    rating { amps 7A; volts 160V; ambient -40C..105C }
+    source {
+        maker "Kangnex"; mpn "WJ15EDGRC-3.81-04P-14-00A"; lcsc "C7245"
+        cpl 0deg
+        price 0.0762USD from 10; price 0.062USD from 100; price 0.0525USD from 300
+        price 0.0471USD from 900; price 0.0428USD from 5100; price 0.0407USD from 9900
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
+    }
+    accessory "plug with screws for four wires, WJ15EDGK-3.81-04P" {
+        maker "Kangnex"; mpn "WJ15EDGK-3.81-04P-14-00A"; lcsc "C7244"
+        price 0.3143USD from 5; price 0.2451USD from 50; price 0.2044USD from 300
+        price 0.1743USD from 600; price 0.166USD from 2400; price 0.1611USD from 5100
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
+    }
+    // The pins stand 1.2 mm in front of the rear and 8 mm behind the face for the plug, which reaches 2.4 mm over the edge:
+    // through the wall of a case.
+    footprint "WJ15EDGRC-3.81-04P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -5.715mm 0mm drill 1.4mm
+        pad 2 tht oval 2.4mm x 2.4mm at -1.905mm 0mm drill 1.4mm
+        pad 3 tht oval 2.4mm x 2.4mm at 1.905mm 0mm drill 1.4mm
+        pad 4 tht oval 2.4mm x 2.4mm at 5.715mm 0mm drill 1.4mm
+        edge bottom 5.6mm
+        pin1 -8.66mm 0mm
+    }
+    body 16.12mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
+    opening plug 16.72mm x 7.85mm at 0mm -8mm 3.63mm
+}
+
+part Plug6 {
+    class connector
+    brief "Kangnex WJ15EDGRC-3.81-06P, six wires on a plug, lying, 3.81 mm, 7 A"
+    pin 1 P1 passive max 7A
+    pin 2 P2 passive max 7A
+    pin 3 P3 passive max 7A
+    pin 4 P4 passive max 7A
+    pin 5 P5 passive max 7A
+    pin 6 P6 passive max 7A
+    rating { amps 7A; volts 160V; ambient -40C..105C }
+    source {
+        maker "Kangnex"; mpn "WJ15EDGRC-3.81-06P-14-00A"; lcsc "C7246"
+        cpl 0deg
+        price 0.1094USD from 5; price 0.0876USD from 50; price 0.0768USD from 150
+        price 0.0677USD from 500; price 0.0612USD from 2500; price 0.0579USD from 5000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/e76c1f40005fdcfb29a7fd927a19562f.pdf"
+    }
+    accessory "plug with screws for six wires, WJ15EDGK-3.81-06P" {
+        maker "Kangnex"; mpn "WJ15EDGK-3.81-06P-14-00A"; lcsc "C7247"
+        price 0.5177USD; price 0.4092USD from 10; price 0.355USD from 30
+        price 0.3073USD from 100; price 0.2777USD from 500; price 0.2695USD from 1000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b8435c9e735f1983017bbee241b51965.pdf"
+    }
+    // The pins stand 1.2 mm in front of the rear and 8 mm behind the face for the plug, which reaches 2.4 mm over the edge:
+    // through the wall of a case.
+    footprint "WJ15EDGRC-3.81-06P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -9.525mm 0mm drill 1.4mm
+        pad 2 tht oval 2.4mm x 2.4mm at -5.715mm 0mm drill 1.4mm
+        pad 3 tht oval 2.4mm x 2.4mm at -1.905mm 0mm drill 1.4mm
+        pad 4 tht oval 2.4mm x 2.4mm at 1.905mm 0mm drill 1.4mm
+        pad 5 tht oval 2.4mm x 2.4mm at 5.715mm 0mm drill 1.4mm
+        pad 6 tht oval 2.4mm x 2.4mm at 9.525mm 0mm drill 1.4mm
+        edge bottom 5.6mm
+        pin1 -12.47mm 0mm
+    }
+    body 23.74mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
+    opening plug 24.34mm x 7.85mm at 0mm -8mm 3.63mm
+}

@@ -21,7 +21,7 @@ part Usblc6 {
         diode hi2 IO2 VBUS is 1.3e-16A n 1.05 rs 0.68ohm cj 1.25pF bv 40V rbv 1ohm
     }
     // No current and no heat is named that it bears for long. The capacitance of the clamp is an estimate.
-    rating { junction -40C..125C; esd-contact 15kV; esd-hbm 25kV }
+    rating { standoff 5.25V; junction -40C..125C; esd-contact 15kV; esd-hbm 25kV }
     source {
         maker "STMicroelectronics"; mpn "USBLC6-2SC6"; lcsc "C7519"
         cpl 180deg

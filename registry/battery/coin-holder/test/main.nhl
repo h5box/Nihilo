@@ -49,6 +49,11 @@ scenario sends for 0.3s {
 scenario exchanged for 0.3s {
     at 0.1s set two.connected 0
     at 0.2s set two.connected 1
+    at 0.1s set one.turned 1
+    at 0.2s set one.turned 0
     expect volts V2 ..0.1V from 0.11s to 0.2s
+    // Nothing but the capacitor is left: 3 V x exp(-t / RC) after 90 ms to 100 ms, with 10 kohm and 8 uF to 10 uF.
+    expect volts V1 0.85V..1.22V from 0.19s to 0.2s
+    expect volts V1 2.96V..3V from 0.21s
     expect volts V2 2.96V..3V from 0.21s
 }

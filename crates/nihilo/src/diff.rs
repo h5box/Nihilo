@@ -76,7 +76,7 @@ impl Diff {
 
     /// The devices that both have, one after the other, and what joins them.
     fn machines(&self, a: &MachineProject, b: &MachineProject, ctx: &mut Context, old: &Path, new: &Path) -> Done {
-        let (before, after) = (checked_machine(a, true)?, checked_machine(b, true)?);
+        let (before, after) = (checked_machine(a, true, ctx.progress)?, checked_machine(b, true, ctx.progress)?);
         let (Some(m), Some(n)) = (&before.0.machine, &after.0.machine) else {
             let (c, diags) = if before.0.machine.is_none() { before } else { after };
             return Ok(Outcome { diags, sources: c.sources, refused: true, ..Outcome::default() });

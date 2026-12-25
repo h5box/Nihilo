@@ -15,7 +15,7 @@ part TvsBoth40 {
         diode second middle N is 1.8e-14A n 1 rs 0.105ohm cj 170pF bv 46.15V rbv 1.774ohm
     }
     // `watts` is what brings the junction from 25 C to 150 C in still air.
-    rating { peak-amps 9.3A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    rating { standoff 40V; peak-amps 9.3A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source {
         maker "Zhuhai Hongjiacheng"; mpn "SMBJ40CA"; lcsc "C19077590"
         cpl 0deg
@@ -43,7 +43,7 @@ part TvsBoth33 {
         diode second middle N is 1.8e-14A n 1 rs 0.105ohm cj 200pF bv 38.05V rbv 1.171ohm
     }
     // `watts` is what brings the junction from 25 C to 150 C in still air.
-    rating { peak-amps 11.26A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    rating { standoff 33V; peak-amps 11.26A; watts 1.25W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source {
         maker "Zhuhai Hongjiacheng"; mpn "SMBJ33CA"; lcsc "C19077587"
         cpl 0deg

@@ -1,7 +1,8 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, frame, pieces, solids};
+use crate::{Context, Done, Outcome, assumed, frame, pieces, solids};
 use nihilo_ir::*;
+use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
@@ -23,7 +24,7 @@ impl Check {
     pub fn run(&self, ctx: &mut Context) -> Done {
         let mut project = match Found::load(&ctx.dir)? {
             Found::Device(p) => *p,
-            Found::Machine(m) => return self.machine(&m),
+            Found::Machine(m) => return self.machine(&m, ctx),
         };
         let (compiled, found) = checked(&project);
         let mut diags = compiled.diags;
@@ -71,6 +72,7 @@ impl Check {
             "parts_usd": d.parts_usd(d.limits.quantity),
             "quantity": d.limits.quantity,
             "added": d.notes,
+            "assumed": assumed::numbers(d),
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
             "assemblies": solids::assembled_numbers(&together),
@@ -82,8 +84,8 @@ impl Check {
     }
 
     /// Each device once, as if it were alone, and then what they are together.
-    fn machine(&self, project: &MachineProject) -> Done {
-        let (c, mut diags) = checked_machine(project, self.locked)?;
+    fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
+        let (c, mut diags) = checked_machine(project, self.locked, ctx.progress)?;
         let Some(m) = &c.machine else { return Ok(Outcome { diags, sources: c.sources, ..Outcome::default() }) };
         for x in diags.0.iter_mut().filter(|x| x.code == "J021") {
             let Some(stop) = m.stops.iter().position(|s| x.subject.contains(&s.name)) else { continue };
@@ -140,7 +142,7 @@ impl Check {
 
 /// Each device as if it were alone, and then what they are together. Brings the lock files up to
 /// date, or with `locked` says which are not.
-pub fn checked_machine(project: &MachineProject, locked: bool) -> Result<(CompiledMachine, Diags), Diags> {
+pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dyn FnMut(&str)) -> Result<(CompiledMachine, Diags), Diags> {
     let mut c = compile_machine(project);
     let mut diags = Diags::default();
     for used in &mut c.devices {
@@ -149,7 +151,7 @@ pub fn checked_machine(project: &MachineProject, locked: bool) -> Result<(Compil
             found.extend(nihilo_check::check(d));
         }
         // In a machine only its own `safety` counts.
-        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013"));
+        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013" || x.code == "H014"));
         if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
             if locked {
                 let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
@@ -164,9 +166,21 @@ pub fn checked_machine(project: &MachineProject, locked: bool) -> Result<(Compil
     }
     diags.extend(std::mem::take(&mut c.diags));
     if let Some(m) = &c.machine {
-        diags.extend(nihilo_check::check_machine(m));
+        diags.extend(nihilo_check::check_machine_with(m, &mut |m| proved(project, m, progress)));
     }
     Ok((c, diags))
+}
+
+/// The proof of a stop, from an earlier run if nothing has changed that it reads.
+fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &mut dyn FnMut(&str)) -> Diags {
+    let store = Kept::within(&project.root.join("build"), "stops");
+    let name = kept::name(&[&kept::without_places(m)]);
+    store.get(&name).unwrap_or_else(|| {
+        m.stops.iter().for_each(|s| progress(&format!("looks at everything that may fail while {} is pressed", s.name)));
+        let found = nihilo_check::proof(m);
+        store.put(&name, &found);
+        found
+    })
 }
 
 /// `arm6 0.1.0: 8 units of 3 devices, 7 links, 6 joints, 7 cables, 4.2 kg`

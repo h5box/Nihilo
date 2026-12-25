@@ -222,7 +222,7 @@ fn a_sensor_fed_by_its_bus() {
 }
 
 const PRESSED: &str = r#"
-use mcu/ch32v003, passive, switch/ts1187a, crystal/smd3225, world/bench-supply
+use crystal/smd3225, crystal/yxc-3225, mcu/ch32v003, passive, switch/ts1187a, transistor/bipolar, world/bench-supply
 device Pressed {
     net V 3.3V
     net BTN
@@ -280,6 +280,75 @@ fn a_button_that_floats() {
     assert_eq!(found("net FAR\n    y: Crystal8M\n    y.X1 -- BTN\n    y.X2 -- FAR\n    y.CASE -- GND", "HAL_IN"), [""; 0]);
 }
 
+const SLEEPS: &str = r#"
+#include "board.h"
+#include "hal.h"
+#include "hal_sleep.h"
+int main(void) {
+    hal_init();
+    static const hal_pin all[] = {HAL_PA1, HAL_PA2, HAL_PC0, HAL_PC1, HAL_PC2, HAL_PC3, HAL_PC4, HAL_PC5, HAL_PC6,
+                                  HAL_PC7, HAL_PD0, HAL_PD2, HAL_PD3, HAL_PD4, HAL_PD5, HAL_PD6};
+    for (int i = 0; i < 16; i++)
+        hal_pin_mode(all[i], HAL_IN_PULLDOWN);
+    hal_pin_mode(BOARD_BUTTON, HAL_IN_PULLUP);
+    OTHER;
+    hal_sleep_deep(5000);
+    for (;;)
+        ;
+}
+"#;
+
+/// The datasheet of the CH32V003 promises 9 uA in standby. The project ch32fun writes of the real chip: "Floating input pin
+/// will cause 100uA standby current."
+#[test]
+fn an_input_that_hangs_while_the_chip_sleeps() {
+    let run = |more: &str, other: &str, amps: &str| {
+        let promise = format!("expect current mcu {amps} from 50ms");
+        let source = PRESSED.replace("// more", more).replace("at 20ms press sw for 10ms", &promise);
+        let source = source.replace("runs for 50ms", "runs for 150ms");
+        let mut p = fake::project(&source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        p.overlay.insert("main.c".into(), SLEEPS.replace("OTHER", other));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| !matches!(x.code.as_str(), "S006" | "S017"))
+            .map(|x| format!("{}: {}", x.code, x.message))
+            .collect::<Vec<_>>()
+    };
+    // What the datasheet lets the pins leak comes on top, 3 uA at that of the button.
+    let calm = |more: &str, other: &str| assert_eq!(run(more, other, "9uA..15uA"), [""; 0], "{more} {other}");
+    let hangs = |more: &str, other: &str, what: &str| {
+        let found = run(more, other, "100uA..106uA");
+        let text = format!("S031: mcu.{what} between the levels while the chip is in deep sleep in `runs`");
+        assert!(found.len() == 1 && found[0].starts_with(&text), "{more} {other}: {found:?}");
+    };
+    // Every pin has its pull, or its input is off, or it drives.
+    calm("", "");
+    calm("", "hal_pin_mode(HAL_PC4, HAL_ANALOG)");
+    calm("", "hal_pin_mode(HAL_PC4, HAL_OUT)");
+    // Without a wire, or with one that leads to nothing.
+    hangs("", "hal_pin_mode(HAL_PC4, HAL_IN)", "PC4 hangs");
+    let free = |more: &str| format!("mcu.PC4 -- FREE\n    net FREE\n    {more}");
+    hangs(
+        &free("net FAR\n    FREE -- r: Res(10k) -- FAR"),
+        "hal_pin_mode(HAL_PC4, HAL_IN); hal_pin_mode(HAL_PC3, HAL_IN)",
+        "PC3, mcu.PC4 hang",
+    );
+    // 1 Mohm holds it, two of them hold it in the middle.
+    calm(&free("V -- up: Res(1M) -- FREE"), "hal_pin_mode(HAL_PC4, HAL_IN)");
+    hangs(&free("V -- up: Res(1M) -- FREE\n    FREE -- down: Res(1M) -- GND"), "hal_pin_mode(HAL_PC4, HAL_IN)", "PC4 hangs");
+    // Between a crystal that rests and its capacitors nothing holds a level.
+    hangs(&free("xtal: Crystal3225(8MHz)\n    xtal.X1 -- FREE\n    xtal.GND -- GND"), "hal_pin_mode(HAL_PC4, HAL_IN)", "PC4 hangs");
+    // Whether a bipolar transistor holds it is not asked.
+    let silent = |more: &str| run(more, "hal_pin_mode(HAL_PC4, HAL_IN)", "9uA..15uA");
+    assert_eq!(silent(&free("q: Mmbt3904\n    q.C -- FREE\n    q.B -- GND\n    q.E -- GND")), [""; 0]);
+}
+
 /// The first promise that breaks says that the firmware drives a pin without a wire; a pin that is kept low because nobody
 /// uses it is no news.
 #[test]
@@ -327,8 +396,8 @@ fn a_heater_without_a_watchdog() {
         .replace("s.volts 3.3V\n", "s.volts 3.3V\n    at 0ms set big.volts 12V\n")
         .replace("for 50ms", "for 1s")
         .replace("    at 20ms press sw for 10ms\n", "");
-    let found = |start: &str, amps: bool| {
-        let mut p = fake::project(&source);
+    let found_in = |source: &str, start: &str, amps: bool| {
+        let mut p = fake::project(source);
         p.manifest.device.firmware = vec!["main.c".into()];
         let main = format!(
             "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_init();\n{start}\nhal_pin_mode(BOARD_HEAT, HAL_OUT);\nhal_pin_write(BOARD_HEAT, {amps});\nfor (;;) {{\nhal_sleep_ms(5);\nhal_watchdog_feed();\n}}\n}}\n"
@@ -340,11 +409,21 @@ fn a_heater_without_a_watchdog() {
         let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
         findings(&d, &[r]).0.into_iter().map(|x| format!("{}: {}", x.code, x.message)).filter(|x| x.starts_with("S018")).collect::<Vec<_>>()
     };
+    let found = |start: &str, amps: bool| found_in(&source, start, amps);
     let bare = found("", true);
     assert!(bare.len() == 1 && bare[0].starts_with("S018: no watchdog runs, and `q` switches 53"), "{bare:?}");
     assert_eq!(found("hal_watchdog_start(100);", true), [""; 0]);
     // As long as nothing gets warm there is nothing to end.
     assert_eq!(found("", false), [""; 0]);
+    // 120 mA heat nothing. With a diode across the load they pull a coil: a valve, and water runs until somebody comes.
+    let small = source.replace("Res(22ohm)", "Res(100ohm)");
+    assert_eq!(found_in(&small, "", true), [""; 0]);
+    let valve = small.replace("transistor/ao3400a", "transistor/ao3400a, diode/schottky");
+    let valve = valve.replace("    q: Ao3400a\n", "    q: Ao3400a\n    HOT -- off: Schottky(1A, volts: 40V) -- P12\n");
+    let bare = found_in(&valve, "", true);
+    assert!(bare.len() == 1 && bare[0].starts_with("S018: no watchdog runs, and `q` switches 1"), "{bare:?}");
+    assert!(bare[0].contains(" through a coil: it goes on"), "{bare:?}");
+    assert_eq!(found_in(&valve, "", false), [""; 0]);
 }
 
 /// A chip on the minus of a cell: its limits count from its own ground.
@@ -394,6 +473,54 @@ scenario runs for 20ms { }
     assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 12V") && m.contains("the limit is 5V")), "{more:?}");
 }
 
+/// Of three sources around it a device draws from one: the others feed a neighbour, and an input that is measured.
+#[test]
+fn the_current_of_the_device_alone() {
+    let source = "use passive, fuse/ptc-1210, world/bench-supply, world/bench-load
+device Draws {
+    net IN
+    net V 5V
+    net SENSE
+    net HALF
+    net GND ground
+    IN -- @INLET -- V
+    V -- load: Res(1k) -- GND
+    SENSE -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- IN
+        s.N -- GND
+        neighbour: BenchSupply
+        neighbour.P -- other.P
+        neighbour.N -- GND
+        other: BenchLoad
+        other.N -- GND
+        cell: BenchSupply
+        cell.P -- SENSE
+        cell.N -- GND
+    }
+}
+scenario runs for 100ms {
+    at 0ms { set s.volts 5V; set neighbour.volts 5V; set cell.volts 4V; set other.amps 22mA }
+}
+";
+    let drawn = |source: &str| {
+        let p = fake::project(source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap().nodes[0].supply.avg_amps
+    };
+    // 5 V at 1 kohm behind a fuse or a coil, and nothing of the 24 mA beside that.
+    for inlet in ["f: Ptc1210", "r: Res(2.2ohm)"] {
+        let amps = drawn(&source.replace("@INLET", inlet));
+        assert!((amps - 5e-3).abs() < 0.1e-3, "{inlet}: {amps}");
+    }
+    // Where no source reaches a supply of the board nobody can tell them apart.
+    let amps = drawn(&source.replace("@INLET", "r: Res(2.2ohm)").replace("s.P -- IN", "s.P -- HALF"));
+    assert!(amps > 22e-3, "{amps}");
+}
+
 /// 100 ohm and 56 uF from 3.3 V. A window that opens after 5.55 ms sees nothing of what was before, however long the step
 /// of the solver is in which it opens.
 #[test]
@@ -431,4 +558,155 @@ scenario fills for 60ms {
             assert!(seen.iter().zip(formula).all(|(a, b)| (a - b).abs() < 5e-3), "{fidelity:?}: {seen:?}, not {formula:?}");
         }
     }
+}
+
+/// A leg between 3.3 V and ground whose program lets both transistors overlap by some instructions, or
+/// keeps a pause.
+#[test]
+fn a_leg_that_conducts_as_a_whole() {
+    let source = "use mcu/ch32v003, passive, transistor/ao3400a, transistor/ao3401a, world/bench-supply
+device Leg {
+    net V 3.3V
+    net MID
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    mcu.out(high) -- upper.G
+    mcu.out(low) -- lower.G
+    upper: Ao3401a
+    upper.S -- V
+    upper.D -- MID
+    lower: Ao3400a
+    lower.S -- GND
+    lower.D -- MID
+    MID -- load: Res(100ohm) -- GND
+    V -- c1: Cap(22uF) -- GND
+    V -- c2: Cap(22uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 3.3V }
+";
+    let found = |up: &str, down: &str| {
+        let mut p = fake::project(source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let main = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_init();\nhal_pin_write(BOARD_HIGH, 1);\n\
+             hal_pin_mode(BOARD_HIGH, HAL_OUT);\nhal_pin_mode(BOARD_LOW, HAL_OUT);\nfor (;;) {{\n\
+             {up}\nhal_delay_us(20);\n{down}\nhal_delay_us(20);\n}}\n}}\n"
+        );
+        p.overlay.insert("main.c".into(), main);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S028").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let [high, low] = ["HIGH", "LOW"].map(|pin| move |on: u8| format!("hal_pin_write(BOARD_{pin}, {on});"));
+    // The upper one conducts while its gate is low.
+    let pause = "hal_delay_us(2);";
+    assert_eq!(found(&(low(0) + pause + &high(0)), &(high(1) + pause + &low(1))), [""; 0]);
+    let both = found(&(high(0) + &low(0)), &(low(1) + &high(1)));
+    assert!(both.len() == 1 && both[0].starts_with("upper and lower conducted together "), "{both:?}");
+    println!("{}", both[0]);
+}
+
+/// A Zener diode of 12 V holds 12 V and a little more. That is no overload, too much current through it is one.
+#[test]
+fn a_zener_diode_that_does_its_work() {
+    let source = "use diode/zener, passive, world/bench-supply
+device Holds {
+    net V 24V
+    net MID
+    net GND ground
+    V -- r: Res(OHMS) -- MID
+    MID -- z: Zener(12V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 24V }
+";
+    let found = |ohms: &str| {
+        let p = fake::project(&source.replace("OHMS", ohms));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let peak = r.nodes[0].parts[d.part_by_path("z").unwrap()].peak_volts;
+        assert!(peak > 12.0, "{peak}");
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("z: ")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("1k"), [""; 0]);
+    let more = found("220");
+    assert!(more.iter().any(|m| m.starts_with("z: average current")) && !more.iter().any(|m| m.contains("voltage")), "{more:?}");
+}
+
+/// The stop of a panel cuts the wire that holds the gate up, and nothing pulls it down: the heater stays on.
+#[test]
+fn a_gate_that_is_let_go() {
+    let source = r#"use connector/jst-xh, passive, transistor/ao3400a, world/bench-supply
+part Contact {
+    class harness
+    brief "Contact that opens"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "1 while it is closed"
+    model { switch s A B ron 10mohm roff 1Gohm closed closed }
+}
+device Heats {
+    net V 5V
+    net G
+    net OUT
+    net GND ground
+    j: Xh2
+    j.P1 -- V
+    j.P2 -- G
+    q: Ao3400a
+    q.G -- G
+    q.S -- GND
+    q.D -- OUT
+    V -- heats: Res(1k) -- OUT
+    // more
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        SWITCH
+    }
+}
+scenario pressed for 300ms {
+    at 0ms set s.volts 5V
+    at 100ms set stop.closed 0
+    expect volts OUT 4V..6V from 200ms
+}
+"#;
+    let found = |more: &str| {
+        let source = source.replace("// more", more).replace("SWITCH", "stop: Contact\n        stop.A -- j.P1\n        stop.B -- j.P2");
+        let p = fake::project(&source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| matches!(x.code.as_str(), "S001" | "S027"))
+            .map(|x| format!("{} {}", x.code, x.message))
+            .collect::<Vec<_>>()
+    };
+    let bad = found("");
+    println!("{bad:?}");
+    assert!(bad.len() == 2 && bad[0].starts_with("S001"), "{bad:?}");
+    assert_eq!(
+        bad[1],
+        "S027 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
+    );
+    assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
 }

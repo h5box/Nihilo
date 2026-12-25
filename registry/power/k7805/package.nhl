@@ -8,6 +8,7 @@ use model/converter
 // 2 ms. The resistances and the 36 ns that the edges take of input voltage and current are those that give 93 % from
 // 8 V and 85 % from 36 V at 1 A. The loop answers a quarter of the load with 50 mV within 0.1 ms, as the page has it.
 // Left out: heat, for which the maker gives no resistance; above 71 C ambient it wants less than 1 A.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part K7805 {
     class regulator
     brief "K7805-1000R3, 5 V, 1 A"

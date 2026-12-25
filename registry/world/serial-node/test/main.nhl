@@ -11,6 +11,8 @@ device SerialNodeTest {
     net B
     net T
     net R
+    net MT
+    net MR
     VCC -- hold: Cap(100nF) -- GND
     VCC -- up: Res(10k) -- WIRE
     A -- end: Res(120) -- B
@@ -42,6 +44,21 @@ device SerialNodeTest {
         c2.TX -- R
         c2.RX -- T
         c2.GND -- GND
+        // As Modbus wants it, and two that hear with another parity and with two stop bits
+        even1: SerialNode(parity: 2)
+        even1.TX -- MT
+        even1.RX -- MR
+        even1.GND -- GND
+        even2: SerialNode(parity: 2)
+        even2.TX -- MR
+        even2.RX -- MT
+        even2.GND -- GND
+        odd: WireNode(115200baud, hex: 0, parity: 1)
+        odd.DATA -- MT
+        odd.GND -- GND
+        two: WireNode(115200baud, hex: 0, parity: 2, stop: 2)
+        two.DATA -- MT
+        two.GND -- GND
     }
 }
 
@@ -59,6 +76,13 @@ scenario talk for 6ms {
     expect p1 "ok" by 3.2ms
     expect w1 never "FF"
     expect p1 never "h"
+    // Eleven bits each are 95.5 us.
+    at 1ms send even1 "abc"
+    expect even2 "abc" by 1.29ms
+    expect two "abc" by 1.4ms
+    expect odd "???" by 1.4ms
+    at 2ms send even2 "d"
+    expect even1 "d" by 2.1ms
     // Another rate: nothing sensible comes.
     expect c2 never "U"
 }

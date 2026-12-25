@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the resistance of a thermistor counts as it is at 25 C: its program sets it, and only what `model` binds to a stimulus is taken at its worst

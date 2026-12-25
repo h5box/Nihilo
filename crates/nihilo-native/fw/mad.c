@@ -12,7 +12,10 @@ enum {
     HIGH,
     TOGGLES,  /* at 25 kHz */
     OPPOSITE, /* at the same time the other way round */
+    SLOW,     /* at 1 kHz, for runs that last seconds */
+    SLOW_OPPOSITE,
 };
+enum { SLOWER = 25 };  /* half periods at 25 kHz in one at 1 kHz */
 enum { HALF_US = 20 }; /* of a period at 25 kHz */
 enum { SOME = 16 };    /* turns, a power of two: a small core cannot divide */
 
@@ -29,14 +32,21 @@ int main(void) {
      * for the time in every turn would take the smallest chip longer than a period. */
     int32_t pause = 0;
     uint32_t since = hal_micros();
+    bool slow = false;
+    int left = SLOWER;
     for (bool up = false;; up = !up) {
+        if (--left == 0) {
+            left = SLOWER;
+            slow = !slow;
+        }
         for (size_t i = 0; i < PINS; i++) {
             uint8_t now = mad_does[i];
             if (now == does[i] && now < TOGGLES) {
                 continue;
             }
             if (now >= LOW) {
-                hal_pin_write(pins[i], now == HIGH || (now == TOGGLES && up) || (now == OPPOSITE && !up));
+                hal_pin_write(pins[i], now == HIGH || (now == TOGGLES && up) || (now == OPPOSITE && !up) ||
+                                           (now == SLOW && slow) || (now == SLOW_OPPOSITE && !slow));
             }
             if (now != does[i]) {
                 /* The level first, or the pin would show the last one for a moment. */

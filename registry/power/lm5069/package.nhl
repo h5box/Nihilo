@@ -15,7 +15,7 @@ part Lm5069 {
     class other
     brief "LM5069MM-2, tries again after a fault, VSSOP-10"
     pin 1 SENSE analog absolute -0.3V..100V required
-    pin 2 VIN power-in operating 9V..80V absolute -0.3V..100V
+    pin 2 VIN power-in draws 1.6mA operating 9V..80V absolute -0.3V..100V  // draws: p5, enabled
     pin 3 UVLO input vih 2.5V vil 2.5V absolute -0.3V..100V required
     pin 4 OVLO input vih 2.5V vil 2.5V absolute -0.3V..7V required
     pin 5 GND ground

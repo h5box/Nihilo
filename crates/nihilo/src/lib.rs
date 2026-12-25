@@ -3,6 +3,7 @@
 #![deny(clippy::disallowed_methods)]
 
 mod add;
+mod assumed;
 mod board_picture;
 mod card;
 mod check;
@@ -17,6 +18,7 @@ mod faults;
 mod firmware;
 mod fit;
 mod frame;
+mod hits;
 mod init;
 mod jig_sheet;
 mod known;

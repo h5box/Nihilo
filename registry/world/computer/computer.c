@@ -82,6 +82,8 @@ typedef struct host {
     int fetched;                             /* packets of data in this frame */
     bool toggle_in, toggle_out, in_rests;    /* in_rests: nothing more in this frame */
     int lines;                               /* that it was told */
+    bool away;                               /* no cable, and nothing pulls the wires down */
+    bool held;                               /* it was sent into its loader and not yet restarted */
 
     uint8_t typed[TYPED];
     int first, waiting, sent;
@@ -159,6 +161,11 @@ static bool wants_sleep(nh_part *p) {
 
 static void look(nh_part *p, host *h) {
     bool plugged = nh_stimulus(p, STIM_CONNECTED) >= 0.5;
+    if (plugged == h->away) {
+        h->away = !plugged;
+        nh_tune(p, ELEM_RDP_OHMS, plugged ? 15e3 : 1e9);
+        nh_tune(p, ELEM_RDM_OHMS, plugged ? 15e3 : 1e9);
+    }
     bool there = plugged && (nh_level(p, PIN_DP) || nh_level(p, PIN_DM));
     if ((h->phase == RESETTING || h->phase == RESUMING) && plugged)
         return;
@@ -195,13 +202,22 @@ static void ask(nh_part *p, host *h, int kind, int what, int value, int index, i
     h->since = nh_now(p);
 }
 
-static int wanted_lines(nh_part *p) {
+/* RTS is 2, DTR 1. What esptool does with the USB port of an Espressif chip: DTR alone, RTS alone, neither; and RTS
+ * alone at the end. */
+static int wanted_lines(nh_part *p, const host *h) {
+    bool load = nh_stimulus(p, STIM_LOADER) >= 0.5;
+    if (load)
+        return h->held ? 0 : h->lines == 1 ? 2 : 1;
+    if (h->held)
+        return 2;
     return nh_stimulus(p, STIM_RESTART) >= 0.5 ? 2 : nh_stimulus(p, STIM_OPEN) >= 0.5 ? 3 : 0;
 }
 
 static void ask_lines(nh_part *p, host *h) {
     h->question = LINES;
-    h->lines = wanted_lines(p);
+    h->lines = wanted_lines(p, h);
+    if (h->lines == 2)
+        h->held = nh_stimulus(p, STIM_LOADER) >= 0.5;
     ask(p, h, 0x21, 0x22, h->lines, h->control, 0);
 }
 
@@ -430,7 +446,7 @@ static void act(nh_part *p, host *h) {
     nh_time now = nh_now(p);
     if ((h->phase != ASKING && h->phase != READY) || h->busy != QUIET || now + ROOM > h->frame)
         return;
-    if (h->phase == READY && !h->asks && h->lines != wanted_lines(p))
+    if (h->phase == READY && !h->asks && h->lines != wanted_lines(p, h))
         ask_lines(p, h);
     if (h->asks && now - h->since > REQUEST) {
         fails(p, h, "takes more than 500 ms for a request");

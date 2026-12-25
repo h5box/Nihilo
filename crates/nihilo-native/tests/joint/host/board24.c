@@ -33,6 +33,7 @@ static struct {
     uint16_t answer, errors;
     double board_c, motor_c;
     bool ntc_open;
+    bool deaf; /* what stands between the stop line and the enable of the gate driver is broken */
     joint_can_frame to[64], from;
     unsigned put, got; /* `to` */
     bool answered;
@@ -46,12 +47,16 @@ static struct {
 
 /* ---------------------------------------------------------- what is on the board */
 
+static bool enabled(void) {
+    return H.level[PIN_ENABLE] && (H.level[PIN_PERMIT] || H.deaf);
+}
+
 static bool awake(void) {
-    return H.level[PIN_ENABLE] && H.level[PIN_PERMIT] && H.waking == 0;
+    return enabled() && H.waking == 0;
 }
 
 static void driver(void) {
-    if (!H.level[PIN_ENABLE] || !H.level[PIN_PERMIT]) {
+    if (!enabled()) {
         /* All gates are low at once; after 1 ms the driver forgets. */
         B.next.on = false;
         if (++H.asleep >= 20) {
@@ -413,6 +418,36 @@ static void test_stop_line(void) {
     IS("refused", H.told.refused, true);
 }
 
+/* The enable of the gate driver stays although the line is open. */
+static void test_stop_line_stuck(void) {
+    ready();
+    torque(1);
+    move(0.05);
+    H.deaf = true;
+    H.level[PIN_PERMIT] = false;
+    wait(2.0 / 20000);
+    IS("off within two periods", B.now.on, false);
+    wait(0.01);
+    H.level[PIN_PERMIT] = true;
+    wait(0.01);
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.07);
+    move(0.05);
+    IS("one way to stop is not enough to go on", B.now.on, false);
+    IS("why", H.told.fault, JOINT_UNGUARDED);
+    /* Repaired: the next time the line opens shows it. */
+    H.deaf = false;
+    H.level[PIN_PERMIT] = false;
+    wait(0.01);
+    H.level[PIN_PERMIT] = true;
+    wait(0.01);
+    request(JOINT_CAN_DO, JOINT_CAN_CLEAR, 0);
+    wait(0.07);
+    move(0.05);
+    IS("runs again", B.now.on, true);
+    IS("no fault", H.told.fault, JOINT_FINE);
+}
+
 /* 1: cut, reads as ones; 2: on ground, reads as zeros; 3: the magnet falls off. */
 static void test_encoder_wire(void) {
     ready();
@@ -570,6 +605,7 @@ int main(int count, char **names) {
         {"new-board", test_new_board},
         {"stall", test_stall_on_board},
         {"stop-line", test_stop_line},
+        {"stop-line-stuck", test_stop_line_stuck},
         {"encoder-wire", test_encoder_wire},
         {"gate-driver", test_gate_driver},
         {"hub-is-gone", test_hub_is_gone},

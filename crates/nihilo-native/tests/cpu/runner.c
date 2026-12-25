@@ -168,6 +168,13 @@ void nh_note(nh_part *p, const char *format, ...) {
         message(p, "note", format, list);
     va_end(list);
 }
+void nh_note_once(nh_part *p, const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+    if (!p->rehearsal)
+        message(p, "note", format, list);
+    va_end(list);
+}
 
 void trace(nh_part *p, const char *what, uint32_t a, uint32_t b, uint32_t c) {
     if (p->trace && !p->rehearsal)

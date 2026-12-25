@@ -1,0 +1,106 @@
+//! What the mean of a bridge leaves out: stretches of a scenario, once by the mean and once pulse by pulse.
+//!
+//! A second of a converter is half a million pulses, so `Fine` takes their mean. That this is allowed for a
+//! circuit is not taken on trust: the moments when its supplies come up and when it takes most from its own are
+//! run both ways from the same state.
+
+use crate::build::Image;
+use crate::circuit::fastest_mean;
+use crate::session::{RunOptions, Session, SessionOptions, Snapshot};
+use nihilo_ir::{Design, Diag, Fidelity, NetId, Scenario};
+use serde::{Deserialize, Serialize};
+
+/// Periods of the fastest bridge in one stretch.
+const PERIODS: f64 = 3000.0;
+/// Parts of a scenario that are looked at for the one with the heaviest load.
+const LOOKS: f64 = 200.0;
+/// Share of its nominal voltage from which on a supply counts as coming up.
+const UP: f64 = 0.1;
+
+/// One stretch.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Window {
+    pub scenario: String,
+    /// Seconds of the scenario when it begins, and its length.
+    pub at: f64,
+    pub seconds: f64,
+    /// Mean voltages of the supply nets, by the mean of the bridges and with every pulse.
+    pub nets: Vec<(NetId, [f64; 2])>,
+    /// The same of the amperes that all supplies give.
+    pub amps: [f64; 2],
+}
+
+impl Window {
+    /// The net that differs most, by which share of its nominal voltage.
+    pub fn worst(&self, d: &Design) -> Option<(NetId, f64)> {
+        let off = |&(n, [mean, pulses]): &(NetId, [f64; 2])| Some((n, (mean - pulses).abs() / d.nets[n].volts?.abs()));
+        self.nets.iter().filter_map(off).max_by(|a, b| a.1.total_cmp(&b.1))
+    }
+}
+
+/// The stretch in which the supplies of this scenario come up, and that in which most is taken. Empty without a
+/// bridge that goes by its mean. `at` hears now and then how far it is.
+pub fn windows(image: &Image, d: &Design, sc: &Scenario, at: crate::At) -> Result<Vec<Window>, Diag> {
+    let Some(seconds) = fastest_mean(d).map(|hertz| (PERIODS / hertz).min(sc.duration)) else { return Ok(Vec::new()) };
+    let mut s = Session::start(image, d, &SessionOptions { fidelity: Fidelity::Fine, nodes: sc.nodes, chain: sc.chain })?;
+    s.begin(d, sc, &RunOptions::default())?;
+    let origin = s.now();
+    let stride = sc.duration / LOOKS;
+    let supplies: Vec<NetId> = (0..d.nets.len()).filter(|&n| d.nets[n].volts.is_some_and(|v| v != 0.0)).collect();
+    let share = |n: NetId, volts: f64| volts / d.nets[n].volts.unwrap_or(1.0);
+    // From where the last supply comes up, and from where the most is taken, both early enough for a whole stretch.
+    let mut rising: Option<(f64, Snapshot)> = None;
+    let mut heaviest: Option<(f64, f64, Snapshot)> = None;
+    let mut start = (0.0, s.snapshot()?);
+    let (mut before, mut charge) = (Vec::new(), 0.0);
+    for k in 0..LOOKS as u64 {
+        let t = k as f64 * stride;
+        at(t)?;
+        if t + seconds <= sc.duration {
+            start = (t, s.snapshot()?);
+        }
+        s.run_until(origin + (k + 1) as f64 * stride)?;
+        let nodes = s.counts()?;
+        let now: Vec<f64> = nodes.iter().flat_map(|n| supplies.iter().map(|&i| share(i, n.nets[i].final_volts))).collect();
+        before.resize(now.len(), 0.0);
+        if now.iter().zip(&before).any(|(now, before)| *now >= UP && *before < UP) {
+            rising = Some(start.clone());
+        }
+        before = now;
+        let all: f64 = nodes.iter().map(|n| n.supply.avg_amps).sum::<f64>() * (s.now() - origin);
+        let amps = (all - charge) / stride;
+        charge = all;
+        if heaviest.as_ref().is_none_or(|h| amps > h.0) {
+            heaviest = Some((amps, start.0, start.1.clone()));
+        }
+    }
+    let heaviest = heaviest.map(|(_, t, state)| (t, state));
+    let mut chosen: Vec<(f64, Snapshot)> = rising.into_iter().chain(heaviest).collect();
+    chosen.dedup_by(|a, b| a.0 == b.0);
+    chosen.into_iter().map(|(t, state)| compared(&mut s, sc, &supplies, (t, seconds), &state)).collect()
+}
+
+fn compared(s: &mut Session, sc: &Scenario, supplies: &[NetId], (at, seconds): (f64, f64), state: &Snapshot) -> Result<Window, Diag> {
+    let mut run = |pulses: bool| {
+        s.restore(state)?;
+        if pulses {
+            s.every_pulse()?;
+        }
+        s.reset_stats()?;
+        s.run_until(s.now() + seconds)?;
+        s.report()
+    };
+    let both = [run(false)?, run(true)?];
+    // Of several devices the one that differs most.
+    let of = |n: NetId| {
+        let pairs = both[0].iter().zip(&both[1]).map(|(a, b)| [a.nets[n].avg_volts, b.nets[n].avg_volts]);
+        pairs.max_by(|a, b| (a[0] - a[1]).abs().total_cmp(&(b[0] - b[1]).abs())).unwrap_or_default()
+    };
+    Ok(Window {
+        scenario: sc.name.clone(),
+        at,
+        seconds,
+        nets: supplies.iter().map(|&n| (n, of(n))).collect(),
+        amps: [0, 1].map(|k| both[k].iter().map(|n| n.supply.avg_amps).sum()),
+    })
+}

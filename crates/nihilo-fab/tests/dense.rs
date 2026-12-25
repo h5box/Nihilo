@@ -82,6 +82,7 @@ fn number(name: &str, otherwise: u64) -> u64 {
 fn board(chip: &Quad, seed: u64) -> (Design, Vec<Placement>) {
     let rules = std::env::var("DENSE_RULES").unwrap_or(FINE.into());
     let mut d = controller(chip, seed, 0.35, &rules);
+    d.board.layers = number("DENSE_LAYERS", 4) as _;
     let file = std::env::var_os("DENSE_CACHE").map(|dir| PathBuf::from(dir).join(format!("{}-{seed}.json", chip.name)));
     let known = file.as_ref().and_then(|file| std::fs::read_to_string(file).ok());
     let p = match known {
@@ -94,7 +95,6 @@ fn board(chip: &Quad, seed: u64) -> (Design, Vec<Placement>) {
     if let Some(file) = file {
         std::fs::write(file, serde_json::to_string(&p).unwrap()).unwrap();
     }
-    d.board.layers = number("DENSE_LAYERS", 4) as _;
     (d, p)
 }
 

@@ -1,0 +1,24 @@
+package "0.1.0"
+brief "What stands around the controller on the bench, and the values of its board that the catalogue lacks"
+
+part Brake {
+    class harness
+    brief "Holds a shaft still and shows the torque on it as 10 V for 1 Nm"
+    pin 1 SHAFT passive
+    pin 2 TORQUE passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus drives 0 0..1 "held; otherwise free"
+    model { supply torque TORQUE GND volts 0V ohms 1ohm }
+    behavior "brake.c" { symbol brake_model }
+}
+
+part Ohms {
+    class harness
+    through A B
+    brief "A resistor of any value"
+    param ohms resistance
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms ohms }
+}

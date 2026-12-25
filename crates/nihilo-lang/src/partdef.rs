@@ -100,6 +100,10 @@ fn tells_parts_apart(unit: Unit) -> bool {
     matches!(unit, Ohm | Farad | Henry | Volt | Ampere | Watt | Hertz | Baud)
 }
 
+fn is_called_by_value(class: PartClass) -> bool {
+    matches!(class, PartClass::Resistor | PartClass::Capacitor | PartClass::Inductor | PartClass::Crystal)
+}
+
 /// A template with its arguments filled in.
 #[derive(Clone, Debug)]
 pub struct Resolved {
@@ -115,12 +119,13 @@ pub struct Resolved {
 
 /// Those of which a part has one.
 const PART_ONCE: &[&str] =
-    &["brief", "class", "off-board", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
+    &["brief", "class", "off-board", "plug", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
 
 const PART_WORDS: &[&str] = &[
     "brief",
     "class",
     "off-board",
+    "plug",
     "mass",
     "param",
     "catalog",
@@ -282,6 +287,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             drivers: Vec::new(),
             accessories: Vec::new(),
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
@@ -439,12 +445,10 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 let instrument = a.eat("instrument");
-                if instrument && (passing || def.class != PartClass::Harness) {
+                if instrument && def.class != PartClass::Harness {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
-                    return Err(Diag::error("E021", text)
-                        .at(&n.head.span)
-                        .help("say `class harness` before it and not `passing`, or leave the word out"));
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
@@ -477,6 +481,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
+            "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "model" => {
                 for s in n.block.iter().flatten() {
@@ -614,16 +619,26 @@ fn missing_file(file: &str, arg: &Arg, pkg: &Package) -> Diag {
 
 /// Cross-field sanity: things that would otherwise surface as wrong hardware.
 fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags) {
+    for (p, at) in t.def.pins.iter().zip(pins_at) {
+        if let Some(per) = p.per.as_ref().filter(|per| !t.params.iter().any(|x| x.name == **per && x.unit == Some(Unit::One))) {
+            let text = format!("pin {} works at so much `per {per}`, and the part has no parameter {per} that is a number", p.name);
+            diags.push(Diag::error("E022", text).at(at).help(format!("`param {per} number 4` in the part")));
+        }
+    }
     let def = &mut t.def;
     if let Some(p) = def.pins.iter().find(|p| p.inside && def.class != PartClass::Connector) {
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
         diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
     }
-    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
-    // A network in the air is there without a wire.
-    if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
-        complain("E022", format!("part {} has no pins", def.name), None);
+    // A network in the air is there without a wire, and a bracket stands in its holes.
+    let stands =
+        !def.footprints.is_empty() && def.footprints.iter().all(|f| !f.pads.is_empty() && f.pads.iter().all(|p| p.kind == PadKind::Npth));
+    if def.pins.is_empty() && !stands && !(def.is_virtual() && def.behavior.is_some()) {
+        let text = format!("part {} has no pins", def.name);
+        let help = "a part without any stands in holes of the board, `hole 3.2mm at 0mm 0mm` in its footprint";
+        diags.push(Diag::error("E022", text).at(&name.span).help(help));
     }
+    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     for (i, p) in def.pins.iter().enumerate() {
         let earlier = &def.pins[..i];
         if earlier.iter().any(|q| q.name == p.name) {
@@ -639,7 +654,10 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             // The defaults are fractions of the supply.
             None => {
                 let fixed = |t: Option<Threshold>| t.is_some_and(|t| t.ratio == 0.0);
-                if p.kind.has_input() && !(fixed(p.vih) && fixed(p.vil)) {
+                // A flag that only pulls down has no levels, unless something is read there.
+                let read = def.ports.iter().any(|x| x.roles.iter().any(|(_, pin)| *pin == i));
+                let only_pulls = p.kind == PinKind::OpenDrain && p.vih.is_none() && p.vil.is_none() && !read;
+                if p.kind.has_input() && !only_pulls && !(fixed(p.vih) && fixed(p.vil)) {
                     complain("E022", format!("pin {} needs a `supply`, or `vih` and `vil` in volts", p.name), None);
                 }
             }
@@ -757,30 +775,63 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             b.openings = openings.clone();
         }
         if fp.courtyard == RectMm::default() {
-            fp.courtyard = default_courtyard(fp, fp.body.as_ref().unwrap_or(&def.body));
+            fp.courtyard = around(fp, fp.body.as_ref().unwrap_or(&def.body), DesignRules::PART_GAP_MM / 2.0);
         }
-        // Nothing may hide the mark.
-        if let Some((x, y)) = fp.pin1_mark {
-            let (c, r) = (&mut fp.courtyard, PIN1_DOT_MM / 2.0);
-            *c = RectMm { x0: c.x0.min(x - r), y0: c.y0.min(y - r), x1: c.x1.max(x + r), y1: c.y1.max(y + r) };
-        }
+        show_mark(fp);
+    }
+}
+
+/// Nothing may hide the mark.
+fn show_mark(fp: &mut Footprint) {
+    if let Some((x, y)) = fp.pin1_mark {
+        let (c, r) = (&mut fp.courtyard, PIN1_DOT_MM / 2.0);
+        *c = RectMm { x0: c.x0.min(x - r), y0: c.y0.min(y - r), x1: c.x1.max(x + r), y1: c.y1.max(y + r) };
+    }
+}
+
+/// Courtyards for a board whose rules ask for another `part-gap` than the usual one. Where a
+/// package wants more than the usual room, for a nut or a finger, it keeps that.
+pub fn keep_apart(def: &mut PartDef, gap_mm: f64) {
+    const ROUNDING_MM: f64 = 1e-9;
+    let (usual, asked) = (DesignRules::PART_GAP_MM / 2.0, gap_mm / 2.0);
+    for fp in &mut def.footprints {
+        let edge = around(fp, fp.body.as_ref().unwrap_or(&def.body), 0.0);
+        let room = |is: f64| {
+            if asked > usual {
+                is.max(asked)
+            } else if is <= usual + ROUNDING_MM {
+                is.min(asked)
+            } else {
+                is
+            }
+        };
+        let c = fp.courtyard;
+        fp.courtyard = RectMm {
+            x0: edge.x0 - room(edge.x0 - c.x0),
+            y0: edge.y0 - room(edge.y0 - c.y0),
+            x1: edge.x1 + room(c.x1 - edge.x1),
+            y1: edge.y1 + room(c.y1 - edge.y1),
+        };
+        show_mark(fp);
     }
 }
 
 /// Pads and body with a margin. A body that stands on legs leaves room below.
-fn default_courtyard(fp: &Footprint, body: &Body) -> RectMm {
-    const EXCESS: f64 = 0.25;
+fn around(fp: &Footprint, body: &Body, margin_mm: f64) -> RectMm {
     let mut r = RectMm { x0: f64::MAX, y0: f64::MAX, x1: f64::MIN, y1: f64::MIN };
     let mut cover = |x: f64, y: f64, w: f64, h: f64| {
-        r.x0 = r.x0.min(x - w / 2.0 - EXCESS);
-        r.y0 = r.y0.min(y - h / 2.0 - EXCESS);
-        r.x1 = r.x1.max(x + w / 2.0 + EXCESS);
-        r.y1 = r.y1.max(y + h / 2.0 + EXCESS);
+        r.x0 = r.x0.min(x - w / 2.0 - margin_mm);
+        r.y0 = r.y0.min(y - h / 2.0 - margin_mm);
+        r.x1 = r.x1.max(x + w / 2.0 + margin_mm);
+        r.y1 = r.y1.max(y + h / 2.0 + margin_mm);
     };
-    if body.offset_mm.2 < STANDS_ON_LEGS_MM || fp.pads.is_empty() {
+    let raised = body.offset_mm.2 >= STANDS_ON_LEGS_MM;
+    if !raised || fp.pads.is_empty() {
         cover(body.offset_mm.0, body.offset_mm.1, body.size_mm.0, body.size_mm.1);
     }
-    for p in &fp.pads {
+    // The holes of a bracket lie far apart, and each takes its own room; between them there is some.
+    let (holes, pads): (Vec<&Pad>, Vec<&Pad>) = fp.pads.iter().partition(|p| raised && p.kind == PadKind::Npth);
+    for p in if pads.is_empty() { &holes[..holes.len().min(1)] } else { &pads[..] } {
         cover(p.x, p.y, p.w, p.h);
     }
     r
@@ -855,6 +906,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "resolution",
     "capacitance",
     "required",
+    "optional",
     "inside",
 ];
 
@@ -917,6 +969,11 @@ fn pin(n: &Syntax, cells: &BTreeMap<String, PinDef>) -> Result<PinDef, Diag> {
     p.name = name;
     p.pads = pads;
     p.kind = kind;
+    if p.optional && (p.required || matches!(kind, PinKind::Ground | PinKind::NoConnect)) {
+        let other = if p.required { "`required`" } else { "a ground or a `no-connect` pin" };
+        let text = format!("`optional` does not go with {other}");
+        return Err(Diag::error("E021", text).at(&n.head.span).help("`optional` says that the maker allows this pin to stay open"));
+    }
     Ok(p)
 }
 
@@ -931,7 +988,10 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
             let arg = a.next("a pin name")?;
             p.supply = Some(arg.called().ok_or_else(|| wrong(arg, "a pin name"))?.into());
         }
-        "operating" => p.operating = Some(a.range(Unit::Volt)?),
+        "operating" => {
+            p.operating = Some(a.range(Unit::Volt)?);
+            p.per = if a.eat("per") { Some(a.word("a parameter, the number of cells")?.to_string()) } else { None };
+        }
         "absolute" => p.absolute = Some(a.range(Unit::Volt)?),
         "over-supply" => p.absolute_over_supply = Some(a.quantity(Unit::Volt)?),
         "vih" => p.vih = Some(threshold(a)?),
@@ -950,6 +1010,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
+        "optional" => p.optional = true,
         "inside" => p.inside = true,
         _ => return Ok(false),
     }
@@ -1207,13 +1268,18 @@ pub fn known_role(interface: Interface, role: &Word) -> Result<(), Diag> {
 /// ```
 fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<FunctionDef, Diag> {
     let interface = interface(a.next("a function")?, "a function")?;
-    let mut roles = Vec::new();
+    let (mut roles, mut against) = (Vec::new(), None);
     while a.peek().is_some() {
+        if interface == Interface::Adc && a.eat("against") {
+            against = Some(pin_arg(a.next("the pin of its reference")?, &def.pins)?);
+            break;
+        }
         let arg = a.next("a role name")?;
         let role = arg.word().ok_or_else(|| wrong(arg, "a role name"))?;
         known_role(interface, &Word { text: role.into(), span: arg.span.clone() })?;
         roles.push(role.to_string());
     }
+    a.done()?;
     if roles.is_empty() {
         return Err(Diag::error("E021", "a function needs at least one role, for example `function pwm out`").at(&n.head.span));
     }
@@ -1282,7 +1348,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
         maps.push(map);
         Ok(true)
     });
-    Ok(FunctionDef { interface, roles, maps })
+    Ok(FunctionDef { interface, roles, maps, against })
 }
 
 fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
@@ -1347,8 +1413,16 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             let (pin, to) = two_pins(a, def)?;
             Need::Tie { pin, to }
         }
+        // need idle A B 200mV
+        "idle" => Need::Idle { pins: two_pins(a, def)?, volts: a.positive(Unit::Volt)? },
+        // need limit IN OUT by ISET 5100V..8500V
+        "limit" => {
+            let pins = two_pins(a, def)?;
+            a.eat("by");
+            Need::Limit { pins, by: pin_arg(a.next("the pin with the resistor")?, &def.pins)?, volts: a.range(Unit::Volt)? }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit or access")),
     })
 }
 
@@ -1527,6 +1601,8 @@ const CYCLES: &Words<Field> = &[
     ("divisor-zeros", |c| &mut c.divisor_zeros),
     ("unaligned", |c| &mut c.unaligned),
     ("across", |c| &mut c.across),
+    ("jump-use", |c| &mut c.jump_use),
+    ("fence", |c| &mut c.fence),
     ("csr", |c| &mut c.csr),
 ];
 
@@ -1537,6 +1613,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         flash_bytes: 0,
         ram_base: 0,
         ram_bytes: 0,
+        data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
         cache: None,
@@ -1553,6 +1630,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         "isa",
         "flash",
         "ram",
+        "data-ram",
         "window",
         "rewritable",
         "cache",
@@ -1590,6 +1668,11 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.ram_bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
                 m.ram_base = a.count("an address")?;
+            }
+            "data-ram" => {
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                m.data_ram = Some(MemoryRange { base: a.count("an address")?, bytes });
             }
             "window" => {
                 let bytes = a.positive(Unit::Byte)? as u32;
@@ -1677,7 +1760,11 @@ pub fn footprint(name: String, block: &[Stmt], diags: &mut Diags) -> Footprint {
                     PadKind::Smd
                 };
                 let shape = a.one_of("a pad shape", PAD_SHAPES)?;
-                let (w, h) = a.size2()?;
+                let w = a.size()?;
+                // `circle 2.8mm at ..`: once is enough for what is round.
+                let once = shape == PadShape::Circle && a.peek().and_then(Arg::word) == Some("at");
+                a.eat("x");
+                let h = if once { w } else { a.size()? };
                 round(shape, w, h, n)?;
                 a.eat("at");
                 let (x, y) = (a.mm()?, a.mm()?);
@@ -1781,6 +1868,11 @@ impl PartTemplate {
     fn resolve(&self, args: &[Arg], at: &Span, minimums: &BTreeMap<String, f64>) -> Result<Resolved, Diag> {
         let given = self.bind_args(args, at)?;
         self.resolve_values(given, at, minimums)
+    }
+
+    /// It is ordered by one number, whatever its parameters are.
+    fn has_own_number(&self) -> bool {
+        self.catalog.columns.is_empty() && !self.source.mpn.is_empty()
     }
 
     /// What the CSV file has to say: a value for every parameter it lists, and at
@@ -1946,7 +2038,7 @@ impl PartTemplate {
                     .at(at)
                     .help(format!("add a column `{}` to the catalog", p.name)));
             }
-            let i = self.pick(&env, at)?;
+            let i = self.pick(&env, minimums.get("ambient").copied(), at)?;
             let row = &self.catalog.rows[i];
             picked = Some(i);
             for (k, v) in row {
@@ -1969,11 +2061,12 @@ impl PartTemplate {
         let elements = self.elements(&env, at)?;
         let num = |v: &ParamValue| if let ParamValue::Num(q) = v { Some(*q) } else { None };
         Ok(Resolved {
-            // Nobody asks for a microcontroller by its crystal.
+            // Nobody asks for a microcontroller by its crystal, or for a chip with one order number by a delay
+            // of its model.
             value: self
                 .params
                 .first()
-                .filter(|_| self.def.class != PartClass::Mcu)
+                .filter(|_| self.def.class != PartClass::Mcu && (is_called_by_value(self.def.class) || !self.has_own_number()))
                 .and_then(|p| env.get(&p.name))
                 .and_then(num)
                 .filter(|q| tells_parts_apart(q.unit)),
@@ -2007,8 +2100,9 @@ impl PartTemplate {
     }
 
     /// The best row that satisfies every parameter: one still recommended by its
-    /// maker, stocked on the assembly line, cheap - in this order.
-    fn pick(&self, env: &Row, at: &Span) -> Result<usize, Diag> {
+    /// maker, stocked on the assembly line, cheap - in this order. Before all that comes whether it
+    /// bears `hot` around it, in °C. If none does, those that bear the most are left, and `check` judges it.
+    fn pick(&self, env: &Row, hot: Option<f64>, at: &Span) -> Result<usize, Diag> {
         let at_least = |k: &str| self.params.iter().any(|p| p.name == k && p.at_least);
         let fits = |row: &Row| {
             env.iter().filter(|(k, _)| self.catalog.columns.contains(k)).all(|(k, wanted)| match (row.get(k), wanted) {
@@ -2025,9 +2119,14 @@ impl PartTemplate {
         };
         let aged = |r: &Row| matches!(r.get("lifecycle"), Some(ParamValue::Text(t)) if t != "active");
         let stocked = |r: &Row| matches!(r.get("basic"), Some(ParamValue::Num(q)) if q.value != 0.0);
-        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(_, a), (_, b)| {
+        // How far it falls short.
+        let too_hot = |i: usize| {
+            let bears = self.variants.get(i).and_then(|def| def.ratings.ambient_c);
+            hot.zip(bears).map_or(0.0, |(hot, bears)| (hot - bears.max).max(0.0))
+        };
+        let best = self.catalog.rows.iter().enumerate().filter(|(_, r)| fits(r)).min_by(|(i, a), (j, b)| {
             let class = |r: &Row| (aged(r), !stocked(r));
-            class(a).cmp(&class(b)).then(price(a).total_cmp(&price(b)))
+            too_hot(*i).total_cmp(&too_hot(*j)).then(class(a).cmp(&class(b))).then(price(a).total_cmp(&price(b)))
         });
         best.map(|(i, _)| i).ok_or_else(|| {
             let wanted: Vec<String> = env
@@ -2331,6 +2430,15 @@ mod tests {
         assert!(d.0.is_empty(), "{:#?}", d.0);
         let r = t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap();
         assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
+        // A resistor is called by its value, a chip with a number of its own by that number.
+        let own = RES.replace("catalog \"c.csv\"", "").replace("cpl 0deg", "cpl 0deg; mpn \"ONE\"");
+        let value = |text: &str| {
+            let (t, d) = template(text, &[]);
+            assert!(d.0.is_empty(), "{:#?}", d.0);
+            t.resolve(&args("1k"), &at(), &BTreeMap::new()).unwrap().value.map(|q| q.to_string())
+        };
+        assert_eq!(value(&own), Some("1kΩ".into()));
+        assert_eq!(value(&own.replace("class resistor", "class other")), None);
     }
 
     /// Whether somebody has seen it in the preview belongs to one number, not to its family.
@@ -2465,6 +2573,9 @@ mod tests {
         };
         assert!(template(&cell("off-board;"), &[]).0.def.stimuli[0].passing);
         assert_eq!(template(&cell(""), &[]).1.0[0].code, "E021");
+        let both = r#"part Load { class harness; pin 1 A passive; stimulus shorted 0 0..1 passing instrument "a short" }"#;
+        let both = &template(both, &[]).0.def.stimuli[0];
+        assert!(both.instrument && both.passing);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }
@@ -2512,6 +2623,23 @@ mod tests {
     }
 
     #[test]
+    fn a_circle_has_one_diameter() {
+        let pad = |size: &str| {
+            let text = RES.replace(
+                "pad 1 roundrect 1mm x 1.4mm at -0.9mm 0mm",
+                &format!("body 2mm x 1.2mm x 1mm leads 3mm; pad 1 tht {size} at -0.9mm 0mm drill 0.6mm"),
+            );
+            assert_ne!(text, RES);
+            let (t, d) = template(&text, &[("c.csv", CSV)]);
+            let told: Vec<String> = d.0.iter().map(|d| d.message.clone()).collect();
+            (told, t.def.footprints[1].pads.first().map(|p| (p.w, p.h, p.x)))
+        };
+        assert_eq!(pad("circle 1.2mm"), (vec![], Some((1.2, 1.2, -0.9))));
+        assert_eq!(pad("circle 1.2mm x 1.2mm"), pad("circle 1.2mm"));
+        assert!(!pad("rect 1.2mm").0.is_empty());
+    }
+
+    #[test]
     fn pads_and_pins_must_match() {
         let (_, d) = template(
             r#"part U { class logic; pin 1 A passive; pin 3 B passive supply VX
@@ -2522,6 +2650,26 @@ mod tests {
         assert!(m.iter().any(|m| m.contains("no pad 3 for pin B")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("pad 2 of footprint f belongs to no pin")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("unknown supply VX")), "{m:?}");
+    }
+
+    /// A motor on its bracket, a cell under its strap.
+    #[test]
+    fn a_part_may_stand_in_holes_only() {
+        let part = |rest: &str| {
+            let text = format!(r#"part U {{ class other; {rest} }}"#);
+            template(&text, &[]).1.0.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(part(r#"footprint "f" { hole 3.2mm at -5mm 0mm; hole 3.2mm at 5mm 0mm }"#), Vec::<String>::new());
+        // Between the holes there is room below a body that hangs.
+        let room = |body: &str| {
+            let text = format!(r#"part U {{ class other; footprint "f" {{ hole 3mm at -5mm 0mm; hole 3mm at 5mm 0mm }}; body {body} }}"#);
+            template(&text, &[]).0.def.footprints[0].courtyard.width()
+        };
+        assert_eq!((room("20mm x 4mm x 5mm"), room("20mm x 4mm x 5mm at 0mm 0mm 3.5mm")), (20.5, 3.5));
+        assert!(part(r#"footprint "f" { }"#).contains(&"part U has no pins".to_string()));
+        assert!(
+            part(r#"footprint "f" { hole 3.2mm at 0mm 0mm; pad 1 rect 1mm x 1mm at 4mm 0mm }"#).contains(&"part U has no pins".to_string())
+        );
     }
 
     /// An encoder on a board sees a magnet that stands on the shaft of a motor.

@@ -335,6 +335,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         drivers: Vec::new(),
         accessories: Vec::new(),
         off_board: false,
+        plug: None,
         mass_g: None,
         fails: Vec::new(),
         tells_temperature: false,
@@ -369,6 +370,7 @@ fn pin(name: String, pad: String) -> PinDef {
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -382,6 +384,7 @@ fn pin(name: String, pad: String) -> PinDef {
         farads: None,
         resolution: None,
         required: false,
+        optional: false,
         inside: false,
     }
 }
