@@ -1225,7 +1225,8 @@ STM32G431: torque at stall with 5, 10 and 20 A, what happens when the hub, the m
 calibration that a loss of the supply does not take away. Its board is routed without a missing connection, and KiCad finds no error in it.
 None of the 252 attacks does damage, all are judged, and `fab` writes a package for the factory; nobody has ordered it.
 That takes hours, so no test repeats it.
-Its test of finished boards lets 257 good ones pass; how many of 516 boards with a mistake it finds has not been worked out to the end.
+Its test of finished boards lets good ones pass and finds 30 % of 888 mistakes in the assembly, no more: it has not enough time for ten further
+steps, and follows no scenario past the point where somebody moves the slide switch or pushes the plug in. Who builds one has to try the motor, the bus and the stop by hand.
 On that board copper with 31 to 42 V comes within 0.20 to 0.25 mm of other copper at five places, where `fab` wants 0.3 mm: solder mask lies between.
 A spark into the second plug runs through 12 cm of copper before the diode at the first one takes it.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
