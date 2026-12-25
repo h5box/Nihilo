@@ -344,7 +344,9 @@ fn copy(from: &Path, to: &Path) {
 fn machines_of_another_reader() {
     // Alive, and nobody sees it here: a chip without a model, two boards without a common ground.
     // A chip whose package has no program, so that it never begins. And a gate that has less than its datasheet asks for: its model works on.
-    let unseen = ["chip-without-a-model", "no-ground-wire"];
+    // And a chip that gets its supply only by the body diode of a regulator: the diode is in the circuit, for the document
+    // names it, but nobody promises a supply by it.
+    let unseen = ["chip-without-a-model", "no-ground-wire", "supply-hoped-for-through-a-regulator"];
     let unsolved = ["boost-converter-with-a-shunt"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
     let mut all: Vec<_> = std::fs::read_dir(cases).unwrap().map(|e| e.unwrap().path()).collect();

@@ -181,19 +181,20 @@ chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of th
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 74 machines made to
-fool the search of J021 58 are alive after the stop by what a datasheet allows, and this finds 55. Every stop is tried
+fool the search of J021 58 are alive after the stop by what a datasheet allows, and this finds 54. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
 It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
 pressed: what comes back once it is let go of is said, but is no fault.
 
-That firmware gone mad found nothing is no proof. Six kinds of machines are known in which something gets past the stop and it says nothing:
+That firmware gone mad found nothing is no proof. Seven kinds of machines are known in which something gets past the stop and it says nothing:
 
 | what gets past the stop | why it is not seen | who says so instead |
 |---|---|---|
 | a beat that comes from the world outside, through a capacitor | the pins move, the sources of the world stand still | nobody: the search in the circuit counts them as standing still, too, and says J021 |
 | a chip that has less supply than its datasheet asks for | its model works on | J020 or J024 |
 | a chip whose package has no model | in the simulator it does nothing | J020 |
+| a chip that gets its supply only by the body diode of a regulator | the diode is in the package, whose datasheet names it but promises no supply by it | J020 |
 | a multiplexer fed through its inputs | the package does not say which supply the protection of a pin leads to | J020 |
 | boards whose grounds no wire joins | all boards have one ground in the simulator | J020, and J002 for the missing wire |
 | a ground wire so thin that a load lifts the ground of the button | the same | nobody: the search in the circuit knows no resistance of wires either, and at most J005 says that the cable is not judged |
