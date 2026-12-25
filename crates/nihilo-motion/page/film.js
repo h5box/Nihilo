@@ -129,6 +129,8 @@ function filmSolid(shape) {
 
 /** Two faces that meet more sharply than this have an edge between them. */
 const FILM_CREASE = Math.cos((35 * Math.PI) / 180);
+/** Two that differ by less, some 0.1 degrees, are one flat face. */
+const FILM_FLAT = 1 - 1e-6;
 
 function filmSkin({ corners, triangles }) {
   const last = [0, 0, 0];
@@ -147,12 +149,32 @@ function filmSkin({ corners, triangles }) {
     faces.push({ n, size: Math.hypot(...n) });
     for (let j = 0; j < 3; j++) around.get(place[index[3 * f + j]]).push(f);
   }
+  // Triangles of one flat face belong together. Beside a rounding the whole face says where its corners look, not the sliver of
+  // it that happens to end there, or the sliver's shade would run across all of the face.
+  const flat = faces.map(() => -1);
+  const areas = [];
+  faces.forEach((face, f) => {
+    if (flat[f] >= 0 || !face.size) return;
+    const [group, open] = [areas.length, [f]];
+    areas.push(0);
+    flat[f] = group;
+    while (open.length) {
+      const g = open.pop();
+      areas[group] += faces[g].size;
+      for (let j = 0; j < 3; j++) {
+        for (const h of around.get(place[index[3 * g + j]])) {
+          if (flat[h] < 0 && filmMath.dot(face.n, faces[h].n) > FILM_FLAT * face.size * faces[h].size) (flat[h] = group), open.push(h);
+        }
+      }
+    }
+  });
+  faces.forEach((face, f) => (face.weight = face.size ? areas[flat[f]] ** 2 : 0));
   return index.flatMap((i, j) => {
     const own = faces[Math.floor(j / 3)];
     const n = [0, 0, 0];
     for (const f of around.get(place[i])) {
       const other = faces[f];
-      if (filmMath.dot(own.n, other.n) >= FILM_CREASE * own.size * other.size) other.n.forEach((x, a) => (n[a] += x));
+      if (filmMath.dot(own.n, other.n) >= FILM_CREASE * own.size * other.size) other.n.forEach((x, a) => (n[a] += (x / (other.size || 1)) * other.weight));
     }
     const long = Math.hypot(...n) || 1;
     return [...points[i], ...n.map((x) => x / long)];

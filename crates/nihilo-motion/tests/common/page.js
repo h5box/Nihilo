@@ -145,10 +145,37 @@ async function covered(browser, job) {
   const inside = await look();
   if ((await button.getAttribute("aria-pressed")) !== "true" || !(inside[2] > 60 && inside[0] > 30)) wrong(job.name, "does not show what is inside:", inside);
   await page.screenshot({ path: path.join(dir, `${job.name}.png`) });
+  await shades(page);
   await button.click();
   const outside = await look();
   if ((await button.getAttribute("aria-pressed")) !== "false" || outside[2] > 5 || outside[0] < 60) wrong(job.name, "shows more than the cover:", outside);
   console.log(`${job.name}: inside ${inside}, outside ${outside}`);
+}
+
+/** A long plate with a rounded edge: a corner in the middle of the edge has slivers of the plate only, and still all of the plate is one shade. */
+async function shades(page) {
+  const [corners, triangles] = [[], []];
+  const add = (...p) => corners.push(p.map((x) => Math.round(x * 100))) - 1;
+  // All but one of its triangles are slivers from a corner that lies almost in line with the edge.
+  const far = add(-50, -1, 0);
+  const other = add(200, -40, 0);
+  const rows = Array.from({ length: 101 }, (_, i) => [0, 15, 30, 45].map((a) => add(i, 3 * Math.sin((a * Math.PI) / 180), 3 * Math.cos((a * Math.PI) / 180) - 3)));
+  for (let i = 0; i < 100; i++) {
+    triangles.push([far, rows[i + 1][0], rows[i][0]]);
+    for (let k = 0; k < 3; k++) triangles.push([rows[i][k], rows[i + 1][k], rows[i + 1][k + 1]], [rows[i][k], rows[i + 1][k + 1], rows[i][k + 1]]);
+  }
+  triangles.push([far, other, rows[100][0]]);
+  const since = (list) => list.map((x, i) => x - (i ? list[i - 1] : 0));
+  const skin = { corners: corners.flatMap((p, i) => p.map((x, a) => x - (i ? corners[i - 1][a] : 0))), triangles: since(triangles.flat()) };
+  const list = await page.evaluate((skin) => filmSkin(skin), skin);
+  let [worst, bent] = [0, 0];
+  for (let f = 0; 18 * f < list.length; f++) {
+    const up = [0, 1, 2].map((j) => (Math.acos(Math.min(1, Math.abs(list[18 * f + 6 * j + 5]))) * 180) / Math.PI);
+    if ([0, 1, 2].every((j) => Math.abs(list[18 * f + 6 * j + 2]) < 1e-9)) worst = Math.max(worst, ...up);
+    else bent = Math.max(bent, ...up);
+  }
+  if (!(worst < 0.5) || !(bent > 35)) wrong("a flat face bends by", worst, "degrees at its corners, the rounding beside it by", bent);
+  console.log(`a flat face is flat within ${worst.toFixed(2)} degrees`);
 }
 
 (async () => {

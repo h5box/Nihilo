@@ -226,7 +226,7 @@ board {
     place c1 near mcu.VDD within 2mm     // 3 mm if omitted
     place env away usb.ldo 12mm          // at least
     place rled bottom                    // on the solder side
-    text "TX" near link.P2              // on the side of the part; at a pin with a hole on the component side
+    text "TX" near link.P2              // on the side of the part; at a pin with a hole on the component side, of a connector on its own
     text "Sentinel" at 8mm 9mm rot 90deg // its centre, on the component side
 }
 ```

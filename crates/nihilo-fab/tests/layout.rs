@@ -215,8 +215,8 @@ fn the_names_of_a_header_keep_their_room() {
     }
 }
 
-/// Names belong beside their pins, also on the side where nobody looks first. A pin with a
-/// hole shows on both, and is named on the component side.
+/// Names belong beside their pins, also on the side where nobody looks first. A connector
+/// is named where its cable comes from, though its pins show on both.
 #[test]
 fn names_go_to_the_side_of_their_part() {
     let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"RX\" near link0.P3\n text \"3V3\" near link0.P4\n \
@@ -225,7 +225,7 @@ fn names_go_to_the_side_of_their_part() {
     for seed in 1..=4 {
         let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
         assert_eq!(faults(&d, &l), Vec::<String>::new(), "seed {seed}");
-        for (text, layer) in [("TX", Face::Top), ("LINK", Face::Bottom), ("+", Face::Bottom), ("-", Face::Bottom)] {
+        for (text, layer) in [("TX", Face::Bottom), ("LINK", Face::Bottom), ("+", Face::Bottom), ("-", Face::Bottom)] {
             assert!(l.texts.iter().any(|t| t.text == text && t.face == layer), "{text}, seed {seed}");
         }
     }
