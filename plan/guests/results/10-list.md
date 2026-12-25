@@ -29,13 +29,13 @@ Forty stocked, datasheet-backed parts not currently in `registry/`, covering the
 18. **Interlink Electronics `30-81794` (FSR 402)** (`sensor/fsr402`) — 12.7 mm circular force-sensing resistor (`0.2..20 N`) for fingertip grasp and light-touch contact detection.
 19. **Honeywell `MPRLS0025PA00001A`** (`sensor/mprls`) — 0–25 psi ported 24-bit I2C MicroPressure sensor embeddable in elastomer fingertips for soft tactile force sensing.
 20. **TE Connectivity `MS5837-30BA`** (`sensor/ms5837`) — 0–30 bar waterproof gel-filled 24-bit I2C pressure sensor for potted foot-sole load and high-force tactile arrays.
-21. **Vishay `VCNL4040M3OE`** (`sensor/vcnl4040`) — Integrated 940 nm IR proximity (0–200 mm) and ambient-light I2C sensor for pre-contact fingertip grasp sensing.
+21. **Vishay `VCNL4040M3OE-H5`** (`sensor/vcnl4040`) — Integrated 940 nm IR proximity (0–200 mm) and ambient-light I2C sensor (tall interposer variant; `-H3` obsolete) for pre-contact fingertip grasp sensing.
 22. **Omron `D2F-01L`** (`switch/d2f-01l`) — Low-force snap-action microswitch (30 VDC, 1M+ cycles) for deterministic heel/toe foot-strike contact and joint end-stops.
 
 ## 5. Fast IMUs
-23. **ST `ISM330DHCXTR`** (`imu/ism330dhcx`) — Industrial 6-axis IMU up to 6.66 kHz ODR (±16 g, ±4000 dps, SPI/I2C) for high-bandwidth torso balance control and vibration rejection.
-24. **TDK InvenSense `ICM-42686-P`** (`imu/icm42686p`) — High-impact 6-axis IMU (±32 g accel, ±4000 dps gyro, up to 32 kHz ODR) that survives foot-strike shocks without clipping.
-25. **Bosch `BMI323`** (`imu/bmi323`) — Low-power 16-bit 6-axis IMU up to 6.4 kHz ODR (SPI/I2C) for distributed limb-segment orientation and motion-wake interrupts.
+23. **ST `ISM330DHCXTR`** (`imu/ism330dhcx`) — Industrial 6-axis IMU up to 6.66 kHz ODR (±16 g, ±4000 dps, -40..105 °C, SPI/I2C) for high-bandwidth torso balance control and vibration rejection.
+24. **ST `LSM6DSV32XTR`** (`imu/lsm6dsv32x`, replacing login/NDA-gated TDK `ICM-42686-P`) — High-impact 6-axis IMU (±32 g accel, ±4000 dps gyro, up to 7.68 kHz ODR) that survives foot-strike shocks without clipping.
+25. **Bosch `BMI323`** (`imu/bmi323`) — Low-power 16-bit 6-axis IMU up to 6.4 kHz ODR (16-bit registers, SPI/I2C) for distributed limb-segment orientation and motion-wake interrupts.
 
 ## 6. 48 V battery and protection
 26. **TI `LM74800MDRRR`** (`power/lm74800`) — 65 V ideal-diode and back-to-back N-FET load-switch controller with reverse-polarity, OVLO, and inrush limiting for the 48 V main pack.

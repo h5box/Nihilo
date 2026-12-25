@@ -1,0 +1,13 @@
+# TE Connectivity MS5837-30BA datasheet (2019), pp. 2 and 4.
+# SCL/SDA -0.3 V..VDD+0.3 V limits are standard CMOS clamp estimates.
+part,what,pin,low,high,page
+Ms583730ba,ambient,,-20C,85C,2
+Ms583730ba,esd-hbm,,,2kV,2
+Ms583730ba,operating,VDD,1.5V,3.6V,2
+Ms583730ba,absolute,VDD,-0.3V,4V,2
+Ms583730ba,absolute,SCL,-0.3V,,2
+Ms583730ba,over-supply,SCL,,0.3V,2
+Ms583730ba,max,SCL,,600uA,4
+Ms583730ba,absolute,SDA,-0.3V,,2
+Ms583730ba,over-supply,SDA,,0.3V,2
+Ms583730ba,max,SDA,,600uA,4

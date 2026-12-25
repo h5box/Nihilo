@@ -1,0 +1,85 @@
+package "1.0.0"
+brief "Bosch Sensortec BMI323, low-power 16-bit 6-axis IMU (+/-16 g, +/-2000 dps, up to 6.4 kHz, 16-bit I2C/SPI, LGA-14)"
+use imu/six-axis
+
+// After Bosch Sensortec BST-BMI323-DS000-13 Rev 1.7 (April 15, 2026).
+// Left out: FIFO, feature engine (step counter, tap, any-motion, orientation, flat, tilt),
+// alternate configuration, MIPI I3C, SPI 3-wire, self-test, user offsets, and thermal drift.
+
+part Bmi323 {
+    class sensor
+    brief "Bosch BMI323, low-power 16 g / 2000 dps 6-axis IMU, up to 6.4 kHz, 16-bit registers, SPI or I2C, LGA-14"
+
+    // Table 1 p. 8 (VOL <= 0.2*VDDIO, VOH >= 0.8*VDDIO at 2 mA -> ~180 ohm) and Table 9 p. 13.
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 180ohm; over-supply 0.3V; absolute -0.3V..4V }
+
+    // Table 56 p. 207 & Fig. 46 p. 213 Top View CCW (pin 1 top-left).
+    // With I2C, SDO sets address LSB: GND -> 0x68, VDDIO -> 0x69.
+    pin 1 SDO bidir cell io required
+    pin 2 NC2 no-connect
+    pin 3 NC3 no-connect
+    pin 4 INT1 bidir cell io optional
+    // Table 1 p. 8 & Table 9 p. 13: VDDIO 1.08..3.63 V, abs max -0.3..4 V.
+    pin 5 VDDIO power-in operating 1.08V..3.63V absolute -0.3V..4V
+    pin 6 GNDIO ground
+    pin 7 GND ground
+    // Table 1 p. 8 & Table 9 p. 13: VDD 1.71..3.63 V, combo HP 790 uA typ, abs max -0.3..4 V.
+    pin 8 VDD power-in draws 790uA operating 1.71V..3.63V absolute -0.3V..4V
+    pin 9 INT2 bidir cell io optional
+    pin 10 NC10 no-connect
+    pin 11 NC11 no-connect
+    // Table 39 p. 194: internal 100 kohm typ pull-up; tie to VDDIO for I2C, rising edge enters SPI.
+    pin 12 CSB input cell io pull 100k required
+    pin 13 SCx input cell io required
+    pin 14 SDx bidir cell io required
+
+    port i2c I2C { sda SDx; scl SCx; address 0x68; max 1MHz }
+    port spi SPI { sck SCx; mosi SDx; miso SDO; cs CSB; max 10MHz }
+    need decoupling VDD 100nF within 3mm
+    need decoupling VDDIO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -3000..3000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -3000..3000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 23C -40C..85C "of the chip (0 LSB at 23 C, Table 8 p. 12)"
+    // Table 2 & Table 5 pp. 9-10: typ zero-g offset +/-20 mg, zero-rate offset +/-1 dps.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of Table 2"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 1 dps of Table 5"
+    stimulus noise 1 0..3 bench 0..1 "1: typical noise density (180 ug/rtHz accel, 7 mdps/rtHz gyro)"
+
+    // Power-on thresholds 1.65 V / 1.55 V are estimates just below the 1.71 V operating minimum.
+    behavior "bmi323.c" { symbol bmi323_model; supply VDD on 1.65V off 1.55V }
+    driver "bmi323_drv.c" "bmi323_drv.h" "imu/six-axis/imu_sample.h"
+
+    rating { ambient -40C..85C; esd-hbm 2kV }
+
+    source {
+        maker "Bosch Sensortec"; mpn "BMI323"
+        cpl 0deg; look-for "the pin 1 dot at the top-left of the 3.0x2.5 mm LGA-14 (do not connect bottom marker)"
+        price 3.69USD; price 3.302USD from 5; price 3.156USD from 10
+        as-of "2026-12-25"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi323-ds000.pdf"
+    }
+
+    // Fig. 46 p. 213 Recommended Landing Pattern (3.0 x 2.5 mm, Top View CCW; no vias underneath).
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.83mm color "#202020"
+}

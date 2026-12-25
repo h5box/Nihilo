@@ -1,0 +1,27 @@
+// S002
+// Applying 30 N exceeds the 25 N (2.5 kg) standing load limit on p. 2.
+use passive
+use sensor/fsr402
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net VOUT
+
+    fsr: Fsr402
+    fsr.TERM1 -- V5
+    fsr.TERM2 -- VOUT
+    VOUT -- rm: Res(10k) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario it-shows for 5ms {
+    set s.volts 5V
+    set fsr.force 30
+}

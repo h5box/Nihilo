@@ -1,0 +1,16 @@
+# Bosch Sensortec BST-BMI323-DS000-13 Rev 1.7 (April 15, 2026), Table 56 p. 207 and Fig. 46 p. 213.
+part,pad,name,kind
+Bmi323,1,SDO,bidir
+Bmi323,2,NC2,no-connect
+Bmi323,3,NC3,no-connect
+Bmi323,4,INT1,bidir
+Bmi323,5,VDDIO,power-in
+Bmi323,6,GNDIO,ground
+Bmi323,7,GND,ground
+Bmi323,8,VDD,power-in
+Bmi323,9,INT2,bidir
+Bmi323,10,NC10,no-connect
+Bmi323,11,NC11,no-connect
+Bmi323,12,CSB,input
+Bmi323,13,SCx,input
+Bmi323,14,SDx,bidir

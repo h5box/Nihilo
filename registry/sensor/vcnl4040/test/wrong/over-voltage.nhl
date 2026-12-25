@@ -1,0 +1,39 @@
+// C004
+// Feeding VCNL4040M3OE-H5 from 5 V exceeds its 3.6 V absolute maximum VDD and ANODE rating (Doc 84274 p. 2).
+use passive
+use mcu/ch32v003
+use sensor/vcnl4040
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net V5 5V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    V5 -- r_sda: Res(4.7k) -- mcu.i2c(bus).sda
+    V5 -- r_scl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    opt: Vcnl4040
+    opt.VDD -- V5
+    opt.ANODE -- V5
+    opt.GND -- GND
+    opt.CATHODE_S -- opt.CATHODE_LED
+    V5 -- c_vdd: Cap(100nF) -- GND
+    V5 -- c_an: Cap(2.2uF) -- GND
+    V5 -- r_int: Res(10k) -- opt.INT
+    mcu.in(irq) -- opt.INT
+    mcu.i2c(bus) -- opt.i2c
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

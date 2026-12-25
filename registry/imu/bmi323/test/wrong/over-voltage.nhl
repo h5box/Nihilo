@@ -1,0 +1,44 @@
+// C004
+// Feeding BMI323 VDD from 5 V exceeds its 4.0 V absolute maximum supply rating (BST-BMI323-DS000-13 Table 9 p. 13).
+use passive
+use mcu/ch32v003
+use imu/bmi323
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- c0: Cap(100nF) -- GND
+    V3 -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    imu: Bmi323
+    imu.VDD -- V5
+    imu.VDDIO -- V3
+    imu.GND -- GND
+    imu.GNDIO -- GND
+    imu.SDO -- GND
+    imu.CSB -- V3
+    V5 -- c1: Cap(100nF) -- GND
+    V3 -- c2: Cap(100nF) -- GND
+    mcu.i2c(bus) -- imu.i2c
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

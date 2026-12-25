@@ -1,0 +1,26 @@
+// S003
+// Drawing ~270 mA through the closed NC contact of D2F-01L exceeds its 0.1 A contact rating (Cat. No. B036-E1-12 p. 2).
+use passive
+use switch/d2f-01l
+use world/bench-supply
+
+device Wrong {
+    net V03 0.3V
+    net GND ground
+
+    sw: D2f01l
+    sw.COM -- GND
+    V03 -- r_nc: Res(1) -- sw.NC
+
+    harness {
+        s: BenchSupply
+        s.P -- V03
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 20ms {
+    set s.volts 0.3V
+    set sw.pressed 0
+}

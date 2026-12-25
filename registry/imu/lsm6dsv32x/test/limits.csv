@@ -1,0 +1,11 @@
+# STMicroelectronics DS13511 Rev 2 (February 2024), Table 4 p. 14 and Table 9 p. 19.
+part,what,pin,low,high,page
+Lsm6dsv32x,absolute,Vdd,-0.3V,4.8V,19
+Lsm6dsv32x,absolute,Vdd_IO,-0.3V,4.8V,19
+Lsm6dsv32x,operating,Vdd,1.71V,3.6V,14
+Lsm6dsv32x,operating,Vdd_IO,1.08V,3.6V,14
+Lsm6dsv32x,ambient,,-40C,85C,14
+Lsm6dsv32x,esd-hbm,,,2kV,19
+Lsm6dsv32x,absolute,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,-0.3V,,19
+Lsm6dsv32x,over-supply,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,,0.3V,19
+Lsm6dsv32x,max,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,,4mA,14

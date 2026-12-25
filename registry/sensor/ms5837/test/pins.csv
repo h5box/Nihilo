@@ -1,0 +1,6 @@
+# TE Connectivity MS5837-30BA datasheet (2019), Fig. 12 p. 13 and p. 14 Module Orientation.
+pad,name,kind
+1,GND,ground
+2,VDD,power-in
+3,SCL,input
+4,SDA,bidir

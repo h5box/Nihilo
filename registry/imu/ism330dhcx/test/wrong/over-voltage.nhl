@@ -1,0 +1,41 @@
+// C004
+// Feeding ISM330DHCX from 5 V exceeds its 4.8 V absolute maximum supply rating (DS13012 Table 7 p. 16).
+use passive
+use mcu/ch32v003
+use imu/ism330dhcx
+use world/bench-supply
+use world/terminal
+
+device Wrong {
+    net V5 5V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    V5 -- c0: Cap(100nF) -- GND
+    V5 -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    V5 -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+
+    imu: Ism330dhcx
+    imu.Vdd -- V5
+    imu.Vdd_IO -- V5
+    imu.GND -- GND
+    imu.SDx -- GND
+    imu.SCx -- GND
+    imu."SDO/SA0" -- GND
+    imu.CS -- V5
+    V5 -- c1: Cap(100nF) -- GND
+    V5 -- c2: Cap(100nF) -- GND
+    mcu.i2c(bus) -- imu.i2c
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}

@@ -1,0 +1,11 @@
+# STMicroelectronics DS13012 Rev 7 (November 2020), Table 3 p. 13 and Table 7 p. 16.
+part,what,pin,low,high,page
+Ism330dhcx,absolute,Vdd,-0.3V,4.8V,16
+Ism330dhcx,absolute,Vdd_IO,-0.3V,4.8V,16
+Ism330dhcx,operating,Vdd,1.71V,3.6V,13
+Ism330dhcx,operating,Vdd_IO,1.62V,3.6V,13
+Ism330dhcx,ambient,,-40C,105C,13
+Ism330dhcx,esd-hbm,,,2kV,16
+Ism330dhcx,absolute,CS INT1 INT2 OCS_Aux SCL SCx SDA SDO/SA0 SDO_Aux SDx,-0.3V,,16
+Ism330dhcx,over-supply,CS INT1 INT2 OCS_Aux SCL SCx SDA SDO/SA0 SDO_Aux SDx,,0.3V,16
+Ism330dhcx,max,CS INT1 INT2 OCS_Aux SCL SCx SDA SDO/SA0 SDO_Aux SDx,,4mA,13

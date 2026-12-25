@@ -1,0 +1,15 @@
+# Honeywell MPR Series Datasheet 32332628-L-EN (Issue L, March 2025), Table 14 p. 12 and Fig. 5 p. 13.
+# I2C variant MPRLS0025PA00001A leaves SPI-only pins 1 (SS) and 7 (MISO) unconnected.
+pad,name,kind
+1,SS,no-connect
+2,SDA,bidir
+3,SCL,input
+4,VO_P,analog
+5,NC5,no-connect
+6,VO_N,analog
+7,MISO,no-connect
+8,EOC,output
+9,RES,input
+10,VSS,ground
+11,NC11,no-connect
+12,VDD,power-in

@@ -1,0 +1,5 @@
+# Interlink Electronics FSR 400 Series Data Sheet (P/N PDS-10004-C, Rev C), p. 3 and p. 6.
+# Off-board flexible PTF sensor (30-81794) with two crimped TE 1-88997-2 solder tabs; unpolarized.
+pad,name,kind
+1,TERM1,passive
+2,TERM2,passive

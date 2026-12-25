@@ -1,0 +1,10 @@
+# Bosch Sensortec BST-BMI323-DS000-13 Rev 1.7 (April 15, 2026), Table 1 p. 8 and Table 9 p. 13.
+part,what,pin,low,high,page
+Bmi323,absolute,VDD,-0.3V,4V,13
+Bmi323,absolute,VDDIO,-0.3V,4V,13
+Bmi323,operating,VDD,1.71V,3.63V,8
+Bmi323,operating,VDDIO,1.08V,3.63V,8
+Bmi323,ambient,,-40C,85C,8
+Bmi323,esd-hbm,,,2kV,13
+Bmi323,absolute,CSB INT1 INT2 SCx SDO SDx,-0.3V,4V,13
+Bmi323,over-supply,CSB INT1 INT2 SCx SDO SDx,,0.3V,13

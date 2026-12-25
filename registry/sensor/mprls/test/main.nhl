@@ -1,0 +1,46 @@
+// CH32V003 reading absolute pressure from Honeywell MPRLS0025PA00001A over I2C using mprls_drv.
+use passive
+use mcu/ch32v003
+use sensor/mprls
+use world/bench-supply
+use world/terminal
+
+device MprlsTest {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- r_sda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- r_scl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    ps: Mprls25pa
+    ps.VDD -- V3
+    ps.VSS -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    V3 -- r_res: Res(10k) -- ps.RES
+    mcu.in(eoc) -- ps.EOC
+    mcu.i2c(bus) -- ps.i2c
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario pressure-check for 140ms {
+    set s.volts 3.3V
+    set ps.pressure 101325
+    at 40ms set ps.pressure 150000
+    at 80ms set ps.pressure 200000
+    expect term "pa=101325" by 35ms
+    expect term "pa=150000" by 85ms
+    expect term "sat=1" by 135ms
+    expect term never "ERR"
+}

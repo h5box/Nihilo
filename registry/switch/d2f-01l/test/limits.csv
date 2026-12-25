@@ -1,0 +1,5 @@
+# Omron D2F datasheet (Cat. No. B036-E1-12, March 2018), pp. 2-3 (D2F-01 micro-load gold-alloy rating).
+part,what,pin,low,high,page
+D2f01l,amps,,,100mA,2
+D2f01l,volts,,,30V,2
+D2f01l,ambient,,-40C,85C,3

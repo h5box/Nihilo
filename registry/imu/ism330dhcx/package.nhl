@@ -1,0 +1,87 @@
+package "1.0.0"
+brief "ST ISM330DHCXTR, industrial 6-axis IMU (+/-16 g, +/-4000 dps, up to 6.66 kHz, -40..105 C, SPI/I2C, LGA-14L)"
+use imu/six-axis
+
+// After STMicroelectronics DS13012 Rev 7 (November 2020), order P/N ISM330DHCXTR.
+// Left out: Machine Learning Core (MLC), Finite State Machine (FSM), FIFO, sensor hub Mode 2,
+// auxiliary camera SPI Mode 3/4, SPI 3-wire, self-test, user offsets, and thermal drift.
+
+part Ism330dhcx {
+    class sensor
+    brief "ST ISM330DHCX, industrial 16 g / 4000 dps 6-axis IMU, -40..105 C, SPI or I2C, LGA-14L"
+
+    // Table 3 p. 13 & Table 7 p. 16: VIH >= 0.7*Vdd_IO, VIL <= 0.3*Vdd_IO, VOH/VOL 0.2 V @ 4 mA (50 ohm),
+    // Vin -0.3 V..Vdd_IO+0.3 V.
+    cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+
+    // Fig. 24 p. 146 Top View CCW (pin 1 top-left); Table 1 p. 9 Pin descriptions.
+    // With I2C, SDO/SA0 sets address LSB: GND -> 0x6A, Vdd_IO -> 0x6B.
+    pin 1 "SDO/SA0" bidir cell io required
+    // Mode 1: connect to Vdd_IO or GND (Table 1 p. 9).
+    pin 2 SDx bidir cell io required
+    pin 3 SCx bidir cell io required
+    pin 4 INT1 output cell io optional
+    // Table 3 p. 13: Vdd_IO 1.62..3.6 V; Table 7 p. 16: supply voltage on any pin <= 4.8 V.
+    pin 5 Vdd_IO power-in operating 1.62V..3.6V absolute -0.3V..4.8V
+    pin 6 7 GND ground
+    // Table 3 p. 13: Vdd 1.71..3.6 V, combo HP 1.2 mA typ / 1.5 mA max.
+    pin 8 Vdd power-in draws 1.5mA operating 1.71V..3.6V absolute -0.3V..4.8V
+    pin 9 INT2 bidir cell io optional
+    // Mode 1/2: leave unconnected or tie to Vdd_IO; internal pull-up size is an estimate.
+    pin 10 OCS_Aux input cell io pull 50k optional
+    pin 11 SDO_Aux output cell io optional
+    // Tie to Vdd_IO for I2C; active low for SPI.
+    pin 12 CS input cell io pull 50k required
+    pin 13 SCL input cell io required
+    pin 14 SDA bidir cell io required
+
+    port i2c I2C { sda SDA; scl SCL; address 0x6a; max 1MHz }
+    port spi SPI { sck SCL; mosi SDA; miso "SDO/SA0"; cs CS; max 10MHz }
+    need decoupling Vdd 100nF within 3mm
+    need decoupling Vdd_IO 100nF within 3mm
+
+    stimulus accel_x 0 -50..50 bench -0.2..0.2 "acceleration along x in g; 1 when x points up at rest"
+    stimulus accel_y 0 -50..50 bench -0.2..0.2 "acceleration along y in g; 1 when y points up at rest"
+    stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
+    stimulus gyro_x 0 -5000..5000 bench 0..0 "rotation about x in degrees a second"
+    stimulus gyro_y 0 -5000..5000 bench 0..0 "rotation about y in degrees a second"
+    stimulus gyro_z 0 -5000..5000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
+    stimulus temperature 25C -40C..105C "of the chip"
+    // Table 2 p. 10: typ zero-g offset +/-20 mg, zero-rate offset +/-1 dps.
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of Table 2"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 1 dps of Table 2"
+    stimulus noise 1 0..3 bench 0..1 "1: typical noise density (60 ug/rtHz accel, 5 mdps/rtHz gyro)"
+
+    // Power-on thresholds 1.65 V / 1.55 V are estimates just below the 1.71 V operating minimum.
+    behavior "ism330dhcx.c" { symbol ism330dhcx_model; supply Vdd on 1.65V off 1.55V }
+    driver "ism330dhcx_drv.c" "ism330dhcx_drv.h" "imu/six-axis/imu_sample.h"
+
+    rating { ambient -40C..105C; esd-hbm 2kV }
+
+    source {
+        maker "STMicroelectronics"; mpn "ISM330DHCXTR"; lcsc "C2655101"
+        cpl 0deg; look-for "the pin 1 circular dot at the top-left of the 3.0x2.5 mm LGA-14L"
+        price 9.259USD; price 8.027USD from 10; price 7.625USD from 25
+        as-of "2026-12-25"; datasheet "https://www.st.com/resource/en/datasheet/ism330dhcx.pdf"
+    }
+
+    // Fig. 24 p. 146 LGA-14L (3.0 x 2.5 mm, Top View CCW; 1:1 lands matching package pads per ST TN0018).
+    footprint "LGA-14 3x2.5" {
+        pad 1 rect 0.475mm x 0.25mm at -1.1625mm 0.75mm
+        pad 2 rect 0.475mm x 0.25mm at -1.1625mm 0.25mm
+        pad 3 rect 0.475mm x 0.25mm at -1.1625mm -0.25mm
+        pad 4 rect 0.475mm x 0.25mm at -1.1625mm -0.75mm
+        pad 5 rect 0.25mm x 0.475mm at -0.5mm -0.9125mm
+        pad 6 rect 0.25mm x 0.475mm at 0mm -0.9125mm
+        pad 7 rect 0.25mm x 0.475mm at 0.5mm -0.9125mm
+        pad 8 rect 0.475mm x 0.25mm at 1.1625mm -0.75mm
+        pad 9 rect 0.475mm x 0.25mm at 1.1625mm -0.25mm
+        pad 10 rect 0.475mm x 0.25mm at 1.1625mm 0.25mm
+        pad 11 rect 0.475mm x 0.25mm at 1.1625mm 0.75mm
+        pad 12 rect 0.25mm x 0.475mm at 0.5mm 0.9125mm
+        pad 13 rect 0.25mm x 0.475mm at 0mm 0.9125mm
+        pad 14 rect 0.25mm x 0.475mm at -0.5mm 0.9125mm
+        pin1 -1.75mm 0.75mm
+    }
+    body 3mm x 2.5mm x 0.86mm color "#202020"
+}

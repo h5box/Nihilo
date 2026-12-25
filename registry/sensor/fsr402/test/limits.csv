@@ -1,0 +1,2 @@
+part,what,pin,low,high,page
+Fsr402,ambient,,-40C,85C,2

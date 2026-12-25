@@ -1,0 +1,16 @@
+# STMicroelectronics DS13012 Rev 7 (November 2020), Table 1 p. 9 and Fig. 24 p. 146.
+part,pad,name,kind
+Ism330dhcx,1,SDO/SA0,bidir
+Ism330dhcx,2,SDx,bidir
+Ism330dhcx,3,SCx,bidir
+Ism330dhcx,4,INT1,output
+Ism330dhcx,5,Vdd_IO,power-in
+Ism330dhcx,6,GND,ground
+Ism330dhcx,7,GND,ground
+Ism330dhcx,8,Vdd,power-in
+Ism330dhcx,9,INT2,bidir
+Ism330dhcx,10,OCS_Aux,input
+Ism330dhcx,11,SDO_Aux,output
+Ism330dhcx,12,CS,input
+Ism330dhcx,13,SCL,input
+Ism330dhcx,14,SDA,bidir

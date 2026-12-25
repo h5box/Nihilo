@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Interlink Electronics FSR 402 (30-81794), 14.68 mm circular force-sensing resistor (0.2..20 N) with solder tabs"
+
+// After Interlink Electronics FSR 400 Series Data Sheet, P/N PDS-10004-C (Rev C).
+// Two-wire unpolarized polymer thick-film (PTF) force-sensing resistor whose resistance drops
+// roughly inversely with applied normal force (from >10 Mohm unloaded down to ~1 kohm at 20 N).
+// Left out: +10% average hysteresis, long-term creep/drift (<5%/decade), temperature drift (-5% at
+// -40 C to -15% at 85 C), and dynamic rise time (<3 us).
+
+part Fsr402 {
+    class sensor
+    off-board
+    mass 0.5g
+    brief "Interlink FSR 402 (30-81794), circular force-sensing resistor, 0.2..20 N, 56.34 mm tail with TE solder tabs"
+
+    // Two unpolarized conductive-ink traces terminated in TE 1-88997-2 solder tabs (p. 3, p. 6).
+    pin 1 TERM1 passive required
+    pin 2 TERM2 passive required
+
+    stimulus force 0 0..35 bench 0..20 "normal force applied to the active circular area in newtons (0.2..20 N operating; 25 N standing load limit)"
+    stimulus spread 0 -1..1 bench -1..1 "part-to-part resistance spread, as a share of +/-6% (1 sigma at 1000 g, p. 2)"
+
+    model {
+        resistor sense TERM1 TERM2 ohms 10Mohm
+    }
+    behavior "fsr402.c" { symbol fsr402 }
+
+    // Page 2 operating temperature performance: -40 C to +85 C; no voltage/current abs max published.
+    rating { ambient -40C..85C }
+
+    source {
+        maker "Interlink Electronics"; mpn "30-81794"; supplier "DigiKey"
+        price 7.12USD
+        as-of "2026-12-25"; datasheet "https://www.interlinkelectronics.com/downloads/datasheets/fsr-400-series-datasheet.pdf"
+        fitting "Mount the 18.3 mm circular head (14.68 mm active diameter, 0.46 mm thick) flat on a rigid backing with an elastomer puck smaller than the active area; do not crease the 7.62 mm tail or solder directly to the PET film (use the crimped TE 1-88997-2 tabs)."
+    }
+}

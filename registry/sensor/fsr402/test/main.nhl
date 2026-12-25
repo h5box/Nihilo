@@ -1,0 +1,38 @@
+// Datasheet p. 3 voltage divider: 5 V -> FSR 402 -> VOUT -> 10 kohm -> GND.
+use passive
+use sensor/fsr402
+use world/bench-supply
+
+device Fsr402Bench {
+    net V5 5V
+    net GND ground
+    net VOUT
+
+    fsr: Fsr402
+    fsr.TERM1 -- V5
+    fsr.TERM2 -- VOUT
+    VOUT -- rm: Res(10k) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario force-response for 12ms {
+    // Unloaded: R_FSR = 10 Mohm -> VOUT ~= 5 mV.
+    at 0s {
+        set s.volts 5V
+        set fsr.force 0
+    }
+    expect volts VOUT 0V..0.05V from 1ms to 3ms
+
+    // 1.0 N (~100 g): R_FSR = 10 kohm -> VOUT = 2.50 V.
+    at 4ms set fsr.force 1
+    expect volts VOUT 2.4V..2.6V from 5ms to 7ms
+
+    // 9.81 N (1000 g): R_FSR = 1.7 kohm -> VOUT = 5 * 10 / 11.7 = 4.274 V.
+    at 8ms set fsr.force 9.81
+    expect volts VOUT 4.15V..4.4V from 9ms to 11ms
+}

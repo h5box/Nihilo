@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Omron D2F-01L, ultra-subminiature SPDT snap-action hinge-lever microswitch (0.1 A 30 VDC, 5.08 mm THT)"
+
+// After Omron D2F datasheet (Cat. No. B036-E1-12, March 2018), order P/N D2F-01L
+// (0.1 A / 30 VDC gold-alloy crossbar micro-load contact, 0.78 N max operating force hinge lever,
+// straight PCB terminals on 5.08 mm pitch, 1M+ mechanical / 100k+ electrical cycles).
+// Left out: lever overtravel geometry beyond operating position, minimum load 1 mA @ 5 VDC contact
+// wetting degradation, and M2 side-mount screw bosses.
+
+part D2f01l {
+    class switch
+    brief "Omron D2F-01L, SPDT snap-action hinge-lever microswitch, 0.1 A 30 VDC, 0.78 N, 5.08 mm THT"
+
+    // Facing the marked front face (lever hinge on left, free tip right, pp. 2-4):
+    // terminals left-to-right are COM (under hinge), NO (center), NC (under lever tip).
+    pin 1 COM passive required
+    pin 2 NO passive optional
+    pin 3 NC passive optional
+
+    stimulus pressed 0 0..1 "hinge lever actuated past operating position (0.78 N max, p. 4)"
+    // Omron specifies <= 1 ms shock malfunction open time (p. 3) and no actuation bounce limit;
+    // 5 ms max is an estimate for gold-alloy snap-action crossbar contacts.
+    stimulus bounce 5ms 0ms..10ms bench 0ms..10ms "longest time the contact bounces on actuation"
+
+    model {
+        // Page 3: initial contact resistance <= 100 mohm (10 mohm COM sense + 90 mohm throw); insulation >= 100 Mohm.
+        resistor sense COM com_int ohms 0.01ohm
+        switch no com_int NO ron 0.09ohm roff 100Mohm
+        switch nc com_int NC ron 0.09ohm roff 100Mohm closed 1
+    }
+    behavior "spdt.c" { symbol spdt }
+
+    // Page 2-3: 0.1 A resistive at 30 VDC, -40 C to +85 C ambient.
+    rating { amps 100mA; volts 30V; ambient -40C..85C }
+
+    source {
+        maker "Omron Electronics"; mpn "D2F-01L"
+        cpl 0deg; look-for "the molded C / NO / NC markings and hinge lever pivot above pin 1 (COM)"
+        price 1.44USD
+        as-of "2026-12-25"; datasheet "https://omronfs.omron.com/en_US/ecb/products/pdf/en-d2f.pdf"
+    }
+
+    // Page 3 Recommended PCB Mounting Dimensions: 3 x 1.2 mm dia. holes on 5.08 mm pitch.
+    // Pad diameter 2.2 mm gives a 0.5 mm annular ring around the 1.2 mm drill.
+    footprint "SW-D2F-01L" {
+        pad 1 tht circle 2.2mm x 2.2mm at -5.08mm 0mm drill 1.2mm
+        pad 2 tht circle 2.2mm x 2.2mm at 0mm 0mm drill 1.2mm
+        pad 3 tht circle 2.2mm x 2.2mm at 5.08mm 0mm drill 1.2mm
+        pin1 -5.08mm 2.2mm
+    }
+    body 12.8mm x 5.8mm x 6.5mm leads 3.5mm color "#222222"
+    // Stainless hinge lever (12.8 mm x 3 mm) mounted above the 6.5 mm body top (p. 4).
+    opening button 12.8mm x 3mm at 0mm 0mm 6.5mm
+}

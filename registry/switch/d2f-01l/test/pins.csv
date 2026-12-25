@@ -1,0 +1,5 @@
+# Omron D2F datasheet (Cat. No. B036-E1-12, March 2018), pp. 2-4 (facing marked front, lever hinge left).
+pad,name,kind
+1,COM,passive
+2,NO,passive
+3,NC,passive

@@ -1,0 +1,19 @@
+# Vishay VCNL4040 datasheet (Doc. 84274 Rev. 2.0, 20-Jan-2026), pp. 2-3.
+# Lower abs bound omitted on VDD/ANODE so 0 V power-off is permitted; INT/SDAT/SCLK clamps and 4 mA limit are estimates.
+part,what,pin,low,high,page
+Vcnl4040,ambient,,-40C,85C,2
+Vcnl4040,operating,VDD,2.5V,3.6V,2
+Vcnl4040,absolute,VDD,,3.6V,2
+Vcnl4040,operating,ANODE,2.5V,3.6V,3
+Vcnl4040,absolute,ANODE,,3.6V,3
+Vcnl4040,absolute,CATHODE_S,,3.6V,3
+Vcnl4040,absolute,CATHODE_LED,,3.6V,3
+Vcnl4040,absolute,INT,-0.3V,,2
+Vcnl4040,over-supply,INT,,0.3V,2
+Vcnl4040,max,INT,,4mA,3
+Vcnl4040,absolute,SDAT,-0.3V,,2
+Vcnl4040,over-supply,SDAT,,0.3V,2
+Vcnl4040,max,SDAT,,4mA,3
+Vcnl4040,absolute,SCLK,-0.3V,,2
+Vcnl4040,over-supply,SCLK,,0.3V,2
+Vcnl4040,max,SCLK,,4mA,3

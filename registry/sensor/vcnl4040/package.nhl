@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "Vishay VCNL4040M3OE-H5, 16-bit I2C proximity (0..200 mm) and ambient light sensor with integrated 940 nm IRED"
+use passive
+
+// After Vishay VCNL4040 datasheet (Doc. 84274, Rev. 2.0, 20-Jan-2026), order P/N VCNL4040M3OE-H5
+// (tall interposer variant, 4.34 x 2.35 x 3.65 mm, Fig. 16-17 p. 15; fixed I2C address 0x60).
+// Left out: sunlight-cancellation analog photodiode saturation, active-force PS_TRIG one-shot timing,
+// and smart-persistence consecutive-hit counter beyond threshold interrupt flags.
+
+part Vcnl4040 {
+    class sensor
+    brief "Vishay VCNL4040M3OE-H5, 16-bit I2C proximity and ambient light sensor, 0x60, 4.34x2.35x3.65 mm"
+
+    // Page 3: VIH >= 1.55 V (at VDD = 3.3 V), VIL <= 0.4 V, I2C Fast Mode 10..400 kHz.
+    // Drive 330 ohm / 4 mA and pin clamp -0.3 V..VDD+0.3 V are estimates (Doc 84274 lists VDD only).
+    cell io { supply VDD; vih 1.55V; vil 0.4V; drive 330ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+
+    // Page 2 Pin Descriptions and Fig. 16-17 p. 15 (Top View CCW: right edge B->T 1..4, left edge T->B 5..8).
+    pin 1 GND ground
+    // Page 2 & Fig. 14 p. 7: pin 2 (sensor cathode) and pin 5 (IRED cathode) must be tied externally.
+    pin 2 CATHODE_S analog required absolute ..3.6V
+    // Page 2 Abs Max lists VDD 2.5..3.6 V; lower absolute bound omitted so 0 V power-off is permitted.
+    pin 3 VDD power-in draws 300uA operating 2.5V..3.6V absolute ..3.6V
+    // Page 3 & Fig. 14 p. 7: IRED anode supply 2.5..3.6 V; 200 mA peak at 1/40 duty = 5 mA average max.
+    pin 4 ANODE power-in draws 5mA operating 2.5V..3.6V absolute ..3.6V
+    pin 5 CATHODE_LED analog required absolute ..3.6V
+    pin 6 INT output cell io optional
+    pin 7 SDAT bidir cell io required
+    pin 8 SCLK input cell io required
+
+    port i2c I2C { sda SDAT; scl SCLK; address 0x60; max 400kHz }
+    // Fig. 14 p. 7 Application Circuit: 0.1 uF on VDD and 2.2 uF on ANODE to GND.
+    need decoupling VDD 100nF within 5mm
+    need decoupling ANODE 2.2uF within 5mm
+
+    model {
+        // Estimate: internal IRED anode-to-cathode sense path and cathode sink to detect pin 2-to-5 linkage.
+        resistor r_ired ANODE CATHODE_LED ohms 10kohm
+        resistor r_sink CATHODE_S GND ohms 100kohm
+    }
+
+    stimulus distance 0.2m 0.001m..2m bench 0.01m..0.2m "target distance in meters (0..200 mm Kodak white card, p. 3)"
+    stimulus lux 500 0..6553 bench 0..6553 "ambient illuminance in lux (p. 3)"
+
+    // Power-on thresholds 2.4 V / 2.2 V are estimates just below the 2.5 V operating minimum.
+    behavior "vcnl4040.c" { symbol vcnl4040_model; supply VDD on 2.4V off 2.2V }
+    driver "vcnl4040_drv.c" "vcnl4040_drv.h"
+
+    rating { ambient -40C..85C }
+
+    source {
+        maker "Vishay"; mpn "VCNL4040M3OE-H5"
+        cpl 0deg; look-for "pin 1 bevel mark at bottom-right of the 4.34x2.35 mm interposer"
+        price 2.18USD
+        as-of "2026-12-25"; datasheet "https://www.vishay.com/docs/84274/vcnl4040.pdf"
+    }
+
+    // Fig. 16-17 p. 15 VCNL4040M3OE-H5 Recommended Solder Pad (Top View, CCW):
+    // 8 pads 0.90 mm (W) x 0.725 mm (H), H center-to-center 1.70 mm, V pitch 1.075 mm.
+    footprint "VCNL4040-H5-8" {
+        pad 1 rect 0.9mm x 0.725mm at 0.85mm -1.6125mm
+        pad 2 rect 0.9mm x 0.725mm at 0.85mm -0.5375mm
+        pad 3 rect 0.9mm x 0.725mm at 0.85mm 0.5375mm
+        pad 4 rect 0.9mm x 0.725mm at 0.85mm 1.6125mm
+        pad 5 rect 0.9mm x 0.725mm at -0.85mm 1.6125mm
+        pad 6 rect 0.9mm x 0.725mm at -0.85mm 0.5375mm
+        pad 7 rect 0.9mm x 0.725mm at -0.85mm -0.5375mm
+        pad 8 rect 0.9mm x 0.725mm at -0.85mm -1.6125mm
+        pin1 1.7mm -1.6125mm
+    }
+    body 2.35mm x 4.34mm x 3.65mm color "#222428"
+    // Top optical aperture for 940 nm IRED emitter and photodiode receiver.
+    opening window 1.5mm x 2.2mm at 0mm 0mm 3.65mm
+}

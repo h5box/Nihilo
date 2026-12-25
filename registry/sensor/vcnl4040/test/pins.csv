@@ -1,0 +1,10 @@
+# Vishay VCNL4040 datasheet (Doc. 84274 Rev. 2.0, 20-Jan-2026), p. 2 Pin Descriptions and Fig. 16-17 p. 15.
+pad,name,kind
+1,GND,ground
+2,CATHODE_S,analog
+3,VDD,power-in
+4,ANODE,power-in
+5,CATHODE_LED,analog
+6,INT,output
+7,SDAT,bidir
+8,SCLK,input

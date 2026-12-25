@@ -1,0 +1,77 @@
+package "1.0.0"
+brief "Honeywell MPRLS0025PA00001A, 0..25 psi ported silicone-gel 24-bit I2C absolute MicroPressure sensor, 5x5 mm LGA-12"
+use passive
+
+// After Honeywell MicroPressure Board Mount Pressure Sensors MPR Series datasheet 32332628-L-EN
+// (Issue L, March 2025). Variant MPRLS0025PA00001A: long stainless port (L), silicone gel (S),
+// 0..25 psi absolute (0025PA), I2C address 0x18 (1), Transfer Function A 10%..90% of 2^24 (A).
+// Left out: SPI variants, gage vent hole, ±1.5% FSS total error band / thermal drift, and
+// power-up VDD ramp-rate (<10 V/ms) detection.
+
+part Mprls25pa {
+    class sensor
+    brief "Honeywell MPRLS0025PA00001A, 0..25 psi (0..172.4 kPa) ported 24-bit I2C pressure sensor, 0x18, LGA-12"
+
+    // Table 5 p. 4 and Table 18 p. 16: VIL <= 0.2*VDD, VIH >= 0.8*VDD, Outlow <= 0.2*VDD,
+    // Outhigh >= 0.8*VDD; Table 1 p. 3: any pin -0.3 V to Vsupply+0.3 V. Drive impedance and
+    // 4 mA pin limit are estimates (datasheet omits IOL/IOH test current).
+    cell io { supply VDD; vih 0.8; vil 0.2; drive 200ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+
+    // Table 14 p. 12 and Fig. 5 p. 13 (I2C reference schematic): pins 1 and 7 are SPI-only (NC on I2C variant).
+    pin 1 SS no-connect
+    pin 2 SDA bidir cell io required
+    pin 3 SCL input cell io required
+    // Optional Wheatstone bridge sense taps; connect optional 1 nF capacitor between VO+ and VO- (Fig. 5 p. 13).
+    pin 4 VO_P analog cell io optional
+    pin 5 NC5 no-connect
+    pin 6 VO_N analog cell io optional
+    pin 7 MISO no-connect
+    pin 8 EOC output cell io
+    // Active-low hardware reset; tie to VDD or MCU GPIO (Sec. 4.0 p. 12).
+    pin 9 RES input cell io required
+    pin 10 VSS ground
+    pin 11 NC11 no-connect
+    // Table 7 p. 6: max active power 4.275 mW at 3.3 V (1.3 mA) and 2.588 mW at 1.8 V (1.44 mA).
+    pin 12 VDD power-in draws 1.5mA operating 1.8V..3.6V absolute -0.3V..3.6V
+
+    port i2c I2C { sda SDA; scl SCL; address 0x18; max 400kHz }
+    // Fig. 5 p. 13: 0.1 uF bypass capacitor close to VDD.
+    need decoupling VDD 100nF within 5mm
+
+    stimulus pressure 101325 0..500000 bench 95000..115000 "absolute pressure at the port in pascals (0..172369 Pa = 0..25 psi operating; 413685 Pa = 60 psi overpressure)"
+    stimulus temperature 25C -40C..85C "sensor ambient temperature"
+
+    // Power-on thresholds 1.75 V / 1.65 V are estimates just below the 1.8 V operating minimum.
+    behavior "mprls.c" { symbol mprls_model; supply VDD on 1.75V off 1.65V }
+    driver "mprls_drv.c" "mprls_drv.h"
+
+    rating { ambient -40C..85C; esd-hbm 4kV }
+
+    source {
+        maker "Honeywell"; mpn "MPRLS0025PA00001A"
+        cpl 0deg; look-for "the chamfer/index mark at the pin 1 corner on top of the housing"
+        price 15.71USD; price 14.11196USD from 700
+        as-of "2026-12-25"; datasheet "https://prod-edam.honeywell.com/content/dam/honeywell-edam/sps/siot/es-mx/products/sensors/pressure-sensors/board-mount-pressure-sensors/micropressure-mpr-series/documents/sps-siot-mpr-series-datasheet-32332628-ciid-172626.pdf"
+    }
+
+    // Fig. 10 (p. 22) Recommended PCB Pad Layout (Top View): pads count CLOCKWISE around the 5x5 mm case
+    // (CCW from bottom view). Opposite-side pad centers span 4.20 mm; pitch 1.27 mm; pads 0.70 x 0.65 mm.
+    footprint "LGA-12-5x5" {
+        pad 1 rect 0.7mm x 0.65mm at 1.27mm -2.1mm
+        pad 2 rect 0.7mm x 0.65mm at 0mm -2.1mm
+        pad 3 rect 0.7mm x 0.65mm at -1.27mm -2.1mm
+        pad 4 rect 0.65mm x 0.7mm at -2.1mm -1.27mm
+        pad 5 rect 0.65mm x 0.7mm at -2.1mm 0mm
+        pad 6 rect 0.65mm x 0.7mm at -2.1mm 1.27mm
+        pad 7 rect 0.7mm x 0.65mm at -1.27mm 2.1mm
+        pad 8 rect 0.7mm x 0.65mm at 0mm 2.1mm
+        pad 9 rect 0.7mm x 0.65mm at 1.27mm 2.1mm
+        pad 10 rect 0.65mm x 0.7mm at 2.1mm 1.27mm
+        pad 11 rect 0.65mm x 0.7mm at 2.1mm 0mm
+        pad 12 rect 0.65mm x 0.7mm at 2.1mm -1.27mm
+        pin1 2.05mm -2.75mm
+    }
+    body 5mm x 5mm x 5.86mm color "#c8c4b8"
+    // Long stainless port: OD 2.50 mm extending to 5.86 mm total height (Fig. 10 p. 22).
+    opening vent 2.6mm x 2.6mm at 0mm 0mm 5.86mm
+}

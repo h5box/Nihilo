@@ -1,0 +1,38 @@
+// Verifies break-before-make SPDT action of Omron D2F-01L across rest, pressed, and released states.
+use passive
+use switch/d2f-01l
+use world/bench-supply
+
+device D2f01lTest {
+    net V3 3.3V
+    net GND ground
+
+    sw: D2f01l
+    sw.COM -- GND
+    V3 -- r_no: Res(10k) -- sw.NO
+    V3 -- r_nc: Res(10k) -- sw.NC
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario spdt-action for 75ms {
+    set s.volts 3.3V
+    set sw.pressed 0
+    set sw.bounce 5ms
+    // At rest: NC is closed to GND (~0 V), NO is open (pulled to 3.3 V).
+    expect volts sw.NC 0V..0.1V from 5ms to 18ms
+    expect volts sw.NO 3.2V..3.4V from 5ms to 18ms
+    // Actuate hinge lever: NO closes to GND, NC opens to 3.3 V after <=5 ms bounce.
+    at 20ms set sw.pressed 1
+    expect volts sw.NO 0V..0.1V from 32ms to 48ms
+    expect volts sw.NC 3.2V..3.4V from 32ms to 48ms
+    // Release hinge lever: NC re-closes to GND, NO opens to 3.3 V after <=5 ms bounce.
+    at 50ms set sw.pressed 0
+    expect volts sw.NC 0V..0.1V from 62ms to 74ms
+    expect volts sw.NO 3.2V..3.4V from 62ms to 74ms
+}
