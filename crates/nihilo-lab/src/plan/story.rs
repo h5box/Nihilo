@@ -8,6 +8,8 @@ use nihilo_ir::*;
 /// Something happens, and then something is to be seen.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Stage {
+    /// When it begins in the scenario, s.
+    pub at: f64,
     pub acts: Vec<(f64, Action)>,
     pub words: Vec<Words>,
     /// Typed into the terminal.
@@ -46,6 +48,7 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
             last.words.append(&mut stage.words);
             last.seconds += stage.seconds;
         } else {
+            stage.at = step.at;
             stages.push(stage);
             starts.push(step.at);
         }

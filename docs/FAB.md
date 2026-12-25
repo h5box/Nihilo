@@ -350,7 +350,7 @@ firmware and of a person comes from the scenarios, and only from these:
 | in a scenario | at the jig |
 |---|---|
 | `expect term "..."` before anything is done | the board has to say it after its start |
-| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with |
+| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with; a `SerialNode` or a `PairNode` (RS-485) of `world/serial-node` counts as one. If the board says nothing by itself, the jig waits before the first line as long as the scenario does |
 | `at .. press sw`, `set sw.pressed` | the operator does it |
 | `set` of a temperature above 35 °C, of a humidity above the usual | hot air, or a breath, on that sensor |
 | `set` of a stimulus whose package says `hand "Hold the magnet at {}." "..."` | the operator does that |

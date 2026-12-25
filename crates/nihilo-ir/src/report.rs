@@ -682,6 +682,12 @@ pub struct SerialPort {
     /// Net on which the board receives, if a contact reaches it.
     pub rx: Option<NetId>,
     pub baud: u32,
+    /// An RS-485 bus: `tx` is its wire A, `rx` its wire B, and both ends talk on both.
+    #[serde(default)]
+    pub pair: bool,
+    /// The bytes are no text: what is sent and what is waited for stands as "01 0A FF".
+    #[serde(default)]
+    pub hex: bool,
 }
 
 /// A spring contact. `P1`, `P2`.. on the jig.
@@ -693,6 +699,10 @@ pub struct Probe {
     pub at_mm: (f64, f64),
     /// Touches the solder side.
     pub from_below: bool,
+}
+
+fn at_once(seconds: &f64) -> bool {
+    *seconds == 0.0
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -764,6 +774,9 @@ pub enum TestAction {
     },
     Send {
         text: String,
+        /// So long the jig waits first: a board that says nothing by itself does not tell when it has started.
+        #[serde(default, skip_serializing_if = "at_once")]
+        after_seconds: f64,
     },
     /// Asks the operator to do or confirm what no probe can: what the simulated
     /// operator does and sees, times counted from the start of the step.

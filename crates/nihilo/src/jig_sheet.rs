@@ -123,7 +123,9 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
     } else if actions().any(|a| matches!(a, TestAction::MeasureFarads { .. } | TestAction::MeasureVolts { .. })) {
         out.push("a multimeter".into());
     }
-    if plan.serial.is_some() {
+    if plan.serial.is_some_and(|s| s.pair) {
+        out.push("a USB adapter for RS-485 that switches between talking and listening by itself".into());
+    } else if plan.serial.is_some() {
         let level = serial_volts(d).map_or(String::new(), |v| format!(" for signals of {}", format_si(v, Unit::Volt)));
         out.push(format!("a USB-serial adapter{level}"));
     }
@@ -168,8 +170,9 @@ fn leads_to(d: &Design, plan: &TestPlan, net: NetId) -> Vec<String> {
     });
     out.extend(fed.map(|volts| format!("plus of the supply, {}", format_si(volts, Unit::Volt))));
     if let Some(s) = &plan.serial {
-        out.extend((s.tx == net).then(|| "RX of the serial adapter".into()));
-        out.extend((s.rx == Some(net)).then(|| "TX of the serial adapter".into()));
+        let (hears, tells) = if s.pair { ("A (D+)", "B (D-)") } else { ("RX", "TX") };
+        out.extend((s.tx == net).then(|| format!("{hears} of the serial adapter")));
+        out.extend((s.rx == Some(net)).then(|| format!("{tells} of the serial adapter")));
     }
     for a in actions() {
         if let TestAction::Flash { net: data, clock, .. } = a {
@@ -211,7 +214,7 @@ mod tests {
         let step = |action| TestStep { name: String::new(), action };
         let plan = TestPlan {
             probes: nets.iter().enumerate().map(probe).collect(),
-            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200 }),
+            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200, pair: false, hex: false }),
             steps: vec![
                 step(TestAction::Power { net: nets[1], volts: 5.0, limit_amps: 0.2 }),
                 step(TestAction::MeasureVolts { net: nets[2], min: 3.2, max: 3.4 }),

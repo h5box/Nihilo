@@ -1152,7 +1152,9 @@ programming pin and the line on which the board sends (`Q008` names the net that
 without). `SerialPort::rx` is empty if no contact reaches the line on which the board listens:
 then the jig hears the firmware and does not talk to it. With several controllers each needs the
 programming tool on a contact of its own; the jig writes one after the other, and the board runs
-only when the last has its firmware. The line it listens to is the one that leads to a terminal.
+only when the last has its firmware. The line it listens to is the one that leads to a terminal, or to a
+node of `world/serial-node`: with `SerialPort::pair` `tx` and `rx` are wires A and B of an RS-485 bus, with `hex` texts are
+bytes written as numbers.
 
 `TestPlan` says what happens, in the order that protects the board: resistances and
 capacitances while it is off, power with a current limit, voltages, supply current, firmware,

@@ -285,7 +285,9 @@ fn at_rest(d: &Design, wires: &Wires) -> Vec<Candidate> {
 /// Volts of every contact and the current of the supply.
 fn meters(d: &Design, wires: &Wires, when: &str) -> Vec<Candidate> {
     let mut all = Vec::new();
-    for net in wires.nets.iter().filter(|n| **n != d.ground && wires.feeds.iter().all(|f| f.0 != **n)) {
+    // Where a bus rests depends on the resistors in the adapter, which nobody knows.
+    let bus: Vec<NetId> = wires.serial.iter().filter(|s| s.pair).flat_map(|s| [Some(s.tx), s.rx]).flatten().collect();
+    for net in wires.nets.iter().filter(|n| **n != d.ground && !bus.contains(n) && wires.feeds.iter().all(|f| f.0 != **n)) {
         let action = TestAction::MeasureVolts { net: *net, min: f64::MIN, max: f64::MAX };
         all.push(Candidate::new(format!("{}{when}", d.nets[*net].name), action, station::time::READING));
     }
