@@ -1,0 +1,30 @@
+// C001 C050
+// TEST tied to V3 instead of ground is caught statically by C001 (and at runtime if lifted). C050: no MCU for test firmware.
+use passive
+use encoder/ma702
+use world/bench-supply
+
+device Wrong {
+    net V3 3.3V
+    net GND ground
+    enc: Ma702
+    enc.VDD -- V3
+    enc.GND -- GND
+    enc.PAD -- GND
+    enc.TEST -- V3
+    enc.CS -- V3
+    enc.SCLK -- GND
+    enc.MOSI -- GND
+    enc.MISO -- m: TestPoint
+    V3 -- c1: Cap(1uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 5ms {
+    set s.volts 3.3V
+}

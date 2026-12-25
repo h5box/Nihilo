@@ -1,0 +1,111 @@
+package "1.0.0"
+brief "Semtech SX1262 bare sub-GHz LoRa/FSK transceiver IC, 150 to 960 MHz, +22 dBm, SPI, QFN-24"
+use passive
+use model/sx126x
+use model/lora
+use model/spi
+
+// After Semtech datasheet DS.SX1261-2.W.APP, Rev. 1.2 (June 2019), SX1262 QFN-24 (4x4 mm).
+// Reuses the shared LoRa baseband/command model and portable C driver from model/sx126x.
+// On SX1262, VDD_IN (pin 1) must be connected to VBAT (pin 10), not VREG (which is SX1261 only).
+// Section 5.2 (p. 36) requires VBAT_IO <= VBAT at all times. External RF matching, T/R switch,
+// and 32 MHz crystal/TCXO are outside the bare IC.
+part Sx1262 {
+    class other
+    brief "Semtech SX1262, sub-GHz LoRa transceiver IC, +22 dBm, 1.8 V to 3.7 V, SPI, QFN-24 4x4"
+
+    // Table 3-10 (p. 21): digital I/O on VBAT_IO except NRESET and DIO3 which are referred to VBAT.
+    // VOH >= 0.9*VBAT_IO, VOL <= 0.1*VBAT_IO at 2.5 mA -> ~130 ohm drive at 3.3 V.
+    cell io { supply VBAT_IO; vih 0.7; vil 0.3; drive 130ohm; max 2.5mA; over-supply 0.3V; absolute -0.3V.. }
+    cell io_in { supply VBAT_IO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V.. }
+    cell bat_io { supply VBAT; vih 0.7; vil 0.3; drive 130ohm; max 2.5mA; over-supply 0.3V; absolute -0.3V.. }
+
+    // On SX1262, connect VDD_IN to VBAT (Table 2-1 p. 12, Fig. 4-3 p. 27).
+    pin 1 VDD_IN power-in operating 1.8V..3.7V absolute -0.5V..3.9V
+    // Pads 2, 5, 8, 20 and exposed pad EP (pin 0 in Table 2-1 p. 12, Fig. 2-1 p. 13).
+    pin 2 5 8 20 EP GND ground
+    pin 3 XTA analog
+    pin 4 XTB analog
+    // DIO3 is referred to VBAT (Table 3-10 fn. 1 p. 21); can supply up to 4 mA as TCXO regulator.
+    pin 6 DIO3 bidir cell bat_io
+    // Internal 1.55 V LDO / DC-DC regulated output (470 nF decoupling cap to GND, Fig. 5-3).
+    pin 7 VREG power-out required
+    // DC-DC buck switcher output (15 uH inductor to VREG in DC-DC mode; open in LDO-only mode).
+    pin 9 DCC_SW power-out
+    pin 10 VBAT power-in operating 1.8V..3.7V absolute -0.5V..3.9V
+    pin 11 VBAT_IO power-in operating 1.8V..3.7V absolute -0.5V..3.9V
+    pin 12 DIO2 bidir cell io
+    pin 13 DIO1 bidir cell io
+    pin 14 BUSY output cell io
+    // NRESET is referred to VBAT (Table 3-10 fn. 1 p. 21); internal pull-up resistance is an estimate.
+    pin 15 NRESET input supply VBAT vih 0.7 vil 0.3 pull 50k over-supply 0.3V absolute -0.3V..
+    pin 16 MISO output cell io
+    pin 17 MOSI input cell io_in
+    pin 18 SCK input cell io_in
+    pin 19 NSS input cell io_in
+    pin 21 RFI_P analog
+    pin 22 RFI_N analog
+    pin 23 RFO analog
+    // Regulated PA supply output (up to 3.1 V on SX1262; decouple with 47 nF + 47 pF to GND, Fig. 5-3).
+    pin 24 VR_PA power-out
+
+    // Table 8-1 (p. 45): maximum SPI SCK frequency is 16 MHz.
+    port spi SPI { sck SCK; mosi MOSI; miso MISO; cs NSS; max 16MHz }
+    need decoupling VBAT 100nF within 5mm
+    need decoupling VBAT_IO 100nF within 5mm
+    need decoupling VREG 470nF within 5mm
+
+    // Internal 1.55 V regulator on VREG (Fig. 4-3 p. 27) and regulated PA supply on VR_PA (5/10 ohm estimates).
+    model {
+        supply vreg VREG GND volts 1.55V ohms 5ohm
+        supply vrpa VR_PA GND volts 0V ohms 10ohm
+    }
+    behavior "sx1262.c" { symbol sx1262_model; supply VBAT on 1.8V off 1.7V }
+    driver "model/sx126x/sx126x_drv.c" "model/sx126x/sx126x_drv.h"
+    driver "model/spi/spi_hand.c" "model/spi/spi_hand.h"
+
+    // Table 3-1 and Table 3-3 (p. 14). Thermal resistances and junction limit are not published in Rev. 1.2.
+    rating { ambient -40C..85C; esd-hbm 2kV }
+    source {
+        maker "Semtech"; mpn "SX1262IMLTRT"; lcsc "C191341"
+        cpl 0deg; look-for "pin 1 circle on the QFN-24 4x4 top marking"
+        price 3.2161USD; price 2.7639USD from 10; price 2.4811USD from 30
+        price 1.8909USD from 100; price 1.7593USD from 500; price 1.7034USD from 1000
+        as-of "2026-12-25"; datasheet "https://cdn.sparkfun.com/assets/6/b/5/1/4/SX1262_datasheet.pdf"
+    }
+
+    // Figure 16-3 (p. 106): QFN 4x4 mm land pattern (C = 4.00 mm span, P = 0.50 mm pitch, X = 0.30 mm, Y = 0.80 mm, EP = 2.70 x 2.70 mm).
+    footprint "QFN-24-4x4" {
+        pad 1 rect 0.8mm x 0.3mm at -2mm 1.25mm
+        pad 2 rect 0.8mm x 0.3mm at -2mm 0.75mm
+        pad 3 rect 0.8mm x 0.3mm at -2mm 0.25mm
+        pad 4 rect 0.8mm x 0.3mm at -2mm -0.25mm
+        pad 5 rect 0.8mm x 0.3mm at -2mm -0.75mm
+        pad 6 rect 0.8mm x 0.3mm at -2mm -1.25mm
+        pad 7 rect 0.3mm x 0.8mm at -1.25mm -2mm
+        pad 8 rect 0.3mm x 0.8mm at -0.75mm -2mm
+        pad 9 rect 0.3mm x 0.8mm at -0.25mm -2mm
+        pad 10 rect 0.3mm x 0.8mm at 0.25mm -2mm
+        pad 11 rect 0.3mm x 0.8mm at 0.75mm -2mm
+        pad 12 rect 0.3mm x 0.8mm at 1.25mm -2mm
+        pad 13 rect 0.8mm x 0.3mm at 2mm -1.25mm
+        pad 14 rect 0.8mm x 0.3mm at 2mm -0.75mm
+        pad 15 rect 0.8mm x 0.3mm at 2mm -0.25mm
+        pad 16 rect 0.8mm x 0.3mm at 2mm 0.25mm
+        pad 17 rect 0.8mm x 0.3mm at 2mm 0.75mm
+        pad 18 rect 0.8mm x 0.3mm at 2mm 1.25mm
+        pad 19 rect 0.3mm x 0.8mm at 1.25mm 2mm
+        pad 20 rect 0.3mm x 0.8mm at 0.75mm 2mm
+        pad 21 rect 0.3mm x 0.8mm at 0.25mm 2mm
+        pad 22 rect 0.3mm x 0.8mm at -0.25mm 2mm
+        pad 23 rect 0.3mm x 0.8mm at -0.75mm 2mm
+        pad 24 rect 0.3mm x 0.8mm at -1.25mm 2mm
+        pad EP rect 2.7mm x 2.7mm at 0mm 0mm no-paste
+        pad EP rect 1mm x 1mm at -0.65mm -0.65mm
+        pad EP rect 1mm x 1mm at -0.65mm 0.65mm
+        pad EP rect 1mm x 1mm at 0.65mm -0.65mm
+        pad EP rect 1mm x 1mm at 0.65mm 0.65mm
+        pin1 -2.7mm 1.8mm
+    }
+    body 4mm x 4mm x 0.9mm color "#202020"
+}

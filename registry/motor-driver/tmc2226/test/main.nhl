@@ -1,0 +1,111 @@
+// STM32G431 configuring and reading a TMC2226 over its single-wire UART and stepping coils.
+use passive
+use mcu/stm32
+use motor-driver/tmc2226
+use world/bench-supply
+use world/terminal
+
+part TestCoil {
+    class other
+    brief "ideal stepper winding for bench test (10 ohm, 4 mH)"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model {
+        resistor r A mid ohms 10ohm
+        inductor l mid B henries 4mH
+    }
+    footprint "TestCoil" {
+        pad 1 rect 1mm x 1mm at -2mm 0mm
+        pad 2 rect 1mm x 1mm at 2mm 0mm
+    }
+    body 5mm x 2mm x 2mm
+}
+
+part TestShunt {
+    class other
+    brief "0.33 ohm current sense shunt for bench test"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 330mohm }
+    footprint "TestShunt" {
+        pad 1 rect 1mm x 1mm at -1.5mm 0mm
+        pad 2 rect 1mm x 1mm at 1.5mm 0mm
+    }
+    body 3.2mm x 1.6mm x 0.6mm
+}
+
+device Tmc2226Test {
+    net V24 24V
+    net V33 3.3V
+    net GND ground
+
+    mcu: Stm32g431cb
+    mcu.VBAT -- V33
+    mcu.VDD_24 -- V33
+    mcu.VDD_36 -- V33
+    mcu.VDD_48 -- V33
+    mcu.VDDA -- V33
+    mcu.VREF -- V33
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    V33 -- cm1: Cap(100nF) -- GND
+    V33 -- cm2: Cap(100nF) -- GND
+    V33 -- cm3: Cap(100nF) -- GND
+    V33 -- cm4: Cap(4.7uF) -- GND
+
+    drv: Tmc2226(high-ohms: 170mohm, low-ohms: 170mohm)
+    drv.VS -- V24
+    drv.VCC_IO -- V33
+    drv.GND -- GND
+    drv.PAD -- GND
+    drv.CPO -- c_fly: Cap(22nF, volts: 50V) { near drv.CPO within 5mm } -- drv.CPI
+    drv.VCP -- c_vcp: Cap(100nF, volts: 16V) { near drv.VCP within 5mm } -- V24
+    drv."5VOUT" -- c_5v: Cap(4.7uF) -- GND
+    V24 -- c_vs: Cap(100nF, volts: 50V) -- GND
+    V33 -- c_vio: Cap(100nF) -- GND
+
+    drv.CLK -- GND
+    drv.SPREAD -- V33
+    drv.MS1_AD0 -- V33
+    drv.MS2_AD1 -- GND
+    drv.STDBY -- GND
+    mcu.out(enn) -- drv.ENN
+    mcu.out(step) -- drv.STEP
+    mcu.out(dir) -- drv.DIR
+    mcu.in(diag) -- drv.DIAG
+    // Single-wire UART with pull-up on PDN_UART (node address 1: MS1=1, MS2=0).
+    V33 -- rpu: Res(10k) -- drv.PDN_UART
+    mcu.half(wire) -- rser: Res(1k) -- drv.PDN_UART
+
+    drv.OA1 -- coil_a: TestCoil -- drv.OA2
+    drv.OB1 -- coil_b: TestCoil -- drv.OB2
+    drv.BRA -- rs_a: TestShunt -- GND
+    drv.BRB -- rs_b: TestShunt -- GND
+
+    harness {
+        s24: BenchSupply
+        s24.P -- V24
+        s24.N -- GND
+        s33: BenchSupply
+        s33.P -- V33
+        s33.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board { test-points none }
+}
+
+scenario uart-and-step for 80ms {
+    set s24.volts 24V
+    set s33.volts 3.3V
+    // Version 0x21 in IOIN[31:24], IFCNT increments after writes, MSCNT advances on STEP pulses.
+    expect term "ver=33" by 25ms
+    expect term "ifcnt=2" by 40ms
+    expect term "moved=1" by 65ms
+    expect term never "ERR"
+}

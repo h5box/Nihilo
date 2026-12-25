@@ -1,0 +1,112 @@
+package "1.0.0"
+brief "Trinamic TMC2226, silent stepper motor driver in HTSSOP-28 with StealthChop2, SpreadCycle, StallGuard4, and single-wire UART"
+use motor-driver/trinamic
+use model/ignored
+
+// After Trinamic datasheet TMC2209, TMC2226, Rev. 1.02 of 14 May 2019 (HTSSOP-28 package).
+// Note: Table 2.4 (p. 11) duplicates pin 22 for GND/DIR and omits pin 24; Figure 2.2 (p. 10)
+// is authoritative (22=GND, 23=DIR, 24=STDBY). Table 20.1 (p. 78) omits RthJA for HTSSOP28
+// (listing only QFN28 and TQFP48-EP), so theta-ja is omitted; theta-jb = 6 C/W (RthJC to heat slug).
+part Tmc2226 {
+    class other
+    brief "Trinamic TMC2226-SA, silent stepper driver, 2 A rms at 29 V, one-wire UART, HTSSOP-28"
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+
+    pin 1 OB1 passive
+    // Sense resistor return for bridge B (325 mV full scale across external Rsense + 20 mohm internal).
+    pin 2 BRB passive required
+    pin 3 26 VS power-in operating 4.7V..29V absolute -0.5V..32V
+    pin 4 OB2 passive
+    pin 5 ENN input cell logic required
+    pin 6 22 GND ground
+    // 22 nF / 50 V between CPO and CPI; 100 nF / 16 V between VCP and VS (p. 9).
+    pin 7 CPO passive required
+    pin 8 CPI passive required
+    pin 9 VCP power-out required
+    // High selects SpreadCycle; low selects StealthChop2.
+    pin 10 SPREAD input cell logic pull 166k
+    // Internal 5 V regulator output: needs 2.2 to 4.7 uF to ground.
+    pin 11 "5VOUT" power-out operating 4.6V..5.25V absolute -0.5V..5.5V max 25mA
+    // Microstep selection (00: 8, 01: 32, 10: 64, 11: 16) and UART node address 0..3.
+    pin 12 MS1_AD0 input cell logic pull 166k
+    pin 13 NC no-connect
+    pin 14 MS2_AD1 input cell logic pull 166k
+    pin 15 DIAG output cell out
+    pin 16 INDEX output cell out
+    // Tie to GND to use internal 12 MHz oscillator.
+    pin 17 CLK input cell logic required
+    // Standstill power-down control or half-duplex single-wire UART.
+    pin 18 PDN_UART bidir cell logic drive 100ohm required
+    pin 19 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 20 STEP input cell logic required
+    // Analog current scale reference (0..2.5 V operating); leave open to use internal 2.5 V.
+    pin 21 VREF analog operating 0V..2.5V absolute -0.5V..6V max 10mA
+    pin 23 DIR input cell logic pull 166k
+    pin 24 STDBY input cell logic pull 100k
+    pin 25 OA2 passive
+    pin 27 BRA passive required
+    pin 28 OA1 passive
+    pin EP PAD ground
+
+    need decoupling VS 100nF within 5mm
+    need decoupling VCC_IO 100nF within 5mm
+    need decoupling "5VOUT" 4.7uF within 5mm
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 100nF within 5mm
+
+    port wire HALF { data PDN_UART }
+    port motion STEP { step STEP; dir DIR }
+    stimulus load 0 0..1 "load on the motor, 1: it stalls"
+
+    // Max RDS(on) at 25 C (typical 170 mohm, max 210 mohm, p. 74).
+    param high-ohms resistance 210mohm
+    param low-ohms resistance 210mohm
+    // Body diodes are estimates, matching motor-driver/trinamic Tmc2209.
+    model {
+        switch ha1 VS OA1 ron high-ohms roff 1e8ohm
+        switch la1 OA1 BRA ron low-ohms roff 1e8ohm
+        diode dha1 OA1 VS is 1e-12A rs 150mohm
+        diode dla1 BRA OA1 is 1e-12A rs 150mohm
+        switch ha2 VS OA2 ron high-ohms roff 1e8ohm
+        switch la2 OA2 BRA ron low-ohms roff 1e8ohm
+        diode dha2 OA2 VS is 1e-12A rs 150mohm
+        diode dla2 BRA OA2 is 1e-12A rs 150mohm
+        switch hb1 VS OB1 ron high-ohms roff 1e8ohm
+        switch lb1 OB1 BRB ron low-ohms roff 1e8ohm
+        diode dhb1 OB1 VS is 1e-12A rs 150mohm
+        diode dlb1 BRB OB1 is 1e-12A rs 150mohm
+        switch hb2 VS OB2 ron high-ohms roff 1e8ohm
+        switch lb2 OB2 BRB ron low-ohms roff 1e8ohm
+        diode dhb2 OB2 VS is 1e-12A rs 150mohm
+        diode dlb2 BRB OB2 is 1e-12A rs 150mohm
+        supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply pump VCP VS volts 0V ohms 1k
+        supply ref VREF GND volts 0V ohms 330k
+    }
+    // Undervoltage off threshold is an estimate, matching Tmc2209.
+    behavior "tmc2226.c" { symbol tmc220x_model; supply VS on 4.2V off 4V }
+    driver "tmc2226_drv.c" "tmc2226_drv.h"
+    rating { theta-jb 6C/W; junction -50C..150C; esd-hbm 1kV }
+    source {
+        maker "Trinamic"; mpn "TMC2226-SA-T"; lcsc "C705366"
+        cpl 0deg; look-for "pin 1 dot on the HTSSOP-28 package"
+        price 4.2869USD; price 3.6686USD from 10; price 3.301USD from 30
+        price 2.7206USD from 100; price 2.5491USD from 500; price 2.4716USD from 1000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/1bc47021bea1eea7a1f2a7a8cd8f5b6d.pdf"
+    }
+    // HTSSOP-28-EP (pp. 83-84): body 4.4 x 9.7 x 1.2 mm, over pins 6.4 mm, pitch 0.65 mm, EP 2.75 x 6.20 mm.
+    // Land pattern follows IPC-7351 for the datasheet lead dimensions.
+    footprint "HTSSOP-28-EP" {
+        dual 28 pitch 0.65mm span 5.8mm pad 1.45mm x 0.4mm
+        pad EP rect 2.75mm x 6.2mm at 0mm 0mm no-paste
+        pad EP rect 1.05mm x 1.6mm at -0.65mm -1.95mm
+        pad EP rect 1.05mm x 1.6mm at 0.65mm -1.95mm
+        pad EP rect 1.05mm x 1.6mm at -0.65mm 0mm
+        pad EP rect 1.05mm x 1.6mm at 0.65mm 0mm
+        pad EP rect 1.05mm x 1.6mm at -0.65mm 1.95mm
+        pad EP rect 1.05mm x 1.6mm at 0.65mm 1.95mm
+        pin1 -4.1mm 4.6mm
+    }
+    body 4.4mm x 9.7mm x 1.2mm color "#202020"
+}

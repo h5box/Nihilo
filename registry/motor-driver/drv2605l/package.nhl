@@ -1,0 +1,62 @@
+package "1.0.0"
+brief "TI DRV2605L, 2 V to 5.2 V haptic driver for ERM and LRA actuators with I2C and ROM waveform library"
+use model/regmap
+
+// After Texas Instruments datasheet SLOS854D (May 2014, revised March 2018), DGS 10-pin VSSOP package.
+// Section 6.4 omits thermal metrics for DGS-10 (lists only YZF DSBGA-9), so theta-ja is omitted.
+// Datasheet prints pins 4, 6, 7, 9 as IN/TRIG, VDD/NC, OUT+, OUT-.
+part Drv2605l {
+    class other
+    brief "TI DRV2605L, ERM/LRA haptic driver, 2 V to 5.2 V, I2C, VSSOP-10"
+
+    // Section 6.1 and 6.3 (p. 6): 1.8 V-compatible thresholds up to VDD, abs -0.3 V to VDD + 0.3 V.
+    cell in { supply VDD; vih 1.3V; vil 0.5V; over-supply 0.3V; absolute -0.3V.. }
+
+    // Internal 1.83 V regulator output: 1 uF capacitor required, do not power external loads (pp. 5, 54).
+    pin 1 REG power-out required
+    pin 2 SCL input cell in
+    // VOL <= 0.4 V at 4 mA gives 100 ohm open-drain drive (p. 7).
+    pin 3 SDA open-drain supply VDD vih 1.3V vil 0.5V drive 100ohm over-supply 0.3V absolute -0.3V..
+    // Multi-mode input (trigger / PWM / analog 0..1.8 V); tie to GND if unused (p. 5).
+    pin 4 IN_TRIG input cell in
+    // Active-high enable with 2 Mohm internal pull-down (p. 7).
+    pin 5 EN input cell in pull 2Mohm required
+    // Optional supply input: tie to VDD or leave floating (p. 5).
+    pin 6 VDD_NC power-in operating 2V..5.2V absolute -0.3V..5.5V
+    // Differential H-bridge outputs (min load impedance 8 ohm at 5.2 V, OC threshold 4 ohm typ, pp. 6-7).
+    pin 7 OUTP passive
+    pin 8 GND ground
+    pin 9 OUTN passive
+    pin 10 VDD power-in operating 2V..5.2V absolute -0.3V..5.5V
+
+    port i2c I2C { sda SDA; scl SCL; address 0x5A; max 400kHz }
+    need decoupling VDD 1uF within 5mm
+    need decoupling REG 1uF within 5mm
+
+    // REG is the internal 1.83 V LDO (5 ohm estimate). OUTP/OUTN are 15 kohm to GND in shutdown (p. 7)
+    // and switch to low-impedance H-bridge drive when playing.
+    model {
+        supply reg REG GND volts 0V ohms 5ohm
+        supply outp OUTP GND volts 0V ohms 15k
+        supply outn OUTN GND volts 0V ohms 15k
+    }
+    behavior "drv2605l.c" { symbol drv2605l_model; supply VDD on 1.95V off 1.85V }
+    driver "drv2605l_drv.c" "drv2605l_drv.h"
+
+    // Section 6.1 and 6.2 (p. 6): HBM on VSSOP-10 is +/-500 V on OUT+/OUT- and +/-1000 V on other pins.
+    rating { ambient -40C..85C; junction -40C..150C; esd-hbm 500V }
+    source {
+        maker "Texas Instruments"; mpn "DRV2605LDGSR"; lcsc "C527464"
+        cpl 0deg; look-for "pin 1 dot on the VSSOP-10 body"
+        price 1.2442USD; price 1.0856USD from 10; price 0.9353USD from 30
+        price 0.8328USD from 100; price 0.7866USD from 500; price 0.7651USD from 1000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/drv2605l.pdf"
+    }
+
+    // DGS0010A land pattern, page 71 (10-pin VSSOP, 0.5 mm pitch, 4.4 mm span, 1.45 x 0.3 mm pads, no EP).
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm
+        pin1 -3.3mm 1.4mm
+    }
+    body 3.1mm x 3.1mm x 1.1mm color "#202020"
+}

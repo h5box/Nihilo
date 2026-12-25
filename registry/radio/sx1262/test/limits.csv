@@ -1,0 +1,34 @@
+# Semtech SX1262 (QFN-24 4x4 mm): DS.SX1261-2.W.APP, Rev. 1.2, June 2019.
+# Thermal resistances and junction vs storage temperature attribution for Tmr are not stated in Rev. 1.2.
+part,what,pin,low,high,page
+Sx1262,absolute,VBAT,-0.5V,3.9V,14
+Sx1262,operating,VBAT,1.8V,3.7V,14
+Sx1262,absolute,VBAT_IO,-0.5V,3.9V,14
+Sx1262,operating,VBAT_IO,1.8V,3.7V,14
+Sx1262,absolute,VDD_IN,-0.5V,3.9V,14
+Sx1262,operating,VDD_IN,1.8V,3.7V,27
+Sx1262,absolute,DIO3,-0.3V,,21
+Sx1262,over-supply,DIO3,,0.3V,21
+Sx1262,max,DIO3,,2.5mA,21
+Sx1262,absolute,DIO2,-0.3V,,21
+Sx1262,over-supply,DIO2,,0.3V,21
+Sx1262,max,DIO2,,2.5mA,21
+Sx1262,absolute,DIO1,-0.3V,,21
+Sx1262,over-supply,DIO1,,0.3V,21
+Sx1262,max,DIO1,,2.5mA,21
+Sx1262,absolute,BUSY,-0.3V,,21
+Sx1262,over-supply,BUSY,,0.3V,21
+Sx1262,max,BUSY,,2.5mA,21
+Sx1262,absolute,NRESET,-0.3V,,21
+Sx1262,over-supply,NRESET,,0.3V,21
+Sx1262,absolute,MISO,-0.3V,,21
+Sx1262,over-supply,MISO,,0.3V,21
+Sx1262,max,MISO,,2.5mA,21
+Sx1262,absolute,MOSI,-0.3V,,21
+Sx1262,over-supply,MOSI,,0.3V,21
+Sx1262,absolute,SCK,-0.3V,,21
+Sx1262,over-supply,SCK,,0.3V,21
+Sx1262,absolute,NSS,-0.3V,,21
+Sx1262,over-supply,NSS,,0.3V,21
+Sx1262,ambient,,-40C,85C,14
+Sx1262,esd-hbm,,,2kV,14

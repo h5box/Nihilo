@@ -1,0 +1,12 @@
+# Datasheet SLOS854D prints pins 4, 6, 7, 9 as IN/TRIG, VDD/NC, OUT+, OUT-.
+pad,name,kind
+1,REG,power-out
+2,SCL,input
+3,SDA,open-drain
+4,IN_TRIG,input
+5,EN,input
+6,VDD_NC,power-in
+7,OUTP,passive
+8,GND,ground
+9,OUTN,passive
+10,VDD,power-in

@@ -1,0 +1,19 @@
+# TI DRV2605L (VSSOP-10 / DGS): SLOS854D (Rev. D, March 2018).
+# Section 6.4 omits thermal metrics for DGS-10 (lists only YZF DSBGA-9), so theta-ja is omitted.
+# HBM ESD on DGS-10 is +/-500 V on OUT+/OUT- and +/-1000 V on other pins (Section 6.2, p. 6).
+part,what,pin,low,high,page
+Drv2605l,absolute,VDD,-0.3V,5.5V,6
+Drv2605l,operating,VDD,2V,5.2V,6
+Drv2605l,absolute,VDD_NC,-0.3V,5.5V,6
+Drv2605l,operating,VDD_NC,2V,5.2V,6
+Drv2605l,absolute,EN,-0.3V,,6
+Drv2605l,over-supply,EN,,0.3V,6
+Drv2605l,absolute,SDA,-0.3V,,6
+Drv2605l,over-supply,SDA,,0.3V,6
+Drv2605l,absolute,SCL,-0.3V,,6
+Drv2605l,over-supply,SCL,,0.3V,6
+Drv2605l,absolute,IN_TRIG,-0.3V,,6
+Drv2605l,over-supply,IN_TRIG,,0.3V,6
+Drv2605l,ambient,,-40C,85C,6
+Drv2605l,junction,,-40C,150C,6
+Drv2605l,esd-hbm,,,500V,6

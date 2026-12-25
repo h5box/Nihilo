@@ -1,0 +1,38 @@
+package "1.0.0"
+brief "Minimal repro of clockwise top-view Optical LGA-12 (ST VL53L0X DS11555 Fig. 22 p. 25)"
+
+part Vl53l0xRepro {
+    class sensor
+    brief "ST VL53L0X Optical LGA-12 clockwise footprint repro"
+    cell io { vih 1.12V; vil 0.6V; absolute -0.5V..3.6V; operating 1.6V..3.5V }
+    cell od { vih 1.12V; vil 0.6V; drive 100ohm; absolute -0.5V..3.6V; operating 1.6V..3.5V }
+    pin 1 AVDDVCSEL power-in operating 2.6V..3.5V absolute -0.5V..3.6V
+    pin 2 AVSSVCSEL ground
+    pin 3 GND ground
+    pin 4 GND2 ground
+    pin 5 XSHUT input cell io
+    pin 6 GND3 ground
+    pin 7 GPIO1 open-drain cell od
+    pin 8 DNC no-connect
+    pin 9 SDA open-drain cell od
+    pin 10 SCL input cell io
+    pin 11 AVDD power-in operating 2.6V..3.5V absolute -0.5V..3.6V
+    pin 12 GND4 ground
+    // DS11555 Rev 6 Fig. 22 (p. 25): PWB solder pattern top view, 0.80 mm pitch, 0.50 mm square pads, clockwise 1..12.
+    footprint "LGA-12-4.4x2.4" {
+        pad 1 rect 0.5mm x 0.5mm at 1.6mm -0.8mm
+        pad 2 rect 0.5mm x 0.5mm at 0.8mm -0.8mm
+        pad 3 rect 0.5mm x 0.5mm at 0mm -0.8mm
+        pad 4 rect 0.5mm x 0.5mm at -0.8mm -0.8mm
+        pad 5 rect 0.5mm x 0.5mm at -1.6mm -0.8mm
+        pad 6 rect 0.5mm x 0.5mm at -1.6mm 0mm
+        pad 7 rect 0.5mm x 0.5mm at -1.6mm 0.8mm
+        pad 8 rect 0.5mm x 0.5mm at -0.8mm 0.8mm
+        pad 9 rect 0.5mm x 0.5mm at 0mm 0.8mm
+        pad 10 rect 0.5mm x 0.5mm at 0.8mm 0.8mm
+        pad 11 rect 0.5mm x 0.5mm at 1.6mm 0.8mm
+        pad 12 rect 0.5mm x 0.5mm at 1.6mm 0mm
+        pin1 2.2mm -1.1mm
+    }
+    body 4.4mm x 2.4mm x 1mm color "#202020"
+}

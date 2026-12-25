@@ -1,0 +1,42 @@
+// C004 C050
+// 6 V at VCC_IO exceeds the 5.5 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use motor-driver/tmc2226
+use world/bench-supply
+
+device Wrong {
+    net V24 24V
+    net V6 6V
+    net GND ground
+    ic: Tmc2226
+    ic.VS -- V24
+    ic.VCC_IO -- V6
+    ic.GND -- GND
+    ic.PAD -- GND
+    ic.ENN -- GND
+    ic.CLK -- GND
+    ic.PDN_UART -- GND
+    ic.STEP -- GND
+    ic.DIR -- GND
+    ic.BRA -- GND
+    ic.BRB -- GND
+    ic.CPO -- c1: Cap(22nF, volts: 50V) { near ic.CPO within 5mm } -- ic.CPI
+    ic.VCP -- c2: Cap(100nF, volts: 16V) { near ic.VCP within 5mm } -- V24
+    V24 -- c3: Cap(100nF, volts: 50V) -- GND
+    V6 -- c4: Cap(100nF, volts: 50V) -- GND
+    ic."5VOUT" -- c5: Cap(4.7uF) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V6
+        s1.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 24V
+    set s1.volts 6V
+}

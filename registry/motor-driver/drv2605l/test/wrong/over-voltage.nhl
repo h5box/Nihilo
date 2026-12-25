@@ -1,0 +1,30 @@
+// C004 C050
+// 6 V on VDD exceeds DRV2605L's 5.5 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use motor-driver/drv2605l
+use world/bench-supply
+
+device Wrong {
+    net V6 6V
+    net GND ground
+    hap: Drv2605l
+    hap.VDD -- V6
+    hap.VDD_NC -- V6
+    hap.GND -- GND
+    hap.EN -- GND
+    hap.IN_TRIG -- GND
+    hap.SCL -- V6
+    hap.SDA -- V6
+    V6 -- c1: Cap(1uF) -- GND
+    hap.REG -- c2: Cap(1uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V6
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 6V
+}

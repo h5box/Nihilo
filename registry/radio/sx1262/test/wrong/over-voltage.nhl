@@ -1,0 +1,34 @@
+// C004 C050
+// 5 V on VBAT exceeds SX1262's 3.9 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use radio/sx1262
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    r: Sx1262
+    r.VBAT -- V5
+    r.VBAT_IO -- V5
+    r.VDD_IN -- V5
+    r.GND -- GND
+    r.MOSI -- GND
+    r.SCK -- GND
+    r.MISO -- m: TestPoint
+    r.NSS -- V5
+    r.NRESET -- V5
+    V5 -- c1: Cap(100nF) -- GND
+    V5 -- c2: Cap(100nF) -- GND
+    r.VREG -- c3: Cap(470nF) -- GND
+    r.VR_PA -- c4: Cap(47nF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 5V
+}

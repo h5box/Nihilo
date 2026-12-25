@@ -1,0 +1,62 @@
+// CH32V003 operating a bare SX1262 QFN-24 transceiver with sx126x_drv over LoRa.
+use passive
+use mcu/ch32v003
+use radio/sx1262
+use world/bench-supply
+use world/terminal
+use world/lora-node
+
+device Sx1262Test {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+
+    r: Sx1262
+    r.VBAT -- V3
+    r.VBAT_IO -- V3
+    r.VDD_IN -- V3
+    r.GND -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    V3 -- c2: Cap(100nF) -- GND
+    net VREG_V
+    r.VREG -- VREG_V -- c3: Cap(470nF) -- GND
+    r.VR_PA -- c4: Cap(47nF) -- GND
+
+    mcu.out(nss) -- r.NSS
+    mcu.out(sck) -- r.SCK
+    mcu.out(mosi) -- r.MOSI
+    mcu.in(miso) -- r.MISO
+    mcu.out(reset) -- r.NRESET
+    mcu.in(busy) -- r.BUSY
+    mcu.in(dio1) -- r.DIO1
+
+    r.RFO -- rfo: TestPoint
+    r.RFI_P -- rfip: TestPoint
+    r.RFI_N -- rfin: TestPoint
+    r.XTA -- xta: TestPoint
+    r.XTB -- xtb: TestPoint
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+        far: LoraNode
+    }
+    board { test-points none }
+}
+
+scenario lora-link for 800ms {
+    set s.volts 3.3V
+    expect volts VREG_V 1.45V..1.65V from 10ms
+    expect term "ready" by 250ms
+    at 300ms send far "hello\n"
+    expect term " dBm hello" by 450ms
+    expect far "got 5" by 550ms
+    expect term never "ERR"
+}
