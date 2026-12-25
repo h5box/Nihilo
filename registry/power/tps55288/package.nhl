@@ -20,27 +20,27 @@ part Tps55288 {
     pin 3 VIN power-in operating 2.7V..36V absolute -0.3V..40V
     // Above 1.23 V: on. It gives 5 uA out then, so that a divider makes a hysteresis.
     pin 4 EN_UVLO analog absolute -0.3V..20V required
-    pin 5 SCL input vih 1.2V vil 0.4V absolute -0.3V..6V
+    pin 5 SCL input vih 1.2V vil 0.4V supply VCC over-supply 0.3V absolute -0.3V..6V
     // 0.1 V at 4 mA, as for FB_INT: the document gives none for SDA.
-    pin 6 SDA bidir vih 1.2V vil 0.4V drive 25ohm absolute -0.3V..6V
+    pin 6 SDA bidir vih 1.2V vil 0.4V drive 25ohm supply VCC over-supply 0.3V absolute -0.3V..6V
     // To ground: a steady frequency. 10 nF: it wanders by 7 %.
-    pin 7 DITH_SYNC analog absolute -0.3V..6V required
+    pin 7 DITH_SYNC analog supply VCC over-supply 0.3V absolute -0.3V..6V required
     // 49.9 kohm: 400 kHz.
-    pin 8 FSW analog absolute -0.3V..6V required
+    pin 8 FSW analog supply VCC over-supply 0.3V absolute -0.3V..6V required
     pin 9 24 PGND ground
     pin 10 AGND ground
     pin 11 26 VOUT power-out absolute -0.3V..25V required
-    pin 12 ISP analog absolute -0.3V..25V required
+    pin 12 ISP analog supply VOUT over-supply 6V absolute -0.3V..25V required
     // 10 mohm between the two and register 2 limit the current. Both to VOUT: no limit.
-    pin 13 ISN analog absolute -0.3V..25V required
+    pin 13 ISN analog supply VOUT over-supply 6V absolute -0.3V..25V required
     // Low after a fault, until firmware has read what it was. With an outer divider it is FB.
-    pin 14 FB_INT analog absolute -0.3V..6V required
+    pin 14 FB_INT analog supply VCC over-supply 0.3V absolute -0.3V..6V required
     // To ground: address 0x74, and pulses however small the load. 6.19 kohm: bursts then.
-    pin 15 MODE analog absolute -0.3V..6V required
-    pin 16 CDC analog absolute -0.3V..6V optional
+    pin 15 MODE analog supply VCC over-supply 0.3V absolute -0.3V..6V required
+    pin 16 CDC analog supply VCC over-supply 0.3V absolute -0.3V..6V optional
     // 330 kA ohm over this is the most that the coil gets.
-    pin 17 ILIM analog absolute -0.3V..6V required
-    pin 18 COMP analog absolute -0.3V..6V required
+    pin 17 ILIM analog supply VCC over-supply 0.3V absolute -0.3V..6V required
+    pin 18 COMP analog supply VCC over-supply 0.3V absolute -0.3V..6V required
     pin 19 VCC power-out absolute -0.3V..6V
     // 100 nF to SW2, and from BOOT1 to SW1.
     pin 20 BOOT2 passive supply SW2 over-supply 6V absolute -0.3V..31V required

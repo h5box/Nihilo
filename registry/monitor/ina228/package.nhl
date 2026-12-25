@@ -22,7 +22,7 @@ part Ina228 {
     pin 7 GND ground
     pin 8 VBUS analog absolute -0.3V..85V optional
     pin 9 IN_N analog absolute -0.3V..85V resolution 78nV required
-    pin 10 IN_P analog absolute -0.3V..85V resolution 78nV required
+    pin 10 IN_P analog supply IN_N over-supply 40V absolute -0.3V..85V resolution 78nV required
     port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
     need decoupling VS 100nF within 5mm
     stimulus temperature 25C -40C..125C "temperature of the chip, near the shunt"

@@ -14,7 +14,7 @@ use model/converter
 part Tps54331 {
     class regulator
     brief "TPS54331DR, 3 A, SOIC-8"
-    pin 1 BOOT analog absolute -0.3V..38V required
+    pin 1 BOOT analog supply PH over-supply 8V absolute -0.3V..38V required
     pin 2 VIN power-in operating 3.5V..28V absolute -0.3V..30V
     pin 3 EN input vih 1.25V vil 1.25V pull 1Mohm absolute -0.3V..5V
     pin 4 SS analog absolute -0.3V..3V required

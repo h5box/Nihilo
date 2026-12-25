@@ -15,7 +15,7 @@ use power/tps54560b
 part Tps54360b {
     class regulator
     brief "TPS54360BDDAR, 60 V, 3.5 A, HSOIC-8"
-    pin 1 BOOT analog absolute -0.3V..73V required
+    pin 1 BOOT analog supply SW over-supply 8V absolute -0.3V..73V required
     pin 2 VIN power-in operating 4.5V..60V absolute -0.3V..65V
     // Open: on. It does not bear the input.
     pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..8.4V

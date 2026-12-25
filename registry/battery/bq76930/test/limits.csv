@@ -6,15 +6,10 @@
 # CHG high is V_CHGCLAMP, 18/20/22 V in the electrical characteristics; left as the symbol. No junction temperature is given.
 # Operating: VCn-VCn-1 is 2 V to 5 V for cells in use.
 # Limits that hang on another pin, or that the package has no word for:
-# Bq76930 absolute BAT: VC5X-0.3V to VC5X+36V, page 8
-# Bq76930 absolute VC5B: VC5X-0.3V to VC5X+3.6V, page 8
-# Bq76930 absolute VC6: VC5X-0.3V to VC5X+7.2V, page 8
 # Bq76930 absolute VC7: VC5X-0.3V to VC5X+14.4V, page 8
 # Bq76930 absolute VC8: VC5X-0.3V to VC5X+21.6V, page 8
 # Bq76930 absolute VC9: VC5X-0.3V to VC5X+28.8V, page 8
 # Bq76930 absolute VC10: VC5X-0.3V to VC5X+36V, page 8
-# Bq76930 absolute CAP2: VC5X-0.3V to VC5X+3.6V, page 8
-# Bq76930 absolute TS2: VC5X-0.3V to VC5X+3.6V, page 8
 # Bq76930 absolute CHG: -0.3V to VCHGCLAMP, page 8
 # Bq76930 operating BAT: VC5X+6V to VC5X+25V, page 9
 # Bq76930 operating VC0: -0.01V to 0.01V, page 9
@@ -85,3 +80,16 @@ Bq76930,max,SDA,,,-
 # VOL 0.20 V max is given without a test current (p. 14)
 Bq76930,operating,BAT,12V,50V,9
 # relative to VC5X as printed, not to VSS; VC5X-VSS also 6..25 V, so 12..50 V against VSS (my sum)
+Bq76930,over-supply,BAT,,36V,8
+Bq76930,over-supply,VC5B,,3.6V,8
+Bq76930,over-supply,VC6,,7.2V,8
+Bq76930,over-supply,CAP2,,3.6V,8
+Bq76930,over-supply,TS2,,3.6V,8
+Bq76930,over-supply,VC2,,9V,8
+Bq76930,over-supply,VC3,,9V,8
+Bq76930,over-supply,VC4,,9V,8
+Bq76930,over-supply,VC5,,9V,8
+Bq76930,over-supply,VC7,,9V,8
+Bq76930,over-supply,VC8,,9V,8
+Bq76930,over-supply,VC9,,9V,8
+Bq76930,over-supply,VC10,,9V,8

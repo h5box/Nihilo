@@ -25,10 +25,10 @@ part Bq76920 {
     pin 10 BAT power-in draws 100uA operating 6V..25V absolute -0.3V..36V  // draws: p10, NORMAL mode, ADC on, ALERT active
     pin 11 NC no-connect
     // One step of the converter that measures the cells.
-    pin 12 VC5 analog resolution 382uV absolute -0.3V..36V required
-    pin 13 VC4 analog resolution 382uV absolute -0.3V..28.8V required
-    pin 14 VC3 analog resolution 382uV absolute -0.3V..21.6V required
-    pin 15 VC2 analog resolution 382uV absolute -0.3V..14.4V required
+    pin 12 VC5 analog resolution 382uV supply VC4 over-supply 9V absolute -0.3V..36V required
+    pin 13 VC4 analog resolution 382uV supply VC3 over-supply 9V absolute -0.3V..28.8V required
+    pin 14 VC3 analog resolution 382uV supply VC2 over-supply 9V absolute -0.3V..21.6V required
+    pin 15 VC2 analog resolution 382uV supply VC1 over-supply 9V absolute -0.3V..14.4V required
     pin 16 VC1 analog resolution 382uV absolute -0.3V..7.2V required
     pin 17 VC0 analog resolution 382uV absolute -0.3V..3.6V required
     // One step of the coulomb counter.

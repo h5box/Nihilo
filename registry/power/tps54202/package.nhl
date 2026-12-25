@@ -19,7 +19,7 @@ part Tps54202 {
     pin 3 VIN power-in operating 4.5V..28V absolute -0.3V..30V
     pin 4 FB analog absolute -0.3V..7V required
     pin 5 EN input vih 1.21V vil 1.19V pull 4Mohm absolute -0.3V..7V
-    pin 6 BOOT analog absolute -0.3V..37V required
+    pin 6 BOOT analog supply SW over-supply 7V absolute -0.3V..37V required
     need decoupling VIN 10uF within 5mm
     need decoupling BOOT to SW 100nF within 5mm
     model {

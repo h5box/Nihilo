@@ -55,11 +55,8 @@ All of these refuse programs of others that are right; none makes a false green.
 
 ## parts
 - 05-27: B5819W and MMBT3906 let go in their model at the very 40 V of their rating, so S003 never says that they get too much: 90 V over 100 kohm, green. Run. `diode/schottky` takes 1.2 times the rating and says why.
-- 09-36, 10-4, 10-17: limits that count from another pin are missing: TPS55288 (nine pins against VCC, ISP and ISN against VOUT), BQ76930 and BQ76940 (TS2, CAP2, VC5B against VC5X, and the same at VC10X), BQ25895 (BTST 7 V over SW). Read in TI's documents: right.
-- 10-14, 10-16, 10-23, 10-33: the same at the TPS26600 (five pins against RTN, to which its pad belongs, too), LM74700 (CATHODE 75 V over ANODE), LM74502 (SRC not above VS), BQ76952 (CP1, BREG). Read in TI's documents: right.
-- 10-35, 10-11, 10-25, 10-34: the same at the TSC2046 (IOVDD above VCC), DAC8552 (VREF above VDD), INA228 and INA237 (40 V between the inputs), and between CANH and CANL of the TJA1042 (27 V), TCAN1044V (45 V), TCAN1042V and TCAN3414 (58 V). Read: right.
+- 10-35, 10-11: the TSC2046 wants IOVDD no higher than VCC, the DAC8552 VREF no higher than VDD: no word for it, and no limit of survival. Read.
 - 10-28, 10-32, 10-24, 10-27, 09-35: no limit at all at the outputs and the pump of the DRV8313 (read: right), at the outputs of the BTN8982TA and TMC2209 and at the bus of the MMC5603 (not checked); none below ground at SCL and SDA of the MLX90614 (-0.4 V, read: right).
-- 09-33: BOOT and BST of ten step-down converters, and VCAP and GATE of the LM74502 and LM74700, are limited against ground only, not against SW or the supply. Read: right. ESTIMATES.md says so of the converters.
 - 09-32: the enable thresholds of 14 regulators are typical ones, and `check` and the proof of a stop take them for guaranteed. Read. ESTIMATES.md says so, and how far off they are.
 - 10-29, 10-30, 10-33: numbers better than the maker's: UCC27211A 46.2 and 9.1 °C/W and low below 1.2 V (we have 37.7, 3.6, 1.3); DRV8323RS -0.3 V at SW (our -2 V is for 30 ns); DRV8316C nSLEEP 1.6 V, VREF from 2.8 V; BQ76952 levels at the typical REG18. Read: right.
 - 09-39: neither driver nor model of the SX126x knows the two corrections of section 15 of Semtech's document (500 kHz, clamp of the power amplifier): tests are green, a real transmitter may be weaker than they promise. registry/model/sx126x. Not checked.

@@ -152,3 +152,8 @@ Tja1042t3,ambient,,,,-
 Tja1050,ambient,,,,-
 Tja1051t3,ambient,,,,-
 Sn65hvd230,junction,,,,-
+Tja1051t3,over-supply,CANH,,27V,7
+Tja1042t3,over-supply,CANH,,27V,8
+Tcan1042v,over-supply,CANH,,58V,6
+Tcan1044v,over-supply,CANH,,45V,4
+Tcan3414,over-supply,CANH,,58V,4

@@ -21,3 +21,4 @@ Lmr14050,amps,,,5A,1
 Lmr14050,theta-ja,,,43.2C/W,5
 Lmr14050,esd-hbm,,,2kV,4
 Lmr14050,junction,,-40C,150C,4
+Lmr14050,over-supply,BOOT,,5.5V,4

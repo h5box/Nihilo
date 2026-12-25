@@ -34,3 +34,4 @@ Bq25895,theta-ja,,,31.8C/W,7
 Bq25895,junction,,-40C,125C,6
 Bq25895,ambient,,-40C,85C,5
 Bq25895,esd-hbm,,,2kV,5
+Bq25895,over-supply,BTST,,7V,6

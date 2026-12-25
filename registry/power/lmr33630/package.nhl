@@ -20,7 +20,7 @@ part Lmr33630 {
     pin 4 PG open-drain vih 2V vil 0.8V drive 76ohm absolute 0V..22V
     pin 5 FB analog absolute -0.3V..5.5V required
     pin 6 VCC power-out operating 4.75V..5.25V absolute -0.3V..5.5V
-    pin 7 BOOT analog absolute -0.3V..43.5V required
+    pin 7 BOOT analog supply SW over-supply 5.5V absolute -0.3V..43.5V required
     // For 100 ns; from -0.3 V to 0.3 V above VIN otherwise.
     pin 8 SW power-out absolute -3.5V..38V required
     pin 9 AGND ground

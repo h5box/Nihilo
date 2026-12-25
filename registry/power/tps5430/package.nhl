@@ -16,7 +16,7 @@ part Tps5430 {
     class regulator
     brief "TPS5430DDAR, 36 V, 3 A, HSOIC-8"
     // 10 V above PH.
-    pin 1 BOOT analog absolute -0.3V..46V required
+    pin 1 BOOT analog supply PH over-supply 6V absolute -0.3V..46V required
     pin 2 3 NC no-connect
     pin 4 VSENSE analog absolute -0.3V..3V required
     // Open: on. It does not bear the input.

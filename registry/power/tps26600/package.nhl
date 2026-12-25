@@ -19,18 +19,18 @@ part Tps26600 {
     // Page 5: SHDN low shuts it down; two transistors block both ways. Not UVLO: on ground that asks for the threshold inside.
     param open-while-low text "IN OUT: SHDN"
     pin 1,2 IN power-in operating 4.2V..60V absolute -60V..62V
-    pin 3 UVLO input vih 1.19V vil 1.1V absolute -60V..62V required
+    pin 3 UVLO input vih 1.19V vil 1.1V supply RTN over-supply 62V absolute -60V..62V required
     pin 4,13 NC no-connect
-    pin 5 OVP input vih 1.19V vil 1.1V absolute -60V..5V required
-    pin 6 MODE analog absolute -60V..5V optional
-    pin 7 SHDN input vih 1V vil 0.76V pull 230kohm absolute -60V..62V
+    pin 5 OVP input vih 1.19V vil 1.1V supply RTN over-supply 5V absolute -60V..5V required
+    pin 6 MODE analog supply RTN over-supply 5V absolute -60V..5V optional
+    pin 7 SHDN input vih 1V vil 0.76V pull 230kohm supply RTN over-supply 62V absolute -60V..62V
     pin 8 RTN analog absolute -60V..0.3V required
     pin 9 GND ground
-    pin 10 IMON analog absolute -60V..5V optional
-    pin 11 ILIM analog absolute -60V..5V required
-    pin 12 DVDT analog absolute -60V..5V optional
-    pin 14 FLT open-drain vih 1V vil 1V drive 85ohm absolute -60V..62V
-    pin 15,16 OUT power-out operating 0V..60V absolute -60V..62V required
+    pin 10 IMON analog supply RTN over-supply 5V absolute -60V..5V optional
+    pin 11 ILIM analog supply RTN over-supply 5V absolute -60V..5V required
+    pin 12 DVDT analog supply RTN over-supply 5V absolute -60V..5V optional
+    pin 14 FLT open-drain vih 1V vil 1V drive 85ohm supply RTN over-supply 62V absolute -60V..62V
+    pin 15,16 OUT power-out operating 0V..60V supply RTN over-supply 62V absolute -60V..62V required
     pin 17 POWERPAD analog absolute -60V..0.3V required
     need limit IN OUT by ILIM 11.4kV..12.6kV
     need decoupling IN 100nF within 5mm

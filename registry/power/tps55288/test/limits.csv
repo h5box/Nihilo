@@ -32,3 +32,14 @@ Tps55288,amps,,,16A,1
 Tps55288,theta-ja,,,47.5C/W,6
 Tps55288,junction,,-40C,150C,5
 Tps55288,esd-hbm,,,2kV,5
+Tps55288,over-supply,SCL,,0.3V,5
+Tps55288,over-supply,SDA,,0.3V,5
+Tps55288,over-supply,DITH_SYNC,,0.3V,5
+Tps55288,over-supply,FSW,,0.3V,5
+Tps55288,over-supply,FB_INT,,0.3V,5
+Tps55288,over-supply,MODE,,0.3V,5
+Tps55288,over-supply,CDC,,0.3V,5
+Tps55288,over-supply,ILIM,,0.3V,5
+Tps55288,over-supply,COMP,,0.3V,5
+Tps55288,over-supply,ISP,,6V,5
+Tps55288,over-supply,ISN,,6V,5

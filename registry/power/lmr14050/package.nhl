@@ -14,7 +14,7 @@ use model/converter
 part Lmr14050 {
     class regulator
     brief "LMR14050SDDAR, 40 V, 5 A, HSOIC-8"
-    pin 1 BOOT analog absolute -0.3V..49V required
+    pin 1 BOOT analog supply SW over-supply 5.5V absolute -0.3V..49V required
     pin 2 VIN power-in operating 4V..40V absolute -0.3V..44V
     pin 3 EN input vih 1.2V vil 1.2V pull 1Mohm absolute -0.3V..44V
     // Neither open nor at ground: a resistor of 9.2 to 130 kohm to ground sets the frequency.

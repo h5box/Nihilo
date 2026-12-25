@@ -377,7 +377,7 @@ part Drv8323rs {
     pin 41 INHC input cell logic operating 0V..5.5V
     pin 42 INLC input cell logic operating 0V..5.5V
     pin 43 BGND ground
-    pin 44 CB analog absolute -0.3V..72V required
+    pin 44 CB analog supply SW over-supply 7V absolute -0.3V..72V required
     // It needs the cathode of a Schottky diode from ground, which takes it below the -0.3 V of the table in every period: -2 V,
     // which the table allows for 30 ns.
     pin 45 SW power-out absolute -2V..65V supply VIN over-supply 0V required

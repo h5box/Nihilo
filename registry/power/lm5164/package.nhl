@@ -26,7 +26,7 @@ part Lm5164 {
     pin 4 RON analog absolute -0.3V..5.5V required
     pin 5 FB analog absolute -0.3V..5.5V required
     pin 6 PGOOD open-drain vih 1.4V vil 0.4V drive 30ohm absolute -0.3V..14V
-    pin 7 BST analog absolute -0.3V..105.5V required
+    pin 7 BST analog supply SW over-supply 5.5V absolute -0.3V..105.5V required
     // For 20 ns -3 V.
     pin 8 SW power-out absolute -1.5V..100V required
     need decoupling VIN 2.2uF within 5mm

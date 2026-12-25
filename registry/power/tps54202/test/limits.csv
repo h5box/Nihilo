@@ -1,7 +1,6 @@
 # TPS54202, SLVSD26A, January 2017
 # SW: -0.3 V, -5 V for 20 ns; the diode of the low side conducts for that long.
 # Limits that hang on another pin, or that the package has no word for:
-# Tps54202 absolute BOOT: SW-0.3V to SW+7V, page 4
 # Tps54202 operating EN: -0.1V to 7V, page 4
 # Tps54202 operating FB: -0.1V to 7V, page 4
 # Tps54202 operating BOOT: SW-0.1V to SW+7V, page 4
@@ -19,3 +18,4 @@ Tps54202,junction,,-40C,125C,4
 Tps54202,esd-hbm,,,4kV,4
 # BOOT: SW + 7 V, so 37 V.
 Tps54202,absolute,BOOT,,,-
+Tps54202,over-supply,BOOT,,7V,4

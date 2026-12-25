@@ -6,24 +6,14 @@
 # CHG high is V_CHGCLAMP, 18/20/22 V in the electrical characteristics; left as the symbol. No junction temperature is given.
 # Operating: VCn-VCn-1 is 2 V to 5 V for cells in use.
 # Limits that hang on another pin, or that the package has no word for:
-# Bq76940 absolute BAT: VC10X-0.3V to VC10X+36V, page 8
-# Bq76940 absolute VC10X: VC5X-0.3V to VC5X+36V, page 8
-# Bq76940 absolute VC5B: VC5X-0.3V to VC5X+3.6V, page 8
-# Bq76940 absolute VC6: VC5X-0.3V to VC5X+7.2V, page 8
 # Bq76940 absolute VC7: VC5X-0.3V to VC5X+14.4V, page 8
 # Bq76940 absolute VC8: VC5X-0.3V to VC5X+21.6V, page 8
 # Bq76940 absolute VC9: VC5X-0.3V to VC5X+28.8V, page 8
 # Bq76940 absolute VC10: VC5X-0.3V to VC5X+36V, page 8
-# Bq76940 absolute CAP2: VC5X-0.3V to VC5X+3.6V, page 8
-# Bq76940 absolute TS2: VC5X-0.3V to VC5X+3.6V, page 8
-# Bq76940 absolute VC10B: VC10X-0.3V to VC10X+3.6V, page 8
-# Bq76940 absolute VC11: VC10X-0.3V to VC10X+7.2V, page 8
 # Bq76940 absolute VC12: VC10X-0.3V to VC10X+14.4V, page 8
 # Bq76940 absolute VC13: VC10X-0.3V to VC10X+21.6V, page 8
 # Bq76940 absolute VC14: VC10X-0.3V to VC10X+28.8V, page 8
 # Bq76940 absolute VC15: VC10X-0.3V to VC10X+36V, page 8
-# Bq76940 absolute CAP3: VC10X-0.3V to VC10X+3.6V, page 8
-# Bq76940 absolute TS3: VC10X-0.3V to VC10X+3.6V, page 8
 # Bq76940 absolute CHG: -0.3V to VCHGCLAMP, page 8
 # Bq76940 operating BAT: VC10X+6V to VC10X+25V, page 9
 # Bq76940 operating VC10X: VC5X+6V to VC5X+25V, page 9
@@ -122,3 +112,25 @@ Bq76940,operating,BAT,18V,75V,12
 # relative to VC10X as printed, not to VSS; the stacks add to 18..75 V against VSS (my sum)
 Bq76940,operating,VC10X,12V,50V,12
 # relative to VC5X as printed, not to VSS; the stacks add to 12..50 V against VSS (my sum)
+Bq76940,over-supply,BAT,,36V,8
+Bq76940,over-supply,VC10X,,36V,8
+Bq76940,over-supply,VC5B,,3.6V,8
+Bq76940,over-supply,VC6,,7.2V,8
+Bq76940,over-supply,CAP2,,3.6V,8
+Bq76940,over-supply,TS2,,3.6V,8
+Bq76940,over-supply,VC10B,,3.6V,8
+Bq76940,over-supply,VC11,,7.2V,8
+Bq76940,over-supply,CAP3,,3.6V,8
+Bq76940,over-supply,TS3,,3.6V,8
+Bq76940,over-supply,VC2,,9V,8
+Bq76940,over-supply,VC3,,9V,8
+Bq76940,over-supply,VC4,,9V,8
+Bq76940,over-supply,VC5,,9V,8
+Bq76940,over-supply,VC7,,9V,8
+Bq76940,over-supply,VC8,,9V,8
+Bq76940,over-supply,VC9,,9V,8
+Bq76940,over-supply,VC10,,9V,8
+Bq76940,over-supply,VC12,,9V,8
+Bq76940,over-supply,VC13,,9V,8
+Bq76940,over-supply,VC14,,9V,8
+Bq76940,over-supply,VC15,,9V,8

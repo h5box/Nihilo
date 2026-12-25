@@ -14,3 +14,4 @@ Tps54331,theta-ja,,,116.3C/W,5
 Tps54331,junction,,-40C,150C,3
 Tps54331,esd-hbm,,,2kV,2
 Tps54331,absolute,BOOT,-,38V,2
+Tps54331,over-supply,BOOT,,8V,4
