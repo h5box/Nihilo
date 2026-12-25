@@ -290,6 +290,13 @@ A driver's voltage is too high or too low for the input it is wired to.
 The factory needs to touch supplies, the programming pin and the serial port. Say
 `test-points none` in `board` to do without, and lose the electrical test.
 
+### I006 - Took finer tracks, gaps and vias
+
+Tracks of 0.2 mm with as much between them only just leave a chip whose pins are 0.4 mm apart, and its
+own pads may be closer than that. The program takes tracks and gaps of 0.15 mm with vias of 0.5 mm then,
+which the factory makes for the same price. With a `track`, a `clearance` or a `via` in `rules` nothing is
+changed: all three are as you say, or as usual.
+
 ## Static laws: supply
 
 ### C001 - A pin is left open that must not be, or wired that must not be

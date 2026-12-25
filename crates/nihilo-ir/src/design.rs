@@ -902,6 +902,28 @@ impl BoardSpec {
             ..LIMIT
         }
     }
+    /// Rules that leave more room, for the price of the usual ones: nothing asks for more before
+    /// `unlike_quoted` in nihilo-fab does. None if the board has them already.
+    pub fn finer(&self) -> Option<DesignRules> {
+        const ROOMY: DesignRules = DesignRules { track_mm: 0.15, clearance_mm: 0.15, via_mm: 0.5, via_drill_mm: 0.3, ..DesignRules::LIMIT };
+        let (now, least) = (&self.rules, self.finest());
+        // Thicker copper is etched less finely.
+        let better = |now: f64, roomy: f64, least: f64| now.min(roomy.max(least));
+        let (via_mm, via_drill_mm) = if now.via_mm > ROOMY.via_mm {
+            (ROOMY.via_mm, ROOMY.via_drill_mm.max(least.via_drill_mm))
+        } else {
+            (now.via_mm, now.via_drill_mm)
+        };
+        let finer = DesignRules {
+            track_mm: better(now.track_mm, ROOMY.track_mm, least.track_mm),
+            clearance_mm: better(now.clearance_mm, ROOMY.clearance_mm, least.clearance_mm),
+            via_mm,
+            via_drill_mm,
+            ..*now
+        };
+        let gained = now.track_mm - finer.track_mm + now.clearance_mm - finer.clearance_mm + now.via_mm - finer.via_mm;
+        (gained > 1e-6).then_some(finer)
+    }
     /// Between an unplated hole and the edge: outlines are milled to 0.2 mm, holes drilled to
     /// 0.075 mm, and a wall has to be left.
     pub const HOLE_TO_EDGE_MM: f64 = 0.3;
@@ -1068,6 +1090,12 @@ impl DesignRules {
     pub const INNER_TO_PAD_HOLE_MM: f64 = 0.3;
     /// Between surface pads the factory wants more than between tracks.
     pub const PAD_TO_PAD_MM: f64 = 0.15;
+    /// How a source asks for tracks, gaps and vias like these.
+    pub fn words(&self) -> String {
+        let [track, clearance, via, drill] =
+            [self.track_mm, self.clearance_mm, self.via_mm, self.via_drill_mm].map(|mm| (mm * 1000.0).round() / 1000.0);
+        format!("rules {{ track {track}mm; clearance {clearance}mm; via {via}mm drill {drill}mm }}")
+    }
     /// All rules with their words in the source.
     pub fn named(&self) -> [(&'static str, f64); 11] {
         [
