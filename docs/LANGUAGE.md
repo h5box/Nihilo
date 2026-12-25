@@ -1207,8 +1207,9 @@ what comes out of it the wrong way round; without it the red team takes the full
 `differs` is for what a sensor or a part of the harness was made with: how wide the slots of a disc were cut, how strong
 a magnet is. Every piece has some value of the range, and keeps it. So all promises have to hold with each end from the
 first moment to the last, and the attacks of the kind `tolerance` mix it with what resistors and chips differ by. Without the word
-only what no promise about numbers needs is asked of a device whose sensor is moved. Other parts need no word:
-whatever can be set at a chip is taken this way.
+the red team takes a change for an event that comes and goes: while it lasts the device may say other numbers than
+its scenarios promise, and that is a note (`R014`) and no failure. So write `stimulus slot 0.5 0.4..0.6 differs "share of the disc that is cut out"`,
+but no `differs` for a temperature, a load or a hand. Other parts need no word: whatever can be set at a chip is taken this way.
 
 START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
 begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
