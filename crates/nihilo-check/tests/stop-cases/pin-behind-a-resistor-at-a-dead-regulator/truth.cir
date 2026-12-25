@@ -1,0 +1,40 @@
+pin-behind-a-resistor-at-a-dead-regulator: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model ao3400a_least nmos level=1 vto=0.65 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model ao3401a_least pmos level=1 vto=-0.5 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+.model d4148 d is=1.06e-8 n=1.997 rs=1.076 cjo=0.78p
+v12 v12 0 12
+v5 v5 0 5
+mq1 out g1 v12 v12 ao3401a
+dq1 out v12 body3401
+r1 v12 g1 100k
+mq2 g1 g2 0 0 ao3400a
+dq2 0 g1 body3400
+* The contact is open: nothing but this holds the gate of q2.
+r3 g2 0 100k
+rl out 0 2.2k
+vpin p0 0 pulse(0 5 0 20n 20n 5m 10m)
+rpin p0 pin 25
+r5 pin vx 1k
+* The regulator is off; its transistor has a diode to the input.
+dreg vx v5 body3400
+r7 vx 0 10k
+* The capacitor that the package asks for; the program puts it there by itself.
+cx vx 0 1u
+cg g2 0 100n
+c1 vx p 1u
+d1 p g2 d4148
+d2 0 p d4148
+.control
+tran 10u 300m 0 10u
+meas tran l0 avg v(g2) from=240m to=300m
+meas tran l1 avg v(out) from=240m to=300m
+echo v(g2) = $&l0
+echo v(out) = $&l1
+quit
+.endc
+.end

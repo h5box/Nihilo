@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 3.3 V less three diodes of silicon are some 1.4 V, and the buffer works from 1.65 V on

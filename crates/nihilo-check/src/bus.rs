@@ -11,6 +11,14 @@ use std::collections::{BTreeMap, BTreeSet};
 /// of the cable, and RS-485 uses the same cable.
 const TERMINATION: std::ops::RangeInclusive<f64> = 100.0..=130.0;
 
+pub const OWN_NUMBER: &str =
+    "give each its own, for example `Sts3215(id: 2)`: with the same they answer at once and nobody understands either";
+
+/// What a part on a bus of one wire is called there: its `id`.
+pub fn number(d: &Design, part: PartId) -> Option<u64> {
+    d.parts[part].params.get("id").map(|q| q.value).filter(|v| *v >= 0.0 && v.fract() == 0.0).map(|v| v as u64)
+}
+
 /// The two wires of a pair, by their place among [`Wiring::groups`].
 type Pair = (usize, usize);
 
@@ -49,6 +57,7 @@ pub fn buses(m: &Machine, w: &Wiring, out: &mut Diags) {
             }
         }
     }
+    l.numbered(out);
     l.twins(out);
 }
 
@@ -122,6 +131,24 @@ impl Lines<'_> {
                     self.about(Diag::error("J032", text), units.iter())
                         .help("both answer at once: choose a part with another address, or give one a bus of its own"),
                 );
+            }
+        }
+    }
+
+    /// Parts on different boards that answer to the same number on one wire.
+    fn numbered(&self, out: &mut Diags) {
+        let mut seen: BTreeMap<(usize, u64), Vec<(UnitId, PartId)>> = BTreeMap::new();
+        for (unit, part, port) in self.ports(Interface::Half) {
+            if let (Some(wire), Some(id)) = (self.role(unit, part, port, "data"), number(self.m.design(unit), part)) {
+                seen.entry((wire, id)).or_default().push((unit, part));
+            }
+        }
+        for ((_, id), all) in seen {
+            let units: BTreeSet<UnitId> = all.iter().map(|(u, _)| *u).collect();
+            if units.len() > 1 {
+                let names: Vec<String> = all.iter().map(|(u, p)| self.m.part_name(*u, *p)).collect();
+                let text = format!("{} both answer to the number {id} on one wire", names.join(" and "));
+                out.push(self.about(Diag::error("J032", text), units.iter()).help(OWN_NUMBER));
             }
         }
     }

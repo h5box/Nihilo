@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the mirror image of slow-gate-and-pulsed-supply: the source of an N channel goes down and its capacitor keeps the gate up; that a gate lags is looked at for P channels only

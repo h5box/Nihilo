@@ -17,6 +17,8 @@ use passive
 part Tps25940 {
     class other
     brief "TPS25940AQRVCRQ1, tries again, 42 mohm, WQFN-20"
+    // Page 19: below its threshold EN/UVLO disconnects IN from OUT; it blocks both ways.
+    param open-while-low text "IN OUT: EN_UVLO"
     // High: 95 uA are enough, for a load of less than 0.67 A.
     pin 1 DEVSLP input vih 2V vil 0.8V absolute -0.3V..20V
     pin 2 PGOOD open-drain vih 1V vil 1V drive 20ohm max 10mA absolute -0.3V..20V

@@ -15,6 +15,10 @@ const PUSHES: [u32; 3] = [50, 200, 800];
 const BOLD: u64 = 10;
 /// States that searches may look at each time that the board is mended.
 const EFFORT: u64 = 40_000_000;
+/// And so many pushes. Two nets that take each other's place in turn over a short way cost the
+/// search next to nothing, so its effort alone would let them go on for hours. Boards that gain
+/// by it need fewer than half as many.
+const TRIES: u64 = 1000;
 
 /// The ways of a net.
 #[derive(Clone)]
@@ -39,6 +43,11 @@ impl Router<'_> {
 
     /// Tells whether fewer connections are missing than before.
     pub fn mend(&mut self, order: &[usize]) -> bool {
+        self.push_in_turn(order).0
+    }
+
+    /// The same, with the number of pushes.
+    fn push_in_turn(&mut self, order: &[usize]) -> (bool, u64) {
         let start = self.lacking();
         let end = self.patience.min(self.search.effort + EFFORT);
         // What was fought over so far says little about who needs what now.
@@ -48,8 +57,8 @@ impl Router<'_> {
         let mut best: (usize, Option<Vec<Kept>>) = (start, None);
         // Not even with others in the way: something that does not move is there.
         let mut hopeless = vec![false; self.nets.len()];
-        let (mut turn, mut tries) = (0, 0);
-        while left > 0 && self.search.effort < end {
+        let (mut turn, mut tries) = (0, 0_u64);
+        while left > 0 && self.search.effort < end && tries < TRIES {
             let short = |i: &usize| !self.nets[order[*i]].missing.is_empty() && !hopeless[order[*i]];
             let Some(at) = (turn..order.len()).chain(0..turn).find(short) else { break };
             (turn, tries) = (at + 1, tries + 1);
@@ -76,7 +85,7 @@ impl Router<'_> {
             self.restore(all);
             on_board.iter().for_each(|k| self.note_changes(k));
         }
-        best.0 < start
+        (best.0 < start, tries)
     }
 
     /// Lays a net where it would like to be, and those anew that are in its way. Returns how all of
@@ -169,6 +178,43 @@ mod tests {
         let gained = router.mend(&order);
         assert!(order.iter().all(|n| router.conflicts(*n).is_empty()));
         (router.lacking(), gained)
+    }
+
+    /// Two nets with one gap that both can only pass through: either is whole as soon as the other goes.
+    #[test]
+    fn two_that_take_turns_come_to_an_end() {
+        let d = device();
+        let mut signals = (0..d.nets.len()).filter(|n| d.nets[*n].kind == nihilo_ir::NetKind::Signal);
+        let nets = [signals.next().expect("a signal"), signals.next().expect("another")];
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        let small = |net, at| pad(net, at, (0.3, 0.6));
+        let (left, right) = (nets[0], nets[1]);
+        scene.pads = vec![small(left, (12.5, 9.5)), small(left, (12.5, 12.5)), small(right, (13.5, 9.5)), small(right, (13.5, 12.5))];
+        let wall = |at, size, on| Closed { area: Shape::rect(at, size, 0.0, 0.0), on, tracks: true, vias: true, pour: true, part: None };
+        let top = Sheets::one(Copper::TOP);
+        // One wall across the board, with a gap for one track, and nothing on the other side.
+        scene.closed.extend([
+            wall((13.0, 10.5), (26.0, 21.0), Sheets::one(Copper(1))),
+            wall((6.3, 11.0), (12.8, 0.2), top),
+            wall((19.7, 11.0), (12.8, 0.2), top),
+            // Close around all, so that a search that finds nothing is over at once.
+            wall((11.7, 11.0), (0.2, 5.0), top),
+            wall((14.3, 11.0), (0.2, 5.0), top),
+            wall((13.0, 8.6), (2.8, 0.2), top),
+            wall((13.0, 13.4), (2.8, 0.2), top),
+        ]);
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles), &[]);
+        let order: Vec<usize> = (0..router.nets.len()).collect();
+        let ours: Vec<usize> = nets.iter().map(|net| router.nets.iter().position(|n| n.id == *net).expect("a net with two pads")).collect();
+        for n in ours {
+            router.lift(n);
+            router.connect(n, HARD);
+            router.lay(n);
+        }
+        assert_eq!(router.lacking(), 1);
+        let (gained, tries) = router.push_in_turn(&order);
+        assert!(!gained && router.lacking() == 1);
+        assert_eq!(tries, TRIES, "they do not take turns");
     }
 
     #[test]

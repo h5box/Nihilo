@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = 3.3 V stand at the output of a regulator, and no datasheet promises that they come out at its input

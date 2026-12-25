@@ -157,10 +157,61 @@ impl Moving {
     }
 }
 
+impl Moving {
+    /// The bodies as a file for other programs needs them. In a simulation the model of a motor brakes its shaft and knows what it can give;
+    /// a file has to say both itself: the friction from the package of the motor, the limit from the joint.
+    pub fn alone(&self, m: &Machine) -> (Bodies, Diags) {
+        let (mut bodies, mut said) = (self.bodies.clone(), Diags::default());
+        for (j, &link) in m.joints.iter().zip(&self.joints) {
+            let Some(d) = &j.drive else { continue };
+            let Some(motor) = bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) else { continue };
+            let turns = d.ratio.abs();
+            motor.torque = j.max_torque.map(|t| t / turns);
+            let mut warn = |text: String, help: &str| {
+                said.push(Diag::warning("B004", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
+            };
+            let name = m.part_name(d.unit, d.part);
+            let on = on_shaft(m, d);
+            let params = |p: &PinRef| &m.design(d.unit).parts[p.part].params;
+            let value = |p: &PinRef, name: &str| params(p).get(name).map(|q| q.value);
+            // `friction` alone may be anything, as in a gear.
+            let rubs = |p: &PinRef| {
+                let pair = |dry: &str, viscous: &str| Some((value(p, dry)?, value(p, viscous)?));
+                pair("drag", "drag-speed").or_else(|| pair("friction", "viscous"))
+            };
+            let each: Vec<(f64, f64)> = on.iter().filter_map(rubs).collect();
+            if each.is_empty() {
+                let text = format!("no package says what brakes the shaft of {name}: the written file has no friction of it");
+                warn(text, "add it to `friction` and `damping` of the joint in the file, or say `drag` and `drag-speed` in the package");
+            }
+            motor.friction = each.iter().map(|r| r.0).sum::<f64>() * turns;
+            motor.damping = each.iter().map(|r| r.1).sum::<f64>() * turns * turns;
+            if on.iter().any(|p| value(p, "by_load").is_some()) {
+                let text =
+                    format!("what the load adds to the friction of {name} was left out: the format knows none that follows the torque");
+                warn(text, "add it to the dry friction of the joint, at the torque that matters most");
+            }
+        }
+        (bodies, said)
+    }
+}
+
 /// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it, and of a gear
 /// `in-inertia` or `out-inertia`, for the side that is there.
 /// `None` if none has one. What stands for the load on the bench, and is not there in the machine, does not count.
 pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
+    let design = m.design(d.unit);
+    let says = |p: &PinRef| {
+        let params = &design.parts[p.part].params;
+        let side = design.def(p.part).ports.iter().find(|port| port.roles.first().is_some_and(|r| r.1 == p.pin));
+        params.get("inertia").or_else(|| params.get(&format!("{}-inertia", side?.name)))
+    };
+    let each: Vec<f64> = on_shaft(m, d).iter().filter_map(says).map(|q| q.value).collect();
+    (!each.is_empty()).then(|| each.iter().sum())
+}
+
+/// One pin of each part on the shaft of a drive, without what stands for the load on the bench.
+fn on_shaft(m: &Machine, d: &Drive) -> Vec<PinRef> {
     let design = m.design(d.unit);
     let own = PinRef { part: d.part, pin: d.pin };
     let net = design.parts[d.part].pins[d.pin].map(|n| &design.nets[n].pins[..]);
@@ -168,13 +219,7 @@ pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
     pins.sort_unstable_by_key(|p| (p.part, p.pin));
     pins.dedup_by_key(|p| p.part);
     pins.retain(|p| !m.units[d.unit].replaced.contains(&p.part));
-    let says = |p: &PinRef| {
-        let params = &design.parts[p.part].params;
-        let side = design.def(p.part).ports.iter().find(|port| port.roles.first().is_some_and(|r| r.1 == p.pin));
-        params.get("inertia").or_else(|| params.get(&format!("{}-inertia", side?.name)))
-    };
-    let each: Vec<f64> = pins.iter().filter_map(says).map(|q| q.value).collect();
-    (!each.is_empty()).then(|| each.iter().sum())
+    pins
 }
 
 fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Option<f64>, said: &mut Diags) -> Link {

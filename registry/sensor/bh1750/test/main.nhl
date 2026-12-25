@@ -25,10 +25,10 @@ device Test {
     t.VCC -- V3
     t.GND -- GND
     t.ADDR -- GND
-    // Its reset: DVI comes after VCC, as late as with the 1 kilohm and 1 uF of the note.
+    // Its reset, as the note draws it: DVI comes after VCC.
     net DVI 3.3V
-    V3 -- late: Res(100) -- DVI
-    DVI -- hold: Cap(10uF) -- GND
+    V3 -- late: Res(1k) -- DVI
+    DVI -- hold: Cap(1uF) -- GND
     t.DVI -- DVI
     mcu.i2c(bus) -- t.i2c
     // From the supply itself: behind the resistor every edge would move the reset.

@@ -1,0 +1,4 @@
+kind = alarm
+net = plate/HEAT
+limit = 1V
+why = 4.7 nF from CT to ground only slow the switch down (TI SLVSCZ8B, page 3)

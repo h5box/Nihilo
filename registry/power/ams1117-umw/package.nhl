@@ -10,6 +10,8 @@ use passive
 // Page 5 asks for 22 uF of tantalum at the output; a ceramic capacitor has less resistance than that and may let the
 // real part ring, which the simulation does not show.
 // Left out: the output voltage over temperature, 0.3 %, and the shutdown at 150 C.
+// From output to input when the input collapses first: this document says nothing, that of Advanced Monolithic Systems
+// has a diode there for the same chip. An estimate.
 part UmwAms1117_18 {
     class regulator
     brief "UMW AMS1117-1.8, 1.8 V, 1 A, SOT-223"
@@ -18,7 +20,7 @@ part UmwAms1117_18 {
     pin 3 VIN power-in operating 3.1V..12V absolute ..18V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm
-    model { ldo reg VIN VOUT GROUND VIN volts 1.8V dropout_volts 0.97V dropout_ohms 0.21ohm limit 2.1A iq 5mA out_ohms 10mohm line 0.001 }
+    model { ldo reg VIN VOUT GROUND VIN volts 1.8V dropout_volts 0.97V dropout_ohms 0.21ohm limit 2.1A iq 5mA out_ohms 10mohm line 0.001; diode back VOUT VIN is 1e-12A rs 50mohm }
     rating { amps 1A; theta-ja 120C/W; junction ..150C; esd-hbm 2kV }
     source {
         maker "UMW"; mpn "AMS1117-1.8"; lcsc "C347220"

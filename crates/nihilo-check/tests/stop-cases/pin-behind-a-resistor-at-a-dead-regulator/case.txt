@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = 66451c27 looks for a pin right at the output of a regulator that may be off; one resistor in between, and the output counts as standing still again
