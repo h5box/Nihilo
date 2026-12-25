@@ -9,19 +9,19 @@ speaks of that commit; the table says what became of it. The tester's programs a
 |---|---|---|---|
 | H1, K1 | The first screen of the page says that the arm falls when it is stopped, how fast, how far a turning joint runs on, and what not to have below it; `safe coast` instead of `damp`. A brake that needs no current, a relay that shorts the phases of a motor without supply, is a change of the board: on the list of what comes next | page: `dynamics` | page done; the relay is not built, and the page says so |
 | H2 | A joint that is held is waited for; the elbow presses with no more than 3 Nm; no joint of this arm turns faster than 2.2 rad/s, also after it was let go, and that is a promise in the scenario `blocked` | hub: `arm`; scenario: `dynamics` | tenth merge |
-| H3 | After `held`, `silence` and `lost` `clear` lets every joint that answers go on holding; only `off` takes the force away. Until then one bold sentence on both pages | `arm` | tenth, else eleventh |
-| H4 | After each power-up `start` is refused until the line of the stop has been seen open and closed once | `arm` | tenth, else eleventh |
+| H3 | After `held`, `silence` and `lost` `clear` lets every joint that answers go on holding; only `off` takes the force away. Until then one bold sentence on both pages | `arm` | done: `clear` holds, `off` lets fall |
+| H4 | After each power-up `start` is refused until the line of the stop has been seen open and closed once | `arm` | done, and the joints get no 24 V before it either |
 | W1 | A joint that calibrates is not sent `off` | `arm` | done, a35a1861b |
 | W2, W3, W6, W7, F1..F3, F6..F8 | The stand gives way; `do N 4 0` once; the thermistor on both lists; `ratio -15`; the page | `dynamics` | done, ninth merge |
 | W4 | An order that can be followed with one joint on the bench; the hub names the button in every state | `dynamics`, `arm` | done; `examples/arm6/bench` plays it |
 | W5 | Three cables for the servos, with length, wire and plug, on the list of what to buy | `dynamics` | done |
 | W8 | Spacers of 2 mm instead of 3, or a longer holder of the magnet; the grade of the magnet on both lists; the firmware refuses the angle by the magnitude that the encoder reports | `dynamics`, `joint` | magnet: done with a disc of 1.2 mm below it, spacers stay 3 mm; firmware: tenth, else eleventh |
-| W9 | `servo N` numbers the one servo that is plugged in, `middle J` sets its zero, and a step for it in "The first time" | `arm` | tenth, else eleventh |
+| W9 | `servo N` numbers the one servo that is plugged in, `middle J` sets its zero, and a step for it in "The first time" | `arm` | done: steps 7 and 8 of "First switch-on" |
 | W10 | The model of the chip kept its interrupt lines high over a reset (`cortex`, fd6088e0e). Tried again with it on the tester's own copies at 06:31: the hub is back on USB 0.51 s after its reset with 24 V on the joints, and the joint answers again after its own. `where` then says 0.0 six times, which it cannot know (F12). A scenario `hang` for the joint, the hub and the arm is still missing | `joint`, `arm` | model repaired, tenth merge; scenarios tenth, else eleventh |
-| F4, F5, F10..F12, R3, R8 | The hub's page and its lines; `?` for a joint that does not know its place | `arm` | tenth, else eleventh |
+| F4, F5, F10..F12, R3, R8 | The hub's page and its lines; `?` for a joint that does not know its place | `arm` | done |
 | F9 | `permitted` belongs into the list of J021 | `machine` | tenth |
 | F13, K2, K7..K10, R1 | The places of the boards; what the arm hangs by, how the wrist lags; the slot for the wires turned by 45 degrees; threads and the second disc on the page | `dynamics` | done; K10: the motor is turned, not the slot |
-| K3, K11 | `speed 10` after each power-up; `watch` is on after `go`, off only by `watch 0` | `arm` | if there is time, else a sentence |
+| K3, K11 | `speed 10` after each power-up; `watch` is on after `go`, off only by `watch 0` | `arm` | `speed` done; `watch` stays off, and the page says what a program has to do |
 | K5, R7 | `limits { supply-current 2.5A }`; one number for the limit of the bench supply | `joint` | tenth |
 
 ## The report
