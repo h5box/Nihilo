@@ -203,9 +203,10 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
     while i < chars.len() {
         let c = chars[i];
         let (l0, c0) = (line, col);
-        if c == '\n' {
+        if c == '\n' || c == '\r' {
+            let step = if c == '\r' && chars.get(i + 1) == Some(&'\n') { 2 } else { 1 };
             out.push(Lexed { tok: Tok::Newline, span: span(l0, c0, l0, c0 + 1) });
-            i += 1;
+            i += step;
             line += 1;
             col = 1;
             continue;
@@ -216,7 +217,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             continue;
         }
         if c == '/' && chars.get(i + 1) == Some(&'/') {
-            while i < chars.len() && chars[i] != '\n' {
+            while i < chars.len() && chars[i] != '\n' && chars[i] != '\r' {
                 i += 1;
             }
             continue;
@@ -226,7 +227,7 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
             i += 1;
             col += 1;
             let mut closed = false;
-            while i < chars.len() && chars[i] != '\n' {
+            while i < chars.len() && chars[i] != '\n' && chars[i] != '\r' {
                 let c = chars[i];
                 i += 1;
                 col += 1;
@@ -237,6 +238,9 @@ fn lex(file: &str, text: &str, diags: &mut Diags) -> Vec<Lexed> {
                     }
                     '\\' => {
                         let e = chars.get(i).copied();
+                        if matches!(e, None | Some('\n' | '\r')) {
+                            break;
+                        }
                         i += 1;
                         col += 1;
                         match e {
@@ -945,5 +949,17 @@ mod tests {
         let mut d = Diags::default();
         parse("t.nhl", "brief \"温度\" $", &mut d);
         assert_eq!((d.0[0].span.as_ref().unwrap().line, d.0[0].span.as_ref().unwrap().col), (1, 12));
+    }
+
+    #[test]
+    fn cr_and_crlf_end_lines() {
+        let lf = "use passive\n// comment\ndevice D {\n    net GND ground\n    r: Res(1k)\n}\n";
+        let cr = lf.replace('\n', "\r");
+        let crlf = lf.replace('\n', "\r\n");
+        let (a, b, c) = (ok(lf), ok(&cr), ok(&crlf));
+        assert_eq!(a, b, "CR-only source parses identically to LF");
+        assert_eq!(a, c, "CRLF source parses identically to LF");
+        // Unclosed string stops at CR and reports the right line on the next statement.
+        assert_eq!(places("s \"abc\rsize 1mm\r"), vec![("L001".into(), 1)]);
     }
 }
