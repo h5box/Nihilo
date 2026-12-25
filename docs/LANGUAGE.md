@@ -602,7 +602,7 @@ scenario too-hot for 4s {
 | expected | what is measured |
 |---|---|
 | `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window, a supply not for 10 ps: what is shorter there, the tracks would swallow, and they are not in the circuit. A microvolt beside a limit is less than the simulation knows of any net, and still inside; beside one below 1 mV it is a thousandth of the limit |
-| `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
+| `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is all that flows through it, whichever of its elements it takes, both ways counted as positive; of one with more ends and no supply pin, what flows through the first element of its model: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |

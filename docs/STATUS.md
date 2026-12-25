@@ -776,6 +776,8 @@ it and whether anybody was told. What it does not do:
 - A clock of a controller that runs too slow or too fast is in the list, but not played (H010); neither are scenarios with several devices.
 - What a broken part overloads breaks next, three parts in a row and 16 runs at most, each beginning at the moment at which the
   first was put in. An overloaded pin breaks alone and not the rest of its chip.
+- What is overloaded only on the average of a longer time than the fault is played, but bears it for the moment, is
+  neither broken nor named: a resistor at three times its watts behind a shorted capacitor, for instance.
 - Of the wires to something outside, such as a button, two that touch or one that breaks are played. Wires of different things in one cable are not, nor a
   wire that touches metal that is not ground, and of more than four wires to one thing only neighbours touch.
 - Second faults are looked for only in parts one or two signals away, 16 for each fault of which nobody is told,

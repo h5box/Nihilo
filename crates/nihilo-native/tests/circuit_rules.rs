@@ -714,6 +714,67 @@ fn peaks_go_on_when_steps_begin() {
     }
 }
 
+/// What flows through a part with two ends is all that enters at one of them, however many elements hang there and
+/// whichever way each of them lies.
+#[test]
+fn all_that_flows_through_two_ends() {
+    let text = format!("{0} reset\n{1} stats\n{1} end\n", ps(10e-6), ps(110e-6));
+    let ohms = |a, b, ohms| (Resistor, vec![a, b], vec![("ohms", ohms)]);
+    let closed = |a, b, ron| (Switch, vec![a, b], vec![("ron", ron), ("roff", 1e9), ("closed", 1.0)]);
+    let diode = |a, b| (Diode, vec![a, b], vec![("is", 1e-14), ("n", 1.0), ("rs", 1.0)]);
+    let inside = [
+        // As a load on the bench that a contact shorts.
+        ("shorted", vec![ohms("P", "N", 1e9), closed("P", "N", 100.0)], 100.0),
+        ("turned", vec![ohms("P", "N", 300.0), closed("N", "P", 150.0)], 100.0),
+        ("behind", vec![ohms("m", "N", 50.0), ohms("P", "m", 150.0), closed("N", "P", 200.0)], 100.0),
+    ];
+    for (what, elements, inner) in &inside {
+        let elements: Vec<Inside> = elements.iter().map(|(k, n, p)| (*k, &n[..], &p[..])).collect();
+        for nets in [&["IN"][..], &["IN", "A"], &["IN", "A", "B"]] {
+            for ends in [["P", "N"], ["N", "P"]] {
+                let mut b = Bench::new();
+                b.supply("IN", 5.0).source("host", "IN", 5.0, 0.001);
+                for (i, n) in nets.iter().enumerate().skip(1) {
+                    b.resistor(&format!("r{i}"), nets[i - 1], n, 50.0);
+                    b.capacitor(&format!("c{i}"), n, "GND", 1e-9);
+                }
+                let pins = [ends[0], ends[1]].map(|n| pin(n, PinKind::Passive));
+                let part = b.assembly(
+                    "part",
+                    PartClass::Harness,
+                    &[(pins[0].clone(), nets.last().copied()), (pins[1].clone(), Some("GND"))],
+                    &elements,
+                );
+                let d = Device::of(&b);
+                let amps = 5.0 / (inner + 50.0 * (nets.len() - 1) as f64);
+                for fidelity in BOTH {
+                    let r = d.run(&text, &[fidelity]).part(part);
+                    let what = format!("{what}, {} nets, {} first, {fidelity}", nets.len(), ends[0]);
+                    close(&format!("{what}: charge"), r.coulombs, amps * 100e-6, 5e-3);
+                    close(&format!("{what}: peak"), r.peak_amps, amps, 5e-3);
+                }
+            }
+        }
+    }
+    // A diode is measured by itself: 4.2 V at 1001 ohm beside 5 V at 1 kohm.
+    let mut b = Bench::new();
+    b.supply("IN", 5.0).source("host", "IN", 5.0, 0.001);
+    let elements = [ohms("N", "P", 1e3), ohms("P", "m", 1e3), diode("m", "N")];
+    let elements: Vec<Inside> = elements.iter().map(|(k, n, p)| (*k, &n[..], &p[..])).collect();
+    let part = b.assembly(
+        "part",
+        PartClass::Harness,
+        &[(pin("P", PinKind::Passive), Some("IN")), (pin("N", PinKind::Passive), Some("GND"))],
+        &elements,
+    );
+    let d = Device::of(&b);
+    let forward = 25.69e-3 * (4.3e-3f64 / 1e-14).ln();
+    let amps = 5e-3 + (5.0 - forward) / 1001.0;
+    for fidelity in BOTH {
+        close(fidelity, d.run(&text, &[fidelity]).part(part).coulombs, amps * 100e-6, 5e-3);
+    }
+}
+
 /// Voltages rise and fall in straight lines, whatever flows. The currents that run away
 /// with them are added up here in small pieces.
 #[test]

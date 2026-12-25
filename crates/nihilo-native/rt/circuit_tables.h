@@ -823,7 +823,8 @@ typedef struct nh_element_def {
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
-    bool limited; /* a switch that lets no more than some current through */
+    bool backwards; /* NH_THROUGH counts what flows from its second node to its first */
+    bool limited;   /* a switch that lets no more than some current through */
 } nh_element_def;
 
 /* Two transistors between a supply and something with a coil or a motor at their middle. First the
@@ -851,7 +852,8 @@ typedef struct nh_stack_def {
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
  * first eight kinds are added up over time. */
 typedef enum {
-    NH_THROUGH, /* A, magnitude of the current through the first element of the part */
+    NH_THROUGH, /* A, magnitude of the current through the first element of the part, or all that enters one with two
+                   ends */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
     NH_STAGE,   /* A, through the output stage of a pin into its net */
     NH_SOURCE,  /* A, delivered by supplies */
