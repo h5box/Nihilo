@@ -29,15 +29,15 @@ part Tps55288 {
     pin 8 FSW analog absolute -0.3V..6V required
     pin 9 24 PGND ground
     pin 10 AGND ground
-    pin 11 26 VOUT power-out absolute -0.3V..25V
+    pin 11 26 VOUT power-out absolute -0.3V..25V required
     pin 12 ISP analog absolute -0.3V..25V required
     // 10 mohm between the two and register 2 limit the current. Both to VOUT: no limit.
     pin 13 ISN analog absolute -0.3V..25V required
     // Low after a fault, until firmware has read what it was. With an outer divider it is FB.
     pin 14 FB_INT analog absolute -0.3V..6V required
     // To ground: address 0x74, and pulses however small the load. 6.19 kohm: bursts then.
-    pin 15 MODE analog absolute -0.3V..6V
-    pin 16 CDC analog absolute -0.3V..6V
+    pin 15 MODE analog absolute -0.3V..6V required
+    pin 16 CDC analog absolute -0.3V..6V optional
     // 330 kA ohm over this is the most that the coil gets.
     pin 17 ILIM analog absolute -0.3V..6V required
     pin 18 COMP analog absolute -0.3V..6V required

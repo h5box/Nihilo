@@ -80,7 +80,7 @@ impl<'d> Society<'d> {
     }
 }
 
-fn is_dense(f: &Footprint) -> bool {
+pub fn is_dense(f: &Footprint) -> bool {
     /// Between the middles of neighbours. Two tracks leave room for a via between them from
     /// here on.
     const PITCH_MM: f64 = 0.5;

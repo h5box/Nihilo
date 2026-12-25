@@ -306,6 +306,8 @@ static void rcc_reset(nh_part *p, chip *c, int n) {
     c->rcc.pllcfgr = 0x24003010;
     c->rcc.on[AHB1] = CCMDATARAMEN;
     c->rcc.bdcr = bdcr;
+    for (int bus = 0; bus < BUSES; bus++)
+        c->rcc.in_sleep[bus] = ~0u;
 }
 
 /* RM 7.3.9: ADCRST resets all converters, the bits after it, where the enables of two of them are, do
@@ -353,7 +355,7 @@ static uint32_t rcc_word(nh_part *p, chip *c, uint32_t reg) {
         return c->rcc.on[bus];
     bus = bus_register(reg, RCC_AHB1LPENR);
     if (bus >= 0)
-        return bus_bits(bus);
+        return c->rcc.in_sleep[bus] & bus_bits(bus);
     no_register(p, "RCC", reg);
     return 0;
 }
@@ -439,8 +441,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     if (asleep >= 0) {
-        if (~value & bus_bits(asleep))
-            refuse(p, "a block whose clock stops while the core sleeps (RCC_xLPENR)");
+        c->rcc.in_sleep[asleep] = value | ~bus_bits(asleep);
         return;
     }
     switch (word) {
@@ -469,7 +470,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR protects it (RM 7.3.20)");
             break;
         }
-        if ((value & 0x300) == 0x300)
+        if ((value & 0x300) == 0x300 && value & BIT(15))
             refuse(p, "RTC with the clock of HSE");
         if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
             nh_fault(p, "RTC gets another clock only after a reset of its domain, BDRST in RCC_BDCR (RM 7.3.20)");

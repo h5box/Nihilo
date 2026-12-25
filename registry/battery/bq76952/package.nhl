@@ -21,18 +21,18 @@ part Bq76952 {
     class other
     brief "BQ76952PFBR, TQFP-48"
     pin 1 VC15 analog absolute -0.3V..85V required
-    pin 2 VC14 analog absolute -0.3V..85V
-    pin 3 VC13 analog absolute -0.3V..85V
-    pin 4 VC12 analog absolute -0.3V..85V
-    pin 5 VC11 analog absolute -0.3V..85V
-    pin 6 VC10 analog absolute -0.3V..85V
-    pin 7 VC9 analog absolute -0.3V..85V
-    pin 8 VC8 analog absolute -0.3V..85V
-    pin 9 VC7 analog absolute -0.3V..85V
-    pin 10 VC6 analog absolute -0.3V..85V
-    pin 11 VC5 analog absolute -0.3V..85V
-    pin 12 VC4 analog absolute -0.3V..85V
-    pin 13 VC3 analog absolute -0.3V..85V
+    pin 2 VC14 analog absolute -0.3V..85V required
+    pin 3 VC13 analog absolute -0.3V..85V required
+    pin 4 VC12 analog absolute -0.3V..85V required
+    pin 5 VC11 analog absolute -0.3V..85V required
+    pin 6 VC10 analog absolute -0.3V..85V required
+    pin 7 VC9 analog absolute -0.3V..85V required
+    pin 8 VC8 analog absolute -0.3V..85V required
+    pin 9 VC7 analog absolute -0.3V..85V required
+    pin 10 VC6 analog absolute -0.3V..85V required
+    pin 11 VC5 analog absolute -0.3V..85V required
+    pin 12 VC4 analog absolute -0.3V..85V required
+    pin 13 VC3 analog absolute -0.3V..85V required
     pin 14 VC2 analog absolute -0.3V..85V required
     pin 15 VC1 analog absolute -0.3V..85V required
     pin 16 VC0 analog absolute -0.3V..6V required
@@ -40,9 +40,9 @@ part Bq76952 {
     pin 18 SRP analog supply REG18 absolute -0.3V..2.1V over-supply 0.3V required
     pin 19 NC1 no-connect
     pin 20 SRN analog supply REG18 absolute -0.3V..2.1V over-supply 0.3V required
-    pin 21 TS1 analog supply REG18 absolute -0.3V..2.1V over-supply 0.3V
-    pin 22 TS2 analog absolute -0.3V..6V
-    pin 23 TS3 analog supply REG18 absolute -0.3V..2.1V over-supply 0.3V
+    pin 21 TS1 analog supply REG18 absolute -0.3V..2.1V over-supply 0.3V optional
+    pin 22 TS2 analog absolute -0.3V..6V optional
+    pin 23 TS3 analog supply REG18 absolute -0.3V..2.1V over-supply 0.3V optional
     pin 24 REG18 power-out operating 1.6V..2V absolute -0.3V..2V
     pin 25 ALERT bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V
     pin 26 SCL bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V
@@ -53,15 +53,15 @@ part Bq76952 {
     pin 31 DCHG bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V
     pin 32 DDSG bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V
     pin 33 RST_SHUT input vih 1.19V vil 0.59V absolute -0.3V..6V
-    pin 34 REG2 power-out absolute -0.3V..6V
-    pin 35 REG1 power-out absolute -0.3V..6V
+    pin 34 REG2 power-out absolute -0.3V..6V optional
+    pin 35 REG1 power-out absolute -0.3V..6V optional
     pin 36 REGIN power-in operating 3V..5.5V absolute -0.3V..6V
-    pin 37 BREG analog absolute -0.3V..11V
+    pin 37 BREG analog absolute -0.3V..11V required
     pin 38 FUSE bidir vih 2V vil 0.7V absolute -0.3V..20V
     pin 39 PDSG output supply BAT absolute -0.3V..85V
     pin 40 PCHG output supply PACK absolute -0.3V..85V
-    pin 41 LD analog absolute -0.3V..85V
-    pin 42 PACK analog absolute -0.3V..85V
+    pin 41 LD analog absolute -0.3V..85V required
+    pin 42 PACK analog absolute -0.3V..85V required
     pin 43 DSG output supply BAT absolute -0.3V..85V
     pin 44 NC2 no-connect
     pin 45 CHG output supply BAT absolute -0.3V..85V

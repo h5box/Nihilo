@@ -16,7 +16,7 @@ part Dw01a {
     pin 1 OD output supply VCC absolute -0.3V.. over-supply 0.3V
     pin 2 VM analog supply VCC over-supply 0.3V required
     pin 3 OC output supply VCC over-supply 0.3V
-    pin 4 TD analog
+    pin 4 TD analog optional
     pin 5 VCC power-in draws 6uA operating 1.8V..4.35V absolute -0.3V..10V  // draws: p4, VCC 3.6V, 25C only
     pin 6 GND ground
     need decoupling VCC 100nF within 5mm

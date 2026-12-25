@@ -128,3 +128,40 @@ fn too_large_for_the_machine() {
     assert_eq!(said(&long("ABS", Made::Printed)), []);
     assert_eq!(said(&long("6061", Made::Milled)), []);
 }
+
+/// `through` goes through the form it begins in, and not through the post that stands behind that.
+#[test]
+fn a_hole_that_ends_before_a_post() {
+    let down = Pose { at_mm: [0.0; 3], quat: [0.0, 1.0, 0.0, 0.0] };
+    let tray = |post: f64, through: bool| {
+        let mut s = from("PETG", Made::Printed)
+            .add("disc", round(100.0, 4.0), &[ORIGIN])
+            .add("post", cuboid(20.0, 12.0, post), &[Pose::at(-10.0, -6.0, 3.0)])
+            // From below, two of them, 10 mm apart.
+            .cut("screws", round(4.4, 4.0), &[Pose::at(-5.0, 0.0, 0.0), Pose::at(5.0, 0.0, 0.0)]);
+        if through {
+            s.through.push("screws".into());
+        }
+        s
+    };
+    let found = |s: &SolidSpec| -> Vec<(Severity, String, String)> {
+        let found = judge(s, &build(s).unwrap()).unwrap();
+        found.0.into_iter().filter(|d| d.code == "M014").map(|d| (d.severity, d.message, d.help.unwrap())).collect()
+    };
+    let all = found(&tray(12.3, true));
+    let [(Severity::Warning, what, help)] = &all[..] else { panic!("{all:#?}") };
+    assert!(what.contains("Part/screws") && what.contains("ends 4.0 mm deep") && what.contains("11.3 mm more, as far as post"), "{what}");
+    assert!(help.contains("`depth 15.3mm`"), "{help}");
+    // Meant to end there.
+    assert_eq!(found(&tray(12.3, false)), []);
+    // A later cut opens the hole.
+    let opened = tray(12.3, true).cut("more", round(5.0, 20.0), &[Pose::at(-5.0, 0.0, 0.0), Pose::at(5.0, 0.0, 0.0)]);
+    assert_eq!(found(&opened), []);
+    // From the top of the disc it begins below the post.
+    let mut under = tray(12.3, false);
+    under.features.pop();
+    let mut under = under.cut("screws", round(4.4, 4.0), &[down.then(&Pose::at(5.0, 0.0, 4.0))]);
+    under.through.push("screws".into());
+    let all = found(&under);
+    assert!(all.len() == 1 && all[0].1.contains("begins below 11.3 mm") && all[0].1.contains("post"), "{all:#?}");
+}

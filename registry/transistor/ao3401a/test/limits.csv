@@ -1,6 +1,7 @@
 # Alpha & Omega Semiconductor, AO3401A, rev 3.1, December 2023 (P-channel; the document writes VDS and ID negative)
 part,what,pin,low,high,page
-# -12 to 12 V at G and -30 V at D hold against the source, which is no ground here: the package has no word for it.
+# -12 to 12 V at G and -30 V at D hold against the source.
+Ao3401a,gate,,,12V,1
 # Printed -4 A, TA=25C; -3.2 A at 70C.
 Ao3401a,amps,,,4A,1
 # Printed -27 A; note C.

@@ -9,10 +9,10 @@ part Hybrid100u50 {
     pin 1 PLUS passive
     pin 2 MINUS passive
     through PLUS MINUS
+    need polarity PLUS MINUS
     // The most at 20 C and 100 kHz. The ripple is 1.6 A at 100 kHz, 0.7 of it at 10 kHz.
     model { capacitor c PLUS MINUS farads 100uF esr 28mohm }
     rating { volts 50V; amps 1.6A; ambient -55C..125C }
-    need polarity PLUS MINUS
     source {
         maker "Rubycon"; mpn "50PFV100M10X10.5"; lcsc "C2162061"
         cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"

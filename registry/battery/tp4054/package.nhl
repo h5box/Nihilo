@@ -16,7 +16,7 @@ part Tp4054 {
     brief "TP4054-42-SOT25R, 4.2 V, 0.5 A, SOT-23-5"
     pin 1 CHRG open-drain supply VCC drive 60ohm absolute -0.3V..10V
     pin 2 GND ground
-    pin 3 BAT power-out operating 0V..4.242V absolute -0.3V..7V
+    pin 3 BAT power-out operating 0V..4.242V absolute -0.3V..7V required
     pin 4 VCC power-in operating 4V..9V absolute -0.3V..10V
     pin 5 PROG analog supply VCC absolute -0.3V.. over-supply 0.3V required
     need decoupling VCC 1uF within 10mm

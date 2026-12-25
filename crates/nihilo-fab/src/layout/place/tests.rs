@@ -2,7 +2,7 @@
 
 use super::alike::Order;
 use super::cost::Arrangement;
-use super::model::{Freedom, Model, Pose};
+use super::model::{Freedom, Manner, Model, Pose};
 use super::random::Random;
 use super::search::{Plan, Search};
 use super::{PLAN, Placer, placements};
@@ -44,12 +44,15 @@ fn steps_agree_with_a_fresh_calculation() {
     ));
     assert_eq!(Model::new(&stage).lanes.len(), 3);
     for d in some().into_iter().chain([stage]) {
-        let m = Model::new(&d);
-        let mut s = Search::new(&m, Random::new(3));
-        for _ in 0..5 {
-            s.anneal(&Plan { stages: 3, steps: 20, hot: 30.0, cold: 5.0, strict: (1.0, 5.0), raster: 4.0 });
-            let (quick, slow) = (s.now.total(), Arrangement::new(&m, s.now.poses.clone()).total());
-            assert!((quick.hard - slow.hard).abs() < 1e-9 && (quick.soft - slow.soft).abs() < 1e-6, "{quick:?} {slow:?}");
+        let usual = Model::new(&d);
+        for manner in [Manner::Usual, Manner::Spread, Manner::Askew] {
+            let m = usual.in_manner(manner);
+            let mut s = Search::new(&m, Random::new(3));
+            for _ in 0..5 {
+                s.anneal(&Plan { stages: 3, steps: 20, hot: 30.0, cold: 5.0, strict: (1.0, 5.0), raster: 4.0 });
+                let (quick, slow) = (s.now.total(), Arrangement::new(&m, s.now.poses.clone()).total());
+                assert!((quick.hard - slow.hard).abs() < 1e-9 && (quick.soft - slow.soft).abs() < 1e-6, "{quick:?} {slow:?}");
+            }
         }
     }
 }

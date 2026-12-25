@@ -60,10 +60,12 @@ part Drv8837 {
     body 2mm x 2mm x 0.75mm color "#202020"
 }
 
-// After TI's datasheet SLVSCY8 of August 2015.
+// After TI's datasheet SLVSCY8 of August 2015. Its limit, VREF / (10 * the resistor at ISEN), is that of the peak: there the
+// outputs brake for 25 us, and then it drives again. What flows on average, and what a meter shows, is less by half of what
+// the current falls meanwhile: 25 us times voltage of the motor and its resistance over its inductance.
 part Drv8870 {
     class other
-    brief "TI DRV8870, full bridge for peaks of 3.6 A and 0.8 A for good at 45 V, with a current limit, HSOP-8"
+    brief "TI DRV8870, full bridge for peaks of 3.6 A and 0.8 A for good at 45 V, with a limit for the peak of the current, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 100k operating 0V..5.5V

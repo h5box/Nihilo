@@ -235,7 +235,7 @@ pub(crate) fn judge(spec: &SolidSpec) -> Diags {
         return diags;
     };
     let t = sheet.thick;
-    if t < THICK_MM[0] || t > THICK_MM[1] {
+    if !(THICK_MM[0]..=THICK_MM[1]).contains(&t) {
         let help = format!("sheets of {} to {} mm are usual", THICK_MM[0], THICK_MM[1]);
         tell(warning, Some(sheet.leaves[0].name), format!("is {t} mm thick"), help);
     }

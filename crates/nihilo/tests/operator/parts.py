@@ -174,6 +174,24 @@ class Parts(unittest.TestCase):
             self.assertEqual((line.heard(), len(opened)), ("one\r\ntwo\r\n", 2))
             line.close()
 
+    def test_a_mistake_of_the_program_is_no_missing_cable(self):
+        wrong = mock.Mock(side_effect=TypeError("a mistake"))
+        with mock.patch.object(script, "list_ports", lambda: ["new"]), mock.patch.object(script, "open_port", wrong):
+            self.assertRaises(TypeError, script.OwnPort("new").appears)
+        port = mock.Mock(read=mock.Mock(side_effect=TypeError("a mistake")))
+        line = script.Listener(port, {"baud": 9600})
+        line.thread.join()
+        self.assertRaises(TypeError, line.heard)
+        with mock.patch.object(script, "open_port", lambda *_: port):
+            own = script.OwnPort("new")
+            own.look()
+            own.line.thread.join()
+            self.assertRaises(TypeError, own.heard)
+        port.write.side_effect = TypeError("a mistake")
+        self.assertRaises(TypeError, line.write, "x")
+        port.write.side_effect = OSError("gone")
+        self.assertRaises(script.CableGone, line.write, "x")
+
     def through_usb(self, *visits):
         self.plan.data.update(serial=None, usb={"computer": 0, "plug": "J7"})
         with self.usb(*visits), self.typing(), mock.patch.object(script, "PORT_SECONDS", 0.6):

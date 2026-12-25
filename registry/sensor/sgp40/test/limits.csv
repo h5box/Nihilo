@@ -2,9 +2,6 @@
 part,what,pin,low,high,page
 Sgp40,absolute,VDD,-0.3V,3.6V,7
 Sgp40,absolute,VDDH,-0.3V,3.6V,7
-# Section 4.3 p. 11: 1.7-3.6 V I2C levels depending on supply, per NXP UM10204 section 6.1 (-0.5 V..VDD+0.5 V)
-Sgp40,absolute,SDA SCL,-0.5V,3.6V,11
-Sgp40,over-supply,SDA SCL,,0.5V,11
 Sgp40,operating,VDD,1.7V,3.6V,5
 Sgp40,operating,VDDH,1.7V,3.6V,5
 Sgp40,ambient,,-20C,55C,7

@@ -89,5 +89,6 @@ part Mpu6050 {
         pin1 -2.75mm 1.25mm
         keepout 2.7mm x 2.6mm
     }
+    // No opening: it feels how the case moves.
     body 4mm x 4mm x 0.9mm color "#202020"
 }

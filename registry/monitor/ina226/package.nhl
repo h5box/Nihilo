@@ -20,7 +20,7 @@ part Ina226 {
     pin 5 SCL input supply VS vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V
     pin 6 VS power-in draws 420uA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, 3.3V, 25C
     pin 7 GND ground
-    pin 8 VBUS analog absolute -0.3V..40V
+    pin 8 VBUS analog absolute -0.3V..40V optional
     // One count of the shunt voltage.
     pin 9 IN_N analog absolute -0.3V..40V required resolution 2.5uV
     pin 10 IN_P analog absolute -0.3V..40V required resolution 2.5uV
@@ -49,5 +49,6 @@ part Ina226 {
         dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
         pin1 -2.5mm 1.7mm
     }
+    // No opening: it measures voltages at its pins.
     body 3mm x 3mm x 1.1mm color "#202020"
 }

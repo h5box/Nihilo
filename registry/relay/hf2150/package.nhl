@@ -42,6 +42,7 @@ part Hf2150 {
         pad 3 tht circle 4.5mm x 4.5mm at -9.6mm 3.26mm drill 2.1mm
         pad 4 tht circle 4.5mm x 4.5mm at 8.2mm 5.8mm drill 2.1mm
     }
+    // No opening: its contacts are in a case of their own.
     body 27mm x 31.8mm x 19.1mm leads 3.6mm color "#101010"
 }
 

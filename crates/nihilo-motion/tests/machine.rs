@@ -181,12 +181,18 @@ fn a_drive_turns_its_joint() {
         seen[0][2] - seen[0][0]
     };
 
-    // Nobody knows the rotor: a stiff gear, and a word about it.
-    let (stiff, said) = moving(&m);
-    assert!(said.0.len() == 1 && said.0[0].code == "B009" && said.0[0].message.contains("neither gives way nor has play"), "{said:?}");
+    // Nobody knows the rotor: a small one stands in for it until the model of the motor speaks, and a word about it.
+    let (unknown, said) = moving(&m);
+    assert!(
+        said.0.len() == 1 && said.0[0].code == "B009" && said.0[0].message.contains("a hundredth of what hangs on the joint"),
+        "{said:?}"
+    );
     let joint = |moving: &Moving| moving.bodies.links[moving.joints[0]].joint.axis().unwrap().clone();
-    assert!(joint(&stiff).range.is_none() && joint(&stiff).motor.as_ref().unwrap().gear.is_none());
-    assert_eq!(slow(&stiff), 0.0);
+    assert!(joint(&unknown).range.is_none() && unknown.bodies.check().0.is_empty());
+    assert!((slow(&unknown) - backlash / 2.0 - 1.275 / 500.0).abs() < 1e-5);
+    let light = joint(&unknown).motor.unwrap().rotor * 225.0;
+    let felt = unknown.bodies.felt(&unknown.bodies.at_start())[unknown.joints[0]];
+    assert!((light / (felt - light) - 0.01).abs() < 1e-9, "{light} of {felt}");
 
     // The part says it.
     assert_eq!(rotor(&m, m.joints[0].drive.as_ref().unwrap()), None);

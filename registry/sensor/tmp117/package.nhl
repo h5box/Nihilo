@@ -44,5 +44,6 @@ part Tmp117 {
         pin1 -1.45mm 1.15mm
         keepout 1mm x 1.8mm
     }
+    // No opening: it has the temperature of the board, or of what its case or its leads touch; for the air of the room, take a part that has a `vent`.
     body 2mm x 2mm x 0.8mm color "#202020"
 }

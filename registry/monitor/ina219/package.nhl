@@ -46,5 +46,6 @@ part Ina219 {
         dual 8 pitch 0.65mm span 2.6mm pad 1.1mm x 0.45mm rect
         pin1 -1.6mm 1.6mm
     }
+    // No opening: it measures voltages at its pins.
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }
