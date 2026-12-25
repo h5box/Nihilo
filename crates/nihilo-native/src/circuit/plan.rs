@@ -97,6 +97,8 @@ pub struct PlacedElement {
     pub index: usize,
     pub kind: ElementKind,
     pub harness: bool,
+    /// A source of the harness that feeds the device: what it gives is what the device draws.
+    pub feeds: bool,
     pub nodes: Vec<NodeId>,
     /// `None` for one between grounded nodes, which carries no current.
     pub cluster: Option<usize>,
@@ -368,6 +370,7 @@ impl<'d> Plan<'d> {
     }
 
     fn place_elements(&mut self) {
+        let feeders = super::feeders(self.design);
         for (part, p) in self.design.parts.iter().enumerate() {
             let mut inner: BTreeMap<&str, NodeId> = BTreeMap::new();
             for (index, e) in p.elements.iter().enumerate() {
@@ -384,11 +387,13 @@ impl<'d> Plan<'d> {
                     .collect();
                 let measured = index == 0 && self.fed_at(part).is_none();
                 let harness = !self.design.def(part).on_board();
+                let feeds = e.kind == ElementKind::Supply && feeders.contains(&part);
                 self.elements.push(PlacedElement {
                     part,
                     index,
                     kind: e.kind,
                     harness,
+                    feeds,
                     nodes,
                     cluster: None,
                     measured,
@@ -438,6 +443,7 @@ impl<'d> Plan<'d> {
                 index: usize::MAX,
                 kind: Bridge,
                 harness: false,
+                feeds: false,
                 nodes,
                 cluster: None,
                 measured: false,
@@ -1293,7 +1299,7 @@ impl<'d> Plan<'d> {
                 if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
                     kinds.insert(MeterKind::Amps(e.part));
                 }
-                if e.kind == ElementKind::Supply && e.harness {
+                if e.feeds {
                     kinds.extend([MeterKind::Source, MeterKind::Power]);
                 }
             }

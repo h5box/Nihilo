@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 9
+#define PROTOCOL 11
 
 enum {
     START,
@@ -38,8 +38,9 @@ enum {
     HEAR,
     MOTION,
     MOVE,
-    MEMORY,
     KNOBS,
+    PARAMS,
+    MEMORY,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -860,6 +861,25 @@ static bool knobs(reader *r) {
     return true;
 }
 
+/* What parameters of elements are at this moment, and with -1 - i in place of i how full the battery is that i belongs
+ * to. */
+static bool params(reader *r) {
+    int node = get_i32(r), count = get_i32(r);
+    if (r->bad || !in_range("node", node, nh_nodes)) {
+        return false;
+    }
+    nh_device *d = nh_device_at(node);
+    for (int k = 0; k < count; k++) {
+        int i = get_i32(r), param = i < 0 ? -1 - i : i;
+        if (r->bad || !in_range("parameter", param, nh_board.params)) {
+            return false;
+        }
+        const nh_circuit *c = nh_circuit_at(d);
+        put_f64(i < 0 ? nh_circuit_charge(c, d->now, param) : nh_circuit_param_now(c, d->now, param));
+    }
+    return complete(r);
+}
+
 static bool forget(reader *r) {
     if (!complete(r)) {
         return false;
@@ -1027,8 +1047,8 @@ static void serve(void) {
         [START] = start,     [RUN] = run,       [BEGIN] = begin,   [FINISH] = finish, [ACT] = act,
         [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
         [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
-        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,     [MEMORY] = memory,
-        [KNOBS] = knobs,
+        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,     [KNOBS] = knobs,
+        [PARAMS] = params,   [MEMORY] = memory,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

@@ -130,6 +130,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }))
     }));
     budget(d, runs, &mut out);
+    empties(d, runs, &mut out);
     memory(runs, &mut out);
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
@@ -368,6 +369,52 @@ fn budget(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let net = d.nets.iter().find(fed).map_or("NET", |x| x.name.as_str());
     let diag = Diag::error("S004", text).help(format!("`nihilo sim {} --who {net}` tells which part takes how much of it", r.scenario));
     out.push(diag.data(serde_json::json!({ "amps": amps, "limit": limit, "scenario": r.scenario })));
+}
+
+/// How long a battery lasts, for people: `48 min`, `3.2 h`, `12 days`.
+pub fn lasting(seconds: f64) -> String {
+    let (value, unit) = match seconds {
+        s if s < 120.0 => (s, "s"),
+        s if s < 120.0 * 60.0 => (s / 60.0, "min"),
+        s if s < 72.0 * 3600.0 => (s / 3600.0, "h"),
+        s => (s / 86400.0, "days"),
+    };
+    if value < 10.0 { format!("{value:.1} {unit}") } else { format!("{value:.0} {unit}") }
+}
+
+/// Batteries that are empty before `limits { lasts .. }` allows it.
+fn empties(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    for (wanted, name) in &d.limits.lasts {
+        let Some(r) = runs.iter().find(|r| r.scenario == *name) else { continue };
+        let all = || r.nodes.iter().flat_map(|n| &n.batteries);
+        let at = d.stated.get("lasts");
+        let worst = all().filter_map(|b| Some((b.lasts()?, b))).min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((lasts, b)) = worst else {
+            let why = if all().next().is_some() { "none gives a current at its end" } else { "there is none whose capacity is known" };
+            out.push(Diag::error("S029", format!("nobody can tell how long a battery lasts in `{name}`: {why}")).at_opt(at).help(
+                "feed the device in the harness by a battery, such as `world/battery-pack` or `world/aaa-cells`, that is not being charged",
+            ));
+            continue;
+        };
+        if lasts >= *wanted {
+            continue;
+        }
+        let part = &d.parts[b.part].path;
+        let text = format!(
+            "`{part}` lasts {} at what `{name}` draws, {} on average; `limits` asks for {}",
+            lasting(lasts),
+            format_si(b.amps, Unit::Ampere),
+            lasting(*wanted)
+        );
+        let net = d.parts[b.part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+        out.push(
+            Diag::error("S029", text)
+                .at_opt(at)
+                .about(part.clone())
+                .help(format!("a larger battery, or less current: `nihilo sim {name} --who {net}` tells who takes it"))
+                .data(serde_json::json!({ "scenario": name, "seconds": lasts, "wanted": wanted, "amps": b.amps, "coulombs": b.coulombs })),
+        );
+    }
 }
 
 /// Stack and data in the same bytes.
