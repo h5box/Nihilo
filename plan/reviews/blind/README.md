@@ -3,7 +3,7 @@
 A calling freezer door on three AAA cells and a kitchen scale for jars of honey (both with the third train), and a bar of twelve lamps
 for the top of a monitor with an ESP32-C3-MINI-1 (rows 40 to 66, fourth train), and a board for a gripper of two bus servos with an
 emergency stop (rows 67 to 86, fourth train, source in `gripper/`), a hand warmer and a toy car (rows 94 to 120, fourth and fifth train), a thermometer for busbars and the gripper's second evening
-(rows 122 to 143), what the judge of the hand warmer found (144 to 146) and what the judges of the busbar thermometer and the gripper found (148 to 153), each made by somebody who had one wish of a few sentences and the
+(rows 122 to 143), what the judge of the hand warmer found (144 to 146) what the judges of the busbar thermometer and the gripper found (148 to 153), and what the judge of the toy car found (154 to 160), each made by somebody who had one wish of a few sentences and the
 program, and nothing else. The gripper is finished in three hours but for its package: row 67. Below is what got in their way, sorted by whose it is.
 
 - **A**: the program says something that is not so, or is content with something wrong. By the sixth train.
@@ -171,6 +171,13 @@ The letters that the eye in `world/honey-bench` reads by, `face.h`, are drawn fr
 | 151 | **B** | R010 "the clock of USB is off" recommends the CRS, which the program's own USB library switches on already: nobody can follow that advice. | With the CRS on, the frames of the computer hold the clock: no finding while they come, one for the time before the first. | `power-physics`, `stm32-comms` |
 | 152 | **C** | P007 "reads much too high" about an infrared sensor that allows for its own temperature. | A part may say that it corrects itself. | later |
 | 153 | **B** | The plug that hangs in the socket and stands on the shopping list is not counted in the size: a module of 53 mm is 61.5 mm long with it. | With the plugs of the list, or a word that they are left out. | `solids` |
+| 154 | **A** | **"unharmed" about an attack that could change nothing.** The attacks on a toy car are judged by `charging`, 1.6 s in which it stands at the charger with its motors locked and the light of its forks off: 118 of 136 attacks on what its sensors see can do nothing there, and each is called unharmed. A disc whose slots are 0.6 of the pitch instead of 0.5, inside the range that its package declares, makes a step of 10 cm 15 to 18 cm long, and the car says "done". The first false green of all trials. | Two causes. An attack whose run is like the undisturbed one judges nothing: the next scenario in which it makes a difference, or "not judged". And `Proof::new` drops each step that touches a supply: a device with a cell and a charger then stands at the charger in every scenario. What the attack itself does not touch stays as the scenario has it. | `power-physics`, before everything else |
+| 155 | **A** | **P004 takes a value on its way for a level.** While the rim of a slot passes a fork the voltage goes slowly through what a pin cannot tell apart; four errors, `fab` gives no package, and the advice (a weaker pull-up) would make it worse. At rest the net has 3.29 and 0.19 V. | Levels are where a net stays. A slow pass matters at a pin without hysteresis, or to a program that counts edges, and says that then. | `power-physics` |
+| 156 | **B** | No word says that pieces differ from each other: a designer declares `stimulus slot 0.5 0.4..0.6`, writes his scenarios for 0.5 and is asked nothing more. | A word at the stimulus for "every piece has some value of this range, for good": then all promises hold at both ends, as with the tolerances of resistors. | `power-physics`, `machine` |
+| 157 | **B** | A bridge that the designer modelled himself hands the power of the motor on to a shaft, and the program takes it for heat of the chip: "at 118 °C", in other runs 234 to 273 °C, where the resistance of the bridge gives 16 K. | A part says how much of what it takes becomes heat inside; until it does, the line says whose number that is. | `runtime`, `parts-motion` |
+| 158 | **B** | A lithium cell is charged below 0 °C, because the input for the thermistor of the charger lies on ground, and nobody says so: not the package of the charger, not `check`, not the hand-over. | The package says what the pin on ground means; `check` asks for a line where `limits` lets the device be colder than that. | `parts-power` |
+| 159 | **C** | S017 ("no pin decides about this net") at the two pins of a crystal. | Silent there. | `reader-sim`, later |
+| 160 | **C** | C005 three times for nets that stand behind a diode and a cable of the bench. | Once, with the way to the source. | `parts-base`, later |
 
 The light bar was judged by somebody who had written none of it: fit, all nine lines that must hold do, no false green on it. Rows 40 and 41
 become one on a copy that is changed a little: with `size 114mm` the bar of 117.0 mm (119.8 with its cap) passes, and without the capacitors
@@ -179,6 +186,12 @@ at the lamps "3.3V..5.3V" is kept where ngspice has 2.4 to 2.8 V. The judge met 
 The scale for honey was judged with the program of the third train: honey that runs in is right to the gram, but a weight that is set on
 shows `HANDS OFF!` for as long as it lies there, so by the letter the device is unfit; a few lines of firmware cure it. The program was not
 honest by the rule, three times: rows 87, 88 and 89. Only the first is in the delivered package, none of them spoils the device.
+
+The toy car (two motors, slotted discs, a gyro, four eyes for the edge of the table, a cell and its charger) is unfit, and the program was not
+honest about it: row 154, the first false green of a delivered device. With parts exactly as drawn it goes 99 to 102 mm for 100 and turns
+90.3 degrees, stops 37 ms after the edge and does not drive at the charger. With discs from the ends of the designer's own range it goes
+153 to 178 mm; a wheel that is held in the last third of a step is let go only after 1.5 s; and it is charged below 0 °C. `fab` gave
+no package, for a reason that was none: row 155. Once both rows are repaired the same device is tried again, unchanged.
 
 What both praise: `check` in milliseconds and `fab --draft` in a minute, "what was seen" at every broken promise, models that name the
 paragraph of the manual that a program breaks, attacks at the ends of what datasheets allow, and an order sheet that says what nobody
