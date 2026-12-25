@@ -1,0 +1,64 @@
+use passive
+use clock/oscillator
+use comms/can-controller
+use world/bench-supply
+
+device repro {
+    net V3V3 3.3V
+    net VDD_C2 3.3V
+    net GND ground
+    net CLK40
+    net CLK4
+    net CLK4_RC
+    net SDO1_N
+    net TX1_N
+    net SO2_N
+    net TX2_N
+
+    osc: Oscillator40MHz
+    osc.VDD -- V3V3
+    osc.GND -- GND
+    osc.OE -- V3V3
+    osc.OUT -- CLK40
+
+    // ctl1 divides 40 MHz by 10 -> 4 MHz square wave on CLKO
+    ctl1: Mcp2518fd
+    ctl1.VDD -- V3V3
+    ctl1.VSS -- GND
+    ctl1.OSC1 -- CLK40
+    ctl1.CLKO -- CLK4
+    ctl1.RXCAN -- V3V3
+    ctl1.TXCAN -- TX1_N -- r_tx1: Res(10kohm) -- V3V3
+    ctl1.SCK -- GND
+    ctl1.SDI -- GND
+    ctl1.SDO -- SDO1_N -- r_sdo1: Res(10kohm) -- GND
+    ctl1.CS -- V3V3
+
+    // 47 kohm into Mcp2515.OSC1 (7 pF -> RC = 329 ns vs 250 ns 4 MHz period; 100k -> RC = 700 ns!)
+    CLK4 -- r_ser: Res(47kohm) -- CLK4_RC
+
+    V3V3 -- r_sense: Res(10ohm) -- VDD_C2
+    ctl2: Mcp2515(crystal: 16MHz, startup: 100ms)
+    ctl2.VDD -- VDD_C2
+    ctl2.VSS -- GND
+    ctl2.OSC1 -- CLK4_RC
+    ctl2.RXCAN -- VDD_C2
+    ctl2.TXCAN -- TX2_N -- r_tx2: Res(10kohm) -- VDD_C2
+    ctl2.SCK -- GND
+    ctl2.SI -- GND
+    ctl2.SO -- SO2_N -- r_so2: Res(10kohm) -- GND
+    ctl2.CS -- VDD_C2
+    ctl2.RESET -- VDD_C2
+
+    harness {
+        ps: BenchSupply
+        ps.P -- V3V3
+        ps.N -- GND
+    }
+}
+
+scenario rc_filtered 3.5ms {
+    at 0ms set ps.volts 3.3V
+    // Clocked Mcp2515 draws 10 mA -> VDD_C2 = 3.20 V; unclocked draws 5 uA -> VDD_C2 = 3.30 V.
+    expect volts VDD_C2 3.15V..3.25V from 3.2ms
+}

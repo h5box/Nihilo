@@ -1,0 +1,27 @@
+use passive
+use connector/header
+use world/bench-supply
+
+device CapVolts {
+    net V24 24V
+    net SW
+    net GND ground
+
+    j: Header4
+    j.P1 -- V24
+    j.P2 -- GND
+
+    V24 -- c_snub: Cap(2.2uF) -- SW
+    SW -- r_sw: PowerRes(1k, bears: 1W) -- GND
+
+    harness {
+        ps: BenchSupply
+        ps.P -- V24
+        ps.N -- GND
+    }
+}
+
+scenario run 5ms {
+    set ps.volts 24V
+    expect volts SW -0.5V..0.5V from 3ms
+}

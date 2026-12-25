@@ -1,0 +1,49 @@
+use passive
+use clock/ds3231
+use comms/can-controller
+use world/bench-supply
+
+device repro {
+    net V3V3 3.3V
+    net VDD_CTL 3.3V
+    net GND ground
+    net SDA_N
+    net SCL_N
+    net CLK32_NET
+    net SDO_N
+    net TX_N
+
+    rtc: Ds3231
+    rtc.VCC -- V3V3
+    rtc.VBAT -- GND
+    rtc.GND -- GND
+    rtc.SDA -- SDA_N -- r_sda: Res(4.7kohm) -- V3V3
+    rtc.SCL -- SCL_N -- r_scl: Res(4.7kohm) -- V3V3
+    // Open-drain CLK32 with 10 kohm pull-DOWN to GND and NO pull-up: stays 0 V forever!
+    rtc.CLK32 -- CLK32_NET -- r_pd: Res(10kohm) -- GND
+
+    V3V3 -- r_sense: Res(10ohm) -- VDD_CTL
+    ctl: Mcp2518fd
+    ctl.VDD -- VDD_CTL
+    ctl.VSS -- GND
+    ctl.OSC1 -- CLK32_NET
+    ctl.RXCAN -- VDD_CTL
+    ctl.TXCAN -- TX_N -- r_tx: Res(10kohm) -- VDD_CTL
+    ctl.SCK -- GND
+    ctl.SDI -- GND
+    ctl.SDO -- SDO_N -- r_sdo: Res(10kohm) -- GND
+    ctl.CS -- VDD_CTL
+
+    harness {
+        ps: BenchSupply
+        ps.P -- V3V3
+        ps.N -- GND
+    }
+}
+
+scenario dead_od 2.5ms {
+    at 0ms set ps.volts 3.3V
+    // Physically CLK32_NET is 0 V forever, so before crystal startup ctl MUST stay unclocked (15 uA -> 3.30 V).
+    expect volts CLK32_NET -0.1V..0.1V from 1.2ms
+    expect volts VDD_CTL 3.28V..3.32V from 1.2ms
+}

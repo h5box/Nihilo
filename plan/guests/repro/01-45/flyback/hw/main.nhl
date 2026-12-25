@@ -1,0 +1,44 @@
+use passive
+use power/spx3819
+use relay/srd
+use world/bench-supply
+
+device repro {
+    net V5 5V
+    net VOUT 3.3V
+    net EN_NET
+    net GND ground
+
+    reg: Spx381933
+    reg.VIN -- V5
+    reg.VOUT -- VOUT
+    reg.GND -- GND
+    reg.EN -- EN_NET
+    EN_NET -- r_en: Res(10kohm) -- GND
+
+    // 200 mH / 70 ohm relay coil driven directly by switched LDO with NO flyback diode!
+    // At 3.3 V steady state it carries 47.1 mA (stored energy 0.22 mJ); turning EN off MUST cause
+    // a destructive negative inductive kickback far below Spx381933's -0.3 V absolute minimum!
+    k1: Srd05
+    k1.COIL1 -- VOUT
+    k1.COIL2 -- GND
+
+    harness {
+        ps: BenchSupply
+        ps.P -- V5
+        ps.N -- GND
+        en: BenchSupply
+        en.P -- EN_NET
+        en.N -- GND
+    }
+}
+
+scenario turn_off 20ms {
+    at 0ms set ps.volts 5V
+    at 0ms set en.volts 3.3V
+    at 10ms set en.volts 0V
+    expect volts VOUT 3.2V..3.4V from 8ms to 9.9ms
+    // Physically VOUT MUST spike deeply negative (< -10 V, triggering S003!).
+    // Instead disabled reg (EN=0, ramp=0) conducts 47 mA out of V5 and clamps VOUT to ~-155 uV!
+    expect volts VOUT -0.05V..0.05V from 10.1ms
+}

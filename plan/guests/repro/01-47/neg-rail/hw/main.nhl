@@ -1,0 +1,27 @@
+use passive
+use connector/header
+use world/bench-supply
+
+device CapNeg {
+    net VNEG -24V
+    net VNEG_F
+    net GND ground
+
+    j: Header4
+    j.P1 -- VNEG
+    j.P2 -- GND
+
+    VNEG -- r_f: Res(100ohm) -- VNEG_F
+    VNEG_F -- c_neg: Cap(2.2uF) -- GND
+
+    harness {
+        ps: BenchSupply
+        ps.P -- GND
+        ps.N -- VNEG
+    }
+}
+
+scenario run 5ms {
+    set ps.volts 24V
+    expect volts VNEG_F -24.5V..-23.5V from 2ms
+}

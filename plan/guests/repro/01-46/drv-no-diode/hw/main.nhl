@@ -1,0 +1,77 @@
+use passive
+use inductor/fnr
+use gate-driver/drv8323
+use world/bench-supply
+
+device DrvBuckNoDiode {
+    net VM 24V
+    net V3V3 3.3V
+    net SW
+    net CB
+    net FB
+    net CPL
+    net CPH
+    net VCP
+    net DVDD
+    net NFAULT
+    net SDO
+    net GND ground
+
+    u: Drv8323rs
+    u.VM -- VM
+    u.VDRAIN -- VM
+    u.VIN -- VM
+    u.VREF -- V3V3
+    u.nSHDN -- VM
+    u.ENABLE -- GND
+    u.AGND -- GND
+    u.DGND -- GND
+    u.PGND -- GND
+    u.BGND -- GND
+    u.EP -- GND
+    u.CPL -- CPL
+    u.CPH -- CPH
+    u.VCP -- VCP
+    u.DVDD -- DVDD
+    u.nFAULT -- NFAULT
+    u.SDO -- SDO
+    u.SDI -- GND
+    u.SCLK -- GND
+    u.nSCS -- GND
+    u.CAL -- GND
+    u.INHA -- GND
+    u.INLA -- GND
+    u.INHB -- GND
+    u.INLB -- GND
+    u.INHC -- GND
+    u.INLC -- GND
+    u.CB -- CB
+    u.SW -- SW
+    u.FB -- FB
+    u.SPA -- GND
+    u.SNA -- GND
+    u.SPB -- GND
+    u.SNB -- GND
+    u.SPC -- GND
+    u.SNC -- GND
+
+    VM -- cin: Cap(10uF, volts: 50V) -- GND
+    SW -- l1: ShieldedInductor(22uH) -- V3V3
+    // NO catch diode from GND to SW!
+    V3V3 -- cout: Cap(22uF, volts: 16V) -- GND
+    V3V3 -- r_top: Res(33k) -- FB
+    FB -- r_bot: Res(10k) -- GND
+    V3V3 -- r_load: PowerRes(100ohm) -- GND
+
+    harness {
+        ps: BenchSupply
+        ps.P -- VM
+        ps.N -- GND
+    }
+}
+
+scenario no_diode 12ms {
+    set ps.volts 0V
+    at 0ms set ps.volts 24V over 1ms
+    expect volts V3V3 3.1V..3.5V from 6ms
+}

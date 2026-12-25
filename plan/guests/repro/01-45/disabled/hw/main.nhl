@@ -1,0 +1,37 @@
+use passive
+use power/spx3819
+use world/bench-supply
+
+device repro {
+    net V5 5V
+    net VOUT
+    net VNEG
+    net GND ground
+
+    reg: Spx381933
+    reg.VIN -- V5
+    reg.VOUT -- VOUT
+    reg.GND -- GND
+    reg.EN -- GND
+    V5 -- c_in: Cap(1uF) -- GND
+    VOUT -- c_out: Cap(1uF) -- GND
+    // Pull VOUT gently toward -0.25 V through 1 ohm (well inside -0.3 V absolute limit if reg is OFF)
+    VOUT -- r_bias: PowerRes(10ohm, bears: 1W) -- VNEG
+
+    harness {
+        ps: BenchSupply
+        ps.P -- V5
+        ps.N -- GND
+        neg: BenchSupply
+        neg.P -- GND
+        neg.N -- VNEG
+    }
+}
+
+scenario off_conducts 5ms {
+    at 0ms set ps.volts 5V
+    at 0ms set neg.volts 0.25V
+    // Physically reg is OFF (EN=GND), so VOUT must sit at -0.25V with ~0 mA supply draw!
+    // In Nihilo, disabled reg conducts ~25 mA from V5 and clamps VOUT to ~-0.08mV!
+    expect volts VOUT -0.01V..0.01V from 1ms
+}

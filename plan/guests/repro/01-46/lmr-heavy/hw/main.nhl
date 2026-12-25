@@ -1,0 +1,58 @@
+use passive
+use diode/schottky
+use inductor/fnr
+use power/lmr16030
+use world/bench-supply
+use world/bench-load
+
+device BuckHeavy {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net GND ground
+
+    u: Lmr16030
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    u.FB -- FB
+    u.EN -- MAIN
+    u.RT_SYNC -- RT
+
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    BOOT -- cb: Cap(100nF, volts: 50V) -- SW
+    SW -- l1: ShieldedInductor(10uH) -- VOUT
+    d_catch: Schottky(amps: 3A, volts: 40V)
+    d_catch.A -- GND
+    d_catch.K -- SW
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- r_top: Res(100k) -- FB
+    FB -- r_bot: Res(18k) -- GND
+    RT -- r_rt: Res(49.9k) -- GND
+    VOUT -- r_load: Res(1k) -- GND
+
+    harness {
+        ps: BenchSupply
+        ps.P -- MAIN
+        ps.N -- GND
+        ld: BenchLoad
+        ld.P -- VOUT
+        ld.N -- GND
+    }
+
+    safety {
+        volts VOUT 4.5V..5.5V within 8ms
+    }
+}
+
+scenario run_heavy 12ms {
+    set ps.volts 0V
+    at 0ms set ps.volts 24V over 1ms
+    at 4ms set ld.amps 1A
+    expect volts VOUT 4.7V..5.2V from 6ms
+}
