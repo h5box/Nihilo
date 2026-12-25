@@ -37,8 +37,9 @@ static const joint_group_config ARM = {
     .missing = MISSING,
     .patience_s = 1e8f,
     .joints = HUB_JOINTS,
-    .member = {ON_CAN(1, -170, 170, 8), ON_CAN(2, -100, 100, 8), ON_CAN(3, -150, 150, 3), SERVO(-100, 100),
-               SERVO(-100, 100), SERVO(-170, 170)},
+    /* The angles that the bodies of examples/arm6 allow, or less. */
+    .member = {ON_CAN(1, -170, 170, 8), ON_CAN(2, -100, 100, 8), ON_CAN(3, -100, 100, 3), SERVO(-90, 90),
+               SERVO(-80, 80), SERVO(-150, 150)},
 };
 
 static bool is_servo(int joint) {

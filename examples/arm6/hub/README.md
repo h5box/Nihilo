@@ -21,10 +21,10 @@ its attacks and the check of heat, has not run to its end on this version. A run
 |---|---|---|---|---|
 | 1 base | brushless joint, docs/JOINT.md | CAN node 1 | ±170° | 2 rad/s |
 | 2 shoulder | the same | CAN node 2 | ±100° | 2 rad/s |
-| 3 elbow | the same | CAN node 3 | ±150° | 2 rad/s |
-| 4 wrist | STS3215, 12 V | servo 4 | ±100° | 1.2 rad/s |
-| 5 wrist | the same | servo 5 | ±100° | 1.2 rad/s |
-| 6 wrist | the same | servo 6 | ±170° | 1.2 rad/s |
+| 3 elbow | the same | CAN node 3 | ±100° | 2 rad/s |
+| 4 wrist | STS3215, 12 V | servo 4 | ±90° | 1.2 rad/s |
+| 5 wrist | the same | servo 5 | ±80° | 1.2 rad/s |
+| 6 wrist | the same | servo 6 | ±150° | 1.2 rad/s |
 
 A servo stands at 0° at step 2048. The ranges are those of the table `ARM` in `fw/hub.c`; the links
 have to allow them.

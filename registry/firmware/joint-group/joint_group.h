@@ -84,7 +84,7 @@ typedef struct {
     float usual[JOINT_GROUP_MOST]; /* rad that they lag behind, without what is sudden */
     bool goes;                     /* to `to`, and not to rest */
     int waits_for;                 /* a joint, or -1 */
-    uint32_t waited;
+    uint32_t waited, since_start;
 } joint_group;
 
 /* False, and nothing is done, if the configuration makes no sense. */

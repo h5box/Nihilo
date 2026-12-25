@@ -312,6 +312,28 @@ static void elbow_presses(void) {
     told("stopped: joint 3 is held by something\n");
 }
 
+/* 1.9 kg at 240 mm, also when the arm sets out before the spring has taken the weight. */
+static void weight(void) {
+    for (int sign = -1; sign <= 1; sign += 2)
+        for (int k = 0; k < 2; k++) {
+            stand_up();
+            hears("off", "ok\n");
+            run(0.1);
+            B[1].load_torque = sign * 4.5;
+            B[1].load_inertia = 0.11;
+            hears("start", "ok\n");
+            run(k ? 0.5 : 0.004);
+            hears(GO_FAR, "ok\n");
+            bool waited = false;
+            for (int n = 0; n < 1500; n++) {
+                run(0.002);
+                waited |= H.group.waits_for >= 0;
+            }
+            IS("taken for a hand", waited, false);
+            told("there");
+        }
+}
+
 static void one_alone(void) {
     stand_up();
     hears("off", "ok\n");
@@ -485,10 +507,11 @@ int main(int n, char **words) {
         const char *name;
         void (*run)(void);
     } all[] = {
-        {"moves-all", moves_all}, {"servo-cut", servo_cut},         {"joint-cut", joint_cut}, {"blocked", blocked},
-        {"stop", stop_pressed},   {"nobody-writes", nobody_writes}, {"lines", lines},         {"short", short_circuit},
-        {"stuck", stuck_switch},  {"unmeasured", unmeasured},       {"let-go", let_go},       {"elbow", elbow_presses},
-        {"one-alone", one_alone},
+        {"moves-all", moves_all},   {"servo-cut", servo_cut}, {"joint-cut", joint_cut},
+        {"blocked", blocked},       {"stop", stop_pressed},   {"nobody-writes", nobody_writes},
+        {"lines", lines},           {"short", short_circuit}, {"stuck", stuck_switch},
+        {"unmeasured", unmeasured}, {"let-go", let_go},       {"elbow", elbow_presses},
+        {"one-alone", one_alone},   {"weight", weight},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (n < 2 || strcmp(words[1], all[i].name) == 0) {

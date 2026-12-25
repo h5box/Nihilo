@@ -7,6 +7,8 @@ enum { TAG = 0x67 };
 
 /* What a weight does to a joint changes with its angle, over some tenths of a second; what blocks it comes at once. */
 static const float USUAL_S = 0.3f;
+/* After a start the springs take the weight, in some 0.1 s. */
+static const float SETTLES_S = 0.3f, SETTLING_S = 0.02f;
 
 static bool above_0(float x) {
     return x > 0 && x < 1e9f;
@@ -77,6 +79,7 @@ bool joint_group_start_some(joint_group *g, uint32_t which) {
     joint_group_rest(g);
     g->state = JOINT_GROUP_ON;
     g->held = true;
+    g->since_start = 0;
     g->silent = 0;
     return true;
 }
@@ -168,6 +171,9 @@ bool joint_group_arrived(const joint_group *g) {
  * has wound up, and no more. */
 static void wait_or_go_on(joint_group *g) {
     const float period = g->config.period_s;
+    const float usual_s = (float)g->since_start * period < SETTLES_S ? SETTLING_S : USUAL_S;
+    if (g->since_start < UINT32_MAX)
+        g->since_start++;
     if (g->waits_for >= 0) {
         const int i = g->waits_for;
         const float behind = g->answer[i].position - g->now[i].position - g->usual[i];
@@ -192,7 +198,7 @@ static void wait_or_go_on(joint_group *g) {
             g->waited = 0;
             return;
         }
-        g->usual[i] += sudden * (period / (period + USUAL_S));
+        g->usual[i] += sudden * (period / (period + usual_s));
     }
 }
 
