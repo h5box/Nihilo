@@ -361,6 +361,73 @@ TEST(capture) {
     CHECK_NEAR(get(CCR(TIM2, 1)) - from, 17e6, 3); /* a clock counts whole femtoseconds */
 }
 
+#define TISEL(tim) ((tim) + 0x5c)
+#define OR1(tim) ((tim) + 0x68)
+/* Cycles of HCLK between 80 rising edges, from capture to capture of 8 */
+static double ten_captures(uint32_t tim) {
+    set(CCMR(tim, 1), 1 | 3 << 2);
+    set(CCER(tim), 1);
+    set(ARR(tim), 0xffff);
+    set(CR1(tim), CEN);
+    uint32_t last = 0;
+    double sum = 0;
+    for (int i = -1; i < 10; i++) {
+        for (int k = 0; !(get(SR(tim)) & CC1IF) && k < 10000; k++)
+            run_for(100 * NH_NS);
+        CHECK(get(SR(tim)) & CC1IF);
+        uint32_t now = get(CCR(tim, 1));
+        sum += i < 0 ? 0 : (uint16_t)(now - last);
+        last = now;
+    }
+    return sum;
+}
+
+/* RM 7.2.16: how fast LSI is, measured with TIM16 or TIM17, and what HSE / 32 is. */
+TEST(clocks_as_inputs) {
+    rig_start_with(24e6);
+    rig_fast();
+    bench_stimulus(b, STIM_SLOW_CLOCK, 31.3e3);
+    set_bits(RCC_APB2ENR, BIT(17) | BIT(18));
+    set(TISEL(TIM16), 6);
+    set_bits(RCC_CSR, 1);
+    run_for(100 * NH_US);
+    CHECK_NEAR(ten_captures(TIM16), 80 * 170e6 / 31.3e3, 2);
+    clear_bits(RCC_CSR, 1);
+    set(SR(TIM16), 0);
+    run_for(10 * NH_MS);
+    CHECK(!(get(SR(TIM16)) & CC1IF));
+    int before = rig_wakes();
+    run_for(100 * NH_MS);
+    CHECK(rig_wakes() - before < 10);
+
+    set(TISEL(TIM17), 3);
+    set_bits(RCC_CR, 1 << 16);
+    run_for(3 * NH_MS);
+    set(CCMR(TIM17, 1), 1);
+    set(CCER(TIM17), 1);
+    set(CR1(TIM17), CEN);
+    run_for(100 * NH_US);
+    CHECK(!(get(SR(TIM17)) & CC1IF)); /* 31.8.19: HSE32EN lets it through */
+    set(OR1(TIM17), 1);
+    CHECK(get(OR1(TIM17)) == 1);
+    CHECK_NEAR(ten_captures(TIM17), 80 * 32 * 170.0 / 24, 2);
+    set(TISEL(TIM17), 0);
+    before = rig_wakes();
+    run_for(20 * NH_MS);
+    CHECK(rig_wakes() - before < 10);
+}
+
+/* Inputs that a chip does not have, table 305, and those that nothing here knows */
+TEST(other_inputs) {
+    start();
+    set(TISEL(TIM16), 7);
+    expect_fault("TI1SEL in TIM16_TISEL chooses an input that is reserved");
+    set(TISEL(TIM3), 1 << 24);
+    expect_fault("TI4SEL in TIM3_TISEL chooses an input that is reserved");
+    set(TISEL(TIM16), 2);
+    expect_fault("MCO");
+}
+
 /* 30.4.23: the enable of TIM2 starts TIM3; an update of TIM2 clocks it. */
 TEST(timers_in_a_chain) {
     start();
@@ -399,6 +466,11 @@ TEST(not_modelled) {
     expect_fault("dithering");
     set(TIM1 + 0x58, 1);
     expect_fault("index");
+    set(SMCR(TIM6), 0); /* as ST's library does */
+    CHECK(get(SMCR(TIM6)) == 0);
+    no_fault();
+    set(SMCR(TIM6), 7);
+    expect_fault("TIM6 has no such register");
     get(TIM6 + 0x34);
     expect_fault("TIM6 has no such register");
     set(CR1(TIM1), CEN);
@@ -533,6 +605,8 @@ int main(void) {
     RUN(idle_levels);
     RUN(encoder);
     RUN(capture);
+    RUN(clocks_as_inputs);
+    RUN(other_inputs);
     RUN(timers_in_a_chain);
     RUN(cost);
     RUN(trains_are_what_edges_are);

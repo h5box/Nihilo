@@ -242,13 +242,20 @@ static size_t check_count(const nh_device *d) {
 static bool is_text(const nh_check *k) {
     return k->kind == NH_RECEIVED || k->kind == NH_NEVER_RECEIVED;
 }
+static const nh_font *font_of(int part) {
+    return nh_parts[part].model ? nh_parts[part].model->font : NULL;
+}
+/* What a terminal receives is judged letter by letter; what stands on a display somebody has to look for. */
+static bool comes_by_itself(const nh_check *k) {
+    return is_text(k) && !font_of(k->index);
+}
 
 void nh_check_next(nh_device *d) {
     d->due[NH_CLOSE] = NH_NEVER;
     d->due[NH_OPEN] = d->next_look;
     for (size_t i = 0; i < check_count(d); i++) {
         const nh_check *k = check_at(d, i);
-        if (k->state == NH_WAITING && !is_text(k)) {
+        if (k->state == NH_WAITING && !comes_by_itself(k)) {
             d->due[NH_OPEN] = sooner(d->due[NH_OPEN], k->from);
         }
         if (k->state == NH_WATCHING) {
@@ -332,7 +339,55 @@ static bool look_at_pixels(nh_device *d, nh_check *k) {
     return look_at_lit(k, any ? nh_lit(&f) : 0);
 }
 
+/* The console of a display has a line for each time that somebody looked and another text stood there. */
+static void write_down(nh_device *d, int part, const char *text) {
+    uint64_t key = 14695981039346656037u;
+    for (const char *c = text; *c; c++) {
+        key = (key ^ (uint8_t)*c) * 1099511628211u;
+    }
+    nh_part *p = nh_part_at(d, part);
+    if (p->read == key || (!p->read && !*text)) {
+        return;
+    }
+    p->read = key;
+    for (const char *c = text; *c; c++) {
+        if (*c == '\n') {
+            nh_hear(d, part, ' ');
+            nh_hear(d, part, '|');
+        }
+        nh_hear(d, part, *c == '\n' ? ' ' : (uint8_t)*c);
+    }
+    nh_hear(d, part, '\n');
+}
+
+static bool stands_there(const char *text, const uint8_t *wanted, size_t length) {
+    for (size_t left = strlen(text); left >= length; left--, text++) {
+        if (!memcmp(text, wanted, length)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/* The first time that the text stands there settles it. Whoever waits for one looks on behind the end of the
+ * window, to say how late it came. */
+static void look_for_text(nh_device *d, nh_check *k) {
+    nh_frame f;
+    const char *text = nh_picture(d, k->index, &f) ? nh_read_picture(&f, font_of(k->index)) : "";
+    write_down(d, k->index, text);
+    if (stands_there(text, nh_tape_at(d, NH_TEXTS)->bytes + k->text, k->length)) {
+        decide(d, k);
+        return;
+    }
+    nh_time last = k->from < k->to ? k->to : k->kind == NH_RECEIVED ? d->end : k->from;
+    k->from = k->from < last ? sooner(k->from + LOOK, last) : NH_NEVER;
+}
+
 static void open_check(nh_device *d, nh_check *k) {
+    if (is_text(k)) {
+        look_for_text(d, k);
+        return;
+    }
     if (nh_of_pixels(k)) {
         if (look_at_pixels(d, k) || k->from >= k->to) {
             decide(d, k);
@@ -353,7 +408,7 @@ static void open_check(nh_device *d, nh_check *k) {
 void nh_check_open(nh_device *d) {
     for (size_t i = 0; i < check_count(d); i++) {
         nh_check *k = check_at(d, i);
-        if (k->state == NH_WAITING && !is_text(k) && k->from == d->now) {
+        if (k->state == NH_WAITING && !comes_by_itself(k) && k->from == d->now) {
             nh_saw_it(d, NH_OPEN, NH_SAW_OPEN, 0, k->source);
             open_check(d, k);
             nh_check_next(d);
@@ -391,7 +446,7 @@ void nh_check_text(nh_device *d, int part) {
     nh_time now = nh_time_of(d);
     for (size_t i = 0; i < check_count(d); i++) {
         nh_check *k = check_at(d, i);
-        if (!is_text(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length ||
+        if (!comes_by_itself(k) || k->index != part || k->state == NH_DECIDED || said->length < k->length ||
             memcmp(said->bytes + said->length - k->length, texts->bytes + k->text, k->length)) {
             continue;
         }
@@ -475,6 +530,7 @@ void nh_forget_words(nh_device *d) {
     d->lines = d->lines_lost = d->last_line = 0;
     for (int part = 0; part < nh_board.parts; part++) {
         nh_console_at(d, part)->length = nh_lines_at(d, part)->length = 0;
+        nh_part_at(d, part)->read = 0;
     }
 }
 
@@ -494,7 +550,7 @@ void nh_clear_story(nh_device *d) {
         nh_tape_at(d, cleared[i])->length = 0;
     }
     for (int part = 0; part < nh_board.parts; part++) {
-        nh_part_at(d, part)->heard = nh_part_at(d, part)->picture = 0;
+        nh_part_at(d, part)->heard = nh_part_at(d, part)->picture = nh_part_at(d, part)->read = 0;
         nh_part_at(d, part)->missed = false;
     }
     nh_forget_words(d);

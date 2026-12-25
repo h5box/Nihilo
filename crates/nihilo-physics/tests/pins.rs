@@ -501,3 +501,31 @@ fn how_long_copper_lasts() {
     let (said, none) = of(3.0, 3.0);
     assert!(said.contains("K warmer than the board") && none.is_none(), "{said}");
 }
+
+/// A net for 10 A of which nobody ever sees more than 4.9 A was judged by a quarter of its heat. The
+/// busiest scenario counts, and in it the busiest second.
+#[test]
+fn the_current_it_is_made_for() {
+    let (d, _) = switch("", " amps 10A");
+    let run = |name: &str, usual: f64, second: f64| {
+        let mut run = carrying(&d, &[("q", usual)]);
+        run.scenario = name.into();
+        let mut busy = vec![0.0; d.parts.len()];
+        busy[part(&d, "q")] = second;
+        run.nodes[0].busy.push(busy);
+        run
+    };
+    let said = |d: &Design, runs: &[SimReport]| {
+        let r = PhysicsReport { stated: stated(d, runs), ..PhysicsReport::default() };
+        findings(d, &r).0.into_iter().map(|f| (f.code, f.severity, f.message)).collect::<Vec<_>>()
+    };
+    let light = said(&d, &[run("idle", 0.1, 0.1), run("turn", 2.0, 4.9), run("stop", 1.0, 1.0)]);
+    let text =
+        "SW is made for 10A, and 4.9A is the most that any scenario brings (`turn`): P001, P002 and P003 have judged no more than that";
+    assert_eq!(light, [("P013".into(), Severity::Warning, text.into())]);
+    assert_eq!(said(&d, &[run("turn", 2.0, 4.9), run("stall", 2.0, 5.1)]), []);
+    // Whoever states nothing is told nothing.
+    assert_eq!(said(&switch("", "").0, &[run("idle", 0.1, 0.1)]), []);
+    let silent = said(&d, &[]);
+    assert!(silent[0].2.contains("no scenario tells what flows in it"), "{silent:?}");
+}

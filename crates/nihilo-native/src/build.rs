@@ -2,8 +2,9 @@
 
 use crate::board::{self, Model};
 use crate::body::{self, Driven};
-use crate::cc::{Cc, HOST_FLAGS, Key};
+use crate::cc::{Cc, Key};
 use crate::firmware::Firmware;
+use crate::host::Host;
 use crate::{HEADERS, aot, circuit};
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags};
 use nihilo_lang::Project;
@@ -26,8 +27,12 @@ pub const FILES: &[(&str, &str)] = &[
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
     ("story.c", include_str!("../rt/story.c")),
+    ("eye.h", include_str!("../rt/eye.h")),
+    ("eye.c", include_str!("../rt/eye.c")),
     ("tape.c", include_str!("../rt/tape.c")),
     ("serve.c", include_str!("../rt/serve.c")),
+    ("host.h", include_str!("../rt/host.h")),
+    ("host.c", if cfg!(windows) { include_str!("../rt/host_windows.c") } else { include_str!("../rt/host_posix.c") }),
 ];
 
 #[derive(Clone, Debug)]
@@ -115,7 +120,7 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     let (code, rest): (Vec<Unit>, Vec<Unit>) = units(p, d, pieces, &cc)?.into_iter().partition(is_code);
     let built = [cc.objects(&rest, Key::Path)?, cc.objects(&code, Key::Text)?].concat();
     let objects: Vec<PathBuf> = built.into_iter().map(|b| b.path).collect();
-    let exe = cc.link(&objects, &["-O2", "-fuse-ld=lld", "-lm"], "exe").map_err(|said| in_packages(d, said))?;
+    let exe = Host::here().link(&cc, &objects).map_err(|said| in_packages(d, said))?;
     cc.tidy();
     let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
     Ok(Image { exe, hash })
@@ -145,7 +150,8 @@ pub fn units(p: &Project, d: &Design, pieces: &Pieces, cc: &Cc) -> Result<Vec<Un
     let runtime: BTreeMap<&str, &str> =
         [HEADERS, FILES, pieces.circuit_files, aot::FILES, &bodies].into_iter().flatten().copied().collect();
     let rt = cc.directory(&runtime)?;
-    let flags: Vec<String> = HOST_FLAGS.iter().map(|f| f.to_string()).chain([format!("-I{}", rt.display())]).collect();
+    let mut flags = Host::here().flags(cc)?;
+    flags.push(format!("-I{}", rt.display()));
     let mut units: Vec<Unit> = Vec::new();
 
     let own = FILES.iter().filter(|(name, _)| !pieces.circuit_files.iter().any(|(other, _)| other == name));

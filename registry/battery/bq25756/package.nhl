@@ -1,0 +1,140 @@
+package "1.0.0"
+brief "Controller that charges 1 to 14 lithium cells from 4.2 to 70 V, higher or lower than they are, and gives power back"
+use passive
+use model/regmap
+
+// Texas Instruments SLUSEN5 (BQ25756, August 2023), pages 4 to 78 and 82. Typical values. It switches four transistors
+// on the board, so every pulse is computed, in `fast` as well. How strongly it answers to a voltage is the table on page
+// 69 and equation 37; 4 A more make 48 V dip by 1.1 V, as in figure 9-18. As the chip does, it begins with some ms of
+// small pulses to learn about the coil; here they switch both ends.
+// Not in the document and an estimate: 0.25 A into a battery below 3 V, 110 % of the set voltage as too much in reverse
+// mode, how fast the current rises after the start (4 A/ms), and below what current it leaves pulses out.
+// Left out: the search for the best voltage of a solar panel (MPPT), which a note says when firmware asks for it; a clock
+// at FSW_SYNC; the strength of the drivers in register 0x3b; that a clock switches EN_PFM off.
+part Bq25756 {
+    class other
+    brief "BQ25756RRVR, 0.4 to 20 A, VQFN-36"
+    pin 1 SCL input vih 1.3V vil 0.4V absolute -0.3V..6V
+    // 0.4 V at 5 mA.
+    pin 2 SDA bidir vih 1.3V vil 0.4V drive 80ohm absolute -0.3V..6V
+    pin 3 INT open-drain vih 1.3V vil 0.4V drive 80ohm absolute -0.3V..6V
+    pin 4 STAT1 open-drain vih 1.3V vil 0.4V drive 80ohm max 5mA absolute -0.3V..6V
+    pin 5 STAT2 open-drain vih 1.3V vil 0.4V drive 80ohm max 5mA absolute -0.3V..6V
+    pin 6 PG open-drain vih 1.3V vil 0.4V drive 80ohm max 5mA absolute -0.3V..40V
+    // Low: it charges. Firmware may make a light of it.
+    pin 7 CE bidir vih 1.3V vil 0.4V drive 80ohm max 5mA absolute -0.3V..6V required
+    pin 8 TS analog absolute -0.3V..6V required
+    // 50 over this resistance in kohm are the amperes that the battery gets at most; to ground: register 0x02 decides.
+    pin 9 ICHG analog absolute -0.3V..6V required
+    // 100 over this resistance in kohm are the mV between ACP and ACN at most. Above 3.7 V all is off.
+    pin 10 ILIM_HIZ analog absolute -0.3V..6V required
+    // The lower end of the divider of FB: open while there is no input.
+    pin 11 FBG analog absolute -0.3V..85V
+    pin 12 FB analog absolute -0.3V..85V required
+    // 5 mohm between the two, whatever the current.
+    pin 13 SRN analog absolute -0.3V..85V required
+    pin 14 SRP analog absolute -0.3V..85V required
+    pin 15 16 31 NC no-connect
+    pin 17 22 37 PGND ground
+    pin 18 SW2 passive absolute -2V..85V required
+    pin 19 HIDRV2 passive required
+    // 100 nF to SW2, and a diode from DRV_SUP. So does BTST1.
+    pin 20 BTST2 passive absolute -0.3V..99V required
+    pin 21 LODRV2 passive required
+    pin 23 DRV_SUP power-in operating 4V..12V absolute -0.3V..14V
+    pin 24 REGN power-out absolute -0.3V..6V
+    pin 25 LODRV1 passive required
+    pin 26 BTST1 passive absolute -0.3V..99V required
+    pin 27 HIDRV1 passive required
+    pin 28 SW1 passive absolute -2V..85V required
+    pin 29 ACN analog absolute -0.3V..85V required
+    pin 30 ACP analog absolute -0.3V..85V required
+    pin 32 33 VAC power-in operating 4.2V..70V absolute -0.3V..85V
+    // 1.1 and 1.2 V: between the two is the input as it should be. To VAC and to ground if that does not matter.
+    pin 34 ACUV analog absolute -0.3V..85V required
+    pin 35 ACOV analog absolute -0.3V..85V required
+    // 100 kHz and 20 GHz over this resistance in ohm.
+    pin 36 FSW_SYNC analog absolute -0.3V..6V required
+    port i2c I2C { sda SDA; scl SCL; address 0x6b; max 1MHz }
+    need decoupling VAC 1uF within 5mm
+    need decoupling REGN 4.7uF within 5mm
+    need decoupling DRV_SUP 4.7uF within 5mm
+    model {
+        switch h1_up BTST1 HIDRV1 ron 3.4ohm roff 1e8ohm
+        switch h1_down HIDRV1 SW1 ron 1ohm roff 1e8ohm closed 1
+        switch l1_up DRV_SUP LODRV1 ron 3.4ohm roff 1e8ohm
+        switch l1_down LODRV1 PGND ron 1ohm roff 1e8ohm closed 1
+        switch h2_up BTST2 HIDRV2 ron 3.4ohm roff 1e8ohm
+        switch h2_down HIDRV2 SW2 ron 1ohm roff 1e8ohm closed 1
+        switch l2_up DRV_SUP LODRV2 ron 3.4ohm roff 1e8ohm
+        switch l2_down LODRV2 PGND ron 1ohm roff 1e8ohm closed 1
+        // What the drivers of the high sides take, an estimate.
+        load floats1 BTST1 SW1 amps 20uA volts_min 1V
+        load floats2 BTST2 SW2 amps 20uA volts_min 1V
+        supply run_in ENABLE_IN PGND volts 0V ohms 1kohm
+        supply run_bat ENABLE_BAT PGND volts 0V ohms 1kohm
+        ldo from_in VAC REGN PGND ENABLE_IN volts 5V dropout_ohms 20ohm limit 70mA iq 0A en_volts 1V
+        // In equal parts, for otherwise the 10 ohm at SRP and SRN would make amperes of it.
+        ldo from_bat SRN REGN PGND ENABLE_BAT volts 5V dropout_ohms 40ohm limit 35mA iq 0A en_volts 1V
+        ldo from_bat2 SRP REGN PGND ENABLE_BAT volts 5V dropout_ohms 40ohm limit 35mA iq 0A en_volts 1V
+        switch ground FBG PGND ron 33ohm closed 0
+        load icharge REGN ICHG amps 0A volts_min 0.5V
+        load iinput REGN ILIM_HIZ amps 0A volts_min 0.5V
+        supply timer FSW_SYNC PGND volts 1V ohms 10kohm
+        load self VAC PGND amps 0A volts_min 1V
+        load rest SRN PGND amps 0A volts_min 1V
+        load rest2 SRP PGND amps 0A volts_min 1V
+    }
+    behavior "bq25756.c" { symbol bq25756 }
+    driver "bq25756_drv.c" "bq25756_drv.h"
+    rating { theta-ja 29.4C/W; theta-jb 2.5C/W; junction -40C..125C; ambient -40C..105C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "BQ25756RRVR"; lcsc "C19272232"
+        cpl 90deg
+        price 5.1504USD; price 4.4335USD from 10; price 4.0083USD from 30
+        price 3.5781USD from 100; price 3.3787USD from 500; price 3.2897USD from 1000
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/bq25756.pdf"
+    }
+    // The maker's land pattern, RRV0036A.
+    footprint "VQFN-36-5x6" {
+        pad 1 rect 0.6mm x 0.25mm at -2.4mm 2.25mm
+        pad 2 rect 0.6mm x 0.25mm at -2.4mm 1.75mm
+        pad 3 rect 0.6mm x 0.25mm at -2.4mm 1.25mm
+        pad 4 rect 0.6mm x 0.25mm at -2.4mm 0.75mm
+        pad 5 rect 0.6mm x 0.25mm at -2.4mm 0.25mm
+        pad 6 rect 0.6mm x 0.25mm at -2.4mm -0.25mm
+        pad 7 rect 0.6mm x 0.25mm at -2.4mm -0.75mm
+        pad 8 rect 0.6mm x 0.25mm at -2.4mm -1.25mm
+        pad 9 rect 0.6mm x 0.25mm at -2.4mm -1.75mm
+        pad 10 rect 0.6mm x 0.25mm at -2.4mm -2.25mm
+        pad 11 rect 0.25mm x 0.6mm at -1.75mm -2.9mm
+        pad 12 rect 0.25mm x 0.6mm at -1.25mm -2.9mm
+        pad 13 rect 0.25mm x 0.6mm at -0.75mm -2.9mm
+        pad 14 rect 0.25mm x 0.6mm at -0.25mm -2.9mm
+        pad 15 rect 0.25mm x 0.6mm at 0.25mm -2.9mm
+        pad 16 rect 0.25mm x 0.6mm at 0.75mm -2.9mm
+        pad 17 rect 0.25mm x 0.6mm at 1.25mm -2.9mm
+        pad 18 rect 0.25mm x 0.6mm at 1.75mm -2.9mm
+        pad 19 rect 0.6mm x 0.25mm at 2.4mm -2.25mm
+        pad 20 rect 0.6mm x 0.25mm at 2.4mm -1.75mm
+        pad 21 rect 0.6mm x 0.25mm at 2.4mm -1.25mm
+        pad 22 rect 0.6mm x 0.25mm at 2.4mm -0.75mm
+        pad 23 rect 0.6mm x 0.25mm at 2.4mm -0.25mm
+        pad 24 rect 0.6mm x 0.25mm at 2.4mm 0.25mm
+        pad 25 rect 0.6mm x 0.25mm at 2.4mm 0.75mm
+        pad 26 rect 0.6mm x 0.25mm at 2.4mm 1.25mm
+        pad 27 rect 0.6mm x 0.25mm at 2.4mm 1.75mm
+        pad 28 rect 0.6mm x 0.25mm at 2.4mm 2.25mm
+        pad 29 rect 0.25mm x 0.6mm at 1.75mm 2.9mm
+        pad 30 rect 0.25mm x 0.6mm at 1.25mm 2.9mm
+        pad 31 rect 0.25mm x 0.6mm at 0.75mm 2.9mm
+        pad 32 rect 0.25mm x 0.6mm at 0.25mm 2.9mm
+        pad 33 rect 0.25mm x 0.6mm at -0.25mm 2.9mm
+        pad 34 rect 0.25mm x 0.6mm at -0.75mm 2.9mm
+        pad 35 rect 0.25mm x 0.6mm at -1.25mm 2.9mm
+        pad 36 rect 0.25mm x 0.6mm at -1.75mm 2.9mm
+        pad 37 rect 3.6mm x 4.6mm at 0mm 0mm
+        pin1 -3mm 2.9mm
+    }
+    body 5mm x 6mm x 1mm color "#202020"
+}

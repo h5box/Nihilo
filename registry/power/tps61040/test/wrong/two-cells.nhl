@@ -1,0 +1,56 @@
+// C004 C010
+use passive
+use power/tps61040
+use bench
+use world/bench-load
+
+// 7.7 V at an input that bears 7 V.
+device Wrong {
+    net MAIN 7.7V
+    net VOUT 18V
+    net SW
+    net FB
+    net EN
+    net GND ground
+
+    u: Tps61040
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    MAIN -- up: Res(100k) -- EN
+    u.EN -- EN
+    MAIN -- cin: Cap(4.7uF, volts: 25V) -- GND
+    VOUT -- c1: Cap(1uF, volts: 50V, footprint: "0805") -- GND
+
+    harness {
+        coil: BenchCoil(10uH, ohms: 200mohm)
+        coil.A -- MAIN
+        coil.B -- SW
+        d: BenchSchottky
+        d.A -- SW
+        d.K -- VOUT
+        upper: BenchOhms(2.2M)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(160k)
+        lower.A -- FB
+        lower.B -- GND
+        cff: BenchFarads(22pF)
+        cff.A -- VOUT
+        cff.B -- FB
+        main: BenchSource
+        main.P -- meter: BenchOhms(1mohm) -- MAIN
+        main.N -- GND
+        enable: BenchLoad
+        enable.P -- EN
+        enable.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
+

@@ -420,6 +420,23 @@ static void two_have_one_number(void) {
     CHECK(g.state == GUARD_HOLD && g.why == WHY_GARBLED && g.who == 2);
 }
 
+/* One that a program has told to answer at once and one from its box, half a millisecond later: every answer is whole,
+ * and the second comes when nobody has asked. */
+static void two_with_one_number_that_answer_in_turn(void) {
+    set_up(3);
+    servos[2].id = 2;
+    run(1);
+    CHECK(g.state == GUARD_RUN && g.known == 2); /* both say the same at the same time */
+    servos[1].s.reg[STS_RETURN_DELAY] = 0;
+    run(1);
+    CHECK(g.state == GUARD_HOLD && g.why == WHY_GARBLED && g.who == 2);
+    /* Whoever takes one away goes on. */
+    servos[2].cut = true;
+    guard_button(&g, (uint32_t)(now / US));
+    run(2);
+    CHECK(g.state == GUARD_RUN && g.known == 2);
+}
+
 static void one_gets_hot(void) {
     moving(6);
     servos[1].s.m.body = 70;
@@ -795,6 +812,7 @@ int main(void) {
     all_are_blocked();
     bus_is_cut();
     two_have_one_number();
+    two_with_one_number_that_answer_in_turn();
     one_gets_hot();
     supply_sags();
     stop_in_motion();

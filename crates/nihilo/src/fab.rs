@@ -6,7 +6,7 @@ use crate::stages::{Sound, attacked, covered, planned, sound};
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, Watch, sheet};
+use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
@@ -19,7 +19,8 @@ const PICTURE_PIXELS: f64 = 1200.0;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fab {
-    /// Only lay out the board, check it and show it: quick, and nothing is written for the factory
+    /// Only lay out the board, check it, show it and say what a test of finished boards would find:
+    /// a minute or two, and nothing is written for the factory
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
@@ -42,6 +43,8 @@ fn seed() -> u64 {
 
 /// What all stages found out. The package is written from this.
 pub struct Results {
+    /// The device with the currents that its board was laid out for.
+    pub laid: Design,
     pub layout: Layout,
     pub enclosure: Option<Enclosure>,
     pub firmware: Vec<Firmware>,
@@ -57,8 +60,9 @@ pub struct Results {
 impl Results {
     /// None when a stage has not spoken. Waves and pictures were recorded for the page
     /// alone; all other files keep the numbers.
-    fn of(k: Known) -> Option<Results> {
+    fn of(d: &Design, k: Known) -> Option<Results> {
         let mut r = Results {
+            laid: k.shown.stated(d),
             layout: k.layout?,
             enclosure: k.enclosure,
             firmware: k.firmware,
@@ -128,12 +132,24 @@ impl Fab {
         }
         let mut text = "no package: a factory gets nothing that is known to fail\n".to_string();
         text += &k.attacks.as_ref().map(redteam::judged).unwrap_or_default();
+        if let Some(r) = &k.first {
+            let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
+            let _ = writeln!(
+                text,
+                "attacked so far only with the {} that are cheapest, {bad} of them do harm: all others wait for a board without errors",
+                r.attacks.len()
+            );
+        }
         let mut result = Value::Null;
         // What ran is worth a look, unless the source is another one by now.
         if touched.is_empty() && !k.runs.is_empty() && !ctx.cancelled() {
             let (words, page) = view::drawn(&s.project, &k.scene(&s.design, &s.remarks(&k.found), false))?;
             text.push_str(&words);
             result = page;
+            if let Some(r) = &k.first {
+                let bad = r.attacks.iter().filter(|a| a.verdict > a.tolerated).count();
+                result["attacked_first"] = json!({ "attacks": r.attacks.len(), "harmful": bad });
+            }
         }
         Ok(Outcome { text, result, ..s.outcome(k.found) })
     }
@@ -142,20 +158,28 @@ impl Fab {
 /// Every stage that can say something, cheap ones first. None when a stage could
 /// not be reached.
 fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<()> {
-    let d = &s.design;
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
-        k.simulate(s, nihilo_native::final_word(d), w);
+        k.simulate(s, nihilo_native::final_word(&s.design), w);
     }
     if k.runs.is_empty() {
         return None;
     }
+    let works = !k.found.has_errors();
     k.lay_out(s, o, w);
     if k.found.has_errors() {
+        // Whoever has to change the board hears at once what destroys the circuit on it.
+        if works && k.layout.is_some() {
+            let only = vec![FIRST.to_string()];
+            let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions { only, ..RedteamOptions::default() }, w), &mut k.found)?;
+            k.found.extend(redteam::findings(&attacks));
+            k.first = Some(attacks);
+        }
         return None;
     }
 
     // The long ones, once everything else is fine.
+    let d = &s.design;
     let layout = k.layout.as_ref()?;
     let attacks = take(attacked(s, k.image.as_ref()?, &RedteamOptions::default(), w), &mut k.found)?;
     k.found.extend(redteam::findings(&attacks));
@@ -190,7 +214,7 @@ fn packed(s: Sound, mut k: Known, source: &Source) -> Done {
     let d = &s.design;
     let page = view::page(&k.scene(d, &s.remarks(&k.found), true));
     let found = std::mem::take(&mut k.found);
-    let r = Results::of(k).expect("every stage has spoken");
+    let r = Results::of(d, k).expect("every stage has spoken");
     let written = package(&s, &r, source, &page, &found)?.write(&s.project)?;
     view::write(&s.project, page.as_bytes())?;
     let text = format!(
@@ -211,6 +235,8 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
     let mut b = board(&s.design, l);
     b["cost"] = json!(cost);
+    let known = s.design.scenarios.is_empty() || crate::stages::currents_of(&s.project).is_some();
+    b["currents_known"] = json!(known);
     let mut text = String::new();
     let _ = writeln!(
         text,
@@ -223,12 +249,46 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         l.unrouted.len()
     );
     text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    match worth(&s, l, &mut k.found, w) {
+        Ok(c) => {
+            text.push_str(&report::found_by_test(&s.design, &c));
+            b["coverage"] = json!(c.share());
+        }
+        Err(why) => {
+            let _ = writeln!(text, "test      not looked at: {why}");
+            b["no_coverage"] = json!(why);
+        }
+    }
+    text.push_str(
+        "a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
+    );
+    if !known {
+        text.push_str(
+            "no scenario of this source has run yet: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise\n",
+        );
+    }
     let images = pictures(&s.design, l, true);
     if let Some(paths) = take(crate::stages::write_all(&s.project.build_dir(), "draft", &images), &mut k.found) {
         let paths: Vec<String> = paths.iter().map(|p| p.display().to_string()).collect();
         let _ = writeln!(text, "{}", paths.join("  "));
     }
     Outcome { text, result: b, images, ..s.outcome(k.found) }
+}
+
+/// What the test of finished boards would find on this one, or why nobody can say. Who hears
+/// it here can still give the test more to go by.
+fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Coverage, String> {
+    let d = &s.design;
+    if let Some(chip) = d.mcus().find(|chip| d.firmware_of(*chip).is_none()) {
+        return Err(format!("{} has no firmware yet", d.parts[chip].path));
+    }
+    // The board is no worse for it, and `nihilo fab` says it as an error.
+    let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
+    let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    let plan = planned(s, &image, l, &firmware, w).map_err(first)?;
+    let c = covered(s, &image, l, &plan, &firmware, w).map_err(first)?;
+    found.extend(Diags(plan.notes));
+    Ok(c)
 }
 
 fn board(d: &Design, l: &Layout) -> Value {
@@ -280,7 +340,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
     let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
-    for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(d, l)) {
+    for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);
     }
     for solid in r.enclosure.iter().flat_map(printed) {
@@ -313,7 +373,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     ] {
         p.add(&format!("report/{name}.json"), what, serde_json::to_vec_pretty(&value).unwrap_or_default());
     }
-    p.add("report/report.md", "all results in words", report::full(d, r, &s.remarks(found)).into_bytes());
+    p.add("report/report.md", "all results in words", report::full(&r.laid, r, &s.remarks(found)).into_bytes());
     for (name, png) in pictures(d, l, false) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }

@@ -4,6 +4,7 @@
 use super::fault::{Fault, Faults, Owner, list, short, side, spot};
 use super::scene::{Area, Scene, closest, pad_name, pad_path};
 use super::width::{Neck, necks, sturdy};
+use crate::gerber::number;
 use nihilo_geom::Point;
 use nihilo_ir::{Copper, *};
 use serde_json::json;
@@ -226,9 +227,14 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         let more =
             if open.len() > 1 { format!(", and {} more connections of this net are missing", open.len() - 1) } else { String::new() };
         let length = (u.from.0 - u.to.0).hypot(u.from.1 - u.to.1);
-        let text = format!("{name} is not connected from {from} at {} to {to} at {}{more}", spot(u.from, None), spot(u.to, None));
-        let ways: Vec<_> = open.iter().map(|(u, a, b)| json!({ "from": u.from, "to": u.to, "between": [a, b] })).collect();
-        let help = "give the net more room: move parts apart, or let a part turn or change sides";
+        let mut text = format!("{name} is not connected from {from} at {} to {to} at {}{more}", spot(u.from, None), spot(u.to, None));
+        text += &open.iter().find_map(|(u, ..)| u.obstacle.as_ref()).map_or(String::new(), |o| in_the_way(d, o));
+        let ways: Vec<_> =
+            open.iter().map(|(u, a, b)| json!({ "from": u.from, "to": u.to, "between": [a, b], "obstacle": u.obstacle })).collect();
+        let mut help = String::from("give the net more room: move parts apart, or let a part turn or change sides");
+        if let Some(rules) = finer(&d.board) {
+            help += &format!("; finer copper that costs no more: `{rules}`");
+        }
         out.found.push(Diag::error("F002", text).about(name.clone()).help(help).data(json!({ "missing": ways, "length_mm": length })));
     }
     if idle > 0 {
@@ -237,6 +243,38 @@ fn unrouted(net: &Net, pieces: &[Piece], id: NetId) -> Missing {
         out.found.push(Diag::error("F003", text).about(name.clone()).help("make the layout again").data(json!({ "count": idle })));
     }
     out
+}
+
+/// Rules for `board` that leave more room, for the price of the usual ones: nothing asks for more
+/// before `cost::unlike_quoted` does. None if the board has them already.
+fn finer(board: &BoardSpec) -> Option<String> {
+    const ROOMY: DesignRules = DesignRules { track_mm: 0.15, clearance_mm: 0.15, via_mm: 0.5, via_drill_mm: 0.3, ..DesignRules::LIMIT };
+    let (now, least) = (&board.rules, board.finest());
+    // Thicker copper is etched less finely.
+    let better = |now: f64, roomy: f64, least: f64| now.min(roomy.max(least));
+    let track = better(now.track_mm, ROOMY.track_mm, least.track_mm);
+    let clearance = better(now.clearance_mm, ROOMY.clearance_mm, least.clearance_mm);
+    let (via, drill) =
+        if now.via_mm > ROOMY.via_mm { (ROOMY.via_mm, ROOMY.via_drill_mm.max(least.via_drill_mm)) } else { (now.via_mm, now.via_drill_mm) };
+    let gained = now.track_mm - track + now.clearance_mm - clearance + now.via_mm - via;
+    let [track, clearance, via, drill] = [track, clearance, via, drill].map(number);
+    (gained > 1e-6).then(|| format!("rules {{ track {track}mm; clearance {clearance}mm; via {via}mm drill {drill}mm }}"))
+}
+
+/// Where a way would first meet others, and whom.
+fn in_the_way(d: &Design, o: &Obstacle) -> String {
+    const NAMED: usize = 4;
+    // Whatever a layout from outside claims here.
+    let names: Vec<&str> = o.nets.iter().filter_map(|n| d.nets.get(*n)).map(|n| n.name.as_str()).collect();
+    let place = spot(o.at, o.layer.map(|c| d.board.copper_name(c)));
+    match names.as_slice() {
+        [] => "; pads, holes, keep-outs and the edge leave no way".into(),
+        [one] => format!("; {one} is in the way at {}", place),
+        [some @ .., last] if some.len() < NAMED => {
+            format!("; {} and {last} are in the way, the first at {}", some.join(", "), place)
+        }
+        all => format!("; {} and {} more nets are in the way, the first at {}", all[..NAMED].join(", "), all.len() - NAMED, place),
+    }
 }
 
 /// The piece whose pad is closest to a point, and the name of the pad.
@@ -375,4 +413,33 @@ fn by_a_thread(net: &Net, pieces: &[Piece], id: NetId) -> Diag {
         data["layer"] = json!(name_of(net, *layer));
     }
     Diag::error("F015", text).about(name.clone()).help("widen the narrow places, or let the copper overlap further").data(data)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::cost::unlike_quoted;
+    use nihilo_lang::{Project, compile};
+
+    /// The hint can be written into the source as it stands, is finer, and costs no more.
+    #[test]
+    fn finer_rules_are_free() {
+        let board = |rules: &str| {
+            let mut project = Project::detached();
+            let source = format!(
+                "use passive\ndevice Two {{ net GND ground\n net A\n A -- a: Res(1k) -- GND\n A -- b: Res(1k) -- GND\n board {{ size 30mm x 30mm; {rules}; test-points none }} }}"
+            );
+            project.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&project);
+            c.design.unwrap_or_else(|| panic!("{rules}: {:?}", c.diags)).board
+        };
+        for usual in ["layers 2", "copper 70um; rules { track 0.2mm }", "thickness 2mm; rules { via 0.8mm drill 0.4mm }"] {
+            let b = board(usual);
+            let better = finer(&b).expect(usual);
+            let with = board(&format!("{}; {better}", usual.split("; rules").next().unwrap()));
+            assert!(with.rules.track_mm <= b.rules.track_mm && with.rules.via_mm < b.rules.via_mm, "{usual}: {better}");
+            assert_eq!(unlike_quoted(&with).len(), unlike_quoted(&b).len(), "{usual}: {better}");
+            assert_eq!(finer(&with), None, "{usual}: {better}");
+        }
+    }
 }

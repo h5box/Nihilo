@@ -172,7 +172,7 @@ impl<'a> Stand<'a> {
             self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
         let mut seen = Vec::new();
-        for ((start, row), runs) in rows.iter().zip(w.each(&rows, play, |_, _| None)?) {
+        for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, play)?) {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
@@ -213,7 +213,7 @@ impl<'a> Stand<'a> {
                 Ok(p.kept(d, &p.run(d, run, &turned)?))
             })
         };
-        let seen = w.each(&runs, play, |_, _| None)?;
+        let seen = w.each_of_few("what the device does by itself when the world changes", &runs, play)?;
         for ((i, start, turned), kept) in runs.iter().zip(seen) {
             let p = &mut calm[*i].1;
             let mut kept = kept?;
@@ -242,7 +242,7 @@ impl<'a> Stand<'a> {
                 self.proof.run(d, run, &moves)
             })
         };
-        let seen = w.each(&runs, play, |_, _| None)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
+        let seen = w.each_of_few("the device at other supplies", &runs, play)?.into_iter().collect::<Result<Vec<_>, Diag>>()?;
         let mut fed = self.proof.clone();
         for (run, reports) in runs.chunks(3).zip(seen.chunks(3)) {
             let ((start, f, _), [usual, high, low]) = (&run[0], reports) else { continue };
@@ -307,7 +307,7 @@ impl<'a> Stand<'a> {
     fn during(&self, a: &Attack, run: &mut Run, seen: &mut Seen) -> Result<(bool, bool), Diag> {
         let (proof, origin) = (self.meanwhile(a), run.s.now());
         // What is owed all the time is looked at, however short the scenario.
-        if a.length < BRIEF && a.during == During::Nothing {
+        if (a.length < BRIEF || a.is_alone()) && a.during == During::Nothing {
             run.s.reset_stats()?;
             run.play(origin, &a.moves, a.length)?;
             for n in run.s.report()? {

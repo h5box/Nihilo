@@ -239,6 +239,14 @@ assembly Base {
     screws rim "M3" 16mm in Foot.rim back
 }
 
+// What the base turns, as one link of a machine. `Arm` puts it together in another order, because the drive would
+// hide the screws of the stand.
+assembly Shoulder {
+    put Stand
+    put Drive as drive at -44mm 0mm 74mm along x turn x 90deg from x
+    screws rim "M3" 20mm in Stand.rim back
+}
+
 assembly Upper {
     put UpperArm
     put Drive as drive at 120mm 0mm -90.5mm from back z

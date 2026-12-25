@@ -401,7 +401,7 @@ impl Board<'_> {
         for (i, k) in self.d.footprint(p.part).keepouts.iter().enumerate() {
             let all = [Polygon::from(place::rect(p, &k.area).polygon(ROUND_MM))];
             let b = &self.d.board;
-            let on: Vec<Copper> = b.coppers().filter(|c| b.face(*c) == Some(p.face) || (k.goes_inside() && b.face(*c).is_none())).collect();
+            let on: Vec<Copper> = b.coppers().filter(|c| k.means(p.face, b.face(*c))).collect();
             if k.vias || k.pour {
                 self.rule_area(&all, &on, [false, k.vias, false, k.pour], &format!("{name}/keepout/{i}"));
             }

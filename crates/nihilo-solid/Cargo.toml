@@ -10,6 +10,7 @@ publish.workspace = true
 workspace = true
 
 [dependencies]
+serde.workspace = true
 nihilo-ir.workspace = true
 # The kernel. Its interface changes with every release, so the version is fixed and nothing
 # outside of `kernel.rs` names it.

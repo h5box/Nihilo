@@ -1,0 +1,54 @@
+// Three cells at the wires of a board.
+use passive
+use world/aaa-cells
+use world/bench-load
+
+device CellsTest {
+    net GND ground
+    net CELLS 4.5V
+    CELLS -- r1: Res(1M) -- GND
+    harness {
+        cells: AaaCells(3)
+        cells.P -- CELLS
+        cells.N -- GND
+        load: BenchLoad
+        load.P -- CELLS
+        load.N -- GND
+    }
+}
+
+// Energizer EN92, "Home Medical", 250 mA: a cell has 1.50 V at the start, 1.25 V after 50 minutes, which are 19 % of its
+// charge, 1.20 V after 75 and 1.16 V after 100. Four per cent for that, and for all three together.
+scenario fresh for 40ms {
+    at 10ms set load.amps 0.25A
+    expect volts CELLS 4.55V..4.57V from 1ms to 9ms
+    expect volts CELLS 4.31V..4.67V from 12ms
+}
+scenario after-50-minutes for 40ms {
+    set cells.charge 0.812
+    set load.amps 0.25A
+    expect volts CELLS 3.59V..3.89V from 12ms
+}
+scenario after-75-minutes for 40ms {
+    set cells.charge 0.718
+    set load.amps 0.25A
+    expect volts CELLS 3.45V..3.74V from 12ms
+}
+scenario after-100-minutes for 40ms {
+    set cells.charge 0.624
+    set load.amps 0.25A
+    expect volts CELLS 3.34V..3.62V from 12ms
+}
+
+scenario handled for 60ms {
+    set cells.connected 0
+    at 10ms set cells.connected 1
+    at 20ms set cells.turned 1
+    at 30ms set cells.turned 0
+    at 40ms set load.shorted 1
+    expect volts CELLS -10mV..10mV to 9ms
+    expect volts CELLS 4.55V..4.57V from 12ms to 19ms
+    expect volts CELLS -4.57V..-4.55V from 22ms to 29ms
+    // 4.56 V over 1 ohm.
+    expect volts CELLS 0.44V..0.47V from 42ms
+}

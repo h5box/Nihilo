@@ -29,6 +29,11 @@ impl Zone {
         nodes.iter().map(|node| (*node as usize + r.side()) % r.nodes())
     }
 
+    /// Whether thin tracks (0), wide ones (1) or vias (2) have to stay away from a node.
+    pub fn has(&self, class: usize, node: usize) -> bool {
+        [&self.nodes[0], &self.nodes[1], &self.vias][class].contains(&(node as u32))
+    }
+
     fn count(&self, r: &mut Raster, change: impl Fn(&mut u16)) {
         for class in 0..2 {
             self.nodes[class].iter().for_each(|k| change(&mut r.tracks[class][*k as usize].busy));
@@ -63,7 +68,7 @@ impl Disc {
         // `offset` is how far targets lie beyond the raster of their sources.
         let rows = |offset: f64| -> Rows {
             let reach = radius.ceil() as isize + 1;
-            let hit = |dx: isize, dy: isize| (dx as f64 + offset).hypot(dy as f64 + offset) < radius - 1e-5;
+            let hit = |dx: isize, dy: isize| nihilo_geom::length((dx as f64 + offset, dy as f64 + offset)) < radius - 1e-5;
             let row = |dy: isize| {
                 let first = (-reach..=reach).find(|dx| hit(*dx, dy))?;
                 let last = (-reach..=reach).rev().find(|dx| hit(*dx, dy))?;
@@ -195,7 +200,8 @@ mod tests {
                 let near = near.chain(vias.iter().map(|v| segments(*v, *v, p, q) - r.half[2])).fold(f64::MAX, f64::min);
                 assert_eq!(busy > 0, near < half + clearance - 1e-6, "{p:?} {q:?} {near}");
                 let own = |v: &Point| {
-                    ((v.0 - p.0).hypot(v.1 - p.1) - r.via_apart).min((v.0 - p.0).hypot(v.1 - p.1) - 2.0 * r.half[2] - clearance)
+                    (nihilo_geom::length((v.0 - p.0, v.1 - p.1)) - r.via_apart)
+                        .min(nihilo_geom::length((v.0 - p.0, v.1 - p.1)) - 2.0 * r.half[2] - clearance)
                 };
                 let tracks = tracks.iter().map(|t| segments(t.2, t.3, p, p) - t.1 - r.half[2] - clearance);
                 let near = tracks.chain(vias.iter().map(own)).fold(f64::MAX, f64::min);

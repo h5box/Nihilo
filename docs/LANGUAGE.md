@@ -145,8 +145,10 @@ sense amp.INP at shunt.A             // measures at this end of the shunt
 
 `amps` comes before `volts`. What follows for width, vias and distance is told in
 `report.md`, and docs/FAB.md has the formulas. The rule check holds the distances and says
-whether a pair is one; whether the copper is wide enough for its current is judged by the
-physics from the current of the scenarios.
+whether a pair is one. USB of 12 Mbit/s over less than 100 mm works without: there a wrong pair is a warning, at
+480 Mbit/s and for whatever is faster an error. Whether the copper is wide enough for its current is judged by the
+physics from the current of the scenarios. `nihilo fab` gives a net that carries much in a scenario
+its room without `amps`, and says so (F031); where the source states more, that counts.
 
 `sense PIN at PIN` is for whatever measures millivolts: a milliohm of copper counts like a
 milliohm of the shunt. Both pins are connected as usual, with `--`; `sense` says that the copper of
@@ -237,6 +239,9 @@ Copper stays as far from a cut-out as from the edge, and no part reaches over it
 lower left corner where the square around it has one, and `edge bottom` is the lower side of that
 square. Where that side is round, a part stands as far inwards as its corners need, and a socket
 ends at the chord that is as long as the socket is wide; `at` moves both along the round edge.
+A sensor with a `shaft` port, the only one of the device, stands exactly in the middle of a circle:
+there the shaft ends whose magnet it reads. `place enc bottom` turns it to the other side, any other
+`place` of this part puts it elsewhere, and so does an opening in the middle.
 
 **`heatsink`** is anything that takes heat out of a side of the board: fins, the housing, the
 structure of a machine. It states the area that touches the board and its middle, its resistance
@@ -289,6 +294,9 @@ evolve {
 
 Metrics: `cost`, `bom-lines`, `supply-current`, `current PART`, `peak-current
 PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of one.
+
+`cost 8USD from 100` holds at 100 pieces, whatever `quantity` is: so the first five can be ordered of what is meant to
+be cheap in a series. Without `from` it holds at `quantity`.
 
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
 limited. The values of `enclosure` above are the defaults; without the block there is none.
@@ -412,8 +420,9 @@ are those it had while it lay flat: `wall.back` is the free end, and `wall.top` 
 or z of the solid; a torque turns about an axis through the middle of these sides. Loads with the same name act
 together, others one at a time. `hold` names the sides that do not move. The computed stress is held against the strength of
 the material, and for prints also against that between the layers, which lie flat in x and y:
-`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). That takes
-some seconds for each load. A side is called as at an edge; `foot` alone means all its sides.
+`solids` and `check` say how many times the load the solid holds, and warn below twice (`M007`). Look at the line below it, too: where the
+solid gives way most, how far and in which direction, for a load that points the wrong way passes as easily. That takes
+some seconds for each load, once. A side is called as at an edge; `foot` alone means all its sides.
 
 `hold screws with "M4" "8.8" into "6061" 8mm` says that screws of this size and class sit in the holes `screws`, 8 mm deep in a
 thread in that material; without `into` they have nuts. Then you also hear how many times the load they hold (`M008`). The
@@ -549,6 +558,7 @@ scenario too-hot for 4s {
     expect term never "ALARM" to 1s                    // and not before
     expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
+    expect oled "500 g" by 1s                          // it stands on the display
 }
 ```
 
@@ -561,7 +571,8 @@ scenario too-hot for 4s {
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
 | `color PART "#200000".."#ff1010"` | the colour of every pixel, likewise; red, green and blue are each between the two |
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
-| `PART never "text"` | it does not come in the window |
+| `DISPLAY "text"` | it stands on the display, looked at every 10 ms and at both ends of the window. The model names the letters of its driver, and they are found among the pixels in any size, place and two colours, also on a display that is turned. The text stands in one line and one size; the degree sign of `OLED_DEGREE` is a `°` here. `nihilo sim` lists what was read |
+| `PART never "text"` | it does not come in the window; of a display: at no look it stands there |
 
 The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
 ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
@@ -776,8 +787,9 @@ faster than 1 mrad/s or 1 mm/s.
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
 firmware of all units, their cables and what the motors move; nets and terminals have the name of
 their unit in front, as in `--wave tip/V5`. It writes what the joints did to
-`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge yet
-makes a scenario `NOT JUDGED`. `nihilo view` shows every scenario as a film in `build/view.html`.
+`build/sim/SCENARIO/motion.csv`, with angles in radians, and an expectation that nothing can judge
+makes a scenario `NOT JUDGED`. `expect temperature` lays out the board of the part, and tells how hot
+the part gets if the scenario goes on for good. `nihilo view` shows every scenario as a film in `build/view.html`.
 
 `nihilo redteam` plays every scenario again and cuts each cable and each wire, opens each cable for 10 ms, holds each joint that
 moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
@@ -846,7 +858,7 @@ part Sht40 {
     footprint "DFN-4" {
         dual 4 pitch 0.8mm span 1.6mm pad 0.6mm x 0.4mm
         pin1 -1mm 0.9mm
-        keepout 1.5mm x 1.5mm              // no copper under the sensor
+        keepout 1.5mm x 1.5mm              // no copper under the sensor, but on the other side
     }
     body 1.5mm x 1.5mm x 0.59mm color "#202020"
     opening vent 6mm x 6mm at 0mm 0mm 0.59mm
@@ -874,7 +886,14 @@ for good in `rating { amps 500mA }`.
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
+| `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+
+A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
+that its model reads finely, or `nihilo sim` rounds away what it measures: elsewhere a net counts as
+settled when it moves by less than 10 µV. Whoever writes the package fills it in, with one step of
+the converter at its largest gain or with its noise if that is more; the solver goes down to a tenth
+of it, and no lower than 1 nV.
 
 Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
 
@@ -1052,11 +1071,14 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
-promises with it. One called `connected` on a part of the harness is a plug: that is pulled and
+promises with it. So the range is that of the world, not that of a good day. The voltage of a supply
+belongs down to 0 V, for it sags and is taken away, and a range of `-5V..5V` for a sensor is right
+if somebody can turn it round: what lies beyond is never tried, and an attack that needs it ends as
+`R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
 end of a cable, or holds a button there. Afterwards the device has to work again.
@@ -1077,8 +1099,13 @@ between them and the jig: more of it saves good boards, less finds sensors that 
 All parts of a device that ask for the same name share one answer, and all that ask in degrees
 share the warmth of the room.
 
+`hand` is for what a person at the test bench can bring about: `hand "Hold the magnet {} away." "把磁铁放在
+{} 外。"`. Where a scenario sets this stimulus, the operator reads these sentences, with the value for
+`{}`, and the test goes on with what the scenario expects then. Without it the test ends there (`Q011`).
+
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
-against `nh_model.h`. **`driver`** lists the C files compiled into every firmware that has
+against `nh_model.h`. `long` has 32 bits on Windows and 64 elsewhere: `int64_t` is the same
+everywhere. **`driver`** lists the C files compiled into every firmware that has
 this part, and the headers firmware includes to use them; headers that only the driver itself
 needs lie beside it unnamed. A device that needs only the driver, because the button is on another board of the
 machine, says `use switch/ts1187a` and includes the header. Both may name a file of a package that this one uses, so that
@@ -1185,7 +1212,8 @@ footprint "USB-C" {
     pad S1 tht oval 1mm x 2.1mm at -4.32mm 3.1mm drill 0.6mm x 1.7mm
     hole 0.65mm at -2.89mm 2.6mm           // unplated
     edge bottom 3.65mm                     // the board ends here, on this side
-    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here; without the word, no copper at all, inside neither
+    keepout 6mm x 2mm at 0mm 0mm vias      // no vias here
+    keepout 6mm x 9mm at 0mm 20mm through  // no copper at all, on no layer: for an antenna
     courtyard 11mm x 8mm at 0mm 1.5mm      // room it needs on the board
     silk -4mm -2mm to 4mm -2mm
     pin1 -3mm 5mm                          // a dot beside pin 1 or the cathode
@@ -1194,7 +1222,9 @@ footprint "USB-C" {
 ```
 
 A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
-solder paste. `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
+layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:

@@ -1,0 +1,127 @@
+package "1.0.0"
+brief "Piezo sounder, 14 mm, 4 kHz, and the same with a driver that makes it loud"
+use passive
+use sounder/mlt8530
+
+// Kunshan Haixu (S&S), specification of the SFN-1407PA7.6, page 2: at least 85 dB in 10 cm with a square wave of
+// 5 V peak to peak at 4 kHz, where it resonates; 12 nF +-30 %; up to 30 V peak to peak. Between two outputs of a
+// controller it gets twice their supply, and LoudPiezo gives it 22 V from 3 V. That is 13 dB more than
+// 5 V, if the sound follows the voltage.
+//
+// It needs a wave: a voltage that stays is silence. An octave below 4 kHz it is much quieter.
+part Sfn1407 {
+    class sounder
+    brief "S&S SFN-1407PA7.6, piezo disc in a case, 4 kHz, 85 dB in 10 cm with 5 V peak to peak"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Its resonance is left out: the current is that which charges the disc. The 50 ohm in it are an estimate.
+    stimulus capacitance 12nF 8.4nF..15.6nF bench 8.4nF..15.6nF "of the piezo disc"
+    model { capacitor disc A B farads capacitance esr 50ohm }
+    // 30 V peak to peak are 15 V to either side.
+    rating { volts 15V; ambient -40C..105C }
+    driver "sounder/mlt8530/buzzer.c" "sounder/mlt8530/buzzer.h"
+    source {
+        maker "S&S"; mpn "SFN-1407PA7.6"; lcsc "C360603"; cpl 0deg; look-for "either way round is right"
+        price 0.0742USD from 10; price 0.0591USD from 100; price 0.0548USD from 300
+        price 0.0491USD from 1000; price 0.0446USD from 5000; price 0.0423USD from 10000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4b6cd311700849711aac0cf69de09f3f.pdf"
+    }
+    // Legs of 0.7 to 0.9 mm, 7.6 mm apart.
+    footprint "PIEZO-14" {
+        pad 1 tht circle 2mm x 2mm at 0mm 3.8mm drill 1.1mm
+        pad 2 tht circle 2mm x 2mm at 0mm -3.8mm drill 1.1mm
+        courtyard 15mm x 15mm
+    }
+    body 14mm x 14mm x 7mm leads 3.5mm color "#1a1a1a"
+    // The hole in the middle of its top.
+    opening sound 5mm x 5mm at 0mm 0mm 7mm
+}
+
+// UMW, MAX3232, pages 2 to 7. Made for RS-232, and here because its pump and its two drivers swing a load by 22 V.
+// In the simulation serial lines are messages, and those do not pass through here: no RS-232 with this one.
+//
+// The pump is 5.5 V behind 30 ohm and a driver a switch of 120 ohm. That makes 5.2 V at 3 kohm, where the document
+// promises 5.0 V and calls 5.4 V typical, and 37 mA into a short, where it says 35 mA. What VCC delivers is
+// twice what flows out of VP, "V+" there, and into VN, "V-", for the pump doubles and inverts, and 1 mA for itself, 3 mA at most.
+// The levels at which it starts and stops are estimates.
+part Max3232 {
+    class logic
+    brief "UMW MAX3232ESE, two drivers with a charge pump for 5.5 V and -5.5 V, 3 V to 5.5 V, SOP-16"
+    cell line { absolute -25V..25V; vih 2.4V; vil 0.6V }
+    cell in { vih 2.4V; vil 0.8V; absolute -0.3V..6V; leakage 1uA }
+    cell out { supply VCC; drive 100ohm; over-supply 0.3V; absolute -0.3V.. }
+    pin 1 "C1+" passive
+    pin 2 VP analog absolute -0.3V..7V
+    pin 3 "C1-" passive
+    pin 4 "C2+" passive
+    pin 5 "C2-" passive
+    pin 6 VN analog absolute -7V..0.3V
+    pin 7 DOUT2 analog absolute -13.2V..13.2V
+    pin 8 RIN2 input cell line
+    pin 9 ROUT2 output cell out
+    pin 10 DIN2 input cell in required
+    pin 11 DIN1 input cell in required
+    pin 12 ROUT1 output cell out
+    pin 13 RIN1 input cell line
+    pin 14 DOUT1 analog absolute -13.2V..13.2V
+    pin 15 GND ground
+    pin 16 VCC power-in operating 3V..5.5V absolute -0.3V..6V
+    need decoupling VCC 220nF within 5mm
+    model {
+        supply up VP GND volts 0V ohms 30ohm
+        supply down GND VN volts 0V ohms 30ohm
+        switch high1 VP DOUT1 ron 120ohm roff 10Mohm
+        switch low1 DOUT1 VN ron 120ohm roff 10Mohm
+        switch high2 VP DOUT2 ron 120ohm roff 10Mohm
+        switch low2 DOUT2 VN ron 120ohm roff 10Mohm
+        resistor in1 RIN1 GND ohms 5kohm
+        resistor in2 RIN2 GND ohms 5kohm
+    }
+    rating { theta-ja 105C/W; junction ..150C; ambient -40C..105C }
+    behavior "max3232.c" { symbol max3232; supply VCC on 2.7V off 2.5V }
+    source {
+        maker "UMW"; mpn "MAX3232ESE"; lcsc "C2904738"; cpl 270deg
+        price 0.3258USD from 5; price 0.2448USD from 50; price 0.2053USD from 150
+        price 0.17USD from 500; price 0.1603USD from 2500; price 0.1545USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/69791818d1d89621c631877f78eac9b5.pdf"
+    }
+    footprint "SOP-16" { dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -2.7mm 5.4mm }
+    body 3.9mm x 9.9mm x 1.8mm color "#202020"
+}
+
+module LoudPiezo {
+    brief "Piezo sounder driven with 22 V peak to peak from 3 to 5.5 V; it follows `drive`, best at 4 kHz"
+    // It takes 1 mA, 3 mA at most, for as long as it has a supply, and about 10 mA while it sounds. Where
+    // a battery has to last, switch `vcc` off.
+    port vcc
+    port gnd ground
+    port drive
+
+    bz: Sfn1407
+    u: Max3232
+    u.VCC -- vcc
+    u.GND -- gnd
+    // One driver follows `drive`, the other its reverse, which a receiver makes. The 5 kohm in the receiver keep
+    // both still while nobody drives.
+    drive -- u.DIN1
+    drive -- u.RIN2
+    u.ROUT2 -- u.DIN2
+    u.RIN1 -- gnd
+    u.DOUT1 -- bz.A
+    u.DOUT2 -- bz.B
+    // The last line of table 1, for any supply from 3 to 5.5 V.
+    u."C1+" -- c1: Cap(220nF, volts: 25V) -- u."C1-"
+    u."C2+" -- c2: Cap(1uF, volts: 25V) -- u."C2-"
+    u.VP -- c3: Cap(1uF, volts: 25V) -- gnd
+    gnd -- c4: Cap(1uF, volts: 25V) -- u.VN
+    vcc -- cb: Cap(1uF, volts: 25V) -- gnd
+
+    layout {
+        place c1 near u."C1+" within 6mm
+        place c2 near u."C2+" within 6mm
+        place c3 near u.VP within 6mm
+        place c4 near u.VN within 6mm
+        place cb near u.VCC within 5mm
+    }
+}

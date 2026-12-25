@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "Power bank on a chip: charges one lithium cell with 2.1 A, makes 5.1 V 2.1 A from it, shows with LEDs how full it is, ESOP-8"
+use passive
+use model/boost
+
+// Injoinic IP5306 V1.10, pages 1 to 9. A press of the button of 50 ms to 2 s switches the output on, a longer one off.
+// With 5 V at VIN the cell is charged and VOUT is fed from VIN; when VIN goes, the output goes on from the cell. It ends
+// by itself after 32 s with less than 45 mA, after 30 ms below 4.4 V, after 150 us of a short, and with an empty cell.
+//
+// The sheet leaves much open. Estimates: that this version always goes on when VIN goes, that VOUT is cut off from the
+// cell while it is off, the transistor between VIN and VOUT (50 mohm), the end of the charge at 0.15 A, that it takes
+// less when VIN falls below 4.65 V, 5.5 A as the limit in the coil, the loops, 5 ns of loss at an edge, and the voltages
+// of the cell at which the LEDs change: 3.0, 3.3, 3.62, 3.75 and 3.95 V.
+// The end after 32 s is not among the tests: a second of a working coil takes a computer a minute.
+// The LEDs are for the circuit of page 9 with four of them: LED1 and LED3 light one each way, LED2 and LED3 two more.
+// Left out: the circuits with one to three LEDs, the flashlight at KEY and its double press, that it wakes when a
+// telephone is plugged in, less current when it is hot, the thermal shutdown, and the version with I2C.
+part Ip5306 {
+    class other
+    brief "IP5306, 2.1 A, ESOP-8"
+    pin 1 VIN power-in operating 4.75V..5.5V absolute -0.3V..5.5V
+    pin 2 LED1 output supply BAT drive 400ohm
+    pin 3 LED2 output supply BAT drive 400ohm
+    pin 4 LED3 output supply BAT drive 400ohm
+    // A button to ground, behind 10 kohm; an estimate where it switches and what pulls it up.
+    pin 5 KEY input supply BAT vih 1.5V vil 0.6V
+    pin 6 BAT power-in operating 3V..4.4V required
+    pin 7 SW power-out required
+    pin 8 VOUT power-out required
+    pin 9 GND ground
+    need decoupling VIN 10uF within 6mm
+    need decoupling BAT 22uF within 6mm
+    need decoupling VOUT 22uF within 6mm
+    model {
+        // The high side and the way to VOUT together have the 35 mohm of the sheet.
+        bridge stage INNER HALF GND hertz 500kHz ron_high 34mohm ron_low 30mohm vf 0.7V on 0
+        // Part of both switches: what flows through it is the current of the coil.
+        resistor sense SW HALF ohms 1mohm
+        resistor pass INNER VOUT ohms 1000Mohm
+        // Of the switches, an estimate.
+        capacitor node SW GND farads 200pF esr 50ohm
+        switch path VIN VOUT ron 50mohm roff 100Mohm closed 0
+        resistor button BAT KEY ohms 100kohm
+        load self BAT GND amps 50uA volts_min 1V
+        load held VOUT GND amps 0A volts_min 0.5V
+        load port VIN GND amps 100uA volts_min 1V
+    }
+    behavior "bank.c" { symbol bank; supply BAT on 2.4V off 2V }
+    rating { amps 2.1A; theta-ja 40C/W; junction -40C..150C; ambient 0C..70C; esd-hbm 4kV }
+    source {
+        maker "Injoinic"; mpn "IP5306"; lcsc "C181692"
+        cpl 270deg
+        price 0.3482USD from 5; price 0.2824USD from 50; price 0.2503USD from 150
+        price 0.2217USD from 500; price 0.1717USD from 2500; price 0.167USD from 4000
+        as-of "2026-12-24"; datasheet "https://www.lcsc.com/datasheet/C181692.pdf"
+    }
+    // No land pattern in the sheet: pads for its leads (6.0 mm over all, 0.6 mm of foot, 0.43 mm wide), after IPC-7351, and
+    // the size of its metal, 2.09 mm square, below.
+    footprint "ESOP-8" {
+        dual 8 pitch 1.27mm span 5.35mm pad 1.6mm x 0.57mm rect
+        pad 9 rect 2.1mm x 2.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.65mm color "#202020"
+}

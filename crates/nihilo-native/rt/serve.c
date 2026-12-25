@@ -5,20 +5,16 @@
  * numbers in the order of the bytes of this machine. An answer begins with the
  * present time. While a run takes long, BUSY comes now and then. The end of the
  * socket is the end of the process. */
-#define _XOPEN_SOURCE 700
 #include "core.h"
+#include "host.h"
 #include "nh_acts.h"
 
-#include <errno.h>
-#include <fcntl.h>
 #include <math.h>
 #include <signal.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <sys/time.h>
-#include <unistd.h>
 
 #define PROTOCOL 8
 
@@ -47,7 +43,6 @@ enum {
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
 
-static int wire;
 static nh_tape request, answer;
 static char refusal[300];
 static bool started;
@@ -63,15 +58,8 @@ static bool refuse(const char *format, ...) {
 }
 
 static void receive(uint8_t *to, size_t size) {
-    while (size) {
-        ssize_t n = read(wire, to, size);
-        if (n == 0 || (n < 0 && errno != EINTR)) {
-            exit(0);
-        }
-        if (n > 0) {
-            to += n;
-            size -= (size_t)n;
-        }
+    if (!nh_host_read(to, size)) {
+        exit(0);
     }
 }
 
@@ -112,12 +100,8 @@ static void send_answer(uint8_t kind) {
     memcpy(answer.bytes, &length, 4);
     answer.bytes[4] = kind;
     memcpy(answer.bytes + 5, &now, 8);
-    for (size_t sent = 0; sent < answer.length;) {
-        ssize_t n = write(wire, answer.bytes + sent, answer.length - sent);
-        if (n < 0 && errno != EINTR) {
-            exit(0);
-        }
-        sent += n > 0 ? (size_t)n : 0;
+    if (!nh_host_write(answer.bytes, answer.length)) {
+        exit(0);
     }
 }
 
@@ -179,57 +163,25 @@ static void say_where(const char *what) {
     const char *path = nh_here.path, *place = nh_here.what;
     int n = snprintf(text, sizeof text, path ? "%s of `%s`: %s\n" : "%s%s: %s\n", place ? place : "the runtime",
                      path ? path : "", what);
-    if (write(2, text, (size_t)n) < 0) {
-        _exit(4);
-    }
+    nh_host_cry(text, n < (int)sizeof text ? (size_t)n : sizeof text - 1);
 }
 
-static void on_tick(int signal) {
+static void on_tick(void) {
     static uint64_t seen;
     static int still;
-    (void)signal;
     still = nh_here.count == seen ? still + 1 : 0;
     seen = nh_here.count;
     nh_beat = 1;
     if (patience && still >= patience && nh_here.what) {
         say_where("does not come to an end");
-        _exit(3);
+        nh_host_end(3);
     }
-}
-
-static void on_crash(int number) {
-    say_where(number == SIGFPE   ? "division by zero"
-              : number == SIGILL ? "gave up"
-                                 : "access to memory that is not there");
-    signal(number, SIG_DFL);
-    raise(number);
 }
 
 void nh_say_busy(void) {
     nh_beat = 0;
     begin_answer();
     send_answer(BUSY);
-}
-
-static void watch(void) {
-    static uint8_t stack[32768];
-    stack_t other = {.ss_sp = stack, .ss_size = sizeof stack};
-    struct sigaction tick = {.sa_handler = on_tick, .sa_flags = SA_RESTART};
-    struct itimerval quarter = {{0, 250000}, {0, 250000}};
-    signal(SIGPIPE, SIG_IGN);
-    sigaction(SIGPROF, &tick, NULL);
-    setitimer(ITIMER_PROF, &quarter, NULL);
-#ifndef __SANITIZE_ADDRESS__
-    static const int crashes[] = {SIGSEGV, SIGBUS, SIGFPE, SIGILL};
-    struct sigaction crash = {.sa_handler = on_crash, .sa_flags = SA_ONSTACK};
-    sigaltstack(&other, NULL);
-    for (size_t i = 0; i < sizeof crashes / sizeof *crashes; i++) {
-        sigaction(crashes[i], &crash, NULL);
-    }
-#else
-    (void)other;
-    (void)on_crash;
-#endif
 }
 
 /* ------------------------------------------------------------------ report */
@@ -1069,19 +1021,11 @@ static void serve(void) {
     send_answer(unsolved ? UNSOLVED : trouble ? STUCK : good ? DONE : REFUSED);
 }
 
-/* Whatever a model prints goes to standard error, not into the protocol. */
-static void take_wire(void) {
-    int nothing = open("/dev/null", O_RDWR);
-    wire = fcntl(0, F_DUPFD, 3);
-    if (wire < 0 || nothing < 0 || dup2(nothing, 0) < 0 || dup2(2, 1) < 0) {
+int main(void) {
+    if (!nh_host_begin()) {
         nh_die("no way to answer");
     }
-    setvbuf(stdout, NULL, _IOLBF, 0);
-}
-
-int main(void) {
-    take_wire();
-    watch();
+    nh_host_watch(on_tick, say_where);
     nh_lay_out();
     greet();
     for (;;) {

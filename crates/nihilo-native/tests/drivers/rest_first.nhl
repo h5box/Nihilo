@@ -1,0 +1,19 @@
+//! hal_pwm_set
+device RestFirst {
+    @chip
+    net left
+    net right
+    mcu.pwm(forwards) -- r1: Res(10k) -- left -- c1: Cap(100nF) -- GND
+    mcu.pwm(backwards) -- r2: Res(10k) -- right -- c2: Cap(100nF) -- GND
+}
+scenario it for 90ms {
+    @on
+    // Two inputs of a bridge are held low first, one without any frequency.
+    expect volts forwards -0.1V..0.1V from 15ms to 19ms
+    expect volts backwards -0.1V..0.1V from 15ms to 19ms
+    // 20 ms after their first call, which itself comes late, they get pulses of 10 kHz, each its own.
+    expect frequency forwards 9.6kHz..10.4kHz from 40ms to 85ms
+    expect frequency backwards 9.6kHz..10.4kHz from 40ms to 85ms
+    expect volts left 1.55V..1.75V from 60ms to 85ms
+    expect volts right 0.75V..0.9V from 60ms to 85ms
+}

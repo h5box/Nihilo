@@ -69,8 +69,9 @@ void leave(void);
 
 /* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
 nh_time rig_stalled(void);
-/* What a pin drew when it was told so: everything later comes after the wait. */
-double rig_stalled_load(int pin);
+/* What the chip drew when it said so. In a circuit the clock of the core is ahead from that moment on: what the
+ * chip changed later would happen at the end of the wait. */
+double rig_stalled_amps(void);
 /* The supply fails, and comes back: the flash keeps what it has. */
 void rig_off(void);
 void rig_on(void);
@@ -81,6 +82,10 @@ double rig_hertz(void);
 int rig_wait(void);
 /* What a line costs that the cache for instructions lacks; whether anything is in there */
 int rig_fill(void);
+/* The same for what the program reads, and what a read costs without that cache */
+int rig_data_fill(void);
+int rig_data_wait(void);
+bool rig_data_cached(void);
 void rig_fetches(void);
 bool rig_cached(void);
 bool rig_runs(void);

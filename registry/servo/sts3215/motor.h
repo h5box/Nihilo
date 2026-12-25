@@ -76,7 +76,9 @@ static void motor_step(const motor_kind *k, motor *m, const shaft_load *l, bridg
     double drive = k->kt * volts * closed, drag = k->kt * k->kt * closed + k->viscous;
     double way = m->speed != 0 ? m->speed : drive + l->torque;
     way = way > 0 ? 1 : -1;
-    m->speed = moves(k, m, l, drive, drag, way, dt);
+    double speed = moves(k, m, l, drive, drag, way, dt);
+    /* It comes to a stand on the way: then it stays there, or turns round. */
+    m->speed = speed != 0 ? speed : moves(k, m, l, drive, drag, -way, dt);
     m->angle += m->speed * dt;
     if (m->angle < l->low || m->angle > l->high) {
         m->angle = m->angle < l->low ? l->low : l->high;

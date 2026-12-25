@@ -1,0 +1,31 @@
+// C004 C023
+// 48 V are too much for it, and more than the capacitor should see.
+use passive
+use power/k7805
+use bench
+use world/bench-load
+
+device Wrong {
+    net MAIN 48V
+    net VOUT 5V
+    net GND ground
+    u: K7805
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    harness {
+        main: BenchSource
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        most: BenchFarads(1pF)
+        most.A -- VOUT
+        most.B -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}
