@@ -164,12 +164,112 @@ pub fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
         // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
         // its cell, and may have found an empty one, but does not go below that.
         (Some(one), None) => {
-            let made = f.works_at(*one)?;
+            let made = adjustable(f, *one, id).or_else(|| f.works_at(*one))?;
             let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
             (least > 0.0).then_some((*one, Range { min: least, ..made }))
         }
         _ => None,
     }
+}
+
+/// Worst-corner output voltage of an adjustable linear regulator (`Lm317`, `Ams1117Adj`, ...)
+/// whose `ldo` element regulates between its output and an external analog ADJ pin:
+/// `VOUT = Vref * (1 + R2 / R1) + Iadj * R2`. Returns `None` when the divider is not a plain
+/// resistor network to output and ground, so callers fall back to the pin's full operating range.
+fn adjustable(f: &Facts, out_pin: PinRef, out_net: NetId) -> Option<Range> {
+    let (p, def) = (&f.d.parts[out_pin.part], f.d.def(out_pin.part));
+    if def.class != PartClass::Regulator {
+        return None;
+    }
+    let op = f.works_at(out_pin)?;
+    let reaches_out = |node: &Node| {
+        match node {
+        Node::Pin(i) => *i == out_pin.pin,
+        Node::Internal(name) => p.elements.iter().any(|r| {
+            r.kind == ElementKind::Resistor
+                && (matches!((r.nodes.first(), r.nodes.get(1)), (Some(Node::Internal(a)), Some(Node::Pin(b))) if a == name && *b == out_pin.pin)
+                    || matches!((r.nodes.first(), r.nodes.get(1)), (Some(Node::Pin(b)), Some(Node::Internal(a))) if a == name && *b == out_pin.pin))
+        }),
+    }
+    };
+    let ldo = p.elements.iter().find(|e| {
+        e.kind == ElementKind::Ldo
+            && e.nodes.get(1).is_some_and(reaches_out)
+            && matches!(e.nodes.get(2), Some(Node::Pin(a)) if def.pins[*a].kind == PinKind::Analog)
+    })?;
+    let Node::Pin(adj_pin) = ldo.nodes[2] else { return None };
+    let adj_net = p.pins[adj_pin]?;
+    let vref_nom = *ldo.params.get("volts")?;
+    if !(vref_nom > 0.0 && op.min.is_finite() && op.max.is_finite()) {
+        return None;
+    }
+    // Reference tolerance from `operating.min` when tighter than 15 % (LM317: 1.20 V -> ±4 %,
+    // AMS1117-ADJ: 1.2125 V -> ±3 %), at least ±2 % otherwise.
+    let vref_delta = if op.min < vref_nom && vref_nom - op.min <= 0.15 * vref_nom { vref_nom - op.min } else { 0.02 * vref_nom };
+    let (vref_min, vref_max) = (vref_nom - vref_delta, vref_nom + vref_delta);
+    // Datasheet worst-case adjust current is up to ~2.2x typical (LM317: 50->100 uA, AMS1117: 55->120 uA).
+    let iadj_max = ldo.params.get("iq").copied().unwrap_or(0.0).max(0.0) * 2.2;
+
+    if f.d.nets[adj_net].kind == NetKind::Ground {
+        return Some(Range::new(vref_min.clamp(op.min, op.max), vref_max.clamp(op.min, op.max)));
+    }
+    let allowed_on_adj = |r: &PinRef| {
+        r.part == out_pin.part || matches!(f.d.def(r.part).class, PartClass::Resistor | PartClass::Capacitor | PartClass::TestPoint)
+    };
+    if !f.d.nets[adj_net].pins.iter().all(allowed_on_adj) {
+        return None;
+    }
+    let res_bounds = |part: PartId, ohms: f64| {
+        let tol = f.d.parts[part].params.get("tolerance").map_or(0.05, |q| q.value).clamp(0.0, 0.5);
+        (ohms * (1.0 - tol), ohms * (1.0 + tol))
+    };
+    let (mut g1_min, mut g1_max) = (0.0_f64, 0.0_f64);
+    let (mut g2_min, mut g2_max) = (0.0_f64, 0.0_f64);
+    for (part, ohms, mut cur) in f.resistors(adj_net) {
+        if f.d.def(part).class != PartClass::Resistor || ohms <= 0.0 {
+            return None;
+        }
+        let (mut lo, mut hi) = res_bounds(part, ohms);
+        let mut prev = adj_net;
+        let mut seen = BTreeSet::from([adj_net]);
+        loop {
+            if cur == out_net {
+                g1_min += 1.0 / hi;
+                g1_max += 1.0 / lo;
+                break;
+            }
+            if f.d.nets[cur].kind == NetKind::Ground {
+                g2_min += 1.0 / hi;
+                g2_max += 1.0 / lo;
+                break;
+            }
+            if !seen.insert(cur) {
+                return None;
+            }
+            let pins = &f.d.nets[cur].pins;
+            if pins.len() != 2 || !pins.iter().all(|r| f.d.def(r.part).class == PartClass::Resistor) {
+                return None;
+            }
+            let next: Vec<(PartId, f64, NetId)> = f.resistors(cur).filter(|(_, _, to)| *to != prev).collect();
+            let [(np, nohms, nto)] = next.as_slice() else { return None };
+            if *nohms <= 0.0 {
+                return None;
+            }
+            let (nlo, nhi) = res_bounds(*np, *nohms);
+            lo += nlo;
+            hi += nhi;
+            prev = cur;
+            cur = *nto;
+        }
+    }
+    if !(g1_min > 0.0 && g2_min > 0.0) {
+        return None;
+    }
+    let (r1_min, r1_max) = (1.0 / g1_max, 1.0 / g1_min);
+    let (r2_min, r2_max) = (1.0 / g2_max, 1.0 / g2_min);
+    let low = vref_min * (1.0 + r2_min / r1_max);
+    let high = vref_max * (1.0 + r2_max / r1_min) + iadj_max * r2_max;
+    Some(Range::new(low.clamp(op.min, op.max), high.clamp(op.min, op.max)))
 }
 
 /// The contact of a socket, or the plus of a battery, that this net comes from, straight or through fuses and coils, and
@@ -1022,5 +1122,122 @@ mod tests {
             "#,
         );
         assert!(crate::check(&too_low).0.iter().any(|x| x.code == "C006"));
+    }
+
+    #[test]
+    fn adjustable_regulator_uses_divider_voltage() {
+        let lm317_board = |r1: &str, r2: &str| {
+            design(&format!(
+                r#"
+                use passive
+                use connector/dc-jack
+                use power/lm317
+                use power/ap2112k
+                device AdjLm317 {{
+                    net V12 12V
+                    net V5 5V
+                    net V3V3 3.3V
+                    net ADJ
+                    net GND ground
+                    j: DcJack
+                    j.CENTRE -- V12
+                    j.SLEEVE -- GND
+                    reg: Lm317
+                    reg.VIN -- V12
+                    reg.VOUT -- V5
+                    reg.ADJ -- ADJ
+                    V5 -- r1: Res({r1}) -- ADJ -- r2: Res({r2}) -- GND
+                    ADJ -- cadj: Cap(10uF, volts: 16V) -- GND
+                    ldo: Ap2112k33
+                    ldo.VIN -- V5
+                    ldo.EN -- V5
+                    ldo.GND -- GND
+                    ldo.VOUT -- V3V3
+                    board {{ size 50mm x 35mm; test-points none; place j edge left }}
+                }}
+                "#
+            ))
+        };
+
+        // 270 / 820 sets ~5.09 V (worst corner ~4.77..5.42 V), safely within Ap2112k33's 2.5..6.0 V / 6.5 V abs max.
+        let ok_lm = crate::check(&lm317_board("270", "820"));
+        let lm_errs: Vec<String> =
+            ok_lm.0.iter().filter(|x| matches!(x.code.as_str(), "C003" | "C004")).map(|x| format!("{} {}", x.code, x.message)).collect();
+        assert_eq!(lm_errs, Vec::<String>::new());
+
+        // 330 / 2k sets ~8.9 V (worst high ~9.56 V) on a net declared 5 V: C004 must still refuse it with ~9 V, not 37 V.
+        let high_lm = crate::check(&lm317_board("330", "2k"));
+        let c004: Vec<&str> = high_lm.0.iter().filter(|x| x.code == "C004").map(|x| x.message.as_str()).collect();
+        assert!(c004.iter().any(|m| m.contains("ldo.VIN") && m.contains("9.") && !m.contains("37V")), "{c004:?}");
+
+        // AMS1117-ADJ configured to ~4.7 V (120 / 330) also passes, while ~9 V (330 / 2k) trips C004 with ~9 V.
+        let ams_board = |r1: &str, r2: &str| {
+            design(&format!(
+                r#"
+                use passive
+                use connector/dc-jack
+                use power/ams1117
+                use power/ap2112k
+                device AdjAms {{
+                    net V12 12V
+                    net V5 5V
+                    net V3V3 3.3V
+                    net ADJ
+                    net GND ground
+                    j: DcJack
+                    j.CENTRE -- V12
+                    j.SLEEVE -- GND
+                    reg: Ams1117Adj
+                    reg.VIN -- V12
+                    reg.VOUT -- V5
+                    reg.ADJ_GND -- ADJ
+                    V5 -- r1: Res({r1}) -- ADJ -- r2: Res({r2}) -- GND
+                    ldo: Ap2112k33
+                    ldo.VIN -- V5
+                    ldo.EN -- V5
+                    ldo.GND -- GND
+                    ldo.VOUT -- V3V3
+                    board {{ size 50mm x 35mm; test-points none; place j edge left }}
+                }}
+                "#
+            ))
+        };
+        let ok_ams = crate::check(&ams_board("120", "330"));
+        assert!(!ok_ams.0.iter().any(|x| matches!(x.code.as_str(), "C003" | "C004")), "{ok_ams:?}");
+        let high_ams = crate::check(&ams_board("330", "2k"));
+        let ams_c004: Vec<&str> = high_ams.0.iter().filter(|x| x.code == "C004").map(|x| x.message.as_str()).collect();
+        assert!(ams_c004.iter().any(|m| m.contains("ldo.VIN") && m.contains("9.") && !m.contains("13.7V")), "{ams_c004:?}");
+
+        // Without a resistor to ground (broken divider), C004 falls back to the datasheet ceiling (37 V).
+        let open_adj = design(
+            r#"
+            use passive
+            use connector/dc-jack
+            use power/lm317
+            use power/ap2112k
+            device OpenAdj {
+                net V12 12V
+                net V5 5V
+                net V3V3 3.3V
+                net ADJ
+                net GND ground
+                j: DcJack
+                j.CENTRE -- V12
+                j.SLEEVE -- GND
+                reg: Lm317
+                reg.VIN -- V12
+                reg.VOUT -- V5
+                reg.ADJ -- ADJ
+                V5 -- r1: Res(270) -- ADJ
+                ldo: Ap2112k33
+                ldo.VIN -- V5
+                ldo.EN -- V5
+                ldo.GND -- GND
+                ldo.VOUT -- V3V3
+                board { size 50mm x 35mm; test-points none; place j edge left }
+            }
+            "#,
+        );
+        assert!(crate::check(&open_adj).0.iter().any(|x| x.code == "C004" && x.message.contains("37V")));
     }
 }
