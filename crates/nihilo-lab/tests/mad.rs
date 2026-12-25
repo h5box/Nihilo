@@ -196,6 +196,17 @@ fn a_pin_that_shorts_the_supply() {
     assert!(verdict == Verdict::Damaged && said[0].message.contains("p/mcu.PC1 high"), "{}", said[0].message);
 }
 
+/// 377 ohm beside the switch, 100 ohm and the 1k of the board behind it: 0.97 V of 5 V, 1.06 V of 5.5 V, and 1 V is allowed.
+#[test]
+fn a_supply_that_gives_a_tenth_more() {
+    let r = attacked(&machine("more", "V5 -- r8: Res(330ohm) -- r7: Res(47ohm) -- OUT; OUT -- r9: Res(100ohm) -- GND", "L"), &[]);
+    let (verdict, said) = halt(&r);
+    assert!(verdict == Verdict::Damaged && said[0].message.contains("with 10 % more from every supply"), "{}", said[0].message);
+    let r = attacked(&machine("less", "V5 -- r8: Res(470ohm) -- OUT; OUT -- r9: Res(100ohm) -- GND", "L"), &[]);
+    let (verdict, said) = halt(&r);
+    assert_eq!(verdict, Verdict::Unharmed, "{}", said[0].message);
+}
+
 /// Behind a diode and with nothing that draws from it, 100 nF stay full for longer than anybody waits. No pin has a part in that.
 #[test]
 fn a_net_that_keeps_its_charge() {

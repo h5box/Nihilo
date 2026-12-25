@@ -810,7 +810,8 @@ proves nothing, and J021 does not come. Mostly another net is meant, or the supp
 Every controller gets a firmware that does the worst it can with the pins that are wired: all open, pulled up, low, high, at 25 kHz
 in step, every other one against the rest, each alone at 25 kHz with the others low, each alone low with the others high, for 2 ms
 each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last 25 kHz for 50 ms.
-Supplies that a scenario sets have the highest voltage that any scenario gives them.
+Supplies that a scenario sets have the highest voltage that any scenario gives them. A net that stays within its limit is tried
+once more with a tenth more and once with a tenth less from all supplies of the bench, within the range of their stimulus.
 
 - An error: a net of `cuts` has a voltage that is not allowed. The message has the worst voltage and the least that suffices for being
   beyond the limit, tried pin by pin from the same moment. If no pin suffices alone it names the pattern that showed it first.
