@@ -1,0 +1,17 @@
+use passive
+
+device Dummy {
+    net GND ground
+    net A
+    A -- r1: Res(1k) -- GND
+}
+
+solid Plate {
+    material "PA12"
+    box plate 60mm x 60mm x 3mm
+    // Hole cut with `depth 30mm` through a 3mm plate: bearing wall is 3mm (720 N/hole, 2880 N total),
+    // not 30mm (7200 N/hole).
+    hole bolts 5.4mm in plate.top depth 30mm at -15mm -15mm, 15mm -15mm, 15mm 15mm, -15mm 15mm
+    hold bolts with "M5" "8.8"
+    load pull 4000N along x on plate.right
+}

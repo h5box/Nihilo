@@ -1,0 +1,53 @@
+
+use analog/ads131m04
+use power/ams1117
+use passive
+use world/adapter
+
+device Repro0132Ads131m04 {
+    brief "Ads131m04 AIN0P at 10V while AVDD=3.3V (limit AVDD+0.3V=3.6V)"
+
+    net V12 12V
+    net V3V3 3.3V
+    net SENSE
+    net CAP_NET
+    net DOUT_NET
+    net GND ground
+
+    reg: Ams1117_33
+    reg.VIN -- V12
+    reg.VOUT -- V3V3
+    reg.GROUND -- GND
+
+    adc: Ads131m04
+    adc.AVDD -- V3V3
+    adc.DVDD -- V3V3
+    adc.GND -- GND
+    adc.CAP -- CAP_NET -- ccap: Cap(220nF, volts: 10V) -- GND
+    adc.SYNC -- V3V3
+    adc.CS -- V3V3
+    adc.SCLK -- GND
+    adc.DIN -- GND
+    adc.DOUT -- DOUT_NET -- rdout: Res(10k) -- GND
+    adc.CLKIN -- GND
+    adc.AIN0N -- GND
+    adc.AIN0P -- SENSE
+
+    // Divider puts 10.0 V on adc.AIN0P (+6.7 V over AVDD=3.3V; TI SBAS890B s6.1 limit: AVDD+0.3V = 3.6V)
+    V12 -- r1: Res(2k) -- SENSE -- r2: Res(10k) -- GND
+
+    board {
+        size 50mm x 40mm
+    }
+
+    harness {
+        psu: Adapter(12V)
+        psu.P -- V12
+        psu.N -- GND
+    }
+}
+
+scenario idle for 100ms {
+    expect volts SENSE 9.5V..10.5V from 20ms
+    expect volts V3V3 3.2V..3.4V from 20ms
+}

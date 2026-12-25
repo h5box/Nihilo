@@ -1,0 +1,60 @@
+use mcu/ch32v003
+use power/ams1117
+use transistor/ao3400a
+use transistor/ao3401a
+use passive
+use world/adapter
+
+device ReproWithinOsc {
+    brief "AC-coupled 9V high-side switch oscillating 0V..9V at 1 kHz passes `safety { volts LOAD ..1V within 50ms }` in both faults and redteam mad"
+
+    net V9 9V
+    net V3V3 3.3V
+    net GATE
+    net GATE_AC
+    net PGATE
+    net LOAD
+    net GND ground
+
+    reg: Ams1117_33
+    reg.VIN -- V9
+    reg.VOUT -- V3V3
+    reg.GROUND -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    mcu.out(gate) -- GATE -- cc: Cap(220nF) -- GATE_AC -- rpd: Res(10k) -- GND
+
+    q: Ao3400a
+    q.G -- GATE_AC
+    q.S -- GND
+    q.D -- PGATE
+    V9 -- rpu: Res(10k) -- PGATE
+
+    hs: Ao3401a
+    hs.S -- V9
+    hs.G -- PGATE
+    hs.D -- LOAD
+    LOAD -- rload: Res(2.2k) -- GND
+
+    safety {
+        volts LOAD ..1V within 50ms
+    }
+
+    board {
+        size 40mm x 30mm
+    }
+
+    harness {
+        psu: Adapter(9V)
+        psu.P -- V9
+        psu.N -- GND
+    }
+}
+
+scenario run for 300ms {
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect current rload 1.5mA..3.5mA from 50ms
+}

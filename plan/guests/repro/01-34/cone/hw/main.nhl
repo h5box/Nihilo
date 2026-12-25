@@ -1,0 +1,17 @@
+use passive
+
+device Dummy {
+    net GND ground
+    net A
+    A -- r1: Res(1k) -- GND
+}
+
+solid Plate {
+    material "PA12"
+    box plate 60mm x 60mm x 3mm
+    // M5 countersunk head: cone 10.4mm cuts 2.5mm deep into the 3.0mm plate,
+    // leaving only 0.5mm of cylindrical bearing wall behind the head (120 N/hole, 480 N total).
+    hole bolts 5.4mm in plate.top through cone 10.4mm at -15mm -15mm, 15mm -15mm, 15mm 15mm, -15mm 15mm
+    hold bolts with "M5" "8.8"
+    load pull 1000N along x on plate.right
+}

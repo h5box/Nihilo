@@ -1,0 +1,56 @@
+
+use imu/mpu6050
+use power/ams1117
+use power/ap2112k
+use passive
+use world/adapter
+
+device TestMpu6050 {
+    brief "Mpu6050 VLOGIC=3.3V while VDD=0V (limit VDD+0.5V=0.5V)"
+
+    net V5 5V
+    net V3V3 3.3V
+    net V_VDD 3.3V
+    net REG
+    net CP
+    net GND ground
+
+    reg: Ams1117_33
+    reg.VIN -- V5
+    reg.VOUT -- V3V3
+    reg.GROUND -- GND
+
+    // Second LDO disabled (EN=GND) -> V_VDD=0V while VLOGIC=3.3V (+3.3V over VDD, limit VDD+0.5V)!
+    reg_vdd: Ap2112k33
+    reg_vdd.VIN -- V5
+    reg_vdd.VOUT -- V_VDD
+    reg_vdd.GND -- GND
+    reg_vdd.EN -- GND
+
+    imu: Mpu6050
+    imu.VDD -- V_VDD
+    imu.VLOGIC -- V3V3
+    imu.GND -- GND
+    imu.CLKIN -- GND
+    imu.AD0 -- GND
+    imu.FSYNC -- GND
+    imu.SCL -- rscl: Res(4.7k) -- V3V3
+    imu.SDA -- rsda: Res(4.7k) -- V3V3
+    imu.REGOUT -- REG -- creg: Cap(100nF, volts: 10V) -- GND
+    imu.CPOUT -- CP -- ccp: Cap(2.2nF, volts: 50V) -- GND
+
+    board {
+        size 50mm x 40mm
+    }
+
+    harness {
+        psu: Adapter(5V)
+        psu.P -- V5
+        psu.N -- GND
+    }
+}
+
+scenario unpowered_vdd for 100ms {
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect volts V_VDD ..0.1V from 20ms
+}
