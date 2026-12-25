@@ -532,6 +532,58 @@ static void slowly(void) {
     hears("go 0 0 0 0 81 0", "no: joint 5 goes from -80.0 to 80.0\n");
 }
 
+/* Somebody stands across two joints: when the arm has stopped, neither goes on pressing. */
+static void two_in_the_way(void) {
+    on_the_way();
+    B[2].blocked = true;
+    run(0.01);
+    B[1].blocked = true;
+    run(0.6);
+    told("stopped: joint 3 is held by something\n");
+    for (int i = 1; i < CAN; i++)
+        BETWEEN("what it still pushes, Nm", fabs(B[i].torque * B[i].ratio), 0, 1);
+    /* Held, but not against somebody who pushes it away. */
+    B[1].blocked = B[2].blocked = false;
+    run(0.3);
+    const double before = at(1);
+    double most = 0;
+    B[1].load_torque = 6;
+    for (int k = 0; k < 100 && fabs(at(1) - before) < 10; k++) {
+        run(0.01);
+        most = fmax(most, FASTEST[1]);
+    }
+    BETWEEN("pushed away, degrees", fabs(at(1) - before), 10, 20);
+    B[1].load_torque = 0;
+    run(0.3);
+    const double stays = at(1);
+    run(0.5);
+    BETWEEN("stays there, degrees", at(1) - stays, -0.3, 0.3);
+}
+
+/* 3 Nm are what the arm weighs at most: it does not creep down once it has stopped. */
+static void stopped_under_weight(void) {
+    on_the_way();
+    B[1].load_torque = -3;
+    run(0.5);
+    say("watch 50");
+    run(0.3);
+    told("stopped: no line for too long\n");
+    const double before = at(1);
+    run(5);
+    BETWEEN("held, degrees", at(1) - before, -0.3, 0.3);
+}
+
+/* A finger between the wrist and the hand. */
+static void finger_at_a_servo(void) {
+    stand_up();
+    hears("go 0 -20 35 -2 0 11", "ok\n");
+    LOAD[0].low = LOAD[0].high = S[0].m.angle;
+    run(3);
+    told("stopped: joint 4 is held by something\n");
+    IS("does not say there", strstr(SAID, "there") == NULL, true);
+    BETWEEN("where it is told to go, steps", sts_word(&S[0], STS_GOAL) - sts_word(&S[0], STS_POSITION), -6, 6);
+}
+
 static void one_alone(void) {
     stand_up();
     hears("off", "ok\n");
@@ -723,6 +775,9 @@ int main(int n, char **words) {
         {"weight", weight},
         {"calibrates", calibrates},
         {"early", early},
+        {"two-in-the-way", two_in_the_way},
+        {"stopped-under-weight", stopped_under_weight},
+        {"finger", finger_at_a_servo},
         {"number-servos", number_servos},
         {"slowly", slowly},
         {"clear-holds", clear_holds},

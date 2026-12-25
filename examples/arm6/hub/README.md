@@ -64,6 +64,11 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    the arm goes on; after that it counts as held. So nothing that held a joint lets a wound-up spring go: in the test, with
    a wheel instead of an arm, no joint got faster than 1.6 rad/s after 30, 70 or 90 ms, where it had been 3.8. The elbow
    presses with 3 Nm at most, the other two with 8 Nm.
+   A joint that has not come within 3° of its goal 0.3 s after its time counts as held, too, a servo of the wrist as well: `there` means
+   there.
+   **Stopped is not let go.** Every joint that something stands in the way of stops pressing, but the arm stays held, and a joint gives
+   way only when somebody pushes it by more than 2° against a spring of 120 Nm/rad, some 4 Nm: 35 N at 120 mm from its axis, less further
+   out. The servos give way after 3°. Whoever is still caught gets free with the button or `off`, and **both let the arm fall**: hold it first.
 6. After any stop only `clear`, then `start`, move it again; releasing the button does not. **`clear` does not let go**: an arm
    that is held stays held until `start` or `off`, and **`off` lets it fall**. A joint that had let go by itself comes back with
    `start`, where it is by then.
@@ -133,7 +138,7 @@ Nobody has built it yet; these are the values of the simulation.
 1. Without joints and servos, from a supply set to 24 V and 0.5 A. Pads: 3.3 V at `tlevel` against `tgnd`, 5 V at V5. If not, pull the plug.
 2. The program goes in through SWDIO, SWCLK, NRST, `tlevel` and `tgnd`. Or through USB: hold the pad `tboot` to `tlevel`
    while the supply comes on, and the loader of the chip appears at the computer as `0483:df11`.
-3. The lamp blinks fast. Press the button and let it go: now it flashes once a second, and `power` says about 24, 24 and 11.8.
+3. The lamp blinks fast. Press the button and let it go: now it flashes once a second, and `power` says about 24, 24 and 11.9.
 4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board.
 5. Before the first servo put a loose lead into its header: black is ground, red 12 V, and the third is the signal.
 6. Give each joint on CAN its number with one joint at a time on the bus: all leave the factory as number 1.

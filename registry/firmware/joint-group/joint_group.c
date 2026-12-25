@@ -24,7 +24,7 @@ static bool sound(const joint_group_config *c) {
             return false;
         if (!above_0(m->limits.velocity) || !above_0(m->limits.acceleration) || !above_0(m->limits.jerk))
             return false;
-        if (!above_0(m->astray) || !(m->give >= 0 && m->give < m->astray))
+        if (!above_0(m->astray) || !(m->give >= 0 && m->give < m->astray) || !(m->arrives >= 0))
             return false;
         if (m->node == 0)
             continue;
@@ -142,15 +142,39 @@ void joint_group_rest(joint_group *g) {
     brake(g);
 }
 
+static float beyond(const joint_group *g, int i) {
+    const float off = g->answer[i].position - g->now[i].position - g->usual[i];
+    return off < 0 ? -off : off;
+}
+
+/* It stays where it is instead of pressing on, but carries what it has carried. */
+static void yield(joint_group *g, int i) {
+    g->now[i] = (motion_state){g->answer[i].position - g->usual[i], 0, 0};
+    motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
+}
+
+/* Every one that something is in the way of, not only the one that was noticed first. */
+static void yield_all(joint_group *g, float share) {
+    for (int i = 0; i < g->joints; i++) {
+        const joint_group_member *m = &g->config.member[i];
+        const float most = m->give > 0 ? m->give * share : m->arrives;
+        if (!g->absent[i] && !g->out[i] && heard(g, i) && most > 0 && beyond(g, i) > most)
+            yield(g, i);
+    }
+}
+
 static void stop(joint_group *g, joint_group_reason reason, int who) {
     if (g->state != JOINT_GROUP_ON)
         return;
     g->state = JOINT_GROUP_STOPPED;
     g->reason = reason;
     g->who = who;
-    /* It stays where it is instead of pressing on. */
-    if (reason == JOINT_GROUP_ASTRAY)
-        g->now[who] = (motion_state){g->answer[who].position, 0, 0};
+    if (reason == JOINT_GROUP_ASTRAY) {
+        yield(g, who);
+        yield_all(g, 0.5f);
+    } else {
+        yield_all(g, 1);
+    }
     joint_group_rest(g);
 }
 
@@ -199,10 +223,17 @@ void joint_group_clear(joint_group *g) {
         g->clearing[i] = true;
 }
 
+/* Its time is over, and it is not there. */
+static bool is_late(const joint_group *g, int i) {
+    const float most = g->config.member[i].arrives, off = g->answer[i].position - g->now[i].position;
+    return most > 0 && !g->absent[i] && (float)g->ticks * g->config.period_s >= g->way[i].seconds &&
+           !(off <= most && off >= -most);
+}
+
 bool joint_group_arrived(const joint_group *g) {
     const float seconds = (float)g->ticks * g->config.period_s;
     for (int i = 0; i < g->joints; i++)
-        if (seconds < g->way[i].seconds)
+        if (seconds < g->way[i].seconds || is_late(g, i))
             return false;
     return g->state == JOINT_GROUP_ON && g->waits_for < 0;
 }
@@ -260,6 +291,11 @@ static void watch(joint_group *g) {
         else if (off > most || off < -most)
             stop(g, JOINT_GROUP_ASTRAY, i);
     }
+    for (int i = 0; i < g->joints; i++) {
+        g->late[i] = g->waits_for < 0 && is_late(g, i) ? (uint16_t)(g->late[i] + 1) : 0;
+        if ((float)g->late[i] * g->config.period_s >= JOINT_GROUP_LATE_S)
+            stop(g, JOINT_GROUP_ASTRAY, i);
+    }
     if ((float)g->silent * g->config.period_s >= g->config.patience_s)
         stop(g, JOINT_GROUP_SILENCE, 0);
     if (g->state == JOINT_GROUP_ON)
@@ -271,6 +307,8 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
     if (g->state == JOINT_GROUP_ON) {
         g->silent++;
         watch(g);
+    } else if (g->held) {
+        yield_all(g, 1);
     }
     if (g->ticks < UINT32_MAX)
         g->ticks++;

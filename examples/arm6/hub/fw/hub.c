@@ -34,11 +34,14 @@ static const char UNPROVEN[] = "press the stop and let it go first: then the pow
 #define ON_CAN(number, from, to, most)                                                                                 \
     {                                                                                                                  \
         .node = number, .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {2, 8, 100}, .kp = 120, .kd = 3,    \
-        .torque = most, .astray = 0.12f, .give = 2 / DEGREES                                                           \
+        .torque = most, .astray = 0.12f, .give = 2 / DEGREES, .arrives = 3 / DEGREES                                   \
     }
 /* 4.7 rad/s without a load, of which SERVO_LIMIT leaves a third: it limits the voltage of the motor. */
 #define SERVO(from, to)                                                                                                \
-    { .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {1.2f, 6, 100}, .astray = 0.2f }
+    {                                                                                                                  \
+        .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {1.2f, 6, 100}, .astray = 0.2f,                     \
+        .arrives = 3 / DEGREES                                                                                         \
+    }
 
 static const joint_group_config ARM = {
     .period_s = 1.0f / HUB_HERTZ,
