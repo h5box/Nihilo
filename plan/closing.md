@@ -21,7 +21,6 @@ commit that also deletes it here; what nobody has moved is lost. A sentence that
 | `facts/measured.md`, `reviews/measured.md` | docs/TRUTH.md, second half: what others have measured, what we say to it, what was repaired since | power-physics |
 | `facts/bench.md` | `examples/truth/README.md`: which board to buy and what to measure on it | cpu |
 | `facts/boards.md` | docs/FAB.md, where it does not stand there yet | layers |
-| `facts/chips.md` | docs/ARCHITECTURE.md in ten lines: which chips, and what a further one needs | stm32-comms |
 | `facts/robots.md` | docs/JOINT.md and the packages whose numbers rest on it | joint, arm |
 | `facts/library.md`, `parts.md`, `lists/` | docs/PARTS.md: sources that are open to us, how a part is added and tested, and one table of parts that were left out and why | parts-base |
 | `reviews/joint24.md`, `reviews/arm-driver.md` | every finding is repaired, or answered in docs/JOINT.md and `examples/arm-driver/README.md` | joint, arm |

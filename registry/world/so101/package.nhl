@@ -2,7 +2,7 @@ package "1.0.0"
 brief "SO-101 robot arm: six joints with weight and inertia on the shafts of six servos"
 
 // The bodies are those of the MuJoCo Menagerie (robotstudio_so101, Apache License 2.0). Motor, gears
-// and friction belong to the servos. Links pass through each other and through the table.
+// and friction belong to the servos, and so do the stops, which are hard. Links pass through each other and through the table.
 part So101 {
     class harness
     brief "SO-101 of The Robot Studio, base fixed to a table; six shafts for its servos"

@@ -499,6 +499,23 @@ pub fn level(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Op
     (siemens > 0.0).then(|| (amps / siemens, driver))
 }
 
+/// How far below its supply the output stays that drives a net.
+fn sag(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize, high: f64, driver: usize) -> f64 {
+    let on = &g.nets[net].pins;
+    let def = |part: usize| &e.parts[part].template.def;
+    let Some(&(_, out)) = on.iter().find(|&&(p, pin)| p == driver && drives(e, p, pin)) else {
+        return PinDef::new("", "", PinKind::Output).sag(None); // It drives through a resistor.
+    };
+    let others = on.iter().filter(|&&at| at != (driver, out)).map(|&(p, pin)| match def(p).class {
+        // Counted below by what they lead to, and nothing goes through a capacitor for good.
+        PartClass::Resistor | PartClass::Capacitor | PartClass::TestPoint => Some(0.0),
+        _ if def(p).is_virtual() => None,
+        _ => def(p).pins[pin].takes(high),
+    });
+    let through: f64 = resistors(e, g, parts, net).map(|(ohms, _)| high / ohms).sum();
+    def(driver).pins[out].sag(others.sum::<Option<f64>>().map(|i| i + through))
+}
+
 fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
     let parts = resolved(e, &g);
@@ -507,6 +524,7 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
             continue;
         }
         let Some((high, driver)) = driver_volts(e, &g, &parts, net) else { continue };
+        let sag = sag(e, &g, &parts, net, high, driver);
         for &(part, pin) in &g.nets[net].pins {
             let def = e.parts[part].template.def.clone();
             let p = &def.pins[pin];
@@ -517,8 +535,7 @@ fn level_shift(e: &mut Elab, notes: &mut Vec<Diag>) {
             let Some(supply_pin) = p.supply.as_deref().and_then(|s| def.pin(s)) else { continue };
             let Some(volts) = g.of_pin(e, part, supply_pin).and_then(|n| g.nets[n].volts) else { continue };
             let (vih, limit) = (needs_for_high(p, volts), survives(e, &g, part, pin));
-            // 0.4 V is the usual sag of a loaded CMOS output.
-            let too_low = high - 0.4 < vih;
+            let too_low = high - sag < vih;
             let too_high = high > limit;
             if !too_low && !too_high {
                 continue;

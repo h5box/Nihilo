@@ -3,6 +3,7 @@
 
 use crate::copper::warmer;
 use crate::hotloop::net_of;
+use crate::judge::stays_cool;
 use crate::losses::{Fet, channel_ohms};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -139,6 +140,29 @@ pub fn stated(d: &Design, runs: &[SimReport]) -> Vec<StatedCurrent> {
             let most = flows.get(&x.net).into_iter().flatten().map(|f| f.pins.values().filter(|a| **a > 0.0).sum::<f64>());
             if let Some(amps) = most.reduce(f64::max).filter(|a| x.seen.as_ref().is_none_or(|(seen, _)| a > seen)) {
                 x.seen = Some((amps, r.scenario.clone()));
+            }
+        }
+    }
+    out
+}
+
+/// Supplies of the outside world that no contact of the board brings to their net, where
+/// [`currents`] therefore knows of no way, if they bring more than an ordinary track carries.
+pub fn from_nowhere(d: &Design, runs: &[SimReport]) -> Vec<FromNowhere> {
+    let flows = currents(d, runs);
+    let r = &d.board.rules;
+    let nodes = || runs.iter().flat_map(|r| &r.nodes);
+    let most = |part: PartId| {
+        let usual = nodes().filter_map(|n| n.parts.get(part)).map(|p| p.avg_amps.abs());
+        usual.chain(nodes().flat_map(|n| &n.busy).filter_map(|b| b.get(part)).map(|a| a.abs())).fold(0.0, f64::max)
+    };
+    let mut out = Vec::new();
+    for net in (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power && !flows.contains_key(n)) {
+        let feeds = |x: &(PinRef, &PinDef)| !d.def(x.0.part).on_board() && x.1.kind == PinKind::PowerOut;
+        for (pin, _) in d.pins_on(net).filter(feeds).filter(|(r, _)| d.plugged(*r).next().is_none()) {
+            let amps = most(pin.part);
+            if !stays_cool(d, amps, r.power_track_mm.max(r.track_mm)) {
+                out.push(FromNowhere { net, pin, amps });
             }
         }
     }
@@ -391,10 +415,15 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         // the regulator closes the gap.
         let mut doors = if doors.is_empty() { pins.iter().filter(|(_, a)| **a < 0.0).map(|(p, _)| *p).collect() } else { doors };
         // Neither: it comes through a switch or a diode from a net that is no supply by
-        // name. All that the others take passes there, so no pin carries more.
+        // name. All that the others take passes there, so no pin carries more, and what was measured
+        // there has to be enough for it: a divider that measures the net feeds nobody.
         if doors.is_empty() && d.nets[net].kind == NetKind::Power {
             let here = || inlets.iter().filter(|(p, a, _)| *a > 0.0 && d.parts[p.part].pins[p.pin] == Some(net));
             let most = here().map(|x| x.1).fold(0.0, f64::max);
+            let taken: f64 = pins.values().sum();
+            if here().map(|x| x.1).sum::<f64>() < 0.5 * taken {
+                continue;
+            }
             // A load in series with a resistor may carry the same.
             let strong = here().filter(|x| x.1 > 0.5 * most);
             doors.extend(strong.max_by(|a, b| a.2.cmp(&b.2).then(a.1.total_cmp(&b.1))).map(|x| x.0));
@@ -511,6 +540,11 @@ fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
     }
     let said: f64 = pins.iter().map(|(_, k)| size(k)).sum();
     let open = pins.iter().filter(|(_, k)| matches!(k, Known::Nothing)).count();
+    // The others take far less than one brings, or bring far less than it takes: nobody can tell where
+    // the rest goes, and it is no more than a guess that any of them carries it.
+    if open == 0 && said < 0.5 * all {
+        return None;
+    }
     // More than there is: some of them bring current, too, and nobody knows which.
     let scale = if said > all || (open == 0 && said > 0.0) { all / said } else { 1.0 };
     let rest = (all - said * scale) / open.max(1) as f64;
@@ -627,6 +661,33 @@ mod tests {
         assert_eq!(behind(&format!("{switch}\n two.D -- VLED")), ["two.D"]);
         assert_eq!(behind("one: Res(22)\n two: Smf5v0a\n one.A -- VBUS\n one.B -- two.A\n two.K -- VLED"), ["two.K"]);
         assert_eq!(behind("one: Smf5v0a\n two: Res(22)\n one.A -- VBUS\n one.K -- two.A\n two.B -- VLED"), ["two.B"]);
+    }
+
+    /// A divider that measures a supply is no way into it, though it leads to a net without a name
+    /// and nothing else on the board does: the bench holds its clips on the copper itself.
+    #[test]
+    fn a_divider_feeds_nothing() {
+        let mut p = Project::detached();
+        let source = "use led/ws2812b, passive, world/bench-supply\n\
+                      device T {\n net VLED 4.3V\n net GND ground\n a: Ws2812b\n a.VDD -- VLED\n a.VSS -- GND\n\
+                      VLED -- top: Res(47k) -- more: Res(10k) -- low: Res(5.1k) -- GND\n\
+                      harness { s: BenchSupply; s.P -- VLED; s.N -- GND }\n board { size 50mm x 38mm }\n}\n";
+        p.overlay.insert("hw/main.nhl".into(), source.into());
+        let c = compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let amps = [("s", 36.07e-3), ("a", 36e-3), ("top", 69e-6), ("more", 69e-6), ("low", 69e-6)];
+        let all = currents(&d, &[one(&d, &amps)]);
+        let top = PinRef { part: d.part_by_path("top").unwrap(), pin: 0 };
+        let flows = &all.get(&d.net_by_name("VLED").unwrap()).map(|x| &x[..]).unwrap_or_default();
+        assert!(flows.iter().all(|f| f.pins.get(&top).is_none_or(|a| a.abs() < 1e-3)), "{flows:?}");
+        // So little needs no word, but nobody would look at the copper of ten amperes.
+        assert_eq!(from_nowhere(&d, &[one(&d, &amps)]), []);
+        let much = [("s", 10.0), ("a", 9.9), ("top", 69e-6), ("more", 69e-6), ("low", 69e-6)];
+        let report = PhysicsReport { from_nowhere: from_nowhere(&d, &[one(&d, &much)]), ..PhysicsReport::default() };
+        let told: Vec<_> = crate::findings(&d, &report).0.into_iter().map(|f| (f.code, f.severity, f.message)).collect();
+        let text = "s.P feeds VLED with up to 10A and touches no contact of the board: where it comes in nobody can tell, so P002 and \
+                    P003 have not judged VLED";
+        assert_eq!(told, [("P014".into(), Severity::Warning, text.into())]);
     }
 
     /// A strip of lamps at the end of a cable: all of its current passes the contacts of the

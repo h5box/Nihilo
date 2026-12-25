@@ -237,7 +237,10 @@ mod tests {
         let mut parts = vec![PartStress::default(); d.parts.len()];
         parts[part] = load;
         NodeReport {
+            end: None,
+            batteries: Vec::new(),
             nowhere: Vec::new(),
+            hanging: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),
             log: Vec::new(),
@@ -250,6 +253,7 @@ mod tests {
             warmth: Vec::new(),
             firmware: Vec::new(),
             waves: Vec::new(),
+            laborious: None,
         }
     }
 

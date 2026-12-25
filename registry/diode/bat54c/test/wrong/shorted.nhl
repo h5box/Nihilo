@@ -1,0 +1,18 @@
+// C020
+// The diodes of a BAT54C stand head to head: with one of them at ground the other feeds it.
+use diode/bat54c
+use world/bench-supply
+
+device Shorted {
+    net V3V3 3.3V
+    net GND ground
+    both: Bat54c
+    both.A1 -- V3V3
+    both.K -- GND
+    harness {
+        main: BenchSupply
+        main.P -- V3V3
+        main.N -- GND
+    }
+    board { test-points none }
+}

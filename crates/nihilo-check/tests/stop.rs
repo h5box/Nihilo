@@ -858,6 +858,55 @@ fn a_supply_that_goes_with_the_stop() {
     assert!(coil.starts_with("J024"), "{coil}");
 }
 
+/// The gate of a P channel is held at its source by a resistor. A capacitor at the far end of a divider keeps it down while firmware
+/// switches the source on and off: ngspice has more than 11 V at the output, again and again.
+#[test]
+fn a_gate_that_lags_behind_its_source() {
+    let circuit = "net W\nq3: Pfet\nq3.S -- V\nq3.D -- W\nV -- r3: Res(1k) -- q3.G\nq4: Nfet\nq4.D -- q3.G\nq4.S -- GND\nmcu.out(supply) -- q4.G\n\
+             W -- r4: Res(10k) -- GND\nq1: Pfet\nq1.S -- W\nq1.D -- OUT\nW -- r1: Res(10k) -- q1.G\nq1.G -- r2: Res(10k) -- far: Nc -- q2.D\n\
+             q2: Nfet\nq2.S -- GND\nmcu.out(on) -- q2.G\nr2.B -- c: Cap(1uF, volts: 50V) -- GND\n";
+    let kept = said("lags", circuit, "b/far", "");
+    assert!(kept.starts_with("J024") || kept.starts_with("J020"), "{kept}");
+}
+
+/// Somebody joins the supply of a gate with ground by hand. A supply that gives way has 1.1 V then: too little for the gate, and
+/// more than 1 V behind the resistor.
+#[test]
+fn a_supply_that_is_dragged_down() {
+    let gate = |name: &str, more: &str| {
+        let circuit = format!(
+            "net B\na: And\na.VCC -- V3\na.G -- GND\na.B -- B\nmcu.out(on) -- a.A\nB -- r1: Res(10k) -- GND\nV3 -- stop: Nc -- B\n\
+             V3 -- r2: Res(10k) -- OUT\na.Y -- OUT\n{more}"
+        );
+        alone(name, &circuit)
+    };
+    let good = gate("held-up", "");
+    assert!(good.starts_with("J021"), "{good}");
+    let dragged = gate("dragged", "key: No\nkey.A -- V3\nkey.B -- GND\n");
+    assert!(dragged.starts_with("J024"), "{dragged}");
+}
+
+/// A regulator whose enable pin is at ground holds nothing, so a pin at its output moves what hangs there.
+#[test]
+fn a_regulator_that_is_off() {
+    let circuit = "net P\nu: Keeps\nu.IN -- V3\nu.G -- GND\nu.OUT -- P\nu.EN -- GND\nmcu.out(on) -- P\nP -- c: Cap(1uF) -- OUT\n\
+             d1: Rect\nd1.A -- GND\nd1.B -- OUT\nd2: Rect\nd2.A -- OUT\nd2.B -- V\nV -- stop: Nc -- r: Res(10k) -- GND\n";
+    let off = alone("off", circuit);
+    assert!(!off.starts_with("J021") && !off.starts_with("J022"), "{off}");
+}
+
+/// The datasheet of a servo at 12 V says that a high of its data line has 2 V to 5 V. A push-pull pin of which nobody says that
+/// gives all that its supply has.
+#[test]
+fn a_pin_that_gives_less_than_its_supply() {
+    let servo =
+        "V -- stop: Nc -- OUT\ns: Sts3215C018\ns.VCC -- V\ns.GND -- GND\ns.SIGNAL -- r: Res(1k) -- OUT\nOUT -- load: Res(10k) -- GND\n";
+    let said = said_with("servo", "use servo/sts3215", servo, "b/stop", "", "5.5V");
+    assert!(said.starts_with("J021"), "{said}");
+    let tight = said_with("servo-tight", "use servo/sts3215", servo, "b/stop", "", "4V");
+    assert!(tight.starts_with("J020"), "{tight}");
+}
+
 /// Two capacitors side by side are one with more farads. They are no charge pump, which takes two in different places.
 #[test]
 fn capacitors_side_by_side() {
@@ -902,6 +951,7 @@ fn every_source_of_the_world() {
         .collect();
     sources.sort();
     let known = [
+        ("aa-cells", "AaCells", "P N", "3V"),
         ("aaa-cells", "AaaCells", "P N", "4.5V"),
         ("adapter", "Adapter(12V, 3A)", "P N", "12V"),
         ("battery-pack", "LithiumPack", "P N", "14.8V"),

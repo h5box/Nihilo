@@ -52,6 +52,8 @@ pub struct Stand<'a> {
     fed: Option<Proof>,
     acts: Vec<Act>,
     fast: States,
+    /// The fidelity of the final word on this circuit, and its states.
+    fine: Fidelity,
     exact: OnceLock<Result<States, Diag>>,
     /// What to keep of the fine runs.
     moments: Vec<Start>,
@@ -115,7 +117,20 @@ impl<'a> Stand<'a> {
                 })
             })?;
         }
-        Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fed: None, acts, fast, exact: OnceLock::new(), moments: Vec::new() })
+        let fine = nihilo_native::final_word(&bench.d);
+        Ok(Stand {
+            bench,
+            feeds,
+            proof,
+            others,
+            calm: Vec::new(),
+            fed: None,
+            acts,
+            fast,
+            fine,
+            exact: OnceLock::new(),
+            moments: Vec::new(),
+        })
     }
 
     /// What feeds the device, with the voltages that were found.
@@ -144,7 +159,7 @@ impl<'a> Stand<'a> {
     }
 
     fn exact(&self) -> Result<&States, Diag> {
-        let make = || States::new(&self.bench, &self.feeds, &self.proof, Fidelity::Exact, &self.moments);
+        let make = || States::new(&self.bench, &self.feeds, &self.proof, self.fine, &self.moments);
         self.exact.get_or_init(make).as_ref().map_err(Clone::clone)
     }
 
@@ -623,7 +638,7 @@ impl<'a> Stand<'a> {
         let ambient_c = a.celsius().unwrap_or(proof.scenario.ambient_c);
         let (fidelity, sc) = if a.length < BRIEF {
             let seconds = if a.is_spark() { SPARK_SHOWN } else { (3.0 * a.length).max(20e-6) };
-            (Fidelity::Exact, Scenario { ambient_c, ..proof.quiet(seconds) })
+            (self.fine, Scenario { ambient_c, ..proof.quiet(seconds) })
         } else {
             // With whatever the scenario does meanwhile.
             let duration = (1.3 * a.length).max(proof.seconds());
@@ -640,7 +655,7 @@ impl<'a> Stand<'a> {
     /// run takes at least so many seconds: a device may harm itself when all is over.
     pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Harm>, f64), Diag> {
         let own = self.own_loads()?;
-        self.from(a.start, Fidelity::Exact, |run| {
+        self.from(a.start, self.fine, |run| {
             let (found, hung) = if a.is_spark() { (self.strike(a, run)?, Vec::new()) } else { self.load(a, late, run)? };
             let worst = harm::worst(found.into_iter().filter(|o| harm::is_news(o, own)));
             let told = |load: Overload| {
@@ -724,7 +739,7 @@ impl States {
                 pace = pace.max(run.s.pace()?);
                 let over = |n: &NodeReport| match fidelity {
                     Fidelity::Fast => harm::nearly(&b.d, n, piece, piece, None),
-                    Fidelity::Exact => harm::loaded(&b.d, n, piece, None),
+                    Fidelity::Exact | Fidelity::Fine => harm::loaded(&b.d, n, piece, None),
                 };
                 loads.extend(run.s.report()?.iter().flat_map(over));
                 run.s.reset_stats()?;

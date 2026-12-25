@@ -63,15 +63,19 @@ static void pwm_irq(nh_part *p, chip *c) {
         irq_line(p, c, IRQ_PWM_WRAP_0 + i, (c->pwm.raw & c->pwm.inte[i]) | c->pwm.intf[i]);
 }
 
+static void slice_wraps(nh_part *p, chip *c, int n) {
+    c->pwm.raw |= BIT(n);
+    dma_pulse(c, DREQ_PWM_WRAP0 + (uint32_t)n);
+    pwm_irq(p, c);
+}
+
 /* Brings a slice up to now. */
 static void slice_look(nh_part *p, chip *c, int n) {
     slice *s = &c->pwm.slice[n];
     uint64_t cycles = c->cycle - s->at;
     s->at = c->cycle;
-    if (slice_free(s) && slice_goes(s, 16 * cycles)) {
-        c->pwm.raw |= BIT(n);
-        pwm_irq(p, c);
-    }
+    if (slice_free(s) && slice_goes(s, 16 * cycles))
+        slice_wraps(p, c, n);
 }
 
 static wire pwm_out(const chip *c, int signal) {
@@ -84,7 +88,8 @@ static wire pwm_out(const chip *c, int signal) {
 }
 
 static bool slice_asked(const chip *c, int n) {
-    return c->io.with[SIG_PWM + 2 * n] | c->io.with[SIG_PWM + 2 * n + 1] | ((c->pwm.inte[0] | c->pwm.inte[1]) >> n & 1);
+    return c->io.with[SIG_PWM + 2 * n] | c->io.with[SIG_PWM + 2 * n + 1] |
+           ((c->pwm.inte[0] | c->pwm.inte[1]) >> n & 1) | dma_waits_for(c, DREQ_PWM_WRAP0 + (uint32_t)n);
 }
 
 /* The next cycle in which an output changes or the period ends, if anybody wants to know. */
@@ -108,6 +113,12 @@ static void slice_plan(chip *c, int n) {
     wait_cycle(c, WAIT_PWM0 + n, s->at + (left + 15) / 16);
 }
 
+/* Somebody begins to wait for the end of its period. */
+static void slice_looks(nh_part *p, chip *c, int n) {
+    slice_look(p, c, n);
+    slice_plan(c, n);
+}
+
 static void slice_tell(nh_part *p, chip *c, int n) {
     signal_out(p, c, SIG_PWM + 2 * n);
     signal_out(p, c, SIG_PWM + 2 * n + 1);
@@ -126,11 +137,8 @@ static void pwm_in(nh_part *p, chip *c, int n) {
     bool b = signal_in(c, SIG_PWM + 2 * n + 1), rises = b && !s->b, falls = !b && s->b;
     uint32_t mode = slice_mode(s);
     s->b = b;
-    if ((s->csr & CSR_EN) && ((mode == DIVMODE_RISE && rises) || (mode == DIVMODE_FALL && falls)) &&
-        slice_goes(s, 16)) {
-        c->pwm.raw |= BIT(n);
-        pwm_irq(p, c);
-    }
+    if ((s->csr & CSR_EN) && ((mode == DIVMODE_RISE && rises) || (mode == DIVMODE_FALL && falls)) && slice_goes(s, 16))
+        slice_wraps(p, c, n);
     slice_tell(p, c, n);
 }
 

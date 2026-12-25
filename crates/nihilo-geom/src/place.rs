@@ -6,8 +6,11 @@ use crate::{Point, Rect, Shape, edge, surface};
 use nihilo_ir::*;
 use std::fmt;
 
-/// Room between pads or body and the courtyard around them.
-pub const EXCESS_MM: f64 = 0.25;
+/// Room between pads or body and the courtyard around them: half of what two parts leave
+/// between each other.
+pub fn excess_mm(b: &BoardSpec) -> f64 {
+    b.rules.part_gap_mm / 2.0
+}
 /// Air between a raised body and what stands below it, and beside each other between
 /// bodies of the same height: parts are up to this much larger than their drawing says.
 pub const AIR_MM: f64 = 0.3;
@@ -168,10 +171,11 @@ pub fn axis(d: &Design) -> Option<(PartId, Point)> {
     (is_round && other.is_none() && !open && !d.parts[part].hints.iter().any(is_given)).then_some((part, middle))
 }
 
-/// What parts leave free along the edge of the board: their pads end [`EXCESS_MM`] inside
+/// What parts leave free along the edge of the board: their pads end [`excess_mm`] inside
 /// of what they need and have to keep `edge`.
 pub fn rim(d: &Design) -> f64 {
-    (d.board.rules.edge_mm - EXCESS_MM).max(EXCESS_MM)
+    let excess = excess_mm(&d.board);
+    (d.board.rules.edge_mm - excess).max(excess)
 }
 
 /// Outlines are milled as exactly as this, so nobody can ask more of what stands at one.
@@ -378,11 +382,11 @@ pub struct Needs {
 pub fn needs(d: &Design, part: PartId) -> Needs {
     let (fp, body) = (d.footprint(part), d.body(part));
     let around = |(x, y): Point, (w, h): (f64, f64)| RectMm { x0: x - w / 2.0, y0: y - h / 2.0, x1: x + w / 2.0, y1: y + h / 2.0 };
-    let c = &fp.courtyard;
+    let (c, excess) = (&fp.courtyard, excess_mm(&d.board));
     let mut n = Needs { own: vec![Claim { area: *c, corner_mm: 0.0 }], ..Needs::default() };
     for x in &fp.pads {
-        let area = around((x.x, x.y), (x.w + 2.0 * EXCESS_MM, x.h + 2.0 * EXCESS_MM));
-        let room = Claim { area, corner_mm: corner(x) + EXCESS_MM };
+        let area = around((x.x, x.y), (x.w + 2.0 * excess, x.h + 2.0 * excess));
+        let room = Claim { area, corner_mm: corner(x) + excess };
         let inside = area.x0 >= c.x0 && area.x1 <= c.x1 && area.y0 >= c.y0 && area.y1 <= c.y1;
         n.own.extend((!inside).then_some(room));
         n.other.extend((x.kind != PadKind::Smd).then_some(room));

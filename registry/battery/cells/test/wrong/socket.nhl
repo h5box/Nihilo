@@ -1,0 +1,21 @@
+// C068
+// The plug of the pouch is 2.0 mm wide from contact to contact, the socket 2.5 mm.
+use battery/cells
+use connector/jst-xh
+use passive
+
+device Wrong {
+    net BAT 3.7V amps 500mA
+    net GND ground
+    pouch: Lp503035
+    pouch.PLUS -- BAT
+    pouch.MINUS -- GND
+    socket: Xh2
+    socket.P1 -- BAT
+    socket.P2 -- GND
+    BAT -- r: Res(1k) -- GND
+}
+
+scenario on for 10ms {
+    at 0s set pouch.connected 1
+}

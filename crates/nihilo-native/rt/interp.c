@@ -41,6 +41,12 @@ static inline spot place_at(uint32_t address, uint32_t bytes) {
 #endif
 }
 
+/* The same for an instruction. The RAM behind the first is for data only. */
+static inline spot code_at(uint32_t address) {
+    spot m = place_at(address, 2);
+    return m.in == IN_RAM && m.from >= NH_RAM_SIZE ? (spot){NOWHERE, 0} : m;
+}
+
 static uint32_t get(const uint8_t *from, int bytes) {
     uint32_t value = 0;
     memcpy(&value, from, (size_t)bytes);
@@ -802,7 +808,7 @@ static const nh_entry *in_ram_now(nh_cpu *c, spot m) {
 #else
 /* An instruction of which nobody knows what it does. */
 static outcome step_unknown(nh_part *p, nh_cpu *c) {
-    spot m = place_at(c->pc, 2);
+    spot m = code_at(c->pc);
     fetched f = {.waits = false};
     if (c->pc % 2 != 0 || !m.in)
         return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
@@ -813,7 +819,8 @@ static outcome step_unknown(nh_part *p, nh_cpu *c) {
     f.raw = stands(c, m, 2);
     if (f.waits && !through_cache(c, m.from, 2))
         return STAY;
-    if (m.in == IN_RAM || (m.from >= nh_image_size && f.raw != 0xffff))
+    /* But UDF is illegal by its definition, wherever it stands. */
+    if (f.raw >> 8 != 0xde && (m.in == IN_RAM || (m.from >= nh_image_size && f.raw != 0xffff)))
         nh_fault(
             p, "0x%08x: 0x%04x stands in %s but nowhere in the firmware; code that is made at run time is not modelled",
             c->pc, f.raw, f.waits ? "flash" : "RAM");
@@ -825,7 +832,7 @@ static outcome step_unknown(nh_part *p, nh_cpu *c) {
 static outcome step(nh_part *p, nh_cpu *c) {
     if (c->pc % 2 == 0) {
         bool usual = c->pc - NH_FLASH_BASE < nh_image_size;
-        spot m = usual ? (spot){IN_FLASH, c->pc - NH_FLASH_BASE} : place_at(c->pc, 2);
+        spot m = usual ? (spot){IN_FLASH, c->pc - NH_FLASH_BASE} : code_at(c->pc);
         if (m.in == IN_FLASH && flash_is_away(c))
             return STAY; /* nh_image_run() waits */
         /* Where flash is seen through a window, it is the same code. */
@@ -864,7 +871,7 @@ static void interpret(nh_part *p, nh_cpu *c) {
 void nh_image_run(nh_part *p, void *state) {
     nh_cpu *c = state;
     while (c->budget > 0 && !c->asleep) {
-        if (flash_is_away(c) && place_at(c->pc, 2).in == IN_FLASH) {
+        if (flash_is_away(c) && code_at(c->pc).in == IN_FLASH) {
             nh_core_awaits_flash(p);
             continue;
         }

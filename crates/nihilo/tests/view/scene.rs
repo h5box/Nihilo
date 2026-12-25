@@ -32,6 +32,7 @@ impl Show {
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
             around: &[],
+            unseen: &[],
             size_mm: None,
             runs: &self.runs,
             physics: self.physics.as_ref(),
@@ -631,6 +632,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         rails: rails.collect(),
         shunts: Vec::new(),
         stated: Vec::new(),
+        from_nowhere: Vec::new(),
         hot_loops: Vec::new(),
         spacings: Vec::new(),
         contacts: Vec::new(),
@@ -782,6 +784,12 @@ pub fn plan(d: &Design, l: &Layout) -> (TestPlan, Coverage) {
             faults.push((Fault::Bridge { a: PinRef { part, pin: 0 }, b: PinRef { part, pin: 1 } }, Some(0)));
         }
     }
-    let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort { tx, rx: Some(rx), baud: 115_200 });
+    let serial = d.net_by_name("SERIAL_TX").zip(d.net_by_name("SERIAL_RX")).map(|(tx, rx)| SerialPort {
+        tx,
+        rx: Some(rx),
+        baud: 115_200,
+        pair: false,
+        hex: false,
+    });
     (TestPlan { probes, serial, steps, ..TestPlan::default() }, Coverage { faults, ..Coverage::default() })
 }

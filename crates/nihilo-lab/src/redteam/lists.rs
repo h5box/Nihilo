@@ -1,9 +1,9 @@
 //! The attacks a device gives occasion to.
 
 use super::acts::What;
-use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
+use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, TURNED, time, volts};
 use super::cable::{exchange, inductance, pairs};
-use super::device::{Button, Contact, Feed, Knob, Serial, Surface, feet, handled, is_usb, neighbours, rails};
+use super::device::{Button, Contact, Feed, Knob, Serial, Surface, feet, handled, is_told_by_the_world, is_usb, neighbours, rails};
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
@@ -167,7 +167,9 @@ impl Facts<'_> {
                 let a = self.hot_plug(f, new("plugged in under voltage".into()));
                 out.push(Attack { rewires: true, ..a });
             }
-            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| !f.battery) {
+            // The ripple takes the place of the source. It cannot stand in for a charger that was talked into another voltage.
+            let as_agreed = self.d.nets[f.net].volts.is_none_or(|v| !f.usb || v <= super::device::USB_VOLTS.max);
+            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| !f.battery && as_agreed) {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
                 let seconds = (RIPPLE_PERIODS / hertz).min(self.seconds).max(0.03);
@@ -182,12 +184,27 @@ impl Facts<'_> {
         }
     }
 
+    /// Which way round a cell lies, if it says so.
+    fn turned(&self, part: PartId) -> Option<f64> {
+        self.surface.knobs.iter().find(|k| k.part == part && k.stimulus == TURNED).map(|k| k.default)
+    }
+
     /// What a plug allows that fits other supplies as well.
     fn wrong_supply(&self, f: &Feed, out: &mut Vec<Attack>) {
         let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), Cause::Supply { feed: f.name.clone() });
-        let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
-        let a = new("reversed".into()).first(true).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
-        out.push(a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug()));
+        let a = new("reversed".into()).first(true).from(Start::Starting(0.0));
+        out.push(match self.turned(f.part) {
+            // The cell knows what its holder makes of that.
+            Some(usual) => {
+                let turn = |value| Move::Set { part: f.part, stimulus: TURNED.into(), value, over: 0.0 };
+                a.at(0.0, turn(1.0 - usual)).at(1.0, turn(usual))
+            }
+            None => {
+                let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
+                let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
+                a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug())
+            }
+        });
         if f.contact.is_none() {
             return;
         }
@@ -551,15 +568,18 @@ impl Facts<'_> {
             PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
             // A load may be told to take more than anybody promised.
             PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
-            // What the device is told by the world, it need not hold against.
-            PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
+            // What the device is told by the world, or what pulls at its shafts, it need not hold against.
+            class if is_told_by_the_world(class) => During::Calm,
             _ => During::Everything,
         }
     }
 
     /// Those that have no attacks of their own.
-    fn turned(&self) -> impl Iterator<Item = &Knob> {
-        let is_feed = |k: &Knob| self.surface.feeds.iter().any(|f| f.part == k.part && f.knob.as_ref() == Some(&k.stimulus));
+    fn others(&self) -> impl Iterator<Item = &Knob> {
+        let is_feed = |k: &Knob| {
+            let turns = |f: &Feed| k.stimulus == TURNED && (f.contact.is_some() || f.cells) && !f.usb;
+            self.surface.feeds.iter().any(|f| f.part == k.part && (f.knob.as_ref() == Some(&k.stimulus) || turns(f)))
+        };
         let is_finger = |k: &Knob| {
             let bounces = |b: &Button| b.bounce.as_ref().is_some_and(|(n, _)| *n == k.stimulus);
             self.surface.buttons.iter().any(|b| b.part == k.part && (b.press == k.stimulus || bounces(b)))
@@ -569,11 +589,11 @@ impl Facts<'_> {
 
     /// What the world tells the device.
     pub fn told(&self) -> impl Iterator<Item = &Knob> {
-        self.turned().filter(|k| self.owed(k) == During::Calm)
+        self.others().filter(|k| self.owed(k) == During::Calm)
     }
 
     fn stimulus(&self, out: &mut Vec<Attack>) {
-        for k in self.turned() {
+        for k in self.others() {
             let set = |value: f64, over: f64| Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over };
             let new = |what: String| {
                 let a = Attack::new("stimulus", format!("{} {what}", k.name), Cause::Knob { name: k.name.clone(), part: k.part });

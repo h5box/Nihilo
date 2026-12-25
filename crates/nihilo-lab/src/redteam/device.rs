@@ -1,5 +1,6 @@
 //! What of a device the world can reach.
 
+use super::attack::CONNECTED;
 use super::cable::{self, Wire};
 use super::proof::FOLLOWS_AMBIENT;
 use nihilo_ir::*;
@@ -189,6 +190,10 @@ impl Surface {
             }
         }
         for k in &mut out.knobs {
+            // What a proof leaves out of the scenario: a feed that it plugs in is plugged in all along.
+            if k.stimulus == CONNECTED && out.feeds.iter().any(|f| f.part == k.part) {
+                continue;
+            }
             k.default = at_start(d, sc, k.part, &k.stimulus);
         }
         out
@@ -406,9 +411,10 @@ fn asked(d: &Design, part: PartId, stimulus: &str) -> Option<Range> {
     })
 }
 
-/// Whether the knobs of such a part say what happens around it, unless they say otherwise.
-fn meets_the_world(class: PartClass) -> bool {
-    matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+/// What the knobs of such a part say happens around it: heat, a finger, a cable, what pulls at a shaft, unless
+/// they say otherwise.
+pub fn is_told_by_the_world(class: PartClass) -> bool {
+    matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo)
 }
 
 /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
@@ -440,7 +446,7 @@ fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
                 default,
                 unit: s.default.unit,
                 range: if air && low <= high { Range::new(low, high) } else { range },
-                differs: s.differs || !meets_the_world(handled(d, part)),
+                differs: s.differs || !is_told_by_the_world(handled(d, part)),
             });
         }
     }

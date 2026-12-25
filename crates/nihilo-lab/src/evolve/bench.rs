@@ -147,7 +147,7 @@ impl Bench {
                 mistrust(&mut s, pace, false)?;
             }
             s.begin(d, sc, &RunOptions::default())?;
-            let mut pace = Pace { step: 1e-3, start: s.now(), seconds: Seconds::of(d), cancel };
+            let mut pace = Pace { step: 1e-3, start: s.now(), seconds: Seconds::of(d, None), cancel };
             let looks = if j.short { LOOKS } else { 1 };
             for look in 1..=looks {
                 if !pace.go(&mut s, sc.duration * look as f64 / looks as f64)? {

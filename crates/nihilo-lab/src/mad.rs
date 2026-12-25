@@ -3,7 +3,10 @@
 
 use crate::crew::interrupted;
 use nihilo_ir::machine::{Machine, MachineAction, MachineScenario, Stop, StopId, UnitId};
-use nihilo_ir::{Action, AttackResult, Diag, Diags, Fidelity, NetId, NetStress, PartId, PinRef, Range, Severity, Unit, Verdict, format_si};
+use nihilo_ir::{
+    Action, AttackResult, Diag, Diags, ElementKind, Fidelity, NetId, NetStress, Node, PartId, PinRef, Range, Severity, Unit, Verdict,
+    format_si,
+};
 use nihilo_native::{Does, Injection, Mad, MadChip, RunOptions, Session, Snapshot, Stand};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,8 +22,8 @@ const POWER_UP: f64 = 0.05;
 const PATIENCE: f64 = 0.02;
 /// Work that is allowed at once and for each second, in the unit of [`Session::allow`]: about five minutes of a processor, and
 /// as much again for a tenth of a second. Pins gone mad put a bridge across its supply, which is no reason to give up early.
-const AT_ONCE: f64 = 2.5e10;
-const PER_SECOND: f64 = 2.5e11;
+pub(crate) const AT_ONCE: f64 = 2.5e10;
+pub(crate) const PER_SECOND: f64 = 2.5e11;
 /// At the end the pins toggle for so long at a stretch, for what is pumped up slowly.
 const LONG: f64 = 0.05;
 /// A net is beyond its limit for a moment only if that never lasts longer than this at a stretch, s, and takes no more than this
@@ -31,8 +34,13 @@ const SHARE: f64 = 0.01;
 /// Hung on a net that is beyond its limit, ohm, before that is called an error: a net that is cut off, and from which nothing draws,
 /// keeps its charge for seconds. A choice of ours.
 const LOAD: f64 = 1e4;
+/// A gate that this resistance, ohm, brings back to where it was hangs in the air: nothing but leaks holds it, and in the machine it may
+/// as well keep the charge that it had. An estimate of ours: resistors that hold gates have a tenth of it at most.
+const AIR: f64 = 1e7;
+/// Supplies are tried with this share more and less as well: a tenth, as the proof takes it for granted.
+const ENDS: f64 = 0.1;
 /// The time is measured in pieces of this length, s, and a piece counts whole.
-const PIECE: f64 = 10e-6;
+const PIECE: f64 = 2.5e-6;
 /// So many patterns come first that are for all pins at once.
 const TOGETHER: usize = 6;
 /// So many pins are named.
@@ -160,6 +168,42 @@ fn world(m: &Machine) -> MachineScenario {
     }
 }
 
+/// Supplies of the bench with `share` more: those that a stimulus sets change in the scenario, the others are returned with the name of
+/// their element and the voltage.
+fn supplies(stand: &Stand, sc: &mut MachineScenario, share: f64) -> Vec<(PartId, String, f64)> {
+    let m = &stand.whole.machine;
+    let mut fixed = Vec::new();
+    for (unit, u) in m.units.iter().enumerate() {
+        let d = m.design(unit);
+        for (part, p) in d.parts.iter().enumerate().filter(|(part, _)| d.def(*part).is_virtual()) {
+            let Some(there) = stand.whole.part(unit, part) else { continue };
+            for e in p.elements.iter().filter(|e| e.kind == ElementKind::Supply) {
+                let Some(name) = e.bind.get("volts") else {
+                    fixed.push((there, e.name.clone(), e.params["volts"] * (1.0 + share)));
+                    continue;
+                };
+                let same = |s: &&mut nihilo_ir::machine::MachineStep| {
+                    matches!(&s.action, MachineAction::Unit { unit: u, action: Action::Set { part: p, stimulus, .. } }
+                        if (*u, *p, stimulus) == (unit, part, name))
+                };
+                let Some(known) = d.def(part).stimuli.iter().find(|s| s.name == *name) else { continue };
+                let range = known.range.unwrap_or(Range { min: f64::NEG_INFINITY, max: f64::INFINITY });
+                let within = |v: f64| (v * (1.0 + share)).clamp(range.min, range.max);
+                if let Some(step) = sc.steps.iter_mut().find(same) {
+                    if let MachineAction::Unit { action: Action::Set { value, .. }, .. } = &mut step.action {
+                        *value = within(*value);
+                    }
+                } else {
+                    let set = u.set.iter().find(|s| s.part == part && s.stimulus == *name).map_or(known.default.value, |s| s.value);
+                    let action = Action::Set { part, stimulus: name.clone(), value: within(set), over: 0.0 };
+                    sc.steps.push(nihilo_ir::machine::MachineStep { at: 0.0, action: MachineAction::Unit { unit, action } });
+                }
+            }
+        }
+    }
+    fixed
+}
+
 /// Of the chips: `alive`, `gone` and `turns` of a [`Run`].
 type State = (Vec<bool>, Vec<bool>, Vec<u32>);
 
@@ -174,7 +218,24 @@ struct Run<'a> {
     watch: Option<Watch>,
 }
 
-impl Run<'_> {
+impl<'a> Run<'a> {
+    /// A machine that has its supplies, with `share` more than the scenarios say, and rests.
+    fn begin(stand: &Stand, mad: &'a Mad, cancel: &'a AtomicBool, duration: f64, share: f64) -> Result<Self, Diag> {
+        let mut sc = world(&stand.whole.machine);
+        sc.duration = duration;
+        let fixed = if share == 0.0 { Vec::new() } else { supplies(stand, &mut sc, share) };
+        let count = mad.chips.len();
+        let s = mad.start(Fidelity::Fast)?;
+        let mut run = Run { mad, s, cancel, turns: vec![0; count], alive: vec![false; count], gone: vec![false; count], watch: None };
+        run.s.allow(AT_ONCE, PER_SECOND)?;
+        run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+        for (part, element, volts) in fixed {
+            run.s.param(None, part, &element, "volts", volts)?;
+        }
+        run.go(Pattern::All(Does::Open), POWER_UP)?;
+        Ok(run)
+    }
+
     /// So many seconds under this pattern.
     fn go(&mut self, pattern: Pattern, seconds: f64) -> Result<(), Diag> {
         if self.cancel.load(Ordering::Relaxed) {
@@ -259,6 +320,7 @@ impl Run<'_> {
         let nothing = Extremes { low: f64::INFINITY, high: f64::NEG_INFINITY, beyond: None, jolt: None };
         let mut seen = vec![nothing; cuts.len()];
         let mut ran = BTreeSet::new();
+        let mut everywhere: Vec<(f64, f64)> = Vec::new();
         for (i, &(p, seconds)) in all.iter().enumerate() {
             if i >= least && ran.len() >= chips && seen.iter().all(|x| x.beyond.is_some()) {
                 break;
@@ -268,6 +330,10 @@ impl Run<'_> {
             self.pattern(p, seconds)?;
             ran.extend((0..self.alive.len()).filter(|i| self.alive[*i]));
             let nodes = self.s.counts()?;
+            everywhere.resize(nodes[0].nets.len(), (f64::INFINITY, f64::NEG_INFINITY));
+            for ((low, high), n) in everywhere.iter_mut().zip(&nodes[0].nets) {
+                (*low, *high) = (low.min(n.min_volts), high.max(n.max_volts));
+            }
             for ((net, range), seen) in cuts.iter().zip(&mut seen) {
                 let now = &nodes[0].nets[*net];
                 (seen.low, seen.high) = (seen.low.min(now.min_volts), seen.high.max(now.max_volts));
@@ -292,7 +358,7 @@ impl Run<'_> {
                 }
             }
         }
-        Ok(Round { nets: seen, ran })
+        Ok(Round { nets: seen, all: everywhere, ran })
     }
 
     /// The least that brings this net beyond its limit, tried one by one from the same moment.
@@ -309,6 +375,8 @@ impl Run<'_> {
 
 struct Round {
     nets: Vec<Extremes>,
+    /// Of every net of the machine, lowest and highest.
+    all: Vec<(f64, f64)>,
     /// Chips whose firmware ran at the end of some pattern.
     ran: BTreeSet<usize>,
 }
@@ -355,16 +423,11 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
     let m = &stand.whole.machine;
     let halt = &m.stops[stop];
     let all = patterns(mad.chips.iter().map(|c| c.pins.len()).max().unwrap_or(0));
-    let mut sc = world(m);
-    // Longer than it can last.
-    sc.duration = POWER_UP + halt.within + 2.0 * all.iter().map(|(_, seconds)| seconds + PATIENCE).sum::<f64>();
     let count = mad.chips.len();
-    let s = mad.start(Fidelity::Fast)?;
-    let mut run = Run { mad, s, cancel, turns: vec![0; count], alive: vec![false; count], gone: vec![false; count], watch: None };
-    run.s.allow(AT_ONCE, PER_SECOND)?;
-    run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
+    // Longer than it can last.
+    let duration = POWER_UP + halt.within + 2.0 * all.iter().map(|(_, seconds)| seconds + PATIENCE).sum::<f64>();
+    let mut run = Run::begin(stand, mad, cancel, duration, 0.0)?;
     let cuts: Vec<(NetId, Range)> = halt.cuts.iter().map(|c| (stand.whole.net(c.unit, c.net), c.range)).collect();
-    run.go(Pattern::All(Does::Open), POWER_UP)?;
     // That there was something to cut, and then the pins have moved in every way together.
     let before = run.round(&all, &cuts, TOGETHER, count)?;
     let button = stand.whole.part(halt.unit, halt.part);
@@ -397,10 +460,27 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
         fed.extend(doubtful.iter().zip(&nets).filter(|(_, n)| n.beyond.is_some()).map(|((net, _), _)| *net));
         loaded = Some(rest);
     }
+    // Nobody presses any more: first the pins rest, then they move all together.
+    run.back(&rest)?;
+    run.s.stimulus(None, button, "pressed", 0.0, 0.0)?;
+    let itself = run.round(&[(Pattern::All(Does::Low), halt.within.max(LONG))], &cuts, 1, 0)?;
+    let moved = run.round(&all[..TOGETHER], &cuts, 0, 0)?;
+    let ends = if after.nets.iter().all(|n| n.beyond.is_some()) {
+        vec![None; cuts.len()]
+    } else {
+        at_the_ends(|share| Run::begin(stand, mad, cancel, duration, share), &all, button, halt.within, &cuts)?
+    };
+    let holds: Vec<bool> = after.nets.iter().map(|n| n.beyond.is_none()).collect();
+    let air = in_the_air(stand, &mut run, &rest, halt.within, &cuts, &holds, &before.all)?;
+    let let_go = |i: usize| match (itself.nets[i].beyond, moved.nets[i].beyond) {
+        (Some(_), _) => LetGo::Itself,
+        (None, Some(_)) => LetGo::Firmware,
+        (None, None) => LetGo::Off,
+    };
     let mut found = Vec::new();
     for (i, cut) in halt.cuts.iter().enumerate() {
         let (net, seen) = (m.net_name(cut.unit, cut.net), &after.nets[i]);
-        let data = json!({ "net": net, "stop": halt.name, "low": seen.low, "high": seen.high, "before": [before.nets[i].low, before.nets[i].high], "untouched": untouched });
+        let mut data = json!({ "net": net, "stop": halt.name, "low": seen.low, "high": seen.high, "before": [before.nets[i].low, before.nets[i].high], "let_go": let_go(i).word(), "untouched": untouched });
         let finding = if let Some((first, worst)) = seen.beyond {
             let strong = fed.contains(&cuts[i].0);
             let rest = loaded.as_ref().filter(|_| strong).unwrap_or(&rest);
@@ -414,13 +494,22 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
             if strong { alive(&halt.name, &net, cut.range, worst, &when) } else { weak(&halt.name, &net, cut.range, worst, &when) }
         } else if let Some((parts, v)) = chance.as_ref().and_then(|(parts, volts)| Some((parts, volts[i]?))) {
             pieces(&halt.name, &net, cut.range, v, parts)
+        } else if let Some((share, first, v)) = ends[i] {
+            let more = if share > 0.0 { "more" } else { "less" };
+            let when = format!("with {:.0} % {more} from every supply, seen first with {}", share.abs() * 100.0, said(stand, mad, first));
+            alive(&halt.name, &net, cut.range, v, &when)
+        } else if let Some((parts, v)) = air.as_ref().and_then(|(parts, volts)| Some((parts, volts[i]?))) {
+            floats(&halt.name, &net, cut.range, v, parts)
         } else if let Some(j) = seen.jolt {
             jumps(&halt.name, &net, cut.range, &j, &said(stand, mad, j.first))
         } else {
             let (low, high) = (before.nets[i].low, before.nets[i].high);
             let alive_before = !cut.range.contains(low) || !cut.range.contains(high);
-            dead(&halt.name, &net, seen, alive_before, (before.ran.union(&after.ran).count(), count))
+            dead(&halt.name, &net, seen, alive_before, (before.ran.union(&after.ran).count(), count), let_go(i))
         };
+        if let Some(j) = seen.jolt {
+            data["jolt"] = json!({ "volts": j.volts, "longest": j.longest, "share": j.share });
+        }
         found.push(finding.at_opt(halt.origin.as_ref()).about(net).data(data));
     }
     Ok(found)
@@ -436,6 +525,33 @@ fn falls(run: &mut Run, rest: &(Snapshot, State), (net, range): (NetId, Range)) 
     }
     // By more than what a solver leaves open.
     Ok(!range.contains(then[0]) && worse(range, then[0], then[1]) == then[0] && (then[0] - then[1]).abs() > 1e-3 * then[0].abs())
+}
+
+/// The same with more and with less from all supplies, and with a load on each net: the share, the pattern and the voltage of those that
+/// are beyond their limits then.
+type End = (f64, Pattern, f64);
+
+fn at_the_ends<'a>(
+    begin: impl Fn(f64) -> Result<Run<'a>, Diag> + Sync,
+    all: &[(Pattern, f64)],
+    button: PartId,
+    within: f64,
+    cuts: &[(NetId, Range)],
+) -> Result<Vec<Option<End>>, Diag> {
+    let end = |share: f64| -> Result<Vec<Option<End>>, Diag> {
+        let mut run = begin(share)?;
+        for (net, _) in cuts {
+            run.s.inject(None, *net, Injection::Source { volts: 0.0, ohms: LOAD })?;
+        }
+        run.s.stimulus(None, button, "pressed", 1.0, 0.0)?;
+        run.go(Pattern::All(Does::Low), within)?;
+        Ok(run.round(all, cuts, 0, 0)?.nets.iter().map(|n| n.beyond.map(|(p, v)| (share, p, v))).collect())
+    };
+    let (more, less) = std::thread::scope(|threads| {
+        let less = threads.spawn(|| end(-ENDS));
+        (end(ENDS), less.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic)))
+    });
+    Ok(more?.into_iter().zip(less?).map(|(more, less)| more.or(less)).collect())
 }
 
 /// What transistors do whose gates rest where some pieces of their type conduct and others do not, as their packages say (S002): those
@@ -477,6 +593,59 @@ fn by_chance(stand: &Stand, run: &mut Run, rest: &(Snapshot, State), within: f64
     Ok(volts.iter().any(Option::is_some).then_some((parts, volts)))
 }
 
+/// What transistors do whose gates nothing holds after the press: each gate is drawn to the lowest or the highest voltage that it had
+/// before, by no more than [`AIR`]. Asked of the nets that hold without it. Those that suffice alone, else all that were drawn.
+fn in_the_air(
+    stand: &Stand,
+    run: &mut Run,
+    rest: &(Snapshot, State),
+    within: f64,
+    cuts: &[(NetId, Range)],
+    holds: &[bool],
+    before: &[(f64, f64)],
+) -> Result<Option<Chance>, Diag> {
+    let d = &stand.whole.design;
+    let mut gates: BTreeMap<NetId, BTreeSet<&str>> = BTreeMap::new();
+    for p in &d.parts {
+        for e in p.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos)) {
+            if let Some(Node::Pin(pin)) = e.nodes.get(1)
+                && let Some(net) = p.pins[*pin]
+                && net != d.ground
+            {
+                gates.entry(net).or_default().insert(&p.path);
+            }
+        }
+    }
+    let mut drawn = |which: &[NetId], high: bool| -> Result<Vec<Option<f64>>, Diag> {
+        run.back(rest)?;
+        for net in which {
+            let volts = if high { before[*net].1 } else { before[*net].0 };
+            run.s.inject(None, *net, Injection::Source { volts, ohms: AIR })?;
+        }
+        run.go(Pattern::All(Does::Open), within.max(LONG))?;
+        let judged = cuts.iter().zip(holds);
+        judged.map(|((net, range), holds)| Ok(Some(run.s.volts(0, *net)?).filter(|v| *holds && !range.contains(*v)))).collect()
+    };
+    let every: Vec<NetId> = gates.keys().copied().collect();
+    for high in [true, false] {
+        let volts = if every.is_empty() { Vec::new() } else { drawn(&every, high)? };
+        if volts.iter().all(Option::is_none) {
+            continue;
+        }
+        let mut alone: BTreeSet<&str> = BTreeSet::new();
+        for (net, parts) in &gates {
+            if drawn(&[*net], high)?.iter().any(Option::is_some) {
+                alone.extend(parts);
+            }
+        }
+        if alone.is_empty() {
+            alone.extend(gates.values().flatten());
+        }
+        return Ok(Some((alone.into_iter().map(String::from).collect(), volts)));
+    }
+    Ok(None)
+}
+
 /// From what the package of a transistor says: "the gate rests at -0.67 V: the threshold is anywhere from -0.50 V to -1.30 V, ..".
 fn least_threshold(text: &str) -> Option<f64> {
     let (_, range) = text.strip_prefix("the gate rests at ")?.split_once(" from ")?;
@@ -514,24 +683,38 @@ fn weak(stop: &str, net: &str, range: Range, v: f64, when: &str) -> Diag {
 
 fn jumps(stop: &str, net: &str, range: Range, j: &Jolt, when: &str) -> Diag {
     let text = format!(
-        "{net} jumps to {} for a moment after `{stop}`, and {} is the limit: at most {} at a stretch and {:.1} % of the time; seen first \
+        "{net} jumps to {} for a moment after `{stop}`, and {} is the limit: at most {} at a stretch and {} % of the time; seen first \
          with {when}",
         volts(j.volts),
         limit(range, j.volts),
         format_si(j.longest, Unit::Second),
-        j.share * 100.0
+        format!("{:.1e}", j.share * 100.0).parse::<f64>().unwrap_or(j.share * 100.0)
     );
     let help = "up to 20 us and 1 % are only a warning, by an estimate of ours and no standard; a capacitor between gate and source of the switch, or a smaller resistor there, keeps it off when \
                 its supply jumps";
     Diag::warning("J025", text).help(help)
 }
 
-fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+fn some(parts: &[String]) -> String {
     let more = parts.len().saturating_sub(NAMED);
-    let mut names = parts[..parts.len() - more].join(", ");
-    if more > 0 {
-        names += &format!(" and {more} more");
-    }
+    let names = parts[..parts.len() - more].join(", ");
+    if more > 0 { format!("{names} and {more} more") } else { names }
+}
+
+fn floats(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+    let text = format!(
+        "{net} still gets {} after `{stop}`, and {} is the limit, if the gate of {} keeps the charge that it had: nothing holds it",
+        volts(v),
+        limit(range, v),
+        some(parts)
+    );
+    let help = "how long a gate in the air keeps its charge depends on dirt and weather: a resistor of 100 kohm or less between gate and \
+                source turns the transistor off";
+    Diag::warning("J025", text).help(help)
+}
+
+fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag {
+    let names = some(parts);
     let text = format!(
         "{net} still gets {} after `{stop}`, and {} is the limit, if the board has pieces of {names} with the lowest threshold of their datasheet",
         volts(v),
@@ -542,27 +725,53 @@ fn pieces(stop: &str, net: &str, range: Range, v: f64, parts: &[String]) -> Diag
     Diag::error("J025", text).help(help)
 }
 
+/// What brings a net back once nobody presses any more.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum LetGo {
+    Itself,
+    Firmware,
+    Off,
+}
+
+impl LetGo {
+    fn word(self) -> &'static str {
+        match self {
+            LetGo::Itself => "comes back by itself",
+            LetGo::Firmware => "comes back if firmware wants it",
+            LetGo::Off => "stays off",
+        }
+    }
+}
+
 /// `ran`: so many controllers of so many ran at all.
-fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize, usize)) -> Diag {
+fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize, usize), let_go: LetGo) -> Diag {
     let whose = match ran {
         (_, 0) => "in a machine without firmware".to_string(),
         (n, all) if n == all => "whatever the pins of all controllers do".to_string(),
         (n, all) => format!("whatever the pins of {n} of {all} controllers do; the others never ran"),
     };
-    let nothing = if alive_before { "" } else { "; it was within that before, too, so this shows nothing" };
+    let more = match alive_before {
+        true => format!("; once the button is let go of, it {}", let_go.word()),
+        false => "; it was within that before, too, so this shows nothing".into(),
+    };
     let most = if seen.high.abs() >= seen.low.abs() { seen.high } else { seen.low };
-    Diag::note("J025", format!("after `{stop}` {net} has at most {}, {whose}{nothing}", volts(most)))
+    Diag::note("J025", format!("after `{stop}` {net} has at most {}, {whose}{more}", volts(most)))
 }
 
-/// "b/mcu.PC1 at 25 kHz with all other pins low"
-fn said(stand: &Stand, mad: &Mad, pattern: Pattern) -> String {
-    let word = |does: Does| match does {
+/// What a pin does, in a sentence.
+pub(crate) fn word(does: Does) -> &'static str {
+    match does {
         Does::Open => "open",
         Does::Pulled => "pulled up",
         Does::Low => "low",
         Does::High => "high",
         Does::Toggles | Does::Opposite => "at 25 kHz",
-    };
+        Does::Slow | Does::SlowOpposite => "at 1 kHz",
+    }
+}
+
+/// "b/mcu.PC1 at 25 kHz with all other pins low"
+fn said(stand: &Stand, mad: &Mad, pattern: Pattern) -> String {
     let path = |chip: &MadChip, i: usize| Some(stand.whole.design.pin_path(PinRef { part: chip.part, pin: *chip.pins.get(i)? }));
     match pattern {
         _ if mad.chips.is_empty() => "no firmware at all".into(),

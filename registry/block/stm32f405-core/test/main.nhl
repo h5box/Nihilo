@@ -1,0 +1,25 @@
+// The chip as a module, with nothing else to wire. That the beat is right to 0.01 % shows that it goes by the crystal: the
+// oscillator inside may be 1 % off at best.
+use block/stm32f405-core
+use led/indicator
+use passive
+use world/bench-supply
+
+device CoreTest {
+    net V3V3 3.3V
+    net GND ground
+    brain: Stm32f405Core
+    brain.v3v3 -- V3V3
+    brain.gnd -- GND
+    brain.mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario beats for 200ms {
+    at 0s set supply.volts 3.3V
+    expect frequency blink 999.9Hz..1000.1Hz from 50ms
+}

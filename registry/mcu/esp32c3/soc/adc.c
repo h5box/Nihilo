@@ -9,32 +9,52 @@
 
 /* Offsets / 4. A word in ANA_BUS is block | register << 8 | value << 16 | write << 24 | 1 << 26; with
  * bit 25 it says that it is busy, which here it never is. */
-enum { ANA_BUS, ANA_CONFIG = 0x44 / 4, ANA_CONFIG2 };
+enum { ANA_BUS, ANA_CONF0 = 0x40 / 4, ANA_CONFIG, ANA_CONFIG2 };
 #define ANA_WRITE BIT(24)
 #define ANA_GO BIT(26)
 #define ANA_SAR_OFF BIT(18) /* in both of the others */
-#define ANA_SAR 0x69
+enum { ANA_PLL = 0x66, ANA_SAR = 0x69, ANA_REGULATORS = 0x6d };
 /* Registers of that block */
 enum { SAR_CODE_LOW, SAR_CODE_HIGH, SAR_DREF, SAR_REGS = 8 };
 
 static const reg analog_regs[] = {
     {ANA_BUS, 1, PLAIN, 0, ~0u, "the bus to the analog registers"},
+    {ANA_CONF0, 1, PLAIN, 0, BIT(2) | BIT(3), "I2C_MST_ANA_CONF0"},
     {ANA_CONFIG, 2, PLAIN, 0, ~0u, "ANA_CONFIG"},
 };
+
+/* TRM 16.3.1.1 says no more of the memories in a sleep than that this keeps them awake. */
+#define SYSCON_POWER_UP (0xac / 4)
+static const reg syscon_regs[] = {
+    {SYSCON_POWER_UP, 1, PLAIN, 0x3f, 0x3f, "SYSCON_MEM_POWER_UP_REG"},
+};
+
+/* The settings of ESP-IDF 5.3 for 480 MHz from a crystal of 40 MHz, clk_tree_ll.h */
+static bool pll_good(const uint8_t *r) {
+    return r[4] == 0x6b && r[2] == 0x50 && r[3] == 8 && !(r[5] & 0x77) && r[6] == 0x63 && (r[9] & 3) == 2;
+}
 
 static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     if (at != ANA_BUS)
         return;
-    uint32_t which = value >> 8 & 0xff;
-    if (!(value & ANA_GO) || (value & 0xff) != ANA_SAR || which >= SAR_REGS) {
-        refuse(p, "an analog register outside of the ADC");
+    uint32_t which = value >> 8 & 0xff, block = value & 0xff;
+    uint8_t *r = block == ANA_SAR && which < SAR_REGS    ? c->sar
+                 : block == ANA_PLL && which < 16        ? c->pll
+                 : block == ANA_REGULATORS && which < 16 ? c->regulators
+                                                         : NULL;
+    if (!(value & ANA_GO) || !r) {
+        refuse(p, "an analog register outside of the ADC, the PLL and the regulators");
         return;
     }
-    if ((c->analog[ANA_CONFIG] | c->analog[ANA_CONFIG2]) & ANA_SAR_OFF)
-        nh_fault(p, "the analog registers of the ADC are used while they are off (ANA_CONFIG)");
+    /* Which bit opens which block was read off the program in the ROM. */
+    uint32_t shut = c->analog[ANA_CONFIG] & (block == ANA_SAR ? ANA_SAR_OFF : block == ANA_PLL ? BIT(17) : BIT(14));
+    if (shut || (block == ANA_SAR && c->analog[ANA_CONFIG2] & ANA_SAR_OFF))
+        nh_fault(p, "the analog registers of block 0x%02x are used while they are off (ANA_CONFIG)", (unsigned)block);
     if (value & ANA_WRITE)
-        c->sar[which] = value >> 16 & 0xff;
-    c->analog[ANA_BUS] = (value & 0xffff) | (uint32_t)c->sar[which] << 16;
+        r[which] = value >> 16 & 0xff;
+    if (block == ANA_PLL)
+        c->pll_set = !(c->rtc[RTC_OPTIONS0] & PLL_FORCE_PD) && pll_good(r);
+    c->analog[ANA_BUS] = (value & 0xffff) | (uint32_t)r[which] << 16;
 }
 
 /* ------------------------------------------------------------- the eFuses */
@@ -113,6 +133,9 @@ static uint32_t adc_code(nh_part *p, const chip *c, int pad) {
         straight = mv + curve(straight);
     double code = straight * CODE_AT_1370_MV / 1370 + 0.5;
     (void)c;
+    if (code >= 4096)
+        nh_note_once(p, "GPIO%d has %.2f V, which is more than its converter can tell", pad,
+                     nh_volts(p, pin_of_pad[pad]));
     return code < 0 ? 0 : code > 4095 ? 4095 : (uint32_t)code;
 }
 

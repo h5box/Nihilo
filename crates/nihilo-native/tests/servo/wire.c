@@ -9,7 +9,9 @@ extern const nh_model sts3215;
 static bench *servo(void) {
     bench *b = bench_new(&sts3215, 3);
 #define SET(name) bench_param(b, PARAM_##name, START_##name)
-    SET(VOLTS_MAX), SET(OHMS), SET(KT), SET(INERTIA), SET(FRICTION), SET(VISCOUS), SET(LOSS), SET(GAIN), SET(SPEED);
+    SET(VOLTS_MAX), SET(OHMS), SET(KT), SET(INERTIA), SET(VISCOUS), SET(FRICTION), SET(BY_MOTOR), SET(BY_LOAD),
+        SET(STILL), SET(STILL_BY_MOTOR), SET(STILL_BY_LOAD), SET(STILL_BY_MOTOR2), SET(STILL_BY_LOAD2), SET(SLOW),
+        SET(STEEP), SET(GEAR), SET(GAIN), SET(SPEED);
     SET(IDLE), SET(ID), SET(ANGLE);
     bench_stimulus(b, STIM_TORQUE, 0);
     bench_stimulus(b, STIM_INERTIA, 0);

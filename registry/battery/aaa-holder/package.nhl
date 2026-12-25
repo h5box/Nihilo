@@ -15,8 +15,7 @@ part AaaHolder3 {
     pin 2 MINUS passive required
     rating { ambient -10C..100C }
     source {
-        maker "MYOUNG"; mpn "BH-AAA-A1AJ024"; lcsc "C5290193"
-        cpl 0deg
+        maker "MYOUNG"; mpn "BH-AAA-A1AJ024"; lcsc "C5290193"; by-hand
         look-for "both wires come out at the same end: plus in the row at the edge of the holder, minus in the middle row"
         fitting "cut the wires after soldering; no cells in it while the board is soldered"
         price 0.2752USD

@@ -53,7 +53,7 @@ part Tps63020 {
     footprint "VSON-14-4x3" {
         dual 14 pitch 0.5mm span 2.8mm pad 0.6mm x 0.24mm rect
         pad 15 rect 1.58mm x 2.85mm at 0mm 0mm
-        pin1 -1.8mm 1.9mm
+        pin1 -1.85mm 1.95mm
     }
     body 3mm x 4mm x 0.9mm color "#202020"
 }
