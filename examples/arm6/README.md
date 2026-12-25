@@ -94,7 +94,7 @@ or both at 100°, and all others at 0, the wrist goes 4 mm into the foot. Whoeve
   the bus and the encoders is not in it.
 - Motors do not get warm in two seconds. Nobody has simulated ten minutes of work.
 - The calibration of a joint is given, not found: it is the one of the motor in the simulation. `docs/JOINT.md` tells of a joint alone that found its own.
-- `docs/STATUS.md` lists the rest.
+- `docs/LIMITS.md` lists the rest.
 
 ## What to buy
 
