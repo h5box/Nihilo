@@ -397,6 +397,9 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     plugs.dedup();
 
     let m = &e.project.manifest.device;
+    if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {
+        defs.iter_mut().for_each(|def| crate::partdef::keep_apart(def, board.rules.part_gap_mm));
+    }
     let design = Design {
         name: m.name.clone(),
         version: m.version.clone(),

@@ -634,6 +634,8 @@ fn commerce_and_space() {
     let rules = |r: &str| with(&format!("board {{ rules {{ {r} }} }}"));
     assert_eq!(rules("track 0.1mm; clearance 0.1mm; via 0.26mm drill 0.16mm; edge 0.2mm"), [""; 0]);
     assert_eq!(rules("track 0.09mm"), ["C037"]);
+    assert_eq!(rules("part-gap 0.15mm"), [""; 0]);
+    assert_eq!(rules("part-gap 0.1mm"), ["C037"]);
     assert_eq!(rules("via 0.4mm drill 0.1mm"), ["C037"]);
     // Thick copper is etched less finely, and deep holes are wide.
     let of = |board: &str| check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n}}"));
