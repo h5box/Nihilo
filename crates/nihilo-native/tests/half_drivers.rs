@@ -122,3 +122,17 @@ fn a_wire_that_touches_ends_the_mean() {
         assert!(at.is_some_and(|t| t > 3.512e-3 && t < 3.512e-3 + 1.2 * PERIOD), "{at:?}");
     }
 }
+
+/// Whoever pulls ENABLE down to stop a motor may leave the pulses at the inputs as they are.
+#[test]
+fn an_emergency_stop_ends_the_mean() {
+    let (d, image) = stage("    at 3.512ms set stage.cmd.enable 0\n    expect current stage.bench -5mA..5mA from 3.8ms");
+    for fidelity in [Fidelity::Exact, Fidelity::Fast] {
+        let r = run(&d, &image, fidelity);
+        println!("{fidelity:?}: {:?}", r.checks);
+        assert!(!r.checks.is_empty() && r.checks.iter().all(|c| c.passed), "{fidelity:?}: {:?}", r.checks);
+        // The chip lets go of gates that are still closed, which it tells whoever designs with it.
+        let told = r.nodes[0].log.iter().any(|l| l.text.contains("ENABLE has been low for 50 us and transistor"));
+        assert!(told, "{fidelity:?}: {:?}", r.nodes[0].log);
+    }
+}

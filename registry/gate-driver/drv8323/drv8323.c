@@ -661,6 +661,14 @@ static void get_ready(nh_part *p, driver *d) {
 
 /* ENABLE has been low for longer than a pulse that resets faults. */
 static void close(nh_part *p, driver *d) {
+    unsigned want = wanted(d);
+    for (int k = 0; k < PHASES; k++) {
+        if (!d->pulses[k].mean)
+            continue;
+        end_mean(p, d, k);
+        for (int g = 2 * k; g < 2 * k + 2; g++)
+            d->gates[g].on = want >> g & 1;
+    }
     for (int g = 0; g < GATES; g++) {
         if (d->gates[g].on)
             nh_fault(p,
@@ -1029,7 +1037,7 @@ static void clock(nh_part *p, driver *d, bool high) {
             nh_fault(p, "SCLK period of %.0f ns, at least 100 ns are needed",
                      (double)(nh_now(p) - d->clock_at) / NH_NS);
         d->clock_at = nh_now(p);
-        nh_drive(p, PIN_SDO, !give(d) ? NH_LOW : HUNDRED ? NH_Z : NH_HIGH); /* the DRV8353 only pulls down */
+        nh_drive(p, PIN_SDO, give(d) ? NH_Z : NH_LOW); /* it only pulls down */
         return;
     }
     take(d, nh_level(p, PIN_SDI));
