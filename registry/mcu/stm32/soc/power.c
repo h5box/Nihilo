@@ -235,6 +235,8 @@ static void stop(nh_part *p, chip *c) {
 #ifndef CHIP_IS_G0
     if (usb_powered(c))
         refuse(p, "USB in a Stop mode");
+    if (c->lptim.runs && (c->rcc.ccipr >> 18 & 1)) /* LSI or LSE */
+        refuse(p, "LPTIM1 that counts in a Stop mode");
 #endif
     c->stopped = true;
     c->stopped_at = rtc_count(c);

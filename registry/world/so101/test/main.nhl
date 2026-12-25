@@ -69,7 +69,14 @@ scenario falls for 2s {
     at 0s set motors.volts 0V
     at 0s set raised.load 0.5
     at 0s set raised.report 100
-    expect raised " 0.000 100.000 " by 2s
+    expect raised " 100.000 " by 2s
+}
+
+// Its own weight alone. crates/nihilo/tests/arm.rs lays MuJoCo beside it, the blow on the stop included.
+scenario drops for 2s {
+    at 0s set motors.volts 0V
+    at 0s set raised.report 10
+    expect raised " 100.000 " by 800ms
 }
 
 // The joints reach 110, 100, 96.8, 95, 162.8 and 100 degrees; a hand stays 1.7 off that, and what rubs holds against it.

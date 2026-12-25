@@ -237,6 +237,7 @@ static void dog_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         /* A bit that goes by itself cannot be cleared by writing it, so CLEAR does not set it off. */
         bool trigger = how != CLEAR && (value & DOG_TRIGGER);
         c->dog.ctrl = put(was, value, how) & (DOG_ENABLE | 7u << 24);
+        c->core.cpu.watched |= (c->dog.ctrl & DOG_ENABLE) != 0;
         if ((c->dog.ctrl & ~was & DOG_ENABLE) && !ticker_period(c, TICK_WATCHDOG))
             nh_fault(p, "the watchdog is switched on while its ticks are off (TICKS_WATCHDOG_CTRL): it never bites");
         dog_plan(c);

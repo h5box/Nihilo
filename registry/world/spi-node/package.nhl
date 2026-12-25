@@ -8,10 +8,10 @@ brief "A controller on SPI that sends what a scenario types, and shows the answe
 part SpiNode {
     class harness
     brief "SPI controller, one part selected by CS"
-    param hertz frequency 1MHz
-    param mode number 0
-    param gap time 1us
-    param volts voltage 3.3V
+    param hertz frequency 1MHz "rate of the clock"
+    param mode number 0 "0 to 3, as datasheets count polarity and phase"
+    param gap time 1us "from one word to the next"
+    param volts voltage 3.3V "what a high level is"
     pin 1 SCK output drive 50ohm
     pin 2 MOSI output drive 50ohm
     pin 3 MISO input vih 2V vil 0.8V
@@ -19,5 +19,5 @@ part SpiNode {
     pin 5 GND ground
     port spi SPI { sck SCK; mosi MOSI; miso MISO }
     stimulus connected 1 0..1 "cable plugged in"
-    behavior "spi_node.c" { symbol spi_node }
+    behavior "spi_node.c" { symbol spi_node; lines }
 }

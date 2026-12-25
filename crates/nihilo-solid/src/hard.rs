@@ -1,0 +1,197 @@
+//! What two solids that move have in common at a moment: whether they stand in one another, where, and how deep.
+
+use crate::Mesh;
+use crate::rays::{Node, Rays, V, add, cross, dot, scale, sub, unit};
+use nihilo_ir::solid::Pose;
+use std::collections::BTreeSet;
+
+/// So many directions are enough to measure across.
+const WAYS: usize = 256;
+
+/// A closed mesh that is asked again and again.
+pub struct Hard {
+    rays: Rays,
+    corners: Vec<V>,
+}
+
+/// What two solids share.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Common {
+    /// Of what they share, the smallest measure across: so far one must at least go back if both are convex. 0: they only touch.
+    pub thick_mm: f64,
+    /// In the middle of it, seen from outside.
+    pub at_mm: V,
+}
+
+/// A turn and a step: from the axes of one to those of the other.
+struct Way {
+    rows: [V; 3],
+    step: V,
+}
+
+impl Way {
+    fn new(from: &Pose, to: &Pose) -> Way {
+        let columns = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|a| from.direction(a));
+        let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|a| to.direction(a));
+        let away = sub(from.at_mm, to.at_mm);
+        Way { rows: axes.map(|a| columns.map(|c| dot(a, c))), step: axes.map(|a| dot(a, away)) }
+    }
+    fn point(&self, p: V) -> V {
+        [0, 1, 2].map(|i| dot(self.rows[i], p) + self.step[i])
+    }
+    /// The box around a box.
+    fn around(&self, low: V, high: V) -> (V, V) {
+        let (middle, half) = (self.point(scale(add(low, high), 0.5)), scale(sub(high, low), 0.5));
+        let far = self.rows.map(|r| r.iter().zip(half).map(|(r, h)| r.abs() * h).sum::<f64>());
+        (sub(middle, far), add(middle, far))
+    }
+}
+
+fn apart(a: (V, V), b: (V, V)) -> bool {
+    (0..3).any(|i| a.0[i] > b.1[i] || b.0[i] > a.1[i])
+}
+
+/// Where an edge goes through a triangle. Not one that ends in its plane or lies in it: then they only touch.
+fn pierced([a, b, c]: &[V; 3], p: V, q: V) -> Option<V> {
+    let normal = cross(sub(*b, *a), sub(*c, *a));
+    let (from, to) = (dot(normal, sub(p, *a)), dot(normal, sub(q, *a)));
+    if from * to >= 0.0 {
+        return None;
+    }
+    let at = add(p, scale(sub(q, p), from / (from - to)));
+    // What goes through an edge between two triangles belongs to both, or it could get lost.
+    let near = -1e-9 * dot(normal, normal);
+    [(a, b), (b, c), (c, a)].iter().all(|(x, y)| dot(normal, cross(sub(**y, **x), sub(at, **x))) >= near).then_some(at)
+}
+
+impl Hard {
+    pub fn new(mesh: Mesh) -> Hard {
+        Hard { rays: Rays::new(&mesh), corners: mesh.corners }
+    }
+
+    /// The box around it in its own axes. None around nothing.
+    pub fn bounds(&self) -> Option<(V, V)> {
+        self.rays.nodes.first().filter(|_| !self.corners.is_empty()).map(|n| (n.low, n.high))
+    }
+
+    fn holds(&self, p: V) -> bool {
+        self.rays.inside(p, 0).iter().any(|run| p[0] > run[0] && p[0] < run[1])
+    }
+
+    /// Its corners in the other one, in the axes of the other one.
+    fn corners_in(&self, other: &Hard, way: &Way) -> Vec<V> {
+        let Some((low, high)) = other.bounds() else { return Vec::new() };
+        let inside = |p: &V| (0..3).all(|i| p[i] > low[i] && p[i] < high[i]) && other.holds(*p);
+        self.corners.iter().map(|c| way.point(*c)).filter(inside).collect()
+    }
+
+    /// What this one shares with another; None if they do not even touch, or only along faces.
+    pub fn common(&self, at: &Pose, other: &Hard, there: &Pose) -> Option<Common> {
+        let (to, back) = (Way::new(there, at), Way::new(at, there));
+        let (mine, theirs) = (self.bounds()?, other.bounds()?);
+        if apart(mine, to.around(theirs.0, theirs.1)) || apart(theirs, back.around(mine.0, mine.1)) {
+            return None;
+        }
+        let mut points: Vec<V> = Vec::new();
+        // Rounded, so that a flat face of many triangles is one direction.
+        let mut ways: BTreeSet<[i32; 3]> = BTreeSet::new();
+        let mut open = vec![(0, 0)];
+        while let Some((a, b)) = open.pop() {
+            let (x, y): (&Node, &Node) = (&self.rays.nodes[a], &other.rays.nodes[b]);
+            if apart((x.low, x.high), to.around(y.low, y.high)) || apart((y.low, y.high), back.around(x.low, x.high)) {
+                continue;
+            }
+            let long = |n: &Node| dot(sub(n.high, n.low), sub(n.high, n.low));
+            match (&x.next, &y.next) {
+                (Ok(halves), Err(_)) => open.extend(halves.iter().map(|h| (*h, b))),
+                (Ok(halves), Ok(_)) if long(x) >= long(y) => open.extend(halves.iter().map(|h| (*h, b))),
+                (_, Ok(halves)) => open.extend(halves.iter().map(|h| (a, *h))),
+                (Err(first), Err(second)) => {
+                    let second: Vec<[V; 3]> =
+                        other.rays.order[second.clone()].iter().map(|t| other.rays.triangles[*t].map(|p| to.point(p))).collect();
+                    for one in self.rays.order[first.clone()].iter().map(|t| &self.rays.triangles[*t]) {
+                        for two in &second {
+                            let before = points.len();
+                            for (i, j) in [(0, 1), (1, 2), (2, 0)] {
+                                points.extend(pierced(one, two[i], two[j]));
+                                points.extend(pierced(two, one[i], one[j]));
+                            }
+                            if points.len() > before {
+                                for [a, b, c] in [one, two] {
+                                    ways.insert(unit(cross(sub(*b, *a), sub(*c, *a))).map(|v| (v * 1e4).round() as i32));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        if points.is_empty() {
+            // One of them may be in the other as a whole: then any corner is.
+            let first_in = |a: &Hard, b: &Hard, way: &Way| a.corners.first().is_some_and(|c| b.holds(way.point(*c)));
+            if first_in(other, self, &to) {
+                points = other.corners.iter().map(|c| to.point(*c)).collect();
+            } else if first_in(self, other, &back) {
+                points = self.corners.clone();
+            } else {
+                return None;
+            }
+        } else {
+            points.extend(other.corners_in(self, &to));
+            points.extend(self.corners_in(other, &back).into_iter().map(|p| to.point(p)));
+        }
+        let across = |way: V| {
+            let ends = |(low, high): (f64, f64), p: &V| (low.min(dot(way, *p)), high.max(dot(way, *p)));
+            let (low, high) = points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), ends);
+            high - low
+        };
+        let every = ways.len().div_ceil(WAYS).max(1);
+        let ways = ways.iter().step_by(every).map(|w| unit(w.map(f64::from)));
+        let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+        let thick_mm = ways.chain(axes).filter(|w| dot(*w, *w) > 0.5).map(across).fold(f64::INFINITY, f64::min);
+        let ends = |(low, high): (V, V), p: &V| ([0, 1, 2].map(|i| low[i].min(p[i])), [0, 1, 2].map(|i| high[i].max(p[i])));
+        let (low, high) = points.iter().fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), ends);
+        Some(Common { thick_mm, at_mm: at.point(scale(add(low, high), 0.5)) })
+    }
+}
+
+impl Mesh {
+    /// A box between two corners.
+    pub fn block(low: V, high: V) -> Mesh {
+        let corners = (0..8).map(|i| [0, 1, 2].map(|k| if i >> k & 1 == 1 { high[k] } else { low[k] })).collect();
+        let sides = [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]];
+        Mesh { corners, triangles: sides.iter().flat_map(|[a, b, c, d]| [[*a, *b, *c], [*a, *c, *d]]).collect() }
+    }
+
+    /// A cylinder that stands on the origin along z. Its flat sides lie within `error_mm` of the round one, half of them outside of it.
+    pub fn rod(radius: f64, height: f64, error_mm: f64) -> Mesh {
+        // By doubling, the points need nothing but roots, which are the same on every machine.
+        let mut ring = vec![[1.0, 0.0], [0.0, 1.0], [-1.0, 0.0], [0.0, -1.0]];
+        let sag = |ring: &[[f64; 2]]| radius * (1.0 - (0.5 + 0.5 * (ring[0][0] * ring[1][0] + ring[0][1] * ring[1][1])).sqrt());
+        while sag(&ring) > 2.0 * error_mm && ring.len() < 4096 {
+            ring = (0..ring.len())
+                .flat_map(|i| {
+                    let (a, b) = (ring[i], ring[(i + 1) % ring.len()]);
+                    let (x, y) = (a[0] + b[0], a[1] + b[1]);
+                    let long = (x * x + y * y).sqrt();
+                    [a, [x / long, y / long]]
+                })
+                .collect();
+        }
+        let out = radius + 0.5 * sag(&ring);
+        let n = ring.len() as u32;
+        let level = |z: f64| ring.iter().map(move |p| [p[0] * out, p[1] * out, z]);
+        let corners = level(0.0).chain(level(height)).chain([[0.0; 3], [0.0, 0.0, height]]).collect();
+        let side = |i: u32| {
+            let next = (i + 1) % n;
+            [[i, next, n + next], [i, n + next, n + i], [2 * n, next, i], [2 * n + 1, n + i, n + next]]
+        };
+        Mesh { corners, triangles: (0..n).flat_map(side).collect() }
+    }
+
+    /// The same at another place.
+    pub fn placed(mut self, at: &Pose) -> Mesh {
+        self.corners.iter_mut().for_each(|c| *c = at.point(*c));
+        self
+    }
+}

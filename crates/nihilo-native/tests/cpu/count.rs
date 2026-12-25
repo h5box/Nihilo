@@ -92,11 +92,17 @@ impl Ran {
     }
 }
 
+/// The registers in the operands of an instruction, and whether the first of them is written.
+fn named<'a>(name: &str, operands: &'a str) -> (Vec<&'a str>, bool) {
+    let all: Vec<&str> = operands.split([',', '(', ')']).map(str::trim).filter(|o| REGISTERS.contains(o)).collect();
+    let writes = !["sb", "sh", "sw", "c.sw", "c.swsp", "c.jr", "c.jalr", "c.beqz", "c.bnez"].contains(&name) && !name.starts_with('b');
+    (all, writes)
+}
+
 /// The registers that an instruction reads.
 fn read_by<'a>(name: &str, operands: &'a str) -> Vec<&'a str> {
-    let mut all: Vec<&str> = operands.split([',', '(', ')']).map(str::trim).filter(|o| REGISTERS.contains(o)).collect();
-    // The first is the one that is written, except where there is none, or where it is read as well.
-    let writes = !["sb", "sh", "sw", "c.sw", "c.swsp", "c.jr", "c.jalr", "c.beqz", "c.bnez"].contains(&name) && !name.starts_with('b');
+    let (mut all, writes) = named(name, operands);
+    // The first may be read as well.
     let same = ["c.add", "c.addi", "c.sub", "c.and", "c.andi", "c.or", "c.xor", "c.slli", "c.srli", "c.srai", "c.addi16sp"];
     if writes && !same.contains(&name) && !all.is_empty() {
         all.remove(0);
@@ -148,7 +154,19 @@ pub fn cycles(listing: &Listing, trace: &[Ran], wait: u64, caches: Option<&Cache
             let whole = to.is_multiple_of(4) || listing.0.get(&to).is_none_or(|(length, ..)| *length == 2);
             total += if whole { 0 } else { takes.across.into() };
         }
+        // Straight on to a jump through the register that this one writes.
+        if let (false, (all, true), Some((_, "jalr" | "c.jr" | "c.jalr", through))) =
+            (taken || jumps, named(name, operands), listing.0.get(&(at + length)).map(|(l, n, o)| (l, n.as_str(), o)))
+        {
+            let into = all.first().filter(|into| **into != "zero");
+            total += if into.is_some_and(|into| read_by("c.jr", through.split(',').next_back().unwrap()).contains(into)) {
+                takes.jump_use.into()
+            } else {
+                0
+            };
+        }
         total += u64::from(match name {
+            "fence" | "fence.i" => takes.fence,
             _ if taken => takes.branch,
             _ if jumps => takes.jump,
             _ if STORES.contains(&name) => takes.store,

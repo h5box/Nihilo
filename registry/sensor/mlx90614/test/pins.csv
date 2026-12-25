@@ -1,6 +1,11 @@
 # Melexis MLX90614 family, 3901090614, Revision 13, September 2019, TO-39, figure 2 on page 8, seen from below
-pad,name,kind
-1,SCL,input
-2,SDA,open-drain
-3,VDD,power-in
-4,VSS,ground
+# Revision 21, figure 42 on page 47: the longer can has the same leads
+part,pad,name,kind
+Mlx90614,1,SCL,input
+Mlx90614,2,SDA,open-drain
+Mlx90614,3,VDD,power-in
+Mlx90614,4,VSS,ground
+Mlx90614Bcc,1,SCL,input
+Mlx90614Bcc,2,SDA,open-drain
+Mlx90614Bcc,3,VDD,power-in
+Mlx90614Bcc,4,VSS,ground

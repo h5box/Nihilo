@@ -35,7 +35,7 @@ enum { IRQS = 52 };
     B(IO_BANK0, 0x40028000, R_IO_BANK0, io_kind, 0)                                                                    \
     B(IO_QSPI, 0x40030000, R_IO_QSPI, absent, 0)                                                                       \
     B(PADS_BANK0, 0x40038000, R_PADS_BANK0, pads_kind, 0)                                                              \
-    B(PADS_QSPI, 0x40040000, R_PADS_QSPI, absent, 0)                                                                   \
+    B(PADS_QSPI, 0x40040000, R_PADS_QSPI, qspi_pads_kind, 0)                                                           \
     B(XOSC, 0x40048000, FREE, xosc_kind, 0)                                                                            \
     B(PLL_SYS, 0x40050000, R_PLL_SYS, pll_kind, 0)                                                                     \
     B(PLL_USB, 0x40058000, R_PLL_USB, pll_kind, 1)                                                                     \
@@ -43,17 +43,17 @@ enum { IRQS = 52 };
     B(BUSCTRL, 0x40068000, R_BUSCTRL, absent, 0)                                                                       \
     B(UART0, 0x40070000, R_UART0, uart_kind, 0)                                                                        \
     B(UART1, 0x40078000, R_UART1, uart_kind, 1)                                                                        \
-    B(SPI0, 0x40080000, R_SPI0, absent, 0)                                                                             \
-    B(SPI1, 0x40088000, R_SPI1, absent, 0)                                                                             \
-    B(I2C0, 0x40090000, R_I2C0, absent, 0)                                                                             \
-    B(I2C1, 0x40098000, R_I2C1, absent, 0)                                                                             \
+    B(SPI0, 0x40080000, R_SPI0, spi_kind, 0)                                                                           \
+    B(SPI1, 0x40088000, R_SPI1, spi_kind, 1)                                                                           \
+    B(I2C0, 0x40090000, R_I2C0, i2c_kind, 0)                                                                           \
+    B(I2C1, 0x40098000, R_I2C1, i2c_kind, 1)                                                                           \
     B(ADC, 0x400a0000, R_ADC, adc_kind, 0)                                                                             \
     B(PWM, 0x400a8000, R_PWM, pwm_kind, 0)                                                                             \
     B(TIMER0, 0x400b0000, R_TIMER0, timer_kind, 0)                                                                     \
     B(TIMER1, 0x400b8000, R_TIMER1, timer_kind, 1)                                                                     \
     B(HSTX_CTRL, 0x400c0000, R_HSTX, absent, 0)                                                                        \
     B(XIP_CTRL, 0x400c8000, FREE, absent, 0)                                                                           \
-    B(XIP_QMI, 0x400d0000, FREE, absent, 0)                                                                            \
+    B(XIP_QMI, 0x400d0000, FREE, qmi_kind, 0)                                                                          \
     B(WATCHDOG, 0x400d8000, FREE, dog_kind, 0)                                                                         \
     B(BOOTRAM, 0x400e0000, FREE, bootram_kind, 0)                                                                      \
     B(ROSC, 0x400e8000, FREE, rosc_kind, 0)                                                                            \
@@ -67,12 +67,12 @@ enum { IRQS = 52 };
     B(CORESIGHT, 0x40140000, FREE, absent, 0)                                                                          \
     B(GLITCH_DETECTOR, 0x40158000, FREE, absent, 0)                                                                    \
     B(TBMAN, 0x40160000, R_TBMAN, absent, 0)                                                                           \
-    B(DMA, 0x50000000, R_DMA, absent, 0)                                                                               \
-    B(USBCTRL_DPRAM, 0x50100000, R_USBCTRL, absent, 0)                                                                 \
+    B(DMA, 0x50000000, R_DMA, dma_kind, 0)                                                                             \
+    B(USBCTRL_DPRAM, 0x50100000, R_USBCTRL, usb_memory_kind, 0)                                                                 \
     B(USBCTRL, 0x50110000, R_USBCTRL, usb_kind, 0)                                                                     \
-    B(PIO0, 0x50200000, R_PIO0, absent, 0)                                                                             \
-    B(PIO1, 0x50300000, R_PIO1, absent, 0)                                                                             \
-    B(PIO2, 0x50400000, R_PIO2, absent, 0)                                                                             \
+    B(PIO0, 0x50200000, R_PIO0, pio_kind, 0)                                                                           \
+    B(PIO1, 0x50300000, R_PIO1, pio_kind, 1)                                                                           \
+    B(PIO2, 0x50400000, R_PIO2, pio_kind, 2)                                                                           \
     B(XIP_AUX, 0x50500000, FREE, absent, 0)                                                                            \
     B(HSTX_FIFO, 0x50600000, R_HSTX, absent, 0)                                                                        \
     B(CORESIGHT_TRACE, 0x50700000, FREE, absent, 0)                                                                    \
@@ -84,6 +84,12 @@ enum { IRQS = 52 };
 
 #include "soc/chip.h"
 
+static uint32_t assemble(const uint8_t *from, int bytes) {
+    uint32_t v = 0;
+    memcpy(&v, from, (size_t)bytes);
+    return v;
+}
+
 /* Later parts use the names of register bits that earlier ones define. */
 /* clang-format off */
 #include "soc/clock.c"
@@ -91,10 +97,16 @@ enum { IRQS = 52 };
 #include "soc/pins.c"
 #include "soc/talk.c"
 #include "soc/uart.c"
+#include "soc/spi.c"
+#include "soc/i2c.c"
 #include "soc/pwm.c"
 #include "soc/adc.c"
+#include "soc/dma.c"
+#include "soc/pio.c"
 #include "soc/power.c"
+#include "soc/flash.c"
 #include "soc/coprocessor.c"
+#include "soc/redundancy.c"
 #include "soc/usb.c"
 /* clang-format on */
 
@@ -153,6 +165,8 @@ static void wait_time(chip *c, int what, nh_time when) {
 
 /* A part has a single wake-up, so the earliest of all is asked for. */
 static __attribute__((noinline)) void plan(nh_part *p, chip *c) {
+    if (c->dma.busy)
+        dma_look(c);
     c->replan = false;
     uint64_t cycle = NEVER;
     for (int i = 0; i < CLOCKED; i++)
@@ -190,12 +204,6 @@ static bool block_on(const chip *c, int n) {
 /* The bits of a word that its first `bytes` bytes have */
 static uint32_t lanes(int bytes) {
     return ~0u >> (32 - 8 * bytes);
-}
-
-static uint32_t assemble(const uint8_t *from, int bytes) {
-    uint32_t v = 0;
-    memcpy(&v, from, (size_t)bytes);
-    return v;
 }
 
 static void nowhere(nh_part *p, chip *c, uint32_t addr, bool write) {
@@ -247,14 +255,23 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes))
         return assemble(c->ram + (addr - RAM_BASE), bytes);
     if (addr - FLASH_BASE <= (uint32_t)(FLASH_BYTES - bytes)) {
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + (addr - FLASH_BASE), bytes) : lanes(bytes);
+        uint32_t word = ~0u;
+        if (c->flash.now)
+            nh_fault(p,
+                     "the flash is read at 0x%08x, not by an instruction, while it erases or programs: a bus error "
+                     "on the chip",
+                     (unsigned)addr);
+        if (nh_firmware_of(p))
+            nh_flash_load(p, addr, &word, (uint32_t)bytes);
+        return word & lanes(bytes);
     }
     if (addr < 0x8000)
         return rom_read(p, c, addr, bytes);
     int n = block_of(p, c, addr, false);
     if (n < 0)
         return 0;
+    if (n == B_USBCTRL_DPRAM)
+        return usb_load(p, c, addr, bytes);
     /* DS 2.1.4: a narrow read takes its part of the word. */
     return blocks[n].kind->read(p, c, blocks[n].n, addr & 0xffc) >> 8 * (addr & 3) & lanes(bytes);
 }
@@ -263,6 +280,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
     chip *c = state;
     if (addr - RAM_BASE <= (uint32_t)(RAM_BYTES - bytes)) {
         memcpy(c->ram + (addr - RAM_BASE), &value, (size_t)bytes);
+        return;
+    }
+    if (addr >> 26 == 6) {
+        flash_maintains(p, c, addr);
         return;
     }
     if (addr - FLASH_BASE < FLASH_BYTES) {
@@ -275,6 +296,10 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
     int n = block_of(p, c, addr, true);
     if (n < 0)
         return;
+    if (n == B_USBCTRL_DPRAM) {
+        usb_store(p, c, addr, value, bytes);
+        return;
+    }
     /* DS 2.1.5: the bus repeats a narrow value over the word, and the register takes all of it. */
     value = bytes == 1 ? (value & 0xff) * 0x01010101u : bytes == 2 ? (value & 0xffff) * 0x00010001u : value;
     blocks[n].kind->write(p, c, blocks[n].n, addr & 0xffc, value, n == B_SIO ? PUT : (how)(addr >> 12 & 3));
@@ -290,6 +315,9 @@ static const char *const irq_names[IRQS] = {IRQ_LIST(IRQ_NAME)};
 static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
     (void)why;
     chip *c = state;
+    nh_core_reset(p);
+    flash_breaks(p, c, false);
+    memset(&c->rom, 0, sizeof c->rom);
     c->kept.reason = 0; /* DS 12.9.7 */
     core_waits(p, c);
 }
@@ -314,7 +342,7 @@ const nh_cortex_chip rp2350_arm = {
     .write = bus_write,
     .reset = core_resets,
     .sleep = core_sleeps,
-    .coprocessors = BIT(PINS_PORT) | BIT(DOUBLES_PORT) | BIT(OTHER_DOUBLES_PORT),
+    .coprocessors = BIT(PINS_PORT) | BIT(DOUBLES_PORT) | BIT(OTHER_DOUBLES_PORT) | BIT(REDUNDANCY_PORT),
     .coprocessor = coprocessor_does,
 };
 
@@ -334,7 +362,7 @@ uint32_t rp2350_read(nh_part *p, void *state, uint32_t addr, int bytes) {
         return value;
     }
     uint32_t value = bus_read(p, c, addr, bytes);
-    if (c->replan)
+    if (c->replan || c->dma.busy)
         plan(p, c);
     return value;
 }
@@ -348,7 +376,7 @@ void rp2350_write(nh_part *p, void *state, uint32_t addr, uint32_t value, int by
         return;
     }
     bus_write(p, c, addr, value, bytes);
-    if (c->replan)
+    if (c->replan || c->dma.busy)
         plan(p, c);
 }
 
@@ -361,7 +389,8 @@ uint32_t rp2350_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t val
 
 void rp2350_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
     begin(p, state);
-    if (event != NH_CPU_BAD_FETCH || arg >= 0x8000 || !rom_called(p, state, arg))
+    if (!(event == NH_CPU_BAD_FETCH && arg < 0x8000 && rom_called(p, state, arg)) &&
+        !(event == NH_CPU_ILLEGAL && flash_setup_called(p, state)))
         nh_cortex_event(p, &rp2350_arm, state, event, arg);
     plan(p, state);
 }
@@ -376,6 +405,7 @@ static void settle(nh_part *p, chip *c) {
         chip_reset(p, c);
     if (!c->held)
         nh_cortex_look(p, &rp2350_arm, c);
+    rom_left(p, c);
     plan(p, c);
 }
 
@@ -405,6 +435,13 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         run_edge(p, c, high);
         settle(p, c);
     }
+    if (pin == PIN_USB_DP || pin == PIN_USB_DM) {
+        if (!nh_core_ready(p))
+            return;
+        begin(p, c);
+        usb_line(p, c);
+        settle(p, c);
+    }
     if (pad == NO_PAD)
         return;
     if ((c->io.heard >> pad & 1) && !nh_core_ready(p))
@@ -425,14 +462,23 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
 
 static void heard(nh_part *p, void *state, int port, const nh_msg *m) {
     begin(p, state);
-    uart_heard(p, state, port - NH_CHIP_PORT, m);
+    int talk = port - NH_CHIP_PORT;
+    if (talk < TALK_SPI0)
+        uart_heard(p, state, talk, m);
+    else if (talk < TALK_USB)
+        spi_heard(p, state, talk - TALK_SPI0, m);
+    else
+        usb_heard(p, state, m);
     settle(p, state);
 }
 
 static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) {
     (void)m, (void)good;
     begin(p, state);
-    uart_sent(p, state, port - NH_CHIP_PORT);
+    if (port - NH_CHIP_PORT < TALK_SPI0)
+        uart_sent(p, state, port - NH_CHIP_PORT);
+    else if (port == USB_PORT)
+        usb_sent(state);
     settle(p, state);
 }
 

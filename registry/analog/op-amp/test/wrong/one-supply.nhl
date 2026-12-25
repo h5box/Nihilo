@@ -1,0 +1,28 @@
+// S002
+// A TL072 with 5 V and ground has too little supply, and with its inputs at ground it does not work at all.
+use passive
+use analog/op-amp
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net OUT
+    u: Tl072
+    u.VCC -- V5
+    u.VEE -- GND
+    GND -- u.INAP
+    u.OUTA -- u.INAN
+    u.OUTA -- OUT -- r3: Res(10k) -- GND
+    GND -- u.INBP
+    u.OUTB -- u.INBN
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

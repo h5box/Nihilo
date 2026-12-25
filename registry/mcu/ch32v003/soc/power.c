@@ -248,10 +248,15 @@ static double draw(const chip *c, int row, double volts) {
     return between(at3, at5, (volts - 3.3) / 1.7);
 }
 
+/* What the chip takes in standby when an input hangs between the levels. No document of WCH has a number. This
+ * one is an estimate: the notes of the project ch32fun on standby say "Floating input pin will cause 100uA standby
+ * current", without the voltage and the number of pins, so any number of them takes the same here. */
+#define HANGING_AMPS 100e-6
+
 static void supply_current(nh_part *p, chip *c) {
     double amps;
     if (c->standby) {
-        amps = lsi_wanted(c) ? 9.1e-6 : 7.6e-6; /* DS table 3-8 */
+        amps = inputs_hang(p, c) ? HANGING_AMPS : lsi_wanted(c) ? 9.1e-6 : 7.6e-6; /* DS table 3-8 */
     } else {
         double f = hclk(c), volts = nh_volts(p, PIN_VDD);
         int row = 0;

@@ -1,6 +1,6 @@
 # Closing
 
-This directory goes away on 25 December at 13:00 UTC. Until then everything in it that stays true moves to where somebody
+This directory goes away on 25 December at 13:30 UTC. Until then everything in it that stays true moves to where somebody
 finds it who has never heard of a plan. Who is named below moves it with the last work of the own branch, by 11:30, in one
 commit that also deletes it here; what nobody has moved is lost. A sentence that is not true any more is not moved.
 
@@ -9,8 +9,8 @@ commit that also deletes it here; what nobody has moved is lost. A sentence that
 | 08:00 | the last large pieces are pushed; both exams and the blind trials run with that program |
 | 11:00 | no new feature; repairs, documents, tests |
 | 11:30 | the table below is empty |
-| 12:30 | last train; whoever makes it red then is left out of it |
-| 13:00 | `plan/` and what only served it is deleted; acceptance begins (`acceptance.md`) |
+| 13:30 | last train; whoever makes it red then is left out of it |
+| 13:30 | with it `plan/` and what only served it is deleted, except `guests/`; the acceptance (`acceptance.md`) has begun at 11:45 with the eleventh train |
 | 14:00 | the real ESP32-C3 is not there any more |
 | 16:00 | report to the user |
 
@@ -21,7 +21,6 @@ commit that also deletes it here; what nobody has moved is lost. A sentence that
 | `facts/measured.md`, `reviews/measured.md` | docs/TRUTH.md, second half: what others have measured, what we say to it, what was repaired since | power-physics |
 | `facts/bench.md` | `examples/truth/README.md`: which board to buy and what to measure on it | cpu |
 | `facts/boards.md` | docs/FAB.md, where it does not stand there yet | layers |
-| `facts/chips.md` | docs/ARCHITECTURE.md in ten lines: which chips, and what a further one needs | stm32-comms |
 | `facts/robots.md` | docs/JOINT.md and the packages whose numbers rest on it | joint, arm |
 | `facts/library.md`, `parts.md`, `lists/` | docs/PARTS.md: sources that are open to us, how a part is added and tested, and one table of parts that were left out and why | parts-base |
 | `reviews/joint24.md`, `reviews/arm-driver.md` | every finding is repaired, or answered in docs/JOINT.md and `examples/arm-driver/README.md` | joint, arm |

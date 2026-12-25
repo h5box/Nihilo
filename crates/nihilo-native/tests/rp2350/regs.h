@@ -17,6 +17,8 @@
 #define CLK_SYS_SELECTED (CLOCKS_ + 0x44)
 #define CLK_PERI_CTRL (CLOCKS_ + 0x48)
 #define CLK_PERI_DIV (CLOCKS_ + 0x4c)
+#define CLK_USB_CTRL (CLOCKS_ + 0x60)
+#define CLK_USB_DIV (CLOCKS_ + 0x64)
 #define CLK_ADC_CTRL (CLOCKS_ + 0x6c)
 #define CLK_ADC_DIV (CLOCKS_ + 0x70)
 #define FC0_REF_KHZ (CLOCKS_ + 0x8c)
@@ -86,5 +88,37 @@
 #define SIO_GPIO_OUT_XOR 0xd0000028u
 #define SIO_GPIO_OE_SET 0xd0000038u
 #define SIO_GPIO_OE_CLR 0xd0000040u
+
+/* PIO, DS 11.7 */
+#define PIO(n) (0x50200000u + 0x100000 * (n))
+enum {
+    PIO_CTRL = 0x00,
+    PIO_FSTAT = 0x04,
+    PIO_FDEBUG = 0x08,
+    PIO_FLEVEL = 0x0c,
+    PIO_TXF = 0x10,
+    PIO_RXF = 0x20,
+    PIO_IRQ = 0x30,
+    PIO_IRQ_FORCE = 0x34,
+    PIO_BYPASS = 0x38,
+    PIO_PADOUT = 0x3c,
+    PIO_PADOE = 0x40,
+    PIO_CFGINFO = 0x44,
+    PIO_CODE = 0x48,
+    SM_CLKDIV = 0xc8,
+    SM_EXECCTRL = 0xcc,
+    SM_SHIFTCTRL = 0xd0,
+    SM_ADDR = 0xd4,
+    SM_INSTR = 0xd8,
+    SM_PINCTRL = 0xdc,
+    SM_STRIDE = 0x18,
+    PIO_PUTGET = 0x128,
+    PIO_GPIOBASE = 0x168,
+    PIO_INTR = 0x16c,
+    PIO_INTE0 = 0x170,
+    PIO_INTF0 = 0x174,
+    PIO_INTS0 = 0x178,
+    PIO_INTE1 = 0x17c,
+};
 
 #endif

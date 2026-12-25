@@ -5,7 +5,7 @@ brief "Wired network: the switch at the other end of the cable, and a computer t
 part Lan {
     class harness
     brief "Switch, 100 Mbit/s, and the cable from it to the device"
-    param network number 1
+    param network number 1 "cables with the same number are one network"
     stimulus connected 1 0..1 "the cable is plugged in and the switch has power"
     behavior "lan.c" { symbol lan }
 }
@@ -13,10 +13,10 @@ part Lan {
 part LanClient {
     class harness
     brief "Computer at 192.168.3.x that calls a port of the device again and again until it answers; `send` and `expect` are what its program says and hears"
-    param network number 1
-    param address number 120    // its own, 192.168.3.120
-    param host number 50        // the device, 192.168.3.50
-    param port number 80
+    param network number 1 "cables with the same number are one network"
+    param address number 120 "its own address, the last number of 192.168.3.x"
+    param host number 50 "the last number of the address of the device that it asks"
+    param port number 80 "at which it asks the device"
     stimulus connected 1 0..1 "its program runs; without it a connection ends"
     stimulus delay 5ms 1ms..200ms "from what it hears or is told to its answer"
     behavior "client.c" { symbol client }

@@ -95,7 +95,7 @@ part Mcp2515 {
     }
     footprint "SOIC-18W" {
         dual 18 pitch 1.27mm span 9.4mm pad 2mm x 0.6mm
-        pin1 -5.8mm 5.6mm
+        pin1 -5.85mm 5.65mm
     }
     body 7.5mm x 11.55mm x 2.65mm color "#202020"
 }
