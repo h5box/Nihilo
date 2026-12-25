@@ -90,7 +90,7 @@ supply, of the joints and of the servos.
 The lamp blinks as long as the program lives: a short flash each second while the arm is off, a short gap while it is held,
 five times a second when somebody has to do something.
 
-`safety` in `hw/main.nhl` says what the button has to do with any firmware, and `nihilo redteam "mad in stops"` tries 48 that
+`safety` in `hw/main.nhl` says what the button has to do with any firmware, and `nihilo redteam "mad in stops"` tries 54 that
 hold the pins high, low, open or against each other. It does not try firmware that talks to the monitor.
 
 **What still goes wrong.** If the switch transistor fails shorted while the arm moves, the button no longer takes 24 V away; the
