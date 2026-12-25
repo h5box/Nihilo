@@ -126,10 +126,16 @@ def package_text(pins, functions):
     lines.append("function uart tx rx {")
     for unit in ("USART1", "USART2", "USART3", "UART4", "UART5", "USART6"):
         lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
-    lines += ["}", "function spi sck mosi miso {"]
+    lines += ["}", "function half data {"]
+    for unit in ("USART1", "USART2", "USART3", "UART4", "UART5", "USART6"):
+        lines.append(f"    map {unit} {{ data {' '.join(on(unit + '_TX'))} }}")
+    lines += ["}", "function spi sck mosi miso cs {"]
     for unit in ("SPI1", "SPI2", "SPI3"):
         ways = "; ".join(f"{role} {' '.join(on(f'{unit}_{role.upper()}'))}" for role in ("sck", "mosi", "miso"))
-        lines.append(f"    map {unit} {{ {ways} }}")
+        lines.append(f"    map {unit} {{ {ways}; cs any }}")
+    lines += ["}", "function i2c sda scl {"]
+    for unit in ("I2C1", "I2C2", "I2C3"):
+        lines.append(f"    map {unit} {{ sda {' '.join(on(unit + '_SDA'))}; scl {' '.join(on(unit + '_SCL'))} }}")
     lines += ["}", "function can tx rx {"]
     for unit in ("CAN1", "CAN2"):
         lines.append(f"    map {unit} {{ tx {' '.join(on(unit + '_TX'))}; rx {' '.join(on(unit + '_RX'))} }}")
@@ -153,6 +159,9 @@ def package_text(pins, functions):
         # All inputs of this package are on ADC1.
         if inputs := [m[1] for s in free[n] if (m := re.fullmatch(r"ADC1_IN(\d+)", s))]:
             lines.append(f"    map {n} ADC1 channel {inputs[0]}")
+    lines += ["}", "function dac out {"]
+    for channel in (1, 2):
+        lines += [f"    map {n} DAC channel {channel}" for n, s in free.items() if f"DAC_OUT{channel}" in s]
     lines.append("}")
     ranked = sorted(free, key=lambda n: (worth(n), order(n)))
     slow = [n for n in ranked if CELL[n] == "slow"]
@@ -172,7 +181,7 @@ def header(functions):
         "",
     ]
     for (pin, signal), number in sorted(functions.items(), key=lambda x: (x[0][1], order(x[0][0]))):
-        if re.fullmatch(r"(US?ART|CAN)\d_[TR]X|SPI\d_(SCK|MOSI|MISO)|OTG_FS_D[PM]|TIM\d+_(CH\dN?|BKIN)", signal):
+        if re.fullmatch(r"(US?ART|CAN)\d_[TR]X|I2C\d_S(DA|CL)|SPI\d_(SCK|MOSI|MISO)|OTG_FS_D[PM]|TIM\d+_(CH\dN?|BKIN)", signal):
             lines.append(f"#define HAL_AF_{signal}_{pin} {number}")
     return "\n".join(lines + ["", "#endif", ""])
 

@@ -150,6 +150,7 @@ static void send_next(nh_part *p, chip *c) {
     uint32_t bits = word_bits(c);
     if (c->usart.preamble) { /* RM 12.2: an idle frame after TE */
         c->usart.preamble = false;
+        c->usart.idles = true;
         send_frame(p, c, ~0u, 2 * bits + 4);
     } else if (!(c->usart.statr & TXE)) {
         c->usart.statr |= TXE;
@@ -169,7 +170,7 @@ static void send_next(nh_part *p, chip *c) {
 static void send_due(nh_part *p, chip *c) {
     uint64_t gone = c->cycle - c->usart.frame_start, length = (uint64_t)c->usart.halves * c->usart.brr / 2;
     if (gone >= length) {
-        c->usart.sending = false;
+        c->usart.sending = c->usart.idles = false;
         send_next(p, c);
         if (!c->usart.sending)
             c->usart.statr |= TC;
@@ -350,13 +351,14 @@ static void write_uart_ctlr1(nh_part *p, chip *c, uint32_t value) {
         refuse(p, "the mute mode of USART1 (RWU in USART_CTLR1)");
     if ((value & UE) && (value & (TE | RE)) && c->usart.brr < 16)
         nh_fault(p, "USART1 is switched on with USART_BRR = %u, less than 16 clocks per bit", (unsigned)c->usart.brr);
-    if (c->usart.sending && ((old ^ value) & (UE | TE | M9 | PCE)))
+    /* An idle frame that ends early is only shorter. */
+    if (c->usart.sending && !c->usart.idles && ((old ^ value) & (UE | TE | M9 | PCE)))
         nh_fault(p, "USART_CTLR1 changes while a frame is being sent, which spoils it");
     c->usart.ctlr1 = value & 0x3fff;
     if (transmits(c) && (old & (UE | TE)) != (UE | TE))
         c->usart.preamble = true;
     if (!transmits(c)) {
-        c->usart.sending = c->usart.preamble = false;
+        c->usart.sending = c->usart.preamble = c->usart.idles = false;
         c->usart.high = true;
         usart_unwire(p, c);
         wait_for(c, WAIT_SEND, NEVER);

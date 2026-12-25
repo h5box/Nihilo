@@ -12,7 +12,11 @@ use std::sync::LazyLock;
 
 const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 
-static F405: LazyLock<Lab> = LazyLock::new(|| Lab::new("stm32f4", "f405", "stm32f405", &["-DSTM32F405"]));
+static F405: LazyLock<Lab> = LazyLock::new(|| {
+    // What the bus and the drivers have to do is the same for every STM32.
+    let shared = ["hal_i2c.c", "hal_pulses.c", "i2c_target.h", "rtc.c"].map(|f| format!("stm32/{f}"));
+    Lab::new("stm32f4", "f405", "stm32f405", &["-DSTM32F405"], &shared)
+});
 
 macro_rules! model {
     ($chip:ident $lab:ident: $($name:ident)*) => {
@@ -24,7 +28,7 @@ macro_rules! model {
         }
     };
 }
-model!(stm32f405 F405: adc can clock dma hal hal_buses hal_motor hal_usb pins spi timer usart usb);
+model!(stm32f405 F405: adc can clock dac dma flash hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c pins rtc spi timer usart usb watchdog);
 
 /// The second device beside the package; the first is played with those of all packages.
 #[test]

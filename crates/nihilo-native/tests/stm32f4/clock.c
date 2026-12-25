@@ -181,6 +181,71 @@ TEST(interrupt) {
 }
 
 /* The oscillator of a specimen is off by some part, and everything with it. */
+/* RM 7.2.7 and 17.4.18: a crystal that breaks while SYSCLK comes from it, directly or through the PLL */
+static void crystal_breaks(bool watched, bool pll) {
+    rig_new();
+    bench_param(b, PARAM_HSE, 8e6);
+    bench_param(b, PARAM_HSE_LASTS, 10e-3);
+    rig_on();
+    set_bits(RCC_CR, BIT(16));
+    CHECK(wait_bits(RCC_CR, BIT(17), BIT(17), 5 * NH_MS));
+    if (pll) {
+        set(RCC_PLLCFGR, 4 | 64 << 6 | 7 << 24 | BIT(22)); /* 8 MHz / 4 * 64 / 2 */
+        set(FLASH_ACR, 0x700 | 2);
+        set_bits(RCC_CR, PLLON);
+        CHECK(wait_bits(RCC_CR, PLLRDY, PLLRDY, NH_MS));
+        set(RCC_CFGR, 4 << 10 | PLL);
+    } else {
+        set(RCC_CFGR, HSE);
+    }
+    CHECK(wait_bits(RCC_CFGR, 12, pll ? PLL << 2 : HSE << 2, NH_MS));
+    CHECK_NEAR(rig_hertz(), pll ? 64e6 : 8e6, 500);
+    set_bits(RCC_CR, BIT(19));
+    CHECK(get(RCC_CR) & BIT(19));
+    if (!watched)
+        clear_bits(RCC_CR, BIT(19));
+    CHECK(!(get(RCC_CR) & BIT(19)) == !watched);
+    set_bits(RCC_APB2ENR, BIT(0) | BIT(1));
+    for (uint32_t tim = 0x40010000; tim <= 0x40010400; tim += 0x400) { /* TIM1, TIM8 */
+        set(tim + 0x20, 1);                                            /* CC1E */
+        set(tim + 0x18, 0x50);                                         /* high */
+        set(tim + 0x44, BIT(15) | BIT(12) | BIT(13));                  /* MOE, BKE, and BKP: no pin trips it */
+        CHECK(get(tim + 0x44) & BIT(15));
+    }
+    run_to(9999 * NH_US);
+    CHECK(get(RCC_CR) & BIT(17));
+    CHECK(entered() == NO_HANDLER);
+    run_to(10001 * NH_US);
+}
+TEST(watched_crystal) {
+    for (int pll = 0; pll < 2; pll++) {
+        crystal_breaks(true, pll);
+        CHECK(entered() == -14); /* NMI */
+        CHECK(!(get(RCC_CR) & (BIT(16) | BIT(17) | PLLON | PLLRDY)));
+        CHECK((get(RCC_CFGR) & 15) == 0);
+        CHECK_NEAR(rig_hertz(), 16e6, 1);
+        for (uint32_t tim = 0x40010000; tim <= 0x40010400; tim += 0x400) {
+            CHECK(get(tim + 0x10) & BIT(7));
+            CHECK(!(get(tim + 0x44) & BIT(15)));
+        }
+        CHECK(get(RCC_CIR) & BIT(7));
+        set(RCC_CIR, BIT(23));
+        CHECK(!(get(RCC_CIR) & BIT(7)));
+        leave();
+        CHECK(entered() == NO_HANDLER);
+        set_bits(RCC_CR, BIT(16)); /* it does not come back */
+        CHECK(!wait_bits(RCC_CR, BIT(17), BIT(17), 20 * NH_MS));
+        no_fault();
+        rig_end();
+    }
+}
+TEST(crystal_that_nobody_watches) {
+    crystal_breaks(false, true);
+    expect_fault("nothing watches it");
+    CHECK(entered() == NO_HANDLER);
+    CHECK(get(0x40010044) & BIT(15));
+}
+
 TEST(clock_error) {
     rig_start();
     bench_stimulus(b, STIM_CLOCK_ERROR, 0.04);
@@ -258,6 +323,8 @@ int main(void) {
     RUN(too_fast_for_the_voltage);
     RUN(limits_of_the_pll);
     RUN(crystals);
+    RUN(watched_crystal);
+    RUN(crystal_that_nobody_watches);
     RUN(interrupt);
     RUN(clock_error);
     RUN(resets);

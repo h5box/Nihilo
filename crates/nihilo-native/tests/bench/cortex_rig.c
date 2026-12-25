@@ -46,6 +46,7 @@ static struct {
     void (*wires)(void);
     int watching, told; /* `told` edges have been shown to the watchers */
     int faults_seen, wakes;
+    nh_time late; /* what the last nh_core_resume() was given */
 } r;
 
 /* ------------------------------------------------- what nh_cpu.h asks for */
@@ -77,7 +78,7 @@ void nh_core_clock(nh_part *p, uint64_t period_fs, uint32_t wait) {
 }
 void nh_core_resume(nh_part *p, nh_time delay) {
     (void)p;
-    (void)delay;
+    r.late = delay;
     CHECK(!r.behind);
     r.stands = false;
     core()->cpu.asleep = 0;
@@ -104,27 +105,29 @@ void nh_core_cache(nh_part *p, void *cache, size_t size, uint32_t fill) {
     CHECK(at + size <= CHIP.state_size && fill <= NH_FILL_MAX && !r.behind);
     r.fill = fill;
 }
-static uint8_t *in_flash(uint32_t address, uint32_t bytes) {
-    CHECK(address - RIG_FLASH <= RIG_FLASH_BYTES - bytes);
-    return r.flash + (address - RIG_FLASH);
-}
-void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
-    (void)p;
-    memcpy(to, in_flash(address, bytes), bytes);
-}
-void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
-    (void)p;
-    CHECK(!r.behind);
-    memcpy(in_flash(address, bytes), from, bytes);
-}
-void nh_flash_waits(nh_part *p, nh_time until) {
-    (void)p;
-    CHECK(!r.behind);
-    core()->cpu.flash_until = until;
-}
 void nh_core_hides(nh_part *p) {
     (void)p;
     CHECK(!r.behind);
+}
+
+void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < RIG_FLASH_BYTES && bytes <= RIG_FLASH_BYTES - at);
+    memcpy(to, r.flash + at, bytes);
+}
+void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes) {
+    (void)p;
+    uint32_t at = address - r.image.flash_base;
+    CHECK(at < RIG_FLASH_BYTES && bytes <= RIG_FLASH_BYTES - at);
+    memcpy(r.flash + at, from, bytes);
+}
+void nh_flash_waits(nh_part *p, nh_time until) {
+    (void)p;
+    core()->cpu.flash_until = until;
+}
+nh_time rig_stalled(void) {
+    return core()->cpu.flash_until;
 }
 
 /* Between the bench and the chip. The core is never there at first. What the chip does then
@@ -145,6 +148,9 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     free(before);
 }
 
+nh_time rig_late(void) {
+    return r.late;
+}
 double rig_hertz(void) {
     return 1e15 / (double)r.period_fs;
 }
@@ -173,6 +179,10 @@ void watch(void (*w)(int, bool)) {
     r.watchers[r.watching++] = w;
 }
 
+void rig_wires(void (*w)(void)) {
+    r.wires = w;
+}
+
 /* Index of the event outside that comes first, or -1. */
 static int first_event(void) {
     int best = -1;
@@ -181,10 +191,6 @@ static int first_event(void) {
             (r.events[i].at == r.events[best].at && r.events[i].number < r.events[best].number))
             best = i;
     return best;
-}
-
-void rig_wires(void (*w)(void)) {
-    r.wires = w;
 }
 
 static void show_edges(void) {
@@ -399,6 +405,7 @@ void rig_start(void) {
 void rig_off(void) {
     bench_power(b, false);
     r.stands = true;
+    core()->cpu.flash_until = 0;
 }
 
 void rig_on(void) {

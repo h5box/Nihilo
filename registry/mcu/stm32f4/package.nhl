@@ -12,6 +12,8 @@ part Stm32f405rg {
     // The crystal at PH0 and PH1, which the source connects itself with its two capacitors: 4 to 26 MHz.
     // Without one the clock comes from the oscillator inside, which is up to 4 % off.
     param hse frequency 0Hz
+    // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
+    param hse-lasts time 0s
     // What a computer knows the device by, with `usbfs`. These numbers are for trials only
     // (https://pid.codes/1209/0001/): whoever sells a device needs numbers of their own.
     param usb-vendor number 4617
@@ -121,10 +123,23 @@ part Stm32f405rg {
         map UART5 { tx PC12; rx PD2 }
         map USART6 { tx PC6; rx PC7 }
     }
-    function spi sck mosi miso {
-        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PB4 PA6 }
-        map SPI2 { sck PB13 PB10; mosi PB15 PC3; miso PB14 PC2 }
-        map SPI3 { sck PB3 PC10; mosi PC12 PB5; miso PB4 PC11 }
+    function half data {
+        map USART1 { data PA9 PB6 }
+        map USART2 { data PA2 }
+        map USART3 { data PC10 PB10 }
+        map UART4 { data PC10 PA0 }
+        map UART5 { data PC12 }
+        map USART6 { data PC6 }
+    }
+    function spi sck mosi miso cs {
+        map SPI1 { sck PB3 PA5; mosi PB5 PA7; miso PB4 PA6; cs any }
+        map SPI2 { sck PB13 PB10; mosi PB15 PC3; miso PB14 PC2; cs any }
+        map SPI3 { sck PB3 PC10; mosi PC12 PB5; miso PB4 PC11; cs any }
+    }
+    function i2c sda scl {
+        map I2C1 { sda PB7 PB9; scl PB6 PB8 }
+        map I2C2 { sda PB11; scl PB10 }
+        map I2C3 { sda PC9; scl PA8 }
     }
     function can tx rx {
         map CAN1 { tx PA12 PB9; rx PA11 PB8 }
@@ -202,6 +217,10 @@ part Stm32f405rg {
         map PC4 ADC1 channel 14
         map PC5 ADC1 channel 15
     }
+    function dac out {
+        map PA4 DAC channel 1
+        map PA5 DAC channel 2
+    }
     function out pin {
         map { pin PH0 PH1 PD2 PA8 PA9 PA10 PA12 PB12 PC4 PC5 PC8 PC12 PA11 PA15 PB3 PB4 PB7 PB11 PB13 PC0 PC1 PC6 PC7 PC9 PC10 PC11 PB5 PB6 PB8 PB10 PB14 PB15 PC2 PC3 PA4 PA6 PB0 PB1 PB9 PA0 PA1 PA5 PA2 PA3 PA7 }
     }
@@ -222,6 +241,7 @@ part Stm32f405rg {
     need decoupling VCAP_2 2.2uF within 5mm
     // Figure 38; the pin has its own pull-up resistor.
     need decoupling NRST 100nF within 8mm
+    need crystal PH0 PH1 hse
     // A high level here at a reset starts the loader of the maker instead of the program (RM0090, 2.4).
     need pull-down BOOT0 10k
     need access PA13
@@ -230,24 +250,32 @@ part Stm32f405rg {
 
     rating { theta-ja 46C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
 
-    // Table 58; OTG_FS switches it on.
-    model { switch usb-pull VDD_19 PA12 ron 1.8kohm roff 10M }
-
     // Tables 34 (from -10 to 85 C) and 35
     stimulus clock-error 0% -4%..4% bench -1%..1% "deviation of the internal oscillator"
     stimulus slow-clock 32kHz 17kHz..47kHz bench 17kHz..47kHz "low-speed oscillator, which clocks the watchdog"
     // Table 72
     stimulus reference 1.21V 1.18V..1.24V bench 1.18V..1.24V "internal reference of the converters"
+    // The outputs of the converters to analog, which soc/dac.c sets and switches on
+    model {
+        supply dac1 DAC1 VSSA volts 0V ohms 50ohm
+        switch dac1-on DAC1 PA4 ron 1ohm closed 0
+        supply dac2 DAC2 VSSA volts 0V ohms 50ohm
+        switch dac2-on DAC2 PA5 ron 1ohm closed 0
+        // Table 58; OTG_FS switches it on.
+        switch usb-pull VDD_19 PA12 ron 1.8kohm roff 10M
+    }
     // Table 19: the reset of the supply. The brownout reset is off, as ST delivers the chip.
     behavior "f405.c" { symbol stm32f405; supply VDD_19 on 1.72V off 1.68V }
     mcu {
         isa cortex-m4
         flash 1024KiB at 0x08000000
+        // hal_store.h keeps settings in 8 KiB of each of the last two sectors.
+        rewritable 16KiB
         ram 128KiB at 0x20000000
         // RM0090 table 3. CCM RAM: for the core alone, and no code runs there.
         data-ram 64KiB at 0x10000000
         window 1024KiB at 0x0 of 0x08000000
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_motor.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/f405xg.ld"
         include "fw"
         cflags "-Os" "-DSTM32F405"

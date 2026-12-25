@@ -602,6 +602,14 @@ Two or more connectors for cables sit at the edge of a board without a hole and 
 Whoever pulls at one cable pulls at the other. Write `screws "M3" inset 4mm` in `board`. A note, since
 some boards are glued or clamped.
 
+### C065 - A chip and its crystal do not know each other
+
+A parameter such as `hse: 8MHz` tells the microcontroller, and the program on it, that a crystal of this frequency is
+between two of its pins. An error where there is none, for the program waits for it for ever, and
+where the one that is there has another frequency, for then every baud rate and every delay is wrong. A
+warning where there is a crystal and the parameter is missing: the chip runs from its own clock, which is less
+exact, and other functions may get the two pins. A resistor between chip and crystal does not matter.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be
@@ -856,6 +864,11 @@ the wire is missing, or the program uses another pin than the device.
 
 The model of a part saw something its datasheet forbids: a bus clocked too fast, a
 command sent too early, a timing that was not kept. The real part may work, now and then.
+
+A fault of firmware ends with the function it happened in, `illegal instruction 0xdefe at 0x08000c62 in hal_adc_read()`; a
+finished image tells no names. That instruction, `0xdefe` on an Arm core and `0x0000` or `0xc0001073` on a RISC-V, is
+`__builtin_trap()`: the program itself gave up there. A driver does so when a unit of the chip does not answer, most often
+because `main()` and an interrupt both use it (see `hal_every()` in `hal_timer.h`).
 
 ### S003 - Beyond a rating
 

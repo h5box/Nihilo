@@ -127,7 +127,7 @@ pub fn build_sanitized(p: &Project, d: &Design, code: Option<Code>) -> Option<Im
     let exe = own_file("sanitized");
     let linked = Command::new("gcc").args(SANITIZE).args(compiled?).args(["-lm", "-o"]).arg(&exe).output().unwrap();
     assert!(linked.status.success(), "{}", String::from_utf8_lossy(&linked.stderr));
-    Some(Image { exe, hash: "sanitized".into() })
+    Some(Image { exe, hash: "sanitized".into(), functions: Default::default() })
 }
 
 const SANITIZE: [&str; 4] = ["-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-g", "-O1"];

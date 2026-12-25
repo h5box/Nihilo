@@ -120,7 +120,7 @@ enum { TYPE_CONTROL, TYPE_ISOCHRONOUS, TYPE_BULK, TYPE_INTERRUPT };
 #define INEPNE BIT(6)
 #define B2BSTUP BIT(6)
 #define TXFE BIT(7)
-#define BERR BIT(12)
+#define BABBLE BIT(12)
 #define USB_NAKED BIT(13)
 /* PKTSTS in GRXSTSR */
 enum { GOT_NAK = 1, GOT_DATA, GOT_ALL, GOT_SETUP_END, GOT_SETUP = 6 };
@@ -585,7 +585,7 @@ static void usb_out(nh_part *p, usb *u, int n, const nh_msg *m) {
         return;
     }
     if (m->length > most) {
-        e->flags |= BERR;
+        e->flags |= BABBLE;
         return;
     }
     if (odd == !!(e->ctl & DPID) && m->length > e->unsent) {

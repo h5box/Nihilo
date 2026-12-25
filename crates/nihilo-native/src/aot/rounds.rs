@@ -397,8 +397,9 @@ fn foresee(op: &Op, line: &dyn Fn(Value) -> String, needed: bool, does: bool, co
         }
         Op::Choose { ref when, yes, no, .. } => format!("nh_fixed({})", choose_text(when, &only, yes, no)),
         Op::Pure { name, of: [a, b, c], .. } => format!("nh_fixed({name}({}, {}, {}))", only(a), only(b), only(c)),
-        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) => return None,
-        Op::Limit(_) | Op::Zeros { .. } | Op::Event { .. } => return None,
+        Op::Jump { .. } | Op::Store { .. } | Op::Special { .. } | Op::Divisor(_) | Op::Limit(_) | Op::Zeros { .. } | Op::Event { .. } => {
+            return None;
+        }
     };
     op.result().map(|to| format!("r_{} = {value};", name(to)))
 }

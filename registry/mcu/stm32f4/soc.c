@@ -10,12 +10,17 @@
 /* clang-format off */
 #include "soc/clock.c"
 #include "soc/pins.c"
+#include "soc/rtc.c"
 #include "soc/power.c"
+#include "soc/flash.c"
+#include "soc/watchdog.c"
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/dma.c"
+#include "soc/i2c.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/dac.c"
 #include "soc/spi.c"
 #include "soc/can.c"
 #include "soc/usb.c"
@@ -202,8 +207,11 @@ static uint32_t bus_read(nh_part *p, void *state, uint32_t addr, int bytes) {
     }
     uint32_t at = addr < FLASH_BASE ? addr : addr - FLASH_BASE;
     if (at <= (uint32_t)(FLASH_BYTES - bytes)) {
-        const nh_firmware *f = nh_firmware_of(p);
-        return f ? assemble(f->flash + at, bytes) : lanes(bytes);
+        uint32_t value = 0;
+        if (!nh_firmware_of(p))
+            return lanes(bytes);
+        nh_flash_load(p, FLASH_BASE + at, &value, (uint32_t)bytes);
+        return value;
     }
     if (addr >> 16 == 0x1fff)
         return factory_read(p, addr, bytes);
@@ -223,10 +231,12 @@ static void bus_write(nh_part *p, void *state, uint32_t addr, uint32_t value, in
         int n = block_of(p, c, addr, true);
         if (n >= 0)
             blocks[n].kind->write(p, c, blocks[n].n, addr - blocks[n].base, value & lanes(bytes), bytes);
-    } else if (addr < FLASH_BYTES || addr - FLASH_BASE < FLASH_BYTES) {
-        flash_stray(p, c, addr);
-    } else if (addr >> 16 == 0x1fff) {
-        refuse(p, "writing the option bytes and the OTP area");
+    } else if (addr - FLASH_BASE < FLASH_BYTES) {
+        flash_store(p, c, addr - FLASH_BASE, value, bytes);
+    } else if (addr < FLASH_BYTES && !(c->flash.cr & F_PG)) {
+        flash_store(p, c, addr, value, bytes);
+    } else if (addr < FLASH_BYTES || addr >> 16 == 0x1fff) {
+        refuse(p, "writing the flash at its second address, its option bytes or its OTP area");
     } else {
         nowhere(p, c, addr, true);
     }
@@ -243,10 +253,14 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
 }
 
 static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
+    chip *c = state;
+    nh_time late = 0;
     if (on && deep)
-        refuse(p, "a Stop or Standby mode (SLEEPDEEP)");
-    supply_current(p, state);
-    return 0;
+        stop(p, c);
+    else if (!on && c->stopped)
+        late = go_on(p, c);
+    supply_current(p, c);
+    return late;
 }
 
 const nh_cortex_chip SOC_(_arm) = {
@@ -263,6 +277,11 @@ const nh_cortex_chip SOC_(_arm) = {
 
 static void irq_line(nh_part *p, chip *c, int irq, bool on) {
     nh_cortex_line(p, &arm, c, irq, on);
+    c->replan = true;
+}
+
+static void core_nmi(nh_part *p, chip *c) {
+    nh_cortex_nmi(p, &arm, c);
     c->replan = true;
 }
 
@@ -412,8 +431,10 @@ static void sent(nh_part *p, void *state, int port, const nh_msg *m, bool good) 
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (!on)
+    if (!on) {
+        dac_power_off(p, c);
         return;
+    }
     nh_core_lags(p);
     c->now = nh_now(p);
     c->asked = NEVER;

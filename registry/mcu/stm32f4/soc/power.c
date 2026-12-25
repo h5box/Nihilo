@@ -2,6 +2,9 @@
  * the words written in the factory (RM chapter 39, DS tables 70 and 73). */
 
 enum { PWR_CR = 0x00, PWR_CSR = 0x04 };
+#define LPDS BIT(0)
+#define PDDS BIT(1)
+#define FPDS BIT(9)
 #define VOS BIT(14) /* and VOSRDY in PWR_CSR */
 
 #define POWER_ON_DELAY (1500 * NH_US) /* DS table 19, TRSTTEMPO */
@@ -35,12 +38,14 @@ static uint32_t rubbish(uint32_t n) {
 /* Everything returns to its initial value, the pin NRST goes low for a moment (RM 7.1.2), and the
  * core starts once it is high again. */
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
+    uint32_t bdcr = cause & RESET_POWER ? 0 : c->rcc.bdcr; /* RM 7.1.3: RTC goes on, unless the supply was away. */
     nh_core_reset(p);
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
         c->due[i] = NEVER;
     c->replan = true;
     c->reset_wanted = 0;
+    c->core.cpu.bitten = (cause & (RESET_IWDG | RESET_WWDG)) != 0;
     c->reset_flags |= cause | RESET_PIN;
     c->held = true;
     c->core.cpu.asleep = 1;
@@ -49,6 +54,9 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
         nh_drive(p, PIN_NRST, NH_LOW);
         wait_time(c, WAIT_RELEASE, c->now + (cause & RESET_POWER ? POWER_ON_DELAY : RESET_PULSE));
     }
+    c->rcc.bdcr = bdcr;
+    if (cause & RESET_POWER)
+        rtc_clear(p, c);
     rcc_reset(p, c, 0);
     blocks_open(p, c);
     for (int n = 0; n < BLOCKS; n++)
@@ -107,6 +115,12 @@ static void start_due(nh_part *p, chip *c, int n) {
 
 /* -------------------------------------------------------- the current drawn */
 
+/* DS table 23: in the Stop mode, by LPDS and FPDS, at 25 °C. LSI and RTC add nothing to its two digits. */
+static double stop_current(const chip *c) {
+    static const double amps[2][2] = {{0.45e-3, 0.40e-3}, {0.31e-3, 0.28e-3}};
+    return amps[!!(c->pwr.cr & LPDS)][!!(c->pwr.cr & FPDS)];
+}
+
 /* DS tables 20 and 22: megahertz, and milliamperes while the core runs and while it sleeps, typical at
  * 25 °C with all peripherals off. Between two rows it is taken to follow a line. In reset the clock
  * is that of the internal oscillator, and the current of a core that sleeps is assumed. */
@@ -120,10 +134,51 @@ static void supply_current(nh_part *p, chip *c) {
         i++;
     double part = (mega - rows[i - 1][0]) / (rows[i][0] - rows[i - 1][0]);
     double amps = (rows[i - 1][column] + part * (rows[i][column] - rows[i - 1][column])) * 1e-3;
+    if (c->stopped)
+        amps = stop_current(c);
     if (amps == c->amps)
         return;
     c->amps = amps;
     nh_load(p, PIN_VDD, amps);
+}
+
+/* --------------------------------------------------------------- Stop mode */
+
+/* RM 5.3.4: all clocks but LSI and LSE stand still. */
+static void stop(nh_part *p, chip *c) {
+    if (c->pwr.cr & PDDS) {
+        refuse(p, "the Standby mode (PDDS in PWR_CR)");
+        return;
+    }
+    if (c->exti.pr) {
+        nh_fault(p, "a line of EXTI is pending, so the chip does not enter the Stop mode and goes on (RM 5.3.4)");
+        nh_cortex_wakes(p, &arm, c);
+        return;
+    }
+    if (c->flash.busy > c->now)
+        refuse(p, "a Stop mode while the flash is written");
+    if (c->usb.attached)
+        refuse(p, "USB in a Stop mode");
+    c->stopped = true;
+    c->stopped_at = rtc_count(c);
+    oscillator_switch(p, c, O_PLL, false);
+    oscillator_switch(p, c, O_HSE, false);
+    oscillator_switch(p, c, O_HSI, false);
+    pads_refresh(p, c);
+    blocks_open(p, c);
+    clocks_update(p, c);
+}
+
+/* It starts with HSI. DS table 29, until the first instruction, by LPDS and FPDS */
+static nh_time go_on(nh_part *p, chip *c) {
+    static const nh_time late[2][2] = {{13 * NH_US, 105 * NH_US}, {17 * NH_US, 110 * NH_US}};
+    c->stopped = false;
+    c->rcc.cr |= HSION | HSIRDY;
+    c->rcc.cfgr &= ~(SW | SWS);
+    clocks_update(p, c);
+    blocks_open(p, c);
+    rtc_woken(c, c->stopped_at);
+    return late[!!(c->pwr.cr & LPDS)][!!(c->pwr.cr & FPDS)];
 }
 
 /* --------------------------------------------------------- registers of PWR */

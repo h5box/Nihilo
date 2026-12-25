@@ -95,16 +95,20 @@ enum {
     W(TIM6, timer_due, 5) W(TIM7, timer_due, 6) W(TIM8, timer_due, 7) W(TIM9, timer_due, 8) W(TIM10, timer_due, 9) \
     W(TIM11, timer_due, 10) W(TIM12, timer_due, 11) W(TIM13, timer_due, 12) W(TIM14, timer_due, 13) \
     W(DMA1, dma_due, 0) W(DMA2, dma_due, 1) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(ADC3, adc_due, 2) \
-    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2)
+    W(SPI1_END, spi_unheard, 0) W(SPI2_END, spi_unheard, 1) W(SPI3_END, spi_unheard, 2) \
+    W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) W(I2C3, i2c_due, 2) W(WWDG, wwdg_due, 0)
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
-    W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(VOLTAGE, voltage_due, 0) \
+    W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(RTC, rtc_due, 0) W(VOLTAGE, voltage_due, 0) \
     W(RESET, reset_due, 0) \
     W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART3_TX, usart_send_due, 2) \
     W(UART4_TX, usart_send_due, 3) W(UART5_TX, usart_send_due, 4) W(USART6_TX, usart_send_due, 5) \
     W(USART1_RX, usart_receive_due, 0) W(USART2_RX, usart_receive_due, 1) W(USART3_RX, usart_receive_due, 2) \
     W(UART4_RX, usart_receive_due, 3) W(UART5_RX, usart_receive_due, 4) W(USART6_RX, usart_receive_due, 5) \
-    W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0)
+    W(CAN1, can_due, 0) W(CAN2, can_due, 1) W(DAC1, dac_due, 0) W(DAC2, dac_due, 1) \
+    W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) W(IWDG_UPDATE, iwdg_updated, 0) \
+    W(USB_RESET, usb_reset_due, 0) W(USB_QUIET, usb_quiet_due, 0) \
+    W(CRYSTAL, crystal_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
@@ -114,6 +118,8 @@ enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST
 #define RESET_PIN BIT(26)
 #define RESET_POWER BIT(27)
 #define RESET_SOFTWARE BIT(28)
+#define RESET_IWDG BIT(29)
+#define RESET_WWDG BIT(30)
 
 typedef struct port {
     uint32_t moder, otyper, ospeedr, pupdr, odr, lckr, afr[2];
@@ -167,7 +173,11 @@ enum {
     REQ_USART1_RX = REQ_USART1_TX + 6,
     REQ_SPI1_TX = REQ_USART1_RX + 6,
     REQ_SPI1_RX = REQ_SPI1_TX + 3,
-    REQ_OTHER = REQ_SPI1_RX + 3, /* of a peripheral that is not modelled */
+    REQ_I2C1_TX = REQ_SPI1_RX + 3,
+    REQ_I2C1_RX = REQ_I2C1_TX + 3,
+    REQ_DAC1 = REQ_I2C1_RX + 3,
+    REQ_DAC2,
+    REQ_OTHER, /* of a peripheral that is not modelled */
     REQUESTS,
 };
 
@@ -195,6 +205,14 @@ typedef struct adc {
     uint64_t checked;         /* the clock that has been compared with its limits */
     uint32_t digital;         /* channels whose pins are not analog, which has been told */
 } adc;
+
+enum { DAC_CHANNELS = 2 };
+typedef struct dac {
+    uint32_t cr;
+    uint16_t dhr[DAC_CHANNELS], dor[DAC_CHANNELS];
+    bool late[DAC_CHANNELS];     /* DMAUDRx */
+    nh_time ready[DAC_CHANNELS]; /* when it is awake after ENx */
+} dac;
 
 enum { USARTS = 6 };
 typedef struct usart {
@@ -252,6 +270,46 @@ typedef struct can_filters {
     uint32_t fmr, fm, fs, ffa, fa, bank[CAN_BANKS][2];
 } can_filters;
 
+enum { I2CS = 3 };
+typedef struct i2c {
+    uint32_t cr1, cr2, oar1, oar2, sr1, sr2, ccr, trise;
+    uint32_t txdr, rxdr, shift, pec;
+    uint32_t read_flags; /* SR1 as it was last read */
+    uint8_t state, job, stage;
+    uint8_t bit;             /* rising edges of SCL in the present byte */
+    bool scl, sda;           /* levels on the wires */
+    bool pull_scl, pull_sda; /* what the block holds low */
+    bool placed;             /* SDA has its level for the present pulse */
+    bool answered;           /* the last byte sent was acknowledged */
+    bool next_ack;           /* for the byte after the present one, see POS */
+    bool loaded;             /* the shift register waits for the clock */
+    bool refused;            /* the last byte was not acknowledged, by whoever took it */
+    bool full;               /* the shift register holds a byte that DR has no room for */
+    bool selected;           /* by a 10-bit address */
+    bool late;               /* as a target that may not stretch: DR has had nothing for this byte */
+    bool calls[2];           /* its interrupts, for events and errors */
+    uint64_t since;          /* start of the present phase of SCL */
+    uint64_t free_at;        /* when the next START may come */
+} i2c;
+
+typedef struct iwdg {
+    struct {
+        uint32_t pr, rlr;
+    } now, next;      /* `next` is what the program has written, while `updating` */
+    uint8_t updating; /* bits of IWDG_SR */
+    bool on, open;
+    uint32_t count; /* the counter at the time `from` */
+    nh_time from;
+    uint64_t step; /* fs, 0 while it stands still */
+} iwdg;
+
+typedef struct wwdg {
+    uint32_t cfr;
+    uint8_t count; /* in the cycle `from` */
+    bool on, warned, calls;
+    uint64_t from, step;
+} wwdg;
+
 /* OTG_FS as a device: four endpoints each way, and RAM for all FIFOs */
 enum { USB_ENDS = 4, USB_WORDS = 320 };
 typedef struct usb_end {
@@ -293,6 +351,23 @@ typedef struct usb {
 /* Numbers of the ports for messages, see talk.c */
 enum { TALK_SPI = USARTS, TALK_CAN = TALK_SPI + SPIS, TALK_USB = TALK_CAN + CANS, TALKS };
 
+/* Only a loss of the supply or BDRST puts it back. `count` is a number of periods of its clock. */
+typedef struct rtc {
+    uint32_t prer, wutr, cr, tr, dr, backup[20];
+    uint64_t period; /* fs, 0 while it stands still */
+    uint64_t count;  /* at the time `from` */
+    nh_time from;
+    uint64_t zero;         /* the count from which the calendar goes */
+    uint64_t start;        /* what it was set to, in seconds since 2000 began */
+    uint32_t weekday;      /* of that first day of 2000, as the calendar was set: 1 for a Monday */
+    uint64_t next;         /* when the wake-up timer is at 0 */
+    nh_time stands, opens; /* INITF; WUTWF */
+    uint64_t shown;        /* the copy for programs */
+    nh_time fresh;         /* RSF: from then on it follows */
+    uint8_t keys;
+    bool init, locked, wakes, calls;
+} rtc;
+
 struct chip {
     nh_cortex core; /* has to be first */
     uint8_t ram[RAM_BYTES], ccm[CCM_BYTES];
@@ -310,12 +385,14 @@ struct chip {
     bool nrst;               /* the level of the reset pin */
     uint8_t wired[TALKS][4]; /* what the runtime knows about the ports for messages, see talk.c */
     uint32_t reset_flags, reset_wanted;
-    bool powered;          /* the core has started once since the supply came */
-    bool held;             /* the chip is in reset */
+    bool powered; /* the core has started once since the supply came */
+    bool held;    /* the chip is in reset */
+    rtc rtc;
     uint64_t clocked_with; /* what the core has been told: the period of HCLK and the wait states */
     uint32_t waits_with;
     double amps;
-    uint32_t debug[3]; /* DBGMCU_CR, _APB1_FZ, _APB2_FZ */
+    bool dac_shown[DAC_CHANNELS]; /* the pad is connected to its source, which a reset does not undo itself */
+    uint32_t debug[3];            /* DBGMCU_CR, _APB1_FZ, _APB2_FZ */
 
     /* Everything from here on returns to its initial value on a reset. */
     uint64_t due[WAITS];
@@ -330,7 +407,17 @@ struct chip {
         uint32_t cr;
         bool scale2, changing; /* what the regulator gives; VOSRDY = 0 */
     } pwr;
-    uint32_t flash_acr, flash_sr;
+    bool stopped;        /* in the Stop mode */
+    uint64_t stopped_at; /* what RTC had counted then */
+    struct {
+        uint32_t acr, sr, cr;
+        uint8_t keys;         /* right ones so far */
+        bool jammed;          /* a wrong one came: locked until the next reset */
+        uint8_t wide;         /* bytes that it programs, those of `word` */
+        uint32_t at, erasing; /* where it works; bytes that it erases, 0 while it programs */
+        uint32_t word;
+        nh_time busy; /* until then */
+    } flash;
     uint32_t open[(BLOCKS + 31) / 32]; /* blocks that take accesses, bit = number of the block */
 
     port port[PORTS];
@@ -342,6 +429,9 @@ struct chip {
     } exti;
     usart usart[USARTS];
     spi spi[SPIS];
+    i2c i2c[I2CS];
+    iwdg iwdg;
+    wwdg wwdg;
     bxcan can[CANS];
     can_filters filters; /* of both */
     usb usb;
@@ -355,6 +445,7 @@ struct chip {
     } dma;
     adc adc[ADCS];
     uint32_t adc_ccr;
+    dac dac;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
 
@@ -372,6 +463,7 @@ static void wait_cycle(chip *c, int what, uint64_t cycle); /* NEVER for not at a
 static void wait_time(chip *c, int what, nh_time when);
 static bool block_on(const chip *c, int block); /* clocked and not held in reset */
 static void irq_line(nh_part *p, chip *c, int irq, bool on);
+static void core_nmi(nh_part *p, chip *c);
 /* The same for a line that several have; `who` is below 32. */
 static void irq_share(nh_part *p, chip *c, int irq, int who, bool on);
 static void stays(nh_part *p, const chip *c, uint64_t change); /* see soc.c */
@@ -395,6 +487,12 @@ static uint32_t timer_cycles(const chip *c, int block); /* and in one of a timer
 static void ask_reset(nh_part *p, chip *c, uint32_t cause);
 static void chip_reset(nh_part *p, chip *c, uint32_t cause);
 static void supply_current(nh_part *p, chip *c);
+/* The core has fallen asleep with SLEEPDEEP; and it wakes from the Stop mode, after the time returned. */
+static void stop(nh_part *p, chip *c);
+static nh_time go_on(nh_part *p, chip *c);
+
+/* rtc.c: its domain is reset */
+static void rtc_clear(nh_part *p, chip *c);
 static void nrst_edge(nh_part *p, chip *c, bool high);
 
 /* pins.c */
@@ -412,12 +510,17 @@ static void exti_edge(nh_part *p, chip *c, int line, bool high);
 static void dma_ask(nh_part *p, chip *c, int request, bool on);
 static void dma_pulse(nh_part *p, chip *c, int request);
 static void dma_forget(chip *c, int request);
+/* Items that the stream which serves a request still has to move, ~0 without one */
+static uint32_t dma_left(const chip *c, int request);
 
 /* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
  * has made the last transfer of a block for a request. */
 static void adc_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
 static uint32_t adc_listens(const chip *c, int timer);
+static void dac_hears(nh_part *p, chip *c, int timer, int what, uint32_t edges);
+static uint32_t dac_listens(const chip *c, int timer);
 static void adc_line(nh_part *p, chip *c, int line);
+static void dac_line(nh_part *p, chip *c, int line);
 static void adc_moved(nh_part *p, chip *c, int request);
 
 /* usb.c: PA9, where VBUS may be, has another level. */

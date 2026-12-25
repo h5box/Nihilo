@@ -34,17 +34,33 @@ fn the_programs_for_a_real_chip_become_images() {
         let made = v["result"]["images"].as_array().unwrap();
         assert_eq!(made.len(), 1, "{v:#}");
         let file = Path::new(made[0]["file"].as_str().unwrap());
-        // The loader in the chip takes nothing that does not begin so: ESP32-C3 technical reference manual, "direct boot".
         let image = std::fs::read(file).unwrap();
-        assert_eq!(image[..8], [0x1d, 0x04, 0xdb, 0xae, 0x1d, 0x04, 0xdb, 0xae], "{name}");
+        let arm = name == "stm32g4";
+        if arm {
+            // The top of the stack in its 32 KiB of RAM, and where to start, in Thumb code: Armv7-M manual, B1.5.3.
+            let word = |at: usize| u32::from_le_bytes(image[at..at + 4].try_into().unwrap());
+            assert!(word(0) > 0x2000_0000 && word(0) <= 0x2000_8000 && word(0) % 8 == 0, "{:#x}", word(0));
+            assert!((0x0800_0000..0x0802_0000).contains(&word(4)) && word(4) % 2 == 1, "{:#x}", word(4));
+        } else {
+            // The loader in the chip takes nothing that does not begin so: ESP32-C3 technical reference manual, "direct boot".
+            assert_eq!(image[..8], [0x1d, 0x04, 0xdb, 0xae, 0x1d, 0x04, 0xdb, 0xae], "{name}");
+        }
         assert_eq!(made[0]["bytes"].as_u64().unwrap(), image.len() as u64, "{name}");
         assert!(!old.exists());
         // The path has blanks in it.
         let command = made[0]["command"].as_str().unwrap();
-        assert!(command.starts_with("esptool --chip esp32c3 ") && command.ends_with(&format!(" \"{}\"", file.display())), "{command}");
-        if name == "fourth" {
+        let path = format!(" \"{}\"", file.display());
+        assert!(
+            if arm {
+                command == format!("st-flash --reset write{path} 0x08000000")
+            } else {
+                command.starts_with("esptool --chip esp32c3 ") && command.ends_with(&path)
+            },
+            "{command}"
+        );
+        if name == "fourth" || arm {
             // What is simulated is what was written.
-            let sim = nihilo(&dir.0, &["sim", "jumps"]);
+            let sim = if arm { nihilo(&dir.0, &["sim"]) } else { nihilo(&dir.0, &["sim", "jumps"]) };
             assert_eq!(sim["ok"], true, "{sim:#}");
         }
     }

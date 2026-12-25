@@ -72,15 +72,20 @@ void rig_on(void);
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);
 double rig_hertz(void);
+/* How long it took to go on the last time it did */
+nh_time rig_late(void);
 int rig_wait(void);
 int rig_fill(void); /* see nh_core_cache() */
 bool rig_runs(void);
+/* The core stands still until then, for it needs the flash: see nh_flash_waits(). */
+nh_time rig_stalled(void);
 int rig_wakes(void);
 
 /* Outside: something happens at a moment; somebody watches all pins; wires that depend on others. */
 void at(nh_time t, void (*f)(void *), void *arg);
 void watch(void (*w)(int pin, bool high));
-void rig_wires(void (*w)(void)); /* called when the chip may have moved a pin */
+/* w() whenever something has happened, for wires that do not follow at once */
+void rig_wires(void (*w)(void));
 
 /* One more fault than before, which contains `text`; or none. */
 void expect_fault(const char *text);

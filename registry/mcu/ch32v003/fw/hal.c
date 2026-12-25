@@ -4,6 +4,7 @@
  * RM is the reference manual V1.9, QK the QingKe V2 manual V1.3, DS the datasheet V1.7. */
 #include "hal.h"
 #include "board.h"
+#include "hal_sleep.h"
 
 /* ---------------------------------------------------------------- registers */
 
@@ -28,13 +29,30 @@
 #define USART1EN (1u << 14)
 #define RCC_APB1PCENR REG(0x4002101c)
 #define TIM2EN (1u << 0)
+#define PWREN (1u << 28)
 #define RCC_RSTSCKR REG(0x40021024)
+#define LSION (1u << 0)
+#define LSIRDY (1u << 1)
 #define RMVF (1u << 24)
 #define PORRSTF (1u << 27)
 #define SFTRSTF (1u << 28)
 #define WATCHDOGS (3u << 29)
 #define FLASH_ACTLR REG(0x40022000)
 #define AFIO_PCFR1 REG(0x40010004)
+#define AFIO_EXTICR REG(0x40010008)
+
+#define EXTI_INTENR REG(0x40010400)
+#define EXTI_RTENR REG(0x40010408)
+#define EXTI_FTENR REG(0x4001040c)
+#define EXTI_INTFR REG(0x40010414)
+#define LINE_AWU (1u << 9)
+
+#define PWR_CTLR REG(0x40007000)
+#define PDDS (1u << 1)
+#define PWR_AWUCSR REG(0x40007008)
+#define AWUEN (1u << 1)
+#define PWR_AWUWR REG(0x4000700c)
+#define PWR_AWUPSC REG(0x40007010)
 
 #define STK_CTLR REG(0xe000f000)
 #define STE (1u << 0)
@@ -47,9 +65,12 @@
 #define PFIC_IENR2 REG(0xe000e104)
 #define PFIC_IPRR1 REG(0xe000e280)
 #define IRQ_SYSTICK (1u << 12)
+#define IRQ_EXTI (1u << 20)
+#define IRQ_AWU (1u << 21)
 #define IRQ_ADC (1u << 29)
 #define IRQ_USART1 (1u << (32 - 32))
 #define PFIC_SCTLR REG(0xe000ed10)
+#define SLEEPDEEP (1u << 2)
 #define WFITOWFE (1u << 3)
 #define SEVONPEND (1u << 4)
 
@@ -59,6 +80,7 @@ typedef struct {
 #define PORT(pin) ((gpio *)(0x40010800 + ((pin) >> 4 << 10)))
 
 #define USART_STATR REG16(0x40013800)
+#define PE (1u << 0)
 #define FE (1u << 1)
 #define ORE (1u << 3)
 #define RXNE (1u << 5)
@@ -71,7 +93,11 @@ typedef struct {
 #define TE (1u << 3)
 #define RXNEIE (1u << 5)
 #define TXEIE (1u << 7)
+#define PS (1u << 9)
+#define PCE (1u << 10)
+#define NINE (1u << 12) /* bits, that of the parity among them */
 #define UE (1u << 13)
+#define USART_CTLR2 REG16(0x40013810)
 
 #define TIM1 0x40012c00
 #define TIM2 0x40000000
@@ -351,6 +377,135 @@ void hal_init(void) {
     irq_restore(8);
 }
 
+/* --------------------------------------------------------------- deep sleep */
+
+/* Standby, RM 2.3.3. The only clock left is the slow oscillator, 100 to 150 kHz (DS table 3-12), so its rate is
+ * measured. It ends a sleep through AWU, whose counter cannot be read. */
+#define MEASURED 64u /* ticks */
+static struct {
+    uint32_t hertz; /* of the slow oscillator, 0 before it was measured */
+    uint32_t used;  /* ticks slept since */
+    uint32_t rest;  /* ticks slept that do not make a millisecond yet */
+    uint32_t pins;  /* that end a sleep, by their lines */
+} slow;
+
+/* Only a new request ends a sleep, so none is left behind (see hal_idle()). */
+static void lines_forget(uint32_t lines) {
+    EXTI_INTFR = lines;
+    PFIC_IPRR1 = IRQ_EXTI | IRQ_AWU;
+}
+
+/* RM 2.4.4 and 2.4.5: it runs out after window * divider ticks, again and again. */
+static void slow_start(uint32_t code, uint32_t window) {
+    PWR_AWUCSR = 0;
+    PWR_AWUPSC = code;
+    PWR_AWUWR = window - 1;
+    lines_forget(LINE_AWU);
+    PWR_AWUCSR = AWUEN;
+}
+
+/* From one end to the next, twice half a millisecond */
+static bool slow_measure(void) {
+    uint32_t at[2];
+    slow_start(0, MEASURED);
+    for (int i = 0; i < 2; i++) {
+        if (!turns(&EXTI_INTFR, LINE_AWU, LINE_AWU))
+            return false;
+        at[i] = STK_CNT;
+        lines_forget(LINE_AWU);
+    }
+    slow.hertz = MEASURED * HERTZ / (at[1] - at[0]);
+    slow.used = 0;
+    return true;
+}
+
+/* A window has 6 bits. The first piece of a sleep takes at least 32 / 33 of it, and the next, which is rounded up,
+ * the rest. Returns the ticks, and 0 if a pin has ended them. */
+static uint32_t slow_wait(uint32_t ticks, bool up) {
+    uint32_t code = 0, divider = 1;
+    while (ticks > 64 * divider && code < 15) {
+        code++;
+        divider = code == 15 ? 61440 : code == 14 ? 10240 : 1u << (code - 1);
+    }
+    uint32_t window = (ticks + (up ? divider - 1 : 0)) / divider;
+    if (window > 64)
+        window = 64;
+    slow_start(code, window);
+    while (!(EXTI_INTFR & (LINE_AWU | slow.pins))) {
+        PFIC_SCTLR = SEVONPEND | WFITOWFE | SLEEPDEEP;
+        sleep();
+    }
+    return EXTI_INTFR & LINE_AWU ? window * divider : 0;
+}
+
+/* Ticks to whole milliseconds; what is left counts the next time. */
+static uint32_t slow_count(uint32_t ticks, uint32_t *rest) {
+    uint32_t rate = slow.hertz, all = *rest + ticks, part = all % rate, ms = part * 1000 / rate;
+    slow.used += ticks;
+    *rest = part - (ms * rate + 999) / 1000;
+    return all / rate * 1000 + ms;
+}
+
+uint32_t hal_sleep_deep(uint32_t ms) {
+    if (!ms)
+        return 0;
+    if (RCC_APB2PCENR & USART1EN)
+        while (!(USART_STATR & TC)) {
+        }
+    RCC_APB1PCENR |= PWREN;
+    RCC_RSTSCKR |= LSION;
+    PWR_CTLR |= PDDS;
+    EXTI_RTENR |= LINE_AWU;
+    EXTI_INTENR |= LINE_AWU;
+    uint32_t old = irq_off(), slept = 0, rest = 0;
+    count_time();
+    /* The rate follows the temperature, but to measure it costs as much as half a second of sleep. */
+    if (!turns(&RCC_RSTSCKR, LSIRDY, LSIRDY) || ((!slow.hertz || slow.used > 60 * slow.hertz) && !slow_measure()))
+        __builtin_trap(); /* startup.c tries again */
+    for (bool on = true; on && slept < ms;) {
+        uint32_t piece = ms - slept < 20000 ? ms - slept : 20000; /* 32 bits hold no more */
+        uint32_t need = piece / 1000 * slow.hertz + piece % 1000 * slow.hertz / 1000 + 1, gone = 0;
+        while (on && gone < need) {
+            uint32_t ticks = slow_wait(need - gone, gone);
+            gone += ticks;
+            on = ticks;
+        }
+        slept += slow_count(gone, &rest);
+    }
+    /* What earlier sleeps have left must not make this one shorter, so it joins in here. */
+    slow.used -= slow.rest;
+    slept += slow_count(slow.rest, &rest);
+    slow.rest = rest;
+    PWR_AWUCSR = 0;
+    EXTI_INTENR &= ~LINE_AWU;
+    lines_forget(LINE_AWU | slow.pins);
+    start_clock();
+    milliseconds += slept;
+    irq_restore(old);
+    return slept;
+}
+
+int hal_pin_wakes(hal_pin pin, bool on) {
+    uint32_t line = pin & 7, bit = 1u << line;
+    bool same = (AFIO_EXTICR >> 2 * line & 3) == pin >> 4;
+    if (!on) {
+        if (same) {
+            EXTI_INTENR &= ~bit;
+            slow.pins &= ~bit;
+        }
+        return HAL_OK;
+    }
+    if ((slow.pins & bit) && !same)
+        return HAL_ERANGE;
+    AFIO_EXTICR = (AFIO_EXTICR & ~(3u << 2 * line)) | (uint32_t)(pin >> 4) << 2 * line;
+    EXTI_RTENR |= bit;
+    EXTI_FTENR |= bit;
+    EXTI_INTENR |= bit;
+    slow.pins |= bit;
+    lines_forget(bit);
+    return HAL_OK;
+}
+
 /* ---------------------------------------------------------------------- I2C */
 
 /* The lines are driven by software. The controller of this chip has no setting for how
@@ -528,6 +683,7 @@ int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t 
 /* ------------------------------------------------------------- serial port */
 
 static volatile struct {
+    uint32_t damaged;
     uint8_t head, tail; /* where the next byte comes in, and where it leaves */
     uint8_t bytes[HAL_UART_BUFFER];
 } received;
@@ -538,7 +694,9 @@ __attribute__((interrupt)) void USART1_IRQHandler(void) {
     if (status & (RXNE | ORE)) {
         uint8_t byte = (uint8_t)USART_DATAR; /* which also clears the flags of errors */
         uint8_t next = (received.head + 1) % HAL_UART_BUFFER;
-        if ((status & (RXNE | FE)) == RXNE && next != received.tail) {
+        if (status & (PE | FE)) {
+            received.damaged++;
+        } else if ((status & RXNE) && next != received.tail) {
             received.bytes[received.head] = byte;
             received.head = next;
         }
@@ -556,19 +714,44 @@ int hal_uart_get(hal_uart port) {
     return byte;
 }
 
+/* Does not sleep: only the next beat of the clock would end that, up to 1 ms late. */
+static void sent(void) {
+    for (uint32_t start = hal_millis(); !(USART_STATR & TC);)
+        if (hal_millis() - start > 40) /* two characters of 12 bits at 733 Bd */
+            break;
+}
+
 void hal_uart_init(hal_uart port, uint32_t baud) {
     uint32_t divider = (HERTZ + baud / 2) / baud;
     RCC_APB2PCENR |= USART1EN;
-    for (uint32_t start = hal_millis(); !(USART_STATR & TC);) /* the end of what an earlier rate sent */
-        if (!patient(start))
-            break;
+    sent(); /* at the rate before */
     USART_CTLR1 = 0;
+    USART_CTLR2 = 0;
+    received.damaged = 0;
     USART_BRR = divider > 0xffff ? 0xffff : divider < 16 ? 16 : divider;
     USART_CTLR1 = UE | TE | RE | RXNEIE;
     stays_awake = baud > 115200;
     /* The transmitter is on before the pin follows it, so the line does not go low. */
     configure(port.tx, PERIPHERAL);
     hal_pin_mode(port.rx, HAL_IN_PULLUP);
+}
+
+int hal_uart_format(hal_uart port, char parity, int stop_bits) {
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
+        !(RCC_APB2PCENR & USART1EN) || !(USART_CTLR1 & UE))
+        return HAL_ERANGE;
+    sent();
+    hal_pin_mode(port.tx, HAL_IN_PULLUP);
+    USART_CTLR1 = 0;
+    USART_CTLR2 = (uint16_t)((stop_bits - 1) << 13);
+    USART_CTLR1 = (uint16_t)(UE | TE | RE | RXNEIE | (parity == 'N' ? 0 : NINE | PCE) | (parity == 'O' ? PS : 0));
+    configure(port.tx, PERIPHERAL);
+    return HAL_OK;
+}
+
+uint32_t hal_uart_damaged(hal_uart port) {
+    (void)port;
+    return received.damaged;
 }
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {

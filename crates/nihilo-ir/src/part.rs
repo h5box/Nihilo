@@ -498,6 +498,12 @@ pub enum Need {
         pins: (usize, usize),
         farads: f64,
     },
+    /// The part runs from a crystal between these pins as soon as its parameter, an index into
+    /// [`PartDef::params`], says at which frequency. At 0 Hz the pins are like any other.
+    Crystal {
+        pins: (usize, usize),
+        param: usize,
+    },
     /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
     Polarity {
         pins: (usize, usize),

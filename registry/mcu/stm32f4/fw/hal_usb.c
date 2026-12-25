@@ -432,7 +432,7 @@ void hal_usb_init(hal_usb port) {
     to_host.head = to_host.tail = from_host.head = from_host.tail = 0;
     going = 0;
     last_was_full = sending = open = deaf = false;
-    io_set(RCC_AHB2ENR, OTG_FS);
+    clocks_on(RCC_AHB2ENR, OTG_FS);
     io_set(RCC_AHB2RSTR, OTG_FS);
     io_clear(RCC_AHB2RSTR, OTG_FS);
     pin_signal(port.dp, PUSH_PULL, NO_PULL);
@@ -463,12 +463,21 @@ void hal_usb_init(hal_usb port) {
 #endif
 }
 
+void hal_usb_replug(hal_usb port) {
+    (void)port;
+#if BOARD_CHIP_HSE_HERTZ
+    io_set(DCTL, SDIS); /* takes the pull-up off, by which the computer sees the device */
+    hal_delay_us(10000);
+    io_clear(DCTL, SDIS);
+#endif
+}
+
 int hal_usb_write(hal_usb port, const void *data, size_t n) {
     (void)port;
     const uint8_t *bytes = data;
     uint32_t since = hal_micros(), fetched = to_host.tail;
     for (size_t i = 0; i < n;) {
-        if (to_host.head - to_host.tail < sizeof to_host.bytes) {
+        if (open && to_host.head - to_host.tail < sizeof to_host.bytes) {
             to_host.bytes[to_host.head % sizeof to_host.bytes] = bytes[i++];
             io_barrier(); /* the byte before the count that tells of it */
             to_host.head++;

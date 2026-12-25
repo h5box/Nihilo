@@ -9,7 +9,6 @@ enum { CR1 = 0, CR2 = 4, SR = 8, DR = 0xc, CRCPR = 0x10, I2SCFGR = 0x1c };
 enum { CPHA = 1, CPOL = 2, MSTR = 4, SPE = 64, LSBFIRST = 128, SSI = 256, SSM = 512 };
 enum { SSOE = 4, ERRIE = 32, RXNEIE = 64, TXEIE = 128, FRXTH = 1 << 12 };
 enum { RXNE = 1, TXE = 2, MODF = 32, OVR = 64, BSY = 128 };
-enum { IRQ_SPI1 = 35 };
 enum { SCK = PIN_PA5, MISO = PIN_PA6, MOSI = PIN_PA7, NSS = PIN_PA4 };
 
 /* --------------------------------------------------------------- the target */
@@ -62,7 +61,7 @@ static void ready(int mode, int bits, uint32_t cr1, uint32_t cr2) {
     for (uint32_t i = 0; i < 8; i++)
         t.answer[i] = (0xb5c3 ^ 0x1111 * i) & (BIT(bits) - 1);
     set_bits(RCC_APB2ENR, BIT(12));
-    set(AFR(A, 4), 5 << 16 | 5 << 20 | 5 << 24 | 5u << 28);
+    set(AFR(A, 4), AF_SPI1 * 0x11110000u);
     set(MODER(A), 0xabffaaff);
     set(SPI1_ + CR2, cr2 | (uint32_t)(bits - 1) << 8);
     set(SPI1_ + CR1, cr1 | (uint32_t)mode | MSTR | SPE);
@@ -76,7 +75,8 @@ static uint32_t sr(void) {
     return get(SPI1_ + SR);
 }
 
-#define CLOCK (1e12 / 170e6)
+#define CLOCK (1e6 / MHZ)
+enum { FASTEST = MHZ > 64 };
 
 /* Table and figures of 42.5.6: all modes and lengths, one frame after the other */
 TEST(frames) {
@@ -103,7 +103,7 @@ TEST(frames) {
 
 /* RM 42.9.1, BR: PCLK / 2 to PCLK / 256. Without a break as long as there is something to send. */
 TEST(rates) {
-    for (uint32_t br = 1; br < 8; br++) {
+    for (uint32_t br = FASTEST; br < 8; br++) {
         ready(0, 8, SSM | SSI | br << 3, FRXTH);
         double period = (double)(2u << br) * CLOCK;
         set16(SPI1_ + DR, 0x3412); /* two frames, the lower one first (RM 42.5.9) */
@@ -116,9 +116,11 @@ TEST(rates) {
         CHECK_NEAR((double)(t.last - t.first), 15.5 * period, 20);
         CHECK_NEAR((double)(t.last - from), 16 * period, 20);
     }
+#ifndef STM32G031 /* 32 MHz at most, which is what it can do: DS12992 table 70 */
     /* DS table 83: 75 MHz at most */
     ready(0, 8, SSM | SSI, FRXTH);
     expect_fault("85.0 MHz");
+#endif
 }
 
 /* RM 42.5.9 and 42.5.10 */
@@ -244,15 +246,15 @@ TEST(misuse) {
 
 /* RM 42.5.9: bytes one by one, bytes in pairs, and words */
 TEST(by_dma) {
-    enum { RX1 = 10, TX1 = 11, EN = 1, DIR = 16, MINC = 128, HALF = 1 << 8 | 1 << 10 };
+    enum { EN = 1, DIR = 16, MINC = 128, HALF = 1 << 8 | 1 << 10 };
     for (int way = 0; way < 3; way++) {
         int bits = way == 2 ? 16 : 8, wide = way != 0;
         ready(1, bits, SSM | SSI | 2 << 3, wide ? 0 : FRXTH);
-        set_bits(RCC_AHB1ENR, 7);
+        set_bits(RCC_AHB1ENR, DMA_CLOCKS);
         for (uint32_t i = 0; i < 8; i++)
             set16(0x20000100 + 2 * i, 0x0201 + 0x0202 * i);
-        set(DMAMUX(DMA2_MUX), RX1);
-        set(DMAMUX(DMA2_MUX + 1), TX1);
+        set(DMAMUX(DMA2_MUX), DMA_SPI1_RX);
+        set(DMAMUX(DMA2_MUX + 1), DMA_SPI1_RX + 1);
         uint32_t ccr = MINC | EN | (wide ? HALF : 0), transfers = way == 1 ? 4 : 8;
         set(CPAR(DMA2, 1), SPI1_ + DR);
         set(CPAR(DMA2, 2), SPI1_ + DR);
@@ -263,7 +265,7 @@ TEST(by_dma) {
         set(CCR_(DMA2, 1), ccr);
         set(CCR_(DMA2, 2), ccr | DIR);
         set_bits(SPI1_ + CR2, 3);
-        run_for(20 * NH_US);
+        run_for(40 * NH_US);
         CHECK(!(sr() & (OVR | BSY | RXNE)) && t.frame == 8);
         for (uint32_t i = 0; i < 8; i++) {
             CHECK(t.heard[i] == (way == 2 ? 0x0201 + 0x0202 * i : i + 1));

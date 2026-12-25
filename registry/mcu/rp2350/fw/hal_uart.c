@@ -10,6 +10,16 @@
 #define IFLS(u) ((u) + 0x34)
 #define IMSC(u) ((u) + 0x38)
 #define ICR(u) ((u) + 0x44)
+/* LCR_H */
+#define PEN BIT(1)
+#define EPS BIT(2) /* even */
+#define STP2 BIT(3)
+#define FIFOS BIT(4)
+#define EIGHT_BITS (3u << 5)
+/* CR */
+#define UARTEN BIT(0)
+#define TXE BIT(8)
+#define RXE BIT(9)
 /* FR */
 #define RXFE BIT(4)
 #define TXFF BIT(5)
@@ -27,6 +37,7 @@ typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
     volatile uint32_t head; /* bytes that have come in; only the interrupt writes it */
     volatile uint32_t tail; /* bytes that have been fetched */
+    volatile uint32_t damaged;
 } serial;
 static serial ports[HAL_SERIAL_PORTS];
 
@@ -35,7 +46,9 @@ static void interrupt(int unit) {
     serial *s = &ports[unit];
     while (!(io_get(FR(u)) & RXFE)) {
         uint32_t word = io_get(DR(u));
-        if (!(word & WORD_BAD) && s->head - s->tail < HAL_UART_BUFFER) {
+        if (word & WORD_BAD) {
+            s->damaged++;
+        } else if (s->head - s->tail < HAL_UART_BUFFER) {
             s->bytes[s->head % HAL_UART_BUFFER] = (uint8_t)word;
             s->head++;
         }
@@ -72,13 +85,13 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
         }
     io_set(RESETS_RESET, BIT(RESET_UART0 + port.unit));
     block_on(RESET_UART0 + port.unit);
-    s->head = s->tail = 0;
+    s->head = s->tail = s->damaged = 0;
     io_put(IBRD(u), divider / 64);
     io_put(FBRD(u), divider % 64);
-    io_put(LCR_H(u), 3u << 5 | BIT(4)); /* eight bits, with the FIFOs */
-    io_put(IFLS(u), 0);                 /* receiving from 4 bytes on, sending again when 4 are left */
+    io_put(LCR_H(u), EIGHT_BITS | FIFOS);
+    io_put(IFLS(u), 0); /* receiving from 4 bytes on, sending again when 4 are left */
     io_put(IMSC(u), INT_RX | INT_RT);
-    io_put(CR(u), BIT(9) | BIT(8) | BIT(0));
+    io_put(CR(u), RXE | TXE | UARTEN);
     irq_enable(IRQ_UART0 + port.unit, FIRST_BUSES);
     pin_function(port.tx, function_of(port.tx), PULL_UP);
     pin_function(port.rx, function_of(port.rx), PULL_UP);
@@ -115,4 +128,25 @@ int hal_uart_get(hal_uart port) {
     uint8_t byte = s->bytes[s->tail % HAL_UART_BUFFER];
     s->tail++;
     return byte;
+}
+
+uint32_t hal_uart_damaged(hal_uart port) {
+    return ports[port.unit].damaged;
+}
+
+int hal_uart_format(hal_uart port, char parity, int stop_bits) {
+    uint32_t u = bases[port.unit];
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
+        (io_get(RESETS_RESET) & BIT(RESET_UART0 + port.unit)))
+        return HAL_ERANGE;
+    while (io_get(FR(u)) & UART_BUSY) {
+    }
+    /* DS 12.1.8, UARTLCR_H: it must not change while the unit is at work. The FIFOs keep what they have. */
+    uint32_t old = io_irq_off();
+    io_put(CR(u), 0);
+    io_put(LCR_H(u),
+           EIGHT_BITS | FIFOS | (parity == 'N' ? 0 : PEN) | (parity == 'E' ? EPS : 0) | (stop_bits == 2 ? STP2 : 0));
+    io_put(CR(u), RXE | TXE | UARTEN);
+    io_irq_restore(old);
+    return HAL_OK;
 }

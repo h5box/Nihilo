@@ -48,8 +48,8 @@ fn files(dir: &Path, prefix: &str, list: &mut Vec<(String, Vec<u8>)>) {
 
 impl Lab {
     /// `package` below registry/mcu has the chip of that name, whose model is `chip`.c; `tests` holds the programs,
-    /// and `define` is what the package has among its cflags.
-    pub fn new(package: &str, chip: &str, symbol: &str, define: &[&str]) -> Lab {
+    /// `define` is what the package has among its cflags, and `shared` are files that the tests of another one have.
+    pub fn new(package: &str, chip: &str, symbol: &str, define: &[&str], shared: &[String]) -> Lab {
         let mut list: Vec<(String, Vec<u8>)> = HEADERS.iter().map(|(n, text)| (n.to_string(), text.as_bytes().to_vec())).collect();
         let sources: [(&str, &str); 5] = [
             (&format!("registry/mcu/{package}"), "chip/"),
@@ -59,10 +59,9 @@ impl Lab {
             (&format!("crates/nihilo-native/tests/{package}"), "tests/"),
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
-        // An I2C bus with a target and an instrument; it needs nothing of the chip beside which it stands.
-        for name in ["bus.h", "bus.c"] {
-            let from = Path::new(ROOT).join("crates/nihilo-native/tests/ch32v003").join(name);
-            list.push((format!("bench/{name}"), std::fs::read(from).unwrap()));
+        for file in shared {
+            let path = Path::new(ROOT).join("crates/nihilo-native/tests").join(file);
+            list.push((format!("tests/{}", path.file_name().unwrap().to_str().unwrap()), std::fs::read(&path).unwrap()));
         }
         let cc = Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join(package)).unwrap();
         let dir = cc.directory(list).unwrap();
@@ -70,7 +69,7 @@ impl Lab {
         flags.extend(["-Werror".into(), format!("-DCHIP={symbol}"), "-include".into(), dir.join("tests/names.h").display().to_string()]);
         flags.extend(define.iter().map(|s| s.to_string()));
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
-        flags.extend(["", "bench", "tests/host", "tests", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
+        flags.extend(["", "bench", "tests", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
         let mut lab = Lab { cc, dir, flags, objects: Vec::new(), drivers: OnceLock::new() };
         lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c", "bench/bus.c"]);
         lab

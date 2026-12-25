@@ -53,6 +53,7 @@ enum { A, B, C, D, E, F, G, H };
 #define TIM4 0x40000800u
 #define TIM5 0x40000c00u
 #define TIM6 0x40001000u
+#define TIM7 0x40001400u
 #define TIM8 0x40010400u
 #define TIM9 0x40014000u
 #define TIM10 0x40014400u

@@ -58,22 +58,22 @@ enum { IRQS = 82 };
     B(TIM12, 0x40001800, 0x400, APB1, 6, timer_kind, 11)                                                               \
     B(TIM13, 0x40001c00, 0x400, APB1, 7, timer_kind, 12)                                                               \
     B(TIM14, 0x40002000, 0x400, APB1, 8, timer_kind, 13)                                                               \
-    B(RTC, 0x40002800, 0x400, FREE, 0, absent, 0)                                                                      \
-    B(WWDG, 0x40002c00, 0x400, APB1, 11, absent, 0)                                                                    \
-    B(IWDG, 0x40003000, 0x400, FREE, 0, absent, 0)                                                                     \
+    B(RTC, 0x40002800, 0x400, FREE, 0, rtc_kind, 0)                                                                    \
+    B(WWDG, 0x40002c00, 0x400, APB1, 11, wwdg_kind, 0)                                                                 \
+    B(IWDG, 0x40003000, 0x400, FREE, 0, iwdg_kind, 0)                                                                  \
     B(SPI2, 0x40003800, 0x400, APB1, 14, spi_kind, 1)                                                                  \
     B(SPI3, 0x40003c00, 0x400, APB1, 15, spi_kind, 2)                                                                  \
     B(USART2, 0x40004400, 0x400, APB1, 17, usart_kind, 1)                                                              \
     B(USART3, 0x40004800, 0x400, APB1, 18, usart_kind, 2)                                                              \
     B(UART4, 0x40004c00, 0x400, APB1, 19, usart_kind, 3)                                                               \
     B(UART5, 0x40005000, 0x400, APB1, 20, usart_kind, 4)                                                               \
-    B(I2C1, 0x40005400, 0x400, APB1, 21, absent, 0)                                                                    \
-    B(I2C2, 0x40005800, 0x400, APB1, 22, absent, 1)                                                                    \
-    B(I2C3, 0x40005c00, 0x400, APB1, 23, absent, 2)                                                                    \
+    B(I2C1, 0x40005400, 0x400, APB1, 21, i2c_kind, 0)                                                                  \
+    B(I2C2, 0x40005800, 0x400, APB1, 22, i2c_kind, 1)                                                                  \
+    B(I2C3, 0x40005c00, 0x400, APB1, 23, i2c_kind, 2)                                                                  \
     B(CAN1, 0x40006400, 0x400, APB1, 25, can_kind, 0)                                                                  \
     B(CAN2, 0x40006800, 0x400, APB1, 26, can_kind, 1)                                                                  \
     B(PWR, 0x40007000, 0x400, APB1, 28, pwr_kind, 0)                                                                   \
-    B(DAC, 0x40007400, 0x400, APB1, 29, absent, 0)                                                                     \
+    B(DAC, 0x40007400, 0x400, APB1, 29, dac_kind, 0)                                                                   \
     B(TIM1, 0x40010000, 0x400, APB2, 0, timer_kind, 0)                                                                 \
     B(TIM8, 0x40010400, 0x400, APB2, 1, timer_kind, 7)                                                                 \
     B(USART1, 0x40011000, 0x400, APB2, 4, usart_kind, 0)                                                               \

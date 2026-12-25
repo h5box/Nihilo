@@ -39,11 +39,14 @@ static nh_time cycles(uint32_t n) {
     return (nh_time)(n * 1e12 / rig_hertz());
 }
 
-static bool dark; /* the supply has failed */
+static bool dark; /* the supply has failed, and the program does not go on */
 static jmp_buf end;
 
+/* The program may lie in the flash, and then the core waits for it. */
 static void takes_time(void) {
     run_for(cycles(ACCESS));
+    while (!dark && bench_now(b) < rig_stalled())
+        run_to(rig_stalled());
     if (dark)
         longjmp(end, 1);
     serve();
@@ -72,9 +75,11 @@ void program_again(void) {
     hal_init();
 }
 
+/* An interrupt can come between reading a register and writing it. */
 uint32_t io_get(uint32_t address) {
+    uint32_t value = get(address);
     takes_time();
-    return get(address);
+    return value;
 }
 void io_put(uint32_t address, uint32_t value) {
     set(address, value);

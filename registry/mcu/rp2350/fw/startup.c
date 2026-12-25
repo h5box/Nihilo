@@ -9,7 +9,8 @@
 #define INTERRUPTS(V)                                                                                                  \
     V(0, TIMER0_IRQ_0)                                                                                                 \
     V(1, TIMER0_IRQ_1)                                                                                                 \
-    V(2, TIMER0_IRQ_2) V(3, TIMER0_IRQ_3) V(4, TIMER1_IRQ_0) V(5, TIMER1_IRQ_1) V(6, TIMER1_IRQ_2) V(7, TIMER1_IRQ_3)  \
+    V(2, TIMER0_IRQ_2)                                                                                                 \
+    V(3, TIMER0_IRQ_3) V(4, TIMER1_IRQ_0) V(5, TIMER1_IRQ_1) V(6, TIMER1_IRQ_2) V(7, TIMER1_IRQ_3)                     \
         V(8, PWM_IRQ_WRAP_0) V(9, PWM_IRQ_WRAP_1) V(10, DMA_IRQ_0) V(11, DMA_IRQ_1) V(12, DMA_IRQ_2) V(13, DMA_IRQ_3)  \
             V(14, USBCTRL_IRQ) V(15, PIO0_IRQ_0) V(16, PIO0_IRQ_1) V(17, PIO1_IRQ_0) V(18, PIO1_IRQ_1)                 \
                 V(19, PIO2_IRQ_0) V(20, PIO2_IRQ_1) V(21, IO_IRQ_BANK0) V(22, IO_IRQ_BANK0_NS) V(23, IO_IRQ_QSPI)      \

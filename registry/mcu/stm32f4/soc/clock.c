@@ -29,10 +29,12 @@ enum {
 #define SW 3u
 #define SWS 0xcu
 enum { SW_HSI, SW_HSE, SW_PLL };
+#define CSSF BIT(7)          /* of RCC_CIR */
 #define PLL_FROM_HSE BIT(22) /* PLLSRC in RCC_PLLCFGR */
 #define CCMDATARAMEN BIT(20) /* RCC_AHB1ENR */
 /* RCC_BDCR and RCC_CSR */
 #define LSEBYP BIT(2)
+#define RTCEN BIT(15)
 #define BDRST BIT(16)
 #define RMVF BIT(24)
 
@@ -53,6 +55,8 @@ static const oscillator oscillators[OSCILLATORS] = {
     [O_LSI] = {RCC_WORD(csr), BIT(0), BIT(1), BIT(0), 15 * NH_US},
     [O_LSE] = {RCC_WORD(bdcr), BIT(0), BIT(1), BIT(1), 2 * NH_S},
 };
+
+static void timers_lose_clock(nh_part *p, chip *c); /* timer.c */
 
 static uint32_t *oscillator_word(chip *c, int which) {
     return (uint32_t *)((char *)c + oscillators[which].word);
@@ -120,7 +124,7 @@ static double hertz_per_wait(nh_part *p) {
 static void clocks_check(nh_part *p, const chip *c, double error) {
     double core = hertz_of(c->rcc.hclk) / error, limit = c->pwr.scale2 ? 144e6 : 168e6, slack = 1e3;
     double one = core / apb_divider(c, APB1), two = core / apb_divider(c, APB2), each = hertz_per_wait(p);
-    uint32_t wait = c->flash_acr & 7;
+    uint32_t wait = c->flash.acr & 7;
     if (core > limit + slack)
         nh_fault(p, "HCLK is %.0f MHz, but scale %d of the regulator allows %.0f MHz (DS table 14)", core / 1e6,
                  c->pwr.scale2 ? 2 : 1, limit / 1e6);
@@ -134,23 +138,30 @@ static void clocks_check(nh_part *p, const chip *c, double error) {
                  core / 1e6, (unsigned)wait, each * (wait + 1) / 1e6);
 }
 
+static bool broken(nh_part *p) {
+    double lasts = nh_param(p, PARAM_HSE_LASTS);
+    return lasts > 0 && (double)nh_now(p) / NH_S >= lasts;
+}
+
 /* Brings the clocks in line with the registers and with the oscillators, which are off by some part. */
 static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
     c->rcc.period[O_HSI] = period_of(16e6 * error);
-    c->rcc.period[O_HSE] = period_of(nh_param(p, PARAM_HSE));
+    c->rcc.period[O_HSE] = broken(p) ? 0 : period_of(nh_param(p, PARAM_HSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
     uint32_t r = c->rcc.pllcfgr, m = r & 63, multiplier = r >> 6 & 511, source = (c->rcc.cfgr & SWS) >> 2;
     c->rcc.period[O_PLL] = multiplier ? (c->rcc.period[pll_input(c)] * m + multiplier / 2) / multiplier : 0;
     c->rcc.sysclk = source == SW_PLL ? pll_output(c) : c->rcc.period[source == SW_HSE ? O_HSE : O_HSI];
-    if (!c->rcc.sysclk)
+    if (c->stopped)
+        c->rcc.sysclk = 0;
+    else if (!c->rcc.sysclk)
         c->rcc.sysclk = c->rcc.period[O_HSI];
     uint64_t period = c->rcc.hclk = c->rcc.sysclk * ahb_divider(c);
     clocks_check(p, c, source == SW_HSE || (source == SW_PLL && pll_input(c) == O_HSE) ? 1 : error);
     /* The caches and the prefetch hide the wait states (DS 3.2), which are only paid while the one for
      * instructions is off (ICEN). What a miss costs is not counted. The flash gives four words at a
      * time (RM 3.3), so without the cache each word pays a quarter, rounded up: an estimate. */
-    uint32_t wait = c->flash_acr & BIT(9) ? 0 : ((c->flash_acr & 7) + 3) / 4;
+    uint32_t wait = c->flash.acr & BIT(9) ? 0 : ((c->flash.acr & 7) + 3) / 4;
     if (period != c->clocked_with || wait != c->waits_with) {
         c->clocked_with = period;
         c->waits_with = wait;
@@ -168,7 +179,7 @@ static void blocks_open(nh_part *p, chip *c) {
     memset(c->open, 0, sizeof c->open);
     for (int n = 0; n < REGISTER_BLOCKS; n++) {
         const block *b = &blocks[n];
-        if (b->bus == FREE || (c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
+        if (b->bus == FREE || (!c->stopped && c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
             c->open[n / 32] |= BIT(n % 32);
     }
     nh_core_hides(p);
@@ -217,10 +228,45 @@ static void oscillator_due(nh_part *p, chip *c, int which) {
     *oscillator_word(c, which) |= o->ready;
     c->rcc.cir |= o->flag;
     rcc_irq(p, c);
+    if (which == O_HSE && nh_param(p, PARAM_HSE_LASTS) > 0)
+        wait_time(c, WAIT_CRYSTAL, (nh_time)(nh_param(p, PARAM_HSE_LASTS) * NH_S));
     if (which != O_PLL && which == pll_input(c) && oscillator_wanted(c, O_PLL) && !oscillator_ready(c, O_PLL))
         wait_time(c, WAIT_PLL, c->now + oscillators[O_PLL].starts);
     clocks_update(p, c);
     wait_cycle(c, WAIT_SWITCH, c->cycle + SWITCH_CYCLES);
+}
+
+static bool in_use(const chip *c, int which);
+
+/* The crystal has broken. RM 7.2.7: with the clock security system on, HSE goes off, and the PLL with it if SYSCLK
+ * comes from there; HSI takes over; the timers get a break and the core an NMI. How long the detector takes is not
+ * published: here nothing. NMI comes once, where a chip repeats it until CSSC. */
+static void crystal_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    if (!oscillator_ready(c, O_HSE) || (c->rcc.cr & HSEBYP))
+        return;
+    bool drives = in_use(c, O_HSE);
+    if (!(c->rcc.cr & CSSON)) {
+        nh_fault(p, "the crystal of HSE has stopped and nothing watches it (CSSON in RCC_CR, RM 7.2.7)%s",
+                 drives ? ": what a chip does now is not known, here it goes on with HSI" : "");
+        clocks_update(p, c);
+        return;
+    }
+    c->rcc.cr &= ~(HSEON | HSERDY);
+    if (pll_input(c) == O_HSE) { /* a PLL without its clock does not run either way */
+        c->rcc.cr &= ~(PLLON | PLLRDY);
+        wait_time(c, WAIT_PLL, NEVER);
+    }
+    if (drives) {
+        c->rcc.cr |= HSION | HSIRDY;
+        c->rcc.cfgr &= ~(SW | SWS);
+    }
+    c->rcc.cir |= CSSF;
+    nh_note(p, "the crystal of HSE has stopped; the clock security system has told the timers and the core");
+    timers_lose_clock(p, c);
+    core_nmi(p, c);
+    clocks_update(p, c);
+    pads_refresh(p, c);
 }
 
 /* An oscillator is switched on or off. */
@@ -242,7 +288,8 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
             return; /* it begins when its input has come */
     }
     if (which == O_LSE || (which == O_HSE && !c->rcc.period[O_HSE])) {
-        nh_note(p, "%s is switched on, but the board has no crystal for it", which == O_HSE ? "HSE" : "LSE");
+        nh_note(p, "%s is switched on, but the board has no crystal for it, or it has broken",
+                which == O_HSE ? "HSE" : "LSE");
         return;
     }
     wait_time(c, wait, c->now + o->starts);
@@ -326,13 +373,11 @@ static bool in_use(const chip *c, int which) {
 }
 
 static void write_cr(nh_part *p, chip *c, uint32_t value) {
-    if (value & CSSON)
-        refuse(p, "the clock security system (CSSON in RCC_CR)");
     if (value & PLLI2SON)
         refuse(p, "the second PLL (PLLI2SON in RCC_CR)");
     if ((value ^ c->rcc.cr) & HSITRIM)
         refuse(p, "trimming the internal oscillator (HSITRIM in RCC_CR)");
-    c->rcc.cr = (c->rcc.cr & ~HSEBYP) | (value & HSEBYP);
+    c->rcc.cr = (c->rcc.cr & ~(HSEBYP | CSSON)) | (value & (HSEBYP | CSSON));
     static const uint8_t which[] = {O_HSI, O_HSE, O_PLL};
     for (int i = 0; i < 3; i++) {
         bool on = value & oscillators[which[i]].on;
@@ -414,7 +459,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         write_cfgr(p, c, value);
         break;
     case RCC_CIR: /* flags, enables, and bits that clear the flags */
-        c->rcc.cir = (c->rcc.cir & 0x3f & ~(value >> 16)) | (value & 0x3f00);
+        c->rcc.cir = (c->rcc.cir & (0x3f | CSSF) & ~(value >> 16)) | (value & 0x3f00);
         rcc_irq(p, c);
         break;
     case RCC_BDCR:
@@ -424,19 +469,26 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             nh_fault(p, "RCC_BDCR is written while DBP in PWR_CR protects it (RM 7.3.20)");
             break;
         }
-        if (value & BIT(15))
-            refuse(p, "the real-time clock (RTCEN in RCC_BDCR)");
-        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & (LSEBYP | 0x300));
+        if ((value & 0x300) == 0x300)
+            refuse(p, "RTC with the clock of HSE");
+        if (c->rcc.bdcr & 0x300 && (value ^ c->rcc.bdcr) & 0x300 && !(value & BDRST)) {
+            nh_fault(p, "RTC gets another clock only after a reset of its domain, BDRST in RCC_BDCR (RM 7.3.20)");
+            value = (value & ~0x300u) | (c->rcc.bdcr & 0x300);
+        }
+        c->rcc.bdcr = (c->rcc.bdcr & 3) | (value & (LSEBYP | 0x300 | RTCEN));
         oscillator_switch(p, c, O_LSE, value & 1);
         if (value & BDRST) {
             oscillator_switch(p, c, O_LSE, false);
-            c->rcc.bdcr = 0;
+            c->rcc.bdcr = BDRST; /* it stays reset until the bit goes */
+            rtc_clear(p, c);
         }
+        clocks_update(p, c);
         break;
     case RCC_CSR:
         if (value & RMVF)
             c->reset_flags = 0;
-        oscillator_switch(p, c, O_LSI, value & 1);
+        oscillator_switch(p, c, O_LSI, (value & 1) || c->iwdg.on);
+        clocks_update(p, c);
         break;
     case RCC_SSCGR:
         if (value & BIT(31))
@@ -450,62 +502,3 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 }
 
 static const block_kind rcc_kind = {.read = rcc_read, .write = rcc_write, .reset = rcc_reset};
-
-/* -------------------------------------------- the interface of the flash */
-
-enum { FLASH_ACR = 0x00, FLASH_SR = 0x0c, FLASH_CR = 0x10, FLASH_LAST = 0x18 };
-#define FLASH_LOCK BIT(31)
-#define PGSERR BIT(7)
-
-static void flash_reset(nh_part *p, chip *c, int n) {
-    (void)p;
-    (void)n;
-    c->flash_acr = c->flash_sr = 0;
-}
-
-static void flash_refuse(nh_part *p, uint32_t reg) {
-    if (reg >= FLASH_LAST)
-        no_register(p, "FLASH", reg);
-    else
-        refuse(p, "erasing and writing the flash");
-}
-
-static uint32_t flash_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
-    (void)n;
-    if (reg == FLASH_SR && bytes == 4)
-        return c->flash_sr;
-    if (reg == FLASH_CR && bytes == 4)
-        return FLASH_LOCK; /* until somebody can write the keys */
-    if ((reg & ~3u) != FLASH_ACR) {
-        flash_refuse(p, reg);
-        return 0;
-    }
-    stays(p, c, NEVER);
-    return c->flash_acr >> 8 * (reg & 3) & lanes(bytes);
-}
-
-/* A store to the flash while FLASH_CR is locked, as it always is here: nothing is written (RM 3.6.4). */
-static void flash_stray(nh_part *p, chip *c, uint32_t addr) {
-    if (!(c->flash_sr & PGSERR))
-        nh_note(p, "a write to 0x%08x in the flash, which is locked, does nothing but set PGSERR", (unsigned)addr);
-    c->flash_sr |= PGSERR;
-}
-
-/* RM 3.9.1. The caches hold nothing here that a reset of them could remove. */
-static void flash_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
-    (void)n;
-    if (reg == FLASH_SR && bytes == 4) {
-        c->flash_sr &= ~value;
-        return;
-    }
-    if (reg == FLASH_CR && bytes == 4 && value & FLASH_LOCK)
-        return;
-    if ((reg & ~3u) != FLASH_ACR) {
-        flash_refuse(p, reg);
-        return;
-    }
-    c->flash_acr = merged(c->flash_acr, value, reg & 3, bytes) & 0x1f07;
-    clocks_update(p, c);
-}
-
-static const block_kind flash_kind = {.read = flash_read, .write = flash_write, .reset = flash_reset};

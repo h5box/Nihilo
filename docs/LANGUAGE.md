@@ -1181,7 +1181,9 @@ within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,
 the series resistance with which the part does not swing. A crystal says
-`load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency.
+`load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency. A chip that can run
+from one says `crystal XI XO hse`, after `param hse frequency 0Hz`: with `hse: 8MHz` no function gets the two pins any
+more, and there has to be a crystal of that frequency between them.
 
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or

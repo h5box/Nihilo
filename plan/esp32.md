@@ -21,5 +21,3 @@ translator speaks rv32imc already, so nothing holds you up. It comes as the modu
 
 No ROM function is called: they moved between revisions of the silicon. There is no published table of
 instruction times: the report calls times approximate.
-
-Facts: `plan/facts/chips.md`, sections 3, 4, 6 and 7.
