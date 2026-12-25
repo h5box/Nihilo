@@ -326,6 +326,7 @@ pub fn about(e: &Expectation) -> Option<String> {
         Expectation::Fault { part, .. } => format!("fault {part}"),
         Expectation::Volts { net, .. } => format!("volts {net}"),
         Expectation::Amps { part, .. } => format!("amps {part}"),
+        Expectation::Temperature { part, .. } => format!("temperature {part}"),
         Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => format!("edges {net}"),
         Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
@@ -367,6 +368,7 @@ fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool
         Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
         Expectation::Amps { .. }
         | Expectation::Fault { .. }
+        | Expectation::Temperature { .. }
         | Expectation::Frequency { .. }
         | Expectation::Pulses { .. }
         | Expectation::LitThroughout { .. }

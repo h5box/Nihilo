@@ -2,6 +2,7 @@
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
 use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::safety::{tells_warmth, warm_part};
 use nihilo_ir::*;
 use std::collections::BTreeMap;
 
@@ -130,6 +131,13 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             }
             "set" | "pulse" | "press" | "send" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
+                if let Some((node, all)) = any_warmth(x, d, duration)? {
+                    for (part, check) in all {
+                        let text = format!("{} ({})", sources(span), d.parts[part].path);
+                        s.expects.push(Expect { node, check, text, origin: Some(span.clone()) });
+                    }
+                    return Ok(true);
+                }
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
             }
@@ -413,18 +421,42 @@ enum Seen {
     Always(f64, f64),
 }
 
+/// Begin and end of a window; what is not said is that of the scenario.
+fn window(n: &Syntax, a: &mut Args, duration: f64) -> Result<(f64, f64), Diag> {
+    let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
+    let to = if a.eat("to") { moment(a, duration)? } else { duration };
+    if from >= to {
+        return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
+    }
+    Ok((from, to))
+}
+
+/// `expect temperature any ..80C` is one expectation for each part whose temperature somebody knows.
+fn any_warmth(n: &Syntax, d: &Design, duration: f64) -> Result<Option<(Option<usize>, Vec<(PartId, Expectation)>)>, Diag> {
+    let mut a = Args::new(n);
+    let node = node_prefix(&mut a)?;
+    if !a.eat("temperature") {
+        return Ok(None);
+    }
+    let first = a.peek();
+    let Some(first) = first.filter(|_| a.eat("any")) else { return Ok(None) };
+    let range = a.range(Unit::Celsius)?;
+    let (from, to) = window(n, &mut a, duration)?;
+    a.done()?;
+    let known = (0..d.parts.len()).filter(|part| tells_warmth(d.def(*part)));
+    let all: Vec<_> = known.map(|part| (part, Expectation::Temperature { part, range, from, to })).collect();
+    if all.is_empty() {
+        let e = Diag::error("H007", "nobody knows the temperature of any part of this device").at(&first.span);
+        return Err(e.help("give a package the thermal resistance of the datasheet: `rating { theta-ja 60C/W }`"));
+    }
+    Ok(Some((node, all)))
+}
+
 fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expectation), Diag> {
     let mut a = Args::new(n);
     let node = node_prefix(&mut a)?;
     let first = a.next("what to expect")?;
-    let window = |a: &mut Args| -> Result<(f64, f64), Diag> {
-        let from = if a.eat("from") { moment(a, duration)? } else { 0.0 };
-        let to = if a.eat("to") { moment(a, duration)? } else { duration };
-        if from >= to {
-            return Err(Diag::error("E070", "this window is empty").at(&n.head.span));
-        }
-        Ok((from, to))
-    };
+    let window = |a: &mut Args| window(n, a, duration);
     let looks = |a: &mut Args, dark: bool| -> Result<Seen, Diag> {
         let Some(first) = a.peek() else { return Ok(Seen::Once(None)) };
         if !a.eat("by") {
@@ -464,6 +496,12 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
             let range = a.range(Unit::Ampere)?;
             let (from, to) = window(&mut a)?;
             Expectation::Amps { part, range, from, to }
+        }
+        "temperature" => {
+            let part = warm_part(d, a.next("a part")?)?;
+            let range = a.range(Unit::Celsius)?;
+            let (from, to) = window(&mut a)?;
+            Expectation::Temperature { part, range, from, to }
         }
         "frequency" => {
             let net = logic(&mut a)?;

@@ -8830,6 +8830,15 @@ double nh_circuit_coulombs(const nh_circuit *live, nh_time t, int part) {
     return sum;
 }
 
+double nh_circuit_joules(const nh_circuit *live, nh_time t, int part) {
+    if (part < 0 || part >= nh_design.parts)
+        return 0;
+    nh_circuit *c = counted_copy(live, t);
+    double sum = total(c, 2 * part + 1, false);
+    free(c);
+    return sum;
+}
+
 void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls) {
     bool known = net >= 0 && net < nh_design.nets;
     *rises = known ? net_of(c)[net].rises_ever : 0;
