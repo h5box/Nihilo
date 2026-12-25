@@ -191,7 +191,10 @@ fn a_machine_is_packed_with_all_its_devices() {
     assert_eq!(read("firmware/hub.bin"), read("devices/hub/firmware/lever-hub.bin"));
     assert_ne!(read("firmware/tip.bin"), read("devices/tip/firmware/lever-tip.bin"));
     assert!(text("order.md").contains("| tip | `firmware/tip.bin` | NUMBER=7 |"), "{}", text("order.md"));
-    assert!(text("order.md").contains("- `touched` passed\n- `falls` passed\n"), "{}", text("order.md"));
+    let order = text("order.md");
+    let passed =
+        order.split_once("- `touched` passed\n  - held at 200ms cuts tip/KEY within 10ms  ").and_then(|(_, rest)| rest.split_once('\n'));
+    assert!(passed.is_some_and(|(_, rest)| rest.starts_with("- `falls` passed\n")), "{order}");
     let pressed = ["\n## The stops\n", "- after `held` tip/KEY has at most ", "mV, whatever the pins of all controllers do; "];
     assert!(pressed.iter().all(|x| text("order.md").contains(x)), "{}", text("order.md"));
     assert!(text("order.md").contains("- on `tip` set `touch` ("), "{}", text("order.md"));
