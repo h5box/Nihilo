@@ -991,6 +991,29 @@ megabytes; what has not been used for longest goes first, and never what the run
 has used. What clang made is beside them and not counted. Whatever is kept there carries a hash of its own:
 what a full disk, a crash or a hand has changed is made again.
 
+### The proof of a stop
+
+`crates/nihilo-check/src/stop.rs` answers `stop` (J020, J021, J022, J024); what the answers mean stands in docs/DIAGNOSTICS.md, what they
+leave out in docs/LIMITS.md. Everything is a bound upwards: a way that nobody proves shut is open. For whoever changes it:
+
+- **Order.** `stops` first builds each circuit with all ways, small ones included (`Circuit::new`, `small`). Dead there: once more with every
+  supply gone that is only taken as there (`strict`), then J022 if nothing was alive before the press, else J021, for which `rests_on` breaks
+  each part, wire and gap between pads (`faults`). That last step takes nearly all of the time. Alive: again with ordinary ways alone, and then
+  J020, unless `stop/witness.rs` solves the circuit and finds the net where it should be; everything else is J024.
+- **Within `Circuit::new`** the order counts: parts, then `stand` (what a supply holds), `regulated` (converters whose net names its volts),
+  `boost` (coils that are switched), `feed_surely` and `feed_through_chips` (which chips have a supply for sure), `pump` (capacitors), `slow`.
+  A chip pulls low only if its supply is in `sure`, so a doubt about a supply shows up as a net far away that is alive.
+- **Two directions of error.** Whatever goes into `sure`, `firm` or `kept_apart` can make a false J021, and that is the dangerous one. An
+  additional way or a higher voltage only makes a false J020 or J024.
+- **Constants** stand at the head of the file, each with its reason. Those called an estimate or our own choice come from no document, above all
+  `SURELY_OFF`, `SURELY_ON`, `SCATTERS`, `CHIP_AMPS`, `CONVERTS`, `LINE_BURNS`, `BURNS` and `SAGS`. `ANY_VOLTS` is no voltage but "nobody knows".
+- **What only a datasheet knows** is a word in the package (`keeps-apart`, `low-while-low`, ..; docs/LANGUAGE.md), never the name of a part here.
+- **A new rule** begins with a case in `tests/stop.rs` that is wrong before, and beside it a circuit that differs in one part and has to be
+  answered the other way. A machine that fooled the search goes into `tests/stop-cases` as well: `mad` of `nihilo-lab` runs firmware gone mad on it.
+- **Tests, in this order:** `cargo test -p nihilo-check --test stop` (a minute); `plan/stop/tools/judge.sh PROGRAM REGISTRY minutes=6`, both paths absolute, with a
+  release build, 84 machines by hand and then random ones, whose false proofs have to be 0; `check` in `examples/arm6` (ten minutes, J021); then
+  `cargo test -p nihilo-lab --test mad` (half an hour). plan/stop/left.md lists the right machines that are still refused.
+
 The package is written beside the old one and then takes its place, completely or not at
 all: not while any stage reports an error, a scenario fails or an attack does more than it
 may. Files that somebody added to the old one, such as the results of tested boards, move

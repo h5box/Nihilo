@@ -123,7 +123,6 @@ const CONDUCTS: f64 = 1e3;
 /// So often it is tried to find out which diodes conduct.
 const ROUNDS: usize = 400;
 
-/// So often what fell is looked at again: some fall by less and less.
 /// What a diode of a transistor leaves below ground while a coil draws through it. An estimate.
 const BELOW_GROUND: f64 = 2.0;
 /// Below this share of its breakdown voltage a diode only leaks. A choice of ours: a zener diode begins at far less than it is
@@ -142,6 +141,7 @@ const BURNS: f64 = 100.0;
 const FEW_OHMS: f64 = 10.0;
 /// Up to so many nodes from which something lifts another one are looked at in all sets of them.
 const SETS: usize = 7;
+/// So often what fell is looked at again: some fall by less and less.
 const SHARES: usize = 20;
 /// With so many choices of diodes that may be there a group is looked at.
 const GUESSES: usize = 200;
