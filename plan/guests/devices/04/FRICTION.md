@@ -4,8 +4,8 @@ Everything in Nihilo that cost time, was wrong, misleading, or missing while des
 
 ## 1. Confirmed Bugs & Findings (also tracked in `plan/guests/results/04.md`)
 
-### `04-1` (Weight A — open on `5aad5d6b`, `8fb8ad17`, `c381edbd7`, assigned to `parts-signal` for 10th merge)
-- **What happens:** `Ads1256` connected via its hardware `spi` port silently accepts `RDATA` followed back-to-back by 3 read bytes at 1 MHz (~0.5 us gap) and returns exact conversion data without checking the mandatory `t6` delay (`50 * t_CLKIN` = 6.51 us at 7.68 MHz) or SCLK clock period, letting broken firmware pass `sim`. Bit-banged `clock()` in `ads1256.c` checks `t6`, whereas `spi()` does not (TI SBAS288K Table 1 p. 6, Fig. 30 p. 34).
+### `04-1` (Weight A — seen on `5aad5d6b`, `8fb8ad17`, `c381edbd7`; **cured on `7db70a378`**)
+- **What happens:** `Ads1256` connected via its hardware `spi` port silently accepted `RDATA` followed back-to-back by 3 read bytes at 1 MHz (~0.5 us gap) and returned exact conversion data without checking the mandatory `t6` delay (`50 * t_CLKIN` = 6.51 us at 7.68 MHz) or SCLK clock period, letting broken firmware pass `sim`. Bit-banged `clock()` in `ads1256.c` checked `t6`, whereas `spi()` did not (TI SBAS288K Table 1 p. 6, Fig. 30 p. 34). Cured in `7db70a378`: `check_spi` now fails cleanly with `error[S002]` (`0.75 us` < `6.51 us`).
 - **Shortest command:**
   ```sh
   nihilo -C plan/guests/repro/04-1 sim check_spi
