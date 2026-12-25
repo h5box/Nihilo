@@ -589,6 +589,18 @@ fn add_handles_chip_with_own_core_regulator() {
     assert!(refused["diagnostics"][0]["help"].as_str().unwrap().contains("Rp2354aCore"), "{refused:#}");
 }
 
+#[test]
+fn add_prefers_regulated_3v3_over_vbus_for_first_mcu() {
+    let dir = Dir::new("ch32-supply");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let bare = "use power/usb-c-3v3\ndevice Thing {\n    net VBUS 5V\n    net V3V3 3.3V\n    net GND ground\n    usb: UsbPower\n    usb.vbus -- VBUS\n    usb.v3v3 -- V3V3\n    usb.gnd -- GND\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), bare).unwrap();
+    let v = nihilo(&dir.0, &["add", "mcu/ch32v003"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let wrote: Vec<&str> = v["result"]["added"][0]["wrote"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(wrote.contains(&"V3V3 -- mcu.VDD"), "expected V3V3, got {wrote:?}");
+}
+
 /// Whoever edits a package of the project knows that it changed.
 #[test]
 fn own_packages_change_without_a_word() {

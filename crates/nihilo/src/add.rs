@@ -361,14 +361,26 @@ impl Plan<'_> {
         self.fitting(range).max_by(|a, b| a.volts.unwrap_or(0.0).total_cmp(&b.volts.unwrap_or(0.0))).map(|n| n.name.clone())
     }
 
+    /// Whether a real regulator/power-out pin feeds this net (as against an unregulated connector).
+    fn is_regulated(&self, n: &Net) -> bool {
+        let bridged = |r: &PinRef| n.pins.iter().any(|x| x.part == r.part && self.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn);
+        n.pins.iter().any(|r| self.d.def(r.part).pins[r.pin].kind == PinKind::PowerOut && !self.d.def(r.part).is_virtual() && !bridged(r))
+    }
+
     /// The supply to use for something that takes `range`: the one the
-    /// microcontroller runs on if possible, so that their signals match.
+    /// microcontroller runs on if possible, otherwise a regulated lower-voltage rail.
     fn supply(&self, range: Option<Range>) -> Option<String> {
-        let powers_mcu = |n: &&Net| {
+        let powers_mcu = |n: &Net| {
             let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
         };
-        self.fitting(range).find(powers_mcu).or_else(|| self.fitting(range).next()).map(|n| n.name.clone())
+        let rank = |a: &&Net, b: &&Net| {
+            powers_mcu(a)
+                .cmp(&powers_mcu(b))
+                .then_with(|| self.is_regulated(a).cmp(&self.is_regulated(b)))
+                .then_with(|| b.volts.unwrap_or(f64::INFINITY).total_cmp(&a.volts.unwrap_or(f64::INFINITY)))
+        };
+        self.fitting(range).max_by(rank).map(|n| n.name.clone())
     }
 
     fn no_supply(&self, ty: &str, pin: &PinDef, info: &PackageInfo) -> Diag {
