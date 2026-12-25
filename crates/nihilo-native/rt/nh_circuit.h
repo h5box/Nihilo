@@ -143,6 +143,7 @@ typedef struct nh_part_stats {
     /* Of a transistor whose gate nothing held: the longest time, or the longest in which it conducted all the
      * same, when that began, in ps, the volts from source to gate and to drain at its end, and whether it did. */
     double loose_seconds, loose_from, loose_volts, loose_across, loose_on;
+    double gate_volts; /* between gate and source, either way, where the part has a limit for it */
 } nh_part_stats;
 
 typedef struct nh_supply_stats {

@@ -1,0 +1,28 @@
+// S002
+// A motor before its gear turns faster than the 2000 turns in a minute that the brake may.
+use motor/brake
+use world/bench-supply
+use rig
+
+device Wrong {
+    net GND ground
+    brake: AtoPobS040
+    brake.N -- GND
+    harness {
+        source: BenchSupply
+        source.P -- brake.P
+        source.N -- GND
+        load: Load
+        load.SHAFT -- brake.SHAFT
+        load.GND -- GND
+        speed: Meter
+        speed.X -- load.SPEED
+    }
+    board { test-points none }
+}
+
+scenario spins for 300ms {
+    set source.volts 24V
+    set load.nm -1
+    expect volts speed.X 0V..
+}

@@ -863,6 +863,7 @@ typedef enum {
     NH_IDLE,    /* A, that NH_STEEP shows of a transistor in a mean and that flows in its pulse only */
     NH_STEEP,   /* A, magnitude of the current through a diode or a transistor */
     NH_VOLTS,   /* V, across the first element of the part, or its supply */
+    NH_GATE,    /* V, between gate and source of a transistor */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
 typedef struct nh_meter_def {

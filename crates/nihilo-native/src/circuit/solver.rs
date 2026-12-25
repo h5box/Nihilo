@@ -615,6 +615,8 @@ impl Writer<'_, '_> {
             self.flow(e, a, b, &format!("(g{i}{c} * {} + k{i}{c})", drop(ends[a], ends[b])));
         }
         self.stress(i, e, &through, &format!("d{i}"));
+        let first = self.this().elements.start;
+        self.measure(MeterKind::Gate(first + i), true, &drop(ends[1], ends[2]));
         self.measure(MeterKind::Heat(e.part), true, &format!("{through} * d{i}"));
     }
 

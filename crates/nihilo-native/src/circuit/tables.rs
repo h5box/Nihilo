@@ -293,6 +293,7 @@ impl Tables<'_, '_> {
                 MeterKind::Source => ("SOURCE", 0),
                 MeterKind::Power => ("POWER", 0),
                 MeterKind::Volts(part) => ("VOLTS", part),
+                MeterKind::Gate(element) => ("GATE", p.elements[element].part),
                 MeterKind::Draw(_) => ("DRAW", 0),
             };
             let shared = self.is_shared(m.kind);

@@ -207,6 +207,9 @@ pub struct PartStress {
     /// Of a transistor whose gate nothing held for a while.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loose: Option<Loose>,
+    /// Between gate and source of a transistor whose package has a limit for that, either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_volts: Option<f64>,
 }
 
 /// The longest time in which nothing held a gate; if the transistor conducted in one of them, of these.

@@ -2037,6 +2037,11 @@ static inline double mean_current(curve w, double last, double a, double b) {
     return larger(lowest, smaller(highest, mean));
 }
 
+/* Of a voltage only the highest counts, and nothing is added up over time. */
+static inline bool is_height(int kind) {
+    return kind == NH_VOLTS || kind == NH_GATE;
+}
+
 /* How a meter of a cluster that is solved in steps, or rests, goes on between two
  * moments. */
 static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_time from, nh_time to) {
@@ -2049,7 +2054,7 @@ static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_t
         mean = mean_power(curve_of(s, h), last_of(c)[m], a, b);
     else if (kind == NH_STEEP)
         mean = mean_current(curve_of(s, h), last_of(c)[m], a, b);
-    else if (kind != NH_VOLTS)
+    else if (!is_height(kind))
         mean = step_charge(c, s, m) / h;
     course whole = {a, b, mean};
     return from == s->at && to == s->end ? whole : cut_out(whole, seconds(s->at, from) / h, seconds(s->at, to) / h);
@@ -2675,7 +2680,7 @@ static void count_piece(nh_circuit *c, int k, int first, int n, const passage *w
     const cluster_state *s = &cluster_of(c)[k];
     for (int m = first; m < first + n; m++) {
         course p = course_of(c, s, m, from, to);
-        if (m < nh_design.meters && nh_design.meter[m].kind == NH_VOLTS)
+        if (m < nh_design.meters && is_height(nh_design.meter[m].kind))
             peak_of(c)[m] = larger(peak_of(c)[m], larger(fabs(p.a), fabs(p.b)));
         else
             count_course(c, m, p, w, from, to);
@@ -8738,7 +8743,7 @@ static void start_measuring(nh_circuit *c, nh_time t) {
     for (int m = 0; m < c->meters; m++) {
         before_of(c)[m] = ever_of(c)[m];
         /* The rows are worked through as if none of them shared its gauge. */
-        bool volts = m < nh_design.meters && nh_design.meter[m].kind == NH_VOLTS;
+        bool volts = m < nh_design.meters && is_height(nh_design.meter[m].kind);
         peak_of(c)[m] = volts || meter_cluster(m) < 0 ? 0 : is_shared(m) ? ALWAYS : fabs(*low_now(c, m));
     }
     set_clock(c, t);
@@ -8867,6 +8872,11 @@ void nh_circuit_stats(const nh_circuit *live, nh_time t, nh_net_stats *nets, nh_
                                    .peak_volts = nh_design.part[i].volts < 0 ? 0 : peak_of(c)[nh_design.part[i].volts],
                                    .joules = total(c, 2 * i + 1, false),
                                    .peak_watts = gauge_peak(c, 2 * i + 1)};
+    for (int m = 0; parts && m < nh_design.meters; m++)
+        if (nh_design.meter[m].kind == NH_GATE) {
+            nh_part_stats *p = &parts[nh_design.meter[m].part];
+            p->gate_volts = larger(p->gate_volts, peak_of(c)[m]);
+        }
     for (int k = 0; parts && k < nh_design.clusters; k++)
         follow_gates(c, k, t);
     for (int i = 0; parts && i < nh_design.gates; i++) {

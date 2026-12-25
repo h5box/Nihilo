@@ -168,6 +168,16 @@ scenario lets-go for 7ms {
     expect current stage.motor ..10mA from 6.3ms
 }
 
+// ENABLE falls and VREF with it, as when a controller loses its supply: the amplifiers do not stand above VREF.
+scenario logic-fails for 5ms {
+    set stage.bench.volts 24V
+    set stage.logic.volts 3.3V
+    set stage.cmd.enable 1
+    at 2ms set stage.cmd.enable 0
+    at 2ms set stage.logic.volts 0V over 1ms
+    expect current stage.u ..100uA from 4.5ms
+}
+
 // The DRV8353S with 60 V at the transistors and 12 V of its own. 4 % between two phases make 2.4 V.
 scenario runs-at-60-volts for 7ms {
     at 0ms set big.bench.volts 60V over 200us
