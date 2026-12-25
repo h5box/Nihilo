@@ -20,7 +20,12 @@ Everything encountered while taking the hen-house door controller from the plain
 ### 02-4: `nihilo fab --draft` hangs indefinitely in `test plan: contacts and good boards` whenever `harness` uses `world/adapter`
 - **What happened**: `registry/world/bench-supply/package.nhl` lines 5–6 tell designers to power real devices from `Adapter` of `world/adapter` rather than `BenchSupply`. With `Adapter(12V, 2A)`, `nihilo sim` passes at 14x real time, but `nihilo fab --draft` hangs indefinitely (>60 s on a 4-part board with a 200 ms scenario; >270 s on `coop-door`) inside `test plan: contacts and good boards` at 99% CPU. Swapping `Adapter` to `BenchSupply` on the exact same board completes `fab --draft` (all 63 faulty boards) in 20.5 s. Root cause hypothesis: `test plan` disconnects all harness pins (`docs/ARCHITECTURE.md` line 1289) while leaving `Adapter`'s internal circuit (`ldo`, `capacitor 470uF`, `diode n=0.1`, `inductor 1uH`) and 200 us `adapter.c` `nh_tune()` loop running on floating, ungrounded nodes.
 - **Shortest command**: `nihilo -C plan/guests/repro/02-4 fab --draft`
-- **Status**: Reported in `plan/guests/results/02.md` with minimal repro `plan/guests/repro/02-4/`.
+- **Status**: Confirmed by owners (`plan/guests/answers.md`, 2026-12-25 05:34 UTC); `layers` fixing in 10th merge.
+
+### 02-5: `world/adapter` omits `passing` on `stimulus mains`, so `redteam`/`fab` refuses every mains-only `Adapter` device with `R005`
+- **What happened**: `registry/world/adapter/package.nhl` line 32 declares `stimulus mains 1 0..1 "adapter in the socket"` without `passing` (unlike `world/aa-cells`, `world/aaa-cells`, and `world/battery-pack`, which all mark `charge`/`turned` as `passing`). During `nihilo redteam`, `stimulus a.mains at 0` unplugs the wall adapter from mains power while demanding that `boot`'s `expect volts V12`/`V3V3` hold continuously (`error[R005]: the device has to work all the time here`), failing even when the device recovers cleanly (`recovered`) and even when a scenario exercises `set a.mains 0`.
+- **Shortest command**: `nihilo -C plan/guests/repro/02-5 redteam 'stimulus a.mains at 0'`
+- **Status**: Reported in `plan/guests/results/02.md` with minimal repro `plan/guests/repro/02-5/`.
 
 ## Weight C — Documentation mismatches and ergonomic friction
 

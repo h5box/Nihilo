@@ -1,0 +1,38 @@
+use passive
+use mcu/ch32v003
+use power/ht75xx
+use connector/dc-jack
+use world/adapter
+use world/terminal
+
+device AdapterMains {
+    brief "Minimal repro: world/adapter mains lacks passing so redteam fails R005"
+    net V12 12V
+    net V3V3 3.3V amps 20mA
+    net GND ground
+    j: DcJack; j.CENTRE -- V12; j.SLEEVE -- GND
+    reg: Ht7533; reg.VIN -- V12; reg.GND -- GND; reg.VOUT -- V3V3
+    V12 -- c1: Cap(10uF, volts: 25V) { near reg.VIN within 5mm } -- GND
+    V3V3 -- c2: Cap(10uF, volts: 25V) { near reg.VOUT within 5mm } -- GND
+    V3V3 -- rb: Res(4.7k) -- GND
+    mcu: Ch32v003; mcu.VDD -- V3V3; mcu.VSS -- GND
+    net TX
+    net RX
+    mcu.uart(s).tx -- rtx: Res(1k) -- TX
+    mcu.uart(s).rx -- rrx: Res(4.7k) -- RX
+    harness {
+        a: Adapter(12V, 2A)
+        a.P -- j.CENTRE
+        a.N -- j.SLEEVE
+        t: Terminal(115200baud)
+        t.GND -- GND
+        t.RX -- TX
+        t.TX -- RX
+    }
+    board { size 40mm x 30mm; screws "M2.5" inset 3.5mm; place j edge bottom at 20mm }
+}
+scenario boot for 1s {
+    judge
+    expect volts V3V3 3.1V..3.5V from 100ms
+    expect t "ok" by 500ms
+}

@@ -18,6 +18,7 @@ use diode/schottky
 use diode/tvs-both
 use diode/tvs
 use diode/b5819w
+use diode/series-pair
 use diode/esd5z12
 use led/lamp-5mm
 use switch/ts1187a
@@ -134,7 +135,8 @@ device CoopDoorController {
     // ------------------------------------------------------------ External limit switches
     // Bare-wire screw terminals for top and bottom limit switches (active LOW to GND).
     // B5819W + 4.7k pull-up supplies ~0.65 mA contact wetting while blocking 12 V/24 V backfeed
-    // into V3V3; Esd5z12 takes +/-8 kV ESD and 22k series limits MCU clamp current below 0.6 mA.
+    // into V3V3; Esd5z12 takes +/-8 kV ESD; 47k series + BAT54S rail clamp protects both regular
+    // and 5 V-tolerant MCU pins (which lack internal VDD clamps) from 12 V miswires even unpowered.
     net TOP_EXT
     net BOT_EXT
     j_top: Screw2
@@ -142,7 +144,11 @@ device CoopDoorController {
     j_top.P2 -- GND
     V3V3 -- d_top_pu: B5819w -- r_top_pu: Res(4.7k) -- TOP_EXT
     TOP_EXT -- d_top: Esd5z12 -- GND
-    TOP_EXT -- r_top_s: Res(22k) -- mcu.in(sw_top)
+    TOP_EXT -- r_top_s: Res(47k) -- mcu.in(sw_top)
+    c_top_cl: SeriesPair("BAT54S")
+    c_top_cl.A -- GND
+    c_top_cl.K -- V3V3
+    c_top_cl.AK -- mcu.in(sw_top)
     mcu.in(sw_top) -- c_top: Cap(10nF) -- GND
 
     j_bot: Screw2
@@ -150,7 +156,11 @@ device CoopDoorController {
     j_bot.P2 -- GND
     V3V3 -- d_bot_pu: B5819w -- r_bot_pu: Res(4.7k) -- BOT_EXT
     BOT_EXT -- d_bot: Esd5z12 -- GND
-    BOT_EXT -- r_bot_s: Res(22k) -- mcu.in(sw_bot)
+    BOT_EXT -- r_bot_s: Res(47k) -- mcu.in(sw_bot)
+    c_bot_cl: SeriesPair("BAT54S")
+    c_bot_cl.A -- GND
+    c_bot_cl.K -- V3V3
+    c_bot_cl.AK -- mcu.in(sw_bot)
     mcu.in(sw_bot) -- c_bot: Cap(10nF) -- GND
 
     // ------------------------------------------------------------ Local user interface

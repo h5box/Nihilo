@@ -1,0 +1,28 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/dc-jack"]
+version = "1.0.0"
+sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "a04973049cbf2fae7bfed2229c641be24c4e4130b3b1e2b8ea145fc08971ae10"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "d8ad4356c0cef85d71bb5a6d1318892685e68867629efbfbf88ec80b58024f99"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "a672d8fd9ac3e7080380f1e4041d1c0b60f656fa58a2a621d1a711191903eb77"
+
+[pins]
+"mcu.s" = ["PD5", "PD6"]

@@ -47,7 +47,7 @@
 #define UP_HARD_STALL_MA 1350u
 #define UP_HARD_STALL_MS 80u
 #define NO_LOAD_MA 20u
-#define NO_LOAD_MS 120u
+#define NO_LOAD_MS 40u
 
 #define V12_MIN_MV 8500u  /* stop motor cleanly below 8.5 V */
 #define V12_MAX_MV 16500u /* lock out motor above 16.5 V (e.g. accidental 24 V adapter) */
@@ -105,6 +105,8 @@ static uint8_t retries;
 static bool retract_after_obstacle;
 static bool manual_override;
 static bool manual_target_open;
+static bool fault_overvolt;
+static uint32_t overvolt_ok_ms;
 
 static uint32_t dawn_since;
 static uint32_t dusk_since;
@@ -340,6 +342,8 @@ static void enter_fault(const char *reason, uint32_t now) {
     state = ST_FAULT;
     state_since = now;
     retract_after_obstacle = false;
+    fault_overvolt = (reason[0] == 'o' && reason[1] == 'v');
+    overvolt_ok_ms = 0u;
     hal_uart_puts(BOARD_SERIAL, "FAULT ");
     hal_uart_puts(BOARD_SERIAL, reason);
     hal_uart_puts(BOARD_SERIAL, "\n");
@@ -499,7 +503,7 @@ static void step_motor(uint32_t now, uint32_t dt_ms) {
 
     /* Open-load detection: if motor wire is broken or no motor is connected (e.g. bench test),
      * stop rapidly and put DRV8876 back to sleep. */
-    if (run_ms >= RAMP_MS + 100u) {
+    if (run_ms >= 80u) {
         if (filt_ma < NO_LOAD_MA) {
             no_load_ms += dt_ms;
             if (no_load_ms >= NO_LOAD_MS) {
@@ -818,8 +822,22 @@ int main(void) {
                 }
             }
         } else {
-            if (state != ST_FAULT && read_v12_mv() > V12_MAX_MV) {
+            uint32_t v12 = read_v12_mv();
+            if (state != ST_FAULT && v12 > V12_MAX_MV) {
                 enter_fault("overvolt", now);
+            } else if (state == ST_FAULT && fault_overvolt) {
+                if (v12 >= 9500u && v12 <= 15000u) {
+                    overvolt_ok_ms += dt;
+                    if (overvolt_ok_ms >= 200u) {
+                        fault_overvolt = false;
+                        overvolt_ok_ms = 0u;
+                        state = ST_BOOT;
+                        state_since = now;
+                        hal_uart_puts(BOARD_SERIAL, "OVERVOLT_CLEAR\n");
+                    }
+                } else {
+                    overvolt_ok_ms = 0u;
+                }
             }
             handle_button(now);
             step_motor(now, dt);
