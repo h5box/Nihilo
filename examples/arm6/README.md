@@ -9,7 +9,8 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 - **Nobody has built it.** Every number here is computed.
 - **It falls when it is stopped, and it hits hard.** The button takes the force from all six joints, and nothing brakes them: there is no brake, and a motor without its bridge turns
   freely. Pressed on the way of the scenario `stop`, the hand comes down on the table 0.55 s later with 4 m/s and 3.8 J, as much as 0.4 kg dropped from a metre; let go at rest 10 degrees beside upright
-  with nearly as much, stretched out level after 0.18 s with 2.4 m/s and 1.3 J. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
+  with nearly as much, stretched out level after 0.18 s with 2.4 m/s and 1.3 J. The shoulder then turns with 635 degrees/s, five times what it is ever driven with: the 2.2 rad/s that no joint passes hold as long as the arm has
+  its supply, and `nihilo redteam` tells of the fall as R015. **No hand and no face below it or beside it, ever, and least of all when you press.** So do a missing supply and a
   broken cable. Hold the arm or let it rest on something before you press the button to work at it.
 - **What turns goes on turning after the stop.** The base at its 2 rad/s, with the arm stretched out, turns 35 degrees more in the next half second, 0.22 m at the hand, and is not at rest then: from a
   second model, in MuJoCo, of somebody who did not build this one. What would brake all this without any current is a relay on each joint's board that shorts the motor when it has no
