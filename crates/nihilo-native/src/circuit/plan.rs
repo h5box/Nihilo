@@ -131,7 +131,7 @@ pub struct Pair {
     pub resistors: [Option<usize>; 2],
     /// The resistor between the lower transistor and ground.
     pub shunt: Option<usize>,
-    /// Lead to further coils at the middle, such as wires that may touch it.
+    /// Lead from the middle to something else, such as a wire that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
 }
 
@@ -465,21 +465,25 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is whatever a contact
-    /// at the middle itself leads to: the wire between two phases has its coil at one of them and its contact at the other.
+    /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
+    /// on a contact at the middle itself.
     fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
             let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
-            let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
+            // The losses of a wire are a resistor beside it.
+            let beside = |x: &PlacedElement| x.kind == ElementKind::Resistor && x.nodes.iter().all(|n| e.nodes.contains(n));
+            let ends_there = |x: &PlacedElement| x.nodes.contains(&far) && !beside(x);
+            let mut there = (0..self.elements.len()).filter(|i| *i != coil && ends_there(&self.elements[*i]));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
-        let (coils, others): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
-        let touches = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
-        let at_middle = (0..self.elements.len()).filter(touches);
-        let contacts: Vec<usize> = others.into_iter().filter_map(behind).chain(at_middle).collect();
-        let fits = coils.len() == 1 && contacts.len() <= CONTACTS;
-        fits.then(|| std::array::from_fn(|i| contacts.get(i).copied()))
+        let chokes = self.find_chokes(bridge);
+        let coils = chokes.iter().filter(|c| behind(**c).is_none()).count();
+        let at_middle = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
+        let mut contacts: Vec<usize> = chokes.into_iter().filter_map(behind).chain((0..self.elements.len()).filter(at_middle)).collect();
+        contacts.sort();
+        contacts.dedup();
+        (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
     }
 
     /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
