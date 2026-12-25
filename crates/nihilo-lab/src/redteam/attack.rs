@@ -240,11 +240,11 @@ impl Attack {
 }
 
 impl Feed {
-    /// Another voltage at the source, reached in a straight line.
-    pub fn volts(&self, volts: f64, over: f64) -> Move {
+    /// Another voltage at the source, reached in a straight line. A battery has its own.
+    pub fn volts(&self, volts: f64, over: f64) -> Option<Move> {
         match &self.knob {
-            Some(k) => Move::Set { part: self.part, stimulus: k.clone(), value: volts, over },
-            None => Move::Param { part: self.part, element: self.element.clone(), param: "volts".into(), value: volts },
+            Some(k) => Some(Move::Set { part: self.part, stimulus: k.clone(), value: volts, over }),
+            None => Some(Move::Param { part: self.part, element: self.element.clone()?, param: "volts".into(), value: volts }),
         }
     }
 
@@ -290,6 +290,8 @@ impl Surface {
 
 /// Stimulus by which parts of the harness are unplugged.
 pub const CONNECTED: &str = "connected";
+/// The stimulus of a cell that can be put in the wrong way round.
+pub const TURNED: &str = "turned";
 
 impl Contact {
     pub fn wire(&self, volts: f64, powered: bool) -> Cause {

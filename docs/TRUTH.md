@@ -82,6 +82,19 @@ One chip, one board, one room.
 bits, also while the computer flooded the USB port. It lets go of the wire 6 or 7 cycles after the end was seen, and an answer that
 begins with the very end of the stop bit is received whole.
 
+**A black box outlives a hang.** `box` keeps its notes in RAM that a reset leaves alone, with [firmware/black-box](../registry/firmware/black-box/package.nhl).
+The chip was made to hang, its watchdog bit, and the box told all five starts of two runs. `nihilo replay` plays that record to the simulated chip: all
+commands, levels and starts come at the same moments, and 20000 rounds of multiply and add take 1752 us in both. A thousand
+looks at a value that stays took 1690 us on the chip and 3121 us with a value that changes, 1.7 and 3.1 us each. The model is 7 % and 4 % faster there:
+a jump right behind the instruction that wrote its register, see below.
+
+**And goes the whole way back.** `box-flash` puts its box into the flash, hangs, and tells after the watchdog what lies there: whole, its sum
+right, with four starts in it, over which the RAM had kept it. Storing took 44 ms on the chip and 77 in the model, whose sector is
+erased too slowly. `nihilo replay` begins with each of the three starts that came from outside, the bite of the watchdog in one of them, and finds
+**nothing that differs**. With a resistor of 10 kohm drawn at the pin that the real board does not have, it says when the two part and
+names that resistor. Both are a test, `a_real_chip_does_the_same` in crates/nihilo/tests/replay.rs. The box notes the levels of one pin and the
+commands there, no quantity.
+
 ## Model and chip side by side
 
 Cycles are those of a core of 80 MHz. What the model took before it was asked is there because other chips of this
@@ -123,9 +136,8 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 ## What is still different
 
-- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 77 take the same to 1 %. The others: a constant from
-  flash costs code in flash one cycle more on the chip, since both want the cache; `fence` takes 4 and not 1, a write to `mscratch` 1 and not
-  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
+- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 80 take the same to 1 %. The others: a constant from
+  flash costs code in flash one cycle more on the chip, since both want the cache; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
   the remainder of a division by -3 takes one less, which we cannot explain; code in RAM that loads or stores waits now and then for the same memory, 0.28 cycles each on
   average. `nihilo compare ../records/cost-revision-0.4.txt` in `cost` lists them, and `cost-more` likewise.
 - **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the
@@ -170,6 +182,14 @@ So the chip took some 0.13 mA more than one in reset, where the model has 0.145.
 The repaired driver on the same chip (`sleeps-repaired`): asked for five sleeps of 1 s with the plug in, it stayed awake and kept the port. Asleep the port went
 by itself, and came back by itself. The board took 1.18, 1.16 and 1.14 mA in three sleeps of 10 s with its pins as a reset leaves them. While it waits for a computer, the core
 is awake for 709 300 cycles in each second; the model says 620 500.
+
+## The firmware of a whole device on a bare chip
+
+`examples/truth/arm-bare` puts the firmware of `examples/arm-driver`, 16308 bytes, into a board with nothing connected and into the simulation. Every answer to 27
+questions was the same, byte for byte, and of one question asked a thousand times a thousand answers were right in both. The time was not: 20.4 ms in the middle on the chip, 0.6 ms in the
+simulation, as long as 1 Mohm to 3.3 V stood for "nothing" at the two lines of I2C. With 1 Mohm to ground it is 20.0 ms there as well: the open lines rest low on the board, and each try
+to talk to the current monitor waits 5 ms for a clock that does not rise. An open pin has to be asked both ways; no simulation knows which of the two it is.
+At 50 questions a second, the pace of LeRobot, the question to the board itself was answered 0 of 50 times on the chip, 44 of 50 in the simulation with the lines low and 50 of 50 with them high.
 
 ## What was not asked
 

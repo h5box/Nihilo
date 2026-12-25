@@ -3,7 +3,7 @@
 
 use serde_json::Value;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Child, Command, Stdio};
 
 /// A directory that goes away with the test.
 pub struct Dir(pub PathBuf);
@@ -34,6 +34,13 @@ pub fn nihilo_with(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Value {
     let v: Value = serde_json::from_str(&text).unwrap_or_else(|e| panic!("{e}: {text}\n{}", String::from_utf8_lossy(&out.stderr)));
     assert_eq!(v["ok"] == true, out.status.success());
     v
+}
+
+/// Starts the program and leaves it alone.
+pub fn started(dir: &Path, args: &[&str], env: &[(&str, &str)]) -> Child {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+    command.current_dir(dir).envs(env.iter().copied()).args(args).stdout(Stdio::null()).stderr(Stdio::null());
+    command.spawn().unwrap()
 }
 
 pub fn codes(v: &Value) -> Vec<&str> {

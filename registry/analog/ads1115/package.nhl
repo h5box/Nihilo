@@ -18,7 +18,7 @@ part Ads1115 {
     pin 5 AIN1 analog cell in resolution 7.8uV
     pin 6 AIN2 analog cell in resolution 7.8uV
     pin 7 AIN3 analog cell in resolution 7.8uV
-    pin 8 VDD power-in operating 2V..5.5V absolute -0.3V..7V
+    pin 8 VDD power-in draws 300uA operating 2V..5.5V absolute -0.3V..7V  // draws: p6, converting, -40C..125C, VDD 3.3V
     pin 9 SDA open-drain cell bus drive 133ohm max 3mA
     pin 10 SCL input cell bus
     port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }

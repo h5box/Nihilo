@@ -3,10 +3,11 @@
 use nihilo_geom::exact::{Circle, Edge};
 use nihilo_geom::{Point, Shape, TOLERANCE_MM, union};
 use nihilo_ir::Polygon;
+use nihilo_ir::math::Exact as _;
 use std::f64::consts::{PI, TAU};
 
 pub fn distance(a: Point, b: Point) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 /// An arc from `from` to `to` around `centre`. Files round their numbers, so
@@ -40,9 +41,9 @@ pub fn trace(edge: &Edge, width: f64) -> Vec<Polygon> {
     };
     let sweep = if edge.from == edge.to { TAU } else { edge.sweep().abs() };
     if sweep > PI + 1e-6 {
-        let start = (edge.from.1 - c.centre.1).atan2(edge.from.0 - c.centre.0);
+        let start = (edge.from.1 - c.centre.1).atan2_(edge.from.0 - c.centre.0);
         let middle = start + if ccw { sweep / 2.0 } else { -sweep / 2.0 };
-        let middle = (c.centre.0 + c.radius * middle.cos(), c.centre.1 + c.radius * middle.sin());
+        let middle = (c.centre.0 + c.radius * middle.cos_(), c.centre.1 + c.radius * middle.sin_());
         let half = |from, to| trace(&Edge { from, to, arc: Some((c, ccw)) }, width);
         return union(&half(edge.from, middle), &half(middle, edge.to));
     }
@@ -164,11 +165,11 @@ mod tests {
     #[test]
     fn traces() {
         let quarter = arc((2.0, 0.0), (0.0, 2.0), (0.0, 0.0), true);
-        let exact = PI * (2.5f64.powi(2) - 1.5f64.powi(2)) / 4.0 + PI * 0.25;
+        let exact = PI * (2.5f64.powi_(2) - 1.5f64.powi_(2)) / 4.0 + PI * 0.25;
         assert!((area(&trace(&quarter, 1.0)) - exact).abs() < 0.01, "{}", area(&trace(&quarter, 1.0)));
         // The other way round it is three quarters.
         let long = arc((2.0, 0.0), (0.0, 2.0), (0.0, 0.0), false);
-        let exact = PI * (2.5f64.powi(2) - 1.5f64.powi(2)) * 0.75 + PI * 0.25;
+        let exact = PI * (2.5f64.powi_(2) - 1.5f64.powi_(2)) * 0.75 + PI * 0.25;
         assert!((area(&trace(&long, 1.0)) - exact).abs() < 0.02, "{}", area(&trace(&long, 1.0)));
         let circle = arc((2.0, 0.0), (2.0, 0.0), (0.0, 0.0), true);
         assert!((area(&trace(&circle, 1.0)) - PI * 4.0).abs() < 0.02);

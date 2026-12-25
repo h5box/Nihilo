@@ -157,9 +157,13 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double seconds, dou
 /* The same as a shaft on its own, lent to a circuit for a step: it starts with this angle and speed, has this
  * inertia with its rotor in it, and besides the motor this torque acts on it all the time. When the step is
  * over, the circuit says how fast its shaft turns, and before nh_bodies_step the motor gets the mean of what
- * the circuit did to it. Room for as many as there are links; inertia 0 where there is no motor. */
+ * the circuit did to it. Room for as many as there are links; inertia 0 where there is no motor.
+ *
+ * `load` and `load_inertia` are what gears feel whose friction grows with their load: without the blow of a stop of the
+ * link itself, which is hundreds of Nm for a moment and goes into the frame, but with the force that leans on the stop.
+ */
 typedef struct {
-    double angle, speed, inertia, torque;
+    double angle, speed, inertia, torque, load_inertia, load;
 } nh_lent;
 void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double seconds, nh_lent *out);
 void nh_bodies_take(nh_bodies *b, double seconds, int link, const nh_lent *lent, double speed);

@@ -3,6 +3,7 @@
 use passive
 use mcu/ch32v003
 use analog/serial-adc
+use model/filter
 use world/bench-supply
 use world/terminal
 
@@ -24,7 +25,7 @@ part LoadCellConverter {
     behavior "analog/serial-adc/bridge_adc.c" { symbol bridge_adc; supply DVDD on 2.5V off 2.3V }
     driver "analog/serial-adc/bridge_adc_drv.c" "analog/serial-adc/bridge_adc_drv.h"
     source { maker "Avia"; mpn "HX711"; by-hand; price 0.5USD; as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/none.pdf" }
-    footprint "SOIC-10" { dual 10 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm }
+    footprint "SOIC-10" { dual 10 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.9mm 2.54mm }
     body 3.9mm x 6.4mm x 1.75mm
 }
 

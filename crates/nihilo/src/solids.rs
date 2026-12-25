@@ -1,17 +1,21 @@
 //! `nihilo solids`: the parts of the source that carry load.
 
 use crate::check::checked;
-use crate::{Context, Done, Outcome};
+use crate::stages::{currents_of, laid_out};
+use crate::{Context, Done, Outcome, frame, pieces};
+use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
-use nihilo_lang::Project;
+use nihilo_lang::{Found, MachineProject, Project, compile_machine};
 use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
@@ -84,20 +88,6 @@ pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
     (out, diags)
 }
 
-/// The assemblies of the source, step by step, and what is wrong with them.
-pub fn assembled(specs: &[AssemblySpec], all: &[Made]) -> (Vec<Assembled>, Diags) {
-    // One whose solids could not be made cannot be looked at, nor what it is put into.
-    let mut can: Vec<AssemblySpec> = Vec::new();
-    for a in specs {
-        let there = |what: &str| all.iter().any(|m| m.spec.name == what) || can.iter().any(|a| a.name == what);
-        if a.steps.iter().all(|s| if let Step::Put(p) = s { there(&p.what) } else { true }) {
-            can.push(a.clone());
-        }
-    }
-    let parts: Vec<(&SolidSpec, &Solid)> = all.iter().map(|m| (&m.spec, &m.solid)).collect();
-    nihilo_solid::assemble(&can, &parts)
-}
-
 fn grams(a: &Assembled) -> String {
     a.mass.as_ref().map_or("of unknown mass".into(), |m| format!("{:.1} g", m.kg * 1000.0))
 }
@@ -156,6 +146,53 @@ pub fn files(m: &Made) -> Result<Vec<(String, Vec<u8>)>, Diags> {
     Ok(vec![(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
 }
 
+/// For the bill: how many of each there are in what is put together, and one of each that nobody puts anywhere.
+pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
+    let whole = together.iter().filter(|a| !together.iter().any(|b| b.within.contains(&a.name)));
+    let lists: Vec<&Assembled> = whole.collect();
+    let one = |m: &Made| {
+        let (list, name): (fn(&Assembled) -> &nihilo_solid::List, &str) = match &m.spec.stock {
+            Some(stock) => (|a| &a.bought, &stock.what),
+            None => (|a| &a.made, &m.spec.name),
+        };
+        let count: usize = lists.iter().flat_map(|a| list(a)).filter(|x| x.0 == name).map(|x| x.1).sum();
+        OwnSolid {
+            name: m.spec.name.clone(),
+            how: how(m),
+            count: count.max(1) as u32,
+            cm3: m.solid.volume() / 1000.0,
+            material: m.spec.material.clone(),
+            printed: m.spec.made == Way::Printed && m.spec.stock.is_none(),
+            bought: m.spec.stock.is_some(),
+        }
+    };
+    // What an assembly turns in is no solid, and has to be bought all the same.
+    let mut screws: BTreeMap<&str, usize> = BTreeMap::new();
+    let drawn = |what: &str| all.iter().any(|m| m.spec.stock.as_ref().is_some_and(|s| s.what == what));
+    lists.iter().flat_map(|a| &a.bought).filter(|x| !drawn(&x.0)).for_each(|(what, n)| *screws.entry(what).or_default() += n);
+    let screw = |(what, n): (&str, usize)| OwnSolid {
+        name: what.into(),
+        how: "bought".into(),
+        count: n as u32,
+        cm3: 0.0,
+        material: String::new(),
+        printed: false,
+        bought: true,
+    };
+    all.iter().map(one).chain(screws.into_iter().map(screw)).collect()
+}
+
+/// The same in kg, as far as it is known: whole assemblies, and one of each solid that nobody puts anywhere.
+pub fn weights(all: &[Made], together: &[Assembled]) -> Vec<(String, Option<f64>)> {
+    let whole = together.iter().filter(|a| !together.iter().any(|b| b.within.contains(&a.name)));
+    let used = |m: &Made| {
+        let name = m.spec.stock.as_ref().map_or(&m.spec.name, |s| &s.what);
+        together.iter().any(|a| a.made.iter().chain(&a.bought).any(|x| x.0 == *name))
+    };
+    let alone = all.iter().filter(|m| !used(m)).map(|m| (m.spec.name.clone(), mass(m).map(|x| x.kg)));
+    whole.map(|a| (a.name.clone(), a.mass.map(|m| m.kg))).chain(alone).collect()
+}
+
 /// `printed, PLA`
 pub fn how(m: &Made) -> String {
     if let Some(stock) = &m.spec.stock {
@@ -169,7 +206,7 @@ pub fn how(m: &Made) -> String {
     if m.spec.material.is_empty() { way.into() } else { format!("{way}, {}", m.spec.material) }
 }
 
-fn size(m: &Made) -> [f64; 3] {
+pub fn size(m: &Made) -> [f64; 3] {
     let (low, high) = m.solid.bounds().unwrap_or_default();
     [0, 1, 2].map(|i| ((high[i] - low[i]) * 1000.0).round() / 1000.0)
 }
@@ -199,9 +236,28 @@ fn size_of(v: [f64; 3]) -> f64 {
     (long * 1000.0).round() / 1000.0
 }
 
-/// A solid has no place in the device yet, so nobody could look.
-const NOT_LOOKED_AT: &str =
-    "  not looked at: whether a solid goes through a board, the case or another solid; `assembly` looks at solids among themselves\n";
+/// Which solids nobody has put anywhere, so that nobody could look, and which assemblies wait for the board.
+pub fn not_looked_at(all: &[Made], specs: &[AssemblySpec], together: &[Assembled]) -> String {
+    let put = |name: &str| specs.iter().flat_map(|a| &a.steps).any(|s| matches!(s, Step::Put(p) if p.what == name));
+    let alone: Vec<&str> = all.iter().map(|m| m.spec.name.as_str()).filter(|n| !put(n)).collect();
+    let mut out = String::new();
+    if !alone.is_empty() {
+        let _ = writeln!(
+            out,
+            "  not looked at: whether {} goes through a board, the case or another solid; `put` it into an `assembly`, beside the device",
+            alone.join(", ")
+        );
+    }
+    let waiting: Vec<&str> = pieces::waiting(specs).into_iter().filter(|n| !together.iter().any(|a| a.name == *n)).collect();
+    if !waiting.is_empty() {
+        let _ = writeln!(
+            out,
+            "  {}: with the device in it, so only `solids` and `fab` go through it, once every part has its place",
+            waiting.join(", ")
+        );
+    }
+    out
+}
 
 /// A line for each: `Bracket  60 x 40 x 60 mm, 34.10 cm3, 92.1 g, milled, 6061`
 pub fn list(all: &[Made]) -> String {
@@ -231,9 +287,6 @@ pub fn list(all: &[Made]) -> String {
             }
         }
     }
-    if !all.is_empty() {
-        out.push_str(NOT_LOOKED_AT);
-    }
     out
 }
 
@@ -242,7 +295,7 @@ fn blank(m: &Made) -> Option<nihilo_solid::Blank> {
 }
 
 /// What is bought is taken as equally heavy throughout.
-fn mass(m: &Made) -> Option<Mass> {
+pub fn mass(m: &Made) -> Option<Mass> {
     let density = match &m.spec.stock {
         Some(stock) => Some(stock.kg / (m.solid.volume() * 1e-6)),
         None => Material::named(&m.spec.material).map(|of| of.density),
@@ -334,39 +387,123 @@ fn weak(g: &Cycloid, torque: f64, m: &Material, l: &gear::Load) -> Option<Diag> 
     ))
 }
 
+/// `build/solids`, empty at first: what the source no longer has must not lie there as if it had.
+struct Written {
+    dir: PathBuf,
+    names: Vec<String>,
+}
+
+impl Written {
+    fn new(build: &Path) -> Result<Written, Diag> {
+        let out = Written { dir: build.join("solids"), names: Vec::new() };
+        if out.dir.exists() {
+            std::fs::remove_dir_all(&out.dir).map_err(|e| out.failed(&e))?;
+        }
+        std::fs::create_dir_all(&out.dir).map_err(|e| out.failed(&e))?;
+        Ok(out)
+    }
+
+    fn failed(&self, e: &std::io::Error) -> Diag {
+        Diag::error("T001", format!("cannot write {}: {e}", self.dir.display()))
+    }
+
+    fn put(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Diag> {
+        std::fs::write(self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
+        self.names.push(format!("build/solids/{name}"));
+        Ok(())
+    }
+}
+
+/// The links of a machine, each solid by itself and all at their places.
+fn of_machine(project: &MachineProject) -> Done {
+    let c = compile_machine(project);
+    let mut diags = c.diags;
+    // What is wrong with the devices is for `check` to say, but without them there is no machine.
+    let broken = c.devices.iter().filter(|u| u.compiled.design.is_none());
+    broken.for_each(|u| {
+        diags.push(Diag::error("E010", format!("{} has errors", u.place)).help(format!("`nihilo -C {} check` tells them", u.place)))
+    });
+    let Some(bodies) = &c.bodies else {
+        let text = "nothing says what the links are made of; `nihilo explain language` shows how: `use` a package with solids, and `body` in a link\n";
+        return Ok(Outcome {
+            text: if diags.has_errors() { String::new() } else { text.into() },
+            diags,
+            sources: c.sources,
+            ..Outcome::default()
+        });
+    };
+    let (frame, wrong) = frame::made(bodies);
+    diags.extend(wrong);
+    let mut out = Written::new(&project.root.join("build"))?;
+    for m in &frame.solids {
+        files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
+    }
+    for a in &frame.together {
+        out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+    }
+    if let Some(m) = &c.machine {
+        diags.extend(frame.compared(m));
+        if let Some(step) = frame.step(m)? {
+            out.put("machine.step", step.into_bytes())?;
+            out.put("machine.md", frame.sheet(m).into_bytes())?;
+        }
+    }
+    let mut text = frame::told(bodies, &frame);
+    out.names.iter().for_each(|name| text += &format!("wrote {name}\n"));
+    let result = json!({ "solids": numbers(&frame.solids), "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
+    Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
+}
+
 impl Solids {
     pub fn run(&self, ctx: &mut Context) -> Done {
-        let project = ctx.project()?;
+        let project = match Found::load(&ctx.dir)? {
+            Found::Device(p) => *p,
+            Found::Machine(m) => return of_machine(&m),
+        };
         let (compiled, _) = checked(&project);
         let mut diags = compiled.diags;
         // What is wrong with the device is for `check` to say.
         diags.0.retain(Diag::is_error);
         let (all, unmade) = made(&compiled.solids, &project);
         diags.extend(unmade);
-        let dir = project.build_dir().join("solids");
-        let failed = |e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", dir.display()));
-        // What the source no longer has must not lie there as if it had.
-        if dir.exists() {
-            std::fs::remove_dir_all(&dir).map_err(failed)?;
-        }
-        std::fs::create_dir_all(&dir).map_err(failed)?;
-        let mut written = Vec::new();
+        let mut out = Written::new(&project.build_dir())?;
         for m in &all {
-            for (name, bytes) in files(m)? {
-                std::fs::write(dir.join(&name), bytes).map_err(failed)?;
-                written.push(format!("build/solids/{name}"));
-            }
+            files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
         }
         let (gears, gear_numbers, weak) = gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
-        let (together, wrong) = assembled(&compiled.assemblies, &all);
+        let (mut together, wrong) = pieces::assembled(&compiled.assemblies, &all, compiled.design.as_ref(), None);
         diags.extend(wrong);
-        for a in &together {
-            let name = format!("{}.md", a.name);
-            std::fs::write(dir.join(&name), sheet(a)).map_err(failed)?;
-            written.push(format!("build/solids/{name}"));
+        let mut reach = Vec::new();
+        let mut guessed = false;
+        if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
+            // As `fab` lays it out unless it is told otherwise.
+            let shown = currents_of(&project);
+            guessed = shown.is_none() && !d.scenarios.is_empty();
+            match laid_out(&project, d, &shown.unwrap_or_default(), &LayoutOptions::default(), &mut ctx.watch()) {
+                Ok(layout) => {
+                    let enclosure = pieces::enclosure(d, &layout, &mut diags);
+                    let there = pieces::Placed { design: d, layout: &layout, enclosure: enclosure.as_ref() };
+                    reach = there.reach();
+                    let said = Diags(diags.0.clone());
+                    together = pieces::finished(&compiled.assemblies, &all, there, &said, &mut diags);
+                }
+                Err(e) => diags.extend(e),
+            }
         }
-        let mut text = list(&all) + &gears + &steps(&together);
+        for a in &together {
+            out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+        }
+        let written = out.names;
+        let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
+        for (piece, [x, y, z]) in &reach {
+            let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
+            let _ = writeln!(text, "  {piece} of the device: x {}, y {}, z {} mm", to(x), to(y), to(z));
+        }
+        if guessed {
+            text +=
+                "  no scenario of this source has run yet: with the currents that the runs show, `nihilo fab` may place parts otherwise\n";
+        }
         if compiled.solids.is_empty() && !diags.has_errors() {
             text = "the source has no `solid`; `nihilo explain language` says how to write one\n".into();
         }
@@ -377,7 +514,8 @@ impl Solids {
             diags,
             sources: compiled.sources,
             text,
-            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written }),
+            result: json!({ "solids": numbers(&all), "gears": gear_numbers, "assemblies": assembled_numbers(&together), "files": written,
+                "device_mm": reach.iter().map(|(p, r)| (p.to_string(), json!(r))).collect::<serde_json::Map<_, _>>() }),
             ..Outcome::default()
         })
     }

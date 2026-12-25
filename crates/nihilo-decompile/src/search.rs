@@ -4,6 +4,7 @@ use crate::excellon::Hole;
 use crate::geometry::distance;
 use crate::lands::{Land, deviation, drawn};
 use nihilo_geom::{Grid, Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, Footprint, Pad, PadKind, Placement, sin_cos_deg};
 
 /// How far pads may be from where the pattern has them, and how much larger or
@@ -106,7 +107,7 @@ impl<'a> Field<'a> {
             Where::Anywhere => (0..self.lands.len()).collect(),
             Where::Near(p, reach) => self.near(p, reach),
             Where::At(p, off) => {
-                let (far, off) = (first.x.hypot(first.y), off + slack.place);
+                let (far, off) = (first.x.hypot_(first.y), off + slack.place);
                 let on_circle = |l: &usize| (distance(self.lands[*l].at, p) - far).abs() <= off;
                 self.near(p, far + off).into_iter().filter(on_circle).collect()
             }
@@ -142,18 +143,18 @@ impl<'a> Field<'a> {
         };
         let mirror = if layer == Face::Bottom { -1.0 } else { 1.0 };
         let v = (mirror * (second.x - first.x), second.y - first.y);
-        let length = v.0.hypot(v.1);
+        let length = v.0.hypot_(v.1);
         let mut out = Vec::new();
         for b in self.near(at, length + slack.place) {
             let to = (self.lands[b].at.0 - at.0, self.lands[b].at.1 - at.1);
             if b == a
-                || (to.0.hypot(to.1) - length).abs() > 2.0 * slack.place
+                || (to.0.hypot_(to.1) - length).abs() > 2.0 * slack.place
                 || !free(b)
                 || !alike(&self.lands[b], second, slack, self.holes)
             {
                 continue;
             }
-            out.push((to.1.atan2(to.0) - v.1.atan2(v.0)).to_degrees().rem_euclid(360.0));
+            out.push((to.1.atan2_(to.0) - v.1.atan2_(v.0)).to_degrees().rem_euclid(360.0));
         }
         out
     }
@@ -257,12 +258,12 @@ fn anchors<'p>(pads: &[(usize, &'p Pad)]) -> Option<(&'p Pad, Option<&'p Pad>)> 
     let first = pads
         .iter()
         .max_by(|a, b| {
-            (a.1.x.hypot(a.1.y), std::cmp::Reverse(a.0))
-                .partial_cmp(&(b.1.x.hypot(b.1.y), std::cmp::Reverse(b.0)))
+            (a.1.x.hypot_(a.1.y), std::cmp::Reverse(a.0))
+                .partial_cmp(&(b.1.x.hypot_(b.1.y), std::cmp::Reverse(b.0)))
                 .unwrap_or(std::cmp::Ordering::Equal)
         })?
         .1;
-    let far = |p: &Pad| (p.x - first.x).hypot(p.y - first.y);
+    let far = |p: &Pad| (p.x - first.x).hypot_(p.y - first.y);
     let second = pads.iter().map(|(_, p)| *p).max_by(|a, b| far(a).total_cmp(&far(b))).filter(|p| far(p) > 0.05);
     Some((first, second))
 }
@@ -317,7 +318,7 @@ fn best_pose(pairs: &[(Point, Point)], rot: f64, layer: Face) -> (Point, f64) {
         dot += p.0 * q.0 + p.1 * q.1;
         cross += p.0 * q.1 - p.1 * q.0;
     }
-    let rot = if dot.hypot(cross) < 1e-6 { rot } else { cross.atan2(dot).to_degrees() };
+    let rot = if dot.hypot_(cross) < 1e-6 { rot } else { cross.atan2_(dot).to_degrees() };
     let rot = tidy(rot, pairs);
     let (s, c) = sin_cos_deg(rot);
     ((to.0 - (c * from.0 - s * from.1), to.1 - (s * from.0 + c * from.1)), rot)
@@ -390,7 +391,7 @@ mod tests {
         let field = Field::new(&lands, &holes);
         for (f, at, rot, layer) in truth {
             // The holder of three cells has both of its pads at one end, 27 mm from the middle.
-            let reach = f.pads.iter().map(|p| p.x.hypot(p.y) + 1.0).fold(20.0, f64::max);
+            let reach = f.pads.iter().map(|p| p.x.hypot_(p.y) + 1.0).fold(20.0, f64::max);
             let found = field.fits(f, SAME, Where::Near(at, reach), &|_| true);
             // Plated holes are the same from both sides.
             // A round pad has no angle.

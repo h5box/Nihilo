@@ -1,0 +1,4 @@
+[device]
+name = "holder-18650-test"
+version = "0.1.0"
+hardware = "main.nhl"

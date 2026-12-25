@@ -1,0 +1,71 @@
+// C004
+// The whole battery at BAT, which bears 5.5 V and measures up to 1 V.
+use mcu/ch32v003
+use battery/bq34z100
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use bench/shunt
+use bench/supply
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Wrong {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net VBAT 15.2V
+    net PACK
+    net V25
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    d: Bq34z100
+    d.REGIN -- V3
+    d.CE -- V3
+    d.REG25 -- V25
+    d.VSS -- GND
+    d.SRP -- GND
+    d.SRN -- PACK
+    d.BAT -- VBAT
+    // Stands for the thermistor of the battery, at 25 C.
+    V25 -- rt: Res(10k) -- d.P6_TS
+    mcu.i2c(bus) -- d.i2c
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        bench: TurnedSupply
+        bench.P -- VBAT
+        bench.N -- GND
+        load: BenchLoad
+        load.P -- VBAT
+        load.N -- PACK
+        shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- PACK
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}

@@ -121,7 +121,7 @@ function findings(path, which = [...at(path).keys()]) {
 
 function overview() {
   const { verdict, found, device, facts, runs, unplayed } = DATA;
-  const [kind, key] = verdict.ready ? ["good", "ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
+  const [kind, key] = verdict.ready ? ["good", "ready"] : verdict.board_ready ? ["warning", "board_ready"] : device.package ? ["bad", "not_ready"] : ["warning", "draft"];
   const list = (severity, text) => {
     const which = [...found.keys()].filter((i) => found[i].severity === severity);
     return which.length > 0 && fold(`found-${severity}`, many(text, which.length, { n: num(`verdict.${text}`, "count") }), findings("found", which));
@@ -269,9 +269,10 @@ function putStage(view) {
 }
 
 function stateSwitch(view) {
-  if (stage === false || !DATA.model.items.some((i) => i.kind === "lid")) return null;
+  const has = (kind) => DATA.model.items.some((i) => i.kind === kind);
+  if (stage === false || !(has("lid") || has("solid"))) return null;
   const mode = stage?.mode ?? "closed";
-  return choice("state", [["closed", "closed"], ["opened", "opened"], ["board", "board_only"]], mode, (m) => stage?.show(m));
+  return choice("state", [["closed", "closed"], ...(has("lid") ? [["opened", "opened"]] : []), ["board", "board_only"]], mode, (m) => stage?.show(m));
 }
 
 /** A row of buttons of which one is down. */
@@ -345,7 +346,7 @@ function partCard(id) {
       !bare && p.mpn && row("number", raw(`${path}.maker`), " ", raw(`${path}.mpn`, { class: "whole" })),
       row("side", say(p.below ? "side_below" : "side_above"))),
     p.heat && el("p", { class: "muted small" }, say("heat_room", { ambient: num("heat.ambient_c", "celsius") })),
-    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say("own_note")),
+    p.own && el("p", { class: "own" }, el("strong", null, say("own")), colon(), say(p.owned ? "owned_note" : "own_note")),
     bare && el("p", { class: "muted small" }, say("bare_copper")),
   ];
 }
@@ -477,6 +478,7 @@ function eventText(e, path) {
   const to = () => el("span", null, space(), e.device != null && run().devices.length > 1 && say("to_device", { n: live(plain(e.device + 1)) }));
   if (e.do === "ambient") return [say("event_room", { value: num(`${path}.celsius`, "celsius"), time }), to()];
   if (e.do === "send") return [say("event_send", { part, text: quote(`${path}.text`) }), to()];
+  if (e.do === "hang") return [say("event_hang", { part }), to()];
   // A finger, a plug: things that are one way or the other.
   const turned = `event_${e.stimulus}_${e.value ? "on" : "off"}`;
   if (has(turned) && [0, 1].includes(e.value)) return [say(turned, { part, time }), to()];
@@ -833,7 +835,7 @@ function emissionsView() {
 // Attacks
 
 // From best to worst.
-const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", stuck: "warning", damaged: "bad" };
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", shifted: "warning", stuck: "warning", damaged: "bad" };
 
 /** The kinds of attacks that have a name in words, those first that need the least
  *  explanation. */
@@ -920,7 +922,7 @@ function costSection() {
     x.basis && el("span", { class: "muted small basis" }, raw(`cost.items.${i}.${lang === "zh" && x.basis_zh ? "basis_zh" : "basis"}`)));
   /** Names the designators if the factory fits the others of the line. */
   const mark = (l, path) => l.own.length > 0 && [" ", el("span", { class: "badge" },
-    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say("own_mark"))];
+    l.own.length < l.refdes.length && [l.own.map((_, k) => [k ? ", " : "", raw(`${path}.own.${k}`)]), colon()], say(l.source.owned ? "owned_mark" : "own_mark"))];
   const line = (l, i) => {
     const path = `cost.lines.${i}`;
     return { cells: [
@@ -966,6 +968,7 @@ function testSection() {
     }[s.do];
     return el("li", null,
       el("p", null, parts ? say(`step_${s.do}`, parts()) : raw(`${path}.name`),
+        s.after_seconds > 0 && [space(), say("step_climbs", { seconds: num(`${path}.after_seconds`, "seconds") })],
         s.numbers?.length > 0 && [space(), say("step_numbers")], s.never?.length > 0 && [space(), say("step_never", { texts: all("never") })]),
       s.finds > 0 && el("p", { class: "muted small" }, many("step_finds", s.finds, { n: num(`${path}.finds`, "count") })));
   };
@@ -1004,8 +1007,8 @@ function gapsSection() {
   const item = (g, i) => {
     const path = `gaps.${i}`;
     const n = g.count != null && num(`${path}.count`, "count");
-    const what = g.gap === "stage" ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
-    const text = g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
+    const what = ["stage", "later"].includes(g.gap) ? say("gap_stage", { stage: el("span", null, say(`stage_${g.stage}`)) }) : say(`gap_${g.gap}`);
+    const text = g.gap === "unseen" ? say("gap_unseen_do", { names: g.names }) : g.gap === "prices" ? (g.as_of ? say("gap_prices_do", { day: num(`${path}.as_of`, "day") }) : say("gap_prices_undated"))
       : many(g.attacked === false ? "gap_situations_only" : `gap_${g.gap}_do`, g.count, { n });
     return el("li", null, el("strong", null, what), el("p", null, text));
   };

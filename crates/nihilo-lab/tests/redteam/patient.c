@@ -175,6 +175,10 @@ static void report(void) {
     if (failures >= 3)
         return;
 #endif
+#ifdef TRIES_AFTER_THE_START_ONLY
+    if (failures && hal_millis() > 6000)
+        return;
+#endif
     int32_t t = measure();
 #ifdef TELLS_OF_ONE_TROUBLE
     /* Whoever has just pressed the button knows that it is hot. It does not become hot then. */

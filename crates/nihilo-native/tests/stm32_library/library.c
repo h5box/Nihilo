@@ -1,7 +1,9 @@
 /* A program on ST's own library, from the clocks to the pulses of a bridge. What it says is held against
  * what the reference manual promises; the library is by people who have never seen our models. */
 #include "stm32g4xx_hal.h"
-static UART_HandleTypeDef uart;
+
+#include "said.h"
+
 static TIM_HandleTypeDef tim;
 static ADC_HandleTypeDef adc1, adc2;
 static CORDIC_HandleTypeDef cordic;
@@ -36,31 +38,6 @@ void HAL_TIMEx_BreakCallback(TIM_HandleTypeDef *h) {
     __HAL_TIM_DISABLE_IT(h, TIM_IT_BREAK);
     broke++;
 }
-static void out(const char *t) {
-    while (*t)
-        HAL_UART_Transmit(&uart, (const uint8_t *)t++, 1, 10);
-}
-static void num(const char *name, int v) {
-    char b[16];
-    int i = 15;
-    b[15] = 0;
-    unsigned u = v < 0 ? -(unsigned)v : (unsigned)v;
-    do
-        b[--i] = (char)('0' + u % 10);
-    while (u /= 10);
-    if (v < 0)
-        b[--i] = '-';
-    out(name);
-    out("=");
-    out(b + i);
-    out("\n");
-}
-#define TRY(x)                                                                                                         \
-    do {                                                                                                               \
-        HAL_StatusTypeDef e = (x);                                                                                     \
-        if (e != HAL_OK)                                                                                               \
-            num(#x, e);                                                                                                \
-    } while (0)
 static void pin(GPIO_TypeDef *g, uint32_t n, uint32_t mode, uint32_t af) {
     GPIO_InitTypeDef i = {n, mode, GPIO_NOPULL, GPIO_SPEED_FREQ_HIGH, af};
     HAL_GPIO_Init(g, &i);

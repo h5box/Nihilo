@@ -128,6 +128,15 @@ scenario restarted for 2s {
     expect pc "tick 12" by 2s
 }
 
+// A computer that sleeps finds the same device again, and need not ask who it is.
+scenario sleeps for 2s {
+    at 700ms set pc.asleep 1
+    at 1.5s set pc.asleep 0
+    expect pc "tick 5" by 700ms
+    expect pc never "tick" from 710ms to 1.52s
+    expect pc "tick 17" by 1.9s
+}
+
 // A program is loaded over the cable while a short watchdog runs. The device has to stay in its loader for as long as
 // the computer wants, here 3 s, and it runs again only when that has restarted it.
 scenario loaded for 6s {

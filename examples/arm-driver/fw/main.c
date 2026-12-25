@@ -12,9 +12,12 @@ enum {
     DEBOUNCE_US = 20000,
     MEASURE_US = 2000,
     LOOK_FOR_COMPUTER_US = 50000,
+    /* A computer that got no answer a few times leaves the board alone until its cable is pulled. Only until one
+     * has been there: to one that sleeps it would look like the board coming and going all night. */
+    REPLUG_US = 3000000,
     SHUNT_MICROOHMS = 2000,
-    /* The monitor sees the supply behind a diode that feeds the board: 0.65 V to 0.85 V. */
-    DIODE_MV = 750,
+    /* The monitor sees the supply behind a diode that feeds the board: 0.7 V to 0.9 V. */
+    DIODE_MV = 800,
     /* A short that is there when the switch closes slowly heats it: until the capacitors are full
      * nothing takes more than this. */
     CLOSING_MA = 8000,
@@ -46,6 +49,12 @@ void board_to_computer(const uint8_t *bytes, size_t n) {
             pass_on();
     }
 }
+/* When something holds SCL down each word to the monitor waits 5 ms, several times in a row: too long for the computer
+ * that asks what is wrong. Nobody else speaks on this bus, so between two words SCL is up. */
+static bool reachable(void) {
+    return hal_pin_read(BOARD_SENSE.scl);
+}
+
 /* The monitor opens the switch above this by itself. */
 static bool limit(uint32_t ma) {
     if (ina226_alert_above(BOARD_SENSE, BOARD_MONITOR_ADDRESS, (int32_t)ma * SHUNT_MICROOHMS))
@@ -55,7 +64,9 @@ static bool limit(uint32_t ma) {
 }
 
 void board_servo_supply(bool on) {
-    if (on) {
+    if (on && !reachable()) {
+        watched = false;
+    } else if (on) {
         ina226_alerted(BOARD_SENSE, BOARD_MONITOR_ADDRESS); /* what was too much once is over */
         watched = limit(CLOSING_MA);
         closed_at = hal_micros();
@@ -74,16 +85,21 @@ static bool still_guards(void) {
 }
 
 static void measure(uint32_t now) {
+    static bool held; /* SCL, the last time: once may be a spark */
     int32_t mv, nv;
-    if (!watched)
+    const bool up = reachable();
+    if (!up)
+        watched &= !held;
+    else if (!watched)
         watched = start_monitor();
     else if (ina226_read(BOARD_SENSE, BOARD_MONITOR_ADDRESS, &mv, &nv))
         watched = false;
     else
         guard_supply(&arm, (uint32_t)(mv + DIODE_MV), nv / SHUNT_MICROOHMS, now);
-    if (watched && supplied && limit_ma != RAIL_SHORT_MA && now - closed_at >= CLOSING_US)
+    held = !up;
+    if (up && watched && supplied && limit_ma != RAIL_SHORT_MA && now - closed_at >= CLOSING_US)
         watched = limit(RAIL_SHORT_MA);
-    if (watched && now - looked_after >= LOOK_AFTER_US) {
+    if (up && watched && now - looked_after >= LOOK_AFTER_US) {
         looked_after = now;
         watched = still_guards();
     }
@@ -107,8 +123,8 @@ int main(void) {
     guard_start(&arm, hal_reset_reason() != HAL_RESET_POWER, hal_micros());
     hal_watchdog_start(WATCHDOG_MS);
 
-    bool pressed = false, computer = false;
-    uint32_t edge = hal_micros(), measured = edge, looked = edge;
+    bool pressed = false, computer = false, met = false;
+    uint32_t edge = hal_micros(), measured = edge, looked = edge, alone = edge;
     for (;;) {
         const uint32_t now = hal_micros();
         hal_watchdog_feed();
@@ -127,8 +143,11 @@ int main(void) {
         } else if (now - edge >= DEBOUNCE_US) {
             pressed = down;
             edge = now;
-            if (pressed)
+            if (pressed) {
                 guard_button(&arm, now);
+                if (!computer)
+                    hal_usb_replug(BOARD_COMPUTER);
+            }
         }
         if (now - measured >= MEASURE_US) {
             measured = now;
@@ -137,6 +156,11 @@ int main(void) {
         if (now - looked >= LOOK_FOR_COMPUTER_US) {
             looked = now;
             computer = hal_usb_connected(BOARD_COMPUTER);
+            met |= computer;
+            if (!met && now - alone >= REPLUG_US) {
+                alone = now;
+                hal_usb_replug(BOARD_COMPUTER);
+            }
         }
         guard_step(&arm, hal_pin_read(BOARD_CHAIN), computer, now);
         if (!heard)

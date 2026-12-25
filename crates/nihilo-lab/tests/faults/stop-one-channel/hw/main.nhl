@@ -55,6 +55,10 @@ device Drive {
         estop.A1 -- stop.P1
         estop.A2 -- stop.P2
     }
+
+    safety {
+        when set estop.out 0 { current motor ..50mA within 100ms }
+    }
 }
 
 scenario stops for 1s {

@@ -1,6 +1,6 @@
 # Is the simulation true? Programs that ask a real chip
 
-Each directory here is a device: a bare ESP32-C3 on its USB cable, with firmware that measures its own chip and says
+Each directory here is a device: a bare ESP32-C3 on its USB cable, or in `stm32g4` an STM32G431, with firmware that measures its own chip and says
 `name value`. The same image runs in the simulation and on a board from a shop, and `nihilo compare` lays the two beside
 each other. `records/` holds what real chips have answered, all of revision 0.4, on 24 December 2026.
 
@@ -41,7 +41,10 @@ is what counts.
 | `crash` | what the core says when a program loads, stores or jumps where nothing is, and whether the driver starts it anew. **The simulation reports each of them as a mistake** and then does what the chip did, but for a jump into the data RAM, which hangs the chip | `crash-*` |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
+| `box` | what a black box keeps over a hung program, a watchdog and a reset, and what noting costs. `nihilo replay ../records/box-2-revision-0.4.txt` in `box` plays the chip's own record | `box-*` |
+| `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. In `box-flash`, `nihilo replay` plays the chip's own record, without the times before its lines | `box-flash-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
+| `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |
 | `loader` | not a device: `watch.py` shows how long a chip stays in its loader over USB, `calm.py` stops its watchdogs in time (`PYTHONPATH=..`) | - |
 | `stairs` | what the chip draws in ten kinds of work, three seconds each, with a meter in the cable; `steps.py` averages the meter's file | `current-*` |
@@ -56,6 +59,20 @@ are lost. Four writes to registers then let the watchdog of the RTC restart it (
 
 `board.py` resets the chip through the two control lines of its USB port. The driver of Windows passes RTS on only when
 DTR is set as well, and a write to a quiet port needs a time limit there: `lines.py`.
+
+## Ask an STM32G431
+
+The image of `stm32g4` runs on a NUCLEO-G431RB as it comes: the chip clocks itself, and PA2 and PA3 lead to the computer
+through the ST-LINK. No real chip has been asked yet, so the first record is worth the most.
+
+    cd examples/truth/stm32g4
+    nihilo firmware                                           # and the command that writes it, by st-flash of stlink-org
+    python ../board.py play steps.json log.json
+    python ../show.py --said log.json > record.txt
+    nihilo compare record.txt
+
+Differences to expect: the simulation counts no prefetch, so code that is not in the cache yet takes longer there (`all_code_2k_*`),
+and none of what a register behind the bridge to a slower bus costs (`ldr_tim6`); divisions always take their longest time (`udiv_*`).
 
 ## Which board to buy
 

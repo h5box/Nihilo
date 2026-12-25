@@ -7,6 +7,7 @@ use super::set::Set;
 use crate::geometry::distance;
 use crate::lands::Land;
 use nihilo_geom::{Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, sin_cos_deg};
 use std::collections::BTreeSet;
 
@@ -115,7 +116,7 @@ impl Candidate {
 /// The larger the area, the more it costs: as much for a chip that is twice the size of
 /// another as for a connector that is.
 fn spread(reach: f64) -> f64 {
-    6.0 * reach.ln_1p()
+    6.0 * reach.ln_1p_()
 }
 
 impl Around {
@@ -237,7 +238,7 @@ impl Around {
     /// the nearest first. Those that hold too many are left out.
     fn rectangles(&self, from: f64, to: f64, most: usize) -> Vec<(f64, Seat, Set)> {
         let mut out: Vec<(f64, Seat, Set)> = Vec::new();
-        let there = self.points.partition_point(|p| p.0.hypot(p.1) <= to + 2.0 * EDGE_MM);
+        let there = self.points.partition_point(|p| p.0.hypot_(p.1) <= to + 2.0 * EDGE_MM);
         // Quadrants that a rectangle reaches into: all, or one or two of them.
         for (xs, ys) in [
             ((-1.0, 1.0), (-1.0, 1.0)),
@@ -247,13 +248,13 @@ impl Around {
             ((-1.0, 0.0), (0.0, 1.0)),
         ] {
             let seat = if xs.0 < 0.0 && xs.1 > 0.0 { Seat::Middle } else { Seat::Corner };
-            if seat == Seat::Corner && self.points.first().is_none_or(|p| p.0.hypot(p.1) >= POINT_MM) {
+            if seat == Seat::Corner && self.points.first().is_none_or(|p| p.0.hypot_(p.1) >= POINT_MM) {
                 continue;
             }
             let rows = strips(&self.points[..there], |p| p.1, ys);
             for (w, column) in strips(&self.points[..there], |p| p.0, xs) {
                 for (h, row) in &rows {
-                    let (reach, inside) = (w.hypot(*h), column.and(*row));
+                    let (reach, inside) = (w.hypot_(*h), column.and(*row));
                     if reach > to || inside.len() > most {
                         break;
                     }
@@ -451,7 +452,7 @@ impl Around {
         if (w - h).abs() < EDGE_MM {
             return Set::default();
         }
-        let far = |k: usize| self.points[k].0.hypot(self.points[k].1);
+        let far = |k: usize| self.points[k].0.hypot_(self.points[k].1);
         let reach = main.iter().map(far).fold(0.0, f64::max) * AS_CLOSE;
         self.like[k].and(self.mirrored[2]).without(self.others).iter().filter(|o| far(*o) < reach).filter(turned).collect()
     }

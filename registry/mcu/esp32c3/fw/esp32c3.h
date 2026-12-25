@@ -28,6 +28,7 @@
 #define PERIP_TIMERGROUP0 BIT(13)
 #define PERIP_TIMERGROUP1 BIT(15)
 #define PERIP_TWAI BIT(19)
+#define PERIP_I2S BIT(21)
 #define PERIP_USB BIT(23)
 #define PERIP_UART_MEM BIT(24)
 #define PERIP_ADC BIT(28)
@@ -199,6 +200,9 @@ enum {
     SIGNAL_U0TXD = 6,
     SIGNAL_U1RXD = 9,
     SIGNAL_U1TXD = 9,
+    SIGNAL_I2SO_BCK = 13,
+    SIGNAL_I2SO_WS,
+    SIGNAL_I2S_SD, /* sent and received */
     SIGNAL_LEDC = 45,
     SIGNAL_RMT = 51,
     SIGNAL_I2C_SCL = 53,
@@ -209,6 +213,57 @@ enum {
     SIGNAL_TWAI = 74,
     SIGNAL_GPIO_OUT = 128,
 };
+
+/* GDMA, chapter 2; all of channel 0 */
+#define DMA_INT_ST REG(0x6003f004)
+#define DMA_INT_ENA REG(0x6003f008)
+#define DMA_INT_CLR REG(0x6003f00c)
+#define DMA_IN_DONE BIT(0)
+#define DMA_OUT_DONE BIT(3)
+#define DMA_IN_LINK REG(0x6003f080)
+#define DMA_IN_LINK_START BIT(22)
+#define DMA_IN_PERI_SEL REG(0x6003f0a0)
+#define DMA_OUT_CONF0 REG(0x6003f0d0)
+#define DMA_OUT_AUTO_WRBACK BIT(2)
+#define DMA_OUT_EOF_MODE BIT(3)
+#define DMA_OUT_LINK REG(0x6003f0e0)
+#define DMA_OUT_LINK_START BIT(21)
+#define DMA_OUT_PERI_SEL REG(0x6003f100)
+#define DMA_LINK_ADDR 0xfffffu
+#define DMA_PERI_I2S 3u
+/* The first word of a descriptor, 2.4.2 */
+#define DMA_OWNER BIT(31)
+#define DMA_EOF BIT(30)
+
+/* I2S, chapter 29 */
+#define I2S_RX_CONF REG(0x6002d020)
+#define I2S_TX_CONF REG(0x6002d024)
+#define I2S_RESET BIT(0)
+#define I2S_FIFO_RESET BIT(1)
+#define I2S_START BIT(2)
+#define I2S_SLAVE_MOD BIT(3)
+#define I2S_UPDATE BIT(8)
+#define I2S_PCM_BYPASS BIT(12)
+#define I2S_LEFT_ALIGN BIT(15)
+#define I2S_TDM_EN BIT(19)
+#define I2S_SIG_LOOPBACK BIT(27)
+#define I2S_RX_CONF1 REG(0x6002d028)
+#define I2S_TX_CONF1 REG(0x6002d02c)
+#define I2S_MSB_SHIFT BIT(29)
+#define I2S_TX_BCK_NO_DLY BIT(30)
+#define I2S_RX_CLKM_CONF REG(0x6002d030)
+#define I2S_TX_CLKM_CONF REG(0x6002d034)
+#define I2S_CLK_ACTIVE BIT(26)
+#define I2S_CLK_160M (2u << 27)
+#define I2S_CLK_EN BIT(29)
+#define I2S_TX_CLKM_DIV_CONF REG(0x6002d03c)
+#define DIV_Y_SHIFT 9
+#define DIV_X_SHIFT 18
+#define DIV_YN1 BIT(27)
+#define I2S_RX_TDM_CTRL REG(0x6002d050)
+#define I2S_TX_TDM_CTRL REG(0x6002d054)
+#define I2S_TWO_CHANNELS (1u << 16 | 3u)
+#define I2S_RXEOF_NUM REG(0x6002d064)
 
 #define RTC_ANA_CONF REG(0x60008034)
 #define SAR_I2C_PU BIT(22)
@@ -288,6 +343,7 @@ enum {
 #define UART_INT_ENA(n) REG(UART_BASE(n) + 0x0c)
 #define UART_INT_CLR(n) REG(UART_BASE(n) + 0x10)
 #define RXFIFO_FULL BIT(0)
+#define PARITY_ERR BIT(2)
 #define FRM_ERR BIT(3)
 #define RXFIFO_OVF BIT(4)
 #define RXFIFO_TOUT BIT(8)
@@ -295,8 +351,11 @@ enum {
 #define UART_CLKDIV(n) REG(UART_BASE(n) + 0x14)
 #define UART_STATUS(n) REG(UART_BASE(n) + 0x1c)
 #define UART_CONF0(n) REG(UART_BASE(n) + 0x20)
+#define PARITY_ODD BIT(0)
+#define PARITY_EN BIT(1)
 #define BIT_NUM_8 (3u << 2)
 #define STOP_BIT_NUM_1 (1u << 4)
+#define STOP_BIT_NUM_2 (3u << 4)
 #define RXFIFO_RST BIT(17)
 #define TXFIFO_RST BIT(18)
 #define ERR_WR_MASK BIT(26)
@@ -304,6 +363,8 @@ enum {
 #define UART_CONF1(n) REG(UART_BASE(n) + 0x24)
 #define RX_TOUT_EN BIT(21)
 #define UART_IDLE_CONF(n) REG(UART_BASE(n) + 0x48)
+#define UART_FSM_STATUS(n) REG(UART_BASE(n) + 0x6c)
+#define ST_UTX_OUT (15u << 4) /* 0: nothing is being sent */
 #define UART_MEM_CONF(n) REG(UART_BASE(n) + 0x60)
 #define UART_CLK_CONF(n) REG(UART_BASE(n) + 0x78)
 #define SCLK_SEL_XTAL (3u << 20)

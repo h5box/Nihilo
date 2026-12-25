@@ -1,14 +1,20 @@
 package "1.0.0"
 brief "Full bridges for motors with brushes"
+use model/ignored
 
 // After TI's datasheet SLVSBA4C, revised in February 2014.
+
+// The currents in the briefs are the peaks of the data sheets. What a bridge bears for good is a matter of its heat: the square
+// of the current by the resistance of two transistors, which at 125 C is half as much again as at 25 C, by the way of the heat
+// into the board. `nihilo fab` reckons with that (P001). On 60 x 40 mm of two layers in a room of 60 C a DRV8871 of
+// the worst kind bears 0.8 A; with 1.2 A it comes near the 150 C at which it switches itself off.
 
 // `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
 // Silent about it: A4950, Tb6612fng, L9110s.
 
 part Drv8837 {
     class other
-    brief "TI DRV8837, full bridge for 1.8 A at 11 V, WSON-8"
+    brief "TI DRV8837, full bridge for peaks of 1.8 A at 11 V, WSON-8"
     cell logic { supply VCC; vih 0.5; vil 0.25; absolute -0.5V..7V }
     pin 1 VM power-in operating 0V..11V absolute -0.3V..12V
     pin 2 OUT1 passive
@@ -17,18 +23,21 @@ part Drv8837 {
     pin 5 IN2 input cell logic pull 100k operating 0V..5.5V
     pin 6 IN1 input cell logic pull 100k operating 0V..5.5V
     pin 7 nSLEEP input cell logic pull 100k operating 0V..5.5V
-    pin 8 VCC power-in operating 1.8V..7V absolute -0.3V..7V
+    pin 8 VCC power-in draws 1.5mA operating 1.8V..7V absolute -0.3V..7V  // draws: p5, 50kHz PWM, VCC 3V
     pin EP PAD ground
     need decoupling VM 100nF within 4mm
     need decoupling VCC 100nF within 4mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 140 mohm are typical.
+    param high-ohms resistance 165mohm
+    param low-ohms resistance 165mohm
     // The datasheet gives 280 milliohms for both transistors together and nothing for the diodes.
     model {
-        switch h1 VM OUT1 ron 140mohm roff 1e8ohm
-        switch l1 OUT1 GND ron 140mohm roff 1e8ohm
+        switch h1 VM OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 GND ron low-ohms roff 1e8ohm
         diode dh1 OUT1 VM is 1e-12A rs 86mohm
         diode dl1 GND OUT1 is 1e-12A rs 86mohm
-        switch h2 VM OUT2 ron 140mohm roff 1e8ohm
-        switch l2 OUT2 GND ron 140mohm roff 1e8ohm
+        switch h2 VM OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 GND ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VM is 1e-12A rs 86mohm
         diode dl2 GND OUT2 is 1e-12A rs 86mohm
     }
@@ -54,7 +63,7 @@ part Drv8837 {
 // After TI's datasheet SLVSCY8 of August 2015.
 part Drv8870 {
     class other
-    brief "TI DRV8870, full bridge for 3.6 A at 45 V with a current limit, HSOP-8"
+    brief "TI DRV8870, full bridge for peaks of 3.6 A and 0.8 A for good at 45 V, with a current limit, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 100k operating 0V..5.5V
@@ -66,13 +75,16 @@ part Drv8870 {
     pin 8 OUT2 passive
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 307 mohm above and 258 mohm below are typical.
+    param high-ohms resistance 360mohm
+    param low-ohms resistance 320mohm
     model {
-        switch h1 VM OUT1 ron 307mohm roff 1e8ohm
-        switch l1 OUT1 ISEN ron 258mohm roff 1e8ohm
+        switch h1 VM OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 ISEN ron low-ohms roff 1e8ohm
         diode dh1 OUT1 VM is 1e-12A rs 86mohm
         diode dl1 ISEN OUT1 is 1e-12A rs 86mohm
-        switch h2 VM OUT2 ron 307mohm roff 1e8ohm
-        switch l2 OUT2 ISEN ron 258mohm roff 1e8ohm
+        switch h2 VM OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 ISEN ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VM is 1e-12A rs 86mohm
         diode dl2 ISEN OUT2 is 1e-12A rs 86mohm
     }
@@ -97,7 +109,7 @@ part Drv8870 {
 // After TI's datasheet SLVSCY9B, revised in July 2016.
 part Drv8871 {
     class other
-    brief "TI DRV8871, full bridge for 3.6 A at 45 V with a current limit, HSOP-8"
+    brief "TI DRV8871, full bridge for peaks of 3.6 A and 0.8 A for good at 45 V, with a current limit, HSOP-8"
     cell logic { vih 1.5V; vil 0.5V; absolute -0.3V..7V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 100k operating 0V..5.5V
@@ -110,13 +122,16 @@ part Drv8871 {
     pin 8 OUT2 passive
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 307 mohm above and 258 mohm below are typical.
+    param high-ohms resistance 360mohm
+    param low-ohms resistance 320mohm
     model {
-        switch h1 VM OUT1 ron 307mohm roff 1e8ohm
-        switch l1 OUT1 PGND ron 258mohm roff 1e8ohm
+        switch h1 VM OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 PGND ron low-ohms roff 1e8ohm
         diode dh1 OUT1 VM is 1e-12A rs 86mohm
         diode dl1 PGND OUT1 is 1e-12A rs 86mohm
-        switch h2 VM OUT2 ron 307mohm roff 1e8ohm
-        switch l2 OUT2 PGND ron 258mohm roff 1e8ohm
+        switch h2 VM OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 PGND ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VM is 1e-12A rs 86mohm
         diode dl2 PGND OUT2 is 1e-12A rs 86mohm
         supply ilim ILIM GND volts 1V ohms 10k
@@ -142,7 +157,7 @@ part Drv8871 {
 // After Allegro's datasheet A4950, revision 4 of August 2012.
 part A4950 {
     class other
-    brief "Allegro A4950, full bridge for 3.5 A at 40 V with a current limit, SOIC-8"
+    brief "Allegro A4950, full bridge for peaks of 3.5 A at 40 V with a current limit, SOIC-8"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..6V }
     pin 1 GND ground
     pin 2 IN2 input cell logic pull 50k
@@ -154,14 +169,17 @@ part A4950 {
     pin 8 OUT2 passive absolute -2V..42V
     pin EP PAD ground
     need decoupling VBB 100nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 300 mohm are typical.
+    param high-ohms resistance 400mohm
+    param low-ohms resistance 400mohm
     // Both transistors together have 600 milliohms. Of the diodes the datasheet tells the most only.
     model {
-        switch h1 VBB OUT1 ron 300mohm roff 1e8ohm
-        switch l1 OUT1 LSS ron 300mohm roff 1e8ohm
+        switch h1 VBB OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 LSS ron low-ohms roff 1e8ohm
         diode dh1 OUT1 VBB is 1e-12A rs 86mohm
         diode dl1 LSS OUT1 is 1e-12A rs 86mohm
-        switch h2 VBB OUT2 ron 300mohm roff 1e8ohm
-        switch l2 OUT2 LSS ron 300mohm roff 1e8ohm
+        switch h2 VBB OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 LSS ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VBB is 1e-12A rs 86mohm
         diode dl2 LSS OUT2 is 1e-12A rs 86mohm
     }
@@ -179,7 +197,7 @@ part A4950 {
     footprint "SOIC-8-EP" {
         dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm
         pad EP rect 2.41mm x 3.3mm at 0mm 0mm
-        pin1 -3.1mm 2.55mm
+        pin1 -3.1mm 2.6mm
     }
     body 3.9mm x 4.9mm x 1.7mm color "#202020"
 }
@@ -210,25 +228,31 @@ part Drv8833 {
     pin EP PAD ground
     need decoupling VM 10uF within 10mm
     need decoupling VINT 2.2uF within 4mm
+    // Page 3, for 16 V.
+    need decoupling VCP to VM 10nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 200 mohm above and 160 mohm below are typical.
+    // The datasheet has it at 85 C, less what a transistor gains until there.
+    param high-ohms resistance 247mohm
+    param low-ohms resistance 209mohm
     // What VINT and VCP stand at, and behind which resistance, are estimates; no other part may use
     // them.
     model {
         supply inside VINT GND volts 0V ohms 100ohm
         supply pump VCP VM volts 0V ohms 1k
-        switch ha1 VM AOUT1 ron 200mohm roff 1e8ohm
-        switch la1 AOUT1 AISEN ron 160mohm roff 1e8ohm
+        switch ha1 VM AOUT1 ron high-ohms roff 1e8ohm
+        switch la1 AOUT1 AISEN ron low-ohms roff 1e8ohm
         diode dha1 AOUT1 VM is 1e-12A rs 86mohm
         diode dla1 AISEN AOUT1 is 1e-12A rs 86mohm
-        switch ha2 VM AOUT2 ron 200mohm roff 1e8ohm
-        switch la2 AOUT2 AISEN ron 160mohm roff 1e8ohm
+        switch ha2 VM AOUT2 ron high-ohms roff 1e8ohm
+        switch la2 AOUT2 AISEN ron low-ohms roff 1e8ohm
         diode dha2 AOUT2 VM is 1e-12A rs 86mohm
         diode dla2 AISEN AOUT2 is 1e-12A rs 86mohm
-        switch hb1 VM BOUT1 ron 200mohm roff 1e8ohm
-        switch lb1 BOUT1 BISEN ron 160mohm roff 1e8ohm
+        switch hb1 VM BOUT1 ron high-ohms roff 1e8ohm
+        switch lb1 BOUT1 BISEN ron low-ohms roff 1e8ohm
         diode dhb1 BOUT1 VM is 1e-12A rs 86mohm
         diode dlb1 BISEN BOUT1 is 1e-12A rs 86mohm
-        switch hb2 VM BOUT2 ron 200mohm roff 1e8ohm
-        switch lb2 BOUT2 BISEN ron 160mohm roff 1e8ohm
+        switch hb2 VM BOUT2 ron high-ohms roff 1e8ohm
+        switch lb2 BOUT2 BISEN ron low-ohms roff 1e8ohm
         diode dhb2 BOUT2 VM is 1e-12A rs 86mohm
         diode dlb2 BISEN BOUT2 is 1e-12A rs 86mohm
     }
@@ -269,7 +293,7 @@ part Tb6612fng {
     pin 17 BIN1 input cell logic pull 200k
     pin 18 GND ground
     pin 19 STBY input cell logic pull 200k
-    pin 20 Vcc power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 20 Vcc power-in draws 2.2mA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p5, Vcc 5.5V, STBY high
     pin 21 AIN1 input cell logic pull 200k
     pin 22 AIN2 input cell logic pull 200k
     pin 23 PWMA input cell logic pull 200k
@@ -277,22 +301,25 @@ part Tb6612fng {
     need decoupling VM1 100nF within 5mm
     need decoupling VM2 100nF within 5mm
     need decoupling Vcc 100nF within 5mm
+    // Of a transistor inside at 1 A, the most that one piece may have, because heat is a promise; 250 mohm are typical.
+    param high-ohms resistance 350mohm
+    param low-ohms resistance 350mohm
     // Both transistors together have half an ohm.
     model {
-        switch ha1 VM1 AO1 ron 250mohm roff 1e8ohm
-        switch la1 AO1 PGND1 ron 250mohm roff 1e8ohm
+        switch ha1 VM1 AO1 ron high-ohms roff 1e8ohm
+        switch la1 AO1 PGND1 ron low-ohms roff 1e8ohm
         diode dha1 AO1 VM1 is 1e-12A rs 286mohm
         diode dla1 PGND1 AO1 is 1e-12A rs 286mohm
-        switch ha2 VM1 AO2 ron 250mohm roff 1e8ohm
-        switch la2 AO2 PGND1 ron 250mohm roff 1e8ohm
+        switch ha2 VM1 AO2 ron high-ohms roff 1e8ohm
+        switch la2 AO2 PGND1 ron low-ohms roff 1e8ohm
         diode dha2 AO2 VM1 is 1e-12A rs 286mohm
         diode dla2 PGND1 AO2 is 1e-12A rs 286mohm
-        switch hb1 VM2 BO1 ron 250mohm roff 1e8ohm
-        switch lb1 BO1 PGND2 ron 250mohm roff 1e8ohm
+        switch hb1 VM2 BO1 ron high-ohms roff 1e8ohm
+        switch lb1 BO1 PGND2 ron low-ohms roff 1e8ohm
         diode dhb1 BO1 VM2 is 1e-12A rs 286mohm
         diode dlb1 PGND2 BO1 is 1e-12A rs 286mohm
-        switch hb2 VM2 BO2 ron 250mohm roff 1e8ohm
-        switch lb2 BO2 PGND2 ron 250mohm roff 1e8ohm
+        switch hb2 VM2 BO2 ron high-ohms roff 1e8ohm
+        switch lb2 BO2 PGND2 ron low-ohms roff 1e8ohm
         diode dhb2 BO2 VM2 is 1e-12A rs 286mohm
         diode dlb2 PGND2 BO2 is 1e-12A rs 286mohm
     }
@@ -309,7 +336,7 @@ part Tb6612fng {
     // The datasheet draws the case and no land pattern: this is IPC-7351 for its leads.
     footprint "SSOP-24" {
         dual 24 pitch 0.65mm span 7.1mm pad 1.5mm x 0.35mm
-        pin1 -4.3mm 3.575mm
+        pin1 -4.65mm 3.6mm
     }
     body 5.6mm x 7.8mm x 1.4mm color "#202020"
 }
@@ -326,19 +353,22 @@ part L9110s {
     pin 6 IA input cell logic pull 7.1k
     pin 7 IB input cell logic pull 7.1k
     need decoupling VCC 100nF within 5mm
+    // Of a transistor inside at 0.5 A, the most that one piece may have, because heat is a promise; 338 mohm are typical.
+    param high-ohms resistance 488mohm
+    param low-ohms resistance 488mohm
     // Its transistors are bipolar ones. Both of a path together leave 0.75 V at 200 mA and 1 V at
     // 500 mA; a diode and a resistance in each half go through these two points. The diodes to
     // the supplies are estimates.
     model {
-        switch h1 VCC up1 ron 338mohm roff 1e8ohm
+        switch h1 VCC up1 ron high-ohms roff 1e8ohm
         diode oh1 up1 OA is 1.36e-6A
-        switch l1 down1 GND ron 338mohm roff 1e8ohm
+        switch l1 down1 GND ron low-ohms roff 1e8ohm
         diode ol1 OA down1 is 1.36e-6A
         diode dh1 OA VCC is 1e-12A rs 200mohm
         diode dl1 GND OA is 1e-12A rs 200mohm
-        switch h2 VCC up2 ron 338mohm roff 1e8ohm
+        switch h2 VCC up2 ron high-ohms roff 1e8ohm
         diode oh2 up2 OB is 1.36e-6A
-        switch l2 down2 GND ron 338mohm roff 1e8ohm
+        switch l2 down2 GND ron low-ohms roff 1e8ohm
         diode ol2 OB down2 is 1.36e-6A
         diode dh2 OB VCC is 1e-12A rs 200mohm
         diode dl2 GND OB is 1e-12A rs 200mohm
@@ -363,7 +393,7 @@ part L9110s {
 // After TI's datasheet SLVSDS7B, revised in November 2019.
 part Drv8876 {
     class other
-    brief "TI DRV8876, full bridge for 3.5 A at 37 V that tells its current, HTSSOP-16"
+    brief "TI DRV8876, full bridge for peaks of 3.5 A at 37 V that tells its current, HTSSOP-16"
     cell logic { vih 1.5V; vil 0.7V; absolute -0.3V..5.75V }
     pin 1 "EN/IN1" input cell logic pull 100k operating 0V..5.5V
     pin 2 "PH/IN2" input cell logic pull 100k operating 0V..5.5V
@@ -388,22 +418,28 @@ part Drv8876 {
     pin 16 PMODE analog absolute -0.3V..5.75V operating 0V..5.5V
     pin EP PAD ground
     need decoupling VM 100nF within 5mm
+    // Page 10: CPL for the voltage of VM, VCP for 16 V.
+    need decoupling CPH to CPL 22nF within 5mm
+    need decoupling VCP to VM 100nF within 5mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 350 mohm are typical.
+    param high-ohms resistance 420mohm
+    param low-ohms resistance 420mohm
     // Three and four levels are read behind the dividers of figures 16 and 17. The voltage at which
-    // IPROPI is held is an estimate: a diode above VREF.
+    // IPROPI is held (7.3.3.1) is an estimate: a diode above VREF, also while an output is shorted.
     model {
-        switch h1 VM OUT1 ron 350mohm roff 1e8ohm
-        switch l1 OUT1 PGND ron 350mohm roff 1e8ohm
+        switch h1 VM OUT1 ron high-ohms roff 1e8ohm
+        switch l1 OUT1 PGND ron low-ohms roff 1e8ohm
         diode dh1 OUT1 VM is 1e-12A rs 186mohm
         diode dl1 PGND OUT1 is 1e-12A rs 186mohm
-        switch h2 VM OUT2 ron 350mohm roff 1e8ohm
-        switch l2 OUT2 PGND ron 350mohm roff 1e8ohm
+        switch h2 VM OUT2 ron high-ohms roff 1e8ohm
+        switch l2 OUT2 PGND ron low-ohms roff 1e8ohm
         diode dh2 OUT2 VM is 1e-12A rs 186mohm
         diode dl2 PGND OUT2 is 1e-12A rs 186mohm
         supply pump VCP VM volts 0V ohms 1k
         supply three PMODE GND volts 0V ohms 34.3k
         supply four IMODE GND volts 0V ohms 45.3k
         load mirror VM IPROPI amps 0
-        supply top held GND volts 0V ohms 100ohm
+        supply top held GND volts 0V ohms 5ohm
         diode clamp IPROPI held is 1e-12A
     }
     behavior "drv8876.c" { symbol drv8876_model; supply VM on 4.45V off 4.35V }
@@ -427,7 +463,7 @@ part Drv8876 {
 // After Infineon's datasheet BTN8982TA, revision 1.0 of 17 May 2013.
 part Btn8982ta {
     class other
-    brief "Infineon BTN8982TA, half bridge for 50 A at 40 V that tells its current, TO-263-7"
+    brief "Infineon BTN8982TA, half bridge for peaks of 50 A at 40 V that tells its current, TO-263-7"
     cell logic { vih 2.15V; vil 1.1V; absolute -0.3V..5.3V }
     pin 1 GND ground
     pin 2 IN input cell logic pull 177k
@@ -438,9 +474,13 @@ part Btn8982ta {
     pin 6 IS analog absolute -20V..40V
     pin 7 VS power-in operating 5.5V..40V absolute -0.3V..40V
     need decoupling VS 100nF within 10mm
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 5.3 mohm above and 4.7 mohm below are typical.
+    // The datasheet has it at 150 C, by the typical growth.
+    param high-ohms resistance 7mohm
+    param low-ohms resistance 6.2mohm
     model {
-        switch high VS OUT ron 5.3mohm roff 1e8ohm
-        switch low OUT GND ron 4.7mohm roff 1e8ohm
+        switch high VS OUT ron high-ohms roff 1e8ohm
+        switch low OUT GND ron low-ohms roff 1e8ohm
         // 0.8 V at 9 A.
         diode dhigh OUT VS is 1e-12A rs 3mohm
         diode dlow GND OUT is 1e-12A rs 3mohm

@@ -1,0 +1,121 @@
+// The pins of main.c, which the SDK of the maker is built with.
+use mcu/rp2350
+use led/indicator
+use led/ws2812b
+use passive
+use memory/spi-flash
+use sensor/max31865
+use sensor/tmp112
+use world/bench-supply
+use world/terminal
+
+device Sdk {
+    board { rules { clearance 0.18mm } }
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+    net LAMP
+    net KEY
+    net TONE
+    net LEVEL
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    // The datasheet has 33 ohm here; the next that the registry has loses 10 mV.
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: Rp2350Coil -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    // The crystal has no model that swings: these only keep its pins free.
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    mcu.GPIO25 -- LAMP -- r: Res(1k) -- d: Led(red) -- GND
+    mcu.GPIO15 -- KEY -- rest: Res(10k) -- GND
+    mcu.GPIO16 -- TONE -- load: Res(10k) -- GND
+    probe: Tmp112
+    probe.VDD -- V3V3
+    probe.GND -- GND
+    probe.ADD0 -- GND
+    net SDA
+    net SCL
+    mcu.GPIO20 -- SDA -- up1: Res(4.7k) -- V3V3
+    mcu.GPIO21 -- SCL -- up2: Res(4.7k) -- V3V3
+    probe.SDA -- SDA
+    probe.SCL -- SCL
+    lamp: Ws2812b
+    lamp.VDD -- V3V3
+    lamp.VSS -- GND
+    mcu.GPIO17 -- lamp.DIN
+    // It hears single edges of a clock; the memory below only whole words.
+    warmth: Max31865
+    warmth.VDD -- V3V3
+    warmth.DVDD -- V3V3
+    warmth.GND1 -- GND
+    warmth.GND2 -- GND
+    warmth.DGND -- GND
+    warmth.PAD -- GND
+    mcu.GPIO4 -- warmth.SCLK
+    mcu.GPIO5 -- warmth.SDI
+    mcu.GPIO6 -- warmth.SDO
+    mcu.GPIO7 -- warmth.CS
+    warmth.BIAS -- warmth.REFINP -- reference: Res(1k) -- warmth.REFINM -- warmth.ISENSOR
+    warmth.FORCEP -- warmth.RTDINP -- sensor: Res(100) -- warmth.RTDINM -- warmth.FORCEM
+    warmth.FORCE2 -- GND
+    memory: W25q16
+    memory.VCC -- V3V3
+    memory.GND -- GND
+    mcu.GPIO9 -- memory.CS
+    mcu.GPIO10 -- memory.CLK
+    mcu.GPIO11 -- memory.DI
+    mcu.GPIO12 -- memory.DO
+    mcu.GPIO28 -- LEVEL -- tied: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        hand: BenchSupply
+        hand.P -- KEY
+        source: BenchSupply
+        source.P -- LEVEL
+        source.N -- GND
+        hand.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial, tx: GPIO0, rx: GPIO1)
+    }
+}
+
+scenario runs for 450ms {
+    at 0s set supply.volts 3.3V
+    at 0s set hand.volts 0V
+    at 0s set source.volts 1.5V
+    at 0s set probe.temperature -12.5625C
+    expect term "first start, clk_sys 150000 kHz\r\nkept -1" by 60ms
+    at 120ms set hand.volts 3.3V
+    at 140ms set hand.volts 0V
+    at 160ms set hand.volts 3.3V
+    at 200ms send term "?"
+    expect term "2 presses, 1.500 V, -12.5625 C, memory ef4015, crc cbf43926, nobody, 0." from 200ms to 212ms
+    expect frequency LAMP 99.9Hz..100.1Hz from 100ms to 230ms
+    expect frequency TONE 999Hz..1001Hz from 100ms to 230ms
+    // 45 ms for the sector and 0.4 ms for the page, by the datasheet of the memory inside the chip, and for both
+    // 0.07 ms until the ROM has the flash listening and 0.05 ms for the cache: 45.6 ms
+    at 240ms send term "#"
+    expect term "written in 46 ms, kept 1234" from 285ms to 295ms
+    at 300ms send term "!"
+    expect term "watchdog start, clk_sys 150000 kHz\r\nkept 1234" from 310ms to 390ms
+}

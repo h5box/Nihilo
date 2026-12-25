@@ -29,8 +29,6 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
-      # Until the script has been run on the main line; then it changes nothing and goes.
-      - run: $(command -v python3 || command -v python) -I tools/exact_math.py
       - run: cargo build --release --locked -p nihilo
       - run: cargo test --release --locked -p nihilo-ir --lib math
       # With the clang that this image has. Linux has all tests in CI.
@@ -42,7 +40,7 @@ jobs:
           name=nihilo-${{ inputs.target }}
           mkdir "$name"
           "$python" -I tools/notices.py ${{ inputs.target }} "$name/THIRD-PARTY.txt"
-          cp README.md "$name/"
+          cp README.md LICENSE NOTICE "$name/"
           if [ "$RUNNER_OS" = Windows ]; then
             cp target/release/nihilo.exe "$name/"
             7z a "$name.zip" "$name"

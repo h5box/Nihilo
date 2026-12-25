@@ -123,13 +123,20 @@ static uint64_t sampling_clocks(const chip *c, int channel) {
     return clocks[code & 7];
 }
 
+/* A voltage that is so much more than the highest a converter tells is no rounding of a divider. */
+#define ABOVE_RANGE 1.02
+
 static double channel_volts(nh_part *p, chip *c, int channel) {
     static const uint8_t pads[] = {PA2, PA1, PC4, PD2, PD3, PD5, PD6, PD4}; /* RM table 7-1 */
     if (channel < 8) {
         int pad = pads[channel];
         if (pad_mode(c, pad) != ANALOG)
             nh_fault(p, "P%c%d is converted, but it is not an analog input (RM table 7-6)", "ACD"[pad >> 3], pad & 7);
-        return nh_volts(p, pin_of_pad[pad]);
+        double volts = nh_volts(p, pin_of_pad[pad]), most = nh_volts(p, PIN_VDD);
+        if (volts > ABOVE_RANGE * most)
+            nh_note_once(p, "P%c%d has %.2f V, but its converter reads %.2f V at most", "ACD"[pad >> 3], pad & 7, volts,
+                         most);
+        return volts;
     }
     if (channel == 8)
         return nh_stimulus(p, STIM_REFERENCE);

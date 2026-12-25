@@ -142,6 +142,7 @@ impl Tested {
             TestAction::MeasureFarads { net, .. } | TestAction::Power { net, .. } => vec![net],
             TestAction::MeasureVolts { net, .. } => vec![net],
             TestAction::Flash { net, clock, .. } => std::iter::once(net).chain(clock).collect(),
+            TestAction::Send { .. } | TestAction::Expect { .. } if self.plan.usb.is_some() => vec![],
             TestAction::Send { .. } => vec![serial.expect("there is a line").rx.expect("the board listens")],
             TestAction::Expect { .. } => vec![serial.expect("somebody speaks").tx],
             TestAction::MeasureSupplyAmps { .. } | TestAction::Operator { .. } => vec![],
@@ -163,7 +164,7 @@ impl Tested {
     /// How long the supplies work at their limit until a good board has its voltages, and
     /// that the limit is no larger than this plan needs.
     fn inrush(&self) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, &self.plan, &self.f).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
         let mut from = 0.0;
         for step in &self.plan.steps {
@@ -201,7 +202,7 @@ impl Tested {
     /// What somebody sees on a good board stays true until he does something else, the
     /// supply bears it for as long, and he can do what he is told.
     fn nobody_hurries(&self) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, &self.plan, &self.f).unwrap();
         let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
         for step in &self.plan.steps {
             let r = b.step(&step.action);
@@ -234,7 +235,7 @@ impl Tested {
 
     /// However long somebody takes from one step to the next, a good board passes.
     fn at_any_pace(&self) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, &self.plan, &self.f).unwrap();
         for pause in [0.3, 1.1, 2.9, 4.0, 6.5] {
             let mut b = bench::Bench::new(&stand, &stand.design, bench::Room::USUAL).unwrap();
             for step in &self.plan.steps {
@@ -290,7 +291,7 @@ impl Tested {
 
     /// Good boards of all kinds on good jigs pass.
     fn no_false_alarms(&self, boards: usize) {
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, &self.plan, &self.f).unwrap();
         let still = |s: &&TestStep| matches!(s.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
         let (still, live) = self.plan.steps.split_at(self.plan.steps.iter().take_while(still).count());
         let jobs: Vec<u64> = (1..=boards as u64).collect();
@@ -322,7 +323,7 @@ impl Tested {
     fn sensors_tell_the_truth(&self, wanted: &[(&str, f64)]) {
         let asked: Vec<&str> = self.plan.around.iter().map(|a| a.name.as_str()).collect();
         assert_eq!(asked, wanted.iter().map(|w| w.0).collect::<Vec<_>>());
-        let stand = bench::Stand::new(&self.p, &self.d, self.plan.serial, &self.f).unwrap();
+        let stand = bench::Stand::new(&self.p, &self.d, &self.plan, &self.f).unwrap();
         // What a board says while it is `off` by so much, and what somebody measures there.
         let judge = |at: &[f64], off: &[f64]| {
             let (mut board, mut room) = (stand.design.clone(), bench::Room::USUAL);
@@ -475,7 +476,7 @@ fn written_over_two_wires() {
 #[test]
 fn all_tolerances_to_one_side() {
     let t = tested("gauge");
-    let stand = bench::Stand::new(&t.p, &t.d, t.plan.serial, &t.f).unwrap();
+    let stand = bench::Stand::new(&t.p, &t.d, &t.plan, &t.f).unwrap();
     let mut board = stand.design.clone();
     for (names, share) in [(["r2", "r3", "r4", "r5"], 0.99), (["r1", "r6", "r7", "r8"], 1.01)] {
         for name in names {
@@ -516,4 +517,32 @@ fn sentinel_referee() {
 #[ignore = "takes minutes"]
 fn sentinels_two_hundred() {
     tested("sentinel").no_false_alarms(200);
+}
+
+/// The only port of the device is the one its chip has over USB. A computer lies beside the jig and the
+/// cable goes into the socket: that is an adapter, too.
+#[test]
+fn the_port_that_the_board_has_itself() {
+    let t = tested("socket");
+    let usb = t.plan.usb.as_ref().expect("a cable in the socket");
+    let socket = t.d.part_by_path("usb.j").unwrap();
+    assert_eq!((&usb.plug, t.d.parts[usb.computer].path.as_str(), t.plan.serial), (&t.d.parts[socket].refdes, "pc", None));
+    let talk = |s: &TestStep| match &s.action {
+        TestAction::Expect { text, .. } => Some(format!("< {text}")),
+        TestAction::Send { text, .. } => Some(format!("> {text}")),
+        _ => None,
+    };
+    assert_eq!(t.plan.steps.iter().filter_map(talk).collect::<Vec<_>>(), ["< socket 1.0", "> test"]);
+    t.asks(&["Is green light D1 lit?"]);
+    let notes = |code: &str| t.plan.notes.iter().filter(|n| n.code == code).map(|n| n.message.clone()).collect::<Vec<_>>();
+    assert_eq!([notes("Q003"), notes("Q011")], [Vec::<String>::new(), vec![]]);
+    // Some computers take longer to open the port.
+    assert!(notes("Q005").iter().any(|n| n.contains("half way") && n.contains("finds the port")), "{:?}", notes("Q005"));
+    let found = |what: &str| t.coverage.faults.iter().find(|f| t.fault(f.0) == what).unwrap_or_else(|| panic!("no fault {what}")).1;
+    for fault in ["rdp missing", "rdm.A open", "esd missing", "usb.j.DP1 open", "usb.j.DN1 open"] {
+        assert!(found(fault).is_some(), "{fault}");
+    }
+    // The cable goes in one way round.
+    assert_eq!([found("usb.j.DP2 open"), found("usb.j.DN2 open")], [None, None]);
+    t.no_false_alarms(8);
 }

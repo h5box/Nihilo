@@ -1,6 +1,7 @@
 //! Reads Gerber files: RS-274X with the X2 attributes, and the older codes that
 //! programs still write.
 
+use nihilo_ir::math::Exact as _;
 mod macros;
 
 use crate::geometry::{arc, distance, filled, mapped, moved, points, reflected, sweep, trace, turned};
@@ -610,7 +611,7 @@ impl Reader {
         };
         let missing = if self.trailing_omitted { (whole + fraction).saturating_sub(digits.len()) } else { 0 };
         let number: f64 = digits.parse().map_err(|_| format!("`{}` is no coordinate", shown(value)))?;
-        on_board(sign * number * 10f64.powi(missing as i32 - fraction as i32) * mm)
+        on_board(sign * number * 10f64.powi_(missing as i32 - fraction as i32) * mm)
     }
 
     fn operate(&mut self, to: Point, offset: Point) -> Read {

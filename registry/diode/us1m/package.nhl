@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Fast rectifier for high voltages, 1000 V, 1 A"
+
+// Datasheet US1A to US1M, Rev 2025A6, pages 1 to 3.
+part Us1m {
+    class diode
+    brief "US1M, 1000 V, 1 A, 75 ns, SMA"
+    pin 2 A passive
+    pin 1 K passive
+    through A K
+    // The typical curve at 25 C between 10 mA and 1 A, moved up to the 1.7 V that the table allows at 1 A. Above 3 A it
+    // drops more than the curve. The simulated one stops conducting at once; the real one needs up to 75 ns, in which
+    // the switch that turns against it carries the reverse current too. It breaks down 10 % above the rating, figure 2.
+    model { diode d A K is 1.2e-7A n 3.4 rs 0.3ohm cj 15pF bv 1100V rbv 1ohm }
+    // `watts` is what brings the junction from 25 C to 150 C on 5 cm x 5 cm of copper.
+    rating { amps 1A; peak-amps 30A; volts 1000V; watts 2.27W; theta-ja 55C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "MDD(Microdiode Semiconductor)"; mpn "US1M"; lcsc "C412437"
+        cpl 0deg; look-for "the band, which is the cathode, at the end with the dot"
+        price 0.0131USD from 50; price 0.0104USD from 500; price 0.0091USD from 1500
+        price 0.0065USD from 5000; price 0.0062USD from 25000; price 0.0059USD from 50000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/89b4a1927916d4412d7e6f222faa3abd.pdf"
+    }
+    // Page 3, "Suggested Pad Layout".
+    footprint "SMA" {
+        pad 1 rect 1.52mm x 1.68mm at -1.965mm 0mm
+        pad 2 rect 1.52mm x 1.68mm at 1.965mm 0mm
+        pin1 -3.1mm 0mm
+    }
+    body 4.5mm x 2.8mm x 2.45mm color "#202020"
+}

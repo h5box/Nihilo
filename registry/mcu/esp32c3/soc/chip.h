@@ -57,6 +57,9 @@ enum {
     SIGNAL_U0TXD = 6,
     SIGNAL_U1RXD = 9,
     SIGNAL_U1TXD = 9,
+    SIGNAL_I2SO_BCK = 13,
+    SIGNAL_I2SO_WS,
+    SIGNAL_I2S_SD,    /* in and out */
     SIGNAL_LEDC = 45, /* the first of six */
     SIGNAL_SPI_CLK = 63,
     SIGNAL_SPI_Q = 64,
@@ -124,12 +127,15 @@ typedef struct reg {
     const char *name;
 } reg;
 
+/* Instead of bit 31, which is reserved in both. */
+#define SECOND BIT(31)
+
 typedef struct unit {
     uint32_t base, size;
     const reg *regs;
     uint32_t count;
     size_t at;       /* where its values lie in the chip */
-    uint32_t enable; /* its bit in PERIP_CLK_EN0 and PERIP_RST_EN0 */
+    uint32_t enable; /* its bit in PERIP_CLK_EN0 and PERIP_RST_EN0; from EN1 with SECOND */
     const char *name;
 } unit;
 
@@ -138,12 +144,13 @@ enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
-enum { SPI_WORDS = 0xec / 4 };
+enum { SPI_WORDS = 0xec / 4, I2S_WORDS = 0x70 / 4, I2S_FIFO = 64 /* words, TRM 29.4 */ };
+enum { DMA_WORDS = 0x284 / 4, DMA_CHANNELS = 3, DMA_FOR_I2S = 3 /* TRM table 2.4-1 */ };
 enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9, SYSCON_WORDS = 0xb0 / 4 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
-enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT, UART_PORT /* and the next */ };
+enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT, I2S_PORT, UART_PORT /* and the next */ };
 
 typedef struct uart {
     uint32_t r[UART_WORDS];
@@ -233,6 +240,13 @@ typedef struct rmt {
     nh_time until; /* the end of the code that is sent */
 } rmt;
 
+/* One direction of a channel of GDMA: the descriptor in use, as it was read, and the bytes moved by it */
+typedef struct dma_way {
+    bool runs;
+    uint32_t at, first, buffer, next;
+    uint32_t size, done;
+} dma_way;
+
 typedef struct watchdog {
     nh_time since; /* start of the stage */
     uint8_t stage;
@@ -299,6 +313,7 @@ typedef struct chip {
         uint64_t count[2];  /* of the units at the time `since` */
         nh_time since[2];
         uint64_t target[3]; /* in force; with PERIOD_MODE the next one */
+        nh_time valid[2];   /* when what a unit was asked for can be read */
     } systimer;
     uint32_t timg[2][TIMG_WORDS];
     struct {
@@ -317,6 +332,20 @@ typedef struct chip {
         uint32_t bit_ps;
         uint32_t bytes, said, got; /* all, given to the wire, and answered */
     } spi;
+    struct {
+        uint32_t r[I2S_WORDS];
+        uint32_t stale; /* settings wait for UPDATE: bit 0 of the receiver, bit 1 of the sender */
+        uint32_t fifo[I2S_FIFO], first, count;
+        uint32_t last[2]; /* the frame sent last */
+        uint32_t waiting; /* frames given to the runtime */
+        uint32_t words;   /* received since the last end */
+        uint32_t bit_ps;
+        bool hears; /* the frame under way began when the receiver was on */
+    } i2s;
+    struct {
+        uint32_t r[DMA_WORDS];
+        dma_way ways[DMA_CHANNELS][2]; /* to memory, and from it */
+    } dma;
     twai twai;
     rmt rmt;
     uint32_t spi1[SPI1_WORDS], spi0[SPI0_WORDS];

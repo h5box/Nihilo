@@ -1,0 +1,77 @@
+// An STM32G431 that measures itself and tells the computer. The same image runs on the board NUCLEO-G431RB,
+// whose ST-LINK carries PA2 and PA3 to the computer.
+use mcu/stm32
+use passive
+use world/bench-supply
+use world/terminal
+
+device Stm32g4 {
+    brief "A bare STM32G431 that answers questions about itself"
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    mcu.uart(host, tx: PA2, rx: PA3).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+    V3V3 -- supply: TestPoint
+    GND -- ground: TestPoint
+
+    board { size 40mm x 40mm }
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario settings for 500ms {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "?"
+    expect pc "done" by 490ms
+}
+scenario instructions for 1s {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "i"
+    expect pc "done" by 990ms
+}
+scenario flash for 1s {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "f"
+    expect pc "done" by 990ms
+}
+scenario control for 1s {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "m"
+    expect pc "done" by 990ms
+}
+scenario interrupts for 1s {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "n"
+    expect pc "done" by 990ms
+}
+scenario converter for 1s {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "a"
+    expect pc "done" by 990ms
+}
+scenario clocks for 1s {
+    at 0s set source.volts 3.3V
+    at 100ms send pc "c"
+    expect pc "done" by 990ms
+}

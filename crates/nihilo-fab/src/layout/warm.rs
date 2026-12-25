@@ -1,9 +1,8 @@
 //! Whether the copper that came out carries what the source says of a net.
 
-use super::demands::{Most, takes};
-use super::place::contact_mm2;
+use super::demands::{Most, contact_mm2, takes};
 use nihilo_ir::*;
-use nihilo_physics::{findings, rail_drop, warmed_by};
+use nihilo_physics::{CopperHeat, RAIL_CELL_MM, Warmer, copper_heat_at, findings, rail_drop_at, warmest_everywhere};
 
 /// Of more contacts not every two are looked at, but the largest with every other.
 const FEW: usize = 6;
@@ -45,12 +44,14 @@ pub struct Warm {
 pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
     let heavy = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground);
     let mut out: Vec<Warm> = Vec::new();
+    let mut warmer: Option<Warmer> = None;
     for (net, amps) in heavy.filter_map(|(n, net)| Some((n, net.class.amps?))) {
         let mut stops: Vec<Stop> = Vec::new();
         for r in &d.nets[net].pins {
             let part = &d.parts[r.part];
+            // A regulator has capacitors in its model as well, but its first element tells what it is for.
             let is_capacitor =
-                d.def(r.part).class == PartClass::Capacitor || part.elements.iter().any(|e| e.kind == ElementKind::Capacitor);
+                d.def(r.part).class == PartClass::Capacitor || part.elements.first().is_some_and(|e| e.kind == ElementKind::Capacitor);
             match stops.iter_mut().find(|s| s.pins[0].part == r.part) {
                 Some(stop) => stop.pins.push(*r),
                 None => stops.extend(contact_mm2(d, r.part, net).filter(|_| !is_capacitor).map(|copper| Stop {
@@ -64,6 +65,8 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
         // Stated currents are only looked at on supplies.
         let mut alone = d.clone();
         alone.nets[net].kind = NetKind::Power;
+        // Each way with its heat, where the formula for a track by itself is alarmed.
+        let mut ways: Vec<(RailDrop, Option<Vec<CopperHeat>>)> = Vec::new();
         let from = if stops.len() > FEW { 1 } else { stops.len() };
         for (i, a) in stops.iter().enumerate().take(from) {
             for b in &stops[i + 1..] {
@@ -72,24 +75,31 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
                     continue;
                 }
                 let loads = [a.share(-amps), b.share(amps)].concat();
-                let mut rails = rail_drop(&alone, l, &loads);
-                rails.retain(|r| r.net == net);
-                for mut r in rails {
-                    // The formula for a track by itself alarms sooner than the board gets warm.
-                    if warmest(&alone, &r) > ALARMING_K {
-                        r.solved_kelvin = Some(warmed_by(&alone, l, net, &loads));
-                    }
-                    let (dense, via) = (r.dense_at, r.via);
-                    let report = PhysicsReport { rails: vec![r], ..PhysicsReport::default() };
-                    for finding in findings(&alone, &report).0.into_iter().filter(|f| f.code == "P003") {
-                        // Only a via has a hole.
-                        let place = match finding.data.get("drill_mm") {
-                            Some(_) => via.map(|v| (None, v.at)),
-                            None => dense.map(|(name, x, y)| (Some(layer(d, name)), (x, y))),
-                        };
-                        out.push(Warm { net, finding, place });
-                    }
+                for r in rail_drop_at(&alone, l, &loads, RAIL_CELL_MM).into_iter().filter(|r| r.net == net) {
+                    let alarmed = warmest(&alone, &r) > ALARMING_K;
+                    ways.push((r, alarmed.then(|| copper_heat_at(&alone, l, net, &loads))));
                 }
+            }
+        }
+        // All ways at once are at least as warm as each of them: mostly that is not much, and
+        // nothing more has to be solved.
+        let alarmed = ways.iter().filter_map(|(_, heat)| heat.clone());
+        let bound = warmest_everywhere(alarmed);
+        let mut solve = |heat: &[CopperHeat]| warmer.get_or_insert_with(|| Warmer::new(d, l)).by(heat);
+        let bound = if bound.is_empty() { 0.0 } else { solve(&bound) };
+        for (mut r, heat) in ways {
+            if let Some(heat) = heat {
+                r.solved_kelvin = Some(if bound <= ALARMING_K { bound } else { solve(&heat) });
+            }
+            let (dense, via) = (r.dense_at, r.via);
+            let report = PhysicsReport { rails: vec![r], ..PhysicsReport::default() };
+            for finding in findings(&alone, &report).0.into_iter().filter(|f| f.code == "P003") {
+                // Only a via has a hole.
+                let place = match finding.data.get("drill_mm") {
+                    Some(_) => via.map(|v| (None, v.at)),
+                    None => dense.map(|(name, x, y)| (Some(layer(d, name)), (x, y))),
+                };
+                out.push(Warm { net, finding, place });
             }
         }
     }

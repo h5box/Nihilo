@@ -1,4 +1,4 @@
-package "0.1.0"
+package "0.2.0"
 brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the motor mj5208"
 
 // The motor is the mj5208 of mjbots, drawing of 2025-07-26, revision 3: 63 mm x 25 mm; four M3 on a circle of
@@ -6,7 +6,7 @@ brief "Drive of a robot joint: cycloidal gear 15:1 with its housing, for the mot
 // and 17 mm in others, which the crank takes both; a shaft of 5 mm that looks out 2 mm at the stator. How deep
 // the threads are it does not say: 4 mm of the screws reach in. Longer ones could touch the winding.
 //
-// The board sits behind the back plate, on four screws M3 on a square of 52 mm and spacers of 3 mm. Its middle
+// The board sits behind the back plate, on four screws M3 x 8 on a circle of 68 mm and spacers of 3 mm. Its middle
 // is on the axis: there the encoder looks at a magnet of 6 mm x 2.5 mm that is glued on the shaft and ends 0.5 mm
 // below the plate. The wires of the motor come through at x = 25 mm.
 //
@@ -71,7 +71,7 @@ solid BackPlate {
     cylinder plate 110mm x 5mm
     hole stator 3.4mm in plate.bottom through head 6.5mm depth 3.2mm ring 4 across 25mm // M3 x 6
     hole magnet 10mm in plate.top through
-    hole board 2.5mm in plate.bottom through grid 2 x 2 by 52mm x 52mm // threads M3
+    hole board 2.5mm in plate.bottom through ring 4 across 68mm start 45deg // threads M3
     hole rim 3.4mm in plate.bottom through cone 6.8mm ring 4 across 99mm // M3 x 10 close the drive
     hole mount 3.4mm in plate.bottom through ring 4 across 99mm start 45deg // and four hold it to something
     cut plate wires 5mm { circle 6mm at 25mm -5mm; circle 6mm at 25mm 5mm }

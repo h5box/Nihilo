@@ -10,6 +10,7 @@ use model/converter
 // page 11 says; page 10 counts 8192 periods, which would be 7.4 ms.
 // Left out: the spread of the frequency, the thermal shutdown, and the overvoltage protection, whose
 // threshold the maker does not name.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Ap63205 {
     class regulator
     brief "AP63205WU-7, 5 V, 2 A, SOT-23-6"
@@ -20,6 +21,7 @@ part Ap63205 {
     pin 5 SW power-out supply VIN over-supply 0.3V absolute -1V..35V required
     pin 6 BST analog absolute -0.3V..41V required
     need decoupling VIN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
     model {
         bridge stage VIN HALF GND hertz 1.1MHz ron_high 120mohm ron_low 63mohm vf 0.75V on 0
         // Part of both switches: what flows through it is the current of the coil.

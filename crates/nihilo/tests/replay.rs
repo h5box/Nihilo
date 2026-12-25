@@ -93,6 +93,7 @@ fn a_thin_cable() {
     assert!((0.7..0.75).contains(&at), "{at}");
     assert!(has(&v, "resistance of the cable from `main`", 2.0, 2.7), "{v:#}");
     assert_eq!(explained(&v).len(), 1, "{v:#}");
+    assert_eq!(v["result"]["records"][0]["differ"], serde_json::json!(["supply"]));
 }
 
 #[test]
@@ -176,12 +177,18 @@ const CHIP: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/truth/bo
 #[test]
 fn a_watchdog_is_in_the_record() {
     let dir = Dir::new("replay-chip");
-    for file in ["nihilo.toml", "main.c", "main.nhl"] {
+    for file in ["nihilo.toml", "main.nhl"] {
         std::fs::copy(Path::new(CHIP).join(file), dir.0.join(file)).unwrap();
     }
-    // Where a loop lies in the memory decides how long it takes, as on the real chip: in both programs in the same place.
-    let source = std::fs::read_to_string(dir.0.join("main.c")).unwrap();
-    let source = source.replace("static int32_t work_us", "__attribute__((noinline, aligned(4))) static int32_t work_us");
+    // Whether it hangs is a number in the flash, so that the better program has the same code at the same place: moved,
+    // it would take another time, and that is a difference, too.
+    const HANGS: &str = "static const volatile int hangs = 1;\n";
+    let source = std::fs::read_to_string(Path::new(CHIP).join("main.c")).unwrap();
+    let (before, after) = source.split_once("\n\n").unwrap();
+    let source = format!("{before}\n{HANGS}\n{after}");
+    let forever = "for (;;)\n                __asm__ volatile(\"\");";
+    assert_eq!(source.matches(forever).count(), 1);
+    let source = source.replace(forever, "while (hangs)\n                __asm__ volatile(\"\");");
     std::fs::write(dir.0.join("main.c"), &source).unwrap();
     let v = run(&dir.0, &["sim", "day"]);
     let record = std::fs::read_to_string(dir.0.join("build/sim/day/pc.txt")).unwrap_or_else(|e| panic!("{e}: {v:#}"));
@@ -192,8 +199,7 @@ fn a_watchdog_is_in_the_record() {
     // The watchdog takes a second, of which the box knows nothing.
     assert!((8.9..9.1).contains(&r["seconds"].as_f64().unwrap()), "{r:#}");
     // Were the program a better one, it would not have hung.
-    std::fs::write(dir.0.join("main.c"), source.replace("for (;;)\n                __asm__ volatile(\"\");", "hal_delay_us(500000);"))
-        .unwrap();
+    std::fs::write(dir.0.join("main.c"), source.replace("hangs = 1", "hangs = 0")).unwrap();
     let v = run(&dir.0, &["replay", "it.box"]);
     assert_eq!(codes(&v), ["H025"], "{v:#}");
     let what = v["result"]["records"][0]["difference"]["what"].as_str().unwrap();
@@ -312,4 +318,47 @@ fn solder_between_two_pads() {
     let v = replayed("bridge", &[("device Recorded {", &splash("0.1ohm")), ("warm.S -- GND", bridge)]);
     assert_eq!(codes(&v), ["H025"], "{v:#}");
     assert_eq!(explained(&v)[0].0, "connection between `VIN` and `warm.D`", "{v:#}");
+}
+
+/// What a real ESP32-C3 of revision 0.4 kept in its flash over a bite of its watchdog and a reset, examples/truth/box-flash.
+/// Nothing was made to fit: the box has three starts that came from outside, and one can begin with each.
+#[test]
+fn a_real_chip_does_the_same() {
+    let dir = Dir::new("replay-real-chip");
+    let truth = Path::new(CHIP).join("..");
+    for file in ["nihilo.toml", "main.c", "main.nhl"] {
+        std::fs::copy(truth.join("box-flash").join(file), dir.0.join(file)).unwrap();
+    }
+    let shown = std::fs::read_to_string(truth.join("records/box-flash-revision-0.4.txt")).unwrap();
+    // Before each line stands when it came.
+    let record: Vec<&str> = shown.lines().map(|l| l.trim_start().split_once("  ").map_or("", |(_, said)| said)).collect();
+    std::fs::write(dir.0.join("chip.box"), record.join("\n")).unwrap();
+
+    let last = run(&dir.0, &["replay", "chip.box"]);
+    let r = &last["result"]["records"][0];
+    assert_eq!((last["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{last:#}");
+    assert_eq!((&r["start"], &r["other_starts"], &r["steps"]), (&4.into(), &serde_json::json!([1, 2]), &4.into()));
+    assert!(last["text"].as_str().is_none_or(|t| t.contains("`--start 1`, `--start 2`")), "{last:#}");
+
+    // With the watchdog: the box says nothing about how long the reset took.
+    let bitten = run(&dir.0, &["replay", "chip.box", "--start", "2"]);
+    let r = &bitten["result"]["records"][0];
+    assert_eq!((bitten["ok"].as_bool(), &r["difference"]), (Some(true), &Value::Null), "{bitten:#}");
+    assert!((23.0..23.5).contains(&r["seconds"].as_f64().unwrap()) && r["steps"] == 6, "{r:#}");
+    // The third began with the watchdog, so what was before belongs to it.
+    assert_eq!(codes(&run(&dir.0, &["replay", "chip.box", "--start", "3"])), ["H022"]);
+
+    // A resistor that the real board does not have.
+    let source = std::fs::read_to_string(dir.0.join("main.nhl")).unwrap();
+    let pad = "mcu.in(probe) -- tprobe: TestPoint";
+    assert_eq!(source.matches(pad).count(), 1);
+    let wrong = source.replace(pad, &format!("{pad}\n    tprobe.P -- wrong: Res(10k) -- GND"));
+    std::fs::write(dir.0.join("main.nhl"), wrong).unwrap();
+    let v = run(&dir.0, &["replay", "chip.box", "--start", "2", "--keep"]);
+    assert_eq!(codes(&v), ["H025"], "{v:#}");
+    assert_eq!(v["result"]["records"][0]["explanations"][0]["name"], "resistance of `wrong`", "{v:#}");
+    // A record that is kept knows where to begin.
+    std::fs::write(dir.0.join("main.nhl"), source).unwrap();
+    let v = run(&dir.0, &["replay"]);
+    assert_eq!((v["ok"].as_bool(), &v["result"]["records"][0]["start"]), (Some(true), &2.into()), "{v:#}");
 }

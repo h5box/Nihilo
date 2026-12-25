@@ -1,0 +1,49 @@
+// One cell feeds a load through a fuse, as nothing in the cell opens the circuit, and a P-channel transistor that keeps it out when it lies the wrong way round.
+use passive
+use battery/holder-18650
+use battery/cells
+use transistor/ao3401a
+use fuse/0451
+use world/bench-load
+
+device HolderTest {
+    net CELL 3.6V
+    net FUSED 3.6V
+    net SAFE 3.6V
+    net GATE
+    net GND ground
+    h: Holder18650
+    h.PLUS -- CELL
+    h.MINUS -- GND
+    cell: Inr18650P30b(contacts: 30mohm)
+    cell.PLUS -- CELL
+    cell.MINUS -- GND
+    q: Ao3401a
+    CELL -- f: Fuse0451 -- FUSED
+    q.D -- FUSED
+    q.S -- SAFE
+    q.G -- GATE -- r1: Res(10k) -- GND
+    SAFE -- r2: Res(1k) -- GND
+    SAFE -- c1: Cap(10uF, volts: 25V) -- GND
+    harness {
+        load: BenchLoad
+        load.P -- SAFE
+        load.N -- GND
+    }
+    board { size 100mm x 40mm }
+}
+
+// 1 A through 17 mohm of the cell and 30 mohm of the contacts: 47 mV.
+scenario handled for 0.5s {
+    set cell.connected 0
+    at 0.1s set cell.connected 1
+    at 0.15s set load.amps 1A
+    at 0.2s set load.amps 0A
+    at 0.3s set cell.turned 1
+    at 0.4s set cell.turned 0
+    expect volts CELL 4.19V..4.21V from 0.12s to 0.15s
+    expect volts CELL 4.14V..4.165V from 0.16s to 0.2s
+    expect volts CELL -4.21V..-4.15V from 0.31s to 0.4s
+    expect volts SAFE -0.1V..0.1V from 0.35s to 0.4s
+    expect volts SAFE 4.15V..4.21V from 0.42s
+}

@@ -41,6 +41,12 @@ static inline spot place_at(uint32_t address, uint32_t bytes) {
 #endif
 }
 
+/* The same for an instruction. The RAM behind the first is for data only. */
+static inline spot code_at(uint32_t address) {
+    spot m = place_at(address, 2);
+    return m.in == IN_RAM && m.from >= NH_RAM_SIZE ? (spot){NOWHERE, 0} : m;
+}
+
 static uint32_t get(const uint8_t *from, int bytes) {
     uint32_t value = 0;
     memcpy(&value, from, (size_t)bytes);
@@ -346,7 +352,7 @@ static nh_got answered(nh_cpu *c, uint64_t value, uint32_t cost) {
 static inline nh_got load_out_now(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     uint32_t value;
     int bytes = NH_WIDTH(how);
-    bool now = !NH_ASK && NH_LEFT(left);
+    bool now = !NH_ASK && NH_LASTS(left);
     if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
         return (nh_got){left - NH_UNIT_LOAD * NH_CYCLE, value};
     /* The interpreter waits for a flash that is busy. */
@@ -380,7 +386,7 @@ static inline bool at_hand(nh_cpu *c, int64_t *left, uint32_t address, uint32_t 
         return true;
     }
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
-    if (!NH_ASK && NH_LEFT(*left) && shown) {
+    if (!NH_ASK && NH_LASTS(*left) && shown) {
         *value = nh_show(c, shown);
         *left -= NH_UNIT_LOAD * NH_CYCLE;
         return true;
@@ -402,7 +408,7 @@ static __attribute__((noinline)) nh_got poll_out(nh_part *p, nh_cpu *c, int64_t 
 nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     int bytes = NH_WIDTH(how);
     bool silent = !c->steady && !c->showed && address != c->counter;
-    if (NH_ASK || !NH_LEFT(left) || !silent || !aligned(address, bytes) || place_at(address, (uint32_t)bytes).in)
+    if (NH_ASK || !NH_LASTS(left) || !silent || !aligned(address, bytes) || place_at(address, (uint32_t)bytes).in)
         return poll_out(p, c, left, place, address, how);
     take_back(c, left);
     c->stays = c->counts = c->showing.width = 0;
@@ -439,7 +445,7 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
         memcpy(ram_at(c, m), &value, NH_WIDTH(how));
         return (nh_got){left - crossing(m, NH_WIDTH(how)) * NH_CYCLE, 0};
     }
-    if (!NH_LEFT(left) || !aligned(address, NH_WIDTH(how)))
+    if (!NH_LASTS(left) || !aligned(address, NH_WIDTH(how)))
         return store_out(p, c, left, place, address, how, value);
     take_back(c, left);
     put_out(p, c, place, address, how, value);
@@ -697,6 +703,10 @@ static outcome carry_out(nh_part *p, nh_cpu *c, const nh_entry *e, bool waits_to
             if (a == 0 && c->traps & NH_TRAP_DIVISION)
                 return event(p, c, f, NH_CPU_DIVIDE, 0);
             continue;
+        case NH_STEP_LIMIT:
+            if (c->traps & NH_TRAP_STACK && a + b < c->x[NH_LIMIT_REGISTER])
+                return event(p, c, f, NH_CPU_STACK, a + b);
+            continue;
         case NH_STEP_ZEROS:
             cycles += nh_zeros(a, s->sub) * b;
             continue;
@@ -798,7 +808,7 @@ static const nh_entry *in_ram_now(nh_cpu *c, spot m) {
 #else
 /* An instruction of which nobody knows what it does. */
 static outcome step_unknown(nh_part *p, nh_cpu *c) {
-    spot m = place_at(c->pc, 2);
+    spot m = code_at(c->pc);
     fetched f = {.waits = false};
     if (c->pc % 2 != 0 || !m.in)
         return event(p, c, f, NH_CPU_BAD_FETCH, c->pc);
@@ -809,7 +819,8 @@ static outcome step_unknown(nh_part *p, nh_cpu *c) {
     f.raw = stands(c, m, 2);
     if (f.waits && !through_cache(c, m.from, 2))
         return STAY;
-    if (m.in == IN_RAM || (m.from >= nh_image_size && f.raw != 0xffff))
+    /* But UDF is illegal by its definition, wherever it stands. */
+    if (f.raw >> 8 != 0xde && (m.in == IN_RAM || (m.from >= nh_image_size && f.raw != 0xffff)))
         nh_fault(
             p, "0x%08x: 0x%04x stands in %s but nowhere in the firmware; code that is made at run time is not modelled",
             c->pc, f.raw, f.waits ? "flash" : "RAM");
@@ -821,7 +832,7 @@ static outcome step_unknown(nh_part *p, nh_cpu *c) {
 static outcome step(nh_part *p, nh_cpu *c) {
     if (c->pc % 2 == 0) {
         bool usual = c->pc - NH_FLASH_BASE < nh_image_size;
-        spot m = usual ? (spot){IN_FLASH, c->pc - NH_FLASH_BASE} : place_at(c->pc, 2);
+        spot m = usual ? (spot){IN_FLASH, c->pc - NH_FLASH_BASE} : code_at(c->pc);
         if (m.in == IN_FLASH && flash_is_away(c))
             return STAY; /* nh_image_run() waits */
         /* Where flash is seen through a window, it is the same code. */
@@ -860,7 +871,7 @@ static void interpret(nh_part *p, nh_cpu *c) {
 void nh_image_run(nh_part *p, void *state) {
     nh_cpu *c = state;
     while (c->budget > 0 && !c->asleep) {
-        if (flash_is_away(c) && place_at(c->pc, 2).in == IN_FLASH) {
+        if (flash_is_away(c) && code_at(c->pc).in == IN_FLASH) {
             nh_core_awaits_flash(p);
             continue;
         }
@@ -873,7 +884,7 @@ void nh_image_run(nh_part *p, void *state) {
         do {
             now = nh_image_code[nh_function_of(where) - 1](p, c, now.left, where);
             where = nh_at(c->pc);
-        } while (!now.interpret && NH_LEFT(now.left) && where > NH_INSIDE && !c->within && !flash_is_away(c));
+        } while (!now.interpret && NH_LASTS(now.left) && where > NH_INSIDE && !c->within && !flash_is_away(c));
         take_back(c, now.left);
         if (now.interpret)
             interpret(p, c);

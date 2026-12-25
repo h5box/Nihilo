@@ -4,6 +4,7 @@ use crate::excellon::Hole;
 use crate::inner::reaches;
 use crate::locate::Locator;
 use nihilo_geom::{Point, Shape, bounds, grow, subtract};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Face, Polygon};
 
 /// Narrowest copper that a factory makes (docs/FAB.md, "Rules"). What is narrower
@@ -146,7 +147,7 @@ fn around(h: &Hole) -> Vec<Point> {
         out.push(c);
         for r in [reach / 2.0, reach] {
             for i in 0..steps as usize {
-                let (s, co) = (std::f64::consts::TAU * i as f64 / steps).sin_cos();
+                let (s, co) = (std::f64::consts::TAU * i as f64 / steps).sin_cos_();
                 out.push((c.0 + r * co, c.1 + r * s));
             }
         }

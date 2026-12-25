@@ -1,0 +1,27 @@
+//! hal_half_format, hal_half_damaged
+//! needs HAL_HAS_HALF
+use world/serial-node
+device HalfFormat {
+    @chip
+    net DATA
+    mcu.half(bus) -- DATA
+    V3V3 -- up: Res(4.7k) -- DATA
+    harness {
+        even: WireNode(250000baud, hex: 0, parity: 2)
+        even.GND -- GND
+        even.DATA -- DATA
+        plain: WireNode(250000baud, hex: 0)
+        plain.GND -- GND
+        plain.DATA -- DATA
+    }
+}
+scenario it for 80ms {
+    @on
+    expect term "ready 0 -5\n" by 30ms
+    expect even "ask" by 30ms
+    // 0x66 has four ones, and the stop bit stands where a 0 belongs.
+    at 40ms send plain "f"
+    at 45ms send even "go"
+    expect even "ask? go" by 60ms // the other one hears that byte as damaged too
+    expect term "go 1\n" by 60ms
+}

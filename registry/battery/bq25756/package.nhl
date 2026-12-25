@@ -59,6 +59,8 @@ part Bq25756 {
     need decoupling VAC 1uF within 5mm
     need decoupling REGN 4.7uF within 5mm
     need decoupling DRV_SUP 4.7uF within 5mm
+    need decoupling BTST1 to SW1 100nF within 5mm
+    need decoupling BTST2 to SW2 100nF within 5mm
     model {
         switch h1_up BTST1 HIDRV1 ron 3.4ohm roff 1e8ohm
         switch h1_down HIDRV1 SW1 ron 1ohm roff 1e8ohm closed 1

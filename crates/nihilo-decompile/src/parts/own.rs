@@ -10,6 +10,7 @@ use crate::search::turn;
 use crate::tables::Listed;
 use crate::values;
 use nihilo_geom::{Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Body, Face, Footprint, Pad, PadKind, PartClass, PartDef, PinDef, PinKind, Ratings, RectMm, Sourcing, sin_cos_deg};
 use std::collections::BTreeMap;
 
@@ -56,7 +57,7 @@ fn direction(lands: &[&Land]) -> f64 {
         // Round pads: along the shortest line between two.
         let pairs = lands.iter().enumerate().flat_map(|(i, a)| lands[..i].iter().map(move |b| (a.at, b.at)));
         let nearest = pairs.min_by(|a, b| distance(a.0, a.1).total_cmp(&distance(b.0, b.1)));
-        return nearest.map_or(0.0, |(a, b)| tidy(quarter((b.1 - a.1).atan2(b.0 - a.0).to_degrees())));
+        return nearest.map_or(0.0, |(a, b)| tidy(quarter((b.1 - a.1).atan2_(b.0 - a.0).to_degrees())));
     }
     angles.sort_by(f64::total_cmp);
     let votes = |a: f64| angles.iter().filter(|b| quarter(a - **b).abs() < 0.5).count();
@@ -228,7 +229,7 @@ fn counted(lands: &[&Land], points: &[Point], first: Option<usize>) -> Vec<Strin
         let within = |p: Point| seen(p).0.abs().max(seen(p).1.abs()) <= 0.6;
         by(&mut order, &|p| {
             let (x, y) = seen(p);
-            (f64::from(within(p)), (y.atan2(x).to_degrees() - 135.0).rem_euclid(360.0))
+            (f64::from(within(p)), (y.atan2_(x).to_degrees() - 135.0).rem_euclid(360.0))
         });
         around = points.iter().filter(|p| !within(**p)).count();
     }
@@ -334,6 +335,7 @@ pub fn new(library: &Library, drawing: Drawing, l: &Listed, class: PartClass, fi
         drivers: Vec::new(),
         accessories: Vec::new(),
         off_board: false,
+        plug: None,
         mass_g: None,
         fails: Vec::new(),
         tells_temperature: false,
@@ -358,7 +360,7 @@ fn parameter(class: PartClass) -> crate::library::ParamInfo {
         PartClass::Capacitor => "capacitance",
         _ => "inductance",
     };
-    crate::library::ParamInfo { name: "value".into(), kind: kind.into(), default: None, at_least: false }
+    crate::library::ParamInfo { name: "value".into(), kind: kind.into(), default: None, at_least: false, brief: String::new() }
 }
 
 fn pin(name: String, pad: String) -> PinDef {
@@ -368,6 +370,7 @@ fn pin(name: String, pad: String) -> PinDef {
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -377,9 +380,12 @@ fn pin(name: String, pad: String) -> PinDef {
         max_amps: None,
         leakage_amps: None,
         clamp_max_amps: None,
+        draws_amps: None,
         farads: None,
         resolution: None,
         required: false,
+        optional: false,
+        inside: false,
     }
 }
 

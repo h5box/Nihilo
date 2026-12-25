@@ -133,6 +133,9 @@ static uint32_t adc_code(nh_part *p, const chip *c, int pad) {
         straight = mv + curve(straight);
     double code = straight * CODE_AT_1370_MV / 1370 + 0.5;
     (void)c;
+    if (code >= 4096)
+        nh_note_once(p, "GPIO%d has %.2f V, which is more than its converter can tell", pad,
+                     nh_volts(p, pin_of_pad[pad]));
     return code < 0 ? 0 : code > 4095 ? 4095 : (uint32_t)code;
 }
 

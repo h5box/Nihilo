@@ -1,5 +1,7 @@
 package "1.0.0"
 brief "Three-phase gate drivers for up to 60 V with bootstrap supplies and two current amplifiers"
+use model/ignored
+use model/converter
 
 // `theta-jb` is the way of the heat to the soldered pad or tab, the highest the datasheet names.
 
@@ -9,12 +11,13 @@ part Drv8301 {
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
     // 2 mA are recommended.
     cell report { supply VDD_SPI; vih 2V; vil 0.8V; drive 100ohm; max 7mA }
-    // 1 to 4, 50 to 52, 55 and 56 belong to a buck converter, which the model does not have. Without it: EN_BUCK to
-    // ground, the others open.
-    pin 1 RT_CLK analog
-    pin 2 COMP analog
-    pin 3 VSENSE analog
-    pin 4 PWRGD open-drain vih 2V vil 0.8V drive 50ohm
+    // 1 to 4, 50 to 52, 55 and 56 belong to the buck converter: 1.5 A, 0.8 V at VSENSE, a Schottky diode from ground to
+    // PH outside. Without it: EN_BUCK to ground, the others open. Their limits are those of the TPS54160, which the document
+    // names for the converter.
+    pin 1 RT_CLK analog absolute -0.3V..3.6V
+    pin 2 COMP analog absolute -0.3V..3V
+    pin 3 VSENSE analog absolute -0.3V..3V
+    pin 4 PWRGD open-drain vih 2V vil 0.8V drive 50ohm absolute -0.3V..6V
     pin 5 nOCTW open-drain cell report
     pin 6 nFAULT open-drain cell report
     // To ground: 50 ns of dead time, and 3 ns more for each kiloohm, up to 150.
@@ -41,7 +44,7 @@ part Drv8301 {
     pin 26 SO2 analog
     pin 27 AVDD power-out operating 5.5V..7V absolute -0.3V..8V required
     pin 28 AGND ground
-    pin 29 PVDD1 power-in operating 6V..60V absolute -0.3V..65V
+    pin 29 PVDD1 power-in draws 10mA operating 6V..60V absolute -0.3V..65V  // draws: p8, EN_GATE high, gates not switching, PVDD1 8V
     // The ground side of the shunt belongs to SPx.
     pin 30 SP2 analog absolute -0.6V..0.6V required
     pin 31 SN2 analog absolute -0.6V..0.6V required
@@ -66,17 +69,23 @@ part Drv8301 {
     pin 48 BST_A passive required
     // The supply of whoever listens to SDO.
     pin 49 VDD_SPI power-in operating 3V..5.5V absolute -0.3V..7V
-    pin 50 51 PH passive
-    pin 52 BST_BK passive
+    pin 50 51 PH power-out absolute -0.6V..65V
+    pin 52 BST_BK passive absolute -0.3V..73V
     pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
-    // Open: the converter runs.
-    pin 55 EN_BUCK input vih 1.36V vil 1.11V required
-    pin 56 SS_TR analog
+    // Open: the converter runs. It does not bear the supply.
+    pin 55 EN_BUCK input vih 1.36V vil 1.11V pull 1Mohm absolute -0.3V..5V
+    pin 56 SS_TR analog absolute -0.3V..3V
     pin EP GND ground
     need decoupling GVDD 2.2uF within 5mm
     need decoupling DVDD 1uF within 4mm
     need decoupling AVDD 1uF within 4mm
     need decoupling PVDD1 4.7uF within 10mm
+    // 7.3.1.2 and 8.2.2: the flying capacitor for the voltage of PVDD1, those of the bridges for 16 V. BST_BK needs 100 nF to PH if
+    // the converter is used.
+    need decoupling CP1 to CP2 22nF within 5mm
+    need decoupling BST_A to SH_A 100nF within 5mm
+    need decoupling BST_B to SH_B 100nF within 5mm
+    need decoupling BST_C to SH_C 100nF within 5mm
     need pull-up nFAULT 10k
     need pull-up nOCTW 10k
     port spi SPI { sck SCLK; mosi SDI; miso SDO; cs nSCS; max 10MHz }
@@ -92,7 +101,18 @@ part Drv8301 {
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k
-        supply buck_on EN_BUCK AGND volts 3V ohms 1M
+        // The buck converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        bridge stage PVDD2 HALF FOOT hertz 500kHz ron_high 200mohm ron_low 50mohm vf 3V on 0
+        supply catch GND FOOT volts 0.38V ohms 1mohm
+        resistor sense HALF PH ohms 5mohm
+        capacitor node PH GND farads 100pF esr 300ohm
+        load self PVDD2 GND amps 1.3uA volts_min 1V
+        supply enable_pull EN_BUCK GND volts 0V ohms 3.06Mohm
+        load slow PVDD2 SS_TR amps 0A volts_min 1V
+        resistor slow_drain SS_TR GND ohms 3.6kohm
+        supply amplifier COMP GND volts 0V ohms 103Mohm
+        supply timer RT_CLK GND volts 0.5V ohms 1kohm
+        resistor buck_boot BST_BK PH ohms 1Mohm
         supply so_1 SO1 AGND volts 0V ohms 100ohm
         supply so_2 SO2 AGND volts 0V ohms 100ohm
         diode a_boot GVDD BST_A is 1.7e-16A rs 5ohm
@@ -156,12 +176,13 @@ part Drv8302 {
     brief "TI DRV8302, three-phase gate driver for 8 V to 60 V with two current amplifiers, set by pins, HTSSOP-56"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
     cell report { vih 2V; vil 0.8V; drive 100ohm; max 2mA }
-    // 1 to 4, 50 to 52, 55 and 56 belong to a buck converter, which the model does not have. Without it: EN_BUCK to
-    // ground, the others open.
-    pin 1 RT_CLK analog
-    pin 2 COMP analog
-    pin 3 VSENSE analog
-    pin 4 PWRGD open-drain vih 2V vil 0.8V drive 50ohm
+    // 1 to 4, 50 to 52, 55 and 56 belong to the buck converter: 1.5 A, 0.8 V at VSENSE, a Schottky diode from ground to
+    // PH outside. Without it: EN_BUCK to ground, the others open. Their limits are those of the TPS54160, which the document
+    // names for the converter.
+    pin 1 RT_CLK analog absolute -0.3V..3.6V
+    pin 2 COMP analog absolute -0.3V..3V
+    pin 3 VSENSE analog absolute -0.3V..3V
+    pin 4 PWRGD open-drain vih 2V vil 0.8V drive 50ohm absolute -0.3V..6V
     // These two want at least 10 kohm to the supply of the controller.
     pin 5 nOCTW open-drain cell report
     pin 6 nFAULT open-drain cell report
@@ -193,7 +214,7 @@ part Drv8302 {
     pin 26 SO2 analog
     pin 27 AVDD power-out operating 6V..7V absolute -0.3V..8V required
     pin 28 AGND ground
-    pin 29 PVDD1 power-in operating 8V..60V absolute -0.3V..65V
+    pin 29 PVDD1 power-in draws 11mA operating 8V..60V absolute -0.3V..65V  // draws: p7, EN_GATE high, gates not switching, PVDD1 8V
     // The ground side of the shunt belongs to SPx.
     pin 30 SP2 analog absolute -0.6V..0.6V required
     pin 31 SN2 analog absolute -0.6V..0.6V required
@@ -218,17 +239,23 @@ part Drv8302 {
     pin 48 BST_A passive required
     // 1 megohm or 100 nF to ground.
     pin 49 BIAS analog required
-    pin 50 51 PH passive
-    pin 52 BST_BK passive
+    pin 50 51 PH power-out absolute -0.6V..65V
+    pin 52 BST_BK passive absolute -0.3V..73V
     pin 53 54 PVDD2 power-in operating 3.5V..60V absolute -0.3V..65V
-    // Open: the converter runs.
-    pin 55 EN_BUCK input vih 1.36V vil 1.11V required
-    pin 56 SS_TR analog
+    // Open: the converter runs. It does not bear the supply.
+    pin 55 EN_BUCK input vih 1.36V vil 1.11V pull 1Mohm absolute -0.3V..5V
+    pin 56 SS_TR analog absolute -0.3V..3V
     pin EP GND ground
     need decoupling GVDD 2.2uF within 5mm
     need decoupling DVDD 1uF within 4mm
     need decoupling AVDD 1uF within 4mm
     need decoupling PVDD1 4.7uF within 10mm
+    // Table 1: the flying capacitor for the voltage of PVDD1, those of the bridges for 16 V. BST_BK needs 100 nF to PH if the
+    // converter is used.
+    need decoupling CP1 to CP2 22nF within 5mm
+    need decoupling BST_A to SH_A 100nF within 5mm
+    need decoupling BST_B to SH_B 100nF within 5mm
+    need decoupling BST_C to SH_C 100nF within 5mm
     port gates bridge { uh INH_A; ul INL_A; vh INH_B; vl INL_B; wh INH_C; wl INL_C }
 
     // `drv8301.c` sets the loads, which move the gates, and the pump. Estimates are the resistances of the
@@ -241,7 +268,18 @@ part Drv8302 {
         supply pump GVDD GND volts 0V ohms 15ohm
         supply dead DTC AGND volts 1V ohms 100k
         resistor half_ref REF AGND ohms 100k
-        supply buck_on EN_BUCK AGND volts 3V ohms 1M
+        // The buck converter of `buck.h`. The diode on the board flows in the part in `fast`: 0.38 V and 50 mohm, an estimate.
+        bridge stage PVDD2 HALF FOOT hertz 500kHz ron_high 200mohm ron_low 50mohm vf 3V on 0
+        supply catch GND FOOT volts 0.38V ohms 1mohm
+        resistor sense HALF PH ohms 5mohm
+        capacitor node PH GND farads 100pF esr 300ohm
+        load self PVDD2 GND amps 1.3uA volts_min 1V
+        supply enable_pull EN_BUCK GND volts 0V ohms 3.06Mohm
+        load slow PVDD2 SS_TR amps 0A volts_min 1V
+        resistor slow_drain SS_TR GND ohms 3.6kohm
+        supply amplifier COMP GND volts 0V ohms 103Mohm
+        supply timer RT_CLK GND volts 0.5V ohms 1kohm
+        resistor buck_boot BST_BK PH ohms 1Mohm
         supply so_1 SO1 AGND volts 0V ohms 100ohm
         supply so_2 SO2 AGND volts 0V ohms 100ohm
         diode a_boot GVDD BST_A is 1.7e-16A rs 5ohm

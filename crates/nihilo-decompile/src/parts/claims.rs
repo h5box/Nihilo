@@ -12,6 +12,7 @@ use crate::search::{Fit, REDRAWN, SAME, Where, is_seen, middle, placed, turn};
 use crate::silk::Writing;
 use crate::tables::Listed;
 use nihilo_geom::{Point, Rect};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Diag, Diags, Face, Footprint, PartClass};
 use std::collections::BTreeMap;
 
@@ -79,7 +80,7 @@ impl Finder<'_> {
                     continue;
                 }
                 let pattern = t.footprint(0);
-                let reach = pattern.pads.iter().map(|p| p.x.hypot(p.y)).fold(0.0, f64::max) + LIST_MM;
+                let reach = pattern.pads.iter().map(|p| p.x.hypot_(p.y)).fold(0.0, f64::max) + LIST_MM;
                 let mut fits = self.field.fits(pattern, SAME, Where::Near(at, reach), &free);
                 fits.retain(|f| self.off(library, ty, 0, f, at) < LIST_MM);
                 if !fits.is_empty() {

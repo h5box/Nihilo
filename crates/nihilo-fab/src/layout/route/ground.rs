@@ -8,6 +8,7 @@ use super::scene::{CLEAR_OF_KEEPOUT, Kind, Scene, Sheets, VIA_TO_OWN_PAD};
 use super::search::{End, Errand, HARD, Path};
 use nihilo_geom::{Point, Shape};
 use nihilo_ir::NetId;
+use nihilo_ir::math::Exact as _;
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
@@ -45,8 +46,9 @@ pub fn bare(s: &Scene, r: &Raster) -> Vec<bool> {
     for k in s.closed.iter().filter(|k| k.pour) {
         close(&k.area, k.on, CLEAR_OF_KEEPOUT + rules.track_mm / 2.0);
     }
-    for (layer, area) in s.rooms.iter().flat_map(|room| &room.areas) {
-        close(area, Sheets::one(*layer), rules.clearance_mm + rules.track_mm / 2.0);
+    for (net, (layer, area)) in s.rooms.iter().flat_map(|room| room.areas.iter().map(|a| (&room.net, a))) {
+        let gap = s.apart.between(Some(*net), s.poured, layer.index());
+        close(area, Sheets::one(*layer), gap + rules.track_mm / 2.0);
     }
     if let Some(net) = s.poured {
         spare(s, r, net, &mut bare);
@@ -74,8 +76,11 @@ struct Areas {
 
 impl Areas {
     fn new(r: &Raster, bare: &[bool], who: u16) -> Areas {
-        let open: Vec<bool> =
-            r.tracks[0].iter().zip(bare).map(|(s, bare)| !bare && s.busy == 0 && (s.owner == FREE || s.owner == who)).collect();
+        let open: Vec<bool> = r.tracks[Raster::class(r.level(who), false)]
+            .iter()
+            .zip(bare)
+            .map(|(s, bare)| !bare && s.busy == 0 && (s.owner == FREE || s.owner == who))
+            .collect();
         let nx = r.nx;
         let inner = |k: usize| k % r.side() % nx + 1 < nx && k % r.side() / nx + 1 < r.ny;
         let filled = |k: usize| inner(k) && open[k] && open[k + 1] && open[k + nx] && open[k + nx + 1];
@@ -243,7 +248,7 @@ impl Router<'_> {
         }
         let who = owner(Some(net.id));
         let free = |side: usize, at: Point| {
-            let s = r.nearest(at).map(|k| r.tracks[1][side * r.side() + k]);
+            let s = r.nearest(at).map(|k| r.tracks[Raster::class(r.level(who), true)][side * r.side() + k]);
             s.is_some_and(|s| s.busy == 0 && (s.owner == FREE || s.owner == who))
         };
         let mut ends = Vec::new();
@@ -282,9 +287,9 @@ impl Router<'_> {
         let layers = (0..self.raster.layers).filter(|layer| self.scene.is_poured(*layer)).collect();
         let mut s = Stitcher::new(self, n, &self.bare, layers);
         // None of these may cut into the room for another area.
-        let by = self.scene.via_reach() + self.scene.board.rules.clearance_mm;
+        let by = |net: NetId| self.scene.via_reach() + self.scene.apart.at_via(Some(net), self.scene.poured);
         let side = self.raster.side();
-        let rooms = self.scene.rooms.iter().flat_map(|room| room.nodes(&self.raster, by));
+        let rooms = self.scene.rooms.iter().flat_map(|room| room.nodes(&self.raster, by(room.net)));
         rooms.for_each(|k| s.taken[k as usize % side] = true);
         for pad in self.nets[n].pads.iter().map(|p| &self.scene.pads[*p]).filter(|p| p.hot && p.kind == Kind::Surface) {
             s.spread_heat(&pad.shape);
@@ -406,7 +411,7 @@ impl<'a> Stitcher<'a> {
     /// Whether a via fits here with copper around it in every layer that has areas.
     fn fits(&self, k: usize) -> bool {
         let r = self.r;
-        let v = r.vias[k];
+        let v = r.vias[r.level(self.who)][k];
         let around = |k: usize| [k, k - 1, k - r.nx, k - r.nx - 1].iter().all(|c| self.areas.piece[*c] != BARE);
         v.busy == 0 && (v.owner == FREE || v.owner == self.who) && self.layers.iter().all(|layer| around(layer + k)) && !self.taken[k]
     }
@@ -450,7 +455,7 @@ impl<'a> Stitcher<'a> {
 
     /// The longest way in any layer from a node to the next connection.
     fn score(&self, k: usize) -> u32 {
-        let worth = (WORTH_MM2 / self.r.pitch.powi(2)) as usize;
+        let worth = (WORTH_MM2 / self.r.pitch.powi_(2)) as usize;
         let side = |k: usize| match self.far[k] {
             u32::MAX if self.areas.size[self.areas.piece[k] as usize] < worth => 0,
             far => far,

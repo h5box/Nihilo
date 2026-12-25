@@ -4,11 +4,13 @@ use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
 use crate::stages::{attacked, built, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
+use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
-use nihilo_lab::{RedteamOptions, assault};
-use nihilo_lang::{Found, MachineProject};
+use nihilo_lab::{FIRST, Listed, RedteamOptions, assault};
+use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
 use std::fmt::Write as _;
+use std::path::Path;
 
 /// Attacks named one by one where many went wrong; the rest is counted.
 const NAMED: usize = 6;
@@ -26,6 +28,10 @@ pub struct Redteam {
     #[arg(long, default_value_t = 1)]
     #[serde(default = "one")]
     seed: u64,
+    /// Names the attacks on this device, kind by kind, and makes none
+    #[arg(long)]
+    #[serde(default)]
+    list: bool,
 }
 
 fn one() -> u64 {
@@ -41,9 +47,14 @@ impl Redteam {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
+        if self.list {
+            return Ok(match nihilo_lab::attacks(&s.project, &s.design, self.seed, &mut ctx.watch()) {
+                Ok(all) => Outcome { text: catalog(&all), result: json!({ "attacks": all }), ..s.outcome(Diags::default()) },
+                Err(diags) => Outcome { refused: true, ..s.outcome(diags) },
+            });
+        }
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
-        ctx.watch().say("building the device");
-        let image = built(&s, &mut Diags::default()).map(|made| made.1);
+        let image = built(&s, &mut Diags::default(), &mut ctx.watch()).map(|made| made.1);
         let report = match image.and_then(|image| attacked(&s, &image, &options, &mut ctx.watch())) {
             Ok(r) => r,
             Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),
@@ -62,16 +73,18 @@ impl Redteam {
 
     /// Cables, joints and stops of a machine; its devices have attacks of their own.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        let (c, mut diags) = checked_machine(project, false)?;
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
-        let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {
+        // A stop that is not proved to cut is no reason not to press it.
+        let unsound = out.diags.0.iter().any(|x| x.is_error() && x.code != "J020");
+        let Some(m) = c.machine.as_ref().filter(|_| !unsound) else {
             out.text = "nothing is built from a machine with errors\n".into();
             return Ok(out);
         };
-        if m.scenarios.is_empty() {
+        if m.scenarios.is_empty() && m.stops.is_empty() {
             let help = "write a `scenario` in which it moves; `nihilo explain language`, Machines, shows how";
-            return Err(Diag::error("E040", "the machine has no scenario, so there is nothing to attack").help(help).into());
+            return Err(Diag::error("E040", "the machine has no scenario and no stop, so there is nothing to attack").help(help).into());
         }
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
         let stand = match stand(&project.root, &c, m, ctx) {
@@ -99,6 +112,33 @@ impl Redteam {
         }
         Ok(out)
     }
+}
+
+/// The names of all attacks under their kinds.
+fn catalog(all: &[Listed]) -> String {
+    let count = |n: usize| if n == 1 { "1 attack".to_string() } else { format!("{n} attacks") };
+    let first = all.iter().filter(|a| a.first).count();
+    let mut out = format!("{} on this device; `{FIRST}` stands for {first} of them, marked with *\n", count(all.len()));
+    for of_kind in all.chunk_by(|a, b| a.kind == b.kind) {
+        let _ = writeln!(out, "{} ({})", of_kind[0].kind, of_kind.len());
+        for a in of_kind {
+            let why = a.impossible.as_ref().map_or(String::new(), |why| format!(" (cannot be made: {why})"));
+            let _ = writeln!(out, "  {} {}{why}", if a.first { '*' } else { ' ' }, a.name);
+        }
+    }
+    out
+}
+
+/// Presses every stop of a machine while the firmware of all controllers has gone mad, and what each net of a stop had then.
+pub fn stops(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<(Vec<String>, Diags), Diags> {
+    let stand = stand(root, c, m, ctx)?;
+    let options = RedteamOptions { only: vec!["mad".into()], ..RedteamOptions::default() };
+    let report = assault(&stand, &options, &mut ctx.watch())?;
+    let told = report.attacks.iter().flat_map(|a| a.findings.iter().map(|f| f.message.clone())).collect();
+    let mut found = findings(&report);
+    found.0.retain(|x| x.severity > Severity::Note);
+    found.0.iter_mut().for_each(|x| told_from_here(c, m, &stand.whole.design, x));
+    Ok((told, found))
 }
 
 /// What the attacks found, every cause once. Whatever is worse than its kind
@@ -137,7 +177,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 4] = ["R008", "R009", "R012", "R013"];
+const ABOUT_THE_DEVICE: [&str; 5] = ["R008", "R009", "R012", "R013", "R018"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
@@ -147,8 +187,12 @@ fn key(a: &AttackResult, f: &Diag) -> String {
         "R002" => cause.to_string(),
         "R003" => format!("{cause} {}", harm(f)),
         "R004" | "R005" => format!("{} {cause} {} {}", a.category, f.data["missed"], symptoms(f)),
-        "R006" | "R010" => f.subject.join(" "),
+        "R006" => f.subject.join(" "),
+        // A part may have several things to say.
+        "R010" => format!("{} {}", f.subject.join(" "), without_numbers(&f.message)),
         "R001" => a.category.clone(),
+        // The same clamps help all of them.
+        "R020" => String::new(),
         _ => without_numbers(&f.message),
     };
     format!("{} {same}", f.code)
@@ -233,6 +277,7 @@ pub fn word(v: Verdict) -> &'static str {
         Verdict::Unharmed => "unharmed",
         Verdict::Recovered => "recovered",
         Verdict::Unknown => "not judged",
+        Verdict::Shifted => "beside its limits",
         Verdict::Stuck => "stuck",
         Verdict::Damaged => "damaged",
     }
@@ -242,6 +287,15 @@ pub fn word(v: Verdict) -> &'static str {
 pub fn judged(r: &RedteamReport) -> String {
     let Some(by) = &r.judged_by else { return String::new() };
     let mut out = format!("judged by scenario `{by}`, {} s long, unless a finding names another\n", r.judged_seconds);
+    for x in &r.at_work {
+        let _ = writeln!(
+            out,
+            "  and some once more in `{}`, while {} takes {}",
+            x.scenario,
+            x.part,
+            format_si(two_digits(x.watts), Unit::Watt)
+        );
+    }
     for p in &r.passed_over {
         let _ = if p.kept_by_the_dead.is_empty() {
             writeln!(out, "  not by `{}`: a dead device, or one whose firmware stands still, passes it as well", p.scenario)
@@ -250,6 +304,10 @@ pub fn judged(r: &RedteamReport) -> String {
         };
     }
     out
+}
+
+fn two_digits(v: f64) -> f64 {
+    format!("{v:.1e}").parse().unwrap_or(v)
 }
 
 /// One line per kind of attack; one per attack where something is wrong, or when
@@ -267,7 +325,7 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == kind).collect();
         let bad = of.iter().filter(|a| a.verdict > a.tolerated).count();
         let count = |v: Verdict| of.iter().filter(|a| a.verdict == v).count();
-        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Stuck, Verdict::Damaged];
+        let verdicts = [Verdict::Unharmed, Verdict::Recovered, Verdict::Unknown, Verdict::Shifted, Verdict::Stuck, Verdict::Damaged];
         let seen: Vec<String> = verdicts.iter().filter(|v| count(**v) > 0).map(|v| format!("{} {}", count(*v), word(*v))).collect();
         let sign = if bad > 0 { "FAIL" } else { "ok  " };
         let attacks = if of.len() == 1 { "attack: " } else { "attacks:" };
@@ -275,7 +333,8 @@ pub fn text(r: &RedteamReport, all: bool) -> String {
         let shown: Vec<_> = of.iter().filter(|a| all || a.verdict > a.tolerated).collect();
         let most = if all { shown.len() } else { NAMED };
         for a in shown.iter().take(most) {
-            let _ = writeln!(out, "        {}: {}   {}", a.name, word(a.verdict), a.reproduce);
+            let at = format_si(two_digits(a.at), Unit::Second);
+            let _ = writeln!(out, "        {}: {}, {at} after the start   {}", a.name, word(a.verdict), a.reproduce);
         }
         if shown.len() > most {
             let _ = writeln!(out, "        and {} more   nihilo redteam {kind}", shown.len() - most);
@@ -331,7 +390,7 @@ fn digest(d: &Design, r: &RedteamReport) -> Value {
             a.waves.iter().map(|w| json!({ "net": d.nets[w.net].name, "file": format!("build/redteam/{}", file(d, a, w)) })).collect();
         json!({
             "name": a.name, "category": a.category, "verdict": a.verdict, "tolerated": a.tolerated,
-            "findings": a.findings, "reproduce": a.reproduce, "waves": waves,
+            "findings": a.findings, "at": a.at, "reproduce": a.reproduce, "waves": waves,
         })
     };
     json!({ "attacks": r.attacks.iter().map(attack).collect::<Vec<_>>(), "seconds": r.seconds, "host_seconds": r.host_seconds, "judged_by": r.judged_by, "judged_seconds": r.judged_seconds, "passed_over": r.passed_over })
@@ -348,6 +407,7 @@ mod tests {
             verdict,
             tolerated,
             findings,
+            at: 0.012,
             reproduce: format!("nihilo redteam '{name}'"),
             waves: Vec::new(),
         }
@@ -361,6 +421,7 @@ mod tests {
             judged_by: Some("boot".into()),
             judged_seconds: 2.5,
             passed_over: Vec::new(),
+            at_work: Vec::new(),
         }
     }
 
@@ -401,7 +462,7 @@ mod tests {
         assert_eq!(seen, [("R002", Severity::Warning), ("R001", Severity::Error)]);
         let text = text(&r, false);
         assert!(text.contains("FAIL  power-loss     2 attacks: 1 unharmed, 1 stuck\n"), "{text}");
-        assert!(text.contains("power-loss at 12ms: stuck   nihilo redteam 'power-loss at 12ms'"), "{text}");
+        assert!(text.contains("power-loss at 12ms: stuck, 12ms after the start   nihilo redteam 'power-loss at 12ms'"), "{text}");
         assert!(!text.contains("at 14ms"), "{text}");
     }
 
@@ -466,6 +527,23 @@ mod tests {
                 "serial c: could not be simulated: the circuit around OUT2 has no solution after 0.0123 s: its equations",
             ]
         );
+    }
+
+    /// One controller, and what it says of its pin hides nothing that it says of its clock.
+    #[test]
+    fn two_faults_of_one_part_are_two() {
+        let says = |text: &str| Diag::warning("R010", format!("mcu: {text}")).about("mcu");
+        let of = |name: &str, all: Vec<Diag>| attack(name, Verdict::Recovered, Verdict::Recovered, all);
+        let boot = || says("BOOT0 is high at the end of a reset");
+        let found = findings(&report(vec![
+            of("supply a", vec![boot()]),
+            of("tolerance low", vec![boot(), says("the clock of USB is -0.76 % off, but 0.25 % are the most")]),
+            of("tolerance high", vec![says("the clock of USB is 0.7 % off, but 0.25 % are the most")]),
+        ]));
+        let texts: Vec<_> = found.0.iter().map(|f| f.message.as_str()).collect();
+        assert_eq!(texts.len(), 2, "{texts:?}");
+        assert!(texts[0].contains("BOOT0 is high") && texts[0].contains("also `tolerance low`"), "{texts:?}");
+        assert!(texts[1].contains("the clock of USB") && texts[1].contains("also `tolerance high`"), "{texts:?}");
     }
 
     #[test]

@@ -1,4 +1,5 @@
 //! From factory files back to a source.
+#![deny(clippy::disallowed_methods)]
 
 mod board;
 mod drills;
