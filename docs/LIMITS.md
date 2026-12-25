@@ -624,8 +624,8 @@ direction, the torque limit while braking. How it closes its loop in the speed m
 published and only keeps the speed. The price of the 12 V servo is that of one shop in the EU, turned into dollars.
 
 **The arm with six joints after a stop.** The button of `examples/arm6` is meant to switch off the drives of the base, the shoulder and the
-elbow by itself, whatever the firmware does. In the simulation it does; `check` does not prove it (J024), though it finds no way that surely keeps
-them on. The three servos of the wrist may keep power after the button for a time that nobody has computed in the whole arm, because the capacitors on
+elbow by itself, whatever the firmware does. In the simulation it does, and `check` finds no way that
+keeps them on while nothing is broken and no two wires touch (J021). The three servos of the wrist may keep power after the button for a time that nobody has computed in the whole arm, because the capacitors on
 the boards of the joints go on feeding the hub's 12 V converter (on the hub's own bench it is below 4 V after 0.3 s): count on it that the wrist
 and whatever it holds still push.
 When something holds a joint and the hub says `stopped: ... is held by something`, only that joint stops pressing. Another one that is held at the
