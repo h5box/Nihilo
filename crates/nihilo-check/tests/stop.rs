@@ -1,4 +1,4 @@
-//! Whether a stop is proved to cut what it says, on circuits that everybody knows.
+//! Whether the search for ways past a stop finds those that there are, and no others, on circuits that everybody knows.
 
 use nihilo_check::check_machine;
 use nihilo_lang::{Found, compile_machine};
@@ -311,7 +311,7 @@ fn spice(name: &str, all: &[Piece]) -> Option<[f64; 2]> {
     (found.len() == 36).then(|| [highest(0), highest(1)])
 }
 
-/// What is proved to be dead is dead in ngspice, in circuits that nobody has thought of.
+/// What is said to be dead is dead in ngspice, in circuits that nobody has thought of.
 #[test]
 fn a_proof_holds_in_ngspice() {
     if std::process::Command::new("ngspice").arg("--version").output().is_err() {
@@ -365,7 +365,7 @@ fn a_gate_that_takes_the_enable_away() {
     );
     let open = gate("gate-open", "");
     assert!(
-        open.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 3.3V after halt, from b/u.Y; an input of b/u may be high: no resistor holds"),
+        open.starts_with("J024 nobody can tell whether halt cuts b/OUT: b/OUT can still have 3.3V after halt, from b/u.Y; an input of b/u may be high: no resistor holds"),
         "{open}"
     );
     // The controller listens to the line and can hold it up, unless a resistor lies in between.
@@ -671,7 +671,7 @@ fn a_transistor_between_two_levels() {
 #[test]
 fn a_pin_that_bears_less_than_its_supply() {
     let sense = alone("sense", &format!("{ASIDE}u: Sense\nu.IN -- V\nu.G -- GND\nu.FB -- r: Res(22) -- OUT"));
-    assert!(sense.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 7V after halt, from b/u.FB"), "{sense}");
+    assert!(sense.starts_with("J024 nobody can tell whether halt cuts b/OUT: b/OUT can still have 7V after halt, from b/u.FB"), "{sense}");
 }
 
 /// A step-down converter keeps its output, as a linear one does, unless somebody moves the pin that says how much.
@@ -689,7 +689,7 @@ fn a_converter_with_a_coil() {
 fn a_zener_below_its_voltage() {
     let button = "V3 -- stop: Nc -- OUT\nOUT -- r3: Res(100k) -- GND\n";
     let zener = alone("zener", &format!("{button}V -- r1: Res(10k) -- z.K\nz: Zener\nz.K -- r2: Res(10k) -- GND\nz.A -- OUT"));
-    assert!(zener.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have"), "{zener}");
+    assert!(zener.starts_with("J024 nobody can tell whether halt cuts b/OUT: b/OUT can still have"), "{zener}");
 }
 
 /// A program that toggles a pin holds a gate up through a capacitor and two diodes for as long as it likes.
@@ -702,7 +702,7 @@ fn a_pin_that_never_rests() {
     let beat = "mcu.out(beat) -- c: Cap(100nF) -- d2.A\nd1: Rect\nd1.A -- GND\nd1.B -- d2.A\nd2: Rect\nd2.B -- q2.G";
     let beats = alone("beats", &format!("{rail}{gate}{beat}"));
     assert!(
-        beats.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 12V after halt, from b/b through b/q1"),
+        beats.starts_with("J024 nobody can tell whether halt cuts b/OUT: b/OUT can still have 12V after halt, from b/b through b/q1"),
         "{beats}"
     );
     let pulls = beat.replace("mcu.out(beat) --", "u: Drain\nu.VCC -- V3\nu.G -- GND\nV3 -- r5: Res(1k) -- u.Q\nu.Q --");
@@ -760,7 +760,7 @@ fn a_chip_of_several_supplies() {
     let mux = "V3 -- stop: Nc -- OUT\nx: Mux4051\nx.VDD -- OUT\nx.VSS -- GND\nx.VEE -- GND\nx.CH0 -- r: Res(1k) -- V\nx.INH -- OUT\n\
                x.A -- GND\nx.B -- GND\nx.C -- GND\n";
     let said = said_with("mux", "use analog/multiplexer", mux, "b/stop", "", "1V");
-    assert!(said.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have"), "{said}");
+    assert!(said.starts_with("J024 nobody can tell whether halt cuts b/OUT: b/OUT can still have"), "{said}");
 }
 
 /// An input that bears more than its supply has no diode to it (`Ioff` of an SN74LVC1G08: 10 uA), so a chip without supply holds
@@ -794,7 +794,7 @@ fn a_chip_whose_ground_is_taken_away() {
     let gate = "net LOW\nLOW -- stop: Nc -- GND\nV3 -- coil: Res(100) -- LOW\nu: And2\nu.VCC -- V3\nu.GND -- LOW\nu.B -- V3\nu.A -- OUT\n\
                 OUT -- r: Res(1k) -- GND\n";
     let said = alone("minus", gate);
-    assert!(said.starts_with("J024 not proved that halt cuts b/OUT: b/OUT can still have 3.3V after halt"), "{said}");
+    assert!(said.starts_with("J024 nobody can tell whether halt cuts b/OUT: b/OUT can still have 3.3V after halt"), "{said}");
 }
 
 /// The simplest machine: a relay whose coil the button takes from ground.
@@ -991,8 +991,8 @@ fn a_shunt_burns_before_it_has_volts() {
     assert!(shunt("Res(100)").starts_with("J020"));
 }
 
-/// Whatever feeds a board from outside, a stop is judged as behind a plain supply: the right one is proved, and for each that
-/// stops nothing it is said why. Every source of the world has to be here.
+/// Whatever feeds a board from outside, a stop is judged as behind a plain supply: past the right one no way is found, and for
+/// each that stops nothing it is said why. Every source of the world has to be here.
 #[test]
 fn every_source_of_the_world() {
     let world = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../registry/world");

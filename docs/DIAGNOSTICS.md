@@ -964,7 +964,7 @@ Something can still give a net a voltage that `cuts` does not allow, above it or
 | | what is left after the press | |
 |---|---|---|
 | J020 | a way through ordinary parts: wires, contacts that stay closed, resistors, coils in the line, transistors and regulators that the stop does not turn off, whatever level pins have | an error |
-| J024 | only small ways, see there | a warning, "not proved" |
+| J024 | only small ways, see there | a warning, "nobody can tell" |
 | J021 | none | what it rests on |
 
 Both kinds of ways are looked at with the worst that can be:
@@ -1006,7 +1006,7 @@ Resistors count with the value that the source gives them. The message names the
 the source to the net, the help what keeps it open. What usually works is the contact of the button
 in the supply itself, or between the gate of the switch and all that turns it on, with a resistor
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
-beside it. A button that only the controller sees proves nothing.
+beside it. A button that only the controller sees does not count.
 
 A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the search behind a stop reads"):
 an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
@@ -1091,9 +1091,10 @@ All this happens on paper. Where the simulator shows that a net stays alive (J02
 ### J022 - A stop that takes nothing away
 
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
-proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
+says nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 If the net is drawn with volts, `net OUT 12V`, the help says that nobody sees how they get there: then the supply is missing, or the
-search does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nothing is proved.
+search does not understand it. `order.md` and the page of the machine begin with this warning as with J024, for nobody can
+tell whether the stop cuts.
 
 A source of the world outside, such as `world/adapter`, counts as there and as giving the volts of the net at its output and a tenth
 more, whatever switches and regulators its model has inside.
@@ -2905,8 +2906,9 @@ the plan as it is written.
 
 ### Q006 - A step was left out for want of time
 
-One board may take the operator less than a minute. This step finds mistakes that no other
-finds, as many as the message says, but fewer for each second than those that are in.
+The test of a board may take the operator 70 s, putting it in and taking it out included, and up to 180 s for steps
+that find a mistake in every 2 s that no other step finds. This one finds such mistakes, as many as the message says,
+but too few for the time that it takes.
 
 Most of the time goes into what a person does: hot air on a sensor alone takes 8 s. A command
 in the firmware that starts the same alarm, and a scenario that sends it, make room for other

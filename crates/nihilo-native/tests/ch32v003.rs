@@ -71,8 +71,8 @@ impl Lab {
         self.cc.objects(&units, Key::Text).unwrap().into_iter().map(|b| b.path).collect()
     }
 
-    /// `program` with these files of the package, for a board with this board.h, built as
-    /// docs/ARCHITECTURE.md says and with what package.nhl adds to that.
+    /// `program` with these files of the package, for a board with this board.h: small and freestanding as Nihilo builds firmware,
+    /// with every warning an error, and with the flags that package.nhl adds.
     fn firmware(&self, startup: &[String], program: &str, defines: &[&str], board: &str) -> PathBuf {
         let target = ["--target=riscv32-unknown-none-elf", &format!("-march={}_zicsr", self.chip.isa), "-mabi=ilp32e"].map(String::from);
         let fixed = "-Os -ffreestanding -fno-builtin -nostdlib -ffunction-sections -fdata-sections -Wall -Wextra -Werror";

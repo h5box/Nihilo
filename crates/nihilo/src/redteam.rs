@@ -77,7 +77,7 @@ impl Redteam {
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
-        // A stop that is not proved to cut is no reason not to press it.
+        // A stop that does not cut is no reason not to press it.
         let unsound = out.diags.0.iter().any(|x| x.is_error() && x.code != "J020");
         let Some(m) = c.machine.as_ref().filter(|_| !unsound) else {
             out.text = "nothing is built from a machine with errors\n".into();

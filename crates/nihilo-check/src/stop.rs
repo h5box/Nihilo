@@ -727,7 +727,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                             told(m, s, Diag::error("J020", text)).about(net).help(advice + &more)
                         }
                         true => {
-                            let text = format!("not proved that {} cuts {net}: {text}", s.name);
+                            let text = format!("nobody can tell whether {} cuts {net}: {text}", s.name);
                             let help = match stays {
                                 Some(volts) => format!(
                                     "with every contact, pin and supply on or off it comes no further than {}, but nobody has looked at \
@@ -758,7 +758,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                 let (way, _) = c.trace(m, levels, at);
                 let net = m.net_name(cut.unit, cut.net);
                 let doubts: Vec<&str> = c.doubts.iter().map(String::as_str).collect();
-                let text = format!("not proved that {} cuts {net}: it may stay alive after it, from {way}", s.name);
+                let text = format!("nobody can tell whether {} cuts {net}: it may stay alive after it, from {way}", s.name);
                 let help = format!(
                     "a chip that should hold it has no supply if {}, and nobody here can tell; so the stop may well cut it, and nothing is stopped. \
                      Look at it with whoever knows safety",
@@ -815,7 +815,7 @@ fn dead_before(m: &Machine, s: &Stop, out: &mut Diags) -> bool {
             let volts = m.design(cut.unit).nets[cut.net].volts.filter(|v| *v > cut.range.max || *v < cut.range.min);
             let unseen = volts.map_or(String::new(), |v| {
                 format!(
-                    "; it is drawn with {}, so either its supply is missing or nobody sees here how it gets there, and nothing is proved",
+                    "; it is drawn with {}, so either its supply is missing or nobody sees here how it gets there, and that no way was found after the press says nothing",
                     format_si(v, Unit::Volt)
                 )
             });
