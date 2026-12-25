@@ -24,7 +24,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 
     nihilo -C examples/arm6 sim move
 
-It is slow: `blocked`, 1.2 s, took 8 minutes of one core, 400 times as long as the arm itself needs. All four together take 20 minutes on four cores, and the first time some more, while the
+It is slow: about 200 s of one core for a second of the arm (25 December 2026, a shared server with four cores). All four together took 10 minutes there, and the first time some more, while the
 simulator is built and the stop is proved.
 
 | Scenario | What happens | What came out |
@@ -44,8 +44,8 @@ differences on the whole way:
 | | base | shoulder | elbow | wrist nods | aside | rolls | hand |
 |---|---|---|---|---|---|---|---|
 | `move` | 0.05° | 0.05° | 0.06° | 0.07° | 0.08° | 0.10° | 0.5 mm |
-| `cable-cut` | 0.08° | 0.20° | 0.09° | 0.07° | 0.08° | 0.09° | 1.5 mm |
-| `stop` | 0.04° | 0.24° | 0.09° | 0.07° | 0.16° | 0.24° | 1.9 mm |
+| `cable-cut` | 0.08° | 0.20° | 0.08° | 0.07° | 0.08° | 0.09° | 1.5 mm |
+| `stop` | 0.04° | 0.25° | 0.10° | 0.07° | 0.16° | 0.23° | 2.0 mm |
 
 That says that boards and firmware do what they are told, and that the bodies move by the laws. It does not say that the masses, the friction or the
 gears of a real arm are those of the source: both sides read them from there.
