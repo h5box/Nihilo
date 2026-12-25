@@ -568,10 +568,12 @@ impl Facts<'_> {
         }
         // Two that both lie at one end may make up for each other.
         let pieces: Vec<&Knob> = self.pieces().collect();
-        let ends: [(&str, fn(Range) -> f64); 2] = [("low", |r| r.min), ("high", |r| r.max)];
-        for (word, end) in ends.into_iter().filter(|_| pieces.len() > 1) {
+        for (word, share) in [("low", 0.0), ("high", 1.0)].into_iter().filter(|_| pieces.len() > 1) {
             let a = Attack { also: self.lookers.clone(), ..new(format!("every piece {word}")) };
-            let set = |k: &&Knob| (0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value: end(k.range), over: 0.0 });
+            let set = |k: &&Knob| {
+                let value = k.range.min + (k.range.max - k.range.min) * share;
+                (0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over: 0.0 })
+            };
             out.push(Attack { moves: pieces.iter().map(set).collect(), ..a });
         }
         for i in 1..=DEVICES {
