@@ -76,6 +76,13 @@
  * the USB port resets the chip, which stops the first but not the second; esptool stops that when it begins. A program
  * that sets the watchdog of the RTC to a short time by itself can be loaded once and then only with IO9 held while the
  * supply comes.
+ *
+ * Deep sleep: hal_sleep_deep() uses the mode Light-sleep of the chip, which keeps the RAM: 130 uA for the chip and some
+ * 15 for its flash. What the chip calls Deep-sleep draws 5 uA, but it loses the RAM and starts the program anew. The
+ * time is that of the slow oscillator, measured with the crystal before every sleep. A computer sees the USB port go,
+ * and finds it anew afterwards. The watchdog stands still meanwhile; the second one behind it counts on, so a sleep of
+ * more than 8 s, or twice the time of the watchdog if that is more, ends in a reset. Up to 4 ms are waited for as
+ * hal_sleep_ms() does.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -122,6 +129,7 @@ typedef struct {
 typedef hal_uart hal_half;
 #define HAL_HAS_USB
 #define HAL_HAS_TIMER
+#define HAL_HAS_SLEEP
 #define HAL_HAS_PULSES
 #define HAL_HAS_CAN
 #define HAL_CAN_BUFFER 32

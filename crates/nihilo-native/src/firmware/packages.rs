@@ -20,6 +20,7 @@ const MORE: &[(&str, &str)] = &[
     ("hal_motor.h", include_str!("../../fw/hal_motor.h")),
     ("hal_spi.h", include_str!("../../fw/hal_spi.h")),
     ("hal_store.h", include_str!("../../fw/hal_store.h")),
+    ("hal_sleep.h", include_str!("../../fw/hal_sleep.h")),
     ("hal_timer.h", include_str!("../../fw/hal_timer.h")),
     ("hal_usb.h", include_str!("../../fw/hal_usb.h")),
 ];

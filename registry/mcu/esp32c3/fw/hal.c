@@ -2,6 +2,7 @@
  *
  * After the ESP32-C3 Technical Reference Manual, V1.4 (TRM). */
 #include "hal.h"
+#include "hal_sleep.h"
 #include "irq.h"
 
 /* ------------------------------------------------------------- interrupts */
@@ -50,6 +51,22 @@ void hal_irq(int irq, int source, void (*handler)(void)) {
     hal_irq_on(before);
 }
 
+void hal_analog_set(uint32_t block, uint32_t which, uint32_t mask, uint32_t value) {
+    /* The program in the ROM opens a block by its bit, and all others are shut. */
+    uint32_t shut = ANA_CONFIG, bit = block == ANA_PLL ? BIT(17) : block == ANA_SAR ? BIT(18) : BIT(14);
+    ANA_CONFIG2 &= ~ANA_CONFIG2_HOST;
+    ANA_CONFIG = ~bit;
+    ANA_BUS = ANA_GO | which << 8 | block;
+    while (ANA_BUS & ANA_BUSY) {
+    }
+    value |= (ANA_BUS >> 16 & 0xff) & ~mask;
+    ANA_BUS = ANA_GO | ANA_WRITE | value << 16 | which << 8 | block;
+    while (ANA_BUS & ANA_BUSY) {
+    }
+    if (block != ANA_SAR)
+        ANA_CONFIG = shut;
+}
+
 void hal_unit_on(uint32_t bits) {
     uint32_t before = hal_irq_off();
     SYSTEM_PERIP_CLK_EN0 |= bits;
@@ -59,9 +76,6 @@ void hal_unit_on(uint32_t bits) {
 }
 
 /* ------------------------------------------------------------------- time */
-
-/* Counts of the system timer per second. It runs from the crystal, whatever the core does. */
-#define TICKS_PER_MS (SYSTIMER_HERTZ / 1000)
 
 /* TRM 10.5.1. An interrupt may ask in between, so the lower half is read twice. */
 static uint64_t ticks(void) {
@@ -75,6 +89,25 @@ static uint64_t ticks(void) {
         again = SYSTIMER_UNIT0_VALUE_LO;
     } while (again != low);
     return (uint64_t)high << 32 | low;
+}
+
+uint64_t hal_ticks(void) {
+    return ticks();
+}
+
+/* The beat of hal_every() begins a new period: what one does over which the count has jumped no document says. */
+void hal_ticks_set(uint64_t count) {
+    bool beats = SYSTIMER_CONF & TARGET_WORK_EN(BEAT);
+    SYSTIMER_CONF &= ~TARGET_WORK_EN(BEAT);
+    SYSTIMER_UNIT0_LOAD_HI = (uint32_t)(count >> 32);
+    SYSTIMER_UNIT0_LOAD_LO = (uint32_t)count;
+    SYSTIMER_UNIT0_LOAD = 1;
+    if (!beats)
+        return;
+    SYSTIMER_TARGET_CONF(BEAT) &= ~PERIOD_MODE;
+    SYSTIMER_COMP_LOAD(BEAT) = 1;
+    SYSTIMER_TARGET_CONF(BEAT) |= PERIOD_MODE;
+    SYSTIMER_CONF |= TARGET_WORK_EN(BEAT);
 }
 
 /* A target that has gone by raises the alarm at once, TRM table 10.4-2. */
@@ -149,8 +182,6 @@ void hal_idle(void) {
 
 /* ------------------------------------------------------------------- pins */
 
-enum { PINS = 22 };
-
 void hal_pin_mode(hal_pin pin, hal_mode mode) {
     if (pin >= PINS)
         return;
@@ -187,27 +218,84 @@ bool hal_pin_read(hal_pin pin) {
 }
 
 static void (*watchers[PINS])(void);
+static uint8_t edges[PINS]; /* that they are called for, as hal_edge */
+uint32_t hal_wake_pins;
+volatile uint32_t hal_wake_changed;
+
+/* A pin that ends a sleep tells of both edges, and its watcher may want only one. */
+static void tell(uint32_t changed, uint32_t level) {
+    hal_wake_changed |= changed & hal_wake_pins;
+    for (int pin = 0; pin < PINS; pin++) {
+        hal_edge edge = level >> pin & 1 ? HAL_EDGE_RISING : HAL_EDGE_FALLING;
+        bool wanted = !(hal_wake_pins >> pin & 1) || (edges[pin] & edge);
+        if (changed >> pin & 1 && watchers[pin] && wanted)
+            watchers[pin]();
+    }
+}
 
 /* Cleared first: a change during a handler calls it once more. */
 static void on_gpio(void) {
     uint32_t changed = GPIO_STATUS;
     GPIO_STATUS_W1TC = changed;
-    for (int pin = 0; pin < PINS; pin++)
-        if (changed >> pin & 1 && watchers[pin])
-            watchers[pin]();
+    tell(changed, GPIO_IN);
+}
+
+static void look_at(hal_pin pin) {
+    uint32_t edge = hal_wake_pins >> pin & 1 ? HAL_EDGE_BOTH : edges[pin];
+    uint32_t conf = GPIO_PIN(pin) & ~(INT_TYPE_MASK | INT_ENA);
+    GPIO_PIN(pin) = conf;
+    GPIO_STATUS_W1TC = BIT(pin);
+    if (!edge)
+        return;
+    hal_irq(IRQ_GPIO, SOURCE_GPIO, on_gpio);
+    GPIO_PIN(pin) = conf | edge << INT_TYPE_SHIFT | INT_ENA;
 }
 
 void hal_pin_watch(hal_pin pin, hal_edge edge, void (*handler)(void)) {
     if (pin >= PINS)
         return;
-    uint32_t conf = GPIO_PIN(pin) & ~(INT_TYPE_MASK | INT_ENA);
-    GPIO_PIN(pin) = conf;
-    GPIO_STATUS_W1TC = BIT(pin);
+    uint32_t before = hal_irq_off();
     watchers[pin] = handler;
-    if (!handler || edge == HAL_EDGE_NONE)
-        return;
-    hal_irq(IRQ_GPIO, SOURCE_GPIO, on_gpio);
-    GPIO_PIN(pin) = conf | (uint32_t)edge << INT_TYPE_SHIFT | INT_ENA;
+    edges[pin] = handler ? edge : HAL_EDGE_NONE;
+    look_at(pin);
+    hal_irq_on(before);
+}
+
+int hal_pin_wakes(hal_pin pin, bool on) {
+    if (pin >= PINS)
+        return HAL_ERANGE;
+    uint32_t before = hal_irq_off();
+    hal_wake_pins = (hal_wake_pins & ~BIT(pin)) | (uint32_t)on << pin;
+    hal_wake_changed &= ~BIT(pin);
+    look_at(pin);
+    hal_irq_on(before);
+    return 0;
+}
+
+/* While the clocks stand still no edge is seen, only a level. So each pin waits for the one that it does not have,
+ * TRM register 5.13. True: one has changed already. */
+bool hal_pins_doze(uint32_t *kept) {
+    uint32_t level = GPIO_IN;
+    if (GPIO_STATUS & hal_wake_pins)
+        return true;
+    for (int pin = 0; pin < PINS; pin++) {
+        if (!(hal_wake_pins >> pin & 1))
+            continue;
+        kept[pin] = GPIO_PIN(pin);
+        GPIO_PIN(pin) = (kept[pin] & ~(INT_TYPE_MASK | INT_ENA)) |
+                        (level >> pin & 1 ? INT_TYPE_LOW : INT_TYPE_HIGH) << INT_TYPE_SHIFT | WAKEUP_ENABLE;
+    }
+    return false;
+}
+
+void hal_pins_woke(const uint32_t *kept) {
+    /* The bit comes with the level that was waited for, and stays when that is over. */
+    uint32_t changed = GPIO_STATUS & hal_wake_pins, level = GPIO_IN;
+    for (int pin = 0; pin < PINS; pin++)
+        if (hal_wake_pins >> pin & 1)
+            GPIO_PIN(pin) = kept[pin];
+    GPIO_STATUS_W1TC = changed;
+    tell(changed, level);
 }
 
 void hal_pin_output(int pin, int signal) {
@@ -276,7 +364,7 @@ hal_reset_cause hal_reset_reason(void) {
 }
 
 /* Periods of the crystal in 256 of the slow oscillator, TRM 11.2.5 */
-static uint32_t slow_periods(void) {
+uint32_t hal_slow_periods(void) {
     TIMG_RTCCALICFG = 256u << RTC_CALI_MAX_SHIFT;
     TIMG_RTCCALICFG = 256u << RTC_CALI_MAX_SHIFT | RTC_CALI_START;
     while (!(TIMG_RTCCALICFG & RTC_CALI_RDY)) {
@@ -293,7 +381,7 @@ static uint32_t slow_periods(void) {
 void hal_watchdog_start(uint32_t ms) {
     /* 256 * 40 MHz / 1000 = 10240000. Of the first stage the hardware takes twice the number, TRM 12.2.2.2. */
     uint64_t behind = ms < BEHIND_MS / 2 ? BEHIND_MS : 2 * (uint64_t)ms;
-    uint64_t periods = behind * 10240000 / slow_periods() / 2;
+    uint64_t periods = behind * 10240000 / hal_slow_periods() / 2;
     uint32_t before = hal_irq_off();
     RTC_WDTWPROTECT = WDT_KEY;
     RTC_WDTCONFIG0 = 0;

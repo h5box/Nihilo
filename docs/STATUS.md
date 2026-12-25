@@ -360,7 +360,7 @@ new designs; its successor N4X has a later revision of the chip, and has not bee
 watchdogs, pins, the PWM, single conversions of ADC1, SPI2 as a controller that exchanges whole bytes,
 CAN, pulses for lamps from the RMT, erasing and programming the flash, the USB serial port and resets; every other unit and register it
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, DMA,
-JTAG, the greeting of the ROM over USB, sleep modes, the timers of the timer groups,
+JTAG, the greeting of the ROM over USB, every sleep but Light-sleep with the settings of our driver, the timers of the timer groups,
 user mode, drive strengths of the outputs, a reset of the core alone; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
@@ -383,6 +383,9 @@ ours too; what the chip says about itself is compared with a listing from a real
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
 millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
 sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once.
+`hal_sleep_deep()` is the mode Light-sleep, which has not been tried on a real chip yet. Its current is the 130 uA of the datasheet and an estimate
+of 15 for the flash; what the driver writes into the regulators and the PLL is that of ESP-IDF 5.3, whose registers the manual leaves out in part, and other values are
+refused. That the PLL is ready after 300 us is an assumption, that the crystal needs the time that the program gives it another. What pins without a level draw is left out.
 `set pc.loader 1` brings the chip into its loader and `set pc.loader 0` out of it: that shows whether it stays there, but no
 program can be loaded, since the ROM's answers are left out. A
 jump into the data RAM raises an exception here and hangs a real chip. A

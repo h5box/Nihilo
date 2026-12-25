@@ -25,6 +25,7 @@ enum {
     U_ADC,
     U_ANALOG,
     U_EFUSE,
+    U_SYSCON,
     U_SYSTEM,
     UNITS,
 };
@@ -47,6 +48,7 @@ static bool resets_rtc(uint32_t cause);
 #include "soc/rmt.c"
 #include "soc/flash.c"
 #include "soc/adc.c"
+#include "soc/sleep.c"
 #include "soc/power.c"
 /* clang-format on */
 
@@ -156,6 +158,12 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_USB:
         usb_due(c);
         break;
+    case WAIT_RTC_TIMER:
+        rtc_timer_due(c);
+        break;
+    case WAIT_RISE:
+        sleep_ends(p, c);
+        break;
     case WAIT_START:
         start_due(p, c);
         break;
@@ -187,6 +195,7 @@ static const unit units[UNITS] = {
     [U_ADC] = UNIT(0x60040000, adc_regs, adc, BIT(28), "the ADC"),
     [U_ANALOG] = UNIT(0x6000e000, analog_regs, analog, 0, "the bus to the analog registers"),
     [U_EFUSE] = UNIT(0x60008800, efuse_regs, efuse, 0, "the eFuses"),
+    [U_SYSCON] = UNIT(0x60026000, syscon_regs, syscon, 0, "SYSCON"),
     [U_SYSTEM] = UNIT(0x600c0000, system_regs, system, 0, "SYSTEM"),
 };
 /* clang-format on */
@@ -257,6 +266,8 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         break;
     case U_ANALOG:
         memset(c->sar, 0, sizeof c->sar);
+        memset(c->regulators, 0, sizeof c->regulators);
+        memset(c->pll, 0, sizeof c->pll);
         break;
     case U_EFUSE:
         efuse_init(c);
@@ -340,7 +351,7 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         mux_wrote(p, c, at, value);
         break;
     case U_RTC:
-        rtc_wrote(c, at, old, value);
+        rtc_wrote(p, c, at, old, value);
         break;
     case U_TIMG0:
     case U_TIMG1:
@@ -580,8 +591,9 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
     if (index != STIM_SLOW_CLOCK)
         return;
     begin(p, c);
-    c->slow_tick = (nh_time)((double)NH_S / value + 0.5);
+    rtc_clock(c, (nh_time)((double)NH_S / value + 0.5));
     watchdogs_plan(c);
+    rtc_alarm_plan(c);
     settle(p, c);
 }
 

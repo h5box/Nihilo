@@ -7,20 +7,7 @@
 #include "hal.h"
 #include "irq.h"
 
-enum { ANA_SAR = 0x69, CODE_LOW = 0, CODE_HIGH, DREF };
-
-/* What the program in the ROM does to change bits of an analog register. */
-static void analog_set(uint32_t which, uint32_t mask, uint32_t value) {
-    ANA_CONFIG2 &= ~ANA_CONFIG2_HOST;
-    ANA_CONFIG = ~ANA_SAR_FORCE_PD;
-    ANA_BUS = ANA_GO | which << 8 | ANA_SAR;
-    while (ANA_BUS & ANA_BUSY) {
-    }
-    value |= (ANA_BUS >> 16 & 0xff) & ~mask;
-    ANA_BUS = ANA_GO | ANA_WRITE | value << 16 | which << 8 | ANA_SAR;
-    while (ANA_BUS & ANA_BUSY) {
-    }
-}
+enum { CODE_LOW, CODE_HIGH, DREF }; /* of the block ANA_SAR */
 
 static uint32_t efuse_field(int first) {
     int word = first / 32, bit = first % 32;
@@ -30,6 +17,11 @@ static uint32_t efuse_field(int first) {
 
 /* What the converter gives at 1370 mV; 0: not looked at yet, or never measured by the factory */
 static uint16_t code_at_1370;
+
+/* In a deep sleep the voltage is so low that nobody promises what the analog registers hold afterwards. */
+void hal_adc_forget(void) {
+    code_at_1370 = 0;
+}
 
 static bool calibrate(void) {
     if (code_at_1370)
@@ -43,9 +35,9 @@ static bool calibrate(void) {
     /* 80 MHz / 16 / 2: the slower, the better */
     SARADC_CLKM_CONF = SARADC_CLK_SEL_APB | SARADC_CLK_EN | 15;
     SARADC_CTRL = (SARADC_CTRL & ~SARADC_DIV_MASK) | SARADC_CLK_GATED | 2u << 7;
-    analog_set(DREF, 7u << 4, 1u << 4);
-    analog_set(CODE_HIGH, 15, start >> 8);
-    analog_set(CODE_LOW, 0xff, start & 0xff);
+    hal_analog_set(ANA_SAR, DREF, 7u << 4, 1u << 4);
+    hal_analog_set(ANA_SAR, CODE_HIGH, 15, start >> 8);
+    hal_analog_set(ANA_SAR, CODE_LOW, 0xff, start & 0xff);
     code_at_1370 = (uint16_t)(step & 0x200 ? 2000 - (step & 0x1ff) : 2000 + step);
     return true;
 }

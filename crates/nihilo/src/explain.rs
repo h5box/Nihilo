@@ -50,6 +50,8 @@ const TOPICS: &[Topic] = &[
             "\n",
             include_str!("../../nihilo-native/fw/hal_store.h"),
             "\n",
+            include_str!("../../nihilo-native/fw/hal_sleep.h"),
+            "\n",
             include_str!("../../nihilo-native/fw/hal_dac.h"),
         ),
     },

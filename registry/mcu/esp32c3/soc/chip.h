@@ -88,6 +88,8 @@ enum {
     WAIT_SPI0,  /* the registers of the cache have settled */
     WAIT_FLASH, /* the end of erasing or programming */
     WAIT_LINES, /* what the flash draws is counted anew */
+    WAIT_RTC_TIMER,
+    WAIT_RISE,  /* the end of a sleep: the crystal swings again */
     WAIT_START, /* the program in the ROM goes on */
     WAIT_CORE,  /* a reset, a trap or an interrupt has to be looked at */
     WAITS,
@@ -137,7 +139,7 @@ enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 }
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
 enum { SPI_WORDS = 0xec / 4 };
-enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9 };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9, SYSCON_WORDS = 0xb0 / 4 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
@@ -272,6 +274,15 @@ typedef struct chip {
     uint32_t latched; /* rising edges of those, for the type `edge` */
     enum { AWAKE, IN_WFI, HALTED } sleep;
 
+    /* The mode Light-sleep: the core is HALTED in it */
+    enum { NO_DOZE, DOZING, RISING } dozes;
+    bool dozing;          /* the program has asked for it */
+    nh_time dozed;        /* since */
+    nh_time held[WAITS];  /* what would have come while the crystal stands still */
+    bool pll_set;         /* since it was switched on */
+    uint64_t rtc_counted; /* by the timer of the RTC until `rtc_since` */
+    nh_time rtc_since;
+
     uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];
     uint32_t gpio[GPIO_WORDS], mux[MUX_WORDS];
     uint32_t usb[USB_WORDS];
@@ -318,7 +329,9 @@ typedef struct chip {
         uint8_t data[FLASH_BUFFER]; /* to be programmed */
     } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
-    uint8_t sar[8];    /* analog registers of the converter */
+    uint8_t sar[8]; /* analog registers: of the converter, the regulators and the PLL */
+    uint8_t regulators[16], pll[16];
+    uint32_t syscon[SYSCON_WORDS];
     uint32_t adc_code; /* of the conversion under way */
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
@@ -345,6 +358,11 @@ static uint32_t rubbish(uint32_t n);
 static void watchdogs_plan(chip *c);
 static void uart_clock(nh_part *p, chip *c, int n);
 static void ledc_clock(nh_part *p, chip *c);
+
+/* sleep.c */
+static void sleep_begin(nh_part *p, chip *c);
+static void sleep_look(chip *c);
+static void rtc_alarm_plan(chip *c);
 
 /* pins.c */
 static void pad_refresh(nh_part *p, chip *c, int pad);
