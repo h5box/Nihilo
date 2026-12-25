@@ -399,7 +399,7 @@ struct chip {
 
     struct {
         uint32_t cr, pllcfgr, cfgr, cir, bdcr, csr;
-        uint32_t reset[BUSES], on[BUSES];
+        uint32_t reset[BUSES], on[BUSES], in_sleep[BUSES];
         uint64_t sysclk, hclk; /* periods in femtoseconds */
         uint64_t period[5];    /* of the oscillators and of the VCO, see clock.c */
     } rcc;

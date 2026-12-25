@@ -143,6 +143,42 @@ TEST(limits_of_the_pll) {
 }
 
 /* RM 7.2.7: the switch waits until the clock is there. */
+/* RM0440 7.4.23 (p. 325), RM0444 5.4.19: the clocks of RCC_xSMENR are a matter of a core that sleeps. Real programs
+ * clear bits of blocks that they do not need then, long before they sleep. */
+TEST(clocks_of_a_sleeping_core) {
+    uint32_t smenr = RCC_APB1ENR + 0x10 + 0x10 * (RCC_APB1ENR == RCC_ + 0x58);
+    rig_start();
+    CHECK(get(smenr) & BIT(28));
+    clear_bits(smenr, BIT(28) | BIT(4)); /* PWR and TIM6 */
+    CHECK(!(get(smenr) & (BIT(28) | BIT(4))));
+    set_bits(RCC_APB1ENR, BIT(28));
+    wfi();
+    no_fault(); /* nobody misses the clock of PWR */
+    rig_start();
+    clear_bits(smenr, BIT(4));
+    set_bits(RCC_APB1ENR, BIT(4));
+    no_fault();
+    wfi();
+    expect_fault("stops while the core sleeps");
+}
+
+/* RM0440 6.4.2 to 6.4.4 and 6.4.8: thresholds of a detector that is off, what wakes from Standby, and pulls before APC
+ * in PWR_CR3 stay as they are written and do nothing yet. */
+TEST(power_in_advance) {
+    static const struct {
+        uint32_t at, value;
+    } words[] = {{0x04, 0x0e}, {0x08, 0x8001}, {0x0c, 0x01}, {0x20, 0x0002}, {0x24, 0x0001}};
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    for (int i = 0; i < 5; i++) {
+        set(0x40007000u + words[i].at, words[i].value);
+        CHECK(get(0x40007000u + words[i].at) == words[i].value);
+    }
+    no_fault();
+    set_bits(0x40007008u, BIT(10));
+    expect_fault("PWR_PUCRx");
+}
+
 TEST(crystals) {
     rig_new();
     bench_param(b, PARAM_HSE, 24e6);
@@ -309,6 +345,8 @@ int main(void) {
     RUN(with_a_cache);
     RUN(too_fast_for_the_voltage);
     RUN(limits_of_the_pll);
+    RUN(clocks_of_a_sleeping_core);
+    RUN(power_in_advance);
     RUN(crystals);
     RUN(watched_crystal);
     RUN(crystal_that_nobody_watches);

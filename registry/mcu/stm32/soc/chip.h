@@ -253,8 +253,10 @@ typedef struct slow_clock {
 } slow_clock;
 
 /* DAC1 and DAC3, then DAC2 and DAC4 */
+#define DAC_IDLE 7
 typedef struct dac {
     uint32_t cr, mcr;
+    uint32_t idle[DAC_IDLE]; /* registers that act only in modes that are refused */
     uint16_t dhr[2], dor[2];
     nh_time ready[2];
     bool late[2]; /* a request for DMA came before the last one was served */
@@ -340,7 +342,8 @@ struct chip {
     } rcc;
     struct {
         uint32_t cr1, cr2, cr3, cr4, cr5, sr1;
-        bool range2, changing; /* the regulator is in range 2; VOSF */
+        uint32_t pulls[2 * CHIP_PORTS]; /* PWR_PUCRA, PDCRA, PUCRB ... */
+        bool range2, changing;          /* the regulator is in range 2; VOSF */
     } pwr;
     bool stopped;        /* in a Stop mode */
     uint64_t stopped_at; /* what RTC had counted then */

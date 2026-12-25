@@ -461,6 +461,7 @@ TEST(small_ones) {
     expect_fault("TIM6 has no such register");
     /* As ST's library does when it sets CR2 */
     CHECK(get(SMCR(TIM6)) == 0);
+    CHECK(get(CCER(TIM6)) == 0); /* and when it stops any timer; reserved in RM0090 20.4.9 */
     no_fault();
     set(SMCR(TIM6), 0);
     expect_fault("TIM6 has no such register");

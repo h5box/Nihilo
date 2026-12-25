@@ -528,8 +528,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
         return;
     }
     if (asleep >= 0) {
-        if (~value & bus_bits(asleep))
-            refuse(p, "a block whose clock stops while the core sleeps (RCC_xSMENR)");
+        c->rcc.in_sleep[asleep] = value | ~bus_bits(asleep);
         return;
     }
     switch (word) {
