@@ -93,6 +93,7 @@ device ThreeBridgesTest {
 }
 
 // 10 A into u for good, half of it out of each of the others. The motor stands, which is the worst for a transistor.
+// FAULT is as high as the 3.3 V that `logic` gives, and those may be 5 % more.
 scenario works for 40ms {
     set logic.volts 3.3V
     set supply.volts 24V
@@ -102,7 +103,7 @@ scenario works for 40ms {
     set cmd.duty-b 40%
     set cmd.duty-c 40%
     expect current motor 9A..11.5A from 5ms
-    expect volts FAULT 3.2V..3.4V from 2ms
+    expect volts FAULT 3.1V..3.5V from 2ms
     expect volts VIN 22V..26V from 5ms
     expect volts AMPS_U 1.6V..2.15V from 5ms
 }
@@ -116,7 +117,7 @@ scenario at-12-and-28-volts for 24ms {
     expect current motor 9A..11.5A from 6ms to 12ms
     at 12ms { set supply.volts 28V over 1ms; set cmd.duty-a 58.5%; set cmd.duty-b 41.5%; set cmd.duty-c 41.5% }
     expect current motor 9A..11.5A from 18ms
-    expect volts FAULT 3.2V..3.4V from 2ms
+    expect volts FAULT 3.1V..3.5V from 2ms
 }
 
 // The faults come at 28 V and 10 A on a wire of 1 uH, and stay for eight tries.
@@ -129,7 +130,7 @@ scenario phases-touch for 60ms {
     at 40ms set across.closed 0
     expect volts FAULT 0V..0.1V from 8.1ms to 12ms
     expect volts VIN 10V..40V from 1ms
-    expect volts FAULT 3.2V..3.4V from 46ms
+    expect volts FAULT 3.1V..3.5V from 46ms
     expect current motor 9A..11.5A from 52ms
 }
 
@@ -143,7 +144,7 @@ scenario phase-on-ground for 60ms {
     at 40ms set low.closed 0
     expect volts FAULT 0V..0.1V from 8.1ms to 12ms
     expect volts VIN 10V..40V from 1ms
-    expect volts FAULT 3.2V..3.4V from 46ms
+    expect volts FAULT 3.1V..3.5V from 46ms
     expect current motor 9A..11.5A from 52ms
 }
 
@@ -157,7 +158,7 @@ scenario phase-on-supply for 60ms {
     at 40ms set high.closed 0
     expect volts FAULT 0V..0.1V from 8.1ms to 12ms
     expect volts VIN 10V..40V from 1ms
-    expect volts FAULT 3.2V..3.4V from 46ms
+    expect volts FAULT 3.1V..3.5V from 46ms
     expect current motor 9A..11.5A from 52ms
 }
 

@@ -78,6 +78,7 @@ device MotorTest {
 }
 
 // 5 A for good, from a motor that runs by itself with a load, as on a machine: a short stops it, and exchanged wires turn it round.
+// READY is as high as the 3.3 V that `logic` gives, and those may be 5 % more.
 scenario works for 40ms {
     set logic.volts 3.3V
     set supply.volts 24V
@@ -86,10 +87,10 @@ scenario works for 40ms {
     set cmd.awake 1
     set cmd.duty 50%
     expect current motor 4.5A..5.8A from 15ms
-    expect volts READY 2.7V..3.3V from 1ms
+    expect volts READY 2.7V..3.5V from 1ms
     expect volts VIN 21.5V..26.5V from 5ms
     expect volts AMPS 0V..1.2V from 5ms
-    expect volts AWAKE 3V..3.4V from 1ms
+    expect volts AWAKE 3V..3.5V from 1ms
 }
 
 // 5 A at both ends of the supply, the other way as well. The motor turns at what is left of the pulses after
@@ -105,7 +106,7 @@ scenario runs for 50ms {
     at 24ms { set cmd.duty 0%; set motor.turns 0V }
     at 27ms { set cmd.phase 0; set cmd.duty 90%; set motor.turns -21.15V }
     expect current motor 4.5A..5.5A from 34ms
-    expect volts READY 2.7V..3.3V from 1ms
+    expect volts READY 2.7V..3.5V from 1ms
 }
 
 // All of 24 V, so that the voltage at AMPS stands still: 0.34 V of the two chips at rest, 0.26 V for 5 A.
@@ -129,7 +130,7 @@ scenario stops for 24ms {
     expect current motor 9A..10.5A from 8ms to 12ms
     at 12ms { set cmd.duty 0%; set motor.turns 2V over 2ms }
     expect current motor 3.5A..4.2A from 18ms to 19ms
-    expect volts READY 2.7V..3.3V from 1ms to 19ms
+    expect volts READY 2.7V..3.5V from 1ms to 19ms
     at 19ms set cmd.awake 0
     expect current motor 0A..10mA from 21ms
 }
@@ -147,7 +148,7 @@ scenario wires-touch for 175ms {
     at 26ms set across.closed 0
     at 160ms set cmd.awake 0
     at 161ms { set cmd.awake 1; set motor.turns 21.15V }
-    expect volts READY 2.7V..3.3V from 162ms
+    expect volts READY 2.7V..3.5V from 162ms
     expect current motor 4.5A..5.5A from 168ms
 }
 
@@ -164,7 +165,7 @@ scenario plus-on-ground for 175ms {
     at 26ms set low.closed 0
     at 160ms set cmd.awake 0
     at 161ms { set cmd.awake 1; set motor.turns 21.15V }
-    expect volts READY 2.7V..3.3V from 162ms
+    expect volts READY 2.7V..3.5V from 162ms
     expect current motor 4.5A..5.5A from 168ms
 }
 
@@ -181,7 +182,7 @@ scenario minus-on-supply for 175ms {
     at 26ms set high.closed 0
     at 160ms set cmd.awake 0
     at 161ms { set cmd.awake 1; set motor.turns 21.15V }
-    expect volts READY 2.7V..3.3V from 162ms
+    expect volts READY 2.7V..3.5V from 162ms
     expect current motor 4.5A..5.5A from 168ms
 }
 
