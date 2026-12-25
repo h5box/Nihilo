@@ -273,6 +273,7 @@ mod tests {
             clamp_sustained_amps: 0.0,
             doubtful: 0,
             held: false,
+            read: None,
         }
     }
 

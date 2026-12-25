@@ -103,22 +103,23 @@ scenario works for 400ms {
     expect volts LAMP 4.6V..5.25V from 250ms
 }
 
-scenario turned for 500ms {
+// The watchdog lets go 0.1 s to 0.4 s after the last pulse.
+scenario turned for 850ms {
     at 0s { set supply.volts 24V; set hot_spot.temperature 20C; set knob.chip.angle -90deg }
     expect volts LAMP -0.1V..0.1V to 200ms
     at 200ms set knob.chip.angle 90deg
     expect volts LAMP 4.6V..5.25V from 300ms to 350ms
     at 350ms set knob.chip.angle -90deg
-    expect volts LAMP -0.1V..0.3V from 450ms
+    expect volts LAMP -0.1V..0.3V from 780ms
 }
 
 // Too hot, then a wire off: each time the lamp goes out, and it comes back.
-scenario hot for 600ms {
+scenario hot for 1.35s {
     at 0s { set supply.volts 24V; set hot_spot.temperature 40C; set knob.chip.angle 90deg }
     at 200ms set hot_spot.temperature 125C
-    expect volts LAMP -0.1V..0.3V from 300ms to 350ms
-    at 350ms set hot_spot.temperature 40C
-    expect volts LAMP 4.6V..5.25V from 430ms to 450ms
-    at 450ms set hot_spot.plugged 0
-    expect volts LAMP -0.1V..0.3V from 550ms
+    expect volts LAMP -0.1V..0.3V from 630ms to 700ms
+    at 700ms set hot_spot.temperature 40C
+    expect volts LAMP 4.6V..5.25V from 830ms to 900ms
+    at 900ms set hot_spot.plugged 0
+    expect volts LAMP -0.1V..0.3V from 1.33s
 }

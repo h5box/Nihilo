@@ -10,6 +10,8 @@ use passive
 part Sy6280 {
     class other
     brief "SY6280AAC, 5.5 V, 0.4 to 2 A, 80 mohm, SOT-23-5"
+    // Pages 2 and 5: EN high enables it, and its transistor has no body diode.
+    param open-while-low text "IN OUT: EN"
     pin 1 OUT power-out operating 0V..5.5V absolute -0.3V..6V required
     pin 2 GND ground
     pin 3 ISET analog required

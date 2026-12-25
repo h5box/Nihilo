@@ -7,6 +7,8 @@ use passive
 // 355 mA, so a load that draws constant current from the start can keep the output down.
 // Left out: the shutdown at 165 C, and that the output is also discharged while the input lies
 // below 1.3 V.
+// From output to input when the input collapses first: the body diode of the pass transistor, without a limit
+// (SBVS320A, 8.1.4). Its resistance is an estimate.
 
 part Tlv75533 {
     class regulator
@@ -19,7 +21,7 @@ part Tlv75533 {
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
-        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.3ohm limit 720mA short 355mA iq 25uA en_volts 0.65V out_ohms 60mohm line 0.001 soft_start 550us
+        ldo reg IN OUT GND EN volts 3.3V dropout_ohms 0.3ohm limit 720mA short 355mA iq 25uA en_volts 0.65V out_ohms 60mohm line 0.001 soft_start 550us; diode back OUT IN is 1e-12A rs 0.2ohm
         switch discharge OUT GND ron 120ohm roff 1Gohm
     }
     behavior "discharge.c" { symbol ldo_discharge }

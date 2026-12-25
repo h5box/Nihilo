@@ -8,6 +8,7 @@ use passive
 // better 47 uF.
 // Left out: programming pins that change while it runs, they are read when it starts; what a long lead to SENSE drops;
 // what flows back from an output above the input; that the ground current rises to 6.1 mA at 1 A; the shutdown at too high a temperature; noise.
+// What flows from output to input when the input collapses first the document does not say, and the model has nothing there.
 part Tps7a4700 {
     class regulator
     brief "TPS7A4700RGWR, 1.4 to 20.5 V, 1 A, VQFN-20"

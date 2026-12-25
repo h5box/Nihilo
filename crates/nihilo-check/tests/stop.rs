@@ -21,6 +21,10 @@ const PARTS: &str = "package \"1.0.0\"\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Light { class led; pin 1 A passive; pin 2 B passive; model { diode d A B is 1e-18A n 2 }\n\
     footprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part Clamp { class diode; pin 1 A passive; pin 2 B passive; model { diode d A B is 2.4e-7A bv 36V }; rating { volts 10V; leaks 1uA..10uA }\n\
+    footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+    part ClampUntold { class diode; pin 1 A passive; pin 2 B passive; model { diode d A B is 2.4e-7A bv 20V }\n\
+    footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Leaky { class diode; pin 1 A passive; pin 2 B passive; model { diode d A B is 2e-6A }\n\
     footprint \"D\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Thin { class resistor; param ohms resistance 0.0125ohm; pin 1 A passive; pin 2 B passive; model { resistor r A B ohms ohms }; rating { watts 100mW }\n\
@@ -111,7 +115,7 @@ fn said_with(name: &str, uses: &str, circuit: &str, button: &str, cable: &str, m
     let [d] = &stops[..] else { panic!("{stops:#?}") };
     let help = d.help.as_deref().unwrap_or("");
     // What is said of every proof is no matter of these tests, but that it is said.
-    let never = "; what is never looked at stands in docs/DIAGNOSTICS.md, and somebody who knows safety has to look at it";
+    let never = "; where `nihilo sim` shows something else (J023), believe that; what is never looked at stands in docs/DIAGNOSTICS.md, and somebody who knows safety has to look at it";
     let help = if d.code == "J021" { help.strip_suffix(never).unwrap_or_else(|| panic!("{help}")) } else { help };
     format!("{} {}; {help}", d.code, d.message)
 }
@@ -125,7 +129,7 @@ fn a_contact_in_the_supply() {
     let good = alone("contact", "stop: Nc\nstop.A -- V\nstop.B -- OUT");
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of b/stop; if one of them fails, the stop does"
+        "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop; if one of them fails, the stop does"
     );
     let beside = alone("beside", "stop: Nc\nstop.A -- V\nstop.B -- OUT\nother: No\nother.A -- V\nother.B -- OUT");
     assert!(
@@ -143,7 +147,7 @@ fn a_transistor_that_the_button_turns_off() {
     let good = alone("rail", &format!("{RAIL}stop: Nc\nstop.A -- q1.G\nstop.B -- q2.D"));
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does"
+        "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of b/stop, b/q1, b/r1; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: D and G of b/q1"
     );
     // The controller sees the button and is trusted to do something.
     let trusting = alone("trusting", &format!("{RAIL}q1.G -- q2.D\nstop: No\nmcu.in(stop) -- stop -- GND"));
@@ -188,8 +192,9 @@ fn a_button_at_the_end_of_a_cable() {
     let good = said("far", &format!("{RAIL}q1.G -- j.A\nq2.D -- j.B"), "p/stop", cable);
     assert_eq!(
         good,
-        "J021 halt cuts b/OUT as long as p/stop is pressed, in the circuit as it is drawn and whatever its pins do; this rests on the contacts of p/stop, b/q1, b/r1, \
-         the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does"
+        "J021 no way found that keeps b/OUT alive after halt while p/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; this rests on the contacts of p/stop, b/q1, b/r1, \
+         the insulation of line between b/j.A and b/j.B; if one of them fails, the stop does; \
+         solder between two pins that lie beside each other ends it as well: A and B of b/j, D and G of b/q1"
     );
 }
 
@@ -341,10 +346,12 @@ fn a_gate_that_takes_the_enable_away() {
     };
     let good = gate("gate", "LINE -- r: Res(10k) -- GND");
     // Without its supply the chip lifts nothing either.
-    let rests = "this rests on the contacts of b/stop, b/u, b/r; if one of them fails, the stop does";
+    let rests = "this rests on the contacts of b/stop, b/u, b/r; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: A and B of b/u, Y and VCC of b/u";
     assert_eq!(
         good,
-        format!("J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; {rests}")
+        format!(
+            "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
+        )
     );
     let open = gate("gate-open", "");
     assert!(
@@ -406,10 +413,12 @@ fn two_inverters_before_the_gate() {
     let pair = |name: &str, more: &str| alone(name, &format!("{line}{more}"));
     let hold = "LINE -- r: Res(10k) -- GND\nw.VCC -- V3\n";
     let good = pair("inverters", hold);
-    let rests = "this rests on the contacts of b/stop, b/u, b/w, b/r; if one of them fails, the stop does";
+    let rests = "this rests on the contacts of b/stop, b/u, b/w, b/r; if one of them fails, the stop does; solder between two pins that lie beside each other ends it as well: G and Y of b/u, Y and VCC of b/w";
     assert_eq!(
         good,
-        format!("J021 halt cuts b/OUT as long as b/stop is pressed, in the circuit as it is drawn and whatever its pins do; {rests}")
+        format!(
+            "J021 no way found that keeps b/OUT alive after halt while b/stop is pressed, in the circuit as it is drawn, whatever its pins do, with nothing broken and no two wires touching; {rests}"
+        )
     );
     let open = pair("inverters-open", "w.VCC -- V3");
     assert!(open.contains("from b/w.Y; an input of b/u may be high: no resistor holds"), "{open}");
@@ -474,9 +483,10 @@ fn a_diode_that_has_little_to_give() {
     assert!(one.starts_with("J020 b/OUT can still have 6V after halt"), "{one}");
 }
 
-/// Machines of a reader who took no part in the proof, each with the netlist that ngspice solved (`truth.cir`): `proof` is
+/// Machines of readers who took no part in the proof, each with the netlist that ngspice solved (`truth.cir`): `proof` is
 /// alive although the first version of the proof called it dead, `alarm` is good and was refused, and in `list` something was
-/// left out of what the proof rests on.
+/// left out of what the proof rests on. `doubt` is good as well, but what makes it so no package says. Those without a netlist
+/// were judged by `nihilo sim` or by a reckoning, which `why` tells; the boards called `warmer` are of this kind.
 #[test]
 fn machines_of_another_reader() {
     let cases = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/stop-cases");
@@ -490,12 +500,13 @@ fn machines_of_another_reader() {
         let Ok(Found::Machine(p)) = Found::load(dir) else { panic!("{name} is a machine") };
         let c = compile_machine(&p);
         let m = c.machine.as_ref().unwrap_or_else(|| panic!("{name}: {:#?}", c.diags.0));
-        let said: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J024"].contains(&d.code.as_str())).collect();
+        let said: Vec<_> = check_machine(m).0.into_iter().filter(|d| ["J020", "J021", "J022", "J024"].contains(&d.code.as_str())).collect();
         let [d] = &said[..] else { panic!("{name}: {said:#?}") };
         let help = d.help.as_deref().unwrap_or("");
         let right = match field("kind") {
-            Some("proof") => d.code != "J021",
+            Some("proof") => !["J021", "J022"].contains(&d.code.as_str()),
             Some("alarm") => d.code == "J021",
+            Some("doubt") => d.code == "J024",
             _ => d.code == "J021" && field("names").is_some_and(|n| help.contains(n)),
         };
         println!("{name}: {} {}; {help}", d.code, d.message);
@@ -503,7 +514,7 @@ fn machines_of_another_reader() {
             wrong.push(name.into_owned());
         }
     }
-    assert!(wrong.is_empty() && all.len() == 26, "{wrong:?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 74, "{wrong:?} of {}", all.len());
 }
 
 /// Cutting a net that never has a voltage is no stop.
@@ -531,6 +542,27 @@ fn a_diode_that_leaks_into_a_gate() {
     assert!(strong.starts_with("J021"), "{strong}");
     let silicon = gate("leak-silicon", "1M", "Rect");
     assert!(silicon.starts_with("J021"), "{silicon}");
+}
+
+/// A clamp from the line to 3.3 V lets back what its datasheet has measured, and no more.
+#[test]
+fn a_clamp_to_a_supply() {
+    let line =
+        "net LINE\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nq: Nfet\nq.G -- LINE\nq.D -- V\nq.S -- OUT\nOUT -- load: Res(100) -- GND\n";
+    let clamped = |name: &str, part: &str, hold: &str, to: &str| {
+        alone(name, &format!("{line}LINE -- r: Res({hold}) -- GND\nx: {part}\nx.A -- LINE\nx.B -- {to}"))
+    };
+    let told = clamped("clamp", "Clamp", "22k", "V3");
+    assert!(told.starts_with("J021"), "{told}");
+    // 4 uA on a warm board, through 1 megohm, is more than a gate needs.
+    let light = clamped("clamp-light", "Clamp", "1M", "V3");
+    assert!(light.starts_with("J024"), "{light}");
+    // It breaks down at 20 V, and 3.6 V are more than a tenth of that.
+    let untold = clamped("clamp-untold", "ClampUntold", "22k", "V3");
+    assert!(untold.starts_with("J024"), "{untold}");
+    // Sold for 10 V, not for 12 V.
+    let high = clamped("clamp-high", "Clamp", "22k", "V");
+    assert!(high.starts_with("J024"), "{high}");
 }
 
 /// A coil, a transistor that firmware switches and a diode lift a voltage above the one that feeds them.
@@ -827,12 +859,23 @@ fn a_supply_that_goes_with_the_stop() {
              reg: Tlv70233\nreg.GND -- GND\nreg.IN -- LET\nreg.EN -- LET\nreg.OUT -- V4\n\
              u: And\nu.VCC -- V4\nu.G -- GND\nmcu.out(on) -- u.A\nu.B -- LINE\nu.Y -- OUT\nV4 -- p: Res(10k) -- OUT\n{more}"
         );
+        // With two inverters between the line and the gate.
+        let chain = "net M\nnet N\nn1: Not\nn1.VCC -- V4\nn1.G -- GND\nn1.A -- LINE\nn1.Y -- M\nn2: Not\nn2.VCC -- V4\nn2.G -- GND\nn2.A -- M\nn2.Y -- N\nu.B -- N";
+        let circuit = if name == "rail-chain" { circuit.replace("u.B -- LINE", chain) } else { circuit };
         said_with(name, uses, &circuit, "b/stop", "", "1V")
     };
     let board = |name: &str, more: &str| board_with(name, "LET", more);
     let good = board("rail-line", "LINE -- h.EN_UVLO");
     assert!(good.starts_with("J021") && good.contains("b/u and its supply"), "{good}");
     assert!(good.contains("b/V4 is either high enough for the chips on it or gone, whatever leaks into it"), "{good}");
+    // Without V4 the inverters say nothing to the gate, and the gate nothing to the net. With it the proof rests on all three.
+    let good = board("rail-chain", "LINE -- h.EN_UVLO");
+    for part in ["b/n1", "b/n2", "b/u"] {
+        assert!(
+            good.starts_with("J021") && good.contains(&format!("{part}{}", if part == "b/n1" { "" } else { " and its supply" })),
+            "{part}: {good}"
+        );
+    }
     for (name, more) in [
         ("pin", "mcu.out(power) -- h.EN_UVLO"),
         ("weak-pin", "LINE -- w: Res(100k) -- h.EN_UVLO\nmcu.out(power) -- x: Res(1k) -- h.EN_UVLO"),

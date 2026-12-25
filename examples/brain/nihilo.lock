@@ -90,7 +90,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
+sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
 
 [packages.module-pulls]
 version = "1.0.0"
@@ -102,15 +102,15 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
+sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
 
 [packages."power/ref30xx"]
 version = "1.0.0"
-sha256 = "7aa5f5060cfb0f7c6674817a5b7bc0b69fa0b3ccf3c81194b63857233c780b5d"
+sha256 = "93420e6f84d231cf5a9dd090ba8e6f273992d2e6d7263fc960b9873d6d143c66"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "c8cf3f57d14bb0de1d068e0f345c5e7cae38a132c718c40f46240a23ca65c245"
+sha256 = "443b4ef5fd0c7357129cb55318113b808cb65f1456d73e33f5aed51841742d7d"
 
 [packages.rail]
 version = "1.0.0"

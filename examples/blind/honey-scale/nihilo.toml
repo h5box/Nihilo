@@ -1,0 +1,4 @@
+[device]
+name = "honey-scale"
+version = "1.1.1"
+firmware = ["fw/main.c", "fw/scale.c", "fw/screen.c", "fw/store.c"]

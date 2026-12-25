@@ -101,3 +101,23 @@ scenario shorted for 60ms {
     expect volts OUT_R18 105mV..115mV from 18ms to 19ms
     expect volts OUT_R18 1.773V..1.827V from 50ms
 }
+
+// The input is shorted: the output does not stay above it.
+scenario input-shorted for 40ms {
+    set bench_r33.volts 5V
+    set bench_r50.volts 7V
+    set bench_r18.volts 3.5V
+    set bench_adj.volts 7V
+    at 30ms set bench_r33.volts 0V
+    at 30ms set bench_r50.volts 0V
+    at 30ms set bench_r18.volts 0V
+    at 30ms set bench_adj.volts 0V
+    expect volts OUT_R33 1.7V..5.6V from 25ms to 30ms
+    expect volts OUT_R33 -10mV..0.9V from 30.1ms
+    expect volts OUT_R50 1.7V..5.6V from 25ms to 30ms
+    expect volts OUT_R50 -10mV..0.9V from 30.1ms
+    expect volts OUT_R18 1.7V..5.6V from 25ms to 30ms
+    expect volts OUT_R18 -10mV..0.9V from 30.1ms
+    expect volts OUT_ADJ 1.7V..5.6V from 25ms to 30ms
+    expect volts OUT_ADJ -10mV..0.9V from 30.1ms
+}

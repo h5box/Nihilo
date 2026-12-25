@@ -1,0 +1,61 @@
+use passive
+use power/lmr14050
+use bench
+use world/bench-supply
+use world/bench-load
+
+// An LMR14050 with a quarter of the capacitance that its maker puts at the output, and at twice the frequency. It
+// starts into a load through every step of its frequency.
+device Loaded {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net SS
+    net GND ground
+    u: Lmr14050
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.BOOT -- BOOT
+    u.FB -- FB
+    u.EN -- MAIN
+    u.RT_SYNC -- RT
+    u.SS -- SS
+    SS -- css: Cap(47nF) -- GND
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+    harness {
+        coil: BenchCoil(10uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(57k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        rt: BenchOhms(47k)
+        rt.A -- RT
+        rt.B -- GND
+        d: BenchSchottky
+        d.K -- SW
+        d.A -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}
+
+scenario starts for 16ms {
+    set main.volts 0V
+    set load.amps 2A
+    at 0ms set main.volts 24V over 1ms
+}

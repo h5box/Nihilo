@@ -46,7 +46,7 @@ behaves like the finished device, and the files a factory needs to build it.
   documents (`docs/DIAGNOSTICS.md`). Stages collect as many as they can instead
   of stopping at the first. Bad user input never panics.
 - **Nothing is claimed that was not computed.** Estimates carry their basis.
-  What a stage does not model is listed in [STATUS.md](STATUS.md).
+  What a stage does not model is listed in [LIMITS.md](LIMITS.md) and [STATUS.md](STATUS.md).
 - **Third-party EDA tools are referees, not parts.** ngspice, QEMU, KiCad, gerbv
   and OpenCASCADE appear only in tests. A test whose referee is not installed
   says so and passes (`cargo test -- --show-output` shows it); CI installs all of
@@ -861,7 +861,8 @@ ground is shut for tracks. Tracks of different nets may first run over each othe
 that grows, until none does. After ten rounds of that `layout/route/mend.rs` helps those that still
 have no way one by one: each takes the way that it wants, the others make room, and all is taken
 back if more is missing then. What still lacks a few connections is laid again: more patiently, and in the way where all
-fight for long and nobody is helped (`WAYS` in `layout/route.rs`); the best is kept. Nets of more than 30 V have a grid of their own over the same
+fight for long and nobody is helped (`QUICK` and `PATIENT` in
+`layout/route.rs`); the best is kept. Of several arrangements only the best gets the patient ways. Nets of more than 30 V have a grid of their own over the same
 nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
@@ -882,7 +883,7 @@ from the copper, so a layout that connects the wrong things cannot pass.
 What somebody who takes over the layout should know:
 
 - The search has three knobs that matter: how many rounds nets fight (`ROUNDS`), how dear a fought
-  place gets (`DEAREST`), how quickly they learn (`WAYS` in `route.rs`). Every value is the best on some board. Change one only
+  place gets (`DEAREST`), how quickly they learn (`QUICK` and `PATIENT` in `route.rs`). Every value is the best on some board. Change one only
   with several hard boards and two seeds each; a change that looks good on one is mostly luck.
 - What lacks a few connections in all four ways is placed again with more room (`ROOMIER` in
   `layout.rs`). `blame.rs` says what stands in the way of a connection.
@@ -980,7 +981,7 @@ Layouts, runs of scenarios, attacks, the test of finished boards with what it fi
 verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
-firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
+firmware nor scenarios route anything again. What was found of a stop of a machine (J020, J021, J024) is kept as well, under
 what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Each scenario, each attack and each
 good or faulty board on which the test is tried is kept as soon as it is over
 (`Watch::each_kept`), so that whoever was interrupted, or killed, goes on there; the last line
@@ -1158,7 +1159,18 @@ For the same reason what the world tells a device is turned to both ends of its 
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
 attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
 by simulated seconds, not by those of the clock, so that it finds the same on every machine; what it found about a stimulus is
-kept with the attacks. What goes on while a bus
+kept with the attacks. An attack on what no promise sees
+ends as `Unknown`, which is tolerated and is not green.
+
+What a piece of the world differs in (`differs`) is no event but another device (`redteam/whole.rs`). Scenarios are played with it as
+`nihilo sim` plays them, without a snapshot of a device at work and without leaving any step out,
+on the device without the plugs that other attacks pull, and what a part is told stands in the first lines of the scenario: whoever writes them there finds the same to the last bit, beside the same run of the usual device: what that one keeps the other
+has to keep, and what overloads only the other is damage. Scenarios up to a minute are tried with each piece at either end and with all of them at one end; if a piece makes no
+difference in any, longer ones are tried until one does. The attacks are judged in each that finds a difference (`Attack::also`). The same run is made once.
+
+A scenario is a witness of what the world does only if a device at work keeps in it what it keeps from power-up on; the others are named (R027).
+
+What goes on while a bus
 is held is looked at once per bus and not attack by attack (`blind.rs`, R024).
 
 A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and

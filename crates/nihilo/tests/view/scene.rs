@@ -359,6 +359,7 @@ pub fn run(d: &Design, sc: &Scenario) -> SimReport {
                 (format!("{:.2}V..{:.2}V", range.min.max(-9.0) + 0.08, range.min.max(-9.0) + 0.11), Some(*to))
             }
             Expectation::Amps { to, .. } => ("12.1mA".to_string(), Some(*to)),
+            Expectation::Temperature { to, .. } => ("41.2C".to_string(), Some(*to)),
             Expectation::Frequency { range, to, .. } => (if range.min > 0.0 { "2.7kHz".into() } else { "0Hz".to_string() }, Some(*to)),
             Expectation::Pulses { to, .. } => ("3".to_string(), Some(*to)),
             Expectation::Lit { by: Some(by), .. } => (format!("611 pixels at {:.2}s", by * 0.4), Some(by * 0.4)),

@@ -24,7 +24,7 @@ use crew::Crew;
 use demands::Most;
 use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
 use place::{Found, Placer, Random};
-use route::{Care, route_with};
+use route::{Care, insist, route_quick};
 use std::num::NonZero;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -104,7 +104,7 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
             return Err(why);
         }
     }
-    let mut best = race(d, most, crew, None, &first).expect("one of them has no clashes");
+    let mut best = race(d, most, crew, None, &first).expect("one of them has no clashes").insisting(d, most, crew);
     // Parts that stand as close as the length of their wires wants may leave no way for them.
     // Where many are missing that is not the reason, and every attempt takes long.
     let pads = d.nets.iter().enumerate().filter(|(n, _)| *n != d.ground).map(|(_, n)| n.pins.len()).sum::<usize>();
@@ -135,7 +135,7 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
         let half = effort.div_ceil(2);
         let found = crew.all(PLACING, 2 * half, |i| if i < half { roomy.search(own(i)) } else { roomy.improve(&best.found, own(i)) });
         let before = best.score;
-        best = race(d, most, crew, Some(best), &found).expect("there is one already");
+        best = race(d, most, crew, Some(best), &found).expect("there is one already").insisting(d, most, crew);
         if best.score < before {
             placer = roomy;
         }
@@ -160,7 +160,8 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     }
     // The others start from what came out best.
     let again = crew.all(PLACING, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
-    let mut done = race(d, most, crew, Some(best), &again).expect("there is one already").cooler(d, most, crew).layout;
+    let last = race(d, most, crew, Some(best), &again).expect("there is one already").insisting(d, most, crew);
+    let mut done = last.cooler(d, most, crew).layout;
     spots::add(d, &mut done);
     Ok(done)
 }
@@ -217,6 +218,8 @@ struct Attempt {
     score: Score,
     /// What is said of the place where the current of a net warms its copper most, if too much.
     warmest: Option<String>,
+    /// Whether all ways of the router were tried.
+    insisted: bool,
 }
 
 /// What attempts are compared by, the first field first. Less is better.
@@ -247,8 +250,23 @@ impl Score {
 impl Attempt {
     /// Routes and letters an arrangement.
     fn finish(d: &Design, most: &[Most], found: &Found) -> Attempt {
-        let care = Care { seed: found.seed, most: most.to_vec(), ..Care::default() };
-        Attempt::new(d, most, found.clone(), route_with(d, found.placements.clone(), &care))
+        Attempt::new(d, most, found.clone(), route_quick(d, found.placements.clone(), &Attempt::care(most, found)))
+    }
+
+    fn care(most: &[Most], found: &Found) -> Care {
+        Care { seed: found.seed, most: most.to_vec(), ..Care::default() }
+    }
+
+    /// Goes on with connections that the quick ways of the router left open. That takes long, so
+    /// only the best arrangement gets it, and only once.
+    fn insisting(self, d: &Design, most: &[Most], crew: &mut Crew) -> Attempt {
+        if self.score.unrouted == 0 || self.insisted {
+            return self;
+        }
+        let care = Attempt::care(most, &self.found);
+        let again = |_| Attempt::new(d, most, self.found.clone(), insist(d, self.layout.clone(), &care));
+        let other = crew.all("going on with what is missing", 1, again).pop().filter(|other| other.score.unrouted < self.score.unrouted);
+        Attempt { insisted: true, ..other.unwrap_or(self) }
     }
 
     /// The same arrangement with other tracks, if large currents warm its copper less then.
@@ -273,7 +291,7 @@ impl Attempt {
             untidy: found.untidy,
             length: length(d, &layout) + letters.cost + found.looks,
         };
-        Attempt { found, layout, score, warmest: warm.into_iter().next().map(|f| f.message) }
+        Attempt { found, layout, score, warmest: warm.into_iter().next().map(|f| f.message), insisted: false }
     }
 }
 

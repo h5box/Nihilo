@@ -31,7 +31,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
         let text = format!("{} {what} something, and nothing says what has to hold when a part breaks", f.d.parts[id].path);
         out.push(
             f.about(Diag::note("H013", text), id)
-                .help("one line of `safety { .. }` does, such as `temperature any ..150C`; `nihilo faults` then breaks every part once"),
+                .help("one line of `safety { .. }` does, such as `temperature any ..150C`, and `nihilo faults` lists what can break"),
         );
     }
 }

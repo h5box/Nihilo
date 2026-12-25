@@ -1,0 +1,4 @@
+kind = alarm
+net = plate/HEAT
+limit = 1V
+why = with the contact open EN/UVLO of the fuse is at ground, and below 1.076 V it opens (TI SLVSFC9C, page 9)

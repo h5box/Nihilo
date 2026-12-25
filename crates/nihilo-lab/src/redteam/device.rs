@@ -280,9 +280,14 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
     let (mut out, mut fixed) = (Vec::new(), Vec::new());
     for (part, p) in sources(d) {
         let def = d.def(part);
-        // Cells have two wires like a resistor, and a pin on which a source stands is one that feeds.
-        let plus = |pin: usize| p.elements.iter().any(|e| e.kind == ElementKind::Supply && e.nodes.first() == Some(&Node::Pin(pin)));
-        let feeds = |pin: &usize| def.pins[*pin].kind == PinKind::PowerOut || !def.is_virtual() && plus(*pin);
+        // Cells have two wires like a resistor, and a pin on which a source stands is one that feeds. What the harness shows as a
+        // voltage is none, but a battery is one wherever it is.
+        let plus = |pin: usize, kind: ElementKind| p.elements.iter().any(|e| e.kind == kind && e.nodes.first() == Some(&Node::Pin(pin)));
+        let feeds = |pin: &usize| {
+            def.pins[*pin].kind == PinKind::PowerOut
+                || plus(*pin, ElementKind::Battery)
+                || !def.is_virtual() && plus(*pin, ElementKind::Supply)
+        };
         let outputs: Vec<usize> = (0..def.pins.len()).filter(feeds).collect();
         for &pin in &outputs {
             // A value that a part of the bench shows as a voltage feeds nobody.
