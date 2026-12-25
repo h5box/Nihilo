@@ -64,11 +64,9 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    the arm goes on; after that it counts as held. So nothing that held a joint lets a wound-up spring go: in the test, with
    a wheel instead of an arm, no joint got faster than 1.6 rad/s after 30, 70 or 90 ms, where it had been 3.8. The elbow
    presses with 3 Nm at most, the other two with 8 Nm.
-   A joint that has not come within 3° of its goal 0.3 s after its time counts as held, too, a servo of the wrist as well: `there` means
-   there.
-   **Stopped is not let go.** Every joint that something stands in the way of stops pressing, but the arm stays held, and a joint gives
-   way only when somebody pushes it by more than 2° against a spring of 120 Nm/rad, some 4 Nm: 35 N at 120 mm from its axis, less further
-   out. The servos give way after 3°. Whoever is still caught gets free with the button or `off`, and **both let the arm fall**: hold it first.
+   **Stopped is not let go.** Only the joint that is named stops pressing. Another one that is held at the same time presses on, the shoulder with
+   up to 8 Nm, and a servo of the wrist that is held close to its goal is told as `there`. Whoever is caught gets free with the button or `off`,
+   and **both let the arm fall**: hold it first.
 6. After any stop only `clear`, then `start`, move it again; releasing the button does not. **`clear` does not let go**: an arm
    that is held stays held until `start` or `off`, and **`off` lets it fall**. A joint that had let go by itself comes back with
    `start`, where it is by then.

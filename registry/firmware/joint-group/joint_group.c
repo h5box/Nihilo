@@ -9,8 +9,6 @@ enum { TAG = 0x67, CALIBRATES = 51 };
 static const float USUAL_S = 0.3f;
 /* After a start the springs take the weight, in some 0.1 s. */
 static const float SETTLES_S = 0.3f, SETTLING_S = 0.02f;
-/* After its way a servo needs some 60 ms until it is there, too. */
-static const float STANDS_S = 0.1f;
 
 static bool above_0(float x) {
     return x > 0 && x < 1e9f;
@@ -26,7 +24,7 @@ static bool sound(const joint_group_config *c) {
             return false;
         if (!above_0(m->limits.velocity) || !above_0(m->limits.acceleration) || !above_0(m->limits.jerk))
             return false;
-        if (!above_0(m->astray) || !(m->give >= 0 && m->give < m->astray) || !(m->arrives >= 0))
+        if (!above_0(m->astray) || !(m->give >= 0 && m->give < m->astray))
             return false;
         if (m->node == 0)
             continue;
@@ -93,7 +91,6 @@ bool joint_group_start_some(joint_group *g, uint32_t which) {
         g->out[i] = false;
         g->absent[i] = !(which >> i & 1);
         g->usual[i] = 0;
-        g->late[i] = 0;
     }
     joint_group_rest(g);
     g->state = JOINT_GROUP_ON;
@@ -145,67 +142,15 @@ void joint_group_rest(joint_group *g) {
     brake(g);
 }
 
-/* It stays where it is instead of pressing on. Nothing that it has done before says what it has to carry here: on the
- * way that was what speeds up the arm, too. It gives way until its spring bears its load. */
-static void yield(joint_group *g, int i) {
-    g->now[i] = (motion_state){g->answer[i].position, 0, 0};
-    motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
-    g->usual[i] = 0;
-    g->eases[i] = false;
-    g->since_yield[i] = 0;
-}
-
-/* A clutch: where it should be follows what pushes it, by no more than that goes beyond what the spring may hold. So
- * the spring is never wound up further, and a load that is taken away does not send it anywhere. */
-static void slip(joint_group *g, int i, float low, float high) {
-    const float off = g->answer[i].position - g->now[i].position;
-    if (off >= low && off <= high)
-        return;
-    g->now[i].position = g->answer[i].position - (off < low ? low : high);
-    motion_stop(&g->way[i], g->now[i], &g->config.member[i].limits);
-}
-
-static bool can_yield(const joint_group *g, int i) {
-    return !g->absent[i] && !g->out[i] && heard(g, i);
-}
-
-/* After a stop. When something was in the way it may be in that of any joint: each yields once. Later each yields
- * whenever it is pushed. A servo lags behind while it moves, and what it lags is no push: first all have to stand. */
-static void hold(joint_group *g) {
-    const float period = g->config.period_s;
-    for (int i = 0; i < g->joints; i++) {
-        const joint_group_member *m = &g->config.member[i];
-        if (!can_yield(g, i) || (float)g->ticks * period < g->way[i].seconds + STANDS_S)
-            continue;
-        if (g->eases[i])
-            yield(g, i);
-        const float usual = g->usual[i], most = m->give > 0 ? m->give : m->arrives;
-        if ((float)g->since_yield[i] * period < SETTLES_S) {
-            g->since_yield[i]++;
-            /* What lags behind by more than all its torque holds is pushed, and no weight. */
-            const float bears = m->give > 0 ? m->torque / m->kp : most;
-            if (bears > 0)
-                slip(g, i, -bears, bears);
-            if (m->give > 0)
-                g->usual[i] += (g->answer[i].position - g->now[i].position - usual) * (period / (period + SETTLING_S));
-        } else if (most > 0) {
-            slip(g, i, (usual < 0 ? usual : 0) - most, (usual > 0 ? usual : 0) + most);
-        }
-    }
-}
-
 static void stop(joint_group *g, joint_group_reason reason, int who) {
     if (g->state != JOINT_GROUP_ON)
         return;
     g->state = JOINT_GROUP_STOPPED;
     g->reason = reason;
     g->who = who;
-    for (int i = 0; i < g->joints; i++) {
-        g->eases[i] = reason == JOINT_GROUP_ASTRAY;
-        g->since_yield[i] = 0;
-    }
+    /* It stays where it is instead of pressing on. */
     if (reason == JOINT_GROUP_ASTRAY)
-        yield(g, who);
+        g->now[who] = (motion_state){g->answer[who].position, 0, 0};
     joint_group_rest(g);
 }
 
@@ -254,17 +199,10 @@ void joint_group_clear(joint_group *g) {
         g->clearing[i] = true;
 }
 
-/* Its time is over, and it is not there. */
-static bool is_late(const joint_group *g, int i) {
-    const float most = g->config.member[i].arrives, off = g->answer[i].position - g->now[i].position - g->usual[i];
-    return most > 0 && !g->absent[i] && (float)g->ticks * g->config.period_s >= g->way[i].seconds &&
-           !(off <= most && off >= -most);
-}
-
 bool joint_group_arrived(const joint_group *g) {
     const float seconds = (float)g->ticks * g->config.period_s;
     for (int i = 0; i < g->joints; i++)
-        if (seconds < g->way[i].seconds || is_late(g, i))
+        if (seconds < g->way[i].seconds)
             return false;
     return g->state == JOINT_GROUP_ON && g->waits_for < 0;
 }
@@ -322,11 +260,6 @@ static void watch(joint_group *g) {
         else if (off > most || off < -most)
             stop(g, JOINT_GROUP_ASTRAY, i);
     }
-    for (int i = 0; i < g->joints; i++) {
-        g->late[i] = g->waits_for < 0 && is_late(g, i) ? (uint16_t)(g->late[i] + 1) : 0;
-        if ((float)g->late[i] * g->config.period_s >= JOINT_GROUP_LATE_S)
-            stop(g, JOINT_GROUP_ASTRAY, i);
-    }
     if ((float)g->silent * g->config.period_s >= g->config.patience_s)
         stop(g, JOINT_GROUP_SILENCE, 0);
     if (g->state == JOINT_GROUP_ON)
@@ -338,8 +271,6 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
     if (g->state == JOINT_GROUP_ON) {
         g->silent++;
         watch(g);
-    } else if (g->held) {
-        hold(g);
     }
     if (g->ticks < UINT32_MAX)
         g->ticks++;

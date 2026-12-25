@@ -635,10 +635,14 @@ degrees), the integral and the differential part of the position loop, a coarser
 direction, the torque limit while braking. How it closes its loop in the speed mode is not
 published and only keeps the speed. The price of the 12 V servo is that of one shop in the EU, turned into dollars.
 
-**Emergency stop of the arm with six joints.** The button of `examples/arm6` switches off the drives of the base, the shoulder and the elbow,
-and that is proved; the three servos of the wrist may keep power after it for a time that nobody has computed in the whole arm, because the
-capacitors on the boards of the joints go on feeding the hub's 12 V converter (on the hub's own bench it is below 4 V after 0.3 s). So the stop
-speaks for these three joints only: count on it that the wrist and whatever it holds still push after the button.
+**The arm with six joints after a stop.** The button of `examples/arm6` is meant to switch off the drives of the base, the shoulder and the
+elbow by itself, whatever the firmware does. In the simulation it does; `check` does not prove it (J024), though it finds no way that surely keeps
+them on. The three servos of the wrist may keep power after the button for a time that nobody has computed in the whole arm, because the capacitors on
+the boards of the joints go on feeding the hub's 12 V converter (on the hub's own bench it is below 4 V after 0.3 s): count on it that the wrist
+and whatever it holds still push.
+When something holds a joint and the hub says `stopped: ... is held by something`, only that joint stops pressing. Another one that is held at the
+same time presses on: the shoulder with 7.7 Nm, 64 N at 120 mm. A servo of the wrist that is held less than 11 degrees before its goal presses on, too,
+and the hub says `there`. Whoever is caught gets free with the button or `off`, and both let the arm fall.
 
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
