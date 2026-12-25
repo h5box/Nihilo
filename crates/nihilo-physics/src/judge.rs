@@ -586,10 +586,11 @@ fn dense_current(d: &Design, r: &RailDrop) -> Option<Diag> {
         format_si(amps, Unit::Ampere),
         if wide > AREA_MM { ", with areas instead of tracks" } else { "" }
     );
-    if d.nets[r.net].kind == NetKind::Signal {
+    if d.nets[r.net].class.amps.is_none() {
         help += &format!(
-            ". The router lays signals thin: with its voltage in the source, for example `net {} 5V`, it is laid like a supply, as wide as `power-track` in `rules` says",
-            net.replace('.', "_")
+            ". The router gives a net the copper that it asks for: `net {} amps {}`, with its voltage before `amps` if it has one",
+            net.replace('.', "_"),
+            format_si(amps, Unit::Ampere)
         );
     }
     if r.paths == Paths::Assumed {
