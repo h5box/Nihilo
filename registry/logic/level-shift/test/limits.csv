@@ -6,6 +6,7 @@ LevelShift,absolute,A,-0.5V,7.0V,5
 # A works from 0 to 5.5 V.
 # Output: -0.5V to VCC+0.5V.
 LevelShift,over-supply,Y,,0.5V,5
+LevelShift,absolute,Y,-0.5V,,5
 # Recommended at 5 V; 3 / 5 / 7 mA at 1.8 / 2.5 / 3.3 V, and 25 mA destroy it.
 LevelShift,max,Y,,8mA,5
 LevelShift,max,VCC GND,,50mA,5

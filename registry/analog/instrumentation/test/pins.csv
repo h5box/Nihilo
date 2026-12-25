@@ -17,3 +17,12 @@ Ad620,5,REF,analog
 Ad620,6,OUT,analog
 Ad620,7,VCC,power-in
 Ad620,8,RG8,analog
+# INA826, TI SBOS562G, page 4, D; both pins of the resistor are called RG there, the supplies -VS and +VS
+Ina826,1,INN,analog
+Ina826,2,RG1,analog
+Ina826,3,RG2,analog
+Ina826,4,INP,analog
+Ina826,5,VEE,power-in
+Ina826,6,REF,analog
+Ina826,7,OUT,analog
+Ina826,8,VCC,power-in
