@@ -1,0 +1,5 @@
+# KNSCHA, FZ470UF25V90RV0113, FZ Series Specification Rev. A0 (2022/03/17), p. 4
+part,what,pin,low,high,page
+Bulk470u25,volts,,,25V,4
+Bulk470u25,amps,,,670mA,4
+Bulk470u25,ambient,,-55C,105C,4

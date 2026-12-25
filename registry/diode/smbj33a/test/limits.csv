@@ -1,0 +1,9 @@
+# MDD, SMBJ5.0(C)A thru SMBJ440(C)A (SMBJ33A), Rev. 2025A7, pp. 1-2
+part,what,pin,low,high,page
+Smbj33a,standoff,,,33V,2
+Smbj33a,peak-amps,,,11.3A,2
+# 5.0 W at TA=50 C infinite heatsink (p. 1); PCB steady-state watts derived from theta-ja 100 C/W.
+Smbj33a,watts,,,,-
+Smbj33a,theta-ja,,,100C/W,1
+Smbj33a,junction,,-65C,150C,1
+Smbj33a,ambient,,,,-
