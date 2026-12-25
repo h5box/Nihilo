@@ -163,10 +163,11 @@ part Oled096 {
     // The module maker prints 3.3 V as the limit; the controller on it works up
     // to 3.5 V and survives 4 V.
     pin 2 VCC power-in draws 32.3mA operating 3V..3.35V absolute -0.3V..4V  // draws: p10, display wholly on, internal charge pump
-    pin 3 SCL input supply VCC vih 0.8 vil 0.2 over-supply 0.3V
+    // What the inputs bear is said of the SSD1306, with which the controller is compatible: revision 1.1, table 11-1, page 47.
+    pin 3 SCL input supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V
     // The maker guarantees a low level at 100 uA only. 300 ohm is an assumption
     // that still gives a valid low against the module's own pull-up.
-    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 over-supply 0.3V drive 300ohm
+    pin 4 SDA open-drain supply VCC vih 0.8 vil 0.2 absolute -0.3V.. over-supply 0.3V drive 300ohm
     port i2c I2C { sda SDA; scl SCL; address 0x3c; max 400kHz; pull-up 4.7k }
     rating { ambient -40C..70C }
     model {

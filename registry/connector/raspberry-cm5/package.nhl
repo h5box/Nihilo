@@ -23,12 +23,12 @@ part Cm5Low {
     // Thresholds at 3.3 V and at 1.8 V, and a line between them. The outputs as they are when set to 4
     // mA, at their weakest: 6.8 mA with 0.4 V lost. The capacitance is an estimate.
     cell gpio {
-        supply GPIO_VREF; vih 0.5533 0.174V; vil 0.1133 0.426V; over-supply 0.5V
+        supply GPIO_VREF; vih 0.5533 0.174V; vil 0.1133 0.426V; absolute -0.5V..; over-supply 0.5V
         drive 59ohm; pull 55k; max 4mA; leakage 7uA; capacitance 10pF
     }
     // "3.3 V signals". The manual gives no levels for them; taken to be those of the GPIO.
     cell own {
-        supply CM5_3V3; vih 2V; vil 0.8V; over-supply 0.5V
+        supply CM5_3V3; vih 2V; vil 0.8V; absolute -0.5V..; over-supply 0.5V
         drive 59ohm; pull 55k; max 4mA; leakage 3uA; capacitance 10pF
     }
 

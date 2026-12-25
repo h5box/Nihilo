@@ -1,0 +1,29 @@
+// C004 C006 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// C006 because the minus of a supply is not counted as what feeds a net.
+// Its data and its clock bear 0.3 V below ground, and get a tenth more.
+use sensor/scd40
+use world/bench-supply
+
+device Wrong {
+    net VIN 3.3V
+    net LOW -0.33V
+    net GND ground
+    t: Scd40
+    t.VDD -- VIN
+    t.VDDH -- VIN
+    t.GND -- GND
+    t.GND2 -- GND
+    t.EP -- GND
+    t.SDA -- LOW
+    t.SCL -- LOW
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        below: BenchSupply
+        below.P -- GND
+        below.N -- LOW
+    }
+    board { test-points none }
+}

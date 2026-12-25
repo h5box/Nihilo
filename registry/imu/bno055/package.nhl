@@ -71,6 +71,7 @@ part Bno055 {
     rating { ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Bosch Sensortec"; mpn "BNO055"; lcsc "C93216"
+        lifecycle not-recommended // Bosch Sensortec's product page, 25 December 2026.
         cpl 0deg
         price 10.1299USD; price 8.8014USD from 10; price 7.9925USD from 30; price 7.3151USD from 100
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/168022cdd27346f29872a9a55e17f649.pdf"
