@@ -152,7 +152,7 @@ fn a_machine_moves() {
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((said["ok"].as_bool(), said["result"]["package"].as_bool()), (Some(true), Some(false)), "{said:#}");
     let page = dir.0.join("build/view.html");
-    let films = data(&std::fs::read_to_string(&page).unwrap());
+    let films = &data(&std::fs::read_to_string(&page).unwrap())["films"];
     assert_eq!(films.as_array().unwrap().len(), 2);
     // Both links, and the board of its unit on each.
     let solids: Vec<&str> = films[1]["links"].as_array().unwrap().iter().filter_map(|l| l["solids"][1]["name"].as_str()).collect();
