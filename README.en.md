@@ -13,7 +13,7 @@ There is no editor to draw in. The agent changes the text, reads the diagnostics
 
 | | |
 |---|---|
-| Ran on a real chip | Only the ESP32-C3, on a board from a shop: 32 records, and five long runs of 12.7 hours together, not all with the same firmware. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
+| Ran on a real chip | Only the ESP32-C3, on a board from a shop: 32 records, and six long runs of 14.1 hours together, not all with the same firmware. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
 | Ran on real computers | Linux on x86-64, and one with Windows 11: 13 steps, among them a whole `fab`, a live run and folder names with blanks and Chinese, ended as on Linux, and all 201 files written were the same byte for byte. The reports of 3 of 23 scenarios of the arm board differed in the last digits, because the two systems calculate sine and square root differently. macOS and Linux on ARM only on the machines of GitHub |
 | Compared with the work of others | The circuit with ngspice, instructions with QEMU, boards with KiCad, solid parts with OpenCASCADE, arms with MuJoCo, and measurements that others have published. The published firmware of three motor controllers, ODrive, moteus and KRC, turns simulated motors without a byte changed. LeRobot, unchanged too, moves the simulated arm |
 | **Not yet** | **No board of ours has been through a factory.** Firmware for the other six microcontrollers has never run on a real chip. Motors, arms and machines have moved in the simulation only |
@@ -110,7 +110,7 @@ Look at the result. This writes `build/view.html`, a page with board and enclosu
 nihilo view
 ```
 
-Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell, `wifi` a lamp on the network (`check` warns that the maker of its radio module no longer recommends it for new designs), `lever` a small machine of two boards, a cable and a joint.
+Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell (it keeps its promises in `sim`, but `fab` writes no files for the factory yet: 12 V in the place of its cell destroy the regulator), `wifi` a lamp on the network (`check` warns that the maker of its radio module no longer recommends it for new designs), `lever` a small machine of two boards, a cable and a joint.
 
 ## Commands
 
@@ -158,9 +158,9 @@ None of these has been built. When somebody presses the emergency stop, an arm f
 | | What it is | How far it is |
 |---|---|---|
 | [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | `check` and `sim` pass, but `fab` refuses the files for the factory: do not order this version. 470 of 472 attacks end well. In the other two the supply comes back while the servos already draw 7.6 A; the board takes that for a short, stays off and waits until somebody presses its button |
-| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. `fab` has written the files for the factory: 220 of 252 attacks leave the joint as it was, after 32 it works again, none does damage. How to test the finished boards is not worked out |
+| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. `fab` has written the files for the factory: 217 of 252 attacks leave the joint as it was, after 32 it works again, 3 nobody could judge, none does damage. Its test of finished boards lets 257 good ones pass; how many of 516 with a mistake it finds is not worked out yet |
 | [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. Nothing was found that keeps base, shoulder or elbow powered after the button; the wrist may go on pushing for a while. `fab` of the hub has not been run to the end with this version |
-| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. An earlier circuit went through the whole `fab`: 311 attacks, 135.39 USD each if you make five. It has not been run again since |
+| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. But `fab` writes no files for the factory: do not order this version. 6 of 349 attacks damage a part, such as 24 V at the plug of the stop; whether the board or a model is at fault nobody has looked into yet |
 | [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | In the simulation it walks 0.42 m in 8 s and does not fall. There are no files to build it from |
 
 How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md).

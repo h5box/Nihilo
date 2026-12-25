@@ -1,7 +1,7 @@
 # What is worth doing next
 
 In the order of what it is worth to somebody who wants to build an arm, and later a humanoid. The goals of the week and who does what stand in
-[README.md](README.md), what is written already and waits in [first-train.md](first-train.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
+[README.md](README.md), what is written already and waits in [first-train.md](first-train.md), the smaller faults in [findings.md](findings.md). In brackets: where the proof is, or how to see it. `OLD/x` is a
 page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line still holds, and take it out in the commit that settles it.
 
 ## 1. What only a real part can say
@@ -54,14 +54,14 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 1. J021 means that no way past the button was found. Readers fooled it more than forty times. `plan/stop/tools/judge.sh PROGRAM REGISTRY`, 17 minutes, asks it about 84
    machines by hand and random ones: no false J021 may come. [stop/README.md](stop/README.md)
 2. Right machines that it still refuses, and why. [stop/left.md](stop/left.md)
-3. Two places that could still make a wrong J021, read and not played: `kept_apart` does not ask whether the upper transistor is a P-channel one, which a low
-   output opens; `hears_high` takes an input beside a diode that conducts for high, whatever voltage is left. [crates/nihilo-check/src/stop.rs]
+3. A button that opens lets a line rise through its pull-up, and an inverter takes the gate away: a common drawing, for a cut wire stops as well, and right, but
+   J020 refuses it. With a buffer and a line that falls it gets J021. [`stop/cases/right-line-that-rises`]
 4. Of the 84 machines 42 are in no test of cargo. They belong into `crates/nihilo-check/tests/stop-cases`, and the judge into `tools/`, before this directory goes.
 
 ## 5. Boards, chips, parts
 
-1. Of seven hard boards, laid out twice each, 7 of 14 come out complete, and 14 connections are missing.
-   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 15 minutes; first-train.md, 8]
+1. Of seven hard boards, laid out twice each, 6 of 14 come out complete, and 15 connections are missing.
+   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes; first-train.md, 7]
 2. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
 3. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
    `battery/bq25756`]

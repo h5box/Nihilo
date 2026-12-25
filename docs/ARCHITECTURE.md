@@ -2,7 +2,7 @@
 
 For whoever changes Nihilo: which crates there are, what each may rely on, how the simulator and the physical back end
 work, and how all of it is tested. [README.md](../README.md) says what the program does, [LANGUAGE.md](LANGUAGE.md) what
-a source may say, [FAB.md](FAB.md) which rules boards and housings follow, [PHYSICS.md](PHYSICS.md) how heat, copper and
+a source may say, [PACKAGES.md](PACKAGES.md) what the package of a part may, [FAB.md](FAB.md) which rules boards and housings follow, [PHYSICS.md](PHYSICS.md) how heat, copper and
 emissions are computed, [LIMITS.md](LIMITS.md) what no stage models.
 
 ```

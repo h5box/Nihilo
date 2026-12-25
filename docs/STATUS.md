@@ -55,7 +55,7 @@ from one family of language models. What it misreads everywhere alike, none of t
 - **One ESP32-C3**, revision v0.4, with nothing but its USB cable. It showed a driver that lost settings in flash each time, a watchdog that locked
   the chip against the next program, a sleep after which the computer did not find the port again, and a stack that lay on variables of the ROM. All
   had passed here; all are repaired. Some 140 functions of its ROM give the same results as the model, and take the same time to 2 cycles. The
-  firmware of `examples/arm-driver` gives the same answers there as in the simulation, byte for byte, but not always as soon. Five runs of 12.7 h
+  firmware of `examples/arm-driver` gives the same answers there as in the simulation, byte for byte, but not always as soon. Six runs of 14.1 h
   together met no fault. Not compared: the radio, pins with something at them, other temperatures, a computer that goes to sleep.
 - **One computer with Windows 11.** `check` and `sim` of four examples, `motion` of a machine, `fab` and `view` of `sentinel` made the same files
   there as on Linux, byte for byte, those for the factory among them. What they say is the same but for the last digits in three of the 23 scenarios
@@ -155,20 +155,23 @@ closed case 35.6 K above the room where 30 K were measured. [PHYSICS.md](PHYSICS
 ### Devices of this repository
 
 None of them was built. `nihilo fab` ends with a package for the factory for `sentinel`, `examples/wifi-lamp`, `examples/lever`, `examples/joint24`,
-and `scale` and `valve-guard` of `examples/blocks`. For `examples/brain` it did so before its last changes. Of 172 mistakes in the assembly of
-`examples/wifi-lamp` the test of finished boards finds 103; 27 do no harm, 27 no instrument shows, and 15 pass.
+and `scale` and `valve-guard` of `examples/blocks`. Of 172 mistakes in the assembly of `examples/wifi-lamp` the test of finished boards finds 103; 27
+do no harm, 27 no instrument shows, and 15 pass.
 
 - `examples/arm-driver`, a board for the servos of an SO-101 arm: the unmodified LeRobot moves the simulated arm through its USB port, within
   0.2 degrees of MuJoCo's bodies on the same servo. It cannot tell whether the program on the computer has crashed or is silent. `fab` refuses its
   package: 2 of 472 attacks leave the servos off until somebody presses the button. When the supply comes back, also from cold, the board takes 6.6 A
   for a short circuit; it starts into 6 A.
-- `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 252 attacks, all of
-  them judged, 220 leave it as it was, after 32 it works again, and none does damage. With 10 A in a room of 40 °C its driver ends at 79 °C. `fab`
-  writes its files for the factory. Its test of finished boards lets 257 good ones pass; how many of 516 boards with a mistake it finds has not been
-  worked out to the end. At five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm. A
-  spark into the second plug runs through 12 cm of copper before a diode takes it. A short in the cable that several joints share was not tried.
+- `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 252 attacks 217 leave
+  it as it was, after 32 it works again, 3 nobody could judge, and none does damage. Yet a supply that ripples at 10 kHz for good, by 2.4 V, would
+  overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
+  257 good ones pass; how many of 516 boards with a mistake it finds has not been worked out to the end. At five places copper with 31 to 42 V lies
+  0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm. A spark into the second plug runs through 12 cm of copper before a
+  diode takes it. A short in the cable that several joints share was not tried.
 - `examples/arm6`, an arm of six joints with a hub: it moves within 0.3 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
+- `examples/brain`, a carrier for a Raspberry Pi CM5: 6 of 349 attacks damage a part, four of them 24 V at the plug of the stop, and 30 nobody could
+  judge. One is a fault of its harness; whether the board or a model causes the others has not been looked into. `fab` writes no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
 
