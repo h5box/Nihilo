@@ -86,13 +86,12 @@ static void typed(nh_part *p, void *state, uint8_t byte) {
         if (n->digit >= 0)
             nh_fault(p, "a byte needs two digits");
         n->digit = -1;
-        if (byte == '\n')
-            go_on(p, n);
     } else if (n->digit < 0) {
         n->digit = (int8_t)v;
     } else {
         put(p, n, (uint8_t)(n->digit << 4 | v));
         n->digit = -1;
+        go_on(p, n);
     }
 }
 

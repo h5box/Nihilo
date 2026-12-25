@@ -3,6 +3,7 @@
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
 use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
+use std::collections::BTreeMap;
 
 /// Looks a part up by its path, e.g. `usb.host`.
 pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
@@ -131,6 +132,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         }
         Ok(true)
     });
+    unfinished(d, &s, diags);
     for (node, origin) in s.steps.iter().map(|x| (x.node, None)).chain(s.expects.iter().map(|x| (x.node, x.origin.as_ref()))) {
         if node.is_some_and(|k| k >= s.nodes) {
             diags.push(
@@ -300,6 +302,28 @@ fn shows_text(d: &Design, part: PartId, arg: &Arg) -> Result<(), Diag> {
         }
         None => {
             Err(wrong(arg, TERMINAL).help("besides text, `volts`, `current`, `frequency`, `pulses`, `lit` and `color` can be expected"))
+        }
+    }
+}
+
+/// Who waits for the end of a line does nothing with one that was only begun, and nobody would notice.
+fn unfinished(d: &Design, s: &Scenario, diags: &mut Diags) {
+    let mut last: BTreeMap<PartId, (f64, &[u8])> = BTreeMap::new();
+    for x in &s.steps {
+        if let Action::Send { part, bytes } = &x.action
+            && d.def(*part).behavior.as_ref().is_some_and(|b| b.lines)
+            && !bytes.is_empty()
+            && last.get(part).is_none_or(|(at, _)| *at <= x.at)
+        {
+            last.insert(*part, (x.at, bytes));
+        }
+    }
+    for (part, (_, bytes)) in last {
+        if !bytes.ends_with(b"\n") {
+            let (path, text) = (&d.parts[part].path, String::from_utf8_lossy(bytes));
+            let mut w = Diag::warning("S027", format!("`{path}` waits for the end of the line `{text}`, and `{}` never sends it", s.name));
+            w.span = s.origin.clone();
+            diags.push(w.help("end the text with `\\n`"));
         }
     }
 }

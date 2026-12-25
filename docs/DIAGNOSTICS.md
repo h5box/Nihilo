@@ -1017,6 +1017,11 @@ that finely. But what the net has from a supply that moves, for example through 
 to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
+### S027 - A line that nobody ends
+
+Some parts of a test bench, such as a node of a CAN bus, do nothing with a text before its line has ended. What the
+scenario has sent to this one last does not end with `\n`, so it was never put on the wires. End the text with `\n`.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

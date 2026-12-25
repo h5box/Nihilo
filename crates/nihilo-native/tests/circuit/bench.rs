@@ -167,6 +167,7 @@ impl Bench {
             symbol: "none".into(),
             shows_text: false,
             takes_text: false,
+            lines: false,
             supply,
             supply_on: on,
             supply_off: off,

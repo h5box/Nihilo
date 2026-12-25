@@ -9,9 +9,9 @@ brief "The other end of a serial line whose characters are one event each: RS-48
 part PairNode {
     class harness
     brief "A node at the two wires of RS-485, which it drives only while it talks"
-    param baud baud 115200baud
-    param hex number 0
-    param volts voltage 3.3V
+    param baud baud 115200baud "rate of both directions"
+    param hex number 0 "1: what it hears is written as hexadecimal numbers, and a scenario sends such numbers, '01 03'; 0: text"
+    param volts voltage 3.3V "what a high level of its controller is"
     pin 1 A analog
     pin 2 B analog
     pin 3 GND ground
@@ -35,9 +35,9 @@ part PairNode {
 part WireNode {
     class harness
     brief "A node on one wire that all share, as bus servos do; the wire needs a resistor to the supply"
-    param baud baud 1000000baud
-    param hex number 1
-    param volts voltage 3.3V
+    param baud baud 1000000baud "rate of both directions"
+    param hex number 1 "1: what it hears is written as hexadecimal numbers, and a scenario sends such numbers, '01 03'; 0: text"
+    param volts voltage 3.3V "what a high level of its controller is"
     pin 1 DATA bidir vih 2V vil 0.8V drive 50ohm
     pin 2 GND ground
     port line half { data DATA }
@@ -47,9 +47,9 @@ part WireNode {
 part SerialNode {
     class harness
     brief "A controller with TX and RX"
-    param baud baud 115200baud
-    param hex number 0
-    param volts voltage 3.3V
+    param baud baud 115200baud "rate of both directions"
+    param hex number 0 "1: what it hears is written as hexadecimal numbers, and a scenario sends such numbers, '01 03'; 0: text"
+    param volts voltage 3.3V "what a high level of its controller is"
     pin 1 TX output drive 50ohm
     pin 2 RX input vih 2V vil 0.8V
     pin 3 GND ground
