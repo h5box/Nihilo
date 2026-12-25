@@ -1,0 +1,14 @@
+package "1.0.0"
+brief "Small spring-applied holding brake"
+
+part SpringBrake {
+    class other
+    off-board
+    brief "0.05 Nm spring-applied shaft brake"
+    pin 1 SHAFT passive
+    port shaft SHAFT { shaft SHAFT }
+    param holds number 0.05
+    source {
+        maker "KEB"; mpn "02.04.000-0000"; supplier "KEB distributors"
+    }
+}

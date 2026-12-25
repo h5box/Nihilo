@@ -1,0 +1,34 @@
+use relay/hf2150
+use diode/1n4148w
+use transistor/ao3400a
+use mcu/ch32v003
+use power/ht75xx
+use passive
+use switch/np2-bs542
+use world/adapter
+
+device Board {
+    net V24 24V
+    net V3V3 3.3V
+    net GND ground
+    harness { main: Adapter(24V, 2A); main.P -- V24; main.N -- GND }
+    reg: Ht7533; reg.VIN -- V24; reg.GND -- GND; reg.VOUT -- V3V3
+    mcu: Ch32v003; mcu.VDD -- V3V3; mcu.VSS -- GND
+
+    net OUT 24V
+    k: Hf2150
+    k.COM -- V24; k.NO -- OUT
+    OUT -- load: Res(10k) -- GND
+
+    net COIL_LO
+    net MON
+    V24 -- k.COIL1
+    k.COIL2 -- COIL_LO
+    COIL_LO -- dfly: Diode4148 -- V24
+    COIL_LO -- estop: EmergencyStop -- q_drv.D
+    q_drv: Ao3400a; q_drv.S -- GND
+    mcu.out(relay) -- q_drv.G; q_drv.G -- r_pd: Res(10k) -- GND
+
+    COIL_LO -- r_mon1: Res(100k) -- MON -- r_mon2: Res(10k) -- GND
+    mcu.adc(sense) -- MON
+}

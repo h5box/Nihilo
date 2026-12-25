@@ -1,0 +1,13 @@
+use motor/brushless
+use brake
+use world/bench-supply
+
+device Unit {
+    net V24 24V
+    net GND ground
+    harness { sup: BenchSupply; sup.P -- V24; sup.N -- GND }
+    m: Mj5208
+    b: SpringBrake
+    m.SHAFT -- b.SHAFT
+    m.U -- GND; m.V -- GND; m.W -- GND
+}

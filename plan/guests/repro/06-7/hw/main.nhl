@@ -1,0 +1,17 @@
+use unit
+
+machine Elevator {
+    link base { box 100mm x 100mm x 50mm; material aluminium }
+    link carriage { box 100mm x 100mm x 100mm; mass 50kg }
+
+    joint lift from base to carriage {
+        slide z
+        at 0mm 0mm 50mm
+        range 0mm..500mm
+        speed 0.5m/s; force 1000N
+        drive u/m.SHAFT lead 100mm
+        safe brake
+    }
+
+    u: Unit { on base at 0mm 0mm 0mm }
+}
