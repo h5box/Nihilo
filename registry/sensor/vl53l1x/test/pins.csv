@@ -1,0 +1,14 @@
+# STMicroelectronics VL53L1X, DS12385 Rev 8, Table 2 p. 6 & Figs. 18-19 pp. 23-24.
+part,pad,name,kind
+Vl53l1x,1,AVDDVCSEL,power-in
+Vl53l1x,2,AVSSVCSEL,ground
+Vl53l1x,3,GND,ground
+Vl53l1x,4,GND2,ground
+Vl53l1x,5,XSHUT,input
+Vl53l1x,6,GND3,ground
+Vl53l1x,7,GPIO1,open-drain
+Vl53l1x,8,DNC,no-connect
+Vl53l1x,9,SDA,open-drain
+Vl53l1x,10,SCL,input
+Vl53l1x,11,AVDD,power-in
+Vl53l1x,12,GND4,ground

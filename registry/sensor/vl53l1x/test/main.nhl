@@ -1,0 +1,54 @@
+// CH32V003 reading long-range distance (up to 4 m) from ST VL53L1X over 16-bit indexed I2C.
+use passive
+use mcu/ch32v003
+use sensor/vl53l1x
+use world/bench-supply
+use world/terminal
+
+device Vl53l1xTest {
+    net V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    V3 -- r_sda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3 -- r_scl: Res(4.7k) -- mcu.i2c(bus).scl
+
+    tof: Vl53l1x
+    tof.AVDD -- V3
+    tof.AVDDVCSEL -- V3
+    tof.AVSSVCSEL -- GND
+    tof.GND -- GND
+    tof.GND2 -- GND
+    tof.GND3 -- GND
+    tof.GND4 -- GND
+    V3 -- c1: Cap(100nF) -- GND
+    V3 -- c2: Cap(4.7uF) -- GND
+    V3 -- r_xshut: Res(10k) -- tof.XSHUT
+    V3 -- r_gpio: Res(10k) -- tof.GPIO1
+    mcu.in(irq) -- tof.GPIO1
+    mcu.i2c(bus) -- tof.i2c
+
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+    board { test-points none }
+}
+
+scenario long-range for 200ms {
+    set s.volts 3.3V
+    set tof.distance 350mm
+    at 60ms set tof.distance 3400mm
+    at 125ms set tof.distance 4600mm
+    expect term "id=60108" by 30ms
+    expect term "d=350 v=1" by 55ms
+    expect term "d=3400 v=1" by 120ms
+    expect term "v=0" by 190ms
+    expect term never "ERR"
+}

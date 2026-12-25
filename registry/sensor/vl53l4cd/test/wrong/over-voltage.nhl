@@ -1,0 +1,33 @@
+// C004 C050
+// 5 V on AVDD/AVDDVCSEL exceeds VL53L4CD's 3.6 V absolute maximum. C050: no MCU for test firmware.
+use passive
+use sensor/vl53l4cd
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    tof: Vl53l4cd
+    tof.AVDD -- V5
+    tof.AVDDVCSEL -- V5
+    tof.AVSSVCSEL -- GND
+    tof.GND -- GND
+    tof.GND2 -- GND
+    tof.GND3 -- GND
+    tof.GND4 -- GND
+    tof.XSHUT -- GND
+    tof.SDA -- GND
+    tof.SCL -- GND
+    V5 -- c1: Cap(100nF) -- GND
+    V5 -- c2: Cap(4.7uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s.volts 5V
+}

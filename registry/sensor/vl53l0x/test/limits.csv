@@ -1,0 +1,17 @@
+# STMicroelectronics VL53L0X, DS11555 Rev 6, Tables 7-11 pp. 19-20.
+# I/Os are internally failsafe with no diode to AVDD (no over-supply limit). Junction temp and thermal resistances are not published.
+part,what,pin,low,high,page
+Vl53l0x,absolute,AVDDVCSEL,-0.5V,3.6V,19
+Vl53l0x,operating,AVDDVCSEL,2.6V,3.5V,19
+Vl53l0x,absolute,AVDD,-0.5V,3.6V,19
+Vl53l0x,operating,AVDD,2.6V,3.5V,19
+Vl53l0x,absolute,XSHUT,-0.5V,3.6V,19
+Vl53l0x,absolute,GPIO1,-0.5V,3.6V,19
+Vl53l0x,max,GPIO1,,4mA,20
+Vl53l0x,absolute,SDA,-0.5V,3.6V,19
+Vl53l0x,max,SDA,,4mA,20
+Vl53l0x,absolute,SCL,-0.5V,3.6V,19
+Vl53l0x,amps,,,20mA,20
+Vl53l0x,peak-amps,,,40mA,20
+Vl53l0x,ambient,,-20C,70C,19
+Vl53l0x,esd-hbm,,,2kV,19

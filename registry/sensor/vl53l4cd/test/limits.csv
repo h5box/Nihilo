@@ -1,0 +1,17 @@
+# STMicroelectronics VL53L4CD, DS13812 Rev 8, Tables 10-15 pp. 16-18.
+# I/Os are internally failsafe with no diode to AVDD (no over-supply limit). Junction temp and thermal resistances are not published.
+part,what,pin,low,high,page
+Vl53l4cd,absolute,AVDDVCSEL,-0.5V,3.6V,17
+Vl53l4cd,operating,AVDDVCSEL,2.6V,3.5V,17
+Vl53l4cd,absolute,AVDD,-0.5V,3.6V,17
+Vl53l4cd,operating,AVDD,2.6V,3.5V,17
+Vl53l4cd,absolute,XSHUT,-0.5V,3.6V,17
+Vl53l4cd,absolute,GPIO1,-0.5V,3.6V,17
+Vl53l4cd,max,GPIO1,,4mA,18
+Vl53l4cd,absolute,SDA,-0.5V,3.6V,17
+Vl53l4cd,max,SDA,,4mA,18
+Vl53l4cd,absolute,SCL,-0.5V,3.6V,17
+Vl53l4cd,amps,,,24mA,18
+Vl53l4cd,peak-amps,,,40mA,18
+Vl53l4cd,ambient,,-30C,85C,16
+Vl53l4cd,esd-hbm,,,2kV,17

@@ -1,0 +1,5 @@
+[device]
+name = "vl53l0x-test"
+version = "1.0.0"
+hardware = "main.nhl"
+firmware = ["main.c"]
