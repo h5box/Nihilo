@@ -92,8 +92,8 @@ scenario stepped for 24ms {
     at 10ms { set l5.amps 1A; set l12.amps 1A }
     at 15ms { set l5.amps 3A over 2us; set l12.amps 3A over 2us }
     at 20ms { set l5.amps 1A over 2us; set l12.amps 1A over 2us }
-    expect volts V5 4.75V..5.25V from 12ms
-    expect volts V12 11.04V..12.96V from 12ms
+    expect volts V5 4.8V..5.2V from 12ms
+    expect volts V12 11.6V..12.4V from 12ms
 }
 
 // The least that each needs, at 3 A: 7 V for 5 V, where there is no 12 V and it says so, and 18 V for that. Then 28 V and 33 V.
@@ -112,7 +112,7 @@ scenario supplies for 60ms {
     expect volts V12 11.76V..12.24V from 55ms
 }
 
-// The stop line lets go of the enable, and the 12 V go. Started into 1 A they swing by 4 % for 10 ms.
+// The stop line lets go of the enable, and the 12 V go. Started into 1 A they swing for 10 ms.
 scenario stopped for 60ms {
     set s.volts 0V
     set stop.volts 3.3V

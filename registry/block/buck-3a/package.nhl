@@ -70,7 +70,7 @@ module Buck3a {
 }
 
 module Buck5 {
-    brief "5.0 V, 3 A, from 7 V on, 89 % of 24 V; as Buck3a. A step of 2 A moves it by 5 %"
+    brief "5.0 V, 3 A, from 7 V on, 89 % of 24 V; as Buck3a. A step of 2 A moves it by 3 %"
     port vin 24V amps 3A
     port gnd ground
     port vout 5V amps 4A
@@ -85,7 +85,7 @@ module Buck5 {
 }
 
 module Buck12 {
-    brief "12.0 V, 3 A, from 18 V on; as Buck3a. A step of 2 A moves it by 8 %"
+    brief "12.0 V, 3 A, from 18 V on; as Buck3a. A step of 2 A moves it by 3 %"
     port vin 24V amps 3A
     port gnd ground
     port vout 12V amps 4A
