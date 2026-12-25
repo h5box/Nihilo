@@ -8,7 +8,7 @@ use nihilo_ir::*;
 /// moved.
 const STILL: f64 = 0.02;
 /// Of all that happens at a connector the jig sees nothing.
-const PLUG: &str = "the jig touches the board and not the plug";
+const PLUG: &str = "no wire of the jig is on that contact of the plug";
 
 /// Why a board with `fault` passes all steps: what is known about the part, and
 /// how close the plan came to noticing.

@@ -11,11 +11,13 @@ mod place;
 mod pour;
 mod remarks;
 mod route;
+mod spots;
 mod warm;
 
 pub use demands::Shown;
 pub use remarks::remarks;
 pub use route::route;
+pub use spots::add as add_spots;
 
 use crate::drc::drc;
 use crew::Crew;
@@ -159,7 +161,9 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
     // The others start from what came out best.
     let again = crew.all(PLACING, effort.saturating_sub(first.len()), |k| placer.improve(&best.found, seed(first.len() + k)));
     let last = race(d, most, crew, Some(best), &again).expect("there is one already").insisting(d, most, crew);
-    Ok(last.cooler(d, most, crew).layout)
+    let mut done = last.cooler(d, most, crew).layout;
+    spots::add(d, &mut done);
+    Ok(done)
 }
 
 /// Routes parts that have their places, and goes on where much flows until the copper stays

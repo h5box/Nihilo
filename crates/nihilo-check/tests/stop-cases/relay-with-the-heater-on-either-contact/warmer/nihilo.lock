@@ -1,0 +1,27 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."model/relay"]
+version = "1.0.0"
+sha256 = "441ce7acb9525acde90968764dbb847f89906eb82b81e74070add90c77c871f8"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."relay/srd"]
+version = "1.0.0"
+sha256 = "2f2ff734840027da45164b09699e414f8db6459d112a2a918b297d1926013c33"
+
+[packages."switch/np2-bs542"]
+version = "1.0.0"
+sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

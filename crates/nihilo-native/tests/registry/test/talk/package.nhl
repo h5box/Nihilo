@@ -249,6 +249,7 @@ part SpiPart {
     class harness
     brief "Answers each word with the one before it, the first with 0xa5.."
     param bits number 8
+    param late time 0s // its answer is there so long after a word; it says when the word came
     param mode number 0
     param volts voltage 3.3V
     pin 1 SCK input vih 2V vil 0.8V

@@ -1286,22 +1286,24 @@ fn a_directory_of_packages_is_explained_by_what_is_in_it() {
     assert_eq!(codes(&nihilo(&dir.0, &["explain", "worl"])), ["E010"]);
 }
 
+/// The text about something that is known.
+fn explained(from: &Path, what: &str) -> String {
+    let answer = nihilo(from, &["explain", what]);
+    let text = answer["result"]["text"].as_str().filter(|_| answer["ok"] == true);
+    text.unwrap_or_else(|| panic!("{what}: {answer:#}")).to_string()
+}
+
 /// Each controller has a header of this name: a project means its own, and the others can be asked for.
 #[test]
 fn a_header_of_several_controllers_is_the_one_of_the_project() {
     let outside = Dir::new("no-project");
     let chips = ["mcu/ch32v003", "mcu/esp32c3", "mcu/rp2350", "mcu/stm32", "mcu/stm32f4"];
     let project = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/mcu/esp32c3/test");
-    let text = |at: &Path, what: &str| {
-        let v = nihilo(at, &["explain", what]);
-        assert_eq!(v["ok"], true, "{what}: {v:#}");
-        v["result"]["text"].as_str().unwrap().to_string()
-    };
     let shown = |text: &str| chips.into_iter().filter(|c| text.contains(&format!("`hal_mcu.h` of package {c}:\n"))).collect::<Vec<_>>();
-    let own = text(&project, "hal_mcu.h");
+    let own = explained(&project, "hal_mcu.h");
     assert_eq!(shown(&own), ["mcu/esp32c3"], "{own}");
     // Nobody has to guess that there are more, here or without a project.
-    let elsewhere = text(&outside.0, "hal_mcu.h");
+    let elsewhere = explained(&outside.0, "hal_mcu.h");
     assert_eq!(shown(&elsewhere), chips, "{elsewhere}");
     for text in [&own, &elsewhere] {
         let head = text.split("\n\n").next().unwrap();
@@ -1311,7 +1313,7 @@ fn a_header_of_several_controllers_is_the_one_of_the_project() {
         );
     }
     for chip in chips {
-        assert_eq!(shown(&text(&project, &format!("{chip}/hal_mcu.h"))), [chip]);
+        assert_eq!(shown(&explained(&project, &format!("{chip}/hal_mcu.h"))), [chip]);
     }
     // What the drivers of a controller share among themselves is not for programs.
     let list = nihilo(&project, &["explain"]);
@@ -1418,11 +1420,7 @@ scenario works for 12ms {
 #[test]
 fn headers_are_explained_by_name() {
     let dir = Dir::new("headers");
-    let text = |what: &str| {
-        let v = nihilo(&dir.0, &["explain", what]);
-        assert_eq!(v["ok"], true, "{what}: {v:#}");
-        v["result"]["text"].as_str().unwrap().to_string()
-    };
+    let text = |what: &str| explained(&dir.0, what);
     for (header, package, holds) in [
         ("hal_mcu.h", "mcu/ch32v003", "HAL_UART_BUFFER"),
         ("ws2812b.h", "led/ws2812b", "ws2812b_show"),
@@ -1592,6 +1590,13 @@ fn a_machine_is_played_as_a_whole() {
     let v = nihilo(&dir.0, &["sim", "falls"]);
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["S033"]), "{v:#}");
     change("5deg..15deg by 2s", "55deg..60deg by 2s");
+
+    // It lies on its stop at 60 degrees long before it is held there, and fell before it: that is a try. Held at 0 it never moved.
+    change("    pose pivot 10deg\n", "    pose pivot 10deg\n    at 2.5s block pivot\n");
+    assert!(codes(&nihilo(&dir.0, &["sim", "falls"])).is_empty());
+    change("    at 200ms press tip/touch for 100ms\n", "    at 200ms press tip/touch for 100ms\n    at 300ms block pivot\n");
+    assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S032"]);
+    change("    at 300ms block pivot\n", "");
 
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");
@@ -1852,13 +1857,20 @@ fn names_without_room_are_told() {
     assert!(!lost.is_empty() && lost.iter().all(|n| n.starts_with('R')), "{lost:?}");
 }
 
-/// Two contacts of the jig need 2.4 mm from middle to middle, and the leads of this plug are 2 mm apart. That
-/// is known as soon as the board is laid out, and said before anything else is simulated.
+/// Two contacts of the jig need 2.4 mm from middle to middle, and the leads of this header are 2 mm apart. That is known as
+/// soon as the board is laid out, and said before anything else is simulated. The header has no hole for a plug here, or the
+/// jig would touch both through one.
 #[test]
 fn a_contact_without_room_is_heard_of_early() {
     let dir = Dir::new("contacts");
+    let header =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry/connector/jst-ph/package.nhl")).unwrap();
+    let blind: Vec<&str> = header.lines().filter(|line| !line.trim_start().starts_with("opening ")).collect();
+    assert!(blind.len() < header.lines().count());
+    std::fs::create_dir_all(dir.0.join("packages/blind-ph")).unwrap();
+    std::fs::write(dir.0.join("packages/blind-ph/package.nhl"), blind.join("\n")).unwrap();
     let two = "net ONE\n    net TWO\n    mid: PhSide2\n    mid.P1 -- ONE\n    mid.P2 -- TWO\n    ONE -- r: Res(1k) -- TWO\n    VIN -- c:";
-    let text = format!("use connector/jst-ph\n{}", STRIP.replace("VIN -- c:", two));
+    let text = format!("use blind-ph\n{}", STRIP.replace("VIN -- c:", two));
     with_hardware(&dir, &text);
     let mut draft = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
     let out = draft.current_dir(&dir.0).args(["fab", "--draft", "--effort", "1"]).output().unwrap();

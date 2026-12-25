@@ -9,6 +9,8 @@ use passive
 // The maker measures with 3 V or more between input and output and states no dropout; 1.5 V and
 // 0.35 ohm are an estimate. The limit of 2.2 A holds up to 15 V of drop; at 40 V it is 0.4 A,
 // which is left out.
+// From output to input when the input is shorted: this document says nothing; the LM317-N of TI (SNVS774, "Protection
+// diodes") empties the output capacitor through a large junction that bears 15 A. Its resistance is an estimate.
 
 part Lm317 {
     class regulator
@@ -17,7 +19,7 @@ part Lm317 {
     pin 2 VOUT power-out operating 1.2V..37V required
     pin 3 VIN power-in operating 4.25V..40V
     need decoupling VIN 100nF within 6mm
-    model { ldo reg VIN made ADJ VIN volts 1.25V dropout_volts 1.5V dropout_ohms 0.35ohm limit 2.2A iq 50uA out_ohms 1.3mohm line 0.0001; resistor lead made VOUT ohms 2mohm }
+    model { ldo reg VIN made ADJ VIN volts 1.25V dropout_volts 1.5V dropout_ohms 0.35ohm limit 2.2A iq 50uA out_ohms 1.3mohm line 0.0001; diode back VOUT VIN is 1e-12A rs 50mohm; resistor lead made VOUT ohms 2mohm }
     rating { amps 1.5A; watts 0.97W; theta-ja 103C/W; theta-jb 12C/W; junction ..125C; ambient -40C..85C }
     source {
         maker "UTC"; mpn "LM317AG-TN3-R"; lcsc "C75510"

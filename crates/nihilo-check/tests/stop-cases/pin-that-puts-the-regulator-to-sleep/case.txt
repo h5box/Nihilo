@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = a pin draws the enable of the regulator down through a Schottky diode against 470k

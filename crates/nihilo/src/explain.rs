@@ -96,7 +96,24 @@ const TOPICS: &[Topic] = &[
         about: "all codes in one line each; one letter or digit narrows them down: `nihilo explain F01`",
         text: DIAGNOSTICS,
     },
-    Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
+    Topic {
+        name: "status",
+        file: "docs/STATUS.md",
+        about: "what was tried and what was not",
+        text: include_str!("../../../docs/STATUS.md"),
+    },
+    Topic {
+        name: "limits",
+        file: "docs/LIMITS.md",
+        about: "what a green run does not say: what the simulation leaves out",
+        text: include_str!("../../../docs/LIMITS.md"),
+    },
+    Topic {
+        name: "estimates",
+        file: "docs/ESTIMATES.md",
+        about: "numbers of parts that nobody has published, and what was assumed",
+        text: include_str!("../../../docs/ESTIMATES.md"),
+    },
     Topic {
         name: "truth",
         file: "docs/TRUTH.md",
@@ -108,7 +125,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, step, fab, physics, diagnostics, status, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -367,14 +384,13 @@ fn header(project: &Project, what: &str) -> Option<String> {
     let (of, name) = what.rsplit_once('/').unwrap_or(("", what));
     let mut found: Vec<Header> = headers(project).into_iter().filter(|h| h.name == name && (of.is_empty() || h.package == of)).collect();
     let all: Vec<String> = found.iter().map(|h| h.package.clone()).collect();
-    if found.iter().any(|h| h.is_own) {
-        found.retain(|h| h.is_own);
-    }
-    if found.len() > 1 {
-        let used = controllers(project);
-        if found.iter().any(|h| used.contains(&h.package)) {
-            found.retain(|h| used.contains(&h.package));
-        }
+    // Of several the project's own, or else that of its controller, for which its source has to be compiled.
+    let chips = if found.len() > 1 { controllers(project) } else { Vec::new() };
+    let is_own = |h: &Header| h.is_own;
+    let is_of_a_chip = |h: &Header| chips.contains(&h.package);
+    for is_meant in [&is_own as &dyn Fn(&Header) -> bool, &is_of_a_chip] {
+        let (meant, others): (Vec<Header>, Vec<Header>) = found.into_iter().partition(is_meant);
+        found = if meant.is_empty() { others } else { meant };
     }
     let texts: Vec<String> = found.iter().map(|h| format!("`{name}` of package {}:\n\n{}", h.package, h.text)).collect();
     let others: Vec<&str> = all.iter().filter(|p| texts.len() > 1 || found.iter().all(|h| h.package != **p)).map(String::as_str).collect();
@@ -575,6 +591,16 @@ pub fn packages(project: &Project) -> (String, serde_json::Value) {
 mod tests {
     use super::*;
     use std::path::{Path, PathBuf};
+
+    /// Whoever asks what was not simulated is not sent past the pages beside it.
+    #[test]
+    fn status_names_the_two_other_pages() {
+        let page = |name: &str| TOPICS.iter().find(|t| t.is(name)).expect("a topic").read();
+        let last = page("status").trim_end().lines().last().unwrap_or_default().to_string();
+        assert!(last.contains("`nihilo explain limits`") && last.contains("`nihilo explain estimates`"), "{last}");
+        assert!(page("limits").contains("\n## What the simulation leaves out\n"));
+        assert!(page("estimates").contains("\n## Numbers nobody has published\n"));
+    }
 
     /// Path and text of the files below a directory of the repository that are
     /// neither tests nor built.
