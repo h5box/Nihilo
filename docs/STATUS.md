@@ -837,6 +837,8 @@ that out: see on the first boards by how much.
   board of ours exists.
 - Nothing tells the worker what must be kept from a part while others are soldered by hand,
   such as flux and cleaner from a humidity sensor. Its data sheet does.
+- The size of a device is that without plugs: `fab` and the page name the sockets that something is plugged into, but no
+  package says how far its plug stands out.
 - No one has printed an enclosure or a jig, or put a board into one. Gaps, and the holes for
   screws and contacts, come from data sheets and geometry. Print the base, the lid, a plunger
   and the bed of the jig once before you print more.

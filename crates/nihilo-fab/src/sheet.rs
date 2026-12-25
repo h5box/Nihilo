@@ -26,6 +26,8 @@ pub struct Beside {
     pub door_mm: Option<f64>,
     /// `test/jig.md` tells about the jig.
     pub jig: bool,
+    /// Why there is no jig although the test needs one: what would help, and what is in the way.
+    pub no_jig: Vec<String>,
     /// The printed parts of the enclosure, by the names of their files in `mechanics/`.
     pub case: Vec<String>,
     /// They lie in `mechanics/solids/`.
@@ -605,6 +607,13 @@ impl<'a> Sheet<'a> {
              any board.{}",
             if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
         ));
+        if !self.beside.no_jig.is_empty() {
+            todo.push(format!(
+                "**There is no jig for this test.** Hold the contacts by hand or solder wires to them, as `test/jig.md` tells, or change \
+                 the board before you order: {}.",
+                self.beside.no_jig.join("; ")
+            ));
+        }
         p.list(todo);
     }
 

@@ -329,6 +329,33 @@ fn what_is_drawn_is_ordered() {
     assert!(page.contains("{\"gap\":\"unseen\",\"names\":\"Bar, Cap\"}"));
 }
 
+/// Between two screw holes side by side the clamp has no wall. The test needs contacts all the same, and nobody should look for
+/// the parts to print.
+#[test]
+fn a_package_without_a_jig_says_so() {
+    let dir = Dir::new("no-jig");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let holes = "corner 2mm\n        hole \"M2.5\" at 8mm 15mm\n        hole \"M2.5\" at 11.2mm 15mm";
+    std::fs::write(&main, device.replacen("corner 2mm", holes, 1).replacen("enclosure { wall 2mm }", "", 1)).unwrap();
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).arg("fab").output().unwrap();
+    let said = String::from_utf8(out.stdout).unwrap();
+    assert!(said.contains("THERE IS NO JIG"), "{said}{}", String::from_utf8_lossy(&out.stderr));
+    assert!(said.contains("without what is plugged into usb.j"), "{said}");
+    let read = |file: &str| std::fs::read_to_string(dir.0.join("build/fab").join(file)).unwrap();
+    assert!(read("order.md").contains("**There is no jig for this test.**"));
+    let sheet = read("test/jig.md");
+    for line in ["There is no test jig for", "Either change the board", "Or hold the contacts by hand", "| P1 |"] {
+        assert!(sheet.contains(line), "{line}\n{sheet}");
+    }
+    assert!(!dir.0.join("build/fab/test/jig-bed.stl").exists());
+    let plan: Value = serde_json::from_str(&read("test/plan.json")).unwrap();
+    assert!(plan["no_jig"].as_array().is_some_and(|why| !why.is_empty()));
+    let script = include_str!("../operator/test.py");
+    assert!(script.contains("need_no_jig") && read("test/test.py") == script);
+}
+
 /// Between two bounds, the lower of which is what can be worked out by hand.
 #[test]
 fn the_weight_has_a_limit() {

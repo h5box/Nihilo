@@ -62,6 +62,8 @@ pub struct Results {
     pub plan: TestPlan,
     pub coverage: Coverage,
     pub jig: Vec<Solid>,
+    /// Why there is none, although the test needs one.
+    pub no_jig: Vec<Diag>,
 }
 
 impl Results {
@@ -83,6 +85,7 @@ impl Results {
             plan: k.plan?,
             coverage: k.coverage?,
             jig: k.jig,
+            no_jig: k.no_jig,
         };
         for n in r.runs.iter_mut().flat_map(|r| &mut r.nodes) {
             n.waves.clear();
@@ -211,10 +214,13 @@ fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<
     }
     let plan = &*k.plan.insert(plan);
     // The device can be made without a jig.
-    k.jig = jig(d, layout, plan).unwrap_or_else(|why| {
-        why.0.into_iter().for_each(|x| k.found.push(Diag { severity: Severity::Warning, ..x }));
-        Vec::new()
-    });
+    match jig(d, layout, plan) {
+        Ok(solids) => k.jig = solids,
+        Err(why) => {
+            k.no_jig = why.0.into_iter().map(|x| Diag { severity: Severity::Warning, ..x }).collect();
+            k.no_jig.iter().for_each(|x| k.found.push(x.clone()));
+        }
+    }
     k.coverage = Some(take(covered(s, image, layout, plan, firmware, w), &mut k.found)?);
     Some(())
 }
@@ -371,6 +377,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         door_mm: r.enclosure.as_ref().and_then(|e| e.door_screws).map(|s| s.length_mm),
         screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
         jig: !r.jig.is_empty(),
+        no_jig: r.no_jig.iter().map(report::with_help).collect(),
         case: r.enclosure.iter().flat_map(Enclosure::printed).map(|s| s.name.clone()).collect(),
         solids: solids::bodies(&s.solids, &r.assembled),
     };
@@ -411,8 +418,12 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
     for (name, png) in pictures(d, l, false) {
         p.add(&format!("report/{name}"), "how the board will look", png);
     }
-    let plan = serde_json::to_vec_pretty(&sheet(d, l, &r.plan, &r.coverage)).unwrap_or_default();
-    p.add("test/plan.json", "what the jig does", plan);
+    let mut plan = sheet(d, l, &r.plan, &r.coverage);
+    if !r.no_jig.is_empty() {
+        plan["no_jig"] = json!(r.no_jig.iter().map(|x| &x.message).collect::<Vec<_>>());
+    }
+    let plan = serde_json::to_vec_pretty(&plan).unwrap_or_default();
+    p.add("test/plan.json", "what the test does", plan);
     p.add("test/test.py", "leads the operator through the test", include_bytes!("../operator/test.py").to_vec());
     for solid in &r.jig {
         p.solid("test", "part of the jig, printed", solid);
@@ -422,6 +433,12 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
             "test/jig.md",
             "how the jig is printed, put together and wired",
             jig_sheet::sheet(d, l, &r.plan, &r.coverage, &r.jig).into_bytes(),
+        );
+    } else if !r.no_jig.is_empty() {
+        p.add(
+            "test/jig.md",
+            "why there is no jig, and how to test without one",
+            jig_sheet::without(d, l, &r.plan, &r.coverage, &r.no_jig).into_bytes(),
         );
     }
     p.add("order.md", "how to order", nihilo_fab::order_sheet_with(d, l, d.limits.quantity, &beside).into_bytes());

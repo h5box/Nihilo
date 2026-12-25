@@ -54,6 +54,8 @@ pub struct Wires {
     /// Nets that get a contact before others where there is no room for all, the most
     /// important one first.
     pub first: Vec<NetId>,
+    /// Where the contacts may stand.
+    pub places: super::probes::Places,
 }
 
 /// The nets over which a programming tool talks to the chip.

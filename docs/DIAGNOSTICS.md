@@ -1436,8 +1436,9 @@ The message names the place, the help says what to change and by how much. The r
 
 ### M002 - The test jig cannot be made
 
-The package is written all the same, without a jig: somebody has to hold the contacts in another
-way to follow the test plan. `P1`, `P2` and so on are the spring contacts of the test plan; the
+The package is written all the same, without a jig, and says so: in the words of `fab`, in `order.md` and in
+`test/jig.md`, which then tells how the contacts are held by hand. A single contact that is in the way costs no
+jig: its net gets another place, or is not touched, which Q008 tells. `P1`, `P2` and so on are the spring contacts of the test plan; the
 part named is the one whose pad a contact touches. The reasons:
 
 - A contact would come up under a part or right beside it, over the edge of the board, or
@@ -2275,7 +2276,8 @@ left out, see Q005.
 
 The net has a test point or a round hole, but no contact gets to it: it would stand less
 than 2.4 mm from the one of another net, and the usual spring contacts do not fit any closer;
-or something is in the way, a part beside it, a screw, the edge of the board. The net is not
+or something is in the way, a part beside it, a screw, the edge of the board; or with a contact there
+no jig can be made, because a wall of it gets too thin or a plug has no way. The net is not
 measured. Move the test point, or give the net another one.
 
 ### Q009 - Contacts on both sides

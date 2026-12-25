@@ -94,7 +94,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     notes.extend(asleep(d, &steps));
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
     let used = nets_of(&steps, &wires);
-    let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
+    let probes = probes::some(d, l, &wires.places, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, usb: wires.usb, steps, seconds, notes, around, compared })
 }

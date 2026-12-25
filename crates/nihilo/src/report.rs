@@ -26,7 +26,21 @@ pub fn short(d: &Design, r: &Results) -> String {
     });
     s.push_str(&warmest(d, &r.physics));
     s += &found_by_test(d, &r.coverage);
+    if !r.no_jig.is_empty() {
+        let _ = writeln!(s, "          THERE IS NO JIG for it, and the package has none: hold the contacts by hand, see test/jig.md, or");
+        r.no_jig.iter().for_each(|x| {
+            let _ = writeln!(s, "          {}", with_help(x));
+        });
+    }
     s + &size_and_cost(d, &r.cost, r.outside.as_ref(), r.weight.as_ref(), r.enclosure.is_some())
+}
+
+/// What is wrong and what would help, in one line.
+pub fn with_help(x: &Diag) -> String {
+    match &x.help {
+        Some(help) => format!("{help} ({})", x.message),
+        None => x.message.clone(),
+    }
 }
 
 /// Whole parts that a board may lack and pass all the same, by their names in the source. Of
@@ -76,6 +90,13 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
         let with = o.with.as_ref().map_or("with all that stands over its edges".into(), |a| format!("as {a} is put together"));
         let _ = writeln!(s, "size      {} mm {with}", o.shown());
     }
+    if let Some(plugs) = plugs(d) {
+        if s.is_empty() {
+            let (x, y, z) = d.size_mm();
+            let _ = writeln!(s, "size      {x:.1} x {y:.1} x {z:.1} mm");
+        }
+        let _ = writeln!(s, "          without what is plugged into {plugs}: a plug in its socket makes it larger");
+    }
     if let Some(w) = weight {
         let _ = writeln!(s, "weight    {}", w.shown());
     }
@@ -97,6 +118,13 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
         let _ = writeln!(s, "          {}: {}", x.what, x.basis);
     }
     s
+}
+
+/// Sockets whose plugs are not in any size, by their names in the source.
+pub fn plugs(d: &Design) -> Option<String> {
+    let socket = |id: PartId| d.body(id).openings.iter().any(|o| o.kind == OpeningKind::Plug);
+    let names: Vec<&str> = d.real_parts().filter(|(id, _)| socket(*id)).map(|(_, p)| p.path.as_str()).collect();
+    (!names.is_empty()).then(|| names.join(", "))
 }
 
 /// What is not in the size of the enclosure.
@@ -608,6 +636,7 @@ mod tests {
                 harmless: vec![2],
             },
             jig: Vec::new(),
+            no_jig: Vec::new(),
         }
     }
 

@@ -106,6 +106,8 @@ pub struct SizeFact {
     pub limit_mm: Option<[f64; 3]>,
     /// Of the enclosure; otherwise of the board with its parts.
     pub enclosed: bool,
+    /// Sockets whose plugs are not in it.
+    pub plugs: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -183,7 +185,7 @@ fn cost_fact(d: &Design, c: &CostReport) -> CostFact {
 fn size(d: &Design, measured: Option<[f64; 3]>) -> SizeFact {
     let limit_mm = d.limits.size_mm.map(|(x, y, z)| [x, y, z]);
     let mm = measured.unwrap_or_else(|| d.size_mm().into());
-    SizeFact { mm, limit_mm, enclosed: d.enclosure.is_some() }
+    SizeFact { mm, limit_mm, enclosed: d.enclosure.is_some(), plugs: crate::report::plugs(d) }
 }
 
 // ---------------------------------------------------------------------------

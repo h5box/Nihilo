@@ -150,7 +150,8 @@ function overview() {
       }),
       tile("device", "size", facts.size.enclosed ? "size" : "size_board", {
         value: box("facts.size.mm"),
-        notes: [note(facts.size.limit_mm ? say("limit", { limit: box("facts.size.limit_mm") }) : say("no_limit"), broken("size"))],
+        notes: [note(facts.size.limit_mm ? say("limit", { limit: box("facts.size.limit_mm") }) : say("no_limit"), broken("size")),
+          facts.size.plugs && note(say("no_plugs", { names: raw("facts.size.plugs") }))],
       }),
       tile("does", "supply", "supply", facts.supply && {
         value: num("facts.supply.avg_amps", "amps"), bar: [facts.supply.avg_amps, facts.supply.limit_amps],

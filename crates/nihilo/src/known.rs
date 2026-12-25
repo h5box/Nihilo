@@ -46,6 +46,8 @@ pub struct Known {
     pub first: Option<RedteamReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
+    /// Why there is none.
+    pub no_jig: Vec<Diag>,
     pub coverage: Option<Coverage>,
     /// What any stage had to say.
     pub found: Diags,
