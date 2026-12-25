@@ -635,6 +635,19 @@ scenario most for 3s {
     expect pc never "board holding"
 }
 
+// 7.6 A that are there before the switch closes. With the 1.5 A for the capacitors they are more than the 8 A at which the
+// monitor opens meanwhile, so that a short does not heat the transistor too much: the board takes them for one, and waits
+// until somebody has looked. It starts with 6 A. A servo that has just got its supply has no torque and takes far less.
+scenario loaded-at-the-start for 4s {
+    at 0s set accident.amps 7.6A
+    at 0s set supply.volts 12V
+    at 2s set accident.amps 0A
+    at 3s press sw for 100ms
+    expect pc "board off: short circuit" by 1s
+    expect volts VSERVO -0.1V..4V from 1s to 3s
+    expect volts VSERVO 11.5V..12.2V from 3500ms
+}
+
 // 0.1 ohm between the contacts of a socket.
 scenario shorted for 2s {
     at 0s set supply.volts 12V

@@ -29,7 +29,18 @@ const TOPICS: &[Topic] = &[
         about: "from a wish to a device, step by step",
         text: include_str!("../templates/blank/AGENTS.md"),
     },
-    Topic { name: "language", file: "docs/LANGUAGE.md", about: "the source language", text: include_str!("../../../docs/LANGUAGE.md") },
+    Topic {
+        name: "language",
+        file: "docs/LANGUAGE.md",
+        about: "the source language: devices, solids, scenarios, machines",
+        text: include_str!("../../../docs/LANGUAGE.md"),
+    },
+    Topic {
+        name: "packages",
+        file: "docs/PACKAGES.md",
+        about: "how a part is written: pins, model, driver, footprint",
+        text: include_str!("../../../docs/PACKAGES.md"),
+    },
     Topic {
         name: "hal",
         file: "crates/nihilo-native/fw/hal.h",
@@ -125,7 +136,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, button.h), or a topic (workflow, language, packages, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -450,7 +461,7 @@ pub fn readable(text: &str) -> String {
 /// library or one of the models, and the headers that come with parts: the paragraphs and
 /// examples that use it.
 fn passages(project: &Project, what: &str) -> Option<String> {
-    let topics = TOPICS.iter().filter(|t| ["language", "hal", "model"].contains(&t.name));
+    let topics = TOPICS.iter().filter(|t| ["language", "packages", "hal", "model"].contains(&t.name));
     let mut sources: Vec<(String, String, bool)> =
         topics.map(|t| (format!("`nihilo explain {}`", t.name), t.text.into(), t.file.ends_with(".h"))).collect();
     let of_parts = headers(project).into_iter();
@@ -669,15 +680,16 @@ mod tests {
     fn words_are_explained_by_the_passages_that_use_them() {
         let project = Project::detached();
         let found = |what: &str| passages(&project, what).unwrap_or_else(|| panic!("nothing about {what}"));
-        for (word, section) in [
-            ("expect", "## Scenarios"),
-            ("lit", "## Scenarios"),
-            ("enclosure", "### Enclosure, limits, search"),
-            ("opening", "## Packages"),
-            ("place", "### Board"),
+        for (word, topic, section) in [
+            ("expect", "language", "## Scenarios"),
+            ("lit", "language", "## Scenarios"),
+            ("enclosure", "language", "### Enclosure, limits, search"),
+            ("place", "language", "### Board"),
+            ("opening", "packages", "## Mechanics"),
+            ("low-while-low", "packages", "## Parameters and catalogs"),
         ] {
             let text = found(word);
-            assert!(text.starts_with("from `nihilo explain language`:\n\n") && text.contains(section), "{word}: {text}");
+            assert!(text.starts_with(&format!("from `nihilo explain {topic}`:\n\n")) && text.contains(section), "{word}: {text}");
             assert!(text.len() < 12_000, "{word}: {} bytes", text.len());
         }
         assert!(found("expect lit").len() < found("expect").len());

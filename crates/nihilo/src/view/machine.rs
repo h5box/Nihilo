@@ -67,7 +67,7 @@ fn both(en: &str, zh: &str) -> String {
 }
 
 /// The page as one file that needs nothing else.
-/// `doubts`: stops that nobody has proved.
+/// `doubts`: stops of which nobody can tell whether they cut.
 pub fn page(m: &Machine, ran: &Together, doubts: &[String], package: bool) -> String {
     let script = format!("{PLAYER}{START}");
     let hash = base64::encode(&Sha256::digest(&script));
@@ -78,7 +78,7 @@ pub fn page(m: &Machine, ran: &Together, doubts: &[String], package: bool) -> St
     let mut films: Vec<&Film> = Vec::new();
     let mut body = String::new();
     if !doubts.is_empty() {
-        let title = both("A stop is not proved", "有停机未被证明");
+        let title = both("Nobody can tell whether a stop cuts", "无法确定停机是否切断");
         let _ = writeln!(body, "<section>\n<h2>{title}</h2>\n<ul class=\"bad\">");
         doubts.iter().for_each(|text| body.extend(["<li>", &escaped(text), "</li>\n"]));
         body += "</ul>\n</section>\n";

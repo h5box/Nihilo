@@ -310,7 +310,7 @@ fn sentences_fit_a_small_device() {
                 "Not simulated: on a hill, 在海边",
                 "Not worked out: some of the situations",
             ],
-            "marks": ["warning", "good"],
+            "marks": ["warning", "warning"],
             "events": ["0.10 s", "glow of host goes to 150 light on it, in lux", "0.20 s", "The voltage from host goes to 4.5 V", "0.30 s", "glow of host goes to 0"],
         } },
         { "page": holey, "locale": "zh-CN", "wanted": {
