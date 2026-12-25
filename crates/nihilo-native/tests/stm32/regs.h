@@ -19,6 +19,8 @@ void set(uint32_t addr, uint32_t value);
 #define RCC_AHB1ENR (RCC_ + 0x48)
 #define RCC_AHB2ENR (RCC_ + 0x4c)
 #define RCC_APB1ENR (RCC_ + 0x58)
+#define RCC_CIFR (RCC_ + 0x1c)
+#define RCC_CICR (RCC_ + 0x20)
 #define RCC_APB2ENR (RCC_ + 0x60)
 #define RCC_CCIPR (RCC_ + 0x88)
 #define RCC_CSR (RCC_ + 0x94)

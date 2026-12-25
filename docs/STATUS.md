@@ -149,12 +149,20 @@ a part off the boards by what its model tells within the scenario, so a winding 
 `nihilo motion` writes the bodies for other programs; what a motor can do without getting too hot is
 not in them. `nihilo fab` packs what the devices need and what joins them. It makes no drawings of
 links and does not price links, cables and the plugs at their ends. It plays the scenarios of the
-machine before it packs, but attacks each device alone: `order.md` says so to whoever orders.
+machine before it packs and presses each stop under firmware gone mad (J025), but makes all other attacks on each
+device alone: `order.md` says so to whoever orders.
 
 `redteam` plays each scenario of a machine again with every cable and every wire cut for good, every cable loose for 10 ms, every
 joint that moves held for good and every stop pressed, each at the moment at which a joint is fastest, one thing at a time. Limits
 of joints, ratings of parts and what the stops promise decide. Shorts between wires, a joint that somebody throws, values at the ends of their
 tolerance and other moments are not tried; what connectors and supplies of a device have to bear is tried on the device alone.
+Firmware gone mad (J025) reaches the pins that `hal.h` has. It leaves alone reset and debugger pins and on some chips one that
+chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
+the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
+without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
+rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 26 machines made to
+fool the proof 16 are alive after the stop, and this finds 13. It misses a chip without a model, a diode in a regulator
+that its package does not know, and boards whose grounds no wire joins.
 A machine that stands still after a cut cable counts as well behaved, even if it needs a person to go on. The runs are those of
 plain `sim`: an overload of less than about 5 % may be missed.
 
@@ -473,6 +481,13 @@ The pins of the converters to analog, PA4 to PA6, always have edges.
 
 The converters to analog have an output resistance of 50 ohm through their buffer, an estimate. They refuse
 noise and triangles, sawtooth, sample and hold, calibration by software and double requests for DMA.
+
+A crystal of a G4 can break: `hse-lasts: 40ms` on the part stops it at that time of a simulation. The clock security
+system of RM0440 7.2.9 then does what the manual says, without the time that its detector takes, for nobody
+publishes it, and with one NMI where the chip repeats it until the flag is cleared. Without that system the simulation
+says that nothing watches the crystal and goes on with the oscillator inside, which no chip promises. The drivers switch
+it on, so the bridge of a motor goes off and the program starts anew. That `hal_store.h` tells a broken word in its
+own pages from one in the program follows the manual and has not run: the models have no ECC.
 
 What the models of the G4 lack they refuse with a message, among it: Stop and Standby, MCO, fast
 programming of the flash and its option bytes, two converters that take turns

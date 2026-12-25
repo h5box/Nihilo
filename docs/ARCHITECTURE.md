@@ -605,6 +605,9 @@ impl Session {                           // one process running an Image
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag>;
     /// A part is off, or a controller hangs or stands still; `Broken::Sound` mends it.
     pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag>;
+    /// The memory of a controller's firmware at an address of its RAM, as a debugger sees it.
+    pub fn peek(&mut self, node: usize, chip: PartId, address: u32, bytes: usize) -> Result<Vec<u8>, Diag>;
+    pub fn poke(&mut self, node: Option<usize>, chip: PartId, address: u32, bytes: &[u8]) -> Result<(), Diag>;
     /// The temperature that a model has told last with `nh_tell()`.
     pub fn told(&mut self, node: usize, part: PartId) -> Result<Option<f64>, Diag>;
 
@@ -1110,6 +1113,12 @@ plug in the next common voltages (5, 9, 12, 24 V) and exchange neighbouring wire
 (`MachineAction`) put into the scenario at that moment, which then goes on for 0.3 s at least, and 1.1 s while a joint is held, since currents that heat
 count over a second. Only a loose plug leaves the promises of the scenario standing, moved to 110 ms after it. The work that a gear does to
 its joint tells a drive that pushes from one that brakes. A finding that the undisturbed run has as well is not the attack's.
+
+The attacks `mad` need no scenario (`nihilo-lab/src/mad.rs`). `Stand::mad` builds `fw/mad.c` for every controller in place of its own
+firmware and gives it the wired pins. What each pin does stands in its RAM, and the host writes it from outside with
+`Session::poke`, so a chip that lost its supply under one pattern goes on with the next one once it runs again. A counter in the same
+RAM proves that it runs: a pattern counts only for as long as all controllers do that still can. After the press all pins are low, so that nothing
+from before is taken for something new, and a snapshot of that moment lets each pin be tried alone.
 
 ### Steps from outside
 

@@ -7,6 +7,7 @@ mod crew;
 mod evolve;
 pub mod faults;
 pub mod kept;
+mod mad;
 pub mod plan;
 mod redteam;
 mod replay;

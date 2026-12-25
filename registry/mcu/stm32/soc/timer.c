@@ -67,6 +67,7 @@ enum { TI1_EDGES = 4, TI1_LEVEL, TI2_LEVEL, FROM_ETR }; /* TS; the others are ti
 #define COMIF BIT(5)
 #define TIF BIT(6)
 #define BIF BIT(7)
+#define SBIF BIT(13)
 #define B2IF BIT(8)
 #define CCOF(channel) BIT(9 + (channel))
 #define FLAGS 0x0003ffffu
@@ -736,7 +737,7 @@ static void timer_pads(nh_part *p, chip *c, int n) {
 /* Some interrupts serve two timers. */
 static void timer_irqs(nh_part *p, chip *c, int n) {
     const timer_traits *has = &traits[n];
-    uint32_t on = c->tim[n].flags & c->tim[n].dier, breaks = c->tim[n].dier & BIF ? BIF | B2IF : 0;
+    uint32_t on = c->tim[n].flags & c->tim[n].dier, breaks = c->tim[n].dier & BIF ? BIF | B2IF | SBIF : 0;
     const uint8_t irq[] = {has->irq_break, has->irq_update, has->irq_trigger, has->irq_compare};
     const uint32_t what[] = {c->tim[n].flags & breaks, on & UIF, on & (TIF | COMIF), on & CCIFS};
     for (int i = 0; i < 4; i++) {
@@ -1035,6 +1036,15 @@ static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
     t->bdtr &= ~MOE;
     timer_pads(p, c, n);
     timer_note(p, c, n, flag);
+}
+
+/* The clock security system is a source of a break that BKE alone lets through, figure 343. */
+static void timers_lose_clock(nh_part *p, chip *c) {
+    for (int n = 0; n < TIMERS; n++)
+        if (traits[n].breaks && (c->tim[n].bdtr & BKE)) {
+            timer_sync(p, c, n);
+            stop_outputs(p, c, n, SBIF);
+        }
 }
 
 /* What TIMx_TISEL can choose besides the pin, tables 263 to 266, 287 to 290, 305 and 306. The comparators are 1
