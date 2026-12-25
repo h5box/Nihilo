@@ -7,10 +7,10 @@ use diode/srv05-4
 // Avia HX711, pages 2 to 5; ProTek SRV05-4, pages 1 and 2. Not the NAU7802: with a gain of 128 its inputs have to stay
 // 1.5 V away from both supplies (revision 1.7, page 10), and at 3.3 V the middle of a bridge does not.
 module LoadCellInput {
-    brief "One bridge of 350 ohm or more, 1 to 3 mV/V, on up to 1 m of cable: excite, plus, minus and gnd, fed from vcc behind 22 ohm. Driver bridge_adc_drv.h, BRIDGE_A_128: 1 mV/V is 2147483 of 8388607 steps, whatever vcc is, 3.2 to 5.5 V; it ends at 3.9 mV/V. An empty scale reads 0.02 mV/V and what the cell itself has: take that away once it is warm. A broken plus or minus reads full scale within 0.1 s. With excite or gnd broken it reads anything: compare with a load that is always there. A short of excite to gnd burns r_feed first. A spark of 8 kV at the wires does no harm, 5 V or more there for good does. fast low is 10 results a second, high 80 with twice the noise"
-    port vcc 3.3V
+    brief "One bridge of 350 ohm or more, 1 to 3 mV/V, on up to 1 m of cable: excite, plus, minus and gnd, fed from vcc behind 50 ohm. Driver bridge_adc_drv.h, BRIDGE_A_128: 1 mV/V is 2147483 of 8388607 steps, whatever vcc is, 3.2 to 5.5 V; it ends at 3.9 mV/V. An empty scale reads up to 0.08 mV/V and what the cell itself has: take that away once it is warm. A broken plus or minus reads full scale within 0.1 s. With excite or gnd broken it reads anything: compare with a load that is always there. excite may lie on gnd for good. A spark of 8 kV at the wires does no harm, 5 V or more there for good does. fast low is 10 results a second, high 80 with twice the noise"
+    port vcc
     port gnd ground
-    port excite 3.3V amps 12mA
+    port excite amps 12mA
     port plus
     port minus
     port clock
@@ -18,7 +18,8 @@ module LoadCellInput {
     port fast
 
     // It measures against what feeds the bridge, so that voltage cancels.
-    vcc -- r_feed: Res(22) -- excite
+    // A pinched cable lays `excite` on ground: 0.6 W at 5.5 V.
+    vcc -- r_feed: PowerRes(49.9ohm, bears: 1W) -- excite
     chip: Hx711
     chip.DVDD -- vcc
     chip.VSUP -- vcc
@@ -40,13 +41,13 @@ module LoadCellInput {
     chip.INPA -- in_plus
     chip.INNA -- in_minus
 
-    // A broken wire is pulled 0.1 of the supply away from the other one, which is far beyond the end of the range, and both
+    // A broken wire is pulled 0.05 of the supply away from the other one, which is far beyond the end of the range, and both
     // stay where the amplifier works: 1.2 V above ground and 1.3 V below the supply.
     net above
     net below
-    excite -- r_high: Res(10k) -- above -- r_middle: Res(2.2k) -- below -- r_low: Res(10k) -- gnd
-    above -- r_up: Res(1M) -- plus
-    below -- r_down: Res(1M) -- minus
+    excite -- r_high: Res(10k) -- above -- r_middle: Res(1k) -- below -- r_low: Res(10k) -- gnd
+    above -- r_up: Res(470k) -- plus
+    below -- r_down: Res(470k) -- minus
 
     clamp: Srv05
     clamp.GND -- gnd

@@ -13,9 +13,9 @@ pub mod plan;
 mod redteam;
 mod replay;
 
-pub use assault::assault;
+pub use assault::{assault, overdriven};
 pub use crew::{Watch, play, side_by_side};
 pub use evolve::{Evolution, EvolveOptions, evolve, explore, metric_unit};
-pub use plan::{contacts, coverage, sheet, starts, test_plan};
+pub use plan::{contacts, coverage, coverage_kept, sheet, starts, test_plan, test_plan_kept};
 pub use redteam::{FIRST, Listed, RedteamOptions, attacks, redteam, redteam_kept};
 pub use replay::{Apart, Channel, Explanation, Kind, Parting, Record, ReplayOptions, ReplayReport, replay};

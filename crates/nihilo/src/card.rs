@@ -87,6 +87,9 @@ fn room(s: &mut String, d: &PartDef) {
         let (x, y, z) = o.at_mm;
         // From the middle of the footprint, as the part stands without being turned.
         let _ = writeln!(s, "  the enclosure opens for {what}: {w} x {h} mm in the {wall} {z} mm above the board, middle at {x} {y} mm");
+        if let Some(out) = o.plugged_mm {
+            let _ = writeln!(s, "  a plug that is in stands {out} mm out of there");
+        }
     }
 }
 
@@ -165,8 +168,13 @@ fn part(s: &mut String, p: &PartInfo) {
     let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
     let mut limits: Vec<String> = limits.iter().filter_map(|(v, unit)| Some(format_si((*v)?, *unit))).collect();
     limits.extend(r.ambient_c.map(|a| format!("ambient {}", a.show(Unit::Celsius))));
+    limits.extend(r.charge_ambient_c.map(|a| format!("may be charged at {}", a.show(Unit::Celsius))));
     if !limits.is_empty() {
         let _ = writeln!(s, "  survives {}", limits.join(", "));
+    }
+    if let Some(w) = r.wires_m2 {
+        let end = |v: f64| if v.is_finite() { ((v * 1e9).round() / 1e3).to_string() } else { String::new() };
+        let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));
     }
     if !p.source.mpn.is_empty() {
         let _ = writeln!(s, "  {}", product(&p.source));
@@ -315,6 +323,9 @@ fn pin(x: &PinDef) -> String {
     if x.inside {
         add("out of reach of a plug".into());
     }
+    if let Some(without) = &x.thermistor {
+        add(format!("for the thermistor of the cell; without one: {without}"));
+    }
     s
 }
 
@@ -406,6 +417,8 @@ mod tests {
         // A larger housing has another body.
         let cap = card("passive");
         assert!(cap.contains(" of the board (0603), body ") && cap.contains(" of the board (0805), body "), "{cap}");
+        let terminal = card("connector/screw-terminal");
+        assert!(terminal.contains("  holds wires of 0.32..2.1 mm2\n"), "{terminal}");
         let host = card("world/usb-host");
         assert!(!host.contains("of the board") && host.contains("  one of: 500mA 1.5A 3A\n"), "{host}");
     }

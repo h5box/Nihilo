@@ -30,7 +30,8 @@ enum {
 /* Clocks, time base, pin remapping. main() is entered after this ran. */
 void hal_init(void);
 
-/* Milliseconds and microseconds since start; both wrap around. */
+/* Milliseconds and microseconds since start; they begin anew at 0 after 49.7 days and after 72 minutes. So compare how
+ * much time has gone by, hal_millis() - since >= 500, and never two moments with each other. */
 uint32_t hal_millis(void);
 uint32_t hal_micros(void);
 /* Core stays busy. */
@@ -57,7 +58,8 @@ bool hal_pin_read(hal_pin pin);
  * bus is freed by clocking out whatever a target still holds. A transfer that
  * finds the bus held, for example after a reset in the middle of another one,
  * frees it first and then carries on: HAL_EBUS and HAL_ETIMEOUT mean that this
- * was not possible. */
+ * was not possible. The clock is the fastest that is not above `hertz` and not above 400 kHz, which is what
+ * the pull-ups of `mcu.i2c()` are made for; below 21 kHz some chips stay at that. */
 void hal_i2c_init(hal_i2c bus, uint32_t hertz);
 int hal_i2c_write(hal_i2c bus, uint8_t address, const uint8_t *data, size_t n);
 int hal_i2c_read(hal_i2c bus, uint8_t address, uint8_t *data, size_t n);

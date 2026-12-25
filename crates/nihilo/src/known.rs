@@ -49,6 +49,8 @@ pub struct Known {
     pub faults: Option<FaultsReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
+    /// Why there is none.
+    pub no_jig: Vec<Diag>,
     pub coverage: Option<Coverage>,
     /// What any stage had to say.
     pub found: Diags,
@@ -108,7 +110,7 @@ impl Known {
         };
         self.found.extend(unsaid(&s.design, &self.shown).map(Diags::from).unwrap_or_default());
         let d = &s.design;
-        self.layout = take(laid_out(&s.project, d, &self.shown, o, w), &mut self.found);
+        self.layout = take(laid_out(&s.project, d, &self.shown, o, &s.taken, w), &mut self.found);
         let layout = self.layout.as_ref();
         if let Some(l) = layout {
             w.say("checking the board");
@@ -147,6 +149,7 @@ impl Known {
             around: &self.around,
             unseen: &self.unseen,
             size_mm: self.outside.as_ref().map(|o| o.mm),
+            plugged: self.outside.as_ref().and_then(|o| o.plugged.as_ref()),
             runs: &self.runs,
             physics: self.physics.as_ref(),
             cost: self.cost.as_ref(),
@@ -200,7 +203,10 @@ fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
     let say = |&(net, amps): &(NetId, f64)| {
         let n = &d.nets[net];
         let volts = match (n.kind, n.volts) {
-            (NetKind::Power, Some(v)) => format!(" {}", format_si(v, Unit::Volt)),
+            (NetKind::Power, Some(v)) => {
+                let to = n.class.varies_to_volts.map_or(String::new(), |to| format!("..{}", format_si(to, Unit::Volt)));
+                format!(" {}{to}", format_si(v, Unit::Volt))
+            }
             _ => String::new(),
         };
         format!("`net {}{volts} amps {}`", n.name, format_si(amps, Unit::Ampere))

@@ -18,7 +18,7 @@ module Buck3a {
     param low resistance 12k
     // Up to 33 V: the chip works to 36 V and lives with 38 V, but the coil is rated for 30 V between its ends. For what comes in through a plug `block/input-24v` belongs in front of it: against surges,
     // and because a supply that sags would draw the charge of the output back through the coil, 9 A of it.
-    port vin 24V amps 3A
+    port vin amps 3A
     port gnd ground
     // For the board itself. It does not bear a voltage above its own, so a plug behind it needs protection.
     port vout amps 4A
@@ -71,7 +71,7 @@ module Buck3a {
 
 module Buck5 {
     brief "5.0 V, 3 A, from 7 V on, 89 % of 24 V; as Buck3a. A step of 2 A moves it by 3 %"
-    port vin 24V amps 3A
+    port vin amps 3A
     port gnd ground
     port vout 5V amps 4A
     port enable
@@ -86,7 +86,7 @@ module Buck5 {
 
 module Buck12 {
     brief "12.0 V, 3 A, from 18 V on; as Buck3a. A step of 2 A moves it by 3 %"
-    port vin 24V amps 3A
+    port vin amps 3A
     port gnd ground
     port vout 12V amps 4A
     port enable

@@ -28,6 +28,8 @@ enum Template {
     /// USB-C supply, microcontroller, one light that blinks
     #[default]
     Blank,
+    /// Thermometer and hygrometer with a display, from a lithium cell that it charges over USB-C
+    Battery,
     /// Lamp that a server switches over WLAN; an ESP32-C3 with Espressif's own firmware is the radio
     Wifi,
     /// The climate monitor from the documentation, complete
@@ -40,6 +42,7 @@ impl Template {
     fn files(self) -> Files {
         match self {
             Template::Blank => BLANK,
+            Template::Battery => BATTERY,
             Template::Wifi => WIFI,
             Template::Sentinel => SENTINEL,
             Template::Lever => LEVER,
@@ -70,6 +73,13 @@ const BLANK: Files = &[
     ("nihilo.toml", include_str!("../templates/blank/nihilo.toml")),
     ("hw/main.nhl", include_str!("../templates/blank/hw/main.nhl")),
     ("fw/main.c", include_str!("../templates/blank/fw/main.c")),
+];
+const BATTERY: Files = &[
+    ("nihilo.toml", include_str!("../templates/battery/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../templates/battery/hw/main.nhl")),
+    ("fw/main.c", include_str!("../templates/battery/fw/main.c")),
+    ("fw/screen.c", include_str!("../templates/battery/fw/screen.c")),
+    ("fw/screen.h", include_str!("../templates/battery/fw/screen.h")),
 ];
 const WIFI: Files = &[
     ("nihilo.toml", include_str!("../../../examples/wifi-lamp/nihilo.toml")),

@@ -19,12 +19,18 @@ static uint64_t microseconds(void) {
     }
 }
 
+/* What hal_millis() says at the start. `nihilo sim --wrap` begins shortly before the count is full, which takes 49 days
+ * otherwise. */
+#ifndef HAL_BEGINS_MS
+#define HAL_BEGINS_MS 0u
+#endif
+
 uint32_t hal_millis(void) {
-    return (uint32_t)(microseconds() / 1000);
+    return HAL_BEGINS_MS + (uint32_t)(microseconds() / 1000);
 }
 
 uint32_t hal_micros(void) {
-    return io_get(TIMER_RAWL(TIMER0));
+    return HAL_BEGINS_MS * 1000 + io_get(TIMER_RAWL(TIMER0));
 }
 
 uint32_t hal_cycles(void) {
@@ -58,7 +64,7 @@ void TIMER0_IRQ_0_IRQHandler(void) {
  * time, so interrupts are off while it is set ahead, and they only come back once the core has slept. */
 static void nap(uint32_t us) {
     uint32_t old = io_irq_off();
-    io_put(TIMER_ALARM(TIMER0, 0), hal_micros() + us);
+    io_put(TIMER_ALARM(TIMER0, 0), io_get(TIMER_RAWL(TIMER0)) + us); /* that of the timer, not hal_micros() */
     io_sleep();
     io_irq_restore(old);
 }

@@ -196,8 +196,19 @@ const PLAY: f64 = 2.0 * PI / 180.0;
 /// The rotor on its own, and between it and the arm a spring that begins behind half of the play.
 #[test]
 fn a_gear_that_gives_way() {
+    gives_way("soft", &PACKAGE.replace(ELEMENT.0, ELEMENT.1), WEIGHS);
+}
+
+/// The package does not say how heavy the rotor is, only its model does when it wakes.
+#[test]
+fn a_gear_behind_a_rotor_that_only_the_model_knows() {
+    let package = PACKAGE.replace(ELEMENT.0, ELEMENT.1).replace("    param inertia number 2e-6\n", "");
+    gives_way("untold", &package, &WEIGHS.replace("nh_param(p, PARAM_INERTIA)", "2e-6"));
+}
+
+fn gives_way(name: &str, package: &str, model: &str) {
     let soft = MACHINE.replace("ratio 20", "ratio 20 stiffness 20Nm/rad backlash 2deg");
-    let made = swing("soft", &soft, &PACKAGE.replace(ELEMENT.0, ELEMENT.1), WEIGHS);
+    let made = swing(name, &soft, package, model);
     let load = MachineAction::Load { joint: 0, torque: -0.5, hold: Some(0.1) };
     let sc = made.with("swings", &[(0.2, load)]);
     let (rotor, arm) = (ROTOR * RATIO * RATIO, MASS * (LENGTH * LENGTH / 3.0 + 1e-6 / 12.0));
