@@ -1593,7 +1593,9 @@ static void clock_through(nh_device *d, int from, int to, int until) {
         int i = t->fed, bit = nth(nh_value(m), bits, shifted && i + 1 < bits ? i + 1 : i, low_first);
         bool late = 2 * (uint64_t)latest(there) > m->bit_ps;
         bit = there.how == CLEAN && !late ? bit : there.how == LOW ? 0 : 1;
-        int answer = nth(t->out, size, t->got, own_low_first);
+        nh_time begins = c->begun + (nh_time)i * m->bit_ps;
+        t->word.from = t->got ? t->word.from : begins;
+        int answer = nth(begins < t->settles ? t->before : t->out, size, t->got, own_low_first);
         late = 2 * (uint64_t)latest(back) > m->bit_ps;
         answer = back.how == CLEAN && !late ? answer : back.how == LOW ? 0 : 1;
         if (!answer) {
@@ -1604,6 +1606,9 @@ static void clock_through(nh_device *d, int from, int to, int until) {
             uint32_t in = t->in;
             t->got = 0;
             t->in = 0;
+            t->word.until = begins + m->bit_ps;
+            t->word.bit_ps = m->bit_ps;
+            t->settles = 0;
             uint32_t out = ask_target(d, to, in, size);
             talker_at(d, to)->out = out;
         }
@@ -1659,6 +1664,8 @@ static void select_target(nh_device *d, int to, bool on) {
     t->got = 0;
     t->in = 0;
     if (on) {
+        t->word = (nh_word){.from = nh_time_of(d), .until = nh_time_of(d)};
+        t->settles = 0;
         uint32_t out = ask_target(d, to, 0, 0);
         talker_at(d, to)->out = out;
     }
@@ -2402,6 +2409,18 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
         begin_to_take(d, t);
         talk_next(d);
     }
+}
+
+nh_word nh_word_of(nh_part *p, int port) {
+    int i;
+    return port_of(nh_acting(p, "nh_word_of"), p, "nh_word_of", port, &i)->word;
+}
+
+void nh_answer_from(nh_part *p, int port, nh_time when, uint32_t before) {
+    int i;
+    nh_talker *t = port_of(nh_acting(p, "nh_answer_from"), p, "nh_answer_from", port, &i);
+    t->settles = when;
+    t->before = before;
 }
 
 void nh_pass(nh_part *p, int from, int to, nh_time delay, bool on) {

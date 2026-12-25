@@ -21,7 +21,7 @@ typedef struct chip {
     uint32_t shift;
     uint8_t bits;            /* since SYNC went low */
     uint8_t high[2], low[2]; /* how often in a row an output was off by too much */
-    bool told;
+    bool told, told_fast;
 } chip;
 
 static const struct {
@@ -134,7 +134,11 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
-    (void)port;
+    uint32_t bit = nh_word_of(p, port).bit_ps;
+    if (bit && bit < 47 * NH_NS && nh_volts(p, PIN_VDD) < 3.5 && !c->told_fast) {
+        c->told_fast = true;
+        nh_fault(p, "SCLK has %.1f MHz: up to 3.6 V at VDD 20 MHz are allowed", 1e6 / bit);
+    }
     if (bits)
         take(p, c, in, bits);
     else

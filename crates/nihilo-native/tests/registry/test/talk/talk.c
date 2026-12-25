@@ -386,7 +386,15 @@ static void power(nh_part *p, void *state, bool on) {
     }
 }
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
-    (void)state, (void)port;
+    (void)state;
+    nh_word w = nh_word_of(p, port);
+    double late = nh_param(p, PARAM_LATE);
+    if (late > 0) {
+        nh_note(p, "from %.3f to %.3f, bits of %u", (double)w.from / NH_US, (double)w.until / NH_US,
+                (unsigned)w.bit_ps);
+        nh_answer_from(p, port, w.until + (nh_time)(late * (double)NH_S), 0);
+        return ~0u;
+    }
     if (!bits) {
         return 0xa5a5a5a5;
     }

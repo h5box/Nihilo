@@ -28,7 +28,7 @@ part Ads1220 {
     pin 14 DRDY output cell out
     pin 15 DOUT output cell out
     pin 16 DIN input cell in required
-    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS }
+    port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS; max 6.66MHz }
     need decoupling AVDD 100nF within 5mm
     need decoupling DVDD 100nF within 5mm
     stimulus offset 0V -30uV..30uV "error at the input with a gain of 1"

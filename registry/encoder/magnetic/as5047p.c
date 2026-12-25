@@ -282,6 +282,13 @@ static bool give(nh_part *p, as5047p *a) {
     return a->bits < 16 && a->word >> (15 - a->bits) & 1;
 }
 
+/* The first edge of the clock in a frame. */
+static void begins(nh_part *p, const as5047p *a, nh_time now) {
+    if (!a->edge_at && now - a->select_at < SELECT_TIME)
+        nh_fault(p, "CLK rises %.0f ns after CSn has fallen, at least 350 ns are needed",
+                 (double)(now - a->select_at) / NH_NS);
+}
+
 static void clock(nh_part *p, as5047p *a, bool high) {
     nh_time now = nh_now(p);
     if (!a->selected)
@@ -290,9 +297,7 @@ static void clock(nh_part *p, as5047p *a, bool high) {
         take(p, a, nh_level(p, PIN_MOSI));
         return;
     }
-    if (!a->edge_at && now - a->select_at < SELECT_TIME)
-        nh_fault(p, "CLK rises %.0f ns after CSn has fallen, at least 350 ns are needed",
-                 (double)(now - a->select_at) / NH_NS);
+    begins(p, a, now);
     if (a->edge_at && now - a->edge_at < CLOCK_PERIOD * 95 / 100)
         nh_fault(p, "CLK has a period of %.0f ns, at least 100 ns are needed", (double)(now - a->edge_at) / NH_NS);
     a->edge_at = now;
@@ -332,9 +337,12 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
  * long after the select line that was is not looked at. */
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     as5047p *a = state;
-    (void)port;
-    if (bits)
+    if (bits) {
+        nh_time from = nh_word_of(p, port).from;
+        begins(p, a, from);
+        a->edge_at = from;
         take(p, a, in);
+    }
     return give(p, a);
 }
 
