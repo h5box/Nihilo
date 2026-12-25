@@ -320,6 +320,36 @@ fn explicit_parts_suppress_inference() {
     assert!(d.parts.iter().all(|p| p.inferred.is_none()), "{:?}", d.notes);
 }
 
+/// Of two leads 2 mm apart the contacts of a jig touch one, and with 2.5 mm between them both. With a
+/// net that nobody asks for in the middle, or the same one twice, 2 mm are enough.
+#[test]
+fn leads_too_close_for_two_contacts_leave_a_test_point() {
+    let points = |pitch: f64, nets: &[&str]| {
+        let (mut pins, mut pads, mut wires) = (String::new(), String::new(), String::new());
+        for (i, net) in nets.iter().enumerate() {
+            let n = i + 1;
+            pins += &format!("pin {n} P{n} passive\n");
+            pads += &format!("pad {n} tht circle 1.4mm x 1.4mm at {}mm 0mm drill 0.8mm\n", i as f64 * pitch);
+            wires += &format!("in.P{n} -- {net}\n");
+        }
+        let plug = format!(
+            "package \"1.0.0\"\npart Plug {{\nclass connector\n{pins}footprint \"p\" {{\n{pads}}}\nbody 9mm x 4mm x 4mm leads 3mm\n}}\n"
+        );
+        let source = format!(
+            "use my/plug\nuse passive\ndevice T {{\nnet V 5V\nnet GND ground\nnet A\nin: Plug\n{wires}V -- r: Res(1k) -- A -- r2: Res(1k) -- GND\n}}"
+        );
+        let c = run_with(&[("my/plug", plug)], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.parts.iter().filter(|p| p.inferred.as_deref() == Some("I005")).count()
+    };
+    assert_eq!(points(2.0, &["V", "GND"]), 1);
+    assert_eq!(points(2.5, &["V", "GND"]), 0);
+    assert_eq!(points(2.0, &["V", "A", "GND"]), 0);
+    // The nearer of the two is not the one to take.
+    assert_eq!(points(2.0, &["GND", "V", "GND", "GND"]), 0);
+    assert_eq!(points(2.0, &["V", "GND", "GND"]), 0);
+}
+
 #[test]
 fn a_pin_whose_level_is_decided_gets_no_resistor() {
     let chip = |need: &str| {

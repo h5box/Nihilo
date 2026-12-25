@@ -288,7 +288,9 @@ A driver's voltage is too high or too low for the input it is wired to.
 
 ### I005 - Added a test point
 
-The factory needs to touch supplies, the programming pin and the serial port. Say
+The factory needs to touch supplies, the programming pin and the serial port. The leads of a connector
+serve as well, but two contacts of a jig stand 2.4 mm apart: of two leads that are closer it touches one,
+and the net of the other gets a test point. Say
 `test-points none` in `board` to do without, and lose the electrical test.
 
 ### I006 - Took finer tracks, gaps and vias
