@@ -133,8 +133,8 @@ device Joint24 {
     // less from 27 V on and nothing at 32 V; this is for the case that it does not stop. Whatever else hangs on the
     // same 24 V has to work up to 33 V.
     VBUS -- tvs: Smbj33a -- GND
-    // The bridge takes up to 4.6 A of ripple at 10 A, and a supply with 2.4 V of ripple at 10 kHz drives 7 A through
-    // them: 3.5 A each at 125 C, 2.6 A of it at 10 kHz.
+    // The bridge takes up to 4.6 A of ripple at 10 A, and each of them bears 3.5 A at 125 C, 2.6 A of it at 10 kHz. A supply
+    // with 2.4 V of ripple at 10 kHz drives 11.6 A through the three, 3.9 A each: too much for good (docs/JOINT.md).
     VBUS -- cb1: Hybrid150u63 -- GND
     VBUS -- cb2: Hybrid150u63 -- GND
     VBUS -- cb3: Hybrid150u63 -- GND
