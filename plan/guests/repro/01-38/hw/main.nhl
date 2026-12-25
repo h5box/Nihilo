@@ -1,0 +1,52 @@
+use passive
+use passive/shunt
+use connector/amass
+
+part NegSupply {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts -12V ohms 0.5ohm }
+}
+
+part ExternalLoad {
+    class harness
+    pin 1 A passive
+    pin 2 B passive
+    model { resistor r A B ohms 1ohm }
+}
+
+device NegRailFalseGreen {
+    net VNEG_IN -8V
+    net VNEG -8V
+    net GND ground
+
+    jin: Xt30Plug { at 15mm 27.4mm }
+    jin.PLUS -- VNEG_IN
+    jin.MINUS -- GND
+
+    VNEG_IN -- s: Shunt2m { at 25mm 18mm } -- VNEG
+
+    jout: Xt30Plug { at 65mm 27.4mm }
+    jout.PLUS -- VNEG
+    jout.MINUS -- GND
+
+    harness {
+        sup: NegSupply
+        sup.P -- jin.PLUS
+        sup.N -- jin.MINUS
+        load: ExternalLoad
+        load.A -- jout.PLUS
+        load.B -- jout.MINUS
+    }
+
+    board {
+        size 80mm x 40mm
+        test-points none
+    }
+}
+
+scenario full for 50ms {
+    expect volts VNEG -9.5V..-6.5V from 10ms
+    expect current load 6.5A..9.5A from 10ms
+}

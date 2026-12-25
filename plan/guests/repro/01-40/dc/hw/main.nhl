@@ -1,0 +1,72 @@
+use passive
+use comms/rs485
+use comms/can
+
+part Supply33 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 3.3V ohms 0.1ohm }
+}
+
+part FaultMinus50 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts -50V ohms 1ohm }
+}
+
+device NegDcFalseGreen {
+    net V3 3.3V
+    net GND ground
+    net BUS_A
+    net BUS_B
+    net CAN_H
+    net CAN_L
+    net RO_NET
+    net RXD_NET
+
+    // Max3485.A: absolute -7.5V..12.5V (Guard::None -> judge.rs skips min_volts!)
+    rs: Max3485
+    rs.VCC -- V3
+    rs.GND -- GND
+    rs.DE -- GND
+    rs.RE -- GND
+    rs.DI -- GND
+    rs.RO -- RO_NET
+    RO_NET -- r1: Res(10k) -- GND
+    rs.A -- BUS_A
+    rs.B -- BUS_B
+    BUS_B -- r3: Res(10k) -- GND
+    V3 -- c1: Cap(100nF) -- GND
+
+    // Sn65hvd230.CANH: absolute -4V..16V (Guard::None -> judge.rs skips min_volts!)
+    can: Sn65hvd230
+    can.VCC -- V3
+    can.GND -- GND
+    can.RS -- GND
+    can.D -- V3
+    can.R -- RXD_NET
+    RXD_NET -- r2: Res(10k) -- GND
+    can.CANH -- CAN_H
+    can.CANL -- CAN_L
+    CAN_L -- r4: Res(10k) -- GND
+    V3 -- c2: Cap(100nF) -- GND
+
+    harness {
+        psu: Supply33
+        psu.P -- V3
+        psu.N -- GND
+        neg1: FaultMinus50
+        neg1.P -- BUS_A
+        neg1.N -- GND
+        neg2: FaultMinus50
+        neg2.P -- CAN_H
+        neg2.N -- GND
+    }
+}
+
+scenario minus50 for 20ms {
+    expect volts BUS_A -51V..-49V from 5ms
+    expect volts CAN_H -51V..-49V from 5ms
+}

@@ -1,0 +1,69 @@
+use passive
+use diode/schottky
+use power/k7805
+use connector/header
+
+part Supply12 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 12V ohms 0.2ohm }
+}
+
+part Load12R {
+    class resistor
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 12ohm }
+    rating { watts 10W; theta-jb 10C/W; ambient -40C..150C }
+    source { maker "Generic"; mpn "PR-12R-10W"; price 0.50USD; as-of "2026-12-24" }
+    footprint "PR10W" {
+        pad 1 tht circle 2.4mm x 2.4mm at -5mm 0mm drill 1.2mm
+        pad 2 tht circle 2.4mm x 2.4mm at 5mm 0mm drill 1.2mm
+    }
+    body 14mm x 6mm x 6mm at 0mm 0mm 2mm leads 3mm
+}
+
+device K7805FalseGreen {
+    net VIN_RAW 12V
+    net MAIN 11.5V
+    net VOUT 5V
+    net GND ground
+
+    jin: Header4 { at 8mm 30mm }
+    jin.P1 -- VIN_RAW
+    jin.P2 -- GND
+
+    VIN_RAW -- dprot: Schottky(3A) { at 16mm 30mm } -- MAIN
+    MAIN -- cin: Cap(10uF, volts: 50V) { at 24mm 30mm } -- GND
+
+    u: K7805 { at 32mm 30mm }
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.VOUT -- VOUT
+
+    // Two equal 0.42 A loads (0.83 A total from u.VOUT) 140 mm away on a 0.15 mm track:
+    // ~0.37 V drop (7.4%) and >40 K rise, yet load.rs puts 0 A on u.VOUT!
+    VOUT -- r1: Load12R { at 172mm 10mm } -- GND
+    VOUT -- r2: Load12R { at 172mm 50mm } -- GND
+
+    harness {
+        sup: Supply12
+        sup.P -- jin.P1
+        sup.N -- jin.P2
+    }
+
+    limits { ambient 0C..25C }
+    board {
+        size 185mm x 60mm
+        rules { track 0.15mm; power-track 0.15mm }
+        test-points none
+    }
+}
+
+scenario full for 20ms {
+    expect volts VOUT 4.7V..5.3V from 10ms
+    expect current r1 0.35A..0.48A from 10ms
+    expect current r2 0.35A..0.48A from 10ms
+}

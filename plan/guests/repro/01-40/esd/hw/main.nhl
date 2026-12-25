@@ -1,0 +1,67 @@
+use passive
+use comms/rs485
+use comms/can
+use connector/header
+
+part Supply33 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 3.3V ohms 0.1ohm }
+}
+
+device EsdFalseGreen {
+    net V3 3.3V
+    net GND ground
+    net BUS_A
+    net BUS_B
+    net CAN_H
+    net CAN_L
+    net RO_NET
+    net RXD_NET
+
+    // Unprotected RS-485 (Max3485: absolute -7.5V..12.5V, HBM 2kV, no esd-contact)
+    rs: Max3485
+    rs.VCC -- V3
+    rs.GND -- GND
+    rs.DE -- GND
+    rs.RE -- GND
+    rs.DI -- GND
+    rs.RO -- RO_NET
+    RO_NET -- r1: Res(10k) -- GND
+    rs.A -- BUS_A
+    rs.B -- BUS_B
+    V3 -- c1: Cap(100nF) -- GND
+
+    // Unprotected CAN (Sn65hvd230: absolute -4V..16V, no esd-contact)
+    can: Sn65hvd230
+    can.VCC -- V3
+    can.GND -- GND
+    can.RS -- GND
+    can.D -- V3
+    can.R -- RXD_NET
+    RXD_NET -- r2: Res(10k) -- GND
+    can.CANH -- CAN_H
+    can.CANL -- CAN_L
+    V3 -- c2: Cap(100nF) -- GND
+
+    jbus: Header4
+    jbus.P1 -- BUS_A
+    jbus.P2 -- BUS_B
+    jbus.P3 -- CAN_H
+    jbus.P4 -- CAN_L
+
+    harness {
+        psu: Supply33
+        psu.P -- V3
+        psu.N -- GND
+    }
+
+    board {
+        size 60mm x 40mm
+    }
+}
+
+scenario idle for 20ms {
+    expect volts V3 3.1V..3.5V from 5ms
+}
