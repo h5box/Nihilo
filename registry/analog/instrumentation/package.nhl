@@ -1,0 +1,109 @@
+package "1.0.0"
+brief "Instrumentation amplifiers: the difference of two voltages, times what one resistor says"
+use passive
+use analog/op-amp
+
+// Which one? Ina333 for boards of 3.3 V and 5 V, Ad620 for two supplies of up to 18 V. The resistor sits between RG1 and
+// RG8: 100 kohm / (gain - 1) for the Ina333, 49.4 kohm / (gain - 1) for the Ad620; without one the gain is 1. OUT is
+// measured from REF, and what drives REF has to have less than an ohm or so: use an amplifier of analog/op-amp, for a
+// bare divider spoils the rejection. Both inputs need a way for their currents: a thermocouple alone floats.
+//
+// Inside are the three amplifiers of the documents with their resistors, so a gain that drives one of the first two
+// into its supply is seen. Their bandwidths are chosen so that the one of the whole at the gains of the document
+// comes out. `offset` is the error at the inputs, `late` half of the one behind the gain, for the last amplifier
+// doubles it: both up to what the document allows over the temperatures. `floor` and `headroom` are how near to the
+// supplies the inputs work; outside, the model of analog/op-amp reports a fault. The rest is typical at 25 °C.
+
+// TI SBOS445 (2008) pages 1 to 4, SBOS445C (2015) page 4 for the ratings. 50 mV from the rail is what an output of
+// 180 ohm leaves with 10 kohm. Its short circuit gives 40 mA one way and 5 mA the other: 5 mA here.
+part Ina333 {
+    class other
+    brief "INA333, instrumentation amplifier, 1.8 V to 5.5 V, 50 uA, VSSOP-8"
+    param floor voltage 0.1V
+    param headroom voltage 0.1V
+    param least voltage 1.8V
+    param most voltage 5.5V
+    cell in { supply VCC; over-supply 0.3V; absolute -0.3V.. }
+    pin 1 RG1 analog
+    pin 2 INN analog cell in
+    pin 3 INP analog cell in
+    pin 4 GND ground
+    pin 5 REF analog cell in
+    pin 6 OUT analog
+    pin 7 VCC power-in operating 1.8V..5.5V absolute ..7V
+    pin 8 RG8 analog
+    need decoupling VCC 100nF within 5mm
+    rating { theta-ja 169.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
+    stimulus offset 0V -35uV..35uV "error at the inputs"
+    stimulus late 0V -62.5uV..62.5uV "error of the last amplifier"
+    model {
+        opamp minus INN RG1 a VCC GND gain 3e6 gbw 350kHz slew 0.16e6 ib 70pA ohms 180ohm amps 5mA iq 16uA
+        opamp plus INP RG8 b VCC GND gain 3e6 gbw 350kHz slew 0.16e6 vos offset ib 70pA ohms 180ohm amps 5mA iq 16uA
+        resistor r1 a RG1 ohms 50kohm
+        resistor r2 b RG8 ohms 50kohm
+        resistor r3 a m ohms 150kohm
+        resistor r4 m OUT ohms 150kohm
+        resistor r5 b n ohms 150kohm
+        resistor r6 n REF ohms 150kohm
+        opamp last n m OUT VCC GND gain 3e6 gbw 350kHz slew 0.16e6 vos late ohms 180ohm amps 5mA iq 16uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 1.7V off 1.5V }
+    source {
+        maker "Texas Instruments"; mpn "INA333AIDGKR"; lcsc "C19450"; cpl 270deg
+        price 1.6301USD from 1; price 1.4362USD from 10; price 1.2998USD from 30; price 1.1174USD from 100; price 1.0599USD from 500; price 1.0353USD from 1000
+        datasheet "https://www.ti.com/lit/ds/symlink/ina333.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "VSSOP-8-DGK" {
+        dual 8 pitch 0.65mm span 4.4mm pad 1.4mm x 0.45mm
+        pin1 -2.7mm 1.6mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}
+
+// Analog Devices AD620 rev. H (2011), pages 1, 3 to 5 and 13. Its supplies are counted from the middle between them:
+// a VEE at ground is allowed here with a VCC of up to 18 V. In the chip the first two are not amplifiers with a
+// fixed product of gain and bandwidth, so at a gain of 10 it is 0.7 MHz here instead of 0.8 MHz.
+part Ad620 {
+    class other
+    brief "AD620A, instrumentation amplifier, +-2.3 V to +-18 V, SO-8"
+    param floor voltage 1.9V
+    param headroom voltage 1.4V
+    param least voltage 4.6V
+    param most voltage 36V
+    cell in { supply VCC; over-supply 0V; absolute -18V..18V }
+    cell out { absolute -18V..18V }
+    pin 1 RG1 analog cell out
+    pin 2 INN analog cell in
+    pin 3 INP analog cell in
+    pin 4 VEE power-in operating -18V..0V absolute -18V..
+    pin 5 REF analog cell out
+    pin 6 OUT analog cell out
+    pin 7 VCC power-in operating 2.3V..18V absolute ..18V
+    pin 8 RG8 analog cell out
+    need decoupling VCC 100nF within 5mm
+    need decoupling VEE 100nF within 5mm
+    rating { theta-ja 155C/W; ambient -40C..85C }
+    stimulus offset 0V -185uV..185uV "error at the inputs"
+    stimulus late 0V -1mV..1mV "error of the last amplifier"
+    model {
+        opamp minus INN RG1 a VCC VEE gain 1e7 gbw 12MHz ib 0.5nA ohms 10ohm low 1.2V high 1.4V amps 18mA iq 300uA
+        opamp plus INP RG8 b VCC VEE gain 1e7 gbw 12MHz vos offset ib 0.5nA ohms 10ohm low 1.2V high 1.4V amps 18mA iq 300uA
+        resistor r1 a RG1 ohms 24.7kohm
+        resistor r2 b RG8 ohms 24.7kohm
+        resistor r3 a m ohms 10kohm
+        resistor r4 m OUT ohms 10kohm
+        resistor r5 b n ohms 10kohm
+        resistor r6 n REF ohms 10kohm
+        opamp last n m OUT VCC VEE gain 1e6 gbw 2MHz slew 1.2e6 vos late ohms 10ohm low 1.2V high 1.4V amps 18mA iq 300uA
+    }
+    behavior "analog/op-amp/opamp.c" { symbol opamp_model; supply VCC on 2.2V off 2V }
+    source {
+        maker "Analog Devices"; mpn "AD620ARZ-REEL"; lcsc "C253558"; cpl 270deg
+        price 8.1241USD from 1; price 7.2125USD from 10; price 6.6305USD from 30; price 6.0667USD from 100
+        datasheet "https://www.analog.com/media/en/technical-documentation/data-sheets/AD620.pdf"
+        as-of "2026-12-24"
+    }
+    footprint "SOIC-8" { dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm; pin1 -3.6mm 2.5mm }
+    body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}

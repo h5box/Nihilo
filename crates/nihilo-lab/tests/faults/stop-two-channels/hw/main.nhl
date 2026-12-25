@@ -71,6 +71,10 @@ device Drive {
         estop.B1 -- stop.P3
         estop.B2 -- stop.P4
     }
+
+    safety {
+        when set estop.out 0 { current motor ..50mA within 100ms }
+    }
 }
 
 // It starts with the button pressed, so that the lower transistor is tried as well.

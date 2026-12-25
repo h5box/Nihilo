@@ -9,6 +9,7 @@ use model/converter
 // edges cost 24 ns times input voltage and current and 3 nC in each period, from figure 47.
 // Left out: the slope compensation, the clock at RT/CLK, the weaker amplifier during the start and the new start after an overload, the thermal
 // shutdown, the pauses in which BOOT is charged again.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps54560b {
     class regulator
     brief "TPS54560BDDAR, 60 V, 5 A, HSOIC-8"

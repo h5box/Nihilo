@@ -12,7 +12,7 @@ part Tlv803s {
     brief "TLV803S, 2.93 V, open drain, SOT-23"
     pin 1 GND ground
     pin 2 RESET open-drain supply VDD absolute -0.3V..7V drive 80ohm
-    pin 3 VDD power-in operating 1.1V..6V absolute 0V..7V
+    pin 3 VDD power-in draws 30uA operating 1.1V..6V absolute 0V..7V  // draws: p6, VDD 6V, output unconnected
     need decoupling VDD 100nF within 4mm
     need pull-up RESET 10k
     stimulus delay 200ms 120ms..280ms "how long RESET stays low once all is well"

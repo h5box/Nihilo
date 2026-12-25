@@ -1,0 +1,24 @@
+package "1.0.0"
+brief "capacitor of the old board, footprint C_1206_3216Metric"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value 22uF, footprint C_1206_3216Metric.
+
+part Cap12063216metric {
+    class capacitor
+    brief "capacitor of the old board, footprint C_1206_3216Metric"
+    param value capacitance
+
+    pin 1 P1 passive
+    pin 2 P2 passive
+    through P1 P2
+    model { capacitor c P1 P2 farads value }
+
+    footprint "C_1206_3216Metric" {
+        pad 1 roundrect 1.15mm x 1.8mm at -1.475mm 0mm
+        pad 2 roundrect 1.15mm x 1.8mm at 1.475mm 0mm
+        courtyard 4.100mm x 1.800mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 3.800mm x 1.500mm x 1mm
+}

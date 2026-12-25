@@ -148,6 +148,8 @@ enum {
 #else
 #define CHIP_MOTOR_TIMED(W)                                                                                            \
     W(COMP, comp_due, 0)                                                                                               \
+    W(LPTIM, lptim_due, 0)                                                                                             \
+    W(LPTIM_SYNC, lptim_synced, 0)                                                                                     \
     W(SLOW_LSI, slow_due, 0) W(SLOW_LSE, slow_due, 1) W(SLOW_HSE, slow_due, 2) W(CRYSTAL, crystal_due, 0)
 #endif
 #define MOTOR_TIMED(W)                                                                                                 \
@@ -268,6 +270,16 @@ typedef struct comparator {
 } comparator;
 
 #ifndef CHIP_IS_G0
+typedef struct lptim {
+    uint32_t isr, ier, cfgr, cr, cmp, arr, cmp_now, arr_now; /* limits as written, and as the counter has them */
+    uint32_t writes;                                         /* flags that come when limits have got there */
+    uint32_t base;                                           /* the count at the time `from` */
+    int32_t seen;                                            /* the last count that was looked at, -1 for none */
+    uint64_t period;                                         /* fs, of the counter */
+    nh_time from;
+    bool runs, single, high, calls;
+} lptim;
+
 enum { CACHE_LINES = 1024 / 8, DATA_CACHE_LINES = 256 / 8 };
 #endif
 
@@ -369,6 +381,7 @@ struct chip {
     dac dac[DACS];
     comparator comp[COMPARATORS];
     opamp opamp[OPAMPS];
+    lptim lptim;
     slow_clock slow[3];
     struct {
         uint32_t csr, with; /* as written, and for the calculation under way or done */

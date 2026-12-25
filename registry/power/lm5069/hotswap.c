@@ -1,6 +1,7 @@
 /* Sequence of a hot-swap controller: insertion time, in-rush, normal operation, faults. The limits
  * themselves are circuit elements, for they have to act within microseconds. */
 #include "nh_model.h"
+#include <math.h>
 
 #define TICK (50 * NH_US)
 #define TIMER_HIGH 4.0
@@ -26,7 +27,6 @@
 /* So close to the limit it is limiting. */
 #define MARGIN 3e-3
 /* Equation 9 of the maker: ohms at PWR = 1.3e5 / V x (V sense x V transistor - 1.18 mV x V transistor). */
-#define PWR_AMPS 20e-6
 #define PWR_OHMS_PER_VOLT 1.3e5
 #define PWR_OFFSET 1.18e-3
 
@@ -59,7 +59,7 @@ static void gate(nh_part *p, hotswap_state *s) {
 }
 
 static double limit(nh_part *p, double across) {
-    double set = nh_volts(p, PIN_PWR) / PWR_AMPS / PWR_OHMS_PER_VOLT;
+    double set = nh_volts(p, PIN_PWR) / fmax(nh_amps(p, ELEMENT_PROBE), 1e-9) / PWR_OHMS_PER_VOLT;
     if (across * LIMIT <= set)
         return LIMIT;
     double volts = set / across + PWR_OFFSET;

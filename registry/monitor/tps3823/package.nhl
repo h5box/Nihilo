@@ -16,7 +16,7 @@ part Tps3823_33 {
     pin 2 GND ground
     pin 3 MR input supply VDD vih 0.7 vil 0.3 over-supply 0.3V
     pin 4 WDI input supply VDD vih 0.7 vil 0.3 over-supply 0.3V pull 40k
-    pin 5 VDD power-in operating 1.1V..5.5V absolute -0.3V..6V
+    pin 5 VDD power-in draws 25uA operating 1.1V..5.5V absolute -0.3V..6V  // draws: p7, WDI, MR and outputs unconnected
     need decoupling VDD 100nF within 4mm
     stimulus delay 200ms 120ms..300ms "how long RESET stays low once all is well"
     stimulus timeout 1.6s 0.9s..2.5s "how long the watchdog waits"

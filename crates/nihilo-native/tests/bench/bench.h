@@ -30,6 +30,8 @@ void bench_wire(bench *b, int pin, nh_out level);
 /* A resistor to the supply outside, as on a bus. */
 void bench_pull_up(bench *b, int pin);
 void bench_volts(bench *b, int pin, double volts);
+/* What nh_hangs() says of a pin that the part neither drives nor pulls. No pin hangs until a test says so. */
+void bench_hangs(bench *b, int pin, bool hangs);
 /* What nh_amps() tells of an element; 0 at the start. */
 void bench_amps(bench *b, int element, double amps);
 /* Somebody's nh_pwm() at this input. The model has to be on; hertz 0 ends it. */

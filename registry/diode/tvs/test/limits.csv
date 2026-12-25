@@ -9,6 +9,7 @@ SMAJ5.0A,junction,,-55C,150C,1
 SMAJ5.0A,ambient,,,,-
 SMAJ5.0A,esd-contact,,,30kV,1
 SMAJ5.0A,esd-hbm,,,,-
+SMAJ5.0A,standoff,,,5V,2
 SMBJ12A,amps,,,,-
 SMBJ12A,peak-amps,,,30.15A,2
 SMBJ12A,volts,,,,-
@@ -18,6 +19,7 @@ SMBJ12A,junction,,-55C,150C,1
 SMBJ12A,ambient,,,,-
 SMBJ12A,esd-contact,,,30kV,1
 SMBJ12A,esd-hbm,,,,-
+SMBJ12A,standoff,,,12V,2
 SMBJ14A,amps,,,,-
 SMBJ14A,peak-amps,,,25.86A,2
 SMBJ14A,volts,,,,-
@@ -27,6 +29,7 @@ SMBJ14A,junction,,-55C,150C,1
 SMBJ14A,ambient,,,,-
 SMBJ14A,esd-contact,,,30kV,1
 SMBJ14A,esd-hbm,,,,-
+SMBJ14A,standoff,,,14V,2
 SMBJ26A,amps,,,,-
 SMBJ26A,peak-amps,,,14.25A,3
 SMBJ26A,volts,,,,-
@@ -36,6 +39,7 @@ SMBJ26A,junction,,-55C,150C,1
 SMBJ26A,ambient,,,,-
 SMBJ26A,esd-contact,,,30kV,1
 SMBJ26A,esd-hbm,,,,-
+SMBJ26A,standoff,,,26V,3
 SMBJ33A,amps,,,,-
 SMBJ33A,peak-amps,,,11.26A,3
 SMBJ33A,volts,,,,-
@@ -45,6 +49,7 @@ SMBJ33A,junction,,-55C,150C,1
 SMBJ33A,ambient,,,,-
 SMBJ33A,esd-contact,,,30kV,1
 SMBJ33A,esd-hbm,,,,-
+SMBJ33A,standoff,,,33V,3
 SMBJ58A,amps,,,,-
 SMBJ58A,peak-amps,,,6.41A,3
 SMBJ58A,volts,,,,-
@@ -54,3 +59,4 @@ SMBJ58A,junction,,-55C,150C,1
 SMBJ58A,ambient,,,,-
 SMBJ58A,esd-contact,,,30kV,1
 SMBJ58A,esd-hbm,,,,-
+SMBJ58A,standoff,,,58V,3

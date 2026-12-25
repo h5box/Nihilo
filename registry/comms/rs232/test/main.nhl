@@ -1,0 +1,77 @@
+// Two chips at the ends of a cable: between a controller and a terminal, and between two nodes on
+// the second pair.
+use passive
+use mcu/ch32v003
+use comms/rs232
+use world/bench-supply
+use world/terminal
+use world/serial-node
+
+device Rs232Test {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net THERE
+    net BACK
+    net THERE2
+    net BACK2
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    a: Sp3232e
+    a.VCC -- V3V3
+    a.GND -- GND
+    a.C1P -- ca1: Cap(100nF) -- a.C1N
+    a.C2P -- ca2: Cap(100nF) -- a.C2N
+    mcu.uart(line) -- a.one
+    a.T1OUT -- THERE
+    a.R1IN -- BACK
+    a.T2OUT -- THERE2
+    a.R2IN -- BACK2
+
+    b: Sp3232e
+    b.VCC -- V5
+    b.GND -- GND
+    b.C1P -- cb1: Cap(100nF) -- b.C1N
+    b.C2P -- cb2: Cap(100nF) -- b.C2N
+    b.R1IN -- THERE
+    b.T1OUT -- BACK
+    b.R2IN -- THERE2
+    b.T2OUT -- BACK2
+
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        pc: Terminal(volts: 5V)
+        pc.GND -- GND
+        pc.TX -- b.T1IN
+        pc.RX -- b.R1OUT
+        n: SerialNode
+        n.GND -- GND
+        a.T2IN -- n.TX
+        a.R2OUT -- n.RX
+        m: SerialNode(volts: 5V)
+        m.GND -- GND
+        b.T2IN -- m.TX
+        b.R2OUT -- m.RX
+    }
+}
+
+scenario talk for 60ms {
+    at 0s { set s.volts 3.3V; set s5.volts 5V }
+    expect pc "ready" by 40ms
+    // At rest the line is low; the document promises 5 V at 3 kohm and has 5.4 V typical, and here are 5 kohm.
+    expect volts THERE -5.5V..-5.3V from 41ms to 45ms
+    expect volts BACK -5.5V..-5.3V from 41ms to 45ms
+    at 45ms send pc "HAL"
+    expect pc "IBM" by 50ms
+    at 50ms send n "over"
+    expect m "over" by 55ms
+    at 55ms send m "out"
+    expect n "out" by 60ms
+}

@@ -1,4 +1,4 @@
-// S001
+// S001 S028
 // Nothing in the UCC27211A keeps both transistors from closing at once. They share the 24 V then.
 use passive
 use gate-driver/half-bridge

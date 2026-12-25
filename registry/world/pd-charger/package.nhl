@@ -14,8 +14,13 @@ part PdCharger {
     port cable USB { vbus VBUS; gnd GND; cc1 CC1; cc2 CC2 }
     stimulus connected 1 0..1 "cable plugged in"
     stimulus flipped 0 0..1 "plug the other way round"
-    stimulus speaks 1 0..1 "0: a charger that gives 5 V and never answers"
+    stimulus speaks 1 0..1 passing "0: a charger that gives 5 V and never answers"
+    // What is agreed upon moves with it, to the 5 % that the standard allows, and further down when it sags. Below 60 % the
+    // charger switches off and begins again.
+    stimulus level 5V 0V..5.5V "its voltage where 5 V are agreed: a mains that sags, or a charger at the edge of what is allowed"
     model {
+        supply other LEVEL GND volts level ohms 50mohm
+        resistor unused LEVEL GND ohms 1Mohm
         // As stiff as a charger with the capacitor before its switch.
         supply mains RAW GND volts 5V ohms 0.05ohm
         // Source switch and cable.

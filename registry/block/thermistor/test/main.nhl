@@ -1,7 +1,7 @@
 // A thermistor behind a plug: all its temperatures, a broken wire, a shorted one, and one that touches 28 V.
 use connector/jst-xh
 use passive
-use power/k7805
+use power/l78m05
 use block/rail-3v3
 use block/thermistor
 use diode/b5819w
@@ -29,10 +29,12 @@ device ThermistorTest {
     plug.P1 -- VIN
     // A supply of 3.3 V the wrong way round would burn the diodes of the block, so there is a whole one in front of it.
     VIN -- d: B5819w -- FED
-    down: K7805
-    down.VIN -- FED
+    down: L78m05
+    down.INPUT -- FED
     down.GND -- GND
-    down.VOUT -- V5
+    FED -- c_feed: Cap(1uF, volts: 50V) -- GND
+    down.OUTPUT -- V5
+    V5 -- c_near: Cap(100nF) -- GND
     V5 -- c_down: Cap(10uF, volts: 10V) -- GND
     rail: Rail3v3
     rail.vin -- V5

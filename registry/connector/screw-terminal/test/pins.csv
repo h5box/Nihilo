@@ -1,0 +1,13 @@
+# Kangnex WJ15EDGRC-3.81-XXP-1Y-00A, version A: the contacts have no numbers; 1 is on the left, seen from where the wires come
+# Kefa KF301-5.0 and KF2EDGV-3.81, rev. A, and KF128-5.08, rev. A: no numbers either
+part,pad,name,kind
+PluggableSide4,1,P1,passive
+PluggableSide4,2,P2,passive
+PluggableSide4,3,P3,passive
+PluggableSide4,4,P4,passive
+Screw2,1,P1,passive
+Screw2,2,P2,passive
+Screw2Wide,1,P1,passive
+Screw2Wide,2,P2,passive
+Pluggable2,1,P1,passive
+Pluggable2,2,P2,passive
