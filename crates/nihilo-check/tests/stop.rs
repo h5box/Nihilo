@@ -1124,6 +1124,8 @@ fn a_supply_that_may_be_missing() {
     is("a-half-bridge-of-both-kinds", &mixed, "J024");
     is("a-half-bridge-with-a-pin-at-its-gate", &both("Half", "w.M -- GND\nmcu.out(third) -- h.G"), "J024");
     is("a-half-bridge-with-a-pin-behind-a-diode", &both("Half", "w.M -- GND\nd: Rect\nmcu.out(third) -- d.A\nd.B -- h.G"), "J024");
+    is("a-half-bridge-whose-one-output-lifts-both", &both("Half", "w.M -- GND\nd: Rect\nw.Q -- d.A\nd.B -- h.G"), "J024");
+    is("a-half-bridge-whose-one-output-moves-both", &both("Half", "w.M -- GND\nd: Res(100ohm)\nw.Q -- d.A\nd.B -- h.G"), "J024");
     // 12 V through 62k and 9.1k are 1.54 V, more than the 1.5 V that EN needs. Behind three diodes it is 0.2 V less.
     let behind = |ohms: &str| {
         format!(

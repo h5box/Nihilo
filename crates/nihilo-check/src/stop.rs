@@ -291,6 +291,13 @@ struct Give {
     to: usize,
 }
 
+/// Two outputs of a chip that are never high together, unless the other two pins are joined.
+struct Apart {
+    chip: (UnitId, PartId),
+    pair: [usize; 2],
+    unless: Option<[usize; 2]>,
+}
+
 /// What a voltage opens and closes.
 struct Valve {
     part: (UnitId, PartId),
@@ -471,7 +478,7 @@ struct Circuit {
     /// Chips that no program runs in, and that may pass on a supply or switch one.
     feeders: Vec<Feeder>,
     /// Pins that one chip never has high together, and two pins that end that where they are joined.
-    apart: Vec<([usize; 2], Option<[usize; 2]>, (UnitId, PartId))>,
+    apart: Vec<Apart>,
     /// How many pins that are no inputs are at each node.
     drivers: BTreeMap<usize, usize>,
     /// Of the board whose parts are looked at.
@@ -1996,21 +2003,25 @@ impl Circuit {
     /// Whether this transistor is one of two in a row that are never on together, because the package of the chip that drives both says so.
     /// What else is switched to the place between the two ends that.
     fn kept_apart(&self, valve: usize) -> bool {
-        // Never both high says nothing of a transistor that opens at a low gate, and nothing of a gate that somebody else moves as well.
-        let own = |v: &Valve, chip: (UnitId, PartId)| {
-            let lifts = |w: &&Way| w.to == v.gate && w.part != chip && w.from != v.gate && w.from != v.source && w.from != GROUND;
-            let turned = |w: &&Way| w.one_way() && !self.apart.iter().any(|(pair, _, of)| *of == chip && pair.contains(&w.from));
+        // Never both high says nothing of a transistor that opens at a low gate, and nothing of a gate that something else moves as well.
+        let alone_at = |v: &Valve, pin: usize, chip: (UnitId, PartId)| {
+            let lifts = |w: &Way| w.to == v.gate && w.from != v.gate && w.from != v.source && w.from != GROUND && w.from != pin;
+            let other = |r: &Resistor| {
+                let far = r.ends[usize::from(r.ends[0] == v.gate)];
+                r.ends.contains(&v.gate) && far != pin && self.apart.iter().any(|a| a.chip == chip && a.pair.contains(&far))
+            };
             !self.driven_far(v.gate, chip)
                 && self.still(v.gate, chip, &[v.source])
-                && !self.ways[0].iter().filter(lifts).any(|w| turned(&w))
+                && !self.ways[0].iter().any(|w| w.one_way() && w.part != chip && lifts(w))
+                && !self.resistors.iter().any(other)
         };
         let gate_of = |v: usize, pin: usize, chip: (UnitId, PartId)| {
             let v = &self.valves[v];
             let through = |r: &Resistor| r.ends.contains(&v.gate) && r.ends.contains(&pin) && r.ohms <= GATE_OHMS;
-            v.kind == ValveKind::Above && (v.gate == pin || self.resistors.iter().any(through)) && own(v, chip)
+            v.kind == ValveKind::Above && (v.gate == pin || self.resistors.iter().any(through)) && alone_at(v, pin, chip)
         };
         let ways = |v: usize| self.ways[0].iter().filter(move |w| w.valves[..] == [v]).flat_map(|w| [w.from, w.to]);
-        self.apart.iter().filter(|(_, unless, _)| !unless.is_some_and(|[a, b]| self.joined(a, b))).any(|(pair, _, chip)| {
+        self.apart.iter().filter(|a| !a.unless.is_some_and(|[a, b]| self.joined(a, b))).any(|Apart { pair, chip, .. }| {
             let ours = |v: usize| pair.iter().any(|pin| gate_of(v, *pin, *chip));
             let Some(other) = pair.iter().position(|pin| gate_of(valve, *pin, *chip)).map(|i| pair[1 - i]) else { return false };
             let ends: BTreeSet<usize> = ways(valve).filter(|k| *k != GROUND && !self.sure.contains(k)).collect();
@@ -2745,7 +2756,7 @@ impl Circuit {
                     <[usize; 2]>::try_from(at).ok()
                 };
                 let (pair, unless) = pair.split_once(':').unwrap_or((pair, ""));
-                self.apart.extend(two(pair).map(|pair| (pair, two(unless), id)));
+                self.apart.extend(two(pair).map(|pair| Apart { chip: id, pair, unless: two(unless) }));
             }
             self.feeders.push(Feeder {
                 part: id,
