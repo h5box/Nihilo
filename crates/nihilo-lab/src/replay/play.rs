@@ -189,7 +189,7 @@ impl Script {
                 Move::Send(part, bytes) => Action::Send { part, bytes },
                 Move::Ambient { celsius, over } => Action::Ambient { celsius, over },
                 // No script has any of these.
-                Move::Inject(..) | Move::Param { .. } => return None,
+                Move::Inject(..) | Move::Param { .. } | Move::Source { .. } => return None,
             };
             Some(Step { at, node: None, action })
         };
@@ -437,6 +437,7 @@ fn act(s: &mut Session, m: &Move) -> Result<(), Diag> {
         Move::Inject(net, what) => s.inject(None, *net, *what),
         Move::Set { part, stimulus, value, over } => s.stimulus(None, *part, stimulus, *value, *over),
         Move::Param { part, element, param, value } => s.param(None, *part, element, param, *value),
+        Move::Source { part, element, volts } => s.source(None, *part, element, *volts),
         Move::Send(part, bytes) => s.send(None, *part, bytes),
         Move::Ambient { celsius, over } => s.ambient(None, *celsius, *over),
     }

@@ -10,10 +10,29 @@ use std::fmt;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Move {
     Inject(NetId, Injection),
-    Set { part: PartId, stimulus: String, value: f64, over: f64 },
-    Param { part: PartId, element: String, param: String, value: f64 },
+    Set {
+        part: PartId,
+        stimulus: String,
+        value: f64,
+        over: f64,
+    },
+    Param {
+        part: PartId,
+        element: String,
+        param: String,
+        value: f64,
+    },
+    /// The voltage of a source beyond what its knob allows.
+    Source {
+        part: PartId,
+        element: String,
+        volts: f64,
+    },
     Send(PartId, Vec<u8>),
-    Ambient { celsius: f64, over: f64 },
+    Ambient {
+        celsius: f64,
+        over: f64,
+    },
 }
 
 /// In which state the attack finds the device.

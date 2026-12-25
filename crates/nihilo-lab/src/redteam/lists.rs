@@ -189,7 +189,7 @@ impl Facts<'_> {
         self.surface.knobs.iter().find(|k| k.part == part && k.stimulus == TURNED).map(|k| k.default)
     }
 
-    /// What a plug allows that fits other supplies as well.
+    /// What a plug allows that fits other supplies as well. A person has the supply on before the plug goes in.
     fn wrong_supply(&self, f: &Feed, out: &mut Vec<Attack>) {
         let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), Cause::Supply { feed: f.name.clone() });
         let a = new("reversed".into()).first(true).from(Start::Starting(0.0));
@@ -199,10 +199,21 @@ impl Facts<'_> {
                 let turn = |value| Move::Set { part: f.part, stimulus: TURNED.into(), value, over: 0.0 };
                 a.at(0.0, turn(1.0 - usual)).at(1.0, turn(usual))
             }
+            // Both poles change places, so that whatever sits in the way back sees it, too.
+            None if !f.inside => {
+                // Its knob does not go below nothing.
+                let set = |volts| Move::Source { part: f.part, element: f.element.clone(), volts };
+                let a = a.at(0.0, f.pull()).at(0.0, set(-f.volts)).at(PLUGS, f.plug());
+                a.at(1.0, f.pull()).at(1.0, set(f.volts)).at(1.0 + PLUGS, f.plug())
+            }
             None => {
+                let way_back = self.d.parts[f.part].pins.iter().zip(&self.d.def(f.part).pins).find(|(_, p)| p.kind == PinKind::Ground);
+                let whole = way_back.is_none_or(|(net, _)| *net == Some(self.d.ground));
                 let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
                 let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
-                a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug())
+                let a = a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug());
+                let why = "something lies between its other pole and the ground of the device, and a voltage in its inside cannot be turned round";
+                Attack { impossible: (!whole).then(|| why.into()), ..a }
             }
         });
         if f.contact.is_none() {
@@ -639,6 +650,9 @@ pub fn shown(bytes: &[u8]) -> String {
     let harmless = |c: char| if c.is_ascii_graphic() && !"'`\"\\$!".contains(c) || c == ' ' { c } else { '.' };
     String::from_utf8_lossy(bytes).chars().map(harmless).collect()
 }
+
+/// From a supply that has another voltage to the plug that goes in, s.
+const PLUGS: f64 = 1e-3;
 
 /// Volts of a contact discharge at the highest level of IEC 61000-4-2.
 pub const HARDEST_SPARK: f64 = 8e3;

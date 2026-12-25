@@ -922,6 +922,21 @@ fn the_cheap_ones_that_kill() {
     assert_eq!(names, all);
 }
 
+/// The transistor that keeps a reversed supply away may lie in the way back as well.
+#[test]
+fn a_guard_in_the_way_back() {
+    let guard = "    net NEG\n    plug.P1 -- NEG\n    q: Ao3400a; q.D -- NEG; q.S -- GND; q.G -- VIN\n";
+    let changes = [
+        ("use passive\n", "use passive\nuse transistor/ao3400a\n"),
+        ("    plug.P1 -- GND\n", guard),
+        ("power.N -- GND", "power.N -- plug.P1"),
+        ("plug.P2 -- rin: Res(22) -- din: Diode4148 -- VIN", "plug.P2 -- VIN"),
+    ];
+    let r = lamp(Box::leak(Box::new(changes))).attacked(&["supply power reversed"]);
+    // It has no supply meanwhile.
+    assert_eq!(verdict(&r, "supply power reversed"), Verdict::Recovered, "{}", tell(&bad(&r)));
+}
+
 /// Why there are second blows at all: each of the two alone leaves this device unharmed.
 #[test]
 fn one_blow_does_not_show_it() {
