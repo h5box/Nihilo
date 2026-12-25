@@ -861,7 +861,7 @@ scenario reach for 3s {
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
-or `by` at some moment until then. `expect temperature` is read, but nothing judges it in a machine yet. `rest` means that from then on no joint, or not the one named, is
+or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is
 faster than 1 mrad/s or 1 mm/s.
 
 `nihilo check` looks at each device and then at the whole. `nihilo sim` plays the scenarios with the
