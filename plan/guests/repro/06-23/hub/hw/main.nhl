@@ -1,0 +1,24 @@
+use passive
+use mcu/ch32v003
+use power/ht75xx
+use firmware/sts-servo
+use servo/sts3215
+use connector/jst-xh
+use world/adapter
+
+device Hub {
+    net V12 12V
+    net V3V3 3.3V amps 20mA
+    net GND ground
+    net DATA
+    harness { sup: Adapter(12V, 5A); sup.P -- V12; sup.N -- GND }
+    reg: Ht7533; reg.VIN -- V12; reg.GND -- GND; reg.VOUT -- V3V3
+    mcu: Ch32v003; mcu.VDD -- V3V3; mcu.VSS -- GND
+    mcu.uart(bus).tx -- rbus: Res(470) -- DATA
+    mcu.uart(bus).rx -- DATA
+    V3V3 -- rup: Res(10k) -- DATA
+    s1: Sts3215C018(id: 1, angle: 0); s1.VCC -- V12; s1.GND -- GND; s1.bus -- DATA
+    j: Xh3; j.P1 -- V12; j.P2 -- DATA; j.P3 -- GND
+    board { place j edge right }
+    limits { supply-current 2A }
+}

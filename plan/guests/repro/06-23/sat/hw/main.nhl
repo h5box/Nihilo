@@ -1,0 +1,13 @@
+use passive
+use servo/sts3215
+use connector/jst-xh
+
+device Sat {
+    net V12 12V
+    net GND ground
+    net DATA
+    j: Xh3; j.P1 -- V12; j.P2 -- DATA; j.P3 -- GND
+    s2: Sts3215C018(id: 1, angle: 90); s2.VCC -- V12; s2.GND -- GND; s2.bus -- DATA
+    board { place j edge left }
+    limits { supply-current 2A }
+}

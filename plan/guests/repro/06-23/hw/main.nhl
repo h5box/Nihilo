@@ -1,0 +1,17 @@
+use hub
+use sat
+
+// Two Sts3215C018 servos with the same id: 1 (at 0 deg and 90 deg) share one HALF servo bus over cable c.
+// check misses J032/C012 completely (rc=0, 0 warnings); sim exits 0 despite simultaneous push-pull bus contention.
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link a1 { mass 0.2kg; inertia 20gcm2 20gcm2 20gcm2 }
+    link a2 { mass 0.2kg; inertia 20gcm2 20gcm2 20gcm2 }
+    joint j1 from base to a1 { hinge z; range -180deg..180deg; speed 300rpm; torque 3Nm; drive h/s1.OUT; safe damp }
+    joint j2 from base to a2 { hinge z; range -180deg..180deg; speed 300rpm; torque 3Nm; drive t/s2.OUT; safe damp }
+    h: Hub { on base }
+    t: Sat { on base; mass 30g }
+    cable c from h/j to t/j { length 200mm; section 0.5mm2; wire P1 to P1; wire P2 to P2; wire P3 to P3 }
+}
+
+scenario read_pos for 100ms {}

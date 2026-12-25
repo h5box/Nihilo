@@ -1,0 +1,31 @@
+use motor/brushless
+use gear/reducer
+use passive
+use world/bench-supply
+
+part SpringBrake {
+    class harness
+    brief "Spring-applied holding brake on motor shaft, 0.5 Nm"
+    param holds number 0.5
+    pin 1 S passive
+    port shaft SHAFT { shaft S }
+}
+
+device Board {
+    net V24 24V
+    net GND ground
+    harness {
+        sup: BenchSupply; sup.P -- V24; sup.N -- GND
+        g1: Cycloid15
+        g2: Cycloid15
+        brk: SpringBrake
+    }
+    m1: Mj5208
+    m1.U -- r1u: Res(100k) -- GND; m1.V -- r1v: Res(100k) -- GND; m1.W -- r1w: Res(100k) -- GND
+    m1.SHAFT -- g1.IN
+    m1.SHAFT -- brk.S
+
+    m2: Mj5208
+    m2.U -- r2u: Res(100k) -- GND; m2.V -- r2v: Res(100k) -- GND; m2.W -- r2w: Res(100k) -- GND
+    m2.SHAFT -- g2.IN
+}

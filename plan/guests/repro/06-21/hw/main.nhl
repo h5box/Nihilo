@@ -1,0 +1,21 @@
+use board
+
+// Horizontal zero-gravity hinge starting at pose 10deg with unpowered motor behind Cycloid15.
+// Physics & MuJoCo: arm stays at 10.000 deg, 0 deg/s, 0 Nm.
+// Nihilo: nh_bodies sets PIN_OUT to 10deg while PIN_IN stays 0, so reducer.c injects 52.1 Nm at 1 ps
+// and diverges to >1 GNm, 410 Gdeg/s, 22.6 MV, and 521M C.
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm { mass 0.1kg; inertia 10gcm2 10gcm2 10gcm2 }
+    joint j from base to arm {
+        hinge z; range -180deg..180deg; speed 90deg/s; torque 15Nm
+        drive b/g.OUT
+        safe coast
+    }
+    b: Board { on base }
+}
+
+scenario rest for 50ms {
+    pose j 10deg
+    expect angle j 9.5deg..10.5deg
+}

@@ -1,0 +1,18 @@
+use motor/brushless
+use gear/reducer
+use passive
+use world/bench-supply
+
+device Board {
+    net V24 24V
+    net GND ground
+    harness {
+        sup: BenchSupply; sup.P -- V24; sup.N -- GND
+        g: Cycloid15
+    }
+    m: Mj5208
+    m.U -- ru: Res(100k) -- GND; m.V -- rv: Res(100k) -- GND; m.W -- rw: Res(100k) -- GND
+    m.SHAFT -- g.IN
+    net SLOW
+    g.OUT -- SLOW
+}

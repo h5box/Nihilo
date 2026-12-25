@@ -1,0 +1,23 @@
+use board
+
+// Both joints drive directly from Cycloid15.OUT without a dummy device-side net on g1.OUT / g2.OUT.
+// Because d.parts[drive.part].pins[drive.pin] is None, check:
+//   1. falsely refuses valid motor-side spring brake on j_brake (0.5 Nm * 15 = 7.5 Nm > 4.905 Nm) with error[J016], AND
+//   2. silently misses double gear on j_double (Cycloid15 15:1 + drive ratio 15 -> 225:1), emitting no warning[J017].
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm1 { mass 2kg; centre 0mm 0mm 250mm; inertia 100gcm2 100gcm2 100gcm2 }
+    link arm2 { mass 0.5kg; inertia 50gcm2 50gcm2 50gcm2 }
+
+    joint j_brake from base to arm1 {
+        hinge x; range -180deg..180deg; speed 90deg/s; torque 15Nm
+        drive b/g1.OUT
+        safe brake
+    }
+    joint j_double from base to arm2 {
+        hinge z; range -90deg..90deg; speed 90deg/s; torque 10Nm
+        drive b/g2.OUT ratio 15
+        safe coast
+    }
+    b: Board { on base }
+}

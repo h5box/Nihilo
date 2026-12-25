@@ -1,0 +1,19 @@
+use board
+
+// 1. Lowering arm regenerates b/V12 to 33.12 V into non-sinking Adapter(12V) (>2.3x Sts3215C018 14 V rating).
+// 2. s_sig.SIGNAL (3.3V/5V TTL UART pin) is pulled up directly to 12 V via 1k.
+// Because registry/servo/sts3215/package.nhl omits `absolute` on VCC and SIGNAL, both check and sim exit 0.
+machine M {
+    link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }
+    link arm { mass 1.2kg; centre 0mm 0mm 200mm; inertia 100gcm2 100gcm2 100gcm2 }
+    joint j from base to arm {
+        hinge x; range -180deg..180deg; speed 300rpm; torque 3Nm
+        drive b/s.OUT
+        safe damp
+    }
+    b: Board { on base }
+}
+
+scenario lower for 1.5s {
+    pose j 45deg
+}

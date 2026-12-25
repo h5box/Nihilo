@@ -1,0 +1,26 @@
+use passive
+use mcu/ch32v003
+use firmware/sts-servo
+use servo/sts3215
+use world/adapter
+
+device Board {
+    net V12 12V
+    net V3V3 3.3V
+    net GND ground
+    net DATA
+    net SIG12
+    harness {
+        sup: Adapter(12V, 5A); sup.P -- V12; sup.N -- GND
+        sup3: Adapter(3.3V, 1A); sup3.P -- V3V3; sup3.N -- GND
+    }
+    mcu: Ch32v003; mcu.VDD -- V3V3; mcu.VSS -- GND
+    mcu.uart(bus).tx -- rbus: Res(470) -- DATA
+    mcu.uart(bus).rx -- DATA
+    V3V3 -- rup: Res(10k) -- DATA
+    s: Sts3215C018(id: 1); s.VCC -- V12; s.GND -- GND; s.bus -- DATA
+
+    // 3.3V/5V TTL half-duplex UART pin pulled up directly to 12 V (and surges to 33.1 V on regen!)
+    V12 -- r12: Res(1k) -- SIG12
+    s_sig: Sts3215C018(id: 2); s_sig.VCC -- V12; s_sig.GND -- GND; s_sig.bus -- SIG12
+}
