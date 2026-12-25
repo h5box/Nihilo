@@ -44,7 +44,7 @@ const CHIPS: &[Chip] = &[
                  V3V3 -- ren: Res(10k) -- mcu.EN\nV3V3 -- r8: Res(10k) -- mcu.IO8\n",
         trip: "",
         // Its ROM tells about itself at 115200 baud, and hal_uart_init() waits for the end of that.
-        boots: 25,
+        boots: 21,
     },
     Chip {
         name: "stm32g431",
