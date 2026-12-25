@@ -117,6 +117,26 @@ void nh_talk_number(void) {
 static nh_talker *talker_at(const nh_device *d, int i) {
     return (nh_talker *)((uint8_t *)(uintptr_t)d + nh_at.talkers) + i;
 }
+
+/* Which ports have something to say, make edges or read some: one bit each. Of a board with some processors hardly
+ * any do at a time, and to look at them all for the next moment took a quarter of the run. Whoever makes a port
+ * begin with one of these three calls stirs(); talk_next() takes out those that are done. */
+static uint64_t *stirs_at(const nh_device *d) {
+    return (uint64_t *)((uint8_t *)(uintptr_t)d + nh_at.stirs);
+}
+static void stirs(nh_device *d, int i) {
+    stirs_at(d)[i / 64] |= 1ull << i % 64;
+}
+/* The first of them from `i` on, or as many as there are ports. */
+static int stirring(const nh_device *d, int i) {
+    for (; i < nh_board.talkers; i = (i / 64 + 1) * 64) {
+        uint64_t left = stirs_at(d)[i / 64] >> i % 64;
+        if (left) {
+            return i + __builtin_ctzll(left);
+        }
+    }
+    return nh_board.talkers;
+}
 static nh_way *way_at(const nh_device *d, int from, int to) {
     return (nh_way *)((uint8_t *)(uintptr_t)d + nh_at.ways) + from * nh_board.talkers + to;
 }
@@ -1329,6 +1349,7 @@ static void say_aloud(nh_device *d, int from, const nh_msg *m) {
         t->says_from = t->says_next = d->now;
         t->says_ps = m->bit_ps;
         t->aloud = true;
+        stirs(d, i);
     }
 }
 
@@ -1353,7 +1374,7 @@ static void say_bit(nh_device *d, int i) {
 
 /* Whether what comes to this port now is told as a message, to its model or to whom it passes it on. */
 static bool is_told(const nh_device *d, int to) {
-    for (int i = 0; i < nh_board.talkers; i++) {
+    for (int i = stirring(d, 0); i < nh_board.talkers; i = stirring(d, i + 1)) {
         const nh_talker *t = talker_at(d, i);
         if (t->sending && is_serial(t->kind) &&
             ((i == to && t->kind == NH_HALF) || way_at(d, i, to)->how || way_at(d, i, to)->through)) {
@@ -1379,7 +1400,9 @@ static void take_samples(nh_talker *t, nh_time now, bool level) {
     }
 }
 
-static void begin_to_take(nh_talker *t, nh_time from) {
+static void begin_to_take(nh_device *d, int i, nh_time from) {
+    nh_talker *t = talker_at(d, i);
+    stirs(d, i);
     t->taking = true;
     t->taken = 0;
     t->samples = 0;
@@ -1415,7 +1438,7 @@ static void take_edge(nh_device *d, int i, bool high) {
                  0);
         return;
     }
-    begin_to_take(t, d->now);
+    begin_to_take(d, i, d->now);
 }
 
 /* In the middle of the stop bit. */
@@ -1730,6 +1753,7 @@ static void clock_edge(nh_device *d, int i) {
         nh_put(d, t->pins[0], odd != !!(m->flags & NH_CPOL) ? NH_HIGH : NH_LOW);
     }
     t->aloud = ++t->said <= t->says;
+    stirs(d, i);
     t->says_next = t->says_from + (nh_time)t->said * m->bit_ps / 2;
 }
 
@@ -1772,6 +1796,7 @@ static void begin_word(nh_device *d, int from) {
     c->wire = c->aloud && !selected;
     if (c->aloud) {
         c->clocked = true;
+        stirs(d, from);
         c->samples = 0;
         c->said = 0;
         c->says = (uint8_t)(2 * bits_of(m));
@@ -1820,6 +1845,7 @@ static void sound_edge(nh_device *d, int i) {
         }
     }
     t->aloud = ++t->said < t->says;
+    stirs(d, i);
     t->says_next = t->says_from + (nh_time)t->said * m->bit_ps / 2;
 }
 
@@ -1839,6 +1865,7 @@ static void begin_sound(nh_device *d, int from) {
     c->aloud = way_at(d, from, from)->aloud;
     if (c->aloud) {
         c->clocked = true;
+        stirs(d, from);
         c->said = 0;
         c->says = (uint8_t)(4 * bits_of(m));
         c->says_from = c->says_next = d->now;
@@ -1901,8 +1928,13 @@ static nh_time next_edge_of(const nh_talker *t) {
 
 static void talk_next(nh_device *d) {
     nh_time t = NH_NEVER;
-    for (int i = 0; i < nh_board.talkers; i++) {
-        nh_time own = next_of(talker_at(d, i)), edge = next_edge_of(talker_at(d, i));
+    for (int i = stirring(d, 0); i < nh_board.talkers; i = stirring(d, i + 1)) {
+        const nh_talker *who = talker_at(d, i);
+        if (!who->queued && !who->aloud && !who->taking) {
+            stirs_at(d)[i / 64] &= ~(1ull << i % 64);
+            continue;
+        }
+        nh_time own = next_of(who), edge = next_edge_of(who);
         t = own < t ? own : t;
         t = edge < t ? edge : t;
     }
@@ -2009,7 +2041,7 @@ static void finish(nh_device *d, int from) {
 
 static bool talker_due(nh_device *d) {
     /* What ends goes before what begins, so that characters can follow each other. */
-    for (int i = 0; i < nh_board.talkers; i++) {
+    for (int i = stirring(d, 0); i < nh_board.talkers; i = stirring(d, i + 1)) {
         const nh_talker *t = talker_at(d, i);
         if (t->aloud && t->says_next == d->now) {
             if (t->kind == NH_SPI) {
@@ -2026,7 +2058,7 @@ static bool talker_due(nh_device *d) {
             return true;
         }
     }
-    for (int i = 0; i < nh_board.talkers; i++) {
+    for (int i = stirring(d, 0); i < nh_board.talkers; i = stirring(d, i + 1)) {
         const nh_talker *t = talker_at(d, i);
         if (next_of(t) == d->now) {
             if (t->sending) {
@@ -2347,6 +2379,7 @@ void nh_send(nh_part *p, int port, const nh_msg *m) {
     }
     nh_msg *own = &t->queue[t->queued++];
     *own = *m;
+    stirs(d, i);
     if (!is_can(t) && !is_usb(t)) {
         own->length = is_sound(t) ? 8 : (uint8_t)((bits_of(m) + 7) / 8);
     }
@@ -2420,7 +2453,7 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     ends_of(t, false, in);
     if (comes_on && as->flags & NH_FROM_LOW && is_serial(t->kind) && in[0] >= 0 && !is_told(d, i) &&
         !nh_circuit_level(nh_circuit_at(d), in[0])) {
-        begin_to_take(t, nh_time_of(d));
+        begin_to_take(d, i, nh_time_of(d));
         talk_next(d);
     }
 }
