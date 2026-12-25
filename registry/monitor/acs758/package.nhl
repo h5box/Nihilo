@@ -50,5 +50,6 @@ part Acs758x100 {
         pad 5 tht oval 9.5mm x 6mm at -5mm 10.7mm drill 6mm x 2mm
         pin1 -3.3mm -10.7mm
     }
+    // No opening: it measures what flows through its own pins.
     body 10mm x 13mm x 7mm at 0mm -0.9mm 0mm leads 3.5mm color "#202020"
 }

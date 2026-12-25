@@ -49,5 +49,6 @@ part Ina237 {
         dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
         pin1 -2.5mm 1.7mm
     }
+    // No opening: it measures voltages at its pins.
     body 3mm x 3mm x 1.1mm color "#202020"
 }

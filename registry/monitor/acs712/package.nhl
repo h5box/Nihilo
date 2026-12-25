@@ -50,5 +50,6 @@ part Acs712x20 {
         dual 8 pitch 1.27mm span 5.6mm pad 1.75mm x 0.65mm rect
         pin1 -2.8mm 2.8mm
     }
+    // No opening: it measures what flows through its own pins.
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }

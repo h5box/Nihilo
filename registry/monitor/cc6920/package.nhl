@@ -49,5 +49,6 @@ part Cc6920x5 {
         dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm rect
         pin1 -2.5mm 2.8mm
     }
+    // No opening: it measures what flows through its own pins.
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }

@@ -95,6 +95,7 @@ part Max31865 {
         pad EP rect 3mm x 3mm at 0mm 0mm
         pin1 -3.1mm 2.1mm
     }
+    // No opening: it measures voltages at its pins.
     body 5mm x 5mm x 0.8mm color "#202020"
 }
 

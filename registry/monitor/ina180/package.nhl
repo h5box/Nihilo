@@ -39,5 +39,6 @@ part Ina180a3 {
         pad 5 rect 1.4mm x 0.6mm at 1.15mm 0.95mm
         pin1 -1.6mm 1.6mm
     }
+    // No opening: it measures voltages at its pins.
     body 1.6mm x 2.9mm x 1.45mm color "#202020"
 }
