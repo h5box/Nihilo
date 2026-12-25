@@ -12,8 +12,8 @@ The first simulation takes some minutes. The joints in it are played: `packages/
 one does and turns a wheel. `cargo test -p nihilo-native --test hub` runs `hub.c` against the firmware of three joints
 with simulated motors.
 
-**What is missing:** the board has never been routed or built, and `redteam` has not attacked it. A run with the bodies of the arm is the matter of
-`examples/arm6` as a whole.
+**What is missing:** nobody has built the board. `nihilo fab --draft` routes it with every connection; a whole `nihilo fab`, with
+its attacks and the check of heat, has not run to its end on this version. A run with the bodies of the arm is the matter of `examples/arm6` as a whole.
 
 ## Who is who
 
@@ -44,13 +44,19 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    power-up; `here A B C` tells it to them, in degrees.
 2. `start` holds the arm where it is. It is refused, with the joint and the reason, as long as one is
    silent, out of its range, has a fault or does not know its place.
+   `start 1` holds only joint 1, and `start 1 3` two of them: the others stay off and need not be there. For a first test on
+   a bench. `go` still takes six numbers and does not look at those of the others.
 3. `go A B C D E F` moves all six so that they arrive together; `there` follows.
 4. The emergency stop cuts 24 V and 12 V without the hub: that is up to the board. The hub sees the
    line, sends the stop once and says `stopped: the stop is pressed`. **Without power the arm falls, and
    nobody may stand or reach below it.** How fast this one falls is not computed here. A smaller arm of six such servos has
    fallen 10 degrees after 0.32 s, 30 after 0.51 s and 60 after 0.72 s (examples/arm-driver, in the simulation).
+   The button is named in every state: `stop: pressed` while the arm was not on, and `stop: released`.
 5. If a joint falls silent, is held or reports a fault, the others come to rest and are held, and
-   `stopped: ...` says which one it was.
+   `stopped: ...` says which one it was. A joint on CAN that falls 2° behind at once is waited for, 0.1 s long: let go before that,
+   the arm goes on; after that it counts as held. So nothing that held a joint lets a wound-up spring go: in the test, with
+   a wheel instead of an arm, no joint got faster than 1.6 rad/s after 30, 70 or 90 ms, where it had been 3.8. The elbow
+   presses with 3 Nm at most, the other two with 8 Nm.
 6. After any stop only `clear`, then `start`, move it again; releasing the button does not.
 
 `fw/hub.h` lists all lines.
@@ -69,7 +75,7 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 An STM32G474: its smaller sister has a single CAN, on the pins of its USB. The hub is one end of the CAN bus, with its
 resistor on the board; the last joint is the other.
 
-The button carries the line of the stop, 3 V while it is closed. Open, or with its cable off, the line falls, and three
+The button carries the line of the stop, 3 V with six joints of 1 kohm each and 4 V with none, while it is closed. Open, or with its cable off, the line falls, and three
 things follow without the controller: each joint takes the gates of its motor away, the switch at the input takes 24 V
 from the joints, and with that 12 V go away from the servos, whose converter hangs behind the same switch. The firmware
 cannot hold the switch closed, it can only open it: 24 V need the line and a program that runs. The hub keeps its own
@@ -94,7 +100,7 @@ stop for a small arm on a table, not a safety function of any standard.
 - **The supply**: 24 V, 10 A, XT30, copper of 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
   in a short needs a fuse of its own at its terminals.
 - **To the joints**: a cable of its own for each, XT30 at both ends, with 1.5 mm² for plus and for minus, the first two at most 0.5 m
-  and that to the elbow 0.7 m. The hub's fuse of 15 A protects such a wire, so the cables need none; thinner ones would. Never put a
+  and that to the elbow 0.7 m. AWG 16, 1.3 mm², is the thinnest that will do: the hub's fuse of 15 A protects it, so the cables need none; thinner ones would. Never put a
   joint on a supply directly: nothing would protect its cable.
 - **Minus first.** Ground also runs through contact 4 of the thin bus cable. If the minus of a joint is loose in its XT30, the current
   of its motor takes that way, 10 A through a contact for 1 A. Pull on each wire before you use it.

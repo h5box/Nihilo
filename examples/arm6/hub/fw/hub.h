@@ -5,6 +5,7 @@
  *
  *     here A B C        the joints 1..3 are at these degrees now: they know their place
  *     start             from off to held where it is
+ *     start J K ...     only these joints; the others stay off and need not be there
  *     go A B C D E F    degrees; all arrive together. "there" when they have
  *     rest              to a halt, held
  *     off               no torque; the arm falls
@@ -16,7 +17,8 @@
  *                       its parameters; V is 32 bits in hexadecimal. Only while off
  *
  * Each line is answered by "ok ..." or "no: ...", also when the joint that it is for says nothing. When something stops
- * the arm, "stopped: ..." comes by itself. */
+ * the arm, "stopped: ..." comes by itself; while it is not on, the button says "stop: pressed", and in any state
+ * "stop: released". */
 #ifndef HUB_H
 #define HUB_H
 

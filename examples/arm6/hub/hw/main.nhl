@@ -215,8 +215,10 @@ device Arm6Hub {
     // A contact that opens. It feeds the line that every joint obeys by itself, and it holds the switch above:
     // neither goes through the controller, which only reads it. A cable that is cut or off stops, too.
     stop: Xh2
-    // 1.6 mA keep the contact clean. The diode: a cable that touches 24 V must not feed the board backwards.
-    V5 -- dfeed: Diode4148 -- rfeed: Res(680) -- stop.P1
+    // Strong, because each joint may put 1 kohm from the line to ground, so that a leak cannot hold it up: six of them
+    // still see 3 V, and need 2.4 V. A line that touches ground takes 0.1 A. The diode: a cable that touches 24 V must
+    // not feed the board backwards.
+    V5 -- dfeed: Diode4148 -- rfeed: PowerRes(47ohm, bears: 1W) -- stop.P1
     stop.P2 -- STOP
     estop: StopButton
     estop.A -- stop.P1
@@ -435,7 +437,7 @@ scenario wakes for 800ms {
     expect volts V3V3 3.2V..3.4V from 50ms
     expect volts V24 23V..24.6V from 100ms
     expect volts VSERVO 11.3V..12.3V from 100ms
-    expect volts STOP 2.5V..3.6V from 50ms
+    expect volts STOP 2.8V..3.6V from 50ms
     at 500ms send pc "where\n"
     expect pc "ok off 0.0 0.0 0.0 0.0 0.0 0.0" by 600ms
     // No joint knows its place after power-up.

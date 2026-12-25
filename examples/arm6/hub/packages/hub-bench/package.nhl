@@ -36,8 +36,9 @@ part SimpleJoint {
     model {
         resistor out TX D ohms 1ohm
         resistor back R RX ohms 1ohm
-        // What joint24 has at its line of the stop, and what it draws at rest.
-        resistor chain STOP GND ohms 100kohm
+        // Three of these stand for six boards with 1 kohm each at the line of the stop.
+        resistor chain STOP GND ohms 500ohm
+        // What joint24 draws at rest.
         resistor rest VM GND ohms 1kohm
     }
     behavior "simple_joint.c" { symbol simple_joint }
