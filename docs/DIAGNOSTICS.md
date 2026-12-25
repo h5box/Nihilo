@@ -309,7 +309,8 @@ always a wire that was forgotten or misspelt.
 
 The part may work, or not, or only when warm. Feed it from another supply. As a warning:
 the voltage a net is declared with suits the part, but not all of what the regulator
-behind it is allowed to make.
+behind it is allowed to make. It is also said of a supply of the harness that gives another voltage, `Adapter(24V)`,
+than its net is declared with: every rule believes the net.
 
 ### C004 - Beyond the absolute maximum
 
@@ -359,7 +360,8 @@ its own chip has for that: an analog pin of the same part counts as a level.
 
 ### C012 - Two targets answer to one I2C address
 
-Change the address if a part offers that, use another bus, or another part.
+Change the address if a part offers that, use another bus, or another part. The same is said of two servos on one wire that have
+the same `id`: `Sts3215(id: 2)`.
 
 ### C013 - Pull-ups are missing or wrong
 
@@ -719,6 +721,16 @@ It moves with its link, and nobody says what it weighs. Without `mass` it counts
 
 Say with `speed` and `torque` (or `force`) what the joint may never exceed.
 
+### J036 - A cable that is too short for a slide
+
+A slide moves the ends of the cable along each other. Wherever the boards stand, at one end of the travel the ends are at least half
+of it apart, and the cable is shorter than that. That a longer one reaches is not said: the way that it takes nobody has told.
+
+### J037 - A joint that a cable does not know of
+
+The two boards sit on links that a joint moves against each other, and the cable has no `over` for it. A cable that is bent
+a million times is another one than a cable that lies still, and only with `over` it is told when a joint would wind it up (J012).
+
 ### J012 - A cable over a joint that turns without end
 
 It would wind up and tear.
@@ -916,7 +928,7 @@ than two ends echoes: lead it from unit to unit, in at one connector and out at 
 
 ### J032 - Two with the same name on one bus
 
-Two I2C parts on different boards have the same address, which is an error. Or two units of one
+Two I2C parts on different boards have the same address, or two servos the same `id`, which is an error. Or two units of one
 device share a CAN, RS-485 or servo bus and have the very same firmware, so that nothing tells them
 apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the address.
 
@@ -1108,6 +1120,12 @@ starts again from the beginning, perhaps again and again, and a scenario that on
 same. The message names the first moments and the last one. A scenario that tries the watchdog on purpose says so with an
 `expect` of a text that arrives after the last reset, such as what the program prints when it starts; then there is no
 warning. A supervisor beside the controller that pulls its reset pin is not counted.
+
+### S032 - What was held had not moved
+
+A scenario blocks a joint or presses a stop, and until then the joint, or everything that has a drive, stood still. What it expects after that,
+such as `expect rest`, holds without any merit of the machine. Often the motion began later than the scenario believes, or not at all:
+an `expect speed` or `expect angle` before that moment tells. If the machine is to be held before it starts, nothing is wrong.
 
 ### S025 - A pin tells less apart than the simulation knows of its net
 

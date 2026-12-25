@@ -59,6 +59,7 @@ pub fn check(d: &Design) -> Diags {
     if let Some(low) = at_lowest(d) {
         join(&mut out, electrical(&facts::Facts::new(&low)));
     }
+    power::sources(&f, &mut out);
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

@@ -759,6 +759,7 @@ fn bodies(m: &Machine, out: &mut Diags) {
             }
         }
     }
+    moved(m, out);
     let all: f64 = (0..m.links.len()).map(|l| m.mass(l).kg).sum();
     if let Some(most) = m.limits.mass_kg.filter(|most| all > *most) {
         let text = format!(
@@ -862,6 +863,49 @@ fn shafts(m: &Machine, out: &mut Diags) {
 }
 
 /// Whether each drive can hold what hangs on its joint, in the pose in which that is hardest.
+/// What the joints between the two ends of a cable do to it.
+fn moved(m: &Machine, out: &mut Diags) {
+    let link = |unit: UnitId| m.units[unit].mount.as_ref().map(|(link, _)| *link);
+    let up = |mut at: LinkId| {
+        let mut path = BTreeSet::new();
+        while let Some((j, joint)) = m.joints.iter().enumerate().find(|(_, j)| j.child == at)
+            && path.insert(j)
+        {
+            at = joint.parent;
+        }
+        path
+    };
+    for c in &m.cables {
+        let (Some(a), Some(b)) = (link(c.from.0), link(c.to.0)) else { continue };
+        let between: Vec<JointId> = up(a).symmetric_difference(&up(b)).copied().filter(|j| m.joints[*j].kind != JointKind::Fixed).collect();
+        let names = |all: &[JointId]| all.iter().map(|j| m.joints[*j].name.as_str()).collect::<Vec<_>>().join(" ");
+        let unsaid: Vec<JointId> = between.iter().copied().filter(|j| !c.over.contains(j)).collect();
+        if !unsaid.is_empty() {
+            let text = format!(
+                "cable {} goes from {} to {} and does not say that {} moves it",
+                c.name,
+                m.links[a].name,
+                m.links[b].name,
+                names(&unsaid)
+            );
+            let help = format!("`over {}`: then it is known what bends it and what it has to last", names(&between));
+            out.push(about(m, Diag::warning("J037", text), c).help(help));
+        }
+        for j in between.iter().map(|j| &m.joints[*j]).filter(|j| j.kind == JointKind::Slide) {
+            // Wherever the ends stand, at one end of the travel they are half of it apart or more.
+            let (travel, least) = ((j.range.max - j.range.min) * 1e3, (j.range.max - j.range.min) * 5e2);
+            if c.length_mm < least {
+                let mm = |v: f64| format_si(v / 1e3, Unit::Metre);
+                let text =
+                    format!("cable {} is {} long, and {} takes its ends {} along each other", c.name, mm(c.length_mm), j.name, mm(travel));
+                let help =
+                    format!("at one end of the travel they are {} apart at least, and a cable that is moved needs a loop", mm(least));
+                out.push(about(m, Diag::error("J036", text), c).help(help));
+            }
+        }
+    }
+}
+
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
     let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));

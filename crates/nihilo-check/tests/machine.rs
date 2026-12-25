@@ -66,6 +66,37 @@ fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &st
     ask(m)
 }
 
+/// Cables between boards that a joint moves against each other.
+#[test]
+fn what_moves_a_cable() {
+    let without = after("unsaid", "section 1mm2; over turn;", "section 1mm2;");
+    assert_eq!(without, ["J037 cable one goes from base to arm and does not say that turn moves it"]);
+    let slides = |length: &str| {
+        let slide = GOOD
+            .replace("hinge z; range -90deg..90deg; drive x/t.S ratio 10; safe damp; speed 60rpm; torque 1Nm", "slide x; range 0mm..400mm");
+        let said = told(found("slides", HUB, LEAF, &slide.replacen("length 1000mm", length, 1)));
+        said.into_iter().filter(|s| s.starts_with("J03")).collect::<Vec<_>>()
+    };
+    assert_eq!(slides("length 210mm"), [""; 0]);
+    assert_eq!(slides("length 190mm"), ["J036! cable one is 190mm long, and turn takes its ends 400mm along each other"]);
+}
+
+/// Servos on one wire, each with its number.
+#[test]
+fn two_servos_with_one_number() {
+    let part = "part Servo { class other; param id number 1; pin 1 D passive; pin 2 G passive; port bus HALF { data D }\n\
+                footprint \"S\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let said = |name: &str, hub: &str, leaf: &str| {
+        let with = |board: &str, servos: &str| board.replace("l: Lamp", &format!("{servos}l: Lamp"));
+        let all = told(found_in(name, &format!("{PARTS}{part}"), &[("hub", &with(HUB, hub)), ("leaf", &with(LEAF, leaf))], GOOD));
+        all.into_iter().filter(|s| s.starts_with("J032!")).collect::<Vec<_>>()
+    };
+    assert_eq!(said("numbers", "s: Servo\ns.D -- D\ns.G -- GND\n", ""), [""; 0]);
+    // The leaf is used twice, so its servo is there twice.
+    let same = said("number", "s: Servo\ns.D -- D\ns.G -- GND\n", "s: Servo(id: 2)\ns.D -- D\ns.G -- GND\n");
+    assert!(same.len() == 1 && same[0].contains("both answer to the number 2 on one wire"), "{same:?}");
+}
+
 /// The ground of a thin wire may lie behind a fuse, so that the current of a thick one does not take that way.
 #[test]
 fn a_ground_behind_a_fuse() {

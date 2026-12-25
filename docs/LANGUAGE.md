@@ -839,7 +839,7 @@ bits as it can get at worst; more than 8 bytes, or `fast`, make it one of CAN FD
 of one wire a byte is ten bits, and pauses between frames are not counted.
 
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
-the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
+the firmware does, and within what time. It may have several lines `cuts ..`, and all of them hold. `nihilo check` proves the first part from the circuit, with
 every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
 (J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
 more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
@@ -865,7 +865,8 @@ scenario reach for 3s {
 ```
 
 `set`, `pulse`, `press`, `send`, `fill`, `ambient` and `before` are those of a device. `block` holds a joint where it
-is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
+is until `release`, or `for` some time, as firmly as a wall: how hard the drive runs into it is up to the `stiffness` behind `drive`, and
+without one the force is that of steel on steel. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
 or `by` at some moment until then. `rest` means that from then on no joint, or not the one named, is

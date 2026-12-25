@@ -201,7 +201,8 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
 /// What the parts of a machine ask of each other, and what they bear.
 fn told(n: &nihilo_check::Numbers) -> String {
     let mut s = String::new();
-    for f in &n.feeds {
+    // Of units that say nothing there is no sum.
+    for f in n.feeds.iter().filter(|f| f.silent.len() < f.units.len()) {
         let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), f.units.join(", "));
         let _ = match f.silent.is_empty() {
             true => writeln!(s),

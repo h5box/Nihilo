@@ -81,9 +81,11 @@ fn attacked(name: &str, sulks: u8, key: &str, only: &[&str]) -> RedteamReport {
         std::fs::write(file, text).unwrap();
     };
     write("nihilo.toml", "[machine]\nname = \"table\"\n");
+    // Fastest before the supply falls a little, and then somebody pulls the button.
+    let later = if name == "released" { "at 1.1s set panel/bench.volts 11.7V\n    at 1.2s set panel/key.pressed 0" } else { "" };
     write(
         "hw/main.nhl",
-        "use drive panel
+        &"use drive panel
 machine Table {
     link stand { box 80mm x 80mm x 60mm; mass 1kg }
     link plate { box 100mm x 100mm x 10mm; mass 100g }
@@ -103,9 +105,11 @@ machine Table {
 }
 scenario turns for 2s {
     set panel/bench.volts 12V
+    LATER
     expect speed turn 20rpm.. from 1s
 }
-",
+"
+        .replace("LATER", later),
     );
     let drive = format!(
         "use test/parts\ndevice Drive {{\nnet V 12V\nnet M\nnet GND ground\nplug: Plug\nplug.V -- V\nplug.M -- M\nplug.G -- GND\n\
@@ -181,6 +185,13 @@ fn a_motor_that_stays_off_after_a_loose_plug() {
     assert_eq!(r.attacks.len(), 1);
     assert_eq!(verdict(&r, "loose lead in turns"), (Verdict::Stuck, vec!["R017".to_string()]));
     assert!(!r.passed());
+}
+
+/// The scenario lets go of the button by itself. The attack asks what the stop does as long as it is pressed.
+#[test]
+fn a_stop_that_the_scenario_releases() {
+    let r = attacked("released", 0, "1mohm", &["stop"]);
+    assert_eq!(verdict(&r, "stop halt in turns"), (Verdict::Unharmed, vec![]));
 }
 
 /// 5 ohm behind the button leave more than 1 V, with which the motor goes on.
