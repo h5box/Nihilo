@@ -184,8 +184,9 @@ impl Seconds {
             let seconds = whole - until;
             let since = |now: f64, then: f64| (now * whole - then * until) / seconds;
             let amps = n.parts.iter().zip(&before.parts).map(|(p, q)| since(p.avg_amps, q.avg_amps)).collect();
+            let watts = n.parts.iter().zip(&before.parts).map(|(p, q)| since(p.avg_watts, q.avg_watts)).collect();
             let volts = n.nets.iter().zip(&before.nets).map(|(p, q)| since(p.avg_volts, q.avg_volts)).collect();
-            n.end = (seconds > 0.0).then_some(End { seconds, amps, volts });
+            n.end = (seconds > 0.0).then_some(End { seconds, amps, watts, volts });
         }
         for ((n, then), now) in r.nodes.iter_mut().zip(&self.batteries[0]).zip(&self.batteries[1]) {
             let used = |(&(_, _, before), &(part, coulombs, left)): (&(_, _, f64), &(PartId, f64, f64))| {

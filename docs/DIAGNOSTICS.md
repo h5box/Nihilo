@@ -1901,7 +1901,8 @@ The source states a current for the net (`net MOTOR 24V amps 10A`), and no scena
 What `fab` says of heat, lost volts and copper follows from the currents of the runs, so it holds for the
 small load only: ten amperes heat copper four times as much as five. Write a scenario in which
 the load is as large as it may get, two seconds long or more. The width of copper is laid out for the
-stated current either way.
+stated current either way. What leaves by a cable counts as far as the board measures it, with a shunt or a switch
+of its own; a chip in between whose model does not say what it passes on shows nothing, and then this says too little.
 
 ### P014 - A supply comes onto the board at no contact
 

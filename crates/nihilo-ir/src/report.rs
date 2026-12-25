@@ -137,6 +137,9 @@ pub struct End {
     pub seconds: f64,
     /// Per part, as [`PartStress::avg_amps`].
     pub amps: Vec<f64>,
+    /// Per part, as [`PartStress::avg_watts`].
+    #[serde(default)]
+    pub watts: Vec<f64>,
     /// Per net.
     pub volts: Vec<f64>,
 }
