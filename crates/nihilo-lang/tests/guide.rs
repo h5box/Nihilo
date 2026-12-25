@@ -1,9 +1,10 @@
-//! `docs/LANGUAGE.md` is what an agent learns the language from. Its examples
-//! are put together and compiled here.
+//! `docs/LANGUAGE.md` and `docs/PACKAGES.md` are what an agent learns the language from. Their
+//! examples are put together and compiled here.
 
 use nihilo_lang::{Package, Project, compile, describe};
 
-const GUIDE: &str = include_str!("../../../docs/LANGUAGE.md");
+/// The page of whoever writes a device, and then that of whoever writes a part.
+const GUIDE: &str = concat!(include_str!("../../../docs/LANGUAGE.md"), "\n", include_str!("../../../docs/PACKAGES.md"));
 
 /// The first example that contains `mark`.
 fn example(mark: &str) -> &'static str {

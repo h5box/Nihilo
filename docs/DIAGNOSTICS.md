@@ -989,7 +989,7 @@ Both kinds of ways are looked at with the worst that can be:
   Beside ground, a supply, a net that at most 10 ohm join with one, or the output of a linear regulator that nothing switches a capacitor
   does nothing. Those few ohms are a wire only as long as all that draws behind them takes less than half a volt away: with a lamp or a
   transistor there the net goes up and down; behind a diode nothing stands still, which is how a doubler works. What lives on one supply alone cannot lift
-  that one. What a pump inside a chip makes stands in its package (docs/LANGUAGE.md, "Parameters that the search behind a stop reads");
+  that one. What a pump inside a chip makes stands in its package (docs/PACKAGES.md, "Parameters that the search behind a stop reads");
 - a motor or another coil between bridges, whose transistors have diodes to the supply and from ground, and which gets current from
   nowhere else, not through a resistor either, gives no more than that
   supply. That it does not lift the supply itself is counted on, and J021 says so;
@@ -1008,7 +1008,7 @@ in the supply itself, or between the gate of the switch and all that turns it on
 that turns it off. A pin that measures the net can feed it too, and needs a resistor to ground
 beside it. A button that only the controller sees does not count.
 
-A chip can stand in the way too, if its package says so (docs/LANGUAGE.md, "Parameters that the search behind a stop reads"):
+A chip can stand in the way too, if its package says so (docs/PACKAGES.md, "Parameters that the search behind a stop reads"):
 an AND gate with `low-while-low` `Y: A B` holds its output low while an input is low. That input has to stay below 0.5 V, held by
 a resistor. The output then pulls down with twice the resistance in its package, so whatever else pushes the net up may still win:
 a pin of a controller, for instance, that has no resistor between itself and the net.
@@ -2956,7 +2956,7 @@ stimulus lux 0 0..65535 bench 100..1000 "light on it"
 
 The limits then allow for all of that, and what depends on it is no step. For the property of a
 piece, such as the error of a sensor, that is its whole range. If a person can measure it on the
-bench, add `ask` (see `stimulus` in the language reference): the test then holds what the board says
+bench, add `ask` (docs/PACKAGES.md, "Stimuli"): the test then holds what the board says
 against that, instead of letting pass whatever some bench could make it say. Leave it as it is where the
 value never differs from the start on a test bench, such as a fault that only a scenario
 brings.

@@ -115,7 +115,7 @@ part or the value of a capacitor.
   wrong pin helps nobody.
 - If the registry lacks a part, write a package of your own. For a light sensor that is
   the file `packages/my/level/package.nhl`, and `hw/main.nhl` says
-  `use my/level` as for any other. "Packages" in the language reference tells what
+  `use my/level` as for any other. `nihilo explain packages` tells what
   goes into it, `nihilo explain model` has the interface of its behaviour,
   `nihilo explain circuit` the equations of its electrical model. Take every number from
   the datasheet, link it, and say in a comment what you had to assume.
