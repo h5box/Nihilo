@@ -851,7 +851,8 @@ a layer of the board is for, `Prices` in `search.rs` what a step on it and a via
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
 that grows, until none does. After ten rounds of that `layout/route/mend.rs` helps those that still
 have no way one by one: each takes the way that it wants, the others make room, and all is taken
-back if more is missing then. Nets of more than 30 V have a grid of their own over the same
+back if more is missing then. What still lacks a few connections is laid again: more patiently, and in the way where all
+fight for long and nobody is helped (`WAYS` in `layout/route.rs`); the best is kept. Nets of more than 30 V have a grid of their own over the same
 nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
@@ -868,6 +869,21 @@ What finds no way is left to the router, and the check says what is wrong with i
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
 from the copper, so a layout that connects the wrong things cannot pass.
+
+What somebody who takes over the layout should know:
+
+- The search has three knobs that matter: how many rounds nets fight (`ROUNDS`), how dear a fought
+  place gets (`DEAREST`), how quickly they learn (`WAYS` in `route.rs`). Every value is the best on some board. Change one only
+  with several hard boards and two seeds each; a change that looks good on one is mostly luck.
+- What lacks a few connections in all four ways is placed again with more room (`ROOMIER` in
+  `layout.rs`). `blame.rs` says what stands in the way of a connection.
+- Effort is counted in steps of the search, never in seconds: the same board has to come out on a slow machine.
+- Whatever is laid outside of the search (pairs, taps, seams, areas) must enter the grid as copper
+  before it, or pass `drc`'s distances exactly after it. The audit of `tests/route/audit.rs` is stricter than
+  the factory: it also knows sharp angles and tracks that end nowhere.
+- There is no push-and-shove: a track moves only by being searched anew.
+- `tests/route.rs` has made up boards of small chips, `tests/dense.rs` chips with a fine pitch. Both compare
+  with KiCad's rules where KiCad is installed.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
