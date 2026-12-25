@@ -525,11 +525,19 @@ impl Source {
     /// Inserts lines behind line `after` (1-based; 0 is the top). They end the way
     /// those of the file do.
     fn insert(&mut self, after: u32, lines: &[String], indent: &str) {
-        let end = if self.text.contains("\r\n") { "\r\n" } else { "\n" };
-        if !self.text.ends_with('\n') {
+        let end = ["\r\n", "\n", "\r"].into_iter().find(|e| self.text.contains(e)).unwrap_or("\n");
+        if !self.text.ends_with(['\n', '\r']) {
             self.text += end;
         }
-        let mut out: Vec<String> = self.text.split_inclusive('\n').map(str::to_string).collect();
+        // The same lines as those that the places of the statements count: CR alone ends one, too.
+        let mut out = vec![String::new()];
+        let mut chars = self.text.chars().peekable();
+        while let Some(c) = chars.next() {
+            out.last_mut().expect("there is one").push(c);
+            if (c == '\n' || c == '\r' && chars.peek() != Some(&'\n')) && chars.peek().is_some() {
+                out.push(String::new());
+            }
+        }
         let at = (after as usize).min(out.len());
         out.splice(at..at, lines.iter().map(|l| if l.is_empty() { end.to_string() } else { format!("{indent}{l}{end}") }));
         self.text = out.concat();

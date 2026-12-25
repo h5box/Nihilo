@@ -1136,7 +1136,7 @@ fn param_value(arg: &Arg, unit: Option<Unit>) -> Result<ParamValue, Diag> {
 fn catalog(file: &str, text: &str) -> Result<Catalog, String> {
     // Spreadsheets like to put a byte order mark in front.
     let text = text.trim_start_matches('\u{feff}');
-    let mut lines = text.lines().enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
+    let mut lines = nihilo_ir::lines(text).enumerate().filter(|(_, l)| !l.trim().is_empty() && !l.starts_with('#'));
     let (_, header) = lines.next().ok_or("the catalog is empty")?;
     let mut c = Catalog { file: file.into(), columns: csv_fields(header)?, ..Default::default() };
     if let Some((_, name)) = c.columns.iter().enumerate().find(|(i, name)| c.columns[..*i].contains(name)) {
