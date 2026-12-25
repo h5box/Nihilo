@@ -1,0 +1,27 @@
+use passive
+use world/bench-supply
+use world/heater
+
+device ReproTemp {
+    net VIN 5V
+    net GND ground
+
+    VIN -- r: Res(10k) -- GND
+
+    harness {
+        sup: BenchSupply
+        sup.P -- VIN
+        sup.N -- GND
+        h: Heater
+        h.P -- VIN
+        h.N -- GND
+    }
+
+    safety {
+        temperature h ..50C
+    }
+}
+
+scenario warm for 10ms {
+    expect temperature h ..50C
+}

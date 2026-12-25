@@ -1,0 +1,56 @@
+// LM393 powered from 12 V with open-collector pull-ups to a 3.3 V rail that ramps after 12 V
+// (standard level-shifting topology per onsemi LM393/D Rev. 25, p. 1).
+// OUTA and OUTB are pure NPN open-collector outputs with no input buffer, yet S006 warns that
+// they left guaranteed logic input levels without switching.
+use analog/comparator
+use block/rail-3v3
+use passive
+use world/bench-supply
+
+device ReproLm393 {
+    net V12 12V amps 50mA
+    net V5 5V amps 50mA
+    net V3V3 3.3V amps 50mA
+    net GND ground
+
+    // 5 V rail ramps slightly after 12 V via simple RC/supply; 3.3 V rail comes up behind it.
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+
+    net VREF
+    net VIN
+    net OUTA
+    net OUTB
+    V3V3 -- r1: Res(10k) -- VREF -- r2: Res(10k) -- GND
+    V3V3 -- r3: Res(10k) -- VIN -- r4: Res(22k) -- GND
+
+    cmp: Lm393
+    cmp.VCC -- V12
+    cmp.GND -- GND
+    cmp.INAP -- VIN
+    cmp.INAN -- VREF
+    cmp.OUTA -- OUTA
+    cmp.INBP -- VIN
+    cmp.INBN -- VREF
+    cmp.OUTB -- OUTB
+    V3V3 -- rload: Res(220ohm) -- GND
+    V3V3 -- rpa: Res(10k) -- OUTA
+    V3V3 -- rpb: Res(10k) -- OUTB
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+}
+
+scenario ramp for 50ms {
+    at 0ms set s12.volts 12V
+    at 15ms pulse s5.volts 1.5V for 10ms
+    expect volts OUTA 3.1V..3.4V from 35ms
+}

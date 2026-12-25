@@ -1,0 +1,39 @@
+package "1.0.0"
+brief "Screw terminal for the external waterproof 10 kohm B3435 NTC temperature probe"
+
+// Board-side connector is identical to `connector/screw-terminal` Screw2 (Kefa KF301-5.0-2P,
+// drawing KF301-5.0 rev. A). Bundled as an accessory is the off-board IP68 waterproof NTC
+// temperature probe so purchase.csv, order.md and unit cost include the probe honestly.
+//
+// Probe: CTS Electronic Components / TEWA Sensors TT05-10KC8-1S-T105-1500
+//   R25 = 10.0 kohm +/- 1 %, B25/85 = 3435 K +/- 1 %, -40 C to 105 C, IP68 TPE tip,
+//   1.5 m flat cable (1.48 m nominal) with bare stripped leads (screw directly into terminal).
+//   Mouser pricing checked 2026-12-25: 5.40 USD (qty 1), 4.66 USD (qty 10+).
+part ProbeTerminal {
+    class connector
+    brief "Kefa KF301-5.0-2P screw terminal bundled with CTS/TEWA TT05-10KC8-1S-T105-1500 waterproof 1.5 m 10k B3435 NTC probe"
+    pin 1 P1 passive max 16A
+    pin 2 P2 passive max 16A
+    rating { amps 16A; volts 250V; ambient -30C..120C }
+    source {
+        maker "Cixi Kefa Electronics"; mpn "KF301-5.0-2P"; lcsc "C474881"
+        cpl 0deg
+        price 0.1021USD from 5; price 0.0842USD from 50; price 0.0749USD from 150
+        price 0.0631USD from 1000; price 0.0604USD from 2000; price 0.0586USD from 5000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/dbe48a1bef5e997cc12dba31bc0ac67e.pdf"
+    }
+    accessory 1 "IP68 waterproof 10 kohm 1% B3435 NTC temperature probe, 1.5 m flat cable, bare leads" {
+        maker "CTS Electronic Components"; mpn "TT05-10KC8-1S-T105-1500"; supplier "Mouser"
+        price 5.40USD; price 4.66USD from 10
+        as-of "2026-12-25"; datasheet "https://www.mouser.com/catalog/specsheets/CTS_Electronic_Components_TT05-10KC8-1S-T105-1500.pdf"
+        fitting "Strip 6 mm, screw the two leads into the PROBE terminal (non-polarized), coil excess cable or trim to 1 m, and hang the tip mid-height inside the proofing box away from the heating mat."
+    }
+    footprint "KF301-5.0-2P" {
+        pad 1 tht rect 2.4mm x 2.4mm at -2.5mm 0mm drill 1.3mm
+        pad 2 tht oval 2.4mm x 2.4mm at 2.5mm 0mm drill 1.3mm
+        edge bottom 3.9mm
+        pin1 -5.6mm 0mm
+    }
+    body 10mm x 7.6mm x 10mm at 0mm 0.2mm 0mm leads 3.6mm color "#2a7a3a"
+    opening plug 10mm x 6mm at 0mm -3.6mm 3.3mm
+}

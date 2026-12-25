@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "Coupled electro-thermal model of a 45 x 35 x 30 cm insulated plastic proofing box with a 24 V 60 W heating mat and 10 kohm B3435 NTC probe"
+
+// Physical basis (empty proofing box = worst case for overshoot and runaway):
+//   Dimensions: 0.45 m x 0.35 m x 0.30 m -> volume 47.25 L, surface area 0.795 m2.
+//   Insulated plastic walls (effective U ~ 2.0 W/(m2*K)): G_amb = 1.6 W/K to kitchen air.
+//     At full 60 W in a 35 C kitchen, steady-state air reaches 35 + 60/1.6 = 72.5 C (unsafe without cutoff).
+//     In a 15 C bakery, holding 40 C needs (40 - 15) * 1.6 = 40 W (< 60 W available).
+//   Heating mat: 24 V, 60 W -> R = 24^2 / 60 = 9.6 ohm.
+//   Thermal nodes:
+//     - Mat + rack: C_mat = 120 J/K, coupled to box air via G_mat_air = 6.0 W/K (10 K mat-to-air rise at 60 W, 20 s lag).
+//     - Box air + inner liner: C_air = 180 J/K, coupled to ambient via G_amb = 1.6 W/K (or 15 W/K when lid is opened).
+//     - Probe tip: first-order lag tau_probe = 5 s following box air (realistic TPE tip lag in convective air).
+//   Thermistor curve: R25 = 10.0 kohm, B25/85 = 3435 K (CTS/TEWA TT05-10KC8 / Semitec 103AT table, +/-1 % tolerance).
+part ProofingBox {
+    class harness
+    brief "Insulated 45 x 35 x 30 cm proofing box with 24 V 60 W heating mat and 10 kohm B3435 NTC probe"
+    tells temperature
+
+    pin 1 MAT_P passive
+    pin 2 MAT_N passive
+    pin 3 PROBE_A passive
+    pin 4 PROBE_B passive
+    // Harness-only telemetry pin: 0.1 V per degree Celsius of box air temperature (2.8 V = 28 C, 5.0 V = 50 C).
+    pin 5 TEMP_OUT analog
+
+    // Faults and disturbances the baker causes. `passing` lets redteam toggle and restore them.
+    stimulus probe_open 0 0..1 passing "1: probe cable torn out or broken open"
+    stimulus probe_short 0 0..1 passing "1: probe cable pinched/shorted together"
+    stimulus door_open 0 0..1 passing "1: proofing box lid opened to load or check dough"
+    stimulus mat_short 0 0..1 instrument "1: heating mat bare wires shorted together at the mat"
+    // Production/part tolerance of the probe (+/-1 % R25 and +/-1 % B together).
+    stimulus probe_error 0 -1..1 bench -1..1 "1: probe at +1% R25 and +1% B limit; -1: at -1% limit"
+    // Override initial box temperature for faster fault scenarios; -100 means start at ambient.
+    stimulus init_temp -100C -100C..60C instrument "initial box temperature override (-100 C = follow ambient)"
+
+    model {
+        resistor mat MAT_P MAT_N ohms 9.6ohm
+        switch mat_fault MAT_P MAT_N ron 50mohm roff 1Gohm closed mat_short
+        // Cable resistance ~0.4 ohm for 1.5 m thin pair; switch breaks the wire when torn out.
+        switch wire PROBE_A MID ron 0.4ohm roff 1Gohm closed 1
+        resistor ntc MID PROBE_B ohms 10kohm
+        switch pinch PROBE_A PROBE_B ron 0.5ohm roff 1Gohm closed probe_short
+        supply t_air TEMP_OUT MAT_N volts 2.5V ohms 1kohm
+    }
+    behavior "proofing_box.c" { symbol proofing_box }
+}

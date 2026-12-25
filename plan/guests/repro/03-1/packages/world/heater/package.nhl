@@ -1,0 +1,12 @@
+package "1.0.0"
+brief "Minimal thermal harness that reports temperature via nh_tell"
+
+part Heater {
+    class harness
+    brief "10 ohm resistor that tells temperature"
+    tells temperature
+    pin 1 P passive
+    pin 2 N passive
+    model { resistor r P N ohms 10ohm }
+    behavior "heater.c" { symbol heater }
+}
