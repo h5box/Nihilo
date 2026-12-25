@@ -812,12 +812,13 @@ Of the gear, damping, moments of inertia and the friction that is there without 
 output it wastes less than a printed one does: 62 % come through at 0.6 Nm, a paper has measured 14 to 32. Its stiffness
 is the same at every load, and nothing wears.
 
-The example of such a joint in the repository of Nihilo compiles, and its firmware runs on the simulated STM32G431. In a
-trial with a simulator and a router that are still to come it holds torque at stall with 5, 10 and 20 A, does in seven
-attacks what its scenarios say, still knows its calibration after a loss of the supply and has calibrated itself; its board has
-been routed without a missing connection. No test repeats that yet, and no package for the factory has come of it. With the
-simulator as it is here the 5 V of the board jump to 6.3 V for a moment in some scenarios, which the 3.3 V regulator does not bear;
-in the trial they did not.
+The example of such a joint in the repository of Nihilo compiles, and its firmware runs on the simulated STM32G431. With the
+simulator as it is here two of its thirteen scenarios fail: the motor goes on after the line of the emergency stop is opened, because the model
+of the gate driver does not notice, and one in which nothing takes the current of a brake finds no solution. In a trial with
+repairs that are still to come all thirteen do what they say: torque at stall with 5, 10 and 20 A, seven attacks, a calibration
+that a loss of the supply does not take away. Its board has been routed there without a missing connection. Of 230 attacks fourteen could not be judged, for
+their simulation takes too long, among them the plug of the bus put in under voltage and 24 V on its first contact; so no package for the factory
+has come of it. No test repeats that yet. With the finer tolerances of a package a second of this board takes one to two hours of a processor.
 On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
 does to such a current is not known. The line of the emergency stop is a single one: it takes the gates away without

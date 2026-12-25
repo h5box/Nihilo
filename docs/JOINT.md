@@ -192,6 +192,12 @@ than the magnets give:
 | 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.520 to 0.521 Nm |
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
+Ten minutes at 10 A at stall in a room of 40 C, by the physics stage in a trial with branches that are still to come: the gate
+driver is the hottest part with 76 C inside, and the board at its thermistor is 26 K warmer than the room. By hand, before that:
+two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
+hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
+in the open, without the warmth of the motor beside it, which nobody has calculated.
+
 The same control, built for a Cortex-M4F and run by QEMU, comes to the same bits over some hundred
 thousand periods. A period takes 1440 instructions, 1800 at most. `hal_motor.h` leaves 25 us at 20 kHz from the middle
 of a period until the duties have to be written. On the simulated STM32G431 at 170 MHz the firmware of `examples/joint24` begins
