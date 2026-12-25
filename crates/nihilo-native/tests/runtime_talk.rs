@@ -525,8 +525,8 @@ fn an_answer_that_needs_a_time() {
     assert_eq!(read, ["got 3f", "got 1f"]);
     assert!(words[0].starts_with("from 1000.001 to 1000.001, bits of 0"), "{words:?}");
     assert!(words[1].starts_with("from 1001.000 to 1009.000, bits of 1000000"), "{words:?}");
-    let (read, words) = answers("1MHz, bits: 16", "9us", "ab");
-    assert_eq!(read, ["got 00", "got 00"]);
+    let (read, words) = answers("1MHz, bits: 16", "4us", "ab");
+    assert_eq!(read, ["got 0f0f"]);
     assert!(words[1].starts_with("from 1001.000 to 1009.000, bits of 1000000"), "{words:?}");
     assert!(words[2].starts_with("from 1009.000 to 1017.000, bits of 1000000"), "{words:?}");
 }
