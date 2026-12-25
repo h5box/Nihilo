@@ -1,0 +1,24 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."inductor/fxl0630"]
+version = "1.0.0"
+sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
+
+[packages."mcu/rp2350"]
+version = "0.1.0"
+sha256 = "0df3399effb5bc3ed75f04e51242e270d677575bb682c931c903c4f8a7a4ffb8"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[packages."world/terminal"]
+version = "1.0.0"
+sha256 = "4cf9ec5b5dd85d5e0fc0fc49fe6c122b98627166c13b426b82cecf1f2aecc79f"
+
+[pins]
+"mcu.host" = ["GPIO0", "GPIO1"]

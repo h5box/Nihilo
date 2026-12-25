@@ -1,0 +1,60 @@
+// Repro 08-30: Core NVIC nh_cortex.c:1072,1100,1362 faults on architecturally
+// RAZ/WI unimplemented NVIC slots: ARMv8-M NVIC->ICER[8..15] (0xE000E1A0..) &
+// byte writes to NVIC->IPR[k->irqs..495] (0xE000E434..), and ARMv7-M byte
+// writes to NVIC->IP[k->irqs..239] — breaking 100% of Klipper on RP2354A,
+// STM32F405, STM32G431, and STM32G474 (src/generic/armcm_boot.c:55-68).
+use mcu/rp2350
+use inductor/fxl0630
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_30 {
+    brief "Cortex-M33/M4 architectural NVIC ICER[8..15] & byte-accessible IPR[k->irqs..] RAZ/WI (Klipper)"
+    board { size 55mm x 55mm; rules { clearance 0.18mm } }
+
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: PowerInductor(4.7uH) -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    V1V1 -- cv1: Cap(22uF) -- GND
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect pc "NVIC_OK" by 40ms
+}
