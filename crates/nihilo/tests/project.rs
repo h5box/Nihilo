@@ -660,6 +660,98 @@ fn add_makes_missing_supplies_but_not_voltages() {
     assert_eq!(nihilo(&dir.0, &["add", "sensor/sht40"])["ok"], true);
 }
 
+/// A device that has 5 V from a socket and 3.3 V from a regulator, and no controller yet.
+fn two_supplies(name: &str) -> Dir {
+    let dir = Dir::new(name);
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let text = "use power/usb-c-3v3\n\ndevice Thing {\n    net VBUS 5V\n    net V3V3 3.3V\n    net GND ground\n\n    usb: UsbPower\n    usb.vbus -- VBUS\n    usb.v3v3 -- V3V3\n    usb.gnd -- GND\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), text).unwrap();
+    dir
+}
+
+fn first_added(v: &Value, what: &str) -> Vec<String> {
+    v["result"]["added"][0][what].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_str().unwrap().to_string()).collect()
+}
+
+fn news(v: &Value) -> Vec<String> {
+    v["result"]["findings"].as_array().unwrap().iter().map(|d| format!("{} {}", d["code"], d["message"])).collect()
+}
+
+/// Of several supplies that a part can live on: one that stays within its limits whatever the
+/// makers promise, and of those the one that a regulator keeps.
+#[test]
+fn add_takes_the_supply_that_fits_best() {
+    let dir = two_supplies("best");
+    // 2.7 V to 5.5 V: both would do.
+    let mcu = nihilo(&dir.0, &["add", "mcu/ch32v003", "--name", "mcu"]);
+    assert!(first_added(&mcu, "wrote").contains(&"V3V3 -- mcu.VDD".to_string()), "{mcu:#}");
+    // From 3.3 V on: a regulator for 3.3 V may make less, and 5.5 V from the socket are allowed.
+    let package = dir.0.join("packages/logic/fan/package.nhl");
+    std::fs::create_dir_all(package.parent().unwrap()).unwrap();
+    let text = "package \"0.1.0\"\nbrief \"a fan\"\npart Fan {\nclass other\nbrief \"a fan\"\n\
+                pin 1 VDD power-in operating 3.3V..5.5V absolute -0.3V..6V\npin 2 GND ground\n\
+                source { maker \"x\"; mpn \"y\" }\nfootprint \"F\" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm }\nbody 3mm x 3mm x 1mm\n}\n";
+    std::fs::write(package, text).unwrap();
+    let fan = nihilo(&dir.0, &["add", "logic/fan", "--name", "fan"]);
+    assert!(first_added(&fan, "wrote").contains(&"VBUS -- fan.VDD".to_string()), "{fan:#}");
+    assert!(!news(&fan).iter().any(|f| f.contains("C003")), "{fan:#}");
+    // 5.5 V would destroy this one, so the supply that is a little low at worst is the better, and is told.
+    let lamp = nihilo(&dir.0, &["add", "led/ws2812b", "--name", "lamp"]);
+    assert!(first_added(&lamp, "wrote").contains(&"V3V3 -- lamp.VDD".to_string()), "{lamp:#}");
+    let found = news(&lamp);
+    assert!(found.iter().any(|f| f.contains("C003")) && !found.iter().any(|f| f.contains("C004")), "{lamp:#}");
+}
+
+/// A button in a chain has no place of its own, but the name it was given.
+#[test]
+fn add_keeps_the_name_of_a_link() {
+    let dir = two_supplies("link");
+    let v = nihilo(&dir.0, &["add", "switch/ts1187a", "--name", "btn"]);
+    assert!(first_added(&v, "open")[0].contains("-- btn: Button --"), "{v:#}");
+}
+
+/// The chip makes the voltage of its cores itself, with a coil that its package has ready.
+#[test]
+fn add_names_the_module_that_feeds_a_chip() {
+    let dir = two_supplies("core");
+    let bare = nihilo(&dir.0, &["add", "mcu/rp2350", "--type", "Rp2354a", "--name", "mcu"]);
+    assert_eq!(codes(&bare), ["E061"]);
+    let help = bare["diagnostics"][0]["help"].to_string();
+    assert!(help.contains("Rp2354aCore") && !help.contains("add a package"), "{help}");
+    let core = nihilo(&dir.0, &["add", "mcu/rp2350", "--type", "Rp2354aCore", "--name", "brain"]);
+    assert_eq!(core["ok"], true, "{core:#}");
+
+    // Its controller is reached through the module.
+    let sensor = nihilo(&dir.0, &["add", "sensor/sht40", "--name", "env"]);
+    assert!(first_added(&sensor, "wrote").contains(&"brain.mcu.i2c(bus) -- env.i2c".to_string()), "{sensor:#}");
+    assert_eq!(first_added(&sensor, "open"), [""; 0]);
+    let second = nihilo(&dir.0, &["add", "sensor/aht20", "--name", "skin"]);
+    assert!(first_added(&second, "wrote").contains(&"brain.mcu.i2c(bus) -- skin.i2c".to_string()), "{second:#}");
+    for v in [&sensor, &second] {
+        assert!(!news(v).iter().any(|f| f.contains("C011")), "{v:#}");
+    }
+    let card = nihilo(&dir.0, &["add", "memory/spi-flash", "--type", "W25q16", "--name", "disk"]);
+    let wires = [first_added(&card, "wrote"), first_added(&card, "open")].concat();
+    assert!(wires.contains(&"brain.mcu.out(disk_cs) -- disk.CS".to_string()), "{card:#}");
+}
+
+/// Two that change the source at the same time take turns, and neither loses the other's part.
+#[test]
+fn two_adds_at_once_both_count() {
+    let dir = two_supplies("turns");
+    let parts = [("sensor/sht40", "env"), ("sensor/tmp117", "skin"), ("led/ws2812b", "lamp"), ("sensor/bme280", "air")];
+    std::thread::scope(|s| {
+        for (package, name) in parts {
+            let root = &dir.0;
+            s.spawn(move || assert_eq!(nihilo(root, &["add", package, "--name", name])["ok"], true));
+        }
+    });
+    let text = std::fs::read_to_string(dir.0.join("hw/main.nhl")).unwrap();
+    for (package, name) in parts {
+        assert!(text.contains(&format!("use {package}\n")) && text.contains(&format!("{name}: ")), "{package}: {text}");
+    }
+}
+
 /// Whoever edits a package of the project knows that it changed.
 #[test]
 fn own_packages_change_without_a_word() {
