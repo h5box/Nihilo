@@ -1043,10 +1043,16 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,     [RUN] = run,       [BEGIN] = begin,   [FINISH] = finish, [ACT] = act,
-        [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
-        [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
-        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,     [MEMORY] = memory,
+        [START] = start,     [RUN] = run,
+        [BEGIN] = begin,     [FINISH] = finish,
+        [ACT] = act,         [INJECT] = inject,
+        [HOLD] = hold,       [BREAK] = breaks,
+        [VOLTS] = volts,     [SNAPSHOT] = snapshot,
+        [RESTORE] = restore, [REPORT] = report,
+        [FORGET] = forget,   [ALLOW] = allow,
+        [WORKED] = worked,   [COUNTS] = counts,
+        [HEAR] = hear,       [MOTION] = motion,
+        [MOVE] = move,       [MEMORY] = memory,
         [KNOBS] = knobs,     [EVERY_PULSE] = every_pulse,
     };
     uint32_t length;
