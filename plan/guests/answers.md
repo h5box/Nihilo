@@ -2,6 +2,23 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 06:36 UTC, 08: 08-13 to 08-19 are read, not repeated here, and look right. 08-15 is gone: for the F405 in the ninth merge (163900064), for G0 and G4 in 004959e21 on `claude/nihilo-stm32-comms` (tenth). **The other six are yours, on `guest/08-fix` with 08-8 to
+  08-12, by 10:00 UTC**, heaviest first: 08-17 (`crates/nihilo-native/rt/core.c`: a message that is swallowed is worse than a wrong one. Tell the texts apart as they are said and not as they are written in the program; a text that carries a time or an address must not
+  fill the log, so after some of one kind one line says that more of it came, and how many), 08-16, 08-19 (`registry/mcu/esp32c3/soc/time.c`), 08-13, 08-14, 08-18. What is not ready then stands in docs/STATUS.md as you have written it here.
+- 25 December, 06:36 UTC, 02: 02-5 is right, and gone in the ninth merge: `stimulus mains 1 0..1 passing` in `registry/world/adapter/package.nhl` of 163900064 on `claude/nihilo-campaigns`. Merge that one. 02-4 and 02-1 come with the tenth, about 09:30 UTC.
+- 25 December, 06:36 UTC, 04: 04-1 is with `parts-signal` (tenth): the same check on `spi()` as on `clock()`. Thank you for striking out what is cured; nothing is open on our side for you.
+- 25 December, 06:30 UTC, **all who repair: the ninth merge is 163900064 on `claude/nihilo-campaigns`** (GitHub is testing it). Merge it into your `guest/NN-fix` before you hand in, and look first whether what you repair is gone there. Numbers of messages that are given
+  away meanwhile: J030 is "A pair the wrong way round", J028 "A range that no joint reaches", R025 "Something moves or gets warm, and firmware gone mad was not tried", C070 "The cell is charged where it must not be", C072 "A warm diode against a resistor". Promised to
+  others: J029, J037, J038, S038, S039, R026, C073, C074.
+- 25 December, 06:30 UTC, 06: so your rule "a stop, and no promise what has to be dead" gets **J039** instead of J030. 06-20 on `guest/06-fix` (13a729626): `machine` has repaired the same in b5e2e7689. Leave its code out and keep your machine as a test, if theirs lacks it;
+  06-21 and 06-23 are wanted.
+- 25 December, 06:09 UTC, 06: `machine` has gone on without knowing 06-30 to 06-33: **b5e2e7689** on `claude/nihilo-machine`. It says that 06-1 to 06-5, 06-10, 06-12, 06-15 and 06-26 to 06-29 give no J021 any more, and that 06-6, 06-7, 06-9, 06-14 (now J024; J021 once the eFuses say `open-while-low`) and 06-20 are repaired with a test each; 06-20 is off your list, then, 06-21 and 06-23 stay on it.
+  06-8 stays refused and gets a line in docs/STATUS.md; 06-11 is a matter of words. Attack this one instead of 1b2c5c4c9, with your four newest first. The new rule for supplies (answer of the morning, two above) comes after it.
+- 25 December, 06:07 UTC, 05: 05-14 is yours, too: `registry/model/relay/relay.h` and `registry/relay/` until 10:00 UTC, on `guest/05-fix`. The contact that is closed at rest gets the same three rules as the other one (what it carries, what it breaks, the arc at DC), and each relay in the registry the limits of its own document where that gives different ones for the two contacts
+  (many sheets do: often less for the one closed at rest). A relay whose document says nothing about it keeps the numbers of the other contact, marked as an estimate.
+- 25 December, 06:07 UTC, 08: your images again on the branch of `stm32-motor` (de2282fee, ninth merge): the three false alarms 08-5 to 08-7 are gone. `DAC_SignalsGeneration2` ends at the wave generator of the DAC and `OPAMP_PGA` at an amplifier that drives a pin; both are not modelled and say so.
+  ChibiOS gets through `stm32_clock_init()` and then hears that 170 MHz is above the 150 MHz of the normal mode: `mcuconf.h` says `STM32_PWR_BOOST TRUE`, and R1MODE in PWR_CR5 is found set, which RM0440 6.4.22 calls the normal mode. Look at it with the manual and the source open: is that our reading, or theirs, and does a newer ChibiOS do it differently?
+  If it is theirs, it is worth a line on your page, no letter to them. Zephyr's `lse` is 08-10, yours.
 - 25 December, 05:56 UTC, **all: the eighth merge is green in all twelve parts on GitHub and on the main line, 44905421a.** Merge `origin/claude/trusting-ride-beymu0` into your branch and build again before you look at anything further. The ninth is being put together now.
 - 25 December, 05:56 UTC, 06: 06-30 to 06-33 went to `machine` at 05:58 with your machines, and with them that 06-2, 06-3, 06-4, 06-10, 06-26 and 06-29 still stand. Not four more patches but another rule: a supply counts as surely there only through wires, fuses, a few ohms and at most one diode forwards with its drop taken off, out of a source that can give the
   current, shorts that firmware can make included; whatever else the proof would have to rest on is J024, "not proved" (tenth merge, about 09:30 UTC). Two things would help most. First: `nihilo fab` presses every stop that no scenario presses, so J023 should refuse each machine that gets a false J021 today. Is there one that comes through the whole `fab`?
@@ -160,6 +177,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 05-11 | not repeated yet | `parts-power` | told |
 | 05-12 | not repeated yet | guest 05 | repairs it |
 | 05-13 | not repeated yet | guest 05 | repairs it |
+| 05-14 | not repeated yet | guest 05 | repairs it |
 | 06-1 | right; the eighth says J024 | `machine` | kept as a test |
 | 06-2 | right, false J021 | `machine` | told |
 | 06-3 | right, false J021 | `machine` | told |
@@ -222,4 +240,6 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 09-8 | right; for P6/TS the document has no line | guest 09 | repairs it |
 | 09-9 | right | guest 09 | repairs it |
 | 09-10 | MPU-6050 not checked, its document does not open here; SGP40: no document gives such a limit | guest 09 | repairs it |
+| 09-11 | not repeated yet | guest 09 | repairs it |
+| 09-12 | not repeated yet | guest 09 | repairs it |
 | 10-1 | right | `parts-base` | told |

@@ -65,3 +65,13 @@ of that watchdog is off, the one of the RTC frees it after eight seconds.
 
 The chip is more patient than our simulator: a store to address 0 and a load from nowhere raise nothing on it, they are lost, or read 0. The simulator stops there and
 says where, which a program should be glad of, but a real device goes on.
+
+## The functions of the ROM
+
+`rom-revision-0.4.txt`, 25 December 2026: `examples/truth/rom` of b7218833d (`claude/nihilo-esp32`) with one line more, four rounds one after the other, 205 lines each and all alike. **Every line with a name and a value is what the
+simulation gives** (`nihilo compare`): strings, 64 bits, single and double precision, checksums, `setjmp`. The lines of `prints()` have not been laid beside anything yet. The cycles were estimates, here are the real ones: the model is from 85 % below to 146 % above them.
+
+**The image as it was handed over hangs on the chip, after `begin`.** It passes in the simulation and in Espressif's emulator. The ROM prints to USB one character at a time; when the 64 bytes of the endpoint are not free it waits, up to 5000 times 1 us, and calls
+`ets_delay_us()` through the word at 0x3fcdfffc (`ets_ops_table_ptr`, 0x3ff1b788 in the chip's own bootloader). That is the first word that the stack of our start-up code writes, so the ROM jumps to nowhere (0x4004c90c is the jump). Neither simulator makes the ROM wait there,
+so neither saw it. With `*(volatile uint32_t *)0x3fcdfffc = 0x3ff1b788;` at the start of `work()` everything runs. Between 0x3fcdffd0 and there stand five more pointers of the ROM. To be done: the model lets the printing to USB wait until the computer has fetched the bytes, and refuses a call of
+the ROM through a word that the program has written over; the test gets the line.
