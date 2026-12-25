@@ -1,5 +1,5 @@
 // C004
-// TI SLVSF16B Table 7.1 p. 6 limits DRV8316C CPL to -0.3 V..VM + 0.3 V;
+// TI SLVSH07 Table 7.1 p. 6 limits DRV8316C CPL to -0.3 V..VM + 0.3 V;
 // 15 V on CPL with VM = 12 V exceeds the 12.3 V ceiling.
 use motor-driver/three-phase
 use passive

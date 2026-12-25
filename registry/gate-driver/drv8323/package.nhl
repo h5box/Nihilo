@@ -11,29 +11,29 @@ part Drv8323h {
     class other
     brief "TI DRV8323H, set by resistors, three shunt amplifiers, WQFN-40"
 
-    // The absolute maximum of VCP is VM + 13.5 V.
+    // The absolute maximum of VCP is VM + 15.5 V (SLVSDJ3D Table 7.1 p. 12).
     param pumps text "VCP: VM CPL CPH"
-    param pumps-by voltage 13.5V
+    param pumps-by voltage 15.5V
     // 100 kohm to ground inside: 7.5.
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
-    pin 1 CPL passive supply VM absolute -0.3V.. over-supply 0V required
-    pin 2 CPH passive supply VM absolute -0.3V.. over-supply 13.5V required
-    pin 3 VCP power-out supply VM operating 4V..80V absolute -0.3V.. over-supply 13.5V required
+    pin 1 CPL passive supply VM absolute -0.3V.. over-supply 1V required
+    pin 2 CPH passive supply VM absolute -0.3V.. over-supply 15.5V required
+    pin 3 VCP power-out supply VM operating 4V..80V absolute -0.3V.. over-supply 15.5V required
     pin 4 VM power-in draws 14mA operating 6V..60V absolute -0.3V..65V  // draws: p14, ENABLE high, inputs 0, VM 24V
     pin 5 VDRAIN analog absolute -0.3V..65V required
-    pin 6 GHA passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
+    pin 6 GHA passive supply VCP absolute -5V..80V over-supply 1V max 25mA
     pin 7 SHA analog supply VM absolute -5V..70V over-supply 5V
-    pin 8 GLA passive absolute -0.5V..13.5V max 25mA
+    pin 8 GLA passive absolute -0.5V..18V max 25mA
     pin 9 SPA analog absolute -1V..1V required
     pin 10 SNA analog absolute -1V..1V required
     pin 11 SNB analog absolute -1V..1V required
     pin 12 SPB analog absolute -1V..1V required
-    pin 13 GLB passive absolute -0.5V..13.5V max 25mA
+    pin 13 GLB passive absolute -0.5V..18V max 25mA
     pin 14 SHB analog supply VM absolute -5V..70V over-supply 5V
-    pin 15 GHB passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
-    pin 16 GHC passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
+    pin 15 GHB passive supply VCP absolute -5V..80V over-supply 1V max 25mA
+    pin 16 GHC passive supply VCP absolute -5V..80V over-supply 1V max 25mA
     pin 17 SHC analog supply VM absolute -5V..70V over-supply 5V
-    pin 18 GLC passive absolute -0.5V..13.5V max 25mA
+    pin 18 GLC passive absolute -0.5V..18V max 25mA
     pin 19 SPC analog absolute -1V..1V required
     pin 20 SNC analog absolute -1V..1V required
     pin 21 SOC analog supply VREF absolute -0.3V.. over-supply 0.3V max 5mA
@@ -174,24 +174,24 @@ part Drv8323s {
     // 100 kohm to ground inside: 7.5. The two open drains read nothing; their levels are given so that any
     // logic may pull them up.
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
-    pin 1 CPL passive supply VM absolute -0.3V.. over-supply 0V required
-    pin 2 CPH passive supply VM absolute -0.3V.. over-supply 13.5V required
-    pin 3 VCP power-out supply VM operating 4V..80V absolute -0.3V.. over-supply 13.5V required
+    pin 1 CPL passive supply VM absolute -0.3V.. over-supply 1V required
+    pin 2 CPH passive supply VM absolute -0.3V.. over-supply 15.5V required
+    pin 3 VCP power-out supply VM operating 4V..80V absolute -0.3V.. over-supply 15.5V required
     pin 4 VM power-in operating 6V..60V absolute -0.3V..65V
     pin 5 VDRAIN analog absolute -0.3V..65V required
-    pin 6 GHA passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
+    pin 6 GHA passive supply VCP absolute -5V..80V over-supply 1V max 25mA
     pin 7 SHA analog supply VM absolute -5V..70V over-supply 5V
-    pin 8 GLA passive absolute -0.5V..13.5V max 25mA
+    pin 8 GLA passive absolute -0.5V..18V max 25mA
     pin 9 SPA analog absolute -1V..1V required
     pin 10 SNA analog absolute -1V..1V required
     pin 11 SNB analog absolute -1V..1V required
     pin 12 SPB analog absolute -1V..1V required
-    pin 13 GLB passive absolute -0.5V..13.5V max 25mA
+    pin 13 GLB passive absolute -0.5V..18V max 25mA
     pin 14 SHB analog supply VM absolute -5V..70V over-supply 5V
-    pin 15 GHB passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
-    pin 16 GHC passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
+    pin 15 GHB passive supply VCP absolute -5V..80V over-supply 1V max 25mA
+    pin 16 GHC passive supply VCP absolute -5V..80V over-supply 1V max 25mA
     pin 17 SHC analog supply VM absolute -5V..70V over-supply 5V
-    pin 18 GLC passive absolute -0.5V..13.5V max 25mA
+    pin 18 GLC passive absolute -0.5V..18V max 25mA
     pin 19 SPC analog absolute -1V..1V required
     pin 20 SNC analog absolute -1V..1V required
     pin 21 SOC analog supply VREF absolute -0.3V.. over-supply 0.3V max 5mA
@@ -328,24 +328,24 @@ part Drv8323rs {
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
     pin 1 FB analog absolute -0.3V..7V required
     pin 2 PGND ground
-    pin 3 CPL passive supply VM absolute -0.3V.. over-supply 0V required
-    pin 4 CPH passive supply VM absolute -0.3V.. over-supply 13.5V required
-    pin 5 VCP power-out supply VM operating 4V..80V absolute -0.3V.. over-supply 13.5V required
+    pin 3 CPL passive supply VM absolute -0.3V.. over-supply 1V required
+    pin 4 CPH passive supply VM absolute -0.3V.. over-supply 15.5V required
+    pin 5 VCP power-out supply VM operating 4V..80V absolute -0.3V.. over-supply 15.5V required
     pin 6 VM power-in operating 6V..60V absolute -0.3V..65V
     pin 7 VDRAIN analog absolute -0.3V..65V required
-    pin 8 GHA passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
+    pin 8 GHA passive supply VCP absolute -5V..80V over-supply 1V max 25mA
     pin 9 SHA analog supply VM absolute -5V..70V over-supply 5V
-    pin 10 GLA passive absolute -0.5V..13.5V max 25mA
+    pin 10 GLA passive absolute -0.5V..18V max 25mA
     pin 11 SPA analog absolute -1V..1V required
     pin 12 SNA analog absolute -1V..1V required
     pin 13 SNB analog absolute -1V..1V required
     pin 14 SPB analog absolute -1V..1V required
-    pin 15 GLB passive absolute -0.5V..13.5V max 25mA
+    pin 15 GLB passive absolute -0.5V..18V max 25mA
     pin 16 SHB analog supply VM absolute -5V..70V over-supply 5V
-    pin 17 GHB passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
-    pin 18 GHC passive supply VCP absolute -5V..80V over-supply 0.5V max 25mA
+    pin 17 GHB passive supply VCP absolute -5V..80V over-supply 1V max 25mA
+    pin 18 GHC passive supply VCP absolute -5V..80V over-supply 1V max 25mA
     pin 19 SHC analog supply VM absolute -5V..70V over-supply 5V
-    pin 20 GLC passive absolute -0.5V..13.5V max 25mA
+    pin 20 GLC passive absolute -0.5V..18V max 25mA
     pin 21 SPC analog absolute -1V..1V required
     pin 22 SNC analog absolute -1V..1V required
     pin 23 SOC analog supply VREF absolute -0.3V.. over-supply 0.3V max 5mA
@@ -369,7 +369,7 @@ part Drv8323rs {
     pin 41 INHC input cell logic operating 0V..5.5V
     pin 42 INLC input cell logic operating 0V..5.5V
     pin 43 BGND ground
-    pin 44 CB analog absolute -0.3V..72V required
+    pin 44 CB analog supply SW absolute -0.3V..72V over-supply 7V required
     // It needs the cathode of a Schottky diode from ground, which takes it below the -0.3 V of the table in every period: -2 V,
     // which the table allows for 30 ns.
     pin 45 SW power-out supply VIN absolute -2V..65V over-supply 0V required
