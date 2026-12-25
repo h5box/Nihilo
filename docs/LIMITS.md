@@ -48,6 +48,9 @@ that is off keeps its elements in the circuit, such as the regulator of a module
   hundred times as much at 100 °C as at 25 °C, only `check` knows, from the typical curve and by a rule of thumb (C072).
 - Supplies that vary (`net VIN 8V..25V`) are checked at both ends, all of them at the lower one together and at the upper one together:
   a mistake that needs one at its lower end and another at its upper is not seen. No scenario is run at the ends by itself.
+- Whether the two pins of a bootstrap or a charge pump are joined, `check` sees up to 1 ohm between them (C015); from there to where the
+  pump makes nothing any more it is quiet, and so it is where a package does not ask for the capacitor (`need decoupling A to B`). A
+  lowest voltage that follows another pin, such as VS - 0.3 V at the upper output of a half bridge, no package can say.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
   docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits: `S039` names it if it never measured more
   than 5 mV, and nobody is told above that, where they are less than 1 part in 500.

@@ -5,6 +5,7 @@ Ws2812b,absolute,VDD,-,5.3V,3
 # No recommended supply range stated; tables are for VDD=5V, p1 says "3.3 V power supply is supported".
 Ws2812b,operating,VDD,,,-
 # Logical input voltage -0.3V to VDD+0.7V.
+Ws2812b,absolute,DIN,-0.3V,,3
 Ws2812b,over-supply,DIN,,0.7V,3
 # No current stated; 12 mA appears only as a test condition of the LED table p4.
 Ws2812b,amps,,,,-

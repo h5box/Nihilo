@@ -967,3 +967,28 @@ part Line5 {
     source { mpn "LINE5"; price 0.05USD }
     footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
 }
+
+// A shunt reference, as the TL431: it takes what is left over, so that REF stays at 2.5 V.
+part Shunts {
+    class regulator
+    pin 1 CATHODE analog required
+    pin 2 REF analog required
+    pin 3 ANODE analog required
+    stimulus volts 2.5V 2.45V..2.55V "at REF"
+    model {
+        supply reference IDEAL ANODE volts volts ohms 1ohm
+        sense error REF IDEAL BASE ANODE CATHODE ANODE gain 67 gbw 1MHz ohms 100ohm low 0V high 1V
+        npn pass CATHODE BASE FOOT is 1e-14A bf 200
+        resistor foot FOOT ANODE ohms 10ohm
+    }
+    source { mpn "SHUNTS"; price 0.05USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+}
+
+part Picky3 {
+    class logic
+    pin 1 VCC power-in operating 2.4V..3.6V draws 1mA
+    pin 2 GND ground
+    source { mpn "PICKY3"; price 0.05USD }
+    footprint "picky3" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
+}

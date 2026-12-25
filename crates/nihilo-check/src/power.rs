@@ -382,6 +382,13 @@ fn decoupled(f: &Facts, out: &mut Diags) {
             let is_end = |n: NetId| to.map_or_else(|| is_own_ground(f, id, n), |to| p.pins[to] == Some(n));
             let (name, show) = (f.d.pin_path(PinRef { part: id, pin }), |x| format_si(x, Unit::Farad));
             if let Some(to) = to {
+                if let Some(how) = joined(f, net, p.pins[to]) {
+                    let other = f.d.pin_path(PinRef { part: id, pin: to });
+                    let text = format!("{name} and {other} are {how}, but {name} asks for {} between them", show(farads));
+                    let help = "what it feeds, a driver or a pump, gets no voltage: give each pin a net of its own, and the compiler adds the capacitor";
+                    out.push(f.about(Diag::error("C015", text).help(help), id).about(name));
+                    continue;
+                }
                 astray(f, (id, pin, to), farads, out);
             }
             let all: Vec<(PartId, f64)> = capacitors(f, net, is_end).collect();
@@ -421,6 +428,19 @@ fn decoupled(f: &Facts, out: &mut Diags) {
         }
     }
 }
+
+/// What leaves no voltage between two pins that need a capacitor.
+fn joined(f: &Facts, a: NetId, b: Option<NetId>) -> Option<String> {
+    let b = b?;
+    if a == b {
+        return Some("one net".into());
+    }
+    let (part, ..) = f.resistors(a).find(|(_, ohms, to)| *to == b && *ohms <= WIRE_OHMS)?;
+    Some(format!("joined by {}", f.path(part)))
+}
+
+/// A resistor up to here is a bridge of wire.
+const WIRE_OHMS: f64 = 1.0;
 
 /// A capacitor of a bootstrap or a charge pump that hangs with its other end somewhere else. The compiler
 /// adds the right one all the same, and the wrong one is charged anew at every edge.
@@ -711,11 +731,47 @@ fn through(f: &Facts, ohms: f64, from: NetId, to: NetId) -> Through {
         return Through::Feeds;
     }
     let sum: Option<f64> = takers().map(|(_, p)| p.draws_amps).sum();
+    if let (Some(high), Some(low)) = (f.d.nets[from].volts, f.d.nets[to].volts)
+        && shunted(f, to).is_some_and(|made| (made / low - 1.0).abs() <= 0.1)
+    {
+        // What is taken comes out of the same resistor.
+        let known: f64 = takers().filter_map(|(_, p)| p.draws_amps).sum();
+        return if known < (high - low) / ohms { Through::Feeds } else { Through::Signal };
+    }
     match (takers().next().is_some().then_some(sum), f.d.nets[to].volts.or(f.d.nets[from].volts)) {
         (Some(Some(i)), Some(v)) if i * ohms <= 0.1 * v => Through::Feeds,
         (Some(None), Some(v)) if 1e-3 * ohms <= 0.101 * v => Through::Untold,
         _ => Through::Signal,
     }
+}
+
+/// The voltage at which a shunt reference such as the TL431 holds a net: that of its own at REF, times what the divider between
+/// the net and its ANODE makes of it.
+fn shunted(f: &Facts, net: NetId) -> Option<f64> {
+    f.d.pins_on(net).find_map(|(r, _)| {
+        let (p, def) = (&f.d.parts[r.part], f.d.def(r.part));
+        let power = |p: &PinDef| matches!(p.kind, PinKind::PowerIn | PinKind::PowerOut);
+        if def.class != PartClass::Regulator || def.pins.iter().any(power) {
+            return None;
+        }
+        let first = |kind: ElementKind| match p.elements.iter().find(|e| e.kind == kind)?.nodes[0] {
+            Node::Pin(pin) => Some(pin),
+            Node::Internal(_) => None,
+        };
+        let (cathode, reference) = (first(ElementKind::Npn)?, first(ElementKind::Sense)?);
+        let grounded = p.pins.iter().flatten().any(|n| f.d.nets[*n].kind == NetKind::Ground);
+        if cathode != r.pin || !grounded {
+            return None;
+        }
+        let volts = def.stimuli.iter().find(|s| s.name == "volts")?.default.value;
+        let at = p.pins[reference]?;
+        if at == net {
+            return Some(volts);
+        }
+        let siemens = |end: &dyn Fn(NetId) -> bool| f.resistors(at).filter(|(.., to)| end(*to)).map(|(_, ohms, _)| 1.0 / ohms).sum::<f64>();
+        let (up, down) = (siemens(&|n| n == net), siemens(&|n| f.d.nets[n].kind == NetKind::Ground));
+        (up > 0.0).then(|| volts * (1.0 + down / up))
+    })
 }
 
 /// Every supply net must be reachable from something that delivers power.

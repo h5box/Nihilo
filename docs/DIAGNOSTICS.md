@@ -352,7 +352,8 @@ Something hangs on a supply that has no source: no regulator output, no connecto
 path from another supply. Usually the port of a module was never wired, as in
 `buzzer.vcc -- V3V3`. A resistor above 100 ohm is a signal path, unless everything behind it says
 with `draws` how little it takes and no more than a tenth of the voltage is lost. In front of a Zener
-diode of the voltage of the net it may have any value. As a warning: something behind the resistor does not say what it draws, and
+diode of the voltage of the net it may have any value; in front of a shunt reference such as the TL431, whose divider makes the
+voltage of the net within a tenth, any that lets through more than those behind it say they draw. As a warning: something behind the resistor does not say what it draws, and
 a milliampere would do no harm.
 
 What carries a supply on: a resistor as above, an inductor, a switch, a transistor whichever way it is
@@ -434,7 +435,9 @@ than half of what the datasheet of the chip names. The simulated chip may run al
 the real one resets now and then.
 
 The capacitor of a bootstrap or a charge pump lies between two pins. With its other end on ground
-it holds nothing up and is charged anew at every edge.
+it holds nothing up and is charged anew at every edge. With both pins on one net, or joined by a resistor of up to 1 ohm, there is no
+capacitor at all, whatever stands in the list of parts: the upper transistor never switches on, the pump makes no voltage. The
+compiler adds none there.
 
 The datasheet may also name a largest value, which holds for everything between the two pins
 together, and a range for the series resistance. Outside of them a regulator swings, or a charge

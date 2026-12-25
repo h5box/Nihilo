@@ -30,7 +30,7 @@ sha256 = "f1ef889555d28781a31b5216cccd9bf707d124f485e574d209dc4ed3a08a19c9"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "66718dec4a58c397bba63d7f20114ee1990bf64433d65f31aea8c0b520f427c8"
+sha256 = "13f4c72d25c010694b8972ef995fde001e93959a4ef5c99e1461d35fdca19c41"
 
 [packages."mechanics/bar-mount"]
 version = "1.0.0"
@@ -73,11 +73,11 @@ version = "1.0.0"
 sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
-"mcu.bus" = ["PC6", "PC5"]
-"mcu.dout" = ["PC0"]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.dout" = ["PC6"]
 "mcu.excite" = ["PA2"]
 "mcu.green" = ["PC3"]
-"mcu.key" = ["PC7"]
-"mcu.red" = ["PC2"]
-"mcu.sclk" = ["PC1"]
+"mcu.key" = ["PC5"]
+"mcu.red" = ["PC0"]
+"mcu.sclk" = ["PC7"]
 "mcu.serial" = ["PD5", "PD6"]
