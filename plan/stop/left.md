@@ -22,3 +22,10 @@ Needless doubts (J024 where the net is dead) that were looked at:
 |---|---|
 | `core 114` | the net has 3 V by a pin through a resistor and a light, but only while the same pin is low for the gate: one pin counts as high and low at once |
 | `core 42` | a voltage behind a Zener diode counts without what loads it: 1.12 V said, 0.23 V true |
+
+Counted on 25 December, 11:40 UTC, with the program of c303ed5e9: 1614 random machines in six minutes, false proofs 0 of 2522, J020 on
+right machines 20 of 502 (7 by pins without resistance, 4 by a diode that passes all volts, 4 by a capacitor, 3 by a P channel whose
+gate a supply holds, `all 306`, not looked at yet; 1 each as `moves 127` and `moves 238`), needless doubts 99. By hand: 0 of 55 and 0 of 29.
+
+Told by the makers of the arm, not looked at yet: a capacitor from the gate of a P channel to its source, in a switch for the supply of
+the servos, takes the proof away ("can pull down its gate"), and so does joining `both.Y` of the hub with EN of its LMR16030.
