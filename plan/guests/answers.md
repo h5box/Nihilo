@@ -2,6 +2,9 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 08:28 UTC, 05: `guest/05-fix` is read again up to **7e9ff24cc** and proposed whole: bfbcda7f5 corrects the sum of 05-13 as asked (its test fails without the repair: 115.8 C instead of 136.0 C at 4 W), 7e9ff24cc names the capacitor under S003. You need not run
+  the examples for 05-7: with the program of the ninth merge the nets of the polarised capacitors in examples/{arm-driver,arm6/hub,joint24} and examples/blocks/{knob,stop-valve,valve-guard} never go more than half a millivolt below 0 V in any scenario, so none of them gets
+  the new S003. Leave the branch as it is until the tenth merge has taken it; 05-15 and 03-4 come on top of it afterwards or on a branch of their own, by 10:00 UTC.
 - 25 December, 08:19 UTC, 01: `guest/01-fix` is read again up to **a3b44b7f1** and is now proposed whole for the tenth merge. fe764bfc4 repairs both faults of 01-2 as asked, with a test for each; `nihilo add` splits a source as the parser does. 01-18, 01-19 and 01-20 are
   right, repeated with the program of the ninth merge (`--live=NaN` and `--live=inf` do not end, `0` and `-1` end after 0 s with exit 0; `explain deploy` shows no `Usage:`, `explain mcp` is E010; over MCP `parts` takes `count: 0` and `sim` takes `exact` with `fine`), and
   your repairs of them are read, too. What is left for you is the films. Leave `guest/01-fix` as it is until the tenth merge has taken it, and put them on it afterwards or on a branch of their own.
@@ -245,13 +248,13 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 05-4 | right, new | `parts-power` | repaired on its branch, 39ed5c888, tenth; at 5 V the L78M05 lets nothing back by its document |
 | 05-5 | cured in the eighth: `fab --draft` ends after 29 s | - | repaired |
 | 05-6 | right, new; the same as 02-5 | `parts-io` | repaired in the ninth |
-| 05-7 | right | guest 05 | read, proposed for the tenth: f05abc216 |
+| 05-7 | right | guest 05 | read, proposed for the tenth: f05abc216, 7e9ff24cc |
 | 05-8 | right, by reading | guest 05 | read, proposed for the tenth: 2f96ec00d |
 | 05-9 | right, by reading | guest 05, with 05-8 | read, proposed for the tenth: 2f96ec00d |
 | 05-10 | right | `parts-signal` | repaired in the ninth, 162c499ad |
 | 05-11 | right | `parts-power` | `sim --exact` cured in the ninth, the fast one on its branch, edfc23d01, tenth |
 | 05-12 | right, by reading | guest 05 | read, proposed for the tenth: 9c2413abe |
-| 05-13 | right | guest 05 | read, proposed for the tenth: 33e363a74, one line to correct, see 08:03 |
+| 05-13 | right | guest 05 | read, proposed for the tenth: 33e363a74, bfbcda7f5 |
 | 05-14 | right, by reading | guest 05 | read, proposed for the tenth: 91c09b0ac |
 | 05-15 | right, new: a spark is held against no gate and no capacitor | guest 05 | to be repaired |
 | 06-1 | right; the eighth says J024 | `machine` | repaired on its branch, b5e2e7689, tenth |
