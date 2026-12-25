@@ -256,9 +256,9 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
     let mut text = card::package(&info, &project.registry);
     let written = format!("    use {}\n", info.path);
     text = text.replacen(&written, &format!("{written}    x: {name}{asks}\n"), 1);
-    let _ = writeln!(text, "\n{} has {} more: {}", info.path, others.len(), others.join(", "));
     let assumed = assumed::about(&info);
     text += &assumed;
+    let _ = writeln!(text, "\n{} has {} more: {}", info.path, others.len(), others.join(", "));
     let mut result = json!(info);
     result["assumed"] = assumed.trim().into();
     result["others"] = json!(others);
