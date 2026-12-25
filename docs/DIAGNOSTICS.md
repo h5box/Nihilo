@@ -194,7 +194,8 @@ other get there fast: every level that uses the one below twice doubles their nu
 ### E050 - Two supplies are shorted
 
 The wires connect two nets that were declared with different voltages, or a supply
-with ground. The place shown is the wire that brought them together.
+with ground. The place shown is the wire that brought them together. A `port` with a range, such as `port vin 4.5V..28V`, takes every supply
+that stays within it.
 
 ### E051 - No two signals to lay side by side
 

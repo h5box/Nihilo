@@ -509,7 +509,7 @@ fn edges_at_work<'a>(d: &Design, n: &'a NodeReport, net: NetId, levels: Levels) 
     let wave = |net| n.waves.iter().find(|w| w.net == net);
     let of = wave(net)?;
     let mut seen = edges_of(of, levels);
-    for (volts, supply) in d.supplies_of(net).into_iter().filter_map(|s| d.nets[s].volts.zip(wave(s))) {
+    for (volts, supply) in d.supplies_of(net).into_iter().filter_map(|s| d.nets[s].least_volts().zip(wave(s))) {
         seen.retain(|e| waves::at(&supply.points, e.at) >= SUPPLIED * volts);
     }
     Some((of, seen))

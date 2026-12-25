@@ -145,7 +145,9 @@ included, has its own list. A `part` or `module` that only this device needs may
 `hw/main.nhl` as well, beside `device` and written as in a package.
 
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
-error, always. Every device needs exactly one `ground` net.
+error, always. Every device needs exactly one `ground` net. `net VIN 8V..25V` is a supply that may have any voltage between the two, such as
+that of a battery or of a brick that somebody else buys: each rule of `check` takes the end that is worse for it. A `port` of a module
+says in the same way what may be put on it.
 
 A net may say what its copper has to stand, and two of them that they belong together:
 

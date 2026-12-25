@@ -28,7 +28,10 @@ pub fn check(f: &Facts, out: &mut Diags) {
             (NetKind::Power, Says::Ground) => true,
             (NetKind::Power, Says::Minus) => net.volts.is_some_and(|v| v > 0.0),
             (NetKind::Power, Says::Plus) => net.volts.is_some_and(|v| v < 0.0),
-            (NetKind::Power, Says::Volts(said)) => net.volts.is_some_and(|v| (v - said).abs() > NAMED_WITHIN * said.abs()),
+            (NetKind::Power, Says::Volts(said)) => net.volts.zip(net.least_volts()).is_some_and(|(a, b)| {
+                let v = said.clamp(a.min(b), a.max(b));
+                (v - said).abs() > NAMED_WITHIN * said.abs()
+            }),
         };
         if !wrong {
             continue;

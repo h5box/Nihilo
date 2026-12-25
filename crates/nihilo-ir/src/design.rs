@@ -359,7 +359,7 @@ pub enum NetKind {
 pub struct Net {
     pub name: String,
     pub kind: NetKind,
-    /// Declared nominal voltage of a supply net.
+    /// Declared nominal voltage of a supply net; of one that has a range, the end farther from ground.
     pub volts: Option<f64>,
     /// What the source says about it for the copper.
     #[serde(default, skip_serializing_if = "NetClass::is_plain")]
@@ -377,6 +377,9 @@ pub struct NetClass {
     /// The highest voltage against ground that it reaches, where that is not its nominal one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub peak_volts: Option<f64>,
+    /// Of a supply that may have any voltage of a range, the end nearer to ground.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub least_volts: Option<f64>,
 }
 
 impl NetClass {
@@ -1330,6 +1333,11 @@ impl Net {
     pub fn is_supply(&self) -> bool {
         self.kind != NetKind::Signal
     }
+    /// The voltage of a supply where it is nearest to ground.
+    pub fn least_volts(&self) -> Option<f64> {
+        self.class.least_volts.or(self.volts)
+    }
+
     /// The highest voltage against ground that the source tells of.
     pub fn reaches_volts(&self) -> Option<f64> {
         self.class.peak_volts.or(self.volts)

@@ -145,6 +145,15 @@ fn cables_and_grounds() {
 fn supplies_have_one_voltage_and_one_source() {
     let low = told(found("levels", HUB, &LEAF.replace("net V 12V", "net V 5V"), GOOD));
     assert!(low[0].starts_with("J003! cables join ") && low[0].contains("5V") && low[0].contains("12V"), "{low:?}");
+    // Boards that bear a range are at home on whatever lies in it.
+    let wide = |hub: &str, leaf: &str| {
+        let net = |board: &str, volts: &str| board.replace("net V 12V", &format!("net V {volts}"));
+        let said = told(found("levels-wide", &net(HUB, hub), &net(LEAF, leaf), GOOD));
+        said.into_iter().filter(|s| s.starts_with("J003")).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    assert_eq!((wide("12V", "9V..28V"), wide("9V..13V", "12V..24V")), (none.map(String::from).into(), none.map(String::from).into()));
+    assert!(wide("5V..9V", "12V..24V")[0].contains("9V"));
     let dark = after("dark", "hub: Hub { on base }", "hub: Hub { on base; without b }");
     assert_eq!(dark, ["J004! nothing in the machine feeds hub/V and what is joined to it"]);
     let two = after("two", "y: Leaf { on arm; mass 10g; without b p }", "y: Leaf { on arm; mass 10g; without p }");

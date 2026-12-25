@@ -742,6 +742,32 @@ fn messages_that_say_how_to_write_it() {
     assert!(named.starts_with("E041 ") && named.contains("small and capital letters count as the same"), "{named}");
 }
 
+/// The supply that a power brick or a battery gives is known by its range. `volts` is the end that asks most of what bears it.
+#[test]
+fn a_supply_with_a_range() {
+    let ends = |source: &str, name: &str| {
+        let d = design(source);
+        let net = d.net_by_name(name).unwrap();
+        (d.nets[net].volts, d.nets[net].least_volts())
+    };
+    let with = |net: &str| device(&format!("net V24 {net}\nV24 -- r: Res(1k) -- GND"));
+    assert_eq!(ends(&with("8V..25V amps 2A"), "V24"), (Some(25.0), Some(8.0)));
+    assert_eq!(ends(&with("-12V..-5V"), "V24"), (Some(-12.0), Some(-5.0)));
+    assert_eq!(ends(&with("8V..8V"), "V24"), (Some(8.0), Some(8.0)));
+    for wrong in ["-5V..5V", "0V..5V", "8V..", "..25V", "8A..25A"] {
+        assert!(!codes(&with(wrong)).is_empty(), "{wrong}");
+    }
+    // A port takes what lies within its range, and the net keeps its own.
+    let module = |port: &str, net: &str| {
+        let body = format!("net VIN {net}\nm: M\nm.vin -- VIN\nm.gnd -- GND");
+        device(&body).replace("device T", &format!("module M {{ port vin {port}\nport gnd ground\nvin -- r: Res(1k) -- gnd }}\ndevice T"))
+    };
+    assert_eq!(ends(&module("4V..28V", "8V..25V"), "VIN"), (Some(25.0), Some(8.0)));
+    assert_eq!(ends(&module("4V..28V", "12V"), "VIN"), (Some(12.0), Some(12.0)));
+    assert!(error(&module("9V..28V", "8V..25V"), "E050").contains("(8V..25V)"));
+    assert_eq!(codes(&module("12V", "8V..25V")), ["E050"]);
+}
+
 /// `fill` puts a file of the project into a memory. Whether the memory then holds it, the tests of the packages ask.
 #[test]
 fn a_memory_that_is_filled() {

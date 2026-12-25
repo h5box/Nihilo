@@ -8,7 +8,7 @@ use crate::parser::{Arg, Elem, Instance, Node as Syntax, Path, Seg, Stmt, StmtKi
 use crate::partdef::{NEAR_MM, PackageFiles, Param, ParamValue, PartTemplate, Row, SIDES, drivers, no_arguments, part_template};
 use crate::pins::{self, Failure, Request};
 use crate::project::{LockedPackage, OWN_PACKAGES, Project};
-use crate::read::{Args, closest, interface, no_block, once, quantity, unknown, wrong};
+use crate::read::{Args, closest, interface, no_block, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
 use std::cmp::Ordering;
 use std::collections::{BTreeMap, BTreeSet};
@@ -627,10 +627,23 @@ impl<'p> Elab<'p> {
         let mut a = Args::new(n);
         let arg = a.next("a name")?;
         let name = arg.word().ok_or_else(|| wrong(arg, "a name"))?;
+        let mut least = None;
         let (kind, volts) = if a.eat("ground") {
             (NetKind::Ground, Some(0.0))
         } else if a.peek().is_some_and(|x| !matches!(x.word(), Some("amps" | "volts"))) {
-            let volts = a.quantity(Unit::Volt)?;
+            // Of a range the end farther from ground: what bears that bears the other.
+            let volts = if matches!(a.peek().map(|x| &x.value), Some(Value::Range(..))) {
+                let at = a.next("a voltage")?;
+                let r = range(at, Unit::Volt)?;
+                if !(r.min * r.max > 0.0 && r.min.is_finite() && r.max.is_finite()) {
+                    return Err(wrong(at, "a range with two ends on the same side of ground, such as `8V..25V`"));
+                }
+                let (far, near) = if r.min > 0.0 { (r.max, r.min) } else { (r.min, r.max) };
+                least = Some(near).filter(|v| *v != far);
+                far
+            } else {
+                a.quantity(Unit::Volt)?
+            };
             if volts == 0.0 {
                 let d = Diag::error("E021", format!("{name} is ground, not a supply of 0V"));
                 self.diags.push(d.at(&arg.span).help(format!("write `{} {name} ground`", n.head.text)));
@@ -639,7 +652,7 @@ impl<'p> Elab<'p> {
         } else {
             (NetKind::Signal, None)
         };
-        let mut class = NetClass::default();
+        let mut class = NetClass { least_volts: least, ..NetClass::default() };
         if a.eat("amps") {
             class.amps = Some(a.positive(Unit::Ampere)?);
         }

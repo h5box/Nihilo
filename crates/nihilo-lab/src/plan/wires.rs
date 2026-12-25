@@ -101,7 +101,7 @@ fn lives(d: &Design, good: &Stand, wires: &Wires, net: NetId) -> Result<bool, Di
     }
     let enough = |b: &mut Bench| -> Result<bool, Diag> {
         b.idle(SETTLES);
-        Ok(d.nets[net].volts.map_or(LIVE_VOLTS, |v| v * LIVE) <= b.volts(net)?)
+        Ok(d.nets[net].least_volts().map_or(LIVE_VOLTS, |v| v * LIVE) <= b.volts(net)?)
     };
     if enough(&mut b)? {
         return Ok(true);

@@ -25,13 +25,40 @@ pub use stop::proof;
 pub use traffic::Busy;
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.
+/// The same with every supply at the lower end of its range. None if no supply has a range.
+fn at_lowest(d: &Design) -> Option<Design> {
+    d.nets.iter().any(|n| n.class.least_volts.is_some()).then(|| {
+        let mut low = d.clone();
+        low.nets.iter_mut().for_each(|n| n.volts = n.class.least_volts.take().or(n.volts));
+        low
+    })
+}
+
+/// Adds what is wrong at the other end of a range. The same finding stays once, as it is worse.
+fn join(out: &mut Diags, more: Diags) {
+    for d in more.0 {
+        match out.0.iter_mut().find(|x| (&x.code, &x.subject, &x.span) == (&d.code, &d.subject, &d.span)) {
+            Some(x) if d.severity > x.severity => *x = d,
+            Some(_) => {}
+            None => out.push(d),
+        }
+    }
+}
+
 pub fn check(d: &Design) -> Diags {
     let f = facts::Facts::new(d);
-    let mut out = Diags::default();
-    power::check(&f, &mut out);
-    signal::check(&f, &mut out);
-    load::check(&f, &mut out);
-    currents::check(&f, &mut out);
+    let electrical = |f: &facts::Facts| {
+        let mut out = Diags::default();
+        power::check(f, &mut out);
+        signal::check(f, &mut out);
+        load::check(f, &mut out);
+        currents::check(f, &mut out);
+        out
+    };
+    let mut out = electrical(&f);
+    if let Some(low) = at_lowest(d) {
+        join(&mut out, electrical(&facts::Facts::new(&low)));
+    }
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

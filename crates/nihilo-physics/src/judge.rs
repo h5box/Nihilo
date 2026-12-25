@@ -332,7 +332,7 @@ fn soft_case(d: &Design, t: &ThermalReport) -> Option<Diag> {
 
 /// What ground loses counts against the lowest supply.
 fn nominal(d: &Design, net: NetId) -> Option<f64> {
-    let volts = |n: NetId| d.nets[n].volts.map(f64::abs).filter(|v| *v > 0.0);
+    let volts = |n: NetId| d.nets[n].least_volts().map(f64::abs).filter(|v| *v > 0.0);
     if d.nets[net].kind == NetKind::Ground { (0..d.nets.len()).filter_map(volts).reduce(f64::min) } else { volts(net) }
 }
 
@@ -604,7 +604,7 @@ fn slow_edge(d: &Design, e: &EdgeReport) -> Option<Diag> {
 
 fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
     let net = &d.nets[e.net].name;
-    let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].volts);
+    let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].least_volts());
     let near = MARGIN_NEAR * supplies.reduce(f64::min).unwrap_or(0.0);
     let high = e.high_margin_volts <= e.low_margin_volts;
     let (margin, name) = if high { (e.high_margin_volts, "high") } else { (e.low_margin_volts, "low") };

@@ -64,7 +64,7 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
         {
             let show = |d: &DeclaredNet| match d.kind {
                 NetKind::Ground => format!("{} (ground)", d.name),
-                _ => format!("{} ({})", d.name, format_si(d.volts.unwrap_or(0.0), Unit::Volt)),
+                _ => format!("{} ({})", d.name, volts_text(d)),
             };
             if let Some(diags) = report.as_deref_mut()
                 && shorts.insert((&x.name, &y.name))
@@ -109,7 +109,7 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
             name: String::new(),
             kind: declared.map_or(NetKind::Signal, |d| d.kind),
             volts: declared.map(|d| if d.kind == NetKind::Ground { 0.0 } else { d.volts.unwrap_or(0.0) }),
-            class: NetClass::default(),
+            class: NetClass { least_volts: declared.and_then(|d| d.class.least_volts), ..NetClass::default() },
             pins: Vec::new(),
             span: None,
         };
@@ -166,15 +166,33 @@ pub fn group(e: &Elab, mut report: Option<&mut Diags>) -> Groups {
     Groups { of, nets }
 }
 
+/// `5V`, or `8V..25V`.
+fn volts_text(d: &DeclaredNet) -> String {
+    let far = d.volts.unwrap_or(0.0);
+    match d.class.least_volts {
+        Some(near) => Range::new(near.min(far), near.max(far)).show(Unit::Volt),
+        None => format_si(far, Unit::Volt),
+    }
+}
+
 /// Two names for one supply: grounds, or a port of a module on a net of about
-/// its voltage. Two supplies of the device itself were declared apart for a
+/// its voltage, or within the range that the port takes. Two supplies of the device itself were declared apart for a
 /// reason, even if their voltages are the same.
 fn same_supply(a: &DeclaredNet, b: &DeclaredNet) -> bool {
     match (a.kind, b.kind) {
         (NetKind::Ground, NetKind::Ground) => true,
         (NetKind::Power, NetKind::Power) if a.depth > 0 || b.depth > 0 => {
-            let (v, w) = (a.volts.unwrap_or(0.0), b.volts.unwrap_or(0.0));
-            (v - w).abs() <= 0.01 * v.abs().max(w.abs())
+            let of = |d: &DeclaredNet| {
+                let far = d.volts.unwrap_or(0.0);
+                let near = d.class.least_volts.unwrap_or(far);
+                Range::new(near.min(far), near.max(far))
+            };
+            let takes = |port: &DeclaredNet, net: &DeclaredNet| {
+                let (port, net) = (of(port), of(net));
+                let near = 0.01 * [port.min, port.max, net.min, net.max].into_iter().fold(0.0, |most: f64, v| most.max(v.abs()));
+                port.min - near <= net.min && net.max <= port.max + near
+            };
+            (a.depth >= b.depth && takes(a, b)) || (b.depth >= a.depth && takes(b, a))
         }
         _ => false,
     }

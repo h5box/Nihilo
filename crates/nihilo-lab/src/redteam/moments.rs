@@ -190,7 +190,7 @@ pub fn decay(d: &Design, waves: &[Wave], rails: &[NetId]) -> Vec<(String, f64, f
     let lives =
         |net: &NetId| d.pins_on(*net).filter(|(r, _)| d.def(r.part).behavior.as_ref().is_some_and(|b| b.supply == Some(r.pin))).count();
     let Some(net) = rails.iter().copied().max_by_key(|n| (lives(n), std::cmp::Reverse(*n))) else { return Vec::new() };
-    let (Some(w), Some(nominal)) = (waves.iter().find(|w| w.net == net), d.nets[net].volts) else { return Vec::new() };
+    let (Some(w), Some(nominal)) = (waves.iter().find(|w| w.net == net), d.nets[net].least_volts()) else { return Vec::new() };
     falls_to(w, &levels(d, net, nominal)).into_iter().map(|(level, at)| (d.nets[net].name.clone(), level, at)).collect()
 }
 

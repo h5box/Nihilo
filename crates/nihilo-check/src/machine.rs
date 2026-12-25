@@ -63,6 +63,12 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     grounds(m, &w, &mut out);
     levels(m, &w, &mut out);
     supplies(m, &w, &mut out);
+    let low = at_lowest(m);
+    if let Some(low) = &low {
+        let mut found = Diags::default();
+        supplies(low, &w, &mut found);
+        crate::join(&mut out, found);
+    }
     benches(m, &mut out);
     bodies(m, &mut out);
     shafts(m, &mut out);
@@ -71,11 +77,23 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     busy(m, &w, &mut out);
     for stop in &m.stops {
         let mut found = proof(&crate::stop::read_by_a_proof(m, stop));
+        if let Some(low) = &low {
+            crate::join(&mut found, proof(&crate::stop::read_by_a_proof(low, stop)));
+        }
         found.0.iter_mut().for_each(|d| d.span = stop.origin.clone());
         out.extend(found);
     }
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
+}
+
+/// The same with every supply at the lower end of its range. None if no supply has a range.
+fn at_lowest(m: &Machine) -> Option<Machine> {
+    let low: Vec<Option<Design>> = m.designs.iter().map(crate::at_lowest).collect();
+    low.iter().any(Option::is_some).then(|| {
+        let designs = low.into_iter().zip(&m.designs).map(|(low, d)| low.unwrap_or_else(|| d.clone())).collect();
+        Machine { designs, ..m.clone() }
+    })
 }
 
 /// Which nets of different units are one, joined by cables.
@@ -245,9 +263,12 @@ fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
 /// One supply has one voltage on all boards.
 fn levels(m: &Machine, w: &Wiring, out: &mut Diags) {
     for g in &w.groups {
-        let known: Vec<(Place, f64)> = g.iter().filter_map(|p| Some((*p, m.design(p.0).nets[p.1].volts?))).collect();
-        let low = known.iter().min_by(|a, b| a.1.total_cmp(&b.1));
-        let high = known.iter().max_by(|a, b| a.1.total_cmp(&b.1));
+        // Of ranges the ends that are nearest to each other.
+        let of = |volts: &dyn Fn(&Net) -> Option<f64>| g.iter().filter_map(|p| Some((*p, volts(&m.design(p.0).nets[p.1])?))).collect();
+        let tops: Vec<(Place, f64)> = of(&|n| n.volts.zip(n.least_volts()).map(|(a, b)| a.max(b)));
+        let bottoms: Vec<(Place, f64)> = of(&|n| n.volts.zip(n.least_volts()).map(|(a, b)| a.min(b)));
+        let low = tops.iter().min_by(|a, b| a.1.total_cmp(&b.1));
+        let high = bottoms.iter().max_by(|a, b| a.1.total_cmp(&b.1));
         if let (Some((a, low)), Some((b, high))) = (low, high)
             && high - low > ALIKE * high.abs()
         {

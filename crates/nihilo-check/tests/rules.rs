@@ -125,6 +125,28 @@ fn power() {
     );
 }
 
+/// Each rule takes the end of the range that is worse for it.
+#[test]
+fn a_supply_with_a_range() {
+    let of = |volts: &str| {
+        let source = format!("use checked\ndevice T {{ {}\n}}", BASE.replace("net VIN 5V", &format!("net VIN {volts}")));
+        check(&source).0.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    assert_eq!(of("4.5V..6V"), none);
+    let makes_no = |volts: &str| format!("C024 reg cannot make 3.3V from {volts}: it needs more than it makes");
+    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V".to_string(), makes_no("2.2V")]);
+    assert_eq!(of("4V..6.4V"), ["C003 reg.IN gets 6.4V but needs 2.5V..6V"]);
+    assert_eq!(of("4V..7V"), ["C004 7V on reg.IN destroys it"]);
+    // Both ends are wrong, each in its way.
+    assert_eq!(
+        of("2V..7V"),
+        ["C004 7V on reg.IN destroys it".to_string(), "C003 reg.IN gets 2V but needs 2.5V..6V".into(), makes_no("2V")]
+    );
+    // What is wrong at both in the same way is said once.
+    assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
+}
+
 /// A regulator keeps its output between two voltages, not at the one the net is named for.
 #[test]
 fn what_a_regulator_makes_of_3v3() {

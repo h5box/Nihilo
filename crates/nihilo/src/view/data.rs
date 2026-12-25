@@ -374,7 +374,7 @@ fn spare_volts(d: &Design, net: NetId) -> Option<f64> {
         let real = d.pins_on(net).filter(move |(r, p)| p.kind == kind && !d.def(r.part).is_virtual());
         real.filter_map(|(_, p)| Some(p.operating?.min))
     };
-    let source = least(PinKind::PowerOut).reduce(f64::min).or(d.nets[net].volts)?;
+    let source = least(PinKind::PowerOut).reduce(f64::min).or(d.nets[net].least_volts())?;
     Some(source - least(PinKind::PowerIn).reduce(f64::max)?)
 }
 

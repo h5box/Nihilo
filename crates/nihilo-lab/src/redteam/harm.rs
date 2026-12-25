@@ -152,7 +152,7 @@ pub fn hung(d: &Design, n: &NodeReport, part: PartId) -> Option<Hung> {
         pins.filter_map(|(_, net)| *net).filter(|net| *net != d.ground)
     };
     let low = |net: NetId| {
-        let (nominal, s) = (d.nets[net].volts.filter(|v| *v > 0.0)?, n.nets[net]);
+        let (nominal, s) = (d.nets[net].least_volts().filter(|v| *v > 0.0)?, n.nets[net]);
         (s.max_volts < DOWN * nominal).then_some(Hung { net, volts: s.avg_volts, nominal })
     };
     let starves = on(PinKind::PowerIn).any(|net| low(net).is_some());
