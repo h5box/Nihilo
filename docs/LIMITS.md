@@ -655,6 +655,9 @@ without a board adds servos for less volts, a switch that does not open, wheels 
 The emergency stop has one channel, which goes through one transistor. In every plug
 the data wire lies beside 12 V: where the two touch, the board bears it in the simulation; whether the servos bear it no document says. Without USB a supply that gives up in a
 short circuit takes the board's memory along, which then closes the switch again each time. Nobody has built the board yet.
+With 7.6 A in the servos' supply before its switch closes the board says `short circuit` and stays off until somebody clears it; with 6 A
+it starts. So two of 472 attacks fail (R004), those that pull all cables for 20 ms while such a load stays on: `fab` of 25 December, program
+of commit 27e9abd4a.
 `fab` made its factory files with the program of commit 00535bfa2, 25 December 01:27 UTC: 451 attacks were survived, the fuse got 140 °C hot in a
 room of 40 °C if six blocked servos last, where 125 °C are allowed, and a spark into the data wire of a servo's socket ran up to 81 mm to its
 clamp. The circuit of the stop has changed since, and there are no files of it: the program of the ninth merge did not come to an end with the
