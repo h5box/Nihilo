@@ -1752,6 +1752,11 @@ USB or the supply allows, a contact that bounces as long as its package says, a 
 end of its range: all this is everyday life, and a promise was broken meanwhile. The message
 has what was expected and what was seen.
 
+`played from 14.3s on` tells when the scenario began that broke it, counted from the first moment of the supply. An attack
+plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
+where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
+from any phase: one that only does if a neighbour happens to be silent has to say what makes it silent.
+
 Where many pieces differ at once, the help names those that are enough for it, unless it takes
 more than three. Times that the firmware counts are as wrong as the oscillator of its chip, for
 the CH32V003 up to 1.3 s in a minute: let the scenario look that much earlier and later.
@@ -1760,8 +1765,8 @@ What a device does on purpose when its sensor reads far more than usual is no fa
 scenario that sets the sensor so far and tells what comes of it: promises that break there do
 not count in the attacks on this sensor. One kind counts all the same: the voltage of a net that
 the source declares as a supply (`net VOUT 5V`) has to hold whatever a sensor reads. If the
-device may switch that output off, promise something else about it, such as the voltage at the
-gate of the transistor that switches it.
+device may switch that output off, as an emergency stop does with the supply of a motor, let the scenario that does so
+say it, `expect volts VMOTOR ..1V from 200ms`: then it need not stay.
 
 ### R006 - An attack brings an input to a level nobody guarantees
 
@@ -1839,7 +1844,9 @@ attack would seem to be the reason. Mend it first.
 A sensor was moved to the end of its range, and a text did not come that the scenario promises;
 the device said something else instead. A thermostat that says `ALARM` at 125 C and no longer
 `OK` is right, one that says `sensor broken` is not, and no scenario tells which it is. A note:
-no harm is counted. Write a scenario for this end of the range if it matters.
+no harm is counted. Write a scenario for this end of the range if it matters. The same is said of promises about
+voltages, currents, edges and lamps that do not hold there: a wheel that turns too far because its disc has wider
+slots is no harm to the device, but whoever wants 10 cm wants to know it.
 
 The same is said when the supply is another one than in the scenario and a number changed with it:
 a device that measures its battery is right to say `4.2 V` when that is what it gets. One whose
@@ -1889,6 +1896,13 @@ it. Its datasheet gives a limit for good and, by IEC 60115-1, one of two and a h
 nothing of nanoseconds. In truth the spark may jump over the chip, and its value change. Neither harm nor
 safety is claimed, so this is a note and the verdict of the attack is that of the other parts. A clamp right at the contact, in
 front of the resistor, is the usual way out.
+
+### R021 - No scenario shows whether the device notices this
+
+A stimulus of the world outside was turned to both ends of its range in every scenario, and each promise found what it found
+before, to 1 %. That the device "stood" it says nothing: it may not have looked. If the part is there so that the device
+notices this, write a scenario in which it is at work and promise what it does then. If the stimulus is there for
+something else, all is well, so this is a note.
 
 ## Records of real devices
 

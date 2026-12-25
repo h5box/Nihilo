@@ -881,6 +881,9 @@ pub struct AttackResult {
     pub verdict: Verdict,
     /// Worst verdict that this attack may have without failing the run.
     pub tolerated: Verdict,
+    /// The scenario that judges it, where that is not the one that judges most.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub judged_by: Option<String>,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
     /// When it begins, seconds after the supply came for the first time.

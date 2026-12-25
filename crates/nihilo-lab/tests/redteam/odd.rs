@@ -1008,3 +1008,162 @@ fn the_judge_is_named() {
     let r = lamp(CHOSEN).attacked(&["temperature"]);
     assert_eq!(r.judged_by.as_deref(), Some("glow"));
 }
+
+/// A fork that looks through a disc: only where its lamp is on does the width of the slots show.
+const FORK: [(&str, &str); 4] = [
+    ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+    (
+        "device Lamp {",
+        "part Fork {
+    class harness
+    brief \"What a slotted disc lets through\"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus gap 1000 500..2000 \"how wide the slots are\"
+    stimulus dust 0 0..1 \"on the disc\"
+    model { resistor r A B ohms gap }
+}
+
+device Lamp {
+    net OUT",
+    ),
+    ("    harness {", "    rout: Res(1k)\n    OUT -- rout -- GND\n    harness {"),
+    (
+        "power.N -- GND",
+        "power.N -- GND\n        c: Contact\n        fork: Fork\n        V3V3 -- c.A\n        c.B -- fork.A\n        fork.B -- OUT",
+    ),
+];
+
+/// The judge of most attacks never looks at the disc, and calls every disc harmless. The one that does look has to judge
+/// that, and where none does nobody says that the device has stood anything.
+#[test]
+fn a_sensor_that_the_judge_does_not_look_at() {
+    const COUNTS: (&str, &str) = (
+        "scenario shine",
+        "scenario counts for 250ms {\n    at 20ms set c.closed 1\n    expect volts OUT 1.5V..1.8V from 50ms\n}\n\nscenario shine",
+    );
+    let [a, b, c, d] = FORK;
+    let changes: &'static [(&str, &str)] = Box::leak(Box::new([a, b, c, d, COUNTS]));
+    let r = lamp(changes).attacked(&["stimulus"]);
+    assert_eq!(r.judged_by.as_deref(), Some("shine"));
+    let of = |name: &str| {
+        r.attacks.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("{name}: {}", tell(&r.attacks.iter().collect::<Vec<_>>())))
+    };
+    let wide = of("stimulus fork.gap at 2k");
+    assert_eq!(wide.judged_by.as_deref(), Some("counts"));
+    // 3.3 V over 1 kohm of 3.
+    let note = wide.findings.iter().find(|f| f.code == "R014").unwrap_or_else(|| panic!("{}", tell(&[wide])));
+    assert!(note.message.contains("`counts` misses") && note.message.contains("1.1"), "{}", note.message);
+    let blind: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R021").collect();
+    assert_eq!(blind.len(), 1, "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+    assert_eq!(blind[0].data["stimuli"], serde_json::json!(["fork.dust"]));
+}
+
+/// A toy that stands still at its charger. In the scenario in which it drives nobody has plugged that in, and
+/// no attack may do so.
+#[test]
+fn a_device_that_leaves_its_charger() {
+    const TOY: &[(&str, &str)] = &[
+        ("use world/bench-supply", "use world/bench-supply\nuse world/adapter"),
+        (
+            "device Lamp {",
+            "part Lock {
+    class harness
+    brief \"Lets the motor go when no charger is there\"
+    pin 1 S passive
+    pin 2 G passive
+    pin 3 D passive
+    model { pmos m D G S vto 1.5 kp 1; resistor r G D ohms 1M }
+}
+
+device Lamp {
+    net VCHG 5V
+    net MOTOR",
+        ),
+        ("    harness {", "    MOTOR -- rmotor: Res(470) -- GND\n    VCHG -- rchg: Res(10k) -- GND\n    plug.P3 -- VCHG\n    harness {"),
+        (
+            "power.N -- GND",
+            "power.N -- GND\n        lock: Lock\n        lock.S -- VIN\n        lock.G -- VCHG\n        lock.D -- MOTOR\n        charger: Adapter\n        charger.P -- plug.P3\n        charger.N -- GND",
+        ),
+        (
+            "scenario shine",
+            "scenario drives for 200ms {\n    at 0s set charger.connected 0\n    expect volts V3V3 3.2V..3.4V from 50ms\n    expect volts MOTOR 3V..5V from 50ms\n    expect current rmotor 6mA..11mA from 50ms\n    expect current dled 0.3mA..2mA from 50ms\n}\n\nscenario shine",
+        ),
+    ];
+    let r = lamp(TOY).attacked(&["temperature", "power-loss charger at rest for 1s", "supply charger reversed"]);
+    assert_eq!(r.judged_by.as_deref(), Some("drives"));
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+    for name in ["power-loss charger at rest for 1s", "supply charger reversed"] {
+        let a = r.attacks.iter().find(|a| a.name == name).unwrap_or_else(|| panic!("{:?}", kinds(&r)));
+        assert_eq!(a.judged_by.as_deref(), Some("shine"), "{name}");
+    }
+}
+
+/// Somebody presses the emergency stop, and the supply of the motor goes. That is a failure as long as nobody has
+/// said that it is meant. That it goes when somebody pulls the plug says nothing.
+#[test]
+fn a_supply_that_a_stop_takes_away() {
+    const MOTOR: [(&str, &str); 4] = [
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+        ("device Lamp {", "device Lamp {\n    net VMOTOR 5V"),
+        ("    harness {", "    VMOTOR -- rmotor: Res(1k) -- GND\n    harness {"),
+        ("power.N -- GND", "power.N -- GND\n        stop: Contact\n        VIN -- stop.A\n        stop.B -- VMOTOR"),
+    ];
+    const RUNS: &str = "    at 0s set stop.closed 1\n    expect volts VMOTOR 3V..5V from 50ms\n    expect current dled";
+    const STOPS: &str = "scenario stops for 300ms {
+    at 0s set stop.closed 1\n    at 150ms set stop.closed 0\n    expect volts VMOTOR ..100mV from 200ms\n}\n\nscenario shine";
+    const UNPLUGGED: &str = "scenario dark for 300ms {
+    at 0s set stop.closed 1\n    at 150ms set power.volts 0V\n    expect volts VMOTOR ..100mV from 200ms\n}\n\nscenario shine";
+    for (said, verdict) in [(None, Verdict::Recovered), (Some(UNPLUGGED), Verdict::Recovered), (Some(STOPS), Verdict::Unharmed)] {
+        let mut changes = MOTOR.to_vec();
+        changes.push(("    expect current dled", RUNS));
+        changes.extend(said.map(|s| ("scenario shine", s)));
+        let r = lamp(changes.leak()).attacked(&["stimulus stop.closed at 0"]);
+        assert_eq!(r.judged_by.as_deref(), Some("shine"));
+        assert_eq!(r.attacks[0].verdict, verdict, "{}", tell(&[&r.attacks[0]]));
+    }
+}
+
+/// A divider that is turned from end to end, over many plays of a short scenario: one rail is too high at one end, the
+/// other too low at the other. Both are told at once, with the play in which each broke.
+#[test]
+fn all_that_an_attack_breaks_is_told() {
+    const DIVIDER: &[(&str, &str)] = &[
+        (
+            "device Lamp {",
+            "part Slope {
+    class sensor
+    brief \"A resistor that somebody turns\"
+    pin 1 A passive
+    pin 2 B passive
+    footprint \"slope\" {
+        pad 1 rect 1mm x 1mm at -1mm 0mm
+        pad 2 rect 1mm x 1mm at 1mm 0mm
+    }
+    stimulus gap 1000 500..2000 \"its value\"
+    model { resistor r A B ohms gap }
+}
+
+device Lamp {
+    net LOW 1.65V
+    net HIGH 1.65V",
+        ),
+        (
+            "    harness {",
+            "    slope: Slope\n    V3V3 -- slope.A\n    slope.B -- LOW -- rlow: Res(1k) -- GND\n    LOW -- rhigh: Res(1k) -- HIGH\n    harness {",
+        ),
+        (
+            "    expect current dled",
+            "    expect volts LOW 1.4V.. from 50ms\n    expect volts HIGH ..1.9V from 50ms\n    expect current dled",
+        ),
+    ];
+    let r = lamp(DIVIDER).attacked(&["stimulus slope.gap from end to end"]);
+    let a = &r.attacks[0];
+    let broken = a.findings.iter().find(|f| f.code == "R005").unwrap_or_else(|| panic!("{}", tell(&[a])));
+    let of = |net: &str| broken.message.find(&format!("volts {net}")).unwrap_or_else(|| panic!("{}", broken.message));
+    assert!(of("HIGH") < of("LOW"), "{}", broken.message);
+    let (first, second) = broken.message.split_at(of("LOW"));
+    // The supply came one scenario before, and the other end is reached 2.5 s after the first.
+    assert!(!first.contains("when played from") && second.contains("when played from"), "{}", broken.message);
+    assert!(broken.message.contains("(played from "), "{}", broken.message);
+}

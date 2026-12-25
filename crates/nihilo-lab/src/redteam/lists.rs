@@ -3,10 +3,11 @@
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
 use super::cable::{exchange, inductance, pairs};
-use super::device::{Button, Contact, Feed, Serial, Surface, feet, is_usb, neighbours, rails};
+use super::device::{Button, Contact, Feed, Knob, Serial, Surface, feet, is_usb, neighbours, rails};
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
+use super::unseen::Unseen;
 use nihilo_ir::*;
 use nihilo_native::Injection;
 use std::collections::BTreeMap;
@@ -63,6 +64,10 @@ pub struct Facts<'a> {
     pub pressed: Vec<(PartId, String, f64)>,
     /// Loads that nothing has switched on when these attacks are made.
     pub elsewhere: Vec<AtWork>,
+    /// Feeds that are away in the usual scenario, and the one that judges what happens to them.
+    pub plugged: Vec<(String, String)>,
+    /// What the world does to the device and the usual scenario does not show.
+    pub unseen: Vec<Unseen>,
     pub seed: u64,
 }
 
@@ -81,6 +86,7 @@ impl Facts<'_> {
         self.twice(&mut all);
         self.tolerance(&mut all);
         self.stimulus(&mut all);
+        self.at_the_charger(&mut all);
         self.at_work(&mut all);
         self.late(&mut all);
         all.sort_by_key(|a| CATEGORIES.iter().position(|c| *c == a.category));
@@ -538,46 +544,61 @@ impl Facts<'_> {
         !matches!(self.d.def(part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
     }
 
-    fn stimulus(&self, out: &mut Vec<Attack>) {
-        let is_feed = |part, name: &str| self.surface.feeds.iter().any(|f| f.part == part && f.knob.as_deref() == Some(name));
-        let is_finger = |part, name: &str| {
-            let bounces = |b: &Button| b.bounce.as_ref().is_some_and(|(n, _)| n == name);
-            self.surface.buttons.iter().any(|b| b.part == part && (b.press == name || bounces(b)))
+    /// What the device owes while this knob is turned.
+    fn owed(&self, k: &Knob) -> During {
+        let def = self.d.def(k.part);
+        let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
+        match def.class {
+            _ if is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing) => During::Nothing,
+            // Either way round.
+            PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
+            // A load may be told to take more than anybody promised.
+            PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
+            // What the device is told by the world, it need not hold against.
+            PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
+            _ => During::Everything,
+        }
+    }
+
+    /// Those that have no attacks of their own.
+    fn turned(&self) -> impl Iterator<Item = &Knob> {
+        let is_feed = |k: &Knob| self.surface.feeds.iter().any(|f| f.part == k.part && f.knob.as_ref() == Some(&k.stimulus));
+        let is_finger = |k: &Knob| {
+            let bounces = |b: &Button| b.bounce.as_ref().is_some_and(|(n, _)| *n == k.stimulus);
+            self.surface.buttons.iter().any(|b| b.part == k.part && (b.press == k.stimulus || bounces(b)))
         };
-        for k in &self.surface.knobs {
-            // These have attacks of their own.
-            if is_feed(k.part, &k.stimulus) || is_finger(k.part, &k.stimulus) || k.range.min == k.range.max {
-                continue;
-            }
+        self.surface.knobs.iter().filter(move |k| !is_feed(k) && !is_finger(k) && k.range.min != k.range.max)
+    }
+
+    /// What the world tells the device.
+    pub fn told(&self) -> impl Iterator<Item = &Knob> {
+        self.turned().filter(|k| self.owed(k) == During::Calm)
+    }
+
+    fn stimulus(&self, out: &mut Vec<Attack>) {
+        for k in self.turned() {
             let set = |value: f64, over: f64| Move::Set { part: k.part, stimulus: k.stimulus.clone(), value, over };
             let new = |what: String| {
                 let a = Attack::new("stimulus", format!("{} {what}", k.name), Cause::Knob { name: k.name.clone(), part: k.part });
                 a.uses(What::Turns(k.part, k.stimulus.clone()))
             };
-            let def = self.d.def(k.part);
-            let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
-            let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
-            let owed = match def.class {
-                _ if passes => During::Nothing,
-                // Either way round.
-                PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
-                // A load may be told to take more than anybody promised.
-                PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
-                // What the device is told by the world, it need not hold against.
-                PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
-                _ => During::Everything,
-            };
+            let owed = self.owed(k);
             // How a piece differs from others is so from its first moment to its last.
             let lasts = owed == During::Everything;
+            let (measure, seconds) = match self.shown_by(k) {
+                Some(sc) if owed == During::Calm => (Some(sc.name.clone()), sc.duration),
+                _ => (None, self.seconds),
+            };
             for value in [k.range.min, k.range.max].into_iter().filter(|v| *v != k.default) {
                 let a = new(format!("at {}", format_si(value, k.unit))).owes(owed).at(0.0, set(value, 0.0));
+                let a = Attack { measure: measure.clone(), ..a };
                 out.push(match lasts {
                     true => Attack { length: self.seconds, lasts, ..a.from(Start::Starting(0.0)) },
-                    false => a.at(self.seconds, set(k.default, 0.0)),
+                    false => a.at(seconds, set(k.default, 0.0)),
                 });
             }
             if self.d.def(k.part).class == PartClass::Sensor {
-                let a = new("from end to end".into()).owes(During::Calm);
+                let a = Attack { measure, ..new("from end to end".into()).owes(During::Calm) };
                 out.push(a.at(0.0, set(k.range.min, 0.1)).at(0.5, set(k.range.max, 2.0)).at(3.0, set(k.default, 0.0)));
             }
         }

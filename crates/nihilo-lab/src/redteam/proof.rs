@@ -21,6 +21,10 @@ pub struct Proof {
     pub scenario: Scenario,
     /// It does something to the supply, and may not hold what it promises without.
     pub cut_short: bool,
+    /// Feeds that it plugs in or takes away while another one keeps the device at work.
+    pub moves: Vec<PartId>,
+    /// Supplies that have to be there whatever the device measures.
+    stay: Vec<NetId>,
     /// What the scenario needs to find, whatever came before.
     rest: Vec<(PartId, String, f64)>,
     /// What it changes, as it was when nobody had touched it.
@@ -60,12 +64,8 @@ pub enum Eye {
 
 impl Proof {
     pub fn new(d: &Design, sc: &Scenario, feeds: &[Feed]) -> Proof {
-        let feeds_it = |s: &Step| match &s.action {
-            Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => {
-                feeds.iter().any(|f| f.part == *part && (f.knob.as_ref() == Some(stimulus) || stimulus == CONNECTED))
-            }
-            _ => false,
-        };
+        let moves = moved(d, sc, feeds).into_iter().filter(|f| f.goes.contains(&sc.name)).map(|f| f.part).collect::<Vec<_>>();
+        let feeds_it = |s: &Step| supply_step(s, feeds).is_some_and(|f| !(moves.contains(&f.part) && matters(d, s, f)));
         let mut scenario = sc.clone();
         scenario.steps.retain(|s| !feeds_it(s));
         let cut_short = scenario.steps.len() < sc.steps.len();
@@ -73,7 +73,10 @@ impl Proof {
         for s in &scenario.steps {
             if let Action::Set { part, stimulus, .. } = &s.action {
                 rest.push((*part, stimulus.clone(), at_start(d, sc, *part, stimulus)));
-                before.push((*part, stimulus.clone(), untouched(d, *part, stimulus)));
+                // Every scenario knows how these have to be.
+                if !moves.contains(part) {
+                    before.push((*part, stimulus.clone(), untouched(d, *part, stimulus)));
+                }
             }
         }
         // Set by hand so that attacks with heat reach the device, not the sensor.
@@ -87,6 +90,13 @@ impl Proof {
                 rest.push((part, FOLLOWS_AMBIENT.into(), given.unwrap_or(scenario.ambient_c)));
             }
         }
+        // Another scenario may have left it in another state.
+        for f in feeds.iter().filter(|f| !f.goes.is_empty()) {
+            let plugged = |sc: &Scenario| at_start(d, sc, f.part, CONNECTED);
+            if d.def(f.part).stimuli.iter().any(|s| s.name == CONNECTED) {
+                rest.push((f.part, CONNECTED.into(), if moves.contains(&f.part) { plugged(sc) } else { untouched(d, f.part, CONNECTED) }));
+            }
+        }
         for list in [&mut rest, &mut before] {
             list.sort_by(|a, b| (a.0, &a.1).cmp(&(b.0, &b.1)));
             list.dedup();
@@ -94,6 +104,8 @@ impl Proof {
         Proof {
             scenario,
             cut_short,
+            moves,
+            stay: that_stay(d, feeds),
             rest,
             before,
             first: Vec::new(),
@@ -173,6 +185,12 @@ impl Proof {
         values.into_iter().any(|v| v != 0.0 && numbers.iter().any(|n| (n - v).abs() <= NUMBERS * v.abs()))
     }
 
+    /// How the feeds are that it moves when it begins.
+    pub fn supplies(&self) -> impl Iterator<Item = Move> {
+        let of_feeds = self.rest.iter().filter(|(part, ..)| self.moves.contains(part));
+        of_feeds.map(|(part, stimulus, value)| Move::Set { part: *part, stimulus: stimulus.clone(), value: *value, over: 0.0 })
+    }
+
     pub fn seconds(&self) -> f64 {
         self.scenario.duration
     }
@@ -216,8 +234,8 @@ impl Proof {
     }
 
     /// Which of the promises a device owes whatever it measures.
-    pub fn never_excused(&self, d: &Design) -> impl Iterator<Item = bool> {
-        self.promises().map(|e| matches!(e, Expectation::Volts { net, .. } if d.nets[*net].kind == NetKind::Power))
+    pub fn never_excused(&self) -> impl Iterator<Item = bool> {
+        self.promises().map(|e| matches!(e, Expectation::Volts { net, .. } if self.stay.contains(net)))
     }
 
     /// How well the promises were kept in a run.
@@ -235,7 +253,7 @@ impl Proof {
         let kept = |e: &Expectation, c: &CheckResult, h: Held| {
             let n = &r.nodes[c.node];
             let share = if h == Held::Loosely || eye == Eye::Calm { f64::INFINITY } else { NUMBERS };
-            h == Held::No || c.passed || says_so(d, e, c, n, share) || (eye == Eye::Calm && excused(d, e, c, n))
+            h == Held::No || c.passed || says_so(d, e, c, n, share) || (eye == Eye::Calm && excused(d, &self.stay, e, c, n))
         };
         self.promises().zip(&r.checks).zip(held).filter(|((e, c), h)| !kept(e, c, **h)).map(|((_, c), _)| c).collect()
     }
@@ -251,13 +269,24 @@ impl Proof {
             let numbers = matches!(e, Expectation::Volts { .. } | Expectation::Amps { .. } | Expectation::Frequency { .. });
             let before = self.usual.get(i).filter(|_| numbers).and_then(|all| widest(all));
             let (Some(before), Some(now)) = (before, ends(&c.measured)) else { return Some(None) };
-            let near = |now: f64, before: f64| (now - before).abs() <= NUMBERS * before.abs();
-            let little = near(now.0.min(before.0), before.0) && near(now.1.max(before.1), before.1);
+            let close = |now: f64, before: f64| (now - before).abs() <= NUMBERS * before.abs();
+            let little = close(now.0.min(before.0), before.0) && close(now.1.max(before.1), before.1);
             let (low, high) = (format_si(before.0, before.2), format_si(before.1, before.2));
             let usual = if low == high { low } else { format!("{low}..{high}") };
             Some(little.then(|| (c.text.clone(), c.measured.clone(), usual)))
         };
         self.promises().zip(&r.checks).enumerate().filter_map(one).collect()
+    }
+
+    /// Whether two runs say the same as far as the scenario asks: each promise finds what it found, and the terminals
+    /// that it listens to hear the same.
+    pub fn shows_no_difference(&self, d: &Design, a: &SimReport, b: &SimReport) -> bool {
+        let same = |((e, x), y): ((&Expectation, &CheckResult), &CheckResult)| {
+            let measured = x.measured == y.measured
+                || matches!((ends(&x.measured), ends(&y.measured)), (Some(x), Some(y)) if near(x.0, y.0) && near(x.1, y.1));
+            x.passed == y.passed && measured && heard(d, e, &a.nodes[x.node]) == heard(d, e, &b.nodes[y.node])
+        };
+        self.promises().zip(&a.checks).zip(&b.checks).all(same)
     }
 
     /// Texts that came with other numbers where that is allowed, though it is not `usually`, and
@@ -274,6 +303,17 @@ impl Proof {
         promises.filter_map(other).collect()
     }
 
+    /// Other promises that a healthy device keeps and that were broken here in a way that is excused while a sensor is moved, and
+    /// what was seen.
+    pub fn otherwise_seen(&self, d: &Design, r: &SimReport, held: &[Held]) -> Vec<(String, String)> {
+        let one = |((e, c), h): ((&Expectation, &CheckResult), &Held)| {
+            let text = matches!(e, Expectation::Received { .. } | Expectation::NotReceived { .. });
+            let broken = !text && *h != Held::No && !c.passed && excused(d, &self.stay, e, c, &r.nodes[c.node]);
+            broken.then(|| (c.text.clone(), c.measured.clone()))
+        };
+        self.promises().zip(&r.checks).zip(held).filter_map(one).collect()
+    }
+
     /// Texts that a healthy device says and that did not come in this run, not even with
     /// other numbers, and the last thing that it said instead.
     pub fn otherwise(&self, d: &Design, r: &SimReport, held: &[Held]) -> Vec<(String, String)> {
@@ -286,6 +326,31 @@ impl Proof {
         };
         self.promises().zip(&r.checks).zip(held).filter_map(instead).collect()
     }
+}
+
+/// The feed that a step does something to.
+fn supply_step<'f>(s: &Step, feeds: &'f [Feed]) -> Option<&'f Feed> {
+    let (Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. }) = &s.action else { return None };
+    feeds.iter().find(|f| f.part == *part && (f.knob.as_ref() == Some(stimulus) || stimulus == CONNECTED))
+}
+
+/// Whether a step is more than the voltage with which the device is fed anyway, or a plug that is in already.
+fn matters(d: &Design, s: &Step, f: &Feed) -> bool {
+    match &s.action {
+        Action::Set { stimulus, value, .. } if s.at == 0.0 => stimulus == CONNECTED && *value != untouched(d, f.part, stimulus),
+        _ => true,
+    }
+}
+
+/// Feeds that a scenario plugs in, takes away or changes while it runs, or that are away in it.
+pub fn moved<'f>(d: &Design, sc: &Scenario, feeds: &'f [Feed]) -> Vec<&'f Feed> {
+    let does = |f: &&Feed| sc.steps.iter().any(|s| supply_step(s, feeds).is_some_and(|x| std::ptr::eq(x, *f) && matters(d, s, f)));
+    feeds.iter().filter(does).collect()
+}
+
+/// What differs by less is no answer of the device.
+fn near(a: f64, b: f64) -> bool {
+    (a - b).abs() <= 0.01 * a.abs().max(b.abs())
 }
 
 /// `3.29V..3.31V`, or one value.
@@ -355,13 +420,13 @@ fn says_so(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport, share: 
 }
 
 /// A promise that was broken in a way that does not matter while a sensor is moved.
-fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool {
+fn excused(d: &Design, stay: &[NetId], e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool {
     match e {
         // It says something else, and only its scenarios could tell whether that is right.
         Expectation::Received { .. } => heard(d, e, n).is_some_and(|h| !h.trim().is_empty()),
         // Something that the device says when it has reason to.
         Expectation::NotReceived { text, .. } => wanted_somewhere(d, text),
-        Expectation::Volts { net, .. } => d.nets[*net].kind != NetKind::Power,
+        Expectation::Volts { net, .. } => !stay.contains(net),
         Expectation::Lit { .. } => !e.suits_the_dead() && c.measured != "0 pixels",
         Expectation::Color { .. } => !e.suits_the_dead() && c.measured != Rgb::BLACK.to_string(),
         Expectation::Amps { .. }
@@ -371,6 +436,23 @@ fn excused(d: &Design, e: &Expectation, c: &CheckResult, n: &NodeReport) -> bool
         | Expectation::LitThroughout { .. }
         | Expectation::ColorThroughout { .. } => true,
     }
+}
+
+/// Supplies that have to be there whatever the device measures: all but those that some scenario wants to be gone after it
+/// did something that is not done to the feeds, as an emergency stop takes away what a motor lives on.
+fn that_stay(d: &Design, feeds: &[Feed]) -> Vec<NetId> {
+    /// Below this share of its voltage it is off.
+    const OFF: f64 = 0.5;
+    let goes = |net: NetId, volts: f64, sc: &Scenario| {
+        let gone_from = sc.expects.iter().filter_map(|e| match &e.check {
+            Expectation::Volts { net: n, range, from, .. } if *n == net && range.max < OFF * volts => Some(*from),
+            _ => None,
+        });
+        let done = |from: f64| sc.steps.iter().any(|s| s.at < from && !matches!(s.action, Action::Ambient { .. }));
+        gone_from.into_iter().any(done) && moved(d, sc, feeds).is_empty()
+    };
+    let supplies = d.nets.iter().enumerate().filter(|(_, n)| n.kind == NetKind::Power);
+    supplies.filter(|(net, n)| n.volts.is_none_or(|v| !d.scenarios.iter().any(|sc| goes(*net, v, sc)))).map(|(net, _)| net).collect()
 }
 
 fn wanted_somewhere(d: &Design, text: &str) -> bool {

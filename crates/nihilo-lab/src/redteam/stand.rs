@@ -2,7 +2,7 @@
 //! attack on them.
 
 use super::acts::{Act, acts, reach};
-use super::attack::{Attack, Cause, During, Move, Start, volts};
+use super::attack::{Attack, Cause, During, Move, Start, time, volts};
 use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm::{self, Harm, Hung};
@@ -44,7 +44,7 @@ pub struct Stand<'a> {
     /// Tried after every attack; the others only after those that speak for more.
     pub proof: Proof,
     pub others: Vec<Proof>,
-    /// The usual scenario without what it does to a part, for attacks on that part, and
+    /// A scenario without what it does to a part, for attacks on that part which it judges, and
     /// with what is left of its promises then.
     calm: Vec<(PartId, Proof)>,
     /// The usual scenario with what is left of its promises when the supply is another one, if
@@ -74,10 +74,14 @@ pub struct Seen {
     /// Promises broken while the attack went on, or never kept again: what was
     /// expected and what was seen.
     pub missed: Vec<(String, String)>,
+    /// When the play of their scenario began in which they were, seconds after the supply came for the first time.
+    pub played_from: Option<f64>,
     /// The scenario they belong to, where that is not the one the attack is judged by.
     pub scenario: Option<String>,
     /// What was expected and what the device said instead while a sensor was moved.
     pub otherwise: Vec<(String, String)>,
+    /// The same of promises that are about no text.
+    pub otherwise_seen: Vec<(String, String)>,
     /// Only cutting the supply helps.
     pub needs_power_cut: Option<bool>,
     pub symptoms: Vec<String>,
@@ -102,6 +106,9 @@ impl<'a> Stand<'a> {
         let acts = acts(&bench.d);
         if feeds.iter().any(|f| f.inside) {
             bench.on(&fast.working, |run| {
+                let away: Vec<&Feed> = feeds.iter().filter(|f| f.inside && proof.moves.contains(&f.part)).collect();
+                away.iter().try_for_each(|f| run.act(&f.unplug(&bench.d, false)))?;
+                run.wait(if away.is_empty() { 0.0 } else { SETTLED })?;
                 feeds.iter_mut().filter(|f| f.inside).try_for_each(|f| {
                     f.volts = run.s.volts(0, f.net)?;
                     Ok(())
@@ -215,16 +222,19 @@ impl<'a> Stand<'a> {
     /// parts: those that are broken when nothing happens to them. Where a part measures
     /// something, also those that are broken when that stays as some scenario sets it: a
     /// display that comes on with the light is no failure in the brightest one.
-    pub fn learn_calm(&mut self, parts: BTreeSet<PartId>, w: &mut Watch) -> Result<(), Diags> {
+    pub fn learn_calm(&mut self, attacks: &[Attack], w: &mut Watch) -> Result<(), Diags> {
         let d = &self.bench.d;
+        let judged = attacks.iter().filter_map(|a| Some((a.turns()?, a.measure.as_deref())));
+        let parts: BTreeSet<(PartId, Option<&str>)> = judged.collect();
         let (mut calm, mut runs) = (Vec::new(), Vec::new());
-        for part in parts {
-            let quiet = self.proof.without(part);
+        for (part, name) in parts {
+            let usual = self.named(name);
+            let quiet = usual.without(part);
             let measures = matches!(d.def(part).class, PartClass::Sensor | PartClass::Harness | PartClass::Switch);
             let turned = if measures { reach(&self.acts, part) } else { Vec::new() };
             let states = quiet.iter().map(|_| None).chain(turned.into_iter().map(Some));
             runs.extend(states.flat_map(|m| [Start::Starting(0.0), Start::Working(0.0)].map(|start| (calm.len(), start, m.clone()))));
-            calm.push((part, quiet.unwrap_or_else(|| self.proof.clone())));
+            calm.push((part, quiet.unwrap_or_else(|| usual.clone())));
         }
         let play = |(i, start, turned): &(usize, Start, Option<Move>)| {
             let p = &calm[*i].1;
@@ -239,7 +249,7 @@ impl<'a> Stand<'a> {
             let p = &mut calm[*i].1;
             let mut kept = kept?;
             if turned.is_some() {
-                p.never_excused(d).zip(&mut kept).filter(|(never, _)| *never).for_each(|(_, k)| *k = Held::Yes);
+                p.never_excused().zip(&mut kept).filter(|(never, _)| *never).for_each(|(_, k)| *k = Held::Yes);
             }
             let held = if *start == Start::Starting(0.0) { &mut p.first } else { &mut p.again };
             held.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(k));
@@ -309,8 +319,11 @@ impl<'a> Stand<'a> {
 
     /// The scenario by which an attack is judged.
     pub fn measure(&self, a: &Attack) -> &Proof {
-        let named = |p: &&Proof| a.measure.as_ref().is_some_and(|name| p.scenario.name == *name);
-        self.others.iter().find(named).unwrap_or(&self.proof)
+        self.named(a.measure.as_deref())
+    }
+
+    fn named(&self, name: Option<&str>) -> &Proof {
+        self.others.iter().find(|p| name == Some(p.scenario.name.as_str())).unwrap_or(&self.proof)
     }
 
     /// The same as it goes on during the attack: one that turns a knob is not disturbed by
@@ -318,7 +331,8 @@ impl<'a> Stand<'a> {
     /// a promise about that.
     fn meanwhile(&self, a: &Attack) -> &Proof {
         let usual = self.measure(a);
-        let calm = a.turns().and_then(|part| self.calm.iter().find(|(p, _)| *p == part)).map(|(_, proof)| proof);
+        let mine = |part| move |(p, proof): &&(PartId, Proof)| *p == part && proof.scenario.name == usual.scenario.name;
+        let calm = a.turns().and_then(|part| self.calm.iter().find(mine(part))).map(|(_, proof)| proof);
         let fed = self.fed.as_ref().filter(|_| a.is_other_supply() && std::ptr::eq(usual, &self.proof));
         calm.or(fed).unwrap_or(usual)
     }
@@ -342,17 +356,30 @@ impl<'a> Stand<'a> {
         let mut kept = true;
         loop {
             let done = &a.moves[..a.moves.len() - moves.len()];
+            let begun = run.s.now();
             proof.begin(&self.bench.d, run, a.celsius(), done)?;
             let end = run.s.now() - origin + proof.seconds();
             moves = run.play(origin, moves, end)?;
             let r = run.s.finish()?;
             r.nodes.iter().try_for_each(|n| self.look(a, n, proof.seconds(), seen))?;
             let missed = proof.missed(&self.bench.d, &r, held, eye);
-            if kept && a.during != During::Nothing {
-                seen.missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
+            if a.during != During::Nothing {
+                let known = seen.missed.len();
+                for c in &missed {
+                    if seen.missed[..known].iter().all(|(text, _)| *text != c.text) {
+                        let later = if known > 0 { format!(" when played from {} on", time(begun)) } else { String::new() };
+                        seen.missed.push((c.text.clone(), c.measured.clone() + &later));
+                    }
+                }
+                if known == 0 && !missed.is_empty() {
+                    seen.played_from = Some(begun);
+                }
             }
             if eye == Eye::Calm && seen.otherwise.is_empty() {
                 seen.otherwise = proof.otherwise(&self.bench.d, &r, held);
+            }
+            if eye == Eye::Calm && seen.otherwise_seen.is_empty() {
+                seen.otherwise_seen = proof.otherwise_seen(&self.bench.d, &r, held);
             }
             if a.is_other_supply() && seen.otherwise.is_empty() {
                 seen.otherwise = proof.other_numbers(&self.bench.d, &r, held, &self.proof.again);
@@ -420,7 +447,8 @@ impl<'a> Stand<'a> {
         let mut tries = 0;
         loop {
             tries += 1;
-            let begun = run.s.now() - over;
+            let played_from = run.s.now();
+            let begun = played_from - over;
             let r = proof.run(d, run, a.stays())?;
             if judges {
                 let before = std::mem::take(&mut seen.close);
@@ -449,6 +477,7 @@ impl<'a> Stand<'a> {
                     return Ok(Some(tries));
                 }
                 (seen.missed, seen.needs_power_cut, seen.verdict) = (missed, helps, Some(Verdict::Stuck));
+                seen.played_from = Some(played_from);
                 // A restart that brings it back would not be needed by a device at work.
                 if let Some(beside) = beside.filter(|_| helps != Some(true)) {
                     (seen.beside, seen.verdict) = (beside, Some(Verdict::Shifted));
@@ -678,6 +707,7 @@ impl States {
             for f in feeds {
                 f.volts(0.0, f.volts, 0.0).iter().try_for_each(|(_, m)| run.act(m))?;
             }
+            proof.supplies().try_for_each(|m| run.act(&m))?;
             let cold = run.s.snapshot()?;
             let seconds = to_work(proof);
             run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;

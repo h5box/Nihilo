@@ -6,6 +6,7 @@ mod acts;
 pub(crate) mod attack;
 mod bench;
 pub(crate) mod cable;
+mod chargers;
 pub(crate) mod device;
 mod explain;
 mod harm;
@@ -20,6 +21,7 @@ mod sample;
 mod stand;
 mod stop;
 mod twice;
+mod unseen;
 
 use crate::Watch;
 use crate::crew::Clock;
@@ -71,21 +73,26 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
-    let other = attacks.iter().any(|a| a.rewires).then(|| (crew.facts.surface.clone(), crew.scenario.clone()));
+    let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
+    let mut judged_by: Vec<Scenario> = vec![crew.scenario.clone()];
+    judged_by.extend(attacks.iter().filter(|a| a.rewires).filter_map(|a| judges(&a.measure)).cloned());
+    judged_by.dedup_by(|a, b| a.name == b.name);
+    let other = attacks.iter().any(|a| a.rewires).then(|| (crew.facts.surface.clone(), judged_by));
     let mut crew = thread::scope(|s| {
         // That is another device, and neither has to wait for the other.
-        let other = other.map(|(surface, scenario)| {
+        let other = other.map(|(surface, scenarios)| {
             let (firmware, wired) = (&firmware, rewired(&wired, surface.feeds.iter().map(|f| f.pin)));
             s.spawn(move || {
                 let image = build_with(p, &wired, firmware)?;
                 let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
-                first_look(&wired, &surface, &bench, &scenario, &mut Watch { progress: &mut |_| {}, cancel })
+                let look = |sc: &Scenario| first_look(&wired, &surface, &bench, sc, &mut Watch { progress: &mut |_| {}, cancel });
+                scenarios.iter().map(look).collect::<Result<Vec<_>, Diags>>()
             })
         });
         let crew = crew.ready(&bench, &attacks, w);
         let other = other.map(|c| c.join().expect("a run does not panic")).transpose();
         let crew = crew?;
-        Ok::<_, Diags>(Crew { rewired: other?, ..crew })
+        Ok::<_, Diags>(Crew { rewired: other?.unwrap_or_default(), ..crew })
     })?;
 
     let total = attacks.len();
@@ -146,7 +153,10 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
         a.findings.extend(explain::untouched(surface));
     }
     if o.only.is_empty() || o.only.iter().any(|x| x == "stimulus") {
-        report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(explain::unasked(surface)));
+        report.attacks.last_mut().into_iter().for_each(|a| {
+            a.findings.extend(explain::unasked(surface));
+            a.findings.extend(explain::unseen(&crew.facts.unseen));
+        });
     }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
@@ -223,7 +233,9 @@ struct Crew<'a> {
     /// Those of them with other numbers of devices.
     others: Vec<Stand<'a>>,
     /// With more in its cables.
-    rewired: Option<Stand<'a>>,
+    rewired: Vec<Stand<'a>>,
+    /// For what happens to a feed that is away in the usual scenario: one in which it is there.
+    plugged: Vec<(String, Stand<'a>)>,
     /// The one that most attacks are judged by.
     scenario: Scenario,
     /// Those that say more and are not that one.
@@ -236,12 +248,13 @@ impl<'a> Crew<'a> {
     fn gather(
         p: &Project,
         d: &'a Design,
-        surface: Surface,
+        mut surface: Surface,
         bench: &impl Fn(usize, Option<PartId>) -> Bench<'a>,
         firmware: &[Firmware],
         seed: u64,
         w: &mut Watch,
     ) -> Result<Crew<'a>, Diags> {
+        chargers::learn(d, &mut surface, bench, w)?;
         let ranked = ranking(d);
         let (mut main, mut mute, mut useless) = (None, None, Vec::new());
         for sc in &ranked {
@@ -272,7 +285,8 @@ impl<'a> Crew<'a> {
         let Some(main) = main else { return Err(Diag::error("S020", "no device").into()) };
         let scenario = d.scenarios.iter().find(|s| s.name == main.proof.scenario.name).cloned().unwrap_or_else(|| silent(d));
         let passed_over = if mute.is_none() { passed_over(d, &scenario, &useless) } else { Vec::new() };
-        let facts = Facts {
+        let plugged = if mute.is_none() { chargers::plugged_in(d, &surface, &main.proof, &ranked, bench, w)? } else { Vec::new() };
+        let mut facts = Facts {
             d,
             seconds: main.proof.seconds(),
             idle: 0.0,
@@ -287,13 +301,19 @@ impl<'a> Crew<'a> {
             pressed: Vec::new(),
             surface: Surface { feeds: main.feeds().to_vec(), ..surface.found_by(d, &scenario) },
             elsewhere: Vec::new(),
+            plugged: Vec::new(),
+            unseen: Vec::new(),
             seed,
         };
-        let mut crew = Crew { facts, main, more: Vec::new(), others: Vec::new(), rewired: None, scenario, passed_over, mute };
+        facts.plugged = plugged.iter().map(|(feed, stand)| (feed.clone(), stand.proof.scenario.name.clone())).collect();
+        let mut crew =
+            Crew { facts, main, more: Vec::new(), others: Vec::new(), plugged, rewired: Vec::new(), scenario, passed_over, mute };
         crew.choose_more(&ranked);
         if crew.mute.is_none() {
             crew.facts.elsewhere = loads::elsewhere(&crew.main, &crew.scenario, w)?;
-            let joins = |sc: &&&Scenario| crew.facts.elsewhere.iter().any(|x| x.scenario == sc.name);
+            crew.facts.unseen = unseen::look(&crew.main, &crew.facts, &ranked, w)?;
+            let shows = |sc: &Scenario| crew.facts.unseen.iter().filter_map(|u| u.shown_by.as_ref()).any(|x| x.name == sc.name);
+            let joins = |sc: &&&Scenario| crew.facts.elsewhere.iter().any(|x| x.scenario == sc.name) || shows(sc);
             let new: Vec<&Scenario> =
                 ranked.iter().filter(joins).filter(|sc| crew.more.iter().all(|m| m.name != sc.name)).copied().collect();
             crew.more.extend(new);
@@ -381,9 +401,11 @@ impl<'a> Crew<'a> {
         if attacks.iter().any(|a| a.speaks || a.measure.is_some()) {
             self.learn_more(bench, w)?;
         }
-        self.main.learn_calm(attacks.iter().filter_map(Attack::turns).collect(), w)?;
-        if attacks.iter().any(Attack::is_other_supply) {
-            self.main.learn_supply(w)?;
+        self.main.learn_calm(attacks, w)?;
+        for stand in std::iter::once(&mut self.main).chain(self.plugged.iter_mut().map(|(_, stand)| stand)) {
+            if attacks.iter().any(Attack::is_other_supply) {
+                stand.learn_supply(w)?;
+            }
         }
         w.say("bringing the device to the moments at which the attacks begin");
         let starts: Vec<Start> = attacks.iter().map(|a| a.start).collect();
@@ -485,10 +507,15 @@ impl<'a> Crew<'a> {
     }
 
     fn stand_for(&self, a: &Attack) -> &Stand<'a> {
-        if a.rewires {
-            return self.rewired.as_ref().unwrap_or(&self.main);
-        }
         let shows = |s: &&Stand| a.measure.as_ref().is_some_and(|name| s.proof.scenario.name == *name);
+        if a.rewires {
+            return self.rewired.iter().find(shows).or(self.rewired.first()).unwrap_or(&self.main);
+        }
+        if let Cause::Supply { feed } = &a.cause
+            && let Some((_, stand)) = self.plugged.iter().find(|(name, _)| name == feed)
+        {
+            return stand;
+        }
         self.others.iter().find(shows).unwrap_or(&self.main)
     }
 
@@ -571,6 +598,7 @@ impl Judgement {
             category: a.category.into(),
             verdict: self.verdict.unwrap_or(Verdict::Unknown),
             tolerated: a.tolerated(),
+            judged_by: a.measure.clone(),
             findings: self.findings,
             at: self.at,
             reproduce: format!("nihilo redteam '{}'{seed}", a.name),

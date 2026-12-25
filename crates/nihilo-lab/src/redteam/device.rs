@@ -48,6 +48,9 @@ pub struct Feed {
     pub inside: bool,
     /// How full a battery is has a stimulus of its own, and it has neither tolerance nor ripple.
     pub battery: bool,
+    /// Scenarios that plug it in or take it away while another feed keeps the processors at work, as the
+    /// charger of a device with a cell of its own.
+    pub goes: Vec<String>,
 }
 
 impl Feed {
@@ -305,6 +308,7 @@ fn feeds(d: &Design) -> (Vec<Feed>, Vec<String>) {
                 cells,
                 inside: e.is_none(),
                 battery: p.elements.iter().any(|e| e.kind == ElementKind::Battery),
+                goes: Vec::new(),
             });
         }
     }
