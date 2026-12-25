@@ -11,7 +11,8 @@ At most five sessions work at a time, and the coordinator. That is a decision of
 Nihilo judges one board well and a machine fairly. After the week somebody can say in a paragraph what arm or leg they want, and an agent
 gets it to files that one may order. It is reached when
 
-1. two machines with joints have been designed by agents who had never seen Nihilo, and judged by others, with no false green;
+1. two machines with joints have been designed by agents who had never seen Nihilo, and judged by others, with no false green; and so has the main
+   board of a small robot with fourteen servos, which then walks on it in the simulator (wish of the owner, 25 December);
 2. `examples/arm-driver`, `examples/joint24` and `examples/brain` bear every attack, and have a package that a person has looked through and a page
    for their first switch-on;
 3. an arm that is stopped, or loses its supply, comes down slowly instead of falling;
