@@ -53,7 +53,10 @@ fn keeps_what_it_promises() {
     let dir = arm("arm-promises");
     let v = nihilo(&dir.0, &["sim"]);
     assert_eq!(v["ok"], true, "{v:#}");
-    assert_eq!(v["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "note").count(), 0, "{v:#}");
+    // One thing is to be said about it, and nothing else: what Espressif says of the module.
+    let told: Vec<&Value> = v["diagnostics"].as_array().unwrap().iter().filter(|d| d["severity"] != "note").collect();
+    assert!(told.len() == 1 && told[0]["code"] == "C040" && told[0]["severity"] == "warning", "{v:#}");
+    assert!(told[0]["message"].as_str().unwrap().contains("(ESP32-C3-MINI-1-N4) is not recommended for new designs"), "{v:#}");
 }
 
 /// The board that joins three joints on CAN to three servos: all six arrive together, and the stop cuts both
