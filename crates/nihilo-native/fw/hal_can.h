@@ -28,7 +28,8 @@ typedef struct hal_can_frame {
  * second rate of CAN FD; with 0 the bus is classic, and FD frames of others are errors. Bits are
  * read after 80 % of their length, as near as the clock allows, and those of the second rate later
  * by the delay of the transceiver while sending. HAL_ERANGE: the chip cannot make these rates to
- * 0.1 %, or has no FD. */
+ * 0.1 %, or has no FD; nothing has changed then. Until this has returned 0 once, hal_can_accept() and
+ * hal_can_send() return HAL_EBUS, and hal_can_status() says HAL_CAN_OFF. */
 int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate);
 /* Lets in frames whose id equals `id` in every bit that is 1 in `mask`; a mask of 0 takes all of
  * this length of id. Every call adds a filter; some chips leave the bus for a moment to do so.

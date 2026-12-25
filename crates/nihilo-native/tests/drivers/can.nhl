@@ -30,6 +30,7 @@ device Can {
 }
 scenario it for 120ms {
     @on
+    expect term "refused -5 -3 -3 2\n" by 30ms
     expect term "init 0 0\n" by 30ms
     at 40ms send friend "ab"
     expect term " 123 2 61\n 123 2 62\n" by 60ms

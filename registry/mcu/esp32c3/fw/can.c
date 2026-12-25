@@ -20,6 +20,7 @@ static struct {
     bool extended;
 } filters[FILTERS];
 static volatile uint32_t filter_count;
+static bool running; /* hal_can_init() has returned 0 once */
 
 /* ----------------------------------------------------------------- frames */
 
@@ -101,6 +102,8 @@ int hal_can_send(hal_can bus, const hal_can_frame *frame) {
     (void)bus;
     if (frame->fd || frame->fast || frame->length > 8 || frame->id >> (frame->extended ? 29 : 11))
         return HAL_ERANGE;
+    if (!running)
+        return HAL_EBUS;
     packed f = {{(uint8_t)((frame->extended ? TWAI_FF : 0) | (frame->remote ? TWAI_RTR : 0) | frame->length)}};
     uint32_t id = frame->id << (frame->extended ? 3 : 21);
     int n = 1;
@@ -127,6 +130,8 @@ int hal_can_send(hal_can bus, const hal_can_frame *frame) {
 
 int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool extended) {
     (void)bus;
+    if (!running)
+        return HAL_EBUS;
     if (filter_count == FILTERS)
         return HAL_EFULL;
     uint32_t before = hal_irq_off();
@@ -140,6 +145,8 @@ int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool extended) {
 
 hal_can_health hal_can_status(hal_can bus) {
     (void)bus;
+    if (!running)
+        return (hal_can_health){.state = HAL_CAN_OFF};
     uint32_t before = hal_irq_off();
     bool off = TWAI_STATUS & TWAI_BUS_OFF_ST;
     uint32_t sending = TWAI_TX_ERR_CNT, receiving = TWAI_RX_ERR_CNT;
@@ -183,5 +190,6 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
     hal_pin_input(bus.rx, SIGNAL_TWAI);
     hal_irq(IRQ_CAN, SOURCE_TWAI, on_can);
     TWAI_MODE = TWAI_RX_FILTER_MODE;
+    running = true;
     return HAL_OK;
 }

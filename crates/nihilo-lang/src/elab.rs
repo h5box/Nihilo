@@ -158,6 +158,8 @@ pub struct Elab<'p> {
     /// Terminals of a pin and of the pin at which it takes its voltage.
     pub taps: Vec<([usize; 2], Span)>,
     pub requests: Vec<FunctionRequest>,
+    /// By the select line of an SPI function: the one part that it selects.
+    selected: BTreeMap<usize, usize>,
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
@@ -209,6 +211,7 @@ impl<'p> Elab<'p> {
             pairs: Vec::new(),
             taps: Vec::new(),
             requests: Vec::new(),
+            selected: BTreeMap::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
             safety: None,
@@ -966,14 +969,17 @@ impl<'p> Elab<'p> {
                     "rx" if crossed => has(b, "tx"),
                     role => has(b, role),
                 };
-                let common: Vec<(usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((*t, there(r)?))).collect();
+                let common: Vec<(&str, usize, usize)> = a.roles.iter().filter_map(|(r, t)| Some((r.as_str(), *t, there(r)?))).collect();
                 if common.is_empty() {
                     let names = |x: &Bundle| x.roles.iter().map(|(r, _)| r.as_str()).collect::<Vec<_>>().join(", ");
                     return Err(
                         Diag::error("E042", format!("the two sides have nothing in common: {} and {}", names(a), names(b))).at(span)
                     );
                 }
-                for (t, u) in common {
+                for (role, t, u) in common {
+                    if (a.interface, role) == (Interface::Spi, "cs") && self.selects_another(t, u) {
+                        continue;
+                    }
                     self.connect(t, u, span);
                 }
             }
@@ -997,6 +1003,17 @@ impl<'p> Elab<'p> {
             }
         }
         Ok(())
+    }
+
+    /// Whether this joins a part to the select line of a function that selects another part already.
+    /// Two with one line would answer at once, so that of a further part stays open for an `out`.
+    fn selects_another(&mut self, t: usize, u: usize) -> bool {
+        let (line, part) = match (&self.terminals[t], &self.terminals[u]) {
+            (Terminal::Role { .. }, Terminal::Pin { part, .. }) => (t, *part),
+            (Terminal::Pin { part, .. }, Terminal::Role { .. }) => (u, *part),
+            _ => return false,
+        };
+        *self.selected.entry(line).or_insert(part) != part
     }
 
     /// Whether these are functions of two different controllers.

@@ -51,6 +51,7 @@ static struct {
     volatile uint32_t head, tail; /* frames that have come in, and that have been fetched */
     volatile uint32_t lost;
     uint32_t filters; /* in use */
+    bool running;     /* hal_can_init() has returned 0 once */
 } state[HAL_CAN_BUSES];
 
 /* ----------------------------------------------------------------- frames */
@@ -119,7 +120,7 @@ int hal_can_send(hal_can bus, const hal_can_frame *frame) {
     uint32_t can = units[bus.unit].base;
     if (frame->length > 8 || frame->id >> (frame->extended ? 29 : 11) || frame->fd || frame->fast)
         return HAL_ERANGE;
-    if (io_get(ESR(can)) & BOFF)
+    if (!state[bus.unit].running || io_get(ESR(can)) & BOFF)
         return HAL_EBUS;
     uint32_t box = 0;
     while (!(io_get(TSR(can)) & BIT(26 + box))) /* TME */
@@ -143,6 +144,8 @@ int hal_can_send(hal_can bus, const hal_can_frame *frame) {
 /* ----------------------------------------------------------------- set-up */
 
 int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool extended) {
+    if (!state[bus.unit].running)
+        return HAL_EBUS;
     if (state[bus.unit].filters == FILTERS)
         return HAL_EFULL;
     /* RM figure 342, one filter of 32 bits: which kind it is always counts, whether it is remote never does. */
@@ -154,6 +157,8 @@ int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool extended) {
 }
 
 hal_can_health hal_can_status(hal_can bus) {
+    if (!state[bus.unit].running)
+        return (hal_can_health){.state = HAL_CAN_OFF};
     uint32_t esr = io_get(ESR(units[bus.unit].base)), lost = state[bus.unit].lost;
     if (esr & BOFF)
         return (hal_can_health){.state = HAL_CAN_OFF, .send_errors = 256, .lost = lost};
@@ -214,6 +219,7 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
     pin_signal(bus.tx, PUSH_PULL, NO_PULL);
     pin_signal(bus.rx, PUSH_PULL, PULL_UP);
     io_put(MCR(can), TXFP | ABOM);
+    state[bus.unit].running = true;
     return HAL_OK;
 #endif
 }

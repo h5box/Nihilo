@@ -599,8 +599,9 @@ static void clock(nh_part *p, chip *c, bool high) {
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
-    (void)port;
     if (!bits) {
+        /* Modes 0 and 3: the level at which the clock rests tells them apart. */
+        nh_listen(p, port, &(nh_msg){.flags = nh_level(p, PIN_SCK) ? NH_CPOL | NH_CPHA : 0});
         select_chip(c);
         return 0;
     }

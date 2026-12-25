@@ -52,6 +52,7 @@ static struct {
     volatile uint32_t lost;
     uint8_t standard, extended; /* filters in use */
     bool two_rates;
+    bool running; /* hal_can_init() has returned 0 once */
 } buses[HAL_CAN_BUSES];
 
 static const uint8_t lengths[16] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64};
@@ -158,7 +159,7 @@ int hal_can_send(hal_can bus, const hal_can_frame *frame) {
     if (lengths[code] != frame->length || frame->id >> (frame->extended ? 29 : 11) || (!frame->fd && code > 8) ||
         (frame->fd ? !buses[n].two_rates || frame->remote : frame->fast))
         return HAL_ERANGE;
-    if (io_get(PSR(n)) & BO)
+    if (!buses[n].running || io_get(PSR(n)) & BO)
         return HAL_EBUS;
     uint32_t status = io_get(TXFQS(n));
     if (status & TFQF)
@@ -185,6 +186,8 @@ int hal_can_send(hal_can bus, const hal_can_frame *frame) {
 
 int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool is_extended) {
     int n = bus.unit;
+    if (!buses[n].running)
+        return HAL_EBUS;
     if (is_extended) {
         if (buses[n].extended == EXTENDED_FILTERS)
             return HAL_EFULL;
@@ -201,6 +204,8 @@ int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool is_extended) {
 
 hal_can_health hal_can_status(hal_can bus) {
     int n = bus.unit;
+    if (!buses[n].running)
+        return (hal_can_health){.state = HAL_CAN_OFF};
     uint32_t psr = io_get(PSR(n)), ecr = io_get(ECR(n)), receive_errors = ecr >> 8 & 0x7f;
     if (psr & BO)
         return (hal_can_health){.state = HAL_CAN_OFF, .send_errors = 256, .lost = buses[n].lost};
@@ -265,6 +270,7 @@ int hal_can_init(hal_can bus, uint32_t bit_rate, uint32_t data_rate) {
     pin_signal(bus.tx, PUSH_PULL, NO_PULL);
     pin_signal(bus.rx, PUSH_PULL, PULL_UP);
     io_clear(CCCR(n), INIT | CCE);
+    buses[n].running = true;
     return HAL_OK;
 #endif
 }

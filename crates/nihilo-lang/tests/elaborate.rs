@@ -507,6 +507,18 @@ fn more_than_one_kind_of_bus() {
         assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
     }
 
+    // It selects the part that comes first; two with one line would answer at once.
+    let two = body.replace("mcu.out(first) -- f.CS\n", "").replace("a.bus -- b.bus", "");
+    let c = with(chooses.clone(), &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let on = |part: &str, pin: &str| {
+        let part = d.part_by_path(part).unwrap();
+        d.parts[part].pins[d.def(part).pin(pin).unwrap()].unwrap()
+    };
+    assert_eq!(on("mcu", "P7"), on("f", "CS"));
+    assert_ne!(on("g", "CS"), on("f", "CS"));
+    assert_eq!((on("f", "CK"), on("f", "SO")), (on("g", "CK"), on("g", "SO")));
+
     let wrong = |part: String, body: &str| {
         let c = with(part, body);
         let all: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
