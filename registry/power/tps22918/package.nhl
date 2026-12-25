@@ -11,6 +11,8 @@ use passive
 part Tps22918 {
     class other
     brief "TPS22918TDBVRQ1, 5.5 V, 2 A, 52 mohm, SOT-23-6"
+    // Table of the logic: below 0.5 V at ON the switch is open.
+    param open-while-low text "VIN VOUT: ON"
     pin 1 VIN power-in operating 1V..5.5V absolute -0.3V..6V
     pin 2 GND ground
     pin 3 ON input vih 1V vil 0.5V absolute -0.3V..6V required

@@ -10,9 +10,9 @@ use crate::layout::letters::letters;
 use crate::layout::{devices, legible, side_by_side};
 use nihilo_geom::Shape;
 use nihilo_geom::copper::Origin;
-use nihilo_geom::place::{Clash, Footing, clashes, fixed, misses, outline};
+use nihilo_geom::place::{Clash, Footing, axis, clashes, fixed, misses, outline, rect};
 use nihilo_geom::surface::{INK_GAP_MM, Mark, ink, openings};
-use nihilo_ir::{Design, Face, Layout, PinRef, Placement, SilkText};
+use nihilo_ir::{Design, Face, Layout, PinRef, Placement, RectMm, SilkText};
 
 #[path = "../../../tests/layout/measure.rs"]
 #[allow(dead_code)]
@@ -29,7 +29,20 @@ fn some() -> Vec<Design> {
 
 #[test]
 fn steps_agree_with_a_fresh_calculation() {
-    for d in some() {
+    // With large currents from part to part.
+    let tab = |name: &str, pad: &str, hole: &str| {
+        format!(
+            "part {name} {{ class other\nbrief \"{name}\"\npin 1 A passive\npin 2 B passive\npin 3 C passive\nfootprint \"{name}\" {{\npad 1 {pad} 4mm x 4mm at 0mm 1.5mm {hole}\npad 2 rect 0.7mm x 0.9mm at -1.5mm -2.5mm\npad 3 rect 2.5mm x 0.9mm at 1mm -2.5mm\n}}\nbody 5mm x 6mm x 1mm leads 3mm color \"#202020\" }}\n"
+        )
+    };
+    let parts = tab("Flat", "rect", "") + &tab("Pierced", "tht circle", "drill 2mm");
+    let stage = devices::design_of(&format!(
+        "use passive\n{parts}device Stage {{\nnet GND ground\nnet X 24V amps 8A\nnet Y amps 5A\nnet Z amps 8A\n\
+         a: Flat\nb: Flat\nc: Pierced\ne: Pierced\nX -- a.A\nX -- b.C\nX -- c.A\nY -- a.C\nY -- c.C\nY -- e.C\nZ -- b.A\nZ -- e.A\n\
+         a.B -- r: Res(1k) -- GND\nb.B -- r2: Res(1k) -- GND\nc.B -- GND\ne.B -- GND\nboard {{ size 40mm x 30mm }}\n}}"
+    ));
+    assert_eq!(Model::new(&stage).lanes.len(), 3);
+    for d in some().into_iter().chain([stage]) {
         let m = Model::new(&d);
         let mut s = Search::new(&m, Random::new(3));
         for _ in 0..5 {
@@ -312,4 +325,138 @@ fn against_a_slow_search() {
         count += 1;
     }
     println!("on average {:.1}% more wire", 100.0 * sum / f64::from(count));
+}
+
+/// A chip without leads, 32 pins 0.5 mm apart around a pad for the heat, a resistor at each
+/// signal, on four layers.
+fn leadless() -> Design {
+    let (mut pads, mut pins, mut wires) = (String::new(), String::new(), String::new());
+    for i in 0..32 {
+        let along = 0.5 * ((i % 8) as f64 - 3.5);
+        let (x, y) = [(-2.45, -along), (along, -2.45), (2.45, along), (-along, 2.45)][i / 8];
+        let (w, h) = if i / 8 % 2 == 0 { (0.8, 0.3) } else { (0.3, 0.8) };
+        pads += &format!("pad {} rect {w}mm x {h}mm at {x}mm {y}mm\n", i + 1);
+        if i % 8 == 7 {
+            pins += &format!("pin {} V{i} power-in operating 1.8V..3.6V\n", i + 1);
+            wires += &format!("u.V{i} -- V3\nV3 -- c{i}: Cap(100nF) {{ near u.V{i} within 4mm }} -- GND\n");
+        } else {
+            pins += &format!("pin {} P{i} passive\n", i + 1);
+            let to = if i % 2 == 0 { "GND".into() } else { format!("h{}.P{}", i / 8, i % 8 / 2 + 1) };
+            wires += &format!("u.P{i} -- r{i}: Res(1k) -- {to}\n");
+        }
+    }
+    let headers: String = (0..4).map(|i| format!("h{i}: Header4\nh{i}.P4 -- V3\n")).collect();
+    let mut d = devices::design_of(&format!(
+        "use passive, connector/header
+        part Chip {{
+            class other
+            brief \"a chip\"
+            {pins} pin 33 EP ground
+            footprint \"QFN-32\" {{ {pads} pad 33 rect 3.45mm x 3.45mm at 0mm 0mm }}
+            body 5mm x 5mm x 0.9mm color \"#202020\"
+        }}
+        device Dense {{
+            net V3 3.3V
+            net GND ground
+            u: Chip
+            u.EP -- GND
+            pw: Header4
+            pw.P1 -- V3
+            pw.P2 -- GND
+            {headers}{wires}
+            board {{
+                size 34mm x 34mm; test-points none
+                rules {{ track 0.15mm; clearance 0.15mm; power-track 0.3mm; via 0.45mm drill 0.2mm }}
+            }}
+        }}"
+    ));
+    d.board.layers = 4;
+    d
+}
+
+/// A track leaves such a pin outwards and needs a via there, 0.45 mm with 0.15 mm on both sides.
+/// Only the capacitors of its supplies may stand closer.
+#[test]
+fn pins_without_leads_have_room_for_vias() {
+    let d = leadless();
+    let u = d.part_by_path("u").unwrap();
+    let mut mm = Vec::new();
+    let placer = Placer::new(&d).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    for seed in 1..=3 {
+        let found = placer.search(seed);
+        assert_eq!(found.clashes, 0);
+        let pads = |p: &Placement| {
+            p.pads(d.footprint(p.part))
+                .map(|x| x.0)
+                .map(|x| rect(p, &RectMm { x0: x.x - x.w / 2.0, y0: x.y - x.h / 2.0, x1: x.x + x.w / 2.0, y1: x.y + x.h / 2.0 }))
+                .collect::<Vec<_>>()
+        };
+        let chip = pads(found.placements.iter().find(|p| p.part == u).unwrap());
+        for p in found.placements.iter().filter(|p| p.part != u && !d.parts[p.part].path.starts_with('c')) {
+            let gap = pads(p).iter().flat_map(|a| chip.iter().map(move |b| a.distance(b))).fold(f64::INFINITY, f64::min);
+            mm.push((gap * 100.0).round() / 100.0);
+        }
+    }
+    mm.sort_by(f64::total_cmp);
+    assert!(mm[0] >= 0.75, "{:?}", &mm[..12]);
+}
+
+/// The magnet turns on the axis of the motor, which is the middle of its round board.
+#[test]
+fn an_encoder_stands_on_the_axis() {
+    let device = |board: &str, more: &str| {
+        devices::design_of(&format!(
+            "use encoder/magnetic, connector/header, passive
+            device Joint {{
+                net V3 3.3V; net GND ground
+                pw: Header4; pw.P1 -- V3; pw.P2 -- GND
+                enc: Mt6701(1000); enc.VDD -- V3; enc.GND -- GND
+                {more}
+                V3 -- c0: Cap(100nF) -- GND
+                V3 -- r0: Res(1k) -- r1: Res(1k) -- GND
+                board {{ {board}; test-points none }}
+            }}"
+        ))
+    };
+    let stands = |d: &Design| {
+        let found = Placer::new(d).unwrap_or_else(|e| panic!("{}", e.0[0].message)).search(1);
+        assert_eq!((found.clashes, found.missed), (0, 0));
+        let p = found.placements[d.part_by_path("enc").unwrap()];
+        assert_eq!(p.part, d.part_by_path("enc").unwrap());
+        (p.x_mm, p.y_mm, p.face)
+    };
+    assert_eq!(stands(&device("circle 33.3mm", "")), (16.65, 16.65, Face::Top));
+    assert_eq!(stands(&device("circle 33.3mm; place enc bottom", "")), (16.65, 16.65, Face::Bottom));
+    // The source knows better, the shaft goes through the board, or nobody knows which is meant.
+    let second = "two: Mt6701(1000); two.VDD -- V3; two.GND -- GND";
+    assert_eq!(stands(&device("circle 33.3mm; place enc at 10mm 12mm", "")), (10.0, 12.0, Face::Top));
+    for (board, more) in [("circle 40mm; cutout circle 12mm", ""), ("circle 33.3mm", second), ("size 33.3mm x 33.3mm", "")] {
+        assert_eq!(axis(&device(board, more)), None, "{board} {more}");
+    }
+}
+
+/// Letters lie on the solder mask and take no copper from a large current, and a part that is wired
+/// to the board has none on it.
+#[test]
+fn letters_and_wired_parts_beside_a_large_current() {
+    let d = devices::design_of(
+        "use connector/screw-terminal
+        part Stop {
+            class switch
+            brief \"an emergency stop on two wires\"
+            off-board
+            pin 1 A passive
+            pin 2 B passive
+            source { maker \"Works\"; mpn \"STOP\"; supplier \"Switch shop\"; price 1USD; as-of \"2026-12-24\" }
+        }
+        device Strip {
+            net VIN 12V amps 5A
+            net GND ground
+            in: Screw2; out: Screw2; stop: Stop
+            in.P1 -- VIN; in.P2 -- GND; out.P1 -- VIN; out.P2 -- GND; stop.A -- VIN; stop.B -- GND
+            board { size 40mm x 30mm; place in edge left; place out edge right; text \"12V 5A\" at 20mm 15mm }
+        }",
+    );
+    let l = crate::layout::layout(&d, &crate::LayoutOptions { seed: 1, effort: 1 }).unwrap_or_else(|e| panic!("{}", e.0[0].message));
+    assert!(l.placements.len() == 2 && l.unrouted.is_empty(), "{:?}", l.unrouted);
 }

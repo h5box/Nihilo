@@ -5,6 +5,7 @@
  *
  * The controller shows its memory frame by frame. What moves by itself moves in
  * whole frames, and the current follows a new picture with the next frame. */
+#include "font8x8.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -750,6 +751,9 @@ static uint8_t i2c_read(nh_part *p, void *state, int port) {
     return 0xff;
 }
 
+/* That of oled.c. */
+static const nh_font LETTERS = {FONT, .smooth = true};
+
 const nh_model ssd1306 = {
     .name = "ssd1306",
     .state_size = sizeof(controller),
@@ -759,4 +763,5 @@ const nh_model ssd1306 = {
     .i2c_write = i2c_write,
     .i2c_read = i2c_read,
     .frame = frame,
+    .font = &LETTERS,
 };

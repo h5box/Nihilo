@@ -1,0 +1,22 @@
+# Bosch Sensortec BST-BMP388-DS001-07, revision 1.7, November 2020
+# SDO gives 1 mA with SPI, which the package does not offer; with I2C it is an input.
+# INT sinks 3 mA and gives 1 mA: the package has the smaller one.
+part,what,pin,low,high,page
+Bmp388,absolute,VDD,-0.3V,3.8V,9
+Bmp388,absolute,VDDIO,-0.3V,3.8V,9
+Bmp388,absolute,SCK,-0.3V,,9
+Bmp388,over-supply,SCK,,0.3V,9
+Bmp388,absolute,SDI,-0.3V,,9
+Bmp388,over-supply,SDI,,0.3V,9
+Bmp388,absolute,SDO,-0.3V,,9
+Bmp388,over-supply,SDO,,0.3V,9
+Bmp388,absolute,CSB,-0.3V,,9
+Bmp388,over-supply,CSB,,0.3V,9
+Bmp388,absolute,INT,-0.3V,,9
+Bmp388,over-supply,INT,,0.3V,9
+Bmp388,operating,VDD,1.65V,3.6V,7
+Bmp388,operating,VDDIO,1.2V,3.6V,7
+Bmp388,ambient,,-40C,85C,7
+Bmp388,esd-hbm,,,2kV,9
+Bmp388,max,SDI,,3mA,43
+Bmp388,max,INT,,1mA,43

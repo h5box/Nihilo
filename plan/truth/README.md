@@ -139,6 +139,30 @@ How even a beat of 20 kHz is, in cycles between two calls of `hal_every()`; 4000
 against the clock, a kilobyte echoed after each line. After 81 minutes: 483 echoes without a wrong byte, 4.87 million beats, every sum
 of the flash right, and 11 of 17 stores refused, see above. It runs again with the repaired driver.
 
+## The black box
+
+`box/`: a program with the black box of `registry/firmware/black-box`. `steps.json` moves a pin twice, stops the program until its
+watchdog bites, and asks for the box. What the port says from `@box` to `@end` goes into a file, and in `plan/truth/box`
+`nihilo replay FILE` plays it to the simulated chip.
+
+`records/box-revision-0.4.txt` is what a chip of revision 0.4 answered to the first version of that program (without `look`
+and `keep`, and with `starts` as a state). The box outlived a reset over USB and one by the watchdog, with all three starts
+in it. Played to the simulated chip it differs in one thing: `work`, 20000 rounds of multiply and add, took 1752 us each
+time and 1502 us in the simulation. The loop jumps to an instruction of 4 bytes that does not lie at a multiple of 4, for
+which the chip needs one cycle more each round.
+
+`records/box-2-revision-0.4.txt` is from the program as it is now, twice the same but for 1 us at the end, with five starts in one
+box. `nihilo replay` finds all presses, states and starts at the same moments, and three durations that are other ones:
+
+| | chip | simulation | |
+|---|---|---|---|
+| `work`: 20000 rounds of multiply and add | 1752 us | 1502 us | the jump of above |
+| `look`: 1000 calls of `box_note()` with a value that stays | 1690 us | 1541 us | the chip is 9.7 % slower |
+| `keep`: 1000 calls with one that changes each time | 3121 us | 3413 us | the chip is 8.6 % faster |
+
+So a look at a value costs 1.7 us on this chip and a change that is kept 3.1 us. No piece of the design with other parts, joints or
+bridges does that, and `nihilo replay` says so: it is the model of the processor.
+
 ## Fifth round: when a UART begins to listen
 
 `fifth/`, `records/fifth-revision-0.4.txt`. UART0 listens to a pin that UART1 drives; its input is switched from a constant 1 to the pin
@@ -186,4 +210,65 @@ table says 8), and exactly when code in RAM waits for data in RAM.
 
 ## Not asked yet
 
-Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, currents, heat.
+Lamps at IO8 or IO10, I2C and CAN with a partner, the converter against a known voltage, the radio, sleep, heat.
+
+## A black box that has been in the flash
+
+`box-flash/`, `records/box-flash-revision-0.4.txt`: the box of `diag/black-box` with two starts in it is written into the flash, the program
+hangs on purpose, the watchdog bites, and the box is read from the flash and printed: whole, its sum is right. Writing it takes
+44 ms on the chip (43 the time before) and 77 in the simulation: the erase is modelled too slow, for a sector that is in use.
+The RAM of the box outlives the reset by the control lines, which the ROM calls 0x15, and that by the watchdog. A computer notices
+only 2.1 s after the bite that the port was gone, and says nothing until then: what is sent meanwhile is lost.
+
+## What a computer does with the port
+
+`asleep/`, `records/asleep-port-revision-0.4.txt`. Windows 11, after the chip has started anew:
+
+- It resets the bus **twice**: the frames begin 72 ms after the first reset, stop 61 ms later with the second, and are back 72 ms after that.
+  The simulated computer resets once and sends frames after 50 ms.
+- It asks for data (IN) only while a program has the port open. The simulated one asks 13 ms after the frames, whether anybody listens or not.
+- A program that closes the port and opens it again three seconds later is not seen by the chip in any way: frames go on.
+- After a reset by the control lines there is no reset of the bus at all: the unit of the port goes on without the core.
+
+## What it draws
+
+`stairs/`, 24 December, with a meter for USB (POWER-Z KM003C, a mean each half second) between the cable and the board; `records/current-revision-0.4.csv` holds all
+means of 140 s, `stairs/steps.py` makes the table of them. The board has a linear regulator, a red light that is always on and a blue one at IO8. Three rounds, 5.038 V;
+the rounds lie within 0.05 mA of each other.
+
+| `main()` for three seconds | whole board | the chip alone, about | simulation |
+|---|---|---|---|
+| waits (`hal_idle()`), USB runs | 18.11 mA | 17.3 | 18 |
+| nothing at full speed, code in the cache | 21.42 | 20.6 | 22 |
+| multiplies | 21.08 | 20.3 | 22 |
+| loads and stores in RAM | 23.99 | 23.2 | 22 |
+| reads the flash, always a line that the cache lacks | 29.18 | **28.4** | 22 |
+| waits, blue light on | 18.64 | | |
+| toggles eight pins with nothing at them | 23.48 | 22.7 | 22 |
+| UART0 sends at 1 MBd | 21.22 | 20.4 | 22 |
+| text to a computer where nobody reads | 18.09 | | |
+| writes 200 bytes into the flash each half second | 18.29 | | |
+
+The chip alone is the board less 0.8 mA: with the button RST held the whole board takes 0.98 mA (0.95 to 1.04, `records/current-held-in-reset-revision-0.4.csv`),
+and some 0.2 to 0.3 mA of that may flow only then, through the pull-up of EN. So the simulation is 4 % too high at rest, 7 to 9 % in plain work, 5 % too low with RAM and
+**22 % too low where a program lives from flash that the cache does not hold**. Not measured: the radio, any sleep, pins with something at them, another temperature than that of a room.
+
+## A program with a short watchdog keeps new programs out
+
+A program that calls `hal_watchdog_start(500)` gets into the chip once and is never replaced over USB: `esptool` says "write timeout" or "no serial data received" each time.
+`loader/watch.py` shows why. The driver takes the watchdog of the RTC. The computer's way into the loader over USB is a reset with cause 0x15, which does not clear that unit; so it goes on counting
+while the loader waits for commands, and 0.56 to 0.57 s after the reset it bites and starts the old program. `esptool` switches it off only after that. With 5000 ms, as in `soak/`,
+nobody notices. `loader/calm.py` gets through: it sends the three writes that stop the watchdogs within 0.22 s of the reset, and the port stays; `esptool --before no-reset` then does the rest.
+
+The simulation cannot show it: its reset clears the setting for every cause, and its computer has no way into the loader. (The button BOOT held while the cable is plugged in works always, on a board that has one.)
+
+## The firmware of the arm board on a bare chip
+
+`arm-bare/`: the image of examples/arm-driver, 16308 bytes, on the bought board with nothing connected, and the same bytes in the simulation.
+
+- Every answer to 27 questions is the same, byte for byte, twice on the chip and in the simulation. One question a thousand times: a thousand right answers in both.
+- An answer took 20.4 ms in the middle on the chip and **0.6 ms** in the simulation, as long as 1 Mohm to 3.3 V stood for "nothing" at the two lines of I2C. With the same 1 Mohm to ground
+  it takes 20.0 ms there as well. So the open lines rest low on the board, each try to talk to the monitor waits its 5 ms for a clock that does not rise, and the loop goes round in 20 ms.
+  An open pin has to be asked both ways; which of the two it is no simulation can know.
+- At LeRobot's pace, 50 rounds a second, the board's own question was answered 0 of 50 times on the chip, 44 of 50 in the simulation with the lines low and 50 of 50 with them high: an answer after 20 ms falls just behind
+  or just before the end of the round. A board with a working monitor answers at once; one whose I2C is stuck is mute to LeRobot's questions about itself while its servos are still led.

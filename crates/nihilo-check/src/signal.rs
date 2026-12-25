@@ -173,7 +173,10 @@ fn floating(f: &Facts, net: NetId, out: &mut Diags) {
     while let Some(n) = todo.pop() {
         let held = f.d.nets[n].kind != NetKind::Signal
             || f.d.pins_on(n).any(|(r, p)| {
-                matches!(f.role(r), Role::Drives | Role::Free)
+                // A chip with a ground of its own, or a reference, is set by what is tied to that.
+                let of_its_own = p.kind == PinKind::Analog && victims.iter().all(|v| v.part == r.part);
+                of_its_own
+                    || matches!(f.role(r), Role::Drives | Role::Free)
                     || (f.role(r) == Role::Sinks && f.high_level(n).is_some())
                     || p.kind == PinKind::PowerOut
                     || f.d.def(r.part).class == PartClass::Connector

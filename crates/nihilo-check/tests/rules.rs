@@ -243,6 +243,46 @@ fn signals() {
     assert_eq!(without("g.A -- ra: Res(10k) -- V3"), ["C011"]);
 }
 
+/// The bill of materials has no line for bare copper, so what somebody writes there must not get lost.
+#[test]
+fn a_test_point_with_a_price() {
+    let priced = |class: &str, source: &str| {
+        let part = format!(
+            "part Needle {{ class {class}; pin 1 P passive; {source} footprint \"F\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm }}; body 1mm x 1mm x 1mm }}"
+        );
+        let found = check(&format!("use checked\n{part}\ndevice T {{ {BASE}\nn: Needle\nn.P -- V3\nlimits {{ cost 1000USD }}\n}}"));
+        found.0.into_iter().filter(|x| x.message.starts_with("n is a test point")).map(|x| x.code).collect::<Vec<_>>()
+    };
+    let bought = "source { mpn \"P-1\"; price 0.5USD; as-of \"2026-12-24\" };";
+    assert_eq!(priced("test-point", bought), ["C041"]);
+    assert_eq!(priced("test-point", ""), [""; 0]);
+    assert_eq!(priced("connector", bought), [""; 0]);
+}
+
+/// Some chips have a ground of their own beside that of the device, and inputs are set by tying them to it.
+#[test]
+fn what_a_chip_holds_itself() {
+    let found = |line: &str| {
+        let extra =
+            format!("g2: Efuse\ng2.VCC -- V3\ng2.GND -- GND\ng3: Efuse\ng3.VCC -- V3\ng3.GND -- GND\ng3.SET -- GND\nnet OWN\n{line}");
+        let part = "part Efuse { class other; pin 1 VCC power-in operating 3V..4V; pin 2 GND ground; pin 3 SET input vih 1.2V vil 1.1V absolute -0.3V..4V; pin 4 RTN analog; footprint \"F\" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm rect }; body 3mm x 3mm x 1mm }";
+        codes(&format!("use checked\n{part}\ndevice T {{ {BASE}\n{extra}\n}}"))
+    };
+    let tied = |line: &str| found(line).contains(&"C011".to_string());
+    assert!(!tied("g2.SET -- OWN -- g2.RTN"));
+    assert!(!tied("g2.SET -- r: Res(1k) -- OWN -- g2.RTN"));
+    // That of another chip says nothing about it.
+    assert!(tied("g2.SET -- OWN -- g3.RTN"));
+    assert!(tied("g2.SET -- OWN"));
+    // What a divider leaves over it is not the whole supply.
+    let divided = |low: &str| {
+        let found = found(&format!("VIN -- r1: Watt(10k) -- g2.SET -- r2: Watt(4.7k) -- OWN\n{low}"));
+        found.contains(&"C010".to_string())
+    };
+    assert!(!divided("OWN -- g2.RTN"));
+    assert!(divided("OWN -- g3.RTN"));
+}
+
 #[test]
 fn dividers() {
     // 5 V over 10k and 22k leaves 3.44 V, over 10k and 68k 4.36 V.
@@ -1058,4 +1098,15 @@ fn a_diode_across_the_supply() {
     let d = check(&format!("use checked\ndevice T {{ {BASE}\nVIN -- d: Rectifier -- GND\n}}"));
     let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
+}
+
+/// What moves something and says nothing about the day on which a part of it breaks.
+#[test]
+fn nobody_said_what_must_hold() {
+    let motor = "use checked\nuse chip/tiny\ndevice T { BASE\n m: Spins\n m.P -- V3\n m.N -- GND\n SAFETY }".replace("BASE", BASE);
+    let found = check(&motor.replace("SAFETY", ""));
+    let note = found.0.iter().find(|d| d.code == "H013").unwrap();
+    assert_eq!((note.severity, &note.subject[..]), (nihilo_ir::Severity::Note, &["m".to_string()][..]));
+    assert!(!codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }")).contains(&"H013".into()));
+    assert!(!with("").contains(&"H013".into()));
 }

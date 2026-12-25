@@ -113,6 +113,8 @@ static void power(nh_part *p, void *state, bool on) {
     *s = (btn){.powered = on};
     bridge_off(p, &KIND, &s->b);
     nh_tune(p, ELEM_SENSE_AMPS, 0);
+    nh_pull(p, PIN_IN, NH_LOW);
+    nh_pull(p, PIN_INH, NH_LOW);
     go_on(p, s);
 }
 

@@ -62,6 +62,7 @@ fn pin(num: &str) -> PinDef {
         clamp_max_amps: None,
         draws_amps: None,
         farads: None,
+        resolution: None,
         required: false,
     }
 }
@@ -118,6 +119,8 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             mass_g: None,
             drivers: Vec::new(),
             accessories: Vec::new(),
+            fails: Vec::new(),
+            tells_temperature: false,
             span: None,
         });
         d.parts.push(Part {

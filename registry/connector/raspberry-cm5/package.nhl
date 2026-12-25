@@ -265,7 +265,7 @@ part Cm5Low {
         hole 2.7mm at -21.5mm -0.5mm
         hole 2.7mm at 26.5mm -0.5mm
         // Below the antenna of those that have one. Better if no metal is within 10 mm.
-        keepout 6.5mm x 11mm at -21.75mm -13mm
+        keepout 6.5mm x 11mm at -21.75mm -13mm through
         courtyard 55mm x 34mm at 2.5mm -14mm
         pin1 10.6mm 1.6mm
     }

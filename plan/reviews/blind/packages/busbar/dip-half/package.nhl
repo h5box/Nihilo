@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "Six slide switches in a row, 1.27 mm, for an address"
+
+// Kingtek, DSHP series, kingtek.com.tw/pdf/dip_dshp.pdf: drawing, land pattern, ratings.
+part Dip6 {
+    class switch
+    brief "Kingtek DSHP06TSGET, six switches, recessed levers, 25 mA at 24 V"
+    pin 1 A1 passive
+    pin 2 A2 passive
+    pin 3 A3 passive
+    pin 4 A4 passive
+    pin 5 A5 passive
+    pin 6 A6 passive
+    pin 7 B6 passive
+    pin 8 B5 passive
+    pin 9 B4 passive
+    pin 10 B3 passive
+    pin 11 B2 passive
+    pin 12 B1 passive
+
+    stimulus number 1 0..63 bench 1..1 "what its six levers add up to: 1, 2, 4, 8, 16, 32 for those that are ON" hand "Set the six levers of the switch to the address {} (lever 1 counts 1, 2 counts 2, 3 counts 4, 4 counts 8, 5 counts 16, 6 counts 32)." "把六位拨码拨成地址 {}(第1位=1,第2位=2,第3位=4,第4位=8,第5位=16,第6位=32)。"
+    model {
+        switch s1 A1 B1 ron 0.05ohm
+        switch s2 A2 B2 ron 0.05ohm
+        switch s3 A3 B3 ron 0.05ohm
+        switch s4 A4 B4 ron 0.05ohm
+        switch s5 A5 B5 ron 0.05ohm
+        switch s6 A6 B6 ron 0.05ohm
+    }
+    behavior "dip.c" { symbol dip6 }
+    rating { volts 24V; amps 25mA; ambient -30C..85C }
+    source {
+        maker "Kingtek"; mpn "DSHP06TSGET"; lcsc "C40737"; cpl 0deg
+        price 0.666USD; price 0.4494USD from 50; as-of "2026-12-24"
+        datasheet "https://www.kingtek.com.tw/pdf/dip_dshp.pdf"
+        look-for "ON and the levers' upper end point away from pin 1"
+    }
+    footprint "DSHP06" {
+        pad 1 rect 0.76mm x 1.27mm at -3.175mm -3.81mm
+        pad 2 rect 0.76mm x 1.27mm at -1.905mm -3.81mm
+        pad 3 rect 0.76mm x 1.27mm at -0.635mm -3.81mm
+        pad 4 rect 0.76mm x 1.27mm at 0.635mm -3.81mm
+        pad 5 rect 0.76mm x 1.27mm at 1.905mm -3.81mm
+        pad 6 rect 0.76mm x 1.27mm at 3.175mm -3.81mm
+        pad 7 rect 0.76mm x 1.27mm at 3.175mm 3.81mm
+        pad 8 rect 0.76mm x 1.27mm at 1.905mm 3.81mm
+        pad 9 rect 0.76mm x 1.27mm at 0.635mm 3.81mm
+        pad 10 rect 0.76mm x 1.27mm at -0.635mm 3.81mm
+        pad 11 rect 0.76mm x 1.27mm at -1.905mm 3.81mm
+        pad 12 rect 0.76mm x 1.27mm at -3.175mm 3.81mm
+        silk -4.6mm -2.7mm to -4.6mm 2.7mm
+        silk 4.6mm -2.7mm to 4.6mm 2.7mm
+        pin1 -4.2mm -3.9mm
+    }
+    body 9.2mm x 5.4mm x 2.35mm color "#202020"
+    opening window 9.6mm x 5.8mm at 0mm 0mm 2.35mm
+}

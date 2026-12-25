@@ -1,0 +1,5 @@
+# Vishay 82491, revision 2.1, 27-May-2025, page 2
+pad,name,kind
+1,OUT,open-drain
+2,GND,ground
+3,VS,power-in

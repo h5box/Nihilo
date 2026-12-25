@@ -34,6 +34,7 @@ enum {
     TIM_TISEL = 0x5c,
     TIM_AF1 = 0x60,
     TIM_AF2 = 0x64,
+    TIM_OR1 = 0x68,
     TIM_DCR = 0x3dc,
     TIM_DMAR = 0x3e0,
 };
@@ -1036,6 +1037,38 @@ static void stop_outputs(nh_part *p, chip *c, int n, uint32_t flag) {
     timer_note(p, c, n, flag);
 }
 
+/* What TIMx_TISEL can choose besides the pin, tables 263 to 266, 287 to 290, 305 and 306. The comparators are 1
+ * to 7. */
+enum { FROM_PIN, FROM_COMP1 = 1, FROM_COMP7 = 7, FROM_LSI, FROM_LSE, FROM_HSE, FROM_MCO, FROM_RTC, FROM_NOTHING };
+static uint32_t input_source(const chip *c, int n, int input) {
+    static const uint8_t sources[BLOCKS][4][11] = {
+        [B_TIM1] = {{0, 1, 2, 3, 4}},
+        [B_TIM8] = {{0, 1, 2, 3, 4}},
+        [B_TIM2] = {{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 6}, {0, 4}, {0, 1, 2}},
+        [B_TIM3] = {{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 5, 6, 7}, {0, 3}},
+        [B_TIM4] = {{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 5, 6, 7}, {0, 5}, {0, 6}},
+        [B_TIM15] = {{0, FROM_LSE, 1, 2, 5, 7}, {0, 2, 3, 6, 7}},
+        [B_TIM16] = {{0, 6, FROM_MCO, FROM_HSE, FROM_RTC, FROM_LSE, FROM_LSI}},
+        [B_TIM17] = {{0, 5, FROM_MCO, FROM_HSE, FROM_RTC, FROM_LSE, FROM_LSI}},
+#ifdef CHIP_IS_BIG
+        [B_TIM5] = {{0, FROM_LSI, FROM_LSE, FROM_RTC, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 3, 4, 5, 6, 7}},
+        [B_TIM20] = {{0, 1, 2, 3, 4}},
+#endif
+    };
+    uint32_t select = c->tim[n].tisel >> 8 * input & 15;
+    uint32_t source = select <= 10 ? sources[traits[n].block][input][select] : 0;
+    return source > COMPARATORS && source <= FROM_COMP7 ? FROM_NOTHING : select && !source ? FROM_NOTHING : source;
+}
+
+static bool input_line(const chip *c, int n, int input) {
+    uint32_t source = input_source(c, n, input);
+    if (source == FROM_PIN)
+        return pad_seen(c, traits[n].block, SIG_CH1 + input);
+    if (source <= FROM_COMP7)
+        return c->comp[source - 1].told;
+    return source <= FROM_HSE && c->slow[source - FROM_LSI].high;
+}
+
 /* What stands before the filter of a break input: figure 343. BKINE and BKCMPxE say which sources count, BKINP and
  * BKCMPxP turn the pin and the first four comparators round before BKP. One active source is enough. A pin
  * that no pad brings reads low; the manual does not say. */
@@ -1125,10 +1158,48 @@ static void breaks_change(nh_part *p, chip *c, int n) {
         timer_input(p, c, n, INPUT_BREAK + k, break_line(c, n, k));
 }
 
+static void timers_hear(nh_part *p, chip *c, uint32_t source) {
+    for (int n = 0; n < TIMERS; n++)
+        for (int i = 0; c->tim[n].tisel && i < traits[n].channels; i++)
+            if (input_source(c, n, i) == source)
+                timer_input(p, c, n, i, input_line(c, n, i));
+}
+
 static void timers_hear_comp(nh_part *p, chip *c, int comp) {
     for (int n = 0; n < TIMERS; n++)
         if ((c->tim[n].af1 | c->tim[n].af2) & BIT(1 + comp))
             breaks_change(p, c, n);
+    timers_hear(p, c, FROM_COMP1 + (uint32_t)comp);
+}
+
+static nh_time slow_half(const chip *c, int k, uint32_t *rest) {
+    uint64_t period = k == 2 ? c->rcc.period[O_HSE] * 32 : c->rcc.period[k ? O_LSE : O_LSI];
+    uint64_t half = period / 2 + *rest;
+    *rest = (uint32_t)(half % 1000);
+    return (nh_time)(half / 1000);
+}
+
+/* An edge of LSI, LSE or HSE / 32 */
+static void slow_due(nh_part *p, chip *c, int k) {
+    c->slow[k].high = !c->slow[k].high;
+    wait_time(c, WAIT_SLOW_LSI + k, c->now + slow_half(c, k, &c->slow[k].rest));
+    timers_hear(p, c, FROM_LSI + (uint32_t)k);
+}
+
+/* These clocks have edges here only while a timer looks at them. */
+static void slow_plan(chip *c) {
+    static const uint8_t from[] = {O_LSI, O_LSE, O_HSE};
+    for (int k = 0; k < 3; k++) {
+        bool wanted = false;
+        for (int n = 0; n < TIMERS; n++)
+            if (c->tim[n].tisel && c->tim[n].clocked && (k < 2 || c->tim[n].or1 & BIT(0)))
+                wanted |= input_source(c, n, 0) == FROM_LSI + (uint32_t)k;
+        wanted = wanted && oscillator_ready(c, from[k]);
+        if (!wanted)
+            wait_time(c, WAIT_SLOW_LSI + k, NEVER);
+        else if (c->due[WAIT_SLOW_LSI + k] == NEVER)
+            wait_time(c, WAIT_SLOW_LSI + k, c->now + slow_half(c, k, &c->slow[k].rest));
+    }
 }
 
 /* A pad has another level, or brings a signal to the timer or away from it. */
@@ -1141,7 +1212,7 @@ static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
     if (input >= INPUT_BREAK)
         breaks_change(p, c, n);
     else if (input >= 0 && (input >= traits[n].channels ? input >= INPUT_ETR : true))
-        timer_input(p, c, n, input, high);
+        timer_input(p, c, n, input, input < INPUT_ETR ? input_line(c, n, input) : high);
     if (signal <= SIG_CH4N && c->tim[n].clocked) {
         timer_sync(p, c, n);
         timer_plan(p, c, n);
@@ -1151,13 +1222,12 @@ static void timer_in(nh_part *p, chip *c, int n, int signal, bool high) {
 /* -------------------------------------------------------------- registers */
 
 static uint32_t input_levels(const chip *c, int n) {
-    static const uint8_t signals[INPUT_BREAK] = {SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_ETR};
     uint32_t levels = 0;
     for (int k = 0; k < traits[n].breaks; k++)
         levels |= (uint32_t)break_line(c, n, k) << (INPUT_BREAK + k);
-    for (int i = 0; i < INPUT_BREAK; i++)
-        levels |= (uint32_t)pad_seen(c, traits[n].block, signals[i]) << i;
-    return levels;
+    for (int i = 0; i < INPUT_ETR; i++)
+        levels |= (uint32_t)input_line(c, n, i) << i;
+    return levels | (uint32_t)pad_seen(c, traits[n].block, SIG_ETR) << INPUT_ETR;
 }
 
 static void timer_reset(nh_part *p, chip *c, int n) {
@@ -1170,6 +1240,7 @@ static void timer_reset(nh_part *p, chip *c, int n) {
     t->arr = t->arr_now = t->top;
     for (int i = 0; i < INPUTS; i++)
         t->settles[i] = NEVER;
+    slow_plan(c);
     timer_pads(p, c, n);
     timer_plan(p, c, n);
 }
@@ -1184,6 +1255,7 @@ static void timer_clock(nh_part *p, chip *c, int n) {
     t->clocked = on;
     t->tick = t->tick / t->divider * divider;
     t->divider = divider;
+    slow_plan(c);
     if (on) {
         /* What the pads have done in the meantime comes as if it happened now. */
         uint8_t levels = (uint8_t)input_levels(c, n);
@@ -1215,6 +1287,8 @@ static bool timer_has(const timer_traits *has, uint32_t reg) {
         return true;
     case TIM_SMCR:
         return has->slave;
+    case TIM_OR1: /* 31.8.19, of TIM16 and TIM17 */
+        return has->channels == 1;
     case TIM_CCMR1:
     case TIM_CCER:
     case TIM_TISEL:
@@ -1275,6 +1349,10 @@ static uint32_t timer_word(const timer *t, uint32_t reg) {
         return t->bdtr;
     case TIM_DTR2:
         return t->dtr2;
+    case TIM_TISEL:
+        return t->tisel;
+    case TIM_OR1:
+        return t->or1;
     case TIM_AF1:
         return t->af1;
     case TIM_AF2:
@@ -1287,6 +1365,8 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     timer *t = &c->tim[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(&traits[n], word)) {
+        if (word == TIM_SMCR)
+            return 0;
         no_register(p, traits[n].name, reg);
         return 0;
     }
@@ -1454,11 +1534,28 @@ static void write_compare(timer *t, int channel, uint32_t value) {
         t->ccr_now[channel] = value & t->top;
 }
 
+static void write_tisel(nh_part *p, chip *c, int n, uint32_t value) {
+    timer *t = &c->tim[n];
+    t->tisel = value & 0x0f0f0f0f >> 8 * (4 - traits[n].channels);
+    for (int i = 0; i < traits[n].channels; i++) {
+        uint32_t source = input_source(c, n, i);
+        if (source == FROM_NOTHING)
+            nh_fault(p, "TI%dSEL in %s_TISEL chooses an input that is reserved", i + 1, traits[n].name);
+        else if (source > FROM_HSE)
+            refuse(p, "MCO or the calendar as input of a timer (TIMx_TISEL)");
+    }
+    slow_plan(c);
+    for (int i = 0; i < traits[n].channels; i++)
+        timer_input(p, c, n, i, input_line(c, n, i));
+}
+
 static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
     timer *t = &c->tim[n];
     const timer_traits *has = &traits[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(has, word)) {
+        if (word == TIM_SMCR && !value)
+            return; /* as ST's library does with every timer */
         no_register(p, has->name, reg);
         return;
     }
@@ -1536,8 +1633,11 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             refuse(p, "the index and the pulses of an encoder (TIMx_ECR)");
         break;
     case TIM_TISEL:
-        if (value)
-            refuse(p, "another input of a timer than its pin (TIMx_TISEL)");
+        write_tisel(p, c, n, value);
+        break;
+    case TIM_OR1:
+        t->or1 = value & BIT(0);
+        slow_plan(c);
         break;
     case TIM_AF1:
     case TIM_AF2:

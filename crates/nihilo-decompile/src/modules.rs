@@ -262,14 +262,6 @@ mod tests {
     use super::*;
     use nihilo_ir::Diags;
 
-    /// Parts of a module, with those of the modules in it.
-    fn pieces(library: &Library, name: &str) -> usize {
-        match library.modules.iter().find(|m| m.info.name == name) {
-            Some(m) => m.info.parts.iter().map(|(_, ty)| pieces(library, ty)).sum(),
-            None => 1,
-        }
-    }
-
     #[test]
     fn modules_of_the_registry_are_patterns() {
         let project = Project::detached();
@@ -282,13 +274,13 @@ mod tests {
                 let compiled = compile(&project);
                 panic!("{} is no pattern:\n{}{}", m.info.name, alone(m).0, compiled.diags.render(&compiled.sources));
             };
-            assert_eq!(p.parts.len(), pieces(&library, &m.info.name), "{}", m.info.name);
+            assert_eq!(p.parts.len(), types(&library, m).len(), "{}", m.info.name);
             assert_eq!(order(&p).len(), p.parts.len());
             shapes.push((m.info.name.as_str(), p.parts.len(), p.ports.len()));
         }
-        // Every module has to be a pattern, as above; how many there are is the registry's business.
-        for known in [("UsbPower", 9, 3), ("Buzzer", 6, 3)] {
-            assert!(shapes.contains(&known), "{known:?} in {shapes:?}");
+        // The last one holds a module itself, of three parts.
+        for shape in [("UsbPower", 9, 3), ("PowerSwitch", 5, 5), ("Buzzer", 6, 3), ("CanFdEnd", 6, 4)] {
+            assert!(shapes.contains(&shape), "{shape:?} is not in {shapes:?}");
         }
     }
 }

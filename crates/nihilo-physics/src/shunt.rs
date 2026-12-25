@@ -67,18 +67,32 @@ fn taps(d: &Design, shunt: PartId) -> Vec<(PartId, f64, [PinRef; 2])> {
         let of_part = |r: &PinRef| r.part == by && d.def(by).pins[r.pin].kind == PinKind::Ground;
         d.pins_on(net).map(|(r, _)| r).find(of_part).filter(|_| d.nets[net].kind == NetKind::Ground)
     };
-    let mut out = Vec::new();
-    for (by, tap) in &sides[0] {
-        if let Some(other) = sides[1].iter().find(|x| x.0 == *by).map(|x| x.1).or_else(|| ground(*b, *by)) {
-            out.push((shunt, ohms, [*tap, other]));
-        }
-    }
-    for (by, tap) in sides[1].iter().filter(|x| !sides[0].iter().any(|y| y.0 == x.0)) {
-        if let Some(other) = ground(*a, *by) {
-            out.push((shunt, ohms, [other, *tap]));
-        }
-    }
-    out
+    let mut parts: Vec<PartId> = sides.iter().flatten().map(|x| x.0).collect();
+    parts.sort_unstable();
+    parts.dedup();
+    let one = |by: PartId| {
+        let of = |side: usize, net: NetId| -> Vec<PinRef> {
+            let own: Vec<PinRef> = sides[side].iter().filter(|x| x.0 == by).map(|x| x.1).collect();
+            if own.is_empty() { ground(net, by).into_iter().collect() } else { own }
+        };
+        let (left, right) = (of(0, *a), of(1, *b));
+        let all = left.iter().flat_map(|x| right.iter().map(move |y| [*x, *y]));
+        // A driver of three phases has three inputs on ground, and the source or their names say whose is whose.
+        let belongs = |[x, y]: &[PinRef; 2]| {
+            let said = |pin: &PinRef, end: usize| d.taps.iter().any(|t| t.pin == *pin && t.at == PinRef { part: shunt, pin: end });
+            let name = |p: &PinRef| d.def(p.part).pins[p.pin].name.as_str();
+            (usize::from(said(x, 0)) + usize::from(said(y, 1)), x.part == by && y.part == by && are_a_pair(name(x), name(y)))
+        };
+        let best = all.map(|pair| (belongs(&pair), pair)).reduce(|a, b| if b.0 > a.0 { b } else { a })?;
+        Some((shunt, ohms, best.1))
+    };
+    parts.into_iter().filter_map(one).collect()
+}
+
+/// `SPA` and `SNA`, `IN+` and `IN-`: one sign differs.
+fn are_a_pair(a: &str, b: &str) -> bool {
+    let differ: Vec<(char, char)> = a.chars().zip(b.chars()).filter(|(x, y)| x != y).collect();
+    a.chars().count() == b.chars().count() && matches!(differ[..], [('P' | 'N' | '+' | '-' | 'M', 'P' | 'N' | '+' | '-' | 'M')])
 }
 
 /// Parts with an analog input on the net, or behind a resistor that hangs on it, and the pin on
@@ -94,11 +108,5 @@ fn listeners(d: &Design, net: NetId, shunt: PartId) -> Vec<(PartId, PinRef)> {
             out.extend(analog(far).map(|x| (x.part, r)));
         }
     }
-    let mut seen = Vec::new();
-    out.retain(|(by, _)| {
-        let new = !seen.contains(by);
-        seen.push(*by);
-        new
-    });
     out
 }

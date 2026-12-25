@@ -560,7 +560,7 @@ impl<'a> Maze<'a> {
         while !rest.is_empty() {
             let Some(path) = self.search(net, &tree, &rest, &wire.vias) else {
                 let here = middle(&pads[0].0);
-                missing.extend(rest.iter().map(|r| Unrouted { net, from: here, to: middle(r.1) }));
+                missing.extend(rest.iter().map(|r| Unrouted::new(net, here, middle(r.1))));
                 break;
             };
             let end = path[path.len() - 1];
@@ -747,7 +747,7 @@ pub fn routed(d: &Design, placements: Vec<Placement>, pitch: f64) -> Layout {
                 l.vias.extend(w.vias);
                 l.unrouted.extend(missing);
             }
-            None if pads[net].len() > 1 => l.unrouted.push(Unrouted { net, from: middle(&pads[net][0].0), to: middle(&pads[net][1].0) }),
+            None if pads[net].len() > 1 => l.unrouted.push(Unrouted::new(net, middle(&pads[net][0].0), middle(&pads[net][1].0))),
             None => {}
         }
     }

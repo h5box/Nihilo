@@ -89,6 +89,9 @@ static void go_on(nh_part *p, chip *s) {
 
 static void power(nh_part *p, void *state, bool on) {
     chip *s = state;
+    static const int DOWN[] = {PULLED_DOWN};
+    for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
+        nh_pull(p, DOWN[i], NH_LOW);
     *s = (chip){.powered = on, .stepped = nh_now(p), .step = on && nh_level(p, PIN_STEP)};
     home(s);
     for (int i = 0; i < 2; i++)

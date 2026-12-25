@@ -75,6 +75,24 @@ fn a_plug_under_more_voltage() {
     assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
 }
 
+/// The same board without a resistor across the capacitor keeps its charge for minutes. Whoever plugs
+/// it in the next morning finds an empty one all the same.
+#[test]
+fn a_plug_on_the_next_morning() {
+    const HIGH: Case = Case {
+        hardware: LAMP,
+        changes: &[
+            ("    harness {", "    net VMOT 12V\n    plug.P4 -- VMOT\n    VMOT -- cmot: Cap(10uF, volts: 16V) -- GND\n    harness {"),
+            ("power.N -- GND", "power.N -- GND\n        motor: BenchSupply\n        motor.P -- plug.P4\n        motor.N -- GND"),
+            ("shine for 200ms {", "shine for 200ms {\n    set motor.volts 12V"),
+        ],
+        defines: &[],
+    };
+    let (_, a) = single(&HIGH, "supply motor plugged in under voltage");
+    assert_eq!(a.verdict, Verdict::Damaged, "{}", tell(&[&a]));
+    assert!(value(&a, "cmot", "voltage") > 18.0, "{}", tell(&[&a]));
+}
+
 /// 150 pF at `volts` behind 330 ohm into a contact; 470 ohm to a pin with 2 ohm to
 /// the supply from 0.65 V above it, and to ground from 0.65 V below it. Every end of a
 /// track has 2 pF, the pin 5 pF.
@@ -279,9 +297,18 @@ fn advice_that_helps() {
     assert_eq!(of("1.2k"), None);
 }
 
+/// A ceramic capacitor of the design for a netlist, with its charge and its series resistance.
+fn ceramic(d: &Design, part: &str, net: &str) -> String {
+    let p = d.part_by_path(part).unwrap_or_else(|| panic!("{part}"));
+    let of = |name: &str| d.parts[p].elements.iter().find_map(|e| e.params.get(name).copied()).unwrap();
+    let (farads, esr, half, floor) = (of("farads"), of("esr"), of("v_half"), of("floor"));
+    let (v, bent) = (format!("(v({net})-v({part}))"), (1.0 - floor) * half);
+    format!("C{part} {net} {part} Q='{farads:e}*({floor}*{v}+{bent}*atan({v}/{half}))'\nR{part} {part} 0 {esr}\n")
+}
+
 /// A cable has 1 uH. The ceramic capacitor behind it, 10 uF, is so large that the regulator takes
 /// next to nothing meanwhile, and it swings to more than
-/// twice the supply, since it loses half of its capacitance at 5.1 V. Application note 88 of
+/// twice the supply, since it loses half of its capacitance at 5 V. Application note 88 of
 /// Linear Technology measured the same: 57 V with 1 uH and 10 uF at a supply of 24 V.
 #[test]
 fn a_plug_under_voltage() {
@@ -297,26 +324,32 @@ fn a_plug_under_voltage() {
     assert!(a.findings.iter().all(|f| f.severity <= Severity::Warning), "{}", tell(&[&a]));
     let (_, high) = extremes(&d, &a, "VIN", 0.99..1.1);
     assert_near("as the finding says, V", high, volts, 0.05);
-    // What draws from it sleeps below half a volt, so the capacitors keep that while the cable is out.
-    let (rest, _) = extremes(&d, &a, "VIN", 0.99..1.0);
-    assert!((0.4..0.51).contains(&rest), "{rest}");
+    // What draws from it sleeps below half a volt, and yet by the next morning the capacitors are empty.
+    let (rest, _) = extremes(&d, &a, "VIN", 0.995..1.0);
+    assert!(rest.abs() < 1e-3, "{rest}");
+    let near = d.parts.iter().find(|p| p.path != "cbulk" && on_supply(&d, p)).expect("the regulator needs a capacitor");
     // The regulator fills 1 uF to 3.3 V within its soft start of 20 us, from 1 V on.
     let netlist = format!(
         "* cable, capacitor and nothing that damps\n\
          Vsupply in 0 PWL(0 {rest} 1n {rest} 1.01n 5)\n\
          Rsupply in a 0.06\n\
          Lcable a vin 1u\n\
-         Cbulk vin b Q='10u*5.1*atan((v(vin)-v(b))/5.1)'\n\
-         Rbulk b 0 2.97m\n\
-         Cin vin c Q='1u*7.15*atan((v(vin)-v(c))/7.15)'\n\
-         Rin c 0 11.1m\n\
+         {}{}\
          Ildo vin 0 PWL(0 0 2.1u 0 2.2u 0.165)\n\
          .tran 5n 15u 0 5n\n\
          .control\nrun\n\
          meas tran high max v(vin)\n\
-         .endc\n.end\n"
+         .endc\n.end\n",
+        ceramic(&d, "cbulk", "vin"),
+        ceramic(&d, &near.path, "vin"),
     );
     let Some(there) = spice("hot-plug", &netlist) else { return };
     // The solver damps the swing a little: with a hundredth of its tolerance they agree within 5 %.
     assert_near("crest, V", volts, there["high"], 0.06);
+}
+
+/// Whether a part is a capacitor from `VIN` to ground.
+fn on_supply(d: &Design, p: &nihilo_ir::Part) -> bool {
+    let ends = [d.net_by_name("VIN"), Some(d.ground)];
+    p.elements.iter().any(|e| e.kind == nihilo_ir::ElementKind::Capacitor) && ends.iter().all(|n| p.pins.contains(n))
 }

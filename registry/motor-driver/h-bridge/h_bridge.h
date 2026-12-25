@@ -125,7 +125,7 @@ static inline nh_time bridge_step(nh_part *p, const kind *k, bridge *b) {
     if (looks) {
         double share = k->share && drives && !b->chopping ? k->share(p) : 0;
         double amps = k->trip > 0 ? bridge_amps(p, k, b) / k->trip : 0;
-        /* A short is for the other guard: to chop would hide it before `deglitch` is over. */
+        /* A short is more than the limit, too, and that would start its time again and again. */
         if (share > 0.9995 && amps < 1) {
             b->chopping = true;
             b->chop_since = now;

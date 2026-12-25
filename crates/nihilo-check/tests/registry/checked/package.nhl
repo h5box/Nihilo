@@ -480,3 +480,13 @@ part Surge {
     source { mpn "SURGE"; price 0.1USD }
     footprint "sma" { pad 1 rect 1mm x 1mm at -2mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm }
 }
+
+// A motor that hangs on two pads.
+part Spins {
+    class motor
+    pin 1 P passive
+    pin 2 N passive
+    model { resistor r P N ohms 1kohm }
+    source { mpn "SPINS"; price 1USD }
+    footprint "0603" { pad 1 rect 0.8mm x 0.8mm at -0.8mm 0mm; pad 2 rect 0.8mm x 0.8mm at 0.8mm 0mm }
+}

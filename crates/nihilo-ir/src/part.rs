@@ -2,7 +2,7 @@
 //! across all physical domains (electrical, mechanical, thermal, commercial,
 //! behavioural).
 
-use crate::{Quantity, Range, Span};
+use crate::{Face, Quantity, Range, Span};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -115,6 +115,12 @@ pub struct PartDef {
     /// What one piece weighs.
     #[serde(default)]
     pub mass_g: Option<f64>,
+    /// How it breaks, where the package says more than its elements do.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fails: Vec<crate::WayToFail>,
+    /// Its model says how warm it is.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub tells_temperature: bool,
     #[serde(default)]
     pub span: Option<Span>,
 }
@@ -216,6 +222,9 @@ pub struct PinDef {
     /// what the pin survives.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub draws_amps: Option<f64>,
+    /// The smallest difference that the part tells here, V: a count of a converter or its noise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
 }
@@ -557,6 +566,18 @@ pub struct StimulusDef {
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ask: Option<Ask>,
+    /// A person at a test bench can bring it about, and so.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hand: Option<Hand>,
+}
+
+/// What a person at a test bench is told to do. `{}` stands for the value, with its unit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Hand {
+    /// "Hold the magnet {} away from the sensor."
+    pub does: String,
+    /// The same in Chinese.
+    pub does_zh: String,
 }
 
 /// What a person at a test bench is asked to measure.
@@ -604,6 +625,9 @@ pub struct MemoryCache {
     pub line: u32,
     /// In how many places a line can stand.
     pub ways: u32,
+    /// What came first has to go first, not what was used least recently.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub oldest: bool,
 }
 
 /// What the instructions of a RISC-V core take, in cycles without waiting for memory. Those that are
@@ -623,6 +647,13 @@ pub struct CoreCycles {
     /// The upper half of a product.
     pub multiply_high: u8,
     pub divide: u8,
+    /// On top of it for every zero in front of the highest one of the divisor, which is taken without its sign.
+    pub divisor_zeros: u8,
+    /// On top of a load or a store that reaches into a second word. 0 if one at an address that is no
+    /// multiple of its bytes raises an exception.
+    pub unaligned: u8,
+    /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
+    pub across: u8,
     /// A register of the core that the standard knows; those of the maker take one.
     pub csr: u8,
 }
@@ -635,7 +666,21 @@ impl CoreCycles {
 impl Default for CoreCycles {
     /// Taken for granted where nobody says anything; `rt/nh_cpu.h` compares them with a chip.
     fn default() -> Self {
-        CoreCycles { load: 2, load_use: 0, store: 2, unit_load: 2, unit_store: 2, jump: 3, branch: 3, multiply_high: 1, divide: 1, csr: 1 }
+        CoreCycles {
+            load: 2,
+            load_use: 0,
+            store: 2,
+            unit_load: 2,
+            unit_store: 2,
+            jump: 3,
+            branch: 3,
+            multiply_high: 1,
+            divide: 1,
+            divisor_zeros: 0,
+            unaligned: 0,
+            across: 0,
+            csr: 1,
+        }
     }
 }
 
@@ -727,6 +772,11 @@ impl Footprint {
         same.fold(pad, |a, b| if b.w * b.h > a.w * a.h { b } else { a })
     }
 
+    /// Whether a pad is all of the copper that its number stands for, not a piece of it.
+    pub fn is_whole(&self, pad: &Pad) -> bool {
+        std::ptr::eq(self.whole(pad), pad)
+    }
+
     /// Whether a pad is by far the largest of its part, or a piece of that: on the surface, and
     /// more than twice as large as every other one.
     pub fn is_tab(&self, pad: &Pad) -> bool {
@@ -756,13 +806,19 @@ pub struct Keepout {
     pub tracks: bool,
     pub vias: bool,
     pub pour: bool,
+    /// Down to the other side of the board, as below an antenna.
+    pub through: bool,
 }
 
 impl Keepout {
-    /// Whether it means the layers inside of the board, too: no copper at all may be there,
-    /// so what the part minds is copper, and not what touches its underside.
-    pub fn goes_inside(&self) -> bool {
-        self.tracks && self.vias && self.pour
+    /// Whether it means the copper on this face, or inside the board for `None`, of a part that lies on `own`.
+    /// Where no copper at all may be, the part minds copper and not what touches its underside: then
+    /// none may be inside either.
+    pub fn means(&self, own: Face, face: Option<Face>) -> bool {
+        match face {
+            Some(face) => face == own || self.through,
+            None => self.tracks && self.vias && self.pour,
+        }
     }
 }
 

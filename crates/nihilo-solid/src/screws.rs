@@ -7,6 +7,7 @@
 use crate::fem::V;
 use crate::rays::{add, cross, dot, length, scale, sub};
 use nihilo_ir::solid::{Form, Material, Screwed, SolidSpec, Work};
+use serde::{Deserialize, Serialize};
 
 /// Tensile strength of the class, MPa, and how much of it counts across the thread: ISO 898-1 and ISO 3506-1,
 /// EN 1993-1-8 table 3.4 and EN 1993-1-4. For 12.9, which these leave out, that of 10.9.
@@ -28,7 +29,7 @@ const TOGETHER: f64 = 1.4;
 const SHEAR: f64 = 0.577;
 
 /// What gives way first.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Weakest {
     /// The screw itself.
     Screw,
@@ -38,7 +39,7 @@ pub enum Weakest {
     Hole,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct ScrewsHold {
     pub load: String,
     pub on: String,

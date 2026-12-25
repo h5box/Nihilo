@@ -147,6 +147,7 @@ fn ends(leads: usize) -> Vec<PinDef> {
         clamp_max_amps: None,
         draws_amps: None,
         farads: None,
+        resolution: None,
         required: false,
     };
     (0..leads).flat_map(|n| [pin(format!("H{n}")), pin(format!("D{n}"))]).collect()
