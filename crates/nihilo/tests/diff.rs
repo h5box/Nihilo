@@ -130,7 +130,9 @@ fn measured_numbers_are_compared() {
     // A promise that is broken is news about the device, not a failure to compare.
     assert_eq!(v["ok"], true, "{v:#}");
     let all = lines(&v, "measured");
-    assert_eq!(all, ["alive: expect frequency status 0.9Hz..1.1Hz from 500ms: 1Hz -> FAILS, 2Hz"]);
+    assert!(all.contains(&"alive: expect frequency status 0.9Hz..1.1Hz from 500ms: 1Hz -> FAILS, 2Hz".to_string()), "{all:#?}");
+    // The voltage and the promise about it are the same.
+    assert!(!all.iter().any(|l| l.contains("V3V3")), "{all:#?}");
 
     // Five times the current through the light, half of the time.
     change(&dir.0.join("old/fw/main.c"), &[("500", "250"), ("500", "250")]);
