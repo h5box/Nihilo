@@ -34,11 +34,14 @@ static const char UNPROVEN[] = "press the stop and let it go first: then the pow
 #define ON_CAN(number, from, to, most)                                                                                 \
     {                                                                                                                  \
         .node = number, .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {2, 8, 100}, .kp = 120, .kd = 3,    \
-        .torque = most, .astray = 0.12f, .give = 2 / DEGREES                                                           \
+        .torque = most, .astray = 0.12f, .give = 2 / DEGREES, .arrives = 3 / DEGREES                                   \
     }
 /* 4.7 rad/s without a load, of which SERVO_LIMIT leaves a third: it limits the voltage of the motor. */
 #define SERVO(from, to)                                                                                                \
-    { .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {1.2f, 6, 100}, .astray = 0.2f }
+    {                                                                                                                  \
+        .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {1.2f, 6, 100}, .astray = 0.2f,                     \
+        .arrives = 3 / DEGREES                                                                                         \
+    }
 
 static const joint_group_config ARM = {
     .period_s = 1.0f / HUB_HERTZ,
@@ -48,6 +51,21 @@ static const joint_group_config ARM = {
     /* The angles that the bodies of examples/arm6 allow, or less. */
     .member = {ON_CAN(1, -170, 170, 8), ON_CAN(2, -100, 100, 8), ON_CAN(3, -100, 100, 3), SERVO(-90, 90),
                SERVO(-80, 80), SERVO(-150, 150)},
+};
+
+/* From examples/arm6/hw/main.nhl, whose bodies a test of the arm compares with these. The turret and the upper
+ * arm each carry a board of 40 g. */
+#define UPRIGHT                                                                                                        \
+    {1, 0, 0}, {0, 1, 0}, {                                                                                            \
+        0, 0, 1                                                                                                        \
+    }
+const arm_link HUB_LINKS[HUB_JOINTS] = {
+    {{0, 0, 0.1255f}, UPRIGHT, 1, 1.925f, {0.0009f, 0, 0.0677f}},
+    {{0.0475f, 0, 0.074f}, {0, 0, 1}, {0, -1, 0}, {1, 0, 0}, 1, 1.884f, {0.1124f, 0, -0.0363f}},
+    {{0.12f, 0, 0.001f}, UPRIGHT, 1, 0.213f, {0.0417f, 0, 0.0148f}},
+    {{0.12f, 0, 0.030425f}, UPRIGHT, 1, 0.074f, {0.0416f, 0.0003f, 0.0001f}},
+    {{0.0595f, 0, 0}, {1, 0, 0}, {0, 0, 1}, {0, -1, 0}, 1, 0.072f, {0.0356f, 0.0123f, 0.0002f}},
+    {{0.0602f, 0, 0}, UPRIGHT, 0, 0.02f, {0.01f, 0, 0}},
 };
 
 static bool is_servo(int joint) {
@@ -691,6 +709,22 @@ static void prove_the_stop(hub *h, bool closed) {
         h->opened = h->closed_for == CLOSED_TICKS;
 }
 
+/* An arm that is only partly there, such as one joint on a bench, weighs something else: then the springs bear it
+ * alone. One that is not heard is where it was last. */
+static void bear_the_weight(hub *h) {
+    joint_group *g = &h->group;
+    float angle[HUB_JOINTS], torque[HUB_JOINTS] = {0};
+    bool whole = g->state != JOINT_GROUP_OFF;
+    for (int i = 0; i < HUB_JOINTS; i++) {
+        angle[i] = g->answer[i].position;
+        whole &= !g->absent[i];
+    }
+    if (whole)
+        arm_weight(HUB_LINKS, HUB_JOINTS, angle, torque);
+    for (int i = 0; i < HUB_ON_CAN; i++)
+        g->feed[i] = torque[i];
+}
+
 bool hub_tick(hub *h, const rail_sight *see) {
     joint_group *g = &h->group;
     joint_can_frame out[JOINT_GROUP_MOST];
@@ -714,6 +748,7 @@ bool hub_tick(hub *h, const rail_sight *see) {
     forget_requests(h);
     look_at_calibrations(h);
 
+    bear_the_weight(h);
     const int n = joint_group_tick(g, out);
     for (int i = 0; i < n; i++)
         board_frame(&out[i]);

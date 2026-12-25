@@ -1136,6 +1136,8 @@ No way through ordinary parts leads to the net after the press, but a small one 
 The message names the source, the way and the highest voltage, the help what would end it. The net may well be dead, and often is:
 these are the worst numbers of parts that mostly do better. Nothing is stopped by it, and nothing is promised: `order.md` and the
 page of the machine begin with it. A resistor of some kilohms from the net or the gate to ground is often enough to get J021 instead.
+Hundreds of volts in a circuit of 24 V are a sign of a converter with a coil whose output no net gives a voltage: nobody says then where it
+ends. The help names the converter; `net MADE 12V` between the coil and what follows, a diode for instance, tells it.
 
 With J020 the help names at its end how high the net can come through both kinds of ways, if that is more.
 

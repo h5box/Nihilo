@@ -167,8 +167,8 @@ recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with 
   seconds. Nobody knows whether a real one does so.
 - **`firmware/foc`** has run on no real chip and with no motor. It has no field weakening, and an encoder that repeats one valid angle looks like a
   blocked rotor. **`firmware/motion`** plans joints, not a line in space, and knows no limit of place or torque. After a fault each joint of
-  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. A servo of the wrist that a finger holds less than 11 degrees short of its
-  goal is told as `there`, and presses on.
+  **`firmware/joint-group`** brakes for itself, so an arm leaves its way. **`firmware/arm-weight`** knows links in a chain on a base that stands level, by
+  the numbers of a table that somebody types off the source: not what the hand carries, and nothing that speeding up takes.
 - **`nihilo fit`** finds its uncertainty too small, and the rotors of one simulated arm 14 to 20 % too light.
 - **Bodies** know no cables that pull, nothing soft and no air. The hardest pose is searched from 65 starts, and a worse one may remain.
 
@@ -231,9 +231,9 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
   shoulder and elbow alone. The arm falls, and the three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
-- **An arm that stops by itself does not let go of whoever is in its way.** Only the joint that noticed gives way. Somebody across shoulder and elbow
-  of `examples/arm6` is let go by the elbow, and the shoulder presses on with 7.8 Nm, 65 N at 120 mm, until somebody presses the button or types
-  `off`, and then the arm falls. `clear` does not let go. Nobody belongs within reach of an arm that is switched on.
+- **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
+  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.
+  `clear` does not let go. Until the hub notices, a joint presses with all it may. Nobody belongs within reach of an arm that is switched on.
 - **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
   may give any. Write the volts at that net and ask again.
 - **Not looked at**: contacts that weld, parts that age, two failures at once, water, solder where it does not belong. J021 lists all of it, each
