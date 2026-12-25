@@ -267,7 +267,10 @@ device Handwarmer {
     }
 
     // Whatever the program does: `nihilo redteam mad` tries it.
-    safety { temperature glove ..46.5C }
+    safety {
+        temperature glove ..46.5C
+        accidents second-thermostat     // there the first barrier is off already, by command: only the second is left
+    }
 
     limits {
         quantity 50
