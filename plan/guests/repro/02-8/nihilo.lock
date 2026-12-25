@@ -1,0 +1,38 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+
+[packages."model/flying"]
+version = "1.0.0"
+sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
+
+[packages."model/ignored"]
+version = "1.0.0"
+sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+
+[packages."motor-driver/h-bridge"]
+version = "1.0.0"
+sha256 = "2db3637b844ecff4aa0c852f828fe492c0343162a6fb6a062fd678e8d53d4056"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
+
+[packages."world/appliance"]
+version = "1.0.0"
+sha256 = "6b3854b72d92bf22b80a1b3d6c9eb8c95a27730dbea0890269f2aca263c72840"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]
+"mcu.en" = ["PC1"]
+"mcu.ph" = ["PC0"]
+"mcu.sleep" = ["PC2"]
