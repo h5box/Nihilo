@@ -66,6 +66,10 @@ fn a_controller_of_others_turns_as_it_is_told() {
         "a register of ADC1 is written while ADSTART is set",
         "channel 12 of ADC1 is a slow one and needs 6.5 clocks of sampling, not 29.4 ns (DS table 67)",
         "the clock runs at 10625 kHz",
+        // fw/stm32_spi.h of 1.2.1 clears CS in line 111 and starts the frame in lines 122 and 123, with no wait between.
+        // Its interrupt takes 14 cycles for that, 82 ns, as our core counts, and SCK (RM 42.5.8, 42.9.1) rises half of 94 ns
+        // later: far below tL of the encoder. The first of all frames, from flash, is the longest and the one told.
+        "ns after CSn has fallen, at least 350 ns are needed",
     ];
     assert_eq!(faults.len(), known.len(), "{faults:#?}");
     faults.iter().zip(known).for_each(|(f, k)| assert!(f.contains(k), "{f} instead of {k}"));
