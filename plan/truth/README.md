@@ -284,3 +284,12 @@ for 6 s when nobody had opened the port since the device was found: after one se
 plug (`hal_usb_replug()`) would do so whenever a computer goes to sleep whose user has not opened the port, and might wake it up again and again. The driver takes
 the first question for data as the sign that the device was found; it needs another one, such as frames that go on for more than some seconds after a reset.
 Whether a computer that sleeps looks the same as one that switches the device off, nobody has tried.
+
+## Crashes, and the watchdog that no longer keeps programs out
+
+`records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
+500 ms, where the driver before had failed seven times out of seven. A program that hangs is freed after the time that was asked for, and the port stays; if the clock
+of that watchdog is off, the one of the RTC frees it after eight seconds.
+
+The chip is more patient than our simulator: a store to address 0 and a load from nowhere raise nothing on it, they are lost, or read 0. The simulator stops there and
+says where, which a program should be glad of, but a real device goes on.
