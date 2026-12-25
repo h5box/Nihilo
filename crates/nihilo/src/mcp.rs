@@ -60,6 +60,9 @@ struct Server {
     source: Mutex<()>,
 }
 
+/// How long EOF waits for in-flight tool calls before cancelling them as before.
+const EOF_WAIT: Duration = Duration::from_secs(60);
+
 /// Serves until standard input ends and every call already started has answered.
 pub fn serve(dir: PathBuf) {
     let server = Arc::new(Server {
@@ -82,11 +85,7 @@ pub fn serve(dir: PathBuf) {
             Err(e) => server.reply(Value::Null, Err(error(PARSE_ERROR, format!("not a JSON message: {e}")))),
         }
     }
-    // Wait for calls already started so pipelined requests do not lose their answers on EOF.
-    let workers = std::mem::take(&mut *server.workers.lock().unwrap());
-    for worker in workers {
-        let _ = worker.join();
-    }
+    server.finish_workers(EOF_WAIT);
 }
 
 impl Server {
@@ -173,11 +172,20 @@ impl Server {
         let token = params["_meta"].get("progressToken").cloned();
         let cancel = Arc::new(AtomicBool::new(false));
         let key = id.to_string();
-        match self.running.lock().unwrap().entry(key.clone()) {
-            // Nobody could tell the answers apart, nor which of them to cancel.
-            Entry::Occupied(_) => return self.reply(id, Err(error(INVALID_REQUEST, "a request with this `id` is still running"))),
-            Entry::Vacant(free) => free.insert(cancel.clone()),
+        let busy = {
+            let mut running = self.running.lock().unwrap();
+            match running.entry(key.clone()) {
+                // Nobody could tell the answers apart, nor which of them to cancel.
+                Entry::Occupied(_) => true,
+                Entry::Vacant(free) => {
+                    free.insert(cancel.clone());
+                    false
+                }
+            }
         };
+        if busy {
+            return self.reply(id, Err(error(INVALID_REQUEST, "a request with this `id` is still running")));
+        }
 
         let server = Arc::clone(self);
         let (asked, listed) = (id.clone(), key.clone());
@@ -338,4 +346,115 @@ fn tools() -> Vec<Value> {
         })
     };
     Command::all().into_iter().map(tool).collect()
+}
+
+impl Server {
+    /// Waits up to `wait` for started calls to finish and flush their answers,
+    /// then cancels anything still running as before.
+    fn finish_workers(&self, wait: Duration) {
+        let deadline = Instant::now() + wait;
+        loop {
+            let empty = {
+                let mut workers = self.workers.lock().unwrap();
+                while let Some(i) = workers.iter().position(|h| h.is_finished()) {
+                    let _ = workers.swap_remove(i).join();
+                }
+                workers.is_empty()
+            };
+            if empty {
+                return;
+            }
+            if Instant::now() >= deadline {
+                // The client is gone and the call is still running; cancel as before.
+                for cancel in self.running.lock().unwrap().values() {
+                    cancel.store(true, Ordering::Relaxed);
+                }
+                return;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{self, ErrorKind};
+
+    struct BrokenPipe;
+
+    impl Write for BrokenPipe {
+        fn write(&mut self, _buf: &[u8]) -> io::Result<usize> {
+            Err(io::Error::from(ErrorKind::BrokenPipe))
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            Err(io::Error::from(ErrorKind::BrokenPipe))
+        }
+    }
+
+    #[test]
+    fn repeated_id_does_not_deadlock_when_stdout_fails() {
+        let server = Arc::new(Server {
+            dir: PathBuf::from("."),
+            out: Mutex::new(Box::new(BrokenPipe)),
+            running: Mutex::default(),
+            workers: Mutex::default(),
+            source: Mutex::default(),
+        });
+        let running = Arc::new(AtomicBool::new(false));
+        server.running.lock().unwrap().insert("7".into(), Arc::clone(&running));
+
+        let (done_tx, done_rx) = std::sync::mpsc::channel();
+        let s = Arc::clone(&server);
+        std::thread::spawn(move || {
+            s.call(json!(7), json!({ "name": "explain", "arguments": { "what": "C013" } }), Era::Modern);
+            let _ = done_tx.send(());
+        });
+        assert!(
+            done_rx.recv_timeout(Duration::from_secs(2)).is_ok(),
+            "call() deadlocked on repeated id when writing the error reply failed"
+        );
+        assert!(running.load(Ordering::Relaxed), "failed stdout write should cancel running work");
+    }
+
+    #[test]
+    fn eof_cancels_long_running_call_after_wait() {
+        let server = Arc::new(Server {
+            dir: PathBuf::from("."),
+            out: Mutex::new(Box::new(Vec::<u8>::new())),
+            running: Mutex::default(),
+            workers: Mutex::default(),
+            source: Mutex::default(),
+        });
+        // A call that finishes before the grace period ends is waited for without cancellation.
+        let quick_cancel = Arc::new(AtomicBool::new(false));
+        server.running.lock().unwrap().insert("1".into(), Arc::clone(&quick_cancel));
+        let finished = Arc::new(AtomicBool::new(false));
+        let done_flag = Arc::clone(&finished);
+        let q = Arc::clone(&quick_cancel);
+        server.workers.lock().unwrap().push(std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(20));
+            if !q.load(Ordering::Relaxed) {
+                done_flag.store(true, Ordering::Relaxed);
+            }
+        }));
+        server.finish_workers(Duration::from_millis(500));
+        assert!(finished.load(Ordering::Relaxed) && !quick_cancel.load(Ordering::Relaxed));
+        server.running.lock().unwrap().clear();
+
+        // A long-running call that outlasts the grace period is cancelled instead of running forever.
+        let slow_cancel = Arc::new(AtomicBool::new(false));
+        server.running.lock().unwrap().insert("2".into(), Arc::clone(&slow_cancel));
+        let c = Arc::clone(&slow_cancel);
+        server.workers.lock().unwrap().push(std::thread::spawn(move || {
+            let cap = Instant::now() + Duration::from_secs(3);
+            while !c.load(Ordering::Relaxed) && Instant::now() < cap {
+                std::thread::sleep(Duration::from_millis(10));
+            }
+        }));
+        let start = Instant::now();
+        server.finish_workers(Duration::from_millis(80));
+        assert!(slow_cancel.load(Ordering::Relaxed), "long-running worker must be cancelled after EOF wait");
+        assert!(start.elapsed() < Duration::from_secs(1), "EOF wait took too long: {:?}", start.elapsed());
+    }
 }
