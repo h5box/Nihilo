@@ -108,7 +108,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let device = format!("{} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed);
-    let wanted = Wanted { only: Some(&o.only), store, seed: o.seed, device };
+    let wanted = Wanted { only: Some(&o.only), store: keep.store, seed: o.seed, device };
     let crew = Crew::gather(p, &wired, surface, &bench, &firmware, &wanted, w)?;
     let attacks = select(crew.facts.attacks(), &o.only)?;
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
