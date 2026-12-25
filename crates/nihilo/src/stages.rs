@@ -10,10 +10,12 @@ use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
-use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
+use nihilo_native::{Firmware, Image, RunOptions, Window, build_firmware, build_with, windows};
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
+use std::sync::atomic::Ordering;
 use std::sync::{Mutex, MutexGuard, PoisonError};
 
 /// A device that `check` has nothing against.
@@ -172,6 +174,56 @@ pub fn played(
         }
     }
     Played { runs: all.into_iter().flatten().collect(), kept }
+}
+
+/// By how much of its nominal voltage a supply may differ between pulses and their mean without a warning.
+const ALIKE: f64 = 0.10;
+
+/// What the mean of the bridges left out of these runs: the scenario that takes most from the supply is
+/// looked at pulse by pulse where it matters.
+pub fn means(s: &Sound, image: &Image, runs: &[SimReport], w: &mut Watch) -> Result<Diags, Diags> {
+    let taken = |r: &SimReport| r.nodes.iter().map(|n| n.supply.second_amps.max(n.supply.avg_amps)).sum::<f64>();
+    let busiest = runs.iter().max_by(|a, b| taken(a).total_cmp(&taken(b)));
+    let Some(sc) = busiest.and_then(|r| s.design.scenarios.iter().find(|sc| sc.name == r.scenario)) else { return Ok(Diags::default()) };
+    let store = Kept::new(&s.project, "means");
+    let name = kept::name(&[&image.hash, &kept::device(&circuit(&s.design, sc))]);
+    let found: Vec<Window> = match store.get(&name) {
+        Some(found) => found,
+        None => {
+            w.say(format!("comparing the mean of the bridges with their pulses in `{}`", sc.name));
+            let cancel = w.cancel;
+            let stop = |_| if cancel.load(Ordering::Relaxed) { Err(Diag::error("T011", "interrupted")) } else { Ok(()) };
+            let found = windows(image, &s.design, sc, &stop)?;
+            store.put(&name, &found);
+            found
+        }
+    };
+    Ok(Diags(found.iter().filter_map(|w| compared(&s.design, w)).collect()))
+}
+
+fn compared(d: &Design, w: &Window) -> Option<Diag> {
+    let (net, share) = w.worst(d)?;
+    let [mean, pulses] = w.nets.iter().find(|(n, _)| *n == net)?.1;
+    let text = format!(
+        "bridges went by the mean of their pulses; every pulse of `{}` from {} for {} gives {} at {} where the mean gives {} ({:.1} % of the nominal voltage, no other supply differs more), and {} from the supply, not {}",
+        w.scenario,
+        format_si(w.at, Unit::Second),
+        format_si(w.seconds, Unit::Second),
+        format_si(pulses, Unit::Volt),
+        d.nets[net].name,
+        format_si(mean, Unit::Volt),
+        100.0 * share,
+        format_si(w.amps[1], Unit::Ampere),
+        format_si(w.amps[0], Unit::Ampere),
+    );
+    let data = json!({ "scenario": w.scenario, "at": w.at, "seconds": w.seconds, "share": share, "volts": [mean, pulses], "amps": w.amps });
+    let diag = if share > ALIKE {
+        let help = format!("`nihilo sim {} --exact` computes every pulse of the whole scenario, which takes long", w.scenario);
+        Diag::warning("S026", text).help(help)
+    } else {
+        Diag::note("S026", text)
+    };
+    Some(diag.about(&d.nets[net].name).data(data))
 }
 
 /// All that a run of one scenario reads of a design.

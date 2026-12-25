@@ -323,6 +323,29 @@ impl<'d> Plan<'d> {
             Some(_) => c.at + c.nodes.len() + c.coils.len() + c.rails.iter().position(|r| *r == n).expect("a rail of the cluster"),
         }
     }
+    /// The nodes that ring with a coil and nothing but the few picofarads that every net has, while what leads there is
+    /// open: its ends, and what lies behind a resistor or a source there. A capacitor holds a node, and where somebody
+    /// looks at the level every swing counts.
+    pub fn ringing(&self) -> Vec<NodeId> {
+        let held = |n: NodeId| {
+            n == self.ground
+                || self.taps.contains(&n)
+                || self.elements.iter().any(|e| e.kind == ElementKind::Capacitor && e.nodes.contains(&n))
+                || self.watches.iter().any(|w| [w.at, w.ground, w.supply].contains(&n))
+        };
+        let coil = |e: &&PlacedElement| [ElementKind::Inductor, ElementKind::Pmsm, ElementKind::Dcmotor].contains(&e.kind);
+        let mut found: Vec<NodeId> = Vec::new();
+        let mut next: Vec<NodeId> = self.elements.iter().filter(coil).flat_map(|e| e.nodes.iter().copied()).collect();
+        while let Some(n) = next.pop() {
+            if held(n) || found.contains(&n) {
+                continue;
+            }
+            found.push(n);
+            let leads = |e: &&PlacedElement| [ElementKind::Resistor, ElementKind::Supply].contains(&e.kind) && e.nodes.contains(&n);
+            next.extend(self.elements.iter().filter(leads).flat_map(|e| e.nodes.iter().copied()));
+        }
+        found
+    }
     pub fn definition(&self, e: &PlacedElement) -> &'d Element {
         &self.design.parts[e.part].elements[e.index]
     }

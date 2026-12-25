@@ -124,6 +124,59 @@ fn a_share_that_changes_all_the_time() {
     assert!(solves < 20.0, "{solves} calls of a solver for each");
 }
 
+/// A bridge drives a motor in pulses, and in between all its switches are open: the current runs out through the diodes,
+/// and then the coil rings with the picofarads at its ends. A real one has its iron against that, this one a few ohms:
+/// some 150 swings until the next pulse, which say nothing about the motor.
+#[test]
+fn a_motor_that_is_let_go_between_pulses() {
+    let (period, on, periods) = (50e-6, 15e-6, 20);
+    let (from, to) = (10.0 * period, f64::from(periods) * period);
+    let mut deck = Deck::new();
+    deck.line("Vs s 0 12\nRs s vm 0.05\nCm vm 0 10u IC=12\nVg g 0 PULSE(0 1 0 10n 10n 14.99u 50u)");
+    deck.line(".model sw SW(RON=0.5 ROFF=1e8 VT=0.5 VH=0.1)\n.model d D(IS=1e-12 RS=0.1)");
+    deck.line("S1 vm a g 0 sw\nS2 b 0 g 0 sw\nDa1 a vm d\nDa2 0 a d\nDb1 b vm d\nDb2 0 b d");
+    deck.line("Ca a 0 5p\nCb b 0 5p\nVm a x 0\nLm x y 1m IC=0\nRm y e 2\nVe e b 3");
+    // Which part of a swing the next pulse meets is chance, and moves the mean by up to 2 %.
+    deck.mean("i(Vm)", from, to);
+    let judge = deck.run("let_go", 20e-9, to);
+
+    let mut b = Bench::new();
+    b.supply("VM", 12.0).source("source", "VM", 12.0, 0.05);
+    b.capacitor("cm", "VM", "GND", 10e-6);
+    for (name, a, c) in [("high", "VM", "A"), ("low", "B", "GND")] {
+        b.element(name, Switch, &[a, c], &[("ron", 0.5), ("roff", 1e8), ("closed", 0.0)]);
+    }
+    for (name, a, c) in [("d1", "A", "VM"), ("d2", "GND", "A"), ("d3", "B", "VM"), ("d4", "GND", "B")] {
+        b.element(name, Diode, &[a, c], &[("is", 1e-12), ("rs", 0.1)]);
+    }
+    b.element("coil", Inductor, &["A", "E"], &[("henries", 1e-3), ("dcr", 2.0)]);
+    b.outside("turns", Supply, &["E", "B"], &[("volts", 3.0), ("ohms", 1e-3)]);
+    let d = Device::of(&b);
+    let (high, low, coil) = (d.param("high.e.closed"), d.param("low.e.closed"), d.part("coil"));
+    let mut text = String::new();
+    for n in 0..periods {
+        let t = f64::from(n) * period;
+        if n == 10 {
+            text += &format!("{} reset\n", ps(t));
+        }
+        for (at, closed) in [(t, 1), (t + on, 0)] {
+            text += &format!("{0} param {high} {closed} 0 0\n{0} param {low} {closed} 0 0\n", ps(at));
+        }
+    }
+    text += &format!("{0} stats\n{0} end\n", ps(to));
+    for way in BOTH {
+        let r = d.run(&text, &[way, "time"]);
+        assert_eq!(r.error(), None);
+        let amps = r.part(coil).coulombs / (to - from);
+        if let Some(want) = &judge {
+            close(&format!("{way} amperes"), amps, want[0], 0.02);
+        }
+        let solves = r.time().solves / f64::from(periods);
+        println!("{way}: {solves:.0} calls of a solver for each period, {:.3} mA", 1e3 * amps);
+        assert!(way == "exact" || solves < 500.0, "{solves} calls of a solver for each period");
+    }
+}
+
 /// A chip that holds its high side closed loses its supply: the switches open with it, and nothing goes through any
 /// more. Closed for good there is no edge to come at which that could be noticed.
 #[test]

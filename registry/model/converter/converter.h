@@ -119,18 +119,19 @@ typedef struct converter_state {
     bool first;     /* pulse after a pause, which began without current */
     int pulses;     /* that still have to come before the next pause */
     double integral;
-    double drawn;
-    double ripple; /* amperes from the lowest to the highest in a period, where the coil never empties itself */
-    double pushed; /* volts behind CONVERTER_COMP */
-    double comp;   /* volts at it at the last decision; 0: it asked for nothing */
-    int held;      /* 1 and -1: at its highest and at its lowest voltage */
-    bool switches; /* seen at SW: this is no average */
-    bool half;     /* the next look is into the middle of a pulse */
-    double seen;   /* amperes there */
-    double peak;   /* amperes when that pulse ended, */
-    nh_time ended; /* and when that was */
-    nh_time rest;  /* since then both switches have been open */
-    double ratio;  /* volts at the other end of the coil for each at FB */
+    double drawn, draws; /* amperes: what the circuit has been told, and the mean of what is wanted */
+    double ripple;       /* amperes from the lowest to the highest in a period, where the coil never empties itself */
+    double pushed;       /* volts behind CONVERTER_COMP */
+    double comp;         /* volts at it at the last decision; 0: it asked for nothing */
+    int held;            /* 1 and -1: at its highest and at its lowest voltage */
+    bool switches;       /* seen at SW: this is no average */
+    bool even;           /* seen at SW: this is one. With CONVERTER_DIODE it counts as one until it switches */
+    bool half;           /* the next look is into the middle of a pulse */
+    double seen;         /* amperes there */
+    double peak;         /* amperes when that pulse ended, */
+    nh_time ended;       /* and when that was */
+    nh_time rest;        /* since then both switches have been open */
+    double ratio;        /* volts at the other end of the coil for each at FB */
 #ifdef CONVERTER_SHARES
     nh_time due; /* the next call of converter_wake() */
 #endif
@@ -178,27 +179,68 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
 
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
  * FB, as a share of its value, which is far less than the makers promise; the share of a period; what
- * the converter draws for itself, as a share of it. */
+ * the converter draws for itself, as a share of it, and in an average, where that can be next to nothing,
+ * as a share of what the coil takes from the input as well. An average never rests if the steps of its share are
+ * coarser than the error that is let pass, so they are a third of that there. */
 #define CONVERTER_CALM_VOLTS 0.0015
 #define CONVERTER_CALM_SHARE 0.003
 #define CONVERTER_CALM_DRAWN 0.1
+#define CONVERTER_CALM_INPUT 0.003
+/* Periods in which what the converter draws for itself comes to a new mean. */
+#define CONVERTER_DRAWS 16
+/* Amperes in the coil that are not worth a step of the share: an average that chased them would never
+ * rest. With a share that stays the resistances let the coil find the current of the load by itself. Where the
+ * network at CONVERTER_COMP opens the switches when little is needed there is no such rest. */
+#ifdef CONVERTER_COMP
+#define CONVERTER_CALM_AMPS 0.0
+#else
+#define CONVERTER_CALM_AMPS 3e-3
+#endif
 
+/* Whether what the coil has is the mean of the pulses. */
+static inline bool converter_is_even(const converter_state *s) {
+#ifdef CONVERTER_DIODE
+    return !s->switches;
+#else
+    return s->even;
+#endif
+}
+
+/* In an average this follows what is asked for only in the mean of some periods, for nobody sees the
+ * charge of a gate from one to the next. */
 static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
+    double calm = CONVERTER_CALM_DRAWN * (s->drawn < 0 ? -s->drawn : s->drawn);
+    if (s->phase == CONVERTER_RUNS && s->share > 0 && s->amps > 0 && converter_is_even(s)) {
+        /* That is no noise any more: a band as wide as for a single value would only be an error. */
+        calm = CONVERTER_CALM_INPUT * s->share * s->amps;
+        s->draws += (amps - s->draws) / CONVERTER_DRAWS;
+        amps = s->draws;
+    } else {
+        s->draws = amps;
+    }
     double change = amps - s->drawn;
-    if (change < 0)
-        change = -change;
-    if (change <= CONVERTER_CALM_DRAWN * s->drawn)
+    if (change <= calm && change >= -calm)
         return;
     s->drawn = amps;
     nh_tune(p, ELEM_SELF_AMPS, amps);
+}
+
+/* Amperes that the coil shall have more, without what is not worth it while FB has what it shall have. */
+static inline double converter_lacks(const converter_numbers *k, const converter_state *s, double missing,
+                                     double lacks) {
+    bool rests = missing <= CONVERTER_CALM_VOLTS * k->volts && missing >= -CONVERTER_CALM_VOLTS * k->volts;
+    double calm = converter_is_even(s) && rests ? CONVERTER_CALM_AMPS : 0;
+    return lacks > calm ? lacks - calm : lacks < -calm ? lacks + calm : 0;
 }
 
 static inline void converter_share(nh_part *p, const converter_numbers *k, converter_state *s, double share) {
 #ifndef CONVERTER_DIODE
     (void)k;
 #endif
-    double change = share - s->share;
-    if (share != 0 && share != 1 && change < CONVERTER_CALM_SHARE && change > -CONVERTER_CALM_SHARE)
+    double change = share - s->share, calm = CONVERTER_CALM_SHARE;
+    if (converter_is_even(s))
+        calm = CONVERTER_CALM_VOLTS / 3 * share;
+    if (share != 0 && share != 1 && change < calm && change > -calm)
         return;
     if (change != 0) {
 #ifdef CONVERTER_DIODE
@@ -248,6 +290,10 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
         if (back > 0.05 * k->volts)
             s->ratio = converter_between(out / back, 1, in / k->volts);
     }
+#else
+    /* An empty coil shows the output at SW. What the last share told is wrong by the load that has changed since. */
+    if (s->even && s->first && s->amps < 1e-3 && s->amps > -1e-3)
+        out = nh_volts(p, PIN_SW);
 #endif
     s->against = converter_between(out, 0, in);
     s->share = -1;
@@ -388,8 +434,9 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
 static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double amps,
                                    double step) {
     double across = converter_mean(s->share, in) - s->against;
-    /* With less than this the resistances decide what flows. */
-    if (across > 0.02 * in && amps > 5e-3)
+    /* With less than this the resistances decide what flows. A mean can begin with almost nothing across the coil,
+     * where the error of `against` would count as inductance. */
+    if (across > (converter_is_even(s) ? 0.1 : 0.02) * in && amps > 5e-3)
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
     s->first = false;
 }
@@ -413,6 +460,12 @@ static inline double converter_seen(const converter_numbers *k, converter_state 
 static inline void converter_run(nh_part *p, const converter_numbers *k, converter_state *s, double missing, double in,
                                  double back) {
     double step = k->every / k->hertz, amps = nh_amps(p, ELEMENT_SENSE);
+#if !defined(CONVERTER_DIODE) && !defined(CONVERTER_HIDDEN)
+    /* Just before a period begins the low side is closed and SW at ground, but for an average. A part that hides SW
+     * and says so with CONVERTER_HIDDEN counts as one that switches. */
+    if (s->share > 0 && s->share < 0.9 && s->share * in > 1)
+        s->even = nh_volts(p, PIN_SW) > s->share * in / 2;
+#endif
     double swift = k->swift > 0 ? k->swift : 0.6;
 #ifdef CONVERTER_DIODE
     /* With a share of 1 the high side is still closed. */
@@ -447,8 +500,11 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #endif
         if (s->share >= 0 && s->first)
         converter_learn(k, s, in, amps, step);
-    else if (s->share >= 0)
-        s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
+    else if (s->share >= 0) {
+        double off = converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against;
+        double small = CONVERTER_CALM_AMPS * s->henries / step;
+        s->against += (converter_is_even(s) && off < small && off > -small ? 0.05 : 0.7) * off;
+    }
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
     if ((!s->switches || s->seen > s->ripple) && back > 0.9 * k->volts)
@@ -459,16 +515,17 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     /* The mean is half the ripple below the peak. */
     double ripple = in > 0 ? (in - s->against) * converter_duty(s->against, in) / (s->henries * k->hertz) : 0;
     s->ripple = ripple;
-#ifdef CONVERTER_DIODE
     /* An average has no pulses to leave out: it goes on with the little that is asked for, and what the pauses
      * save is taken off below. To open and close the switches in each period would be the slowest way to the
-     * same mean. */
+     * same mean. `fewest` is the mean of pulses without a pause. */
+#ifdef CONVERTER_DIODE
     double fewest = k->least - ripple / 2 > k->least * k->least / (2 * ripple) || ripple <= 0
                         ? k->least - ripple / 2
                         : k->least * k->least / (2 * ripple);
     double least = s->least = s->switches ? k->least - ripple / 2 : -ripple / 2;
 #else
-    double least = s->least = k->least > 0 ? k->least : ripple / 2;
+    double fewest = k->least > 0 ? k->least : ripple / 2;
+    double least = s->least = s->even ? -ripple / 2 : fewest;
 #endif
     double most = k->most > 0 ? k->most - ripple / 2 : k->most_after + ripple / 2,
            asked = converter_ask(p, k, s, missing, most);
@@ -476,9 +533,13 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #ifdef CONVERTER_COMP
     if (asked == CONVERTER_NOTHING) {
 #elif defined(CONVERTER_DIODE)
-    if (asked < least && s->pulses <= 0) {
+    /* An average can ask for nothing without opening the switches, unless there is clearly too much. */
+    if (asked < least && s->pulses <= 0 && (s->switches || missing < -2 * CONVERTER_CALM_VOLTS * k->volts)) {
 #else
-    if (asked < (k->least > 0 ? least : least / 2) && missing < 0 && s->pulses <= 0) {
+    /* As above: an average opens the switches only if there is clearly too much. */
+    bool open = s->even ? asked < fewest / 2 && missing < -2 * CONVERTER_CALM_VOLTS * k->volts
+                        : asked < (k->least > 0 ? least : least / 2) && missing < 0;
+    if (open && s->pulses <= 0) {
 #endif
         converter_open(p, k, s, CONVERTER_WAITS);
         return;
@@ -503,12 +564,16 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     /* On the average it has the same mean without. */
     if (peak < ripple && !s->switches)
         peak = ripple / 2 + peak * peak / (2 * ripple);
-    double share = peak < ripple && s->switches
-                       ? converter_duty(s->against, in) * peak / ripple
-                       : converter_duty(s->against + swift * s->henries * (peak - ripple / 2 - amps) / step, in);
+    double share =
+        peak < ripple && s->switches
+            ? converter_duty(s->against, in) * peak / ripple
+            : converter_duty(s->against +
+                                 swift * s->henries * converter_lacks(k, s, missing, peak - ripple / 2 - amps) / step,
+                             in);
 #else
-    asked = converter_between(asked, least, most);
-    double share = converter_duty(s->against + swift * s->henries * (asked - amps) / step, in);
+    asked = converter_between(asked, s->even ? 0 : least, most);
+    double share =
+        converter_duty(s->against + swift * s->henries * converter_lacks(k, s, missing, asked - amps) / step, in);
 #endif
     if (share < k->shortest * k->hertz)
         share = share < k->shortest * k->hertz / 2 ? 0 : k->shortest * k->hertz;
@@ -530,19 +595,22 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #endif
     converter_share(p, k, s, converter_between(share, 0, k->widest));
     double busy = s->share > 0 ? 1 : 0, heat = 0, carries = amps > 0 ? amps : 0;
-#ifdef CONVERTER_DIODE
     /* The part of the time in which there are pulses. For the rest the average counts the heat of a ripple that
      * is not there. What is asked for is steadier than what flows. */
+#ifdef CONVERTER_DIODE
     double mean = peak - ripple / 2;
-    if (!s->switches && mean < fewest) {
+#else
+    double mean = asked;
+#endif
+    if (converter_is_even(s) && mean < fewest) {
         carries = mean;
         busy *= mean / fewest;
         heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
-#endif
     double drawn = k->quiet + busy * k->hertz * (k->charge + k->transition * carries);
     drawn -= in > 0 ? heat / in : 0;
-    converter_draw(p, s, drawn > k->quiet ? drawn : k->quiet);
+    /* Below nothing, if the average has counted more heat than the part itself needs. */
+    converter_draw(p, s, drawn);
 }
 
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {

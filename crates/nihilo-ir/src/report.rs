@@ -12,8 +12,11 @@ pub enum Fidelity {
     /// For everyday runs and for searching: millivolts.
     #[default]
     Fast,
-    /// The same equations with tighter tolerances. For attacks and the final word.
+    /// The same equations with tighter tolerances, and every pulse. For attacks and the final word.
     Exact,
+    /// The tolerances of `Exact`, but a bridge with a coil or a motor behind it goes by the mean of its
+    /// period, as in `Fast`. For the final word on circuits with such a bridge, whose pulses are too many.
+    Fine,
 }
 
 // ---------------------------------------------------------------------------
@@ -78,6 +81,23 @@ pub struct NodeReport {
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
+    /// Only where a usual processor needs longer for it than the device itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub laborious: Option<Laborious>,
+}
+
+/// The circuit within a device that is the most work to simulate: nets and parts whose voltages have to be found together.
+/// Counted, not timed, so it is the same on every machine.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Laborious {
+    /// The one with the most pins.
+    pub net: NetId,
+    /// Parts in it that switch.
+    pub bridges: Vec<PartId>,
+    /// Of the work of all circuits of the device.
+    pub share: f64,
+    /// Seconds that a usual processor needs for a second of it, about.
+    pub pace: f64,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

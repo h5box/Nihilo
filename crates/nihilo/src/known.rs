@@ -2,7 +2,7 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
@@ -82,6 +82,9 @@ impl Known {
             keep_currents(&s.project, &shown_by(d, &self.runs));
         }
         self.found.extend(nihilo_native::findings(d, &self.runs));
+        if fidelity == Fidelity::Fine {
+            self.found.extend(means(s, &image, &self.runs, w).unwrap_or_else(|why| why));
+        }
         self.image = Some(image);
     }
 

@@ -49,7 +49,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let mut played: Vec<Simulated> = Vec::new();
     let mut shown = String::new();
     if !options.draft {
-        let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Exact, true, ctx)? {
+        let ran = match together(&project.root, &c, m, &scenarios, &[], false, None, true, ctx)? {
             Ok(ran) => ran,
             Err(diags) => {
                 out.diags.extend(diags);

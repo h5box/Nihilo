@@ -241,9 +241,18 @@ point. Closed chains and a base that moves cannot be said.
   lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
   drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
   heat of the converter, 36 mW, comes out a tenth too high.
-- A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
-  average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
-  pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
+- A step-down converter leaves out pulses when little is asked for. Only `--exact` has the pauses: the average goes on
+  evenly, without the ripple that comes from them, and what it draws is that of the pulses there would be. From 12 V to 5 V
+  that is within 11 % of `--exact` for the LMR16030 from 1 to 300 mA, and within 10 % for the TPS563201. The AP63205 draws up to
+  20 % less than in `--exact` between 5 and 100 mA, and 0.2 mA less at 1 mA: with pulses the model empties the coil through
+  the diode of the low side, which costs more than the chip itself loses (77 % at 5 mA, 95 % by the mean; its maker says 88 %).
+- `fab`, `redteam` and `evolve` judge a circuit with such a bridge by its mean, too, with the tolerances of `--exact`:
+  `--fine` does the same. What the mean leaves out is looked at in two stretches of 3000 pulses only, in one scenario of the
+  device alone (`S026`); a machine as a whole, the attacks and the variants have no such look.
+  What the mean does not know is what a converter takes while it starts into empty capacitors: on the 5 V of
+  `examples/arm6/hub` 215 mA, where pulses take 376 mA, with the output 5 % off meanwhile. Nobody sizes a fuse by that: `--exact` does it.
+- When a run took longer than five seconds, `sim` says which circuit of the device is most of the work, if that alone is more than
+  a processor does in the time that is simulated. The work of firmware and of the models of parts is not in that.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
@@ -313,6 +322,10 @@ point. Closed chains and a base that moves cannot be said.
 - Where the voltage that a motor's model induces jumps from step to step behind its coil, the circuit
   does not begin anew: except in `exact`, what follows within 0.5 µs, or until the current of the
   coil has changed by 10 mA, is not resolved.
+- While all switches at a coil or a motor are open and its current has run out, it rings with what little capacitance the
+  nets at its ends have. Except in `exact`, that ends after a few swings; with the losses that a circuit names it would
+  go on for thousands. The mean current of a motor that is let go between pulses is within 2 % of ngspice (12 V, 20 kHz,
+  31 mA). A capacitor there, or a digital input that looks at the net, and every swing counts.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at

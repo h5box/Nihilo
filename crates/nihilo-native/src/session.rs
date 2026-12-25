@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 7;
+const PROTOCOL: u32 = 8;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -496,6 +496,11 @@ impl Session {
         self.tell(Request::Hold, &w)
     }
 
+    /// From now on every pulse of a bridge is computed, as in `Exact`, until a snapshot from before is restored.
+    pub fn every_pulse(&mut self) -> Result<(), Diag> {
+        self.tell(Request::EveryPulse, &Writer::default())
+    }
+
     /// From now on something is wrong with a part, or nothing any more. Refused if that cannot happen to it.
     pub fn break_part(&mut self, node: Option<usize>, part: PartId, how: Broken) -> Result<(), Diag> {
         let mut w = Writer::default();
@@ -636,7 +641,12 @@ fn read_greeting(bytes: &[u8]) -> Option<(u32, &[u8], &[u8])> {
 /// Everything that is a value.
 fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     let mut w = Writer::default();
-    w.u8((o.fidelity == Fidelity::Exact) as u8);
+    // As `nh_fidelity` counts.
+    w.u8(match o.fidelity {
+        Fidelity::Fast => 0,
+        Fidelity::Exact => 1,
+        Fidelity::Fine => 2,
+    });
     w.u32(o.nodes);
     w.index(o.chain);
     w.u8(tweaks.backwards as u8);
