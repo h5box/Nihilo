@@ -18,7 +18,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
