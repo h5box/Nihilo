@@ -5,6 +5,7 @@ use imu/six-axis
 // After STMicroelectronics DS13012 Rev 7 (November 2020), order P/N ISM330DHCXTR.
 // Left out: Machine Learning Core (MLC), Finite State Machine (FSM), FIFO, sensor hub Mode 2,
 // auxiliary camera SPI Mode 3/4, SPI 3-wire, self-test, user offsets, and thermal drift.
+// No opening: sealed MEMS IMU senses inertial motion inside the enclosure.
 
 part Ism330dhcx {
     class sensor
@@ -13,6 +14,7 @@ part Ism330dhcx {
     // Table 3 p. 13 & Table 7 p. 16: VIH >= 0.7*Vdd_IO, VIL <= 0.3*Vdd_IO, VOH/VOL 0.2 V @ 4 mA (50 ohm),
     // Vin -0.3 V..Vdd_IO+0.3 V.
     cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+    cell io_out { supply Vdd_IO; drive 50ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
 
     // Fig. 24 p. 146 Top View CCW (pin 1 top-left); Table 1 p. 9 Pin descriptions.
     // With I2C, SDO/SA0 sets address LSB: GND -> 0x6A, Vdd_IO -> 0x6B.
@@ -20,7 +22,7 @@ part Ism330dhcx {
     // Mode 1: connect to Vdd_IO or GND (Table 1 p. 9).
     pin 2 SDx bidir cell io required
     pin 3 SCx bidir cell io required
-    pin 4 INT1 output cell io optional
+    pin 4 INT1 output cell io_out optional
     // Table 3 p. 13: Vdd_IO 1.62..3.6 V; Table 7 p. 16: supply voltage on any pin <= 4.8 V.
     pin 5 Vdd_IO power-in operating 1.62V..3.6V absolute -0.3V..4.8V
     pin 6 7 GND ground
@@ -29,7 +31,7 @@ part Ism330dhcx {
     pin 9 INT2 bidir cell io optional
     // Mode 1/2: leave unconnected or tie to Vdd_IO; internal pull-up size is an estimate.
     pin 10 OCS_Aux input cell io pull 50k optional
-    pin 11 SDO_Aux output cell io optional
+    pin 11 SDO_Aux output cell io_out optional
     // Tie to Vdd_IO for I2C; active low for SPI.
     pin 12 CS input cell io pull 50k required
     pin 13 SCL input cell io required

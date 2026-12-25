@@ -1,0 +1,52 @@
+package "1.0.0"
+brief "Littelfuse SMDJ unidirectional 3000 W surge TVS clamps in DO-214AB (SMC) for 48 V robot buses"
+
+// After Littelfuse SMDJ Series datasheet (Revised 11/20/15, pp. 1-6).
+// Maximum ratings p. 1, electrical table p. 2, derating and capacitance curves p. 4, outline and
+// recommended solder pad layout p. 5.
+
+part Smdj {
+    class diode
+    brief "Littelfuse SMDJ unidirectional 3000 W TVS, 48 V / 58 V standoff, DO-214AB (SMC)"
+    // Highest continuous reverse standoff voltage (IR <= 2 uA, p. 2).
+    param standoff voltage 58V
+    // Peak pulse power (10/1000 us waveform, p. 1).
+    param pulse power at-least 3000W
+    catalog "smdj.csv"
+
+    pin 1 K passive required
+    pin 2 A passive required
+    // Written from the protected bus to ground: `V48 -- tvs: Smdj(58V) -- GND`.
+    through K A
+
+    // Reverse: VBR midpoint of min..max (p. 2), rbv = (VC - VBR_mid) / Ipp, cj at VR read from Fig. 5 (p. 4).
+    // Forward: 0.7 V at 10 mA is an estimate; rs = 26 mohm matches VF <= 3.5 V at IF = 100 A (p. 1).
+    model { diode d A K is 1.8e-14A n 1 rs 26mohm cj cj bv bv rbv rbv }
+
+    // Page 1: PD = 6.5 W on infinite heatsink at TL = 50 C (RthetaJL = 15 C/W, RthetaJA = 75 C/W, TJ -65..150 C).
+    // Still-air continuous dissipation from 25 C to 150 C is derived as (150 - 25) / 75 = 1.67 W.
+    rating {
+        standoff standoff
+        peak-amps ipp
+        watts watts
+        theta-ja theta
+        theta-jb 15C/W
+        junction -65C..150C
+    }
+    mass 0.21g
+    source {
+        maker "Littelfuse"
+        supplier "DigiKey"
+        as-of "2026-12-25"
+    }
+
+    // Page 5 Recommended Solder Pads (DO-214AB SMC): pad length 2.40 mm min, pad width 3.30 mm min,
+    // inner gap 4.20 mm max -> 2.40 x 3.30 mm pads at +/-3.30 mm (9.00 mm outer span, 4.20 mm gap).
+    footprint "SMC-SMDJ" {
+        pad 1 rect 2.4mm x 3.3mm at -3.3mm 0mm
+        pad 2 rect 2.4mm x 3.3mm at 3.3mm 0mm
+        pin1 -5.2mm 0mm
+    }
+    // Page 5 DO-214AB max outline: 8.13 mm over leads x 6.22 mm wide x 2.62 mm tall.
+    body 8.13mm x 6.22mm x 2.62mm color "#202020"
+}

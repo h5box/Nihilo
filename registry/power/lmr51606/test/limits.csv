@@ -1,0 +1,13 @@
+# Texas Instruments SLUSEY1B Rev B (December 2023), Sec. 6.1-6.4 pp. 4-5.
+part,what,pin,low,high,page
+Lmr51606,operating,VIN,4V,65V,4
+Lmr51606,absolute,VIN,-0.3V,70V,4
+Lmr51606,absolute,EN,-0.3V,70V,4
+Lmr51606,over-supply,EN,,0.3V,4
+Lmr51606,absolute,FB,-0.3V,5.5V,4
+Lmr51606,absolute,CB,-0.3V,75.5V,4
+Lmr51606,absolute,SW,-5V,70V,4
+Lmr51606,amps,,,600mA,4
+Lmr51606,theta-ja,,,147.8C/W,5
+Lmr51606,junction,,-40C,150C,4
+Lmr51606,esd-hbm,,,2.5kV,4

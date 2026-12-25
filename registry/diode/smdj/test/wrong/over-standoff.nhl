@@ -1,0 +1,17 @@
+// C020
+// Putting a 54 V rail across SMDJ48A exceeds its 48 V reverse standoff rating (p. 2).
+use diode/smdj
+use world/bench-supply
+
+device Wrong {
+    net V54 54V
+    net GND ground
+
+    V54 -- d: Smdj(48V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V54
+        supply.N -- GND
+    }
+    board { test-points none }
+}

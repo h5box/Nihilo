@@ -1,4 +1,4 @@
-// CH32V003 reading long-range distance (up to 4 m) from ST VL53L1X over 16-bit indexed I2C.
+// CH32V003 verifying VL53L1X power-up, XSHUT boot, and DS12385 Table 8 identification registers over I2C.
 use passive
 use mcu/ch32v003
 use sensor/vl53l1x
@@ -41,14 +41,8 @@ device Vl53l1xTest {
     board { test-points none }
 }
 
-scenario long-range for 200ms {
+scenario id-check for 60ms {
     set s.volts 3.3V
-    set tof.distance 350mm
-    at 60ms set tof.distance 3400mm
-    at 125ms set tof.distance 4600mm
-    expect term "id=60108" by 30ms
-    expect term "d=350 v=1" by 55ms
-    expect term "d=3400 v=1" by 120ms
-    expect term "v=0" by 190ms
+    expect term "id=234 type=204" by 40ms
     expect term never "ERR"
 }

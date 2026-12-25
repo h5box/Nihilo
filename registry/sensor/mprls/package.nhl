@@ -16,6 +16,7 @@ part Mprls25pa {
     // Outhigh >= 0.8*VDD; Table 1 p. 3: any pin -0.3 V to Vsupply+0.3 V. Drive impedance and
     // 4 mA pin limit are estimates (datasheet omits IOL/IOH test current).
     cell io { supply VDD; vih 0.8; vil 0.2; drive 200ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+    cell io_out { supply VDD; drive 200ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
 
     // Table 14 p. 12 and Fig. 5 p. 13 (I2C reference schematic): pins 1 and 7 are SPI-only (NC on I2C variant).
     pin 1 SS no-connect
@@ -26,7 +27,7 @@ part Mprls25pa {
     pin 5 NC5 no-connect
     pin 6 VO_N analog cell io optional
     pin 7 MISO no-connect
-    pin 8 EOC output cell io
+    pin 8 EOC output cell io_out
     // Active-low hardware reset; tie to VDD or MCU GPIO (Sec. 4.0 p. 12).
     pin 9 RES input cell io required
     pin 10 VSS ground

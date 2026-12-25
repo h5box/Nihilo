@@ -5,6 +5,7 @@ use imu/six-axis
 // After Bosch Sensortec BST-BMI323-DS000-13 Rev 1.7 (April 15, 2026).
 // Left out: FIFO, feature engine (step counter, tap, any-motion, orientation, flat, tilt),
 // alternate configuration, MIPI I3C, SPI 3-wire, self-test, user offsets, and thermal drift.
+// No opening: sealed MEMS IMU senses inertial motion inside the enclosure.
 
 part Bmi323 {
     class sensor

@@ -1,0 +1,26 @@
+// S003
+// Drawing 25 A continuously through the 20 A 0456020.ER fuse exceeds its 20 A rating (p. 1).
+use fuse/nano2-hv
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net VIN 24V
+    net OUT 24V
+    net GND ground
+
+    VIN -- f: Fuse456(20A) -- OUT
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 40ms {
+    at 0s set supply.volts 25.3V
+    at 1ms set load.amps 25A over 1ms
+}

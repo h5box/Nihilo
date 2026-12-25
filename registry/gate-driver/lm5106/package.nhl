@@ -13,8 +13,8 @@ part Lm5106 {
     cell logic { supply VDD; vih 2.2V; vil 0.8V; over-supply 0.3V; absolute -0.3V.. }
 
     pin 1 VDD power-in draws 2.1mA operating 8V..14V absolute -0.3V..18V // draws: p5, 500kHz, no load
-    pin 2 HB passive absolute -0.3V..118V required
-    pin 3 HO passive
+    pin 2 HB passive supply HS over-supply 18V absolute -0.3V..118V required
+    pin 3 HO passive supply HB over-supply 0.3V optional
     pin 4 HS passive absolute -5V..100V operating -1V..100V required
     pin 5 NC no-connect
     // Dead-time programming resistor to VSS (5 kohm..100 kohm recommended, or tie to VSS for min dead-time, p. 11).
@@ -22,7 +22,7 @@ part Lm5106 {
     pin 7 EN input cell logic pull 200k
     pin 8 IN input cell logic pull 200k
     pin 9 VSS ground
-    pin 10 LO passive
+    pin 10 LO passive supply VDD absolute -0.3V.. over-supply 0.3V optional
 
     need decoupling VDD 1uF within 4mm
     // Section 8.2.2 (p. 13): ceramic bootstrap capacitor between HB and HS (100 nF typical).

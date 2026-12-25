@@ -14,15 +14,15 @@ part Ucc27282 {
 
     pin 1 VDD power-in draws 2.2mA operating 5.5V..16V absolute -0.3V..20V // draws: p5, 500kHz, no load
     pin 2 NC no-connect
-    pin 3 HB passive absolute -0.3V..120V required
-    pin 4 HO passive
+    pin 3 HB passive supply HS over-supply 20V absolute -0.3V..120V required
+    pin 4 HO passive supply HB over-supply 0.3V optional
     pin 5 HS passive absolute -10V..100V operating -8V..100V required
     // Section 6.5 (p. 5): active-high enable with 250 kohm internal pulldown; VEN <= 2.0 V, VDIS >= 0.7 V.
     pin 6 EN input vih 2V vil 0.7V pull 250k absolute -5V..20V
     pin 7 HI input cell logic pull 250k
     pin 8 LI input cell logic pull 250k
     pin 9 VSS ground
-    pin 10 LO passive
+    pin 10 LO passive supply VDD absolute -0.3V.. over-supply 0.3V optional
     pin EP PAD ground
 
     need decoupling VDD 1uF within 4mm

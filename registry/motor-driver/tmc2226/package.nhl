@@ -13,11 +13,11 @@ part Tmc2226 {
     cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; max 10mA }
     cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V; absolute -0.5V.. }
 
-    pin 1 OB1 passive
+    pin 1 OB1 passive optional
     // Sense resistor return for bridge B (325 mV full scale across external Rsense + 20 mohm internal).
     pin 2 BRB passive required
     pin 3 26 VS power-in operating 4.7V..29V absolute -0.5V..32V
-    pin 4 OB2 passive
+    pin 4 OB2 passive optional
     pin 5 ENN input cell logic required
     pin 6 22 GND ground
     // 22 nF / 50 V between CPO and CPI; 100 nF / 16 V between VCP and VS (p. 9).
@@ -41,12 +41,12 @@ part Tmc2226 {
     pin 19 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
     pin 20 STEP input cell logic required
     // Analog current scale reference (0..2.5 V operating); leave open to use internal 2.5 V.
-    pin 21 VREF analog operating 0V..2.5V absolute -0.5V..6V max 10mA
+    pin 21 VREF analog operating 0V..2.5V absolute -0.5V..6V max 10mA optional
     pin 23 DIR input cell logic pull 166k
     pin 24 STDBY input cell logic pull 100k
-    pin 25 OA2 passive
+    pin 25 OA2 passive optional
     pin 27 BRA passive required
-    pin 28 OA1 passive
+    pin 28 OA1 passive optional
     pin EP PAD ground
 
     need decoupling VS 100nF within 5mm

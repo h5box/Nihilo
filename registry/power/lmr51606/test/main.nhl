@@ -1,0 +1,57 @@
+// Verifies TI LMR51606XDBVR stepping 48 V down to 5 V (Table 8-1: 33 uH, 118k/22.1k divider, 400 kHz).
+use passive
+use power/lmr51606
+use bench
+use world/bench-load
+
+device Lmr51606Test {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net FB
+    net CB
+    net GND ground
+
+    u: Lmr51606
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.CB -- CB
+    MAIN -- cin: Cap(4.7uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(33uH, ohms: 100mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        // Table 8-1 p. 17: VREF = 0.8 V, RFBT = 118k, RFBB = 22.1k -> 5.07 V.
+        upper: BenchOhms(118k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(22.1k)
+        lower.A -- FB
+        lower.B -- GND
+        more: BenchFarads(22uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario regulation-48v-to-5v for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 48V over 1ms
+    at 6ms set load.amps 100mA
+    at 12ms set load.amps 500mA over 10us
+    expect volts VOUT 4.95V..5.20V from 8ms to 11.9ms
+    expect volts VOUT 4.75V..5.25V from 12ms
+    expect volts VOUT 4.95V..5.20V from 16ms
+}

@@ -6,19 +6,19 @@ use model/regmap
 // Pinout Fig. 3 / Table 2 (p. 6), power-up and 1.2 ms boot Fig. 7-8 (pp. 10-11), I2C 16-bit index Sec. 4 (pp. 12-16),
 // reference registers Model ID 0x010F = 0xEA and Module type 0x0110 = 0xCC Table 8 (p. 15), thermal Tables 10-11 (p. 17),
 // abs max & operating Tables 12-13 (p. 18), ESD Table 14 (p. 18), currents Table 15 (pp. 18-19), digital I/O Table 16 (p. 19),
-// ranging performance Sec. 7 (pp. 19-22), package and PCB pad layout Figs. 18-19 (pp. 23-24).
-// Models 7-bit I2C address 0x29 (8-bit write 0x52, 16-bit MSB-first register index, up to 400 kHz), XSHUT active-low
-// hardware standby (5 uA) and 1.2 ms firmware boot (0x00E5 bit 0), AVDDVCSEL droop check under 16 mA ranging load,
-// short (1300 mm) and long (4000 mm) distance modes, and open-drain GPIO1 interrupt held until cleared via 0x0086.
-// Left out: programmable I2C address, multi-zone SPAD ROI steering, cover-glass crosstalk calibration, and ambient noise curves.
+// package and PCB pad layout Figs. 18-19 (pp. 23-24).
+// ST publishes only the I2C identification registers (Table 8 p. 15) in the datasheet and requires ST's ULD/API
+// for ranging configuration and calibration; therefore this package models pins, footprint, optical window,
+// power rails, XSHUT standby / 1.2 ms boot, and documented Table 8 registers without a ranging driver.
 part Vl53l1x {
     class sensor
-    brief "ST VL53L1CXV0FY/1, 940 nm long-range ToF laser rangefinder, 40..4000 mm, I2C, Optical LGA-12"
+    brief "ST VL53L1CXV0FY/1, 940 nm long-range ToF laser rangefinder, I2C, Optical LGA-12 (pins/footprint/supply/ID)"
 
     // Table 12 (p. 18): I/Os are internally failsafe with no diode to AVDD (no over-supply limit), abs max -0.5..3.6 V.
     // Table 16 (p. 19): SDA/SCL VIL <= 0.6 V, VIH >= 1.12 V, VOL <= 0.4 V at 4 mA (100 ohm); GPIO1 VOL <= 0.4 V at 4 mA.
     cell io { vih 1.12V; vil 0.6V; absolute -0.5V..3.6V }
     cell od { vih 1.12V; vil 0.6V; drive 100ohm; absolute -0.5V..3.6V; max 4mA }
+    cell od_out { drive 100ohm; absolute -0.5V..3.6V; max 4mA }
 
     pin 1 AVDDVCSEL power-in operating 2.6V..3.5V absolute -0.5V..3.6V
     pin 2 AVSSVCSEL ground
@@ -27,7 +27,7 @@ part Vl53l1x {
     // Page 7 Note: XSHUT must always be driven or pulled up (10 kOhm) to avoid leakage current.
     pin 5 XSHUT input cell io required
     pin 6 GND3 ground
-    pin 7 GPIO1 open-drain cell od
+    pin 7 GPIO1 open-drain cell od_out
     pin 8 DNC no-connect
     pin 9 SDA open-drain cell od
     pin 10 SCL input cell io
@@ -40,16 +40,11 @@ part Vl53l1x {
     need decoupling AVDDVCSEL 100nF within 5mm
     need decoupling AVDD 4.7uF within 8mm
 
-    // Section 3.4 & 7 (pp. 9, 20-21): long distance mode up to 400 cm (4000 mm), short distance mode up to 130 cm.
-    stimulus distance 1200mm 0mm..5000mm bench 40mm..4000mm "target distance along the optical axis (mm)"
-
     model {
-        // Table 15 (p. 18): 5 uA HW standby, 6 uA SW standby, 16 mA typ active ranging (18 mA max, 40 mA peak VCSEL).
+        // Table 15 (p. 18): 5 uA HW standby, 6 uA SW standby.
         load self AVDD GND amps 5uA volts_min 2.0V
-        load vcsel AVDDVCSEL AVSSVCSEL amps 0A volts_min 2.0V
     }
     behavior "vl53l1x.c" { symbol vl53l1x_model; supply AVDD on 2.55V off 2.45V }
-    driver "vl53l1x_drv.c" "vl53l1x_drv.h"
 
     // Tables 11, 14, 15 (pp. 17-18): active ranging max 18 mA, peak 40 mA, TA -20..85 C, HBM 2 kV.
     // Junction temperature and thermal resistances are not published in DS12385 Rev 8.
@@ -80,4 +75,6 @@ part Vl53l1x {
         pin1 2.35mm -1.15mm
     }
     body 4.9mm x 2.5mm x 1.56mm color "#202020"
+    // Optical emitter and SPAD receiver apertures on the top face (Fig. 18 p. 23).
+    opening window 4.9mm x 2.5mm at 0mm 0mm 1.56mm
 }

@@ -1,0 +1,13 @@
+# Littelfuse SMDJ Series datasheet (Revised 11/20/15), pp. 1-2.
+# Page 1 gives PD = 6.5 W on infinite heatsink at TL = 50 C (no still-air watts row; derived 1.67 W from RthetaJA = 75 C/W).
+part,what,pin,low,high,page
+SMDJ48A,peak-amps,,,38.8A,2
+SMDJ48A,watts,,,,-
+SMDJ48A,theta-ja,,,75C/W,1
+SMDJ48A,junction,,-65C,150C,1
+SMDJ48A,standoff,,,48V,2
+SMDJ58A-T7,peak-amps,,,32.1A,2
+SMDJ58A-T7,watts,,,,-
+SMDJ58A-T7,theta-ja,,,75C/W,1
+SMDJ58A-T7,junction,,-65C,150C,1
+SMDJ58A-T7,standoff,,,58V,2

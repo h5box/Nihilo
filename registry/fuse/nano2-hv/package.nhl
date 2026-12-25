@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Littelfuse 456 Series high-current NANO2 SMD fuses (20 A / 30 A at 125 V and 40 A at 60 V) for 48 V robot buses"
+
+// After Littelfuse 456 Series NANO2 Surface Mount Fuses datasheet (Revised April 16, 2010, pp. 1-4).
+// Two distinct footprints: 20 A & 30 A (0456020.ER, 0456030.ER) share the 10.10 x 3.12 mm body,
+// while 40 A (0456040.DR) uses the larger 12.50 x 4.445 mm body and is rated to 60 VDC.
+
+part Fuse456 {
+    class fuse
+    brief "Littelfuse 456 Series NANO2 SMD fuse, 20 A or 30 A, 125 V (500 A @ 72 VDC), 10.1x3.12 mm"
+    param amps current
+    catalog "fuses456.csv"
+
+    pin 1 A passive required
+    pin 2 B passive required
+    through A B
+
+    // Nominal cold resistance (<10% rated current at 23 C, p. 1). Simulated resistor does not blow;
+    // Nihilo reports current exceeding `amps`. Opening spec (p. 1): 100% >= 4 h, 200% <= 60 s;
+    // melting I2t: 18 A2s (20 A), 81 A2s (30 A). PCB thermal recommendation: >=100 um copper, >=10 mm trace.
+    model { resistor wire A B ohms ohms }
+    rating { amps amps; volts 125V; ambient -55C..125C }
+    source {
+        maker "Littelfuse"; supplier "DigiKey"
+        cpl 0deg; as-of "2026-12-25"
+    }
+
+    // Page 3 Recommended Pad Layout (20 A / 30 A): two 3.25 x 3.43 mm pads, inner gap 6.10 mm, outer 12.60 mm.
+    footprint "NANO2-456-20-30" {
+        pad 1 rect 3.25mm x 3.43mm at -4.675mm 0mm
+        pad 2 rect 3.25mm x 3.43mm at 4.675mm 0mm
+    }
+    body 10.1mm x 3.12mm x 3.12mm color "#e8e4d8"
+}
+
+part Fuse456_40a {
+    class fuse
+    brief "Littelfuse 0456040.DR NANO2 SMD fuse, 40 A, 60 V (600 A @ 60 VDC), 12.5x4.45 mm"
+
+    pin 1 A passive required
+    pin 2 B passive required
+    through A B
+
+    // Page 1: 1.05 mohm nominal cold resistance, 454 A2s melting I2t, 600 A @ 60 VDC breaking capacity.
+    // PCB thermal recommendation (p. 3): >=100 um copper, >=15 mm trace width, body <=80 C in 25 C ambient.
+    model { resistor wire A B ohms 1.05mohm }
+    rating { amps 40A; volts 60V; ambient -55C..125C }
+    source {
+        maker "Littelfuse"; mpn "0456040.DR"; supplier "DigiKey"
+        cpl 0deg; price 8.81USD
+        as-of "2026-12-25"; datasheet "https://www.farnell.com/datasheets/721996.pdf"
+    }
+
+    // Page 3 Recommended Pad Layout (40 A): two 3.79 x 5.65 mm pads, inner gap 5.72 mm, outer 13.30 mm.
+    footprint "NANO2-456-40" {
+        pad 1 rect 3.79mm x 5.65mm at -4.755mm 0mm
+        pad 2 rect 3.79mm x 5.65mm at 4.755mm 0mm
+    }
+    body 12.5mm x 4.45mm x 4.45mm color "#e8e4d8"
+}

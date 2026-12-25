@@ -6,19 +6,19 @@ use model/regmap
 // Pinout Fig. 3 / Table 2 (p. 5), power-up and 1.2 ms tBOOT Fig. 6-7 (pp. 8-9), I2C 16-bit index Sec. 3 (pp. 10-15),
 // reference register Model_ID 0x010F = 0xEB Table 8 (p. 15), thermal Tables 9-10 (p. 16), abs max & operating
 // Tables 11-12 (p. 17), ESD Table 13 (p. 17), currents Table 14 (p. 18), digital I/O Table 15 (p. 18),
-// ranging Table 16 (p. 19), package and pad drawing Fig. 19 (p. 23).
-// Models 7-bit I2C address 0x29 (8-bit write 0x52, 16-bit MSB-first register index, up to 1 MHz), XSHUT active-low
-// hardware standby (5 uA) and 1.2 ms firmware boot (FIRMWARE__SYSTEM_STATUS 0x00E5), AVDDVCSEL droop check under
-// 22 mA active ranging load, timed ranging (1..1300 mm), and open-drain GPIO1 interrupt with mandatory clear.
-// Left out: programmable I2C address, cover-glass crosstalk calibration, and autonomous threshold wake windows.
+// package and pad drawing Fig. 19 (p. 23).
+// ST publishes only the I2C identification registers (Table 8 p. 15) in the datasheet and requires ST's ULD/API
+// for ranging configuration and calibration; therefore this package models pins, footprint, optical window,
+// power rails, XSHUT standby / 1.2 ms boot, and documented Table 8 registers without a ranging driver.
 part Vl53l4cd {
     class sensor
-    brief "ST VL53L4CDV0DH/1, 940 nm high-accuracy ToF proximity sensor, 1..1300 mm, I2C 1 MHz, Optical LGA-12"
+    brief "ST VL53L4CDV0DH/1, 940 nm high-accuracy ToF proximity sensor, I2C 1 MHz, Optical LGA-12 (pins/footprint/supply/ID)"
 
     // Table 11 (p. 17): I/Os are internally failsafe with no diode to AVDD (no over-supply limit), abs max -0.5..3.6 V.
     // Table 15 (p. 18): SDA/SCL VIL <= 0.6 V, VIH >= 1.12 V, VOL <= 0.4 V at 4 mA (100 ohm); GPIO1 VOL <= 0.4 V at 4 mA.
     cell io { vih 1.12V; vil 0.6V; absolute -0.5V..3.6V }
     cell od { vih 1.12V; vil 0.6V; drive 100ohm; absolute -0.5V..3.6V; max 4mA }
+    cell od_out { drive 100ohm; absolute -0.5V..3.6V; max 4mA }
 
     pin 1 AVDDVCSEL power-in operating 2.6V..3.5V absolute -0.5V..3.6V
     pin 2 AVSSVCSEL ground
@@ -27,7 +27,7 @@ part Vl53l4cd {
     // Page 6 Note: XSHUT must always be driven or pulled up (10 kOhm) to avoid leakage current.
     pin 5 XSHUT input cell io required
     pin 6 GND3 ground
-    pin 7 GPIO1 open-drain cell od
+    pin 7 GPIO1 open-drain cell od_out
     pin 8 DNC no-connect
     pin 9 SDA open-drain cell od
     pin 10 SCL input cell io
@@ -40,16 +40,11 @@ part Vl53l4cd {
     need decoupling AVDDVCSEL 100nF within 5mm
     need decoupling AVDD 4.7uF within 8mm
 
-    // Table 16 (p. 19): high-accuracy proximity from 1 mm to 1300 mm (18 deg FoV).
-    stimulus distance 180mm 0mm..2000mm bench 1mm..1300mm "target distance along the optical axis (mm)"
-
     model {
-        // Table 14 (p. 18): 5 uA HW standby, 6 uA SW standby, 22 mA typ active ranging (24 mA max, 40 mA peak VCSEL).
+        // Table 14 (p. 18): 5 uA HW standby, 6 uA SW standby.
         load self AVDD GND amps 5uA volts_min 2.0V
-        load vcsel AVDDVCSEL AVSSVCSEL amps 0A volts_min 2.0V
     }
     behavior "vl53l4cd.c" { symbol vl53l4cd_model; supply AVDD on 2.55V off 2.45V }
-    driver "vl53l4cd_drv.c" "vl53l4cd_drv.h"
 
     // Tables 10, 13, 14 (pp. 16-18): active ranging max 24 mA, peak 40 mA, TA -30..85 C, HBM 2 kV.
     // Junction temperature and thermal resistances are not published in DS13812 Rev 8.
@@ -79,4 +74,6 @@ part Vl53l4cd {
         pin1 2.2mm -1.1mm
     }
     body 4.4mm x 2.4mm x 1mm color "#202020"
+    // Optical emitter and SPAD receiver apertures on the top face (Fig. 18 p. 22).
+    opening window 4.4mm x 2.4mm at 0mm 0mm 1mm
 }

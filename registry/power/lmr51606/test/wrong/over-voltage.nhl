@@ -1,0 +1,37 @@
+// C004
+// Connecting FB (5.5 V abs max, SLUSEY1B Sec. 6.1 p. 4) to the 24 V bus exceeds its rating.
+use passive
+use power/lmr51606
+use bench
+use world/bench-load
+
+device Wrong {
+    net MAIN 24V
+    net VOUT 5V
+    net SW
+    net CB
+    net GND ground
+
+    u: Lmr51606
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.SW -- SW
+    u.FB -- MAIN
+    u.EN -- MAIN
+    u.CB -- CB
+    MAIN -- cin: Cap(4.7uF, volts: 50V) -- GND
+    VOUT -- cout: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(47uH, ohms: 120mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}

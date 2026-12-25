@@ -38,21 +38,21 @@ Forty stocked, datasheet-backed parts not currently in `registry/`, covering the
 25. **Bosch `BMI323`** (`imu/bmi323`) — Low-power 16-bit 6-axis IMU up to 6.4 kHz ODR (16-bit registers, SPI/I2C) for distributed limb-segment orientation and motion-wake interrupts.
 
 ## 6. 48 V battery and protection
-26. **TI `LM74800MDRRR`** (`power/lm74800`) — 65 V ideal-diode and back-to-back N-FET load-switch controller with reverse-polarity, OVLO, and inrush limiting for the 48 V main pack.
-27. **TI `LM5060MM/NOPB`** (`power/lm5060`) — 5.5–65 V high-side protection and charge-pump gate controller with programmable UVLO/OVLO and fault timer for 48 V power rails.
-28. **Littelfuse `SMDJ58A` & `SMDJ48A`** (`diode/smdj`) — 3000 W DO-214AB TVS diodes doubling surge clamping energy over `SMCJ` for 48 V regenerative-braking load dumps.
-29. **TI `BQ76942PFBR`** (`battery/bq76942`) — 3-to-10-series cell BMS monitor and protector (I2C/SPI, cell balancing, dual FET driver) filling the 10S pack gap between `BQ76930` and `BQ76952`.
-30. **Littelfuse `0456` / `0452` High-Current DC SMD Fuses** (`fuse/nano2-hv`: 10 A–40 A, 60–72 VDC) — High-current 60–72 VDC Nano2 SMD fuses for 48 V trunk and joint buses (above `fuse/0451`'s 15 A max).
+26. **TI `LM74800QDRRRQ1`** (`power/lm74800`, active stocked Q1 reel; commercial `LM74800MDRRR` OOS) — 65 V ideal-diode and back-to-back N-FET load-switch controller with reverse-polarity, OVLO, and floating RTN pad for the 48 V main pack.
+27. **TI `LM5060MM/NOPB`** (`power/lm5060`) — 5.5–65 V high-side protection and charge-pump gate controller with programmable UVLO/OVP and latching VDS fault timer for 48 V power rails.
+28. **Littelfuse `SMDJ58A-T7` & `SMDJ48A`** (`diode/smdj`) — 3000 W DO-214AB TVS diodes doubling surge clamping energy over `SMCJ` for 48 V regenerative-braking load dumps.
+29. **TI `BQ7694203PFBR` & `BQ7694204PFBR`** (`battery/bq76942`, stocked SPI+CRC-8 variants with 5 V / 3.3 V REG1; base `BQ76942PFBR` OOS) — 3-to-10-series cell BMS monitor and protector filling the 10S pack gap between `BQ76930` and `BQ76952`.
+30. **Littelfuse `0456` Nano2 High-Current DC SMD Fuses** (`fuse/nano2-hv`: `0456020.ER` 20 A / 125 VDC, `0456030.ER` 30 A / 125 VDC, `0456040.DR` 40 A / 60 VDC) — High-current DC SMD fuses for 48 V trunk and joint buses (above `fuse/0451`'s 15 A max).
 
 ## 7. 48 V to 12, 5, and 3.3 V wide-Vin bucks
 31. **TI `LMR38020SDDAR`** (`power/lmr38020`) — 4.2–80 V input, 2 A synchronous buck (HSOIC-8-EP) stepping 48 V pack power with 80 V regen margin down to 12 V or 5 V.
-32. **TI `LMR36520ADDAR`** (`power/lmr36520`) — 4.2–65 V input, 2 A synchronous buck (HSOIC-8-EP) generating local 5 V or 3.3 V logic rails on joint controller boards.
-33. **TI `LM5163DDAR`** (`power/lm5163`) — 6–100 V input, 0.5 A compact COT synchronous buck (SOIC-8-EP) supplying 12 V gate-drive bias rails through 100 V bus transients.
+32. **TI `LMR51606XDBVR`** (`power/lmr51606`, replacing OOS `LMR36520ADDAR` while avoiding existing `power/tps54560b`) — 4–65 V input, 600 mA, 400 kHz PFM synchronous buck (SOT-23-6) generating local 5 V or 3.3 V logic rails on joint controller boards.
+33. **TI `LM5018MRX/NOPB`** (`power/lm5018`, replacing OOS `LM5163DDAR`) — 7.5–100 V input, 300 mA COT forced-CCM synchronous buck (HSOIC-8-EP) supplying 12 V gate-drive bias rails through 100 V bus transients.
 
 ## 8. Connectors that stand vibration
-34. **Amass `XT90S` (`XT90S-F` / `XT90-M`)** (`connector/xt90s`) — 90 A / 500 V anti-spark main battery connector with integrated pre-charge resistor protecting 48 V bus capacitors on hot-plug.
-35. **Amass `MR60` (`MR60-M.G.Y` / `MR60-F.G.Y`)** (`connector/mr60`) — 3-pin 30 A continuous (60 A peak) shrouded locking motor-phase connector scaling beyond `MR30`'s 15 A for knee/hip actuators.
-36. **Molex `Micro-Fit 3.0` (`0430450400` / `0430450600`)** (`connector/micro-fit-3`) — 3.0 mm pitch positive-locking dual-row PCB header (8.5 A / 600 V) for vibration-proof 48 V power and CAN harnesses.
+34. **Amass `XT90S-F.G.Y`** (`connector/xt90s`) — 500 V DC anti-spark main battery connector (30 A UL1977 / 45 A max 10 AWG, 60 A peak) with integrated `5.6 Ω` pre-charge resistor protecting 48 V bus capacitors on hot-plug.
+35. **Amass `MR60-M.G.Y` / `MR60-F.G.Y`** (`connector/mr60`) — 3-pin in-line 5.5 mm pitch shrouded motor-phase connector (20 A UL1977 / 35 A max 12 AWG, 40 A peak, 500 V DC) scaling beyond `MR30`.
+36. **Molex `Micro-Fit 3.0` (`0430450400`)** (`connector/micro-fit-3`) — 4-circuit 3.0 mm pitch positive-locking dual-row right-angle PCB header (8.5 A / 600 V) for vibration-proof 48 V power and CAN harnesses.
 
 ## 9. Sound, light, and fans
 37. **TI `TPA3116D2DADR`** (`amplifier/tpa3116d2`) — 4.5–26 V, up to 2×50 W Class-D speaker amplifier for intelligible humanoid voice output directly from the 12 V or 24 V rail.

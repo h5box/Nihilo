@@ -54,7 +54,10 @@ part Irm3638t {
         pad 1 tht rect 1.6mm x 1.6mm at -2.54mm 0mm drill 0.9mm
         pad 2 tht circle 1.6mm x 1.6mm at 0mm 0mm drill 0.9mm
         pad 3 tht circle 1.6mm x 1.6mm at 2.54mm 0mm drill 0.9mm
+        edge bottom 4.3mm
         pin1 -3.8mm 0mm
     }
     body 6mm x 5.6mm x 8.25mm at 0mm -1.5mm 0mm leads 24mm color "#202020"
+    // Faces -y over the board edge toward the infrared transmitter, matching sensor/tsop38238.
+    opening plug 7mm x 7.4mm at 0mm -4.3mm 4.8mm
 }

@@ -14,6 +14,7 @@ part Vcnl4040 {
     // Page 3: VIH >= 1.55 V (at VDD = 3.3 V), VIL <= 0.4 V, I2C Fast Mode 10..400 kHz.
     // Drive 330 ohm / 4 mA and pin clamp -0.3 V..VDD+0.3 V are estimates (Doc 84274 lists VDD only).
     cell io { supply VDD; vih 1.55V; vil 0.4V; drive 330ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+    cell io_out { supply VDD; drive 330ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
 
     // Page 2 Pin Descriptions and Fig. 16-17 p. 15 (Top View CCW: right edge B->T 1..4, left edge T->B 5..8).
     pin 1 GND ground
@@ -24,7 +25,7 @@ part Vcnl4040 {
     // Page 3 & Fig. 14 p. 7: IRED anode supply 2.5..3.6 V; 200 mA peak at 1/40 duty = 5 mA average max.
     pin 4 ANODE power-in draws 5mA operating 2.5V..3.6V absolute ..3.6V
     pin 5 CATHODE_LED analog required absolute ..3.6V
-    pin 6 INT output cell io optional
+    pin 6 INT output cell io_out optional
     pin 7 SDAT bidir cell io required
     pin 8 SCLK input cell io required
 

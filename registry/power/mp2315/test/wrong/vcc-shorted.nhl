@@ -1,4 +1,4 @@
-// S002
+// S002 C040
 // Shorting internal VCC bias output through 1 ohm trips the MP2315 VCC short-circuit fault.
 use passive
 use power/mp2315

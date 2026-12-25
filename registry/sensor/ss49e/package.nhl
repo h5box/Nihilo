@@ -7,6 +7,7 @@ brief "Honeywell SS49E ratiometric linear Hall-effect sensor in flat TO-92"
 // flat TO-92 mounting dimensions and pinout page 6, order guide page 8.
 // Positive magnetic flux enters the back face (or south pole facing the branded/sloped front face)
 // and drives OUT above VS/2; see Fig. 4 page 6 ("N S" arrow).
+// No opening: magnetic Hall-effect sensor senses flux through a non-ferrous enclosure wall.
 part Ss49e {
     class sensor
     brief "Honeywell SS49E, linear Hall sensor, 14 mV/mT at 5 V (ratiometric), flat TO-92"
@@ -15,7 +16,7 @@ part Ss49e {
     pin 2 GND ground
     // Page 3 Table 1: linear sourcing output, 1.0..1.5 mA operating (Table 2 absolute max 10 mA),
     // internal pull-down current sink is only 65 uA typical (Fig. 1 page 3).
-    pin 3 OUT analog supply VS max 1.5mA
+    pin 3 OUT analog supply VS max 1.5mA optional
 
     stimulus field 0 -150..150 bench -65..65 "magnetic flux density in mT (1 mT = 10 Gauss); positive drives OUT up"
     stimulus temperature 25C -40C..100C "ambient temperature at the sensor"

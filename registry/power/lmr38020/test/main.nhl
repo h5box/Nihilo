@@ -1,0 +1,80 @@
+// Verifies TI LMR38020SDDAR stepping a 48 V robot bus down to 12 V at 400 kHz with load steps and short-circuit hiccup.
+use passive
+use power/lmr38020
+use bench
+use world/bench-load
+
+device Lmr38020Test {
+    net MAIN 24V
+    net VOUT 12V
+    net SW
+    net FB
+    net BOOT
+    net GOOD
+    net RT
+    net GND ground
+
+    u: Lmr38020
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.BOOT -- BOOT
+    u."RT/SYNC" -- RT
+    VOUT -- pg_up: Res(100k) -- GOOD
+    u.PG -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        // Sec. 8.3.4: 64.9 kohm on RT/SYNC sets 400 kHz.
+        rt: BenchOhms(64.9k)
+        rt.A -- RT
+        rt.B -- GND
+        coil: BenchCoil(22uH, ohms: 50mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        // VREF = 1.0 V: 110k / 10k -> 12.0 V.
+        upper: BenchOhms(110k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        more: BenchFarads(47uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario regulation-and-step for 20ms {
+    set main.volts 0V
+    at 0ms set main.volts 48V over 1ms
+    at 8ms set load.amps 0.5A
+    at 13ms set load.amps 1.8A over 10us
+    expect volts VOUT 11.8V..12.2V from 10ms to 12.9ms
+    expect volts VOUT 11.5V..12.3V from 13ms
+    expect volts VOUT 11.8V..12.2V from 17ms
+    expect volts GOOD 11.5V..12.3V from 10ms
+}
+
+scenario short-hiccup for 120ms {
+    set main.volts 0V
+    at 0ms set main.volts 48V over 1ms
+    set load.amps 0.5A
+    at 22ms set load.shorted 1
+    at 45ms set load.shorted 0
+    expect volts GOOD -20mV..0.2V from 23ms to 95ms
+    expect volts VOUT 11.7V..12.3V from 112ms
+    expect volts GOOD 11.5V..12.3V from 112ms
+}

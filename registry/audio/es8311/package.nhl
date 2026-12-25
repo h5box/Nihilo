@@ -10,6 +10,7 @@ use model/regmap
 // and I2S mono DAC playback driving differential OUTP/OUTN (scaled by DAC volume 0x32).
 // Left out: digital microphone (DMIC) mode, ALC/DRC dynamics, biquad EQ filters (0x1E..0x30, 0x38..0x43),
 // and I2S master clock generation (tested in I2S slave mode).
+// No opening: audio codec IC wired to an external speaker amplifier and microphone.
 part Es8311 {
     class sounder
     brief "Everest ES8311, low-power mono 24-bit audio CODEC, I2C + I2S, QFN-20"
@@ -17,6 +18,7 @@ part Es8311 {
     // Section 7 (pp. 8-9): digital pins DGND-0.3 to PVDD+0.3, VIH 0.7*PVDD, VIL 0.5 V; analog pins AGND-0.3 to AVDD+0.3.
     cell dig_in { supply PVDD; vih 0.7; vil 0.5V; absolute -0.3V..; over-supply 0.3V }
     cell dig_io { supply PVDD; vih 0.7; vil 0.5V; drive 100ohm; absolute -0.3V..; over-supply 0.3V }
+    cell dig_out { supply PVDD; drive 100ohm; absolute -0.3V..; over-supply 0.3V }
     cell ana { supply AVDD; absolute -0.3V..; over-supply 0.3V }
 
     pin 1 CCLK input cell dig_in
@@ -25,7 +27,7 @@ part Es8311 {
     pin 4 DVDD power-in operating 1.6V..3.6V absolute -0.3V..3.6V
     pin 5 DGND ground
     pin 6 SCLK_DMIC_SCL bidir cell dig_io
-    pin 7 ASDOUT output cell dig_io
+    pin 7 ASDOUT output cell dig_out
     pin 8 LRCK bidir cell dig_io
     pin 9 DSDIN input cell dig_in
     pin 10 AGND ground
@@ -75,7 +77,7 @@ part Es8311 {
         cpl 0deg; look-for "pin 1 dot on corner near CCLK"
         price 0.5574USD; price 0.4275USD from 10; price 0.3634USD from 30
         price 0.3075USD from 100; price 0.2845USD from 500; price 0.2763USD from 1000
-        as-of "2026-12-25"; datasheet "https://www.everest-semi.com/pdf/ES8311%20PB.pdf"
+        as-of "2026-12-25"; datasheet "https://dl.espressif.com/dl/schematics/Audio_ES8311.pdf"
     }
 
     // Derived from Section 8 QFN-20 mechanical drawing (p. 11: 3.0 x 3.0 x 0.55 mm body, 0.40 mm pitch,

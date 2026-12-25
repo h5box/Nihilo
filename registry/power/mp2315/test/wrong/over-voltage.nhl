@@ -1,4 +1,4 @@
-// C003
+// C003 C040
 // 25 V on IN exceeds MP2315's 24 V maximum operating input voltage (still within 50 V cap derating).
 use passive
 use power/mp2315

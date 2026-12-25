@@ -1,4 +1,4 @@
-// S002
+// C004
 // 22 V across HB-HS exceeds the 20 V floating-supply absolute maximum.
 use passive
 use gate-driver/ucc27282

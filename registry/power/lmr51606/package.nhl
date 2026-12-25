@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "TI LMR51606XDBVR, 4..65 V input, 600 mA synchronous step-down converter (400 kHz PFM, SOT-23-6)"
+use passive
+use model/converter
+
+// After Texas Instruments SLUSEY1B (LMR51606 / LMR51610, Rev. B, December 2023), order P/N LMR51606XDBVR
+// (600 mA, 400 kHz fixed switching frequency, PFM light-load mode, adjustable 0.8..28 V, SOT-23-6 DBV0006A).
+// Left out: frequency foldback at min on/off time and thermal shutdown (165 C).
+
+part Lmr51606 {
+    class regulator
+    brief "TI LMR51606XDBVR, 4..65 V, 600 mA, 400 kHz PFM synchronous buck, SOT-23-6"
+
+    // Fig. 5-1 & Table 5-1 p. 3 (SOT-23-6 DBV Top View CCW, no exposed pad).
+    // Sec. 6.1 p. 4: CB to SW -0.3..5.5 V -> up to 70 + 5.5 = 75.5 V to GND.
+    pin 1 CB analog absolute -0.3V..75.5V required
+    pin 2 GND ground
+    pin 3 FB analog absolute -0.3V..5.5V required
+    // Sec. 6.1 & 6.5 pp. 4-5: EN -0.3..VIN+0.3 V, VEN(R) 1.227 V typ, VEN(F) 1.0 V typ.
+    pin 4 EN input supply VIN vih 1.227V vil 1V over-supply 0.3V absolute -0.3V..70V required
+    // Sec. 6.1 & 6.3 p. 4: VIN operating 4..65 V, abs max -0.3..70 V.
+    pin 5 VIN power-in operating 4V..65V absolute -0.3V..70V
+    // Sec. 6.1 p. 4: SW -0.3..70 V DC (-5..70 V for <10 ns transients).
+    pin 6 SW power-out absolute -5V..70V required
+
+    // Sec. 7.3.5 & 8.3: >= 2.2 uF ceramic on VIN and 100 nF (>= 16 V) CB-to-SW.
+    need decoupling VIN 2.2uF within 5mm
+    need decoupling CB to SW 100nF within 5mm
+
+    model {
+        bridge stage VIN HALF GND hertz 400kHz ron_high 700mohm ron_low 360mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        // Estimate: switch-node parasitic capacitance.
+        capacitor node SW GND farads 60pF esr 400ohm
+        load self VIN GND amps 0.8uA volts_min 1V
+        resistor boot CB SW ohms 1Mohm
+    }
+    behavior "lmr51606.c" { symbol lmr51606_model; supply VIN on 3.82V off 3.56V }
+
+    // Sec. 6.2-6.4 pp. 4-5: 600 mA, RthetaJA 147.8 C/W, RthetaJB 36.6 C/W, TJ -40..150 C, HBM 2.5 kV.
+    rating { amps 600mA; theta-ja 147.8C/W; theta-jb 36.6C/W; junction -40C..150C; esd-hbm 2.5kV }
+
+    source {
+        maker "Texas Instruments"; mpn "LMR51606XDBVR"
+        cpl 0deg; look-for "pin 1 mark (marking 606X) on the 6-pin SOT-23"
+        price 1.92USD; price 1.408USD from 10; price 0.95908USD from 3000
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lmr51606.pdf"
+    }
+
+    // DBV0006A p. 33 Recommended Land Pattern: 6 pads 1.10 x 0.60 mm, 0.95 mm pitch, 2.60 mm span.
+    footprint "SOT-23-6-DBV" {
+        dual 6 pitch 0.95mm span 2.6mm pad 1.1mm x 0.6mm rect
+        pin1 -1.95mm 1.65mm
+    }
+    body 1.6mm x 2.9mm x 1.45mm color "#202020"
+}

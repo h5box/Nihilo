@@ -3,13 +3,12 @@ brief "TI TPS61088, 2.7 to 12 V input, 4.5 to 12.6 V output, 10 A synchronous bo
 use passive
 use model/boost
 
-// After Texas Instruments TPS61088 / TPS61088-Q1 (SLVSE52A, Rev. A, November 2018; RHL-20 silicon matches
-// commercial TPS61088RHLR with -40 to +85 C ambient, -40 to +125 C junction).
+// After Texas Instruments commercial TPS61088 datasheet (SLVSCM8A, May 2015, RHL-20 VQFN, TA -40..85 C).
 // Uses model/boost with adaptive frequency measured from RFREQ (FSW to SW, 200 kHz to 2.2 MHz) and peak
 // current limit measured from RILIM (ILIM to AGND). Checks that RFREQ and RILIM are populated and that
 // VOUT stays within the 13.2 V OVP threshold.
-// Estimates: switching transition time (12 ns) and gate charge (10 nC) fitted to Figure 1/2 efficiency
-// curves (pp. 7-8); internal loop gain/lag tuned to the Figure 13 (p. 15) 3.6 V to 9 V / 2 A reference.
+// Estimates: switching transition time (12 ns) and gate charge (10 nC) fitted to efficiency curves;
+// internal loop gain/lag tuned to the 3.6 V to 9 V / 2 A reference.
 // Left out: external COMP pole-zero dynamics (loop gain is fixed in boost.h) and thermal shutdown.
 part Tps61088 {
     class regulator
@@ -20,9 +19,9 @@ part Tps61088 {
     pin 3 FSW analog absolute -0.3V..14.5V required
     pin 4 5 6 7 SW passive absolute -0.3V..14.5V required
     // Datasheet Section 7.1 (p. 5): -0.3 V to SW + 7 V (21.5 V at SW = 14.5 V).
-    pin 8 BOOT passive absolute -0.3V..21.5V required
+    pin 8 BOOT passive supply SW over-supply 7V absolute -0.3V..21.5V required
     pin 9 VIN power-in operating 2.7V..12V absolute -0.3V..14.5V
-    pin 10 SS analog absolute -0.3V..7V
+    pin 10 SS analog absolute -0.3V..7V optional
     // Internally unconnected; datasheet p. 4 recommends tying to ground plane for heat spreading.
     pin 11 12 NC no-connect
     pin 13 MODE input vih 4V vil 1.5V pull 800k absolute -0.3V..7V
@@ -40,8 +39,8 @@ part Tps61088 {
     need decoupling BOOT to SW 100nF within 5mm
 
     model {
-        // Section 7.5 (p. 6): HS RDS(on) = 19.5 mohm typ, LS RDS(on) = 18.0 mohm typ.
-        bridge stage INNER HALF PGND hertz 600kHz ron_high 19.5mohm ron_low 18mohm vf 0.7V on 0
+        // SLVSCM8A Section 7.5 (p. 6): HS rectifier RDS(on) = 13 mohm typ, LS main switch RDS(on) = 11 mohm typ.
+        bridge stage INNER HALF PGND hertz 600kHz ron_high 13mohm ron_low 11mohm vf 0.7V on 0
         resistor sense SW HALF ohms 1mohm
         resistor pass INNER VOUT ohms 1000Mohm
         // Switch-node parasitic capacitance, an estimate.
@@ -60,15 +59,14 @@ part Tps61088 {
     }
     behavior "boost.c" { symbol boost; supply VIN on 2.6V off 2.4V }
 
-    // Section 7.4 (p. 5): JEDEC RthJA = 36.4 C/W, RthJB = 14.2 C/W; ESD HBM 2 kV (Sec 7.2).
-    // Commercial TPS61088RHLR ambient is -40 to +85 C; TJ recommended is -40 to +125 C.
-    rating { amps 10A; theta-ja 36.4C/W; theta-jb 14.2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    // SLVSCM8A Section 7.1-7.4 (pp. 5-6): JEDEC RthJA = 38.8 C/W, RthJB = 15.5 C/W, TJ -40..150 C, TA -40..85 C, HBM 2 kV.
+    rating { amps 10A; theta-ja 38.8C/W; theta-jb 15.5C/W; junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS61088RHLR"; lcsc "C87357"
         cpl 0deg; look-for "pin 1 dot near VCC corner"
         price 1.4441USD; price 1.259USD from 10; price 1.0839USD from 30
         price 0.955USD from 100; price 0.9022USD from 500; price 0.8757USD from 1000
-        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/tps61088-q1.pdf"
+        as-of "2026-12-25"; datasheet "https://strawberry-linux.com/pub/tps61088.pdf"
     }
 
     // TI RHL0020A example land pattern (SLVSE52A p. 33): 3.3 mm X span, 4.3 mm Y span, 0.5 mm side pitch,

@@ -1,0 +1,65 @@
+package "1.0.0"
+brief "TI LMR38020SDDAR, 4.2..80 V input, 2 A synchronous step-down converter (200..2200 kHz RT/SYNC, PGOOD, HSOIC-8-EP)"
+use passive
+use model/converter
+
+// After Texas Instruments SNVSC40E (LMR38020, Rev. E, September 2023), order P/N LMR38020SDDAR
+// (2 A, Auto PFM/PWM light-load mode, +/-8% spread spectrum, HSOIC-8 PowerPAD DDA0008B).
+// Left out: +/-8% spread-spectrum frequency dithering, external SYNC clock lock beyond RT resistance,
+// thermal shutdown (163 C), and 40 us PG deglitch filter.
+
+part Lmr38020 {
+    class regulator
+    brief "TI LMR38020SDDAR, 4.2..80 V, 2 A synchronous buck, RT/SYNC, PGOOD, HSOIC-8-EP"
+
+    // Fig. 6-1 & Table 6-1 p. 3 (HSOIC-8 Top View CCW; EP pin 9 tied to GND).
+    pin 1 GND ground
+    pin 9 EP ground
+    // Sec. 7.1 p. 4 & Sec. 7.5 p. 5: EN -0.3..VIN+0.3 V, VEN-H 1.25 V typ, VEN-L 1.10 V typ.
+    pin 2 EN input supply VIN vih 1.25V vil 1.1V over-supply 0.3V absolute -0.3V..85V required
+    // Sec. 7.1 & 7.3 p. 4: VIN operating 4.2..80 V, abs max -0.3..85 V.
+    pin 3 VIN power-in operating 4.2V..80V absolute -0.3V..85V
+    // Sec. 7.1 p. 4: RT/SYNC -0.3..5.5 V; resistor to GND sets 200..2200 kHz.
+    pin 4 "RT/SYNC" analog absolute -0.3V..5.5V required
+    pin 5 FB analog absolute -0.3V..5.5V required
+    // Sec. 7.1 & 7.5: PGOOD open-drain -0.3..20 V, RPG = 92 ohm typ; leave open if unused.
+    pin 6 PG open-drain drive 92ohm absolute -0.3V..20V optional
+    // Sec. 7.1 p. 4: BOOT to SW -0.3..5.5 V (max 85 + 5.5 = 90.5 V to GND).
+    pin 7 BOOT analog absolute -0.3V..90.5V required
+    // Sec. 7.1 p. 4: SW -0.3..85 V DC (-5..85.3 V for <10 ns transients).
+    pin 8 SW power-out absolute -5V..85V required
+
+    // Sec. 8.3.7 & 9.2.2: >= 4.7 uF ceramic on VIN and 0.1 uF (>= 16 V) BOOT-to-SW.
+    need decoupling VIN 4.7uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
+
+    model {
+        bridge stage VIN HALF GND hertz 400kHz ron_high 303mohm ron_low 133mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 5mohm
+        // Estimate: switch-node parasitic capacitance.
+        capacitor node SW GND farads 120pF esr 300ohm
+        load self VIN GND amps 3uA volts_min 1V
+        // Estimate: 1 V sense excitation on RT/SYNC to read external frequency-setting resistor.
+        supply timer "RT/SYNC" GND volts 1V ohms 100kohm
+        resistor boot BOOT SW ohms 1Mohm
+    }
+    behavior "lmr38020.c" { symbol lmr38020_model; supply VIN on 4.0V off 3.6V }
+
+    // Sec. 7.2 & 7.4 pp. 4-5: RthetaJA 42.9 C/W (JEDEC), RthetaJC(bot) 4.3 C/W to EP, TJ -40..150 C, HBM 2 kV.
+    rating { amps 2A; theta-ja 42.9C/W; theta-jb 4.3C/W; junction -40C..150C; esd-hbm 2kV }
+
+    source {
+        maker "Texas Instruments"; mpn "LMR38020SDDAR"
+        cpl 270deg; look-for "the chamfered edge and pin 1 mark on the 8-pin SO PowerPAD"
+        price 2.42USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lmr38020.pdf"
+    }
+
+    // DDA0008B pp. 37-38: 8 pads 1.55 x 0.60 mm on 1.27 mm pitch, 5.4 mm span; EP solder mask 2.71 x 3.40 mm.
+    footprint "HSOIC-8-DDA" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.71mm x 3.4mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}

@@ -3,6 +3,7 @@ brief "MPS MagAlpha MA702, 12-bit contactless magnetic angle sensor with SPI, SS
 use encoder/magnetic
 
 // After Monolithic Power Systems datasheet MA702, Rev. 1.2 of 8 August 2022.
+// No opening: magnetic rotary encoder senses a diametrically magnetized magnet through the PCB or housing.
 part Ma702 {
     class sensor
     brief "MPS MA702, 12-bit magnetic angle sensor, SPI/SSI/ABZ/PWM, QFN-16 3x3"
@@ -31,7 +32,7 @@ part Ma702 {
     pin 16 MGH output cell out
     // Page 2 labels the exposed pad 17 PAD; page 11 recommends tying it to ground.
     pin EP PAD ground
-    pin M SHAFT analog
+    pin M SHAFT analog optional
 
     port spi SPI { sck SCLK; mosi MOSI; miso MISO; cs CS; max 25MHz }
     port shaft SHAFT { shaft SHAFT }

@@ -6,6 +6,7 @@ Mp2315,absolute,IN,-0.3V,28V,2
 Mp2315,operating,IN,4.5V,24V,2
 Mp2315,absolute,SW,-5V,28V,2
 Mp2315,absolute,BST,-0.3V,34V,2
+Mp2315,over-supply,BST,,6V,2
 Mp2315,absolute,EN/SYNC,-0.3V,6V,2
 Mp2315,max,EN/SYNC,,100uA,10
 Mp2315,absolute,VCC,-0.3V,6V,2

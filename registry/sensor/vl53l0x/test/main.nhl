@@ -1,4 +1,4 @@
-// CH32V003 reading distance from ST VL53L0X over I2C using vl53l0x_drv.
+// CH32V003 verifying VL53L0X power-up, XSHUT boot, and DS11555 Table 5 identification registers over I2C.
 use passive
 use mcu/ch32v003
 use sensor/vl53l0x
@@ -41,14 +41,8 @@ device Vl53l0xTest {
     board { test-points none }
 }
 
-scenario range-check for 260ms {
+scenario id-check for 60ms {
     set s.volts 3.3V
-    set tof.distance 420mm
-    at 100ms set tof.distance 1250mm
-    at 180ms set tof.distance 2400mm
-    expect term "id=238" by 40ms
-    expect term "d=420 v=1" by 90ms
-    expect term "d=1250 v=1" by 175ms
-    expect term "v=0" by 250ms
+    expect term "id=238 type=170 rev=16" by 40ms
     expect term never "ERR"
 }

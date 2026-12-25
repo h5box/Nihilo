@@ -9,6 +9,7 @@ use model/regmap
 // GNDA when powered on), and 24-bit I2S stereo capture of MIC1/MIC2 on SDOUT1 scaled by PGA gains (0x43/0x44)
 // and mute bits (0x15).
 // Left out: TDM cascading across SDOUT2/TDMIN, channels 3-4 TDM slots, DMIC mode, ALC, and EQ biquads.
+// No opening: audio ADC IC wired to external microphones on the board or cable.
 part Es7210 {
     class sensor
     brief "Everest ES7210, 4-channel 24-bit audio ADC, I2C + I2S/TDM, QFN-32"
@@ -17,6 +18,7 @@ part Es7210 {
     // analog pins GNDA-0.3 to VDDA+0.3.
     cell dig_in { supply VDDP; vih 0.7; vil 0.5V; absolute -0.3V..; over-supply 0.3V }
     cell dig_io { supply VDDP; vih 0.7; vil 0.5V; drive 100ohm; absolute -0.3V..; over-supply 0.3V }
+    cell dig_out { supply VDDP; drive 100ohm; absolute -0.3V..; over-supply 0.3V }
     cell ana { supply VDDA; absolute -0.3V..; over-supply 0.3V }
 
     pin 1 AD0 input cell dig_in required
@@ -29,29 +31,29 @@ part Es7210 {
     pin 8 GNDD ground
     pin 9 SCLK bidir cell dig_io
     pin 10 LRCK bidir cell dig_io
-    pin 11 SDOUT1_TDMOUT output cell dig_io
+    pin 11 SDOUT1_TDMOUT output cell dig_out
     pin 12 SDOUT2_TDMIN bidir cell dig_io
     // Page 4 Note 5: INT requires an external pull-up resistor.
-    pin 13 INT open-drain cell dig_io
-    pin 14 DMIC_CLK output cell dig_io
-    pin 15 MIC1N analog cell ana
-    pin 16 MIC1P_DMIC_SDA analog cell ana
-    pin 17 REFP12 analog cell ana
-    pin 18 REFQ12 analog cell ana
-    pin 19 MIC2P analog cell ana
-    pin 20 MIC2N analog cell ana
+    pin 13 INT open-drain cell dig_out
+    pin 14 DMIC_CLK output cell dig_out
+    pin 15 MIC1N analog cell ana optional
+    pin 16 MIC1P_DMIC_SDA analog cell ana optional
+    pin 17 REFP12 analog cell ana optional
+    pin 18 REFQ12 analog cell ana optional
+    pin 19 MIC2P analog cell ana optional
+    pin 20 MIC2N analog cell ana optional
     pin 21 GNDA ground
     pin 22 VDDA power-in operating 1.6V..3.6V absolute -0.3V..3.6V
     pin 23 VDDM power-in operating 1.6V..3.6V absolute -0.3V..3.6V
-    pin 24 MICBIAS12 analog cell ana
-    pin 25 REFQM analog cell ana
-    pin 26 MICBIAS34 analog cell ana
-    pin 27 MIC4N analog cell ana
-    pin 28 MIC4P analog cell ana
-    pin 29 REFP34 analog cell ana
-    pin 30 REFQ34 analog cell ana
-    pin 31 MIC3P_DMIC_SDA analog cell ana
-    pin 32 MIC3N analog cell ana
+    pin 24 MICBIAS12 analog cell ana optional
+    pin 25 REFQM analog cell ana optional
+    pin 26 MICBIAS34 analog cell ana optional
+    pin 27 MIC4N analog cell ana optional
+    pin 28 MIC4P analog cell ana optional
+    pin 29 REFP34 analog cell ana optional
+    pin 30 REFQ34 analog cell ana optional
+    pin 31 MIC3P_DMIC_SDA analog cell ana optional
+    pin 32 MIC3N analog cell ana optional
     // Page 4 Note 4 & p. 12: exposed thermal pad (pin 33 PGND) must be electrically tied to ground.
     pin EP PGND ground
 
@@ -85,7 +87,7 @@ part Es7210 {
         maker "Everest Semiconductor"; mpn "ES7210"; lcsc "C365743"
         cpl 0deg; look-for "pin 1 dot near AD0 corner"
         price 0.8905USD; price 0.7459USD from 10; price 0.4847USD from 500; price 0.4683USD from 1000
-        as-of "2026-12-25"; datasheet "https://www.everest-semi.com/pdf/ES7210%20PB.pdf"
+        as-of "2026-12-25"; datasheet "http://www.everest-semi.com/pdf/ES7210%20PB.pdf"
     }
 
     // Section 8 Land Pattern (p. 12, ASME Y14.5M): QFN-32 4x4 mm, 4.05 mm pad-row span, 0.40 mm pitch,

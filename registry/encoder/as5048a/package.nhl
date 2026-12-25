@@ -3,6 +3,7 @@ brief "ams-OSRAM AS5048A, 14-bit magnetic rotary encoder with daisy-chainable SP
 use encoder/magnetic
 
 // After ams Datasheet AS5048A/AS5048B [v1-11] of 29 January 2018.
+// No opening: magnetic rotary encoder senses a diametrically magnetized magnet through the PCB or housing.
 part As5048a {
     class sensor
     brief "ams AS5048A, 14-bit magnetic rotary encoder, SPI Mode 1 + PWM, TSSOP-14"

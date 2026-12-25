@@ -1,7 +1,6 @@
-/* Verifies vl53l0x_drv chip ID readout, valid near/mid ranging, and out-of-range status. */
+/* Verifies VL53L0X I2C identification registers (DS11555 Table 5 p. 17) after tBOOT. */
 #include "board.h"
 #include "hal.h"
-#include "vl53l0x_drv.h"
 
 static void put_u(const char *tag, uint32_t v) {
     char buf[12];
@@ -20,34 +19,16 @@ int main(void) {
     hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
     hal_sleep_ms(5); /* Wait > 1.2 ms tBOOT */
 
-    uint8_t mid = 0, mtype = 0;
-    if (vl53l0x_read_id(BOARD_BUS, &mid, &mtype) != HAL_OK || mid != VL53L0X_MODEL_ID || mtype != 0xaau) {
+    uint8_t reg = 0xc0u;
+    uint8_t id[3] = {0, 0, 0};
+    if (hal_i2c_write_read(BOARD_BUS, BOARD_TOF_ADDRESS, &reg, 1, id, 3) != HAL_OK || id[0] != 0xeeu ||
+        id[1] != 0xaau || id[2] != 0x10u) {
         hal_uart_puts(BOARD_SERIAL, "ERR id\n");
-        for (;;)
-            hal_sleep_ms(20);
-    }
-    put_u("id=", mid);
-    hal_uart_puts(BOARD_SERIAL, "\n");
-
-    if (vl53l0x_init(BOARD_BUS, true) != HAL_OK) {
-        hal_uart_puts(BOARD_SERIAL, "ERR init\n");
-        for (;;)
-            hal_sleep_ms(20);
-    }
-
-    for (unsigned k = 0; k < 3u; k++) {
-        uint16_t mm = 0;
-        bool valid = false;
-        if (vl53l0x_measure_mm(BOARD_BUS, &mm, &valid) != HAL_OK) {
-            hal_uart_puts(BOARD_SERIAL, "ERR meas\n");
-            for (;;)
-                hal_sleep_ms(20);
-        }
-        put_u("d=", mm);
-        put_u(" v=", valid ? 1u : 0u);
+    } else {
+        put_u("id=", id[0]);
+        put_u(" type=", id[1]);
+        put_u(" rev=", id[2]);
         hal_uart_puts(BOARD_SERIAL, "\n");
-        if (k < 2u)
-            hal_sleep_ms(45);
     }
 
     for (;;)

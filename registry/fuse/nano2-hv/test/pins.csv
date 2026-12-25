@@ -1,0 +1,6 @@
+# Littelfuse 456 Series datasheet (Revised April 16, 2010), p. 3 (non-polarized 2-terminal SMD fuses).
+part,pad,name,kind
+Fuse456,1,A,passive
+Fuse456,2,B,passive
+Fuse456_40a,1,A,passive
+Fuse456_40a,2,B,passive

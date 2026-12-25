@@ -3,6 +3,7 @@ brief "MagnTek (Novosense) MT6825, 18-bit high-speed AMR magnetic rotary encoder
 use encoder/magnetic
 
 // After MagnTek (Novosense) datasheet MT6825, Rev. 1.8 of March 2022 (MT6825GT-STD defaults).
+// No opening: magnetic rotary encoder senses a diametrically magnetized magnet through the PCB or housing.
 part Mt6825 {
     class sensor
     brief "MagnTek MT6825GT-STD, 18-bit magnetic angle encoder, SPI Mode 3 + ABZ + UVW + PWM, TSSOP-16"

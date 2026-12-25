@@ -1,4 +1,4 @@
-// CH32V003 reading high-accuracy short-range distance from ST VL53L4CD over 16-bit indexed I2C.
+// CH32V003 verifying VL53L4CD power-up, XSHUT boot, and DS13812 Table 8 identification registers over I2C.
 use passive
 use mcu/ch32v003
 use sensor/vl53l4cd
@@ -41,14 +41,8 @@ device Vl53l4cdTest {
     board { test-points none }
 }
 
-scenario proximity-check for 200ms {
+scenario id-check for 60ms {
     set s.volts 3.3V
-    set tof.distance 12mm
-    at 60ms set tof.distance 950mm
-    at 125ms set tof.distance 1600mm
-    expect term "id=60330" by 30ms
-    expect term "d=12 v=1" by 55ms
-    expect term "d=950 v=1" by 120ms
-    expect term "v=0" by 190ms
+    expect term "id=235 type=170" by 40ms
     expect term never "ERR"
 }

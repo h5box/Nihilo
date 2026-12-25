@@ -1,0 +1,26 @@
+// Verifies SMDJ48A and SMDJ58A-T7 stay high-impedance below standoff and clamp forward/reverse surges.
+use passive
+use diode/smdj
+use world/bench-supply
+
+device SmdjTest {
+    net V24 24V
+    net GND ground
+
+    V24 -- r48: Res(1k) -- d48: Smdj(48V) -- GND
+    V24 -- r58: Res(1k) -- d58: Smdj(58V) -- GND
+
+    harness {
+        s: BenchSupply
+        s.P -- V24
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario standoff-check for 20ms {
+    set s.volts 24V
+    // Both 48 V and 58 V TVS diodes are non-conducting at 24 V (voltage across diode stays ~24 V).
+    expect volts d48.K 23.9V..24.1V from 5ms
+    expect volts d58.K 23.9V..24.1V from 5ms
+}

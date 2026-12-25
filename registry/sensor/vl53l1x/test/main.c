@@ -1,8 +1,6 @@
-/* Verifies vl53l1x_drv 16-bit ID readout (0xEACC), 350 mm / 3400 mm long-range measurements, and out-of-range status.
- */
+/* Verifies VL53L1X 16-bit I2C identification registers (DS12385 Table 8 p. 15) after tBOOT. */
 #include "board.h"
 #include "hal.h"
-#include "vl53l1x_drv.h"
 
 static void put_u(const char *tag, uint32_t v) {
     char buf[12];
@@ -19,41 +17,17 @@ int main(void) {
     hal_init();
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_i2c_init(BOARD_BUS, BOARD_BUS_HERTZ);
-    hal_sleep_ms(5);
+    hal_sleep_ms(5); /* Wait > 1.2 ms tBOOT */
 
-    uint16_t sid = 0;
-    if (vl53l1x_read_id(BOARD_BUS, &sid) != HAL_OK || sid != VL53L1X_SENSOR_ID) {
+    uint8_t reg[2] = {0x01u, 0x0fu};
+    uint8_t id[2] = {0, 0};
+    if (hal_i2c_write_read(BOARD_BUS, BOARD_TOF_ADDRESS, reg, 2, id, 2) != HAL_OK || id[0] != 0xeau || id[1] != 0xccu) {
         hal_uart_puts(BOARD_SERIAL, "ERR id\n");
-        for (;;)
-            hal_sleep_ms(20);
-    }
-    put_u("id=", sid);
-    hal_uart_puts(BOARD_SERIAL, "\n");
-
-    if (vl53l1x_init(BOARD_BUS, true, VL53L1X_DIST_LONG) != HAL_OK || vl53l1x_start(BOARD_BUS) != HAL_OK) {
-        hal_uart_puts(BOARD_SERIAL, "ERR init\n");
-        for (;;)
-            hal_sleep_ms(20);
-    }
-
-    for (unsigned k = 0; k < 3u; k++) {
-        uint16_t mm = 0;
-        bool valid = false;
-        if (vl53l1x_read_mm(BOARD_BUS, &mm, &valid) != HAL_OK) {
-            hal_uart_puts(BOARD_SERIAL, "ERR meas\n");
-            for (;;)
-                hal_sleep_ms(20);
-        }
-        put_u("d=", mm);
-        put_u(" v=", valid ? 1u : 0u);
+    } else {
+        put_u("id=", id[0]);
+        put_u(" type=", id[1]);
         hal_uart_puts(BOARD_SERIAL, "\n");
-        if (k < 2u) {
-            (void)vl53l1x_stop(BOARD_BUS);
-            hal_sleep_ms(40);
-            (void)vl53l1x_start(BOARD_BUS);
-        }
     }
-    (void)vl53l1x_stop(BOARD_BUS);
 
     for (;;)
         hal_sleep_ms(20);

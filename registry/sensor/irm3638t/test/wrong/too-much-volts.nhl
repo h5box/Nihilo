@@ -17,5 +17,8 @@ device TooMuchVolts {
         sup.P -- V66
         sup.N -- GND
     }
-    board { test-points none }
+    board {
+        place r edge bottom
+        test-points none
+    }
 }

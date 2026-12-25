@@ -18,36 +18,37 @@ part Sx1262 {
     // VOH >= 0.9*VBAT_IO, VOL <= 0.1*VBAT_IO at 2.5 mA -> ~130 ohm drive at 3.3 V.
     cell io { supply VBAT_IO; vih 0.7; vil 0.3; drive 130ohm; max 2.5mA; over-supply 0.3V; absolute -0.3V.. }
     cell io_in { supply VBAT_IO; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V.. }
+    cell io_out { supply VBAT_IO; drive 130ohm; max 2.5mA; over-supply 0.3V; absolute -0.3V.. }
     cell bat_io { supply VBAT; vih 0.7; vil 0.3; drive 130ohm; max 2.5mA; over-supply 0.3V; absolute -0.3V.. }
 
     // On SX1262, connect VDD_IN to VBAT (Table 2-1 p. 12, Fig. 4-3 p. 27).
     pin 1 VDD_IN power-in operating 1.8V..3.7V absolute -0.5V..3.9V
     // Pads 2, 5, 8, 20 and exposed pad EP (pin 0 in Table 2-1 p. 12, Fig. 2-1 p. 13).
     pin 2 5 8 20 EP GND ground
-    pin 3 XTA analog
-    pin 4 XTB analog
+    pin 3 XTA analog optional
+    pin 4 XTB analog optional
     // DIO3 is referred to VBAT (Table 3-10 fn. 1 p. 21); can supply up to 4 mA as TCXO regulator.
     pin 6 DIO3 bidir cell bat_io
     // Internal 1.55 V LDO / DC-DC regulated output (470 nF decoupling cap to GND, Fig. 5-3).
     pin 7 VREG power-out required
     // DC-DC buck switcher output (15 uH inductor to VREG in DC-DC mode; open in LDO-only mode).
-    pin 9 DCC_SW power-out
+    pin 9 DCC_SW power-out optional
     pin 10 VBAT power-in operating 1.8V..3.7V absolute -0.5V..3.9V
     pin 11 VBAT_IO power-in operating 1.8V..3.7V absolute -0.5V..3.9V
     pin 12 DIO2 bidir cell io
     pin 13 DIO1 bidir cell io
-    pin 14 BUSY output cell io
+    pin 14 BUSY output cell io_out
     // NRESET is referred to VBAT (Table 3-10 p. 21: VIL_N = 0.2*VBAT); internal pull-up resistance is an estimate.
     pin 15 NRESET input supply VBAT vih 0.7 vil 0.2 pull 50k over-supply 0.3V absolute -0.3V..
-    pin 16 MISO output cell io
+    pin 16 MISO output cell io_out
     pin 17 MOSI input cell io_in
     pin 18 SCK input cell io_in
     pin 19 NSS input cell io_in
-    pin 21 RFI_P analog
-    pin 22 RFI_N analog
-    pin 23 RFO analog
+    pin 21 RFI_P analog optional
+    pin 22 RFI_N analog optional
+    pin 23 RFO analog optional
     // Regulated PA supply output (up to 3.1 V on SX1262; decouple with 47 nF + 47 pF to GND, Fig. 5-3).
-    pin 24 VR_PA power-out
+    pin 24 VR_PA power-out optional
 
     // Table 8-1 (p. 45): maximum SPI SCK frequency is 16 MHz.
     port spi SPI { sck SCK; mosi MOSI; miso MISO; cs NSS; max 16MHz }

@@ -5,6 +5,7 @@ use imu/six-axis
 // After STMicroelectronics DS13511 Rev 2 (February 2024), order P/N LSM6DSV32XTR.
 // Left out: embedded sensor fusion (SFLP), MLC/FSM, FIFO, dual-channel UI_OUT, Qvar, MIPI I3C,
 // sensor hub Mode 2, auxiliary camera SPI, SPI 3-wire, self-test, user offsets, and thermal drift.
+// No opening: sealed MEMS IMU senses inertial motion inside the enclosure.
 
 part Lsm6dsv32x {
     class sensor
@@ -13,6 +14,7 @@ part Lsm6dsv32x {
     // Table 4 p. 14 & Table 9 p. 19: VIH >= 0.7*Vdd_IO, VIL <= 0.3*Vdd_IO, VOH/VOL 0.2 V @ 4 mA (50 ohm),
     // Vin -0.3 V..Vdd_IO+0.3 V.
     cell io { supply Vdd_IO; vih 0.7; vil 0.3; drive 50ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
+    cell io_out { supply Vdd_IO; drive 50ohm; max 4mA; over-supply 0.3V; absolute -0.3V.. }
 
     // Fig. 33 p. 175 Top View CCW (pin 1 top-left); Table 2 p. 11 Pin descriptions.
     // With I2C, SDO/SA0 sets address LSB: GND -> 0x6A, Vdd_IO -> 0x6B.
@@ -20,7 +22,7 @@ part Lsm6dsv32x {
     // Mode 1: connect to Vdd_IO or GND when Qvar/AH is unused (Table 2 p. 11).
     pin 2 "SDx/AH1/Qvar1" bidir cell io required
     pin 3 "SCx/AH2/Qvar2" bidir cell io required
-    pin 4 INT1 output cell io optional
+    pin 4 INT1 output cell io_out optional
     // Table 4 p. 14: Vdd_IO 1.08..3.6 V; Table 9 p. 19: supply voltage on any pin <= 4.8 V.
     pin 5 Vdd_IO power-in operating 1.08V..3.6V absolute -0.3V..4.8V
     pin 6 7 GND ground
@@ -29,7 +31,7 @@ part Lsm6dsv32x {
     pin 9 INT2 bidir cell io optional
     // Mode 1/2: leave unconnected or tie to Vdd_IO; internal pull-up size is an estimate.
     pin 10 OCS_Aux input cell io pull 50k optional
-    pin 11 SDO_Aux output cell io optional
+    pin 11 SDO_Aux output cell io_out optional
     // Tie to Vdd_IO for I2C; active low for SPI.
     pin 12 CS input cell io pull 50k required
     pin 13 SCL input cell io required

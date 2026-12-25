@@ -1,0 +1,47 @@
+// Verifies cold-resistance drop across Littelfuse 456 Series 20 A, 30 A, and 40 A NANO2 SMD fuses.
+use fuse/nano2-hv
+use world/bench-supply
+use world/bench-load
+
+device FusedHv {
+    net VIN 24V
+    net OUT20 24V
+    net OUT30 24V
+    net OUT40 24V
+    net GND ground
+
+    VIN -- f20: Fuse456(20A) -- OUT20
+    VIN -- f30: Fuse456(30A) -- OUT30
+    VIN -- f40: Fuse456_40a -- OUT40
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT20 -- l20: BenchLoad -- GND
+        OUT30 -- l30: BenchLoad -- GND
+        OUT40 -- l40: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+// 15 A through 2.3 mohm (34.5 mV drop) + BenchSupply 50 mohm internal drop (0.75 V): 24.8 - 0.785 = 24.015 V.
+scenario carries-20a for 60ms {
+    at 0s set supply.volts 24.8V
+    at 1ms set l20.amps 15A over 1ms
+    expect volts OUT20 23.95V..24.08V from 10ms
+}
+
+// 20 A through 1.32 mohm (26.4 mV drop) + BenchSupply 50 mohm drop (1.00 V): 25.0 - 1.026 = 23.974 V.
+scenario carries-30a for 60ms {
+    at 0s set supply.volts 25V
+    at 1ms set l30.amps 20A over 1ms
+    expect volts OUT30 23.90V..24.05V from 10ms
+}
+
+// 25 A through 1.05 mohm (26.25 mV drop) + BenchSupply 50 mohm drop (1.25 V): 25.3 - 1.276 = 24.024 V.
+scenario carries-40a for 60ms {
+    at 0s set supply.volts 25.3V
+    at 1ms set l40.amps 25A over 1ms
+    expect volts OUT40 23.95V..24.10V from 10ms
+}

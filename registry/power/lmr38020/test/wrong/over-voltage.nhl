@@ -1,0 +1,50 @@
+// C010
+// Pulling PG (20 V abs max, SNVSC40E Sec. 7.1 p. 4) up to the 24 V bus exceeds its rating.
+use passive
+use power/lmr38020
+use bench
+use world/bench-load
+
+device Wrong {
+    net MAIN 24V
+    net VOUT 12V
+    net SW
+    net FB
+    net BOOT
+    net GOOD
+    net RT
+    net GND ground
+
+    u: Lmr38020
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.BOOT -- BOOT
+    u."RT/SYNC" -- RT -- rt: Res(68k) -- GND
+    MAIN -- up: Res(100k) -- GOOD
+    u.PG -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- cout: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(33uH, ohms: 60mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(110k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}

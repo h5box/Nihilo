@@ -1,4 +1,5 @@
 # TI TPS1H100BQPWPRQ1 (HTSSOP-14 PWP): SLVSCM2D, Rev. D, Dec 2019, Sec. 6.1-6.4 pp. 4-5.
+# Sec. 6.1 fn. 4: 48 V abs max on VS/OUT holds for t < 400 ms load dump only (continuous max 40 V).
 # ESD HBM is +/-5 kV on VS/OUT/GND and +/-4 kV on other pins; whole-part rating uses 4 kV.
 part,what,pin,low,high,page
 Tps1h100b,absolute,VS OUT,-18V,48V,4

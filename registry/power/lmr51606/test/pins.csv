@@ -1,0 +1,8 @@
+# Texas Instruments SLUSEY1B Rev B (December 2023), Fig. 5-1 & Table 5-1 p. 3, DBV0006A p. 32.
+part,pad,name,kind
+Lmr51606,1,CB,analog
+Lmr51606,2,GND,ground
+Lmr51606,3,FB,analog
+Lmr51606,4,EN,input
+Lmr51606,5,VIN,power-in
+Lmr51606,6,SW,power-out

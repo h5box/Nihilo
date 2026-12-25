@@ -5,11 +5,15 @@ part,what,pin,low,high,page
 Ucc27282,absolute,VDD,-0.3V,20V,4
 Ucc27282,operating,VDD,5.5V,16V,4
 Ucc27282,absolute,HB,-0.3V,120V,4
+Ucc27282,over-supply,HB,,20V,4
+Ucc27282,over-supply,HO,,0.3V,4
 Ucc27282,absolute,HS,-10V,100V,4
 Ucc27282,operating,HS,-8V,100V,4
 Ucc27282,absolute,EN,-5V,20V,4
 Ucc27282,absolute,HI,-5V,20V,4
 Ucc27282,absolute,LI,-5V,20V,4
+Ucc27282,absolute,LO,-0.3V,,4
+Ucc27282,over-supply,LO,,0.3V,4
 Ucc27282,theta-ja,,,47.3C/W,5
 Ucc27282,junction,,-40C,150C,4
 Ucc27282,ambient,,-40C,140C,4

@@ -13,7 +13,7 @@ part Drv110 {
     brief "TI DRV110APWR, peak-and-hold PWM solenoid/brake controller, 6..15 V VIN (Zener clamped), TSSOP-14"
     pin 1 6 10 14 NC no-connect
     // Peak-current keep time capacitor to GND: tKEEP [s] = CKEEP [F] * 1e5 (1 uA into 100 mV comparator, p. 9).
-    pin 2 KEEP analog absolute -0.3V..7V
+    pin 2 KEEP analog absolute -0.3V..7V optional
     // Peak sense threshold: tie to GND for 300 mV default, or RPEAK (66.67k..2M) for VPEAK = 60k / RPEAK (p. 10).
     pin 3 PEAK analog absolute -0.3V..7V required
     // Hold sense threshold: tie to GND for 50 mV default, or RHOLD (66.67k..333k) for VHOLD = 10k / RHOLD (p. 10).
@@ -25,9 +25,9 @@ part Drv110 {
     // Voltage across external low-side current sense resistor RSENSE (recommended > 30 mV, p. 10).
     pin 9 SENSE analog absolute -0.3V..7V required
     // Gate drive output to external N-MOSFET (0 to VIN, +/-15 mA typ, p. 6).
-    pin 11 OUT passive absolute -0.3V..20V
+    pin 11 OUT passive absolute -0.3V..20V optional
     // Open-drain active-LOW normal status output (VOL <= 0.3 V at 2 mA, p. 6).
-    pin 12 STATUS open-drain vih 1.65V vil 1.3V drive 150ohm absolute -0.3V..7V
+    pin 12 STATUS open-drain drive 150ohm absolute -0.3V..7V
     // Active-high enable; internal 500k pull-up + 250k pull-down defaults floating EN HIGH (p. 6, Fig. 7.2 p. 8).
     pin 13 EN input vih 1.65V vil 1.3V pull 500k absolute -0.3V..7V
 

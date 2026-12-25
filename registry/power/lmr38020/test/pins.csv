@@ -1,0 +1,11 @@
+# Texas Instruments SNVSC40E Rev E (September 2023), Fig. 6-1 & Table 6-1 p. 3, DDA0008B p. 37.
+part,pad,name,kind
+Lmr38020,1,GND,ground
+Lmr38020,2,EN,input
+Lmr38020,3,VIN,power-in
+Lmr38020,4,RT/SYNC,analog
+Lmr38020,5,FB,analog
+Lmr38020,6,PG,open-drain
+Lmr38020,7,BOOT,analog
+Lmr38020,8,SW,power-out
+Lmr38020,9,EP,ground

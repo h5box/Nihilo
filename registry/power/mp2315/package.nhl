@@ -20,9 +20,9 @@ part Mp2315 {
     pin 3 SW power-out absolute -5V..28V required
     pin 4 GND ground
     // Page 2: VSW + 6 V (34 V at SW = 28 V).
-    pin 5 BST passive absolute -0.3V..34V required
-    // Page 3: VEN_RISING = 1.4 V typ (1.2-1.6 V), hyst 150 mV; p. 10: clamp pull-up current <= 100 uA.
-    pin 6 EN_SYNC input vih 1.6V vil 1.2V absolute -0.3V..6V max 100uA
+    pin 5 BST passive supply SW over-supply 6V absolute -0.3V..34V required
+    // Page 3: VEN_RISING = 1.4 V typ (1.2-1.6 V), hyst 150 mV typ (220 mV max -> falling min 0.98 V); p. 10: <= 100 uA.
+    pin 6 EN_SYNC input vih 1.6V vil 0.98V absolute -0.3V..6V max 100uA
     pin 7 VCC power-out absolute -0.3V..6V
     pin 8 FB analog absolute -0.3V..6V required
 
@@ -48,6 +48,8 @@ part Mp2315 {
     rating { amps 3A; peak-amps 4.5A; watts 1.25W; theta-ja 100C/W; junction -40C..125C }
     source {
         maker "Monolithic Power Systems"; mpn "MP2315GJ-Z"; lcsc "C45889"
+        // MPS marks MP2315 not recommended for new designs; refer to MP2393.
+        lifecycle not-recommended
         cpl 0deg; look-for "pin 1 mark at lower left reading top mark"
         price 2.2783USD; price 2.0784USD from 50; price 1.8521USD from 100
         price 1.6522USD from 500; price 1.519USD from 1000; price 1.4256USD from 3000

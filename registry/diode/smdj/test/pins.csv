@@ -1,0 +1,4 @@
+# Littelfuse SMDJ Series datasheet (Revised 11/20/15), p. 1 and p. 5 (Cathode = banded end).
+part,pad,name,kind
+Smdj,1,K,passive
+Smdj,2,A,passive

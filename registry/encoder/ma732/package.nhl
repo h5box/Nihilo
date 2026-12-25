@@ -3,6 +3,7 @@ brief "MPS MagAlpha MA732, 14-bit contactless magnetic angle sensor with BCT sid
 use encoder/magnetic
 
 // After Monolithic Power Systems datasheet MA732, Rev. 1.0 of 23 April 2019.
+// No opening: magnetic rotary encoder senses a diametrically magnetized magnet through the PCB or housing.
 part Ma732 {
     class sensor
     brief "MPS MA732, 14-bit magnetic angle sensor with BCT side-shaft correction, SPI/SSI/ABZ/PWM, QFN-16 3x3"

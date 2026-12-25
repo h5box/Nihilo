@@ -1,0 +1,11 @@
+# Littelfuse 456 Series datasheet (Revised April 16, 2010), pp. 1 and 3.
+part,what,pin,low,high,page
+0456020.ER,amps,,,20A,1
+0456020.ER,volts,,,125V,1
+0456020.ER,ambient,,-55C,125C,3
+0456030.ER,amps,,,30A,1
+0456030.ER,volts,,,125V,1
+0456030.ER,ambient,,-55C,125C,3
+Fuse456_40a,amps,,,40A,1
+Fuse456_40a,volts,,,60V,1
+Fuse456_40a,ambient,,-55C,125C,3

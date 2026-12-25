@@ -3,15 +3,16 @@ brief "Everlight ITR9606-F slotted optical interrupter (5 mm gap, DIP-4)"
 
 // Everlight Opto Interrupter ITR9606-F, Issue No: DRX-0000176 Rev.5, Release Date 2019/07/20.
 // Absolute maximum ratings and electro-optical table page 2, IR curves page 3, package drawing page 5.
+// No opening: slotted photo-interrupter detects an internal mechanical flag inside the enclosure.
 part Itr9606 {
     class sensor
     brief "Everlight ITR9606-F, 940 nm IR LED and NPN phototransistor across a 5 mm slot, DIP-4"
     // Page 5 drawing (seen from above; bottom view on page 5 flipped across horizontal axis):
     // 1 = Anode (top-left), 2 = Cathode (bottom-left), 3 = Collector (bottom-right), 4 = Emitter (top-right).
-    pin 1 A passive
-    pin 2 K passive
-    pin 3 C passive
-    pin 4 E passive
+    pin 1 A passive required
+    pin 2 K passive required
+    pin 3 C passive required
+    pin 4 E passive required
 
     stimulus blocked 0 0..1 bench 0..1 "opaque flag inside the 5 mm slot: 0 open beam, 1 blocked"
     // Page 2: IC(ON) = 0.5 mA min to 10 mA max at VCE = 5 V, IF = 20 mA (no typical value given; 2 mA default is an estimate).

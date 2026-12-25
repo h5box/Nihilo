@@ -17,14 +17,15 @@ part Tps1h100b {
     pin 2 GND ground
     // Active-high channel control (VIH >= 2.0 V, VIL <= 0.8 V, 500 kohm internal pulldown, pp. 6-7).
     pin 3 IN input vih 2V vil 0.8V pull 500k operating 0V..5V absolute -0.3V..7V required
-    pin 5 6 7 OUT power-out operating 0V..40V absolute -18V..48V
+    // Sec. 6.1 p. 4 fn. 4: 48 V absolute max holds for t < 400 ms load dump only; continuous operating max is 40 V.
+    pin 5 6 7 OUT power-out operating 0V..40V absolute -18V..48V optional
     pin 8 9 10 VS power-in draws 5mA operating 5V..40V absolute -18V..48V // draws: p6, Inom max no load
     // Diagnostic enable (VIH >= 2.0 V, VIL <= 0.8 V, 150 kohm internal pulldown, pp. 6-7).
     pin 12 DIAG_EN input vih 2V vil 0.8V pull 150k operating 0V..5V absolute -0.3V..7V
     // External current-limit resistor RCL to device GND (RCL = 2466 / Ilim, or tie to GND for 10 A internal limit).
     pin 13 CL analog absolute -0.3V..7V required
     // Version B analog current-sense output: ICS = Iout / 500 (0..4 V linear); VCS,H = 4.75 V on fault.
-    pin 14 CS analog absolute -2.7V..6.5V
+    pin 14 CS analog absolute -2.7V..6.5V optional
     // Thermal pad: connect to device GND (pin 2) or leave floating (Table p. 3, Sec. 10.2 pp. 37-38).
     pin EP PAD ground
 

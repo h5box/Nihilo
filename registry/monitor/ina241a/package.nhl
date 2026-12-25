@@ -7,6 +7,7 @@ use passive
 // Table 5-1 (p. 2) classifies pin 4 (NC) as Type = Ground ("Reserved. Connect to ground.").
 // Internal REF1/REF2 divider resistors (50 kohm each) are an estimate; datasheet specifies only ratio matching.
 // Left out: enhanced PWM rejection 1 us blanking hold on large dVcm/dt edges, noise, and 0.01% gain error.
+// No opening: internal current-sense amplifier measures shunt voltage inside the enclosure.
 part Ina241a1 {
     class sensor
     brief "TI INA241A1IDR, 10 V/V, -5 to 110 V common-mode, 1.1 MHz, SOIC-8"
@@ -15,7 +16,7 @@ part Ina241a1 {
     pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
     // Table 5-1 (p. 2): Reserved, Type = Ground; connect to ground.
     pin 4 NC ground
-    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V..
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V.. optional
     pin 6 VS power-in draws 2.5mA operating 2.7V..20V absolute ..22V // draws: p5, IQ typ at 25 C
     pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
@@ -50,7 +51,7 @@ part Ina241a2 {
     pin 2 GND ground
     pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 4 NC ground
-    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V..
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V.. optional
     pin 6 VS power-in draws 2.5mA operating 2.7V..20V absolute ..22V // draws: p5, IQ typ at 25 C
     pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
@@ -84,7 +85,7 @@ part Ina241a3 {
     pin 2 GND ground
     pin 3 REF2 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 4 NC ground
-    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V..
+    pin 5 OUT analog supply VS over-supply 0.3V absolute -0.3V.. optional
     pin 6 VS power-in draws 2.5mA operating 2.7V..20V absolute ..22V // draws: p5, IQ typ at 25 C
     pin 7 REF1 analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 8 IN_P analog operating -5V..110V absolute -20V..120V required
