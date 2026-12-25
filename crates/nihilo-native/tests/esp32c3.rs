@@ -2,6 +2,7 @@
 //! same on both. What the emulator lacks - the watchdog of the RTC, levels at pins, the time that a
 //! byte takes, USB - is held against the manual by the scenarios of the two devices beside the package.
 
+mod cpu;
 mod fake;
 
 use nihilo_native::{RunOptions, run_scenario};
@@ -643,4 +644,129 @@ int main(void) {
     let zero = format!("#define CARELESS\n{}", program.replace("(1u << 7)", "(0u << 7)"));
     let (_, log, _) = simulated("adc-08-21-zero", &format!("{device}{scenario}"), &zero);
     assert!(log.iter().any(|l| l.contains("APB_SARADC_SAR_CLK_DIV")), "{log:#?}");
+}
+
+/// 08-22: Direct-boot ESP32-C3 mask ROM enters flash at 0x42000008 with mstatus.MIE = 1 and
+/// INTERRUPT_CORE0_CPU_INT_THRESH_REG = 1 (observed on Espressif's emulator running
+/// ESP-ROM:esp32c3-api1-20210207). Firmware such as esp-hal relies on that handoff state to take
+/// vectored interrupts without rewriting MIE or THRESH.
+#[test]
+fn direct_boot_rom_handoff_enables_interrupts_like_emulator() {
+    let dir = fake::own_file("handoff-08-22");
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = |name: &str| dir.join(name).to_str().unwrap().to_string();
+    std::fs::write(
+        path("handoff.ld"),
+        "ENTRY(_start)\nSECTIONS {\n  . = 0x42000000;\n  .text : { KEEP(*(.text.entry)) *(.text*) *(.rodata*) }\n}\n",
+    )
+    .unwrap();
+    std::fs::write(
+        path("handoff.S"),
+        r#"
+.section .text.entry, "ax"
+.option norvc
+.global _start
+.word 0xaedb041d
+.word 0xaedb041d
+_start:
+    csrr s0, mstatus
+    li t0, 0x600c2194
+    lw s1, 0(t0)
+    li sp, 0x3fcc0000
+    li s2, 0x60000000
+    /* Configure vectored mtvec, map SYSTIMER_TARGET0 (src 37) -> CPU IRQ 17, priority 1, enable IRQ 17,
+     * without touching mstatus.MIE or CPU_INT_THRESH_REG. */
+    la t0, _vectors
+    ori t0, t0, 1
+    csrw mtvec, t0
+    li t0, 0x600c2000
+    li t1, 17
+    sw t1, (37 * 4)(t0)
+    li t1, 1
+    sw t1, (0x114 + 17 * 4)(t0)
+    li t1, (1 << 17)
+    sw t1, 0x104(t0)
+    /* Enable SYSTIMER clock (bit 29 of SYSTEM_PERIP_CLK_EN0_REG) and arm TARGET0 for +32000 ticks (2 ms) */
+    li t0, 0x600c0010
+    lw t1, 0(t0)
+    li t2, (1 << 29)
+    or t1, t1, t2
+    sw t1, 0(t0)
+    li t0, 0x60023000
+    li t1, 0xC0000000
+    sw t1, 0x00(t0)
+    sw zero, 0x0c(t0)
+    sw zero, 0x10(t0)
+    li t1, 1
+    sw t1, 0x5c(t0)
+    sw t1, 0x6c(t0)
+    sw zero, 0x34(t0)
+    sw zero, 0x1c(t0)
+    li t1, 32000
+    sw t1, 0x20(t0)
+    li t1, 1
+    sw t1, 0x50(t0)
+    li t1, 0xC1000000
+    sw t1, 0x00(t0)
+    li t1, 1
+    sw t1, 0x64(t0)
+    li s3, 0
+wait_irq:
+    beqz s3, wait_irq
+    andi t0, s0, 8
+    beqz t0, done
+    li t0, 1
+    bne s1, t0, done
+    la a0, msg_ok
+puts:
+    lbu t0, 0(a0)
+    beqz t0, done
+    sw t0, 0(s2)
+    addi a0, a0, 1
+    j puts
+done:
+    j done
+irq_handler:
+    li t0, 0x60023000
+    li t1, 1
+    sw t1, 0x6c(t0)
+    li s3, 1
+    mret
+msg_ok: .asciz "MIE=1 THRESH=1 IRQ_OK\r\n"
+.balign 256
+_vectors:
+    j done
+    .rept 16
+    j done
+    .endr
+    j irq_handler
+    .rept 14
+    j done
+    .endr
+"#,
+    )
+    .unwrap();
+    let flags = "--target=riscv32-unknown-none-elf -march=rv32imc_zicsr -mabi=ilp32 -nostdlib -fuse-ld=lld -Wl,--oformat=binary -T";
+    let args: Vec<&str> = flags.split(' ').collect();
+    cpu::run(&cpu::clang(), &[&args[..], &[&path("handoff.ld"), &path("handoff.S"), "-o", &path("handoff.bin")]].concat());
+    let image = std::fs::read(dir.join("handoff.bin")).unwrap();
+
+    let board = include_str!("esp32c3/alone.nhl").replace("expect term \"done\"", "expect term \"MIE=1 THRESH=1 IRQ_OK\"");
+    let mut p = fake::project(&board);
+    p.root = dir.clone();
+    p.manifest.device.firmware = vec!["handoff.bin".into()];
+    let d = fake::compile(&p);
+    let built = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+    let sc = fake::scenario(&d, "talks");
+    let report = run_scenario(&mut fake::start(&built, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    let ours = &report.nodes[0].consoles["term"];
+    assert!(report.passed, "{ours}\n{:#?}\n{:#?}", report.checks, fake::log(&report.nodes[0]));
+    assert!(ours.contains("MIE=1 THRESH=1 IRQ_OK\r\n"), "{ours}");
+
+    if Path::new(EMULATOR).exists() {
+        let flash = fake::own_file("handoff.flash");
+        std::fs::write(&flash, flash_of(&image)).unwrap();
+        let theirs = emulated(&flash, |said| said.contains("MIE=1 THRESH=1 IRQ_OK\r\n"));
+        assert!(theirs.contains("MIE=1 THRESH=1 IRQ_OK\r\n"), "{theirs}");
+    }
 }

@@ -267,6 +267,15 @@ static void enter_flash(nh_part *p, chip *c) {
     /* The program in the ROM needs some RAM itself. What lies below a reset leaves alone, on the same chip. */
     for (uint32_t at = ROM_USES - RAM_DATA; at < RAM_BYTES; at++)
         c->ram[at] = (uint8_t)rubbish(at);
+    /* Interrupt state left by the true mask ROM (ESP-ROM:esp32c3-api1-20210207) at direct-boot
+     * entry 0x42000008, observed in Espressif's emulator and noted in fw/startup.c:
+     * - mstatus.MIE = 1 (bit 3, TRM 1.5.2; QEMU reads mstatus = 0x00000008; MPP stays 3 << 11 as
+     *   in core.c for M-mode-only): global machine interrupts enabled on hand-over.
+     * - INTERRUPT_CORE0_CPU_INT_THRESH_REG = 1 (0x600c2194, TRM 8.5 register 8.101; QEMU reads
+     *   0x00000001): priority-1..15 CPU interrupts delivered, priority-0 masked.
+     * Hardware reset values in digital_reset() remain MIE = 0 and THRESH = 0. */
+    c->mstatus |= MIE;
+    c->matrix[MATRIX_THRESHOLD] = 1;
     c->cpu.pc = FLASH_CODE + 8;
     c->sleep = AWAKE;
     c->counted_at = c->now;
