@@ -321,7 +321,8 @@ as their nets have one.
 ### C005 - Unknown supply voltage
 
 The pin hangs on a net without declared voltage, so its limits cannot be checked.
-Declare the net: `net V3V3 3.3V`.
+Declare the net: `net V3V3 3.3V`. Said once for each net, with the supply of known voltage that it comes from through
+diodes, coils and small resistors.
 
 ### C006 - Nothing feeds a net
 

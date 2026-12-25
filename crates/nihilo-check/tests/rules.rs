@@ -1284,6 +1284,16 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// One word for a net, with the way to where its voltage comes from.
+#[test]
+fn a_supply_without_a_voltage_is_named_once() {
+    let parts = "net FAR\nnet NEAR\nd: Freewheel\nd.A -- VIN\nd.K -- NEAR\nNEAR -- r: Sense(1ohm) -- FAR\nx: Sips\nx.VCC -- FAR\nx.GND -- GND\ny: Sips\ny.VCC -- FAR\ny.GND -- GND";
+    let all = check(&format!("use checked\ndevice T {{ {BASE}\n{parts}\n}}"));
+    let found: Vec<_> = all.0.into_iter().filter(|d| d.code == "C005").map(|d| (d.message, d.help.unwrap())).collect();
+    let help = "declare it, for example `net FAR 5V`; it comes from VIN through d, r";
+    assert_eq!(found, [("x.VCC, y.VCC are powered by FAR, whose voltage is unknown".to_string(), help.to_string())]);
+}
+
 /// Firmware switches a small sensor off by the pin that feeds it.
 #[test]
 fn a_pin_feeds_a_small_part() {
