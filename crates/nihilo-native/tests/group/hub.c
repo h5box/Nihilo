@@ -618,6 +618,48 @@ static void pushed_and_let_go(void) {
     BETWEEN("and stands, degrees", at(1) - stays, -0.1, 0.1);
 }
 
+/* Somebody shoves the arm off while it stops, harder than it can hold: the shove is no weight, and nobody gets it back.
+ */
+static void shoved_at_the_stop(void) {
+    on_the_way();
+    B[1].load_inertia = 0.5;
+    B[1].load_torque = 9;
+    for (int k = 0; k < 500 && H.group.state != JOINT_GROUP_STOPPED; k++)
+        run(0.002);
+    run(0.35);
+    const double before = at(1);
+    B[1].load_torque = 0;
+    double most = 0;
+    for (int k = 0; k < 1000; k++) {
+        run(0.002);
+        most = fmax(most, fabs(at(1) - before));
+    }
+    BETWEEN("comes back, degrees", most, 0, 15);
+    IS("no fault of the joint", J[1].fault, JOINT_FINE);
+    const double stays = at(1);
+    run(0.5);
+    BETWEEN("and stands, degrees", at(1) - stays, -0.1, 0.1);
+    B[1].load_inertia = 0;
+}
+
+/* What it carries all the time is not in its way. */
+static void carries(void) {
+    stand_up();
+    for (int k = 0; k < 7; k++) {
+        B[1].load_torque -= 1;
+        run(0.3);
+    }
+    run(1);
+    IS("holds it", H.group.state, JOINT_GROUP_ON);
+    hears("go 0 -10 35 0 0 0", "ok\n");
+    run(3);
+    told("there\n");
+    say("off");
+    run(0.1);
+    SAID[0] = 0;
+    B[1].load_torque = 0;
+}
+
 /* What the arm needed to get going is not what it weighs: whoever is in the way right after the start does not have to
  * bear it either. */
 static void in_the_way_at_the_start(void) {
@@ -853,6 +895,8 @@ int main(int n, char **words) {
         {"two-in-the-way", two_in_the_way},
         {"load-changes", load_changes},
         {"let-go-of", pushed_and_let_go},
+        {"shoved", shoved_at_the_stop},
+        {"carries", carries},
         {"at-the-start", in_the_way_at_the_start},
         {"stopped-under-weight", stopped_under_weight},
         {"finger", finger_at_a_servo},

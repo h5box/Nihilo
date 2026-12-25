@@ -219,7 +219,8 @@ device Arm6Hub {
     VSERVO -- bulk: Bulk470u25 -- GND
     // Servos that brake.
     VSERVO -- tservo: Tvs(24V) -- GND
-    VSERVO -- rempty_servos: Res(4.7k) -- GND
+    // Two of each: 24 V from a loose wire are too much heat for one.
+    VSERVO -- rempty_servos: Res(2.4k) -- rempty_servos2: Res(2.4k) -- GND
 
     // -------------------------------------------------------------------------- the emergency stop
 
@@ -355,7 +356,7 @@ device Arm6Hub {
     // 20 mA. A servo sees 0.3 V for low and takes up to 0.45 V.
     qbus.S -- rline: Res(150) -- LINE
     qbus.D -- SERVO
-    V3V3 -- rrest: Res(2.2k) -- SERVO
+    V3V3 -- rrest: PowerRes(1k) -- rrest2: PowerRes(1k) -- SERVO
     dbus: BusClamp("PESD2CAN")
     dbus.L1 -- SERVO; dbus.L2 -- SERVO; dbus.COM -- GND
     // Datasheet of the socket: the signal is at the bevelled corner, contact 1.

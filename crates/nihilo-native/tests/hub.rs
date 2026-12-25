@@ -97,6 +97,8 @@ tests! {
     who_stands_across_two_joints_is_not_pressed "two-in-the-way"
     a_load_that_is_taken_away_sends_no_joint_anywhere "load-changes"
     what_is_pushed_away_after_a_stop_stays_there "let-go-of"
+    whoever_shoves_the_arm_off_does_not_get_it_back "shoved"
+    a_steady_load_is_not_in_the_way "carries"
     who_is_in_the_way_at_the_start_does_not_bear_what_moved_it "at-the-start"
     what_has_stopped_does_not_creep_down "stopped-under-weight"
     a_finger_at_the_wrist_is_noticed "finger"

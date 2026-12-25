@@ -93,6 +93,7 @@ bool joint_group_start_some(joint_group *g, uint32_t which) {
         g->out[i] = false;
         g->absent[i] = !(which >> i & 1);
         g->usual[i] = 0;
+        g->late[i] = 0;
     }
     joint_group_rest(g);
     g->state = JOINT_GROUP_ON;
@@ -156,9 +157,8 @@ static void yield(joint_group *g, int i) {
 
 /* A clutch: where it should be follows what pushes it, by no more than that goes beyond what the spring may hold. So
  * the spring is never wound up further, and a load that is taken away does not send it anywhere. */
-static void slip(joint_group *g, int i, float most) {
-    const float usual = g->usual[i], off = g->answer[i].position - g->now[i].position;
-    const float low = (usual < 0 ? usual : 0) - most, high = (usual > 0 ? usual : 0) + most;
+static void slip(joint_group *g, int i, float low, float high) {
+    const float off = g->answer[i].position - g->now[i].position;
     if (off >= low && off <= high)
         return;
     g->now[i].position = g->answer[i].position - (off < low ? low : high);
@@ -179,14 +179,17 @@ static void hold(joint_group *g) {
             continue;
         if (g->eases[i])
             yield(g, i);
-        const float most = m->give > 0 ? m->give : m->arrives;
+        const float usual = g->usual[i], most = m->give > 0 ? m->give : m->arrives;
         if ((float)g->since_yield[i] * period < SETTLES_S) {
             g->since_yield[i]++;
+            /* What lags behind by more than all its torque holds is pushed, and no weight. */
+            const float bears = m->give > 0 ? m->torque / m->kp : most;
+            if (bears > 0)
+                slip(g, i, -bears, bears);
             if (m->give > 0)
-                g->usual[i] +=
-                    (g->answer[i].position - g->now[i].position - g->usual[i]) * (period / (period + SETTLING_S));
+                g->usual[i] += (g->answer[i].position - g->now[i].position - usual) * (period / (period + SETTLING_S));
         } else if (most > 0) {
-            slip(g, i, most);
+            slip(g, i, (usual < 0 ? usual : 0) - most, (usual > 0 ? usual : 0) + most);
         }
     }
 }
@@ -253,7 +256,7 @@ void joint_group_clear(joint_group *g) {
 
 /* Its time is over, and it is not there. */
 static bool is_late(const joint_group *g, int i) {
-    const float most = g->config.member[i].arrives, off = g->answer[i].position - g->now[i].position;
+    const float most = g->config.member[i].arrives, off = g->answer[i].position - g->now[i].position - g->usual[i];
     return most > 0 && !g->absent[i] && (float)g->ticks * g->config.period_s >= g->way[i].seconds &&
            !(off <= most && off >= -most);
 }
