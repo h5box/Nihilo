@@ -87,7 +87,9 @@ ESP-IDF - https://github.com/espressif/esp-idf - Apache License 2.0
 
 moteus - https://github.com/mjbots/moteus - Apache License 2.0
     Copyright 2023 mjbots Robotic Systems, LLC.
-    The constants of the motor mj5208 in registry/motor/brushless/package.nhl.
+    The constants of the motor mj5208 in registry/motor/brushless/package.nhl. What is connected to what on their
+    controller r4.11, in crates/nihilo-native/tests/moteus/main.nhl. Their firmware 1.2.1 is not here: that test
+    runs it where tools/moteus-firmware.sh has fetched it.
 
 pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.0
     Three rows of table 6-1 of IPC-2221 as that program has them, in crates/nihilo-geom/src/classes.rs.
