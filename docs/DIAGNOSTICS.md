@@ -3016,6 +3016,14 @@ bare copper on the solder side. With one the test would find at least three mist
 now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
 leave more room around its tracks. The test is right without it, and finds less.
 
+### Q015 - Nobody presses a button in the test
+
+Every button is pressed at least once, if there is a way to see that something comes of it. For this one there
+is none: no contact of the jig gets to its net, so nothing can be measured while it is held down, and no step
+that is left asks for it. A board whose button is broken or not soldered passes. Give its net a test
+point (`tp: TestPoint`, `tp.P --` the net), or write a scenario that presses it, `at 1s press sw`, and then
+expects what the device says or shows.
+
 ## Bodies and joints
 
 ### B001 - A robot description is not proper XML
