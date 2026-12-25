@@ -1,0 +1,46 @@
+// Repro 08-21: ESP32-C3 adc.c:123,125 rejects both:
+// 1. APB_SARADC_CLKM_CONF_REG with CLKM_DIV_B=1, CLKM_DIV_A=0 (an exact integer
+//    divider since denominator DIV_A=0 disables the fractional part), and
+// 2. APB_SARADC_SAR_CLK_DIV=1 (ADC_LL_DIGI_SAR_CLK_DIV_DEFAULT in ESP-IDF,
+//    Zephyr hal_espressif, and esp-hal dig_ctrl.rs:140).
+// Both values are set unconditionally by ESP-IDF adc_oneshot_hal_setup() and
+// esp-hal Adc::new() on every ESP32-C3 single-shot ADC conversion.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_21 {
+    brief "ESP32-C3 ADC1 oneshot with ESP-IDF/esp-hal CLKM_DIV_B=1/DIV_A=0 and SAR_CLK_DIV=1"
+    board {
+        size 35mm x 35mm
+        place mcu edge top
+    }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+    V3V3 -- ra1: Res(10k) -- mcu.adc(sens) -- ra2: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 80ms {
+    at 0s set supply.volts 3.3V
+    expect pc "ADC_OK" by 60ms
+}
