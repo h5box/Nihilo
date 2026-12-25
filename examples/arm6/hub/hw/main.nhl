@@ -213,6 +213,9 @@ device Arm6Hub {
     V24 -- dservos: Schottky(5A, 40V) -- buck12.vin
     // 12.1 V before the diode. It keeps 24 V that a loose wire brings to a servo's plug out of the converter.
     // Two, for a shorted plug gets all that the converter gives.
+    // Named for its voltage: without one the proof of the stop lets the converter give any.
+    net V12 12V
+    buck12.vout -- V12
     buck12.vout -- dout: Schottky(5A, 40V) -- VSERVO
     buck12.vout -- dout2: Schottky(5A, 40V) -- VSERVO
     buck12.gnd -- GND
