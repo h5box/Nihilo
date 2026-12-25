@@ -33,6 +33,9 @@ device BrakeTest {
         motors: Motors
         motors.P -- BUS
         motors.N -- GND
+        reader: Reader
+        reader.IN -- BRAKING
+        reader.GND -- GND
     }
     board { size 70mm x 50mm; place plug edge bottom; place resistor edge bottom }
 }

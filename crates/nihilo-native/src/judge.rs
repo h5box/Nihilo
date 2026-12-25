@@ -150,7 +150,7 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             }
         };
         // At its own voltage a Zener diode begins to work: heat and current end that, not a few tenths of a volt more.
-        let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv <= 1.1 * volts));
+        let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv > 0.0 && *bv <= 1.1 * volts));
         let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
         above("voltage", s.peak_volts, rated, Unit::Volt);
         above("voltage between gate and source", s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
