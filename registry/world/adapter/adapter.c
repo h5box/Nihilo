@@ -33,7 +33,7 @@ static void look(nh_part *p, adapter_state *s) {
         on = false;
     }
     nh_tune(p, ELEM_CONVERTER_LIMIT, limit);
-    nh_tune(p, ELEM_MAINS_VOLTS, plugged ? nh_param(p, PARAM_VOLTS) + HEADROOM : 0);
+    nh_tune(p, ELEM_MAINS_VOLTS, plugged ? nh_stimulus(p, STIM_LEVEL) + HEADROOM : 0);
     nh_tune(p, ELEM_ON_VOLTS, on ? 2 : 0);
     nh_tune(p, ELEM_SINK_CLOSED, on && nh_param(p, PARAM_SINKS) > 0.5);
     nh_tune(p, ELEM_PLUG_CLOSED, nh_stimulus(p, STIM_CONNECTED) > 0.5);

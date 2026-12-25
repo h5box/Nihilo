@@ -180,7 +180,6 @@ device Arm6Hub {
     mcu.adc(volts_in) -- cvin: Cap(4.7nF) -- GND
     VSERVO -- rvservo_top: Res(100k) -- mcu.adc(volts_servos) -- rvservo_low: Res(22k) -- GND
     mcu.adc(volts_servos) -- cvservo: Cap(4.7nF) -- GND
-    // One for each joint: a plug takes one cable.
     joints: Xt30Socket
     joints.PLUS -- V24
     joints.MINUS -- GND
@@ -232,9 +231,7 @@ device Arm6Hub {
     clean.VCC -- V3V3
     clean.GND -- GND
     clean.A -- cclean: Cap(10nF, volts: 50V) -- GND
-    // 10k: a pin that firmware makes an output cannot hold the gate against the line. 1k: nor can it when the buffer has no supply.
-    clean.Y -- rchain: Res(10k) -- mcu.in(chain)
-    clean.Y -- rlow: Res(1k) -- GND
+    clean.Y -- mcu.in(chain)
     clean.Y -- both.A
     // Two have to agree: the line, and firmware that runs.
     both: And2

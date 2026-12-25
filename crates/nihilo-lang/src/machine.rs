@@ -221,6 +221,13 @@ fn empty(p: &MachineProject, devices: &[Used]) -> Machine {
     }
 }
 
+/// One action as a scenario of a machine writes it, such as `press hub/sw for 80ms`, for a machine that runs already.
+pub fn machine_action(text: &str, m: &Machine) -> Result<MachineAction, Diag> {
+    let one = crate::scenario::alone(text)?;
+    let builder = Builder { m: m.clone(), types: Vec::new(), bodies: Vec::new(), diags: &mut Diags::default() };
+    Ok(builder.step(0.0, &one)?.action)
+}
+
 struct Builder<'a> {
     m: Machine,
     types: Vec<String>,
@@ -1208,7 +1215,7 @@ impl Builder<'_> {
                 let celsius = a.quantity(Measure::Celsius)?;
                 MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
             }
-            "set" | "pulse" | "press" | "send" | "fill" => {
+            "set" | "pulse" | "press" | "send" | "fill" | "hang" => {
                 let arg = a.next("a part of a unit")?;
                 let e = wrong(arg, "a part of a unit");
                 return Err(e.help(format!("the unit comes first: `{} hub/..`", n.head.text)));
@@ -1336,7 +1343,7 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill"];
+const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill", "hang"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

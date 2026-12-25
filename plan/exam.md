@@ -62,15 +62,20 @@ part of the exam and show the first two errors.
 ## The second exam: things that move
 
 24 December, program of the fifth train (93cba603): 45 devices with one mistake each and 15 without, with motors, brakes, batteries, joints, cables and
-buses. **35 are rejected, 1 is warned about, 5 are missed, 2 are named as left out, 2 are not run yet**; `sim` refuses none of the right ones, `check` refuses
-seven of them: six for the proof of the stop (`plan/stop/`), one for a level shifter that the compiler had put in itself (C004).
+buses. **36 are rejected, 1 is warned about, 5 are missed, 2 are named as left out, 1 could not be played**; `sim` refuses none of the right ones, `check` refuses
+seven of them: six for the proof of the stop (`plan/stop/`), one for a level shifter that the compiler had put in itself (C004). Of the 37 messages 21 lead to the
+cause, 8 half of the way, 8 do not.
+
+The first exam again with the same program: **of 52 wrong devices 44 are rejected, 3 warned about, 4 missed, 1 is named as left out** (this morning 41, 2 and 9); its six
+right ones pass `check` and `sim`. 32 of the 47 messages lead to the cause, 12 half of the way, 3 do not.
 
 | what gets through | why | whose |
 |---|---|---|
 | a capacitor of a charge pump, or of the driver of an upper transistor, goes to ground instead of to its other pin | `need decoupling CP to CN 100nF` has been a word of the language since the fifth train, and **not one of 396 packages says it**; the model makes the upper supply without looking at the capacitor | packages with such pins: `parts-motion` (drv8301, drv8323, drv8701, half-bridge, h-bridge, stepper, three-phase, tmc2240, tmc5160, trinamic), `parts-power` (every converter with BST, BOOT or VBST, tps60403, the bq769x0); a test in `crates/nihilo/tests/packages.rs` that a part with such pins says it: `parts-base` |
 | a clamp whose stand-off voltage lies below the full supply | the package has the 14 V only in a sentence, as a number the highest breakdown alone | `working 14V` as a rating of every clamp, and a rule in `check` that compares it with the highest voltage of the net: `parts-base` |
 | two sources feed one net, one of them through a diode | C016 does not count it | `parts-base` |
-| a motor of 16 A on a connector for 3 A | nobody judges the current of a contact in `sim`; P012 of `fab` is still to be tried | `power-physics` |
+| a motor of 16 A on a connector for 3 A | nobody judged the current of a contact in `sim`; it says P012 now, as `fab` does | done, `power-physics` |
+| **an encoder stops answering, the firmware waits for it for ever and feeds the watchdog meanwhile, and the motor goes on with its last command** | the attacks on a bus owe nothing while they last (`During::Nothing` in `redteam/lists.rs`): "recovered by itself" is all one reads. The dangerous one of the five | `power-physics`: while a bus is held, whatever `safety`, `limits` or the scenario says about something that moves or heats still has to hold, or the finding says for how long the motor went on blindly |
 | a pair of RS-485 that nothing holds at rest | the model says so in a remark, but a remark is no finding | J036 of `parts-base` is on its branch |
 
 And of the 35 that are rejected ten do not learn why. A device that does the wrong thing has a part that knows it, and that part has to say it in one line
@@ -83,3 +88,42 @@ beside S001, as an agent reads nothing else:
 | both transistors of a leg conduct for some hundred nanoseconds in every period | the judge of a leg between a supply and ground: "qah and qal were on together 21 000 times, for 340 ns and up to 61 A": `reader-sim` |
 | a gate or a pin gets more than the source thinks, such as 4 V at an input that ends at 3.3 V | the pin: "BAT_SENSE rests at 4.0 V, its converter reads 3.3 V at most": `runtime` |
 
+What the first exam still lets through:
+
+| what | whose |
+|---|---|
+| 66 uF of ceramics on the 5 V of a USB socket, 10 uF are allowed: nothing adds them up | a rule: `parts-base` |
+| no watchdog in a device that waters a garden and that nobody looks after: S018 speaks from 0.5 A on, this valve takes 0.3 A | the note follows what the load is (a valve, a motor, a heater), not how much it takes: `runtime` |
+| the foot of a divider is let go to save current, and the input rests 0.65 V above its supply: 5 uA, harmless | nobody |
+
+And what cost most on right devices: **J020 at four right emergency stops**; warnings that do not hold for them, C024 six times, S006 five, C022, C016 and J007 four each,
+C025 three (`parts-base` for the C, `runtime` for S006, `machine` for J007); a draft of a small board that took 146 s in place of 4 (row 112 of `reviews/blind`, repaired on
+`layers`' branch); and S001, whose help quotes the first two remarks of a run, whatever they are about: the line that names the wrong baud rate was hidden behind "and 7
+more" (`runtime`: the remarks about the part of the broken promise and its neighbours come first).
+
+The exam is repeated with a program of the last trains.
+
+## The third exam: buses, pins and firmware
+
+25 December, program of the seventh train (7de018d4). `stm32-comms` built 30 small devices with one mistake each and 8 without, and read the answers itself; nobody else
+has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 are only mentioned beside a green result, 14 are missed. None of the 8 right ones is refused.**
+
+| what gets through | why it matters | whose |
+|---|---|---|
+| a CAN bus without any 120 ohm; one with three | works on the table, not in the machine | a rule that counts the ends of a bus: `parts-base`, for cables between units `machine` |
+| the text of a flash read in SPI mode 1 | eight models take a word without looking at its mode (W25Q, MCP2515, MCP2518FD, ADS1220, ADS1256, ADS131M04, DAC8552, MAX7219) | `stm32-comms` |
+| two parts drive MISO at once | the bus reads nonsense, and both outputs heat | `parts-base`, who drives a net: `reader-sim` |
+| the driver of an RS-485 pair is never released | nobody else can speak | `runtime` |
+| DE of an RS-485 driver without a resistor | the bus is jammed while the chip is in reset | `parts-base` |
+| TX of a serial line stays open for 200 ms after reset, into a level shifter | the far end receives rubbish | `parts-base` |
+| a sensor whose supply is off lives on through the pull-ups of I2C | hangs the bus, is damaged in the long run | `runtime` |
+| firmware turns the pin of the debugger into an output | the second programming fails | the chips: `cortex`, `stm32-comms`, `esp32` |
+| an EEPROM is written every 10 ms | worn out within hours | `parts-signal` |
+| firmware waits for ever for a sensor that says nothing | the device is dead with a green light | a bus that falls silent, `power-physics` |
+| `millis() >= next` | stands still after 49 days | `esp32`, `runtime` |
+| a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed | `power-physics` |
+| a GPS receiver at the wrong baud rate | nothing comes, nothing is said | `runtime` |
+
+Beside them: a CAN controller behind a transceiver that sleeps loses the bus after 256 errors and comes back by itself 3 ms later, as a real one does, but `sim` does not say
+so, and firmware that asks every 100 ms never learns of it (`stm32-comms`; the first reading, that the simulator calls such frames sent, was wrong); C013 does not count
+capacitors that are drawn (330 pF at each wire with 4.7 kohm pass, `parts-base`); and the documented way to share an SPI bus is refused with C007 (`stm32-comms`).

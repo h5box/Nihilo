@@ -66,12 +66,13 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         ambient_c: 25.0,
         nodes: 1,
         chain: None,
+        judge: false,
         steps: Vec::new(),
         expects: Vec::new(),
         origin: Some(n.head.span.clone()),
     };
-    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
-    const WORDS: &[&str] = &["before", "ambient", "nodes", "at", "set", "pulse", "press", "send", "fill", "expect"];
+    once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes", "judge"], diags);
+    const WORDS: &[&str] = &["before", "ambient", "nodes", "judge", "at", "set", "pulse", "press", "send", "fill", "hang", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -95,6 +96,10 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                 if s.nodes > 64 {
                     return Err(Diag::error("E070", "at most 64 nodes").at(span));
                 }
+            }
+            "judge" => {
+                Args::new(x).done()?;
+                s.judge = true;
             }
             // at 500ms press sw for 80ms
             // at 1s { set env.temperature 45C; send term "x" }
@@ -122,7 +127,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     }
                 }
             }
-            "set" | "pulse" | "press" | "send" | "fill" => s.steps.push(step(0.0, x, d)?),
+            "set" | "pulse" | "press" | "send" | "fill" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
@@ -142,6 +147,24 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
     }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+/// One action as a scenario writes it, such as `set env.temperature 45C over 2s`, for a device that runs already.
+pub fn action(text: &str, d: &Design) -> Result<Action, Diag> {
+    device_step(0.0, &alone(text)?, d)
+}
+
+/// The one statement of a line that nobody finds in a file.
+pub(crate) fn alone(text: &str) -> Result<Syntax, Diag> {
+    let mut diags = Diags::default();
+    let mut all = crate::parser::parse("", text, &mut diags);
+    if let Some(e) = diags.0.into_iter().next() {
+        return Err(e);
+    }
+    match (all.pop().map(|s| s.kind), all.is_empty()) {
+        (Some(StmtKind::Node(n)), true) => Ok(n),
+        _ => Err(Diag::error("E020", "expected one action, such as `set env.temperature 45C`")),
+    }
 }
 
 /// What can happen to a device, for one of a machine.
@@ -224,12 +247,21 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).expect("written by `with_files`");
             Action::Send { part, bytes: (0..hex.len()).step_by(2).map(byte).collect() }
         }
+        // hang mcu
+        "hang" => {
+            let arg = a.next("a microcontroller")?;
+            let part = find_part(d, arg)?;
+            if d.def(part).class != PartClass::Mcu || d.def(part).behavior.is_none() {
+                return Err(wrong(arg, "a microcontroller"));
+            }
+            Action::Hang { part }
+        }
         "ambient" => {
             let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "ambient", "node"])),
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "hang", "ambient", "node"])),
     };
     a.done()?;
     Ok(Step { at, node: None, action })

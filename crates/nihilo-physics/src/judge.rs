@@ -77,6 +77,11 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out
 }
 
+/// What the contacts of connectors carry too much of. It takes no board to know that.
+pub fn overloaded_contacts(d: &Design, runs: &[SimReport]) -> Diags {
+    Diags(crate::contacts(d, runs).iter().filter_map(|x| loaded_contact(d, x)).collect())
+}
+
 /// What gets too hot. If it only would when the worst second went on for good, that is a
 /// warning, and it takes the place of the one that the limit is close.
 fn warm(d: &Design, usual: Option<&ThermalReport>, lasting: Option<&ThermalReport>, endurance: Option<&Endurance>) -> Vec<Diag> {

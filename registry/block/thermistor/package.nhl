@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Reads a thermistor on a cable, -40 C to 125 C, tells a broken wire, and bears 28 V on it"
+use diode/series-pair
+use passive
+
+// For 10 kohm with B = 3380 K, such as `passive/ntc` on a wire. Its catalogue, Murata R44E, page 14, has the
+// resistances; what bounds it here is BAV99, Nexperia, 1 July 2022, page 3, and 0.1 W of the resistors.
+module ThermistorInput {
+    brief "A thermistor of 10 kohm, B 3380 K, from probe to gnd on up to 10 m of cable. value goes to a converter that measures against v3v3, as a share of v3v3: 0.950 at -40 C, 0.872 at -20 C, 0.732 at 0 C, 0.500 at 25 C, 0.368 at 40 C, 0.232 at 60 C, 0.127 at 85 C, 0.089 at 100 C, 0.050 at 125 C, after Murata's table of its NCP..XH103; anywhere R = 10 kohm * share / (1 - share), 1 K more or less for a resistor of 1 %. Above 0.975 a wire is broken, below 0.03 it is shorted: the program has to ask for both, and to wait 10 ms after a change. probe bears 28 V from outside for good, either way round while v3v3 is there, and reads as broken or shorted then; 5 mA of that go into v3v3, so the board has to take more than 5 mA from it. For heat that must end without a program block/temperature-limit is beside it"
+    port v3v3 3.3V
+    port gnd ground
+    port probe
+    port value
+
+    net guarded
+    v3v3 -- r_pull: Res(10k) -- probe
+    probe -- r_guard: Res(10k) -- guarded
+    guarded -- c_hum: Cap(100nF) -- gnd
+    guard: SeriesPair("BAV99,215")
+    guard.A -- gnd
+    guard.K -- v3v3
+    guard.AK -- guarded
+    // The clamp lets 0.7 V more through than the supply: 0.4 mA into the protection of the pin.
+    guarded -- r_pin: Res(1k) -- value
+
+    layout {
+        place guard near c_hum within 8mm
+    }
+}

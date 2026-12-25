@@ -28,6 +28,7 @@ enum { ABOVE = 0x80, BELOW = 0x40, REFERENCE_HIGH = 0x20, REFERENCE_LOW = 0x10, 
 #define BELOW_GROUND 0.4
 #define STEP (100 * NH_US) /* of the search for faults */
 #define SETTLE (210 * NH_US)
+#define LOOKS NH_MS /* how often it looks whether an input is beyond its limits; the real one always does */
 
 typedef enum { IDLE, SINGLE, FIRST, REPEATED, CLOSED, OPENED } phase;
 
@@ -41,7 +42,8 @@ typedef struct chip {
     uint8_t wish; /* what was written to it */
     uint8_t phase;
     uint16_t taken; /* the result to come */
-    nh_time due;
+    nh_time due, look;
+    bool apart, open; /* the switches at the inputs; the one from FORCEM while it searches for faults */
 } chip;
 
 static void drdy(nh_part *p, chip *c, bool fresh) {
@@ -66,6 +68,19 @@ static bool beyond(nh_part *p) {
     return false;
 }
 
+static void switches(nh_part *p, chip *c) {
+    c->apart = beyond(p);
+    nh_tune(p, ELEM_FORCE_CLOSED, !c->apart);
+    nh_tune(p, ELEM_RETURN_CLOSED, !c->apart && !c->open);
+}
+static void let_go(nh_part *p, chip *c, bool open) {
+    c->open = open;
+    switches(p, c);
+}
+static void sleep_until_next(nh_part *p, const chip *c) {
+    nh_wake_at(p, c->due < c->look ? c->due : c->look);
+}
+
 static uint16_t sample(nh_part *p, const chip *c) {
     double plus = nh_volts(p, PIN_RTDINP), in = plus - nh_volts(p, PIN_RTDINM);
     double reference = nh_volts(p, PIN_REFINP) - nh_volts(p, PIN_REFINM);
@@ -86,7 +101,7 @@ static void go(nh_part *p, chip *c, uint8_t next, nh_time after) {
     c->phase = next;
     c->due = next == IDLE ? NH_NEVER : nh_now(p) + after;
     nh_load(p, PIN_VDD, next == IDLE ? AMPS_IDLE : AMPS_BUSY);
-    nh_wake_at(p, c->due);
+    sleep_until_next(p, c);
 }
 
 static void convert(nh_part *p, chip *c, uint8_t how) {
@@ -124,7 +139,7 @@ static void obey(nh_part *p, chip *c) {
     }
     set_bias(p, c);
     if (cycle != CYCLE_SECOND || !waits)
-        nh_tune(p, ELEM_RETURN_CLOSED, 1);
+        let_go(p, c, false);
     if (cycle && wish & ONE_SHOT) {
         go(p, c, IDLE, 0); /* both are ignored */
     } else if (cycle) {
@@ -149,8 +164,15 @@ static void obey(nh_part *p, chip *c) {
 static void wake(nh_part *p, void *state) {
     chip *c = state;
     double limit = 0.85 * BIAS_VOLTS;
-    if (nh_now(p) < c->due)
+    if (nh_now(p) >= c->look) {
+        c->look = nh_now(p) + LOOKS;
+        if (beyond(p) != c->apart)
+            switches(p, c);
+    }
+    if (nh_now(p) < c->due) {
+        sleep_until_next(p, c);
         return;
+    }
     switch ((phase)c->phase) {
     case SINGLE:
         finish(p, c);
@@ -163,7 +185,7 @@ static void wake(nh_part *p, void *state) {
         break;
     case CLOSED:
         mark(c, nh_volts(p, PIN_REFINM) > limit ? REFERENCE_HIGH : 0);
-        nh_tune(p, ELEM_RETURN_CLOSED, 0);
+        let_go(p, c, true);
         if ((c->reg[CONFIG] & CYCLE) == CYCLE_FIRST)
             go(p, c, IDLE, 0); /* it waits for the second half */
         else
@@ -172,7 +194,7 @@ static void wake(nh_part *p, void *state) {
     case OPENED:
         mark(c,
              (nh_volts(p, PIN_REFINM) < limit ? REFERENCE_LOW : 0) | (nh_volts(p, PIN_RTDINM) < limit ? INPUT_LOW : 0));
-        nh_tune(p, ELEM_RETURN_CLOSED, 1);
+        let_go(p, c, false);
         c->reg[CONFIG] &= (uint8_t)~CYCLE;
         go(p, c, IDLE, 0);
         break;
@@ -229,8 +251,13 @@ static void spi_over(nh_part *p, void *state, bool whole) {
 
 static void power(nh_part *p, void *state, bool on) {
     chip *c = state;
-    if (!on)
+    if (!on) {
+        nh_tune(p, ELEM_FORCE_CLOSED, 0);
+        nh_tune(p, ELEM_RETURN_CLOSED, 0);
         return;
+    }
+    c->look = nh_now(p) + LOOKS;
+    let_go(p, c, false);
     c->reg[HIGH_HIGH] = c->reg[HIGH_LOW] = 0xff;
     drdy(p, c, false);
     set_bias(p, c);

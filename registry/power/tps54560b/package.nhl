@@ -25,6 +25,7 @@ part Tps54560b {
     // It needs the cathode of a Schottky diode from ground that has less than 0.6 V even at the limit of the current.
     pin 8 SW power-out absolute -0.6V..65V required
     need decoupling VIN 2.2uF within 5mm
+    need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 92mohm ron_low 20mohm vf 3V on 0
         // The diode on the board, for `fast`.

@@ -12,7 +12,7 @@
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device, or a machine of several boards, motors and joints: circuit, board, enclosure, brackets,
 > firmware and what it has to do. It compiles to a native program that behaves like the finished thing, and to the files a factory needs to build it. There is no editor to draw in. No board of ours
 > has been built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others
-> have published. Today it knows seven microcontrollers (CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, RP2354A), some 480 order numbers in 375 packages, boards of two, four or six layers after the
+> have published. Today it knows seven microcontrollers (CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, RP2354A), some 600 order numbers in 450 packages, boards of two, four or six layers after the
 > rules of JLCPCB, and printed enclosures. The documentation is in English:
 > [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [what a real chip said](docs/TRUTH.md).
 
@@ -23,12 +23,12 @@
 | 系统 | 装 clang |
 |---|---|
 | Ubuntu 24.04 | `sudo apt install clang lld` |
-| Windows 10、11 | `winget install LLVM.LLVM`，别的都不用装，也不用 Visual Studio |
+| Windows 10、11 | `winget install LLVM.LLVM` |
 | macOS | `brew install llvm lld`；Xcode 自带的 clang 编不了单片机的固件 |
 
 装在别处的，用环境变量 `NIHILO_CLANG` 指过去。主要在 Linux（x86-64）上用过，其他系统试到什么程度见 [docs/STATUS.md](docs/STATUS.md)。
 
-现在还没有发布现成的程序，要自己编译，需要 Rust 1.89 以上：
+现在还没有发布现成的程序，要自己编译，需要 Rust 1.89 以上。在 Windows 上编译还要 Visual Studio 生成工具里的 C++ 部分，Rust 的安装程序会带你装；只运行 `nihilo` 用不着它。
 
 ```bash
 cargo install --locked --path crates/nihilo
@@ -140,7 +140,7 @@ nihilo view
 
 - 能仿真的单片机有七种：CH32V003、ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；自己的无线不用，联网可以外接一个刷了 AT 固件的模块）、STM32G031、STM32G431、STM32G474、STM32F405 和 RP2354A（后五种没做的外设见 docs/STATUS.md，RP2354A 只有最基本的一批）。一台设备里可以有几颗，各跑各的固件；几台设备加上线缆和关节可以组成一台机器，一起检查、仿真、出文件。没有市电。
 - 电路板两层、四层或六层，外壳和结构件用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做；四层和六层的价格是估计，还没有人用我们的文件订过。
-- 元件库约 480 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机和驱动、编码器、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。常用的整段电路（RS-485、CAN、3.3 V 供电等）也做成了包，一行就能用。缺的可以在项目里自己写，`nihilo explain model` 有说明。
+- 元件库约 600 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机和驱动、编码器、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。常用的整段电路（RS-485、CAN、3.3 V 供电等）也做成了包，一行就能用。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
 - 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
 
@@ -169,3 +169,9 @@ cargo test --workspace
 ```
 
 ngspice、QEMU、KiCad、gerbv 和 OpenCASCADE 只在测试里当裁判；没有装的话，相应的测试会说明并跳过（`cargo test --workspace -- --show-output` 能看到）。
+
+## 许可证
+
+Nihilo 用 [Apache License 2.0](LICENSE)：谁都可以免费使用、修改、拿去做生意；转发时带上许可证和 [NOTICE](NOTICE)，改过的文件注明改过。作者不提供任何担保。来自别人的部分和它们各自的许可证，逐条写在 NOTICE 里。
+
+你用它做的设备不必因此公开：设备的源文件和工厂文件怎么处理由你决定。固件里会编进 `registry/` 的驱动，它们也是 Apache-2.0，发布固件时附上许可证和 NOTICE。

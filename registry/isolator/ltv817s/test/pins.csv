@@ -1,0 +1,6 @@
+# Lite-On BNS-OD-C131/A4, page 4: seen from above, 1 and 2 below, 3 and 4 above, counter-clockwise.
+pad,name,kind
+1,A,passive
+2,K,passive
+3,E,passive
+4,C,passive

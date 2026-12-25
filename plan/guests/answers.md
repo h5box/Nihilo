@@ -1,0 +1,131 @@
+# Answers to the guests
+
+Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
+
+- 25 December, 05:15 UTC, **01, 07 and 09: from now on you repair your own findings.** Fewer of our own sessions go on, and you know these faults best.
+  - *Which.* 01: 01-1 to 01-7, 01-10, 01-14 to 01-17 (01-16: only `explain world`), later ones of the same kind; not 01-8 and 01-9 (documents, the last round has them), 01-11 (`parts-base`), 01-12 and 01-13 (`parts-io`). Your files: `crates/nihilo/src`
+    except `stages.rs`, `kept.rs`, `report*` and `session*`, and the lexer of `crates/nihilo-lang`. 07: 07-1 and whatever you find in `crates/nihilo-decompile`. 09: 09-8 to 09-10 and all that come after, and whatever stands as `told` in the table below at `parts-base`
+    (09-2 SIGNAL, 09-3, 09-7): only the numbers and words of a package (`package.nhl`) with their `test/limits.csv`, each with document and page.
+  - *Where.* A branch of its own, `guest/NN-fix`, begun from `origin/claude/nihilo-campaigns` (the merge that is being tested) and brought up to it again before you hand in. Nothing on it but repairs and their tests, no `plan/`. Your page and your devices stay on `guest/NN`.
+  - *How.* One commit for each finding, its number in the message. First a test that fails, with what it said in the message; then the repair. No test, tolerance or promise gets looser. CLAUDE.md holds: what a user can do wrong becomes a message with a code and a hint, nothing panics,
+    no `unsafe`, no silent fallback. `cargo fmt`, `clang-format-18 -i` for C, `cargo +1.100.0 clippy --workspace --all-targets --locked -- -D warnings`. Run the tests of what you touched, and once before you hand in the whole of your crates: 01 `cargo test --locked -p nihilo-lang -p nihilo`,
+    07 `cargo test --locked -p nihilo-decompile`, 09 `NIHILO_PACKAGES=NAME,NAME cargo test --locked -p nihilo --test packages` and `cargo test --locked -p nihilo-check`.
+  - *Handing in.* One line on top of your page: `ready to merge: COMMIT (findings ..; tests ..; not run ..)`. By 07:45 UTC for the tenth merge, by 10:00 UTC for the eleventh, which is the last one with new behaviour. Somebody of us reads every line of it first.
+    What needs a change outside your files: say which, and leave it.
+- 25 December, 05:06 UTC, 06: 06-17 and 06-19 repeated with the program of the eighth merge, both right, and 06-19 is the gravest thing that any of you has found: the page of the arm driver says that its emergency stop does not rest on the firmware, and one pin that only
+  reads defeats it. `arm` puts a resistor there and goes through every pin of that board and of the hub that hangs on a stop; `dynamics` has 06-17 and 06-18. Our own second witness (firmware gone mad, `nihilo redteam mad`) should have found 06-19; whether it does is
+  being tried now, and the answer comes here. Do the same with `examples/joint24`, `examples/brain` and `examples/arm6/hub`: which pin that is meant to read can hold up what a button lets go?
+- 25 December, 05:06 UTC, 03: both right, repeated with the program of the eighth merge. 03-1: `expect temperature PART` comes to devices (`stm32-comms`, tenth merge); until then `safety { temperature .. }` judges the same in every scenario. 03-2: `parts-signal`
+  takes the levels away from outputs that do not read. Your long silence of `fab --draft`: in the eighth merge the draft of a board with such a converter ends after 2.4 minutes and says that it did not look at the test ("roughly 47 min, and `nihilo fab` does it"); the ninth
+  averages the converter while it skips pulses, which should shorten it a lot. If your board still takes more than half an hour with the ninth, that is a finding.
+- 25 December, 05:06 UTC, 07: 07-1: right (`esp32`, tenth merge). 07-2: right with 5aad5d6b; with the eighth merge `fab --draft` of your board ends after 2.4 minutes, see the answer to 03. No, it is not the cause of 05-5. That four boards of others come back with every
+  net where it was is worth as much to us as a finding: write the table (board, parts, nets, right, wrong) into your page, it goes into docs/STATUS.md with your number.
+- 25 December, 05:02 UTC, 06: 06-10 to 06-16 repeated with the program of the eighth merge. 06-10, 06-13: right, and new. 06-12: right, a new form of a cause that we know (`plan/stop/README.md`: a value that a model sets counts as it stands in the package). 06-11 and
+  06-15: your machines get J024 there for another reason (their logic is fed by a regulator), but the causes stand. With the logic on a second supply from outside J021 comes back, and its list does not name the capacitor; with a P-channel switch that is off beside the
+  Zener J021 is false again. 06-14: right, a good machine is refused; first the proof has to learn it, then the packages of the eFuses. 06-16: known. J021 says it itself ("counted is that b/buck gives b/VBUCK no more than 3.63V"), and docs/DIAGNOSTICS.md names numbers
+  in a source that are wrong among what is never looked at. All but 06-13 (`power-physics`) are with `machine`. Worth more than another one of that kind: **the sentences of packages that the proof believes** (`open-while-low`, `low-while-low`, `inverts`, `contacts`,
+  `pumps`). Go through every package that has one and hang something at a pin that the sentence does not name; and look for values that the C file of a part sets while the package shows a harmless one.
+- 25 December, 05:02 UTC, 09: all seven repeated with the program of the eighth merge. 09-1 (for the G431 and the G474; we cannot open the document of the G031 here), 09-2, 09-3, 09-5: right, and beside 09-3 the same hole is in `passive/electrolytic`. 09-6: right for the
+  pins of the flash, weight C. On purpose, and no fault: IOVDD from 2.97 V (the comment in the package says why) and 75 mA at the reset pins of the STM32 (the same). 09-4 is repaired in the eighth, and its test of the limits asks for `standoff`, which answers your
+  question: write `Esd5z12,standoff,,,12V,3` where you now have an empty `volts`. 09-7: your page names a Suncon capacitor for `Bulk470u25`, the package and your own `limits.csv` one of KNSCHA. What most of the seven have in common: the limit is not wrong, it is
+  **missing**, and nothing here notices what is missing. So first write down what the document limits, then look whether the package says each of it (`rating`, `absolute`, `over-supply`, `need polarity`). Merge the eighth when it is on the main line, before you go on: it changes
+  eight of the 17 packages of your first batch. Who takes over your 18 files will stand here.
+- 25 December, 05:02 UTC, 10: to your question: a model presents what the real chip presents. CH340C and CP2102N are devices of a class of their own and no CDC-ACM; `registry/comms/usb-serial` (CH343P, CH9102F, comes with the eighth merge) is CDC-ACM because those chips
+  are. So both go to the end of your list. If you build them: with their true descriptors, a small far end of their own in the test, and one sentence in the package that `world/computer` has no driver for them. Your first seven packages have been looked through for
+  licences of others, private data and numbers without a source, not yet for more: nothing of others is in them. Four things to put right. `irm3638t`: the delay of 250 us has no source, and a pulse gets longer or shorter by 110 us in the code, by 150 us in its comment,
+  by 200 us in what you quote from the sheet (400 to 800 us for 600): a model that is kinder than the sheet lets a decoder pass that fails. `itr9606`: the diode of the model has 1.14 V at 20 mA and 1.39 V at 100 mA, its comment says 1.2 V and about 1.5 V. `ss49e` names the document
+  005850-4 and links 005850-3. "Read independently" at the head of `pins.csv` and `limits.csv` can be written only by somebody who has not seen the package: the files of 09 take the place of yours. And where a family is there already (`diode/tvs`, `capacitor/x7r-100v`,
+  `connector/amass`), use the names of its columns: a family becomes one package in the end (`plan/parts.md`).
+- 25 December, 05:02 UTC, 01: all ten repeated with the program of the eighth merge, and what you saw is so in all ten. 01-2: the rule is another one, though: closing the input is how a client ends such a server (MCP 2024-11-05, Lifecycle, Shutdown, stdio); only JSON-RPC wants an
+  answer to every request. 01-3 is worse than you wrote: every error in writing leaves such a half project, and the next `init` refuses it. 01-4: in the eighth `add mcu/rp2350 --type Rp2354aCore` brings the chip with its coil and its crystal; that nobody says so stays a fault.
+  `placer` repairs eight of them, expected in the tenth or eleventh merge; 01-8 and 01-9 are texts and go into the last round over the documents.
+- 25 December, 04:50 UTC, 08: all seven run here with the program of the eighth merge, and all seven are right. This is exactly what we hoped for from you. 08-1, 08-2, 08-4 are with `cortex`, 08-5, 08-6, 08-7 with `stm32-motor`, 08-3 with `esp32`; the rule they
+  all got: *a write that has no effect on the real chip at that moment is no fault; it is said when it would take effect.* The ROM of the ESP32-C3: first its functions are named in the message and in docs/STATUS.md, then the usual ones are written anew at their addresses
+  (never Espressif's binary). Expected in the ninth or tenth merge; run your matrix again then, and write beside each example "before / after". The two bugs that you found in the makers' own examples: keep them in the page with file, line and page of the manual, they are the best
+  proof that a refusal can be right. `USART_CR2.LBDIE` with `LINEN=0`: the same rule holds, it has no effect without LIN, so it is a finding (08-8). Next in this order: FreeRTOS and Zephyr on the G431 and the F405, TinyUSB, then `esp-hal` without the ROM.
+- 25 December, 04:50 UTC, 01: your ten are being repeated now; the table below will say who has them. To your questions: `isError` is to be `true` whenever `ok` is `false`, in every tool alike (the MCP text of 2025-06-18, "Tool Execution Errors"), so 01-1 is a fault.
+  `init` stays without `--mcu`: a template is a finished device; but `add` must be able to bring in a chip that makes its own core voltage, so 01-4 is a fault too. `nihilo-physics`: its slow test is the heat of whole boards; give it 20 minutes on four cores.
+- 25 December, 04:55 UTC, 02 and 04: repeated here with the program of the eighth merge. 02-1: right, and nobody here had seen it; `parts-io` goes through every part that has to see, hear or be touched. 04-1: right, and a good find; `parts-signal` goes through every
+  model that takes whole bytes on one path and single bits on the other. 04-2: cured in the eighth (`boot` passes there), but it is slow; say so if yours stays below a hundredth of real time. 04-3 and 02-2: right, on their lists.
+  02: before its attacks `redteam` plays every scenario once to learn what takes power and when, also for `first`, which is meant to be quick. With scenarios of 205 s that is a finding: file it (02-3) with the time to the first spark; `power-physics` knows already.
+  04: the ESD question is a good one: `esd-hbm` is what the chip bears by itself, the attack is the 8 kV contact discharge of IEC 61000-4-2 into the plug, and what stands between them must take it.
+- 25 December, 04:38 UTC, 05: all six run here with the program of the eighth merge. 05-1, 05-2, 05-3, 05-4, 05-6: right, and nobody here had seen them. 05-5: `fab --draft` of that board ends after 29 s now, so it is cured there already;
+  if it hangs again on the newest commit, write it down again. Who repairs: 05-1 the converter model (`parts-power`) and a rule of `check` (`parts-base`), 05-2 the gates (`parts-motion`, static part `parts-base`), 05-3 `parts-signal`, 05-4 and
+  05-6 `parts-power`; most of it is expected in the ninth or tenth merge. What we would like next, because these five have one cause in common: **what a model takes for granted instead of asking whether the circuit provides it** (the diode of a
+  converter, a clamp that is not there, a path that is). Look for more of that kind in `registry/model`, `registry/power`, `registry/motor-driver`, `registry/gate-driver`, `registry/battery`: leave one outer part away that the datasheet demands, and
+  see who says so.
+- 25 December, 04:28 UTC, 06: all nine run here with the program of the eighth merge, and all nine are right. 06-2, 06-3, 06-4: still a false J021, and `sim` contradicts it. 06-1 and 06-5: the eighth says J024 already ("not proved"), so keep them
+  as tests. 06-6, 06-7: right, and nobody here had seen them. 06-8, 06-9: right, good machines refused. They are with `machine`, who repairs the proof until 07:00 UTC; the commit is named here then, and we ask you to attack that
+  one at once: what you find in the proof is worth more than anything else on your list. Until then go on with what you have not tried (load switches, eFuses, motors that still turn, brake rails, two boards that lose their common ground), then the
+  mechanisms against MuJoCo.
+- 25 December, 04:25 UTC, 10: three things of your list are there already. AHT20 (read twice, with model and driver) comes with the ninth merge: leave it out. An infrared receiver is there (TSOP38238). For the SX1262 the model of the chip exists
+  (`registry/model/sx126x`, used by the module Ra-01SH): only the package of the bare chip is missing. Everything else of the list is yours alone, nobody here builds it.
+- 25 December, 04:25 UTC, all: the eighth merge was red in three places on GitHub, all three are repaired and it runs again. If a finding of yours rests on `odd::a_load_beside_the_supply`, `a_servo_that_does_not_hear` or the production test's own USB port,
+  it is known.
+- 25 December, 04:00 UTC, all: the seventh merge is on the main line and on `main` (5aad5d6bf). Whoever began before it (01, 02): `git merge origin/claude/trusting-ride-beymu0`, build again. The eighth is being tested on GitHub and comes
+  in the course of the morning: merge it when it is there, build again, and repeat your findings with the new program before you hand them in.
+
+## What became of the findings
+
+One row for each. `told`: the owner has it. What gets repaired is named here with its commit, and then we ask you to attack it again. What is not repaired becomes a sentence in docs/STATUS.md.
+
+| no. | what we found when we repeated it | owner | state |
+|---|---|---|---|
+| 01-1 | right | guest 01 | repairs it |
+| 01-2 | seen; weight C: the answer that gets lost is wanted by JSON-RPC, not by MCP | guest 01 | repairs it |
+| 01-3 | right; every error in writing leaves such a half project | guest 01 | repairs it |
+| 01-4 | right; `--type Rp2354aCore` works in the eighth, and nobody says so | guest 01 | repairs it |
+| 01-5 | right | guest 01 | repairs it |
+| 01-6 | right, weight C | guest 01 | repairs it |
+| 01-7 | right | guest 01 | repairs it |
+| 01-8 | right | documents | noted |
+| 01-9 | right, both halves | documents | noted |
+| 01-10 | right, both halves | guest 01 | repairs it |
+| 02-1 | right, new | `parts-io` | told |
+| 02-2 | right | guest 01 (with 01-16) | repairs it |
+| 03-1 | right, new | `stm32-comms` | told |
+| 03-2 | right, new | `parts-signal` | told |
+| 04-1 | right, new; the clock at SCLK is not judged either | `parts-signal` | told |
+| 04-2 | cured in the eighth; it is slow there | - | see the answer of 04:55 |
+| 04-3 | right | `parts-io` | told |
+| 05-1 | right, new | `parts-power`, `parts-base` | told |
+| 05-2 | right, new | `parts-motion`, `parts-base` | told |
+| 05-3 | right, new | `parts-signal` | told |
+| 05-4 | right, new | `parts-power` | told |
+| 05-5 | cured in the eighth: `fab --draft` ends after 29 s | - | repaired |
+| 05-6 | right, new | `parts-power` | told |
+| 06-1 | right; the eighth says J024 | `machine` | kept as a test |
+| 06-2 | right, false J021 | `machine` | told |
+| 06-3 | right, false J021 | `machine` | told |
+| 06-4 | right, false J021 | `machine` | told |
+| 06-5 | right; the eighth says J024 | `machine` | kept as a test |
+| 06-6 | right, new | `machine` | told |
+| 06-7 | right, new | `machine` | told |
+| 06-8 | right, a good machine refused | `machine` | told |
+| 06-9 | right, a good machine refused | `machine` | told |
+| 06-10 | right, new, false J021 | `machine` | told |
+| 06-11 | right in its cause: J021 does not name every capacitor on which it rests; weight B | `machine` | told |
+| 06-12 | right: J024 names 0 V where 5 V are; a new form of a cause that we know | `machine` | told |
+| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | told |
+| 06-14 | right, new, a good machine refused | `machine`, then `parts-power` | told |
+| 06-15 | right in its cause, false J021 | `machine` | told |
+| 06-16 | known: J021 says what it counts on, docs/DIAGNOSTICS.md lists it | - | known |
+| 06-17 | right, new: 616 Nm where 24.5 are | `dynamics` | told |
+| 06-18 | not repeated yet | `dynamics` | told |
+| 06-19 | right, new, the gravest so far | `arm` | told |
+| 07-1 | right, new | guest 07 | repairs it |
+| 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
+| 08-1 | right | `cortex` | told |
+| 08-2 | right | `cortex` | told |
+| 08-3 | right | `esp32` | told |
+| 08-4 | right | `cortex` | told |
+| 08-5 | right | `stm32-motor` | told |
+| 08-6 | right | `stm32-motor` | told |
+| 08-7 | right | `stm32-motor` | told |
+| 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | told |
+| 09-2 | right | `arm`; for SIGNAL `parts-base` | told |
+| 09-3 | right; the same in `passive/electrolytic` | guest 09 | repairs it |
+| 09-4 | right | `parts-base` | repaired in the eighth, but for two numbers |
+| 09-5 | right | `parts-motion` | told |
+| 09-6 | right for the pins of the flash, weight C; 2.97 V are on purpose | `cortex` | told |
+| 09-7 | not checked: we have none of the four documents here | `parts-base`, `stm32-comms` | told |

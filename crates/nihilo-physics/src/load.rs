@@ -477,7 +477,14 @@ fn taking_turns(d: &Design, net: NetId) -> Vec<PinRef> {
 /// it is no less than what is said here. How it divides among several is a guess. Of a bridge, see
 /// [`taking_turns`].
 fn switched(d: &Design, net: NetId, amps: &[f64]) -> Option<(Currents, Paths)> {
-    let wired = |r: &PinRef| d.def(r.part).class != PartClass::TestPoint || d.plugs.iter().any(|(_, real)| real == r);
+    // Whatever is soldered or plugged on from outside, and has no contact for that, hangs in a hole.
+    let outside = d.nets[net].pins.iter().any(|r| d.def(r.part).off_board);
+    let contact = d.nets[net].pins.iter().any(|r| d.def(r.part).class == PartClass::Connector);
+    let hole = |r: &PinRef| d.footprint(r.part).pads.iter().any(|p| p.drill.is_some());
+    let wired = |r: &PinRef| {
+        let plugged = d.plugs.iter().any(|(_, real)| real == r);
+        d.def(r.part).class != PartClass::TestPoint || plugged || (outside && !contact && hole(r))
+    };
     let real = |r: &PinRef| d.def(r.part).on_board() && wired(r);
     let mut pins: Vec<(PinRef, Known)> = d.pins_on(net).map(|(r, _)| r).filter(real).map(|r| (r, known(d, r, amps))).collect();
     let size = |k: &Known| if let Known::Amps(a) = k { *a } else { 0.0 };
@@ -764,16 +771,25 @@ mod tests {
             let mut p = Project::detached();
             // A hole for a wire is no contact, but what is soldered to it takes the current.
             let free = if end == "one.P1" { "one.P1 -- X; " } else { "" };
+            // One of the harness, or one that is bought and wired. A pad without a hole takes no wire.
+            let (class, bought, place) = match end {
+                "bought" => ("motor; off-board", "source { maker \"X\"; mpn \"Y\"; supplier \"Z\"; price 1USD; as-of \"2026-12-24\" }", ""),
+                _ => ("harness", "", "harness"),
+            };
+            let (open, close) = if place.is_empty() { ("", "") } else { ("{", "}") };
+            let end = if end == "bought" { "pad.P" } else { end };
             let source = format!(
                 "use transistor/ao3400a, transistor/ao3401a, connector/header, passive
                 part Pad {{ class test-point; pin 1 P passive; footprint \"X\" {{ pad 1 tht circle 4mm x 4mm at 0mm 0mm drill 2mm }}; body 2mm x 2mm x 5mm leads 3mm }}
-                part Winding {{ class harness; pin 1 A passive; pin 2 B passive; pin 3 C passive; model {{ inductor l A s henries 1mH; inductor k s B henries 1mH; inductor j s C henries 1mH }} }}
+                part Winding {{ class {class}; pin 1 A passive; pin 2 B passive; pin 3 C passive; model {{ inductor l A s henries 1mH; inductor k s B henries 1mH; inductor j s C henries 1mH }}
+                    {bought} }}
                 device T {{
                     net VBUS 5V; net GND ground; net G; net K; net X; net LOW
                     {upper}
                     lower: Ao3400a; lower.D -- X; lower.S -- {low}; lower.G -- K
                     LOW -- shunt: Res(100) -- GND
-                    pad: Pad; pad.P -- X; bed: Pad; bed.P -- X; harness {{ m: Winding; m.A -- {end}; m.B -- one.P4; m.C -- one.P2 }}
+                    pad: Pad; pad.P -- X; bed: TestPoint; bed.P -- X
+                    {place} {open} m: Winding; m.A -- {end}; m.B -- one.P4; m.C -- one.P2 {close}
                     one: Header4; {free}one.P2 -- VBUS; one.P3 -- G; one.P4 -- GND
                     board {{ size 50mm x 38mm }}
                 }}"
@@ -789,7 +805,7 @@ mod tests {
         let nmos = "upper: Ao3400a; upper.D -- VBUS; upper.S -- X; upper.G -- G";
         let pmos = "upper: Ao3401a; upper.S -- VBUS; upper.D -- X; upper.G -- G";
         for upper in [nmos, pmos] {
-            for end in ["one.P1", "pad.P"] {
+            for end in ["one.P1", "pad.P", "bought"] {
                 assert_eq!([look(upper, "GND", end), look(upper, "LOW", end)], [4.5, 4.5], "{upper} {end}");
             }
         }

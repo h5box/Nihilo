@@ -1,6 +1,6 @@
 /* What a person beside a loudspeaker would say, and what its coil does not forgive.
  *
- * It looks at the current 25 000 times in a second, so tones above some 5 kHz and pulses that only the
+ * It looks at the current 27 000 times in a second, so tones above some 5 kHz and pulses that only the
  * coil smooths are not heard right. Of a mixture it tells how often it goes up through
  * zero. Every tenth of a second it says what it hears, if that is something else than before. */
 #include "nh_model.h"
@@ -8,9 +8,11 @@
 #include <math.h>
 #include <stdio.h>
 
-#define EACH (40 * NH_US)
-enum { WINDOW = 2500 };
-#define HEARD 1e-3 /* W; an estimate, some 50 dB in a metre */
+/* No round part of the 1/48 ms between two samples of music: with 40 us it met the same steps of such a tone again and
+ * again, and told up to 4 % more or less power, by when it began. */
+#define EACH (37 * NH_US)
+enum { WINDOW = 2703 }; /* a tenth of a second */
+#define HEARD 1e-3      /* W; an estimate, some 50 dB in a metre */
 #define CONSTANT_AMPS 0.03
 #define TOO_LONG 5 /* windows */
 

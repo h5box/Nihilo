@@ -346,7 +346,7 @@ static nh_got answered(nh_cpu *c, uint64_t value, uint32_t cost) {
 static inline nh_got load_out_now(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     uint32_t value;
     int bytes = NH_WIDTH(how);
-    bool now = !NH_ASK && NH_LEFT(left);
+    bool now = !NH_ASK && NH_LASTS(left);
     if (now && known_in(c, nh_cycle(c, left), address, bytes, &value))
         return (nh_got){left - NH_UNIT_LOAD * NH_CYCLE, value};
     /* The interpreter waits for a flash that is busy. */
@@ -380,7 +380,7 @@ static inline bool at_hand(nh_cpu *c, int64_t *left, uint32_t address, uint32_t 
         return true;
     }
     const struct nh_shown *shown = nh_shown(c, nh_access(address, bytes));
-    if (!NH_ASK && NH_LEFT(*left) && shown) {
+    if (!NH_ASK && NH_LASTS(*left) && shown) {
         *value = nh_show(c, shown);
         *left -= NH_UNIT_LOAD * NH_CYCLE;
         return true;
@@ -402,7 +402,7 @@ static __attribute__((noinline)) nh_got poll_out(nh_part *p, nh_cpu *c, int64_t 
 nh_got nh_image_poll(nh_part *p, nh_cpu *c, int64_t left, uint64_t place, uint32_t address, uint32_t how) {
     int bytes = NH_WIDTH(how);
     bool silent = !c->steady && !c->showed && address != c->counter;
-    if (NH_ASK || !NH_LEFT(left) || !silent || !aligned(address, bytes) || place_at(address, (uint32_t)bytes).in)
+    if (NH_ASK || !NH_LASTS(left) || !silent || !aligned(address, bytes) || place_at(address, (uint32_t)bytes).in)
         return poll_out(p, c, left, place, address, how);
     take_back(c, left);
     c->stays = c->counts = c->showing.width = 0;
@@ -439,7 +439,7 @@ NH_RARE nh_got nh_image_store(nh_part *p, nh_cpu *c, int64_t left, uint64_t plac
         memcpy(ram_at(c, m), &value, NH_WIDTH(how));
         return (nh_got){left - crossing(m, NH_WIDTH(how)) * NH_CYCLE, 0};
     }
-    if (!NH_LEFT(left) || !aligned(address, NH_WIDTH(how)))
+    if (!NH_LASTS(left) || !aligned(address, NH_WIDTH(how)))
         return store_out(p, c, left, place, address, how, value);
     take_back(c, left);
     put_out(p, c, place, address, how, value);
@@ -877,7 +877,7 @@ void nh_image_run(nh_part *p, void *state) {
         do {
             now = nh_image_code[nh_function_of(where) - 1](p, c, now.left, where);
             where = nh_at(c->pc);
-        } while (!now.interpret && NH_LEFT(now.left) && where > NH_INSIDE && !c->within && !flash_is_away(c));
+        } while (!now.interpret && NH_LASTS(now.left) && where > NH_INSIDE && !c->within && !flash_is_away(c));
         take_back(c, now.left);
         if (now.interpret)
             interpret(p, c);

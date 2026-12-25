@@ -1,0 +1,25 @@
+// 1.2 A over 150 mohm lose 180 mV.
+use inductor/blm18
+use world/bench-supply
+use world/bench-load
+
+device Chokes {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    VIN -- l: FerriteBead(600ohm) -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+scenario carries for 100ms {
+    at 0s set supply.volts 5.1V
+    at 0s set load.amps 1.2A
+    // The supply has 50 mohm of its own.
+    expect volts OUT 4.85V..4.87V from 50ms
+}

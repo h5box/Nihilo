@@ -37,6 +37,7 @@ part Lm5146 {
     pin 15,21 EP ground
     need decoupling VIN 100nF within 5mm
     need decoupling VCC 1uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
     model {
         ldo bias VIN VCC AGND VIN volts 7.5V dropout_ohms 12.5ohm limit 50mA out_ohms 1ohm
         diode boot VCC BST is 1e-9A n 1.7 rs 0.5ohm bv 120V
@@ -87,7 +88,7 @@ part Lm5146 {
         pad 19 rect 0.6mm x 0.25mm at 1.65mm 1.75mm
         pad 20 rect 0.25mm x 0.6mm at 0.75mm 2.15mm
         pad 21 rect 1.7mm x 2.7mm at 0mm 0mm
-        pin1 -0.75mm 2.75mm
+        pin1 -0.75mm 2.85mm
     }
     body 3.5mm x 4.5mm x 1mm color "#202020"
 }

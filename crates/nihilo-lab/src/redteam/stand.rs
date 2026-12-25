@@ -36,7 +36,7 @@ const AFTERMATH: f64 = 0.05;
 /// undisturbed.
 pub struct Stand<'a> {
     pub bench: Bench<'a>,
-    feeds: Vec<Feed>,
+    pub feeds: Vec<Feed>,
     /// Tried after every attack; the others only after those that speak for more.
     pub proof: Proof,
     pub others: Vec<Proof>,
@@ -77,6 +77,8 @@ pub struct Seen {
     /// Only cutting the supply helps.
     pub needs_power_cut: Option<bool>,
     pub symptoms: Vec<String>,
+    /// What stays only a little beside its promise: that, what is seen, and what was usual before.
+    pub beside: Vec<(String, String, String)>,
     pub faults: Vec<LogLine>,
     pub doubts: Vec<(PinRef, u64)>,
     /// Bytes of stack and data together, where they are more than there is.
@@ -95,6 +97,16 @@ impl<'a> Stand<'a> {
         let fast = States::new(&bench, &feeds, &proof, Fidelity::Fast, moments)?;
         let acts = acts(&bench.d);
         Ok(Stand { bench, feeds, proof, others, calm: Vec::new(), fed: None, acts, fast, exact: OnceLock::new(), moments: Vec::new() })
+    }
+
+    /// When the first blow of an attack falls, seconds after the supply came for the first time.
+    pub fn begins(&self, a: &Attack) -> f64 {
+        let first = a.moves.first().map_or(0.0, |(at, _)| *at);
+        first
+            + match a.start {
+                Start::Working(t) => to_work(&self.proof) + t,
+                Start::Starting(t) => t,
+            }
     }
 
     /// Moments that fine runs will be asked for.
@@ -128,7 +140,7 @@ impl<'a> Stand<'a> {
     }
 
     /// The same with devices that nobody will disturb, and from then on it is known how busy they are.
-    fn sound<R>(&self, start: Start, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
+    pub fn undisturbed<R>(&self, start: Start, f: impl FnOnce(&mut Run) -> Result<R, Diag>) -> Result<R, Diag> {
         let (base, wait) = self.fast.at(start);
         self.bench.undisturbed(base, |run| {
             run.wait(wait)?;
@@ -152,20 +164,27 @@ impl<'a> Stand<'a> {
             let one = |run: &mut Run, p: &Proof| {
                 let r = p.run(d, run, &[])?;
                 p.leave(run, &[])?;
-                Ok((p.kept(d, &r), r.checks))
+                let nets = &r.nodes[0].nets;
+                let volts: Vec<_> = rails(d).map(|(net, ..)| (net, Range::new(nets[net].min_volts, nets[net].max_volts))).collect();
+                Ok((p.kept(d, &r), r.checks, volts))
             };
-            self.sound(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
+            self.undisturbed(*start, |run| row.iter().map(|p| one(run, p)).collect::<Result<Vec<_>, Diag>>())
         };
         let mut seen = Vec::new();
         for ((start, row), runs) in rows.iter().zip(w.each_of_few("the undisturbed device", &rows, play)?) {
             seen.extend(row.iter().zip(runs?).map(|(p, run)| (p.scenario.name.clone(), *start, run)));
         }
         for p in &mut proofs {
-            for (_, start, (kept, checks)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
+            for (_, start, (kept, checks, volts)) in seen.iter().filter(|(name, ..)| *name == p.scenario.name) {
                 if *start == Start::Starting(0.0) {
                     p.first = kept.clone();
                     p.broken = checks.iter().filter(|c| !c.passed).map(|c| (c.text.clone(), c.measured.clone())).collect();
-                } else if p.again.is_empty() {
+                    continue;
+                }
+                p.usual.resize(checks.len(), Vec::new());
+                p.usual.iter_mut().zip(checks).for_each(|(all, c)| all.push(c.measured.clone()));
+                p.rails.extend(volts);
+                if p.again.is_empty() {
                     p.again = kept.clone();
                 } else {
                     p.again.iter_mut().zip(kept).for_each(|(held, k)| *held = (*held).min(*k));
@@ -221,7 +240,7 @@ impl<'a> Stand<'a> {
         let runs: Vec<(Start, &Feed, f64)> =
             [Start::Starting(0.0), Start::Working(0.0)].into_iter().flat_map(|s| volts.iter().map(move |(f, v)| (s, *f, *v))).collect();
         let play = |(start, f, volts): &(Start, &Feed, f64)| {
-            let moves = [(0.0, f.volts(*volts, 0.0))];
+            let moves: Vec<(f64, Move)> = f.volts(*volts, 0.0).map(|m| (0.0, m)).into_iter().collect();
             self.from(*start, Fidelity::Fast, |run| {
                 run.play(run.s.now(), &moves, 0.0)?;
                 self.proof.run(d, run, &moves)
@@ -406,13 +425,19 @@ impl<'a> Stand<'a> {
                 run.play(run.s.now(), &act.moves, act.seconds)?;
             } else if begun >= patience {
                 let missed = missed.iter().map(|c| (c.text.clone(), c.measured.clone())).collect();
-                let mut symptoms = self.symptoms(run, &r)?;
+                let beside = proof.beside(d, &r);
+                let mut symptoms = self.symptoms(proof, run, &r)?;
                 let helps = if a.lasts { None } else { self.cut_supply(proof, run, &mut symptoms)? };
                 if known && helps != Some(false) && self.is_a_mode(a, proof, &least.unwrap_or_default())? {
                     return Ok(Some(tries));
                 }
                 (seen.missed, seen.needs_power_cut, seen.verdict) = (missed, helps, Some(Verdict::Stuck));
-                seen.symptoms.extend(symptoms);
+                // A restart that brings it back would not be needed by a device at work.
+                if let Some(beside) = beside.filter(|_| helps != Some(true)) {
+                    (seen.beside, seen.verdict) = (beside, Some(Verdict::Shifted));
+                } else {
+                    seen.symptoms.extend(symptoms);
+                }
                 seen.scenario = (!judges).then(|| proof.scenario.name.clone());
                 return Ok(None);
             } else {
@@ -510,13 +535,16 @@ impl<'a> Stand<'a> {
     }
 
     /// What is wrong with a device that does not come back.
-    fn symptoms(&self, run: &mut Run, last: &SimReport) -> Result<Vec<String>, Diag> {
+    fn symptoms(&self, proof: &Proof, run: &mut Run, last: &SimReport) -> Result<Vec<String>, Diag> {
         let d = &self.bench.d;
         let mut out = Vec::new();
         for (net, name, nominal) in rails(d) {
             let now = run.s.volts(0, net)?;
-            if (now - nominal).abs() > 0.1 * nominal {
-                out.push(format!("{name} is at {} instead of {}", volts(now), volts(nominal)));
+            // Behind a diode a supply has less than its name says, and always had.
+            let usual = proof.rails.iter().filter(|(n, _)| *n == net).map(|(_, r)| nominal.clamp(r.min, r.max));
+            let nearest = usual.min_by(|a, b| (a - now).abs().total_cmp(&(b - now).abs())).unwrap_or(nominal);
+            if (now - nearest).abs() > 0.1 * nominal {
+                out.push(format!("{name} is at {} instead of {}", volts(now), volts(nearest)));
             }
         }
         for b in d.buses.iter().filter(|b| b.interface == Interface::I2c) {
@@ -578,7 +606,8 @@ impl<'a> Stand<'a> {
         let (d, origin) = (&self.bench.d, run.s.now());
         run.s.reset_stats()?;
         run.play(origin, &a.moves, STRIKE)?;
-        let mut found: Vec<Overload> = run.s.report()?.iter().flat_map(|n| harm::struck(d, n, net, volts)).collect();
+        let struck = |n: &NodeReport| [harm::struck(d, n, net, volts), harm::beyond_knowledge(d, n)].concat();
+        let mut found: Vec<Overload> = run.s.report()?.iter().flat_map(struck).collect();
         run.until(origin + AFTER_STRIKE)?;
         run.s.reset_stats()?;
         run.until(origin + STRIKE_LOOK)?;
@@ -610,6 +639,11 @@ impl<'a> Stand<'a> {
     }
 }
 
+/// How long a device is left alone after its start before it counts as being at work.
+fn to_work(proof: &Proof) -> f64 {
+    proof.seconds().max(SETTLED)
+}
+
 impl States {
     /// The nearest state before this moment that somebody kept, and how long before.
     fn at(&self, start: Start) -> (&Snapshot, f64) {
@@ -625,10 +659,12 @@ impl States {
     fn new(b: &Bench, feeds: &[Feed], proof: &Proof, fidelity: Fidelity, moments: &[Start]) -> Result<States, Diag> {
         let mut states = b.fresh(fidelity, |run| {
             for f in feeds {
-                run.act(&f.volts(f.volts, 0.0))?;
+                if let Some(usual) = f.volts(f.volts, 0.0) {
+                    run.act(&usual)?;
+                }
             }
             let cold = run.s.snapshot()?;
-            let seconds = proof.seconds().max(SETTLED);
+            let seconds = to_work(proof);
             run.s.begin(&b.d, &proof.quiet(seconds), &RunOptions::default())?;
             let mut loads = Vec::new();
             let mut left = seconds;

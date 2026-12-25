@@ -115,6 +115,7 @@ pub fn written(d: &Design, action: &Action) -> String {
         }
         Action::Send { part, bytes } if !d.def(*part).is_virtual() => format!("fill {} with {} bytes", d.parts[*part].path, bytes.len()),
         Action::Send { part, bytes } => format!("send {} {:?}", d.parts[*part].path, String::from_utf8_lossy(bytes)),
+        Action::Hang { part } => format!("hang {}", d.parts[*part].path),
         Action::Ambient { celsius, .. } => format!("ambient {}", format_si(*celsius, Unit::Celsius)),
     }
 }
@@ -124,7 +125,7 @@ fn of_the_world(d: &Design, action: &Action) -> bool {
     match action {
         Action::Set { part, .. } | Action::Pulse { part, .. } => !d.def(*part).on_board(),
         Action::Ambient { .. } => true,
-        Action::Send { .. } => false,
+        Action::Send { .. } | Action::Hang { .. } => false,
     }
 }
 
