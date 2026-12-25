@@ -4,7 +4,8 @@ Each of these began as the paragraph in its `wish.txt`, in the words of a custom
 device and wrote `HANDOVER.md` for that customer. It had never seen Nihilo before. A second agent then judged the device, and what the program had claimed about it, by a sheet of demands
 and traps that the first had not seen: with scenarios of its own, ngspice, KiCad and the datasheets.
 
-**Nothing here has been built.** The sources are the ones that were judged; only the layout of the C files was changed since, and `nihilo.lock` follows the registry.
+**Nothing here has been built.** The sources are the ones that were judged; only the layout of the C files was changed since, and `nihilo.lock` follows the registry. `light-bar` got one more
+word, `stands-out mcu`, for a rule that is younger than the verdict.
 
     nihilo -C examples/blind/freezer-door sim      # what it does, scenario by scenario
     nihilo -C examples/blind/freezer-door fab      # attacks, production test and the files for the factory: half an hour or more

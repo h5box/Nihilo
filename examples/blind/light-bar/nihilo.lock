@@ -18,7 +18,7 @@ sha256 = "1c38c562187a20afd6fa87c1a629be3aa054ad46a1d8e81553803c481631d210"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "7d82e97b341270a3038bfbb74f4a3ef53954dc09fe9c5a3332fc17e228481aa9"
+sha256 = "994f8f0e002badfe38642e97f36fbc06ce4fbe85d1c2b6760e048ea09a59dd22"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -54,11 +54,11 @@ sha256 = "c333dac78eda49260b1b95b9c1a8fdafd31eb08f6f4e462fdd1d8ad5c6190d8f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "46cb494d3acf9f1f5ade32e9d208f68f0c8001f3d67d11f903107650fc17d773"
+sha256 = "01474c9547d943117c430dac7e38fcf3ece6925854201cdbb87a80bc8b26a18f"
 
 [packages."world/usb-host"]
 version = "1.0.0"

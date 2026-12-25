@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "5d1ba03af94ed7becad737a7d510ca7a918286bcfcc9387656ad9d7308a1eb46"
+sha256 = "8d416100249be2675b13f13fb5afe5e76376e209668465b7ce7c9009960de940"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/esp32c3"]
 version = "1.0.0"
-sha256 = "7d82e97b341270a3038bfbb74f4a3ef53954dc09fe9c5a3332fc17e228481aa9"
+sha256 = "994f8f0e002badfe38642e97f36fbc06ce4fbe85d1c2b6760e048ea09a59dd22"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "11c989131ee4de2488c7359ede5df2e190b6567b28f7848fceb8042fce96a668"
+sha256 = "711282ecbbe18be3c9a3d93f568a813c080475b507384a286d167a3991b3c1e9"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
@@ -126,11 +126,11 @@ sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
 [packages."world/bench-load"]
 version = "1.0.0"
-sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "46cb494d3acf9f1f5ade32e9d208f68f0c8001f3d67d11f903107650fc17d773"
+sha256 = "01474c9547d943117c430dac7e38fcf3ece6925854201cdbb87a80bc8b26a18f"
 
 [packages."world/so101"]
 version = "1.0.0"
