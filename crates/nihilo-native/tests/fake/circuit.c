@@ -641,6 +641,9 @@ bool nh_circuit_event(nh_circuit *c, nh_event *e) {
 
 /* ----------------------------------------------------------------- changes */
 
+/* It keeps no copy of anything that somebody could have changed behind its back. */
+void nh_circuit_changed(void) {}
+
 void nh_circuit_drive(nh_circuit *c, nh_time t, int pin, nh_out out) {
     told_of(c)[pin] = (uint8_t)((told_of(c)[pin] & ~3) | out);
     later(c, t, DRIVE, pin, out, 0);
