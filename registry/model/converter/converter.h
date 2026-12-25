@@ -181,12 +181,12 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
 }
 
 /* What is smaller is left as it is, for every change costs a new solution of the circuit: the error at
- * FB, as a share of its value, which is far less than the makers promise; the share of a period; what
- * the converter draws for itself, as a share of it, and in an average, where that can be next to nothing,
- * as a share of what the coil takes from the input as well. An average never rests if the steps of its share are
- * coarser than the error that is let pass, so they are a third of that there. */
+ * FB, as a share of its value, which is far less than the makers promise; the share of a period, and
+ * that of the mean of many, which would swing about a small load with larger steps; what the converter
+ * draws for itself, as a share of it. */
 #define CONVERTER_CALM_VOLTS 0.0015
 #define CONVERTER_CALM_SHARE 0.003
+#define CONVERTER_CALM_MEAN 0.001
 #define CONVERTER_CALM_DRAWN 0.1
 #define CONVERTER_CALM_INPUT 0.003
 /* Periods in which what the converter draws for itself comes to a new mean. */
@@ -240,9 +240,7 @@ static inline void converter_share(nh_part *p, const converter_numbers *k, conve
 #ifndef CONVERTER_DIODE
     (void)k;
 #endif
-    double change = share - s->share, calm = CONVERTER_CALM_SHARE;
-    if (converter_is_even(s))
-        calm = CONVERTER_CALM_VOLTS / 3 * share;
+    double change = share - s->share, calm = s->switches ? CONVERTER_CALM_SHARE : CONVERTER_CALM_MEAN;
     if (share != 0 && share != 1 && change < calm && change > -calm)
         return;
     if (change != 0) {
