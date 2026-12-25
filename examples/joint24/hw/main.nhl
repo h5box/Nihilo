@@ -318,8 +318,8 @@ device Joint24 {
 
     // The contacts themselves, asked while the gates are off: V is lifted a little, and U and W follow through the motor only
     // where the contact has gone over to the bridge. A transistor each tells it, upside down: two diodes to 3.3 V would do as
-    // well, but lead what a broken bridge has into the supply of the chips that stop it. So a pin feeds them, too.
-    V3V3 -- dtry: Diode4148 -- rtry.A
+    // well, but lead what a broken bridge has into the supply of the chips that stop it. So a pin feeds all of it.
+    mcu.out(ask) -- dtry: Diode4148 -- rtry.A
     rtry: Res(1k)
     rtry.B -- PHASE_V
     PHASE_U -- rtu: Res(22k) -- GND
