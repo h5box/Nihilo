@@ -665,7 +665,8 @@ passes a supply on needs two.
 A wire joins the ground of one board with something else on the other: compare the contacts of
 both connectors, one of them is probably turned round. Or a cable brings a supply and no ground,
 so that the current cannot come back. Two boards that only talk to each other get a warning when
-no cable joins their grounds.
+no cable joins their grounds. A net behind a fuse, a bead or a resistor of together no more than 30 ohm at ground
+counts as ground, for that is how a thin wire is kept from carrying the current of a thick one; one behind a capacitor or a diode does not.
 
 ### J003 - Two voltages on one wire
 
