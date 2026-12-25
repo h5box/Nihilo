@@ -129,6 +129,11 @@ impl Sim {
     }
 
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if self.exact && self.fine {
+            return Err(Diag::error("E004", "`exact` and `fine` cannot be used together")
+                .help("pick one: `exact` computes every pulse, `fine` averages them")
+                .into());
+        }
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return self.machine(&m, ctx);
         }

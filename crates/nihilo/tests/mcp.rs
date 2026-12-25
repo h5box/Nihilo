@@ -257,3 +257,25 @@ fn pipelined_calls_are_answered_before_eof_exit() {
     ids.sort();
     assert_eq!(ids, vec![1, 2, 3], "stdout was:\n{stdout}");
 }
+
+#[test]
+fn mcp_enforces_option_constraints() {
+    let mut c = Client::new("constraints");
+    assert_eq!(c.call(1, "init", json!({ "name": "gadget" }))["isError"], false);
+
+    let zero_count = c.call(2, "parts", json!({ "what": "mcu", "count": 0 }));
+    assert_eq!(zero_count["isError"], true, "parts count=0 must fail: {zero_count}");
+
+    let zero_rounds = c.call(3, "faults", json!({ "list": true, "rounds": 0 }));
+    assert_eq!(zero_rounds["isError"], true, "faults rounds=0 must fail: {zero_rounds}");
+
+    let high_rounds = c.call(4, "faults", json!({ "list": true, "rounds": 99 }));
+    assert_eq!(high_rounds["isError"], true, "faults rounds=99 must fail: {high_rounds}");
+
+    let both_sim = c.call(5, "sim", json!({ "exact": true, "fine": true }));
+    assert_eq!(both_sim["isError"], true, "sim exact+fine must fail: {both_sim}");
+
+    let keep_no_rec = c.call(6, "replay", json!({ "keep": true }));
+    assert_eq!(keep_no_rec["isError"], true, "replay keep without record must fail: {keep_no_rec}");
+    assert!(keep_no_rec["content"][0]["text"].as_str().unwrap().contains("E004"), "{keep_no_rec}");
+}

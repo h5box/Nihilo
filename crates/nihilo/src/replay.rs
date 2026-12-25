@@ -63,6 +63,9 @@ fn read(path: &Path) -> Result<String, Diag> {
 
 impl Replay {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if self.record.is_none() && (self.keep || self.start.is_some()) {
+            return Err(Diag::error("E004", "`keep` and `start` need a `record` file").help("name the file to replay as `record`").into());
+        }
         if !(self.slack > 0.0 && self.slack <= 10_000.0) {
             return Err(Diag::error("E040", format!("a slack of {} ms", self.slack)).help("give it as milliseconds, more than 0").into());
         }

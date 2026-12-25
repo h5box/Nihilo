@@ -69,6 +69,9 @@ struct Product {
 
 impl Parts {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if self.count == 0 {
+            return Err(Diag::error("E004", "`count` must be at least 1").help("give how many pieces to price, e.g. 100").into());
+        }
         let (words, conditions) = read(&self.what)?;
         let project = ctx.project().unwrap_or_else(|_| Project::detached());
         let mut all = Vec::new();

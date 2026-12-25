@@ -33,6 +33,10 @@ fn rounds() -> u8 {
 
 impl Faults {
     pub fn run(&self, ctx: &mut Context) -> Done {
+        if !(1..=ROUNDS as u8).contains(&self.rounds) {
+            let msg = format!("`rounds` must be 1 to {ROUNDS}, not {}", self.rounds);
+            return Err(Diag::error("E004", msg).help("1 is the first moment, 2 all moments, 3 also second faults").into());
+        }
         let (compiled, found) = checked(&ctx.project()?);
         let (mut diags, sources) = (compiled.diags, compiled.sources);
         diags.extend(found);
