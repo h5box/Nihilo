@@ -106,7 +106,8 @@ Between two rounds the iteration stops at the first bend on its way.
 **npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
 
 ```
-f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+Is = is · exp(-tc_v (T - 25) / Vt)
+f  = Is · (exp((u - ve) / Vt) - 1)          r = Is · (exp((u - vc) / Vt) - 1)
 ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
 ```
 

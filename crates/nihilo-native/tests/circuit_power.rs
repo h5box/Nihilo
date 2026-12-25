@@ -594,6 +594,45 @@ fn bipolar_transistors_against_the_referee() {
     }
 }
 
+/// A follower behind 12 V, as `transistor/bipolar` describes an MMBT3904: a diode beside its base takes gain away at high
+/// currents. Between cold and hot both have to go the same way, or the diode takes all of the base current.
+#[test]
+fn a_follower_in_the_cold_and_in_the_heat() {
+    let mut b = Bench::new();
+    b.supply("V20", 20.0).source("source", "V20", 20.0, 0.01);
+    b.supply("V12", 12.0).source("clamp", "V12", 12.0, 0.01);
+    b.resistor("feed", "V12", "B", 330.0);
+    let values = [("is", 9.78e-15), ("bf", 234.0), ("br", 1.47), ("vaf", 110.0), ("cbe", 7.3e-12), ("cbc", 2e-12)];
+    b.element("q", Npn, &["C", "B", "IN"], &values);
+    b.element("crowd", Diode, &["B", "IN"], &[("is", 9.22e-38), ("n", 0.38)]);
+    b.resistor("rc", "V20", "C", 0.684);
+    b.resistor("re", "IN", "OUT", 0.705);
+    b.resistor("load", "OUT", "GND", 275.0);
+    b.capacitor("c", "OUT", "GND", 1e-9);
+    for celsius in [-40.0, 0.0, 25.0, 60.0, 85.0] {
+        let mut deck = Deck::new();
+        deck.line(&format!(".options tnom=25\n.temp {celsius}\nVs s 0 20\nVc k 0 12\nRf k b 330.01\nRc s c 0.694"));
+        deck.line("Q c b e n\n.model n npn(is=9.78e-15 bf=234 br=1.47 vaf=110 cje=7.3p mje=0 cjc=2p mjc=0)");
+        // ngspice takes no `is` below 1e-28: the diode is its law written out, with 1.11 eV and an exponent of 3.
+        let (warm, room, n) = (celsius + 273.15, 298.15, 0.38);
+        let volts = 1.380649e-23 * warm / 1.602176634e-19 * n;
+        let is = 9.22e-38_f64.ln() + (warm / room - 1.0) * 1.11 / volts + 3.0 / n * (warm / room).ln();
+        deck.line(&format!("Bd b e I=exp({is}+v(b,e)/{volts})\nRe e o 0.705\nRl o 0 275\nCl o 0 1n"));
+        deck.mean("v(o)", 0.8e-3, 1e-3);
+        deck.mean("v(b)", 0.8e-3, 1e-3);
+        let Some(want) = deck.run(&format!("follower{celsius}"), 1e-6, 1e-3) else { return };
+        let d = Device::at(&b, celsius);
+        for way in BOTH {
+            let [out, base] = ["OUT", "B"].map(|net| volts_at(&d, &Script::default(), net, &[1e-3], way)[0]);
+            // 2 mV less for each degree at every current, where SPICE has 1.4 mV at 40 mA.
+            let off = 0.01 + 0.6e-3 * (celsius - 25.0_f64).abs();
+            assert!((out - want[0]).abs() < off, "{way}, {celsius}: {out} V instead of {} V", want[0]);
+            let [got, want] = [base, want[1]].map(|v| (12.0 - v) / 330.0);
+            assert!((got / want - 1.0).abs() < 0.1, "{way}, {celsius}: {got} A into the base instead of {want} A");
+        }
+    }
+}
+
 /// A device that sleeps empties its battery all the same: 5 mA for 10000 s, behind a capacitor,
 /// too, which makes the net a supply. Nobody waits long for that.
 #[test]

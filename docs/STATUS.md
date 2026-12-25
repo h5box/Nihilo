@@ -297,6 +297,8 @@ point. Closed chains and a base that moves cannot be said.
   the model comes at the end of the last bit, without the delay.
 - What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
   after a millisecond at the latest.
+- A bipolar transistor needs 2 mV less at its base for each degree of the surroundings, at every current; a real one between
+  1.4 mV and 2.2 mV. Its gain is the same at every temperature, while a real one gains about half a percent with each degree.
 - `S028` sees two field-effect transistors that lie one above the other between a net that is declared as a supply and
   ground, with no more than 1 Ω on either side. While a driver tells the mean of its bridge nothing is seen, and nothing can be: it
   is only taken when the pause is long enough.

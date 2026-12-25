@@ -1362,7 +1362,7 @@ static void refresh(nh_circuit *c, int element, nh_time t) {
     }
     case NH_NPN:
     case NH_PNP:
-        *(nh_bjt *)card = (nh_bjt){.is = open ? 1e-30 : p[0],
+        *(nh_bjt *)card = (nh_bjt){.is = open ? 1e-30 : p[0] * nh_exp(-p[7] * warmer / NH_VT),
                                    .bf = p[1],
                                    .br = p[2],
                                    .per_vaf = p[3] > 0 ? 1 / p[3] : 0,
