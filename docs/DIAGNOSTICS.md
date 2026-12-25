@@ -917,7 +917,9 @@ command sent too early, a timing that was not kept. The real part may work, now 
 
 Where a controller did wrong itself, the function and the line stand behind the address: ``illegal
 instruction 0xffffffff at 0x044e (in `go_wrong`, fw/main.c:5)``. That is where the instruction stands, not who called the
-function. Nothing stands there for a finished image, which has no sources.
+function. Nothing stands there for a finished image, which has no sources. The instruction `0xdefe` on an Arm core and `0x0000`
+or `0xc0001073` on a RISC-V is `__builtin_trap()`: the program itself gave up there. A driver does so when a unit of the chip
+does not answer, most often because `main()` and an interrupt both use it (see `hal_every()` in `hal_timer.h`).
 
 It is a warning, and the scenario goes on to be judged by its promises, if the scenario itself has opened
 a contact of a part around the device before, and nothing but signals lies between that contact and the part

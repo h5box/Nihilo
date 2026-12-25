@@ -117,7 +117,7 @@ static uint32_t expand(uint32_t h) {
 /* The 4-byte form is 0 if it is none. */
 static fetched fetch_rv32(nh_cpu *c) {
     fetched f = {0};
-    spot m = place_at(c->pc, 2);
+    spot m = code_at(c->pc);
     if (!m.in)
         return f;
     uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;
@@ -246,7 +246,7 @@ static registers registers_of(uint32_t w) {
 
 /* What stands behind this one, or 0 if that is no instruction. */
 static uint32_t behind(nh_cpu *c, fetched f) {
-    spot m = place_at(c->pc + f.length, 2);
+    spot m = code_at(c->pc + f.length);
     if (!m.in)
         return 0;
     uint32_t room = (m.in == IN_RAM ? NH_RAM_SIZE : NH_FLASH_SIZE) - m.from;

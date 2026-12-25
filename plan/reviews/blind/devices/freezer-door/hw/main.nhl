@@ -1,0 +1,226 @@
+use passive
+use mcu/ch32v003
+use transistor/ao3401a
+use battery/aaa-holder
+use sounder/sfn-1407
+use comms/max3232
+use sensor/door-magnet
+
+device FreezerDoor {
+    brief "Calls when the door of a freezer stays open"
+
+    net VCELL 4.5V                   // the cells as they are, perhaps the wrong way round
+    net VBAT 4.5V
+    net VHORN 4.5V                   // only while it makes a sound
+    net GND ground
+
+    hold: AaaHolder3
+    hold.PLUS -- VCELL
+    hold.MINUS -- GND
+
+    // Cells the wrong way round: the transistor stays shut and nothing flows.
+    qrev: Ao3401a
+    qrev.D -- VCELL
+    qrev.S -- VBAT
+    qrev.G -- GND
+    VBAT -- cbulk: Cap(22uF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- VBAT
+    mcu.VSS -- GND
+
+    // The magnet pulls OUT low. The pull-up hangs on a pin of the controller, which gives it a
+    // voltage only for the moment of asking: a closed door costs nothing.
+    magnet: DoorMagnet(inset: 3.5mm)
+    magnet.VCC -- VBAT
+    magnet.GND -- GND
+    mcu.in(door) -- magnet.OUT
+    mcu.out(ask) -- rask: Res(10k) -- magnet.OUT
+
+    // The horn: a driver for RS-232 makes +-5.4 V of the cells and swings the piezo by twice
+    // that. Its supply is off as long as it is quiet.
+    qhorn: Ao3401a
+    qhorn.S -- VBAT
+    qhorn.D -- VHORN
+    qhorn.G -- roff: Res(1M) -- VBAT
+    mcu.out(horn_off) -- qhorn.G
+
+    drive: Max3232
+    drive.VCC -- VHORN
+    drive.GND -- GND
+    drive."C1+" -- c1: Cap(220nF, volts: 16V) -- drive."C1-"
+    drive."C2+" -- c2: Cap(1uF, volts: 16V) -- drive."C2-"
+    drive."V+" -- c3: Cap(1uF, volts: 16V) -- GND
+    drive."V-" -- c4: Cap(1uF, volts: 16V) -- GND
+    VHORN -- c5: Cap(220nF) -- GND
+    mcu.pwm(tone) -- drive.DIN1
+    mcu.pwm(tone) -- drive.RIN1      // the receiver inverts it for the other driver
+    drive.ROUT1 -- drive.DIN2
+    drive.DOUT1 -- rhorn: Res(100) -- horn: Sfn1407 -- drive.DOUT2
+
+    harness {
+        cells: AaaCells
+        cells.PLUS -- hold.PLUS
+        cells.MINUS -- GND
+    }
+
+    board {
+        size 67mm x 47mm
+        corner 1.5mm
+        hole "M2" at 3.5mm 43.5mm
+        hole "M2" at 63.5mm 3.5mm
+        rules { edge 0.3mm }
+
+        // The cells take one end, their wires towards the parts; the sounder stands beside them.
+        place hold at 26.35mm 19.8mm
+        place horn at 59.65mm 14mm rot 90deg
+        // The magnet passes the upper long side.
+        place magnet at 33.5mm 45mm
+        place mcu at 44mm 42.6mm
+        place drive at 59.5mm 29.5mm
+        place c1 near drive."C1+"
+        place c2 near drive."C2+"
+        place c3 near drive."V+"
+        place c4 near drive."V-"
+        place c5 near drive.VCC
+    }
+
+    enclosure { wall 1.2mm ; gap 0.3mm ; below 2.1mm ; above 0.4mm ; corner 2.5mm ; material "PETG" ; color "#f2f2f0" }
+
+    // "No more than 35 yuan each without cells", 5.22 USD at the central bank's rate of 21 December
+    // 2026, 6.7083. 1.3 dollars of it stay free for what `cost` does not count: a print shop asks for
+    // more than the material, and tapes and magnets have to be sent.
+    // The kitchen: "forty degrees in summer", and some more in the case above a stove.
+    limits { quantity 100 ; cost 3.9USD ; ambient 0C..45C ; size 70mm x 50mm x 20mm ; supply-current 40mA }
+}
+
+// Lifts the magnet to the height of the chip: the housing stands on 3 mm of hook and loop, the
+// block on 1 mm of foam tape. Its wall keeps the magnet 3.2 mm away from the housing, so the block
+// may stand right beside it, whichever way round.
+solid MagnetBlock {
+    material "PETG"
+    cylinder block 16.6mm x 9mm at 0mm 0mm 0mm along z
+    hole pocket 10.2mm in block.top depth 3.1mm
+}
+
+// What was wished for, sentence by sentence. The door is `magnet.gap`: 3.7 mm between magnet and
+// housing when it is closed, 60 mm when somebody takes something out. `from 302s` leaves out the
+// first five minutes after new cells, in which the device ticks at every movement of the door, so
+// that whoever mounts it hears whether the magnet sits right.
+//
+// The clock of the controller is up to 2.2 % off, and it looks at the sensor about once a second
+// while the door is closed and four times a second while it is open. So "more than a minute" is:
+// quiet for 60 s, calling after 66 s at the latest.
+
+// "When the door is open for more than a minute it calls, and once it is closed it stops at once."
+// Holds at any time, also in the first five minutes.
+scenario calls for 84s {
+    at 1s set magnet.gap 60mm
+    at 74s set magnet.gap 3.7mm
+    expect pulses tone 0 from 3s to 61s
+    expect pulses tone 2400..13000 from 61s to 67s
+    expect pulses tone 0 from 74.5s to 84s
+    expect volts VBAT 4V..4.9V from 100ms     // cells 5 % up or down, less what the horn takes
+}
+
+// "The door is often not closed tight": it stands open by 8.5 mm. That is what every sensor notices,
+// also the one that lets go of the magnet last; most will notice 4 mm.
+scenario ajar for 80s {
+    at 0s set magnet.threshold -1
+    at 1s set magnet.gap 12.2mm
+    expect pulses tone 0 from 3s to 61s
+    expect pulses tone 2400..13000 from 61s to 67s
+}
+
+// The same where the magnet stands on the front of the door and moves towards the room.
+scenario ajar-in-front for 80s {
+    at 0s set magnet.threshold -1
+    at 1s set magnet.lift 7mm
+    expect pulses tone 0 from 3s to 61s
+    expect pulses tone 2400..13000 from 61s to 67s
+}
+
+// "Closed, it stops at once": two beeps of the first group are over, 840 pulses each, and the third
+// has been sounding for 35 ms when the door closes. 0.15 s are two looks of the slowest sensor.
+scenario stops-at-once for 380s {
+    at 0s set magnet.sampling 75ms
+    at 310s set magnet.gap 60mm
+    at 373.33s set magnet.gap 3.7mm
+    expect pulses tone 0 from 302s to 370s
+    expect pulses tone 1700..1900 from 370s to 373.33s
+    expect pulses tone 0 from 373.48s
+    expect volts VBAT 4V..4.9V from 302s
+}
+
+// "Thirty times a day it is opened and closed again, and then it has to keep quiet": the longest
+// that is still quiet, the shortest, and one after the other. With the least sensitive sensor on a
+// freezer of iron sheet, which weakens the magnet: also there a closed door counts as closed.
+scenario busy for 620s {
+    at 0s set magnet.threshold 1
+    at 0s set magnet.iron 1
+    at 310s pulse magnet.gap 60mm for 60s
+    at 400s pulse magnet.gap 60mm for 5s
+    at 407s pulse magnet.gap 60mm for 30s
+    at 440s pulse magnet.gap 60mm for 58s
+    at 500s pulse magnet.gap 60mm for 1s
+    at 502s pulse magnet.gap 60mm for 15s
+    expect pulses tone 0 from 302s
+    expect volts VBAT 4.4V..4.6V from 302s
+}
+
+// "If nobody comes it goes on calling, still on Monday morning": four beeps in every 20 s, 13 minutes
+// long. A weekend takes too long to simulate each time. Nothing in the program counts the hours, so its
+// last group is like this one; HANDOVER.md tells how long it was simulated at a stretch.
+scenario nobody-comes for 800s {
+    at 310s set magnet.gap 60mm
+    expect pulses tone 3000.. from 760s to 780s
+    expect pulses tone 3000.. from 780s to 800s
+    expect current cells ..2mA from 650s to 800s
+}
+
+// "Two weeks before the cells are empty it lets me know, by a soft beep now and then": with 1.17 V in
+// each cell a short beep about once a minute, 120 pulses each, and no more current than two weeks
+// need. It also calls then, as loud as with new cells. Of all controllers this is the one that
+// notices last.
+scenario low-cells for 1000s {
+    at 0s set mcu.reference 1.17V
+    at 0s set cells.volts 3.5V
+    at 920s set magnet.gap 60mm
+    expect pulses tone 600..1700 from 310s to 910s
+    expect current cells ..60uA from 310s to 910s
+    expect pulses tone 2400..13000 from 980s to 986s
+}
+
+// Good cells are not reported: 1.25 V in each, and the controller that complains first.
+scenario good-cells for 900s {
+    at 0s set mcu.reference 1.23V
+    at 0s set cells.volts 3.75V
+    expect pulses tone 0 from 302s
+    expect volts VBAT 3.7V..3.8V from 302s
+}
+
+// "In summer it has forty degrees there, and one has to hear it across the kitchen": at 45 C and with
+// empty cells the piezo gets as much current, that is as much voltage, as with new ones at 25 C.
+scenario hot-and-empty for 2s {
+    ambient 45C
+    at 0s set cells.volts 3.1V
+    expect current horn 1.6mA.. from 150ms to 250ms
+}
+
+// "Cells the wrong way round must not break it": nothing reaches the circuit, nothing flows; turned
+// round, it greets as with new cells.
+scenario cells-reversed for 20s {
+    at 0s set cells.volts -4.95V
+    at 10s set cells.volts 4.5V
+    expect volts VBAT -50mV..50mV from 1s to 10s
+    expect current cells ..1uA from 1s to 10s
+    expect pulses tone 1000..1400 from 10s to 12s
+}
+
+// An ordinary day squeezed into 48 minutes: one opening of 20 s. A year of that at 60 uA would be
+// 526 mAh, half of what an alkaline cell holds.
+scenario ordinary for 3180s {
+    at 1000s pulse magnet.gap 60mm for 20s
+    expect pulses tone 0 from 302s
+    expect current cells ..60uA from 300s to 3180s
+}

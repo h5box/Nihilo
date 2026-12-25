@@ -1,5 +1,5 @@
 package "0.1.0"
-brief "What the board of the RP2350 needs and the registry does not have"
+brief "The inductor for the regulator of an RP2350, for the suite of driver tests"
 
 // The RP2350 datasheet, 6.3.7 and 6.3.8, names AOTA-B201610S3R3-101-T by Abracon. Its resistance is an estimate.
 part Coil3u3 {

@@ -10,6 +10,7 @@
 #define CR2(port) ((port) + 0x10)
 #define CR3(port) ((port) + 0x14)
 /* sr */
+#define PE BIT(0)
 #define FE BIT(1)
 #define NF BIT(2)
 #define ORE BIT(3)
@@ -23,6 +24,9 @@
 #define TE BIT(3)
 #define RXNEIE BIT(5)
 #define TXEIE BIT(7)
+#define PS BIT(9)
+#define PCE BIT(10)
+#define NINE BIT(12) /* bits, that of the parity among them */
 #define UE BIT(13)
 
 /* Where a unit is, its clock and that clock's enable, and its interrupt */
@@ -42,8 +46,9 @@ typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
     volatile uint32_t head; /* bytes that have come in; only the interrupt writes it */
     volatile uint32_t tail; /* bytes that have been fetched */
-    volatile bool room;     /* the register for sending is empty */
-    hal_pin direction;      /* high while hal_half_write() sends */
+    volatile uint32_t damaged;
+    volatile bool room; /* the register for sending is empty */
+    hal_pin direction;  /* high while hal_half_write() sends */
 } serial;
 static serial ports[HAL_SERIAL_PORTS];
 
@@ -53,7 +58,9 @@ static void interrupt(int unit) {
     uint32_t sr = io_get(SR(u));
     if (sr & (RXNE | ORE)) { /* reading both registers clears the errors as well */
         uint8_t byte = (uint8_t)io_get(DR(u));
-        if ((sr & RXNE) && !(sr & (FE | NF)) && s->head - s->tail < HAL_UART_BUFFER - 1) {
+        if ((sr & RXNE) && (sr & (PE | FE | NF))) {
+            s->damaged++;
+        } else if ((sr & RXNE) && s->head - s->tail < HAL_UART_BUFFER - 1) {
             s->bytes[s->head % HAL_UART_BUFFER] = byte;
             s->head++;
         }
@@ -89,7 +96,7 @@ static void start(hal_uart port, uint32_t brr, uint32_t cr3) {
         while (!(io_get(SR(u)) & TC)) {
         }
     io_put(CR1(u), 0);
-    s->head = s->tail = 0;
+    s->head = s->tail = s->damaged = 0;
     io_put(CR2(u), 0);
     io_put(CR3(u), cr3);
     io_put(BRR(u), brr);
@@ -132,13 +139,16 @@ void hal_uart_write(hal_uart port, const void *data, size_t n) {
     write(port.unit, data, n);
 }
 
+static bool sends(int unit) {
+    uint32_t u = units[unit].base;
+    return u && (io_get(units[unit].enable) & BIT(units[unit].bit)) && (io_get(CR1(u)) & TE);
+}
+
 void uart_flush(void) {
-    for (int i = 0; i < HAL_SERIAL_PORTS; i++) {
-        uint32_t u = units[i].base;
-        if (u && (io_get(units[i].enable) & BIT(units[i].bit)) && (io_get(CR1(u)) & TE))
-            while (!(io_get(SR(u)) & TC)) {
+    for (int i = 0; i < HAL_SERIAL_PORTS; i++)
+        if (sends(i))
+            while (!(io_get(SR(units[i].base)) & TC)) {
             }
-    }
 }
 
 void hal_uart_puts(hal_uart port, const char *text) {
@@ -155,6 +165,30 @@ int hal_uart_get(hal_uart port) {
     uint8_t byte = s->bytes[s->tail % HAL_UART_BUFFER];
     s->tail++;
     return byte;
+}
+
+uint32_t hal_uart_damaged(hal_uart port) {
+    return ports[port.unit].damaged;
+}
+
+int hal_uart_format(hal_uart port, char parity, int stop_bits) {
+    uint32_t u = units[port.unit].base;
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 || !sends(port.unit))
+        return HAL_ERANGE;
+    while (!(io_get(SR(u)) & TC)) {
+    }
+    uint32_t mask = irqs_off();
+    interrupt(port.unit); /* what has come in is lost when the unit goes off */
+    /* RM 30.6.4: M must not change while a byte comes in, so the unit goes off. The line would be low then,
+     * so the pin lets go of it. */
+    hal_pin_mode(port.tx.pin, HAL_IN_PULLUP);
+    io_clear(CR1(u), UE);
+    io_put(CR2(u), (uint32_t)(stop_bits - 1) << 13);
+    io_change(CR1(u), NINE | PCE | PS, (parity == 'N' ? 0 : NINE | PCE) | (parity == 'O' ? PS : 0));
+    io_set(CR1(u), UE);
+    pin_signal(port.tx, io_get(CR3(u)) & HDSEL ? OPEN_DRAIN : PUSH_PULL, PULL_UP);
+    irqs_back(mask);
+    return HAL_OK;
 }
 
 /* -------------------------------------------------------------- hal_half.h */
@@ -204,4 +238,12 @@ void hal_half_write(hal_half half, const void *data, size_t n) {
 
 int hal_half_get(hal_half half) {
     return hal_uart_get(half.port);
+}
+
+int hal_half_format(hal_half half, char parity, int stop_bits) {
+    return hal_uart_format(half.port, parity, stop_bits);
+}
+
+uint32_t hal_half_damaged(hal_half half) {
+    return hal_uart_damaged(half.port);
 }
