@@ -66,6 +66,20 @@ pub fn junction_watts(d: &Design, part: PartId, amps: f64) -> f64 {
     }
 }
 
+/// What an [`Overload`] calls the current of a capacitor.
+pub const RIPPLE: &str = "effective current";
+
+/// Root of the mean square of the current through a capacitor, from the heat that it makes in its series resistance. That is what
+/// its maker limits, for it is what warms it; the mean of the magnitude is a tenth less for a sine and much less for short pulses.
+/// Of a scenario of less than a second its end counts: what fills the capacitor once does not go on. None without a resistance.
+fn ripple(d: &Design, part: PartId, n: &NodeReport) -> Option<f64> {
+    let e = d.parts[part].elements.first().filter(|e| e.kind == ElementKind::Capacitor && d.def(part).class == PartClass::Capacitor)?;
+    let ohms = e.params.get("esr").copied().filter(|ohms| *ohms > 0.0)?;
+    let s = &n.parts[part];
+    let usual = n.end.as_ref().and_then(|end| end.watts.get(part)).copied().unwrap_or(s.avg_watts);
+    Some((usual.max(s.second_watts) / ohms).sqrt())
+}
+
 /// Whether a rectifier bears a peak above its rating because it is short enough. Its rating is that of half a
 /// sine wave of 8.3 ms. From 10 ms down to 0.1 ms makers state `I2t = I2√t x √t` ("I2√t for fusing", e.g. Vishay 93545):
 /// the shorter it is the less heat it takes, for less gets away from the junction, but the more current. Of what is
@@ -140,7 +154,10 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         above(steered, s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
-        above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
+        match ripple(d, id, n) {
+            Some(amps) => above(RIPPLE, amps, r.amps, Unit::Ampere),
+            None => above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere),
+        }
         above("peak current", s.peak_amps, r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
         let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();

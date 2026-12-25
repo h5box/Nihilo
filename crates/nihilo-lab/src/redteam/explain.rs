@@ -618,7 +618,7 @@ fn pin_net(d: &Design, o: &Overload) -> Option<NetId> {
 fn usual_cure(o: &Overload) -> String {
     match o.what {
         "heat" | "chip temperature on the hottest day" => "let less voltage fall across it, draw less through it, or take a larger part",
-        "average current" | "driven current" => "draw less through it, or take a part for more",
+        "average current" | "driven current" | "effective current" => "draw less through it, or take a part for more",
         "peak current" => "limit what rushes through with a series resistor or a slower switch, or take a part that stands it",
         _ => "choose a part that stands this, or limit what reaches it",
     }

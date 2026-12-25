@@ -1315,6 +1315,10 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+The `amps` of a capacitor with `esr` are held against the effective current, the root of the mean square, for that is what makers
+limit. Of a run of less than a second only its end counts, not what fills the capacitor once. Most makers allow less below
+100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
+
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
 

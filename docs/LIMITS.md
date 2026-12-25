@@ -78,6 +78,8 @@ No factory has made a board from these files. The ten most important things, and
   TPS26600, LM74700, LM74502, BQ25895, BQ76930, BQ76940, BQ76952, TSC2046 and DAC8552, nor between the inputs of an INA228 or INA237 or the wires of
   CAN. [ESTIMATES.md](ESTIMATES.md) has the pins and volts.
 - **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
+- **The ripple of a capacitor** is held against one number, that of its datasheet for 100 kHz. Below that most bear less, that of
+  `examples/joint24` 0.75 of it at 10 kHz.
 - **Warm diodes.** A Schottky diode lets a hundred times as much back at 100 °C as at 25 °C. The circuit does not have that; `check` warns of it by a
   rule of thumb (C072).
 - **Lamps in a chain** take the mean of their current. A real WS2812B-V6 switches 12 mA for each colour, all lamps nearly at once: behind a current

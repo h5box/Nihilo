@@ -4,7 +4,7 @@ mod fake;
 
 use nihilo_ir::Fidelity;
 use nihilo_lang::Package;
-use nihilo_native::{RunOptions, Session, SessionOptions, findings, run_scenario};
+use nihilo_native::{Injection, RunOptions, Session, SessionOptions, findings, run_scenario};
 
 const SWITCHED_OFF: &str = r#"
 use power/ap2112k, passive, world/bench-supply
@@ -779,6 +779,50 @@ scenario runs for 20ms { at 0ms set s.volts 24V }
     assert_eq!(found("1k"), [""; 0]);
     let more = found("220");
     assert!(more.iter().any(|m| m.starts_with("z: average current")) && !more.iter().any(|m| m.contains("voltage")), "{more:?}");
+}
+
+/// A ripple of 10 kHz through a capacitor for 1.6 A. The numbers are those of a source behind a resistor, a series resistance and a
+/// capacitance: 1.7 A of effective current have a mean magnitude of 1.53 A, which was all that was looked at.
+#[test]
+fn a_capacitor_is_judged_by_its_effective_current() {
+    let source = r"use passive/hybrid, passive, world/bench-supply
+device Ripples {
+    net V 10V
+    net GND ground
+    V -- bulk: Hybrid100u50 -- GND
+    V -- r: Res(10k) -- GND
+    harness { idle: BenchSupply
+    idle.P -- r2.A
+    idle.N -- GND }
+    net FAR
+    FAR -- r2: Res(10k) -- V
+}
+scenario runs for 200ms { at 0ms set idle.volts 10V }
+";
+    let p = fake::project(source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let (sc, bulk) = (&d.scenarios[0], d.part_by_path("bulk").unwrap());
+    let found = |amps: f64| {
+        const OHMS: f64 = 0.1;
+        let reactance = 1.0 / (std::f64::consts::TAU * 10e3 * 100e-6);
+        let volts = amps * 2f64.sqrt() * (OHMS + 0.028f64).hypot(reactance);
+        let mut s = fake::start(&image, &d, sc);
+        s.begin(&d, sc, &RunOptions::default()).unwrap();
+        s.inject(None, d.net_by_name("V").unwrap(), Injection::Sine { offset: 10.0, amplitude: volts, hertz: 10e3, ohms: OHMS }).unwrap();
+        s.run_until(0.05).unwrap();
+        // Without what filled it.
+        s.reset_stats().unwrap();
+        s.run_until(0.15).unwrap();
+        let nodes = s.report().unwrap();
+        let r = nihilo_ir::SimReport { nodes, ..s.finish().unwrap() };
+        let effective = (r.nodes[0].parts[bulk].avg_watts / 0.028).sqrt();
+        assert!((effective / amps - 1.0).abs() < 0.01, "{effective} for {amps}");
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("bulk: ")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found(1.5), [""; 0]);
+    let more = found(1.7);
+    assert!(matches!(&more[..], [one] if one.starts_with("bulk: effective current of 1.7") && one.contains("1.6A")), "{more:?}");
 }
 
 /// The stop of a panel cuts the wire that holds the gate up, and nothing pulls it down: the heater stays on.
