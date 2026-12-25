@@ -179,8 +179,14 @@ TEST(left_out) {
             set(DAC1 + at, get(DAC1 + at));
     CHECK(get(DAC1 + 0x48) == 0x00010001);
     no_fault();
-    set(DAC1 + 0x60, 1);
-    expect_fault("sawtooth");
+    /* HAL_DAC_ConfigChannel() copies the trigger into STMODR whatever WAVE says. RM0440 22.7.23 (p. 760): it is a
+     * matter of the sawtooth alone. */
+    set(DAC_CR(DAC1), 4 << 2 | BIT(1));
+    set(DAC1 + 0x60, 0x0404);
+    CHECK(get(DAC1 + 0x60) == 0x0404);
+    no_fault();
+    set(DAC_CR(DAC1), 3 << 6);
+    expect_fault("sawteeth");
 }
 
 int main(void) {

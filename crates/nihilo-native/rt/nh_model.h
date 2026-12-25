@@ -454,6 +454,13 @@ double nh_ambient(nh_part *p);
  * with what the source promises. */
 typedef enum { NH_TEMPERATURE } nh_quantity;
 void nh_tell(nh_part *p, nh_quantity what, double value);
+/* Firmware has taken a pin away from the debugger, or given it back. Any reset gives it back too, see
+ * nh_core_reset(). The judge warns if it is gone at the end and went so soon after the start that no debugger gets in.
+ */
+void nh_debugger_off(nh_part *p, int pin, bool off);
+/* An erase of flash or a write of an EEPROM begins: `bytes` from `at` on are worn once more, and the datasheet promises
+ * that they take `cycles` of these. The judge warns if this goes on so often that they are worn out too early. */
+void nh_wears(nh_part *p, uint32_t at, uint32_t bytes, double cycles);
 /* Which device of a chain this is, from 0. For what the factory writes into every
  * chip differently; nothing on a board can know its place. */
 int nh_node(const nh_part *p);
@@ -461,6 +468,9 @@ int nh_node(const nh_part *p);
 /* Change a parameter of one of this part's own circuit elements, e.g. close a
  * switch: nh_tune(p, ELEM_SW_CLOSED, 1). */
 void nh_tune(nh_part *p, int param, double value);
+/* Moves such a parameter by so much from what it has from outside: from the design, the spread of its
+ * kind or a fault in the part. With 0 it has exactly that again, which nh_tune() cannot give back. */
+void nh_lean(nh_part *p, int param, double by);
 
 /* A terminal shows one received byte to the outside world. A scenario can
  * `expect` a text from parts of the harness whose model calls this, in its own

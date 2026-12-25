@@ -36,6 +36,8 @@ part Sc133 {
         resistor d WHITE BLACK ohms 1kohm
     }
     behavior "bar.c" { symbol weighing_bar }
+    // The 3 V to 10 V between red and black that may feed it are watched by the model: neither wire is ground for certain.
+    // Nothing compares its -10 C to 40 C with `limits { ambient .. }` of a device: they are the range of `temperature` alone.
     source {
         maker "Sensorcon"; mpn "SC133-3kg"; supplier "Sensor and Control"
         // For a sample; from 100 on it is less.

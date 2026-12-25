@@ -41,4 +41,6 @@ part Veml7700 {
     }
     // The contacts are bent below it, 1.2 mm deep, and end with its lower side.
     body 6.8mm x 3mm x 2.35mm at 0mm 0.9mm 0mm color "#d8dcd8"
+    // How wide is an estimate: a lid 5 mm above it leaves it 30 degrees and more to every side.
+    opening window 7mm x 6mm at 0mm 0.9mm 2.35mm
 }

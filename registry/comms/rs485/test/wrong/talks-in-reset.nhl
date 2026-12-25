@@ -1,0 +1,31 @@
+// C029 C050
+// The controller lets go of DE while it starts, and the chip does not hold it: the bus may be taken until the firmware runs.
+use passive
+use comms/rs485
+use mcu/ch32v003
+use world/bench-supply
+
+device TalksInReset {
+    net V3V3 3.3V
+    net GND ground
+    net A
+    net B
+    A -- end: Res(120) -- B
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    t: Sp3485
+    t.VCC -- V3V3
+    t.GND -- GND
+    t.A -- A
+    t.B -- B
+    t.RE -- GND
+    mcu.out(talk) -- t.DE
+    mcu.uart(line) -- t.line
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+    }
+    board { test-points none }
+}

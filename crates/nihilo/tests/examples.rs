@@ -17,6 +17,22 @@ fn sources(dir: &Path, found: &mut Vec<PathBuf>) {
     }
 }
 
+/// Drivers and models move on below a device that nobody touches. These were made by strangers, and no other test plays them.
+#[test]
+fn every_blind_example_still_plays() {
+    let mut all = Vec::new();
+    sources(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blind"), &mut all);
+    assert!(all.len() >= 3, "{all:?}");
+    let mut wrong = Vec::new();
+    for dir in &all {
+        let v = nihilo(dir, &["sim"]);
+        let runs = v["result"]["runs"].as_array().unwrap_or_else(|| panic!("{}: {v:#}", dir.display()));
+        wrong.extend(runs.iter().filter(|r| r["passed"] != true).map(|r| format!("{}: {}", dir.display(), r["scenario"])));
+        assert!(!runs.is_empty() && (v["ok"] == true || !wrong.is_empty()), "{}: {:#}", dir.display(), v["diagnostics"]);
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 #[test]
 fn no_example_has_errors() {
     let mut all = Vec::new();

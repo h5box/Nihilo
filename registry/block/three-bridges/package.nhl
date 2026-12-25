@@ -1,0 +1,148 @@
+package "1.0.0"
+brief "Three half bridges for a brushless motor, 10 A at 12 V to 28 V, with the current of each"
+use passive
+use capacitor/hybrid
+use capacitor/x7r-100v
+use diode/1n4148w
+use gate-driver/drv8323
+use resistor/shunt
+use transistor/mosfet
+
+// TI SLVSDJ3D (DRV8323H), sections 7.5, 8.3, 8.4.1 and 9.2; HUAYI HYG025N06LS1C2, pages 2 to 5. Phase u is the
+// driver's half bridge C, so that its six inputs lie in the order of a controller's timer.
+module ThreeBridges {
+    brief "A brushless motor on u, v and w, 10 A in the peak for good and 20 A for 10 s at 12 to 28 V, on wires of up to 1 m. Six inputs, pulses of up to 40 kHz: high opens the upper, low the lower transistor of a phase; both high: both off, and 0.1 us lies between them by itself. Inputs and enable take 3.3 or 5 V and are low when open. enable low: all six off at 12 uA, awake 1 ms after it is high; fault goes low with it, so tie fault to the break input of the timer, for the six inputs have to be low within 40 us. A short of a phase to gnd, to vin or to another phase ends 5 us after it has reached 31 A in hot or 62 A in cold transistors, and is tried again every 4 ms for good, which at 28 V heats one transistor with some 1.6 W. Below that nothing limits the current: the program does, from amps_u, amps_v and amps_w: half of logic, 40 mV less for each ampere out of the phase towards ground through the lower transistor, valid 1.3 us after that has switched on, 3 % of it, and an offset that zero high for 0.1 ms measures away. vin bears 40 V, not reversed, and 10 A of ripple current is what the capacitors take at a peak of 12 A. A braking motor feeds back into vin: block/motor-brake where the supply cannot take that. 10 cm2 of copper on 4 layers for its heat of 3 W at 10 A; the board needs rules { track 0.15mm; clearance 0.15mm }"
+    port vin 24V amps 10A
+    port logic 3.3V
+    port gnd ground
+    port u amps 10A
+    port v amps 10A
+    port w amps 10A
+    port u_high
+    port u_low
+    port v_high
+    port v_low
+    port w_high
+    port w_low
+    port amps_u
+    port amps_v
+    port amps_w
+    port enable
+    port zero
+    port fault
+
+    drive: Drv8323h
+    drive.VM -- vin
+    drive.VDRAIN -- vin
+    drive.PGND -- gnd
+    drive.AGND -- gnd
+    drive.EP -- gnd
+    drive.VREF -- logic
+    drive.CPL -- c_pump: Cap(47nF, volts: 50V) -- drive.CPH
+    drive.VCP -- c_store: Cap(1uF, volts: 25V) -- vin
+    // Six inputs. GAIN open: 20 V/V; IDRIVE open: 120 mA up and 240 mA down.
+    drive.MODE -- gnd
+    // 18 kohm: a transistor that conducts and has 0.13 V across it carries 62 A when it is cold, 31 A when hot.
+    drive.VDS -- r_trip_1: Res(22k) -- gnd
+    drive.VDS -- r_trip_2: Res(100k) -- gnd
+    drive.CAL -- zero
+    zero -- r_zero: Res(100k) -- gnd
+    drive.ENABLE -- enable
+    enable -- r_enable: Res(100k) -- gnd
+    logic -- r_fault: Res(10k) -- fault
+    drive.nFAULT -- fault
+    // The driver wants its inputs low within 40 us of `enable`, or a gate that was high floats and closes slowly (8.4.1.2).
+    // It says so itself only after 400 us (figure 8-35).
+    fault -- d_fault: Diode4148 -- enable
+
+    // The pulses of the motor come from here: up to 0.46 times its peak current, which the four share. They bear 1.4 A each.
+    vin -- c_1: Hybrid(56uF) -- gnd
+    vin -- c_2: Hybrid(56uF) -- gnd
+    vin -- c_3: Hybrid(56uF) -- gnd
+    vin -- c_4: Hybrid(56uF) -- gnd
+
+    net source_u amps 10A
+    net source_v amps 10A
+    net source_w amps 10A
+
+    high_u: Hyg025n06
+    low_u: Hyg025n06
+    high_u.D -- vin
+    high_u.G -- drive.GHC
+    high_u.S -- u
+    drive.SHC -- u
+    low_u.D -- u
+    low_u.G -- drive.GLC
+    low_u.S -- source_u
+    source_u -- shunt_u: Shunt(2mohm) -- gnd
+    drive.SPC -- source_u
+    drive.SNC -- gnd
+    sense drive.SPC at shunt_u.A
+    sense drive.SNC at shunt_u.B
+    drive.INHC -- u_high
+    drive.INLC -- u_low
+    drive.SOC -- amps_u
+    // X7R: beside the transistors it is hotter than the 85 C that 10 uF of X5R bear.
+    vin -- c_u: Cap100v(1uF) -- gnd
+    vin -- c_u_2: Cap100v(1uF) -- gnd
+
+    high_v: Hyg025n06
+    low_v: Hyg025n06
+    high_v.D -- vin
+    high_v.G -- drive.GHB
+    high_v.S -- v
+    drive.SHB -- v
+    low_v.D -- v
+    low_v.G -- drive.GLB
+    low_v.S -- source_v
+    source_v -- shunt_v: Shunt(2mohm) -- gnd
+    drive.SPB -- source_v
+    drive.SNB -- gnd
+    sense drive.SPB at shunt_v.A
+    sense drive.SNB at shunt_v.B
+    drive.INHB -- v_high
+    drive.INLB -- v_low
+    drive.SOB -- amps_v
+    vin -- c_v: Cap100v(1uF) -- gnd
+    vin -- c_v_2: Cap100v(1uF) -- gnd
+
+    high_w: Hyg025n06
+    low_w: Hyg025n06
+    high_w.D -- vin
+    high_w.G -- drive.GHA
+    high_w.S -- w
+    drive.SHA -- w
+    low_w.D -- w
+    low_w.G -- drive.GLA
+    low_w.S -- source_w
+    source_w -- shunt_w: Shunt(2mohm) -- gnd
+    drive.SPA -- source_w
+    drive.SNA -- gnd
+    sense drive.SPA at shunt_w.A
+    sense drive.SNA at shunt_w.B
+    drive.INHA -- w_high
+    drive.INLA -- w_low
+    drive.SOA -- amps_w
+    vin -- c_w: Cap100v(1uF) -- gnd
+    vin -- c_w_2: Cap100v(1uF) -- gnd
+
+    layout {
+        place c_pump near drive.CPH within 5mm
+        place c_store near drive.VCP within 5mm
+        place shunt_u near drive.SPC within 25mm
+        place c_u near high_u.D within 8mm
+        place c_u_2 near high_u.D within 12mm
+        place high_u near drive.GHC within 25mm
+        place low_u near drive.GLC within 25mm
+        place shunt_v near drive.SPB within 25mm
+        place c_v near high_v.D within 8mm
+        place c_v_2 near high_v.D within 12mm
+        place high_v near drive.GHB within 25mm
+        place low_v near drive.GLB within 25mm
+        place shunt_w near drive.SPA within 25mm
+        place c_w near high_w.D within 8mm
+        place c_w_2 near high_w.D within 12mm
+        place high_w near drive.GHA within 25mm
+        place low_w near drive.GLA within 25mm
+    }
+}

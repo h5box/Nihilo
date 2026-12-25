@@ -2,6 +2,9 @@
  * cable are the messages of nh_net.h, not frames. */
 #define SPI_CS PIN_SCSN
 #define SPI_SCK PIN_SCLK
+/* Modes 0 and 3, "SPI Mode 0 & 3" in the datasheet: bits are taken at the rising edge, wherever the clock rests. */
+#define SPI_CPOL nh_level(p, SPI_SCK)
+#define SPI_CPHA (w->rests)
 #include "model/spi/spi.h"
 #include "nh_net.h"
 

@@ -70,6 +70,7 @@ typedef struct fdcan {
     nh_time since;         /* INIT = 0 */
     bool joined;           /* it has seen the bus quiet, and takes part */
     bool off;              /* bus-off */
+    bool noted;            /* that it went there */
     bool got_fd, got_fast; /* REDL and RBRS in PSR */
 } fdcan;
 

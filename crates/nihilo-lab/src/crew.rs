@@ -1,7 +1,10 @@
 //! Many jobs, few processors.
 
+use crate::kept::Keep;
 use nihilo_ir::*;
 use nihilo_native::{At, Image, Moves, RunOptions, Session, SessionOptions, run_while};
+use serde::Serialize;
+use serde::de::DeserializeOwned;
 use std::cell::Cell;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -120,6 +123,35 @@ impl Watch<'_> {
         self.each_meanwhile(jobs, f, news, PATIENCE, || None)
     }
 
+    /// The same for jobs whose results are kept as each is done: whoever was interrupted goes on there.
+    /// `name` tells what a job is among those of `keep`. After every `few`th there is a word, how
+    /// many of `total` are done, for the first number that it gets, and how long the rest takes.
+    pub fn each_kept<J: Sync, R: Send + Serialize + DeserializeOwned>(
+        &mut self,
+        jobs: &[J],
+        keep: &Keep,
+        name: impl Fn(&J) -> String,
+        f: impl Fn(&J) -> Result<R, Diag> + Sync,
+        few: usize,
+        word: impl Fn(usize, usize) -> String,
+    ) -> Result<Vec<Result<R, Diag>>, Diags> {
+        let names: Vec<String> = jobs.iter().map(|j| keep.name(&name(j))).collect();
+        let mut all: Vec<Option<Result<R, Diag>>> = names.iter().map(|n| keep.store.get(n).map(Ok)).collect();
+        let left: Vec<usize> = (0..jobs.len()).filter(|i| all[*i].is_none()).collect();
+        let known = jobs.len() - left.len();
+        keep.count(known, jobs.len());
+        let mut clock = Clock::new(left.len());
+        let news = |n: usize, _: &_| clock.strikes(n, few).then(|| format!("{}{}", word(known + n, jobs.len()), clock.left(n)));
+        let one = |i: &usize| {
+            let r = f(&jobs[*i])?;
+            keep.store.put(&names[*i], &r);
+            Ok(r)
+        };
+        let done = self.each(&left, one, news)?;
+        left.into_iter().zip(done).for_each(|(i, r)| all[i] = Some(r));
+        Ok(all.into_iter().flatten().collect())
+    }
+
     /// The same for a few long jobs: tells how far `what` is after each and while nothing is done for long.
     pub fn each_of_few<J: Sync, R: Send>(&mut self, what: &str, jobs: &[J], f: impl Fn(&J) -> R + Sync) -> Result<Vec<R>, Diags> {
         self.each_of_few_within(what, jobs, f, NEWS)
@@ -209,21 +241,24 @@ pub fn mistrust(s: &mut Session, pace: f64, ripple: bool) -> Result<(), Diag> {
     s.allow(if ripple { RIPPLE } else { AT_ONCE }, PER_SECOND.max(TIMES * pace))
 }
 
-/// Runs scenarios side by side, each on devices of its own. An error is that of a
-/// simulation that broke down.
+/// Runs scenarios side by side, each on devices of its own. `done` gets each as soon as it is over: the
+/// others may be interrupted. An error is that of a simulation that broke down.
 pub fn play(
     image: &Image,
     d: &Design,
     scenarios: &[&Scenario],
     fidelity: Fidelity,
     o: &RunOptions,
+    done: impl Fn(usize, &SimReport) + Sync,
     w: &mut Watch,
 ) -> Result<Vec<Result<SimReport, Diag>>, Diags> {
     let long: Vec<_> = scenarios.iter().map(|sc| (sc.name.as_str(), sc.duration)).collect();
     let run = |i: usize, at: At| {
         let sc = scenarios[i];
         let mut s = Session::start(image, d, &SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain })?;
-        run_while(&mut s, d, sc, o, &Moves::default(), at)
+        let r = run_while(&mut s, d, sc, o, &Moves::default(), at)?;
+        done(i, &r);
+        Ok(r)
     };
     side_by_side(&long, run, |r| if r.passed { "passed" } else { "failed" }, w)
 }
