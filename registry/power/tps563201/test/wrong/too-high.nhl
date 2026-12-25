@@ -20,7 +20,6 @@ device Wrong {
     u.GND -- GND
     u.SW -- SW
     u.VBST -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.VFB -- FB
     MAIN -- up: Res(100k) -- EN
     u.EN -- EN

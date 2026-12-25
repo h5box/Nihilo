@@ -124,6 +124,59 @@ fn a_share_that_changes_all_the_time() {
     assert!(solves < 20.0, "{solves} calls of a solver for each");
 }
 
+/// A bridge drives a motor in pulses, and in between all its switches are open: the current runs out through the diodes,
+/// and then the coil rings with the picofarads at its ends. A real one has its iron against that, this one a few ohms:
+/// some 150 swings until the next pulse, which say nothing about the motor.
+#[test]
+fn a_motor_that_is_let_go_between_pulses() {
+    let (period, on, periods) = (50e-6, 15e-6, 20);
+    let (from, to) = (10.0 * period, f64::from(periods) * period);
+    let mut deck = Deck::new();
+    deck.line("Vs s 0 12\nRs s vm 0.05\nCm vm 0 10u IC=12\nVg g 0 PULSE(0 1 0 10n 10n 14.99u 50u)");
+    deck.line(".model sw SW(RON=0.5 ROFF=1e8 VT=0.5 VH=0.1)\n.model d D(IS=1e-12 RS=0.1)");
+    deck.line("S1 vm a g 0 sw\nS2 b 0 g 0 sw\nDa1 a vm d\nDa2 0 a d\nDb1 b vm d\nDb2 0 b d");
+    deck.line("Ca a 0 5p\nCb b 0 5p\nVm a x 0\nLm x y 1m IC=0\nRm y e 2\nVe e b 3");
+    // Which part of a swing the next pulse meets is chance, and moves the mean by up to 2 %.
+    deck.mean("i(Vm)", from, to);
+    let judge = deck.run("let_go", 20e-9, to);
+
+    let mut b = Bench::new();
+    b.supply("VM", 12.0).source("source", "VM", 12.0, 0.05);
+    b.capacitor("cm", "VM", "GND", 10e-6);
+    for (name, a, c) in [("high", "VM", "A"), ("low", "B", "GND")] {
+        b.element(name, Switch, &[a, c], &[("ron", 0.5), ("roff", 1e8), ("closed", 0.0)]);
+    }
+    for (name, a, c) in [("d1", "A", "VM"), ("d2", "GND", "A"), ("d3", "B", "VM"), ("d4", "GND", "B")] {
+        b.element(name, Diode, &[a, c], &[("is", 1e-12), ("rs", 0.1)]);
+    }
+    b.element("coil", Inductor, &["A", "E"], &[("henries", 1e-3), ("dcr", 2.0)]);
+    b.outside("turns", Supply, &["E", "B"], &[("volts", 3.0), ("ohms", 1e-3)]);
+    let d = Device::of(&b);
+    let (high, low, coil) = (d.param("high.e.closed"), d.param("low.e.closed"), d.part("coil"));
+    let mut text = String::new();
+    for n in 0..periods {
+        let t = f64::from(n) * period;
+        if n == 10 {
+            text += &format!("{} reset\n", ps(t));
+        }
+        for (at, closed) in [(t, 1), (t + on, 0)] {
+            text += &format!("{0} param {high} {closed} 0 0\n{0} param {low} {closed} 0 0\n", ps(at));
+        }
+    }
+    text += &format!("{0} stats\n{0} end\n", ps(to));
+    for way in BOTH {
+        let r = d.run(&text, &[way, "time"]);
+        assert_eq!(r.error(), None);
+        let amps = r.part(coil).coulombs / (to - from);
+        if let Some(want) = &judge {
+            close(&format!("{way} amperes"), amps, want[0], 0.02);
+        }
+        let solves = r.time().solves / f64::from(periods);
+        println!("{way}: {solves:.0} calls of a solver for each period, {:.3} mA", 1e3 * amps);
+        assert!(way == "exact" || solves < 200.0, "{solves} calls of a solver for each period");
+    }
+}
+
 /// A chip that holds its high side closed loses its supply: the switches open with it, and nothing goes through any
 /// more. Closed for good there is no edge to come at which that could be noticed.
 #[test]
@@ -590,6 +643,45 @@ fn bipolar_transistors_against_the_referee() {
             for ((t, got), want) in times.iter().zip(&got).zip(want) {
                 assert!((got - want).abs() < 0.03, "{way}: {got} V instead of {want} V at {net}, {t} s");
             }
+        }
+    }
+}
+
+/// A follower behind 12 V, as `transistor/bipolar` describes an MMBT3904: a diode beside its base takes gain away at high
+/// currents. Between cold and hot both have to go the same way, or the diode takes all of the base current.
+#[test]
+fn a_follower_in_the_cold_and_in_the_heat() {
+    let mut b = Bench::new();
+    b.supply("V20", 20.0).source("source", "V20", 20.0, 0.01);
+    b.supply("V12", 12.0).source("clamp", "V12", 12.0, 0.01);
+    b.resistor("feed", "V12", "B", 330.0);
+    let values = [("is", 9.78e-15), ("bf", 234.0), ("br", 1.47), ("vaf", 110.0), ("cbe", 7.3e-12), ("cbc", 2e-12)];
+    b.element("q", Npn, &["C", "B", "IN"], &values);
+    b.element("crowd", Diode, &["B", "IN"], &[("is", 9.22e-38), ("n", 0.38)]);
+    b.resistor("rc", "V20", "C", 0.684);
+    b.resistor("re", "IN", "OUT", 0.705);
+    b.resistor("load", "OUT", "GND", 275.0);
+    b.capacitor("c", "OUT", "GND", 1e-9);
+    for celsius in [-40.0, 0.0, 25.0, 60.0, 85.0] {
+        let mut deck = Deck::new();
+        deck.line(&format!(".options tnom=25\n.temp {celsius}\nVs s 0 20\nVc k 0 12\nRf k b 330.01\nRc s c 0.694"));
+        deck.line("Q c b e n\n.model n npn(is=9.78e-15 bf=234 br=1.47 vaf=110 cje=7.3p mje=0 cjc=2p mjc=0)");
+        // ngspice takes no `is` below 1e-28: the diode is its law written out, with 1.11 eV and an exponent of 3.
+        let (warm, room, n) = (celsius + 273.15, 298.15, 0.38);
+        let volts = 1.380649e-23 * warm / 1.602176634e-19 * n;
+        let is = 9.22e-38_f64.ln() + (warm / room - 1.0) * 1.11 / volts + 3.0 / n * (warm / room).ln();
+        deck.line(&format!("Bd b e I=exp({is}+v(b,e)/{volts})\nRe e o 0.705\nRl o 0 275\nCl o 0 1n"));
+        deck.mean("v(o)", 0.8e-3, 1e-3);
+        deck.mean("v(b)", 0.8e-3, 1e-3);
+        let Some(want) = deck.run(&format!("follower{celsius}"), 1e-6, 1e-3) else { return };
+        let d = Device::at(&b, celsius);
+        for way in BOTH {
+            let [out, base] = ["OUT", "B"].map(|net| volts_at(&d, &Script::default(), net, &[1e-3], way)[0]);
+            // 2 mV less for each degree at every current, where SPICE has 1.4 mV at 40 mA.
+            let off = 0.01 + 0.6e-3 * (celsius - 25.0_f64).abs();
+            assert!((out - want[0]).abs() < off, "{way}, {celsius}: {out} V instead of {} V", want[0]);
+            let [got, want] = [base, want[1]].map(|v| (12.0 - v) / 330.0);
+            assert!((got / want - 1.0).abs() < 0.1, "{way}, {celsius}: {got} A into the base instead of {want} A");
         }
     }
 }

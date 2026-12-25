@@ -1,0 +1,3 @@
+# MYOUNG BH-18650-B1BA002, drawing WD-CP-0088 A/0
+part,what,pin,low,high,page
+Holder18650,ambient,,-25C,85C,1

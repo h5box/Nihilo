@@ -1,0 +1,30 @@
+// S002
+// An LM358 follows its input only up to two volts below its supply: 4 V are too much with 5 V.
+use passive
+use analog/op-amp
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    net IN
+    net OUT
+    u: Lm358
+    u.VCC -- V5
+    u.GND -- GND
+    V5 -- r1: Res(1k) -- IN -- r2: Res(4.7k) -- GND
+    IN -- u.INAP
+    u.OUTA -- u.INAN
+    u.OUTA -- OUT -- r3: Res(10k) -- GND
+    GND -- u.INBP
+    u.OUTB -- u.INBN
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

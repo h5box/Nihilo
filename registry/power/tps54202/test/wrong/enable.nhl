@@ -22,7 +22,6 @@ device Wrong {
     u.FB -- FB
     u.EN -- MAIN
     MAIN -- cin: Cap(10uF, volts: 50V) -- GND
-    BOOT -- cboot: Cap(100nF) -- SW
     VOUT -- c1: Cap(22uF, volts: 25V) -- GND
     VOUT -- c2: Cap(22uF, volts: 25V) -- GND
     VOUT -- c3: Cap(22uF, volts: 25V) -- GND

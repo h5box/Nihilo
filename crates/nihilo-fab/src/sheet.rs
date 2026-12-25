@@ -26,8 +26,14 @@ pub struct Beside {
     pub door_mm: Option<f64>,
     /// `test/jig.md` tells about the jig.
     pub jig: bool,
+    /// The printed parts of the enclosure, by the names of their files in `mechanics/`.
+    pub case: Vec<String>,
     /// They lie in `mechanics/solids/`.
     pub solids: Vec<OwnSolid>,
+    /// The test of finished boards is still worked out, and `test/` is not there.
+    pub untested: bool,
+    /// What the test does not find, the most of it first, and what a person can do about it.
+    pub unfound: Vec<String>,
 }
 
 /// `order.md`: what to upload, what to choose, what to look at before paying.
@@ -145,7 +151,12 @@ impl<'a> Sheet<'a> {
             let own: Vec<&str> = own.iter().map(|(id, _)| d.parts[*id].refdes.as_str()).collect();
             rows.push(["left to you".into(), format!("{}, see [below](#what-you-buy-and-solder-yourself)", own.join(", "))]);
         }
-        rows.push(["bill".into(), format!("about {:.0} USD, without shipping, customs and taxes", self.bill().0)]);
+        let more: Vec<&str> = self.beside.case.iter().chain(self.beside.solids.iter().map(|b| &b.name)).map(String::as_str).collect();
+        let without = if more.is_empty() { "" } else { "what goes around the board, " };
+        if !more.is_empty() {
+            rows.push(["around the board".into(), format!("{}, see [below](#what-else-belongs-to-it)", more.join(", "))]);
+        }
+        rows.push(["bill".into(), format!("about {:.0} USD, without {without}shipping, customs and taxes", self.bill().0)]);
         p.table(["in short", ""], rows);
     }
 
@@ -593,18 +604,28 @@ impl<'a> Sheet<'a> {
             _ => "Load the programs from `firmware/`, each into its own chip, and test",
         };
         let before = if d.enclosure.is_some() { ", before you close the enclosure" } else { "" };
-        todo.push(format!(
-            "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, without \
-             any board.{}",
-            if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
-        ));
+        todo.push(match self.beside.untested {
+            true => format!(
+                "{load} every board{before}. How is not worked out yet: the boards can be ordered meanwhile, and `nihilo fab`, run to its end, \
+                 puts the test into `test/` and tells here how it is used."
+            ),
+            false => format!(
+                "{load} every board{before}: `python3 test/test.py` leads through it and keeps the list. With `--practise` it shows how, \
+                 without any board.{}",
+                if self.beside.jig { " `test/jig.md` tells how the jig for it is printed, put together and wired." } else { "" }
+            ),
+        });
         p.list(todo);
+        if !self.beside.unfound.is_empty() {
+            p.say("**A board that passes the test can still have a mistake.** Of those that the test does not find these are the most. Look for them with a magnifier:");
+            p.list(self.beside.unfound.iter().cloned());
+        }
     }
 
     /// Real parts that the assembler does not fit, and why.
     fn own_parts(&self) -> Vec<(PartId, &'static str)> {
         let fitted: Vec<PartId> = self.o.assembly.iter().flat_map(|a| &a.placed).map(|p| p.id).collect();
-        let left = self.d.real_parts().filter(|(id, _)| self.d.def(*id).class != PartClass::TestPoint && !fitted.contains(id));
+        let left = self.d.real_parts().filter(|(id, _)| !self.d.is_bare(*id) && !fitted.contains(id));
         let mut out: Vec<(PartId, &str)> = left
             .map(|(id, p)| match &p.source {
                 s if s.owned => (id, "you have it already"),
@@ -732,20 +753,37 @@ impl<'a> Sheet<'a> {
         };
         p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
         p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+        for part in self.d.parts.iter().filter(|x| self.d.defs[x.def].off_board) {
+            if let Some(more) = &part.source.fitting {
+                p.say(format!("**{}**: {more}", part.refdes));
+            }
+        }
     }
 
-    /// Brackets and the like, which no factory of boards makes.
+    /// The case, brackets and the like, which no factory of boards makes.
     fn solids(&self, p: &mut Page) {
-        let all = &self.beside.solids;
-        if all.is_empty() {
+        let (all, case) = (&self.beside.solids, &self.beside.case);
+        if all.is_empty() && case.is_empty() {
             return;
         }
         p.title(2, "What else belongs to it");
-        let row = |b: &OwnSolid| {
-            let files = if b.bought { "none: it is bought".into() } else { format!("`mechanics/solids/{0}.stl`, `.step`", b.name) };
-            [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files]
+        let files = |at: &str| format!("`mechanics/{at}.stl`, `.step`");
+        let price = |printed: bool, material: &str| match Plastic::named(material) {
+            Some(_) if printed => "only its plastic is known: ask",
+            _ => "no price: ask",
         };
-        p.table(["solid", "how", "pieces", "files"], all.iter().map(row).collect::<Vec<_>>());
+        let plastic = self.d.enclosure.as_ref().map_or("", |e| &e.material);
+        let mut rows: Vec<[String; 5]> = Vec::new();
+        for name in case {
+            let how = if plastic.is_empty() { "printed".into() } else { format!("printed, {plastic}") };
+            rows.push([name.clone(), how, self.o.devices.to_string(), files(name), price(true, plastic).into()]);
+        }
+        let row = |b: &OwnSolid| {
+            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name)) };
+            [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files, price(b.printed, &b.material).into()]
+        };
+        rows.extend(all.iter().map(row));
+        p.table(["part", "how", "pieces", "files", "USD"], rows);
         p.say(format!(
             "That is for {}. An STL file is for a printer and lies as it is printed; a workshop takes the STEP file. Nobody has made \
              them yet: try one before you make them all.",

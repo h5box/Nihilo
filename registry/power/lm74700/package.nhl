@@ -15,14 +15,16 @@ part Lm74700 {
     class other
     brief "LM74700QDBVRQ1, 4 to 60 V, SOT-23-6"
     // Up to 15 V above ANODE, wherever that is.
-    pin 1 VCAP analog absolute -65V..80V
+    pin 1 VCAP analog absolute -65V..80V required
     pin 2 GND ground
     pin 3 EN input vih 2V vil 0.9V absolute -65V..65V required
     // It may have 5 V below ANODE and 75 V above it; the model tells of more.
     pin 4 CATHODE input supply ANODE vih 1 vil 1 -50mV absolute -5V..75V required
-    pin 5 GATE output supply ANODE absolute -65V..80V
-    pin 6 ANODE power-in operating 4V..60V absolute -65V..65V
+    // Its low level is ANODE, which no output has.
+    pin 5 GATE analog absolute -65V..80V
+    pin 6 ANODE power-in draws 130uA operating 4V..60V absolute -65V..65V  // draws: p6, operating
     need decoupling ANODE 100nF within 6mm
+    need decoupling VCAP to ANODE 100nF within 5mm
     model {
         supply pump top ANODE volts 13V ohms 100ohm
         load charge top VCAP amps 0A volts_min 0.5V

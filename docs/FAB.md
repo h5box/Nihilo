@@ -26,8 +26,12 @@ build/fab/
   test/                 test plan, script for the operator, jig: .step and .stl, jig.md
 ```
 
-It is written completely or not at all. An error at any stage, a scenario that
-fails, an attack that is not tolerated: no package.
+An error at any stage, a scenario that fails, an attack that is not tolerated: no package.
+It is written as soon as the board has passed all of this. What is in `test/` and the share of mistakes that
+the test finds take longest, and the board does not depend on them: they are added when they are done, and
+until then the report, the page, `manifest.json` and `nihilo deploy` say what is lacking.
+With the test comes, at the end of `order.md`, what it does not find: the three largest groups of possible
+mistakes and the parts to look at.
 
 ## Board files
 
@@ -274,9 +278,13 @@ spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets 
 own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
-**High currents.** A net whose `amps`, stated or found in the scenarios, need more than one supply
+**High currents.** A net whose `amps` ask for more than `track` is laid like a supply, whether the
+source gives it a voltage or not; only an area in the layer for supplies belongs to those with
+a voltage, as a node that switches must not be spread there. A net whose `amps`, stated or found in the scenarios, need more than one supply
 track gets an area on the layers outside. Before anything is routed, room is set aside for it along the ways between its contacts
-that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is a tenth wider
+that get least warm: parts with at least 1.5 mm2 of pads on the net, and smaller ones whose
+package says that they pass more than a supply track carries (`max` of the pins, or `amps` in
+`rating` for a pin of a supply or one between which and another a current flows for good). The room is a tenth wider
 than IPC-2221 asks for 10 K, up to 10 mm, for all of `amps` or for what the contacts beyond it are
 made for (`max` of their pins), and goes to both sides where one is too narrow, with
 as many vias as the current needs around the pads where it changes the side. Tracks of others may
@@ -365,7 +373,7 @@ firmware and of a person comes from the scenarios, and only from these:
 | in a scenario | at the jig |
 |---|---|
 | `expect term "..."` before anything is done | the board has to say it after its start |
-| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with |
+| `at .. send term "..."` | the jig types it, to the terminal that the scenarios have most to do with; a `SerialNode` or a `PairNode` (RS-485) of `world/serial-node` counts as one. If the board says nothing by itself, the jig waits before the first line as long as the scenario does |
 | `at .. press sw`, `set sw.pressed` | the operator does it |
 | `set` of a temperature above 35 °C, of a humidity above the usual | hot air, or a breath, on that sensor |
 | `set` of a stimulus whose package says `hand "Hold the magnet at {}." "..."` | the operator does that |
@@ -382,6 +390,14 @@ firmware and of a person comes from the scenarios, and only from these:
 - Of a scenario with several devices the test takes one line that the first passes to the second.
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
   finds, and if there is time for it (`Q006`).
+- A part that complains on good boards and not on the usual one is named (`Q013`).
+
+The jig talks through a serial adapter at two contacts. If no scenario expects or sends anything at a
+`Terminal`, but at a `Computer` that opens the serial port the board has over USB, a cable goes into the
+socket of the board and stays there during the whole test. Cut its 5 V wire: the jig feeds the board, and must
+see all of its current. `test.py` takes the port that was not there before the board had power, or the one
+under `port` in station.json, finds it again after a reset, and starts the clock of a step when the port is open.
+The other row of contacts of a USB-C socket, and those of its plug that carry no data, stay untested.
 
 Machines type without a pause, one line right after the answer to the last. A device that needs
 a while in between should answer when it is ready, not before.
@@ -439,6 +455,8 @@ written, without a jig.
   | 500 V | 0.25 mm | 1.6 mm | 2.5 mm |
 
   The router and the areas keep these distances of their own accord; other nets stay at `clearance`.
+  They go by the voltage and the `volts` of a net in the source, and by more if a scenario has shown it, rounded up to two
+  digits; F010 and KiCad's rules hold the board to the source, P011 to the scenarios.
   Pins of one part are as close as their maker made them, and so may be the tracks that leave them:
   within 0.25 mm of its own pad a track needs only `clearance` to the pins beside it. The placer
   does not know of it yet: where pads of two parts come too close, F010 says so.
@@ -448,6 +466,8 @@ written, without a jig.
   rules of its own; a test holds both checks against each other, 0.01 mm to either side of the limit.
   For the tracks at the pins KiCad's rule is wider than ours: it cannot measure from the pin, and
   takes all tracks that touch the courtyard of the part.
+- **Filled again in KiCad** the copper areas can get necks that KiCad's own check then calls `connection_width`. They
+  are KiCad's: the areas in the files that we hand over have none, and a test asks its check about every one of them.
 - **Pairs**: the potential is solved in the cross section, for each layer on its own, with an
   unbroken plane on the next layer, inside on both next ones,
   ground beside the pair as far away as `clearance`, and the solder mask as 0.02 mm with a
@@ -566,6 +586,10 @@ those that are needed, because orders with a remark wait longer:
 - "Solder mask bridge is required." when any web is narrower than 0.2 mm;
 - for the Standard service, which two edges may carry the rails, namely those over which
   no part reaches.
+
+What no factory of boards makes stands in a table of its own: the printed case, each `solid` and the screws of an
+`assembly`, with file, material and pieces. Nobody quotes a price for them; the cost has the plastic of printed ones
+and names the rest.
 
 It asks for "Confirm Parts Placement". Parts with a direction are listed by how sure
 their angle is, first those that nobody has seen in the preview, each with what to look

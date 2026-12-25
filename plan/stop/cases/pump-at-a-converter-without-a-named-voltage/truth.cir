@@ -1,0 +1,32 @@
+pump-at-a-converter-without-a-named-voltage: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model ao3400a_least nmos level=1 vto=0.65 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model ao3401a_least pmos level=1 vto=-0.5 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+.model d4148 d is=1.06e-8 n=1.997 rs=1.076 cjo=0.78p
+* The converter goes on: 1.5 MHz, two thirds of the time at its input.
+v5 v5 0 5
+vsw s 0 pulse(0 5 0 5n 5n 437n 667n)
+rsw s sw 0.1
+c1 sw q 100n
+d2 0 q d4148
+d3 q g d4148
+r1 g 0 100k
+r2 line 0 10k
+d1 line g d4148
+mq1 v5 g out out ao3400a
+dq1 out v5 body3400
+cg g out 0.94n
+rl out 0 1k
+.control
+tran 10n 400u 0 20n
+meas tran gate avg v(g) from=300u to=400u
+meas tran level avg v(out) from=300u to=400u
+echo v(g) = $&gate
+echo v(out) = $&level
+quit
+.endc
+.end

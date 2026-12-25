@@ -1,0 +1,20 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// 7.7 V, where 7 V are the most that it bears.
+use sensor/ekmc1601
+use world/bench-supply
+
+device Wrong {
+    net V 7.7V
+    net GND ground
+    m: MotionSensor
+    m.supply -- V
+    m.gnd -- GND
+    m.out -- o: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+    board { size 40mm x 30mm }
+}

@@ -77,6 +77,7 @@ double rig_stalled_amps(void);
 /* The supply fails, and comes back: the flash keeps what it has. */
 void rig_off(void);
 void rig_on(void);
+bool rig_is_on(void);
 
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);
@@ -94,6 +95,7 @@ void rig_fetches(void);
 bool rig_cached(void);
 bool rig_runs(void);
 int rig_wakes(void);
+int rig_resets(void);
 
 /* Outside: something happens at a moment; somebody watches all pins; wires that depend on others. */
 void at(nh_time t, void (*f)(void *), void *arg);

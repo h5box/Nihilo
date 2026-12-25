@@ -1,4 +1,12 @@
-Nihilo - parts of others in this repository
+Nihilo
+Copyright 2026 The Nihilo Authors
+
+Licensed under the Apache License, Version 2.0; the text stands in the file LICENSE.
+What follows names the parts that come from others, and their licences.
+
+
+Parts of others in this repository
+----------------------------------
 
 Section 1 names the files that were made from the work of others, with their licences. Section 2 names open
 work from which single numbers and names were taken, neither code nor text. The documents of makers from
@@ -22,6 +30,15 @@ Changes:  so101.xml: meshes, materials and settings of the view taken out, the s
           of the camera mount, which came from a mesh, written down as MuJoCo 4.2.0 computes it.
           arm.h: masses, centres, inertias, joints, limits and stops only, as a table in C.
 Neither of the two projects has a NOTICE file (looked at on 24 December 2026).
+
+The motor controller moteus c1
+------------------------------
+Files:    plan/repro/moteus-c1/hw and packages
+Origin:   https://github.com/mjbots/moteus, hw/, commit 5d9c6693123a68a71894b2b1acdaa12868313307
+Licence:  Apache License, Version 2.0; its text: plan/repro/moteus-c1/LICENSE
+Changes:  plotted by KiCad, read back by `nihilo decompile`, places dropped, footprints made smaller; the README.md
+          beside them lists all of it.
+The project has no NOTICE file (looked at on 24 December 2026).
 
 Pins and alternate functions of STM32
 -------------------------------------
@@ -79,7 +96,9 @@ ESP-IDF - https://github.com/espressif/esp-idf - Apache License 2.0
 
 moteus - https://github.com/mjbots/moteus - Apache License 2.0
     Copyright 2023 mjbots Robotic Systems, LLC.
-    The constants of the motor mj5208 in registry/motor/brushless/package.nhl.
+    The constants of the motor mj5208 in registry/motor/brushless/package.nhl. What is connected to what on their
+    controller r4.11, in crates/nihilo-native/tests/moteus/main.nhl. Their firmware 1.2.1 is not here: that test
+    runs it where tools/moteus-firmware.sh has fetched it.
 
 pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.0
     Three rows of table 6-1 of IPC-2221 as that program has them, in crates/nihilo-geom/src/classes.rs.
@@ -89,7 +108,8 @@ pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.
 ============================================
 
 Cargo.lock names them with version and checksum; none of their code is in this repository. Whoever passes on
-a finished program has to pass on their licences as well, which lie in the sources of these versions.
+a finished program has to pass on their licences as well: tools/notices.py collects them from the sources of
+these versions into THIRD-PARTY.txt.
 
 
 Names of makers and their products are the property of their owners and say here only which part is meant.

@@ -208,6 +208,8 @@ uint32_t timer_fresh(uint8_t timer);
 enum { SAMPLE_15 = 1, SAMPLE_28 = 2, SAMPLE_480 = 7 };
 #define ADC_CURRENT_CYCLES ((15 + 12) * ADC_DIVIDER)
 #define ADC_INPUT_CYCLES ((28 + 12) * ADC_DIVIDER)
+/* DS table 67, tlat: what passes before a trigger is heard */
+#define ADC_LATENCY_CYCLES (3 * ADC_DIVIDER)
 
 /* Starts all three converters, once. */
 void adc_on(void);

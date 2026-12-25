@@ -1,0 +1,16 @@
+# InvenSense, ICS-43434, DS-000069, revision 1.2, 08/29/2016 (C5656610.pdf); absolute maximum ratings PDF page 8, supply page 4 (also page 10)
+# "Digital Pin Input Voltage -0.3V to VDD + 0.3V or 3.63V, whichever is less": absolute gives the fixed limit, over-supply the relative one, the lower counts. SD is an output that tristates; it is given the same limits because it is a digital pin (INFERRED)
+# VDD: absolute maximum and top of the operating range are the same 3.63V. Digital characteristics hold for 1.8 to 3.3V (page 6)
+# ambient is "Temperature Range, Biased". ESD: only a caution without a number. No theta-ja, no junction temperature, no pin current
+part,what,pin,low,high,page
+Ics43434,absolute,VDD,-0.3V,3.63V,8
+Ics43434,absolute,WS,-0.3V,3.63V,8
+Ics43434,over-supply,WS,,0.3V,8
+Ics43434,absolute,LR,-0.3V,3.63V,8
+Ics43434,over-supply,LR,,0.3V,8
+Ics43434,absolute,SCK,-0.3V,3.63V,8
+Ics43434,over-supply,SCK,,0.3V,8
+Ics43434,absolute,SD,-0.3V,3.63V,8
+Ics43434,over-supply,SD,,0.3V,8
+Ics43434,operating,VDD,1.65V,3.63V,4
+Ics43434,ambient,,-40C,85C,8

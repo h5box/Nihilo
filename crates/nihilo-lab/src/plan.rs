@@ -21,28 +21,70 @@ mod wires;
 mod words;
 
 use crate::Watch;
-use crate::crew::Clock;
+use crate::crew::{self, Clock};
 use bad::{Shop, cases};
 use bench::{Bench, Reading, Room, Stand};
 use draft::{Candidate, candidates};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::Firmware;
+use std::time::Instant;
 
 pub use around::agrees;
 pub use limits::passes;
 pub use sheet::{Unfelt, serial_volts, sheet, to_people, tool, unfelt};
+
+/// How much there is to simulate for a test and for what it finds.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Work {
+    pub good: usize,
+    /// With one mistake each. They are tried to choose the steps, and again with the finished plan.
+    pub bad: usize,
+    /// Roughly, on this computer.
+    pub seconds: f64,
+}
+
+impl std::fmt::Display for Work {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        write!(f, "{} good boards and {} with a mistake each, those twice", self.good, self.bad)?;
+        crew::said(self.seconds).map_or(Ok(()), |t| write!(f, ", roughly {t}"))
+    }
+}
+
+/// What the jig cannot reach on this board, as far as that is seen without any simulation: a contact in the way of
+/// another, a chip that cannot be written.
+pub fn contacts(d: &Design, l: &Layout, f: &[Firmware]) -> Vec<Diag> {
+    let mut notes = Vec::new();
+    wires::wires(d, l, f, &mut notes);
+    notes
+}
+
+/// Whether good boards start in the jig and take their firmware, in every state they may be in. Takes seconds, and
+/// without it there is no test. Says how much work the test will be.
+pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<Work, Diags> {
+    w.say("a good board in the jig");
+    let mut wires = wires::wires(d, l, f, &mut Vec::new());
+    let good = Stand::new(p, d, wires.serial, f)?;
+    wires::feed(d, &good, &mut wires, &mut Vec::new())?;
+    let factors = spread::factors(d);
+    let begun = Instant::now();
+    let tried = draft::states_tried(&factors).1.len();
+    draft::hungriest(d, &good, &factors, &wires, f, w)?;
+    let (good, bad) = (spread::runs(factors.len()), cases(d, &faults::faults(d, l)).len());
+    Ok(Work { good, bad, seconds: crew::ahead(begun.elapsed(), tried, good + 2 * bad) })
+}
 
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags> {
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
     let mut wires = wires::wires(d, l, f, &mut notes);
-    let good = Stand::new(p, d, wires.serial, f)?;
+    let good = Stand::new(p, d, wires.line(), f)?;
     wires::feed(d, &good, &mut wires, &mut notes)?;
     let relay = wires::relay(p, d, f, wires.serial)?;
-    let mut all = candidates(d, &good, &wires, f, relay, &mut notes)?;
     let factors = spread::factors(d);
+    let states = draft::hungriest(d, &good, &factors, &wires, f, w)?;
+    let mut all = candidates(d, &good, &wires, f, relay, states, &mut notes)?;
     notes.extend(spread::taken_for_granted(d));
     let around = around::Surroundings::new(spread::around(&good.design), &factors);
     let (mut found, pace) = good::ranges(&good, &around, &mut all, &mut notes, w)?;
@@ -51,7 +93,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let tried = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, serial: wires.serial, all: &all, faults: &faults, pace, cases, readings: tried };
+    let mut shop = Shop { p, f, line: wires.line(), all: &all, faults: &faults, pace, cases, readings: tried };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
@@ -74,9 +116,9 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
                 compared.extend(range.zip(near.as_ref()).map(|(range, near)| around.compared(near, range, place, number)));
             }
         });
-        draft::spare(&good, &mut steps)?;
+        draft::spare(&good, &mut steps, states)?;
         let (around, compared) = around::used(around.all.clone(), compared);
-        let draft = TestPlan { serial: wires.serial, steps, around, compared, ..TestPlan::default() };
+        let draft = TestPlan { serial: wires.serial, usb: wires.usb.clone(), steps, around, compared, ..TestPlan::default() };
         let Some((step, why)) = refused(&draft, &readings(&mut Bench::new(&good, &good.design, Room::USUAL)?, &draft)) else {
             break (draft.steps, (draft.around, draft.compared));
         };
@@ -96,7 +138,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let used = nets_of(&steps, &wires);
     let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
-    Ok(TestPlan { probes, serial: wires.serial, steps, seconds, notes, around, compared })
+    Ok(TestPlan { probes, serial: wires.serial, usb: wires.usb, steps, seconds, notes, around, compared })
 }
 
 /// Promises of the source about how little the device takes from its supply, on which a year on batteries
@@ -135,7 +177,7 @@ fn asleep(d: &Design, steps: &[TestStep]) -> Vec<Diag> {
 
 /// Runs the plan against boards with one fault each.
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags> {
-    let stand = Stand::new(p, d, plan.serial, f)?;
+    let stand = Stand::new(p, d, plan, f)?;
     let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
     let good = readings(&mut b, plan);
     if let Some((_, why)) = refused(plan, &good) {
@@ -149,7 +191,7 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmw
         if plan.steps.is_empty() || faults::wiring(&c.design) == same {
             return Ok(good.clone());
         }
-        let stand = Stand::new(p, &c.design, plan.serial, f).map_err(first)?;
+        let stand = Stand::new(p, &c.design, plan, f).map_err(first)?;
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
         b.mistrust(pace)?;
         Ok::<_, Diag>(readings(&mut b, plan))

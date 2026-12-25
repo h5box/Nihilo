@@ -22,6 +22,8 @@ static const converter_numbers NUMBERS = {
     .off = 1.5e-6,
     .transition = 10e-9,
     .charge = 0.5e-9,
+    .high = 0.085,
+    .low = 0.035,
     .slow = 2.5e-6,
 };
 #define SLOW_HERTZ 1.25e6

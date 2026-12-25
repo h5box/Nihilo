@@ -1,7 +1,7 @@
 //! Devices that lack something, or have more of it than usual.
 
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
-use nihilo_ir::{Diag, PassedOver, RedteamReport, Verdict};
+use nihilo_ir::{AttackResult, Diag, PassedOver, RedteamReport, Verdict};
 use nihilo_lab::{RedteamOptions, Watch};
 use std::sync::atomic::AtomicBool;
 
@@ -308,6 +308,19 @@ scenario heat for 700ms {
     assert!(f.code == "R005" && f.message.contains("ERR") && told, "{}", tell(&[&r.attacks[0]]));
 }
 
+/// What pulls at a shaft is not how one motor differs from the next: only the story says how much hangs there.
+#[test]
+fn what_hangs_on_a_motor() {
+    let r = lamp(&[
+        ("use power/ap2112k\n", "use power/ap2112k\nuse lab/contact\n"),
+        ("    net GND ground\n", "    net GND ground\n    V3V3 -- winch: Winch -- GND\n"),
+        ("    expect volts V3V3", "    expect current winch -100uA..100uA from 100ms\n    expect volts V3V3"),
+    ])
+    .attacked(&["stimulus winch.weight at 1", "tolerance resistors high capacitors high chips high supply high"]);
+    assert_eq!(r.attacks.len(), 2);
+    assert!(r.attacks.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
+}
+
 /// Every piece of the device differs from the usual one, and one of them is enough.
 #[test]
 fn the_piece_to_blame_is_named() {
@@ -352,6 +365,176 @@ fn what_cannot_be_simulated() {
     assert_eq!((r.attacks.len(), r.attacks[0].verdict), (1, Verdict::Unknown));
     let f = &r.attacks[0].findings[0];
     assert!(f.code == "R007" && f.message.contains("no part of the harness feeds the device"), "{}", tell(&[&r.attacks[0]]));
+}
+
+/// What a device hangs on outside of a laboratory: a brick with a cable, and cells. The brick is given other
+/// voltages and begins at the one it was bought for. The voltage of cells is that of their charge, which is a
+/// stimulus; they are plugged in and put in the wrong way round like any other source.
+#[test]
+fn supplies_from_a_shop() {
+    let fed = |part: &str| {
+        let used = format!("use world/{part}");
+        let of = match part {
+            "adapter" => "power: Adapter(5V)",
+            "battery-pack" => "power: LithiumPack(cells: 1)",
+            _ => "power: AaaCells(cells: 3)",
+        };
+        let changes = [
+            ("use world/bench-supply", used.leak() as &str),
+            ("power: BenchSupply", of),
+            ("net VIN 5V", "net VIN 5V\n    net PLUG 4.5V"),
+            ("plug.P2 -- rin", "plug.P2 -- PLUG -- rin"),
+        ];
+        lamp(Box::leak(Box::new(changes))).attacked(&["supply"])
+    };
+    for part in ["adapter", "battery-pack", "aaa-cells"] {
+        let r = fed(part);
+        let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+        let has = |what: &str| names.iter().any(|n| n.contains(what));
+        assert!(r.attacks.iter().flat_map(|a| &a.findings).all(|f| f.code != "R007"), "{part}: {}", tell(&bad(&r)));
+        assert!(has("plugged in under voltage") && has("reversed") && has("of cable"), "{part}: {names:?}");
+        assert_eq!(has("sags to 2.5V") && has("at 9V") && has("falls and rises slowly"), part == "adapter", "{part}: {names:?}");
+    }
+}
+
+/// A cell that is ordered with the device is no piece of it that comes out empty or the wrong way round: people empty
+/// it, take it out and turn it round, and afterwards the device has to work again.
+#[test]
+fn a_cell_that_comes_with_the_device() {
+    const HARDWARE: &str = "use passive\nuse battery/cells\n
+device Lantern {
+    net BAT 3.6V
+    net GND ground
+    cell: Lp503035
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+    BAT -- r: Res(10k) -- GND
+}
+
+scenario rest for 100ms {
+    expect volts BAT 4.1V..4.21V from 20ms
+}
+";
+    for part in ["Lp503035", "Inr18650P30b"] {
+        let changes = Box::leak(Box::new([("Lp503035", part)]));
+        let r = Case { hardware: HARDWARE, changes, defines: &[] }.attacked(&["tolerance", "stimulus"]);
+        let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+        assert!(names.contains(&"stimulus cell.charge at 0") && names.contains(&"stimulus cell.connected at 0"), "{names:?}");
+        assert!(bad(&r).is_empty(), "{part}: {}", tell(&bad(&r)));
+    }
+}
+
+/// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
+/// round, and a coin in its holder touches both contacts with its case and gives nothing.
+#[test]
+fn a_cell_that_knows_what_it_is_when_turned() {
+    let r = |used: &str, cell: &str| {
+        let hardware = format!(
+            "use passive\nuse logic/gate\n{used}\n
+device Small {{
+    net BAT 3V
+    net OUT
+    net GND ground
+    g: Inverter
+    g.VCC -- BAT
+    g.GND -- GND
+    g.A -- GND
+    g.Y -- OUT -- r: Res(10k) -- GND
+    {cell}
+}}
+
+scenario works for 100ms {{
+    expect volts OUT 2.8V..3.1V from 20ms
+}}
+"
+        );
+        Case { hardware: hardware.leak(), changes: &[], defines: &[] }.attacked(&["supply cell reversed", "stimulus"])
+    };
+    let coin = r(
+        "use battery/cells\nuse battery/coin-holder",
+        "h: CoinHolder\nh.PLUS -- BAT\nh.MINUS -- GND\ncell: Cr2032\ncell.PLUS -- BAT\ncell.MINUS -- GND",
+    );
+    assert!(coin.attacks.iter().any(|a| a.name == "supply cell reversed"));
+    assert!(coin.attacks.iter().all(|a| !a.name.contains("cell.turned")), "once is enough");
+    assert!(bad(&coin).is_empty(), "{}", tell(&bad(&coin)));
+    let row = r(
+        "use world/aaa-cells\nuse battery/aaa-holder",
+        "h: AaaHolder2\nh.PLUS -- BAT\nh.MINUS -- GND\nharness {\ncell: AaaCells(2)\ncell.P -- BAT\ncell.N -- GND\n}",
+    );
+    let hurt = bad(&row);
+    assert!(hurt.iter().any(|a| a.name == "supply cell reversed" && tell(&[a]).contains("R003")), "{}", tell(&hurt));
+}
+
+/// The scenario begins without cells and shows how they are put in. After an attack they are in, and nobody has taken
+/// them out for good.
+#[test]
+fn a_scenario_that_puts_the_cells_in() {
+    const HARDWARE: &str = "use passive\nuse world/aaa-cells\n
+device Lantern {
+    net BAT 4.5V
+    net GND ground
+    BAT -- r: Res(10k) -- GND
+    harness {
+        cells: AaaCells(3)
+        cells.P -- BAT
+        cells.N -- GND
+    }
+}
+
+scenario handled for 100ms {
+    set cells.connected 0
+    at 20ms set cells.connected 1
+    expect volts BAT 4.4V..4.6V from 40ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["stimulus"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    for name in ["stimulus cells.connected at 0", "stimulus cells.turned at 1", "stimulus cells.charge at 0"] {
+        assert!(names.contains(&name), "{names:?}");
+    }
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
+}
+
+/// A charger from which a device asks for 12 V. It is given at the edges of what the standard allows, sags and goes, and
+/// nobody puts a source of 5 V with a ripple in its place.
+#[test]
+fn a_charger_that_was_talked_into_twelve_volts() {
+    const HARDWARE: &str = "use passive\nuse power/ch224a\nuse world/pd-charger\n
+device Trigger {
+    net VBUS 12V
+    net CC1
+    net CC2
+    net CFG1
+    net GND ground
+    u: Ch224a
+    u.GND -- GND
+    u.VHV -- VBUS
+    u.VBUS -- VBUS
+    u.CC1 -- CC1
+    u.CC2 -- CC2
+    u.CFG1 -- CFG1
+    CFG1 -- set: Res(24k) -- GND
+    VBUS -- c1: Cap(1uF, volts: 50V) -- GND
+    VBUS -- load: Res(10k) -- GND
+    harness {
+        host: PdCharger(65W)
+        host.VBUS -- VBUS
+        host.GND -- GND
+        host.CC1 -- CC1
+        host.CC2 -- CC2
+    }
+}
+
+scenario twelve for 900ms {
+    expect volts VBUS 11.3V..12.7V from 700ms
+}
+";
+    let r = Case { hardware: HARDWARE, changes: &[], defines: &[] }.attacked(&["supply", "stimulus"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    let has = |what: &str| names.iter().any(|n| n.contains(what));
+    assert!(has("at 4.75V") && has("at 5.5V") && has("sags to 2.5V") && has("falls and rises slowly"), "{names:?}");
+    assert!(!has("ripple") && has("host.speaks at 0") && has("host.flipped at 1"), "{names:?}");
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
 /// Two supplies, each through a diode: what happens to one of them does not matter.
@@ -473,6 +656,21 @@ fn what_the_world_outside_says() {
     ];
     const PRESSES: &str = "    at 260ms set start.closed 1\n    at 335ms set start.closed 0\n    at 465ms set start.closed 1\n    at 540ms set start.closed 0\n";
     let r = Case { hardware: HEALTHY, changes: START, defines: &["TOGGLES"] }.attacked(&["stimulus start.closed at 1"]);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
+/// Who holds the shaft of a motor does something to the device; it is no piece of the motor that differs from the
+/// others. The current may be another one meanwhile, and what the device promises holds again afterwards.
+#[test]
+fn a_shaft_that_somebody_holds() {
+    const HELD: &[(&str, &str)] = &[
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/fan"),
+        ("    net GND ground", "    net GND ground\n    net TURNS"),
+        ("    harness {", "    V3V3 -- rfan: Res(22) -- TURNS -- fan: Fan -- GND\n\n    harness {"),
+        ("    expect current dled 0.3mA..2mA from 50ms\n", "    expect volts TURNS 3.1V..3.3V from 50ms\n"),
+    ];
+    let r = Case { hardware: LAMP, changes: HELD, defines: &[] }.attacked(&["stimulus fan.held at 1"]);
+    assert_eq!(r.attacks.len(), 1);
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
@@ -657,7 +855,7 @@ fn unknown_names_are_refused() {
     let refused = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     assert_eq!(refused.0.len(), 1);
     let help = "did you mean `esd`? kinds of attacks: first, supply, esd, miswire, bus, serial, power-loss, temperature, operator, \
-                second-blow, tolerance, stimulus; `nihilo redteam --list` names every single one";
+                second-blow, tolerance, stimulus, mad; `nihilo redteam --list` names every single one";
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some(help)));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
 }
@@ -856,6 +1054,24 @@ fn what_an_instrument_is_never_told() {
     assert!(help.contains("supply, esd, miswire") && help.contains("nihilo redteam --list"), "{help}");
 }
 
+/// A short that a scenario makes with an instrument takes the supply away. No device works meanwhile, but this one
+/// does afterwards.
+#[test]
+fn an_instrument_that_shorts_the_supply() {
+    const SHORTED: &[(&str, &str)] = &[
+        ("use world/terminal", "use world/terminal\nuse world/bench-load"),
+        (
+            "        term: Terminal(115200baud)",
+            "        load: BenchLoad\n        load.P -- V3V3\n        load.N -- GND\n        term: Terminal(115200baud)",
+        ),
+        ("    ambient 23C\n", "    ambient 23C\n    at 50ms set load.shorted 1\n    at 51ms set load.shorted 0\n"),
+    ];
+    let r = Case { hardware: HEALTHY, changes: SHORTED, defines: &[] }.attacked(&["stimulus load.shorted at 1"]);
+    let codes: Vec<_> = r.attacks[0].findings.iter().filter(|f| f.code == "R005" || f.code == "R004").collect();
+    assert!(codes.is_empty(), "{codes:?}");
+    assert_eq!(r.attacks[0].verdict, Verdict::Recovered);
+}
+
 /// Once the plug was out, a converter that began once its supply stood holds the supply down for good. The
 /// regulator gets hot, but what is wrong is said to be the net.
 #[test]
@@ -891,4 +1107,73 @@ device Healthy {",
         assert!(f.help.as_ref().is_some_and(|h| h.contains("V3V3") && !h.contains("larger part")), "{:?}", f.help);
         assert_eq!(f.data["hung"]["net"], "V3V3");
     }
+}
+
+/// A capacitor behind a diode keeps the highest voltage it has seen. The lamp shines on, and nobody has to
+/// come and get it back.
+#[test]
+fn a_promise_that_is_too_tight() {
+    const KEEPS: &[(&str, &str)] = &[
+        (
+            "    harness {",
+            "    net PEAK\n    VIN -- rpeak: Res(1k) -- dpeak: Diode4148 -- PEAK\n    PEAK -- cpeak: Cap(22uF) -- GND\n\n    harness {",
+        ),
+        ("    expect current dled", "    expect volts PEAK 3V..4.3V from 50ms\n    expect current dled"),
+    ];
+    let r = lamp(KEEPS).attacked(&["supply power at 5.25V", "supply power at 9V"]);
+    let found = |name: &str| {
+        let a = r.attacks.iter().find(|a| a.name == name).unwrap();
+        let f = a.findings.iter().find(|f| ["R004", "R019"].contains(&f.code.as_str())).unwrap_or_else(|| panic!("{}", tell(&[a])));
+        (a.verdict, f.code.clone(), f.message.clone())
+    };
+    let (verdict, code, text) = found("supply power at 5.25V");
+    assert_eq!((verdict, code.as_str()), (Verdict::Shifted, "R019"), "{text}");
+    assert!(verdict > Verdict::Recovered && text.contains("seen: 4.36") && text.contains("before 4."), "{text}");
+    // Almost twice as much is no trifle. VIN lies behind a diode as well, and never had 5 V.
+    let (_, code, text) = found("supply power at 9V");
+    assert!(code == "R004" && text.contains("PEAK") && !text.contains("VIN is at"), "{text}");
+}
+
+/// A magnet that only the longer scenario switches on. When the supply goes meanwhile, its current goes
+/// on through whatever hangs on the same rail, and before nobody had looked at that.
+#[test]
+fn a_load_that_the_judge_never_sees() {
+    const MAGNET: &[(&str, &str)] = &[
+        ("    harness {", "    pull: Header4\n    pull.P1 -- VIN\n    pull.P2 -- GND\n    harness {"),
+        ("plug.P2 -- rin: Res(22) -- din", "plug.P2 -- rin: Res(2.2) -- din"),
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+        (
+            "power.N -- GND",
+            "power.N -- GND\n        c: Contact\n        m: Coil\n        pull.P1 -- c.A\n        c.B -- m.A\n        m.B -- pull.P2",
+        ),
+        (
+            "scenario shine",
+            "scenario pulls for 400ms {\n    at 100ms set c.closed 1\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine",
+        ),
+    ];
+    let (p, d) = lamp(MAGNET).compile();
+    let all = nihilo_lab::attacks(&p, &d, 1, &mut Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) }).unwrap();
+    let mut kinds: Vec<&str> = all.iter().map(|a| a.kind.as_str()).collect();
+    kinds.dedup();
+    assert_eq!(kinds, ["supply", "esd", "miswire", "power-loss", "temperature", "second-blow", "tolerance", "stimulus"]);
+    let r = lamp(MAGNET).attacked(&["power-loss"]);
+    assert_eq!(r.judged_by.as_deref(), Some("shine"));
+    let [load] = &r.at_work[..] else { panic!("{:?}", r.at_work) };
+    assert_eq!((load.scenario.as_str(), load.part.as_str()), ("pulls", "m"));
+    // 5 V less 0.9 V of the diode over 2.2 + 1 + 22 ohms and some of the cable: 0.16 A, and that in 22 ohms.
+    assert!((0.5..0.6).contains(&load.watts) && (0.1..0.4).contains(&load.at), "{load:?}");
+    let (met, not): (Vec<&AttackResult>, Vec<_>) = bad(&r).into_iter().partition(|a| a.name.contains(" while m takes "));
+    assert!(!met.is_empty() && not.is_empty(), "{}", tell(&bad(&r)));
+    let below =
+        |a: &&AttackResult| a.findings.iter().any(|f| f.subject == ["ldo.VIN"] && f.data["value"].as_f64().is_some_and(|v| v < -0.5));
+    assert!(met.iter().any(below), "{}", tell(&met));
+}
+
+/// Whoever knows which scenario matters says so, even if another one promises more.
+#[test]
+fn the_judge_is_named() {
+    const CHOSEN: &[(&str, &str)] =
+        &[("scenario shine", "scenario glow for 100ms {\n    judge\n    expect volts V3V3 3.2V..3.4V from 50ms\n}\n\nscenario shine")];
+    let r = lamp(CHOSEN).attacked(&["temperature"]);
+    assert_eq!(r.judged_by.as_deref(), Some("glow"));
 }

@@ -20,7 +20,7 @@ part Tvs {
     // at 10 mA is an estimate, the slope meets the highest 3.5 V at 25 A.
     model { diode d A K is 1.8e-14A n 1 rs 0.105ohm cj cj bv bv rbv rbv }
     // `watts` is what brings the junction from 25 C to 150 C in still air.
-    rating { peak-amps ipp; watts watts; theta-ja theta; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
+    rating { standoff standoff; peak-amps ipp; watts watts; theta-ja theta; junction -55C..150C; ambient -55C..150C; esd-contact 30kV }
     source { maker "Zhuhai Hongjiacheng"; cpl 0deg; as-of "2026-12-24" }
     // Pages 2, "Package Outline Dimensions": both series give the same lands.
     footprint "SMB" {

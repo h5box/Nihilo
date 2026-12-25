@@ -1,0 +1,34 @@
+// A supply of 12 V, both ways round: 10 mA at the output, plus where plus belongs.
+use diode/bridge
+use passive
+use world/bench-source
+
+device Turnable {
+    net ONE
+    net TWO
+    net VOUT 10V
+    net GND ground
+    b: Mb10s
+    b.AC1 -- ONE
+    b.AC2 -- TWO
+    b.PLUS -- VOUT
+    b.MINUS -- GND
+    VOUT -- load: PowerRes(1k) -- GND
+    ONE -- r1: Res(1M) -- GND
+    TWO -- r2: Res(1M) -- GND
+    harness {
+        // It hangs in the air: which of its ends is ground the bridge decides.
+        s: BenchSource(0.05ohm)
+        s.P -- ONE
+        s.N -- TWO
+    }
+    board { test-points none }
+}
+
+// Figure 3 has 0.64 V at 10 mA; with the tenth of a volt up to the highest of the table it is 0.74 V, twice.
+scenario both-ways for 6ms {
+    at 0s set s.volts 12V
+    expect volts VOUT 10.45V..10.55V from 1ms to 3ms
+    at 3ms set s.volts -12V over 200us
+    expect volts VOUT 10.45V..10.55V from 4ms
+}

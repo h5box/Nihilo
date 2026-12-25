@@ -36,7 +36,7 @@ device TestBq25895 {
     PMID -- c4: Cap(10uF, volts: 50V) -- GND
     PMID -- c5: Cap(10uF, volts: 50V) -- GND
     u.SW -- SW
-    u.BTST -- BTST -- c6: Cap(47nF) -- SW
+    u.BTST -- BTST
     u.SYS -- SYS -- c7: Cap(22uF, volts: 25V) -- GND
     SYS -- c8: Cap(22uF, volts: 25V) -- GND
     u.BAT -- BAT -- c9: Cap(10uF, volts: 25V) -- GND

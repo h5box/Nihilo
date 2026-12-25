@@ -35,7 +35,7 @@ part Tca9548a {
     pin 21 A2 input cell in required
     pin 22 SCL bidir cell wire
     pin 23 SDA bidir cell wire drive 133ohm max 6mA
-    pin 24 VCC power-in operating 1.65V..5.5V absolute -0.5V..7V
+    pin 24 VCC power-in draws 80uA operating 1.65V..5.5V absolute -0.5V..7V  // draws: p6, operating, fSCL 400kHz, 5.5V, no load
     port i2c I2C { sda SDA; scl SCL; address 0x70; max 400kHz }
     port b0 I2C { sda SD0; scl SC0; max 400kHz }
     port b1 I2C { sda SD1; scl SC1; max 400kHz }

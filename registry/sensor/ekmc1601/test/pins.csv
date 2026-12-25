@@ -1,0 +1,11 @@
+# Panasonic, PIR motion sensor PaPIRs, VZ series, EKMC160111x, reference specifications Ver. 6.4, 1 April 2021, 10 pages (C5128270.pdf)
+# Ekmc1601111 white, Ekmc1601112 black lens; same values
+# the sheet numbers no pins; numbers are those of the request. Names from the bottom view PDF page 1: notches up and down, VDD upper right, OUT lower right, GND lower left; from above VDD upper left, OUT lower left, GND lower right
+# OUT: P transistor to VDD, nothing pulls it down (page 5): needs a resistor to ground outside; passive as asked. Undefined for up to 30s after power on (page 3)
+part,pad,name,kind
+Ekmc1601111,1,VDD,power-in
+Ekmc1601111,2,OUT,passive
+Ekmc1601111,3,GND,ground
+Ekmc1601112,1,VDD,power-in
+Ekmc1601112,2,OUT,passive
+Ekmc1601112,3,GND,ground

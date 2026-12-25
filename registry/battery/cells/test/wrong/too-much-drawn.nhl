@@ -1,0 +1,25 @@
+// S002 S003
+use passive
+use battery/cells
+use world/bench-supply
+use world/bench-load
+
+// 40 A from a cell that bears 30 A, and it is nearly empty.
+device Wrong {
+    net GND ground
+    net ROUND 3.6V
+    round: Inr18650P30b
+    round.PLUS -- ROUND
+    round.MINUS -- GND
+    ROUND -- r1: Res(100k) -- GND
+    harness {
+        load: BenchLoad
+        load.P -- ROUND
+        load.N -- GND
+    }
+}
+
+scenario drawn for 2s {
+    set round.charge 0.1
+    set load.amps 40A
+}

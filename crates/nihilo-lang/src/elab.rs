@@ -163,6 +163,8 @@ pub struct Elab<'p> {
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
+    /// `before NAME { .. }`: what scenarios begin with.
+    pub beginnings: Vec<Syntax>,
     /// Waits for the scenarios, which it names.
     pub safety: Option<Syntax>,
     solids: Vec<Syntax>,
@@ -213,6 +215,7 @@ impl<'p> Elab<'p> {
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
+            beginnings: Vec::new(),
             safety: None,
             solids: Vec::new(),
             gears: Vec::new(),
@@ -269,6 +272,7 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(&n, "", "0"),
                 "footprint" => {}
                 "scenario" => self.scenarios.push(n),
+                "before" => self.beginnings.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
                 "assembly" => self.assemblies.push(n),
@@ -279,7 +283,7 @@ impl<'p> Elab<'p> {
                 _ => self.diags.push(unknown(
                     &n.head,
                     &file,
-                    &["use", "device", "solid", "gear", "assembly", "scenario", "part", "module", "footprint"],
+                    &["use", "device", "solid", "gear", "assembly", "scenario", "before", "part", "module", "footprint"],
                 )),
             }
         }
@@ -1421,6 +1425,15 @@ impl<'p> Elab<'p> {
             "bottom" => PlacementHint::Bottom,
             _ => return Err(Diag::error("E021", format!("expected {HINTS}, found `{}`", n.head.text)).at(&n.head.span)),
         };
+        // Mostly `place x at 1mm 2mm bottom`.
+        if let Some(more) = a.peek()
+            && let Some(word) = more.word().filter(|w| ["at", "edge", "near", "away", "bottom"].contains(w))
+        {
+            let text = format!("`{}` and `{word}` do not go into one statement", n.head.text);
+            return Err(Diag::error("E021", text)
+                .at(&more.span)
+                .help(format!("each of them is a `place` of its own: `place x {} ..; place x {word}`", n.head.text)));
+        }
         a.done()?;
         Ok(hint)
     }

@@ -1,0 +1,14 @@
+use case/parts
+use passive
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    // A resistor beside the button tells the controller of the panel that the supply is there.
+    V5 -- r1: Res(100k) -- OUT
+    OUT -- r2: Res(10k) -- GND
+}
