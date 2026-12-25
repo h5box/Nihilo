@@ -501,6 +501,26 @@ TEST(basic_port) {
     expect_fault("prescaler");
 }
 
+/* 08-8: RM0444 29.10 — DBG at 0x40015800 (APB1 bit 27 DBGEN). Mirrors Zephyr
+ * soc/st/stm32/common/soc_config.c and embassy-stm32 src/lib.rs. */
+TEST(debug_unit) {
+    enum { DBG = 0x40015800u };
+    rig_start();
+    (void)get(DBG);
+    expect_fault("clock is off");
+    set_bits(RCC_APB1ENR, BIT(27));
+    CHECK((get(DBG) & 0xfff) == 0x466);
+    set(DBG + 0x04, 0x07); /* only DBG_STOP (bit 1) and DBG_STANDBY (bit 2) exist */
+    CHECK(get(DBG + 0x04) == 0x06);
+    set(DBG + 0x08, BIT(12) | BIT(11) | BIT(0));
+    CHECK(get(DBG + 0x08) == (BIT(12) | BIT(11) | BIT(0)));
+    set(DBG + 0x0c, BIT(11) | BIT(15));
+    CHECK(get(DBG + 0x0c) == (BIT(11) | BIT(15)));
+    no_fault();
+    (void)get(DBG + 0x10);
+    expect_fault("no such register");
+}
+
 int main(void) {
     RUN(clocks);
     RUN(clock_faults);
@@ -517,5 +537,6 @@ int main(void) {
     RUN(converter_faults);
     RUN(ports);
     RUN(basic_port);
+    RUN(debug_unit);
     return verdict();
 }

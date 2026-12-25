@@ -343,6 +343,32 @@ static void pwr_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
 
 static const block_kind pwr_kind = {.read = pwr_read, .write = pwr_write};
 
+#ifdef CHIP_IS_G0
+/* RM0444 29.10: nothing halts the core here, so DBG_CR and DBG_APB_FZ1/2 can be written and read back.
+ * Only the supply resets them; extra current in Stop/Standby with DBG_STOP/DBG_STANDBY is not computed. */
+static uint32_t debug_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) {
+    (void)n;
+    uint32_t word = reg & ~3u;
+    if (word == 0)
+        return DEVICE_ID >> 8 * (reg & 3) & lanes(bytes);
+    if (word <= 0x0c)
+        return c->debug[(word >> 2) - 1] >> 8 * (reg & 3) & lanes(bytes);
+    no_register(p, "DBG", reg);
+    return 0;
+}
+
+static void debug_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, int bytes) {
+    (void)n;
+    if (reg < 4 || reg > 0x0c || (reg & 3) || bytes != 4) {
+        no_register(p, "DBG", reg);
+        return;
+    }
+    c->debug[(reg >> 2) - 1] = reg == 4 ? value & 0x06 : value;
+}
+
+static const block_kind debug_kind = {.read = debug_read, .write = debug_write};
+#endif
+
 /* ------------------------------------------------- what the factory wrote */
 
 #define FACTORY_VDDA 3.0 /* DS tables 5 and 6 */
