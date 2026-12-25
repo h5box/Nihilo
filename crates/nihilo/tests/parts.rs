@@ -163,7 +163,7 @@ fn a_line_that_nobody_ends_is_told() {
         );
         std::fs::write(&main, format!("use world/can-node\n{with}\nscenario bus for 2ms {{\n    at {sent}\n}}\n")).unwrap();
         let v = nihilo(&dir.0, &["check"]);
-        assert_eq!(codes(&v).contains(&"S027"), told, "{sent}: {v:#}");
+        assert_eq!(codes(&v).contains(&"S030"), told, "{sent}: {v:#}");
     }
 }
 

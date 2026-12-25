@@ -321,7 +321,7 @@ fn unfinished(d: &Design, s: &Scenario, diags: &mut Diags) {
     for (part, (_, bytes)) in last {
         if !bytes.ends_with(b"\n") {
             let (path, text) = (&d.parts[part].path, String::from_utf8_lossy(bytes));
-            let mut w = Diag::warning("S027", format!("`{path}` waits for the end of the line `{text}`, and `{}` never sends it", s.name));
+            let mut w = Diag::warning("S030", format!("`{path}` waits for the end of the line `{text}`, and `{}` never sends it", s.name));
             w.span = s.origin.clone();
             diags.push(w.help("end the text with `\\n`"));
         }
