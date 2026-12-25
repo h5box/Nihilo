@@ -1153,28 +1153,8 @@ its joint tells a drive that pushes from one that brakes. A finding that the und
 
 ### Steps from outside
 
-`nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
-controller, a script. It reads a JSON object from each line of its standard input and answers each with one line.
-The first line it writes, unasked, has the names of everything: `terminals`, `stimuli` with value and range, `nets`,
-and `values`, the numbers of all parts. Simulated time stands still between two requests, so the same requests give the
-same answers.
-
-| Request | What it does |
-|---|---|
-| `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
-| `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links; it lasts until something else is said about the same |
-| `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
-| `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
-| `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
-
-The first line of a machine also has `joints` with their range, and `links`; answers to `step` and `touch` have `joints`: angle, speed
-and torque of the gear of each. That is the truth, at most half a millisecond old, for rewards and comparisons: what the machine itself
-knows of its joints comes over its wires.
-
-What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
-`python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
-is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
-checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
+`nihilo step` lets a program outside close a loop around a device or a machine. docs/STEP.md has its requests and answers, and a whole
+program; `nihilo explain step` shows it. `python/nihilo_gym` speaks this in Python, and the checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
 
 Bodies can also be those of another simulator. The part `Limbs` of `world/limbs` has up to fourteen shafts for servos or gears in a
 device. 10 us before each full millisecond it writes angle, speed and the mean torque that each shaft got from its motor; whoever is outside

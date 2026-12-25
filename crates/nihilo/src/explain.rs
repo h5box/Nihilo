@@ -68,6 +68,12 @@ const TOPICS: &[Topic] = &[
         text: include_str!("../../nihilo-native/rt/analog.md"),
     },
     Topic {
+        name: "step",
+        file: "docs/STEP.md",
+        about: "how a program of yours moves the simulation on and does things to it: JSON, with an example",
+        text: include_str!("../../../docs/STEP.md"),
+    },
+    Topic {
         name: "fab",
         file: "docs/FAB.md",
         about: "how board, enclosure and order files are made",
@@ -97,7 +103,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, step, fab, physics, diagnostics, status, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
