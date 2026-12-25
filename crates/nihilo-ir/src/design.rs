@@ -1129,6 +1129,9 @@ pub struct Limits {
     /// Maximum junction temperature margin is taken from each part; this caps
     /// the hottest spot on the board surface.
     pub board_c: Option<f64>,
+    /// How long a full battery has to last, s, at what this scenario draws on average.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub lasts: Vec<(f64, String)>,
 }
 
 impl Default for Limits {
@@ -1141,6 +1144,7 @@ impl Default for Limits {
             supply_amps: None,
             size_mm: None,
             board_c: None,
+            lasts: Vec::new(),
         }
     }
 }

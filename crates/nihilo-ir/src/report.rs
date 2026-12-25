@@ -68,6 +68,9 @@ pub struct NodeReport {
     /// looked for it.
     #[serde(default)]
     pub end: Option<End>,
+    /// Of the parts that are a battery, in the order of the parts.
+    #[serde(default)]
+    pub batteries: Vec<BatteryUse>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
     /// Pins of controllers which the firmware has driven high and to which nothing is connected.
@@ -82,6 +85,27 @@ pub struct NodeReport {
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BatteryUse {
+    pub part: PartId,
+    /// What a full one holds, A s.
+    pub coulombs: f64,
+    /// Share of that at the end of the scenario.
+    pub left: f64,
+    /// Mean over the scenario, and over its [`End`]. A current that comes back counts like one that is drawn.
+    pub amps: f64,
+    pub at_end: f64,
+    /// It is fuller at the end of the scenario than when [`End`] began.
+    pub charged: bool,
+}
+
+impl BatteryUse {
+    /// Seconds that a full one lasts at the mean of the scenario; not of one that is charged or gives nothing.
+    pub fn lasts(&self) -> Option<f64> {
+        (!self.charged && self.amps > 0.0 && self.coulombs > 0.0).then(|| self.coulombs / self.amps)
+    }
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -114,7 +138,7 @@ pub struct Warmth {
     pub max_c: f64,
 }
 
-/// Sum over every simulated power source.
+/// Sum over the simulated power sources that feed the device, or over all if none leads to a supply of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SupplyUse {
     pub avg_amps: f64,

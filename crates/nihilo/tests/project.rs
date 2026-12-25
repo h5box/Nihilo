@@ -688,6 +688,61 @@ scenario held for 3s {
     }
 }
 
+/// 1.08 A h at 1.35 A are 48 minutes, whatever the brief says.
+#[test]
+fn how_long_a_battery_lasts() {
+    let dir = Dir::new("lasts");
+    let device = "\
+use passive, world/battery-pack, world/bench-load
+device Warm {
+    net V 3.7V
+    net GND ground
+    V -- r: Res(10k) -- GND
+    limits { lasts @WANTED in @NAME }
+    harness {
+        cell: LithiumPack(cells: 1, amp_hours: 1.08)
+        cell.P -- V
+        cell.N -- GND
+        heat: BenchLoad
+        heat.P -- V
+        heat.N -- GND
+    }
+}
+scenario same-heat for 4s {
+    set heat.amps 1.35A
+}
+scenario rests for 4s {
+    set heat.amps 1.35A
+    at 2s set heat.amps 0A
+}
+";
+    std::fs::create_dir_all(dir.0.join("hw")).unwrap();
+    std::fs::write(dir.0.join("nihilo.toml"), "[device]\nname = \"warm\"\nhardware = \"hw/main.nhl\"\n").unwrap();
+    let played = |wanted: &str, name: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device.replace("@WANTED", wanted).replace("@NAME", name)).unwrap();
+        nihilo(&dir.0, &["sim", "--who", "V"])
+    };
+    let v = played("10h", "same-heat");
+    let first = &v["result"]["who"][0];
+    assert_eq!((&first["shares"][0]["part"], &first["shares"][0]["way"]), (&json!("cell"), &json!("gives")), "{first:#}");
+    assert!(first["rest"][1].as_f64().unwrap().abs() < 1e-3, "{first:#}");
+    let found = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "S027").unwrap_or_else(|| panic!("{v:#}"));
+    assert_eq!(v["ok"], false);
+    assert_eq!(found["message"], "`cell` lasts 48 min at what `same-heat` draws, 1.35A on average; `limits` asks for 10 h");
+    assert!(found["span"]["line"] == 6 && found["help"].as_str().unwrap().contains("`nihilo sim same-heat --who V`"), "{found:#}");
+    let seconds = |run: usize| v["result"]["runs"][run]["nodes"][0]["batteries"][0]["lasts_seconds"].as_f64().unwrap();
+    assert!((seconds(0) / 2880.0 - 1.0).abs() < 2e-3, "{}", seconds(0));
+    // Half of the time nothing but 0.37 mA flows.
+    assert!((seconds(1) / 5760.0 - 1.0).abs() < 2e-3, "{}", seconds(1));
+    let end = v["result"]["runs"][1]["nodes"][0]["batteries"][0]["used"]["at_end"].as_f64().unwrap();
+    assert!((3e-4..5e-4).contains(&end), "{end}");
+
+    assert!(!codes(&played("47min", "same-heat")).contains(&"S027"));
+    let v = played("47min", "same-heet");
+    let wrong = v["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "E040").unwrap_or_else(|| panic!("{v:#}"));
+    assert_eq!(wrong["help"], "did you mean `same-heat`?");
+}
+
 #[test]
 fn a_file_full_of_mistakes() {
     let dir = Dir::new("full-of-mistakes");

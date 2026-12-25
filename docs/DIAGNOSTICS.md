@@ -880,7 +880,9 @@ ground of the device: a chip that guards a cell stands on the cell's minus.
 
 ### S004 - More supply current than allowed
 
-The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`.
+The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`. It is what the sources
+of the harness give that lead to a supply of the board, through switches, cables, fuses or resistors up to 10 ohm. What
+feeds a neighbour on the bus, or puts a voltage to an input, is left out; if no source leads to a supply, all count.
 `nihilo sim NAME --who NET` lists who takes how much from a net and who gives it, over the scenario and over its last
 second, when a device that sleeps is asleep: the most first, resistors that somebody forgot among them.
 
@@ -1028,6 +1030,15 @@ that finely. But what the net has from a supply that moves, for example through 
 50 µV, or by the resolution if that is more. The message says how much of that reaches the pin, or the difference
 to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
+
+### S027 - The battery is empty before its time
+
+`limits { lasts 10h in NAME }` promises how long a full battery lasts if the device goes on as it does in this scenario.
+What the battery holds, over its average current in the scenario, is less. The scenario should show an ordinary day,
+sleep included: what the device takes while it comes up counts for much in a short one. Left out are that a battery
+holds less at a large current or in the cold, that it ages, and that the device may stop before it is empty; what a
+motor feeds back counts as if it were drawn. The message comes too if nobody can tell: no battery feeds the device in
+that scenario, or it is being charged.
 
 ## Layout, enclosure, physics
 

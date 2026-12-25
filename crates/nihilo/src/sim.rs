@@ -12,6 +12,7 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
+use nihilo_native::judge::lasting;
 use nihilo_native::who::{Share, Way, Who, who};
 use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings};
 use serde_json::{Value, json};
@@ -223,6 +224,17 @@ impl Sim {
             amps(n.supply.peak_amps),
             format_si(rounded(n.supply.peak_at), Unit::Second)
         );
+        for b in &n.batteries {
+            let _ = write!(out, "  battery   {}: {} on average", d.parts[b.part].path, amps(b.amps));
+            if let Some(lasts) = b.lasts() {
+                let _ = write!(out, ", a full one lasts {}", lasting(lasts));
+                // Coming up or a sleep in the end: the mean says little about either.
+                if b.at_end > 0.0 && !(0.8..1.25).contains(&(b.at_end / b.amps)) {
+                    let _ = write!(out, "; {} at the {} of the end", lasting(b.coulombs / b.at_end), amps(b.at_end));
+                }
+            }
+            out.push('\n');
+        }
         for f in &n.firmware {
             let whose = if n.firmware.len() > 1 { format!("{}: ", d.parts[f.chip].path) } else { String::new() };
             let _ = writeln!(
@@ -776,8 +788,10 @@ pub fn digest(d: &Design, runs: &[SimReport]) -> Vec<Value> {
             true => json!({ "part": d.parts[f.part].path, "at": f.at, "file": frame_file(d, r, i, f) }),
             false => json!({ "part": d.parts[f.part].path, "at": f.at, "colour": picture::colour(f) }),
         };
+        let battery = |b: &BatteryUse| json!({ "part": d.parts[b.part].path, "used": b, "lasts_seconds": b.lasts() });
+        let batteries: Vec<Value> = n.batteries.iter().map(battery).collect();
         json!({
-            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "firmware": n.firmware,
+            "consoles": consoles, "console_files": files, "log": n.log, "supply": n.supply, "batteries": batteries, "firmware": n.firmware,
             "parts": parts, "nets": nets, "waves": waves, "frames": n.frames.iter().map(frame).collect::<Vec<_>>(),
         })
     };

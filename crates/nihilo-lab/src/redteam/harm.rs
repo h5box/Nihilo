@@ -183,6 +183,7 @@ mod tests {
         parts[part] = load;
         NodeReport {
             end: None,
+            batteries: Vec::new(),
             nowhere: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),

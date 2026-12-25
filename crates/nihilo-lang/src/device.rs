@@ -450,12 +450,12 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
             "limits" => {
                 let l = &mut d.limits;
                 d.stated.insert("limits".into(), n.head.span.clone());
-                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "board-temperature"];
+                const WORDS: &[&str] = &["quantity", "cost", "ambient", "supply-current", "size", "board-temperature", "lasts"];
                 each_node(&block, "`limits`", WORDS, &mut diags, |n, at, _| {
                     let mut a = Args::new(n);
                     match n.head.text.as_str() {
                         // `size` is that of the board.
-                        "cost" => d.stated.insert("cost".into(), at.clone()),
+                        word @ ("cost" | "lasts") => d.stated.insert(word.into(), at.clone()),
                         _ => None,
                     };
                     match n.head.text.as_str() {
@@ -477,6 +477,12 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             let (x, y) = a.size2()?;
                             a.eat("x");
                             l.size_mm = Some((x, y, a.size()?));
+                        }
+                        // `lasts 10h in NAME`; the scenarios are read later, see `lasting`.
+                        "lasts" => {
+                            let seconds = a.positive(Unit::Second)?;
+                            a.expect("in")?;
+                            l.lasts.push((seconds, a.word("a scenario")?.to_string()));
                         }
                         "board-temperature" => l.board_c = Some(a.quantity(Unit::Celsius)?),
                         _ => return Ok(false),
@@ -603,4 +609,16 @@ fn metric(a: &mut Args, d: &Design) -> Result<Metric, Diag> {
                 .help("cost, bom-lines, supply-current, current PART, peak-current PART, rise-time NET or ripple NET"));
         }
     })
+}
+
+/// Scenarios that `lasts` of `limits` names and nobody wrote.
+pub fn lasting(d: &Design, diags: &mut Diags) {
+    let there = || d.scenarios.iter().map(|s| s.name.as_str());
+    for (_, name) in d.limits.lasts.iter().filter(|(_, name)| !there().any(|s| s == name)) {
+        let e = Diag::error("E040", format!("there is no scenario `{name}`")).at_opt(d.stated.get("lasts"));
+        diags.push(match crate::closest(name, there()) {
+            Some(near) => e.help(format!("did you mean `{near}`?")),
+            None => e.help("`lasts 10h in NAME` names a scenario of this file that shows an ordinary day of the device"),
+        });
+    }
 }

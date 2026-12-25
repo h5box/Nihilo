@@ -302,7 +302,7 @@ impl Writer<'_, '_> {
                 self.flow(e, 0, 1, &format!("i{i}"));
                 self.stress(i, e, &format!("i{i}"), &format!("d{i}"));
                 self.measure(MeterKind::Heat(e.part), true, &format!("(e{i}->volts - d{i}) * -i{i}"));
-                if e.harness {
+                if e.feeds {
                     self.measure(MeterKind::Source, false, &format!("i{i}"));
                     self.measure(MeterKind::Power, false, &format!("i{i} * e{i}->volts"));
                 }
