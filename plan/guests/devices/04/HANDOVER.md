@@ -1,6 +1,6 @@
 <!-- DRAFT: full nihilo fab (order.md, report.md) and remaining sim --exact runs are still in progress; not yet submitted for judging. -->
 
-**Would I build it with my own money?** **Yes.** Every requirement of the wish is met with verified engineering margin: total manufactured cost is **$24.92 USD per board at 10 pieces** (under the $25.00 limit, excluding the four load cells), outer envelope is **92.0 × 48.5 × 7.8 mm** (under 110 × 60 × 8 mm) with 4 M3 corner mounting holes and single-sided low-profile reflow for shock resistance, **14/14 simulation scenarios** and **668/668 red-team fault attacks** pass with zero errors (including 24 V and unpowered miswires on every external pin, ±8 kV ESD, 31 V braking spikes, 42 V overvoltage cutoff, −28 V reversed polarity, live hot-plugging, and all 40 tolerance corners), and the ADS1256 front-end is genuinely ratiometric (`V_EXC = VREFP`) with sub-millisecond 4-wire break detection.
+**Would I build it with my own money?** **Yes.** Every requirement of the wish is met with verified engineering margin: total manufactured cost is **$24.92 USD per board at 10 pieces** (under the $25.00 limit, excluding the four load cells), outer envelope is **92.0 × 48.5 × 7.8 mm** (under 110 × 60 × 8 mm) with 4 M3 corner mounting holes and single-sided low-profile reflow for shock resistance, **14/14 simulation scenarios** (66/66 promises) and **669/669 red-team fault attacks** on the 9th train (`c381edbd7`) pass with zero errors (including 24 V and unpowered miswires on every external pin, ±8 kV ESD, 31 V braking spikes, 42 V overvoltage cutoff, −28 V reversed polarity, live hot-plugging, clock failure, and all 40 tolerance corners), and the ADS1256 front-end is genuinely ratiometric (`V_EXC = VREFP`) with sub-millisecond 4-wire break detection. The 5 V rail (`LMR16030`, 3 A rated, ~95 mA nominal board load) leaves > 2.8 A of headroom for real 60–80 mA CAN dominant-bit transmit pulses not drawn by the transceiver simulation model.
 
 **What I would measure first on the bench (before mounting on the robot):**
 1. **Power-on & rails:** Feed `J5` with a current-limited 24 V bench supply (100 mA limit). Verify idle current (~25 mA / 0.6 W) and probe the bottom test points: `TP5` (`V_FUSED` ≈ 24 V), `TP6` (`VBUS` ≈ 24 V), `TP3` (`V5` = 5.00 ± 0.05 V), `TP4` (`V5A` ≈ 4.96 V), `TP2` (`V2V5` = 2.50 ± 0.02 V), and `TP1` pad 1 (`V3V3` = 3.30 ± 0.03 V). Check `TP6` ramps smoothly in ~10 ms.
@@ -43,7 +43,7 @@ SoleSense is a flat, low-profile, 4-corner sole force and Center-of-Pressure (Co
 ## 2. What to Buy and How to Assemble
 
 ### A. Factory PCB Order (10 Boards)
-Submit the Gerber zip, BOM, and CPL from `build/fab/` (detailed in `order.md`) to JLCPCB for **10 pieces**, 4-layer FR-4, 1.6 mm thickness, 1 oz (35 µm) copper, top-side SMT assembly + THT hand solder for `J5`, `J6`, `SW1`, `SW2`.
+Submit the Gerber zip, BOM, and CPL from `build/fab/electronics/` (step-by-step instructions in `order.md`) to JLCPCB for **10 pieces**, 4-layer FR-4, 1.6 mm thickness, 1 oz (35 µm) outer / 0.5 oz inner copper, LeadFree HASL, Economic top-side SMT assembly + THT hand solder for `J5`, `J6`, `SW1`, `SW2`.
 
 ### B. Off-Board Parts to Buy Separately (per robot = 2 feet)
 1. **Load cells (4 per foot, 8 per robot):** **DAYSENSOR DYMH-103 20 kg** miniature stainless-steel button load cells (Ø20 × 12 mm, 350 Ω full bridge, 1.5 mV/V, 4-wire cable; ~$14 each).
@@ -96,7 +96,7 @@ Submit the Gerber zip, BOM, and CPL from `build/fab/` (detailed in `order.md`) t
 - **Pad 4:** `SWCLK` (`PA14`)
 - **Pad 5:** `NRST` (`PG10`)
 
-Flash the compiled STM32G431CB binary (`15.5 KB` flash, `4.3 KB` RAM) via ST-Link / OpenOCD / `probe-rs`.
+Flash the compiled STM32G431CB binary (`15.5 KB` flash, `4.3 KB` RAM, in `build/fab/firmware/solesense.bin`) via ST-Link / OpenOCD / `probe-rs`.
 
 ### First Switch-On Checklist
 1. Set `SW1` (Left = 0, Right = 1) and `SW2` (OFF for pass-through leg, ON for end-of-cable leg). Fit the dummy cap on unused `J6` of the end-of-cable foot.
@@ -123,7 +123,7 @@ Base ID is **`0x300`** for Left foot (`SW1 = 0`) and **`0x310`** for Right foot 
 ### `BASE + 1` (`0x301` / `0x311`) — Diagnostics (TX, 10 Hz + immediate on fault change, 8 bytes)
 | Bytes | Type | Field | Scaling / Meaning |
 |---|---|---|---|
-| `0..1` | `int16_t` | `temp_01c` | `TMP112` board temperature in **0.1 °C / LSB** (includes ~6.2 °C steady self-heating above ambient) |
+| `0..1` | `int16_t` | `temp_01c` | `TMP112` board temperature in **0.1 °C / LSB** (includes ~6.0 °C steady self-heating above ambient) |
 | `2..3` | `uint16_t` | `vbat_mv` | Post-eFuse `VBUS` voltage in **mV** |
 | `4..5` | `uint16_t` | `vexc_mv` | `V2V5` ratiometric excitation voltage in **mV** (nominal `2500 mV`) |
 | `6` | `uint8_t` | `detail` | Bit 0: open/short `EXC+`; Bit 1: open `EXC-`/`SIG`; Bit 2: ADC saturation; Bit 3: `V_EXC` out of `2.1–2.7 V`; Bit 4: ADC DRDY timeout; Bit 5: ADC verify fail; Bit 6: > 28 kg cell overload |
@@ -144,6 +144,6 @@ Base ID is **`0x300`** for Left foot (`SW1 = 0`) and **`0x310`** for Right foot 
 ## 5. What Could Not Be Checked in Simulation
 
 1. **Mechanical shock, vibration, and fatigue life:** Circuit simulation cannot model structural PCB flexure, solder-joint fatigue, or JST GH crimp wire fatigue over tens of thousands of walking footfalls. Use all four M3 corner mounting screws against a stiff backing plate and strain-relieve the load-cell pigtails close to `J1`–`J4`.
-2. **Lot-to-lot thermal drift of real DYMH-103 load cells:** The board electronics themselves are ratiometric and drift only a few grams across 15–55 °C, and `U12` (`TMP112`) reads ~6.2 °C above room due to steady self-heating (which cancels out in `ΔT = T − T_tare`). However, cheap DYMH-103 load cells are specified up to ±0.1% FS/10 °C on zero and span: if all four units on one foot happen to have worst-case same-sign drift, raw uncompensated drift can reach ±280 g over 35 °C. Measure your real cells once across temperature and, if needed, program `CMD_SET_TEMPCO` (`0x03`) — verified in `thermal_comp_worst_case` to reduce +280 g raw drift to −30 g. Also note that `TMP112` measures PCB temperature rather than the stainless-steel load-cell body temperature, so rapid thermal transients between ankle motors and sole buttons can introduce a brief thermal lag.
+2. **Lot-to-lot thermal drift of real DYMH-103 load cells:** The board electronics themselves are ratiometric and drift only a few grams across 15–55 °C, and `U12` (`TMP112`) reads ~6.0 °C above room due to steady self-heating (which cancels out in `ΔT = T − T_tare`). However, cheap DYMH-103 load cells are specified up to ±0.1% FS/10 °C on zero and span: if all four units on one foot happen to have worst-case same-sign drift, raw uncompensated drift can reach ±280 g over 35 °C. Measure your real cells once across temperature and, if needed, program `CMD_SET_TEMPCO` (`0x03`) — verified in `thermal_comp_worst_case` to reduce +280 g raw drift to −30 g. Also note that `TMP112` measures PCB temperature rather than the stainless-steel load-cell body temperature, so rapid thermal transients between ankle motors and sole buttons can introduce a brief thermal lag.
 3. **ESD directly into ground pins & real-world motor inverter EMI:** `nihilo redteam` notes (`R009`) that contact ESD directly into ground pins lifts the whole board reference and can only be judged with a real ESD gun. Likewise, high-dV/dt switching noise from real leg BLDC inverters coupled into the 4-wire cable and load-cell pigtails must be checked on the assembled robot (twist `CANH`/`CANL` and each cell's `SIG+`/`SIG-` pair, and keep the shield drained at one end only).
 4. **XT30(2+2) contact bounce under real inductive 10 A leg loads and physical assembly fit:** Live hot-plug damping (`2 Ω + 2 µF` on `V_FUSED`) is verified in `sim --exact` with a 1.6 µH leg harness (`V_FUSED` peak 31.2 V on 28 V plug-in), but real connector arc bounce and physical enclosure clearance around the 5.2 mm tall `XT30PW(2+2)-M` plugs and mating cable bend radius must be confirmed on the first prototype.

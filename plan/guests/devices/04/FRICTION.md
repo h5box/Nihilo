@@ -4,7 +4,7 @@ Everything in Nihilo that cost time, was wrong, misleading, or missing while des
 
 ## 1. Confirmed Bugs & Findings (also tracked in `plan/guests/results/04.md`)
 
-### `04-1` (Weight A — open on `8fb8ad17`, assigned to `parts-signal` for 10th merge)
+### `04-1` (Weight A — open on `5aad5d6b`, `8fb8ad17`, `c381edbd7`, assigned to `parts-signal` for 10th merge)
 - **What happens:** `Ads1256` connected via its hardware `spi` port silently accepts `RDATA` followed back-to-back by 3 read bytes at 1 MHz (~0.5 us gap) and returns exact conversion data without checking the mandatory `t6` delay (`50 * t_CLKIN` = 6.51 us at 7.68 MHz) or SCLK clock period, letting broken firmware pass `sim`. Bit-banged `clock()` in `ads1256.c` checks `t6`, whereas `spi()` does not (TI SBAS288K Table 1 p. 6, Fig. 30 p. 34).
 - **Shortest command:**
   ```sh
@@ -35,11 +35,11 @@ Everything in Nihilo that cost time, was wrong, misleading, or missing while des
 
 ## 2. Workflow, Costing & Usability Friction
 
-### `F-1`: Light-load pulse-skipping buck (`Lmr16030`) makes `sim --exact` and full `fab` slow
-- **What happened:** At SoleSense's ~100 mA light load on `V5`, `Lmr16030` runs in pulse-skipping mode, so a 45–65 ms `sim --exact` run takes ~2.5–3 min and a full `fab` run (all scenarios + production test plan) estimates ~47+ min (`fab --draft` skips the production test plan in ~2.4 min). Known upstream and targeted by the 9th merge (`163900064`: averages pulse-skipping converters).
+### `F-1`: Full `nihilo fab` production test plan takes ~4.2 h on a 164-part board even on the 9th train (`c381edbd7`)
+- **What happened:** On SoleSense (164 parts, 170 MHz STM32G431 bit-banging ADS1256 SPI at 1.1 MHz, 526 kHz `Lmr16030`), `nihilo sim --exact` takes ~2.5–3 min per 65 ms scenario, and `nihilo fab`'s production test plan simulates 518 good boards (Hadamard matrix for >256 parameters) + 1,166 faulty boards (583 x 2) across ~2.5–3.0 simulated seconds each (`LOOK = 0.5 s` + `GAZE = 2.0 s` watching LEDs), taking ~33 CPU-s per board (~71 min for good boards + ~3 h for faulty boards = ~4.2 h on 4 cores on `c381edbd7`). The 9th train (`cd00c1764`) checkpoints each completed board to `NIHILO_CACHE` and writes `build/fab/order.md` + `report.md` before starting the test plan, which helps greatly, though full completion still takes ~4 h.
 - **Shortest command:**
   ```sh
-  nihilo -C plan/guests/devices/04 sim --exact weigh_and_cop
+  nihilo -C plan/guests/devices/04 fab --draft
   ```
 
 ### `F-2`: Auto-decoupling (`I001`) and `Cap(22uF, 25V)` silently pull extended-library feeders (`$0.31/board` at qty 10)
