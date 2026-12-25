@@ -126,7 +126,7 @@ sha256 = "d847d022d26dc23aaaadd4e89f8e6c473c7000b8b81fbf4ad0bdefa0e4fc986a"
 
 [packages.rig]
 version = "1.0.0"
-sha256 = "0f544be08c5827b24bb49ff9b2d4a2c0fc44dd13e5dc69d6f3ea7afa865ee771"
+sha256 = "be71d0d246cb58a4bc6c2e98474f7f7f2b948a2430d1c5b71c054df5ec88fded"
 
 [packages."switch/msk12c02"]
 version = "1.0.0"

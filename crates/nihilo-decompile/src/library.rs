@@ -8,13 +8,15 @@ use nihilo_ir::{Diags, Footprint, PartClass, PartDef, Sourcing};
 pub use nihilo_lang::ParamInfo;
 use nihilo_lang::parser::{Arg, StmtKind, parse};
 use nihilo_lang::{ModuleInfo, PartInfo, Project, describe};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Library {
     pub types: Vec<Type>,
     pub modules: Vec<Module>,
     /// Names of parts that no board carries.
     pub reserved: Vec<String>,
+    /// Designators of parts that are none of the catalog, whatever their value says.
+    pub others: BTreeSet<String>,
 }
 
 pub struct Module {
@@ -165,7 +167,7 @@ impl Library {
                 types.push(Type { def, source, rows: file.map(rows).unwrap_or_default(), params, own: None });
             }
         }
-        Library { types, modules, reserved }
+        Library { types, modules, reserved, others: BTreeSet::new() }
     }
 
     /// Whether a type of this name exists.
@@ -194,7 +196,7 @@ impl Library {
             return self.with_value(by_mpn, l);
         }
         // A number that is not known here is that of another part.
-        if !l.lcsc.is_empty() || !l.mpn.is_empty() {
+        if !l.lcsc.is_empty() || !l.mpn.is_empty() || self.others.contains(&l.designator) {
             return Vec::new();
         }
         self.by_value(l)
@@ -235,7 +237,6 @@ impl Library {
                 let value = values::loose(r.get("value")).zip(wanted.value).is_some_and(|(a, b)| values::equal(a, b));
                 if value
                     && fits(volts, wanted.volts, |have, want| have >= want)
-                    && fits(volts, l.bears, |have, want| have >= want)
                     && fits(cell(r, "tolerance"), wanted.tolerance, |have, want| have <= want)
                 {
                     out.push(Candidate { ty, row: Some(i), certain: false });

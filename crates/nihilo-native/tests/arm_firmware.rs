@@ -232,7 +232,9 @@ fn interrupts_between_conditional_instructions() {
     let theirs = String::from_utf8(on_qemu(&qemu, "mps2-an386", &f.elf)).unwrap();
     let (sum, _) = theirs.split_once(' ').unwrap_or_else(|| panic!("QEMU says {theirs:?}"));
     for (define, args) in [(None, vec![]), (Some(INTERPRETED), vec![]), (None, vec!["--cut", "1"])] {
-        let ours = limited(Command::new(simulator("Large", &f, define)).args(args), 60);
+        // Only against hanging: cut after every instruction it takes six seconds of a core, and others want the cores too.
+        let ours = limited(Command::new(simulator("Large", &f, define)).args(args), 600);
+        assert!(ours.status.success(), "{}", ours.status);
         same(&ours.stdout, &format!("{sum} 1\n"), "between");
     }
 }
