@@ -10,11 +10,11 @@ use motor-driver/trinamic
 part Tmc2240 {
     class other
     brief "ADI Trinamic TMC2240, silent driver for a stepping motor, 2.1 A rms at 36 V, SPI or one wire, TQFN-32"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.3V }
-    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 80ohm; over-supply 0.3V; max 5mA }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; absolute -0.3V..; over-supply 0.3V }
+    cell report { supply VCC_IO; vih 0.7; vil 0.3; drive 80ohm; absolute -0.3V..; over-supply 0.3V; max 5mA }
     // 12 to 60 kohm to ground set the range of the current: 36 A kohm divided by it, or 24, or 11.75.
-    pin 1 IREF analog absolute -0.3V..2.2V required
-    pin 2 AIN analog absolute -0.3V..2.2V
+    pin 1 IREF analog supply VDD1V8 absolute -0.3V..2.2V over-supply 0.3V required
+    pin 2 AIN analog supply VDD1V8 absolute -0.3V..2.2V over-supply 0.3V
     // 1.8 V for the chip itself.
     pin 3 VDD1V8 power-out absolute -0.3V..2.2V max 20mA required
     pin 4 AGND ground
@@ -31,16 +31,16 @@ part Tmc2240 {
     // Lets go while VS is above a threshold, 38 V at first: a transistor there can burn what the motor gives back.
     pin 13 OV open-drain vih 2V vil 0.8V drive 80ohm absolute -0.3V..6V max 5mA
     // 22 nF, 50 V between CPO and CPI, 1 uF from VCP to VS.
-    pin 14 CPI passive absolute -0.3V..41V required
-    pin 15 CPO passive absolute -0.3V..44V required
-    pin 16 VCP power-out absolute -0.3V..44V required
+    pin 14 CPI passive supply VS absolute -0.3V..41V over-supply 0.3V required
+    pin 15 CPO passive supply VS absolute -0.3V..44V over-supply 6V required
+    pin 16 VCP power-out supply VS absolute -0.3V..44V over-supply 6V required
     pin 17 20 21 24 VS power-in operating 4.5V..36V absolute -0.3V..41V
-    pin 18 OUT1B passive
-    pin 19 OUT2B passive
-    pin 22 OUT2A passive
-    pin 23 OUT1A passive
+    pin 18 OUT1B passive supply VS absolute -0.3V.. over-supply 0.3V
+    pin 19 OUT2B passive supply VS absolute -0.3V.. over-supply 0.3V
+    pin 22 OUT2A passive supply VS absolute -0.3V.. over-supply 0.3V
+    pin 23 OUT1A passive supply VS absolute -0.3V.. over-supply 0.3V
     // The table calls its resistor a pull-down, a sentence beside it a pull-up: so it wants a wire, to VS or VCC_IO.
-    pin 25 SLEEPN input vih 0.9V vil 0.6V pull 1.5M absolute -0.3V..41.3V required
+    pin 25 SLEEPN input supply VS vih 0.9V vil 0.6V pull 1.5M absolute -0.3V.. over-supply 0.3V required
     pin 26 CSN_AD2 input cell logic pull 100k
     pin 27 SCK_AD1 input cell logic pull 100k
     pin 28 SDI_AD0 input cell logic pull 100k

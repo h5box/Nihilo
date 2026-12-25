@@ -1,0 +1,46 @@
+// C004
+// Analog Devices TMC2240 Rev. 0 p. 8 limits SLEEPN and OUT1A..OUT2B to -0.3 V..VS + 0.3 V;
+// 24 V on SLEEPN with VS = 12 V exceeds the 12.3 V ceiling.
+use motor-driver/tmc2240
+use passive
+use world/bench-supply
+
+device SleepnOverVs {
+    net VS 12V
+    net V24 24V
+    net V3V3 3.3V
+    net GND ground
+
+    drv: Tmc2240
+    drv.VS -- VS
+    drv.VCC_IO -- V3V3
+    drv.AGND -- GND
+    drv.EP -- GND
+    drv.SLEEPN -- V24
+    drv.IREF -- rref: Res(12k) -- GND
+    drv.VDD1V8 -- cvdd: Cap(470nF) -- GND
+    drv.CPI -- ccp: Cap(22nF, 50V) -- drv.CPO
+    drv.VCP -- cvcp: Cap(100nF, 16V) -- VS
+    drv.ENCN -- GND
+    drv.ENCB -- GND
+    drv.ENCA -- GND
+    drv.CLK -- GND
+    drv.STEP -- GND
+    drv.DIR -- GND
+
+    harness {
+        s12: BenchSupply
+        s12.P -- VS
+        s12.N -- GND
+        s24: BenchSupply
+        s24.P -- V24
+        s24.N -- GND
+        s33: BenchSupply
+        s33.P -- V3V3
+        s33.N -- GND
+    }
+    board {
+        rules { clearance 0.15mm }
+        test-points none
+    }
+}
