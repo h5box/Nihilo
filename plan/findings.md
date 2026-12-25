@@ -87,3 +87,5 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
   transceiver, the encoder and the transistors are still to be broken, and the two ways once more.
 - A capacitor between gate and source of a P channel, and an output that holds EN of an LMR16030, are not understood by the search behind a stop.
 - examples/brain/README.md: its "22 %" is to be measured again.
+- `examples/blind/hand-warmer` has nothing against a cell that is soldered the wrong way round (R003, `supply cell reversed`), so `fab` writes no package.
+- `examples/blind/busbar-thermometer` does not find back to work after `rest.terminated` was 0 for a while (R004, `nihilo redteam "stimulus rest.terminated at 0"`), until its supply was gone.
