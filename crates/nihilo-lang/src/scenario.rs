@@ -3,7 +3,7 @@
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
 use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Looks a part up by its path, e.g. `usb.host`.
 pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
@@ -147,8 +147,44 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             );
         }
     }
+    let mut told = BTreeSet::new();
+    for e in &s.expects {
+        if let Expectation::Amps { part, .. } = e.check
+            && told.insert(part)
+        {
+            diags.0.extend(beside(d, part).map(|x| x.at_opt(e.origin.as_ref())));
+        }
+    }
     s.steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     Some(s)
+}
+
+/// The current of a part without a supply pin is that through its first element. A second way through the part, such as
+/// the contact beside a resistor, is not in it, and a promise about it may hold while that one carries everything.
+fn beside(d: &Design, part: PartId) -> Option<Diag> {
+    let (p, def) = (&d.parts[part], d.def(part));
+    if def.pins.iter().any(|p| p.kind == PinKind::PowerIn) {
+        return None;
+    }
+    let ends = |e: &Element| e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None }).collect::<BTreeSet<_>>();
+    let (first, others) = p.elements.split_first()?;
+    let through = ends(first);
+    // What belongs to the nature of a part is no second way: the diode of a transistor, the capacitance of a winding.
+    let way = |e: &&Element| !matches!(e.kind, ElementKind::Diode | ElementKind::Capacitor);
+    let other = others.iter().filter(way).find(|e| through.len() == 2 && ends(e) == through)?;
+    let nets = |s: &BTreeSet<NetId>| s.iter().map(|n| d.nets[*n].name.as_str()).collect::<Vec<_>>().join(" and ");
+    let text = format!(
+        "the current of {} is that of its `{}` between {}; what flows through its `{}` beside that is not counted",
+        p.path,
+        first.name,
+        nets(&through),
+        other.name
+    );
+    Some(
+        Diag::warning("E071", text)
+            .about(&p.path)
+            .help("put a part with two ends in series, such as a resistor of 1 mohm, and ask for its current"),
+    )
 }
 
 /// One action as a scenario writes it, such as `set env.temperature 45C over 2s`, for a device that runs already.

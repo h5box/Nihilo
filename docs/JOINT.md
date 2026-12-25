@@ -189,8 +189,8 @@ pulse with a dead time of 200. `registry/motor/brushless/test` holds the motor
 against its maker's numbers: torque, saturation, voltage without a load, friction, and heat over ten minutes, which are
 calculated in six seconds with a hundredth of the heat capacity.
 
-`examples/joint24` as a whole, with the firmware on the simulated STM32G431, has run in a trial with a newer
-simulator (docs/STATUS.md). In five seconds of its time it calibrated itself over the bus: 53.5 mohm and 28.6 uH, 7
+`examples/joint24` as a whole runs with its firmware on the simulated STM32G431, and a test repeats all
+its scenarios but the longest. In five seconds of its time it calibrated itself over the bus: 53.5 mohm and 28.6 uH, 7
 pairs, 0.04 degrees beside the electrical zero, 391 ns lost of each pulse, against 50.4 mohm of winding, transistor and
 shunt at 25 C, 28.6 uH, 7, 0 and about 406. With a calibration given over the bus, a brake that feels 0.0129 Nm of friction less
 than the magnets give:
@@ -201,7 +201,7 @@ than the magnets give:
 | 20 A at stall, 8 Nm at the joint | 0.520 Nm | 0.520 to 0.521 Nm |
 | plug pulled at 240 rad/s of the motor, then a stop | supply below 34 V | 30.6 V |
 
-Ten minutes at 10 A at stall in a room of 40 C, by the physics stage in a trial with branches that are still to come: the gate
+Ten minutes at 10 A at stall in a room of 40 C, by the physics stage: the gate
 driver is the hottest part with 76 C inside, and the board at its thermistor is 26 K warmer than the room. By hand, before that:
 two of the six transistors and the shunts 0.4 W, switching, dead time, output capacitances and gates 1.8 W, the 5 V and what
 hangs on it 0.6 W, together 2.7 W; a disc of 76 mm loses about 0.1 W per kelvin from both faces, which makes 27 K. Both hold for a board
@@ -235,10 +235,12 @@ overshoots.
   It does so in two ways: two inverters and an AND take the enable of the gate driver away, and the firmware, which looks at the line
   through a resistor of its own, ends the pulses. When the line has been open for 4 ms the firmware looks whether the
   other way has worked, and does not start again otherwise (fault 15). So open the line now and then: a stop that is
-  never used does not tell that half of it is broken;
-  Each joint loads the line with 18 kohm. Whoever drives it pulls it down with 2 kohm or less as well: then no broken
+  never used does not tell that half of it is broken.
+  Each joint loads the line with 10 kohm. Whoever drives it pulls it down with 2 kohm or less as well: then no broken
   joint can hold up a line that is open for the others.
-  It is a single line all the same: a machine that can hurt somebody needs a switch in its supply as well.
+  It is a single line all the same, and a wire of it that touches 3.3 V is not noticed: this is no stop of any safety category, and a
+  machine that can hurt somebody needs a switch in its supply as well. After a stop the motor turns freely: an arm
+  that nothing else holds comes down;
 
 The lamp, in each second:
 

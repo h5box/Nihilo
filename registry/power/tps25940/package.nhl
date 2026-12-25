@@ -21,14 +21,14 @@ part Tps25940 {
     pin 1 DEVSLP input vih 2V vil 0.8V absolute -0.3V..20V
     pin 2 PGOOD open-drain vih 1V vil 1V drive 20ohm max 10mA absolute -0.3V..20V
     pin 3 PGTH input vih 1.01V vil 0.9V absolute -0.3V..20V required
-    pin 4 5 6 7 8 OUT power-out operating 0V..18V absolute -0.3V..20V
+    pin 4 5 6 7 8 OUT power-out operating 0V..18V absolute -0.3V..20V required
     pin 9 10 11 12 13 IN power-in operating 2.7V..18V absolute -0.3V..20V
     pin 14 EN_UVLO input vih 1.01V vil 0.9V absolute -0.3V..20V required
     pin 15 OVP input vih 1.01V vil 0.9V absolute -0.3V..20V required
     pin 16 21 GND ground
     pin 17 ILIM analog absolute -0.3V..3.6V required
-    pin 18 DVDT analog absolute -0.3V..3.6V
-    pin 19 IMON analog absolute -0.3V..7V
+    pin 18 DVDT analog absolute -0.3V..3.6V optional
+    pin 19 IMON analog absolute -0.3V..7V optional
     pin 20 FLT open-drain vih 1V vil 1V drive 18ohm max 10mA absolute -0.3V..20V
     need decoupling IN 100nF within 5mm
     model {

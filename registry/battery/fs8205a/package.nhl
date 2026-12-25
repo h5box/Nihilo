@@ -11,7 +11,7 @@ part Fs8205a {
     brief "FS8205A, 20 V, 6 A, 19.5 mohm each, SOT-23-6"
     pin 1 S1 passive required
     // Below a cell it is left open: only the two transistors meet there.
-    pin 2,5 D1_D2 passive absolute -0.3V..20V
+    pin 2,5 D1_D2 passive absolute -0.3V..20V optional
     pin 3 S2 passive required
     pin 4 G2 passive absolute -10V..10V required
     pin 6 G1 passive absolute -10V..10V required

@@ -16,7 +16,7 @@ part Bat54c {
         diode two A2 K is 2.4e-7A n 1.342 rs 3.1ohm cj 10pF bv 36V rbv 1ohm
     }
     // Heat is judged of both together, current and voltage of the first alone.
-    rating { amps 200mA; peak-amps 600mA; volts 30V; watts 200mW; theta-ja 500C/W; junction ..125C }
+    rating { amps 200mA; peak-amps 600mA; volts 30V; watts 200mW; theta-ja 500C/W; junction ..125C; leaks 0.22uA..40uA }
     source {
         maker "Zhuhai Hongjiacheng"; mpn "BAT54C"; lcsc "C22466350"
         cpl 180deg; look-for "the single leg lies on the pad that stands alone"

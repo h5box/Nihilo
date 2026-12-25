@@ -205,6 +205,8 @@ fn a_part_that_cannot_be_meant() {
             "pin VCC works at so much `per cells`, and the part has no parameter cells that is a number",
         ),
         ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
+        ("pin 2 GND ground", "pin 2 GND ground rests low", "E021", 6, "expected `rests` at an `input` pin only, found `low`"),
+        ("vil 0.3", "vil 0.3 rests up", "E021", 7, "expected `low` or `high`, found `up`"),
         ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
         ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),
@@ -318,6 +320,36 @@ fn explicit_parts_suppress_inference() {
          board {{ test-points none }}"
     )));
     assert!(d.parts.iter().all(|p| p.inferred.is_none()), "{:?}", d.notes);
+}
+
+/// Of two leads 2 mm apart the contacts of a jig touch one, and with 2.5 mm between them both. With a
+/// net that nobody asks for in the middle, or the same one twice, 2 mm are enough.
+#[test]
+fn leads_too_close_for_two_contacts_leave_a_test_point() {
+    let points = |pitch: f64, nets: &[&str]| {
+        let (mut pins, mut pads, mut wires) = (String::new(), String::new(), String::new());
+        for (i, net) in nets.iter().enumerate() {
+            let n = i + 1;
+            pins += &format!("pin {n} P{n} passive\n");
+            pads += &format!("pad {n} tht circle 1.4mm x 1.4mm at {}mm 0mm drill 0.8mm\n", i as f64 * pitch);
+            wires += &format!("in.P{n} -- {net}\n");
+        }
+        let plug = format!(
+            "package \"1.0.0\"\npart Plug {{\nclass connector\n{pins}footprint \"p\" {{\n{pads}}}\nbody 9mm x 4mm x 4mm leads 3mm\n}}\n"
+        );
+        let source = format!(
+            "use my/plug\nuse passive\ndevice T {{\nnet V 5V\nnet GND ground\nnet A\nin: Plug\n{wires}V -- r: Res(1k) -- A -- r2: Res(1k) -- GND\n}}"
+        );
+        let c = run_with(&[("my/plug", plug)], &source);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        d.parts.iter().filter(|p| p.inferred.as_deref() == Some("I005")).count()
+    };
+    assert_eq!(points(2.0, &["V", "GND"]), 1);
+    assert_eq!(points(2.5, &["V", "GND"]), 0);
+    assert_eq!(points(2.0, &["V", "A", "GND"]), 0);
+    // The nearer of the two is not the one to take.
+    assert_eq!(points(2.0, &["GND", "V", "GND", "GND"]), 0);
+    assert_eq!(points(2.0, &["V", "GND", "GND"]), 0);
 }
 
 #[test]
@@ -548,6 +580,18 @@ fn more_than_one_kind_of_bus() {
         assert_eq!((of("BUS").as_deref(), of("BUS_CS").as_deref()), (Some("HAL_SPI(P3, P4, P5, SPI1)"), select));
     }
 
+    // It selects the part that comes first; two with one line would answer at once.
+    let two = body.replace("mcu.out(first) -- f.CS\n", "").replace("a.bus -- b.bus", "");
+    let c = with(chooses.clone(), &two);
+    let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    let on = |part: &str, pin: &str| {
+        let part = d.part_by_path(part).unwrap();
+        d.parts[part].pins[d.def(part).pin(pin).unwrap()].unwrap()
+    };
+    assert_eq!(on("mcu", "P7"), on("f", "CS"));
+    assert_ne!(on("g", "CS"), on("f", "CS"));
+    assert_eq!((on("f", "CK"), on("f", "SO")), (on("g", "CK"), on("g", "SO")));
+
     let wrong = |part: String, body: &str| {
         let c = with(part, body);
         let all: Vec<&Diag> = c.diags.0.iter().filter(|d| d.is_error()).collect();
@@ -583,6 +627,79 @@ fn mistakes_are_named() {
     let zero = run(&device("").replace("net GND ground", "net GND 0V")).diags.0;
     assert_eq!((zero.len(), &*zero[0].code, zero[0].help.as_deref()), (1, "E021", Some("write `net GND ground`")));
     assert_eq!(codes(&device("e: Endless\ne.gnd -- GND")), ["E041"]);
+}
+
+/// A battery, or a socket for several adapters.
+#[test]
+fn a_supply_between_two_voltages() {
+    let vary = |range: &str, body: &str| device(body).replace("net V5 5V", &format!("net V5 {range}"));
+    let d = design(&vary("8V..25V", "V5 -- r: Res(1k) -- GND"));
+    let net = &d.nets[d.net_by_name("V5").unwrap()];
+    assert_eq!((net.volts, net.most_volts(), net.reaches_volts()), (Some(8.0), Some(25.0), Some(25.0)));
+    // The end nearer to ground comes first, whatever its sign.
+    let d = design(&vary("-15V..-12V", "V5 -- r: Res(1k) -- GND"));
+    let net = &d.nets[d.net_by_name("V5").unwrap()];
+    assert_eq!((net.volts, net.most_volts()), (Some(-12.0), Some(-15.0)));
+    for wrong in ["-5V..5V", "0V..5V", "5V..5V", "8V.."] {
+        assert_eq!(codes(&vary(wrong, "")), ["E021"], "{wrong}");
+    }
+    assert!(error(&vary("8V..25V volts 20V", ""), "E021").contains("of 25V or beyond"));
+    // At the port of a module it says what the module can do with.
+    let joined = |port: &str, net: &str| {
+        let module = format!("module Takes {{\nport v {port}\nport g ground\nv -- r: Res(1k) -- g\n}}\n");
+        run(&(module + &vary(net, "t: Takes\nt.v -- V5\nt.g -- GND")))
+    };
+    let net = |c: &Compiled| {
+        let d = c.design.as_ref().expect("fits");
+        let n = &d.nets[d.net_by_name("V5").unwrap()];
+        (n.volts, n.class.varies_to_volts, n.class.peak_volts)
+    };
+    assert_eq!(net(&joined("8V..30V", "24V")), (Some(24.0), None, None));
+    assert_eq!(net(&joined("8V..30V", "12V..25V")), (Some(12.0), Some(25.0), Some(25.0)));
+    for (port, is) in [("8V..30V", "12V..36V"), ("8V..30V", "5V"), ("12V", "8V..25V")] {
+        let told = joined(port, is).diags;
+        assert!(told.0.iter().any(|d| d.code == "E050"), "{port} on {is}: {told:?}");
+    }
+}
+
+/// Inside of a module a range is what it can do with, and what is there comes from outside.
+#[test]
+fn a_range_in_a_module_follows_its_supply() {
+    let module = "part Link {\nclass resistor\npin 1 A passive\npin 2 B passive\nthrough A B\nmodel { resistor r A B ohms 10ohm }\n\
+                  source { mpn \"LINK\"; price 0.01USD }\nfootprint \"0603\" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }\n}\n\
+                  module Passes {\nport v 8V..30V\nport w 8V..30V\nport g ground\nnet mid 8V..30V volts 60V\n\
+                  v -- a: Link -- mid -- b: Link -- w\nmid -- c: Res(1k) -- g\n}\n";
+    let inside = |net: &str, more: &str| {
+        let d = design(
+            &(module.to_string()
+                + &device(&format!("t: Passes\nt.v -- V5\nt.g -- GND\n{more}")).replace("net V5 5V", &format!("net V5 {net}"))),
+        );
+        ["t.mid", "t.w"].map(|name| {
+            let n = &d.nets[d.net_by_name(name).unwrap_or_else(|| panic!("{:?}", d.nets.iter().map(|n| &n.name).collect::<Vec<_>>()))];
+            (n.volts, n.class.varies_to_volts, n.class.peak_volts)
+        })
+    };
+    assert_eq!(inside("24V", ""), [(Some(24.0), None, Some(60.0)), (Some(24.0), None, None)]);
+    assert_eq!(inside("12V..25V", ""), [(Some(12.0), Some(25.0), Some(60.0)), (Some(12.0), Some(25.0), Some(25.0))]);
+    // Fed from two sides it may have either.
+    let both = inside("24V", "net OTHER 9V\nOTHER -- d: Link -- t.w");
+    assert_eq!(both, [(Some(9.0), Some(24.0), Some(60.0)), (Some(9.0), Some(24.0), Some(24.0))]);
+}
+
+/// A capacitor on a net without a voltage has to bear twice the highest supply there is, not the highest that a module could bear.
+#[test]
+fn what_a_module_could_bear_asks_nothing_of_a_capacitor() {
+    let module = "module Takes {\nport v 8V..30V\nport g ground\nnet mid 8V..30V\nv -- a: Res(1k) -- mid -- c: Res(1k) -- g\n}\n";
+    let asked = |net: &str| {
+        let body = "t: Takes\nt.v -- V5\nt.g -- GND\nV3 -- r: Res(1k) -- free: Cap(100nF) -- GND";
+        let source = module.to_string() + &device(body).replace("net V5 5V", &format!("net V5 {net}"));
+        error(&source, "E032").split("volts at least ").nth(1).unwrap().split(';').next().unwrap().to_string()
+    };
+    assert_eq!(asked("24V"), "48V");
+    assert_eq!(asked("12V..28V"), "56V");
+    // The supply that the module has nobody names, so it may be any that the module takes.
+    let unnamed = module.to_string() + &device("p: TestPoint -- t.v\nt: Takes\nt.g -- GND\nV3 -- r: Res(1k) -- free: Cap(100nF) -- GND");
+    assert!(error(&unnamed, "E032").contains("volts at least 60V"));
 }
 
 /// What stands in the source is shown the way it stands there, so that it can be found.
@@ -1593,6 +1710,25 @@ fn suggestions_point_at_the_fix() {
     assert_eq!(c.diags.0[0].help.as_deref(), Some("did you mean `VDD`?"));
 }
 
+/// `feels` names a thermometer and what it watches, and nothing else.
+#[test]
+fn a_thermometer_for_a_part() {
+    const NTC: &str = "part Ntc {\nclass sensor\npin 1 A passive\npin 2 B passive\nstimulus temperature 25C -40C..125C \"heat\"\n\
+         source { mpn \"A\"; price 1USD }\nmodel { resistor r A B ohms 10k }\n\
+         footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\nbody 1mm x 1mm x 1mm color \"#102030\"\n}\n";
+    let with =
+        |place: &str| format!("{NTC}{}", device(&format!("t: Ntc\nV3 -- t.A\nt.B -- GND\nV3 -- r: Res(1k) -- GND\nboard {{ {place} }}")));
+    let d = design(&with("place t feels r"));
+    let (t, r) = (d.part_by_path("t").unwrap(), d.part_by_path("r").unwrap());
+    assert_eq!(d.parts[t].hints, [PlacementHint::Feels { part: r }]);
+    for (place, says) in
+        [("place r feels t", "r does not measure a temperature"), ("place t feels t", "t cannot be there for its own heat")]
+    {
+        let c = run(&with(place));
+        assert!(c.diags.0.iter().any(|d| d.code == "E021" && d.message == says), "{:?}", c.diags);
+    }
+}
+
 /// What nobody reads and what a later line replaces would leave a device other than its source says.
 #[test]
 fn nothing_is_dropped_without_a_word() {
@@ -1814,6 +1950,44 @@ fn a_map_may_leave_each_role_its_choice() {
     wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }
 
+/// A load of the bench with a contact across it: its current is that of the resistor, however much the contact carries.
+#[test]
+fn the_current_of_one_way_of_two() {
+    let source = |model: &str| {
+        format!(
+            "part Load {{
+                class harness
+                brief \"Load\"
+                pin 1 P passive
+                pin 2 N passive
+                pin 3 X passive
+                stimulus short 0 0..1 \"1 shorts it\"
+                model {{ {model} }}
+            }}
+            device T {{
+                net V 5V
+                net GND ground
+                harness {{ load: Load; load.P -- V; load.N -- GND }}
+            }}
+            scenario s for 1s {{ expect current load ..100mA; expect current load 0A..1A from 500ms }}"
+        )
+    };
+    let told = |model: &str| {
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source(model));
+        let found = compile(&p).diags.0;
+        assert!(found.iter().all(|x| !x.is_error()), "{found:#?}");
+        found.into_iter().filter(|x| x.code == "E071").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let short = "switch s P N ron 1mohm roff 1Gohm closed short";
+    // Once, however often it is asked for.
+    assert_eq!(
+        told(&format!("resistor r P N ohms 1k; {short}")),
+        ["the current of load is that of its `r` between V and GND; what flows through its `s` beside that is not counted"]
+    );
+    assert_eq!(told(short), [""; 0]);
+    assert_eq!(told(&format!("{short}; diode d N P is 1nA")), [""; 0]);
+}
 /// Two rows of pins, and what comes of the rules of the board.
 #[test]
 fn fine_pins_get_finer_rules() {

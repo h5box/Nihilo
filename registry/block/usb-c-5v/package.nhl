@@ -16,8 +16,8 @@ use power/tps259474
 // * Nothing flows back into the cable.
 // The clamp of the data lines gives what it catches to the output, which is why it never sees those 22 V.
 module UsbC5v {
-    brief "USB-C socket that asks for 5 V, and USB 2.0 data at data. vout is vbus from 4.3 to 5.9 V, off outside, and bears 22 V of a broken charger for good. More than 3334 V / limit for 8 ms or a short opens it until the plug is pulled: 6.8 kohm 0.49 A for the port of a computer, 2.2 kohm 1.5 A, 1 kohm 3.3 A for a charger that has it. Up to 1000 uF behind vout. Nothing flows from vout back into the cable, but data is clamped to vout, which has to be there for it. good is open while vout is on, else low, for a pull-up to 6 V. The plug does not say how much the charger has"
-    // 3334 V / limit: 6.8 kohm 0.49 A for the port of a computer, 2.2 kohm 1.5 A, 1 kohm 3.3 A. The socket carries 5 A.
+    brief "USB-C socket that asks for 5 V, and USB 2.0 data at data. vout is vbus from 4.3 to 5.9 V, off outside, and bears 22 V of a broken charger for good. More than 3334 V / limit for 8 ms or a short opens it until the plug is pulled: 5.6 kohm 0.6 A, the least, 2.2 kohm 1.5 A, 1 kohm 3.3 A for a charger that has it. Up to 1000 uF behind vout. Nothing flows from vout back into the cable, but data is clamped to vout, which has to be there for it. good is open while vout is on, else low, for a pull-up to 6 V. The plug does not say how much the charger has"
+    // 3334 V / limit: 5.6 kohm 0.6 A, the least, 2.2 kohm 1.5 A, 1 kohm 3.3 A. The socket carries 5 A.
     param limit resistance 2.2k
     port vout 5V
     port gnd ground

@@ -236,7 +236,8 @@ static void receive_plan(chip *c) {
 
 /* The closest edges of a text are one bit apart. */
 static void measure_bits(chip *c) {
-    uint32_t apart = (uint32_t)(c->cycle - c->usart.quiet), near = c->usart.nearest;
+    uint64_t gap = c->cycle - c->usart.edge;
+    uint32_t apart = gap < UINT32_MAX ? (uint32_t)gap : UINT32_MAX, near = c->usart.nearest;
     if (!near || apart < near - near / 16) {
         c->usart.nearest = apart;
         c->usart.alike = 1;
@@ -261,12 +262,15 @@ static void usart_line(nh_part *p, chip *c, bool high) {
         return;
     if (!receives(c) || c->usart.brr < 16) {
         c->usart.line = high;
+        c->usart.edge = c->cycle;
         return;
     }
+    /* Also between two frames: at ten times the rate of the sender each ends before the next edge comes. */
+    measure_bits(c);
+    c->usart.edge = c->cycle;
     if (c->usart.receiving) {
         take_bits(c);
         check_noise(c);
-        measure_bits(c);
         tell_rate(p, c, false);
         /* A start bit that does not reach its middle was none. */
         if (high && !c->usart.taken)
@@ -365,7 +369,7 @@ static uint32_t usart_read(nh_part *p, chip *c, uint32_t reg) {
     case USART_CTLR3:
         return c->usart.ctlr3;
     case USART_GPR:
-        return 0;
+        return c->usart.gpr;
     }
     no_register(p, "USART1", reg);
     return 0;
@@ -419,19 +423,20 @@ static void usart_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         write_uart_ctlr1(p, c, value);
         break;
     case USART_CTLR2:
-        if (value & 0x4f60)
+        /* RM 12.10.5: the bits beside LINEN and CLKEN only say how, and nothing without them. */
+        if (value & 0x4800)
             refuse(p, "LIN and synchronous mode of USART1 (USART_CTLR2)");
-        c->usart.ctlr2 = value & 0x300f;
+        c->usart.ctlr2 = value & 0x376f;
         break;
     case USART_CTLR3:
-        if (value & 0x0736)
+        /* RM 12.10.6: CTSIE, NACK and IRLP say nothing without CTSE, SCEN and IREN. */
+        if (value & 0x0322)
             refuse(p, "IrDA, smart card and flow control of USART1 (USART_CTLR3)");
-        c->usart.ctlr3 = value & 0x00c9;
+        c->usart.ctlr3 = value & 0x04dd;
         pins_inputs(p, c);
         break;
     case USART_GPR:
-        if (value)
-            refuse(p, "IrDA and smart card of USART1 (USART_GPR)");
+        c->usart.gpr = value & 0xffff; /* RM 12.10.7: for IrDA and smart cards alone */
         break;
     default:
         no_register(p, "USART1", reg);

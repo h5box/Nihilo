@@ -21,7 +21,8 @@ mod wires;
 mod words;
 
 use crate::Watch;
-use crate::crew::{self, Clock};
+use crate::crew;
+use crate::kept::{Keep, Kept};
 use bad::{Shop, cases};
 use bench::{Bench, Reading, Room, Stand};
 use draft::{Candidate, candidates};
@@ -76,6 +77,11 @@ pub fn starts(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch
 
 /// Works out the test of a finished board.
 pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Watch) -> Result<TestPlan, Diags> {
+    test_plan_kept(p, d, l, f, &Keep::new(&Kept::nowhere(), String::new()), w)
+}
+
+/// The same; keeps each board that was tried. `keep` is named after all other arguments.
+pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep: &Keep, w: &mut Watch) -> Result<TestPlan, Diags> {
     w.say("test plan: contacts and good boards");
     let mut notes = Vec::new();
     let mut wires = wires::wires(d, l, f, &mut notes);
@@ -87,13 +93,13 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     let mut all = candidates(d, &good, &wires, f, relay, states, &mut notes)?;
     notes.extend(spread::taken_for_granted(d));
     let around = around::Surroundings::new(spread::around(&good.design), &factors);
-    let (mut found, pace) = good::ranges(&good, &around, &mut all, &mut notes, w)?;
+    let (mut found, pace) = good::ranges(&good, &around, &mut all, &mut notes, keep, w)?;
     let ranges = &found.0;
 
     let faults = faults::faults(d, l);
     let cases = cases(d, &faults);
     let tried = vec![Vec::new(); cases.len()];
-    let mut shop = Shop { p, f, line: wires.line(), all: &all, faults: &faults, pace, cases, readings: tried };
+    let mut shop = Shop { p, f, line: wires.line(), all: &all, faults: &faults, pace, cases, keep, readings: tried };
     let budget = choose::BUDGET - station::time::LOAD - station::time::UNLOAD;
     let quick = good::quick(&all);
     shop.test(quick, ranges, &vec![true; shop.cases.len()], w)?;
@@ -136,7 +142,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     notes.extend(asleep(d, &steps));
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
     let used = nets_of(&steps, &wires);
-    let probes = probes::some(d, l, &wires.nets, &used, &wires.first);
+    let probes = probes::some(d, l, &wires.places, &wires.nets, &used, &wires.first);
     notes.extend(probes::both_sides(d, l, &probes));
     Ok(TestPlan { probes, serial: wires.serial, usb: wires.usb, steps, seconds, notes, around, compared })
 }
@@ -177,6 +183,19 @@ fn asleep(d: &Design, steps: &[TestStep]) -> Vec<Diag> {
 
 /// Runs the plan against boards with one fault each.
 pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmware], w: &mut Watch) -> Result<Coverage, Diags> {
+    coverage_kept(p, d, l, plan, f, &Keep::new(&Kept::nowhere(), String::new()), w)
+}
+
+/// The same; keeps each board that was tried. `keep` is named after all other arguments.
+pub fn coverage_kept(
+    p: &Project,
+    d: &Design,
+    l: &Layout,
+    plan: &TestPlan,
+    f: &[Firmware],
+    keep: &Keep,
+    w: &mut Watch,
+) -> Result<Coverage, Diags> {
     let stand = Stand::new(p, d, plan, f)?;
     let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
     let good = readings(&mut b, plan);
@@ -196,9 +215,15 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmw
         b.mistrust(pace)?;
         Ok::<_, Diag>(readings(&mut b, plan))
     };
-    let mut clock = Clock::new(cases.len());
-    let news = |n: usize, _: &_| clock.strikes(n, 10).then(|| format!("test plan: {n} of {} faulty boards{}", cases.len(), clock.left(n)));
-    let done = w.each(&cases, one, news)?;
+    let jobs: Vec<(usize, &bad::Case)> = cases.iter().enumerate().collect();
+    let done = w.each_kept(
+        &jobs,
+        keep,
+        |(i, _)| format!("found {i}"),
+        |(_, case)| one(case),
+        10,
+        |n, of| format!("test plan: {n} of {of} faulty boards"),
+    )?;
     let mut all = Coverage {
         faults: faults.iter().map(|f| (*f, None)).collect(),
         reasons: vec![String::new(); faults.len()],
@@ -231,6 +256,11 @@ pub fn coverage(p: &Project, d: &Design, l: &Layout, plan: &TestPlan, f: &[Firmw
 
 fn first(d: Diags) -> Diag {
     d.0.into_iter().next().unwrap_or_else(|| Diag::error("S020", "the simulator gives no reason"))
+}
+
+/// As text, to name a result by it.
+fn plain<T: serde::Serialize>(x: &T) -> String {
+    serde_json::to_string(x).expect("plain data")
 }
 
 /// What a board reads up to the first step that it fails.

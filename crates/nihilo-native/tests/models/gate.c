@@ -5,16 +5,14 @@
 #include <string.h>
 
 #if HIGH_SIDE
-extern const nh_model ao3401a;
-#define MODEL ao3401a
 #define LEAST 0.5
 #define MOST 1.3
 #else
-extern const nh_model ao3400a;
-#define MODEL ao3400a
 #define LEAST 0.65
 #define MOST 1.45
 #endif
+
+extern const nh_model gate_model;
 
 /* So much drive that the transistor would conduct with more. */
 static void drive(bench *b, double volts) {
@@ -24,16 +22,18 @@ static void drive(bench *b, double volts) {
 
 /* With so many volts between drain and source, and so much current from one to the other. */
 static int faults_with(double volts, double across, double amps) {
-    bench *b = bench_new(&MODEL, 3);
+    bench *b = bench_new(&gate_model, 3);
     drive(b, 0);
     bench_volts(b, PIN_D, HIGH_SIDE ? 5 - across : 1 + across);
     bench_amps(b, ELEMENT_M, amps);
     bench_power(b, true);
     bench_run(b, 95 * NH_MS);
     drive(b, volts);
-    bench_run(b, 119 * NH_MS);
+    bench_run(b, 130 * NH_MS);
     CHECK(bench_faults(b) == 0);
-    bench_run(b, 121 * NH_MS);
+    /* The looks at 110, 120 and 131.1 ms: the gate rests, the threshold is lowered, it is back again. Only then
+     * it is known that the source does not follow. */
+    bench_run(b, 132 * NH_MS);
     int faults = bench_faults(b);
     CHECK(!faults || strstr(bench_log(b), "the gate rests at ") != NULL);
     bench_free(b);
@@ -46,7 +46,7 @@ static int faults_at(double volts) {
 
 /* From off to on in 200 ms. */
 static void an_edge_is_no_rest(void) {
-    bench *b = bench_new(&MODEL, 3);
+    bench *b = bench_new(&gate_model, 3);
     drive(b, 0);
     bench_power(b, true);
     for (int ms = 0; ms <= 300; ms++) {

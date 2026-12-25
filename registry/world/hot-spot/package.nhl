@@ -1,0 +1,16 @@
+package "1.0.0"
+brief "A thermistor at the end of its cable"
+
+part HotSpot {
+    class harness
+    brief "Murata NCP18XH103F03RB, 10 kohm at 25 C, B 3380 K, behind a plug"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus temperature 25C -40C..125C "temperature where it stands"
+    stimulus plugged 1 0..1 passing "whether the wire is whole"
+    model {
+        switch wire A MID ron 1mohm roff 100Mohm closed plugged
+        resistor r MID B ohms 10kohm
+    }
+    behavior "hot-spot.c" { symbol hot_spot }
+}

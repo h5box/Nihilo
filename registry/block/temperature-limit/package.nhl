@@ -15,9 +15,9 @@ use passive
 // -20 C at 0.66, and `gone` parts them at 0.69: below -20 C a good one may count as broken. If the wire breaks while it
 // is too hot, `ok` is high for up to 15 ms, as the probe rises past all the good values.
 module TemperatureLimit {
-    brief "ok is high while a thermistor of 10 kohm, B 3380 K, from probe to gnd is there and cooler than trip says: 4.7k 42 C, 3.3k 55 C, 2.2k 70 C, 1.5k 85 C, 1k 101 C, 680 ohm 117 C, 3 K more or less, and good again 4 K below. Broken or shorted counts as too hot; below -20 C a good one may, too. It answers 10 ms late, and for 15 ms wrongly high if the wire breaks while it is too hot. vcc 2.8 to 5.5 V. ok is pulled up by 10 kohm and drives an enable that is on when high. probe bears vcc and gnd, not 12 or 24 V, and 8 kV of a spark. It does not tell a thermistor that has come off what it measures"
+    brief "ok is high while a thermistor of 10 kohm, B 3380 K, from probe to gnd is there and cooler than trip says: 4.7k 42 C, 3.3k 55 C, 2.2k 70 C, 1.5k 85 C, 1k 101 C, 680 ohm 117 C, 3 K more or less, and good again 4 K below. Broken or shorted counts as too hot; below -20 C a good one may, too. It answers 10 ms late, and for 15 ms wrongly high if the wire breaks while it is too hot; as vcc comes ok follows it up to 2.7 V before the first answer, which is no. vcc 2.8 to 5.5 V. ok is pulled up by 10 kohm and drives an enable that is on when high. probe bears 8 kV of a spark and 24 V for good, if what else hangs on vcc takes 3 mA: so much comes in there. It does not tell a thermistor that has come off what it measures"
     param trip resistance 1.5k
-    port vcc 3.3V
+    port vcc
     port gnd ground
     port probe
     // Pulled to the supply by 10 kohm; low, at most 0.5 V, when too hot, broken, shorted. For the enable of what heats.
@@ -26,16 +26,19 @@ module TemperatureLimit {
     net hot_at
     net gone_at
     net cool
+    net felt
     vcc -- r_pull: Res(10k) -- probe -- r_open: Res(22k) -- gnd
-    // Hum on a cable; and with less than 470 nF sparks of 8 kV would be too much for the comparators.
-    probe -- c_probe: Cap(470nF) -- gnd
+    // Hum on a cable, and sparks, together with the resistor before the comparators. To the supply and not to ground: when the
+    // supply comes the probe begins at the top, like a broken wire, so that `ok` stays low until all is known.
+    vcc -- c_probe: Cap(470nF) -- probe
+    probe -- r_felt: Res(4.7k) -- felt
     vcc -- r_hot: Res(10k) -- hot_at -- r_trip: Res(trip) -- gnd
     vcc -- r_gone: Res(10k) -- gone_at -- r_gone_low: Res(22k) -- gnd
 
     hot: Lmv331
     hot.VCC -- vcc
     hot.GND -- gnd
-    hot.IN1P -- probe
+    hot.IN1P -- felt
     hot.IN1N -- hot_at
     hot.OUT1 -- cool
     vcc -- r_cool: Res(10k) -- cool
@@ -47,7 +50,7 @@ module TemperatureLimit {
     gone.VCC -- vcc
     gone.GND -- gnd
     gone.IN1P -- gone_at
-    gone.IN1N -- probe
+    gone.IN1N -- felt
     gone.OUT1 -- ok
     vcc -- r_ok: Res(10k) -- ok
 

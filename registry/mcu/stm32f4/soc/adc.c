@@ -560,9 +560,10 @@ static void adc_common_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t 
         return;
     }
     value = merged(c->adc_ccr, value, reg & 3, bytes);
-    if (value & 0xffff)
-        refuse(p, "converters that work together (MULTI, DELAY, DDS and DMA in ADC_CCR)");
-    c->adc_ccr = value & 0x00c30000;
+    /* 13.13.16: with MULTI = 0 each converter works for itself, and DELAY, DDS and DMA say nothing. */
+    if (value & 0x1f)
+        refuse(p, "converters that work together (MULTI in ADC_CCR)");
+    c->adc_ccr = value & 0x00c3ef1f;
     for (int i = 0; i < ADCS; i++)
         adc_clock(p, c, i);
 }
