@@ -1,0 +1,38 @@
+// Reusable evaluation board for STM32G031 third-party firmware (STM32CubeG0, Zephyr, embassy).
+// Flash a prebuilt image via `firmware = ["...bin"]` in nihilo.toml.
+use mcu/stm32
+use passive
+use world/bench-supply
+use world/terminal
+
+device BenchStm32g031 {
+    brief "STM32G031 (NUCLEO-G031K8 compatible) third-party firmware evaluation bench"
+    net V3V3 3.3V
+    net GND ground
+    net LED_C6
+    net PA8_NET
+
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.PC6 -- LED_C6 -- rled: Res(10k) -- GND
+    mcu.PA8 -- PA8_NET -- r8: Res(10k) -- GND
+    V3V3 -- ra1: Res(10k) -- mcu.PA4 -- ra2: Res(10k) -- GND
+
+    board { size 40mm x 40mm }
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.RX -- mcu.PA2
+        pc.TX -- mcu.PA3
+    }
+}
+
+scenario run for 1s {
+    at 0s set supply.volts 3.3V
+    expect volts V3V3 3.0V..3.6V from 20ms
+}

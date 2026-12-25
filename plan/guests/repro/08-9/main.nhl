@@ -1,0 +1,52 @@
+// Repro 08-9: RP2354A refuses PICOBIN_BLOCK_ITEM_1BS_VECTOR_TABLE (0x03) with
+// any XIP flash address != 0x10000000, breaking all Zephyr rpi_pico2 binaries.
+use mcu/rp2350
+use inductor/fxl0630
+use passive
+use world/bench-supply
+
+device Repro08_9 {
+    brief "RP2354A IMAGE_DEF with XIP flash VECTOR_TABLE item"
+    board { size 45mm x 45mm; rules { clearance 0.18mm } }
+
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net QUIET 3.3V
+    net GND ground
+    net LED25
+
+    mcu: Rp2354a(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_11 -- V3V3
+    mcu.IOVDD_20 -- V3V3
+    mcu.IOVDD_30 -- V3V3
+    mcu.IOVDD_38 -- V3V3
+    mcu.IOVDD_45 -- V3V3
+    mcu.QSPI_IOVDD -- V3V3
+    mcu.USB_OTP_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+    mcu.VREG_LX -- coil: PowerInductor(4.7uH) -- V1V1
+    mcu.VREG_FB -- V1V1
+    mcu.DVDD_6 -- V1V1
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_39 -- V1V1
+    mcu.VREG_PGND -- GND
+    mcu.GND -- GND
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    V1V1 -- cv1: Cap(22uF) -- GND
+    mcu.GPIO25 -- LED25 -- rled: Res(10k) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect volts LED25 2.5V..3.6V from 20ms
+}

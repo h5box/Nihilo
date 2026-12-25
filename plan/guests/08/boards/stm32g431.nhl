@@ -1,0 +1,68 @@
+// Reusable evaluation board for STM32G431 third-party firmware (STM32CubeG4, Zephyr, embassy).
+// Flash a prebuilt image via `firmware = ["...bin"]` in nihilo.toml.
+use mcu/stm32
+use passive
+use world/bench-supply
+use world/terminal
+
+part Crystal24M {
+    class crystal
+    param hertz frequency 24MHz
+    pin 1 X1 passive
+    pin 3 X2 passive
+    model { capacitor c0 X1 X2 farads 3pF }
+    footprint "3225" {
+        pad 1 rect 1.4mm x 1.2mm at -1.1mm -0.85mm
+        pad 3 rect 1.4mm x 1.2mm at 1.1mm 0.85mm
+    }
+}
+
+device BenchStm32g431 {
+    brief "STM32G431 (NUCLEO-G431RB compatible) third-party firmware evaluation bench"
+    net V3V3 3.3V
+    net GND ground
+    net LED_A5
+    net PA8_NET
+    net PB13_NET
+
+    mcu: Stm32g431cb(hse: 24MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSSA -- GND
+    mcu.PB8 -- rboot: Res(10k) -- GND
+
+    xtal: Crystal24M
+    mcu.PF0 -- xtal.X1
+    mcu.PF1 -- xtal.X2
+    mcu.PF0 -- c1: Cap(18pF) -- GND
+    mcu.PF1 -- c2: Cap(18pF) -- GND
+
+    mcu.PA5 -- LED_A5 -- rled: Res(10k) -- GND
+    mcu.PA8 -- PA8_NET -- r8: Res(10k) -- GND
+    mcu.PB13 -- PB13_NET -- r13: Res(10k) -- GND
+    V3V3 -- ra1: Res(10k) -- mcu.PA0 -- ra2: Res(10k) -- GND
+
+    board { size 55mm x 55mm }
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.RX -- mcu.PA2
+        pc.TX -- mcu.PA3
+    }
+}
+
+scenario run for 1s {
+    at 0s set supply.volts 3.3V
+    expect volts V3V3 3.0V..3.6V from 20ms
+}

@@ -1,0 +1,36 @@
+// Repro 08-11: CH32V003 faults on reading mandatory RISC-V CSR 0xF14 (mhartid),
+// breaking all Zephyr ch32v003evt binaries on their first boot instruction.
+use mcu/ch32v003
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_11 {
+    brief "CH32V003 read of CSR 0xF14 (mhartid)"
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    mcu.uart(host).tx -- tx: TestPoint
+    mcu.uart(host).rx -- rx: TestPoint
+
+    board { size 25mm x 25mm }
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal
+        pc.GND -- GND
+        pc.RX -- mcu.uart(host).tx
+        pc.TX -- mcu.uart(host).rx
+    }
+}
+
+scenario run for 50ms {
+    at 0s set supply.volts 3.3V
+    expect pc "ok" by 40ms
+}

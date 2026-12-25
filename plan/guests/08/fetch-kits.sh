@@ -37,11 +37,18 @@ fetch_git libopencm3-examples https://github.com/libopencm3/libopencm3-examples.
 fetch_git ChibiOS             https://github.com/ChibiOS/ChibiOS.git                       fd2e59c34878b1ef93ef5358f11fb5cc830027ff
 fetch_git tinyusb             https://github.com/hathach/tinyusb.git                       2d09fd9ba9179ce2ed3853a685d65bfbd35165a6
 fetch_git FreeRTOS-Kernel     https://github.com/FreeRTOS/FreeRTOS-Kernel.git              c47de1b5fa835d94dca33d393ff0cd9a24fa4945
+fetch_git embassy             https://github.com/embassy-rs/embassy.git                    8d6bfc1a2c7ca3bc932d3f9ac899db6d81b7508f
+fetch_git zephyr              https://github.com/zephyrproject-rtos/zephyr.git             7823374e872145b5bd018bfe447839eb36042611
 
-# Submodules required for Cube HAL/CMSIS/BSP/Middlewares and libopencm3 examples
+# Submodules required for Cube HAL/CMSIS/BSP/Middlewares, FreeRTOS, and libopencm3 examples
 for cube in STM32CubeG0 STM32CubeG4 STM32CubeF4; do
     git -C "$KITS_DIR/$cube" submodule update --init --depth=1 \
         Drivers/CMSIS Drivers/BSP \
         $(git -C "$KITS_DIR/$cube" submodule status | awk '{print $2}' | grep -E 'HAL_Driver|FreeRTOS|USB_Device' || true)
 done
 ln -sfn "$KITS_DIR/libopencm3" "$KITS_DIR/libopencm3-examples/libopencm3"
+
+# For Zephyr builds, run `west init -l "$KITS_DIR/zephyr"` and
+# `west update --narrow -o=--depth=1 cmsis cmsis_6 hal_stm32 hal_rpi_pico hal_espressif hal_wch`
+# (pins hal_wch @ 1de9d3e406726702ce7cfc504509a02ecc463554 per zephyr/west.yml).
+

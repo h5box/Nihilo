@@ -1,0 +1,43 @@
+// Reusable evaluation board for ESP32-C3 third-party firmware (esp32c3-direct-boot, esp-hal, Zephyr).
+// Flash a prebuilt direct-boot image via `firmware = ["...bin"]` in nihilo.toml.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device BenchEsp32c3 {
+    brief "ESP32-C3 third-party firmware evaluation bench"
+    net V3V3 3.3V
+    net GND ground
+    net IO2_NET
+    net IO8_NET
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    mcu.EN -- ren: Res(10k) -- V3V3
+    mcu.EN -- cen: Cap(1uF) -- GND
+    mcu.IO9 -- rboot: Res(10k) -- V3V3
+    mcu.IO2 -- IO2_NET -- r2: Res(10k) -- GND
+    mcu.IO8 -- IO8_NET -- r8: Res(10k) -- GND
+
+    board {
+        size 45mm x 45mm
+        place mcu edge top
+    }
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.RX -- mcu.IO21
+        pc.TX -- mcu.IO20
+    }
+}
+
+scenario run for 1s {
+    at 0s set supply.volts 3.3V
+    expect volts V3V3 3.0V..3.6V from 20ms
+}

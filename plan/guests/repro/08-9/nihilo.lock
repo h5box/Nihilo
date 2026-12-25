@@ -1,0 +1,19 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."inductor/fxl0630"]
+version = "1.0.0"
+sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
+
+[packages."mcu/rp2350"]
+version = "0.1.0"
+sha256 = "06301bebf66435a83a36b9a47092a70048bea1f60d0dd677cff1497edec36f89"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]
