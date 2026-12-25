@@ -279,9 +279,9 @@ point. Closed chains and a base that moves cannot be said.
 - A step-down converter leaves out pulses when little is asked for. Only `--exact` has the pauses: the average goes on
   evenly, and a scenario that shows no ripple at 0.1 A shows what the model leaves out, not what the board does: there the
   output swings by some ten millivolts. What it draws is that of the pulses there would be. From 12 V to 5 V and from 1 to 300 mA
-  that is within 10 % of `--exact` for the LMR16030, 5 % for the K7805, 7 % for the TPS563201 and 16 % for the LMR33630. The
-  AP63205 draws 32 % less at 1 mA, 24 % at 5 mA and 6 % at 100 mA: with pulses the model empties the coil through
-  the diode of the low side, which costs more than the chip itself loses (its maker says 88 % at 5 mA, the mean 85 %).
+  that is within 10 % of `--exact` for the LMR16030, 5 % for the K7805 and the TPS563201 and 12 % for the LMR33630. The
+  AP63205 draws 22 % less at 1 mA, 18 % at 5 mA and 6 % at 100 mA: with pulses the model empties the coil through
+  the diode of the low side, which costs more than the chip itself loses (77 % at 5 mA, 94 % by the mean; its maker says 88 %).
 - `fab`, `redteam` and `evolve` judge a circuit with such a bridge by its mean, too, with the tolerances of `--exact`:
   `--fine` does the same. What the mean leaves out is looked at in two stretches of 3000 pulses only, in one scenario of the
   device alone (`S026`); a machine as a whole, the attacks and the variants have no such look.

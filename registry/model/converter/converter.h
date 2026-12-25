@@ -403,8 +403,9 @@ static inline void converter_learn(const converter_numbers *k, converter_state *
                                    double step) {
     double across = converter_mean(s->share, in) - s->against;
     /* With less than this the resistances decide what flows. And if the output has fallen within the pulse, as in a
-     * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. */
-    if (across > 0.02 * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
+     * short circuit, more has flowed than its voltage before explains: the coil would seem to be a small one. An
+     * average can begin with almost nothing across the coil. */
+    if (across > (s->averaged ? 0.05 : 0.02) * in && amps > 5e-3 && back > s->back - 0.05 * k->volts)
         s->henries = converter_between(across * step / amps, k->henries / 10, k->henries * 10);
     s->first = false;
 }
@@ -563,8 +564,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
         heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
 #else
-    if (s->averaged && asked < fewest) {
-        busy *= asked / fewest;
+    if (s->averaged && carries < fewest) {
+        busy *= carries / fewest;
         carries = fewest;
         heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
     }
