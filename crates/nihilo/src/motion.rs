@@ -61,7 +61,7 @@ impl Motion {
         let mut files = Vec::new();
         for (end, (xml, said)) in [("xml", mjcf::write(&bodies)), ("urdf", urdf::write(&bodies))] {
             let name = format!("{}.{end}", m.name);
-            std::fs::write(dir.join(&name), xml).map_err(failed)?;
+            nihilo_lang::replace_file(&dir.join(&name), xml).map_err(failed)?;
             let _ = writeln!(text, "wrote build/motion/{name}");
             files.push(format!("build/motion/{name}"));
             diags.extend(Diags(said.0.into_iter().map(|d| d.about(&name)).collect()));

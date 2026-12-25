@@ -108,7 +108,7 @@ impl Replay {
                 if let Some(n) = self.start {
                     let _ = writeln!(first, "{START}{n}");
                 }
-                std::fs::write(&to, first + &record).map_err(|e| failed("write", &to, &e))?;
+                nihilo_lang::replace_file(&to, first + &record).map_err(|e| failed("write", &to, &e))?;
                 let _ = writeln!(text, "kept as {KEPT}/{name}.box; `nihilo replay` plays it from now on");
             }
         }

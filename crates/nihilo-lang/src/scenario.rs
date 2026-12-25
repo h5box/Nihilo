@@ -581,7 +581,7 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
 pub fn source_text(sources: &std::collections::BTreeMap<String, String>, s: &Span) -> String {
     let Some(text) = sources.get(&s.file) else { return String::new() };
     let mut out = String::new();
-    for (i, line) in text.lines().enumerate() {
+    for (i, line) in nihilo_ir::lines(text).enumerate() {
         let n = i as u32 + 1;
         if n < s.line || n > s.end_line {
             continue;

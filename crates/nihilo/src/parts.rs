@@ -21,6 +21,7 @@ pub struct Parts {
     /// Compares the prices for so many pieces
     #[arg(long, value_name = "N", default_value_t = PIECES, value_parser = clap::value_parser!(u32).range(1..))]
     #[serde(default = "pieces")]
+    #[schemars(range(min = 1))]
     count: u32,
 }
 

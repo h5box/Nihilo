@@ -180,7 +180,7 @@ impl Project {
 
     pub fn save_lock(&self) -> std::io::Result<()> {
         let body = toml::to_string(&self.lock).expect("a lock file always serialises");
-        replace_file(&self.root.join(LOCK_FILE), &format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
+        replace_file(&self.root.join(LOCK_FILE), format!("# Written by nihilo. Commit it; do not edit it.\n\n{body}"))
     }
 
     pub fn build_dir(&self) -> PathBuf {
@@ -353,7 +353,7 @@ pub fn stays_inside(path: &str) -> bool {
 
 /// Writes a file that people keep, completely or not at all: on a full disk what
 /// was there before stays.
-pub fn replace_file(path: &Path, text: &str) -> std::io::Result<()> {
+pub fn replace_file(path: &Path, text: impl AsRef<[u8]>) -> std::io::Result<()> {
     static NUMBER: AtomicU32 = AtomicU32::new(0);
     // A link stays a link.
     let path = real_path(path).unwrap_or_else(|_| path.to_path_buf());
@@ -452,7 +452,7 @@ mod tests {
 
         // Two commands that write at once do not get into each other's way.
         let file = dir.join("main.nhl");
-        let write = |text: &str| (0..200).for_each(|_| replace_file(&file, &text.repeat(1000)).unwrap());
+        let write = |text: &str| (0..200).for_each(|_| replace_file(&file, text.repeat(1000)).unwrap());
         std::thread::scope(|s| {
             s.spawn(|| write("a"));
             s.spawn(|| write("b"));

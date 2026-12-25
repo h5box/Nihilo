@@ -112,11 +112,9 @@ impl Init {
         let root = ctx.dir.join(self.path.as_deref().unwrap_or(Path::new(".")));
         let root: PathBuf = root.components().filter(|c| *c != Component::CurDir).collect();
         let root = if root.as_os_str().is_empty() { PathBuf::from(".") } else { root };
-        let io = |what: &Path, e: std::io::Error| Diag::error("T001", format!("cannot write {}: {e}", what.display()));
-        if let Err(e) = std::fs::create_dir_all(&root) {
-            return fail(io(&root, e));
-        }
-        let folder = std::fs::canonicalize(&root).ok().and_then(|p| Some(p.file_name()?.to_string_lossy().into_owned()));
+        // One that is still to be made has the name that it is given here.
+        let there = std::fs::canonicalize(&root).unwrap_or_else(|_| root.clone());
+        let folder = there.file_name().map(|n| n.to_string_lossy().into_owned());
         let name = slug(self.name.as_deref().or(folder.as_deref()).unwrap_or_default());
         if name.is_empty() {
             return fail(Diag::error("E002", "the device needs a name with at least one letter").help("give one with --name"));
@@ -126,10 +124,9 @@ impl Init {
         if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
             return fail(Diag::error("E001", format!("{shown} already holds a project: {taken} exists")).help("choose an empty directory"));
         }
-        let mut written = Vec::new();
+        let mut files = Vec::new();
         for (file, text) in project.iter().chain(COMMON) {
-            let path = root.join(file);
-            if path.exists() {
+            if root.join(file).exists() {
                 continue; // Such as a .gitignore the repository already has.
             }
             let mut text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
@@ -139,12 +136,10 @@ impl Init {
                     text = text.replace(&format!("{kind} {device} "), &format!("{kind} {} ", type_name(&name)));
                 }
             }
-            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
-            if let Err(e) = made {
-                return fail(io(&path, e));
-            }
-            written.push(*file);
+            files.push((file.to_string(), text.into_bytes()));
         }
+        crate::settle(&root, &files)?;
+        let written: Vec<&str> = files.iter().map(|(file, _)| file.as_str()).collect();
         let text =
             format!("{name}: {}\n\nnext: `nihilo check`, `nihilo sim`, then make it yours; AGENTS.md says how\n", written.join(", "));
         Ok(Outcome { text, result: json!({ "name": name, "root": root, "files": written }), ..Outcome::default() })

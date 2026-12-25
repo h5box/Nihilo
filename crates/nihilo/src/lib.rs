@@ -76,7 +76,10 @@ macro_rules! commands {
             /// there is no such command.
             pub fn parse(name: &str, args: Value) -> Option<Result<Command, String>> {
                 match name {
-                    $(stringify!($module) => Some(serde_json::from_value(args).map(Command::$name).map_err(|e| e.to_string())),)*
+                    $(stringify!($module) => {
+                        let read = serde_json::from_value(args.clone()).map(Command::$name).map_err(|e| e.to_string());
+                        Some(read.and_then(|c| allowed(name, &args).map(|()| c)))
+                    })*
                     _ => None,
                 }
             }
@@ -133,6 +136,40 @@ commands! {
     explain: Explain, Effect::None;
     /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`
     parts: Parts, Effect::None;
+}
+
+/// Holds arguments that came as a JSON object against the rules of the command line: smallest and largest values, what
+/// excludes and what needs each other. They stand there once, so each is written as it would be typed.
+fn allowed(name: &str, args: &Value) -> Result<(), String> {
+    let cli = <Command as clap::Subcommand>::augment_subcommands(clap::Command::new("nihilo"));
+    let command = cli.find_subcommand(name).ok_or("no such command")?;
+    let (mut typed, mut last) = (vec![name.to_string()], vec!["--".to_string()]);
+    for arg in command.get_arguments() {
+        let values = match args.get(arg.get_id().as_str()) {
+            None | Some(Value::Null | Value::Bool(false)) => continue,
+            Some(Value::Bool(true)) => {
+                typed.extend(arg.get_long().map(|long| format!("--{long}")));
+                continue;
+            }
+            Some(Value::Array(all)) => all.as_slice(),
+            Some(one) => std::slice::from_ref(one),
+        };
+        let choice = !arg.get_possible_values().is_empty();
+        for v in values {
+            let v = v.as_str().map_or_else(|| v.to_string(), |s| if choice { s.replace('_', "-") } else { s.to_string() });
+            match arg.get_long() {
+                Some(long) => typed.push(format!("--{long}={v}")),
+                None => last.push(v),
+            }
+        }
+    }
+    match command.clone().try_get_matches_from(typed.into_iter().chain(last)) {
+        Ok(_) => Ok(()),
+        Err(e) => {
+            let text = e.render().to_string();
+            Err(text.split("\n\n").next().unwrap_or(&text).trim().trim_start_matches("error: ").to_string())
+        }
+    }
 }
 
 /// What a command changes.
@@ -217,6 +254,33 @@ impl Context<'_> {
     fn watch(&mut self) -> Watch<'_> {
         Watch { progress: self.progress, cancel: &self.cancel }
     }
+}
+
+/// Puts the files of a new project below `root`, all of them or none: if one cannot be written, the others go again,
+/// with the directories that were made for them.
+fn settle(root: &Path, files: &[(String, Vec<u8>)]) -> Result<(), Diag> {
+    fn make(dir: &Path, made: &mut Vec<PathBuf>) -> std::io::Result<()> {
+        if dir.as_os_str().is_empty() || dir.is_dir() {
+            return Ok(());
+        }
+        dir.parent().map_or(Ok(()), |above| make(above, made))?;
+        std::fs::create_dir(dir)?;
+        made.push(dir.to_path_buf());
+        Ok(())
+    }
+    let (mut dirs, mut written) = (Vec::new(), Vec::new());
+    for (name, bytes) in files {
+        let path = root.join(name);
+        let done = path.parent().map_or(Ok(()), |dir| make(dir, &mut dirs)).and_then(|()| nihilo_lang::replace_file(&path, bytes));
+        if let Err(e) = done {
+            written.iter().for_each(|file| _ = std::fs::remove_file(file));
+            // Not one into which somebody else has put something.
+            dirs.iter().rev().for_each(|dir| _ = std::fs::remove_dir(dir));
+            return Err(Diag::error("T001", format!("cannot write {}: {e}", path.display())));
+        }
+        written.push(path);
+    }
+    Ok(())
 }
 
 type Done = Result<Outcome, Diags>;

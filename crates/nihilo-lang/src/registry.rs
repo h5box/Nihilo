@@ -139,7 +139,7 @@ impl Registry {
     pub fn included<'a, 't>(&'a self, package: &Package, text: &'t str) -> Vec<(&'t str, &'a Package, &'t str)> {
         let said = |line: &'t str| line.trim_start().strip_prefix("#include").and_then(|l| l.split('"').nth(1));
         let found = |name: &'t str| self.file(&package.path, name).map(|(of, short)| (name, of, short));
-        text.lines().filter_map(said).filter_map(found).collect()
+        nihilo_ir::lines(text).filter_map(said).filter_map(found).collect()
     }
     /// A file and what it includes in turn, of its package by the name there and of
     /// others by the full one: `#include "model/regmap/regmap.h"`. What is nowhere is left out.

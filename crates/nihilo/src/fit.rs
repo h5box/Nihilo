@@ -68,7 +68,7 @@ impl Fit {
             let better = bodies.shown(&joints);
             let (written, said) = if is_urdf(out) { urdf::write(&better) } else { mjcf::write(&better) };
             diags.extend(said);
-            std::fs::write(out, written).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", out.display())))?;
+            nihilo_lang::replace_file(out, written).map_err(|e| Diag::error("T001", format!("cannot write {}: {e}", out.display())))?;
             let _ = writeln!(text, "\nThe robot with these joints: {}", out.display());
         }
         let result = json!({ "joints": joints, "seconds": record.time.last().zip(record.time.first()).map(|(b, a)| b - a), "out": out.as_deref().map(crate::answered) });

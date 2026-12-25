@@ -24,7 +24,7 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
     let write = |page: &[u8]| {
         let (dir, file) = (project.root.join("build"), project.root.join("build/view.html"));
         std::fs::create_dir_all(&dir).map_err(|e| failed(&dir, &e))?;
-        std::fs::write(&file, page).map_err(|e| failed(&file, &e))
+        nihilo_lang::replace_file(&file, page).map_err(|e| failed(&file, &e))
     };
     if let Some(page) = packaged_page(project)? {
         write(&page)?;
