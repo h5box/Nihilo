@@ -36,6 +36,7 @@ pub enum Request {
     Hear,
     Motion,
     Move,
+    Memory,
     EveryPulse,
 }
 

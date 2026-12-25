@@ -43,6 +43,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().filter(|_| !options.draft).collect();
     let mut played = Vec::new();
     let mut shown = String::new();
+    let mut stops = Vec::new();
     if !options.draft {
         let ran = match together(&project.root, &c, m, &scenarios, &[], false, None, true, ctx)? {
             Ok(ran) => ran,
@@ -64,6 +65,19 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         complete &= ran.runs.len() == scenarios.len();
         shown = page(m, &ran, true);
         out.diags.extend(ran.diags);
+        if !m.stops.is_empty() {
+            let found;
+            (stops, found) = match crate::redteam::stops(&project.root, &c, m, ctx) {
+                Ok(done) => done,
+                Err(diags) => {
+                    out.diags.extend(diags);
+                    return Ok(out);
+                }
+            };
+            complete &= !found.has_errors();
+            stops.iter().for_each(|text| out.text.extend([text, "\n"]));
+            out.diags.extend(found);
+        }
     }
     for used in &c.devices {
         complete &= device(options, used, ctx, &mut out)?;
@@ -83,7 +97,8 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     }
     if !complete || out.diags.has_errors() {
         out.failed |= !complete;
-        out.text += "no package of the machine: its scenarios have to pass, and each of its devices needs a package first\n";
+        out.text +=
+            "no package of the machine: its scenarios have to pass, its stops to stop, and each of its devices needs a package first\n";
         return Ok(out);
     }
 
@@ -127,7 +142,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         p.add("mechanics/machine.step", "all solids at their places, the joints at 0", step.clone().into_bytes());
         p.add("mechanics/machine.md", "what to have at hand, and the order in which it goes together", f.sheet(m).into_bytes());
     }
-    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played).into_bytes());
+    p.add("order.md", "how to order and what is left to do", sheet(m, &cost, &images, &played, &stops).into_bytes());
     p.add(IN_PACKAGE, "the machine in motion, for the person who decides", shown.into_bytes());
     let files = p.write_to(&project.root.join("build"))?;
     let _ = write!(
@@ -368,8 +383,8 @@ fn total(c: &MachineCost) -> String {
 }
 
 /// `order.md`
-/// `played`: every scenario that passed, with the expectations that nothing judged.
-fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[(String, Vec<String>)]) -> String {
+/// `played`: every scenario that passed, with the expectations that nothing judged. `stops`: what firmware gone mad could not do.
+fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[(String, Vec<String>)], stops: &[String]) -> String {
     let n = m.limits.quantity;
     let mut s = format!("# {} {}\n\n", m.name, m.version);
     if !m.brief.is_empty() {
@@ -427,6 +442,11 @@ fn sheet(m: &Machine, cost: &MachineCost, images: &[(usize, String)], played: &[
             let _ = writeln!(s, "- `{name}`{}", if open.is_empty() { " passed" } else { ", of which nobody judged:" });
             open.iter().for_each(|text| s.extend(["  - `", text, "`\n"]));
         }
+    }
+
+    if !stops.is_empty() {
+        s += "\n## The stops\n\nEach was pressed in the simulation while firmware gone mad moved all pins of all controllers:\n\n";
+        stops.iter().for_each(|text| s.extend(["- ", text, "\n"]));
     }
 
     s += "\n## What nobody has verified\n\n";

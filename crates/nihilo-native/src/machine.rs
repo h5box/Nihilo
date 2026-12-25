@@ -32,7 +32,7 @@ pub struct Whole {
     pub machine: Machine,
     pub design: Design,
     /// With the packages of all devices.
-    project: Project,
+    pub(crate) project: Project,
     /// By unit and part of its device; `None` for what the machine replaces.
     parts: Vec<Vec<Option<PartId>>>,
     /// By unit and net of its device.
@@ -518,6 +518,11 @@ impl Whole {
         Ok(out)
     }
 
+    /// The bodies, and what on the boards moves them.
+    pub(crate) fn driven(&self, moving: &Moving) -> Result<Driven, Diag> {
+        Ok(Driven { bodies: moving.bodies.clone(), shafts: self.shafts(moving)? })
+    }
+
     fn there(&self, unit: UnitId, part: PartId) -> Result<PartId, Diag> {
         self.parts[unit][part].ok_or_else(|| wrong(format!("`{}` is not in the machine", self.machine.part_name(unit, part))))
     }
@@ -618,8 +623,7 @@ impl Stand {
         let whole = Whole::of(m, root, projects)?;
         let firmware = whole.firmware(projects)?;
         let (moving, notes) = Moving::new(m, |d| rotor(m, d));
-        let shafts = whole.shafts(&moving)?;
-        let driven = Driven { bodies: moving.bodies.clone(), shafts };
+        let driven = whole.driven(&moving)?;
         let image = build_driven(&whole.project, &whole.design, &firmware, Some(&driven))?;
         Ok(Stand { whole, moving, image, notes })
     }
