@@ -45,6 +45,8 @@ pub fn acts_of(d: &Design, sc: &Scenario) -> Vec<Act> {
     let mut out: Vec<Act> = Vec::new();
     for s in &sc.steps {
         let act = match &s.action {
+            // Nobody fills a memory while the device runs.
+            Action::Send { part, .. } if !d.def(*part).is_virtual() => continue,
             Action::Send { part, bytes } => Act {
                 what: What::Sends(*part, bytes.trim_ascii_end().to_vec()),
                 moves: vec![(0.0, Move::Send(*part, bytes.clone()))],
@@ -90,7 +92,7 @@ pub fn there_and_back(d: &Design, sc: &Scenario) -> Option<Scenario> {
     // Between two looks at a display.
     const LOOK: f64 = 0.02;
     let by_hand = |s: &&Step| match &s.action {
-        Action::Send { .. } => true,
+        Action::Send { part, .. } => d.def(*part).is_virtual(),
         Action::Set { part, stimulus, .. } | Action::Pulse { part, stimulus, .. } => is_by_hand(d, *part, stimulus),
         Action::Ambient { .. } => false,
     };

@@ -589,6 +589,7 @@ scenario too-hot for 4s {
     at 2s press sw for 80ms                            // same as pulsing its `pressed`
     at 2s pulse host.volts 0V for 5ms                  // and back
     at 3s send term "status\n"
+    at 0s fill mem "test/calibration.bin"              // what a memory on the board holds, from address 0 on
     at 3s ambient 60C over 1s
 
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
@@ -856,7 +857,7 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send`, `ambient` and `before` are those of a device. `block` holds a joint where it
+`set`, `pulse`, `press`, `send`, `fill`, `ambient` and `before` are those of a device. `block` holds a joint where it
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,

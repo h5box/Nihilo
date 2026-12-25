@@ -2,7 +2,7 @@
 
 use crate::parser::{Arg, Instance, Node as Syntax, Seg, StmtKind, Value, Word, parse};
 use crate::project::{MachineProject, Project};
-use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, wrong};
+use crate::read::{Args, Words, closest, each_node, once, quantity, range, said_once, unknown, with_beginnings, with_files, wrong};
 use crate::scenario::{device_expects, device_step, find_net, find_part, moment, setting, source_text, stimulus};
 use crate::{Compiled, compile};
 use nihilo_ir::machine::*;
@@ -89,7 +89,8 @@ pub fn compile_machine(project: &MachineProject) -> CompiledMachine {
         bodies(shelf.unwrap_or_else(|| project.packages()), &file, &packages, own, &mut sources, &mut diags)
     };
     let broken = devices.iter().any(|u: &Used| u.compiled.design.is_none());
-    let scenarios = with_beginnings(scenarios, beginnings, &mut diags);
+    let mut scenarios = with_beginnings(scenarios, beginnings, &mut diags);
+    with_files(&mut scenarios, &|file| project.bytes(file), &mut diags);
     let machine = match machine {
         None => {
             diags.push(Diag::error("E022", format!("{file} has no `machine {{ .. }}` block")));
@@ -1207,7 +1208,7 @@ impl Builder<'_> {
                 let celsius = a.quantity(Measure::Celsius)?;
                 MachineAction::Ambient { celsius, over: if a.eat("over") { a.positive(Measure::Second)? } else { 0.0 } }
             }
-            "set" | "pulse" | "press" | "send" => {
+            "set" | "pulse" | "press" | "send" | "fill" => {
                 let arg = a.next("a part of a unit")?;
                 let e = wrong(arg, "a part of a unit");
                 return Err(e.help(format!("the unit comes first: `{} hub/..`", n.head.text)));
@@ -1335,7 +1336,7 @@ impl Builder<'_> {
     }
 }
 
-const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send"];
+const ACTIONS: &[&str] = &["block", "release", "load", "push", "cut", "stop", "ambient", "set", "pulse", "press", "send", "fill"];
 
 /// No further argument; the block is read by the caller.
 fn finished(a: &Args) -> Result<(), Diag> {

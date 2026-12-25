@@ -1,7 +1,7 @@
 //! `scenario` blocks: stimuli over time and what must hold.
 
 use crate::parser::{Arg, Node as Syntax, StmtKind, Value};
-use crate::read::{Args, closest, each_node, once, quantity, range, unknown, wrong};
+use crate::read::{Args, HEX, closest, each_node, once, quantity, range, unknown, wrong};
 use nihilo_ir::*;
 
 /// Looks a part up by its path, e.g. `usb.host`.
@@ -71,7 +71,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
         origin: Some(n.head.span.clone()),
     };
     once(n.block.as_deref().unwrap_or(&[]), &["ambient", "nodes"], diags);
-    const WORDS: &[&str] = &["before", "ambient", "nodes", "at", "set", "pulse", "press", "send", "expect"];
+    const WORDS: &[&str] = &["before", "ambient", "nodes", "at", "set", "pulse", "press", "send", "fill", "expect"];
     each_node(n.block.as_deref().unwrap_or(&[]), "a scenario", WORDS, diags, |x, span, _| {
         match x.head.text.as_str() {
             // Sets the starting temperature; later changes use `at`.
@@ -122,7 +122,7 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
                     }
                 }
             }
-            "set" | "pulse" | "press" | "send" => s.steps.push(step(0.0, x, d)?),
+            "set" | "pulse" | "press" | "send" | "fill" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
                 let (node, check) = expect(x, d, duration)?;
                 s.expects.push(Expect { node, check, text: sources(span), origin: Some(span.clone()) });
@@ -208,12 +208,28 @@ fn step(at: f64, n: &Syntax, d: &Design) -> Result<Step, Diag> {
             takes_text(d, part, arg)?;
             Action::Send { part, bytes: a.string("the text to send")?.as_bytes().to_vec() }
         }
+        // fill mem "fw/calibration.bin"
+        "fill" => {
+            const MEMORY: &str = "a memory on the board";
+            let arg = a.next(MEMORY)?;
+            let part = find_part(d, arg)?;
+            if d.def(part).is_virtual() || !d.def(part).behavior.as_ref().is_some_and(|b| b.takes_text) {
+                return Err(
+                    wrong(arg, MEMORY).help("its model has to have a `.console` that takes the bytes, as those of `memory/i2c-memory`")
+                );
+            }
+            let file = a.next("the name of a file")?;
+            let hex = file.str().filter(|_| file.name.as_ref().is_some_and(|n| n.text == HEX));
+            let hex = hex.ok_or_else(|| wrong(file, "the name of a file"))?;
+            let byte = |i: usize| u8::from_str_radix(&hex[i..i + 2], 16).expect("written by `with_files`");
+            Action::Send { part, bytes: (0..hex.len()).step_by(2).map(byte).collect() }
+        }
         "ambient" => {
             let celsius = celsius(&mut a)?;
             let over = if a.eat("over") { a.positive(Unit::Second)? } else { 0.0 };
             Action::Ambient { celsius, over }
         }
-        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "ambient", "node"])),
+        _ => return Err(unknown(&n.head, "an action", &["set", "pulse", "press", "send", "fill", "ambient", "node"])),
     };
     a.done()?;
     Ok(Step { at, node: None, action })

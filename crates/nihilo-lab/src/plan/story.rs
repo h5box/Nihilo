@@ -113,6 +113,7 @@ pub fn written(d: &Design, action: &Action) -> String {
         Action::Pulse { part, stimulus, value: v, hold } => {
             format!("set {} for {}", value(*part, stimulus, *v), format_si(*hold, Unit::Second))
         }
+        Action::Send { part, bytes } if !d.def(*part).is_virtual() => format!("fill {} with {} bytes", d.parts[*part].path, bytes.len()),
         Action::Send { part, bytes } => format!("send {} {:?}", d.parts[*part].path, String::from_utf8_lossy(bytes)),
         Action::Ambient { celsius, .. } => format!("ambient {}", format_si(*celsius, Unit::Celsius)),
     }
