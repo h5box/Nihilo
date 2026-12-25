@@ -9,9 +9,12 @@
 part,what,pin,low,high,page
 Drv8323h,absolute,VM,-0.3V,65V,11
 Drv8323h,absolute,VDRAIN,-0.3V,65V,11
-# not in the package (end): Drv8323h,absolute,CPH,-0.3V,,11
-# not in the package (end): Drv8323h,absolute,VCP,-0.3V,,11
-# not in the package (end): Drv8323h,absolute,CPL,-0.3V,,11
+Drv8323h,absolute,CPH,-0.3V,,11
+Drv8323h,over-supply,CPH,,13.5V,11
+Drv8323h,absolute,VCP,-0.3V,,11
+Drv8323h,over-supply,VCP,,13.5V,11
+Drv8323h,absolute,CPL,-0.3V,,11
+Drv8323h,over-supply,CPL,,0V,11
 Drv8323h,absolute,DVDD,-0.3V,3.8V,11
 Drv8323h,absolute,CAL,-0.3V,5.75V,11
 Drv8323h,absolute,ENABLE,-0.3V,5.75V,11
@@ -27,11 +30,17 @@ Drv8323h,absolute,MODE,-0.3V,5.75V,11
 Drv8323h,absolute,nFAULT,-0.3V,5.75V,11
 Drv8323h,absolute,VDS,-0.3V,5.75V,11
 Drv8323h,absolute,GHA,-5V,-,11
+Drv8323h,over-supply,GHA,,0.5V,11
 Drv8323h,absolute,GHB,-5V,-,11
+Drv8323h,over-supply,GHB,,0.5V,11
 Drv8323h,absolute,GHC,-5V,-,11
+Drv8323h,over-supply,GHC,,0.5V,11
 Drv8323h,absolute,SHA,-5V,-,11
+Drv8323h,over-supply,SHA,,5V,11
 Drv8323h,absolute,SHB,-5V,-,11
+Drv8323h,over-supply,SHB,,5V,11
 Drv8323h,absolute,SHC,-5V,-,11
+Drv8323h,over-supply,SHC,,5V,11
 Drv8323h,absolute,GLA,-0.5V,13.5V,11
 Drv8323h,absolute,GLB,-0.5V,13.5V,11
 Drv8323h,absolute,GLC,-0.5V,13.5V,11
@@ -42,9 +51,12 @@ Drv8323h,absolute,SPA,-1V,1V,11
 Drv8323h,absolute,SPB,-1V,1V,11
 Drv8323h,absolute,SPC,-1V,1V,11
 Drv8323h,absolute,VREF,-0.3V,5.75V,11
-# not in the package (end): Drv8323h,absolute,SOA,-0.3V,,11
-# not in the package (end): Drv8323h,absolute,SOB,-0.3V,,11
-# not in the package (end): Drv8323h,absolute,SOC,-0.3V,,11
+Drv8323h,absolute,SOA,-0.3V,,11
+Drv8323h,over-supply,SOA,,0.3V,11
+Drv8323h,absolute,SOB,-0.3V,,11
+Drv8323h,over-supply,SOB,,0.3V,11
+Drv8323h,absolute,SOC,-0.3V,,11
+Drv8323h,over-supply,SOC,,0.3V,11
 # not in the package (ground): Drv8323h,absolute,PGND,-0.3V,0.3V,11
 # Drv8323h: CPH, VCP high VVM + 13.5 V; CPL high VVM; GHx high VVCP + 0.5 V, 200 ns down to -7 V, GHx to SHx -0.3 V to 13.5 V; SHx high VVM + 5 V, 200 ns -7 V to VVM + 7 V; SOx high VVREF + 0.3 V; SNx, SPx 200 ns -3 V to 3 V. PGND is the difference between ground pins.
 # Drv8323h: at 65 V on VM the continuous low limit of GHx and SHx is -2 V; -5 V holds at 60 V and below.
@@ -81,9 +93,12 @@ Drv8323h,ambient,,-40C,125C,12
 Drv8323h,esd-hbm,,,3000V,11
 Drv8353s,absolute,VM,-0.3V,80V,10
 Drv8353s,absolute,VDRAIN,-0.3V,102V,10
-# not in the package (end): Drv8353s,absolute,CPH,-0.3V,,10
-# not in the package (end): Drv8353s,absolute,VCP,-0.3V,,10
-# not in the package (end): Drv8353s,absolute,CPL,-0.3V,,10
+Drv8353s,absolute,CPH,-0.3V,,10
+Drv8353s,over-supply,CPH,,16V,10
+Drv8353s,absolute,VCP,-0.3V,,10
+Drv8353s,over-supply,VCP,,16V,10
+Drv8353s,absolute,CPL,-0.3V,,10
+Drv8353s,over-supply,CPL,,0V,10
 Drv8353s,absolute,VGLS,-0.3V,18V,10
 Drv8353s,absolute,DVDD,-0.3V,5.75V,10
 Drv8353s,absolute,ENABLE,-0.3V,5.75V,10
@@ -99,14 +114,23 @@ Drv8353s,absolute,SCLK,-0.3V,5.75V,10
 Drv8353s,absolute,SDI,-0.3V,5.75V,10
 Drv8353s,absolute,SDO,-0.3V,5.75V,10
 Drv8353s,absolute,GHA,-5V,-,10
+Drv8353s,over-supply,GHA,,0.3V,10
 Drv8353s,absolute,GHB,-5V,-,10
+Drv8353s,over-supply,GHB,,0.3V,10
 Drv8353s,absolute,GHC,-5V,-,10
+Drv8353s,over-supply,GHC,,0.3V,10
 Drv8353s,absolute,SHA,-5V,102V,10
+Drv8353s,over-supply,SHA,,5V,10
 Drv8353s,absolute,SHB,-5V,102V,10
+Drv8353s,over-supply,SHB,,5V,10
 Drv8353s,absolute,SHC,-5V,102V,10
+Drv8353s,over-supply,SHC,,5V,10
 Drv8353s,absolute,GLA,-1.0V,-,10
+Drv8353s,over-supply,GLA,,0.3V,10
 Drv8353s,absolute,GLB,-1.0V,-,10
+Drv8353s,over-supply,GLB,,0.3V,10
 Drv8353s,absolute,GLC,-1.0V,-,10
+Drv8353s,over-supply,GLC,,0.3V,10
 Drv8353s,absolute,SNA,-1V,1V,10
 Drv8353s,absolute,SNB,-1V,1V,10
 Drv8353s,absolute,SNC,-1V,1V,10
@@ -114,9 +138,12 @@ Drv8353s,absolute,SPA,-1V,1V,10
 Drv8353s,absolute,SPB,-1V,1V,10
 Drv8353s,absolute,SPC,-1V,1V,10
 Drv8353s,absolute,VREF,-0.3V,5.75V,10
-# not in the package (end): Drv8353s,absolute,SOA,-0.3V,,10
-# not in the package (end): Drv8353s,absolute,SOB,-0.3V,,10
-# not in the package (end): Drv8353s,absolute,SOC,-0.3V,,10
+Drv8353s,absolute,SOA,-0.3V,,10
+Drv8353s,over-supply,SOA,,0.3V,10
+Drv8353s,absolute,SOB,-0.3V,,10
+Drv8353s,over-supply,SOB,,0.3V,10
+Drv8353s,absolute,SOC,-0.3V,,10
+Drv8353s,over-supply,SOC,,0.3V,10
 # Drv8353s: CPH, VCP high VVDRAIN + 16 V; CPL high VVDRAIN; GHx high VVCP + 0.3 V, GHx to SHx -0.3 V to 16 V, 200 ns down to -10 V; SHx also not above VVDRAIN + 5 V, 200 ns -10 V to VVDRAIN + 10 V; GLx high VVGLS + 0.3 V, 200 ns -5 V; SOx high VVREF + 0.3 V; SNx, SPx 200 ns -5 V to 5 V.
 # Drv8353s: VDRAIN to GHx and SHx at most 102 V, so their negative limit shrinks when VDRAIN is above 92 V (note 2).
 Drv8353s,operating,VM,9V,75V,11
@@ -164,9 +191,12 @@ Drv8353s,operating,VGLS,7V,16V,12
 # Drv8323s: the same datasheet in its first print. The print of October 2026 has the same revision and allows more: GLx up to 18 V.
 Drv8323s,absolute,VM,-0.3V,65V,11
 Drv8323s,absolute,VDRAIN,-0.3V,65V,11
-# not in the package (end): Drv8323s,absolute,CPH,-0.3V,,11
-# not in the package (end): Drv8323s,absolute,VCP,-0.3V,,11
-# not in the package (end): Drv8323s,absolute,CPL,-0.3V,,11
+Drv8323s,absolute,CPH,-0.3V,,11
+Drv8323s,over-supply,CPH,,13.5V,11
+Drv8323s,absolute,VCP,-0.3V,,11
+Drv8323s,over-supply,VCP,,13.5V,11
+Drv8323s,absolute,CPL,-0.3V,,11
+Drv8323s,over-supply,CPL,,0V,11
 Drv8323s,absolute,DVDD,-0.3V,3.8V,11
 Drv8323s,absolute,CAL,-0.3V,5.75V,11
 Drv8323s,absolute,ENABLE,-0.3V,5.75V,11
@@ -182,11 +212,17 @@ Drv8323s,absolute,SDI,-0.3V,5.75V,11
 Drv8323s,absolute,nFAULT,-0.3V,5.75V,11
 Drv8323s,absolute,SDO,-0.3V,5.75V,11
 Drv8323s,absolute,GHA,-5V,-,11
+Drv8323s,over-supply,GHA,,0.5V,11
 Drv8323s,absolute,GHB,-5V,-,11
+Drv8323s,over-supply,GHB,,0.5V,11
 Drv8323s,absolute,GHC,-5V,-,11
+Drv8323s,over-supply,GHC,,0.5V,11
 Drv8323s,absolute,SHA,-5V,-,11
+Drv8323s,over-supply,SHA,,5V,11
 Drv8323s,absolute,SHB,-5V,-,11
+Drv8323s,over-supply,SHB,,5V,11
 Drv8323s,absolute,SHC,-5V,-,11
+Drv8323s,over-supply,SHC,,5V,11
 Drv8323s,absolute,GLA,-0.5V,13.5V,11
 Drv8323s,absolute,GLB,-0.5V,13.5V,11
 Drv8323s,absolute,GLC,-0.5V,13.5V,11
@@ -197,9 +233,12 @@ Drv8323s,absolute,SPA,-1V,1V,11
 Drv8323s,absolute,SPB,-1V,1V,11
 Drv8323s,absolute,SPC,-1V,1V,11
 Drv8323s,absolute,VREF,-0.3V,5.75V,11
-# not in the package (end): Drv8323s,absolute,SOA,-0.3V,,11
-# not in the package (end): Drv8323s,absolute,SOB,-0.3V,,11
-# not in the package (end): Drv8323s,absolute,SOC,-0.3V,,11
+Drv8323s,absolute,SOA,-0.3V,,11
+Drv8323s,over-supply,SOA,,0.3V,11
+Drv8323s,absolute,SOB,-0.3V,,11
+Drv8323s,over-supply,SOB,,0.3V,11
+Drv8323s,absolute,SOC,-0.3V,,11
+Drv8323s,over-supply,SOC,,0.3V,11
 # not in the package (ground): Drv8323s,absolute,PGND,-0.3V,0.3V,11
 # Drv8323s: CPH, VCP high VVM + 13.5 V; CPL high VVM; GHx high VVCP + 0.5 V, 200 ns down to -7 V, GHx to SHx -0.3 V to 13.5 V; SHx high VVM + 5 V, 200 ns -7 V to VVM + 7 V; SOx high VVREF + 0.3 V; SNx, SPx 200 ns -3 V to 3 V. PGND is the difference between ground pins.
 # Drv8323s: at 65 V on VM the continuous low limit of GHx and SHx is -2 V; -5 V holds at 60 V and below.
@@ -244,6 +283,12 @@ Drv8323s,operating,VCP,-,-,13
 # below -0.3 V in every period. nSHDN and SW high VVIN; CB 7 V above SW.
 Drv8323rs,absolute,VM,-0.3V,65V,11
 Drv8323rs,absolute,VDRAIN,-0.3V,65V,11
+Drv8323rs,absolute,CPH,-0.3V,,11
+Drv8323rs,over-supply,CPH,,13.5V,11
+Drv8323rs,absolute,VCP,-0.3V,,11
+Drv8323rs,over-supply,VCP,,13.5V,11
+Drv8323rs,absolute,CPL,-0.3V,,11
+Drv8323rs,over-supply,CPL,,0V,11
 Drv8323rs,absolute,DVDD,-0.3V,3.8V,11
 Drv8323rs,absolute,CAL,-0.3V,5.75V,11
 Drv8323rs,absolute,ENABLE,-0.3V,5.75V,11
@@ -259,11 +304,17 @@ Drv8323rs,absolute,SDI,-0.3V,5.75V,11
 Drv8323rs,absolute,nFAULT,-0.3V,5.75V,11
 Drv8323rs,absolute,SDO,-0.3V,5.75V,11
 Drv8323rs,absolute,GHA,-5V,-,11
+Drv8323rs,over-supply,GHA,,0.5V,11
 Drv8323rs,absolute,GHB,-5V,-,11
+Drv8323rs,over-supply,GHB,,0.5V,11
 Drv8323rs,absolute,GHC,-5V,-,11
+Drv8323rs,over-supply,GHC,,0.5V,11
 Drv8323rs,absolute,SHA,-5V,-,11
+Drv8323rs,over-supply,SHA,,5V,11
 Drv8323rs,absolute,SHB,-5V,-,11
+Drv8323rs,over-supply,SHB,,5V,11
 Drv8323rs,absolute,SHC,-5V,-,11
+Drv8323rs,over-supply,SHC,,5V,11
 Drv8323rs,absolute,GLA,-0.5V,13.5V,11
 Drv8323rs,absolute,GLB,-0.5V,13.5V,11
 Drv8323rs,absolute,GLC,-0.5V,13.5V,11
@@ -274,6 +325,12 @@ Drv8323rs,absolute,SPA,-1V,1V,11
 Drv8323rs,absolute,SPB,-1V,1V,11
 Drv8323rs,absolute,SPC,-1V,1V,11
 Drv8323rs,absolute,VREF,-0.3V,5.75V,11
+Drv8323rs,absolute,SOA,-0.3V,,11
+Drv8323rs,over-supply,SOA,,0.3V,11
+Drv8323rs,absolute,SOB,-0.3V,,11
+Drv8323rs,over-supply,SOB,,0.3V,11
+Drv8323rs,absolute,SOC,-0.3V,,11
+Drv8323rs,over-supply,SOC,,0.3V,11
 Drv8323rs,operating,VM,6V,60V,12
 Drv8323rs,operating,CAL,0V,5.5V,12
 Drv8323rs,operating,ENABLE,0V,5.5V,12
@@ -308,9 +365,11 @@ Drv8323rs,operating,DVDD,3V,3.6V,13
 Drv8323rs,operating,VCP,-,-,13
 Drv8323rs,absolute,VIN,-0.3V,65V,12
 Drv8323rs,absolute,nSHDN,-0.3V,65V,12
+Drv8323rs,over-supply,nSHDN,,0V,12
 Drv8323rs,absolute,FB,-0.3V,7V,12
 Drv8323rs,absolute,CB,-0.3V,72V,12
 Drv8323rs,absolute,SW,-2V,65V,12
+Drv8323rs,over-supply,SW,,0V,12
 Drv8323rs,operating,VIN,4V,60V,13
 Drv8323rs,operating,nSHDN,0V,60V,13
 Drv8323rs,theta-ja,,,26.6C/W,13

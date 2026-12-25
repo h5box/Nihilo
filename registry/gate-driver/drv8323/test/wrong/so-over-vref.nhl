@@ -1,0 +1,53 @@
+// C004
+// TI SLVSDJ3D Table 7.1 p. 11/12 limits DRV8323 SOx to -0.3 V..VVREF + 0.3 V;
+// 5 V on SOA with VREF = 3.3 V exceeds the 3.6 V ceiling.
+use passive
+use gate-driver/drv8323
+use world/bench-supply
+
+device SoOverVref {
+    net V24 24V
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+
+    ic: Drv8323h
+    ic.VM -- V24
+    ic.VDRAIN -- V24
+    ic.VREF -- V3V3
+    ic.SOA -- V5
+    ic.AGND -- GND
+    ic.PGND -- GND
+    ic.EP -- GND
+    ic.CAL -- GND
+    ic.INHA -- GND
+    ic.INLA -- GND
+    ic.INHB -- GND
+    ic.INLB -- GND
+    ic.INHC -- GND
+    ic.INLC -- GND
+    ic.ENABLE -- GND
+    ic.SPA -- GND
+    ic.SNA -- GND
+    ic.SPB -- GND
+    ic.SNB -- GND
+    ic.SPC -- GND
+    ic.SNC -- GND
+    ic.CPL -- c1: Cap(100nF) { near ic.CPH within 5mm } -- ic.CPH
+    ic.VCP -- c2: Cap(1uF) { near ic.VCP within 5mm } -- V24
+    V24 -- c3: Cap(100nF, volts: 50V) -- GND
+    ic.DVDD -- c4: Cap(1uF) -- GND
+
+    harness {
+        s0: BenchSupply
+        s0.P -- V24
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V3V3
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V5
+        s2.N -- GND
+    }
+    board { test-points none }
+}
