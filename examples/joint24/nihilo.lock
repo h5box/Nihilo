@@ -14,7 +14,7 @@ sha256 = "14459e3db67a517c561378db6179e0e5a45a68bac610e9d78fea496d02b414ca"
 
 [packages."crystal/smd3225"]
 version = "1.0.0"
-sha256 = "8b725ab818c71c50058a562e5777bbca0d3a128ece1e0fc81a326c76adb7ea16"
+sha256 = "5a36345a2251ce52b22c1c527770076d0bc256d74f549f5bae53eb56cf9ee924"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
-sha256 = "9760cf7e957663854704c2f274dbd18e38f56181d67a642f8221a9b9c8917604"
+sha256 = "17a17f6105dc325161a079c427953bb91a7c676b0890f84ab332f5b13fa9f176"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
