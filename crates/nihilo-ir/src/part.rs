@@ -134,6 +134,14 @@ impl PartDef {
         self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
     }
 
+    /// Whether the part looks at the level of this pin. An open drain without input levels that no port reads, such as a flag,
+    /// only pulls down.
+    pub fn listens(&self, pin: usize) -> bool {
+        let p = &self.pins[pin];
+        let read = self.ports.iter().any(|x| x.roles.iter().any(|(_, i)| *i == pin));
+        p.kind.has_input() && (p.kind != PinKind::OpenDrain || p.vih.is_some() || p.vil.is_some() || read)
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
