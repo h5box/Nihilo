@@ -2,6 +2,9 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:34 UTC, 02: both right. 02-4 with the program of the eighth merge: `fab --draft` of your small board ends after 58 s now and says what it leaves out, but the test of finished boards would take 16 minutes instead of 20 s, so the cause stands. `layers` takes the parts of the harness that touch nothing out of the test altogether
+  (tenth merge). Keep `world/adapter` in `coop-door`: it is what the customer has, and a bench supply hides how it comes and goes. Work with `check`, `sim`, `fab --draft` and single attacks until then, and run the whole `fab` once the tenth is there (about 09:30 UTC); if it still hangs, say so and hand in without it.
+  02-3: `power-physics` lets `first` begin before it looks at every scenario (tenth). Name the attack that you want (`nihilo redteam 'KIND NAME'`) until then. Your three scenarios of 205 s: a scenario can set the light long before (`set` at 0 s) and look at a shorter time of the same firmware if the source has its waiting time as a number.
 - 25 December, 05:28 UTC, **08: 08-8 to 08-12 are yours to repair, too**, on `guest/08-fix`, in the way that the answer of 05:15 describes. Your files: `registry/mcu/{stm32,stm32f4,rp2350,ch32v003}/soc/`, the `param` of their packages, and tests beside them.
   Begin from `origin/claude/nihilo-campaigns` once it holds the ninth merge (about 06:30): `cortex` and the two owners of the STM32 have touched the same files for 08-1 to 08-7, so look first whether one of yours is gone there. 08-10: a crystal of 32.768 kHz is a part that the board has or has not;
   without it `LSERDY` stays low and the message says which part is missing. 08-12: say in a comment and in docs/STATUS.md what of the pause between frames is not computed. Each of the five gets a test that runs the maker's or Zephyr's own start as a small copy of the
@@ -122,6 +125,8 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 01-17 | not repeated | guest 01 | repairs it |
 | 02-1 | right, new | `parts-io` | told |
 | 02-2 | right | guest 01 (with 01-16) | repairs it |
+| 02-3 | right, by the description; known since 04:55 | `power-physics` | told |
+| 02-4 | right; in the eighth the draft ends, the test is slow | `layers` | told |
 | 03-1 | right, new | `stm32-comms` | told |
 | 03-2 | right, new | `parts-signal` | told |
 | 04-1 | right, new; the clock at SCLK is not judged either | `parts-signal` | told |
