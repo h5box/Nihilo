@@ -90,7 +90,8 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
   transceiver, the encoder and the transistors are still to be broken, and the two ways once more.
 - A capacitor between gate and source of a P channel, and an output that holds EN of an LMR16030, are not understood by the search behind a stop.
 - examples/brain/README.md: its "22 %" is to be measured again.
-- `examples/blind/hand-warmer` has nothing against a cell that is soldered the wrong way round (R003, `supply cell reversed`), so `fab` writes no package.
+- `examples/blind/hand-warmer` bears a cell that is soldered the wrong way round since a transistor lies in its minus wire; its 13 scenarios pass and the board is laid out. Still to be run: the whole of
+  `redteam`, and `fab`.
 - `examples/blind/busbar-thermometer` does not find back to work after `rest.terminated` was 0 for a while (R004, `nihilo redteam "stimulus rest.terminated at 0"`), until its supply was gone.
 - `examples/arm-driver` starts into 6 A and not into 7.6 A. That is the circuit, not the firmware: with 12 A instead of 8 A in `CLOSING_MA` it does start, but
   `qswitch` then carries 9.7 A while its 12.6 V fall to 0 within 4 ms (0.22 J), and its datasheet leaves no room for that when it is warm. More load at the start
