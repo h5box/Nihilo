@@ -17,10 +17,8 @@ fn templates_start_clean() {
         let found = nihilo(&project, &["check"]);
         assert_eq!(found["ok"], true, "{found:#}");
         // A cell behind a linear regulator is seen down to some 3.3 V, as is told; the firmware acts at 3.45 V.
-        // The maker of the radio module no longer recommends it for new designs.
         let told: &[&str] = match from {
             "battery" => &["C069"],
-            "wifi" => &["C040"],
             _ => &[],
         };
         assert_eq!(codes(&found), told);

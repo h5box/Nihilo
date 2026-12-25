@@ -55,6 +55,11 @@ The same `safety` lets `nihilo faults` break every part once, and that found one
 supply inside of the chip and the firmware has switched the device off, the heater's own voltage kept the thermostat's supply so low that it saw nothing and its switch stayed on: 51.6 °C. 100 kohm instead of 10 at the
 second pin cure it. The firmware got one line, `button_counts_start(&key)`: it switches its own supply on through the button, and the button's driver no longer counts one that is down when it starts.
 
+**There is no package for the factory.** `nihilo fab` of 25 December, with all these changes: all 13 scenarios pass, 6.39 USD each for 50, 260 attacks, and
+one of them does harm. It is younger than the verdict: the cell the wrong way round. That kills the charger, the controller and the switch
+`qon`. Two wires that a person solders are all that keeps it from happening, and the hand-over warns of it, but the board has nothing against it.
+The protection chips on it only cut off a cell that is the right way round. It takes a transistor in the way of the cell, and nobody has put it in.
+
 A lithium cell in a glove is not harmless, whatever a simulation says.
 
 ## busbar-thermometer: fit, with remarks

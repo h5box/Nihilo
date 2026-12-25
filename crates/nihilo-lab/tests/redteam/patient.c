@@ -105,6 +105,9 @@ static int32_t measure(void) {
     }
     if (crc != b[2])
         return INT32_MIN;
+#ifdef READS_WITHOUT_A_SIGN
+    return (uint16_t)((17500u * (uint32_t)(b[0] << 8 | b[1]) / 65535u) - 4500);
+#endif
     return (int32_t)(17500u * (uint32_t)(b[0] << 8 | b[1]) / 65535u) - 4500;
 }
 
@@ -132,8 +135,10 @@ static void say_number(char name, int32_t hundredths) {
         text[--n] = (char)('0' + tenths % 10);
         tenths /= 10;
     } while (tenths);
+#ifndef FORGETS_THE_SIGN
     if (hundredths < 0)
         text[--n] = '-';
+#endif
     text[--n] = '=';
     text[--n] = name;
     hal_uart_puts(BOARD_SERIAL, text + n);
@@ -221,7 +226,11 @@ static void report(void) {
     for (int i = 0; i < 3; i++)
         t = t * (int32_t)hal_supply_mv() / 3400;
 #endif
+#ifdef COOLS_AND_IS_SILENT
+    light = t > 3000;
+#else
     say_number('T', t);
+#endif
 #ifdef SAYS_ITS_SUPPLY
     say_number('U', (int32_t)hal_supply_mv() / 10);
 #endif

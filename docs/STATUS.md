@@ -92,16 +92,18 @@ first two sets had not worked on the program.
 Missed were, among others: that nothing starts a watchdog; a divider whose foot is let go, so that a pin rests above its supply; a limit of the
 current ten times too high; 15.8 A through a plug for 3 A; two baud rates on one line, for the scenario looked at its start only; a sensor whose
 supply is off and that lives on through a pull-up; a counter of milliseconds that overflows after weeks; a temperature below zero read without its
-sign. A device is not right because the program finds nothing.
+sign. The last four are told since: `sim` warns of the two rates wherever they meet (S034) and of the sensor that lives on (S016), `redteam` refuses
+the counter (R005, `clock wrap`) and warns of the temperature (R029). A device is not right because the program finds nothing.
 
 ### Devices from a wish
 
 Eight devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Seven are fit for their purpose. One of these is a machine, two boxes and a motor that open and shut the window of a
-greenhouse, and needs two repairs before anybody builds it: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm
-between window and frame counts as shut. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm
-long, and the attacks called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that
-their hint names they find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
+KiCad and the datasheets. Seven are fit for their purpose, two of them only after a repair that nobody has made yet. A machine, two boxes and a motor
+that open and shut the window of a greenhouse: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm between window
+and frame counts as shut. And a hand warmer: its cell, soldered in the wrong way round, destroys the board. An attack that is younger than the verdict
+found that, so `fab` writes no package for it. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to
+18 cm long, and the attacks called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word
+that their hint names they find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
 
 ### Packages
 
@@ -138,7 +140,8 @@ It runs unchanged, as its makers released it:
 - Of 68 examples of ch32fun for the CH32V003 30 run without a complaint, 27 ask for something that is not modelled, and 11 break the manual
   themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, and both of Espressif's `esp32c3-direct-boot-example`. What they put out was not
   compared.
-- Some examples of ESP-IDF, esp-hal, Zephyr, Embassy, ChibiOS and STM32Cube stop in the simulation though the chips run them.
+- Klipper starts without a complaint on three of four chips, examples of Embassy on the RP2354A; what the simulation says on the others stands in
+  [LIMITS.md](LIMITS.md). Some examples of ESP-IDF, Zephyr, ChibiOS and STM32Cube stop in the simulation though the chips run them.
 
 ### Heat
 

@@ -112,10 +112,16 @@ were written from the same documents: where both misread one, no test shows it.
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
   9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
-- **Firmware made with ESP-IDF, esp-hal, Embassy, Klipper or ST's own drivers** may end with a fault right at its start, at things that do nothing on
-  a real chip or that a model lacks. On the ESP32-C3: the address and version in the eFuses, bits that force a supply on or an isolation off,
-  `rom_i2c_readReg()`. On the STM32G0 and G4: WUS, EGE, APC, and a pad that becomes an output of MCO for a moment. On the RP2354A: `INT_EP_CTRL`. On
-  all with an Arm core: registers of interrupts that the chip does not have.
+- **Firmware of others that sets up a whole chip** may end a scenario with S002 though it runs. What was tried, on 25 December 2026, built from its
+  sources and played for 0.3 s with nothing around the chip: Klipper starts without a word on the STM32G431, the STM32G474 and the RP2354A. On the
+  STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room than it
+  says. Examples of Embassy start without a word on the RP2354A; on the STM32 they are told that they read the timer of the clock while it is off or
+  in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect fault mcu
+  "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 and is told one
+  thing, that it uses the second timer group without a clock. Two things that it sets do nothing here, which a note says: no access is compared with
+  the protection of memory (PMP) or with the triggers of the core. The general timers of the ESP32-C3 (`TIMG_T0`) are not modelled.
+  Programs of ESP-IDF, Zephyr and ST's own drivers have not been tried again.
+
 - **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises
   then is not modelled.
 - **A program that replaces itself** cannot run. `firmware/bus-loader` has never run on a chip, and takes a program from whoever can write to the bus.
@@ -139,8 +145,10 @@ were written from the same documents: where both misread one, no test shows it.
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
 clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one. The module comes without that firmware,
-and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. Its maker no longer
-recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with the model.
+and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. No
+module of the kind that is ordered, ESP32-C3-MINI-1-N4X, has been compared with it: what was measured on an ESP32-C3 was measured on revision 0.4 of the
+chip, and this one has 1.1. Espressif calls the hardware the same; the functions in the ROM have other addresses. The simulated chip says that it is
+0.4, so programs of others that are built for 1.1 only do not start in it.
 
 ### Motors and mechanics
 

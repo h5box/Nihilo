@@ -146,15 +146,32 @@ static void disconnect(nh_part *p, chip *c, int pad, uint32_t number) {
 /* Many programs, those with libopencm3 among them, write MODER first and then AFR. In between, a pin has the function
  * 0, which it may not have: that is worth a message only if it stays so. */
 #define FUNCTION_GRACE (100 * NH_US)
+/* That a pin does not have the function, or that it is not modelled. */
+static void function_missing(nh_part *p, int pad, uint32_t number, bool there) {
+    if (there)
+        nh_fault(p, "the alternate function %u of " PAD_FORMAT " is not modelled", (unsigned)number, PAD_NAME(pad));
+    else
+        nh_fault(p, PAD_FORMAT " has no alternate function %u", PAD_NAME(pad), (unsigned)number);
+}
+
+static bool function_known(const function *f) {
+    const block_kind *kind = blocks[f->block].kind;
+    return f->signal != SIG_OTHER && (kind->in || kind->out || f->block == B_SYS);
+}
+
 static void functions_due(nh_part *p, chip *c, int n) {
     (void)n;
     for (int pad = 0; pad < 16 * PORTS; pad++) {
         uint32_t number = pad_function(c, pad);
-        bool any = !bonded(c, pad) || pad_mode(c, pad) != MODE_ALTERNATE || number == EVENTOUT;
-        FOR_FUNCTIONS(f, pad, number)
-        any = true;
-        if (!any)
-            nh_fault(p, PAD_FORMAT " has no alternate function %u", PAD_NAME(pad), (unsigned)number);
+        if (!bonded(c, pad) || pad_mode(c, pad) != MODE_ALTERNATE || number == EVENTOUT)
+            continue;
+        bool any = false, known = false;
+        FOR_FUNCTIONS(f, pad, number) {
+            any = true;
+            known |= function_known(f);
+        }
+        if (!any || (!known && !number))
+            function_missing(p, pad, number, any);
     }
 }
 
@@ -166,8 +183,7 @@ static void connect(nh_part *p, chip *c, int pad, uint32_t number) {
     int known = 0, any = 0;
     FOR_FUNCTIONS(f, pad, number) {
         any++;
-        const block_kind *kind = blocks[f->block].kind;
-        if (f->signal == SIG_OTHER || (!kind->in && !kind->out && f->block != B_SYS))
+        if (!function_known(f))
             continue;
         known++;
         uint8_t *pads = c->pads_of[f->block][f->signal];
@@ -177,10 +193,10 @@ static void connect(nh_part *p, chip *c, int pad, uint32_t number) {
             pads[pads[0] != 0] = (uint8_t)(pad + 1);
         signal_in(p, c, f);
     }
-    if (!any)
+    if (!any || (!known && !number))
         wait_time(c, WAIT_FUNCTIONS, c->now + FUNCTION_GRACE);
     else if (!known)
-        nh_fault(p, "the alternate function %u of " PAD_FORMAT " is not modelled", (unsigned)number, PAD_NAME(pad));
+        function_missing(p, pad, number, true);
 }
 
 /* ------------------------------------------------------------------- pads */
