@@ -824,7 +824,8 @@ its place and needs supply, `safe brake` has a brake.
 
 `check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
-`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan. There each drive has a
+motor that gives up to the `torque` of its joint, and the dry friction and damping that the package of the motor says.
 
 `nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with

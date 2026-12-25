@@ -2656,7 +2656,8 @@ Reading: the robot moves, but not entirely as the file says. Left out is the law
 a word.
 
 Writing: the format has no word for something that the robot has, such as the losses of a gear in MJCF, or
-rotors, springs and servos in URDF. Whoever uses the file sees a robot that moves more easily.
+rotors, springs and servos in URDF; or no package says what brakes the shaft of a motor, as `drag` in N m
+and `drag-speed` in N m s/rad, or `friction` and `viscous` of a servo. Whoever uses the file sees a robot that moves more easily.
 
 ### B005 - Bodies that cannot move like this
 

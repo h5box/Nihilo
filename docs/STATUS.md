@@ -831,8 +831,11 @@ SO-101 make of a controller that was tuned on ideal joints has been
   dead band, no integral part, no cogging and no shutdown by the firmware; their heat is one store. What a joint does beyond
   that shows as the distance that is reported with it.
 - The bodies of a machine take a gear that gives way as damped by a twentieth of the critical value, which is an estimate. What is lost
-  in a gear is taken as dry friction, so one with less than half its power left locks itself. Links of a machine pass
-  through each other.
+  in a gear is taken as dry friction, so one with less than half its power left locks itself: at rest only its motor moves it, and it
+  carries what hangs on it. Links of a machine pass through each other.
+- `nihilo motion` writes the friction and the limit of each motor into MJCF and URDF. An arm of 1 kg with an Mj5208 behind 20:1 falls
+  in MuJoCo within 0.5 degrees of our own simulation over one second (25 December 2026, by hand). Cogging and friction that follows
+  the load are not in the file.
 - `nihilo step` moves a device or a machine on for a program outside, and `python/nihilo_gym` makes environments of
   Gymnasium of it. It plays bytes, stimuli, voltages and the joints of a machine, and has no camera; wires
   of cables cannot be cut there. Each environment is a process of its own, and none runs on a graphics card.
