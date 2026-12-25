@@ -39,6 +39,9 @@ pub struct Firmware {
     pub flash_bytes: u32,
     /// Static data. Unknown and therefore 0 for a finished image.
     pub ram_bytes: u32,
+    /// Where the stack begins, `_estack` of the linker script: what lies above is not the program's. The end of the RAM
+    /// if the file does not say it.
+    pub stack_top: u32,
     /// Parts whose value the sources use through `board.h`.
     pub value_parts: Vec<PartId>,
     /// What clang has to say about the sources.
@@ -370,6 +373,8 @@ impl Firmware {
         let file = Elf::parse(&file).map_err(unreadable)?;
         let ram_bytes = static_data(&file.sections, mcu)?;
         let image = image(&file, mcu)?;
+        let end = mcu.ram_base.saturating_add(mcu.ram_bytes);
+        let inside = |at: &u32| *at > mcu.ram_base.saturating_add(ram_bytes) && *at <= end;
         Ok(Firmware {
             chip: 0,
             base: mcu.flash_base,
@@ -377,6 +382,7 @@ impl Firmware {
             sha256: Sha256::digest(&image).iter().map(|b| format!("{b:02x}")).collect(),
             flash_bytes: image.len() as u32,
             ram_bytes,
+            stack_top: file.symbols.iter().find(|s| s.name == "_estack").map(|s| s.address).filter(inside).unwrap_or(end),
             value_parts: Vec::new(),
             warnings: Diags::default(),
             image,

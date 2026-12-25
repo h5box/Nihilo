@@ -7,30 +7,30 @@ reset 21, APB 80000000, core 80, crystal 40000000
 variables 0x400481e2 20
 cycles-nothing 9
 cycles-abs 21
-cycles-memset-16 63
-cycles-memset-1024 583
-cycles-memcpy-16 70
-cycles-memcpy-1024 741
-cycles-memcpy-1024-odd 8219
-cycles-memmove-1024 9244
-cycles-memcmp-1024 2589
-cycles-strlen-90 270
+cycles-memset-16 45
+cycles-memset-1024 549
+cycles-memcpy-16 73
+cycles-memcpy-1024 744
+cycles-memcpy-1024-odd 8221
+cycles-memmove-1024 9245
+cycles-memcmp-1024 2590
+cycles-strlen-90 271
 cycles-strcmp-90 232
-cycles-strcpy-90 355
+cycles-strcpy-90 354
 cycles-add-single 107
-cycles-multiply-single 138
+cycles-multiply-single 139
 cycles-divide-single 211
 cycles-add-double 132
 cycles-multiply-double 238
 cycles-divide-double 406
-cycles-compare-single 48
-cycles-to-integer 44
-cycles-from-integer 74
-cycles-divide-64 156
-cycles-divide-32 441
-cycles-crc32-90 1468
+cycles-compare-single 49
+cycles-to-integer 45
+cycles-from-integer 75
+cycles-divide-64 157
+cycles-divide-32 442
+cycles-crc32-90 1469
 cycles-delay-1-us 100
-cycles-delay-100-us 8020
+cycles-delay-100-us 8019
 plain
 <6>
 cr
@@ -53,7 +53,7 @@ x ab<9>
 %hd %h hd %h  x<15>
 %i %o       %f  <16>
 <0>
-s0e0n0t00
+s0e0n0t00
 0C2D3
 again
 setjmp 0
@@ -212,30 +212,30 @@ reset 21, APB 80000000, core 80, crystal 40000000
 variables 0x400481e2 20
 cycles-nothing 9
 cycles-abs 21
-cycles-memset-16 63
-cycles-memset-1024 583
-cycles-memcpy-16 70
-cycles-memcpy-1024 741
-cycles-memcpy-1024-odd 8219
-cycles-memmove-1024 9244
-cycles-memcmp-1024 2589
-cycles-strlen-90 270
+cycles-memset-16 45
+cycles-memset-1024 549
+cycles-memcpy-16 73
+cycles-memcpy-1024 744
+cycles-memcpy-1024-odd 8221
+cycles-memmove-1024 9245
+cycles-memcmp-1024 2590
+cycles-strlen-90 271
 cycles-strcmp-90 232
-cycles-strcpy-90 355
+cycles-strcpy-90 354
 cycles-add-single 107
-cycles-multiply-single 138
+cycles-multiply-single 139
 cycles-divide-single 211
 cycles-add-double 132
 cycles-multiply-double 238
 cycles-divide-double 406
-cycles-compare-single 48
-cycles-to-integer 44
-cycles-from-integer 74
-cycles-divide-64 156
-cycles-divide-32 441
-cycles-crc32-90 1468
+cycles-compare-single 49
+cycles-to-integer 45
+cycles-from-integer 75
+cycles-divide-64 157
+cycles-divide-32 442
+cycles-crc32-90 1469
 cycles-delay-1-us 100
-cycles-delay-100-us 8020
+cycles-delay-100-us 8019
 plain
 <6>
 cr
@@ -258,7 +258,7 @@ x ab<9>
 %hd %h hd %h  x<15>
 %i %o       %f  <16>
 <0>
-s0e0n0t00
+s0e0n0t00
 0C2D3
 again
 setjmp 0
@@ -417,30 +417,30 @@ reset 21, APB 80000000, core 80, crystal 40000000
 variables 0x400481e2 20
 cycles-nothing 9
 cycles-abs 21
-cycles-memset-16 63
-cycles-memset-1024 583
-cycles-memcpy-16 70
-cycles-memcpy-1024 741
-cycles-memcpy-1024-odd 8219
-cycles-memmove-1024 9244
-cycles-memcmp-1024 2589
-cycles-strlen-90 270
+cycles-memset-16 45
+cycles-memset-1024 549
+cycles-memcpy-16 73
+cycles-memcpy-1024 744
+cycles-memcpy-1024-odd 8221
+cycles-memmove-1024 9245
+cycles-memcmp-1024 2590
+cycles-strlen-90 271
 cycles-strcmp-90 232
-cycles-strcpy-90 355
+cycles-strcpy-90 354
 cycles-add-single 107
-cycles-multiply-single 138
+cycles-multiply-single 139
 cycles-divide-single 211
 cycles-add-double 132
 cycles-multiply-double 238
 cycles-divide-double 406
-cycles-compare-single 48
-cycles-to-integer 44
-cycles-from-integer 74
-cycles-divide-64 156
-cycles-divide-32 441
-cycles-crc32-90 1468
+cycles-compare-single 49
+cycles-to-integer 45
+cycles-from-integer 75
+cycles-divide-64 157
+cycles-divide-32 442
+cycles-crc32-90 1469
 cycles-delay-1-us 100
-cycles-delay-100-us 8020
+cycles-delay-100-us 8019
 plain
 <6>
 cr
@@ -463,7 +463,7 @@ x ab<9>
 %hd %h hd %h  x<15>
 %i %o       %f  <16>
 <0>
-s0e0n0t00
+s0e0n0t00
 0C2D3
 again
 setjmp 0
@@ -622,30 +622,30 @@ reset 21, APB 80000000, core 80, crystal 40000000
 variables 0x400481e2 20
 cycles-nothing 9
 cycles-abs 21
-cycles-memset-16 63
-cycles-memset-1024 583
-cycles-memcpy-16 70
-cycles-memcpy-1024 741
-cycles-memcpy-1024-odd 8219
-cycles-memmove-1024 9244
-cycles-memcmp-1024 2589
-cycles-strlen-90 270
+cycles-memset-16 45
+cycles-memset-1024 549
+cycles-memcpy-16 73
+cycles-memcpy-1024 744
+cycles-memcpy-1024-odd 8221
+cycles-memmove-1024 9245
+cycles-memcmp-1024 2590
+cycles-strlen-90 271
 cycles-strcmp-90 232
-cycles-strcpy-90 355
+cycles-strcpy-90 354
 cycles-add-single 107
-cycles-multiply-single 138
+cycles-multiply-single 139
 cycles-divide-single 211
 cycles-add-double 132
 cycles-multiply-double 238
 cycles-divide-double 406
-cycles-compare-single 48
-cycles-to-integer 44
-cycles-from-integer 74
-cycles-divide-64 156
-cycles-divide-32 441
-cycles-crc32-90 1468
+cycles-compare-single 49
+cycles-to-integer 45
+cycles-from-integer 75
+cycles-divide-64 157
+cycles-divide-32 442
+cycles-crc32-90 1469
 cycles-delay-1-us 100
-cycles-delay-100-us 8020
+cycles-delay-100-us 8019
 plain
 <6>
 cr
@@ -668,7 +668,7 @@ x ab<9>
 %hd %h hd %h  x<15>
 %i %o       %f  <16>
 <0>
-s0e0n0t00
+s0e0n0t00
 0C2D3
 again
 setjmp 0

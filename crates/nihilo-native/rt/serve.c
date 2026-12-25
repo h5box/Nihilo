@@ -306,7 +306,7 @@ static void put_cores(nh_device *d) {
         put_u32(nh_programs[core].bytes);
         put_u32(f->flash_size);
         put_u32(f->ram_base);
-        put_u32(f->ram_size);
+        put_u32(f->stack_top);
         put_u32(f->stack_limit);
     }
     put_u32(0);
