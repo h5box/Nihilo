@@ -443,6 +443,20 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
         if doors.iter().any(contact) {
             doors.retain(contact);
         }
+        // A feed whose contact is named comes in there and not beside it. One without a name does not come by the
+        // contact of a load, if there is another.
+        let fed_here = || feeders().filter(|r| d.parts[r.part].pins[r.pin] == Some(net));
+        let here = |r: PinRef| d.plugged(r).filter(|x| d.parts[x.part].pins[x.pin] == Some(net));
+        let better: BTreeSet<PinRef> = if fed_here().all(|r| here(r).next().is_some()) {
+            fed_here().flat_map(here).collect()
+        } else {
+            let hangs = |r: PinRef| !d.def(r.part).on_board() && !feeds(r.part);
+            let loaded: BTreeSet<PinRef> = d.pins_on(net).map(|(r, _)| r).filter(|r| hangs(*r)).flat_map(here).collect();
+            doors.iter().filter(|r| !loaded.contains(r)).copied().collect()
+        };
+        if doors.iter().any(|r| better.contains(r)) {
+            doors.retain(|r| better.contains(r));
+        }
         let mut paths = Paths::Fed;
         let mut outside = 0.0;
         for (p, amps) in pins.clone().into_iter().filter(|(p, _)| !d.def(p.part).on_board()) {
@@ -498,7 +512,7 @@ fn balanced(d: &Design, amps: &[f64]) -> BTreeMap<NetId, (Currents, Paths)> {
                 paths = if guessed { Paths::Assumed } else { paths };
             }
         }
-        let by_cable = !doors.is_empty() && doors.iter().all(|p| ways.contains(p));
+        let by_cable = !fed && !doors.is_empty() && doors.iter().all(|p| ways.contains(p));
         ways.retain(|w| !doors.contains(w));
         // Beside the contact by which so much leaves, it comes back.
         let mut back = |w: &PinRef, amps: f64| {
@@ -751,6 +765,40 @@ mod tests {
         assert_eq!(behind(&format!("{switch}\n two.D -- VLED")), ["two.D"]);
         assert_eq!(behind("one: Res(22)\n two: Smf5v0a\n one.A -- VBUS\n one.B -- two.A\n two.K -- VLED"), ["two.K"]);
         assert_eq!(behind("one: Smf5v0a\n two: Res(22)\n one.A -- VBUS\n one.K -- two.A\n two.B -- VLED"), ["two.B"]);
+    }
+
+    /// Supply and load of one connector, at contacts of their own: what the load takes comes in by the one and leaves by the other.
+    /// Where the source does not say by which connector the supply comes, it is not the one that the load hangs on.
+    #[test]
+    fn a_load_beside_the_supply() {
+        let of = |wires: &str| {
+            let mut p = Project::detached();
+            let source = format!(
+                "use connector/jst-xh, world/bench-supply, world/bench-load, passive\n\
+                 device T {{\n net VIN 12V\n net GND ground\n plug: Xh4\n plug.P1 -- VIN\n plug.P2 -- GND\n plug.P3 -- VIN\n plug.P4 -- GND\n\
+                 out: Xh2\n out.P1 -- VIN\n out.P2 -- GND\n VIN -- own: Res(10) -- GND\n\
+                 harness {{ power: BenchSupply\n load: BenchLoad\n {wires} }}\n board {{ size 50mm x 38mm }}\n}}\n"
+            );
+            p.overlay.insert("hw/main.nhl".into(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let nets = balanced(&d, &averages(&one(&d, &[("own", 1.2), ("load", 10.0)])));
+            let connector = |p: &PinRef| d.def(p.part).class == PartClass::Connector;
+            let all = nets.values().flat_map(|x| x.0.iter()).filter(|(p, a)| connector(p) && a.abs() > 1e-9);
+            let mut all: Vec<(String, f64)> = all.map(|(p, a)| (d.pin_path(*p), (a * 1e6).round() / 1e6)).collect();
+            all.sort_by(|a, b| a.0.cmp(&b.0));
+            all
+        };
+        let said = |x: &[(&str, f64)]| x.iter().map(|(p, a)| (p.to_string(), *a)).collect::<Vec<_>>();
+        let beside = of("power.P -- plug.P1\n power.N -- plug.P2\n load.P -- plug.P3\n load.N -- plug.P4");
+        assert_eq!(beside, said(&[("plug.P1", -11.2), ("plug.P2", 11.2), ("plug.P3", 10.0), ("plug.P4", -10.0)]));
+        let unsaid = of("power.P -- VIN\n power.N -- GND\n load.P -- out.P1\n load.N -- out.P2");
+        let half = 5.6;
+        let plug = [("plug.P1", -half), ("plug.P2", half), ("plug.P3", -half), ("plug.P4", half)];
+        assert_eq!(unsaid, said(&[&[("out.P1", 10.0), ("out.P2", -10.0)], &plug[..]].concat()));
+        // On the same contact it takes nothing through the board.
+        let same = of("power.P -- plug.P1\n power.N -- plug.P2\n load.P -- plug.P1\n load.N -- plug.P2");
+        assert_eq!(same, said(&[("plug.P1", -1.2), ("plug.P2", 1.2)]));
     }
 
     /// A cell at one end of a row and its charger at the other: what one part of the row carries the other does, too, whoever feeds
