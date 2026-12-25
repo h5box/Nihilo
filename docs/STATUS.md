@@ -595,7 +595,8 @@ CAN, I2S as the controller of two channels of 32 bits with GDMA behind it, pulse
 refuses with a message: 160 MHz, the I2C unit, the select lines, commands and wide modes of SPI, every other
 format, role and clock of I2S, GDMA for anything but I2S,
 JTAG, the greeting of the ROM over USB, every sleep but Light-sleep with the settings of our driver, the timers of the timer groups,
-user mode, drive strengths of the outputs, a reset of the core alone; of
+user mode, drive strengths of the outputs, a reset of the core alone; **every function of the ROM** (`memcpy()` at 0x40000358 and all others of
+`esp32c3.rom.ld`, which programs made with ESP-IDF or `esp32c3-direct-boot-example` call): the message says which one was called; of
 the PWM the fading, the pause of a timer and other clocks than the 80 MHz; of the ADC its second
 converter, series of conversions, thresholds and attenuations other than 12 dB; of CAN the modes to
 listen only and to test itself, two filters, taking a request back, and where in a frame an error or a
@@ -617,8 +618,8 @@ ours too; what the chip says about itself is compared with a listing from a real
 no hubs and no suspend, and leaves a device alone after three attempts, until it is plugged in again. That it fetches two packets a
 millisecond and loses a device that was reset for half a second was measured with one computer; others may differ. That one
 sometimes noticed a watchdog's reset only 1 to 3 s later, and what the chip said meanwhile was lost; `world/computer` always notices at once.
-`hal_sleep_deep()` is the mode Light-sleep. It was tried on one real chip with its plug pulled, docs/TRUTH.md; that the driver now stays awake while a computer
-is at the port, and switches free inputs off, has only been simulated. The current is the 130 uA of the datasheet and an estimate
+`hal_sleep_deep()` is the mode Light-sleep. It was tried on one real chip, docs/TRUTH.md, with nothing but a computer at it: a charger, a hub and a pin that ends
+a sleep under way have only been simulated or not tried at all. The current is the 130 uA of the datasheet and an estimate
 of 15 for the flash, and 90 uA for each input that is on, has no pull and leads to no other pin, measured with one chip. An input that is wired but that nobody drives is not
 charged for. What the driver writes into the regulators and the PLL is that of ESP-IDF 5.3, whose registers the manual leaves out in part, and other values are
 refused. That the PLL is ready after 300 us held on that chip; that the crystal needs the time that the program gives it is an assumption.
@@ -989,6 +990,9 @@ What it does not do:
   Latch-up is not modelled, nor what the field of a spark does to a chip nearby.
 - Water, dust, falls, vibration, radio, lightning, ageing and parts that fail by themselves are
   no attacks yet.
+- `clock wrap` and `sim --wrap` compile the firmware again with another `HAL_BEGINS_MS`: one number differs from what is flashed. The clock begins anew
+  once, in the middle of the scenario by which the attacks are judged. What a program keeps for days, runs out of or adds up is not looked for, nor does
+  a clock of its own begin anew, nor one in a finished image. `sim --wrap` is for single devices, not for machines.
 - One thing at a time, or two of these four after each other and at once: heat, a supply away and back,
   one with a USB plug away and back, a button (the one a scenario presses, else the first). The second
   comes half a second after the first. That a motor turns faster afterwards than it ever did is not

@@ -2265,6 +2265,10 @@ USB or the supply allows, a contact that bounces as long as its package says, a 
 end of its range: all this is everyday life, and a promise was broken meanwhile. The message
 has what was expected and what was seen.
 
+`clock wrap` lets `hal_millis()` begin anew at 0 in the middle of the scenario, as it does 49.7 days after the start, and `hal_micros()` with it, which does it every
+72 minutes. `now - since >= 500` is right across that moment, `now >= next` is not: it is always true shortly before, and then false for as long as it ran ahead.
+`nihilo sim --wrap 1.5` shows it.
+
 `played from 14.3s on` tells when the scenario began that broke it, counted from the first moment of the supply. An attack
 plays a scenario again and again, so it meets the device and the parts of the harness in any phase of what they do,
 where `nihilo sim` always meets them in the same. The seconds in a promise count from there. A scenario has to hold
@@ -2343,6 +2347,10 @@ As S005: stack and data together needed more RAM than there is. Usually a buffer
 what comes in from outside. Whatever the device did afterwards is luck.
 
 ### R012 - A promise is broken without any attack
+
+At `clock wrap` it is a note about firmware that takes `hal_millis()` for the time since the start: with a clock that begins at 12.4 days
+the promise is broken before the clock has begun anew, so that is not judged. A `static uint32_t next` that begins at 0 and is moved on by the period
+does this. Let it begin at `hal_millis()`.
 
 The scenario by which the attacks are judged fails on a device that nobody disturbs, as
 `nihilo sim` shows as well. The attacks were judged by the other promises of the scenario
@@ -2871,7 +2879,11 @@ hangs on the joint. Give the moment of inertia in the package of the motor, `par
 
 The message carries the reason given by the operating system.
 
-### T002 - The device cannot run live
+### T002 - `sim` cannot run it like this
+
+`--wrap SECONDS` lets the clock of the firmware begin anew so long after the start. It is for a single device, takes 1 ms to 49.7 days,
+and says so when no firmware has the clock of `hal.h` in it: a finished image is never touched.
+
 
 `nihilo sim --live` opens a pseudo terminal for every serial cable that ends at a computer, and
 runs one device or one machine at a time. On Windows it listens on a TCP port of 127.0.0.1 instead. The message

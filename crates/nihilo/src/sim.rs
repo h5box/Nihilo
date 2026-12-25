@@ -3,7 +3,7 @@
 use crate::check::checked_machine;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
-use crate::stages::{Played, building, built, by_name, played, running, write_all};
+use crate::stages::{Played, Sound, building, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
 use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep};
@@ -13,9 +13,10 @@ use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
 use nihilo_motion::film::Film;
 use nihilo_motion::space::Pose;
 use nihilo_motion::{Shape, Solid};
+use nihilo_native::firmware::clock_from;
 use nihilo_native::judge::lasting;
 use nihilo_native::who::{Share, Way, Who, who};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, findings, from_the_start, name_places};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, build_firmware, findings, from_the_start, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -57,6 +58,11 @@ pub struct Sim {
     #[arg(long)]
     #[serde(default)]
     exact: bool,
+    /// Let `hal_millis()` begin anew at 0 so many seconds after the start, as it does after 49.7 days,
+    /// and `hal_micros()` with it
+    #[arg(long, value_name = "SECONDS", value_parser = clap::value_parser!(f64))]
+    #[serde(default)]
+    wrap: Option<f64>,
     /// Use the tolerances of `exact`, but the mean of such pulses: what `fab` and `redteam` do where there are any. `fab` does not
     /// play again what has been played so, or with `exact` where a device has no such pulses, and has not changed since
     #[arg(long, conflicts_with = "exact")]
@@ -90,6 +96,17 @@ impl Sim {
         }
     }
 
+    /// Makes `--wrap` true for this device, and returns it as it was.
+    fn late(&self, s: &mut Sound) -> Result<Option<Design>, Diag> {
+        let Some(seconds) = self.wrap else { return Ok(None) };
+        let ms = (seconds * 1e3).round();
+        if !(1.0..=f64::from(u32::MAX)).contains(&ms) {
+            return Err(Diag::error("T002", "`--wrap` takes seconds, from 0.001 to 4294967"));
+        }
+        let late = clock_from(&s.design, (ms as u32).wrapping_neg());
+        Ok(Some(std::mem::replace(&mut s.design, late)))
+    }
+
     /// The scenario that runs live; `None` when none was named.
     fn alone(&self, chosen: &[usize]) -> Result<Option<usize>, Diag> {
         match chosen {
@@ -107,6 +124,7 @@ impl Sim {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
         };
+        let usual = self.late(&mut s)?;
         let d = &s.design;
         let there: Vec<&str> = d.scenarios.iter().map(|s| s.name.as_str()).collect();
         if there.is_empty() && self.live.is_none() {
@@ -121,7 +139,15 @@ impl Sim {
 
         let mut found = Diags::default();
         let image = match built(&s, &mut found, &mut ctx.watch()) {
-            Ok((_, image)) => image,
+            Ok((made, image)) => {
+                if let Some(usual) = &usual
+                    && build_firmware(&s.project, usual)?.iter().map(|f| &f.sha256).eq(made.iter().map(|f| &f.sha256))
+                {
+                    let why = "`--wrap` changes nothing here: no firmware of this device has `hal_millis()`";
+                    return Err(Diag::error("T002", why).into());
+                }
+                image
+            }
             // Errors in the firmware are findings like any other.
             Err(diags) => return Ok(s.outcome(diags)),
         };
@@ -414,6 +440,9 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
 impl Sim {
     /// All units together, with their cables and what their motors move.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
+        if self.wrap.is_some() {
+            return Err(Diag::error("T002", "`--wrap` is for a single device: run it in the directory of one").into());
+        }
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
@@ -938,7 +967,16 @@ mod tests {
         let runs = [run];
         let mute = SimReport { scenario: "mute".into(), passed: true, checks: Vec::new(), nodes: Vec::new(), ..runs[0].clone() };
 
-        let sim = Sim { scenarios: Vec::new(), wave: Vec::new(), who: Vec::new(), frames: true, exact: false, fine: false, live: None };
+        let sim = Sim {
+            scenarios: Vec::new(),
+            wave: Vec::new(),
+            who: Vec::new(),
+            frames: true,
+            exact: false,
+            fine: false,
+            wrap: None,
+            live: None,
+        };
         // Nobody should take it for a proof.
         assert!(sim.text(&d, &[mute], &[], false).starts_with("mute         expects nothing   2.5 s simulated"));
         // Only somebody who has waited is told what for.

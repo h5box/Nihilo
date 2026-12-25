@@ -902,7 +902,7 @@ fn unknown_names_are_refused() {
     let refused = nihilo_lab::redteam(&p, &d, &options, &mut w).unwrap_err();
     assert_eq!(refused.0.len(), 1);
     let help = "did you mean `esd`? kinds of attacks: first, supply, esd, miswire, bus, serial, power-loss, temperature, operator, \
-                second-blow, tolerance, stimulus, mad; `nihilo redteam --list` names every single one";
+                second-blow, tolerance, stimulus, clock, mad; `nihilo redteam --list` names every single one";
     assert_eq!((refused.0[0].code.as_str(), refused.0[0].help.as_deref()), ("E040", Some(help)));
     assert_eq!(attack(&p, &d, &["supply power reversed"]).attacks.len(), 1);
 }
