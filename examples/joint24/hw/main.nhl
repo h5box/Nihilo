@@ -140,7 +140,6 @@ device Joint24 {
     buck.RT_SYNC -- rrate: Res(47k) -- GND
     VBUS -- cbuck: Cap(10uF, volts: 50V) -- GND
     buck.SW -- lbuck: PowerInductor(10uH) -- V5
-    buck.BOOT -- cboot: Cap(100nF) -- buck.SW
     GND -- dbuck: Schottky(2A, volts: 60V) -- buck.SW
     V5 -- co1: Cap(22uF, volts: 10V) -- GND
     V5 -- co2: Cap(22uF, volts: 10V) -- GND
@@ -192,8 +191,6 @@ device Joint24 {
     drv.AGND -- GND
     drv.EP -- GND
     drv.VREF -- V3V3
-    drv.CPL -- cfly: Cap(47nF, volts: 50V) -- drv.CPH
-    drv.VCP -- cvcp: Cap(1uF, volts: 25V) -- VBUS
     // Six inputs. GAIN open is 20 V/V, IDRIVE open 120 mA up and 240 mA down.
     drv.MODE -- GND
     // High for a moment after waking up, so that the amplifiers find their zero.
@@ -441,8 +438,8 @@ device Joint24 {
         copper 35um
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
-        place calm near can.CANH within 12mm
-        place spark near in.P3 within 12mm
+        place calm near in.P1 within 5mm
+        place spark near in.P3 within 5mm
         place enc bottom
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
@@ -471,6 +468,11 @@ device Joint24 {
         place shunt_w at 53mm 39.1mm
         place out_w at 60.5mm 50mm
         place drv at 38mm 31mm rot 180deg
+        // Its own capacitors, out of the way of the gates' tracks, the one of phase W above all, and of the six inputs.
+        place drv.c_cph at 43mm 28.2mm rot 270deg
+        place drv.c_vcp at 44.8mm 29.9mm rot 90deg
+        place drv.c_dvdd at 35.4mm 26.6mm rot 180deg
+        place drv.c_vm bottom
         place mcu at 38mm 15mm rot 90deg
     }
 }

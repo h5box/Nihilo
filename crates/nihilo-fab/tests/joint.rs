@@ -3,7 +3,7 @@
 #[path = "kicad/referee.rs"]
 mod referee;
 
-use nihilo_fab::{LayoutOptions, drc, layout};
+use nihilo_fab::{LayoutOptions, Shown, drc, layout_for};
 use nihilo_ir::Diag;
 use referee::{Scratch, installed, script};
 use std::path::Path;
@@ -18,7 +18,12 @@ fn is_routed_and_kicad_has_nothing_against_it() {
     assert!(!compiled.diags.0.iter().any(Diag::is_error), "{:?}", compiled.diags);
     let d = compiled.design.unwrap();
     assert_eq!(d.board.coppers().count(), 4);
-    let l = layout(&d, &LayoutOptions { effort: 2, ..Default::default() }).unwrap();
+    // What its scenarios show, rounded up: a plug that is pushed in under voltage, and gates above their supply.
+    let volts = [("VIN", 43.0), ("VBUS", 31.0), ("LET", 31.0), ("let_in.VCAP", 56.0), ("let_in.GATE", 43.0), ("drv.VCP", 42.0)];
+    let gates = ["drv.GHA", "drv.GHB", "drv.GHC"].map(|n| (n, 35.0));
+    let volts = volts.into_iter().chain(gates).map(|(n, v)| (d.net_by_name(n).unwrap(), v)).collect();
+    let shown = Shown { volts, ..Default::default() };
+    let l = layout_for(&d, &shown, &LayoutOptions { effort: 2, ..Default::default() }, &mut |_| {}).unwrap();
     assert!(l.unrouted.is_empty(), "{:?}", l.unrouted);
     let wrong: Vec<_> = drc(&d, &l).0.into_iter().filter(Diag::is_error).map(|x| x.message).collect();
     assert_eq!(wrong, [""; 0]);
