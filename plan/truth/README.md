@@ -272,3 +272,37 @@ The simulation cannot show it: its reset clears the setting for every cause, and
   An open pin has to be asked both ways; which of the two it is no simulation can know.
 - At LeRobot's pace, 50 rounds a second, the board's own question was answered 0 of 50 times on the chip, 44 of 50 in the simulation with the lines low and 50 of 50 with them high: an answer after 20 ms falls just behind
   or just before the end of the round. A board with a working monitor answers at once; one whose I2C is stuck is mute to LeRobot's questions about itself while its servos are still led.
+
+## Switched off by its computer
+
+`records/asleep-disabled-revision-0.4.txt`: Windows switches the USB device of the board off and on again, three times, with `examples/truth/asleep` on the chip. Off
+means: no more frames, at once, and nothing else; on again is two resets, 105 ms apart, with frames in between and after them. Frames go on without any program at
+the port; the first question for data (`asked`) comes only when somebody opens it.
+
+**`hal_usb_given_up()` is wrong in one case out of three.** Off for 8.4 s and for 3 s, after a program had opened the port: nothing is said, as it should be. Off
+for 6 s when nobody had opened the port since the device was found: after one second the driver says that the computer has given up. A firmware that then pulls its
+plug (`hal_usb_replug()`) would do so whenever a computer goes to sleep whose user has not opened the port, and might wake it up again and again. The driver takes
+the first question for data as the sign that the device was found; it needs another one, such as frames that go on for more than some seconds after a reset.
+Whether a computer that sleeps looks the same as one that switches the device off, nobody has tried.
+
+## How a computer finds a device, and when it gives one up
+
+`records/found-revision-0.4.txt`: what the words of the endpoints show while Windows finds the port again after the chip has pulled its plug. A reset of 71 ms; 59 ms
+later the first question; right after the answer a second reset of 71 ms; 59 ms later the address, and 0.48 s after the first reset it is done. The mark of a reset
+comes at its beginning, and from there until the first question the word at 0x38 (`out0`) reads 0. **After the first question it never reads 0 again until the next reset**: that is
+the sign for "found since the last reset", without any program at the port.
+
+`records/found-mute-revision-0.4.txt`: a device that never answers. Windows resets it four times, 0.10, 0.73, 1.43 and 2.14 s after the plug, each time for 71 ms, and 2.34 s after
+the plug the bus moves for the last time: nothing more for the 37.7 s that the chip kept quiet. Then the chip pulled its plug again and answered, and was found at once. A computer that
+gives up looks the same on the wires as one that sleeps or switches the device off; only what was asked before tells them apart.
+
+The first reset came 2.0 s after the plug in the first of the two runs and 0.1 s after it in the second. Why, nobody has found out; a driver that waits for it must wait longer than 2 s.
+
+## Crashes, and the watchdog that no longer keeps programs out
+
+`records/crash-revision-0.4.txt`, 25 December 2026. The driver of 37269646 lets a computer load a new program: ten times out of ten over a firmware with a watchdog of
+500 ms, where the driver before had failed seven times out of seven. A program that hangs is freed after the time that was asked for, and the port stays; if the clock
+of that watchdog is off, the one of the RTC frees it after eight seconds.
+
+The chip is more patient than our simulator: a store to address 0 and a load from nowhere raise nothing on it, they are lost, or read 0. The simulator stops there and
+says where, which a program should be glad of, but a real device goes on.
