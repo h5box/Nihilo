@@ -1,0 +1,78 @@
+use connector/screw-terminal
+use motor-driver/trinamic
+use power/ams1117
+use power/l78m05
+use passive
+use world/bench-supply
+
+device TmcBridged {
+    brief "Tmc2209 5VOUT tied to VCC_IO hides both C016 (fighting L78m05) and C003 (feeding Ams1117)"
+    net V12 12V
+    net V5_FIGHT 5V
+    net V5_TOL 5V
+    net V3V3 3.3V
+    net GND ground
+
+    j: Screw2
+    j.P1 -- V12
+    j.P2 -- GND
+
+    // Case 1 (C016 bypassed): reg5.OUTPUT directly fights drv1."5VOUT" (heats reg5 to 835.7 C in sim).
+    reg5: L78m05
+    reg5.INPUT -- V12
+    reg5.GND -- GND
+    reg5.OUTPUT -- V5_FIGHT
+
+    drv1: Tmc2209
+    drv1.VS -- V12
+    drv1.GND -- GND
+    drv1.PAD -- GND
+    drv1."5VOUT" -- V5_FIGHT
+    drv1.VCC_IO -- V5_FIGHT
+    drv1.ENN -- GND
+    drv1.CLK -- GND
+    drv1.STEP -- GND
+    drv1.DIR -- GND
+    drv1.PDN_UART -- V5_FIGHT
+    drv1.BRA -- GND
+    drv1.BRB -- GND
+    drv1.CPO -- ccp1: Cap(22nF, volts: 50V) -- drv1.CPI
+    drv1.VCP -- cvcp1: Cap(100nF, volts: 25V) -- V12
+
+    // Case 2 (C003 bypassed): drv2."5VOUT" (4.6V..5.25V) feeds ldo33.VIN (4.8V..15V) with 0 C003 warnings.
+    drv2: Tmc2209
+    drv2.VS -- V12
+    drv2.GND -- GND
+    drv2.PAD -- GND
+    drv2."5VOUT" -- V5_TOL
+    drv2.VCC_IO -- V5_TOL
+    drv2.ENN -- GND
+    drv2.CLK -- GND
+    drv2.STEP -- GND
+    drv2.DIR -- GND
+    drv2.PDN_UART -- V5_TOL
+    drv2.BRA -- GND
+    drv2.BRB -- GND
+    drv2.CPO -- ccp2: Cap(22nF, volts: 50V) -- drv2.CPI
+    drv2.VCP -- cvcp2: Cap(100nF, volts: 25V) -- V12
+
+    ldo33: Ams1117_33
+    ldo33.VIN -- V5_TOL
+    ldo33.GROUND -- GND
+    ldo33.VOUT -- V3V3
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j.P1
+        psu.N -- j.P2
+    }
+    board {
+        size 60mm x 50mm
+        place j edge bottom
+    }
+}
+
+scenario fight for 100ms {
+    set psu.volts 12V
+    expect volts V5_FIGHT 4.5V..5.5V from 20ms
+}
