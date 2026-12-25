@@ -15,6 +15,7 @@ use crate::netlist::{Groups, group, resolve_parts};
 use crate::partdef::{ParamValue, PartTemplate, Resolved, Row};
 use crate::pins::function;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN, i2c_pullup_window};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 use std::rc::Rc;
@@ -608,7 +609,7 @@ fn on_leads(e: &Elab, g: &Groups, nets: &[usize]) -> BTreeSet<usize> {
         g.nets[net].pins.iter().flat_map(of_pin).collect::<Vec<_>>()
     };
     let all: Vec<(usize, Vec<Lead>)> = nets.into_iter().map(|n| (n, leads(n))).collect();
-    let close = |a: &Lead, b: &Lead| a.0 == b.0 && (a.1 - b.1).hypot(a.2 - b.2) < CONTACTS_APART_MM - 1e-9;
+    let close = |a: &Lead, b: &Lead| a.0 == b.0 && (a.1 - b.1).hypot_(a.2 - b.2) < CONTACTS_APART_MM - 1e-9;
     let mut taken: Vec<Lead> = Vec::new();
     let mut served = BTreeSet::new();
     for (net, own) in &all {
