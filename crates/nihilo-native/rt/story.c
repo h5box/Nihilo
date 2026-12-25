@@ -3,8 +3,8 @@
 #include "core.h"
 
 #include <math.h>
-#include <stdlib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 /* A display is looked at so often while somebody expects something of it. */

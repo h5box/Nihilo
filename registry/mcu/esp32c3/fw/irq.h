@@ -9,7 +9,7 @@
  * every 32 bytes that are missing cost 2 us, or 14 if startup.c could not make it faster. */
 #pragma clang section text = ".ramcode" rodata = ".ramdata"
 
-enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_COUNT };
+enum { IRQ_ALARM = 1, IRQ_UART0, IRQ_UART1, IRQ_GPIO, IRQ_USB, IRQ_TICK, IRQ_CAN, IRQ_SOUND, IRQ_COUNT };
 
 /* Of the core. All handlers but that of IRQ_TICK run to their end; that one gives way to the others. */
 enum { TICK_PRIORITY = 1, PRIORITY };

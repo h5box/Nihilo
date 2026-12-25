@@ -939,6 +939,12 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "max" => p.max_amps = Some(a.positive(Unit::Ampere)?),
         "leakage" => p.leakage_amps = Some(a.quantity(Unit::Ampere)?),
         "clamp-max" => p.clamp_max_amps = Some(a.positive(Unit::Ampere)?),
+        "draws" => {
+            if let (true, Some(arg)) = (p.kind != PinKind::PowerIn, a.peek()) {
+                return Err(wrong(arg, "`draws` at a `power-in` pin only"));
+            }
+            p.draws_amps = Some(a.positive(Unit::Ampere)?);
+        }
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
         "required" => p.required = true,
@@ -1289,7 +1295,7 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
                 }
             }
             let farads = a.positive(Unit::Farad)?;
-            let (mut within_mm, mut at_most, mut esr) = (NEAR_MM, None, None);
+            let (mut within_mm, mut at_most, mut esr, mut volts) = (NEAR_MM, None, None, None);
             while let Some(arg) = a.peek() {
                 match arg.word() {
                     Some("within") if a.eat("within") => within_mm = a.size()?,
@@ -1302,10 +1308,12 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
                         at_most = Some(v);
                     }
                     Some("esr") if a.eat("esr") => esr = Some(a.range(Unit::Ohm)?),
-                    _ => return Err(wrong(arg, "within, at-most or esr")),
+                    // As the datasheet asks for it: a flying capacitor sees less than its nets.
+                    Some("volts") if a.eat("volts") => volts = Some(a.positive(Unit::Volt)?),
+                    _ => return Err(wrong(arg, "within, at-most, esr or volts")),
                 }
             }
-            Need::Decoupling { pin, to, farads, within_mm, at_most, esr }
+            Need::Decoupling { pin, to, farads, within_mm, at_most, esr, volts }
         }
         "pull-up" => Need::PullUp { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
         "pull-down" => Need::PullDown { pin: pin_arg(a.next("a pin")?, &def.pins)?, ohms: a.positive(Unit::Ohm)? },
@@ -1349,7 +1357,7 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 pub const NEAR_MM: f64 = 3.0;
 
 const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact"];
+    &["watts", "volts", "amps", "peak-amps", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "standoff"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1357,6 +1365,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "watts" => r.watts = Some(a.positive(Unit::Watt)?),
         "volts" => r.volts = Some(a.positive(Unit::Volt)?),
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
+        "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
         "theta-jb" => r.theta_jb = Some(a.positive(Unit::CelsiusPerWatt)?),
@@ -2214,7 +2223,20 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
         Some(ParamValue::Num(q)) if matches!(q.unit, Unit::Degree | Unit::One) => {
             s.cpl = Some(CplFrame { rot_deg: q.value, ..Default::default() });
         }
-        Some(v) => return Err(format!("`{v}` is no angle for the column `cpl`")),
+        Some(v) => {
+            // `90deg seen`
+            let words = v.to_string();
+            let read = words.split_once(' ').and_then(|(angle, proof)| {
+                let proof = match proof.trim() {
+                    "seen" => CplProof::Seen,
+                    "alike" => CplProof::Alike,
+                    _ => return None,
+                };
+                let q = Quantity::parse(angle).ok().filter(|q| matches!(q.unit, Unit::Degree | Unit::One))?;
+                Some(CplFrame { rot_deg: q.value, proof, ..Default::default() })
+            });
+            s.cpl = Some(read.ok_or_else(|| format!("`{v}` is no angle for the column `cpl`, such as `90deg` or `90deg seen`"))?);
+        }
         None => {}
     }
     if let Some(v) = text("lifecycle") {
@@ -2308,6 +2330,25 @@ mod tests {
         assert!(d.0.is_empty(), "{:#?}", d.0);
         let r = t.resolve(&args(""), &at(), &BTreeMap::new()).unwrap();
         assert_eq!((r.value, r.params["value"].to_string()), (None, "33%".into()));
+    }
+
+    /// Whether somebody has seen it in the preview belongs to one number, not to its family.
+    #[test]
+    fn a_row_says_who_has_seen_its_angle() {
+        let csv = |cpl: [&str; 3]| {
+            let mut lines = CSV.lines().zip(["cpl", cpl[0], cpl[1], cpl[2]]).map(|(l, c)| format!("{l},{c}\n"));
+            lines.by_ref().collect::<String>()
+        };
+        let (t, d) = template(RES, &[("c.csv", &csv(["0deg seen", "90deg alike", "270deg"]))]);
+        assert!(d.0.is_empty(), "{:#?}", d.0);
+        let angle = |what: &str| t.resolve(&args(what), &at(), &BTreeMap::new()).unwrap().source.cpl.map(|c| (c.rot_deg, c.proof));
+        assert_eq!(angle("1k"), Some((0.0, CplProof::Seen)));
+        assert_eq!(angle("1k, watts: 120mW"), Some((90.0, CplProof::Alike)));
+        assert_eq!(angle("4.7k"), Some((270.0, CplProof::Compared)));
+        for wrong in ["seen", "0deg sene", "0deg seen alike", "1mm seen", "upright"] {
+            let (_, d) = template(RES, &[("c.csv", &csv(["0deg", "0deg", wrong]))]);
+            assert!(d.0.len() == 1 && d.0[0].code == "E023", "{wrong}: {:#?}", d.0);
+        }
     }
 
     #[test]

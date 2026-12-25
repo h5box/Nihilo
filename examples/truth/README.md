@@ -30,11 +30,13 @@ unplug it and plug it in again.
 | `boot` | what a reset leaves of the RAM and the RTC, what the ROM has not yet sent when `main` begins, how late the system timer is | `boot-*` |
 | `cost`, `cost-more` | what short sequences of instructions take | `cost-*` |
 | `fifth` | when a UART begins to listen: a start bit that is already there, an answer that follows at once | `fifth-*` |
-| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up | - |
+| `asleep` | what the computer does with the port while it has the device disabled or sleeps, and whether the driver takes that for giving up; the record is of a port that is opened and closed, no computer has slept yet | `asleep-port-*` |
+| `box` | the black box of `firmware/black-box`: pressed twice, hung until the watchdog bites, read out. `nihilo replay FILE` in its directory plays what stands from `@box` to `@end` | `box-*` |
+| `box-flash` | the same box, written into the flash and read back after the watchdog has bitten | `box-flash-*` |
 | `store` | what the controller of the flash does while a sector is erased or a page written | `store-*` |
 | `store-many` | whether 80 blocks written one after the other are all kept | `store-*` |
 | `box` | what a black box keeps over a hung program, a watchdog and a reset, and what noting costs. `nihilo replay ../records/box-2-revision-0.4.txt` in `box` plays the chip's own record | `box-*` |
-| `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. **No chip has been asked yet** | - |
+| `box-flash` | whether a box that was put into the flash comes back whole after the watchdog, and how long that keeps the program. In `box-flash`, `nihilo replay` plays the chip's own record, without the times before its lines | `box-flash-*` |
 | `speed` | every way to read the flash, and how fast it is. **The simulation refuses most of them**: it knows those that our own start-up code uses | `flash-reading-*` |
 | `stm32g4` | **an STM32G431**: cycles of instructions, the flash with and without its caches, a step of motor control from flash and from RAM, into an interrupt, the converter's scatter, the slow oscillator | none yet |
 | `soak` | hours of work: clock, beat, flash, settings, port; `PYTHONPATH=.. python soak.py LOG HOURS` listens | - |

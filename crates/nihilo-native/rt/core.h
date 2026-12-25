@@ -450,6 +450,7 @@ typedef enum {
     NH_SAW_HEARD,
     NH_SAW_SENT,
     NH_SAW_SPI,
+    NH_SAW_SOUND,
     NH_SAW_PWM,
     NH_SAW_RADIO
 } nh_saw;

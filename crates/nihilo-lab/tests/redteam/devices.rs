@@ -40,6 +40,13 @@ part Winch {
     }
     body 3.1mm x 1.55mm x 0.55mm
 }
+part Coil {
+    class harness
+    brief \"A magnet of 22 ohms and 10 mH\"
+    pin 1 A passive
+    pin 2 B passive
+    model { inductor l A m henries 10mH; resistor r m B ohms 22ohm }
+}
 ";
 
 /// `hardware` with every `from` replaced, and the firmware with macros set.

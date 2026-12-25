@@ -835,7 +835,7 @@ function emissionsView() {
 // Attacks
 
 // From best to worst.
-const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", stuck: "warning", damaged: "bad" };
+const VERDICT_ICONS = { unharmed: "good", recovered: "good", unknown: "warning", shifted: "warning", stuck: "warning", damaged: "bad" };
 
 /** The kinds of attacks that have a name in words, those first that need the least
  *  explanation. */

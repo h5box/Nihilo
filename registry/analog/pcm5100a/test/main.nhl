@@ -1,0 +1,70 @@
+// A module that plays two tones over I2S into the line output.
+use mcu/esp32c3
+use passive
+use analog/pcm5100a
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/speaker
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    mcu.uart(serial).tx -- ttx: TestPoint
+    mcu.uart(serial).rx -- trx: TestPoint
+
+    line: LineOut
+    line.v3v3 -- V3
+    line.gnd -- GND
+    mcu.i2s(sound) -- line.sound
+    mcu.i2s(sound).record -- trec: TestPoint
+    mcu.out(awake) -- line.awake
+    line.awake -- quiet: Res(100k) -- GND
+    j: Header4
+    j.P1 -- GND
+    line.left -- j.P2
+    line.right -- j.P3
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        // Two that measure, with the least that the converter bears.
+        left: Speaker(ohms: 1kohm)
+        left.P -- j.P2
+        left.N -- j.P1
+        right: Speaker(ohms: 1kohm)
+        right.P -- j.P3
+        right.N -- j.P4
+    }
+    board {
+        size 50mm x 50mm
+        rules { edge 0.3mm }
+        place mcu edge top
+        place usb.j edge bottom
+        place tboot bottom
+    }
+    limits { quantity 100 }
+}
+
+// As loud as numbers can say, 2.1 V rms behind 480 ohm: 1.42 V at 1 kohm, 2 mW. The right channel has half of it.
+scenario plays for 1.2s {
+    expect left "tone 1000 Hz 0.002" by 700ms
+    expect right "tone 2000 Hz" by 700ms
+    expect left "silence" from 900ms to 1.2s
+}

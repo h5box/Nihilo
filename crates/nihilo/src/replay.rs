@@ -12,6 +12,8 @@ use std::path::{Path, PathBuf};
 const KEPT: &str = "records";
 /// The first line of a kept record, if it was played like a scenario.
 const LIKE: &str = "like ";
+/// The one after it, if it was not played from the last start.
+const START: &str = "start ";
 /// The largest box has some 65000 changes of 30 bytes.
 const LARGEST: u64 = 16 << 20;
 /// Milliseconds within which a control loop and the simulated one see the same thing.
@@ -31,6 +33,10 @@ pub struct Replay {
     /// are in. The record only knows what the firmware noted
     #[arg(long, value_name = "SCENARIO")]
     like: Option<String>,
+    /// Begin with this start of the program, the first in the box is 1, and end before the next one that came from
+    /// outside. Without it the last such start is played, and what else the box has is told
+    #[arg(long, value_name = "N", requires = "record")]
+    start: Option<usize>,
     /// Take moments for the same that are so many milliseconds apart
     #[arg(long, value_name = "MS", default_value_t = SLACK_MS)]
     #[serde(default = "slack")]
@@ -73,8 +79,12 @@ impl Replay {
         for file in &files {
             let name = file.file_stem().map_or("record".into(), |n| n.to_string_lossy().into_owned());
             let record = read(file)?;
-            let kept_like = record.lines().next().and_then(|l| l.strip_prefix(LIKE)).map(|l| l.trim().to_string());
-            let options = ReplayOptions { slack: self.slack / 1000.0, like: self.like.clone().or(kept_like) };
+            let kept = |what: &str| record.lines().take(2).find_map(|l| l.strip_prefix(what)).map(|l| l.trim().to_string());
+            let options = ReplayOptions {
+                slack: self.slack / 1000.0,
+                like: self.like.clone().or_else(|| kept(LIKE)),
+                start: self.start.or_else(|| kept(START).and_then(|n| n.parse().ok())),
+            };
             let r = match nihilo_lab::replay(&s.project, &s.design, &record, &options, &mut ctx.watch()) {
                 Ok(r) => r,
                 Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),
@@ -94,7 +104,10 @@ impl Replay {
                         .into());
                 }
                 std::fs::create_dir_all(&home).map_err(|e| failed("make", &home, &e))?;
-                let first = self.like.as_ref().map_or(String::new(), |l| format!("{LIKE}{l}\n"));
+                let mut first = self.like.as_ref().map_or(String::new(), |l| format!("{LIKE}{l}\n"));
+                if let Some(n) = self.start {
+                    let _ = writeln!(first, "{START}{n}");
+                }
                 std::fs::write(&to, first + &record).map_err(|e| failed("write", &to, &e))?;
                 let _ = writeln!(text, "kept as {KEPT}/{name}.box; `nihilo replay` plays it from now on");
             }
@@ -171,6 +184,15 @@ fn told(s: &Sound, name: &str, r: &ReplayReport, out: &mut String) {
     let changes: usize = boots.iter().map(|b| b.changes.len()).sum();
     let _ =
         writeln!(out, "{name}: {} of `{}`, {changes} changes of {} channels", moment(r.seconds), r.record.device, r.record.channels.len());
+    if !r.elsewhere.is_empty() {
+        let others: Vec<String> = r.elsewhere.iter().map(|n| format!("`--start {n}`")).collect();
+        let _ = writeln!(
+            out,
+            "it begins with start {} of the program; the box has more, which this does not say anything about: {}",
+            r.from_boot + 1,
+            others.join(", ")
+        );
+    }
     let inputs = r.scenario.len();
     let _ =
         writeln!(out, "played {inputs} steps to `{}`, which noticed them within {:.1} ms of the same moments", s.design.name, r.off * 1e3);
@@ -278,6 +300,7 @@ fn digest(name: &str, r: &ReplayReport) -> Value {
     json!({
         "differ": differ,
         "name": name, "device": r.record.device, "seconds": r.seconds, "steps": r.scenario.len(),
+        "start": r.from_boot + 1, "other_starts": r.elsewhere,
         "channels": r.record.channels, "difference": difference, "explanations": r.explanations, "devices_tried": r.tried, "devices_given_up": r.given_up,
         "faults": r.faults.iter().map(|l| json!({ "at": l.at, "part": l.part, "text": l.text })).collect::<Vec<_>>(),
     })

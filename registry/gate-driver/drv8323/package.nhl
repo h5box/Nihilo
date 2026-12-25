@@ -11,6 +11,9 @@ part Drv8323h {
     class other
     brief "TI DRV8323H, set by resistors, three shunt amplifiers, WQFN-40"
 
+    // The absolute maximum of VCP is VM + 13.5 V.
+    param pumps text "VCP: VM CPL CPH"
+    param pumps-by voltage 13.5V
     // 100 kohm to ground inside: 7.5.
     cell logic { vih 1.5V; vil 0.8V; absolute -0.3V..5.75V }
     pin 1 CPL passive required

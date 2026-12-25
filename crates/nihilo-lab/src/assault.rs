@@ -97,6 +97,7 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         judged_by: None,
         judged_seconds: 0.0,
         passed_over: Vec::new(),
+        at_work: Vec::new(),
     };
     for r in results {
         let (result, seconds) = r?;
@@ -265,6 +266,7 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{}'", a.name),
         waves: Vec::new(),
+        at: a.at,
     };
     let sc = attacked(m, a);
     let p = match play(stand, &sc, cancel) {

@@ -58,7 +58,7 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 | Plug | What | Contacts |
 |---|---|---|
 | `supply` | XT30, 24 V in | + and - |
-| `joints` | XT30, 24 V out for the three joints | + and - |
+| `joints`, `joints2`, `joints3` | XT30, 24 V out, one for each joint | + and - |
 | `bus` | JST GH, to the first joint | CANH, CANL, stop, ground |
 | `stop` | JST XH, the button `estop` | its contact that opens |
 | `j4`, `j5`, `j6` | Molex SPOX, one servo each | signal, 12 V, ground |

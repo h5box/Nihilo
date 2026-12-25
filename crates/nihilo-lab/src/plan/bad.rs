@@ -1,7 +1,7 @@
 //! Boards with one mistake each: what they read at each step.
 
 use super::around::Near;
-use super::bench::{Bench, Reading, Room, Stand};
+use super::bench::{self, Bench, Reading, Room, Stand};
 use super::draft::Candidate;
 use super::faults::{absent, damaged, wiring};
 use super::limits::{self, passes};
@@ -40,7 +40,7 @@ pub fn cases(d: &Design, faults: &[Fault]) -> Vec<Case> {
 pub struct Shop<'a> {
     pub p: &'a Project,
     pub f: &'a [Firmware],
-    pub serial: Option<SerialPort>,
+    pub line: bench::Line,
     pub all: &'a [Candidate],
     pub faults: &'a [Fault],
     /// Of a good board, see [`Bench::pace`].
@@ -58,7 +58,7 @@ impl Shop<'_> {
         let widest: Vec<TestAction> =
             self.all.iter().zip(ranges).map(|(c, r)| limits::limited(&c.step.action, r, &resolution(c), &[])).collect();
         let one = |case: &usize| {
-            let stand = Stand::new(self.p, &self.cases[*case].design, self.serial, self.f).map_err(super::first)?;
+            let stand = Stand::new(self.p, &self.cases[*case].design, self.line, self.f).map_err(super::first)?;
             let mut b = Bench::new(&stand, &stand.design, Room::USUAL)?;
             b.mistrust(self.pace)?;
             let mut readings = Vec::new();

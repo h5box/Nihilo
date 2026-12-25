@@ -1,0 +1,5 @@
+[device]
+name = "test-ics43434"
+version = "1.0.0"
+hardware = "main.nhl"
+firmware = ["main.c"]
