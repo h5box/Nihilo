@@ -630,7 +630,7 @@ fn loose(d: &Design, runs: &[SimReport], out: &mut Diags) {
         };
         out.push(
             Diag::warning(
-                "S027",
+                "S029",
                 format!("nothing holds {net} at the gate of {} from {from} of `{}` on for {lasted}, {stays}", p.path, r.scenario),
             )
             .at_opt(p.origin.as_ref())

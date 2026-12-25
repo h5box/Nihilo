@@ -1185,17 +1185,6 @@ to the pin that follows the supply most alike: a bridge does not notice it. A di
 whenever the pin looks, and is never meant. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
-### S027 - Nothing holds a gate
-
-The gate of a field-effect transistor is a small capacitor that hardly leaks. When its driver lets go, a contact opens, or
-a plug is pulled, it keeps the voltage it had: a transistor that was on stays on for minutes, and one that was off is switched by a
-finger or a radio. The message names the net, when it was let go, for how long, and the voltage from source to gate that stays there. Put a resistor of 10 to 100 kΩ
-between gate and source, on the board of the transistor and not behind a plug. The simulation keeps the charge as well, without any leakage.
-
-It is told when the transistor conducts for a millisecond like that, or when its gate hangs free for a tenth of a second with more than a volt
-across the transistor. A resistor, a closed switch, a pin that is driven or pulled, another
-transistor and any supply hold a gate; a diode does not. Whether a second transistor at the gate conducts is not asked.
-
 ### S028 - Two transistors conduct together
 
 Two transistors lie one above the other between a supply and ground, and both conducted at the same moment, more than ten
@@ -1205,6 +1194,17 @@ of one of them is still charged when the other one comes on: make the pause of t
 the gate takes, take a smaller resistor in front of the gate, or put a diode across it that discharges it. The first few times count for nothing. A stage inside of a
 chip, bipolar transistors and a pair whose supply net says no `power` are not looked at. That the transistors
 bear it is judged by S003.
+
+### S029 - Nothing holds a gate
+
+The gate of a field-effect transistor is a small capacitor that hardly leaks. When its driver lets go, a contact opens, or
+a plug is pulled, it keeps the voltage it had: a transistor that was on stays on for minutes, and one that was off is switched by a
+finger or a radio. The message names the net, when it was let go, for how long, and the voltage from source to gate that stays there. Put a resistor of 10 to 100 kΩ
+between gate and source, on the board of the transistor and not behind a plug. The simulation keeps the charge as well, without any leakage.
+
+It is told when the transistor conducts for a millisecond like that, or when its gate hangs free for a tenth of a second with more than a volt
+across the transistor. A resistor, a closed switch, a pin that is driven or pulled, another
+transistor and any supply hold a gate; a diode does not. Whether a second transistor at the gate conducts is not asked.
 
 ## Layout, enclosure, physics
 
