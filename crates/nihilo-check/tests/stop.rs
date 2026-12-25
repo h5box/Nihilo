@@ -740,7 +740,7 @@ fn the_coil_of_a_relay() {
     assert!(supply.starts_with("J020 b/OUT can still have 3.3V after halt"), "{supply}");
     let other = alone("magnet-other", &format!("{ASIDE}{coil}d: Rect\nd.A -- k.B\nd.B -- OUT"));
     assert!(other.starts_with("J020 b/OUT can still have 3.3V after halt"), "{other}");
-    assert!(other.ends_with("; with what is inside of chips, leaks or moves it can have 1.003kV"), "{other}");
+    assert!(other.ends_with("; with what is inside of chips, leaks or moves there is no limit"), "{other}");
 }
 
 /// Two diodes with a fuse between them feed the net past the button: 3.4 V in ngspice, in whatever order the nets stand.
@@ -1072,6 +1072,11 @@ fn a_supply_that_may_be_missing() {
     let low = "net LOW 1.2V\nharness { w: Bench(1.2V); w.P -- LOW; w.N -- GND }\nn.A -- LOW";
     is("half-high", &format!("{feeds}{low}"), "J020");
     is("high", &format!("{feeds}n.A -- V3"), "J021");
+    // Right at the drain, and with a transistor beside it that shorts it.
+    let right = feeds.replace("f.D -- fed: Res(2.2ohm) -- LOGIC", "f.D -- LOGIC");
+    is("right-at-the-drain", &format!("{right}n.A -- V3"), "J021");
+    is("right-at-the-drain-shorted", &format!("{right}n.A -- V3\ny: Nfet\ny.D -- LOGIC\ny.S -- GND\nmcu.out(short) -- y.G"), "J020");
+    is("right-at-the-drain-pulled", &format!("{right}n.A -- V3\ne: Drain\ne.VCC -- V3\ne.G -- GND\ne.Q -- LOGIC"), "J020");
     // Two of four gates open two transistors in a row: that is no driver, which would keep them apart.
     let makes = "k: Keeps\nk.IN -- V\nk.OUT -- LOGIC\nk.G -- GND\nk.EN -- V3\n";
     let row = "net MID\nh: Nfet\nh.D -- LOGIC\nh.S -- MID\ng: Nfet\ng.D -- MID\ng.S -- GND\nq: QuadAnd2\nq.VCC -- V3\nq.GND -- GND\n\
@@ -1110,6 +1115,17 @@ fn a_supply_that_may_be_missing() {
     is("too-much", &load("1ohm"), "J024");
     is("not-too-much", &load("1k"), "J021");
     assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A coil without a diode gives back what nobody knows. That is no number.
+#[test]
+fn a_coil_behind_a_capacitor() {
+    let coil = alone(
+        "coil-behind-a-capacitor",
+        "stop: Nc\nstop.A -- V\nstop.B -- OUT\nnet SW\nfeed: Coil\nfeed.A -- V\nfeed.B -- SW\nchop: Nfet\nchop.D -- SW\nchop.S -- GND\nmcu.out(beat) -- chop.G\n\
+         SW -- couple: Cap(100nF, volts: 25V) -- OUT\nOUT -- bleed: Res(10k) -- GND",
+    );
+    assert!(coil.starts_with("J024") && coil.contains("nothing limits how high b/OUT is after halt"), "{coil}");
 }
 
 /// A capacitor that shorts takes the supply away from what holds the rail off.

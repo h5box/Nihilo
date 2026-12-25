@@ -694,7 +694,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                     let levels = if side == Side::Up { &settled.high } else { &settled.low };
                     let (way, start) = c.trace(m, levels, at);
                     let volts = if side == Side::Up { levels.volts[at] } else { -levels.volts[at] };
-                    let text = match levels.endless[at] {
+                    let text = match levels.without_end(at) {
                         true => format!("nothing limits how high {net} is after {}, from {way}", s.name),
                         false => format!("{net} can still have {} after {}, from {way}", format_si(volts, Unit::Volt), s.name),
                     };
@@ -715,7 +715,7 @@ fn stops(m: &Machine, out: &mut Diags) {
                             let levels = if side == Side::Up { &settled.high } else { &settled.low };
                             let worst = levels.volts[node(every)];
                             let more = match () {
-                                _ if levels.endless[node(every)] => {
+                                _ if levels.without_end(node(every)) => {
                                     "; with what is inside of chips, leaks or moves there is no limit".into()
                                 }
                                 _ if worst > volts.abs() * RAIL => {
@@ -1284,6 +1284,11 @@ struct Look<'a> {
 }
 
 impl Levels {
+    /// Whether nothing says how high a node can get: so many volts come only of `ANY_VOLTS`, which stands for what nobody knows.
+    fn without_end(&self, node: usize) -> bool {
+        self.endless[node] || self.volts[node] >= ANY_VOLTS
+    }
+
     /// Of each node what is worse.
     fn worse(&mut self, other: &Levels) {
         for (k, volts) in other.volts.iter().enumerate().filter(|(k, _)| other.volts[*k] > self.volts[*k]).collect::<Vec<_>>() {
@@ -2214,7 +2219,7 @@ impl Circuit {
                     && self.sure.contains(&w.from)
                     && !(self.sure.contains(&w.to) && self.firm.contains(&w.to))
                     && transistor(w)
-                    && self.untouched(w.to, w.part)
+                    && self.fed_by_one(w.to, w.part)
                     && on(w)
                     && trusted(self.bears_it(w.to, w.part, f64::INFINITY))
             };
@@ -2456,6 +2461,16 @@ impl Circuit {
             _ => (source - gate).min(source / RAIL - self.dropped(from) - least),
         };
         above > SURELY_ON / SURELY_OFF * v.threshold
+    }
+
+    /// Whether nothing but this part gives a node anything or pulls at it. The supply pin of a chip does neither, and what the
+    /// node gives to others counts as its load elsewhere.
+    fn fed_by_one(&self, node: usize, part: (UnitId, PartId)) -> bool {
+        let pulls = self.drains.iter().any(|(k, _)| *k == node);
+        let idle = |s: &Source| s.most.is_none() && s.least == 0.0 && !pulls;
+        self.still(node, part, &[])
+            && self.sources.iter().all(|s| s.at != node || (s.pin.0, s.pin.1.part) == part || idle(s))
+            && self.ways[0].iter().all(|w| w.to != node || w.part == part || w.one_way())
     }
 
     /// The same of a node that is fed already.
