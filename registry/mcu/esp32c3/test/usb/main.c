@@ -1,6 +1,7 @@
 /* Says hello to the computer, counts, and sends back what it hears. */
 #include "board.h"
 #include "hal.h"
+#include "hal_sleep.h"
 #include "hal_timer.h"
 #include "hal_usb.h"
 
@@ -84,8 +85,12 @@ int main(void) {
     hal_every(10000, tick, (void *)&beat);
     hal_pin_mode(BOARD_LAMP, HAL_OUT);
     hal_usb_init(BOARD_HOST);
-    bool greeted = false, lost = false, watched = false;
-    for (uint32_t ticks = 0, next = hal_millis();; hal_idle()) {
+    bool greeted = false, lost = false, watched = false, sleepy = false;
+    for (uint32_t ticks = 0, next = hal_millis();;) {
+        if (sleepy)
+            hal_sleep_deep(50);
+        else
+            hal_idle();
         if ((int32_t)(hal_millis() - next) >= 0) {
             next += 100;
             ticks++;
@@ -119,6 +124,9 @@ int main(void) {
                 count_beats();
             } else if (c == '~') {
                 work();
+            } else if (c == '_') {
+                hal_every(0, NULL, NULL);
+                sleepy = true;
             } else if (c == '%') {
                 hal_watchdog_start(500);
                 watched = true;

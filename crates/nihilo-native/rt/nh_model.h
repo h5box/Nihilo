@@ -228,6 +228,8 @@ void nh_pull(nh_part *p, int pin, nh_out pull);
 /* Logic level at the input cell, and the true voltage against ground. */
 bool nh_level(nh_part *p, int pin);
 double nh_volts(nh_part *p, int pin);
+/* Whether the net of the pin leads to another pin. An input at which nothing is hangs between the levels. */
+bool nh_wired(const nh_part *p, int pin);
 
 /* Current this part draws from a supply pin to its ground, until changed. What
  * its outputs deliver comes on top by itself. */

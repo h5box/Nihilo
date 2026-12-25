@@ -220,6 +220,8 @@ bool hal_pin_read(hal_pin pin) {
 static void (*watchers[PINS])(void);
 static uint8_t edges[PINS]; /* that they are called for, as hal_edge */
 uint32_t hal_wake_pins;
+static uint32_t heard;      /* pins that a peripheral listens to */
+static uint32_t inputs_off; /* for as long as the chip sleeps */
 volatile uint32_t hal_wake_changed;
 
 /* A pin that ends a sleep tells of both edges, and its watcher may want only one. */
@@ -272,12 +274,26 @@ int hal_pin_wakes(hal_pin pin, bool on) {
     return 0;
 }
 
+/* An input that hangs between the levels takes 90 uA, measured, which is more than the rest of the chip. So all are
+ * switched off that nobody waits for, but those with a level of their own. Those of the flash are not ours. */
+static bool hangs(int pin) {
+    if ((pin > 10 && pin < 18) || (hal_wake_pins | heard) >> pin & 1 || GPIO_ENABLE >> pin & 1)
+        return false;
+    return (IO_MUX_GPIO(pin) & (FUN_IE | FUN_WPU | FUN_WPD)) == FUN_IE && !(GPIO_PIN(pin) & INT_TYPE_MASK);
+}
+
 /* While the clocks stand still no edge is seen, only a level. So each pin waits for the one that it does not have,
  * TRM register 5.13. True: one has changed already. */
 bool hal_pins_doze(uint32_t *kept) {
     uint32_t level = GPIO_IN;
     if (GPIO_STATUS & hal_wake_pins)
         return true;
+    inputs_off = 0;
+    for (int pin = 0; pin < PINS; pin++)
+        if (hangs(pin)) {
+            inputs_off |= BIT(pin);
+            IO_MUX_GPIO(pin) &= ~FUN_IE;
+        }
     for (int pin = 0; pin < PINS; pin++) {
         if (!(hal_wake_pins >> pin & 1))
             continue;
@@ -291,9 +307,12 @@ bool hal_pins_doze(uint32_t *kept) {
 void hal_pins_woke(const uint32_t *kept) {
     /* The bit comes with the level that was waited for, and stays when that is over. */
     uint32_t changed = GPIO_STATUS & hal_wake_pins, level = GPIO_IN;
-    for (int pin = 0; pin < PINS; pin++)
+    for (int pin = 0; pin < PINS; pin++) {
         if (hal_wake_pins >> pin & 1)
             GPIO_PIN(pin) = kept[pin];
+        if (inputs_off >> pin & 1)
+            IO_MUX_GPIO(pin) |= FUN_IE;
+    }
     GPIO_STATUS_W1TC = changed;
     tell(changed, level);
 }
@@ -305,6 +324,7 @@ void hal_pin_output(int pin, int signal) {
 }
 
 void hal_pin_input(int pin, int signal) {
+    heard |= BIT(pin);
     IO_MUX_GPIO(pin) = (IO_MUX_GPIO(pin) & ~MCU_SEL_MASK) | MCU_SEL_GPIO | FUN_IE;
     GPIO_FUNC_IN_SEL(signal) = (uint32_t)pin | SIG_IN_SEL;
 }

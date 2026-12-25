@@ -167,6 +167,7 @@ enum { ALARM, DELAY, BEAT }; /* its targets: hal_sleep_ms(), hal_delay_us(), hal
 /* Pins, chapter 5 */
 #define GPIO_OUT_W1TS REG(0x60004008)
 #define GPIO_OUT_W1TC REG(0x6000400c)
+#define GPIO_ENABLE REG(0x60004020)
 #define GPIO_ENABLE_W1TS REG(0x60004024)
 #define GPIO_ENABLE_W1TC REG(0x60004028)
 #define GPIO_IN REG(0x6000403c)

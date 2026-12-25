@@ -79,10 +79,14 @@
  *
  * Deep sleep: hal_sleep_deep() uses the mode Light-sleep of the chip, which keeps the RAM: 130 uA for the chip and some
  * 15 for its flash. What the chip calls Deep-sleep draws 5 uA, but it loses the RAM and starts the program anew. The
- * time is that of the slow oscillator, measured with the crystal before every sleep. A computer sees the USB port go,
- * and finds it anew afterwards. The watchdog stands still meanwhile; the second one behind it counts on, so a sleep of
- * more than 8 s, or twice the time of the watchdog if that is more, ends in a reset. Up to 4 ms are waited for as
- * hal_sleep_ms() does.
+ * time is that of the slow oscillator, measured with the crystal before every sleep; on a real chip 10 s were 10 ms too
+ * short. The watchdog stands still meanwhile; the second one behind it counts on, so a sleep of more than 8 s, or twice
+ * the time of the watchdog if that is more, ends in a reset. Up to 4 ms are waited for as hal_sleep_ms() does.
+ * While a computer is at the USB port the chip waits like that for the whole time and the port stays; the computer
+ * feeds it anyway. Its pull-down at IO18 tells, and a charger has none. A cable that is plugged in during a sleep is
+ * found when that is over. Without a port, after hal_pin_mode(HAL_IO18, HAL_ANALOG), nobody looks. An input with
+ * nothing at it takes 90 uA, measured. So inputs without a pull are off in the sleep, unless a peripheral,
+ * hal_pin_watch() or hal_pin_wakes() listens to them.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H

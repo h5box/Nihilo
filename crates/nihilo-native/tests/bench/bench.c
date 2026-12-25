@@ -537,6 +537,10 @@ bench_train bench_pulses(const bench *b, int pin) {
 bool nh_level(nh_part *p, int pin) {
     return p->b->level[pin];
 }
+bool nh_wired(const nh_part *p, int pin) {
+    (void)p, (void)pin;
+    return true;
+}
 double nh_volts(nh_part *p, int pin) {
     double v = p->b->volts[pin];
     return isnan(v) ? (p->b->level[pin] ? 3.3 : 0) : v;

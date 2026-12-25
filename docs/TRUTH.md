@@ -148,9 +148,29 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
   That fits what `found` showed since: the same computer is done 0.48 s after its first reset, the second included. A device that never answers it resets four
   times, 0.7 s apart, and then leaves it alone for good, until the chip pulls its plug: `hal_usb_replug()` cures that. `world/computer` gives up after three.
 
+## Deep sleep
+
+`hal_sleep_deep()` was tried with the plug of the port pulled (`sleeps-revision-0.4.txt`, the current over time in `sleeps-current-revision-0.4.csv`):
+20 sleeps from 1 ms to 1 s and three of 10 s, all ended in time, and pins, converter, beat and PLL were right afterwards. By the chip's own clock they are 18 to 24
+us longer than asked for, the first of a length up to 0.7 ms; by the computer's clock 10 s are 10 ms shorter. The slow oscillator ran at 148.5 kHz.
+
+| Whole board at 5.04 V, asleep | mA |
+|---|---|
+| pins as a reset leaves them | 1.55 |
+| IO3, IO4, IO5, IO7 and IO10 `HAL_ANALOG` | 1.11 |
+| all the others as well | 1.11 |
+| the chip held in reset, and what its pull-up at EN takes, 0.33 if that has 10 kohm | 0.98 |
+
+So the chip took some 0.13 mA more than one in reset, where the model has 0.145. And two mistakes came to light, both repaired since, but the repaired driver has not run on
+the chip yet:
+
+- With its pads off and the pull-up at D+ still on, that computer did not notice that the device was gone, and its open port was dead for good. `world/computer` had
+  noticed at once, since our chip had taken the pull-up away with the pads. Now the driver pulls the plug, and stays awake while a computer is there.
+- Five inputs with nothing at them took 90 uA each, three times as much as the chip. The model did not count them. Now it does, and the driver switches inputs without a pull off.
+
 ## What was not asked
 
-Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents in sleep or with something at the pins. All of it needs a wire
+Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents with something at the pins. All of it needs a wire
 or an instrument.
 
 ## How to start a board after flashing

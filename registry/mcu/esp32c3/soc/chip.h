@@ -363,6 +363,7 @@ static void ledc_clock(nh_part *p, chip *c);
 static void sleep_begin(nh_part *p, chip *c);
 static void sleep_look(chip *c);
 static void rtc_alarm_plan(chip *c);
+static double sleep_amps(nh_part *p, const chip *c);
 
 /* pins.c */
 static void pad_refresh(nh_part *p, chip *c, int pad);
