@@ -1125,7 +1125,10 @@ allows. Heat and average current are those of the worst second, however long the
 on. Each is reported once, for the run in which it was worst.
 
 Volts count from the ground pin of the part, as in its datasheet, also where that is not the
-ground of the device: a chip that guards a cell stands on the cell's minus.
+ground of the device: a chip that guards a cell stands on the cell's minus. Those of a gate count from the
+source, and the highest of every step counts, however short: a transistor for 8 V whose gate is pulled to
+ground from 15 V does not outlast a microsecond of that for certain. A resistor between gate and source and
+one before whatever pulls divide the voltage, or a Zener diode of less than the limit holds it.
 
 ### S004 - More supply current than allowed
 

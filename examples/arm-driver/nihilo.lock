@@ -122,7 +122,7 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+sha256 = "af07b32c92dcc6341ddd1c5bf1b0268779e97530f111fbe8b88a8255a4b7bbfa"
 
 [packages."world/bench-load"]
 version = "1.0.0"

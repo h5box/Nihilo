@@ -582,6 +582,9 @@ pub struct Ratings {
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,
+    /// How far the gate of a field-effect transistor may stand from its source, either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,

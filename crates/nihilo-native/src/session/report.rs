@@ -196,8 +196,9 @@ fn part(r: &mut Reader, mean: impl Fn(f64) -> f64, moment: impl Fn(u64) -> f64) 
     let together = (times > 0.0).then(|| Together { with: with as usize, times: times as u64, seconds, amps, watts: mean(heat) });
     let (seconds, from, volts, across, on) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
     let loose = (seconds > 0.0).then(|| Loose { from: moment(from as u64), seconds, volts, across, on: on > 0.0 });
+    let gate_volts = Some(r.f64()?).filter(|v| *v > 0.0);
     let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
-    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, ..PartStress::default() })
+    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, gate_volts, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {

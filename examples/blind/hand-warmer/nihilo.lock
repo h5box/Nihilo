@@ -70,15 +70,15 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+sha256 = "7acd1be011d248795b85bd412a3752cecd6891e68840ed569b11084982d6e51b"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"
-sha256 = "003af5c879745d8d0278d61df7482849d2c56a812b83032942d2c03b579eff6e"
+sha256 = "d32dc488eaf9bccd386b3d5b53da5e9d0153b865b3495f8a9b6e809ef891d708"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+sha256 = "af07b32c92dcc6341ddd1c5bf1b0268779e97530f111fbe8b88a8255a4b7bbfa"
 
 [packages."world/terminal"]
 version = "1.0.0"
