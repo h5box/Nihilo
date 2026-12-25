@@ -1,0 +1,11 @@
+<mujoco model="bad_range">
+  <worldbody>
+    <body name="arm" pos="0 0 0">
+      <inertial pos="0 0 0" mass="1" diaginertia="0.01 0.01 0.01"/>
+      <joint name="j" type="hinge" axis="0 0 1" range="1 -1"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <position joint="j" kp="10" dampratio="1"/>
+  </actuator>
+</mujoco>

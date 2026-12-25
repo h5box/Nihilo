@@ -1,0 +1,47 @@
+use passive
+
+device Dummy {
+    net GND ground
+    net A
+    A -- r1: Res(1k) -- GND
+}
+
+// Case 1: M3 screw (ISO 4762 head width 5.5 mm) in an 8 mm hole across a 2 mm air gap.
+// Both head fall-through and the 2 mm gap pass M010 with 0 errors and 0 warnings.
+solid TopOversize {
+    material "PA12"
+    box plate 40mm x 40mm x 4mm
+    hole h 8mm in plate.top through at 0mm 0mm
+}
+
+solid BaseM3 {
+    material "6061"
+    box base 40mm x 40mm x 10mm
+    hole tap 2.5mm in base.top depth 8mm at 0mm 0mm
+}
+
+assembly FallThrough {
+    put TopOversize
+    put BaseM3 at 0mm 0mm -12mm from back z
+    screws s "M3" 12mm in TopOversize.h
+}
+
+// Case 2: ISO 10642 M5 countersunk head (3.10 mm tall, 6.8 mm wide at z = 2.2 mm) in a 2.2 mm plate
+// over BaseM5 (4.2 mm tapping hole). Head collides 0.90 mm deep into solid BaseM5 with 0 M010 errors.
+solid TopThinCone {
+    material "6061"
+    box plate 40mm x 40mm x 2.2mm
+    hole h 7mm in plate.top through cone 11.2mm at 0mm 0mm
+}
+
+solid BaseM5 {
+    material "6061"
+    box base 40mm x 40mm x 12mm
+    hole tap 4.2mm in base.top depth 10mm at 0mm 0mm
+}
+
+assembly ConeCrash {
+    put BaseM5
+    put TopThinCone at 0mm 0mm 12mm
+    screws s "M5" 12mm in TopThinCone.h
+}
