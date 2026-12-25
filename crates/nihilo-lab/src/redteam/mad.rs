@@ -62,15 +62,17 @@ pub fn untried(d: &Design) -> Option<Diag> {
     }
     let motor = |p: &Part| p.elements.iter().any(|e| matches!(e.kind, ElementKind::Pmsm | ElementKind::Dcmotor));
     let turns = |def: &PartDef| def.tells_temperature || (0..def.pins.len()).any(|pin| def.turns(pin));
-    let strong: Vec<&str> =
-        d.parts.iter().enumerate().filter(|(i, p)| motor(p) || turns(d.def(*i))).map(|(_, p)| p.path.as_str()).collect();
-    let first = strong.first()?;
-    let more = if strong.len() > 1 { format!(" and {} more", strong.len() - 1) } else { String::new() };
-    let text = format!(
-        "not tried against firmware gone mad: `{first}`{more} can move or get warm, and nothing says what has to hold whatever the firmware does"
-    );
-    let help = "`safety { .. }` says it, with a scenario in which it does; `nihilo explain language`, \"When a part breaks\", shows how";
-    Some(Diag::note("R022", text).help(help).data(json!({ "moves": strong })))
+    let strong: Vec<(&Part, &PartDef)> =
+        d.parts.iter().enumerate().map(|(i, p)| (p, d.def(i))).filter(|(p, def)| motor(p) || turns(def)).collect();
+    let (first, def) = strong.first()?;
+    let (path, more) = (&first.path, strong.len() - 1);
+    let more = if more > 0 { format!(" and {more} more") } else { String::new() };
+    let text =
+        format!("nobody has said what this device must never do, so firmware gone mad was not tried: `{path}`{more} can move or get warm");
+    let line = if def.tells_temperature { format!("temperature {path} ..60C") } else { format!("current {path} ..2A") };
+    let help = format!("write it into the device with your own number, such as `safety {{ {line} }}`, and a scenario in which it works");
+    let names: Vec<&str> = strong.iter().map(|(p, _)| p.path.as_str()).collect();
+    Some(Diag::warning("R022", text).help(help).data(json!({ "moves": names })))
 }
 
 fn runs(d: &Design, part: PartId) -> bool {

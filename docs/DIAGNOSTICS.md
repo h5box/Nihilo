@@ -933,9 +933,13 @@ once more with a tenth more and once with a tenth less from all supplies of the 
 - A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
   Else it says what happens once the button is let go of: the net comes back by itself while all pins are low, it comes back if
   firmware wants it, or it stays off. A button that locks holds a net off that would come back; one that springs back does not, and
-  then only a circuit that stays off keeps the machine still. Whether it locks stands in no source, so this is no warning.
+  then only a circuit that stays off, or firmware that waits for a new command, keeps the machine still. Whether it locks stands in no
+  source, so this is no warning.
 
 J023 is the same thing seen in a scenario that presses the button.
+
+Only the nets of `cuts` are looked at. A stop that cuts the enable lines of the drives says nothing of another supply, of servos on it, or of
+an arm that falls once its drives let go.
 
 That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
 grounds no wire joins or only a thin one, and chips without a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
@@ -2089,7 +2093,7 @@ circuit that wants a beat may need another one than 1 kHz, two pins against all 
 ### R022 - Something moves or gets warm, and firmware gone mad was not tried
 
 The device has firmware and a motor, a shaft or a part whose model tells how warm it is, but no `safety { .. }` with a scenario, so nothing says what has to hold when the firmware
-does the worst it can (R021), and that was not tried. The other attacks were made. Write what has to hold, such as
+does the worst it can (R021), and that was not tried. It is a warning, so that nobody reads the other attacks as if they had shown it. Write what has to hold, such as
 `current motor ..2A` or the voltage of an enable line after a button. A heater whose model does
 not tell its temperature, such as a row of resistors, is not recognised as one.
 

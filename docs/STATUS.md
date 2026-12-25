@@ -169,6 +169,9 @@ rests in between, no part breaks from what the pins do to it, and all boards hav
 fool the proof 16 are alive after the stop, and this finds 13. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
+It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
+pressed: what comes back once it is let go of is said, but is no fault.
+
 That firmware gone mad found nothing is no proof. Six kinds of machines are known in which something gets past the stop and it says nothing:
 
 | what gets past the stop | why it is not seen | who says so instead |
