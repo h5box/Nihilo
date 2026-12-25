@@ -150,6 +150,14 @@ fn pull_to_supply(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) 
     (outside + inside > 0.0).then(|| 1.0 / (outside + inside))
 }
 
+/// The capacitors between a net and any other.
+fn drawn_farads(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> f64 {
+    let on: BTreeSet<usize> = g.nets[net].pins.iter().map(|(p, _)| *p).collect();
+    let drawn = on.into_iter().filter(|p| e.parts[*p].template.def.class == PartClass::Capacitor);
+    let elements = drawn.flat_map(|p| parts.get(p).and_then(Option::as_ref).map_or(&[][..], |r| &r.elements));
+    elements.filter(|x| x.kind == ElementKind::Capacitor).filter_map(|x| x.params.get("farads")).sum()
+}
+
 /// The net that a part stands on: the ground of the device, or what its ground pins are wired to when that is
 /// another one, as with the protector in the minus of a cell.
 fn own_ground(e: &Elab, g: &Groups, part: usize, ground: usize) -> usize {
@@ -328,8 +336,8 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
                             def.farads.unwrap_or(if def.kind.is_digital() { PIN_FARADS } else { 0.0 }) + TRACE_FARADS_PER_PIN
                         })
                         .sum();
-                    // Counting the two pads the pull-up itself will add.
-                    let farads = own + 2.0 * TRACE_FARADS_PER_PIN;
+                    // Counting the two pads the pull-up itself will add, and what somebody has drawn at the wire.
+                    let farads = own + drawn_farads(e, &g, &parts, net) + 2.0 * TRACE_FARADS_PER_PIN;
                     let (low, high) = i2c_pullup_window(volts, farads, hertz);
                     let existing = pull_to_supply(e, &g, &parts, net);
                     if existing.is_some_and(|x| x <= high) {

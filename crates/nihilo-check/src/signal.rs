@@ -22,6 +22,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
     }
     half_duplex(f, out);
+    unsent(f, out);
     selects(f, out);
     addresses(f, out);
     for b in &f.d.buses {
@@ -277,6 +278,9 @@ fn crossed(f: &Facts, net: NetId, out: &mut Diags) {
     );
 }
 
+/// Standard mode, UM10204.
+const SLOWEST_I2C_HERTZ: f64 = 100e3;
+
 /// Inference sizes the pull-ups of a bus. Where pins are wired one by one, it does
 /// not see any.
 fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
@@ -284,7 +288,21 @@ fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
     let Some(mcu) = by_name.map(|(r, _)| r.part) else { return };
     let mut others = f.d.pins_on(net).map(|(r, _)| r).filter(|r| r.part != mcu && !f.d.def(r.part).is_virtual());
     let Some(target) = others.find(|r| i2c_role(f.d, *r).is_some()) else { return };
-    if pull_ups(f, net).0 > 0.0 {
+    let (siemens, volts) = pull_ups(f, net);
+    if siemens > 0.0 {
+        // Nobody knows the clock here; a wire that is too slow for the slowest is too slow for all.
+        let (low, high) = i2c_pullup_window(volts, f.d.loaded_farads(net), SLOWEST_I2C_HERTZ);
+        if 1.0 / siemens > 1.02 * high {
+            let [ohms, high] = [1.0 / siemens, high].map(|x| format_si(x, Unit::Ohm));
+            let farads = format_si(f.d.loaded_farads(net), Unit::Farad);
+            let text = format!(
+                "{} has {farads} and {ohms} to its supply: too slow for I2C, which wants {high} at most even at 100kHz",
+                f.d.nets[net].name
+            );
+            let help =
+                if low < 1.0 / siemens { "a smaller resistor, or less capacitance at the wire" } else { "less capacitance at the wire" };
+            out.push(f.about(Diag::warning("C013", text), target.part).about(&f.d.nets[net].name).help(help));
+        }
         return;
     }
     let port = f.d.def(target.part).ports.iter().find(|p| p.interface == Interface::I2c).map_or("i2c", |p| &p.name);
@@ -331,12 +349,14 @@ fn selects(f: &Facts, out: &mut Diags) {
         for port in f.d.def(part).ports.iter().filter(|p| p.interface == Interface::Spi) {
             let pin = |role: &str| port.roles.iter().find(|(r, _)| r == role).map(|(_, pin)| *pin);
             let net = |role: &str| p.pins[pin(role)?];
-            if let (Some(answer), Some(cs), Some(select)) = (net("miso"), pin("cs"), net("cs")) {
+            let pushes = pin("miso").is_some_and(|m| f.d.def(part).pins[m].kind != PinKind::OpenDrain);
+            if let (Some(answer), Some(cs), Some(select), true) = (net("miso"), pin("cs"), net("cs"), pushes) {
                 by_answer.entry(answer).or_default().push((PinRef { part, pin: cs }, select));
             }
         }
     }
     for all in by_answer.into_values().filter(|all| all.len() > 1) {
+        answers(f, &all, out);
         for (r, net) in all {
             let lets_go = f.d.nets[net].kind == NetKind::Signal && f.d.pins_on(net).any(|(x, _)| f.d.is_mcu(x.part));
             if lets_go && pull_ups(f, net).0 == 0.0 {
@@ -347,6 +367,51 @@ fn selects(f: &Facts, out: &mut Diags) {
                 let help = format!("a pull-up keeps it off the bus: `{name} -- r_{to}: Res(10k) -- {high}`");
                 out.push(f.about(Diag::warning("C013", text), r.part).about(name).help(help));
             }
+        }
+    }
+}
+
+/// Of all that answer on one wire only one may be selected at a time.
+fn answers(f: &Facts, all: &[(PinRef, NetId)], out: &mut Diags) {
+    let help = "one pin of the controller for each chip select, or a wire of its own for each answer";
+    let mut by_select: BTreeMap<NetId, Vec<PinRef>> = BTreeMap::new();
+    for (r, net) in all {
+        by_select.entry(*net).or_default().push(*r);
+    }
+    for (net, same) in by_select {
+        let names: Vec<String> = same.iter().map(|r| f.d.pin_path(*r)).collect();
+        let text = match f.d.nets[net].kind {
+            NetKind::Ground if all.len() > same.len() || same.len() > 1 => {
+                format!("{} on ground: selected all the time, while others answer on the same wire", names.join(" and "))
+            }
+            NetKind::Signal if same.len() > 1 => format!("{} are one net: both answer on the same wire at once", names.join(" and ")),
+            _ => continue,
+        };
+        out.push(f.about(Diag::error("C072", text), same[0].part).about(&f.d.nets[net].name).help(help));
+    }
+}
+
+/// A microcontroller lets go of its serial output until the firmware sets it up, and what passes a wire on makes
+/// characters of what it catches.
+fn unsent(f: &Facts, out: &mut Diags) {
+    for x in f.d.functions.iter().filter(|x| x.interface == Interface::Uart) {
+        let Some((_, pin)) = x.pins.iter().find(|(role, _)| role == "tx") else { continue };
+        let Some(net) = f.d.parts[x.part].pins[*pin] else { continue };
+        let pulled = f.resistors(net).any(|(_, _, to)| f.d.nets[to].kind != NetKind::Signal)
+            || f.d.pins_on(net).any(|(r, p)| r.part != x.part && p.pull_ohms.is_some());
+        let passes_on = |r: &PinRef| {
+            let def = f.d.def(r.part);
+            def.class == PartClass::Logic && def.ports.is_empty() && def.pins[r.pin].kind.is_digital()
+        };
+        if let (false, Some((to, _))) = (pulled, f.d.pins_on(net).find(|(r, _)| passes_on(r))) {
+            let name = &f.d.nets[net].name;
+            let text = format!("{name} floats until the firmware runs, and {} makes characters of what it catches", f.d.pin_path(to));
+            let pin = f.d.pin_path(PinRef { part: x.part, pin: *pin });
+            let high = f.d.supply_net(to).map_or("its supply", |n| &f.d.nets[n].name);
+            let help = format!(
+                "a pull-up lets the line rest high, if the chip has none at this pin after reset: `{pin} -- r_rest: Res(10k) -- {high}`"
+            );
+            out.push(f.about(Diag::note("C013", text), to.part).about(name).help(help));
         }
     }
 }
@@ -405,7 +470,7 @@ fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
             );
             continue;
         }
-        let farads = f.d.net_farads(*net);
+        let farads = f.d.loaded_farads(*net);
         let (low, high) = i2c_pullup_window(volts, farads, hertz);
         let ohms = 1.0 / siemens;
         // Two percent of slack for resistor tolerance.

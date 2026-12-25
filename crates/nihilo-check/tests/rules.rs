@@ -412,6 +412,12 @@ fn i2c() {
     let found = check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{strong}\n}}"));
     let window = &found.0.iter().find(|d| d.code == "C013").unwrap().data;
     assert!(window["ohms"].as_f64() < window["low"].as_f64() && window["low"].as_f64() < window["high"].as_f64(), "{window}");
+    // Capacitors that somebody draws at the wires count: the resistors that are added get smaller.
+    let loaded = |farads: &str| {
+        let caps = format!("mcu.i2c(bus).sda -- ca: Small({farads}) -- GND\nmcu.i2c(bus).scl -- cb: Small({farads}) -- GND\n");
+        check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\n{bus}{caps}\n}}")).0
+    };
+    assert!(loaded("330pF").iter().all(|d| d.code != "C013"));
     // Pulled up to 5 V, the 3.3 V side is overdriven.
     let five = "VIN -- p: Res(2.2k) -- mcu.i2c(bus).sda\nVIN -- q: Res(2.2k) -- mcu.i2c(bus).scl\n";
     assert_eq!(quiet(with(&format!("{bus}{five}"))), ["C010"]);
@@ -466,6 +472,47 @@ fn one_wire_for_both_sides_rests_high() {
     assert_eq!(wires(&format!("{bus}GND -- down: Res(10k) -- D")), ["C013?"]);
 }
 
+/// What a level shifter catches while the controller starts goes on as characters.
+#[test]
+fn a_serial_line_before_the_firmware_runs() {
+    let quiet = |v: Vec<String>| v.into_iter().filter(|c| c != "C002?").collect::<Vec<_>>();
+    let base = "h: Gate\nh.VCC -- V3\nh.GND -- GND\nh.EN -- V3\nnet TX\nmcu.uart(gps).tx -- TX\nTX -- h.A\n";
+    assert_eq!(quiet(wires(base)), ["C013?"]);
+    assert_eq!(quiet(wires(&format!("{base}V3 -- up: Res(10k) -- TX"))), [""; 0]);
+}
+
+/// The driver of a bus or of a motor keeps still until the firmware runs.
+#[test]
+fn an_enable_that_floats() {
+    let found =
+        |de: &str, enn: &str, more: &str| wires(&format!("x: Enabled\nx.VCC -- V3\nx.GND -- GND\nx.DE -- {de}\nx.ENN -- {enn}\n{more}"));
+    // On a rail it is so by intention.
+    assert_eq!(found("GND", "GND", ""), [""; 0]);
+    assert_eq!(found("mcu.out(talk)", "V3", ""), ["C029?"]);
+    assert_eq!(found("mcu.out(talk)", "V3", "GND -- d: Res(10k) -- x.DE"), [""; 0]);
+    assert_eq!(found("GND", "mcu.out(hold)", ""), ["C029?"]);
+    assert_eq!(found("GND", "mcu.out(hold)", "V3 -- u: Res(10k) -- x.ENN"), [""; 0]);
+    // The other way round it is held on.
+    assert_eq!(found("mcu.out(talk)", "V3", "V3 -- d: Res(10k) -- x.DE"), ["C029?"]);
+}
+
+/// Two outputs on one wire that nobody tells apart.
+#[test]
+fn two_that_answer_at_once() {
+    let memory = |n: usize, cs: &str| {
+        format!("m{n}: Memory\nm{n}.VCC -- V3\nm{n}.GND -- GND\nm{n}.CK -- SCK\nm{n}.DI -- MOSI\nm{n}.DO -- MISO\nm{n}.CS -- {cs}\n")
+    };
+    let bus = "net SCK\nnet MOSI\nnet MISO\nmcu.P1 -- SCK\nmcu.P2 -- MOSI\nmcu.P3 -- MISO\nnet CS1\nnet CS2\nmcu.P0 -- CS1\nmcu.P4 -- CS2\nV3 -- a: Res(10k) -- CS1\nV3 -- b: Res(10k) -- CS2\n";
+    let found = |first: &str, second: &str| {
+        let all = wires(&(bus.to_string() + &memory(1, first) + &memory(2, second)));
+        all.into_iter().filter(|c| c.starts_with("C07")).collect::<Vec<_>>()
+    };
+    assert_eq!(found("CS1", "CS2"), [""; 0]);
+    assert_eq!(found("CS1", "CS1"), ["C072"]);
+    assert_eq!(found("CS1", "GND"), ["C072"]);
+    assert_eq!(found("GND", "GND"), ["C072"]);
+}
+
 #[test]
 fn a_shared_bus_and_nobody_selected() {
     let memory =
@@ -495,6 +542,12 @@ fn i2c_wire_by_wire() {
     assert_eq!(found("mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL"), ["C013?", "C013?"]);
     let pulled = "mcu.P0 -- m.SDA\nmcu.P1 -- m.SCL\nV3 -- a: Res(2.2k) -- m.SDA\nV3 -- b: Res(2.2k) -- m.SCL";
     assert_eq!(found(pulled), [""; 0]);
+    // 4.7 kilohm and 330 pF rise in 1.3 us, and 1 us is allowed at 100 kHz.
+    let slow = pulled.replace("2.2k", "4.7k");
+    let caps = |farads: &str| format!("\nm.SDA -- ca: Small({farads}) -- GND\nm.SCL -- cb: Small({farads}) -- GND");
+    assert_eq!(found(&(slow.clone() + &caps("100pF"))), [""; 0]);
+    assert_eq!(found(&(slow + &caps("330pF"))), ["C013?", "C013?"]);
+    assert_eq!(found(&(pulled.to_string() + &caps("330pF"))), [""; 0]);
     let second = "n: Meter\nn.VCC -- V3\nn.GND -- GND\nn.SDA -- m.SDA\nn.SCL -- m.SCL";
     assert_eq!(found(&format!("{pulled}\n{second}")), ["C012"]);
 }

@@ -42,6 +42,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     untold(f, unknown, out);
     for (id, _) in f.d.real_parts() {
         limited(f, id, out);
+        resting(f, id, out);
     }
     pin_loads(f, &mut loads, out);
     together(f, loads, out);
@@ -329,6 +330,38 @@ fn floating_gate(f: &Facts, id: PartId, gate: NetId, source: NetId, out: &mut Di
         );
         out.push(f.about(Diag::warning("C029", text).help(help), id));
     }
+}
+
+/// The enable of a driver, which has to keep still while the microcontroller lets go of its pins.
+fn resting(f: &Facts, id: PartId, out: &mut Diags) {
+    for (pin, def) in f.d.def(id).pins.iter().enumerate() {
+        let (Some(high), Some(net)) = (def.rests_high, f.d.parts[id].pins[pin]) else { continue };
+        let signals = |n: &NetId| f.d.nets[*n].kind == NetKind::Signal;
+        let near = [net].into_iter().chain(f.resistors(net).map(|(_, _, to)| to)).filter(signals);
+        let mut drivers = near.flat_map(|n| f.digital(n)).filter(|(_, _, role)| !matches!(role, Role::Reads | Role::Other)).peekable();
+        let lets_go = drivers.peek().is_some() && drivers.all(|(r, _, _)| f.d.def(r.part).class == PartClass::Mcu);
+        let rail = if high { NetKind::Power } else { NetKind::Ground };
+        if !lets_go || !signals(&net) || holds(f, net, rail, 2) {
+            continue;
+        }
+        let name = f.d.pin_path(PinRef { part: id, pin });
+        let level = if high { "high" } else { "low" };
+        let does = if held(f, net, 2) { "is held at the other level" } else { "floats" };
+        let text = format!("{name} {does} until the firmware runs, and only at {level} does {} keep still", f.path(id));
+        let to = if high {
+            f.d.supply_net(PinRef { part: id, pin }).map_or("its supply", |n| f.d.nets[n].name.as_str())
+        } else {
+            f.d.nets.iter().find(|n| n.kind == NetKind::Ground).map_or("GND", |n| n.name.as_str())
+        };
+        let help = format!("a resistor holds it: `{name} -- r_{}: Res(10k) -- {to}`", f.path(id).replace('.', "_"));
+        out.push(f.about(Diag::warning("C029", text).help(help), id).about(&f.d.nets[net].name));
+    }
+}
+
+/// Whether a resistor leads from a net to one of this kind.
+fn holds(f: &Facts, net: NetId, rail: NetKind, depth: usize) -> bool {
+    let further = |to: NetId| f.d.nets[to].kind == NetKind::Signal && depth > 0 && holds(f, to, rail, depth - 1);
+    f.resistors(net).any(|(_, _, to)| f.d.nets[to].kind == rail || further(to))
 }
 
 /// Whether resistors keep a net at a supply or at ground while nobody drives it.

@@ -204,6 +204,8 @@ fn a_part_that_cannot_be_meant() {
             "pin VCC works at so much `per cells`, and the part has no parameter cells that is a number",
         ),
         ("pin 2 GND ground", "pin 2 GND ground optional", "E021", 6, "`optional` does not go with a ground or a `no-connect` pin"),
+        ("pin 2 GND ground", "pin 2 GND ground rests low", "E021", 6, "expected `rests` at an `input` pin only, found `low`"),
+        ("vil 0.3", "vil 0.3 rests up", "E021", 7, "expected `low` or `high`, found `up`"),
         ("vil 0.3", "vil 0.3 optional required", "E021", 7, "`optional` does not go with `required`"),
         ("class sensor\n", "", "E022", 2, "part Eye has no class"),
         ("GND ground", "GND ground inside", "E022", 2, "pin GND is said to end inside a connector, and Eye is none"),

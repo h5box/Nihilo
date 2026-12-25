@@ -874,6 +874,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "leakage",
     "clamp-max",
     "resolution",
+    "rests",
     "capacitance",
     "required",
     "optional",
@@ -979,6 +980,16 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         }
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
+        "rests" => {
+            if let (false, Some(arg)) = (p.kind == PinKind::Input, a.peek()) {
+                return Err(wrong(arg, "`rests` at an `input` pin only"));
+            }
+            p.rests_high = Some(match a.next("`low` or `high`")? {
+                x if x.word() == Some("low") => false,
+                x if x.word() == Some("high") => true,
+                other => return Err(wrong(other, "`low` or `high`")),
+            });
+        }
         "required" => p.required = true,
         "optional" => p.optional = true,
         "inside" => p.inside = true,

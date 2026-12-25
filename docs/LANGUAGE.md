@@ -979,6 +979,7 @@ for good in `rating { amps 500mA }`.
 | `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
+| `rests low`, `rests high` | of an `input` that switches a driver on, and that nothing in the part holds: the level at which it keeps still. C029 looks for a resistor that keeps it there until the firmware runs |
 | `required` | must be wired even though nothing drives it |
 | `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
 | `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |

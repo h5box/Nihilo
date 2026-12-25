@@ -385,11 +385,15 @@ too small ones overload the pins. `data` holds the permitted window. Modules oft
 bring their own pull-ups; several in parallel may be too strong. Fitting ones are added
 to a bus, `mcu.i2c(bus) -- env.i2c`, but not where pins are wired one by one.
 
-The same code warns of two other wires that nobody holds. On a `half`, where both sides send in
+Capacitors that are drawn at a wire count: 4.7 kohm and 330 pF rise in 1.3 us, and even at 100 kHz only 1 us is allowed. Where pins
+are wired one by one the clock is not known, and 100 kHz is what is asked for.
+
+The same code warns of other wires that nobody holds. On a `half`, where both sides send in
 turns, the wire floats between two messages, and what it catches is read as characters. And chips
 that share an `spi` answer both at once while the firmware does not hold their select lines, which is
 at power-up, in reset and in sleep. A resistor of 10 kohm to the supply answers both. One chip alone on
-its `spi` needs none.
+its `spi` needs none. A note tells of a serial output that leads into a level shifter: until the firmware runs it floats too, and the shifter
+hands on what it catches. Some controllers pull that pin up by themselves after a reset.
 
 ### C014 - The two wires of an I2C bus are swapped
 
@@ -525,6 +529,10 @@ What it switches stands in series with it.
 The pins of a microcontroller let go at power-up and while it is programmed. A gate that
 nothing else holds keeps whatever charge it gets, and motors, heaters or valves twitch or
 stay on. A resistor to the source decides: `q.G -- r: Res(100k) -- GND`.
+
+The same holds for an input whose package says at which level the part keeps still (`rests low`, `rests high`): with DE of an
+RS-485 driver open nobody else on the bus can speak while this controller is in reset, and with the enable of a motor driver
+open the motor may move. A resistor to the other rail holds it on, which is worse.
 
 ## Static laws: board and enclosure
 
@@ -697,6 +705,12 @@ and what works with 20 cm on the table fails in the machine. A third one takes s
 it: it is made for 45 ohm and more. Everything between the two wires counts, resistors in a row and split ones too, and those of
 the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
 a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
+
+### C072 - Two answer at once
+
+Chips that share the answering wire of an `spi` push against each other as soon as two are selected: with one net for both chip selects,
+or with a chip select on ground beside another chip. The controller reads nonsense, and both outputs get hot. Give each its own pin, or its own
+wire for the answer. Chips that hand their data from one to the next do not share that wire and are not meant.
 
 ### C070 - A warm diode against a resistor
 
