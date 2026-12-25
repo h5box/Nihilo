@@ -9,6 +9,7 @@ part Serial {
     param own baud 0baud // rate of the receiver; 0: takes what comes
     param mode number 0  // flags of both
     param from time 0s   // the receiver is off until then
+    param until time 0s  // and from then on again; 0: it stays on
     param more number 0  // is added to what is typed, for bytes that no text has
     param volts voltage 3.3V
     pin 1 TX output drive 50ohm

@@ -561,7 +561,7 @@ overtaken any more, and which kind of error the chip reports is a guess: that so
 is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
 bits, SMBus and its timeouts are refused. An address of its own may be set, as ST's library always does; the
 model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
-stamps, the timeout counter, internal loop-back, the pause after a frame (TXP) and the restricted mode are refused, and the delay of
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
 
 A program of others runs on these models too: ST's own library with ST's start-up code, HAL 1.2.7 on the STM32G431 at
