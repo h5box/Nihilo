@@ -15,4 +15,5 @@ Lsm6dsv16x,esd-hbm,,,2kV,19
 # Lsm6dsv16x: any control pin (including CS; SCL; SDA; SDO/SA0); relative to Vdd_IO; the other pins are not named
 Lsm6dsv16x,absolute,Vdd_IO,-,4.8V,19
 Lsm6dsv16x,max,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,,4mA,14
+Lsm6dsv16x,absolute,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,-0.3V,,19
 Lsm6dsv16x,over-supply,CS INT1 INT2 OCS_Aux SCL SCx/AH2/Qvar2 SDA SDO/SA0 SDO_Aux SDx/AH1/Qvar1,,0.3V,19

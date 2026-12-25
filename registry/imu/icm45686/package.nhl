@@ -8,20 +8,20 @@ part Icm45686 {
     brief "TDK InvenSense ICM-45686, 32 g and 4000 degrees/s with little noise, SPI or I2C, LGA-14"
 
     // The datasheet calls the pull-ups weak and gives no size: 50 k is an estimate.
-    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; over-supply 0.5V; pull 50k }
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; absolute -0.5V..; over-supply 0.5V; pull 50k }
     // With I2C it chooses the lowest bit of the address: on ground for the one below. Open it is high.
     pin 1 "AP_SDO/AP_AD0" bidir cell io
     // For a camera or another sensor, which the model does not know.
     pin 2 "RESV/AUX1_SDIO/AUX1_SDI/MAS_DA" bidir cell io
     pin 3 "RESV/AUX1_SCLK/MAS_CLK" bidir cell io
-    pin 4 "INT1/INT" output supply VDDIO drive 100ohm max 3mA over-supply 0.5V
+    pin 4 "INT1/INT" output supply VDDIO drive 100ohm max 3mA absolute -0.5V.. over-supply 0.5V
     pin 5 VDDIO power-in operating 1.08V..3.6V absolute -0.5V..4V
     pin 6 GND ground
     pin 7 RESV no-connect
     pin 8 VDD power-in operating 1.71V..3.6V absolute -0.5V..4V
     pin 9 "INT2/FSYNC/CLKIN" bidir cell io
     pin 10 "RESV/AUX1_CS" input cell io
-    pin 11 "RESV/AUX1_SDO" output supply VDDIO drive 100ohm max 3mA over-supply 0.5V
+    pin 11 "RESV/AUX1_SDO" output supply VDDIO drive 100ohm max 3mA absolute -0.5V.. over-supply 0.5V
     // On VDDIO for I2C.
     pin 12 AP_CS input cell io required
     pin 13 "AP_SCL/AP_SCLK" input cell io required

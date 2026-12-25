@@ -8,9 +8,9 @@ part Mpu6050 {
     class sensor
     brief "InvenSense MPU-6050, 16 g and 2000 degrees/s, the one on most hobby boards, I2C, QFN-24"
 
-    cell io { supply VLOGIC; vih 0.7; vil 0.3; over-supply 0.5V }
+    cell io { supply VLOGIC; vih 0.7; vil 0.3; absolute -0.5V..; over-supply 0.5V }
     // Table 6.4 tells 0.1 V at 0.3 mA.
-    cell out { supply VLOGIC; drive 330ohm; over-supply 0.5V }
+    cell out { supply VLOGIC; drive 330ohm; absolute -0.5V..; over-supply 0.5V }
     // To ground without a clock from outside, which the model does not know.
     pin 1 CLKIN input cell io required
     pin 2 3 4 5 14 15 16 17 NC no-connect

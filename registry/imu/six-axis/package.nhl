@@ -6,7 +6,7 @@ part Bmi088 {
     class sensor
     brief "Bosch BMI088, 24 g and 2000 degrees/s, hardly minds vibration, SPI, LGA-16"
 
-    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0.3V }
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 2mA; absolute -0.3V..; over-supply 0.3V }
     pin 1 INT2 bidir cell io
     // The maker wants it on ground.
     pin 2 NC no-connect
@@ -80,7 +80,7 @@ part Icm42688p {
     class sensor
     brief "TDK InvenSense ICM-42688-P, 16 g and 2000 degrees/s with little noise, SPI or I2C, LGA-14"
 
-    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; over-supply 0.5V }
+    cell io { supply VDDIO; vih 0.7; vil 0.3; drive 100ohm; max 3mA; absolute -0.5V..; over-supply 0.5V }
     // With I2C it chooses the lowest bit of the address: on ground for the one below.
     pin 1 "AP_SDO/AP_AD0" bidir cell io
     pin 2 3 10 11 RESV no-connect
@@ -286,7 +286,7 @@ part Lis2dw12 {
     class sensor
     brief "ST LIS2DW12, acceleration to 16 g for a microampere, SPI or I2C, LGA-12"
 
-    cell io { supply VDD_IO; vih 0.8; vil 0.2; drive 50ohm; max 4mA; over-supply 0.3V }
+    cell io { supply VDD_IO; vih 0.8; vil 0.2; drive 50ohm; max 4mA; absolute -0.3V..; over-supply 0.3V }
     pin 1 "SCL/SPC" input cell io required
     // Open or on VDD_IO for I2C. The size of the two pull-ups is an estimate.
     pin 2 CS input cell io pull 50k

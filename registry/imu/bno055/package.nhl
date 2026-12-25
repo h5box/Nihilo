@@ -8,7 +8,7 @@ part Bno055 {
     brief "Bosch BNO055, attitude as angles or a quaternion from nine axes, 100 a second, I2C, LGA-28 5.2x3.8"
 
     // Page 12: 0.55 of VDDIO is enough above 2.7 V, 0.7 below. 0.6 V at most with 20 mA and 3 V.
-    cell io { supply VDDIO; vih 0.7; vil 0.25; drive 30ohm; over-supply 0.3V }
+    cell io { supply VDDIO; vih 0.7; vil 0.25; drive 30ohm; absolute -0.3V..; over-supply 0.3V }
     pin 1 PIN1 no-connect
     pin 2 GND ground
     // Before VDDIO or with it.

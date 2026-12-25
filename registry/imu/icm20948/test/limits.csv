@@ -18,5 +18,7 @@ Icm20948,esd-hbm,,,2000V,18
 # Read later, by another reader who did not see the package either.
 # Icm20948: relative to VDD (not VDDIO); rating names AUX_DA; AD0; FSYNC; INT; SCL; SDA
 # Icm20948: AUX_CL and nCS are not named in the rating
+Icm20948,absolute,AD0/SDO AUX_DA FSYNC INT1 SCL/SCLK SDA/SDI,-0.5V,,18
 Icm20948,over-supply,AD0/SDO AUX_DA FSYNC INT1 SCL/SCLK SDA/SDI,,0.5V,18
+Icm20948,absolute,AUX_CL nCS,,,-
 Icm20948,over-supply,AUX_CL nCS,,,-
