@@ -543,10 +543,7 @@ impl Facts<'_> {
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
     fn is_piece(&self, part: PartId) -> bool {
-        !matches!(
-            self.handled(part),
-            PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo
-        )
+        !matches!(self.handled(part), PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo)
     }
 
     /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
