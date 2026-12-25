@@ -21,6 +21,17 @@ const TOO_SOON: &str = "let the device answer only once it has settled, or `expe
 /// Extreme boards on which an operator tries everything, at least.
 const FEW: usize = 4;
 
+/// The board has no power yet and is as before after this step.
+fn rests(action: &TestAction) -> bool {
+    use TestAction::*;
+    match action {
+        MeasureOhms { .. } | MeasurePlugs { .. } | MeasureDrop { .. } | MeasureFarads { .. } => true,
+        // Plugs go in first.
+        Operator { acts, sees, .. } => acts.is_empty() && sees.is_empty(),
+        _ => false,
+    }
+}
+
 /// All steps on a good board whose values `at` picks, 0..1 between their edges.
 pub fn run(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<Vec<Reading>, Diag> {
     Ok(tried(good, factors, steps, at)?.0)
@@ -43,10 +54,9 @@ impl Aside {
 
 /// The same, and what else there is to know.
 pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn(usize) -> f64) -> Result<(Vec<Reading>, Aside), Diag> {
-    let rests = |s: &&TestAction| matches!(s, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
     let (still, room) = spread::board(&good.design, factors, true, &at);
     let mut b = Bench::new(good, &still, room)?;
-    let mut readings: Vec<Reading> = steps.iter().take_while(rests).map(|s| b.step(s)).collect();
+    let mut readings: Vec<Reading> = steps.iter().take_while(|s| rests(s)).map(|s| b.step(s)).collect();
     let (board, room) = spread::board(&good.design, factors, false, &at);
     let mut b = Bench::new(good, &board, room)?;
     readings.extend(steps.iter().skip(readings.len()).map(|s| b.step(s)));
@@ -60,10 +70,10 @@ pub fn tried(good: &Stand, factors: &[Factor], steps: &[TestAction], at: impl Fn
 fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Reading>>, Aside), Diag> {
     let action = |i: usize| &all[i].step.action;
     let meter = |i: &usize| matches!(action(*i), TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. });
-    let still = |i: &usize| matches!(action(*i), TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. });
+    let still = all.iter().take_while(|c| rests(&c.step.action)).count();
     let mut b = Bench::new(good, &good.design, room)?;
     let mut read = vec![Vec::new(); all.len()];
-    let steps: Vec<usize> = (0..all.len()).filter(|i| !still(i)).collect();
+    let steps: Vec<usize> = (still..all.len()).collect();
     for part in steps.chunk_by(|_, next| !all[*next].needed) {
         let (first, others) = part.split_at(usize::from(all[part[0]].needed));
         for i in first {
@@ -73,6 +83,10 @@ fn unhurried(good: &Stand, all: &[Candidate], room: Room) -> Result<(Vec<Vec<Rea
         let shown = b.watch(&meters.iter().map(|i| action(*i)).collect::<Vec<_>>(), station::MOMENTS)?;
         for (i, shown) in meters.into_iter().zip(shown) {
             read[i] = shown;
+        }
+        // Whoever has read a meter or looked at a light does not type at once.
+        if !others.is_empty() {
+            b.idle(station::GAZE);
         }
         for i in others {
             read[i].push(b.step(action(i)));
@@ -188,6 +202,9 @@ pub fn ranges(
         let (tried, readings): (Vec<usize>, Vec<&Reading>) =
             readings.iter().enumerate().filter_map(|(run, r)| Some((run, r.get(i)?))).unzip();
         let mut leave_out = |why: String, help: &str| {
+            if !c.reached {
+                return;
+            }
             let note = Diag::note("Q005", format!("good boards differ too much for `{}`: {why}", c.step.name));
             notes.push(if help.is_empty() { note } else { note.help(help) });
         };
@@ -243,13 +260,13 @@ pub fn ranges(
             limits::at_any_moment(action, now, &column(k, &later), digit(k))
         };
         let mut spreads: Vec<Spread> = (0..count).map(one).collect();
-        if let (true, TestAction::MeasureOhms { from, to, after_seconds, .. }) = (climbs.contains(&i), action) {
+        if let (true, TestAction::MeasureOhms { from, to, after_seconds, held, .. }) = (climbs.contains(&i), action) {
             w.say(format!("test plan: where {} ends, which climbs for seconds, on {runs} good boards", c.step.name));
             let jobs: Vec<usize> = (0..runs).collect();
             let later = |run: &usize| {
                 let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };
                 let (board, room) = spread::board(&good.design, factors_of_all, true, edge);
-                let all = Bench::new(good, &board, room)?.lasting(*from, *to)?;
+                let all = Bench::new(good, &board, room)?.lasting(*from, *to, *held)?;
                 let all = all.into_iter().filter(|(t, _)| t >= after_seconds).map(|(_, ohms)| ohms);
                 // It may fall before it climbs.
                 Ok::<_, Diag>(all.fold((f64::INFINITY, 0.0), |(low, high), v| (v.min(low), v.max(high))))
@@ -305,10 +322,10 @@ pub fn ranges(
 fn climbing(good: &Stand, all: &mut [Candidate]) -> Result<Vec<usize>, Diag> {
     let mut found = Vec::new();
     for (i, c) in all.iter_mut().enumerate() {
-        let TestAction::MeasureOhms { from, to, .. } = c.step.action else { continue };
+        let TestAction::MeasureOhms { from, to, held, .. } = c.step.action else { continue };
         let mut b = Bench::new(good, &good.design, Room::USUAL)?;
         let Reading::Number(soon) = b.step(&c.step.action) else { continue };
-        let later = b.lasting(from, to)?;
+        let later = b.lasting(from, to, held)?;
         if soon >= OPEN_OHMS || later.iter().all(|(_, v)| (v - soon).abs() <= station::ohms_error(soon)) {
             continue;
         }
@@ -371,6 +388,37 @@ pub fn without(all: &[Candidate], chosen: &[usize], failed: &[usize]) -> Vec<usi
         kept.remove(idle);
     }
     kept
+}
+
+/// Faulty boards go through what is left of the candidates, and so to each sooner than the good ones that went through
+/// all of them: a command may come before the last one is done. What a good board fails then says nothing about a
+/// faulty one, and goes. So does what only led to steps that are gone.
+pub fn settle(good: &Stand, all: &mut Vec<Candidate>, found: &mut Ranges, notes: &mut Vec<Diag>) -> Result<(), Diag> {
+    let mut failed = None;
+    loop {
+        let every: Vec<usize> = (0..all.len()).collect();
+        let kept = without(all, &every, failed.as_slice());
+        *all = only(all, &kept);
+        let mut place = 0..;
+        found.0.retain(|_| place.next().is_some_and(|i| kept.contains(&i)));
+        let mut place = 0..;
+        found.1.retain(|_| place.next().is_some_and(|i| kept.contains(&i)));
+
+        let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+        let reads = |(c, range): (&Candidate, &Vec<Spread>)| {
+            let r = b.step(&c.step.action);
+            (!passes(&limits::limited(&c.step.action, range, &resolution(c), &[]), &r)).then_some(r)
+        };
+        let Some((step, r)) = all.iter().zip(&found.0).map(reads).enumerate().find_map(|(i, r)| Some((i, r?))) else { return Ok(()) };
+        let c = &all[step];
+        if essential(&c.step.action) {
+            return Err(stops_at(c, &r));
+        }
+        let text = format!("a good board fails `{}` once it goes faster through the steps before: {}", c.step.name, r.show(&c.step.action));
+        let note = Diag::note("Q005", text);
+        notes.push(if matches!(c.step.action, TestAction::Expect { .. }) { note.help(TOO_SOON) } else { note });
+        failed = Some(step);
+    }
 }
 
 /// These candidates, each still after the one it follows.
@@ -459,4 +507,47 @@ pub fn extremes(
         *chosen = without(all, chosen, &failed);
     }
     Ok(!failed.is_empty())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_lang::{Project, compile};
+
+    /// A net that needs ten seconds for its voltage: a board that went through all candidates had it when it was measured, one
+    /// that goes only through those that are left has not. Neither that step nor what follows it is worth anything then.
+    #[test]
+    fn what_comes_too_soon_goes() {
+        let board = "use passive\nuse connector/header\ndevice Board {\n net V 5V\n net GND ground\n net LATE\n plug: Header4\n \
+                     plug.P1 -- V\n plug.P2 -- GND\n plug.P3 -- LATE\n plug.P4 -- GND\n \
+                     V -- r: Res(1M) -- LATE\n LATE -- c: Cap(10uF, volts: 25V) -- GND\n}\n";
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), board.into());
+        let compiled = compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags));
+        let good = Stand::new(&p, &d, None, &[]).unwrap();
+        let net = |name: &str| d.net_by_name(name).unwrap();
+        let volts = |name: &str| Candidate::new(name.into(), TestAction::MeasureVolts { net: net(name), min: 0.0, max: 0.0 }, 4.0);
+        let on = TestAction::Power { net: net("V"), volts: 5.0, limit_amps: 0.1 };
+        let range = |low: f64, high: f64| vec![Spread { low, high, top: Vec::new() }];
+        let begin = || {
+            let follows = Candidate { after: Some(1), ..volts("V") };
+            vec![Candidate::new("V on".into(), on.clone(), 1.0), volts("LATE"), follows, volts("V")]
+        };
+        let near = || (0..4).map(|_| vec![None]).collect::<Vec<_>>();
+
+        let (mut all, mut notes) = (begin(), Vec::new());
+        let mut found = (vec![range(0.0, 0.0), range(4.9, 5.0), range(4.9, 5.1), range(4.9, 5.1)], near());
+        settle(&good, &mut all, &mut found, &mut notes).unwrap();
+        assert_eq!(all.iter().map(|c| c.step.name.as_str()).collect::<Vec<_>>(), ["V on", "V"]);
+        assert_eq!((found.0.len(), found.1.len()), (2, 2));
+        assert_eq!(notes.iter().map(|n| n.code.as_str()).collect::<Vec<_>>(), ["Q005"]);
+        assert!(notes[0].message.contains("`LATE`"), "{}", notes[0].message);
+
+        // Where it reads what it has by then, all of them stay.
+        let (mut all, mut notes) = (begin(), Vec::new());
+        let mut found = (vec![range(0.0, 0.0), range(0.0, 1.0), range(4.9, 5.1), range(4.9, 5.1)], near());
+        settle(&good, &mut all, &mut found, &mut notes).unwrap();
+        assert_eq!((all.len(), notes.len()), (4, 0));
+    }
 }

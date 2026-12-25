@@ -66,7 +66,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/ht75xx"]
 version = "1.0.0"
-sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
+sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
 
 [packages."sensor/mlx90614"]
 version = "1.0.0"

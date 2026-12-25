@@ -128,6 +128,11 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             );
             continue;
         }
+        if let Some(range) = pin.operating.filter(|range| high > range.max * (1.0 + 1e-6)) {
+            let text = format!("{driver} puts {} on {name}, which is made for {}", show(high), range.show(Unit::Volt));
+            out.push(f.about(Diag::error("C003", text), r.part).about(name).about(driver.clone()).help("use a level shifter or a divider"));
+            continue;
+        }
         if matches!(role, Role::Drives | Role::Other) || f.may_measure(r) {
             continue; // It decides the level itself, or measures it.
         }
@@ -327,7 +332,9 @@ fn half_duplex(f: &Facts, out: &mut Diags) {
     let mut told = BTreeSet::new();
     for x in f.d.functions.iter().filter(|x| x.interface == Interface::Half) {
         let Some(net) = x.pins.first().and_then(|(_, pin)| f.d.parts[x.part].pins[*pin]) else { continue };
-        if pull_ups(f, net).0 > 0.0 || !told.insert(net) {
+        // One in the way of a spark is no obstacle to what rests.
+        let behind = || f.resistors(net).any(|(_, _, to)| f.d.nets[to].kind == NetKind::Signal && pull_ups(f, to).0 > 0.0);
+        if pull_ups(f, net).0 > 0.0 || behind() || !told.insert(net) {
             continue;
         }
         let name = &f.d.nets[net].name;
@@ -429,7 +436,17 @@ fn pull_ups(f: &Facts, net: NetId) -> (f64, f64) {
 /// Whatever shares both wires shares the bus, whether its port or its pins were wired.
 fn addresses(f: &Facts, out: &mut Diags) {
     let mut taken: BTreeMap<(NetId, NetId, u8), PartId> = BTreeMap::new();
-    for (id, _) in f.d.real_parts() {
+    let mut numbered: BTreeMap<(NetId, u64), PartId> = BTreeMap::new();
+    for (id, p) in f.d.real_parts() {
+        let half = f.d.def(id).ports.iter().filter(|p| p.interface == Interface::Half);
+        for net in half.filter_map(|port| p.pins[port.roles.iter().find(|(r, _)| r == "data")?.1]) {
+            if let Some(number) = crate::bus::number(f.d, id)
+                && let Some(other) = numbered.insert((net, number), id)
+            {
+                let text = format!("{} and {} both answer to the number {number} on one wire", f.path(other), f.path(id));
+                out.push(f.about(Diag::error("C012", text), id).about(f.path(other)).help(crate::bus::OWN_NUMBER));
+            }
+        }
         for port in f.d.def(id).ports.iter().filter(|p| p.interface == Interface::I2c) {
             let net = |role: &str| f.d.parts[id].pins[port.roles.iter().find(|(r, _)| r == role)?.1];
             let (Some(a), Some(data), Some(clock)) = (port.address, net("sda"), net("scl")) else { continue };

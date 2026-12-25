@@ -959,6 +959,8 @@ function testSection() {
     const all = (key) => s[key].map((_, k) => [k ? enumeration() : "", quote(`${path}.${key}.${k}`)]);
     const parts = {
       measure_ohms: () => ({ from: netName(s.from), to: netName(s.to), range: range("ohms") }),
+      measure_plugs: () => ({ what: raw(`${path}.name`, { class: "name" }), range: range("ohms") }),
+      measure_drop: () => ({ net: netName(s.net), range: range("volts") }),
       measure_farads: () => ({ net: netName(s.net), range: range("farads") }),
       power: () => ({ net: netName(s.net), volts: num(`${path}.volts`, "volts"), amps: num(`${path}.limit_amps`, "amps") }),
       measure_volts: () => ({ net: netName(s.net), range: range("volts") }),
@@ -970,6 +972,7 @@ function testSection() {
     }[s.do];
     return el("li", null,
       el("p", null, parts ? say(`step_${s.do}`, parts()) : raw(`${path}.name`),
+        s.held != null && [space(), say("step_held", { button: raw(`parts.${s.held}.refdes`, { class: "name" }) })],
         s.after_seconds > 0 && [space(), say("step_climbs", { seconds: num(`${path}.after_seconds`, "seconds") })],
         s.numbers?.length > 0 && [space(), say("step_numbers")], s.never?.length > 0 && [space(), say("step_never", { texts: all("never") })]),
       s.finds > 0 && el("p", { class: "muted small" }, many("step_finds", s.finds, { n: num(`${path}.finds`, "count") })));
@@ -981,8 +984,9 @@ function testSection() {
   const missed = (m, i) => el("li", null, el("p", null, say(`fault_${m.kind}`), colon(), m.and
     ? say("missed_and", { a: raw(`test.missed.${i}.at`, { class: "name" }), b: raw(`test.missed.${i}.and`, { class: "name" }) })
     : raw(`test.missed.${i}.at`, { class: "name" })), m.why && el("p", { class: "muted small" }, raw(`test.missed.${i}.why`)));
-  const slips = (harmless) => test.missed.map((m, i) => !m.harmless === !harmless && missed(m, i)).filter(Boolean);
-  const [bad, idle] = [slips(false), slips(true)];
+  const kindOf = (m) => m.harmless ? "harmless" : m.unseen ? "unseen" : "bad";
+  const slips = (kind) => test.missed.map((m, i) => kindOf(m) === kind && missed(m, i)).filter(Boolean);
+  const [bad, idle, unseen] = ["bad", "harmless", "unseen"].map(slips);
   const intro = [
     test.contacts > 0 ? many("test_intro", test.contacts, { n: num("test.contacts", "count") }) : say("test_intro_none"),
     test.seconds > 0 && [space(), say("test_seconds", { time: num("test.seconds", "seconds", 2) })]];
@@ -994,6 +998,7 @@ function testSection() {
       card(el("ul", { class: "bars found" }, test.faults.map(kind)),
         el("h3", null, say("missed_title")),
         bad.length ? missedList(bad) : el("p", { class: "muted" }, say(idle.length ? "missed_none_bad" : "missed_none")),
+        unseen.length > 0 && fold("unseen", many("missed_unseen", unseen.length, { n: live(plain(unseen.length)) }), el("ul", { class: "missed" }, unseen)),
         idle.length > 0 && fold("harmless", many("missed_harmless", idle.length, { n: live(plain(idle.length)) }), el("ul", { class: "missed" }, idle)))]);
 }
 

@@ -1,0 +1,11 @@
+power-bank-behind-the-charger: after the press
+* The datasheet of the IP5306: it makes 5 V out of the battery whenever nothing comes in at VIN.
+vbank bank 0 5
+rbank bank out 0.05
+rl out 0 47
+.control
+op
+print v(out)
+quit
+.endc
+.end

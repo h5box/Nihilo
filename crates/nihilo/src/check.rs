@@ -104,7 +104,7 @@ impl Check {
             "links": m.links.len(),
             "joints": m.joints.iter().map(|j| &j.name).collect::<Vec<_>>(),
             "cables": m.cables.iter().map(|c| &c.name).collect::<Vec<_>>(),
-            "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).sum::<f64>(),
+            "mass_kg": (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b),
         });
         let numbers = nihilo_check::numbers(m);
         result["feeds"] =
@@ -116,12 +116,18 @@ impl Check {
             .collect();
         result["buses"] = numbers.buses.iter().map(|b| json!({ "name": b.name, "share": b.share, "most": b.most })).collect();
         // The numbers of a link belong to its solids; whether these can be made has been said.
+        if c.bodies.is_some() {
+            (ctx.progress)("makes the solids and looks at what they bear");
+        }
         let frame = c.bodies.as_ref().map(frame::made);
         let frame = frame.map(|(f, wrong)| {
             diags.extend(wrong);
             diags.extend(f.compared(m));
             f
         });
+        if c.bodies.is_some() {
+            (ctx.progress)("turns the joints to the ends of their ranges and looks at what touches");
+        }
         let (found, skipped) = hits::ranges(m, c.bodies.as_ref());
         diags.extend(found);
         let mut text = machine_summary(m);
@@ -194,7 +200,7 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
     all.extend(
         [(m.links.len(), "link"), (m.joints.len(), "joint"), (m.cables.len(), "cable"), (m.stops.len(), "stop")].map(|(n, w)| count(n, w)),
     );
-    let kg: f64 = (0..m.links.len()).map(|l| m.mass(l).kg).sum();
+    let kg = (0..m.links.len()).map(|l| m.mass(l).kg).fold(0.0, |a, b| a + b);
     let mut s = format!("{} {}: {}, {kg:.3} kg\n", m.name, m.version, all.join(", "));
     for u in m.units.iter() {
         let on = u.mount.as_ref().map(|(l, _)| format!(" on {}", m.links[*l].name)).unwrap_or_default();
@@ -206,7 +212,8 @@ fn machine_summary(m: &nihilo_ir::machine::Machine) -> String {
 /// What the parts of a machine ask of each other, and what they bear.
 pub fn told(n: &nihilo_check::Numbers) -> String {
     let mut s = String::new();
-    for f in &n.feeds {
+    // Of units that say nothing there is no sum.
+    for f in n.feeds.iter().filter(|f| f.silent.len() < f.units.len()) {
         let _ = write!(s, "  {} gives at most {} to {}", f.from, format_si(f.amps, Unit::Ampere), f.units.join(", "));
         let _ = match f.silent.is_empty() {
             true => writeln!(s),

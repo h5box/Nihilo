@@ -92,6 +92,7 @@ fn assert_pins(d: &Design, l: &Layout, seen: &Value) {
             let (what, function, pin, net, at) = match p.origin {
                 Origin::Track(i) => ("Line", json!(["Conductor"]), json!(["-"]), net, l.tracks[i].to),
                 Origin::Via(i) => ("Flash", json!(["ViaPad"]), json!(["-"]), net, (l.vias[i].x_mm, l.vias[i].y_mm)),
+                Origin::Spot(i) => ("Flash", json!(["TestPad"]), json!(["-"]), net, (l.spots[i].x_mm, l.spots[i].y_mm)),
                 Origin::Screw(_) | Origin::Cutout(_) | Origin::Beyond(_) | Origin::Window(..) => {
                     unreachable!("neither holes nor paste are copper")
                 }
@@ -332,8 +333,10 @@ fn circuit_read_back() {
 
     // Without a pour, every track of a net is needed, unless its neighbours meet over it.
     let length = |t: &Track| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
-    let needed: Vec<usize> =
-        (0..l.tracks.len()).filter(|i| l.tracks[*i].net != d.ground && length(&l.tracks[*i]) > 2.0 * l.tracks[*i].width_mm).collect();
+    // What ends at bare copper joins no two pins.
+    let stub = |t: &Track| l.spots.iter().any(|s| [t.from, t.to].contains(&(s.x_mm, s.y_mm)));
+    let joins = |t: &Track| t.net != d.ground && length(t) > 2.0 * t.width_mm && !stub(t);
+    let needed: Vec<usize> = (0..l.tracks.len()).filter(|i| joins(&l.tracks[*i])).collect();
     for i in [needed[0], needed[needed.len() / 2], needed[needed.len() - 1]] {
         let mut broken = l.clone();
         let net = broken.tracks.remove(i).net;

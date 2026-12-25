@@ -10,7 +10,8 @@ part Brake {
     pin 3 GND ground
     port shaft SHAFT { shaft SHAFT }
     stimulus drives 0 0..1 "the shaft has the speed `hertz`"
-    stimulus hertz 0 -200..200 "turns in a second"
+    // Faster than some 120 turns in a second the motor does not go by itself with 24 V.
+    stimulus hertz 0 -120..120 "turns in a second"
     // 1 V is 0.1 Nm that the motor pushes with, seen through a filter of 1 ms.
     model { supply torque TORQUE GND volts 0V ohms 1ohm }
     behavior "brake.c" { symbol brake_model }
@@ -37,9 +38,9 @@ part Plug {
 
 part Contact {
     class harness
-    brief "The contact of an emergency stop, closed until somebody hits it"
+    brief "The contact of an emergency stop with the resistor that feeds the line, closed until somebody hits it"
     pin 1 A passive
     pin 2 B passive
     stimulus closed 1 0..1 "nobody has hit it"
-    model { switch s A B ron 50mohm closed closed }
+    model { switch s A B ron 680ohm closed closed }
 }

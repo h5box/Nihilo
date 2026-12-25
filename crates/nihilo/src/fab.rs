@@ -350,7 +350,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     k.found.0.iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(format!("{}: {}", x.code, x.message)));
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
-            text.push_str(&report::found_by_test(&s.design, &c));
+            text.push_str(&report::found_by_test(&s.design, &c, None));
             b["coverage"] = json!(c.share());
         }
         Err(why) => {

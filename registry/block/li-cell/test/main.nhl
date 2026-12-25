@@ -112,7 +112,8 @@ scenario overload for 600ms {
     at 200ms set load.amps 5A
     expect volts OUT -0.1V..0.3V from 230ms to 300ms
     at 300ms set load.amps 0A
-    expect volts OUT -0.1V..1V from 300ms to 390ms
+    // The terminal goes on feeding V3 through 10 kohm and the controller, and V3 this wire through the diode of the regulator.
+    expect volts OUT -0.1V..2V from 300ms to 390ms
     at 400ms set s.volts 5V
     at 500ms set s.volts 0V
     expect volts OUT 3.7V..3.85V from 550ms

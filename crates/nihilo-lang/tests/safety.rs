@@ -171,3 +171,28 @@ fn a_model_that_nobody_hears() {
     let quiet = "const nh_model mat = {.name = \"mat\"};";
     assert_eq!(unheard(&run("", quiet, &device(""))), 0);
 }
+
+/// A scenario asks for a temperature with the words of `safety`.
+#[test]
+fn a_scenario_asks_as_well() {
+    let asks = |line: &str| run("tells temperature", WARM, &format!("{}scenario asks for 1s {{ expect {line} }}\n", device("")));
+    let expects = |line: &str| {
+        let c = asks(line);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let pad = d.part_by_path("pad").unwrap();
+        let asks = d.scenarios.iter().find(|s| s.name == "asks").unwrap();
+        (pad, asks.expects.iter().map(|e| (e.text.clone(), e.check.clone())).collect::<Vec<_>>())
+    };
+    let warm = |part, from, to| Expectation::Temperature { part, range: Range::new(f64::NEG_INFINITY, 50.0), from, to };
+    let (pad, one) = expects("temperature pad ..50C from 100ms to 1s");
+    assert_eq!(one, [("expect temperature pad ..50C from 100ms to 1s".to_string(), warm(pad, 0.1, 1.0))]);
+    let (pad, any) = expects("temperature any ..50C");
+    assert_eq!(any, [("expect temperature any ..50C (pad)".to_string(), warm(pad, 0.0, 1.0))]);
+
+    let all = error(&asks("temperature rstop ..55C"), "H007");
+    assert!(all.contains("nobody knows the temperature of `rstop`; give its package"), "{all}");
+    error(&asks("temperature pad ..55C from 1s to 1s"), "E070");
+    error(&asks("temperature pad ..55V"), "E021");
+    let nobody = run("", WARM, &format!("{}scenario asks for 1s {{ expect temperature any ..50C }}\n", device("")));
+    assert!(nobody.diags.0.iter().any(|d| d.code == "H007" && d.message.contains("any part")), "{:#?}", nobody.diags.0);
+}

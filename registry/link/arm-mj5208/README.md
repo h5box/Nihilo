@@ -24,7 +24,7 @@ A grip goes on the disc of the last servo: four M3 on a circle of 14 mm, 60.2 mm
 One board `examples/joint24` goes behind each drive, its parts away from the motor, on spacers of 3 mm with four screws M3 x 8. In
 the stand its power plug looks up into the slot, in the foot to the window in the wall, above the two holes for the other cables. The
 plugs of the bus have 4 mm between their ends and the wall there, so bend their wires away from the motor. Solder the wires of the
-motor before the board is screwed on.
+motor before the board is screwed on. They come through the slot beside the middle, if the motor sits in the one of its four places that turns them there.
 
 ## In a machine
 

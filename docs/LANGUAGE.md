@@ -146,7 +146,9 @@ included, has its own list. A `part` or `module` that only this device needs may
 `hw/main.nhl` as well, beside `device` and written as in a package.
 
 `net NAME 3.3V` declares a supply. Wiring two different supplies together is an
-error, always. Every device needs exactly one `ground` net.
+error, always. Every device needs exactly one `ground` net. `net VIN 8V..25V` is a supply that may have any voltage between the two, such as
+that of a battery or of a brick that somebody else buys: each rule of `check` takes the end that is worse for it. A `port` of a module
+says in the same way what may be put on it.
 
 `net VIN 8V..25V` is a supply that is not one voltage: a battery, a socket for several adapters. `check` looks at the device twice, with
 every such net at its lower end and with every one at its upper, and says at which end something is wrong. Capacitors that are added
@@ -212,7 +214,7 @@ board {
     heatsink bottom 30mm x 30mm at 25mm 20mm 4C/W through 0.5C/W   // see below
     copper 35um                          // 35 (1 oz), 70, 87.5, 122.5 or 157.5um
     color green;  finish hasl            // or leaded-hasl, enig
-    test-points auto                     // or none
+    test-points auto                     // or none: no test points, and no spots of bare copper for the jig
     rules { track 0.2mm; power-track 0.4mm; clearance 0.2mm; via 0.6mm drill 0.3mm; edge 0.5mm }
 
     place usb.j edge bottom at 14mm      // or left, right, top; `at` runs along the edge
@@ -609,6 +611,7 @@ scenario too-hot for 4s {
 
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
     expect current mcu ..10mA from 1s to 2s
+    expect temperature any ..85C from 1s               // of one part, or of all whose temperature is known
     expect frequency buzz 2.6kHz..2.8kHz from 1.8s to 2s
     expect pulses led 3..5                             // or exactly: `pulses led 4`
     expect lit oled 200.. by 3s                        // at some moment until then
@@ -623,10 +626,15 @@ scenario too-hot for 4s {
 }
 ```
 
+`at 0s fill mem "test/calibration.bin"` puts a file of the project into a memory on the board, from address 0 on, as if it had been
+written before it was soldered; in a machine `fill hub/mem ..` takes a file of the machine. The parts of `memory/i2c-memory` and
+`memory/spi-flash` can be filled, and any part of the board whose model has a `.console`. More than the memory holds is a fault.
+
 | expected | what is measured |
 |---|---|
 | `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window, a supply not for 10 ps: what is shorter there, the tracks would swallow, and they are not in the circuit. A microvolt beside a limit is less than the simulation knows of any net, and still inside; beside one below 1 mV it is a thousandth of the limit |
 | `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is all that flows through it, whichever of its elements it takes, both ways counted as positive; of one with more ends and no supply pin, what flows through the first element of its model: a capacitor that is charged and discharged does not average to nothing |
+| `temperature PART ..80C` | what the model of the part tells during the window. Where it tells nothing: the warmest air of the scenario and what the mean heat of the window makes of it by `theta-ja` if it goes on for good. `temperature any` is this for each part of which one of the two is known, as in `safety` |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
 | `lit PART 200..` | pixels that are not black, looked at every 10 ms. A light such as `led/ws2812b` has one |
@@ -835,7 +843,8 @@ its place and needs supply, `safe brake` has a brake.
 
 `check` holds the `torque` or `force` of each drive against the weight that hangs on its joint, in the
 pose in which that is hardest. `nihilo motion` tells these numbers and writes the machine to
-`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan.
+`build/motion` as MJCF and URDF, for MuJoCo and other programs that train and plan. There each drive has a
+motor that gives up to the `torque` of its joint, and the dry friction and damping that the package of the motor says.
 
 `nihilo fab` plays the scenarios of the machine and makes the package of every device, unless the one it has still belongs to its source, and
 puts all of them into `build/fab` with what makes a machine of them: the firmware of each unit with
@@ -865,10 +874,11 @@ bits as it can get at worst; more than 8 bytes, or `fast`, make it one of CAN FD
 of one wire a byte is ten bits, and pauses between frames are not counted.
 
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
-the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
-every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
-(J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
+the firmware does, and within what time. It may have several lines `cuts ..`, and all of them hold. `nihilo check` looks in the circuit for a way that
+keeps such a net alive, with every pin of a controller at its worst. It finds none and says on which contacts, transistors and wires that
+rests (J021, a search and no proof), it finds one (J020), or nobody can tell (J024). The range after `cuts` is that in which nothing moves any
 more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
+`..1V` without a lower end means as far below ground as above, -1 V to 1 V.
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 
@@ -890,8 +900,9 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send`, `hang`, `ambient` and `before` are those of a device. `block` holds a joint where it
-is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
+`set`, `pulse`, `press`, `send`, `fill`, `hang`, `ambient` and `before` are those of a device. `block` holds a joint where it
+is until `release`, or `for` some time, as firmly as a wall: how hard the drive runs into it is up to the `stiffness` behind `drive`, and
+without one the force is that of steel on steel. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
 or `by` at some moment until then. `expect temperature` is read, but nothing judges it in a machine yet. `rest` means that from then on no joint, or not the one named, is
@@ -1119,7 +1130,7 @@ twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_P
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
 the unit is too coarse for it:
 
-Parameters that the proof of a stop reads, or columns of these names; several sets are parted by `;`. The proof of a machine's
+Parameters that the search behind a stop reads, or columns of these names; several sets are parted by `;`. What J020 and J021 say of a machine's
 `stop` rests on them, so take them from the truth table of the datasheet:
 
 | parameter | what the part does |
@@ -1230,6 +1241,11 @@ far it goes says nothing about the world: the red team turns it between the valu
 set, and where none sets it `R018` names it. A short that it makes is `passing instrument`: the device need not work
 meanwhile, but afterwards.
 
+`piece` says of a sensor, a switch or a part of the harness that every piece has a value of its own and keeps it: the slit of a
+light barrier, the error of a load cell. `stimulus slot 0.5 0.4..0.6 piece "how far the slit is open"`: a scenario is written for
+one of them, and the red team holds all its promises with either end of the range, alone and among the corners of `tolerance`.
+Every other class of part has that without the word.
+
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:
 `stimulus lux 0 0..65535 bench 100..1000 "light on it"`. Good boards pass the production test
@@ -1327,6 +1343,8 @@ with; without it the chip has a reference of its own, or nobody knows (C069).
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
 in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`diode GND to SW under VIN` (a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`
+for a step-up converter, from there to its output),
 `limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
 C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
@@ -1343,7 +1361,7 @@ rectifier, tested with half a sine wave so long: a shorter pulse may be higher, 
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
+(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003), `esd-contact 8kV` (a protected contact, IEC 61000-4-2),
 `esd-bus 12kV` (the same discharge into the pins of a transceiver for wires that lead outside, those that may go below -1 V: they bear it
 themselves and protect nothing beside them) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).

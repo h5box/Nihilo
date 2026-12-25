@@ -4,8 +4,8 @@
 use crate::crew::interrupted;
 use nihilo_ir::machine::{Machine, MachineAction, MachineScenario, Stop, StopId, UnitId};
 use nihilo_ir::{
-    Action, AttackResult, Diag, Diags, ElementKind, Fidelity, NetId, NetStress, Node, PartId, PinRef, Range, Severity, Unit, Verdict,
-    format_si,
+    Action, AttackResult, Design, Diag, Diags, ElementKind, Fidelity, NetId, NetStress, Node, Part, PartId, PinRef, Range, Severity, Unit,
+    Verdict, format_si,
 };
 use nihilo_native::{Does, Injection, Mad, MadChip, RunOptions, Session, Snapshot, Stand};
 use serde_json::json;
@@ -24,7 +24,7 @@ const PATIENCE: f64 = 0.02;
 /// as much again for a tenth of a second. Pins gone mad put a bridge across its supply, which is no reason to give up early.
 pub(crate) const AT_ONCE: f64 = 2.5e10;
 pub(crate) const PER_SECOND: f64 = 2.5e11;
-/// At the end the pins toggle for so long at a stretch, for what is pumped up slowly.
+/// At the end the pins are high and toggle for so long at a stretch, for what is charged or pumped up slowly.
 const LONG: f64 = 0.05;
 /// A net is beyond its limit for a moment only if that never lasts longer than this at a stretch, s, and takes no more than this
 /// share of the time. That is how a rail jumps when a short on it opens. On average it is a hundredth of the voltage, which moves
@@ -76,7 +76,9 @@ fn patterns(pins: usize) -> Vec<(Pattern, f64)> {
     let each = |does, others| (0..pins).map(move |i| Pattern::Each(i, does, others));
     let some = each(Does::Toggles, Does::Low).chain(each(Does::Low, Does::High));
     let short = all.into_iter().chain([Pattern::Apart]).chain(some).map(|p| (p, PATTERN));
-    short.chain([(Pattern::All(Does::Toggles), LONG), (Pattern::Apart, LONG)]).collect()
+    // A gate behind a resistor and a capacitor follows a pin that stays, and gets half of one that toggles.
+    let long = [Pattern::All(Does::High), Pattern::All(Does::Toggles), Pattern::Apart].map(|p| (p, LONG));
+    short.chain(long).collect()
 }
 
 /// From the least that somebody has to do to the most, to say what is enough.
@@ -204,6 +206,37 @@ fn supplies(stand: &Stand, sc: &mut MachineScenario, share: f64) -> Vec<(PartId,
     fixed
 }
 
+/// `Fast` takes the mean of a converter's pulses, and nothing pumps with a mean. So every pulse is computed where a capacitor leads from
+/// a switching pin to anything but ground or the chip itself, as the one of its high side does.
+fn pulses(d: &Design) -> Fidelity {
+    let lifts = |chip: &Part| {
+        let own: BTreeSet<NetId> = chip.pins.iter().flatten().copied().collect();
+        let switched: BTreeSet<NetId> = switched(chip).into_iter().filter_map(|pin| chip.pins[pin]).collect();
+        d.parts.iter().any(|p| {
+            let stores = !p.elements.is_empty() && p.elements.iter().all(|e| e.kind == ElementKind::Capacitor);
+            let nets: BTreeSet<NetId> = p.pins.iter().flatten().copied().collect();
+            stores && !nets.is_disjoint(&switched) && !nets.is_subset(&own) && !nets.contains(&d.ground)
+        })
+    };
+    if d.parts.iter().any(lifts) { Fidelity::Exact } else { Fidelity::Fast }
+}
+
+/// The pins that the middle of a bridge comes out at, straight or through a resistor in the chip.
+fn switched(p: &Part) -> BTreeSet<usize> {
+    let mut nodes: Vec<&Node> = p.elements.iter().filter(|e| e.kind == ElementKind::Bridge).filter_map(|e| e.nodes.get(1)).collect();
+    let mut next = 0;
+    while let Some(&node) = nodes.get(next) {
+        next += 1;
+        let through = p.elements.iter().filter(|e| e.kind == ElementKind::Resistor && matches!(node, Node::Internal(_)));
+        for other in through.filter(|e| e.nodes.contains(node)).flat_map(|e| &e.nodes) {
+            if !nodes.contains(&other) {
+                nodes.push(other);
+            }
+        }
+    }
+    nodes.into_iter().filter_map(|n| if let Node::Pin(pin) = *n { Some(pin) } else { None }).collect()
+}
+
 /// Of the chips: `alive`, `gone` and `turns` of a [`Run`].
 type State = (Vec<bool>, Vec<bool>, Vec<u32>);
 
@@ -225,7 +258,7 @@ impl<'a> Run<'a> {
         sc.duration = duration;
         let fixed = if share == 0.0 { Vec::new() } else { supplies(stand, &mut sc, share) };
         let count = mad.chips.len();
-        let s = mad.start(Fidelity::Fast)?;
+        let s = mad.start(pulses(&stand.whole.design))?;
         let mut run = Run { mad, s, cancel, turns: vec![0; count], alive: vec![false; count], gone: vec![false; count], watch: None };
         run.s.allow(AT_ONCE, PER_SECOND)?;
         run.s.begin_moving(&stand.whole.design, &stand.whole.scenario(&sc)?, &RunOptions::default(), &stand.moves(&sc))?;
@@ -439,8 +472,10 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
     // Low pins let everything run empty, so that whatever comes later comes from what they do then.
     run.go(Pattern::All(Does::Low), halt.within)?;
     let rest = (run.s.snapshot()?, run.state());
+    let since = run.s.now();
     let after = run.round(&all, &cuts, all.len(), count)?;
     *seconds = run.s.now();
+    let tried = format!("for {:.0} ms in {} patterns", (*seconds - since) * 1e3, all.len());
     // Wired pins that this firmware cannot reach.
     let of = |c: &MadChip| c.others.iter().map(|pin| stand.whole.design.pin_path(PinRef { part: c.part, pin: *pin })).collect::<Vec<_>>();
     let untouched = mad.chips.iter().flat_map(of).collect::<Vec<_>>();
@@ -506,7 +541,7 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut
         } else {
             let (low, high) = (before.nets[i].low, before.nets[i].high);
             let alive_before = !cut.range.contains(low) || !cut.range.contains(high);
-            dead(&halt.name, &net, seen, alive_before, (before.ran.union(&after.ran).count(), count), let_go(i))
+            dead(&halt.name, &net, seen, alive_before, (before.ran.union(&after.ran).count(), count, &tried), let_go(i))
         };
         if let Some(j) = seen.jolt {
             data["jolt"] = json!({ "volts": j.volts, "longest": j.longest, "share": j.share });
@@ -744,12 +779,12 @@ impl LetGo {
     }
 }
 
-/// `ran`: so many controllers of so many ran at all.
-fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize, usize), let_go: LetGo) -> Diag {
+/// `ran`: so many controllers of so many ran at all, and for how long and in how many patterns their pins moved.
+fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize, usize, &str), let_go: LetGo) -> Diag {
     let whose = match ran {
-        (_, 0) => "in a machine without firmware".to_string(),
-        (n, all) if n == all => "whatever the pins of all controllers do".to_string(),
-        (n, all) => format!("whatever the pins of {n} of {all} controllers do; the others never ran"),
+        (_, 0, _) => "in a machine without firmware".to_string(),
+        (n, all, tried) if n == all => format!("tried with the pins of all controllers gone mad {tried}"),
+        (n, all, tried) => format!("tried with the pins of {n} of {all} controllers gone mad {tried}; the others never ran"),
     };
     let more = match alive_before {
         true => format!("; once the button is let go of, it {}", let_go.word()),
