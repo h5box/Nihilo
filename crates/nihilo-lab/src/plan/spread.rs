@@ -245,7 +245,7 @@ fn edges(d: &Design, part: PartId, e: &Element, param: &str, value: f64) -> Opti
         (ElementKind::Nmos | ElementKind::Pmos, "vto" | "kp") => by(TRANSISTOR),
         (ElementKind::Ldo, "volts") => {
             let output = d.def(part).pins.iter().find(|p| p.kind == PinKind::PowerOut).and_then(|p| p.operating);
-            output.filter(|r| r.min.is_finite() && r.max.is_finite()).map_or(by(REGULATOR_VOLTS), |r| Some((r.min, r.max)))
+            output.filter(|r| r.min > 0.0 && r.min.is_finite() && r.max.is_finite()).map_or(by(REGULATOR_VOLTS), |r| Some((r.min, r.max)))
         }
         (ElementKind::Ldo, "iq") => by(REGULATOR_OWN),
         (ElementKind::Ldo, "dropout_ohms") => by(REGULATOR_DROP),
@@ -342,10 +342,14 @@ mod tests {
 
     /// A sensor of air, and what happens to it.
     fn device(story: &str) -> Design {
-        let mut p = nihilo_lang::Project::detached();
         let source = "use sensor/sht40\ndevice X {\n net V 3.3V\n net GND ground\n net SDA\n net SCL\n env: Sht40\n \
              env.VDD -- V\n env.VSS -- GND\n env.SDA -- SDA\n env.SCL -- SCL\n}\n";
-        p.overlay.insert(p.manifest.device.hardware.clone(), format!("{source}scenario s for 1s {{\n{story}}}\n"));
+        compiled(format!("{source}scenario s for 1s {{\n{story}}}\n"))
+    }
+
+    fn compiled(source: String) -> Design {
+        let mut p = nihilo_lang::Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source);
         let compiled = nihilo_lang::compile(&p);
         compiled.design.unwrap_or_else(|| panic!("{:?}", compiled.diags))
     }
@@ -403,6 +407,25 @@ mod tests {
         let values: Vec<f64> =
             wet.defs.iter().flat_map(|def| &def.stimuli).filter(|s| s.name == "humidity").map(|s| s.default.value).collect();
         assert_eq!(values, [0.95, 0.95, 0.05]);
+    }
+
+    /// The voltage of a regulator lies in the range that its output promises. An output that may stand at 0 V,
+    /// that of a switch or a charger, promises none.
+    #[test]
+    fn a_switch_promises_no_voltage() {
+        let source = "use power/ap2112k\ndevice X {\n net V5 5V\n net V 3.3V\n net GND ground\n u: Ap2112k33\n \
+             u.VIN -- V5\n u.EN -- V5\n u.GND -- GND\n u.VOUT -- V\n}\n";
+        let mut d = compiled(source.into());
+        let ldo = |d: &Design| {
+            let has = |id: &PartId| d.parts[*id].elements.iter().position(|e| e.kind == ElementKind::Ldo).map(|e| (*id, e));
+            let (part, element) = d.real_parts().find_map(|(id, _)| has(&id)).expect("the device has a regulator");
+            edges(d, part, &d.parts[part].elements[element], "volts", 5.0).expect("it differs from piece to piece")
+        };
+        for (promised, seen) in [(Range::new(4.95, 5.2), (4.95, 5.2)), (Range::new(0.0, 23.0), (4.9, 5.1))] {
+            let pins = d.defs.iter_mut().flat_map(|def| &mut def.pins);
+            pins.filter(|p| p.kind == PinKind::PowerOut).for_each(|p| p.operating = Some(promised));
+            assert_eq!(ldo(&d), seen);
+        }
     }
 
     #[test]

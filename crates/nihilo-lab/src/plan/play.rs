@@ -468,7 +468,7 @@ fn sign(d: &Design, part: PartId, moments: &[f64]) -> Option<Sign> {
 
 #[cfg(test)]
 mod tests {
-    use super::super::bench::Stand;
+    use super::super::bench::{Room, Stand};
     use super::super::draft::{Wires, candidates};
     use super::*;
     use nihilo_lang::{Project, compile};
@@ -564,6 +564,22 @@ mod tests {
         let silent = (press.to_string(), format!("{press} Is buzzer BZ1 silent?"));
         assert_eq!(asked("60000"), [("BZ1 after `beep`".to_string(), "Do you hear buzzer BZ1?".to_string()), silent.clone()]);
         assert_eq!(asked("1500"), [silent]);
+    }
+
+    /// Whoever switches the supply on sees it come up before he starts the tool. Here a fuse with a slow start
+    /// stands before the chip, which has its voltage 25 ms later.
+    #[test]
+    fn the_tool_waits_for_the_supply_of_the_chip() {
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blocks/scale");
+        let p = Project::load(&dir).unwrap();
+        let d = compile(&p).design.unwrap();
+        let f = nihilo_native::build_firmware(&p, &d).unwrap();
+        let good = Stand::new(&p, &d, None, &f).unwrap();
+        let mut b = Bench::new(&good, &good.design, Room::USUAL).unwrap();
+        let on = TestAction::Power { net: d.net_called("power.vbus").unwrap(), volts: 5.0, limit_amps: 1.0 };
+        assert_eq!(b.step(&on), Reading::Done);
+        let net = d.net_called("mcu.PD1").unwrap();
+        assert_eq!(b.step(&TestAction::Flash { net, clock: None, image: String::new(), sha256: String::new() }), Reading::Done);
     }
 
     /// The button switches the light on and off again. Every question is about what is

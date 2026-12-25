@@ -251,7 +251,7 @@ scenario levels for 8ms {
 
 // SLLSF20B, tables 6.1 and 6.7: 70 V on its wires do no harm, 3.3 V between them at 60 ohm, sure of an idle bus.
 scenario hard for 60ms {
-    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V; set deg.volts 0V }
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V; set dea.volts 0V; set deb.volts 0V; set dec.volts 0V; set ded.volts 0V; set dee.volts 0V; set deg.volts 0V }
     at 1ms { set wrong_a.volts 70V; set wrong_a.touching 1 }
     at 5ms set wrong_a.touching 0
     at 6ms { set wrong_b.volts -70V; set wrong_b.touching 1 }
@@ -270,7 +270,7 @@ scenario hard for 60ms {
 // SLLSF20B, 6.7: at most 250 mA while it drives into -70 to 70 V. The cabinet's 24 V lie on one wire, then on the other, while the
 // chip talks: nothing of it gets into its supply, nothing burns, and afterwards it talks again.
 scenario held for 80ms {
-    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V; set deg.volts 5V }
+    at 0s { set s5.volts 5V; set s3.volts 3.3V; set off.volts 0V; set dea.volts 0V; set deb.volts 0V; set dec.volts 0V; set ded.volts 0V; set dee.volts 0V; set deg.volts 5V }
     at 1ms { set wrong_a.volts 24V; set wrong_a.touching 1 }
     at 21ms set wrong_a.touching 0
     at 22ms { set wrong_b.volts 24V; set wrong_b.touching 1 }

@@ -360,28 +360,33 @@ impl<'a> Bench<'a> {
         Ok(Reading::Refused(format!("only {} after {}", volts_text(reached), seconds_text(station::RISE))))
     }
 
-    /// The tool can talk to the chip if the chip has power and if its pin, or each of the two
-    /// whatever the other one does, follows the tool both ways.
+    /// The tool can talk to the chip if the chip has power, as soon as the operator has seen the supply come up, and if
+    /// its pin, or each of the two whatever the other one does, follows the tool both ways.
     fn flash(&mut self, net: NetId, clock: Option<NetId>) -> Result<Reading, Diag> {
         let data = |chip: &PartId| super::wires::tool_pins(self.board, *chip).0;
         let on = |chip: &PartId| data(chip) == Some(net);
         let cut_off = |chip: &PartId| self.blank.contains(chip) && data(chip).is_none();
         let chip = self.board.mcus().find(on).or_else(|| self.board.mcus().find(cut_off)).or(self.board.mcus().next());
         let Some(mcu) = chip else { return Ok(Reading::Refused("there is no chip to write".into())) };
-        self.go(1e-3)?;
         let refused = |why: String| Ok(Reading::Refused(why));
         let def = self.board.def(mcu);
         let Some(supply) = def.pins.iter().position(|p| p.kind == PinKind::PowerIn) else {
             return refused("the chip has no supply".into());
         };
-        let vdd = match self.board.parts[mcu].pins[supply] {
-            Some(net) => self.s.volts(0, net)?,
-            None => 0.0,
+        let least = def.pins[supply].operating.map_or(0.0, |r| r.min);
+        let fed = self.board.parts[mcu].pins[supply];
+        let start = self.s.now();
+        let vdd = loop {
+            self.go(1e-3)?;
+            let vdd = fed.map_or(Ok(0.0), |net| self.s.volts(0, net))?;
+            if vdd >= least || self.s.now() - start >= station::RISE {
+                break vdd;
+            }
         };
         if faults::starved(self.board, mcu) {
             return refused("the chip has no supply or no ground".into());
         }
-        if vdd < def.pins[supply].operating.map_or(0.0, |r| r.min) {
+        if vdd < least {
             return refused(format!("the chip has {}", volts_text(vdd)));
         }
         for (line, other) in std::iter::once((net, clock)).chain(clock.map(|c| (c, Some(net)))) {
