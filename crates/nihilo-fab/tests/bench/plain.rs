@@ -51,6 +51,7 @@ fn pin(num: &str) -> PinDef {
         kind: PinKind::Passive,
         supply: None,
         operating: None,
+        per: None,
         absolute: None,
         absolute_over_supply: None,
         vih: None,
@@ -64,6 +65,7 @@ fn pin(num: &str) -> PinDef {
         farads: None,
         resolution: None,
         required: false,
+        optional: false,
         inside: false,
     }
 }

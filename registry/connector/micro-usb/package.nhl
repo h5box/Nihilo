@@ -5,7 +5,9 @@ part MicroUsb {
     class connector
     brief "SHOU HAN MicroXNJ, Micro-USB type B, contacts on the surface, legs through the board, 1.8 A"
     // The drawing numbers the contacts; what they are for says the USB specification.
-    pin 1 VBUS passive max 1.8A
+    // As a socket for 5 V: "between 4.75 V to 5.5 V" at the connector is what USB 2.0 and 3.1 require, says the data
+    // sheet of the TPS25820 of Texas Instruments. What the cable of a charger loses is not in it.
+    pin 1 VBUS passive operating 4.75V..5.5V max 1.8A
     pin 2 DN passive max 1.8A
     pin 3 DP passive max 1.8A
     pin 4 ID passive max 1.8A

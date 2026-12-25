@@ -297,11 +297,13 @@ The factory needs to touch supplies, the programming pin and the serial port. Sa
 A part without supply or ground does nothing; some pins must be tied to work at all;
 some must stay free because the maker uses them. A ground pin belongs on ground and not on a
 supply.
+A pin that its package calls `optional` may stay open.
 
 ### C002 - A net or part leads nowhere
 
 One pin alone on a net, or a part without wires; a chip with power whose signals are all
-left open, or an interface of which only a part is wired. Harmless on its own, but nearly
+left open, an interface of which only a part is wired, or a plug to which the `harness` is wired
+and nothing on the board. Harmless on its own, but nearly
 always a wire that was forgotten or misspelt.
 
 ### C003 - Supply outside the operating range
@@ -326,8 +328,13 @@ Declare the net: `net V3V3 3.3V`.
 Something hangs on a supply that has no source: no regulator output, no connector, no
 path from another supply. Usually the port of a module was never wired, as in
 `buzzer.vcc -- V3V3`. A resistor above 100 ohm is a signal path, unless everything behind it says
-with `draws` how little it takes and no more than a tenth of the voltage is lost, or unless
-a Zener diode of the voltage of the net holds what lies behind it.
+with `draws` how little it takes and no more than a tenth of the voltage is lost. In front of a Zener
+diode of the voltage of the net it may have any value. As a warning: something behind the resistor does not say what it draws, and
+a milliampere would do no harm.
+
+What carries a supply on: a resistor as above, an inductor, a switch, a transistor whichever way it is
+driven, a diode forwards, a Zener diode backwards whose voltage lies between the two nets, and a
+regulator that is fed itself. The diode that protects a regulator from its own output feeds nothing.
 
 ## Static laws: signals
 
@@ -346,6 +353,9 @@ The highest voltage this net can reach is below what the input is guaranteed to 
 as high. It may work on the bench and fail in the field. Power both sides from the
 same supply, or let inference add a level shifter by wiring them directly. Or what pulls
 the net low does so through a resistor that is too large next to the pull-up.
+
+An output is taken to stay 0.1 V below its supply while everything on the wire says that it takes
+next to nothing, by its resistance where a current is known, and 0.4 V below where nobody knows it.
 
 ### C010 - Overvoltage at an input
 
@@ -387,6 +397,9 @@ bursts, and keeps a regulator from swinging. Another `value`, or a search, gave 
 than half of what the datasheet of the chip names. The simulated chip may run all the same,
 the real one resets now and then.
 
+The capacitor of a bootstrap or a charge pump lies between two pins. With its other end on ground
+it holds nothing up and is charged anew at every edge.
+
 The datasheet may also name a largest value, which holds for everything between the two pins
 together, and a range for the series resistance. Outside of them a regulator swings, or a charge
 pump does not get to its voltage in time.
@@ -399,10 +412,10 @@ chip with every pulse, and the upper transistor stays without a drive.
 
 Two regulators, or two USB sockets, deliver into one net. The stronger one drives its
 current into the other: two computers feed each other through their cables. Join them
-through diodes or a switch, or use only one. A battery that comes in through a diode still feeds the
-computer behind a USB socket that has none of its own. A regulator inside a chip whose output is wired
+through diodes or a switch, or use only one. A diode protects the one behind it alone: a battery that
+comes in through a diode still feeds the computer behind a USB socket, or the converter, that lies on the net
+without one. A charger and its cell are no two sources, also with a fuse between them, and neither is a chip that joins two by itself. A regulator inside a chip whose output is wired
 to the supply of the same chip feeds nobody.
-A cell beside its charger does not count, two cells beside each other do.
 
 ### C017 - A text names another net
 
@@ -431,7 +444,8 @@ else, and open, is not.
 
 The current through it exceeds its rating, or a clamp conducts permanently: it breaks down
 at this voltage, or stands the wrong way round. A surge clamp may not be on a net above the voltage
-up to which it does nothing. Choose a larger series resistor or another
+up to which it does nothing. What the battery or the source at the plug gives at most counts, four full
+lithium cells are 16.8 V, but between that voltage and its breakdown, a tenth above it, only what the net itself says. Choose a larger series resistor or another
 diode. A Zener may conduct as long as the voltage of its net drives no more through it than its
 rating allows.
 
@@ -446,7 +460,9 @@ It would run hotter than its rating allows: take a larger resistance or package.
 more current than it is made for. A fuse belongs in series with what it protects. As a
 warning: a resistor in series with a switch or a transistor gets too hot if that stays on;
 short pulses may be fine. Two transistors in the same path, as in a half bridge, are not taken to be on at
-once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by. Or the fuse at the entry of the supply is smaller than
+once: write how much the net of a shunt carries, `net SH amps 10A`, and that is what it is judged by.
+Where a resistor on such a net would take more than half of the highest supply for itself, the word is taken to be
+about another branch, and one in front of capacitors and inputs carries nothing to speak of. Or the fuse at the entry of the supply is smaller than
 `limits { supply-current .. }`, so it could blow while the device keeps its promise.
 
 ### C023 - Too much voltage for a capacitor
@@ -463,6 +479,10 @@ resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and ne
 `limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
 all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
 warning is gone.
+
+The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
+this part may have, and all that the parts behind it `draws` at one moment. Twelve lamps that show a faint white take
+56 mA in the mean and 432 mA for some microseconds, many times a second.
 
 ### C025 - The regulator may get too hot
 
@@ -526,7 +546,8 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
 what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
-size of the board with everything that stands on it or reaches over its edges. `check` knows what the source says; once the parts have
+size of the board with everything that stands on it or reaches over its edges. The device is not turned to make it fit: the
+message says when swapping width and depth would do. `check` knows what the source says; once the parts have
 their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
 puts together. The message names what reaches out farthest at both ends.
 
@@ -548,7 +569,8 @@ remains between them, as under a display on a pin header, unless the lower one n
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
 no body may stand where one of them passes the edge. The pads of a socket at the edge may not
-keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. The message gives
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A rounded corner takes room that the size of the
+board still counts; the message then names the largest `corner` with which the part fits. It also gives
 the room of each part in board coordinates, and `data` does too, with the screws as
 `[x, y, diameter]`.
 
@@ -639,6 +661,16 @@ count. An error if the first is above the limit, a warning if only the second is
 
 ## Static laws: purchase
 
+### C067 - A USB inlet that some sources do not feed
+
+A device with a USB-C socket is found by 5.1 kohm from each of the two contacts CC1 and CC2 to ground, two resistors.
+Without them a source that has a USB-C socket itself gives nothing, and only an old charger with the flat socket works.
+With one resistor for both, a cable with a chip in it adds its own, and the source sees no device: so it was with
+the first Raspberry Pi 4. A chip on these contacts, one that asks for 9 V for example, brings its own.
+And who is plugged in may take the charge of 10 uF at 5 V: a computer switches a socket off that is shorted for longer.
+The capacitors on the inlet and behind fuses, inductors, diodes and resistors up to 1 ohm are added up, ceramic ones with what they have left
+at 5 V. Put more behind a load switch or a regulator that starts slowly.
+
 ### C040 - Discontinued, or about to be
 
 The maker no longer recommends or makes the part. Do not start a design with it.
@@ -646,17 +678,35 @@ The maker no longer recommends or makes the part. Do not start a design with it.
 ### C041 - No part number or no price
 
 The part cannot be ordered, or the cost limit cannot be proven. Complete `source` in
-its package. A part of class `test-point` is bare copper: a price that it states is in no sum.
+its package. A part of class `test-point` that has neither number nor price is bare copper,
+which nobody buys. With one of them it is bought and paid for like all others.
 
 ### C042 - Not made for these temperatures
 
 The ambient range in `limits` exceeds what the part is rated for.
+
+As a warning it is about a part that the compiler has added, a capacitor beside a supply pin: the board is
+warmer than the air around the device, 25 K are reckoned with, and it bears less than that. Where the
+catalog has one that bears it, that one is taken, for parts of your own as well unless you name the number.
 
 ### C043 - The parts cost too much
 
 The bill of materials alone is above `limits { cost .. }`, at the prices for the
 quantity given there. `nihilo evolve` with `minimize cost` finds cheaper values;
 usually a different part is needed.
+
+### C044 - Advice that nobody reads
+
+`fitting` in the `source` of a part says what a person has to mind who solders it, and stands in the
+order sheet beside the parts that are soldered by hand. The assembly line solders whatever has an `lcsc`
+number and a `cpl` angle, and reads nothing. `by-hand` takes the part away from it.
+
+### C045 - Nothing says which way round
+
+The pads of the part look the same when it is turned, and its pins do not: one soldered the wrong way
+round fits perfectly. `pin1 -2.5mm 1.9mm` in its `footprint` prints a dot there, and the order sheet
+names the pin beside it. A part that fits one way only, or whose pads are all the same to the circuit,
+gets no word.
 
 ### C050 - Firmware and microcontroller do not match
 
@@ -964,8 +1014,6 @@ apart: give each its number, `drive1: Joint24(NODE: 1)`, and take it as the addr
 Outputs on different boards push against each other, most often because `tx` leads to `tx`. One of the
 two boards has to swap them, or the cable.
 
-## Firmware and simulation
-
 ### J034 - A bus that is too full
 
 The frames that `bus` lists take more of its time than `load` allows, 80 % if nothing is said, each counted
@@ -976,6 +1024,16 @@ on the wire is over, and one that was disturbed is sent again.
 
 `on` names a net where nothing speaks CAN, RS-485 or a serial line on one wire, for instance the side of the
 controller; or the rate is above what a transceiver bears; or the frames are longer than CAN FD allows.
+
+### J036 - A bus that knows no rest
+
+A terminated pair on which nobody sends falls together, and a receiver between its thresholds reads
+noise as bytes. Either resistors hold the wires apart, in one unit only: with 120 ohms at both ends and
+3.3 V, 390 ohms from the first wire to the supply and from the second to ground make 0.24 V. Or every
+receiver is of the kind whose datasheet promises a high output at 0 V. The voltage is computed from the
+resistors on all boards, without what the receivers take.
+
+## Firmware and simulation
 
 ### S001 - An expectation did not come true
 
@@ -2177,8 +2235,8 @@ gives, `rating { theta-ja 60C/W }`.
 
 ### H013 - A device that heats or moves something has no `safety`
 
-A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
-hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
+A motor, a servo or a part that tells its temperature is in the device or stands beside it in the
+`harness`, and nothing says what must hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
 
 ## Production test

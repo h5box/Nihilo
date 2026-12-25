@@ -34,7 +34,7 @@ part Mux4051 {
     pin 13 CH0 analog cell way
     pin 14 CH1 analog cell way
     pin 15 CH2 analog cell way
-    pin 16 VDD power-in operating 3V..20V absolute -0.5V..20V
+    pin 16 VDD power-in draws 3mA operating 3V..20V absolute -0.5V..20V  // draws: p6, static, VDD 20V, 85C and 125C
     need decoupling VDD 100nF within 5mm
     model {
         switch x0 CH0 COM ron 470ohm roff 1Gohm
@@ -51,7 +51,7 @@ part Mux4051 {
     source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
-        pin1 -3.6mm 5mm
+        pin1 -3.6mm 5.05mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }
@@ -80,7 +80,7 @@ part Mux4052 {
     pin 13 XCOM analog cell com
     pin 14 XCH1 analog cell way
     pin 15 XCH2 analog cell way
-    pin 16 VDD power-in operating 3V..20V absolute -0.5V..20V
+    pin 16 VDD power-in draws 3mA operating 3V..20V absolute -0.5V..20V  // draws: p6, static, VDD 20V, 85C and 125C
     need decoupling VDD 100nF within 5mm
     model {
         switch x0 XCH0 XCOM ron 470ohm roff 1Gohm
@@ -97,7 +97,7 @@ part Mux4052 {
     source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
-        pin1 -3.6mm 5mm
+        pin1 -3.6mm 5.05mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }
@@ -133,7 +133,7 @@ part Mux4067 {
     pin 21 I10 analog cell way
     pin 22 I9 analog cell way
     pin 23 I8 analog cell way
-    pin 24 VCC power-in operating 2V..6V absolute -0.5V..7V
+    pin 24 VCC power-in draws 160uA operating 2V..6V absolute -0.5V..7V  // draws: p8, static, VCC 6V, -55C..125C, inputs at the rails
     need decoupling VCC 100nF within 5mm
     model {
         switch x0 I0 COM ron 90ohm roff 1Gohm
@@ -177,7 +177,7 @@ part Switch3157 {
     pin 2 GND ground
     pin 3 B1 analog cell way
     pin 4 A analog cell way
-    pin 5 VCC power-in operating 1.65V..5.5V absolute -0.5V..6.5V
+    pin 5 VCC power-in draws 35uA operating 1.65V..5.5V absolute -0.5V..6.5V  // draws: p9, static, VCC 5.5V, -40C..125C, S at a rail
     pin 6 S input cell in
     need decoupling VCC 100nF within 5mm
     model {

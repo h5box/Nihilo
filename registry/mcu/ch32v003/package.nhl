@@ -30,7 +30,9 @@ part Ch32v003 {
     pin 7 VSS ground max 80mA
     pin 8 PD0 bidir cell io
     // 2.7 V without the converter.
-    pin 9 VDD power-in operating 2.8V..5.5V absolute -0.3V..5.5V max 100mA
+    // Table 3-6-2 names 7.4 mA at 5 V and 48 MHz with every peripheral on, but as typical only: a third
+    // more is an estimate.
+    pin 9 VDD power-in draws 10mA operating 2.8V..5.5V absolute -0.3V..5.5V max 100mA
     pin 10 PC0 bidir cell io
     pin 11 PC1 bidir cell tolerant
     pin 12 PC2 bidir cell tolerant

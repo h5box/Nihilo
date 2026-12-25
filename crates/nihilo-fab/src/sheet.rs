@@ -604,7 +604,7 @@ impl<'a> Sheet<'a> {
     /// Real parts that the assembler does not fit, and why.
     fn own_parts(&self) -> Vec<(PartId, &'static str)> {
         let fitted: Vec<PartId> = self.o.assembly.iter().flat_map(|a| &a.placed).map(|p| p.id).collect();
-        let left = self.d.real_parts().filter(|(id, _)| self.d.def(*id).class != PartClass::TestPoint && !fitted.contains(id));
+        let left = self.d.real_parts().filter(|(id, _)| !self.d.is_bare(*id) && !fitted.contains(id));
         let mut out: Vec<(PartId, &str)> = left
             .map(|(id, p)| match &p.source {
                 s if s.owned => (id, "you have it already"),
@@ -732,6 +732,11 @@ impl<'a> Sheet<'a> {
         };
         p.table(["part", "what", "from", "pieces", "USD"], lines.iter().map(row).collect::<Vec<_>>());
         p.say(format!("That is for {}. None of it is soldered to the board.", many(self.o.devices, "device")));
+        for part in self.d.parts.iter().filter(|x| self.d.defs[x.def].off_board) {
+            if let Some(more) = &part.source.fitting {
+                p.say(format!("**{}**: {more}", part.refdes));
+            }
+        }
     }
 
     /// Brackets and the like, which no factory of boards makes.

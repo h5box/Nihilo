@@ -142,32 +142,63 @@ impl<'a> Facts<'a> {
         self.d.nets[net].kind == NetKind::Signal && self.d.pins_on(net).any(|(r, p)| r.part == part && p.kind == PinKind::Analog)
     }
 
+    /// What a pin works at, for so many cells as this part has.
+    pub fn works_at(&self, r: PinRef) -> Option<Range> {
+        let (p, pin) = (&self.d.parts[r.part], &self.d.def(r.part).pins[r.pin]);
+        let times = pin.per.as_ref().and_then(|name| p.params.get(name)).map_or(1.0, |q| q.value);
+        pin.operating.map(|range| Range::new(range.min * times, range.max * times))
+    }
+
+    /// Whether a cell gives its current at this pin, whatever its package calls the pin.
+    pub fn is_plus(&self, r: PinRef) -> bool {
+        let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
+        let volts = |net: Option<NetId>| net.map(|n| &self.d.nets[n]).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts);
+        def.class == PartClass::Battery
+            && match def.pins.iter().position(|pin| pin.kind == PinKind::PowerOut) {
+                Some(_) => def.pins[r.pin].kind == PinKind::PowerOut,
+                None => volts(p.pins[r.pin]).is_some_and(|v| v > 0.0 && p.pins.iter().all(|n| volts(*n).unwrap_or(0.0) <= v)),
+            }
+    }
+
+    /// The highest level that an output puts on a net.
+    fn driver(&self, net: NetId) -> Option<(f64, String)> {
+        self.digital(net)
+            .filter(|(_, _, role)| *role == Role::Drives)
+            .filter_map(|(r, _, _)| Some((self.cell_volts(r)?, self.d.pin_path(r))))
+            .max_by(|a, b| a.0.total_cmp(&b.0))
+    }
+
+    /// What resistors pull a net to: volts, ohms and by whom. Several in a row count as one. `None` where one ends
+    /// at a ground or a reference that a chip on the net `of` has for itself: where that lies nobody has said.
+    fn pulls(&self, net: NetId, of: NetId, seen: &mut BTreeSet<NetId>) -> Option<Vec<(f64, f64, String)>> {
+        let mut out = Vec::new();
+        for (part, ohms, to) in self.resistors(net) {
+            if self.d.pins_on(of).any(|(r, _)| self.holds(r.part, to)) {
+                return None;
+            }
+            let n = &self.d.nets[to];
+            match (n.kind, self.driver(to)) {
+                (NetKind::Ground, _) => out.push((0.0, ohms, String::new())),
+                (NetKind::Power, _) => out.extend(n.volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),
+                (NetKind::Signal, Some((v, name))) => out.push((v, ohms, name)),
+                (NetKind::Signal, None) if seen.insert(to) => {
+                    let behind = self.pulls(to, of, seen)?;
+                    out.extend(shared(&behind).map(|(v, r, name)| (v, r + ohms, name)));
+                }
+                (NetKind::Signal, None) => {}
+            }
+        }
+        Some(out)
+    }
+
     /// Highest level this net can take, with the pin or part that puts it there.
     /// An output on the net decides alone; otherwise resistors to supplies, to
     /// ground and to nets driven high share the voltage between them.
     pub fn high_level(&self, net: NetId) -> Option<(f64, String)> {
-        let driver = |n: NetId| {
-            self.digital(n)
-                .filter(|(_, _, role)| *role == Role::Drives)
-                .filter_map(|(r, _, _)| Some((self.cell_volts(r)?, self.d.pin_path(r))))
-                .max_by(|a, b| a.0.total_cmp(&b.0))
-        };
-        if let Some(x) = driver(net) {
+        if let Some(x) = self.driver(net) {
             return Some(x);
         }
-        let mut pulls: Vec<(f64, f64, String)> = Vec::new();
-        for (part, ohms, to) in self.resistors(net) {
-            // The lower half of a divider that ends at a ground or a reference of the chip itself: where
-            // that lies nobody has said.
-            if self.d.pins_on(net).any(|(r, _)| self.holds(r.part, to)) {
-                return None;
-            }
-            match self.d.nets[to].kind {
-                NetKind::Ground => pulls.push((0.0, ohms, String::new())),
-                NetKind::Power => pulls.extend(self.d.nets[to].volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),
-                NetKind::Signal => pulls.extend(driver(to).map(|(v, name)| (v, ohms, name))),
-            }
-        }
+        let mut pulls = self.pulls(net, net, &mut BTreeSet::from([net]))?;
         for (r, _) in self.d.pins_on(net) {
             let supply = self.d.supply_net(r).and_then(|n| self.d.nets[n].volts);
             for port in &self.d.def(r.part).ports {
@@ -176,9 +207,7 @@ impl<'a> Facts<'a> {
                 }
             }
         }
-        let strongest = pulls.iter().max_by(|a, b| a.0.total_cmp(&b.0)).filter(|p| p.0 > 0.0)?;
-        let (amps, siemens) = pulls.iter().fold((0.0, 0.0), |(i, g), (v, r, _)| (i + v / r, g + 1.0 / r));
-        Some((amps / siemens, strongest.2.clone()))
+        shared(&pulls).filter(|(v, ..)| *v > 0.0).map(|(v, _, name)| (v, name))
     }
 
     pub fn path(&self, part: PartId) -> &'a str {
@@ -191,4 +220,11 @@ impl<'a> Facts<'a> {
     pub fn about(&self, d: Diag, part: PartId) -> Diag {
         d.at_opt(self.origin(part)).about(self.path(part))
     }
+}
+
+/// Resistors that meet in one place: the voltage there, their resistance together, and who pulls to the highest voltage.
+fn shared(pulls: &[(f64, f64, String)]) -> Option<(f64, f64, String)> {
+    let strongest = pulls.iter().max_by(|a, b| a.0.total_cmp(&b.0))?;
+    let (amps, siemens) = pulls.iter().fold((0.0, 0.0), |(i, g), (v, r, _)| (i + v / r, g + 1.0 / r));
+    Some((amps / siemens, 1.0 / siemens, strongest.2.clone()))
 }

@@ -432,6 +432,21 @@ fn fixed(f: &Facts, out: &mut Diags) {
             continue;
         }
         let mut data = serde_json::Map::from_iter([(f.path(a).to_string(), room(a))]);
+        if b.is_none()
+            && clash == place::Clash::Outline
+            && let Some(at) = placed.iter().find(|p| p.part == a)
+            && let Some(radius) = fitting_corner(f.d, at)
+        {
+            let (name, corner) = (f.path(a), f.d.board.corner_mm);
+            let text = format!("{name} fits between the edges of the board, but not into its rounded corner of {corner} mm");
+            let help = format!(
+                "write `corner {radius}mm` or less in `board`, or move it: {}; its pads keep the `edge` of `rules`, {} mm, from the rounding, too",
+                spans(a),
+                f.d.board.rules.edge_mm
+            );
+            out.push(f.about(Diag::error("C035", text), a).help(help).data(serde_json::json!({ "corner_mm": corner, "fits_mm": radius })));
+            continue;
+        }
         let (d, there) = match b {
             Some(b) => {
                 data.insert(f.path(b).to_string(), room(b));
@@ -441,6 +456,18 @@ fn fixed(f: &Facts, out: &mut Diags) {
         };
         out.push(f.about(d, a).help(format!("change their `place`: {}, {there}", spans(a))).data(data.into()));
     }
+}
+
+/// The largest rounding with which a part has room where it stands, in tenths of a millimetre, if only
+/// the rounding is in its way.
+fn fitting_corner(d: &Design, at: &Placement) -> Option<f64> {
+    let mut square = d.clone();
+    let mut fits = |tenths: u32| {
+        square.board.corner_mm = f64::from(tenths) / 10.0;
+        place::Footing::new(&square, at).clash_with_board(&square).is_none()
+    };
+    let most = (d.board.corner_mm * 10.0).ceil() as u32;
+    (0..most).rev().find(|t| fits(*t)).map(|t| f64::from(t) / 10.0)
 }
 
 /// What of the board is in the way of parts, and where.
@@ -465,7 +492,7 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
 
 /// A part without a `body` counts as flat, and the enclosure is as high as its parts.
 fn heights(f: &Facts, out: &mut Diags) {
-    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && f.d.def(*id).class != PartClass::TestPoint;
+    let unknown = |id: &PartId| f.d.body(*id).size_mm.2 <= 0.0 && !f.d.is_bare(*id);
     let parts: Vec<PartId> = f.d.real_parts().map(|(id, _)| id).filter(unknown).collect();
     let (Some(first), true) = (parts.first(), f.d.enclosure.is_some()) else { return };
     let names: Vec<&str> = parts.iter().map(|id| f.path(*id)).collect();
@@ -487,8 +514,14 @@ fn size(f: &Facts, out: &mut Diags) {
     // Rounded to a tenth, a little too much would look like enough.
     let show = |(x, y, z): (f64, f64, f64)| [x, y, z].map(|v| format!("{}", (v * 1000.0).round() / 1000.0)).join(" x ");
     let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));
+    let mut turned = (*f.d).clone();
+    turned.limits.size_mm = Some((limit.1, limit.0, limit.2));
     if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
         d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
+    } else if !turned.is_too_large() {
+        let help = "turned by 90 degrees it fits, and nobody turns it for you: `size` in `limits` is width x depth x height as the board \
+                    lies, so swap the first two there";
+        d = d.help(help);
     }
     out.push(d);
 }

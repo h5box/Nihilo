@@ -10,6 +10,7 @@ mod bus;
 mod commerce;
 mod currents;
 mod facts;
+mod inlet;
 mod labels;
 mod load;
 mod machine;
@@ -28,6 +29,7 @@ pub fn check(d: &Design) -> Diags {
     let f = facts::Facts::new(d);
     let mut out = Diags::default();
     power::check(&f, &mut out);
+    inlet::check(&f, &mut out);
     signal::check(&f, &mut out);
     load::check(&f, &mut out);
     currents::check(&f, &mut out);

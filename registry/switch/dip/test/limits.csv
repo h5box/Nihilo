@@ -1,0 +1,11 @@
+# Kingtek DSHP04TSGET, DSHP06TSGET, DSHP08TSGET, 20 March 2012
+part,what,pin,low,high,page
+Dip4,amps,,,25mA,1
+Dip4,volts,,,24V,1
+Dip4,ambient,,-40C,85C,1
+Dip6,amps,,,25mA,1
+Dip6,volts,,,24V,1
+Dip6,ambient,,-40C,85C,1
+Dip8,amps,,,25mA,1
+Dip8,volts,,,24V,1
+Dip8,ambient,,-40C,85C,1

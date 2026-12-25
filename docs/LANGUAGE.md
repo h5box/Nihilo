@@ -83,6 +83,7 @@ definition of a part that is a name and no number. One with other signs stands i
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
+use diode/m7
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -96,6 +97,7 @@ device Sentinel {
     net V3V3 3.3V                    // a supply with its nominal voltage
     net GND ground
     net VREF                         // a plain signal
+    net VRGB 4.4V                    // behind a diode
 
     usb: UsbPower                    // a module: socket, regulator and what they need
     usb.v3v3 -- V3V3
@@ -131,7 +133,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    rgb.VDD -- usb.vbus
+    usb.vbus -- drgb: M7 -- VRGB                    // USB may bring 5.5 V, the lamp bears 5.3 V
+    rgb.VDD -- VRGB
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN
     V3V3 -- c1: Cap(100nF) -- GND
@@ -967,7 +970,7 @@ for good in `rating { amps 500mA }`.
 | attribute | meaning |
 |---|---|
 | `supply VDD` | the pin that powers this input/output cell |
-| `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage |
+| `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage. `operating 3V..4.2V per cells` multiplies it by a parameter of the part |
 | `absolute -0.3V..6V` | absolute maximum against ground |
 | `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
@@ -977,6 +980,7 @@ for good in `rating { amps 500mA }`.
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+| `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
 | `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
@@ -985,7 +989,8 @@ settled when it moves by less than 10 µV. Whoever writes the package fills it i
 the converter at its largest gain or with its noise if that is more; the solver goes down to a tenth
 of it, and no lower than 1 nV.
 
-Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
+Whatever reads a level needs a `supply`, or `vih` and `vil` in volts. An `open-drain` pin that belongs to no
+`port` only pulls down, and needs neither.
 
 `cell io { supply VDD; vih 0.7; .. }` gives a set of attributes a name;
 `pin 5 PA1 bidir cell io` uses it. **`through A B`** lets the part stand in a chain,
@@ -1075,7 +1080,8 @@ that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. The order number alone is enough, `Schottky(mpn: "SS34")`: the
 row has the numbers. No row, no part: Nihilo does not invent components. The
-first `param` is the value of the part: it stands in the parts list and on the drawing.
+first `param` is the value of the part: it stands in the parts list and on the drawing. A chip that `source`
+gives one order number keeps that instead.
 Firmware is told the numbers of the parts on the board, so that nothing has to be written
 twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
@@ -1276,7 +1282,10 @@ inverted output of a timer.
 
 **`need`** states what the datasheet demands around the part: `decoupling PIN 100nF
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
-`polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
+in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
+C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,
@@ -1301,8 +1310,8 @@ that somebody has held this very number against the assembler's preview and foun
 `alike` that this was so for a part which the assembler draws alike. `look-for "..."` tells
 the person who compares the preview what a mistake looks like, `bake` has the part dried
 before soldering, `fitting "..."` says what to mind when it is soldered by hand.
-`accessory 2 "what it is" { .. }` names what has to be bought along with the part, in the
-words of `source`.
+Beside `source`, not inside it, `accessory 2 "what it is" { .. }` names what has to be bought along with
+the part, in the words of `source`.
 
 **Footprints** are drawn in millimetres, y up, seen from above:
 
@@ -1325,7 +1334,7 @@ footprint "USB-C" {
 }
 ```
 
-A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
+A pad is `rect`, `roundrect`, `oval` or `circle`, which takes one diameter (`circle 1.7mm at ..`), and one that ends with `no-paste` gets no
 solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
 layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
 `hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless

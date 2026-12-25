@@ -202,6 +202,9 @@ pub struct PinDef {
     pub supply: Option<String>,
     /// Recommended voltage at the pin. For `PowerOut` it is the output voltage.
     pub operating: Option<Range>,
+    /// The parameter that `operating` is multiplied by: the cells in series of a battery.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub per: Option<String>,
     /// Absolute maximum, relative to ground.
     pub absolute: Option<Range>,
     /// Absolute maximum above the pin's own supply (`VDD + 0.3 V` style);
@@ -218,15 +221,18 @@ pub struct PinDef {
     /// What the pin's protection may carry for good; 5 mA where nothing is said.
     pub clamp_max_amps: Option<f64>,
     pub farads: Option<f64>,
-    /// The smallest difference that the part tells here, V: a count of a converter or its noise.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub resolution: Option<f64>,
     /// Of a supply pin: the most that the part takes there while it works, amperes. `max_amps` is
     /// what the pin survives.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub draws_amps: Option<f64>,
+    /// The smallest difference that the part tells here, V: a count of a converter or its noise.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resolution: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
+    /// Its maker allows that nothing is wired to it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub optional: bool,
     /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
     pub inside: bool,
 }
@@ -524,6 +530,19 @@ pub enum Need {
     Tie {
         pin: usize,
         to: usize,
+    },
+    /// While nobody sends, the first pin has to lie so many volts above the second: a receiver that
+    /// knows no rest between its thresholds.
+    Idle {
+        pins: (usize, usize),
+        volts: f64,
+    },
+    /// What goes from the first pin to the second is limited to so many volts over the resistor at `by`; the
+    /// range is what one piece differs from another.
+    Limit {
+        pins: (usize, usize),
+        by: usize,
+        volts: Range,
     },
     /// The factory must be able to touch this pin: programming, test.
     Access {

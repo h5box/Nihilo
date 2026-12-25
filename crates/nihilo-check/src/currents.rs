@@ -64,8 +64,10 @@ fn unfused(f: &Facts, out: &mut Diags) {
                 continue;
             }
             let gives = match def.class {
-                PartClass::Battery => def.pins[pin].kind == PinKind::PowerOut && def.ratings.amps.is_none_or(|a| a >= LARGE),
-                PartClass::Connector => !usb && def.pins[pin].max_amps.is_some_and(|a| a >= LARGE) && fed_with(d, net) >= LARGE,
+                PartClass::Battery => f.is_plus(PinRef { part: id, pin }) && def.ratings.amps.is_none_or(|a| a >= LARGE),
+                PartClass::Connector => {
+                    !usb && def.pins[pin].max_amps.is_some_and(|a| a >= LARGE) && fed_with(d, net, PinRef { part: id, pin }) >= LARGE
+                }
                 _ => false,
             };
             if !gives {
@@ -84,16 +86,18 @@ fn unfused(f: &Facts, out: &mut Diags) {
             let Some(first) = d.pins_on(net).map(|(r, _)| r).find(fails) else { continue };
             let text =
                 format!("nothing melts between {} and {}: a short behind it gets all that the supply has", f.path(id), f.path(first.part));
-            let help = "put a fuse right behind it; if the supply gives less than 5 A, say so with `rating { amps 3A }` of its part";
+            let help = "put a fuse right behind it; if the supply or the battery gives less than 5 A, say so with `rating { amps 3A }` of its part";
             out.push(f.about(Diag::warning("C063", text).help(help), id).about(&d.nets[net].name));
             break;
         }
     }
 }
 
-/// What feeds a net from outside gives at most, amperes: endless where nobody says, nothing where nobody feeds it.
-fn fed_with(d: &Design, net: NetId) -> f64 {
-    let feeds = d.pins_on(net).filter(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut);
+/// What feeds a net from outside through this plug gives at most, amperes: endless where nobody says, nothing where
+/// nobody feeds it, or where the source says that the supply is plugged in somewhere else.
+fn fed_with(d: &Design, net: NetId, plug: PinRef) -> f64 {
+    let here = |r: PinRef| d.plugged(r).next().is_none() || d.plugged(r).any(|real| real == plug);
+    let feeds = d.pins_on(net).filter(|(r, p)| d.def(r.part).is_virtual() && p.kind == PinKind::PowerOut && here(*r));
     let gives = |r: PinRef| d.parts[r.part].params.get("amps").map(|q| q.value).or(d.def(r.part).ratings.amps).unwrap_or(f64::INFINITY);
     feeds.map(|(r, _)| gives(r)).fold(0.0, f64::max)
 }

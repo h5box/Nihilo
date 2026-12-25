@@ -264,7 +264,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
 /// it lies, and never what is bought along with a part.
 fn own(d: &Design) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();
-    for (id, p) in d.delivered_parts().filter(|(id, _)| d.def(*id).class != PartClass::TestPoint) {
+    for (id, p) in d.delivered_parts().filter(|(id, _)| !d.is_bare(*id)) {
         out.extend((!d.fitted_by_factory(id)).then(|| (p.refdes.clone(), 1)));
         let along = d.def(id).accessories.iter().enumerate();
         out.extend(along.map(|(i, a)| (format!("{}-{}", p.refdes, i + 1), a.count)));

@@ -1,0 +1,18 @@
+# Kangnex WJ15EDGRC-3.81, version A. The sheet neither numbers nor names the contacts: the package counts from the left,
+# seen from where the plug comes. Not read twice.
+part,pad,name,kind
+Plug2,1,P1,passive
+Plug2,2,P2,passive
+Plug3,1,P1,passive
+Plug3,2,P2,passive
+Plug3,3,P3,passive
+Plug4,1,P1,passive
+Plug4,2,P2,passive
+Plug4,3,P3,passive
+Plug4,4,P4,passive
+Plug6,1,P1,passive
+Plug6,2,P2,passive
+Plug6,3,P3,passive
+Plug6,4,P4,passive
+Plug6,5,P5,passive
+Plug6,6,P6,passive
