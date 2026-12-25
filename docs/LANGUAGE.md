@@ -897,6 +897,7 @@ has at least half the value and is placed `near` that pin.
 | `I003` | pull resistors for pins that must not float |
 | `I004` | a level shifter where a driver's voltage does not suit an input |
 | `I005` | test points for supplies, programming and serial, unless a through-hole contact offers one |
+| `I006` | tracks and gaps of 0.15 mm and vias of 0.5 mm where a chip has pins 0.4 mm apart or closer and `rules` say nothing of them: they cost no more |
 
 Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.c_pd7` and can be placed,
 given another `value`, varied and measured like any other. Capacitors get at least twice the

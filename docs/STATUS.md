@@ -41,7 +41,8 @@ way there:
   out complete with QFN-32, QFN-56 (0.4 mm) and LQFP-100. With the rules that the hint of F002 names,
   which cost no more, all came out complete with QFN-56, LQFP-64 and LQFP-100, and the rule check
   found nothing on any of the nine. With the usual rules LQFP-100 was complete, and
-  QFN-56 lacked 2 to 10 connections: a track there just fits between two pins. On two layers it is worse.
+  so was QFN-56 on three of three; with places that were found for two layers it lacked 2 and 3 connections.
+  A device with such a chip gets the finer rules by itself, unless its source has others (I006).
   `crates/nihilo-fab/tests/dense.rs` makes them.
 - Boards of 48 to 410 parts, ten made up ones, two layers or four, with 129 to 1076 pads, were all
   complete, and KiCad found nothing on them. On four

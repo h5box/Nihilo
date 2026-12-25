@@ -1763,3 +1763,30 @@ fn a_map_may_leave_each_role_its_choice() {
     wrong("function uart tx rx { map U1 { tx P1; rx } }", "E021");
     wrong("function uart tx rx { map U1 { tx P1; rx P9 } }", "E040");
 }
+
+/// Two rows of pins, and what comes of the rules of the board.
+#[test]
+fn fine_pins_get_finer_rules() {
+    let rules = |pitch: f64, board: &str| {
+        let pads: String = (0..4).map(|k| format!("pad {} rect 0.2mm x 0.8mm at {}mm 0mm\n", k + 1, k as f64 * pitch)).collect();
+        let pins: String = (1..=4).map(|k| format!("pin {k} P{k} passive\n")).collect();
+        let part = format!(
+            "part Fine {{\nclass other\nbrief \"Fine\"\n{pins}footprint \"Fine\" {{\n{pads}courtyard 4mm x 4mm\n}}\nbody 2mm x 2mm x 1mm leads 0.3mm\n}}\n"
+        );
+        let body = "V3 -- fine: Fine\nfine.P2 -- r: Res(1k) -- GND\nfine.P3 -- GND\nfine.P4 -- V5\nboard { size 30mm x 30mm\n";
+        let wired = body.replace("V3 -- fine: Fine", "fine: Fine\nfine.P1 -- V3");
+        let d = design(&device(&format!("{wired}{board} }}")).replace("device T", &format!("{part}device T")));
+        let told: Vec<String> = d.notes.iter().filter(|n| n.code == "I006").map(|n| n.message.clone()).collect();
+        let r = &d.board.rules;
+        ([r.track_mm, r.clearance_mm, r.via_mm, r.via_drill_mm], told)
+    };
+    let usual = [0.2, 0.2, 0.6, 0.3];
+    let text = "took `rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }`: the pins of fine are 0.4 mm apart";
+    assert_eq!(rules(0.4, ""), ([0.15, 0.15, 0.5, 0.3], vec![text.to_string()]));
+    assert_eq!(rules(0.45, ""), (usual, vec![]));
+    // Whoever says one of them has thought of all.
+    assert_eq!(rules(0.4, "rules { clearance 0.18mm }"), ([0.2, 0.18, 0.6, 0.3], vec![]));
+    assert_eq!(rules(0.4, "rules { edge 0.4mm }").0, [0.15, 0.15, 0.5, 0.3]);
+    // Copper of 70 um is not etched as finely.
+    assert_eq!(rules(0.4, "copper 70um").0, [0.16, 0.16, 0.5, 0.3]);
+}
