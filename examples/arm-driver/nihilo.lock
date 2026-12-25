@@ -90,7 +90,7 @@ sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
-sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+sha256 = "3521c8bf29721bb42e896f95336b7fdffcc436339d62467bb6661d59c96f26fe"
 
 [packages."passive/shunt"]
 version = "1.0.0"

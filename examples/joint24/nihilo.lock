@@ -102,7 +102,7 @@ sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."passive/hybrid"]
 version = "1.0.0"
-sha256 = "94856cf9d183128bfbea551693fc81d961098ad8f21a2d5016ad2e15c832b48e"
+sha256 = "466c231dea029e43dae20fdb030bc38fd4003adb44567b59679beabca60b44eb"
 
 [packages."passive/ntc"]
 version = "1.0.0"
