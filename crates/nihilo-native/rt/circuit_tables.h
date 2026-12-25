@@ -375,6 +375,7 @@ typedef struct nh_tread {
     double amps;
     nh_plane mean;
     int zone; /* -1 before the first round */
+    bool cut; /* this round went less far than the plane before it says */
 } nh_tread;
 static inline double nh_trod(const nh_tread *at, double high, double middle) {
     return at->zone < 0 ? at->amps : at->mean.g1 * high + at->mean.g2 * middle + at->mean.k;
@@ -435,9 +436,9 @@ static inline double nh_next_tread(const nh_leg *l, double high, double half, do
 }
 
 static inline nh_twin nh_share(const nh_leg *l, double high, double middle, nh_tread *at) {
-    double amps = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0;
+    double goal = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0, amps = goal;
     if (l->dead > 0 && at->zone >= 0)
-        amps = nh_next_tread(l, high, half, at->amps, amps);
+        amps = nh_next_tread(l, high, half, at->amps, goal);
     double share = l->high, bends = 0, volts = 0, slope = l->ohms, lost = l->ohms * half * half / 3;
     int zone = 0;
     if (l->dead > 0) {
@@ -453,7 +454,7 @@ static inline nh_twin nh_share(const nh_leg *l, double high, double middle, nh_t
     double g = 1 / slope;
     nh_plane i = {g * share, -g, amps + g * (volts - l->ohms * amps)};
     double grows = share + bends * amps, from = -bends * amps * amps, more = high > NH_NEAR ? lost / high : 0;
-    *at = (nh_tread){amps, i, zone};
+    *at = (nh_tread){amps, i, zone, amps != goal};
     return (nh_twin){.high = {grows * i.g1, grows * i.g2, grows * i.k + from + more},
                      .low = {(1 - grows) * i.g1, (1 - grows) * i.g2, (1 - grows) * i.k - from - more}};
 }
@@ -595,9 +596,9 @@ static inline double nh_next_bend(double from, double to, double half) {
 static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tread *at) {
     if (l->even == 0)
         return (nh_twin){{0, 0, 0}, {0, 0, 0}};
-    double amps = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0;
+    double goal = nh_trod(at, high, middle), half = high > 0 ? high * l->swing : 0, amps = goal;
     if (at->zone >= 0)
-        amps = nh_next_bend(at->amps, amps, half);
+        amps = nh_next_bend(at->amps, goal, half);
     double wide = 1e-3 * (1 + fabs(amps));
     nh_mean m = nh_weigh(l, high, amps);
     /* So close to the last round the slope is still the same. */
@@ -606,7 +607,7 @@ static inline nh_twin nh_pair(const nh_duo *l, double high, double middle, nh_tr
                    : wide / (m.middle - nh_weigh(l, high, amps + wide).middle);
     double lost = high > NH_NEAR ? m.lost / high : 0;
     nh_plane i = {g * m.share, -g, amps + g * (m.middle - m.share * high)};
-    *at = (nh_tread){amps, i, 0};
+    *at = (nh_tread){amps, i, 0, amps != goal};
     return (nh_twin){.high = {m.share * i.g1, m.share * i.g2, m.share * i.k + lost},
                      .low = {(1 - m.share) * i.g1, (1 - m.share) * i.g2, (1 - m.share) * i.k - lost}};
 }
@@ -824,18 +825,20 @@ typedef struct nh_element_def {
     /* For clusters in closed form: meters for its current, the voltage across it
      * and its heat, or -1. */
     int amps, volts, heat;
-    bool limited; /* a switch that lets no more than some current through */
+    bool backwards; /* NH_THROUGH counts what flows from its second node to its first */
+    bool limited;   /* a switch that lets no more than some current through */
 } nh_element_def;
 
+enum { NH_CONTACTS = 4 }; /* CONTACTS in plan.rs */
 /* Two transistors between a supply and something with a coil or a motor at their middle. First the
  * upper one, then the lower one. */
 typedef struct nh_pair_def {
-    int bridge, fet[2]; /* elements */
-    int pin[2];         /* of the driver */
-    int resistor[2];    /* element between that and the gate, or -1 */
-    int shunt;          /* element between the lower one and ground, or -1 */
-    int contact[2];     /* switches that lead to further coils, or -1 */
-    int idle[2];        /* the meters NH_IDLE of the two, or -1 */
+    int bridge, fet[2];       /* elements */
+    int pin[2];               /* of the driver */
+    int resistor[2];          /* element between that and the gate, or -1 */
+    int shunt;                /* element between the lower one and ground, or -1 */
+    int contact[NH_CONTACTS]; /* switches that lead to further coils, or -1 */
+    int idle[2];              /* the meters NH_IDLE of the two, or -1 */
 } nh_pair_def;
 
 /* A transistor whose gate no resistor holds. Its net may be held through a pin, a switch or what a
@@ -852,7 +855,8 @@ typedef struct nh_stack_def {
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
  * first eight kinds are added up over time. */
 typedef enum {
-    NH_THROUGH, /* A, magnitude of the current through the first element of the part */
+    NH_THROUGH, /* A, magnitude of the current through the first element of the part, or all that enters one with two
+                   ends */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
     NH_STAGE,   /* A, through the output stage of a pin into its net */
     NH_SOURCE,  /* A, delivered by supplies */
@@ -861,6 +865,7 @@ typedef enum {
     NH_IDLE,    /* A, that NH_STEEP shows of a transistor in a mean and that flows in its pulse only */
     NH_STEEP,   /* A, magnitude of the current through a diode or a transistor */
     NH_VOLTS,   /* V, across the first element of the part, or its supply */
+    NH_GATE,    /* V, between gate and source of a transistor */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
 typedef struct nh_meter_def {

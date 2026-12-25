@@ -459,8 +459,10 @@ TEST(small_ones) {
     expect_fault("TIM9 has neither an encoder mode nor");
     get(CCR(TIM6, 1));
     expect_fault("TIM6 has no such register");
-    /* As ST's library does when it sets CR2 */
+    /* As ST's library does when it switches the timer off, and when it sets CR2 */
+    CHECK(get(CCER(TIM6)) == 0);
     CHECK(get(SMCR(TIM6)) == 0);
+    CHECK(get(CCER(TIM6)) == 0); /* and when it stops any timer; reserved in RM0090 20.4.9 */
     no_fault();
     set(SMCR(TIM6), 0);
     expect_fault("TIM6 has no such register");
@@ -468,8 +470,15 @@ TEST(small_ones) {
 
 TEST(not_modelled) {
     start();
+    /* 17.4.7 and 17.4.19: neither says anything without a trigger, and without DMAR. */
     set(DCR(TIM1), 0x500);
+    set(CCMR(TIM1, 1), 0x6c);
+    CHECK(get(DCR(TIM1)) == 0x500 && get(CCMR(TIM1, 1)) == 0x6c);
+    no_fault();
+    set(DCR(TIM1) + 4, 0);
     expect_fault("a burst of a timer's DMA requests");
+    set(SMCR(TIM1), 5 << 4 | 6);
+    expect_fault("an output that a trigger speeds up");
     set(OR(TIM5), 0x40);
     expect_fault("TIMx_OR");
     set(CR1(TIM1), CEN);

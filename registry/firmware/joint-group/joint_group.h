@@ -17,6 +17,7 @@
 #include "../motion/motion.h"
 
 enum { JOINT_GROUP_MOST = 8 };
+#define JOINT_GROUP_WAIT_S 0.1f
 
 typedef struct {
     uint8_t node;         /* 1..127; 0: not on this bus, and yours to drive by g.order */
@@ -26,6 +27,10 @@ typedef struct {
     float torque;         /* Nm, never more */
     float inertia;        /* kg m2 that the joint speeds up: gives the torque for it ahead. 0: none */
     float astray;         /* rad between where it should be and where it is that mean: something holds it */
+    /* rad. When a joint falls behind by so much at once, all stop and wait for it: whatever let it go would
+     * otherwise let go a spring that `kp` winds up. For JOINT_GROUP_WAIT_S, then it counts as held. What it
+     * always lags behind, as under a weight, does not count. 0: nobody waits for it. */
+    float give;
 } joint_group_member;
 
 typedef struct {
@@ -58,6 +63,8 @@ typedef struct {
     joint_group_state state;
     joint_group_reason reason;
     int who;
+    /* 0..1 of their fastest speed for what joint_group_go() begins; yours to write. 1 after joint_group_init(). */
+    float pace;
     float feed[JOINT_GROUP_MOST]; /* Nm to add, such as against the weight; yours to write */
     joint_can_answer answer[JOINT_GROUP_MOST];
     motion_state now[JOINT_GROUP_MOST]; /* where they should be */
@@ -73,14 +80,27 @@ typedef struct {
      * its supply, it would jump there. */
     bool out[JOINT_GROUP_MOST];
     bool clearing[JOINT_GROUP_MOST];
+    bool absent[JOINT_GROUP_MOST];  /* joint_group_start_some() left it out */
+    uint8_t told[JOINT_GROUP_MOST]; /* the counter of its last command */
+    /* Ticks that a calibration may still take to begin; CALIBRATES once it has. 0: none is asked for. */
+    uint8_t calibrates[JOINT_GROUP_MOST];
+
+    float to[JOINT_GROUP_MOST];    /* where joint_group_go() sends them */
+    float usual[JOINT_GROUP_MOST]; /* rad that they lag behind, without what is sudden */
+    bool goes;                     /* to `to`, and not to rest */
+    int waits_for;                 /* a joint, or -1 */
+    uint32_t waited, since_start;
 } joint_group;
 
 /* False, and nothing is done, if the configuration makes no sense. */
 bool joint_group_init(joint_group *g, const joint_group_config *config);
 
-/* From off to held where they are. False unless every joint answers, is calibrated, knows its place,
- * is off without a fault, and is within its range. */
+/* From off, or from held after joint_group_clear(), to held where they are and ready to go. False unless every joint
+ * answers, is calibrated, knows its place, is off without a fault, and is within its range. */
 bool joint_group_start(joint_group *g);
+/* The same with only some of them, such as one on a bench: bit 0 of `which` is the first. The others stay off, need not
+ * answer, and what joint_group_go() says about them is not looked at. */
+bool joint_group_start_some(joint_group *g, uint32_t which);
 /* A new goal for all, at any time, also while they move. They arrive together. False if one of the goals
  * is outside the range or no number, or the group is not on: then nothing changes. */
 bool joint_group_go(joint_group *g, const float *to);
@@ -89,13 +109,23 @@ bool joint_group_go(joint_group *g, const float *to);
 void joint_group_rest(joint_group *g);
 /* The computer is still there. */
 void joint_group_alive(joint_group *g);
+/* While off: the joint measures its motor, some 5 s, for which it has to turn freely by a turn of the rotor. Any
+ * command to be off would end that, so it is only asked how it is; release, drop and clear end it. False, and `out` is
+ * not to be sent, if the group is not off or the joint has no node. */
+bool joint_group_calibrate(joint_group *g, int joint, uint8_t tag, joint_can_frame *out);
+/* It is at it, or about to begin. */
+bool joint_group_calibrating(const joint_group *g, int joint);
 /* No torque any more. An arm falls. */
 void joint_group_release(joint_group *g);
 /* Every joint does what it does in silence, at once; `out` goes to all. */
 void joint_group_drop(joint_group *g, joint_can_frame *out);
-/* Off, and each joint forgets the fault that it has when it answers next. */
+/* What stopped it is forgotten, and each joint forgets the fault that it has when it answers next. Joints that are held
+ * stay held, for an arm that lets go falls: joint_group_start() then goes on from there, also with those that had let
+ * go, and joint_group_release() lets go. After joint_group_drop() or a release it is off. */
 void joint_group_clear(joint_group *g);
 
+/* Stopped, cleared, and held until it starts again. */
+bool joint_group_cleared(const joint_group *g);
 bool joint_group_arrived(const joint_group *g);
 
 /* The number of frames in `out`: one for every joint with a node. */

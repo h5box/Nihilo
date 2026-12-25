@@ -36,6 +36,60 @@ fn a_short_overload_in_a_long_scenario() {
     }
 }
 
+const PLUG: &str = r#"
+use diode/m7
+use passive
+use world/usb-host
+device Plug {
+    net VBUS 5V
+    net VIN 4.5V
+    net GND ground
+    VBUS -- d: M7 -- VIN
+    VIN -- c: Cap(10uF) -- GND
+    VIN -- r: Res(1k) -- GND
+    harness { host: UsbHost }
+    host.VBUS -- VBUS
+    host.GND -- GND
+    host.CC1 -- rcc: Res(5.1k) -- GND
+}
+scenario plugs for 1s { }
+"#;
+
+/// What a capacitor takes through a resistance `R` from a supply of `U` leaves `C U^2 / 2` there, whatever `R` is:
+/// the integral of the square of the current is `C U^2 / 2R`. The heat of the diode tells no less.
+#[test]
+fn a_diode_bears_the_capacitor_behind_it() {
+    let p = fake::project(PLUG);
+    let mut d = fake::compile(&p);
+    let (part, c) = (d.part_by_path("d").unwrap(), d.part_by_path("c").unwrap());
+    let run = |d: &nihilo_ir::Design| {
+        let image = nihilo_native::build(&p, d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        run_scenario(&mut fake::start(&image, d, &d.scenarios[0]), d, &d.scenarios[0], &RunOptions::default()).unwrap()
+    };
+    // The peak is above the rating of a diode that is no better than this, and its heat is that of a moment.
+    let id = d.parts[part].def;
+    d.defs[id].ratings.peak_amps = Some(5.0);
+    let r = run(&d);
+    let load = r.nodes[0].parts[part];
+    // All of it in the 73 mohm of the diode, and the 4 V that its threshold leaves: the most that it can be.
+    let squares = 10e-6 * 4.0 * 4.0 / (2.0 * 0.073);
+    assert!(load.burst_joules / 0.073 > squares, "{load:?}");
+    assert!(load.peak_amps > 5.0 && load.peak_amps < 15.0);
+    assert!(findings(&d, std::slice::from_ref(&r)).0.is_empty(), "{:?}", findings(&d, &[r]));
+    // Without the time of its test the rating is the highest of all.
+    let surge = d.defs[id].ratings.surge_seconds.take();
+    assert!(surge.is_some());
+    let r = run(&d);
+    assert!(findings(&d, &[r]).0.iter().any(|x| x.code == "S003" && x.message.starts_with("d: peak current")));
+    // A thousand times the charge takes a thousand times as long.
+    d.defs[id].ratings.surge_seconds = surge;
+    for e in &mut d.parts[c].elements {
+        e.params.entry("farads".into()).and_modify(|f| *f *= 1000.0);
+    }
+    let r = run(&d);
+    assert!(findings(&d, &[r]).0.iter().any(|x| x.code == "S003" && x.message.starts_with("d: peak current")));
+}
+
 const TURNS: &str = r#"
 use passive
 use world/usb-host

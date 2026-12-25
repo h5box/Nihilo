@@ -42,6 +42,7 @@ part TouchKey {
         pad 6 rect 1.05mm x 0.6mm at 1.25mm 0.95mm
         pin1 -1.25mm 1.65mm
     }
+    // No opening: the finger is felt through the cover.
     body 1.7mm x 2.9mm x 1.26mm color "#202020"
 }
 

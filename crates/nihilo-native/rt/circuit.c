@@ -522,6 +522,9 @@ typedef struct net_state {
     double level;                               /* voltage at which it left the last level, NAN: it says nothing */
     int8_t way;                                 /* it falls, rises, or 0 */
     double turned, level_before, turned_before; /* V where it last turned; what held until then */
+    int8_t swing;                 /* it goes up or down as a whole, whatever small steps it takes; 0 at first */
+    double from, far;             /* V where that began, and how far it has come */
+    double level_from, level_far; /* the same, NAN where it says nothing */
     double lowest_high, highest_low;
     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
     nh_time edge_at;
@@ -698,6 +701,7 @@ static int queue_length(void) {
     X(watch_state, watch, nh_design.watches)                                                                           \
     X(nh_time, cross, nh_design.watches) /* when each will switch, or NH_NEVER */                                      \
     X(net_state, net, nh_design.nets)                                                                                  \
+    X(fight_state, fight, nh_design.nets)                                                                              \
     X(part_state, part, nh_design.parts)                                                                               \
     X(load_state, load, nh_design.loads)                                                                               \
     X(regulator_state, regulator, nh_design.regulators)                                                                \
@@ -720,6 +724,14 @@ typedef struct gate_state {
     double seconds, began, volts, across;
     bool on;
 } gate_state;
+
+/* A net that outputs drive against each other, since the last reset. */
+typedef struct fight_state {
+    int highs, lows; /* outputs that drive it so now */
+    nh_time since;   /* there are both */
+    double count, seconds, longest, began, volts, amps;
+    int high, low; /* pins, of the longest time */
+} fight_state;
 
 /* What went through two transistors one above the other, since the last reset. */
 typedef struct stack_state {
@@ -2034,6 +2046,11 @@ static inline double mean_current(curve w, double last, double a, double b) {
     return larger(lowest, smaller(highest, mean));
 }
 
+/* Of a voltage only the highest counts, and nothing is added up over time. */
+static inline bool is_height(int kind) {
+    return kind == NH_VOLTS || kind == NH_GATE;
+}
+
 /* How a meter of a cluster that is solved in steps, or rests, goes on between two
  * moments. */
 static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_time from, nh_time to) {
@@ -2046,7 +2063,7 @@ static course course_of(const nh_circuit *c, const cluster_state *s, int m, nh_t
         mean = mean_power(curve_of(s, h), last_of(c)[m], a, b);
     else if (kind == NH_STEEP)
         mean = mean_current(curve_of(s, h), last_of(c)[m], a, b);
-    else if (kind != NH_VOLTS)
+    else if (!is_height(kind))
         mean = step_charge(c, s, m) / h;
     course whole = {a, b, mean};
     return from == s->at && to == s->end ? whole : cut_out(whole, seconds(s->at, from) / h, seconds(s->at, to) / h);
@@ -2672,7 +2689,7 @@ static void count_piece(nh_circuit *c, int k, int first, int n, const passage *w
     const cluster_state *s = &cluster_of(c)[k];
     for (int m = first; m < first + n; m++) {
         course p = course_of(c, s, m, from, to);
-        if (m < nh_design.meters && nh_design.meter[m].kind == NH_VOLTS)
+        if (m < nh_design.meters && is_height(nh_design.meter[m].kind))
             peak_of(c)[m] = larger(peak_of(c)[m], larger(fabs(p.a), fabs(p.b)));
         else
             count_course(c, m, p, w, from, to);
@@ -2850,25 +2867,50 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
         trace_to(c, k, p, net, to);
 }
 
+/* Follows a net over all its small steps: it turns when it comes back by more than a small swing. */
+static void follow_swing(net_state *n, const watch_state *w, double v, double level) {
+    if (n->swing * (v - n->far) >= 0 && n->swing) {
+        n->far = v;
+        n->level_far = level;
+    } else if (fabs(v - n->far) >= SMALL_SWING * (w->up - w->down)) {
+        n->from = n->far;
+        n->level_from = n->level_far;
+        n->swing = v > n->far ? 1 : -1;
+        n->far = v;
+        n->level_far = level;
+    }
+}
+
 /* The net starts to move. Remembers where, for the worst levels between edges. A level also
  * ends when something is changed at once and the net goes on the way it went, even if that
  * hardly shows at first. If nothing was changed and it turns back soon, as a gate does while
- * the drain moves, it never came to a new level. */
+ * the drain moves, it never came to a new level. Neither did it if it turns or something is changed again among the
+ * voltages that no input can tell apart: the light of a slot that passes moves a net in many small steps, and all of
+ * them are one edge. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
     if (cell < 0)
         return;
     net_state *n = &net_of(c)[net];
     const watch_state *w = &watch_of(c)[cell];
+    double level = is_steady(c, cell) ? v : NAN;
+    follow_swing(n, w, v, level);
     if (jumped && (w->high ? v >= w->up : v <= w->down))
         n->way = 0;
-    if (way == 0 || way == n->way)
+    bool turns = way != 0 && way != n->way;
+    if ((jumped || turns) && v > w->down && v < w->up) {
+        n->level = n->level_before = n->swing == (w->high ? -1 : 1) ? n->level_from : n->level_far;
+        n->turned = n->turned_before = v;
+        if (turns)
+            n->way = (int8_t)way;
+        return;
+    }
+    if (!turns)
         return;
     if (n->way != 0 && fabs(v - n->turned) < SMALL_SWING * (w->up - w->down)) {
         n->level = n->level_before;
         n->turned = n->turned_before;
     } else {
-        double level = is_steady(c, cell) ? v : NAN;
         n->level_before = n->way == 0 ? level : n->level;
         n->turned_before = n->way == 0 ? v : n->turned;
         n->level = level;
@@ -3502,9 +3544,9 @@ static int branches(nh_circuit *c, int k, branch *out) {
         int far = first ? e->at[1] : e->at[0];
         double value = card_of(c)[e->card];
         bool store = e->kind == NH_CAPACITOR;
-        /* An element is measured from its first node to its second, a part with a supply
-         * pin where current enters it, which is the far end. */
-        bool leaves = first && e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
+        /* An element is measured from its first node to its second, or backwards, a part with a
+         * supply pin where current enters it, which is the far end. */
+        bool leaves = first != e->backwards && e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
         out[n++] = (branch){.siemens = store ? 0 : value,
                             .farads = store ? value : 0,
                             .volts = x[far],
@@ -4481,7 +4523,8 @@ static void find_terms(nh_circuit *c, int k) {
             add_blend(terms_of(c, k, e->volts), n, 1, &u);
         /* A part with a supply pin is measured where current enters it, which is no net of the
          * cluster. */
-        bool along = e->amps >= 0 && (nh_design.meter[e->amps].kind == NH_THROUGH || net_in(d, e->at[0]) < 0);
+        bool through = e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
+        bool along = through ? !e->backwards : net_in(d, e->at[0]) < 0;
         if (e->amps >= 0)
             add_blend(terms_of(c, k, e->amps), n, along ? 1 : -1, &i);
         if (e->kind == NH_CAPACITOR)
@@ -7551,12 +7594,68 @@ static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
     }
 }
 
+/* The side to which a pin drives its net, or NH_Z. */
+static nh_out side_of(const nh_circuit *c, int pin) {
+    nh_out out = (nh_out)pin_of(c)[pin].out;
+    return out == NH_HIGH && nh_design.pin[pin].open_drain ? NH_Z : out;
+}
+
+/* Outputs that take turns on a wire overlap for as long as their gates take, and no datasheet promises less. */
+#define TAKE_TURNS 20000 /* ps */
+
+/* The outputs of a net have worked against each other up to now. */
+static void count_fight(nh_circuit *c, int net, nh_time t) {
+    fight_state *f = &fight_of(c)[net];
+    if (nh_design.net[net].cluster < 0 || f->highs == 0 || f->lows == 0 || t < f->since + TAKE_TURNS)
+        return;
+    double seconds = (double)(t - f->since) * TICK;
+    f->count++;
+    f->seconds += seconds;
+    if (seconds <= f->longest)
+        return;
+    int pins[NH_HIGH + 1] = {-1, -1, -1};
+    for (int i = nh_design.pins - 1; i >= 0; i--)
+        if (nh_design.pin[i].net == net)
+            pins[side_of(c, i)] = i;
+    const nh_pin_def *high = &nh_design.pin[pins[NH_HIGH]], *low = &nh_design.pin[pins[NH_LOW]];
+    const double *x = x_of(c);
+    double v = node_volts(c, t, high->cluster, high->at),
+           from = high->high_volts != 0 ? high->high_volts : x[high->high];
+    f->longest = seconds;
+    f->began = (double)f->since;
+    f->high = pins[NH_HIGH];
+    f->low = pins[NH_LOW];
+    f->volts = v;
+    f->amps = larger(0, smaller((from - v) * high->drive, (v - x[low->low]) * low->drive));
+}
+
+/* An output of the net lets go or drives, `by` more of them to this side. */
+static void change_side(nh_circuit *c, int net, nh_time t, nh_out side, int by) {
+    fight_state *f = &fight_of(c)[net];
+    if (side == NH_Z)
+        return;
+    bool fought = f->highs > 0 && f->lows > 0;
+    *(side == NH_HIGH ? &f->highs : &f->lows) += by;
+    if (!fought)
+        f->since = t;
+}
+
 static void set_pin(nh_circuit *c, int pin, nh_time t, nh_out out, nh_out pull) {
     pin_state *p = &pin_of(c)[pin];
     if (p->out == out && p->pull == pull)
         return;
+    int net = nh_design.pin[pin].net;
     if (nh_design.pin[pin].cluster >= 0)
         disturb(c, nh_design.pin[pin].cluster, t);
+    if (net >= 0 && p->out != out) {
+        fight_state *f = &fight_of(c)[net];
+        nh_out side = side_of(c, pin);
+        if (side == NH_HIGH ? f->highs == 1 : side == NH_LOW && f->lows == 1)
+            count_fight(c, net, t);
+        change_side(c, net, t, side, -1);
+        p->out = (uint8_t)out;
+        change_side(c, net, t, side_of(c, pin), 1);
+    }
     p->out = (uint8_t)out;
     p->pull = (uint8_t)pull;
     rewire(c, pin);
@@ -8156,7 +8255,7 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
     const nh_element_def *e = &nh_design.element[element];
     double both = how->on[0] + how->on[1];
     bool still = how->on[0] == 0 || how->on[1] == 0;
-    for (int i = 0; i < 2 && how->hertz > 0; i++) {
+    for (int i = 0; i < NH_CONTACTS && how->hertz > 0; i++) {
         int contact = nh_design.pair[pair].contact[i];
         if (contact >= 0 && param_at(c, nh_design.element[contact].param + 2, t) >= 0.5)
             return false; /* two coils: no single ripple is right */
@@ -8710,7 +8809,7 @@ static void start_measuring(nh_circuit *c, nh_time t) {
     for (int m = 0; m < c->meters; m++) {
         before_of(c)[m] = ever_of(c)[m];
         /* The rows are worked through as if none of them shared its gauge. */
-        bool volts = m < nh_design.meters && nh_design.meter[m].kind == NH_VOLTS;
+        bool volts = m < nh_design.meters && is_height(nh_design.meter[m].kind);
         peak_of(c)[m] = volts || meter_cluster(m) < 0 ? 0 : is_shared(m) ? ALWAYS : fabs(*low_now(c, m));
     }
     set_clock(c, t);
@@ -8735,6 +8834,8 @@ static void start_measuring(nh_circuit *c, nh_time t) {
         n->lowest_high = ALWAYS;
         n->highest_low = -ALWAYS;
         n->edge = 0;
+        const fight_state *f = &fight_of(c)[i];
+        fight_of(c)[i] = (fight_state){.highs = f->highs, .lows = f->lows, .since = t};
     }
     for (int k = 0; k < nh_design.clusters; k++)
         follow_gates(c, k, t);
@@ -8767,6 +8868,8 @@ static nh_circuit *counted_copy(const nh_circuit *c, nh_time t) {
     nh_circuit *copy = planned_copy(c);
     settle_all(copy, t);
     count_all(copy, t);
+    for (int i = 0; i < nh_design.nets; i++)
+        count_fight(copy, i, t);
     return copy;
 }
 
@@ -8776,6 +8879,7 @@ static double or_never(double x) {
 
 static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) {
     const net_state *n = &net_of(c)[i];
+    const fight_state *f = &fight_of(c)[i];
     bool settled = n->settled_at != NH_NEVER;
     int cluster = nh_design.net[i].cluster;
     *out = (nh_net_stats){.min = n->min,
@@ -8791,7 +8895,15 @@ static void net_stats(const nh_circuit *c, nh_time t, int i, nh_net_stats *out) 
                           .fall = n->fall,
                           .rises = n->rises,
                           .falls = n->falls,
-                          .work = cluster < 0 ? 0 : (double)cluster_of(c)[cluster].work};
+                          .work = cluster < 0 ? 0 : (double)cluster_of(c)[cluster].work,
+                          .fights = f->count,
+                          .fought = f->seconds,
+                          .fight_seconds = f->longest,
+                          .fight_from = f->began,
+                          .fight_high = f->high,
+                          .fight_low = f->low,
+                          .fight_volts = f->volts,
+                          .fight_amps = f->amps};
 }
 
 static void pin_stats(const nh_circuit *c, int i, nh_pin_stats *out) {
@@ -8839,6 +8951,11 @@ void nh_circuit_stats(const nh_circuit *live, nh_time t, nh_net_stats *nets, nh_
                                    .peak_volts = nh_design.part[i].volts < 0 ? 0 : peak_of(c)[nh_design.part[i].volts],
                                    .joules = total(c, 2 * i + 1, false),
                                    .peak_watts = gauge_peak(c, 2 * i + 1)};
+    for (int m = 0; parts && m < nh_design.meters; m++)
+        if (nh_design.meter[m].kind == NH_GATE) {
+            nh_part_stats *p = &parts[nh_design.meter[m].part];
+            p->gate_volts = larger(p->gate_volts, peak_of(c)[m]);
+        }
     for (int k = 0; parts && k < nh_design.clusters; k++)
         follow_gates(c, k, t);
     for (int i = 0; parts && i < nh_design.gates; i++) {

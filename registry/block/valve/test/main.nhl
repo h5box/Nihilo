@@ -1,7 +1,7 @@
 // A valve of 1 A at 24 V, 100 uF before the block, and shorts between all of its wires.
 use passive
 use block/valve
-use bench/valve
+use world/coil
 use world/bench-load
 use world/bench-touch
 use connector/screw-terminal

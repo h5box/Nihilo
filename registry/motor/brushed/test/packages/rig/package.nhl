@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "What hangs on a shaft on the bench"
+
+part Load {
+    class harness
+    brief "Pulls at a shaft, and shows how fast it turns: 1 V for 10 rad/s"
+    pin 1 SHAFT passive
+    pin 2 SPEED passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    stimulus nm 0 -10..10 "Nm against turning forward"
+    stimulus kgm2 0.001 0.000001..1 "what turns with it"
+    model { supply speed SPEED GND volts 0V ohms 1ohm }
+    behavior "load.c" { symbol load_model }
+}
+
+part Meter {
+    class harness
+    brief "Looks at a voltage"
+    pin 1 X passive
+}
+
+part Counter {
+    class harness
+    brief "Follows an encoder: 1 V for each turn of 3200 edges, up when A is first"
+    pin 1 A input vih 3.5V vil 1.5V
+    pin 2 B input vih 3.5V vil 1.5V
+    pin 3 TURNS passive
+    pin 4 GND ground
+    model { supply turns TURNS GND volts 0V ohms 1ohm }
+    behavior "counter.c" { symbol counter_model }
+}

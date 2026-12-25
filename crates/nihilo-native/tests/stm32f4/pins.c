@@ -109,7 +109,19 @@ TEST(alternate_functions) {
     set(MODER(B), 0x282);
     expect_fault("EVENTOUT, the alternate function 15 is not modelled");
     set(AFR(B, 0), 4);
+    run_for(200 * NH_US);
     expect_fault("PB0 has no alternate function 4");
+}
+
+/* 8.4.1 and 8.4.9: two registers, and no word about which comes first. */
+TEST(mode_before_function) {
+    rig_start();
+    rig_fast();
+    set(MODER(B), 0x282); /* PB0 with the function 0, which it does not have */
+    run_for(20 * NH_US);
+    set(AFR(B, 0), 2); /* TIM3_CH3 */
+    run_for(NH_MS);
+    no_fault();
 }
 
 static void falling(int pin) {
@@ -208,6 +220,7 @@ int main(void) {
     RUN(outputs);
     RUN(locked_pins);
     RUN(alternate_functions);
+    RUN(mode_before_function);
     RUN(interrupts_of_pins);
     RUN(shared_interrupt);
     RUN(waking_up);

@@ -15,10 +15,10 @@ module Input24 {
     // How fast the output rises: 1.16 V/ms with 100 nF, half of that with twice as much. What charges the
     // capacitors behind it is their capacitance times this: 0.54 A for 470 uF.
     param slope capacitance 100nF
-    port vin 24V amps 1.8A
+    port vin 9V..28V amps 1.8A
     port gnd ground
     // Whatever hangs here has a capacitor of 1 uF or more; the chip is measured with that.
-    port vout 24V amps 1.8A
+    port vout 9V..28V amps 1.8A
     // 0.78 V for each ampere and 20 mV more, for a converter.
     port amps
     // Open drain, low while the output is not there or more flows than may.
@@ -27,7 +27,7 @@ module Input24 {
     // The chip opens long before it. It is for what fails in front of the chip, and breaks 300 A at 32 V.
     fuse: Fuse0451
     // Behind the fuse, before the chip: up to 60 V may stand here for a moment.
-    net fused 24V amps 1.8A
+    net fused 9V..28V amps 1.8A
     vin -- fuse -- fused
     // They conduct from 44 V on, either way round, so that 42 V may stay. Two, for a surge of 500 V behind 42 ohm brings
     // 10.5 A, and with one of them 62 V are passed.

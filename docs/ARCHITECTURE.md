@@ -810,7 +810,11 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F028).
+it only outwards. Short wires draw chips of both sides to the same place, where no room is left
+for vias. So once connections are missing, `layout` searches again with a price on places
+where many pins of both sides are (`crowd.rs`), and with such chips standing on their corner.
+It does not do so at once, because that makes tracks longer and more vias where a board has room.
+Large ceramic capacitors keep away from edge and screws (F028).
 What takes sparks is drawn to the plugs that it is connected to (F032): `nihilo_geom::place::struck`
 says which parts these are, for the placer and for the rule. The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
@@ -854,7 +858,10 @@ lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitc
 together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. Nets of more than 30 V have a grid of their own over the same
+that grows, until none does. After ten rounds of that `layout/route/mend.rs` helps those that still
+have no way one by one: each takes the way that it wants, the others make room, and all is taken
+back if more is missing then. What still lacks a few connections is laid again: more patiently, and in the way where all
+fight for long and nobody is helped (`WAYS` in `layout/route.rs`); the best is kept. Nets of more than 30 V have a grid of their own over the same
 nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
@@ -871,6 +878,21 @@ What finds no way is left to the router, and the check says what is wrong with i
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
 from the copper, so a layout that connects the wrong things cannot pass.
+
+What somebody who takes over the layout should know:
+
+- The search has three knobs that matter: how many rounds nets fight (`ROUNDS`), how dear a fought
+  place gets (`DEAREST`), how quickly they learn (`WAYS` in `route.rs`). Every value is the best on some board. Change one only
+  with several hard boards and two seeds each; a change that looks good on one is mostly luck.
+- What lacks a few connections in all four ways is placed again with more room (`ROOMIER` in
+  `layout.rs`). `blame.rs` says what stands in the way of a connection.
+- Effort is counted in steps of the search, never in seconds: the same board has to come out on a slow machine.
+- Whatever is laid outside of the search (pairs, taps, seams, areas) must enter the grid as copper
+  before it, or pass `drc`'s distances exactly after it. The audit of `tests/route/audit.rs` is stricter than
+  the factory: it also knows sharp angles and tracks that end nowhere.
+- There is no push-and-shove: a track moves only by being searched anew.
+- `tests/route.rs` has made up boards of small chips, `tests/dense.rs` chips with a fine pitch. Both compare
+  with KiCad's rules where KiCad is installed.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
@@ -959,10 +981,13 @@ verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps e
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
 firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
-what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Of the attacks each is kept as soon as it is
-over, so that whoever was interrupted goes on where he was; the places in the source at
-which findings point are not kept but found again. All kinds have room for 1 GB each; what
-has not been used for longest goes first. Whatever is kept there carries a hash of its own:
+what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Each scenario, each attack and each
+good or faulty board on which the test is tried is kept as soon as it is over
+(`Watch::each_kept`), so that whoever was interrupted, or killed, goes on there; the last line
+of `fab` says how much was taken over. The places in the source at which findings point are
+not kept but found again. All results together have room for 1 GB, or for `NIHILO_CACHE_MB`
+megabytes; what has not been used for longest goes first, and never what the running command
+has used. What clang made is beside them and not counted. Whatever is kept there carries a hash of its own:
 what a full disk, a crash or a hand has changed is made again.
 
 The package is written beside the old one and then takes its place, completely or not at
@@ -1051,6 +1076,9 @@ other moments, the next start with second faults and accidents, what is excluded
 wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
 with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no
 scenario plays meanwhile, for it might take the device out of the state in which the blow has to find it.
+`clock wrap` (`wrap.rs`) is another device: its firmware is compiled with a `HAL_BEGINS_MS` that lets `hal_millis()` begin anew in the middle of the
+scenario. A third one, whose clock begins far from both ends, says which promises hang on a clock that begins at 0: those do not count. Where no firmware has
+`hal_millis()` in it the hashes are the same, and there is no such attack; where one has it and never asks, the attack shows nothing. Every hal.c adds `HAL_BEGINS_MS`, 0 unless somebody says otherwise.
 It derives its attacks from the device: every connector is touched, reversed and
 hit by sparks, every supply sags, every bus is disturbed, power fails at every moment of
 the start. An undisturbed run tells which moments hurt: the bits of a transfer, the voltages
@@ -1063,7 +1091,9 @@ contacts that are exchanged, so that a plug is pulled without touching the sourc
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
 pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
 second design that only the attacks get which need them: the wires that change places, and 1 uH in
-each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
+each supply cable for the moment at which it is plugged in under voltage. The voltage of a laboratory supply is turned; a power brick, a
+charger or a battery makes its own, so its plug is pulled and a source of 50 mohm put on the net instead, and before the plug goes
+back that source has the voltage that was there before. What that is shows when the device has come to work. In a USB socket no
 contact meets more volts than the plug brings. Where a source of the harness stands on another net
 than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
 there is a short of the source. Contacts on ground are not struck and are listed
@@ -1119,6 +1149,23 @@ a load that no attack would meet at work (`redteam/loads.rs`). The scenario that
 the attacks that speak for their kind are made again in it at the moment at which the load takes the most. The limit of 0.25 W
 is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
 several devices in a row are left out.
+
+That takes as long as all scenarios together, and a spark does not ask what the others are like. So the attacks of `first` that only
+the usual scenario judges are made before it, whether they were asked for alone or among all, and one that is asked for by its name
+waits for the other scenarios only if they have a say in it.
+
+For the same reason what the world tells a device is turned to both ends of its range in the usual scenario before any attack
+(`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
+attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
+by simulated seconds, not by those of the clock, so that it finds the same on every machine; what it found about a stimulus is
+kept with the attacks. What goes on while a bus
+is held is looked at once per bus and not attack by attack (`blind.rs`, R024).
+
+A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and
+a charger then would stand at its charger in every scenario. So a feed that a scenario plugs in or takes away stays as the scenario
+has it if another feed is left alone and no supply of a processor falls below half of its voltage meanwhile; without a
+processor the same is asked of every supply that does not come from outside (`redteam/chargers.rs`). What happens to
+such a feed itself is judged by the first scenario in which it is plugged in all the time.
 
 Most attacks begin within a second of the start, and some firmware only looks for what it has lost for so
 long. Where the longest scenario is three times as long as the usual one or more, the attacks on lines and buses that speak for

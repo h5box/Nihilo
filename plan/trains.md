@@ -16,32 +16,11 @@ hour before it starts. So from now on GitHub belongs to the trains, and the four
 | eighth | closed at 03:30 | |
 | ninth | 05:45 | all that is ready; the whole arm first |
 | tenth | 08:15 | repairs of what strangers found (`reviews/blind`, `exam.md`, `stop`, the acceptances), blocks that hold; its last commit splits docs/STATUS.md into STATUS, LIMITS and ESTIMATES (script of `router`) |
-| eleventh | 10:30 | the last new behaviour; from its commit on we accept. From 10:00 on `docs/`, README.md and AGENTS.md belong to one editor: lines for them go to the coordinator by letter |
-| twelfth | 12:15 | repairs and documents, nothing else |
+| eleventh | 10:30 | the last new behaviour; from its commit on we accept. From 12:00 on `docs/`, README.md and AGENTS.md belong to one editor: lines for them go to the coordinator by letter |
+| twelfth | 13:30 | repairs and documents, nothing else; it also takes `plan/` away, except what the guests still need |
 
-## Before a train goes to GitHub
+## Who tests a train
 
-`campaigns` pushes the merged tree with `[skip ci]` and writes its commit to the ten sessions below. Each runs its part in a tree of its own and writes to `campaigns`
-within an hour, in five lines: green, or the names of the tests and the first ten lines of each panic. Nobody repairs anything unasked; the owner does. Whoever is in the middle of
-something long says so at once, then `campaigns` asks another.
-
-| part | who |
-|---|---|
-| language, board and decompiler | `placer` |
-| heat, attacks and production test | `layers` |
-| case and bodies | `solids` |
-| simulator | `cortex` |
-| simulator, chips | `esp32` |
-| whole chain | `router` |
-| program | `stm32-motor` |
-| packages 1 | `arm` |
-| packages 2 | `stm32-comms` |
-| packages 3 | `parts-io` |
-
-How, with the names of the table (`tools/setup.sh` must have run once, or half of the tests pass without their referee):
-
-    git fetch -q origin claude/nihilo-campaigns && git worktree add --detach ../train COMMIT && cd ../train
-    python3 .github/parts.py main x | python3 -c "import json,sys; print(next(p['run'] for p in json.load(sys.stdin)['include'] if p['part'] == sys.argv[1]))" 'packages 1' > ../part.sh
-    NIHILO_PYTHON=/opt/nihilo-python/bin/python CARGO_INCREMENTAL=0 CARGO_TARGET_DIR=../train-target bash ../part.sh > ../part.txt 2>&1; echo $?; grep -a 'FAILED\|panicked at' ../part.txt
-
-For the next train the same tree goes on: `git fetch`, `git checkout --detach COMMIT`; the target directory stays, so only what changed is built again.
+GitHub, and nobody else: since 25 December, 05:45 UTC, no session runs a part of a train any more. The allowance of the sessions is short, the machines of GitHub are not. `campaigns` builds the merged
+tree, runs clippy and the tests of what it had to settle by hand, and pushes. What is red goes to its owner with the name of the test and the first ten lines of the panic; an
+owner that rests is not woken for it: whoever needs it repairs it, or the piece waits for the next train.

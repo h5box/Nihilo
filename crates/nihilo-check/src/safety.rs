@@ -3,15 +3,8 @@
 use crate::facts::Facts;
 use nihilo_ir::*;
 
-pub fn check(f: &Facts, out: &mut Diags) {
-    if let Some(safety) = &f.d.safety {
-        out.push(
-            Diag::note("H014", "nobody has tried here whether `safety` holds when a part breaks: neither `check` nor `sim` does")
-                .at_opt(safety.origin.as_ref())
-                .help("`nihilo faults` breaks every part once and judges by this block"),
-        );
-        return;
-    }
+/// A part that moves or heats something, and which of the two.
+pub fn acts(f: &Facts) -> Option<(PartId, &'static str)> {
     let does = |id: PartId| {
         let def = f.d.def(id);
         match def.class {
@@ -22,7 +15,19 @@ pub fn check(f: &Facts, out: &mut Diags) {
             _ => None,
         }
     };
-    if let Some((id, what)) = (0..f.d.parts.len()).find_map(|id| Some((id, does(id)?))) {
+    (0..f.d.parts.len()).find_map(|id| Some((id, does(id)?)))
+}
+
+pub fn check(f: &Facts, out: &mut Diags) {
+    if let Some(safety) = &f.d.safety {
+        out.push(
+            Diag::note("H014", "nobody has tried here whether `safety` holds when a part breaks: neither `check` nor `sim` does")
+                .at_opt(safety.origin.as_ref())
+                .help("`nihilo faults` breaks every part once and judges by this block"),
+        );
+        return;
+    }
+    if let Some((id, what)) = acts(f) {
         let text = format!("{} {what} something, and nothing says what has to hold when a part breaks", f.d.parts[id].path);
         out.push(
             f.about(Diag::note("H013", text), id)

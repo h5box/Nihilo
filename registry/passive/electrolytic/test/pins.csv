@@ -1,0 +1,5 @@
+# Read a second time in the maker's drawing (page 4): minus is below the dark part of the top, plus at the side with
+# the cut corners. No pad has a number there: that plus is pad 1 is a convention.
+pad,name,kind
+1,PLUS,passive
+2,MINUS,passive

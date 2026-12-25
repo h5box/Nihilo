@@ -123,6 +123,8 @@ pub fn replay(p: &Project, d: &Design, text: &str, o: &ReplayOptions, w: &mut Wa
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
     let mut surface = Surface::of(d);
+    // Nobody can turn those, and what they give is known only once the device runs.
+    surface.feeds.retain(|f| !f.inside);
     let (around, air) = around(d, &mut surface, o.like.as_deref())?;
     let wired = with_plugs(d, surface.feeds.iter().map(|f| f.pin));
     let image = build_with(p, &wired, &firmware)?;

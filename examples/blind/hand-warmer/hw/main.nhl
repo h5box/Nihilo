@@ -183,9 +183,9 @@ device Handwarmer {
     VSYS -- rl1: Res(10k) -- LIMIT -- rl2: Res(10k) -- GND
     LIMIT -- rl3: Res(100k) -- rl4: Res(100k) -- ENABLE
     therm.IN1P -- LIMIT
-    net GUARD
-    VSYS -- tg: Ntc10k -- GUARD -- rg: Res(5.1k) -- GND
-    therm.IN1N -- GUARD
+    net LIMITER
+    VSYS -- tg: Ntc10k -- LIMITER -- rg: Res(5.1k) -- GND
+    therm.IN1N -- LIMITER
 
     // ---- the program
     mcu: Ch32v003
@@ -202,7 +202,9 @@ device Handwarmer {
     net PLATE
     VSYS -- tp: Ntc10k -- PLATE -- rp: Res(5.1k) -- GND
     mcu.adc(plate) -- PLATE
-    mcu.adc(guard) -- GUARD
+    // The program only listens to the thermostat of the hardware: whatever its pin does moves that by less than 1 K.
+    mcu.adc(guard) -- rguard: Res(220k) -- LIMITER
+    mcu.adc(guard) -- cguard: Cap(100nF) -- GND      // the converter takes its charge from here
     net VREF 3V                          // 0.2 %: that of the chip is off by up to 2.5 %, a quarter of the charge
     ref: Ref3030
     ref.IN -- VSYS
@@ -230,7 +232,7 @@ device Handwarmer {
         glove.COLD -- COLD
         glove.VS -- VSYS
         glove.PLATE -- PLATE
-        glove.GUARD -- GUARD
+        glove.GUARD -- LIMITER
         glove.GND -- GND
     }
 
@@ -263,6 +265,9 @@ device Handwarmer {
         place ptx bottom
         place prx bottom
     }
+
+    // Whatever the program does: `nihilo redteam mad` tries it.
+    safety { temperature glove ..46.5C }
 
     limits {
         quantity 50
