@@ -7,5 +7,5 @@ four finished circuits of `registry/block`, `usb-c-5v`, `rail-3v3`, `load-cell` 
 
 It has not been built. What `fab` computed:
 
-`nihilo fab` ends with 0 on 25 December 2026 (commit 9ac5c203b): the device survives all 261 attacks, the hottest part is `rail.ldo` at 46 °C with 40 °C
-around it, the test finds 51 % of 349 assembly mistakes, and one device costs 17.49 USD at 5 pieces without shipping and taxes.
+`nihilo fab` ends with 0 on 25 December 2026 (scenarios of commit 6c175ab95, program and packages of d79172ed0): the device survives all 262 attacks, the hottest part is `rail.ldo` at 45 °C with 40 °C
+around it, the test finds 56 % of 334 assembly mistakes, and one device costs 17.49 USD at 5 pieces without shipping and taxes.
