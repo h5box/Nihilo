@@ -1,0 +1,90 @@
+// An arm with six joints: three brushless ones, each with its own board and firmware, three bus servos in the wrist, and a
+// hub that a computer talks to. README.md tells what has been computed and simulated of it, and what has not.
+use hub
+use joint24
+use link/arm-mj5208
+
+machine Arm6 {
+    brief "Arm with six joints, 240 mm from shoulder to wrist, that a computer moves over USB"
+    body Arm
+    // Bodies with the drives and servos that are screwed to them, from registry/link/arm-mj5208/README.md.
+    link base { body Base; mass 1760g; centre 0mm -0.1mm 76.6mm; inertia 0.00318kgm2 0.00319kgm2 0.00259kgm2 0kgm2 -2.62e-07kgm2 -7.14e-06kgm2 }
+    link turret { body Shoulder; mass 1885g; centre 0.9mm 0mm 67.6mm; inertia 0.00326kgm2 0.00334kgm2 0.0031kgm2 0kgm2 -0.000118kgm2 0kgm2 }
+    link upper { body Upper; mass 1844g; centre 112.2mm 0mm -35.8mm; inertia 0.0029kgm2 0.00429kgm2 0.00377kgm2 0kgm2 0.000596kgm2 0kgm2 }
+    link fore { body Fore; mass 213g; centre 41.7mm 0mm 14.8mm; inertia 7.51e-05kgm2 0.00055kgm2 0.000569kgm2 0kgm2 -8.98e-05kgm2 0kgm2 }
+    link nod { body Nod; mass 74g; centre 41.6mm 0.3mm 0.1mm; inertia 1.41e-05kgm2 2.62e-05kgm2 2.65e-05kgm2 4.18e-07kgm2 2.55e-07kgm2 0kgm2 }
+    link aside { body Turn; mass 72g; centre 35.6mm 12.3mm 0.2mm; inertia 2.01e-05kgm2 2.08e-05kgm2 2.62e-05kgm2 -9.62e-07kgm2 2.85e-07kgm2 0kgm2 }
+    // What the arm carries, an example.
+    link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }
+
+    // The rollers of the cycloid gears stand still, so they turn the other way round. Their efficiency is an estimate of their package.
+    // The firmware of a drive damps while it has power and hears nobody. The button takes its bridge away, and a joint then falls freely.
+    joint turn from base to turret {
+        hinge z; at 0mm 0mm 125.5mm; range -170deg..170deg
+        drive j1/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+    }
+    joint shoulder from turret to upper {
+        hinge z; at 47.5mm 0mm 74mm turn y 90deg turn x 180deg; range -100deg..100deg
+        drive j2/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+    }
+    joint elbow from upper to fore {
+        hinge z; at 120mm 0mm 1mm; range -100deg..100deg
+        drive j3/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+    }
+    joint nod from fore to nod {
+        hinge z; at 120mm 0mm 30.425mm; range -90deg..90deg
+        drive hub/w4.OUT; safe coast; speed 1.5rad/s; torque 3Nm
+    }
+    joint aside from nod to aside {
+        hinge z; at 59.5mm 0mm 0mm turn x 90deg; range -80deg..80deg
+        drive hub/w5.OUT; safe coast; speed 1.5rad/s; torque 3Nm
+    }
+    joint roll from aside to grip {
+        hinge x; at 60.2mm 0mm 0mm; range -150deg..150deg
+        drive hub/w6.OUT; safe coast; speed 1.5rad/s; torque 3Nm
+    }
+
+    hub: Arm6Hub { on base at 0mm 110mm 5mm; without accident base shoulder elbow end }
+    // Each board sits behind the motor that it turns, which the link weighs already. 40 g are an estimate.
+    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare hub }
+    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare hub }
+    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare hub; set end.position 1 }
+
+    cable p1 from hub/joints to j1/power { length 250mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable p2 from hub/joints2 to j2/power { length 450mm; gauge 16; over turn; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable p3 from hub/joints3 to j3/power { length 700mm; gauge 16; over turn shoulder; wire PLUS to PLUS; wire MINUS to MINUS }
+    cable b1 from hub/bus to j1/in { length 250mm; gauge 26; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+    cable b2 from j1/out to j2/in { length 350mm; gauge 26; over turn; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+    cable b3 from j2/out to j3/in { length 350mm; gauge 26; over shoulder; wire P1 to P1; wire P2 to P2; wire P3 to P3; wire P4 to P4 }
+
+    // Each joint obeys the line by itself. Below ground ENABLE is off as well; 2 V is what the proof grants a motor that still
+    // turns.
+    stop estop { press hub/estop; cuts j1/drv.ENABLE -2V..0.8V; cuts j2/drv.ENABLE -2V..0.8V; cuts j3/drv.ENABLE -2V..0.8V; within 5ms }
+    // Three commands and three answers, 500 times a second.
+    bus joints on hub/CANH { rate 1MHz; fast 5MHz; frames 6 of 16 bytes every 2ms }
+}
+
+
+// Person stands across elbow (580ms) and shoulder (590ms). Hub prints `stopped: joint 3 is held by something` at 694.5ms
+// and relieves elbow (0.016 Nm), but joint_group.c:152 only resets g->now[who], leaving shoulder crushing at +7.745 Nm forever.
+scenario human_two_joints for 950ms {
+    set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
+    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
+    at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
+    at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
+    at 341ms { send hub/pc "set 1 68 0\n"; send hub/pc "set 2 68 0\n"; send hub/pc "set 3 68 0\n" }
+    at 345ms { send hub/pc "set 1 69 34d9f837\n"; send hub/pc "set 2 69 34d9f837\n"; send hub/pc "set 3 69 34d9f837\n" }
+    at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
+    at 381ms send hub/pc "here 0 0 0\n"
+    at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
+    at 420ms send hub/pc "go 20 25 -30 20 15 30\n"
+
+    at 580ms block elbow
+    at 590ms block shoulder
+    expect hub/pc "stopped: joint 3 is held by something" by 900ms
+    expect torque shoulder -1Nm..1Nm from 750ms
+}
