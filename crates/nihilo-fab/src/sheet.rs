@@ -11,7 +11,7 @@ use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
 use crate::purchase::{door_screws, magnets, owner, parts, screws};
 use nihilo_geom::copper::{Origin, holes};
-use nihilo_geom::surface::openings;
+use nihilo_geom::surface::{openings, text_face};
 use nihilo_geom::{Rect, place};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -181,15 +181,17 @@ impl<'a> Sheet<'a> {
             });
             rows.push(["order of the copper".into(), format!("{}, from the top down", order.collect::<Vec<_>>().join(", "))]);
         }
-        let mut words: Vec<String> = Vec::new();
-        for text in &b.texts {
-            let word = format!("\"{}\"", text.text);
-            if !words.contains(&word) {
-                words.push(word);
+        for side in Face::ALL {
+            let mut words: Vec<String> = Vec::new();
+            for text in b.texts.iter().filter(|t| text_face(self.d, self.l, t) == side) {
+                let word = format!("\"{}\"", text.text);
+                if !words.contains(&word) {
+                    words.push(word);
+                }
             }
-        }
-        if !words.is_empty() {
-            rows.push([side_name(Face::Top).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
+            if !words.is_empty() {
+                rows.push([side_name(side).into(), format!("the words {} can be read, they are not mirrored", words.join(", "))]);
+            }
         }
         for side in Face::ALL {
             let bare = self

@@ -539,3 +539,34 @@ fn odd_boards() {
     let open = s.flat("What nobody has verified");
     assert!(open.contains("a thickness of 1.2 mm, copper of 70 um"), "{open}");
 }
+
+/// Solder-side texts (`text ... near PART` beside a bottom part) belong in the solder-side
+/// row of `order.md`, not the component-side row.
+#[test]
+fn solder_side_text_checked_on_solder_side() {
+    let source = "use passive\n\
+                  device Under {\n\
+                      net V5 5V\n\
+                      net GND ground\n\
+                      V5 -- r: Res(10k) -- GND\n\
+                      board {\n\
+                          size 30mm x 20mm\n\
+                          place r bottom\n\
+                          text \"TOP\" at 10mm 10mm\n\
+                          text \"BOT\" near r\n\
+                      }\n\
+                  }";
+    let mut project = nihilo_lang::Project::detached();
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = nihilo_lang::compile(&project);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let r = d.part_by_path("r").unwrap();
+    let l =
+        Layout { placements: vec![Placement { part: r, x_mm: 15.0, y_mm: 10.0, rot_deg: 0.0, face: Face::Bottom }], ..Layout::default() };
+    let s = Read::new(order_sheet(&d, &l, 5));
+    let rows = &tables(s.section("Upload the board"))[0];
+    let top = rows.iter().find(|r| r[0] == "component side" && r[1].contains("the words")).expect("component side row");
+    assert!(top[1].contains("\"TOP\"") && !top[1].contains("\"BOT\""), "component side row wrong: {top:?}");
+    let bot = rows.iter().find(|r| r[0] == "solder side" && r[1].contains("the words")).expect("missing solder side row");
+    assert!(bot[1].contains("\"BOT\"") && !bot[1].contains("\"TOP\""), "solder side row wrong: {bot:?}");
+}
