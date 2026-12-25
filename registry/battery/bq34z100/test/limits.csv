@@ -23,3 +23,18 @@ Bq34z100,operating,REGIN,2.7V,4.5V,4
 Bq34z100,theta-ja,,,103.8C/W,5
 Bq34z100,ambient,,-40C,85C,4
 Bq34z100,esd-hbm,,,1.5kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq34z100,absolute,CE,,,-
+# CE is not named in the absolute ratings ("all other pins (P1, P2, SRP, SRN)": -0.3 V..VCC+0.3 V); PDF is BQ34Z100-R2
+Bq34z100,absolute,SRN,-0.3V,2.8V,4
+# upper end is VCC+0.3 V (VCC = REG25)
+Bq34z100,absolute,SRP,-0.3V,2.8V,4
+# upper end is VCC+0.3 V (VCC = REG25)
+Bq34z100,max,P3_SDA,,3mA,4
+# test condition of VOL (0.4 V), no current rating stated
+Bq34z100,max,P5_HDQ,,3mA,4
+# test condition of VOL (0.4 V), no current rating stated
+Bq34z100,max,VEN,,3mA,4
+# test condition of VOL (0.4 V), no current rating stated
+Bq34z100,operating,REG25,2.3V,2.7V,5
+# LDO output, TA -40..85 C, 2.7 V <= VREGIN <= 4.5 V, IOUT <= 16 mA

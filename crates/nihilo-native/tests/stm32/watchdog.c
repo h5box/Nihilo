@@ -112,7 +112,13 @@ static void bus_starts(uint32_t cfr) {
 }
 
 static void by_the_bus(void) {
+    /* In milliseconds: DS, "WWDG min/max timeout value"; DS12992 has no such table, and these are 4096 * 2^WDGTB
+     * cycles of 64 MHz, once and 64 times (RM0444, WWDG, "How to program the watchdog timeout"). */
+#ifdef STM32G031
+    static const double shortest[] = {0.064, 0.128, 0.256, 0.512}, longest[] = {4.096, 8.192, 16.384, 32.768};
+#else
     static const double shortest[] = {0.0241, 0.0482, 0.0964, 0.1928}, longest[] = {1.542, 3.084, 6.168, 12.336};
+#endif
     for (uint32_t tb = 0; tb < 4; tb++) {
         bus_starts(0x7f | tb << 11);
         set(CR, WDGA | 0x40);
@@ -124,7 +130,7 @@ static void by_the_bus(void) {
 }
 
 static void bus_window(void) {
-    const nh_time step = 4096 * NH_US / 170;
+    const nh_time step = 4096 * NH_US / MHZ;
     bus_starts(0x50 | EWI);
     enable(IRQ_WWDG);
     set(CR, WDGA | 0x60);

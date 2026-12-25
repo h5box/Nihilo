@@ -141,7 +141,7 @@ pub fn foreign(dir: &Path) -> Result<Vec<String>, Diag> {
 
 /// Every file in these directories below `root` and in theirs, except what an editor
 /// keeps beside a file it has open. One that is not there has none.
-fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> {
+pub fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> {
     let mut names = Vec::new();
     while let Some(dir) = dirs.pop() {
         let path = root.join(&dir);

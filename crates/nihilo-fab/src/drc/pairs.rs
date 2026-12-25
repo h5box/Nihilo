@@ -3,6 +3,7 @@
 //! always have a plane next to them.
 
 pub(super) mod way;
+use nihilo_ir::math::Exact as _;
 
 use super::fault::{short, side};
 use super::scene::{Form, Scene, What};
@@ -73,7 +74,7 @@ fn is_slow(s: &Scene, p: &NetPair) -> bool {
             e.nodes.iter().find_map(|n| if let Node::Pin(i) = n { part.pins[*i].filter(|x| *x != net) } else { None })
         })
     };
-    let long = |net: NetId| s.l.tracks.iter().filter(|t| t.net == net).map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum::<f64>();
+    let long = |net: NetId| s.l.tracks.iter().filter(|t| t.net == net).map(|t| (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1)).sum::<f64>();
     let leads = |net: NetId| std::iter::once(net).chain(behind(net)).any(|n| d.nets[n].pins.iter().any(speaks));
     p.nets.into_iter().all(|n| leads(n) && long(n) <= SLOW_MM)
 }
@@ -121,7 +122,7 @@ fn lengths(s: &Scene, p: &NetPair, [a, b]: [&str; 2], found: Found, out: &mut Di
     let mut apart: Option<Point> = None;
     let mut alone: Option<Point> = None;
     let at = |v: usize| (s.l.vias[v].x_mm, s.l.vias[v].y_mm);
-    let far = |p: Point, q: Point| (p.0 - q.0).hypot(p.1 - q.1);
+    let far = |p: Point, q: Point| (p.0 - q.0).hypot_(p.1 - q.1);
     let grounds = grounds(s);
     for (i, (from, own)) in stations.iter().enumerate() {
         for (to, other) in &stations[i + 1..] {
@@ -182,7 +183,7 @@ fn stations(s: &Scene, nets: [NetId; 2]) -> Vec<Station> {
     while !first.is_empty() && !second.is_empty() {
         let far = |i: usize, k: usize| {
             let (p, q) = (middle(first[i].1[0][0]), middle(second[k].1[1][0]));
-            (p.0 - q.0).hypot(p.1 - q.1)
+            (p.0 - q.0).hypot_(p.1 - q.1)
         };
         let all = (0..first.len()).flat_map(|i| (0..second.len()).map(move |k| (i, k)));
         let (i, k) = all.min_by(|x, y| far(x.0, x.1).total_cmp(&far(y.0, y.1))).expect("both have one");
@@ -206,7 +207,7 @@ fn planes(s: &Scene, p: &NetPair, [a, b]: [&str; 2], found: Found, out: &mut Dia
             let r = h.shape.bounds();
             (r.middle(), (r.max.0 - r.min.0).max(r.max.1 - r.min.1) / 2.0)
         });
-        vias.chain(pads).any(|(m, r)| (m.0 - q.0).hypot(m.1 - q.1) < r + OWN_HOLE_MM)
+        vias.chain(pads).any(|(m, r)| (m.0 - q.0).hypot_(m.1 - q.1) < r + OWN_HOLE_MM)
     };
     let sheets = s.d.board.dielectrics();
     let mut open = 0.0;
@@ -226,7 +227,7 @@ fn planes(s: &Scene, p: &NetPair, [a, b]: [&str; 2], found: Found, out: &mut Dia
         };
         let areas = s.copper[next].iter().filter(|c| c.net.is_some_and(|n| s.d.nets[n].kind != NetKind::Signal));
         let areas: Vec<_> = areas.filter_map(|c| if let Form::Area(a) = &c.form { Some((c.bounds, a)) } else { None }).collect();
-        let length = (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
+        let length = (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1);
         let steps = (length / STEP_MM).ceil().max(1.0);
         for k in 0..steps as u32 {
             let part = (f64::from(k) + 0.5) / steps;
@@ -257,7 +258,7 @@ fn beside(l: &Layout, [net, other]: [NetId; 2], forms: &[(Copper, PairForm)]) ->
     let mut paired: Vec<(Point, f64)> = Vec::new();
     let mut others = Vec::new();
     for t in of(net) {
-        let length = (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1);
+        let length = (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1);
         let steps = (length / STEP_MM).ceil().max(1.0);
         all += length;
         let form = of_layer(t.layer).filter(|_| wide(t));
@@ -277,8 +278,8 @@ fn beside(l: &Layout, [net, other]: [NetId; 2], forms: &[(Copper, PairForm)]) ->
         }
     }
     let between = |p: Point| {
-        let near: Vec<Point> = paired.iter().map(|(q, _)| (q.0 - p.0, q.1 - p.1)).filter(|q| q.0.hypot(q.1) < SHORT_MM).collect();
-        let short = |a: &Point, b: &Point| a.0 * b.0 + a.1 * b.1 < 0.0 && a.0.hypot(a.1) + b.0.hypot(b.1) <= SHORT_MM;
+        let near: Vec<Point> = paired.iter().map(|(q, _)| (q.0 - p.0, q.1 - p.1)).filter(|q| q.0.hypot_(q.1) < SHORT_MM).collect();
+        let short = |a: &Point, b: &Point| a.0 * b.0 + a.1 * b.1 < 0.0 && a.0.hypot_(a.1) + b.0.hypot_(b.1) <= SHORT_MM;
         near.iter().any(|a| near.iter().any(|b| short(a, b)))
     };
     let short = others.iter().filter(|(p, _)| between(*p));

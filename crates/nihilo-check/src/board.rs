@@ -3,6 +3,7 @@
 use crate::facts::Facts;
 use nihilo_geom::edge::{self, Fault};
 use nihilo_geom::{Shape, font, place, surface};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_mech::{AIR_MM, Reason, troubles};
 use std::collections::BTreeMap;
@@ -16,7 +17,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     outline(f.d, out);
     cutouts(f.d, out);
     footprints(f, out);
-    texts(&f.d.board, out);
+    texts(f.d, out);
     fill(f, out);
     fixed(f, out);
     size(f, out);
@@ -100,7 +101,7 @@ fn outline(d: &Design, out: &mut Diags) {
         let on_board = |p: &nihilo_geom::Point| (0.0..=w).contains(&p.0) && (0.0..=h).contains(&p.1);
         let Some((x, y)) = inside.filter(on_board).filter(|_| size > UNSEEN_MM2) else { continue };
         // Of two as near, the first one, whatever the last digits say.
-        let far = |c: &Corner| short((c.x_mm - x).hypot(c.y_mm - y));
+        let far = |c: &Corner| short((c.x_mm - x).hypot_(c.y_mm - y));
         let Some(i) = (0..b.outline.len()).min_by(|i, k| far(&b.outline[*i]).total_cmp(&far(&b.outline[*k]))) else { continue };
         let text = format!("no cutter gets into the outline at its corner {}", at(i));
         let help = format!(
@@ -205,7 +206,8 @@ fn rules(d: &Design, out: &mut Diags) {
 
 /// Characters that the font of the silkscreen lacks would come back from the factory as
 /// empty boxes.
-fn texts(b: &BoardSpec, out: &mut Diags) {
+fn texts(d: &Design, out: &mut Diags) {
+    let b = &d.board;
     for t in &b.texts {
         if let TextPlace::At { x_mm, y_mm, rot_deg } = t.place {
             let printed = SilkText { text: t.text.clone(), face: Face::Top, x_mm, y_mm, rot_deg };
@@ -225,19 +227,26 @@ fn texts(b: &BoardSpec, out: &mut Diags) {
                 out.push(Diag::error("C038", text).help(help));
             }
         }
-        let mut missing: Vec<String> = Vec::new();
-        for c in t.text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
-            if !missing.contains(&c) {
-                missing.push(c);
-            }
+        unwritten(&t.text, "printed", out);
+    }
+    for t in d.enclosure.iter().flat_map(|e| &e.texts) {
+        unwritten(&t.text, "cut into the enclosure", out);
+    }
+}
+
+fn unwritten(text: &str, how: &str, out: &mut Diags) {
+    let mut missing: Vec<String> = Vec::new();
+    for c in text.chars().filter(|c| !font::has(*c)).map(|c| c.escape_debug().to_string()) {
+        if !missing.contains(&c) {
+            missing.push(c);
         }
-        if !missing.is_empty() {
-            let text = t.text.escape_debug();
-            out.push(
-                Diag::error("C038", format!("the text `{text}` cannot be printed: the font lacks {}", missing.join(" ")))
-                    .help("it has the letters, digits and signs of ASCII, and \u{b5} \u{3a9} \u{b0} \u{b1}"),
-            );
-        }
+    }
+    if !missing.is_empty() {
+        let text = text.escape_debug();
+        out.push(
+            Diag::error("C038", format!("the text `{text}` cannot be {how}: the font lacks {}", missing.join(" ")))
+                .help("it has the letters, digits and signs of ASCII, and \u{b5} \u{3a9} \u{b0} \u{b1}"),
+        );
     }
 }
 
@@ -385,7 +394,7 @@ fn fill(f: &Facts, out: &mut Diags) {
         let room = |p: &Pad| (p.w + around) * (p.h + around);
         needed[own.other().index()] += through.map(room).sum::<f64>();
     }
-    let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi(2) * std::f64::consts::FRAC_PI_4).sum();
+    let holes: f64 = b.holes.iter().map(|h| h.keepout_mm.powi_(2) * std::f64::consts::FRAC_PI_4).sum();
     let cut: f64 = place::gone(b).iter().map(|c| nihilo_geom::area(&[c.polygon(0.01).into()])).sum();
     let usable = b.width_mm * b.height_mm - holes - cut;
     for (side, area) in [("top", needed[0]), ("bottom", needed[1])] {
@@ -468,10 +477,12 @@ fn heights(f: &Facts, out: &mut Diags) {
 
 fn size(f: &Facts, out: &mut Diags) {
     let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
+    let through: Vec<&str> = f.d.out_of_walls_mm().iter().map(|o| f.path(o.0)).collect();
     let what = match f.d.enclosure {
-        Some(_) if f.d.stands_out_mm() > 0.0 => "enclosure with what stands out of its lid",
-        Some(_) => "enclosure",
-        None => "board with its parts",
+        Some(_) if !through.is_empty() => format!("enclosure with {}, which stands out of its walls,", through.join(" and ")),
+        Some(_) if f.d.stands_out_mm() > 0.0 => "enclosure with what stands out of its lid".into(),
+        Some(_) => "enclosure".into(),
+        None => "board with its parts".to_string(),
     };
     let outer = f.d.size_mm();
     // Rounded to a tenth, a little too much would look like enough.
@@ -505,6 +516,7 @@ fn enclosure(f: &Facts, out: &mut Diags) {
                 let help = format!("write `below {:.1}mm` in `enclosure`", (10.0 * mm).ceil() / 10.0 + 0.5);
                 f.about(Diag::error("C034", text).help(help), id)
             }
+            (Reason::StandsOut(id), _) => f.about(Diag::error("M001", t.message).help(t.help), id),
             _ => Diag::error("M001", t.message).help(t.help),
         };
         out.push(diag);

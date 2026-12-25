@@ -1,6 +1,7 @@
 //! Places parts, routes connections, pours ground, puts letters where there is
 //! room.
 
+use nihilo_ir::math::Exact as _;
 mod cool;
 mod crew;
 mod demands;
@@ -251,7 +252,7 @@ fn length(d: &Design, l: &Layout) -> f64 {
     const VIA_MM: f64 = 2.5;
     let vias = l.vias.iter().filter(|v| v.net != d.ground).count();
     // No `hypot`: machines round it differently.
-    let track = |t: &Track| ((t.from.0 - t.to.0).powi(2) + (t.from.1 - t.to.1).powi(2)).sqrt();
+    let track = |t: &Track| ((t.from.0 - t.to.0).powi_(2) + (t.from.1 - t.to.1).powi_(2)).sqrt();
     l.tracks.iter().map(track).sum::<f64>() + VIA_MM * vias as f64
 }
 

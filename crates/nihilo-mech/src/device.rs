@@ -7,6 +7,7 @@ use nihilo_geom::exact::{self, Area, polygon, rounded_rect};
 use nihilo_geom::plug;
 pub use nihilo_geom::plug::{Way, local};
 use nihilo_geom::{Point, Rect, TOLERANCE_MM, contains, edges, grow};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{BoardHole, Body, Design, Diag, Diags, Face, Layout, Opening, OpeningKind, PartId, Placement, Polygon, Side};
 
 /// The next tenth of a millimetre, and never none: what is too much by a hair is
@@ -24,7 +25,7 @@ pub fn spot(h: &BoardHole) -> Point {
 }
 
 pub fn between(a: Point, b: Point) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 /// What has to be left alone inside of an outline.
@@ -58,7 +59,7 @@ impl Taken {
 /// overlap, in steps of a tenth.
 pub fn away(moving: &Area, centre: Point, fixed: &Area, from: Point) -> f64 {
     let d = (centre.0 - from.0, centre.1 - from.1);
-    let l = d.0.hypot(d.1);
+    let l = d.0.hypot_(d.1);
     let u = if l > 1e-6 { (d.0 / l, d.1 / l) } else { (1.0, 0.0) };
     let (moving, fixed) = (Polygon::from(moving), [Polygon::from(fixed)]);
     let apart = |mm: f64| {
@@ -150,7 +151,7 @@ fn hull(points: &[Point]) -> Area {
         for p in all {
             while let [.., a, b] = out[..] {
                 let d = (p.0 - a.0, p.1 - a.1);
-                let off = (d.0 * (b.1 - a.1) - d.1 * (b.0 - a.0)) / d.0.hypot(d.1).max(1e-9);
+                let off = (d.0 * (b.1 - a.1) - d.1 * (b.0 - a.0)) / d.0.hypot_(d.1).max(1e-9);
                 if off < -FLAT_MM {
                     break;
                 }
@@ -168,7 +169,7 @@ fn hull(points: &[Point]) -> Area {
 
 /// A straight bar between two points.
 pub fn bar(a: Point, b: Point, width: f64) -> Area {
-    let l = (b.0 - a.0).hypot(b.1 - a.1).max(1e-9);
+    let l = (b.0 - a.0).hypot_(b.1 - a.1).max(1e-9);
     let n = (-(b.1 - a.1) / l * width / 2.0, (b.0 - a.0) / l * width / 2.0);
     polygon(&[(a.0 - n.0, a.1 - n.1), (b.0 - n.0, b.1 - n.1), (b.0 + n.0, b.1 + n.1), (a.0 + n.0, a.1 + n.1)])
 }

@@ -8,8 +8,8 @@
 #define PIN_IN1 PIN_IA
 #define PIN_IN2 PIN_IB
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OA, PIN_VCC, PIN_GND, 1, 1},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OB, PIN_VCC, PIN_GND, 1, 1}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OA, PIN_VCC, PIN_GND},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OB, PIN_VCC, PIN_GND}},
     .delay = 200 * NH_NS, /* an estimate, as is the next */
     .dead = 200 * NH_NS,
 };

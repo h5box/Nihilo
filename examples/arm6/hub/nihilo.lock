@@ -18,7 +18,7 @@ sha256 = "c9e5d816056f9d739283a3af892423046caaa5090fdcd1b166569b154dfcd03d"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+sha256 = "23b3be258666193a583ce80f1e94ea2d12087fe20feb7ac8d1a40de9c4d6e305"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
@@ -42,7 +42,7 @@ sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
 [packages."diode/smbj"]
 version = "1.0.0"
@@ -55,6 +55,14 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 [packages."diode/tvs"]
 version = "1.0.0"
 sha256 = "49413d18a5aa9b87c3340af6124b90eb4870244bae6bcaa0778673df37ca86a7"
+
+[packages."diode/tvs-both"]
+version = "1.0.0"
+sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+
+[packages."diode/zener"]
+version = "1.0.0"
+sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -82,7 +90,7 @@ sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "3d8ae85225d751cc982e9ac11faa0a9c710a41adb164cf43bda30bb86fadc537"
+sha256 = "1a786cc8bcd831778b7b6c3c6a57641cb65a06403bc5dd4560f22295bff3cb45"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -98,19 +106,35 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
+sha256 = "2a78bfcb0aadb435d5a566ee7794ba8fa57734803aa9ff50959a2b0980e95d39"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
+sha256 = "4510958e204aa61965056bc0cbebf0dd459af7f70b96125cd3970552861dbd4d"
+
+[packages."model/regmap"]
+version = "1.0.0"
+sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
+
+[packages."monitor/ina228"]
+version = "1.0.0"
+sha256 = "7db3bcb128510c744a6e1b5ac001b736a06e2f8df06a2c513f4fbc0669b4ecfd"
+
+[packages."monitor/ina237"]
+version = "1.0.0"
+sha256 = "7b5efe180839c654028ae293eab10f9eaec28260e2aa834d32cb3048d9948075"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."passive/electrolytic"]
 version = "1.0.0"
 sha256 = "d1ea7774b5bf1c90e4fa6300ea50fb26db9e3263adcd20908eae5fd29e59a59a"
+
+[packages."passive/shunt"]
+version = "1.0.0"
+sha256 = "2dbce187d2e67411337786b3e9468ad589bcdae8c6839efaf2b0979fb845aad8"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -130,7 +154,7 @@ sha256 = "e93348de0260ce0243ef839fcae2dd187760f88e019d078398df487e81f99475"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "03f10e6d6023767cb55d115fec2fdac86ba203519ccca39769327219172a360f"
+sha256 = "7f8b0a1ee2da1d9366a6f83eeda5a79b4109519fbc34a2c1c88b0d3ec2476798"
 
 [packages.stop-button]
 version = "1.0.0"
@@ -140,18 +164,26 @@ sha256 = "54a34f77e8f395c2edf019f72eaa1549c74471335acc60401ca4827bfbc4acf6"
 version = "1.0.0"
 sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
 
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "aea7e746ab4aa23f98ede2696e536b9dcce8158fc67b0085a2282e27c6475d6a"
+
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "c566bd5da7fbe7053ce72b4eb46c00cc5520ef0199d2b80099b7261c2d28ea16"
+sha256 = "d85cd468666cf251ce8f65990dd70a8704c7fb2933fe4e3218d995e8a71f87e9"
 
 [packages."world/usb-host"]
 version = "1.0.0"
 sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
 
 [pins]
+"mcu.allowed" = ["PC14"]
 "mcu.chain" = ["PC13"]
 "mcu.computer" = ["PA12", "PA11"]
 "mcu.joints" = ["PB6", "PB5"]
+"mcu.sense" = ["PB7", "PA15"]
 "mcu.servos" = ["PC1"]
 "mcu.status" = ["PC4"]
 "mcu.supply" = ["PD2"]
+"mcu.volts_in" = ["PA0"]
+"mcu.volts_servos" = ["PA1"]

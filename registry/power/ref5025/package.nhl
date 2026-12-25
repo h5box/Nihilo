@@ -23,7 +23,7 @@ part Ref5025 {
         ldo temp VIN TEMP GND VIN volts 0.575V dropout_ohms 1kohm limit 0.1mA out_ohms 1kohm line 0
     }
     behavior "temp.c" { symbol ref5025; supply VIN on 2.7V off 2.5V }
-    rating { amps 10mA; theta-ja 115C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 3kV }
+    rating { amps 10mA; theta-ja 115C/W; junction ..150C; ambient -40C..125C; esd-hbm 3kV }
     source {
         maker "Texas Instruments"; mpn "REF5025AIDR"; lcsc "C11341"
         cpl 270deg

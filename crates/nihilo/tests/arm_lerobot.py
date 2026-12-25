@@ -5,6 +5,7 @@ the arm on the simulated board `examples/arm-driver`, through its USB port.
     arm_lerobot.py readme <nihilo> <directory of the device>     the steps of README.md there
 """
 import ast
+import collections
 import json
 import math
 import os
@@ -25,7 +26,6 @@ WAY = [500, 800, -700, -400, 500, 500]
 # then. An answer that is lost never comes and is missed here, too. The scenarios of the board ask within 20 ms of its
 # own time.
 PATIENCE = 10000  # ms
-SIM_ENDS = 300  # s, whatever becomes of the test
 SerialMotorsBus.default_timeout = PATIENCE
 
 
@@ -39,15 +39,17 @@ def patient(script, *arguments):
 class Board:
     """The simulated board: its port, and the time that has passed for it. It falls behind the clock on a slow computer."""
 
-    def __init__(self, port, sim, said):
-        self.said = said
+    def __init__(self, port, sim):
         self.port, self.process, self.begun, self.behind = port, sim, time.monotonic(), 0
+        self.pace = "a pace that it has not told yet"
+        self.last = collections.deque(maxlen=20)
         threading.Thread(target=self.listen, args=(sim.stdout,), daemon=True).start()
 
     def listen(self, lines):
         for line in lines:
-            self.said.append(line)
+            self.last.append(line)
             if pace := re.search(r"runs at ([\d.]+) times the pace", line):
+                self.pace = f"{pace[1]} times the pace of the clock"
                 self.behind += 5 * (1 - float(pace[1]))  # it says so every 5 s
 
     def seconds(self):
@@ -68,25 +70,26 @@ class Board:
 def live(nihilo, device, scenario):
     pipe = subprocess.PIPE
     sim = subprocess.Popen([nihilo, "-C", device, "sim", scenario, "--live"], stdout=pipe, stderr=subprocess.STDOUT, text=True)
-    late = threading.Event()
-    watchdog = threading.Timer(SIM_ENDS, lambda: (late.set(), sim.kill()))
+    watchdog = threading.Timer(300, sim.kill)
     watchdog.start()
-    said = []
     try:
+        said = []
         while not (port := re.search(r"/dev/pts/\d+", said[-1] if said else "")):
             said.append(sim.stdout.readline())
             assert said[-1], "".join(said)
-        board = Board(port[0], sim, said)
-        board.ready()
-        yield board
-    except BaseException:
-        why = f"killed after {SIM_ENDS} s" if late.is_set() else "still running" if sim.poll() is None else "ended"
-        print(f"the simulation, {why}, said:", "".join(said), sep="\n", file=sys.stderr, flush=True)
-        raise
+        board = Board(port[0], sim)
+        try:
+            board.ready()
+            yield board
+        except Exception as e:
+            # LeRobot waits by the clock: a slow computer looks like a silent servo.
+            state = "still runs" if sim.poll() is None else f"ended with {sim.returncode}"
+            said = "".join(board.last)
+            raise RuntimeError(f"the simulation ran at {board.pace}, {state} and said last:\n{said}") from e
     finally:
-        watchdog.cancel()
         sim.terminate()
         sim.wait()
+        watchdog.cancel()
 
 
 def goals(nihilo, device):
@@ -136,7 +139,7 @@ def calibrates(board, environment):
                 if not more:
                     break
                 said += more.decode()
-            assert board.process.poll() is None, f"the board is gone: {said}"
+            assert board.process.poll() is None, "the board is gone: " + said
             middle = "press ENTER...." in said and board.seconds() > 5
             ends = "Press ENTER to stop" in said and board.seconds() > HELD + 30
             if answered < (2 if ends else 1 if middle else 0):

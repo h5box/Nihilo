@@ -3,6 +3,7 @@
 //!
 //! docs/PHYSICS.md, "Losses", has the equations and what they leave out.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Element, ElementKind};
 use std::f64::consts::TAU;
 
@@ -38,7 +39,7 @@ pub struct Fet {
 
 /// On-resistance of a transistor against that at 25 C.
 pub(crate) fn channel_ohms(celsius: f64) -> f64 {
-    ((celsius + KELVIN) / (ROOM_C + KELVIN)).powf(MOBILITY)
+    ((celsius + KELVIN) / (ROOM_C + KELVIN)).powf_(MOBILITY)
 }
 
 /// What drives the gates: volts between gate and source when on, and all resistance on the
@@ -138,7 +139,7 @@ impl Fet {
     /// Current from drain to source by the equations of the simulator, `vd` not negative.
     pub(crate) fn channel(&self, vg: f64, vd: f64) -> f64 {
         let u = (vg - self.vto) / (2.0 * SOFT);
-        let over = 2.0 * SOFT * (u.max(0.0) + (-u.abs()).exp().ln_1p());
+        let over = 2.0 * SOFT * (u.max(0.0) + (-u.abs()).exp_().ln_1p_());
         let bent = 1.0 + self.lambda * vd;
         let g = if vd < over { self.kp * (over - vd / 2.0) * bent } else { self.kp / 2.0 * over * over * bent / vd };
         g * vd / (1.0 + self.rds * g)
@@ -160,7 +161,7 @@ impl Fet {
     }
 
     pub fn diode_volts(&self, amps: f64) -> f64 {
-        self.body_n * VT * (amps / self.body_is).ln_1p() + self.body_rs * amps
+        self.body_n * VT * (amps / self.body_is).ln_1p_() + self.body_rs * amps
     }
 
     /// Charge that turns it on across `volts`, coulombs.
@@ -231,7 +232,7 @@ impl Leg {
         let mut sum = LegLosses::default();
         for i in 0..STEPS {
             let angle = (f64::from(i) + 0.5) / f64::from(STEPS) * TAU;
-            let now = leg.cold_losses(2f64.sqrt() * amps * angle.cos(), 0.5 + 0.5 * modulation * (angle + lead).cos())?;
+            let now = leg.cold_losses(2f64.sqrt() * amps * angle.cos_(), 0.5 + 0.5 * modulation * (angle + lead).cos_())?;
             let share = 1.0 / f64::from(STEPS);
             sum.high = sum.high.plus(&now.high, share);
             sum.low = sum.low.plus(&now.low, share);

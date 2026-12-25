@@ -1,0 +1,23 @@
+use case/parts
+use diode/1n4148w
+use mcu/ch32v003
+use transistor/ao3400a
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net SW
+    net OUT
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    q: Ao3400a; q.G -- mcu.out(beat); q.S -- GND; q.D -- SW
+    V5 -- l: Coil -- SW
+    SW -- d: Diode4148 -- OUT
+    OUT -- c: Cap(100nF, volts: 50V) -- GND
+    OUT -- load: Res(4.7k) -- GND
+    // A button that nobody asks.
+    V5 -- rs: Res(10k) -- stop: Button -- GND
+}

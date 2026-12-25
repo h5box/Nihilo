@@ -10,11 +10,11 @@ sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "ee3e099d8214006d70db8f5959fdecd1e9df097a32b522b830efaf1d9395b275"
+sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -26,7 +26,7 @@ sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."radio/esp-at"]
 version = "1.0.0"
-sha256 = "aeba5dc527dc785ad969f5add8cf4742c64e2e3a00c05f9b9fce14fa90c41271"
+sha256 = "28176c5d14b91e4c4a260d1d6a2b2facc4ddd10eccee3ae613888cb10215a7d0"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
@@ -38,7 +38,7 @@ sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
 
 [packages."world/wlan"]
 version = "1.0.0"
-sha256 = "87f2ecc38113d159c4f12ae55df49e5fbdaa21b7c6ce318bf315744cf239cc22"
+sha256 = "f54489ab5891741f57a1dc11b43c058e9461fcb0522441d977dd72d0d227bdca"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]

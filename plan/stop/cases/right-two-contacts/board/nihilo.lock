@@ -1,0 +1,28 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."case/parts"]
+version = "1.0.0"
+sha256 = "356145811d141837734b1566cfaad503f9329b5a228a9eb1379991e976f19b22"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "c72ca65c1866808461a0290e5d11a5098001dbf22b0e66b13ced0c442963ef87"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+
+[packages."transistor/ao3400a"]
+version = "1.0.0"
+sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+
+[packages."transistor/ao3401a"]
+version = "1.0.0"
+sha256 = "003af5c879745d8d0278d61df7482849d2c56a812b83032942d2c03b579eff6e"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]
+"mcu.pressed" = ["PC0"]

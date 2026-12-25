@@ -1,6 +1,7 @@
 // An STM32F405 with a crystal of 8 MHz and its drivers: it blinks, answers at one serial port and hears
 // itself at another, with real instructions on the model of the chip.
 use mcu/stm32f4
+use crystal/yxc-3225
 use diode/1n4148w
 use led/indicator
 use passive
@@ -20,9 +21,14 @@ device Stm32f4Test {
     mcu.VSS_18 -- GND
     mcu.VSS_63 -- GND
     mcu.VSSA -- GND
-    // The registry has no crystal, and no capacitor as small as it needs: these only keep its pins free.
-    mcu.PH0 -- c1: Cap(100pF) -- GND
-    mcu.PH1 -- c2: Cap(100pF) -- GND
+    net XIN
+    net XOUT
+    y: Crystal3225(8MHz)
+    y.GND -- GND
+    mcu.PH0 -- XIN -- y.X1
+    mcu.PH1 -- XOUT -- y.X2
+    XIN -- c1: Cap(15pF) -- GND
+    XOUT -- c2: Cap(15pF) -- GND
     mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
     net KEY
     mcu.in(key) -- KEY

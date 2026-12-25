@@ -1,15 +1,19 @@
 //! `nihilo fab`: everything a factory needs, or nothing.
 
-use crate::known::{Known, printed, take};
+use crate::known::{Known, take};
+use crate::outside::Outside;
 use crate::package::{DIR, Package, Source, changed, source_state};
 use crate::stages::{Sound, attacked, covered, planned, sound};
+use crate::weight::Weight;
 use crate::{Context, Done, Outcome, board_picture, jig_sheet, redteam, report, sim, solids, view, whole};
 use nihilo_fab::LayoutOptions;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lab::{FIRST, RedteamOptions, Watch, sheet};
 use nihilo_lang::Found;
 use nihilo_mech::{Enclosure, Solid, jig};
 use nihilo_native::Firmware;
+use nihilo_solid::Assembled;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -47,6 +51,9 @@ pub struct Results {
     pub laid: Design,
     pub layout: Layout,
     pub enclosure: Option<Enclosure>,
+    pub assembled: Vec<Assembled>,
+    pub outside: Option<Outside>,
+    pub weight: Option<Weight>,
     pub firmware: Vec<Firmware>,
     pub runs: Vec<SimReport>,
     pub physics: PhysicsReport,
@@ -65,6 +72,9 @@ impl Results {
             laid: k.shown.stated(d),
             layout: k.layout?,
             enclosure: k.enclosure,
+            assembled: k.assembled,
+            outside: k.outside,
+            weight: k.weight,
             firmware: k.firmware,
             runs: k.runs,
             physics: k.physics?,
@@ -224,7 +234,7 @@ fn packed(s: Sound, mut k: Known, source: &Source) -> Done {
         unnamed_text(d, &r.layout),
         written.len()
     );
-    let result = json!({ "files": written, "board": board(d, &r.layout), "cost": r.cost, "coverage": r.coverage.share() });
+    let result = json!({ "files": written, "board": board(d, &r.layout, r.outside.as_ref(), r.weight.as_ref()), "cost": r.cost, "coverage": r.coverage.share() });
     let images = pictures(d, &r.layout, false);
     Ok(Outcome { text, result, images, ..s.outcome(found) })
 }
@@ -234,7 +244,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let mut k = Known::default();
     k.lay_out(&s, o, w);
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
-    let mut b = board(&s.design, l);
+    let mut b = board(&s.design, l, k.outside.as_ref(), k.weight.as_ref());
     b["cost"] = json!(cost);
     let known = s.design.scenarios.is_empty() || crate::stages::currents_of(&s.project).is_some();
     b["currents_known"] = json!(known);
@@ -250,7 +260,7 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
         l.unrouted.len()
     );
     text.push_str(&unnamed_text(&s.design, l));
-    text.push_str(&report::size_and_cost(&s.design, cost, k.enclosure.is_some()));
+    text.push_str(&report::size_and_cost(&s.design, cost, k.outside.as_ref(), k.weight.as_ref(), k.enclosure.is_some()));
     match worth(&s, l, &mut k.found, w) {
         Ok(c) => {
             text.push_str(&report::found_by_test(&s.design, &c));
@@ -307,15 +317,17 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     Ok(c)
 }
 
-fn board(d: &Design, l: &Layout) -> Value {
+fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weight>) -> Value {
     let um = |mm: f64| (mm * 1000.0).round() / 1000.0;
-    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot(t.to.1 - t.from.1)).sum();
+    let length: f64 = l.tracks.iter().map(|t| (t.to.0 - t.from.0).hypot_(t.to.1 - t.from.1)).sum();
     let place = |p: &Placement| json!({ "part": d.parts[p.part].path, "refdes": d.parts[p.part].refdes, "x_mm": um(p.x_mm), "y_mm": um(p.y_mm), "rot_deg": p.rot_deg, "layer": p.face });
     let outer = d.outer_mm().map(|(x, y, z)| [x, y, z].map(um));
     let window = |(p, deep): (PartId, f64)| (d.parts[p].path.clone(), json!(um(deep)));
     let light = |(p, deep, hole): (PartId, f64, f64)| (d.parts[p].path.clone(), json!({ "deep": um(deep), "hole": hole }));
+    let size: [f64; 3] = outside.map_or_else(|| d.size_mm().into(), |o| o.mm);
+    let size = size.map(um);
     json!({
-        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "vias": l.vias.len(),
+        "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
         "tallest": d.tallest().map(|p| &d.parts[p].path),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
@@ -355,11 +367,16 @@ fn timeless(mut report: Value) -> Value {
 fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -> Result<Package, Diags> {
     let (d, l) = (&s.design, &r.layout);
     let mut p = Package::new(d, source);
-    let beside = nihilo_fab::Beside { screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm), jig: !r.jig.is_empty() };
+    let beside = nihilo_fab::Beside {
+        door_mm: r.enclosure.as_ref().and_then(|e| e.door_screws).map(|s| s.length_mm),
+        screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
+        jig: !r.jig.is_empty(),
+        solids: solids::bodies(&s.solids, &r.assembled),
+    };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {
         p.add(&format!("electronics/{name}"), "", bytes);
     }
-    for solid in r.enclosure.iter().flat_map(printed) {
+    for solid in r.enclosure.iter().flat_map(Enclosure::printed) {
         p.solid("mechanics", "printed part", solid);
     }
     for solid in &s.solids {
@@ -368,7 +385,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
             p.add(&format!("mechanics/solids/{name}"), &what, bytes);
         }
     }
-    for a in &s.assembled {
+    for a in &r.assembled {
         p.add(&format!("mechanics/solids/{}.md", a.name), "how it is put together, and of what", solids::sheet(a).into_bytes());
     }
     for f in &r.firmware {

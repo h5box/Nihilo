@@ -1,4 +1,5 @@
-// The socket at 3 A.
+// The sockets at 3 A and at 15 A.
+use connector/screw-terminal
 use connector/dc-jack
 use world/bench-supply
 
@@ -8,10 +9,23 @@ device Test {
     j1: DcJack
     V1 -- j1.CENTRE
     j1.SLEEVE -- GND
+    net V2 20V amps 15A
+    j2: DcJackWires
+    j2.CENTRE -- V2
+    j2.SLEEVE -- GND
+    in: Screw2
+    in.P1 -- V2
+    in.P2 -- GND
     harness {
         s1: BenchSupply
         s1.P -- V1
         s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V2
+        s2.N -- GND
+        l2: Drain15
+        l2.P -- V2
+        l2.N -- GND
         l1: Drain3
         l1.P -- V1
         l1.N -- GND
@@ -20,8 +34,16 @@ device Test {
         size 90mm x 70mm
         screws "M2.5" inset 3.5mm
         place j1 edge bottom
+        place in edge right
     }
     enclosure { above 2mm }
+}
+
+part Drain15 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 15 }
 }
 
 part Drain3 {
@@ -35,5 +57,7 @@ part Drain3 {
 // so more of it would pass as well. The supply has 0.05 ohm and may be 10 % off.
 scenario loaded for 50ms {
     at 0s set s1.volts 12V
+    at 0s set s2.volts 20V
     expect volts V1 10.6V..13.2V from 10ms
+    expect volts V2 18V..22V from 10ms
 }

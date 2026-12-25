@@ -9,3 +9,7 @@ Ch221k,absolute,PG,-0.5V,13.5V,13
 Ch221k,absolute,CC1,-0.5V,8V,13
 Ch221k,absolute,CC2,-0.5V,8V,13
 Ch221k,ambient,,-40C,105C,13
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Ch221k,absolute,CFG,-0.5V,6.3V,13
+# upper end is VDD+0.5 V
+Ch221k,over-supply,CFG,,0.5V,13

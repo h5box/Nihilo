@@ -29,6 +29,7 @@ static struct {
     bool broken;      /* it has seen a fault, and says so until it has slept */
     int miso;         /* 0 in order, 1 cut, 2 on ground */
     bool no_magnet;
+    int refuses; /* the bus of the encoder, that of the hub or the timer: 1, 2, 3 */
     uint16_t answer, errors;
     double board_c, motor_c;
     bool ntc_open;
@@ -147,7 +148,8 @@ int hal_motor_init(hal_motor m, const hal_motor_setup *setup, void (*step)(void 
     (void)context;
     H.setup = *setup;
     H.step = step;
-    return setup->pwm_hertz == 20000 && setup->currents == 3 && setup->trip == PIN_FAULT ? HAL_OK : HAL_ERANGE;
+    bool fits = setup->pwm_hertz == 20000 && setup->currents == 3 && setup->trip == PIN_FAULT;
+    return fits && H.refuses != 3 ? HAL_OK : HAL_ERANGE;
 }
 void hal_motor_duty(hal_motor m, uint16_t u, uint16_t v, uint16_t w) {
     (void)m;
@@ -170,7 +172,7 @@ void hal_motor_clear(hal_motor m) {
 
 int hal_spi_init(hal_spi bus, uint32_t hertz, int mode) {
     (void)bus;
-    return hertz <= 10000000 && mode == 1 ? HAL_OK : HAL_ERANGE;
+    return hertz <= 10000000 && mode == 1 && H.refuses != 1 ? HAL_OK : HAL_ERANGE;
 }
 void hal_spi_gap(hal_spi bus, uint32_t ns) {
     (void)bus;
@@ -218,7 +220,7 @@ uint16_t hal_spi_exchange16(hal_spi bus, hal_pin select, uint16_t out) {
 
 int hal_can_init(hal_can bus, uint32_t rate, uint32_t fast) {
     (void)bus;
-    return rate == 1000000 && fast == 5000000 ? HAL_OK : HAL_ERANGE;
+    return rate == 1000000 && fast == 5000000 && H.refuses != 2 ? HAL_OK : HAL_ERANGE;
 }
 int hal_can_accept(hal_can bus, uint32_t id, uint32_t mask, bool extended) {
     (void)bus;
@@ -512,6 +514,48 @@ static void test_thermometers(void) {
     IS("wire of a thermometer is cut", H.told.fault, JOINT_NO_THERMOMETER);
 }
 
+/* How often in a second the lamp goes on, and for what share of it. */
+static void lamp(int *flashes, double *share) {
+    int lit = 0;
+    bool was = H.level[PIN_LED];
+    *flashes = 0;
+    for (int ms = 0; ms < 1000; ms++) {
+        wait(0.001);
+        *flashes += H.level[PIN_LED] && !was;
+        was = H.level[PIN_LED];
+        lit += was;
+    }
+    *share = lit / 1000.0;
+}
+
+/* Whoever looks at the lamp can tell all of these from each other. */
+static void test_lamp(void) {
+    int flashes;
+    double share;
+    if (H.refuses) {
+        lamp(&flashes, &share);
+        BETWEEN("flickers where something did not start, 1/s", flashes, 9, 11);
+        BETWEEN("half of the time", share, 0.4, 0.6);
+        return;
+    }
+    ready();
+    lamp(&flashes, &share);
+    IS("off: flashes", flashes, 1);
+    BETWEEN("short ones", share, 0.03, 0.07);
+    torque(0);
+    move(0.05);
+    int gone = 0;
+    for (int i = 0; i < 50; i++) {
+        move(0.01);
+        gone += !H.level[PIN_LED];
+    }
+    IS("steady while it runs", gone, 0);
+    wait(0.2);
+    IS("the hub is gone", H.told.fault, JOINT_SILENCE);
+    lamp(&flashes, &share);
+    IS("fault: flashes", flashes, 2);
+}
+
 static char stack[1 << 20];
 
 static void run_firmware(void) {
@@ -523,9 +567,17 @@ int main(int count, char **names) {
         const char *name;
         void (*run)(void);
     } all[] = {
-        {"new-board", test_new_board},       {"stall", test_stall_on_board},    {"stop-line", test_stop_line},
-        {"encoder-wire", test_encoder_wire}, {"gate-driver", test_gate_driver}, {"hub-is-gone", test_hub_is_gone},
+        {"new-board", test_new_board},
+        {"stall", test_stall_on_board},
+        {"stop-line", test_stop_line},
+        {"encoder-wire", test_encoder_wire},
+        {"gate-driver", test_gate_driver},
+        {"hub-is-gone", test_hub_is_gone},
         {"thermometers", test_thermometers},
+        {"lamp", test_lamp},
+        {"no-encoder-bus", test_lamp},
+        {"no-hub-bus", test_lamp},
+        {"no-timer", test_lamp},
     };
     for (size_t i = 0; count == 2 && i < sizeof all / sizeof *all; i++) {
         if (strcmp(names[1], all[i].name) == 0) {
@@ -536,6 +588,10 @@ int main(int count, char **names) {
             H.board_c = 40;
             H.motor_c = 30;
             H.answered = true;
+            H.refuses = strcmp(names[1], "no-encoder-bus") == 0 ? 1
+                        : strcmp(names[1], "no-hub-bus") == 0   ? 2
+                        : strcmp(names[1], "no-timer") == 0     ? 3
+                                                                : 0;
             getcontext(&firmware);
             firmware.uc_stack.ss_sp = stack;
             firmware.uc_stack.ss_size = sizeof stack;

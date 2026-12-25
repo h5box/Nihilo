@@ -1,0 +1,15 @@
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net OUT 5V
+    V5 -- stop: Mushroom -- OUT
+    // Against sparks at the contact.
+    V5 -- c: Cap(100nF, volts: 50V) -- OUT
+    OUT -- load: Res(1k) -- GND
+}

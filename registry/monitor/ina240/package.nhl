@@ -1,8 +1,8 @@
 package "1.0.0"
-brief "Current sense amplifier, 20 times, for shunts in the phase of a motor at -4 to 80 V, SOIC-8"
+brief "Current sense amplifier, 20 or 50 times, for shunts in the phase of a motor at -4 to 80 V, SOIC-8 or TSSOP-8"
 use passive
 
-// Texas Instruments SBOS662C (INA240), pages 3 to 8. Typical values. It gives 20 times the voltage between IN_P and IN_N
+// Texas Instruments SBOS662C (INA240), pages 3 to 8. Typical values. It gives 20 or 50 times the voltage between IN_P and IN_N
 // above the middle of REF1 and REF2: one at VS and one at ground for current both ways.
 // Where a short circuit of the load draws a large current, 10 ohm in series with each input save it from the edge.
 // `error` is the offset at the input. The two resistors between REF1 and REF2 are an estimate: only their ratio is stated.
@@ -41,4 +41,40 @@ part Ina240a1 {
         pin1 -2.7mm 2.8mm
     }
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
+}
+
+// On 24 December 2026 the supplier had none in stock.
+part Ina240a2 {
+    class sensor
+    brief "INA240A2PW, 50 V/V, 400 kHz, TSSOP-8"
+    pin 1 NC no-connect
+    pin 2 IN_P analog absolute -6V..90V required
+    pin 3 IN_N analog absolute -6V..90V required
+    pin 4 GND ground
+    pin 5 VS power-in operating 2.7V..5.5V absolute ..6V
+    pin 6 REF2 analog supply VS over-supply 0.3V required
+    pin 7 REF1 analog supply VS over-supply 0.3V required
+    pin 8 OUT analog supply VS over-supply 0.3V
+    need decoupling VS 100nF within 4mm
+    stimulus error 0V -25uV..25uV "offset at the input"
+    model {
+        resistor half1 REF1 MIDDLE ohms 50kohm
+        resistor half2 REF2 MIDDLE ohms 50kohm
+        sense amplifier IN_P IN_N OUT MIDDLE VS GND gain 50 gbw 20MHz slew 2e6 vos error low 1mV high 50mV amps 3mA iq 1.8mA
+        load bias_p IN_P GND amps 90uA volts_min 6V
+        load bias_n IN_N GND amps 90uA volts_min 6V
+    }
+    rating { theta-ja 149.1C/W; junction ..150C; ambient -40C..125C; esd-hbm 2kV }
+    source {
+        maker "Texas Instruments"; mpn "INA240A2PWR"; lcsc "C129949"
+        cpl 270deg
+        price 6.7361USD; price 5.9869USD from 10; price 5.5088USD from 30; price 5.0455USD from 100
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/ina240.pdf"
+    }
+    // The maker's land pattern, PW0008A.
+    footprint "TSSOP-8" {
+        dual 8 pitch 0.65mm span 5.8mm pad 1.5mm x 0.45mm rect
+        pin1 -3.1mm 1.7mm
+    }
+    body 4.4mm x 3mm x 1.2mm color "#202020"
 }

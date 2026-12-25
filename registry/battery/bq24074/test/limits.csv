@@ -22,3 +22,14 @@ Bq24074,amps,,,1.5A,7
 Bq24074,theta-ja,,,44.5C/W,7
 Bq24074,junction,,-40C,125C,7
 Bq24074,esd-hbm,,,2kV,6
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Bq24074,ambient,,-40C,85C,39
+# only from the ordering table (Op Temp of BQ24074RGTR); the tables on pages 6/7 give junction limits: recommended -40..125 C, absolute -40..150 C (heading of 8.1 says "0 to 125 C operating free-air")
+Bq24074,max,CHG,,15mA,6
+# absolute maximum output sink current; VOL is specified at 5 mA (p. 10)
+Bq24074,max,PGOOD,,15mA,6
+# absolute maximum output sink current; VOL is specified at 5 mA (p. 10)
+Bq24074,operating,BAT,0V,4.23V,9
+# VBAT(REG), regulated charge voltage, 4.20 V typ, over TJ 0..125 C; pin absolute maximum is -0.3..5 V
+Bq24074,operating,OUT,0V,4.5V,8
+# VO(REG) of bq24073/74 with VIN > VOUT+VDO, over TJ 0..125 C; on battery OUT follows BAT

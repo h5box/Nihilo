@@ -53,6 +53,7 @@
 typedef enum {
     NH_CORTEX_M0PLUS, /* Armv6-M */
     NH_CORTEX_M4F,    /* Armv7E-M with single precision floating point */
+    NH_CORTEX_M33,    /* Armv8-M Mainline with the same and DSP */
 } nh_cortex_kind;
 
 /* Why the core asks for a reset of the chip. */
@@ -67,6 +68,13 @@ typedef struct nh_cortex_chip {
     int priority_bits;    /* 2 on a Cortex-M0+, 4 on every STM32 with a Cortex-M4 */
     int systick_divider;  /* SysTick with CLKSOURCE 0 counts HCLK divided by this; 0: it has no such clock */
     uint32_t calibration; /* what SYST_CALIB reads */
+    uint32_t vectors;     /* where the vector table lies after a reset */
+
+    /* Only for a Cortex-M33: what CPUID reads, since makers took different releases of it, and whether it
+     * has the Security Extension. If so everything runs in the secure state, in which it starts;
+     * nothing leads to the other one. */
+    uint32_t cpuid;
+    bool secure;
 
     /* NULL, or for each line its name in the manual, for messages. */
     const char *const *irq_names;
@@ -84,6 +92,13 @@ typedef struct nh_cortex_chip {
      * What it returns when waking is the time until the core runs. In deep sleep the chip stops
      * and starts the clock with nh_cortex_clock(). */
     nh_time (*sleep)(nh_part *p, void *state, bool on, bool deep);
+
+    /* Only for a Cortex-M33: bit n for each of the coprocessors 0 to 7 that the chip has; and an
+     * instruction for one of them, which CPACR has switched on. CDP, MCR, MRC, MCRR or MRRC with its second form, the
+     * first half in the upper bits. It does what the instruction does, with nh_cortex_flags() for one that writes the
+     * flags, and returns false if there is no such instruction. */
+    uint32_t coprocessors;
+    bool (*coprocessor)(nh_part *p, void *state, uint32_t instruction);
 } nh_cortex_chip;
 
 #define NH_CORTEX_IRQS 240
@@ -96,6 +111,7 @@ enum {
     NH_CORTEX_MEMMANAGE = 4,
     NH_CORTEX_BUSFAULT = 5,
     NH_CORTEX_USAGEFAULT = 6,
+    NH_CORTEX_SECUREFAULT = 7, /* of a core with the Security Extension; nothing raises it here */
     NH_CORTEX_SVCALL = 11,
     NH_CORTEX_DEBUGMON = 12,
     NH_CORTEX_PENDSV = 14,
@@ -113,6 +129,7 @@ typedef struct nh_cortex {
     uint32_t banked_sp; /* the stack pointer not in use */
     uint32_t ipsr;      /* exception being handled, 0 in thread mode */
     uint32_t primask, faultmask, basepri, control;
+    uint32_t msplim, psplim; /* 0 for no limit; the one in force is in cpu.x[NH_LIMIT_REGISTER] */
 
     /* Bit n is exception n */
     uint32_t enabled[NH_CORTEX_WORDS], pending[NH_CORTEX_WORDS], active[NH_CORTEX_WORDS], line[NH_CORTEX_WORDS];
@@ -194,11 +211,21 @@ uint32_t nh_cortex_csr(nh_part *p, const nh_cortex_chip *k, void *state, int csr
                        bool write);
 void nh_cortex_event(nh_part *p, const nh_cortex_chip *k, void *state, nh_cpu_event event, uint32_t arg);
 
+/* N, Z, C and V from bits 31 to 28, as an MRC to APSR_nzcv has it. For nh_cortex_chip.coprocessor. */
+void nh_cortex_flags(void *state, uint32_t value);
+
+/* A function of a ROM for which the model stands in. While the core wants to execute at `pc`, which is
+ * inside of it, this takes the call back: the core goes on at LR after so many cycles. For
+ * <soc>_event, before nh_cortex_event(). */
+void nh_cortex_returns(nh_part *p, void *state, uint32_t cycles);
+
 /* ------------------------------------------------- for the translated code */
 
 /* What _csr knows, by the number SYSm of MRS and MSR. CPS sets and clears bit 0 of the first two.
  * An interrupt that this lets through comes at the next place where a run may stop; ISB is one. */
 enum {
+    NH_CORTEX_MSPLIM = 10, /* these two with an event, see NH_CORTEX_MRS */
+    NH_CORTEX_PSPLIM = 11,
     NH_CORTEX_PRIMASK = 16,
     NH_CORTEX_BASEPRI = 17,
     NH_CORTEX_BASEPRI_MAX = 18,
@@ -211,9 +238,12 @@ enum {
  * address from 0xf0000000 on. */
 enum {
     NH_CORTEX_SEV = 1,
-    NH_CORTEX_MRS,        /* | SYSm << 8 | register << 16, for all but the four above and APSR */
-    NH_CORTEX_MSR,        /* likewise */
-    NH_CORTEX_FLOAT_MODE, /* VMSR asks for another rounding, or for subnormals or NaNs to be dropped */
+    NH_CORTEX_MRS,         /* | SYSm << 8 | register << 16, for all but the four above and APSR */
+    NH_CORTEX_MSR,         /* likewise */
+    NH_CORTEX_FLOAT_MODE,  /* VMSR asks for another rounding, or for subnormals or NaNs to be dropped */
+    NH_CORTEX_TEST_TARGET, /* TT and its kin | T << 8 | A << 9 | destination << 16 | address << 20 */
+    /* | 1 for a second form | 2 for MCRR and MRRC | the lower 24 bits of the instruction << 8 */
+    NH_CORTEX_COPROCESSOR = 0x80,
 };
 
 #endif

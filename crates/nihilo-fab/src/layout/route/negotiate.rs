@@ -11,6 +11,7 @@ use super::scene::{Kind, Scene};
 use super::search::{End, Errand, Field, HARD, Path, Prices, Search};
 use super::zone::{Stamps, crossed};
 use nihilo_geom::Shape;
+use nihilo_ir::math::Exact as _;
 use std::cmp::Reverse;
 
 /// Rounds of negotiation, and of improvement afterwards.
@@ -68,7 +69,7 @@ pub struct Router<'a> {
 fn around(r: &Raster, spot: &Spot) -> Vec<(u32, u16)> {
     let near = |k: &usize| {
         let p = r.point(*k);
-        (p.0 - spot.at.0).powi(2) + (p.1 - spot.at.1).powi(2) <= SPOT_MM * SPOT_MM
+        (p.0 - spot.at.0).powi_(2) + (p.1 - spot.at.1).powi_(2) <= SPOT_MM * SPOT_MM
     };
     let there: Vec<usize> = r.around(&Shape::disc(spot.at, 0.0), SPOT_MM).filter(near).collect();
     let layers = (0..r.layers).filter(|layer| spot.layer.is_none_or(|l| l.index() == *layer));
@@ -222,14 +223,15 @@ impl<'a> Router<'a> {
     /// with the nodes where this is so.
     fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
         let (r, side) = (&self.raster, self.raster.side());
+        let level = usize::from(r.levels[self.nets[n].id]);
         let shared = |p: &Path| -> Vec<usize> {
             let steps = p.nodes.windows(2).zip(&p.wide);
             let hit = steps.filter(|(step, wide)| {
                 let (a, b) = (step[0] as usize, step[1] as usize);
                 if a % side == b % side {
-                    return r.vias[a % side].busy > 1;
+                    return r.vias[level][a % side].busy > 1;
                 }
-                let spots = &r.tracks[usize::from(**wide)];
+                let spots = &r.tracks[Raster::class(level, **wide)];
                 spots[a].busy > 1 || spots[b].busy > 1 || crossed(a, b, r.nx).is_some_and(|c| spots[c].cell_busy > 1)
             });
             hit.map(|(step, _)| step[1] as usize).collect()
@@ -277,7 +279,7 @@ impl<'a> Router<'a> {
 
     /// Puts it on.
     pub fn lay(&mut self, n: usize) {
-        let zone = self.stamps.zone(&self.raster, self.nets[n].paths());
+        let zone = self.stamps.zone(&self.raster, usize::from(self.raster.levels[self.nets[n].id]), self.nets[n].paths());
         zone.put(&mut self.raster);
         for (k, price) in &self.tolls[n] {
             self.marks[*k as usize] += price;

@@ -4,16 +4,28 @@
 # Limits that hang on another pin, or that the package has no word for:
 # Ref3030 operating IN: OUT+0.05V to 5.5V, page 4
 # Ref3033 operating IN: OUT+0.05V to 5.5V, page 4
+# No lowest absolute voltage is printed for IN: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Ref3030,absolute,IN,,7V,4
+Ref3030,absolute,IN,-0.3V,7V,4
 Ref3030,amps,,,25mA,4
 Ref3030,theta-ja,,,297.3C/W,5
 Ref3030,junction,,,150C,4
 Ref3030,ambient,,-40C,125C,4
 Ref3030,esd-hbm,,,4kV,4
-Ref3033,absolute,IN,,7V,4
+Ref3033,absolute,IN,-0.3V,7V,4
 Ref3033,amps,,,25mA,4
 Ref3033,theta-ja,,,297.3C/W,5
 Ref3033,junction,,,150C,4
 Ref3033,ambient,,-40C,125C,4
 Ref3033,esd-hbm,,,4kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Ref3030,operating,IN,3.05V,5.5V,4
+# lower end printed as VOUT+0.05 V (computed); REF30xxE: VOUT+0.2 V..5.75 V
+Ref3030,operating,OUT,2.994V,3.006V,3
+# page of C38423.pdf (2008). The new ref30.pdf prints 2.994..3.06 V on p. 8, a misprint against its own 0.2 %; REF3030E 2.997..3.003 V; drift comes on top
+Ref3030,watts,,,,-
+Ref3033,operating,IN,3.35V,5.5V,4
+# lower end printed as VOUT+0.05 V (computed); REF30xxE: VOUT+0.2 V..5.75 V
+Ref3033,operating,OUT,3.294V,3.306V,8
+# REF3033 without E, 25 C, 0.2 %; REF3033E 3.2967..3.3033 V; drift comes on top
+Ref3033,watts,,,,-

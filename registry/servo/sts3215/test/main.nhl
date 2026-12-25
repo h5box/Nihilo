@@ -8,6 +8,7 @@ use firmware/sts-servo
 use servo/sts3215
 use world/bench-supply
 use world/terminal
+use pull
 
 device Sts3215Test {
     net V3V3 3.3V
@@ -37,6 +38,8 @@ device Sts3215Test {
         motors: BenchSupply
         motors.P -- V12
         motors.N -- GND
+        weight: Pull
+        weight.out -- one.out
         term: Terminal(1000000baud)
         term.GND -- GND
         term.RX -- mcu.uart(bus).tx
@@ -86,4 +89,30 @@ scenario dead for 300ms {
     expect term "NO 1" by 100ms
     expect term "NO 2" by 100ms
     expect term never "FOUND"
+}
+
+// Whatever pulls at a shaft that stands, it starts: 0.05 Nm are nothing for a servo that gives 2.9.
+scenario pulled-down for 1.5s {
+    at 0s set logic.volts 3.3V
+    at 0s set motors.volts 12V
+    at 0s set weight.torque -0.05
+    expect term "1 is there" by 1s
+    expect current one ..150mA from 1.2s
+}
+
+scenario pulled-up for 1.5s {
+    at 0s set logic.volts 3.3V
+    at 0s set motors.volts 12V
+    at 0s set weight.torque 0.05
+    expect term "1 is there" by 1s
+    expect current one ..150mA from 1.2s
+}
+
+// A sixth of what it gives. It hangs back a little, for it has no integral part, but it does not stand: that takes
+// 2.6 A.
+scenario heavy for 1.5s {
+    at 0s set logic.volts 3.3V
+    at 0s set motors.volts 12V
+    at 0s set weight.torque -0.5
+    expect current one ..600mA from 1.2s
 }

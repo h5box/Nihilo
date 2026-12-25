@@ -196,7 +196,8 @@ def package_text(chip, pins, functions):
         block("usbfs", ["dp", "dm"], [f"map {' '.join(pair)} USB"])
 
     maps = []
-    for unit in units(r"(TIM\d+)_CH"):
+    # TIM14, which only an STM32G0 has, makes the beat of hal_timer.h.
+    for unit in (u for u in units(r"(TIM\d+)_CH") if u != "TIM14"):
         for channel in range(1, 5):
             for n, attr in (("", ""), ("N", "; attr complementary 1")):
                 ways = on(f"{unit}_CH{channel}{n}")
@@ -315,7 +316,7 @@ def main():
     for family, tables in families.items():
         files[PACKAGE / f"fw/af_{family}.h"] = header(family, tables)
     licence = (data.parent / "LICENSE").read_text().replace("\r", "")
-    for name, gpio in {"g431": "GPIO-STM32G43x_gpio_v1_0", "g474": "GPIO-STM32G47x_gpio_v1_0"}.items():
+    for name, gpio in {"g431": "GPIO-STM32G43x_gpio_v1_0", "g474": "GPIO-STM32G47x_gpio_v1_0", "g031": "GPIO-STM32G03x_gpio_v1_0"}.items():
         files[PACKAGE / f"soc/pads_{name}.h"] = pads(f"STM32{name.upper()}", data / f"IP/{gpio}_Modes.xml", licence)
     files[PACKAGE / "NOTICE"] = (
         "The pins and alternate functions in package.nhl and fw/af_*.h were taken by tools/stm32_pins.py from\n"

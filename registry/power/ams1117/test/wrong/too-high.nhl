@@ -1,0 +1,20 @@
+// C004
+// A tenth more than the input bears.
+use passive
+use power/ams1117
+use world/bench-supply
+
+device Wrong {
+    net MAIN 16.5V
+    net OUT 3.3V
+    net GND ground
+    u: Ams1117_33
+    u.VIN -- MAIN
+    u.GROUND -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

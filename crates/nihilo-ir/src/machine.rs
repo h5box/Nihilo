@@ -5,6 +5,7 @@
 //! carry messages. Reports name the unit first: `elbow/q3`. Angles are radians and torques
 //! newton metres here; a slide has metres and newtons in the same places.
 
+use crate::math::Exact as _;
 use crate::solid::{Form, Pose};
 use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
 use crate::{Unit as Measure, format_si};
@@ -36,6 +37,9 @@ pub struct Machine {
     pub buses: Vec<Traffic>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
+    /// The assembly that is the whole body, in the order in which somebody puts it together.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 /// One use of a device.
@@ -74,6 +78,9 @@ pub struct Link {
     pub centre_mm: [f64; 3],
     /// xx yy zz xy xz yz about the centre, kg m2.
     pub inertia: [f64; 6],
+    /// The solid or assembly of the source that it is, in the axes of the link.
+    #[serde(default)]
+    pub body: Option<String>,
     pub origin: Option<Span>,
 }
 
@@ -483,6 +490,25 @@ impl Shape {
     }
 }
 
+impl Machine {
+    /// Where each link stands in the axes of the first one while all joints are at 0.
+    pub fn at_zero(&self) -> Vec<Pose> {
+        let mut out: Vec<Option<Pose>> = vec![None; self.links.len()];
+        if let Some(base) = self.base() {
+            out[base] = Some(Pose::default());
+        }
+        // The joints are in no order; each round reaches those that hang on what is known.
+        for _ in &self.joints {
+            for j in &self.joints {
+                if let (Some(parent), None) = (out[j.parent], out[j.child]) {
+                    out[j.child] = Some(j.at.then(&parent));
+                }
+            }
+        }
+        out.into_iter().map(Option::unwrap_or_default).collect()
+    }
+}
+
 impl MachineExpectation {
     pub fn window(&self) -> Option<(f64, f64)> {
         match self {
@@ -508,7 +534,7 @@ pub fn show_angle(radians: f64) -> String {
 
 /// Section of a wire by its American number, AWG: ASTM B258.
 pub fn awg_mm2(number: f64) -> f64 {
-    let diameter_mm = 0.127 * 92f64.powf((36.0 - number) / 39.0);
+    let diameter_mm = 0.127 * 92f64.powf_((36.0 - number) / 39.0);
     std::f64::consts::FRAC_PI_4 * diameter_mm * diameter_mm
 }
 

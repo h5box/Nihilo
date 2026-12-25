@@ -35,6 +35,7 @@ enum Kind {
     Whole,
     Unit,
     Divisor,
+    Limit,
     Zeros,
     Jump,
     Event,
@@ -186,6 +187,7 @@ impl Table {
                     step(Kind::Special, to.unwrap_or(NONE), does | u32::from(write) << 2, [value, Value::Const(number), NOTHING])
                 }
                 Op::Divisor(by) => step(Kind::Divisor, NONE, 0, [by, NOTHING, NOTHING]),
+                Op::Limit(at) => step(Kind::Limit, NONE, 0, [at.base, Value::Const(at.plus as u32), NOTHING]),
                 Op::Zeros { of, signed, each } => step(Kind::Zeros, NONE, u32::from(signed), [of, Value::Const(each.into()), NOTHING]),
                 Op::When(ref c) => {
                     steps.push(condition(c));
@@ -283,6 +285,15 @@ impl Table {
             }
         }
         entries
+    }
+
+    /// What a program may put together at run time besides what it has: see [`InstructionSet::composed`].
+    pub fn expect(&mut self, isa: &dyn InstructionSet) {
+        for code in isa.composed() {
+            for at in [0x1000, 0x1002] {
+                self.one(&code.to_le_bytes(), at, at, 0, isa);
+            }
+        }
     }
 
     /// The entry of the instruction at `at`.

@@ -1,6 +1,7 @@
 //! Reads Gerber files: RS-274X with the X2 attributes, and the older codes that
 //! programs still write.
 
+use nihilo_ir::math::Exact as _;
 mod macros;
 
 use crate::geometry::{arc, distance, filled, mapped, moved, points, reflected, sweep, trace, turned};
@@ -24,6 +25,8 @@ pub struct Image {
     /// `.FileFunction` and its like, without the dot.
     pub attributes: Vec<(String, Vec<String>)>,
     pub problems: Vec<Problem>,
+    /// Line that turns dark and light of the whole image around (IPNEG).
+    pub inverted: Option<usize>,
 }
 
 /// Something in a file that is wrong or that this reader does not know.
@@ -288,7 +291,11 @@ impl Reader {
             "IP" if rest == "POS" => Ok(()),
             // The characters of the file are ASCII.
             "IC" if rest == "AS" => Ok(()),
-            "IP" => Err("the whole image is negative (IPNEG), which is not supported".into()),
+            "IP" if rest == "NEG" => {
+                self.image.inverted = Some(self.line);
+                Ok(())
+            }
+            "IP" => Err(format!("polarity `{rest}`")),
             "AS" if rest == "AXBY" => Ok(()),
             "IR" | "MI" | "OF" | "SF" if is_neutral(code, rest) => Ok(()),
             "AS" | "IR" | "MI" | "OF" | "SF" => Err(format!("`{block}` moves the whole image, which is not supported")),
@@ -604,7 +611,7 @@ impl Reader {
         };
         let missing = if self.trailing_omitted { (whole + fraction).saturating_sub(digits.len()) } else { 0 };
         let number: f64 = digits.parse().map_err(|_| format!("`{}` is no coordinate", shown(value)))?;
-        on_board(sign * number * 10f64.powi(missing as i32 - fraction as i32) * mm)
+        on_board(sign * number * 10f64.powi_(missing as i32 - fraction as i32) * mm)
     }
 
     fn operate(&mut self, to: Point, offset: Point) -> Read {

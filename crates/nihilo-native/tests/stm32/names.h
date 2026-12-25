@@ -1,6 +1,37 @@
 /* names.h - what nihilo_native::names would write for an STM32G474RBT3 and for an STM32G431CBT6: the pins of
- * their packages in the order of table 12 of their datasheets, without the second to fourth of a supply. */
-#ifdef BIG
+ * their packages in the order of table 12 of their datasheets, without the second to fourth of a supply. And
+ * for an STM32G031G8U6, by the table of the same number. */
+#ifdef STM32G031
+#define PIN_PC14 0
+#define PIN_PC15 1
+#define PIN_VDD 2
+#define PIN_VSS 3
+#define PIN_PF2 4
+#define PIN_PA0 5
+#define PIN_PA1 6
+#define PIN_PA2 7
+#define PIN_PA3 8
+#define PIN_PA4 9
+#define PIN_PA5 10
+#define PIN_PA6 11
+#define PIN_PA7 12
+#define PIN_PB0 13
+#define PIN_PB1 14
+#define PIN_PA8 15
+#define PIN_PC6 16
+#define PIN_PA11 17
+#define PIN_PA12 18
+#define PIN_PA13 19
+#define PIN_PA14 20
+#define PIN_PA15 21
+#define PIN_PB3 22
+#define PIN_PB4 23
+#define PIN_PB5 24
+#define PIN_PB6 25
+#define PIN_PB7 26
+#define PIN_PB8 27
+#define PINS 28
+#elif defined BIG
 #define PIN_VBAT 0
 #define PIN_PC13 1
 #define PIN_PC14 2
@@ -107,15 +138,21 @@
 #define PIN_PB9 43
 #define PINS 44
 #endif
+#ifndef STM32G031
 #define ELEM_USB_PULL_CLOSED 0
+#endif
 #define STIM_CLOCK_ERROR 0
 #define STIM_SLOW_CLOCK 1
 #define STIM_REFERENCE 2
+#ifdef STM32G031
+#define PARAM_LSE 0
+#else
 #define STIM_ADC_OFFSET 3
 #define STIM_ADC_GAIN 4
 #define STIM_ADC_NOISE 5
 #define PARAM_HSE 0
-#define PARAM_LSE 1
+#define PARAM_HSE_LASTS 1
+#define PARAM_LSE 2
 #define ELEM_DAC1_VOLTS 0
 #define ELEM_DAC1_OHMS 1
 #define ELEM_DAC1_ON_CLOSED 4
@@ -125,3 +162,4 @@
 #define ELEM_DAC3_VOLTS 10
 #define ELEM_DAC3_OHMS 11
 #define ELEM_DAC3_ON_CLOSED 14
+#endif

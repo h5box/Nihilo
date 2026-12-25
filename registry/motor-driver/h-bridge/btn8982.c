@@ -4,8 +4,8 @@
  * slopes of the output, and that the limit of the current moves with how fast it rises. */
 #include "h_bridge.h"
 
-#define HIGH_OHMS 5.3e-3
-#define LOW_OHMS 4.7e-3
+#define HIGH_OHMS nh_param(p, PARAM_HIGH_OHMS)
+#define LOW_OHMS nh_param(p, PARAM_LOW_OHMS)
 #define LIMIT 77.0
 #define TURNED (115 * NH_US) /* tCLS */
 #define RATIO 19.5e3
@@ -20,7 +20,7 @@ static double share(nh_part *p) {
 }
 
 static const kind KIND = {
-    .legs = {{ELEM_HIGH_CLOSED, ELEM_LOW_CLOSED, PIN_OUT, PIN_VS, PIN_GND, HIGH_OHMS, LOW_OHMS}, {.out = NONE}},
+    .legs = {{ELEM_HIGH_CLOSED, ELEM_LOW_CLOSED, PIN_OUT, PIN_VS, PIN_GND}, {.out = NONE}},
     .blank = 2 * NH_US, /* an estimate: "internal filter circuitry" */
     .off = TURNED,
     .flips = true,
@@ -36,7 +36,10 @@ typedef struct btn {
     nh_time error_ends;
     int looks;
     double mean;
+    ignored ignored;
 } btn;
+
+static const char *const WHY[] = {0, "INH is low"};
 
 /* Between and beyond the three resistances of section 5.2.3. */
 static nh_time by_resistor(double ohms, double none, double some, double most) {
@@ -65,20 +68,21 @@ static void go_on(nh_part *p, btn *s) {
     nh_time now = nh_now(p);
     if (!s->powered)
         return;
+    nh_time told = ignored_ask(p, &s->ignored, nh_level(p, PIN_IN), !nh_level(p, PIN_INH), WHY);
     if (!nh_level(p, PIN_INH)) {
         bridge_off(p, &KIND, &s->b);
         s->awake = false;
         nh_load(p, PIN_VS, 7e-6);
         nh_tune(p, ELEM_SENSE_AMPS, 0);
-        nh_wake_at(p, NH_NEVER);
+        nh_wake_at(p, told);
         return;
     }
     if (!s->awake) {
         s->awake = true;
         s->error_ends = 0;
         nh_load(p, PIN_VS, 2.2e-3);
-        set_up(p, s);
     }
+    set_up(p, s); /* every time: when power comes the pin has not settled yet */
     kind k = KIND;
     k.delay = s->delay;
     k.later = s->later;
