@@ -95,6 +95,7 @@ fn every_number_in_its_place() {
             peak_watts: at(5),
             together: Some(Together { times: at(6) as u64, with: i, seconds: at(8), amps: at(9), watts: at(10) / 0.5 }),
             loose: Some(Loose { seconds: at(11), from: (at(12) - 0.25e12) / 1e12, volts: at(13), across: at(14), on: true }),
+            gate_volts: Some(at(16)),
             ..PartStress::default()
         };
         assert_eq!(*part, expected);

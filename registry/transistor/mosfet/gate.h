@@ -1,6 +1,6 @@
 /* A field-effect transistor as a circuit element does whatever its typical curve says.
  * This says what the piece on the board may do instead: its threshold lies anywhere between
- * `least` and `most`, and its gate stands `highest`, either way.
+ * `least` and `most`. How much its gate stands is `gate` in `rating` of the package: the circuit looks at every step.
  *
  * Neither voltage nor current between drain and source: it is in a line of a signal, held at one level from both
  * sides, and nothing depends on whether it conducts. A gate at 5 V rests like that on a bus of 3.3 V.
@@ -18,13 +18,13 @@
 
 typedef struct limits {
     int element, vto, typical, drain, gate, source;
-    double sign, highest, least, most;
+    double sign, least, most;
 } limits;
 
-#define N_CHANNEL(element, drain, gate, source, highest, least, most)                                                  \
-    { ELEMENT_##element, ELEM_##element##_VTO, PARAM_##element##_VTO, drain, gate, source, 1, highest, least, most }
-#define P_CHANNEL(element, drain, gate, source, highest, least, most)                                                  \
-    { ELEMENT_##element, ELEM_##element##_VTO, PARAM_##element##_VTO, drain, gate, source, -1, highest, least, most }
+#define N_CHANNEL(element, drain, gate, source, least, most)                                                           \
+    { ELEMENT_##element, ELEM_##element##_VTO, PARAM_##element##_VTO, drain, gate, source, 1, least, most }
+#define P_CHANNEL(element, drain, gate, source, least, most)                                                           \
+    { ELEMENT_##element, ELEM_##element##_VTO, PARAM_##element##_VTO, drain, gate, source, -1, least, most }
 
 static const limits PIECES[] = {TRANSISTORS};
 enum { COUNT = sizeof PIECES / sizeof *PIECES };
@@ -102,8 +102,6 @@ static void look(nh_part *p, gate *g, int i) {
     bool same = change < SAME_VOLTS && change > -SAME_VOLTS;
     g->volts[i] = volts;
     g->rests[i] = !between || !same ? 0 : g->rests[i] < RESTS ? g->rests[i] + 1 : RESTS;
-    if (volts > l->highest || volts < -l->highest)
-        nh_fault(p, "%.1f V between gate and source: more than %.0f V break the oxide", l->sign * volts, l->highest);
     if (!g->rests[i])
         forget_source(p, g, i);
     else if (loaded(p, l) || g->source[i] == LOWERED)

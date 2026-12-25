@@ -15,7 +15,7 @@ part Ao3401a {
     }
     behavior "ao3401a.c" { symbol gate_model }
     // Typical, for long, on a square inch of copper; 125 C/W at most.
-    rating { amps 4A; peak-amps 27A; volts 30V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
+    rating { amps 4A; peak-amps 27A; volts 30V; gate 12V; watts 1.4W; theta-ja 100C/W; junction -55C..150C; ambient -55C..150C }
     source {
         maker "Alpha & Omega Semiconductor"; mpn "AO3401A"; lcsc "C15127"
         cpl 180deg alike; basic

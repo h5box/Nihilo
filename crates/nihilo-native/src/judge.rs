@@ -78,6 +78,7 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv <= 1.1 * volts));
         let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
         above("voltage", s.peak_volts, rated, Unit::Volt);
+        above("voltage between gate and source", s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
