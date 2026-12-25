@@ -239,7 +239,7 @@ Beyond the tables:
   smaller than `silk-text`.
 - The dot beside pin 1 and letters are never cut, and letters lie over nothing else that
   is printed. With a `mask-margin` the dot makes way for the larger openings of its part. It also
-  makes way for the hole of a via, to 0.1 mm beside it, up to 0.8 mm and as long as it stays at pin 1; where there is no
+  makes way for the hole of a via, to 0.1 mm beside it (an estimate), up to 0.8 mm and as long as it stays at pin 1; where there is no
   room, `order.md` names the part among what nobody has verified. Lines
   of a footprint may be cut.
 - `power-track` is what supply tracks get from 1 mm beyond a pad on. Whether that

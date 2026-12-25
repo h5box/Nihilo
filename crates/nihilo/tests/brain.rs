@@ -80,7 +80,7 @@ fn the_console_bears_a_spark_and_the_supply() {
     let working = s.snapshot().unwrap();
     for (pin, q, r) in pins {
         for (what, injection, dt, steps) in
-            [("8 kV", spark(8e3), 2e-9, 1000), ("-8 kV", spark(-8e3), 2e-9, 1000), ("24 V", wire.clone(), 1e-6, 2000)]
+            [("8 kV", spark(8e3), 2e-9, 1000), ("-8 kV", spark(-8e3), 2e-9, 1000), ("24 V", wire, 1e-6, 2000)]
         {
             s.restore(&working).unwrap();
             s.inject(None, net("talk", pin), injection).unwrap();
