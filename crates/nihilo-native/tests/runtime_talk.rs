@@ -164,6 +164,33 @@ fn parity_is_checked() {
     assert_eq!(both(4, 0), ["heard 55 bad", "heard 57"]);
 }
 
+/// A receiver that is switched on while a character is on its way, told as a message and as edges. Most wait for a line that
+/// falls. That of an ESP32-C3 takes a line that is low for a start bit; what a real one made of these bytes stands in
+/// examples/truth/records/fifth-revision-0.4.txt: right up to half a bit, then 0x01 is 0xc0, 0x00 is 0x80 and 0xff nothing.
+#[test]
+fn a_receiver_that_comes_late() {
+    let heard = |sender: &str, byte: u8, late: f64, at_once: bool| {
+        let own = format!("100000baud, own: 100000baud, mode: {}, from: {}us", if at_once { 32 } else { 0 }, 1000.0 + 10.0 * late);
+        let harness = format!(
+            "a: {sender}(100000baud, more: {})\na.GND -- GND\nb: Serial({own})\nb.GND -- GND\na.TX -- b.RX\n",
+            byte.wrapping_sub(b'!')
+        );
+        of(&play("", &harness, "at 1ms send a \"!\""), "b")
+    };
+    for sender in ["Serial", "BitTerminal"] {
+        let of = |byte: u8, late: f64, at_once: bool| heard(sender, byte, late, at_once).join(", ");
+        for (byte, whole, torn) in [(1, "heard 01", "heard c0"), (0, "heard 00", "heard 80"), (0xff, "heard ff", "")] {
+            assert_eq!(of(byte, -0.1, false), whole, "{sender} {byte}");
+            assert_eq!(of(byte, 0.4, true), whole, "{sender} {byte}");
+            assert_eq!(of(byte, 0.6, true), torn, "{sender} {byte}");
+            assert_eq!(of(byte, 9.9, true), "", "{sender} {byte}");
+            // Without a falling edge there is nothing; 0x01 has one more.
+            let next = if byte == 1 { torn } else { "" };
+            assert_eq!([of(byte, 0.1, false), of(byte, 0.6, false)], [next, next], "{sender} {byte}");
+        }
+    }
+}
+
 const BUS: &str = "
         a: OneWire(1000000baud)
         b: OneWire(1000000baud)

@@ -578,6 +578,7 @@ scenario too-hot for 4s {
     at 2s pulse host.volts 0V for 5ms                  // and back
     at 3s send term "status\n"
     at 3s ambient 60C over 1s
+    at 3.5s hang mcu                                   // its program stands from now on
 
     expect volts V3V3 3.2V..3.4V from 20ms             // `from` and `to` are optional
     expect current mcu ..10mA from 1s to 2s
@@ -596,7 +597,7 @@ scenario too-hot for 4s {
 
 | expected | what is measured |
 |---|---|
-| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a nanovolt beside a limit is rounding and still inside |
+| `volts NET 3V..4V` | the voltage against ground does not leave the range for a picosecond of the window; a microvolt beside a limit is less than the simulation knows of any net, and still inside |
 | `current PART ..10mA` | average over the window of what the part draws from its supply. Of a part with two ends it is what flows through it, both ways counted as positive: a capacitor that is charged and discharged does not average to nothing |
 | `frequency NET 1kHz..2kHz` | half the number of edges in the window, divided by its length |
 | `pulses NET 3..5` | rising edges in the window. An input on the net tells high from low. While its part has no supply there are none, so `pulses NET 0` holds as well when the receiver is dead: expect its supply too, `volts V3V3 3.2V..3.4V` |
@@ -614,6 +615,10 @@ Nets are named by net name, function label (`led`, `bus.sda`) or pin
 (`mcu.PD4`). What a scenario does without `at` happens at its beginning, and
 `at 1s { press sw; send term "x" }` does several things at once. A `press` lasts 100 ms where
 nothing is said.
+
+`hang mcu` is what a crashed program is: it does nothing more and no interrupt gets through, while the timers with their
+pulses, the converters and the watchdogs of the chip go on. So a device can be asked whether it is safe when its program is
+dead. Any reset ends it: that of a watchdog, that of a pin, and the return of a supply that was gone.
 
 A terminal feeds the device through its serial input even while the supply is unplugged, in
 the simulation as on the bench: the supply then stops at about 2 V instead of falling to
@@ -826,7 +831,7 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send` and `ambient` are those of a device. `block` holds a joint where it
+`set`, `pulse`, `press`, `send`, `hang` and `ambient` are those of a device. `block` holds a joint where it
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,

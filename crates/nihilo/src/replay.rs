@@ -307,6 +307,7 @@ fn scenario(d: &Design, name: &str, r: &ReplayReport) -> String {
                     String::from_utf8_lossy(bytes).replace('\\', "\\\\").replace('"', "\\\"").replace('\n', "\\n").replace('\r', "\\r");
                 format!("send {} \"{shown}\"", path(*part))
             }
+            Action::Hang { part } => format!("hang {}", path(*part)),
             Action::Ambient { celsius, .. } => format!("ambient {}C", number(*celsius)),
         };
         let _ = writeln!(out, "    {at}{action}");
