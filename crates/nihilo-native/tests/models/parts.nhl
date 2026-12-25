@@ -23,6 +23,7 @@ use sensor/sht30
 use sensor/shtc3
 use sensor/aht20
 use sensor/bmp581
+use sensor/magnetometer
 use amplifier/max98357a
 use analog/pcm5100a
 use sensor/ekmc1601
@@ -205,6 +206,9 @@ device Parts {
     summit.VSS -- GND
     summit.VSS2 -- GND
     summit.VSS3 -- GND
+    compass: Mmc5603nj
+    compass.VDD -- V3
+    compass.VSA -- GND
     baro: Bmp581
     baro.VDD -- V3
     baro.VDDIO -- V3

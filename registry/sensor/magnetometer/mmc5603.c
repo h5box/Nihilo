@@ -26,9 +26,11 @@ static nh_time least(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 
-static nh_time takes(const mmc5603 *m) {
+/* With a set and a reset it measures once each way. The datasheet does not say how long one of those takes, but
+ * its highest rate with them is half of what the time of one measurement allows: 75 Hz for 6.6 ms. */
+static nh_time takes(const mmc5603 *m, bool sets) {
     static const nh_time TIMES[4] = {6600 * NH_US, 3500 * NH_US, 2000 * NH_US, 1200 * NH_US};
-    return TIMES[m->own[CONTROL1] & 3];
+    return TIMES[m->own[CONTROL1] & 3] * (sets ? 2 : 1);
 }
 
 static void restart(nh_part *p, mmc5603 *m, nh_time after) {
@@ -73,7 +75,8 @@ static void go_on(nh_part *p, mmc5603 *m) {
         m->warm = NH_NEVER;
     }
     if (now >= m->next) {
-        m->done = now + takes(m);
+        /* at 150 and 255 Hz the double time is a little more than what the datasheet allows between two */
+        m->done = now + least(takes(m, m->own[CONTROL0] & 0x20), m->every);
         m->next += m->every;
     }
     nh_wake_at(p, least(least(m->done, m->warm), m->next));
@@ -88,9 +91,9 @@ static void order(nh_part *p, mmc5603 *m, uint8_t byte) {
     if (byte & 0x10)
         m->turned = true;
     if (byte & 1)
-        m->done = now + takes(m);
+        m->done = now + takes(m, byte & 0x20);
     if (byte & 2)
-        m->warm = now + takes(m);
+        m->warm = now + takes(m, false);
     if (byte & 0x80 && m->own[ODR]) {
         static const int MOST[2][4] = {{150, 255, 255, 255}, {75, 150, 255, 255}};
         int most = MOST[byte >> 5 & 1][m->own[CONTROL1] & 3], hertz = m->own[ODR];
