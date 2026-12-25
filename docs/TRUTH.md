@@ -207,7 +207,8 @@ At 50 questions a second, the pace of LeRobot, the question to the board itself 
 ## What the ROM hands over, and how others set the chip
 
 `examples/truth/handover` reads the core and the registers of twelve units before anything else runs, then sets three units in the ways that ESP-IDF, Zephyr and
-esp-hal set them. It ran after a reset by the watchdog and after one by the computer, three rounds each; the records differ in nothing that is told here. Four things were wrong in the model:
+esp-hal set them. It ran after the button, after a reset by the watchdog and after one by the computer, three rounds each; the records differ in nothing that is told here,
+and after button and watchdog all registers were the same but the reading of an oscillator. Four things were wrong in the model:
 
 - **The ROM hands over with interrupts on**: `mstatus` was 9, the threshold of the map of interrupts 1, `mtvec` 0x40001d01. The model had them off, and a threshold of 0.
 - **A period of 0 in the system timer is no mistake** as long as the comparator is off, and the model said it was. One that is on with it reports once, and then never again, whatever length is loaded: only
@@ -217,7 +218,8 @@ esp-hal set them. It ran after a reset by the watchdog and after one by the comp
 - **The converter works with `SAR_CLK_DIV` = 1**, where the manual wants 2, and with a fraction whose `DIV_A` is 0, which is none. With a divider of the controller of 16 it took 556, 876, 1196 and 1516 cycles of 80 MHz
   for 0 to 3. In each case some conversions took up to 150 more, and with a divider of 8 or 5 all of them 70 and 50 more than the model has. A fraction of 1/4, 1/2 or 3/4 took as long as one of 1.
 
-Not looked at: the state after the supply comes on, and what of all this another revision does. The fast oscillator had 20.4 MHz, where the manual says 17.5; the model has the latter.
+Whether the comparator remembers a period of 0 that a program sets for a moment depends on an edge of its clock of 16 MHz between two writes, there and in the model.
+Not looked at: what of all this another revision does. The fast oscillator had 20.4 MHz, where the manual says 17.5; the model has the latter.
 
 ## What was not asked
 

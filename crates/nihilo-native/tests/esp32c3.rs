@@ -453,10 +453,10 @@ fn measures_what_a_real_chip_measured() {
 }
 
 /// What the ROM leaves to a program, and what the system timer, the calibration and the converter do as Espressif's own
-/// software sets them: `examples/truth/handover`, which a real chip answered after two kinds of reset.
+/// software sets them: `examples/truth/handover`, which a real chip answered after three kinds of reset.
 #[test]
 fn hands_over_and_is_set_as_a_real_chip() {
-    let chip = [recorded("handover-watchdog-revision-0.4.txt"), recorded("handover-port-revision-0.4.txt")].concat();
+    let chip = ["port", "watchdog", "button"].map(|after| recorded(&format!("handover-{after}-revision-0.4.txt"))).concat();
     let ours = asked("handover", "handover");
     // The first round is read from the middle, and in the last one the end may be missing.
     let round = |text: &str| {
