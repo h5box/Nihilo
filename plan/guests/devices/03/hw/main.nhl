@@ -353,7 +353,7 @@ device Proofer {
     net RX_EXT
     mcu.PD1 -- tp_swio: TestPoint
     mcu.uart(serial).tx -- r_tx: Res(1k) -- tp_tx: TestPoint
-    V3V3 -- r_rx_pu: Res(10k) -- mcu.uart(serial).rx
+    V3V3 -- r_rx_pu: Res(15k) -- mcu.uart(serial).rx
     mcu.uart(serial).rx -- d_rx_iso: B5819w -- RX_EXT -- r_rx: Res(1k) -- tp_rx: TestPoint
     V3V3 -- tp_v3v3: TestPoint
     GND -- tp_gnd: TestPoint

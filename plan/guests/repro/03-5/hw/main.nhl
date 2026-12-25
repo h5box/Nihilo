@@ -1,0 +1,68 @@
+// Minimal repro for comparator.c wake() committing stale `wants` before calling `look()`.
+// A single 500 ns +5 mV excursion (at 1000.0 us..1000.5 us, < half of LM393's 1.3 us small-signal
+// delay) immediately drops to -500 mV (1.15 V vs 1.65 V V_REF). At 1001.6 us — after IN+ - IN-
+// has been -500 mV for 1.1 us — wake() drives OUTA high for 300 ns before look() pulls it low,
+// causing a full phantom logic-HIGH glitch on GATE_Y (3.3 V) even though IN+ < IN- by 500 mV.
+use passive
+use analog/comparator
+use logic/gate
+use world/bench-supply
+use world/bench-source
+
+device ReproCmpGlitch {
+    net V12 12V amps 20mA
+    net V3V3 3.3V amps 20mA
+    net V_IN
+    net V_REF
+    net CMP_OUT
+    net GATE_Y
+    net GND ground
+
+    V3V3 -- r_ref1: Res(10k) -- V_REF -- r_ref2: Res(10k) -- GND
+
+    u_cmp: Lm393
+    u_cmp.VCC -- V12
+    u_cmp.GND -- GND
+    u_cmp.INAP -- V_IN
+    u_cmp.INAN -- V_REF
+    u_cmp.OUTA -- CMP_OUT
+    u_cmp.INBP -- GND
+    u_cmp.INBN -- GND
+
+    V3V3 -- r_pu: Res(10k) -- CMP_OUT
+
+    u_and: And2
+    u_and.VCC -- V3V3
+    u_and.GND -- GND
+    u_and.A -- CMP_OUT
+    u_and.B -- V3V3
+    u_and.Y -- GATE_Y
+    GATE_Y -- r_ld: Res(100k) -- GND
+
+    harness {
+        s12: BenchSupply
+        s12.P -- V12
+        s12.N -- GND
+
+        s3: BenchSupply
+        s3.P -- V3V3
+        s3.N -- GND
+
+        vin: BenchSource(100ohm)
+        vin.P -- V_IN
+        vin.N -- GND
+    }
+}
+
+scenario short-excursion for 2ms {
+    at 0s {
+        set s12.volts 12V
+        set s3.volts 3.3V
+        set vin.volts 1.15V
+    }
+    // Single 500 ns +5 mV excursion above V_REF (1.65 V), followed by -500 mV steady.
+    at 1000.0us set vin.volts 1.655V
+    at 1000.5us set vin.volts 1.15V
+    expect volts CMP_OUT ..0.3V from 500us
+    expect volts GATE_Y ..0.3V from 500us
+}

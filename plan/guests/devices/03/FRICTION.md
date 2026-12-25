@@ -24,9 +24,15 @@ Each item below is something in Nihilo that cost time, rejected valid input, emi
    - Because `w->up == w->down`, `crates/nihilo-native/rt/circuit.c:2867` evaluates `SMALL_SWING * (w->up - w->down) == 0.0`, so any microvolt reversal or hysteresis step at 2.500 V (e.g., `Lm5069`'s 21 uA `under` load in `hotswap.c:54` through a series resistor or MCU GPIO output resistance) double-flips the cell (`edges == 3`) and writes pre-rise/sub-threshold `n->level` into `n->lowest_high` (`circuit.c:7369`).
    - `nihilo view` and `nihilo fab` then refuse the valid board with `error[P004]: the high level of UVLO_IN is 10.02uV, u.UVLO asks for 2.5V at least` (or `2.497V` even with direct CH32V003 GPIO drive).
    - Repro: `nihilo -C plan/guests/repro/03-4 view`
-   - Workaround used in device 03: drove `u_ctrl.UVLO` (`CTRL_EN`) directly from `mcu.out(heat)` with a 100 nF + 10k RC smoother (`c_en`, `r_heat_off`) to enforce strictly monotonic edges across 2.5 V.
+   - Workaround used in device 03: tied `u_ctrl.UVLO` directly to `V3V3` and gated Channel 1 (`q_ctrl`) with a fail-safe `M2n7002` gate clamp driven by `u_and_ctrl(HW_OK, MCU_HEAT_EN)` (which also lets `HW_OK` cut both Channel 1 and Channel 2 in pure hardware).
 
-5. **`nihilo fab --draft` / `test plan` and `redteam` performance on boards with `world/adapter` and long thermal scenarios (tracked in `answers.md` as `02-3` / `02-4`)**
+5. **Phantom 300 ns output glitch in `comparator.c` `wake()` committing stale `wants` before `look()` (`03-5`)**
+   - In `registry/analog/comparator/comparator.c:81-90`, `wake()` commits `c->of[i].high = c->of[i].wants` and drives `OUT` *before* calling `look()`, and `look()` schedules `next = min(now + 5us, change) = change` with no intermediate check.
+   - As a result, a brief 500 ns `+5 mV` excursion followed by `-500 mV` steady (well below LM393's `1.3 us` small-signal response time, onsemi LM393/D Rev. 25 p. 3) makes `Lm393` drive `OUT` HIGH `1.1 us` later while `IN+ - IN- = -500 mV`, then pull it back LOW `300 ns` later — producing a `2.83 V` (`3.30 V` on downstream `And2`) false pulse, or false `warning[S006]` / `error[P004]` when `OUT` is capacitively loaded.
+   - Repro: `nihilo -C plan/guests/repro/03-5 sim`
+   - Workaround used in device 03: matched `100 nF` bypass caps (`c_vhot`, `c_vopen`) on both `u_cmp` reference dividers to match `c_cmp` transient rejection and used low-capacitance `BAT54S` (`d_iso`) so `u_cmp` inputs never see brief differential power-up excursions.
+
+6. **`nihilo fab --draft` / `test plan` and `redteam` performance on boards with `world/adapter` and long thermal scenarios (tracked in `answers.md` as `02-3` / `02-4`)**
    - On `5aad5d6b`, `fab --draft` spent > 9 min silent in `test plan: contacts and good boards` (cured in 8th merge `44905421a` by skipping the slow test plan in draft; full `fab` test-plan speed pending 10th merge `02-4`).
    - `nihilo redteam --list` and `redteam first` run every scenario (including 95 s thermal regulation) before listing or starting attacks (pending 10th merge `02-3`).
    - Synchronous buck (`Lmr33630`) still simulated at ~0.02x real time in our 3-scenario smoke test (even before 9th merge averaging), making a 95 s thermal scenario impractical; switching to ultra-low-Iq linear `Ht7550` (`2.5 uA`) with a zero-quiescent Zener clamp on `V3V3` cut board heat from 1146 mW to ~430 mW while keeping ~1x real-time simulation speed.

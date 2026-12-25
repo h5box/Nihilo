@@ -1,0 +1,23 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."analog/comparator"]
+version = "1.0.0"
+sha256 = "07b2e4ca5ff1140932ef1d391062e91c4a1503ab4b2a32128b03234aa199bed9"
+
+[packages."logic/gate"]
+version = "1.0.0"
+sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+
+[packages."world/bench-source"]
+version = "1.0.0"
+sha256 = "179fd2aeb7f9c049937f8a78c71bf8e48b4689b2c432302109a5bade58b245bf"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]
