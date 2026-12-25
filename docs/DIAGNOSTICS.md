@@ -1482,6 +1482,9 @@ It is a note if the mean voltages of all supplies differ by at most 10 % of what
 differs by more. Then the coil may be too small, so that the current reaches a limit within a pulse, or the control
 swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
 
+A part that gets more than its rating in the pulses, and not in their mean, is `S003`: that is an error, and nothing is packed for a
+factory. The diode of a converter is the usual one.
+
 ### S027 - Nothing holds a gate
 
 The gate of a field-effect transistor is a small capacitor that hardly leaks. When its driver lets go, a contact opens, or

@@ -90,7 +90,7 @@ fn with_diode(diode: &str, load: &str) -> Vec<(String, &'static str, f64)> {
          load: BenchLoad; load.P -- VOUT; load.N -- GND }}\n}}\n\
          scenario works for 40ms {{\n set psu.volts 24V over 1ms\n {load}\n}}\n"
     );
-    p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+    p.overlay.insert(p.manifest.device.hardware.clone(), source);
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
     let image = build(&p, &d).unwrap_or_else(|e| panic!("{e:?}"));
