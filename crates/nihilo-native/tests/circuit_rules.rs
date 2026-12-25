@@ -1613,6 +1613,36 @@ fn what_ends_with_a_supply() {
     }
 }
 
+/// A model that moves its own resistor for a trial and gives it back: what came from outside before it and during it counts again.
+#[test]
+fn a_trial_gives_back_what_was_given() {
+    let mut b = Bench::new();
+    b.source("host", "OUT", 1.0, 1e3);
+    b.resistor("r", "OUT", "GND", 1e3);
+    let d = Device::of(&b);
+    let (r, out) = (d.param("r.e.ohms"), d.net("OUT"));
+    let mut s = Script::default();
+    s.at(1e-3, at_once(r, 250.0)).at(4e-3, at_once(r, 3000.0));
+    let mut text = s.text();
+    for (t, by) in [(2e-3, 750.0), (3e-3, 0.0), (3.5e-3, 750.0), (5e-3, 0.0), (6e-3, 0.0)] {
+        text += &format!("{} lean {r} {by:?}\n", ps(t));
+    }
+    for t in [0.5e-3, 1.5e-3, 2.5e-3, 3.2e-3, 5.5e-3, 6.5e-3] {
+        text += &format!("{} volts {out}\n", ps(t));
+    }
+    text += &format!("{} end\n", ps(7e-3));
+    for fidelity in BOTH {
+        let run = d.run(&text, &[fidelity]);
+        let seen: Vec<f64> = run.volts().iter().map(|a| a.1[0]).collect();
+        // The divider of 1 kohm above 1000, 250, 250 + 750, 250, 3000 and 3000 ohms.
+        for (v, wanted) in seen.iter().zip([0.5, 0.2, 0.5, 0.2, 0.75, 0.75]) {
+            // The solver stops at 10 uV.
+            near("divider", *v, wanted, 1e-5);
+        }
+        assert_eq!(seen.len(), 6);
+    }
+}
+
 // ---------------------------------------------------------------- balances
 
 /// Energy in the capacitances and coils of a design whose nets have these voltages.
