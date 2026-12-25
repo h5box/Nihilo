@@ -132,6 +132,10 @@ fn still(d: &data::Data, pictures: Option<&(String, String)>) -> String {
     let limit = |l: Option<String>| l.map(|l| format!(" (≤ {l})")).unwrap_or_default();
     let mm = |v: [f64; 3]| format!("{:.1} × {:.1} × {:.1} mm", v[0], v[1], v[2]);
     let share = |s: &data::Share| format!("{} / {}", s.good, s.all);
+    let stood = |s: &data::Stood| {
+        let open = if s.unjudged > 0 { format!(" ({} not judged 未能判定)", s.unjudged) } else { String::new() };
+        share(&s.survived) + &open
+    };
     let rows = [
         (
             "Cost of one device 单台成本",
@@ -139,7 +143,7 @@ fn still(d: &data::Data, pictures: Option<&(String, String)>) -> String {
         ),
         ("Outer size 外形尺寸", Some(format!("{}{}", mm(f.size.mm), limit(f.size.limit_mm.map(mm))))),
         ("Promises kept 兑现的承诺", f.promises.as_ref().map(share)),
-        ("Attacks survived 经受住的攻击", f.attacks.as_ref().map(share)),
+        ("Attacks survived 经受住的攻击", f.attacks.as_ref().map(stood)),
         ("Assembly mistakes found 能查出的装配错误", f.test.as_ref().map(share)),
     ];
     let rows: String = rows.into_iter().filter_map(|(k, v)| Some(format!("<tr><th>{k}</th><td>{}</td></tr>", escaped(&v?)))).collect();
