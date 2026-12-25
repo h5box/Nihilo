@@ -22,7 +22,7 @@ sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
+sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
 
 [packages."diode/usblc6-2sc6"]
 version = "1.0.0"

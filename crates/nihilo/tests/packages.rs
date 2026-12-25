@@ -704,6 +704,44 @@ fn pads_run_counter_clockwise() {
 /// Every land pattern alone in the middle of a board that is large enough, through the rules of the
 /// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
 /// with is found here and not by the first who orders it.
+/// Pins with a highest voltage above their supply, and no lowest one in the document: package, part, pins (none for all of
+/// them), and where it does not say so.
+const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
+    ("analog/timer", "Ne555", &[], "TI SLFS022K, page 4: the lowest input voltage is left blank"),
+    ("analog/comparator", "Lmv331", &["OUT1"], "TI SLCS136V, page 4: no output voltage in the table"),
+    ("encoder/magnetic", "As5047p", &[], "datasheet v2-00, page 5: the lowest voltage is left blank"),
+    ("encoder/magnetic", "Mt6701", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6701qt", &[], "page 6 has VDD alone"),
+    ("encoder/magnetic", "Mt6816", &["CSN"], "page 6 does not name the pin"),
+    ("gate-driver/drv8301", "Drv8301", &["SDO"], "TI SLOS719F, page 6: a highest voltage alone"),
+    ("imu/six-axis", "Lsm6ds3trc", &[], "page 29 prints 0.3 to Vdd_IO + 0.3, without a sign"),
+    ("mcu/esp32c3", "Esp32c3Mini1", &[], "ESP32-C3-MINI-1 V2.3, table 6-1, page 21: VDD33 alone; -0.3 V stands under working conditions"),
+    ("monitor/cc6920", "Cc6920x5", &["VZCR"], "page 3 has VOUT alone"),
+    ("imu/icm45686", "Icm45686", &["INT1/INT", "RESV/AUX1_SDO"], "page 26 does not name the pins"),
+];
+
+/// A pin that bears so much more than its supply has a lowest voltage in the same table, and `check` needs it.
+#[test]
+fn what_is_counted_from_the_supply_has_a_floor() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut seen, mut open) = (0, Vec::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for def in info.parts.iter().map(|p| &p.def) {
+            let counted: Vec<_> = def.pins.iter().filter(|p| p.absolute_over_supply.is_some()).collect();
+            seen += counted.len();
+            let row = NO_FLOOR.iter().find(|(p, part, ..)| *p == path && *part == def.name);
+            let known = |pin: &str| row.is_some_and(|(_, _, pins, _)| pins.is_empty() || pins.contains(&pin));
+            let bare: Vec<&str> = counted.iter().filter(|p| p.absolute.is_none()).map(|p| p.name.as_str()).filter(|p| !known(p)).collect();
+            if !bare.is_empty() {
+                open.push(format!("{path}: {}: {}", def.name, bare.join(" ")));
+            }
+        }
+    }
+    println!("{seen} pins");
+    assert!(open.is_empty(), "{} parts:\n{}", open.len(), open.join("\n"));
+}
+
 /// A converter that needs a diode outside has to ask for it, or `check` passes a board without one.
 #[test]
 fn every_converter_with_a_diode_outside_asks_for_it() {

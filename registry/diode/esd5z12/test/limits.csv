@@ -1,0 +1,15 @@
+# ON Semiconductor, ESD5Z2.5T1/D, rev 13, December 2014
+part,what,pin,low,high,page
+Esd5z12,amps,,,,-
+# IPP, 8/20 us.
+Esd5z12,peak-amps,,,9.6A,3
+Esd5z12,volts,,,,-
+# Steady, FR-4 with 1 cm2 pad.
+Esd5z12,watts,,,500mW,2
+Esd5z12,theta-ja,,,,-
+Esd5z12,junction,,-55C,150C,2
+Esd5z12,ambient,,,,-
+# Page 1 says "> 16 kV".
+Esd5z12,esd-hbm,,,16kV,2
+Esd5z12,esd-contact,,,30kV,2
+Esd5z12,standoff,,,12V,3

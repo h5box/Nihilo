@@ -1494,6 +1494,45 @@ fn a_line_above_its_range() {
     assert_eq!(found("s.SIG -- LINE\nVM -- r: Watt(10k) -- LINE\nLINE -- d: Watt(5.6k) -- GND"), 0);
 }
 
+/// A shunt reference behind a resistor makes a supply of the voltage that its divider says, for less than the resistor passes.
+#[test]
+fn a_shunt_reference_feeds() {
+    let found = |volts: &str, ohms: &str, wiring: &str| {
+        let more = format!("net own {volts}\nVIN -- r: Watt({ohms}) -- own\nu: Shunts\n{wiring}\nown -- load: Watt(10k) -- GND");
+        with(&more).into_iter().filter(|c| c == "C006").count()
+    };
+    let plain = "u.CATHODE -- own\nu.REF -- own\nu.ANODE -- GND";
+    assert_eq!(found("2.5V", "470ohm", plain), 0);
+    assert_eq!(found("3.3V", "470ohm", plain), 1);
+    // 2.5 V * (1 + 1k / 5.1k) = 2.99 V.
+    let divided = "net MID\nu.CATHODE -- own\nown -- up: Watt(1k) -- MID -- low: Watt(5.1k) -- GND\nu.REF -- MID\nu.ANODE -- GND";
+    assert_eq!(found("3V", "470ohm", divided), 0);
+    assert_eq!(found("2.5V", "470ohm", divided), 1);
+    // Without its ground it takes nothing.
+    assert_eq!(found("2.5V", "470ohm", "net AIR\nu.CATHODE -- own\nu.REF -- own\nu.ANODE -- AIR"), 1);
+    // The chip behind it takes 1 mA, of which 10 kohm leave a quarter.
+    let chip = format!("{plain}\np: Picky3\np.VCC -- own\np.GND -- GND");
+    assert_eq!(found("2.5V", "470ohm", &chip), 0);
+    assert_eq!(found("2.5V", "10k", &chip), 1);
+}
+
+/// The two ends of the capacitor of a bootstrap or a charge pump on one net: there is no capacitor, whatever stands there.
+#[test]
+fn a_capacitor_with_its_ends_together() {
+    let picky = "p: Picky\np.VCC -- V3\np.GND -- GND\n";
+    let said = |more: &str| {
+        let d = design(&format!("use checked\ndevice T {{ {BASE}\n{picky}{more} }}"));
+        assert!(d.parts.iter().filter(|p| p.path.starts_with("p.c_c")).all(|c| c.pins[0] != c.pins[1]), "a shorted one was added");
+        nihilo_check::check(&d).0.into_iter().filter(|x| x.code == "C015").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let told = ["p.CP and p.CN are one net, but p.CP asks for 100nF between them"];
+    assert_eq!(said("p.CP -- p.CN"), told);
+    assert_eq!(said("net PUMP\np.CP -- PUMP\np.CN -- PUMP\nPUMP -- c: Cap(100nF) -- PUMP"), told);
+    let bridged = ["p.CP and p.CN are joined by r, but p.CP asks for 100nF between them"];
+    assert_eq!(said("p.CP -- r: Watt(0.1ohm) -- p.CN"), bridged);
+    assert_eq!(said(""), [""; 0]);
+}
+
 #[test]
 fn a_sensor_behind_a_filter() {
     let found = |part: &str, ohms: &str| with(&format!("net VT 3.3V\nV3 -- r: Watt({ohms}) -- VT\nx: {part}\nx.VCC -- VT\nx.GND -- GND"));
