@@ -1,6 +1,8 @@
 //! The hub of `examples/arm6`: three joints on CAN, with the firmware of a joint and the motor of
 //! `joint/bench.c`, and three simulated servos STS3215 on their wire, driven by lines of text.
 
+use nihilo_lang::Found;
+use nihilo_motion::machine::Moving;
 use nihilo_native::cc::{Cc, HOST_FLAGS, Key, hash};
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -17,6 +19,8 @@ const FILES: &[(&str, &str)] = &[
     ("firmware/joint-can/joint_node.c", include_str!("../../../registry/firmware/joint-can/joint_node.c")),
     ("firmware/motion/motion.h", include_str!("../../../registry/firmware/motion/motion.h")),
     ("firmware/motion/motion.c", include_str!("../../../registry/firmware/motion/motion.c")),
+    ("firmware/arm-weight/arm_weight.h", include_str!("../../../registry/firmware/arm-weight/arm_weight.h")),
+    ("firmware/arm-weight/arm_weight.c", include_str!("../../../registry/firmware/arm-weight/arm_weight.c")),
     ("firmware/joint-group/joint_group.h", include_str!("../../../registry/firmware/joint-group/joint_group.h")),
     ("firmware/joint-group/joint_group.c", include_str!("../../../registry/firmware/joint-group/joint_group.c")),
     ("firmware/sts-servo/sts_servo.h", include_str!("../../../registry/firmware/sts-servo/sts_servo.h")),
@@ -33,8 +37,16 @@ const FILES: &[(&str, &str)] = &[
     ("hub/rail.c", include_str!("../../../examples/arm6/hub/fw/rail.c")),
     ("arm.c", include_str!("group/hub.c")),
 ];
-const PLACES: [&str; 7] =
-    ["", "hub", "firmware/foc", "firmware/joint-can", "firmware/motion", "firmware/joint-group", "firmware/sts-servo"];
+const PLACES: [&str; 8] = [
+    "",
+    "hub",
+    "firmware/foc",
+    "firmware/joint-can",
+    "firmware/motion",
+    "firmware/joint-group",
+    "firmware/sts-servo",
+    "firmware/arm-weight",
+];
 
 fn cc() -> Cc {
     Cc::new(&Path::new(env!("CARGO_TARGET_TMPDIR")).join("hub")).unwrap()
@@ -96,9 +108,41 @@ tests! {
     a_weight_is_not_a_hand "weight"
     a_joint_is_calibrated_through_the_hub "calibrates"
     what_held_a_joint_early_is_forgotten "early"
+    who_stands_across_two_joints_is_not_pressed "two-in-the-way"
+    a_load_that_is_taken_away_sends_no_joint_anywhere "load-changes"
+    what_is_pushed_away_after_a_stop_stays_there "let-go-of"
+    whoever_shoves_the_arm_off_does_not_get_it_back "shoved"
+    a_steady_load_is_not_in_the_way "carries"
+    who_is_in_the_way_at_the_start_does_not_bear_what_moved_it "at-the-start"
+    what_bears_the_arm_does_not_sink_after_a_stop "does-not-sink"
+    the_shoulder_stands_where_it_was_sent "stands-right"
+    what_has_stopped_does_not_creep_down "stopped-under-weight"
+    a_finger_at_the_wrist_is_noticed "finger"
     three_servos_from_the_factory_get_their_numbers "number-servos"
     the_first_way_is_a_slow_one "slowly"
     clear_lets_no_arm_fall "clear-holds"
+}
+
+/// The links stand twice, in the source of the machine and in the firmware.
+#[test]
+fn the_hub_knows_what_the_arm_weighs() {
+    let at = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/arm6");
+    let Ok(Found::Machine(project)) = Found::load(&at) else { panic!("examples/arm6 is a machine") };
+    let m = nihilo_lang::compile_machine(&project).machine.unwrap();
+    let (moving, _) = Moving::new(&m, |_| None);
+    let poses = [[0.0; 6], [0.0, 1.57, 0.0, 0.0, 0.0, 0.0], [2.0, 0.7, -1.1, 0.8, -0.9, 2.2], [-1.0, -1.6, 1.3, -1.5, 1.2, -0.4]];
+    for pose in poses {
+        let mut angles = vec![0.0; moving.bodies.links.len()];
+        moving.joints.iter().zip(pose).for_each(|(&link, a)| angles[link] = a);
+        let holds = moving.bodies.holding(&angles);
+        let words: Vec<String> = pose.iter().map(f64::to_string).collect();
+        let out = Command::new(program()).arg("weigh").args(&words).output().unwrap();
+        let said: Vec<f64> = String::from_utf8(out.stdout).unwrap().lines().map(|l| l.parse().unwrap()).collect();
+        assert_eq!(said.len(), 6);
+        for (joint, (&link, said)) in moving.joints.iter().zip(said).enumerate() {
+            assert!((holds[link] - said).abs() < 0.005, "joint {}, {pose:?}: {} and {said} Nm", joint + 1, holds[link]);
+        }
+    }
 }
 
 /// Once more in one go, with the sanitizers of gcc.
@@ -132,7 +176,7 @@ fn it_builds_for_the_chip() {
     flags.extend(includes(&dir));
     let listing = cc.listing(&dir.join("hub/hub.c"), &flags, Key::Path).unwrap();
     let text = std::fs::read_to_string(&listing.path).unwrap();
-    let known = ["@llvm.", "@joint_", "@board_", "@servo_", "@rail_"];
+    let known = ["@llvm.", "@joint_", "@board_", "@servo_", "@rail_", "@arm_"];
     let outside: Vec<&str> = text.lines().filter(|l| l.starts_with("declare ") && !known.iter().any(|k| l.contains(k))).collect();
     assert!(outside.is_empty(), "{outside:?}");
 }

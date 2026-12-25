@@ -6,7 +6,7 @@ commit that settles it.
 
 In each part the dearest wrong answer comes first. "Run": seen with the program of the tenth train. "Read": seen in our code, or in the maker's document. "Not checked": we have not read that document.
 Where no place is named it is the `package.nhl` of the part. Line numbers are those of 25 December and may have moved.
-Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 06-42, 06-43, 06-48, 06-49, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
+Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
 - 07-12: a board read from factory files whose paste file for one side is there but empty comes back with solder paste on the bare pads of that side: an empty file is taken for a missing one, crates/nihilo-decompile/src/lands.rs:179. Run. Harm only if it is ordered again from that source.
@@ -14,14 +14,14 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - 07-9: where a strong net goes down through a field of vias, webs of ground of 0.10 mm stay between them, and `fab` refuses its own board (F014): BSC014N06NS with tracks of 0.15 mm. `barriers` in crates/nihilo-fab/src/layout/pour.rs:197. Run. Nothing wrong is ordered.
 - 07-10: `decompile` makes round apertures up to 0.002 mm too large, so pads 0.15 mm apart come back 0.148 mm apart and `check` refuses them (C037). crates/nihilo-decompile/src/gerber/macros.rs:209. Run.
 - 07-11: a bare spot for the jig may stand nearer to the edge of the board than the square of 2.4 mm of a `TestPoint` may, so `check` refuses the board that `decompile` reads back. `copper_fits` in crates/nihilo-fab/src/layout/spots.rs against `clash_with_board` in crates/nihilo-geom/src/place.rs. Read. Beside parts it is repaired on the router's branch since 12:16 (5ebeb87f5).
-- `order.md` says "it costs extra" for every hole below 0.3 mm (crates/nihilo-fab/src/sheet.rs:254); note 3 of the factory's page asks for more only at 0.1 and 0.15 mm, and at 0.2 and 0.25 mm if the pad is below 0.45 mm. A via of 0.45/0.2 mm is named wrongly. Four layers are judged by the rules for two.
-- Copper of 70 um is not priced, and nothing says so.
 - `fab` tells of heat last, after everything else has run, and a `fab` that is done with files and attacks has no exit code until the test of finished boards is worked out, 12 minutes for one device: say earlier that the files stand.
 - The test of finished boards passes a `examples/room-climate` without its sensor of temperature and humidity, the part the device is for: the driver of the sensor knows that nobody answers, the jig's program never asks it. `fab` says so among what it does not find.
 - What the program answers to a mistyped word leads astray in seven of 55 tries: `explain languge` names parts and not the topic `language`; `parts "transistr volts>=60V"` says that the registry has nothing like that, with exit code 0, instead of naming `transistor`; `sim --scenario boot` offers `--version` instead of `nihilo sim boot`; `add sht4` finds nothing where `explain sht4` finds the SHT40; `explain C999` offers `Cap` and `Coil` instead of saying that there is no such code; `build` gets no hint; `-C nowhere check` says T001 without a next step.
 - 07-8: `decompile` writes names with a slash without quotes, so the source it makes cannot be read (crates/nihilo-decompile/src/source/chains.rs:48).
 - crates/nihilo-geom/src/classes.rs:114 calls the permittivity of the solder mask a usual value; the factory's own list has 3.8, and 0.6 mil on copper, 1.2 mil beside it, where we take 0.02 mm.
 
+- The jig of the test of finished boards has no CAN. 12 of the 14 scenarios of `examples/joint24` go on with messages from `hub`, so nothing that comes of them is tested, 44 % of the mistakes in assembly among it. A `hand` at the switch `end` changes little; what is missing is an adapter from USB to CAN in the jig, of which `test.py` sends and expects lines as it does of a terminal.
+- What stands on a board and does not belong to it, a cell in its band or a module on spacers, is not in the picture, and nobody compares its underside with the height of the parts below. Proposal: `load "18650 cell" 65mm x 18.5mm x 18.5mm at X Y ABOVE [rot 90deg] weighs 47g` in `board`. It has no pins, no line in the parts list and no pads. `view` draws it, the enclosure and the mass count it, the placer keeps parts that are higher than ABOVE less 0.5 mm from below it, and `check` tells of fixed ones that are (C035).
 - `examples/joint24`: P011, GND and `let_in.GATE`, up to 42 V apart, lie 0.20 mm from each other where 0.3 mm are advised, and four more like it; F029, the copper of VIN gets 24 K warmer than the board at 10 A, and eight more places. Both are only notes in the report.
 
 ## simulation
@@ -36,7 +36,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
 ## chips
-- On Windows no device with an Arm chip can be simulated: `rt/nh_thumb.h` calls `fmaf()`, which `rt/windows/math.h` does not declare. Seen in the results of run 51804645728, where `sim` of `examples/joint24` and `examples/arm6` ends with S010; the group was green all the same, for only the comparison of the systems looks at what came out. Number 11 of [first-train.md](first-train.md).
 All of these refuse programs of others that are right; none makes a false green. Read in our code; what the makers' manuals say is the guest's reading, and nobody of ours has run those programs.
 - 08-23, 08-24, 08-25: programs of ESP-IDF and esp-hal stop at their start on the ESP32-C3: eFuses beyond the calibration (registry/mcu/esp32c3/soc/adc.c:62), force bits taken out of two power registers (time.c:539), `rom_i2c_*` in the ROM (core.c:169).
 - 08-30: registers of the NVIC for interrupts that a chip does not have give a fault, where Arm lets them read as 0: Klipper clears them all at its start, on every Arm chip. crates/nihilo-native/rt/nh_cortex.c:1073 and 1100.
@@ -48,6 +47,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
+- `check` does not add up what holds a line high where one pulls it low through a resistor: with fourteen servos on the line of `examples/arm-driver` it ends with 0, and in `sim` nobody hears a word (see robots,
+  the first). All the numbers are there: `drive`, `pull` and `vil` of the pins, the resistors between them. P004 judges the levels that a run has
+  seen, but only `fab` asks it, and nobody runs `fab` on this device. Run; P004 read.
 - 05-27: B5819W and MMBT3906 let go in their model at the very 40 V of their rating, so S003 never says that they get too much: 90 V over 100 kohm, green. Run. `diode/schottky` takes 1.2 times the rating and says why.
 - 09-36, 10-4, 10-17: limits that count from another pin are missing: TPS55288 (nine pins against VCC, ISP and ISN against VOUT), BQ76930 and BQ76940 (TS2, CAP2, VC5B against VC5X, and the same at VC10X), BQ25895 (BTST 7 V over SW). Read in TI's documents: right.
 - 10-14, 10-16, 10-23, 10-33: the same at the TPS26600 (five pins against RTN, to which its pad belongs, too), LM74700 (CATHODE 75 V over ANODE), LM74502 (SRC not above VS), BQ76952 (CP1, BREG). Read in TI's documents: right.
@@ -75,7 +77,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - `walk` in crates/nihilo-lang/build.rs embeds what tests leave below `registry/`: build from a clean `registry`.
 
 ## robots
-- 06-42, 06-43, 06-48, 06-49 wait for number 6 of the first train: until the new `joint-group` is in, an arm that has stopped goes on pressing on whoever is in its way, or swings back when the push ends.
+- `examples/walker` with 12 or 14 joints: no servo hears the board since the evening of 24 December, when its line got two resistors of 270 ohm. Against the pull-ups of fourteen servos (45 kohm each, an
+  estimate) low is 0.55 V, and a servo takes up to 0.45 V. Run: 2,100 answers of 2,100 missing; `walk.py` says `fell: null`, 0.00 m and ends with 0, and the board has nothing to complain of. The test looks at
+  ten joints only, which have 20 mV left. With twice 100 ohm both walk, 0.43 and 0.40 m in 8 s. More than eight servos need a line for each leg, or a driver that bears 12 V without the resistors.
 - 06-8: a right machine with one channel of `block/stop-two-channels` is refused with J020. Run. STATUS.md says so.
 - A right machine is refused with J020: a contact that opens lets a line rise, an inverter takes the gate away. [NEXT.md, 4; `stop/cases/right-line-that-rises`]
 - Of 2,384 places in random circuits that are cut, 73 are refused as alive, 29 of them for a part of zero ohms at a pin (`stop/left.md`). None of 10,548 that are alive is missed.

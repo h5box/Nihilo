@@ -1,0 +1,9 @@
+# QLRELAY GRK series, pages 3 and 4, one relay that changes over, seen from below; the sheet numbers no pad, the numbers are
+# those of the package. Read from the drawing in mm from the middle of the two contacts' side, x towards COM: NC (0, 2.4),
+# NO (0, -2.4), coil (4, 2.4) and (4, -2.4), COM (12.4, 0).
+pad,name,kind
+1,COM,passive
+2,COIL1,passive
+3,NO,passive
+4,NC,passive
+5,COIL2,passive

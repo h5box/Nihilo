@@ -32,6 +32,7 @@ use connector/jst-gh
 use connector/jst-xh
 use connector/spox
 use connector/usb-c
+use firmware/arm-weight
 use firmware/joint-can
 use firmware/joint-group
 use firmware/sts-servo
@@ -427,8 +428,10 @@ device Arm6Hub {
         pc.DP -- usb.DP1
         pc.DM -- usb.DN1
         base: SimpleJoint(node: 1)
-        shoulder: SimpleJoint(node: 2)
-        elbow: SimpleJoint(node: 3)
+        // Each bears by its own angle what the arm of examples/arm6 has it bear where `moves` ends: 0.743 and 0.120 Nm,
+        // says MuJoCo of its bodies. On the way there it is up to a tenth of a newton metre beside that.
+        shoulder: SimpleJoint(node: 2, weight: 2.172)
+        elbow: SimpleJoint(node: 3, weight: 0.24)
         base.H -- bus.P1; base.L -- bus.P2; base.STOP -- bus.P3; base.GND -- bus.P4; base.VM -- joints.PLUS
         shoulder.H -- bus.P1; shoulder.L -- bus.P2; shoulder.STOP -- bus.P3; shoulder.GND -- bus.P4; shoulder.VM -- joints.PLUS
         elbow.H -- bus.P1; elbow.L -- bus.P2; elbow.STOP -- bus.P3; elbow.GND -- bus.P4; elbow.VM -- joints.PLUS

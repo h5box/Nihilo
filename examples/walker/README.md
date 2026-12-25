@@ -13,7 +13,11 @@ The question: does a gait that walks on the ideal joints of a simulator still wa
     python examples/walker/compare.py --at-once 4 # the second table below, about ten minutes
 
 The robot is our own and has never been built. It weighs 1.1 kg: the servos 55 g each from their datasheet, the
-rest estimated. `--joints 12` can turn the legs about the upright, `--joints 14` has a head. The gait is a plain one:
+rest estimated. `--joints 12` can turn the legs about the upright, `--joints 14` has a head. **On the servos only the ten walk today:** the
+board of `examples/arm-driver` is drawn for eight. It pulls their line down through 540 ohm, against a pull-up in each servo (45 kohm, an
+estimate): to 0.43 V with ten of them and to 0.55 V with fourteen, and a servo takes no more than 0.45 V for low. With twelve or fourteen none hears a
+word, and the robot stands still. With 200 ohm in its place they walked 0.43 and 0.40 m in 8 s, but then the board no longer bears
+12 V on that line. The gait is a plain one:
 the body swings from foot to foot like an inverted pendulum, 0.4 s and 30 mm for each step, 50 orders a second. It measures nothing, unless
 `--balance` lets the ankles turn the body back upright, as with a gyroscope.
 
@@ -67,7 +71,7 @@ Eight seconds of walking, alone on a shared server with four cores, asking all j
 | 12 | 0.30 |
 | 14 | 0.29 |
 
-A minute of walking took 150 s with two walks at once. The simulation itself takes one core.
+The lines for 12 and 14 joints are older than the 540 ohm. A minute of walking took 150 s with two walks at once. The simulation itself takes one core.
 
 ## What it leaves out
 
