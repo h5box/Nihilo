@@ -134,6 +134,7 @@ impl Run<'_> {
             }
             Move::Set { part, stimulus, value, over } => self.s.stimulus(None, *part, stimulus, *value, *over),
             Move::Param { part, element, param, value } => self.s.param(None, *part, element, param, *value),
+            Move::Source { part, element, volts } => self.s.source(None, *part, element, *volts),
             Move::Send(part, bytes) => self.s.send(None, *part, bytes),
             Move::Ambient { celsius, over } => self.s.ambient(None, *celsius, *over),
         }

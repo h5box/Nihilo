@@ -1,0 +1,6 @@
+# The tool that comes with the motor controller moteus, for crates/nihilo/tests/moteus.rs, in an environment of its own:
+#     python3 -m venv /opt/nihilo-moteus-tool
+#     /opt/nihilo-moteus-tool/bin/pip install -r tools/moteus.txt
+#     export NIHILO_MOTEUS=/opt/nihilo-moteus-tool/bin/python
+# Apache-2.0; what it brings along is partly LGPL-3.0 (python-can). Tests only, never passed on.
+moteus==1.1.3

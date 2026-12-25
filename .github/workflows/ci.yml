@@ -88,7 +88,7 @@ jobs:
             ~/packages
             ~/.cache/pip
             ~/.cache/ms-playwright
-          key: referees-${{ steps.this.outputs.month }}-${{ hashFiles('.github/workflows/ci.yml', 'tools/python.txt') }}
+          key: referees-${{ steps.this.outputs.month }}-${{ hashFiles('.github/workflows/ci.yml', 'tools/python.txt', 'tools/moteus.txt') }}
           restore-keys: referees-
       - name: Compiler and referees
         timeout-minutes: 45
@@ -132,6 +132,14 @@ jobs:
           sudo tools/st-library.sh
           sudo tools/krc-firmware.sh
           sudo tools/moteus-firmware.sh
+      - name: The tool and the firmware of a motor controller by others
+        if: ${{ matrix.part == 'foreign firmware' }}
+        run: |
+          sudo tools/moteus-firmware.sh
+          python3 -m venv .venv-moteus
+          .venv-moteus/bin/pip install -r tools/moteus.txt
+          .venv-moteus/bin/python -c 'import moteus.moteus_tool'
+          echo "NIHILO_MOTEUS=$PWD/.venv-moteus/bin/python" >> "$GITHUB_ENV"
       # A test whose referee is missing says so and passes, but nobody reads that here.
       - name: No referee is missing
         run: |

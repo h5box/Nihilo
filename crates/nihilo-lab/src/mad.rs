@@ -394,6 +394,7 @@ pub fn press(stand: &Stand, mad: &Result<Mad, Diags>, stop: StopId, cancel: &Ato
         category: "mad".into(),
         verdict: Verdict::Unharmed,
         tolerated: Verdict::Recovered,
+        judged_by: None,
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{name}'"),
         waves: Vec::new(),
@@ -754,7 +755,14 @@ fn dead(stop: &str, net: &str, seen: &Extremes, alive_before: bool, ran: (usize,
         false => "; it was within that before, too, so this shows nothing".into(),
     };
     let most = if seen.high.abs() >= seen.low.abs() { seen.high } else { seen.low };
-    Diag::note("J025", format!("after `{stop}` {net} has at most {}, {whose}{more}", volts(most)))
+    let back = match let_go {
+        LetGo::Off => "",
+        _ if !alive_before => "",
+        LetGo::Itself => "the button has to lock, or the machine starts when it is let go of; ",
+        LetGo::Firmware => "the button has to lock, or firmware has to wait for a new command after it; ",
+    };
+    let help = format!("{back}only what `cuts` names was looked at: no other supply, and not what falls or runs on when this one is off");
+    Diag::note("J025", format!("after `{stop}` {net} has at most {}, {whose}{more}", volts(most))).help(help)
 }
 
 /// What a pin does, in a sentence.

@@ -7,11 +7,14 @@
 
 mod board;
 mod bus;
+mod cell;
 mod commerce;
 mod currents;
+mod ends;
 mod facts;
 mod inlet;
 mod labels;
+mod leaks;
 mod load;
 mod machine;
 mod mates;
@@ -23,12 +26,46 @@ mod stop;
 mod traffic;
 
 pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers};
-use nihilo_ir::{Design, Diags};
+use nihilo_ir::{Design, Diag, Diags};
 pub use stop::proof;
 pub use traffic::Busy;
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.
+/// Supplies that vary are looked at with all of them at their lower end, and with all of them at their upper one.
 pub fn check(d: &Design) -> Diags {
+    let varies: Vec<&str> = d.nets.iter().filter(|n| n.class.varies_to_volts.is_some()).map(|n| n.name.as_str()).collect();
+    let low = at_one_end(d);
+    if varies.is_empty() {
+        return low;
+    }
+    let mut upper = d.clone();
+    for net in &mut upper.nets {
+        net.volts = net.class.varies_to_volts.or(net.volts);
+    }
+    let high = at_one_end(&upper);
+    let same = |a: &Diag, b: &Diag| (&a.code, &a.span, &a.subject) == (&b.code, &b.span, &b.subject);
+    let mut out = Diags::default();
+    let ends = [("lower", &low, &high), ("upper", &high, &low)];
+    for (end, here, there) in ends {
+        for found in &here.0 {
+            // What both ends have is told once, at the worse of the two.
+            let worse = |x: &Diag| x.severity > found.severity || (x.severity == found.severity && end == "lower");
+            match there.0.iter().find(|x| same(x, found)) {
+                Some(other) if worse(other) => {}
+                Some(_) => out.push(found.clone()),
+                None => {
+                    let mut told = found.clone();
+                    told.message = format!("{} (with {} at the {end} end)", told.message, varies.join(", "));
+                    out.push(told);
+                }
+            }
+        }
+    }
+    out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
+    out
+}
+
+fn at_one_end(d: &Design) -> Diags {
     let f = facts::Facts::new(d);
     let mut out = Diags::default();
     power::check(&f, &mut out);
@@ -36,8 +73,11 @@ pub fn check(d: &Design) -> Diags {
     mates::check(&f, &mut out);
     measure::check(&f, &mut out);
     signal::check(&f, &mut out);
+    ends::check(&f, &mut out);
+    leaks::check(&f, &mut out);
     load::check(&f, &mut out);
     currents::check(&f, &mut out);
+    cell::check(&f, &mut out);
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

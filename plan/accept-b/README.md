@@ -1,7 +1,7 @@
 # Machine B, the board of the brushless joint, tried by somebody who has not built it
 
 25 December 2026, `examples/joint24` of edd4fd5d9. The tester had the page docs/JOINT.md, the program, ngspice, the makers' datasheets, and nothing from those who built the board. The report below the table is the tester's own text, finished at
-05:47 UTC. Of the tester's directory only this is here: `tools/make_mine.py` and `tools/make_short.py` write the changed copies `mine/` and `short/` out of `device/`, a copy of `examples/joint24` of that commit laid beside them (`fix` as argument: with the load on the stop line);
+05:47 UTC. Of the tester's directory only this is here: `tools/make_mine.py` and `tools/make_short.py` write the changed copies `mine/` and `short/` out of `device/`, a copy of `examples/joint24` of that commit laid beside them (`fix` as argument: with the load on the stop line). They write into directories that are there: `cp -r device mine; cp -r device short` first, `mine-fix` and `short-fix` with `fix`;
 `own/` and `spice/` hold the tester's own models, `trace/` the smallest device that shows a watchdog biting inside an interrupt.
 
 ## What follows from it

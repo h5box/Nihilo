@@ -1,3 +1,3 @@
-# 8568E: limits
-family,write_time,quiet,writing,least,maker,mpn,lcsc,usd,datasheet,as_of
-i2c,5ms,6uA,3mA,1.7V,Microchip,AT24C256C-SSHL-T,C6482,5:0.3164 50:0.2424 150:0.2063 500:0.1751 2500:0.1662 4000:0.1609,https://datasheet.lcsc.com/datasheet/pdf/d17b1e5acedd417cab5266434df57260.pdf,2026-12-24
+# 8568E: limits; cycles at 25 C, the only number that there is
+family,write_time,quiet,writing,least,cycles,maker,mpn,lcsc,usd,datasheet,as_of
+i2c,5ms,6uA,3mA,1.7V,1000000,Microchip,AT24C256C-SSHL-T,C6482,5:0.3164 50:0.2424 150:0.2063 500:0.1751 2500:0.1662 4000:0.1609,https://datasheet.lcsc.com/datasheet/pdf/d17b1e5acedd417cab5266434df57260.pdf,2026-12-24
