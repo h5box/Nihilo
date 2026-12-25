@@ -63,11 +63,10 @@ from one family of language models. What it misreads everywhere alike, none of t
   `sim --live`, folders with blanks and Chinese letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an
   Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
 - **Four systems on machines of GitHub.** On 25 December, with commit 7035451df, the first hour with a new device, from `init` to `deploy`, and eight of the
-  examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, Linux on x86-64 and Linux on ARM made the same 668
-  files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab` made a draft
-  only. GitHub had no machine with macOS that evening. With the state before, 627 of 633 files were the same there, those for the factory among them; the
-  other six were the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, while `sin()` and the like were still those of the system.
-  Nearly all tests run on Linux with x86-64 only. Another version of clang makes another firmware.
+  examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, macOS on ARM, Linux on x86-64 and Linux on ARM made
+  the same 668 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
+  made a draft only. Nearly all tests run on Linux with x86-64 only, and macOS has run on no other machine than those. Another version of clang makes
+  another firmware.
 
 ### Mistakes that people make
 
