@@ -482,7 +482,7 @@ fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expec
     let logic = |a: &mut Args| -> Result<NetId, Diag> {
         let arg = a.next("a net")?;
         let net = find_net(d, arg)?;
-        if d.pins_on(net).any(|(_, p)| p.kind.has_input()) {
+        if d.pins_on(net).any(|(r, _)| d.def(r.part).listens(r.pin)) {
             return Ok(net);
         }
         Err(Diag::error("E070", format!("no input is on {}, so nobody counts its edges", d.nets[net].name)).at(&arg.span))

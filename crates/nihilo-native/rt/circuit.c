@@ -8231,6 +8231,26 @@ void nh_circuit_load(nh_circuit *c, nh_time t, int pin, double amps) {
         set_part_load(c, d->load, t, amps);
 }
 
+/* What else goes by a parameter of this element. */
+static void tell_others(nh_circuit *c, nh_time t, int element) {
+    for (int i = 0; i < nh_design.pairs; i++) {
+        const nh_pair_def *d = &nh_design.pair[i];
+        bool of = d->fet[0] == element || d->fet[1] == element || d->resistor[0] == element ||
+                  d->resistor[1] == element || d->shunt == element;
+        if (of && pair_of(c)[i].hertz > 0) {
+            disturb(c, nh_design.element[d->bridge].cluster, t);
+            change_element(c, d->bridge, t);
+        }
+    }
+    for (int i = 0; nh_design.element[element].kind == NH_LDO && i < nh_design.watches; i++) {
+        const nh_watch_def *d = &nh_design.watch[i];
+        if (d->kind != NH_ENABLE || d->index != element || d->cluster < 0)
+            continue;
+        interrupt(c, d->cluster, t);
+        drop_forms(c, d->cluster);
+    }
+}
+
 void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time end, bool tuned) {
     nh_circuit_changed();
     if (param < 0 || param >= nh_design.params || !is_number(value)) {
@@ -8268,22 +8288,34 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     if (is_switching(c, e) && e->cluster >= 0)
         tell_leg(c, element, t);
     change_element(c, element, t);
-    for (int i = 0; i < nh_design.pairs; i++) {
-        const nh_pair_def *d = &nh_design.pair[i];
-        bool of = d->fet[0] == element || d->fet[1] == element || d->resistor[0] == element ||
-                  d->resistor[1] == element || d->shunt == element;
-        if (of && pair_of(c)[i].hertz > 0) {
-            disturb(c, nh_design.element[d->bridge].cluster, t);
-            change_element(c, d->bridge, t);
-        }
+    tell_others(c, t, element);
+}
+
+void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
+    nh_circuit_changed();
+    if (param < 0 || param >= nh_design.params || !is_number(by)) {
+        fail(c, "element parameter %d of %d cannot be moved by %g", param, nh_design.params, by);
+        return;
     }
-    for (int i = 0; e->kind == NH_LDO && i < nh_design.watches; i++) {
-        const nh_watch_def *d = &nh_design.watch[i];
-        if (d->kind != NH_ENABLE || d->index != element || d->cluster < 0)
-            continue;
-        interrupt(c, d->cluster, t);
-        drop_forms(c, d->cluster);
+    param_state *q = &param_of(c)[param];
+    if (by != 0) {
+        nh_circuit_param(c, t, param, ramp_at(&q->given, t) + by, t, true);
+        return;
     }
+    if (!q->covered)
+        return;
+    int element = nh_design.param_element[param];
+    const nh_element_def *e = &nh_design.element[element];
+    catch_up(c, t);
+    if (c->failed)
+        return;
+    if (e->cluster >= 0)
+        disturb(c, e->cluster, t);
+    q->covered = false;
+    if (is_switching(c, e) && e->cluster >= 0)
+        tell_leg(c, element, t);
+    change_element(c, element, t);
+    tell_others(c, t, element);
 }
 
 static int pair_at(int high) {
