@@ -114,6 +114,32 @@ TEST(finds_a_loop_of_two_blocks) {
     expect_fault("the ROM finds no image");
 }
 
+/* 08-9: DS 5.9.3.1 / 5.9.5 — ITEM_VECTOR_TABLE (0x03) pointing to an XIP flash vector table
+ * (mirrors Zephyr rpi_pico2/rp2350a/m33: IMAGE_DEF at 0x10000000, vectors at 0x10000200). */
+TEST(vector_table_in_flash) {
+    enum { VEC_OFF = 0x200, VEC_ADDR = 0x10000000u + VEC_OFF };
+    rig_new();
+    uint8_t *flash = (uint8_t *)(uintptr_t)nh_firmware_of(NULL)->flash;
+    const uint32_t block[] = {0xffffded3, 0x10210142, 0x00000203, VEC_ADDR, 0x000003ff, 0, 0xab123579};
+    const uint32_t vectors[] = {0x2007f000u, 0x10000801u};
+    memcpy(flash, block, sizeof block);
+    memcpy(flash + VEC_OFF, vectors, sizeof vectors);
+    bench_power(b, true);
+    wait_start();
+    CHECK(get(0xe000ed08u) == VEC_ADDR); /* SCB->VTOR */
+    CHECK(core()->cpu.x[13] == 0x2007f000u);
+    CHECK(core()->cpu.pc == 0x10000800u);
+    no_fault();
+    /* A vector table outside flash (copied to RAM) stays refused. */
+    rig_new();
+    flash = (uint8_t *)(uintptr_t)nh_firmware_of(NULL)->flash;
+    const uint32_t ram_block[] = {0xffffded3, 0x10210142, 0x00000203, 0x20000000u, 0x000003ff, 0, 0xab123579};
+    memcpy(flash, ram_block, sizeof ram_block);
+    bench_power(b, true);
+    run_for(20 * NH_MS);
+    expect_fault("copies to RAM");
+}
+
 int main(void) {
     RUN(power_on);
     RUN(run_pin);
@@ -122,5 +148,6 @@ int main(void) {
     RUN(regulator_rests);
     RUN(needs_a_block);
     RUN(finds_a_loop_of_two_blocks);
+    RUN(vector_table_in_flash);
     return verdict();
 }

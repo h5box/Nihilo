@@ -326,11 +326,12 @@ static bool copies(const nh_firmware *f, uint32_t at, uint32_t head) {
 }
 
 /* One block, DS 5.9.1. Returns the word that leads to the next one, or false if it is none. */
-static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *next, bool *image) {
+static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *next, int *image, uint32_t *vectors) {
     uint32_t item = at + 4, first = flash_word(f, item);
     if (flash_word(f, at) != BLOCK_START)
         return false;
     bool runs = false, other = false;
+    uint32_t vec = FLASH_BASE;
     for (uint32_t head = first; (head & 0x7f) != ITEM_LAST; head = flash_word(f, item)) {
         uint32_t type = head & 0x7f, words = head & 0x80 ? head >> 8 & 0xffff : head >> 8 & 0xff;
         if (!words || item + 4 * words > at + BLOCK_MOST)
@@ -340,38 +341,54 @@ static bool block_read(nh_part *p, const nh_firmware *f, uint32_t at, uint32_t *
             runs = item == at + 4 && (flags & 15) == 1 && (flags >> 4 & 3) != 1 && !(flags >> 8 & 7) &&
                    (flags >> 12 & 7) == 1;
         }
-        other |= (type == ITEM_VECTORS && flash_word(f, item + 4) != FLASH_BASE) || type == ITEM_ENTRY ||
-                 (type == ITEM_WINDOW && flash_word(f, item + 4)) || (type == ITEM_LOAD_MAP && copies(f, item, head));
+        if (type == ITEM_VECTORS) {
+            uint32_t addr = flash_word(f, item + 4);
+            /* DS 5.9.3.1: XIP flash vector table (e.g. Zephyr places IMAGE_DEF at 0x10000000 and
+             * vectors at 0x10000200). Vector tables outside flash (copied to RAM) stay refused. */
+            if (f->flash_size >= 8 && addr >= FLASH_BASE && addr - FLASH_BASE <= f->flash_size - 8 && !(addr & 0x7f))
+                vec = addr;
+            else
+                other = true;
+        }
+        other |= type == ITEM_ENTRY || (type == ITEM_WINDOW && flash_word(f, item + 4)) ||
+                 (type == ITEM_LOAD_MAP && copies(f, item, head));
         item += 4 * words;
     }
     if (flash_word(f, item + 8) != BLOCK_END)
         return false;
     *next = at + flash_word(f, item + 4);
-    if (runs && other)
-        refuse(p, "an image that does not start with the vector table at 0x10000000, or that the ROM copies to RAM");
-    *image |= runs;
+    if (runs && other) {
+        refuse(p, "an image whose vector table lies outside the flash, or that the ROM copies to RAM");
+        *image = -1;
+    } else if (runs) {
+        *vectors = vec;
+        *image = 1;
+    }
     return true;
 }
 
-/* DS 5.1.13: the ROM looks through the first 4 KiB of the flash for a loop of blocks that names an image. */
-static bool rom_finds(nh_part *p, const nh_firmware *f) {
+/* DS 5.1.13: the ROM looks through the first 4 KiB of the flash for a loop of blocks that names an image.
+ * Returns 1 with *vectors set if runnable, -1 if found and refused, 0 if no image block loop exists. */
+static int rom_finds(nh_part *p, const nh_firmware *f, uint32_t *vectors) {
     for (uint32_t at = 0; at < SCANNED; at += 4) {
-        uint32_t next = 0, here = at;
-        bool image = false;
+        uint32_t next = 0, here = at, vec = FLASH_BASE;
+        int image = 0;
         if (flash_word(f, at) != BLOCK_START)
             continue;
         for (int blocks_ = 0; blocks_ < 32; blocks_++) {
-            if (!block_read(p, f, here, &next, &image))
+            if (!block_read(p, f, here, &next, &image, &vec))
                 break;
             if (next == at) {
-                if (image)
-                    return true;
+                if (image) {
+                    *vectors = vec;
+                    return image;
+                }
                 break;
             }
             here = next;
         }
     }
-    return false;
+    return 0;
 }
 
 static void start_due(nh_part *p, chip *c, int n) {
@@ -379,17 +396,23 @@ static void start_due(nh_part *p, chip *c, int n) {
     const nh_firmware *f = nh_firmware_of(p);
     if (!f)
         return;
-    if (!rom_finds(p, f)) {
+    uint32_t vectors = FLASH_BASE;
+    int found = rom_finds(p, f, &vectors);
+    if (found < 0)
+        return;
+    if (!found) {
         nh_fault(p, "the ROM finds no image in the first 4 KiB of the flash: there is no loop of blocks with an "
                     "IMAGE_DEF for the Arm cores of an RP2350 (DS 5.9), so it waits as a USB drive");
         return;
     }
     rom_leaves(p, c);
     c->held = false;
+    nh_cortex_chip arm = rp2350_arm;
+    arm.vectors = vectors;
     if (c->powered)
-        nh_cortex_reset(p, &rp2350_arm, c, 0);
+        nh_cortex_reset(p, &arm, c, 0);
     else
-        nh_cortex_power(p, &rp2350_arm, c, 0);
+        nh_cortex_power(p, &arm, c, 0);
     c->core.cpacr = 3u << 2 * REDUNDANCY_PORT; /* the ROM uses it, and leaves it on */
     c->powered = true;
     supply_current(p, c);
