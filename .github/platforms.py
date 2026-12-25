@@ -63,7 +63,7 @@ def timeless(value):
 
 def tell(nihilo, at, name, words, failed):
     """Keeps what `nihilo` says to `words` in `at` as `name`.json, and whether it broke."""
-    done = subprocess.run([nihilo, "--json", *words], cwd=at, stdout=subprocess.PIPE, timeout=1500)
+    done = subprocess.run([nihilo, "--json", *words], cwd=at, stdout=subprocess.PIPE, timeout=2400)
     try:
         said = timeless(json.loads(done.stdout))
     except ValueError:
