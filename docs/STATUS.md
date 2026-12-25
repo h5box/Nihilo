@@ -821,8 +821,10 @@ their simulation takes too long, among them the plug of the bus put in under vol
 has come of it. No test repeats that yet. With the finer tolerances of a package a second of this board takes one to two hours of a processor.
 On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
-does to such a current is not known. The line of the emergency stop is a single one: it takes the gates away without
-firmware, but nothing watches whether the chip behind it still works.
+does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware. In a trial with `nihilo faults`, which
+is still to come, the three gates between the line and the gate driver and the resistors at the line were broken in every way it knows:
+the motor let go within 10 ms each time. When the firmware still read the line behind those gates nine of these faults kept it running. The
+gate driver, the transistors and the controller have not been broken that way.
 
 `firmware/motion` plans in joints, not in space: a tool that has to follow a straight line needs points on
 that line first, and between points a joint comes to rest. It knows limits of speed, acceleration and jerk, no

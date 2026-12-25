@@ -32,6 +32,8 @@ have been converted fills a `joint_sense`, calls `joint_step()`, writes duties a
 
 - `asleep` when something other than the firmware has taken the gate driver's enable away, such as the
   line of an emergency stop: the joint is then `STOPPED`, and does nothing when it wakes up until it is told to.
+- `unguarded` when an emergency stop has not come through on every way that it has: the joint is then `UNGUARDED`, 15, and
+  stays off until a stop has shown that both work again.
 
 ## How it behaves
 
@@ -133,7 +135,7 @@ machine that cannot move without it by more than half a turn of a rotor.
 | 4 | supply too low | 12 | calibration: a phase is open |
 | 5 | encoder | 13 | calibration: the rotor does not follow |
 | 6 | angle does not fit to the induced voltage | 14 | calibration: other pole pairs |
-| 7 | too hot | | |
+| 7 | too hot | 15 | one of two ways to stop does not work |
 | 8 | thermometer | | |
 
 ## Several joints as one arm
@@ -223,7 +225,11 @@ overshoots.
 - the two lines of the bus may touch 24 V by mistake. From 28 V on the clamp that takes sparks conducts: a wire of the bus
   that lies on the supply while joints brake costs that clamp. Each clamp loads a line with 25 pF;
 - the line of the emergency stop is closed, 3.3 V against pin 4, while the machine may move. Open or cut takes the gates away.
-  It is a single line through a single gate: a machine that can hurt somebody needs a switch in its supply as well.
+  It does so in two ways: two inverters and an AND take the enable of the gate driver away, and the firmware, which looks at the line
+  through a resistor of its own, ends the pulses. When the line has been open for 4 ms the firmware looks whether the
+  other way has worked, and does not start again otherwise (fault 15). So open the line now and then: a stop that is
+  never used does not tell that half of it is broken;
+  It is a single line all the same: a machine that can hurt somebody needs a switch in its supply as well.
 
 The lamp, in each second:
 

@@ -224,8 +224,13 @@ device Joint24 {
     again.GND -- GND
     edge.Y -- again.A
     again.Y -- permitted.B
-    mcu.in(permit) -- permitted.B
     permitted.Y -- drv.ENABLE
+    // The firmware looks at the line itself and stops its pulses: one broken part between the line and ENABLE leaves
+    // that way, one in this way leaves the other.
+    STOP -- rwatch: Res(10k) -- mcu.in(permit)
+    mcu.in(permit) -- rlost: Res(100k) -- GND
+    mcu.in(permit) -- cwatch: Cap(1nF) -- GND
+    mcu.in(permit) -- dwatch: Esd5z5v0 -- GND
 
     V3V3 -- rfault: Res(10k) -- FAULT -- drv.nFAULT
     // The brake input of the timer.
