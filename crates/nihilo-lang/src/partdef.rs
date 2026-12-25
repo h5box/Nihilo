@@ -589,6 +589,16 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             None => diags.push(Diag::error("E022", "`mcu` also needs a `behavior` with its peripheral model").at(&name.span)),
         }
     }
+    if let Some(b) = &mut t.def.behavior {
+        // Names put together by a macro cannot be read here, so then it may be any.
+        let any = program.contains("ELEM_##");
+        for e in &t.elements {
+            let whole = any || names(&program, &format!("ELEMENT_{}", macro_name(&e.name)));
+            let set = e.kind.params().iter().map(|(param, _)| *param);
+            let set = set.filter(|param| whole || names(&program, &format!("ELEM_{}", macro_name(&format!("{}_{param}", e.name)))));
+            b.tunes.extend(set.map(|param| format!("{}.{param}", e.name)));
+        }
+    }
     if of("class").is_empty() {
         let help = format!("the checks and the parts list go by it: `class` and one of {}", listed(CLASSES));
         diags.push(Diag::error("E022", format!("part {} has no class", name.text)).at(&name.span).help(help));
@@ -1624,6 +1634,7 @@ fn behavior(n: &Syntax, file: &str, text: &str, def: &PartDef) -> Result<Behavio
         supply: None,
         supply_on: 0.0,
         supply_off: 0.0,
+        tunes: BTreeSet::new(),
     };
     for s in n.block.iter().flatten() {
         let StmtKind::Node(m) = &s.kind else { return Err(Diag::error("E020", "unexpected statement").at(&s.span)) };

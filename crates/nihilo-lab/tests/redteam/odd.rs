@@ -1088,6 +1088,42 @@ fn with_its_own_battery() {
     assert_eq!(verdict(&r, "miswire plug.P4 to VBAT (5V) for 1s"), Verdict::Damaged);
 }
 
+/// A slit differs from piece to piece, and a scenario is written for one. Only who says `differs` is asked for the others.
+#[test]
+fn what_every_piece_has_for_good() {
+    const REST: [(&str, &str); 3] = [
+        ("        term.GND -- GND", "        term.GND -- GND\n        link.P4 -- slit: Slit -- GND"),
+        ("    harness {", "    net HALF\n    V3V3 -- ra: Res(10k) -- HALF -- link.P4\n    harness {"),
+        ("volts V3V3 3.2V..3.4V from 300ms", "volts V3V3 3.2V..3.4V from 300ms\n    expect volts HALF 1.5V..1.8V from 300ms"),
+    ];
+    const WORLD: &[(&str, &str)] = &[
+        (
+            "device Healthy {",
+            "part Slit {\n    class harness\n    pin 1 A passive\n    pin 2 B passive\n    through A B\n    stimulus ohms 10kohm 5kohm..20kohm \"open\"\n    \
+             model { resistor r A B ohms ohms }\n}\n\ndevice Healthy {",
+        ),
+        REST[0],
+        REST[1],
+        REST[2],
+    ];
+    const PIECE: &[(&str, &str)] = &[
+        (
+            "device Healthy {",
+            "part Slit {\n    class harness\n    pin 1 A passive\n    pin 2 B passive\n    through A B\n    stimulus ohms 10kohm 5kohm..20kohm differs \"open\"\n    \
+             model { resistor r A B ohms ohms }\n}\n\ndevice Healthy {",
+        ),
+        REST[0],
+        REST[1],
+        REST[2],
+    ];
+    let bad = [WORLD, PIECE].map(|changes| {
+        let r = Case { hardware: HEALTHY, changes, defines: &[] }.attacked(&["stimulus slit.ohms at 5kΩ", "stimulus slit.ohms at 20kΩ"]);
+        assert_eq!(r.attacks.len(), 2, "{:?}", kinds(&r));
+        alarms(&r).len()
+    });
+    assert_eq!(bad, [0, 2]);
+}
+
 /// An electronic load can be a short circuit. That the source takes one along does not say that its
 /// device has to bear that, only what its scenarios make of the load does.
 #[test]

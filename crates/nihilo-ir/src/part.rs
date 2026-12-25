@@ -691,6 +691,9 @@ pub struct Behavior {
     /// Model starts above `on` volts and stops below `off` volts.
     pub supply_on: f64,
     pub supply_off: f64,
+    /// `element.parameter` of the circuit in the part that the model sets while it runs. What the package says of them is where they begin.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeSet::is_empty")]
+    pub tunes: std::collections::BTreeSet<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

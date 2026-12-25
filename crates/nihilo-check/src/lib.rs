@@ -36,8 +36,13 @@ pub use traffic::Busy;
 /// Supplies that vary are looked at with all of them at their lower end, and with all of them at their upper one.
 pub fn check(d: &Design) -> Diags {
     let varies: Vec<&str> = d.nets.iter().filter(|n| n.class.varies_to_volts.is_some()).map(|n| n.name.as_str()).collect();
-    let low = at_one_end(d);
+    let mut low = at_one_end(d);
+    // Asked of both ends at once.
+    let mut sources = Diags::default();
+    power::sources(&facts::Facts::new(d), &mut sources);
     if varies.is_empty() {
+        low.extend(sources);
+        low.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
         return low;
     }
     let mut upper = d.clone();
@@ -63,6 +68,7 @@ pub fn check(d: &Design) -> Diags {
             }
         }
     }
+    out.extend(sources);
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
 }

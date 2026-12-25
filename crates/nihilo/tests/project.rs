@@ -1430,6 +1430,13 @@ fn a_machine_is_played_as_a_whole() {
     assert_eq!((v["ok"].as_bool(), codes(&v)), (Some(true), vec!["S033"]), "{v:#}");
     change("5deg..15deg by 2s", "55deg..60deg by 2s");
 
+    // It lies on its stop at 60 degrees long before it is held there, and fell before it: that is a try. Held at 0 it never moved.
+    change("    pose pivot 10deg\n", "    pose pivot 10deg\n    at 2.5s block pivot\n");
+    assert!(codes(&nihilo(&dir.0, &["sim", "falls"])).is_empty());
+    change("    at 200ms press tip/touch for 100ms\n", "    at 200ms press tip/touch for 100ms\n    at 300ms block pivot\n");
+    assert_eq!(codes(&nihilo(&dir.0, &["sim", "touched"])), ["S032"]);
+    change("    at 300ms block pivot\n", "");
+
     // A scenario says itself what it cut.
     change("    at 200ms press tip/touch for 100ms\n", "    at 100ms cut lead.P2\n    at 200ms press tip/touch for 100ms\n");
     let v = nihilo(&dir.0, &["sim", "touched"]);

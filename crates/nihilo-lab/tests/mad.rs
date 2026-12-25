@@ -142,7 +142,7 @@ fn a_line_that_the_button_opens() {
     let r = attacked(&machine("good", "", "L"), &[]);
     let (verdict, said) = halt(&r);
     assert_eq!((verdict, said.len(), said[0].severity), (Verdict::Unharmed, 1, Severity::Note));
-    assert!(said[0].message.contains(", whatever the pins of all controllers do"), "{}", said[0].message);
+    assert!(said[0].message.contains(", tried with the pins of all controllers gone mad for "), "{}", said[0].message);
     assert!(said[0].data["high"].as_f64().unwrap() < 0.05 && said[0].data["before"][1].as_f64().unwrap() > 4.9);
 }
 
@@ -249,6 +249,16 @@ fn a_capacitor_that_empties_slowly() {
     assert!(verdict == Verdict::Damaged && said[0].message.contains("it falls: capacitors empty more slowly"), "{}", said[0].message);
 }
 
+/// A gate behind 15 ms: a pin that is high for 2 ms does nothing to it, and one that toggles leaves it at half the voltage.
+#[test]
+fn a_gate_that_follows_slowly() {
+    let slow = "q3: Ao3400a; q3.D -- q1.G; q3.S -- GND
+    mcu.out(slow) -- rs: Res(10k) -- q3.G; q3.G -- rd: Res(4.7k) -- GND; q3.G -- cs: Cap(4.7uF) -- GND";
+    let r = attacked(&machine("follows", slow, "L"), &[]);
+    let (verdict, said) = halt(&r);
+    assert!(verdict == Verdict::Damaged && said[0].message.contains("still gets 4.99"), "{}", said[0].message);
+}
+
 /// A net that swings to both sides alike is zero on average, and yet no moment is without voltage.
 #[test]
 fn a_swing_around_zero() {
@@ -333,7 +343,9 @@ fn copy(from: &Path, to: &Path) {
 #[test]
 fn machines_of_another_reader() {
     // Alive, and nobody sees it here: a chip without a model, two boards without a common ground.
+    // A chip whose package has no program, so that it never begins. And a gate that has less than its datasheet asks for: its model works on.
     let unseen = ["chip-without-a-model", "no-ground-wire"];
+    let unsolved = ["boost-converter-with-a-shunt"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
     let mut all: Vec<_> = std::fs::read_dir(cases).unwrap().map(|e| e.unwrap().path()).collect();
     all.sort();
@@ -343,6 +355,13 @@ fn machines_of_another_reader() {
         let to = Path::new(env!("CARGO_TARGET_TMPDIR")).join(format!("mad-case-{name}"));
         copy(dir, &to);
         let r = attacked(&to, &["mad"]);
+        // The simulator gives up at a coil that rings without end, and says so.
+        if unsolved.contains(&name.as_str()) {
+            if (r.attacks[0].verdict, r.attacks[0].findings[0].code.as_str()) != (Verdict::Unknown, "R007") {
+                wrong.lock().unwrap().push(format!("{name} is solved now"));
+            }
+            return;
+        }
         let (verdict, said) = halt(&r);
         let alive = std::fs::read_to_string(dir.join("case.txt")).unwrap().contains("kind = proof") && !unseen.contains(&name.as_str());
         if verdict != if alive { Verdict::Damaged } else { Verdict::Unharmed } {
@@ -359,5 +378,5 @@ fn machines_of_another_reader() {
         }
     });
     let wrong = wrong.into_inner().unwrap();
-    assert!(wrong.is_empty() && all.len() == 26, "{wrong:#?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 74, "{wrong:#?} of {}", all.len());
 }

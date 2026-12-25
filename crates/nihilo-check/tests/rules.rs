@@ -132,6 +132,42 @@ fn power() {
     );
 }
 
+/// Whoever plugs a brick of 24 V into a net of 12 V has all rules look at the wrong voltage.
+#[test]
+fn a_brick_on_the_wrong_net() {
+    let of = |volts: &str, net: &str| {
+        let brick = "part Brick { class harness; param volts voltage 12V; pin 1 P power-out; pin 2 N ground }";
+        let more = format!("net W {net}\nharness {{ b: Brick({volts})\nb.P -- W\nb.N -- GND }}\nw: Jack\nw.P -- W\nw.N -- GND");
+        let all = check(&format!("use checked\n{brick}\ndevice T {{ {BASE}\n{more}\n}}"));
+        all.0.iter().filter(|d| d.code == "C003").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(of("24V", "12V"), ["b gives 24V to W, which is declared as 12V"]);
+    assert_eq!(of("5V", "8V..25V"), ["b gives 5V to W, which is declared as 8V..25V"]);
+    for (volts, net) in [("12V", "12V"), ("12V", "8V..25V"), ("8V", "8V..25V"), ("24V", "8V..25V"), ("5V", "5.2V")] {
+        assert_eq!(of(volts, net), [""; 0], "{volts} on {net}");
+    }
+}
+
+/// Each rule takes the end of the range that is worse for it.
+#[test]
+fn a_supply_with_a_range() {
+    let of = |volts: &str| {
+        let source = format!("use checked\ndevice T {{ {}\n}}", BASE.replace("net VIN 5V", &format!("net VIN {volts}")));
+        check(&source).0.iter().map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    let none: [&str; 0] = [];
+    assert_eq!(of("4.5V..6V"), none);
+    let makes_no = |volts: &str| format!("C024 reg cannot make 3.3V from {volts}: it needs more than it makes (with VIN at the lower end)");
+    assert_eq!(of("2.2V..6V"), ["C003 reg.IN gets 2.2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2.2V")]);
+    assert_eq!(of("4V..6.4V"), ["C003 reg.IN gets 6.4V but needs 2.5V..6V (with VIN at the upper end)"]);
+    assert_eq!(of("4V..7V"), ["C004 7V on reg.IN destroys it (with VIN at the upper end)"]);
+    // Both ends are wrong, each in its way.
+    let lower = ["C003 reg.IN gets 2V but needs 2.5V..6V (with VIN at the lower end)".to_string(), makes_no("2V")];
+    assert_eq!(of("2V..7V"), [&lower[..], &["C004 7V on reg.IN destroys it (with VIN at the upper end)".into()]].concat());
+    // What is wrong at both in the same way is said once.
+    assert_eq!(of("7V..8V").iter().filter(|x| x.starts_with("C004")).count(), 1);
+}
+
 /// A regulator keeps its output between two voltages, not at the one the net is named for.
 #[test]
 fn what_a_regulator_makes_of_3v3() {
@@ -469,6 +505,8 @@ fn one_wire_for_both_sides_rests_high() {
     let bus = "net D\nmcu.half(bus).data -- D\nD -- r: Small(100pF) -- GND\n";
     assert_eq!(wires(bus), ["C013?"]);
     assert_eq!(wires(&format!("{bus}V3 -- up: Res(10k) -- D")), [""; 0]);
+    // Also behind one that keeps sparks away from the chip.
+    assert_eq!(wires(&format!("{bus}D -- rd: Res(1k) -- W\nnet W\nV3 -- up: Res(10k) -- W")), [""; 0]);
     // A resistor to ground holds it at the wrong level.
     assert_eq!(wires(&format!("{bus}GND -- down: Res(10k) -- D")), ["C013?"]);
 }
