@@ -2,7 +2,7 @@
 
 [packages.arm-bench]
 version = "1.0.0"
-sha256 = "5087db2b066d62dec7b4277fceb84e1a1edfe50dd097e5ddcc2f5ec3d534000f"
+sha256 = "907d41df4b91db27bdb15dba769bf5612f1854429dc3bdfac5938a9fc5de9604"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "624c4856a239c5b1a9158384a4b6ad66667fae6d24962d42e449b7e56a4c80eb"
+sha256 = "4428f894c1e28718188aff9e076bba5edb84d2185998f83941025ba6ee6b1e78"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
