@@ -1,0 +1,48 @@
+use passive, analog/op-amp, transistor/ao3400a, world/bench-supply
+
+device OffOpamp {
+    net VCC 12V
+    net VLOAD 12V
+    net GND ground
+    net OUT_A
+    net OUT_B
+    net DRAIN
+    u: Ne5532
+    u.VCC -- VCC
+    u.VEE -- GND
+    u.INAP -- GND
+    u.INAN -- OUT_A
+    u.OUTA -- OUT_A
+    u.INBP -- GND
+    u.INBN -- OUT_B
+    u.OUTB -- OUT_B
+    // Unpowered Ne5532 drives AO3400A gate to +1.8 V -> turns ON the MOSFET while Ne5532 supply is 0 V!
+    q: Ao3400a
+    q.G -- OUT_A
+    q.S -- GND
+    q.D -- DRAIN
+    VLOAD -- rload: PowerRes(220ohm, bears: 1W) -- DRAIN
+    OUT_A -- rpd: Res(10k) -- GND
+    VCC -- c1: Cap(100nF, volts: 25V) -- GND
+    board {
+        size 30mm x 25mm
+        place c1 near u.VCC
+    }
+    harness {
+        s_amp: BenchSupply
+        s_amp.P -- VCC
+        s_amp.N -- GND
+        s_load: BenchSupply
+        s_load.P -- VLOAD
+        s_load.N -- GND
+    }
+}
+
+scenario amp_unpowered for 4ms {
+    set s_amp.volts 0V
+    set s_load.volts 12V
+    expect volts VCC -0.1V..0.1V from 1ms
+    // Physically OUT_A must be 0V and DRAIN must be 12V (MOSFET off), but Ne5532 generates +1.8V out of 0V and pulls DRAIN to 0V!
+    expect volts OUT_A 1.7V..1.9V from 1ms
+    expect volts DRAIN ..0.1V from 1ms
+}

@@ -1,0 +1,43 @@
+use passive, power/b0505s, world/bench-supply
+
+part Supply5 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 5V ohms 0.05ohm }
+}
+
+device IsoOvervolt {
+    net V5 5V
+    net GND ground
+    net ISO_GND
+    net ISO_5V
+    u: B0505s
+    u.VIN -- V5
+    u.GND -- GND
+    u.GND_OUT -- ISO_GND
+    u.VOUT -- ISO_5V
+    V5 -- cin: Cap(4.7uF, volts: 25V) -- GND
+    ISO_5V -- cout: Cap(10uF, volts: 25V) -- ISO_GND
+    // Accidental bridge between primary 5V and isolated VOUT forces VOUT = +5V while ISO_GND = -12V (+17V across VOUT..GND_OUT, abs max 9V)
+    V5 -- rshort: PowerRes(10ohm, bears: 1W) -- ISO_5V
+    board {
+        size 40mm x 30mm
+        place cin near u.VIN
+    }
+    harness {
+        s5: Supply5
+        s5.P -- V5
+        s5.N -- GND
+        bias: BenchSupply
+        bias.P -- GND
+        bias.N -- ISO_GND
+    }
+}
+
+scenario overvolt for 6ms {
+    set bias.volts 0V
+    at 1ms set bias.volts 12V over 1ms
+    expect volts ISO_GND -12.1V..-11.9V from 3ms
+    expect volts ISO_5V 4.9V..5.1V from 3ms
+}

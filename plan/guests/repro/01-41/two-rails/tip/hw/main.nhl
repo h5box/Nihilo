@@ -1,0 +1,49 @@
+use passive, connector/header, logic/level-shift
+
+part Supply33 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 3.3V ohms 0.05ohm }
+}
+
+part Supply5 {
+    class harness
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts 5V ohms 0.05ohm }
+}
+
+device Tip {
+    net V3V3 3.3V
+    net V5 5V
+    net GND ground
+    net SIG
+    tx: LevelShift
+    tx.VCC -- V3V3
+    tx.GND -- GND
+    tx.A -- GND
+    tx.Y -- SIG
+    V5 -- r1: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r2: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r3: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r4: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r5: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r6: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r7: PowerRes(47ohm, bears: 1W) -- GND
+    V5 -- r8: PowerRes(47ohm, bears: 1W) -- GND
+    in: Header4
+    in.P1 -- V3V3
+    in.P2 -- V5
+    in.P3 -- SIG
+    in.P4 -- GND
+    harness {
+        s3: Supply33
+        s3.P -- V3V3
+        s3.N -- GND
+        s5: Supply5
+        s5.P -- V5
+        s5.N -- GND
+    }
+    limits { supply-current 0.8A }
+}

@@ -1,0 +1,37 @@
+use passive, battery/dw01a, world/bench-supply
+
+device SwingErase {
+    net GND ground
+    net B_MINUS
+    net B_PLUS 3.7V
+    u: Dw01a
+    u.GND -- B_MINUS
+    u.VCC -- B_PLUS
+    u.VM -- B_MINUS
+    B_PLUS -- c: Cap(100nF, volts: 25V) -- B_MINUS
+    board {
+        size 30mm x 25mm
+        place c near u.VCC
+    }
+    harness {
+        vplus: BenchSupply
+        vplus.P -- B_PLUS
+        vplus.N -- GND
+        vminus: BenchSupply
+        vminus.P -- B_MINUS
+        vminus.N -- GND
+    }
+}
+
+scenario swing for 6ms {
+    set vplus.volts 3.7V
+    set vminus.volts 0V
+    // Phase 1: B_PLUS = +16V, B_MINUS = 0V -> VCC is +16.0V above own GND (abs max 10V!)
+    at 1ms set vplus.volts 16V
+    expect volts B_PLUS 15.9V..16.1V from 1.5ms to 2.5ms
+    expect volts B_MINUS -0.1V..0.1V from 1.5ms to 2.5ms
+    // Phase 2: B_MINUS rises to +12.3V while B_PLUS stays +16V -> above_own_ground() computes 16 - 12.3 = 3.7V!
+    at 3ms set vminus.volts 12.3V
+    expect volts B_PLUS 15.9V..16.1V from 4ms to 5ms
+    expect volts B_MINUS 12.2V..12.4V from 4ms to 5ms
+}

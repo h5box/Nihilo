@@ -1,0 +1,16 @@
+use hub, tip
+
+machine ReversedCable {
+    hub: Hub
+    tip: Tip { without bench }
+    cable lead from tip/in to hub/out {
+        length 10000mm
+        gauge 24
+        wire P1 to P1
+        wire P2 to P2
+        wire P4 to P4
+    }
+    limits { cable-drop 50% }
+}
+
+scenario loaded for 2ms {}

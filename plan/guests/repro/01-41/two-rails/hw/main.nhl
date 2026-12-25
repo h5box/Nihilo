@@ -1,0 +1,17 @@
+use hub, tip
+
+machine TwoRails {
+    hub: Hub
+    tip: Tip { without s3, s5 }
+    cable lead from hub/out to tip/in {
+        length 10000mm
+        gauge 24
+        wire P1 to P1
+        wire P2 to P2
+        wire P3 to P3
+        wire P4 to P4
+    }
+    limits { cable-drop 50% }
+}
+
+scenario loaded for 2ms {}

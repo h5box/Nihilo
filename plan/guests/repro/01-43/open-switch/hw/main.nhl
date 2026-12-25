@@ -1,0 +1,36 @@
+use passive, analog/op-amp, switch/ts1187a, world/bench-supply
+
+device SwitchedOpamp {
+    net VIN 12V
+    net VCC 12V
+    net GND ground
+    net OUT_A
+    net OUT_B
+    VIN -- sw: Button -- VCC
+    u: Ne5532
+    u.VCC -- VCC
+    u.VEE -- GND
+    u.INAP -- GND
+    u.INAN -- OUT_A
+    u.OUTA -- OUT_A
+    u.INBP -- GND
+    u.INBN -- OUT_B
+    u.OUTB -- OUT_B
+    OUT_A -- rload: Res(100ohm) -- GND
+    VCC -- c1: Cap(100nF, volts: 25V) -- GND
+    board {
+        size 30mm x 25mm
+        place c1 near u.VCC
+    }
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+
+scenario sw_open for 4ms {
+    set s.volts 12V
+    set sw.pressed 0
+    expect volts VCC -0.1V..0.1V from 1ms
+}
