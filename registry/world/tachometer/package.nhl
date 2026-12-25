@@ -1,0 +1,14 @@
+package "1.0.0"
+brief "Tells how fast a shaft turns, as a voltage that a scenario can ask for"
+
+// Ideal, and it weighs nothing. The mean of a millisecond.
+part Tachometer {
+    class harness
+    brief "1 V at RPM for 100 turns a minute, negative the other way round"
+    pin 1 SHAFT passive
+    pin 2 RPM passive
+    pin 3 GND ground
+    port shaft SHAFT { shaft SHAFT }
+    model { supply speed RPM GND volts 0V ohms 1ohm }
+    behavior "tachometer.c" { symbol tachometer }
+}

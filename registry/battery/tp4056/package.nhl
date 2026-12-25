@@ -18,7 +18,8 @@ part Tp4056 {
     pin 3 GND ground
     pin 9 EP ground
     pin 4 VCC power-in operating 4V..8V absolute -0.3V..8V
-    pin 5 BAT power-out operating 0V..4.242V
+    // The cell makes this voltage, not the chip; below 2.9 V the document calls it empty and only trickles.
+    pin 5 BAT power-out operating 2.9V..4.242V
     pin 6 STDBY open-drain supply VCC drive 60ohm absolute -0.3V..10V
     pin 7 CHRG open-drain supply VCC drive 60ohm absolute -0.3V..10V
     pin 8 CE input vih 2V vil 0.8V absolute -0.3V..10V required
