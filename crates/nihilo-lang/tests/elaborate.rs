@@ -117,7 +117,7 @@ fn windows_to_memory() {
         if path.ends_with("package.nhl") {
             let text = String::from_utf8(bytes).unwrap();
             let ram = "ram 2KiB at 0x20000000;";
-            let more = "window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
+            let more = "data-ram 4KiB at 0x18000000; window 1KiB at 0x10000000 of 0x20000400; window 16KiB at 0x8000000 of 0; cache 1KiB line 32 ways 4 oldest-first; data-cache 64B line 16 ways 2; rewritable 4KiB; cycles divide 3 divisor-zeros 1 unaligned 2 load 1 load-use 1 across 4;";
             assert!(text.contains(ram));
             bytes = text.replace(ram, &format!("{ram} {more}")).into_bytes();
         }
@@ -131,6 +131,7 @@ fn windows_to_memory() {
     let window = |base, bytes, of| MemoryWindow { base, bytes, of };
     assert_eq!(mcu.cache, Some(MemoryCache { bytes: 1024, line: 32, ways: 4, oldest: true }));
     assert_eq!(mcu.data_cache, Some(MemoryCache { bytes: 64, line: 16, ways: 2, oldest: false }));
+    assert_eq!(mcu.data_ram, Some(MemoryRange { base: 0x1800_0000, bytes: 4096 }));
     assert_eq!(mcu.rewritable, 4096);
     assert_eq!(
         mcu.cycles,

@@ -20,7 +20,7 @@ first, whatever the simulation says.
 The charter in the repository of Nihilo describes where this is going. What is missing on the
 way there:
 
-- Seven types of microcontroller, the CH32V003, the ESP32-C3, the STM32G031, the STM32G431, the STM32G474, the STM32F405 and the beginnings of an RP2354A. A device may have
+- Seven types of microcontroller, the CH32V003, the ESP32-C3, the STM32G031, the STM32G431, the STM32G474, the STM32F405 and the RP2354A. A device may have
   several, each with firmware of its own, which the simulator runs side by side. Two that both work all the time and never wait take
   turns every few instructions, which costs more than the instructions: two at 48 MHz that ask
   each other through a serial line without a pause ran 1.6 times as fast as real time on one core
@@ -422,18 +422,43 @@ trigger TRC; of DMA the flow control by a peripheral; of the converters those th
 their common data register. A transfer of DMA takes five cycles, which is an estimate, and does not slow the core down. A
 converter is exact: its errors, noise and the resistance of the source are left out. The manual does not say
 whether channel 4 of TIM8 starts converters while the outputs are off; the model says no, and hal_motor.h therefore
-takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. The frequency of a crystal is a number in the source, `hse: 8MHz`: whether the
+takes TIM1 only. Settings (`hal_store.h`) take the last 256 KiB of the flash, because its sectors there are that large. `Stm32f405Core` of `block/stm32f405-core` is the chip with a crystal
+and the capacitors that go with it. The firmware leaves the detector of brown-outs as shipped, off: when the supply falls slowly the chip runs for
+a while at 168 MHz below the 2.7 V which that needs, and `redteam` warns of it. The frequency of a crystal is a number in the source, `hse: 8MHz`: whether the
 chip is strong enough to start it is not computed. A crystal can break as that of a G4, `hse-lasts`, with the same limits
 (see there; the clock security system of RM0090 7.2.7): the program starts anew, which lets go of a motor. The current of the chip is interpolated between typical
-values with all peripherals off. How strongly it pulls NRST low is an estimate.
+values with all peripherals off. How strongly it pulls NRST low is an estimate. What a miss of the caches in front of its flash
+costs is not counted. Translated code does not notice that CCMDATARAMEN is off.
+
+The firmware of a motor controller that others sell runs on this model as it was released: the file
+`ODriveFirmware_v3.6-56V.elf` of ODrive's `fw-v0.5.6`
+(<https://github.com/odriverobotics/ODrive/releases>, MIT licence, not in this repository). The board around it is ours,
+drawn after the pins and values in ODrive's sources, with a DRV8301, six transistors, two shunts that it measures, an
+encoder and a motor. It was no ODrive, and nothing was compared with one. On 24 December 2026:
+
+| What the firmware says | What is true in the circuit |
+| --- | --- |
+| over USB, in its own protocol: 23.987 V of supply | 24 V, in steps of 15 mV |
+| axis 0 is without an error, axis 1 has a failed motor | only axis 0 has a gate driver |
+| the motor has 21 uH with 24 V of supply and 20 uH with 12 V | 20 uH |
+| it has 64.9 mohm with 24 V and 60.3 mohm with 12 V | 51.9 mohm: winding, transistor and shunt |
+| it keeps 1.480 turns/s, told 1.5 | 1.484 and 1.488 turns/s, 0.1 s apart |
+
+That the resistance depends on the supply is what the dead time does, which this firmware does not correct: the difference
+amounts to 120 ns without voltage in each period, and it sets a dead time of 119 ns. Extrapolated to no supply 4 mohm
+too much remain, and where they come from has not been found out. `crates/nihilo-native/tests/odrive.rs` does all this
+again if `NIHILO_ODRIVE` names the file; it checks the SHA-256 and tries nothing without one:
+
+    NIHILO_ODRIVE=ODriveFirmware_v3.6-56V.elf cargo test -p nihilo-native --test odrive -- --include-ignored
 
 **RP2354A.** Written from the datasheet of 19 November 2026 and, for what the ROM leaves behind, from its published source;
 never compared with a chip. The model has one of the two Cortex-M33, the RAM, the flash inside with its cache, the
 regulator for the core voltage with its coil and capacitors, brown-out, RUN, the ring oscillator, the crystal, both PLLs,
 the clocks with their limits and the frequency counter, the ticks, both timers, the watchdog, pins with their latches,
-overrides and interrupts, SIO without its interpolators, both UARTs, all slices of PWM and the converter. Everything
-else is refused with a message: the second core, PIO, DMA, USB (whose transceiver may be switched off), SPI, I2C, HSTX,
-writing the flash, OTP, the random numbers, SHA-256, the coprocessor for redundancy, the RISC-V cores, the states of low
+overrides and interrupts, SIO without its interpolators, both UARTs, both units of SPI and of I2C as
+controllers, all slices of PWM, the converter, DMA, the twelve state machines of PIO and USB as a device. Everything
+else is refused with a message: the second core, USB as a host, HSTX,
+the direct mode and the address translation of the flash interface, OTP, the random numbers, SHA-256, the RISC-V cores, the states of low
 power, and an image that the ROM would have to copy or that is not for the Arm cores. The ROM itself does not run: the model looks for the
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
 of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
@@ -441,16 +466,43 @@ out. Every line that the cache fetches costs a whole command to the flash, 108 c
 sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
 strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
 reaches a UART half a bit late, when its stop bit is over.
-Of the functions that the ROM offers two work, `bootrom_state_reset` and of `get_sys_info` the core and the way of the last
-start; the others are found and refused when they are called, those for the flash among them. What a call takes is an
-estimate.
+SPI has the frames of Motorola and not those of TI and National, and takes its clock from nobody else. I2C has addresses of
+seven bits and all its edges on the wires; being a target, ten bits, the general call and the START byte are refused.
+How long SPI raises its select line between two words, and when I2C counts a bus as free, are estimates.
+The I2C of hal.h works the pins by software and leaves the units alone: they cannot send an address without data nor free a bus that a
+target holds. A program with the SDK of the maker reads a thermometer and the identity of a flash memory through the units.
+hal_pulses() for lamps is a program for PIO2, written anew for each call. PIO executes to a cycle what the manual says, with the synchronisers of its inputs. An instruction that is reserved, or undefined for
+the way its FIFO is joined, is reported and does nothing. The manual leaves open when a restarted divider ticks first (here: at once),
+when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
+instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with
+the driver of its SDK, write and read a register over SPI, talk to each other at 3 Mbaud and set a lamp.
+`Rp2354aCore` is the chip with the coil, the crystal and the capacitors of its datasheet. A board of it with a USB socket and a lamp goes through
+`fab`: routed on two layers, with 132 attacks survived. Nobody has built one. Its maker wants the layout of figure 26 around the regulator to
+be followed strictly; the program only keeps the distances, and what noise another layout makes is not computed. The assembler had no
+stock of the coil, for which no other is allowed, on 13 December 2026.
+The coprocessor for redundancy has the same salt after each start, where a chip has one by chance. What it stands for is checked with every macro of the
+SDK; an assertion that fails is a fault of the scenario, the NMI comes, and the next such instruction stops the core.
+DMA has its sixteen channels with chains, rings, pacing timers and the sniffer, whose checksums are compared with published ones. It moves an item in
+each cycle and does not slow the core down; that the first one takes four cycles is an estimate, and those that wait for nothing
+arrive up to 32 at a time. Its memory protection unit and channels that are not secure are refused.
+USB has all endpoints of a device with one buffer or two, STALL, the way to take a buffer back, reset and rest of the bus, and the
+resistors at its wires, which are switches in the circuit. Isochronous endpoints, waking a host and the pins as GPIO are refused. That
+the pull-up waits for VBUS, that `CONNECTED` means both, and that data that come twice are acknowledged and thrown away stand in no
+document; nor does the size of the resistors that pull down, which is that of USB 2.0. The unit writes its memory in no time.
+Of the functions that the ROM offers `bootrom_state_reset` works, of `get_sys_info` the package, a number of the chip, which is made up, the core and the way of the last
+start, and those for the flash; the others are found and refused when they are called. What a call takes is an estimate. The
+flash erases and programs in the typical times of its datasheet, and what loses its supply meanwhile holds nonsense. An
+interrupt whose handler stands in the flash, or a DMA channel that reads there, is a fault while it does so; that after an erase the
+cache may still hold what was there is not noticed. A program can change 32 KiB of the flash behind its image, not
+the image itself. The code that the ROM leaves in its RAM to make the flash fast again does what it is for and cannot be read.
 The coprocessors for GPIO and doubles are there. The datasheet says what each instruction of the second one is for, not how
 its numbers lie; that follows from the sequences of the maker's SDK. Its two tables of first guesses are not
 published and are our own, so the last bits of the SDK's `_fast` functions may differ from the chip, and those of
 the exact ones do not. A NaN becomes 0 as an integer, and the version that RXVD tells is 0; no document says either.
 `cargo test --test pico` builds programs with that SDK (2.3.1), as it is, when `NIHILO_PICO_SDK` names a checkout: its start,
-clocks, timers, interrupts, PWM, converter and watchdog run, about a million results of double precision are bit for
-bit those of the computer that runs the test, and its own two tests of its library for doubles pass.
+clocks, timers, interrupts, PWM, converter, watchdog and its library for the flash run, about a million results of double precision are bit for
+bit those of the computer that runs the test, and its own two tests of its library for doubles pass. If `NIHILO_TINYUSB` names a checkout of TinyUSB its serial port
+over USB says hello, sends back what it hears, sends 4 KB without a break and survives that somebody pulls the cable.
 
 **ESP32-C3.** It has been compared with Espressif's emulator, with the manual, and in instructions, memory, SPI, one serial
 port, I2C, USB and the watchdog with a real chip ([TRUTH.md](TRUTH.md)). The
@@ -534,6 +586,7 @@ have models of clocks, power scales, flash with wait states, pins,
 external interrupts, DMA, all timers but LPTIM1 and HRTIM1, all converters to digital, CORDIC, FMAC, the
 checksum unit, the converters to analog, serial ports, SPI1 to SPI3, I2C, FDCAN, the USB device with its clock recovery and both
 watchdogs, written from RM0440; the STM32G031 has the same without the blocks it lacks, written from RM0444.
+None of the three has been compared with a chip, nor has anybody built a board of ours with one: order a few first.
 Most drivers are tested against the models in another way still: compiled for the computer that tests them,
 their accesses to registers reach the model. That shows whether they do what `hal.h` promises, not how long
 they take. In `registry/mcu/stm32/test` the real instructions convert, put out pulses, keep time, talk and
@@ -637,7 +690,6 @@ checksum early waits up to 8 cycles in the chip, but not here.
 PB4 and PB6 are pulled down by 5.1 kohm while PA9 or PA10 is high until UCPD1_DBDIS is set; that is reported as
 a mistake of the firmware, not computed.
 
-
 USB sends and hears whole packets. The serial port over it has been tried with `world/computer` alone,
 which is written after the standard but is ours too. Once, by hand, a program of others ran on the
 STM32G431: TinyUSB (commit 2d09fd9b, its example `cdc_dual_ports` at 170 MHz) was found as a serial port,
@@ -649,8 +701,8 @@ computer are refused. The manual contradicts itself on a request that comes to a
 ready for it: the model takes it, for TinyUSB counts on that. The manual does not say how long the transceiver
 takes to start; the driver gives it 1 us. A step of the oscillator's trim is the typical one, 0.11 %.
 
-`hal_motor.h` is there for the G4, `hal_encoder.h`, `hal_timer.h`, `hal_store.h` and `hal_sleep.h` for all three STM32, and all of
-`hal.h`, and with them `hal_spi.h`, `hal_half.h`, `hal_can.h` and `hal_usb.h`.
+All three STM32 have `hal.h`, `hal_spi.h`, `hal_half.h`, `hal_encoder.h`, `hal_timer.h`, `hal_store.h` and
+`hal_sleep.h`; `hal_motor.h`, `hal_can.h`, `hal_usb.h` and `hal_dac.h` are there for the G4 only.
 CAN needs a crystal: the oscillator inside is not exact enough, and `hal_can_init()` says HAL_ERANGE
 without one. Of the driver for motors this is measured on the model: pulses with one middle for 1.4
 to 100 kHz and dead times up to 5.9 us, two currents sampled at once 0.33 us behind the middle of

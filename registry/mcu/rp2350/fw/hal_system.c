@@ -237,7 +237,8 @@ static void start_clock(void) {
     io_put(CLOCKS_DIV(CLK_SYS), BIT(16));
     clock_switch(CLK_SYS, 1);
     clock_from(CLK_PERI, 0); /* clk_sys */
-    clock_from(CLK_ADC, 0);  /* PLL_USB */
+    clock_from(CLK_USB, 0);  /* PLL_USB */
+    clock_from(CLK_ADC, 0);
     for (int n = TICK_TIMER0; n <= TICK_WATCHDOG; n++) {
         io_put(TICKS(n) + 4, CRYSTAL / 1000000);
         io_put(TICKS(n), 1);
@@ -250,11 +251,16 @@ void hal_init(void) {
     io_put(DWT_CTRL, io_get(DWT_CTRL) | 1);
     /* What this program uses, as after a reset of the chip */
     io_set(RESETS_RESET, BIT(RESET_ADC) | BIT(RESET_IO_BANK0) | BIT(RESET_PADS_BANK0) | BIT(RESET_PWM) |
-                             BIT(RESET_TIMER0) | BIT(RESET_TIMER1) | BIT(RESET_UART0) | BIT(RESET_UART1));
+                             BIT(RESET_TIMER0) | BIT(RESET_TIMER1) | BIT(RESET_UART0) | BIT(RESET_UART1) |
+                             BIT(RESET_USBCTRL));
     reset_cause = find_cause();
     start_clock();
     block_on(RESET_IO_BANK0);
     block_on(RESET_PADS_BANK0);
+    /* A pin begins with a resistor to ground, which would pull at what the converter measures until its first reading,
+     * and at the other channels through what is between them. */
+    for (hal_pin pin = HAL_GPIO26; pin <= HAL_GPIO29; pin++)
+        hal_pin_mode(pin, HAL_ANALOG);
     block_on(RESET_TIMER0);
     io_put(TIMER_INTE(TIMER0), 1);
     irq_enable(IRQ_TIMER0_0, FIRST_TIME);

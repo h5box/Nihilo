@@ -1,5 +1,5 @@
 package "0.1.0"
-brief "STM32F4: Arm microcontrollers of 2011 that many published motor controllers are built around"
+brief "STM32F4: Arm microcontrollers of 2011 that many published motor controllers are built around; block/stm32f405-core has one with its crystal"
 use passive
 
 // Pins and functions between the marks below are written by tools/stm32f4_pins.py from data of
@@ -272,7 +272,8 @@ part Stm32f405rg {
         // hal_store.h keeps settings in 8 KiB of each of the last two sectors.
         rewritable 16KiB
         ram 128KiB at 0x20000000
-        // RM0090 table 3. The 64 KiB of CCM RAM at 0x10000000 are no place for code and belong to the model.
+        // RM0090 table 3. CCM RAM: for the core alone, and no code runs there.
+        data-ram 64KiB at 0x10000000
         window 1024KiB at 0x0 of 0x08000000
         startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_dac.c" "fw/hal_timer.c" "fw/hal_sleep.c" "fw/hal_motor.c" "fw/hal_store.c" "fw/hal_watchdog.c" "fw/hal_i2c.c" "fw/hal_spi.c" "fw/hal_can.c" "fw/hal_usb.c"
         linker-script "fw/f405xg.ld"

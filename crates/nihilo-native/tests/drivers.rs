@@ -89,6 +89,22 @@ const CHIPS: &[Chip] = &[
         trip: "mcu.in(trip, pin: PB12)",
         boots: 0,
     },
+    Chip {
+        name: "rp2354a",
+        package: "mcu/rp2350",
+        define: "",
+        wiring: "net V1V1 1.1V\nnet QUIET 3.3V\nmcu: Rp2354a(crystal: 12MHz)
+                 mcu.IOVDD_1 -- V3V3\nmcu.IOVDD_11 -- V3V3\nmcu.IOVDD_20 -- V3V3\nmcu.IOVDD_30 -- V3V3\nmcu.IOVDD_38 -- V3V3
+                 mcu.IOVDD_45 -- V3V3\nmcu.QSPI_IOVDD -- V3V3\nmcu.USB_OTP_VDD -- V3V3\nmcu.ADC_AVDD -- V3V3
+                 mcu.VREG_VIN -- V3V3\nmcu.VREG_AVDD -- QUIET -- filter: Res(47ohm) -- V3V3
+                 mcu.VREG_LX -- coil: Coil3u3 -- V1V1\nmcu.VREG_FB -- V1V1
+                 mcu.DVDD_6 -- V1V1\nmcu.DVDD_23 -- V1V1\nmcu.DVDD_39 -- V1V1\nmcu.VREG_PGND -- GND\nmcu.GND -- GND
+                 mcu.XIN -- cx1: Cap(33pF) -- GND\nmcu.XOUT -- cx2: Cap(33pF) -- GND
+                 y: Crystal3225(12MHz)\ny.X1 -- mcu.XIN\ny.X2 -- mcu.XOUT\ny.GND -- GND\n",
+        trip: "",
+        // Of that the ROM takes 3 ms, clearing the RAM and the crystal the rest.
+        boots: 8,
+    },
 ];
 
 const SUPPLY: &str = "
@@ -139,7 +155,7 @@ fn project(chip: &Chip, case: &str, text: &str) -> Project {
         .replacen("    @bare\n", &format!("net V3V3 3.3V\nnet GND ground\n{}{SUPPLY}", chip.wiring), 1)
         .replace("@trip", chip.trip)
         .replace("    @on\n", "    at 0s set supply.volts 3.3V\n");
-    let used = format!("use {}\nuse passive, world/bench-supply, world/terminal\n", chip.package);
+    let used = format!("use {}\nuse crystal/yxc-3225, passive, suite/coil, world/bench-supply, world/terminal\n", chip.package);
     p.overlay.insert(p.manifest.device.hardware.clone(), used + &wired);
     p.overlay.insert("fw/main.c".into(), read(&here(&format!("drivers/{case}.c"))));
     p.overlay.insert("fw/say.h".into(), read(&here("drivers/say.h")));

@@ -1,0 +1,64 @@
+; Programs for pio.c, put together by the assembler of the SDK
+.pio_version 1
+
+; Bits for a WS2812B-V6 as pulses, twelve cycles for each: high for three is a 0, for six a 1.
+.program lamp
+.side_set 1
+.wrap_target
+bit_next:
+    out x, 1        side 0 [5]
+    jmp !x bit_zero     side 1 [2]
+    jmp bit_next     side 1 [2]
+bit_zero:
+    nop             side 0 [2]
+.wrap
+
+; SPI in mode 1, both ways, four cycles for each bit
+.program both_ways
+.side_set 1
+.wrap_target
+    out x, 1        side 0
+    mov pins, x     side 1 [1]
+    in pins, 1      side 0
+.wrap
+
+; Eight bits with a start and a stop bit, eight cycles for each
+.program speaker
+.side_set 1 opt
+.wrap_target
+    pull            side 1 [7]
+    set x, 7        side 0 [7]
+bit_out:
+    out pins, 1
+    jmp x-- bit_out        [6]
+.wrap
+
+; and the other end, which calls the core when a stop bit is missing
+.program listener
+start:
+    wait 0 pin 0
+    set x, 7               [10]
+bit_in:
+    in pins, 1
+    jmp x-- bit_in         [6]
+    jmp pin good
+    irq 0 rel
+    wait 1 pin 0
+    jmp start
+good:
+    push
+
+; A tone whose half period is in a register of the FIFO, and that counts its periods in the other one
+.program tone
+.side_set 1 opt
+.fifo txget
+.wrap_target
+    mov osr, rxfifo[1]
+    mov x, osr      side 1
+high:
+    jmp x-- high
+    mov osr, rxfifo[1]
+    mov x, osr      side 0
+low:
+    jmp x-- low
+.wrap

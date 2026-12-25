@@ -16,4 +16,4 @@ macro_rules! model {
         })*
     };
 }
-model!(adc clock doubles hal pins power pwm rom time uart);
+model!(adc clock dma doubles flash hal hal_buses hal_i2c hal_pulses hal_store hal_usb i2c pins pio power pwm redundancy rom spi time uart usb);
