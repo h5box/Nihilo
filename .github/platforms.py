@@ -1,9 +1,10 @@
 """What the finished program makes of the examples, and whether it is the same on every system.
 
-    platforms.py run DIR        # `nihilo` from PATH, the examples from beside this file
-    platforms.py compare DIR    # results-TARGET/ of each system, against the first
+    platforms.py run DIR GROUP  # `nihilo` from PATH, the examples from beside this file
+    platforms.py compare DIR    # results.TARGET.GROUP/ of all systems, each system against the first
 """
 
+import hashlib
 import json
 import math
 import pathlib
@@ -12,7 +13,15 @@ import subprocess
 import sys
 
 EXAMPLES = pathlib.Path(__file__).resolve().parent.parent / "examples"
-COMMANDS = ["check", "sim", "fab"]
+# All attacks on these, and the search for a test of their boards, take longer than the machines of GitHub are given here. So of
+# them only the draft is made and compared, what it says and the pictures of the board: no files for the factory, no attacks, no
+# firmware gone mad.
+DRAFTS = {"arm-driver", "brain", "joint24"}
+# Of a machine whose `fab` takes as long, the devices that are no example of their own are drafted.
+DEVICES = {"arm6": ["hub"]}
+# Each on a machine of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
+ALONE = ["arm6", "joint24"]
+GROUPS = [*ALONE, "rest"]
 FIRST = [
     ["init", ".", "--name", "lamp"],
     ["check"],
@@ -89,42 +98,71 @@ def first_hour(nihilo, out, failed):
     at.parent.rmdir()
 
 
-def run(out):
+def run(out, group):
+    if group not in GROUPS:
+        sys.exit(f"{group} is none of {GROUPS}")
     failed = []
     nihilo = shutil.which("nihilo") or sys.exit("nihilo is not in PATH")
     out.mkdir(parents=True, exist_ok=True)
-    first_hour(nihilo, out, failed)
-    for example in sorted(p for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file()):
-        at = out / example.name
-        shutil.copytree(example, at, ignore=shutil.ignore_patterns("build"))
+    if group == "rest":
+        first_hour(nihilo, out, failed)
+        talk(nihilo, out, failed)
+    examples = sorted(p.name for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file())
+    if missing := (DRAFTS | set(DEVICES) | set(ALONE)) - set(examples):
+        sys.exit(f"no example is called {missing}")
+    # All before the first command: a machine has devices that stand beside it.
+    for name in examples:
+        shutil.copytree(EXAMPLES / name, out / name, ignore=shutil.ignore_patterns("build"))
+    mine = [name for name in examples if name not in ALONE] if group == "rest" else [group]
+    for name in mine:
+        at = out / name
         machine = "[machine]" in (at / "nihilo.toml").read_text()
         # A machine has no solids of its own, those of its devices are in what `fab` writes.
-        for command in [*COMMANDS, "motion"] if machine else ["solids", *COMMANDS]:
-            tell(nihilo, at, command, [command], failed)
+        made = [["check"], ["sim"]]
+        if name not in DEVICES:
+            made.append(["fab", "--draft"] if name in DRAFTS else ["fab"])
+        for words in [*made, ["motion"]] if machine else [["solids"], *made]:
+            tell(nihilo, at, words[0], words, failed)
+        for device in DEVICES.get(name, []):
+            tell(nihilo, at / device, "fab", ["fab", "--draft"], failed)
         for cache in list(at.rglob("build/cache")):
             shutil.rmtree(cache)
+    for name in set(examples) - set(mine):
+        shutil.rmtree(out / name)
+    sys.exit("\n".join(failed) or 0)
+
+
+def talk(nihilo, out, failed):
     lines = "".join(json.dumps({"jsonrpc": "2.0", **m}) + "\n" for m in TALK)
     done = subprocess.run([nihilo, "mcp"], input=lines.encode(), cwd=out, stdout=subprocess.PIPE, timeout=60)
     (out / "mcp.txt").write_bytes(done.stdout)
     if done.returncode or b'"id":2' not in done.stdout.replace(b" ", b""):
         failed.append(f"mcp ends with {done.returncode}: {done.stdout[:2000]}")
-    sys.exit("\n".join(failed) or 0)
 
 
 def compare(root):
-    systems = sorted(p for p in root.iterdir() if p.is_dir())
-    files = [{p.relative_to(s).as_posix(): p.read_bytes() for p in s.rglob("*") if p.is_file()} for s in systems]
-    if len(systems) < 2 or not files[0]:
+    found = {}
+    for part in sorted(p for p in root.iterdir() if p.is_dir()):
+        _, system, group = part.name.split(".")
+        found.setdefault(system, {})[group] = {p.relative_to(part).as_posix(): p for p in part.rglob("*") if p.is_file()}
+    for system, groups in found.items():
+        if sorted(groups) != GROUPS or not all(groups.values()):
+            sys.exit(f"{system} has results of {sorted(groups)} instead of {GROUPS}")
+    systems = sorted(found)
+    files = [
+        {name: hashlib.sha256(p.read_bytes()).digest() for part in found[s].values() for name, p in part.items()} for s in systems
+    ]
+    if len(systems) < 2:
         sys.exit("nothing to compare")
     wrong = 0
-    for system, found in zip(systems[1:], files[1:]):
-        for name in sorted(files[0].keys() | found.keys()):
-            if files[0].get(name) != found.get(name):
+    for system, its in zip(systems[1:], files[1:]):
+        for name in sorted(files[0].keys() | its.keys()):
+            if files[0].get(name) != its.get(name):
                 wrong += 1
-                print(f"{system.name}: {name} differs from {systems[0].name}")
+                print(f"{system}: {name} differs from {systems[0]}")
     print(f"{len(files[0])} files, {len(systems)} systems, {wrong} differences")
     sys.exit(1 if wrong else 0)
 
 
 if __name__ == "__main__":
-    {"run": run, "compare": compare}[sys.argv[1]](pathlib.Path(sys.argv[2]).resolve())
+    {"run": run, "compare": compare}[sys.argv[1]](pathlib.Path(sys.argv[2]).resolve(), *sys.argv[3:])
