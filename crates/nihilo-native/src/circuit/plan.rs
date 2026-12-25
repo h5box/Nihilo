@@ -146,6 +146,8 @@ pub struct Pair {
     pub shunt: Option<usize>,
     /// Lead from the middle to something else, such as a wire that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
+    /// Where the coil lies behind contacts, these: one of them has to be closed.
+    pub series: [Option<usize>; CONTACTS],
 }
 
 /// A field-effect transistor whose gate no resistor holds, and what may hold it at times.
@@ -556,9 +558,9 @@ impl<'d> Plan<'d> {
             }
             let own = [high, low].iter().any(|i| self.behaviour_supply(self.elements[*i].part).is_some());
             let Some((pins, resistors)) = self.gate_driver([high, low]) else { continue };
-            let Some(contacts) = self.contacts_at([rail, middle, source]) else { continue };
+            let Some([contacts, series]) = self.contacts_at([rail, middle, source]) else { continue };
             if !own {
-                found.push((Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts }, vec![rail, middle, source]));
+                found.push((Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts, series }, vec![rail, middle, source]));
             }
         }
         for (pair, nodes) in found {
@@ -586,8 +588,15 @@ impl<'d> Plan<'d> {
     }
 
     /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
-    /// on a contact at the middle itself.
-    fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
+    /// on a contact at the middle itself. Returns these contacts, and those that lie between the middle and its coil.
+    fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[[Option<usize>; CONTACTS]; 2]> {
+        let list = |of: Vec<usize>| (of.len() <= CONTACTS).then(|| std::array::from_fn(|i| of.get(i).copied()));
+        if let Some((_, series)) = self.behind_contacts(bridge) {
+            let far = self.elements[series[0]].nodes.iter().copied().find(|n| *n != bridge[1])?;
+            let on_it = |e: &PlacedElement| e.nodes.contains(&far) || e.nodes.contains(&bridge[1]);
+            let others = (0..self.elements.len()).filter(|i| self.elements[*i].kind == ElementKind::Switch && on_it(&self.elements[*i]));
+            return Some([list(others.filter(|i| !series.contains(i)).collect())?, list(series)?]);
+        }
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
             let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
@@ -603,7 +612,28 @@ impl<'d> Plan<'d> {
         let mut contacts: Vec<usize> = chokes.into_iter().filter_map(behind).chain((0..self.elements.len()).filter(at_middle)).collect();
         contacts.sort();
         contacts.dedup();
-        (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
+        Some([list(contacts).filter(|_| coils == 1)?, [None; CONTACTS]])
+    }
+
+    /// The only coil or motor of a bridge if none hangs on its middle itself, but one behind contacts that all lead to one
+    /// node, as those of a relay between a bridge and its motor do; and these contacts.
+    fn behind_contacts(&self, bridge: [NodeId; 3]) -> Option<((usize, usize), Vec<usize>)> {
+        if !self.find_chokes(bridge).is_empty() {
+            return None;
+        }
+        let far =
+            |e: &PlacedElement| e.nodes.iter().copied().find(|n| *n != bridge[1]).filter(|n| *n != self.ground && !bridge.contains(n));
+        let at_middle = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
+        let ways: Vec<(usize, NodeId)> =
+            (0..self.elements.len()).filter(at_middle).filter_map(|i| Some((i, far(&self.elements[i])?))).collect();
+        let nodes: BTreeSet<NodeId> = ways.iter().map(|(_, n)| *n).collect();
+        let mut found =
+            nodes.into_iter().map(|n| (n, self.find_chokes([bridge[0], n, bridge[2]]))).filter(|(_, chokes)| !chokes.is_empty());
+        let (node, chokes) = found.next().filter(|_| found.next().is_none())?;
+        // What must not be at the middle must not be there either.
+        let [choke] = chokes[..] else { return None };
+        (!self.is_charged(node) && !self.is_counted(node))
+            .then(|| (choke, ways.into_iter().filter(|(_, n)| *n == node).map(|(i, _)| i).collect()))
     }
 
     /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
@@ -1212,6 +1242,7 @@ impl<'d> Plan<'d> {
             p.resistors = p.resistors.map(|r| r.map(now));
             p.shunt = p.shunt.map(now);
             p.contacts = p.contacts.map(|c| c.map(now));
+            p.series = p.series.map(|c| c.map(now));
         }
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
@@ -1222,7 +1253,10 @@ impl<'d> Plan<'d> {
             if e.kind != ElementKind::Bridge {
                 continue;
             }
-            if let Some((choke, end)) = self.find_choke([e.nodes[0], e.nodes[1], e.nodes[2]]) {
+            let nodes = [e.nodes[0], e.nodes[1], e.nodes[2]];
+            // A bridge inside a chip is not told to switch when a contact opens.
+            let behind = || self.behind_contacts(nodes).filter(|_| e.pair.is_some()).map(|(choke, _)| choke);
+            if let Some((choke, end)) = self.find_choke(nodes).or_else(behind) {
                 self.elements[i].choke = Some(choke);
                 self.elements[i].choke_end = end;
                 // Coils that meet in a star share their ripple like the phases of a motor.
@@ -1677,7 +1711,7 @@ pub fn has_cell(q: &PinDef) -> bool {
 
 /// The most that a pin may lie above its supply, V, if a diode to that supply is what limits it. Datasheets say 0.3 V to
 /// 0.7 V there, a few 1 V. What stands more, as the pin of a bootstrap or of a charge pump does, has no such diode.
-const DIODE_VOLTS: f64 = 1.0;
+pub const DIODE_VOLTS: f64 = 1.0;
 
 /// Whether a pin that goes below ground meets a diode there. One that bears more than a volt has none.
 pub fn is_clamped(q: &PinDef) -> bool {

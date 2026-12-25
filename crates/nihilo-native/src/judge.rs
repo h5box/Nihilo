@@ -1,7 +1,7 @@
 //! What runs say about a device: promises it did not keep, faults its parts
 //! report, and loads no datasheet allows.
 
-use crate::circuit::{fed_at, is_clamped};
+use crate::circuit::{DIODE_VOLTS, fed_at, is_clamped};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -126,10 +126,15 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
             }
         };
         above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
+        // A diode ends what lies closer to the supply, and there its current decides.
+        let floating = pin.absolute_over_supply.filter(|v| *v > DIODE_VOLTS);
+        above("voltage above its supply", s.over_supply_volts, floating, Unit::Volt);
         above("driven current", s.drive_amps, pin.max_amps, Unit::Ampere);
         above("current through the protection", s.clamp_sustained_amps, Some(pin.clamp_max_amps.unwrap_or(CLAMP_AMPS)), Unit::Ampere);
-        // Below its minimum a protected pin conducts, and the current decides.
-        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !is_clamped(pin) && s.min_volts < low - 1e-3) {
+        // Below its minimum a protected pin conducts, and the current decides. So does the output of a gate driver, a `passive`
+        // pin of which the circuit knows no diode: the impulse of a gate through its resistor lies below ground there.
+        let ends_there = is_clamped(pin) || pin.kind == PinKind::Passive && pin.absolute.is_some_and(|r| r.min >= -DIODE_VOLTS);
+        if let Some(low) = pin.absolute.map(|r| r.min).filter(|&low| !ends_there && s.min_volts < low - 1e-3) {
             let subject = d.pin_path(s.pin);
             out.push(Overload { part: s.pin.part, subject, what: "voltage", value: s.min_volts, limit: low, unit: Unit::Volt });
         }

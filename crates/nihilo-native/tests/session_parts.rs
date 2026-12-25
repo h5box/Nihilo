@@ -904,6 +904,42 @@ scenario runs for 30ms { at 0ms set s.volts FED }
     assert_eq!(found("3.3V", "300ohm", "0V"), [""; 0]);
 }
 
+/// The upper supply of an IR2104S may lie 25 V above the middle of its bridge, whatever it has against ground.
+#[test]
+fn a_pin_that_counts_from_another() {
+    let source = r"use gate-driver/half-bridge, passive, world/bench-supply
+device Boot {
+    net VCC 12V
+    net TOP
+    net MIDDLE
+    net GND ground
+    u: PART
+    u.VCC -- VCC; u.COM -- GND
+    u.IN -- GND; u.SD -- GND
+    u.VB -- TOP
+    u.VS -- MIDDLE
+    TOP -- c: Cap(1uF, 50V) -- MIDDLE
+    harness {
+        s: BenchSupply; s.P -- VCC; s.N -- GND
+        middle: BenchSupply; middle.P -- MIDDLE; middle.N -- GND
+        top: BenchSupply; top.P -- TOP; top.N -- MIDDLE
+    }
+}
+scenario runs for 10ms { at 0ms set s.volts 12V; at 0ms set middle.volts 10V; at 0ms set top.volts UP }
+";
+    let found = |up: &str| {
+        let p = fake::project(&source.replace("PART", "Ir2104s").replace("UP", up));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("u.")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("24V"), [""; 0]);
+    let more = found("30V");
+    assert!(matches!(&more[..], [one] if one.starts_with("u.VB: voltage above its supply of 30V, the limit is 25V")), "{more:?}");
+}
+
 /// The second transistor of an AO4606, the second diode of a BAT54C and the second lever of a switch have the limits of the
 /// first: 30 V, 200 mA and 25 mA. Here the first of each has nothing to do.
 #[test]

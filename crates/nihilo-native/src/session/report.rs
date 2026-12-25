@@ -82,7 +82,10 @@ impl Layout<'_> {
         }
         work.truncate(self.d.nets.len());
         n.laborious = self.laborious(&work, span);
-        n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
+        n.pins.iter_mut().for_each(|s| {
+            self.above_own_supply(s, &n.nets);
+            self.above_own_ground(s, &n.nets);
+        });
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
         }
@@ -163,6 +166,16 @@ impl Layout<'_> {
         }
     }
 
+    /// The circuit follows how far a pin lies above its supply only where it has a cell. Of a `passive` one the extremes of
+    /// both nets say how far it has been above it at least.
+    fn above_own_supply(&self, s: &mut PinStress, nets: &[NetStress]) {
+        let passive = self.d.def(s.pin.part).pins[s.pin.pin].kind == PinKind::Passive;
+        let net = self.d.parts[s.pin.part].pins[s.pin.pin].and_then(|n| nets.get(n));
+        if let Some((own, supply)) = net.zip(self.d.supply_net(s.pin).and_then(|n| nets.get(n))).filter(|_| passive) {
+            s.over_supply_volts = (own.max_volts - supply.max_volts).max(own.min_volts - supply.min_volts).max(0.0);
+        }
+    }
+
     /// See [`super::Heard`].
     pub fn heard(&self, r: &mut Reader) -> Option<Heard> {
         let log = self.log(r, |t| t as f64 / PICOSECOND)?;
@@ -214,7 +227,8 @@ impl Layout<'_> {
                 if told & 4 != 0 {
                     hanging.push(at);
                 }
-                let limited = kind == PinKind::Passive && def.pins[pin].absolute.is_some();
+                let limited =
+                    kind == PinKind::Passive && (def.pins[pin].absolute.is_some() || def.pins[pin].absolute_over_supply.is_some());
                 let counts = kind.is_digital() || limited || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);

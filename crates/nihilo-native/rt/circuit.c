@@ -8373,6 +8373,10 @@ static bool is_sane(const nh_half *how) {
     return sane;
 }
 
+static bool is_closed(const nh_circuit *c, int contact, nh_time t) {
+    return contact >= 0 && param_at(c, nh_design.element[contact].param + 2, t) >= 0.5;
+}
+
 bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how) {
     nh_circuit_changed();
     int pair = pair_at(high);
@@ -8395,11 +8399,14 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
     const nh_element_def *e = &nh_design.element[element];
     double both = how->on[0] + how->on[1];
     bool still = how->on[0] == 0 || how->on[1] == 0;
+    bool leads = nh_design.pair[pair].series[0] < 0;
     for (int i = 0; i < NH_CONTACTS && how->hertz > 0; i++) {
-        int contact = nh_design.pair[pair].contact[i];
-        if (contact >= 0 && param_at(c, nh_design.element[contact].param + 2, t) >= 0.5)
+        if (is_closed(c, nh_design.pair[pair].contact[i], t))
             return false; /* two coils: no single ripple is right */
+        leads |= is_closed(c, nh_design.pair[pair].series[i], t);
     }
+    if (how->hertz > 0 && !leads)
+        return false; /* nothing keeps a current flowing */
     if (how->hertz > 0 && (both > 1 + 1e-9 || (still && both > 0 && both < 1)))
         return false;
     catch_up(c, t);
