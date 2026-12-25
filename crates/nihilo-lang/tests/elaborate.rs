@@ -1592,6 +1592,29 @@ fn scenarios_stay_within_their_limits() {
     }
 }
 
+/// A flag that only pulls down has no levels, so with it alone on a net all edges would be missed.
+#[test]
+fn a_flag_counts_no_edges() {
+    let told = |levels: &str, line: &str| {
+        let part = format!(
+            "package \"1.0.0\"\npart Flag {{\nclass harness\npin 1 VCC power-in operating 2V..15V\npin 2 GND ground\n\
+             pin 3 OUT open-drain drive 50ohm {levels}\n}}\n"
+        );
+        let main = format!(
+            "use a/b\ndevice T {{\nnet GND ground\nnet V12 12V\nnet OUT\nharness {{ f: Flag; f.VCC -- V12; f.GND -- GND; f.OUT -- OUT }}\n}}\n\
+             scenario s for 1s {{ expect {line} }}\n"
+        );
+        let mut project = Project::detached();
+        project.registry.insert(Package { path: "a/b".into(), files: [("package.nhl".into(), part.into_bytes().into())].into() });
+        project.overlay.insert("hw/main.nhl".into(), main);
+        compile(&project).diags.0.into_iter().filter(Diag::is_error).map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    for line in ["frequency OUT 1Hz..", "pulses OUT 0"] {
+        assert_eq!(told("", line), ["E070 no input is on OUT, so nobody counts its edges"], "{line}");
+        assert!(told("vih 2V vil 0.8V", line).is_empty(), "{:?}", told("vih 2V vil 0.8V", line));
+    }
+}
+
 /// What the model of a part does with text decides, not its wires.
 #[test]
 fn who_shows_text_and_who_takes_it() {
