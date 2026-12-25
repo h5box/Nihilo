@@ -683,9 +683,9 @@ int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t 
 /* ------------------------------------------------------------- serial port */
 
 static volatile struct {
-    uint32_t damaged;
     uint8_t head, tail; /* where the next byte comes in, and where it leaves */
     uint8_t bytes[HAL_UART_BUFFER];
+    uint32_t damaged;
 } received;
 _Static_assert(HAL_UART_BUFFER <= 256 && !(HAL_UART_BUFFER & (HAL_UART_BUFFER - 1)), "a power of two");
 
