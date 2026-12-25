@@ -908,7 +908,7 @@ fn all_of(d: &Design, sc: &Scenario, counts: fn(&Expectation) -> Option<String>)
     out.extend(sc.chain.filter(|_| sc.nodes > 1).map(|c| format!("listens {c}")));
     for s in &sc.steps {
         match &s.action {
-            Action::Send { part, .. } => out.push(format!("listens {part}")),
+            Action::Send { part, .. } if d.def(*part).is_virtual() => out.push(format!("listens {part}")),
             Action::Set { part, .. } | Action::Pulse { part, .. } if d.def(*part).class == PartClass::Switch => {
                 out.push(finger(*part));
             }
@@ -981,7 +981,10 @@ fn commands(d: &Design, all: &[Firmware]) -> Vec<Vec<u8>> {
     let mut out: Vec<Vec<u8>> = Vec::new();
     let steps = d.scenarios.iter().flat_map(|s| &s.steps);
     for s in steps {
-        if let Action::Send { bytes, .. } = &s.action {
+        // What a memory is filled with is no command.
+        if let Action::Send { part, bytes } = &s.action
+            && d.def(*part).is_virtual()
+        {
             out.push(bytes.trim_ascii_end().to_vec());
         }
     }

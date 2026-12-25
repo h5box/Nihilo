@@ -1,0 +1,10 @@
+//! hal_every, hal_watchdog_start, hal_reset_reason
+//! needs HAL_HAS_TIMER
+device StuckBeat {
+    @chip
+}
+scenario it for 260ms {
+    @on
+    expect term "start 0\nearly ok\n"
+    expect term "start 2\nearly ok\nbeats ok\n"
+}

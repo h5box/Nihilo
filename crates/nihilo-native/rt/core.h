@@ -152,6 +152,9 @@ typedef struct nh_talker {
     nh_time known;            /* and hold until then */
     int32_t fed, got;         /* target: bits of the word under way, bits of its own word */
     uint32_t in, out, answer; /* `answer` is that of the targets to a controller */
+    nh_when word;             /* target: the last of its words */
+    nh_time settles;          /* bits that begin before then read `before` instead of `out`, see nh_answer_from() */
+    uint32_t before;
     /* Serial. A character that this port makes as edges: its bits from the start on, and what the
      * pin did before. */
     bool aloud;
@@ -259,7 +262,8 @@ typedef enum {
     NH_LIT,
     NH_LIT_THROUGHOUT,
     NH_COLOR,
-    NH_COLOR_THROUGHOUT
+    NH_COLOR_THROUGHOUT,
+    NH_WARMTH
 } nh_check_kind;
 typedef enum { NH_WAITING, NH_WATCHING, NH_DECIDED } nh_check_state;
 
@@ -272,8 +276,10 @@ typedef struct nh_check {
     uint32_t text, length;
     nh_time from, to; /* window; for pixels the next look and the last */
     nh_time at;       /* when it was decided */
-    double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb */
-    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours; in a the
+    double low, high; /* numbers of lit pixels that will do, or colours as 0xrrggbb; of a temperature the
+                         ambient and the K/W to it, negative if nobody knows them */
+    double joules;    /* heat of the part, as far as counted */
+    double a, b;      /* seen: volts; coulombs; rises and falls; pixels; colours; degrees; in a the
                          last time that a text came before its window */
 } nh_check;
 
@@ -686,6 +692,8 @@ void nh_story_due(nh_device *d);
 void nh_check_next(nh_device *d);
 void nh_check_close(nh_device *d);
 void nh_check_open(nh_device *d);
+/* A model has told how warm its part is. */
+void nh_check_warmth(nh_device *d, int part, double celsius);
 void nh_check_text(nh_device *d, int part);
 void nh_forget_words(nh_device *d);
 /* Statistics begin anew. */

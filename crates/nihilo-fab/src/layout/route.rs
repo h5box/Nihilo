@@ -1,6 +1,6 @@
 //! Connects the pads of placed parts.
 
-mod apart;
+pub(crate) mod apart;
 mod blame;
 mod draw;
 mod ground;
@@ -56,18 +56,25 @@ pub struct Care {
 /// could not be made. `placements` ascend by part and do not clash. Another seed
 /// gives another attempt of the same quality.
 pub fn route(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
-    route_with(d, placements, &Care { seed, ..Care::default() })
+    let care = Care { seed, ..Care::default() };
+    insist(d, route_quick(d, placements, &care), &care)
 }
 
-pub fn route_with(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
-    let mut best = once(d, placements, care, WAYS[0]);
-    // Where many are missing there is no room, and every other time takes as long.
+/// Only the ways that usually do: enough to tell which of several arrangements is the better one.
+pub fn route_quick(d: &Design, placements: Vec<Placement>, care: &Care) -> Layout {
+    best_of(d, once(d, placements, care, QUICK[0]), care, &QUICK[1..])
+}
+
+/// Tries the other ways where few connections are missing after the quick ones.
+pub fn insist(d: &Design, quick: Layout, care: &Care) -> Layout {
+    best_of(d, quick, care, &PATIENT)
+}
+
+fn best_of(d: &Design, mut best: Layout, care: &Care, ways: &[(Way, u32)]) -> Layout {
     let pads: usize = best.placements.iter().map(|p| d.footprint(p.part).pads.len()).sum();
-    if best.unrouted.len() * FEW > pads {
-        return best;
-    }
-    for way in &WAYS[1..] {
-        if best.unrouted.is_empty() {
+    for way in ways {
+        // Where many are missing there is no room, and every other time takes as long.
+        if best.unrouted.is_empty() || best.unrouted.len() * FEW > pads {
             break;
         }
         let next = once(d, best.placements.clone(), care, *way);
@@ -84,8 +91,8 @@ const QUICK_TO_LEARN: u32 = 2;
 const SLOW_TO_LEARN: u32 = 8;
 /// Tried one after the other until nothing is missing; the best is kept, as no way is the
 /// best on every board.
-const WAYS: [(Way, u32); 4] =
-    [(Way::OneByOne, QUICK_TO_LEARN), (Way::OneByOne, SLOW_TO_LEARN), (Way::Together, QUICK_TO_LEARN), (Way::Together, SLOW_TO_LEARN)];
+const QUICK: [(Way, u32); 2] = [(Way::OneByOne, QUICK_TO_LEARN), (Way::OneByOne, SLOW_TO_LEARN)];
+const PATIENT: [(Way, u32); 2] = [(Way::Together, QUICK_TO_LEARN), (Way::Together, SLOW_TO_LEARN)];
 /// One of so many pads without its connection is few enough to try again.
 const FEW: usize = 25;
 

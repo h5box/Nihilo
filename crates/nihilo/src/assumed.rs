@@ -9,7 +9,7 @@ use std::collections::BTreeSet;
 use std::fmt::Write as _;
 
 /// The document with the table, and the heading above it.
-const DOCUMENT: &str = include_str!("../../../docs/STATUS.md");
+const DOCUMENT: &str = include_str!("../../../docs/ESTIMATES.md");
 const HEADING: &str = "## Numbers nobody has published";
 
 /// Names in words, and the packages that they mean.

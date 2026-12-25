@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 4V
+why = the same pump feeds HEAT through a diode: more than the 4 V that may stay

@@ -76,6 +76,35 @@ static void settle(int results) {
     }
 }
 
+/* A frame of whole bytes that is broken off: 32768 cycles later, 4 ms, the next byte begins a new one. CS low for
+ * longer before the first byte takes nothing from a frame. */
+static void words(void) {
+    for (int broken = 0; broken < 2; broken++) {
+        bench_wire(b, PIN_CS, NH_LOW);
+        bench_spi(b, PORT_SPI, 0, 0);
+        later(20 * NH_MS);
+        for (int i = 0; broken && i < 5; i++)
+            bench_word(b, PORT_SPI, 0, 8, 100 * NH_NS);
+        later(broken * 20 * NH_MS);
+        /* Reads register 3. */
+        const uint8_t out[3] = {0xa1, 0x80, 0};
+        for (int i = 0; i < 18; i++)
+            bench_word(b, PORT_SPI, i < 3 ? out[i] : 0, 8, 100 * NH_NS);
+        uint32_t v = bench_word(b, PORT_SPI, 0, 8, 100 * NH_NS) << 8;
+        v |= bench_word(b, PORT_SPI, 0, 8, 100 * NH_NS);
+        CHECK(v == 0x0f0c);
+        bench_wire(b, PIN_CS, NH_HIGH);
+        later(NH_US);
+    }
+    int before = bench_faults(b);
+    bench_volts(b, PIN_DVDD, 1.8);
+    bench_wire(b, PIN_CS, NH_LOW);
+    bench_word(b, PORT_SPI, 0, 8, 64 * NH_NS);
+    CHECK(bench_faults(b) == before);
+    bench_word(b, PORT_SPI, 0, 8, 50 * NH_NS);
+    CHECK(bench_faults(b) == before + 1);
+}
+
 int main(void) {
     b = bench_new(&ads131m04, BENCH_PINS);
     BENCH_DEFAULTS(b);
@@ -254,6 +283,7 @@ int main(void) {
     CHECK(bench_faults(b) == 1);
     put(3, 0x0f0c);
     CHECK(bench_faults(b) == 2);
+    words();
     bench_free(b);
     return 0;
 }

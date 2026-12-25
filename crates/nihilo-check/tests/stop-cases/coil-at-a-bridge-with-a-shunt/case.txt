@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 15V
+why = 2 milliohm that measure the current of the coil at a driver chip: its switches no longer lie right at the coil, so nothing switches it any more

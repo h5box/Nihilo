@@ -1,5 +1,6 @@
 package "1.0.0"
-brief "Measures current both ways, voltage and heat in a supply of up to 60 V, over I2C"
+// Draft: its own scenarios pass, but no device that uses it has ended a whole `nihilo fab` with 0.
+brief "Draft. Measures current both ways, voltage and heat in a supply of up to 60 V, over I2C"
 use passive
 use resistor/shunt
 use monitor/ina237

@@ -163,3 +163,11 @@ scenario registers for 40ms {
     at 31ms send c64 "05 00\n"
     expect c64 "1C \n" from 31ms to 31.1ms
 }
+
+// What somebody has written into it before: "yeast" and the end of the line. Behind that it is empty.
+scenario filled for 12ms {
+    at 0s fill f64 "holds.txt"
+    at 0s set supply.volts 3.3V
+    at 10ms send c64 "03 00 00 00 00 00 00 00 00 00 00\n"
+    expect c64 "79 65 61 73 74 0A FF \n" by 11ms
+}

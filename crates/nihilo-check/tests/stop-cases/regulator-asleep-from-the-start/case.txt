@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = CE of the regulator is tied to ground, so LOG has nothing

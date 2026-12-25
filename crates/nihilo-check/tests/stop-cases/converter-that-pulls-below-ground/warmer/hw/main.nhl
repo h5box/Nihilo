@@ -1,0 +1,16 @@
+use diode/m7
+use passive
+use power/b0505s
+use switch/np2-bs542
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    net HEAT 5V
+    BUS -- knob: EmergencyStop -- HEAT -- plate: Res(680ohm) -- GND
+    net LOWER
+    iso: B0505s; iso.VIN -- BUS; iso.GND -- GND; iso.VOUT -- GND; iso.GND_OUT -- LOWER
+    HEAT -- rm: Res(47ohm) -- dm: M7 -- LOWER
+}

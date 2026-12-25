@@ -904,7 +904,7 @@ impl<'p> Elab<'p> {
                             self.texts.push((scope.prefix.clone(), b.clone()));
                             Ok(())
                         }
-                        "test-points" => test_points(b).map(|on| self.wants_test_points = on),
+                        "test-points" => test_points(b).map(|on| (self.wants_test_points, self.board.spots) = (on, on)),
                         _ => crate::device::board_statement(b, &s.span, &mut self.board, &mut self.stated, &mut self.diags),
                     };
                     if let Err(d) = r {

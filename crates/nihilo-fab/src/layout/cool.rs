@@ -3,7 +3,7 @@
 
 use super::crew::Crew;
 use super::demands::Most;
-use super::route::{Care, Spot, route_with};
+use super::route::{Care, Spot, route_quick};
 use super::warm::{kelvin, warm_ways};
 use crate::drc::drc;
 use nihilo_ir::{Design, Layout, NetId, Severity};
@@ -87,7 +87,7 @@ pub fn cooled(d: &Design, most: &[Most], layout: &Layout, seed: u64, crew: &mut 
         };
         let tries = crew.all("laying the tracks so that they stay cool", TRIES, |k| {
             let care = cares(k);
-            let l = route_with(d, best.layout.placements.clone(), &care);
+            let l = route_quick(d, best.layout.placements.clone(), &care);
             Try::new(d, l, care)
         });
         let next = tries.into_iter().reduce(|a, b| if b.score < a.score { b } else { a }).expect("there are some");

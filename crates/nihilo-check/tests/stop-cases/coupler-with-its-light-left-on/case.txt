@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = the light of the coupler hangs on the supply and not on the contact: its transistor feeds HEAT past it

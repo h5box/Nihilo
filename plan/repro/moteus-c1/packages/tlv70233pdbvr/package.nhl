@@ -13,11 +13,11 @@ part Tlv70233pdbvr {
     class other
     brief "TLV70233PDBVR of the old board"
 
-    pin 1 IN passive
+    pin 1 IN power-in operating 2V..5.5V
     pin 2 GND ground
     pin 3 EN passive
     pin 4 NC passive
-    pin 5 OUT passive
+    pin 5 OUT power-out
 
     footprint "SOT-23-5" {
         pad 1 roundrect 1.325mm x 0.6mm at -1.138mm 0.95mm

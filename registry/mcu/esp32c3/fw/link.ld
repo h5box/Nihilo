@@ -72,7 +72,10 @@ SECTIONS {
      * it was; the download mode was not tried. */
     ASSERT(SIZEOF(.noinit) == 0 || _enoinit <= 0x3fccae00, "what a reset shall leave as it is lies where the ROM writes")
 
-    _estack = ORIGIN(RAM) + LENGTH(RAM);
+    /* The end is left to the ROM, whose functions a program may call: they have their variables from here on
+     * (esp32c3.rom.ld of ESP-IDF). The first word of a stack from the end of the RAM is a pointer through which the ROM
+     * calls its own delay, and a real chip hung in ets_printf() for that. It costs 6 of 384 KiB. */
+    _estack = 0x3fcde710;
     ASSERT(_estack - _enoinit >= 4096, "static data leaves less than 4 KiB of RAM for the stack")
 
     /DISCARD/ : { *(.eh_frame .comment .note.*) }

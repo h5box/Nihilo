@@ -32,7 +32,7 @@ pub fn short(d: &Design, r: &Results) -> String {
     s.push_str(&warmest(d, &r.physics));
     match &r.test {
         Some(t) => {
-            s += &found_by_test(d, &t.coverage);
+            s += &found_by_test(d, &t.coverage, Some(&t.plan));
             if !t.no_jig.is_empty() {
                 let _ = writeln!(
                     s,
@@ -80,6 +80,7 @@ pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
         ("Contacts of plugs that are loose or soldered together", "Plug a real cable into"),
         ("Capacitors that are missing or not soldered, which others beside them hide", "Look at"),
         ("Parts against surges that are missing, turned around or not soldered", "Look at"),
+        ("Mistakes that no instrument shows, for the board works with them", "Look at"),
         ("Solder between two leads", "Look at"),
         ("Leads that are not soldered", "Look at"),
         ("Other parts that are missing or turned around", "Look at"),
@@ -95,18 +96,19 @@ pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
         let (group, part) = match *fault {
             Fault::Open { pin } if is_plug(pin.part) => (0, pin.part),
             Fault::Bridge { a, b } if is_plug(a.part) || is_plug(b.part) => (0, if is_plug(a.part) { a.part } else { b.part }),
-            Fault::Bridge { a, .. } => (3, a.part),
+            Fault::Bridge { a, .. } => (4, a.part),
             Fault::Missing { part } | Fault::Reversed { part } | Fault::Open { pin: PinRef { part, .. } } => {
                 let guard = class(part) == PartClass::Diode && d.def(part).ratings.esd_contact_volts.is_some();
                 let group = match (class(part), fault) {
                     (PartClass::Capacitor, _) => 1,
                     _ if guard => 2,
-                    (_, Fault::Open { .. }) => 4,
-                    _ => 5,
+                    (_, Fault::Open { .. }) => 5,
+                    _ => 6,
                 };
                 (group, part)
             }
         };
+        let group = if c.unseen.contains(&i) { 3 } else { group };
         *groups[group].1.entry(part).or_default() += 1;
     }
     let all = |parts: &BTreeMap<PartId, usize>| parts.values().sum::<usize>();
@@ -122,9 +124,29 @@ pub fn unfound(d: &Design, c: &Coverage) -> Vec<String> {
     groups.iter().take(GROUPS).map(told).collect()
 }
 
+/// `9 contacts and 3 plugs`
+fn contacts(plan: &TestPlan) -> String {
+    let count = |n: usize, what: &str| format!("{n} {what}{}", if n == 1 { "" } else { "s" });
+    let probes = count(plan.probes.len(), "contact");
+    if plan.plugs.is_empty() { probes } else { format!("{probes} and {}", count(plan.plugs.len(), "plug")) }
+}
+
 /// What the test of finished boards is worth.
-pub fn found_by_test(d: &Design, c: &Coverage) -> String {
-    let mut s = format!("test      finds {:.0} % of {} assembly mistakes\n", 100.0 * c.share(), c.faults.len());
+pub fn found_by_test(d: &Design, c: &Coverage, plan: Option<&TestPlan>) -> String {
+    let mut s = format!("test      finds {:.0} % of {} assembly mistakes", 100.0 * c.share(), c.faults.len());
+    if let Some(plan) = plan {
+        let _ = write!(s, " in {:.0} s, with {}", plan.seconds, contacts(plan));
+    }
+    s.push('\n');
+    let (visible, share) = c.of_visible();
+    if !c.unseen.is_empty() {
+        let _ = writeln!(
+            s,
+            "          {:.0} % of the {visible} that an instrument can show; only looking finds {}",
+            100.0 * share,
+            c.unseen.len()
+        );
+    }
     if let Some(line) = unnoticed(d, c) {
         let _ = writeln!(s, "          {line}");
     }
@@ -513,21 +535,36 @@ fn test(d: &Design, r: &Results, s: &mut String) {
     let share = 100.0 * coverage.share();
     let _ = writeln!(
         s,
-        "\n## Production test\n\n{steps} steps, {} contacts. The test finds {share:.0} % of {} mistakes of an assembly line.",
-        t.plan.probes.len(),
+        "\n## Production test\n\n{steps} steps, {}, {:.0} s for a good board. The test finds {share:.0} % of {} mistakes of an assembly line.",
+        contacts(&t.plan),
+        t.plan.seconds,
         coverage.faults.len()
     );
+    if !coverage.unseen.is_empty() {
+        let (visible, share) = coverage.of_visible();
+        let _ = writeln!(s, "Of the {visible} that an instrument can show at all it finds {:.0} %.", 100.0 * share);
+    }
     if let Some(line) = unnoticed(d, coverage) {
         let _ = writeln!(s, "\nWhole parts are among the rest: {line}.");
     }
     let missed = coverage.faults.iter().enumerate().filter(|(_, (_, step))| step.is_none());
     let (idle, passes): (Vec<_>, Vec<_>) = missed.partition(|(i, _)| coverage.harmless.contains(i));
+    let (unseen, passes): (Vec<_>, Vec<_>) = passes.into_iter().partition(|(i, _)| coverage.unseen.contains(i));
     if !passes.is_empty() {
         s.push_str("\nA board with one of these passes:\n\n");
     }
     for (i, (f, _)) in passes {
         let why = coverage.reasons.get(i).filter(|why| !why.is_empty()).map_or(String::new(), |why| format!(": {why}"));
         let _ = writeln!(s, "- {}{why}", fault(d, f));
+    }
+    if !unseen.is_empty() {
+        s.push_str(
+            "\nWith one of these a board reads as a good one at every net, touched or not, and does all that the scenarios tell. Only \
+             somebody who looks at it finds them:\n\n",
+        );
+        unseen.iter().for_each(|(_, (f, _))| {
+            let _ = writeln!(s, "- {}", fault(d, f));
+        });
     }
     if !idle.is_empty() {
         let _ = writeln!(s, "\n{} more would pass, too, without harm: nothing that works is connected there.", idle.len());
@@ -574,7 +611,7 @@ mod tests {
             (missing("sw"), None),
             (missing("link"), None),
         ];
-        let c = Coverage { reasons: vec![String::new(); 5], faults, harmless: vec![4] };
+        let c = Coverage { reasons: vec![String::new(); 5], faults, harmless: vec![4], ..Coverage::default() };
         assert_eq!(unnoticed(&d, &c).unwrap(), "a board passes even without env, sw");
         assert_eq!(unnoticed(&d, &Coverage::default()), None);
         let many = d.real_parts().map(|(part, _)| (Fault::Missing { part }, None)).collect();
@@ -604,7 +641,7 @@ mod tests {
             (open(cap, 0), None),
             (open(cap, 1), None),
         ];
-        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![8] };
+        let c = Coverage { reasons: vec![String::new(); faults.len()], faults, harmless: vec![8], ..Coverage::default() };
         let told = unfound(&d, &c);
         let name = |part: PartId| d.parts[part].refdes.as_str();
         assert_eq!(told.len(), 3, "{told:?}");
@@ -759,6 +796,7 @@ mod tests {
                     ],
                     reasons: vec!["no text".into(), "every step reads the same".into(), "nothing is connected there".into()],
                     harmless: vec![2],
+                    unseen: Vec::new(),
                 },
                 jig: Vec::new(),
                 no_jig: Vec::new(),

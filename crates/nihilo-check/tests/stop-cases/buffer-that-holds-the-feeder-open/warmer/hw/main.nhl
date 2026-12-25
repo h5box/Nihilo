@@ -1,0 +1,27 @@
+use logic/gate
+use passive
+use switch/np2-bs542
+use transistor/mosfet
+use world/bench-supply
+
+device Warmer {
+    net GND ground
+    net BUS 5V
+    harness { bench: BenchSupply; bench.P -- BUS; bench.N -- GND }
+    net LOG 5V
+    // It keeps the feeder of LOG open.
+    sure: SchmittBuffer; sure.VCC -- BUS; sure.GND -- GND; sure.A -- GND
+    net FED 5V
+    FED -- wire: PowerRes(2.2ohm, bears: 1W) -- LOG
+    feed: Si2301cds; feed.S -- BUS; feed.D -- FED; feed.G -- sure.Y
+    LOG -- bleed: Res(6.8k) -- GND
+    // Pressed, the wire of the contact falls, and the buffer pulls the gate of the switch down against 22k.
+    net ASK
+    net GATE
+    BUS -- top: Res(1k) -- knob: EmergencyStop -- ASK -- rest: Res(15k) -- GND
+    say: SchmittBuffer; say.VCC -- LOG; say.GND -- GND; say.A -- ASK; say.Y -- GATE
+    BUS -- open: Res(22k) -- GATE
+    net HEAT 5V
+    sw: Si2302cds; sw.D -- BUS; sw.G -- GATE; sw.S -- HEAT
+    HEAT -- plate: Res(330ohm) -- GND
+}

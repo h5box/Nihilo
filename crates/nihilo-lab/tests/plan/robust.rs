@@ -41,6 +41,8 @@ fn kind(a: &TestAction) -> &'static str {
     match a {
         TestAction::MeasureOhms { .. } => "ohms",
         TestAction::MeasureFarads { .. } => "farads",
+        TestAction::MeasurePlugs { .. } => "plugs",
+        TestAction::MeasureDrop { .. } => "drop",
         TestAction::Power { .. } => "power",
         TestAction::MeasureVolts { .. } => "volts",
         TestAction::MeasureSupplyAmps { .. } => "amps",
@@ -68,7 +70,7 @@ fn a_supply_without_a_contact() {
     let (_, plan, c) = without(&["V3V3"]);
     assert!(codes(&plan).contains(&"Q002") && !codes(&plan).contains(&"Q001"), "{:?}", plan.notes);
     let does = does(&plan);
-    assert!(does.contains(&"ohms") && does.iter().all(|k| ["ohms", "farads", "operator"].contains(k)), "{does:?}");
+    assert!(does.contains(&"ohms") && does.iter().all(|k| ["ohms", "farads", "drop", "plugs", "operator"].contains(k)), "{does:?}");
     assert!(c.share() > 0.0 && c.share() < 0.7, "{}", c.share());
 }
 

@@ -21,7 +21,7 @@ pub use bodies::{Bodies, OwnSolid};
 pub use cost::{OWNED, cost};
 pub use drc::drc;
 pub use kicad::kicad_project;
-pub use layout::{LayoutOptions, Shown, layout, layout_for, remarks, route, route_cool};
+pub use layout::{LayoutOptions, Shown, add_spots, layout, layout_for, remarks, route, route_cool};
 pub use several::{BoardOrder, Job, MachineCost, SharedPart, machine_cost};
 pub use sheet::{Beside, order_sheet, order_sheet_with};
 
