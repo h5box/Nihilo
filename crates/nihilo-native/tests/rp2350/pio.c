@@ -169,6 +169,11 @@ TEST(auto_push_pull) {
     for (uint32_t i = 0; i < 4; i++)
         CHECK(get(RXF(0, 0)) == 100 + i);
     CHECK(get(PIO(0) + PIO_FDEBUG) == BIT(24)); /* TXSTALL: OUT finds nothing */
+    /* It comes again while the machine waits: cyw43_bus_pio_spi.c of the SDK clears it and waits for it, however
+     * long the last word is out. */
+    set(PIO(0) + PIO_FDEBUG, BIT(24));
+    run_for(CYCLES(3));
+    CHECK(get(PIO(0) + PIO_FDEBUG) == BIT(24));
     get(RXF(0, 0));
     CHECK(get(PIO(0) + PIO_FDEBUG) & BIT(8)); /* RXUNDER */
     /* A full RX FIFO holds IN up. */

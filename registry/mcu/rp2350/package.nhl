@@ -104,6 +104,11 @@ part Rp2354a {
         map UART0 { tx GPIO0 GPIO12 GPIO16 GPIO28 GPIO2 GPIO14 GPIO18; rx GPIO1 GPIO13 GPIO17 GPIO29 GPIO3 GPIO15 GPIO19 }
         map UART1 { tx GPIO4 GPIO8 GPIO20 GPIO24 GPIO6 GPIO10 GPIO22 GPIO26; rx GPIO5 GPIO9 GPIO21 GPIO25 GPIO7 GPIO11 GPIO23 GPIO27 }
     }
+    // Function 7: two of the state machines of PIO1 are a port, see fw/hal_half.c.
+    function half data {
+        map PIO1_A { data GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 }
+        map PIO1_B { data GPIO2 GPIO3 GPIO4 GPIO5 GPIO6 GPIO7 GPIO8 GPIO9 GPIO10 GPIO11 GPIO12 GPIO13 GPIO14 GPIO15 GPIO16 GPIO17 GPIO18 GPIO19 GPIO20 GPIO21 GPIO22 GPIO23 GPIO24 GPIO25 GPIO0 GPIO1 GPIO26 GPIO27 GPIO28 GPIO29 }
+    }
     // Function 1
     function spi sck mosi miso cs {
         map SPI0 { sck GPIO18 GPIO22 GPIO2 GPIO6; mosi GPIO19 GPIO23 GPIO3 GPIO7; miso GPIO16 GPIO20 GPIO0 GPIO4; cs any }
@@ -202,7 +207,7 @@ part Rp2354a {
         window 2048KiB at 0x14000000 of 0x10000000
         cache 16KiB line 8 ways 2
         rewritable 32KiB
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_half.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
         linker-script "fw/rp2354a.ld"
         include "fw"
         cflags "-Os"

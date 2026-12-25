@@ -2,7 +2,7 @@
 #include "rp2350.h"
 
 #define DR(u) ((u) + 0x00)
-#define FR(u) ((u) + 0x18)
+#define FR(u) UART_FR(u)
 #define IBRD(u) ((u) + 0x24)
 #define FBRD(u) ((u) + 0x28)
 #define LCR_H(u) ((u) + 0x2c)
@@ -11,7 +11,6 @@
 #define IMSC(u) ((u) + 0x38)
 #define ICR(u) ((u) + 0x44)
 /* FR */
-#define BUSY BIT(3)
 #define RXFE BIT(4)
 #define TXFF BIT(5)
 /* Errors in a word that was received: frame, parity, break; an overrun says nothing about it. */
@@ -58,15 +57,18 @@ static uint32_t function_of(hal_pin pin) {
     return pin % 4 < 2 ? 2 : 11;
 }
 
+uint32_t uart_divider(uint32_t baud) {
+    uint64_t divider = baud ? (4ull * HERTZ + baud / 2) / baud : 0;
+    return divider < 64 || divider >= 65535 * 64 ? 0 : (uint32_t)divider;
+}
+
 void hal_uart_init(hal_uart port, uint32_t baud) {
-    uint32_t u = bases[port.unit];
+    uint32_t u = bases[port.unit], divider = uart_divider(baud);
     serial *s = &ports[port.unit];
-    /* DS 12.1.7.1: a bit is 16 times the divider, which has 6 bits behind the point. */
-    uint32_t divider = baud ? (uint32_t)((4ull * HERTZ + baud / 2) / baud) : 0;
-    if (divider < 64 || divider >= 65535 * 64)
+    if (!divider)
         return;
     if (!(io_get(RESETS_RESET) & BIT(RESET_UART0 + port.unit)))
-        while (io_get(FR(u)) & BUSY) { /* what has been written goes out at the old rate */
+        while (io_get(FR(u)) & UART_BUSY) { /* what has been written goes out at the old rate */
         }
     io_set(RESETS_RESET, BIT(RESET_UART0 + port.unit));
     block_on(RESET_UART0 + port.unit);
@@ -82,8 +84,8 @@ void hal_uart_init(hal_uart port, uint32_t baud) {
     pin_function(port.rx, function_of(port.rx), PULL_UP);
 }
 
-/* The core sleeps while the FIFO is full. */
-void hal_uart_write(hal_uart port, const void *data, size_t n) {
+/* The core sleeps while the FIFO is full. In the RAM for hal_half_write(). */
+HAL_IN_RAM void hal_uart_write(hal_uart port, const void *data, size_t n) {
     uint32_t u = bases[port.unit];
     for (const uint8_t *from = data; n;) {
         if (!(io_get(FR(u)) & TXFF)) {

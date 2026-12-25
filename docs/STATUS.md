@@ -403,7 +403,7 @@ power, and an image that the ROM would have to copy or that is not for the Arm c
 block that it looks for, says so when there is none, and starts the program after 3 ms. That time, the lock time
 of the PLLs, the current of a core that sleeps and how the regulator regulates are estimates; its ripple is left
 out. Every line that the cache fetches costs a whole command to the flash, 108 cycles of clk_sys as the ROM sets the interface up; lines in a row come
-sooner on the chip. A change of a clock's source takes no time. The pads have one resistance for all four
+sooner on the chip. Overrides (OUTOVER, OEOVER, INOVER) of a pin that UART or SPI has are refused, but for a receiver that is to hear nothing. A change of a clock's source takes no time. The pads have one resistance for all four
 strengths. The converter is exact: its errors, its noise and its input resistance, 100 kohm at least, are left out. A character
 reaches a UART half a bit late, when its stop bit is over.
 SPI has the frames of Motorola and not those of TI and National, and takes its clock from nobody else. I2C has addresses of
@@ -411,7 +411,9 @@ seven bits and all its edges on the wires; being a target, ten bits, the general
 How long SPI raises its select line between two words, and when I2C counts a bus as free, are estimates.
 The I2C of hal.h works the pins by software and leaves the units alone: they cannot send an address without data nor free a bus that a
 target holds. A program with the SDK of the maker reads a thermometer and the identity of a flash memory through the units.
-hal_pulses() for lamps is a program for PIO2, written anew for each call. PIO executes to a cycle what the manual says, with the synchronisers of its inputs. An instruction that is reserved, or undefined for
+hal_pulses() for lamps is a program for PIO2, written anew for each call. hal_half.h with one wire is one for PIO1, twice at most, whose
+sender lets go of the line by itself; that the state machine tells again and again that it waits for data (TXSTALL) is read off a driver of the maker.
+PIO executes to a cycle what the manual says, with the synchronisers of its inputs. An instruction that is reserved, or undefined for
 the way its FIFO is joined, is reported and does nothing. The manual leaves open when a restarted divider ticks first (here: at once),
 when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
 instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with

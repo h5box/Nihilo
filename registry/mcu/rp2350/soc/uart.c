@@ -150,7 +150,8 @@ static void uart_wire(nh_part *p, chip *c, int n) {
     if (!any)
         return;
     nh_msg as = nh_spi_word(0, (int)word_bits(u), (uint32_t)((u->bit_fs + 500) / 1000), 0);
-    nh_listen(p, NH_CHIP_PORT + n, receives(u) && rx != NH_NOWHERE ? &as : NULL);
+    bool hears = receives(u) && rx != NH_NOWHERE && !is_deaf(c, __builtin_ctz(c->io.with[UART_SIGNAL(n, U_RX)]));
+    nh_listen(p, NH_CHIP_PORT + n, hears ? &as : NULL);
 }
 
 /* ---------------------------------------------------------------- sending */
