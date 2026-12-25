@@ -207,7 +207,7 @@ device CoopDoorController {
         corner 3mm
         screws "M2.5" inset 3.5mm
         layers 4
-        copper 35um
+        copper 70um
         color green
         finish hasl
 
@@ -393,6 +393,7 @@ scenario frozen-jam-cold for 32s {
     expect current d_red 2mA..10mA from 14s to 18.5s
     expect door "POS=OPEN" by 30s
     expect current d_red ..1uA from 21s
+    expect temperature door ..60C
 }
 
 // Broken wire to the top limit switch must NOT burn the motor: detects stall at top stop,
@@ -404,6 +405,7 @@ scenario broken-top-wire for 20s {
     expect term "FAULT" by 15s
     expect current drv ..10mA from 16s
     expect current d_red 2mA..10mA from 16s
+    expect temperature door ..60C
 }
 
 // Broken wire to the bottom limit switch must NOT burn the motor: stops safely, gives up,
@@ -415,6 +417,7 @@ scenario broken-bot-wire for 48s {
     expect term "FAULT" by 46s
     expect current drv ..10mA from 46.5s
     expect current d_red 2mA..10mA from 46.5s
+    expect temperature door ..60C
 }
 
 // Broken motor wire: detects open circuit rapidly (< 1 s), sleeps H-bridge and lights red warning LED.
