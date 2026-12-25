@@ -1881,6 +1881,17 @@ fn draft_knows_currents_after_sim() {
     }
 }
 
+#[test]
+fn draft_does_not_keep_currents_from_wrap_run() {
+    let dir = Dir::new("draft-after-wrap-sim");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let cache = dir.0.join("cache");
+    let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    assert_eq!(run(&["sim", "--wrap", "0.5"])["ok"], true);
+    let draft = run(&["fab", "--draft", "--effort", "1"]);
+    assert_eq!(draft["result"]["currents_known"], false, "{draft:#}");
+}
+
 /// Names of small parts give way first, and whoever orders the board hears of it.
 #[test]
 fn names_without_room_are_told() {
