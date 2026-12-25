@@ -28,6 +28,8 @@ CHAIN = ["chain", "operator"]
 LONG = {"foreign firmware": "moteus", "whole arm": "arm6"}
 # Test programs of the simulator with the most to do, about half of its time: the drivers and libraries of whole chips.
 CHIPS = ["drivers", "models", "krc", "machine_bus", "stm32_library"]
+# Libraries and a firmware by others, built and played as they are. ci.yml fetches them for this part only.
+FETCHED = ["odrive", "pico", "tinyusb"]
 PACKAGES = "packages"
 # Machines that share the devices of the registry, the longest of all.
 SHARES = 3
@@ -62,10 +64,11 @@ def everything():
     parts["case and bodies"] += [c for c in known if c not in placed]
     include = [{"part": name, "run": f"{TEST} {named(members)}{SAY}"} for name, members in parts.items()]
     native = programs("nihilo-native")
-    quick, chips = [t for t in native if t not in CHIPS], [t for t in native if t in CHIPS]
+    quick, chips = [t for t in native if t not in CHIPS + FETCHED], [t for t in native if t in CHIPS]
     doc = f"{TEST} -p nihilo-native --doc{SAY}"
     include.append({"part": "simulator", "run": both([of_program(quick, " --lib --bins", "nihilo-native"), doc])})
     include.append({"part": "simulator, chips", "run": of_program(chips, crate="nihilo-native")})
+    include.append({"part": "libraries by others", "run": of_program(FETCHED, crate="nihilo-native")})
     chain = [t for t in programs() if t in CHAIN]
     rest = [t for t in programs() if t not in CHAIN + [LONG["foreign firmware"], PACKAGES]]
     include.append({"part": "whole chain", "run": of_program(chain)})
