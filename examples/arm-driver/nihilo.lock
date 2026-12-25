@@ -74,7 +74,7 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages."monitor/ina226"]
 version = "1.0.0"
-sha256 = "624c4856a239c5b1a9158384a4b6ad66667fae6d24962d42e449b7e56a4c80eb"
+sha256 = "d9007156e2c5afa748c84a20b4f2430021db204e8e78fa96a46ec73a06c2321b"
 
 [packages.passive]
 version = "1.0.0"
