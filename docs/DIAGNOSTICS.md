@@ -817,6 +817,10 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+No moment may have more than the peak current. Of a rectifier whose rating has a `surge` time that is the peak of half
+a sine wave so long, and what is shorter may be higher: by the `I2√t` that makers state down to 0.1 ms, up to three times as
+high. So a diode may charge the capacitors behind it when the plug goes in.
+
 Volts count from the ground pin of the part, as in its datasheet, also where that is not the
 ground of the device: a chip that guards a cell stands on the cell's minus.
 

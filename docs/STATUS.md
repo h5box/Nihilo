@@ -183,7 +183,7 @@ point. Closed chains and a base that moves cannot be said.
   heat of the converter, 36 mW, comes out a tenth too high.
 - A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`
   until its protection lets go, the peak is 78 A without `--exact` and 72 A with it, and the energy that the parts take is told
-  up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel` and
+  up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel`, `lever` and
   `wifi-lamp`, every promise is kept or broken alike; mean currents and powers above a milliampere and a milliwatt agree
   within 2 %, short peaks within 8 %.
 - A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the

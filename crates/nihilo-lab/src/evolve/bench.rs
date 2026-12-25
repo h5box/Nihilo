@@ -147,7 +147,7 @@ impl Bench {
                 mistrust(&mut s, pace, false)?;
             }
             s.begin(d, sc, &RunOptions::default())?;
-            let mut pace = Pace { step: 1e-3, start: s.now(), seconds: Seconds::default(), cancel };
+            let mut pace = Pace { step: 1e-3, start: s.now(), seconds: Seconds::of(d), cancel };
             let looks = if j.short { LOOKS } else { 1 };
             for look in 1..=looks {
                 if !pace.go(&mut s, sc.duration * look as f64 / looks as f64)? {
@@ -212,7 +212,7 @@ struct Pace<'a> {
 
 impl Pace<'_> {
     /// What there is to say until now.
-    fn report(&self, s: &mut Session) -> Result<SimReport, Diag> {
+    fn report(&mut self, s: &mut Session) -> Result<SimReport, Diag> {
         let mut r = s.finish()?;
         self.seconds.note(&mut r);
         Ok(r)

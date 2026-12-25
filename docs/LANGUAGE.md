@@ -1115,7 +1115,8 @@ charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`.
 the series resistance with which the part does not swing. A crystal says
 `load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency.
 
-**`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
+**`rating`** holds what the part survives: `watts volts amps peak-amps`, `surge 8.3ms` (`peak-amps` is the surge current of a
+rectifier, tested with half a sine wave so long: a shorter pulse may be higher, see S003), `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).

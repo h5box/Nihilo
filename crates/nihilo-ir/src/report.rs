@@ -133,6 +133,10 @@ pub struct PartStress {
     pub second_amps: f64,
     #[serde(default)]
     pub second_watts: f64,
+    /// Heat in the worst 20 ms or less than that, for parts that bear a surge: no shorter pulse gave more. 0 where
+    /// nobody looked.
+    #[serde(default, skip_serializing_if = "nothing")]
+    pub burst_joules: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]

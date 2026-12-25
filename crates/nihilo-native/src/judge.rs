@@ -41,6 +41,38 @@ impl Overload {
     }
 }
 
+/// What a diode turns into heat at its junction alone, if it carries `amps` on average, and at least that: `I ln(I / Is)` curves
+/// upwards, so a current that changes makes more. A fifth is left out for a chip that is up to 90 K warmer than 25 C.
+pub fn junction_watts(d: &Design, part: PartId, amps: f64) -> f64 {
+    const LEFT: f64 = 0.8;
+    const THERMAL_VOLTS: f64 = 0.02569;
+    let volts = |e: &Element| Some(e.params.get("n")? * THERMAL_VOLTS * (amps / e.params.get("is")?).ln_1p());
+    let mut diodes = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode);
+    match (diodes.next(), diodes.next()) {
+        (Some(e), None) if amps > 0.0 => LEFT * amps * volts(e).unwrap_or(0.0),
+        _ => 0.0,
+    }
+}
+
+/// Whether a rectifier bears a peak above its rating because it is short enough. Its rating is that of half a
+/// sine wave of 8.3 ms. From 10 ms down to 0.1 ms makers state `I2t = I2√t x √t` ("I2√t for fusing", e.g. Vishay 93545):
+/// the shorter it is the less heat it takes, for less gets away from the junction, but the more current. Of what is
+/// shorter still nobody states more, so the peak of 0.1 ms is the highest of all.
+///
+/// A diode drops at least `rs x I`, so its heat divided by `rs` is no less than the integral of the square of its
+/// current. That with the peak says how long the pulse was at most.
+fn bears_surge(d: &Design, part: PartId, s: &PartStress) -> bool {
+    const SHORTEST: f64 = 1e-4;
+    let r = &d.def(part).ratings;
+    let (Some(rated), Some(seconds)) = (r.peak_amps, r.surge_seconds) else { return false };
+    let diodes = d.parts[part].elements.iter().filter(|e| e.kind == ElementKind::Diode);
+    let Some(ohms) = diodes.filter_map(|e| e.params.get("rs").copied()).reduce(f64::min).filter(|r| *r > 0.0) else { return false };
+    let highest = rated * (seconds / SHORTEST).max(1.0).powf(0.25);
+    // Of half a sine wave the mean square is half the square of its peak.
+    let rated_squares = rated * rated * seconds / 2.0;
+    s.burst_joules > 0.0 && s.peak_amps <= highest && s.peak_amps.powi(2) * s.burst_joules / ohms <= rated * rated * rated_squares
+}
+
 /// Everything beyond a rating in one device, protection of pins included. What
 /// lasts only as long as a spark is judged elsewhere.
 pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
@@ -76,7 +108,7 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
-        above("peak current", s.peak_amps, r.peak_amps, Unit::Ampere);
+        above("peak current", s.peak_amps, r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         above("heat", watts, r.watts, Unit::Watt);
         if let (Some(theta), Some(junction)) = (r.theta_ja, r.junction_c) {
             let hot = d.limits.ambient_c.max + watts * theta;
@@ -619,6 +651,32 @@ mod tests {
         let hot = (r.junction_c.unwrap().max - 50.0) / r.theta_ja.unwrap();
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot), [""; 0]);
         assert_eq!(try_part("usb.ldo", &|s| s.avg_watts = hot * 1.01), ["S003 usb.ldo"]);
+    }
+
+    /// Half a sine wave as long as in the test, a shorter and a longer one, against `I2√t` by hand: 30 A for 8.3 ms are
+    /// 30 A x (8.3 / 0.5)^(1/4) = 60.6 A for 0.5 ms.
+    #[test]
+    fn short_surges_may_be_higher() {
+        let mut d = sample();
+        let part = d.part_by_path("dled").unwrap();
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings { peak_amps: Some(30.0), surge_seconds: Some(8.3e-3), ..Ratings::default() };
+        let rs = 0.073;
+        for e in &mut d.parts[part].elements {
+            e.params.insert("rs".into(), rs);
+        }
+        let broken = |amps: f64, seconds: f64| {
+            let mut r = quiet(&d, "boot", 1);
+            r.nodes[0].parts[part] =
+                PartStress { peak_amps: amps, burst_joules: rs * amps * amps * seconds / 2.0, ..PartStress::default() };
+            !codes(&d, &[r]).is_empty()
+        };
+        assert_eq!((broken(30.0, 8.3e-3), broken(30.1, 8.3e-3)), (false, true));
+        assert_eq!((broken(60.5, 0.5e-3), broken(60.7, 0.5e-3)), (false, true));
+        // 30 A x 83^(1/4) = 90.5 A at 0.1 ms, and no more however short it is.
+        assert_eq!((broken(90.4, 1e-6), broken(90.7, 1e-6)), (false, true));
+        // Nobody looked how long it was.
+        assert!(broken(31.0, 0.0));
     }
 
     /// The same mistake in two runs is one finding, about the worse of them.

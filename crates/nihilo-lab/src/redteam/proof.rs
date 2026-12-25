@@ -310,7 +310,7 @@ fn put(run: &mut Run, values: &[(PartId, String, f64)], attack: &[(f64, Move)]) 
 }
 
 /// The one stimulus that the runtime ties to the air until somebody sets it.
-const FOLLOWS_AMBIENT: &str = "temperature";
+pub const FOLLOWS_AMBIENT: &str = "temperature";
 
 /// What a promise is about; the more different ones, the more a scenario says.
 pub fn subject(e: &Expectation) -> Option<String> {

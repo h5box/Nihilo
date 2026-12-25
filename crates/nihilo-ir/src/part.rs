@@ -516,6 +516,10 @@ pub struct Ratings {
     pub amps: Option<f64>,
     /// Peak (pulsed) current.
     pub peak_amps: Option<f64>,
+    /// `peak_amps` is that of half a sine wave so long, as rectifiers are tested, and a shorter pulse may be
+    /// higher. Without this no moment may have more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surge_seconds: Option<f64>,
     /// Junction-to-ambient thermal resistance on a typical board, °C/W.
     pub theta_ja: Option<f64>,
     /// Junction to the copper below the pads, °C/W: theta-JB of a datasheet, or theta-JC of the side

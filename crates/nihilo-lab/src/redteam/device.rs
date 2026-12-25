@@ -1,6 +1,7 @@
 //! What of a device the world can reach.
 
 use super::cable::{self, Wire};
+use super::proof::FOLLOWS_AMBIENT;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 
@@ -384,13 +385,17 @@ fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
                 unasked.push(name);
                 continue;
             }
+            let range = asked.filter(|_| s.instrument).or(s.range).unwrap_or(Range::new(default, default));
+            // The air around what hangs at the device is that of the device, unless a scenario says otherwise.
+            let air = d.def(part).class == PartClass::Harness && s.name == FOLLOWS_AMBIENT && asked.is_none();
+            let (low, high) = (range.min.max(d.limits.ambient_c.min), range.max.min(d.limits.ambient_c.max));
             out.push(Knob {
                 name,
                 part,
                 stimulus: s.name.clone(),
                 default,
                 unit: s.default.unit,
-                range: asked.filter(|_| s.instrument).or(s.range).unwrap_or(Range::new(default, default)),
+                range: if air && low <= high { Range::new(low, high) } else { range },
             });
         }
     }
@@ -480,6 +485,30 @@ mod tests {
         let c = nihilo_lang::compile(&p);
         let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
         assert_eq!(super::feeds(&d).0.iter().map(|f| f.name.as_str()).collect::<Vec<_>>(), ["t.A"]);
+    }
+
+    /// A device for 0 to 40 C is not taken out into the frost, unless a scenario of its own does it. An instrument that stands
+    /// for a sensor of its own keeps the range of its package.
+    #[test]
+    fn the_air_around_the_harness() {
+        let mut p = nihilo_lang::Project::detached();
+        let oven = "package \"1.0.0\"\nbrief \"Oven\"\npart Oven {\n class harness\n brief \"Oven\"\n pin 1 A power-out\n pin 2 N ground\n \
+             stimulus temperature 25C -40C..125C \"air\"\n model { supply a A N volts 5V ohms 1ohm }\n}\n";
+        let files = [("package.nhl".to_string(), oven.as_bytes().into())].into();
+        p.registry.insert(nihilo_lang::Package { path: "lab/oven".into(), files });
+        let mut air = |step: &str| {
+            let device = format!(
+                "use lab/oven\ndevice X {{\n net HIGH 5V\n net GND ground\n harness {{ o: Oven; o.A -- HIGH; o.N -- GND }}\n \
+                 HIGH -- r: Res(10k) -- GND\n limits {{ ambient 0C..40C }}\n}}\n\
+                 scenario on for 1ms {{ {step} expect volts HIGH 4.9V..5.1V }}\n"
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), device);
+            let c = nihilo_lang::compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            knobs(&d).0.into_iter().find(|k| k.name == "o.temperature").unwrap().range
+        };
+        assert_eq!(air(""), Range::new(0.0, 40.0));
+        assert_eq!(air("set o.temperature 90C;"), Range::new(-40.0, 125.0));
     }
 
     /// A regulator says between which voltages its output lies. A switch says what it may carry,
