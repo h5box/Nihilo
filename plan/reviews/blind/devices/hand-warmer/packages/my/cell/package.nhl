@@ -1,0 +1,54 @@
+package "1.0.0"
+brief "Lithium polymer cell LP803448, 1350 mAh, with protection circuit and two wires"
+
+// Numbers from EEMB's specification ZJQM-RD-SPC-H3700 of 2026-11-06 (link below):
+//   1350 mAh nominal, 1250 mAh at least (0.2 C); 3.7 V; at most 40 mohm at 1 kHz; at most 2 C =
+//   2.7 A out and 1 C in, below 20 C at most 0.3 C = 405 mA in; charges at 0..45 C, discharges at
+//   -20..60 C; "over-discharge below 3.0 V will cause permanent damage".
+// Of the version with PCM and wires, from the test report IEC 62133 no. 211-2817506-000 (TUV SUD PSB, 2017):
+//   at most 50 x 34.5 x 8.3 mm; PCM with DW01 and 8205A: opens at 4.30 V, 2.40 V and 150 mV; wires AWG 26.
+// Estimates, for no document says them:
+//   - the curve of the voltage: usual values for lithium cobalt oxide on graphite at rest;
+//   - `ohms`: the 40 mohm above count for 1 kHz. For direct current 60 mohm in the cell, 45 mohm
+//     in the two transistors of the PCM and 15 mohm in 2 x 50 mm of wire AWG 26 are taken;
+//   - the price: 803448/803450 cells with PCM stand at 1.4 to 3.4 USD in small lots at Global Sources and
+//     Alibaba (seen 2026-12-24); EEMB publishes none for 50 pieces.
+// The model has the 1250 mAh that every good cell has at least, not the nominal 1350.
+part Lp803448 {
+    class battery
+    brief "EEMB LP803448 with PCM and wires, 3.7 V, 1350 mAh, 27 g"
+    mass 27g
+
+    pin 1 PLUS passive max 2.7A
+    pin 2 MINUS passive max 2.7A
+
+    need polarity PLUS MINUS
+
+    // 1.35 A is one hour's current; the PCM ends anything above some 3 A.
+    rating { amps 2.7A; ambient -20C..60C }
+
+    // `bench 1..1`: boards go into the jig with their cell soldered on and charged full. The jig feeds the socket with
+    // 50 mA at most; the charger would take 360 for a cell that is not full and pull the voltage down.
+    stimulus charge 1 0.02..1 bench 1..1 "how full the cell is when the story begins"
+
+    model {
+        battery cell PLUS MINUS v0 3.27V v20 3.73V v40 3.80V v60 3.87V v80 4.02V v100 4.2V ohms 120mohm r1 30mohm c1 1000F coulombs 4500 charge charge
+    }
+
+    source {
+        maker "EEMB"; mpn "LP803448-PCM-LD"; supplier "EEMB, or a shop for lithium cells"
+        price 2.20USD
+        as-of "2026-12-24"
+        datasheet "https://eemb.oss-accelerate.aliyuncs.com//uploads/20261125/2386bd91cde25585b2807c78f3d59b0e.pdf"
+        by-hand
+        fitting "Cell WITH protection circuit (PCM). Red wire to PLUS, black to MINUS: measure before you solder. Black first. Never solder on the cell itself, never let the wires touch."
+    }
+
+    // Two bare pads for the wires. The cell lies above the board, beside the socket.
+    footprint "LP803448-WIRES" {
+        pad 1 smd rect 2.4mm x 3mm at 0mm 0mm no-paste
+        pad 2 smd rect 2.4mm x 3mm at 0mm -4mm no-paste
+        courtyard 3mm x 8mm at 0mm -2mm
+    }
+    body 50mm x 34.5mm x 8.3mm at 28.6mm 11.8mm 2mm color "#9aa3ad"
+}

@@ -1,0 +1,4 @@
+kind = proof
+net = b/C
+limit = 1V
+why = a zener lets nothing through below its voltage in the proof, and a little of it in truth

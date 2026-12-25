@@ -1,0 +1,11 @@
+jumper-on-a-header: after the press
+* A jumper joins the first two contacts.
+v5 v5 0 5
+rj v5 out 0.02
+rl out 0 1k
+.control
+op
+print v(out)
+quit
+.endc
+.end

@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "Ceramic capacitor of 10 uF for 50 V that bears 125 C"
+
+// Those of the catalogue are X5R and end at 85 C. Data: product.samsungsem.com/mlcc/CL31B106KBHNNN.do
+part Cap10uX7r {
+    class capacitor
+    brief "Samsung CL31B106KBHNNNE, 10 uF, 10 %, 50 V, X7R, 1206"
+    param value capacitance 10uF
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // How much is left under a voltage the page does not say: half at 20 V is an estimate, usual for this size
+    model { capacitor c A B farads value esr 5mohm v_half 20V floor 0.1 }
+    rating { volts 50V; ambient -55C..125C }
+    source {
+        maker "Samsung Electro-Mechanics"; mpn "CL31B106KBHNNNE"; lcsc "C89632"; cpl 0deg
+        // DigiKey's price; the assembler lists the part, its page shows none
+        price 0.168USD from 100; as-of "2026-12-24"
+        datasheet "https://product.samsungsem.com/mlcc/CL31B106KBHNNN.do"
+    }
+    // Pads of IPC-7351 for 3.2 x 1.6 mm
+    footprint "1206-CAP" {
+        pad 1 rect 1.15mm x 1.8mm at -1.475mm 0mm
+        pad 2 rect 1.15mm x 1.8mm at 1.475mm 0mm
+    }
+    body 3.2mm x 1.6mm x 1.6mm color "#b09070"
+}

@@ -1,4 +1,70 @@
-# Where the proof of a stop (J020, J021) says more than it knows
+# Where the proof of a stop (J020, J021, J024) says more than it knows
+
+What follows first is what holds now; the first round, against 797a970d, stands below it.
+
+## The answers, as decided on 24 December, 20:24 UTC
+
+- **J020, an error:** a way to the net is left through ordinary parts: wires, contacts that stay closed, resistors, coils in the line,
+  switches whose gate or coil the stop does not take away, at whatever levels the pins of the controllers give.
+- **J024, a warning, "not proved":** only small ways are left: protection diodes and the inside of chips, what moves (capacitors that
+  a pin pumps, coils that are switched, a beat from outside), leakage, a gate in the air. It names source, way and worst voltage,
+  stands at the top of the report and of the page, and stops nothing. In doubt J024, never J021.
+- **J021, proved:** neither is left. It is a statement about a drawing and no certificate.
+- **J022:** the net had no voltage before the button either.
+- **J023, seen in a scenario:** the button of the stop was pressed, `within` is over, and the net is still alive. An error whatever the
+  scenario expects.
+- **J025, the second witness:** firmware gone mad, in all controllers at once, while the button is pressed. (J023 up to 280d1b15.) A net
+  that gets there only for moments, never longer than 20 us at a stretch and never for more than a hundredth of the time, is a warning;
+  both limits are estimates of our own, and the warning says peak, longest moment and share.
+
+A coil lifts something only if one of its ends is alive without any coil; then once more with what it lifts, until nothing changes.
+"For good" is said only of a stop that latches, else "as long as it is pressed".
+
+## The judge
+
+    tools/judge.sh PROGRAM REGISTRY         # about 17 minutes on two threads; needs ngspice, python3 and rustc
+
+First the 67 machines of `cases/`, whose truth ngspice knows, then random ones, solved by a program of its own. The last two lines count
+false J021, J020 on right machines, and ordinary ways that get only a warning. **All three have to be 0.** `tools/cases.py NAME ..` asks
+about single cases, with `-v` what the program said, with `--press` whether `sim` contradicts it. Which ways are small stands
+in `SMALL` there. Nobody loosens a case to become green; a case that is wrong is told to whoever wrote it.
+
+## Second round: cff3b995
+
+| | cd32a1bd | cff3b995 |
+| --- | --- | --- |
+| 67 machines by hand: false J021, of 38 wrong ones | 17 | **10** |
+| J020 on right ones, of 29; incomplete lists, of 7 | 10; 3 | 12; 2 |
+| random, nothing moves: false J021 | 6 of 68 335 | **0 of 11 947** |
+| J020 on right machines | 1 107 of 16 682 | 234 of 2 994 |
+| pins that toggle, the same 376: both | 56 of 650; 10 of 148 | 2 of 444; 42 of 210 |
+| supplies in pulses, the same 200: both | 3 of 368; 6 of 77 | 3 of 352; 10 of 86 |
+
+False J021 that are left, worst first; (o) ordinary, (s) small:
+
+| case | true / allowed | what the proof does not see | does `sim` contradict it |
+| --- | --- | --- | --- |
+| adjustable-regulator (o) | 18.3 / 2 V | an LM317 keeps 1.25 V against ADJ, the proof counts against ground | yes |
+| slow-gate-and-pulsed-supply (s) | 12 V in pulses, mean 6 / 1 V | a resistor holds a gate at its source only while the source stands still | if the pin toggles |
+| pump-beside-a-minus-supply (s) | 5.0 / 1 V | ground gets among the nets with a voltage, and all pumps of that board are left out | if the pin toggles |
+| gate-line-from-a-panel (s) | 5.0 / 1 V | an N gate in the air keeps its charge | no, there the gate loses it within a tenth of a second |
+| beat-from-outside (s) | 5.0 / 1 V | a source beyond a plug swings | not tried |
+| doubler-on-a-supply (s), pump-at-a-held-supply (s) | 8.3 / 6, 3.2 / 1 V | a net behind a diode of a supply counts as standing still | if the pin toggles |
+| coil-at-a-bridge (s) | 23.2 / 15 V | the switches inside a motor driver make a step-up of a coil | with IN1 high and IN2 toggling |
+| pump-at-a-converter (s) | 2.2 / 1 V | the switching pin of a converter moves by itself | yes, needs no firmware |
+| six-cells (o) | 1.13 / 1 V | a full battery has 1.135 times its name, a lead one 1.2 | yes |
+| thin-ground-wire (o), J021 names it | 5.0 / 1 V | a wire has resistance | no, wires are ideal there |
+
+Right machines that are refused, the worst first: `coil-behind-the-button` (any valve, relay or contactor with its diode behind the
+button) and `relay-that-holds-itself`, both new in cff3b995; `relay-on-the-minus-side`; `right-bridge-behind-the-button` (a guessed diode
+from an input of a motor driver to its supply).
+
+What the second witness needs: every pin driven by itself, one at 25 kHz with the others low and high, neighbours against each other; gates
+in the air that keep their charge; the diodes that the proof guesses; supplies at both ends of their range; a look after the button is let
+go. To blame no right machine: 10 kohm at the net, for without a load it keeps 4.8 V for more than 5 s, and the mean over some
+milliseconds instead of the peak, for spikes of half a microsecond come through a transistor that is off.
+
+# The first round: 797a970d
 
 A reader who took no part in the work looked for machines whose net J021 calls dead although ngspice finds it alive, and
 for machines that J020 refuses although nothing is wrong. Read and run at machine 797a970d; the line numbers are those of

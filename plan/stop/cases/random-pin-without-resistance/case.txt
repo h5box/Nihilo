@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = a pin holds its voltage against any load, for its resistance is used only while the chip pulls low

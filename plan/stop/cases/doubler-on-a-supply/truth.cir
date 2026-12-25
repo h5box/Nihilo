@@ -1,0 +1,18 @@
+doubler-on-a-supply: after the press
+.model d4148 d is=1.06e-8 n=1.997 rs=1.076 cjo=0.78p
+v5 v5 0 5
+vpin p 0 pulse(0 5 0 20n 20n 20u 40u)
+rpin p pin 40
+c1 pin q 100n
+d1 v5 q d4148
+d2 q out d4148
+c2 out 0 100n
+* The contact is open.
+rl out 0 10k
+.control
+tran 100n 20m 0 100n
+meas tran level min v(out) from=18m to=20m
+echo v(out) = $&level
+quit
+.endc
+.end

@@ -26,6 +26,7 @@ commit that also deletes it here; what nobody has moved is lost. A sentence that
 | `facts/library.md`, `parts.md`, `lists/` | docs/PARTS.md: sources that are open to us, how a part is added and tested, and one table of parts that were left out and why | parts-base |
 | `reviews/joint24.md`, `reviews/arm-driver.md` | every finding is repaired, or answered in docs/JOINT.md and `examples/arm-driver/README.md` | joint, arm |
 | `reviews/parts.md`, `exam.md`, `reviews/rules.md`, `reviews/speed.md`, `later.md` | docs/STATUS.md: results of audits and exams, and "Next", one page | integrator |
+| `accept-a/` | every line of its table is repaired, or answered in `examples/arm-driver/README.md`; what a trial needs of the tools becomes a test there | arm |
 | `faults.md`, `faults/` | docs/ARCHITECTURE.md; the devices become tests | reader-sim |
 | `stop/` | tests of `nihilo-check`; docs/ARCHITECTURE.md says on what the proof rests | machine |
 | `reviews/boards.md` | every finding is repaired, or answered where its board is described; the rules for a 24 V rail go to docs/JOINT.md, "first switch-on" to each board's README.md | joint, arm, layers, machine |
