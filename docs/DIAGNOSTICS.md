@@ -2658,7 +2658,7 @@ happened. Take the line out, so that the others stand out.
 
 ### H007 - Nobody knows this temperature
 
-A promise about the temperature of a part needs somebody who knows it. The model of a harness part
+A promise about the temperature of a part, in `safety` or as `expect temperature` of a scenario, needs somebody who knows it. The model of a harness part
 tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in its package says that
 it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
 gives, `rating { theta-ja 60C/W }`.

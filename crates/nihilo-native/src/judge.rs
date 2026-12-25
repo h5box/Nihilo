@@ -329,6 +329,10 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         Some(Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. }) => {
             format!("`{sim} --wave {}` shows what it does, and when", d.nets[*net].name)
         }
+        Some(Expectation::Temperature { part, .. }) if !d.def(*part).tells_temperature => {
+            let theta = d.def(*part).ratings.theta_ja.unwrap_or(0.0);
+            format!("that is the air and {theta} K for each watt that `{}` turned into heat in this window", d.parts[*part].path)
+        }
         _ => format!("`{sim} --wave NET` shows what a net does"),
     };
     Diag::error("S001", text)
@@ -359,6 +363,7 @@ fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
         | Expectation::NotReceived { part, .. }
         | Expectation::Fault { part, .. }
         | Expectation::Amps { part, .. }
+        | Expectation::Temperature { part, .. }
         | Expectation::Lit { part, .. }
         | Expectation::LitThroughout { part, .. }
         | Expectation::Color { part, .. }

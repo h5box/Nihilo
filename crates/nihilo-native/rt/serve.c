@@ -622,7 +622,7 @@ static bool get_steps(reader *r, nh_time origin) {
 }
 
 static bool sensible(const nh_check *k) {
-    if (k->kind < NH_RECEIVED || k->kind > NH_COLOR_THROUGHOUT) {
+    if (k->kind < NH_RECEIVED || k->kind > NH_WARMTH) {
         return refuse("there is no expectation %d", k->kind);
     }
     if (k->kind == NH_VOLTS || k->kind == NH_EDGES) {
@@ -666,7 +666,7 @@ static bool get_checks(reader *r, nh_time origin) {
         if (!thinkable(to)) {
             return false;
         }
-        if (nh_of_pixels(&k)) {
+        if (nh_of_pixels(&k) || k.kind == NH_WARMTH) {
             k.a = INFINITY;
             k.b = -INFINITY;
         }

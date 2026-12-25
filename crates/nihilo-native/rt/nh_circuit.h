@@ -171,6 +171,8 @@ void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *m
  * net up to the last change or advance. A reset does not touch them. */
 double nh_circuit_coulombs(const nh_circuit *c, nh_time t, int part);
 void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls);
+/* What a part has taken up to t since the last reset, as nh_circuit_stats() says it. */
+double nh_circuit_joules(const nh_circuit *c, nh_time t, int part);
 
 /* Voltage curves. For each traced net the circuit calls nh_trace(), which the
  * scheduler implements, often enough that straight lines between the points
