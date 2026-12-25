@@ -149,6 +149,9 @@ static void clocks_update(nh_part *p, chip *c) {
     c->rcc.period[O_HSI] = period_of(16e6 * error);
     c->rcc.period[O_HSE] = broken(p) ? 0 : period_of(nh_param(p, PARAM_HSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
+#ifdef PARAM_LSE
+    c->rcc.period[O_LSE] = period_of(nh_param(p, PARAM_LSE));
+#endif
     uint32_t r = c->rcc.pllcfgr, m = r & 63, multiplier = r >> 6 & 511, source = (c->rcc.cfgr & SWS) >> 2;
     c->rcc.period[O_PLL] = multiplier ? (c->rcc.period[pll_input(c)] * m + multiplier / 2) / multiplier : 0;
     c->rcc.sysclk = source == SW_PLL ? pll_output(c) : c->rcc.period[source == SW_HSE ? O_HSE : O_HSI];
@@ -289,9 +292,13 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
         if (!oscillator_ready(c, pll_input(c)))
             return; /* it begins when its input has come */
     }
-    if (which == O_LSE || (which == O_HSE && !c->rcc.period[O_HSE])) {
-        nh_note(p, "%s is switched on, but the board has no crystal for it, or it has broken",
-                which == O_HSE ? "HSE" : "LSE");
+    if (which == O_LSE && !c->rcc.period[O_LSE]) {
+        nh_note(p, "LSE is switched on, but the board has no 32.768 kHz crystal (fit crystal/fc-135 on PC14/PC15 with "
+                   "lse: 32.768kHz)");
+        return;
+    }
+    if (which == O_HSE && !c->rcc.period[O_HSE]) {
+        nh_note(p, "HSE is switched on, but the board has no crystal for it, or it has broken");
         return;
     }
     wait_time(c, wait, c->now + o->starts);
@@ -486,6 +493,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             rtc_clear(p, c);
         }
         clocks_update(p, c);
+        pads_refresh(p, c); /* a crystal takes its pins */
         break;
     case RCC_CSR:
         if (value & RMVF)

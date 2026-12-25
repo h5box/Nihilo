@@ -349,6 +349,32 @@ TEST(identity) {
     expect_fault("not modelled");
 }
 
+/* 08-10: RM0440 7.4.27 / RM0444 5.4.23 — LSE crystal (32.768 kHz on PC14/PC15) sets LSERDY when fitted;
+ * without it LSERDY stays low and the log names the missing crystal part (crystal/fc-135).
+ * Mirrors Zephyr nucleo_g431rb and ChibiOS STM32G4 stm32_clock_init(). */
+TEST(lse_crystal) {
+    const uint32_t rcc_bdcr = 0x40021090u;
+    rig_new();
+    bench_param(b, PARAM_LSE, 32768);
+    rig_on();
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(PWR_CR1, BIT(8)); /* DBP */
+    set_bits(rcc_bdcr, BIT(0));
+    run_for(1999 * NH_MS);
+    CHECK(!(get(rcc_bdcr) & BIT(1)));
+    run_for(2 * NH_MS);
+    CHECK(get(rcc_bdcr) & BIT(1));
+    no_fault();
+
+    rig_start(); /* without a 32.768 kHz crystal LSERDY stays low and the log names crystal/fc-135 */
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(PWR_CR1, BIT(8));
+    set_bits(rcc_bdcr, BIT(0));
+    run_for(2100 * NH_MS);
+    CHECK(!(get(rcc_bdcr) & BIT(1)));
+    CHECK(strstr(bench_log(b), "crystal/fc-135"));
+}
+
 int main(void) {
     RUN(after_a_reset);
     RUN(dividers);
@@ -369,5 +395,6 @@ int main(void) {
     RUN(resets);
     RUN(boot_pin);
     RUN(identity);
+    RUN(lse_crystal);
     return verdict();
 }

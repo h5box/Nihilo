@@ -38,7 +38,9 @@ static uint32_t rubbish(uint32_t n) {
 /* Everything returns to its initial value, the pin NRST goes low for a moment (RM 7.1.2), and the
  * core starts once it is high again. */
 static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
-    uint32_t bdcr = cause & RESET_POWER ? 0 : c->rcc.bdcr; /* RM 7.1.3: RTC goes on, unless the supply was away. */
+    uint32_t bdcr =
+        cause & RESET_POWER ? 0 : c->rcc.bdcr; /* RM 7.1.3: LSE and RTC go on, unless the supply was away. */
+    uint64_t crystal_due = c->due[WAIT_LSE];
     nh_core_reset(p);
     memset((char *)c + offsetof(chip, due), 0, sizeof *c - offsetof(chip, due));
     for (int i = 0; i < WAITS; i++)
@@ -57,6 +59,8 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->rcc.bdcr = bdcr;
     if (cause & RESET_POWER)
         rtc_clear(p, c);
+    else
+        c->due[WAIT_LSE] = crystal_due;
     rcc_reset(p, c, 0);
     blocks_open(p, c);
     for (int n = 0; n < BLOCKS; n++)

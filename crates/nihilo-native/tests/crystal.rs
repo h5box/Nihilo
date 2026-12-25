@@ -72,3 +72,164 @@ fn starts_anew(name: &str, hardware: &str) {
     let (wrong, said) = run(name, &format!("{device}{scenario}"), &format!("#define BY_HAND\n{}", read("main.c")));
     assert!(wrong.is_empty(), "{wrong:#?}\n{said}");
 }
+
+/// 08-10: Stm32g431cb, Stm32g031g8, and Stm32f405rg accept `lse: 32.768kHz` with `crystal/fc-135`
+/// on PC14/PC15 and set RCC_BDCR.LSERDY; without it LSERDY stays low and the log names `crystal/fc-135`.
+#[test]
+fn lse_crystal_sets_lserdy_on_stm32_and_stm32f4() {
+    let cases = [
+        (
+            "lse-g431",
+            r#"
+use mcu/stm32, crystal/fc-135, passive, world/bench-supply, world/terminal
+device LseG4 {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32g431cb(lse: 32.768kHz)
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    xtal: Fc135
+    mcu.PC14 -- xtal.X1 -- cl1: Cap(18pF) -- GND
+    mcu.PC15 -- xtal.X2 -- cl2: Cap(18pF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+scenario lse for 2.2s {
+    at 0s set supply.volts 3.3V
+    expect term "lse ok\n" by 2.15s
+}
+"#,
+            r#"
+#include "board.h"
+#include "hal.h"
+#define RCC_APB1ENR1 (*(volatile uint32_t *)0x40021058u)
+#define RCC_BDCR     (*(volatile uint32_t *)0x40021090u)
+#define PWR_CR1      (*(volatile uint32_t *)0x40007000u)
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    RCC_APB1ENR1 |= (1u << 28);
+    PWR_CR1 |= (1u << 8);
+    RCC_BDCR |= 1u;
+    while (!(RCC_BDCR & 2u)) hal_idle();
+    hal_uart_puts(BOARD_SERIAL, "lse ok\n");
+    for (;;) hal_idle();
+}
+"#,
+        ),
+        (
+            "lse-g031",
+            r#"
+use mcu/stm32, crystal/fc-135, passive, world/bench-supply, world/terminal
+device LseG0 {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32g031g8(lse: 32.768kHz)
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    xtal: Fc135
+    mcu.PC14 -- xtal.X1 -- cl1: Cap(18pF) -- GND
+    mcu.PC15 -- xtal.X2 -- cl2: Cap(18pF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+scenario lse for 2.2s {
+    at 0s set supply.volts 3.3V
+    expect term "lse ok\n" by 2.15s
+}
+"#,
+            r#"
+#include "board.h"
+#include "hal.h"
+#define RCC_APBENR1 (*(volatile uint32_t *)0x4002103cu)
+#define RCC_BDCR    (*(volatile uint32_t *)0x4002105cu)
+#define PWR_CR1     (*(volatile uint32_t *)0x40007000u)
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    RCC_APBENR1 |= (1u << 28);
+    PWR_CR1 |= (1u << 8);
+    RCC_BDCR |= 1u;
+    while (!(RCC_BDCR & 2u)) hal_idle();
+    hal_uart_puts(BOARD_SERIAL, "lse ok\n");
+    for (;;) hal_idle();
+}
+"#,
+        ),
+        (
+            "lse-f405",
+            r#"
+use mcu/stm32f4, crystal/fc-135, passive, world/bench-supply, world/terminal
+device LseF4 {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32f405rg(lse: 32.768kHz)
+    mcu.VDD_19 -- V3V3
+    mcu.VDD_32 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDD_64 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VBAT -- V3V3
+    mcu.VSS_18 -- GND
+    mcu.VSS_63 -- GND
+    mcu.VSSA -- GND
+    mcu.VCAP_1 -- c1: Cap(2.2uF) -- GND
+    mcu.VCAP_2 -- c2: Cap(2.2uF) -- GND
+    xtal: Fc135
+    mcu.PC14 -- xtal.X1 -- cl1: Cap(18pF) -- GND
+    mcu.PC15 -- xtal.X2 -- cl2: Cap(18pF) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+scenario lse for 2.2s {
+    at 0s set supply.volts 3.3V
+    expect term "lse ok\n" by 2.15s
+}
+"#,
+            r#"
+#include "board.h"
+#include "hal.h"
+#define RCC_APB1ENR (*(volatile uint32_t *)0x40023840u)
+#define RCC_BDCR    (*(volatile uint32_t *)0x40023870u)
+#define PWR_CR      (*(volatile uint32_t *)0x40007000u)
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    RCC_APB1ENR |= (1u << 28);
+    PWR_CR |= (1u << 8);
+    RCC_BDCR |= 1u;
+    while (!(RCC_BDCR & 2u)) hal_idle();
+    hal_uart_puts(BOARD_SERIAL, "lse ok\n");
+    for (;;) hal_idle();
+}
+"#,
+        ),
+    ];
+    for (name, hardware, program) in cases {
+        let (wrong, said) = run(name, hardware, program);
+        assert!(wrong.is_empty(), "{name}: {wrong:#?}\n{said}");
+    }
+}

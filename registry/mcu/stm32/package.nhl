@@ -14,6 +14,8 @@ part Stm32g431cb {
     param hse frequency 0Hz
     // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
     param hse-lasts time 0s
+    // The 32.768 kHz crystal at PC14 and PC15 (e.g. crystal/fc-135), 0Hz without one: `mcu: Stm32g431cb(lse: 32.768kHz)`.
+    param lse frequency 0Hz
 
     // DS12589 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -209,6 +211,7 @@ part Stm32g431cb {
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
     need crystal PF0 PF1 hse
+    need crystal PC14 PC15 lse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -333,6 +336,8 @@ part Stm32g474rb {
     param hse frequency 0Hz
     // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
     param hse-lasts time 0s
+    // The 32.768 kHz crystal at PC14 and PC15 (e.g. crystal/fc-135), 0Hz without one: `mcu: Stm32g474rb(lse: 32.768kHz)`.
+    param lse frequency 0Hz
 
     // DS12288 Rev 6, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -575,6 +580,7 @@ part Stm32g474rb {
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PG10 100nF within 8mm
     need crystal PF0 PF1 hse
+    need crystal PC14 PC15 lse
     // As shipped, a high level here at reset starts the loader of the maker instead of the
     // program, so the pin is kept for that and never assigned.
     need pull-down PB8 10k
@@ -712,6 +718,8 @@ part Stm32g474rb {
 part Stm32g031g8 {
     class mcu
     brief "STM32G031G8U6: Cortex-M0+, 64 MHz, 64 KiB flash, 8 KiB RAM, UFQFPN-28"
+    // The 32.768 kHz crystal at PC14 and PC15 (e.g. crystal/fc-135), 0Hz without one: `mcu: Stm32g031g8(lse: 32.768kHz)`.
+    param lse frequency 0Hz
 
     // DS12992 Rev 4, "I/O port characteristics" and "Voltage characteristics". 5 V are only allowed while the
     // chip has its supply: without one a pin stands 4 V. The output resistance is what the
@@ -838,6 +846,7 @@ part Stm32g031g8 {
     need decoupling VDD 4.7uF within 10mm
     // Reset, with its own pull-up resistor; the capacitor keeps sparks from resetting the chip.
     need decoupling PF2 100nF within 8mm
+    need crystal PC14 PC15 lse
     need access PA13
     need access PA14
     need access PF2

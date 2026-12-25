@@ -14,6 +14,8 @@ part Stm32f405rg {
     param hse frequency 0Hz
     // The crystal breaks at this time of a simulation; 0s: never. For a try of what the device does then.
     param hse-lasts time 0s
+    // The 32.768 kHz crystal at PC14 and PC15 (e.g. crystal/fc-135), 0Hz without one: `mcu: Stm32f405rg(lse: 32.768kHz)`.
+    param lse frequency 0Hz
     // What a computer knows the device by, with `usbfs`. These numbers are for trials only
     // (https://pid.codes/1209/0001/): whoever sells a device needs numbers of their own.
     param usb-vendor number 4617
@@ -242,6 +244,7 @@ part Stm32f405rg {
     // Figure 38; the pin has its own pull-up resistor.
     need decoupling NRST 100nF within 8mm
     need crystal PH0 PH1 hse
+    need crystal PC14 PC15 lse
     // A high level here at a reset starts the loader of the maker instead of the program (RM0090, 2.4).
     need pull-down BOOT0 10k
     need access PA13

@@ -353,6 +353,31 @@ TEST(clocks_of_a_sleeping_core) {
     expect_fault("stops while the core sleeps");
 }
 
+/* 08-10: RM0090 7.3.20 — LSE crystal (32.768 kHz on PC14/PC15) sets LSERDY when fitted;
+ * without it LSERDY stays low and the log names the missing crystal part.
+ * Mirrors STM32CubeF4 RTC_Calendar and PWR_STOP. */
+TEST(lse_crystal) {
+    rig_new();
+    bench_param(b, PARAM_LSE, 32768);
+    rig_on();
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(PWR_CR, BIT(8)); /* DBP */
+    set_bits(RCC_BDCR, BIT(0));
+    run_for(1999 * NH_MS);
+    CHECK(!(get(RCC_BDCR) & BIT(1)));
+    run_for(2 * NH_MS);
+    CHECK(get(RCC_BDCR) & BIT(1));
+    no_fault();
+
+    rig_start(); /* without a 32.768 kHz crystal LSERDY stays low and the log names crystal/fc-135 */
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(PWR_CR, BIT(8));
+    set_bits(RCC_BDCR, BIT(0));
+    run_for(2100 * NH_MS);
+    CHECK(!(get(RCC_BDCR) & BIT(1)));
+    CHECK(strstr(bench_log(b), "crystal/fc-135"));
+}
+
 int main(void) {
     RUN(after_a_reset);
     RUN(dividers);
@@ -373,5 +398,6 @@ int main(void) {
     RUN(stray_write);
     RUN(boot_pin);
     RUN(clocks_of_a_sleeping_core);
+    RUN(lse_crystal);
     return verdict();
 }

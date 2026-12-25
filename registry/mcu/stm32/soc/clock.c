@@ -354,8 +354,11 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
     }
     if (which == O_HSE || which == O_LSE) {
         if (!crystal(p, which)) {
-            nh_note(p, "%s is switched on, but the board has no crystal for it, or it has broken",
-                    which == O_HSE ? "HSE" : "LSE");
+            if (which == O_LSE)
+                nh_note(p, "LSE is switched on, but the board has no 32.768 kHz crystal (fit crystal/fc-135 on "
+                           "PC14/PC15 with lse: 32.768kHz)");
+            else
+                nh_note(p, "HSE is switched on, but the board has no crystal for it, or it has broken");
             return;
         }
     }
@@ -596,6 +599,7 @@ static void rcc_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
             rtc_clear(p, c);
         }
         clocks_update(p, c);
+        pads_refresh(p, c); /* a crystal takes its pins */
         break;
     case RCC_CSR:
         if (value & RMVF)

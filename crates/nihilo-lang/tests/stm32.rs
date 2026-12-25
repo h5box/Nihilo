@@ -101,6 +101,9 @@ fn a_crystal_keeps_its_pins() {
     let c = run("Stm32g431cb(hse: 8MHz)", "mcu.out(led, pin: PF1) -- r: Res(1k) -- GND");
     let told = c.diags.0.iter().find(|d| d.code == "E060").unwrap_or_else(|| panic!("{:#?}", c.diags.0));
     assert!(told.message.contains("PF1 is for the crystal of `hse`"), "{}", told.message);
+    let c = run("Stm32g431cb(lse: 32.768kHz)", "mcu.in(sense, pin: PC14) -- r: Res(1k) -- GND");
+    let told = c.diags.0.iter().find(|d| d.code == "E060").unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+    assert!(told.message.contains("PC14 is for the crystal of `lse`"), "{}", told.message);
 }
 
 /// Its drivers read the crystal under one name, whatever the source calls the chip.
@@ -113,9 +116,24 @@ fn drivers_know_the_crystal() {
             assert!(told.iter().any(|x| x.name == name && x.value == hertz), "{name} {told:#?}");
         }
         let id = d.mcus().next().unwrap();
-        // The second pair is the crystal that breaks in a scenario.
-        assert_eq!(d.value_macros(id), ["MCU_HSE_HERTZ", "CHIP_HSE_HERTZ", "MCU_HSE_LASTS_MICROSECONDS", "CHIP_HSE_LASTS_MICROSECONDS"]);
+        // The second pair is the crystal that breaks in a scenario, the third is the 32.768 kHz LSE crystal.
+        assert_eq!(
+            d.value_macros(id),
+            [
+                "MCU_HSE_HERTZ",
+                "CHIP_HSE_HERTZ",
+                "MCU_HSE_LASTS_MICROSECONDS",
+                "CHIP_HSE_LASTS_MICROSECONDS",
+                "MCU_LSE_HERTZ",
+                "CHIP_LSE_HERTZ",
+            ]
+        );
         // It is not what one orders it by.
         assert_eq!(d.parts[id].value, None);
+    }
+    let d = run("Stm32g431cb(lse: 32.768kHz)", "").design.unwrap();
+    let told = d.defines(d.mcus().next().unwrap());
+    for name in ["MCU_LSE_HERTZ", "CHIP_LSE_HERTZ"] {
+        assert!(told.iter().any(|x| x.name == name && x.value == "32768"), "{name} {told:#?}");
     }
 }
