@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 1V
+why = every input of a chip gets a diode to the supply of its chip in the proof, also where the package gives the input a range of its own

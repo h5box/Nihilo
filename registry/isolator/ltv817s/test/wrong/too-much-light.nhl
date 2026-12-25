@@ -1,0 +1,31 @@
+// S002
+// 5 V less 1.35 V over 63 ohm: 57 mA, a tenth more than the light bears.
+use isolator/ltv817s
+use passive
+use world/bench-supply
+
+device Glare {
+    net V5 5V
+    net GND ground
+    net OUT
+    o: Ltv817s
+    V5 -- r1: Res(220) -- o.A
+    V5 -- r3: Res(220) -- o.A
+    V5 -- r4: Res(220) -- o.A
+    V5 -- r5: Res(470) -- o.A
+    o.K -- GND
+    V5 -- r2: Res(10k) -- OUT
+    o.C -- OUT
+    o.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario shines for 5ms {
+    set supply.volts 5V
+    expect volts OUT ..0.2V from 1ms
+}

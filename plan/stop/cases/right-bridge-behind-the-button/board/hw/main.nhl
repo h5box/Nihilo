@@ -1,0 +1,24 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a, transistor/ao3401a
+use passive
+use world/bench-supply
+use motor-driver/h-bridge
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net OUT 12V
+    // The whole supply of the motor runs through the button.
+    V12 -- stop: Mushroom -- OUT
+    OUT -- c1: Cap(100nF, volts: 50V) -- GND
+    d: Drv8871; d.VM -- OUT; d.GND -- GND; d.PGND -- GND; d.PAD -- GND
+    d.ILIM -- r1: Res(47k) -- GND
+    d.IN1 -- mcu.out(forward); d.IN2 -- mcu.out(back)
+    d.OUT1 -- motor: Res(2.2k) -- d.OUT2
+    OUT -- load: Res(10k) -- GND
+}

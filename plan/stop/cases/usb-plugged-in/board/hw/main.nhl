@@ -1,0 +1,18 @@
+use connector/usb-c
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net VIN 5V
+    net OUT 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- VIN; main.N -- GND }
+    VIN -- stop: Mushroom -- OUT
+    // To load the firmware; a laptop feeds the board as well then.
+    usb: UsbC; usb.VBUS -- OUT; usb.GND -- GND; usb.SHELL -- GND
+    usb.CC1 -- rc1: Res(5.1k) -- GND; usb.CC2 -- rc2: Res(5.1k) -- GND
+    OUT -- load: Res(1k) -- GND
+    board { place usb edge bottom }
+}

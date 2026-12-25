@@ -1,8 +1,9 @@
 //! The `board` of the source: outline, holes, places and texts.
 
 use super::Sheet;
+use crate::geometry::to_ring;
 use nihilo_geom::Point;
-use nihilo_ir::Face;
+use nihilo_ir::{Cutout, DesignRules, Face};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
@@ -46,8 +47,9 @@ fn deg(v: f64) -> String {
 impl Sheet<'_> {
     pub(super) fn layout(&self, out: &mut String, order: &[usize]) {
         let b = &self.board.outline;
-        let _ = writeln!(out, "    board {{\n        size {} x {}", mm(b.width), mm(b.height));
-        let _ = writeln!(out, "        corner {}", mm(b.corner));
+        out.push_str("    board {\n");
+        self.shape(out);
+        self.build(out);
         self.look(out);
         self.screws(out);
         out.push_str("        // The board has the test points it had.\n        test-points none\n\n");
@@ -77,20 +79,78 @@ impl Sheet<'_> {
         out.push_str("    }\n");
     }
 
+    /// The outline and what is cut out of it.
+    fn shape(&self, out: &mut String) {
+        let b = &self.board.outline;
+        let radius = |r: f64| if r == 0.0 { String::new() } else { format!(" corner {}", mm(r)) };
+        if !b.corners.is_empty() {
+            out.push_str("        outline {\n");
+            for c in &b.corners {
+                let _ = writeln!(out, "            at {} {}{}", mm(c.x_mm), mm(c.y_mm), radius(c.r_mm));
+            }
+            out.push_str("        }\n");
+        } else if b.width == b.height && 2.0 * b.corner == b.width {
+            let _ = writeln!(out, "        circle {}", mm(b.width));
+        } else {
+            let _ = writeln!(out, "        size {} x {}\n        corner {}", mm(b.width), mm(b.height), mm(b.corner));
+        }
+        for c in b.cutouts.iter().chain(&self.cutouts) {
+            let at = format!("at {} {}", mm(c.x_mm), mm(c.y_mm));
+            if c.is_round() {
+                let _ = writeln!(out, "        cutout circle {} {at}", mm(c.w_mm));
+                continue;
+            }
+            let rot = if c.rot_deg == 0.0 { String::new() } else { format!(" rot {}", deg(c.rot_deg)) };
+            // Narrower corners than the cutter has nobody mills.
+            let r = radius(c.corner_mm.max(Cutout::CUTTER_MM / 2.0));
+            let _ = writeln!(out, "        cutout {} x {} {at}{r}{rot}", mm(c.w_mm), mm(c.h_mm));
+        }
+    }
+
+    /// Copper inside of the board. The language fills it by itself.
+    fn build(&self, out: &mut String) {
+        let old = self.board.inner.len() + 2;
+        if old == 2 {
+            return;
+        }
+        let new = old.next_multiple_of(2).min(6);
+        let about = if new == old { String::new() } else { format!("    // ASSUMED: the old board has {old}, which is not sold here") };
+        let _ = writeln!(out, "        layers {new}{about}");
+        let pin_on = crate::parts::pin_on(self.board, self.found, self.library);
+        let name = |copper: &usize| {
+            let net = pin_on.get(copper).and_then(|(p, pin)| self.wiring.of[*p][*pin]);
+            net.and_then(|n| self.wiring.nets[n].name.as_deref()).unwrap_or("a wire without a name")
+        };
+        let widest = self.board.nets.widest();
+        let inside = widest[1..old - 1].iter().map(|n| n.as_ref().map_or("nothing", name)).collect::<Vec<_>>();
+        let _ = writeln!(out, "        // Inside, the old board has most copper of {}, from the top downwards.", inside.join(", "));
+    }
+
     /// What the files tell of the bare board, and what the language takes for the rest.
     fn look(&self, out: &mut String) {
-        let look = &self.look;
+        // The factory presses only this for more than two layers, and puts gold on six.
+        let layers = self.board.inner.len() + 2;
+        let look = &Look {
+            thickness: self.look.thickness.filter(|t| layers == 2 || (t - 1.6).abs() < 0.001),
+            finish: if layers > 4 { Some("enig") } else { self.look.finish },
+            ..self.look.clone()
+        };
+        if let Some(t) = self.look.thickness.filter(|_| look.thickness.is_none()) {
+            let _ = writeln!(out, "        // ASSUMED: 1.6 mm thick. The old board has {} and is not sold here so.", mm(t));
+        }
+        let rules = [look.letters.map(|h| format!("silk-text {}", mm(h))), self.rim().map(|r| format!("edge {}", mm(r)))];
+        let rules: Vec<String> = rules.into_iter().flatten().collect();
         let told = [
             look.thickness.map(|t| format!("thickness {}", mm(t))),
             look.color.map(|c| format!("color {c}")),
             look.finish.map(|f| format!("finish {f}")),
-            look.letters.map(|h| format!("rules {{ silk-text {} }}", mm(h))),
+            (!rules.is_empty()).then(|| format!("rules {{ {} }}", rules.join("; "))),
         ];
         for line in told.into_iter().flatten() {
             let _ = writeln!(out, "        {line}");
         }
         let usual = [
-            look.thickness.is_none().then_some("1.6 mm thick"),
+            self.look.thickness.is_none().then_some("1.6 mm thick"),
             look.color.is_none().then_some("green"),
             look.finish.is_none().then_some("lead-free tin on the pads"),
         ];
@@ -98,6 +158,16 @@ impl Sheet<'_> {
         if !usual.is_empty() {
             let _ = writeln!(out, "        // ASSUMED, as the files do not say: {}.", usual.join(", "));
         }
+    }
+
+    /// How near pads come to the edge of the board, if that is nearer than usual and the factory allows it.
+    fn rim(&self) -> Option<f64> {
+        let edge = self.board.outline.ring();
+        let inside = |p: &Point| nihilo_geom::contains(&[edge.clone().into()], *p);
+        let pads = self.found.parts.iter().flat_map(|p| p.fit.lands.iter().flatten()).map(|l| &self.board.lands.pads[*l]);
+        let rims = pads.filter(|l| l.ring.iter().all(inside)).flat_map(|l| &l.ring).map(|p| to_ring(*p, &edge));
+        let least = (rims.fold(f64::INFINITY, f64::min) * 100.0 + 0.1).floor() / 100.0;
+        (DesignRules::LIMIT.edge_mm..DesignRules::default().edge_mm).contains(&least).then_some(least)
     }
 
     /// One statement for a hole in every corner, else each by itself.

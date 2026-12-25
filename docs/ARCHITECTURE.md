@@ -181,7 +181,7 @@ they are conductances into the same node.
 
 ### Messages
 
-A character of a serial line, a word over SPI, a frame of CAN and a packet of USB are one event each, `nh_msg`,
+A character of a serial line, a word over SPI, a frame of CAN, a packet of USB and a pair of samples over I2S are one event each, `nh_msg`,
 with the time that they take on the wire. `rt/talk.c` carries them. The wires count all the same:
 when a port sends, the runtime solves the small network around its output twice, once with the
 line at rest and once with it active, with every resistor, coil, switch, transistor, pull and
@@ -202,7 +202,8 @@ arrives damaged. Which packet follows which, retries and time-outs are up to the
 Not everybody knows messages. If somebody on the way reads edges, and always in `exact`, a serial
 character and a word over SPI are made of edges as well. A part with `spi()` gets the word and is not told of
 the edges that belong to it; if none that is selected has `spi()`, the answer is what MISO is at the edges.
-A port that hears characters samples those that others make bit by bit.
+A port that hears characters samples those that others make bit by bit. A frame of I2S is told at its end to all parts with
+`sound()`, which then say what they put on the wire during the next one.
 
 A pulse train (`nh_pwm`, and `nh_pwm_around` with the pulse at both ends of the period) is told to those who hear it
 if all of them take it as a message; otherwise it makes edges on the wire. A part that is told may answer that it wants the
@@ -312,6 +313,10 @@ A circuit takes many steps within one of the bodies. `nh_bodies_lend` gives it t
 an angle, a speed, an inertia and a constant torque with everything in them that hangs on it, rubs or stands at a
 stop. `nh_bodies_take` turns the speed that the circuit ends with into the mean torque of the motor, and after the step the
 shaft has that speed.
+
+A model that turns a shaft tells what drives as `nh_torque` and what rubs, losses of a gear among it, as `nh_friction`. Friction
+that a model works out itself and tells as a torque holds until it looks again, and by then the joint may have run against its stop: it
+is then thrown back.
 
 The arm of `registry/world/so101` does the same in a device: its six joints are shafts, on which servos hang, and the
 engine is asked every millisecond.
@@ -701,10 +706,10 @@ pub fn factory_files_with(d: &Design, l: &Layout, beside: &Beside) -> Vec<(Strin
 /// `<name>.kicad_pcb` and, with our rules, `<name>.kicad_pro`; `<name>.kicad_dru` where the
 /// voltage of a net asks for distances of its own.
 pub fn kicad_project(d: &Design, l: &Layout) -> Vec<(String, Vec<u8>)>;
-/// `plastic_cm3`: volume of the printed parts of one device.
-pub fn cost(d: &Design, l: &Layout, plastic_cm3: f64, devices: u32) -> CostReport;
+/// `Bodies`: the volume of the enclosure of one device, and its solids.
+pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport;
 /// Several kinds of board in one machine: an order for each, and one table of all parts.
-pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub plastic_cm3: f64, pub each: u32 }
+pub struct Job<'a> { pub name: &'a str, pub d: &'a Design, pub l: &'a Layout, pub bodies: Bodies, pub each: u32 }
 pub fn machine_cost(jobs: &[Job], machines: u32) -> MachineCost;
 /// `order.md`. `purchase.csv` among the factory files is for `limits.quantity` devices.
 pub fn order_sheet(d: &Design, l: &Layout, devices: u32) -> String;
@@ -736,7 +741,9 @@ impl Solid {
 /// What each load of the source does, and M007 where it is too much.
 pub fn strength(spec: &SolidSpec, solid: &Solid) -> Result<(Vec<Holds>, Diags), Diag>;
 /// The steps of each assembly in words, its mass and lists, and M009 to M011 where it does not go together.
-pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)]) -> (Vec<Assembled>, Diags);
+pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags);
+/// The device or a piece of it as something that `assemble` can put: `ready`.
+pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled;
 
 // nihilo-physics
 /// The heat of every part in the scenario that heats it most.
@@ -791,7 +798,9 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F028). The ways of
+it only outwards. Large ceramic capacitors keep away from edge and screws (F028).
+What takes sparks is drawn to the plugs that it is connected to (F032): `nihilo_geom::place::struck`
+says which parts these are, for the placer and for the rule. The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
 take from their width. Whether the copper is wide enough shows only once it is there: `layout`
 sends the stated current from every contact of such a net to every other but capacitors and asks the
@@ -833,7 +842,8 @@ lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitc
 together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. `layout/route/rooms.rs` sets places aside for nets that carry
+that grows, until none does. Nets of more than 30 V have a grid of their own over the same
+nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
 computes the areas from exact shapes, not from the grid. `layout/route/missing.rs` reads from the
@@ -890,7 +900,7 @@ Enclosures and jigs stay with the slabs of `nihilo-mech`, which are faster and s
 ### The bench of whole boards
 
 What a change of the placer or the router is worth shows only on whole boards.
-`crates/nihilo-fab/tests/bench.rs` lays out six of our own with 48 parts and more, and those
+`crates/nihilo-fab/tests/bench.rs` lays out eleven of our own with 48 parts and more, and those
 of [PCBench](https://github.com/PCBench/PCBench) that `bench/chosen.txt` names. The boards of
 PCBench belong to many people and none of them is in this repository.
 
@@ -1058,7 +1068,7 @@ how far it has gone since the record began. Then:
    in five rounds. Named are those that leave at most twice as much as the best, and none that leaves 30 % of the
    difference. If some agree until the end of the record, only those are named.
 3. A joint or a bridge? Only if no number explains all: each joint is a resistor in a circuit of its own, all bridges are
-   resistors in one circuit, and the search is that of step 2. A device that takes ten times the work of the sound one is
+   resistors in one circuit, and the search is that of step 2. A device that takes four times the work of the sound one is
    given up, and the report has the number of those.
 
 *Whether the device works* is judged by its own scenarios, begun again on the living device.
@@ -1084,6 +1094,17 @@ what the harness tells the device, such as a level switch or a start button on a
 switches that are no buttons; nothing at all is owed while a load of the harness is told to take
 another current. How long the device needs afterwards does not matter there, up to the 10 s below.
 
+A scenario in which a heater never comes on says nothing about the heater. So all scenarios run once
+undisturbed, in fifty pieces, and a part that takes 0.25 W or more in one and less than a quarter of that ever in the usual one is
+a load that no attack would meet at work (`redteam/loads.rs`). The scenario that shows it joins the others, and
+the attacks that speak for their kind are made again in it at the moment at which the load takes the most. The limit of 0.25 W
+is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
+several devices in a row are left out.
+
+Most attacks begin within a second of the start, and some firmware only looks for what it has lost for so
+long. Where the longest scenario is three times as long as the usual one or more, the attacks on lines and buses that speak for
+their kind come once more after that time (`.., 35s later`). The report has the time of the first blow of each attack.
+
 A promise about the supply cannot judge a device that gets another supply. The usual scenario runs
 with each supply at both ends of its range: what it promises of the net of the supply, or of a signal
 that rises by more than 80 % of what the supply rises by, is not owed in the attacks that change it,
@@ -1093,7 +1114,8 @@ scenario sets around the device, such as a temperature, is owed whatever the sup
 
 What holds throughout is `Unharmed`. After that a device has 10 s to keep all its promises
 again, `Recovered`; else it is `Stuck`, and its supply is cut for 2 s to tell the reader whether
-that helps. A scenario that a dead device would pass, or one whose firmware is held, proves
+that helps. Where that does not help, and all it misses are voltages, currents or frequencies at most 5 %
+from what they were before, it is `Shifted` (`R019`): it works, and somebody has to say whether it may. A scenario that a dead device would pass, or one whose firmware is held, proves
 nothing: then no attack counts as survived, they are `Unknown` with R008 as the reason. Where a
 device of other pieces breaks a promise, half of the deviations are taken back, and half of the
 rest, until only those are left that it takes, and up to three of them are named.
@@ -1351,8 +1373,10 @@ land patterns of the registry the parts, the registry their meaning. Positions o
 are matched with the pads, so unit, origin, side and sense of rotation of the list do not
 matter. Parts of a list without positions are found by the designators printed beside pads that
 fit them. A module of the registry is used where the board has exactly its parts with exactly
-its wires. Two layers only: a board with more is refused, because its nets would be wrong. Nothing
-relies on how a program draws: pads may be flashed or painted with lines, slots routed or
+its wires. Every layer of copper takes part in the nets, planes also when the file shows what is cut out of
+them, and a board of which one is missing is refused, because its nets would be wrong. The line around the
+board is taken apart into straight lines and arcs, and passes for an outline of the language only if what that
+draws lies within 0.02 mm of it. Nothing relies on how a program draws: pads may be flashed or painted with lines, slots routed or
 drilled hole by hole, and the strokes of a text come in any order.
 
 Whatever is not known is marked in the new source: `ASSUMED` where something was taken for

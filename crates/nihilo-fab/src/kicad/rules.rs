@@ -55,6 +55,15 @@ pub fn rules(d: &Design) -> Option<String> {
     for (volts, condition, name) in &asked {
         rule(format!("{name}, pads"), "outer", &format!("{pads} && {condition}"), spacing_mm(*volts, Between::Bare));
     }
+    // The tracks that leave its pins are as close to the next one. KiCad cannot say how far from
+    // the pin: our own check does.
+    let track = "A.Type == 'Track' && B.Type == 'Pad'";
+    for name in crowded(d) {
+        let _ = write!(
+            out,
+            "(rule \"tracks from the pins of {name}\"\n  (condition \"{track} && B.intersectsCourtyard('{name}') && A.intersectsCourtyard('{name}')\")\n  (constraint clearance (min {own}mm)))\n",
+        );
+    }
     // How far the pads of a part are apart is up to its maker.
     let _ = write!(
         out,
@@ -62,6 +71,22 @@ pub fn rules(d: &Design) -> Option<String> {
         own
     );
     Some(out)
+}
+
+/// Parts with two pins that stand closer to each other than the volts between them ask for.
+fn crowded(d: &Design) -> Vec<String> {
+    let is_crowded = |part: PartId| {
+        let pads = &d.footprint(part).pads;
+        let copper = |p: &Pad| nihilo_geom::Shape::rect((p.x, p.y), (p.w, p.h), 0.0, 0.0);
+        pads.iter().enumerate().any(|(i, a)| {
+            pads[..i].iter().any(|b| {
+                let (Some(x), Some(y)) = (d.pad_net(part, a), d.pad_net(part, b)) else { return false };
+                let must = spacing_mm(volts_between(d, x, y), Between::Covered);
+                x != y && must > 0.0 && copper(a).distance(&copper(b)) < must + d.board.rules.track_mm
+            })
+        })
+    };
+    d.real_parts().filter(|(part, _)| is_crowded(*part)).map(|(_, part)| part.refdes.clone()).collect()
 }
 
 fn one_of(item: &str, level: &Level) -> String {

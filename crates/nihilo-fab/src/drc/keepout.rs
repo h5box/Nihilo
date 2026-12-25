@@ -4,6 +4,7 @@
 use super::fault::{Fault, Faults, Owner, short};
 use super::scene::{Area, Copper, EPS_MM, Form, Scene, What, closest, outline, pad_name, pad_path};
 use nihilo_geom::{Point, Rect, Shape, area, bounds, classes, intersect, place, subtract};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// Room beside a pad inside a keep-out for the track that ends on it, about as wide
@@ -178,7 +179,7 @@ fn covered((a, b): (Point, Point), areas: &[&Area]) -> f64 {
 }
 
 fn dist(a: Point, b: Point) -> f64 {
-    (a.0 - b.0).hypot(a.1 - b.1)
+    (a.0 - b.0).hypot_(a.1 - b.1)
 }
 
 fn touches(c: &Copper, place: &Shape) -> bool {

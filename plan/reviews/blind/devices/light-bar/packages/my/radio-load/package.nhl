@@ -1,0 +1,17 @@
+package "1.0.0"
+brief "What an ESP32-C3-MINI-1 takes more while its radio sends"
+
+// `world/bench-load` would do, but it can also be a short circuit, which the red team then demands the device to live with.
+part RadioLoad {
+    class harness
+    brief "Extra current of the module while it sends"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    // The whole module takes 350 mA for moments while it sends with 802.11b, 1 Mbit/s, 20.5 dBm, the most of its data sheet
+    // (table 6-4 of https://documentation.espressif.com/esp32-c3-mini-1_datasheet_en.pdf). 20 mA of them it takes already
+    // without the radio. Below 3 V, where the module is not meant to work and `watch` holds it in reset, less in proportion:
+    // with all of it from 1 V up, the regulator would have to start into a radio that sends before the chip runs.
+    stimulus amps 0A 0A..330mA "what the module takes on top while its radio sends"
+    model { load tx P N amps amps volts_min 3V }
+}

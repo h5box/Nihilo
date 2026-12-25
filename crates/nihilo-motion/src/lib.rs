@@ -1,6 +1,7 @@
 //! Bodies, joints and what moves them. The engine itself is `rt/nh_bodies.c` of the simulator;
 //! here are the machine as data, descriptions of robots in and out, and the geometry of motion.
 //! See docs/ARCHITECTURE.md.
+#![deny(clippy::disallowed_methods)]
 
 pub mod film;
 pub mod identify;

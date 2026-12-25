@@ -1,0 +1,132 @@
+// C001 C005
+// The lowest cell has no minus: VC0 hangs in the air.
+use mcu/ch32v003
+use battery/bq76952
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use bench/stack
+use bench/shunt
+use bench/switches
+use bench/ntc
+use bench/charger
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Wrong {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net BAT
+    net PACK
+    net MINUS
+    net CP
+    net V18
+    net ALERT
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- d.i2c
+
+    d: Bq76952
+    d.VSS -- GND
+    // The inputs between the ninth and the highest cell are tied together.
+    d.BAT -- BAT
+    d.REGIN -- VBUS
+    d.REG18 -- V18
+    V18 -- c18: Cap(2.2uF) -- GND
+    VBUS -- cin: Cap(1uF) -- GND
+    BAT -- cbat: Cap(1uF, 50V) -- GND
+    d.CP1 -- CP -- cp: Cap(1uF, 25V) -- BAT
+    d.PACK -- PACK
+    d.LD -- PACK
+    d.RST_SHUT -- GND
+    net TEMP
+    d.TS1 -- TEMP
+    d.ALERT -- ALERT -- ra: Res(10k) -- V3
+    d.SRP -- GND
+    d.SRN -- MINUS
+    net S1
+    d.VC1 -- S1
+    net S2
+    d.VC2 -- S2
+    net S3
+    d.VC3 -- S3
+    net S4
+    d.VC4 -- S4
+    net S5
+    d.VC5 -- S5
+    net S6
+    d.VC6 -- S6
+    net S7
+    d.VC7 -- S7
+    net S8
+    d.VC8 -- S8
+    net S9
+    d.VC9 -- S9
+    d.VC10 -- S9
+    d.VC11 -- S9
+    d.VC12 -- S9
+    d.VC13 -- S9
+    d.VC14 -- S9
+    d.VC15 -- S9
+    d.VC16 -- BAT
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P3 -- ALERT
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        cells: BenchStack
+        cells.C0 -- GND
+        cells.C1 -- S1
+        cells.C2 -- S2
+        cells.C3 -- S3
+        cells.C4 -- S4
+        cells.C5 -- S5
+        cells.C6 -- S6
+        cells.C7 -- S7
+        cells.C8 -- S8
+        cells.C9 -- S9
+        cells.C10 -- BAT
+                shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- MINUS
+        k: BenchSwitches
+        k.B -- BAT
+        k.P -- PACK
+        k.CHG -- d.CHG
+        k.DSG -- d.DSG
+        rt: BenchNtc
+        rt.A -- TEMP
+        rt.B -- GND
+        load: BenchLoad
+        load.P -- PACK
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- PACK
+        charger.N -- MINUS
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}

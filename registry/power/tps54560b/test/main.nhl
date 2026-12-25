@@ -23,7 +23,6 @@ device Tps54560bTest {
     u.EP -- GND
     u.SW -- SW
     u.BOOT -- BOOT
-    BOOT -- cboot: Cap(100nF) -- SW
     u.FB -- FB
     u.EN -- UVLO
     u.RT_CLK -- RT

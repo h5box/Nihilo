@@ -1,0 +1,266 @@
+use passive
+use battery/ip2326
+use led/indicator
+use bench
+use world/bench-supply
+
+// Figure 5 for two cells, with resistors that can be changed.
+device Ip2326Test {
+    net PORT 5V
+    net VIN 5V
+    net INPUT 5V
+    net LX
+    net BST
+    net VSYS 8.4V
+    net VOUT 8.4V
+    net MIDDLE
+    net TAP
+    net LED
+    net STAT
+    net GND ground
+    net VSET
+    net TIME_SET
+    net VIN_UVSET
+    net VIN_OVSET
+    net CON_SEL
+    net ISET
+    net NTC
+
+    u: Ip2326
+    u.VIN -- VIN
+    u.EN -- INPUT
+    u.LX -- LX
+    u.BST -- BST
+    u.VSYS -- VSYS
+    u.VOUT -- VOUT
+    u.PGND -- GND
+    u.GND -- GND
+    u.VBATM -- TAP -- rcb: Res(220) -- MIDDLE
+    u.VBAT_GND -- GND
+    u.BAT_STAT -- STAT -- rs: Res(10k) -- GND
+    u.LED -- LED -- rled: Res(100) -- d1: Led(red) -- GND
+    u.VSET -- VSET
+    u.TIME_SET -- TIME_SET
+    u.VIN_UVSET -- VIN_UVSET
+    u.VIN_OVSET -- VIN_OVSET
+    u.CON_SEL -- CON_SEL
+    u.ISET -- ISET
+    u.NTC -- NTC
+    INPUT -- c1: Cap(10uF, volts: 25V) -- GND
+    VSYS -- c5: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c7: Cap(10uF, volts: 25V) -- GND
+    VOUT -- c8: Cap(100nF, volts: 25V) -- TAP -- c9: Cap(100nF, volts: 25V) -- GND
+
+    harness {
+        source: BenchSupply
+        source.P -- PORT
+        source.N -- GND
+        cable: BenchCoil(1uH, ohms: 0.1ohm)
+        cable.A -- PORT
+        cable.B -- INPUT
+        r1: BenchOhms
+        r1.A -- INPUT
+        r1.B -- VIN
+        coil: BenchCoil(2.2uH)
+        coil.A -- INPUT
+        coil.B -- LX
+        pack: BenchCells
+        pack.P -- VOUT
+        pack.M -- MIDDLE
+        pack.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+        rvset: BenchOhms
+        rvset.A -- VSET
+        rvset.B -- GND
+        rot: BenchOhms
+        rot.A -- TIME_SET
+        rot.B -- GND
+        ruv: BenchOhms
+        ruv.A -- VIN_UVSET
+        ruv.B -- GND
+        rov: BenchOhms
+        rov.A -- VIN_OVSET
+        rov.B -- GND
+        rcon: BenchOhms
+        rcon.A -- CON_SEL
+        rcon.B -- GND
+        riset: BenchOhms
+        riset.A -- ISET
+        riset.B -- GND
+        rntc: BenchOhms
+        rntc.A -- NTC
+        rntc.B -- GND
+    }
+}
+
+// Page 7: 1 A into 8.2 V with 93.9 %.
+scenario efficiency for 12ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set source.volts 5.27V
+    set pack.low 4.05V
+    set pack.high 4.05V
+    expect current pack 0.97A..1.03A from 10ms
+    expect current source 1.7A..1.79A from 10ms
+    expect volts INPUT 4.93V..5.07V from 10ms
+    expect volts STAT 3V.. from 10ms
+    expect current d1 2mA..5mA from 10ms
+}
+
+// The same for three cells: 1 A into 12.4 V with 91.3 %.
+scenario three for 12ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set rcon.ohms 1000
+    set source.volts 5.41V
+    set pack.low 8.2V
+    set pack.high 4.1V
+    expect current pack 0.97A..1.03A from 10ms
+    expect current source 2.64A..2.79A from 10ms
+}
+
+// 50 mA below 3.6 V, 100 mA below 6 V, and the full current above.
+scenario trickle for 40ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set pack.low 1.7V
+    set pack.high 1.7V
+    at 10ms set pack.low 2.6V over 1ms
+    at 10ms set pack.high 2.6V over 1ms
+    at 25ms set pack.low 3.7V over 1ms
+    at 25ms set pack.high 3.7V over 1ms
+    expect current pack 45mA..55mA from 8ms to 10ms
+    expect volts STAT ..0.5V from 5ms to 25ms
+    expect current pack 90mA..110mA from 20ms to 25ms
+    expect current pack 0.95A..1.05A from 35ms
+    expect volts STAT 3V.. from 35ms
+}
+
+// 0.1 V below the voltage of a full battery only little flows; above it nothing, and 30 s later the charge ends. It
+// begins again below 8 V.
+scenario full for 31.2s {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set pack.low 4.19V
+    set pack.high 4.19V
+    at 30ms set pack.low 4.21V
+    at 30ms set pack.high 4.21V
+    at 31.15s set pack.low 3.95V
+    at 31.15s set pack.high 3.95V
+    expect volts VOUT 8.35V..8.45V from 20ms to 30ms
+    expect current pack 0.1A..0.3A from 20ms to 30ms
+    expect current d1 2mA..5mA from 1s to 29s
+    expect current d1 ..1uA from 31s to 31.15s
+    expect current pack 0.95A..1.05A from 31.17s
+}
+
+// VSET, and a port that gives not enough for 1 A: VIN stays where VIN_UVSET wants it.
+scenario weak-port for 40ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set source.volts 4.85V
+    at 15ms set ruv.ohms 1000
+    at 25ms set rvset.ohms 1000
+    at 25ms set pack.low 4V
+    at 25ms set pack.high 4V
+    expect volts VIN 4.6V..4.7V from 10ms to 15ms
+    expect current pack 0.5A..0.9A from 10ms to 15ms
+    expect current pack 0.95A..1.05A from 22ms to 25ms
+    expect volts VOUT 8.05V..8.15V from 35ms
+}
+
+// Page 13: half of the current above 45 C, none above 55 C and below 0 C.
+scenario battery-temperature for 50ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    at 10ms set rntc.ohms 27000
+    at 20ms set rntc.ohms 21000
+    at 30ms set rntc.ohms 67000
+    at 40ms set rntc.ohms 65000
+    expect current pack 0.95A..1.05A from 8ms to 10ms
+    expect current pack 0.47A..0.53A from 18ms to 20ms
+    expect current pack ..1mA from 23ms to 30ms
+    expect current pack ..1mA from 33ms to 40ms
+    expect current pack 0.95A..1.05A from 48ms
+}
+
+// The input rises slowly, falls to half, comes back, is too high, and goes. The battery never feeds it.
+scenario supply for 90ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set source.volts 0V
+    at 5ms set source.volts 5V over 20ms
+    at 40ms set source.volts 2.5V over 0.1ms
+    at 50ms set source.volts 5V over 0.1ms
+    at 65ms set source.volts 9V over 1ms
+    at 75ms set source.volts 0V over 1ms
+    expect current pack ..5uA from 1ms to 5ms
+    expect current pack 0.95A..1.05A from 35ms to 40ms
+    expect current pack ..1mA from 43ms to 50ms
+    expect current pack 0.95A..1.05A from 60ms to 65ms
+    expect current pack ..1mA from 69ms to 75ms
+    expect current pack ..5uA from 80ms
+    expect volts INPUT ..0.1V from 85ms
+}
+
+// A shorted battery gets 50 mA; without a battery the voltage does not run away.
+scenario short for 60ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    at 10ms set pack.low 0V
+    at 10ms set pack.high 0V
+    at 30ms set pack.low 3.7V
+    at 30ms set pack.high 3.7V
+    at 40ms set pack.connected 0
+    expect current pack 45mA..55mA from 20ms to 30ms
+    expect current pack 0.95A..1.05A from 38ms to 40ms
+    expect volts VOUT 6V..9.2V from 40ms
+}
+
+// A motor gives 3 A back while it charges: the charger makes room for it.
+scenario fed-back for 30ms {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set pack.low 4.1V
+    set pack.high 4.1V
+    at 12ms set motor.amps 3A
+    at 20ms set motor.amps 0A
+    expect current pack 0.95A..1.05A from 10ms to 12ms
+    expect current pack 2.9A..3.1A from 15ms to 20ms
+    expect volts VOUT 8V..8.7V from 10ms
+    expect current pack 0.95A..1.05A from 28ms
+}
+
+// The higher cell gives 4.15 V over 220 ohm away, nine tenths of the time.
+scenario balance for 0.12s {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    set pack.low 3.7V
+    set pack.high 4.13V
+    expect current rcb 16mA..19mA from 40ms to 80ms
+    at 80ms set pack.low 4.13V
+    expect current rcb ..1mA from 105ms
+}
+
+// Air of 110 C: with its own warmth the chip has more than 135 C.
+scenario hot for 0.1s {
+    set r1.ohms 0.5
+    set riset.ohms 90000
+    set rntc.ohms 51000
+    ambient 110C
+    set pack.low 4.05V
+    set pack.high 4.05V
+    expect current pack ..1mA from 90ms
+}

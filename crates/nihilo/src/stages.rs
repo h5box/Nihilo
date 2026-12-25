@@ -3,14 +3,14 @@
 use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
-use crate::{Context, Outcome};
+use crate::{Context, Outcome, pieces};
 use nihilo_fab::{LayoutOptions, Shown};
+use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
-use nihilo_solid::Assembled;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ pub struct Sound {
     pub project: Project,
     pub design: Design,
     pub solids: Vec<Made>,
-    pub assembled: Vec<Assembled>,
+    pub assemblies: Vec<AssemblySpec>,
     /// Warnings.
     pub diags: Diags,
     sources: BTreeMap<String, String>,
@@ -30,14 +30,31 @@ pub struct Sound {
 /// Compiles, checks and brings the lock file up to date. The inner `Err` is what
 /// a command answers when the device has errors.
 pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
+    looked_at(ctx, false)
+}
+
+/// The same for whoever only wants to see the circuit run: what is wrong with a printed part does not touch that. It is
+/// told all the same, and stops the package.
+pub fn running(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
+    looked_at(ctx, true)
+}
+
+fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>, Diags> {
     let mut project = ctx.project()?;
     let (compiled, found) = checked(&project);
     let (mut diags, sources) = (compiled.diags, compiled.sources);
     diags.extend(found);
-    let (solids, unmade) = solids::made(&compiled.solids, &project);
-    diags.extend(unmade);
-    diags.extend(solids::gears(&compiled.gears, &compiled.solids).2);
-    let (assembled, wrong) = solids::assembled(&compiled.assemblies, &solids);
+    let (solids, mut wrong) = solids::made(&compiled.solids, &project);
+    wrong.extend(solids::gears(&compiled.gears, &compiled.solids).2);
+    let (_, apart) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
+    wrong.extend(apart);
+    if circuit_only {
+        for x in wrong.0.iter_mut().filter(|x| x.is_error()) {
+            let help = x.help.take().map_or_else(String::new, |h| h + "; ");
+            x.help = Some(help + "the circuit runs without it, `nihilo fab` does not");
+            x.severity = Severity::Warning;
+        }
+    }
     diags.extend(wrong);
     // What updates the lock file is said, all other notes are for `check`.
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
@@ -49,7 +66,7 @@ pub fn sound(ctx: &Context) -> Result<Result<Sound, Outcome>, Diags> {
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, solids, assembled, diags, sources }))
+    Ok(Ok(Sound { project, design, solids, assemblies: compiled.assemblies, diags, sources }))
 }
 
 impl Sound {
@@ -353,7 +370,7 @@ mod tests {
                 project: project.clone(),
                 design: design.clone(),
                 solids: Vec::new(),
-                assembled: Vec::new(),
+                assemblies: Vec::new(),
                 diags: Diags(said.into()),
                 sources: BTreeMap::new(),
             };

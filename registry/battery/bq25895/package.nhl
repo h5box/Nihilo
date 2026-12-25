@@ -47,6 +47,7 @@ part Bq25895 {
     need decoupling SYS 22uF within 6mm
     need decoupling BAT 10uF within 6mm
     need decoupling REGN 4.7uF within 5mm
+    need decoupling BTST to SW 47nF within 5mm
     model {
         // The transistor that keeps VBUS apart from PMID, with its body diode.
         switch gate VBUS PMID ron 27mohm closed 0

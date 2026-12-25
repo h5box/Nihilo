@@ -187,17 +187,30 @@ impl Library {
         let to = |certain: bool| move |(ty, row, ..): (usize, Option<usize>, &str, &str)| Candidate { ty, row, certain };
         let by_lcsc: Vec<Candidate> = all().filter(|(.., lcsc, _)| same(lcsc, &l.lcsc)).map(to(true)).collect();
         if !by_lcsc.is_empty() {
-            return by_lcsc;
+            return self.with_value(by_lcsc, l);
         }
         let by_mpn: Vec<Candidate> = all().filter(|(.., mpn)| same(mpn, &l.mpn) || same(mpn, &l.value)).map(to(true)).collect();
         if !by_mpn.is_empty() {
-            return by_mpn;
+            return self.with_value(by_mpn, l);
         }
         // A number that is not known here is that of another part.
         if !l.lcsc.is_empty() || !l.mpn.is_empty() {
             return Vec::new();
         }
         self.by_value(l)
+    }
+
+    /// Two packages may have the same product. One whose catalog has it with the value of the list knows more about it.
+    fn with_value(&self, mut all: Vec<Candidate>, l: &Listed) -> Vec<Candidate> {
+        // `value` of a resistor, `hertz` of a crystal; not the number, which all of them have
+        let says = |c: &Candidate| {
+            let mut cells = c.row.iter().flat_map(|r| &self.types[c.ty].rows[*r].cells).filter(|(column, _)| *column != "mpn");
+            !l.value.is_empty() && cells.any(|(_, text)| text.eq_ignore_ascii_case(l.value.trim()))
+        };
+        if all.iter().any(says) {
+            all.retain(says);
+        }
+        all
     }
 
     /// Resistors and capacitors are the same whoever makes them.
@@ -279,6 +292,20 @@ mod tests {
             (l.types[c.ty].def.name.clone(), c.row.map_or(String::new(), |r| l.types[c.ty].rows[r].get("lcsc").to_string()), c.certain)
         };
         l.identify(&listed).into_iter().map(of).collect()
+    }
+
+    #[test]
+    fn of_two_packages_with_a_product_the_one_with_its_value() {
+        let l = library();
+        let named = |value: &str| {
+            let all = l.identify(&Listed { designator: "Y1".into(), lcsc: "C2682775".into(), value: value.into(), ..Default::default() });
+            all.iter().map(|c| l.types[c.ty].def.name.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(named("8MHz"), ["Crystal3225"]);
+        assert_eq!(named("").len(), 2);
+        // A list may repeat the number where others have a value.
+        let diode = |value: &str| Listed { designator: "D1".into(), lcsc: "C8598".into(), value: value.into(), ..Default::default() };
+        assert_eq!((l.identify(&diode("B5819W SL")).len(), l.identify(&diode("1A")).len()), (2, 1));
     }
 
     #[test]

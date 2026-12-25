@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 6V
+why = the middle of a doubler hangs behind a diode of a supply, so the proof takes it for a net that stands still and leaves out the capacitor that lifts it

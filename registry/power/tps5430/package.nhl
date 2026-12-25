@@ -26,6 +26,7 @@ part Tps5430 {
     pin 8 PH power-out absolute -0.6V..40V required
     pin 9 EP ground
     need decoupling VIN 4.7uF within 5mm
+    need decoupling BOOT to PH 10nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 105mohm ron_low 35mohm vf 3V on 0
         // The diode on the board, for `fast`.

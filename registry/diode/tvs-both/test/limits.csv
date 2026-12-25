@@ -9,3 +9,12 @@ TvsBoth40,junction,,-55C,150C,1
 TvsBoth40,ambient,,,,-
 TvsBoth40,esd-contact,,,30kV,1
 TvsBoth40,esd-hbm,,,,-
+TvsBoth33,amps,,,,-
+TvsBoth33,peak-amps,,,11.26A,3
+TvsBoth33,volts,,,,-
+TvsBoth33,watts,,,,-
+TvsBoth33,theta-ja,,,100C/W,1
+TvsBoth33,junction,,-55C,150C,1
+TvsBoth33,ambient,,,,-
+TvsBoth33,esd-contact,,,30kV,1
+TvsBoth33,esd-hbm,,,,-

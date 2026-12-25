@@ -4,6 +4,7 @@
 use crate::solid::{Layer, Solid};
 use nihilo_geom::Point;
 use nihilo_geom::exact::{self, Area, Circle, Edge};
+use nihilo_ir::math::Exact as _;
 use std::collections::BTreeMap;
 
 /// Corners closer than this are the same.
@@ -66,7 +67,7 @@ pub struct Boundary {
 
 impl Boundary {
     fn corner(&mut self, p: Point) -> usize {
-        let near = |q: &Point| (q.0 - p.0).hypot(q.1 - p.1) < SAME_MM;
+        let near = |q: &Point| (q.0 - p.0).hypot_(q.1 - p.1) < SAME_MM;
         self.corners.iter().position(near).unwrap_or_else(|| {
             self.corners.push(p);
             self.corners.len() - 1
@@ -74,7 +75,8 @@ impl Boundary {
     }
 
     fn circle(&mut self, c: Circle) -> usize {
-        let same = |o: &Circle| (o.centre.0 - c.centre.0).hypot(o.centre.1 - c.centre.1) < SAME_MM && (o.radius - c.radius).abs() < SAME_MM;
+        let same =
+            |o: &Circle| (o.centre.0 - c.centre.0).hypot_(o.centre.1 - c.centre.1) < SAME_MM && (o.radius - c.radius).abs() < SAME_MM;
         self.circles.iter().position(same).unwrap_or_else(|| {
             self.circles.push(c);
             self.circles.len() - 1
@@ -89,13 +91,13 @@ impl Boundary {
             match e.arc {
                 None => {
                     let d = (e.to.0 - e.from.0, e.to.1 - e.from.1);
-                    let l = d.0.hypot(d.1);
+                    let l = d.0.hypot_(d.1);
                     let q = (p.0 - e.from.0, p.1 - e.from.1);
                     let off = (d.0 * q.1 - d.1 * q.0) / l;
                     (off.abs() < SAME_MM).then_some((d.0 * q.0 + d.1 * q.1) / (l * l))
                 }
                 Some((c, ccw)) => {
-                    let r = (p.0 - c.centre.0).hypot(p.1 - c.centre.1);
+                    let r = (p.0 - c.centre.0).hypot_(p.1 - c.centre.1);
                     let part = Edge { to: p, arc: Some((c, ccw)), ..*e };
                     ((r - c.radius).abs() < SAME_MM).then(|| part.sweep() / e.sweep())
                 }
@@ -183,7 +185,7 @@ impl Boundary {
                 Some((c, ccw)) => Surface::Round { circle: b.circle(c), hollow: !ccw },
                 None => {
                     let d = (e.to.0 - e.from.0, e.to.1 - e.from.1);
-                    let l = d.0.hypot(d.1);
+                    let l = d.0.hypot_(d.1);
                     Surface::Wall { corner: from, along: (d.0 / l, d.1 / l) }
                 }
             };
@@ -239,7 +241,7 @@ impl Boundary {
 }
 
 fn close(a: Edge, b: Edge) -> bool {
-    let near = |p: Point, q: Point| (p.0 - q.0).hypot(p.1 - q.1) < SAME_MM;
+    let near = |p: Point, q: Point| (p.0 - q.0).hypot_(p.1 - q.1) < SAME_MM;
     near(a.from, b.from) && near(a.to, b.to) && (a.sweep() - b.sweep()).abs() < 1e-6
 }
 

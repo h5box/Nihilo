@@ -33,8 +33,8 @@ __attribute__((aligned(32))) static const volatile uint32_t pattern[] = {
 
 /* The ROM leaves the cache reading the flash with 20 MHz over one data line: 1175 cycles for a line of 32 bytes. Here
  * it gets 80 MHz and two lines for address and data: 168 cycles. Both were measured on a chip of revision 0.4, which
- * read 200 times 8 KiB like this without a wrong word (plan/truth). The command is 0xbb, with 24 bits of address and 4
- * clocks in which both lines stay high, or the flash could take what it sees there for its continuous mode. The
+ * read 200 times 8 KiB like this without a wrong word (examples/truth). The command is 0xbb, with 24 bits of address
+ * and 4 clocks in which both lines stay high, or the flash could take what it sees there for its continuous mode. The
  * registers are set as ESP-IDF does it for its mode DIO (Apache-2.0, esp_rom_spiflash_config_readmode).
  *
  * If the pattern does not come back right, everything is as it was, and hal_flash_is_fast() says so. This lies in

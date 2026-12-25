@@ -13,3 +13,8 @@ Lp590733,theta-ja,,,193.4C/W,5
 Lp590733,junction,,-40C,125C,4
 Lp590733,ambient,,-40C,85C,4
 Lp590733,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Lp590733,operating,OUT,3.234V,3.366V,5
+# 3.3 V +-2 %, TJ -40..125 C, 1..250 mA (computed from the printed percentage)
+Lp590733,watts,,,,-
+# "Internally limited" (p. 4)

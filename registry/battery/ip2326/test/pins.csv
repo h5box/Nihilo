@@ -1,0 +1,27 @@
+# IP2326, V1.11, page 2. Pad 25 is the metal below.
+pad,name,kind
+1,DM,analog
+2,DP,analog
+3,VSET,analog
+4,NTC,analog
+5,BAT_STAT,output
+6,LED,output
+7,TIME_SET,analog
+8,VIN_UVSET,analog
+9,VIN_OVSET,analog
+10,CON_SEL,analog
+11,ISET,analog
+12,EN,input
+13,VIN,power-in
+14,BST,passive
+15,LX,power-out
+16,LX,power-out
+17,LX,power-out
+18,PGND,ground
+19,VSYS,power-out
+20,VSYS,power-out
+21,VOUT,power-out
+22,VOUT,power-out
+23,VBATM,analog
+24,VBAT_GND,analog
+25,GND,ground

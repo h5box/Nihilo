@@ -34,7 +34,12 @@ impl Split {
             let new = design.nets.len();
             *pin = Some(new);
             design.nets[old].pins.retain(|p| *p != t.pin);
-            let net = Net { kind: NetKind::Signal, class: NetClass::default(), pins: vec![t.pin], ..design.nets[old].clone() };
+            let net = Net {
+                kind: NetKind::Signal,
+                class: NetClass { peak_volts: design.nets[old].class.peak_volts, ..NetClass::default() },
+                pins: vec![t.pin],
+                ..design.nets[old].clone()
+            };
             design.nets.push(net);
             nets.push((new, old));
         }

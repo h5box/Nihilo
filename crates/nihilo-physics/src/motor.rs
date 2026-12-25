@@ -6,6 +6,7 @@
 //! it does on the bench.
 
 use crate::copper::{RESISTIVITY_PER_KELVIN, warmer};
+use nihilo_ir::math::Exact as _;
 
 /// The numbers that a datasheet of a motor states.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -75,9 +76,9 @@ impl Motor {
         let v = [m[0][0] * x[0] + m[0][1] * x[1] + b[0], m[1][0] * x[0] + m[1][1] * x[1] + b[1]];
         let mean = (m[0][0] + m[1][1]) / 2.0;
         // Both exchange heat in the same measure, so the root is real and never 0.
-        let half = (((m[0][0] - m[1][1]) / 2.0).powi(2) + m[0][1] * m[1][0]).sqrt();
+        let half = (((m[0][0] - m[1][1]) / 2.0).powi_(2) + m[0][1] * m[1][0]).sqrt();
         // Integral of exp(rate t), finite for a winding that has long since melted.
-        let grown = |rate: f64| if (rate * seconds).abs() < 1e-12 { seconds } else { (rate * seconds).min(600.0).exp_m1() / rate };
+        let grown = |rate: f64| if (rate * seconds).abs() < 1e-12 { seconds } else { (rate * seconds).min(600.0).exp_m1_() / rate };
         let (fast, slow) = (mean - half, mean + half);
         let (f, s) = (grown(fast), grown(slow));
         // Sylvester's formula for a function of a matrix of two rows.

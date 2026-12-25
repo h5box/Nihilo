@@ -1,0 +1,37 @@
+use mcu/esp32c3
+use test/talk
+use world/bench-supply
+use world/terminal
+
+device Sound {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.i2s(sound).bck -- left.BCK -- right.BCK
+    mcu.i2s(sound).ws -- left.WS -- right.WS
+    mcu.i2s(sound).play -- left.PLAY -- right.PLAY
+    mcu.i2s(sound).record -- left.RECORD -- right.RECORD
+
+    harness {
+        source: BenchSupply
+        source.P -- V3V3
+        source.N -- GND
+        term: Terminal(baud: 115200baud)
+        mcu.uart(serial).tx -- term.RX
+        mcu.uart(serial).rx -- term.TX
+        // Each says what it has heard upside down during the next frame.
+        left: SoundPart(channels: 1)
+        right: SoundPart(channels: 2)
+        left.GND -- GND
+        right.GND -- GND
+    }
+}
+
+scenario talks for 1s {
+    set source.volts 3.3V
+    expect term "done" by 1s
+}

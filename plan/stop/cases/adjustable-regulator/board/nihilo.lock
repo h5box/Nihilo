@@ -1,0 +1,19 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."case/parts"]
+version = "1.0.0"
+sha256 = "412d36e8a77c9707dcfd64c3c96b3146b477b76f3df3eed94a778db12dbbd48e"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+
+[packages."power/lm317"]
+version = "1.0.0"
+sha256 = "6f218ce8f3bea67e255f784244ec55e58855d6894b70353ce6ddb781b01d24ce"
+
+[pins]

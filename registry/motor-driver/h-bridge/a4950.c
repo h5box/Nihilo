@@ -12,8 +12,8 @@ static double share(nh_part *p) {
     return limit > 0.01 ? sense / limit : sense > 0.01 ? 1 : 0;
 }
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VBB, PIN_LSS, 0.3, 0.3},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VBB, PIN_LSS, 0.3, 0.3}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VBB, PIN_LSS},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VBB, PIN_LSS}},
     .delay = 100 * NH_NS, /* an estimate */
     .dead = 200 * NH_NS,  /* 50 to 500 */
     .blank = 3 * NH_US,

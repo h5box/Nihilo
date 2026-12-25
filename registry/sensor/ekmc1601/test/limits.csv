@@ -1,0 +1,15 @@
+# Panasonic, EKMC160111x, reference specifications Ver. 6.4, 1 April 2021 (C5128270.pdf)
+# VDD: maximum rated and operating voltage, ambient page 2. No voltage limit for OUT, no theta-ja, no junction temperature, no power
+# OUT: 100uA is delivered from VDD (negative = out of the pin) with Vout at least VDD - 0.5V; it cannot sink, so no upper value
+# esd-hbm: the sheet says "may be damaged by +-200 volts of static electricity" (page 8) and names no model; HBM is INFERRED, and 200V is a voltage that may damage, not one that is withstood
+part,what,pin,low,high,page
+Ekmc1601111,absolute,VDD,-0.3V,7.0V,2
+Ekmc1601111,operating,VDD,3.0V,6.0V,2
+Ekmc1601111,max,OUT,,100uA,2
+Ekmc1601111,ambient,,-20C,60C,2
+Ekmc1601111,esd-hbm,,,200V,8
+Ekmc1601112,absolute,VDD,-0.3V,7.0V,2
+Ekmc1601112,operating,VDD,3.0V,6.0V,2
+Ekmc1601112,max,OUT,,100uA,2
+Ekmc1601112,ambient,,-20C,60C,2
+Ekmc1601112,esd-hbm,,,200V,8

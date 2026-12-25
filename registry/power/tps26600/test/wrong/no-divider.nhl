@@ -1,0 +1,27 @@
+// C004
+// OVP without its divider: it bears 5 V.
+use passive
+use power/tps26600
+use world/bench-supply
+
+device Wrong {
+    net MAIN 24V
+    net OUT 24V
+    net GND ground
+    u: Tps26600
+    u.IN -- MAIN
+    u.GND -- GND
+    u.RTN -- GND
+    u.POWERPAD -- GND
+    u.OUT -- OUT
+    OUT -- r1: Res(10k) -- GND
+    u.UVLO -- r2: Res(100k) -- MAIN
+    u.UVLO -- r3: Res(10k) -- GND
+    u.OVP -- MAIN
+    u.ILIM -- r4: Res(10k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

@@ -5,6 +5,7 @@
 //! are millimetres. The height 0 is the floor of the ring, z points to the output.
 
 use crate::Span;
+use crate::math::Exact as _;
 use crate::solid::{Form, Loop, Outline, Piece, Pose, Work};
 use serde::{Deserialize, Serialize};
 use std::f64::consts::{PI, TAU};
@@ -111,21 +112,21 @@ impl Cycloid {
     /// and the first and second derivative.
     fn path(&self, t: f64) -> [[f64; 2]; 3] {
         let (r, e, n) = (self.ring(), self.offset_mm, f64::from(self.rollers()));
-        let ((s, c), (sn, cn)) = (t.sin_cos(), (n * t).sin_cos());
+        let ((s, c), (sn, cn)) = (t.sin_cos_(), (n * t).sin_cos_());
         [[r * c - e * cn, r * s - e * sn], [-r * s + e * n * sn, r * c - e * n * cn], [-r * c + e * n * n * cn, -r * s + e * n * n * sn]]
     }
 
     /// The flank of a disc: as far inside of the path of the rollers as they and the play are wide.
     pub fn flank(&self, t: f64) -> [f64; 2] {
         let [p, d, _] = self.path(t);
-        let (l, in_by) = (d[0].hypot(d[1]), self.roller_mm / 2.0 + self.play_mm);
+        let (l, in_by) = (d[0].hypot_(d[1]), self.roller_mm / 2.0 + self.play_mm);
         [p[0] - in_by * d[1] / l, p[1] + in_by * d[0] / l]
     }
 
     /// Direction of the flank there, counter-clockwise around the disc.
     pub fn slope(&self, t: f64) -> [f64; 2] {
         let [_, d, _] = self.path(t);
-        d.map(|v| v / d[0].hypot(d[1]))
+        d.map(|v| v / d[0].hypot_(d[1]))
     }
 
     /// One over the radius of the flank at `t`, positive where it is round like a lobe.
@@ -136,7 +137,7 @@ impl Cycloid {
 
     fn path_curvature(&self, t: f64) -> f64 {
         let [_, d, dd] = self.path(t);
-        (d[0] * dd[1] - d[1] * dd[0]) / d[0].hypot(d[1]).powi(3)
+        (d[0] * dd[1] - d[1] * dd[0]) / d[0].hypot_(d[1]).powi_(3)
     }
 
     /// The smallest radius of the lobes along the path of the rollers. Rollers wider than twice
@@ -164,7 +165,7 @@ impl Cycloid {
         let one = |i: u32| {
             let on = |part: f64| self.flank(step * (f64::from(i) + part));
             let (centre, radius) = circle(on(0.0), on(0.5), on(1.0));
-            [0.25, 0.75].map(|p| ((on(p)[0] - centre[0]).hypot(on(p)[1] - centre[1]) - radius).abs()).into_iter().fold(0.0, f64::max)
+            [0.25, 0.75].map(|p| ((on(p)[0] - centre[0]).hypot_(on(p)[1] - centre[1]) - radius).abs()).into_iter().fold(0.0, f64::max)
         };
         (0..each).map(one).fold(0.0, f64::max)
     }
@@ -175,7 +176,7 @@ impl Cycloid {
         let (out, window) = (self.output_ring_mm / 2.0, self.window_mm() / 2.0);
         let root = self.ring() - self.offset_mm - r - self.play_mm;
         let [bore, outer, width] = self.bearing_mm;
-        let apart = |count: u32, across: f64| across * (PI / f64::from(count)).sin();
+        let apart = |count: u32, across: f64| across * (PI / f64::from(count)).sin_();
         let say = |what: String, help: String| Some((what, help));
         if self.lobes < 3 || !(1..=2).contains(&self.discs) || self.outputs < 3 {
             return say("needs three lobes, three output pins and one or two discs at least".into(), "more of them share the load".into());
@@ -239,7 +240,7 @@ impl Cycloid {
             let room = |across: f64| {
                 let one = |i: u32| {
                     let at = screw(i, count, across);
-                    bore / 2.0 - hole / 2.0 - (at[0].abs() + self.offset_mm).hypot(at[1])
+                    bore / 2.0 - hole / 2.0 - (at[0].abs() + self.offset_mm).hypot_(at[1])
                 };
                 (0..count).map(one).fold(f64::INFINITY, f64::min)
             };
@@ -265,7 +266,7 @@ impl Cycloid {
     /// How a disc stands when the crank has turned by `crank` (radians), without load.
     pub fn disc_pose(&self, disc: u32, crank: f64) -> Pose {
         let ahead = if disc == 1 { PI } else { 0.0 };
-        let (s, c) = (crank + ahead).sin_cos();
+        let (s, c) = (crank + ahead).sin_cos_();
         // As built the holes of the discs stand behind each other, so the second is turned by whole holes.
         let hole = TAU / f64::from(self.outputs);
         let behind = PI / f64::from(self.lobes);
@@ -292,7 +293,7 @@ impl Cycloid {
         let at = |x: f64, z: f64| vec![Pose::at(x, 0.0, z)];
         let ring = |count: u32, across: f64, z: f64| {
             let one = |i: u32| {
-                let (s, c) = (TAU * f64::from(i) / f64::from(count)).sin_cos();
+                let (s, c) = (TAU * f64::from(i) / f64::from(count)).sin_cos_();
                 Pose::at(across / 2.0 * c, across / 2.0 * s, z)
             };
             (0..count).map(one).collect::<Vec<_>>()
@@ -353,7 +354,7 @@ impl Cycloid {
 /// Middle of a screw of the crank. The first one stands half a step from the direction of the
 /// eccentric, where there is more around it.
 fn screw(i: u32, count: u32, across: f64) -> [f64; 2] {
-    let (s, c) = (TAU * (f64::from(i) + 0.5) / f64::from(count)).sin_cos();
+    let (s, c) = (TAU * (f64::from(i) + 0.5) / f64::from(count)).sin_cos_();
     [across / 2.0 * c, across / 2.0 * s]
 }
 
@@ -371,7 +372,7 @@ fn circle(a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> ([f64; 2], f64) {
     let d = 2.0 * (u[0] * v[1] - u[1] * v[0]);
     let (uu, vv) = (u[0] * u[0] + u[1] * u[1], v[0] * v[0] + v[1] * v[1]);
     let m = [(v[1] * uu - u[1] * vv) / d, (u[0] * vv - v[0] * uu) / d];
-    ([a[0] + m[0], a[1] + m[1]], m[0].hypot(m[1]))
+    ([a[0] + m[0], a[1] + m[1]], m[0].hypot_(m[1]))
 }
 
 #[cfg(test)]
@@ -412,11 +413,11 @@ mod tests {
         for piece in pieces {
             let (centre, radius) = circle(from, piece.via.unwrap(), piece.to);
             let d = [p[0] - centre[0], p[1] - centre[1]];
-            let l = d[0].hypot(d[1]);
+            let l = d[0].hypot_(d[1]);
             let on = [centre[0] + d[0] / l * radius, centre[1] + d[1] / l * radius];
-            let chord = (piece.to[0] - from[0]).hypot(piece.to[1] - from[1]);
-            let far = (on[0] - from[0]).hypot(on[1] - from[1]).max((on[0] - piece.to[0]).hypot(on[1] - piece.to[1]));
-            let ends = (p[0] - from[0]).hypot(p[1] - from[1]);
+            let chord = (piece.to[0] - from[0]).hypot_(piece.to[1] - from[1]);
+            let far = (on[0] - from[0]).hypot_(on[1] - from[1]).max((on[0] - piece.to[0]).hypot_(on[1] - piece.to[1]));
+            let ends = (p[0] - from[0]).hypot_(p[1] - from[1]);
             least = least.min(if far <= chord { (l - radius).abs() } else { ends });
             from = piece.to;
         }
@@ -436,7 +437,7 @@ mod tests {
                 let pose = g.disc_pose(disc, crank);
                 let back = Pose { at_mm: [0.0; 3], quat: [pose.quat[0], -pose.quat[1], -pose.quat[2], -pose.quat[3]] };
                 for i in 0..g.rollers() {
-                    let (s, c) = (TAU * f64::from(i) / f64::from(g.rollers())).sin_cos();
+                    let (s, c) = (TAU * f64::from(i) / f64::from(g.rollers())).sin_cos_();
                     let seen = back.direction([40.0 * c - pose.at_mm[0], 40.0 * s - pose.at_mm[1], 0.0]);
                     let gap = distance(&flank, [seen[0], seen[1]]) - 3.0;
                     assert!((gap - 0.1).abs() < 0.002, "roller {i}, disc {disc}, {crank}: {gap}");

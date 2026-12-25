@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "Shielded power inductors, 4.7 uH to 56 uH, 4 mm x 4 mm and 6 mm x 6 mm"
+
+// FNR series, cjiang, pages 2, 10 and 16.
+part ShieldedInductor {
+    class inductor
+    brief "Wire-wound power inductor in a shield"
+    param value inductance
+    // What it carries for long, 40 C warmer by it.
+    param amps current at-least 500mA
+    catalog "fnr.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // The highest resistance of the table, and of both currents the smaller of its two columns. The simulated
+    // one keeps its inductance, whatever flows: beyond `peak-amps` a real one has lost 30 % of it, and the current
+    // shoots up. That is why it is judged as a limit.
+    model { inductor l A B henries value dcr dcr }
+    // 20 % either way. The range includes its own warmth. The document says nothing of the voltage it bears.
+    rating { amps amps; peak-amps isat; ambient -40C..125C }
+    source { maker "cjiang"; cpl 0deg; as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a0b12ba9dfe6b9e66b6bb852b7c71c03.pdf" }
+    footprint "FNR4030S" {
+        pad 1 rect 1.1mm x 3.7mm at -1.5mm 0mm
+        pad 2 rect 1.1mm x 3.7mm at 1.5mm 0mm
+    }
+    footprint "FNR6045S" {
+        pad 1 rect 1.7mm x 5.7mm at -2.25mm 0mm
+        pad 2 rect 1.7mm x 5.7mm at 2.25mm 0mm
+        body 6mm x 6mm x 4.5mm color "#303034"
+    }
+    body 4mm x 4mm x 3mm color "#303034"
+}

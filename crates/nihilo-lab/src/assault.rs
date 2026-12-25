@@ -8,6 +8,7 @@ use crate::redteam::RedteamOptions;
 use nihilo_ir::machine::{
     CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Stop, StopId,
 };
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, RedteamReport, SimReport, Unit, Verdict, format_si};
 use nihilo_lang::closest;
 use nihilo_motion::machine::rotor;
@@ -96,6 +97,7 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         judged_by: None,
         judged_seconds: 0.0,
         passed_over: Vec::new(),
+        at_work: Vec::new(),
     };
     for r in results {
         let (result, seconds) = r?;
@@ -264,6 +266,7 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{}'", a.name),
         waves: Vec::new(),
+        at: a.at,
     };
     let sc = attacked(m, a);
     let p = match play(stand, &sc, cancel) {
@@ -414,7 +417,7 @@ fn pushes_on(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Mo
     let drive = j.drive.as_ref().filter(|d| stop.cuts.iter().any(|c| c.unit == d.unit))?;
     let from = at + stop.within;
     let speed = motion.read_at(&motion.links[link].speed, from);
-    let stored = rotor(m, drive).unwrap_or(0.0) * (drive.ratio * speed).powi(2) / 2.0;
+    let stored = rotor(m, drive).unwrap_or(0.0) * (drive.ratio * speed).powi_(2) / 2.0;
     let gave = work(motion, link, from, f64::INFINITY).fold(0.0, f64::max);
     let torque = j.max_torque.unwrap_or_else(|| motion.links[link].torque.iter().fold(0.0, |a: f64, t| a.max(t.abs())));
     (gave > stored + torque * LEFT).then(|| {

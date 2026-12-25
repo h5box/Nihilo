@@ -6,7 +6,7 @@ to=/opt/nihilo-st
 rm -rf $to && mkdir -p $to/hal $to/device $to/hal-g0 $to/device-g0 $to/hal-f4 $to/device-f4 $to/core
 fetch() { # directory, address, checksum
   archive=$(mktemp)
-  curl -sSfL --retry 3 -o "$archive" "$2"
+  curl -sSfL --retry 8 --retry-all-errors --retry-max-time 300 -o "$archive" "$2"
   echo "$3  $archive" | sha256sum -c -
   tar -xzf "$archive" -C "$1" --strip-components=1
   rm "$archive"
@@ -25,7 +25,7 @@ fetch $to/device-f4 https://codeload.github.com/STMicroelectronics/cmsis-device-
   d2b27381f48802a1bc84dc2a88a4f80898a6fd13626316b8cfe3700fac7f4a02
 cd $to/core
 for file in core_cm4.h core_cm0plus.h cmsis_compiler.h cmsis_gcc.h cmsis_version.h mpu_armv7.h; do
-  curl -sSfL --retry 3 -O "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/$file"
+  curl -sSfL --retry 8 --retry-all-errors --retry-max-time 300 -O "https://raw.githubusercontent.com/ARM-software/CMSIS_5/5.9.0/CMSIS/Core/Include/$file"
 done
 sha256sum -c - <<'END'
 f5b63d52dd1557b15ca414cb59c264f595a7b5669db2a5878dffe22f4caedc8c  core_cm4.h

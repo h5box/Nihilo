@@ -1,0 +1,4 @@
+kind = alarm
+net = b/OUT
+limit = 1V
+why = what a transistor, a contact or a regulator passes on counts as firm: neither the resistor before it nor the load behind it divides the voltage

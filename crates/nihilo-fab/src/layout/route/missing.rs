@@ -4,6 +4,7 @@ use super::net::Sets;
 use super::scene::{Kind, Scene, Terminal};
 use crate::layout::pour::{Anchor, Fill, are_one};
 use nihilo_geom::{Shape, TOLERANCE_MM, grow, point_segment, segments, subtract};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
 
 /// The rim of an area is drawn closer to the ideal one than this.
@@ -94,7 +95,7 @@ impl<'a> Copper<'a> {
     fn short_cuts(mut self, fills: &[Fill]) -> Vec<usize> {
         self.join(fills);
         let track = |i: usize| &self.l.tracks[self.tracks[i]];
-        let long = |t: &Track| (t.from.0 - t.to.0).powi(2) + (t.from.1 - t.to.1).powi(2);
+        let long = |t: &Track| (t.from.0 - t.to.0).powi_(2) + (t.from.1 - t.to.1).powi_(2);
         let mut outside: Vec<usize> = (0..self.tracks.len()).filter(|i| self.stands_out(track(*i), fills)).collect();
         outside.sort_by(|a, b| track(*a).width_mm.total_cmp(&track(*b).width_mm).then(long(track(*b)).total_cmp(&long(track(*a)))));
         let mut gone = vec![false; self.tracks.len()];

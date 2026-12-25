@@ -65,6 +65,8 @@ pub struct PartBuild {
     pub changed_at: Option<Span>,
     /// Part indices in hints are positions in `Elab::parts`.
     pub hints: Vec<PlacementHint>,
+    /// `{ owned }`: nobody has to buy it.
+    pub owned: bool,
     pub inferred: Option<String>,
     /// What the circuit demands of parameters that a catalog fulfils by "at
     /// least", filled in when the design is built.
@@ -161,6 +163,8 @@ pub struct Elab<'p> {
     /// Statements of the `device` block that need the finished netlist.
     pub deferred: Vec<Syntax>,
     pub scenarios: Vec<Syntax>,
+    /// `before NAME { .. }`: what scenarios begin with.
+    pub beginnings: Vec<Syntax>,
     /// Waits for the scenarios, which it names.
     pub safety: Option<Syntax>,
     solids: Vec<Syntax>,
@@ -211,6 +215,7 @@ impl<'p> Elab<'p> {
             requests: Vec::new(),
             deferred: Vec::new(),
             scenarios: Vec::new(),
+            beginnings: Vec::new(),
             safety: None,
             solids: Vec::new(),
             gears: Vec::new(),
@@ -267,6 +272,7 @@ impl<'p> Elab<'p> {
                 "part" | "module" => self.define(&n, "", "0"),
                 "footprint" => {}
                 "scenario" => self.scenarios.push(n),
+                "before" => self.beginnings.push(n),
                 "solid" => self.solids.push(n),
                 "gear" => self.gears.push(n),
                 "assembly" => self.assemblies.push(n),
@@ -277,7 +283,7 @@ impl<'p> Elab<'p> {
                 _ => self.diags.push(unknown(
                     &n.head,
                     &file,
-                    &["use", "device", "solid", "gear", "assembly", "scenario", "part", "module", "footprint"],
+                    &["use", "device", "solid", "gear", "assembly", "scenario", "before", "part", "module", "footprint"],
                 )),
             }
         }
@@ -297,6 +303,21 @@ impl<'p> Elab<'p> {
         self.apply_places(false);
         if !self.diags.has_errors() {
             self.assign_pins();
+        }
+    }
+
+    /// What a machine has beside its devices: packages with solids and solids of its own.
+    pub fn bodies(&mut self, file: &str, packages: &[(String, Span)], own: Vec<Syntax>) {
+        self.files.insert(file.into(), FileScope { package: String::new(), uses: packages.iter().map(|p| p.0.clone()).collect() });
+        for (path, at) in packages {
+            self.load_package(path, Some(at));
+        }
+        for n in own {
+            match n.head.text.as_str() {
+                "solid" => self.solids.push(n),
+                "gear" => self.gears.push(n),
+                _ => self.assemblies.push(n),
+            }
         }
     }
 
@@ -463,12 +484,13 @@ impl<'p> Elab<'p> {
     /// How the solids go together.
     pub fn assemblies(&mut self, solids: &[nihilo_ir::solid::SolidSpec]) -> Vec<nihilo_ir::assembly::AssemblySpec> {
         let mut out = Vec::new();
+        let device = self.device_name.as_ref().map(|w| w.text.clone());
         for n in std::mem::take(&mut self.assemblies) {
             // What a solid that cannot be read would leave unknown is no mistake of its own.
             if self.diags.has_errors() {
                 break;
             }
-            out.extend(crate::assembly::assembly(&n, solids, &out, &mut self.diags));
+            out.extend(crate::assembly::assembly(&n, solids, &out, device.as_deref(), &mut self.diags));
         }
         out
     }
@@ -728,6 +750,7 @@ impl<'p> Elab<'p> {
             at,
             changed_at: None,
             hints: Vec::new(),
+            owned: false,
             inferred: inferred.map(str::to_string),
             minimums: BTreeMap::new(),
             first_terminal,
@@ -780,7 +803,7 @@ impl<'p> Elab<'p> {
         for s in n.block.iter().flatten() {
             let StmtKind::Node(x) = &s.kind else { continue };
             let word = x.head.text.as_str();
-            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules");
+            let many = matches!(word, "place" | "text" | "hole" | "heatsink" | "screws" | "cutout" | "rules" | "magnet" | "door");
             if !many && !self.settings.insert(format!("{} {word}", n.head.text)) {
                 let text = format!("`{word}` is given twice in `{}`", n.head.text);
                 self.diags.push(Diag::error("E041", text).at(&x.head.span).help("keep one of them"));
@@ -1211,16 +1234,25 @@ impl<'p> Elab<'p> {
 
     // --------------------------------------------------------------- placement hints
 
-    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`
+    /// `rs: Res(10k) { near mcu.PD2 within 2mm }`, `lamp: Ws2812b { owned }`
     fn instance_hints(&mut self, i: &Instance, scope: &Scope) {
-        if !matches!(scope.names.get(&i.name.text), Some(Entity::Part(_))) {
-            return;
-        }
+        let Some(Entity::Part(own)) = scope.names.get(&i.name.text) else { return };
+        let own = *own;
         for s in i.block.iter().flatten() {
             let StmtKind::Node(n) = &s.kind else {
                 self.diags.push(Diag::error("E020", "expected a placement hint").at(&s.span));
                 continue;
             };
+            if n.head.text == "owned" {
+                match Args::new(n).done() {
+                    Ok(()) if self.parts[own].template.def.is_virtual() => self
+                        .diags
+                        .push(Diag::error("E044", format!("{} stands in `harness`, nobody buys it", self.parts[own].path)).at(&s.span)),
+                    Ok(()) => self.parts[own].owned = true,
+                    Err(d) => self.diags.push(d),
+                }
+                continue;
+            }
             let part = Path { segs: vec![Seg { name: i.name.clone(), call: None }], span: i.name.span.clone() };
             self.places.push(Place { prefix: scope.prefix.clone(), part, hint: n.clone() });
         }

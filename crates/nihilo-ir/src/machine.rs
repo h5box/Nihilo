@@ -5,6 +5,7 @@
 //! carry messages. Reports name the unit first: `elbow/q3`. Angles are radians and torques
 //! newton metres here; a slide has metres and newtons in the same places.
 
+use crate::math::Exact as _;
 use crate::solid::{Form, Pose};
 use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
 use crate::{Unit as Measure, format_si};
@@ -16,6 +17,11 @@ pub type LinkId = usize;
 pub type JointId = usize;
 pub type CableId = usize;
 pub type StopId = usize;
+
+/// What presses a button.
+const PRESSED: &str = "pressed";
+/// So long a net that a stop cuts is watched at the least, seconds. A choice of ours.
+const LOOKED_AT: f64 = 0.1;
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Machine {
@@ -36,6 +42,9 @@ pub struct Machine {
     pub buses: Vec<Traffic>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
+    /// The assembly that is the whole body, in the order in which somebody puts it together.
+    #[serde(default)]
+    pub body: Option<String>,
 }
 
 /// One use of a device.
@@ -74,6 +83,9 @@ pub struct Link {
     pub centre_mm: [f64; 3],
     /// xx yy zz xy xz yz about the centre, kg m2.
     pub inertia: [f64; 6],
+    /// The solid or assembly of the source that it is, in the axes of the link.
+    #[serde(default)]
+    pub body: Option<String>,
     pub origin: Option<Span>,
 }
 
@@ -390,6 +402,61 @@ impl Machine {
         d
     }
 
+    /// The button that an action presses (`true`) or lets go, and how long it stays so by itself.
+    fn hand_on(&self, action: &MachineAction) -> Option<(StopId, bool, Option<f64>)> {
+        let of = |unit: &UnitId, part: &PartId| self.stops.iter().position(|s| (s.unit, s.part) == (*unit, *part));
+        match action {
+            MachineAction::Stop { stop } => Some((*stop, true, None)),
+            MachineAction::Unit { unit, action: Action::Set { part, stimulus, value, .. } } if stimulus == PRESSED => {
+                Some((of(unit, part)?, *value > 0.5, None))
+            }
+            MachineAction::Unit { unit, action: Action::Pulse { part, stimulus, value, hold } } if stimulus == PRESSED => {
+                Some((of(unit, part)?, *value > 0.5, Some(*hold)))
+            }
+            _ => None,
+        }
+    }
+
+    /// Which buttons a scenario presses, from when until when they stay pressed and every cable is whole.
+    pub fn presses(&self, sc: &MachineScenario) -> Vec<(StopId, f64, f64)> {
+        let cut = sc.steps.iter().filter(|s| matches!(s.action, MachineAction::Cut { .. })).map(|s| s.at).fold(sc.duration, f64::min);
+        let mut all = Vec::new();
+        for stop in 0..self.stops.len() {
+            let mut since = None;
+            let hands: Vec<(f64, bool, Option<f64>)> = (sc.steps.iter())
+                .filter_map(|s| self.hand_on(&s.action).filter(|(of, ..)| *of == stop).map(|(_, down, hold)| (s.at, down, hold)))
+                .collect();
+            for (i, (at, down, hold)) in hands.iter().enumerate() {
+                let next = hands.get(i + 1).map_or(sc.duration, |h| h.0);
+                let until = hold.map_or(next, |hold| next.min(at + hold));
+                if *down {
+                    let from = *since.get_or_insert(*at);
+                    // Pressed again while it is pressed, it stays pressed.
+                    if until < next || hands.get(i + 1).is_none_or(|h| !h.1) {
+                        all.push((stop, from, until.min(cut)));
+                        since = None;
+                    }
+                }
+            }
+        }
+        all.retain(|(_, from, until)| until > from);
+        all
+    }
+
+    /// The longest scenario, undisturbed, with nothing at its end but one press of this button. None if there is no scenario.
+    pub fn pressing(&self, stop: StopId) -> Option<MachineScenario> {
+        let longest = self.scenarios.iter().rev().max_by(|a, b| a.duration.total_cmp(&b.duration))?;
+        let mut sc = longest.clone();
+        let disturbs =
+            |a: &MachineAction| matches!(a, MachineAction::Cut { .. } | MachineAction::Block { .. }) || self.hand_on(a).is_some();
+        sc.steps.retain(|s| !disturbs(&s.action));
+        sc.name = format!("press-{}", self.stops[stop].name);
+        sc.steps.push(MachineStep { at: sc.duration, action: MachineAction::Stop { stop } });
+        sc.expects = Vec::new();
+        sc.duration += self.stops[stop].within + LOOKED_AT;
+        Some(sc)
+    }
+
     /// `elbow/q3`
     pub fn part_name(&self, unit: UnitId, part: PartId) -> String {
         format!("{}/{}", self.units[unit].name, self.design(unit).parts[part].path)
@@ -483,6 +550,25 @@ impl Shape {
     }
 }
 
+impl Machine {
+    /// Where each link stands in the axes of the first one while all joints are at 0.
+    pub fn at_zero(&self) -> Vec<Pose> {
+        let mut out: Vec<Option<Pose>> = vec![None; self.links.len()];
+        if let Some(base) = self.base() {
+            out[base] = Some(Pose::default());
+        }
+        // The joints are in no order; each round reaches those that hang on what is known.
+        for _ in &self.joints {
+            for j in &self.joints {
+                if let (Some(parent), None) = (out[j.parent], out[j.child]) {
+                    out[j.child] = Some(j.at.then(&parent));
+                }
+            }
+        }
+        out.into_iter().map(Option::unwrap_or_default).collect()
+    }
+}
+
 impl MachineExpectation {
     pub fn window(&self) -> Option<(f64, f64)> {
         match self {
@@ -508,7 +594,7 @@ pub fn show_angle(radians: f64) -> String {
 
 /// Section of a wire by its American number, AWG: ASTM B258.
 pub fn awg_mm2(number: f64) -> f64 {
-    let diameter_mm = 0.127 * 92f64.powf((36.0 - number) / 39.0);
+    let diameter_mm = 0.127 * 92f64.powf_((36.0 - number) / 39.0);
     std::f64::consts::FRAC_PI_4 * diameter_mm * diameter_mm
 }
 

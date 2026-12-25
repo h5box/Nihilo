@@ -49,7 +49,7 @@ fn class_word(c: PartClass) -> &'static str {
 }
 
 /// Text in quotes, without what would end it.
-fn quoted(text: &str) -> String {
+pub fn quoted(text: &str) -> String {
     let clean: String = text.chars().filter(|c| !c.is_control()).collect();
     format!("\"{}\"", clean.replace('\\', "\\\\").replace('"', "\\\""))
 }
@@ -88,6 +88,10 @@ fn text(t: &Type, own: &Own) -> String {
             };
             let _ = writeln!(out, "    model {{ {element} {name} {} {} {unit} value }}", def.pins[a].name, def.pins[b].name);
         }
+    }
+    let link = crate::values::written(crate::values::LINK_OHM, PartClass::Resistor);
+    if def.class == PartClass::Resistor && t.rows.iter().any(|r| r.get("value") == link) {
+        let _ = writeln!(out, "    // ASSUMED: {link} stands for a link of 0 ohm.");
     }
     if let Some(s) = source(t, own) {
         let _ = writeln!(out, "    {s}");

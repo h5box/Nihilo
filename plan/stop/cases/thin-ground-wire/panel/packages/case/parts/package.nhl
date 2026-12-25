@@ -1,0 +1,30 @@
+package "1.0.0"
+part Mushroom {
+    class switch
+    brief "A button that opens and stays open"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    stimulus pressed 0 0..1 "a hand"
+    model { switch nc A B closed 1 }
+    behavior "nc.c" { symbol nc_model }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}
+
+part Fixed {
+    class harness
+    brief "A supply of one voltage, exactly"
+    param volts voltage
+    pin 1 P power-out
+    pin 2 N ground
+    model { supply s P N volts volts ohms 0.05ohm }
+}
+
+part Heater {
+    class other
+    brief "3 ohm at 24 V"
+    pin 1 A passive max 10A
+    pin 2 B passive max 10A
+    model { resistor r A B ohms 3ohm }
+    footprint "F" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }
+}

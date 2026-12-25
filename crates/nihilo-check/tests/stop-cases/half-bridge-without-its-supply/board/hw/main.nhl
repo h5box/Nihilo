@@ -23,4 +23,6 @@ device Board {
     low: Aod4184a; low.D -- PH; low.S -- GND; low.G -- u.LO
     low.G -- rl: Res(10k) -- GND
     PH -- load: Res(2.2k) -- GND
+    // The bootstrap capacitor that the driver asks for: without this it gets a second one.
+    board { place c near u.VB }
 }

@@ -6,6 +6,7 @@
 #ifndef TMC_CHOP_H
 #define TMC_CHOP_H
 
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -23,6 +24,11 @@ static inline nh_time earlier(nh_time a, nh_time b) {
     return a < b ? a : b;
 }
 
+/* Why steps move nothing, for `ignored`. */
+enum { WORKS, SLEEPS, DISABLED, NO_TOFF, SHORTED };
+static const char *const WHY[] = {0, "it slept", "its enable pin was high", "TOFF in CHOPCONF was 0",
+                                  "it was off after a short circuit"};
+
 enum { ON, SLOW1, BACK, SLOW2 };
 
 typedef struct coil {
@@ -38,7 +44,6 @@ typedef struct coil {
 typedef struct chopper {
     leg legs[2];
     int supply, sense;
-    double low_ohms;
     double high_volts, low_volts; /* more on a closed transistor is a short */
     nh_time looks_at;             /* so long after a transistor went on */
     /* For transistors outside the chip: brings leg `i` to `is`, with `gates` as its memory. */
@@ -72,9 +77,9 @@ static inline void coil_off(nh_part *p, const chopper *k, coil *c) {
 }
 
 /* The current through the transistor to ground of the side that is low, in amperes. */
-static inline double coil_amps(nh_part *p, const chopper *k, const coil *c) {
+static inline double coil_amps(nh_part *p, const chopper *k, const coil *c, double low_ohms) {
     int low = c->is[0] == LOW ? 0 : 1;
-    return (nh_volts(p, k->legs[low].out) - nh_volts(p, k->sense)) / k->low_ohms;
+    return (nh_volts(p, k->legs[low].out) - nh_volts(p, k->sense)) / low_ohms;
 }
 
 /* Too much on a closed transistor: a short to ground or to the supply. */

@@ -1,0 +1,24 @@
+use relay/srd
+use diode/m7
+use case/parts
+use passive
+use switch/ts1187a
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V12 12V
+    harness { high: Fixed(12V); high.P -- V12; high.N -- GND }
+    net OUT 12V
+    net HOLD
+    net COIL
+    // The circuit of nearly every machine tool: `start` pulls the relay, its own contact holds it, `stop` lets it go.
+    V5 -- stop: Mushroom -- HOLD
+    start: NoContact; start.A -- HOLD; start.B -- COIL
+    k2: Srd05; k2.COM -- HOLD; k2.NO -- COIL; k2.COIL1 -- COIL; k2.COIL2 -- GND
+    k: Srd05; k.COM -- V12; k.NO -- OUT; k.COIL1 -- COIL; k.COIL2 -- GND
+    GND -- d1: M7 -- COIL
+    OUT -- load: Res(10k) -- GND
+}

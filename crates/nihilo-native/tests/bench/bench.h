@@ -87,8 +87,18 @@ void bench_spoil(bench *b, int port);
 void bench_hearing(bench *b, int port, bool someone);
 /* A message reaches the port. */
 void bench_tell(bench *b, int port, const nh_msg *m);
+/* One word of a controller of SPI, as the runtime hands it to a target; returns what goes out during the next.
+ * `cs` is a pin of the part like the others, and has to be low. */
+uint32_t bench_spi(bench *b, int port, uint32_t in, int bits);
+/* A frame of a controller of I2S is over, `bits` clocks for each channel; returns in which channels the part puts `out`
+ * on the wire during the next one. The time is that of the test, which has to let it pass. */
+unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]);
 /* What the model has said with nh_listen(), or NULL */
 const nh_msg *bench_listens(const bench *b, int port);
+
+/* The last packet that went out with nh_radio(), and one that comes in. */
+const void *bench_aired(const bench *b, size_t *length);
+void bench_radio(bench *b, const void *bytes, size_t length);
 
 const char *bench_said(const bench *b); /* bytes given to nh_console() */
 const char *bench_log(const bench *b);  /* notes and faults, one per line */

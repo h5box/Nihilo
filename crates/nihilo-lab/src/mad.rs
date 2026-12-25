@@ -397,11 +397,12 @@ pub fn press(stand: &Stand, mad: &Result<Mad, Diags>, stop: StopId, cancel: &Ato
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{name}'"),
         waves: Vec::new(),
+        at: 0.0,
         name,
     };
     let mut seconds = 0.0;
     let made = mad.as_ref().map_err(|why| why.0.first().cloned().unwrap_or_else(|| Diag::error("R007", "its firmware does not build")));
-    match made.and_then(|mad| pressed(stand, mad, stop, cancel, &mut seconds)) {
+    match made.and_then(|mad| pressed(stand, mad, stop, cancel, &mut out.at, &mut seconds)) {
         Ok(found) => out.findings = found,
         Err(e) if e.code == "T011" => return Err(e),
         Err(e) => {
@@ -417,7 +418,7 @@ pub fn press(stand: &Stand, mad: &Result<Mad, Diags>, stop: StopId, cancel: &Ato
     Ok((out, seconds))
 }
 
-fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds: &mut f64) -> Result<Vec<Diag>, Diag> {
+fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, at: &mut f64, seconds: &mut f64) -> Result<Vec<Diag>, Diag> {
     let m = &stand.whole.machine;
     let halt = &m.stops[stop];
     let all = patterns(mad.chips.iter().map(|c| c.pins.len()).max().unwrap_or(0));
@@ -431,6 +432,7 @@ fn pressed(stand: &Stand, mad: &Mad, stop: StopId, cancel: &AtomicBool, seconds:
     let button = stand.whole.part(halt.unit, halt.part);
     let button = button.ok_or_else(|| Diag::error("S022", format!("the button of `{}` is not in the machine", halt.name)))?;
     let held = (run.s.snapshot()?, run.state());
+    *at = run.s.now();
     run.s.stimulus(None, button, "pressed", 1.0, 0.0)?;
     // Low pins let everything run empty, so that whatever comes later comes from what they do then.
     run.go(Pattern::All(Does::Low), halt.within)?;

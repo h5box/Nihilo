@@ -1,0 +1,3 @@
+[device]
+name = "watchdog"
+hardware = "main.nhl"

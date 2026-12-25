@@ -118,7 +118,7 @@ fn warmer(name: &str, watch: &str, judged: &str) -> RedteamReport {
 }
 
 fn broken<'a>(r: &'a RedteamReport, promise: &str) -> Option<&'a Diag> {
-    r.attacks[0].findings.iter().find(|f| f.code == "R018" && f.data["promise"].as_str().unwrap().contains(promise))
+    r.attacks[0].findings.iter().find(|f| f.code == "R021" && f.data["promise"].as_str().unwrap().contains(promise))
 }
 
 /// The pin that looks at the sensor sits on its node: high, it is always cold there. In 4 s the plate then comes from 25 C, with

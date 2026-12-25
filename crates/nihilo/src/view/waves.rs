@@ -3,6 +3,7 @@
 //! be read out of them: the shape of the edges.
 
 use super::pack::{Numbers, blob};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{NetId, Wave};
 use serde::Serialize;
 
@@ -354,8 +355,8 @@ impl Cells {
 
     fn shades(self) -> Vec<u8> {
         let count = self.counts();
-        let most = f64::from(*count.iter().max().unwrap_or(&1)).ln_1p();
-        count.iter().map(|n| (f64::from(*n).ln_1p() / most * 255.0).ceil() as u8).collect()
+        let most = f64::from(*count.iter().max().unwrap_or(&1)).ln_1p_();
+        count.iter().map(|n| (f64::from(*n).ln_1p_() / most * 255.0).ceil() as u8).collect()
     }
 }
 

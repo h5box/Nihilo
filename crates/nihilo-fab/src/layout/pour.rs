@@ -38,9 +38,15 @@ pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
     let mut out = Vec::new();
     for layer in d.board.coppers() {
         let board = square(place::outline(&d.board, 0.0).bounds().grown(1.0));
-        let grown = |area: &Fill| grow(&area.polygons, d.board.rules.clearance_mm + ERROR_MM);
+        // What the areas before leave to one of this net.
+        let gap = |a: NetId, b: NetId| scene.apart.between(Some(a), Some(b), layer.index());
+        let taken = |before: &[Fill], net: NetId| -> Vec<Polygon> {
+            before
+                .iter()
+                .filter(|f| f.layer == layer)
+                .fold(Vec::new(), |all, f| union(&all, &grow(&f.polygons, gap(f.net, net) + ERROR_MM)))
+        };
         if let Some(net) = scene.poured.filter(|_| scene.is_poured(layer.index())) {
-            let mut taken: Vec<Polygon> = Vec::new();
             for room in &scene.rooms {
                 let mut own: Vec<Polygon> = room.on(layer.index()).map(|s| s.polygon(ERROR_MM).into()).collect();
                 if !own.is_empty() {
@@ -48,22 +54,20 @@ pub fn fill(d: &Design, scene: &Scene, l: &Layout) -> Vec<Fill> {
                     own.extend(copper::of_net(d, l, layer, room.net));
                     let close = d.board.rules.clearance_mm;
                     let own = grow(&grow(&union(&own, &[]), close), -close);
-                    let taken_by_others = union(&taken, &subtract(std::slice::from_ref(&board), &own));
+                    let taken_by_others = union(&taken(&out, room.net), &subtract(std::slice::from_ref(&board), &own));
                     let area = Filler { d, l, scene, net: room.net, layer, taken: taken_by_others }.fill();
-                    taken = union(&taken, &grown(&area));
                     out.push(area);
                 }
             }
+            let taken = taken(&out, net);
             out.push(Filler { d, l, scene, net, layer, taken }.fill());
         } else if scene.roles[layer.index()] == Role::Supplies {
-            let mut taken: Vec<Polygon> = Vec::new();
             for (i, net) in scene.supplies.iter().enumerate() {
-                let mut closed = taken.clone();
+                let mut closed = taken(&out, *net);
                 if i + 1 < scene.supplies.len() {
                     closed = union(&closed, &subtract(std::slice::from_ref(&board), &grow(&copper::of_net(d, l, layer, *net), REACH_MM)));
                 }
                 let area = Filler { d, l, scene, net: *net, layer, taken: closed }.fill();
-                taken = union(&taken, &grown(&area));
                 out.push(area);
             }
         }
@@ -311,7 +315,8 @@ impl<'a> Filler<'a> {
     fn foreign(&self) -> Vec<Shape> {
         let r = &self.d.board.rules;
         let pieces = copper::pieces(self.d, self.l, self.layer);
-        let mut out: Vec<Shape> = pieces.iter().filter(|p| p.net != Some(self.net)).map(|p| p.shape.grown(r.clearance_mm)).collect();
+        let far = |net: Option<NetId>| self.scene.apart.between(net, Some(self.net), self.layer.index());
+        let mut out: Vec<Shape> = pieces.iter().filter(|p| p.net != Some(self.net)).map(|p| p.shape.grown(far(p.net))).collect();
         let holes = self.scene.holes.iter().filter(|h| !h.plated || h.net != Some(self.net));
         out.extend(holes.filter_map(|h| Some(h.shape.grown(h.keep?))));
         let vias =

@@ -1,0 +1,20 @@
+use case/parts
+use diode/zener
+use passive
+
+device Board {
+    net V12 12V
+    net HALF
+    net V3 3.3V
+    net OUT 3.3V
+    net GND ground
+    harness {
+        main: Fixed(12V); main.P -- V12; main.N -- GND
+        small: Fixed(3.3V); small.P -- V3; small.N -- GND
+    }
+    // Half of 12 V, 5.1 V less in the zener: 0.9 V are left if it let nothing through before.
+    V12 -- r1: Res(10k) -- HALF -- r2: Res(10k) -- GND
+    z: Zener(5.1V); z.K -- HALF; z.A -- OUT
+    V3 -- stop: Mushroom -- OUT
+    OUT -- load: Res(100k) -- GND
+}

@@ -383,6 +383,7 @@ fn told(mad: &Mad, d: &Design, story: &Story, patterns: &[Pattern], runs: Vec<Ra
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{name}'"),
         waves: Vec::new(),
+        at: 0.0,
     };
     let how = |k: usize| said(mad, d, &patterns[k]);
     let seen: Vec<(usize, &Seen)> = runs.iter().filter_map(|(k, run)| Some((*k, run.as_ref().ok()?))).collect();
@@ -406,7 +407,7 @@ fn told(mad: &Mad, d: &Design, story: &Story, patterns: &[Pattern], runs: Vec<Ra
         let help = "what must hold whatever the firmware does needs a circuit that no pin of the controller reaches: a resistor between a pin and \
                     a node that protects, or a barrier of its own";
         let data = json!({ "value": b.value, "at": b.at, "promise": x.promise.text });
-        r.findings.push(Diag::error("R018", text).at_opt(x.promise.origin.as_ref()).data(data).help(help));
+        r.findings.push(Diag::error("R021", text).at_opt(x.promise.origin.as_ref()).data(data).help(help));
         r.verdict = Verdict::Damaged;
     }
     for (i, e) in story.sc.expects.iter().enumerate() {
@@ -414,7 +415,7 @@ fn told(mad: &Mad, d: &Design, story: &Story, patterns: &[Pattern], runs: Vec<Ra
         let text = format!("firmware gone mad breaks `{}` of `{}`: {what}, with {}", e.text, story.sc.name, how(k));
         let help = "a warning, for a scenario may promise what only sound firmware keeps; what has to hold whatever it does belongs into \
                     `safety { .. }`";
-        r.findings.push(Diag::warning("R018", text).at_opt(e.origin.as_ref()).data(json!({ "promise": e.text })).help(help));
+        r.findings.push(Diag::warning("R021", text).at_opt(e.origin.as_ref()).data(json!({ "promise": e.text })).help(help));
         r.verdict = r.verdict.max(Verdict::Recovered);
     }
     for o in worst(seen.iter().flat_map(|(_, s)| s.loads.iter().cloned())) {
