@@ -199,6 +199,32 @@ fn around(v: &Valve, joints: &[[usize; 2]]) -> BTreeSet<usize> {
     }
 }
 
+/// Nodes that resistors join. The reference parts the network into small ones, and so does ground.
+fn groups(fixed: usize, joined: &[Vec<(usize, usize)>]) -> Vec<Vec<usize>> {
+    let mut seen = vec![false; joined.len()];
+    let mut groups = Vec::new();
+    for start in 0..joined.len() {
+        if seen[start] || start == fixed {
+            continue;
+        }
+        let mut group = vec![start];
+        seen[start] = true;
+        let mut next = 0;
+        while next < group.len() {
+            for (other, _) in &joined[group[next]] {
+                if *other != fixed && !std::mem::replace(&mut seen[*other], true) {
+                    group.push(*other);
+                }
+            }
+            next += 1;
+        }
+        // Those with few neighbours first: then taking them away joins few others.
+        group.sort_by_key(|k| (joined[*k].len(), *k));
+        groups.push(group);
+    }
+    groups
+}
+
 /// The first pin of an element, to name it by.
 fn at_pin(e: &Element) -> usize {
     e.nodes.iter().find_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).unwrap_or(0)
@@ -1411,9 +1437,11 @@ impl Circuit {
                 moved[*gate].insert(None);
             }
         }
+        let supplies: BTreeSet<Option<usize>> = moved.iter().flatten().copied().collect();
         let mut found = moved.clone();
-        for k in (0..n).filter(|k| !moved[*k].is_empty()) {
-            reached(k, &next).into_iter().for_each(|other| found[other].extend(&moved[k]));
+        for supply in supplies {
+            let from = (0..n).filter(|k| moved[*k].contains(&supply));
+            all_reached(from, &next).into_iter().for_each(|other| _ = found[other].insert(supply));
         }
         found
     }
@@ -2756,6 +2784,24 @@ impl Circuit {
                 }
             }
         }
+        // Everything that lifts something, in the order in which it is asked, with the nodes on whose voltage its answer rests:
+        // as long as those stay, so does that.
+        let of_ways = ways.iter().map(|(_, w)| {
+            let gates = w.valves.iter().map(|v| &self.valves[*v]).filter(|v| v.source == w.to).map(|v| v.gate);
+            [w.from].into_iter().chain(w.fed.iter().copied()).chain(gates).collect::<Vec<usize>>()
+        });
+        let of_hangs = hangs.iter().map(|(_, other, _)| vec![*other]);
+        let of_sources = self.sources.iter().map(|s| s.fed.clone());
+        let mut hears: Vec<Vec<usize>> = vec![Vec::new(); n];
+        let mut lifters = 0;
+        for nodes in of_ways.chain(of_hangs).chain(of_sources) {
+            nodes.into_iter().for_each(|k| hears[k].push(lifters));
+            lifters += 1;
+        }
+        let mut asked = vec![true; lifters];
+        let groups = groups(look.from, &joined);
+        // Whose floors have changed since resistors were asked.
+        let mut moved = vec![true; n];
         let grounds = self.grounds(look);
         let mut round = 0;
         loop {
@@ -2763,32 +2809,42 @@ impl Circuit {
             let mut rose = false;
             loop {
                 let mut more = false;
-                let mut raise = |node: usize, wanted: f64, cause: Cause, volts: &mut [f64]| {
+                let mut raise = |node: usize, wanted: f64, cause: Cause, volts: &mut [f64], asked: &mut [bool]| {
                     let v = wanted.min(most[node]).min(shunts[node]);
                     endless[node] |= wanted > self.cap(look.from) + SAME;
                     if node != look.from && v > floor[node] + SAME {
                         // Two that lift each other by less and less get all that there is: no proof hangs on the rest of it.
                         let v = if round < LIFTS { v } else { most[node].min(shunts[node]) };
                         floor[node] = v;
-                        volts[node] = v.max(volts[node]);
+                        moved[node] = true;
+                        if v > volts[node] {
+                            volts[node] = v;
+                            hears[node].iter().for_each(|i| asked[*i] = true);
+                        }
                         causes[node] = cause;
                         more = true;
                     }
                 };
-                for (node, wanted, cause) in &grounds {
-                    raise(*node, *wanted, *cause, &mut volts);
-                }
-                for (i, w) in &ways {
-                    if look.awake(w.part, &w.fed, &volts) {
-                        raise(w.to, self.carried(look, *i, w, &volts), Cause::Way(*i), &mut volts);
+                if round == 0 {
+                    for (node, wanted, cause) in &grounds {
+                        raise(*node, *wanted, *cause, &mut volts, &mut asked);
                     }
                 }
-                for (to, other, i) in &hangs {
-                    raise(*to, volts[*other], Cause::Resistor(*i), &mut volts);
-                }
-                for (i, s) in self.sources.iter().enumerate() {
-                    if let Some(given) = self.given_by(s, look, &volts) {
-                        raise(s.at, given, Cause::Source(i), &mut volts);
+                for at in 0..lifters {
+                    if !std::mem::take(&mut asked[at]) {
+                        continue;
+                    }
+                    if let Some((i, w)) = ways.get(at) {
+                        if look.awake(w.part, &w.fed, &volts) {
+                            raise(w.to, self.carried(look, *i, w, &volts), Cause::Way(*i), &mut volts, &mut asked);
+                        }
+                    } else if let Some((to, other, i)) = hangs.get(at - ways.len()) {
+                        raise(*to, volts[*other], Cause::Resistor(*i), &mut volts, &mut asked);
+                    } else {
+                        let i = at - ways.len() - hangs.len();
+                        if let Some(given) = self.given_by(&self.sources[i], look, &volts) {
+                            raise(self.sources[i].at, given, Cause::Source(i), &mut volts, &mut asked);
+                        }
                     }
                 }
                 round += 1;
@@ -2800,8 +2856,18 @@ impl Circuit {
             if !rose {
                 break;
             }
-            self.divide(look.from, &floor, &joined, &mut volts);
-            volts.iter_mut().zip(most).for_each(|(v, most)| *v = v.min(*most));
+            // Of a group in which no floor has changed everything is known.
+            for group in groups.iter().filter(|g| g.iter().any(|k| moved[*k])) {
+                let before: Vec<f64> = group.iter().map(|k| volts[*k]).collect();
+                self.divide(group, &floor, &joined, &mut volts);
+                for (k, before) in group.iter().zip(before) {
+                    volts[*k] = volts[*k].min(most[*k]);
+                    if volts[*k] != before {
+                        hears[*k].iter().for_each(|i| asked[*i] = true);
+                    }
+                }
+            }
+            moved.fill(false);
         }
         for node in (0..n).filter(|k| volts[*k] > floor[*k] + SAME) {
             let higher = joined[node].iter().max_by(|a, b| volts[a.0].total_cmp(&volts[b.0]));
@@ -2855,6 +2921,12 @@ impl Circuit {
             near[w.from].push(w.to);
             near[w.to].push(w.from);
         }
+        // Which of `gives` begin or end at a node.
+        let mut touch: Vec<Vec<usize>> = vec![Vec::new(); n];
+        for (i, (g, _)) in gives.iter().enumerate() {
+            touch[g.to].push(i);
+            g.from.iter().for_each(|from| touch[*from].push(i));
+        }
         // What a diode loses into something firm lifts what is before it, and much less what hangs on that through resistors.
         // The second time these nodes stand at the highest voltage they can have, and lift nothing. Both answers hold.
         let mut place = vec![None; n];
@@ -2879,13 +2951,13 @@ impl Circuit {
                     }
                     next += 1;
                 }
-                place.fill(None);
-                group.iter().enumerate().for_each(|(i, k)| place[*k] = Some(i));
-                let inside = |g: &Give| place[g.to].is_some() || g.from.is_ok_and(|from| place[from].is_some());
-                let of_group: Vec<&(Give, Drop)> = gives.iter().filter(|(g, _)| inside(g)).collect();
+                let of_group: BTreeSet<usize> = group.iter().flat_map(|k| &touch[*k]).copied().collect();
+                let of_group: Vec<&(Give, Drop)> = of_group.into_iter().map(|i| &gives[i]).collect();
                 if of_group.iter().all(|(g, _)| given[g.to]) {
                     continue;
                 }
+                place.fill(None);
+                group.iter().enumerate().for_each(|(i, k)| place[*k] = Some(i));
                 let of_diodes: Vec<&Give> = of_group.iter().map(|(g, _)| g).collect();
                 let guesses: Vec<bool> = of_group.iter().map(|(_, drop)| drop.guess).collect();
                 let Some(found) = highest(&group, &place, &joined, &of_diodes, &guesses, volts) else {
@@ -2942,53 +3014,29 @@ impl Circuit {
     }
 
     /// Voltages of the resistors between nodes that have a floor, endless where they are not found out.
-    fn divide(&self, fixed: usize, floor: &[f64], joined: &[Vec<(usize, usize)>], volts: &mut [f64]) {
-        let mut seen = vec![false; volts.len()];
-        for start in 0..volts.len() {
-            if seen[start] || start == fixed {
-                continue;
+    fn divide(&self, group: &[usize], floor: &[f64], joined: &[Vec<(usize, usize)>], volts: &mut [f64]) {
+        // Whoever would fall below its floor is held there, and let go once the others lift it.
+        let mut held: Vec<bool> = group.iter().map(|k| floor[*k] > 0.0 || *k == GROUND).collect();
+        for _ in 0..=group.len() {
+            let Some(found) = self.linear(group, &held, floor, joined, volts) else { break };
+            let mut changed = false;
+            for (i, k) in group.iter().enumerate() {
+                volts[*k] = found[i].max(floor[*k]);
             }
-            // The reference parts the network into small ones, and so does ground.
-            let mut group = vec![start];
-            seen[start] = true;
-            let mut next = 0;
-            while next < group.len() {
-                for (other, _) in &joined[group[next]] {
-                    if *other != fixed && !std::mem::replace(&mut seen[*other], true) {
-                        group.push(*other);
-                    }
-                }
-                next += 1;
-            }
-            // Those with few neighbours first: then taking them away joins few others.
-            group.sort_by_key(|k| (joined[*k].len(), *k));
-            // Whoever would fall below its floor is held there, and let go once the others lift it.
-            let mut held: Vec<bool> = group.iter().map(|k| floor[*k] > 0.0 || *k == GROUND).collect();
-            let mut settled = false;
-            for _ in 0..=group.len() {
-                let Some(found) = self.linear(&group, &held, floor, joined, volts) else { break };
-                let mut changed = false;
-                for (i, k) in group.iter().enumerate() {
-                    volts[*k] = found[i].max(floor[*k]);
-                }
-                for (i, k) in group.iter().enumerate().filter(|(_, k)| **k != GROUND) {
-                    let (sum, all) = self.around(*k, joined, volts);
-                    let lifted = all > 0.0 && sum / all > floor[*k] + SAME;
-                    if held[i] == lifted && (lifted || found[i] < floor[*k] - SAME) {
-                        held[i] = !lifted;
-                        changed = true;
-                    }
-                }
-                if !changed {
-                    settled = true;
-                    break;
+            for (i, k) in group.iter().enumerate().filter(|(_, k)| **k != GROUND) {
+                let (sum, all) = self.around(*k, joined, volts);
+                let lifted = all > 0.0 && sum / all > floor[*k] + SAME;
+                if held[i] == lifted && (lifted || found[i] < floor[*k] - SAME) {
+                    held[i] = !lifted;
+                    changed = true;
                 }
             }
-            // What is not found out may be anything.
-            if !settled {
-                group.iter().filter(|k| **k != GROUND).for_each(|k| volts[*k] = f64::INFINITY);
+            if !changed {
+                return;
             }
         }
+        // What is not found out may be anything.
+        group.iter().filter(|k| **k != GROUND).for_each(|k| volts[*k] = f64::INFINITY);
     }
 
     /// Current into a node at 0 V and what it is divided by to have none.
@@ -3172,8 +3220,12 @@ fn beside(from: usize, without: usize, group: &[usize], place: &[Option<usize>],
 
 /// A node and all that are joined with it, one after the other.
 fn reached(from: usize, next: &[BTreeSet<usize>]) -> BTreeSet<usize> {
-    let mut seen = BTreeSet::from([from]);
-    let mut queue = vec![from];
+    all_reached([from], next)
+}
+
+fn all_reached(from: impl IntoIterator<Item = usize>, next: &[BTreeSet<usize>]) -> BTreeSet<usize> {
+    let mut seen: BTreeSet<usize> = from.into_iter().collect();
+    let mut queue: Vec<usize> = seen.iter().copied().collect();
     while let Some(n) = queue.pop() {
         queue.extend(next[n].iter().filter(|k| seen.insert(**k)));
     }
