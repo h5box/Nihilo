@@ -1161,9 +1161,12 @@ by simulated seconds, not by those of the clock, so that it finds the same on ev
 kept with the attacks. An attack on what no promise sees
 ends as `Unknown`, which is tolerated and is not green.
 
-What a piece of the world differs in (`differs`) is no event, and one judge is not enough for it: the scenario in which the sensor sleeps says
-nothing about its pulses. All scenarios up to a minute are played with these pieces at their lower ends and at their upper ends, and the attacks on them,
-two corners and two random devices are judged in each that finds a difference (`Attack::also`). If none does, longer ones are tried until one does.
+What a piece of the world differs in (`differs`) is no event but another device (`redteam/whole.rs`). Scenarios are played with it as
+`nihilo sim` plays them, without a snapshot of a device at work and without leaving any step out, beside the same run of the usual device: what that one keeps the other
+has to keep, and what overloads only the other is damage. Scenarios up to a minute are tried with each piece at either end and with all of them at one end; if a piece makes no
+difference in any, longer ones are tried until one does. The attacks are judged in each that finds a difference (`Attack::also`). The same run is made once.
+
+A scenario is a witness of what the world does only if a device at work keeps in it what it keeps from power-up on; the others are named (R027).
 
 What goes on while a bus
 is held is looked at once per bus and not attack by attack (`blind.rs`, R024).

@@ -7,6 +7,7 @@ use super::bench::{Bench, Run};
 use super::device::{Feed, rails};
 use super::harm::{self, Harm, Hung};
 use super::proof::{Eye, Held, Proof};
+use super::whole::Plays;
 use crate::Watch;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
@@ -58,6 +59,7 @@ pub struct Stand<'a> {
     /// The fidelity of the final word on this circuit, and its states.
     fine: Fidelity,
     exact: OnceLock<Result<States, Diag>>,
+    pub plays: Plays,
     /// What to keep of the fine runs.
     moments: Vec<Start>,
 }
@@ -134,6 +136,7 @@ impl<'a> Stand<'a> {
             fast,
             fine,
             exact: OnceLock::new(),
+            plays: Plays::default(),
             moments: Vec::new(),
         })
     }

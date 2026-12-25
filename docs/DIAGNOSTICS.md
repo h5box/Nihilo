@@ -121,7 +121,8 @@ as `size`, must not have one: nobody would read it.
 A value of another kind was expected, such as a voltage instead of a time, or an
 argument is missing or one too many. Types of parts and modules start with a capital
 letter. A net of 0 V is no supply but ground, and says so: `net GND ground`. In a package
-also: a pin whose `vih` is below its `vil`, a circle that is wider than high. `nihilo parts`
+also: a pin whose `vih` is below its `vil`, a circle that is wider than high, the plus of a
+`battery` at a pin that is no `power-out`. `nihilo parts`
 wants a condition whole and with its unit: `volts>=60V`.
 
 ### E022 - Something required is missing
@@ -2517,11 +2518,19 @@ not tell its temperature, such as a row of resistors, is not recognised as one.
 
 ### R026 - Scenarios in which nobody tried other pieces
 
-`differs` at a stimulus says that every piece has a value of its own. Then all promises of all scenarios have to hold with the
-value at either end, from the first moment to the last, and so for whole devices: two of the corners of `tolerance` and two of its random
-devices go through every scenario that finds a difference. That takes as long as those scenarios are. One that is longer than a minute and than ten
-times the usual one is left out, unless no shorter one finds how pieces differ; this names it. In a scenario that sets the
-stimulus itself its value stays, for that one is about a certain piece, and the supply is what that scenario says.
+`differs` at a stimulus says that every piece has a value of its own. A device with another piece is another device: scenarios are
+played with it as `nihilo sim` plays them, from the first moment without any charge and with every step, and every promise that the usual piece
+keeps has to hold. That is done with each such stimulus at either end, with all of them at the lower and at the upper ends (`tolerance every piece
+low`), and with two corners and two random devices of `tolerance`, in each scenario that finds a difference. One that is longer than a minute and
+than ten times the usual one is left out, unless no shorter one finds how some piece differs; this names it. A stimulus that the scenario sets itself
+keeps that value, for that one is about a certain piece, and the supply is what the scenario says.
+
+### R027 - Scenarios that a device at work cannot play
+
+An attack finds the device at work and does not switch it off: what a scenario does to the only supply is left out, and one that begins
+with a button may find that it was pressed long ago. A scenario that does not keep then what it keeps from power-up on, or from which such a step was left out and which finds
+nothing, is no witness of what the world does. These are named if nothing else shows it. Write a scenario that begins with a device at work and promises the
+same, or say `differs` if it is no event but how pieces differ: those are played as they are written.
 
 ## Records of real devices
 

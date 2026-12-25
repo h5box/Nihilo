@@ -566,6 +566,14 @@ impl Facts<'_> {
             let also = if ends { self.lookers.clone() } else { Vec::new() };
             out.push(set(Attack { also, ..new(name).speaks(ends) }, Box::new(pick)));
         }
+        // Two that both lie at one end may make up for each other.
+        let pieces: Vec<&Knob> = self.pieces().collect();
+        let ends: [(&str, fn(Range) -> f64); 2] = [("low", |r| r.min), ("high", |r| r.max)];
+        for (word, end) in ends.into_iter().filter(|_| pieces.len() > 1) {
+            let a = Attack { also: self.lookers.clone(), ..new(format!("every piece {word}")) };
+            let set = |k: &&Knob| (0.0, Move::Set { part: k.part, stimulus: k.stimulus.clone(), value: end(k.range), over: 0.0 });
+            out.push(Attack { moves: pieces.iter().map(set).collect(), ..a });
+        }
         for i in 1..=DEVICES {
             let also = if i <= WHOLE_DEVICES { self.lookers.clone() } else { Vec::new() };
             let a = Attack { also, ..new(format!("device {i}")) };

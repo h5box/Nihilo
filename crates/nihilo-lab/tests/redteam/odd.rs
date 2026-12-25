@@ -1545,6 +1545,102 @@ fn a_piece_that_nobody_looks_at() {
     assert!(r.passed() && r.attacks[0].findings.iter().any(told), "{}", tell(&[&r.attacks[0]]));
 }
 
+/// A toy that is switched on by a button and runs from a cell, but not at the charger, where most attacks find it. Its two discs stand
+/// one behind the other: when both are wide nobody notices.
+const TOY: [(&str, &str); 4] = [
+    ("use world/bench-supply", "use world/bench-supply\nuse lab/contact"),
+    (
+        "device Lamp {",
+        "part Fork {
+    class harness
+    brief \"What a slotted disc lets through\"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus gap 1000 500..2000 differs \"how wide the slots are\"
+    model { resistor r A B ohms gap }
+}
+
+part Pack {
+    class harness
+    brief \"A cell with leads\"
+    pin 1 P power-out
+    pin 2 N ground
+    model { battery c P N v0 3.6V v20 3.7V v40 3.8V v60 3.9V v80 4V v100 4.2V ohms 0.1ohm coulombs 1800 }
+}
+
+part Charger {
+    class harness
+    brief \"Holds the wheels while there is a voltage\"
+    pin 1 IN passive
+    pin 2 HOLD passive
+    pin 3 GND ground
+    model {
+        resistor rb IN B ohms 1k
+        npn q HOLD B GND is 1e-14A bf 200 br 2 vaf 100V cbe 10pF cbc 5pF
+    }
+}
+
+device Lamp {
+    net OUT",
+    ),
+    (
+        "power.N -- GND",
+        "power.N -- GND\n        cell: Pack\n        go: Contact\n        first: Fork\n        second: Fork\n        hold: Charger
+        cell.P -- go.A\n        cell.N -- GND\n        go.B -- first.A\n        first.B -- OUT\n        OUT -- second.A\n        second.B -- GND
+        plug.P2 -- hold.IN\n        OUT -- hold.HOLD\n        hold.GND -- GND",
+    ),
+    (
+        "scenario shine",
+        "scenario drives for 600ms {\n    at 0s set power.volts 0V\n    at 100ms set go.closed 1\n    expect volts OUT 1.8V..2.2V from 200ms\n}\n\nscenario shine",
+    ),
+];
+
+/// Another piece is another device and nothing that happens to one at work: every step of the scenario is played for it, from the
+/// moment at which nothing has any charge.
+#[test]
+fn a_piece_that_fails_away_from_the_charger() {
+    let one = ["first.gap at 500", "first.gap at 2k", "second.gap at 500", "second.gap at 2k"].map(|a| format!("stimulus {a}"));
+    let both = ["low", "high"].map(|end| format!("tolerance every piece {end}"));
+    let all: Vec<&str> = one.iter().chain(&both).map(String::as_str).collect();
+    let r = lamp(&TOY).attacked(&all);
+    assert_eq!(r.judged_by.as_deref(), Some("shine"));
+    let (bad, good): (Vec<_>, Vec<_>) = r.attacks.iter().partition(|a| one.contains(&a.name));
+    assert_eq!((bad.len(), good.len()), (4, 2));
+    for a in bad {
+        let broken = a.findings.iter().find(|f| f.code == "R005").unwrap_or_else(|| panic!("{}", tell(&[a])));
+        assert!(broken.data["scenario"] == "drives" && broken.message.contains("OUT"), "{}", tell(&[a]));
+        assert_eq!(a.judged_by.as_deref(), Some("drives"));
+    }
+    assert!(good.iter().all(|a| a.verdict == Verdict::Unharmed), "{}", tell(&good));
+}
+
+/// If the disc is something that happens, the attack finds the toy at the charger. Then the scenario in which it runs has not been
+/// played, and that is told instead of a word about its promises.
+#[test]
+fn a_story_that_a_device_at_work_cannot_play() {
+    let [a, b, c, d] = TOY;
+    let gap: (&str, &str) = (b.0, b.1.replace(" differs", "").leak());
+    let r = lamp(Box::leak(Box::new([a, gap, c, d]))).attacked(&["stimulus first.gap at 2k"]);
+    let told = r.attacks[0].findings.iter().find(|f| f.code == "R027").unwrap_or_else(|| panic!("{}", tell(&[&r.attacks[0]])));
+    assert!(told.message.contains("`drives`") && !told.message.contains("`shine`"), "{}", told.message);
+    assert_eq!(r.attacks[0].verdict, Verdict::Unknown);
+}
+
+/// A cell feeds the device, whatever its pin is called.
+#[test]
+fn a_cell_on_a_pin_that_says_nothing() {
+    let (p, mut d) = lamp(&TOY).compile();
+    let names = |d: &nihilo_ir::Design| -> Vec<String> {
+        let mut w = Watch { progress: &mut |_| {}, cancel: &AtomicBool::new(false) };
+        nihilo_lab::attacks(&p, d, 1, &mut w).unwrap().into_iter().map(|a| a.name).filter(|n| n.contains("cell")).collect()
+    };
+    let usual = names(&d);
+    let pin = &mut d.defs.iter_mut().find(|def| def.name == "Pack").unwrap().pins[0];
+    pin.kind = nihilo_ir::PinKind::Passive;
+    assert!(!usual.is_empty());
+    assert_eq!(names(&d), usual);
+}
+
 /// A name that no attack has is told before anything long is played.
 #[test]
 fn a_wrong_name_is_told_at_once() {

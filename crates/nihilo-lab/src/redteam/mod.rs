@@ -24,6 +24,7 @@ mod stand;
 mod stop;
 mod twice;
 mod unseen;
+mod whole;
 mod wrap;
 
 use crate::Watch;
@@ -46,6 +47,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::thread;
 use std::time::Instant;
 use stop::Cut;
+use whole::Lookers;
 use wrap::{Wrapped, wrapped};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -145,7 +147,9 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
     }
     // A name that is wrong is told before anything long is played. Loads of other scenarios are not known yet.
     let names: Vec<String> = o.only.iter().filter(|o| !o.contains(" while ")).cloned().collect();
-    select(crew.facts.attacks(), &names)?;
+    let mut known = crew.facts.attacks();
+    known.push(wrap::attack());
+    select(known, &names)?;
     if crew.is_asked_for_more(&o.only) {
         crew.look_around(&wanted, w)?;
     }
@@ -222,6 +226,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch
         report.attacks.last_mut().into_iter().for_each(|a| {
             a.findings.extend(explain::unasked(surface));
             a.findings.extend(explain::unseen(&crew.facts.unseen));
+            a.findings.extend(explain::not_played(&crew.facts.unseen));
             a.findings.extend(explain::beyond(&unseen::beyond(&crew.facts, asked)));
         });
     }
@@ -460,15 +465,21 @@ impl<'a> Crew<'a> {
         let asked = |k: &&Knob| wanted.only.is_some_and(|only| turns(only, k));
         let knobs: Vec<&Knob> = self.facts.told().filter(asked).collect();
         let finds = |k: &Knob| kept::name(&[&wanted.device, &self.scenario.name, &format!("unseen {k:?}")]);
-        let mut unseen = unseen::look(&self.main, &knobs, &ranked, false, &finds, wanted.store, w)?;
+        let mut unseen = unseen::look(&self.main, &knobs, &ranked, &finds, wanted.store, w)?;
         let whole = wanted.only.is_some_and(makes_devices);
-        let pieces: Vec<&Knob> = self.facts.pieces().collect();
-        if whole || pieces.iter().any(asked) {
-            let unseen::Lookers { names: lookers, untried } = unseen::lookers(&self.main, &pieces, w)?;
-            let those: Vec<&Scenario> = ranked.iter().filter(|sc| lookers.contains(&sc.name)).copied().collect();
-            let mine: Vec<&Knob> = pieces.into_iter().filter(|k| whole || asked(k)).collect();
-            unseen.extend(unseen::look(&self.main, &mine, &those, true, &finds, wanted.store, w)?);
-            (self.facts.lookers, self.facts.untried) = (lookers, untried);
+        let mine: Vec<&Knob> = self.facts.pieces().filter(|k| whole || asked(k)).collect();
+        if !mine.is_empty() {
+            let name = kept::name(&[&wanted.device, &self.scenario.name, &format!("pieces {mine:?}")]);
+            let found = match wanted.store.get::<Lookers>(&name) {
+                Some(known) => known,
+                None => {
+                    let found = whole::lookers(&self.main, &mine, w)?;
+                    wanted.store.put(&name, &found);
+                    found
+                }
+            };
+            unseen.extend(found.unseen(&mine));
+            (self.facts.lookers, self.facts.untried) = (found.names, found.untried);
         }
         self.facts.unseen = unseen;
         let new = |more: &[&Scenario], sc: &Scenario| more.iter().all(|m| m.name != sc.name);
@@ -477,7 +488,7 @@ impl<'a> Crew<'a> {
                 self.more.push(sc);
             }
         }
-        let shows = |sc: &Scenario| self.facts.unseen.iter().filter_map(|u| u.judge()).any(|x| x.name == sc.name);
+        let shows = |sc: &Scenario| self.facts.unseen.iter().filter_map(|u| u.shown_by.as_ref()).any(|x| x.name == sc.name);
         self.shown = ranked.iter().filter(|sc| shows(sc) && new(&self.more, sc)).copied().collect();
         self.main.aside = self.shown.iter().map(|sc| sc.name.clone()).collect();
         Ok(())
@@ -518,35 +529,12 @@ impl<'a> Crew<'a> {
         }
     }
 
-    /// The same for those in which other pieces are tried from beginning to end.
-    fn learn_pieces(&mut self, attacks: &[Attack], w: &mut Watch) -> Result<(), Diags> {
-        let d = self.facts.d;
-        let names: BTreeSet<&String> = attacks.iter().flat_map(|a| &a.also).collect();
-        let known = |name: &str| self.main.others.iter().any(|p| p.scenario.name == name);
-        let new: Vec<&Scenario> = d.scenarios.iter().filter(|sc| names.contains(&sc.name) && !known(&sc.name)).collect();
-        if new.is_empty() {
-            return Ok(());
-        }
-        self.main.aside.extend(new.iter().map(|sc| sc.name.clone()));
-        let proofs = new.into_iter().map(|sc| Proof::new(d, sc, &self.facts.surface.feeds)).collect();
-        let proofs = self.main.learn(proofs, &[], w)?;
-        self.main.others.extend(proofs);
-        Ok(())
-    }
-
-    /// The same piece in another scenario. What that sets itself is about a certain piece, and its supply is the one it speaks of.
-    fn in_another(&self, a: &Attack, name: &str) -> Option<Attack> {
+    /// The same device in a scenario that is played as it is written, and what is different in it, if anything is.
+    fn in_another(&self, a: &Attack, name: &str) -> Option<(Attack, &'a Scenario, Vec<Move>)> {
         let sc = self.facts.d.scenarios.iter().find(|sc| sc.name == name)?;
-        let is_feed = |part: PartId| self.facts.surface.feeds.iter().any(|f| f.part == part);
-        let stays = |m: &Move| match m {
-            Move::Set { part, stimulus, .. } => !is_feed(*part) && !unseen::sets(sc, *part, stimulus),
-            Move::Param { part, .. } | Move::Source { part, .. } => !is_feed(*part),
-            Move::Inject(..) => false,
-            _ => true,
-        };
-        let moves: Vec<(f64, Move)> = a.moves.iter().filter(|(_, m)| stays(m)).cloned().collect();
-        let b = Attack { measure: Some(sc.name.clone()), length: sc.duration, speaks: false, also: Vec::new(), ..a.clone() };
-        (!moves.is_empty()).then_some(Attack { moves, ..b })
+        let moves = whole::moves(a, sc, &self.facts.surface.feeds);
+        let b = Attack { measure: Some(sc.name.clone()), length: sc.duration, speaks: false, ..a.clone() };
+        (!moves.is_empty()).then_some((b, sc, moves))
     }
 
     /// Finds out what an undisturbed device makes of the other scenarios.
@@ -602,7 +590,6 @@ impl<'a> Crew<'a> {
         if attacks.iter().any(|a| a.speaks || a.measure.is_some()) {
             self.learn_more(bench, w)?;
         }
-        self.learn_pieces(attacks, w)?;
         self.main.learn_calm(attacks, w)?;
         for stand in std::iter::once(&mut self.main).chain(self.plugged.iter_mut().map(|(_, stand)| stand)) {
             if !stand.knows_supplies && attacks.iter().any(Attack::is_other_supply) {
@@ -638,17 +625,18 @@ impl<'a> Crew<'a> {
             }
         }
         let mut judged_by = a.measure.clone();
-        for b in a.also.iter().filter_map(|name| self.in_another(a, name)) {
-            let Some(seen) = out.unless(self.facts.d, &b, main.function(&b, Fidelity::Fast))? else { continue };
+        for name in &a.also {
+            let Some((b, sc, moves)) = self.in_another(a, name) else { continue };
+            let Some((proof, seen, harms)) = out.unless(self.facts.d, &b, main.whole(sc, &moves))? else { continue };
             out.seconds += seen.simulated;
-            if out.verdict <= Some(a.tolerated()) && seen.verdict > Some(a.tolerated()) {
+            let verdict = if harms.is_empty() { seen.verdict } else { Some(Verdict::Damaged) };
+            if out.verdict <= Some(a.tolerated()) && verdict > Some(a.tolerated()) {
                 judged_by.clone_from(&b.measure);
             }
-            out.verdict = out.verdict.max(seen.verdict);
-            out.findings.extend(explain::function(&self.facts, &b, main.measure(&b), &seen));
-            if seen.close {
-                self.harm(&b, main, seen.late, &mut out)?;
-            }
+            out.verdict = out.verdict.max(verdict);
+            out.findings.extend(explain::function(&self.facts, &b, &proof, &seen));
+            out.findings.extend(harms.iter().map(|o| explain::damage(&self.facts, &b, o)));
+            out.findings.extend(explain::broken(&b, &proof));
         }
         if out.close {
             self.harm(a, main, late, &mut out)?;
@@ -723,7 +711,14 @@ impl<'a> Crew<'a> {
         const MOST: usize = 3;
         let missed: Vec<&str> = f.data["missed"].as_array().into_iter().flatten().filter_map(Value::as_str).collect();
         let a = Attack { measure: f.data["scenario"].as_str().map(String::from), speaks: false, ..a.clone() };
+        let whole = a.measure.as_ref().filter(|name| a.also.contains(name));
         let fails = |moves: &[(f64, Move)]| {
+            if let Some(name) = whole {
+                let b = Attack { moves: moves.to_vec(), ..a.clone() };
+                let Some((_, sc, moves)) = self.in_another(&b, name) else { return Ok(false) };
+                let (_, seen, _) = self.main.whole(sc, &moves)?;
+                return Ok(seen.missed.iter().any(|(expected, _)| missed.contains(&expected.as_str())));
+            }
             let seen = self.stand_for(&a).function(&Attack { moves: moves.to_vec(), ..a.clone() }, Fidelity::Fast)?;
             Ok(seen.missed.iter().any(|(expected, _)| missed.contains(&expected.as_str())))
         };

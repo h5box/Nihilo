@@ -13,6 +13,7 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use serde_json::json;
+use std::collections::BTreeSet;
 
 /// No scenario says anything about a device that is already at work.
 pub fn mute(d: &Design) -> Diag {
@@ -174,6 +175,18 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
 }
 
 /// Where only survival was judged.
+/// Scenarios that say nothing about what the world does, for a device at work cannot play them.
+pub fn not_played(all: &[Unseen]) -> Option<Diag> {
+    let names: BTreeSet<&String> = all.iter().filter(|u| u.shown_by.is_none()).flat_map(|u| &u.not_played).collect();
+    let list = names.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(", ");
+    let text =
+        format!("a device that is at work already does not do as it is written in {list}, so nobody looked there at what the world does");
+    let help = "an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins \
+                like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the \
+                stimulus: then every scenario is played as it is written";
+    (!names.is_empty()).then(|| Diag::note("R027", text).help(help).data(json!({ "scenarios": names })))
+}
+
 /// Scenarios that were too long for pieces that differ.
 pub fn untried(all: &[(String, f64)]) -> Option<Diag> {
     let names: Vec<String> = all.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
