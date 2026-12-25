@@ -1047,23 +1047,23 @@ fn a_cell_and_its_charger() {
     };
     let found = |cell: &str, charger: &str, more: &str| wired("cell.P -- BAT", cell, charger, more);
     // What a cell is charged with is measured by the cell and not by its nominal voltage, and it is there to be fed.
-    assert_eq!(found("Guarded", "Charger", ""), [""; 0]);
-    assert_eq!(found("Guarded", "Charger(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"]);
-    assert_eq!(found("Guarded", "Charger(3.3V)", ""), ["C024 fill delivers 3.3V, but BAT is declared as 3.7V"]);
+    assert_eq!(found("Guarded", "Fills", ""), [""; 0]);
+    assert_eq!(found("Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"]);
+    assert_eq!(found("Guarded", "Fills(3.3V)", ""), ["C024 fill delivers 3.3V, but BAT is declared as 3.7V"]);
     // Two cells beside each other, and two chargers.
     let second = "other: Guarded\nother.P -- BAT\nother.N -- GND";
-    assert_eq!(found("Guarded", "Charger", second), ["C016 cell, fill and other both feed BAT"]);
+    assert_eq!(found("Guarded", "Fills", second), ["C016 cell, fill and other both feed BAT"]);
     let second = "f2: Charger\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
-    assert_eq!(found("Guarded", "Charger", second), ["C016 f2 and fill both feed BAT"]);
+    assert_eq!(found("Guarded", "Fills", second), ["C016 f2 and fill both feed BAT"]);
     // Nothing limits what comes out of this one.
     let said = "C063 nothing melts between cell and r2: a short behind it gets all that the supply has";
-    assert_eq!(found("Bare", "Charger", ""), [said]);
+    assert_eq!(found("Bare", "Fills", ""), [said]);
     // Behind a fuse, and behind a transistor that keeps out one that was turned round.
     let fused = "net LEAD 3.7V\ncell.P -- LEAD\nLEAD -- melts: Thick -- BAT";
     let guarded = "net LEAD 3.7V\ncell.P -- LEAD\nguard: Strong\nguard.D -- LEAD\nguard.S -- BAT\nguard.G -- GND";
     for lead in [fused, guarded] {
-        assert_eq!(wired(lead, "Guarded", "Charger", ""), [""; 0], "{lead}");
-        assert_eq!(wired(lead, "Guarded", "Charger(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
+        assert_eq!(wired(lead, "Guarded", "Fills", ""), [""; 0], "{lead}");
+        assert_eq!(wired(lead, "Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
     }
 }
 
