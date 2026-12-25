@@ -1493,6 +1493,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         flash_bytes: 0,
         ram_base: 0,
         ram_bytes: 0,
+        data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
         cache: None,
@@ -1509,6 +1510,7 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
         "isa",
         "flash",
         "ram",
+        "data-ram",
         "window",
         "rewritable",
         "cache",
@@ -1546,6 +1548,11 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
                 m.ram_bytes = a.positive(Unit::Byte)? as u32;
                 a.eat("at");
                 m.ram_base = a.count("an address")?;
+            }
+            "data-ram" => {
+                let bytes = a.positive(Unit::Byte)? as u32;
+                a.eat("at");
+                m.data_ram = Some(MemoryRange { base: a.count("an address")?, bytes });
             }
             "window" => {
                 let bytes = a.positive(Unit::Byte)? as u32;

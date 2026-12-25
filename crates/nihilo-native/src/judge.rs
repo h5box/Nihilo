@@ -310,6 +310,8 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 held.contains(&r)
                     || matches!(p.kind, PinKind::Output | PinKind::PowerOut)
                     || (unknown && def.class != PartClass::Mcu)
+                    // An oscillator swings there; it has no level that could be read.
+                    || def.class == PartClass::Crystal
                     || def.class == PartClass::Connector
                     || !def.on_board()
             })

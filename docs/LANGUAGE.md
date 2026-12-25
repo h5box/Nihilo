@@ -1126,7 +1126,8 @@ the package has to add.
 
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
-be linked for either address. `cache 1KiB line 32 ways 32` names a cache between flash
+be linked for either address. `data-ram 64KiB at 0x10000000` is a second RAM of its own, in which no code runs;
+`nh_soc.ram` gives its bytes behind those of `ram`. `cache 1KiB line 32 ways 32` names a cache between flash
 and core: its size, the bytes of a line, and in how many places a line can stand. The line used least
 recently makes room for a new one; `oldest-first` behind the numbers says that it is the one that came first. Instructions and what a
 program reads from the flash both go through it, unless `data-cache 256B line 32 ways 8` names another one

@@ -27,26 +27,36 @@ static const char *const pin_texts[PADS] = {
 #define CTRL_BITS 0x3003f01fu
 enum { OVER_NOTHING, OVER_INVERT, OVER_LOW, OVER_HIGH };
 
-enum { F_UART = 2, F_PWM = 4, F_SIO = 5, F_UART_DATA = 11 };
+enum { F_SPI = 1, F_UART = 2, F_I2C = 3, F_PWM = 4, F_SIO = 5, F_UART_DATA = 11 };
 
 /* DS table 678 as a rule; a test compares it with the lists of the SDK. */
 static int function_signal(int pad, uint32_t function) {
     int uart = (pad + 4) / 8 % 2 * 4;
     switch (function) {
+    case F_SPI:
+        return SIG_SPI0_RX + pad / 8 % 2 * 4 + pad % 4;
     case F_UART:
         return SIG_UART0_TX + uart + pad % 4;
+    case F_I2C:
+        return SIG_I2C0_SDA + pad % 4;
     case F_UART_DATA:
         return pad % 4 < 2 ? SIG_NONE : SIG_UART0_TX + uart + pad % 4 - 2;
     case F_PWM:
         return SIG_PWM + pad % 16;
     case F_SIO:
         return SIG_SIO;
+    case 6:
+    case 7:
+    case 8:
+        return SIG_PIO0 + (int)function - 6;
     case 0: /* HSTX */
         return pad >= 12 && pad <= 19 ? SIG_OTHER : SIG_NONE;
+    case 10: /* whether USB has too much current, whether it has VBUS, and what switches VBUS on for a device */
+        return pad % 3 == 1 ? SIG_USB_VBUS : SIG_OTHER;
     case 9: /* CLOCK GPIN and GPOUT, the second chip select of the flash, trace */
         return SIG_OTHER;
     }
-    return function <= 10 ? SIG_OTHER : SIG_NONE;
+    return SIG_NONE;
 }
 
 static int pad_signal(const chip *c, int pad) {
@@ -74,7 +84,17 @@ static wire signal_out_of(const chip *c, int pad, int signal) {
         return (wire){c->sio.out[0] >> pad & 1, c->sio.oe[0] >> pad & 1};
     if (signal >= SIG_NONE)
         return (wire){0};
-    return signal >= SIG_PWM ? pwm_out(c, signal - SIG_PWM) : uart_out(c, signal / 4, signal % 4);
+    if (signal == SIG_USB_VBUS)
+        return (wire){0};
+    if (signal >= SIG_PIO0)
+        return pio_out(c, signal - SIG_PIO0, pad);
+    if (signal >= SIG_PWM)
+        return pwm_out(c, signal - SIG_PWM);
+    if (signal >= SIG_I2C0_SDA)
+        return i2c_out(c, (signal - SIG_I2C0_SDA) / 2, signal % 2);
+    if (signal >= SIG_SPI0_RX)
+        return spi_out(c, (signal - SIG_SPI0_RX) / 4, signal % 4);
+    return uart_out(c, signal / 4, signal % 4);
 }
 
 static nh_out pad_wants(const chip *c, int pad) {
@@ -149,16 +169,26 @@ static void pads_irq(nh_part *p, chip *c) {
 
 static void pad_sort(chip *c, int pad) {
     int signal = pad_signal(c, pad);
-    bool listens = signal < SIG_PWM ? signal % 4 == 1 || signal % 4 == 2 : signal < SIGNALS && signal % 2;
+    bool listens = signal < SIG_SPI0_RX ? signal % 4 == 1 || signal % 4 == 2
+                   : signal >= SIG_PWM  ? signal < SIG_PIO0 && (signal == SIG_USB_VBUS || (signal - SIG_PWM) % 2)
+                                        : signal >= SIG_I2C0_SDA;
     bool wakes = (c->io.inte[pad / 8] | c->io.intf[pad / 8]) >> 4 * (pad % 8) & 15;
-    c->io.heard = (c->io.heard & ~BIT(pad)) | (uint32_t)(listens || wakes) << pad;
+    c->io.heard = (c->io.heard & ~BIT(pad)) | (uint32_t)(listens || wakes || c->pio.eyes >> pad & 1) << pad;
 }
 
 /* The peripheral learns that something has become of an input. */
 static void signal_changes(nh_part *p, chip *c, int signal) {
-    if (signal < SIG_PWM)
+    if (signal < SIG_SPI0_RX)
         uart_in(p, c, signal / 4, signal % 4);
-    else if (signal < SIGNALS && signal % 2)
+    else if (signal < SIG_I2C0_SDA)
+        spi_wire(p, c, (signal - SIG_SPI0_RX) / 4);
+    else if (signal < SIG_PWM)
+        i2c_in(p, c, (signal - SIG_I2C0_SDA) / 2);
+    else if (signal == SIG_USB_VBUS)
+        usb_wires(p, c);
+    else if (signal >= SIG_PIO0)
+        pio_plan(c);
+    else if (signal < SIGNALS && (signal - SIG_PWM) % 2)
         pwm_in(p, c, (signal - SIG_PWM) / 2);
 }
 
@@ -175,10 +205,14 @@ static void pad_sees(nh_part *p, chip *c, int pad) {
     if (high == (c->io.seen >> pad & 1))
         return;
     c->io.seen ^= BIT(pad);
+    c->pio.moved = c->cycle;
     pad_edge(c, pad, high);
     if (c->io.heard >> pad & 1) {
         pads_irq(p, c);
-        signal_changes(p, c, pad_signal(c, pad));
+        if (c->pio.eyes >> pad & 1)
+            pio_in(p, c);
+        if (pad_signal(c, pad) < SIG_PIO0)
+            signal_changes(p, c, pad_signal(c, pad));
     }
 }
 
@@ -256,7 +290,10 @@ static void function_select(nh_part *p, chip *c, int pad, uint32_t ctrl) {
     int was = pad_signal(c, pad);
     uint32_t function = ctrl & FUNCSEL;
     bool other = function != (c->io.ctrl[pad] & FUNCSEL);
+    if ((ctrl ^ c->io.ctrl[pad]) & (FUNCSEL | 3u << 16))
+        pio_look(p, c);
     c->io.ctrl[pad] = ctrl;
+    pio_overrides(p, c, pad, INOVER(ctrl));
     int now = pad_signal(c, pad);
     if (now != was) {
         if (was < SIGNALS)

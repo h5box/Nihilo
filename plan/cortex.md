@@ -31,10 +31,12 @@ The core of STM32H5, U5, G5 and RP2350. Its instructions are compared with LLVM'
 `qemu-arm -cpu cortex-m33`, its exceptions with the machine `mps2-an505`: 45 programs that let them nest and fail in random
 order, and the limits of the stacks around every instruction that moves the pointer. A core without the Security
 Extension returns from exceptions with other values; no machine of QEMU has one, so that stands on the manual alone. The first
-chip with it is `registry/mcu/rp2350`, an RP2354A with 2 MiB of flash inside: one core, clocks, pins, UART, PWM, converter,
-timers, watchdog, the regulator that feeds its core and the coprocessors for GPIO and doubles. docs/STATUS.md says what it
-refuses. Programs built with the maker's SDK, unchanged, run on it (`tests/pico.rs`). Next: what the ROM does with the flash,
-DMA, SPI, I2C and USB, then PIO, the second core and the coprocessor for redundancy.
+chip with it is `registry/mcu/rp2350`, an RP2354A with 2 MiB of flash inside: one core, clocks, pins, UART, SPI, I2C, DMA, PWM, PIO, converter,
+USB as a device, timers, watchdog, the regulator that feeds its core and all three coprocessors. docs/STATUS.md says what it
+refuses. Programs built with the maker's SDK, unchanged, run on it (`tests/pico.rs`), its serial port over USB with TinyUSB
+among them. All of hal.h with `hal_pulses()`, `hal_spi.h`, `hal_store.h`, `hal_timer.h` and `hal_usb.h` pass the common suite of `tests/drivers.rs`. The coprocessor for redundancy is there, too, and `Rp2354aCore` wires the chip up: a board with it goes through `fab` without a finding. `Stm32f405Core` does the same for the STM32F405. What is missing of this chip that a program would look for is the second
+core. `rt/nh_cpu.h` gives a part one core, whose registers begin its state, so that is a change to the contract with the runtime and the translated
+code, and not one for the last day.
 
 ## The firmware of others, unchanged
 
@@ -51,10 +53,10 @@ repository. The board: the one of `registry/mcu/stm32f4/test/usb` without the la
 | `r config.brake_resistance`, `w ... 0.5`, `r ...` | `2.000000`, then `0.500000` |
 | `r axis0.error` | `64`, the motor has failed: there is no gate driver yet |
 
-This does not run on this branch alone. It needs 9f10541d of the runtime (the core "stands still" after floating-point
-registers were saved) and the CCM RAM as a second memory of the translator, for which a trial had a window wired in by
-hand. The model notes that the firmware converts PA0 without analog mode: the manual
-nowhere forbids it (RM 8.3.12 says only what that mode switches off).
+The model notes that the firmware converts PA0 without analog mode: the manual nowhere forbids it (RM 8.3.12 says
+only what that mode switches off).
 
-Next: DRV8301, bridges and a motor, so that `axis0.error` becomes 0; then a test that fetches the file and says so when
-it cannot.
+With a DRV8301, bridges, a motor and an encoder on the board `axis0.error` is 0, and the firmware measures the motor and
+turns it: docs/STATUS.md has the numbers next to those of the circuit, `crates/nihilo-native/tests/odrive.rs` does it
+again. The gate driver may not start with more than 8.5 V at SH (SLOS719F), and its manual names nothing that pulls
+SH down, so the board has 100 kohm at each phase. Still open: 4 mohm of the measured resistance.
