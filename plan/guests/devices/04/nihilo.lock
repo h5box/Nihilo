@@ -2,7 +2,7 @@
 
 [packages."analog/ads1256"]
 version = "1.0.0"
-sha256 = "05f9cfc766035e9276f86cef5cb33efb71529ee78aa7ad540e24aa6593ef22b6"
+sha256 = "14a6c1d5c222413c667bea480864cb1d6b52f8f8456f4ff5f563114232d7bb54"
 
 [packages."capacitor/x7r-100v"]
 version = "1.0.0"
@@ -10,7 +10,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "47de4bf9f7e7567345ff99c42120d3807eb8962d46b93f33a27cfcd2ef611f7b"
+sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -18,7 +18,7 @@ sha256 = "688182fc6d7927aeaefa2bc2c5fa94de77001f3189db6da416d4ef1fe3d7af7b"
 
 [packages."connector/jst-gh"]
 version = "1.0.0"
-sha256 = "03d6f9c9bd210e8470e344d349056a4c96e0820e732786498d86687144134949"
+sha256 = "8c20d36822b9c97d5beefdf6dd9c594357fbc406658913d2c9d322f8a77fecb4"
 
 [packages."crystal/yxc-3225"]
 version = "1.0.0"
@@ -30,15 +30,15 @@ sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
 [packages."diode/srv05-4"]
 version = "1.0.0"
-sha256 = "5434c6362db45c19b226d74a0f32bd608cbbc988650f6b9d9ab025e8cb4b0ae0"
+sha256 = "b8656662734ddcafb134ec85b0700bfda23455467e49ad6b278f7f542f521079"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
-sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."fuse/0451"]
-version = "1.0.0"
-sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."inductor/fnr"]
 version = "1.0.0"
@@ -50,7 +50,7 @@ sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "315519e3f5ee43c98886d9faa950f4430cee91b867d1e81daffe3064b282f0aa"
+sha256 = "a1bfb006ef369bd49677ef3c9b8d1278d13bb3683a4880b209ee9137d580c4a9"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -58,7 +58,7 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "c7ad4ba204ea7d1bf91d53d2e04bf150521270881594ea531abe5b6dc3296b33"
+sha256 = "7cd6e8acda703cd8afe2adef2c170d4a3ae52b0274693fa00abb955f1debad0d"
 
 [packages."model/regmap"]
 version = "1.0.0"
@@ -66,15 +66,11 @@ sha256 = "9237f8e605fc06f08ceb3707f685e841253ae0c30c6b756ab37e920ab48b878c"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "325758bfe0ff862a35d5345ad563bd7560f52b92199febb7452ea94fabfb0184"
-
-[packages."power/lp5907"]
-version = "1.0.0"
-sha256 = "b9489195b3626684ae51d8f093bcdc6d9b383767d1cad0c9ca2092f54ea6a3e4"
+sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
 
 [packages."power/lp5907-25"]
 version = "1.0.0"
@@ -86,7 +82,7 @@ sha256 = "51ffa38e4ac3554038703c723f92a1f07624868a76de03dfd676297801e6b2cd"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "c0fd3794d237cd5f955b5b1390291feb52ec12df65a117336d827c80a14fa1b8"
+sha256 = "6a33cbc674fdf648f87766cae199579409de8365007fd916b77a9cd73204dbe3"
 
 [packages."sensor/dymh103"]
 version = "1.0.0"
@@ -106,7 +102,7 @@ sha256 = "5d67c55e1c7455eeb18e9d9fd78eb445a1feda401e2db856797a506fa8e85d63"
 
 [packages."world/can-node"]
 version = "1.0.0"
-sha256 = "6563e1c50ec0e2b8c07ab84af8171d2513ef430e2d25c842f88ad39e03c489de"
+sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 
 [packages."world/foot-rig"]
 version = "1.0.0"

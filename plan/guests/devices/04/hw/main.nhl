@@ -15,7 +15,7 @@ use sensor/tmp112
 use comms/can
 use power/tps26600
 use power/lmr16030
-use power/lp5907
+use power/tlv755
 use power/lp5907-25
 use fuse/0451
 use diode/tvs-both
@@ -24,7 +24,6 @@ use diode/srv05-4
 use inductor/fnr
 use connector/amass
 use connector/jst-gh
-use switch/msk12c02
 use switch/sk12d07
 use led/indicator
 use sensor/dymh103
@@ -64,7 +63,7 @@ module CellFrontEnd {
     port ext_sn
     port ext_en
 
-    j: Gh4
+    j: GhXunpu4
     j.P1 -- ext_ep
     j.P2 -- ext_sp
     j.P3 -- ext_sn
@@ -73,8 +72,8 @@ module CellFrontEnd {
     // Per-cell 44 ohm limiter (2 x basic 1206 250 mW PowerRes(22)): normal cell excitation is 2.22 V;
     // a pinched EXC+ short to GND draws 57 mA (71 mW/resistor, LP5907-2.5 Tj < 92 C at 55 C), keeps
     // V2V5/VREFP at 2.50 V (never disturbing ADS1256 or the other 3 cells), and drops CM_i to 0 V.
-    net cell_ep amps 0.08A
-    net lim_mid amps 0.08A
+    net cell_ep
+    net lim_mid
     v_exc -- r_lim1: PowerRes(22) -- lim_mid -- r_lim2: PowerRes(22) -- cell_ep
     j.P1 -- cell_ep
     j.P4 -- gnd
@@ -93,15 +92,15 @@ module CellFrontEnd {
     esd.IO4 -- gnd
 
     // Symmetrical 1 Mohm pull-ups to V2V5: zero differential offset in normal use; pulls open SIG to 2.5 V
-    // (saturating ADS1256 in 0.64 ms and lifting CM/V2V5 to 0.72) and full unplug to 1.00.
+    // (saturating ADS1256 in 0.30 ms and lifting CM/V2V5 to 0.72) and full unplug to 1.00.
     v_exc -- r_upp: Res(1M) -- sig_p
     v_exc -- r_upn: Res(1M) -- sig_n
 
-    // Differential anti-aliasing filter (fc = 7.96 kHz, > 48 dB rejection at 2 MHz modulator clock)
-    // and residual ESD current limiting (1 kohm limits post-clamp current to ~10 mA).
+    // Differential anti-aliasing filter (fc = 16.9 kHz, > 41 dB rejection at 2 MHz modulator clock,
+    // basic 4.7 nF 50 V cap) and residual ESD current limiting (1 kohm limits post-clamp current to ~10 mA).
     sig_p -- r_fp: Res(1k) -- ain_p
     sig_n -- r_fn: Res(1k) -- ain_n
-    ain_p -- c_diff: Cap(10nF, volts: 50V) -- ain_n
+    ain_p -- c_diff: Cap(4.7nF, volts: 50V) -- ain_n
     ain_p -- c_cmp: Cap(1nF, volts: 50V) -- gnd
     ain_n -- c_cmn: Cap(1nF, volts: 50V) -- gnd
 
@@ -126,15 +125,16 @@ device SoleSense {
     brief "4-corner 500 Hz sole force and CoP board, 24 V (31 V brake) hot-plug daisy-chained CAN"
 
     // ------------------------------------------------------------- power nets
-    // Pass-through leg bus carries battery current to downstream joints on the non-end leg.
-    net VBAT_BUS 24V amps 10A
-    net V_FUSED 24V amps 1A
-    net VBUS 24V amps 1A
-    net EF_RTN amps 1A
-    net V5 5V amps 0.3A
-    net V5A 5V amps 0.1A
-    net V3V3 3.3V amps 0.15A
-    net V2V5 2.5V amps 0.08A
+    // Pass-through leg bus carries up to 10 A downstream plus board input (11 A total).
+    // On-board worst-case draw in scenarios: VBUS 26 mA (fault), V5 96 mA, V3V3 27 mA, V2V5 36 mA avg (76 mA short peak).
+    net VBAT_BUS 24V amps 11A
+    net V_FUSED 24V amps 0.05A
+    net VBUS 24V amps 0.05A
+    net EF_RTN
+    net V5 5V amps 0.15A
+    net V5A 5V
+    net V3V3 3.3V amps 0.05A
+    net V2V5 2.5V amps 0.06A
     net GND ground
     net CANH
     net CANL
@@ -162,14 +162,15 @@ device SoleSense {
 
     // RC damper suppresses live hot-plug LC ringing from the leg cable inductance (2 ohm + 2 uF ->
     // zeta = 1.12 overdamped with 1.6 uH cable, using basic PowerRes(1) shared with AVDD filter).
-    net d_2 amps 0.3A
-    net d_cap amps 0.3A
+    net d_2
+    net d_cap
     V_FUSED -- rd1: PowerRes(1) -- d_2 -- rd2: PowerRes(1) -- d_cap
     d_cap -- cd1: Cap100v(1uF) -- GND
     d_cap -- cd2: Cap100v(1uF) -- GND
 
     // TI TPS26600 eFuse: reverse-polarity blocking, controlled inrush ramp, 0.55 A current limit,
     // custom OVP at 37.3 V rising / 34.4 V falling so 31 V regenerative braking spikes never interrupt operation.
+    // Open-drain FLT is left unconnected per TI SLVSDG2G Table 5.1 (avoids 37 V adjacent-pad stress on VBUS).
     efuse: Tps26600
     efuse.IN -- V_FUSED
     efuse.OUT -- VBUS
@@ -188,12 +189,11 @@ device SoleSense {
     // DVDT: 47 nF -> ~2.4 V/ms soft-start (24 V reached in 10 ms, < 50 mA inrush into VBUS caps).
     efuse.DVDT -- c_dvdt: Cap(47nF, volts: 50V) -- EF_RTN
     efuse.IMON -- r_imon: Res(10k) -- EF_RTN
-    efuse.FLT -- r_flt: Res(100k) -- VBUS
 
     // --------------------------------------------------- 5 V step-down (60 V)
     // TI LMR16030 (60 V, 3 A) with 526 kHz switching, low-profile 3 mm FNR4030S shielded inductor,
-    // 100 V SS210 Schottky diode, all-ceramic output caps (lightweight, shock-proof).
-    VBUS -- c_bin1: Cap(10uF, volts: 50V) -- GND
+    // 100 V SS210 Schottky diode, 4 x 10 uF 25 V basic X5R/X7R output caps (40 uF, lower ESR & DC-bias loss).
+    VBUS -- c_bin1: Cap(4.7uF, volts: 50V) -- GND
     VBUS -- c_bin2: Cap(100nF, volts: 50V) -- GND
     buck: Lmr16030
     buck.VIN -- VBUS
@@ -204,15 +204,17 @@ device SoleSense {
     buck.BOOT -- c_boot: Cap(100nF, volts: 50V) -- buck.SW
     GND -- d_buck: Schottky(2A, volts: 100V) -- buck.SW
     buck.SW -- l_buck: ShieldedInductor(22uH, amps: 1A) -- V5
-    V5 -- c_bo1: Cap(22uF, volts: 10V) -- GND
-    V5 -- c_bo2: Cap(22uF, volts: 10V) -- GND
+    V5 -- c_bo1: Cap(10uF, volts: 25V) -- GND
+    V5 -- c_bo2: Cap(10uF, volts: 25V) -- GND
+    V5 -- c_bo3: Cap(10uF, volts: 25V) -- GND
+    V5 -- c_bo4: Cap(10uF, volts: 25V) -- GND
     // V5 = 0.75 V * (1 + 47 / (6.8 + 1.5)) = 4.997 V.
     net fb_mid
     V5 -- r_fb_up: Res(47k) -- buck.FB -- r_fb_lo1: Res(6.8k) -- fb_mid -- r_fb_lo2: Res(1.5k) -- GND
 
     // ----------------------------------------- 3.3 V, 5 V analog, 2.5 V exc
-    // 3.3 V digital rail (TI LP5907-3.3: 250 mA, ceramic-cap stable 1..10 uF, 82 dB PSRR).
-    ldo33: Lp590733
+    // 3.3 V digital rail (TI TLV75533P: 500 mA, ceramic-cap stable >= 1 uF, active output discharge).
+    ldo33: Tlv75533
     ldo33.IN -- V5
     ldo33.EN -- V5
     ldo33.GND -- GND
@@ -223,7 +225,7 @@ device SoleSense {
     // Quiet 5 V analog supply for ADS1256 AVDD: 1 ohm (1206 basic) + 10 uF forms a 16 kHz RC filter
     // (> 30 dB rejection of 526 kHz buck ripple, only 36 mV drop at 36 mA -> AVDD = 4.96 V).
     V5 -- r_avdd: PowerRes(1) -- V5A
-    V5A -- c_avdd1: Cap(10uF, volts: 10V) -- GND
+    V5A -- c_avdd1: Cap(10uF, volts: 25V) -- GND
     V5A -- c_avdd2: Cap(100nF, volts: 50V) -- GND
 
     // Ultra-low-noise 2.50 V ratiometric reference & bridge excitation (TI LP5907-2.5: 6.5 uVrms, 82 dB PSRR).
@@ -236,7 +238,7 @@ device SoleSense {
     ldo25.OUT -- V2V5
     V5 -- c_25in: Cap(4.7uF, volts: 25V) -- GND
     V2V5 -- c_25out: Cap(4.7uF, volts: 25V) -- GND
-    V2V5 -- c_vref: Cap(10uF, volts: 10V) -- GND
+    V2V5 -- c_vref: Cap(10uF, volts: 25V) -- GND
 
     // --------------------------------------------------------- microcontroller
     mcu: Stm32g431cb(hse: 16MHz)
@@ -245,7 +247,10 @@ device SoleSense {
     V3V3 -- mcu.VDD_48
     V3V3 -- mcu.VBAT
     V3V3 -- mcu.VDDA
+    mcu.VDDA -- c_vdda_hf: Cap(100nF, volts: 50V) -- GND
+    mcu.VDDA -- c_vdda_lf: Cap(1uF, volts: 50V) -- GND
     V3V3 -- mcu.VREF
+    mcu.VREF -- c_vref_lf: Cap(1uF, volts: 50V) -- GND
     GND -- mcu.VSS_23
     GND -- mcu.VSS_35
     GND -- mcu.VSS_47
@@ -266,12 +271,14 @@ device SoleSense {
     probe.CLK -- mcu.PA14
     probe.RST -- mcu.PG10
 
-    // Status LEDs: green = healthy 500 Hz stream, red = wire-break or excitation fault.
-    mcu.out(led_ok) -- r_lok: Res(1k) -- d_ok: Led(green) -- GND
+    // Status LEDs (basic red 0603 parts to avoid extended feeder): d_ok = healthy 500 Hz stream,
+    // d_err = wire-break or excitation fault.
+    mcu.out(led_ok) -- r_lok: Res(1k) -- d_ok: Led(red) -- GND
     mcu.out(led_err) -- r_lerr: Res(1k) -- d_err: Led(red) -- GND
 
-    // Foot ID switch: position 0 = Left foot (CAN base 0x300), position 1 = Right foot (0x310).
-    id_sw: SlideSwitch
+    // Foot ID switch (matches term_sw SK12D07VG4): position 0 = Left foot (0x300), position 1 = Right foot (0x310).
+    // Pin THREE is left unconnected so make-before-break travel never shorts V3V3 to GND.
+    id_sw: SlideSwitchBig
     id_sw.FRAME -- GND
     id_sw.ONE -- GND
     net foot_id_n
@@ -280,25 +287,27 @@ device SoleSense {
 
     // Supply monitors: VBUS (15.71:1 -> 37 V = 2.36 V) and V2V5 (direct via 10k).
     VBUS -- r_vbat_hi: Res(100k) -- mcu.adc(vbat_mon) -- r_vbat_lo: Res(6.8k) -- GND
-    mcu.adc(vbat_mon) -- c_vbat_mon: Cap(10nF, volts: 50V) -- GND
+    mcu.adc(vbat_mon) -- c_vbat_mon: Cap(4.7nF, volts: 50V) -- GND
     V2V5 -- r_vexc_mon: Res(10k) -- mcu.adc(vexc_mon)
-    mcu.adc(vexc_mon) -- c_vexc_mon: Cap(10nF, volts: 50V) -- GND
+    mcu.adc(vexc_mon) -- c_vexc_mon: Cap(4.7nF, volts: 50V) -- GND
 
     // -------------------------------------------------------------- CAN bus
-    // NXP TJA1051T/3 (+/-58 V bus fault tolerance) + dual SMBJ40CA bidirectional TVS clamps on CANH/CANL
-    // (same BOM part as V_FUSED protection: 0 uA leakage up to 40 V -> survives direct short to 24..31 V
-    // leg battery while clamping +/-8 kV IEC 61000-4-2 contact ESD on j_in/j_out cleanly).
-    can: Tja1051t3
+    // NXP TJA1042T/3 (+/-58 V bus fault tolerance) + SMBJ40CA bidirectional TVS clamps right at BOTH
+    // j_in and j_out CAN pins (same BOM part as V_FUSED protection: 0 uA up to 40 V -> survives direct
+    // short to 24..31 V leg battery while keeping ESD copper path < 10 mm on both daisy-chain ports).
+    can: Tja1042t3
     can.VCC -- V5
     can.VIO -- V3V3
     can.GND -- GND
-    can.S -- GND
-    V5 -- c_can_hold: Cap(10uF, volts: 10V) -- GND
+    can.STB -- GND
+    V5 -- c_can_hold: Cap(10uF, volts: 25V) -- GND
     mcu.can(bus) -- can.can
     can.CANH -- CANH
     can.CANL -- CANL
     CANH -- tvs_canh: TvsBoth40 -- GND
     CANL -- tvs_canl: TvsBoth40 -- GND
+    CANH -- tvs_canh2: TvsBoth40 -- GND
+    CANL -- tvs_canl2: TvsBoth40 -- GND
 
     // Switchable 122 ohm termination (ISO 11898-2 allows 108..132 ohm): 50 V / 500 mA slide switch
     // in series with two basic 1206 250 mW resistors (100 + 22 ohm = 500 mW total, zero asymmetry when OFF).
@@ -315,6 +324,7 @@ device SoleSense {
     // ADS1256 SELFOCAL on delta-T >= 5 C, and optional per-cell thermal drift compensation.
     temp: Tmp112
     temp.VDD -- V3V3
+    temp.VDD -- c_tmp: Cap(100nF, volts: 50V) -- GND
     temp.GND -- GND
     temp.ADD0 -- GND
     mcu.i2c(i2c) -- temp.i2c
@@ -464,9 +474,9 @@ device SoleSense {
 
         // Leg bus connectors and configuration switches along the top (inboard/ankle) edge.
         place j_in at 32mm 44.8mm rot 180deg
-        place j_out at 54mm 44.8mm rot 180deg
-        place term_sw at 74mm 53.3mm rot 180deg
-        place id_sw at 88mm 54.05mm rot 180deg
+        place j_out at 56mm 44.8mm rot 180deg
+        place term_sw at 76mm 53.3mm rot 180deg
+        place id_sw at 90mm 53.3mm rot 180deg
 
         // Four corner load-cell locking headers on left (FL, RL) and right (FR, RR) edges.
         place ch0.j at 3.2mm 38mm rot 270deg
@@ -481,7 +491,7 @@ device SoleSense {
         place mcu at 56mm 18mm
         place adc at 24mm 14mm
         place ldo25 at 14mm 26mm
-        place temp at 86mm 24mm
+        place temp at 94mm 8mm
         place probe bottom
         place probe at 56mm 6mm
 
@@ -493,11 +503,16 @@ device SoleSense {
         place cd2 near rd2 within 8mm
         place c_uvlo near efuse.UVLO within 6mm
         place c_ovp near efuse.OVP within 6mm
-        place c_bin1 near buck.VIN within 6mm
+        place c_bin1 near buck.VIN within 5mm
+        place c_vdda_hf near mcu.VDDA within 5mm
+        place c_vdda_lf near mcu.VDDA within 5mm
+        place c_vref_lf near mcu.VREF within 5mm
+        place c_tmp near temp.VDD within 5mm
         place c_boot near buck.BOOT within 5mm
         place d_buck near buck.SW within 8mm
         place l_buck near buck.SW within 8mm
         place c_bo1 near l_buck within 8mm
+        place c_bo2 near l_buck within 8mm
         place c_can_hold near can.VCC within 10mm
         place c_33in near ldo33.IN within 4mm
         place c_33out near ldo33.OUT within 4mm
@@ -506,8 +521,10 @@ device SoleSense {
         place c_avdd1 near adc.AVDD within 18mm
         place c_avdd2 near adc.AVDD within 5mm
         place c_vref near adc.VREFP within 10mm
-        place tvs_canh near j_in within 12mm
-        place tvs_canl near j_in within 12mm
+        place tvs_canh near j_in.S1 within 7mm
+        place tvs_canl near j_in.S2 within 7mm
+        place tvs_canh2 near j_out.S1 within 7mm
+        place tvs_canl2 near j_out.S2 within 7mm
         place adc_xtal near adc.XTAL1 within 8mm
     }
 

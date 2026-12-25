@@ -2,15 +2,15 @@
 
 [packages."analog/ads1256"]
 version = "1.0.0"
-sha256 = "05f9cfc766035e9276f86cef5cb33efb71529ee78aa7ad540e24aa6593ef22b6"
+sha256 = "14a6c1d5c222413c667bea480864cb1d6b52f8f8456f4ff5f563114232d7bb54"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "315519e3f5ee43c98886d9faa950f4430cee91b867d1e81daffe3064b282f0aa"
+sha256 = "a1bfb006ef369bd49677ef3c9b8d1278d13bb3683a4880b209ee9137d580c4a9"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."world/bench-supply"]
 version = "1.0.0"
@@ -18,7 +18,7 @@ sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
+sha256 = "a672d8fd9ac3e7080380f1e4041d1c0b60f656fa58a2a621d1a711191903eb77"
 
 [pins]
 "mcu.adc" = ["PB3", "PB5", "PA6", "PF1"]

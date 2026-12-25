@@ -2,7 +2,7 @@
  *
  * Timing budget per 2.000 ms (500 Hz) cycle:
  *   - Pre-scan STM32 ADC common-mode + V_EXC check: ~20 us
- *   - Pipelined 4-channel ADS1256 scan (8.5 MHz CLKIN, 7500 SPS, PGA=64, BUFEN=1): ~1370 us
+ *   - Pipelined 4-channel ADS1256 scan (8 MHz CLKIN, 7500 SPS, PGA=64, BUFEN=1): ~1430 us
  *   - Post-scan STM32 ADC common-mode + V_EXC check: ~20 us
  *   - Math, CAN RX/TX, optional 8 Hz TMP112 I2C read (~90 us): ~120 us
  *   - Total: ~1.53 ms (< 2.00 ms), leaving headroom even for occasional 530 us SELFOCAL on delta-T >= 5 C.
@@ -177,7 +177,7 @@ enum {
 static const uint8_t ADS_PAIRS[4] = {0x01u, 0x23u, 0x45u, 0x67u};
 
 /* Mode 1 (CPOL=0, CPHA=1): DIN sampled on falling SCLK, DOUT updated on rising SCLK.
- * At CLKIN = 8.5 MHz, t_SCLK_min = 4 / 8.5 MHz = 471 ns (236 ns high/low).
+ * At CLKIN = 8 MHz, t_SCLK_min = 4 / 8 MHz = 500 ns (250 ns high/low).
  * We use 500 ns high / 500 ns low (~1.0 MHz SCLK -> ~8 us per byte, 2x timing margin). */
 static uint8_t ads_xfer_byte(uint8_t out) {
     uint8_t in = 0;
@@ -203,7 +203,7 @@ static bool ads_wait_drdy(uint32_t timeout_us) {
 
 static void ads_cs(bool active) {
     if (!active)
-        delay_ns_min(1500); /* t10 >= 8 / 8.5 MHz = 941 ns */
+        delay_ns_min(1500); /* t10 >= 8 / 8 MHz = 1000 ns */
     hal_pin_write(BOARD_ADC_CS, !active);
     delay_ns_min(1000);
 }
@@ -211,7 +211,7 @@ static void ads_cs(bool active) {
 static void ads_cmd(uint8_t cmd) {
     ads_cs(true);
     ads_xfer_byte(cmd);
-    delay_ns_min(3500); /* t11 >= 24 / 8.5 MHz = 2.82 us */
+    delay_ns_min(3500); /* t11 >= 24 / 8 MHz = 3.00 us */
     ads_cs(false);
 }
 
@@ -229,7 +229,7 @@ static uint8_t ads_rreg(uint8_t reg) {
     ads_cs(true);
     ads_xfer_byte((uint8_t)(ADS_CMD_RREG | (reg & 0x0Fu)));
     ads_xfer_byte(0u);
-    hal_delay_us(7); /* t6 >= 50 / 8.5 MHz = 5.88 us */
+    hal_delay_us(7); /* t6 >= 50 / 8 MHz = 6.25 us */
     uint8_t v = ads_xfer_byte(0u);
     ads_cs(false);
     return v;
@@ -303,7 +303,7 @@ static bool ads_init(void) {
     /* STATUS: BUFEN=1 (0x02), ACAL=0
      * MUX: AIN0-AIN1 (0x01)
      * ADCON: CLKOUT=OFF, SDCS=OFF, PGA=64 (0x06)
-     * DRATE: 7500 SPS at 7.68 MHz (0xD0 -> ~280 us settle at 8.5 MHz)
+     * DRATE: 7500 SPS at 7.68 MHz (0xD0 -> ~295 us settle at 8 MHz)
      * IO: D0..D3 outputs low (0x00) */
     const uint8_t cfg[5] = {0x02u, ADS_PAIRS[0], 0x06u, 0xD0u, 0x00u};
     ads_wreg(ADS_REG_STATUS, cfg, 5u);
