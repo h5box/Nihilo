@@ -201,6 +201,86 @@ device Polar {
     );
 }
 
+/// Pins whose names carry punctuation (`"SDO/SA0"`, `"SDx/AH1/Qvar1"`) must come back quoted
+/// behind `.`, and nets named after them must be valid identifiers.
+#[test]
+fn pins_with_punctuation_come_back_quoted() {
+    let source = r#"
+use connector/header
+use imu/lsm6dsv16x
+use passive
+
+device QuotedPins {
+    net V3V3 3.3V
+    net GND ground
+    net BUS_SCL
+    net BUS_SDA
+    net SDO_BUS
+    j: Header4
+    j.P1 -- V3V3
+    j.P2 -- GND
+    j.P3 -- BUS_SCL -- r_scl: Res(4.7k) -- V3V3
+    j.P4 -- BUS_SDA -- r_sda: Res(4.7k) -- V3V3
+    u: Lsm6dsv16x
+    u.Vdd_IO -- V3V3
+    u.Vdd -- V3V3
+    u.CS -- V3V3
+    u.GND -- GND
+    u.SCL -- BUS_SCL
+    u.SDA -- BUS_SDA
+    u."SDO/SA0" -- SDO_BUS -- r_lo: Res(10k) -- GND
+    SDO_BUS -- r_hi: Res(100k) -- V3V3
+    u."SDx/AH1/Qvar1" -- GND
+    u."SCx/AH2/Qvar2" -- GND
+    board {
+        size 34mm x 26mm
+        rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }
+        place u bottom
+        text "SA0" near u."SDO/SA0"
+    }
+}
+"#;
+    let old = design(source);
+    let Some(l) = laid_out(&old) else { return };
+    let files = factory_files(&old, &l);
+    let found = nihilo_decompile::decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    assert!(
+        !found.notes.0.iter().any(|d| d.code == "D018"),
+        "decompiled source failed to compile: {}\n{}",
+        rendered(&found.notes),
+        text(&found, "hw/main.nhl")
+    );
+    let main = text(&found, "hw/main.nhl");
+    assert!(main.contains(".\"SDO/SA0\""), "expected quoted pin reference:\n{main}");
+    let new = back("quoted-pins", &old, &l, &files).unwrap_or_else(|e| panic!("{e}"));
+    once_more("quoted-pins", &new).unwrap_or_else(|e| panic!("{e}"));
+
+    // Without Gerber X2 net names, the 3-pin net on `SDO/SA0` is named from the pin itself.
+    let stripped: Vec<(String, Vec<u8>)> = files
+        .into_iter()
+        .filter(|(name, _)| !name.ends_with(".zip"))
+        .map(|(name, bytes)| {
+            if name.ends_with(".GTL") || name.ends_with(".GBL") {
+                let kept: String =
+                    String::from_utf8_lossy(&bytes).lines().filter(|l| !l.contains("TO.N")).map(|l| format!("{l}\n")).collect();
+                (name, kept.into_bytes())
+            } else {
+                (name, bytes)
+            }
+        })
+        .collect();
+    let found_nox2 = nihilo_decompile::decompile(&stripped, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    assert!(
+        !found_nox2.notes.0.iter().any(|d| d.code == "D018"),
+        "decompiled source without X2 failed to compile: {}\n{}",
+        rendered(&found_nox2.notes),
+        text(&found_nox2, "hw/main.nhl")
+    );
+    let main_nox2 = text(&found_nox2, "hw/main.nhl");
+    assert!(main_nox2.contains("net SDO_SA0"), "expected sanitized net SDO_SA0 without X2:\n{main_nox2}");
+    back("quoted-pins-nox2", &old, &l, &stripped).unwrap_or_else(|e| panic!("{e}"));
+}
+
 /// Plots of KiCad, from the project that Nihilo writes for it. Its lists have no
 /// part numbers, so ours go with them.
 fn through_kicad(name: &str, old: &Design, l: &Layout, setting: usize) -> Option<Result<Design, String>> {

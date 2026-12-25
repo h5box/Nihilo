@@ -43,9 +43,9 @@ impl Sheet<'_> {
         if let Some(m) = self.module_of(p)
             && let Some((port, _)) = self.modules[m].ports.iter().find(|(_, net)| self.wiring.of[p][pin] == Some(*net))
         {
-            return format!("{}.{port}", self.names.modules[m]);
+            return format!("{}.{}", self.names.modules[m], super::path_pin(port));
         }
-        format!("{}.{}", self.names.parts[p], self.def(p).pins[pin].name)
+        format!("{}.{}", self.names.parts[p], super::path_pin(&self.def(p).pins[pin].name))
     }
 
     /// `r1: Res(10k)`

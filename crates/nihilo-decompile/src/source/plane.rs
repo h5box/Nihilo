@@ -78,7 +78,7 @@ impl Sheet<'_> {
             let doubt = if t.sure { "" } else { "    // ASSUMED: read from the drawing of its letters" };
             if let Some((part, pin)) = t.near {
                 let target = match pin {
-                    Some(pin) => format!("{}.{}", self.names.parts[part], self.def(part).pins[pin].name),
+                    Some(pin) => format!("{}.{}", self.names.parts[part], super::path_pin(&self.def(part).pins[pin].name)),
                     None => self.names.parts[part].clone(),
                 };
                 let _ = writeln!(out, "        text \"{text}\" near {target}{doubt}");

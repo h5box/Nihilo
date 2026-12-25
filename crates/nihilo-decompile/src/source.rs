@@ -369,3 +369,42 @@ impl Sheet<'_> {
 fn first_of(texts: &[&str]) -> String {
     texts.iter().find(|t| !t.is_empty()).map_or(String::new(), |t| t.to_string())
 }
+
+/// A pin name behind `.` in a path: bare when the lexer reads it as one word, else in quotes.
+pub(super) fn path_pin(name: &str) -> String {
+    let is_word = |c: char| c.is_alphanumeric() || c == '_';
+    let mut chars = name.chars().peekable();
+    let first = chars.next().is_some_and(|c| c.is_alphabetic() || c == '_' || c.is_ascii_digit());
+    let mut ok = first;
+    while ok && let Some(c) = chars.next() {
+        ok = is_word(c) || (c == '-' && chars.peek().copied().is_some_and(is_word));
+    }
+    if ok { name.to_string() } else { crate::packages::quoted(name) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::path_pin;
+
+    #[test]
+    fn path_pin_quotes_punctuation() {
+        for (raw, want) in [
+            ("Vdd_IO", "Vdd_IO"),
+            ("PD7", "PD7"),
+            ("3V3", "3V3"),
+            ("1B", "1B"),
+            ("RESV-NC", "RESV-NC"),
+            ("SDO/SA0", "\"SDO/SA0\""),
+            ("SDx/AH1/Qvar1", "\"SDx/AH1/Qvar1\""),
+            ("C1+", "\"C1+\""),
+            ("C1-", "\"C1-\""),
+            ("Q7#", "\"Q7#\""),
+            ("A/U", "\"A/U\""),
+            ("VREF/ILIM", "\"VREF/ILIM\""),
+            ("D--", "\"D--\""),
+            ("", "\"\""),
+        ] {
+            assert_eq!(path_pin(raw), want, "{raw}");
+        }
+    }
+}

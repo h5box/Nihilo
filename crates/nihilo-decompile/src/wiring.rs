@@ -274,7 +274,7 @@ impl Wiring {
             Some(v) => format!("V{}", format!("{}", (v * 100.0).round() / 100.0).replacen('.', "V", 1)).replace("V-", "VN"),
             None => {
                 let mut pins = self.kinds(n, library, found).filter(|(p, _)| p.kind == PinKind::PowerIn);
-                pins.next().map_or("VCC".into(), |(p, _)| p.name.to_ascii_uppercase())
+                pins.next().map(|(p, _)| pin_name(&p.name.to_ascii_uppercase())).filter(|s| !s.is_empty()).unwrap_or_else(|| "VCC".into())
             }
         }
     }
@@ -288,14 +288,20 @@ impl Wiring {
             }
         }
         if let Some((name, _)) = votes.into_iter().rev().max_by_key(|(_, k)| *k) {
-            return name;
+            let name = pin_name(&name);
+            if !name.is_empty() {
+                return name;
+            }
         }
         // Else after the pin of the microcontroller, or of the part with the most pins.
         let is_mcu = |p: usize| library.types[found.parts[p].ty].def.class == PartClass::Mcu;
         if (0..found.parts.len()).filter(|p| is_mcu(*p)).count() == 1
             && let Some((p, pin)) = self.nets[n].pins.iter().find(|(p, _)| is_mcu(*p))
         {
-            return library.types[found.parts[*p].ty].def.pins[*pin].name.clone();
+            let name = pin_name(&library.types[found.parts[*p].ty].def.pins[*pin].name);
+            if !name.is_empty() {
+                return name;
+            }
         }
         let of = |(p, pin): &(usize, usize)| {
             let part = &found.parts[*p];

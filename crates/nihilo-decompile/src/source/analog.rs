@@ -13,7 +13,8 @@ impl Sheet<'_> {
         }
         let name = &self.def(p).pins[pin].name;
         let net = self.wiring.of[p][pin].and_then(|n| self.wiring.nets[n].name.as_ref());
-        format!("{}.adc({}, in: {name})", self.names.parts[p], net.unwrap_or(name).to_ascii_lowercase())
+        let label = net.map(String::from).unwrap_or_else(|| crate::parts::own::pin_name(name)).to_ascii_lowercase();
+        format!("{}.adc({label}, in: {})", self.names.parts[p], super::path_pin(name))
     }
 
     /// The voltage that nothing but resistors gives a pin, if the pin can measure it and a
