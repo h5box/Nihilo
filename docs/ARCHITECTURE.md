@@ -861,7 +861,8 @@ ground is shut for tracks. Tracks of different nets may first run over each othe
 that grows, until none does. After ten rounds of that `layout/route/mend.rs` helps those that still
 have no way one by one: each takes the way that it wants, the others make room, and all is taken
 back if more is missing then. What still lacks a few connections is laid again: more patiently, and in the way where all
-fight for long and nobody is helped (`WAYS` in `layout/route.rs`); the best is kept. Nets of more than 30 V have a grid of their own over the same
+fight for long and nobody is helped (`QUICK` and `PATIENT` in
+`layout/route.rs`); the best is kept. Of several arrangements only the best gets the patient ways. Nets of more than 30 V have a grid of their own over the same
 nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
@@ -882,7 +883,7 @@ from the copper, so a layout that connects the wrong things cannot pass.
 What somebody who takes over the layout should know:
 
 - The search has three knobs that matter: how many rounds nets fight (`ROUNDS`), how dear a fought
-  place gets (`DEAREST`), how quickly they learn (`WAYS` in `route.rs`). Every value is the best on some board. Change one only
+  place gets (`DEAREST`), how quickly they learn (`QUICK` and `PATIENT` in `route.rs`). Every value is the best on some board. Change one only
   with several hard boards and two seeds each; a change that looks good on one is mostly luck.
 - What lacks a few connections in all four ways is placed again with more room (`ROOMIER` in
   `layout.rs`). `blame.rs` says what stands in the way of a connection.
