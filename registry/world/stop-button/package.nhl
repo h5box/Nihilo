@@ -8,8 +8,8 @@ part StopButton {
     pin 2 A2 passive
     pin 3 B1 passive
     pin 4 B2 passive
-    stimulus a 1 0..1 "whether the first contact is closed"
-    stimulus b 1 0..1 "whether the second contact is closed"
+    stimulus a 1 0..1 passing "whether the first contact is closed"
+    stimulus b 1 0..1 passing "whether the second contact is closed"
     // 0.25 mm2: 0.07 ohm and 5 uH in all, 100 pF/m between wires.
     model {
         inductor there A1 X henries 5uH dcr 0.7ohm
@@ -18,14 +18,4 @@ part StopButton {
         switch s2 Y B2 ron 50mohm roff 1Gohm closed b
         capacitor c A2 B2 farads 500pF
     }
-}
-
-// The bench's load takes 24 uA when it takes nothing: too much beside a transistor that is to be open.
-part Weld {
-    class harness
-    brief "A transistor that has failed closed"
-    pin 1 P passive
-    pin 2 N passive
-    stimulus closed 0 0..1 "whether it has failed"
-    model { switch s P N ron 5mohm roff 1Gohm closed closed }
 }

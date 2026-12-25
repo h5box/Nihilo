@@ -1,0 +1,169 @@
+// A valve of 24 V behind a stop with two channels, as for a clamp that has to let go: a button opens the valve, and it stays
+// open until either contact of the stop opens. Five finished circuits of `registry/block` and a controller.
+use block/current-both-ways
+use block/input-24v
+use block/rail-3v3
+use block/stop-two-channels
+use block/valve
+use capacitor/hybrid
+use connector/jst-xh
+use connector/screw-terminal
+use diode/zener
+use led/indicator
+use mcu/ch32v003
+use passive
+use power/l78m05
+use switch/ts1187a
+use world/bench-touch
+use world/coil
+use world/stop-button
+
+device StopValve {
+    brief "Opens a valve of 24 V and up to 1.1 A at a button, and lets go of it at a stop with two channels"
+    net PLUG 24V amps 1.8A
+    net V24 24V amps 1.8A
+    net SAFE 24V amps 1.8A
+    net SEEN_BY_METER 24V amps 1.8A
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground amps 1.8A
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+    net START
+    net LIT
+
+    plug: Screw2
+    plug.P1 -- PLUG
+    plug.P2 -- GND
+    input: Input24
+    input.vin -- PLUG
+    input.gnd -- GND
+    input.vout -- V24
+    V24 -- bulk: Hybrid(56uF) -- GND
+
+    // As in `examples/blocks/valve-guard`: the small regulator bears 35 V, and what is in the coil may lift V24 above that.
+    net V12 12V
+    V24 -- r_1: PowerRes(2k) -- V12
+    V24 -- r_2: PowerRes(2k) -- V12
+    V12 -- keeps: Zener(12V) -- GND
+    down: L78m05
+    down.INPUT -- V12
+    down.GND -- GND
+    down.OUTPUT -- V5
+    V12 -- c_in: Cap(1uF, volts: 50V) -- GND
+    V5 -- c_out: Cap(100nF) -- GND
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    button: Button
+    button.A -- START
+    button.B -- GND
+    V3V3 -- r_start: Res(10k) -- START -- mcu.in(start)
+    START -- c_start: Cap(100nF) -- GND
+    mcu.out(lamp) -- r_lamp: Res(330) -- LIT
+    lamp: Led(green)
+    LIT -- lamp.A
+    lamp.K -- GND
+
+    safe: StopTwoChannels
+    safe.vin -- V24
+    safe.gnd -- GND
+    safe.vout -- SAFE
+    mcu.out(run) -- safe.run
+    mcu.out(try) -- safe.try
+    mcu.in(closed) -- safe.closed
+    V3V3 -- r_closed: Res(10k) -- safe.closed
+    mcu.adc(before) -- safe.before
+    mcu.adc(middle) -- safe.middle
+    mcu.adc(end) -- safe.end
+    contacts: Xh4
+    contacts.P1 -- safe.a_out
+    contacts.P2 -- safe.a_in
+    contacts.P3 -- safe.b_out
+    contacts.P4 -- safe.b_in
+
+    meter: CurrentBothWays(10mohm)
+    meter.in -- SAFE
+    meter.out -- SEEN_BY_METER
+    meter.vcc -- V3V3
+    meter.gnd -- GND
+    meter.bus -- mcu.i2c(bus)
+    V3V3 -- r_sda: Res(4.7k) -- mcu.i2c(bus).sda
+    V3V3 -- r_scl: Res(4.7k) -- mcu.i2c(bus).scl
+    V3V3 -- r_much: Res(10k) -- meter.too_much
+
+    valve: Valve
+    valve.vin -- SEEN_BY_METER
+    valve.gnd -- GND
+    mcu.out(opens) -- valve.on
+    valve.plus -- PLUS
+    valve.minus -- MINUS
+    out: Screw2
+    out.P1 -- PLUS
+    out.P2 -- MINUS
+
+    harness {
+        net SEEN
+        supply: Cable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        stop: StopButton
+        stop.A1 -- contacts.P1
+        stop.A2 -- contacts.P2
+        stop.B1 -- contacts.P3
+        stop.B2 -- contacts.P4
+        magnet: Coil(24ohm)
+        magnet.P -- out.P1
+        magnet.N -- out.P2
+        magnet.GND -- GND
+        magnet.SEEN -- SEEN
+    }
+    board {
+        size 100mm x 80mm
+        place plug edge left
+        place out edge right
+        place contacts edge bottom
+    }
+}
+
+// Asked for, it opens, and the lamp says that the coil takes its current.
+scenario works for 2.5s {
+    expect volts V24 21V..27V from 100ms
+    expect volts V3V3 3.2V..3.4V from 100ms
+    expect volts SAFE -0.1V..1V from 50ms to 195ms
+    at 200ms press button for 50ms
+    expect volts SAFE 21V..27V from 300ms
+    expect volts SEEN 19V..27V from 350ms
+    expect volts LIT 1.8V..3.3V from 350ms
+}
+
+// The stop ends it. Released it starts nothing; the button does.
+scenario stopped for 900ms {
+    at 200ms press button for 50ms
+    at 400ms { set stop.a 0; set stop.b 0 }
+    expect volts SEEN 19V..27V from 350ms to 399ms
+    expect volts SEEN -1V..1V from 460ms to 700ms
+    at 500ms { set stop.a 1; set stop.b 1 }
+    at 700ms press button for 50ms
+    expect volts SEEN 19V..27V from 850ms
+}
+
+// One contact sticks: the other one is enough, whichever it is.
+scenario first-sticks for 600ms {
+    at 200ms press button for 50ms
+    at 400ms set stop.b 0
+    expect volts SEEN 19V..27V from 350ms to 399ms
+    expect volts SEEN -1V..1V from 460ms
+}
+
+scenario second-sticks for 600ms {
+    at 200ms press button for 50ms
+    at 400ms set stop.a 0
+    expect volts SEEN 19V..27V from 350ms to 399ms
+    expect volts SEEN -1V..1V from 460ms
+}

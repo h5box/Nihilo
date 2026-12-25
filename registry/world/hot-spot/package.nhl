@@ -7,7 +7,7 @@ part HotSpot {
     pin 1 A passive
     pin 2 B passive
     stimulus temperature 25C -40C..125C "temperature where it stands"
-    stimulus plugged 1 0..1 "whether the wire is whole"
+    stimulus plugged 1 0..1 passing "whether the wire is whole"
     model {
         switch wire A MID ron 1mohm roff 100Mohm closed plugged
         resistor r MID B ohms 10kohm

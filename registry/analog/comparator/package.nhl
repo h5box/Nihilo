@@ -7,6 +7,10 @@ use passive
 // of some 100 kohm from the output back to the plus input prevents that. The inputs of an unused channel
 // go to ground.
 //
+// One input of an Lm393 or Lm339 may be above the supply, up to 36 V, and the output is right as long as the other one is
+// at least 1.5 V below it. With both above that the output is low, as TI writes of the classic chip and of its present
+// ones (SNOAA35, table 3-1 and section 6.3); some of TI's from in between go high, and onsemi says nothing: keep away.
+//
 // Delays, currents and the output resistance (saturation voltage by its current) are the typical ones.
 // Delays: `slow` with 5 mV or 10 mV more than enough, `fast` with 100 mV or logic levels; the 50 mV at which one
 // becomes the other are an estimate, and so are the supplies from which on the parts work.
@@ -22,7 +26,7 @@ part Lm393 {
     param plenty voltage 50mV
     param headroom voltage 1.5V
     param quiet current 0.4mA
-    cell in { supply VCC; over-supply 0V; absolute -0.3V..36V; leakage 20nA }
+    cell in { supply VCC; absolute -0.3V..36V; leakage 20nA }  // rev. 35 (2026), page 2 and note 8: above VCC too
     cell out { vih 2V; vil 0.8V; drive 37.5ohm; max 4mA; absolute ..36V; leakage 0.1nA }
     pin 1 OUTA open-drain cell out
     pin 2 INAN analog cell in
@@ -56,7 +60,7 @@ part Lm339 {
     param plenty voltage 50mV
     param headroom voltage 1.5V
     param quiet current 0.8mA
-    cell in { supply VCC; over-supply 0V; absolute -0.3V..; leakage 25nA }
+    cell in { supply VCC; absolute -0.3V..36V; leakage 25nA }  // rev. 29, page 2 and note 5: above VCC too
     cell out { vih 2V; vil 0.8V; drive 32.5ohm; max 4mA; leakage 0.1nA }
     pin 1 OUT2 open-drain cell out
     pin 2 OUT1 open-drain cell out
