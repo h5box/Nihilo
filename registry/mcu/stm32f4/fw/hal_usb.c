@@ -27,6 +27,7 @@
 #define GINTSTS USB(0x014)
 #define GINTMSK USB(0x018)
 #define RXFLVL BIT(4)
+#define USBSUSP BIT(11)
 #define USBRST BIT(12)
 #define IEPINT BIT(18)
 #define OEPINT BIT(19)
@@ -81,6 +82,7 @@ enum { PACKET = 64, NOTIFY_PACKET = 8 };
 enum { RECEIVE_DEPTH = 128, CONTROL_DEPTH = 16, SERIAL_DEPTH = 128, NOTIFY_DEPTH = 16 };
 
 #define PATIENCE_US 20000u
+#define GIVEN_UP_MS 1000u /* between two attempts of a computer it is quiet for less */
 
 typedef struct {
     uint8_t bytes[512]; /* a power of two */
@@ -91,9 +93,11 @@ static uint32_t going; /* bytes of to_host that have been given to the endpoint 
 /* It has something to do, if only an empty packet. EPENA goes out before the interrupt hears of the end, so it
  * cannot tell whether `going` has been counted. */
 static bool sending;
-static bool last_was_full; /* the last packet was: an empty one has to end the text */
-static volatile bool open; /* configured by the computer */
-static bool deaf;          /* the computer did not fetch in time */
+static bool last_was_full;            /* the last packet was: an empty one has to end the text */
+static volatile bool open;            /* configured by the computer */
+static bool deaf;                     /* the computer did not fetch in time */
+static volatile bool tried;           /* the computer has begun with the device and not come to its end */
+static volatile uint32_t asleep_from; /* ms */
 
 static struct {
     uint32_t setup[2];
@@ -262,6 +266,7 @@ static void configure(uint32_t value) {
     io_put(DIEPCTL(NOTIFY), on | TYPE_INTERRUPT | TXFNUM(NOTIFY) | NOTIFY_PACKET);
     io_put(DOEPCTL(SERIAL), on | TYPE_BULK | PACKET);
     open = value;
+    tried = tried && !value;
 }
 
 /* Stops an endpoint, or starts it anew. */
@@ -394,7 +399,12 @@ void OTG_FS_IRQHandler(void) {
     uint32_t why = io_get(GINTSTS);
     if (why & USBRST) {
         io_put(GINTSTS, USBRST);
+        tried = true;
         bus_reset();
+    }
+    if (why & USBSUSP) {
+        io_put(GINTSTS, USBSUSP);
+        asleep_from = hal_millis();
     }
     while (io_get(GINTSTS) & RXFLVL)
         fetch();
@@ -431,7 +441,7 @@ void hal_usb_init(hal_usb port) {
 #if BOARD_CHIP_HSE_HERTZ
     to_host.head = to_host.tail = from_host.head = from_host.tail = 0;
     going = 0;
-    last_was_full = sending = open = deaf = false;
+    last_was_full = sending = open = deaf = tried = false;
     clocks_on(RCC_AHB2ENR, OTG_FS);
     io_set(RCC_AHB2RSTR, OTG_FS);
     io_clear(RCC_AHB2RSTR, OTG_FS);
@@ -453,7 +463,7 @@ void hal_usb_init(hal_usb port) {
     io_put(DAINTMSK, BIT(CONTROL) | BIT(SERIAL) | BIT(16 + CONTROL) | BIT(16 + SERIAL));
     io_put(DOEPTSIZ(CONTROL), THREE_SETUPS);
     io_put(GINTSTS, ~0u);
-    io_put(GINTMSK, RXFLVL | USBRST | IEPINT | OEPINT);
+    io_put(GINTMSK, RXFLVL | USBSUSP | USBRST | IEPINT | OEPINT);
     io_put(GAHBCFG, BIT(0)); /* interrupts */
     irq_enable(IRQ_OTG_FS, FIRST_BUSES);
     io_put(GCCFG, PWRDWN | NOVBUSSENS);
@@ -463,10 +473,23 @@ void hal_usb_init(hal_usb port) {
 #endif
 }
 
+bool hal_usb_given_up(hal_usb port) {
+    (void)port;
+#if BOARD_CHIP_HSE_HERTZ
+    uint32_t old = irqs_off();
+    bool alone = tried && io_get(DSTS) & SUSPSTS && hal_millis() - asleep_from > GIVEN_UP_MS;
+    irqs_back(old);
+    return alone;
+#else
+    return false;
+#endif
+}
+
 void hal_usb_replug(hal_usb port) {
     (void)port;
 #if BOARD_CHIP_HSE_HERTZ
     io_set(DCTL, SDIS); /* takes the pull-up off, by which the computer sees the device */
+    tried = false;
     hal_delay_us(10000);
     io_clear(DCTL, SDIS);
 #endif
