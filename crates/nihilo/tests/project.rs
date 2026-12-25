@@ -892,6 +892,22 @@ fn add_inserts_lines_and_touches_nothing_else() {
 }
 
 #[test]
+fn add_handles_cr_only_line_endings() {
+    let dir = Dir::new("cr-lines");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let cr = std::fs::read_to_string(&main).unwrap().replace('\n', "\r");
+    std::fs::write(&main, &cr).unwrap();
+    let v = nihilo(&dir.0, &["add", "sensor/sht40", "--name", "env"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let after = std::fs::read_to_string(&main).unwrap();
+    assert!(!after.contains('\n'), "CR-only file should stay CR-only: {after:?}");
+    assert!(after.contains("use sensor/sht40\r") && after.contains("    env: Sht40\r"), "{after:?}");
+    let checked = nihilo(&dir.0, &["check"]);
+    assert_eq!(checked["ok"], true, "{checked:#}");
+}
+
+#[test]
 fn what_updates_the_lock_file_says_so() {
     let dir = Dir::new("lock");
     nihilo(&dir.0, &["init", "--name", "thing"]);

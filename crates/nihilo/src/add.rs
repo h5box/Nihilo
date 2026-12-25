@@ -534,14 +534,48 @@ impl Source {
         parse(&self.file, &self.text, &mut Diags::default())
     }
 
+    /// Splits `text` into lines, keeping each line's own ending (`\r\n`, `\n`, or `\r`).
+    fn split_lines(text: &str) -> Vec<String> {
+        let mut out = Vec::new();
+        let bytes = text.as_bytes();
+        let (mut start, mut i) = (0, 0);
+        while i < bytes.len() {
+            match bytes[i] {
+                b'\r' => {
+                    i += if bytes.get(i + 1) == Some(&b'\n') { 2 } else { 1 };
+                    out.push(text[start..i].to_string());
+                    start = i;
+                }
+                b'\n' => {
+                    i += 1;
+                    out.push(text[start..i].to_string());
+                    start = i;
+                }
+                _ => i += 1,
+            }
+        }
+        if start < bytes.len() {
+            out.push(text[start..].to_string());
+        }
+        out
+    }
+
     /// Inserts lines behind line `after` (1-based; 0 is the top). They end the way
     /// those of the file do.
     fn insert(&mut self, after: u32, lines: &[String], indent: &str) {
-        let end = if self.text.contains("\r\n") { "\r\n" } else { "\n" };
-        if !self.text.ends_with('\n') {
+        let end = if self.text.contains("\r\n") {
+            "\r\n"
+        } else if self.text.contains('\n') {
+            "\n"
+        } else if self.text.contains('\r') {
+            "\r"
+        } else {
+            "\n"
+        };
+        if !self.text.ends_with('\n') && !self.text.ends_with('\r') {
             self.text += end;
         }
-        let mut out: Vec<String> = self.text.split_inclusive('\n').map(str::to_string).collect();
+        let mut out = Self::split_lines(&self.text);
         let at = (after as usize).min(out.len());
         out.splice(at..at, lines.iter().map(|l| if l.is_empty() { end.to_string() } else { format!("{indent}{l}{end}") }));
         self.text = out.concat();
