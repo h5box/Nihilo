@@ -1,0 +1,4 @@
+# YXC, YSX321SL / X32258MOB4SI, Rev A0.0, 2020/11/11
+part,what,pin,low,high,page
+Crystal8M,watts,,,100uW,3
+Crystal8M,ambient,,-40C,85C,3

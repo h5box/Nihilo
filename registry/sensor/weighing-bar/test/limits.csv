@@ -1,0 +1,4 @@
+# Sensorcon, SC133-3kg Micro Type Load Cell, sheet 1
+part,what,pin,low,high,page
+Sc133,volts,,,10V,1
+Sc133,ambient,,-10C,40C,1

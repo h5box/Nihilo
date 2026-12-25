@@ -1,0 +1,11 @@
+# Feetech, STS3215 Product Specification Edition A/0, 2020-04-10 (STS3215-C001 7.4V)
+# Waveshare, ST3215 Servo wiki Specifications table (STS3215-C018 12V)
+part,what,pin,low,high,page
+Sts3215C018,operating,VCC,6V,12.6V,1
+Sts3215C018,amps,,,900mA,1
+Sts3215C018,peak-amps,,,2.7A,1
+Sts3215C018,ambient,,-20C,60C,3
+Sts3215C001,operating,VCC,4V,7.4V,3
+Sts3215C001,amps,,,650mA,3
+Sts3215C001,peak-amps,,,2.5A,3
+Sts3215C001,ambient,,-20C,60C,3

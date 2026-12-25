@@ -1,0 +1,21 @@
+# Zhuhai Hongjiacheng (R+O), SMBJ Series (SMBJ14A), Rev 2.0
+# Littelfuse, SMBJ Series (SMBJ24CA), Revised JC.07/04/25 v4
+part,what,pin,low,high,page
+# VRWM = 14 V stand-off (p. 2).
+Smbj14a,volts,,,,-
+Smbj14a,peak-amps,,,25.86A,2
+# 5.0 W is on infinite heatsink at TL=75 C (p. 1); PCB steady-state watts derived from theta-ja 100 C/W.
+Smbj14a,watts,,,,-
+Smbj14a,theta-ja,,,100C/W,1
+Smbj14a,junction,,-55C,150C,1
+Smbj14a,ambient,,,,-
+Smbj14a,esd-contact,,,30kV,1
+# VR = 24 V stand-off (p. 2).
+Smbj24ca,volts,,,,-
+Smbj24ca,peak-amps,,,15.5A,2
+# 5.0 W is on infinite heatsink at TL=50 C (p. 1); PCB steady-state watts derived from theta-ja 100 C/W.
+Smbj24ca,watts,,,,-
+Smbj24ca,theta-ja,,,100C/W,1
+Smbj24ca,junction,,-65C,150C,1
+Smbj24ca,ambient,,,,-
+Smbj24ca,esd-contact,,,30kV,1

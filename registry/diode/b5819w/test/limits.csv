@@ -1,0 +1,10 @@
+# JSCJ, B5817W-5819W Schottky Barrier Diode, Rev D, Mar 2015
+part,what,pin,low,high,page
+B5819w,amps,,,1A,1
+B5819w,peak-amps,,,9A,1
+B5819w,volts,,,40V,1
+B5819w,watts,,,500mW,1
+B5819w,theta-ja,,,200C/W,1
+B5819w,junction,,-,125C,1
+# No explicit ambient table; power derating curve on p. 2 ends at Ta = 125 C.
+B5819w,ambient,,,,-

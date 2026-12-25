@@ -1,0 +1,13 @@
+# onsemi, ESD5Z2.5T1G Series (ESD5Z12T1G), ESD5Z2.5T1/D Rev 16, Feb 2024
+part,what,pin,low,high,page
+# VRWM = 12 V stand-off (p. 3), not a breakdown limit.
+Esd5z12,volts,,,,-
+Esd5z12,peak-amps,,,9.6A,3
+# Steady on FR-4 with 1 cm2 pad (p. 2); peak pulse 240 W at 8/20 us (p. 3).
+Esd5z12,watts,,,500mW,2
+# Not stated in datasheet; 250 C/W is derived from (150-25)/0.5W.
+Esd5z12,theta-ja,,,,-
+Esd5z12,junction,,-55C,150C,2
+Esd5z12,ambient,,,,-
+Esd5z12,esd-hbm,,,16kV,2
+Esd5z12,esd-contact,,,30kV,2
