@@ -3,10 +3,6 @@
 use nihilo_ir::*;
 use nihilo_mech::obstacle;
 
-/// Contacts of the usual sort (P75) stand at least this far apart, mm, middle to
-/// middle.
-const PITCH_MM: f64 = 2.4;
-
 /// A place that takes a contact.
 #[derive(Clone, Debug, PartialEq)]
 struct Place {
@@ -58,7 +54,7 @@ pub fn probes(d: &Design, l: &Layout, nets: &[NetId], first: &[NetId]) -> Vec<Pr
         let count = |n: &NetId| places.iter().filter(|p| p.net == *n && sides.contains(&p.below)).count();
         order.sort_by_key(|n| (count(n), first.iter().position(|f| f == n).unwrap_or(first.len())));
         for net in order {
-            let free = |p: &&Place| chosen.iter().all(|c| c.below != p.below || distance(c.at_mm, p.at_mm) >= PITCH_MM);
+            let free = |p: &&Place| chosen.iter().all(|c| c.below != p.below || distance(c.at_mm, p.at_mm) >= CONTACTS_APART_MM);
             let open = places.iter().filter(|p| p.net == net && sides.contains(&p.below)).filter(free);
             let rank = |p: &Place| (sides[0] == p.below, p.test_point);
             if let Some(best) = open.max_by(|a, b| rank(a).cmp(&rank(b)).then(b.lead_mm.total_cmp(&a.lead_mm))) {
