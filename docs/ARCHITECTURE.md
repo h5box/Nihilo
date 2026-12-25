@@ -942,7 +942,8 @@ Layouts, runs of scenarios, attacks, the test of finished boards with what it fi
 verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps each under
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
-firmware nor scenarios route anything again. Of the attacks each is kept as soon as it is
+firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
+what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Of the attacks each is kept as soon as it is
 over, so that whoever was interrupted goes on where he was; the places in the source at
 which findings point are not kept but found again. All kinds have room for 1 GB each; what
 has not been used for longest goes first. Whatever is kept there carries a hash of its own:

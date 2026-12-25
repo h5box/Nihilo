@@ -232,8 +232,9 @@ device Arm6Hub {
     clean.VCC -- V3V3
     clean.GND -- GND
     clean.A -- cclean: Cap(10nF, volts: 50V) -- GND
-    // 100k: a pin that firmware makes an output cannot hold the line against the button.
-    clean.Y -- rheld_mcu: Res(100k) -- mcu.in(chain)
+    // 10k: a pin that firmware makes an output cannot hold the gate against the line. 1k: nor can it when the buffer has no supply.
+    clean.Y -- rchain: Res(10k) -- mcu.in(chain)
+    clean.Y -- rlow: Res(1k) -- GND
     clean.Y -- both.A
     // Two have to agree: the line, and firmware that runs.
     both: And2

@@ -51,6 +51,12 @@ pub fn numbers(m: &Machine) -> Numbers {
 }
 
 pub fn check_machine(m: &Machine) -> Diags {
+    check_machine_with(m, &mut crate::stop::proof)
+}
+
+/// `proof` judges a machine that has one stop, and nothing in it but what a proof reads. With [`proof`](crate::proof) it takes
+/// minutes for a large one, so whoever has judged the same before may answer from memory.
+pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags) -> Diags {
     let mut out = Diags::default();
     let w = Wiring::new(m, None);
     ends(m, &mut out);
@@ -63,7 +69,11 @@ pub fn check_machine(m: &Machine) -> Diags {
     held(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     busy(m, &w, &mut out);
-    crate::stop::stops(m, &mut out);
+    for stop in &m.stops {
+        let mut found = proof(&crate::stop::read_by_a_proof(m, stop));
+        found.0.iter_mut().for_each(|d| d.span = stop.origin.clone());
+        out.extend(found);
+    }
     out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
     out
 }
@@ -80,14 +90,6 @@ pub fn ends_of(m: &Machine, c: &Cable, w: &Wire) -> [Option<Place>; 2] {
 
 fn kind(m: &Machine, p: Place) -> NetKind {
     m.design(p.0).nets[p.1].kind
-}
-
-/// Whether it is ground, or leads there through nothing but a fuse.
-fn is_ground(m: &Machine, (unit, net): Place) -> bool {
-    let d = m.design(unit);
-    let grounded = |n: NetId| d.nets[n].kind == NetKind::Ground;
-    let mut parts = d.parts.iter().filter(|p| d.defs[p.def].class == PartClass::Fuse);
-    grounded(net) || parts.any(|p| p.pins.contains(&Some(net)) && p.pins.iter().flatten().any(|n| grounded(*n)))
 }
 
 pub fn contact(m: &Machine, (unit, part): (UnitId, PartId), pin: usize) -> String {
@@ -160,6 +162,52 @@ fn ends(m: &Machine, out: &mut Diags) {
     }
 }
 
+/// A net is ground as well if a fuse, a bead or a shunt of no more joins it with ground: a resettable fuse for the thin wire of a
+/// bus has some ohms. 1 A through it lifts it by 30 V, but then it is no ground wire that is wrong. Our own choice.
+const GROUND_OHMS: f64 = 30.0;
+
+/// Whether this net is the ground of its board, be it behind something that only limits the current. What joins a supply with ground
+/// is a load, however small it is.
+fn is_ground(m: &Machine, (unit, net): Place) -> bool {
+    let d = m.design(unit);
+    // A net, or a node inside of a part.
+    let mut near: BTreeMap<Result<NetId, (PartId, &str)>, f64> = BTreeMap::from([(Ok(net), 0.0_f64)]);
+    let mut done = BTreeSet::new();
+    while let Some((at, ohms)) = near.iter().filter(|(n, _)| !done.contains(*n)).min_by(|a, b| a.1.total_cmp(b.1)).map(|(n, x)| (*n, *x)) {
+        done.insert(at);
+        let parts: BTreeSet<PartId> = match at {
+            Ok(n) if d.nets[n].kind == NetKind::Ground => return true,
+            Ok(n) if d.nets[n].kind == NetKind::Power => continue,
+            Ok(n) => d.pins_on(n).map(|(r, _)| r.part).filter(|p| !m.units[unit].replaced.contains(p)).collect(),
+            Err((p, _)) => BTreeSet::from([p]),
+        };
+        let limits = |p: &PartId| matches!(d.def(*p).class, PartClass::Fuse | PartClass::Inductor | PartClass::Resistor);
+        for p in parts.into_iter().filter(limits) {
+            for e in &d.parts[p].elements {
+                let more = match e.kind {
+                    ElementKind::Resistor => e.params.get("ohms").copied().unwrap_or(f64::INFINITY),
+                    ElementKind::Inductor => 0.0,
+                    _ => continue,
+                };
+                let ends = e.nodes.iter().map(|x| match x {
+                    Node::Pin(i) => d.parts[p].pins[*i].map(Ok),
+                    Node::Internal(name) => Some(Err((p, name.as_str()))),
+                });
+                let ends: Vec<_> = ends.flatten().collect();
+                let all = ohms + more;
+                if let [a, b] = ends[..]
+                    && (a == at || b == at)
+                    && all <= GROUND_OHMS
+                {
+                    let x = near.entry(if a == at { b } else { a }).or_insert(all);
+                    *x = x.min(all);
+                }
+            }
+        }
+    }
+    false
+}
+
 /// Voltages of two boards mean the same only against one ground.
 fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
     for c in &m.cables {
@@ -167,10 +215,10 @@ fn grounds(m: &Machine, w: &Wiring, out: &mut Diags) {
         let mut carries = [false; 2];
         for wire in &c.wires {
             let [Some(a), Some(b)] = ends_of(m, c, wire) else { continue };
-            let kinds = [kind(m, a), kind(m, b)];
-            match [is_ground(m, a), is_ground(m, b)] {
-                [true, true] => common = true,
-                [true, _] | [_, true] => {
+            let kinds = [a, b].map(|p| if is_ground(m, p) { NetKind::Ground } else { kind(m, p) });
+            match kinds {
+                [NetKind::Ground, NetKind::Ground] => common = true,
+                [NetKind::Ground, _] | [_, NetKind::Ground] => {
                     let text = format!("a wire of cable {} joins {} with {}", c.name, m.net_name(a.0, a.1), m.net_name(b.0, b.1));
                     let help = format!(
                         "it leads from {} to {}: one of them is ground, the other is not",

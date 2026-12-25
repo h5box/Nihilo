@@ -878,6 +878,32 @@ fn only_files_of_the_project() {
     }
 }
 
+/// Nobody knows the packages by heart: the last word of one is enough, and who asks for a part gets this part.
+#[test]
+fn a_part_is_explained_by_its_name() {
+    let dir = Dir::new("names");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let shown = |what: &str| {
+        let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["-C", dir.0.to_str().unwrap(), "explain", what]).output();
+        String::from_utf8(out.unwrap().stdout).unwrap()
+    };
+    let one = shown("Bss138");
+    assert!(one.contains("    use transistor/mosfet\n    x: Bss138\n") && one.contains("\nBss138 - ") && one.contains("LCSC C"), "{one}");
+    assert!(one.lines().count() < 20 && !one.contains("Ao3407a - "), "{one}");
+    let last = one.lines().last().unwrap();
+    assert!(last.starts_with("transistor/mosfet has ") && last.contains("Ao3407a, "), "{one}");
+    assert_eq!(shown("bss138"), one);
+    // What it cannot do without is said.
+    assert!(shown("cap").contains("    x: Cap(value)\n"), "{}", shown("cap"));
+    for package in ["tp4056", "TP4056", "battery/tp4056"] {
+        assert!(shown(package).starts_with("battery/tp4056 "), "{package}");
+    }
+    let v = nihilo(&dir.0, &["explain", "bss183"]);
+    assert_eq!(codes(&v), ["E010"]);
+    let help = v["diagnostics"][0]["help"].as_str().unwrap();
+    assert!(help.starts_with("the nearest names are Bss138 of transistor/mosfet, ") && help.matches(" of ").count() == 3, "{help}");
+}
+
 /// Whatever firmware includes without having written it can be looked up.
 #[test]
 fn headers_are_explained_by_name() {
@@ -1182,6 +1208,25 @@ fn a_stop_is_seen_to_stop() {
     assert!(proof["help"].as_str().unwrap().ends_with("; `nihilo sim pressed` presses it and measures these nets"), "{proof:#}");
     let v = nihilo(&dir.0, &["sim"]);
     assert_eq!((v["ok"].as_bool(), &v["result"]["runs"][0]["cut"][0]["passed"]), (Some(true), &serde_json::json!(true)), "{v:#}");
+
+    // The proof takes minutes for a large machine. Nobody waits for it again when a scenario or the place of a part is another.
+    let cache = dir.0.join("cache");
+    let check = || nihilo_with(&dir.0, &["check"], &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let kept = || std::fs::read_dir(std::fs::read_dir(cache.join("stops")).unwrap().next().unwrap().unwrap().path()).unwrap().count();
+    let first = check();
+    assert_eq!(kept(), 1);
+    write("hw/main.nhl", &format!("\n{machine}{}", pressed.replace("200ms", "300ms")));
+    let second = check();
+    let line = |v: &Value| {
+        let all = v["diagnostics"].as_array().unwrap();
+        let d = all.iter().find(|d| d["code"] == "J021").unwrap();
+        (d["help"].clone(), d["span"]["line"].as_u64().unwrap())
+    };
+    assert_eq!((kept(), line(&second)), (1, (line(&first).0, line(&first).1 + 1)));
+    write("hw/main.nhl", &format!("{}{pressed}", machine.replace("..1V", "..2V")));
+    check();
+    assert_eq!(kept(), 2);
+    write("hw/main.nhl", &format!("{machine}{pressed}"));
 
     // With 10 kohm and 10 uF 12 V fall to 7.3 V in 50 ms, and with what this capacitor loses at 12 V to less, but not to 1 V.
     board("10uF");

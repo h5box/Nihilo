@@ -19,7 +19,7 @@ mod witness;
 
 use crate::machine::{Wiring, contact};
 use nihilo_ir::Unit;
-use nihilo_ir::machine::{Machine, Stop, UnitId};
+use nihilo_ir::machine::{self, Cable, Machine, Stop, UnitId};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::cell::RefCell;
@@ -396,7 +396,51 @@ fn too_far(cut: &nihilo_ir::machine::Cut, at: usize, high: &Levels, low: &Levels
     }
 }
 
-pub fn stops(m: &Machine, out: &mut Diags) {
+/// The machine with this stop alone, and of that only what a proof reads: whoever changes a scenario, a joint or the place of a
+/// part asks for the same proof.
+pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
+    let part = |p: &Part| Part { hints: Vec::new(), origin: None, ..p.clone() };
+    let design = |d: &Design| Design {
+        defs: d.defs.clone(),
+        parts: d.parts.iter().map(part).collect(),
+        nets: d.nets.clone(),
+        ground: d.ground,
+        ..Design::default()
+    };
+    let unit = |u: &machine::Unit| machine::Unit {
+        defines: BTreeMap::new(),
+        mount: None,
+        mass_kg: None,
+        set: Vec::new(),
+        origin: None,
+        ..u.clone()
+    };
+    Machine {
+        name: String::new(),
+        version: String::new(),
+        brief: String::new(),
+        designs: m.designs.iter().map(design).collect(),
+        places: m.places.clone(),
+        units: m.units.iter().map(unit).collect(),
+        links: Vec::new(),
+        body: None,
+        joints: Vec::new(),
+        cables: m.cables.iter().map(|c| Cable { over: Vec::new(), origin: None, ..c.clone() }).collect(),
+        stops: vec![Stop { origin: None, ..stop.clone() }],
+        buses: Vec::new(),
+        scenarios: Vec::new(),
+        limits: Default::default(),
+    }
+}
+
+/// Whether each stop does what it says: J020, J021, J022 or J024.
+pub fn proof(m: &Machine) -> Diags {
+    let mut out = Diags::default();
+    stops(m, &mut out);
+    out
+}
+
+fn stops(m: &Machine, out: &mut Diags) {
     for s in &m.stops {
         let mut proved = true;
         // Voltages count against the ground of the board that has the net.
@@ -1300,7 +1344,9 @@ impl Circuit {
             next[b].insert(a);
         }
         let mut gates = BTreeSet::new();
-        let most = self.highest() * (self.stores.len() + 1) as f64;
+        // Those side by side are one, here and below.
+        let places = |x: &mut dyn Iterator<Item = &[usize; 2]>| x.map(|[a, b]| [*a.min(b), *a.max(b)]).collect::<BTreeSet<_>>().len();
+        let most = self.highest() * (places(&mut self.stores.iter().map(|(ends, _)| ends)) + 1) as f64;
         let live = self.live(most);
         // An N channel at ground stays off for good when nothing but leaks lifts its gate, and all of them together do not get
         // it to its threshold through its resistor to ground.
@@ -1329,9 +1375,8 @@ impl Circuit {
         }
         let rounds: BTreeMap<usize, BTreeSet<usize>> = gates.into_iter().map(|gate| (gate, reached(gate, &next))).collect();
         for (gate, round) in &rounds {
-            // Those side by side are one.
-            let stores = self.stores.iter().map(|(ends, _)| ends).filter(|ends| self.floats(ends) && round.contains(&ends[0]));
-            let stores = stores.map(|[a, b]| [a.min(b), a.max(b)]).collect::<BTreeSet<_>>().len();
+            let mut stores = self.stores.iter().map(|(ends, _)| ends).filter(|ends| self.floats(ends) && round.contains(&ends[0]));
+            let stores = places(&mut stores);
             let coil = self.ways[0].iter().any(|w| w.add >= ANY_VOLTS && (round.contains(&w.from) || round.contains(&w.to)));
             let second = rounds.iter().any(|(other, back)| other != gate && round.contains(other) && back.contains(gate));
             if stores > 1 || stores > 0 && (coil || second) {

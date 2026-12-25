@@ -329,7 +329,7 @@ fn motion_table(m: &Machine, stand: &Stand, motion: &Motion) -> String {
 impl Sim {
     /// All units together, with their cables and what their motors move.
     fn machine(&self, project: &MachineProject, ctx: &mut Context) -> Done {
-        let (c, mut diags) = checked_machine(project, false)?;
+        let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };
         let Some(m) = c.machine.as_ref().filter(|_| !out.diags.has_errors()) else {

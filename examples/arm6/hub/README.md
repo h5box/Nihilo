@@ -91,11 +91,11 @@ stop for a small arm on a table, not a safety function of any standard.
 
 - **The supply**: 24 V, 10 A, XT30, copper of 1.5 mm². The fuse on the board breaks 300 A at 24 V and no more: a battery that gives more
   in a short needs a fuse of its own at its terminals.
-- **To the joints**: one XT30 at the hub, one in each joint, so a splitter: a plug, and from it three branches with 1.5 mm² for plus
-  and for minus, each at most 0.5 m. The hub's fuse of 15 A protects such a wire, so the branches need none; thinner ones would. Never put a
+- **To the joints**: a cable of its own for each, XT30 at both ends, with 1.5 mm² for plus and for minus, the first two at most 0.5 m
+  and that to the elbow 0.7 m. The hub's fuse of 15 A protects such a wire, so the cables need none; thinner ones would. Never put a
   joint on a supply directly: nothing would protect its cable.
 - **Minus first.** Ground also runs through contact 4 of the thin bus cable. If the minus of a joint is loose in its XT30, the current
-  of its motor takes that way, 10 A through a contact for 1 A. Pull on each wire of the splitter before you use it.
+  of its motor takes that way, 10 A through a contact for 1 A. Pull on each wire before you use it.
 - **The bus** goes from joint to joint, `CANH` and `CANL` twisted. The resistor of 120 ohm at its far end is switched on in the last joint
   only.
 - **One source for the line of the stop.** The hub feeds it with 5 V, and other boards may do the same, such as one with a computer for the robot. Two on one cable hold it

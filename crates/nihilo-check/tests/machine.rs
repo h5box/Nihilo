@@ -66,6 +66,28 @@ fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &st
     ask(m)
 }
 
+/// The ground of a thin wire may lie behind a fuse, so that the current of a thick one does not take that way.
+#[test]
+fn a_ground_behind_a_fuse() {
+    let two = |class: &str, model: &str| {
+        let part = format!(
+            "part Between {{ class {class}; pin 1 A passive; pin 2 B passive; through A B; model {{ {model} }}\n\
+             footprint \"B\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm }} }}\n"
+        );
+        let leaf = LEAF.replace("a.G -- GND", "a.G -- THIN\nnet THIN\nTHIN -- f: Between -- GND");
+        let all =
+            told(found_in(&format!("thin-{class}-{}", model.len()), &(PARTS.to_string() + &part), &[("hub", HUB), ("leaf", &leaf)], GOOD));
+        all.iter().filter(|x| x.starts_with("J002!")).count()
+    };
+    assert_eq!(two("fuse", "resistor r A B ohms 900mohm"), 0);
+    assert_eq!(two("resistor", "resistor r A B ohms 22ohm"), 0);
+    assert_eq!(two("inductor", "resistor r A m ohms 100mohm\ninductor l m B henries 1uH"), 0);
+    // It has to be a way for current that comes back: neither of these is one, and 1 kohm is a load.
+    assert_ne!(two("capacitor", "capacitor c A B farads 100nF"), 0);
+    assert_ne!(two("diode", "diode d A B is 1nA n 1"), 0);
+    assert_ne!(two("resistor", "resistor r A B ohms 1kohm"), 0);
+}
+
 /// Codes and messages after one change of the machine.
 fn after(name: &str, old: &str, new: &str) -> Vec<String> {
     assert!(GOOD.contains(old), "{old}");
@@ -117,21 +139,6 @@ fn cables_and_grounds() {
     let talk = GOOD.replace("wire V to V; ", "").replace("; wire G to G", "");
     let said = told(found("talk", HUB, LEAF, &own(&talk)));
     assert_eq!(said, ["J002 no cable joins the grounds of hub and x", "J002 no cable joins the grounds of x and y"]);
-}
-
-/// A board may protect the thin ground wire of a bus. A resistor in its place is still a mistake: levels move with what flows.
-#[test]
-fn a_ground_behind_a_fuse_is_one() {
-    let two = "part Thing { class fuse; pin 1 A passive; pin 2 B passive; through A B; model { resistor r A B ohms 0.5ohm }\n\
-        footprint \"F\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
-    let leaf = LEAF.replace("a.G -- GND", "net THIN\nf: Thing\nf.A -- THIN\nf.B -- GND\na.G -- THIN");
-    let of = |name: &str, class: &str| {
-        let parts = format!("{PARTS}{}", two.replace("class fuse", class));
-        told(found_in(name, &parts, &[("hub", HUB), ("leaf", &leaf)], GOOD))
-    };
-    assert_eq!(of("fused", "class fuse"), [""; 0]);
-    let said = of("resisted", "class resistor");
-    assert_eq!(said.iter().filter(|x| x.starts_with("J002! a wire of cable one joins hub/GND with x/THIN")).count(), 1, "{said:?}");
 }
 
 #[test]
