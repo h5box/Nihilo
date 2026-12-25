@@ -6486,8 +6486,8 @@ static double takes_up(const nh_circuit *c, int i, double h) {
     for (int j = d->stores; j < d->stores + d->store_count; j++) {
         const nh_element_def *e = &nh_design.element[nh_design.tap_stores[j]];
         int far = e->at[0] == d->at ? e->at[1] : e->at[0];
-        double own = store_takes(c, e, h), other = far ? grounded(c, far, h) : ALWAYS;
-        farads += own / (1 + own / other);
+        double own = store_takes(c, e, h);
+        farads += far ? own / (1 + own / grounded(c, far, h)) : own;
     }
     return farads;
 }

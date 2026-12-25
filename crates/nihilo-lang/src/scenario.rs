@@ -172,6 +172,11 @@ fn beside(d: &Design, part: PartId) -> Option<Diag> {
         return None;
     }
     let ends = |e: &Element| e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None }).collect::<BTreeSet<_>>();
+    // Of a part with two ends all is counted.
+    let pins = |e: &Element| e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { Some(*i) } else { None }).collect::<Vec<_>>();
+    if p.elements.iter().flat_map(pins).collect::<BTreeSet<_>>().len() == 2 {
+        return None;
+    }
     let (first, others) = p.elements.split_first()?;
     let through = ends(first);
     // What belongs to the nature of a part is no second way: the diode of a transistor, the capacitance of a winding.
