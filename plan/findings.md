@@ -9,7 +9,8 @@ Where no place is named it is the `package.nhl` of the part. Line numbers are th
 Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
-- 07-9: where a strong net goes down through a field of vias, webs of ground of 0.10 mm stay between them, and `fab` refuses its own board (F014): BSC014N06NS with tracks of 0.15 mm. `barriers` in crates/nihilo-fab/src/layout/pour.rs:197. Run. Nothing wrong is ordered.
+- 07-9: where a strong net goes down through a field of vias, webs of ground of 0.10 mm stay between them, and `fab` refuses its own board (F014): BSC014N06NS with tracks of 0.15 mm. `barriers` in crates/nihilo-fab/src/layout/pour.rs:197. Run. Nothing wrong is ordered. Not seen again on 25 December in some 300 boards with
+  this transistor (two and four layers, vias of 0.4 to 0.6 mm, clearance of 0.13 to 0.25 mm, 5 to 20 A): it needs the device in which it was found.
 - The test of finished boards passes a `examples/room-climate` without its sensor of temperature and humidity, the part the device is for: the driver of the sensor knows that nobody answers, the jig's program never asks it. `fab` says so among what it does not find.
 
 - The jig of the test of finished boards has no CAN. 12 of the 14 scenarios of `examples/joint24` go on with messages from `hub`, so nothing that comes of them is tested, 44 % of the mistakes in assembly among it. A `hand` at the switch `end` changes little; what is missing is an adapter from USB to CAN in the jig, of which `test.py` sends and expects lines as it does of a terminal.
