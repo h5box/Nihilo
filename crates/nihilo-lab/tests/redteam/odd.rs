@@ -533,6 +533,21 @@ fn what_the_world_outside_says() {
     assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
 }
 
+/// Who holds the shaft of a motor does something to the device; it is no piece of the motor that differs from the
+/// others. The current may be another one meanwhile, and what the device promises holds again afterwards.
+#[test]
+fn a_shaft_that_somebody_holds() {
+    const HELD: &[(&str, &str)] = &[
+        ("use world/bench-supply", "use world/bench-supply\nuse lab/fan"),
+        ("    net GND ground", "    net GND ground\n    net TURNS"),
+        ("    harness {", "    V3V3 -- rfan: Res(22) -- TURNS -- fan: Fan -- GND\n\n    harness {"),
+        ("    expect current dled 0.3mA..2mA from 50ms\n", "    expect volts TURNS 3.1V..3.3V from 50ms\n"),
+    ];
+    let r = Case { hardware: LAMP, changes: HELD, defines: &[] }.attacked(&["stimulus fan.held at 1"]);
+    assert_eq!(r.attacks.len(), 1);
+    assert!(alarms(&r).is_empty(), "{}", tell(&alarms(&r)));
+}
+
 /// A wire of 24 V may end up on any contact for wires, but in a USB socket nothing carries more
 /// than the plug of a USB cable does.
 #[test]

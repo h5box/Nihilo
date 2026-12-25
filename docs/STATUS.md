@@ -651,10 +651,10 @@ and the next start found the old block or the new one each time. Double words th
 leaves behind read as bits that are neither old nor new; the error that the ECC of a real flash
 raises then, for which the driver has a handler, is not modelled.
 
-**Bus servo STS3215.** Its motor is the one that others have measured (BAM), its stall torque that
-of the datasheet: 2.94 Nm at 12 V. The measured motor alone would give 6 Nm, more than anybody
-promises; the difference is taken for losses in the gearbox. At the rated load it then draws some
-20 % more than the datasheet says. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
+**Bus servo STS3215.** Motor and friction are those that others have measured (BAM, model M6), its stall torque that
+of the datasheet: 2.94 Nm at 12 V. BAM's numbers alone would give 4 Nm out of a stand, more than anybody
+promises; the difference is taken for friction that grows with the motor's torque to the power of 1.5, an estimate. At the
+rated load the servo for 12 V then draws 0.69 A, where the datasheet says 0.9 A. In a test the unmodified LeRobot 0.7.1 numbers, calibrates and
 moves six of them through a pseudo terminal without a board: once
 straight to the servos and once through the firmware of `examples/arm-driver`, which watches them. Its shaft `out` turns
 what hangs on it, such as the arm `world/so101`, with a supply or without. Settings outlast a loss of supply when
@@ -666,9 +666,9 @@ published and only keeps the speed. The price of the 12 V servo is that of one s
 
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
-arm through the board's USB port, and the way of every joint agrees with MuJoCo within 0.2 degrees: that says
-that the bodies are computed right, not that a real arm moves so, for both sides have the same servo model, without the backlash of up
-to 0.5 degrees. Its scenarios
+arm through the board's USB port, and the way of every joint agrees within 0.2 degrees with
+MuJoCo's bodies on BAM's own servo. Without a supply it falls as there: from upright the upper arm is 20 degrees down after 0.33 s and
+lies on its stop after 0.7 s. A real arm has backlash of up to 0.5 degrees beside that, and nobody has laid one beside it. Its scenarios
 and tests hold for one and six blocked servos, a cut bus wire, two servos with one number, a data wire that touches 12 V, a supply that sags, is reversed or too high, a short
 circuit, a supply that breaks down under the load, a hot servo, the emergency stop, a pulled USB cable and a chip that was reset. Its test
 without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
@@ -794,6 +794,8 @@ What it does not do:
   what rings then has to be taken out by the package of the supply; `power/usb-c-3v3` does, held against ngspice. With 5.5 V
   and capacitors at the unlucky ends of their tolerance its regulator may still see 6.7 V for a
   moment, 0.2 V more than it stands. What pulses its damping resistor stands is not verified.
+- While something holds or turns the shaft of a motor or servo, the device need not keep its promises, as with a sensor
+  that is told something else. It must take no harm, and work when that is over.
 - Cells are put in the wrong way round all together, never one of several.
 - The minus of a cell that is not ground meets ground and is exchanged with the plus, but no wire with
   a voltage touches it.

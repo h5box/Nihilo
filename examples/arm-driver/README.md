@@ -15,10 +15,15 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
   is soldered in: once it has melted the board is broken anyway. It breaks 300 A at 24 V; a battery that gives more needs one in its wire.
+- **For good the board carries 3 A per socket and 8 A in all.** Above 8 A it holds the arm after half a second, above 3 A times
+  the number of sockets after some seconds. The fuse bears 11 A for good in a room of 25 °C, less when it is hot. Six blocked
+  servos take 16 A until the board holds them; at 40 % of their torque, 1.1 A each, they would take 6.6 A, which the fuse
+  bears. At 8 A for good it gets some 110 °C hot in a room of 40 °C and may get 125: an estimate from the computed heat at 9.5 A.
 - One socket bears 3 A for good. If all six servos hang behind each other on one, the board holds the arm when they take
   more for some seconds. Spread them over more sockets and write their number into register 33 of the board, number 200.
 - **The first firmware** goes in through USB. If the computer finds no serial port, hold the pad `tboot` to the pad `tgnd` while
   you plug the cable in.
+- **Every later firmware** needs that too: while the board's own runs, its watchdog resets the chip in the middle of the loading.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
 
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.

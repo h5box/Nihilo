@@ -543,7 +543,10 @@ impl Facts<'_> {
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
     fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.handled(part), PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+        !matches!(
+            self.handled(part),
+            PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo
+        )
     }
 
     /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
@@ -579,7 +582,7 @@ impl Facts<'_> {
                 // A load may be told to take more than anybody promised.
                 PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
                 // What the device is told by the world, it need not hold against.
-                PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
+                PartClass::Sensor | PartClass::Harness | PartClass::Switch | PartClass::Motor | PartClass::Servo => During::Calm,
                 _ => During::Everything,
             };
             // How a piece differs from others is so from its first moment to its last.
