@@ -1,5 +1,5 @@
 package "0.1.0"
-brief "STM32F4: Arm microcontrollers of 2011 that many published motor controllers are built around"
+brief "STM32F4: Arm microcontrollers of 2011 that many published motor controllers are built around; block/stm32f405-core has one with its crystal"
 use passive
 
 // Pins and functions between the marks below are written by tools/stm32f4_pins.py from data of

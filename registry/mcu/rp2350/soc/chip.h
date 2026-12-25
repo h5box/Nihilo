@@ -356,8 +356,10 @@ struct chip {
         double back, asked,
             held; /* VREG_FB, and the current for the difference: at once, and for as long as it lasts */
         bool on;
-        nh_time step; /* until it is looked at again */
-        bool good;    /* VOUT_OK */
+        nh_time looked;  /* when last */
+        nh_time changed; /* what the core draws, and .. */
+        double told;     /* .. as much of it as the source knows */
+        bool good;       /* VOUT_OK */
     } regulator;
     /* POWMAN keeps these over all resets but those of the supply, of RUN, and its own. */
     struct {
