@@ -9,9 +9,8 @@ part Ao3401a {
     pin 1 G passive required
     pin 2 S passive required
     pin 3 D passive required
-    param m-vto voltage 1.263V
     model {
-        pmos m D G S vto m-vto kp 37.4 lambda 0.048 rds 38mohm cgs 838pF cgd 167pF cds 25pF body_is 3.01e-8A body_n 1.511 body_rs 34.5mohm
+        pmos m D G S vto 1.263V kp 37.4 lambda 0.048 rds 38mohm cgs 838pF cgd 167pF cds 25pF body_is 3.01e-8A body_n 1.511 body_rs 34.5mohm
     }
     behavior "ao3401a.c" { symbol gate_model }
     // Typical, for long, on a square inch of copper; 125 C/W at most.
