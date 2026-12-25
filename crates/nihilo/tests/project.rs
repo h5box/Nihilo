@@ -947,6 +947,9 @@ scenario rests for 4s {
     assert!((seconds(0) / 2880.0 - 1.0).abs() < 2e-3, "{}", seconds(0));
     // Half of the time nothing but 0.37 mA flows.
     assert!((seconds(1) / 5760.0 - 1.0).abs() < 2e-3, "{}", seconds(1));
+    // It is the battery that feeds the device.
+    let supply = |run: usize| v["result"]["runs"][run]["nodes"][0]["supply"]["avg_amps"].as_f64().unwrap();
+    assert!((supply(0) / 1.3504 - 1.0).abs() < 1e-3 && (supply(1) / 0.6754 - 1.0).abs() < 1e-3, "{} {}", supply(0), supply(1));
     let end = v["result"]["runs"][1]["nodes"][0]["batteries"][0]["used"]["at_end"].as_f64().unwrap();
     assert!((3e-4..5e-4).contains(&end), "{end}");
 

@@ -387,7 +387,7 @@ impl<'d> Plan<'d> {
                     .collect();
                 let measured = index == 0 && self.fed_at(part).is_none();
                 let harness = !self.design.def(part).on_board();
-                let feeds = e.kind == ElementKind::Supply && feeders.contains(&part);
+                let feeds = matches!(e.kind, ElementKind::Supply | ElementKind::Battery) && feeders.contains(&part);
                 self.elements.push(PlacedElement {
                     part,
                     index,

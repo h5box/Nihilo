@@ -940,7 +940,8 @@ ground of the device: a chip that guards a cell stands on the cell's minus.
 
 The average over a scenario, or over its worst second, exceeds `limits { supply-current .. }`. It is what the sources
 of the harness give that lead to a supply of the board, through switches, cables, fuses or resistors up to 10 ohm. What
-feeds a neighbour on the bus, or puts a voltage to an input, is left out; if no source leads to a supply, all count.
+feeds a neighbour on the bus, or puts a voltage to an input, is left out; if no source leads to a supply, all count. A battery
+counts where it is the only one that feeds the device: beside a charger it may take more than it gives.
 `nihilo sim NAME --who NET` lists who takes how much from a net and who gives it, over the scenario and over its last
 second, when a device that sleeps is asleep: the most first, resistors that somebody forgot among them.
 
