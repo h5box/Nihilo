@@ -23,7 +23,6 @@ you.
 | `P` | heat, copper, edges, emissions |
 | `R` | red team |
 | `H` | hazards: what happens when one part breaks, `nihilo faults` |
-| `H` | hazards: what happens when one part breaks, `nihilo faults` |
 | `Q` | production test |
 | `D` | decompiling |
 | `B` | bodies and joints |
@@ -776,7 +775,7 @@ nothing shows that until it fails. Its package says where it may be charged, `ra
 `limits { ambient .. }` lets the device be colder or warmer than that. Most chargers have an input for a thermistor that
 lies on the cell. Where a fixed resistor or ground stands in its place the charger goes on however cold it is, and some
 have no such input. Lay the thermistor there, or let the firmware switch the charger off, or narrow `ambient`. What the firmware does
-is not seen here: a scenario with the device in the cold shows it.
+is not seen here, so the warning stays then, and no scenario says by itself that a cell is charged in the cold.
 
 ### C071 - The ends of a CAN bus
 
@@ -1035,7 +1034,7 @@ Nihilo has looked for a way that keeps a net of `cuts` alive while the button is
 stays pressed by itself is a matter of the button.
 
 **This is a search and no proof.** Two readers who looked for its gaps built 15 and 20 circuits of which some version of Nihilo said J021 although the net
-stayed alive. What they found is repaired or stands in docs/STATUS.md; there are surely more that nobody has found.
+stayed alive. What they found is repaired or stands in docs/LIMITS.md; there are surely more that nobody has found.
 It speaks of a drawing and is no certificate: somebody who knows safety still has to look at the machine. Never looked at are
 
 - how long it takes: capacitors keep their voltage for a while, and a motor that turns feeds back;
@@ -3080,7 +3079,8 @@ hangs on the joint. Give the moment of inertia in the package of the motor, `par
 ### T001 - A file could not be read or written
 
 The message carries the reason given by the operating system. A file that `fill` names lies in the project, and its name begins at the
-directory of `nihilo.toml`.
+directory of `nihilo.toml`. A limit for the size of files (`ulimit -f` on Unix) is told like this, too; `init` and `decompile` then take back
+what they had written.
 
 ### T002 - `sim` cannot run it like this
 
