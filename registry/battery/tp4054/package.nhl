@@ -18,7 +18,7 @@ part Tp4054 {
     pin 2 GND ground
     pin 3 BAT power-out operating 0V..4.242V absolute -0.3V..7V
     pin 4 VCC power-in operating 4V..9V absolute -0.3V..10V
-    pin 5 PROG analog supply VCC over-supply 0.3V required
+    pin 5 PROG analog supply VCC absolute -0.3V.. over-supply 0.3V required
     need decoupling VCC 1uF within 10mm
     model {
         supply run enable GND volts 0V ohms 1kohm

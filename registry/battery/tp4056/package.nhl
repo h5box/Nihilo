@@ -14,7 +14,7 @@ part Tp4056 {
     class other
     brief "TP4056-42-ESOP8, 4.2 V, 1 A, ESOP-8"
     pin 1 TEMP analog absolute -0.3V..10V required
-    pin 2 PROG analog supply VCC over-supply 0.3V required
+    pin 2 PROG analog supply VCC absolute -0.3V.. over-supply 0.3V required
     pin 3 GND ground
     pin 9 EP ground
     pin 4 VCC power-in operating 4V..8V absolute -0.3V..8V

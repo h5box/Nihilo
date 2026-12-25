@@ -13,7 +13,7 @@ use passive
 part Dw01a {
     class other
     brief "DW01A, 4.3 V, 2.5 V, SOT-23-6"
-    pin 1 OD output supply VCC over-supply 0.3V
+    pin 1 OD output supply VCC absolute -0.3V.. over-supply 0.3V
     pin 2 VM analog supply VCC over-supply 0.3V required
     pin 3 OC output supply VCC over-supply 0.3V
     pin 4 TD analog

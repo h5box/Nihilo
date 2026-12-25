@@ -21,6 +21,7 @@ Tp4056,absolute,STDBY,,,-
 # pin is not named; the line where it should stand is garbled in the PDF itself ("EMBED PBrush: -0.3V~10V"), probably the overlined CHRG/STDBY at -0.3..10 V
 Tp4056,operating,BAT,0V,4.242V,5
 # VFLOAT at IBAT = 40 mA, 0..85 C, 4.2 V typ; the absolute rating on p. 2 is printed as -0.3..0.7 V, surely a misprint
+Tp4056,absolute,PROG,-0.3V,,2
 Tp4056,over-supply,PROG,,0.3V,2
 # lower end -0.3 V
 Tp4056,theta-ja,,,,-

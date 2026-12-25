@@ -1,0 +1,30 @@
+// C004
+// TP4056 Rev 2.4 p. 2 limits PROG to -0.3 V..VCC + 0.3 V;
+// -1 V on PROG violates the -0.3 V lower bound.
+use battery/tp4056
+use passive
+use world/bench-supply
+
+device ProgBelowGround {
+    net V5 5V
+    net VNEG -1V
+    net GND ground
+
+    ic: Tp4056
+    ic.VCC -- V5
+    ic.CE -- V5
+    ic.GND -- GND
+    ic.EP -- GND
+    ic.TEMP -- GND
+    ic.PROG -- VNEG
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        sn: BenchSupply
+        sn.P -- VNEG
+        sn.N -- GND
+    }
+    board { test-points none }
+}

@@ -15,6 +15,7 @@ Dw01a,operating,VCC,,,-
 # no operating supply range given
 Dw01a,over-supply,OC,,0.3V,3
 # lower end is VDD-24 V
+Dw01a,absolute,OD,-0.3V,,3
 Dw01a,over-supply,OD,,0.3V,3
 # lower end is VSS-0.3 V
 Dw01a,over-supply,VM,,0.3V,3

@@ -9,6 +9,7 @@ Tp4054,absolute,BAT,-0.3V,7V,2
 Tp4054,absolute,CHRG,-0.3V,10V,2
 Tp4054,operating,VCC,4.0V,9.0V,3
 Tp4054,operating,BAT,,,-
+Tp4054,absolute,PROG,-0.3V,,2
 Tp4054,over-supply,PROG,,0.3V,2
 Tp4054,amps,,,800mA,2
 Tp4054,theta-ja,,,125C/W,10
