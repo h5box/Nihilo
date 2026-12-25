@@ -1181,8 +1181,30 @@ warning. A supervisor beside the controller that pulls its reset pin is not coun
 The package of a converter says with `resolution` how small a difference it tells apart, and its net is solved
 that finely. But what the net has from a supply that moves, for example through a divider, it hears of only when that is off by
 50 µV, or by the resolution if that is more. The message says how much of that reaches the pin, or the difference
-to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
+to the pin that follows the supply most alike: a bridge does not notice it. A divider with one net between is put right
+whenever the pin looks, and is never meant. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
+
+### S027 - Nothing holds a gate
+
+The gate of a field-effect transistor is a small capacitor that hardly leaks. When its driver lets go, a contact opens, or
+a plug is pulled, it keeps the voltage it had: a transistor that was on stays on for minutes, and one that was off is switched by a
+finger or a radio. The message names the net, when it was let go, for how long, and the voltage from source to gate that stays there. Put a resistor of 10 to 100 kΩ
+between gate and source, on the board of the transistor and not behind a plug. The simulation keeps the charge as well, without any leakage.
+
+It is told when the transistor conducts for a millisecond like that, or when its gate hangs free for a tenth of a second with more than a volt
+across the transistor. A resistor, a closed switch, a pin that is driven or pulled, another
+transistor and any supply hold a gate; a diode does not. Whether a second transistor at the gate conducts is not asked.
+
+### S028 - Two transistors conduct together
+
+Two transistors lie one above the other between a supply and ground, and both conducted at the same moment, more than ten
+times in one run and with more than 10 mW of heat on the average of it: the current goes from the supply straight to ground. The message says how often,
+how long the longest time lasted, and what flowed on the average of that time. The motor or the coil gets less than it should, and the transistors get warm. The gate
+of one of them is still charged when the other one comes on: make the pause of the timer or of the driver longer than
+the gate takes, take a smaller resistor in front of the gate, or put a diode across it that discharges it. The first few times count for nothing. A stage inside of a
+chip, bipolar transistors and a pair whose supply net says no `power` are not looked at. That the transistors
+bear it is judged by S003.
 
 ## Layout, enclosure, physics
 
@@ -2193,12 +2215,38 @@ from a past that is not known. Give the box more room, or stop it earlier, and r
 enough: `temperature any ..150C`, or `when press stop { current motor ..50mA within 100ms }`.
 `nihilo explain language` has all of them under "When a part breaks".
 
+### H002 - The sound device breaks a promise
+
+Before anything is broken, every scenario runs once, and in each the promises of `safety` have to
+hold: `57C in warms` where `temperature pad ..55C` is promised. First the device or the promise, then its faults.
+
+### H003 - A fault is dangerous
+
+With this one part broken a promise is broken as well. The message names the fault, the promise and the
+worst that was seen; the help says in which scenario and at what moment the part broke, and whether
+anybody was told. `a`, then `b`: the first fault overloads another part, and that breaks too. What helps
+is a second way that does not go through the same part: another switch in series, a watchdog, a resistor that holds the gate.
+If the scenario is one in which already the world outside is at fault, name it under `accidents`. If the
+fault cannot happen here, `exclude` it and say why.
+
+### H004 - Nobody is told of a fault, and then the next one is dangerous
+
+Alone it does no harm, but no terminal, lamp, display or sounder says anything that it does not say in the
+sound device, also not at the next start, and every promise about what one can see, hear or feel is
+kept. So somebody goes on using the device, and with a second fault, or in an accident, a promise breaks. Let the
+device try this part at each start and say so.
+
 ### H005 - There is no such fault
 
 An exclusion or the command names a fault that this device cannot have. `nihilo faults` lists all it
 can, in the words that `exclude` takes: a part and what it does, `q always-on`, or two pins that
 touch, `u.P1 to u.P2`. The path of a part alone means all of its faults. A harness part does not
 break by itself unless its package says how: `fails stuck at 1 "its contacts weld"`.
+
+### H006 - An exclusion that is not needed
+
+`exclude` is there for what would be dangerous. This fault was played all the same, and nothing
+happened. Take the line out, so that the others stand out.
 
 ### H007 - Nobody knows this temperature
 
@@ -2207,11 +2255,45 @@ tells it with `nh_tell(p, NH_TEMPERATURE, celsius)`, and `tells temperature` in 
 it does. Of a real part it is computed from its heat and the thermal resistance that its datasheet
 gives, `rating { theta-ja 60C/W }`.
 
+### H008 - Not decided
+
+Nobody can say whether this fault is dangerous. The quantity still came nearer to its limit after 600
+seconds: a scenario that begins nearer to where it ends decides it. Or the simulation of the broken
+device gave up, and the message says why.
+
+### H009 - No story shows what a fault does
+
+With this fault no net was different by a millivolt and a thousandth, no text and no light. That is no
+proof that the part does nothing: a capacitor against interference is one of these, and so is a part
+that no scenario uses. Write a scenario that needs it.
+
+### H010 - Something was left out
+
+A clock of a controller that runs at half or twice its speed cannot be played yet, nor can a scenario
+with several devices, and `--rounds` leaves out what comes later. What is named here was not judged.
+
+### H011 - Nobody is told of a fault, and the source forbids that
+
+The same as H004, but the block says `second-fault after start`: this device has to find such a fault
+by itself before it is used again.
+
+### H012 - A `when` that proves nothing
+
+What it promises was true in every scenario already before the act. So it would also be true if the act
+had no effect. Promise what the act changes, and write a scenario in which that is different before: a
+motor that runs when somebody presses the stop.
+
 ### H013 - A device that heats or moves something has no `safety`
 
 A motor, a servo or a part that tells its temperature is in the device, and nothing says what must
 hold even when a part of it is broken. It is a note: not every motor can hurt somebody. One line of
 `safety { .. }` answers it.
+
+### H014 - Neither `check` nor `sim` tries `safety`
+
+The block is read and its names are checked, no more: a scenario may pass while a single broken part does what the block forbids.
+`nihilo faults` breaks every part once and judges by the block. The note stays after that, since `check` does not know
+which source was tried; a run says in build/faults/faults.md what it found.
 
 ## Production test
 

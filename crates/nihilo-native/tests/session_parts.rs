@@ -442,3 +442,154 @@ scenario fills for 60ms {
         }
     }
 }
+
+/// A leg between 3.3 V and ground whose program lets both transistors overlap by some instructions, or
+/// keeps a pause.
+#[test]
+fn a_leg_that_conducts_as_a_whole() {
+    let source = "use mcu/ch32v003, passive, transistor/ao3400a, transistor/ao3401a, world/bench-supply
+device Leg {
+    net V 3.3V
+    net MID
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    mcu.out(high) -- upper.G
+    mcu.out(low) -- lower.G
+    upper: Ao3401a
+    upper.S -- V
+    upper.D -- MID
+    lower: Ao3400a
+    lower.S -- GND
+    lower.D -- MID
+    MID -- load: Res(100ohm) -- GND
+    V -- c1: Cap(22uF) -- GND
+    V -- c2: Cap(22uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 3.3V }
+";
+    let found = |up: &str, down: &str| {
+        let mut p = fake::project(source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        let main = format!(
+            "#include \"board.h\"\n#include \"hal.h\"\nint main(void) {{\nhal_init();\nhal_pin_write(BOARD_HIGH, 1);\n\
+             hal_pin_mode(BOARD_HIGH, HAL_OUT);\nhal_pin_mode(BOARD_LOW, HAL_OUT);\nfor (;;) {{\n\
+             {up}\nhal_delay_us(20);\n{down}\nhal_delay_us(20);\n}}\n}}\n"
+        );
+        p.overlay.insert("main.c".into(), main);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S028").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let [high, low] = ["HIGH", "LOW"].map(|pin| move |on: u8| format!("hal_pin_write(BOARD_{pin}, {on});"));
+    // The upper one conducts while its gate is low.
+    let pause = "hal_delay_us(2);";
+    assert_eq!(found(&(low(0) + pause + &high(0)), &(high(1) + pause + &low(1))), [""; 0]);
+    let both = found(&(high(0) + &low(0)), &(low(1) + &high(1)));
+    assert!(both.len() == 1 && both[0].starts_with("upper and lower conducted together "), "{both:?}");
+    println!("{}", both[0]);
+}
+
+/// A Zener diode of 12 V holds 12 V and a little more. That is no overload, too much current through it is one.
+#[test]
+fn a_zener_diode_that_does_its_work() {
+    let source = "use diode/zener, passive, world/bench-supply
+device Holds {
+    net V 24V
+    net MID
+    net GND ground
+    V -- r: Res(OHMS) -- MID
+    MID -- z: Zener(12V) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+    }
+}
+scenario runs for 20ms { at 0ms set s.volts 24V }
+";
+    let found = |ohms: &str| {
+        let p = fake::project(&source.replace("OHMS", ohms));
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        let peak = r.nodes[0].parts[d.part_by_path("z").unwrap()].peak_volts;
+        assert!(peak > 12.0, "{peak}");
+        findings(&d, &[r]).0.into_iter().filter(|x| x.message.starts_with("z: ")).map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(found("1k"), [""; 0]);
+    let more = found("220");
+    assert!(more.iter().any(|m| m.starts_with("z: average current")) && !more.iter().any(|m| m.contains("voltage")), "{more:?}");
+}
+
+/// The stop of a panel cuts the wire that holds the gate up, and nothing pulls it down: the heater stays on.
+#[test]
+fn a_gate_that_is_let_go() {
+    let source = r#"use connector/jst-xh, passive, transistor/ao3400a, world/bench-supply
+part Contact {
+    class harness
+    brief "Contact that opens"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 "1 while it is closed"
+    model { switch s A B ron 10mohm roff 1Gohm closed closed }
+}
+device Heats {
+    net V 5V
+    net G
+    net OUT
+    net GND ground
+    j: Xh2
+    j.P1 -- V
+    j.P2 -- G
+    q: Ao3400a
+    q.G -- G
+    q.S -- GND
+    q.D -- OUT
+    V -- heats: Res(1k) -- OUT
+    // more
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        SWITCH
+    }
+}
+scenario pressed for 300ms {
+    at 0ms set s.volts 5V
+    at 100ms set stop.closed 0
+    expect volts OUT 4V..6V from 200ms
+}
+"#;
+    let found = |more: &str| {
+        let source = source.replace("// more", more).replace("SWITCH", "stop: Contact\n        stop.A -- j.P1\n        stop.B -- j.P2");
+        let p = fake::project(&source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r])
+            .0
+            .into_iter()
+            .filter(|x| matches!(x.code.as_str(), "S001" | "S027"))
+            .map(|x| format!("{} {}", x.code, x.message))
+            .collect::<Vec<_>>()
+    };
+    let bad = found("");
+    println!("{bad:?}");
+    assert!(bad.len() == 2 && bad[0].starts_with("S001"), "{bad:?}");
+    assert_eq!(
+        bad[1],
+        "S027 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
+    );
+    assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
+}

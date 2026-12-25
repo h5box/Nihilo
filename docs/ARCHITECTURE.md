@@ -1031,6 +1031,12 @@ first one, with their own values from `Session::start`. Runs at the ends of a to
 always keep the image, because that is what will be flashed. Verdicts without findings
 are kept.
 
+**faults** puts each fault of `list.rs` into a running device. Values are set by `Session::param`, pins open
+and touch by switches of which `image.rs` puts up to 16 into one image, so that 25 circuits need one. Each image plays every story once sound:
+that gives the snapshots from which the faults begin and what they are compared with. `watch.rs` judges the promises step by
+step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The rounds: one moment, the
+other moments, the next start with second faults and accidents, what is excluded.
+
 **redteam** makes first what is cheap and often deadly (`Attack::first`: a spark into each contact, a
 wire that slips to the contact beside, a supply the wrong way round) and `fab` makes these even for a board
 with errors of its own. A second blow (`twice.rs`) falls while the device deals with the first, and no

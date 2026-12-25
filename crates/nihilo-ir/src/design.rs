@@ -626,7 +626,7 @@ impl ElementKind {
             Self::Switch => &[("ron", Some(0.05)), ("roff", Some(1e9)), ("closed", Some(0.0)), ("limit", Some(0.0))],
             Self::Supply => &[("volts", None), ("ohms", Some(0.1))],
             Self::Load => &[("amps", None), ("volts_min", Some(1.0))],
-            // Ebers and Moll with the Early voltage; `vaf` 0 means none.
+            // Ebers and Moll with the Early voltage; `vaf` 0 means none. `tc_v` is that of a diode.
             Self::Npn | Self::Pnp => &[
                 ("is", None),
                 ("bf", None),
@@ -635,6 +635,7 @@ impl ElementKind {
                 ("rb", Some(0.0)),
                 ("cbe", Some(0.0)),
                 ("cbc", Some(0.0)),
+                ("tc_v", Some(-0.002)),
             ],
             // `gain` without feedback and `gbw`, the frequency at which it is down to 1. `slew` is
             // in V/s, 0 means without limit. `ohms` is the resistance of the output, which stays

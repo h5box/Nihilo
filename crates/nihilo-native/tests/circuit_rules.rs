@@ -2608,3 +2608,100 @@ fn a_switch_with_a_limit_charges_on_a_line() {
         }
     }
 }
+
+/// A gate that lost its driver keeps its charge: what a datasheet says of its leakage is the most,
+/// and a hundredth is usual. With nothing but the 1 Tohm to ground its voltage falls as that of any
+/// capacitor. A cell of a chip on the same net leaks as before.
+#[test]
+fn a_gate_without_a_driver_keeps_its_charge() {
+    let (volts, farads, leaks) = (5.0, 0.9e-9, 1e-7);
+    for cell in [false, true] {
+        let mut b = Bench::new();
+        b.supply("V", volts).source("s", "V", volts, 0.1);
+        b.element("sw", Switch, &["V", "G"], &[("ron", 1.0), ("roff", 1e15), ("closed", 1.0)]);
+        b.resistor("r", "V", "D", 1e3);
+        let gate = PinDef { leakage_amps: Some(leaks), farads: Some(0.0), ..pin("G", PinKind::Input) };
+        let pins = [(gate, Some("G")), (pin("D", PinKind::Passive), Some("D")), (pin("S", PinKind::Passive), Some("GND"))];
+        let model = [("vto", 1.0), ("kp", 1.0), ("rds", 0.01), ("cgs", farads), ("cgd", 0.0)];
+        b.assembly("q", PartClass::Transistor, &pins, &[(Nmos, &["D", "G", "S"], &model)]);
+        if cell {
+            let input = PinDef { leakage_amps: Some(leaks), farads: Some(0.0), ..io("IN", PinKind::Input) };
+            let supply = [(pin("VDD", PinKind::PowerIn), Some("V")), (pin("VSS", PinKind::Ground), Some("GND"))];
+            b.chip("u", Some("VDD"), 2.0, 1.5, &supply.into_iter().chain([(input, Some("G"))]).collect::<Vec<_>>());
+        }
+        let d = Device::of(&b);
+        let g = d.net("G");
+        for fidelity in BOTH {
+            let mut s = Script::default();
+            s.at(1e-3, at_once(d.param("sw.e.closed"), 0.0));
+            let text = s.text() + &format!("{} volts {g}\n{0} end\n", ps(1e-3 + 20e-3));
+            let run = d.try_run(&text, &[fidelity]).unwrap();
+            let siemens = 1e-12 + if cell { leaks / volts } else { 0.0 };
+            let want = volts * f64::exp(-20e-3 * siemens / farads);
+            near(&format!("{fidelity}, cell {cell}"), run.volts()[0].1[0], want, 0.02);
+        }
+    }
+}
+
+/// A plug goes in under voltage: a short cable and a ceramic capacitor swing with hundreds of volts in a microsecond,
+/// and whoever hangs on that supply was told of every tenth of a millivolt of it.
+#[test]
+fn a_supply_that_swings_is_not_told_step_by_step() {
+    let (henries, farads) = (20e-9, 1e-6);
+    let mut b = Bench::new();
+    b.supply("VS", 24.0).supply("VIN", 24.0).source("s", "VS", 24.0, 1e-3);
+    b.outside("sw", Switch, &["VS", "A"], &[("ron", 1e-3), ("closed", 0.0)]);
+    b.element("wire", Inductor, &["A", "VIN"], &[("henries", henries), ("dcr", 1e-3)]);
+    b.capacitor("c", "VIN", "GND", farads);
+    b.resistor("up", "VIN", "MID", 1e3);
+    b.resistor("down", "MID", "GND", 1e3);
+    let d = Device::of(&b);
+    let mut s = Script::default();
+    s.at(1e-3, at_once(d.param("sw.e.closed"), 1.0));
+    let (mid, vin) = (d.net("MID"), d.net("VIN"));
+    // At the top of the third swing, and long after.
+    let turn = std::f64::consts::TAU * f64::sqrt(henries * farads);
+    let text = s.text() + &format!("{} volts {mid} {vin}\n{1} volts {mid} {vin}\n{1} end\n", ps(1e-3 + 2.5 * turn), ps(2e-3));
+    for fidelity in ["fast", "exact"] {
+        let run = d.run(&text, &[fidelity, "time"]);
+        let work = run.time().rounds;
+        assert!(work < 1e6, "{fidelity}: {work}");
+        for (_, v) in run.volts() {
+            near(fidelity, v[0], v[1] / 2.0, 20e-3);
+        }
+    }
+}
+
+/// Pins that tell microvolts apart beside a shunt between two supplies cost nothing worth mentioning: all
+/// supplies were solved as finely for them, and a board with an arm took ten times as long.
+#[test]
+fn a_shunt_does_not_slow_the_supplies_down() {
+    let solves = |fine: Option<f64>| {
+        let mut b = Bench::new();
+        b.supply("VIN", 12.0).supply("OUT", 12.0).source("s", "VIN", 12.0, 0.05);
+        b.capacitor("c1", "VIN", "GND", 100e-6);
+        b.capacitor("c2", "OUT", "GND", 470e-6);
+        // Between two supplies, with a switch on one side and a diode to the other, SW and what hangs on
+        // it are solved with them. N is not.
+        b.element("d", Diode, &["OUT", "SW"], &[("is", 1e-9), ("n", 1.0), ("rs", 0.01)]);
+        b.element("sw", Switch, &["VIN", "SW"], &[("ron", 3e-3), ("closed", 1.0)]);
+        b.resistor("shunt", "SW", "OUT", 2e-3);
+        b.resistor("rp", "SW", "P", 22.0);
+        b.resistor("rn", "OUT", "N", 22.0);
+        let eye = |name: &str| PinDef { resolution: fine, ..pin(name, PinKind::Analog) };
+        b.chip("u", None, 0.0, 0.0, &[(eye("INP"), Some("P")), (eye("INN"), Some("N"))]);
+        b.outside("load", Load, &["OUT", "GND"], &[("amps", 0.5)]);
+        let d = Device::of(&b);
+        let mut s = Script::default();
+        // 1 Mbit/s of something that takes 30 mA for a one.
+        for i in 0..2000 {
+            s.at(1e-3 + f64::from(i) * 1e-6, at_once(d.param("load.e.amps"), 0.5 + 0.03 * f64::from(i * 7 % 3 % 2)));
+        }
+        let text = s.text() + &format!("{} end\n", ps(4e-3));
+        let run = d.run(&text, &["fast", "time"]);
+        run.time().solves + run.time().events
+    };
+    let (usual, fine) = (solves(None), solves(Some(2.5e-6)));
+    println!("{usual} without, {fine} with `resolution`");
+    assert!(fine < 1.3 * usual, "{fine} instead of {usual}");
+}

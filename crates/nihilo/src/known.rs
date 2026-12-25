@@ -8,6 +8,7 @@ use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
+use nihilo_lab::faults::FaultsReport;
 use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
 use nihilo_solid::Assembled;
@@ -44,6 +45,8 @@ pub struct Known {
     pub attacks: Option<RedteamReport>,
     /// Those that are made before all others, if there were no more.
     pub first: Option<RedteamReport>,
+    /// What broken parts do, where the device promises something for that.
+    pub faults: Option<FaultsReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
     pub coverage: Option<Coverage>,

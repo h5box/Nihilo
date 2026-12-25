@@ -244,12 +244,12 @@ point. Closed chains and a base that moves cannot be said.
   output is held at vee by its resistance. An `npn` or `pnp` has constant capacitances, no storage
   time and the same currents at every temperature.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
-  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word;
-  the `Ina226`, `Ina228` and `Ina237` are such, for their shunt lies in the supply and all of that would be solved as finely:
-  up to 4 counts of 2.5 µV, 130 of 78 nV and 8 of 1.25 µV.
+  docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits without a word.
   What hangs on a supply that moves hears of it when that is off by 1 mV, with `--exact` 0.1 mV; the net of a
-  pin with `resolution` when it is off by that, but by no less than 50 µV. `S025` tells when that is too coarse for
-  the pin, as far as resistors and switches decide.
+  pin with `resolution` when it is off by that, but by no less than 50 µV, and where nothing but resistors, switches and one
+  capacitor hangs on that net, the pin gets the supplies as they are when it looks. `S025` tells when that is too coarse for
+  the pin, as far as resistors and switches decide. A supply itself is solved to 10 µV whoever reads it; the difference
+  between two supplies on both sides of a shunt is right to 0.2 µV in our tests.
 - No resistance is below 10 µΩ, and none before the base of a transistor below 0.1 Ω: smaller values
   count as these.
 - In the circuit every transistor inside a chip has its resistance of 25 °C, however hot the chip gets: a motor bridge gives a
@@ -324,6 +324,14 @@ point. Closed chains and a base that moves cannot be said.
   the model comes at the end of the last bit, without the delay.
 - What connects two ports is looked at again when a pin, a switch or a supply near it changes, and
   after a millisecond at the latest.
+- A bipolar transistor needs 2 mV less at its base for each degree of the surroundings, at every current; a real one between
+  1.4 mV and 2.2 mV. Its gain is the same at every temperature, while a real one gains about half a percent with each degree.
+- `S028` sees two field-effect transistors that lie one above the other between a net that is declared as a supply and
+  ground, with no more than 1 Ω on either side. While a driver tells the mean of its bridge nothing is seen, and nothing can be: it
+  is only taken when the pause is long enough.
+- `S027` tells of a gate that nothing holds; the charge itself never leaks away in the simulation, neither through the
+  transistor nor over the board. A diode does not count as a hold, the gate of a transistor inside a chip is not looked at, and
+  neither is that of a part whose pins nobody describes: a part without a model and without elements holds what it touches.
 - `nh_half_bridge` takes the mean of two transistors over a period: currents within 2 % and their
   heat within 5 % or 3 mW, against the same two switched edge by edge (24 V, 20 kHz, up to 20 A)
   and against ngspice. The diodes have no charge to recover, the driver's inductances and the
@@ -833,11 +841,29 @@ or a motor has been played yet.
 
 ## When a part breaks
 
-`nihilo faults` names every single fault of a device and which of them make the same circuit. It does not
-play them yet, and nothing judges the promises of a `safety` block: they are read, checked and kept. In the list are no shorts between
-tracks of different parts, which only a layout knows, no two faults at once, and of a chip or a module only
-what happens at its pins. That a resistor halves or doubles and that a regulator is off by a tenth are
-assumptions. A machine cannot say `safety` yet.
+`nihilo faults` breaks every part of a device once in a running simulation and judges by the `safety` block what becomes of
+it and whether anybody was told. What it does not do:
+
+- In the list are no shorts between tracks of different parts, which only a layout knows, and of a chip or a module
+  only what happens at its pins. That a resistor halves or doubles and that a regulator is off by a tenth
+  are assumptions.
+- A part breaks at eight moments at most (a controller that stands still at up to four more); `faults.md` lists them. What is dangerous only at another moment is not found.
+- A clock of a controller that runs too slow or too fast is in the list, but not played (H010); neither are scenarios with several devices.
+- What a broken part overloads breaks next, three parts in a row and 16 runs at most, each beginning at the moment at which the
+  first was put in. An overloaded pin breaks alone and not the rest of its chip.
+- Of the wires to something outside, such as a button, two that touch or one that breaks are played. Wires of different things in one cable are not, nor a
+  wire that touches metal that is not ground, and of more than four wires to one thing only neighbours touch.
+- Second faults are looked for only in parts one or two signals away, 16 for each fault of which nobody is told,
+  and at two moments that differ in what is switched on. The next start is one after which everything had lost its charge; what a chip has written into its memory before is
+  not there. Two faults at the same moment are not assumed.
+- Whether somebody is told is judged by what the sound device does in the same scenario: a line of text that
+  is new when numbers are left aside, a lamp or a sounder that was silent, a picture where there was only one,
+  or an `expect` about what one can perceive that fails. A meaning it does not know.
+- The heat of a part that tells no temperature is the mean of the last second times `theta-ja`, with nothing of its neighbours.
+- `world/bench-supply` gives any current: a short across it leaves half of its voltage, and what needs the
+  supply goes on, while a real one gives up and everything behind it stops.
+- A machine cannot say `safety` yet.
+- It is no certificate, and knows no failure rates and no common cause.
 
 ## Attacks and production test
 

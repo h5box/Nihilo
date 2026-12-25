@@ -136,6 +136,8 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     floating(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
+    crossed(d, runs, &mut out);
+    loose(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
 }
@@ -594,6 +596,88 @@ fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
                     "the program hung or slept longer than the watchdog waits; if that is meant, expect a text that comes after the reset",
                 )
                 .data(serde_json::json!({ "scenario": r.scenario, "count": f.bites, "at": known })),
+        );
+    }
+}
+
+/// Gates that nothing holds while their transistor conducts, or for long while it has something to switch.
+fn loose(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// A driver that wakes up needs a few milliseconds. Whoever conducts meanwhile does harm at once.
+    const CONDUCTS: f64 = 1e-3;
+    const WAITS: f64 = 0.1;
+    /// Less from drain to source is a transistor without a supply, V.
+    const LIVE: f64 = 1.0;
+    let mut worst: BTreeMap<PartId, (Loose, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, l) in n.parts.iter().enumerate().filter_map(|(i, p)| Some((i, p.loose?))) {
+            let counts = if l.on { l.seconds >= CONDUCTS } else { l.seconds >= WAITS && l.across.abs() >= LIVE };
+            let more = |w: &Loose| (l.on, l.seconds) > (w.on, w.seconds);
+            if counts && worst.get(&part).is_none_or(|(w, _)| more(w)) {
+                worst.insert(part, (l, r));
+            }
+        }
+    }
+    for (part, (l, r)) in worst {
+        let p = &d.parts[part];
+        let gate = p.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+        let net = gate.filter_map(|e| if let Node::Pin(i) = e.nodes[1] { p.pins[i] } else { None }).next();
+        let net = net.map_or_else(|| "its gate".into(), |n| d.nets[n].name.clone());
+        let [from, lasted] = [l.from, l.seconds].map(|t| format_si(t, Unit::Second));
+        let stays = if l.on {
+            format!("and it goes on conducting with {} there", format_si(l.volts, Unit::Volt))
+        } else {
+            "whatever comes near switches it".into()
+        };
+        out.push(
+            Diag::warning(
+                "S027",
+                format!("nothing holds {net} at the gate of {} from {from} of `{}` on for {lasted}, {stays}", p.path, r.scenario),
+            )
+            .at_opt(p.origin.as_ref())
+            .about(p.path.clone())
+            .help("a gate keeps its charge when its driver lets go: put a resistor of 10k to 100k from it to the source of the transistor")
+            .data(serde_json::json!({
+                "net": net, "from": l.from, "seconds": l.seconds, "volts": l.volts, "conducts": l.on, "scenario": r.scenario
+            })),
+        );
+    }
+}
+
+/// Transistors one above the other that conduct together again and again, in the run in which that
+/// makes the most heat.
+fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// A pair that is switched for the first time may do so a few times, and what makes less heat than this
+    /// does no harm, W.
+    const FIRST: u64 = 10;
+    const HARMLESS: f64 = 10e-3;
+    let mut worst: BTreeMap<PartId, (Together, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, t) in n.parts.iter().enumerate().filter_map(|(i, p)| Some((i, p.together?))) {
+            if t.times > FIRST && t.watts > HARMLESS && worst.get(&part).is_none_or(|(w, _)| t.watts > w.watts) {
+                worst.insert(part, (t, r));
+            }
+        }
+    }
+    for (part, (t, r)) in worst {
+        let (high, low) = (&d.parts[part], &d.parts[t.with].path);
+        let who =
+            if part == t.with { format!("both transistors of {low} conducted") } else { format!("{} and {low} conducted", high.path) };
+        let [amps, watts] = [(t.amps, Unit::Ampere), (t.watts, Unit::Watt)].map(|(v, u)| format_si(v, u));
+        let lasted = format_si(t.seconds, Unit::Second);
+        out.push(
+            Diag::warning(
+                "S028",
+                format!("{who} together {} times in `{}`, for up to {lasted} with {amps} from the supply to ground", t.times, r.scenario),
+            )
+            .at_opt(high.origin.as_ref())
+            .about(high.path.clone())
+            .help(format!(
+                "{watts} on the average become heat in them and are missing at the load: switch one off longer before the other one comes on, or \
+                 discharge its gate faster"
+            ))
+            .data(serde_json::json!({
+                "lower": low, "times": t.times, "seconds": t.seconds, "amps": t.amps, "watts": t.watts, "scenario": r.scenario
+            })),
         );
     }
 }

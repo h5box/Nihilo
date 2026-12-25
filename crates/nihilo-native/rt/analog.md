@@ -106,7 +106,8 @@ Between two rounds the iteration stops at the first bend on its way.
 **npn** Transport model of Gummel and Poon without high injection, over the inner base voltage `u`:
 
 ```
-f  = is · (exp((u - ve) / Vt) - 1)          r = is · (exp((u - vc) / Vt) - 1)
+Is = is · exp(-tc_v (T - 25) / Vt)
+f  = Is · (exp((u - ve) / Vt) - 1)          r = Is · (exp((u - vc) / Vt) - 1)
 ic = (f - r) · (1 - (u - vc) / vaf) - r/br  ib = f/bf + r/br    u = vb - rb · ib
 ```
 
@@ -207,7 +208,9 @@ every step.
 
 A net without any path to a source keeps its charge; 1 TΩ to ground makes the
 equations solvable. Until its supply reaches `supply_on` a part drives and draws
-nothing, but its protection, leakage and capacitance are there.
+nothing, but its protection, leakage and capacitance are there. The gate of a transistor leaks
+nothing: the 100 nA of its datasheet are the most that the maker lets through, a hundredth is usual,
+and what matters is whether a gate that nobody drives any more stays open.
 
 A part whose supply falls below `supply_off` pauses: it starts again 10 µs later at the
 earliest, whatever its supply does in between, and only once that is above `supply_on`.
@@ -355,6 +358,10 @@ Where a pin tells smaller voltages apart (`resolution` in its package), its clus
 has arrived at a tenth of that instead of 10 µV, but at no less than 1 nV, and its steps may err
 less in the same proportion. What it knows of the supplies it draws from is no further off than
 `resolution`, or 50 µV if that is more: those copies are told on their own, the others at `band`.
+Two kinds of clusters need neither. The supplies stay as they are: what counts between two of them is what flows through the
+shunt, and as fine as a pin reads they would never rest. A net alone in closed form is told at `band`, and
+whoever reads it gets it with the supplies as they are at that moment (`follow_supplies`): with their shares in it,
+and behind them by its time constant.
 
 `rt/` brings its own exp, log, atan, sin and Wright omega in plain C, and everything
 is compiled with `-ffp-contract=off` and for the baseline of the architecture, because

@@ -696,8 +696,15 @@ A line is `volts NET`, `current PART`, `frequency NET` or `temperature PART` wit
 what `expect` measures. The act of a `when` is written as in a scenario, without `at`. For the temperature of a part its
 package must have `rating { theta-ja .. }`, or its model tells it (`tells temperature`, under "Packages").
 
-`nihilo faults` lists what can break and in which ways, `nihilo faults q` that of one part. `exclude` takes the same
-words, or the path of a part for all of its faults. It does not play them yet: so far nothing judges these promises.
+`nihilo faults` breaks every part once, in each way in which such a part breaks, at a few moments of every
+scenario, and says which promises that breaks (H003) and of which faults nobody is told until a
+second one is dangerous (H004). `nihilo faults q` plays those of one part, `nihilo faults "q always-on"` one;
+`--list` only names them, `--rounds 1` stops after the first moment. `exclude` takes the same words, or
+the path of a part for all of its faults; what is excluded is played last, and the report says what
+would have come of it. `build/faults/faults.md` has every fault in a table.
+
+What breaks while the promise of a `when` holds has as long as after the act: the time after `within`. A line without `within` must hold in
+every instant, one with it may be broken for that long at a stretch. A current is the mean of 10 ms.
 
 ## Machines
 
@@ -973,7 +980,7 @@ for good in `rating { amps 500mA }`.
 | `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
-| `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it, what it adds to its net |
+| `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it at most, what it adds to its net. The gate of a transistor leaks nothing in the simulation: there the worst case is that it keeps its charge |
 | `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
@@ -1156,7 +1163,7 @@ model {
 | `bridge` | high mid low | `duty` (0), `hertz`, `ron_high`, `ron_low`, `vf` (0.8) of the body diodes at 1 A, `dead` (0) in seconds, `on` (1): with 0 both switches are open |
 | `pmsm` | u v w | `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`: north and south, so twice the pairs |
 | `dcmotor` | a b | `ohms`, `henries`, `kt` in N m/A, which is also V s/rad. A motor turns the one pin of its part that has `port NAME shaft { shaft PIN }`; its model says with `nh_inertia` what that weighs |
-| `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0) |
+| `npn`, `pnp` | collector base emitter | `is`, `bf`, `br` (1), `vaf` (0 = none), `rb` (0), `cbe` (0), `cbc` (0), `tc_v` (-2mV) |
 | `opamp` | plus minus out vcc vee | `gain` (1e5), `gbw`, `slew` (0 = no limit) in V/s, `vos` (0), `ib` (0), `ohms` (10) of the output, `low` and `high` (0): how far it stays from vee and vcc, `amps` (0 = what `ohms` allows), `iq` (0) |
 | `sense` | plus minus out ref vcc vee | the same with a `gain` that has to be given; `gbw` is its bandwidth times `gain`; `out` is measured from `ref` |
 | `battery` | plus minus | `v0 v20 v40 v60 v80 v100`: without load at this charge in percent, `ohms`, `r1` and `c1` (0) in parallel behind them, `coulombs`, `charge` (1): share at the start, `charging` (1): with 0 it takes no current |

@@ -25,6 +25,9 @@ pub fn short(d: &Design, r: &Results) -> String {
     judged(&r.attacks).lines().for_each(|l| {
         let _ = writeln!(s, "          {l}");
     });
+    if let Some(f) = &r.faults {
+        let _ = writeln!(s, "faults    {}", f.summary().lines().nth(1).unwrap_or_default());
+    }
     s.push_str(&warmest(d, &r.physics));
     match &r.test {
         Some(t) => s += &found_by_test(d, &t.coverage),
@@ -692,6 +695,7 @@ mod tests {
                 as_of: Some("2026-12-23".into()),
                 ..CostReport::default()
             },
+            faults: None,
             attacks: RedteamReport {
                 attacks: vec![attack],
                 seconds: 5.0,

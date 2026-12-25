@@ -4,16 +4,16 @@
 
 mod acts;
 pub(crate) mod attack;
-mod bench;
+pub(crate) mod bench;
 pub(crate) mod cable;
 pub(crate) mod device;
 mod explain;
 mod harm;
 mod lists;
 mod loads;
-mod moments;
+pub(crate) mod moments;
 mod narrow;
-mod proof;
+pub(crate) mod proof;
 mod random;
 #[cfg(test)]
 mod sample;

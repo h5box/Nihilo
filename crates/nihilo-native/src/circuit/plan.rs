@@ -32,6 +32,11 @@ pub struct Plan<'d> {
     pub ties: Vec<Tie>,
     pub loads: Vec<Load>,
     pub pairs: Vec<Pair>,
+    /// Transistors one above the other between a supply and ground, by number, the upper one first,
+    /// in the order of the clusters.
+    pub stacks: Vec<[usize; 2]>,
+    /// In the order of the clusters as well.
+    pub gates: Vec<Gate>,
     pub meters: Vec<Meter>,
     /// Supply nodes that others draw from.
     pub taps: Vec<NodeId>,
@@ -133,6 +138,17 @@ pub struct Pair {
     pub shunt: Option<usize>,
     /// Lead to further coils at the middle, such as wires that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
+}
+
+/// A field-effect transistor whose gate no resistor holds, and what may hold it at times.
+pub struct Gate {
+    pub element: usize,
+    /// Elements over which its net goes on, and loads of models.
+    pub links: Vec<usize>,
+    /// Pins on the way, by number.
+    pub pins: Vec<usize>,
+    /// Nodes on the way whose voltage does not depend on the gate.
+    pub anchors: Vec<NodeId>,
 }
 
 pub struct PlacedPin {
@@ -289,6 +305,8 @@ impl<'d> Plan<'d> {
             ties: Vec::new(),
             loads: Vec::new(),
             pairs: Vec::new(),
+            stacks: Vec::new(),
+            gates: Vec::new(),
             meters: Vec::new(),
             supplies: 1,
             taps: Vec::new(),
@@ -449,6 +467,104 @@ impl<'d> Plan<'d> {
     }
 
     /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
+    /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
+    fn loose_gate(&self, element: usize) -> Option<Gate> {
+        use ElementKind::*;
+        /// More is no connection, ohm.
+        const LEAKS: f64 = 100e6;
+        let e = &self.elements[element];
+        let k = e.cluster.filter(|_| matches!(e.kind, Nmos | Pmos))?;
+        if !matches!(self.definition(e).nodes[1], Node::Pin(_)) {
+            return None;
+        }
+        let anchored = |n: NodeId| {
+            let holds = |e: &PlacedElement| {
+                let ends = |at: &[usize]| at.iter().any(|i| e.nodes[*i] == n);
+                match e.kind {
+                    Nmos | Pmos => ends(&[0, 2]),
+                    Supply | Ldo | Battery | Opamp | Sense | Bridge | Npn | Pnp => e.nodes.contains(&n),
+                    _ => false,
+                }
+            };
+            // Of a part without a model and without elements nobody knows what it does to its pins.
+            let unknown = |p: &PlacedPin| {
+                let (part, def) = (&self.design.parts[p.r.part], self.design.def(p.r.part));
+                p.net == n && def.behavior.is_none() && part.elements.is_empty() && !matches!(def.class, nihilo_ir::PartClass::Connector)
+            };
+            n == self.ground
+                || self.home[n].is_none_or(|(home, _)| home != k)
+                || self.design.nets.get(n).is_some_and(|n| n.kind != NetKind::Signal)
+                || self.elements.iter().any(holds)
+                || self.pins.iter().any(unknown)
+        };
+        let mut gate = Gate { element, links: Vec::new(), pins: Vec::new(), anchors: Vec::new() };
+        // Nodes, and whether nothing but resistance lies before them.
+        let (mut reached, mut todo) = (BTreeMap::from([(e.nodes[1], true)]), vec![(e.nodes[1], true)]);
+        while let Some((n, solid)) = todo.pop() {
+            if anchored(n) {
+                if solid {
+                    return None;
+                }
+                gate.anchors.push(n);
+                continue;
+            }
+            for (i, e) in self.elements.iter().enumerate().filter(|(_, e)| e.nodes.contains(&n)) {
+                let goes = match e.kind {
+                    Resistor => self.definition(e).params["ohms"] < LEAKS,
+                    Inductor | Pmsm | Dcmotor => true,
+                    Switch => false,
+                    Load => {
+                        gate.links.push(i);
+                        continue;
+                    }
+                    _ => continue,
+                };
+                gate.links.push(i);
+                for other in e.nodes.iter().filter(|o| **o != n) {
+                    let now = solid && goes;
+                    if reached.get(other).is_none_or(|before| now && !before) {
+                        reached.insert(*other, now);
+                        todo.push((*other, now));
+                    }
+                }
+            }
+        }
+        gate.links.sort();
+        gate.links.dedup();
+        gate.anchors.sort();
+        gate.anchors.dedup();
+        gate.pins = (0..self.pins.len()).filter(|i| reached.contains_key(&self.pins[*i].net)).collect();
+        Some(gate)
+    }
+
+    fn find_stacks(&self) -> Vec<[usize; 2]> {
+        use ElementKind::*;
+        /// A resistor up to here only measures what flows, ohm.
+        const MEASURES: f64 = 1.0;
+        let behind = |n: NodeId, fits: &dyn Fn(NodeId) -> bool| {
+            let shunts = self.elements.iter().filter(|e| e.kind == Resistor && self.definition(e).params["ohms"] <= MEASURES);
+            fits(n) || shunts.into_iter().any(|e| e.nodes.contains(&n) && e.nodes.iter().any(|o| fits(*o)))
+        };
+        let fed = |n: NodeId| self.design.nets.get(n).is_some_and(|n| n.kind == NetKind::Power);
+        // Terminals on the side of the supply and on that of ground.
+        let ends = |i: usize| match self.elements[i].kind {
+            Nmos => Some((self.elements[i].nodes[0], self.elements[i].nodes[2])),
+            Pmos => Some((self.elements[i].nodes[2], self.elements[i].nodes[0])),
+            _ => None,
+        };
+        let all: Vec<(usize, (NodeId, NodeId))> = (0..self.elements.len()).filter_map(|i| Some((i, ends(i)?))).collect();
+        let mut out = Vec::new();
+        for (upper, (top, middle)) in &all {
+            if fed(*middle) || *middle == self.ground || !behind(*top, &fed) {
+                continue;
+            }
+            let below = all.iter().filter(|(_, (from, to))| from == middle && to != top && behind(*to, &|n| n == self.ground));
+            out.extend(below.map(|(lower, _)| [*upper, *lower]));
+        }
+        out.sort();
+        out
+    }
+
     fn shunt_of(&self, source: NodeId) -> Option<Option<usize>> {
         if source == self.ground {
             return Some(None);
@@ -788,10 +904,12 @@ impl<'d> Plan<'d> {
             }
         }
         self.sort_elements();
+        self.stacks = self.find_stacks();
         self.find_ties();
         self.order_nodes();
         self.find_watches();
         self.find_rails();
+        self.gates = (0..self.elements.len()).filter_map(|i| self.loose_gate(i)).collect();
         self.find_meters();
         let mut at = 1;
         for c in &mut self.clusters {
@@ -1090,11 +1208,14 @@ impl<'d> Plan<'d> {
             self.clusters[k].states = if self.is_straight(k) { self.states(k) } else { 0 };
             self.clusters[k].still = STILL;
         }
-        // Whoever reads microvolts must not be told that a net has stopped ten of them too early.
+        // Whoever reads microvolts must not be told that a net has stopped ten of them too early. Not so the
+        // supplies, which hang together: nobody reads millionths of one against ground, and between two of
+        // them, on both sides of a shunt, lies what flows there, which a finer solution does not change.
+        // All of them as fine as that would never rest.
         for (part, p) in self.design.parts.iter().enumerate() {
             for (pin, net) in p.pins.iter().enumerate() {
                 let Some((net, fine)) = net.zip(self.design.def(part).pins[pin].resolution) else { continue };
-                if let Some((k, _)) = self.home[net] {
+                if let Some((k, _)) = self.home[net].filter(|(k, _)| *k >= self.supplies) {
                     let c = &mut self.clusters[k];
                     c.still = c.still.min((UNTOLD * fine).max(FINEST));
                 }
@@ -1325,7 +1446,7 @@ fn net_names(d: &Design, numbers: &Numbers) -> Vec<String> {
     names
 }
 
-fn range_of<T>(sorted: &[T], mine: impl Fn(&T) -> bool) -> std::ops::Range<usize> {
+pub fn range_of<T>(sorted: &[T], mine: impl Fn(&T) -> bool) -> std::ops::Range<usize> {
     let start = sorted.iter().position(&mine).unwrap_or(0);
     start..start + sorted[start..].iter().take_while(|x| mine(x)).count()
 }

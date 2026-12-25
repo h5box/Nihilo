@@ -150,7 +150,7 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
             found.extend(nihilo_check::check(d));
         }
         // In a machine only its own `safety` counts.
-        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013"));
+        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013" || x.code == "H014"));
         if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
             if locked {
                 let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
