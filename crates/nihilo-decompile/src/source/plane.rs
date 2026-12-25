@@ -31,6 +31,8 @@ pub struct Text {
     pub height: f64,
     /// Read without a doubt.
     pub sure: bool,
+    /// Part on the solder side that this text belongs beside, if printed on the bottom.
+    pub near: Option<usize>,
 }
 
 /// Millimetres with at most three decimals.
@@ -71,10 +73,14 @@ impl Sheet<'_> {
             out.push('\n');
         }
         for t in &self.texts {
-            let rot = if t.rot == 0.0 { String::new() } else { format!(" rot {}", deg(t.rot)) };
             let text = t.text.replace('\\', "\\\\").replace('"', "\\\"");
             let doubt = if t.sure { "" } else { "    // ASSUMED: read from the drawing of its letters" };
-            let _ = writeln!(out, "        text \"{text}\" at {} {}{rot}{doubt}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1));
+            if let Some(part) = t.near {
+                let _ = writeln!(out, "        text \"{text}\" near {}{doubt}", self.names.parts[part]);
+            } else {
+                let rot = if t.rot == 0.0 { String::new() } else { format!(" rot {}", deg(t.rot)) };
+                let _ = writeln!(out, "        text \"{text}\" at {} {}{rot}{doubt}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1));
+            }
         }
         out.push_str("    }\n");
     }

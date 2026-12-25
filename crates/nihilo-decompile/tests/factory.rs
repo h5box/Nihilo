@@ -89,6 +89,49 @@ device Lamp {
     back("signs", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
 }
 
+/// Text beside a part on the solder side comes back as `text "..." near PART`.
+#[test]
+fn text_beside_a_part_on_the_solder_side() {
+    let source = r#"
+use connector/header
+use passive
+
+device Under {
+    net VIN 5V
+    net GND ground
+    j: Header4
+    j.P1 -- VIN
+    j.P2 -- GND
+    j.P3 -- VIN
+    j.P4 -- GND
+    VIN -- r: Res(10k) -- GND
+    board {
+        size 30mm x 20mm
+        place r bottom
+        text "BOT" near r
+    }
+}
+"#;
+    let old = design(source);
+    let Some(l) = laid_out(&old) else { return };
+    assert!(l.texts.iter().any(|t| t.text == "BOT" && t.face == nihilo_ir::Face::Bottom), "{:?}", l.texts);
+    let files = factory_files(&old, &l);
+    let found = nihilo_decompile::decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    assert!(
+        !found.notes.0.iter().any(|d| d.code == "D020" && d.severity == nihilo_ir::Severity::Warning),
+        "unexpected D020 warning: {}",
+        rendered(&found.notes)
+    );
+    let new = back("solder-text", &old, &l, &files).unwrap_or_else(|e| panic!("{e}"));
+    let on_bottom = new
+        .board
+        .texts
+        .iter()
+        .any(|t| t.text == "BOT" && matches!(t.place, nihilo_ir::TextPlace::Near { part, pin: None } if new.is_below(part)));
+    assert!(on_bottom, "expected bottom-side text near bottom part, got: {:?}", new.board.texts);
+    once_more("solder-text", &new).unwrap_or_else(|e| panic!("{e}"));
+}
+
 /// Plots of KiCad, from the project that Nihilo writes for it. Its lists have no
 /// part numbers, so ours go with them.
 fn through_kicad(name: &str, old: &Design, l: &Layout, setting: usize) -> Option<Result<Design, String>> {

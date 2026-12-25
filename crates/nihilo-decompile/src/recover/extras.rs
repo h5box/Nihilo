@@ -30,9 +30,12 @@ fn is_text(text: &str) -> bool {
     telling(text) >= 3 || !marks && text.split(|c: char| !c.is_alphanumeric()).any(word)
 }
 
+/// How far from a bottom-side part or its pads a solder-side text may sit (`nihilo-fab`'s reach).
+const BOTTOM_TEXT_REACH_MM: f64 = 10.0;
+
 /// Texts of the board itself: neither designators nor values, nor what is written
 /// beside it.
-pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
+pub fn texts(outline: &Outline, lands: &[crate::lands::Land], writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
     let Outline { min, width, height, .. } = *outline;
     let on_board = |w: &&Writing| (min.0..=min.0 + width).contains(&w.at.0) && (min.1..=min.1 + height).contains(&w.at.1);
     let designators = found.parts.iter().map(|p| &p.designator).chain(found.list.iter().map(|l| &l.designator));
@@ -51,14 +54,35 @@ pub fn texts(outline: &Outline, writings: &[Writing], found: &Found, notes: &mut
     let mut below: Vec<&str> = Vec::new();
     for w in writings.iter().filter(on_board).filter(|w| !of_part(w) && (w.exact || is_text(&w.text))) {
         if w.layer == Face::Bottom {
-            below.push(&w.text);
+            let reach = BOTTOM_TEXT_REACH_MM + 0.4 * w.height * w.text.chars().count() as f64;
+            let far_from = |p: &parts::Part| {
+                let pads = p.fit.lands.iter().flatten().filter_map(|&l| lands.get(l).map(|land| distance(w.at, land.at)));
+                pads.fold(distance(w.at, p.fit.at), f64::min)
+            };
+            let nearest = found
+                .parts
+                .iter()
+                .enumerate()
+                .filter(|(_, p)| p.fit.layer == Face::Bottom)
+                .map(|(i, p)| (i, far_from(p)))
+                .filter(|(_, d)| *d <= reach)
+                .min_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)))
+                .map(|(i, _)| i);
+            if let Some(part) = nearest {
+                out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact, near: Some(part) });
+            } else {
+                below.push(&w.text);
+            }
         } else {
-            out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact });
+            out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact, near: None });
         }
     }
     if !below.is_empty() {
-        let text = format!("the solder side says {}, which the language has no word for", quoted(&below));
-        notes.push(Diag::warning("D020", text).help("`text` prints on the component side; give the text a place there if it matters"));
+        let text = format!("the solder side says {}, with no part there to put it beside", quoted(&below));
+        notes.push(
+            Diag::warning("D020", text)
+                .help("`text ... at` prints on the component side; `text ... near PART` prints on the solder side beside a part there"),
+        );
     }
     let unsure: Vec<&str> = out.iter().filter(|t| !t.sure).map(|t| t.text.as_str()).collect();
     if !unsure.is_empty() {
@@ -243,7 +267,52 @@ mod tests {
             cutouts: Vec::new(),
             holes: Vec::new(),
         };
-        let texts = texts(&outline, &written, &found, &mut Diags::default());
+        let texts = texts(&outline, &[], &written, &found, &mut Diags::default());
         assert_eq!(texts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["5PARE"]);
+    }
+
+    #[test]
+    fn solder_side_text_near_bottom_part_and_without() {
+        let outline = Outline {
+            min: (0.0, 0.0),
+            width: 50.0,
+            height: 30.0,
+            corner: 0.0,
+            corners: Vec::new(),
+            cutouts: Vec::new(),
+            holes: Vec::new(),
+        };
+        let bottom_part = parts::Part {
+            designator: "R1".into(),
+            listed: None,
+            ty: 0,
+            footprint: 0,
+            rows: Vec::new(),
+            fit: crate::search::Fit { at: (10.0, 10.0), rot: 0.0, layer: Face::Bottom, lands: Vec::new(), holes: Vec::new(), off: 0.0 },
+            certain: true,
+            turnable: false,
+            side_assumed: false,
+            by_pads: false,
+        };
+        let make = |text: &str, at: Point| Writing {
+            text: text.into(),
+            at,
+            rot: 0.0,
+            height: 1.0,
+            layer: Face::Bottom,
+            exact: true,
+            readings: text.chars().map(|c| vec![c]).collect(),
+        };
+        let found = Found { parts: vec![bottom_part], list: Vec::new() };
+        let written = [make("BOT", (12.0, 10.0)), make("FAR", (45.0, 25.0))];
+        let mut notes = Diags::default();
+        let out = texts(&outline, &[], &written, &found, &mut notes);
+        assert_eq!(out.len(), 1);
+        assert_eq!(out[0].text, "BOT");
+        assert_eq!(out[0].near, Some(0));
+        assert_eq!(notes.0.len(), 1, "{notes:?}");
+        assert_eq!(notes.0[0].code, "D020");
+        assert!(notes.0[0].message.contains("\"FAR\""), "{}", notes.0[0].message);
+        assert!(notes.0[0].help.as_deref().is_some_and(|h| h.contains("near PART")), "{:?}", notes.0[0].help);
     }
 }
