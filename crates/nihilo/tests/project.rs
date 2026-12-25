@@ -419,8 +419,13 @@ fn a_package_without_a_jig_says_so() {
     let main = dir.0.join("hw/main.nhl");
     let device = std::fs::read_to_string(&main).unwrap();
     let holes = "corner 2mm\n        hole \"M2.5\" at 8mm 15mm\n        hole \"M2.5\" at 11.2mm 15mm";
-    std::fs::write(&main, device.replacen("corner 2mm", holes, 1).replacen("enclosure { wall 2mm }", "", 1)).unwrap();
+    let device = device.replacen("corner 2mm", holes, 1).replacen("enclosure { wall 2mm }", "", 1);
+    std::fs::write(&main, device.replacen("net V3V3 3.3V", "net V3V3 3.3V amps 1A", 1)).unwrap();
     let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).arg("fab").output().unwrap();
+    // What the runs say of the board is heard before the attacks and the test, which take most of the time.
+    let heard = String::from_utf8_lossy(&out.stderr).into_owned();
+    let early = heard.split("to come: the attacks").next().unwrap();
+    assert!(early.len() < heard.len() && early.contains("P013: V3V3 is made for 1A"), "{heard}");
     let said = String::from_utf8(out.stdout).unwrap();
     assert!(said.contains("THERE IS NO JIG"), "{said}{}", String::from_utf8_lossy(&out.stderr));
     assert!(said.contains("without what is plugged into usb.j"), "{said}");
@@ -1657,6 +1662,43 @@ fn a_wrong_call_is_answered_as_it_was_asked() {
     assert_eq!(told.status.code(), Some(2));
     let help = bare(&["--json", "--help"]);
     assert!(help.status.success() && String::from_utf8_lossy(&help.stdout).contains("Usage: nihilo"));
+}
+
+/// Who mistypes a word is told the one that was meant, not whatever part is spelt a little like it.
+#[test]
+fn a_mistyped_word_leads_to_the_right_one() {
+    let dir = Dir::new("mistyped");
+    let told = |args: &[&str]| -> (String, String) {
+        let v = nihilo(&dir.0, args);
+        assert_eq!(v["ok"], false, "{args:?}: {v:#}");
+        let d = &v["diagnostics"][0];
+        (d["code"].as_str().unwrap().into(), d["help"].as_str().unwrap_or_else(|| panic!("no hint: {d:#}")).into())
+    };
+    let (code, help) = told(&["-C", "nowhere", "check"]);
+    assert!(code == "T001" && help.contains("nihilo init"), "{help}");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    for (args, hint) in [
+        (&["explain", "languge"][..], "did you mean `nihilo explain language`?"),
+        (&["explain", "depoly"], "did you mean `nihilo explain deploy`?"),
+        (&["explain", "C999"], "`nihilo explain C` lists those that begin with C"),
+        (&["explain", "y123"], "`nihilo explain diagnostics` lists all codes"),
+        (&["parts", "transistr volts>=60V"], "did you mean `transistor`?"),
+        (&["add", "sensor/sht41"], "did you mean `sensor/sht40`?"),
+        (&["add", "sht40"], "its whole name is `sensor/sht40`"),
+    ] {
+        assert_eq!(told(args), ("E010".into(), hint.into()), "{args:?}");
+    }
+    let (_, help) = told(&["add", "sht4"]);
+    assert!(help.contains("Sht40 of sensor/sht40"), "{help}");
+    // A part that is nearer than any topic.
+    let (_, help) = told(&["explain", "bss183"]);
+    assert!(help.contains("Bss138"), "{help}");
+    let (code, help) = told(&["sim", "--scenario", "boot"]);
+    assert!(code == "E004" && help.contains("`nihilo sim boot`") && !help.contains("--version"), "{help}");
+    let (code, help) = told(&["build"]);
+    assert!(code == "E004" && help.contains("`nihilo explain workflow`"), "{help}");
+    // Where clap knows better it has the word.
+    assert!(told(&["cheque"]).1.contains("'check'") && told(&["check", "--netlst"]).1.contains("'--netlist'"));
 }
 
 #[test]

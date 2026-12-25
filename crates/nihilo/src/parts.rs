@@ -5,7 +5,7 @@ use nihilo_ir::{Diag, Diags, ElementKind, Lifecycle, PartDef, PinKind, Quantity,
 use nihilo_lang::{PackageInfo, PartInfo, Project, closest, describe};
 use serde_json::{Map, Value, json};
 use std::cmp::Ordering;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 /// More than this nobody reads.
@@ -84,6 +84,9 @@ impl Parts {
         for c in &conditions {
             known(c, &all)?;
         }
+        for w in &words {
+            misspelt(w, &all)?;
+        }
         let named: Vec<Product> = all.into_iter().filter(|p| words.iter().all(|w| begins(&p.words, &plain(w)) || p.is_worth(w))).collect();
         let mut silent = 0;
         let mut found = Vec::new();
@@ -147,13 +150,28 @@ fn wrong<T>(message: String, help: &str) -> Result<T, Diags> {
     Err(Diags(vec![Diag::error("E021", message).help(help)]))
 }
 
+/// A word that no part has, but almost: what was meant is no question of what the registry holds.
+fn misspelt(word: &str, all: &[Product]) -> Result<(), Diags> {
+    let asked = plain(word);
+    if all.iter().any(|p| begins(&p.words, &asked) || p.is_worth(word)) {
+        return Ok(());
+    }
+    let there: BTreeSet<&str> = all.iter().flat_map(|p| p.words.split(|c: char| !c.is_alphanumeric())).filter(|w| !w.is_empty()).collect();
+    match closest(&asked, there) {
+        Some(near) => {
+            fail(Diag::error("E010", format!("no part has the word `{word}`")).help(format!("did you mean `{near}`?"))).map(|_| ())
+        }
+        None => Ok(()),
+    }
+}
+
 /// Somebody has such a number, and in that unit.
 fn known(c: &Condition, all: &[Product]) -> Result<(), Diags> {
     let mut units: Vec<Unit> = all.iter().filter_map(|p| p.numbers.get(&c.name)).map(|(_, u)| *u).collect();
     units.sort();
     units.dedup();
     if units.is_empty() {
-        let names: std::collections::BTreeSet<&str> = all.iter().flat_map(|p| p.numbers.keys()).map(String::as_str).collect();
+        let names: BTreeSet<&str> = all.iter().flat_map(|p| p.numbers.keys()).map(String::as_str).collect();
         let help = match closest(&c.name, names.iter().copied()) {
             Some(near) => format!("did you mean `{near}`?"),
             None => format!("there are {}", names.into_iter().collect::<Vec<_>>().join(", ")),
@@ -323,7 +341,7 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
         // What was asked for comes first, then what everybody wants to know.
         let mut names: Vec<&str> = conditions.iter().map(|c| c.name.as_str()).collect();
         names.extend(p.params.iter().map(String::as_str).chain(["output", "volts", "amps", "watts"]));
-        let mut seen = std::collections::BTreeSet::new();
+        let mut seen = BTreeSet::new();
         names.retain(|n| *n != "usd" && seen.insert(*n));
         let mut numbers: Vec<String> = names.iter().filter_map(|n| Some(format!("{n} {}", show(p.numbers.get(*n)?)))).collect();
         numbers.extend(p.unsimulated.map(String::from));
