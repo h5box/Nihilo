@@ -373,13 +373,6 @@ static uint32_t usb_reads(nh_part *p, chip *c, uint32_t at) {
     return u->out[u->out_first++];
 }
 
-/* The computer may fetch what has been written. */
-static void usb_ready(chip *c) {
-    if (!c->port.in_ready)
-        c->port.ready_since = c->now;
-    c->port.in_ready = true;
-}
-
 static void usb_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     usb_port *u = &c->port;
     if (at == USB_EP1) {
@@ -388,11 +381,9 @@ static void usb_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
             return;
         }
         u->in[u->in_count++] = (uint8_t)value;
-        if (u->in_count == sizeof u->in)
-            usb_ready(c);
+        u->in_ready = u->in_count == sizeof u->in;
     } else if (at == USB_EP1_CONF) {
-        if (value & USB_WR_DONE)
-            usb_ready(c);
+        u->in_ready |= value & USB_WR_DONE;
     } else if (at == USB_CLR) {
         c->usb[USB_RAW] &= ~value;
     } else if (at == USB_CONF0) {

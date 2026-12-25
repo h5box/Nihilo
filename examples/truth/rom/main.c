@@ -86,6 +86,14 @@ static __attribute__((unused)) void prints(void) {
     P("");
     for (const char *s = "sent\r\n"; *s; s++)
         print("%d", send((uint8_t)*s));
+    static const uint16_t where[] = {0x100, 0, 1, 0x101}; /* the serial port, nowhere, USB, both */
+    for (int i = 0; i < COUNT(where); i++) {
+        *(volatile uint16_t *)0x3fcdffd0 = where[i];
+        send((uint8_t)('A' + i));
+        ROM(0x4000006c, int, uint8_t)((uint8_t)('a' + i)); /* uart_tx_one_char2 */
+        print("%d", i);
+    }
+    print("\n");
     ROM(0x40000044, void, void *)(0);
     P("nobody hears this\n");
     ROM(0x40000048, void, void)();
@@ -209,7 +217,7 @@ static __attribute__((unused)) void sums(void) {
                 add(ROM(judge_doubles[f], u32, u64, u64)(doubles[a], doubles[b]));
         print("%x %08x\n", judge_doubles[f], sum);
     }
-    print("one single");
+    print("singles, doubles, integers\n");
     for (int a = 0; a < COUNT(singles); a++) {
         sum = 0;
         u32 v = singles[a];

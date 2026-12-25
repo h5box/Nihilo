@@ -178,8 +178,7 @@ typedef struct usb_port {
     uint8_t token, endpoint; /* of the transaction under way; 0: none for this device */
     uint8_t in[64], out[64]; /* to and from the computer */
     uint8_t in_count, out_first, out_count;
-    bool in_ready; /* the computer may fetch it, since: */
-    nh_time ready_since;
+    bool in_ready; /* the computer may fetch it */
     bool toggle_in, toggle_out, toggle_control;
     enum { CONTROL_IDLE, CONTROL_SENDS, CONTROL_TAKES, CONTROL_AGREES, CONTROL_STALLS } control;
     uint8_t reply[128], reply_count, reply_at, sent;
@@ -291,6 +290,7 @@ typedef struct chip {
     enum { AWAKE, IN_WFI, HALTED } sleep;
     /* The core is in a function of the ROM: it computes, or waits for a moment, or for room for what it sends */
     enum { ROM_NOTHING, ROM_WORKS, ROM_WAITS, ROM_SENDS } rom;
+    bool rom_alone; /* no computer has fetched what it sent */
 
     /* The mode Light-sleep: the core is HALTED in it */
     enum { NO_DOZE, DOZING, RISING } dozes;

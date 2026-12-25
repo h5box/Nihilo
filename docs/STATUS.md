@@ -579,7 +579,7 @@ counted as if the others kept silent. **Of the functions in the ROM** the model 
 of 64 bits and with floating point, checksums, `setjmp()`, the reason of the last reset. Their results are those of the true ROM in Espressif's emulator, to the character;
 how long they take is an estimate. The two examples of `esp32c3-direct-boot-example` run as Espressif's instructions build them. Refused by name are
 those that call back into the program or need its tables (`qsort()`, `atoi()`, `strtol()`, `rand()`, a function of the program behind `ets_printf()`), complex numbers, and all that has to do with
-the flash, the cache, pins, interrupts, hashes, compression and the radio. Of a text for USB what the computer has not fetched after 50 ms is lost, which is a guess too.
+the flash, the cache, pins, interrupts, hashes, compression and the radio. What a computer on USB does not fetch in some 5 ms is lost, as there.
 Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
@@ -1225,7 +1225,7 @@ and the `report.md` of a package have the rows about the parts of the device.
 | part | assumed |
 |---|---|
 | CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks, that the wake-up timer (AWU) counts while the core is awake too, 100 uA in standby with an input that hangs between the levels |
-| ESP32-C3 | cycles of the functions in the ROM, and how long `ets_printf()` waits for a computer on USB; time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, that the RAM, the UARTs and pins with nothing at them add nothing to the current (a real chip took 5 % more than the model with RAM, and up to 8 % less elsewhere), output resistance, bytes sampled in the middle of a bit |
+| ESP32-C3 | cycles of the functions in the ROM; time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, that the RAM, the UARTs and pins with nothing at them add nothing to the current (a real chip took 5 % more than the model with RAM, and up to 8 % less elsewhere), output resistance, bytes sampled in the middle of a bit |
 | ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
 | STM32G4, STM32G031 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, on the STM32G4 the output resistance of the DAC, on the STM32G031 the clocks from a new choice of channels to CCRDY; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |
 | MLT-8530 | inductance 500 uH |

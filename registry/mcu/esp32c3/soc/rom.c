@@ -204,12 +204,13 @@ static uint32_t rom_digits(nh_part *p, chip *c, uint32_t value, uint32_t to, uin
 /* A text goes out byte by byte, and t0 counts them. When it has to wait it is made once more, without what has gone. */
 typedef struct text {
     uint32_t bytes;
-    bool waits, mute;
+    bool waits, mute, usb;
 } text;
 
-/* How long the ROM waits for a computer that fetches nothing nobody has said; ESP-IDF's own driver gives up after 50
- * ms, and tries it again when the computer has fetched something. */
-#define USB_PATIENCE (50 * NH_MS)
+/* The true ROM looks 5000 times, in Espressif's emulator, whether the computer has fetched the last packet, and waits 1
+ * us in between; the cycles beside that are an estimate. Then it gives up, and looks once for each character until
+ * there is room again. */
+enum { USB_LOOKS = 5000, USB_LOOK_CYCLES = 30 };
 
 static void rom_out(nh_part *p, chip *c, text *t, uint32_t byte, bool usb) {
     if (t->waits || ++t->bytes <= c->cpu.x[T0])
@@ -221,14 +222,18 @@ static void rom_out(nh_part *p, chip *c, text *t, uint32_t byte, bool usb) {
             uart_puts(p, c, 0, byte);
         uart_irqs(c, 0);
     } else if (u->in_ready) {
-        t->waits = u->configured && c->now < u->ready_since + USB_PATIENCE;
+        t->usb = t->waits = !c->rom_alone && ++c->cpu.x[T1] < USB_LOOKS / 10;
+        c->rom_alone = !t->waits;
     } else {
+        c->rom_alone = false;
         u->in[u->in_count++] = (uint8_t)byte;
         if (byte == '\n' || u->in_count == sizeof u->in)
-            usb_ready(c);
+            u->in_ready = true;
     }
-    if (!t->waits)
+    if (!t->waits) {
         c->cpu.x[T0] = t->bytes;
+        c->cpu.x[T1] = 0;
+    }
 }
 
 /* A letter of ets_printf(): a line ends with both characters, and a carriage return that the program has written is
@@ -236,13 +241,10 @@ static void rom_out(nh_part *p, chip *c, text *t, uint32_t byte, bool usb) {
 static void rom_letter(nh_part *p, chip *c, text *t, uint32_t byte) {
     if (t->mute || byte == '\r')
         return;
-    if (byte == '\n')
-        for (int n = 0; n < 2; n++)
-            if (bus_read(p, c, n ? ROM_PRINT_USB : ROM_PRINT_UART, 1))
-                rom_out(p, c, t, '\r', n);
-    for (int n = 0; n < 2; n++)
-        if (bus_read(p, c, n ? ROM_PRINT_USB : ROM_PRINT_UART, 1))
-            rom_out(p, c, t, byte, n);
+    for (int second = byte != '\n'; second < 2; second++)
+        for (int usb = 1; usb >= 0; usb--)
+            if (bus_read(p, c, usb ? ROM_PRINT_USB : ROM_PRINT_UART, 1))
+                rom_out(p, c, t, second ? byte : '\r', usb);
 }
 
 typedef struct words {
@@ -365,10 +367,13 @@ static uint32_t rom_printf(nh_part *p, chip *c, text *t) {
 static bool rom_sends(nh_part *p, chip *c, uint32_t at) {
     text t = {0};
     uint32_t result = 0;
-    if (at == 0x40000068 || at == 0x4000006c) { /* uart_tx_one_char(), and 2 */
-        for (int n = 0; n < 2; n++)
-            if (n ? rom_load(p, c, ROM_PRINT_USB) : rom_load(p, c, ROM_PRINT_UART))
-                rom_out(p, c, &t, A(0) & 0xff, n);
+    if (at == 0x40000068) { /* uart_tx_one_char(): to USB if not to the serial port */
+        if (rom_load(p, c, ROM_PRINT_UART))
+            rom_out(p, c, &t, A(0) & 0xff, false);
+        else if (rom_load(p, c, ROM_PRINT_USB))
+            rom_out(p, c, &t, A(0) & 0xff, true);
+    } else if (at == 0x4000006c) { /* uart_tx_one_char2(), always */
+        rom_out(p, c, &t, A(0) & 0xff, false);
     } else if (at == 0x40000084) { /* uart_tx_wait_idle() */
         t.waits = !A(0) && (c->uarts[0].tx_count || c->uarts[0].sending);
         result = A(0);
@@ -392,7 +397,12 @@ static bool rom_sends(nh_part *p, chip *c, uint32_t at) {
         return false;
     }
     const uart *u = &c->uarts[0];
-    rom_keeps(c, ROM_SENDS, u->sending && u->ends > c->now ? u->ends : c->now + 10 * NH_US);
+    nh_time soon = c->now + 10 * NH_US;
+    if (t.usb)
+        soon = c->now + 10 * (bus_read(p, c, ROM_TICKS, 4) + USB_LOOK_CYCLES) * c->period;
+    else if (u->sending && u->ends > c->now)
+        soon = u->ends;
+    rom_keeps(c, ROM_SENDS, soon);
     return true;
 }
 
@@ -785,7 +795,7 @@ static bool rom_called(nh_part *p, chip *c, uint32_t at) {
     case 0x40000084: /* uart_tx_wait_idle */
         if (A(0) && at == 0x40000084)
             return false;
-        c->cpu.x[T0] = 0;
+        c->cpu.x[T0] = c->cpu.x[T1] = 0;
         if (rom_sends(p, c, at))
             return true;
         cycles = at == 0x40000040 ? 30 * (uint64_t)c->cpu.x[T0] : 0;

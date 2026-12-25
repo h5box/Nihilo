@@ -152,6 +152,7 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->reset_wanted = 0;
     c->dozes = NO_DOZE;
     c->rom = ROM_NOTHING;
+    c->rom_alone = false;
     wait_for(c, WAIT_ROM, NEVER);
     c->dozing = false;
     c->pll_set = true; /* the ROM needs it for the USB port */
