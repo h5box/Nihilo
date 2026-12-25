@@ -1,0 +1,35 @@
+use passive
+use power/tlv62569
+use world/bench-supply
+
+// TI SLVSDG1C (TLV62569) p. 4 guarantees EN VIH = 1.2 V (max) and VIL = 0.4 V (min);
+// 0.95 V / 0.85 V are typical values only. Because package.nhl sets vih 0.95V vil 0.85V,
+// a 5 V -> 1.02 V divider (39k / 10k) on EN passes check without C009 even though
+// TLV62569 is not guaranteed ON below 1.2 V.
+// Fourteen other registry/power/ regulators also use typical thresholds (7 with vih == vil).
+device Repro0932 {
+    net VIN 5V
+    net VOUT 3.3V
+    net EN
+    net SW
+    net FB
+    net GND ground
+
+    reg: Tlv62569
+    reg.VIN -- VIN
+    reg.GND -- GND
+    reg.EN -- EN
+    reg.SW -- SW
+    reg.FB -- FB
+
+    VIN -- ren1: Res(39k) -- EN -- ren2: Res(10k) -- GND
+    SW -- l1: Res(1ohm) -- VOUT
+    VOUT -- rf1: Res(470k) -- FB -- rf2: Res(100k) -- GND
+
+    harness {
+        s5: BenchSupply
+        s5.P -- VIN
+        s5.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}

@@ -1,0 +1,55 @@
+use passive
+use power/lmr14050
+use power/ap63205
+use world/bench-supply
+
+// 1) TI SNVSAA6B (LMR14050 Rev. B, Dec 2024) p. 4 tightens FB to GND abs max to -0.3..5.5 V
+//    and BOOT to SW to 5.5 V (package uses Rev. A 7 V and omits BOOT over-supply).
+// 2) Diodes DS41326 Rev. 3-2 (AP63205) p. 4 limits BST to SW + 6.0 V, and 12 other
+//    registry/power/ bucks/controllers omit supply/over-supply on BOOT/BST/VCAP/GATE.
+// Both Lmr14050.FB = 6.5 V and Ap63205.BST = 24 V at SW = 5 V pass check on 39656822.
+device Repro0933 {
+    net VIN 24V
+    net V65 6.5V
+    net V5 5V
+    net SW1
+    net BOOT1
+    net RT1
+    net SS1
+    net GND ground
+
+    r1: Lmr14050
+    r1.VIN -- VIN
+    r1.EN -- VIN
+    r1.GND -- GND
+    r1.EP -- GND
+    r1.FB -- V65
+    r1.SW -- SW1
+    r1.BOOT -- BOOT1
+    r1.RT_SYNC -- RT1
+    r1.SS -- SS1
+    SW1 -- l1: Res(1ohm) -- V5
+    RT1 -- rrt: Res(49.9k) -- GND
+    SS1 -- css: Cap(10nF, volts: 10V) -- GND
+
+    r2: Ap63205
+    r2.VIN -- VIN
+    r2.EN -- VIN
+    r2.GND -- GND
+    r2.SW -- V5
+    r2.BST -- VIN
+    r2.FB -- V5
+
+    harness {
+        s24: BenchSupply
+        s24.P -- VIN
+        s24.N -- GND
+        s65: BenchSupply
+        s65.P -- V65
+        s65.N -- GND
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+    }
+    board { rules { clearance 0.15mm } }
+}
