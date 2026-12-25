@@ -17,8 +17,8 @@ part Mpu6050 {
     // For a second sensor behind this one, which the model does not know: open.
     pin 6 AUX_DA bidir cell io pull 100k
     pin 7 AUX_CL bidir cell io pull 100k
-    // Never above VDD, and never before it.
-    pin 8 VLOGIC power-in operating 1.71V..3.46V absolute -0.5V..6V
+    // Never above VDD, and never before it (Section 6.9 p. 20: -0.5 V to VDD + 0.5 V).
+    pin 8 VLOGIC power-in supply VDD operating 1.71V..3.46V absolute -0.5V.. over-supply 0.5V
     // It chooses the lowest bit of the address: on ground for the one below.
     pin 9 AD0 input cell io required
     pin 10 REGOUT power-out absolute -0.5V..2V required
