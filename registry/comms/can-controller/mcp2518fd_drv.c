@@ -1,5 +1,7 @@
 #include "mcp2518fd_drv.h"
 
+/* Of the register OSC, DS20006027B, pages 16 and 17. */
+enum { PLLEN = 1 << 0, CLKO_BY_10 = 3 << 5, PLLRDY = 1 << 8, OSCRDY = 1 << 10 };
 enum { READ = 0x3, WRITE = 0x2 };
 enum { CON = 0x000, NBT = 0x004, DBT = 0x008, TDC = 0x00c, TREC = 0x034, TXQ = 0x050, RX = 0x05c, FILTER = 0x1d0 };
 enum { STATUS = 4, PLACE = 8, RAM = 0x400, OSC = 0xe00, ECC = 0xe0c };
@@ -84,17 +86,21 @@ int mcp2518fd_start(const mcp2518fd *d, uint32_t clock, uint32_t rate, uint32_t 
     hal_pin_mode(d->sdo, HAL_IN);
     hal_sleep_ms(1);
     /* A reset is only for the configuration; a chip that is awake and on the bus is brought there first. */
-    put_byte(d, OSC, 0x60);
+    put_byte(d, OSC, CLKO_BY_10);
     put_byte(d, CON + 3, CONFIGURATION);
     int e = wait(d, CON, 7u << 21, (uint32_t)CONFIGURATION << 21);
     if (e)
         return HAL_EDATA;
     begin(d, 0, 0);
     end(d);
-    put_byte(d, OSC, multiply ? 0x61 : 0x60);
-    /* OSCRDY is the crystal; the clock times ten has a bit of its own, PLLRDY, and the memory needs it. */
-    uint32_t ready = multiply ? 0x500 : 0x400;
-    e = wait(d, OSC, ready, ready);
+    /* First the crystal, or what comes in at OSC1; then, on its own bit, the PLL that makes ten times as much of it.
+     * Everything after this needs the system clock. */
+    put_byte(d, OSC, CLKO_BY_10);
+    e = wait(d, OSC, OSCRDY, OSCRDY);
+    if (!e && multiply) {
+        put_byte(d, OSC, CLKO_BY_10 | PLLEN);
+        e = wait(d, OSC, PLLRDY, PLLRDY);
+    }
     if (e)
         return e;
     /* The memory is checked from now on, so it has to hold something. */
