@@ -672,6 +672,15 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     }
 }
 
+void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
+    const line *l = outside_of(c) + param;
+    tuned_of(c)[param] = by != 0;
+    later(c, t, PARAM, param, at(l, t) + by, 0);
+    if (by == 0) {
+        later(c, t, PARAM, param, l->to, l->end);
+    }
+}
+
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
     turn(&c->ambient, t, celsius, end);
 }
@@ -689,6 +698,10 @@ bool nh_circuit_level(const nh_circuit *c, int pin) {
 
 double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
+}
+
+double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
+    return volts_at(c, fake_pins[pin].net, t);
 }
 
 /* No pair of transistors goes by its mean here: all of them follow their gates. */
@@ -788,7 +801,9 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .clamp_amps = n + 5,
                                  .clamp_sustained_amps = n + 6,
                                  .clamp_coulombs = n + 7,
-                                 .doubtful = n + 8};
+                                 .doubtful = n + 8,
+                                 .apart = i ? n + 9 : 0,
+                                 .apart_from = i > 1 ? 0 : -1};
     }
     for (int i = 0; i < fake_net_count; i++) {
         double n = 100 * i;
@@ -876,6 +891,13 @@ void nh_circuit_close(nh_circuit *c, nh_time t, int slot, double *min, double *m
 double nh_circuit_coulombs(const nh_circuit *c, nh_time t, int part) {
     const part_meter *m = parts_of(c) + part;
     return m->total + m->amps * (double)(t - m->until) * 1e-12;
+}
+
+double nh_circuit_joules(const nh_circuit *c, nh_time t, int part) {
+    const part_meter *m = parts_of(c) + part;
+    int supply = fake_parts[part].supply;
+    double v = supply < 0 ? 0 : 0.5 * (volts_at(c, supply, m->until) + volts_at(c, supply, t));
+    return m->joules + m->amps * v * (double)(t - m->until) * 1e-12;
 }
 
 void nh_circuit_count(const nh_circuit *c, int net, double *rises, double *falls) {

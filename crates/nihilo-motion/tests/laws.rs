@@ -328,3 +328,48 @@ fn speed() {
     assert_eq!(out[0], [0.0]);
     println!("100 s of the SO-101 in steps of 1 ms: {took:.2} s, {:.1} us a step, {:.0} times real time", took * 10.0, 100.0 / took);
 }
+
+/// A load that a rigid gear holds at rest weighs on it with what gravity says, m g l = 4.905 N m, from the first step on, whatever the
+/// gear loses.
+#[test]
+fn a_gear_at_rest_carries_the_load_and_no_more() {
+    let load = 4.905;
+    for efficiency in [0.35, 0.49, 0.5, 0.51, 0.8] {
+        let back = 2.0 - 1.0 / efficiency;
+        for rotor in [0.0, 1e-6, 1e-4] {
+            let mut b = pendulum();
+            axis(&mut b, 0).motor = Some(Motor { ratio: 50.0, rotor, efficiency, efficiency_back: back, ..Default::default() });
+            let e = Engine::new(&b);
+            // Without a motor where the gear holds by itself, else with the middle between what lifts the load and what lets it down.
+            let motor = if back <= 0.0 { 0.0 } else { load * (back + 1.0 / efficiency) / 2.0 / 50.0 };
+            for h in [1e-3, 1e-4, 1e-5] {
+                let mut play = format!("place 0 {} 0\nmotor 0 {motor}\n", std::f64::consts::FRAC_PI_2);
+                (0..200).for_each(|_| play += &format!("step 1 {h}\nlink 0\n"));
+                let out = e.play(&play);
+                for (i, o) in out.iter().enumerate() {
+                    assert!((o[6] - load).abs() < 2e-3 * load, "{efficiency}, rotor {rotor}, step {i} of {h} s: {} N m", o[6]);
+                }
+                assert!((out[199][0] - std::f64::consts::FRAC_PI_2).abs() < 1e-6, "{efficiency}, rotor {rotor}: {:?}", out[199]);
+            }
+        }
+    }
+}
+
+/// What only a motor moves from rest: up once it gives load / efficiency, down once it gives what the gear holds beyond the load, for with
+/// a loss of e = 1 / efficiency - 1 times the load on the way back that is e - 1 of it.
+#[test]
+fn a_self_locking_gear_obeys_its_motor() {
+    let (load, efficiency) = (4.905, 0.4);
+    let mut b = pendulum();
+    let motor = Motor { ratio: 50.0, rotor: 1e-5, efficiency, efficiency_back: 2.0 - 1.0 / efficiency, ..Default::default() };
+    axis(&mut b, 0).motor = Some(motor);
+    let e = Engine::new(&b);
+    let moved = |torque: f64| {
+        let start = std::f64::consts::FRAC_PI_2;
+        let play = format!("place 0 {start} 0\nstep 100 1e-4\nmotor 0 {}\nstep 1000 1e-4\nlink 0\n", torque / 50.0);
+        e.play(&play)[0][0] - start
+    };
+    let (lifts, lowers) = (load / efficiency, load * (1.0 / efficiency - 2.0));
+    assert!(moved(lifts * 0.97).abs() < 1e-5 && moved(lifts * 1.03) > 1e-3, "{} {}", moved(lifts * 0.97), moved(lifts * 1.03));
+    assert!(moved(-lowers * 0.97).abs() < 1e-5 && moved(-lowers * 1.03) < -1e-3, "{} {}", moved(-lowers * 0.97), moved(-lowers * 1.03));
+}

@@ -14,7 +14,8 @@ const BLOB: &str = "package \"1.0.0\"\nbrief \"Solder where none should be\"\npa
 
 /// The board with everything the compiler added, as one flat source without any
 /// module or function, and with one mistake in it.
-pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> String {
+pub fn source(d: &Design, plan: &TestPlan, fault: Option<Fault>) -> String {
+    let serial = plan.serial;
     let mut nets: Vec<Vec<Option<NetId>>> = d.parts.iter().map(|p| p.pins.clone()).collect();
     let mut solder = Vec::new();
     match fault {
@@ -30,6 +31,14 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         Some(Fault::Bridge { a, b }) => solder = vec![a, b],
         None => {}
     }
+    // What a plug leads out of the socket leads there from a contact that is not soldered, too.
+    let loose = |r: PinRef| format!("loose{}x{}", r.part, r.pin);
+    let contacts = plan.plugs.iter().flat_map(|plug| (0..d.parts[plug.part].pins.len()).map(|pin| PinRef { part: plug.part, pin }));
+    let ends: Vec<PinRef> = contacts.filter(|r| nets[r.part][r.pin].is_none()).collect();
+    let touched = |net: NetId| {
+        let wire = plan.plugs.iter().find_map(|plug| Some((plug.part, plug.wires.iter().find(|w| w.1 == net)?.0)));
+        wire.map(|(part, pin)| PinRef { part, pin }).filter(|r| ends.contains(r)).map_or(format!("n{net}"), loose)
+    };
     let mut s = String::from("use test/blob\nuse world/terminal\n");
     let mut packages: Vec<&str> = d.real_parts().map(|(id, _)| d.def(id).package.as_str()).collect();
     packages.sort();
@@ -44,13 +53,18 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         };
         writeln!(s, " net n{i}{kind}").unwrap();
     }
+    ends.iter().for_each(|r| writeln!(s, " net {}", loose(*r)).unwrap());
     // A chip that nothing leads to is as good as none, and firmware needs one.
-    let there = |id: PartId| nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || d.is_mcu(id);
+    let there = |id: PartId| {
+        nets[id].iter().any(Option::is_some) || solder.iter().any(|r| r.part == id) || ends.iter().any(|r| r.part == id) || d.is_mcu(id)
+    };
     for (id, _) in d.real_parts().filter(|(id, _)| there(*id)) {
         writeln!(s, " p{id}: {}{}", d.def(id).name, arguments(d, id)).unwrap();
         for (pin, net) in nets[id].iter().enumerate() {
             if let Some(net) = net {
                 writeln!(s, " p{id}.{} -- n{net}", d.def(id).pins[pin].name).unwrap();
+            } else if ends.contains(&PinRef { part: id, pin }) {
+                writeln!(s, " p{id}.{} -- {}", d.def(id).pins[pin].name, loose(PinRef { part: id, pin })).unwrap();
             }
         }
     }
@@ -60,8 +74,8 @@ pub fn source(d: &Design, serial: Option<SerialPort>, fault: Option<Fault>) -> S
         writeln!(s, "  {} -- blob: Blob -- {}", pin(a), pin(b)).unwrap();
     }
     if let Some(port) = serial {
-        writeln!(s, "  term: Terminal({}baud)\n  term.RX -- n{}\n  term.GND -- n{}", port.baud, port.tx, d.ground).unwrap();
-        port.rx.iter().for_each(|rx| writeln!(s, "  term.TX -- n{rx}").unwrap());
+        writeln!(s, "  term: Terminal({}baud)\n  term.RX -- {}\n  term.GND -- n{}", port.baud, touched(port.tx), d.ground).unwrap();
+        port.rx.iter().for_each(|rx| writeln!(s, "  term.TX -- {}", touched(*rx)).unwrap());
     }
     writeln!(s, " }}\n board {{ size 100mm x 100mm; test-points none }}\n}}").unwrap();
     s
@@ -138,7 +152,7 @@ fn undemanding(p: &Project, off: Option<&str>) -> Project {
 /// The first step that the damaged board fails.
 pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: &[Firmware], fault: Option<Fault>) -> Option<usize> {
     let mut p = undemanding(p, cut_off(d, fault));
-    let text = source(d, plan.serial, fault);
+    let text = source(d, plan, fault);
     p.overlay.insert(p.manifest.device.hardware.clone(), text.clone());
     let compiled = compile(&p);
     let copy = compiled.design.unwrap_or_else(|| panic!("{:?}\n{text}", compiled.diags));
@@ -149,7 +163,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: &[Firmware], fault: Op
     let firmware: Vec<Firmware> = f.iter().map(|f| Firmware { chip: chip(f.chip), ..f.clone() }).collect();
     let image = build_with(&p, &copy, &firmware).unwrap_or_else(|e| panic!("{e:?}\n{text}"));
     let s = Session::start(&image, &copy, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
-    let mut judge = Judge { s, d: &copy, fault, amps: None, limit: 0.0, read: 0 };
+    let mut judge = Judge { s, d: &copy, plugs: &plan.plugs, fault, amps: None, limit: 0.0, read: 0 };
     if copy.mcus().next().is_some() {
         judge.s.hold_core(None, true).unwrap();
     }
@@ -158,7 +172,7 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: &[Firmware], fault: Op
     }
     let rest = judge.s.snapshot().unwrap();
     plan.steps.iter().position(|step| {
-        if matches!(step.action, TestAction::MeasureOhms { .. } | TestAction::MeasureFarads { .. }) {
+        if still(&step.action) {
             judge.s.restore(&rest).unwrap();
         } else if judge.amps.is_none() {
             judge.s.restore(&rest).unwrap();
@@ -168,9 +182,19 @@ pub fn judge(p: &Project, d: &Design, plan: &TestPlan, f: &[Firmware], fault: Op
     })
 }
 
+/// What is done to a board without power.
+pub fn still(a: &TestAction) -> bool {
+    use TestAction::*;
+    if let Operator { acts, sees, .. } = a {
+        return acts.is_empty() && sees.is_empty();
+    }
+    matches!(a, MeasureOhms { .. } | MeasureFarads { .. } | MeasurePlugs { .. } | MeasureDrop { .. })
+}
+
 struct Judge<'a> {
     s: Session,
     d: &'a Design,
+    plugs: &'a [JigPlug],
     fault: Option<Fault>,
     /// Supply current of the last look, once the board has power.
     amps: Option<f64>,
@@ -180,7 +204,12 @@ struct Judge<'a> {
 
 impl Judge<'_> {
     fn net(&self, of_the_good_one: NetId) -> NetId {
-        self.d.net_by_name(&format!("n{of_the_good_one}")).unwrap()
+        let wires = self.plugs.iter().flat_map(|plug| plug.wires.iter().map(|w| (PinRef { part: plug.part, pin: w.0 }, w.1)));
+        let wire = wires.into_iter().find(|w| w.1 == of_the_good_one);
+        wire.map_or_else(|| self.d.net_by_name(&format!("n{of_the_good_one}")).unwrap(), |w| self.contact(w.0))
+    }
+    fn contact(&self, of_the_good_one: PinRef) -> NetId {
+        self.d.parts[self.part(of_the_good_one.part).unwrap()].pins[of_the_good_one.pin].unwrap()
     }
     fn part(&self, of_the_good_one: PartId) -> Option<PartId> {
         self.d.part_by_path(&format!("p{of_the_good_one}"))
@@ -201,17 +230,48 @@ impl Judge<'_> {
         self.s.report().unwrap().remove(0).consoles.remove("term").unwrap_or_default()
     }
 
+    /// Ohms between these nets, held together, and another one.
+    fn meter(&mut self, from: &[NetId], to: NetId, seconds: f64, min: f64, max: f64) -> bool {
+        if from.contains(&to) {
+            return min <= 0.0;
+        }
+        // Ground is where all volts are counted from, so the other lead goes there.
+        let (from, to) = if from == [self.d.ground] { (&[to][..], self.d.ground) } else { (from, to) };
+        if to != self.d.ground {
+            self.feed(to, 0.0, 0.0);
+        }
+        let mut from = from.to_vec();
+        from.sort_unstable();
+        from.dedup();
+        from.iter().for_each(|net| self.feed(*net, 0.2, 1000.0));
+        self.wait(seconds);
+        let siemens = |v: f64| (0.2 - v).max(1e-12) / 1000.0 / v.max(1e-12);
+        let ohms = 1.0 / from.iter().map(|net| siemens(self.s.volts(0, *net).unwrap())).sum::<f64>();
+        // A meter shows no number at all beyond some megohms.
+        if ohms > 5e6 { max >= OPEN_OHMS } else { (min..=max).contains(&ohms) }
+    }
+
     fn passes(&mut self, action: &TestAction) -> bool {
         let within = |v: f64, min: f64, max: f64| (min..=max).contains(&v);
         match action {
-            TestAction::MeasureOhms { from, min, max, after_seconds, .. } => {
-                let net = self.net(*from);
-                self.feed(net, 0.2, 1000.0);
-                self.wait(after_seconds.max(1.5));
-                let v = self.s.volts(0, net).unwrap();
-                let ohms = 1000.0 * v / (0.2 - v).max(1e-12);
-                // A meter shows no number at all beyond some megohms.
-                if ohms > 5e6 { *max >= OPEN_OHMS } else { within(ohms, *min, *max) }
+            TestAction::MeasureOhms { from, to, min, max, after_seconds, held } => {
+                let nets = if self.net(*from) == self.d.ground { (*to, *from) } else { (*from, *to) };
+                let (from, to) = (self.net(nets.0), self.net(nets.1));
+                if let Some(button) = held.and_then(|b| self.part(b)) {
+                    self.s.stimulus(None, button, "pressed", 1.0, 0.0).unwrap();
+                }
+                self.meter(&[from], to, after_seconds.max(1.5), *min, *max)
+            }
+            TestAction::MeasurePlugs { contacts, to, min, max } => {
+                let from: Vec<NetId> = contacts.iter().map(|r| self.contact(*r)).collect();
+                let to = to.map_or(self.d.ground, |r| self.contact(r));
+                self.meter(&from, to, 1.5, *min, *max)
+            }
+            TestAction::MeasureDrop { net, min, max } => {
+                let net = self.net(*net);
+                self.feed(net, -2.8, 2200.0);
+                self.wait(1.5);
+                within(-self.s.volts(0, net).unwrap(), *min, *max)
             }
             TestAction::MeasureFarads { net, min, max } => {
                 let net = self.net(*net);

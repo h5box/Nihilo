@@ -32,6 +32,7 @@ part Mp1584 {
     pin 8 BST analog absolute -0.3V..36.3V required
     pin 9 EP ground
     need decoupling VIN 10uF within 5mm
+    need diode GND to SW under VIN
     need decoupling BST to SW 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 150mohm ron_low 35mohm vf 3V on 0

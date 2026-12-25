@@ -6,7 +6,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/rs485"]
 version = "1.0.0"
-sha256 = "c1b9e843c69470c4a8e2c4ee9972ffbffe77306c77cb9ee783b0c4756a1c1a43"
+sha256 = "d326bb1e97a6510fbcf79749af94f14a37756f91ec46da5cfa83d6186cc716d2"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
@@ -66,7 +66,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/ht75xx"]
 version = "1.0.0"
-sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
+sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
 
 [packages."sensor/mlx90614"]
 version = "1.0.0"
@@ -74,11 +74,11 @@ sha256 = "73f0f2e82bf4010cd5dcfd4a87bd849cab8afb008762f5e5775639209b0bf74d"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"
-sha256 = "d32dc488eaf9bccd386b3d5b53da5e9d0153b865b3495f8a9b6e809ef891d708"
+sha256 = "ffa36514e369c27a9d0f225e9f0b40d495c4764f702334c94950a1d166b571c6"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "af07b32c92dcc6341ddd1c5bf1b0268779e97530f111fbe8b88a8255a4b7bbfa"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
 
 [packages."world/bench-touch"]
 version = "1.0.0"

@@ -21,6 +21,9 @@ typedef struct talker {
     bool listens;
     bool heard; /* what nh_hearing() says */
     nh_msg as;
+    nh_when word; /* of a target */
+    nh_time settles;
+    uint32_t before, out;
     nh_msg queue[NH_QUEUE];
     int queued;
     bool sending;
@@ -51,7 +54,7 @@ struct bench {
     bench_train train[MAX_PINS];
     bool hangs[MAX_PINS], pulled_up[MAX_PINS], level[MAX_PINS], told[MAX_PINS];
     double volts[MAX_PINS], load[MAX_PINS];
-    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], amps[MAX_VALUES];
+    double param[MAX_VALUES], stimulus[MAX_VALUES], tuned[MAX_VALUES], leans[MAX_VALUES], amps[MAX_VALUES];
     bench_shaft shaft[MAX_PINS];
     double ambient;
     bool settling;
@@ -192,6 +195,7 @@ void bench_power(bench *b, bool on) {
         memset(b->sends, 0, sizeof b->sends);
         for (int i = 0; i < MAX_VALUES; i++)
             b->tuned[i] = NAN;
+        memset(b->leans, 0, sizeof b->leans);
         b->wake = NH_NEVER;
     }
     settle(b);
@@ -391,11 +395,27 @@ void bench_tell(bench *b, int port, const nh_msg *m) {
     settle(b);
 }
 
-uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
+static uint32_t word_came(bench *b, int port, uint32_t in, int bits, nh_when word) {
+    talker *t = &b->talker[port];
     bench_check(b->on && b->m->spi, "the model answers on SPI", __FILE__, __LINE__);
-    uint32_t out = b->m->spi(&b->part, moved(b), port, in, bits);
+    t->word = word;
+    t->settles = 0;
+    t->out = b->m->spi(&b->part, moved(b), port, in, bits);
     settle(b);
-    return out;
+    return t->out;
+}
+uint32_t bench_spi(bench *b, int port, uint32_t in, int bits) {
+    return word_came(b, port, in, bits, (nh_when){.from = b->now, .until = b->now});
+}
+uint32_t bench_word(bench *b, int port, uint32_t in, int bits, nh_time bit) {
+    const talker *t = &b->talker[port];
+    nh_time from = b->now;
+    uint32_t read = 0;
+    for (int i = 0; i < bits; i++)
+        read = read << 1 | ((from + i * bit < t->settles ? t->before : t->out) >> (bits - 1 - i) & 1);
+    bench_run(b, from + bits * bit);
+    word_came(b, port, in, bits, (nh_when){.from = from, .until = b->now, .bit_ps = (uint32_t)bit});
+    return read;
 }
 unsigned bench_sound(bench *b, int port, uint32_t left, uint32_t right, int bits, double frames, uint32_t out[2]) {
     bench_check(b->on && b->m->sound, "the model hears I2S", __FILE__, __LINE__);
@@ -450,6 +470,9 @@ double bench_load(const bench *b, int pin) {
 }
 double bench_tuned(const bench *b, int element_param) {
     return b->tuned[element_param];
+}
+double bench_leans(const bench *b, int element_param) {
+    return b->leans[element_param];
 }
 void *bench_state(bench *b) {
     return b->state;
@@ -651,6 +674,9 @@ int nh_node(const nh_part *p) {
 void nh_tune(nh_part *p, int param, double value) {
     p->b->tuned[param] = value;
 }
+void nh_lean(nh_part *p, int param, double by) {
+    p->b->leans[param] = by;
+}
 
 void nh_attach(nh_part *p, int port, nh_wire kind, const int pins[4]) {
     bench *b = p->b;
@@ -670,6 +696,13 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
         t->as = *as;
     else
         t->hears = false;
+}
+nh_when nh_when_of(nh_part *p, int port) {
+    return p->b->talker[port].word;
+}
+void nh_answer_from(nh_part *p, int port, nh_time when, uint32_t before) {
+    p->b->talker[port].settles = when;
+    p->b->talker[port].before = before;
 }
 bool nh_can_send(nh_part *p, int port) {
     return p->b->talker[port].queued < NH_QUEUE;

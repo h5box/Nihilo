@@ -1,0 +1,23 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."isolator/ltv817s"]
+version = "1.0.0"
+sha256 = "87cd5951d259c7a31b3e17d74f86225ee9602efc7aa245fb18ecd8189256ef8a"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."switch/np2-bs542"]
+version = "1.0.0"
+sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+
+[packages."switch/ts1187a"]
+version = "1.0.0"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

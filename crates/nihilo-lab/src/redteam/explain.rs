@@ -13,6 +13,7 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
 use serde_json::json;
+use std::collections::BTreeSet;
 
 /// No scenario says anything about a device that is already at work.
 pub fn mute(d: &Design) -> Diag {
@@ -160,7 +161,8 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
     let mut long: Vec<&(String, f64)> = all.iter().filter(|u| u.shown_by.is_none()).flat_map(|u| &u.too_long).collect();
     long.sort_by(|a, b| a.0.cmp(&b.0));
     long.dedup();
-    let mut text = format!("turned from end to end, and no promise of any scenario finds anything else: {}", names.join(", "));
+    let mut text =
+        format!("turned from end to end, and no promise of any scenario that was tried finds anything else: {}", names.join(", "));
     if !long.is_empty() {
         let all: Vec<String> = long.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
         text += &format!("; not every one was tried with {}, which would take long", all.join(", "));
@@ -173,6 +175,27 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
 }
 
 /// Where only survival was judged.
+/// Scenarios that say nothing about what the world does, for a device at work cannot play them.
+pub fn not_played(all: &[Unseen]) -> Option<Diag> {
+    let names: BTreeSet<&String> = all.iter().filter(|u| u.shown_by.is_none()).flat_map(|u| &u.not_played).collect();
+    let list = names.iter().map(|n| format!("`{n}`")).collect::<Vec<_>>().join(", ");
+    let text =
+        format!("a device that is at work already does not do as it is written in {list}, so nobody looked there at what the world does");
+    let help = "an attack finds the device at work, and nobody switches it off or pulls its supply meanwhile: write a scenario that begins \
+                like that and promises the same. If it is no event but how one piece differs from the next, say `differs` at the \
+                stimulus: then every scenario is played as it is written";
+    (!names.is_empty()).then(|| Diag::note("R027", text).help(help).data(json!({ "scenarios": names })))
+}
+
+/// Scenarios that were too long for pieces that differ.
+pub fn untried(all: &[(String, f64)]) -> Option<Diag> {
+    let names: Vec<String> = all.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
+    let text = format!("nobody tried how pieces differ in {}, which would take long", names.join(", "));
+    let help = "what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried";
+    let data = json!({ "scenarios": all.iter().map(|x| &x.0).collect::<Vec<_>>() });
+    (!all.is_empty()).then(|| Diag::note("R026", text).help(help).data(data))
+}
+
 pub fn beyond(all: &[Beyond]) -> Option<Diag> {
     let one = |b: &Beyond| {
         let end = |word: &str, v: Option<f64>| v.map(|v| format!("{word} {}", format_si(v, b.unit)));
@@ -658,6 +681,8 @@ mod tests {
                 .to_vec(),
             pressed: Vec::new(),
             elsewhere: Vec::new(),
+            lookers: Vec::new(),
+            untried: Vec::new(),
             plugged: Vec::new(),
             unseen: Vec::new(),
             seed: 1,

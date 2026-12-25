@@ -1272,6 +1272,18 @@ void nh_tune(nh_part *p, int param, double value) {
     }
 }
 
+void nh_lean(nh_part *p, int param, double by) {
+    nh_device *d = nh_acting(p, "nh_lean");
+    const nh_part_info *info = &nh_parts[p->index];
+    int n = numbered(p, "nh_lean", param, info->first_param, info->params);
+    finite(p, "nh_lean", by);
+    if (p->on) {
+        nh_circuit_lean(nh_circuit_at(d), nh_time_of(d), n, by);
+        nh_talk_param(d, n);
+        nh_disturbed(d);
+    }
+}
+
 bool nh_level(nh_part *p, int pin) {
     int n = pin_number(p, "nh_level", pin);
     if (!nh_pins[n].input) {
@@ -1293,7 +1305,7 @@ bool nh_wired(const nh_part *p, int pin) {
 double nh_volts(nh_part *p, int pin) {
     nh_device *d = device_of(p);
     int n = pin_number(p, "nh_volts", pin);
-    return nh_circuit_volts(nh_circuit_at(d), nh_time_of(d), nh_pins[n].net);
+    return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
 }
 
 bool nh_hangs(nh_part *p, int pin) {
@@ -1364,6 +1376,7 @@ void nh_tell(nh_part *p, nh_quantity what, double value) {
     t->high = t->told && t->high > value ? t->high : value;
     t->now = value;
     t->told = true;
+    nh_check_warmth(d, p->index, value);
 }
 
 static nh_time *begin_of(nh_device *d, int part) {
