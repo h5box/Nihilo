@@ -1,0 +1,33 @@
+// Minimal repro for 03-6 (neighboring cases of 03-2 still present on 7db70a378):
+// 40+ output-only open-drain pins across 23 packages (e.g. Ch221k.PG, Lmr33630.PG,
+// Tps26600.FLT, Drv8323.nFAULT, Bq24074.PGOOD/CHG, Tpd2s701.FLT) still declare vih/vil,
+// so pulling a pure open-drain output up to a 1.8 V rail is refused with error[C009].
+use passive
+use power/ch221k
+use world/bench-supply
+
+device ReproOpenDrainC009 {
+    net VBUS 5V amps 100mA
+    net V1V8 1.8V amps 20mA
+    net PG_N
+    net GND ground
+
+    u: Ch221k
+    u.VDD -- r_vdd: Res(1k) -- VBUS
+    u.GND -- GND
+    u.CC1 -- r_cc1: Res(5.1k) -- GND
+    u.CC2 -- r_cc2: Res(5.1k) -- GND
+    u.CFG -- r_cfg: Res(10k) -- GND
+    u.PG -- PG_N
+    V1V8 -- r_pg: Res(10k) -- PG_N
+
+    harness {
+        s5: BenchSupply
+        s5.P -- VBUS
+        s5.N -- GND
+
+        s18: BenchSupply
+        s18.P -- V1V8
+        s18.N -- GND
+    }
+}
