@@ -951,17 +951,24 @@ fn untold(d: &Design, runs: &[SimReport], out: &mut Diags) {
         };
         d.parts[p.part].elements.iter().any(|e| out(e.kind).is_some_and(|i: usize| e.nodes[i] == Node::Pin(p.pin)))
     };
+    // Two pins that happen to have the same voltage, such as the phases of a motor that rests, are no difference that a part
+    // measures. Those are named for it: INP and INN, T+ and T-, AIN0 and AIN1.
+    let halves = |a: &PinDef, b: &PinDef| {
+        let (a, b) = (a.name.as_bytes(), b.name.as_bytes());
+        let mut apart = a.iter().zip(b).filter(|(x, y)| x != y);
+        let named = |x: u8, y: u8| {
+            x.is_ascii_digit() && y.is_ascii_digit() || matches!((x, y), (b'P', b'N') | (b'N', b'P') | (b'+', b'-') | (b'-', b'+'))
+        };
+        a.len() == b.len() && apart.next().is_some_and(|(x, y)| named(*x, *y)) && apart.next().is_none()
+    };
+    let pair = |a: PinRef, b: PinRef| halves(&d.def(a.part).pins[a.pin], &d.def(b.part).pins[b.pin]);
     // The net of an input that measures, if nobody has it computed finely.
     let coarse = |p: PinRef| {
         let net = d.parts[p.part].pins[p.pin]?;
         let measures = d.def(p.part).pins[p.pin].kind == PinKind::Analog && d.nets[net].kind == NetKind::Signal;
-        let measures = measures && tells(d.def(p.part)) && !feeds(p);
+        let half = || d.def(p.part).pins.iter().any(|q| q.kind == PinKind::Analog && halves(&d.def(p.part).pins[p.pin], q));
+        let measures = measures && tells(d.def(p.part)) && half() && !feeds(p);
         (measures && !resolves(net)).then_some(net)
-    };
-    // Two pins that happen to have the same voltage are no difference that the part measures: those have one name but for a letter.
-    let pair = |a: PinRef, b: PinRef| {
-        let [a, b] = [a, b].map(|p| d.def(p.part).pins[p.pin].name.as_bytes());
-        a.len() == b.len() && a.iter().zip(b).filter(|(x, y)| x != y).count() == 1
     };
     let mut most: BTreeMap<PinRef, (Read, &SimReport)> = BTreeMap::new();
     for r in runs {

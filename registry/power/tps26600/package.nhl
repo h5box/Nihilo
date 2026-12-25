@@ -22,8 +22,7 @@ part Tps26600 {
     pin 3 UVLO input vih 1.19V vil 1.1V absolute -60V..62V required
     pin 4,13 NC no-connect
     pin 5 OVP input vih 1.19V vil 1.1V absolute -60V..5V required
-    // What hangs at it is told apart by volts.
-    pin 6 MODE analog resolution 10mV absolute -60V..5V optional
+    pin 6 MODE analog absolute -60V..5V optional
     pin 7 SHDN input vih 1V vil 0.76V pull 230kohm absolute -60V..62V
     pin 8 RTN analog absolute -60V..0.3V required
     pin 9 GND ground
