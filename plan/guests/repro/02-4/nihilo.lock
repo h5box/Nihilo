@@ -1,0 +1,23 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/dc-jack"]
+version = "1.0.0"
+sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+
+[packages."power/ht75xx"]
+version = "1.0.0"
+sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
+
+[packages."world/adapter"]
+version = "1.0.0"
+sha256 = "d8ad4356c0cef85d71bb5a6d1318892685e68867629efbfbf88ec80b58024f99"
+
+[pins]

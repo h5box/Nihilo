@@ -1,0 +1,56 @@
+use passive
+use mcu/ch32v003
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+use connector/header
+use diode/esd5z5v0
+
+device SlowFirst {
+    brief "Minimal repro: redteam first runs long scenarios before its first spark"
+
+    net V3V3 3.3V
+    net GND ground
+
+    usb: UsbPower
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    V3V3 -- rbleed: Res(3.3k) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    link: Header4
+    link.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- link.P2
+    mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    link.P2 -- dtx: Esd5z5v0 -- GND
+    link.P3 -- drx: Esd5z5v0 -- GND
+    link.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- link.P2
+        term.TX -- link.P3
+    }
+    board {
+        size 35mm x 28mm
+        screws "M2.5" inset 3.5mm
+        place usb.j edge bottom at 17.5mm
+    }
+}
+
+scenario boot for 1s {
+    judge
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect term "ok" by 600ms
+}
+
+scenario night-wait for 205s {
+    expect volts V3V3 3.2V..3.4V from 400ms
+    expect term "ok" from 180s to 205s
+}
