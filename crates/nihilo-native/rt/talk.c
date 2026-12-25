@@ -1372,11 +1372,11 @@ static void take_samples(nh_talker *t, nh_time now, bool level) {
     }
 }
 
-static void begin_to_take(nh_device *d, nh_talker *t) {
+static void begin_to_take(nh_talker *t, nh_time from) {
     t->taking = true;
     t->taken = 0;
     t->samples = 0;
-    t->takes_from = d->now;
+    t->takes_from = from;
     t->takes_until = sample_at(t, bits_of(&t->as) + ((t->as.flags & (NH_EVEN | NH_ODD)) != 0) + 1);
 }
 
@@ -1408,7 +1408,7 @@ static void take_edge(nh_device *d, int i, bool high) {
                  0);
         return;
     }
-    begin_to_take(d, t);
+    begin_to_take(t, d->now);
 }
 
 /* In the middle of the stop bit. */
@@ -2395,11 +2395,17 @@ void nh_listen(nh_part *p, int port, const nh_msg *as) {
     if (was_deaf) {
         t->hears = nh_time_of(d);
     }
+    for (int k = 0; comes_on && is_serial(t->kind) && k < nh_board.talkers; k++) {
+        /* What is under way since before this port was there reaches it as well, and is told as a message. */
+        if (talker_at(d, k)->sending && is_serial(talker_at(d, k)->kind)) {
+            know_ways(d, k);
+        }
+    }
     int in[2];
     ends_of(t, false, in);
     if (comes_on && as->flags & NH_FROM_LOW && is_serial(t->kind) && in[0] >= 0 && !is_told(d, i) &&
         !nh_circuit_level(nh_circuit_at(d), in[0])) {
-        begin_to_take(d, t);
+        begin_to_take(t, nh_time_of(d));
         talk_next(d);
     }
 }

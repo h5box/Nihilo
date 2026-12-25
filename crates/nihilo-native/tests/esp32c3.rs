@@ -4,7 +4,8 @@
 
 mod fake;
 
-use nihilo_native::{RunOptions, run_scenario};
+use nihilo_ir::Fidelity;
+use nihilo_native::{RunOptions, Session, SessionOptions, run_scenario};
 use std::io::{Read, Write};
 use std::path::Path;
 use std::process::{Command, Stdio};
@@ -289,6 +290,10 @@ fn fetches_as_fast_as_the_flash_reads() {
 
 /// A program of examples/truth, in a scenario.
 fn asked(program: &str, scenario: &str) -> String {
+    asked_at(program, scenario, Fidelity::Fast)
+}
+
+fn asked_at(program: &str, scenario: &str, fidelity: Fidelity) -> String {
     let from = truth().join(program);
     let mut p = fake::project(&std::fs::read_to_string(from.join("main.nhl")).unwrap());
     p.root = fake::own_file(&format!("{program}-{scenario}"));
@@ -298,7 +303,8 @@ fn asked(program: &str, scenario: &str) -> String {
     let d = fake::compile(&p);
     let image = nihilo_native::build(&p, &d).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
     let sc = fake::scenario(&d, scenario);
-    let report = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+    let mut session = Session::start(&image, &d, &SessionOptions { fidelity, ..fake::options(sc) }).unwrap();
+    let report = run_scenario(&mut session, &d, sc, &RunOptions::default()).unwrap();
     report.nodes[0].consoles["pc"].replace('\r', "")
 }
 
@@ -308,6 +314,38 @@ fn truth() -> std::path::PathBuf {
 
 fn recorded(name: &str) -> String {
     std::fs::read_to_string(truth().join("records").join(name)).unwrap().replace('\r', "")
+}
+
+/// In half duplex the receiver comes on when an answer may have begun already. Up to half a start bit is not too late;
+/// behind that it takes the rest for something else, or hears nothing of 0xff.
+#[test]
+fn a_receiver_that_comes_on_late_hears_what_a_real_chip_hears() {
+    /* The numbers of the lines that begin with `name`, in the order in which they are said */
+    let of = |text: &str, name: &str, also: [&str; 3]| -> Vec<[i32; 4]> {
+        let text = text.replace('|', " ");
+        let words: Vec<&str> = text.split_whitespace().collect();
+        let at = |i: usize| words[i + 1].parse().unwrap();
+        let starts = (0..words.len()).filter(|&i| words[i] == name);
+        let row = |i: usize| also.map(|name| at((i..).find(|&k| words[k] == name).unwrap()));
+        starts.map(|i| (row(i), at(i))).map(|([a, b, c], first)| [first, a, b, c]).collect()
+    };
+    let chip = recorded("fifth-revision-0.4.txt");
+    /* The program sees the start bit at its own pin, and so bit by bit. */
+    let ours = asked_at("fifth", "late", Fidelity::Exact);
+    let [chip_late, late] = [&chip, &ours].map(|t| of(t, "late_cycles", ["right_of_40", "wrong", "none"]));
+    assert_eq!((chip_late.len(), late.len()), (50, 50), "{ours}");
+    for (rate, is, was) in [(1_000_000, &late[..25], &chip_late[..25]), (115_200, &late[25..], &chip_late[25..])] {
+        let heard = was.iter().filter(|r| r[1] == 40).map(|r| r[0]).max().unwrap();
+        let lost = was.iter().filter(|r| r[1] == 0).map(|r| r[0]).min().unwrap();
+        assert!(heard < lost, "{chip}");
+        for [late, rest @ ..] in is {
+            let chip = if *late <= heard { [40, 0, 0] } else { [0, 32, 8] };
+            assert!(*rest == chip || (heard < *late && *late < lost), "{rate} Bd, {late} cycles late: {rest:?}, not {chip:?}");
+        }
+    }
+    let [was, is] = [&chip, &asked("fifth", "quick")].map(|t| of(t, "gap_cycles", ["right_of_40", "in_part", "nothing"]));
+    assert!(was.len() > 30);
+    assert_eq!(is, was);
 }
 
 /// Short sequences of instructions, a thousand times each.

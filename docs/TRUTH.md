@@ -115,6 +115,7 @@ repository may be as far off.
 | data across two words | refused | one more | one more |
 | a single character until the program knows of it, 9600 Bd | 333 723 | 246 202 | 246 289 |
 | a reading of the ADC | 1604 | 1474 | 1473 |
+| latest moment at which a receiver may be joined to its pin after the start bit fell, 1 MBd and 115 200 Bd | 0 | 23 and 323 | 17 to 27 and 322 |
 | a word of 16 bits over SPI, 100 kHz and 1 MHz | 13 920 and 1512 | 14 948 and 1628 | 14 972 and 1652 |
 
 What was right from the start: the pages of the flash after a direct start, 40 to 200 bytes through a UART from 9600 Bd to 5 MBd,
@@ -147,8 +148,6 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 - **Pins.** One that nobody holds reads 2 to 5 % of the range on the chip, and 0 in the model. The converter reads 1 to 5 steps
   of 4095 at a pin driven low. Both pulls at once give half of the supply; the model reports a fault.
 - **SPI at 10 to 40 MHz** has up to 7 % longer pauses between words and blocks.
-- **A receiver that comes late.** Whoever switches the input of a UART to its pin within the first half of a start bit still gets the
-  character right on the chip. The model loses it, and wants an answer 16 cycles later than the chip does.
 - **I2C with its clock held low** is told of 4 % sooner in the model.
 - **USB.** This computer, with Windows 11, fetched 4096 bytes in 32.5 ms. After a reset by the watchdog it noticed the port missing mostly
   at once, but sometimes 1 to 3.4 s later, and what the chip said meanwhile was lost. `world/computer` always notices at once.
