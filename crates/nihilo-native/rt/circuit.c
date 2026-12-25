@@ -3502,9 +3502,9 @@ static int branches(nh_circuit *c, int k, branch *out) {
         int far = first ? e->at[1] : e->at[0];
         double value = card_of(c)[e->card];
         bool store = e->kind == NH_CAPACITOR;
-        /* An element is measured from its first node to its second, a part with a supply
-         * pin where current enters it, which is the far end. */
-        bool leaves = first && e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
+        /* An element is measured from its first node to its second, or backwards, a part with a
+         * supply pin where current enters it, which is the far end. */
+        bool leaves = first != e->backwards && e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
         out[n++] = (branch){.siemens = store ? 0 : value,
                             .farads = store ? value : 0,
                             .volts = x[far],
@@ -4481,7 +4481,8 @@ static void find_terms(nh_circuit *c, int k) {
             add_blend(terms_of(c, k, e->volts), n, 1, &u);
         /* A part with a supply pin is measured where current enters it, which is no net of the
          * cluster. */
-        bool along = e->amps >= 0 && (nh_design.meter[e->amps].kind == NH_THROUGH || net_in(d, e->at[0]) < 0);
+        bool through = e->amps >= 0 && nh_design.meter[e->amps].kind == NH_THROUGH;
+        bool along = through ? !e->backwards : net_in(d, e->at[0]) < 0;
         if (e->amps >= 0)
             add_blend(terms_of(c, k, e->amps), n, along ? 1 : -1, &i);
         if (e->kind == NH_CAPACITOR)
