@@ -131,11 +131,8 @@ pub fn scenario(n: &Syntax, d: &Design, sources: impl Fn(&Span) -> String, diags
             }
             "set" | "pulse" | "press" | "send" | "hang" => s.steps.push(step(0.0, x, d)?),
             "expect" => {
-                if let Some((node, all)) = any_warmth(x, d, duration)? {
-                    for (part, check) in all {
-                        let text = format!("{} ({})", sources(span), d.parts[part].path);
-                        s.expects.push(Expect { node, check, text, origin: Some(span.clone()) });
-                    }
+                if let Some(all) = any_warmth(x, d, duration, &sources(span))? {
+                    s.expects.extend(all.into_iter().map(|e| Expect { origin: Some(span.clone()), ..e }));
                     return Ok(true);
                 }
                 let (node, check) = expect(x, d, duration)?;
@@ -432,7 +429,7 @@ fn window(n: &Syntax, a: &mut Args, duration: f64) -> Result<(f64, f64), Diag> {
 }
 
 /// `expect temperature any ..80C` is one expectation for each part whose temperature somebody knows.
-fn any_warmth(n: &Syntax, d: &Design, duration: f64) -> Result<Option<(Option<usize>, Vec<(PartId, Expectation)>)>, Diag> {
+fn any_warmth(n: &Syntax, d: &Design, duration: f64, text: &str) -> Result<Option<Vec<Expect>>, Diag> {
     let mut a = Args::new(n);
     let node = node_prefix(&mut a)?;
     if !a.eat("temperature") {
@@ -444,12 +441,18 @@ fn any_warmth(n: &Syntax, d: &Design, duration: f64) -> Result<Option<(Option<us
     let (from, to) = window(n, &mut a, duration)?;
     a.done()?;
     let known = (0..d.parts.len()).filter(|part| tells_warmth(d.def(*part)));
-    let all: Vec<_> = known.map(|part| (part, Expectation::Temperature { part, range, from, to })).collect();
+    let one = |part: PartId| Expect {
+        node,
+        check: Expectation::Temperature { part, range, from, to },
+        text: format!("{text} ({})", d.parts[part].path),
+        origin: None,
+    };
+    let all: Vec<Expect> = known.map(one).collect();
     if all.is_empty() {
         let e = Diag::error("H007", "nobody knows the temperature of any part of this device").at(&first.span);
         return Err(e.help("give a package the thermal resistance of the datasheet: `rating { theta-ja 60C/W }`"));
     }
-    Ok(Some((node, all)))
+    Ok(Some(all))
 }
 
 fn expect(n: &Syntax, d: &Design, duration: f64) -> Result<(Option<usize>, Expectation), Diag> {
