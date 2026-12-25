@@ -1,0 +1,40 @@
+use passive
+use connector/amass
+use world/adapter
+
+device Repro07_11 {
+    brief "Minimal double-sided board where spots::add places a bare-copper spot whose decompiled TestPoint courtyard clashes with r1/r2 (C035)"
+
+    net V5 5V
+    net GND ground
+    net MID
+
+    j1: Xt30Plug
+    r1: Res(10k)
+    r2: Res(10k)
+
+    V5 -- j1.PLUS
+    GND -- j1.MINUS
+    V5 -- r1 -- MID -- r2 -- GND
+
+    harness {
+        sup: Adapter(5V, 1A)
+        sup.P -- j1.PLUS
+        sup.N -- j1.MINUS
+    }
+
+    board {
+        size 30mm x 20mm
+        corner 2mm
+        layers 2
+        place j1 edge right
+        place r1 at 4mm 10mm
+        place r1 bottom
+        place r2 at 9mm 10mm
+        place r2 bottom
+    }
+}
+
+scenario steady for 20ms {
+    expect volts V5 4.5V..5.5V from 10ms
+}
