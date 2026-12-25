@@ -10,6 +10,7 @@ pub(crate) mod wire;
 use crate::board;
 use crate::body::{Motion, Moves};
 use crate::build::Image;
+use crate::functions::Functions;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
 use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, StimulusDef, Unit, format_si};
@@ -145,6 +146,7 @@ struct Known {
     consoles: Vec<bool>,
     readers: Vec<bool>,
     displays: Vec<bool>,
+    functions: Functions,
 }
 
 impl Known {
@@ -272,6 +274,7 @@ impl Session {
             consoles: (0..d.parts.len()).map(shows_text).collect(),
             readers: talent(1),
             displays: talent(2),
+            functions: image.functions.clone(),
         };
         if let Some(part) = o.chain {
             known.console(part).and_then(|part| known.reader(part))?;
@@ -411,8 +414,8 @@ impl Session {
     }
 
     fn read_nodes(&self, mut r: Reader) -> Option<Vec<(NodeReport, Vec<Seen>)>> {
-        let Known { design, numbers, nodes, consoles, .. } = &self.known;
-        let layout = Layout { d: design, numbers, consoles, now: self.now };
+        let Known { design, numbers, nodes, consoles, functions, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, functions, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.node(&mut r)).collect();
         all.filter(|_| r.0.is_empty())
     }
@@ -601,8 +604,8 @@ impl Session {
     pub fn hear(&mut self) -> Result<Vec<Heard>, Diag> {
         let answer = self.ask(Request::Hear, &Writer::default())?;
         let mut r = Reader(&answer);
-        let Known { design, numbers, nodes, consoles, .. } = &self.known;
-        let layout = Layout { d: design, numbers, consoles, now: self.now };
+        let Known { design, numbers, nodes, consoles, functions, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, functions, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
         all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
     }

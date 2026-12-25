@@ -80,6 +80,7 @@ typedef struct {
 #define PORT(pin) ((gpio *)(0x40010800 + ((pin) >> 4 << 10)))
 
 #define USART_STATR REG16(0x40013800)
+#define PE (1u << 0)
 #define FE (1u << 1)
 #define ORE (1u << 3)
 #define RXNE (1u << 5)
@@ -92,7 +93,11 @@ typedef struct {
 #define TE (1u << 3)
 #define RXNEIE (1u << 5)
 #define TXEIE (1u << 7)
+#define PS (1u << 9)
+#define PCE (1u << 10)
+#define NINE (1u << 12) /* bits, that of the parity among them */
 #define UE (1u << 13)
+#define USART_CTLR2 REG16(0x40013810)
 
 #define TIM1 0x40012c00
 #define TIM2 0x40000000
@@ -678,6 +683,7 @@ int hal_i2c_write_read(hal_i2c bus, uint8_t address, const uint8_t *out, size_t 
 /* ------------------------------------------------------------- serial port */
 
 static volatile struct {
+    uint32_t damaged;
     uint8_t head, tail; /* where the next byte comes in, and where it leaves */
     uint8_t bytes[HAL_UART_BUFFER];
 } received;
@@ -688,7 +694,9 @@ __attribute__((interrupt)) void USART1_IRQHandler(void) {
     if (status & (RXNE | ORE)) {
         uint8_t byte = (uint8_t)USART_DATAR; /* which also clears the flags of errors */
         uint8_t next = (received.head + 1) % HAL_UART_BUFFER;
-        if ((status & (RXNE | FE)) == RXNE && next != received.tail) {
+        if (status & (PE | FE)) {
+            received.damaged++;
+        } else if ((status & RXNE) && next != received.tail) {
             received.bytes[received.head] = byte;
             received.head = next;
         }
@@ -706,19 +714,44 @@ int hal_uart_get(hal_uart port) {
     return byte;
 }
 
+/* Does not sleep: only the next beat of the clock would end that, up to 1 ms late. */
+static void sent(void) {
+    for (uint32_t start = hal_millis(); !(USART_STATR & TC);)
+        if (hal_millis() - start > 40) /* two characters of 12 bits at 733 Bd */
+            break;
+}
+
 void hal_uart_init(hal_uart port, uint32_t baud) {
     uint32_t divider = (HERTZ + baud / 2) / baud;
     RCC_APB2PCENR |= USART1EN;
-    for (uint32_t start = hal_millis(); !(USART_STATR & TC);) /* the end of what an earlier rate sent */
-        if (!patient(start))
-            break;
+    sent(); /* at the rate before */
     USART_CTLR1 = 0;
+    USART_CTLR2 = 0;
+    received.damaged = 0;
     USART_BRR = divider > 0xffff ? 0xffff : divider < 16 ? 16 : divider;
     USART_CTLR1 = UE | TE | RE | RXNEIE;
     stays_awake = baud > 115200;
     /* The transmitter is on before the pin follows it, so the line does not go low. */
     configure(port.tx, PERIPHERAL);
     hal_pin_mode(port.rx, HAL_IN_PULLUP);
+}
+
+int hal_uart_format(hal_uart port, char parity, int stop_bits) {
+    if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
+        !(RCC_APB2PCENR & USART1EN) || !(USART_CTLR1 & UE))
+        return HAL_ERANGE;
+    sent();
+    hal_pin_mode(port.tx, HAL_IN_PULLUP);
+    USART_CTLR1 = 0;
+    USART_CTLR2 = (uint16_t)((stop_bits - 1) << 13);
+    USART_CTLR1 = (uint16_t)(UE | TE | RE | RXNEIE | (parity == 'N' ? 0 : NINE | PCE) | (parity == 'O' ? PS : 0));
+    configure(port.tx, PERIPHERAL);
+    return HAL_OK;
+}
+
+uint32_t hal_uart_damaged(hal_uart port) {
+    (void)port;
+    return received.damaged;
 }
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {

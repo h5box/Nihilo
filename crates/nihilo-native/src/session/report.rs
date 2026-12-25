@@ -2,6 +2,7 @@
 
 use super::Heard;
 use super::wire::Reader;
+use crate::functions::Functions;
 use crate::number::Numbers;
 use nihilo_ir::{
     BITES_TOLD, Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses,
@@ -27,6 +28,7 @@ pub struct Layout<'a> {
     pub numbers: &'a Numbers,
     /// Parts that show text.
     pub consoles: &'a [bool],
+    pub functions: &'a Functions,
     pub now: u64,
 }
 
@@ -122,7 +124,7 @@ impl Layout<'_> {
         let mut lines = Vec::new();
         for _ in 0..r.u64()? {
             let (at, part, fault) = (r.u64()?, r.u32()? as usize, r.u32()? != 0);
-            let text = String::from_utf8_lossy(r.text()?).into_owned();
+            let text = self.functions.name(part, String::from_utf8_lossy(r.text()?).into_owned());
             lines.push(LogLine { at: seconds(at), part: self.d.parts.get(part)?.path.clone(), text, fault });
         }
         match r.u64()? {

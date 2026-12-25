@@ -10,6 +10,7 @@ pub mod cc;
 pub mod circuit;
 pub mod elf;
 pub mod firmware;
+pub mod functions;
 mod gather;
 pub mod host;
 mod joints;

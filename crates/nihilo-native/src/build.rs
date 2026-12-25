@@ -4,6 +4,7 @@ use crate::board::{self, Model};
 use crate::body::{self, Driven};
 use crate::cc::{Cc, Key};
 use crate::firmware::Firmware;
+use crate::functions::Functions;
 use crate::host::Host;
 use crate::{HEADERS, aot, circuit};
 use nihilo_ir::{BehaviorKind, Design, Diag, Diags};
@@ -45,6 +46,8 @@ pub struct Image {
     pub exe: PathBuf,
     /// Over everything that went into it.
     pub hash: String,
+    #[doc(hidden)]
+    pub functions: Functions,
 }
 
 /// Firmware and simulator in one step.
@@ -75,7 +78,8 @@ pub fn build_for(host: Host, cc: &Cc, p: &Project, d: &Design) -> Result<PathBuf
 /// With bodies that the shafts on `d` move.
 pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodies: Option<&Driven>) -> Result<Image, Diags> {
     let bodies = bodies.map(|b| b.source(d));
-    assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
+    let pieces = Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies };
+    Ok(Image { functions: Functions::of(firmware), ..assemble(p, d, &pieces)? })
 }
 
 fn translated(d: &Design, firmware: &[Firmware]) -> Result<Vec<Option<Code>>, Diags> {
@@ -137,7 +141,7 @@ pub fn assemble(p: &Project, d: &Design, pieces: &Pieces) -> Result<Image, Diags
     let exe = Host::here().link(&cc, &objects).map_err(|said| in_packages(d, said))?;
     cc.tidy();
     let hash = exe.file_stem().unwrap_or_default().to_string_lossy().into_owned();
-    Ok(Image { exe, hash })
+    Ok(Image { exe, hash, functions: Functions::default() })
 }
 
 /// The linker knows the models by the names they have in the image only.
