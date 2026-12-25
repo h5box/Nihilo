@@ -233,7 +233,8 @@ team turns it to both ends of the range, a sensor for a while, any other part fr
 
 ## Behaviour and drivers
 
-**`behavior "file.c"`** adds in C, against `nh_model.h`, what elements cannot express. `lines` in its block: the model does nothing with a text
+**`behavior "file.c"`** adds in C, against `nh_model.h`, what elements cannot express. Sine, exponential, power and the like come from `nh_math.h`
+(`nh_sin`, `nh_exp`, `nh_pow`): those of the system end in other digits on another one. `lines` in its block: the model does nothing with a text
 before the end of the line (S030). `long` has 32 bits on Windows: take `int64_t`. **`tells temperature`**: the model calls `nh_tell(p,
 NH_TEMPERATURE, celsius)` whenever it knows how warm the part is.
 

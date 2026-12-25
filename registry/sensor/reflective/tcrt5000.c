@@ -3,6 +3,7 @@
  *
  * Not in here: how fast it is, of which the document says nothing; daylight, which its filter blocks in part; the
  * current that grows by a seventh from 1 to 30 V (figure 7). */
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 
@@ -53,8 +54,8 @@ static double collector(double milliamps) {
     int i = 1;
     while (i < COUNT(CURRENT) - 1 && milliamps > c[i].x)
         i++;
-    double slope = log(c[i].y / c[i - 1].y) / log(c[i].x / c[i - 1].x);
-    return c[i].y * exp(slope * log(milliamps / c[i].x));
+    double slope = nh_log(c[i].y / c[i - 1].y) / nh_log(c[i].x / c[i - 1].x);
+    return c[i].y * nh_exp(slope * nh_log(milliamps / c[i].x));
 }
 
 static double light(nh_part *p) {

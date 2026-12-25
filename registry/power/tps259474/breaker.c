@@ -1,5 +1,6 @@
 /* An electronic circuit breaker: waits, lets the output rise, watches current and voltages,
  * and stays open once it has tripped. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -126,7 +127,7 @@ static void heat(nh_part *p, breaker_state *s) {
     double watts = on && ahead > 0 ? ahead * s->flows : 0;
     s->heated = now;
     for (int i = 0; i < STAGES; i++) {
-        double left = exp(-wait / STAGE_SECONDS[i]);
+        double left = nh_exp(-wait / STAGE_SECONDS[i]);
         s->warmer[i] = s->warmer[i] * left + watts * STAGE_KELVIN[i] * (1 - left);
         celsius += s->warmer[i];
     }

@@ -18,6 +18,7 @@
  * talking to it without a pause disturbs it. What the sheet does not say, and is an estimate: what
  * it answers before the first result (0), and that a cell of the EEPROM that was not erased keeps
  * what it had. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -63,7 +64,7 @@ static void within(double share[91]) {
     for (int i = 0; i < 90; i++) {
         double at = (i + 0.5) / 5;
         double seen = VIEW[(int)at] + (VIEW[(int)at + 1] - VIEW[(int)at]) * (at - floor(at));
-        share[i + 1] = share[i] + seen * sin((i + 0.5) * PI / 180);
+        share[i + 1] = share[i] + seen * nh_sin((i + 0.5) * PI / 180);
     }
     for (int i = 0; i <= 90; i++)
         share[i] /= share[90];
@@ -76,8 +77,8 @@ static double covered(double width, double length, double distance) {
     within(share);
     for (int i = 0; i < WAYS; i++) {
         double way = (i + 0.5) / WAYS * PI / 2;
-        double edge = fmin(width / 2 / cos(way), length / 2 / sin(way));
-        double degrees = atan2(edge, distance) * 180 / PI;
+        double edge = fmin(width / 2 / nh_cos(way), length / 2 / nh_sin(way));
+        double degrees = nh_atan2(edge, distance) * 180 / PI;
         int whole = degrees < 89 ? (int)degrees : 89;
         sum += share[whole] + (share[whole + 1] - share[whole]) * (degrees - whole);
     }
@@ -119,12 +120,12 @@ static void measure(nh_part *p, chip *c) {
             p,
             "no scenario says how large the target is, so it fills the whole view: set `width`, `length`, `distance`");
     c->told = true;
-    double a = pow(own + 273.15, 4), o = pow(knob(p, STIM_SURFACE, -273, 2000) + 273.15, 4);
+    double a = nh_pow(own + 273.15, 4), o = nh_pow(knob(p, STIM_SURFACE, -273, 2000) + 273.15, 4);
     double set = c->epsilon / 65535.0, seen = a;
-    double beside = pow(knob(p, STIM_AROUND, -273, 2000) + 273.15, 4);
+    double beside = nh_pow(knob(p, STIM_AROUND, -273, 2000) + 273.15, 4);
     if (set > 0)
         seen = a + (target * e * (o - a) + (1 - target) * (beside - a)) / set;
-    double object = seen > 0 ? pow(seen, 0.25) - 273.15 : -273.15;
+    double object = seen > 0 ? nh_pow(seen, 0.25) - 273.15 : -273.15;
     object += accuracy(own, object) * knob(p, STIM_DEVIATION, -1, 1);
     c->own = kelvin(own);
     c->object = object < 382.19 ? (object > -70.01 ? kelvin(object) : 0x27ad) : 0x7fff;

@@ -1,4 +1,5 @@
 /* Four strips on a bar of aluminium: under a load two get longer and two get shorter. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -49,8 +50,8 @@ static void power(nh_part *p, void *state, bool on) {
 }
 
 static void give_way(nh_part *p, bar *b) {
-    double most = nh_stimulus(p, STIM_LOAD) / RANGE * 0.0005 * nh_stimulus(p, STIM_CREEP) / (1 - exp(-3));
-    b->given_way += (most - b->given_way) * (1 - exp(-(double)EVERY / (double)NH_S / CREEP_S));
+    double most = nh_stimulus(p, STIM_LOAD) / RANGE * 0.0005 * nh_stimulus(p, STIM_CREEP) / (1 - nh_exp(-3));
+    b->given_way += (most - b->given_way) * (1 - nh_exp(-(double)EVERY / (double)NH_S / CREEP_S));
     b->creeps += EVERY;
     bend(p, b);
 }

@@ -5,6 +5,7 @@
  *
  * Left out: the first scan after shutdown comes at once, and the current does not depend on the voltage of
  * the LEDs: table 11 is read for 2 V. */
+#include "nh_math.h"
 #include "nh_model.h"
 #include <math.h>
 #include <string.h>
@@ -44,7 +45,7 @@ static double peak(nh_part *p) {
     if (r < 1)
         r = 1;
     int i = r < ohms[1] ? 0 : r < ohms[2] ? 1 : 2;
-    return amps[i] * pow(amps[i + 1] / amps[i], log(r / ohms[i]) / log(ohms[i + 1] / ohms[i]));
+    return amps[i] * nh_pow(amps[i + 1] / amps[i], nh_log(r / ohms[i]) / nh_log(ohms[i + 1] / ohms[i]));
 }
 
 static void light(nh_part *p, chip *c, bool on) {

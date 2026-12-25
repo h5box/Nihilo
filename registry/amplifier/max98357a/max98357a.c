@@ -5,6 +5,7 @@
  * the start, and TDM. The sheet does not say, and these are estimates: that it switches off at 150 C and comes back at
  * 135, that the chip follows its losses within 0.1 s, and that switching costs 2 % of what it delivers; with that it
  * has the 92 % of page 5. */
+#include "nh_math.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -36,7 +37,7 @@ typedef struct bridge {
 
 static double celsius(nh_part *p, bridge *c, double watts) {
     double gone = (double)(nh_now(p) - c->felt) / (double)NH_S, end = watts * THETA;
-    c->warmer = end + (c->warmer - end) * exp(-gone / WARMS_IN);
+    c->warmer = end + (c->warmer - end) * nh_exp(-gone / WARMS_IN);
     c->felt = nh_now(p);
     return nh_ambient(p) + c->warmer;
 }
@@ -61,7 +62,7 @@ static bool channels(nh_part *p, double *left, double *right) {
 static double gain(nh_part *p, double vdd) {
     double v = nh_volts(p, PIN_GAIN_SLOT) / fmax(vdd, 0.1);
     double db = v > 0.875 ? 6 : v > 0.625 ? 3 : v > 0.375 ? 9 : v > 0.125 ? 15 : 12;
-    return pow(10, db / 20);
+    return nh_pow(10, db / 20);
 }
 
 static bool understands(double hertz) {
