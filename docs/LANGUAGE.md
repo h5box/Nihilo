@@ -1157,7 +1157,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing | instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing | instrument | piece] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1172,6 +1172,11 @@ end of a cable, or holds a button there. Afterwards the device has to work again
 `instrument` is what an instrument of the harness is told, such as the current of an electronic load. How
 far it goes says nothing about the world: the red team turns it between the values that the scenarios
 set, and where none sets it `R018` names it.
+
+`piece` says of a sensor, a switch or a part of the harness that every piece has a value of its own and keeps it: the slit of a
+light barrier, the error of a load cell. `stimulus slot 0.5 0.4..0.6 piece "how far the slit is open"`: a scenario is written for
+one of them, and the red team holds all its promises with either end of the range, alone and among the corners of `tolerance`.
+Every other class of part has that without the word.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:

@@ -686,6 +686,7 @@ mod tests {
                 range: None,
                 bench,
                 passing: false,
+                piece: false,
                 instrument: false,
                 brief: String::new(),
                 ask: None,

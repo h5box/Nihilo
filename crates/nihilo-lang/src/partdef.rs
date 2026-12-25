@@ -433,6 +433,11 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                         .at(&n.head.span)
                         .help("say `class harness` before it and not `passing`, or leave the word out"));
                 }
+                let piece = a.eat("piece");
+                if piece && (passing || instrument) {
+                    let text = "what every `piece` has for good is neither `passing` nor told by an `instrument`";
+                    return Err(Diag::error("E021", text).at(&n.head.span).help("keep one of the words"));
+                }
                 if a.peek().is_none() {
                     return Err(lacks("words that say what it means"));
                 }
@@ -461,7 +466,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, piece, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
@@ -2346,6 +2351,9 @@ mod tests {
         let (load, _) =
             template(r#"part Load { class harness; pin 1 A passive; stimulus amps 0A 0A..9A instrument "what it draws" }"#, &[]);
         assert!(load.def.stimuli[0].instrument && !load.def.stimuli[0].passing);
+        assert!(read(r#"slot 0.5 0.4..0.6 piece "how far open""#).unwrap().piece && !light.piece);
+        let both = r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing piece "both" }"#;
+        assert_eq!(template(both, &[]).1.0.iter().map(|d| d.code.as_str()).collect::<Vec<_>>(), ["E021"]);
         for wrong in ["lux 2 0..1", "lux 0 0..65535 bench 100..", "lux 0 0..65535 bench -5..1000", "lux 0 0..65535 bench 1V..2V"] {
             assert_eq!(read(wrong).unwrap_err().code, "E021", "{wrong}");
         }

@@ -467,7 +467,7 @@ impl Facts<'_> {
     }
 
     fn tolerance(&self, out: &mut Vec<Attack>) {
-        let chips: Vec<_> = self.surface.knobs.iter().filter(|k| self.is_piece(k.part)).collect();
+        let chips: Vec<_> = self.surface.knobs.iter().filter(|k| self.is_piece(k.part, &k.stimulus)).collect();
         let set = |mut a: Attack, mut share: Box<dyn FnMut(PartClass) -> f64 + '_>| {
             let at = |r: Range, s: f64| r.min + (r.max - r.min) * s;
             for x in &self.surface.spreads {
@@ -511,8 +511,10 @@ impl Facts<'_> {
 
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
-    fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.d.def(part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+    fn is_piece(&self, part: PartId, knob: &str) -> bool {
+        let def = self.d.def(part);
+        !matches!(def.class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+            || def.stimuli.iter().any(|s| s.name == knob && s.piece)
     }
 
     fn stimulus(&self, out: &mut Vec<Attack>) {
@@ -536,6 +538,7 @@ impl Facts<'_> {
             let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
             let owed = match def.class {
                 _ if passes => During::Nothing,
+                _ if self.is_piece(k.part, &k.stimulus) => During::Everything,
                 // Either way round.
                 PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
                 // A load may be told to take more than anybody promised.
@@ -553,7 +556,7 @@ impl Facts<'_> {
                     false => a.at(self.seconds, set(k.default, 0.0)),
                 });
             }
-            if self.d.def(k.part).class == PartClass::Sensor {
+            if self.d.def(k.part).class == PartClass::Sensor && !lasts {
                 let a = new("from end to end".into()).owes(During::Calm);
                 out.push(a.at(0.0, set(k.range.min, 0.1)).at(0.5, set(k.range.max, 2.0)).at(3.0, set(k.default, 0.0)));
             }

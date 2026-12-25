@@ -560,6 +560,9 @@ pub struct StimulusDef {
     /// Somebody at the harness does it now and then, and undoes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub passing: bool,
+    /// Every piece of the part has a value of its own and keeps it, as no scenario can say: the promises hold for all of them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub piece: bool,
     /// What an instrument of the bench is told to do. It says nothing about the world but what
     /// scenarios make of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
