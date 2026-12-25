@@ -22,7 +22,9 @@ pub fn short(d: &Design, r: &Results) -> String {
     let mut s = String::new();
     let checks = r.runs.iter().map(|r| r.checks.len()).sum::<usize>();
     let _ = writeln!(s, "{} {}: {} scenarios passed, {checks} promises kept", d.name, d.version, r.runs.len());
-    let _ = writeln!(s, "attacks   {} survived", r.attacks.attacks.len());
+    let open = r.attacks.unjudged();
+    let not_judged = if open > 0 { format!(", {open} not judged") } else { String::new() };
+    let _ = writeln!(s, "attacks   {} survived{not_judged}", r.attacks.attacks.iter().filter(|a| a.survived()).count());
     judged(&r.attacks).lines().for_each(|l| {
         let _ = writeln!(s, "          {l}");
     });
@@ -337,6 +339,11 @@ fn attacks(r: &Results, s: &mut String) {
         let worst = of().map(|a| a.verdict).max().unwrap_or(Verdict::Unharmed);
         let tolerated = of().map(|a| a.tolerated).max().unwrap_or(Verdict::Unharmed);
         let _ = writeln!(s, "| {kind} | {} | {} | {} |", of().count(), word(worst), word(tolerated));
+    }
+    let open = r.attacks.unjudged();
+    if open > 0 {
+        let were = if open == 1 { "attack was" } else { "attacks were" };
+        let _ = writeln!(s, "\n{open} {were} not judged: no scenario would notice, or it could not be simulated.");
     }
 }
 
@@ -838,6 +845,20 @@ mod tests {
         // Without the sounder they are the tallest.
         assert_eq!(seen(1, "place bz bottom").unwrap(), "; d1 lies 2.8 mm deep in a hole of 5 mm: out of sight from 42 degrees aside");
         assert_eq!(seen(1, "place d1 bottom"), None);
+    }
+
+    /// Nobody can say of an attack without a judge that the device survived it.
+    #[test]
+    fn what_nobody_judged_is_not_survived() {
+        let c = compile(&Project::load(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/sentinel").as_ref()).unwrap());
+        let d = c.design.unwrap();
+        let mut r = results(&d);
+        assert!(short(&d, &r).contains("\nattacks   1 survived\n"));
+        let known = r.attacks.attacks[0].clone();
+        r.attacks.attacks.push(AttackResult { verdict: Verdict::Unknown, tolerated: Verdict::Unknown, ..known });
+        assert!(short(&d, &r).contains("\nattacks   1 survived, 1 not judged\n"), "{}", short(&d, &r));
+        let text = full(&d, &r, &Diags::default());
+        assert!(text.contains("\n1 attack was not judged: no scenario would notice, or it could not be simulated.\n"), "{text}");
     }
 
     #[test]
