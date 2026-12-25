@@ -601,6 +601,10 @@ pub enum Gap<'a> {
     },
     /// Printed parts nobody has fitted together.
     Fit,
+    /// Solids that belong to the device and stand nowhere.
+    Unseen {
+        names: String,
+    },
     /// Sparks into anything but the contacts of sockets.
     Sparks,
     /// Ageing, water, falls.
@@ -649,6 +653,9 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
     if let Some(p) = s.physics {
         out.extend(p.thermal.is_some().then_some(Gap::Heat));
         out.push(Gap::Emissions);
+    }
+    if !s.unseen.is_empty() {
+        out.push(Gap::Unseen { names: s.unseen.join(", ") });
     }
     out.push(Gap::Sparks);
     if d.enclosure.is_some() {

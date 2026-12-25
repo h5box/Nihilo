@@ -354,6 +354,7 @@ fn package(s: &Sound, r: &Results, source: &Source, page: &str, found: &Diags) -
         door_mm: r.enclosure.as_ref().and_then(|e| e.door_screws).map(|s| s.length_mm),
         screw_mm: r.enclosure.as_ref().map(|e| e.screws.length_mm),
         jig: !r.jig.is_empty(),
+        case: r.enclosure.iter().flat_map(Enclosure::printed).map(|s| s.name.clone()).collect(),
         solids: solids::bodies(&s.solids, &r.assembled),
     };
     for (name, bytes) in nihilo_fab::factory_files_with(d, l, &beside).into_iter().chain(nihilo_fab::kicad_project(&r.laid, l)) {

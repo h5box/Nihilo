@@ -242,9 +242,12 @@ fn five_of_the_example() {
         bought,
     };
     let solids = vec![solid("Foot", 4, false), solid("Bearing", 1, true)];
-    let sheet = Read::new(order_sheet_with(d, l, 5, &Beside { solids, ..Beside::default() }));
+    let sheet = Read::new(order_sheet_with(d, l, 5, &Beside { solids, case: vec!["base".into()], ..Beside::default() }));
     let more = sheet.flat("What else belongs to it");
     assert!(more.contains("| Foot | printed, PLA | 20 | `mechanics/solids/Foot.stl`") && more.contains("it is bought"), "{more}");
+    assert!(more.contains("`mechanics/base.stl`") && more.contains("only its plastic is known: ask"), "{more}");
+    assert!(sheet.text.contains("| around the board | base, Foot, Bearing, see"), "{}", sheet.text);
+    assert!(sheet.text.contains("USD, without what goes around the board, shipping"), "{}", sheet.text);
     assert!(!s.text.contains("mechanics/solids"));
 }
 

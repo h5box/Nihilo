@@ -259,6 +259,76 @@ fn the_size_is_that_of_the_whole() {
     assert!(said.len() == 1 && said[0].contains("Whole") && said[0].contains("from Tray to"), "{said:?}");
 }
 
+/// A hand warmer of a trial: a foot below its case and a cable that comes out beyond the wall. The page gave the size of the case, so
+/// 59.4 x 39.6 x 11.9 mm for a thing of 59.9 x 39.6 x 14.35 mm.
+#[test]
+fn the_size_has_what_stands_out_of_the_case() {
+    let dir = Dir::new("warmer-size");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    assert!(device.contains("enclosure { wall 2mm }"));
+    let write = |more: &str| std::fs::write(&main, format!("{device}{more}")).unwrap();
+    // Where the closed device is, in the axes of its board.
+    write("\nsolid Pin { material \"PLA\"; box pin 1mm x 1mm x 1mm }\nassembly Whole { put Thing; put Pin at 0mm 0mm 90mm glued }\n");
+    let v = nihilo(&dir.0, &["solids"]);
+    let mut case = [[f64::MAX, f64::MIN]; 3];
+    for reach in v["result"]["device_mm"].as_object().unwrap_or_else(|| panic!("{v:#}")).values() {
+        for (k, axis) in case.iter_mut().enumerate() {
+            *axis = [axis[0].min(reach[k][0].as_f64().unwrap()), axis[1].max(reach[k][1].as_f64().unwrap())];
+        }
+    }
+    let [[x0, x1], [y0, y1], [z0, z1]] = case;
+    let (x, y) = (f64::midpoint(x0, x1), f64::midpoint(y0, y1));
+    write(&format!(
+        "\nsolid Foot {{ material \"PLA\"; box pad 20mm x 10mm x 2.45mm }}\nsolid Outlet {{ material \"PLA\"; box tube 5mm x 5mm x 0.5mm }}\n\
+         assembly Whole {{ put Foot at {x}mm {y}mm {}mm; put Thing glued; put Outlet at {x1}mm {y}mm {}mm along x glued from x }}\n",
+        z0 - 2.45,
+        f64::midpoint(z0, z1)
+    ));
+    let v = nihilo(&dir.0, &["fab", "--draft"]);
+    let size: Vec<f64> = v["result"]["size_mm"].as_array().unwrap_or_else(|| panic!("{v:#}")).iter().map(|x| x.as_f64().unwrap()).collect();
+    let want = [x1 - x0 + 0.5, y1 - y0, z1 - z0 + 2.45];
+    // `solids` rounds to a hundredth.
+    assert!(size.iter().zip(want).all(|(a, b)| (a - b).abs() < 0.03), "{size:?} {want:?} {:#}", v["diagnostics"]);
+    nihilo(&dir.0, &["view"]);
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    let told = page.split("\"size\":{\"mm\":").nth(1).unwrap().split(']').next().unwrap();
+    let told: Vec<f64> = serde_json::from_str(&format!("{told}]")).unwrap();
+    assert!(told.iter().zip(&size).all(|(a, b)| (a - b).abs() < 1e-3), "{told:?} {size:?}");
+}
+
+/// Whoever orders by the sheet has everything, and hears what the picture and the price lack.
+#[test]
+fn what_is_drawn_is_ordered() {
+    let dir = Dir::new("drawn");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let more = "\nsolid Bar { material \"6061\"; made milled; box bar 60mm x 20mm x 20mm; hole ends 3.3mm in bar.top depth 12mm at 10mm 0mm }\n\
+                solid Cap { material \"PLA\"; box cap 60mm x 20mm x 4mm; hole ends 4.5mm in cap.top through at 10mm 0mm }\n\
+                assembly Rail { put Bar; put Cap at 0mm 0mm 20mm; screws end \"M4\" 12mm in Cap.ends }\n";
+    std::fs::write(&main, format!("{device}{more}")).unwrap();
+    let v = nihilo(&dir.0, &["fab"]);
+    assert_eq!(v["ok"], true, "{:#}", v["diagnostics"]);
+    let order = std::fs::read_to_string(dir.0.join("build/fab/order.md")).unwrap();
+    for line in [
+        "| base | printed, PLA | 10 | `mechanics/base.stl`, `.step` | only its plastic is known: ask |",
+        "| Bar | milled, 6061 | 10 | `mechanics/solids/Bar.stl`, `.step` | no price: ask |",
+        "| screw M4 x 12 ISO 4762 8.8 | bought | 10 | none: it is bought | no price: ask |",
+        "around the board",
+    ] {
+        assert!(order.contains(line), "{line}\n{order}");
+    }
+    for file in ["mechanics/base.stl", "mechanics/base.step", "mechanics/solids/Bar.step"] {
+        assert!(dir.0.join("build/fab").join(file).is_file(), "{file}");
+    }
+    let cost = v["result"]["cost"].to_string();
+    assert!(cost.contains("the sum lacks these") && cost.contains("Bar (milled, 6061)") && cost.contains("screw M4 x 12"), "{cost}");
+    let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap();
+    assert!(page.contains("{\"gap\":\"unseen\",\"names\":\"Bar, Cap\"}"));
+}
+
 /// Between two bounds, the lower of which is what can be worked out by hand.
 #[test]
 fn the_weight_has_a_limit() {

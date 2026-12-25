@@ -37,6 +37,8 @@ pub struct Known {
     pub weight: Option<Weight>,
     /// What the last of them puts beside the device.
     pub around: Vec<view::Around>,
+    /// Solids that are not in it.
+    pub unseen: Vec<String>,
     pub physics: Option<PhysicsReport>,
     pub cost: Option<CostReport>,
     pub attacks: Option<RedteamReport>,
@@ -106,6 +108,7 @@ impl Known {
             let there = Placed { design: d, layout: l, enclosure: self.enclosure.as_ref() };
             self.assembled = pieces::finished(&s.assemblies, &s.solids, there, &s.diags, &mut self.found);
             self.around = pieces::around(&self.assembled, &s.solids);
+            self.unseen = pieces::unseen(&self.assembled, &s.solids);
             self.outside = outside(&there, &self.assembled);
             self.found.extend(self.outside.as_ref().and_then(|o| o.too_large(d)).map(Diags::from).unwrap_or_default());
             let weight = weight(&there, &s.assemblies, &s.solids, &self.assembled);
@@ -130,6 +133,7 @@ impl Known {
             layout: self.layout.as_ref(),
             enclosure: self.enclosure.as_ref(),
             around: &self.around,
+            unseen: &self.unseen,
             size_mm: self.outside.as_ref().map(|o| o.mm),
             runs: &self.runs,
             physics: self.physics.as_ref(),
