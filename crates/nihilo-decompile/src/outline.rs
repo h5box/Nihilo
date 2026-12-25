@@ -149,6 +149,14 @@ pub fn find(image: Option<&Image>, copper: Rect, pads: &[Point], holes: &[Hole],
                         "sharp inner corners of the outline get the radius of the cutter, as they had on the board",
                     ));
                 }
+                let tight = unmilled(&spec);
+                if !tight.is_empty() {
+                    let spots: Vec<String> = tight.iter().map(|p| format!("{:.2}, {:.2} mm", p.0, p.1)).collect();
+                    notes.push(Diag::warning("D008", format!("no cutter gets into the outline at {}", spots.join(", "))).help(format!(
+                        "the factory mills with {} mm; widen those corners or notches before `nihilo check`",
+                        Cutout::CUTTER_MM
+                    )));
+                }
                 (outline.min, outline.width, outline.height) = (min, spec.width_mm, spec.height_mm);
                 outline.corners = spec.outline;
             }
@@ -279,6 +287,35 @@ fn disc(ring: &[Point]) -> Option<Hole> {
     let c = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
     let round = ring.len() > 8 && ring.iter().all(|p| (distance(*p, c) - w / 2.0).abs() < 0.02 + 0.002 * w);
     (round && (w - h).abs() < 0.05).then_some(Hole { from: c, to: c, diameter: w, plated: Some(false), function: None, span: None })
+}
+
+/// Corners of the outline that a 1 mm cutter cannot reach.
+fn unmilled(spec: &BoardSpec) -> Vec<Point> {
+    const UNSEEN_MM2: f64 = 0.005;
+    let cutter = Cutout::CUTTER_MM / 2.0;
+    let (w, h, far) = (spec.width_mm, spec.height_mm, 4.0 * cutter);
+    let around: Polygon = vec![(-far, -far), (w + far, -far), (w + far, h + far), (-far, h + far)].into();
+    let outside = subtract(&[around], &[nihilo_geom::edge::polygon(spec)]);
+    let milled = grow(&grow(&outside, -(cutter - 0.01)), cutter);
+    let mut corners = Vec::new();
+    for left in subtract(&outside, &milled) {
+        if area(std::slice::from_ref(&left)) <= UNSEEN_MM2 {
+            continue;
+        }
+        let Some(r) = bounds(std::slice::from_ref(&left)) else { continue };
+        let mid = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+        if !(0.0..=w).contains(&mid.0) || !(0.0..=h).contains(&mid.1) {
+            continue;
+        }
+        let Some(c) = spec.outline.iter().min_by(|a, b| distance((a.x_mm, a.y_mm), mid).total_cmp(&distance((b.x_mm, b.y_mm), mid))) else {
+            continue;
+        };
+        let pt = (c.x_mm, c.y_mm);
+        if !corners.iter().any(|p: &Point| distance(*p, pt) < 0.01) {
+            corners.push(pt);
+        }
+    }
+    corners
 }
 
 #[cfg(test)]
@@ -432,5 +469,94 @@ mod tests {
         assert!(!is_outline(&image(&(square(0.0, 0.0, 30.0) + &square(40.0, 0.0, 30.0)))));
         assert!(!is_outline(&image(&lines(&[(0.0, 0.0, None), (30.0, 0.0, None)]))));
         assert!(!is_outline(&image(&square(0.0, 0.0, 2.0))));
+    }
+
+    #[test]
+    fn tight_bevel_does_not_revert_other_inner_corners() {
+        // StickHub-like outline: a shallow inward bevel next to an existing 0.25 mm
+        // outward fillet leaves < 0.02 mm along the 0.232 mm edge, while the two 90-deg
+        // inward corners at (2.15, 11.5) and (14.35, 11.5) easily take a 0.5 mm fillet.
+        let pts = [
+            (16.5, 40.0, 1.25),
+            (10.479, 40.0, 0.0),
+            (10.25, 39.96, 0.25),
+            (10.25, 39.469, 0.0),
+            (10.193, 39.0, 0.5),
+            (6.719, 39.0, 0.0),
+            (6.25, 39.057, 0.5),
+            (6.25, 39.771, 0.0),
+            (6.21, 40.0, 0.25),
+            (0.0, 40.0, 1.25),
+            (0.0, 11.5, 1.25),
+            (2.15, 11.5, 0.0),
+            (2.15, 0.0, 0.0),
+            (14.35, 0.0, 0.0),
+            (14.35, 11.5, 0.0),
+            (16.5, 11.5, 1.25),
+        ];
+        let outline: Vec<Corner> = pts.iter().map(|&(x_mm, y_mm, r_mm)| Corner { x_mm, y_mm, r_mm }).collect();
+        let mut spec = BoardSpec { width_mm: 16.5, height_mm: 40.0, corner_mm: 0.0, outline, ..BoardSpec::default() };
+        assert!(edges::milled(&mut spec), "inner corners that fit 0.5 mm must still be rounded");
+        assert_eq!(nihilo_geom::edge::fault(&spec.outline), None);
+        assert!(unmilled(&spec).is_empty(), "StickHub outline still has unmillable pockets: {:?}", unmilled(&spec));
+        let at = |x: f64, y: f64| spec.outline.iter().find(|c| near(c.x_mm, x) && near(c.y_mm, y)).expect("corner present").r_mm;
+        assert!((at(2.15, 11.5) - 0.5).abs() < 1e-6, "got {}", at(2.15, 11.5));
+        assert!((at(14.35, 11.5) - 0.5).abs() < 1e-6, "got {}", at(14.35, 11.5));
+        assert!((at(6.21, 40.0) - 0.25).abs() < 1e-6, "outward fillet must not shrink: {}", at(6.21, 40.0));
+
+        // Same through outline::find (repro/07-1 geometry).
+        let body = lines(&[
+            (0.0, 0.0, None),
+            (20.0, 0.0, None),
+            (20.0, 10.0, None),
+            (16.0, 10.0, None),
+            (16.0, 20.0, None),
+            (20.0, 20.0, None),
+            (20.0, 30.0, None),
+            (10.5, 30.0, None),
+            (10.25, 29.96, None),
+            (10.25, 29.5, None),
+            (6.25, 29.5, None),
+            (6.25, 29.96, None),
+            (6.0, 30.0, None),
+            (0.0, 30.0, None),
+            (0.0, 0.0, None),
+        ]);
+        let (outline, notes) = found(&body, &[(5.0, 15.0)]);
+        let o = outline.unwrap();
+        assert_eq!(nihilo_geom::edge::fault(&o.corners), None);
+        let corner_r = |x: f64, y: f64| o.corners.iter().find(|c| near(c.x_mm, x) && near(c.y_mm, y)).expect("corner present").r_mm;
+        assert!((corner_r(16.0, 10.0) - 0.5).abs() < 1e-6, "got {}", corner_r(16.0, 10.0));
+        assert!((corner_r(16.0, 20.0) - 0.5).abs() < 1e-6, "got {}", corner_r(16.0, 20.0));
+        let repro_spec =
+            BoardSpec { width_mm: o.width, height_mm: o.height, corner_mm: 0.0, outline: o.corners.clone(), ..BoardSpec::default() };
+        assert!(unmilled(&repro_spec).is_empty(), "repro/07-1 still has unmillable pockets: {:?}, notes={notes:?}", unmilled(&repro_spec));
+    }
+
+    #[test]
+    fn unmillable_narrow_notch_warns_d008() {
+        // 0.6 mm wide x 4 mm deep notch cannot be milled by a 1 mm cutter, while (20, 10) can.
+        let body = lines(&[
+            (0.0, 0.0, None),
+            (30.0, 0.0, None),
+            (30.0, 10.0, None),
+            (20.0, 10.0, None),
+            (20.0, 30.0, None),
+            (10.3, 30.0, None),
+            (10.3, 26.0, None),
+            (9.7, 26.0, None),
+            (9.7, 30.0, None),
+            (0.0, 30.0, None),
+            (0.0, 0.0, None),
+        ]);
+        let (outline, notes) = found(&body, &[(5.0, 5.0)]);
+        let o = outline.unwrap();
+        assert_eq!(nihilo_geom::edge::fault(&o.corners), None);
+        let c = o.corners.iter().find(|c| near(c.x_mm, 20.0) && near(c.y_mm, 10.0)).expect("inner corner");
+        assert!((c.r_mm - 0.5).abs() < 1e-6, "reachable inner corner reverted: {c:?}");
+        assert!(
+            notes.0.iter().any(|d| d.code == "D008" && d.severity == nihilo_ir::Severity::Warning),
+            "expected D008 warning for unmillable notch, got {notes:?}"
+        );
     }
 }

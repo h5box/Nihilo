@@ -250,18 +250,91 @@ fn narrowed(c: &mut [Corner]) {
     }
 }
 
-/// An inner corner is as wide as the cutter, whatever was drawn. Whether one was not.
+/// How much of each adjacent side a corner takes per millimetre of radius.
+fn takes_per_mm(c: &[Corner], i: usize) -> f64 {
+    let n = c.len();
+    let [a, p, b] = [i + n - 1, i, i + 1].map(|k| (c[k % n].x_mm, c[k % n].y_mm));
+    let (u, v) = (minus(p, a), minus(b, p));
+    let (lu, lv) = (u.0.hypot_(u.1), v.0.hypot_(v.1));
+    if lu < 1e-9 || lv < 1e-9 {
+        return 0.0;
+    }
+    let (u, v) = ((u.0 / lu, u.1 / lu), (v.0 / lv, v.1 / lv));
+    (cross(u, v).atan2_(u.0 * v.0 + u.1 * v.1).abs() / 2.0).tan_()
+}
+
+/// An inner corner is as wide as the cutter, whatever was drawn, clamped only where a
+/// neighbouring corner leaves less room. Whether any corner changed.
 pub fn milled(b: &mut BoardSpec) -> bool {
-    let before = b.outline.clone();
     let n = b.outline.len();
+    if n < 3 || edge::fault(&b.outline).is_some() {
+        return false;
+    }
+    let before = b.outline.clone();
     for (i, corner) in b.outline.iter_mut().enumerate() {
         let [a, p, q] = [i + n - 1, i, i + 1].map(|k| (before[k % n].x_mm, before[k % n].y_mm));
         if cross(minus(p, a), minus(q, p)) < 0.0 {
             corner.r_mm = corner.r_mm.max(Cutout::CUTTER_MM / 2.0);
         }
     }
-    if edge::fault(&b.outline).is_some() {
-        b.outline.clone_from(&before);
+    let scale: Vec<f64> = (0..n).map(|i| takes_per_mm(&before, i)).collect();
+    let fit = |room: f64, s: f64, floor: f64| {
+        if s <= 1e-12 { floor } else { (((room / s - 1e-4) * 1000.0).floor() / 1000.0).max(floor) }
+    };
+    for i in 0..n {
+        let k = (i + 1) % n;
+        let side = distance((before[i].x_mm, before[i].y_mm), (before[k].x_mm, before[k].y_mm));
+        let (ti, tk) = (b.outline[i].r_mm * scale[i], b.outline[k].r_mm * scale[k]);
+        if ti + tk <= side {
+            continue;
+        }
+        let (ri, rk) = (b.outline[i].r_mm > before[i].r_mm, b.outline[k].r_mm > before[k].r_mm);
+        if ri && !rk {
+            b.outline[i].r_mm = fit((side - tk).max(0.0), scale[i], before[i].r_mm);
+            if b.outline[i].r_mm * scale[i] + tk > side + 1e-7 {
+                b.outline[i].r_mm = before[i].r_mm;
+            }
+        } else if rk && !ri {
+            b.outline[k].r_mm = fit((side - ti).max(0.0), scale[k], before[k].r_mm);
+            if ti + b.outline[k].r_mm * scale[k] > side + 1e-7 {
+                b.outline[k].r_mm = before[k].r_mm;
+            }
+        } else if ri && rk {
+            let (bi, bk) = (before[i].r_mm * scale[i], before[k].r_mm * scale[k]);
+            let avail = (side - bi - bk).max(0.0);
+            let added = (ti - bi) + (tk - bk);
+            if added > 1e-12 {
+                let ratio = (avail / added).clamp(0.0, 1.0);
+                b.outline[i].r_mm = fit(bi + (ti - bi) * ratio, scale[i], before[i].r_mm);
+                b.outline[k].r_mm = fit(bk + (tk - bk) * ratio, scale[k], before[k].r_mm);
+            }
+            if b.outline[i].r_mm * scale[i] + b.outline[k].r_mm * scale[k] > side + 1e-7 {
+                b.outline[i].r_mm = before[i].r_mm;
+                b.outline[k].r_mm = before[k].r_mm;
+            }
+        }
+    }
+    for _ in 0..=n {
+        match edge::fault(&b.outline) {
+            None => break,
+            Some(edge::Fault::Radius(idx, _)) => {
+                let mut reverted = false;
+                for j in [idx, (idx + n - 1) % n, (idx + 1) % n] {
+                    if b.outline[j].r_mm > before[j].r_mm {
+                        b.outline[j].r_mm = before[j].r_mm;
+                        reverted = true;
+                    }
+                }
+                if !reverted {
+                    b.outline.clone_from(&before);
+                    break;
+                }
+            }
+            Some(_) => {
+                b.outline.clone_from(&before);
+                break;
+            }
+        }
     }
     b.outline != before
 }
