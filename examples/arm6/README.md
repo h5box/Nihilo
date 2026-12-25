@@ -10,7 +10,10 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 - **It falls when it is stopped.** The button takes the force from all six joints, and there is no brake. Stopped on its way the
   shoulder fell from 9 to 62 degrees in 0.4 s, faster and faster. So do a missing supply and a broken cable. Hold the arm or let it rest on something
   before you press the button to work at it, and keep hands and faces out of its reach: a drive weighs 1.6 kg.
-- The button has one channel and belongs to no safety category. What still goes wrong with it stands in `hub/README.md`.
+- **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
+  pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). It lists what the stop rests on: a contact that welds or one of these parts
+  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the simulation shows that they let go. The button has one channel and belongs to no safety category. What else goes wrong with it
+  stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 110 ms; until then it
   pushed, and the blow that stops the rotor was three times as strong for a moment.
 - **It does not know its place after the supply was gone.** Somebody has to put it into a known pose and tell it. A wrong `here` is a wrong arm.
@@ -74,8 +77,15 @@ short while (`registry/link/arm-mj5208/README.md`). That leaves about 0.24 kg at
 
 ## What to buy
 
-The four boards as `nihilo fab` packs them; parts at five boards each cost about 205 USD for the hub and 103 USD for a joint, without the empty board and
-its assembly. Beside them:
+The four boards as `nihilo fab` packs them in `hub` and in `examples/joint24`:
+
+| Board | Size | Parts for one, bought for five |
+|---|---|---|
+| hub | 90 x 60 mm, 4 layers, 150 parts | 205 USD |
+| joint, three times | 76 mm round, 4 layers, 117 parts | 103 USD |
+
+`nihilo fab --draft` lays out both with every connection, and KiCad's own rule check finds nothing in either (25 December 2026, `--effort 1`). What the tests of the finished boards find has not
+been counted. Beside the boards:
 
 | Pieces | What | Price |
 |---:|---|---|
@@ -84,16 +94,12 @@ its assembly. Beside them:
 | 1 | supply 24 V, 10 A, with a limit of its own | |
 | 1 | emergency stop with a contact that opens | |
 | 3 | magnet 6 mm x 2.5 mm, magnetized across | |
-| 6, 6, 3 | bearings 61811-2Z, 61805-2Z, 61800-2Z | |
-| 48, 24 | dowel pins 8 x 28 and 6 x 30, ISO 8734 | |
-| 48, 24 | threaded inserts M3 x 5.8 and M4 x 8 | |
-| | screws, cables and plugs | |
+| | bearings, pins, inserts, screws | `build/solids/machine.md` counts them |
 
-The solids are in the package `link/arm-mj5208`, with a sheet for each assembly that tells the order of the steps and counts every screw. Three lines make them:
+    nihilo -C examples/arm6 solids
 
-    nihilo init body
-    # write `use link/arm-mj5208` at the top of body/hw/main.nhl
-    nihilo -C body solids
+writes that sheet, a STEP and an STL file of every part that has to be printed (7 kinds, PA12) or milled (6 kinds, 6061), and `machine.step` with all of them in their place. The
+sheet also tells the order in which they go together. The boards stand 3 mm behind the motors: each needs four screws M3 x 8 and four spacers that are not on the sheet.
 
 Cables: XT30 with 1.3 mm² from the hub to each joint, 250, 450 and 700 mm; the bus with four thin wires from joint to joint, `CANH` and `CANL`
 twisted. They have to go around the axes with a loop: the lengths are estimates, and nobody has laid one. `hub/README.md` tells what matters with them.
