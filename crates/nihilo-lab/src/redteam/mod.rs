@@ -191,6 +191,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
         report.attacks.last_mut().into_iter().for_each(|a| {
             a.findings.extend(explain::unasked(surface));
             a.findings.extend(explain::unseen(&crew.facts.unseen));
+            a.findings.extend(explain::beyond(&unseen::beyond(&crew.facts)));
         });
     }
     Ok(report)

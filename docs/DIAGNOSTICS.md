@@ -2307,6 +2307,13 @@ before, to 1 %. That the device "stood" it says nothing: it may not have looked.
 notices this, write a scenario in which it is at work and promise what it does then. If the stimulus is there for
 something else, all is well, so this is a note.
 
+### R023 - Values that no scenario goes to
+
+The attacks turn what sensors measure to both ends of its range, and the air to both ends of `limits`. What the device then
+measures and tells is not held against it, for no scenario says what would be right: only that nothing breaks and that all is
+well afterwards. A thermometer that shows 65531 for -5 degrees passes. This note names how far the scenarios go. For
+values that the device will meet beyond that, write one that promises what it says and does there.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the

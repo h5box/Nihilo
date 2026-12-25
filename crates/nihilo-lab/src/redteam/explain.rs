@@ -8,7 +8,7 @@ use super::harm::{self, HEAT_SECONDS, Harm};
 use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
-use super::unseen::Unseen;
+use super::unseen::{Beyond, Unseen};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
@@ -155,6 +155,21 @@ pub fn unseen(all: &[Unseen]) -> Option<Diag> {
     let help = "that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it \
                 does then; if not, all is well";
     (!names.is_empty()).then(|| Diag::note("R022", text).help(help).data(json!({ "stimuli": names })))
+}
+
+/// Where only survival was judged.
+pub fn beyond(all: &[Beyond]) -> Option<Diag> {
+    let one = |b: &Beyond| {
+        let end = |word: &str, v: Option<f64>| v.map(|v| format!("{word} {}", format_si(v, b.unit)));
+        let ends: Vec<String> = [end("below", b.below), end("above", b.above)].into_iter().flatten().collect();
+        format!("{} {}", b.name, ends.join(" and "))
+    };
+    let names: Vec<String> = all.iter().map(one).collect();
+    let text = format!("no scenario goes there, so nobody looked at what the device measures and tells: {}", names.join(", "));
+    let help = "the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will \
+                meet, write a scenario that promises what it says and does there";
+    let data: Vec<_> = all.iter().map(|b| json!({ "stimulus": b.name, "below": b.below, "above": b.above })).collect();
+    (!all.is_empty()).then(|| Diag::note("R023", text).help(help).data(json!({ "beyond": data })))
 }
 
 /// Findings about the work of the device.

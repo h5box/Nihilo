@@ -1288,6 +1288,18 @@ fn a_sensor_that_the_judge_does_not_look_at() {
     let blind: Vec<&Diag> = r.attacks.iter().flat_map(|a| &a.findings).filter(|f| f.code == "R022").collect();
     assert_eq!(blind.len(), 1, "{}", tell(&r.attacks.iter().collect::<Vec<_>>()));
     assert_eq!(blind[0].data["stimuli"], serde_json::json!(["fork.dust"]));
+    // No scenario asks what it does with other slots than those of 1 kohm.
+    let beyond = |r: &RedteamReport| {
+        let found = r.attacks.iter().flat_map(|a| &a.findings).find(|f| f.code == "R023").cloned();
+        found.map(|f| (f.message, f.data["beyond"].clone()))
+    };
+    let (text, data) = beyond(&r).unwrap();
+    assert!(text.ends_with(": fork.gap below 1k and above 1k"), "{text}");
+    assert_eq!(data, serde_json::json!([{ "stimulus": "fork.gap", "below": 1000.0, "above": 1000.0 }]));
+    let wider = ("expect volts OUT 1.5V..1.8V from 50ms", "expect volts OUT 1.5V..1.8V from 50ms to 150ms\n    at 200ms set fork.gap 2000");
+    let counts = COUNTS.1.replace(wider.0, wider.1).leak();
+    let r = lamp(Box::leak(Box::new([a, b, c, d, (COUNTS.0, counts)]))).attacked(&["stimulus"]);
+    assert_eq!(beyond(&r).unwrap().1, serde_json::json!([{ "stimulus": "fork.gap", "below": 1000.0, "above": null }]));
 }
 
 /// A toy that stands still at its charger. In the scenario in which it drives nobody has plugged that in, and

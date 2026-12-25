@@ -4,9 +4,9 @@
 use super::acts::{What, acts_of};
 use super::attack::{Move, Start};
 use super::bench::INTERRUPTED;
-use super::device::Knob;
+use super::device::{Knob, at_start};
 use super::lists::Facts;
-use super::proof::Proof;
+use super::proof::{FOLLOWS_AMBIENT, Proof};
 use super::stand::Stand;
 use crate::crew::Watch;
 use nihilo_ir::*;
@@ -67,6 +67,44 @@ pub fn look(stand: &Stand, facts: &Facts, ranked: &[&Scenario], w: &mut Watch) -
     };
     let found = w.each_of_few("what the world does", &knobs, one)?.into_iter().collect::<Result<Vec<_>, _>>()?;
     Ok(found.into_iter().flatten().collect())
+}
+
+/// What no scenario makes of a knob, and the attacks did.
+pub struct Beyond {
+    pub name: String,
+    pub unit: Unit,
+    pub below: Option<f64>,
+    pub above: Option<f64>,
+}
+
+/// Knobs of the world that the attacks turned further than any scenario does. That the device survives there is all that
+/// was judged: what it measures and tells then, no promise says.
+pub fn beyond(facts: &Facts) -> Vec<Beyond> {
+    let d = facts.d;
+    let known = |k: &Knob| -> Range {
+        let mut seen = Range::new(f64::INFINITY, f64::NEG_INFINITY);
+        let mut see = |v: f64| seen = Range::new(seen.min.min(v), seen.max.max(v));
+        let air = k.stimulus == FOLLOWS_AMBIENT;
+        for sc in &d.scenarios {
+            see(if air { sc.ambient_c } else { at_start(d, sc, k.part, &k.stimulus) });
+            for s in &sc.steps {
+                match &s.action {
+                    Action::Set { part, stimulus, value, .. } if (*part, stimulus) == (k.part, &k.stimulus) => see(*value),
+                    Action::Ambient { celsius, .. } if air => see(*celsius),
+                    _ => {}
+                }
+            }
+        }
+        seen
+    };
+    // Of the others R022 speaks.
+    let looked_at = |k: &&Knob| !facts.unseen.iter().any(|u| (u.part, &u.stimulus) == (k.part, &k.stimulus) && u.shown_by.is_none());
+    let one = |k: &Knob| {
+        let seen = known(k);
+        let (below, above) = ((k.range.min < seen.min).then_some(seen.min), (k.range.max > seen.max).then_some(seen.max));
+        (below.is_some() || above.is_some()).then(|| Beyond { name: k.name.clone(), unit: k.unit, below, above })
+    };
+    facts.told().filter(looked_at).filter_map(one).collect()
 }
 
 fn run(stand: &Stand, p: &Proof, moves: &[(f64, Move)]) -> Result<SimReport, Diag> {

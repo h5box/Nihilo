@@ -121,7 +121,7 @@ has looked. **13 are caught (4 by `check`, 8 by `sim`, 1 by `redteam` alone), 3 
 | an EEPROM is written every 10 ms | worn out within hours | `parts-signal` |
 | firmware waits for ever for a sensor that says nothing | the device is dead with a green light | a bus that falls silent, `power-physics` |
 | `millis() >= next` | stands still after 49 days | `esp32`, `runtime` |
-| a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed | `power-physics` |
+| a text says 65531 instead of -5 degrees | no scenario is cold, and the attack called it unharmed; R023 says now how far the scenarios go | done, `power-physics` |
 | a GPS receiver at the wrong baud rate | nothing comes, nothing is said | `runtime` |
 
 Beside them: a CAN controller behind a transceiver that sleeps loses the bus after 256 errors and comes back by itself 3 ms later, as a real one does, but `sim` does not say
