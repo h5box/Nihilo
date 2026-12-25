@@ -24,7 +24,7 @@ const PATIENCE: f64 = 0.02;
 /// as much again for a tenth of a second. Pins gone mad put a bridge across its supply, which is no reason to give up early.
 pub(crate) const AT_ONCE: f64 = 2.5e10;
 pub(crate) const PER_SECOND: f64 = 2.5e11;
-/// At the end the pins toggle for so long at a stretch, for what is pumped up slowly.
+/// At the end the pins are high and toggle for so long at a stretch, for what is charged or pumped up slowly.
 const LONG: f64 = 0.05;
 /// A net is beyond its limit for a moment only if that never lasts longer than this at a stretch, s, and takes no more than this
 /// share of the time. That is how a rail jumps when a short on it opens. On average it is a hundredth of the voltage, which moves
@@ -76,7 +76,9 @@ fn patterns(pins: usize) -> Vec<(Pattern, f64)> {
     let each = |does, others| (0..pins).map(move |i| Pattern::Each(i, does, others));
     let some = each(Does::Toggles, Does::Low).chain(each(Does::Low, Does::High));
     let short = all.into_iter().chain([Pattern::Apart]).chain(some).map(|p| (p, PATTERN));
-    short.chain([(Pattern::All(Does::Toggles), LONG), (Pattern::Apart, LONG)]).collect()
+    // A gate behind a resistor and a capacitor follows a pin that stays, and gets half of one that toggles.
+    let long = [Pattern::All(Does::High), Pattern::All(Does::Toggles), Pattern::Apart].map(|p| (p, LONG));
+    short.chain(long).collect()
 }
 
 /// From the least that somebody has to do to the most, to say what is enough.

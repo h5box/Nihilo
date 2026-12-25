@@ -193,8 +193,8 @@ Firmware gone mad (J025) reaches the pins that `hal.h` has. It leaves alone rese
 chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
-rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 69 machines made to
-fool the proof 54 are alive after the stop by what a datasheet allows, and this finds 48. Every stop is tried
+rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 70 machines made to
+fool the proof 55 are alive after the stop by what a datasheet allows, and this finds 49. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
 It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
@@ -247,7 +247,7 @@ J024 where neither yes nor no is proved. How
 long a net takes to fall is seen only where a scenario presses the button (J023), with the parts as they are drawn and no fault.
 J020 shows one way to the net, the first that it finds, and that need not be the one that somebody has just opened. `block/stop-two-channels`
 with one channel only is refused, though it is right: no package says that the LM74502 holds its gate at the source while EN is low.
-The proof counts every single failure of a part, a wire and an insulation: with three motor boards that takes about two minutes on
+The proof counts every single failure of a part, a wire and an insulation: with three motor boards that takes up to five minutes on
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of

@@ -1090,7 +1090,7 @@ With J020 the help names at its end how high the net can come through both kinds
 `nihilo redteam` (`nihilo redteam mad` for this alone) does not argue from the drawing as J020 and J021 do, but runs the machine.
 Every controller gets a firmware that does the worst it can with the pins that are wired: all open, pulled up, low, high, at 25 kHz
 in step, every other one against the rest, each alone at 25 kHz with the others low, each alone low with the others high, for 2 ms
-each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last 25 kHz for 50 ms.
+each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last all pins high for 50 ms and 25 kHz for as long.
 Supplies that a scenario sets have the highest voltage that any scenario gives them. A net that stays within its limit is tried
 once more with a tenth more and once with a tenth less from all supplies of the bench, within the range of their stimulus.
 

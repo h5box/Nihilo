@@ -1,0 +1,42 @@
+use connector/header
+use diode/smbj
+use passive
+use power/usb-c-3v3
+use world/adapter
+use world/usb-host
+
+device Psu {
+    net VBUS 5V
+    net V3V3 3.3V
+    net VLOG_IN 6V
+    net VLOG 6V
+    net GND ground
+
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        slog: Adapter(6V, 0.5A); slog.P -- VLOG_IN; slog.N -- GND
+    }
+    VLOG_IN -- rlogd: PowerRes(2.2ohm, bears: 1W) -- VLOG
+    VLOG -- clogbulk: Cap(10uF, volts: 25V) -- GND
+    VLOG -- dlogtvs: Smbj14a -- GND
+    out: Header4
+    out.P1 -- VLOG
+    out.P2 -- GND
+
+    board {
+        size 35mm x 30mm
+        place usb.j edge bottom at 17mm
+        place out edge right
+    }
+    limits { supply-current 100mA }
+}
+
+scenario on for 400ms {
+    expect volts V3V3 3.1V..3.5V from 260ms
+}

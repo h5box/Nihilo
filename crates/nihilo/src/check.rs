@@ -116,12 +116,18 @@ impl Check {
             .collect();
         result["buses"] = numbers.buses.iter().map(|b| json!({ "name": b.name, "share": b.share, "most": b.most })).collect();
         // The numbers of a link belong to its solids; whether these can be made has been said.
+        if c.bodies.is_some() {
+            (ctx.progress)("makes the solids and looks at what they bear");
+        }
         let frame = c.bodies.as_ref().map(frame::made);
         let frame = frame.map(|(f, wrong)| {
             diags.extend(wrong);
             diags.extend(f.compared(m));
             f
         });
+        if c.bodies.is_some() {
+            (ctx.progress)("turns the joints to the ends of their ranges and looks at what touches");
+        }
         let (found, skipped) = hits::ranges(m, c.bodies.as_ref());
         diags.extend(found);
         let mut text = machine_summary(m);

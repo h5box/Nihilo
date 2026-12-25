@@ -249,6 +249,16 @@ fn a_capacitor_that_empties_slowly() {
     assert!(verdict == Verdict::Damaged && said[0].message.contains("it falls: capacitors empty more slowly"), "{}", said[0].message);
 }
 
+/// A gate behind 15 ms: a pin that is high for 2 ms does nothing to it, and one that toggles leaves it at half the voltage.
+#[test]
+fn a_gate_that_follows_slowly() {
+    let slow = "q3: Ao3400a; q3.D -- q1.G; q3.S -- GND
+    mcu.out(slow) -- rs: Res(10k) -- q3.G; q3.G -- rd: Res(4.7k) -- GND; q3.G -- cs: Cap(4.7uF) -- GND";
+    let r = attacked(&machine("follows", slow, "L"), &[]);
+    let (verdict, said) = halt(&r);
+    assert!(verdict == Verdict::Damaged && said[0].message.contains("still gets 4.99"), "{}", said[0].message);
+}
+
 /// A net that swings to both sides alike is zero on average, and yet no moment is without voltage.
 #[test]
 fn a_swing_around_zero() {
@@ -374,5 +384,5 @@ fn machines_of_another_reader() {
         }
     });
     let wrong = wrong.into_inner().unwrap();
-    assert!(wrong.is_empty() && all.len() == 69, "{wrong:#?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 70, "{wrong:#?} of {}", all.len());
 }

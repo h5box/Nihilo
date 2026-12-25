@@ -1,0 +1,3 @@
+[device]
+name = "stop-board"
+firmware = ["fw/main.c"]
