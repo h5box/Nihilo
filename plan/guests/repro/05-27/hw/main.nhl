@@ -1,0 +1,38 @@
+use passive
+use world/adapter
+use diode/b5819w
+use transistor/bipolar
+
+device Repro0527 {
+    net GND ground
+    net V90 90V
+    net D_K
+    net Q_C
+
+    // Both B5819w (registry/diode/b5819w/package.nhl:12) and Mmbt3906
+    // (registry/transistor/bipolar/package.nhl:68) set breakdown `bv 40V` equal to
+    // `rating { volts 40V }` (unlike diode/schottky:19: "at the rating itself it would
+    // hide that it gets too much"). On a 90 V rail through 100k, both enter continuous
+    // avalanche breakdown (~0.5 mA) and clamp to ~39.77 V < 40 * SLACK (40.04 V), hiding S003.
+    V90 -- r1: PowerRes(100k) -- D_K
+    d: B5819w
+    d.A -- GND
+    d.K -- D_K
+
+    q: Mmbt3906
+    q.E -- V90
+    q.B -- V90
+    q.C -- Q_C -- r2: PowerRes(100k) -- GND
+
+    harness {
+        psu: Adapter(90V)
+        psu.P -- V90
+        psu.N -- GND
+    }
+}
+
+scenario run for 40ms {
+    expect volts V90 88V..92V from 30ms
+    expect volts D_K 39V..41V from 30ms
+    expect volts Q_C 48V..52V from 30ms
+}

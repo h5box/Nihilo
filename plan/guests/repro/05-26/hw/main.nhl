@@ -1,0 +1,64 @@
+use passive
+use world/bench-supply
+use world/adapter
+use transistor/mosfet
+use battery/fs8205a
+use diode/bat54c
+
+device Repro0526 {
+    net GND ground
+    net V48 48V
+    net V33
+    net V12
+    net D2_N
+    net S1_N
+    net A2_N
+
+    // plan.rs:413 (counted) and plan.rs:439 (measured) only monitor element index 0 of
+    // multi-element >2-pin parts, leaving peak_volts, avg_amps, and peak_amps unchecked on elements 1..N:
+    // 1) Ao4606 (volts 30V): element 0 = pmos (0 V), element 1 = nmos blocking 48 V > 30 V.
+    q_comp: Ao4606
+    q_comp.S1 -- GND
+    q_comp.G1 -- GND
+    q_comp.D1 -- GND
+    q_comp.S2 -- GND
+    q_comp.G2 -- GND
+    V48 -- r1: Res(100k) -- D2_N -- q_comp.D2
+
+    // 2) Fs8205a (volts 20V): element 0 = m1 (V_DS ~0.1 V), element 1 = m2 blocking ~47.9 V > 20 V.
+    q_dual: Fs8205a
+    V48 -- r2: Res(100k) -- S1_N -- q_dual.S1
+    q_dual.G1 -- S1_N
+    q_dual.S2 -- GND
+    q_dual.G2 -- GND
+
+    // 3) Bat54c (volts 30V, bv 36V): element 0 = one (0 V), element 1 = two at 33 V reverse > 30 V.
+    V48 -- rdiv1: Res(10k) -- V33 -- rdiv2: Res(22k) -- GND
+    d_rev: Bat54c
+    d_rev.K -- V33
+    d_rev.A1 -- V33
+    d_rev.A2 -- GND
+
+    // 4) Bat54c (peak-amps 600mA): element 0 = one (0 A), element 1 = two pulsed at ~0.9 A > 600 mA.
+    d_pulse: Bat54c
+    d_pulse.A1 -- GND
+    V12 -- r3: PowerRes(10ohm, bears: 1W) -- A2_N -- d_pulse.A2
+    d_pulse.K -- GND
+
+    harness {
+        a48: Adapter(48V)
+        psu: BenchSupply
+        a48.P -- V48
+        a48.N -- GND
+        psu.P -- V12
+        psu.N -- GND
+    }
+}
+
+scenario run for 15ms {
+    at 0s set psu.volts 0V
+    at 6ms pulse psu.volts 12V for 100us
+    expect volts D2_N 45V..49V from 12ms
+    expect volts S1_N 45V..49V from 12ms
+    expect volts V33 32V..34V from 12ms
+}
