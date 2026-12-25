@@ -1,0 +1,32 @@
+package "1.0.0"
+brief "A coil, its wires, and who commands it"
+
+part Commander {
+    class harness
+    brief "Pulses of 20 kHz"
+    pin 1 VCC power-in
+    pin 2 GND ground
+    pin 3 PULSE output supply VCC drive 50ohm
+    pin 4 AWAKE output supply VCC drive 50ohm
+    stimulus awake 0 0..1 "the block may work"
+    stimulus duty 0% 0%..100% "share of the period"
+    behavior "commander.c" { symbol commander_model; supply VCC on 2.5V off 2V }
+}
+
+part Coil {
+    class harness
+    brief "200 uH and a resistance"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus ohms 1ohm 0.1ohm..1kohm "its resistance"
+    model { resistor r A m ohms ohms; inductor l m B henries 200uH }
+}
+
+part Fault {
+    class harness
+    brief "A wire of a metre that should not be there"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { inductor wire A m henries 1uH dcr 20mohm; switch s m B ron 5mohm closed closed }
+}

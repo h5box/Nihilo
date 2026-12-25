@@ -17,8 +17,8 @@ use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, Expect, Expectation, Fidelity, FirmwareSpec, Limits, Net,
-    NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
+    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, FirmwareSpec, Limits,
+    Net, NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
     Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
 };
 use nihilo_lang::Project;
@@ -279,6 +279,7 @@ impl Builder<'_> {
             // Nothing that lies on a board.
             class: PartClass::Harness,
             off_board: false,
+            plug: None,
             mass_g: None,
             fails: Vec::new(),
             tells_temperature: false,
@@ -365,7 +366,13 @@ impl Whole {
             supply: n.supply,
             parts: parts.iter().map(|p| p.map_or(PartStress::default(), |p| n.parts[p])).collect(),
             busy: n.busy.iter().map(|amps| parts.iter().map(|p| p.map_or(0.0, |p| amps[p])).collect()).collect(),
+            end: n.end.as_ref().map(|e| End {
+                amps: parts.iter().map(|p| p.map_or(0.0, |p| e.amps[p])).collect(),
+                volts: nets.iter().map(|net| e.volts[*net]).collect(),
+                ..e.clone()
+            }),
             pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..*s })).collect(),
+            hanging: n.hanging.iter().filter_map(|p| Some(PinRef { part: own[p.part]?, ..*p })).collect(),
             nets: nets.iter().map(|net| n.nets[*net]).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()

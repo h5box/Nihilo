@@ -13,6 +13,7 @@ use nihilo_lang::{Found, MachineProject, Project, compile_machine};
 use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
@@ -165,7 +166,20 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
             bought: m.spec.stock.is_some(),
         }
     };
-    all.iter().map(one).collect()
+    // What an assembly turns in is no solid, and has to be bought all the same.
+    let mut screws: BTreeMap<&str, usize> = BTreeMap::new();
+    let drawn = |what: &str| all.iter().any(|m| m.spec.stock.as_ref().is_some_and(|s| s.what == what));
+    lists.iter().flat_map(|a| &a.bought).filter(|x| !drawn(&x.0)).for_each(|(what, n)| *screws.entry(what).or_default() += n);
+    let screw = |(what, n): (&str, usize)| OwnSolid {
+        name: what.into(),
+        how: "bought".into(),
+        count: n as u32,
+        cm3: 0.0,
+        material: String::new(),
+        printed: false,
+        bought: true,
+    };
+    all.iter().map(one).chain(screws.into_iter().map(screw)).collect()
 }
 
 /// The same in kg, as far as it is known: whole assemblies, and one of each solid that nobody puts anywhere.

@@ -1,7 +1,6 @@
 //! Whether the copper that came out carries what the source says of a net.
 
-use super::demands::{Most, takes};
-use super::place::contact_mm2;
+use super::demands::{Most, contact_mm2, takes};
 use nihilo_ir::*;
 use nihilo_physics::{CopperHeat, RAIL_CELL_MM, Warmer, copper_heat_at, findings, rail_drop_at, warmest_everywhere};
 
@@ -50,8 +49,9 @@ pub fn warm_ways(d: &Design, most: &[Most], l: &Layout) -> Vec<Warm> {
         let mut stops: Vec<Stop> = Vec::new();
         for r in &d.nets[net].pins {
             let part = &d.parts[r.part];
+            // A regulator has capacitors in its model as well, but its first element tells what it is for.
             let is_capacitor =
-                d.def(r.part).class == PartClass::Capacitor || part.elements.iter().any(|e| e.kind == ElementKind::Capacitor);
+                d.def(r.part).class == PartClass::Capacitor || part.elements.first().is_some_and(|e| e.kind == ElementKind::Capacitor);
             match stops.iter_mut().find(|s| s.pins[0].part == r.part) {
                 Some(stop) => stop.pins.push(*r),
                 None => stops.extend(contact_mm2(d, r.part, net).filter(|_| !is_capacitor).map(|copper| Stop {

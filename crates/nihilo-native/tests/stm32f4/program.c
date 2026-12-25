@@ -25,29 +25,6 @@
     H(SysTick_Handler, -1)
 #include "../bench/cortex_program.c"
 
-static void cut(void *arg) {
-    (void)arg;
-    dark = true;
-    rig_off();
-}
-bool program_cut(void (*f)(void), nh_time t) {
-    bool ended = false;
-    if (!setjmp(end)) {
-        at(bench_now(b) + t, cut, NULL);
-        f();
-        ended = true;
-        run_for(t);
-    }
-    return ended;
-}
-void program_again(void) {
-    dark = false;
-    running = NO_HANDLER;
-    run_for(NH_S);
-    rig_on();
-    hal_init();
-}
-
 /* The one driver whose variable the DMA reads, hal_pulses.c, fills it by io_put() alone and finds it here. */
 uint32_t io_address(const volatile void *variable) {
     static const volatile void *driver;

@@ -28,10 +28,33 @@ enum Template {
     /// USB-C supply, microcontroller, one light that blinks
     #[default]
     Blank,
+    /// Lamp that a server switches over WLAN; an ESP32-C3 with Espressif's own firmware is the radio
+    Wifi,
     /// The climate monitor from the documentation, complete
     Sentinel,
     /// A machine: two boards, a cable and a lever on a hinge
     Lever,
+}
+
+impl Template {
+    fn files(self) -> Files {
+        match self {
+            Template::Blank => BLANK,
+            Template::Wifi => WIFI,
+            Template::Sentinel => SENTINEL,
+            Template::Lever => LEVER,
+        }
+    }
+
+    /// An example goes by a name of its own, in its manifest and in what it says when it starts, and its device by a second one.
+    fn names(self) -> Option<(&'static str, &'static str)> {
+        match self {
+            Template::Wifi => Some(("wifi-lamp", "WifiLamp")),
+            Template::Sentinel => Some(("sentinel", "Sentinel")),
+            Template::Lever => Some(("lever", "Lever")),
+            _ => None,
+        }
+    }
 }
 
 type Files = &'static [(&'static str, &'static str)];
@@ -47,6 +70,11 @@ const BLANK: Files = &[
     ("nihilo.toml", include_str!("../templates/blank/nihilo.toml")),
     ("hw/main.nhl", include_str!("../templates/blank/hw/main.nhl")),
     ("fw/main.c", include_str!("../templates/blank/fw/main.c")),
+];
+const WIFI: Files = &[
+    ("nihilo.toml", include_str!("../../../examples/wifi-lamp/nihilo.toml")),
+    ("hw/main.nhl", include_str!("../../../examples/wifi-lamp/hw/main.nhl")),
+    ("fw/main.c", include_str!("../../../examples/wifi-lamp/fw/main.c")),
 ];
 const SENTINEL: Files = &[
     ("nihilo.toml", include_str!("../../../examples/sentinel/nihilo.toml")),
@@ -83,11 +111,7 @@ impl Init {
         if name.is_empty() {
             return fail(Diag::error("E002", "the device needs a name with at least one letter").help("give one with --name"));
         }
-        let project = match self.from {
-            Template::Blank => BLANK,
-            Template::Sentinel => SENTINEL,
-            Template::Lever => LEVER,
-        };
+        let project = self.from.files();
         let shown = if root == Path::new(".") { "this directory".into() } else { root.display().to_string() };
         if let Some((taken, _)) = project.iter().find(|(f, _)| root.join(f).exists()) {
             return fail(Diag::error("E001", format!("{shown} already holds a project: {taken} exists")).help("choose an empty directory"));
@@ -98,14 +122,13 @@ impl Init {
             if path.exists() {
                 continue; // Such as a .gitignore the repository already has.
             }
-            let text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
-            // In the samples: their manifests, and what the device says when it starts.
-            let own = match self.from {
-                Template::Lever => ["\"lever", "machine Lever "],
-                _ => ["\"sentinel", "device Sentinel "],
-            };
-            let kind = own[1].split(' ').next().unwrap_or_default();
-            let text = text.replace(own[0], &format!("\"{name}")).replace(own[1], &format!("{kind} {} ", type_name(&name)));
+            let mut text = text.replace("{{name}}", &name).replace("{{Name}}", &type_name(&name));
+            if let Some((slug, device)) = self.from.names() {
+                text = text.replace(&format!("\"{slug}"), &format!("\"{name}"));
+                for kind in ["device", "machine"] {
+                    text = text.replace(&format!("{kind} {device} "), &format!("{kind} {} ", type_name(&name)));
+                }
+            }
             let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, text));
             if let Err(e) = made {
                 return fail(io(&path, e));

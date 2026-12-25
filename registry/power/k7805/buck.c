@@ -2,6 +2,7 @@
 #define CONVERTER_FB PIN_VOUT
 /* Before the first pulse both ends of the coil have the voltage of the output. */
 #define PIN_SW PIN_VOUT
+#define CONVERTER_HIDDEN
 #define CONVERTER_EN PIN_VIN
 #include "model/converter/converter.h"
 
@@ -20,6 +21,8 @@ static const converter_numbers NUMBERS = {
     .widest = 0.95,
     .quiet = 100e-6,
     .transition = 36e-9,
+    .high = 0.100,
+    .low = 0.100,
 };
 
 /* Nothing but its supply switches it. */

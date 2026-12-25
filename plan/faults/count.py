@@ -133,11 +133,33 @@ def count(defs, parts, nets, functions, cables):
         effect[("open", part, pin, "at its supply")].add((kind, part))
     hears = {f["pins"][p] for f in functions for p in f["pins"] if f["interface"] in ("input", "adc", "i2c", "usbfs") or p in ("rx", "miso", "sda", "scl", "in", "exti")}
     chips = {}
+    # What hangs outside, and is no source: the nets of each.
+    outside = {}
+    for p in parts:
+        d = defs.get(p["type"])
+        if d and d["class"] == "harness" and not any(k == "power-out" for _, k in d["pins"].values()):
+            outside[p["path"]] = [w for w in d["pins"] if p["path"] + "." + w in net_of]
+    classes = {p["path"]: defs[p["type"]]["class"] for p in parts if p["type"] in defs}
+    def around(n):
+        return {classes.get(x.rsplit(".", 1)[0]) for x in n["pins"]}
+    def wires_touch(path, pins, fits=lambda a, b: True):
+        for i, a in enumerate(pins):
+            for b in pins[i + 1:] if len(pins) <= 4 else pins[i + 1:i + 2]:
+                x, y = sorted((path + "." + a, path + "." + b))
+                if net_of[x]["name"] != net_of[y]["name"] and fits(a, b) and not any(n == x + " to " + y for n, _ in names):
+                    add("two wires that touch", path, joined(net_of[x]["name"], net_of[y]["name"]), x + " to " + y, True)
     for p in parts:
         d = defs.get(p["type"])
         path = p["path"]
         if d is None:
             print("  no definition:", p["type"]); continue
+        if path in outside:
+            plugs = lambda w: {x.rsplit(".", 1)[0] for x in net_of[path + "." + w]["pins"] if classes.get(x.rsplit(".", 1)[0]) in ("connector", "cable")}
+            ends = [w for w in outside[path] if around(net_of[path + "." + w]) - {"harness", "test-point", None}]
+            for w in ends:
+                if not plugs(w):
+                    add("wire open", path, ("open", path, w), path + "." + w + " open", True)
+            wires_touch(path, ends, lambda a, b: not plugs(a) & plugs(b))
         if d["class"] in ("harness", "test-point"):
             continue
         wired = [pin for pin in d["pins"] if path + "." + pin in net_of]
@@ -180,6 +202,10 @@ def count(defs, parts, nets, functions, cables):
             if na is None or nb is None or na["name"] == nb["name"]:
                 continue
             add("two pins beside each other joined", path, joined(na["name"], nb["name"]), path + "." + a + " to " + path + "." + b, True)
+        if d["class"] in ("connector", "cable"):
+            for thing, pins in outside.items():
+                there = {net_of[thing + "." + x]["name"] for x in pins}
+                wires_touch(path, [w for w in wired if net(w) in there])
         if d["class"] == "mcu":
             for what, word in (("frozen", "stands-still"), ("hangs", "hangs"), ("restarts for ever", "restarts"), ("clock half as fast", "slow"), ("clock twice as fast", "fast")):
                 add("controller " + what, path, (what, path), path + " " + word, False)

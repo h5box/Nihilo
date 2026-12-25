@@ -46,8 +46,7 @@ static struct {
     void (*wires)(void);
     int watching, told; /* `told` edges have been shown to the watchers */
     int faults_seen, wakes;
-    nh_time stalled; /* until then */
-    nh_time late;    /* what the last nh_core_resume() was given */
+    nh_time late; /* what the last nh_core_resume() was given */
 } r;
 
 /* ------------------------------------------------- what nh_cpu.h asks for */
@@ -125,10 +124,10 @@ void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t byt
 }
 void nh_flash_waits(nh_part *p, nh_time until) {
     (void)p;
-    r.stalled = until;
+    core()->cpu.flash_until = until;
 }
 nh_time rig_stalled(void) {
-    return r.stalled;
+    return core()->cpu.flash_until;
 }
 
 /* Between the bench and the chip. The core is never there at first. What the chip does then
@@ -195,6 +194,8 @@ static int first_event(void) {
 }
 
 static void show_edges(void) {
+    if (r.wires)
+        r.wires();
     while (r.told < b->edges) {
         bench_edge e = b->edge[r.told++];
         for (int i = 0; i < r.watching; i++)
@@ -222,8 +223,6 @@ static void advance(nh_time until, bool (*done)(void)) {
             r.wakes++;
             b->m->wake(&b->part, moved(b));
             settle(b);
-            if (r.wires)
-                r.wires();
         } else if (outside >= 0 && other <= b->now) {
             event e = r.events[outside];
             r.events[outside] = r.events[--r.waiting];
@@ -249,8 +248,6 @@ bool run_until(bool (*done)(void), nh_time limit) {
 
 static void played(void) {
     settle(b);
-    if (r.wires)
-        r.wires();
     run_for(0);
 }
 
@@ -408,7 +405,7 @@ void rig_start(void) {
 void rig_off(void) {
     bench_power(b, false);
     r.stands = true;
-    r.stalled = 0;
+    core()->cpu.flash_until = 0;
 }
 
 void rig_on(void) {
