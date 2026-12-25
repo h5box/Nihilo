@@ -189,7 +189,7 @@ impl Script {
                 Move::Send(part, bytes) => Action::Send { part, bytes },
                 Move::Ambient { celsius, over } => Action::Ambient { celsius, over },
                 // No script has any of these.
-                Move::Inject(..) | Move::Param { .. } => return None,
+                Move::Inject(..) | Move::Param { .. } | Move::Source { .. } => return None,
             };
             Some(Step { at, node: None, action })
         };
@@ -239,6 +239,8 @@ pub struct Found {
     record: Record,
     /// When it was asked for it, on the clock of the simulation.
     asked: f64,
+    /// When the first of its answer had come.
+    heard: f64,
     pub faults: Vec<LogLine>,
 }
 
@@ -299,7 +301,13 @@ impl<'a> Stage<'a> {
             for wait in OFF {
                 let found = self.play_and_ask(script, &[], start, wait)?;
                 if found.record.boots.len() > boot {
-                    let began = found.asked - found.record.boots[boot].end;
+                    let ran = found.record.boots[boot].end;
+                    // A question may wait in the cable while the device hangs, and one that starts only then answers
+                    // it. Its clock says nothing about the moment of the question.
+                    if found.heard - found.asked > ran && wait < OFF[OFF.len() - 1] {
+                        continue;
+                    }
+                    let began = found.asked - ran;
                     let off = began - script.starts[boot].1;
                     script.starts[boot..].iter_mut().for_each(|s| s.1 += off);
                     script.cues.iter_mut().filter(|c| c.noticed >= start).for_each(|c| c.at += off);
@@ -348,7 +356,7 @@ impl<'a> Stage<'a> {
             faults.extend(complaints(&s.hear()?));
             act(&mut s, ask)?;
         }
-        let (first, mut asked) = (s.now(), s.now());
+        let (first, mut asked, mut heard_at) = (s.now(), s.now(), None);
         let mut texts: Vec<(PartId, Vec<u8>)> = Vec::new();
         while s.now() < first + prints {
             // It may have been off, and then nobody has heard the question.
@@ -368,6 +376,9 @@ impl<'a> Stage<'a> {
                     }
                 }
             }
+            if !texts.is_empty() {
+                heard_at.get_or_insert(s.now());
+            }
             for (_, text) in &texts {
                 let text = String::from_utf8_lossy(text);
                 if Record::is_whole(&text) {
@@ -377,7 +388,7 @@ impl<'a> Stage<'a> {
                     }
                     let record = Record::read(&text)?;
                     self.same_box(&record)?;
-                    return Ok(Found { record, asked, faults });
+                    return Ok(Found { record, asked, heard: heard_at.unwrap_or(asked), faults });
                 }
             }
         }
@@ -437,6 +448,7 @@ fn act(s: &mut Session, m: &Move) -> Result<(), Diag> {
         Move::Inject(net, what) => s.inject(None, *net, *what),
         Move::Set { part, stimulus, value, over } => s.stimulus(None, *part, stimulus, *value, *over),
         Move::Param { part, element, param, value } => s.param(None, *part, element, param, *value),
+        Move::Source { part, element, volts } => s.source(None, *part, element, *volts),
         Move::Send(part, bytes) => s.send(None, *part, bytes),
         Move::Ambient { celsius, over } => s.ambient(None, *celsius, *over),
     }

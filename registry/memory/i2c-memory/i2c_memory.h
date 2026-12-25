@@ -11,10 +11,10 @@
  * the time and looks at the voltage itself. It is empty in the beginning, 0xff everywhere, unless a scenario
  * fills it, from address 0 on.
  *
- * Columns: `write_time` of a page, `quiet` and `writing`, the supply currents; `least`, the voltage
- * from which on it works.
+ * Columns: `cycles`, so many writes the datasheet promises where it is hottest; `write_time` of a page, `quiet` and
+ * `writing`, the supply currents; `least`, the voltage from which on it works.
  *
- * Left out: the current of a transfer, wear, and the identification page. */
+ * Left out: the current of a transfer, what wear does to the bytes, and the identification page. */
 #include "nh_model.h"
 
 enum { NO_ACK, MUTE };
@@ -118,6 +118,12 @@ static void stop(nh_part *p, void *state, int port) {
     if (m->left || !m->changed)
         return;
     m->left = LOOKS;
+#if PAGE
+    /* ST counts for each group of four bytes. */
+    for (unsigned i = 0; i < PAGE; i += 4)
+        if (m->changed >> i & 15)
+            nh_wears(p, (m->at & ~(PAGE - 1u)) + i, 4, nh_param(p, PARAM_CYCLES));
+#endif
     m->step = (nh_time)(nh_param(p, PARAM_WRITE_TIME) * 1e12 / LOOKS + 0.5);
     nh_load(p, POWER, nh_param(p, PARAM_WRITING));
     nh_wake_at(p, nh_now(p) + m->step);

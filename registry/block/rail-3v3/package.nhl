@@ -11,8 +11,8 @@ use power/ap2112k
 // Into a short it folds back to 73 mA and stands that for good. A load that takes more than this before it has any voltage
 // keeps it down; chips and resistors do not.
 module Rail3v3 {
-    brief "3.3 V from 5 V, and `good`"
-    port vin 5V
+    brief "3.3 V from 4.6 to 5.5 V: 200 mA in 50 C, 140 mA in 70 C, 100 mA in 85 C. good is low while v3v3 is below 2.93 V and 200 ms longer: for the reset of a controller; 10 kohm pull it up. vin may be a plug with a metre of live cable. A short of v3v3 may stay; a load that takes more than 50 mA before there is any voltage keeps it down"
+    port vin
     port gnd ground
     port v3v3 3.3V
     // Low, by an open drain with 10 kohm to 3.3 V, below 2.93 V and for 200 ms after. For the reset of a controller, so that it
@@ -24,7 +24,10 @@ module Rail3v3 {
     ldo.EN -- vin
     ldo.GND -- gnd
     ldo.VOUT -- v3v3
-    vin -- cin: Cap(10uF, volts: 25V) -- gnd
+    // Plugged into a metre of live cable, a capacitor alone rings up to 12 V, and the chip bears 6.5 V.
+    vin -- cin: Cap(1uF, volts: 25V) -- gnd
+    net damp amps 0.3A
+    vin -- r_damp: PowerRes(0.56ohm) -- damp -- c_damp: Cap(22uF, volts: 25V) -- gnd
     v3v3 -- cout: Cap(10uF, volts: 25V) -- gnd
 
     watch: Tlv803s
@@ -35,6 +38,8 @@ module Rail3v3 {
 
     layout {
         place cin near ldo.VIN within 4mm
+        place r_damp near ldo.VIN within 8mm
+        place c_damp near r_damp within 5mm
         place cout near ldo.VOUT within 4mm
         place watch near cout within 10mm
     }

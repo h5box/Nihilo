@@ -111,6 +111,7 @@ static void flash_erases(nh_part *p, chip *c) {
     c->flash.at = cr & F_MER ? 0 : sector_at(n);
     c->flash.erasing = cr & F_MER ? FLASH_BYTES : sector_bytes(n);
     flash_wipes(p, c->flash.at, c->flash.erasing, false);
+    nh_wears(p, FLASH_BASE + c->flash.at, c->flash.erasing, 10e3); /* NEND, DS8626 table 42 */
     flash_starts(p, c, erase_time(c->flash.erasing, F_PSIZE(cr)));
 }
 

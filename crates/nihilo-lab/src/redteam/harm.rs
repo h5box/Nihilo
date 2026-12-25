@@ -1,7 +1,7 @@
 //! What an attack has destroyed.
 
 use nihilo_ir::*;
-use nihilo_native::judge::{Overload, overloads};
+use nihilo_native::judge::{Overload, junction_watts, overloads};
 
 /// Human body model: 100 pF behind 1500 ohm.
 const BODY_FARADS: f64 = 100e-12;
@@ -94,10 +94,18 @@ pub fn beyond_knowledge(d: &Design, n: &NodeReport) -> Vec<Overload> {
 /// There is no unit for charge; its symbol is added where it is shown.
 const COULOMB: Unit = Unit::One;
 
+/// Heat of the surges in a report over so many seconds: all of its heat but what the mean current makes at a junction.
+fn bursts(d: &Design, n: &mut NodeReport, seconds: f64) {
+    for (part, p) in n.parts.iter_mut().enumerate() {
+        p.burst_joules = (p.avg_watts - junction_watts(d, part, p.avg_amps)).max(0.0) * seconds;
+    }
+}
+
 /// Damage done by anything else, from a report over so many seconds.
 pub fn loaded(d: &Design, n: &NodeReport, seconds: f64, hottest: Option<f64>) -> Vec<Overload> {
     let share = (seconds / HEAT_SECONDS).min(1.0);
     let mut n = n.clone();
+    bursts(d, &mut n, seconds);
     for p in &mut n.parts {
         p.avg_watts *= share;
         p.avg_amps *= share;
@@ -134,7 +142,9 @@ pub fn nearly(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Op
             s.clamp_sustained_amps += CLAMP_AMPS;
         }
     }
+    bursts(d, &mut n, seconds);
     for p in &mut n.parts {
+        p.burst_joules *= AMPS;
         p.avg_watts *= AMPS * crowded.max(1.0);
         p.avg_amps *= AMPS * crowded.max(1.0);
         p.peak_amps *= AMPS;
@@ -166,7 +176,7 @@ pub fn hung(d: &Design, n: &NodeReport, part: PartId) -> Option<Hung> {
         pins.filter_map(|(_, net)| *net).filter(|net| *net != d.ground)
     };
     let low = |net: NetId| {
-        let (nominal, s) = (d.nets[net].least_volts().filter(|v| *v > 0.0)?, n.nets[net]);
+        let (nominal, s) = (d.nets[net].volts.filter(|v| *v > 0.0)?, n.nets[net]);
         (s.max_volts < DOWN * nominal).then_some(Hung { net, volts: s.avg_volts, nominal })
     };
     let starves = on(PinKind::PowerIn).any(|net| low(net).is_some());
@@ -220,6 +230,7 @@ pub fn amount(o: &Overload, value: f64) -> String {
 mod tests {
     use super::super::sample::healthy;
     use super::*;
+    use nihilo_ir::math::Exact as _;
 
     /// A device at which nothing happens, but for what one pin and one part suffer.
     fn report(d: &Design, pin: PinStress, part: PartId, load: PartStress) -> NodeReport {
@@ -229,6 +240,8 @@ mod tests {
             end: None,
             batteries: Vec::new(),
             nowhere: Vec::new(),
+            undebugged: Vec::new(),
+            worn: Vec::new(),
             hanging: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),
@@ -298,6 +311,23 @@ mod tests {
         assert!(what(at_the_pin, 8e3).is_empty());
         assert_eq!(what(at_the_pin, 15e3), [SPARK]);
         assert!(what(elsewhere, 8e3).contains(&SPARK_VOLTS));
+    }
+
+    /// The M7 behind a plug with 12 V, which charges 10 uF and then carries 0.3 A: 33 A for a microsecond, by the solver, and
+    /// 0.3 A x (1.577 x 25.69 mV x ln(0.3 / 1.2e-11) + 73 mohm x 0.3 A) in every second. A second of 5 A is no surge.
+    #[test]
+    fn a_plug_goes_in() {
+        let mut d = healthy(&[]);
+        let part = d.part_by_path("dled").unwrap();
+        let id = d.parts[part].def;
+        d.defs[id].ratings = Ratings { peak_amps: Some(30.0), surge_seconds: Some(8.3e-3), ..Ratings::default() };
+        d.parts[part].elements[0].params.extend([("is", 1.2e-11), ("n", 1.577), ("rs", 0.073)].map(|(k, v)| (k.to_string(), v)));
+        let found = |amps: f64| {
+            let watts = amps * (1.577 * 0.02569 * (amps / 1.2e-11f64).ln_() + 0.073 * amps);
+            let load = PartStress { peak_amps: 33.0, avg_amps: amps, avg_watts: watts, ..PartStress::default() };
+            loaded(&d, &report(&d, spark(&d, "mcu.PD6", 0.0, 0.0), part, load), 1.0, None).len()
+        };
+        assert_eq!((found(0.3), found(5.0)), (0, 1));
     }
 
     /// 1/8 W kills a resistor of 1/10 W, but not within a tenth of a second.

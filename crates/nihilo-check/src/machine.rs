@@ -47,7 +47,7 @@ pub struct Numbers {
 /// The same numbers that [`check_machine`] judges.
 pub fn numbers(m: &Machine) -> Numbers {
     let (w, mut told) = (Wiring::new(m, None), Diags::default());
-    Numbers { feeds: supplies(m, &w, &mut told), holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
+    Numbers { feeds: supplies(&at_one_end(m, true), &w, &mut told), holds: held(m, &mut told), buses: busy(m, &w, &mut told) }
 }
 
 pub fn check_machine(m: &Machine) -> Diags {
@@ -62,12 +62,13 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     ends(m, &mut out);
     grounds(m, &w, &mut out);
     levels(m, &w, &mut out);
+    let low = varies(m).then(|| at_one_end(m, false));
+    let m = &at_one_end(m, true);
     supplies(m, &w, &mut out);
-    let low = at_lowest(m);
     if let Some(low) = &low {
         let mut found = Diags::default();
         supplies(low, &w, &mut found);
-        crate::join(&mut out, found);
+        join(&mut out, found);
     }
     benches(m, &mut out);
     bodies(m, &mut out);
@@ -79,7 +80,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     for stop in &m.stops {
         let mut found = proof(&crate::stop::read_by_a_proof(m, stop));
         if let Some(low) = &low {
-            crate::join(&mut found, proof(&crate::stop::read_by_a_proof(low, stop)));
+            join(&mut found, proof(&crate::stop::read_by_a_proof(low, stop)));
         }
         found.0.iter_mut().for_each(|d| d.span = stop.origin.clone());
         out.extend(found);
@@ -88,13 +89,29 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     out
 }
 
-/// The same with every supply at the lower end of its range. None if no supply has a range.
-fn at_lowest(m: &Machine) -> Option<Machine> {
-    let low: Vec<Option<Design>> = m.designs.iter().map(crate::at_lowest).collect();
-    low.iter().any(Option::is_some).then(|| {
-        let designs = low.into_iter().zip(&m.designs).map(|(low, d)| low.unwrap_or_else(|| d.clone())).collect();
-        Machine { designs, ..m.clone() }
-    })
+fn varies(m: &Machine) -> bool {
+    m.designs.iter().flat_map(|d| &d.nets).any(|n| n.class.varies_to_volts.is_some())
+}
+
+/// The machine with every supply that varies at one end: the one farther from ground, or the nearer one.
+fn at_one_end(m: &Machine, far: bool) -> Machine {
+    let mut m = m.clone();
+    for net in m.designs.iter_mut().flat_map(|d| &mut d.nets) {
+        let most = net.class.varies_to_volts.take();
+        net.volts = most.filter(|_| far).or(net.volts);
+    }
+    m
+}
+
+/// Adds what is wrong at the other end of a range. The same finding stays once, as it is worse.
+fn join(out: &mut Diags, more: Diags) {
+    for d in more.0 {
+        match out.0.iter_mut().find(|x| (&x.code, &x.subject, &x.span) == (&d.code, &d.subject, &d.span)) {
+            Some(x) if d.severity > x.severity => *x = d,
+            Some(_) => {}
+            None => out.push(d),
+        }
+    }
 }
 
 /// Which nets of different units are one, joined by cables.
@@ -176,6 +193,20 @@ fn ends(m: &Machine, out: &mut Diags) {
             if !used.is_empty() {
                 let text = format!("cable {} brings a wire to {}, where the board has nothing", c.name, used.join(", "));
                 out.push(about(m, Diag::warning("J001", text), c).help("wire the contact on that board, or leave the wire out"));
+            }
+            let Some(held) = def.ratings.wires_m2.map(|r| Range::new(r.min * 1e6, r.max * 1e6)) else { continue };
+            // As the sizes are written, not as they are counted in square metres.
+            let fits = |w: &f64| (held.min * (1.0 - 1e-9)..=held.max * (1.0 + 1e-9)).contains(w);
+            if let Some(size) = c.wires.iter().map(|w| w.section_mm2).find(|w| !fits(w)) {
+                let round = |v: f64| (v * 1000.0).round() / 1000.0;
+                let range = match (held.min.is_finite(), held.max.is_finite()) {
+                    (true, true) => format!("{} to {} mm2", round(held.min), round(held.max)),
+                    (true, false) => format!("no less than {} mm2", round(held.min)),
+                    _ => format!("no more than {} mm2", round(held.max)),
+                };
+                let text = format!("a wire of cable {} has {} mm2, and the contacts of {name} hold {range}", c.name, round(size));
+                let help = "take another wire, or another connector: one that is too thin slips out, one too thick does not go in";
+                out.push(about(m, Diag::warning("J001", text), c).help(help));
             }
         }
     }
@@ -266,8 +297,8 @@ fn levels(m: &Machine, w: &Wiring, out: &mut Diags) {
     for g in &w.groups {
         // Of ranges the ends that are nearest to each other.
         let of = |volts: &dyn Fn(&Net) -> Option<f64>| g.iter().filter_map(|p| Some((*p, volts(&m.design(p.0).nets[p.1])?))).collect();
-        let tops: Vec<(Place, f64)> = of(&|n| n.volts.zip(n.least_volts()).map(|(a, b)| a.max(b)));
-        let bottoms: Vec<(Place, f64)> = of(&|n| n.volts.zip(n.least_volts()).map(|(a, b)| a.min(b)));
+        let tops: Vec<(Place, f64)> = of(&|n| n.volts.zip(n.most_volts()).map(|(a, b)| a.max(b)));
+        let bottoms: Vec<(Place, f64)> = of(&|n| n.volts.zip(n.most_volts()).map(|(a, b)| a.min(b)));
         let low = tops.iter().min_by(|a, b| a.1.total_cmp(&b.1));
         let high = bottoms.iter().max_by(|a, b| a.1.total_cmp(&b.1));
         if let (Some((a, low)), Some((b, high))) = (low, high)
@@ -974,7 +1005,8 @@ fn moved(m: &Machine, out: &mut Diags) {
 
 fn held(m: &Machine, out: &mut Diags) -> Vec<Hold> {
     let mut all = Vec::new();
-    let (Moving { bodies, .. }, _) = Moving::new(m, |d| rotor(m, d));
+    let (Moving { bodies, .. }, light) = Moving::new(m, |d| rotor(m, d));
+    out.extend(light);
     for mut h in bodies.hardest() {
         // What sines and cosines leave of nothing.
         if h.torque < 1e-9 {

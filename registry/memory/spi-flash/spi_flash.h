@@ -150,6 +150,9 @@ static void begin(nh_part *p, flash *f, int typical, int longest) {
     double t = nh_param(p, typical), slow = nh_stimulus(p, STIM_SLOWNESS);
     t += (nh_param(p, longest) - t) * slow;
     f->doing = f->command;
+    if (f->doing == ERASE_SECTOR || f->doing == ERASE_BLOCK32 || f->doing == ERASE_BLOCK64 || f->doing == ERASE_CHIP ||
+        f->doing == ERASE_CHIP60)
+        nh_wears(p, f->at & ~(extent(f->doing) - 1), extent(f->doing), nh_param(p, PARAM_CYCLES));
     f->ready = nh_now(p) + (nh_time)(t * 1e12 + 0.5);
     f->status[0] |= BUSY;
 }
@@ -377,8 +380,9 @@ static uint8_t answer(flash *f) {
 
 static uint32_t word(nh_part *p, void *state, int port, uint32_t in, int bits) {
     flash *f = state;
-    (void)port;
     if (!bits) {
+        /* Modes 0 and 3: the level at which the clock rests tells them apart. */
+        nh_listen(p, port, &(nh_msg){.flags = nh_level(p, PIN_CLK) ? NH_CPOL | NH_CPHA : 0});
         f->count = 0;
         f->command = 0;
         look(p, f);

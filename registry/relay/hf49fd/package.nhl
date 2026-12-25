@@ -32,5 +32,6 @@ part Hf49fd05 {
         pad 3 tht circle 1.8mm x 1.8mm at -6.49mm 1.6mm drill 1mm
         pad 4 tht circle 1.8mm x 1.8mm at -9.03mm 1.6mm drill 1mm
     }
+    // No opening: its contacts are in a case of their own.
     body 20mm x 5mm x 12.5mm leads 3.5mm color "#e4e4e0"
 }

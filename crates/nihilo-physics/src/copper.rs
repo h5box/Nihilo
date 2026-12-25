@@ -203,7 +203,7 @@ fn thinnest(d: &Design, l: &Layout, net: NetId) -> f64 {
 /// Volts that a pin gets beyond the least it works with, if the source is exact and
 /// ground loses nothing. Endless where the package does not say.
 fn spare(d: &Design, net: NetId, (pin, lost): &(PinRef, f64)) -> f64 {
-    let least = judge::least(d, *pin).zip(d.nets[net].least_volts());
+    let least = judge::least(d, *pin).zip(d.nets[net].volts);
     least.map_or(f64::INFINITY, |(min, volts)| volts.abs() - lost - min)
 }
 

@@ -35,7 +35,7 @@ fn edge(d: &Design, runs: &[SimReport], net: NetId) -> Option<EdgeReport> {
     let supplies = d.supplies_of(net);
     let steady = |n: &&NodeReport| {
         let sinks = |(s, stress): (&NetId, &NetStress)| {
-            stress.settled_at.is_some() && stress.settled_min_volts < STEADY * d.nets[*s].least_volts().unwrap_or(0.0)
+            stress.settled_at.is_some() && stress.settled_min_volts < STEADY * d.nets[*s].volts.unwrap_or(0.0)
         };
         !supplies.iter().filter_map(|s| Some((s, n.nets.get(*s)?))).any(sinks)
     };

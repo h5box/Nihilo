@@ -122,6 +122,55 @@ TEST(nothing_elsewhere) {
     CHECK(get(0x08000000) == 0xffffffff && get(0) == 0xffffffff);
 }
 
+/* RM 3.4.1 and 3.4.2: what belongs to the external oscillator does nothing without it, but can be read back. */
+TEST(external_oscillator_that_stays_off) {
+    enum { HSEBYP = 1 << 18, CSSON = 1 << 19, PLLON = 1 << 24 };
+    rig_start(NULL);
+    set(RCC_CTLR, get(RCC_CTLR) | CSSON | HSEBYP);
+    CHECK((get(RCC_CTLR) & (0xf << 16)) == (CSSON | HSEBYP));
+    set(RCC_CFGR0, 0x10020);
+    CHECK(get(RCC_CFGR0) == 0x10020);
+    run_for(NH_MS);
+    no_fault();
+    set(RCC_CTLR, get(RCC_CTLR) | PLLON);
+    fault("the external oscillator as source of the PLL is not modelled");
+}
+
+/* RM 3.4.6, 7.3.2.1, 10.4.7, 10.4.19, 12.10.5 to 12.10.7 and 17.2.1: what only says how, for something that is off */
+TEST(settings_of_what_is_off) {
+    static const struct {
+        uint32_t addr, value;
+    } list[] = {
+        {AFIO_PCFR1, 1},      {EXTEN_CTR, 0x60440}, {TIM1 + DMACFGR, 0x305}, {TIM1 + CHCTLR1, 0x6c},
+        {USART_CTLR2, 0x760}, {USART_CTLR3, 0x414}, {USART_GPR, 0x1234},     {RCC_AHBPCENR, 1},
+    };
+    rig_start(NULL);
+    all_clocks();
+    for (unsigned i = 0; i < sizeof list / sizeof *list; i++) {
+        set(list[i].addr, list[i].value);
+        CHECK(get(list[i].addr) == list[i].value);
+    }
+    no_fault();
+    set(TIM1 + SMCFGR, 5 << 4 | 6);
+    fault("an output that a trigger speeds up");
+    set_csr(MSTATUS, 1 << 3);
+    wfi();
+    fault("a RAM that stops in Sleep");
+}
+
+/* QingKeV2 debug manual, tables 3-2, 3-3 and 3-6 */
+TEST(data_of_the_debug_module) {
+    enum { DATA0 = 0xe00000f4 };
+    rig_start(NULL);
+    CHECK(get(DATA0) == 0 && get(DATA0 + 4) == 0);
+    set(DATA0 + 4, 0x12345678);
+    set(DATA0, 0x80);
+    CHECK(get(DATA0) == 0x80 && get(DATA0 + 4) == 0x12345678);
+    no_fault();
+    CHECK(get(DATA0 + 8) == 0);
+    fault("there is nothing at the address");
+}
+
 /* What has an effect on the chip and none in the model. */
 TEST(refusals) {
     static const struct {
@@ -130,16 +179,13 @@ TEST(refusals) {
     } list[] = {
         {RCC_CTLR, 0x10083, "the external oscillator"},
         {RCC_CFGR0, 0x04000020, "the clock output MCO"},
-        {RCC_CFGR0, 0x10020, "source of the PLL"},
-        {RCC_AHBPCENR, 0, "a RAM that stops in Sleep"},
-        {AFIO_PCFR1, 1, "SPI1_RM"},
         {AFIO_PCFR1, 0x8000, "the crystal on PA1 and PA2"},
         {AFIO_PCFR1, 0x800000, "LSI as input of TIM1_CH1"},
         {AFIO_EXTICR, 1, "port code 01b"},
         {PFIC_ITHRESDR, 0x80, "ITHRESDR"},
         {EXTEN_CTR, 0x10000, "EXTEN_CTR"},
         {TIM1 + SMCFGR, 4, "one timer as trigger of the other"},
-        {TIM1 + DMAADR, 1, "TIM"},
+        {TIM1 + DMAADR, 1, "a burst of a timer's DMA requests"},
         {USART_CTLR1, 0x2002, "USART1"},
         {USART_CTLR2, 0x4000, "USART1"},
         {USART_CTLR3, 0x100, "USART1"},
@@ -162,6 +208,9 @@ int main(void) {
     RUN(nothing_works_without_clock);
     RUN(units_are_reset);
     RUN(nothing_elsewhere);
+    RUN(external_oscillator_that_stays_off);
+    RUN(settings_of_what_is_off);
+    RUN(data_of_the_debug_module);
     RUN(refusals);
     puts("ok");
 }

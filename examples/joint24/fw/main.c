@@ -39,6 +39,14 @@
 #define NUMBER 1
 #endif
 #define FIRST_NODE NUMBER
+// What hangs behind the motor, where a machine says it: 1 if the gear turns the joint the other way round, and rad/s of
+// the joint above which it does not push.
+#ifndef REVERSED
+#define REVERSED 0
+#endif
+#ifndef SPEED_MAX
+#define SPEED_MAX 20
+#endif
 
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
@@ -67,8 +75,9 @@ static const joint_config CONFIG = {
     .encoder_age_s = 22e-6f,
     .encoder_hertz = 300,
     .ratio = 15,
+    .reversed = REVERSED,
     .torque_max = 8,
-    .speed_max = 20,
+    .speed_max = SPEED_MAX,
     .low = -3.1f,
     .high = 3.1f,
     .patience_s = 0.1f,

@@ -19,7 +19,7 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
     Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, FirmwareSpec, Limits,
     Net, NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
-    Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
+    Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Undebugged, Unit, Warmth, Wear, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -244,7 +244,7 @@ impl Builder<'_> {
                 range: Some(Range::new(0.0, 1.0)),
                 bench: None,
                 passing: false,
-                piece: false,
+                differs: false,
                 instrument: false,
                 brief: format!("whether wire {} of the cable is whole", i + 1),
                 ask: None,
@@ -369,6 +369,7 @@ impl Whole {
             busy: n.busy.iter().map(|amps| parts.iter().map(|p| p.map_or(0.0, |p| amps[p])).collect()).collect(),
             end: n.end.as_ref().map(|e| End {
                 amps: parts.iter().map(|p| p.map_or(0.0, |p| e.amps[p])).collect(),
+                watts: parts.iter().map(|p| p.map_or(0.0, |p| e.watts[p])).collect(),
                 volts: nets.iter().map(|net| e.volts[*net]).collect(),
                 ..e.clone()
             }),
@@ -376,6 +377,12 @@ impl Whole {
             hanging: n.hanging.iter().filter_map(|p| Some(PinRef { part: own[p.part]?, ..*p })).collect(),
             nets: nets.iter().map(|net| n.nets[*net]).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
+            undebugged: n
+                .undebugged
+                .iter()
+                .filter_map(|u| Some(Undebugged { pin: PinRef { part: own[u.pin.part]?, ..u.pin }, ..*u }))
+                .collect(),
+            worn: n.worn.iter().filter_map(|w| Some(Wear { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
         };
         SimReport { checks: Vec::new(), nodes: r.nodes.iter().map(one).collect(), ..r.clone() }

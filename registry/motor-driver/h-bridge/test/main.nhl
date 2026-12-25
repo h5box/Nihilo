@@ -90,7 +90,6 @@ device Bridges {
     drv8833.VM -- V5
     drv8833.GND -- GND
     drv8833.PAD -- GND
-    drv8833.BISEN -- GND
     V33 -- rfault: Res(10k) -- drv8833.nFAULT
     drv8833.VINT -- cvint: Cap(2.2uF) -- GND
     drv8833.VCP -- cvcp: Cap(10nF) { near drv8833.VCP within 5mm } -- V5
@@ -195,6 +194,9 @@ device Bridges {
         rsa: Shunt
         rsa.A -- drv8833.AISEN
         rsa.B -- GND
+        rsb: Shunt
+        rsb.A -- drv8833.BISEN
+        rsb.B -- GND
         h37: Hands
         h37.VCC -- V33
         h37.GND -- GND
@@ -304,6 +306,7 @@ scenario forward for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -352,6 +355,7 @@ scenario half-the-pulses for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -396,6 +400,10 @@ scenario held-at-the-limit for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 400mohm
+    set h33b.one 100%
+    set i33b.ohms 3ohm
+    set i33b.henries 10mH
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -416,6 +424,8 @@ scenario held-at-the-limit for 15ms {
     expect volts i70.AMPS 2.09V..2.222V from 12ms
     expect volts i71.AMPS 1.842V..1.959V from 12ms
     expect volts i50.AMPS 1.9V..2.02V from 12ms
+    // 0.2 V at 400 milliohms.
+    expect volts i33b.AMPS 0.47V..0.51V from 12ms
     expect volts i33a.AMPS 0.95V..1.01V from 12ms
 }
 
@@ -429,6 +439,7 @@ scenario short-circuit for 40ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -455,6 +466,7 @@ scenario outputs-joined for 40ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -480,6 +492,7 @@ scenario nobody-at-the-inputs for 10ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -496,6 +509,7 @@ scenario asleep for 10ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -520,6 +534,7 @@ scenario what-the-current-pins-tell for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -553,6 +568,7 @@ scenario cut-short-cycle-by-cycle for 15ms {
     set rs50.ohms 250mohm
     set rilim.ohms 33k
     set rsa.ohms 200mohm
+    set rsb.ohms 1mohm
     set limit76.volts 2.5V
     set r76.ohms 1.5k
     set r76b.ohms 1.5k
@@ -585,4 +601,25 @@ scenario slow-edges for 40ms {
     at 20ms set rsr.ohms 1ohm
     at 20.1ms set h82.two 100%
     expect volts i82.AMPS 2.85V..3V from 35ms
+}
+
+// Section 7.4.2: 1 ms after nSLEEP fell the DRV8876 has let go of its motor, and nothing is told at IPROPI.
+// AMPS is the mean of half a millisecond.
+scenario falls-asleep for 12ms {
+    set supply24.volts 24V
+    set supply5.volts 5V
+    set supply33.volts 3.3V
+    set limit76.volts 2.5V
+    set r76.ohms 1.5k
+    set r76b.ohms 1.5k
+    set rilim.ohms 33k
+    set rsr.ohms 1ohm
+    set h76.on 1
+    set h76.one 100%
+    set i76.ohms 24ohm
+    at 6ms set h76.on 0
+    expect volts i76.AMPS -0.99V..-0.95V from 5ms to 6ms
+    expect volts drv8876.IPROPI 1.42V..1.49V from 5ms to 6ms
+    expect volts i76.AMPS -0.01V..0.01V from 10ms
+    expect volts drv8876.IPROPI ..0.01V from 8ms
 }

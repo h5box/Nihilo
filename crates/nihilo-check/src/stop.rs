@@ -82,7 +82,7 @@ const DROPS: f64 = 1.0 / 3.0;
 /// At this current, in amperes, a diode in a supply is taken to lose its volts: more than any gate needs.
 const FEEDS_AMPS: f64 = 0.01;
 /// Volts of the junction at so many amperes, ohms of what is in series. An estimate for a clamp in a chip.
-const CLAMP: Drop = Drop { slope: THERMAL, amps: 1e-14, ohms: 0.0, cold: COLD_DROP, guess: false };
+const CLAMP: Drop = Drop { slope: THERMAL, amps: 1e-14, ohms: 0.0, cold: COLD_DROP, tight: 0.0, guess: false };
 /// The same where a part may have one and may have none.
 const GUESS: Drop = Drop { guess: true, ..CLAMP };
 /// kT/q at 25 °C.
@@ -1142,12 +1142,14 @@ struct Drop {
     amps: f64,
     ohms: f64,
     cold: f64,
+    /// Of one that is held against its direction: up to here it only leaks, volts.
+    tight: f64,
     /// Nobody says that it is there: it lifts what is behind it, and holds nothing down before it.
     guess: bool,
 }
 
 impl Drop {
-    const NONE: Drop = Drop { slope: 0.0, amps: 1.0, ohms: 0.0, cold: 0.0, guess: false };
+    const NONE: Drop = Drop { slope: 0.0, amps: 1.0, ohms: 0.0, cold: 0.0, tight: 0.0, guess: false };
 
     fn of(e: &Element) -> Drop {
         let value = |name: &str, other: f64| e.params.get(name).copied().unwrap_or(other);
@@ -1156,6 +1158,7 @@ impl Drop {
             amps: value("is", 1e-14).max(1e-30),
             ohms: value("rs", 0.0),
             cold: COLD_DROP,
+            tight: 0.0,
             guess: false,
         }
     }
@@ -2018,8 +2021,8 @@ impl Circuit {
         loop {
             let hears = |v: &usize| told.contains(&self.valves[*v].gate);
             let by_resistors = self.resistors.iter().filter(|r| r.ends.iter().any(|k| told.contains(k))).flat_map(|r| r.ends);
-            let by_ways = self.ways[0].iter().filter(|w| w.valves.iter().any(|v| hears(v))).flat_map(|w| [w.from, w.to]);
-            let by_chips = self.sources.iter().filter(|s| s.low.iter().chain(&s.high).chain(&s.valve).any(|v| hears(v))).map(|s| s.at);
+            let by_ways = self.ways[0].iter().filter(|w| w.valves.iter().any(&hears)).flat_map(|w| [w.from, w.to]);
+            let by_chips = self.sources.iter().filter(|s| s.low.iter().chain(&s.high).chain(&s.valve).any(&hears)).map(|s| s.at);
             let more: Vec<usize> = by_resistors.chain(by_ways).chain(by_chips).filter(|k| !ends(*k) && !told.contains(k)).collect();
             if more.is_empty() {
                 return told;
@@ -2534,6 +2537,15 @@ impl Circuit {
                 pin.operating.filter(|_| matches!(pin.kind, PinKind::Output | PinKind::Bidir)).map_or(f64::INFINITY, |r| r.max * RAIL);
             let cap = if feet.is_empty() { bears.min(made) } else { f64::INFINITY };
             let source = Source { at: pins[i], cap, pushes: pin.kind != PinKind::Analog, ..Source::none((unit, r)) };
+            // The output of an isolated converter on ground: its own ground is as far below. The net of the output has no volts to say
+            // how far, so the package has to.
+            if pin.kind == PinKind::PowerOut && pins[i] == GROUND {
+                let volts = pin.operating.or(pin.absolute).map_or(ANY_VOLTS, |r| r.max) * RAIL;
+                for foot in &feet {
+                    let (from, to, fed) = (*foot, GROUND, fed.clone());
+                    self.ways[0].push(Way { from, to, add: volts, part: id, diode: None, valves: Vec::new(), fed });
+                }
+            }
             // What lifts the ground of a chip lifts its pins: through a diode, or because it drives them low.
             let lifted_by = if self.small && pin.kind != PinKind::Ground { &feet[..] } else { &[] };
             for foot in lifted_by {
@@ -2782,6 +2794,10 @@ impl Circuit {
             }
             ElementKind::Diode => {
                 self.diode(ends[0], ends[1], id, Drop::of(e));
+                let leaks = def.ratings.leaks_amps.map(|r| r.min);
+                // A datasheet that says what comes through backwards and up to what voltage the diode may be used: up to there it
+                // does nothing else. The resistor below lets through more at a higher voltage, a diode hardly any more.
+                let rated = leaks.and(def.ratings.volts).unwrap_or(0.0);
                 // Microamperes come through far below the voltage it is sold for, and nothing here says how small a load is. So
                 // it takes nothing off what is behind it, and may keep back all of it and a tenth more.
                 if value("bv") > 0.0 && !self.small {
@@ -2789,12 +2805,15 @@ impl Circuit {
                     self.ways[0].push(Way { from, to, add: -value("bv"), part: id, diode: None, valves: Vec::new(), fed: Vec::new() });
                 } else if value("bv") > 0.0 {
                     let of = Drop::of(e);
-                    self.diode(ends[1], ends[0], id, Drop { cold: value("bv") * RAIL + of.cold, ..of });
+                    let cold = value("bv") * RAIL + of.cold;
+                    let tight = (cold * KNEE).max(rated);
+                    self.diode(ends[1], ends[0], id, Drop { cold, tight, ..of });
                 }
-                if value("is") * WARM > LEAKS && self.small {
+                let leaked = leaks.unwrap_or(0.0).max(value("is")) * WARM;
+                if leaked > LEAKS && self.small {
                     let behind = e.nodes.get(1).and_then(|n| if let Node::Pin(i) = n { m.design(id.0).parts[id.1].pins[*i] } else { None });
                     let volts = behind.and_then(|n| m.design(id.0).nets[n].volts).map_or(1.0, |v| v.abs().max(1.0));
-                    let ohms = volts / (value("is") * WARM);
+                    let ohms = volts / leaked;
                     self.resistors.push(Resistor {
                         ends: [ends[1], ends[0]],
                         ohms,
@@ -3804,10 +3823,13 @@ impl Circuit {
     fn share(&self, look: &Look, levels: &mut Levels) -> bool {
         let n = self.names.len();
         let volts = &levels.volts;
-        // One that breaks down at ten times as much and more lets nothing through but its leakage, which is a resistor of its own.
-        let blocks = |w: &Way| w.diode.is_some_and(|d| d.cold > COLD_BREAKS && d.cold >= volts[w.from] / KNEE);
-        let conducting = self.ways[look.side as usize].iter().enumerate().filter(|(_, w)| self.conducts(w, look, volts) && !blocks(w));
-        let (diodes, others): (Vec<_>, Vec<_>) = conducting.partition(|(_, w)| w.diode.is_some());
+        // So far below its breakdown it lets nothing through but its leakage, which is a resistor of its own.
+        let blocks = |w: &Way| w.diode.is_some_and(|d| d.cold > COLD_BREAKS && volts[w.from] <= d.tight);
+        let conducting = self.ways[look.side as usize].iter().enumerate().filter(|(_, w)| self.conducts(w, look, volts));
+        let (blocked, conducting): (Vec<_>, Vec<_>) = conducting.partition(|(_, w)| blocks(w));
+        // Taken to have what is on the other side of the diode, and has less even if nothing else comes to it but resistors.
+        let too_high: BTreeSet<usize> = blocked.into_iter().map(|(_, w)| w.to).collect();
+        let (diodes, others): (Vec<_>, Vec<_>) = conducting.into_iter().partition(|(_, w)| w.diode.is_some());
         let diodes: Vec<&Way> = diodes.into_iter().map(|(_, w)| w).collect();
         let of_ways = others.iter().map(|(i, w)| (w.to, self.carried(look, *i, w, volts)));
         let of_sources = self.sources.iter().filter_map(|s| Some((s.at, self.given_by(s, look, volts)?)));
@@ -3869,7 +3891,7 @@ impl Circuit {
                 }
                 let of_group: BTreeSet<usize> = group.iter().flat_map(|k| &touch[*k]).copied().collect();
                 let of_group: Vec<&(Give, Drop)> = of_group.into_iter().map(|i| &gives[i]).collect();
-                if of_group.iter().all(|(g, _)| given[g.to]) {
+                if of_group.iter().all(|(g, _)| given[g.to]) && !group.iter().any(|k| too_high.contains(k)) {
                     continue;
                 }
                 place.fill(None);

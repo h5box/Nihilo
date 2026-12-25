@@ -3,6 +3,7 @@ brief "Lying headers for plugs with screws, 3.81 mm"
 
 // Kangnex, drawings WJ15EDGRC-3.81 (header) and WJ15EDGK-3.81 (plug), both version A of 10 March 2024: 7 A and 160 V after
 // IEC, 8 A and 300 V after UL. The plug takes wires of up to 1.5 mm2. Standing ones are in `connector/screw-terminal`.
+// The plug is 16.3 mm long, of which 6.7 mm go in.
 // The maker does not number the contacts; 1 is on the left, seen from where the plug comes.
 
 part Plug2 {
@@ -33,7 +34,7 @@ part Plug2 {
         pin1 -4.85mm 0mm
     }
     body 8.5mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
-    opening plug 9.1mm x 7.85mm at 0mm -8mm 3.63mm
+    opening plug 9.1mm x 7.85mm at 0mm -8mm 3.63mm plugged 9.6mm
 }
 
 part Plug3 {
@@ -66,7 +67,7 @@ part Plug3 {
         pin1 -6.755mm 0mm
     }
     body 12.31mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
-    opening plug 12.91mm x 7.85mm at 0mm -8mm 3.63mm
+    opening plug 12.91mm x 7.85mm at 0mm -8mm 3.63mm plugged 9.6mm
 }
 
 part Plug4 {
@@ -101,7 +102,7 @@ part Plug4 {
         pin1 -8.66mm 0mm
     }
     body 16.12mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
-    opening plug 16.72mm x 7.85mm at 0mm -8mm 3.63mm
+    opening plug 16.72mm x 7.85mm at 0mm -8mm 3.63mm plugged 9.6mm
 }
 
 part Plug6 {
@@ -140,5 +141,5 @@ part Plug6 {
         pin1 -12.47mm 0mm
     }
     body 23.74mm x 9.2mm x 7.25mm at 0mm -3.4mm 0mm leads 3.5mm color "#2e8b3d"
-    opening plug 24.34mm x 7.85mm at 0mm -8mm 3.63mm
+    opening plug 24.34mm x 7.85mm at 0mm -8mm 3.63mm plugged 9.6mm
 }

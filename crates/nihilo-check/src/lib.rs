@@ -7,11 +7,14 @@
 
 mod board;
 mod bus;
+mod cell;
 mod commerce;
 mod currents;
+mod ends;
 mod facts;
 mod inlet;
 mod labels;
+mod leaks;
 mod load;
 mod machine;
 mod mates;
@@ -23,49 +26,64 @@ mod stop;
 mod traffic;
 
 pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers};
-use nihilo_ir::{Design, Diags};
+use nihilo_ir::{Design, Diag, Diags};
 pub use stop::proof;
 pub use traffic::Busy;
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.
-/// The same with every supply at the lower end of its range. None if no supply has a range.
-fn at_lowest(d: &Design) -> Option<Design> {
-    d.nets.iter().any(|n| n.class.least_volts.is_some()).then(|| {
-        let mut low = d.clone();
-        low.nets.iter_mut().for_each(|n| n.volts = n.class.least_volts.take().or(n.volts));
-        low
-    })
-}
-
-/// Adds what is wrong at the other end of a range. The same finding stays once, as it is worse.
-fn join(out: &mut Diags, more: Diags) {
-    for d in more.0 {
-        match out.0.iter_mut().find(|x| (&x.code, &x.subject, &x.span) == (&d.code, &d.subject, &d.span)) {
-            Some(x) if d.severity > x.severity => *x = d,
-            Some(_) => {}
-            None => out.push(d),
+/// Supplies that vary are looked at with all of them at their lower end, and with all of them at their upper one.
+pub fn check(d: &Design) -> Diags {
+    let varies: Vec<&str> = d.nets.iter().filter(|n| n.class.varies_to_volts.is_some()).map(|n| n.name.as_str()).collect();
+    let mut low = at_one_end(d);
+    // Asked of both ends at once.
+    let mut sources = Diags::default();
+    power::sources(&facts::Facts::new(d), &mut sources);
+    if varies.is_empty() {
+        low.extend(sources);
+        low.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
+        return low;
+    }
+    let mut upper = d.clone();
+    for net in &mut upper.nets {
+        net.volts = net.class.varies_to_volts.or(net.volts);
+    }
+    let high = at_one_end(&upper);
+    let same = |a: &Diag, b: &Diag| (&a.code, &a.span, &a.subject) == (&b.code, &b.span, &b.subject);
+    let mut out = Diags::default();
+    let ends = [("lower", &low, &high), ("upper", &high, &low)];
+    for (end, here, there) in ends {
+        for found in &here.0 {
+            // What both ends have is told once, at the worse of the two.
+            let worse = |x: &Diag| x.severity > found.severity || (x.severity == found.severity && end == "lower");
+            match there.0.iter().find(|x| same(x, found)) {
+                Some(other) if worse(other) => {}
+                Some(_) => out.push(found.clone()),
+                None => {
+                    let mut told = found.clone();
+                    told.message = format!("{} (with {} at the {end} end)", told.message, varies.join(", "));
+                    out.push(told);
+                }
+            }
         }
     }
+    out.extend(sources);
+    out.0.sort_by_key(|d| std::cmp::Reverse(d.severity));
+    out
 }
 
-pub fn check(d: &Design) -> Diags {
+fn at_one_end(d: &Design) -> Diags {
     let f = facts::Facts::new(d);
-    let electrical = |f: &facts::Facts| {
-        let mut out = Diags::default();
-        power::check(f, &mut out);
-        inlet::check(f, &mut out);
-        mates::check(f, &mut out);
-        measure::check(f, &mut out);
-        signal::check(f, &mut out);
-        load::check(f, &mut out);
-        currents::check(f, &mut out);
-        out
-    };
-    let mut out = electrical(&f);
-    if let Some(low) = at_lowest(d) {
-        join(&mut out, electrical(&facts::Facts::new(&low)));
-    }
-    power::sources(&f, &mut out);
+    let mut out = Diags::default();
+    power::check(&f, &mut out);
+    inlet::check(&f, &mut out);
+    mates::check(&f, &mut out);
+    measure::check(&f, &mut out);
+    signal::check(&f, &mut out);
+    ends::check(&f, &mut out);
+    leaks::check(&f, &mut out);
+    load::check(&f, &mut out);
+    currents::check(&f, &mut out);
+    cell::check(&f, &mut out);
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

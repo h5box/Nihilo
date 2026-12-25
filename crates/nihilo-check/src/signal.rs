@@ -22,6 +22,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
         }
     }
     half_duplex(f, out);
+    unsent(f, out);
     selects(f, out);
     addresses(f, out);
     for b in &f.d.buses {
@@ -49,7 +50,16 @@ fn both_drive(f: &Facts, drivers: &[PinRef]) -> Option<(PinRef, PinRef)> {
 
 fn contention(f: &Facts, net: NetId, out: &mut Diags) {
     let n = &f.d.nets[net];
-    let drivers: Vec<PinRef> = f.digital(net).filter(|(_, _, role)| *role == Role::Drives).map(|(r, _, _)| r).collect();
+    // A pin that goes both ways pushes as well while its chip answers. With the chip select on a supply it speaks I2C, and the
+    // pin is a bit of its address.
+    let answers = |r: &PinRef| {
+        let on = |p: &PortDef, role: &str| p.roles.iter().find(|(x, _)| x == role).map(|(_, pin)| *pin);
+        let selected = |cs: usize| f.d.parts[r.part].pins[cs].is_some_and(|n| f.d.nets[n].kind != NetKind::Power);
+        let spi = f.d.def(r.part).ports.iter().filter(|p| p.interface == Interface::Spi && on(p, "miso") == Some(r.pin));
+        !f.d.is_mcu(r.part) && spi.filter_map(|p| on(p, "cs")).any(selected)
+    };
+    let pushes = |r: &PinRef, role: Role| role == Role::Drives || (role == Role::Free && n.kind == NetKind::Signal && answers(r));
+    let drivers: Vec<PinRef> = f.digital(net).filter(|(r, _, role)| pushes(r, *role)).map(|(r, _, _)| r).collect();
     if n.kind != NetKind::Signal {
         // One that feeds the net is no short; whether it can is said with C006.
         let feeds = f.lives_on(net).map(|(r, _)| r);
@@ -277,6 +287,9 @@ fn crossed(f: &Facts, net: NetId, out: &mut Diags) {
     );
 }
 
+/// Standard mode, UM10204.
+const SLOWEST_I2C_HERTZ: f64 = 100e3;
+
 /// Inference sizes the pull-ups of a bus. Where pins are wired one by one, it does
 /// not see any.
 fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
@@ -284,7 +297,21 @@ fn unpulled(f: &Facts, net: NetId, out: &mut Diags) {
     let Some(mcu) = by_name.map(|(r, _)| r.part) else { return };
     let mut others = f.d.pins_on(net).map(|(r, _)| r).filter(|r| r.part != mcu && !f.d.def(r.part).is_virtual());
     let Some(target) = others.find(|r| i2c_role(f.d, *r).is_some()) else { return };
-    if pull_ups(f, net).0 > 0.0 {
+    let (siemens, volts) = pull_ups(f, net);
+    if siemens > 0.0 {
+        // Nobody knows the clock here; a wire that is too slow for the slowest is too slow for all.
+        let (low, high) = i2c_pullup_window(volts, f.d.loaded_farads(net), SLOWEST_I2C_HERTZ);
+        if 1.0 / siemens > 1.02 * high {
+            let [ohms, high] = [1.0 / siemens, high].map(|x| format_si(x, Unit::Ohm));
+            let farads = format_si(f.d.loaded_farads(net), Unit::Farad);
+            let text = format!(
+                "{} has {farads} and {ohms} to its supply: too slow for I2C, which wants {high} at most even at 100kHz",
+                f.d.nets[net].name
+            );
+            let help =
+                if low < 1.0 / siemens { "a smaller resistor, or less capacitance at the wire" } else { "less capacitance at the wire" };
+            out.push(f.about(Diag::warning("C013", text), target.part).about(&f.d.nets[net].name).help(help));
+        }
         return;
     }
     let port = f.d.def(target.part).ports.iter().find(|p| p.interface == Interface::I2c).map_or("i2c", |p| &p.name);
@@ -353,6 +380,31 @@ fn selects(f: &Facts, out: &mut Diags) {
     }
 }
 
+/// A microcontroller lets go of its serial output until the firmware sets it up, and what passes a wire on makes
+/// characters of what it catches.
+fn unsent(f: &Facts, out: &mut Diags) {
+    for x in f.d.functions.iter().filter(|x| x.interface == Interface::Uart) {
+        let Some((_, pin)) = x.pins.iter().find(|(role, _)| role == "tx") else { continue };
+        let Some(net) = f.d.parts[x.part].pins[*pin] else { continue };
+        let pulled = f.resistors(net).any(|(_, _, to)| f.d.nets[to].kind != NetKind::Signal)
+            || f.d.pins_on(net).any(|(r, p)| r.part != x.part && p.pull_ohms.is_some());
+        let passes_on = |r: &PinRef| {
+            let def = f.d.def(r.part);
+            def.class == PartClass::Logic && def.ports.is_empty() && def.pins[r.pin].kind.is_digital()
+        };
+        if let (false, Some((to, _))) = (pulled, f.d.pins_on(net).find(|(r, _)| passes_on(r))) {
+            let name = &f.d.nets[net].name;
+            let text = format!("{name} floats until the firmware runs, and what {} catches then may go on as characters", f.d.pin_path(to));
+            let pin = f.d.pin_path(PinRef { part: x.part, pin: *pin });
+            let high = f.d.supply_net(to).map_or("its supply", |n| &f.d.nets[n].name);
+            let help = format!(
+                "a pull-up lets the line rest high, if the chip has none at this pin after reset: `{pin} -- r_rest: Res(10k) -- {high}`"
+            );
+            out.push(f.about(Diag::note("C013", text), to.part).about(name).help(help));
+        }
+    }
+}
+
 /// What pulls a wire up to a supply, in siemens, and the highest voltage it pulls to.
 fn pull_ups(f: &Facts, net: NetId) -> (f64, f64) {
     let mut siemens = 0.0;
@@ -417,7 +469,7 @@ fn i2c(f: &Facts, b: &Bus, hertz: f64, out: &mut Diags) {
             );
             continue;
         }
-        let farads = f.d.net_farads(*net);
+        let farads = f.d.loaded_farads(*net);
         let (low, high) = i2c_pullup_window(volts, farads, hertz);
         let ohms = 1.0 / siemens;
         // Two percent of slack for resistor tolerance.

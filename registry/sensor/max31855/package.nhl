@@ -56,6 +56,7 @@ part Max31855K {
         pad 8 rect 1.55mm x 0.6mm at 2.7mm 1.905mm
         pin1 -2.7mm 2.6mm
     }
+    // No opening: it measures voltages at its pins.
     body 3.9mm x 4.9mm x 1.75mm color "#202020"
 }
 

@@ -7,15 +7,18 @@ use crate::mad;
 use crate::redteam::RedteamOptions;
 use nihilo_ir::machine::{
     CableId, JointId, JointKind, Machine, MachineAction, MachineExpect, MachineExpectation, MachineScenario, MachineStep, Stop, StopId,
+    UnitId,
 };
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, RedteamReport, SimReport, Unit, Verdict, format_si,
+    Action, AttackResult, CheckResult, Diag, Diags, Expectation, Fidelity, NetId, PartId, RedteamReport, SimReport, Unit, Verdict,
+    format_si,
 };
 use nihilo_lang::closest;
 use nihilo_motion::machine::rotor;
 use nihilo_native::{Motion, Overload, Played, RunOptions, Stand, overloads};
 use serde_json::json;
+use std::collections::BTreeSet;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Instant;
 
@@ -132,6 +135,42 @@ fn unfit(sc: &MachineScenario, p: &Played) -> Option<Diag> {
     let first = missed.first()?;
     let text = format!("`{}` fails without any attack: `{}`, seen: {}", sc.name, first.text, first.measured);
     Some(Diag::error("R012", text).at_opt(first.span.as_ref()).help(format!("mend it first; `nihilo sim {}` shows it", sc.name)))
+}
+
+/// Where a scenario takes joints beyond what the source allows them. Only an error is a failure.
+pub fn overdriven(stand: &Stand, motion: &Motion) -> Vec<Diag> {
+    let m = &stand.whole.machine;
+    let one = |(j, link)| {
+        let mut all = beyond(m, j, link, motion, None);
+        all.extend(jolted(m, j, link, motion));
+        all.into_iter().map(|d| Diag { code: "J027".into(), ..d }).collect::<Vec<_>>()
+    };
+    joints(stand).flat_map(one).collect()
+}
+
+/// A blow through a gear, shorter than what [`beyond`] tells. How hard it is depends on how far the gear gives way.
+fn jolted(m: &Machine, joint: JointId, link: usize, motion: &Motion) -> Option<Diag> {
+    let j = &m.joints[joint];
+    let (drive, limit) = (j.drive.as_ref()?, j.max_torque?);
+    let torque = &motion.links[link].torque;
+    let (at, most) = motion.at.iter().zip(torque).map(|(t, v)| (*t, v.abs())).max_by(|a, b| a.1.total_cmp(&b.1))?;
+    if most <= limit * SLACK || lasting(&motion.at, torque, j.max_torque).is_some() {
+        return None;
+    }
+    let slides = j.kind == JointKind::Slide;
+    let push = |v: f64| short(v, if slides { Unit::Newton } else { Unit::NewtonMetre });
+    let text = format!("at {} the gear of {} gets a blow of {}, it may bear {}", short(at, Unit::Second), j.name, push(most), push(limit));
+    let data = json!({ "value": most, "limit": limit, "what": "blow", "at": at });
+    let told = |d: Diag, help: &str| Some(d.at_opt(j.origin.as_ref()).about(&j.name).data(data).help(help));
+    if drive.stiffness.is_some() {
+        told(Diag::error("J027", text), "slower, softer, or stop before the joint runs against something; a gear that bears more")
+    } else {
+        let example = if slides { "`stiffness 100000N/m`" } else { "`stiffness 500Nm/rad`" };
+        let help = format!(
+            "the source says no `stiffness`, so the gear is taken as rigid and nobody can tell how hard the blow really is: say it behind `drive`, such as {example}"
+        );
+        told(Diag::warning("J027", format!("{text}, if it does not give way at all")), &help)
+    }
 }
 
 /// The joints that move, each with its link of the bodies.
@@ -272,6 +311,7 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
         verdict: Verdict::Unharmed,
         // Whoever cuts a cable for good has to bring a new one. All others go on, or stand still as they should.
         tolerated: if matches!(a.what, What::Loose(_)) { Verdict::Recovered } else { Verdict::Stuck },
+        judged_by: None,
         findings: Vec::new(),
         reproduce: format!("nihilo redteam '{}'", a.name),
         waves: Vec::new(),
@@ -300,7 +340,12 @@ fn judge(stand: &Stand, calm: &Played, a: &Attack, cancel: &AtomicBool) -> Resul
                 let text = format!("{} is not cut within {}: seen {}", c.text, short(stop.within, Unit::Second), c.measured);
                 Diag::error("R016", text).at_opt(stop.origin.as_ref()).about(&c.text)
             }));
-            harm.extend(joints(stand).filter_map(|(j, link)| pushes_on(m, s, j, link, &p.motion, a.at)));
+            let left: Vec<Diag> = joints(stand).filter_map(|(j, link)| left_of(m, s, j, link, &p.motion, a.at)).collect();
+            // That the others stand still does not make this one unharmed.
+            if left.iter().any(|f| !f.is_error()) {
+                (out.verdict, out.tolerated) = (Verdict::Unknown, Verdict::Unknown);
+            }
+            harm.extend(left);
         }
         What::Loose(cable) => {
             out.findings.extend(missed.iter().map(|c| not_back(m, cable, a.at, c)));
@@ -420,16 +465,52 @@ fn beyond(m: &Machine, joint: JointId, link: usize, motion: &Motion, calm: Optio
     out
 }
 
-/// A drive that a stop cuts may give back what its rotor holds, and nothing more.
-fn pushes_on(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Motion, at: f64) -> Option<Diag> {
-    let (stop, j) = (&m.stops[stop], &m.joints[joint]);
-    let drive = j.drive.as_ref().filter(|d| stop.cuts.iter().any(|c| c.unit == d.unit))?;
+/// The units at which a stop takes something away, also through a cable.
+fn reached(m: &Machine, stop: &Stop) -> BTreeSet<UnitId> {
+    let net = |(unit, part): (UnitId, PartId), pin: usize| {
+        let d = &m.designs[m.units[unit].design];
+        d.parts[part].pins[pin].filter(|n| *n != d.ground).map(|n| (unit, n))
+    };
+    let mut nets: Vec<(UnitId, NetId)> = stop.cuts.iter().map(|c| (c.unit, c.net)).collect();
+    let mut at = 0;
+    while let Some(&here) = nets.get(at) {
+        at += 1;
+        for (cable, w) in m.cables.iter().flat_map(|c| c.wires.iter().map(move |w| (c, w))) {
+            let (Some(a), Some(b)) = (net(cable.from, w.from), net(cable.to, w.to)) else { continue };
+            let there = if a == here {
+                b
+            } else if b == here {
+                a
+            } else {
+                continue;
+            };
+            if !nets.contains(&there) {
+                nets.push(there);
+            }
+        }
+    }
+    nets.into_iter().map(|(unit, _)| unit).collect()
+}
+
+/// What a stop leaves of a drive. One that it reaches may give back what its rotor holds, and nothing more. One that has a stop of
+/// its own is judged there. One that no stop reaches is looked at as well: somebody who presses this expects that it stands.
+fn left_of(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Motion, at: f64) -> Option<Diag> {
+    let (stops, stop, j) = (&m.stops, &m.stops[stop], &m.joints[joint]);
+    let drive = j.drive.as_ref()?;
+    let here = reached(m, stop);
+    let mine = here.contains(&drive.unit);
+    if !mine && stops.iter().any(|s| reached(m, s).contains(&drive.unit)) {
+        return None;
+    }
     let from = at + stop.within;
     let speed = motion.read_at(&motion.links[link].speed, from);
     let stored = rotor(m, drive).unwrap_or(0.0) * (drive.ratio * speed).powi_(2) / 2.0;
     let gave = work(motion, link, from, f64::INFINITY).fold(0.0, f64::max);
     let torque = j.max_torque.unwrap_or_else(|| motion.links[link].torque.iter().fold(0.0, |a: f64, t| a.max(t.abs())));
-    (gave > stored + torque * LEFT).then(|| {
+    let told = |severity: fn(&str, String) -> Diag, text: String, help: &str| {
+        Some(severity("R016", text).at_opt(stop.origin.as_ref()).about(&j.name).help(help))
+    };
+    if gave > stored + torque * LEFT {
         let text = format!(
             "the drive of {} works on after `{}`: {} since {}, its rotor held {}",
             j.name,
@@ -438,9 +519,21 @@ fn pushes_on(m: &Machine, stop: StopId, joint: JointId, link: usize, motion: &Mo
             short(from, Unit::Second),
             joules(stored)
         );
-        let help = "what the stop cuts has to take the current from this drive";
-        Diag::error("R016", text).at_opt(stop.origin.as_ref()).about(&j.name).help(help)
-    })
+        if mine {
+            return told(Diag::error, text, "what the stop cuts has to take the current from this drive");
+        }
+        let help = "let the stop cut what this drive lives on, and say so in its `cuts`; or give the drive a stop of its own";
+        // A stop may be there for one of several drives, but not for none.
+        let some = m.joints.iter().filter_map(|j| j.drive.as_ref()).any(|d| here.contains(&d.unit));
+        return told(if some { Diag::warning } else { Diag::error }, format!("{text}; no stop cuts anything at it"), help);
+    }
+    let moved = work(motion, link, at - AFTER, at).fold(0.0, |a: f64, w| a.max(w.abs()));
+    if mine || moved > torque * LEFT {
+        return None;
+    }
+    let text =
+        format!("not judged: no stop cuts anything at the drive of {}, and it did not work when `{}` was pressed", j.name, stop.name);
+    told(Diag::note, text, "press the stop in a scenario in which this drive works, or let the stop cut what it lives on")
 }
 
 fn joules(v: f64) -> String {

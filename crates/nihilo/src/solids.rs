@@ -6,8 +6,8 @@ use crate::{Context, Done, Outcome, frame, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
-use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec};
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec, Work};
+use nihilo_ir::{Design, Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Found, MachineProject, Project, compile_machine};
 use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
@@ -236,6 +236,59 @@ fn size_of(v: [f64; 3]) -> f64 {
     (long * 1000.0).round() / 1000.0
 }
 
+/// `screw M4 x 12`, but not a plug `with screws`: of a screw that holds something its size is said.
+fn is_screw(what: &str) -> bool {
+    let words: Vec<String> = what.split(|c: char| !c.is_alphanumeric() && c != '.').map(str::to_lowercase).collect();
+    let screw = |i: usize| matches!(&*words[i], "screw" | "screws" | "bolt" | "bolts") && (i == 0 || words[i - 1] != "with");
+    // Also `M4x12`.
+    let size = |w: &String| w.strip_prefix('m').is_some_and(|n| n.starts_with(|c: char| c.is_ascii_digit()));
+    (0..words.len()).any(screw) && words.iter().any(size)
+}
+
+/// Screws that are bought, or holes that are called after them, and no `assembly` that says what they go into: nobody could look
+/// whether they fit. Without a design it is about a machine, which buys none.
+pub fn loose_screws(specs: &[SolidSpec], together: &[AssemblySpec], d: Option<&Design>) -> Diags {
+    let steps = || together.iter().flat_map(|a| &a.steps);
+    let put = |s: &SolidSpec| steps().any(|x| matches!(x, Step::Put(p) if p.what == s.name));
+    let mut bought: Vec<String> = Vec::new();
+    let along = |d: &Design| -> Vec<String> {
+        d.delivered_parts().flat_map(|(i, _)| d.def(i).accessories.iter().map(|a| a.brief.clone())).collect()
+    };
+    let parts = d.map(along).unwrap_or_default().into_iter();
+    for what in parts.chain(specs.iter().filter_map(|s| s.stock.as_ref()).map(|s| s.what.clone())).filter(|w| is_screw(w)) {
+        if !bought.contains(&what) {
+            bought.push(what);
+        }
+    }
+    // Where one goes is said, so somebody has thought of the others.
+    if steps().any(|s| matches!(s, Step::Screws(_))) {
+        bought.clear();
+    }
+    let mut out = Diags::default();
+    for s in specs.iter().filter(|s| s.stock.is_none() && !put(s)) {
+        // Those of a motor are its own, and `hold .. with` has said what is in them.
+        let called =
+            |n: &str| ["screw", "bolt"].iter().any(|w| n.starts_with(w)) && !n.contains('.') && s.screwed.iter().all(|x| x.on != n);
+        let hole = s.features.iter().find(|f| matches!(f.work, Work::Cut { .. }) && called(&f.name));
+        if hole.is_none() && bought.is_empty() {
+            continue;
+        }
+        let which = if bought.is_empty() { "its screws".into() } else { format!("\"{}\"", bought.join("\", \"")) };
+        let holes = hole.map_or(String::new(), |h| format!(" in {}", h.name));
+        let text = format!("nobody has looked whether {which} fit{holes}: no `assembly` says what {} is screwed to", s.name);
+        let help = format!(
+            "write `assembly NAME {{ put WHAT; put {}; screws a \"M4\" 12mm in {}.{} }}`; what is bought and meets it is a `solid` with `bought`",
+            s.name,
+            s.name,
+            hole.map_or("HOLE", |h| &h.name)
+        );
+        let mut d = Diag::warning("M015", text).about(&*s.name).help(help);
+        d.span = hole.or(s.features.first()).and_then(|f| f.span.clone());
+        out.push(d);
+    }
+    out
+}
+
 /// Which solids nobody has put anywhere, so that nobody could look, and which assemblies wait for the board.
 pub fn not_looked_at(all: &[Made], specs: &[AssemblySpec], together: &[Assembled]) -> String {
     let put = |name: &str| specs.iter().flat_map(|a| &a.steps).any(|s| matches!(s, Step::Put(p) if p.what == name));
@@ -441,14 +494,17 @@ fn of_machine(project: &MachineProject) -> Done {
     for a in &frame.together {
         out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
     }
+    let mut text = frame::told(bodies, &frame);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
+        let (found, skipped) = crate::hits::ranges(m, Some(bodies));
+        diags.extend(found);
+        text += &skipped;
         if let Some(step) = frame.step(m)? {
             out.put("machine.step", step.into_bytes())?;
             out.put("machine.md", frame.sheet(m).into_bytes())?;
         }
     }
-    let mut text = frame::told(bodies, &frame);
     out.names.iter().for_each(|name| text += &format!("wrote {name}\n"));
     let result = json!({ "solids": numbers(&frame.solids), "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
     Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })
@@ -466,6 +522,7 @@ impl Solids {
         diags.0.retain(Diag::is_error);
         let (all, unmade) = made(&compiled.solids, &project);
         diags.extend(unmade);
+        diags.extend(loose_screws(&compiled.solids, &compiled.assemblies, compiled.design.as_ref()));
         let mut out = Written::new(&project.build_dir())?;
         for m in &all {
             files(m)?.into_iter().try_for_each(|(name, bytes)| out.put(&name, bytes))?;
@@ -480,7 +537,14 @@ impl Solids {
             // As `fab` lays it out unless it is told otherwise.
             let shown = currents_of(&project);
             guessed = shown.is_none() && !d.scenarios.is_empty();
-            match laid_out(&project, d, &shown.unwrap_or_default(), &LayoutOptions::default(), &mut ctx.watch()) {
+            match laid_out(
+                &project,
+                d,
+                &shown.unwrap_or_default(),
+                &LayoutOptions::default(),
+                &crate::stages::Taken::default(),
+                &mut ctx.watch(),
+            ) {
                 Ok(layout) => {
                     let enclosure = pieces::enclosure(d, &layout, &mut diags);
                     let there = pieces::Placed { design: d, layout: &layout, enclosure: enclosure.as_ref() };

@@ -18,7 +18,7 @@ part Pca9685 {
     cell bus { supply VDD; vih 0.7; vil 0.3; absolute -0.5V..5.5V; capacitance 6pF; leakage 1uA }
     // Promised: 0.5 V at 12 mA low, and 0.5 V less than the supply at 10 mA high; typical low 25 mA,
     // which is the absolute maximum, too.
-    cell out { supply VDD; vih 0.7; vil 0.3; absolute -0.5V..5.5V; capacitance 5pF; leakage 10uA; drive 50ohm; max 12mA }
+    cell out { supply VDD; absolute -0.5V..5.5V; capacitance 5pF; leakage 10uA; drive 50ohm; max 12mA }
     pin 1 A0 input cell in required
     pin 2 A1 input cell in required
     pin 3 A2 input cell in required

@@ -68,7 +68,7 @@ pub fn findings(d: &Design, r: &PhysicsReport) -> Diags {
     out.0.extend(r.from_nowhere.iter().map(|x| enters_nowhere(d, x)));
     out.0.extend(r.shunts.iter().filter_map(|x| wrong_current(d, x)));
     out.0.extend(r.hot_loops.iter().filter_map(|x| overshoot(d, x)));
-    out.0.extend(r.spacings.iter().filter_map(|x| too_close(d, x)));
+    out.0.extend(all_too_close(d, &r.spacings));
     out.0.extend(r.contacts.iter().filter_map(|x| loaded_contact(d, x)));
     for e in &r.edges {
         out.0.extend(slow_edge(d, e));
@@ -302,10 +302,16 @@ fn warmed_sensor(d: &Design, t: &ThermalReport, p: &PartHeat) -> Option<Diag> {
     if rise <= SENSED_K || d.def(p.part).stimuli.iter().all(|s| s.default.unit != Unit::Celsius) {
         return None;
     }
+    // What it is there for has to make heat, else the word excuses the heat of others.
+    let heats = |part: PartId| t.parts.iter().any(|q| q.part == part && q.watts > 0.0);
+    if d.parts[p.part].hints.iter().any(|h| matches!(h, PlacementHint::Feels { part } if heats(*part))) {
+        return None;
+    }
     let path = &d.parts[p.part].path;
     let text = format!("{path} gets {rise:.1} K warmer than the room while the device works hardest, and reads as much too high");
     let help = "make less heat: sounds in bursts, a dimmer display, a processor that sleeps. Keep the sensor far from what gets warm, \
-                leave no copper below it on either side, cut the board around it. What is left the firmware can take off";
+                leave no copper below it on either side, cut the board around it. What is left the firmware can take off. \
+                A thermometer that is there for the heat of a part says so: `place SENSOR feels PART`";
     let numbers = json!({ "rise_kelvin": rise, "inside_c": t.inside_c, "board_c": p.board_c, "ambient_c": t.ambient_c });
     Some(Diag::warning("P007", text).about(path).help(help).data(numbers))
 }
@@ -348,7 +354,7 @@ fn soft_case(d: &Design, t: &ThermalReport) -> Option<Diag> {
 
 /// What ground loses counts against the lowest supply.
 fn nominal(d: &Design, net: NetId) -> Option<f64> {
-    let volts = |n: NetId| d.nets[n].least_volts().map(f64::abs).filter(|v| *v > 0.0);
+    let volts = |n: NetId| d.nets[n].volts.map(f64::abs).filter(|v| *v > 0.0);
     if d.nets[net].kind == NetKind::Ground { (0..d.nets.len()).filter_map(volts).reduce(f64::min) } else { volts(net) }
 }
 
@@ -621,7 +627,7 @@ fn slow_edge(d: &Design, e: &EdgeReport) -> Option<Diag> {
 
 fn weak_levels(d: &Design, e: &EdgeReport) -> Option<Diag> {
     let net = &d.nets[e.net].name;
-    let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].least_volts());
+    let supplies = d.pins_on(e.net).filter(|(_, p)| p.kind.has_input()).filter_map(|(r, _)| d.nets[d.supply_net(r)?].volts);
     let near = MARGIN_NEAR * supplies.reduce(f64::min).unwrap_or(0.0);
     let high = e.high_margin_volts <= e.low_margin_volts;
     let (margin, name) = if high { (e.high_margin_volts, "high") } else { (e.low_margin_volts, "low") };
@@ -675,6 +681,32 @@ fn side(layer: CopperName) -> String {
         CopperName::Bottom => "on the solder side".into(),
         CopperName::Inner(n) => format!("in layer {} from above", n + 1),
     }
+}
+
+/// Pairs that a warning about many of them names beside the worst.
+const NAMED: usize = 3;
+
+/// Every error for itself, and one warning for all that are closer than others would have it: one `clearance`
+/// for the board makes all of them, and one line repairs them.
+fn all_too_close(d: &Design, all: &[Spacing]) -> Vec<Diag> {
+    let (mut out, mut near): (Vec<Diag>, Vec<Diag>) =
+        all.iter().filter_map(|x| too_close(d, x)).partition(|x| x.severity == Severity::Error);
+    let share = |x: &Diag| x.data["gap_mm"].as_f64().unwrap_or(0.0) / x.data["better_mm"].as_f64().unwrap_or(1.0);
+    near.sort_by(|a, b| share(a).total_cmp(&share(b)));
+    let mut near = near.into_iter();
+    let Some(mut worst) = near.next() else { return out };
+    let rest: Vec<Diag> = near.collect();
+    if !rest.is_empty() {
+        let name = |x: &Diag| format!("{} and {}", x.subject[0], x.subject[1]);
+        let mut named: Vec<String> = rest.iter().take(NAMED).map(name).collect();
+        if rest.len() > NAMED {
+            named.push(format!("{} pairs more", rest.len() - NAMED));
+        }
+        worst.message += &format!("; the same goes for {}", named.join(", "));
+        worst.data["others"] = rest.iter().map(|x| json!({ "nets": x.subject, "numbers": x.data })).collect();
+    }
+    out.push(worst);
+    out
 }
 
 /// By the standard and the voltage that is certain it is an error, by what others ask for and the

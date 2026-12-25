@@ -2,7 +2,7 @@
 
 use super::bench::{Bench, Line, Reading, Room, Stand};
 use super::draft::{ToolLines, Wires};
-use super::probes;
+use super::probes::{self, Places};
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, RunOptions, Session, SessionOptions, build_with, run_scenario};
@@ -21,13 +21,16 @@ const SETTLES: f64 = 1.0;
 
 /// All connections but the supplies, for which see [`feed`].
 pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> Wires {
-    let (wanted, closed) = probes::reachable(d, l);
+    let mut places = Places::of(d, l);
+    let (wanted, _) = probes::reachable(d, &places);
     // Without ground there is no test, without power no firmware, and nothing says more
     // about a board than what it sends.
     let supplies = wanted.iter().copied().filter(|n| d.nets[*n].kind != NetKind::Signal);
     let speaks = terminal(d).map(|part| lines(d, part)).unwrap_or_default();
     let first: Vec<NetId> = supplies.chain(programs(d, f)).chain(speaks.iter().map(|line| line.0)).collect();
-    let mut nets: Vec<NetId> = probes::probes(d, l, &wanted, &first).into_iter().map(|p| p.net).collect();
+    places.settle(d, l, &wanted, &first);
+    let (wanted, closed) = probes::reachable(d, &places);
+    let mut nets: Vec<NetId> = probes::probes(&places, &wanted, &first).into_iter().map(|p| p.net).collect();
     for net in wanted.iter().filter(|n| !nets.contains(n)) {
         let text = format!("no room for a contact on {}: it would stand less than 2.4 mm from another", d.nets[*net].name);
         notes.push(Diag::note("Q008", text).help("move its test point"));
@@ -47,7 +50,7 @@ pub fn wires(d: &Design, l: &Layout, f: &[Firmware], notes: &mut Vec<Diag>) -> W
         nets.retain(|n| !taken.contains(n));
     }
     let program = program(d, f, &nets, notes);
-    Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first }
+    Wires { nets, feeds: Vec::new(), limit: PLENTY, serial, usb, program, first, places }
 }
 
 impl Wires {
@@ -112,7 +115,7 @@ fn lives(d: &Design, good: &Stand, wires: &Wires, net: NetId) -> Result<bool, Di
     }
     let enough = |b: &mut Bench| -> Result<bool, Diag> {
         b.idle(SETTLES);
-        Ok(d.nets[net].least_volts().map_or(LIVE_VOLTS, |v| v * LIVE) <= b.volts(net)?)
+        Ok(d.nets[net].volts.map_or(LIVE_VOLTS, |v| v * LIVE) <= b.volts(net)?)
     };
     if enough(&mut b)? {
         return Ok(true);

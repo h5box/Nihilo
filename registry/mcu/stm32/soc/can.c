@@ -414,8 +414,14 @@ static void can_sent(nh_part *p, chip *c, int n, const nh_msg *m, bool good) {
             can_cancelled(f, i);
             can_release(f, i);
         }
-        if (f->off)
+        if (f->off) {
             can_leave(p, c, n);
+            if (!f->noted)
+                nh_note(p, "the CAN controller has left the bus after more than 255 errors while sending: is its "
+                           "transceiver on, and "
+                           "do all nodes use one bit rate?");
+            f->noted = true;
+        }
     }
     can_wire(p, c, n);
     can_send(p, c, n);

@@ -41,7 +41,7 @@ static double opamp_volts(nh_part *p, chip *c, int i) {
         return 0;
     }
     if (c->now < c->opamp[i].ready)
-        nh_fault(p, "OPAMP%d is converted before it has woken up, which takes 6 us (DS table 74)", i + 1);
+        nh_fault(p, "OPAMP%d is converted before it has woken up, which takes 6 us (DS table %d)", i + 1, DS_TABLE(74));
     double volts = 0, top = nh_volts(p, PIN_VDDA) - OPAMP_MARGIN;
     if (from == VP_NONE) {
         nh_fault(p, "VP_SEL of OPAMP%d chooses an input that this chip does not have (RM table 204)", i + 1);

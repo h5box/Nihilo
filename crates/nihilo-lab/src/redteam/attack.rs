@@ -10,10 +10,29 @@ use std::fmt;
 #[derive(Clone, Debug, PartialEq)]
 pub enum Move {
     Inject(NetId, Injection),
-    Set { part: PartId, stimulus: String, value: f64, over: f64 },
-    Param { part: PartId, element: String, param: String, value: f64 },
+    Set {
+        part: PartId,
+        stimulus: String,
+        value: f64,
+        over: f64,
+    },
+    Param {
+        part: PartId,
+        element: String,
+        param: String,
+        value: f64,
+    },
+    /// The voltage of a source beyond what its knob allows.
+    Source {
+        part: PartId,
+        element: String,
+        volts: f64,
+    },
     Send(PartId, Vec<u8>),
-    Ambient { celsius: f64, over: f64 },
+    Ambient {
+        celsius: f64,
+        over: f64,
+    },
 }
 
 /// In which state the attack finds the device.
@@ -112,6 +131,8 @@ pub enum Cause {
         supply: bool,
     },
     Pieces,
+    /// Of the firmware.
+    Clock,
     Knob {
         name: String,
         part: PartId,
@@ -131,6 +152,7 @@ impl fmt::Display for Cause {
             Cause::Finger { button } => write!(f, "{button}"),
             Cause::Twice { what, .. } => write!(f, "{what}"),
             Cause::Pieces => write!(f, "tolerances"),
+            Cause::Clock => write!(f, "clock"),
             Cause::Knob { name, .. } => write!(f, "{name}"),
         }
     }
@@ -178,6 +200,11 @@ impl Attack {
         self
     }
 
+    /// Whether it is among those to begin with, and no other scenario than the usual one has a say in it.
+    pub fn stands_alone(&self) -> bool {
+        self.first && !self.speaks && !self.rewires && self.measure.is_none()
+    }
+
     pub fn speaks(mut self, speaks: bool) -> Attack {
         self.speaks = speaks;
         self
@@ -188,6 +215,11 @@ impl Attack {
         self.length = self.length.max(seconds);
         self.moves.push((seconds, what));
         self
+    }
+
+    /// Another voltage at this source.
+    pub fn volts(self, seconds: f64, f: &Feed, volts: f64) -> Attack {
+        f.volts(seconds, volts, 0.0).into_iter().fold(self, |a, (at, m)| a.at(at, m))
     }
 
     pub fn all_at(self, seconds: f64, moves: impl IntoIterator<Item = Move>) -> Attack {
@@ -237,11 +269,27 @@ impl Attack {
 }
 
 impl Feed {
-    /// Another voltage at the source, reached in a straight line. A battery has its own.
-    pub fn volts(&self, volts: f64, over: f64) -> Option<Move> {
+    /// The source itself at another voltage. There is no such move for one with its voltage inside.
+    pub fn turned(&self, volts: f64, over: f64) -> Move {
         match &self.knob {
-            Some(k) => Some(Move::Set { part: self.part, stimulus: k.clone(), value: volts, over }),
-            None => Some(Move::Param { part: self.part, element: self.element.clone()?, param: "volts".into(), value: volts }),
+            Some(k) => Move::Set { part: self.part, stimulus: k.clone(), value: volts, over },
+            None => Move::Param { part: self.part, element: self.element.clone(), param: "volts".into(), value: volts },
+        }
+    }
+
+    /// Another voltage at the source from `at` on, reached in a straight line where it has a knob.
+    pub fn volts(&self, at: f64, volts: f64, over: f64) -> Vec<(f64, Move)> {
+        /// Between the voltages being the same and the plug going in, and until the other supply goes.
+        const EXCHANGE: f64 = 1e-3;
+        let stand_in = || (at, Move::Inject(self.net, Injection::Source { volts, ohms: self.ohms }));
+        match volts == self.volts {
+            _ if !self.inside => vec![(at, self.turned(volts, over))],
+            // It is its own supply that the device starts with.
+            true if at == 0.0 => Vec::new(),
+            true => {
+                vec![stand_in(), (at + EXCHANGE, self.plug()), (at + 2.0 * EXCHANGE, Move::Inject(self.net, Injection::None))]
+            }
+            false => vec![stand_in(), (at, self.pull())],
         }
     }
 
