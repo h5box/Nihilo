@@ -107,6 +107,18 @@ impl Sim {
         Ok(Some(std::mem::replace(&mut s.design, late)))
     }
 
+    /// Validates `--live=SECONDS` before building the simulator.
+    fn live_seconds(&self) -> Result<Option<Option<f64>>, Diag> {
+        let Some(seconds) = self.live else { return Ok(None) };
+        if let Some(s) = seconds
+            && !(s.is_finite() && s > 0.0 && s <= live::LONGEST)
+        {
+            return Err(Diag::error("T002", "`--live` takes seconds, more than 0 and at most 4000000")
+                .help("leave the number out (`--live`) to run until interrupted"));
+        }
+        Ok(Some(seconds))
+    }
+
     /// The scenario that runs live; `None` when none was named.
     fn alone(&self, chosen: &[usize]) -> Result<Option<usize>, Diag> {
         match chosen {
@@ -120,6 +132,7 @@ impl Sim {
         if let Found::Machine(m) = Found::load(&ctx.dir)? {
             return self.machine(&m, ctx);
         }
+        self.live_seconds()?;
         let mut s = match running(ctx)? {
             Ok(s) => s,
             Err(outcome) => return Ok(outcome),
@@ -449,6 +462,7 @@ impl Sim {
         if self.wrap.is_some() {
             return Err(Diag::error("T002", "`--wrap` is for a single device: run it in the directory of one").into());
         }
+        self.live_seconds()?;
         let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
         diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
         let mut out = crate::Outcome { diags, sources: c.sources.clone(), ..crate::Outcome::default() };

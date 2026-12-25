@@ -41,7 +41,7 @@ const USB: f64 = 1e6;
 /// The terminal at which one does to the device what a scenario does.
 const CONTROL: &str = "control";
 /// Seconds, 46 days: how long a session can be.
-const LONGEST: f64 = 4e6;
+pub(crate) const LONGEST: f64 = 4e6;
 /// Whoever has said `quit` can read the answer for so long: with this process its terminal is gone, and all that is in it.
 const FAREWELL: Duration = Duration::from_millis(200);
 

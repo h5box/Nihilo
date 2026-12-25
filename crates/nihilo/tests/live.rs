@@ -298,3 +298,32 @@ fn what_cannot_run_live() {
         assert_eq!((v["ok"].as_bool(), cli::codes(&v).contains(&"T002")), (Some(false), true), "{v:#}");
     }
 }
+
+#[test]
+fn live_rejects_invalid_durations() {
+    let dir = Dir::new("live-bad-seconds");
+    cli::nihilo(&dir.0, &["init", "--name", "thing"]);
+    for bad in ["--live=0", "--live=-1", "--live=5000000", "--live=NaN", "--live=inf"] {
+        let mut child = start(&dir.0, &[bad]);
+        let deadline = Instant::now() + Duration::from_secs(10);
+        let status = loop {
+            if let Some(s) = child.try_wait().unwrap() {
+                break Some(s);
+            }
+            if Instant::now() >= deadline {
+                let _ = child.kill();
+                let _ = child.wait();
+                break None;
+            }
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        assert!(status.is_some(), "`sim {bad}` hung instead of rejecting the duration");
+        let out = child.wait_with_output().unwrap();
+        let v: Value = serde_json::from_slice(&out.stdout).unwrap();
+        assert_eq!((v["ok"].as_bool(), cli::codes(&v)), (Some(false), vec!["T002"]), "{bad}: {v:#}");
+    }
+    let mdir = Dir::new("live-bad-machine");
+    copy(MACHINE.as_ref(), &mdir.0);
+    let v = cli::nihilo(&mdir.0, &["sim", "--live=-1"]);
+    assert_eq!((v["ok"].as_bool(), cli::codes(&v)), (Some(false), vec!["T002"]), "{v:#}");
+}
