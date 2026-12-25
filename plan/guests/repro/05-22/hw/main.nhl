@@ -1,0 +1,55 @@
+use passive
+use power/lmr16030
+use diode/b5819w
+use inductor/fxl0630
+use world/bench-supply
+use world/bench-load
+
+device Repro0522 {
+    net V24 24V
+    net V5 5V
+    net SW
+    net BOOT
+    net FB
+    net RT
+    net GND ground
+
+    u: Lmr16030
+    u.VIN -- V24 -- cin: Cap(10uF, volts: 50V) -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u.EN -- V24
+    u.RT_SYNC -- RT -- rrt: Res(51k) -- GND
+    u.BOOT -- BOOT -- cb: Cap(100nF, volts: 25V) -- SW
+    u.SW -- SW
+    // B5819W is rated 1 A / 0.5 W / 125 C Tj; on a 24 V -> 5 V 2 A buck it carries 1.60 A avg
+    // and dissipates 1.02 W (Tj = 243 C). sim --exact catches 4 S003 faults; fab misses all of them.
+    d: B5819w
+    d.A -- GND
+    d.K -- SW
+    SW -- l1: PowerInductor(10uH) -- V5
+    V5 -- cout1: Cap(22uF, volts: 25V) -- GND
+    V5 -- cout2: Cap(22uF, volts: 25V) -- GND
+    V5 -- cout3: Cap(22uF, volts: 25V) -- GND
+    V5 -- cout4: Cap(22uF, volts: 25V) -- GND
+    V5 -- rf1: Res(56k) -- FB -- rf2: Res(10k) -- GND
+    u.FB -- FB
+
+    board {
+        place cin near u.VIN within 5mm
+    }
+
+    harness {
+        psu: BenchSupply
+        psu.P -- V24
+        psu.N -- GND
+        ld: BenchLoad
+        ld.P -- V5
+        ld.N -- GND
+    }
+}
+
+scenario run for 15ms {
+    at 0s { set psu.volts 24V; set ld.amps 2A }
+    expect volts V5 4.7V..5.3V from 10ms
+}

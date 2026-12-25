@@ -1,0 +1,32 @@
+use passive
+use fuse/ptc-1210
+use connector/screw-terminal
+use world/adapter
+use world/bench-load
+
+device Repro0520 {
+    net VIN 24V
+    net V24 24V
+    net GND ground
+
+    j: Screw2
+    j.P1 -- VIN
+    j.P2 -- GND
+
+    // Ptc1210 (RUILON SMD1210P050TF) is rated 13.2 V max, placed in series on a 24 V rail.
+    VIN -- f1: Ptc1210 -- V24 -- c1: Cap(10uF, volts: 50V) -- GND
+
+    harness {
+        psu: Adapter(24V)
+        psu.P -- j.P1
+        psu.N -- j.P2
+        ld: BenchLoad
+        ld.P -- V24
+        ld.N -- GND
+    }
+}
+
+scenario run for 30ms {
+    at 0s { set ld.amps 100mA }
+    expect volts V24 23V..24.5V from 15ms
+}

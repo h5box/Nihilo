@@ -1,0 +1,30 @@
+use passive
+use transistor/bipolar
+use world/bench-supply
+
+device Repro0521 {
+    net V12 12V
+    net EMIT
+    net GND ground
+
+    // Bc847c (V_EBO abs max = 6 V) sees a 500 us +15 V pulse on emitter (V_EB = 15 V)
+    // before bipolar/base.c wakes at 1.000703 ms.
+    q: Bc847c
+    q.B -- GND
+    q.C -- V12
+    V12 -- re: Res(1k) -- EMIT
+    q.E -- EMIT
+
+    harness {
+        psu: BenchSupply
+        psu.P -- V12
+        psu.N -- GND
+    }
+}
+
+scenario pulse for 5ms {
+    at 0s { set psu.volts 0V }
+    at 100us { set psu.volts 15V }
+    at 600us { set psu.volts 0V }
+    expect volts EMIT -0.1V..0.1V from 2ms
+}
