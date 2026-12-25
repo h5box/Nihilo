@@ -100,7 +100,7 @@ pub struct PlacedElement {
     /// A source of the harness that feeds the device: what it gives is what the device draws.
     pub feeds: bool,
     pub nodes: Vec<NodeId>,
-    /// `None` for one between grounded nodes, which carries no current.
+    /// `None` for one between grounded nodes, which carries no current unless it is a motor.
     pub cluster: Option<usize>,
     /// The one its part is measured at.
     pub measured: bool,
@@ -138,7 +138,7 @@ pub struct Pair {
     pub resistors: [Option<usize>; 2],
     /// The resistor between the lower transistor and ground.
     pub shunt: Option<usize>,
-    /// Lead to further coils at the middle, such as wires that may touch it.
+    /// Lead from the middle to something else, such as a wire that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
 }
 
@@ -459,7 +459,8 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// The ripple is that of one coil. Others are allowed behind contacts that are open.
+    /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
+    /// on a contact at the middle itself.
     fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
@@ -467,9 +468,13 @@ impl<'d> Plan<'d> {
             let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
-        let (coils, contacts): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
-        let fits = coils.len() == 1 && contacts.len() <= CONTACTS;
-        fits.then(|| std::array::from_fn(|i| contacts.get(i).and_then(|c| behind(*c))))
+        let chokes = self.find_chokes(bridge);
+        let coils = chokes.iter().filter(|c| behind(**c).is_none()).count();
+        let at_middle = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
+        let mut contacts: Vec<usize> = chokes.into_iter().filter_map(behind).chain((0..self.elements.len()).filter(at_middle)).collect();
+        contacts.sort();
+        contacts.dedup();
+        (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
     }
 
     /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
@@ -935,7 +940,9 @@ impl<'d> Plan<'d> {
     }
 
     fn sort_elements(&mut self) {
-        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying())).collect();
+        // A motor that is shorted to ground has a current all the same: its own turning drives it.
+        let turned = |e: &PlacedElement| matches!(e.kind, ElementKind::Pmsm | ElementKind::Dcmotor).then_some(0);
+        let clusters: Vec<Option<usize>> = self.elements.iter().map(|e| self.cluster_of(e.carrying()).or_else(|| turned(e))).collect();
         for (e, k) in self.elements.iter_mut().zip(clusters) {
             e.cluster = k;
         }

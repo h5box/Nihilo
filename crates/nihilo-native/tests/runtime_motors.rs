@@ -120,6 +120,22 @@ fn a_motor_with_brushes_starts_and_is_loaded() {
     }
 }
 
+/// Soldered together its terminals brake it, to ground as well as to a supply.
+#[test]
+fn a_motor_whose_terminals_touch_brakes() {
+    for net in ["GND", "VDD"] {
+        let motor = format!("m: Brushed(inertia: 1e-6, viscous: 5e-5)\nm.GND -- GND\nm.A -- {net}\nm.B -- {net}");
+        let (d, image) = built("", &motor, &story("at 1us set m.load 0.018", "m"));
+        let books = Books { ohms: 2.0, henries: 1e-3, kt: 0.02, ke: 0.02, inertia: 1e-6, dry: 0.0, viscous: 5e-5 };
+        let want = books.at(&TIMES, |_| 0.0, |_| 0.018);
+        assert!((want[8][1] - 0.018 / (0.02f64.powi(2) / 2.0 + 5e-5)).abs() < 0.01);
+        for f in [Fidelity::Fast, Fidelity::Exact] {
+            // Between shaft and circuit goes a mean over each look: 0.2 rad/s while it speeds up.
+            agree(&format!("{net} {f:?}"), &looks(&d, &image, f), &want, 3e-3, 0.02);
+        }
+    }
+}
+
 /// Switches that share no rhythm with the questions between motor and shaft: the ripple of the current, a fifth of what
 /// flows, takes no momentum along. The leg gives 0.6 of the supply. Its 50 mohm count 0.6 times where the leg switches,
 /// because all of the current flows through them then, and 0.36 times where only means flow.

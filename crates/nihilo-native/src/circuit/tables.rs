@@ -47,7 +47,7 @@ fn solvers(plan: &Plan, out: &mut String) -> Vec<String> {
     let mut known: BTreeMap<String, String> = BTreeMap::new();
     let mut names = Vec::new();
     for (k, c) in plan.clusters.iter().enumerate() {
-        if c.nodes.is_empty() {
+        if c.nodes.is_empty() && c.elements.is_empty() {
             names.push("0".into());
             continue;
         }
@@ -78,13 +78,15 @@ fn strides(plan: &Plan, solvers: &[String], out: &mut String) -> Vec<String> {
     for (k, c) in plan.clusters.iter().enumerate() {
         // A single net takes steps only if a capacitor loses capacitance with its voltage.
         let stores = plan.elements[c.elements.clone()].iter().any(|e| e.kind == ElementKind::Capacitor);
-        if c.nodes.is_empty() || (c.simple && !stores) {
+        if (c.nodes.is_empty() && c.elements.is_empty()) || (c.simple && !stores) {
             names.push("0".into());
             continue;
         }
         let (nodes, coils, rails) = (c.nodes.len(), c.coils.len(), c.rails.len());
+        // C has no arrays of nothing.
+        let some = nodes.max(1);
         let body = format!(
-            "double past[{}], siemens[{nodes}], amps[{nodes}];\n    return nh_go_on(r, {}, past, siemens, amps, {nodes}, {coils}, {rails});",
+            "double past[{}], siemens[{some}], amps[{some}];\n    return nh_go_on(r, {}, past, siemens, amps, {nodes}, {coils}, {rails});",
             nodes + coils + rails,
             solvers[k]
         );
