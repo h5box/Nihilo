@@ -44,12 +44,15 @@ pub struct Stand<'a> {
     /// Tried after every attack; the others only after those that speak for more.
     pub proof: Proof,
     pub others: Vec<Proof>,
+    /// Those of them that are there for the attacks they judge, and are not tried after others.
+    pub aside: Vec<String>,
     /// A scenario without what it does to a part, for attacks on that part which it judges, and
     /// with what is left of its promises then.
     calm: Vec<(PartId, Proof)>,
     /// The usual scenario with what is left of its promises when the supply is another one, if
     /// that is less than all.
     fed: Option<Proof>,
+    pub knows_supplies: bool,
     acts: Vec<Act>,
     fast: States,
     /// The fidelity of the final word on this circuit, and its states.
@@ -125,6 +128,8 @@ impl<'a> Stand<'a> {
             others,
             calm: Vec::new(),
             fed: None,
+            knows_supplies: false,
+            aside: Vec::new(),
             acts,
             fast,
             fine,
@@ -151,6 +156,7 @@ impl<'a> Stand<'a> {
     /// Moments that fine runs will be asked for.
     pub fn keep(&mut self, moments: Vec<Start>) {
         self.moments = moments;
+        self.exact = OnceLock::new();
     }
 
     /// Snapshots at more moments.
@@ -280,6 +286,7 @@ impl<'a> Stand<'a> {
     /// Finds out which promises of the usual scenario are about the supply itself: they cannot
     /// judge a device that gets another one.
     pub fn learn_supply(&mut self, w: &mut Watch) -> Result<(), Diags> {
+        self.knows_supplies = true;
         let d = &self.bench.d;
         let ends = self.feeds.iter().map(|f| (f, f.range())).filter(|(_, r)| r.min < r.max);
         let volts: Vec<(&Feed, f64)> = ends.flat_map(|(f, r)| [(f, f.volts), (f, r.max), (f, r.min)]).collect();
@@ -438,7 +445,7 @@ impl<'a> Stand<'a> {
         }
         // The scenarios that look at something else.
         proof.leave(run, a.stays())?;
-        for proof in self.others.iter().filter(|p| p.tells(&p.again)) {
+        for proof in self.others.iter().filter(|p| p.tells(&p.again) && !self.aside.contains(&p.scenario.name)) {
             let Some(tries) = self.back(a, proof, run, seen)? else { return Ok(()) };
             if tries > 1 {
                 seen.verdict = seen.verdict.max(Some(Verdict::Recovered));
@@ -763,6 +770,7 @@ impl States {
             (&mut starting, self.cold.clone(), Start::Starting as fn(f64) -> Start),
             (&mut working, self.working.clone(), Start::Working as fn(f64) -> Start),
         ] {
+            times.retain(|t| self.moments.iter().all(|(m, _)| *m != start(*t)));
             times.sort_by(f64::total_cmp);
             times.dedup();
             if times.is_empty() {
