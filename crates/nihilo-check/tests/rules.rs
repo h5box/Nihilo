@@ -1537,6 +1537,10 @@ fn a_cell_with_silent_contacts() {
     assert_eq!(cell("Holder", strong), ["nothing melts between c and q: a short behind it gets all that the supply has"]);
     assert_eq!(cell("Holder3A", strong), [""; 0]);
     assert_eq!(cell("Holder", "d: Holder\nd.PLUS -- VB\nd.MINUS -- GND"), ["c and d both feed VB"]);
+    // A holder and the cell in it, and one cell too many.
+    assert_eq!(cell("Holder", "d: Guarded\nd.P -- VB\nd.N -- GND"), [""; 0]);
+    let two = "d: Guarded\nd.P -- VB\nd.N -- GND\ne: Guarded\ne.P -- VB\ne.N -- GND";
+    assert_eq!(cell("Holder", two), ["d and e both feed VB"]);
     // A charger starts at nothing: it follows the cell.
     let charged = cell("Holder", "u: Charger\nu.IN -- VIN\nu.GND -- GND\nu.BAT -- VB");
     assert!(charged.iter().all(|m| !m.contains("both feed")), "{charged:?}");

@@ -343,7 +343,7 @@ pub fn guide() -> Design {
         blocks.find(|(_, b)| b.contains(mark)).unwrap_or_else(|| panic!("no example with {mark:?}")).1
     };
     let device = example("device Sentinel {").trim_end().strip_suffix('}').unwrap();
-    let parts = [device, example("board {"), example("enclosure {"), example("harness {"), "}"];
+    let parts = [device, example("board {"), example("enclosure {"), example("harness {"), "}", example("scenario too-hot for")];
     design_of(&parts.join("\n"))
 }
 
