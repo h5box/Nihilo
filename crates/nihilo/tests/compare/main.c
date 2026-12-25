@@ -23,7 +23,7 @@ KERNEL(unit_store, "sw a2, 0(a1)")
 KERNEL(jump, "j 1f\n 1:")
 KERNEL(branch_taken, "beqz zero, 1f\n 1:")
 KERNEL(branch_passed, "bnez zero, 1f\n 1:")
-KERNEL(csr, "csrr a2, mscratch")
+KERNEL(csr, "csrr a2, mepc")
 
 static void number(uint32_t value) {
     char text[11];

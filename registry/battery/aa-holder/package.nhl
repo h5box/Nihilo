@@ -15,7 +15,6 @@ part AaHolder {
         maker "MYOUNG"; mpn "BH-AA-A1AJ020"; lcsc "C5290181"
         cpl 0deg
         look-for "the leg below the flat contact, plus, stands in the hole with the dot; the spring is at the other end"
-        // By hand: cut the legs after soldering; no cell in it while the board is soldered.
         price 0.4658USD; price 0.3716USD from 10; price 0.332USD from 30
         price 0.2709USD from 100; price 0.2478USD from 500; price 0.2346USD from 1000
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/326d04f5d3ee22e42e4fbcb6ee30220f.pdf"

@@ -573,6 +573,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
     let socket = |r: &&PinRef| delivers(r) && f.d.def(r.part).class == PartClass::Connector;
     for net in f.d.nets.iter().filter(|n| n.kind != NetKind::Ground) {
         let mut parts: BTreeSet<PartId> = net.pins.iter().filter(|r| delivers(r) && !bridged(f, net, r)).map(|r| r.part).collect();
+        // A holder gives what the cell in it gives: beside a cell it is no source of its own.
+        let has_cell = |p: &PartId| f.d.parts[*p].elements.iter().any(|e| e.kind == ElementKind::Battery);
+        if parts.iter().any(has_cell) {
+            parts.retain(|p| f.d.def(*p).class != PartClass::Battery || has_cell(p));
+        }
         // A diode keeps what is behind it from being fed, and not the one that lies on the net itself.
         if let [only] = Vec::from_iter(&parts).as_slice()
             && let Some((other, through)) = fed_through(f, net, **only)
@@ -583,11 +588,6 @@ fn doubled(f: &Facts, out: &mut Diags) {
             let text = format!("{} feeds {} through {}, and with it {computer}{at}", f.path(other), net.name, f.path(through));
             let help = format!("put a diode or a switch behind {at}, too, so that nothing flows into it");
             out.push(f.about(Diag::warning("C016", text).help(help), through).about(&net.name));
-        }
-        // A holder gives what the cell in it gives.
-        let holds = |id: &PartId| f.d.def(*id).class == PartClass::Battery && !gives(f, *id);
-        if parts.iter().any(|id| gives(f, *id)) {
-            parts.retain(|id| !holds(id));
         }
         // A cell takes what its charger gives. Two cells fill each other.
         let cells: Vec<PartId> = parts.iter().copied().filter(|p| f.d.def(*p).class == PartClass::Battery).collect();
@@ -600,11 +600,6 @@ fn doubled(f: &Facts, out: &mut Diags) {
         let help = "the stronger one feeds the other; join them through diodes or a switch, or use only one";
         out.push(f.about(Diag::warning("C016", text).help(help), last).about(&net.name));
     }
-}
-
-/// Whether there is a cell in this part.
-fn gives(f: &Facts, id: PartId) -> bool {
-    f.d.parts[id].elements.iter().any(|e| e.kind == ElementKind::Battery)
 }
 
 /// Whether one of the two is a cell and the other its charger, which starts at nothing: a fuse may lie between them.
