@@ -272,7 +272,7 @@ def as_a_meter_shows(kind, value):
             if value >= scale or scale == 1:
                 return "%.4g%s" % (value / scale, letter)
     scale = {"measure_farads": 1e6, "measure_volts": 1, "measure_drop": 1, "measure_supply_amps": 1e3}[kind]
-    return "%.4g" % (value * scale) if value * scale >= 1e-4 else "0"
+    return "%.4g" % (value * scale) if abs(value * scale) >= 1e-4 else "0"
 
 
 class Board:
