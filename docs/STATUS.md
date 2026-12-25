@@ -290,9 +290,14 @@ point. Closed chains and a base that moves cannot be said.
   a processor does in the time that is simulated. The work of firmware and of the models of parts is not in that.
 - A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`
   until its protection lets go, the peak is 78 A without `--exact` and 72 A with it, and the energy that the parts take is told
-  up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel` and
+  up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel`, `lever` and
   `wifi-lamp`, every promise is kept or broken alike; mean currents and powers above a milliampere and a milliwatt agree
   within 2 %, short peaks within 8 %.
+- A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
+  average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
+  pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
+  The diode itself shows next to no current there, and no heat: its share is counted in the converter. Whether the diode
+  bears what it gets says `sim --exact`, and `fab`, which always simulates that way.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
@@ -303,7 +308,8 @@ point. Closed chains and a base that moves cannot be said.
   amperes for a few microseconds, while the capacitors behind the plug fill; a real cable makes
   the peak lower and longer.
 - Every part has the temperature of the room. Its own heat does not change what it does; `P007`
-  tells by how much a sensor for the room's temperature will be wrong. Only the temperatures of the
+  tells by how much a sensor for the room's temperature will be wrong. What a heater off the board warms, with the
+  thermistor in it, is `world/heated-body`. Only the temperatures of the
   board count that a transistor and a coil make more heat as they get warm.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance. One that its enable pin has
   switched off takes exactly nothing, where the real one takes up to a microampere or so.
@@ -1242,6 +1248,7 @@ and the `report.md` of a package have the rows about the parts of the device.
 | PCM5100A | 10 ohm in its outputs, for its sheet only says that they bear 1 kohm; it starts right after the 16 frames that it waits for. Left out: a clock at `SCK` and left-justified data, which it reports, the filters and their delay, emphasis, noise |
 | ICS-43434 | 200 ohm in its output; its noise is white. Left out: distortion below the level at which it clips, its filters and their delay of two frames |
 | LM386 | its resistors are those of the sheet's equivalent circuit; the 1.3 V of its input transistors are an estimate, and with them the output rests 0.65 V above half the supply: at 6 V it gives 0.25 W into 8 ohm, the least the sheet promises, at 9 V 0.79 W, 13 % above the typical. With 1.2 kohm between pins 1 and 8 it amplifies 39 times, where a heading of the sheet says 50. Left out: more than 5 kHz of bandwidth, noise, distortion below the limits, the current of its inputs |
+| `world/heated-body` | one temperature for all of the body, a loss in proportion to its excess over the air, a wire of constant resistance. Its default numbers are estimates: two measurements on the real thing give them. Its heat reaches no board |
 | Ra-01SH, SX1262 | LoRa only: FSK, listening now and then (SetRxDutyCycle), waking by its own clock and the test tones are faults. Estimates: 5 us of BUSY after a command that changes no mode, 6 dB of noise of the receiver, 40 dB between two radios of one device, 25 dB through an antenna switch that stands wrong. A frame is whole at the limit of the sheet and gone 1 dB below it, and one that meets another of its kind needs 6 dB more. It does not know whether an antenna is there, nor that one factor disturbs another, nor what law allows |
 | Ra-02, SX1278 | LoRa only: FSK, hopping and the endless frame for analyzers are faults. Silent: the clock at DIO5 and the wideband RSSI, which read 0, a gain that is set by hand, 20 dBm for more than 1 % of the time, and Semtech's errata; the driver leaves out 500 kHz and more than 17 dBm for them. Estimates: 60 us until a receiver hears after its synthesizer has locked, and what the Ra-01SH has of the air. The specification contradicts itself about pad 1: GND in its table, the antenna in its outline |
 | W5500 | TCP only: UDP, and with it DHCP and names, MACRAW, waking by the network and PPPoE are faults, so addresses are written into the firmware. What goes over the cable are finished connections, not frames; no bit is ever lost there. Its own keepalive timer does not run, the yellow light does not blink, one packet that finds no room is held back and a second one is a fault. What a spark into the cable pushes through the transformers is not computed: `fab` leaves the pins of the RJ45 alone that lie behind them. Estimates: 2 s until there is a link, the voltages at which it starts and stops, the drop of its regulator, theta-ja |

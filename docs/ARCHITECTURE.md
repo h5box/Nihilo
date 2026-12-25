@@ -1061,7 +1061,9 @@ contacts that are exchanged, so that a plug is pulled without touching the sourc
 belongs to a contact: a load on the net of a supply stays with the device when the supply is
 pulled, and `Design::plugs` tells what is plugged into which connector. Two more things are in a
 second design that only the attacks get which need them: the wires that change places, and 1 uH in
-each supply cable for the moment at which it is plugged in under voltage. In a USB socket no
+each supply cable for the moment at which it is plugged in under voltage. The voltage of a laboratory supply is turned; a power brick, a
+charger or a battery makes its own, so its plug is pulled and a source of 50 mohm put on the net instead, and before the plug goes
+back that source has the voltage that was there before. What that is shows when the device has come to work. In a USB socket no
 contact meets more volts than the plug brings. Where a source of the harness stands on another net
 than ground, as a cell behind its protection, that contact is only touched with ground: any voltage
 there is a short of the source. Contacts on ground are not struck and are listed
@@ -1117,6 +1119,19 @@ a load that no attack would meet at work (`redteam/loads.rs`). The scenario that
 the attacks that speak for their kind are made again in it at the moment at which the load takes the most. The limit of 0.25 W
 is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
 several devices in a row are left out.
+
+For the same reason what the world tells a device is turned to both ends of its range in the usual scenario before any attack
+(`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
+attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
+by simulated seconds, not by those of the clock, so that it finds the same on every machine; what it found about a stimulus is
+kept with the attacks. What goes on while a bus
+is held is looked at once per bus and not attack by attack (`blind.rs`, R024).
+
+A scenario is played without what it does to the supply, for that would help a device that is stuck. A device with a cell and
+a charger then would stand at its charger in every scenario. So a feed that a scenario plugs in or takes away stays as the scenario
+has it if another feed is left alone and no supply of a processor falls below half of its voltage meanwhile; without a
+processor the same is asked of every supply that does not come from outside (`redteam/chargers.rs`). What happens to
+such a feed itself is judged by the first scenario in which it is plugged in all the time.
 
 Most attacks begin within a second of the start, and some firmware only looks for what it has lost for so
 long. Where the longest scenario is three times as long as the usual one or more, the attacks on lines and buses that speak for

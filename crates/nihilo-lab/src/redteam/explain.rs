@@ -2,12 +2,13 @@
 //! what to do about it.
 
 use super::acts::What;
-use super::attack::{Attack, Cause, During, Move, volts};
+use super::attack::{Attack, Cause, During, Move, time, volts};
 use super::device::{Spared, Surface, Wired};
 use super::harm::{self, HEAT_SECONDS, Harm};
 use super::lists::{Clamp, Facts, shown};
 use super::proof::Proof;
 use super::stand::Seen;
+use super::unseen::{Beyond, Unseen};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_native::judge::Overload;
@@ -153,6 +154,40 @@ pub fn unasked(surface: &Surface) -> Option<Diag> {
     (!names.is_empty()).then(|| Diag::note("R018", text).help(help).data(json!({ "stimuli": names })))
 }
 
+/// What the world may do without any promise of any scenario finding anything else.
+pub fn unseen(all: &[Unseen]) -> Option<Diag> {
+    let names: Vec<&str> = all.iter().filter(|u| u.shown_by.is_none()).map(|u| u.name.as_str()).collect();
+    let mut long: Vec<&(String, f64)> = all.iter().filter(|u| u.shown_by.is_none()).flat_map(|u| &u.too_long).collect();
+    long.sort_by(|a, b| a.0.cmp(&b.0));
+    long.dedup();
+    let mut text = format!("turned from end to end, and no promise of any scenario finds anything else: {}", names.join(", "));
+    if !long.is_empty() {
+        let all: Vec<String> = long.iter().map(|(name, s)| format!("`{name}` ({})", format_si(*s, Unit::Second))).collect();
+        text += &format!("; not every one was tried with {}, which would take long", all.join(", "));
+    }
+    let help = "that the device stood it says nothing about it: if it is there to notice this, write a scenario that promises what it \
+                does then; if not, all is well";
+    (!names.is_empty()).then(|| {
+        Diag::note("R022", text).help(help).data(json!({ "stimuli": names, "too_long": long.iter().map(|x| &x.0).collect::<Vec<_>>() }))
+    })
+}
+
+/// Where only survival was judged.
+pub fn beyond(all: &[Beyond]) -> Option<Diag> {
+    let one = |b: &Beyond| {
+        let end = |word: &str, v: Option<f64>| v.map(|v| format!("{word} {}", format_si(v, b.unit)));
+        let ends: Vec<String> = [end("below", b.below), end("above", b.above)].into_iter().flatten().collect();
+        format!("{} {}", b.name, ends.join(" and "))
+    };
+    let names: Vec<String> = all.iter().map(one).collect();
+    let text = format!("no scenario goes there, so nobody looked at what the device measures and tells: {}", names.join(", "));
+    let help = "the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will \
+                meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the \
+                next, say `differs` at the stimulus: then every promise has to hold at both ends";
+    let data: Vec<_> = all.iter().map(|b| json!({ "stimulus": b.name, "below": b.below, "above": b.above })).collect();
+    (!all.is_empty()).then(|| Diag::note("R023", text).help(help).data(json!({ "beyond": data })))
+}
+
 /// Findings about the work of the device.
 pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Diag> {
     let d = facts.d;
@@ -162,8 +197,10 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     let scenario = seen.scenario.as_ref().unwrap_or(&proof.scenario.name);
     let data = json!({
         "cause": a.cause.to_string(), "scenario": scenario, "missed": missed(seen), "symptoms": seen.symptoms,
-        "power_cut_helps": seen.needs_power_cut,
+        "power_cut_helps": seen.needs_power_cut, "played_from": seen.played_from,
     });
+    // The times of a scenario count from there, and the device was in the middle of something.
+    let played = seen.played_from.filter(|t| *t > 0.0).map_or(String::new(), |t| format!(" (played from {} on)", time(t)));
     let state = if seen.symptoms.is_empty() { String::new() } else { format!("; {}", seen.symptoms.join(", ")) };
     if verdict == Verdict::Stuck && !a.lasts {
         let helped = match seen.needs_power_cut {
@@ -171,7 +208,8 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
             Some(false) => "; not even without the supply for 2 s",
             None => "",
         };
-        let text = format!("the device does not find back to work within 10 s: `{scenario}` misses {}{state}{helped}", list(&seen.missed));
+        let text =
+            format!("the device does not find back to work within 10 s: `{scenario}` misses {}{played}{state}{helped}", list(&seen.missed));
         out.push(Diag::error("R004", text).help(way_back(a)).data(data));
     } else if verdict == Verdict::Shifted && !a.lasts {
         let each = |(promise, now, before): &(String, String, String)| format!("{promise} (seen: {now}, before {before})");
@@ -183,10 +221,21 @@ pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Di
     } else if verdict > a.tolerated() && a.during != During::Nothing {
         let trouble =
             if seen.missed.is_empty() { "it needs a while to work again".to_string() } else { format!("missed {}", list(&seen.missed)) };
-        let text = format!("the device has to work all the time here: `{scenario}` {trouble}{state}");
+        let text = format!("the device has to work all the time here: `{scenario}` {trouble}{played}{state}");
         out.push(Diag::error("R005", text).help(steadier(a)).data(data));
     }
-    if let Some((expected, said)) = seen.otherwise.first() {
+    if !seen.otherwise_seen.is_empty() {
+        let knob = if let Cause::Knob { name, .. } = &a.cause { name } else { &a.name };
+        let text = format!("`{scenario}` misses {}: nobody has told whether that is right", list(&seen.otherwise_seen));
+        out.push(
+            Diag::note("R014", text)
+                .about(knob)
+                .help(format!("write a scenario that sets `{knob}` so far and promises what the device does then"))
+                .data(json!({ "scenario": scenario, "missed": seen.otherwise_seen.iter().map(|o| &o.0).collect::<Vec<_>>() })),
+        );
+    }
+    if let Some((_, said)) = seen.otherwise.first() {
+        let expected = seen.otherwise.iter().map(|(expected, _)| expected.as_str()).collect::<Vec<_>>().join(", ");
         let knob = if let Cause::Knob { name, .. } = &a.cause { Some(name) } else { None };
         let help = match knob {
             Some(name) => format!("write a scenario that sets `{name}` so far and promises what the device does then"),
@@ -609,6 +658,8 @@ mod tests {
                 .to_vec(),
             pressed: Vec::new(),
             elsewhere: Vec::new(),
+            plugged: Vec::new(),
+            unseen: Vec::new(),
             seed: 1,
         }
     }

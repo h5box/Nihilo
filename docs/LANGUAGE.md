@@ -284,7 +284,8 @@ the cheaper assembly service. docs/FAB.md has the list, C060 says what does not 
 A part whose footprint has an `edge`, such as a socket, reaches through the edge it is
 placed at. Any other stands just inside, its longer side along the edge. `near` a pin is
 measured between the centres of the pads, `near` a part and `away` between the areas the
-parts need.
+parts need. `place ntc feels q` is no wish for a place: it says that this thermometer is there for the heat of `q`, not for
+that of the room, so nobody warns that it gets warm (P007).
 
 `color` is the solder mask: `green red yellow blue purple black white`. Green, with
 `finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
@@ -674,7 +675,10 @@ scenario relay for 3s {
 ```
 
 The word `judge` in a scenario makes it the one by which `redteam` tells whether an attack did harm (`nihilo explain R008`
-says which one it is without that). Take one in which the device does what can become dangerous.
+says which one it is without that). Take one in which the device does what can become dangerous, and keep it short: every
+attack plays it from its beginning, and simulates between 1.3 and 2.5 times its seconds. Hundreds of attacks on a story of 1 s
+are through in a minute or a few; a story of 84 s that others judge just as well makes them wait for nothing. While
+`redteam` runs it tells what is left.
 
 A stimulus called `temperature` follows the ambient until it is set.
 
@@ -1186,7 +1190,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] [instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [[passing] [instrument] | differs] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1199,6 +1203,12 @@ put back in, and nothing is asked of the device in between. So is every other on
 end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
 treated in the same way, for people plug, turn round, empty and fill it. One called `turned` on a cell says
 what comes out of it the wrong way round; without it the red team takes the full voltage for that, with the other sign.
+
+`differs` is for what a sensor or a part of the harness was made with: how wide the slots of a disc were cut, how strong
+a magnet is. Every piece has some value of the range, and keeps it. So all promises have to hold with each end from the
+first moment to the last, and the attacks of the kind `tolerance` mix it with what resistors and chips differ by. Without the word
+only what no promise about numbers needs is asked of a device whose sensor is moved. Other parts need no word:
+whatever can be set at a chip is taken this way.
 
 START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
 begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
@@ -1316,7 +1326,8 @@ the capacitor that is added bears twice what its nets have, and those of a charg
 from one says `crystal XI XO hse`, after `param hse frequency 0Hz`: with `hse: 8MHz` no function gets the two pins any
 more, and there has to be a crystal of that frequency between them.
 
-**`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
+**`rating`** holds what the part survives: `watts volts amps peak-amps`, `surge 8.3ms` (`peak-amps` is the surge current of a
+rectifier, tested with half a sine wave so long: a shorter pulse may be higher, see S003), `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).

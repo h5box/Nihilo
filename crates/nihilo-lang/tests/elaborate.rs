@@ -1593,6 +1593,25 @@ fn suggestions_point_at_the_fix() {
     assert_eq!(c.diags.0[0].help.as_deref(), Some("did you mean `VDD`?"));
 }
 
+/// `feels` names a thermometer and what it watches, and nothing else.
+#[test]
+fn a_thermometer_for_a_part() {
+    const NTC: &str = "part Ntc {\nclass sensor\npin 1 A passive\npin 2 B passive\nstimulus temperature 25C -40C..125C \"heat\"\n\
+         source { mpn \"A\"; price 1USD }\nmodel { resistor r A B ohms 10k }\n\
+         footprint \"F\" { dual 2 pitch 1mm span 2mm pad 1mm x 1mm }\nbody 1mm x 1mm x 1mm color \"#102030\"\n}\n";
+    let with =
+        |place: &str| format!("{NTC}{}", device(&format!("t: Ntc\nV3 -- t.A\nt.B -- GND\nV3 -- r: Res(1k) -- GND\nboard {{ {place} }}")));
+    let d = design(&with("place t feels r"));
+    let (t, r) = (d.part_by_path("t").unwrap(), d.part_by_path("r").unwrap());
+    assert_eq!(d.parts[t].hints, [PlacementHint::Feels { part: r }]);
+    for (place, says) in
+        [("place r feels t", "r does not measure a temperature"), ("place t feels t", "t cannot be there for its own heat")]
+    {
+        let c = run(&with(place));
+        assert!(c.diags.0.iter().any(|d| d.code == "E021" && d.message == says), "{:?}", c.diags);
+    }
+}
+
 /// What nobody reads and what a later line replaces would leave a device other than its source says.
 #[test]
 fn nothing_is_dropped_without_a_word() {

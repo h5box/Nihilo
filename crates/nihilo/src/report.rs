@@ -619,6 +619,7 @@ mod tests {
             category: "esd".into(),
             verdict: Verdict::Recovered,
             tolerated: Verdict::Recovered,
+            judged_by: None,
             findings: Vec::new(),
             at: 0.0,
             reproduce: String::new(),

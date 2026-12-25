@@ -445,6 +445,15 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                     return Err(Diag::error("E021", text).at(&n.head.span).help("say `class harness` before it, or leave the word out"));
                 }
                 let instrument = a.eat("instrument");
+                let differs = a.eat("differs");
+                if differs && (passing || instrument) {
+                    return Err(Diag::error(
+                        "E021",
+                        "what `differs` from piece to piece is neither done to the part now and then nor told to it",
+                    )
+                    .at(&n.head.span)
+                    .help("leave one of the two words out"));
+                }
                 if instrument && def.class != PartClass::Harness {
                     let text =
                         "`instrument` is for what an instrument of the harness is told: the attacks leave it as the scenarios have it";
@@ -478,7 +487,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 } else {
                     None
                 };
-                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, instrument, brief, ask, hand });
+                def.stimuli.push(StimulusDef { name, default, range: Some(all), bench, passing, differs, instrument, brief, ask, hand });
             }
             "off-board" => def.off_board = true,
             "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
@@ -1438,7 +1447,7 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 pub const NEAR_MM: f64 = 3.0;
 
 const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "standoff"];
+    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "standoff"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1448,6 +1457,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
+        "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
         "theta-jb" => r.theta_jb = Some(a.positive(Unit::CelsiusPerWatt)?),
         "junction" => r.junction_c = Some(a.range(Unit::Celsius)?),
@@ -2559,11 +2569,14 @@ mod tests {
         let held = read(r#"gap 60 5..100 "to the magnet" hand "Hold the magnet at {}." "把磁铁放在 {} 处。""#).unwrap().hand.unwrap();
         assert_eq!((&held.does[..], &held.does_zh[..]), ("Hold the magnet at {}.", "把磁铁放在 {} 处。"));
         assert_eq!(read(r#"gap 60 5..100 "to the magnet" hand "Hold it.""#).unwrap_err().code, "E021");
-        assert!(!light.passing);
+        assert!(!light.passing && !light.differs);
+        assert!(read(r#"slots 1000 900..1100 bench 950..1050 differs "how wide they are""#).unwrap().differs);
         assert_eq!(read(r#"lux 0 0..1 passing "a hand over it""#).unwrap_err().code, "E021");
         let (host, _) = template(r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing "its program runs" }"#, &[]);
         assert!(host.def.stimuli[0].passing);
         assert_eq!(read(r#"lux 0 0..1 instrument "a lamp""#).unwrap_err().code, "E021");
+        let both = r#"part Host { class harness; pin 1 A passive; stimulus open 1 0..1 passing differs "its program runs" }"#;
+        assert_eq!(template(both, &[]).1.0[0].code, "E021");
         let (load, _) =
             template(r#"part Load { class harness; pin 1 A passive; stimulus amps 0A 0A..9A instrument "what it draws" }"#, &[]);
         assert!(load.def.stimuli[0].instrument && !load.def.stimuli[0].passing);

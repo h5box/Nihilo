@@ -1359,6 +1359,15 @@ impl<'p> Elab<'p> {
                     PlacementHint::Near { part: other, .. } | PlacementHint::Away { part: other, .. } if other == part => {
                         Err(Diag::error("E021", format!("{} cannot be placed by itself", self.parts[part].path)).at(&p.hint.head.span))
                     }
+                    PlacementHint::Feels { part: other }
+                        if other == part || self.parts[part].template.def.stimuli.iter().all(|s| s.default.unit != Unit::Celsius) =>
+                    {
+                        let path = &self.parts[part].path;
+                        let what = if other == part { "cannot be there for its own heat" } else { "does not measure a temperature" };
+                        Err(Diag::error("E021", format!("{path} {what}"))
+                            .at(&p.hint.head.span)
+                            .help("`place SENSOR feels PART` names a thermometer first, and then what it watches"))
+                    }
                     hint => Ok((part, hint)),
                 },
                 Some(_) => Err(Diag::error("E021", "expected a part, not a pin").at(&p.part.span)),
@@ -1422,6 +1431,7 @@ impl<'p> Elab<'p> {
                 let (part, _) = self.target(&mut a, prefix)?;
                 PlacementHint::Away { part, at_least_mm: a.size()? }
             }
+            "feels" => PlacementHint::Feels { part: self.target(&mut a, prefix)?.0 },
             "bottom" => PlacementHint::Bottom,
             _ => return Err(Diag::error("E021", format!("expected {HINTS}, found `{}`", n.head.text)).at(&n.head.span)),
         };
@@ -1660,7 +1670,7 @@ impl<'p> Elab<'p> {
     }
 }
 
-const HINTS: &str = "at, edge, near, away or bottom";
+const HINTS: &str = "at, edge, near, away, feels or bottom";
 
 fn test_points(n: &Syntax) -> Result<bool, Diag> {
     let mut a = Args::new(n);

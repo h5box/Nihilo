@@ -31,7 +31,7 @@ pub use build::{Image, build, build_with};
 pub use circuit::final_word;
 pub use firmware::{Firmware, board_header, build_firmware, firmware_files, headers, name_places};
 pub use host::Host;
-pub use judge::{Overload, findings, overloads};
+pub use judge::{Overload, findings, junction_watts, overloads};
 pub use machine::{Played, Stand, Whole};
 pub use mad::{Does, Mad, MadChip};
 pub use means::{Window, windows};

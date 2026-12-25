@@ -567,6 +567,10 @@ pub struct Ratings {
     pub amps: Option<f64>,
     /// Peak (pulsed) current.
     pub peak_amps: Option<f64>,
+    /// `peak_amps` is that of half a sine wave so long, as rectifiers are tested, and a shorter pulse may be
+    /// higher. Without this no moment may have more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub surge_seconds: Option<f64>,
     /// Junction-to-ambient thermal resistance on a typical board, °C/W.
     pub theta_ja: Option<f64>,
     /// Junction to the copper below the pads, °C/W: theta-JB of a datasheet, or theta-JC of the side
@@ -597,6 +601,9 @@ pub struct StimulusDef {
     /// Somebody at the harness does it now and then, and undoes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub passing: bool,
+    /// Every piece has some value of the range, for good, and the design may meet any of them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub differs: bool,
     /// What an instrument of the bench is told to do. It says nothing about the world but what
     /// scenarios make of it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

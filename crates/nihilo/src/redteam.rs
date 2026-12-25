@@ -9,6 +9,7 @@ use nihilo_ir::*;
 use nihilo_lab::{FIRST, Listed, RedteamOptions, assault};
 use nihilo_lang::{CompiledMachine, Found, MachineProject};
 use serde_json::{Value, json};
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::path::Path;
 
@@ -177,7 +178,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 5] = ["R008", "R009", "R012", "R013", "R018"];
+const ABOUT_THE_DEVICE: [&str; 8] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.
@@ -296,6 +297,17 @@ pub fn judged(r: &RedteamReport) -> String {
             format_si(two_digits(x.watts), Unit::Watt)
         );
     }
+    let elsewhere = |a: &&AttackResult| r.at_work.iter().all(|x| !a.name.contains(&format!(" while {} takes ", x.part)));
+    let mut others: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for a in r.attacks.iter().filter(elsewhere) {
+        if let Some(name) = a.judged_by.as_deref().filter(|name| *name != by) {
+            others.entry(name).or_default().push(&a.name);
+        }
+    }
+    for (name, attacks) in others {
+        let rest = if attacks.len() > 1 { format!(" and {} more", attacks.len() - 1) } else { String::new() };
+        let _ = writeln!(out, "  but by `{name}`, which looks at what they do: `{}`{rest}", attacks[0]);
+    }
     for p in &r.passed_over {
         let _ = if p.kept_by_the_dead.is_empty() {
             writeln!(out, "  not by `{}`: a dead device, or one whose firmware stands still, passes it as well", p.scenario)
@@ -406,6 +418,7 @@ mod tests {
             category: name.split(' ').next().unwrap().into(),
             verdict,
             tolerated,
+            judged_by: None,
             findings,
             at: 0.012,
             reproduce: format!("nihilo redteam '{name}'"),
@@ -432,6 +445,10 @@ mod tests {
             kept_by_the_dead: dead.iter().map(|s| s.to_string()).collect(),
         };
         let r = RedteamReport { passed_over: vec![over("night", &["volts q.G ..1V"]), over("idle", &[])], ..report(vec![]) };
+        let seen =
+            |name: &str| AttackResult { judged_by: Some("drives".into()), ..attack(name, Verdict::Unharmed, Verdict::Unharmed, vec![]) };
+        let of_disc = RedteamReport { attacks: vec![seen("stimulus disc.slot at 0.4"), seen("stimulus disc.slot at 0.6")], ..r.clone() };
+        assert!(judged(&of_disc).contains("\n  but by `drives`, which looks at what they do: `stimulus disc.slot at 0.4` and 1 more\n"));
         let text = text(&r, false);
         let lines: Vec<&str> = text.lines().take(3).collect();
         assert_eq!(
