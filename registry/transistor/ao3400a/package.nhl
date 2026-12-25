@@ -12,9 +12,8 @@ part Ao3400a {
     pin 3 D passive absolute -0.3V..30V required
     // Level-1 model fitted to on-resistance (2 %) and transfer curve; gate
     // capacitances reproduce the switching charge.
-    param m-vto voltage 1.45V
     model {
-        nmos m D G S vto m-vto kp 140 lambda 0.073 rds 17mohm cgs 816pF cgd 120pF cds 25pF body_is 1.76e-10A body_n 1.204 body_rs 12.5mohm
+        nmos m D G S vto 1.45V kp 140 lambda 0.073 rds 17mohm cgs 816pF cgd 120pF cds 25pF body_is 1.76e-10A body_n 1.204 body_rs 12.5mohm
     }
     behavior "ao3400a.c" { symbol gate_model }
     // Typical, for long, on a square inch of copper; 125 C/W at most.
