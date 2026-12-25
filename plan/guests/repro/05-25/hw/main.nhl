@@ -1,0 +1,64 @@
+use passive
+use world/bench-supply
+use battery/fs8205a
+use battery/max17048
+use transistor/darlington
+
+device Repro0525 {
+    net GND ground
+    net V24 24V
+    net V3V3 3.3V
+    net VNEG
+    net LOAD
+    net OUT1
+    net GATE1
+    net CELL_IN
+    net ULN_IN
+
+    // Three parts declaring `absolute` voltage limits on `PinKind::Passive` pins:
+    // - Fs8205a.G1:    absolute -10V..10V  (no rating.gate_volts) -> +24 V through 10k gate resistor
+    // - Max17048.CELL: absolute -0.3V..12V -> +24 V through 1k RC filter resistor
+    // - Uln2803a."1":  absolute -0.5V..30V -> -13.52 V through 10k input resistor
+    // session/report.rs:211 omits PinKind::Passive, so judge::overloads() never sees any of them.
+    q: Fs8205a
+    fg: Max17048
+    u: Uln2803a
+
+    harness {
+        psu: BenchSupply
+        hi: BenchSupply
+        neg: NegativeSupply
+        psu.P -- V3V3
+        psu.N -- GND
+        hi.P -- V24
+        hi.N -- GND
+        neg.N -- VNEG
+        neg.P -- GND
+    }
+
+    q.S1 -- GND
+    q.S2 -- LOAD
+    V3V3 -- rl1: Res(1k) -- LOAD
+    V24 -- rg: Res(10k) -- GATE1 -- q.G1
+    q.G2 -- V3V3
+
+    fg.VDD -- V3V3
+    fg.GND -- GND
+    fg.CTG -- GND
+    fg.QSTRT -- GND
+    V24 -- rcell: Res(1k) -- CELL_IN -- fg.CELL
+    V3V3 -- rsda: Res(4.7k) -- fg.SDA
+    V3V3 -- rscl: Res(4.7k) -- fg.SCL
+
+    u.GND -- GND
+    u.COM -- V24
+    V24 -- rpull: Res(10k) -- OUT1 -- u."18"
+    VNEG -- rin: Res(10k) -- ULN_IN -- u."1"
+}
+
+scenario run for 10ms {
+    at 0s { set psu.volts 3.3V; set hi.volts 24V; set neg.volts -24V }
+    expect volts GATE1 23.5V..24.5V from 2ms
+    expect volts CELL_IN 23.5V..24.5V from 2ms
+    expect volts ULN_IN -14V..-13V from 2ms
+}
