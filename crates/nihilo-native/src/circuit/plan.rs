@@ -1469,14 +1469,19 @@ pub fn has_cell(q: &PinDef) -> bool {
     q.kind.is_digital() || q.kind == PinKind::Analog
 }
 
+/// Above this over-supply voltage (our choice, above the ~0.65 V forward drop of an ESD clamp
+/// diode), a pin cannot have a diode to its supply; fall back to its fixed ceiling or ground alone.
+const SUPPLY_GUARD_MAX_OVER: f64 = 1.0;
+
 fn guard(q: &PinDef) -> Guard {
     if !has_cell(q) || q.absolute.is_some_and(|a| a.min < -1.0) {
         return Guard::None;
     }
     match (q.supply.is_some(), q.absolute, q.absolute_over_supply) {
-        (true, _, Some(_)) | (true, None, None) => Guard::Supply,
-        (_, Some(a), _) => Guard::Fixed(a.max + 3.0),
-        (false, None, _) => Guard::Below,
+        (true, _, Some(over)) if over <= SUPPLY_GUARD_MAX_OVER => Guard::Supply,
+        (true, None, None) => Guard::Supply,
+        (_, Some(a), _) if a.max.is_finite() => Guard::Fixed(a.max + 3.0),
+        _ => Guard::Below,
     }
 }
 
@@ -1525,4 +1530,53 @@ fn net_names(d: &Design, numbers: &Numbers) -> Vec<String> {
 pub fn range_of<T>(sorted: &[T], mine: impl Fn(&T) -> bool) -> std::ops::Range<usize> {
     let start = sorted.iter().position(&mine).unwrap_or(0);
     start..start + sorted[start..].iter().take_while(|x| mine(x)).count()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use nihilo_ir::Range;
+
+    fn analog_pin(supply: Option<&str>, absolute: Option<Range>, over: Option<f64>) -> PinDef {
+        PinDef {
+            name: "P".into(),
+            pads: vec!["1".into()],
+            kind: PinKind::Analog,
+            supply: supply.map(str::to_string),
+            operating: None,
+            per: None,
+            absolute,
+            absolute_over_supply: over,
+            vih: None,
+            vil: None,
+            drive_ohms: None,
+            pull_ohms: None,
+            max_amps: None,
+            leakage_amps: None,
+            clamp_max_amps: None,
+            farads: None,
+            draws_amps: None,
+            resolution: None,
+            rests_high: None,
+            required: false,
+            optional: false,
+            inside: false,
+            thermistor: None,
+        }
+    }
+
+    #[test]
+    fn guard_drops_supply_diode_above_one_volt_over_supply() {
+        let low = Range { min: -0.3, max: 85.0 };
+        let open = Range { min: -0.3, max: f64::INFINITY };
+        // At or below 1 V over-supply: ESD clamp diode to supply.
+        assert_eq!(guard(&analog_pin(Some("VDD"), Some(open), Some(0.3))), Guard::Supply);
+        assert_eq!(guard(&analog_pin(Some("VDD"), Some(open), Some(1.0))), Guard::Supply);
+        assert_eq!(guard(&analog_pin(Some("VDD"), None, None)), Guard::Supply);
+        // Above 1 V over-supply (charge pump / bootstrap pins like BQ76952 CP1, BREG, DRV8323RS CB):
+        // no diode to supply; keep finite fixed ceiling or fall back to ground-only guard.
+        assert_eq!(guard(&analog_pin(Some("BAT"), Some(low), Some(15.0))), Guard::Fixed(88.0));
+        assert_eq!(guard(&analog_pin(Some("REGIN"), Some(open), Some(5.5))), Guard::Below);
+        assert_eq!(guard(&analog_pin(Some("SW"), None, Some(7.0))), Guard::Below);
+    }
 }

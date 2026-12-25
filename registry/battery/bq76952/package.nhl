@@ -56,7 +56,7 @@ part Bq76952 {
     pin 34 REG2 power-out absolute -0.3V..6V optional
     pin 35 REG1 power-out absolute -0.3V..6V optional
     pin 36 REGIN power-in operating 3V..5.5V absolute -0.3V..6V
-    pin 37 BREG analog absolute -0.3V..11V required
+    pin 37 BREG analog supply REGIN absolute -0.3V..11V over-supply 5.5V required
     pin 38 FUSE bidir vih 2V vil 0.7V absolute -0.3V..20V
     pin 39 PDSG output supply BAT absolute -0.3V..85V
     pin 40 PCHG output supply PACK absolute -0.3V..85V
@@ -65,7 +65,7 @@ part Bq76952 {
     pin 43 DSG output supply BAT absolute -0.3V..85V
     pin 44 NC2 no-connect
     pin 45 CHG output supply BAT absolute -0.3V..85V
-    pin 46 CP1 analog absolute -0.3V..85V
+    pin 46 CP1 analog supply BAT absolute -0.3V..85V over-supply 15V
     pin 47 BAT power-in operating 4.7V..80V absolute -0.3V..85V
     pin 48 VC16 analog absolute -0.3V..85V required
     // 0x10 to write, 0x11 to read.

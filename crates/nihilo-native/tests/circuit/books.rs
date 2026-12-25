@@ -380,11 +380,13 @@ impl Books<'_> {
                 }
             }
             let below = (low - 0.65 - net).max(0.0) / 2.0;
-            let to_supply = q.absolute_over_supply.is_some() || (q.supply.is_some() && q.absolute.is_none());
+            // Matches guard() in plan.rs: above 1 V (our choice, above a ~0.65 V diode drop), no diode to supply.
+            let to_supply = q.supply.is_some()
+                && (q.absolute_over_supply.is_some_and(|over| over <= 1.0) || (q.absolute.is_none() && q.absolute_over_supply.is_none()));
             let (ceiling, far) = match q.absolute {
                 _ if to_supply => (high + 0.65, high),
-                Some(a) => (low + a.max + 3.0, low),
-                None => (f64::INFINITY, 0.0),
+                Some(a) if a.max.is_finite() => (low + a.max + 3.0, low),
+                _ => (f64::INFINITY, 0.0),
             };
             let above = (net - ceiling).max(0.0) / 2.0;
             heat += below * (low - net) + if above > 0.0 { above * (net - far) } else { 0.0 };

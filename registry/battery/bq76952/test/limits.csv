@@ -101,6 +101,8 @@ Bq76952,absolute,TS1,-0.3V,2.1V,7
 Bq76952,over-supply,TS1,,0.3V,7
 Bq76952,absolute,TS2,-0.3V,6V,8
 # as output for the wake-up function; as thermistor or ADC input the upper end is VREG18+0.3 V (p. 7)
+Bq76952,over-supply,BREG,,5.5V,7
+Bq76952,over-supply,CP1,,15V,8
 Bq76952,absolute,TS3,-0.3V,2.1V,7
 Bq76952,over-supply,TS3,,0.3V,7
 Bq76952,max,ALERT,,5mA,11

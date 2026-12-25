@@ -499,10 +499,14 @@ impl<'d> Netlist<'d> {
             return;
         }
         self.current(&ground, &net, &format!("max(0, V({ground}) - 0.65 - V({net})) / 2"));
-        let to_supply = q.absolute_over_supply.is_some() || (q.supply.is_some() && q.absolute.is_none());
+        // Matches guard() in plan.rs: above 1 V (our choice, above a ~0.65 V diode drop), no diode to supply.
+        let to_supply = q.supply.is_some()
+            && (q.absolute_over_supply.is_some_and(|over| over <= 1.0) || (q.absolute.is_none() && q.absolute_over_supply.is_none()));
         match (to_supply, taken, q.absolute) {
             (true, Some(rail), _) => self.current(&net, &rail, &format!("max(0, V({net}) - V({rail}) - 0.65) / 2")),
-            (_, _, Some(a)) => self.current(&net, &ground, &format!("max(0, V({net}) - V({ground}) - {:e}) / 2", a.max + 3.0)),
+            (_, _, Some(a)) if a.max.is_finite() => {
+                self.current(&net, &ground, &format!("max(0, V({net}) - V({ground}) - {:e}) / 2", a.max + 3.0))
+            }
             _ => {}
         }
     }
