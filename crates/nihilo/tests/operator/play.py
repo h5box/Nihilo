@@ -671,6 +671,36 @@ def words(folder, boards):
         station.close()
 
 
+def climbing(folder, boards):
+    """A meter whose number climbs is read when the plan says so, by an instrument and by hand."""
+
+    def climbs(plan):
+        step = next(s for s in plan["steps"] if s["action"]["do"] == "measure_ohms")
+        step["action"].update({"min": 1000.0, "max": None, "after_seconds": 1.5})
+        plan["steps"] = [step]
+
+    station = Station(folder, change=climbs)
+    station.kill()
+    with open(os.path.join(station.test, "bench.py"), "w") as f:
+        f.write("import time\nfirst = []\ndef ohms(contact, ground):\n    first.append(time.monotonic())\n")
+        f.write("    return 5000 if first[-1] - first[0] > 1 else 300\n")
+    with open(os.path.join(station.test, "station.json"), "w") as f:
+        json.dump({"instruments": "bench.py"}, f)
+    station.start()
+    station.read()
+    station.type("W1")
+    text = station.read()
+    check("is good" in text, "it is read too soon", text)
+    station.close()
+
+    station = Station(folder, change=climbs)
+    station.read()
+    station.type("W1")
+    text = station.read()
+    check("for 1.5 s at least" in text, "nobody is told to wait", text)
+    station.close()
+
+
 def in_chinese(folder, boards):
     """A good and a bad board without a word of English, but for what the board says."""
     station = Station(folder, lang="zh")
@@ -869,8 +899,8 @@ def main():
     good = [b for b in boards if b["step"] is None]
     check(good, "there is no good board")
     tests = [
-        every_board, limits, said, beside_the_jig, after_the_act, one_way, instruments, words, in_chinese, nonsense, cable, tool, image, restart,
-        once_more, practice, practice_with_any_number,
+        every_board, limits, said, beside_the_jig, after_the_act, one_way, instruments, words, climbing, in_chinese, nonsense, cable, tool, image,
+        restart, once_more, practice, practice_with_any_number,
     ]
     wanted = sys.argv[2:]
     boards = good + [b for b in boards if b["step"] is not None]

@@ -3,14 +3,14 @@
 use crate::check::{checked, save_lock};
 use crate::package::{Source, sha256, source_state};
 use crate::solids::{self, Made};
-use crate::{Context, Outcome};
+use crate::{Context, Outcome, pieces};
 use nihilo_fab::{LayoutOptions, Shown};
+use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lab::{RedteamOptions, Watch, coverage, play, redteam_kept, test_plan};
 use nihilo_lang::{Project, closest};
 use nihilo_native::{Firmware, Image, RunOptions, build_firmware, build_with};
-use nihilo_solid::Assembled;
 use std::collections::BTreeMap;
 use std::fs::File;
 use std::path::{Path, PathBuf};
@@ -21,7 +21,7 @@ pub struct Sound {
     pub project: Project,
     pub design: Design,
     pub solids: Vec<Made>,
-    pub assembled: Vec<Assembled>,
+    pub assemblies: Vec<AssemblySpec>,
     /// Warnings.
     pub diags: Diags,
     sources: BTreeMap<String, String>,
@@ -46,7 +46,7 @@ fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>
     diags.extend(found);
     let (solids, mut wrong) = solids::made(&compiled.solids, &project);
     wrong.extend(solids::gears(&compiled.gears, &compiled.solids).2);
-    let (assembled, apart) = solids::assembled(&compiled.assemblies, &solids);
+    let (_, apart) = pieces::assembled(&compiled.assemblies, &solids, compiled.design.as_ref(), None);
     wrong.extend(apart);
     if circuit_only {
         for x in wrong.0.iter_mut().filter(|x| x.is_error()) {
@@ -66,7 +66,7 @@ fn looked_at(ctx: &Context, circuit_only: bool) -> Result<Result<Sound, Outcome>
         project.lock = compiled.lock;
         save_lock(&project)?;
     }
-    Ok(Ok(Sound { project, design, solids, assembled, diags, sources }))
+    Ok(Ok(Sound { project, design, solids, assemblies: compiled.assemblies, diags, sources }))
 }
 
 impl Sound {
@@ -370,7 +370,7 @@ mod tests {
                 project: project.clone(),
                 design: design.clone(),
                 solids: Vec::new(),
-                assembled: Vec::new(),
+                assemblies: Vec::new(),
                 diags: Diags(said.into()),
                 sources: BTreeMap::new(),
             };

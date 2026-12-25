@@ -1,5 +1,6 @@
 //! Vectors, rotations and masses in space.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{machine, solid};
 use serde::{Deserialize, Serialize};
 use std::array::from_fn;
@@ -44,7 +45,7 @@ impl Turn {
     }
     /// About a unit vector.
     pub fn about(axis: V3, angle: f64) -> Turn {
-        let (s, c) = (angle / 2.0).sin_cos();
+        let (s, c) = (angle / 2.0).sin_cos_();
         Turn([c, s * axis[0], s * axis[1], s * axis[2]])
     }
     /// `inner` within this one, seen from outside.
@@ -89,7 +90,7 @@ impl Turn {
     /// The shortest way that brings z to `to`, a unit vector.
     pub fn z_to(to: V3) -> Turn {
         match unit(cross([0.0, 0.0, 1.0], to)) {
-            Some(axis) => Turn::about(axis, norm(cross([0.0, 0.0, 1.0], to)).atan2(to[2])),
+            Some(axis) => Turn::about(axis, norm(cross([0.0, 0.0, 1.0], to)).atan2_(to[2])),
             None if to[2] < 0.0 => Turn([0.0, 1.0, 0.0, 0.0]),
             None => Turn::NONE,
         }
@@ -100,12 +101,12 @@ impl Turn {
     /// Roll, pitch and yaw about the fixed axes x, y, z, as in URDF.
     pub fn roll_pitch_yaw(self) -> V3 {
         let m = self.matrix();
-        let pitch = (-m[2][0]).atan2(m[2][1].hypot(m[2][2]));
-        if m[2][1].hypot(m[2][2]) < 1e-9 {
+        let pitch = (-m[2][0]).atan2_(m[2][1].hypot_(m[2][2]));
+        if m[2][1].hypot_(m[2][2]) < 1e-9 {
             // Roll and yaw turn about the same axis: all of it is yaw.
-            return [0.0, pitch, (-m[0][1]).atan2(m[1][1])];
+            return [0.0, pitch, (-m[0][1]).atan2_(m[1][1])];
         }
-        [m[2][1].atan2(m[2][2]), pitch, m[1][0].atan2(m[0][0])]
+        [m[2][1].atan2_(m[2][2]), pitch, m[1][0].atan2_(m[0][0])]
     }
     pub fn from_roll_pitch_yaw([r, p, y]: V3) -> Turn {
         let [x_axis, y_axis, z_axis] = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];

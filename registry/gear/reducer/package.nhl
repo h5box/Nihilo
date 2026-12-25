@@ -13,8 +13,11 @@ part Cycloid15 {
     // Turns of the input for one of the output; negative where it turns the other way round. A cycloid whose ring
     // stands still does.
     param ratio number -15
-    // About 90 % in most operating conditions, says the paper.
+    // About 90 % in most operating conditions, says the paper: from 3 Nm on. What the load does not cause is lost as
+    // well, Nm at the output. An estimate from its figure 8, 50 to 79 % at 1 Nm; at 0.6 Nm the paper has 14 to 32 %,
+    // and this still 62.
     param efficiency number 0.9
+    param friction number 0.3
     // Nm/rad at the output, fitted there between 4 and 10 Nm.
     param stiffness number 319.49
     // rad at the output from one side to the other: the largest of six new ones. They differ by 0.0042.

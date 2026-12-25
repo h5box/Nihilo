@@ -115,7 +115,7 @@ scenario pressed for 300ms {{
 """)
             root = copy
         text = run(ENV["NIHILO"], "sim", cwd=root)
-        found = re.findall(r"^\s*(FAIL .*)$|^\S+\s+(passed)\s.*simulated|^(error\[(?:S0(?:0[2-9]|1\d)|J023)\].*)$", text, re.M)
+        found = re.findall(r"^\s*(FAIL .*)$|^\S+\s+(passed)\s.*simulated|^(error\[(?:S0(?:0[2-9]|1\d)|J023|J025)\].*)$", text, re.M)
         line += "\n    its simulator: " + ("; ".join(sorted({" ".join("".join(f).split()) for f in found})) or text[-300:])
         shutil.rmtree(root / "build", ignore_errors=True)
     return verdict, line
@@ -132,7 +132,7 @@ if __name__ == "__main__":
             lines.append((kind, line))
             print(f"{verdict:12}{root.name:32}{line}", flush=True)
     n = lambda verdict: found.get(verdict, 0)
-    contradicted = sum(k == "proof" and bool(re.search("its simulator: .*(FAIL|J023)|pressed once: b", line)) for k, line in lines)
+    contradicted = sum(k == "proof" and bool(re.search("its simulator: .*(FAIL|J023|J025)|pressed once: b", line)) for k, line in lines)
     if {"--sim", "--press"} & set(sys.argv):
         print(f"its simulator contradicts {contradicted} of {kinds.get('proof', 0)} proofs that are false or have been once")
     print(f"cases: false proofs {n('FALSE PROOF')} of {kinds.get('proof', 0)} ({n('NAMED')} more by what J021 names), "

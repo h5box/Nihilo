@@ -15,3 +15,10 @@ Lm74700,theta-ja,,,189.8C/W,6
 Lm74700,junction,,-40C,150C,5
 Lm74700,ambient,,-40C,125C,1
 Lm74700,esd-hbm,,,2kV,5
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Lm74700,absolute,CATHODE,-5V,75V,5
+# relative to ANODE, not to GND; recommended CATHODE to GND up to 60 V
+Lm74700,absolute,GATE,-65V,80V,5
+# relative to ANODE, not to GND
+Lm74700,absolute,VCAP,-65V,80V,5
+# relative to ANODE, not to GND

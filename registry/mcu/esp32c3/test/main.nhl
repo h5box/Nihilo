@@ -32,7 +32,8 @@ device Esp32c3Test {
     mcu.GND -- GND
     V3V3 -- ren: Res(10k) -- mcu.EN
     V3V3 -- r8: Res(10k) -- mcu.IO8
-    mcu.IO9 -- tboot: TestPoint
+    // Held while the supply comes, it makes the chip wait for a program.
+    mcu.IO9 -- boot: Button -- GND
 
     mcu.in(button) -- sw: Button -- GND
     mcu.out(lamp) -- rled: Res(1k) -- dled: Led(green) -- GND
@@ -81,7 +82,6 @@ device Esp32c3Test {
         rules { edge 0.3mm } // the module's own pads come that close when its antenna looks over the edge
         place mcu edge top at 20mm
         place usb.j edge bottom at 20mm
-        place tboot bottom
     }
 
     harness {
@@ -107,6 +107,17 @@ scenario starts for 1s {
     expect term "hello, reset 0" by 400ms
     expect term "tick 5" by 900ms
     expect frequency lamp 4.9Hz..5.1Hz from 500ms
+}
+
+// Somebody holds the key while the supply comes, and lets go: the program runs only after the next power-on.
+scenario held for 4s {
+    at 1s pulse host.volts 0V for 500ms
+    at 1.2s press boot for 1s
+    expect term "waiting for download" from 1.5s to 2s
+    expect term "tick 5" by 1s
+    expect frequency lamp 0Hz..0Hz from 1.7s to 2.9s
+    at 3s pulse host.volts 0V for 300ms
+    expect frequency lamp 4.9Hz..5.1Hz from 3.7s
 }
 
 // Every byte comes back, also when they follow each other without a gap.

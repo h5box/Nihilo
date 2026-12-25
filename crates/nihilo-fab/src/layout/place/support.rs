@@ -6,6 +6,7 @@ use super::model::Pose;
 use super::room::{Block, blocks};
 use nihilo_geom::place::{self, Claim};
 use nihilo_geom::{Point, Shape};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 
 /// So many corners have to be held, or the board tilts.
@@ -97,7 +98,7 @@ impl Supports {
 /// for a pillar, if there is any.
 fn corners(d: &Design, placements: &[Placement]) -> (usize, Vec<Point>) {
     let b = &d.board;
-    let distance = |p: Point, q: Point| ((p.0 - q.0).powi(2) + (p.1 - q.1).powi(2)).sqrt();
+    let distance = |p: Point, q: Point| ((p.0 - q.0).powi_(2) + (p.1 - q.1).powi_(2)).sqrt();
     let far = NEARBY * distance((0.0, 0.0), (b.width_mm, b.height_mm));
     let has_screw = |corner: &Point| b.holes.iter().any(|h| distance((h.x_mm, h.y_mm), *corner) < far);
     let all = [(0.0, 0.0), (b.width_mm, 0.0), (b.width_mm, b.height_mm), (0.0, b.height_mm)];

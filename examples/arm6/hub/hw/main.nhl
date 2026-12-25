@@ -16,6 +16,8 @@ use diode/1n4148w
 use diode/schottky
 use diode/tvs
 use diode/smbj
+use diode/tvs-both
+use diode/zener
 use diode/bus-clamp
 use diode/esd5z12
 use diode/smf5v0a
@@ -35,6 +37,36 @@ use world/usb-host
 use world/computer
 use hub-bench
 use stop-button
+use monitor/ina237
+use passive/shunt
+use world/bench-load
+
+// What the plug asks of the resistor before the hub's own supply: 26 W at once, gone after some 0.1 ms. A small one opens
+// after some of that. The maker names no single pulse; that
+// this size bears it is judged by a like part of Vishay (plan/reviews/boards.md, H4).
+part PlugResistor {
+    class resistor
+    brief "RC2512JK-0722RL, 22 ohm, 5 %, 1 W, 2512"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    model { resistor r A B ohms 22ohm }
+    rating { watts 1W; volts 200V; ambient -55C..155C }
+    source {
+        maker "YAGEO"; mpn "RC2512JK-0722RL"; lcsc "C137007"
+        cpl 0deg
+        price 0.0568USD from 10; price 0.0468USD from 100; price 0.0418USD from 300
+        price 0.038USD from 1000; price 0.0302USD from 4000; price 0.0288USD from 8000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b426be3ce22c6de3e0c3a2248e49159e.pdf"
+    }
+    // The document has the body, 6.35 mm x 3.1 mm with 0.6 mm of metal at each end, and no pads: these are chosen,
+    // 0.4 mm wider and 0.7 mm longer at each end.
+    footprint "2512" {
+        pad 1 rect 1.6mm x 3.4mm at -3.1mm 0mm
+        pad 2 rect 1.6mm x 3.4mm at 3.1mm 0mm
+    }
+    body 6.35mm x 3.1mm x 0.55mm color "#1c1c20"
+}
 
 // 24 V to less, up to 3 A, after figure 22 of the LMR16030's datasheet. The output is 0.75 V times
 // (upper + more) / 10 kohm + 1.
@@ -44,6 +76,7 @@ module Buck {
     param more resistance
     param coil inductance
     param coil_amps current
+    param diode_amps current
     port vin 24V
     port vout
     port gnd ground
@@ -57,8 +90,8 @@ module Buck {
     // 530 kHz.
     u.RT_SYNC -- rt: Res(47k) -- gnd
     u.SW -- l: PowerInductor(coil, amps: coil_amps) -- vout
-    // It bears 100 V; at 12 V and 3 A it carries 1.5 A on the average.
-    gnd -- d: Schottky(2A, 100V) -- u.SW
+    // It bears 100 V, for a cable that is plugged in or a short that is opened swings.
+    gnd -- d: Schottky(diode_amps, 100V) -- u.SW
     vout -- r1: Res(upper) -- r2: Res(more) -- u.FB -- r3: Res(10k) -- gnd
     vout -- c1: Cap(22uF, volts: 25V) -- gnd
     vout -- c2: Cap(22uF, volts: 25V) -- gnd
@@ -77,6 +110,7 @@ device Arm6Hub {
     net INPUT 24V amps 11A
     net VIN 24V amps 11A
     net SOURCES 24V amps 11A
+    net SWITCHED 24V amps 11A
     net V24 24V amps 11A
     net VSERVO 12V amps 3A
     net FEED 24V
@@ -96,7 +130,8 @@ device Arm6Hub {
     supply: Xt30Plug
     supply.PLUS -- INPUT -- fuse: Fuse0451015 -- VIN
     supply.MINUS -- GND
-    VIN -- tcable: Smbj24ca -- GND
+    // Conducts from 36.7 V on, above what braking joints make of the supply.
+    VIN -- tcable: TvsBoth33 -- GND
     VIN -- cin1: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     VIN -- cin2: Cap(10uF, volts: 50V) { near qswitch.D within 8mm } -- GND
     qswitch: Bsc014n06ns
@@ -104,7 +139,7 @@ device Arm6Hub {
     qswitch.S -- SOURCES
     qpolarity: Bsc014n06ns
     qpolarity.S -- SOURCES
-    qpolarity.D -- V24
+    qpolarity.D -- SWITCHED
     net GATE
     qswitch.G -- GATE
     qpolarity.G -- GATE
@@ -117,8 +152,34 @@ device Arm6Hub {
     high.VCAP -- cpump2: Cap(100nF, volts: 50V) -- VIN
     GATE -- rslope: Res(10k) -- cslope1: Cap(10nF, volts: 50V) -- GND
     rslope.B -- cslope2: Cap(10nF, volts: 50V) -- GND
-    // Opens by itself above 31 V: joints that brake may lift the supply to 27 V.
-    VIN -- rhigh1: Res(100k) -- rhigh2: Res(22k) -- high.OV -- rhigh3: Res(5.1k) -- GND
+    // When a short pulls the output down, those capacitors would hold the gates up where they were, and the driver bears
+    // 15 V above its source. LM74502, page 18, asks for the diode.
+    rslope.B -- hold: Zener(12V) -- SOURCES
+    // Opens by itself at 34 V to 40 V, by the tolerances of the driver and the resistors: joints that brake may lift the
+    // supply to 32 V.
+    VIN -- rhigh1: Res(100k) -- rhigh2: Res(47k) -- high.OV -- rhigh3: Res(5.1k) -- GND
+    // Nothing else limits what flows when the switch closes into a short, and the fuse takes 40 times as long as the
+    // transistor lives. ALERT opens the switch within some 0.2 ms, whatever the firmware does, and until that takes it back.
+    SWITCHED -- shunt: Shunt2m -- V24
+    monitor: Ina237
+    monitor.VS -- V3V3
+    monitor.GND -- GND
+    monitor.A0 -- GND
+    monitor.A1 -- GND
+    // A short that is opened swings: page 32 of its datasheet asks for 10 ohm in front of each input. 22 take 0.05 %.
+    SWITCHED -- rin_p: Res(22) -- monitor.IN_P
+    V24 -- rin_n: Res(22) -- monitor.IN_N
+    sense rin_p.A at shunt.A
+    sense rin_n.A at shunt.B
+    // Behind the switch: here the firmware sees whether it opens.
+    V24 -- rin_bus: Res(1k) -- monitor.VBUS -- cin_bus: Cap(100nF, volts: 50V) -- GND
+    mcu.i2c(sense) -- monitor.i2c
+    V3V3 -- rsda: Res(4.7k) -- monitor.SDA
+    V3V3 -- rscl: Res(4.7k) -- monitor.SCL
+    VIN -- rvin_top: Res(100k) -- mcu.adc(volts_in) -- rvin_low: Res(6.8k) -- GND
+    mcu.adc(volts_in) -- cvin: Cap(4.7nF) -- GND
+    VSERVO -- rvservo_top: Res(100k) -- mcu.adc(volts_servos) -- rvservo_low: Res(22k) -- GND
+    mcu.adc(volts_servos) -- cvservo: Cap(4.7nF) -- GND
     // One for each joint: a plug takes one cable.
     joints: Xt30Socket
     joints.PLUS -- V24
@@ -133,8 +194,10 @@ device Arm6Hub {
 
     // 11.8 V, 3 A, for the servos: hub.c holds them to a third of their torque, so that three blocked ones take
     // about that.
-    buck12: Buck(upper: 100k, more: 47k, coil: 10uH, coil_amps: 3A)
-    buck12.vin -- V24
+    buck12: Buck(upper: 100k, more: 47k, coil: 10uH, coil_amps: 3.5A, diode_amps: 5A)
+    // When the cable to the joints is shorted, the servos' capacitor would empty itself into it backwards through coil and
+    // regulator, 18 A.
+    V24 -- dservos: Schottky(5A, 40V) -- buck12.vin
     buck12.vout -- VSERVO
     buck12.gnd -- GND
     VSERVO -- bulk: Bulk470u25 -- GND
@@ -162,23 +225,36 @@ device Arm6Hub {
     V5 -- rstop_gate: Res(10k) -- qstop.G
     qstop.S -- HELD
     HELD -- rheld: Res(10k) -- GND
-    // 100k: a pin that firmware makes an output cannot hold the line against the button.
-    HELD -- rheld_mcu: Res(100k) -- mcu.in(chain)
-    HELD -- rheld_gate: Res(1k) -- both.A
+    // 10 us, for sparks and what the motors' cables send across. The gate wants edges faster than 10 ns/V: the Schmitt
+    // input makes them.
+    HELD -- rclean: Res(1k) -- clean.A
+    clean: SchmittBuffer
+    clean.VCC -- V3V3
+    clean.GND -- GND
+    clean.A -- cclean: Cap(10nF, volts: 50V) -- GND
+    // 10k: a pin that firmware makes an output cannot hold the gate against the line. 1k: nor can it when the buffer has no supply.
+    clean.Y -- rchain: Res(10k) -- mcu.in(chain)
+    clean.Y -- rlow: Res(1k) -- GND
+    clean.Y -- both.A
     // Two have to agree: the line, and firmware that runs.
     both: And2
     both.VCC -- V3V3
     both.GND -- GND
-    mcu.out(supply) -- both.B
-    both.B -- rsupply: Res(10k) -- GND
+    net ALLOWED
+    mcu.out(supply) -- rsupply: Res(1.5k) -- ALLOWED
+    ALLOWED -- roff: Res(10k) -- GND
+    monitor.ALERT -- ALLOWED
+    mcu.in(allowed) -- ALLOWED
+    ALLOWED -- both.B
     both.Y -- high.EN_UVLO
 
     // ---------------------------------------------------------------------- the hub's own supply
 
     // Before the switch, so that the hub can tell why it stopped.
     // 22 ohm: whoever plugs the cable in fills these capacitors at once, and that would be 70 A.
-    VIN -- din: Schottky(2A, 100V) -- FEED -- rin: Res(22) -- LOGIC
-    buck5: Buck(upper: 47k, more: 10k, coil: 22uH, coil_amps: 2A)
+    VIN -- din: Schottky(2A, 100V) -- FEED -- rin: PlugResistor -- LOGIC
+    // The coil has to bear what the converter's own limit lets through in a short, 3.8 A at least, not the 0.3 A of the hub.
+    buck5: Buck(upper: 47k, more: 10k, coil: 10uH, coil_amps: 3.5A, diode_amps: 2A)
     buck5.vin -- LOGIC
     buck5.vout -- V5
     buck5.gnd -- GND
@@ -204,6 +280,12 @@ device Arm6Hub {
     GND -- mcu.VSS_47
     GND -- mcu.VSS_63
     GND -- mcu.VSSA
+    // Open, it could switch 5.1 kohm from PB6 to ground after a reset: STM32G474 datasheet, page 72, note 6.
+    GND -- mcu.PA9
+    // For the first firmware: README.md.
+    mcu.PB8 -- tboot: TestPoint
+    V3V3 -- tlevel: TestPoint
+    GND -- tgnd: TestPoint
     // CAN and USB need their time from a crystal.
     y: Crystal3225(8MHz)
     y.X1 -- mcu.PF0
@@ -276,6 +358,11 @@ device Arm6Hub {
     guard.VDM -- usb.DN1 -- usb.DN2
     mcu.usbfs(computer).dp -- rdp: Res(22) -- guard.DP
     mcu.usbfs(computer).dm -- rdm: Res(22) -- guard.DM
+    // When the clamp lets the plug in, the cable takes a part of the charge of the line that the chip has pulled up.
+    rdp.B -- cdp1: Cap(47pF) -- GND
+    rdp.B -- cdp2: Cap(22pF) -- GND
+    rdm.B -- cdm1: Cap(47pF) -- GND
+    rdm.B -- cdm2: Cap(22pF) -- GND
 
     // -------------------------------------------------------------------------------- the servos
 
@@ -288,6 +375,10 @@ device Arm6Hub {
 
     harness {
         source: Mains
+        // Two bare wires of the cable to the joints.
+        accident: BenchLoad
+        accident.P -- V24
+        accident.N -- GND
         source.P -- supply.PLUS
         source.N -- supply.MINUS
         host: UsbHost
@@ -357,6 +448,43 @@ scenario moves for 3s {
     expect shoulder "at -20.0" by 2700ms
     expect elbow "at 30.0" by 2700ms
     expect pc never "stopped"
+}
+
+// Joints that brake lift their supply to 32 V, and nothing on the rail minds up to 33 V: no switch opens, no clamp conducts.
+scenario braked for 600ms {
+    set source.volts 24V
+    at 400ms set source.volts 33V over 1ms
+    expect volts V24 32.5V..33.1V from 402ms
+    expect volts VSERVO 11.3V..12.3V from 100ms
+    expect volts V3V3 3.2V..3.4V from 50ms
+    expect current source ..200mA from 410ms
+}
+
+// The cable to the joints is short when the supply comes. The switch tries once and gives up, and nothing gets hot.
+scenario into-a-short for 700ms {
+    at 0s set accident.shorted 1
+    set source.volts 24V
+    expect volts V24 -0.1V..3V from 150ms
+    expect volts V3V3 3.2V..3.4V from 50ms
+    at 500ms send pc "power\n"
+    expect pc "ok supply 24.0 joints 0.0 servos 0.0" by 600ms
+    at 600ms send pc "start\n"
+    expect pc "no: short circuit behind the switch: clear" by 700ms
+}
+
+// The cable is worn through while the arm is held.
+scenario shorted for 2s {
+    set source.volts 24V
+    at 500ms send pc "here 0 0 0\n"
+    at 600ms send pc "start\n"
+    at 800ms set accident.shorted 1
+    expect volts V24 -0.1V..3V from 802ms to 1200ms
+    expect volts V3V3 3.2V..3.4V from 50ms
+    expect pc "power: short circuit behind the switch: clear" by 810ms
+    expect pc "stopped: no power" by 810ms
+    at 1200ms set accident.shorted 0
+    at 1300ms send pc "clear\n"
+    expect volts V24 23V..24.6V from 1400ms
 }
 
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.

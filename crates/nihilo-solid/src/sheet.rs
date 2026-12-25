@@ -1,6 +1,7 @@
 //! Whether a solid can be cut from one sheet and bent, and the sheet it is cut from.
 
 use crate::rays::{add, dot, scale, sub};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec, Work};
 use nihilo_ir::{Diag, Diags, Severity};
 
@@ -136,7 +137,7 @@ fn points(l: &Loop) -> Vec<[f64; 2]> {
     match l {
         Loop::Circle { centre, radius } => (0..STEPS)
             .map(|i| {
-                let (s, c) = (std::f64::consts::TAU * f64::from(i) / f64::from(STEPS)).sin_cos();
+                let (s, c) = (std::f64::consts::TAU * f64::from(i) / f64::from(STEPS)).sin_cos_();
                 [centre[0] + radius * c, centre[1] + radius * s]
             })
             .collect(),
@@ -163,15 +164,15 @@ fn arc(a: [f64; 2], via: [f64; 2], b: [f64; 2], steps: u32) -> Vec<[f64; 2]> {
     }
     let (pp, qq) = (p[0] * p[0] + p[1] * p[1], q[0] * q[0] + q[1] * q[1]);
     let c = [a[0] + (q[1] * pp - p[1] * qq) / twice, a[1] + (p[0] * qq - q[0] * pp) / twice];
-    let radius = (a[0] - c[0]).hypot(a[1] - c[1]);
-    let angle = |p: [f64; 2]| (p[1] - c[1]).atan2(p[0] - c[0]);
+    let radius = (a[0] - c[0]).hypot_(a[1] - c[1]);
+    let angle = |p: [f64; 2]| (p[1] - c[1]).atan2_(p[0] - c[0]);
     let start = angle(a);
     let left = (angle(b) - start).rem_euclid(std::f64::consts::TAU);
     // Which way round leads past the point in the middle.
     let sweep = if (angle(via) - start).rem_euclid(std::f64::consts::TAU) < left { left } else { left - std::f64::consts::TAU };
     (1..steps)
         .map(|i| {
-            let (s, k) = (start + sweep * f64::from(i) / f64::from(steps)).sin_cos();
+            let (s, k) = (start + sweep * f64::from(i) / f64::from(steps)).sin_cos_();
             [c[0] + radius * k, c[1] + radius * s]
         })
         .collect()
@@ -188,7 +189,7 @@ fn away(p: [f64; 2], (a, b): ([f64; 2], [f64; 2])) -> f64 {
     let (d, q) = ([b[0] - a[0], b[1] - a[1]], [p[0] - a[0], p[1] - a[1]]);
     let l = d[0] * d[0] + d[1] * d[1];
     let t = if l > 0.0 { ((q[0] * d[0] + q[1] * d[1]) / l).clamp(0.0, 1.0) } else { 0.0 };
-    (q[0] - t * d[0]).hypot(q[1] - t * d[1])
+    (q[0] - t * d[0]).hypot_(q[1] - t * d[1])
 }
 
 fn inside(p: [f64; 2], line: &[[f64; 2]]) -> bool {
@@ -348,7 +349,7 @@ fn cut(name: &str, form: &Form, place: &Pose, sheet: &Sheet, tell: &mut Tell) {
         // Beside the leaf, but over a bend of it.
         let bent = |p: [f64; 2]| {
             leaf.bends.iter().any(|(a, b, round)| {
-                let l = (b[0] - a[0]).hypot(b[1] - a[1]);
+                let l = (b[0] - a[0]).hypot_(b[1] - a[1]);
                 let along = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / l;
                 along > 0.0 && along < l && away(p, (*a, *b)) < *round
             })

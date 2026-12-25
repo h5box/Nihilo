@@ -1,0 +1,33 @@
+// C003
+// At 5 V: it takes 3.3 V.
+use passive
+use clock/oscillator
+use comms/can-controller
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net GND ground
+    x: Oscillator40MHz
+    x.VDD -- V5
+    x.GND -- GND
+    x.OE -- V5
+    can: Mcp2518fd
+    can.VDD -- V5
+    can.VSS -- GND
+    can.OSC1 -- x.OUT
+    can.TXCAN -- can.RXCAN
+    can.SCK -- GND
+    can.SDI -- GND
+    can.CS -- V5
+    can.SDO -- r: Res(10k) -- V5
+    harness {
+        s: BenchSupply
+        s.P -- V5
+        s.N -- GND
+    }
+}
+
+scenario on for 5ms {
+    at 0s set s.volts 5V
+}

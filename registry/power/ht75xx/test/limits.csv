@@ -1,16 +1,26 @@
 # HT75xx-1, Rev. 2.81, 2025-12-03 (Chinese)
 # The order number names no package: theta-JA is that of SOT89 (SOT23-5 would be 500 C/W).
 # Output current: 100 mA is the headline; the tables guarantee min 70 mA (typ 100) for HT7533-1 and min 100 mA (typ 150) for HT7550-1.
+# No lowest operating voltage is printed for VIN: 0 V, the headroom is checked for itself.
 part,what,pin,low,high,page
 Ht7533,absolute,VIN,-0.3V,33V,4
-Ht7533,operating,VIN,,30V,7
+Ht7533,operating,VIN,0V,30V,7
 Ht7533,amps,,,100mA,3
 Ht7533,theta-ja,,,200C/W,5
 Ht7533,junction,,,150C,4
 Ht7533,ambient,,-40C,85C,4
 Ht7550,absolute,VIN,-0.3V,33V,4
-Ht7550,operating,VIN,,30V,10
+Ht7550,operating,VIN,0V,30V,10
 Ht7550,amps,,,100mA,3
 Ht7550,theta-ja,,,200C/W,5
 Ht7550,junction,,,150C,4
 Ht7550,ambient,,-40C,85C,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Ht7533,operating,VOUT,3.201V,3.399V,7
+# +-3 % at 25 C, VIN = VOUT+2 V, 10 mA
+Ht7533,watts,,,,-
+# depends on the case, at Ta = 25 C: SOT89 0.50 W, SOT23-5 0.20 W
+Ht7550,operating,VOUT,4.85V,5.15V,10
+# +-3 % at 25 C, VIN = VOUT+2 V, 10 mA
+Ht7550,watts,,,,-
+# depends on the case, at Ta = 25 C: SOT89 0.50 W, SOT23-5 0.20 W

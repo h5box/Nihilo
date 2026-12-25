@@ -26,7 +26,7 @@ const PRICES: [f64; 8] = [28e-4, 29e-4, 27e-4, 31e-4, 31e-4, 42e-4, 45e-4, 67e-4
 
 /// Nearest entry of a list, also from the ends of a tolerance.
 fn nearest(all: &[f64], x: f64) -> usize {
-    (0..all.len()).min_by(|&a, &b| (all[a] / x).ln().abs().total_cmp(&(all[b] / x).ln().abs())).unwrap()
+    (0..all.len()).min_by(|&a, &b| (all[a] / x).ln_().abs().total_cmp(&(all[b] / x).ln_().abs())).unwrap()
 }
 
 /// Resistors cost what sells well, not what they are.
@@ -39,7 +39,7 @@ fn lamp(volts: f64, ohms: f64) -> f64 {
     let (mut low, mut high) = (0.0, 1.0);
     for _ in 0..50 {
         let i: f64 = 0.5 * (low + high);
-        if 0.1543 * (i / 2.935e-10 + 1.0).ln() + (14.7 + ohms) * i < volts { low = i } else { high = i }
+        if 0.1543 * (i / 2.935e-10 + 1.0).ln_() + (14.7 + ohms) * i < volts { low = i } else { high = i }
     }
     low
 }
@@ -70,10 +70,10 @@ fn circuits() -> Vec<Circuit> {
             vec![],
             |v| {
                 let k = nearest(&FARADS, v[0]);
-                let farads = v[0] / (1.0 + (5.0 / HALVES[k]).powi(2));
+                let farads = v[0] / (1.0 + (5.0 / HALVES[k]).powi_(2));
                 let ohms = v[1] * v[2] / (v[1] + v[2]);
-                let dip = 5.0 * v[1] / (v[1] + v[2]) * (1.0 - (-50e-6 / (ohms * farads)).exp());
-                (vec![PRICES[k] + 1e-5 * v[1].ln(), 5.0 / v[2], dip], vec![])
+                let dip = 5.0 * v[1] / (v[1] + v[2]) * (1.0 - (-50e-6 / (ohms * farads)).exp_());
+                (vec![PRICES[k] + 1e-5 * v[1].ln_(), 5.0 / v[2], dip], vec![])
             },
         ),
         circuit(
@@ -200,7 +200,7 @@ impl Field for Circuit {
         self.vars.iter().map(|(all, _)| all.len()).collect()
     }
     fn log(&self, var: usize, choice: usize) -> f64 {
-        self.vars[var].0[choice].ln()
+        self.vars[var].0[choice].ln_()
     }
     fn tolerance(&self, var: usize) -> f64 {
         self.vars[var].1

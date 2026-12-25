@@ -1,6 +1,7 @@
 /* hal_uart.c - hal_uart_*() of hal.h and hal_half.h: USART1 to 3, UART4, UART5 and LPUART1.
  *
- * Bytes wait in the FIFOs of the hardware (RM 40.5.4) and, received ones, in a ring in memory. */
+ * Bytes wait in the FIFOs of the hardware (RM 40.5.4) and, received ones, in a ring in memory. USART2 of
+ * the STM32G031 has no FIFOs and no prescaler (RM0444 table 184): it interrupts for each byte. */
 #include "hal_half.h"
 #include "stm32.h"
 
@@ -18,6 +19,7 @@
 #define RE BIT(2)
 #define TE BIT(3)
 #define RXFNEIE BIT(5)
+#define TXEIE BIT(7)
 #define DEAT_LSB 21
 #define FIFOEN BIT(29)
 /* cr3 */
@@ -38,13 +40,28 @@ static const struct {
     uint32_t base, enable;
     uint8_t bit, irq;
 } units[HAL_SERIAL_PORTS] = {
+#ifdef STM32G031
+    [HAL_USART1] = {0x40013800, RCC_APB2ENR, 14, 27},
+    [HAL_USART2] = {0x40004400, RCC_APB1ENR1, 17, 28},
+    [HAL_LPUART1] = {0x40008000, RCC_APB1ENR1, 20, 29},
+#else
     [HAL_USART1] = {0x40013800, RCC_APB2ENR, 14, 37},  [HAL_USART2] = {0x40004400, RCC_APB1ENR1, 17, 38},
     [HAL_USART3] = {0x40004800, RCC_APB1ENR1, 18, 39}, [HAL_UART4] = {0x40004c00, RCC_APB1ENR1, 19, 52},
 #ifdef STM32G474
     [HAL_UART5] = {0x40005000, RCC_APB1ENR1, 20, 53},
 #endif
     [HAL_LPUART1] = {0x40008000, RCC_APB1ENR2, 0, 91},
+#endif
 };
+
+static bool is_basic(int unit) {
+#ifdef STM32G031
+    return unit == HAL_USART2;
+#else
+    (void)unit;
+    return false;
+#endif
+}
 
 typedef struct {
     uint8_t bytes[HAL_UART_BUFFER];
@@ -69,6 +86,13 @@ static void interrupt(int unit) {
         io_put(ICR(u), isr & (FE | NE));
     }
     io_put(ICR(u), ORE); /* the byte that found no room is gone, those before it have been read */
+    if (is_basic(unit)) {
+        if ((io_get(CR1(u)) & TXEIE) && (io_get(ISR(u)) & TXFNF)) {
+            io_clear(CR1(u), TXEIE);
+            s->drained = true;
+        }
+        return;
+    }
     /* Once only: the FIFO stays empty until somebody writes again. */
     if ((io_get(CR3(u)) & TXFTIE) && (io_get(ISR(u)) & BIT(27))) {
         io_clear(CR3(u), TXFTIE);
@@ -83,6 +107,7 @@ void USART2_IRQHandler(void);
 void USART2_IRQHandler(void) {
     interrupt(HAL_USART2);
 }
+#ifndef STM32G031
 void USART3_IRQHandler(void);
 void USART3_IRQHandler(void) {
     interrupt(HAL_USART3);
@@ -91,6 +116,7 @@ void UART4_IRQHandler(void);
 void UART4_IRQHandler(void) {
     interrupt(HAL_UART4);
 }
+#endif
 #ifdef STM32G474
 void UART5_IRQHandler(void);
 void UART5_IRQHandler(void) {
@@ -110,7 +136,7 @@ static bool divide(int unit, uint32_t baud, uint32_t *presc, uint32_t *brr) {
     uint32_t least = low_power ? 0x300 : 16, most = low_power ? 0xfffff : 0xffff;
     if (!baud)
         return false;
-    for (uint32_t i = 0; i < COUNT(dividers); i++) {
+    for (uint32_t i = 0; i < (is_basic(unit) ? 1 : COUNT(dividers)); i++) {
         uint64_t cycles = (uint64_t)(low_power ? 256 : 1) * HERTZ / dividers[i];
         uint64_t n = (cycles + baud / 2) / baud;
         if (n < least)
@@ -127,20 +153,22 @@ static bool divide(int unit, uint32_t baud, uint32_t *presc, uint32_t *brr) {
 static void start(hal_uart port, uint32_t presc, uint32_t brr, uint32_t cr3) {
     uint32_t u = units[port.unit].base;
     serial *s = &ports[port.unit];
-    io_set(units[port.unit].enable, BIT(units[port.unit].bit));
-    io_get(units[port.unit].enable);
+    clocks_on(units[port.unit].enable, BIT(units[port.unit].bit));
     if (io_get(CR1(u)) & TE) /* what has been written goes out at the old rate */
         while (!(io_get(ISR(u)) & TC)) {
         }
+    io_clear(CR1(u), UE); /* first and alone: FIFOEN cannot change with it */
     io_put(CR1(u), 0);
     s->head = s->tail = 0;
     s->deaf = false;
     io_put(CR2(u), 0);
-    io_put(CR3(u), cr3 | TXFTCFG_EMPTY | EIE);
-    io_put(PRESC(u), presc);
+    uint32_t fifo = is_basic(port.unit) ? 0 : FIFOEN;
+    io_put(CR3(u), cr3 | (fifo ? TXFTCFG_EMPTY : 0) | EIE);
+    if (fifo)
+        io_put(PRESC(u), presc);
     io_put(BRR(u), brr);
-    io_put(CR1(u), FIFOEN | UE);
-    io_put(CR1(u), FIFOEN | RXFNEIE | TE | RE | UE);
+    io_put(CR1(u), fifo | UE);
+    io_put(CR1(u), fifo | RXFNEIE | TE | RE | UE);
     irq_enable(units[port.unit].irq, FIRST_BUSES);
 }
 
@@ -166,7 +194,10 @@ static void write(int unit, const uint8_t *from, size_t n) {
         }
         s->drained = false;
         uint32_t mask = irqs_off();
-        io_set(CR3(u), TXFTIE);
+        if (is_basic(unit))
+            io_set(CR1(u), TXEIE);
+        else
+            io_set(CR3(u), TXFTIE);
         irqs_back(mask);
         sleep_until(&s->drained);
     }
@@ -174,6 +205,15 @@ static void write(int unit, const uint8_t *from, size_t n) {
 
 void hal_uart_write(hal_uart port, const void *data, size_t n) {
     write(port.unit, data, n);
+}
+
+void uart_flush(void) {
+    for (int i = 0; i < HAL_SERIAL_PORTS; i++) {
+        uint32_t u = units[i].base;
+        if (u && (io_get(units[i].enable) & BIT(units[i].bit)) && (io_get(CR1(u)) & TE))
+            while (!(io_get(ISR(u)) & TC)) {
+            }
+    }
 }
 
 void hal_uart_puts(hal_uart port, const char *text) {

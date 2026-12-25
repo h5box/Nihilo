@@ -26,15 +26,19 @@ sha256 = "9d1979830225fa9cf07a3c4731eaad935210cb0b58f6b9592c8a2f486c72203d"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "fccda208a8bda9e0fb9c10e0d348c806c00e8a0fe228e5fea9bca27c778f39de"
+sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
 sha256 = "31c2bdf69a1d8a48cff1b0ef83260304b8bc8dfafcb314a050ebdc820695a925"
 
+[packages."diode/tvs-both"]
+version = "1.0.0"
+sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+
 [packages."diode/zener"]
 version = "1.0.0"
-sha256 = "1530708f43fa3c2cbdb7101d5bb553a978cfb77e7dd2d93ccb9d6570a07131b7"
+sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
@@ -48,9 +52,13 @@ sha256 = "8e97458dcde9534b591d8ace50281c443b8698d70231057cc2783924981d2603"
 version = "1.0.0"
 sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
+[packages."fuse/ptc-1210"]
+version = "1.0.0"
+sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
+
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "ed545e6fd0d1f9b6ca6f358958af18bc887dccfaed915ff4f55e42f51d5d8d5a"
+sha256 = "d98a2e3a9fb5da84cfde6eb60ddcd0759f9bc269b37ded00f544186fbe66cbbd"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -66,7 +74,7 @@ sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "3782d41a968eb1360b5fa9390847caf71e0c3e930fc6338dd832e72d80eed383"
+sha256 = "2a78bfcb0aadb435d5a566ee7794ba8fa57734803aa9ff50959a2b0980e95d39"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -74,7 +82,11 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "29003cd48ebe0014db9ca011ef094b931134390218a1065a5d2c91312e6e7974"
+sha256 = "4510958e204aa61965056bc0cbebf0dd459af7f70b96125cd3970552861dbd4d"
+
+[packages."model/ignored"]
+version = "1.0.0"
+sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."motor/brushless"]
 version = "1.0.0"
@@ -82,7 +94,7 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
 
 [packages."passive/hybrid"]
 version = "1.0.0"
@@ -106,7 +118,7 @@ sha256 = "58f6081d6b66578d9ae9bb960f4f50ad18690777052cb360f836b0d4e8757848"
 
 [packages."power/tlv702"]
 version = "1.0.0"
-sha256 = "54c185b09b9377231b847560a16e6ece4dab326b5008dc7ffe75b66f9acc1241"
+sha256 = "d847d022d26dc23aaaadd4e89f8e6c473c7000b8b81fbf4ad0bdefa0e4fc986a"
 
 [packages.rig]
 version = "1.0.0"

@@ -20,6 +20,7 @@ mod witness;
 use crate::machine::{Wiring, contact};
 use nihilo_ir::Unit;
 use nihilo_ir::machine::{self, Cable, Machine, Stop, UnitId};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::cell::RefCell;
 use std::cmp::Reverse;
@@ -422,6 +423,7 @@ pub fn read_by_a_proof(m: &Machine, stop: &Stop) -> Machine {
         places: m.places.clone(),
         units: m.units.iter().map(unit).collect(),
         links: Vec::new(),
+        body: None,
         joints: Vec::new(),
         cables: m.cables.iter().map(|c| Cable { over: Vec::new(), origin: None, ..c.clone() }).collect(),
         stops: vec![Stop { origin: None, ..stop.clone() }],
@@ -873,7 +875,7 @@ impl Drop {
     }
 
     fn volts(&self, amps: f64) -> f64 {
-        self.slope * (amps / self.amps).ln_1p() + amps * self.ohms + self.cold
+        self.slope * (amps / self.amps).ln_1p_() + amps * self.ohms + self.cold
     }
 }
 

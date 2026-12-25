@@ -57,6 +57,7 @@ impl Random {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use nihilo_ir::math::Exact as _;
 
     #[test]
     fn patience_is_exponential() {
@@ -67,7 +68,7 @@ mod tests {
         assert!((mean - 1.0).abs() < 0.01, "{mean}");
         for x in [0.1f64, 0.5, 1.0, 2.0, 4.0] {
             let beyond = all.iter().filter(|p| **p > x).count() as f64 / n as f64;
-            assert!((beyond - (-x).exp()).abs() < 0.005, "{x} {beyond}");
+            assert!((beyond - (-x).exp_()).abs() < 0.005, "{x} {beyond}");
         }
     }
 }

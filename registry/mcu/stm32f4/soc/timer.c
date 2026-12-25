@@ -413,6 +413,7 @@ static void timer_trigger(nh_part *p, chip *c, int n, bool high);
 
 static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
     adc_hears(p, c, n, which, edges);
+    dac_hears(p, c, n, which, edges);
     if (which != tells_others(n))
         return;
     for (int s = 0; s < TIMERS; s++) {
@@ -427,7 +428,7 @@ static void tell(nh_part *p, chip *c, int n, int which, uint32_t edges) {
 
 /* Which things that a timer tells somebody listens to, as bits */
 static uint32_t listeners(const chip *c, int n) {
-    uint32_t to = adc_listens(c, n);
+    uint32_t to = adc_listens(c, n) | dac_listens(c, n);
     for (int s = 0; s < TIMERS; s++)
         if (follows(c, s, n))
             to |= BIT(tells_others(n));
@@ -783,6 +784,15 @@ static void timer_breaks(nh_part *p, chip *c, int n) {
         stop_outputs(p, c, n, BIF);
 }
 
+/* RM 17.4.18: BKE lets the clock security system through, too, whatever the pin does. */
+static void timers_lose_clock(nh_part *p, chip *c) {
+    for (int n = 0; n < TIMERS; n++)
+        if (advanced(&traits[n]) && c->tim[n].clocked && (c->tim[n].bdtr & BKE)) {
+            timer_sync(p, c, n);
+            stop_outputs(p, c, n, BIF);
+        }
+}
+
 /* A level has passed the filter of its input. The state is that of now. */
 static void input_settles(nh_part *p, chip *c, int n, int input) {
     timer *t = &c->tim[n];
@@ -957,7 +967,9 @@ static uint32_t timer_read(nh_part *p, chip *c, int n, uint32_t reg, int bytes) 
     timer *t = &c->tim[n];
     uint32_t word = reg & ~3u;
     if (!timer_has(&traits[n], word)) {
-        no_register(p, traits[n].name, reg);
+        /* ST's library looks at SMCR of every timer whose TRGO it sets, and writes it only where there is one. */
+        if (word != TIM_SMCR)
+            no_register(p, traits[n].name, reg);
         return 0;
     }
     bool calm = count_at(t, counts_to_event(t)) > c->cycle; /* nothing happens in timer_sync() */

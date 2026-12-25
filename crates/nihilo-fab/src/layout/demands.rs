@@ -1,5 +1,6 @@
 //! Currents that a run has shown, for nets of which the source says none.
 
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use serde::{Deserialize, Serialize};
 
@@ -66,7 +67,7 @@ pub fn takes(d: &Design, most: &[Most], net: NetId, part: PartId) -> f64 {
 /// asks for as much copper.
 fn amps(d: &Design, width_mm: f64) -> f64 {
     let exact = nihilo_physics::lasting_amps(d, width_mm);
-    let digit = 10f64.powi(exact.log10().floor() as i32 - 1);
+    let digit = 10f64.powi_(exact.log10_().floor() as i32 - 1);
     // What a run measures is off by some millionths. Whole numbers over whole numbers print as what
     // they are.
     let steps = (exact / digit - 1e-3).ceil();

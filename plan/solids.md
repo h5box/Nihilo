@@ -24,3 +24,8 @@ yours as well.
 First for the others: the frame of machine A's box and the housing of B, by the morning.
 
 Facts: `plan/facts/boards.md`, section 4; `plan/facts/robots.md`, section 5.
+
+State on 24 December: 1 to 7 are done, and the platforms: Windows, macOS and Linux on ARM build and try the program in
+`.github/workflows/platform.yml`, and all write the same bytes but for the slashes of two paths, which 9479bbea repairs. A
+machine has its links as solids (`body`), and `solids` writes them as one STEP file with a sheet for whoever builds it. The rows 8, 9, 28, 29, 33, 38, 40, 92, 94, 103 and
+106 of the blind reviews are done. Open: prices of links, bearings and screws, the stiffness of a whole arm, preload of bearings.

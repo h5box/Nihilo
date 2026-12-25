@@ -252,6 +252,13 @@ impl Solid {
         self.shape.step(&self.name, rgb).map_err(|e| broken(&self.name, &e))
     }
 
+    /// Many solids in one file, in groups that have a name and a place.
+    pub fn scene(name: &str, solids: &[&Solid], groups: &[Group]) -> Result<String, Diag> {
+        let rgb = |s: &Solid| Rgb::parse(&s.color).map(|c| c.0.map(|part| f64::from(part) / 255.0));
+        let all: Vec<_> = solids.iter().map(|s| (&s.shape, s.name.as_str(), rgb(s))).collect();
+        Shaped::scene(name, &all, groups).map_err(|e| broken(name, &e))
+    }
+
     /// The same, with a number for the face that each triangle lies on and the feature that the
     /// face is from.
     pub(crate) fn faceted(&self, error_mm: f64) -> Result<(Mesh, Vec<(usize, usize)>), Diag> {
@@ -263,6 +270,9 @@ impl Solid {
         self.shape.mesh(error_mm).map_err(|e| broken(&self.name, &e))
     }
 }
+
+/// Of a scene: what it is called, where it stands, and which solids are in it, each by its index and at a place in the group.
+pub type Group = (String, Pose, Vec<(usize, Pose)>);
 
 impl Mesh {
     /// Cubic millimetres.

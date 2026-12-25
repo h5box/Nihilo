@@ -18,10 +18,11 @@ pub fn check(f: &Facts, out: &mut Diags) {
             }
             continue;
         }
-        if p.source.mpn.is_empty() {
+        if p.source.mpn.is_empty() && !p.source.owned {
             out.push(f.about(Diag::warning("C041", format!("{} has no part number and cannot be ordered", p.path)), id));
         }
         match p.source.lifecycle {
+            _ if p.source.owned => {}
             Lifecycle::Active => {}
             Lifecycle::NotRecommended => {
                 out.push(f.about(Diag::warning("C040", format!("{} ({}) is not recommended for new designs", p.path, p.source.mpn)), id))
@@ -57,7 +58,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
                     .data(serde_json::json!({ "parts_usd": total, "limit_usd": max })),
             );
         }
-        let unknown: Vec<&str> = bom.iter().filter(|l| l.unit_usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
+        let unknown: Vec<&str> = bom.iter().filter(|l| l.usd.is_none()).flat_map(|l| &l.refdes).map(String::as_str).collect();
         if !unknown.is_empty() {
             let names = unknown.join(", ");
             out.push(
