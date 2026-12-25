@@ -14,7 +14,7 @@ part Ina240a1 {
     pin 2 GND ground
     pin 3 REF2 analog supply VS over-supply 0.3V required
     pin 4 NC no-connect
-    pin 5 OUT analog supply VS over-supply 0.3V
+    pin 5 OUT analog supply VS over-supply 0.3V required
     pin 6 VS power-in operating 2.7V..5.5V absolute ..6V
     pin 7 REF1 analog supply VS over-supply 0.3V required
     pin 8 IN_P analog absolute -6V..90V required
@@ -54,7 +54,7 @@ part Ina240a2 {
     pin 5 VS power-in operating 2.7V..5.5V absolute ..6V
     pin 6 REF2 analog supply VS over-supply 0.3V required
     pin 7 REF1 analog supply VS over-supply 0.3V required
-    pin 8 OUT analog supply VS over-supply 0.3V
+    pin 8 OUT analog supply VS over-supply 0.3V required
     need decoupling VS 100nF within 4mm
     stimulus error 0V -25uV..25uV "offset at the input"
     model {

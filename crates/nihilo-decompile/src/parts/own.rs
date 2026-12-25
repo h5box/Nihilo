@@ -386,6 +386,7 @@ fn pin(name: String, pad: String) -> PinDef {
         required: false,
         optional: false,
         inside: false,
+        thermistor: None,
     }
 }
 

@@ -67,6 +67,7 @@ fn pin(num: &str) -> PinDef {
         required: false,
         optional: false,
         inside: false,
+        thermistor: None,
     }
 }
 

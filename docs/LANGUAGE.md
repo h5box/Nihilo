@@ -1002,6 +1002,7 @@ for good in `rating { amps 500mA }`.
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
 | `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
+| `thermistor ".."` | here a charger looks for the thermistor of its cell; the text says what it does without one: `thermistor "on ground it charges however cold the cell is"` |
 | `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
@@ -1331,7 +1332,7 @@ more, and there has to be a crystal of that frequency between them.
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `surge 8.3ms` (`peak-amps` is the surge current of a
 rectifier, tested with half a sine wave so long: a shorter pulse may be higher, see S003), `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
-theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
+theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.

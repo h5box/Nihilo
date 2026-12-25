@@ -1466,6 +1466,7 @@ impl PinDef {
             required: false,
             optional: false,
             inside: false,
+            thermistor: None,
         }
     }
 }

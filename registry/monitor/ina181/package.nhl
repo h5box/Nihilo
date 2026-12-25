@@ -12,7 +12,7 @@ use passive
 part Ina181a2 {
     class sensor
     brief "INA181A2IDBV, 50 V/V, 210 kHz, SOT-23-6"
-    pin 1 OUT analog supply VS over-supply 0.3V
+    pin 1 OUT analog supply VS over-supply 0.3V required
     pin 2 GND ground
     pin 3 IN_P analog absolute -0.3V..26V required
     pin 4 IN_N analog absolute -0.3V..26V required

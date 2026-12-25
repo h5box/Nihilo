@@ -1132,6 +1132,9 @@ fn a_cell_and_its_charger() {
     assert_eq!(found("Guarded", "Fills", second), ["C016 cell, fill and other both feed BAT"]);
     let second = "f2: Fills\nf2.IN -- VIN\nf2.OUT -- BAT\nf2.GND -- GND";
     assert_eq!(found("Guarded", "Fills", second), ["C016 f2 and fill both feed BAT"]);
+    // A holder is no cell, but it stands for one that nobody names.
+    let holder = "h: Holder3A\nh.PLUS -- BAT\nh.MINUS -- GND";
+    assert_eq!(found("Guarded", "Fills", holder), [""; 0]);
     // Nothing limits what comes out of this one.
     let said = "C063 nothing melts between cell and r2: a short behind it gets all that the supply has";
     assert_eq!(found("Bare", "Fills", ""), [said]);
@@ -1142,6 +1145,35 @@ fn a_cell_and_its_charger() {
         assert_eq!(wired(lead, "Guarded", "Fills", ""), [""; 0], "{lead}");
         assert_eq!(wired(lead, "Guarded", "Fills(4.5V)", ""), ["C024 fill delivers 4.5V, but a full cell has 4.2V"], "{lead}");
     }
+}
+
+/// A thermistor that a resistor or ground stands for tells the charger nothing of the cold.
+#[test]
+fn a_cell_that_is_charged_in_the_cold() {
+    let found = |ambient: &str, cell: &str, charger: &str, more: &str| {
+        let d = check(&format!(
+            "use checked\ndevice T {{ {}\nnet BAT 3.7V\ncell: {cell}\ncell.P -- BAT\ncell.N -- GND
+            fill: {charger}\nfill.IN -- VIN\nfill.OUT -- BAT\nfill.GND -- GND\n{more}\n}}",
+            BASE.replace("ambient 0C..50C", &format!("ambient {ambient}"))
+        ));
+        d.0.iter().filter(|x| x.code == "C070").map(|x| x.message.clone()).collect::<Vec<_>>()
+    };
+    let said =
+        |does: &str, lacks: &str| format!("fill charges cell, which may be charged at 0C..45C, and the device works at {does}: {lacks}");
+    let without = "fill.TS has no thermistor: on ground it charges at any temperature";
+    let feeling = |ambient: &str, more: &str| found(ambient, "Guarded", "FeelingCharger", more);
+    assert_eq!(feeling("0C..40C", "fill.TS -- GND"), [""; 0]);
+    assert_eq!(feeling("-10C..40C", "fill.TS -- GND"), [said("-10C..40C", without)]);
+    assert_eq!(feeling("0C..50C", "fill.TS -- GND"), [said("0C..50C", without)]);
+    // Neither does a resistor feel anything, and a thermistor behind a divider does.
+    assert_eq!(feeling("-10C..40C", "net TS\nfill.TS -- TS -- r: Res(10k) -- GND"), [said("-10C..40C", without)]);
+    assert_eq!(feeling("-10C..40C", "net TS\nfill.TS -- TS\nt: Feels\nt.A -- TS\nt.B -- GND"), [""; 0]);
+    let behind = "net TS\nnet FAR\nfill.TS -- TS -- r: Res(1k) -- FAR\nt: Feels\nt.A -- FAR\nt.B -- GND";
+    assert_eq!(feeling("-10C..40C", behind), [""; 0]);
+    // A charger without such an input, and a cell that says nothing.
+    let lacks = "it has no input for a thermistor";
+    assert_eq!(found("-10C..40C", "Guarded", "Fills", ""), [said("-10C..40C", lacks)]);
+    assert_eq!(found("-10C..40C", "Bare", "Fills", ""), [""; 0]);
 }
 
 #[test]

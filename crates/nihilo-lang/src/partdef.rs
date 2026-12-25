@@ -917,6 +917,7 @@ pub const PIN_ATTRS: &[&str] = &[
     "required",
     "optional",
     "inside",
+    "thermistor",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -1021,6 +1022,7 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         "required" => p.required = true,
         "optional" => p.optional = true,
         "inside" => p.inside = true,
+        "thermistor" => p.thermistor = Some(a.string("what the chip does without one, in quotes")?.to_string()),
         _ => return Ok(false),
     }
     Ok(true)
@@ -1447,7 +1449,7 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 pub const NEAR_MM: f64 = 3.0;
 
 const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "standoff"];
+    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "charge-ambient", "esd-hbm", "esd-contact", "standoff"];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1462,6 +1464,7 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "theta-jb" => r.theta_jb = Some(a.positive(Unit::CelsiusPerWatt)?),
         "junction" => r.junction_c = Some(a.range(Unit::Celsius)?),
         "ambient" => r.ambient_c = Some(a.range(Unit::Celsius)?),
+        "charge-ambient" => r.charge_ambient_c = Some(a.range(Unit::Celsius)?),
         "esd-hbm" => r.esd_hbm_volts = Some(a.positive(Unit::Volt)?),
         "esd-contact" => r.esd_contact_volts = Some(a.positive(Unit::Volt)?),
         _ => return Ok(false),

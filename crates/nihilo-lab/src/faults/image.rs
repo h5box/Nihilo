@@ -169,6 +169,7 @@ fn end(name: String) -> PinDef {
         name,
         pads: Vec::new(),
         kind: PinKind::Passive,
+        thermistor: None,
         supply: None,
         operating: None,
         per: None,

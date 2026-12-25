@@ -589,6 +589,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
             let help = format!("put a diode or a switch behind {at}, too, so that nothing flows into it");
             out.push(f.about(Diag::warning("C016", text).help(help), through).about(&net.name));
         }
+        // A holder gives what the cell in it gives.
+        let holds = |id: &PartId| f.d.def(*id).class == PartClass::Battery && !gives(f, *id);
+        if parts.iter().any(|id| gives(f, *id)) {
+            parts.retain(|id| !holds(id));
+        }
         // A cell takes what its charger gives. Two cells fill each other.
         let cells: Vec<PartId> = parts.iter().copied().filter(|p| f.d.def(*p).class == PartClass::Battery).collect();
         if let [cell] = cells[..] {
@@ -600,6 +605,11 @@ fn doubled(f: &Facts, out: &mut Diags) {
         let help = "the stronger one feeds the other; join them through diodes or a switch, or use only one";
         out.push(f.about(Diag::warning("C016", text).help(help), last).about(&net.name));
     }
+}
+
+/// Whether there is a cell in this part.
+fn gives(f: &Facts, id: PartId) -> bool {
+    f.d.parts[id].elements.iter().any(|e| e.kind == ElementKind::Battery)
 }
 
 /// Whether one of the two is a cell and the other its charger, which starts at nothing: a fuse may lie between them.

@@ -11,7 +11,7 @@ part Bq24074 {
     class other
     brief "BQ24074RGTR, 4.2 V, 1.5 A, VQFN-16"
     // 10 kohm to VSS if there is no thermistor.
-    pin 1 TS analog absolute -0.3V..7V required
+    pin 1 TS analog absolute -0.3V..7V required thermistor "10 kohm to ground let it charge however cold or hot the cell is, and ground itself stops it"
     pin 2 3 BAT power-out operating 0V..4.23V absolute -0.3V..5V
     pin 4 CE input vih 1.4V vil 0.4V absolute -0.3V..7V required
     pin 5 EN2 input vih 1.4V vil 0.4V absolute -0.3V..7V required

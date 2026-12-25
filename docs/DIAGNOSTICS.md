@@ -740,6 +740,15 @@ round fits perfectly. `pin1 -2.5mm 1.9mm` in its `footprint` prints a dot there,
 names the pin beside it. A part that fits one way only, or whose pads are all the same to the circuit,
 gets no word.
 
+### C070 - The cell is charged where it must not be
+
+A lithium cell may be used in the cold and not charged there: below 0 °C metal grows in it, for most makers, and
+nothing shows that until it fails. Its package says where it may be charged, `rating { charge-ambient 0C..45C }`, and
+`limits { ambient .. }` lets the device be colder or warmer than that. Most chargers have an input for a thermistor that
+lies on the cell. Where a fixed resistor or ground stands in its place the charger goes on however cold it is, and some
+have no such input. Lay the thermistor there, or let the firmware switch the charger off, or narrow `ambient`. What the firmware does
+is not seen here: a scenario with the device in the cold shows it.
+
 ### C050 - Firmware and microcontroller do not match
 
 A microcontroller without firmware, or firmware without a microcontroller. An empty
