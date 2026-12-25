@@ -6,7 +6,7 @@ use passive
 
 part Esp32c3Mini1 {
     class mcu
-    brief "Espressif ESP32-C3-MINI-1-N4"
+    brief "Espressif ESP32-C3-MINI-1-N4X"
 
     // hal.h gives every output the strength 2, which the datasheet of the chip calls 20 mA. After a reset IO2 to
     // IO5 have 10 mA and IO18 and IO19 40 mA, which the model does not follow. The resistance is an estimate
@@ -123,13 +123,16 @@ part Esp32c3Mini1 {
         program "esptool --chip esp32c3 --after watchdog-reset write-flash 0x0 {image}" "a USB cable, or an adapter from USB to 3.3 V UART. It is done when it says that the hash of data is verified: on Windows its last reset takes the port away, and it ends with an error all the same"
     }
     source {
-        // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same
-        // pins, pads and limits, with revision 1.1 of the chip, which nothing here has been compared with.
-        maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
-        lifecycle not-recommended; cpl 0deg
-        price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
+        // Revision 1.1 of the chip. Its predecessor ESP32-C3-MINI-1-N4, which Espressif does not recommend any more, has the
+        // same pins, pads and limits with revision 0.4: the same hardware, but functions in the ROM have other addresses
+        // (compatibility advisory AR2024-009). Revision 0.4 is the chip that all of examples/truth was measured on. Our
+        // firmware calls nothing in the ROM; that of others has to come from ESP-IDF 4.4.7, 5.0.5, 5.1.3, 5.2 or later.
+        // JLCPCB has it for its standard assembly only. The prices are those of DigiKey, for LCSC tells none to a program.
+        maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4X"; lcsc "C50390200"
+        cpl 0deg
+        price 3.26USD; price 1.98USD from 4550
         look-for "the antenna has to look over the edge of the board"
-        as-of "2026-12-24"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
+        as-of "2026-12-25"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
     }
     // Datasheet figure 11-3; the middle is that of the pads. The antenna hangs over the edge.
     footprint "ESP32-C3-MINI-1" {
