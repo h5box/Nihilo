@@ -2,7 +2,7 @@
 
 [packages."analog/comparator"]
 version = "1.0.0"
-sha256 = "031a97ca7e6fc0a34e09bbf32cfd3e1b78533301c7db96a320e51717d420c223"
+sha256 = "07b2e4ca5ff1140932ef1d391062e91c4a1503ab4b2a32128b03234aa199bed9"
 
 [packages."block/rail-3v3"]
 version = "1.0.0"
@@ -10,15 +10,15 @@ sha256 = "2fdba720ef3913bf7dafdf5eb40805d94c5a78b5db81c07f8c278c8f0189f353"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "ab50af0b67eface916fc96a22315576afe158ba0d336fe7671df20c759e552c5"
+sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "87395698aaba23ca93a38d3155f56260cc7bf9a42889eab372a045b36ee6b4ee"
+sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."power/ap2112k"]
 version = "1.0.0"

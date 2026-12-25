@@ -402,7 +402,7 @@ static fault_t classify_probe(uint16_t probe_adc, bool hw_ok, int16_t *out_cc) {
  * before Channel 1 is ever allowed to turn on. */
 static fault_t run_preheat_check(int16_t *out_cc) {
     heater_all_off();
-    hal_sleep_ms(30);
+    hal_sleep_ms(45);
     hal_watchdog_feed();
 
     uint16_t probe_adc = adc_avg4(BOARD_PROBE);
@@ -462,7 +462,7 @@ static uint8_t cmd_len;
 static bool poll_uart(uint8_t *setpoint, bool *dirty, uint32_t *dirty_at, uint32_t now, bool *ask_report) {
     bool changed = false;
     int ch;
-    while ((ch = hal_uart_get(BOARD_SERIAL)) >= 0) {
+    for (int budget = 32; budget > 0 && (ch = hal_uart_get(BOARD_SERIAL)) >= 0; budget--) {
         if (ch == '\r' || ch == '\n') {
             cmd_buf[cmd_len] = '\0';
             if (cmd_len == 1 && cmd_buf[0] == '?') {
@@ -597,10 +597,12 @@ int main(void) {
         if (poll_uart(&setpoint, &save_dirty, &save_dirty_at, now, &force_report))
             ui_dirty = true;
 
-        /* Debounced EEPROM persistence (A/B double-buffered). */
+        /* Debounced EEPROM persistence (A/B double-buffered, retries on transient I2C error). */
         if (save_dirty && (uint32_t)(now - save_dirty_at) >= SAVE_DEBOUNCE_MS) {
-            store_save(setpoint);
-            save_dirty = false;
+            if (store_save(setpoint))
+                save_dirty = false;
+            else
+                save_dirty_at = now;
         }
 
         /* 2. Fast safety sampling every 20 ms. */
@@ -752,9 +754,14 @@ int main(void) {
             }
         }
 
-        /* 5. OLED & UART updates. */
+        /* 5. OLED & UART updates (with periodic I2C heartbeat to recover from bus noise). */
         if (ui_dirty || (uint32_t)(now - last_oled) >= OLED_REFRESH_MS) {
+            static uint8_t hb_div;
             last_oled = now;
+            if (!ui_dirty && oled_ok && (++hb_div & 3u) == 0u) {
+                if (oled_power(BOARD_BUS, BOARD_OLED_ADDRESS, true) != HAL_OK)
+                    oled_ok = false;
+            }
             ui_dirty = false;
             oled_render(true, fault, temp_cc, setpoint, heat_on);
         }

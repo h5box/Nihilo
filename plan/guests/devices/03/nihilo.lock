@@ -2,7 +2,7 @@
 
 [packages."analog/comparator"]
 version = "1.0.0"
-sha256 = "031a97ca7e6fc0a34e09bbf32cfd3e1b78533301c7db96a320e51717d420c223"
+sha256 = "07b2e4ca5ff1140932ef1d391062e91c4a1503ab4b2a32128b03234aa199bed9"
 
 [packages."block/rail-3v3"]
 version = "1.0.0"
@@ -18,7 +18,7 @@ sha256 = "d7957b896f6e270ccf095c61372f967094b1dc43f0f5ec0f0d00e1b198e873c4"
 
 [packages."connector/screw-terminal"]
 version = "1.0.0"
-sha256 = "20631c732291a1a3193f18a4ee0f32253dd0bd9d095aa4dfa630b8e0ffc8d588"
+sha256 = "91e70496a24561c9b70d1425671a1f647db6d7135c31a5b8ea5ea0c336dceb51"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
@@ -38,63 +38,63 @@ sha256 = "6ccfe39690de1dc2d543005b9f342ec26a4962febe273fa7e7becf6125b6e774"
 
 [packages."diode/tvs-both"]
 version = "1.0.0"
-sha256 = "b952ea965c0dde712ac7e21655e83bbb23ddd89e41f4490f60dbea4ebca017e6"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
 
 [packages."diode/zener"]
-version = "1.0.0"
-sha256 = "b2483fc0b7e48d866907c92fcdae637af28253a9594954faa0e2d5cc04f822af"
+version = "1.1.0"
+sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "5643a37a16fa90d8044319a867532da13279ef871a1870da917338c2387a15e9"
+sha256 = "b7af043fd3b0d9f15b3fba600d042491e84e4252d78b90ac4bfd8b782c5d76f9"
 
 [packages."fuse/0451"]
-version = "1.0.0"
-sha256 = "3f9ad498e86f31e2038068ee241545056218d9ee6b9633da071ade948ea5f69f"
+version = "1.1.0"
+sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
-[packages."led/indicator"]
+[packages."led/lamp-5mm"]
 version = "1.0.0"
-sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
+sha256 = "a5257673dc47604031364db70fdbe11a8e8afb9b67ed9e998cbdf8b9131f32d0"
 
 [packages."logic/gate"]
 version = "1.0.0"
-sha256 = "233fba182aed1b17f508f10f2f574e4aa8ae5d384954391a5fe18fbea991a02a"
+sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "db12b7b85d5986ac8ac231c0dd575c73428b4b30722f1d3d5754cc203688dd96"
+sha256 = "a04973049cbf2fae7bfed2229c641be24c4e4130b3b1e2b8ea145fc08971ae10"
 
 [packages."memory/i2c-memory"]
 version = "1.0.0"
-sha256 = "c6f07f3183da78654550baba17ead9aa0f1112f564ae0e9c6f32a61381278beb"
+sha256 = "4d04cf3782f4cfca725a24f191d810a03602586748cfc0ce322bdde36a57e7f2"
 
 [packages."monitor/tlv803"]
 version = "1.0.0"
-sha256 = "ab50af0b67eface916fc96a22315576afe158ba0d336fe7671df20c759e552c5"
+sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
 
 [packages."monitor/tps3823"]
 version = "1.0.0"
-sha256 = "87395698aaba23ca93a38d3155f56260cc7bf9a42889eab372a045b36ee6b4ee"
+sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "b22381cae9261af12dd204be0165efcb416cde4e6ef162ba8490f9e1c0e01b30"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
 sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
 
-[packages."power/l78m05"]
+[packages."power/ht75xx"]
 version = "1.0.0"
-sha256 = "e69a63d8598d1870fe5282d8f88d3ca3a7401191acacff40e3ea808f0e362cc4"
+sha256 = "cbcbfd9dfa8e31e79adb9ff312e02924022c0802a63bc2452ea76ef1c7406641"
 
 [packages."power/lm5069"]
 version = "1.0.0"
-sha256 = "642b83910e970999e6032ff893089ac4e541d3d5633e7e64045a9ffc7abd04da"
+sha256 = "d3133fc5a46351bec231b7e946bd68ca15ad5a4ddb9228f6f241f15281568652"
 
 [packages."power/lm74502"]
 version = "1.0.0"
-sha256 = "547ed46f92444360d2cbca5344f30f5c34d4304dc974300a83a636db0cf242c8"
+sha256 = "d201d89bb48ab6578e7b6195df5b7792ef40ee92962c877332185bc32a75afe0"
 
 [packages."resistor/shunt"]
 version = "1.0.0"
@@ -118,7 +118,7 @@ sha256 = "ed94fec3818bf8fa9dbed0b83b3364bcf11a261c536e46273990a42302390a94"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
+sha256 = "a672d8fd9ac3e7080380f1e4041d1c0b60f656fa58a2a621d1a711191903eb77"
 
 [pins]
 "mcu.btn_down" = ["PC5"]

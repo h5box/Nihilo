@@ -1,0 +1,66 @@
+// Minimal repro for P004 false error when driving a pin with vih == vil (Lm5069.UVLO: vih 2.5V vil 2.5V).
+// A monotonic 0 V -> 3.3 V step across 1 kohm bounces at 2.500 V (edges == 3), recording
+// lowest_high = ~0 V and highest_low = ~2.5 V, so `nihilo view` / `nihilo fab` refuses the board with P004.
+use passive
+use power/lm5069
+use resistor/shunt
+use transistor/mosfet
+use world/bench-supply
+use world/bench-source
+use world/bench-load
+
+device ReproLm5069Uvlo {
+    net V24 24V amps 1A
+    net VSENSE amps 1A
+    net VOUT amps 1A
+    net GATE
+    net UVLO_IN
+    net DRV
+    net GND ground
+
+    V24 -- shunt: Shunt(10mohm) -- VSENSE
+    q: Hyg025n06
+    q.D -- VSENSE
+    q.S -- VOUT
+    q.G -- GATE
+
+    u: Lm5069
+    u.VIN -- V24
+    u.SENSE -- VSENSE
+    u.OUT -- VOUT
+    u.GATE -- GATE
+    u.GND -- GND
+    u.OVLO -- GND
+    u.TIMER -- c_t: Cap(4.7nF, volts: 50V) -- GND
+    u.PWR -- r_p: Res(33k) -- GND
+    u.UVLO -- UVLO_IN
+    sense u.VIN at shunt.A
+    sense u.SENSE at shunt.B
+
+    DRV -- r_drv: Res(1k) -- UVLO_IN -- r_pd: Res(100k) -- GND
+
+    harness {
+        sup: BenchSupply
+        sup.P -- V24
+        sup.N -- GND
+
+        en: BenchSource(40ohm)
+        en.P -- DRV
+        en.N -- GND
+
+        ld: BenchLoad
+        ld.P -- VOUT
+        ld.N -- GND
+    }
+}
+
+scenario turn-on for 20ms {
+    at 0s {
+        set sup.volts 24V
+        set en.volts 0V
+        set ld.amps 1A
+    }
+    at 5ms set en.volts 3.3V
+    expect volts UVLO_IN 3.1V..3.4V from 6ms
+    expect volts VOUT 23V..24.5V from 15ms
+}

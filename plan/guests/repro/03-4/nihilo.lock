@@ -1,0 +1,31 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+
+[packages."power/lm5069"]
+version = "1.0.0"
+sha256 = "d3133fc5a46351bec231b7e946bd68ca15ad5a4ddb9228f6f241f15281568652"
+
+[packages."resistor/shunt"]
+version = "1.0.0"
+sha256 = "fa3b4f419696ac1ad11e9f2228b2e784cad53a3262bfa3931c713ee13b4e55ea"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
+
+[packages."world/bench-source"]
+version = "1.0.0"
+sha256 = "179fd2aeb7f9c049937f8a78c71bf8e48b4689b2c432302109a5bade58b245bf"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[pins]

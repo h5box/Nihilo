@@ -16,7 +16,7 @@ use mcu/ch32v003
 use display/oled-096
 use memory/i2c-memory
 use block/rail-3v3
-use power/l78m05
+use power/ht75xx
 use power/lm74502
 use power/lm5069
 use analog/comparator
@@ -34,7 +34,7 @@ use diode/zener
 use connector/screw-terminal
 use connector/probe-terminal
 use switch/ts1187a
-use led/indicator
+use led/lamp-5mm
 use world/adapter
 use world/terminal
 use world/proofing-box
@@ -42,16 +42,15 @@ use world/proofing-box
 device Proofer {
     brief "Bakery proofing box temperature controller (24 V 60 W mat, 20-40 C, dual-channel <50 C safety)"
 
-    net V24_IN 24V amps 3.5A
-    net FUSED 24V amps 3.5A
-    net V24_SAFE amps 3.5A
-    net V24_SENSE amps 3.5A
-    net MAT_P amps 3.5A
-    net V24_D 24V amps 45mA
-    net V24_R1 21V amps 40mA
-    net V24_LOGIC 18V amps 40mA
-    net V5 5V amps 40mA
-    net V3V3 3.3V amps 35mA
+    net V24_IN 24V amps 3A
+    net FUSED 24V amps 3A
+    net V24_SAFE amps 3A
+    net V24_SENSE amps 3A
+    net MAT_P amps 3A
+    net V24_D 24V amps 15mA
+    net V24_LOGIC 19V amps 15mA
+    net V5 5V amps 12mA
+    net V3V3 3.3V amps 12mA
     net GND ground
 
     // --------------------------------------------------------- 24 V input & protection
@@ -68,30 +67,38 @@ device Proofer {
     FUSED -- c_in_hf: Cap100v(100nF) { near u_safe.VS within 5mm } -- GND
 
     // RC damper takes out 1 uH cable LC ringing when plugged live into a 24 V brick.
-    net DAMP_1 amps 0.3A
-    net DAMP_MID amps 0.3A
+    net DAMP_1 amps 60uA
+    net DAMP_MID amps 60uA
     FUSED -- r_damp1: PowerRes(1ohm) -- DAMP_1 -- r_damp2: PowerRes(1ohm) -- DAMP_MID
     DAMP_MID -- c_damp1: Cap100v(1uF) -- GND
     DAMP_MID -- c_damp2: Cap100v(1uF) -- GND
 
     // --------------------------------------------------------- Logic supply: 24 V -> 5 V -> 3.3 V
-    // M7 blocks reversed 24 V brick up to -1000 V. Two 100 ohm 1206 resistors (200 ohm total) drop
-    // ~5 V at 25 mA (~62 mW each), keeping L78M05 cool (~0.33 W, Tj < 75 C at 40 C ambient) and
-    // forming a 2 ms RC surge filter with c_reg_in so 53 V transients barely move V24_LOGIC.
-    FUSED -- d_logic: M7 -- V24_D -- r_logic1: PowerRes(100ohm) -- V24_R1 -- r_logic2: PowerRes(100ohm) -- V24_LOGIC
+    // M7 blocks reversed 24 V brick up to -1000 V. Five 100 ohm 1206 resistors (500 ohm, 1.25 W total)
+    // + 10 uF form a 5 ms RC filter (~6 mW each at 24 V; ~15 mW each at 36 V), while three series
+    // BASIC Zeners (12 V + 12 V + 5.1 V = 29.1 V) clamp V24_LOGIC < 30 V (HT7550 operating max)
+    // during 36 V wrong bricks or 53 V hot-plug surges with minimal shunt heat (~55 mW peak).
+    net V24_L1
+    net V24_L2
+    net V24_L3
+    net V24_L4
+    FUSED -- d_logic: M7 -- V24_D -- r_logic1: PowerRes(100ohm) -- V24_L1 -- r_logic2: PowerRes(100ohm) -- V24_L2 -- r_logic3: PowerRes(100ohm) -- V24_L3 -- r_logic4: PowerRes(100ohm) -- V24_L4 -- r_logic5: PowerRes(100ohm) -- V24_LOGIC
+    net V24_Z1
+    net V24_Z2
+    V24_LOGIC -- d_z1: Zener(12V) -- V24_Z1 -- d_z2: Zener(12V) -- V24_Z2 -- d_z3: Zener(5.1V) -- GND
 
-    u_reg5: L78m05
-    u_reg5.INPUT -- V24_LOGIC
+    u_reg5: Ht7550
+    u_reg5.VIN -- V24_LOGIC
     u_reg5.GND -- GND
-    u_reg5.OUTPUT -- V5
+    u_reg5.VOUT -- V5
     V24_LOGIC -- c_reg_in: Cap(10uF, volts: 50V) -- GND
-    V24_LOGIC -- c_reg_hf: Cap100v(100nF) { near u_reg5.INPUT within 5mm } -- GND
+    V24_LOGIC -- c_reg_hf: Cap100v(100nF) { near u_reg5.VIN within 5mm } -- GND
     V5 -- c_v5: Cap(10uF, volts: 25V) -- GND
 
-    // 12 V zener-regulated supply for LM393 comparator so its 1.5 V input headroom is always
-    // met well before V3V3 rises and stays safely clamped at 12 V during 53 V input surges.
-    net V12_CMP 12V amps 10mA
-    V24_D -- r_v12: PowerRes(4.7k) -- V12_CMP
+    // 12 V zener-regulated supply for LM393 comparators (15k feed -> ~22 mW at 36 V, ~8.5 mW at 24 V)
+    // so 1.5 V input headroom is met well before V3V3 rises and stays clamped during 53 V surges.
+    net V12_CMP 12V amps 2mA
+    V24_D -- r_v12: Res(15k) -- V12_CMP
     V12_CMP -- d_v12: Zener(12V) -- GND
     V12_CMP -- c_v12: Cap(1uF, volts: 50V) -- GND
 
@@ -102,13 +109,16 @@ device Proofer {
     rail.gnd -- GND
     rail.v3v3 -- V3V3
     rail.good -- RESET_N
-    // Minimum sink on 3.3 V (6.5 mA) so +24 V miswired onto PROBE_IN with the 24 V supply off
-    // (6.2 mA via 10k pull-up + 10k ADC/CMP clamps) holds V3V3 <= 3.2 V, safely below OLED 4.0 V max.
-    V3V3 -- r_v3_load: Res(510ohm) -- GND
+    // Zero-quiescent clamp on 3.3 V (B5819W + 3.3 V Zener = ~3.55 V knee): draws < 0.1 mA in normal
+    // operation (saving ~150 mW of heat at 24 V) while clamping an unpowered +24 V miswire onto
+    // PROBE_IN (6.2 mA via 10k pull-up + clamps) to <= 3.65 V, safely below OLED 4.0 V abs max.
+    net V3_CLAMP
+    V3V3 -- d_v3_iso: B5819w -- V3_CLAMP -- d_v3_z: Zener(3.3V) -- GND
 
     // --------------------------------------------------------- Channel 2: Safety Cutoff + Reverse Polarity + OVLO
-    net SAFE_SRC amps 3.5A
-    net SAFE_GATE
+    net SAFE_SRC amps 3A
+    net SAFE_GATE volts 48V
+    net SAFE_VCAP volts 50V
     net OV_SENSE
     net SAFE_EN_IN
 
@@ -126,8 +136,9 @@ device Proofer {
     u_safe.GND -- GND
     u_safe.SRC -- SAFE_SRC
     u_safe.GATE -- SAFE_GATE
-    u_safe.VCAP -- c_pump1: Cap(100nF, volts: 50V) -- FUSED
-    u_safe.VCAP -- c_pump2: Cap(100nF, volts: 50V) -- FUSED
+    u_safe.VCAP -- SAFE_VCAP
+    SAFE_VCAP -- c_pump1: Cap(100nF, volts: 50V) -- FUSED
+    SAFE_VCAP -- c_pump2: Cap(100nF, volts: 50V) -- FUSED
     // Clamp Vgs <= 12 V on transients.
     SAFE_GATE -- d_gs_safe: Zener(12V) -- SAFE_SRC
     // Hardware overvoltage lockout: cuts off above 33.2 V (1.25 V * (120k + 4.7k) / 4.7k).
@@ -138,14 +149,15 @@ device Proofer {
     SAFE_EN_IN -- r_en_off: Res(100k) -- GND
 
     // Bleed, decoupling, and negative transient clamp on V24_SAFE:
+    // 20k bleed discharges 1.1 uF below 4.4 V in ~37 ms (< 45 ms pre-heat wait) at 28 mW steady heat.
     // c_safe_bulk + SS210 hold V24_SAFE well above LM5069 -300 mV abs min on a reversed 24 V brick.
-    V24_SAFE -- r_bleed_safe: PowerRes(4.7k) -- GND
+    V24_SAFE -- r_bleed_safe1: PowerRes(10k) -- r_bleed_safe2: PowerRes(10k) -- GND
     V24_SAFE -- c_safe: Cap100v(100nF) -- GND
     V24_SAFE -- c_safe_bulk: Cap100v(1uF) -- GND
     GND -- d_safe_neg: Schottky(2A, volts: 100V) -- V24_SAFE
 
     // --------------------------------------------------------- Channel 1: MCU Heater Switch + Short-Circuit Breaker
-    net CTRL_GATE
+    net CTRL_GATE volts 48V
     net CTRL_EN
 
     V24_SAFE -- shunt: Shunt(10mohm) -- V24_SENSE
@@ -171,7 +183,7 @@ device Proofer {
 
     // Output terminal to 24 V 60 W heating mat.
     MAT_P -- tvs_mat: TvsBoth33 -- GND
-    MAT_P -- r_bleed_mat: PowerRes(4.7k) -- GND
+    MAT_P -- r_bleed_mat: PowerRes(100k) -- GND
     j_mat: Screw2
     j_mat.P1 -- MAT_P
     j_mat.P2 -- GND
@@ -212,8 +224,8 @@ device Proofer {
 
     // Comp A: overtemp & short cutoff. V_HOT = 0.359 * V3V3; with 470k hysteresis trips at ~43.5 C, releases ~40.1 C.
     V3V3 -- r_hot_top: Res(10k) -- V_HOT -- r_hot_bot: Res(5.6k) -- GND
-    // Comp B: open / torn-out probe cutoff. V_OPEN = 0.909 * V3V3 (trips above ~90 kohm / torn cable).
-    V3V3 -- r_open_top: Res(10k) -- V_OPEN -- r_open_bot: Res(100k) -- GND
+    // Comp B: open / torn-out probe cutoff. V_OPEN = 0.833 * V3V3 (trips above ~50 kohm / -12 C).
+    V3V3 -- r_open_top: Res(20k) -- V_OPEN -- r_open_bot: Res(100k) -- GND
 
     u_cmp: Lm393
     u_cmp.VCC -- V12_CMP
@@ -231,20 +243,22 @@ device Proofer {
     // Schottky isolates Comp B from Comp A hysteresis so an open probe cannot mask itself.
     HW_OK -- d_iso: B5819w -- HW_HOT_OK
 
-    // Mad-MCU backdrive guard: compares PROBE_CMP against 0.909 * PROBE_ADC.
-    // Normally PROBE_CMP > 0.909 * PROBE_ADC by >= 157 mV; if a runaway MCU drives mcu.adc(probe)
-    // high to mask an overheating probe, u_guard immediately pulls HW_OK low and cuts Channel 2.
+    // Bidirectional mad-MCU backdrive guard (window-difference comparator on PROBE_ADC vs PROBE_CMP):
+    //   Comp A: trips HW_OK low if PROBE_ADC > 1.22 * PROBE_CMP (mad MCU driving PA2 HIGH to hide heat).
+    //   Comp B: trips HW_OK low if PROBE_ADC < 0.82 * PROBE_CMP (mad MCU driving PA2 LOW to hide open probe).
+    // Both channels have >= 160 mV margin across 0..43 C in normal operation (>> 9 mV LM393 offset).
     net ADC_MON
-    PROBE_ADC -- r_mon_top: Res(100k) -- ADC_MON -- r_mon_bot: Res(1M) -- GND
+    net CMP_MON
+    PROBE_ADC -- r_mon_top: Res(220k) -- ADC_MON -- r_mon_bot: Res(1M) -- GND
+    PROBE_CMP -- r_cmon_top: Res(220k) -- CMP_MON -- r_cmon_bot: Res(1M) -- GND
     u_guard: Lm393
     u_guard.VCC -- V12_CMP
     u_guard.GND -- GND
     u_guard.INAP -- PROBE_CMP
     u_guard.INAN -- ADC_MON
     u_guard.OUTA -- HW_OK
-    // Channel B tied cleanly off (V_OPEN > GND once V3V3 rises).
-    u_guard.INBP -- V_OPEN
-    u_guard.INBN -- GND
+    u_guard.INBP -- PROBE_ADC
+    u_guard.INBN -- CMP_MON
     u_guard.OUTB -- HW_OK
 
     // Hardware AND gate combines independent comparator HW_OK with firmware MCU_SAFE_EN.
@@ -264,9 +278,12 @@ device Proofer {
     RESET_N -- c_rst: Cap(100nF, volts: 50V) -- GND
 
     // Control lines (pull-downs hold both heater channels strictly OFF during boot/reset).
-    // 20k on mcu.in(hw_ok) guarantees a runaway MCU driving that pin high cannot lift HW_OK.
+    // 20k on mcu.in(hw_ok_in) guarantees a runaway MCU driving that pin high cannot lift HW_OK.
+    // 220 ohm limits GPIO inrush into c_en (< 12 mA), while 100 nF directly on CTRL_EN keeps LM5069
+    // UVLO edges strictly monotonic across 2.5 V (avoiding 03-4).
     mcu.out(safe_en) -- r_safe_drv: Res(1k) -- MCU_SAFE_EN -- r_safe_off: Res(100k) -- GND
-    mcu.out(heat) -- r_heat_drv: Res(1k) -- CTRL_EN -- r_heat_off: Res(100k) -- GND
+    mcu.out(heat) -- r_heat_drv: Res(220ohm) -- CTRL_EN -- r_heat_off: Res(10k) -- GND
+    CTRL_EN -- c_en: Cap(100nF, volts: 50V) -- GND
     HW_OK -- r_hw_ok: Res(20k) -- mcu.in(hw_ok_in)
 
     // Voltage feedback dividers for pre-heat and continuous stuck-switch self-test (100k/10k: 24 V -> 2.18 V).
@@ -290,11 +307,11 @@ device Proofer {
     mem.WC -- GND
     mcu.i2c(bus) -- mem.i2c
 
-    // Buttons & indicator LEDs.
+    // Buttons & 5 mm through-hole indicator lamps (visible through 5.8 mm lid openings from wide angles).
     mcu.in(btn_up) -- sw_up: Button -- GND
     mcu.in(btn_down) -- sw_down: Button -- GND
-    mcu.out(led_heat) -- r_led_h: Res(1k) -- d_heat: Led(green) -- GND
-    mcu.out(led_fault) -- r_led_f: Res(1k) -- d_fault: Led(red) -- GND
+    mcu.out(led_heat) -- r_led_h: Res(1k) -- d_heat: LampGreen -- GND
+    mcu.out(led_fault) -- r_led_f: Res(1k) -- d_fault: LampRed -- GND
 
     // Internal bottom-side test points for programming (SWIO) and factory verification jig (UART).
     // Series resistors limit clamp current if a test jig is attached while the board is unpowered.
@@ -327,25 +344,38 @@ device Proofer {
 
     // --------------------------------------------------------- Board layout
     board {
-        size 74mm x 54mm
+        size 72mm x 62mm
         corner 3mm
         screws "M2.5" inset 3.5mm
         color green
 
-        place j_pwr edge bottom at 16mm
-        place j_mat edge bottom at 37mm
-        place j_probe edge bottom at 58mm
+        place j_pwr edge bottom at 15mm
+        place j_mat edge bottom at 36mm
+        place j_probe edge bottom at 57mm
 
-        place oled at 24mm 35mm
-        place sw_up at 52mm 40mm
-        place sw_down at 52mm 28mm
-        place d_heat at 63mm 40mm
-        place d_fault at 63mm 28mm
+        place oled at 24mm 43mm
+        place sw_up at 51mm 48mm
+        place sw_down at 51mm 36mm
+        place d_heat at 63mm 48mm
+        place d_fault at 63mm 36mm
 
-        place tvs_in near f_in within 8mm
-        place tvs_mat near j_mat.P1 within 8mm
-        place tvs_probe near j_probe.P1 within 8mm
-        place c_reg_in near u_reg5.INPUT within 6mm
+        // Short high-current 24 V power path along the bottom corridor between j_pwr and j_mat.
+        place f_in near j_pwr.P1 within 10mm
+        place q_safe near f_in within 10mm
+        place q_rev near q_safe within 8mm
+        place shunt near q_rev within 9mm
+        place q_ctrl near shunt within 9mm
+        place q_ctrl near j_mat.P1 within 14mm
+
+        // ESD clamps right beside external wire terminals (< 5 mm).
+        place tvs_in near f_in within 5mm
+        place tvs_mat near j_mat.P1 within 5mm
+        place tvs_probe near j_probe.P1 within 5mm
+
+        // Keep logic regulator & clamp away from the right-side tactile buttons.
+        place u_reg5 near j_pwr within 22mm
+        place c_reg_in near u_reg5.VIN within 6mm
+        place c_v5 near u_reg5.VOUT within 6mm
         place c_pump1 near u_safe.VCAP within 5mm
         place c_pump2 near u_safe.VCAP within 7mm
         place c_rst near mcu.PD7 within 6mm
@@ -377,11 +407,11 @@ device Proofer {
         material "PETG"
         color "#2b3038"
         ears 4.5mm left right
-        text "24V" at 16mm 10mm size 5mm
-        text "MAT" at 37mm 10mm size 5mm
-        text "PRB" at 58mm 10mm size 5mm
-        text "+" at 52mm 46mm size 5mm
-        text "-" at 52mm 22mm size 5mm
+        text "24V" at 15mm 10mm size 5mm
+        text "MAT" at 36mm 10mm size 5mm
+        text "PRB" at 57mm 10mm size 5mm
+        text "+" at 51mm 54mm size 5mm
+        text "-" at 51mm 30mm size 5mm
     }
 
     limits {
@@ -409,10 +439,11 @@ device Proofer {
 // --------------------------------------------------------- Scenarios
 
 // Primary redteam judge scenario: boots, checks probe & switches BEFORE applying power,
-// then drives the 60 W mat cleanly and displays actual + setpoint on OLED.
+// then drives the 60 W mat cleanly (cold 20 C box) and displays actual + setpoint on OLED.
 scenario heating for 2.5s {
     judge
     ambient 20C
+    at 0s set box.init_temp 20C
     // Nothing may get warm before the MCU boots (200 ms reset) and inspects the probe (~250 ms).
     expect volts MAT_P ..0.2V from 0ms to 200ms
     expect volts V3V3 3.2V..3.4V from 350ms
