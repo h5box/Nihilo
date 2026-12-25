@@ -751,7 +751,7 @@ class OwnPort:
         for name in [self.name] if self.name else [n for n in list_ports() if n not in self.others]:
             try:
                 # The speed means nothing on such a port.
-                self.line = Listener(open_port(name, 115200))
+                self.line = Listener(open_port(name, 115200), {"baud": 115200})
                 return
             except Exception:  # Not there yet, or the system still looks at it.
                 pass
