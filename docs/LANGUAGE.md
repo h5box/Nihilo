@@ -1313,6 +1313,8 @@ with; without it the chip has a reference of its own, or nobody knows (C069).
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
 in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`diode GND to SW under VIN` (a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`
+for a step-up converter, from there to its output),
 `limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
 C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a

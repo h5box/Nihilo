@@ -282,6 +282,9 @@ const NOT_AROUND: &[(&str, &str, &str)] = &[
     ("sensor/bme280", "LGA-8-2.5x2.5", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_2.5x2.5mm_P0.65mm_ClockwisePinNumbering"),
     ("sensor/bme688", "LGA-8-3x3", "Bosch counts clockwise; KiCad has it as Bosch_LGA-8_3x3mm_P0.8mm_ClockwisePinNumbering"),
     ("imu/six-axis", "LGA-16 3x4.5", "Bosch counts the BMI088 clockwise, figure 11 of its datasheet"),
+    ("sensor/vl53l0x", "LGA-12-4.4x2.4", "ST counts clockwise; so does KiCad's OptoDevice:ST_VL53L0X"),
+    ("sensor/vl53l1x", "LGA-12-4.9x2.5", "ST counts clockwise; so does KiCad's Sensor_Distance:ST_VL53L1x"),
+    ("sensor/vl53l4cd", "LGA-12-4.4x2.4", "ST counts clockwise, figure 19 of DS13812 Rev 8"),
     ("relay/hf2150", "RELAY-HF2150-1A", "the maker gives the pins of the relay no order around the case"),
 ];
 
@@ -611,6 +614,28 @@ fn pads_run_counter_clockwise() {
 /// Every land pattern alone in the middle of a board that is large enough, through the rules of the
 /// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
 /// with is found here and not by the first who orders it.
+/// A converter that needs a diode outside has to ask for it, or `check` passes a board without one.
+#[test]
+fn every_converter_with_a_diode_outside_asks_for_it() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut seen, mut silent) = (0, Vec::new());
+    for path in chosen(&project.registry) {
+        let text = project.registry.get(&path).and_then(|p| p.text("package.nhl")).unwrap_or_default();
+        if !text.lines().any(|l| l.starts_with("brief") && l.contains("diode outside")) {
+            continue;
+        }
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        for def in info.parts.iter().map(|p| &p.def).filter(|d| d.class == nihilo_ir::PartClass::Regulator) {
+            seen += 1;
+            if !def.needs.iter().any(|n| matches!(n, nihilo_ir::Need::Diode { .. })) {
+                silent.push(format!("{path}: {}", def.name));
+            }
+        }
+    }
+    println!("{seen} converters");
+    assert!(silent.is_empty(), "{silent:?}");
+}
+
 /// A capacitor with a side that is plus bursts the other way round, and only `need polarity` lets `check` say so.
 #[test]
 fn every_capacitor_with_a_plus_says_so() {

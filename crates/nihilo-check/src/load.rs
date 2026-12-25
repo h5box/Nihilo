@@ -543,14 +543,14 @@ fn capacitor(f: &Facts, id: PartId, a: NetId, b: NetId, out: &mut Diags) {
 }
 
 /// What hangs on the output of a regulator.
-struct Behind {
+pub struct Behind {
     /// Of those that say what they draw.
-    amps: f64,
+    pub amps: f64,
     /// The others.
     silent: Vec<PartId>,
 }
 
-fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
+pub fn behind(f: &Facts, id: PartId, input: NetId, output: NetId) -> Behind {
     if let Some(amps) = f.d.nets[output].class.amps {
         return Behind { amps, silent: Vec::new() };
     }
@@ -680,6 +680,10 @@ fn untold(f: &Facts, mut unknown: Vec<Unknown>, out: &mut Diags) {
 
 fn regulator(f: &Facts, id: PartId, e: &Element, input: NetId, output: NetId, unknown: &mut Vec<Unknown>, out: &mut Diags) {
     let (Some(vi), Some(vo)) = (f.d.nets[input].volts, f.d.nets[output].volts) else { return };
+    // Bridged: what stands there comes from somewhere else.
+    if input == output {
+        return;
+    }
     if let Some(Node::Pin(pin)) = e.nodes.get(1)
         && f.d.def(id).passes_on(*pin, e.params["volts"])
     {

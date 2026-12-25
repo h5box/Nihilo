@@ -554,6 +554,14 @@ pub enum Need {
         by: usize,
         volts: Range,
     },
+    /// A converter that switches one half itself needs a diode outside that carries the current of the coil in the
+    /// other: from the first pin to the second, or to its output if there is no second. It has to block what stands
+    /// at `under`, or what the converter makes.
+    Diode {
+        anode: usize,
+        cathode: Option<usize>,
+        under: Option<usize>,
+    },
     /// The factory must be able to touch this pin: programming, test.
     Access {
         pin: usize,

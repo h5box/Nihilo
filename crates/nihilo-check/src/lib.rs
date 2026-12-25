@@ -7,6 +7,7 @@
 
 mod board;
 mod bus;
+mod catch;
 mod commerce;
 mod currents;
 mod ends;
@@ -76,6 +77,7 @@ fn at_one_end(d: &Design) -> Diags {
     leaks::check(&f, &mut out);
     load::check(&f, &mut out);
     currents::check(&f, &mut out);
+    catch::check(&f, &mut out);
     board::check(&f, &mut out);
     labels::check(&f, &mut out);
     commerce::check(&f, &mut out);

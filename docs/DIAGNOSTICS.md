@@ -728,6 +728,17 @@ it: it is made for 45 ohm and more. Everything between the two wires counts, res
 the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
 a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
 
+### C072 - The diode of a converter
+
+Many converters switch only one half themselves. In the other the current of the coil goes on through a diode outside. Without it
+the coil drives the pin tens of volts below ground, or above the output, and the chip breaks at the first period. The rule looks
+for a diode between the nets that the package names with `need diode`, straight or behind a shunt of up to 1 ohm; the one inside
+of a transistor counts. It says when there is none, when it stands the wrong way round, when it blocks less than it gets in
+every period (the input of a step-down converter, the output of a step-up one), and warns when the average current is more than
+it is made for: at a step-down converter what the output takes, `amps` of its net or the sum of what the parts say, times the share of
+the period in which the switch is open. Not looked at here are the peak of the current, the heat, and the spike that comes with a
+long way: `nihilo sim --exact` computes the first two.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be

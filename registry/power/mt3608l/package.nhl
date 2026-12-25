@@ -20,6 +20,7 @@ part Mt3608l {
     // Open: 2.5 A. Otherwise 19 to 96 kohm to ground: 48000 V over the resistor. The maker names no limit.
     pin 6 OC analog
     need decoupling VIN 10uF within 5mm
+    need diode SW
     model {
         // Only its low side is there. The supply without volts keeps its switching from being averaged.
         bridge stage NOTHING HALF GND hertz 1.2MHz ron_high 1Mohm ron_low 75mohm vf 3V on 0

@@ -1432,8 +1432,25 @@ fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {
             a.eat("by");
             Need::Limit { pins, by: pin_arg(a.next("the pin with the resistor")?, &def.pins)?, volts: a.range(Unit::Volt)? }
         }
+        // need diode GND to SW under VIN
+        // need diode SW
+        "diode" => {
+            let anode = pin_arg(a.next("the pin at its anode")?, &def.pins)?;
+            let (mut cathode, mut under) = (None, None);
+            if a.eat("to") {
+                let other = a.next("the pin at its cathode")?;
+                cathode = Some(pin_arg(other, &def.pins)?).filter(|k| *k != anode);
+                if cathode.is_none() {
+                    return Err(wrong(other, "another pin than the first"));
+                }
+                if a.eat("under") {
+                    under = Some(pin_arg(a.next("the pin whose voltage it blocks")?, &def.pins)?);
+                }
+            }
+            Need::Diode { anode, cathode, under }
+        }
         "access" => Need::Access { pin: pin_arg(a.next("a pin")?, &def.pins)? },
-        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit or access")),
+        _ => return Err(wrong(arg, "decoupling, pull-up, pull-down, load, crystal, polarity, tie, idle, limit, diode or access")),
     })
 }
 

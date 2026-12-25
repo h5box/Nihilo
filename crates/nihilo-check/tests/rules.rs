@@ -1339,6 +1339,79 @@ fn a_bridged_regulator_feeds_nobody() {
     assert_eq!(filtered("b.VDD -- VB\nb.V3 -- V3"), [""; 0]);
 }
 
+/// A reference for its levels on what it makes does not bridge it.
+#[test]
+fn a_regulator_feeds_beside_a_reference() {
+    let found = |vin: &str, vref: &str| {
+        with(&format!(
+            "net VC 3.3V\nnet VD 3.3V\nVD -- jd: Watt(1ohm) -- V3\nc: Computer\nc.GND -- GND\nc.VIN -- {vin}\nc.OUT -- VC\nc.VREF -- {vref}\nx: Exact33\nx.VDD -- VC\nx.GND -- GND"
+        ))
+    };
+    assert_eq!(found("VIN", "VD"), ["C003"]);
+    assert_eq!(found("VIN", "VC"), ["C003"]);
+    // Here it really makes nothing.
+    assert_eq!(with("c: Computer\nc.GND -- GND\nc.VIN -- V3\nc.OUT -- V3\nc.VREF -- V3"), [""; 0]);
+}
+
+/// How far a level rises is not told by a contact as it lies at rest.
+#[test]
+fn a_contact_that_opens() {
+    let found = |contact: &str| {
+        with(&format!(
+            "net LOOP\ng2: Gate\ng2.VCC -- V3\ng2.GND -- GND\ng2.EN -- V3\nV3 -- up: Watt(10k) -- LOOP\nLOOP -- end: Watt(4.7k) -- g2.A\n\
+             p: Plug\np.P -- LOOP\np.N -- GND\nharness {{ far: {contact}\nfar.A -- LOOP\nfar.B -- GND }}"
+        ))
+    };
+    assert_eq!(found("EndSwitch"), [""; 0]);
+    assert_eq!(found("Leaky"), ["C009"]);
+}
+
+/// While its switch is open the current of the coil goes through a diode outside, or nowhere.
+#[test]
+fn a_converter_and_its_diode() {
+    let device = |supply: &str, out: &str, diode: &str| {
+        severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet VB {supply}\nnet VO {out}\nnet SW\nu: Steps\nu.VIN -- VB\nu.GND -- GND\nu.SW -- SW\n\
+             l: Choke\nl.A -- SW\nl.B -- VO\n{diode}\n}}"
+        ))
+        .into_iter()
+        .filter(|c| c.starts_with("C072") || c.starts_with("C020"))
+        .collect::<Vec<_>>()
+    };
+    let wheel = "d: Freewheel\nd.A -- GND\nd.K -- SW";
+    assert_eq!(device("24V", "5V amps 2A", wheel), [""; 0]);
+    assert_eq!(device("24V", "5V amps 2A", ""), ["C072"]);
+    assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.K -- GND\nd.A -- SW").len(), 1);
+    // Behind a shunt it is one as well, and between other nets it is none.
+    assert_eq!(device("24V", "5V amps 2A", "net S\nd: Freewheel\nd.A -- S\nd.K -- SW\nS -- r: Sense(100mohm) -- GND"), [""; 0]);
+    assert_eq!(device("24V", "5V amps 2A", "d: Freewheel\nd.A -- GND\nd.K -- VO"), ["C072"]);
+    // 2 A and 60 V are what it is made for. At 24 V it carries 19/24 of the current.
+    assert_eq!(device("24V", "5V amps 2.5A", wheel), [""; 0]);
+    assert_eq!(device("24V", "5V amps 2.6A", wheel), ["C072?"]);
+    assert_eq!(device("24V", "5V amps 2.6A", &format!("{wheel}\nd2: Freewheel\nd2.A -- GND\nd2.K -- SW")), [""; 0]);
+    assert_eq!(device("61V", "5V amps 1A", wheel), ["C072"]);
+    let varies = device("9V..61V", "5V amps 1A", wheel);
+    assert_eq!(varies, ["C072"]);
+
+    let up = |out: &str, diode: &str| {
+        severity(&format!(
+            "use checked\ndevice T {{ {BASE}\nnet VO {out}\nnet SW\nu: Lifts\nu.VIN -- VIN\nu.GND -- GND\nu.SW -- SW\nl: Choke\nl.A -- VIN\nl.B -- SW\n{diode}\n}}"
+        ))
+        .into_iter()
+        .filter(|c| c.starts_with("C072") || c.starts_with("C020"))
+        .collect::<Vec<_>>()
+    };
+    let to_out = "d: Freewheel\nd.A -- SW\nd.K -- VO";
+    assert_eq!(up("24V amps 1A", to_out), [""; 0]);
+    assert_eq!(up("24V amps 1A", ""), ["C072"]);
+    // From 24 V to 5 V it conducts for good, and that says enough.
+    assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- VO"), ["C020"]);
+    // A clamp at the switch is not the way out.
+    assert_eq!(up("24V amps 1A", "d: Freewheel\nd.K -- SW\nd.A -- GND"), ["C072"]);
+    assert_eq!(up("80V amps 1A", to_out), ["C072"]);
+    assert_eq!(up("24V amps 3A", to_out), ["C072?"]);
+}
+
 #[test]
 fn a_sensor_behind_a_filter() {
     let found = |part: &str, ohms: &str| with(&format!("net VT 3.3V\nV3 -- r: Watt({ohms}) -- VT\nx: {part}\nx.VCC -- VT\nx.GND -- GND"));

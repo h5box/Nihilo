@@ -1,0 +1,69 @@
+// C072
+use passive
+use power/xl1509
+use bench
+use world/bench-supply
+use world/bench-load
+
+// Its test without the diode outside.
+device Wrong {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net LOW 3.3V
+    net SW2
+    net FB
+    net GND ground
+
+    u: Xl150950
+    u.VIN -- MAIN
+    u.GND -- GND
+    u.ON_OFF -- GND
+    u.OUTPUT -- SW
+    u.FEEDBACK -- VOUT
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(100nF) -- GND
+
+    a: Xl1509Adj
+    a.VIN -- MAIN
+    a.GND -- GND
+    a.ON_OFF -- GND
+    a.OUTPUT -- SW2
+    LOW -- r2: Res(1.5k) -- FB -- r1: Res(1k) -- GND
+    a.FEEDBACK -- FB
+    MAIN -- cin2: Cap(10uF, volts: 50V) -- GND
+    LOW -- c2: Cap(100nF) -- GND
+
+    harness {
+        coil: BenchCoil(68uH, ohms: 40mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        can: BenchCan(180uF, 50mohm)
+        can.A -- VOUT
+        can.B -- GND
+        bulk: BenchFarads(470uF)
+        bulk.A -- MAIN
+        bulk.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+        coil2: BenchCoil(47uH, ohms: 40mohm)
+        coil2.A -- SW2
+        coil2.B -- LOW
+        can2: BenchCan(330uF, 50mohm)
+        can2.A -- LOW
+        can2.B -- GND
+        load2: BenchLoad
+        load2.P -- LOW
+        load2.N -- GND
+        motor2: BenchMotor
+        motor2.P -- LOW
+        motor2.N -- GND
+    }
+}
