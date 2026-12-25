@@ -6,7 +6,7 @@ use crate::live::{self, Lived, live};
 use crate::stages::{Played, Sound, building, built, by_name, played, running, write_all};
 use crate::warmth::Boards;
 use crate::{Context, Done, picture};
-use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineScenario, MachineStep};
+use nihilo_ir::machine::{JointKind, Machine, MachineAction, MachineExpectation, MachineScenario, MachineStep};
 use nihilo_ir::*;
 use nihilo_lab::side_by_side;
 use nihilo_lang::{CompiledMachine, Found, MachineProject, Project};
@@ -16,7 +16,7 @@ use nihilo_motion::{Shape, Solid};
 use nihilo_native::firmware::clock_from;
 use nihilo_native::judge::lasting;
 use nihilo_native::who::{Share, Way, Who, who};
-use nihilo_native::{At, Motion, RunOptions, Session, Stand, build_firmware, findings, name_places};
+use nihilo_native::{At, Motion, RunOptions, Session, Stand, build_firmware, findings, from_the_start, name_places};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
@@ -669,6 +669,9 @@ pub fn together(
                 diags.push(Diag::error("J023", text).at_opt(stop.origin.as_ref()).about(net).help(help));
             }
         }
+        let beyond = nihilo_lab::overdriven(&stand, &p.motion);
+        let bears = !beyond.iter().any(Diag::is_error);
+        diags.extend(Diags(beyond.into_iter().map(|d| Diag { message: format!("{}: {}", sc.name, d.message), ..d }).collect()));
         if p.motion.unsolved > 0 {
             let text = format!("{}: in {} steps the motion was not solved to the end", sc.name, p.motion.unsolved);
             let help = "look at build/sim before you believe it: joints far beyond their range, or links almost without mass";
@@ -677,11 +680,13 @@ pub fn together(
         diags.extend(hits.judge(sc, &p.motion));
         let checks: Vec<CheckResult> = p.checks.into_iter().flatten().collect();
         let mut r = SimReport {
-            passed: p.report.passed && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
+            passed: p.report.passed && bears && checks.iter().all(|c| c.passed) && p.cut.iter().all(|x| x.check.passed),
             checks,
             ..p.report
         };
         r.nodes.iter_mut().for_each(|n| only_changes(&mut n.frames));
+        let by = |c: &&CheckResult| sc.expects.iter().any(|e| e.text == c.text && matches!(e.check, MachineExpectation::MotionBy { .. }));
+        diags.0.extend(r.checks.iter().filter(by).filter_map(|c| from_the_start(&r, c)));
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));

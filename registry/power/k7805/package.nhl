@@ -15,11 +15,13 @@ part K7805 {
     // The document has no absolute rating: the end of the range stands for it. It forbids a reversed input. Those of the output are an estimate.
     pin 1 VIN power-in operating 8V..36V absolute -0.3V..36V
     pin 2 GND ground
-    pin 3 VOUT power-out absolute -0.3V..6V
+    pin 3 VOUT power-out absolute -0.3V..6V required
     model {
         bridge stage VIN HALF GND hertz 500kHz ron_high 100mohm ron_low 100mohm vf 0.8V on 0
         // Part of both switches: what flows through it is the current of the coil.
         resistor sense HALF COIL ohms 5mohm
+        // Is not there: it tells the model the voltage between the switches, which no pin does.
+        resistor node_volts HALF GND ohms 10Mohm
         capacitor node COIL GND farads 100pF esr 200ohm
         inductor coil COIL VOUT henries 15uH dcr 127mohm
         capacitor output VOUT GND farads 22uF esr 5mohm

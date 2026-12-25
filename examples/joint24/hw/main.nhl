@@ -27,7 +27,7 @@ use inductor/fxl0630
 use led/indicator
 use world/can-node
 use rig
-use switch/msk12c02
+use switch/sk12d07
 use connector/amass
 use connector/jst-gh
 use firmware/foc
@@ -211,14 +211,16 @@ device Joint24 {
     permitted.GND -- GND
     mcu.out(enable) -- permitted.A
     permitted.A -- renable: Res(100k) -- GND
-    // The line may be metres long and change slowly, which the AND does not bear: 10 us of filter, then two
+    // The line may be metres long and change slowly, which the AND does not bear: 50 us of filter, then two
     // inverters with a threshold that jumps.
-    STOP -- rline: Res(22k) -- GND
-    STOP -- rstop: Res(10k) -- edge.A
+    // `rline` is weak against whoever closes the line, and strong against `rstop` and `rwatch`: were a pin behind one of these
+    // to touch 3.3 V, or firmware to make it an output, a line that is open still stays below 0.6 V, for all joints on it.
+    STOP -- rline: Res(10k) -- GND
+    STOP -- rstop: Res(47k) -- edge.A
     edge: SchmittInverter
     edge.VCC -- V3V3
     edge.GND -- GND
-    edge.A -- ropen: Res(100k) -- GND
+    edge.A -- ropen: Res(470k) -- GND
     edge.A -- cstop: Cap(1nF) -- GND
     edge.A -- dstop: Esd5z5v0 -- GND
     again: SchmittInverter
@@ -229,8 +231,6 @@ device Joint24 {
     permitted.Y -- drv.ENABLE
     // The firmware looks at the line itself and stops its pulses: one broken part between the line and ENABLE leaves
     // that way, one in this way leaves the other.
-    // Many times `rline`: were firmware to make this pin an output, it could not hold up a line that is open, for all
-    // joints on it. 3.3 V then leave 0.5 V there.
     STOP -- rwatch: Res(100k) -- PERMIT
     mcu.in(permit) -- PERMIT
     PERMIT -- rlost: Res(1M) -- GND
@@ -355,8 +355,14 @@ device Joint24 {
     calm.L1 -- CANH
     calm.L2 -- CANL
     calm.COM -- GND
+    // The same for the line of the stop, whose neighbour in the plug may be 24 V.
+    spark: BusClamp("PESD2CAN")
+    spark.L1 -- STOP
+    spark.L2 -- STOP
+    spark.COM -- GND
     // The two joints at the ends of the bus have this at 1.
-    end: SlideSwitch
+    // Not the smallest: 24 V by mistake on the bus stand between its contacts and the frame.
+    end: SlideSwitchBig
     end.COM -- CANH
     end.ONE -- rend: Res(120) -- CANL
     end.FRAME -- GND
@@ -433,11 +439,12 @@ device Joint24 {
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near can.CANH within 12mm
+        place spark near in.P3 within 12mm
         place enc bottom
         place enc at 38mm 38mm
         place in at 3.5mm 38mm rot 270deg
         place out at 72.5mm 38mm rot 90deg
-        place end at 38mm 2.25mm
+        place end at 38mm 3mm
         // On the side of the motor: the program gets in before the board is mounted, later ones too, over the wires.
         place probe bottom
 
@@ -671,7 +678,7 @@ scenario strong for 290ms {
     expect hub "181##12100" from 235ms to 240ms
 }
 
-// 10 A at stall for two seconds, 2.6 Nm at the joint. `fab` reckons from its last second how warm the board is after ten minutes.
+// 10 A at stall for two seconds, 4.1 Nm at the joint. `fab` reckons from its last second how warm the board is after ten minutes.
 scenario ten-amps for 2s {
     set source.volts 24V
     set plug.closed 1

@@ -382,6 +382,11 @@ six STS3215 were simulated, the three joints that carry the arm come to within 0
 | most torque of the loop | 6.4 N m | 6.0, 6.0, 5.6 |
 | acceleration of the target | 39.0 rad/s2 | 39.0, 38.7, 38.9 |
 
+That record is of a servo with one dry friction and a loss in proportion. The STS3215 of the registry has had a friction since that grows with the load in
+another way at rest than in motion, which `identify` has no words for. A record of the same arm with it, tried by hand on 25 December 2026 and by no
+test, is still met within 0.13 degrees (root mean square), but the values are farther off: stiffness 17.8, 18.2, 16.5 of 18.6; damping 1.03, 1.09, 1.05 of 1.27; rotor 0.013, 0.022, 0.017
+of 0.023 kg m2, up to 11, 19 and 44 % too low; the acceleration of the target 7.67, 7.66, 7.67 of 7.67.
+
 The valleys of such a search are long and have false ends, so it starts from several places, also from what fits another joint. The last corrections play in steps of 0.1 ms, and slopes are taken
 along directions that differ (`Search::basis`): on a jaw that weighs nothing all values could grow together unseen, and the
 uncertainty has to say so.
@@ -805,7 +810,11 @@ there is room; analog nets count more than others, those of a shunt still more
 and those of a crystal most, so that it gets the place at its pins. These distances are
 taste, no rule: nothing reports when they are not kept. Around a chip with a pitch of 0.5 mm or
 less and a pad for the heat below it, room for a row of vias stays free, because its tracks leave
-it only outwards. Large ceramic capacitors keep away from edge and screws (F028).
+it only outwards. Short wires draw chips of both sides to the same place, where no room is left
+for vias. So once connections are missing, `layout` searches again with a price on places
+where many pins of both sides are (`crowd.rs`), and with such chips standing on their corner.
+It does not do so at once, because that makes tracks longer and more vias where a board has room.
+Large ceramic capacitors keep away from edge and screws (F028).
 What takes sparks is drawn to the plugs that it is connected to (F032): `nihilo_geom::place::struck`
 says which parts these are, for the placer and for the rule. The ways of
 nets whose `amps` need an area cost more by the millimetre, and so does what the pads of others
@@ -849,7 +858,10 @@ lie: about 0.1 mm apart, moved so that one leads out of every pin of a fine pitc
 together where chips do not agree. `Role` in `layout/route/scene.rs` says what
 a layer of the board is for, `Prices` in `search.rs` what a step on it and a via cost; a layer for
 ground is shut for tracks. Tracks of different nets may first run over each other for a price
-that grows, until none does. Nets of more than 30 V have a grid of their own over the same
+that grows, until none does. After ten rounds of that `layout/route/mend.rs` helps those that still
+have no way one by one: each takes the way that it wants, the others make room, and all is taken
+back if more is missing then. What still lacks a few connections is laid again: more patiently, and in the way where all
+fight for long and nobody is helped (`WAYS` in `layout/route.rs`); the best is kept. Nets of more than 30 V have a grid of their own over the same
 nodes, in which everybody is farther away (`layout/route/apart.rs`). `layout/route/rooms.rs` sets places aside for nets that carry
 much; others pay to pass. `layout/route/taps.rs` makes nets of
 their own of pins that measure, and gives their copper back in the end. `layout/pour.rs` then
@@ -866,6 +878,21 @@ What finds no way is left to the router, and the check says what is wrong with i
 `drc` measures the finished geometry exactly and shares no code with the router beyond
 the geometry primitives; KiCad's checker confirms it in tests. Nets are extracted again
 from the copper, so a layout that connects the wrong things cannot pass.
+
+What somebody who takes over the layout should know:
+
+- The search has three knobs that matter: how many rounds nets fight (`ROUNDS`), how dear a fought
+  place gets (`DEAREST`), how quickly they learn (`WAYS` in `route.rs`). Every value is the best on some board. Change one only
+  with several hard boards and two seeds each; a change that looks good on one is mostly luck.
+- What lacks a few connections in all four ways is placed again with more room (`ROOMIER` in
+  `layout.rs`). `blame.rs` says what stands in the way of a connection.
+- Effort is counted in steps of the search, never in seconds: the same board has to come out on a slow machine.
+- Whatever is laid outside of the search (pairs, taps, seams, areas) must enter the grid as copper
+  before it, or pass `drc`'s distances exactly after it. The audit of `tests/route/audit.rs` is stricter than
+  the factory: it also knows sharp angles and tracks that end nowhere.
+- There is no push-and-shove: a track moves only by being searched anew.
+- `tests/route.rs` has made up boards of small chips, `tests/dense.rs` chips with a fine pitch. Both compare
+  with KiCad's rules where KiCad is installed.
 
 [FAB.md](FAB.md) has the rules, the file formats, the shape of the enclosure and the
 prices.
@@ -954,10 +981,13 @@ verdicts of `evolve` can be repeated to the last digit, so `build/cache` keeps e
 the hash of all it follows from, this very program included (`nihilo_lab::kept`). A change
 of the board plays no scenario again, a change of one scenario only that one, and neither
 firmware nor scenarios route anything again. The proof of a stop of a machine is kept as well, under
-what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Of the attacks each is kept as soon as it is
-over, so that whoever was interrupted goes on where he was; the places in the source at
-which findings point are not kept but found again. All kinds have room for 1 GB each; what
-has not been used for longest goes first. Whatever is kept there carries a hash of its own:
+what it reads of it (`read_by_a_proof`): parts, nets, cables and the stop itself. Each scenario, each attack and each
+good or faulty board on which the test is tried is kept as soon as it is over
+(`Watch::each_kept`), so that whoever was interrupted, or killed, goes on there; the last line
+of `fab` says how much was taken over. The places in the source at which findings point are
+not kept but found again. All results together have room for 1 GB, or for `NIHILO_CACHE_MB`
+megabytes; what has not been used for longest goes first, and never what the running command
+has used. What clang made is beside them and not counted. Whatever is kept there carries a hash of its own:
 what a full disk, a crash or a hand has changed is made again.
 
 The package is written beside the old one and then takes its place, completely or not at
@@ -1120,6 +1150,10 @@ the attacks that speak for their kind are made again in it at the moment at whic
 is a choice: the rating of a small resistor. What feeds the device is no load, and scenarios with
 several devices in a row are left out.
 
+That takes as long as all scenarios together, and a spark does not ask what the others are like. So the attacks of `first` that only
+the usual scenario judges are made before it, whether they were asked for alone or among all, and one that is asked for by its name
+waits for the other scenarios only if they have a say in it.
+
 For the same reason what the world tells a device is turned to both ends of its range in the usual scenario before any attack
 (`redteam/unseen.rs`). Where every promise finds the same as without, to 1 %, the first other scenario in which one does not judges the
 attacks on that stimulus, those that turn it themselves being asked first; `judged_by` of the attack names it. If there is none, R022 does. The search is bounded
@@ -1213,28 +1247,8 @@ costs as much as a millisecond of rest.
 
 ### Steps from outside
 
-`nihilo step` lets a program outside close a loop around a device or a machine: a policy that is trained, a
-controller, a script. It reads a JSON object from each line of its standard input and answers each with one line.
-The first line it writes, unasked, has the names of everything: `terminals`, `stimuli` with value and range, `nets`,
-and `values`, the numbers of all parts. Simulated time stands still between two requests, so the same requests give the
-same answers.
-
-| Request | What it does |
-|---|---|
-| `{"do":"step","seconds":0.02,"send":{"hub/term":"ff01"},"set":{"tip/touch.pressed":1},"volts":["hub/V5"]}` | bytes in hexadecimal go into terminals and stimuli change now, then time goes on; the answer has `seconds`, `heard` (bytes by terminal), `log` if a part said something, `volts` |
-| `{"do":"touch","place":{"pivot":0.2},"load":{"pivot":-0.1},"block":{"pivot":true},"push":{"arm":{"newtons":[1,0,0],"at_mm":[0,0,180]}}}` | what the world does to the bodies of a machine from now on: puts joints somewhere at rest, twists them, holds them or lets go, pushes links; it lasts until something else is said about the same |
-| `{"do":"keep"}`, `{"do":"back","to":0}` | a snapshot, and the way back to it: how an episode starts without starting the firmware |
-| `{"do":"vary","values":{"tip/mcu.c_vdd.c.farads":1.1e-7}}` | another value of a part than the source has |
-| `{"do":"counts"}` | amperes and watts of the supply and of each part since the last time |
-
-The first line of a machine also has `joints` with their range, and `links`; answers to `step` and `touch` have `joints`: angle, speed
-and torque of the gear of each. That is the truth, at most half a millisecond old, for rewards and comparisons: what the machine itself
-knows of its joints comes over its wires.
-
-What cannot be done is answered with `error`, a list of diagnostics, and the next request is welcome.
-`python/nihilo_gym` speaks this in Python. Its `MachineEnv` is an environment of Gymnasium: a task says what an action
-is on the wire and what is seen of the answer, the rest, with values drawn from the seed of `reset`, is there. The
-checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
+`nihilo step` lets a program outside close a loop around a device or a machine. docs/STEP.md has its requests and answers, and a whole
+program; `nihilo explain step` shows it. `python/nihilo_gym` speaks this in Python, and the checker of Gymnasium judges it in `crates/nihilo/tests/step.rs`.
 
 Bodies can also be those of another simulator. The part `Limbs` of `world/limbs` has up to fourteen shafts for servos or gears in a
 device. 10 us before each full millisecond it writes angle, speed and the mean torque that each shaft got from its motor; whoever is outside

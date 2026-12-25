@@ -54,6 +54,7 @@ part As5047p {
         dual 14 pitch 0.65mm span 5.75mm pad 1.55mm x 0.4mm
         pin1 -3.9mm 2.4mm
     }
+    // No opening: a magnetic field goes through the case.
     body 4.4mm x 5mm x 1.2mm color "#202020"
 }
 

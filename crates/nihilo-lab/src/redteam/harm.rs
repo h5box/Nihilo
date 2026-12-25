@@ -240,6 +240,8 @@ mod tests {
             end: None,
             batteries: Vec::new(),
             nowhere: Vec::new(),
+            undebugged: Vec::new(),
+            worn: Vec::new(),
             hanging: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),

@@ -68,11 +68,18 @@ impl Block {
 }
 
 /// How thick the slices are that stand for something at an odd angle.
-const SLICE_MM: f64 = 0.2;
+pub const SLICE_MM: f64 = 0.2;
+/// The same for a chip that the search turns by 45 degrees. With thin slices it takes four
+/// times as long, and around such a chip more room than half of this is wanted anyway.
+pub const COARSE_MM: f64 = 0.5;
 
 /// A claim of a part on the board. It is exact at multiples of 90 degrees, and
 /// slices that cover it at other angles.
 pub fn blocks(at: &Placement, c: &Claim) -> Vec<Block> {
+    sliced(at, c, SLICE_MM)
+}
+
+pub fn sliced(at: &Placement, c: &Claim, slice_mm: f64) -> Vec<Block> {
     let r = c.corner_mm.min(c.area.width() / 2.0).min(c.area.height() / 2.0);
     let core = RectMm { x0: c.area.x0 + r, y0: c.area.y0 + r, x1: c.area.x1 - r, y1: c.area.y1 - r };
     let corners = [(core.x0, core.y0), (core.x1, core.y0), (core.x1, core.y1), (core.x0, core.y1)].map(|p| at.apply(p));
@@ -81,7 +88,7 @@ pub fn blocks(at: &Placement, c: &Claim) -> Vec<Block> {
     if at.rot_deg.rem_euclid(90.0) == 0.0 {
         return vec![Block::new(min, max, r)];
     }
-    let count = ((max.1 - min.1) / SLICE_MM).ceil().clamp(1.0, 200.0);
+    let count = ((max.1 - min.1) / slice_mm).ceil().clamp(1.0, 200.0);
     let step = (max.1 - min.1) / count;
     let slice = |k: usize| {
         let (low, high) = (min.1 + k as f64 * step, min.1 + (k + 1) as f64 * step);

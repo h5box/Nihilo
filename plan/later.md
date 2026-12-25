@@ -101,8 +101,8 @@ three modules on wires. Let that be the first step: the same source, the same fi
 hardware within the hour, the board of one's own afterwards. It is also the only way to learn how far the
 simulated chips are from real ones, which nobody has measured yet.
 
-- Facts, pins and the order of what to measure: `plan/facts/bench.md`. Two comparisons need no purchase, begin with
-  them: recordings of a real STS3215 and timings of a real CH32V003, both published (its section 7).
+- Facts, pins and the order of what to measure: `examples/truth/README.md`. Two comparisons need no purchase, begin with
+  them: recordings of a real STS3215 and timings of a real CH32V003, both published (named there).
 - `registry/board/*`: NUCLEO-G431RB, a compact ESP32-C3 whose socket leads to the chip's own USB (Waveshare ESP32-C3-Zero;
   that of the DevKitM-1 does not), the CH32V003F4P6 evaluation board of WCH. A board that is
   bought is a part with a chip in it, its clock, lamp, button, the serial line to the computer and its headers, each

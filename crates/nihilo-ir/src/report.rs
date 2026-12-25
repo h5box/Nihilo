@@ -88,6 +88,12 @@ pub struct NodeReport {
     /// Of the parts whose models say how warm they are, in the order of the parts.
     #[serde(default)]
     pub warmth: Vec<Warmth>,
+    /// Pins that firmware has taken away from the debugger, as it is at the end.
+    #[serde(default)]
+    pub undebugged: Vec<Undebugged>,
+    /// Memory that was erased or written, the places that were written last.
+    #[serde(default)]
+    pub worn: Vec<Wear>,
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
@@ -164,6 +170,28 @@ pub struct Warmth {
     pub max_c: f64,
 }
 
+/// A pin that firmware has taken away from the debugger.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Undebugged {
+    pub pin: PinRef,
+    /// Seconds from the start of the chip.
+    pub after: f64,
+}
+
+/// A piece of memory that every erase or write of it wears.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Wear {
+    pub part: PartId,
+    /// Its first address, as the part counts them, and its size.
+    pub at: u32,
+    pub bytes: u32,
+    pub times: u64,
+    /// So many its datasheet promises.
+    pub cycles: f64,
+    /// The latest four times, in seconds of the scenario; those that there were not are the oldest.
+    pub last: [f64; 4],
+}
+
 /// Sum over the simulated power sources that feed the device, or over all if none leads to a supply of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SupplyUse {
@@ -207,6 +235,9 @@ pub struct PartStress {
     /// Of a transistor whose gate nothing held for a while.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub loose: Option<Loose>,
+    /// Between gate and source of a transistor whose package has a limit for that, either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_volts: Option<f64>,
 }
 
 /// The longest time in which nothing held a gate; if the transistor conducted in one of them, of these.
@@ -281,6 +312,25 @@ pub struct NetStress {
     /// Of a shaft: its highest speed in either direction, rad/s. 0 for what does not turn.
     #[serde(default)]
     pub fastest: f64,
+    /// Outputs drove it against each other for longer than it takes them to take turns.
+    #[serde(default)]
+    pub fight: Option<Fight>,
+}
+
+/// One output drove a net high while another one drove it low.
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Fight {
+    pub times: u64,
+    /// In all, seconds.
+    pub seconds: f64,
+    /// Of the longest time: its seconds, its beginning, the two outputs, and at its end the voltage of the
+    /// net and what flowed from one output to the other.
+    pub longest: f64,
+    pub from: f64,
+    pub high: PinRef,
+    pub low: PinRef,
+    pub volts: f64,
+    pub amps: f64,
 }
 
 /// Picture on a display.

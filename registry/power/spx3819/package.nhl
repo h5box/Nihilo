@@ -14,7 +14,7 @@ part Spx381933 {
     pin 1 VIN power-in operating 2.5V..16V absolute -20V..20V
     pin 2 GND ground
     pin 3 EN input vih 2V vil 0.4V absolute -20V..20V required
-    pin 4 ADJ_BYP analog
+    pin 4 ADJ_BYP analog optional
     pin 5 VOUT power-out operating 3.234V..3.366V
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm

@@ -115,6 +115,18 @@ impl Redteam {
     }
 }
 
+/// Presses every stop of a machine while the firmware of all controllers has gone mad, and what each net of a stop had then.
+pub fn stops(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<(Vec<String>, Diags), Diags> {
+    let stand = stand(root, c, m, ctx)?;
+    let options = RedteamOptions { only: vec!["mad".into()], ..RedteamOptions::default() };
+    let report = assault(&stand, &options, &mut ctx.watch())?;
+    let told = report.attacks.iter().flat_map(|a| a.findings.iter().map(|f| f.message.clone())).collect();
+    let mut found = findings(&report);
+    found.0.retain(|x| x.severity > Severity::Note);
+    found.0.iter_mut().for_each(|x| told_from_here(c, m, &stand.whole.design, x));
+    Ok((told, found))
+}
+
 /// The names of all attacks under their kinds.
 fn catalog(all: &[Listed]) -> String {
     let count = |n: usize| if n == 1 { "1 attack".to_string() } else { format!("{n} attacks") };
@@ -128,18 +140,6 @@ fn catalog(all: &[Listed]) -> String {
         }
     }
     out
-}
-
-/// Presses every stop of a machine while the firmware of all controllers has gone mad, and what each net of a stop had then.
-pub fn stops(root: &Path, c: &CompiledMachine, m: &Machine, ctx: &mut Context) -> Result<(Vec<String>, Diags), Diags> {
-    let stand = stand(root, c, m, ctx)?;
-    let options = RedteamOptions { only: vec!["mad".into()], ..RedteamOptions::default() };
-    let report = assault(&stand, &options, &mut ctx.watch())?;
-    let told = report.attacks.iter().flat_map(|a| a.findings.iter().map(|f| f.message.clone())).collect();
-    let mut found = findings(&report);
-    found.0.retain(|x| x.severity > Severity::Note);
-    found.0.iter_mut().for_each(|x| told_from_here(c, m, &stand.whole.design, x));
-    Ok((told, found))
 }
 
 /// What the attacks found, every cause once. Whatever is worse than its kind
@@ -178,7 +178,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 8] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024"];
+const ABOUT_THE_DEVICE: [&str; 9] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.

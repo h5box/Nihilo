@@ -134,6 +134,14 @@ impl PartDef {
         self.ports.iter().any(|p| p.interface == Interface::Shaft && p.roles.iter().any(|(_, i)| *i == pin))
     }
 
+    /// Whether the part looks at the level of this pin. An open drain without input levels that no port reads, such as a flag,
+    /// only pulls down.
+    pub fn listens(&self, pin: usize) -> bool {
+        let p = &self.pins[pin];
+        let read = self.ports.iter().any(|x| x.roles.iter().any(|(_, i)| *i == pin));
+        p.kind.has_input() && (p.kind != PinKind::OpenDrain || p.vih.is_some() || p.vil.is_some() || read)
+    }
+
     pub fn pin(&self, name: &str) -> Option<usize> {
         self.pins.iter().position(|p| p.name == name)
     }
@@ -231,6 +239,9 @@ pub struct PinDef {
     /// The smallest difference that the part tells here, V: a count of a converter or its noise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolution: Option<f64>,
+    /// The level at which the part keeps still, high or low: the enable of a driver. Nothing in the part holds it there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rests_high: Option<bool>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
     /// Its maker allows that nothing is wired to it.
@@ -238,6 +249,9 @@ pub struct PinDef {
     pub optional: bool,
     /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
     pub inside: bool,
+    /// Here a charger looks for the thermistor of its cell. In words, what it does without one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub thermistor: Option<String>,
 }
 
 /// A named bundle of pins that speaks a known interface.
@@ -579,13 +593,25 @@ pub struct Ratings {
     pub theta_jb: Option<f64>,
     pub junction_c: Option<Range>,
     pub ambient_c: Option<Range>,
+    /// Of a cell: where it may be charged, °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charge_ambient_c: Option<Range>,
     /// Human-body-model ESD rating, volts.
     pub esd_hbm_volts: Option<f64>,
     /// Contact discharge after IEC 61000-4-2, for parts made to take it.
     pub esd_contact_volts: Option<f64>,
+    /// Of a connector: the wires that its contacts hold, or those of the plug that belongs to it, m2 of copper.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wires_m2: Option<Range>,
     /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub standoff_volts: Option<f64>,
+    /// What a typical diode lets through backwards at some 5 V, amperes: at 25 °C and at 100 °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub leaks_amps: Option<Range>,
+    /// How far the gate of a field-effect transistor may stand from its source, either way.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gate_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,
@@ -1034,6 +1060,9 @@ pub struct Opening {
     /// Width and height of the opening. Of a round one the smaller of both is the
     /// diameter.
     pub size_mm: (f64, f64),
+    /// How far a plug that is in stands beyond `at_mm`, away from the part, without its cable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plugged_mm: Option<f64>,
 }
 
 impl Opening {

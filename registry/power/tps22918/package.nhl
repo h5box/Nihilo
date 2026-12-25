@@ -16,9 +16,9 @@ part Tps22918 {
     pin 1 VIN power-in operating 1V..5.5V absolute -0.3V..6V
     pin 2 GND ground
     pin 3 ON input vih 1V vil 0.5V absolute -0.3V..6V required
-    pin 4 CT analog
-    pin 5 QOD passive absolute -0.3V..6V
-    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V
+    pin 4 CT analog optional
+    pin 5 QOD passive absolute -0.3V..6V optional
+    pin 6 VOUT power-out operating 0V..5.5V absolute -0.3V..6V required
     need decoupling VIN 1uF within 4mm
     model {
         nmos pass VIN CT VOUT vto 0.6V kp 50 rds 48mohm body_is 1e-9A body_rs 20mohm

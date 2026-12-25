@@ -20,15 +20,15 @@ part Tps26600 {
     pin 3 UVLO input vih 1.19V vil 1.1V absolute -60V..62V required
     pin 4,13 NC no-connect
     pin 5 OVP input vih 1.19V vil 1.1V absolute -60V..5V required
-    pin 6 MODE analog absolute -60V..5V
+    pin 6 MODE analog absolute -60V..5V optional
     pin 7 SHDN input vih 1V vil 0.76V pull 230kohm absolute -60V..62V
     pin 8 RTN analog absolute -60V..0.3V required
     pin 9 GND ground
-    pin 10 IMON analog absolute -60V..5V
+    pin 10 IMON analog absolute -60V..5V optional
     pin 11 ILIM analog absolute -60V..5V required
-    pin 12 DVDT analog absolute -60V..5V
+    pin 12 DVDT analog absolute -60V..5V optional
     pin 14 FLT open-drain vih 1V vil 1V drive 85ohm absolute -60V..62V
-    pin 15,16 OUT power-out operating 0V..60V absolute -60V..62V
+    pin 15,16 OUT power-out operating 0V..60V absolute -60V..62V required
     pin 17 POWERPAD analog absolute -60V..0.3V required
     need limit IN OUT by ILIM 11.4kV..12.6kV
     need decoupling IN 100nF within 5mm

@@ -1330,6 +1330,40 @@ fn a_story_that_is_too_long_for_every_knob() {
     assert!(!said.iter().any(|s| s.starts_with("what the world does: 1 of")), "{said:?}");
 }
 
+/// Sparks and slipped wires are heard of before a long scenario is played, and whoever asks for them alone does not pay for it.
+#[test]
+fn what_kills_most_comes_first() {
+    const LONG: (&str, &str) = (
+        "scenario shine",
+        "scenario forgotten for 5s {\n    at 20ms set c.closed 1\n    expect volts V3V3 3V..3.6V from 50ms\n}\n\nscenario shine",
+    );
+    let [a, b, c, d] = FORK;
+    let (p, design) = lamp(Box::leak(Box::new([a, b, c, d, LONG]))).compile();
+    let told = |only: &[&str]| {
+        let mut said = Vec::new();
+        let mut w = Watch { progress: &mut |s| said.push(s.to_string()), cancel: &AtomicBool::new(false) };
+        let options = RedteamOptions { seed: 1, only: only.iter().map(|s| s.to_string()).collect() };
+        let r = nihilo_lab::redteam(&p, &design, &options, &mut w).unwrap();
+        (r, said)
+    };
+    let at = |said: &[String], what: &str| said.iter().position(|s| s.contains(what));
+    let (all, said) = told(&[]);
+    let spark = at(&said, "attacks that are cheap and often deadly").unwrap_or_else(|| panic!("{said:#?}"));
+    let long = at(&said, "loads that are not at work in every scenario").unwrap();
+    assert!(spark < long, "{said:#?}");
+    let (first, said) = told(&["first"]);
+    assert_eq!(at(&said, "loads that are not at work"), None, "{said:#?}");
+    // In the same place, with the same verdict.
+    let firsts: Vec<_> = all.attacks.iter().filter(|a| first.attacks.iter().any(|f| f.name == a.name)).collect();
+    assert!(!firsts.is_empty() && firsts.len() == first.attacks.len());
+    assert!(firsts.iter().zip(&first.attacks).all(|(a, b)| a.name == b.name && a.verdict == b.verdict));
+    let mut kinds = kinds(&all);
+    kinds.sort();
+    let known = kinds.len();
+    kinds.dedup();
+    assert_eq!(kinds.len(), known, "the report keeps its order");
+}
+
 /// A toy that stands still at its charger. In the scenario in which it drives nobody has plugged that in, and
 /// no attack may do so.
 #[test]
