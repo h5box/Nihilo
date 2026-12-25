@@ -338,6 +338,8 @@ regulator that is fed itself. The diode that protects a regulator from its own o
 
 An output of a chip feeds a net alone, so that firmware can switch a small part off, if everything there says with `draws` what it
 takes, the sum is no more than the `max` of the pin, and the resistance of the pin (`drive`) takes no more than a tenth of the voltage.
+Put a resistor of some 150 ohm between them, which counts as well: a capacitor of 100 nF straight at the pin takes more than it may
+give while it is charged (S003).
 
 ## Static laws: signals
 

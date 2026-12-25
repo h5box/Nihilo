@@ -1293,6 +1293,10 @@ fn a_pin_feeds_a_small_part() {
     };
     let feeds = |part: &str, volts: &str| device(&format!("net SW {volts}\nx: {part}\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- SW"));
     assert_eq!(feeds("Sips", "3.3V"), []);
+    // A resistor keeps the charge of its capacitor within the limit of the pin.
+    let through = |value: &str| device(&format!("net SW 3.3V\nx: Sips\nx.VCC -- SW\nx.GND -- GND\nmcu.out(on) -- r: Sense({value}) -- SW"));
+    assert_eq!(through("150ohm"), []);
+    assert_eq!(through("1kohm").iter().map(|(code, _)| code.as_str()).collect::<Vec<_>>(), ["C006"]);
     let too_much = "what hangs there takes 30mA, and mcu.P4 gives 8.25mA before it breaks or loses a tenth of its voltage";
     assert_eq!(feeds("Gulps", "3.3V"), [("C006".to_string(), too_much.to_string())]);
     assert_eq!(feeds("Sips", "3V"), [("C006".to_string(), "mcu.P4 gives 3.3V".to_string())]);

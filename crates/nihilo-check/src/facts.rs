@@ -190,13 +190,18 @@ impl<'a> Facts<'a> {
     }
 
     /// The output that a supply lives on, and why it cannot if it does not: firmware switches a small part off by the pin that
-    /// feeds it. `None` where no single output is on the net, nobody takes power from it, or something else gives some.
+    /// feeds it, straight or through a resistor that slows the charge of its capacitor. `None` where no single output is on the net, nobody takes power from it, or something else gives some.
     pub fn lives_on(&self, net: NetId) -> Option<(PinRef, Result<(), String>)> {
         let takes = |r: &PinRef, p: &PinDef| p.kind == PinKind::PowerIn && self.d.def(r.part).on_board();
         let gives =
             |r: PinRef, p: &PinDef| p.kind == PinKind::PowerOut || self.is_plus(r) || self.d.def(r.part).class == PartClass::Connector;
-        let mut drivers = self.digital(net).filter(|(r, _, role)| *role == Role::Drives && self.d.def(r.part).on_board());
-        let (Some((r, pin, _)), None) = (drivers.next(), drivers.next()) else { return None };
+        let behind = self.resistors(net).filter(|(_, _, to)| self.d.nets[*to].kind == NetKind::Signal);
+        let from: Vec<(f64, NetId)> = [(0.0, net)].into_iter().chain(behind.map(|(_, ohms, to)| (ohms, to))).collect();
+        let drives = |&(ohms, at): &(f64, NetId)| {
+            let all = self.digital(at).filter(|(r, _, role)| *role == Role::Drives && self.d.def(r.part).on_board());
+            all.map(|(r, pin, _)| (r, pin, ohms, at)).collect::<Vec<_>>()
+        };
+        let [(r, pin, series, start)] = from.iter().flat_map(drives).collect::<Vec<_>>()[..] else { return None };
         if self.d.pins_on(net).any(|(r, p)| gives(r, p)) || !self.d.pins_on(net).any(|(r, p)| takes(&r, p)) {
             return None;
         }
@@ -207,14 +212,18 @@ impl<'a> Facts<'a> {
             if (volts - high).abs() > 0.05 * high {
                 return Err(format!("{name} gives {}", format_si(high, Unit::Volt)));
             }
-            let mut amps = self.resistors(net).filter(|(_, ohms, _)| *ohms > 0.0).map(|(_, ohms, _)| high / ohms).sum::<f64>();
+            let mut amps = self
+                .resistors(net)
+                .filter(|(_, ohms, to)| *ohms > 0.0 && (*to != start || start == net))
+                .map(|(_, ohms, _)| high / ohms)
+                .sum::<f64>();
             for (at, p) in self.d.pins_on(net).filter(|(at, p)| takes(at, p)) {
                 amps += p.draws_amps.ok_or_else(|| format!("{name} could, if {} said with `draws` what it takes", self.d.pin_path(at)))?;
             }
             let (Some(most), Some(ohms)) = (pin.max_amps, pin.drive_ohms) else {
                 return Err(format!("nobody knows what {name} can carry: its package lacks `drive` or `max`"));
             };
-            let least = most.min(0.1 * high / ohms);
+            let least = most.min(0.1 * high / (ohms + series));
             if amps > least {
                 let (amps, least) = (format_si(amps, Unit::Ampere), format_si(least, Unit::Ampere));
                 return Err(format!(
