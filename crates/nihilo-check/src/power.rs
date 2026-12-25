@@ -683,7 +683,25 @@ fn through(f: &Facts, ohms: f64, from: NetId, to: NetId) -> Through {
     let takers = || f.d.pins_on(to).filter(|(_, p)| p.kind == PinKind::PowerIn);
     let at = |bv: f64| bv > 0.0 && f.d.nets[to].volts.is_none_or(|v| (bv / v - 1.0).abs() <= 0.1);
     let is_clamp = |w: &Way| w.element.kind == ElementKind::Diode && !w.forward && at(w.element.params["bv"]);
-    if ohms <= SUPPLY_OHMS || f.ways(to).iter().any(|w| is_clamp(w) && f.d.nets[w.to].kind == NetKind::Ground) {
+    let is_shunt = |r: PinRef| {
+        let (def, p) = (f.d.def(r.part), &f.d.parts[r.part]);
+        if def.class != PartClass::Regulator || def.pins[r.pin].name != "CATHODE" || def.pins.iter().any(|x| x.kind == PinKind::PowerIn) {
+            return false;
+        }
+        let grounded = def.pin("ANODE").and_then(|a| p.pins[a]).is_some_and(|n| f.d.nets[n].kind == NetKind::Ground);
+        let vref = p
+            .elements
+            .iter()
+            .filter(|e| e.kind == ElementKind::Supply)
+            .filter_map(|e| e.params.get("volts").copied())
+            .fold(0.0_f64, f64::max);
+        let max_v = def.pins[r.pin].absolute.map_or(f64::INFINITY, |a| a.max);
+        grounded && vref > 0.0 && f.d.nets[to].volts.is_none_or(|v| v >= 0.9 * vref && v <= max_v)
+    };
+    if ohms <= SUPPLY_OHMS
+        || f.ways(to).iter().any(|w| is_clamp(w) && f.d.nets[w.to].kind == NetKind::Ground)
+        || f.d.pins_on(to).any(|(r, _)| is_shunt(r))
+    {
         return Through::Feeds;
     }
     let sum: Option<f64> = takers().map(|(_, p)| p.draws_amps).sum();
@@ -907,5 +925,102 @@ mod tests {
         );
         let d3 = crate::check(&buck_ok);
         assert!(!d3.0.iter().any(|x| x.code == "C015"), "unexpected C015 on valid buck: {d3:?}");
+    }
+
+    #[test]
+    fn shunt_regulator_feeds_through_bias_resistor() {
+        let cj_2v5 = design(
+            r#"
+            use passive
+            use connector/dc-jack
+            use power/cj431
+            device CjRef {
+                net V5 5V
+                net VREF 2.5V
+                net GND ground
+                j: DcJack
+                j.CENTRE -- V5
+                j.SLEEVE -- GND
+                V5 -- rbias: Res(470) -- VREF
+                u: Cj431
+                u.CATHODE -- VREF
+                u.REF -- VREF
+                u.ANODE -- GND
+                VREF -- rload: Res(10k) -- GND
+                board { size 40mm x 30mm; test-points none; place j edge left }
+            }
+            "#,
+        );
+        let d_cj = crate::check(&cj_2v5);
+        assert!(!d_cj.0.iter().any(|x| x.code == "C006"), "valid Cj431 refused with C006: {d_cj:?}");
+
+        let tl_5v = design(
+            r#"
+            use passive
+            use connector/dc-jack
+            use power/tl431
+            device TlRef {
+                net V12 12V
+                net V5 5V
+                net FB
+                net GND ground
+                j: DcJack
+                j.CENTRE -- V12
+                j.SLEEVE -- GND
+                V12 -- rbias: PowerRes(300) -- V5
+                V5 -- r1: Res(10k) -- FB -- r2: Res(10k) -- GND
+                u: Tl431ac
+                u.CATHODE -- V5
+                u.REF -- FB
+                u.ANODE -- GND
+                board { size 40mm x 30mm; test-points none; place j edge left }
+            }
+            "#,
+        );
+        let d_tl = crate::check(&tl_5v);
+        assert!(!d_tl.0.iter().any(|x| x.code == "C006"), "valid Tl431ac refused with C006: {d_tl:?}");
+
+        // Without a shunt regulator, a 470 ohm resistor still triggers C006.
+        let bare = design(
+            r#"
+            use passive
+            use connector/dc-jack
+            device BareRes {
+                net V5 5V
+                net VREF 2.5V
+                net GND ground
+                j: DcJack
+                j.CENTRE -- V5
+                j.SLEEVE -- GND
+                V5 -- rbias: Res(470) -- VREF -- rload: Res(10k) -- GND
+                board { size 40mm x 30mm; test-points none; place j edge left }
+            }
+            "#,
+        );
+        assert!(crate::check(&bare).0.iter().any(|x| x.code == "C006"));
+
+        // A shunt regulator below its own 2.5 V reference cannot clamp the net and still triggers C006.
+        let too_low = design(
+            r#"
+            use passive
+            use connector/dc-jack
+            use power/cj431
+            device TooLow {
+                net V5 5V
+                net V1V5 1.5V
+                net GND ground
+                j: DcJack
+                j.CENTRE -- V5
+                j.SLEEVE -- GND
+                V5 -- rbias: Res(470) -- V1V5
+                u: Cj431
+                u.CATHODE -- V1V5
+                u.REF -- V1V5
+                u.ANODE -- GND
+                board { size 40mm x 30mm; test-points none; place j edge left }
+            }
+            "#,
+        );
+        assert!(crate::check(&too_low).0.iter().any(|x| x.code == "C006"));
     }
 }
