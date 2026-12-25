@@ -309,7 +309,8 @@ int main(void) {
     hal_pin_mode(BOARD_CHARGING, HAL_IN_PULLUP);
     hal_pin_mode(BOARD_FULL, HAL_IN_PULLUP);
     button_init(&key, BOARD_KEY, HAL_IN_PULLUP);
-    button_counts_start(&key); /* it switches the supply on, and only letting go of it in time heats */
+    /* The device sleeps without a supply: the press that brings it there is the first one. */
+    button_counts_start(&key);
     hal_uart_init(BOARD_SERIAL, 115200);
     hal_watchdog_start(500);
     hal_sleep_ms(2);
