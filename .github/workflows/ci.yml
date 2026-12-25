@@ -112,12 +112,12 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' || matrix.part == 'whole arm' }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' || matrix.part == 'whole arm' }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
@@ -168,7 +168,8 @@ jobs:
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}
         shell: bash
         run: |
-          if grep -aE '^(skipped|not tried): |(is|are) not installed' tests.log | sort | uniq -c; then
+          if grep -aE '^(skipped|not tried|not compared): |(is|are) not installed|nothing (was )?(tested|compared|checked)|^no (gcc|ngspice|qemu|KiCad)' tests.log |
+            sort | uniq -c; then
             echo "::error::${{ matrix.part }}: tests went without what they compare with"
             exit 1
           fi
