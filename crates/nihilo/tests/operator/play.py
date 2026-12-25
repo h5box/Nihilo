@@ -110,8 +110,11 @@ class Station:
         with open(self.tool, "w") as f:
             f.write(TOOL)
         self.port = os.path.join(self.top, "port")
-        self.serial = None
-        self.plug()
+        self.serial = self.end = None
+        # A port that the board has over USB comes with its firmware.
+        self.own = self.plan.get("usb") is not None
+        if not self.own:
+            self.plug()
         self.options = ["--port", self.port, "--lang", lang, *options]
         if tool:
             self.options += ["--flash", '"%s" "%s" write {image}' % (sys.executable, self.tool)]
@@ -155,8 +158,27 @@ class Station:
 
     def unplug(self):
         os.close(self.serial)
+        if self.end is not None:
+            os.close(self.end)
+        self.serial = self.end = None
+
+    def appear(self):
+        """The port of the board itself. Nobody else holds it open, which shows when the script does."""
+        self.plug()
         os.close(self.end)
-        self.serial = None
+        self.end = None
+
+    def vanish(self):
+        if self.serial is not None:
+            self.unplug()
+        if os.path.lexists(self.port):
+            os.remove(self.port)
+
+    def is_open(self):
+        """Whether somebody holds the port of the board."""
+        ask = select.poll()
+        ask.register(self.serial, 0)
+        return not ask.poll(0)
 
     def start(self):
         self.keys, end = pty.openpty()
@@ -199,7 +221,8 @@ class Station:
         while time.time() < end:
             if board is not None:
                 board.live()
-            wires = [self.keys] + ([self.serial] if board is not None and self.serial is not None else [])
+            hears = board is not None and self.serial is not None and (not self.own or self.is_open())
+            wires = [self.keys] + ([self.serial] if hears else [])
             ready, _, _ = select.select(wires, [], [], 0.02)
             if self.serial in ready:
                 board.hear(os.read(self.serial, 4096).decode("latin-1"))
@@ -263,6 +286,10 @@ class Board:
         self.sent = -1
         # The step that made the board speak last: the firmware, a line, an act.
         self.woken = None
+        # Since when the script has the port of the board open, which may be a moment before it listens.
+        self.heard_since = None
+        if station.own:
+            station.vanish()
         self.written = os.path.join(station.top, "written")
         flash = [r for s, r in zip(self.steps, data["readings"]) if s["action"]["do"] == "flash"]
         with open(os.path.join(station.top, "chip"), "w") as f:
@@ -276,6 +303,16 @@ class Board:
                 assert f.read() == self.station.image, "another file was written into the chip"
             os.remove(self.written)
             self.woken = next(i for i, s in enumerate(self.steps) if s["action"]["do"] == "flash")
+            # A board that never says anything shows no port either.
+            if self.station.own and any(r.get("line") for r in self.data["readings"]):
+                self.station.appear()
+        if self.station.own and self.woken is not None:
+            if self.station.serial is None or not self.station.is_open():
+                self.heard_since = None
+                return
+            self.heard_since = self.heard_since or time.time()
+            if time.time() < self.heard_since + 0.2:
+                return
         step = self.station.step()
         if self.woken is None or step is None or step <= self.sent or self.steps[step]["action"]["do"] != "expect":
             return

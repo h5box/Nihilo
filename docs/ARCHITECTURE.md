@@ -1293,7 +1293,8 @@ of simulations:
    times the slope. The number counts as following only if its slope moves it by more than what
    is left. `test.py` shifts this range to the values it is told. `Coverage` does not count what
    only this range finds, for the operator may have nothing to measure with.
-3. **Choice.** One board with each fault goes through the candidates. Steps are taken as they
+3. **Choice.** One board with each fault goes through the candidates that are left. A good one does so first: without
+   the steps that went, a command may come too soon after another, and what the good board then fails is no step. Steps are taken as they
    find most faults per second of the operator's time, and go again if the others find
    everything they do. A look at every display is always among them: nothing measures a picture,
    and a cracked glass is none of the faults that are tried. What needs a person is only tried on

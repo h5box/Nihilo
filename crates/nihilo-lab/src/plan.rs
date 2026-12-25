@@ -88,6 +88,7 @@ pub fn test_plan(p: &Project, d: &Design, l: &Layout, f: &[Firmware], w: &mut Wa
     notes.extend(spread::taken_for_granted(d));
     let around = around::Surroundings::new(spread::around(&good.design), &factors);
     let (mut found, pace) = good::ranges(&good, &around, &mut all, &mut notes, w)?;
+    good::settle(&good, &mut all, &mut found, &mut notes)?;
     let ranges = &found.0;
 
     let faults = faults::faults(d, l);

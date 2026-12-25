@@ -2,9 +2,9 @@
 //! answers like the person at the jig (`operator/play.py`). Behind it lie simulated
 //! boards: what the meters show and what the board says is computed here.
 //!
-//! The plan is the one of `crates/nihilo-lab/tests/plan/node`, kept in
-//! `operator/plan.json`; `cargo test -p nihilo --test operator -- --ignored` makes it
-//! anew.
+//! The plans are those of `node` and `socket` in `crates/nihilo-lab/tests/plan`, kept in
+//! `operator/plan.json` and `operator/usb.json`; `cargo test -p nihilo --test operator -- --ignored`
+//! makes them anew.
 
 use nihilo_ir::*;
 use nihilo_lab::plan::bench::{Bench, Reading, Room, Stand};
@@ -21,8 +21,11 @@ fn here(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
-fn node() -> (Project, Design, Vec<Firmware>) {
-    let p = Project::load(&here("../nihilo-lab/tests/plan/node")).unwrap();
+/// One that talks through an adapter, and one that has its serial port over USB.
+const DEVICES: [(&str, &str); 2] = [("node", "tests/operator/plan.json"), ("socket", "tests/operator/usb.json")];
+
+fn device(name: &str) -> (Project, Design, Vec<Firmware>) {
+    let p = Project::load(&here("../nihilo-lab/tests/plan").join(name)).unwrap();
     let c = compile(&p);
     let d = c.design.unwrap_or_else(|| panic!("{:?}", c.diags));
     let f = build_firmware(&p, &d).unwrap();
@@ -100,20 +103,33 @@ fn fault(d: &Design, known: &Value) -> Fault {
 
 #[test]
 fn an_operator_at_the_jig() {
-    let text = std::fs::read_to_string(here("tests/operator/plan.json")).unwrap();
+    played(DEVICES[0], &[]);
+}
+
+/// The port comes with the firmware, and a board without its data lines has none.
+#[test]
+fn a_board_with_its_own_port() {
+    played(DEVICES[1], &["every_board"]);
+}
+
+/// Everything in `play.py`, or only what `tests` names.
+fn played((name, file): (&str, &str), tests: &[&str]) {
+    let text = std::fs::read_to_string(here(file)).unwrap();
     let sheet: Value = serde_json::from_str(&text).unwrap();
     let plan: TestPlan = serde_json::from_str(&text).unwrap();
-    let (p, d, f) = node();
+    let (p, d, f) = device(name);
     let boards = boards(&p, &d, &f, &plan, &sheet);
     assert!(boards.len() > 4, "only {} boards", boards.len());
     assert_eq!(boards[0]["step"], Value::Null, "a good board fails: the stored plan is out of date");
 
-    let dir = std::env::temp_dir().join(format!("nihilo-operator-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("nihilo-operator-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     std::fs::write(dir.join("plan.json"), &text).unwrap();
     std::fs::write(dir.join("boards.json"), serde_json::to_vec_pretty(&boards).unwrap()).unwrap();
-    let Ok(out) = Command::new("python3").arg(here("tests/operator/play.py")).arg(&dir).env("PYTHONDONTWRITEBYTECODE", "1").output() else {
+    let Ok(out) =
+        Command::new("python3").arg(here("tests/operator/play.py")).arg(&dir).args(tests).env("PYTHONDONTWRITEBYTECODE", "1").output()
+    else {
         println!("Python is not installed: nobody plays the operator");
         return;
     };
@@ -134,11 +150,17 @@ fn parts_of_the_script() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
 
-/// Makes `operator/plan.json`.
+/// Makes the plans in `operator`.
 #[test]
 #[ignore = "a tool, not a test"]
-fn write_the_plan() {
-    let (p, d, f) = node();
+fn write_the_plans() {
+    for (name, file) in DEVICES {
+        write_the_plan(name, file);
+    }
+}
+
+fn write_the_plan(name: &str, file: &str) {
+    let (p, d, f) = device(name);
     let mut placements = Vec::new();
     for layer in Face::ALL {
         let (mut x, mut y, mut high) = (1.0, 1.0, 0.0f64);
@@ -162,5 +184,5 @@ fn write_the_plan() {
     let plan = test_plan(&p, &d, &l, &f, &mut w).unwrap();
     let c = coverage(&p, &d, &l, &plan, &f, &mut w).unwrap();
     let text = serde_json::to_string_pretty(&sheet(&d, &l, &plan, &c)).unwrap();
-    std::fs::write(here("tests/operator/plan.json"), text + "\n").unwrap();
+    std::fs::write(here(file), text + "\n").unwrap();
 }

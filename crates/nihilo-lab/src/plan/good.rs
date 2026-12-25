@@ -379,6 +379,37 @@ pub fn without(all: &[Candidate], chosen: &[usize], failed: &[usize]) -> Vec<usi
     kept
 }
 
+/// Faulty boards go through what is left of the candidates, and so to each sooner than the good ones that went through
+/// all of them: a command may come before the last one is done. What a good board fails then says nothing about a
+/// faulty one, and goes. So does what only led to steps that are gone.
+pub fn settle(good: &Stand, all: &mut Vec<Candidate>, found: &mut Ranges, notes: &mut Vec<Diag>) -> Result<(), Diag> {
+    let mut failed = None;
+    loop {
+        let every: Vec<usize> = (0..all.len()).collect();
+        let kept = without(all, &every, failed.as_slice());
+        *all = only(all, &kept);
+        let mut place = 0..;
+        found.0.retain(|_| place.next().is_some_and(|i| kept.contains(&i)));
+        let mut place = 0..;
+        found.1.retain(|_| place.next().is_some_and(|i| kept.contains(&i)));
+
+        let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+        let reads = |(c, range): (&Candidate, &Vec<Spread>)| {
+            let r = b.step(&c.step.action);
+            (!passes(&limits::limited(&c.step.action, range, &resolution(c), &[]), &r)).then_some(r)
+        };
+        let Some((step, r)) = all.iter().zip(&found.0).map(reads).enumerate().find_map(|(i, r)| Some((i, r?))) else { return Ok(()) };
+        let c = &all[step];
+        if essential(&c.step.action) {
+            return Err(stops_at(c, &r));
+        }
+        let text = format!("a good board fails `{}` once it goes faster through the steps before: {}", c.step.name, r.show(&c.step.action));
+        let note = Diag::note("Q005", text);
+        notes.push(if matches!(c.step.action, TestAction::Expect { .. }) { note.help(TOO_SOON) } else { note });
+        failed = Some(step);
+    }
+}
+
 /// These candidates, each still after the one it follows.
 fn only(all: &[Candidate], kept: &[usize]) -> Vec<Candidate> {
     let place = |before: usize| kept.iter().position(|k| *k == before);
