@@ -672,6 +672,15 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
     }
 }
 
+void nh_circuit_lean(nh_circuit *c, nh_time t, int param, double by) {
+    const line *l = outside_of(c) + param;
+    tuned_of(c)[param] = by != 0;
+    later(c, t, PARAM, param, at(l, t) + by, 0);
+    if (by == 0) {
+        later(c, t, PARAM, param, l->to, l->end);
+    }
+}
+
 void nh_circuit_ambient(nh_circuit *c, nh_time t, double celsius, nh_time end) {
     turn(&c->ambient, t, celsius, end);
 }
