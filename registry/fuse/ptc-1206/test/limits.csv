@@ -1,0 +1,9 @@
+# TECHFUSE nSMD010, approval sheet, 1 March 2022
+part,what,pin,low,high,page
+Ptc1206v60,amps,,,0.1A,2
+Ptc1206v60,peak-amps,,,100A,2
+Ptc1206v60,volts,,,60V,2
+Ptc1206v60,watts,,,,-
+Ptc1206v60,theta-ja,,,,-
+Ptc1206v60,ambient,,-40C,85C,2
+Ptc1206v60,esd-hbm,,,,-

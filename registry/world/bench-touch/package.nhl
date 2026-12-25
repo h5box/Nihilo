@@ -24,7 +24,7 @@ part Source {
     pin 1 P power-out
     pin 2 N ground
     stimulus volts 24V -1000V..1000V "voltage behind the plug"
-    stimulus plugged 1 0..1 "whether the plug is in"
+    stimulus plugged 1 0..1 passing "whether the plug is in"
     model {
         supply s inner N volts volts ohms ohms
         switch contact inner P ron 1mohm roff 1Gohm closed plugged
@@ -39,8 +39,8 @@ part Cable {
     pin 1 P power-out
     pin 2 N ground
     stimulus volts 24V -1000V..1000V "voltage before the plug"
-    stimulus plugged 1 0..1 "whether the plug is in"
-    stimulus shorted 0 0..1 "a short at the far end of the cable"
+    stimulus plugged 1 0..1 passing "whether the plug is in"
+    stimulus shorted 0 0..1 passing "a short at the far end of the cable"
     model {
         supply s inner N volts volts ohms 10mohm
         switch contact inner line ron 1mohm roff 1Gohm closed plugged

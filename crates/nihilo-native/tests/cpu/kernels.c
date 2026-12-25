@@ -36,7 +36,12 @@ KERNEL(across, "nop\n beq a0, a0, 1f\n 1: lui a3, 0x12345")
 /* The same through a register, in a loop that only counts: 100 rounds. */
 KERNEL(back,
        "li a2, 100\n 1: nop\n jal t0, 2f\n lui a3, 0x12345\n addi a2, a2, -1\n bnez a2, 1b\n j 3f\n 2: jr t0\n 3:")
-KERNEL(registers, "csrr a2, mscratch\n csrw mscratch, a2\n csrrsi a2, mscratch, 1")
+KERNEL(registers, "csrr a2, mstatus\n csrw mstatus, a2\n csrrsi a2, mstatus, 0")
+KERNEL(kept, "csrr a2, mscratch\n csrw mscratch, a2\n csrrsi a2, mscratch, 1")
+KERNEL(fences, "fence\n fence.i\n fence rw, w")
+/* Through a register that has just been written, by a sum and by a load, and by neither. */
+KERNEL(leads, "lla t0, 1f\n jr t0\n nop\n .balign 4\n 1: lla t0, 2f\n nop\n jr t0\n nop\n .balign 4\n"
+              "2: lla t0, 3f\n sw t0, 0(a0)\n lw t0, 0(a0)\n jalr t1, t0\n nop\n .balign 4\n 3:")
 
 #define LINE(name)                                                                                                     \
     { name, name##_end }
@@ -68,6 +73,9 @@ static const struct {
     LINE(across),
     LINE(back),
     LINE(registers),
+    LINE(kept),
+    LINE(fences),
+    LINE(leads),
 };
 
 static uint32_t words[4], room[64];

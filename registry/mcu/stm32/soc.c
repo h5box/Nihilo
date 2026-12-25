@@ -30,6 +30,7 @@
 #include "soc/comp.c"
 #include "soc/cordic.c"
 #include "soc/crc.c"
+#include "soc/lptim.c"
 #include "soc/fmac.c"
 #endif
 #include "soc/talk.c"

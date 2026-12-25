@@ -37,6 +37,10 @@ pub struct Player<'a, 'n> {
     pub b: Bench<'a>,
     pub all: Vec<Candidate>,
     listens: bool,
+    /// The bytes on the line are no text.
+    hex: bool,
+    /// The board has said nothing before somebody did something.
+    silent: bool,
     never: Vec<String>,
     notes: &'n mut Vec<Diag>,
     /// What there is to see and hear at the moment.
@@ -62,7 +66,9 @@ struct Question {
 
 impl<'a, 'n> Player<'a, 'n> {
     pub fn new(d: &'a Design, b: Bench<'a>, all: Vec<Candidate>, listens: bool, notes: &'n mut Vec<Diag>) -> Player<'a, 'n> {
-        Player { d, b, all, listens, never: story::forbidden(d, wires::terminal(d)), notes, now: BTreeMap::new() }
+        let terminal = wires::terminal(d);
+        let hex = terminal.is_some_and(|t| wires::is_hex(d, t));
+        Player { d, b, all, listens, hex, silent: false, never: story::forbidden(d, terminal), notes, now: BTreeMap::new() }
     }
 
     fn stories(&self) -> Vec<Vec<Stage>> {
@@ -79,7 +85,7 @@ impl<'a, 'n> Player<'a, 'n> {
     pub fn start(&mut self) -> Result<(), Diag> {
         let mut texts: Vec<(String, f64)> = Vec::new();
         for (t, by) in self.stories().iter().flat_map(|stages| &stages[0].texts) {
-            for pattern in story::new_lines(t, "") {
+            for pattern in self.new_lines(t, "") {
                 match texts.iter_mut().find(|(known, _)| *known == pattern) {
                     Some(known) => known.1 = known.1.max(*by),
                     None => texts.push((pattern, *by)),
@@ -91,6 +97,14 @@ impl<'a, 'n> Player<'a, 'n> {
             self.expect(&pattern, by, None);
         }
         Ok(())
+    }
+
+    /// What is still to come of a text. Bytes written as numbers are no lines, and stay as they are.
+    fn new_lines(&self, text: &str, heard: &str) -> Vec<String> {
+        if self.hex {
+            return Some(text.trim().to_string()).filter(|t| !t.is_empty()).into_iter().collect();
+        }
+        story::new_lines(text, heard)
     }
 
     /// Waits for a text and keeps the whole line it came in.
@@ -105,6 +119,13 @@ impl<'a, 'n> Player<'a, 'n> {
             self.notes.push(Diag::note("Q005", format!("a good board in the jig does not say `{pattern}`: {why}")));
             return;
         };
+        if self.hex {
+            // What else the bytes around these mean nobody has said, and they may differ from board to board.
+            let mut c = Candidate::new(format!("answers `{pattern}`"), self.wait(pattern, within), within.min(by));
+            (c.needed, c.after) = (after.is_none(), after);
+            self.all.push(c);
+            return;
+        }
         let line = Line::of(line);
         let whole = line.pattern(|_| true);
         let mut c = Candidate::new(format!("says `{}`", readable(&whole)), self.wait(&whole, within), within.min(by));
@@ -144,7 +165,7 @@ impl<'a, 'n> Player<'a, 'n> {
 
     /// Another device talks to this one.
     pub fn relay(&mut self, line: String, answer: String) {
-        let send = TestAction::Send { text: line };
+        let send = TestAction::Send { text: line, after_seconds: 0.0 };
         let wait = self.wait(&answer, ANSWER);
         if self.b.step(&send) != Reading::Done {
             return;
@@ -166,6 +187,7 @@ impl<'a, 'n> Player<'a, 'n> {
     pub fn play(&mut self) -> Result<(), Diag> {
         self.tell_what_stays_out();
         let start = self.b.told()?.0;
+        self.silent = start.is_empty();
         for stages in self.stories() {
             let begin = self.b.told()?.0.len();
             let mut after = None;
@@ -182,7 +204,7 @@ impl<'a, 'n> Player<'a, 'n> {
                 for (t, by) in &stage.texts {
                     let (all, read) = self.b.told()?;
                     let heard = format!("{start}{}", all.get(begin..read).unwrap_or(""));
-                    for line in story::new_lines(t, &heard) {
+                    for line in self.new_lines(t, &heard) {
                         self.expect(&line, *by, after);
                     }
                 }
@@ -210,12 +232,13 @@ impl<'a, 'n> Player<'a, 'n> {
     /// Types a line into the terminal, and asks what comes of it if that lasts: who reads
     /// the question first would miss a short tone. False if there is no terminal.
     fn tell(&mut self, stage: &Stage, text: &str, after: Option<usize>) -> Result<bool, Diag> {
-        let send = TestAction::Send { text: text.into() };
+        let after_seconds = if after.is_none() && self.silent { stage.at } else { 0.0 };
+        let send = TestAction::Send { text: text.into(), after_seconds };
         if self.b.step(&send) != Reading::Done {
             return Ok(false);
         }
         let first = self.all.len();
-        let mut c = Candidate::new(format!("told `{text}`"), send, 0.0);
+        let mut c = Candidate::new(format!("told `{text}`"), send, after_seconds);
         c.after = after;
         self.all.push(c);
         let pictures = pictures(stage);
@@ -528,7 +551,7 @@ mod tests {
         d.scenarios.retain(|s| s.name == scenario);
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let net = |name: &str| d.net_by_name(name).unwrap();
-        let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200 });
+        let serial = Some(SerialPort { tx: net("SERIAL_TX"), rx: d.net_by_name("SERIAL_RX"), baud: 115200, pair: false, hex: false });
         let good = Stand::new(&p, &d, serial, &f).unwrap();
         let lines = super::super::draft::ToolLines { data: d.net_called("mcu.PD1").unwrap(), clock: None };
         let program = vec![(d.part_by_path("mcu").unwrap(), lines)];
@@ -542,7 +565,7 @@ mod tests {
             first: Vec::new(),
             places: Default::default(),
         };
-        candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap()
+        candidates(&d, &good, &wires, &f, None, 0.0, &mut Vec::new()).unwrap()
     }
 
     /// No instrument tells whether a display shows anything, and a device rarely knows it. Its
@@ -561,7 +584,8 @@ mod tests {
     fn a_command_is_worth_a_question() {
         let asked = |longest: &str| {
             let all = of_the_sample("beep", longest);
-            let from = all.iter().position(|c| c.step.action == TestAction::Send { text: "beep".into() }).expect("it is sent");
+            let from =
+                all.iter().position(|c| c.step.action == TestAction::Send { text: "beep".into(), after_seconds: 0.0 }).expect("it is sent");
             let asked = all[from + 1..].iter().map(|c| {
                 let TestAction::Operator { prompt, .. } = &c.step.action else { panic!("{c:?}") };
                 assert_eq!(c.after, Some(from));
@@ -593,7 +617,7 @@ mod tests {
         let feeds = vec![(d.net_by_name("VBUS").unwrap(), 5.0)];
         let wires =
             Wires { nets: Vec::new(), feeds, limit: 1.0, serial: None, usb: None, program, first: Vec::new(), places: Default::default() };
-        let all = candidates(&d, &good, &wires, &f, None, &mut Vec::new()).unwrap();
+        let all = candidates(&d, &good, &wires, &f, None, 0.0, &mut Vec::new()).unwrap();
         let asked = all.iter().filter(|c| !c.acts.is_empty()).map(|c| match &c.step.action {
             TestAction::Operator { prompt, .. } => prompt.as_str(),
             other => panic!("{other:?}"),

@@ -2,12 +2,13 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
 use nihilo_ir::*;
 use nihilo_lab::Watch;
+use nihilo_lab::faults::FaultsReport;
 use nihilo_mech::{Enclosure, Solid, enclosure};
 use nihilo_native::{Firmware, Image};
 use nihilo_solid::Assembled;
@@ -44,6 +45,8 @@ pub struct Known {
     pub attacks: Option<RedteamReport>,
     /// Those that are made before all others, if there were no more.
     pub first: Option<RedteamReport>,
+    /// What broken parts do, where the device promises something for that.
+    pub faults: Option<FaultsReport>,
     pub plan: Option<TestPlan>,
     pub jig: Vec<Solid>,
     /// Why there is none.
@@ -71,8 +74,11 @@ impl Known {
         if d.scenarios.is_empty() {
             return;
         }
-        w.say("building firmware and simulator");
-        let made = built(s, &mut self.found);
+        let made = built(s, &mut self.found, w);
+        if fidelity != Fidelity::Fast {
+            let how = if fidelity == Fidelity::Fine { "--fine" } else { "--exact" };
+            w.say(format!("playing all scenarios with the finer tolerances of `sim {how}`, except those that this has played before"));
+        }
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
         let all: Vec<&Scenario> = d.scenarios.iter().collect();
@@ -86,6 +92,9 @@ impl Known {
             keep_currents(&s.project, &shown_by(d, &self.runs));
         }
         self.found.extend(nihilo_native::findings(d, &self.runs));
+        if fidelity == Fidelity::Fine {
+            self.found.extend(means(s, &image, &self.runs, w).unwrap_or_else(|why| why));
+        }
         self.image = Some(image);
     }
 
@@ -170,6 +179,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         lasting,
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
+        from_nowhere: nihilo_physics::from_nowhere(d, runs),
         shunts: layout.map(|l| nihilo_physics::shunts(d, l, runs)).unwrap_or_default(),
         hot_loops: layout.map(|l| nihilo_physics::hot_loops(d, l, runs)).unwrap_or_default(),
         spacings: layout.map(|l| nihilo_physics::spacings(d, l, runs)).unwrap_or_default(),
@@ -181,7 +191,7 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
 
 /// Currents that runs have shown, by the rules of the physics.
 pub fn shown_by(d: &Design, runs: &[SimReport]) -> Shown {
-    Shown::by(d, &nihilo_physics::demands(d, runs))
+    Shown::by(d, runs)
 }
 
 /// What the runs know better than the source, with the line that says it.

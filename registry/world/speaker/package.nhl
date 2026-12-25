@@ -6,8 +6,8 @@ part Speaker {
     brief "Loudspeaker with an ear beside it: `tone 1000 Hz 0.25 W`, or `silence`"
     // A coil as it is for tones: its inductance, a tenth of a millihenry or less, the resonance of the
     // cone and what that gives back are left out.
-    param ohms resistance 8ohm
-    param watts power 3W
+    param ohms resistance 8ohm "nominal impedance"
+    param watts power 3W "what it bears for long"
     pin 1 P passive
     pin 2 N passive
     through P N

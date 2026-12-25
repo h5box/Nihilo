@@ -4,10 +4,10 @@ brief "Optocoupler LTV-817S, rank C: a light and a phototransistor, 5 kV between
 part Ltv817s {
     class other
     brief "Lite-On LTV-817S-TA1-C, optocoupler, 200 % to 400 % at 5 mA, 35 V, SMD-4"
-    pin 1 A passive max 50mA
-    pin 2 K passive
-    pin 3 E passive
-    pin 4 C passive max 50mA
+    pin 1 A passive max 50mA required
+    pin 2 K passive required
+    pin 3 E passive required
+    pin 4 C passive max 50mA required
 
     // Page 9, rank C, with 5 mA in the light and 5 V at the transistor. The document has no typical value: 3 is the middle.
     stimulus ratio 3 2..4 bench 2..4 "collector current of this very piece for each milliampere in its light"

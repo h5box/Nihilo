@@ -117,14 +117,12 @@ static void core_look(nh_part *p, chip *c) {
         chip_reset(p, c, c->reset_wanted);
         return;
     }
-    if (c->sleep == HALTED)
-        return;
-    if (c->bus_error && !c->sleep) {
-        uint32_t cause = c->bus_error - 1;
-        c->bus_error = 0;
-        trap(p, c, cause, c->bad_address);
+    if (c->dozing) {
+        sleep_begin(p, c);
         return;
     }
+    if (c->sleep == HALTED)
+        return;
     int n = irq_first(c);
     if (!n || (!(c->mstatus & MIE) && !c->sleep))
         return;
@@ -168,11 +166,13 @@ static void complain(nh_part *p, const chip *c, nh_cpu_event event, uint32_t arg
 }
 
 void esp32c3_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
-    /* TRM register 1.10 */
+    /* TRM register 1.10. What a real chip was asked for is as it said: where no code is it finds an instruction that is
+     * none, all zeros. `values` is the instruction in its long form. */
     static const uint8_t causes[] = {
         [NH_CPU_ECALL] = 11,          [NH_CPU_EBREAK] = 3,           [NH_CPU_ILLEGAL] = 2,
-        [NH_CPU_LOAD_MISALIGNED] = 4, [NH_CPU_STORE_MISALIGNED] = 6, [NH_CPU_BAD_FETCH] = 1,
+        [NH_CPU_LOAD_MISALIGNED] = 4, [NH_CPU_STORE_MISALIGNED] = 6, [NH_CPU_BAD_FETCH] = 2,
     };
+    static const uint32_t values[] = {[NH_CPU_ECALL] = 0x73, [NH_CPU_EBREAK] = 0x100073, [NH_CPU_BAD_FETCH] = 0};
     chip *c = state;
     begin(p, c);
     if (event == NH_CPU_WFI) {
@@ -187,7 +187,8 @@ void esp32c3_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
         c->mstatus = MPP | (c->mstatus & MPIE ? MIE : 0);
     } else {
         complain(p, c, event, arg);
-        trap(p, c, causes[event], event == NH_CPU_EBREAK || event == NH_CPU_ECALL ? 0 : arg);
+        trap(p, c, causes[event],
+             event == NH_CPU_EBREAK || event == NH_CPU_ECALL || event == NH_CPU_BAD_FETCH ? values[event] : arg);
     }
     core_check(c);
     settle(p, c);

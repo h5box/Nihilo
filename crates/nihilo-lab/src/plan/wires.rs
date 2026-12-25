@@ -135,15 +135,34 @@ fn talk(d: &Design, terminal: PartId) -> (usize, usize) {
     )
 }
 
+/// Whoever answers on a serial line: a terminal, or a node of `world/serial-node`.
+fn on_a_line(d: &Design, part: PartId) -> bool {
+    let def = d.def(part);
+    def.package == "world/terminal" || (def.package == NODES && (is_pair(d, part) || def.pin("RX").is_some()))
+}
+
+/// Parts that pass on whole characters.
+pub const NODES: &str = "world/serial-node";
+
+/// Whether this is a node at the two wires of RS-485.
+pub fn is_pair(d: &Design, part: PartId) -> bool {
+    d.def(part).package == NODES && d.def(part).pin("A").is_some()
+}
+
+/// Whether the bytes of this terminal are written as numbers.
+pub fn is_hex(d: &Design, terminal: PartId) -> bool {
+    d.def(terminal).package == NODES && d.parts[terminal].params.get("hex").is_some_and(|hex| hex.value > 0.0)
+}
+
 /// The terminal that the scenarios listen to most, or at least talk to: the station
 /// stands in for it. Without one it is the computer that opens the serial port which the device has
 /// over USB.
 pub fn terminal(d: &Design) -> Option<PartId> {
-    let most = |package: &str| {
-        let all = (0..d.parts.len()).filter(|p| d.def(*p).package == package && talk(d, *p) != (0, 0));
+    let most = |fits: fn(&Design, PartId) -> bool| {
+        let all = (0..d.parts.len()).filter(|p| fits(d, *p) && talk(d, *p) != (0, 0));
         all.max_by_key(|p| (talk(d, *p), std::cmp::Reverse(*p)))
     };
-    most("world/terminal").or_else(|| most("world/computer"))
+    most(on_a_line).or_else(|| most(is_computer))
 }
 
 fn is_computer(d: &Design, part: PartId) -> bool {
@@ -201,6 +220,10 @@ fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
     if is_computer(d, terminal) {
         return Vec::new();
     }
+    if is_pair(d, terminal) {
+        let wires = d.net_of(terminal, "A").zip(d.net_of(terminal, "B"));
+        return wires.map(|(a, b)| (a, Some(b))).into_iter().collect();
+    }
     let role = |name: &str| wire(d, line_behind(d, terminal)?, name);
     let ends = [(d.net_of(terminal, "RX"), d.net_of(terminal, "TX")), (role("tx"), role("rx"))];
     ends.into_iter().filter_map(|(tx, rx)| Some((tx?, rx))).collect()
@@ -234,7 +257,9 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> (Option<SerialPo
     let reached = |net: &NetId| nets.contains(net);
     let lines = lines(d, part);
     let whole = lines.iter().find(|(tx, rx)| reached(tx) && rx.iter().all(reached));
-    let Some((tx, rx)) = whole.or_else(|| lines.iter().find(|(tx, _)| reached(tx))) else {
+    let pair = is_pair(d, part);
+    // One wire of a bus alone says nothing.
+    let Some((tx, rx)) = whole.or_else(|| lines.iter().find(|(tx, _)| reached(tx) && !pair)) else {
         let text = "no contact reaches the line on which the board sends: the test sees of the firmware only what a person sees";
         notes.push(Diag::warning("Q003", text).help("add test points to both lines, or a connector with round holes"));
         return (None, None);
@@ -244,7 +269,7 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> (Option<SerialPo
         notes.push(Diag::note("Q003", text).help("add a test point to it, or move the one it has"));
     }
     let baud = d.parts[part].params.get("baud").map_or(115200.0, |b| b.value) as u32;
-    (Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud }), None)
+    (Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud, pair, hex: is_hex(d, part) }), None)
 }
 
 /// The nets through which a chip gets its firmware: SWDIO and SWCLK, or the only one.
@@ -358,7 +383,7 @@ mod tests {
     fn who_cannot_talk_still_listens() {
         let port = |d: &Design, rx: bool| {
             let rx = d.net_by_name("SERIAL_RX").filter(|_| rx);
-            Some(SerialPort { tx: d.net_by_name("SERIAL_TX").unwrap(), rx, baud: 115200 })
+            Some(SerialPort { tx: d.net_by_name("SERIAL_TX").unwrap(), rx, baud: 115200, pair: false, hex: false })
         };
         let codes = |notes: &[Diag]| notes.iter().map(|n| (n.code.clone(), n.severity)).collect::<Vec<_>>();
         let (d, serial, notes) = node((5.0, 5.0), (8.0, 5.0), ("", ""));

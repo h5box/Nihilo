@@ -49,6 +49,8 @@ pub struct Device<'a> {
 pub struct Decision {
     /// Nothing is missing and nothing is wrong.
     pub ready: bool,
+    /// Nothing is wrong, and nothing is missing but the test of finished boards.
+    pub board_ready: bool,
     /// Stages without a result, in the order in which they run.
     pub missing: Vec<&'static str>,
     /// Limits and promises that are not kept.
@@ -266,7 +268,7 @@ fn parts<'a>(s: &Scene<'a>) -> Vec<PartText<'a>> {
 /// it lies, and never what is bought along with a part.
 fn own(d: &Design) -> BTreeMap<String, u32> {
     let mut out = BTreeMap::new();
-    for (id, p) in d.delivered_parts().filter(|(id, _)| d.def(*id).class != PartClass::TestPoint) {
+    for (id, p) in d.delivered_parts().filter(|(id, _)| !d.is_bare(*id)) {
         out.extend((!d.fitted_by_factory(id)).then(|| (p.refdes.clone(), 1)));
         let along = d.def(id).accessories.iter().enumerate();
         out.extend(along.map(|(i, a)| (format!("{}-{}", p.refdes, i + 1), a.count)));
@@ -571,6 +573,10 @@ pub enum Gap<'a> {
     Stage {
         stage: &'static str,
     },
+    /// One that the board does not wait for: a package is written before it is done.
+    Later {
+        stage: &'static str,
+    },
     /// Nothing of the kind exists yet, see docs/STATUS.md.
     First,
     /// Situations that no scenario describes.
@@ -622,7 +628,8 @@ const SURE_SLOT_MM: f64 = 0.65;
 
 fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec<Gap<'a>> {
     let d = s.design;
-    let mut out: Vec<Gap> = missing.iter().map(|stage| Gap::Stage { stage }).chain([Gap::First]).collect();
+    let mut out: Vec<Gap> =
+        missing.iter().map(|stage| if s.package { Gap::Later { stage } } else { Gap::Stage { stage } }).chain([Gap::First]).collect();
     if !s.runs.is_empty() {
         out.push(Gap::Situations { count: s.runs.len(), attacked: s.attacks.is_some() });
     }
@@ -672,6 +679,9 @@ fn gaps<'a>(s: &Scene<'a>, missing: &[&'static str], test: Option<&Test>) -> Vec
 }
 
 // ---------------------------------------------------------------------------
+
+/// Stages for which no board has to wait.
+pub const OF_THE_TEST: [&str; 2] = ["plan", "coverage"];
 
 /// Stages that should have a result and have none.
 pub fn missing(s: &Scene) -> Vec<&'static str> {
@@ -732,6 +742,7 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
     let (facts, heat) = (facts(s), heat(s));
     let broken = broken(&facts, heat.as_ref());
     let errors = s.found.count(Severity::Error);
+    let sound = s.package && errors == 0 && broken.is_empty();
     let pixels: BTreeMap<PartId, (u32, u32)> =
         s.runs.iter().flat_map(|r| &r.nodes).flat_map(|n| &n.frames).map(|f| (f.part, (f.width, f.height))).collect();
     let mut found: Vec<Finding> = s.found.0.iter().filter(|x| x.severity > Severity::Note).map(Finding::of).collect();
@@ -748,7 +759,8 @@ pub fn data<'a>(s: &Scene<'a>) -> Data<'a> {
             package: s.package,
         },
         verdict: Decision {
-            ready: s.package && errors == 0 && missing.is_empty() && broken.is_empty(),
+            ready: sound && missing.is_empty(),
+            board_ready: sound && missing.iter().all(|m| OF_THE_TEST.contains(m)),
             errors,
             warnings: s.found.count(Severity::Warning),
             broken,

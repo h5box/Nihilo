@@ -22,6 +22,7 @@ enum {
 /* ADC_FCS */
 #define FCS_EN BIT(0)
 #define FCS_SHIFT BIT(1)
+#define FCS_DREQ BIT(3)
 #define FCS_UNDER BIT(10)
 #define FCS_OVER BIT(11)
 #define FCS_BITS 0x0f00000fu

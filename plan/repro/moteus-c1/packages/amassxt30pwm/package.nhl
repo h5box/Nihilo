@@ -1,0 +1,30 @@
+package "1.0.0"
+brief "AMASS_XT30PW-M of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: footprint AMASS_XT30PW-M.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part AmassXt30pwM {
+    class connector
+    brief "AMASS_XT30PW-M of the old board"
+
+    pin N  N passive
+    pin P  P passive
+    pin S1 PS1 passive
+    pin S2 PS2 passive
+
+    footprint "AMASS_XT30PW-M" {
+        pad N tht circle 2.550mm x 2.550mm at 2.5mm -10mm drill 1.7mm
+        pad P tht circle 2.550mm x 2.550mm at -2.5mm -10mm drill 1.7mm
+        pad S1 tht circle 1.509mm x 1.509mm at 5.5mm 0mm drill 1mm
+        pad S2 tht circle 1.509mm x 1.509mm at -5.5mm 0mm drill 1mm
+        courtyard 12.510mm x 12.029mm at 0mm -5.261mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 12.210mm x 11.729mm x 1mm at 0mm -5.261mm 0mm leads 1mm
+}
