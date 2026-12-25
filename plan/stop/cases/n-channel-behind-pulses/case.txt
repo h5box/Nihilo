@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = its drain jumps by 24 V and takes the gate with it through the capacitance of the transistor: 3 V between gate and source at every pulse

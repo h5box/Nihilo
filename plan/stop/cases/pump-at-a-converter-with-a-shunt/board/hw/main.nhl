@@ -1,0 +1,39 @@
+use case/parts
+use power/tlv62569
+use inductor/fxl0630
+use diode/1n4148w
+use transistor/ao3400a
+use passive
+use passive/shunt
+use world/bench-supply
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    net V3 3.3V
+    // Makes 3.3 V for the logic, always.
+    net SW
+    net FB
+    u: Tlv62569; u.VIN -- V5; u.GND -- GND; u.SW -- SW; u.FB -- FB
+    V5 -- r8: Res(100k) -- u.EN
+    SW -- l: PowerInductor(2.2uH, amps: 3A) -- rs: Shunt2m -- V3
+    V3 -- r6: Res(47k) -- FB -- r7: Res(10k) -- GND
+    V3 -- c8: Cap(10uF, volts: 25V) -- GND
+    V5 -- c9: Cap(4.7uF, volts: 25V) -- GND
+    V3 -- la: Res(220) -- GND; V3 -- lb: Res(220) -- GND
+    // The switch for the motor: its gate comes through the button.
+    net OUT 5V
+    net G
+    net LINE
+    q1: Ao3400a; q1.D -- V5; q1.S -- OUT; q1.G -- G
+    OUT -- load: Res(1k) -- GND
+    G -- r1: Res(100k) -- GND
+    V5 -- stop: Mushroom -- LINE -- d1: Diode4148 -- G
+    LINE -- r2: Res(10k) -- GND
+    // A little more for the gate, from the switching pin of the converter.
+    net Q
+    SW -- c1: Cap(100nF, volts: 50V) -- Q
+    GND -- d2: Diode4148 -- Q
+    Q -- d3: Diode4148 -- G
+}
