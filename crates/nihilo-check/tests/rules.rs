@@ -1293,7 +1293,8 @@ fn a_charger_carries_no_more_than_it_has() {
         let all = severity(&format!("use checked\ndevice T {{ {base}\n{charger}\n{more}\n}}"));
         all.into_iter().filter(|c| c.starts_with("C024")).collect::<Vec<_>>()
     };
-    assert_eq!(found(""), ["C024?"]);
+    // More than it gives, and more than its input leaves it.
+    assert_eq!(found(""), ["C024?", "C024?"]);
     assert_eq!(found("h: Holder\nh.PLUS -- VB\nh.MINUS -- GND"), [""; 0]);
 }
 

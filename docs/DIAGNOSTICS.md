@@ -477,7 +477,7 @@ warning means that it could not carry what hangs on its output: what the supply 
 resistors, or what the net is said to carry (`net V3V3 3.3V amps 200mA`), and never more than
 `limits { supply-current .. }`. Where a part does not say what it draws it is a note that names the part and counts
 all of the supply current; what really flows, only `nihilo sim` can tell. Once every scenario has passed there, the
-warning is gone.
+warning is gone. Of a charger with a cell on its output nothing is asked: the cell gives the rest.
 
 The same is told of a load switch whose limit a resistor sets. What is compared is the lowest limit that a piece of
 this part may have, and all that the parts behind it `draws` at one moment. Twelve lamps that show a faint white take
