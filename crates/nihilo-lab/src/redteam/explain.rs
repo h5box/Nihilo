@@ -174,7 +174,7 @@ pub fn untried(all: &[(String, f64)]) -> Option<Diag> {
     let text = format!("nobody tried how pieces differ in {}, which would take long", names.join(", "));
     let help = "what those scenarios promise is only known for the usual piece; a shorter one that promises the same is tried";
     let data = json!({ "scenarios": all.iter().map(|x| &x.0).collect::<Vec<_>>() });
-    (!all.is_empty()).then(|| Diag::note("R025", text).help(help).data(data))
+    (!all.is_empty()).then(|| Diag::note("R026", text).help(help).data(data))
 }
 
 pub fn beyond(all: &[Beyond]) -> Option<Diag> {

@@ -30,7 +30,7 @@ sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
+sha256 = "60a0ed10e2c7db257353fe2fdab71f6a12d4e4a07d15cf90a149da1c0fbd0f55"
 
 [packages."diode/smbj33a"]
 version = "1.0.0"
@@ -62,7 +62,7 @@ sha256 = "5df8712bb2d792b2d83bf217548bbcdbcbfbc20bf02b0c2ee421249506e2bdb8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "08810bc603b70efa8db7d2d39aa1144f0b02749ef7a73b4f5477517816e70bad"
+sha256 = "5e012d367fe06de77dcc0765cbac136f7709b50684655dd3da68eeb9df6d9976"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"

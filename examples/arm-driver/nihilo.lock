@@ -22,7 +22,7 @@ sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+sha256 = "5ceb28ef2bf7d73e35bc9b57f62a0225561e61383a0a270c3d4f3686541ee3a4"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
@@ -30,7 +30,7 @@ sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
+sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
 
 [packages."diode/series-pair"]
 version = "1.0.0"

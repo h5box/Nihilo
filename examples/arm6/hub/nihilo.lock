@@ -42,7 +42,7 @@ sha256 = "f725b8fc7faa991de6a1841e94728b100bc74501bc22db682c4472cb833d1d8c"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "ee9cb6218e2451269172961a540d939b7edad12af4a99380e561c8cb60fac351"
+sha256 = "60a0ed10e2c7db257353fe2fdab71f6a12d4e4a07d15cf90a149da1c0fbd0f55"
 
 [packages."diode/smbj"]
 version = "1.0.0"

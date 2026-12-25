@@ -178,7 +178,7 @@ struct Cause {
 }
 
 /// Findings that would be the same whatever the attack.
-const ABOUT_THE_DEVICE: [&str; 9] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R025"];
+const ABOUT_THE_DEVICE: [&str; 9] = ["R008", "R009", "R012", "R013", "R018", "R022", "R023", "R024", "R026"];
 
 /// Two findings with the same key are one explanation: the same place of the device
 /// has to be changed.

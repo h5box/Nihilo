@@ -2342,7 +2342,7 @@ second half of that second is compared with the same device left alone.
 A load that comes on later than ten times the length of the usual scenario is not waited for.
 A core that is never at rest is not told from one that waits, and a bus of another kind is not held.
 
-### R025 - Scenarios in which nobody tried other pieces
+### R026 - Scenarios in which nobody tried other pieces
 
 `differs` at a stimulus says that every piece has a value of its own. Then all promises of all scenarios have to hold with the
 value at either end, from the first moment to the last, and so for whole devices: two of the corners of `tolerance` and two of its random
