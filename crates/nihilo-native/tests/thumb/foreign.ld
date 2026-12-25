@@ -1,6 +1,6 @@
 MEMORY {
-    FLASH (rx)  : ORIGIN = 0, LENGTH = 256K
-    RAM   (rwx) : ORIGIN = 0x20000000, LENGTH = 16K
+    FLASH (rx)  : ORIGIN = DEFINED(FLASH_AT) ? FLASH_AT : 0, LENGTH = 256K
+    RAM   (rwx) : ORIGIN = DEFINED(RAM_AT) ? RAM_AT : 0x20000000, LENGTH = 16K
 }
 SECTIONS {
     .text : { KEEP(*(.vectors)) *(.text* .rodata* .init .fini .glue* .vfp11* .v4_bx) } > FLASH

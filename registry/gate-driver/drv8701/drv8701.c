@@ -4,6 +4,7 @@
  *
  * Not in here: the temperature of the chip, and with it TSD; the ripple of the charge pump; the
  * time that the amplifier takes to settle. */
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
 
 /* 6.5. Typical values, or the only one there is. */
@@ -91,6 +92,7 @@ typedef struct driver {
 
     gate gates[GATES];
     nh_time look_at;
+    ignored ignored;
 } driver;
 
 static nh_time sooner(nh_time a, nh_time b) {
@@ -435,7 +437,9 @@ static void run(nh_part *p, driver *d) {
 }
 
 static void go_on(nh_part *p, driver *d) {
+    static const char *const WHY[] = {0, "nSLEEP is low"};
     nh_time now = nh_now(p);
+    nh_time told = ignored_ask(p, &d->ignored, nh_level(p, PIN_EN), !nh_level(p, PIN_NSLEEP), WHY);
     if (now >= d->until) {
         if (d->mode == WAKING)
             enter(p, d, READY, NH_NEVER);
@@ -451,7 +455,7 @@ static void go_on(nh_part *p, driver *d) {
         nh_wake_at(p, sooner(d->until, now + WAKE_LOOK));
         return;
     }
-    nh_wake_at(p, d->until);
+    nh_wake_at(p, sooner(d->until, told));
 }
 
 static void power(nh_part *p, void *state, bool on) {

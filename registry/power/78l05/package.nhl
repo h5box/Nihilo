@@ -7,6 +7,7 @@ use passive
 // read from the curves: 1.37 V and 5.5 ohm. The limit is 330 mA up to 10 V between input and
 // output; beyond that the real one falls, to 100 mA at 33 V, which is left out.
 
+// The datasheet names no lowest voltage for INPUT; -0.3 V, where a diode begins to conduct, is an estimate.
 part Ua78l05 {
     class regulator
     brief "UTC 78L05G-AB3, 5 V, 100 mA, SOT-89"
@@ -16,7 +17,7 @@ part Ua78l05 {
     need decoupling INPUT 1uF within 6mm
     need decoupling OUTPUT 100nF within 6mm
     model { ldo reg INPUT OUTPUT GND INPUT volts 5V dropout_volts 1.37V dropout_ohms 5.5ohm limit 330mA iq 2mA out_ohms 0.15ohm line 0.0006 }
-    rating { amps 100mA; watts 0.35W; junction -40C..150C; ambient -40C..85C }
+    rating { amps 100mA; watts 0.35W; junction ..150C; ambient -40C..85C }
     source {
         maker "UTC"; mpn "78L05G-AB3-R"; lcsc "C71136"
         cpl 180deg at -0.47mm 0mm

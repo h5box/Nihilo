@@ -7,14 +7,14 @@
 
 没有画图界面。智能体改文本、看诊断、再编译；人只看结果，决定要不要花钱下单。
 
-**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [examples/truth](examples/truth/README.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
+**还没有一块板子真的进过工厂。** 固件在一块买来的 ESP32-C3 开发板上跑过，和仿真差在哪里都量了出来，记在 [docs/TRUTH.md](docs/TRUTH.md)；其余结论来自仿真，以及和第三方软件、和别人公布的测量的比对。哪些没有建模、哪些数字是假设的，都写在 [docs/STATUS.md](docs/STATUS.md)，下单前请先读它。
 
 > **In English.** Nihilo is a compiler for hardware, made for AI agents. One text source describes a device, or a machine of several boards, motors and joints: circuit, board, enclosure, brackets,
 > firmware and what it has to do. It compiles to a native program that behaves like the finished thing, and to the files a factory needs to build it. There is no editor to draw in. No board of ours
 > has been built yet. Its firmware has run on one real chip, an ESP32-C3 on a bought board; everything else comes from simulation, from comparing with other programs and from measurements that others
-> have published. Today it knows five microcontrollers (CH32V003, ESP32-C3, STM32G431, STM32G474, STM32F405), some 480 order numbers in 375 packages, boards of two, four or six layers after the
+> have published. Today it knows seven microcontrollers (CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, RP2354A), some 480 order numbers in 375 packages, boards of two, four or six layers after the
 > rules of JLCPCB, and printed enclosures. The documentation is in English:
-> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md).
+> [language](docs/LANGUAGE.md), [architecture](docs/ARCHITECTURE.md), [status](docs/STATUS.md), [what a real chip said](docs/TRUTH.md).
 
 ## 装
 
@@ -139,7 +139,7 @@ nihilo view
 
 ## 现在的范围
 
-- 能仿真的单片机有五种：CH32V003、ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；自己的无线不用，联网可以外接一个刷了 AT 固件的模块）、STM32G431、STM32G474 和 STM32F405（后三种外设只做了一部分，见 docs/STATUS.md）。一台设备里可以有几颗，各跑各的固件；几台设备加上线缆和关节可以组成一台机器，一起检查、仿真、出文件。没有市电。
+- 能仿真的单片机有七种：CH32V003、ESP32-C3（直接启动、串口、USB 串口、单线半双工、SPI、CAN、灯带、定时回调、掉电不丢的设置、引脚中断、PWM、I2C、模拟输入和计时；自己的无线不用，联网可以外接一个刷了 AT 固件的模块）、STM32G031、STM32G431、STM32G474、STM32F405 和 RP2354A（后五种没做的外设见 docs/STATUS.md，RP2354A 只有最基本的一批）。一台设备里可以有几颗，各跑各的固件；几台设备加上线缆和关节可以组成一台机器，一起检查、仿真、出文件。没有市电。
 - 电路板两层、四层或六层，外壳和结构件用 3D 打印。工厂文件按嘉立创（JLCPCB）的规则做；四层和六层的价格是估计，还没有人用我们的文件订过。
 - 元件库约 480 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机和驱动、编码器、传感器、逻辑、通信、存储、接插件，加上只在仿真里出现的外部设备（USB 主机、串口终端、台式电源、负载）。常用的整段电路（RS-485、CAN、3.3 V 供电等）也做成了包，一行就能用。缺的可以在项目里自己写，`nihilo explain model` 有说明。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。

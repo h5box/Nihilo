@@ -32,6 +32,7 @@ static converter_numbers numbers(const chip *c) {
         .off = 2e-6,
         .transition = SERIES_TRANSITION,
         .charge = 3e-9,
+        .charge_of_node = true,
         .pull = 2.33e6,
         .pull_more = 0.61e6,
         .amplifier = 10000,

@@ -221,6 +221,10 @@ pub struct PinDef {
     /// The smallest difference that the part tells here, V: a count of a converter or its noise.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub resolution: Option<f64>,
+    /// Of a supply pin: the most that the part takes there while it works, amperes. `max_amps` is
+    /// what the pin survives.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub draws_amps: Option<f64>,
     /// Must be connected for the part to work even though nothing drives it.
     pub required: bool,
     /// Of a connector: ends inside its housing, behind a transformer or at a lamp, where no plug reaches it.
@@ -486,6 +490,9 @@ pub enum Need {
         /// Series resistance with which the part is stable, ohms.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         esr: Option<Range>,
+        /// What stands across it, where the voltages of its nets do not tell: volts.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        volts: Option<f64>,
     },
     /// Resistor from `pin` to its supply.
     PullUp {
@@ -500,6 +507,12 @@ pub enum Need {
     Load {
         pins: (usize, usize),
         farads: f64,
+    },
+    /// The part runs from a crystal between these pins as soon as its parameter, an index into
+    /// [`PartDef::params`], says at which frequency. At 0 Hz the pins are like any other.
+    Crystal {
+        pins: (usize, usize),
+        param: usize,
     },
     /// The first pin never lies more than `reverse` volts below the second: electrolytics, cells.
     Polarity {
@@ -543,6 +556,9 @@ pub struct Ratings {
     /// Of a connector: the wires that its contacts hold, or those of the plug that belongs to it, m2 of copper.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub wires_m2: Option<Range>,
+    /// The highest voltage at which a surge clamp does nothing. What it clamps goes far above.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub standoff_volts: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,
@@ -558,6 +574,10 @@ pub struct StimulusDef {
     /// Somebody at the harness does it now and then, and undoes it.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub passing: bool,
+    /// What an instrument of the bench is told to do. It says nothing about the world but what
+    /// scenarios make of it.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub instrument: bool,
     pub brief: String,
     /// It is the same for every board on the bench, and a person can tell what it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -1038,6 +1058,9 @@ pub struct Sourcing {
     pub bake: bool,
     /// What to mind when soldering it by hand.
     pub fitting: Option<String>,
+    /// Whoever builds the device has it already: nobody buys it, and the assembler does not get it.
+    #[serde(default)]
+    pub owned: bool,
 }
 
 /// How the assembler's drawing of a part number lies on our land pattern: its

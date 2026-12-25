@@ -7,6 +7,7 @@
 //!     println!("{} parts, {} nets", design.parts.len(), design.nets.len());
 //! }
 //! ```
+#![deny(clippy::disallowed_methods)]
 
 mod assembly;
 mod device;
@@ -29,13 +30,14 @@ mod scenario;
 mod solid;
 
 pub use inspect::{ModuleInfo, ModulePort, PackageInfo, ParamInfo, PartInfo, RowInfo, brief, describe};
-pub use machine::{CompiledMachine, Used, compile_machine};
+pub use machine::{Bodies, CompiledMachine, Used, compile_machine, machine_action};
 pub use project::{
     DeviceSection, FirmwareSection, Found, LOCK_FILE, Lock, LockedPackage, MANIFEST_FILE, MachineProject, MachineSection, Manifest,
     Project, real_path, replace_file, touch,
 };
 pub use read::{closest, distance};
 pub use registry::{Package, Registry, TESTS, read_file};
+pub use scenario::action;
 
 use nihilo_ir::{Design, Diag, Diags};
 use std::collections::BTreeMap;
@@ -90,7 +92,8 @@ pub fn compile(project: &Project) -> Compiled {
             if let Some(mut d) = netlist::build(&mut e, g) {
                 device::deferred(&mut e, &mut d);
                 let sources = std::mem::take(&mut e.sources);
-                for n in std::mem::take(&mut e.scenarios) {
+                let (all, beginnings) = (std::mem::take(&mut e.scenarios), std::mem::take(&mut e.beginnings));
+                for n in read::with_beginnings(all, beginnings, &mut e.diags) {
                     let text = |s: &nihilo_ir::Span| scenario::source_text(&sources, s);
                     if let Some(s) = scenario::scenario(&n, &d, text, &mut e.diags) {
                         if d.scenarios.iter().any(|x| x.name == s.name) {
@@ -99,6 +102,7 @@ pub fn compile(project: &Project) -> Compiled {
                         d.scenarios.push(s);
                     }
                 }
+                read::said_once(&mut e.diags);
                 if let Some(n) = e.safety.take() {
                     d.safety = Some(safety::safety(&n, &d, |s| scenario::source_text(&sources, s), &mut e.diags));
                 }

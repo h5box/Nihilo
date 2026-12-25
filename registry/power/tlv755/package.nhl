@@ -15,7 +15,7 @@ part Tlv75533 {
     pin 2 GND ground
     pin 3 EN input vih 1V vil 0.3V absolute -0.3V..6V required
     pin 4 NC no-connect
-    pin 5 OUT power-out operating 3.25V..3.35V absolute -0.3V..6V
+    pin 5 OUT power-out operating 3.2505V..3.3495V absolute -0.3V..6V
     need decoupling IN 1uF within 4mm
     need decoupling OUT 1uF within 4mm
     model {
@@ -23,7 +23,7 @@ part Tlv75533 {
         switch discharge OUT GND ron 120ohm roff 1Gohm
     }
     behavior "discharge.c" { symbol ldo_discharge }
-    rating { amps 500mA; watts 0.43W; theta-ja 231.1C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 1kV }
+    rating { amps 500mA; watts 0.43W; theta-ja 231.1C/W; junction -40C..125C; ambient -40C..125C; esd-hbm 1kV }
     source {
         maker "Texas Instruments"; mpn "TLV75533PDBVR"; lcsc "C404027"
         cpl 180deg

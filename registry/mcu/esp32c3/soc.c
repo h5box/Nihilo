@@ -145,6 +145,9 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_RMT:
         rmt_due(p, c);
         break;
+    case WAIT_SPI2:
+        spi_due(c);
+        break;
     case WAIT_SPI1:
         spi1_due(p, c);
         break;
@@ -277,9 +280,10 @@ static void unit_reset(nh_part *p, chip *c, int n) {
 }
 
 /* All but the RTC. The reset may cut a frame of a UART short, which is no fault. One that comes over USB
- * leaves the USB port as it is, or the computer would lose it. */
+ * leaves the USB port as it is, or the computer would lose it, and so did one by software on a real chip. */
 static void units_reset(nh_part *p, chip *c) {
-    uint32_t stays = BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART ? BIT(U_USB) : 0);
+    uint32_t stays =
+        BIT(U_RTC) | BIT(U_SYSTEM) | (c->cause == RESET_USB_UART || c->cause == RESET_SOFTWARE ? BIT(U_USB) : 0);
     for (int n = 0; n < 2; n++)
         uart_cut(p, c, n);
     memset(c->uarts, 0, sizeof c->uarts);
@@ -309,7 +313,7 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
     case U_GPIO:
         return gpio_reads(c, at);
     case U_SYSTIMER:
-        return c->systimer.r[ST_RAW] & c->systimer.r[ST_ENA];
+        return systimer_reads(c, at);
     case U_UART0:
     case U_UART1:
         return uart_reads(p, c, n - U_UART0, at);

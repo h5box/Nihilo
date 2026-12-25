@@ -112,19 +112,19 @@ jobs:
       # Large, and only some parts ask them. Branches go without: there it is one part that has
       # another name.
       - uses: actions/cache@v5
-        if: ${{ matrix.part == 'simulator' || matrix.part == 'program' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' }}
         with:
           path: ~/lerobot
           key: lerobot-${{ hashFiles('tools/lerobot.txt') }}
       - name: LeRobot for the bus servo and the arm
-        if: ${{ matrix.part == 'simulator' || matrix.part == 'program' }}
+        if: ${{ startsWith(matrix.part, 'simulator') || matrix.part == 'program' }}
         run: |
           python3 -m venv .venv-lerobot
           .venv-lerobot/bin/pip install --cache-dir ~/lerobot -r tools/lerobot.txt
           .venv-lerobot/bin/python -c 'import bam.actuators, lerobot.motors.feetech'
           echo "NIHILO_LEROBOT=$PWD/.venv-lerobot/bin/python" >> "$GITHUB_ENV"
       - name: GCC for images by others, and ST's library
-        if: ${{ matrix.part == 'simulator' }}
+        if: ${{ startsWith(matrix.part, 'simulator') }}
         run: |
           sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi
           sudo chown -R "$USER" ~/packages

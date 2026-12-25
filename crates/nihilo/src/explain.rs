@@ -52,6 +52,8 @@ const TOPICS: &[Topic] = &[
             "\n",
             include_str!("../../nihilo-native/fw/hal_store.h"),
             "\n",
+            include_str!("../../nihilo-native/fw/hal_sleep.h"),
+            "\n",
             include_str!("../../nihilo-native/fw/hal_dac.h"),
         ),
     },
@@ -86,12 +88,18 @@ const TOPICS: &[Topic] = &[
         text: DIAGNOSTICS,
     },
     Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
+    Topic {
+        name: "truth",
+        file: "docs/TRUTH.md",
+        about: "what a real chip said to the simulation",
+        text: include_str!("../../../docs/TRUTH.md"),
+    },
 ];
 
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -440,7 +448,7 @@ mod tests {
     #[test]
     fn no_text_points_to_a_file_that_users_do_not_have() {
         // In every project and package.
-        let there = ["AGENTS.md", "order.md", "report.md", "jig.md"];
+        let there = ["AGENTS.md", "order.md", "report.md", "jig.md", "machine.md"];
         let mut wrong = Vec::new();
         for t in TOPICS {
             let text = if t.text == DIAGNOSTICS { readable(t.text) } else { t.read() };
@@ -529,8 +537,12 @@ mod tests {
                 }
             }
         }
-        let documented: std::collections::BTreeSet<String> =
+        let sections: Vec<String> =
             DIAGNOSTICS.lines().filter_map(|l| Some(l.strip_prefix("### ")?.split(' ').next()?.to_string())).collect();
+        let documented: std::collections::BTreeSet<String> = sections.iter().cloned().collect();
+        // Two branches may take the same number, and a merge joins them without a word.
+        let twice: Vec<_> = documented.iter().filter(|c| sections.iter().filter(|s| s == c).count() > 1).collect();
+        assert!(twice.is_empty(), "two meanings: {twice:?}");
         let missing: Vec<_> = used.difference(&documented).collect();
         let stale: Vec<_> = documented.difference(&used).collect();
         assert!(missing.is_empty() && stale.is_empty(), "undocumented: {missing:?}, stale: {stale:?}");

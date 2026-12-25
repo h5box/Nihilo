@@ -16,7 +16,7 @@ device ThreePhase {
     net GND ground
 
     // One input and one enable for each phase; a shunt below all three, which the comparator watches.
-    old: Drv8313
+    old: Drv8313(high-ohms: 240mohm, low-ohms: 240mohm)
     old.VM -- V24
     old.GND -- GND
     old.PAD -- GND
@@ -32,7 +32,7 @@ device ThreePhase {
     V33 -- ro4: Res(10k) -- old.nCOMPO
 
     // Over SPI. The regulator with a resistor in place of the coil.
-    big: Drv8316c
+    big: Drv8316c(high-ohms: 47.5mohm, low-ohms: 47.5mohm)
     big.VM -- V24
     big.AGND -- GND
     big.PGND -- GND
@@ -52,7 +52,7 @@ device ThreePhase {
     V33 -- rb4: Res(5.1k) -- big.SDO
 
     // By its pins: 0.5 V for an ampere, 200 V/us, an input for each transistor.
-    small: Drv8317h
+    small: Drv8317h(high-ohms: 65mohm, low-ohms: 65mohm)
     small.VM -- V12
     small.VIN_AVDD -- V12
     small.AGND -- GND

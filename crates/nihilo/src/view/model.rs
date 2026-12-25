@@ -7,7 +7,7 @@ use crate::board_picture;
 use nihilo_geom::exact::{Area, circle, polygon, rounded_rect};
 use nihilo_geom::{contains, copper};
 use nihilo_ir::*;
-use nihilo_mech::{Enclosure, Solid};
+use nihilo_mech::{Enclosure, Mesh, Solid};
 use serde::Serialize;
 use std::collections::BTreeMap;
 
@@ -66,6 +66,15 @@ pub enum Kind {
     Base,
     Plunger,
     Screw,
+    /// A `solid` that an assembly puts beside the device, or a screw in it.
+    Solid,
+}
+
+/// Something beside the device, in the axes of its board.
+#[derive(Clone, Debug)]
+pub struct Around {
+    pub mesh: Mesh,
+    pub metal: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -112,7 +121,7 @@ impl From<Glass> for GlassText {
     }
 }
 
-pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
+pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], pixels: &BTreeMap<PartId, (u32, u32)>) -> Model {
     let mut stuffs = Palette::default();
     let mut meshes = Vec::new();
     let mut items = Vec::new();
@@ -157,6 +166,9 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
             let low = p.bounds().is_some_and(|(_, high)| high[2] <= 0.0);
             printed(p, if low { Kind::Base } else { Kind::Plunger });
         }
+        for p in &e.doors {
+            printed(p, if p.name.starts_with("lid") { Kind::Lid } else { Kind::Base });
+        }
         let steel = stuffs.add(Stuff { rgb: [120, 122, 128], metal: 1.0, rough: 0.35, glows: false });
         let screws: Vec<Item> = screws(&d.board.holes, e)
             .into_iter()
@@ -167,6 +179,16 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, pixels: &BTreeMap<Pa
             })
             .collect();
         items.extend(screws);
+    }
+
+    for a in around {
+        let stuff = stuffs.add(match a.metal {
+            true => Stuff { rgb: [168, 171, 176], metal: 1.0, rough: 0.45, glows: false },
+            false => Stuff { rgb: [122, 132, 146], metal: 0.0, rough: 0.6, glows: false },
+        });
+        let mut s = Shape::default();
+        s.mesh(&a.mesh, stuff);
+        items.push(still(Kind::Solid, add(&s)));
     }
 
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
@@ -214,7 +236,7 @@ fn light(d: &Design, part: PartId) -> Light {
 }
 
 /// The plate with all holes one can see through.
-fn board(d: &Design, l: &Layout) -> Solid {
+pub fn board(d: &Design, l: &Layout) -> Solid {
     let b = &d.board;
     let mut s = Solid::new("board", "");
     let whole = match b.outline.is_empty() {
@@ -306,7 +328,15 @@ mod tests {
         base.cut(-4.6, -4.3, &[rounded_rect((c.0 - 2.5, c.1 - 1.4), (c.0 + 2.5, c.1 + 1.4), 0.1)]);
         base.cut(-4.3, -3.0, &[circle(c, 1.4)]);
         let screws_of = Screws { count: 1, thread_mm: 2.5, length_mm: 8.0 };
-        let e = Enclosure { base, lid: Solid::new("lid", ""), plungers: Vec::new(), screws: screws_of };
+        let e = Enclosure {
+            base,
+            lid: Solid::new("lid", ""),
+            plungers: Vec::new(),
+            doors: Vec::new(),
+            door_screws: None,
+            screws: screws_of,
+            notes: Diags::default(),
+        };
         let hole = BoardHole { x_mm: c.0, y_mm: c.1, thread_mm: 2.5, drill_mm: 2.7, keepout_mm: 6.0 };
         let all = screws(&[hole], &e);
         let (low, high) = all[0].bounds().unwrap();

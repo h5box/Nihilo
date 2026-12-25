@@ -7,6 +7,7 @@
  *
  * Left out: a crystal or a clock at XI, the oscillator inside is always used; the regulator with
  * its transistor at BASE; the drift with temperature; the error of the gain, which nobody states. */
+#include "model/filter/filter.h"
 #include "nh_model.h"
 
 #include <math.h>
@@ -46,6 +47,7 @@ typedef struct bridge {
     uint8_t next;
     bool asleep, waiting; /* a result is there to be read */
     bool early;           /* PD_SCK rose without one */
+    filter filter;
 } bridge;
 
 static nh_time period(nh_part *p) {
@@ -65,6 +67,7 @@ static void show(nh_part *p, bridge *b, bool high) {
 static void restart(nh_part *p, bridge *b) {
     b->asleep = b->waiting = false;
     b->pulses = 0;
+    filter_clear(&b->filter);
     b->chosen = 1; /* channel A, gain 128 */
     b->ready = nh_now(p) + SETTLES * period(p);
     b->off = NH_NEVER;
@@ -98,7 +101,7 @@ static int32_t convert(nh_part *p, bridge *b) {
         nh_fault(p, "the inputs of channel %c are at %.2f V: the amplifier needs 1.2 V to %.2f V", second ? 'B' : 'A',
                  middle, supply - MARGIN_HIGH);
     double volts = plus - minus + nh_stimulus(p, STIM_OFFSET);
-    volts += noise(b) * (nh_level(p, PIN_RATE) ? NOISE_FAST : NOISE_SLOW);
+    volts = filter_step(&b->filter, SETTLES, volts) + noise(b) * (nh_level(p, PIN_RATE) ? NOISE_FAST : NOISE_SLOW);
     double x = floor(volts * gain / (supply / 2) * FULL_SCALE + 0.5);
     return x <= -FULL_SCALE ? -(int32_t)FULL_SCALE : x >= FULL_SCALE - 1 ? (int32_t)FULL_SCALE - 1 : (int32_t)x;
 }
@@ -125,6 +128,7 @@ static void finish(nh_part *p, bridge *b) {
         /* What came in while the amplifier settles is thrown away. */
         b->chosen = choice;
         b->waiting = false;
+        filter_clear(&b->filter);
         b->ready = nh_now(p) + SETTLES * period(p);
         nh_drive(p, PIN_DOUT, NH_HIGH);
         return;

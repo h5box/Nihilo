@@ -7,10 +7,20 @@
  * registers of the second from the levels at its pins. The gates are driven by the
  * circuit elements of the package, whose currents are set here.
  *
+ * The buck converter of the DRV8323RS is in buck.h.
+ *
  * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
  * charge pump; the offset of the amplifiers, and so their calibration; that the DRV8353 waits another
  * 100 ns to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
+#include "model/ignored/ignored.h"
 #include "nh_model.h"
+
+#ifdef PIN_NSHDN
+#define HAS_BUCK 1
+#include "buck.h"
+#else
+#define HAS_BUCK 0
+#endif
 
 #ifdef PIN_NSCS
 #define BY_SPI 1
@@ -215,6 +225,12 @@ typedef struct driver {
     uint8_t bits;
     bool selected;
     nh_time clock_at;
+
+    nh_time next; /* when all but the converter is due */
+#if HAS_BUCK
+    converter_state buck;
+#endif
+    ignored ignored;
 } driver;
 
 /* ----------------------------------------------------------------- registers */
@@ -795,7 +811,7 @@ static void begin_mean(nh_part *p, driver *d, int k) {
     int high = 2 * k, low = high + 1;
     if (!u->pausing) {
         /* Asks at first, with what changes nothing, whether anybody could take a mean. */
-        if (halted(d, k) || !d->gates[high].on || d->gates[low].on ||
+        if (d->low_at != NH_NEVER || halted(d, k) || !d->gates[high].on || d->gates[low].on ||
             !nh_half_bridge(p, GATE[high], GATE[low], &(nh_half){0}))
             return;
         turn(p, d, high, false, sink_amps(d, high));
@@ -923,6 +939,27 @@ static nh_time run_gates(nh_part *p, driver *d) {
     return sooner(next, d->retry_at);
 }
 
+/* Until something is due, in the driver or in the converter beside it. */
+static void rest(nh_part *p, driver *d) {
+    nh_time next = d->next;
+#if HAS_BUCK
+    next = sooner(next, buck_go_on(p, &d->buck));
+#endif
+    nh_wake_at(p, next);
+}
+
+static nh_time ignores(nh_part *p, driver *d) {
+    static const char *const WHY[] = {0, "ENABLE is low", "COAST is set", "a gate drive fault is latched",
+                                      "an overcurrent is latched"};
+    bool stuck = d->mode == READY && d->tripped && d->retry_at == NH_NEVER;
+    unsigned why = !nh_level(p, PIN_ENABLE)                     ? 1
+                   : d->mode == READY && d->reg[DRIVER] & COAST ? 2
+                   : stuck && d->reg[STATUS1] & GDF             ? 3
+                   : stuck                                      ? 4
+                                                                : 0;
+    return ignored_ask(p, &d->ignored, read_inputs(p) != 0, why, WHY);
+}
+
 static void go_on(nh_part *p, driver *d) {
     nh_time now = nh_now(p), next = d->until;
     if (d->mode == WAKING && now >= d->until)
@@ -946,12 +983,16 @@ static void go_on(nh_part *p, driver *d) {
     } else {
         next = d->until;
     }
-    nh_wake_at(p, next);
+    d->next = sooner(next, ignores(p, d));
+    rest(p, d);
 }
 
 static void enable(nh_part *p, driver *d, bool high) {
     if (!high) {
         d->low_at = nh_now(p);
+        /* Which gates are on when it lets go of them, only the edges tell. */
+        for (int k = 0; k < PHASES; k++)
+            end_mean(p, d, k);
         return;
     }
     nh_time low = d->low_at == NH_NEVER ? 0 : nh_now(p) - d->low_at;
@@ -1057,6 +1098,9 @@ static void power(nh_part *p, void *state, bool on) {
         PIN_CAL,
 #endif
     };
+#if HAS_BUCK
+    buck_off(p, &d->buck);
+#endif
     if (!on)
         return;
     for (unsigned i = 0; i < sizeof PULLED / sizeof *PULLED; i++)
@@ -1070,11 +1114,16 @@ static void power(nh_part *p, void *state, bool on) {
     d->low_at = nh_now(p);
     d->retry_at = d->supply_low_at = NH_NEVER;
     enter(p, d, ASLEEP, NH_NEVER);
-    nh_wake_at(p, NH_NEVER);
+    d->next = NH_NEVER;
+    rest(p, d);
 }
 
 static void wake(nh_part *p, void *state) {
-    go_on(p, state);
+    driver *d = state;
+    if (HAS_BUCK && nh_now(p) < d->next)
+        rest(p, d);
+    else
+        go_on(p, d);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {

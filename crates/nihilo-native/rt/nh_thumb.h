@@ -350,6 +350,39 @@ NH_PURE nh_ffma(uint32_t d, uint32_t n, uint32_t m) {
             return all[i];
     return NH_DEFAULT_NAN;
 }
+/* FPMaxNum and FPMinNum: a quiet NaN loses against a number, and +0 is larger than -0. */
+static inline uint32_t nh_extreme(uint32_t a, uint32_t b, int smaller) {
+    if (nh_is_nan(a) || nh_is_nan(b)) {
+        if (!nh_is_nan(a) && !nh_is_signalling(b))
+            return a;
+        if (!nh_is_nan(b) && !nh_is_signalling(a))
+            return b;
+        return nh_which_nan(a, b);
+    }
+    float x = nh_float(a), y = nh_float(b);
+    if (x == y) /* the same, or zeros whose signs differ */
+        return smaller ? a | b : a & b;
+    return (x < y) == smaller ? a : b;
+}
+NH_PURE nh_fmaxnm(uint32_t a, uint32_t b, uint32_t c) {
+    (void)c;
+    return nh_extreme(a, b, 0);
+}
+NH_PURE nh_fminnm(uint32_t a, uint32_t b, uint32_t c) {
+    (void)c;
+    return nh_extreme(a, b, 1);
+}
+/* To whole numbers, which stay floating point */
+#define NH_TO_WHOLE(name, round)                                                                                       \
+    NH_PURE nh_##name(uint32_t v, uint32_t b, uint32_t c) {                                                            \
+        (void)b, (void)c;                                                                                              \
+        return nh_result(round(nh_float(v)), v, v);                                                                    \
+    }
+NH_TO_WHOLE(frinta, roundf)
+NH_TO_WHOLE(frintn, nearbyintf)
+NH_TO_WHOLE(frintp, ceilf)
+NH_TO_WHOLE(frintm, floorf)
+NH_TO_WHOLE(frintz, truncf)
 /* N Z C V of a comparison in bits 31 to 28 */
 NH_PURE nh_fcmp(uint32_t a, uint32_t b, uint32_t c) {
     (void)c;

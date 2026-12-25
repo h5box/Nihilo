@@ -1,4 +1,5 @@
-/* The I2C controller of hal.h against what the header promises, and against a target on two wires. */
+/* hal_i2c.c - for all packages of STM32: the I2C controller of hal.h against what the header promises, and against a
+ * target on two wires. */
 #include "program.h"
 
 #include "i2c_target.h"
@@ -7,11 +8,20 @@ static const struct {
     hal_i2c bus;
     int sda, scl;
 } buses[] = {
+#ifdef STM32G031
+    {HAL_I2C(PB7, PB8, I2C1), PIN_PB7, PIN_PB8},
+    {HAL_I2C(PA12, PA11, I2C2), PIN_PA12, PIN_PA11},
+#elif defined STM32F405
+    {HAL_I2C(PB7, PB8, I2C1), PIN_PB7, PIN_PB8},
+    {HAL_I2C(PB11, PB10, I2C2), PIN_PB11, PIN_PB10},
+    {HAL_I2C(PC9, PA8, I2C3), PIN_PC9, PIN_PA8},
+#else
     {HAL_I2C(PB7, PB8, I2C1), PIN_PB7, PIN_PB8},
     {HAL_I2C(PA8, PA9, I2C2), PIN_PA8, PIN_PA9},
     {HAL_I2C(PB5, PA8, I2C3), PIN_PB5, PIN_PA8},
 #ifdef BIG
     {HAL_I2C(PC7, PC6, I2C4), PIN_PC7, PIN_PC6},
+#endif
 #endif
 };
 static const hal_i2c bus = HAL_I2C(PB7, PB8, I2C1);

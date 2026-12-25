@@ -15,6 +15,25 @@ __attribute__((used)) static void unexpected(void) {
     }
 }
 
+#ifdef STM32G031
+/* RM0444 table 61 */
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define EXCEPTIONS(V) \
+    V(2, NMI_Handler) V(3, HardFault_Handler) V(11, SVC_Handler) V(14, PendSV_Handler) V(15, SysTick_Handler)
+#define INTERRUPTS(V) \
+    V(0, WWDG_IRQHandler) V(1, PVD_IRQHandler) V(2, RTC_TAMP_IRQHandler) V(3, FLASH_IRQHandler) \
+    V(4, RCC_IRQHandler) V(5, EXTI0_1_IRQHandler) V(6, EXTI2_3_IRQHandler) V(7, EXTI4_15_IRQHandler) \
+    V(9, DMA1_Channel1_IRQHandler) V(10, DMA1_Channel2_3_IRQHandler) V(11, DMA1_Ch4_5_DMAMUX1_OVR_IRQHandler) \
+    V(12, ADC1_IRQHandler) V(13, TIM1_BRK_UP_TRG_COM_IRQHandler) V(14, TIM1_CC_IRQHandler) V(15, TIM2_IRQHandler) \
+    V(16, TIM3_IRQHandler) V(17, LPTIM1_IRQHandler) V(18, LPTIM2_IRQHandler) V(19, TIM14_IRQHandler) \
+    V(21, TIM16_IRQHandler) V(22, TIM17_IRQHandler) V(23, I2C1_IRQHandler) V(24, I2C2_IRQHandler) \
+    V(25, SPI1_IRQHandler) V(26, SPI2_IRQHandler) V(27, USART1_IRQHandler) V(28, USART2_IRQHandler) \
+    V(29, LPUART1_IRQHandler)
+/* clang-format on */
+enum { INTERRUPT_COUNT = 32 };
+#define MORE(V)
+#else
 /* RM table 100; what stands empty there is `unexpected` here. MORE are those that only a chip of category 3
  * has, such as the STM32G474, whose TIM7 and COMP4 share theirs with others. */
 /* The program for layouts finds another one for such a list each time. */
@@ -60,6 +79,7 @@ enum { INTERRUPT_COUNT = 102 };
 #undef MORE
 #define MORE(V)
 #endif
+#endif
 
 #define WEAK(n, name) void name(void) __attribute__((weak, alias("unexpected")));
 EXCEPTIONS(WEAK)
@@ -88,9 +108,11 @@ __attribute__((section(".vectors"), used)) static const vector vectors[16 + INTE
 };
 
 void Reset_Handler(void) {
+#ifndef STM32G031
     /* The floating-point unit, before any code that might use it */
     io_set(SCB_CPACR, 0xfu << 20);
     __asm__ volatile("dsb\n isb");
+#endif
     const uint32_t *from = _sidata;
     for (uint32_t *to = _sdata; to < _edata;)
         *to++ = *from++;

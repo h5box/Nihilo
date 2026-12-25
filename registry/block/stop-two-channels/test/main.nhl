@@ -1,0 +1,220 @@
+// Motors behind a stop: pressed, with a contact that sticks, a transistor that has failed, a program that lost its pin.
+use capacitor/rvt
+use connector/jst-xh
+use connector/screw-terminal
+use fuse/0451
+use passive
+use power/k7805
+use mcu/ch32v003
+use block/stop-two-channels
+use bench/stop-button
+use world/bench-load
+use world/bench-supply
+use world/bench-touch
+use world/terminal
+
+device StopTest {
+    net PLUG 24V amps 11A
+    net VIN 24V amps 11A
+    net VOUT 24V amps 11A
+    net GND ground
+    net V5 5V
+    net SAYS
+    net START
+    net TERM
+    net BUTTON
+    plug: Screw2
+    plug.P1 -- PLUG
+    PLUG -- fuse: Fuse0451015 -- VIN
+    plug.P2 -- GND
+    motors: Screw2
+    motors.P1 -- VOUT
+    motors.P2 -- GND
+    VOUT -- bulk: Electrolytic(100uF, volts: 50V) -- GND
+    x: StopTwoChannels
+    x.vin -- VIN
+    x.gnd -- GND
+    x.vout -- VOUT
+    button: Xh4
+    button.P1 -- x.a_out
+    button.P2 -- x.a_in
+    button.P3 -- x.b_out
+    button.P4 -- x.b_in
+
+    mcu: Ch32v003
+    mcu.VDD -- V5
+    mcu.VSS -- GND
+    mcu.out(run) -- x.run
+    mcu.out(try) -- x.try
+    mcu.in(closed) -- x.closed
+    V5 -- r_closed: Res(10k) -- x.closed
+    mcu.in(start) -- START
+    V5 -- r_start: Res(10k) -- BUTTON
+    mcu.adc(before) -- x.before
+    mcu.adc(middle) -- x.middle
+    mcu.adc(end) -- x.end
+    mcu.uart(serial).tx -- SAYS
+    logic: Xh3
+    logic.P1 -- GND
+    logic.P2 -- TERM
+    logic.P3 -- BUTTON
+    // A wire of 24 V on either brings 2 mA into the controller.
+    SAYS -- r_says: Res(10k) -- TERM
+    BUTTON -- r_asks: Res(10k) -- START -- c_asks: Cap(100nF) -- GND
+    down: K7805
+    down.VIN -- VIN
+    down.GND -- GND
+    down.VOUT -- V5
+    V5 -- c_down: Cap(10uF, volts: 10V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- logic.P2
+        starts: Touch
+        starts.P -- logic.P3
+        starts.N -- GND
+        load: BenchLoad
+        load.P -- motors.P1
+        load.N -- motors.P2
+        stop: StopButton
+        stop.A1 -- button.P1
+        stop.A2 -- button.P2
+        stop.B1 -- button.P3
+        stop.B2 -- button.P4
+        // What goes wrong.
+        wire_a: Touch
+        wire_a.P -- button.P2
+        wire_a.N -- GND
+        wire_b: Touch
+        wire_b.P -- button.P4
+        wire_b.N -- GND
+        lost: Touch(100ohm)
+        lost.P -- x.second_on
+        lost.N -- GND
+        dead_1: Weld
+        dead_1.P -- VIN
+        dead_1.N -- x.between
+        dead_2: Weld
+        dead_2.P -- x.between
+        dead_2.N -- VOUT
+    }
+    board { size 90mm x 60mm; place plug edge left; place motors edge right; place button edge bottom; place logic edge top }
+}
+
+// Started, stopped, released, which starts nothing, and started again.
+scenario works for 1.2s {
+    set starts.volts 0V
+    set supply.volts 24V
+    expect term "ready" by 150ms
+    expect volts VOUT -0.1V..4V to 1ms
+    expect volts VOUT -0.1V..0.3V from 1ms to 200ms
+    at 200ms set starts.touching 1
+    at 250ms set starts.touching 0
+    at 300ms set load.amps 10A
+    expect volts VOUT 21V..27V from 240ms to 499ms
+    at 500ms { set stop.a 0; set stop.b 0 }
+    expect volts VOUT -0.8V..0.3V from 505ms to 799ms
+    expect term "stopped" by 520ms
+    at 600ms { set stop.a 1; set stop.b 1; set load.amps 0A }
+    at 800ms set starts.touching 1
+    expect volts VOUT 21V..27V from 850ms
+    expect term never "broken"
+}
+
+// The first contact sticks: the program ends it, and keeps it so.
+scenario contact-a-sticks for 600ms {
+    set starts.volts 0V
+    set supply.volts 24V
+    at 200ms set starts.touching 1
+    at 300ms set load.amps 1A
+    at 400ms set stop.b 0
+    expect volts VOUT 23.7V..24.1V from 240ms to 399ms
+    expect volts VOUT -0.8V..0.3V from 420ms
+    expect term "broken: contact a" by 550ms
+}
+
+// The second one sticks: the first ends it without a program.
+scenario contact-b-sticks for 600ms {
+    set starts.volts 0V
+    set supply.volts 24V
+    at 200ms set starts.touching 1
+    at 300ms set load.amps 1A
+    at 400ms set stop.a 0
+    expect volts VOUT 23.7V..24.1V from 240ms to 399ms
+    expect volts VOUT -0.8V..0.3V from 410ms
+    expect term "broken: contact b" by 550ms
+}
+
+// The pin of the program is stuck high.
+scenario program-lost for 600ms {
+    set starts.volts 0V
+    set supply.volts 24V
+    set lost.volts 5V
+    at 200ms set starts.touching 1
+    at 300ms set load.amps 1A
+    at 350ms set lost.touching 1
+    at 400ms { set stop.a 0; set stop.b 0 }
+    expect volts VOUT 23.7V..24.1V from 240ms to 399ms
+    expect volts VOUT -0.8V..0.3V from 410ms
+}
+
+// A wire of the stop has worn through and touches 28 V: the other channel is still there, and nothing gets into 5 V.
+scenario wire-touches for 600ms {
+    set starts.volts 0V
+    set supply.volts 28V
+    set wire_a.volts 28V
+    at 200ms set starts.touching 1
+    at 300ms set load.amps 1A
+    at 350ms set wire_a.touching 1
+    at 400ms { set stop.a 0; set stop.b 0 }
+    expect volts VOUT -0.8V..0.3V from 420ms
+    expect volts V5 4.9V..5.1V from 100ms
+    expect term "broken: contact a" by 550ms
+}
+
+scenario other-wire-touches for 600ms {
+    set starts.volts 0V
+    set supply.volts 28V
+    set wire_b.volts 28V
+    at 200ms set starts.touching 1
+    at 300ms set load.amps 1A
+    at 350ms set wire_b.touching 1
+    at 400ms { set stop.a 0; set stop.b 0 }
+    expect volts VOUT -0.8V..0.3V from 410ms
+    expect volts V5 4.9V..5.1V from 100ms
+    expect term "broken: contact b" by 550ms
+}
+
+// A transistor that has failed closed is found before anything starts.
+scenario first-has-failed for 400ms {
+    set starts.volts 0V
+    set supply.volts 24V
+    set dead_1.closed 1
+    at 200ms set starts.touching 1
+    expect term "broken: the first" by 150ms
+    expect volts VOUT -0.8V..0.3V from 1ms
+}
+
+scenario second-has-failed for 1s {
+    set starts.volts 0V
+    set supply.volts 24V
+    set dead_2.closed 1
+    at 600ms set starts.touching 1
+    expect term "broken: the second" by 550ms
+    // Nothing but its own 4.7 kohm empties 100 uF.
+    expect volts VOUT -0.1V..10V from 900ms
+}
+
+// The lowest and the highest supply.
+scenario lowest for 500ms {
+    set starts.volts 0V
+    set supply.volts 9V
+    at 200ms set starts.touching 1
+    at 300ms set load.amps 10A
+    expect volts VOUT 8.4V..9.1V from 240ms to 399ms
+    at 400ms { set stop.a 0; set stop.b 0 }
+    expect volts VOUT -0.8V..0.3V from 410ms
+}

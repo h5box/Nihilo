@@ -4,6 +4,7 @@ mod explain;
 mod header;
 mod packages;
 mod place;
+mod seal;
 mod sources;
 
 pub use packages::headers;
@@ -159,7 +160,7 @@ impl Job<'_> {
         let some = |spare: bool| units.iter().zip(&objects).filter(move |(u, _)| u.spare == spare).map(|(_, o)| o.clone());
         let elf = self.cc.program(&Vec::from_iter(some(false)), &self.link_flags(&others.script, &others.routines, some(true)), "elf");
         let elf = elf.map_err(|e| explain::linking(e, self, &units, &objects))?;
-        let mut f = Firmware::read(&elf.path, self.mcu)?;
+        let mut f = Firmware::read(&self.sealed(&elf.path)?, self.mcu)?;
         if f.image.is_empty() {
             let script = &self.packages.script_file;
             return Err(Diag::error("S010", format!("the linker script `{script}` keeps nothing of the firmware")).into());
@@ -208,6 +209,14 @@ impl Job<'_> {
         flags.extend(spare.map(|o| o.display().to_string()));
         flags.push("-Wl,--end-lib".into());
         flags
+    }
+
+    /// The program with its own length and checksum inside, if it has a place for them.
+    fn sealed(&self, elf: &Path) -> Result<PathBuf, Diag> {
+        let bytes = std::fs::read(elf).map_err(|e| Diag::error("T001", format!("cannot read {}: {e}", elf.display())))?;
+        let sealed = seal::seal(&bytes).map_err(|why| Diag::error("S010", why))?;
+        let Some(sealed) = sealed else { return Ok(elf.to_path_buf()) };
+        Ok(self.cc.directory([("firmware.elf", sealed)])?.join("firmware.elf"))
     }
 
     fn compile(&self, units: &[Unit], flags: &[String]) -> Result<Vec<Built>, Diags> {

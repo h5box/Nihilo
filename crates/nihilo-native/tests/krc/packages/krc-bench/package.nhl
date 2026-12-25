@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "What the board of the KRC actuator needs beyond the registry"
+use model/ignored
 
 // The board carries the DRV8323RS: this chip and a buck converter. drv8323.c is that of the registry; the test
 // puts it here. All three gates may charge with 1 A at once.

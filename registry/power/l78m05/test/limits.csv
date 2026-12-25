@@ -1,7 +1,17 @@
 # L78M, DS0425 Rev 24, September 2020
 # Junction is the "operating junction temperature range" of the absolute maximum table for L78MxxAB; theta-JA is that of DPAK.
+# No lowest absolute voltage is printed for INPUT: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-L78m05,absolute,INPUT,,35V,5
+L78m05,absolute,INPUT,-0.3V,35V,5
 L78m05,amps,,,0.5A,1
 L78m05,theta-ja,,,100C/W,5
 L78m05,junction,,-40C,125C,5
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+L78m05,ambient,,,,-
+# only operating junction ranges (p. 5): C 0..150, AC 0..125, AB -40..125 C
+L78m05,operating,INPUT,7V,25V,7
+# test range of the output voltage; no recommended range given
+L78m05,operating,OUTPUT,4.75V,5.25V,7
+# L78M05C, 5..350 mA, VI 7..20 V, table at TJ 25 C; L78M05AB/AC: 4.8..5.2 V over temperature (p. 8)
+L78m05,watts,,,,-
+# "Internally limited" (p. 5)

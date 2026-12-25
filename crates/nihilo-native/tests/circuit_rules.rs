@@ -2535,3 +2535,76 @@ fn a_current_of_a_load_that_falls_asleep() {
         }
     }
 }
+
+/// A model whose clock ran ahead tells the circuit of a moment that the next one does not know of
+/// yet. Backwards the supplies would find charges that never flowed.
+#[test]
+fn nobody_goes_back() {
+    let mut b = Bench::new();
+    b.supply("V", 3.3).source("s", "V", 3.3, 0.1);
+    b.element("c", Capacitor, &["V", "GND"], &[("farads", 1e-5)]);
+    b.outside("load", Load, &["V", "GND"], &[("amps", 0.01)]);
+    let d = Device::of(&b);
+    let amps = d.param("load.e.amps");
+    for fidelity in BOTH {
+        let ask = |back: u64| {
+            let from = 1_000_000_000u64;
+            let text =
+                format!("{from} ahead 4000000000 {amps} 0.02\n{} volts {}\n6000000000 end\n", from + 4_000_000_000 - back, d.net("V"));
+            d.try_run(&text, &[fidelity]).unwrap().error().map(str::to_string)
+        };
+        assert_eq!(ask(0), None);
+        let said = ask(1_000_000).expect("it went back");
+        assert!(said.contains("go back from 0.005 s to 0.004999 s"), "{said}");
+    }
+}
+
+/// Where there is no solution, the message says whose current does not settle. 720 kV over some
+/// micro-ohms are more than Newton's method gets hold of.
+#[test]
+fn whose_current_does_not_settle() {
+    let mut b = Bench::new();
+    b.supply("V", 3.3);
+    b.element("s", Supply, &["V", "GND"], &[("volts", 720e3), ("ohms", 330.0)]);
+    b.element("amp", Opamp, &["IN", "FB", "OUT", "V", "GND"], &[("gbw", 4e3), ("gain", 5.9), ("ohms", 1.2e-5)]);
+    let ldo = [("volts", 24.0), ("dropout_ohms", 3.9e-4), ("limit", 0.67), ("out_ohms", 7.7e-4), ("short", 820e3)];
+    b.element("ldo", Ldo, &["V", "OUT", "GND", "V"], &ldo);
+    let d = Device::of(&b);
+    let run = d.try_run("1000000 end\n", &["fast"]).unwrap();
+    let said = run.error().expect("it has a solution");
+    assert!(said.contains("the current of amp does not settle"), "{said}");
+}
+
+/// A load switch that lets no more than its limit through, into what it feeds: a big capacitor, a
+/// load, then a short, and back again when the short is over. Against the formula: the capacitor
+/// charges with the limit less the load, on a straight line.
+#[test]
+fn a_switch_with_a_limit_charges_on_a_line() {
+    let (volts, limit, load, farads, ohms) = (5.0, 0.5, 10.0, 100e-6, 0.085);
+    let mut b = Bench::new();
+    b.supply("V5", volts).supply("OUT", volts).source("s", "V5", volts, 0.01);
+    b.element("u", Switch, &["V5", "OUT"], &[("ron", ohms), ("roff", 1e9), ("limit", limit)]);
+    b.element("c", Capacitor, &["OUT", "GND"], &[("farads", farads), ("esr", 0.01)]);
+    b.resistor("r", "OUT", "GND", load);
+    let d = Device::of(&b);
+    let (on, out, begins) = (d.param("u.e.closed"), d.net("OUT"), 1e-3);
+    for fidelity in BOTH {
+        let mut s = Script::default();
+        s.at(begins, at_once(on, 1.0));
+        let asked = [0.2e-3, 0.5e-3, 1e-3, 1.5e-3, 5e-3];
+        let mut text = s.text();
+        for t in asked {
+            text += &format!("{} volts {out}\n", ps(begins + t));
+        }
+        text += &format!("{} stats\n{0} end\n", ps(begins + 5e-3));
+        let run = d.try_run(&text, &[fidelity]).unwrap();
+        assert!(run.error().is_none(), "{:?}", run.error());
+        // Up to the resistance of the switch the current is the limit.
+        let end = volts * load / (load + ohms + 0.01);
+        for ((_, v), t) in run.volts().iter().zip(asked) {
+            let filling = limit * load * (1.0 - (-t / (load * farads)).exp());
+            let want = if filling < volts - limit * (ohms + 0.01) { filling } else { end };
+            near(&format!("{fidelity}, {t} s"), v[0], want, 0.01);
+        }
+    }
+}

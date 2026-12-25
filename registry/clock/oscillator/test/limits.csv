@@ -1,0 +1,8 @@
+# YXC YSO110TR "Wide Voltage"
+part,what,pin,low,high,page
+Oscillator40MHz,operating,VDD,1.8V,3.3V,1
+Oscillator40MHz,absolute,VDD,,,-
+Oscillator40MHz,ambient,,-40C,85C,1
+Oscillator40MHz,junction,,,,-
+Oscillator40MHz,theta-ja,,,,-
+Oscillator40MHz,esd-hbm,,,,-

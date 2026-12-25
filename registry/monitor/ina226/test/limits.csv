@@ -4,8 +4,9 @@
 # Limits that hang on another pin, or that the package has no word for:
 # Ina226 absolute SCL: -0.3V to VS+0.3V, page 4
 # Ina226 operating VBUS: 0V to 36V, page 5
+# No lowest absolute voltage is printed for VS: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
-Ina226,absolute,VS,,6V,4
+Ina226,absolute,VS,-0.3V,6V,4
 Ina226,absolute,IN_P,-0.3V,40V,4
 Ina226,absolute,IN_N,-0.3V,40V,4
 Ina226,absolute,VBUS,-0.3V,40V,4
@@ -15,3 +16,12 @@ Ina226,theta-ja,,,171.4C/W,4
 Ina226,junction,,,150C,4
 Ina226,ambient,,-40C,125C,4
 Ina226,esd-hbm,,,2.5kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Ina226,absolute,ALERT,,,-
+# not listed; the table has only SDA (-0.3..6 V) and SCL (-0.3 V..VS+0.3 V)
+Ina226,max,ALERT,,10mA,4
+# absolute, open-drain digital output current; VOL tested at 3 mA
+Ina226,max,SDA,,10mA,4
+# absolute, open-drain digital output current; VOL tested at 3 mA
+Ina226,over-supply,SCL,,0.3V,4
+# above VS; low end -0.3 V

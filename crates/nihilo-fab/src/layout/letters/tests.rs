@@ -18,7 +18,7 @@ fn some(r: &mut Random) -> Vec<Label> {
         choices.sort_by(|a, b| a.cost.total_cmp(&b.cost));
         let row = if k < in_row { (0..in_row).filter(|n| n.abs_diff(k) == 1).collect() } else { Vec::new() };
         let layer = if k < in_row { Face::Top } else { Face::ALL[r.below(2)] };
-        Label { text: String::new(), layer, worth: WORTH[1 + r.below(2)], choices, home, row }
+        Label { text: String::new(), layer, worth: WORTH[1 + r.below(3)], choices, home, row }
     };
     (0..6).map(|k| label(k, r)).collect()
 }

@@ -283,6 +283,7 @@ fn action(d: &Design, a: &Action) -> String {
         Action::Pulse { part: p, stimulus, value, hold } => format!("{}.{stimulus} is {value} for {}", part(p), seconds(*hold)),
         Action::Send { part: p, bytes } => format!("{} sends \"{}\"", part(p), bytes.escape_ascii()),
         Action::Ambient { celsius, over } => format!("the air becomes {celsius} C{}", slowly(over)),
+        Action::Hang { part: p } => format!("the program of {} hangs", part(p)),
     }
 }
 

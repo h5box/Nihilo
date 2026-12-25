@@ -5,6 +5,6 @@ pad,name,kind
 3,NC,no-connect
 4,VCAP,analog
 5,VS,power-in
-6,GATE,output
+6,GATE,analog
 7,OV,input
 8,SRC,analog

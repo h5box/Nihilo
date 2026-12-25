@@ -15,8 +15,12 @@ Tps259474,absolute,OVLO,-0.3V,6.5V,6
 Tps259474,absolute,PGTH,-0.3V,6.5V,6
 Tps259474,absolute,PG,-0.3V,6.5V,6
 Tps259474,operating,IN,2.7V,23V,7
-Tps259474,operating,OUT,,23V,7
+Tps259474,operating,OUT,0V,23V,7
 Tps259474,amps,,,5.5A,7
 Tps259474,theta-ja,,,74.5C/W,7
 Tps259474,junction,,-40C,125C,7
 Tps259474,esd-hbm,,,2kV,6
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Tps259474,ambient,,-40C,125C,65
+# only as Op Temp in the ordering table; recommended junction is -40..125 C (p. 7)
+Tps259474,watts,,,,-

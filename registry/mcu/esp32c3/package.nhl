@@ -108,7 +108,8 @@ part Esp32c3Mini1 {
         isa rv32imc
         flash 4096KiB at 0x42000000
         ram 384KiB at 0x3fc80000
-        cache 16KiB line 32 ways 8 // TRM 3.3.3.2
+        cache 16KiB line 32 ways 8 oldest-first // TRM 3.3.3.2; which line goes is measured, as are the cycles: docs/TRUTH.md
+        cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5 divide 3 divisor-zeros 1 unaligned 1 across 1 csr 4
         rewritable 8KiB // what hal_store.h uses
         // Constants and code in RAM, TRM 3.3.2 and 3.3.3
         window 4096KiB at 0x3c000000 of 0x42000000

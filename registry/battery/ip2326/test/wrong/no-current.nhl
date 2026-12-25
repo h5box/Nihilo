@@ -1,0 +1,92 @@
+// C001
+use passive
+use battery/ip2326
+use led/indicator
+use bench
+use world/bench-supply
+
+// Nothing says how much the battery may have: ISET is open.
+device Wrong {
+    net PORT 5V
+    net VIN 5V
+    net INPUT 5V
+    net LX
+    net BST
+    net VSYS 8.4V
+    net VOUT 8.4V
+    net MIDDLE
+    net TAP
+    net LED
+    net STAT
+    net GND ground
+    net VSET
+    net TIME_SET
+    net VIN_UVSET
+    net VIN_OVSET
+    net CON_SEL
+    net NTC
+
+    u: Ip2326
+    u.VIN -- VIN
+    u.EN -- INPUT
+    u.LX -- LX
+    u.BST -- BST -- c2: Cap(100nF, volts: 25V) -- LX
+    u.VSYS -- VSYS
+    u.VOUT -- VOUT
+    u.PGND -- GND
+    u.GND -- GND
+    u.VBATM -- TAP -- rcb: Res(220) -- MIDDLE
+    u.VBAT_GND -- GND
+    u.BAT_STAT -- STAT -- rs: Res(10k) -- GND
+    u.LED -- LED -- rled: Res(100) -- d1: Led(red) -- GND
+    u.VSET -- VSET
+    u.TIME_SET -- TIME_SET
+    u.VIN_UVSET -- VIN_UVSET
+    u.VIN_OVSET -- VIN_OVSET
+    u.CON_SEL -- CON_SEL
+    u.NTC -- NTC
+    INPUT -- c1: Cap(10uF, volts: 25V) -- GND
+    VSYS -- c5: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c7: Cap(10uF, volts: 25V) -- GND
+    VOUT -- c8: Cap(100nF, volts: 25V) -- TAP -- c9: Cap(100nF, volts: 25V) -- GND
+
+    harness {
+        source: BenchSupply
+        source.P -- PORT
+        source.N -- GND
+        cable: BenchCoil(1uH, ohms: 0.1ohm)
+        cable.A -- PORT
+        cable.B -- INPUT
+        r1: BenchOhms
+        r1.A -- INPUT
+        r1.B -- VIN
+        coil: BenchCoil(2.2uH)
+        coil.A -- INPUT
+        coil.B -- LX
+        pack: BenchCells
+        pack.P -- VOUT
+        pack.M -- MIDDLE
+        pack.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+        rvset: BenchOhms
+        rvset.A -- VSET
+        rvset.B -- GND
+        rot: BenchOhms
+        rot.A -- TIME_SET
+        rot.B -- GND
+        ruv: BenchOhms
+        ruv.A -- VIN_UVSET
+        ruv.B -- GND
+        rov: BenchOhms
+        rov.A -- VIN_OVSET
+        rov.B -- GND
+        rcon: BenchOhms
+        rcon.A -- CON_SEL
+        rcon.B -- GND
+        rntc: BenchOhms
+        rntc.A -- NTC
+        rntc.B -- GND
+    }
+}

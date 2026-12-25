@@ -15,7 +15,7 @@ static double ilim_ohms(nh_part *p) {
  * ground, and what stands there is the current through its transistor. */
 static double share(nh_part *p) {
     double low = fmin(nh_volts(p, PIN_OUT1), nh_volts(p, PIN_OUT2)) - nh_volts(p, PIN_PGND);
-    return low / 0.258 * ilim_ohms(p) / 64e3;
+    return low / nh_param(p, PARAM_LOW_OHMS) * ilim_ohms(p) / 64e3;
 }
 static void check(nh_part *p) {
     if (ilim_ohms(p) < 14.9e3)
@@ -23,8 +23,8 @@ static void check(nh_part *p) {
 }
 #define CHECK check
 static const kind KIND = {
-    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND, 0.307, 0.258},
-             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND, 0.307, 0.258}},
+    .legs = {{ELEM_H1_CLOSED, ELEM_L1_CLOSED, PIN_OUT1, PIN_VM, PIN_PGND},
+             {ELEM_H2_CLOSED, ELEM_L2_CLOSED, PIN_OUT2, PIN_VM, PIN_PGND}},
     .delay = 700 * NH_NS,
     .dead = 220 * NH_NS,
     .blank = 2 * NH_US,

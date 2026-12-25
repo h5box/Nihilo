@@ -1,0 +1,25 @@
+// S002
+// A coin beside a supply of 3.3 V, for the clock, without a diode between them.
+use passive
+use battery/cells
+use world/bench-supply
+
+device Wrong {
+    net GND ground
+    net COIN 3V
+    net HIGH 3.3V
+    coin: Cr2032
+    coin.PLUS -- COIN
+    coin.MINUS -- GND
+    HIGH -- r1: Res(1k) -- COIN
+    COIN -- r2: Res(100k) -- GND
+    harness {
+        high: BenchSupply
+        high.P -- HIGH
+        high.N -- GND
+    }
+}
+
+scenario kept for 0.5s {
+    set high.volts 3.3V
+}
