@@ -1178,7 +1178,15 @@ fn a_sensor_behind_a_filter() {
 fn a_ground_pin_on_a_supply() {
     assert_eq!(with("x: Thrifty\nx.VCC -- V3\nx.GND -- V3"), ["C001"]);
     // On the lower of two cells it stands right; with its supply at the same height or below it does not.
-    assert!(!with("net LOW 3V\nnet HIGH 6V\nx: Thrifty\nx.VCC -- HIGH\nx.GND -- LOW").contains(&"C001".to_string()));
+    // What it gets is counted from there: it bears 5.5 V.
+    let on_a_cell = |high: &str| {
+        let mut codes = with(&format!("net LOW 3V\nnet HIGH {high}\nx: Thrifty\nx.VCC -- HIGH\nx.GND -- LOW"));
+        codes.retain(|c| ["C001", "C003", "C004"].contains(&c.as_str()));
+        codes
+    };
+    assert_eq!(on_a_cell("6V"), [""; 0]);
+    assert_eq!(on_a_cell("8.8V"), ["C003"]);
+    assert_eq!(on_a_cell("9.2V"), ["C004"]);
     assert!(with("net LOW 3V\nnet HIGH 6V\nx: Thrifty\nx.VCC -- LOW\nx.GND -- HIGH").contains(&"C001".to_string()));
 }
 

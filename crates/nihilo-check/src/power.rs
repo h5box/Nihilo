@@ -60,6 +60,13 @@ fn supplied_above(f: &Facts, id: PartId, volts: f64) -> bool {
     pins.filter(|(p, _)| p.kind == PinKind::PowerIn).any(|(_, n)| n.is_some_and(|n| f.d.nets[n].volts.is_some_and(|v| v > volts)))
 }
 
+/// Voltage of the part's own ground, not 0 for one that watches the upper of two cells.
+fn stands_at(f: &Facts, id: PartId) -> f64 {
+    let pins = f.d.def(id).pins.iter().zip(&f.d.parts[id].pins).filter(|(p, _)| p.kind == PinKind::Ground);
+    let lowest = pins.map(|(_, n)| n.and_then(|n| f.d.nets[n].volts).unwrap_or(0.0)).fold(f64::INFINITY, f64::min);
+    if lowest.is_finite() && lowest > 0.0 && supplied_above(f, id, lowest) { lowest } else { 0.0 }
+}
+
 fn unconnected(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
@@ -212,8 +219,12 @@ fn voltages(f: &Facts, out: &mut Diags) {
                 }
                 continue;
             };
+            // All that a document says is counted from the part's own ground.
+            let floor = stands_at(f, r.part);
+            let v = v - floor;
+            let maker = maker.map(|(from, made)| (from, Range { min: made.min - floor, max: made.max - floor }));
             let show = |x| format_si(x, Unit::Volt);
-            let ceiling = [def.absolute.map(|a| a.max), def.absolute_over_supply.and_then(|o| Some(o + f.cell_volts(*r)?))]
+            let ceiling = [def.absolute.map(|a| a.max), def.absolute_over_supply.and_then(|o| Some(o + f.cell_volts(*r)? - floor))]
                 .into_iter()
                 .flatten()
                 .fold(f64::INFINITY, f64::min);

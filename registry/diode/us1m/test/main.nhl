@@ -4,7 +4,7 @@ use world/bench-load
 
 device Rectifier {
     net VIN 12V
-    net OUT 10.3V
+    net OUT 10.5V
     net GND ground
     VIN -- d: Us1m -- OUT
     harness {
