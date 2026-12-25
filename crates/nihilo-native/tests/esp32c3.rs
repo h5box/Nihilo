@@ -407,6 +407,22 @@ fn measures_what_a_real_chip_measured() {
     assert!(compared > 150, "{compared}");
 }
 
+/// Whoever links with ESP-IDF's esp32c3.rom.ld is told which function is missing.
+#[test]
+fn a_call_of_the_rom_is_named() {
+    for (at, wanted) in [
+        ("0x40000358", "memcpy() of the ROM, at 0x40000358, is not modelled"),
+        ("0x400018b4", "a function for the radio"),
+        ("0x4000035a", "where no function begins"),
+        ("0x3ff00000", "where there is no code"),
+    ] {
+        let program =
+            format!("#define CARELESS\n#include \"hal.h\"\nint main(void) {{\n((void (*)(void)){at}u)();\nfor (;;)\nhal_idle();\n}}\n");
+        let (_, faults, _) = simulated("calls-the-rom", include_str!("esp32c3/alone.nhl"), &program);
+        assert!(faults.iter().any(|f| f.contains(wanted)), "{at}: {faults:?}");
+    }
+}
+
 /// The serial port of the ROM holds IO21 high from the start. Only what the program itself drives counts as its doing.
 #[test]
 fn the_rom_is_not_the_firmware() {

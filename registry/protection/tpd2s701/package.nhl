@@ -19,8 +19,8 @@ part Tpd2s701 {
     pin 6 MODE passive absolute -0.3V..7.7V
     pin 7 VPWR power-in operating 4.5V..7V absolute -0.3V..7.7V
     pin 8 VREF power-in operating 3V..3.6V absolute -0.3V..6V
-    pin 9 DP passive
-    pin 10 DM passive
+    pin 9 DP passive supply VREF absolute -0.3V.. over-supply 0.3V
+    pin 10 DM passive supply VREF absolute -0.3V.. over-supply 0.3V
     need decoupling VPWR 1uF within 6mm
     need decoupling VREF 1uF within 6mm
     // The clamps at the socket: figure 6 for the voltage, figures 2 and 3 for the slope, 20 to 25 V at the 16 A which a

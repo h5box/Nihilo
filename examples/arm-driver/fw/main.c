@@ -106,7 +106,7 @@ static void measure(uint32_t now) {
     if (!watched)
         guard_supply_unknown(&arm, now);
     /* The firmware says on, and the line says off: that was the monitor. */
-    if (supplied && hal_pin_read(BOARD_CHAIN) && !hal_pin_read(BOARD_ALLOWED))
+    if (supplied && hal_pin_read(BOARD_CHAIN) && !hal_pin_read(BOARD_PERMITTED))
         guard_short(&arm, now);
 }
 
@@ -115,7 +115,7 @@ int main(void) {
     hal_pin_mode(BOARD_SUPPLY, HAL_OUT);
     hal_pin_mode(BOARD_STATUS, HAL_OUT);
     hal_pin_mode(BOARD_CHAIN, HAL_IN);
-    hal_pin_mode(BOARD_ALLOWED, HAL_IN);
+    hal_pin_mode(BOARD_PERMITTED, HAL_IN);
     hal_pin_mode(BOARD_BUTTON, HAL_IN_PULLUP);
     hal_i2c_init(BOARD_SENSE, I2C_HZ);
     hal_usb_init(BOARD_COMPUTER);

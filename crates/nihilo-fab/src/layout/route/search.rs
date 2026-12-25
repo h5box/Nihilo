@@ -13,6 +13,8 @@ const START: usize = 9;
 const STATES: usize = 9;
 /// A pressure under which nobody shares a place.
 pub const HARD: u32 = 1 << 20;
+/// So many nodes are looked at for a pocket around an end.
+const POCKET: usize = 10_000;
 /// What the bends of most ways cost together.
 const BENDS: u32 = 60;
 
@@ -113,6 +115,8 @@ pub struct Search {
     starts: Vec<u32>,
     goals: Vec<u32>,
     near: Vec<u32>,
+    /// The round in which a node was reached, times two, and one more if from the target.
+    pocket: Vec<u64>,
     /// The round in which it was found, and the least way to the target.
     ahead: Vec<u64>,
     round: u32,
@@ -176,6 +180,7 @@ impl Search {
             starts: vec![0; n],
             goals: vec![0; n],
             near: vec![0; n],
+            pocket: vec![0; n],
             ahead: vec![0; n],
             round: 0,
             heap: BinaryHeap::new(),
@@ -188,6 +193,9 @@ impl Search {
     /// A cheap way and its price. Every node remembers only the best way to it,
     /// so bends are not always counted right.
     pub fn quick(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
+        if e.pressure >= HARD && e.to_plane.is_none() && self.is_enclosed(&Walk::new(r, extra, prices, e)) {
+            return None;
+        }
         self.spaced(r, e, |search, e| search.any(r, extra, prices, e))
     }
 
@@ -207,6 +215,40 @@ impl Search {
                 None => return Some(found),
             }
         }
+    }
+
+    /// Whether one of the two ends lies in a small pocket without a way out. A search would look at the
+    /// whole board before it knew.
+    fn is_enclosed(&mut self, w: &Walk<false>) -> bool {
+        self.begin(w);
+        let sides = [2 * u64::from(self.round), 2 * u64::from(self.round) + 1];
+        let mut open = [w.errand.from, w.errand.to].map(|ends| ends.iter().map(|end| end.node as usize).collect::<Vec<_>>());
+        for (nodes, side) in open.iter().zip(sides) {
+            nodes.iter().for_each(|node| self.pocket[*node] = side);
+        }
+        // By turns, so that the smaller pocket ends the search.
+        for _ in 0..POCKET {
+            for i in 0..2 {
+                let Some(node) = open[i].pop() else { return true };
+                self.effort += 1;
+                let along = (0..DIRECTIONS).filter_map(|d| {
+                    let next = node.wrapping_add_signed(w.step[d]);
+                    (next < w.nodes).then(|| (next, w.others(0, node, next, d).is_some()))
+                });
+                let through = w.other_layers(node).filter(|_| w.drop(node).is_some()).map(|k| (k, w.free(w.thin(k))));
+                for (next, free) in along.chain(through) {
+                    // The end itself may lie where nothing else may.
+                    if self.pocket[next] == sides[1 - i] {
+                        return false;
+                    }
+                    if free && self.pocket[next] != sides[i] {
+                        self.pocket[next] = sides[i];
+                        open[i].push(next);
+                    }
+                }
+            }
+        }
+        false
     }
 
     fn any(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
@@ -811,6 +853,42 @@ mod tests {
             }
         }
         None
+    }
+
+    /// Whoever is said to be enclosed finds no way, however long the search takes.
+    #[test]
+    fn who_is_enclosed_has_no_way() {
+        let mut rng = Random(9);
+        let prices = Prices { step: [[[10, 14]; MOST_LAYERS]; 2], via: [60, 90], bend: [8, 40], thin: [30, 300], tight: 20 };
+        let mut seen = [0; 2];
+        for round in 0..2000 {
+            let r = random(&mut rng, [2, 2, 4, 3][round % 4]);
+            let extra = vec![0; r.nodes()];
+            let open: Vec<u32> = (0..r.nodes() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
+            let mut end = || [End { node: open[rng.below(open.len())], ways: 0xff }];
+            let (from, to) = (end(), end());
+            if from[0].node == to[0].node {
+                continue;
+            }
+            let e = Errand {
+                owner: ME,
+                supply: false,
+                from: &from,
+                to: &to,
+                aim: 1,
+                to_plane: None,
+                near_pads: &[],
+                vias: &[],
+                pressure: HARD,
+                limit: u32::MAX,
+            };
+            let mut search = Search::new(&r, u64::MAX);
+            let enclosed = search.is_enclosed(&Walk::new(&r, &extra, &prices, &e));
+            let found = search.any(&r, &extra, &prices, &e).filter(|(_, price)| *price < HARD);
+            assert!(!enclosed || found.is_none(), "round {round}");
+            seen[usize::from(enclosed)] += 1;
+        }
+        assert!(seen.iter().all(|n| *n > 40), "{seen:?}");
     }
 
     #[test]

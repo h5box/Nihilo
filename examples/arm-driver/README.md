@@ -12,6 +12,11 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
 - **The emergency stop lets the arm fall.** It takes the supply away, and nothing brakes. So do a short circuit, a supply
   above 14 V and a reset of the board. In the simulation, stopped on its way, a joint has fallen 10 degrees after 0.32 s, 30 after
   0.51 s and 60 after 0.72 s. **Nobody may stand or reach below the arm**, and what it carries falls with it.
+- What "needs no firmware" rests on: `nihilo redteam "mad in stops"` replaces the firmware by 48 that hold the pins high, low,
+  open or against each other, and 0.2 s after the button the servos have less than 4 V with each. It does not try firmware that
+  talks to the monitor, nor broken parts beside bad firmware. Until 25 December a pin that was made an output held the stop.
+- The switch also opens by itself above 20 A, once the firmware has told the monitor to: with firmware that never does, only
+  the fuse stops a short circuit.
 - It has one channel and belongs to no safety category. If the switching transistor dies with a short, or the two wires of
   the stop's cable touch, it stops nothing. The board notices the first and says so (reason 16), not the second. Press it before each use.
 - The supply needs a limit of its own, 9 V to 12.6 V, 5 A or more. The fuse on the board, 15 A,
@@ -24,7 +29,13 @@ the stop, blocked joints, cut and shorted wires, a supply that is reversed, too 
   more for some seconds. Spread them over more sockets and write their number into register 33 of the board, number 200.
 - **The first firmware** goes in through USB. If the computer finds no serial port, hold the pad `tboot` to the pad `tgnd` while
   you plug the cable in.
-- **Every later firmware** needs that too: while the board's own runs, its watchdog resets the chip in the middle of the loading.
+- Every later firmware goes in through USB alone. On a real ESP32-C3 that has been done ten times in a row (docs/TRUTH.md), on this
+  board never, for nobody has built it.
+- The narrowest copper of the servos' 12 V carries 1.4 A per mm of width at 7.8 A. `nihilo fab` computes 22 K above the board
+  at the nominal 16 A, which makes 5 K at 7.8 A by the square of the current; the formula of IPC-2221 for an outer strip of that
+  density, 5.6 mm of 35 µm copper, gives 9 K. Neither has been measured.
+- A spark into a servo's socket runs through up to 62 mm of copper before a clamp takes it, where 10 mm are wanted. What
+  reaches the parts behind it is not computed: touch metal before you plug in a servo.
 - It speaks to servos at 1 Mbit/s only and refuses to set another rate.
 
 When the computer lost the board and does not find it again, though the cable is in, the button makes it look anew.

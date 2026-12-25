@@ -74,5 +74,6 @@ part Max7219 {
         dual 24 pitch 1.27mm span 9.3mm pad 2.05mm x 0.6mm
         pin1 -5.3mm 8mm
     }
+    // No opening: what shines are the digits and lamps that it drives.
     body 7.5mm x 15.4mm x 2.65mm color "#202020"
 }

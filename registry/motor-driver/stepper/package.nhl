@@ -12,7 +12,7 @@ part A4988 {
     brief "Allegro A4988, driver for a stepping motor, 2 A at 35 V, sixteenth steps, QFN-28"
     cell logic { supply VDD; vih 0.7; vil 0.3; absolute -0.3V..5.5V }
     pin 1 OUT2B passive absolute -2V..37V
-    pin 2 ENABLE input cell logic required
+    pin 2 ENABLE input cell logic rests high required
     pin 3 18 GND ground
     // 100 nF between CP1 and CP2, and from VCP to VBB.
     pin 4 CP1 passive required

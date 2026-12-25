@@ -37,6 +37,7 @@ part Drv5055a3 {
         pad 3 rect 1.3mm x 0.6mm at 1.05mm 0mm
         pin1 -1.9mm 1.6mm
     }
+    // No opening: a magnetic field goes through the case.
     body 1.3mm x 2.92mm x 1.12mm color "#202020"
 }
 

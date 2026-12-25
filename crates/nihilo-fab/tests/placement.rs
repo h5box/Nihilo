@@ -265,8 +265,65 @@ fn pads_of_a_high_voltage_stand_apart() {
         }}"
     ));
     for seed in 1..=6 {
-        let l = layout(&d, &LayoutOptions { effort: 2, seed }).unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
+        let l = nihilo_fab::layout_for(&d, &Default::default(), &LayoutOptions { effort: 2, seed }, &mut |w| {
+            if !w.contains("attempts done") {
+                println!("   {w}")
+            }
+        })
+        .unwrap_or_else(|e| panic!("{}", e.render(&Default::default())));
         let near = drc(&d, &l).0.into_iter().filter(|f| f.code == "F010").map(|f| f.message).collect::<Vec<_>>();
         assert!(near.is_empty(), "{seed}: {near:?}");
+    }
+}
+
+/// Two chips with a pin every half millimetre, one on each side, with `links` tracks from one to
+/// the other and all other pins on headers around them.
+fn back_to_back(side_mm: f64, links: usize) -> Design {
+    const EACH: usize = 8;
+    let pins = 4 * EACH;
+    let (mut names, mut pads) = (String::new(), String::new());
+    for i in 0..pins {
+        let along = 0.5 * ((i % EACH) as f64 - (EACH - 1) as f64 / 2.0);
+        let (x, y) = [(-2.45, -along), (along, -2.45), (2.45, along), (-along, 2.45)][i / EACH];
+        let (w, h) = if (i / EACH).is_multiple_of(2) { (0.8, 0.3) } else { (0.3, 0.8) };
+        names += &format!("pin {} P{i} passive\n", i + 1);
+        pads += &format!("pad {} roundrect {w}mm x {h}mm at {x}mm {y}mm\n", i + 1);
+    }
+    let part = format!(
+        "part Chip {{\nclass other\nbrief \"a chip\"\n{names}pin {0} EP ground\nfootprint \"QFN-32\" {{\n{pads}pad {0} rect 3.4mm x 3.4mm at 0mm 0mm\n}}\n\
+         body 5mm x 5mm x 0.9mm leads 1mm color \"#202020\"\n}}",
+        pins + 1
+    );
+    let mut s = String::from("net GND ground\na: Chip\nb: Chip { bottom }\na.EP -- GND\nb.EP -- GND\n");
+    // Neighbours stay neighbours, as in a bus.
+    for i in 0..links {
+        s += &format!("a.P{i} -- b.P{}\n", links - 1 - i);
+    }
+    for (chip, k) in ["a", "b"].iter().flat_map(|c| (0..(pins - links) / 4).map(move |k| (c, k))) {
+        s += &format!("h{chip}{k}: Header4\n");
+        for j in 0..4 {
+            s += &format!("{chip}.P{} -- h{chip}{k}.P{}\n", links + 4 * k + j, j + 1);
+        }
+    }
+    let board = format!(
+        "board {{ size {side_mm}mm x {side_mm}mm; layers 4; test-points none; rules {{ track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm }} }}"
+    );
+    devices::design_of(&format!("use connector/header\n{part}\ndevice Two {{\n{s}{board}\n}}"))
+}
+
+/// Short wires draw two such chips to the same place, where no room is left for vias. More
+/// room between parts alone took several rounds, and five times as long.
+#[test]
+fn chips_of_both_sides_leave_each_other_room_for_vias() {
+    let d = back_to_back(30.0, 16);
+    for seed in 1..=2 {
+        let mut said = String::new();
+        let mut say = |s: &str| said += s;
+        let l = nihilo_fab::layout_for(&d, &Default::default(), &LayoutOptions { effort: 2, seed }, &mut say).unwrap();
+        // Otherwise the board is no test of it.
+        assert!(said.contains("trying more room between the pins of both sides"), "{seed}: {said}");
+        assert!(!said.contains("trying more room between the parts"), "{seed}: {said}");
+        let found = drc(&d, &l);
+        assert!(l.unrouted.is_empty() && !found.has_errors(), "{seed}: {}", found.render(&Default::default()));
     }
 }

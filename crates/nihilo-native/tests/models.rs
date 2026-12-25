@@ -523,6 +523,13 @@ fn shtc3() {
 }
 
 #[test]
+fn aht20() {
+    let driver = ["aht20_drv.c", "aht20_drv.h"];
+    check_with("cellar", "aht20.c", include_str!("models/aht20.c"), |rig, part| rig.driver(part, &driver));
+    fuzz("cellar", 1, 10, 1000);
+}
+
+#[test]
 fn sgp40() {
     check_sensirion("nose", "sgp40");
 }
@@ -621,6 +628,7 @@ struct Fuzzed {
 
 const FUZZED: &[Fuzzed] = &[
     Fuzzed { part: "term", times: &[8.68e-6, 86.8e-6], volts: &[3.3], words: b"\r\n~" },
+    Fuzzed { part: "cellar", times: &[1e-3, 5e-3, 75e-3], volts: &[3.3], words: &[0xac, 0x33, 0x00] },
     Fuzzed { part: "sw", times: &[1e-3, 10e-3], volts: &[3.3], words: &[0] },
     Fuzzed { part: "strong", times: &[250e-6, 5e-3, 10e-3, 15e-3], volts: &[0.0, 0.5, 2.0, 18.5, 24.0], words: &[0] },
     Fuzzed { part: "small", times: &[250e-6, 5e-3, 10e-3], volts: &[0.0, 0.4, 3.8, 5.0], words: &[0] },

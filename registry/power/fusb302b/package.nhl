@@ -19,7 +19,7 @@ part Fusb302b {
     pin 8 9 15 GND ground
     pin 10 11 CC1 bidir vih 0.65V vil 0.45V absolute -0.5V..6V required
     // The supply of a chip in the cable; open where the port gives none.
-    pin 12 13 VCONN passive
+    pin 12 13 VCONN passive optional
     port i2c I2C { sda SDA; scl SCL; address 0x22; max 1MHz }
     need decoupling VDD 100nF within 5mm
     need decoupling VDD 1uF within 10mm
