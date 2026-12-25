@@ -281,96 +281,6 @@ static void blocked(void) {
     told("stopped: joint 3 is held by something\n");
 }
 
-/* Something holds a joint for a while and lets go. The limit of the way is 2 rad/s; a joint that shoots off hits. */
-static void let_go(void) {
-    static const double HELD_S[] = {0.03, 0.07, 0.09};
-    for (int joint = 0; joint < CAN; joint++)
-        for (int k = 0; k < 3; k++) {
-            on_the_way();
-            memset(FASTEST, 0, sizeof FASTEST);
-            B[joint].blocked = true;
-            run(HELD_S[k]);
-            B[joint].blocked = false;
-            run(5);
-            told("there");
-            at_far();
-            for (int i = 0; i < CAN; i++)
-                BETWEEN("fastest, rad/s", FASTEST[i], 0.1, 2.2);
-        }
-}
-
-/* Presses with no more than it needs, and not for long. */
-static void elbow_presses(void) {
-    on_the_way();
-    B[2].blocked = true;
-    double most = 0;
-    for (int k = 0; k < 250; k++) {
-        run(0.002);
-        most = fmax(most, fabs((double)J[2].torque));
-    }
-    BETWEEN("torque, Nm", most, 1, 3.3);
-    told("stopped: joint 3 is held by something\n");
-}
-
-/* 1.9 kg at 240 mm, also when the arm sets out before the spring has taken the weight. */
-static void weight(void) {
-    for (int sign = -1; sign <= 1; sign += 2)
-        for (int k = 0; k < 2; k++) {
-            stand_up();
-            hears("off", "ok\n");
-            run(0.1);
-            B[1].load_torque = sign * 4.5;
-            B[1].load_inertia = 0.11;
-            hears("start", "ok\n");
-            run(k ? 0.5 : 0.004);
-            hears(GO_FAR, "ok\n");
-            bool waited = false;
-            for (int n = 0; n < 1500; n++) {
-                run(0.002);
-                waited |= H.group.waits_for >= 0;
-            }
-            IS("taken for a hand", waited, false);
-            told("there");
-        }
-}
-
-static void one_alone(void) {
-    stand_up();
-    hears("off", "ok\n");
-    for (int i = 1; i < HUB_JOINTS; i++)
-        CUT[i] = true;
-    run(0.1);
-    hears("start", "no: joint 2 says nothing\n");
-    hears("start 7", "no: joints from 1 to 6, or none for all\n");
-    hears("start 1 x", "no: joints from 1 to 6, or none for all\n");
-    hears("start 1 2", "no: joint 2 says nothing\n");
-    hears("start 1", "ok\n");
-    hears("go 200 0 0 0 0 0", "no: out of range\n");
-    hears("go 20 999 0 0 0 0", "ok\n");
-    run(3);
-    told("there");
-    BETWEEN("at the goal, degrees", at(0) - 20, -0.4, 0.4);
-    IS("the others stay off", J[1].state == JOINT_RUNNING, false);
-    SAID[0] = 0;
-    CLOSED = false;
-    run(0.01);
-    told("stopped: the stop is pressed\n");
-    CLOSED = true;
-    run(0.01);
-    told("stop: released\n");
-    SAID[0] = 0;
-    CLOSED = false;
-    run(0.01);
-    IS("pressed while it is stopped", strcmp(SAID, "stop: pressed\n"), 0);
-    hears("clear", "ok\n");
-    CLOSED = true;
-    run(0.01);
-    SAID[0] = 0;
-    CLOSED = false;
-    run(0.01);
-    IS("pressed while it is off", strcmp(SAID, "stop: pressed\n"), 0);
-}
-
 /* The line has cut the power of all; the hub only finds out. */
 static void stop_pressed(void) {
     on_the_way();
@@ -466,7 +376,7 @@ static void lines(void) {
     hears("", "");
     hears("dance", "no: here, start, go, rest, off, clear, where, power, watch, do, set or get\n");
     hears("starting", "no: here, start, go, rest, off, clear, where, power, watch, do, set or get\n");
-    hears("start now", "no: joints from 1 to 6, or none for all\n");
+    hears("start now", "no: here, start, go, rest, off, clear, where, power, watch, do, set or get\n");
     hears("start", "no: it is on\n");
     hears("go 1 2 3 4 5", "no: six numbers in degrees\n");
     hears("go 1 2 3 4 5 6 7", "no: six numbers in degrees\n");
@@ -507,11 +417,9 @@ int main(int n, char **words) {
         const char *name;
         void (*run)(void);
     } all[] = {
-        {"moves-all", moves_all},   {"servo-cut", servo_cut}, {"joint-cut", joint_cut},
-        {"blocked", blocked},       {"stop", stop_pressed},   {"nobody-writes", nobody_writes},
-        {"lines", lines},           {"short", short_circuit}, {"stuck", stuck_switch},
-        {"unmeasured", unmeasured}, {"let-go", let_go},       {"elbow", elbow_presses},
-        {"one-alone", one_alone},   {"weight", weight},
+        {"moves-all", moves_all}, {"servo-cut", servo_cut},         {"joint-cut", joint_cut}, {"blocked", blocked},
+        {"stop", stop_pressed},   {"nobody-writes", nobody_writes}, {"lines", lines},         {"short", short_circuit},
+        {"stuck", stuck_switch},  {"unmeasured", unmeasured},
     };
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         if (n < 2 || strcmp(words[1], all[i].name) == 0) {

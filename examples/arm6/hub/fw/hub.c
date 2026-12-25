@@ -23,10 +23,10 @@ enum {
 static const float FOREVER_S = 1e8f;
 
 /* The gear of a joint gives 8 Nm and 20 rad/s: registry/firmware/foc. It gets less than half of that speed. */
-#define ON_CAN(number, from, to, most)                                                                                 \
+#define ON_CAN(number, from, to)                                                                                       \
     {                                                                                                                  \
         .node = number, .low = (from) / DEGREES, .high = (to) / DEGREES, .limits = {2, 8, 100}, .kp = 120, .kd = 3,    \
-        .torque = most, .astray = 0.12f, .give = 2 / DEGREES                                                           \
+        .torque = 8, .astray = 0.12f                                                                                   \
     }
 /* 4.7 rad/s without a load, of which SERVO_LIMIT leaves a third: it limits the voltage of the motor. */
 #define SERVO(from, to)                                                                                                \
@@ -37,9 +37,8 @@ static const joint_group_config ARM = {
     .missing = MISSING,
     .patience_s = 1e8f,
     .joints = HUB_JOINTS,
-    /* The angles that the bodies of examples/arm6 allow, or less. */
-    .member = {ON_CAN(1, -170, 170, 8), ON_CAN(2, -100, 100, 8), ON_CAN(3, -100, 100, 3), SERVO(-90, 90),
-               SERVO(-80, 80), SERVO(-150, 150)},
+    .member = {ON_CAN(1, -170, 170), ON_CAN(2, -100, 100), ON_CAN(3, -150, 150), SERVO(-100, 100), SERVO(-100, 100),
+               SERVO(-170, 170)},
 };
 
 static bool is_servo(int joint) {
@@ -236,15 +235,13 @@ static bool heard(const hub *h, int i) {
 }
 
 /* Which one keeps the arm from starting, and why. */
-static void cannot_start(const hub *h, uint32_t which) {
+static void cannot_start(const hub *h) {
     const joint_group *g = &h->group;
     if (g->state != JOINT_GROUP_OFF) {
         no(g->state == JOINT_GROUP_ON ? "it is on" : "something stopped it: clear");
         return;
     }
     for (int i = 0; i < HUB_JOINTS; i++) {
-        if (!(which >> i & 1))
-            continue;
         const joint_can_answer *a = &g->answer[i];
         const joint_group_member *m = &g->config.member[i];
         const char *why = !heard(h, i)                                         ? " says nothing"
@@ -371,24 +368,16 @@ static void run_line(hub *h) {
             g->config.patience_s = ms ? (float)ms * 1e-3f : FOREVER_S;
             ok();
         }
-    } else if (next_word(&p, "start")) {
-        uint32_t which = at_end(p) ? (1u << HUB_JOINTS) - 1 : 0, joint;
-        bool sense = true;
-        while (sense && !at_end(p)) {
-            sense = next_whole(&p, 10, &joint) && joint >= 1 && joint <= HUB_JOINTS;
-            which |= sense ? 1u << (joint - 1) : 0;
-        }
-        if (!sense) {
-            no("joints from 1 to 6, or none for all");
-        } else if (h->stop_open) {
+    } else if (next_word(&p, "start") && at_end(p)) {
+        if (h->stop_open) {
             no("the stop is pressed");
         } else if (power_is_out(h)) {
             no(power_is_out(h));
-        } else if (joint_group_start_some(g, which)) {
+        } else if (joint_group_start(g)) {
             h->travels = false;
             ok();
         } else {
-            cannot_start(h, which);
+            cannot_start(h);
         }
     } else if (next_word(&p, "rest") && at_end(p)) {
         if (g->state == JOINT_GROUP_ON) {
@@ -507,16 +496,11 @@ bool hub_tick(hub *h, const rail_sight *see) {
     joint_can_frame out[JOINT_GROUP_MOST];
     h->seen = *see;
     const bool power = rail_tick(&h->rail, see);
-    const bool opens = !see->chain && !h->stop_open, was_on = g->state == JOINT_GROUP_ON;
+    const bool opens = !see->chain && !h->stop_open;
     if ((opens || (h->rail.state == RAIL_SHORTED && h->rail_told != RAIL_SHORTED)) && g->state != JOINT_GROUP_OFF) {
         joint_group_drop(g, out);
         board_frame(&out[0]);
     }
-    /* Otherwise it is what stopped the arm, and why_stopped() says so. */
-    if (opens && !was_on)
-        board_say("stop: pressed\n");
-    if (see->chain && h->stop_open)
-        board_say("stop: released\n");
     h->stop_open = !see->chain;
     look_at_power(h);
     forget_requests(h);

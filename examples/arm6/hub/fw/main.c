@@ -117,7 +117,7 @@ int main(void) {
     hal_pin_write(BOARD_SUPPLY, false);
     hal_pin_mode(BOARD_STATUS, HAL_OUT);
     hal_pin_mode(BOARD_CHAIN, HAL_IN);
-    hal_pin_mode(BOARD_PERMITTED, HAL_IN);
+    hal_pin_mode(BOARD_ALLOWED, HAL_IN);
     hub_init(&arm);
     if (hal_half_init(BOARD_SERVOS, SERVO_BAUD, HAL_NO_PIN) || !join_bus()) {
         /* Clocks that this chip does not have: a board that was never right. The arm stays without a supply. */
@@ -143,7 +143,7 @@ int main(void) {
         full = false;
         see.chain = hal_pin_read(BOARD_CHAIN);
         /* The firmware says on, and the line says off: that is the monitor. */
-        see.tripped = closed && !hal_pin_read(BOARD_PERMITTED);
+        see.tripped = closed && !hal_pin_read(BOARD_ALLOWED);
         see.in_mv = through(BOARD_VOLTS_IN, BOARD_RVIN_TOP_OHMS, BOARD_RVIN_LOW_OHMS);
         arm.servos_mv = through(BOARD_VOLTS_SERVOS, BOARD_RVSERVO_TOP_OHMS, BOARD_RVSERVO_LOW_OHMS);
         if (ticks % LOOK_TICKS == 0)

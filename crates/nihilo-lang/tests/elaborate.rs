@@ -686,6 +686,22 @@ fn a_range_in_a_module_follows_its_supply() {
     assert_eq!(both, [(Some(9.0), Some(24.0), Some(60.0)), (Some(9.0), Some(24.0), Some(24.0))]);
 }
 
+/// A capacitor on a net without a voltage has to bear twice the highest supply there is, not the highest that a module could bear.
+#[test]
+fn what_a_module_could_bear_asks_nothing_of_a_capacitor() {
+    let module = "module Takes {\nport v 8V..30V\nport g ground\nnet mid 8V..30V\nv -- a: Res(1k) -- mid -- c: Res(1k) -- g\n}\n";
+    let asked = |net: &str| {
+        let body = "t: Takes\nt.v -- V5\nt.g -- GND\nV3 -- r: Res(1k) -- free: Cap(100nF) -- GND";
+        let source = module.to_string() + &device(body).replace("net V5 5V", &format!("net V5 {net}"));
+        error(&source, "E032").split("volts at least ").nth(1).unwrap().split(';').next().unwrap().to_string()
+    };
+    assert_eq!(asked("24V"), "48V");
+    assert_eq!(asked("12V..28V"), "56V");
+    // The supply that the module has nobody names, so it may be any that the module takes.
+    let unnamed = module.to_string() + &device("p: TestPoint -- t.v\nt: Takes\nt.g -- GND\nV3 -- r: Res(1k) -- free: Cap(100nF) -- GND");
+    assert!(error(&unnamed, "E032").contains("volts at least 60V"));
+}
+
 /// What stands in the source is shown the way it stands there, so that it can be found.
 #[test]
 fn a_wrong_value_is_shown_as_it_was_written() {

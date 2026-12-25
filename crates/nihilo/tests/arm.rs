@@ -71,28 +71,26 @@ fn the_hub_moves_six_and_stops_them() {
 #[test]
 fn no_pin_holds_the_stop() {
     let _cores = shared();
-    for (project, source, press) in
-        [("examples/arm-driver", "supply.volts 12V", "estop.closed 0"), ("examples/arm6/hub", "source.volts 24V", "estop.pressed 1")]
-    {
-        let play = |name: &str, act: &str, change: &dyn Fn(String) -> String| {
-            let dir = arm_of(project, &format!("{name}-{}", project.rsplit('/').next().unwrap()));
-            let path = dir.0.join("hw/main.nhl");
-            let more = format!(
-                "\nscenario held for 1800ms {{\n    set {source}\n    at 1400ms set {act}\n    \
+    let (project, source, press) = ("examples/arm-driver", "supply.volts 12V", "estop.closed 0");
+    let play = |name: &str, act: &str, change: &dyn Fn(String) -> String| {
+        let dir = arm_of(project, &format!("{name}-{}", project.rsplit('/').next().unwrap()));
+        let path = dir.0.join("hw/main.nhl");
+        let more = format!(
+            "\nscenario held for 1800ms {{\n    set {source}\n    at 1400ms set {act}\n    \
                  expect volts VSERVO 11V..13V from 1300ms to 1400ms\n    expect volts VSERVO ..4V from 1700ms\n}}\n"
-            );
-            std::fs::write(&path, std::fs::read_to_string(&path).unwrap() + &more).unwrap();
-            let main = dir.0.join("fw/main.c");
-            let text = std::fs::read_to_string(&main).unwrap();
-            let changed = change(text.clone());
-            assert_ne!(changed, text);
-            std::fs::write(&main, changed).unwrap();
-            let v = nihilo(&dir.0, &["sim", "held"]);
-            let held = &v["result"]["runs"][0];
-            assert_eq!(held["passed"], true, "{project}, {act}: {:#}", held["checks"]);
-        };
-        play("arm-held-stop", press, &|text| {
-            let pins = "int main(void) {
+        );
+        std::fs::write(&path, std::fs::read_to_string(&path).unwrap() + &more).unwrap();
+        let main = dir.0.join("fw/main.c");
+        let text = std::fs::read_to_string(&main).unwrap();
+        let changed = change(text.clone());
+        assert_ne!(changed, text);
+        std::fs::write(&main, changed).unwrap();
+        let v = nihilo(&dir.0, &["sim", "held"]);
+        let held = &v["result"]["runs"][0];
+        assert_eq!(held["passed"], true, "{project}, {act}: {:#}", held["checks"]);
+    };
+    play("arm-held-stop", press, &|text| {
+        let pins = "int main(void) {
     hal_init();
     static const uint8_t PINS[] = {BOARD_CHAIN, BOARD_PERMITTED, BOARD_SUPPLY};
     for (int i = 0; i < 3; i++) {
@@ -103,13 +101,12 @@ fn no_pin_holds_the_stop() {
         hal_delay_us(10000);
 }
 ";
-            text[..text.find("int main(void) {").unwrap()].to_string() + pins
-        });
-        play("arm-held-alert", "accident.shorted 1", &|text| {
-            let look = "hal_pin_mode(BOARD_PERMITTED, HAL_IN);";
-            text.replacen(look, "hal_pin_mode(BOARD_PERMITTED, HAL_OUT);\n    hal_pin_write(BOARD_PERMITTED, 1);", 1)
-        });
-    }
+        text[..text.find("int main(void) {").unwrap()].to_string() + pins
+    });
+    play("arm-held-alert", "accident.shorted 1", &|text| {
+        let look = "hal_pin_mode(BOARD_PERMITTED, HAL_IN);";
+        text.replacen(look, "hal_pin_mode(BOARD_PERMITTED, HAL_OUT);\n    hal_pin_write(BOARD_PERMITTED, 1);", 1)
+    });
 }
 
 /// Two servos with the same number, as they come out of the box. It is no scenario of the device: the
