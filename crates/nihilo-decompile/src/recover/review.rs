@@ -13,6 +13,8 @@ pub struct Review {
     pub others: BTreeSet<usize>,
     /// The first error.
     pub error: Option<String>,
+    /// Parts of a value and size of which the catalog has nothing that bears what is on the board.
+    pub weak: Vec<usize>,
     added: Vec<String>,
     pub difference: Option<String>,
     /// Parts whose old place misses a wish, and by how many mm.
@@ -24,6 +26,8 @@ impl Review {
         let compiled = compile(project);
         let error = compiled.diags.0.iter().find(|d| d.severity == Severity::Error);
         let mut review = Review { error: error.map(|d| format!("{} {}", d.code, d.message)), ..Default::default() };
+        let weak = |name: &String| compiled.diags.0.iter().any(|d| d.code == "E032" && d.subject.contains(name));
+        review.weak = (0..sheet.names.parts.len()).filter(|p| weak(&sheet.names.parts[*p])).collect();
         let Some(design) = compiled.design else { return review };
         for (p, name) in sheet.names.parts.iter().enumerate() {
             let part = &sheet.found.parts[p];
