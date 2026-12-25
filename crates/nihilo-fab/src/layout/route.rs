@@ -5,6 +5,7 @@ mod blame;
 mod draw;
 mod ground;
 mod lines;
+mod mend;
 mod missing;
 mod necks;
 mod negotiate;

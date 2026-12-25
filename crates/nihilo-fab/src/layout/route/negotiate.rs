@@ -14,8 +14,9 @@ use nihilo_geom::Shape;
 use nihilo_ir::math::Exact as _;
 use std::cmp::Reverse;
 
-/// Rounds of negotiation, and of improvement afterwards.
-const ROUNDS: usize = 40;
+/// Rounds of negotiation, and of improvement afterwards. Who has found no place of its own by then is
+/// helped one by one: on twelve crowded boards nine tenths of all steps went into later rounds.
+const ROUNDS: usize = 10;
 const PASSES: usize = 6;
 /// A way that took so many steps to look for, because it has to cross the room of a large current
 /// or most of the board, is not looked for again until it is laid anew: what others change in the
@@ -26,6 +27,8 @@ const NEVER: usize = usize::MAX;
 /// improvement, and the pressure under which the others then make room.
 const GROUND_ROUNDS: usize = 3;
 pub const PUSH: u32 = 200;
+/// The pressure grows no further: a way around all others would be the cheapest then.
+const DEAREST: u32 = 300;
 /// Price of a step over or under a track of another net: its slot in the area of
 /// ground parts the return path.
 const SLOT: u16 = 8;
@@ -124,9 +127,10 @@ impl<'a> Router<'a> {
     /// Routes everything. `order` lists the nets by their place in `nets`.
     pub fn run(&mut self, order: &[usize]) {
         self.settle(order, 6);
+        self.mend(order);
         self.improve_all(order);
         for _ in 0..GROUND_ROUNDS {
-            if !self.insist(order) & !self.join_ground(order) {
+            if !self.mend(order) & !self.join_ground(order) {
                 break;
             }
             self.improve_all(order);
@@ -151,17 +155,6 @@ impl<'a> Router<'a> {
     /// Remembers that something has come or gone.
     pub fn note(&mut self, path: &Path) {
         self.changes.push(Field::around(&self.raster, path.nodes.iter().copied()));
-    }
-
-    /// Nets with missing connections ask the others once more to move. Tells
-    /// whether there are any.
-    fn insist(&mut self, order: &[usize]) -> bool {
-        let short = |net: &&mut Net| !net.plane && !net.missing.is_empty();
-        if self.search.effort > self.patience || self.nets.iter_mut().filter(short).map(|net| net.tried = false).count() == 0 {
-            return false;
-        }
-        self.settle(order, PUSH);
-        true
     }
 
     fn improve_all(&mut self, order: &[usize]) {
@@ -198,7 +191,7 @@ impl<'a> Router<'a> {
             if quiet || self.search.effort > self.patience {
                 break;
             }
-            pressure = (pressure * 3 / 2).min(4000);
+            pressure = (pressure * 3 / 2).min(DEAREST);
         }
     }
 
@@ -221,7 +214,7 @@ impl<'a> Router<'a> {
 
     /// Chains, and after them links, of a net that are too close to somebody else,
     /// with the nodes where this is so.
-    fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
+    pub fn conflicts(&self, n: usize) -> Vec<(usize, Vec<usize>)> {
         let (r, side) = (&self.raster, self.raster.side());
         let level = usize::from(r.levels[self.nets[n].id]);
         let shared = |p: &Path| -> Vec<usize> {
@@ -240,13 +233,13 @@ impl<'a> Router<'a> {
         all.filter(|(_, nodes)| !nodes.is_empty()).collect()
     }
 
-    fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
+    pub fn learn(&mut self, fought: &[(usize, Vec<usize>)], pressure: u32) {
         for node in fought.iter().flat_map(|(_, nodes)| nodes) {
             self.marks[*node] = (self.marks[*node] + 3 + (pressure / self.slowness) as u16).min(20_000);
         }
     }
 
-    fn give_up(&mut self, n: usize, fought: &[(usize, Vec<usize>)]) {
+    pub fn give_up(&mut self, n: usize, fought: &[(usize, Vec<usize>)]) {
         let net = &mut self.nets[n];
         let chains = net.chains.len();
         for (i, _) in fought.iter().rev() {
@@ -292,7 +285,7 @@ impl<'a> Router<'a> {
     }
 
     /// Finds ways between all pads of a net that are not connected yet.
-    fn connect(&mut self, n: usize, pressure: u32) {
+    pub fn connect(&mut self, n: usize, pressure: u32) {
         self.nets[n].tried = true;
         if self.nets[n].plane {
             return self.connect_to_plane(n, pressure);
