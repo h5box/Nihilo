@@ -54,6 +54,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 
 ## parts
+- `check` does not add up what holds a line high where one pulls it low through a resistor: with fourteen servos on the line of `examples/arm-driver` it ends with 0, and in `sim` nobody hears a word (see robots,
+  the first). All the numbers are there: `drive`, `pull` and `vil` of the pins, the resistors between them. P004 judges the levels that a run has
+  seen, but only `fab` asks it, and nobody runs `fab` on this device. Run; P004 read.
 - 05-27: B5819W and MMBT3906 let go in their model at the very 40 V of their rating, so S003 never says that they get too much: 90 V over 100 kohm, green. Run. `diode/schottky` takes 1.2 times the rating and says why.
 - 09-36, 10-4, 10-17: limits that count from another pin are missing: TPS55288 (nine pins against VCC, ISP and ISN against VOUT), BQ76930 and BQ76940 (TS2, CAP2, VC5B against VC5X, and the same at VC10X), BQ25895 (BTST 7 V over SW). Read in TI's documents: right.
 - 10-14, 10-16, 10-23, 10-33: the same at the TPS26600 (five pins against RTN, to which its pad belongs, too), LM74700 (CATHODE 75 V over ANODE), LM74502 (SRC not above VS), BQ76952 (CP1, BREG). Read in TI's documents: right.
@@ -81,6 +84,9 @@ All of these refuse programs of others that are right; none makes a false green.
 - `walk` in crates/nihilo-lang/build.rs embeds what tests leave below `registry/`: build from a clean `registry`.
 
 ## robots
+- `examples/walker` with 12 or 14 joints: no servo hears the board since the evening of 24 December, when its line got two resistors of 270 ohm. Against the pull-ups of fourteen servos (45 kohm each, an
+  estimate) low is 0.55 V, and a servo takes up to 0.45 V. Run: 2,100 answers of 2,100 missing; `walk.py` says `fell: null`, 0.00 m and ends with 0, and the board has nothing to complain of. The test looks at
+  ten joints only, which have 20 mV left. With twice 100 ohm both walk, 0.43 and 0.40 m in 8 s. More than eight servos need a line for each leg, or a driver that bears 12 V without the resistors.
 - 06-42, 06-43, 06-48, 06-49 wait for number 6 of the first train: until the new `joint-group` is in, an arm that has stopped goes on pressing on whoever is in its way, or swings back when the push ends.
 - 06-8: a right machine with one channel of `block/stop-two-channels` is refused with J020. Run. STATUS.md says so.
 - A right machine is refused with J020: a contact that opens lets a line rise, an inverter takes the gate away. [NEXT.md, 4; `stop/cases/right-line-that-rises`]
