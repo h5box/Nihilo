@@ -31,6 +31,8 @@ pub struct Listed {
     pub side: Option<Face>,
     /// The bill of materials says that it is not fitted.
     pub absent: bool,
+    /// Volts that a part has to be made for where this one stands, if the list alone led to one that is not.
+    pub bears: Option<f64>,
 }
 
 impl Listed {
@@ -41,7 +43,7 @@ impl Listed {
 }
 
 /// All lists together.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 pub struct Lists {
     pub parts: Vec<Listed>,
     /// Files with positions.
@@ -169,6 +171,7 @@ fn rows(grid: &Grid, file: &str) -> Vec<Listed> {
                 || columns::is_no(get(Column::Fitted))
                 || columns::is_absent(get(Column::Value))
                 || columns::is_absent(get(Column::Comment)),
+            bears: None,
         };
         for designator in designators(get(Column::Designator)) {
             out.push(Listed { designator, ..part.clone() });
