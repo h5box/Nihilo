@@ -107,6 +107,7 @@ assembler on 21 December 2026.
 | distance | VL53L0X, VL53L1X, VL53L4CD, VL53L5CX: each needs a model of its own, and whether ST publishes all registers for it was not found out | none; `sensor/reflective` for some millimetres |
 | sound, touch | ES8311, ES7210, NS4168, MSM261DDB020, DRV2605L, the 3.5 mm socket PJ-320A | `amplifier/max98357a`, `sensor/ics43434`, `analog/pcm5100a` |
 | radio, network | SX1262 and CC1101 as bare chips, nRF24L01+, PN532 (rare), MFRC522, L76K, EC800M, LAN8720A, LAN9252 | `radio/ra-01sh`, `radio/atgm336h`, `radio/esp-at`, `comms/w5500`; none for NFC and mobile networks |
+| heaters | any: the datasheet of a pad of 5 V by SparkFun could not be read, and the page of the shop names neither tolerance nor highest temperature | a part of your own, with what your supplier states |
 | plugs | XT60H-M, Micro-Fit 3.0 | `connector/amass` |
 | motors, position | MP6540H (rare), TMC2226, MCF8316A (rare), TMC4671 (rare), TLE5012B, MA702, QMC6309, SS49E, ITR9606, BNO085 (rare) | `motor-driver/three-phase`, `motor-driver/trinamic`, `encoder/magnetic`, `sensor/magnetometer`, `sensor/hall`, `imu/bno055` |
 
