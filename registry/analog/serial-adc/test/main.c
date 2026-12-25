@@ -18,11 +18,13 @@ static void put_number(int32_t n) {
 
 int main(void) {
     const mcp3008 adc = {BOARD_ADC_CS, BOARD_ADC_CLK, BOARD_ADC_DIN, BOARD_ADC_DOUT};
+    const mcp3008 fine = {BOARD_FINE_CS, BOARD_ADC_CLK, BOARD_ADC_DIN, BOARD_FINE_DOUT};
     static const bridge_adc_input inputs[] = {BRIDGE_A_64, BRIDGE_B_32, BRIDGE_A_128};
     bridge_adc cell;
     int which = 0;
     hal_uart_init(BOARD_SERIAL, 115200);
     mcp3008_init(&adc);
+    mcp3008_init(&fine);
     bridge_adc_init(&cell, BOARD_CELL_SCK, BOARD_CELL_DOUT);
     hal_uart_puts(BOARD_SERIAL, "start\n");
     for (;;) {
@@ -34,6 +36,13 @@ int main(void) {
         put_number(mcp3008_read_pair(&adc, 2));
         hal_uart_puts(BOARD_SERIAL, " E=");
         put_number(mcp3008_read(&adc, 8));
+        hal_uart_puts(BOARD_SERIAL, "\n");
+        for (int i = 0; i < 8; i++) {
+            hal_uart_puts(BOARD_SERIAL, i ? " " : "W=");
+            put_number(mcp3208_read(&fine, i));
+        }
+        hal_uart_puts(BOARD_SERIAL, " D=");
+        put_number(mcp3208_read_pair(&fine, 2));
         hal_uart_puts(BOARD_SERIAL, "\n");
         /* A result has to be fetched before the next one comes, so it is looked for often. */
         while (!bridge_adc_ready(&cell))

@@ -373,6 +373,13 @@ fn bmp581() {
     fuzz("baro", 1, 10, 1000);
 }
 
+/// The model and its driver.
+#[test]
+fn mmc5603() {
+    let driver = ["mmc5603_drv.c", "mmc5603_drv.h", "field_sample.h"];
+    check_with("compass", "mmc5603.c", include_str!("models/mmc5603.c"), |rig, part| rig.driver(part, &driver));
+}
+
 #[test]
 fn bmp581_driver() {
     let driver = ["bmp581_drv.c", "bmp581_drv.h"];

@@ -46,11 +46,7 @@ impl Decompile {
         if let Some((name, _)) = found.project.iter().find(|(name, _)| out.join(name).exists()) {
             return Err(Diag::error("E001", format!("{} already holds {name}", out.display())).help("choose an empty directory").into());
         }
-        for (name, bytes) in &found.project {
-            let path = out.join(name);
-            let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
-            made.map_err(|e| Diags::from(Diag::error("T001", format!("cannot write {}: {e}", path.display()))))?;
-        }
+        crate::settle(&out, &found.project)?;
         let names: Vec<&str> = found.project.iter().map(|(n, _)| n.as_str()).collect();
         let (questions, assumed) = (marked(&found, QUESTION), marked(&found, ASSUMED));
         let result = json!({ "root": crate::answered(&out), "files": names, "questions": questions, "assumed": assumed });

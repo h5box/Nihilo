@@ -18,7 +18,7 @@ part Cc6920x5 {
     // It gives 0.4 mA and takes 3 mA.
     pin 6 VZCR analog supply VCC over-supply 0.3V optional
     // It bears 1.5 kohm and 1 nF.
-    pin 7 OUT analog supply VCC over-supply 0.3V required
+    pin 7 OUT analog supply VCC over-supply 0.3V absolute -0.3V.. required
     pin 8 VCC power-in operating 3V..3.6V absolute ..7V
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm

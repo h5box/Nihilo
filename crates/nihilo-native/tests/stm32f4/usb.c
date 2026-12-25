@@ -440,6 +440,10 @@ TEST(as_the_library_of_the_maker) {
     prepare();
     put(0x110, 0);
     put(0x13c, 0);
+    put(0x83c, reg(0x83c) & ~(1u << 17 | 1u << 1)); /* DEACHMSK of OTG_HS, by which it closes an endpoint */
+    no_fault();
+    put(0x83c, 1);
+    expect_fault("no such register at offset 0x83c");
     put(0x110, 1);
     expect_fault("no such register at offset 0x110");
     CHECK(reg(IN_(5, CTL)) == 0);

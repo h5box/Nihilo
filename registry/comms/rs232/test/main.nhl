@@ -22,8 +22,6 @@ device Rs232Test {
     a: Sp3232e
     a.VCC -- V3V3
     a.GND -- GND
-    a.C1P -- ca1: Cap(100nF) -- a.C1N
-    a.C2P -- ca2: Cap(100nF) -- a.C2N
     mcu.uart(line) -- a.one
     a.T1OUT -- THERE
     a.R1IN -- BACK
@@ -33,8 +31,6 @@ device Rs232Test {
     b: Sp3232e
     b.VCC -- V5
     b.GND -- GND
-    b.C1P -- cb1: Cap(100nF) -- b.C1N
-    b.C2P -- cb2: Cap(100nF) -- b.C2N
     b.R1IN -- THERE
     b.T1OUT -- BACK
     b.R2IN -- THERE2

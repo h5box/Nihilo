@@ -10,11 +10,11 @@ sha256 = "88687daaafd34089917a77e7a613519d0e26380415db84650863856e460d2e51"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "66718dec4a58c397bba63d7f20114ee1990bf64433d65f31aea8c0b520f427c8"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "147edad2f965ee7f6a38add09c82101550d704cd9f7e77a52def000b0fc5373a"
+sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
 
 [packages.passive]
 version = "1.0.0"
@@ -22,11 +22,11 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/lmr14050"]
 version = "1.0.0"
-sha256 = "ecd0c344c2a54a37ed7aedd61a2b3350cb5a4af1b8f5715557be3f7a05a28387"
+sha256 = "59bf2cac7978bb086f73b9c46c0cfaebb92bb018b0afcc92155802e136f7fa55"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

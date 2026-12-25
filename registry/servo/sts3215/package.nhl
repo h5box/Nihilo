@@ -39,8 +39,12 @@ part Sts3215C018 {
     param idle current 30mA            // datasheet, at rest
 
     pin 1 GND ground
-    pin 2 VCC power-in operating 4V..14V
-    // 2 V to 5 V is high, 0 V to 0.45 V low. What it bears is not published, nor how strongly it drives: that of a
+    // 6 V to 12.6 V, and 2.7 A when it is blocked at 12 V. For good it bears 0.9 A, and that at rated load; its own
+    // protection ends a blockage after 2 s. No maker's document says what voltage destroys it, so none stands here and nobody
+    // judges it: the 14 V of its register 14 are where it switches its motor off.
+    pin 2 VCC power-in operating 6V..12.6V draws 2.7A
+    // 2 V to 5 V is high, 0 V to 0.45 V low in the datasheet of the C001. What it bears is not published: no `absolute` stands here, and that a run
+    // reports nothing is no promise that a servo outlives 12 V on this wire. Nor is published how strongly it drives: that of a
     // small controller at 3.3 V, estimated. So is its pull-up: without one a servo at the end of a
     // cut wire would hear whatever its cable catches.
     pin 3 SIGNAL bidir vih 2V vil 0.45V operating 0V..5V drive 50ohm pull 45kohm
@@ -99,8 +103,9 @@ part Sts3215C001 {
     param idle current 6mA             // datasheet, at rest
 
     pin 1 GND ground
-    pin 2 VCC power-in operating 4V..7.4V
-    // 2 V to 5 V is high, 0 V to 0.45 V low. How strongly it drives is not published: that of a
+    // 2.5 A when it is blocked at 7.4 V. For good it bears 0.65 A. No document says what voltage destroys it.
+    pin 2 VCC power-in operating 4V..7.4V draws 2.5A
+    // 2 V to 5 V is high, 0 V to 0.45 V low. What it bears is not published either. How strongly it drives is not published: that of a
     // small controller at 3.3 V, estimated. So is its pull-up: without one a servo at the end of a
     // cut wire would hear whatever its cable catches.
     pin 3 SIGNAL bidir vih 2V vil 0.45V operating 0V..5V drive 50ohm pull 45kohm

@@ -1,7 +1,7 @@
 //! `nihilo parts`: parts by what they are and by what they stand.
 
 use crate::{Context, Done, Outcome, fail};
-use nihilo_ir::{Diag, Diags, ElementKind, PartDef, PinKind, Quantity, Range, Sourcing, Unit, format_si};
+use nihilo_ir::{Diag, Diags, ElementKind, Lifecycle, PartDef, PinKind, Quantity, Range, Sourcing, Unit, format_si};
 use nihilo_lang::{PackageInfo, PartInfo, Project, closest, describe};
 use serde_json::{Map, Value, json};
 use std::cmp::Ordering;
@@ -21,6 +21,7 @@ pub struct Parts {
     /// Compares the prices for so many pieces
     #[arg(long, value_name = "N", default_value_t = PIECES, value_parser = clap::value_parser!(u32).range(1..))]
     #[serde(default = "pieces")]
+    #[schemars(range(min = 1))]
     count: u32,
 }
 
@@ -252,8 +253,10 @@ fn ratings(d: &PartDef) -> Numbers {
     let one = |v: Option<f64>| v.map(|v| Range::new(v, v));
     let supply = |p: &nihilo_ir::PinDef| p.operating.filter(|_| p.kind == PinKind::PowerIn);
     let input = d.pins.iter().find_map(supply);
+    // Of two supplies the higher one is what somebody looks for: that of the motor, not that of the logic beside it.
+    let highest = d.pins.iter().filter_map(supply).map(|r| r.max).max_by(f64::total_cmp);
     let all = [
-        ("volts", one(r.volts.or(input.map(|r| r.max))), Unit::Volt),
+        ("volts", one(r.volts.or(highest)), Unit::Volt),
         ("amps", one(r.amps), Unit::Ampere),
         ("peak-amps", one(r.peak_amps), Unit::Ampere),
         ("watts", one(r.watts), Unit::Watt),
@@ -267,6 +270,15 @@ fn ratings(d: &PartDef) -> Numbers {
         ("output", d.pins.iter().find_map(|p| p.operating.filter(|_| p.kind == PinKind::PowerOut)), Unit::Volt),
     ];
     all.into_iter().filter_map(|(n, r, u)| Some((n.to_string(), (r?, u)))).collect()
+}
+
+/// What the maker says of its future, unless it has one.
+pub fn aged(s: &Sourcing) -> Option<&'static str> {
+    match s.lifecycle {
+        Lifecycle::Active => None,
+        Lifecycle::NotRecommended => Some("not recommended for new designs"),
+        Lifecycle::Obsolete => Some("no longer made"),
+    }
 }
 
 fn price(s: &Sourcing, count: u32) -> Option<f64> {
@@ -283,7 +295,7 @@ impl Product {
         json!({
             "package": self.package, "type": self.ty, "write": self.written, "brief": self.brief, "footprint": self.footprint,
             "maker": self.source.maker, "mpn": self.source.mpn, "lcsc": self.source.lcsc, "basic": self.source.basic,
-            "numbers": numbers, "unsimulated": self.unsimulated,
+            "numbers": numbers, "unsimulated": self.unsimulated, "lifecycle": self.source.lifecycle,
         })
     }
 }
@@ -315,6 +327,7 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
         names.retain(|n| *n != "usd" && seen.insert(*n));
         let mut numbers: Vec<String> = names.iter().filter_map(|n| Some(format!("{n} {}", show(p.numbers.get(*n)?)))).collect();
         numbers.extend(p.unsimulated.map(String::from));
+        numbers.extend(aged(&p.source).map(String::from));
         let usd = price(&p.source, count).map_or("no price".into(), |usd| format!("${usd:.4}"));
         let line = format!("{:package$}  {:written$}  {:footprint$}  {usd:8}  {}", p.package, p.written, p.footprint, numbers.join(", "));
         let _ = writeln!(s, "{}", line.trim_end());

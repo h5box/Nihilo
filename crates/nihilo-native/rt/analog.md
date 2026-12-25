@@ -7,7 +7,8 @@ coefficients below already carry the temperature dependence.
 
 `sp(u) = max(u, 0) + ln(1 + exp(-|u|))` is `ln(1 + exp u)` without overflow.
 Resistances (`ohms`, `rs`, `rbv`, `body_rs`, `ron`, `out_ohms`, `dropout_ohms`,
-drive resistances, those of supplies and injections) are never below 1 mΩ.
+those of supplies and injections) are never below 10 µΩ, the drive and pull
+resistances of pins never below 1 mΩ. The netlists take at least 1 mΩ for all of them.
 
 ## Elements
 
@@ -195,9 +196,11 @@ every step.
 - Protection, of every digital and analog pin of a real part. Pins whose `absolute`
   minimum is below -1 V, such as the gate of a transistor, have none. From below: 2 Ω
   to ground under -0.65 V. From above: 2 Ω to the supply net above `supply + 0.65 V`
-  when the definition says `over-supply`, or names a supply and no `absolute`;
-  otherwise 2 Ω to ground above `absolute.max + 3 V`; nothing when there is no
-  `absolute` either. The corner may be rounded by at most 10 mV.
+  when the definition says `over-supply` up to 1 V, or names a supply and neither
+  `over-supply` nor `absolute`; otherwise 2 Ω to ground above `absolute.max + 3 V`;
+  nothing when there is no `absolute` either. A pin that may stand more than 1 V above
+  its supply, such as that of a bootstrap, has no diode to it. The corner may be rounded
+  by at most 10 mV.
 - Capacitance of a net: `capacitance` of each pin (default 5 pF for digital and
   analog pins, 0 for others) plus 2 pF per connected pin.
 - Input level: rises when `v ≥ vih(vdd)`, falls when `v ≤ vil(vdd)`; defaults
@@ -249,6 +252,9 @@ the supply nets as fixed voltages.
   `v_half`, and at most a `Source` on it is solved in closed form, piecewise
   between the levels where its protection starts to conduct. Threshold crossings
   are computed, not searched. It has arrived when 10 µV are left.
+- An input whose datasheet gives one voltage for both directions goes low again 5 mV below
+  it. The solver knows a net that moves to some 0.5 mV, and without that way the input would
+  go on and off while the net passes.
 - Up to four voltages between which there are only resistors, switches and capacitors
   without `v_half` are solved in the same way: each is a sum of as many exponentials.
   What is inside a capacitor with `esr` counts as a voltage of its own. A diode from one

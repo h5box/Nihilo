@@ -6,19 +6,23 @@ sha256 = "356145811d141837734b1566cfaad503f9329b5a228a9eb1379991e976f19b22"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "c72ca65c1866808461a0290e5d11a5098001dbf22b0e66b13ced0c442963ef87"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"
-sha256 = "003af5c879745d8d0278d61df7482849d2c56a812b83032942d2c03b579eff6e"
+sha256 = "ffa36514e369c27a9d0f225e9f0b40d495c4764f702334c94950a1d166b571c6"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

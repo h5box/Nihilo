@@ -1,0 +1,27 @@
+// C004
+// The reference is on the lower supply of an amplifier beside it: REF bears 0.3 V below ground.
+use passive
+use monitor/ina181
+use world/bench-supply
+
+device Wrong {
+    net V5 5V
+    net LOW -5V
+    net OUT
+    net GND ground
+    u: Ina181a2
+    u.VS -- V5 -- c1: Cap(100nF) -- GND
+    u.GND -- GND
+    u.REF -- LOW
+    u.IN_P -- GND
+    u.IN_N -- GND
+    u.OUT -- OUT -- r1: Res(10k) -- GND
+    harness {
+        logic: BenchSupply
+        logic.P -- V5
+        logic.N -- GND
+        low: NegativeSupply
+        low.N -- LOW
+        low.P -- GND
+    }
+}

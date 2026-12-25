@@ -31,6 +31,8 @@ pub struct Text {
     pub height: f64,
     /// Read without a doubt.
     pub sure: bool,
+    /// On the solder side: a part there, and a pin of it. The language has no other place for a text there.
+    pub near: Option<(usize, Option<usize>)>,
 }
 
 /// Millimetres with at most three decimals.
@@ -74,7 +76,12 @@ impl Sheet<'_> {
             let rot = if t.rot == 0.0 { String::new() } else { format!(" rot {}", deg(t.rot)) };
             let text = t.text.replace('\\', "\\\\").replace('"', "\\\"");
             let doubt = if t.sure { "" } else { "    // ASSUMED: read from the drawing of its letters" };
-            let _ = writeln!(out, "        text \"{text}\" at {} {}{rot}{doubt}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1));
+            let place = match t.near {
+                Some((p, Some(pin))) => format!("near {}.{}", self.names.parts[p], self.def(p).pins[pin].name),
+                Some((p, None)) => format!("near {}", self.names.parts[p]),
+                None => format!("at {} {}{rot}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1)),
+            };
+            let _ = writeln!(out, "        text \"{text}\" {place}{doubt}");
         }
         out.push_str("    }\n");
     }

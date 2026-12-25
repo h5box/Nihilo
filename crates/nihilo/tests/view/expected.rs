@@ -134,6 +134,7 @@ fn attack(category: &str) -> &'static str {
         "power-loss" => "Power that fails at any moment",
         "temperature" => "The coldest and the warmest room",
         "bus" => "A disturbed line between the chips",
+        "stimulus" => "Everything it senses, from one end of the range to the other",
         _ => panic!("no word for {category}"),
     }
 }
@@ -232,9 +233,14 @@ fn tiles(s: &Show) -> Value {
     let mm = |v: [f64; 3]| format!("{} mm", v.map(|v| decimal(v, 1, 0)).join(" × "));
     let (x, y, z) = d.limits.size_mm.unwrap();
     let kept: Vec<bool> = s.runs.iter().flat_map(|r| &r.checks).map(|c| c.passed).collect();
-    let passed: Vec<bool> = s.attacks.as_ref().unwrap().attacks.iter().map(|a| a.verdict <= a.tolerated).collect();
-    let seen: Vec<bool> = s.coverage.as_ref().unwrap().faults.iter().map(|f| f.1.is_some()).collect();
     let good = |all: &[bool]| all.iter().filter(|x| **x).count();
+    let tried = &s.attacks.as_ref().unwrap().attacks;
+    let open = tried.iter().filter(|a| a.verdict == Verdict::Unknown).count();
+    let passed: Vec<bool> = tried.iter().map(survived).collect();
+    let mut stood = vec![share(good(&passed), passed.len())];
+    stood.extend((open > 0).then(|| if open == 1 { "one was not judged".into() } else { format!("{open} were not judged") }));
+    stood.push("sparks, bad supplies, failing power and more, on the simulated device".into());
+    let seen: Vec<bool> = s.coverage.as_ref().unwrap().faults.iter().map(|f| f.1.is_some()).collect();
     json!({
         "Cost of one device": [
             usd(c.total_usd),
@@ -249,7 +255,7 @@ fn tiles(s: &Show) -> Value {
         ],
         "Hottest part": warm,
         "Promises kept": [share(good(&kept), kept.len()), format!("in {} simulated situations", s.runs.len())],
-        "Attacks survived": [share(good(&passed), passed.len()), "sparks, bad supplies, failing power and more, on the simulated device"],
+        "Attacks survived": stood,
         "Assembly mistakes found": [
             percent(good(&seen) as f64, seen.len() as f64),
             format!("{} possible mistakes show up in the test at the factory", share(good(&seen), seen.len())),
@@ -267,6 +273,11 @@ fn heat(d: &Design, t: &ThermalReport) -> Vec<Value> {
     warm.into_iter().map(row).collect()
 }
 
+/// What nobody could judge has not been survived, whatever was tolerated.
+fn survived(a: &AttackResult) -> bool {
+    a.verdict <= a.tolerated && a.verdict != Verdict::Unknown
+}
+
 /// By kind, in the order in which the kinds were tried.
 fn attacks(r: &RedteamReport) -> Vec<Value> {
     let mut kinds: Vec<&str> = r.attacks.iter().map(|a| a.category.as_str()).collect();
@@ -274,7 +285,7 @@ fn attacks(r: &RedteamReport) -> Vec<Value> {
     kinds.retain(|k| seen.insert(*k));
     let row = |kind: &&str| {
         let of: Vec<&AttackResult> = r.attacks.iter().filter(|a| a.category == *kind).collect();
-        let good = of.iter().filter(|a| a.verdict <= a.tolerated).count();
+        let good = of.iter().filter(|a| survived(a)).count();
         let worst = of.iter().map(|a| a.verdict).max().unwrap();
         let same = of.iter().all(|a| a.tolerated == of[0].tolerated);
         let tolerated = if same { verdict(of[0].tolerated) } else { "depends on the attack" };

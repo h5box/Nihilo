@@ -201,3 +201,19 @@ fn a_parameter_says_what_it_does() {
     let v = nihilo(&dir.0, &["explain", "world/serial-node"]).to_string();
     assert!(v.contains("1: what it hears is written as hexadecimal numbers"), "{v}");
 }
+
+/// A driver has the supply of its motor as well, and what a maker has given up is offered with a word.
+#[test]
+fn a_line_says_the_higher_supply_and_the_end_of_a_part() {
+    let dir = Dir::new("parts-aged");
+    let of = |what: &str| ask(&dir, what)["result"]["parts"].as_array().unwrap().clone();
+    // Allegro's sheet: VBB 8 V to 35 V, VDD 3 V to 5.5 V.
+    assert_eq!(of("a4988")[0]["numbers"]["volts"], 35.0);
+    assert_eq!(of("tja1050")[0]["lifecycle"], "obsolete");
+    assert_eq!(of("bno055")[0]["lifecycle"], "not_recommended");
+    assert_eq!(of("tja1051")[0]["lifecycle"], "active");
+    let run = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["parts", "tja1050"]).current_dir(&dir.0).output().unwrap();
+    let told = String::from_utf8(run.stdout).unwrap();
+    let line = told.lines().find(|l| l.contains("Tja1050")).unwrap();
+    assert!(line.ends_with("no longer made"), "{line}");
+}

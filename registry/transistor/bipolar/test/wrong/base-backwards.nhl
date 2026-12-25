@@ -1,4 +1,4 @@
-// S002
+// S003
 // A PNP transistor put where an NPN belongs: its base, on ground to switch it off, is 12 V below what is the emitter.
 use passive
 use transistor/bipolar

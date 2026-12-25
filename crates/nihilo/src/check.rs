@@ -161,7 +161,9 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
             found.extend(nihilo_check::check(d));
         }
         // In a machine only its own `safety` counts.
-        found.0.retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || x.code == "H013" || x.code == "H014"));
+        found
+            .0
+            .retain(|x| x.severity > Severity::Note || !(x.code.starts_with('I') || ["H013", "H014", "J039"].contains(&x.code.as_str())));
         if used.compiled.design.is_some() && !found.has_errors() && used.project.lock != used.compiled.lock {
             if locked {
                 let text = format!("{}/{} is out of date", used.place, nihilo_lang::LOCK_FILE);
@@ -181,7 +183,7 @@ pub fn checked_machine(project: &MachineProject, locked: bool, progress: &mut dy
     Ok((c, diags))
 }
 
-/// The proof of a stop, from an earlier run if nothing has changed that it reads.
+/// What the search says of a stop, from an earlier run if nothing has changed that it reads.
 fn proved(project: &MachineProject, m: &nihilo_ir::machine::Machine, progress: &mut dyn FnMut(&str)) -> Diags {
     let store = Kept::within(&project.root.join("build"), "stops");
     let name = kept::name(&[&kept::without_places(m)]);

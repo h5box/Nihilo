@@ -51,20 +51,46 @@ fn a_controller_of_others_turns_as_it_is_told() {
     told[12..].iter().for_each(|t| near(t[2], -0.3, 0.01));
 
     // What goes past the limits of RM0440, DS12288 and the sheets of driver and encoder; each was looked up there and
-    // in the source of the firmware. Only the pause after a frame, TXP in FDCAN_CCCR, is what our model lacks.
+    // in the source of the firmware, release 1.2.1. Only code that runs without the caches of the flash is what our model lacks: it
+    // counts four wait states then, not eight.
     let faults: Vec<_> = report.nodes[0].log.iter().filter(|l| l.fault).map(|l| l.text.as_str()).collect();
     let known = [
         "PWR is used while its clock is off",
         "SYSCLK is 170 MHz, but range 1 normal mode",
-        "restricted operation, clock stop, transmit pause",
+        // fw/aux_adc.h, UpdateConfig(), writes JSQR of three converters when the settings come; bldc_servo.cc gives them
+        // a clock in line 560, 4 ms later.
+        "ADC1 is used while its clock is off",
+        "ADC2 is used while its clock is off",
+        "ADC3 is used while its clock is off",
         "SPI word of 0 bits",
         "the ADC runs at 85.00 MHz, but 0.14 to 60 MHz are allowed here (DS table 66)",
         "TIM5 is switched to centre-aligned mode while it runs",
+        "code without the caches of the flash",
+        // The same function starts one converter after the other, with those that work in pairs: lines 590 to 594.
         "ADC1 starts a conversion with ADC2 before ADRDY",
+        // The limit when more than one is on.
+        "the ADC runs at 85.00 MHz, but 0.14 to 52 MHz are allowed here (DS table 66)",
         "ADC2 is started, but its master ADC1 starts both",
+        "ADC3 starts a conversion with ADC4 before ADRDY",
+        "ADC4 is started, but its master ADC3 starts both",
+        // SQR1 in lines 596 to 642 and SMPRx in lines 644 to 654 come after that. ADC2 and ADC4 have not started by
+        // themselves.
         "a register of ADC1 is written while ADSTART is set",
+        "a register of ADC3 is written while ADSTART is set",
+        "a register of ADC5 is written while ADSTART is set",
+        "ADC_SMPRx of ADC1 is written while ADSTART is set",
+        // The three currents, on PB1, PB2 and PB0.
         "channel 12 of ADC1 is a slow one and needs 6.5 clocks of sampling, not 29.4 ns (DS table 67)",
+        "channel 12 of ADC2 is a slow one and needs 6.5 clocks of sampling, not 29.4 ns (DS table 67)",
+        "channel 12 of ADC3 is a slow one and needs 6.5 clocks of sampling, not 29.4 ns (DS table 67)",
         "the clock runs at 10625 kHz",
+        // fw/stm32_spi.h clears CS in line 111 and starts the frame in lines 122 and 123, with no wait between. SCK
+        // rises half a period of 94 ns later (RM 42.5.8, 42.9.1), both times before tL of the encoder is over: in the
+        // first of all frames, which code in the flash sends, and in those of the interrupt, which needs 14 cycles.
+        "ns after CSn has fallen, at least 350 ns are needed",
+        "ns after CSn has fallen, at least 350 ns are needed",
+        // Of one kind the chip tells four: these are SMPR1 and SMPR2 of ADC3 and of ADC5.
+        "4 more like these",
     ];
     assert_eq!(faults.len(), known.len(), "{faults:#?}");
     faults.iter().zip(known).for_each(|(f, k)| assert!(f.contains(k), "{f} instead of {k}"));

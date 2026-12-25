@@ -5,6 +5,7 @@ use nihilo_ir::machine::Machine;
 use nihilo_ir::{Diag, Severity};
 use nihilo_lang::{Found, compile_machine};
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
@@ -46,7 +47,10 @@ fn found_in(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str) ->
 }
 
 fn of_machine<R>(name: &str, parts: &str, devices: &[(&str, &str)], machine: &str, ask: impl Fn(&Machine) -> R) -> R {
-    let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}", std::process::id())));
+    // Two tests that run at once may give the same name.
+    static MADE: AtomicUsize = AtomicUsize::new(0);
+    let own = MADE.fetch_add(1, Ordering::Relaxed);
+    let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-machine-{name}-{}-{own}", std::process::id())));
     let write = |path: &str, text: &str| {
         let path = dir.0.join(path);
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -117,6 +121,28 @@ fn a_ground_behind_a_fuse() {
     assert_ne!(two("capacitor", "capacitor c A B farads 100nF"), 0);
     assert_ne!(two("diode", "diode d A B is 1nA n 1"), 0);
     assert_ne!(two("resistor", "resistor r A B ohms 1kohm"), 0);
+}
+
+/// The bus of examples/joint24: 220 ohm keep the current of the motor out of the thin wire. That is no wrong wire, but no common ground
+/// either, and a net that anything else pulls or looks at is a signal.
+#[test]
+fn a_ground_behind_a_resistor() {
+    let part = "part Between { class resistor; param ohms resistance 220ohm; pin 1 A passive; pin 2 B passive; through A B\n\
+                model { resistor r A B ohms ohms }\n\
+                footprint \"B\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let said = |name: &str, more: &str, machine: &str| {
+        let leaf = LEAF.replace("a.G -- GND", &format!("a.G -- THIN\nnet THIN\nTHIN -- f: Between -- GND\n{more}"));
+        let all = told(found_in(name, &(PARTS.to_string() + part), &[("hub", HUB), ("leaf", &leaf)], machine));
+        all.into_iter().filter(|x| x.starts_with("J002")).collect::<Vec<_>>()
+    };
+    let talk = GOOD.replace("wire V to V; ", "");
+    let apart = said("behind", "", &talk);
+    assert!(apart.len() == 2 && apart.iter().all(|x| x.starts_with("J002 no cable joins the grounds of")), "{apart:?}");
+    let feeds = said("behind-fed", "", GOOD);
+    assert!(!feeds.is_empty() && feeds.iter().all(|x| x.contains("brings a supply without a ground wire")), "{feeds:?}");
+    for more in ["THIN -- up: Between -- V", "THIN -- D"] {
+        assert!(said("signal", more, &talk).iter().any(|x| x.starts_with("J002! a wire of cable")), "{more}");
+    }
 }
 
 /// Codes and messages after one change of the machine.
@@ -425,6 +451,23 @@ fn a_stop_that_takes_the_brake_away() {
     };
     assert_eq!(far("far", "wire V to V; wire D to D; wire G to G"), [free]);
     assert_eq!(far("far-without", "wire V to V; wire G to G"), [""; 0]);
+}
+
+#[test]
+fn a_button_that_no_stop_names() {
+    let halt = "part Halt { class switch; param stops text \"pressed\"; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"; \
+        model { switch nc A B closed 1 }; footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let board = "use a/parts\nuse passive\ndevice Board {\nnet V 12V\nnet LOAD\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+                 V -- red: Halt -- LOAD -- r: Res(10k) -- GND\nV -- other: Halt -- LOAD\n}\n";
+    let said = |name: &str, more: &str| {
+        let machine =
+            format!("use board\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\nu: Board {{ on base }}\n{more}\n}}\n");
+        told(found_in(name, &format!("{PARTS}{halt}"), &[("board", board)], &machine).into_iter().filter(|d| d.code == "J039").collect())
+    };
+    let of =
+        |name: &str| format!("J039 u/{name} is there to stop something, and no `stop` of the machine says what is dead once it is pressed");
+    assert_eq!(said("silent", ""), [of("other"), of("red")]);
+    assert_eq!(said("one-named", "stop halt { press u/red; cuts u/LOAD ..1V; within 50ms }"), [of("other")]);
 }
 
 #[test]

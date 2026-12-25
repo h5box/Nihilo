@@ -125,7 +125,13 @@ pub fn limited(action: &TestAction, good: &[Spread], resolution: &[f64], bad: &[
                 *min = 0.0;
             }
         }
-        TestAction::MeasureFarads { min, max, .. } => (*min, *max) = bounds(good[0], Scale::Log, station::farads_error, others(0)),
+        TestAction::MeasureFarads { min, max, .. } => {
+            (*min, *max) = bounds(good[0], Scale::Log, station::farads_error, others(0));
+            // The meter may show nothing at all on a good board.
+            if good[0].0 <= station::farads_error(good[0].0) {
+                *min = 0.0;
+            }
+        }
         TestAction::MeasureDrop { min, max, .. } => (*min, *max) = bounds(good[0], Scale::Linear, station::drop_error, others(0)),
         TestAction::MeasureVolts { min, max, .. } => (*min, *max) = bounds(good[0], Scale::Linear, station::volts_error, others(0)),
         TestAction::MeasureSupplyAmps { min, max } => {
@@ -308,6 +314,17 @@ mod tests {
         let action = TestAction::MeasureOhms { from: 1, to: 0, min: 0.0, max: 0.0, after_seconds: 0.0, held: None };
         let TestAction::MeasureOhms { min, max, .. } = limited(&action, &[open], &[], &[vec![0.05]]) else { panic!() };
         assert!(min > 1e6 && min < station::OPEN && max == OPEN_OHMS, "{min} to {max}");
+    }
+
+    /// 36 pF of a chip's pins are 0.0000 uF for whoever reads the meter.
+    #[test]
+    fn a_good_board_may_show_no_capacitance() {
+        let action = TestAction::MeasureFarads { net: 1, min: 0.0, max: 0.0 };
+        let limits = |low, high| limited(&action, &[Spread { low, high, top: Vec::new() }], &[], &[vec![206e-9]]);
+        let few = limits(30e-12, 40e-12);
+        assert!(passes(&few, &Reading::Number(0.0)) && !passes(&few, &Reading::Number(206e-9)), "{few:?}");
+        let many = limits(90e-9, 110e-9);
+        assert!(!passes(&many, &Reading::Number(0.0)) && passes(&many, &Reading::Number(100e-9)), "{many:?}");
     }
 
     #[test]

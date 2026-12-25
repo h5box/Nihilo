@@ -41,6 +41,7 @@ enum {
     USB_DAINT = 0x818,
     USB_DAINTMSK = 0x81c,
     USB_DIEPEMPMSK = 0x834,
+    USB_DEACHMSK = 0x83c, /* of OTG_HS alone */
     USB_IN_ENDS = 0x900,
     USB_OUT_ENDS = 0xb00,
     USB_PCGCCTL = 0xe00,
@@ -871,6 +872,8 @@ static uint32_t usb_word(nh_part *p, chip *c, uint32_t reg) {
         return u->daintmsk;
     case USB_DIEPEMPMSK:
         return u->diepempmsk;
+    case USB_DEACHMSK:
+        return 0;
     case USB_PCGCCTL:
         return u->pcgcctl | (u->pcgcctl & STPPCLK ? BIT(4) : 0);
     }
@@ -1024,6 +1027,10 @@ static void usb_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, 
     case USB_DIEPEMPMSK:
         u->diepempmsk = value & 0xf;
         break;
+    case USB_DEACHMSK: /* ST's library clears bits here for whichever controller. */
+        if (value)
+            no_register(p, "OTG_FS", reg);
+        return;
     case USB_PCGCCTL:
         u->pcgcctl = value & 3;
         if (!(value & STPPCLK) && u->low && !u->resets) /* the reset that woke it goes on */

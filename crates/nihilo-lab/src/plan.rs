@@ -90,6 +90,7 @@ pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep:
     let relay = wires::relay(p, d, f, wires.serial)?;
     let factors = spread::factors(d);
     let states = draft::hungriest(d, &good, &factors, &wires, f, w)?;
+    let states = draft::comes_up(&good, &factors, &wires, states, w)?;
     let mut all = candidates(d, &good, &wires, f, relay, states, &mut notes)?;
     notes.extend(spread::taken_for_granted(d));
     let around = around::Surroundings::new(spread::around(&good.design), &factors);

@@ -6,27 +6,31 @@ sha256 = "72907350a3dcdf075f08237d3efa7295463cea31f903478db52a2478fb1e7faa"
 
 [packages."diode/m7"]
 version = "1.0.0"
-sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
+sha256 = "58d42d8ff52e6f3ddbe51791d6441c75adcb996e3da0a3fc3c86d7dfbe017802"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "c72ca65c1866808461a0290e5d11a5098001dbf22b0e66b13ced0c442963ef87"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "441ce7acb9525acde90968764dbb847f89906eb82b81e74070add90c77c871f8"
+sha256 = "aec64b913b18b446956abf4f2c8b16a9215eed6350970065ee9f8b029ab6ea71"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."relay/srd"]
 version = "1.0.0"
-sha256 = "7ed7082a8b203158294b3feca863bc7d2146db3f066a6afc3ba8fb3ce106d658"
+sha256 = "2f2ff734840027da45164b09699e414f8db6459d112a2a918b297d1926013c33"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
+sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+
+[packages."transistor/mosfet"]
+version = "1.0.0"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

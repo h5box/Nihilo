@@ -113,7 +113,7 @@ static void happens(nh_part *p, chip *c, int what) {
     case WAIT_SYSTIMER:
     case WAIT_SYSTIMER + 1:
     case WAIT_SYSTIMER + 2:
-        systimer_due(c, what - WAIT_SYSTIMER);
+        systimer_due(p, c, what - WAIT_SYSTIMER);
         break;
     case WAIT_SEND:
     case WAIT_SEND + 1:
@@ -362,7 +362,7 @@ static uint32_t unit_shows(nh_part *p, chip *c, int n, uint32_t at) {
     case U_USB:
         return usb_reads(p, c, at);
     default: /* the timer groups; the others have none of this kind */
-        return c->timg[n - U_TIMG0][TG_INT_RAW] & c->timg[n - U_TIMG0][TG_INT_ENA];
+        return timg_reads(c, n - U_TIMG0, at);
     }
 }
 
@@ -372,7 +372,7 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         gpio_wrote(p, c, at, old, value);
         break;
     case U_SYSTIMER:
-        systimer_wrote(p, c, at, old, value);
+        systimer_wrote(c, at, old, value);
         break;
     case U_UART0:
     case U_UART1:

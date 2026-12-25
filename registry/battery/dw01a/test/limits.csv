@@ -3,9 +3,6 @@
 # The supply rating is printed "0.3 to 10" V; a minus sign is probably missing. Copied as printed. VSS = 0 V by the heading.
 # No operating supply range, thermal resistance, junction or ESD rating. TD has no rating.
 # Limits that hang on another pin, or that the package has no word for:
-# Dw01a absolute OC: VCC-24V to VCC+0.3V, page 3
-# Dw01a absolute OD: -0.3V to VCC+0.3V, page 3
-# Dw01a absolute VM: VCC-24V to VCC+0.3V, page 3
 # No lowest absolute voltage is printed for VCC: -0.3 V is the estimate of the package.
 part,what,pin,low,high,page
 Dw01a,absolute,VCC,-0.3V,10V,3
@@ -19,3 +16,7 @@ Dw01a,over-supply,OD,,0.3V,3
 # lower end is VSS-0.3 V
 Dw01a,over-supply,VM,,0.3V,3
 # pin is called CS in the ratings table; lower end is VDD-24 V
+Dw01a,absolute,OD,-0.3V,,3
+# VM and OC: VCC-24V to VCC+0.3V; the lowest at the highest VCC that it works with, 4.35 V.
+Dw01a,absolute,VM,-19.65V,,3
+Dw01a,absolute,OC,-19.65V,,3

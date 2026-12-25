@@ -11,6 +11,7 @@
 #define STEPS_WHEN_OFF false
 #define AFTER_SHORT clear /* stays off as long as this holds */
 #define TELL tell
+#define PUMP 5 /* V of VCP above VMA */
 static const kind KIND = {
     .legs = {{{ELEM_HA1_CLOSED, ELEM_LA1_CLOSED, PIN_AOUT1}, {ELEM_HA2_CLOSED, ELEM_LA2_CLOSED, PIN_AOUT2}},
              {{ELEM_HB1_CLOSED, ELEM_LB1_CLOSED, PIN_BOUT1}, {ELEM_HB2_CLOSED, ELEM_LB2_CLOSED, PIN_BOUT2}}},
@@ -42,7 +43,6 @@ static int step_size(nh_part *p) {
 static void rails(nh_part *p, bool on) {
     nh_load(p, PIN_VMA, on ? 5e-3 : 10e-6);
     nh_tune(p, ELEM_THREE_VOLTS, on ? 3.3 : 0);
-    nh_tune(p, ELEM_PUMP_VOLTS, on ? 5 : 0);
 }
 static void tell(nh_part *p, bool home, bool shorted) {
     nh_drive(p, PIN_NHOME, home ? NH_LOW : NH_Z);

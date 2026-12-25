@@ -1,7 +1,8 @@
 /* Comparators with open collectors. The model looks at its inputs, for a comparator cannot wait for
  * an edge: a slow input is expected at the time where its last slope leads, and looked at then and
  * once half-way before; one that rests, every LONGEST. So a jump out of rest is seen up to
- * LONGEST late, which comes on top of the delay of the part.
+ * LONGEST late, which comes on top of the delay of the part. While a change of the output is on its way,
+ * it looks every SHORTEST: an input that goes back within the delay leaves the output as it was.
  *
  * Columns: `slow` and `fast`, the delays with a hardly enough difference and with a large one (more
  * than `plenty`); `headroom`, how far below the supply the inputs work; `quiet`, the supply current.
@@ -72,6 +73,14 @@ static void look(nh_part *p, comparator *c, bool first) {
             double half = elapsed * above / -moved / 2;
             next = half < (double)next ? (nh_time)half : next;
         }
+        /* Only now, with the inputs of this moment: what has gone back in the meantime takes its change with it. */
+        if (c->of[i].change <= now) {
+            c->of[i].change = NH_NEVER;
+            c->of[i].high = c->of[i].wants;
+            nh_drive(p, channels[i].out, c->of[i].high ? NH_Z : NH_LOW);
+        } else if (c->of[i].change != NH_NEVER) {
+            next = next < SHORTEST ? next : SHORTEST;
+        }
     }
     c->looked = now;
     next = now + (next < SHORTEST ? SHORTEST : next);
@@ -82,12 +91,6 @@ static void look(nh_part *p, comparator *c, bool first) {
 
 static void wake(nh_part *p, void *state) {
     comparator *c = state;
-    for (int i = 0; i < CHANNELS; i++)
-        if (c->of[i].change <= nh_now(p)) {
-            c->of[i].change = NH_NEVER;
-            c->of[i].high = c->of[i].wants;
-            nh_drive(p, channels[i].out, c->of[i].high ? NH_Z : NH_LOW);
-        }
     look(p, c, false);
 }
 

@@ -120,10 +120,11 @@ scenario more-than-they-can for 200ms {
 }
 
 // Forty values of each spread by what the datasheets call typical.
-scenario as-quiet-as-promised for 1500ms {
+scenario as-quiet-as-promised for 2s {
     set supply.volts 3.3V
     expect term "LIS2MDL spreads as promised"
     expect term "MMC5603 spreads as promised"
     expect term "TMAG5273 spreads as promised"
+    expect term "TMAG5273 is whole"
     expect term never "ERR"
 }

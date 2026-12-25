@@ -69,6 +69,7 @@ typedef struct fdcan {
     uint16_t tec;
     nh_time since;         /* INIT = 0 */
     bool joined;           /* it has seen the bus quiet, and takes part */
+    bool pauses;           /* TXP: it leaves the bus to others after its own frame */
     bool off;              /* bus-off */
     bool noted;            /* that it went there */
     bool got_fd, got_fast; /* REDL and RBRS in PSR */

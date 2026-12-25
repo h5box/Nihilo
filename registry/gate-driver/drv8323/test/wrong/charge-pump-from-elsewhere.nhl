@@ -1,0 +1,56 @@
+// C004
+// 28 V from elsewhere at VCP instead of the charge pump: with 12 V at VM the pin bears 15.5 V more than that.
+use passive
+use gate-driver/drv8323
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net V3 3.3V
+    net V28 28V
+    net GND ground
+    ic: Drv8323h
+    ic.VM -- V12
+    ic.VDRAIN -- V12
+    ic.VREF -- V3
+    ic.AGND -- GND
+    ic.PGND -- GND
+    ic.EP -- GND
+    ic.CAL -- GND
+    ic.INHA -- GND
+    ic.INLA -- GND
+    ic.INHB -- GND
+    ic.INLB -- GND
+    ic.INHC -- GND
+    ic.INLC -- GND
+    ic.ENABLE -- GND
+    ic.SPA -- GND
+    ic.SNA -- GND
+    ic.SPB -- GND
+    ic.SNB -- GND
+    ic.SPC -- GND
+    ic.SNC -- GND
+    ic.CPL -- c1: Cap(100nF) { near ic.CPH within 5mm } -- ic.CPH
+    ic.VCP -- V28
+    ic.VCP -- c2: Cap(1uF, volts: 50V) { near ic.VCP within 5mm } -- V12
+    V12 -- c3: Cap(100nF, volts: 50V) -- GND
+    ic.DVDD -- c4: Cap(1uF) -- GND
+    harness {
+        s0: BenchSupply
+        s0.P -- V12
+        s0.N -- GND
+        s1: BenchSupply
+        s1.P -- V3
+        s1.N -- GND
+        s2: BenchSupply
+        s2.P -- V28
+        s2.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario it-shows for 1ms {
+    set s0.volts 12V
+    set s1.volts 3.3V
+    set s2.volts 28V
+}

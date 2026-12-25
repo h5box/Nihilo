@@ -1,0 +1,26 @@
+right-line-that-rises: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+v5 v5 0 5
+mq1 out g1 v5 v5 ao3401a
+dq1 out v5 body3401
+r1 v5 g1 10k
+mq2 g1 g2 0 0 ao3400a
+dq2 0 g1 body3400
+r3 g2 0 10k
+* The contact is open: only the resistor and the input of the inverter, 1 uA at the most, are at the line.
+r2 v5 line 10k
+ia line 0 1u
+* The inverter: 25 ohm, to ground where its input is high.
+binv y0 0 v = v(line) > 3.5 ? 0 : 5
+ry y0 g2 25
+rl out 0 10k
+.control
+op
+print v(out) v(line) v(g2)
+quit
+.endc
+.end

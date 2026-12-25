@@ -88,7 +88,7 @@ pub struct Facts {
     /// The part closest to its own limit, unless that is the hottest one.
     pub tightest: Option<HeatFact>,
     pub promises: Option<Share>,
-    pub attacks: Option<Share>,
+    pub attacks: Option<Stood>,
     pub test: Option<Share>,
 }
 
@@ -148,6 +148,26 @@ impl Share {
     }
 }
 
+/// How the attacks ended: survived, not judged, or worse than is tolerated.
+#[derive(Clone, Copy, Serialize)]
+pub struct Stood {
+    #[serde(flatten)]
+    pub survived: Share,
+    pub unjudged: usize,
+    pub harmful: usize,
+}
+
+impl Stood {
+    fn of<'a>(attacks: impl Iterator<Item = &'a AttackResult> + Clone) -> Stood {
+        let count = |which: fn(&AttackResult) -> bool| attacks.clone().filter(|a| which(a)).count();
+        Stood {
+            survived: Share::of(count(AttackResult::survived), attacks.clone().count()),
+            unjudged: count(|a| a.verdict == Verdict::Unknown),
+            harmful: count(|a| a.verdict > a.tolerated),
+        }
+    }
+}
+
 fn facts(s: &Scene) -> Facts {
     let d = s.design;
     let nodes = || s.runs.iter().flat_map(|r| &r.nodes);
@@ -165,7 +185,7 @@ fn facts(s: &Scene) -> Facts {
         (thermal.and_then(|t| heat_fact(t, over))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
     let checks = || s.runs.iter().flat_map(|r| &r.checks);
     let promises = (!s.runs.is_empty()).then(|| Share::of(checks().filter(|c| c.passed).count(), checks().count()));
-    let attacks = s.attacks.map(|r| Share::of(r.attacks.iter().filter(|a| a.verdict <= a.tolerated).count(), r.attacks.len()));
+    let attacks = s.attacks.map(|r| Stood::of(r.attacks.iter()));
     let test = s.coverage.map(|c| Share::of(c.faults.iter().filter(|f| f.1.is_some()).count(), c.faults.len()));
     Facts { cost: s.cost.map(|c| cost_fact(d, c)), size: size(d, s.size_mm, s.plugged), supply, hottest, tightest, promises, attacks, test }
 }
@@ -402,7 +422,7 @@ pub struct Kind<'a> {
     pub worst: Verdict,
     /// None if some of the kind may end worse than others.
     pub tolerated: Option<Verdict>,
-    pub survived: Share,
+    pub stood: Stood,
     pub attacks: Vec<Attack<'a>>,
 }
 
@@ -430,7 +450,7 @@ fn attacks(r: &RedteamReport) -> Vec<Kind<'_>> {
             name,
             worst: of.iter().map(|a| a.verdict).max().unwrap_or(Verdict::Unharmed),
             tolerated: of.first().map(|a| a.tolerated).filter(|t| of.iter().all(|a| a.tolerated == *t)),
-            survived: Share::of(of.iter().filter(|a| a.verdict <= a.tolerated).count(), of.len()),
+            stood: Stood::of(of.iter().copied()),
             attacks: (of.iter())
                 .map(|a| Attack {
                     name: &a.name,
@@ -747,7 +767,7 @@ fn broken(f: &Facts, heat: Option<&Heat>) -> Vec<&'static str> {
     let short = |s: Option<Share>| s.is_some_and(|s| s.good < s.all);
     let all = [
         ("promises", short(f.promises)),
-        ("attacks", short(f.attacks)),
+        ("attacks", f.attacks.is_some_and(|a| a.harmful > 0)),
         ("cost", f.cost.as_ref().is_some_and(|c| over(c.each_usd, c.limit_usd))),
         ("size", f.size.limit_mm.is_some_and(|l| (0..3).any(|k| f.size.mm[k] > l[k] + 1e-9))),
         ("supply", f.supply.as_ref().is_some_and(|s| over(s.avg_amps.max(s.second_amps), s.limit_amps))),

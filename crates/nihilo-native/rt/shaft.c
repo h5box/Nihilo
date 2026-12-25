@@ -165,6 +165,7 @@ double nh_shaft_work(const nh_device *d, int part) {
 
 static void add_up(nh_device *d, int net) {
     nh_shaft s = nh_shaft_look(d, net);
+    double weighed = s.rotor;
     s.torque = s.rotor = s.dry = s.viscous = 0;
     s.lowest = -INFINITY;
     s.highest = INFINITY;
@@ -182,6 +183,12 @@ static void add_up(nh_device *d, int net) {
     }
     s.inertia = s.lent ? s.lent_inertia : s.rotor;
     s.torque += s.lent ? s.lent_torque : 0;
+    if (s.lent && s.rotor != weighed) {
+        /* What the bodies have lent counts with the old rotor: at the start with none, and a push would throw the bare
+         * link. */
+        d->due[NH_BODIES] = d->now;
+        nh_others_next(d);
+    }
     /* A stop that is put where the shaft has been turns it back. */
     if (s.angle > s.highest || s.angle < s.lowest) {
         s.angle = s.angle > s.highest ? s.highest : s.lowest;

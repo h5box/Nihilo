@@ -4,7 +4,9 @@ part,what,pin,low,high,page
 Ina181a2,absolute,VS,,6V,7
 Ina181a2,absolute,IN_P,-0.3V,26V,7
 Ina181a2,absolute,IN_N,-0.3V,26V,7
+Ina181a2,absolute,OUT,-0.3V,,7
 Ina181a2,over-supply,OUT,,0.3V,7
+Ina181a2,absolute,REF,-0.3V,,7
 Ina181a2,over-supply,REF,,0.3V,7
 Ina181a2,operating,VS,2.7V,5.5V,7
 Ina181a2,theta-ja,,,198.7C/W,7

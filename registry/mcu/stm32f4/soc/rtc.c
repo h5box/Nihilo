@@ -7,12 +7,12 @@
 enum {
     RTC_TR = 0x00,
     RTC_DR = 0x04,
-    RTC_SSR = 0x08,
+    RTC_CR = 0x08,
     RTC_ISR = 0x0c,
     RTC_PRER = 0x10,
     RTC_WUTR = 0x14,
-    RTC_CR = 0x18,
     RTC_WPR = 0x24,
+    RTC_SSR = 0x28,
     RTC_BKP0R = 0x50,
     RTC_BKP19R = 0x9c,
 };

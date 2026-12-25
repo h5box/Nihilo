@@ -452,6 +452,82 @@ fn measures_what_a_real_chip_measured() {
     assert!(compared > 150, "{compared}");
 }
 
+/// What the ROM leaves to a program, and what the system timer, the calibration and the converter do as Espressif's own
+/// software sets them: `examples/truth/handover`, which a real chip answered after three kinds of reset.
+#[test]
+fn hands_over_and_is_set_as_a_real_chip() {
+    let chip = ["port", "watchdog", "button"].map(|after| recorded(&format!("handover-{after}-revision-0.4.txt"))).concat();
+    let ours = asked("handover", "handover");
+    // The first round is read from the middle, and in the last one the end may be missing.
+    let round = |text: &str| {
+        let whole = &text[..text.rfind("\ndone").expect("the end of a round")];
+        whole[whole.rfind("\nfirst mstatus").expect("its beginning")..].to_string()
+    };
+    let ours = round(&ours);
+    let last = |text: &str, name: &str| {
+        let line = text.lines().rfind(|l| l.starts_with(name)).unwrap_or_else(|| panic!("no {name} in {text}"));
+        u32::from_str_radix(line.rsplit(' ').next().unwrap(), 16).unwrap()
+    };
+    // Interrupts are on. The model knows neither user mode nor its interrupts.
+    assert_eq!((last(&chip, "first mstatus") & 8, last(&ours, "first mstatus") & 8), (8, 8));
+    for name in ["first mtvec", "interrupts 600c2054", "interrupts 600c2128", "interrupts 600c2194"] {
+        assert_eq!(last(&ours, name), last(&chip, name), "{name}");
+    }
+
+    // When the target reports, in cycles; each case as it was in one of the rounds.
+    let moments = |text: &str| -> Vec<(String, Vec<i64>)> {
+        let lines = text.lines().filter_map(|l| l.strip_prefix("systimer ")).filter(|l| l.starts_with(|c: char| c.is_ascii_lowercase()));
+        let read = |l: &str| Some((l.split_once(' ')?.0.to_string(), l.split(' ').skip(1).map(|n| n.parse().unwrap()).collect()));
+        lines.filter(|l| !l.starts_with("the_rest")).filter_map(read).collect()
+    };
+    let (was, is) = (moments(&chip), moments(&ours));
+    assert_eq!(is.len(), 13, "{ours}");
+    for (name, at) in &is {
+        let same = |w: &Vec<i64>| w.len() == at.len() && w.iter().zip(at).all(|(w, a)| (w - a).abs() < 60);
+        assert!(was.iter().any(|(n, w)| n == name && same(w)), "{name}: {at:?}, and {was:?} on the chip");
+    }
+
+    // What the three registers become. The clocks that are measured are not those of that chip to a fifth.
+    let steps = |text: &str| -> Vec<(String, f64, [u32; 3])> {
+        let mut out: Vec<(String, f64, [u32; 3])> = Vec::new();
+        for l in text.lines().filter(|l| l.starts_with("calibration ")) {
+            let w: Vec<&str> = l.split(' ').collect();
+            let r = [3, 4, 5].map(|i| u32::from_str_radix(w[i], 16).unwrap());
+            // The result may be there one look before the bit that says so.
+            if out.last().is_some_and(|o| o.0 == w[1] && [o.2[0], o.2[2]] == [r[0], r[2]]) {
+                continue;
+            }
+            out.push((w[1].into(), w[2].parse().unwrap(), r));
+        }
+        out.retain(|(name, ..)| name != "as_found" && name != "cycling");
+        out
+    };
+    let (was, is) = (steps(&round(&chip)), steps(&ours));
+    assert_eq!(was.len(), is.len(), "{ours}");
+    for (is, was) in is.iter().zip(&was) {
+        assert_eq!((&is.0, is.2[0], is.2[2]), (&was.0, was.2[0], was.2[2]), "{ours}");
+        let near = |a: f64, b: f64| (a - b).abs() <= 0.2 * b + 70.0;
+        assert!(near(is.1, was.1) && near((is.2[1] >> 7).into(), (was.2[1] >> 7).into()) && is.2[1] & 1 == was.2[1] & 1, "{is:?} {was:?}");
+    }
+    // Between its measurements it says for a moment that one is ready.
+    let ready = |text: &str| text.lines().any(|l| l.starts_with("calibration cycling ") && l.contains(" 00019000 "));
+    assert!(ready(&chip) && ready(&ours));
+
+    // Cycles of a conversion with each divider: the least of 20, of which some take up to 150 more there.
+    let least = |text: &str| -> Vec<(String, f64)> {
+        let lines = text.lines().filter_map(|l| l.strip_prefix("adc ")?.split_once(" : "));
+        lines.filter_map(|(set, n)| Some((set.to_string(), n.split(' ').next()?.parse().ok()?))).collect()
+    };
+    let mut compared = 0;
+    for ((set, was), (_, is)) in least(&round(&chip)).iter().zip(&least(&ours)).filter(|((s, _), _)| s.split(' ').nth(1) == Some("2")) {
+        // With faster clocks the program itself takes a part of it, and up to a sixth is missing.
+        let off = if set.split(' ').nth(2) == Some("15") { 0.02 } else { 0.17 };
+        assert!((is / was - 1.0).abs() < off, "{set}: {is}, and {was} on the chip");
+        compared += 1;
+    }
+    assert_eq!(compared, 26);
+}
+
 /// Whoever links with ESP-IDF's esp32c3.rom.ld is told which function is missing.
 #[test]
 fn a_call_of_the_rom_is_named() {
@@ -545,15 +621,16 @@ fn an_interrupt_may_call_the_rom_while_a_function_of_it_runs() {
 }
 
 /// The two examples of https://github.com/espressif/esp32c3-direct-boot-example, which know nothing of us, built as their
-/// README says: `NIHILO_ESP_DIRECT` names a directory with `hello_world.bin` and `blink.bin`.
+/// README says by tools/esp-direct.sh.
 #[test]
 fn direct_boot_examples_of_espressif_run_as_they_are() {
-    let Some(dir) = std::env::var_os("NIHILO_ESP_DIRECT") else {
-        eprintln!("skipped: NIHILO_ESP_DIRECT is not set");
+    let dir = Path::new("/opt/nihilo-esp-direct");
+    if !dir.exists() {
+        eprintln!("skipped: the examples of Espressif are not installed, see tools/esp-direct.sh");
         return;
-    };
+    }
     for name in ["hello_world", "blink"] {
-        let image = std::fs::read(Path::new(&dir).join(format!("{name}.bin"))).unwrap();
+        let image = std::fs::read(dir.join(format!("{name}.bin"))).unwrap();
         let mut p =
             fake::project(&include_str!("esp32c3/alone.nhl").replace("expect term \"done\"", "expect term \"SPI_FAST_FLASH_BOOT\""));
         p.root = fake::own_file(name);

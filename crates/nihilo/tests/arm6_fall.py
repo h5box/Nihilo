@@ -54,6 +54,7 @@ def fall(xml, lean, bend, shoulder, elbow):
         "speed": round(float(np.linalg.norm(speed[3:])), 2),
         "bodies": round(float(whole - rotors), 2),
         "rotors": round(float(rotors), 2),
+        "joints": np.degrees(np.abs(d.qvel[1:3])).round().tolist(),
         "angles": np.degrees(d.qpos[1:3]).round(1).tolist(),
     }
 

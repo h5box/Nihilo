@@ -1,0 +1,16 @@
+// C023
+use capacitor/vzh
+use passive
+use world/bench-supply
+
+device Bulk {
+    net TOP 110V
+    net GND ground
+    TOP -- c: Vzh(100uF, 100V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- TOP
+        supply.N -- GND
+    }
+    board { test-points none }
+}

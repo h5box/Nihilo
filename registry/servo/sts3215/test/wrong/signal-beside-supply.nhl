@@ -1,0 +1,20 @@
+// C003 C050
+// C050: there is no controller here for the firmware of the test beside it.
+use servo/sts3215
+use world/bench-supply
+
+// A plug crimped one contact too far: the wire of the signal carries the 7.4 V of the motor. Feetech gives 2 V to 5 V
+// for a high level (translated datasheet, page 8), and says nothing of what the pin bears.
+device OneContactTooFar {
+    net MOTOR 7.4V
+    net GND ground
+    arm: Sts3215C001
+    arm.GND -- GND
+    arm.VCC -- MOTOR
+    arm.SIGNAL -- MOTOR
+    harness {
+        pack: BenchSupply
+        pack.P -- MOTOR
+        pack.N -- GND
+    }
+}

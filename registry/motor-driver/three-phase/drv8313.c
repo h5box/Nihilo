@@ -2,9 +2,12 @@
  *
  * The outputs follow the inputs after 400 ns, the middle of what the switching characteristics
  * allow for t5. Not in here: the current that each transistor holds during the 5 us before it is
- * turned off, the slopes of the outputs, the charge pump's working, the shutdown when the chip is
- * too hot (the check of the ratings tells of that). */
+ * turned off, the slopes of the outputs, how much the charge pump gives, the shutdown when the chip is
+ * too hot (the check of the ratings tells of that). Without a pump the upper transistors do not close: the data
+ * sheet names no protection for that, and their gates have no other source. */
 #include "phases.h"
+
+#include "model/flying/flying.h"
 
 #define WAKES NH_MS /* approximately, says the section on nSLEEP */
 #define COMPARES (2 * NH_US)
@@ -20,6 +23,7 @@ typedef struct drv {
     bool awake;
     nh_time ready_at; /* or NH_NEVER, asleep */
     bool tripped[PHASES];
+    flying flying;
     ignored ignored;
 } drv;
 
@@ -44,24 +48,30 @@ static void quiet(nh_part *p, drv *d) {
 }
 
 static void go_on(nh_part *p, drv *d) {
-    nh_time now = nh_now(p), next;
+    nh_time now = nh_now(p), next, looks = NH_NEVER;
     bool on = nh_level(p, PIN_NSLEEP);
     if (on && d->ready_at == NH_NEVER) {
         d->ready_at = now + WAKES;
-        nh_tune(p, ELEM_PUMP_VOLTS, 10);
+        flying_begin(p, &d->flying, ELEM_LIFT_VOLTS);
         nh_load(p, PIN_VM, 1e-3);
     } else if (!on && d->ready_at != NH_NEVER) {
         quiet(p, d);
         d->awake = false;
         d->ready_at = NH_NEVER;
         nh_tune(p, ELEM_PUMP_VOLTS, 0);
+        flying_end(p, &d->flying, ELEM_LIFT_VOLTS);
         nh_load(p, PIN_VM, 0.5e-3);
+    }
+    if (d->flying.at != FLYING_DONE) {
+        looks = flying_look(p, &d->flying, ELEM_LIFT_VOLTS, PIN_CP2, "CP1 and CP2");
+        if (d->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, 10);
     }
     d->awake = on && now >= d->ready_at;
     if (!d->awake) {
         nh_drive(p, PIN_NFAULT, NH_HIGH);
         nh_drive(p, PIN_NCOMPO, NH_HIGH);
-        nh_wake_at(p, earlier(d->ready_at, ignores(p, d)));
+        nh_wake_at(p, earlier(earlier(looks, d->ready_at), ignores(p, d)));
         return;
     }
     bool resets = !nh_level(p, PIN_NRESET), fault = false;
@@ -81,7 +91,7 @@ static void go_on(nh_part *p, drv *d) {
             d->tripped[k] = true;
         }
         fault |= d->tripped[k];
-        want[k] = d->tripped[k] ? OPEN : d->phases.asked[k];
+        want[k] = d->tripped[k] || (d->phases.asked[k] == HIGH && !d->flying.good) ? OPEN : d->phases.asked[k];
     }
     next = earlier(next, phases_move(p, LEGS, &GUARD, &d->phases, want));
     nh_drive(p, PIN_NFAULT, fault ? NH_LOW : NH_HIGH);
@@ -94,6 +104,7 @@ static void power(nh_part *p, void *state, bool on) {
     *d = (drv){.ready_at = NH_NEVER};
     quiet(p, d);
     nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    nh_tune(p, ELEM_LIFT_VOLTS, 0);
     if (!on)
         return;
     static const int DOWN[] = {PIN_NRESET, PIN_NSLEEP, PIN_EN1, PIN_IN1, PIN_EN2, PIN_IN2, PIN_EN3, PIN_IN3};

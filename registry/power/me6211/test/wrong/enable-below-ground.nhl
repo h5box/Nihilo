@@ -1,0 +1,25 @@
+// C004
+// CE is on the lower supply of an amplifier beside it to keep the regulator off: it bears 0.3 V below VSS.
+use passive
+use power/me6211
+use world/bench-supply
+
+device Wrong {
+    net MAIN 5V
+    net LOW -5V
+    net OUT 3.3V
+    net GND ground
+    u: Me6211c33
+    u.VIN -- MAIN
+    u.CE -- LOW
+    u.VSS -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        low: NegativeSupply
+        low.N -- LOW
+        low.P -- GND
+    }
+}

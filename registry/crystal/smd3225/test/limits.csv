@@ -1,0 +1,12 @@
+# YXC, product number X32258MOB4SI (YSX321SL, 8 MHz)
+part,what,pin,low,high,page
+Crystal8M,amps,,,,-
+Crystal8M,peak-amps,,,,-
+Crystal8M,volts,,,,-
+# Drive level.
+Crystal8M,watts,,,100uW,3
+Crystal8M,theta-ja,,,,-
+Crystal8M,junction,,,,-
+Crystal8M,ambient,,-40C,85C,3
+Crystal8M,esd-hbm,,,,-
+Crystal8M,esd-contact,,,,-

@@ -3,11 +3,11 @@
 
 mod common;
 
-use common::compare::{compiled, difference, keep, keep_files, other_error, other_text, rendered, text};
+use common::compare::{compiled, difference, keep, keep_files, other_error, other_text, place, rendered, text};
 use common::devices::{design, sentinel, source};
 use common::factory::{Labels, Lists, PLAIN, Style, files};
 use common::layout::{Wish, lay_out};
-use nihilo_ir::{Design, Layout};
+use nihilo_ir::{Design, Face, Layout, PadKind, Placement, Severity, SilkText, TextPlace};
 use nihilo_lang::Registry;
 use std::collections::BTreeSet;
 
@@ -96,6 +96,42 @@ fn places_that_are_not_wanted() {
         there += said.len();
     }
     assert!(there > 0);
+}
+
+/// A text on the solder side comes back near the part that it stood by, on that side. One with nothing near to it
+/// is named as lost.
+#[test]
+fn texts_on_the_solder_side() {
+    let mut there = 0;
+    for seed in [1, 3, 5, 7] {
+        let (old, mut layout) = lay_out(design(&source(seed)), &wish(seed));
+        let below = |p: &&Placement| p.face == Face::Bottom && !old.footprint(p.part).pads.iter().any(|pad| pad.kind == PadKind::Tht);
+        let Some(by) = layout.placements.iter().find(below).cloned() else { continue };
+        let ends = old.footprint(by.part).pads.iter().map(|pad| by.apply((pad.x, pad.y)).1);
+        let y_mm = (ends.fold(f64::NEG_INFINITY, f64::max) + 2.5).min(old.board.height_mm - 1.0);
+        layout.texts.push(SilkText { text: "BELOW".into(), face: Face::Bottom, x_mm: by.x_mm, y_mm, rot_deg: 0.0 });
+        let files = files(&old, &layout, &PLAIN);
+        let found = nihilo_decompile::decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+        let new = compiled(&found);
+        let d = new.design.as_ref().unwrap_or_else(|| panic!("{}", new.diags.render(&new.sources)));
+        let main = text(&found, "hw/main.nhl");
+        let t = d.board.texts.iter().find(|t| t.text == "BELOW").unwrap_or_else(|| panic!("{main}\n{}", rendered(&found.notes)));
+        let TextPlace::Near { part, .. } = t.place else { panic!("{main}") };
+        // Its neighbours may be nearer than the one it was put beside; they are below, too.
+        let (x, y, _, face) = place(d, part).expect("a place");
+        assert_eq!(face, Face::Bottom, "{main}");
+        assert!((x - by.x_mm).hypot(y - y_mm) < 12.0, "{main}");
+        let said: Vec<_> = found.notes.0.iter().filter(|n| n.code == "D020" && n.message.contains("BELOW")).collect();
+        assert!(said.len() == 1 && said[0].severity == Severity::Note, "{}", rendered(&found.notes));
+        there += 1;
+        // Without any part below, there is nothing to put it near to.
+        let (old, mut layout) = lay_out(design(&source(seed)), &Wish { both_sides: false, ..wish(seed) });
+        layout.texts.push(SilkText { text: "BELOW".into(), face: Face::Bottom, x_mm: 10.0, y_mm: 10.0, rot_deg: 0.0 });
+        let found = nihilo_decompile::decompile(&crate::files(&old, &layout, &PLAIN), &Registry::standard()).unwrap();
+        assert!(!text(&found, "hw/main.nhl").contains("BELOW"));
+        assert!(found.notes.0.iter().any(|n| n.code == "D020" && n.severity == Severity::Warning && n.message.contains("BELOW")));
+    }
+    assert!(there > 1);
 }
 
 /// The long version: `cargo test --release -p nihilo-decompile --test round_trip --

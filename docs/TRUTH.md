@@ -204,6 +204,23 @@ At 50 questions a second, the pace of LeRobot, the question to the board itself 
   `memset()` of 1024 bytes takes 549 from a multiple of 16, and took 583 in an image where the place began 8 bytes behind one.
   Copying is quick with `memcpy()` between whole words, 744 for 1024 bytes, but takes 8221 from an odd address, and `memmove()` always 9245.
 
+## What the ROM hands over, and how others set the chip
+
+`examples/truth/handover` reads the core and the registers of twelve units before anything else runs, then sets three units in the ways that ESP-IDF, Zephyr and
+esp-hal set them. It ran after the button, after a reset by the watchdog and after one by the computer, three rounds each; the records differ in nothing that is told here,
+and after button and watchdog all registers were the same but the reading of an oscillator. Four things were wrong in the model:
+
+- **The ROM hands over with interrupts on**: `mstatus` was 9, the threshold of the map of interrupts 1, `mtvec` 0x40001d01. The model had them off, and a threshold of 0.
+- **A period of 0 in the system timer is no mistake** as long as the comparator is off, and the model said it was. One that is on with it reports once, and then never again, whatever length is loaded: only
+  switching it off helps. A comparator that has been off for more than two periods hangs in the same way. Off, it remembers that a period ended and reports it as soon as it is on. A new length for one that is on is that of the next period.
+- **The calibration of the slow oscillator repeats itself from the reset on**, says for a moment that it is ready, and has a limit, `TIMG_RTCCALICFG2_REG`. A program that waits for either
+  waited forever in the model. The result of a single one has no bit 0 set; the bit that says "ready" stays when the start is taken away.
+- **The converter works with `SAR_CLK_DIV` = 1**, where the manual wants 2, and with a fraction whose `DIV_A` is 0, which is none. With a divider of the controller of 16 it took 556, 876, 1196 and 1516 cycles of 80 MHz
+  for 0 to 3. In each case some conversions took up to 150 more, and with a divider of 8 or 5 all of them 70 and 50 more than the model has. A fraction of 1/4, 1/2 or 3/4 took as long as one of 1.
+
+Whether the comparator remembers a period of 0 that a program sets for a moment depends on an edge of its clock of 16 MHz between two writes, there and in the model.
+Not looked at: what of all this another revision does. The fast oscillator had 20.4 MHz, where the manual says 17.5; the model has the latter.
+
 ## What was not asked
 
 Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents with something at the pins. All of it needs a wire
@@ -214,3 +231,58 @@ or an instrument.
 The pins that say how to start are read at power-on and at a reset by the watchdog of the RTC, not at the reset that a computer
 asks for. A board that was plugged in with BOOT held, or whose flash was blank, stays with its loader after `esptool`, until
 `--after watchdog-reset` (esptool 5) or until it is plugged in again.
+
+## What others measured
+
+We measured none of this: others did, and published it. On 24 December 2026 our models were put under their conditions, and what was wrong was repaired. "Then" is
+before that, "now" what the program says since.
+
+| what | measured | then | now |
+|---|---|---|---|
+| 1 uF for 50 V plugged into a metre of cable at 18 V [1] | 56 V | 18 V; 251 V with the cable's inductance | 37 V our part in 0805, 67 V that in 0603 |
+| 10 uF for 50 V plugged into 24 V behind 1 uH [2] | 57 V | 544 V | 90 to 68 V for a cable of 0.05 to 0.22 ohm |
+| a via of 0.25 mm with 8.55 A [3] | 44.5 °C | 726 °C, by a rule | 46 °C, solved |
+| a track of 0.38 mm with 6 A until it is gone [4] | 2.75 s | 12.4 s | 1.0 s |
+| a TO-252 on 19 boards [5] | 30 to 131 K/W | 110 % too much on average | 8 % too little to 22 % too much |
+| a SOT-223, 16 layouts in two series [6] | 39 to 136 K/W | 17 and 55 % too much on average | not explained, not repeated |
+| nine SO-101 arms, 88 recordings of their goals and angles [7] | the angle comes 127 to 140 ms late | 136 to 147 ms; 0.4 to 1.0° beside the real angle | not repeated |
+| a printed cycloidal gear: what arrives of 0.6, of 1 and of 3 to 14 Nm [8] | 14 to 32, 50 to 79, 79 to 98 % | 90 % always | 62, 71, 83 to 88 % |
+
+More comparisons of heat stand in [PHYSICS.md](PHYSICS.md), "Measurements of others", and tests hold them.
+
+**What was wrong**
+
+- **A ceramic capacitor lost its capacitance without end** under voltage, so a plug that goes in with the supply running drove it to hundreds of volts. A
+  real one keeps some 5 %. Every part in the catalogue now has a share that stays, fitted to the curves of its maker. Which part rang to 56 V is not said: the
+  two that the catalogue has lie on both sides. Against [2] ours still is too high. What a dielectric does above its rating no model here knows.
+- **Two laws of thumb were used far from where they hold.** For a via the solved temperature counts today. A track ends at 300 °C, where the board below
+  it gives way, and not at the melting point of copper: an estimate, on the safe side.
+- **Packages did not say how heat gets out of them.** More than forty now have the resistance between chip and tab, `theta-jb`.
+- **The largest acceleration of the servo, register 85, began with 254.** From the factory it is 50, says the documentation of [BAM](https://github.com/Rhoban/bam).
+- **The gear had no friction without a load.** Now it has 0.3 Nm, an estimate from the figure in [8]. A small load it still flatters.
+
+**What to remember when you design**
+
+- Copper ordered with 35 um came with 62 to 64 um on tracks of 2.5 mm, 61 to 62 on 5 mm and 42 on 44 mm [9]. A narrow track conducts up to 1.8 times better
+  than its drawing says: it is no shunt, and no fuse.
+- Of the nine arms nobody says the voltage. Seven fit servos for 12 V, one fits 5 V. The friction of our servo was changed after the comparison.
+- A WS2812B took 52.5 mA for white and just under 1 mA when dark [10]. Ours is the newer V6, with 36 mA and 1 uA: older ones empty a battery that ours spares.
+
+**What we looked for and did not find**: an STS3215 on a dynamometer; the cogging of the motor mj5208; the friction of a printed cycloid without a load; the
+resistance of an XT30 or XT60, but from shops; noise and linearity of the converters in an STM32G431; how thick the copper is that JLCPCB delivers; curves of our
+capacitors by anybody but their maker.
+
+**What can be compared next, without buying anything**: recordings of an STS3215 for 12 V, which BAM's page on actuators names, and the nine arms again with
+today's servo.
+
+1. Texas Instruments, [SLLY019](https://www.ti.com/lit/pdf/slly019), 2016: 1.5 uH. The 0.22 ohm are ours: with them its part for 100 V rings to 33 V, as measured.
+2. Linear Technology, [AN88](https://www.analog.com/media/en/technical-documentation/application-notes/an88f.pdf).
+3. Brooks, Adam, [Printed Circuit Design & Fab](https://pcdandf.com/pcdesign/index.php/magazine/10604thermal-modeling1602), 2016.
+4. Brooks, Adam, [Signal Integrity Journal](https://www.signalintegrityjournal.com/articles/1704-how-do-traces-fuse-melt).
+5. ROHM, [64AN140E](https://fscdn.rohm.com/en/products/databook/applinote/ic/power/linear_regulator/to252_thermal_resistance_information_an-e.pdf), 2022.
+6. Texas Instruments, [LM1117](https://www.ti.com/lit/ds/symlink/lm1117.pdf), table 9-2, and [AN-1028](https://www.ti.com/lit/pdf/snva036).
+7. Users of LeRobot on Hugging Face: `youliangtan/so101-table-cleanup`, `aaronsu11/so101_fruit`, `nikodembartnik/so101_pencil_holder_2`, `Trelis/SO-101-ACT`,
+   `RebelDot/single_so101_cubes`, `lsalomme/so101-d1v2-cube-pick-place`, `yuk6ra/so101-onetape-cleanup`, `RoboColosseum/so101-upright-bottle`, `IlyaGusev/so101_pick_gum`.
+8. Chi and others, [arXiv 2504.17249](https://arxiv.org/abs/2504.17249), figure 8.
+9. Texas Instruments, [SBOA533A](https://www.ti.com/lit/pdf/sboa533).
+10. PJRC, [How much current do WS2812 LEDs really use](https://www.pjrc.com/how-much-current-do-ws2812-neopixel-leds-really-use).
