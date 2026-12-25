@@ -1232,12 +1232,13 @@ is the same at every load, and nothing wears.
 The example of such a joint in the repository of Nihilo keeps what its fourteen scenarios promise, with its firmware on the simulated
 STM32G431: torque at stall with 5, 10 and 20 A, what happens when the hub, the magnet, a wire of the motor, the supply or the cooling is gone, a
 calibration that a loss of the supply does not take away. Its board is routed without a missing connection, and KiCad finds no error in it.
-Not every attack could be judged when it was last asked, and no package for the factory has come of it yet.
+No attack on it does damage: of the last 255 a dozen could not be judged, and have been one by one since then. No package for the
+factory has come of it yet.
 With the finer tolerances of a package a second of this board takes one to two hours of a processor.
 On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
 does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware.
-Each part of these two was broken in every way it can with a version of `nihilo faults` that plays what it names, which is still to come. That
+Each part of these two was broken in every way it can with `nihilo faults`. That
 found nine faults that kept the motor running while the firmware read the line behind the gates, and later one that fed the open line
 from the board; both are cured. The gate driver, the transistors and the controller have not been broken that way.
 
