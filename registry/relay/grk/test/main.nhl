@@ -1,6 +1,6 @@
 // Two relays with their coils in series on 24 V: at rest they join three wires, as those of a motor that is to stop.
 use passive
-use relay/acj1212
+use relay/grk
 use world/bench-supply
 
 device Test {
@@ -11,8 +11,8 @@ device Test {
     net U
     net V
     net W
-    a: Acj1212
-    b: Acj1212
+    a: Grk112
+    b: Grk112
     COIL -- a.COIL1
     a.COIL2 -- MIDDLE
     MIDDLE -- b.COIL1

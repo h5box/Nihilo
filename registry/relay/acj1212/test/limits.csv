@@ -1,5 +1,0 @@
-# Panasonic CJ relays, ASCTB221E 202112
-part,what,pin,low,high,page
-# NC at 14 V DC into a resistor; NO has 20 A.
-Acj1212,amps,,,10A,2
-Acj1212,ambient,,-40C,85C,2

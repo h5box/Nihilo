@@ -1,6 +1,6 @@
 // S002
-// The contact carries 11 A, a tenth more than it may.
-use relay/acj1212
+// The contact carries 27.5 A, a tenth more than it may.
+use relay/grk
 use world/bench-supply
 
 device Wrong {
@@ -8,7 +8,7 @@ device Wrong {
     net V12 12V
     net OUT 12V
     net GND ground
-    k: Acj1212
+    k: Grk112
     k.COIL1 -- COIL
     k.COIL2 -- GND
     k.COM -- V12
@@ -31,7 +31,7 @@ part Drain {
     class harness
     pin 1 P passive
     pin 2 N passive
-    model { load draw P N amps 11 }
+    model { load draw P N amps 27.5 }
 }
 
 scenario carries for 2s {

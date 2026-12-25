@@ -106,7 +106,7 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages.hub-bench]
 version = "1.0.0"
-sha256 = "16f71ddb05880865bca8172a0a96f6ad18657f6852f4da030959141b56e8b24e"
+sha256 = "3ddaec360566f3760008987109c6f8b8110aabbe2ccd4c5448ca774aaefb27b0"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
