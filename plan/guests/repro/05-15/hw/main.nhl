@@ -1,0 +1,57 @@
+use passive
+use connector/screw-terminal
+use transistor/ao3400a
+use world/bench-supply
+
+// Unprotected AO3400A MOSFET gate (Vgs abs max +-12 V, PinKind::Input with no ESD clamp
+// diodes) and a 16 V 100 pF MLCC wired directly to an external screw terminal with no TVS
+// or series gate resistor. During `redteam 'esd +8kV on j_ext.P1 at rest'`, EXT_IN rises
+// to +997.4 V for over 1 us, yet `redteam` reports `ok esd: 1 unharmed` (rc=0) because
+// `crates/nihilo-lab/src/redteam/harm.rs::struck()` skips `pin.absolute` on all Input/Analog
+// pins (assuming clamp diodes), never checks `gate_volts`, and never checks capacitor/part
+// `peak_volts` vs `ratings.volts` during the 10 us strike window.
+device Repro0515 {
+    brief "Bare AO3400A MOSFET gate and 16 V MLCC hit by +8 kV ESD (+997 V) declared unharmed"
+
+    net V5 5V
+    net EXT_IN
+    net DRAIN
+    net GND ground
+
+    j_pwr: Screw2
+    j_pwr.P1 -- V5
+    j_pwr.P2 -- GND
+
+    j_ext: Screw2
+    j_ext.P1 -- EXT_IN
+    j_ext.P2 -- GND
+
+    EXT_IN -- rg_pd: Res(100k) -- GND
+    EXT_IN -- c_in: Cap(100pF, volts: 16V) -- GND
+
+    q: Ao3400a
+    q.G -- EXT_IN
+    q.S -- GND
+    q.D -- DRAIN
+    V5 -- rload: Res(1k) -- DRAIN
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j_pwr.P1
+        psu.N -- j_pwr.P2
+    }
+
+    board {
+        size 50mm x 35mm
+        screws "M2.5" inset 3.5mm
+        place j_pwr edge left
+        place j_ext edge right
+    }
+
+    limits { ambient 0C..40C; supply-current 100mA }
+}
+
+scenario idle for 20ms {
+    at 0s set psu.volts 5V
+    expect volts DRAIN 4.8V..5.1V from 5ms
+}
