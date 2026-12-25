@@ -1,6 +1,7 @@
 //! What USB asks of a device that a cable feeds.
 
 use crate::facts::Facts;
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use std::collections::BTreeSet;
 
@@ -82,7 +83,7 @@ fn sink(f: &Facts, id: PartId, pins: [usize; 2], out: &mut Diags) {
 fn coulombs(e: &Element, volts: f64) -> f64 {
     let of = |name: &str| e.params.get(name).copied().unwrap_or(0.0);
     let (farads, half, floor) = (of("farads"), of("v_half"), of("floor"));
-    if half <= 0.0 { farads * volts } else { farads * (floor * volts + (1.0 - floor) * half * (volts / half).atan()) }
+    if half <= 0.0 { farads * volts } else { farads * (floor * volts + (1.0 - floor) * half * (volts / half).atan_()) }
 }
 
 /// The capacitors that lie on the cable itself, or behind what does not hold their current back.

@@ -929,7 +929,7 @@ fn enclosure() {
         let d = check(&changed("size 40mm x 40mm;", "size 40mm x 50mm;").replace("limits {", &format!("limits {{ size {size};")));
         d.0.iter().find(|d| d.code == "C032").unwrap().help.clone().unwrap_or_default().contains("turned by 90 degrees")
     };
-    assert!(turned("52mm x 42mm x 60mm") && !turned("51mm x 42mm x 60mm"));
+    assert!(turned("50mm x 42mm x 60mm") && !turned("49mm x 42mm x 60mm"));
     // Exactly as high as allowed, however the sum is rounded.
     let source = |wall: u32, limit: &str| {
         let device = changed("test-points none;", screws);
@@ -1308,6 +1308,8 @@ fn a_resistor_on_a_net_for_many_amperes() {
     };
     assert_eq!(found("VBUS -- a: Watt(100k) -- X -- b: Watt(6.8k) -- GND"), [""; 0]);
     assert_eq!(found("VBUS -- a: Watt(10ohm) -- X -- c: Cap(100nF) -- GND"), [""; 0]);
+    // The filter in front of an amplifier that measures: nothing to speak of flows into it.
+    assert_eq!(found("VBUS -- a: Watt(10ohm) -- X -- c: Cap(100nF) -- GND\nl: Limiter\nX -- l.SET"), [""; 0]);
     assert_eq!(found("VBUS -- a: Watt(100mohm) -- OUT"), ["C022?"]);
 }
 

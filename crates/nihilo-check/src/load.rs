@@ -437,7 +437,7 @@ fn resistor(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
 fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Diags) {
     let (Some(max), ohms) = (f.d.def(id).ratings.watts, e.params["ohms"]) else { return };
     // What is said of a net holds for everything in it, up to what the highest supply drives through this one.
-    // A capacitor behind it lets that through for moments only.
+    // A capacitor behind it lets that through for moments only, an input next to nothing.
     let said = [a, b].into_iter().filter_map(|n| f.d.nets[n].class.amps).reduce(f64::min);
     if let Some(i) = said.filter(|_| ![a, b].into_iter().any(|n| only_charges(f, id, n))) {
         let highest = f.d.nets.iter().filter_map(|n| n.volts.or(n.class.peak_volts)).fold(0.0, f64::max);
@@ -465,11 +465,12 @@ fn switched(f: &Facts, id: PartId, e: &Element, a: NetId, b: NetId, out: &mut Di
     }
 }
 
-/// Whether nothing but capacitors lies behind a part at one of its ends.
+/// Whether nothing but capacitors and inputs lies behind a part at one of its ends.
 fn only_charges(f: &Facts, part: PartId, net: NetId) -> bool {
     let n = &f.d.nets[net];
     let mut others = f.d.pins_on(net).filter(|(r, _)| r.part != part && f.d.def(r.part).class != PartClass::TestPoint).peekable();
-    n.volts.is_none() && others.peek().is_some() && others.all(|(r, _)| f.d.def(r.part).class == PartClass::Capacitor)
+    let listens = |p: &PinDef| n.class.amps.is_none() && matches!(p.kind, PinKind::Input | PinKind::Analog);
+    n.volts.is_none() && others.peek().is_some() && others.all(|(r, p)| f.d.def(r.part).class == PartClass::Capacitor || listens(p))
 }
 
 /// Between the outside world and the device it has to carry all that the device may take.
