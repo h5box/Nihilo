@@ -32,31 +32,31 @@ The simulation runs the firmware of all four boards, each on its own chip in its
 
     nihilo -C examples/arm6 sim move
 
-It is slow: about 200 s of one core for a second of the arm (25 December 2026, a shared server with four cores). The first four together took 10 minutes there, and the first time some more, while the
+It is slow: about 200 s of one core for a second of the arm (25 December 2026, a shared server with four cores). Four together took 15 minutes there, and the first time some more, while the
 simulator is built and `check` looks for ways around the stop.
 
 | Scenario | What happens | What came out |
 |---|---|---|
-| `move` | to 20, 25, -30, 20, 15, 30 degrees and back | there after 0.7 s, each joint within 0.35 degrees of what it was told; back within 0.3 |
+| `move` | to 20, 25, -30, 20, 15, 30 degrees and back | there after 0.7 s, each joint within 0.21 degrees of what it was told; back within 0.3 |
 | `blocked` | something holds the elbow on the way | 0.2 s later `stopped: joint 3 is held by something`; the others stand 0.07 s after that and hold: none turns with as much as 0.1 degrees a second |
 | `caught` | something holds elbow and shoulder | 0.11 s after the first `stopped: joint 3 is held by something`; the elbow stops pressing within a tenth of a second, the shoulder only 0.29 s after the message: until then it presses with 7.7 Nm, then with 0.24 |
 | `finger` | something keeps the wrist from nodding | 0.22 s later `stopped: joint 4 is held by something`; the servo presses with 1.0 Nm for another 0.14 s, then with nothing |
 | `let-go` | the same for 70 ms, then the elbow is free again | it catches up with 2.17 rad/s at most, and all go on: `there` 0.7 s after the order |
-| `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder falls from 9 to 62 degrees in 0.4 s |
-| `stop` | the button is pressed on the way | reported after 0.5 ms, 2.5 in another run; all six let go, and the shoulder falls from 9 to 61 degrees in 0.4 s |
+| `cable-cut` | the bus breaks between base and shoulder | 36 ms later `stopped: joint 2 says nothing`; base and wrist hold, shoulder and elbow let go: the shoulder falls from 9 to 61 degrees in 0.4 s |
+| `stop` | the button is pressed on the way | reported after 0.5 ms, 2.5 in another run; all six let go, and the shoulder falls from 9 to 59 degrees in 0.4 s |
 
 Each begins like a real arm: 24 V come, the hub answers after 0.32 s, the computer gives each joint its calibration, tells it its
 place, starts, and allows the full speed. Nobody gets a supply before the button was pressed once and let go.
 
 **Compared with MuJoCo.** `crates/nihilo/tests/arm6.rs` moves the same bodies there: along the way that the hub plans, with the stiffness that the hub
-asks of a joint, with the friction and the gears that the packages name, and with the servo that Rhoban has measured and published. No board, firmware or bus is in it. The largest
+asks of a joint and with what holds the arm's weight there, with the friction and the gears that the packages name, and with the servo that Rhoban has measured and published. No board, firmware or bus is in it. The largest
 differences on the whole way:
 
 | | base | shoulder | elbow | wrist nods | aside | rolls | hand |
 |---|---|---|---|---|---|---|---|
-| `move` | 0.12° | 0.15° | 0.19° | 0.06° | 0.08° | 0.09° | 0.4 mm |
-| `cable-cut` | 0.14° | 0.30° | 0.24° | 0.15° | 0.09° | 0.26° | 1.4 mm |
-| `stop` | 0.12° | 0.26° | 0.24° | 0.04° | 0.16° | 0.24° | 0.6 mm |
+| `move` | 0.12° | 0.14° | 0.19° | 0.08° | 0.10° | 0.12° | 0.5 mm |
+| `cable-cut` | 0.14° | 0.23° | 0.24° | 0.15° | 0.09° | 0.25° | 1.1 mm |
+| `stop` | 0.12° | 0.20° | 0.24° | 0.04° | 0.17° | 0.26° | 0.6 mm |
 
 That says that boards and firmware do what they are told, and that the bodies move by the laws. It does not say that the masses, the friction or the
 gears of a real arm are those of the source: both sides read them from there.

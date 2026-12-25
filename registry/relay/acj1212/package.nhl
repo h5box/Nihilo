@@ -1,0 +1,45 @@
+package "1.0.0"
+brief "Slim automotive relay that changes over, coil 12 V, made for motors that are shorted at rest"
+use model/relay
+
+// After the sheet ASCTB221E of the CJ relays, December 2021.
+part Acj1212 {
+    class switch
+    brief "Panasonic ACJ1212, coil 12 V 225 ohm, changes over, 10 A at 14 V DC, NO alone 20 A, 7 mm wide"
+    param contacts text "COM NO: COIL1 COIL2"
+    // The lowest at which one lets go, at 20 C.
+    param releases voltage 1V
+    // The sheet has no numbers at the pins; these are those of the SRD.
+    pin 1 COM passive
+    pin 2 COIL1 passive
+    pin 3 NO passive
+    pin 4 NC passive
+    pin 5 COIL2 passive
+    // The inductance is not in the sheet. 0.7 H is an estimate, 3 ms with these ohms.
+    // 50 mohm are the most of a new one, at 1 A from 6 V; NC has 10 and NO 7 as a rule.
+    model {
+        inductor coil COIL1 COIL2 henries 700mH dcr 225ohm
+        switch no COM NO ron 0.05ohm roff 100Mohm
+        switch nc COM NC ron 0.05ohm roff 100Mohm closed 1
+    }
+    behavior "acj1212.c" { symbol acj1212 }
+    rating { amps 10A; ambient -40C..85C }
+    source {
+        maker "Panasonic"; mpn "ACJ1212"
+        cpl 0deg; look-for "the single thick pin at one narrow end"
+        // Future Electronics, for a tube of 70, as a search engine showed it: the shop had none in stock, and no shop's own page
+        // could be read. The assembler does not have this relay, so it is soldered by hand.
+        price 1.98USD
+        as-of "2026-12-25"; datasheet "https://mm.digikey.com/Volume0/opasdata/d220001/medias/docus/7957/PdfFile_214749.pdf"
+    }
+    // The sheet shows the holes from below; here they are seen from above.
+    footprint "RELAY-CJ-SLIM" {
+        pad 1 tht circle 2.6mm x 2.6mm at -5.15mm 0mm drill 1.5mm
+        pad 2 tht circle 1.8mm x 1.8mm at 1.3mm -2.25mm drill 1mm
+        pad 3 tht circle 2.6mm x 2.6mm at 5.3mm 1.95mm drill 1.5mm
+        pad 4 tht circle 2.6mm x 2.6mm at 5.3mm -1.65mm drill 1.5mm
+        pad 5 tht circle 1.8mm x 1.8mm at 1.3mm 2.25mm drill 1mm
+    }
+    // No opening: its contacts are in a sealed case of their own.
+    body 12.2mm x 7.2mm x 13.5mm leads 3.5mm color "#202020"
+}

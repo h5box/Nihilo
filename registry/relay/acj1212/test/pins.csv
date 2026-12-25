@@ -1,0 +1,9 @@
+# Panasonic CJ relays, ASCTB221E 202112, page 7, slim type, seen from below; the sheet numbers no pad, the numbers are
+# those of the package. Read from the drawing in mm from the middle of the two contacts' side, x towards COM: NC (0, 1.65),
+# NO (0, -1.95), coil (4, 2.25) and (4, -2.25), COM (10.45, 0).
+pad,name,kind
+1,COM,passive
+2,COIL1,passive
+3,NO,passive
+4,NC,passive
+5,COIL2,passive
