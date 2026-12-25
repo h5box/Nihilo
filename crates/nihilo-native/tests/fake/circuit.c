@@ -703,6 +703,12 @@ double nh_circuit_ambient_now(const nh_circuit *c, nh_time t) {
     return at(&c->ambient, t);
 }
 
+/* No battery is in it. */
+double nh_circuit_charge(const nh_circuit *c, nh_time t, int param) {
+    (void)c, (void)t, (void)param;
+    return 0;
+}
+
 double nh_circuit_param_now(const nh_circuit *c, nh_time t, int param) {
     return at(shown_of(c) + param, t);
 }

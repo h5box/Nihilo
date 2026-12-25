@@ -101,6 +101,7 @@ pub fn compile(project: &Project) -> Compiled {
                         d.scenarios.push(s);
                     }
                 }
+                device::lasting(&d, &mut e.diags);
                 if let Some(n) = e.safety.take() {
                     d.safety = Some(safety::safety(&n, &d, |s| scenario::source_text(&sources, s), &mut e.diags));
                 }

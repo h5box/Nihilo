@@ -309,12 +309,19 @@ static const uint8_t adc_inside[ADCS][19] = {
 #endif
 };
 
+/* A voltage that is so much more than the highest a converter tells is no rounding of a divider. */
+#define ABOVE_RANGE 1.02
+
 static double single_volts(nh_part *p, chip *c, int n, int channel) {
     int pad = channel < 19 ? adc_pads[n][channel] - 1 : -1;
     if (pad >= 0 && bonded(c, pad)) {
         if (pad_mode(c, pad) != MODE_ANALOG)
             nh_fault(p, PAD_FORMAT " is converted, but it is not in analog mode (RM 9.3.12)", PAD_NAME(pad));
-        return nh_volts(p, c->pin_of[pad]);
+        double volts = nh_volts(p, c->pin_of[pad]), most = nh_volts(p, ADC_REFERENCE);
+        if (volts > ABOVE_RANGE * most)
+            nh_note_once(p, PAD_FORMAT " has %.2f V, but its converter reads %.2f V at most", PAD_NAME(pad), volts,
+                         most);
+        return volts;
     }
     uint32_t on = c->adc_ccr[family(n)];
     int inside = pad < 0 && channel < 19 ? adc_inside[n][channel] : NOWHERE;
