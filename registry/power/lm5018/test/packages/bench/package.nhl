@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "What the converter is tried with"
+
+part BenchCoil {
+    class harness
+    brief "Coil"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param henries inductance
+    param ohms resistance 50mohm
+    model { inductor l A B henries henries dcr ohms }
+}
+
+// Values the maker's example has and no catalog here.
+part BenchOhms {
+    class harness
+    brief "Resistor"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param ohms resistance
+    model { resistor r A B ohms ohms }
+}
+
+part BenchFarads {
+    class harness
+    brief "Capacitor without losses"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    param farads capacitance
+    model { capacitor c A B farads farads }
+}
+
+part BenchMotor {
+    class harness
+    brief "Pushes current into the output"
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus amps 0A 0A..5A "current out of P"
+    model {
+        supply volts INNER N volts 40V ohms 1mohm
+        load push INNER P amps amps volts_min 0.1V
+    }
+}
+
+part BenchBus {
+    class harness
+    brief "Supply of up to 100 V behind 50 mohm"
+    pin 1 P power-out
+    pin 2 N ground
+    stimulus volts 24V 0V..100V "without a load"
+    model { supply s P N volts volts ohms 50mohm }
+}

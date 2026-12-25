@@ -1,0 +1,68 @@
+// C004
+// Feeding 9 V onto REGIN (6 V abs max, SLUSE14B Sec. 7.1 p. 7) exceeds its absolute rating.
+use passive
+use mcu/esp32c3
+use battery/bq76942
+use world/bench-supply
+
+device Wrong {
+    net V9 9V
+    net V3 3.3V
+    net GND ground
+    net BAT 24V
+    net CP
+    net V18
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+    mcu.spi(bus) -- d.spi
+
+    d: Bq7694204
+    d.VSS -- GND
+    d.BAT -- BAT
+    d.REGIN -- V9
+    d.BREG -- V9
+    d.REG18 -- V18
+    V18 -- c18: Cap(2.2uF) -- GND
+    BAT -- cbat: Cap(1uF, 50V) -- GND
+    d.CP1 -- CP -- ccp: Cap(470nF, 50V) -- BAT
+    d.PACK -- BAT
+    d.LD -- BAT
+    d.RST_SHUT -- GND
+    d.SRP -- GND
+    d.SRN -- GND
+    d.VC0 -- GND
+    d.VC1 -- GND
+    d.VC2 -- GND
+    d.VC3 -- GND
+    d.VC4 -- GND
+    d.VC5 -- GND
+    d.VC6 -- GND
+    d.VC7 -- GND
+    d.VC8 -- GND
+    d.VC9 -- GND
+    d.VC10 -- BAT
+
+    harness {
+        s9: BenchSupply
+        s9.P -- V9
+        s9.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        sb: BenchSupply
+        sb.P -- BAT
+        sb.N -- GND
+    }
+    board {
+        size 65mm x 50mm
+        place mcu edge top
+        test-points none
+    }
+}

@@ -1,0 +1,15 @@
+# Texas Instruments SNOSD95C Rev C (December 2020), Fig. 6-1 & Table 6-1 p. 3 (DRR 12-pin WSON).
+pad,name,kind
+1,DGATE,analog
+2,A,analog
+3,VSNS,passive
+4,SW,passive
+5,OV,analog
+6,EN/UVLO,input
+7,GND,ground
+8,HGATE,analog
+9,OUT,analog
+10,VS,power-in
+11,CAP,analog
+12,C,analog
+13,RTN,no-connect

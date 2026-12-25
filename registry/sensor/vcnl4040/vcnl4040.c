@@ -3,7 +3,9 @@
  * Models:
  *   - 16-bit LSB-first I2C word read/write protocol at fixed 7-bit address 0x60 (pp. 8-11)
  *   - Register map 0x00..0x0C with exact power-on defaults (ALS_SD=1, PS_SD=1, Device ID 0x0186)
- *   - ALS illuminance conversion using exact Table 14 (p. 12) resolutions (0.10..0.0125 lx/step)
+ *   - ALS integration timing and illuminance scaling per Table 14 (p. 12: 80/160/320/640 ms,
+ *     0.10/0.05/0.025/0.0125 lx/step); ALS_DATA stays at its prior value (0 after POR) until an
+ *     integration window completes
  *   - Proximity 12-bit/16-bit readout scaling with LED_I, PS_IT, PS_CANC, and pin 2/5 cathode linkage
  *   - Open-drain active-low INT output and read-to-clear INT_Flag register (0x0B MSB).
  */
@@ -11,12 +13,13 @@
 #include <math.h>
 
 #define VCNL_ID_WORD 0x0186u
-#define TICK_PERIOD (5 * NH_MS) /* Periodic sampling tick for PS/ALS updates and INT evaluation */
+#define TICK_PERIOD (5 * NH_MS) /* Periodic sampling tick for PS updates and INT evaluation */
 
 static const double LED_CURRENT_MA[8] = {50.0, 75.0, 100.0, 120.0, 140.0, 160.0, 180.0, 200.0};
 static const double DUTY_DIV[4] = {40.0, 80.0, 160.0, 320.0};
 static const double PS_IT_SCALE[8] = {1.0, 1.5, 2.0, 2.5, 3.0, 3.5, 4.0, 8.0};
 static const double ALS_LUX_PER_STEP[4] = {0.10, 0.05, 0.025, 0.0125};
+static const nh_time ALS_IT_TIME[4] = {80 * NH_MS, 160 * NH_MS, 320 * NH_MS, 640 * NH_MS};
 
 typedef struct {
     bool powered;
@@ -32,6 +35,7 @@ typedef struct {
     uint16_t als_data;   /* 0x09 */
     uint16_t white_data; /* 0x0A */
     uint8_t int_flag;    /* 0x0B MSB */
+    nh_time als_next;    /* Next ALS integration completion timestamp (Table 14 p. 12) */
     uint8_t cmd;
     uint8_t wr_idx;
     uint8_t wr_lsb;
@@ -39,6 +43,15 @@ typedef struct {
     uint16_t rd_word;
     bool clear_int_on_read;
 } vcnl4040_state;
+
+static void plan_wake(nh_part *p, const vcnl4040_state *s) {
+    if (!s->powered)
+        return;
+    nh_time next = nh_now(p) + TICK_PERIOD;
+    if (s->als_next < next)
+        next = s->als_next;
+    nh_wake_at(p, next);
+}
 
 static void update_int_pin(nh_part *p, const vcnl4040_state *s) {
     if (!s->powered || s->int_flag == 0u)
@@ -72,10 +85,15 @@ static void sample_sensors(nh_part *p, vcnl4040_state *s) {
     if (!s->powered)
         return;
 
-    /* ALS update (Table 14 p. 12: 0.10 / 0.05 / 0.025 / 0.0125 lx/step). */
+    /* ALS update only when a full integration window completes (Table 14 p. 12: 80..640 ms). */
     bool als_on = (s->als_conf & 0x0001u) == 0u;
-    if (als_on) {
+    nh_time now = nh_now(p);
+    if (als_on && s->als_next != NH_NEVER && now >= s->als_next) {
         unsigned it = (s->als_conf >> 6) & 0x03u;
+        nh_time period = ALS_IT_TIME[it];
+        while (s->als_next <= now)
+            s->als_next += period;
+
         double lx = nh_stimulus(p, STIM_LUX);
         if (lx < 0.0)
             lx = 0.0;
@@ -141,6 +159,7 @@ static void power(nh_part *p, void *state, bool on) {
         .powered = on,
         .als_conf = 0x0001u,  /* ALS_SD = 1 default (Table 2 p. 9) */
         .ps_conf12 = 0x0001u, /* PS_SD = 1 default (Table 6 p. 10) */
+        .als_next = NH_NEVER,
     };
     if (!on) {
         nh_drive(p, PIN_INT, NH_Z);
@@ -148,7 +167,7 @@ static void power(nh_part *p, void *state, bool on) {
     }
     update_loads(p, s);
     update_int_pin(p, s);
-    nh_wake_at(p, nh_now(p) + TICK_PERIOD);
+    plan_wake(p, s);
 }
 
 static void wake(nh_part *p, void *state) {
@@ -156,7 +175,7 @@ static void wake(nh_part *p, void *state) {
     if (!s->powered)
         return;
     sample_sensors(p, s);
-    nh_wake_at(p, nh_now(p) + TICK_PERIOD);
+    plan_wake(p, s);
 }
 
 static void stimulus(nh_part *p, void *state, int index, double value) {
@@ -235,9 +254,18 @@ static bool i2c_write(nh_part *p, void *state, int port, uint8_t byte) {
     if (s->wr_idx == 2u) {
         uint16_t val = (uint16_t)s->wr_lsb | ((uint16_t)byte << 8);
         switch (s->cmd) {
-        case 0x00u:
+        case 0x00u: {
+            bool was_on = (s->als_conf & 0x0001u) == 0u;
+            unsigned old_it = (s->als_conf >> 6) & 0x03u;
             s->als_conf = val & 0x00CFu;
+            bool now_on = (s->als_conf & 0x0001u) == 0u;
+            unsigned new_it = (s->als_conf >> 6) & 0x03u;
+            if (!now_on)
+                s->als_next = NH_NEVER;
+            else if (!was_on || new_it != old_it)
+                s->als_next = nh_now(p) + ALS_IT_TIME[new_it];
             break;
+        }
         case 0x01u:
             s->als_thdh = val;
             break;
@@ -265,6 +293,7 @@ static bool i2c_write(nh_part *p, void *state, int port, uint8_t byte) {
         s->wr_idx = 3u;
         update_loads(p, s);
         sample_sensors(p, s);
+        plan_wake(p, s);
         return true;
     }
     return false;

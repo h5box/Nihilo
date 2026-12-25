@@ -1,0 +1,69 @@
+// Verifies TI LM5018MRX/NOPB stepping 48 V (and 80 V transient) down to 12 V / 250 mA with internal 7.6 V VCC LDO.
+use passive
+use power/lm5018
+use bench
+use world/bench-load
+
+device Lm5018Test {
+    net MAIN 50V
+    net VOUT 12V
+    net SW
+    net FB
+    net BST
+    net VCC_N
+    net RON_N
+    net GND ground
+
+    u: Lm5018
+    u.VIN -- MAIN
+    u.RTN -- GND
+    u.EP -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.UVLO -- MAIN
+    u.BST -- BST
+    u.VCC -- VCC_N
+    u.RON -- RON_N
+    MAIN -- cin: Cap(1uF, volts: 100V) -- GND
+    VCC_N -- cvcc: Cap(1uF, volts: 16V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        // Eq. 3 p. 10: RON = 400 kohm from VIN to RON sets fSW = 1e10 * 12 / 4e5 = 300 kHz.
+        ron: BenchOhms(400k)
+        ron.A -- MAIN
+        ron.B -- RON_N
+        coil: BenchCoil(100uH, ohms: 200mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        // VREF = 1.225 V: 88k / 10k -> 12.005 V.
+        upper: BenchOhms(88k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(10k)
+        lower.A -- FB
+        lower.B -- GND
+        more: BenchFarads(22uF)
+        more.A -- VOUT
+        more.B -- GND
+        main: BenchBus
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario regulation-48v-and-80v for 24ms {
+    set main.volts 0V
+    at 0ms set main.volts 48V over 1ms
+    at 6ms set load.amps 100mA
+    at 12ms set load.amps 250mA over 10us
+    at 17ms set main.volts 80V over 1ms
+    expect volts VCC_N 7.2V..8.0V from 4ms
+    expect volts VOUT 11.7V..12.3V from 8ms to 11.9ms
+    expect volts VOUT 11.4V..12.5V from 12ms
+    expect volts VOUT 11.7V..12.3V from 21ms
+}

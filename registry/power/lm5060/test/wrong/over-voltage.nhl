@@ -1,0 +1,27 @@
+// C004
+// Tying TIMER (7 V abs max, SNVS628H Sec. 6.1 p. 4) to the 24 V supply exceeds its rating.
+use passive
+use power/lm5060
+use bench/supply
+
+device Wrong {
+    net VIN 24V
+    net GND ground
+
+    u: Lm5060
+    u.VIN -- VIN
+    u.SENSE -- VIN
+    u.OUT -- VIN
+    u.GND -- GND
+    u.EN -- VIN
+    u.UVLO -- VIN
+    u.OVP -- GND
+    u.TIMER -- VIN
+
+    harness {
+        s: TurnedSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+    board { test-points none }
+}

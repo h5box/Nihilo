@@ -1,0 +1,77 @@
+package "1.0.0"
+brief "TI LM74800-Q1, 3..65 V ideal diode and high-side N-FET controller with reverse polarity and OVLO, WSON-12"
+use passive
+
+// After Texas Instruments SNOSD95C (LM7480-Q1, Rev. C, December 2020), order P/N LM74800QDRRRQ1 (DRR 12-pin WSON).
+// Drives back-to-back N-channel MOSFETs in common-drain (or common-source) configuration: DGATE controls the
+// reverse-polarity / ideal-diode FET (A to C) with fast reverse current blocking (-4.5 mV threshold, 0.5 us
+// turn-off), while HGATE controls the high-side disconnect FET (C to OUT) with EN/UVLO and OVLO cutoff.
+// CRITICAL (Table 6-1 p. 3 & Sec. 11.1): Exposed thermal pad pin 13 (RTN) MUST BE LEFT FLOATING (no-connect);
+// tying RTN to GND defeats reverse-battery protection.
+// Left out: linear DGATE voltage regulation at very small forward currents (modeled as comparator switch like
+// power/lm74700) and ISO7637 transient pulse timings.
+
+part Lm74800 {
+    class other
+    brief "TI LM74800QDRRRQ1, 3..65 V ideal diode + load-switch controller, OVLO, -65 V reverse, WSON-12"
+
+    // Fig. 6-1 & Table 6-1 p. 3 (DRR0012E WSON-12 Top View CCW).
+    // Sec. 7.1 p. 4: DGATE -65..85 V (max 15 V above A), HGATE -65..85 V (max 15 V above OUT).
+    pin 1 DGATE analog absolute -65V..85V optional
+    pin 2 A analog operating -60V..65V absolute -65V..70V required
+    pin 3 VSNS passive absolute -0.3V..70V optional
+    pin 4 SW passive absolute -0.3V..70V optional
+    // Sec. 7.1 & 7.5 pp. 4-6: OV analog comparator rising 1.231 V typ, falling 1.131 V.
+    pin 5 OV analog absolute -0.3V..70V required
+    // Sec. 7.1 & 7.5 pp. 4-6: EN/UVLO rising 1.231 V typ, falling 1.131 V (sleep < 0.67 V).
+    pin 6 "EN/UVLO" input vih 1.231V vil 1.131V absolute -0.3V..70V required
+    pin 7 GND ground
+    pin 8 HGATE analog absolute -65V..85V optional
+    pin 9 OUT analog absolute -0.3V..70V required
+    // Sec. 7.1, 7.3, 7.5 pp. 4-5: VS operating 3..65 V, abs max -1..70 V, Iq 495 uA typ.
+    pin 10 VS power-in draws 495uA operating 3V..65V absolute -1V..70V
+    // Sec. 7.1 p. 4: CAP -0.3..85 V (max 15 V above VS).
+    pin 11 CAP analog absolute -0.3V..85V required
+    pin 12 C analog absolute -0.3V..70V required
+    // Exposed thermal pad (pin 13 RTN): MUST be left floating (no-connect) to preserve reverse polarity blocking!
+    pin 13 RTN no-connect
+
+    // Sec. 10.2.2: 100 nF on VS and 100 nF (>= 25 V) charge-pump capacitor from CAP to VS.
+    need decoupling VS 100nF within 5mm
+    need decoupling CAP to VS 100nF within 5mm
+
+    model {
+        // Charge pump: charges CAP to VS + 12.2 V with 460 uA typ (Sec. 7.5 p. 6).
+        supply pump top VS volts 12.2V ohms 100ohm
+        load charge top CAP amps 0A volts_min 0.5V
+        // DGATE drive: 18 mA peak pull-up (~600 ohm), 2.6 A peak pull-down to A (~2 ohm).
+        switch d_open CAP DGATE ron 600ohm roff 1Gohm
+        switch d_shut DGATE A ron 2ohm roff 1Gohm closed 1
+        // HGATE drive: 60 uA typ pull-up for controlled inrush, 260 mA pull-down to OUT on OVLO/disable.
+        load h_open CAP HGATE amps 0A volts_min 0.3V
+        switch h_shut HGATE OUT ron 40ohm roff 1Gohm closed 1
+        // Internal 19.5 ohm battery-sense disconnect switch between VSNS and SW (Table 6-1 p. 3, Sec. 7.5 p. 6).
+        switch sw_sns VSNS SW ron 19.5ohm roff 1Gohm closed 0
+        load self VS GND amps 3uA volts_min 1V
+    }
+    behavior "lm74800.c" { symbol lm74800_model }
+
+    // Sec. 7.1-7.4 pp. 4-5: RthetaJA 60.9 C/W, RthetaJB 31.5 C/W, TJ -40..150 C, TA -40..125 C, HBM 2 kV.
+    rating { theta-ja 60.9C/W; theta-jb 31.5C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+
+    source {
+        maker "Texas Instruments"; mpn "LM74800QDRRRQ1"; supplier "DigiKey"
+        cpl 0deg; look-for "pin 1 mark on the 12-pin 3x3 mm WSON body"
+        price 3.18USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lm7480-q1.pdf"
+    }
+
+    // DRR0012E p. 41 Recommended Land Pattern: 12 pads 0.62 x 0.25 mm, 0.50 mm pitch, 2.78 mm span,
+    // exposed RTN pad 1.30 x 2.50 mm (leave floating / no copper tie to GND).
+    footprint "WSON-12-DRR" {
+        dual 12 pitch 0.5mm span 2.78mm pad 0.62mm x 0.25mm rect
+        pad 13 rect 1.3mm x 2.5mm at 0mm 0mm
+        pin1 -2.1mm 1.65mm
+    }
+    body 3mm x 3mm x 0.8mm color "#202020"
+}

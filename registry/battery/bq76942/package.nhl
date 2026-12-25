@@ -1,0 +1,325 @@
+package "1.0.0"
+brief "TI BQ76942, 3-to-10S lithium battery monitor and protector, SPI with CRC-8, high-side N-FET drivers (TQFP-48)"
+use passive
+
+// After Texas Instruments SLUSE14B (BQ76942, Rev. B, December 2021), TQFP-48 (PFB0048A).
+// Stocked SPI + CRC-8 variants (Table 5-1 p. 4):
+//   - Bq7694204 (BQ7694204PFBR): SPI Mode 0 with 24-bit CRC-8, REG1 enabled at 3.3 V by default.
+//   - Bq7694203 (BQ7694203PFBR): SPI Mode 0 with 24-bit CRC-8, REG1 enabled at 5.0 V by default.
+// Measures 3 to 10 series cells (VC0..VC10, 1 mV LSB), stack/PACK/LD voltages (10 mV LSB), shunt
+// current (SRP/SRN), and TS1 thermistor; drives high-side CHG/DSG N-FETs via internal 11 V charge
+// pump (CP1) and balances individual cells via internal 28 ohm bypass switches.
+// Left out: I2C/HDQ modes, OTP programming, permanent failures / FUSE blow, DEEPSLEEP, TS2/TS3
+// thermistors, and external pre-regulator BJT on BREG (supply REGIN with 5 V directly).
+// The datasheet prints no lower absolute limit for CP1, PCHG, or PDSG; -0.3 V is an estimate.
+
+part Bq7694204 {
+    class other
+    brief "TI BQ7694204PFBR, 3..10S Li-ion BMS protector, SPI + CRC-8, REG1 3.3 V default, TQFP-48"
+
+    // Table 6-1 pp. 4-6 & Sec. 7.1, 7.3, 7.6 pp. 7-11 (PFB0048A TQFP-48 Top View CCW).
+    pin 1 NC1 no-connect
+    pin 2 VC9 analog absolute -0.3V..85V required
+    pin 3 NC3 no-connect
+    pin 4 VC8 analog absolute -0.3V..85V required
+    pin 5 NC5 no-connect
+    pin 6 VC7 analog absolute -0.3V..85V required
+    pin 7 NC7 no-connect
+    pin 8 VC6 analog absolute -0.3V..85V required
+    pin 9 NC9 no-connect
+    pin 10 VC5 analog absolute -0.3V..85V required
+    pin 11 NC11 no-connect
+    pin 12 VC4 analog absolute -0.3V..85V required
+    pin 13 VC3 analog absolute -0.3V..85V required
+    pin 14 VC2 analog absolute -0.3V..85V required
+    pin 15 VC1 analog absolute -0.3V..85V required
+    pin 16 VC0 analog absolute -0.3V..6V required
+    pin 17 VSS ground
+    pin 18 SRP analog absolute -0.3V..2.1V required
+    pin 19 NC19 no-connect
+    pin 20 SRN analog absolute -0.3V..2.1V required
+    pin 21 TS1 analog absolute -0.3V..2.1V optional
+    pin 22 TS2 analog absolute -0.3V..6V optional
+    pin 23 TS3 analog absolute -0.3V..2.1V optional
+    pin 24 REG18 power-out operating 1.6V..2V absolute -0.3V..2V required
+    // Sec. 7.6 p. 11: VIH = 0.66*VREG18 (1.19 V), VIL = 0.33*VREG18 (0.59 V), VOL <= 0.77 V at 5 mA (154 ohm).
+    pin 25 ALERT bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 26 SCL bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 27 SDA bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 28 HDQ bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 29 CFETOFF bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 30 DFETOFF bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 31 DCHG bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 32 DDSG bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 33 RST_SHUT input vih 1.19V vil 0.59V absolute -0.3V..6V required
+    pin 34 REG2 power-out absolute -0.3V..6V optional
+    pin 35 REG1 power-out operating 1.7V..5.3V absolute -0.3V..6V optional
+    pin 36 REGIN power-in operating 3V..5.5V absolute -0.3V..6V
+    pin 37 BREG analog absolute -0.3V..11V required
+    pin 38 FUSE bidir vih 2V vil 0.7V absolute -0.3V..20V optional
+    pin 39 PDSG output supply BAT absolute -0.3V..85V optional
+    pin 40 PCHG output supply PACK absolute -0.3V..85V optional
+    pin 41 LD analog absolute -0.3V..85V required
+    pin 42 PACK analog absolute -0.3V..85V required
+    pin 43 DSG output supply BAT absolute -0.3V..85V optional
+    pin 44 NC44 no-connect
+    pin 45 CHG output supply BAT absolute -0.3V..85V optional
+    pin 46 CP1 analog absolute -0.3V..85V required
+    // Sec. 7.1, 7.3, 7.5 pp. 7-10: BAT operating 4.7..55 V, abs max -0.3..85 V, Normal mode 286 uA typ.
+    pin 47 BAT power-in draws 286uA operating 4.7V..55V absolute -0.3V..85V
+    pin 48 VC10 analog absolute -0.3V..85V required
+
+    // Table 6-1 p. 5 & Table 7.30 p. 22: SPI Mode 0 (CPOL=0, CPHA=0), tSCK >= 500 ns (2 MHz max).
+    port spi SPI { sck SCL; mosi HDQ; miso SDA; cs CFETOFF; max 2MHz }
+    need decoupling BAT 1uF within 10mm
+    need decoupling REG18 2.2uF within 5mm
+    need decoupling CP1 to BAT 470nF within 5mm at-most 2.2uF
+
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads every cell 5 mV too high, the 25 C accuracy limit"
+
+    model {
+        ldo core BAT REG18 VSS BAT volts 1.8V dropout_ohms 100ohm limit 8mA iq 0A en_volts 3.4V
+        // BQ7694204 default: REG1 enabled at 3.3 V (Table 5-1 p. 4), REG2 disabled.
+        ldo reg1 REGIN REG1 VSS REGIN volts 3.3V dropout_ohms 16ohm limit 60mA iq 0A en_volts 2.5V
+        supply on2 run2 VSS volts 0V ohms 1kohm
+        ldo reg2 REGIN REG2 VSS run2 volts 3.3V dropout_ohms 16ohm limit 60mA iq 0A en_volts 1V
+        // Cell input impedance (2.1 Mohm) and internal cell-balancing switch (28 ohm typ).
+        switch cell1 VC1 VC0 ron 28ohm roff 2.1Mohm
+        switch cell2 VC2 VC1 ron 28ohm roff 2.1Mohm
+        switch cell3 VC3 VC2 ron 28ohm roff 2.1Mohm
+        switch cell4 VC4 VC3 ron 28ohm roff 2.1Mohm
+        switch cell5 VC5 VC4 ron 28ohm roff 2.1Mohm
+        switch cell6 VC6 VC5 ron 28ohm roff 2.1Mohm
+        switch cell7 VC7 VC6 ron 28ohm roff 2.1Mohm
+        switch cell8 VC8 VC7 ron 28ohm roff 2.1Mohm
+        switch cell9 VC9 VC8 ron 28ohm roff 2.1Mohm
+        switch cell10 VC10 VC9 ron 28ohm roff 2.1Mohm
+        resistor sense SRP SRN ohms 2Mohm
+        // Charge pump (11 V overdrive above BAT) and CHG/DSG high-side gate drivers.
+        supply pump CP1 BAT volts 0V ohms 92kohm
+        switch chg_on CP1 CHG ron 2.5kohm
+        switch chg_off CHG BAT ron 950ohm closed 1
+        switch dsg_on CP1 DSG ron 2.5kohm
+        switch dsg_off DSG LD ron 5ohm closed 1
+        // TS1 internal 18 kohm pull-up (plus 526 ohm mux) to REG18.
+        switch ts1_up REG18 TS1 ron 18.526kohm
+    }
+    behavior "bq76942.c" { symbol bq76942; supply BAT on 3.5V off 3.32V }
+    driver "bq76942_drv.c" "bq76942_drv.h"
+
+    // Table 7.1, 7.2, 7.3, 7.4 pp. 8-10.
+    rating { theta-ja 66C/W; theta-jb 29.3C/W; junction -55C..150C; ambient -40C..85C; esd-hbm 1kV }
+
+    source {
+        maker "Texas Instruments"; mpn "BQ7694204PFBR"; supplier "DigiKey"
+        cpl 270deg
+        price 4.84USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/bq76942.pdf"
+    }
+
+    // PFB0048A TQFP-48 recommended land pattern: 0.5 mm pitch, 8.5 mm span, 1.35 x 0.25 mm pads.
+    footprint "TQFP-48" {
+        pad 1 rect 1.35mm x 0.25mm at -4.25mm 2.75mm
+        pad 2 rect 1.35mm x 0.25mm at -4.25mm 2.25mm
+        pad 3 rect 1.35mm x 0.25mm at -4.25mm 1.75mm
+        pad 4 rect 1.35mm x 0.25mm at -4.25mm 1.25mm
+        pad 5 rect 1.35mm x 0.25mm at -4.25mm 0.75mm
+        pad 6 rect 1.35mm x 0.25mm at -4.25mm 0.25mm
+        pad 7 rect 1.35mm x 0.25mm at -4.25mm -0.25mm
+        pad 8 rect 1.35mm x 0.25mm at -4.25mm -0.75mm
+        pad 9 rect 1.35mm x 0.25mm at -4.25mm -1.25mm
+        pad 10 rect 1.35mm x 0.25mm at -4.25mm -1.75mm
+        pad 11 rect 1.35mm x 0.25mm at -4.25mm -2.25mm
+        pad 12 rect 1.35mm x 0.25mm at -4.25mm -2.75mm
+        pad 13 rect 0.25mm x 1.35mm at -2.75mm -4.25mm
+        pad 14 rect 0.25mm x 1.35mm at -2.25mm -4.25mm
+        pad 15 rect 0.25mm x 1.35mm at -1.75mm -4.25mm
+        pad 16 rect 0.25mm x 1.35mm at -1.25mm -4.25mm
+        pad 17 rect 0.25mm x 1.35mm at -0.75mm -4.25mm
+        pad 18 rect 0.25mm x 1.35mm at -0.25mm -4.25mm
+        pad 19 rect 0.25mm x 1.35mm at 0.25mm -4.25mm
+        pad 20 rect 0.25mm x 1.35mm at 0.75mm -4.25mm
+        pad 21 rect 0.25mm x 1.35mm at 1.25mm -4.25mm
+        pad 22 rect 0.25mm x 1.35mm at 1.75mm -4.25mm
+        pad 23 rect 0.25mm x 1.35mm at 2.25mm -4.25mm
+        pad 24 rect 0.25mm x 1.35mm at 2.75mm -4.25mm
+        pad 25 rect 1.35mm x 0.25mm at 4.25mm -2.75mm
+        pad 26 rect 1.35mm x 0.25mm at 4.25mm -2.25mm
+        pad 27 rect 1.35mm x 0.25mm at 4.25mm -1.75mm
+        pad 28 rect 1.35mm x 0.25mm at 4.25mm -1.25mm
+        pad 29 rect 1.35mm x 0.25mm at 4.25mm -0.75mm
+        pad 30 rect 1.35mm x 0.25mm at 4.25mm -0.25mm
+        pad 31 rect 1.35mm x 0.25mm at 4.25mm 0.25mm
+        pad 32 rect 1.35mm x 0.25mm at 4.25mm 0.75mm
+        pad 33 rect 1.35mm x 0.25mm at 4.25mm 1.25mm
+        pad 34 rect 1.35mm x 0.25mm at 4.25mm 1.75mm
+        pad 35 rect 1.35mm x 0.25mm at 4.25mm 2.25mm
+        pad 36 rect 1.35mm x 0.25mm at 4.25mm 2.75mm
+        pad 37 rect 0.25mm x 1.35mm at 2.75mm 4.25mm
+        pad 38 rect 0.25mm x 1.35mm at 2.25mm 4.25mm
+        pad 39 rect 0.25mm x 1.35mm at 1.75mm 4.25mm
+        pad 40 rect 0.25mm x 1.35mm at 1.25mm 4.25mm
+        pad 41 rect 0.25mm x 1.35mm at 0.75mm 4.25mm
+        pad 42 rect 0.25mm x 1.35mm at 0.25mm 4.25mm
+        pad 43 rect 0.25mm x 1.35mm at -0.25mm 4.25mm
+        pad 44 rect 0.25mm x 1.35mm at -0.75mm 4.25mm
+        pad 45 rect 0.25mm x 1.35mm at -1.25mm 4.25mm
+        pad 46 rect 0.25mm x 1.35mm at -1.75mm 4.25mm
+        pad 47 rect 0.25mm x 1.35mm at -2.25mm 4.25mm
+        pad 48 rect 0.25mm x 1.35mm at -2.75mm 4.25mm
+        courtyard 10.4mm x 10.4mm
+        pin1 -4.6mm 3.5mm
+    }
+    body 7mm x 7mm x 1.2mm color "#202020"
+}
+
+part Bq7694203 {
+    class other
+    brief "TI BQ7694203PFBR, 3..10S Li-ion BMS protector, SPI + CRC-8, REG1 5.0 V default, TQFP-48"
+
+    pin 1 NC1 no-connect
+    pin 2 VC9 analog absolute -0.3V..85V required
+    pin 3 NC3 no-connect
+    pin 4 VC8 analog absolute -0.3V..85V required
+    pin 5 NC5 no-connect
+    pin 6 VC7 analog absolute -0.3V..85V required
+    pin 7 NC7 no-connect
+    pin 8 VC6 analog absolute -0.3V..85V required
+    pin 9 NC9 no-connect
+    pin 10 VC5 analog absolute -0.3V..85V required
+    pin 11 NC11 no-connect
+    pin 12 VC4 analog absolute -0.3V..85V required
+    pin 13 VC3 analog absolute -0.3V..85V required
+    pin 14 VC2 analog absolute -0.3V..85V required
+    pin 15 VC1 analog absolute -0.3V..85V required
+    pin 16 VC0 analog absolute -0.3V..6V required
+    pin 17 VSS ground
+    pin 18 SRP analog absolute -0.3V..2.1V required
+    pin 19 NC19 no-connect
+    pin 20 SRN analog absolute -0.3V..2.1V required
+    pin 21 TS1 analog absolute -0.3V..2.1V optional
+    pin 22 TS2 analog absolute -0.3V..6V optional
+    pin 23 TS3 analog absolute -0.3V..2.1V optional
+    pin 24 REG18 power-out operating 1.6V..2V absolute -0.3V..2V required
+    pin 25 ALERT bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 26 SCL bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 27 SDA bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 28 HDQ bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 29 CFETOFF bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V required
+    pin 30 DFETOFF bidir vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 31 DCHG bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 32 DDSG bidir supply REG1 vih 1.19V vil 0.59V drive 154ohm max 5mA absolute -0.3V..6V optional
+    pin 33 RST_SHUT input vih 1.19V vil 0.59V absolute -0.3V..6V required
+    pin 34 REG2 power-out absolute -0.3V..6V optional
+    pin 35 REG1 power-out operating 1.7V..5.3V absolute -0.3V..6V optional
+    pin 36 REGIN power-in operating 3V..5.5V absolute -0.3V..6V
+    pin 37 BREG analog absolute -0.3V..11V required
+    pin 38 FUSE bidir vih 2V vil 0.7V absolute -0.3V..20V optional
+    pin 39 PDSG output supply BAT absolute -0.3V..85V optional
+    pin 40 PCHG output supply PACK absolute -0.3V..85V optional
+    pin 41 LD analog absolute -0.3V..85V required
+    pin 42 PACK analog absolute -0.3V..85V required
+    pin 43 DSG output supply BAT absolute -0.3V..85V optional
+    pin 44 NC44 no-connect
+    pin 45 CHG output supply BAT absolute -0.3V..85V optional
+    pin 46 CP1 analog absolute -0.3V..85V required
+    pin 47 BAT power-in draws 286uA operating 4.7V..55V absolute -0.3V..85V
+    pin 48 VC10 analog absolute -0.3V..85V required
+
+    port spi SPI { sck SCL; mosi HDQ; miso SDA; cs CFETOFF; max 2MHz }
+    need decoupling BAT 1uF within 10mm
+    need decoupling REG18 2.2uF within 5mm
+    need decoupling CP1 to BAT 470nF within 5mm at-most 2.2uF
+
+    stimulus deviation 0 -1..1 bench -1..1 "1: reads every cell 5 mV too high, the 25 C accuracy limit"
+
+    model {
+        ldo core BAT REG18 VSS BAT volts 1.8V dropout_ohms 100ohm limit 8mA iq 0A en_volts 3.4V
+        // BQ7694203 default: REG1 enabled at 5.0 V (Table 5-1 p. 4), REG2 disabled.
+        ldo reg1 REGIN REG1 VSS REGIN volts 5V dropout_ohms 16ohm limit 60mA iq 0A en_volts 2.5V
+        supply on2 run2 VSS volts 0V ohms 1kohm
+        ldo reg2 REGIN REG2 VSS run2 volts 3.3V dropout_ohms 16ohm limit 60mA iq 0A en_volts 1V
+        switch cell1 VC1 VC0 ron 28ohm roff 2.1Mohm
+        switch cell2 VC2 VC1 ron 28ohm roff 2.1Mohm
+        switch cell3 VC3 VC2 ron 28ohm roff 2.1Mohm
+        switch cell4 VC4 VC3 ron 28ohm roff 2.1Mohm
+        switch cell5 VC5 VC4 ron 28ohm roff 2.1Mohm
+        switch cell6 VC6 VC5 ron 28ohm roff 2.1Mohm
+        switch cell7 VC7 VC6 ron 28ohm roff 2.1Mohm
+        switch cell8 VC8 VC7 ron 28ohm roff 2.1Mohm
+        switch cell9 VC9 VC8 ron 28ohm roff 2.1Mohm
+        switch cell10 VC10 VC9 ron 28ohm roff 2.1Mohm
+        resistor sense SRP SRN ohms 2Mohm
+        supply pump CP1 BAT volts 0V ohms 92kohm
+        switch chg_on CP1 CHG ron 2.5kohm
+        switch chg_off CHG BAT ron 950ohm closed 1
+        switch dsg_on CP1 DSG ron 2.5kohm
+        switch dsg_off DSG LD ron 5ohm closed 1
+        switch ts1_up REG18 TS1 ron 18.526kohm
+    }
+    behavior "bq76942.c" { symbol bq76942; supply BAT on 3.5V off 3.32V }
+    driver "bq76942_drv.c" "bq76942_drv.h"
+
+    rating { theta-ja 66C/W; theta-jb 29.3C/W; junction -55C..150C; ambient -40C..85C; esd-hbm 1kV }
+
+    source {
+        maker "Texas Instruments"; mpn "BQ7694203PFBR"; supplier "DigiKey"
+        cpl 270deg
+        price 4.84USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/bq76942.pdf"
+    }
+
+    footprint "TQFP-48" {
+        pad 1 rect 1.35mm x 0.25mm at -4.25mm 2.75mm
+        pad 2 rect 1.35mm x 0.25mm at -4.25mm 2.25mm
+        pad 3 rect 1.35mm x 0.25mm at -4.25mm 1.75mm
+        pad 4 rect 1.35mm x 0.25mm at -4.25mm 1.25mm
+        pad 5 rect 1.35mm x 0.25mm at -4.25mm 0.75mm
+        pad 6 rect 1.35mm x 0.25mm at -4.25mm 0.25mm
+        pad 7 rect 1.35mm x 0.25mm at -4.25mm -0.25mm
+        pad 8 rect 1.35mm x 0.25mm at -4.25mm -0.75mm
+        pad 9 rect 1.35mm x 0.25mm at -4.25mm -1.25mm
+        pad 10 rect 1.35mm x 0.25mm at -4.25mm -1.75mm
+        pad 11 rect 1.35mm x 0.25mm at -4.25mm -2.25mm
+        pad 12 rect 1.35mm x 0.25mm at -4.25mm -2.75mm
+        pad 13 rect 0.25mm x 1.35mm at -2.75mm -4.25mm
+        pad 14 rect 0.25mm x 1.35mm at -2.25mm -4.25mm
+        pad 15 rect 0.25mm x 1.35mm at -1.75mm -4.25mm
+        pad 16 rect 0.25mm x 1.35mm at -1.25mm -4.25mm
+        pad 17 rect 0.25mm x 1.35mm at -0.75mm -4.25mm
+        pad 18 rect 0.25mm x 1.35mm at -0.25mm -4.25mm
+        pad 19 rect 0.25mm x 1.35mm at 0.25mm -4.25mm
+        pad 20 rect 0.25mm x 1.35mm at 0.75mm -4.25mm
+        pad 21 rect 0.25mm x 1.35mm at 1.25mm -4.25mm
+        pad 22 rect 0.25mm x 1.35mm at 1.75mm -4.25mm
+        pad 23 rect 0.25mm x 1.35mm at 2.25mm -4.25mm
+        pad 24 rect 0.25mm x 1.35mm at 2.75mm -4.25mm
+        pad 25 rect 1.35mm x 0.25mm at 4.25mm -2.75mm
+        pad 26 rect 1.35mm x 0.25mm at 4.25mm -2.25mm
+        pad 27 rect 1.35mm x 0.25mm at 4.25mm -1.75mm
+        pad 28 rect 1.35mm x 0.25mm at 4.25mm -1.25mm
+        pad 29 rect 1.35mm x 0.25mm at 4.25mm -0.75mm
+        pad 30 rect 1.35mm x 0.25mm at 4.25mm -0.25mm
+        pad 31 rect 1.35mm x 0.25mm at 4.25mm 0.25mm
+        pad 32 rect 1.35mm x 0.25mm at 4.25mm 0.75mm
+        pad 33 rect 1.35mm x 0.25mm at 4.25mm 1.25mm
+        pad 34 rect 1.35mm x 0.25mm at 4.25mm 1.75mm
+        pad 35 rect 1.35mm x 0.25mm at 4.25mm 2.25mm
+        pad 36 rect 1.35mm x 0.25mm at 4.25mm 2.75mm
+        pad 37 rect 0.25mm x 1.35mm at 2.75mm 4.25mm
+        pad 38 rect 0.25mm x 1.35mm at 2.25mm 4.25mm
+        pad 39 rect 0.25mm x 1.35mm at 1.75mm 4.25mm
+        pad 40 rect 0.25mm x 1.35mm at 1.25mm 4.25mm
+        pad 41 rect 0.25mm x 1.35mm at 0.75mm 4.25mm
+        pad 42 rect 0.25mm x 1.35mm at 0.25mm 4.25mm
+        pad 43 rect 0.25mm x 1.35mm at -0.25mm 4.25mm
+        pad 44 rect 0.25mm x 1.35mm at -0.75mm 4.25mm
+        pad 45 rect 0.25mm x 1.35mm at -1.25mm 4.25mm
+        pad 46 rect 0.25mm x 1.35mm at -1.75mm 4.25mm
+        pad 47 rect 0.25mm x 1.35mm at -2.25mm 4.25mm
+        pad 48 rect 0.25mm x 1.35mm at -2.75mm 4.25mm
+        courtyard 10.4mm x 10.4mm
+        pin1 -4.6mm 3.5mm
+    }
+    body 7mm x 7mm x 1.2mm color "#202020"
+}

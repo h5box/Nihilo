@@ -1,0 +1,12 @@
+# Texas Instruments SNVS628H Rev H (December 2019), Sec. 5 p. 3 (DGS 10-pin VSSOP).
+pad,name,kind
+1,SENSE,analog
+2,VIN,power-in
+3,OVP,analog
+4,UVLO,input
+5,EN,input
+6,GND,ground
+7,TIMER,analog
+8,nPGD,open-drain
+9,OUT,analog
+10,GATE,analog

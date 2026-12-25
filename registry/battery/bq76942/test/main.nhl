@@ -1,0 +1,128 @@
+// 10S lithium pack protected by TI BQ7694204 over SPI Mode 0 + CRC-8 with an ESP32-C3 host MCU.
+use passive
+use mcu/esp32c3
+use battery/bq76942
+use bench/stack
+use bench/shunt
+use bench/switches
+use world/bench-supply
+use world/bench-load
+use world/terminal
+
+device Bq76942Test {
+    net V5 5V
+    net V3 3.3V
+    net GND ground
+    net BAT
+    net PACK
+    net MINUS
+    net CP
+    net V18
+    net ALERT
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3
+    mcu.GND -- GND
+    V3 -- ren: Res(10k) -- mcu.EN
+    mcu.EN -- cen: Cap(1uF) -- GND
+    V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+    V3 -- bulk: Cap(10uF) -- GND
+    mcu.spi(bus) -- d.spi
+
+    d: Bq7694204
+    d.VSS -- GND
+    d.BAT -- BAT
+    d.REGIN -- V5
+    d.BREG -- V5
+    d.REG18 -- V18
+    V18 -- c18: Cap(2.2uF) -- GND
+    V5 -- cin: Cap(1uF) -- GND
+    BAT -- cbat: Cap(1uF, 50V) -- GND
+    d.CP1 -- CP
+    d.PACK -- PACK
+    d.LD -- PACK
+    d.RST_SHUT -- GND
+    d.ALERT -- ALERT -- ra: Res(10k) -- V3
+    d.SRP -- GND
+    d.SRN -- MINUS
+    d.VC0 -- GND
+    net S1
+    d.VC1 -- S1
+    net S2
+    d.VC2 -- S2
+    net S3
+    d.VC3 -- S3
+    net S4
+    d.VC4 -- S4
+    net S5
+    d.VC5 -- S5
+    net S6
+    d.VC6 -- S6
+    net S7
+    d.VC7 -- S7
+    net S8
+    d.VC8 -- S8
+    net S9
+    d.VC9 -- S9
+    d.VC10 -- BAT
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s3: BenchSupply
+        s3.P -- V3
+        s3.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+        cells: BenchStack
+        cells.C0 -- GND
+        cells.C1 -- S1
+        cells.C2 -- S2
+        cells.C3 -- S3
+        cells.C4 -- S4
+        cells.C5 -- S5
+        cells.C6 -- S6
+        cells.C7 -- S7
+        cells.C8 -- S8
+        cells.C9 -- S9
+        cells.C10 -- BAT
+        shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- MINUS
+        k: BenchSwitches
+        k.B -- BAT
+        k.P -- PACK
+        k.CHG -- d.CHG
+        k.DSG -- d.DSG
+        load: BenchLoad
+        load.P -- PACK
+        load.N -- MINUS
+    }
+    board {
+        size 65mm x 50mm
+        place mcu edge top
+        test-points none
+    }
+}
+
+// 10S pack at 3.7 V/cell (37 V stack); 10 A load drops 200 mV across each 20 mohm cell.
+scenario measures-and-protects for 600ms {
+    set s5.volts 5V
+    set s3.volts 3.3V
+    expect term "fault 0 on 5 mA 0 mV 3700 3700 3700 stack 37000" by 180ms
+    at 200ms set load.amps 10A
+    expect term "fault 0 on 5 mA -10000 mV 3500 3500 3500 stack 35000" by 320ms
+    at 330ms set load.amps 0A
+    at 330ms set cells.third 0.6V
+    // Cell 3 at 4.30 V (> 4.25 V COV) opens CHG only (on 4, fault 8).
+    expect term "fault 8 on 4 mA 0 mV 3700 4300 3700 stack 37600" by 450ms
+    at 460ms set cells.third 0V
+    at 460ms set load.shorted 1
+    // Short-circuit trips SCD within 200 us and opens both FETs (PACK <= 0.2 V, fault 80 on 0).
+    expect volts PACK ..0.2V from 460.5ms to 580ms
+    expect term "fault 80 on 0 " by 580ms
+    expect term never "ERR"
+}

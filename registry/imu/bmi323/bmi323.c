@@ -5,7 +5,9 @@
  *   - Mandatory dummy bytes on every read: 2 dummy bytes on I2C, 1 dummy byte on SPI (pp. 195-204)
  *   - I2C boot default (0x68 when SDO=0, 0x69 when SDO=1) and CSB rising-edge switch to SPI Mode 0/3
  *   - CHIP_ID (0x00) = 0x0043, CMD (0x7E) = 0xDEAF soft reset, 0x8000 invalid sentinel before valid data
- *   - ACC_CONF (0x20) +/-2..+/-16 g & GYR_CONF (0x21) +/-125..+/-2000 dps, 0.78125..6400 Hz, 30 ms gyro start.
+ *   - ACC_CONF (0x20) +/-2..+/-16 g & GYR_CONF (0x21) +/-125..+/-2000 dps, 0.78125..6400 Hz, 30 ms gyro start
+ *   - Data-ready interrupts on INT1/INT2 via IO_INT_CTRL (0x38), INT_CONF (0x39), INT_MAP2 (0x3B), and
+ *     clear-on-read INT_STATUS_INT1 (0x0D) / INT_STATUS_INT2 (0x0E); writes to unmodelled registers fault.
  */
 #include "imu/six-axis/six.h"
 
@@ -22,14 +24,20 @@ enum {
     REG_TEMP = 0x09,
     REG_TIME_0 = 0x0A,
     REG_TIME_1 = 0x0B,
+    REG_INT_STATUS_INT1 = 0x0D,
+    REG_INT_STATUS_INT2 = 0x0E,
     REG_ACC_CONF = 0x20,
     REG_GYR_CONF = 0x21,
+    REG_IO_INT_CTRL = 0x38,
+    REG_INT_CONF = 0x39,
+    REG_INT_MAP2 = 0x3B,
     REG_CMD = 0x7E,
 };
 
-#define START_UP (1500 * NH_US) /* Table 1 p. 8: 1.5 ms POR to serial IF */
-#define ACC_START (2 * NH_MS)   /* Table 2 p. 9: 2 ms accel suspend->HP */
-#define GYR_START (30 * NH_MS)  /* Table 5 p. 10: 30 ms gyro suspend->HP */
+#define START_UP (1500 * NH_US)    /* Table 1 p. 8: 1.5 ms POR to serial IF */
+#define ACC_START (2 * NH_MS)      /* Table 2 p. 9: 2 ms accel suspend->HP */
+#define GYR_START (30 * NH_MS)     /* Table 5 p. 10: 30 ms gyro suspend->HP */
+#define INT_PULSE (156250 * NH_NS) /* Sec. 5.6.1/5.6.2: non-latched pulse = 1/6400 Hz */
 #define INVALID_WORD ((int16_t) - 32768)
 
 typedef struct {
@@ -40,6 +48,7 @@ typedef struct {
     uint8_t byte_phase; /* 0 = LSB, 1 = MSB */
     uint8_t dummy_left;
     uint8_t wr_lsb;
+    uint16_t rd_word;
 
     /* SPI bit shifter (Mode 0 / Mode 3). */
     bool spi_sel;
@@ -48,6 +57,8 @@ typedef struct {
     uint16_t spi_bytes;
 
     uint16_t regs[128];
+    uint16_t int_stat[2];
+    nh_time pulse_end[2];
     axes accel, gyro;
     int16_t temp_raw;
     nh_time ready_at;
@@ -60,6 +71,35 @@ static double bmi323_odr(unsigned code) {
         0.0, 0.78125, 1.5625, 3.125, 6.25, 12.5, 25.0, 50.0, 100.0, 200.0, 400.0, 800.0, 1600.0, 3200.0, 6400.0,
     };
     return code <= 14u ? ODR[code] : 0.0;
+}
+
+static void drive_int_pins(nh_part *p, const bmi323_state *s) {
+    static const int PINS[2] = {PIN_INT1, PIN_INT2};
+    uint16_t ctrl_all = s->regs[REG_IO_INT_CTRL];
+    for (int k = 0; k < 2; k++) {
+        uint16_t ctrl = (uint16_t)((ctrl_all >> (k * 8)) & 0x07u);
+        bool out_en = (ctrl & 0x04u) != 0u;
+        bool od = (ctrl & 0x02u) != 0u;
+        bool active_hi = (ctrl & 0x01u) != 0u;
+        bool active = s->int_stat[k] != 0u;
+        if (!s->powered || !out_en) {
+            nh_drive(p, PINS[k], NH_Z);
+        } else {
+            bool want_high = active ? active_hi : !active_hi;
+            nh_drive(p, PINS[k], want_high ? (od ? NH_Z : NH_HIGH) : NH_LOW);
+        }
+    }
+}
+
+static void raise_mapped(nh_part *p, bmi323_state *s, unsigned route, uint16_t status_bit) {
+    if (route == 1u || route == 2u) {
+        int k = (int)(route - 1u);
+        s->int_stat[k] |= status_bit;
+        if ((s->regs[REG_INT_CONF] & 0x0001u) == 0u)
+            s->pulse_end[k] = nh_now(p) + INT_PULSE;
+        else
+            s->pulse_end[k] = NH_NEVER;
+    }
 }
 
 static void settle(nh_part *p, bmi323_state *s) {
@@ -104,20 +144,39 @@ static void settle(nh_part *p, bmi323_state *s) {
     else if (s->accel.hertz > 0.0)
         idd = (a_mode == 7u) ? 145e-6 : 45e-6;
     nh_load(p, PIN_VDD, idd);
+    drive_int_pins(p, s);
 }
 
 static void step_sensors(nh_part *p, bmi323_state *s) {
+    nh_time now = nh_now(p);
+    for (int k = 0; k < 2; k++) {
+        if (s->pulse_end[k] <= now) {
+            s->int_stat[k] = 0u;
+            s->pulse_end[k] = NH_NEVER;
+        }
+    }
+
+    uint16_t map2 = s->regs[REG_INT_MAP2];
     bool a_new = axes_due(p, &s->accel, &s->dice);
     bool g_new = axes_due(p, &s->gyro, &s->dice);
-    if (a_new)
+    if (a_new) {
         s->regs[REG_STATUS] |= (1u << 7); /* drdy_acc */
-    if (g_new)
+        raise_mapped(p, s, (map2 >> 10) & 0x03u, 1u << 13);
+    }
+    if (g_new) {
         s->regs[REG_STATUS] |= (1u << 6); /* drdy_gyr */
+        raise_mapped(p, s, (map2 >> 8) & 0x03u, 1u << 12);
+    }
     if (a_new || g_new) {
         s->temp_raw = motion_word((nh_stimulus(p, STIM_TEMPERATURE) - 23.0) * 512.0);
         s->regs[REG_STATUS] |= (1u << 5); /* drdy_temp */
+        raise_mapped(p, s, (map2 >> 6) & 0x03u, 1u << 11);
     }
-    nh_wake_at(p, sooner(s->accel.next, s->gyro.next));
+
+    drive_int_pins(p, s);
+    nh_time next = sooner(s->accel.next, s->gyro.next);
+    next = sooner(next, sooner(s->pulse_end[0], s->pulse_end[1]));
+    nh_wake_at(p, next);
 }
 
 static void reset_chip(nh_part *p, bmi323_state *s) {
@@ -129,6 +188,7 @@ static void reset_chip(nh_part *p, bmi323_state *s) {
         .boot_at = boot,
         .ready_at = nh_now(p) + START_UP,
         .temp_raw = INVALID_WORD,
+        .pulse_end = {NH_NEVER, NH_NEVER},
     };
     s->regs[REG_CHIP_ID] = 0x0043u; /* Table 36 p. 61: CHIP_ID low byte 0x43 */
     s->regs[REG_STATUS] = 0x0001u;  /* por_detected */
@@ -172,6 +232,15 @@ static uint16_t read_word(nh_part *p, bmi323_state *s, uint8_t reg) {
         uint32_t ticks = (uint32_t)((double)(nh_now(p) - s->boot_at) / (39.0625 * (double)NH_US));
         return reg == REG_TIME_0 ? (uint16_t)(ticks & 0xFFFFu) : (uint16_t)(ticks >> 16);
     }
+    case REG_INT_STATUS_INT1:
+    case REG_INT_STATUS_INT2: {
+        int k = reg - REG_INT_STATUS_INT1;
+        uint16_t v = s->int_stat[k];
+        s->int_stat[k] = 0u;
+        s->pulse_end[k] = NH_NEVER;
+        drive_int_pins(p, s);
+        return v;
+    }
     default:
         return reg < 128u ? s->regs[reg] : 0u;
     }
@@ -182,14 +251,39 @@ static void write_word(nh_part *p, bmi323_state *s, uint8_t reg, uint16_t val) {
         nh_fault(p, "BMI323 register 0x%02x written during 1.5 ms power-on/reset window", (unsigned)reg);
         return;
     }
-    if (reg == REG_CMD && val == 0xDEAFu) {
-        reset_chip(p, s);
-        step_sensors(p, s);
+    if (reg == REG_CMD) {
+        if (val == 0xDEAFu) {
+            reset_chip(p, s);
+            step_sensors(p, s);
+        } else {
+            nh_fault(p, "BMI323 CMD 0x%04x is not modelled (only soft reset 0xDEAF)", (unsigned)val);
+        }
         return;
     }
     if (reg < 0x20u || reg >= 128u)
         return;
-    s->regs[reg] = val;
+
+    switch (reg) {
+    case REG_ACC_CONF:
+    case REG_GYR_CONF:
+    case REG_IO_INT_CTRL:
+    case REG_INT_CONF:
+        s->regs[reg] = val;
+        break;
+    case REG_INT_MAP2: {
+        bool bad_src = (val & 0xF03Fu) != 0u;
+        bool bad_ibi = (((val >> 6) & 3u) == 3u) || (((val >> 8) & 3u) == 3u) || (((val >> 10) & 3u) == 3u);
+        if (bad_src || bad_ibi) {
+            nh_fault(p, "BMI323 INT_MAP2 0x%04x uses unmodelled interrupt source or I3C IBI routing", (unsigned)val);
+            return;
+        }
+        s->regs[reg] = val;
+        break;
+    }
+    default:
+        nh_fault(p, "BMI323 register 0x%02x is not modelled", (unsigned)reg);
+        return;
+    }
     settle(p, s);
     step_sensors(p, s);
 }
@@ -199,14 +293,14 @@ static uint8_t next_read_byte(nh_part *p, bmi323_state *s) {
         s->dummy_left--;
         return 0x00u; /* Mandatory dummy bytes: 2 on I2C, 1 on SPI */
     }
-    uint16_t w = read_word(p, s, s->reg);
     if (s->byte_phase == 0u) {
+        s->rd_word = read_word(p, s, s->reg);
         s->byte_phase = 1u;
-        return (uint8_t)(w & 0xFFu);
+        return (uint8_t)(s->rd_word & 0xFFu);
     }
     s->byte_phase = 0u;
     s->reg = (uint8_t)((s->reg + 1u) & 0x7Fu);
-    return (uint8_t)((w >> 8) & 0xFFu);
+    return (uint8_t)((s->rd_word >> 8) & 0xFFu);
 }
 
 static void power(nh_part *p, void *state, bool on) {

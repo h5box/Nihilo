@@ -1,0 +1,75 @@
+package "1.0.0"
+brief "TI LM5060, 5.5..65 V high-side N-FET protection controller with VDS fault timer latch, OVP, UVLO, and nPGD, VSSOP-10"
+use passive
+
+// After Texas Instruments SNVS628H (LM5060, Rev. H, December 2019), DGS 10-pin VSSOP package.
+// Internal charge pump drives GATE at 24 uA typ (clamped 16.8 V above OUT / 12 V above VIN).
+// SENSE sinks 16 uA through external RS to set the VDS overcurrent trip threshold (VOUT < VSENSE).
+// When VOUT < VSENSE, TIMER charges (6 uA startup while VGS < 5 V; 11 uA running while VGS >= 5 V)
+// toward 2.0 V and latches GATE OFF (80 mA sink) until EN, UVLO, or VIN POR is toggled.
+// OVP (> 2.0 V rising / < 1.76 V falling) pulls GATE low without latching.
+// nPGD pulls LOW (open-drain) when enabled and VOUT > VSENSE (no VDS fault).
+// Left out: thermal shutdown and exact sub-microsecond comparator propagation delays.
+
+part Lm5060 {
+    class other
+    brief "TI LM5060MM/NOPB, 5.5..65 V high-side charge-pump FET protection controller, VSSOP-10"
+
+    // Sec. 5 & 6.1 pp. 3-4 (DGS0010A VSSOP-10 Top View CCW, no exposed pad).
+    pin 1 SENSE analog absolute -0.3V..75V required
+    // Sec. 6.1, 6.3, 6.5 pp. 4-5: VIN 5.5..65 V op, -0.3..75 V abs, IIN enabled 1.7 mA typ (2.4 mA max).
+    pin 2 VIN power-in draws 1.7mA operating 5.5V..65V absolute -0.3V..75V
+    // Sec. 6.5 p. 5: OVP analog comparator rising 2.0 V, falling 1.76 V (non-latching).
+    pin 3 OVP analog absolute -0.3V..75V required
+    // Sec. 6.5 p. 5: UVLO rising 1.6 V, falling 1.42 V (5.5 uA internal pull-down sink).
+    pin 4 UVLO input vih 1.6V vil 1.42V absolute -0.3V..75V required
+    // Sec. 6.5 p. 5: EN rising 2.0 V, falling 0.8 V (6 uA internal pull-down sink).
+    pin 5 EN input vih 2V vil 0.8V absolute -0.3V..75V required
+    pin 6 GND ground
+    // Sec. 6.1 & 6.5 pp. 4-5: TIMER -0.3..7 V abs, latch-off threshold 2.0 V.
+    pin 7 TIMER analog absolute -0.3V..7V required
+    // Sec. 6.1 & 6.5 pp. 4-5: active-low open-drain power-good (VOL <= 0.4 V at 10 mA -> 40 ohm).
+    pin 8 nPGD open-drain drive 40ohm absolute -0.3V..75V optional
+    pin 9 OUT analog absolute -0.3V..75V required
+    // Sec. 6.1 & 6.5 pp. 4-5: GATE -0.3..79 V abs, 24 uA charge pump clamped 16.8 V above OUT.
+    pin 10 GATE analog absolute -0.3V..79V optional
+
+    // Sec. 5 p. 3 & Sec. 8.2: ceramic bypass capacitor close to VIN.
+    need decoupling VIN 100nF within 5mm
+
+    model {
+        // Charge pump (24 uA up to OUT + 16.8 V / VIN + 12 V), 2.2 mA normal pull-down, 80 mA fault pull-down.
+        supply pump top VIN volts 12V ohms 1kohm
+        load gate_up top GATE amps 0A volts_min 0.2V
+        load gate_dn GATE GND amps 2.2mA volts_min 0.1V
+        diode zener OUT GATE is 1e-14A bv 16.8V rbv 50ohm
+        // SENSE (16 uA), OUT (8 uA), UVLO (5.5 uA), and EN (6 uA) bias sinks (Sec. 5 & 6.5).
+        load sense_bias SENSE GND amps 16uA volts_min 0.2V
+        load out_bias OUT GND amps 8uA volts_min 0.2V
+        load uvlo_bias UVLO GND amps 5.5uA volts_min 0.1V
+        load en_bias EN GND amps 6uA volts_min 0.1V
+        // TIMER charge (6 uA / 11 uA) and discharge (2 mA) sources.
+        supply t_rail t_hi GND volts 5V ohms 100ohm
+        load timer_up t_hi TIMER amps 0A volts_min 0.2V
+        load timer_dn TIMER GND amps 2mA volts_min 0.05V
+        load self VIN GND amps 15uA volts_min 1V
+    }
+    behavior "lm5060.c" { symbol lm5060_model; supply VIN on 5.1V off 4.6V }
+
+    // Sec. 6.1-6.4 p. 4: DGS VSSOP-10 RthetaJA 162.1 C/W, RthetaJB 81.9 C/W, TJ -40..150 C (op 125 C), HBM 2 kV.
+    rating { theta-ja 162.1C/W; theta-jb 81.9C/W; junction -40C..150C; ambient -40C..125C; esd-hbm 2kV }
+
+    source {
+        maker "Texas Instruments"; mpn "LM5060MM/NOPB"; supplier "DigiKey"
+        cpl 270deg; look-for "pin 1 dot on the 10-pin VSSOP (DGS) body"
+        price 3.37USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lm5060.pdf"
+    }
+
+    // DGS0010A p. 25 Recommended Land Pattern: 10 pads 1.45 x 0.30 mm, 0.50 mm pitch, 4.40 mm span.
+    footprint "VSSOP-10" {
+        dual 10 pitch 0.5mm span 4.4mm pad 1.45mm x 0.3mm rect
+        pin1 -2.5mm 1.7mm
+    }
+    body 3mm x 3mm x 1.1mm color "#202020"
+}

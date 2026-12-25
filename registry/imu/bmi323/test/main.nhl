@@ -25,6 +25,7 @@ device Bmi323Test {
     imu.CSB -- VDD
     VDD -- c1: Cap(100nF) -- GND
     VDD -- c2: Cap(100nF) -- GND
+    mcu.in(irq) -- imu.INT1
     mcu.i2c(bus) -- imu.i2c
 
     harness {
@@ -48,6 +49,7 @@ scenario motion-readout for 140ms {
     set imu.gyro_y -1500
     set imu.gyro_z 0
     // 2048 LSB/g (+/-16 g, clipped at 32767 -> 16000 mg) and 16.384 LSB/dps (+/-2000 dps).
+    expect term "INT1=OK" by 80ms
     expect term "BMI323 -250 500 16000 1000 -15000 0 " by 110ms
     expect term never "ERR"
 }

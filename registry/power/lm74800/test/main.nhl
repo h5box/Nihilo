@@ -1,0 +1,74 @@
+// Verifies TI LM74800-Q1 common-drain back-to-back N-FET conduction, OVLO cutoff at 56 V, and reverse blocking.
+use passive
+use power/lm74800
+use bench/fet
+use bench/supply
+use world/bench-load
+
+device Lm74800Test {
+    net GND ground
+    net VIN
+    net MID 50V
+    net VOUT
+    net DG
+    net HG
+    net CAP_N
+    net SW_N
+    net OV_N
+    net EN_N
+
+    u: Lm74800
+    u.A -- VIN
+    u.C -- MID
+    u.VS -- MID
+    u.OUT -- VOUT
+    u.GND -- GND
+    u.DGATE -- DG
+    u.HGATE -- HG
+    u.CAP -- CAP_N
+    u.VSNS -- MID
+    u.SW -- SW_N
+    // OVLO divider from SW: 100k / 2.2k -> trips when MID > 1.231 * (102.2 / 2.2) = 57.2 V.
+    SW_N -- rov_hi: Res(100k) -- OV_N -- rov_lo: Res(2.2k) -- GND
+    u.OV -- OV_N
+    // EN/UVLO divider from VIN: 100k / 10k -> enables above 13.5 V.
+    VIN -- ren_hi: Res(100k) -- EN_N -- ren_lo: Res(10k) -- GND
+    u."EN/UVLO" -- EN_N
+    VOUT -- cout: Cap(1uF, volts: 100V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        // Common-drain back-to-back N-MOSFETs: Q1 (A->MID) ideal diode, Q2 (MID->VOUT) disconnect.
+        q1: BenchFet
+        q1.G -- DG
+        q1.S -- VIN
+        q1.D -- MID
+        q2: BenchFet
+        q2.G -- HG
+        q2.D -- MID
+        q2.S -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario forward-and-ovlo for 30ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 48V over 1ms
+    at 8ms set load.amps 2A
+    // Overvoltage surge to 60 V trips OVLO (~57.2 V) and turns HGATE off.
+    at 16ms set bench.volts 60V over 500us
+    expect volts VOUT 47.7V..48.1V from 10ms to 15.5ms
+    expect volts VOUT -0.2V..1V from 22ms
+}
+
+scenario reverse-blocked for 15ms {
+    set bench.volts 0V
+    at 1ms set bench.volts -24V over 1ms
+    expect volts VIN -24.1V..-23.9V from 3ms
+    expect volts VOUT -0.1V..0.1V
+}

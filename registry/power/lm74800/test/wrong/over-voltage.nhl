@@ -1,0 +1,32 @@
+// C004
+// Feeding 75 V onto OV (70 V abs max, SNOSD95C Sec. 7.1 p. 4) exceeds its rating.
+use passive
+use power/lm74800
+use bench/supply
+
+device Wrong {
+    net VIN 50V
+    net OVER 75V
+    net GND ground
+    net CAP_N
+
+    u: Lm74800
+    u.A -- VIN
+    u.C -- VIN
+    u.VS -- VIN
+    u.OUT -- VIN
+    u.GND -- GND
+    u.OV -- OVER
+    u."EN/UVLO" -- VIN
+    u.CAP -- CAP_N
+
+    harness {
+        s: TurnedSupply
+        s.P -- VIN
+        s.N -- GND
+        ov_s: TurnedSupply
+        ov_s.P -- OVER
+        ov_s.N -- GND
+    }
+    board { test-points none }
+}

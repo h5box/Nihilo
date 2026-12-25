@@ -1,0 +1,16 @@
+# Texas Instruments SNVS787I Rev I (August 2021), Sec. 6.1-6.5 pp. 4-5.
+part,what,pin,low,high,page
+Lm5018,operating,VIN,7.5V,100V,4
+Lm5018,absolute,VIN,-0.3V,100V,4
+Lm5018,absolute,UVLO,-0.3V,100V,4
+Lm5018,absolute,RON,-0.3V,100V,4
+Lm5018,absolute,FB,-0.3V,5V,4
+Lm5018,operating,VCC,6.25V,8.55V,5
+Lm5018,absolute,VCC,-0.3V,13V,4
+Lm5018,absolute,BST,-0.3V,113V,4
+Lm5018,over-supply,BST,,13V,4
+Lm5018,absolute,SW,-5V,100V,4
+Lm5018,amps,,,300mA,1
+Lm5018,theta-ja,,,41.1C/W,4
+Lm5018,junction,,-40C,150C,4
+Lm5018,esd-hbm,,,2kV,4

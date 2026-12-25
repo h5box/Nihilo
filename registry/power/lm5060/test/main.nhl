@@ -1,0 +1,78 @@
+// Verifies TI LM5060 48 V conduction, nPGD active-low assertion, VDS overcurrent timer latch-off, and non-latching OVP.
+use passive
+use power/lm5060
+use bench/fet
+use bench/supply
+use world/bench-load
+
+device Lm5060Test {
+    net GND ground
+    net VIN 50V
+    net VOUT
+    net SENSE_N
+    net GATE_N
+    net UV_N
+    net OV_N
+    net TIMER_N
+    net NPGD_N
+
+    u: Lm5060
+    u.VIN -- VIN
+    u.GND -- GND
+    u.OUT -- VOUT
+    u.GATE -- GATE_N
+    u.EN -- VIN
+    // RS = 1.5 kohm * 16 uA = 24 mV VDS threshold -> trips around ~5 A across 5 mohm BenchFet.
+    VIN -- rs: Res(1.5k) -- SENSE_N
+    u.SENSE -- SENSE_N
+    // UVLO: 100k / 10k -> 1.6 V at ~17.6 V.
+    VIN -- ruv_h: Res(100k) -- UV_N -- ruv_l: Res(10k) -- GND
+    u.UVLO -- UV_N
+    // OVP: 56k / 2k -> trips at 58.0 V (2.0 V) and clears below 51.0 V (1.76 V hysteresis).
+    VIN -- rov_h: Res(56k) -- OV_N -- rov_l: Res(2k) -- GND
+    u.OVP -- OV_N
+    // TIMER: 22 nF -> 2.0 V / 11 uA = 4.0 ms fault latch (7.3 ms startup) so OVP recovery completes cleanly.
+    TIMER_N -- ct: Cap(22nF, volts: 16V) -- GND
+    u.TIMER -- TIMER_N
+    // nPGD pulled up to VOUT through 100k (active-LOW when healthy).
+    VOUT -- rpg: Res(100k) -- NPGD_N
+    u.nPGD -- NPGD_N
+    VOUT -- cout: Cap(1uF, volts: 100V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        pass: BenchFet
+        pass.G -- GATE_N
+        pass.D -- VIN
+        pass.S -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario normal-and-ovp for 45ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 48V over 1ms
+    at 10ms set load.amps 1A
+    // Overvoltage to 59.5 V (> 58.0 V OVP) shuts GATE; dropping back to 48 V (< 51.0 V release) recovers (non-latching!).
+    at 18ms set bench.volts 59.5V over 500us
+    at 28ms set bench.volts 48V over 500us
+    expect volts VOUT 47.7V..48.1V from 12ms to 17.5ms
+    expect volts NPGD_N -0.1V..0.4V from 12ms to 17.5ms
+    expect volts VOUT -0.2V..2V from 24ms to 27.5ms
+    expect volts VOUT 47.7V..48.1V from 40ms
+}
+
+scenario short-latches-off for 35ms {
+    set bench.volts 0V
+    at 0ms set bench.volts 48V over 1ms
+    at 12ms set load.shorted 1
+    at 22ms set load.shorted 0
+    // After 6 ms timer, GATE latches OFF and stays OFF even after the short is removed.
+    expect volts VOUT 47.7V..48.1V from 9ms to 11.5ms
+    expect volts VOUT -0.2V..0.5V from 20ms
+}

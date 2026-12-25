@@ -37,13 +37,14 @@ device Vcnl4040Test {
     board { test-points none }
 }
 
-scenario proximity-check for 100ms {
+scenario proximity-check for 260ms {
     set s.volts 3.3V
     set opt.distance 0.15m
     set opt.lux 500
-    at 40ms set opt.distance 0.01m
-    at 40ms set opt.lux 1200
-    expect term "far=OK" by 30ms
-    expect term "near=OK" by 90ms
+    at 130ms set opt.distance 0.01m
+    at 130ms set opt.lux 1200
+    expect term "early=0" by 45ms
+    expect term "far=OK" by 125ms
+    expect term "near=OK" by 255ms
     expect term never "ERR"
 }

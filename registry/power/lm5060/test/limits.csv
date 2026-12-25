@@ -1,0 +1,16 @@
+# Texas Instruments SNVS628H Rev H (December 2019), Sec. 6.1-6.4 p. 4.
+part,what,pin,low,high,page
+Lm5060,absolute,SENSE,-0.3V,75V,4
+Lm5060,operating,VIN,5.5V,65V,4
+Lm5060,absolute,VIN,-0.3V,75V,4
+Lm5060,absolute,OVP,-0.3V,75V,4
+Lm5060,absolute,UVLO,-0.3V,75V,4
+Lm5060,absolute,EN,-0.3V,75V,4
+Lm5060,absolute,TIMER,-0.3V,7V,4
+Lm5060,absolute,nPGD,-0.3V,75V,4
+Lm5060,absolute,OUT,-0.3V,75V,4
+Lm5060,absolute,GATE,-0.3V,79V,4
+Lm5060,theta-ja,,,162.1C/W,4
+Lm5060,junction,,-40C,150C,4
+Lm5060,ambient,,-40C,125C,4
+Lm5060,esd-hbm,,,2kV,4

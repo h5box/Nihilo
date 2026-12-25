@@ -1,0 +1,11 @@
+# Texas Instruments SNVS787I Rev I (August 2021), Fig. 5-1 & Sec. 5 p. 3 (DDA 8-pin SO PowerPAD).
+pad,name,kind
+1,RTN,ground
+2,VIN,power-in
+3,UVLO,input
+4,RON,analog
+5,FB,analog
+6,VCC,power-out
+7,BST,passive
+8,SW,power-out
+9,EP,ground

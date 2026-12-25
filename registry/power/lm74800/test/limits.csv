@@ -1,0 +1,19 @@
+# Texas Instruments SNOSD95C Rev C (December 2020), Sec. 7.1-7.4 pp. 4-5.
+part,what,pin,low,high,page
+Lm74800,absolute,DGATE,-65V,85V,4
+Lm74800,operating,A,-60V,65V,4
+Lm74800,absolute,A,-65V,70V,4
+Lm74800,absolute,VSNS,-0.3V,70V,4
+Lm74800,absolute,SW,-0.3V,70V,4
+Lm74800,absolute,OV,-0.3V,70V,4
+Lm74800,absolute,EN/UVLO,-0.3V,70V,4
+Lm74800,absolute,HGATE,-65V,85V,4
+Lm74800,absolute,OUT,-0.3V,70V,4
+Lm74800,operating,VS,3V,65V,4
+Lm74800,absolute,VS,-1V,70V,4
+Lm74800,absolute,CAP,-0.3V,85V,4
+Lm74800,absolute,C,-0.3V,70V,4
+Lm74800,theta-ja,,,60.9C/W,5
+Lm74800,junction,,-40C,150C,5
+Lm74800,ambient,,-40C,125C,4
+Lm74800,esd-hbm,,,2kV,4

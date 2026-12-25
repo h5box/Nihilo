@@ -1,0 +1,74 @@
+package "1.0.0"
+brief "TI LM5018MRX/NOPB, 7.5..100 V input, 300 mA constant-on-time synchronous step-down converter (HSOIC-8)"
+use passive
+use model/converter
+
+// After Texas Instruments SNVS787I (LM5018, Rev. I, August 2021), DDA 8-pin SO PowerPAD package.
+// Constant-on-time (COT) forced-CCM synchronous buck: tON = 1e-10 * RON / VIN (Eq. 3 p. 10), giving
+// fSW = 1e10 * VOUT / RON in steady state (RON connected between VIN and RON pin). Internal 7.6 V
+// VCC regulator (6.25..8.55 V, 26 mA limit) supplies gate drive and bootstrap recharge.
+// Left out: Fly-Buck isolated secondary winding dynamics, valley-current foldback off-time curve
+// (Eq. 4), and 165 C thermal shutdown.
+
+part Lm5018 {
+    class regulator
+    brief "TI LM5018MRX/NOPB, 7.5..100 V, 300 mA COT forced-CCM synchronous buck, HSOIC-8"
+
+    // Fig. 5-1 & Sec. 5 p. 3 (DDA SO PowerPAD-8 Top View CCW; exposed pad pin 9 tied to RTN).
+    pin 1 RTN ground
+    pin 9 EP ground
+    // Sec. 6.1 & 6.3 p. 4: VIN operating 7.5..100 V, abs max -0.3..100 V.
+    pin 2 VIN power-in operating 7.5V..100V absolute -0.3V..100V
+    // Sec. 6.1 & 6.5 pp. 4-5: UVLO rising 1.225 V typ, hysteresis 75 mV typ -> falling 1.15 V.
+    pin 3 UVLO input vih 1.225V vil 1.15V absolute -0.3V..100V required
+    // Sec. 6.1 p. 4 & Eq. 3 p. 10: on-time resistor RON connected between VIN and RON pin.
+    pin 4 RON analog absolute -0.3V..100V required
+    // Sec. 6.1 & 6.5 pp. 4-5: FB regulation 1.225 V typ (1.200..1.250 V), OVP 1.62 V typ.
+    pin 5 FB analog absolute -0.3V..5V required
+    // Sec. 6.1 & 6.5 pp. 4-5: internal 7.6 V LDO (6.25..8.55 V), decouple with 1 uF ceramic to RTN.
+    pin 6 VCC power-out operating 6.25V..8.55V absolute -0.3V..13V optional
+    // Sec. 6.1 p. 4: BST to SW max 13 V, BST to VCC max 100 V.
+    pin 7 BST passive supply SW over-supply 13V absolute -0.3V..113V required
+    // Sec. 6.1 p. 4: SW -1.5 V DC (-5 V for 100 ns transient) to VIN + 0.3 V (100 V max).
+    pin 8 SW power-out absolute -5V..100V required
+
+    // Sec. 8.2.2 pp. 17-19: >= 1 uF VIN bypass, 1 uF VCC decoupling, and 10 nF BST-to-SW bootstrap cap.
+    need decoupling VIN 1uF within 5mm
+    need decoupling VCC 1uF within 5mm
+    need decoupling BST to SW 10nF within 5mm
+
+    model {
+        // Sec. 6.5 p. 5: buck HS RDS(on) = 0.8 ohm typ, sync LS RDS(on) = 0.45 ohm typ.
+        bridge stage VIN HALF RTN hertz 300kHz ron_high 800mohm ron_low 450mohm vf 0.8V on 0
+        resistor sense HALF SW ohms 10mohm
+        // Estimate: switch-node parasitic capacitance.
+        capacitor node SW RTN farads 50pF esr 500ohm
+        load self VIN RTN amps 50uA volts_min 1V
+        // Internal 7.6 V VCC LDO (Sec. 6.5 p. 5: 26 mA current limit, enabled above VIN UVLO).
+        ldo vcc_ldo VIN VCC RTN vcc_en volts 7.6V dropout_ohms 40ohm limit 26mA iq 0A en_volts 1V
+        supply vcc_ctrl vcc_en RTN volts 0V ohms 1kohm
+        // Probe resistance at RON to sense external resistor tied to VIN (model convenience).
+        resistor ron_sense RON RTN ohms 10kohm
+        resistor boot BST SW ohms 1Mohm
+    }
+    behavior "lm5018.c" { symbol lm5018_model; supply VIN on 6.6V off 6.2V }
+
+    // Sec. 6.1-6.4 p. 4: 300 mA load, DDA RthetaJA = 41.1 C/W, RthetaJB = 30.6 C/W (RthetaJCbot = 2.4 C/W),
+    // TJ abs max 150 C (recommended -40..125 C), ESD HBM 2 kV.
+    rating { amps 300mA; theta-ja 41.1C/W; theta-jb 30.6C/W; junction -40C..150C; esd-hbm 2kV }
+
+    source {
+        maker "Texas Instruments"; mpn "LM5018MRX/NOPB"; supplier "DigiKey"
+        cpl 270deg; look-for "pin 1 dot on the 8-pin SO PowerPAD (DDA) body"
+        price 4.25USD
+        as-of "2026-12-25"; datasheet "https://www.ti.com/lit/ds/symlink/lm5018.pdf"
+    }
+
+    // DDA0008B p. 30 Recommended Land Pattern: 8 pads 1.55 x 0.60 mm, 1.27 mm pitch, 5.40 mm span, EP 2.60 x 3.10 mm.
+    footprint "HSOIC-8-DDA" {
+        dual 8 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm rect
+        pad 9 rect 2.6mm x 3.1mm at 0mm 0mm
+        pin1 -2.6mm 2.8mm
+    }
+    body 3.9mm x 4.9mm x 1.7mm color "#202020"
+}
