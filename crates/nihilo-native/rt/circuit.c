@@ -484,6 +484,9 @@ typedef struct net_state {
     double level;                               /* voltage at which it left the last level, NAN: it says nothing */
     int8_t way;                                 /* it falls, rises, or 0 */
     double turned, level_before, turned_before; /* V where it last turned; what held until then */
+    int8_t swing;                 /* it goes up or down as a whole, whatever small steps it takes; 0 at first */
+    double from, far;             /* V where that began, and how far it has come */
+    double level_from, level_far; /* the same, NAN where it says nothing */
     double lowest_high, highest_low;
     int8_t edge; /* between 30 and 70 %: 1 from below, -1 from above */
     nh_time edge_at;
@@ -2746,25 +2749,50 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
         trace_to(c, k, p, net, to);
 }
 
+/* Follows a net over all its small steps: it turns when it comes back by more than a small swing. */
+static void follow_swing(net_state *n, const watch_state *w, double v, double level) {
+    if (n->swing * (v - n->far) >= 0 && n->swing) {
+        n->far = v;
+        n->level_far = level;
+    } else if (fabs(v - n->far) >= SMALL_SWING * (w->up - w->down)) {
+        n->from = n->far;
+        n->level_from = n->level_far;
+        n->swing = v > n->far ? 1 : -1;
+        n->far = v;
+        n->level_far = level;
+    }
+}
+
 /* The net starts to move. Remembers where, for the worst levels between edges. A level also
  * ends when something is changed at once and the net goes on the way it went, even if that
  * hardly shows at first. If nothing was changed and it turns back soon, as a gate does while
- * the drain moves, it never came to a new level. */
+ * the drain moves, it never came to a new level. Neither did it if it turns or something is changed again among the
+ * voltages that no input can tell apart: the light of a slot that passes moves a net in many small steps, and all of
+ * them are one edge. */
 static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     int net = nh_design.net_of[p], cell = net < 0 ? -1 : nh_design.net[net].cell;
     if (cell < 0)
         return;
     net_state *n = &net_of(c)[net];
     const watch_state *w = &watch_of(c)[cell];
+    double level = is_steady(c, cell) ? v : NAN;
+    follow_swing(n, w, v, level);
     if (jumped && (w->high ? v >= w->up : v <= w->down))
         n->way = 0;
-    if (way == 0 || way == n->way)
+    bool turns = way != 0 && way != n->way;
+    if ((jumped || turns) && v > w->down && v < w->up) {
+        n->level = n->level_before = n->swing == (w->high ? -1 : 1) ? n->level_from : n->level_far;
+        n->turned = n->turned_before = v;
+        if (turns)
+            n->way = (int8_t)way;
+        return;
+    }
+    if (!turns)
         return;
     if (n->way != 0 && fabs(v - n->turned) < SMALL_SWING * (w->up - w->down)) {
         n->level = n->level_before;
         n->turned = n->turned_before;
     } else {
-        double level = is_steady(c, cell) ? v : NAN;
         n->level_before = n->way == 0 ? level : n->level;
         n->turned_before = n->way == 0 ? v : n->turned;
         n->level = level;

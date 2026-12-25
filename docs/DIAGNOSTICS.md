@@ -1440,7 +1440,9 @@ between level and threshold, the reserve that I2C asks for against noise. Slow I
 smaller pull-ups or less capacitance. Weak levels come from a load that is too strong for the
 driver, as a small pull-up is for a line that has to get low, or from parts with different
 supplies on one net. The message names the receiver that asks for most, the help the driver
-that can do least; whether the two ever talk to each other is not looked at.
+that can do least; whether the two ever talk to each other is not looked at. A level is where a net stays. One that moves
+slowly through what no input can tell apart, as the light of a disc that turns, has its levels before and after; whether
+an input was in doubt meanwhile and came back is `S006`.
 
 ### P005 - Radiates too much
 
