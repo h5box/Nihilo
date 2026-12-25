@@ -26,8 +26,23 @@ device Ts1OverReg18 {
     d.VC0 -- GND
     d.VC1 -- GND
     d.VC2 -- GND
+    d.VC3 -- GND
+    d.VC4 -- GND
+    d.VC5 -- GND
+    d.VC6 -- GND
+    d.VC7 -- GND
+    d.VC8 -- GND
+    d.VC9 -- GND
+    d.VC10 -- GND
+    d.VC11 -- GND
+    d.VC12 -- GND
+    d.VC13 -- GND
+    d.VC14 -- GND
     d.VC15 -- VBAT
     d.VC16 -- VBAT
+    d.BREG -- V3V3
+    d.LD -- GND
+    d.PACK -- VBAT
 
     harness {
         sb: BenchSupply
