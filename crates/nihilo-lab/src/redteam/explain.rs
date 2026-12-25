@@ -347,7 +347,7 @@ pub fn is_low_swing(facts: &Facts, a: &Attack) -> bool {
 }
 
 /// Something was driven beyond what its datasheet allows.
-pub fn damage(facts: &Facts, a: &Attack, Harm { load: o, hung }: &Harm, coarse: bool) -> Diag {
+pub fn damage(facts: &Facts, a: &Attack, Harm { load: o, hung }: &Harm) -> Diag {
     let d = facts.d;
     let code = if harm::is_strike(o) { "R002" } else { "R003" };
     let from = source(d, o, a.hottest.unwrap_or(d.limits.ambient_c.max));
@@ -359,7 +359,6 @@ pub fn damage(facts: &Facts, a: &Attack, Harm { load: o, hung }: &Harm, coarse: 
         Some((net, h)) => format!("{text}; {net} has hung at {} instead of {} since then", volts(h.volts), volts(h.nominal)),
         None => text,
     };
-    let text = if coarse { text + "; seen with coarse tolerances only, a fine run takes too long" } else { text };
     let help = match hung {
         Some((net, h)) => format!(
             "look for what holds {net} down: it takes at {} what {} can give there, so the supply never gets up again. Switch that \
@@ -369,7 +368,7 @@ pub fn damage(facts: &Facts, a: &Attack, Harm { load: o, hung }: &Harm, coarse: 
         ),
         None => cure(facts, a, o),
     };
-    let data = json!({ "cause": a.cause.to_string(), "what": o.what, "value": o.value, "limit": o.limit, "coarse": coarse });
+    let data = json!({ "cause": a.cause.to_string(), "what": o.what, "value": o.value, "limit": o.limit });
     let said = if is_low_swing(facts, a) { Diag::warning(code, text) } else { Diag::error(code, text) };
     said.at_opt(d.parts[o.part].origin.as_ref()).about(&o.subject).help(help).data(match hung {
         Some((net, h)) => {

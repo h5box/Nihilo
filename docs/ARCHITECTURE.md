@@ -1150,10 +1150,7 @@ that scenario are tried in turn there too before the device is stuck.
 This part runs with `Fast`. *Whether something was damaged* is judged on `Exact` runs,
 against the datasheets. They cost several times as much, so only sparks always get one; any
 other attack gets one if its `Fast` run came closer to a limit than the coarse tolerances
-can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection). Where a
-converter or a motor switches, an `Exact` run can take an hour for a second. One that takes more than ten times
-the work of the undisturbed device is given up, and what a `Fast` run sees beyond a limit counts, with a word
-that it was one; if that sees nothing, the attack stays not judged (R007). A
+can account for (1 % of a voltage, 5 % of a current, 0.6 mA through a protection). A
 `Snapshot` belongs to one fidelity, so both kinds of runs have their own:
 
 - **The strike**, from a `Discharge` until 10 us later. A pin is damaged by more than
