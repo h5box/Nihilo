@@ -31,8 +31,18 @@ fn a_spot_is_on_its_net_and_in_nobodys_way() {
         let touches = |p: &copper::Piece| !matches!(p.origin, copper::Origin::Spot(_)) && p.shape.distance(&disc) <= 0.0;
         let around: Vec<Option<NetId>> = copper::pieces(&d, &l, layer).iter().filter(|p| touches(p)).map(|p| p.net).collect();
         assert!(!around.is_empty() && around.iter().all(|n| *n == Some(s.net)), "{s:?} touches {around:?}");
+        // As squares: a board that is read back has a test point for each, and those have square courtyards.
+        let apart = |x: f64, y: f64| (x - s.x_mm).abs().max((y - s.y_mm).abs()) >= CONTACTS_APART_MM;
         for o in &l.spots[i + 1..] {
-            assert!(o.net != s.net && (o.x_mm - s.x_mm).hypot(o.y_mm - s.y_mm) >= CONTACTS_APART_MM, "{s:?} {o:?}");
+            assert!(o.net != s.net && apart(o.x_mm, o.y_mm), "{s:?} {o:?}");
+        }
+        for p in l.placements.iter().filter(|p| d.def(p.part).class == PartClass::TestPoint && p.face == s.face) {
+            assert!(apart(p.x_mm, p.y_mm), "{s:?} {p:?}");
+        }
+        let yard = Shape::rect((s.x_mm, s.y_mm), (CONTACTS_APART_MM, CONTACTS_APART_MM), 0.0, 0.0);
+        for p in &l.placements {
+            let footing = nihilo_geom::place::Footing::new(&d, p);
+            assert!(footing.floor(s.face).iter().all(|f| f.distance(&yard) > 0.0), "{s:?} is in the way of {}", d.parts[p.part].path);
         }
         let round = |r: PinRef| d.footprint(r.part).pads.iter().any(|p| d.pad_pin(r.part, p) == Some(r) && p.kind == PadKind::Tht);
         assert!(!d.pins_on(s.net).any(|(r, _)| !d.def(r.part).is_virtual() && d.def(r.part).class == PartClass::TestPoint), "{s:?}");
