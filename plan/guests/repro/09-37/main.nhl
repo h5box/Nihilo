@@ -1,0 +1,42 @@
+use passive
+use mcu/ch32v003
+use clock/rv3028
+use world/bench-supply
+use world/terminal
+
+// Micro Crystal RV-3028-C7 App Manual Rev. 1.4 §3.15.6 p. 39 forbids EEPROM read/write while
+// backup switchover is active (BSM != 00/10). Calling rv3028_configure() a second time to
+// change CLKOUT after BSM was stored in EEPROM reloads BSM != 0 on line 68 (REFRESH) and
+// writes CLOCK to EEPROM on line 75 before line 77 clears BSM, faulting in rv3028.c:467.
+device Repro0937 {
+    net V3V3 3.3V
+    net VCELL 3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    u: Rv3028
+    u.VDD -- V3V3
+    u.VBACKUP -- VCELL
+    u.VSS -- GND
+    u.EVI -- GND
+    mcu.i2c(bus) -- u.i2c
+    u.SDA -- rd: Res(2.2k) -- V3V3
+    u.SCL -- rc: Res(2.2k) -- V3V3
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        cell: BenchSupply
+        cell.P -- VCELL
+        cell.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario reconfigure for 600ms {
+    at 0s { set supply.volts 3.3V; set cell.volts 3V }
+    expect term "done" by 550ms
+}
