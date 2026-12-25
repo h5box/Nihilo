@@ -20,11 +20,18 @@ part Motor {
     brief "0.5 ohm, 300 uH, and the voltage that it makes when it turns"
     pin 1 A passive
     pin 2 B passive
-    stimulus turns 0V -30V..30V "that voltage"
+    stimulus turns 0V -30V..30V "that voltage, while something turns the shaft"
+    stimulus held 1 0..1 "something turns the shaft; if not, the motor runs as fast as its current and its load let it"
+    stimulus load 0A 0A..10A "current for the torque that its load takes, either way"
+    // 5 mF are the inertia: 1.3e-5 kg m2 with 0.05 Vs, and within 2.5 ms it follows its voltage.
     model {
         resistor r A m ohms 0.5ohm
         inductor l m e henries 300uH
-        supply back e B volts turns ohms 1mohm
+        capacitor inertia e B farads 5mF
+        load ahead e B amps load volts_min 0.1V
+        load back B e amps load volts_min 0.1V
+        supply drive shaft B volts turns ohms 1mohm
+        switch coupling shaft e ron 1mohm roff 1Gohm closed held
     }
 }
 
