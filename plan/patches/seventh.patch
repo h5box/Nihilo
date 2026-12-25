@@ -224,6 +224,21 @@ index 89b3a72e..66b88932 100644
      CHECK_NEAR(bench_load(b, PIN_VDD), 490e-6, 1e-9);
      bench_run(b, bench_now(b) + NH_MS); /* no clock */
      CHECK_NEAR(bench_load(b, PIN_VDD), 12e-6, 1e-9);
+diff --git a/crates/nihilo-native/tests/session_process.rs b/crates/nihilo-native/tests/session_process.rs
+index bd9e5c05..3fce622c 100644
+--- a/crates/nihilo-native/tests/session_process.rs
++++ b/crates/nihilo-native/tests/session_process.rs
+@@ -369,8 +369,8 @@ fn programs_that_are_no_image() {
+         format!("printf '{octal}' >&0; exec sleep 100")
+     };
+     is(start(&impostor("short", &greeting(1, 40))), "S021", "nonsense");
+-    is(start(&impostor("later", &greeting(9, 47))), "S022", "the image speaks protocol 9, not 8: build it again");
+-    is(start(&impostor("empty", &greeting(8, 47))), "S022", "the image was built from another design");
++    is(start(&impostor("later", &greeting(10, 47))), "S022", "the image speaks protocol 10, not 9: build it again");
++    is(start(&impostor("empty", &greeting(9, 47))), "S022", "the image was built from another design");
+ }
+ 
+ #[test]
 diff --git a/crates/nihilo/tests/chain.rs b/crates/nihilo/tests/chain.rs
 index 282a0e7d..fc0da3aa 100644
 --- a/crates/nihilo/tests/chain.rs
