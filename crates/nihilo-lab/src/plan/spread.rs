@@ -144,7 +144,8 @@ pub fn factors(d: &Design) -> Vec<Factor> {
                 }
             }
         }
-        for (stimulus, s) in d.def(part).stimuli.iter().enumerate().filter(|(_, s)| s.ask.is_none()) {
+        for (stimulus, s) in d.def(part).stimuli.iter().enumerate().filter(|(_, s)| s.ask.is_none() && d.followed(part, &s.name).is_none())
+        {
             let Some(range) = on_benches(s, acted.contains(&(part, s.name.as_str()))) else { continue };
             if range.min < range.max && range.min.is_finite() && range.max.is_finite() {
                 all.push(Factor::new(Knob::Stimulus { part, stimulus }, range.min, range.max));
@@ -168,7 +169,7 @@ pub fn around(d: &Design) -> Vec<Around> {
     let mut all: Vec<Around> = Vec::new();
     for (part, _) in d.real_parts() {
         for s in &d.def(part).stimuli {
-            let Some(ask) = &s.ask else { continue };
+            let Some(ask) = s.ask.as_ref().filter(|_| d.followed(part, &s.name).is_none()) else { continue };
             let is_warmth = s.default.unit == Unit::Celsius;
             let room = is_warmth.then(|| Range::new(station::ROOM.0, station::ROOM.1));
             let range = room.or_else(|| on_benches(s, acted.contains(&(part, s.name.as_str()))));

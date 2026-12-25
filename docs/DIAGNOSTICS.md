@@ -1053,6 +1053,13 @@ that counts J at the joint and turns with w winds the gear up to about w times t
 
 R015 is the same under an attack of `nihilo redteam`.
 
+### J029 - It cannot follow that
+
+`follow imu.gyro_z car.turning` ties a stimulus to what a part of the harness works out. Both have to be the same kind of quantity: a length
+does not follow a plain number, and the package that `shows` it says the kind. Nor may parts follow each other in a circle, for then neither would
+know where to begin; let the part that moves the others work out both. The scenario that sets such a stimulus gets this code
+as well: it is what the other part says, and only a `pulse` comes on top of it.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
@@ -2263,6 +2270,9 @@ An instrument of the harness, such as `BenchLoad`, can do more than anybody want
 100 A, short its output. The attacks turn a stimulus that its package calls `instrument` only as far as
 the scenarios of the source do, and one that no scenario sets not at all. It is named here. If the
 device has to live with it, a short circuit of its output for instance, say so in a scenario.
+
+A second note under this code names the stimuli that `follow` a part of the harness. Turned alone they would make a world that cannot
+be, a car that turns under a gyro that stands still, so the attacks leave them to that part.
 
 ### R019 - The device works, but a little beside a promise
 

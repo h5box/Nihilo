@@ -1,0 +1,44 @@
+package "1.0.0"
+brief "Turns two shafts, and tells numbers as voltages"
+
+// Either by a torque, or stiffly at a rate.
+part Drives {
+    class harness
+    brief "Two motors that obey"
+    pin 1 LEFT passive
+    pin 2 RIGHT passive
+    port left SHAFT { shaft LEFT }
+    port right SHAFT { shaft RIGHT }
+    stimulus left 0 -10..10 "Nm"
+    stimulus right 0 -10..10 "Nm"
+    stimulus rated 0 0..1 "1: by the rates and not by the torques"
+    stimulus left_rate 0 -100..100 "rad/s"
+    stimulus right_rate 0 -100..100 "rad/s"
+    behavior "drives.c" { symbol drives }
+}
+
+part Meter {
+    class harness
+    brief "1 V for one of each"
+    pin 1 TURNING passive
+    pin 2 AHEAD passive
+    pin 3 ASIDE passive
+    pin 4 SPEED passive
+    pin 5 EYE1 passive
+    pin 6 EYE2 passive
+    pin 7 GND ground
+    stimulus turning 0 -10000..10000 "degrees a second"
+    stimulus ahead 0 -100..100 "g"
+    stimulus aside 0 -100..100 "g"
+    stimulus speed 0 -100..100 "m/s"
+    stimulus eye1 0mm 0mm..1m "from the eye to what is below"
+    stimulus eye2 0mm 0mm..1m "from the eye to what is below"
+    model {
+        supply a TURNING GND volts turning ohms 1ohm
+        supply b AHEAD GND volts ahead ohms 1ohm
+        supply c ASIDE GND volts aside ohms 1ohm
+        supply d SPEED GND volts speed ohms 1ohm
+        supply e EYE1 GND volts eye1 ohms 1ohm
+        supply f EYE2 GND volts eye2 ohms 1ohm
+    }
+}

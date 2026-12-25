@@ -17,6 +17,7 @@ pub fn model_header(d: &Design, part: PartId) -> String {
     list("PIN", def.pins.iter().map(|p| p.name.clone()).collect());
     list("PORT", def.ports.iter().map(|p| p.name.clone()).collect());
     list("STIM", def.stimuli.iter().map(|s| s.name.clone()).collect());
+    list("SHOW", def.shows.iter().map(|s| s.name.clone()).collect());
     list("PARAM", part.params.keys().cloned().collect());
     list("ELEM", values(&part.elements).map(|(e, p, _)| format!("{e}_{p}")).collect());
     // An element goes by the number of its first parameter.

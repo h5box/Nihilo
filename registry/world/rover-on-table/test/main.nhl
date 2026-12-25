@@ -1,0 +1,104 @@
+// The car of the package: 1.2 kg, 0.006 kg m2, wheels of 30 mm 140 mm apart, the mass 20 mm before them and 40 mm above the table, a
+// slider 80 mm before them, on a table of 1.2 m x 0.8 m, from its place 300 mm behind the edge at the back.
+use rig
+use passive
+use world/rover-on-table
+
+device Test {
+    net GND ground
+    net TURNING
+    net AHEAD
+    net ASIDE
+    net SPEED
+    net EYE1
+    net EYE2
+    TURNING -- r: Res(1M) -- GND
+    harness {
+        car: RoverOnTable
+        m: Drives
+        m.LEFT -- car.LEFT
+        m.RIGHT -- car.RIGHT
+        t: Meter
+        t.TURNING -- TURNING
+        t.AHEAD -- AHEAD
+        t.ASIDE -- ASIDE
+        t.SPEED -- SPEED
+        t.EYE1 -- EYE1
+        t.EYE2 -- EYE2
+        t.GND -- GND
+        follow t.turning car.turning
+        follow t.ahead car.accel_x
+        follow t.aside car.accel_y
+        follow t.speed car.speed
+        follow t.eye1 car.eye1
+        follow t.eye2 car.eye2
+    }
+    board { size 20mm x 20mm }
+}
+
+// 0.03 Nm on each wheel. The slider carries (0.02 m x 11.77 N - 0.04 m x 1.2 kg x a) / 0.08 m = 2.942 N - 0.6 kg x a, and holds back with
+// 0.15 of it. The wheels count as 2 x 0.00002 kg m2 / (0.03 m)^2 = 0.0444 kg more: (2 - 0.4413) N / (1.2444 - 0.09) kg = 1.350 m/s2, or 0.1377 g.
+scenario ahead for 700ms {
+    set m.left 0.03
+    set m.right -0.03
+    expect volts AHEAD 0.1363V..0.1391V from 100ms to 600ms
+    expect volts SPEED 0.667V..0.683V from 499.9ms to 500.1ms
+    expect volts TURNING -0.01V..0.01V
+    expect volts EYE1 4.9mV..5.1mV from 1ms
+}
+
+// On a table where friction is 0.1 the same torque lets the wheels spin. They push with 0.1 x (11.77 N - 2.942 N + 0.6 kg x a), so
+// (0.8826 - 0.4413) N / (1.2 - 0.06 - 0.09) kg = 0.4203 m/s2.
+scenario on-dust for 700ms {
+    set car.friction 0.1
+    set m.left 0.03
+    set m.right -0.03
+    expect volts AHEAD 0.0424V..0.0433V from 100ms
+    expect volts SPEED 0.206V..0.214V from 499.9ms to 500.1ms
+}
+
+// Both wheels at -2 rad/s: 0.06 m/s each way, 70 mm from the middle, 0.8571 rad/s or 49.11 degrees a second. The sensor in the middle feels nothing.
+scenario on-the-spot for 1s {
+    set m.rated 1
+    set m.left_rate -2
+    set m.right_rate -2
+    expect volts TURNING 48.9V..49.3V from 300ms
+    expect volts AHEAD -0.005V..0.005V from 300ms
+    expect volts ASIDE -0.005V..0.005V from 300ms
+}
+
+// 0.2 m/s and 0.1 m/s: a circle of 210 mm around a point 210 mm to the right of the middle, 0.7143 rad/s or 40.93 degrees a second clockwise, and
+// 0.15 m/s x 0.7143 rad/s = 0.1071 m/s2 to the right.
+scenario around for 1s {
+    set m.rated 1
+    at 0s set m.left_rate 6.6667 over 100ms
+    at 0s set m.right_rate -3.3333 over 100ms
+    expect volts TURNING -41.2V..-40.6V from 300ms
+    expect volts SPEED 0.149V..0.151V from 300ms
+    expect volts ASIDE -0.0114V..-0.0104V from 300ms
+}
+
+// Ahead at 0.25 m/s. The eyes stand 95 mm before the axle, 805 mm from the edge in front: after 0.05 s + 805 mm / 0.25 m/s = 3.27 s they see
+// it. The car stops before the slider gets there, 15 mm further.
+scenario an-edge for 3500ms {
+    set m.rated 1
+    at 0s set m.left_rate 8.3333 over 100ms
+    at 0s set m.right_rate -8.3333 over 100ms
+    expect volts EYE1 4.9mV..5.1mV from 1ms to 3260ms
+    expect volts EYE1 49mV..51mV from 3280ms
+    expect volts EYE2 49mV..51mV from 3280ms
+    at 3290ms set m.left_rate 0
+    at 3290ms set m.right_rate 0
+    expect volts SPEED -1mV..1mV from 3400ms
+}
+
+// A pulse stays on top of what the car does, and leaves nothing behind.
+scenario a-knock for 800ms {
+    set m.rated 1
+    set m.left_rate -2
+    set m.right_rate -2
+    at 500ms pulse t.turning 7 for 100ms
+    expect volts TURNING 48.9V..49.3V from 300ms to 499ms
+    expect volts TURNING 6.9V..7.1V from 501ms to 599ms
+    expect volts TURNING 48.9V..49.3V from 601ms
+}

@@ -152,6 +152,10 @@ fn part(s: &mut String, p: &PartInfo) {
         let ask = x.ask.as_ref().map(|a| format!(" ask \"{}\" \"{}\" within {}", a.what, a.what_zh, within(a.within))).unwrap_or_default();
         let _ = writeln!(s, "  stimulus {} {}{range}{bench} \"{}\"{ask}", x.name, x.default, x.brief);
     }
+    for x in &d.shows {
+        let kind = nihilo_lang::kind_of(x.unit);
+        let _ = writeln!(s, "  shows {} {kind} \"{}\"", x.name, x.brief);
+    }
     if d.on_board() {
         room(s, d);
     } else if d.off_board {

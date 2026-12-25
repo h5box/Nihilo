@@ -17,9 +17,9 @@ use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, FirmwareSpec, Limits,
-    Net, NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
-    Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
+    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, FirmwareSpec, Follow,
+    Limits, Net, NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef,
+    PinStress, Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -185,6 +185,11 @@ impl Builder<'_> {
                 (!unit.replaced.contains(&p)).then(|| self.part(part))
             })
             .collect();
+        for f in d.follows {
+            if let (Some(part), Some(from)) = (parts[f.part], parts[f.from]) {
+                self.d.follows.push(Follow { part, from, ..f });
+            }
+        }
         for f in d.functions {
             if let Some(part) = parts[f.part] {
                 self.d.functions.push(PinFunction { part, label: name(&f.label), ..f });
@@ -297,6 +302,7 @@ impl Builder<'_> {
             ratings: Ratings::default(),
             needs: Vec::new(),
             stimuli,
+            shows: Vec::new(),
             params: Vec::new(),
             behavior: None,
             through: None,

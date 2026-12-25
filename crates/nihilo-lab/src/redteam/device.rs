@@ -152,6 +152,8 @@ pub struct Surface {
     pub knobs: Vec<Knob>,
     /// What instruments of the harness could do and no scenario asks for.
     pub unasked: Vec<String>,
+    /// What a part of the harness works out, and why no attack turns it.
+    pub followed: Vec<String>,
     pub spreads: Vec<Spread>,
 }
 
@@ -159,7 +161,7 @@ impl Surface {
     pub fn of(d: &Design) -> Surface {
         let (contacts, spared) = contacts(d);
         let (feeds, fixed_feeds) = feeds(d);
-        let (knobs, unasked) = knobs(d);
+        let (knobs, unasked, followed) = knobs(d);
         Surface {
             contacts,
             spared: Spared { wired: wired(d), ..spared },
@@ -170,6 +172,7 @@ impl Surface {
             buttons: buttons(d),
             knobs,
             unasked,
+            followed,
             spreads: spreads(d),
         }
     }
@@ -401,12 +404,17 @@ fn asked(d: &Design, part: PartId, stimulus: &str) -> Option<Range> {
     })
 }
 
-fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
-    let (mut out, mut unasked) = (Vec::new(), Vec::new());
+fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>, Vec<String>) {
+    let (mut out, mut unasked, mut followed) = (Vec::new(), Vec::new(), Vec::new());
     for (part, p) in d.parts.iter().enumerate() {
         for s in &d.def(part).stimuli {
             let default = s.default.value;
             let name = format!("{}.{}", p.path, s.name);
+            // Turned by itself it would be a world that cannot be: a car that turns and a gyro that stands still.
+            if let Some(from) = d.followed(part, &s.name) {
+                followed.push(format!("{name} (follows {from})"));
+                continue;
+            }
             let asked = asked(d, part, &s.name);
             if s.instrument && asked.is_none() {
                 unasked.push(name);
@@ -422,7 +430,7 @@ fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
             });
         }
     }
-    (out, unasked)
+    (out, unasked, followed)
 }
 
 /// Ceramic capacitors of class 2 come with 10 or 20 %.

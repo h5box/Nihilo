@@ -1,0 +1,21 @@
+package "1.0.0"
+brief "One that works something out, and one that says what it feels"
+
+part Body {
+    class harness
+    brief "Shows twice what it is told, and three times that at each second millisecond"
+    stimulus push 0 -1000..1000 "a push"
+    pin 1 S passive
+    shows twice number "twice the push"
+    shows thrice number "three times the push, every 2 ms"
+    behavior "body.c" { symbol body }
+}
+
+part Feels {
+    class harness
+    brief "Says when it hears what"
+    stimulus one 0 -10..10 "the first"
+    stimulus two 5 -1000..1000 "the second"
+    pin 1 S passive
+    behavior "feels.c" { symbol feels }
+}

@@ -280,7 +280,7 @@ static inline const struct nh_shown *nh_shown(const nh_cpu *c, uint64_t access) 
             return s;
     return NULL;
 }
-static inline uint32_t nh_show(const nh_cpu *c, const struct nh_shown *s) {
+static inline uint32_t nh_shown_now(const nh_cpu *c, const struct nh_shown *s) {
     return nh_peek((const uint8_t *)c + s->from, s->width);
 }
 

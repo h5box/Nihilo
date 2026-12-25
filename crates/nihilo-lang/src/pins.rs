@@ -523,6 +523,7 @@ mod tests {
             ratings: Ratings::default(),
             needs: vec![],
             stimuli: vec![],
+            shows: vec![],
             params: Vec::new(),
             behavior: None,
             through: None,

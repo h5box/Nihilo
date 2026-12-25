@@ -163,7 +163,7 @@ impl Server {
         let terminals: Vec<&str> = self.session.terminals().iter().map(|&p| d.parts[p].path.as_str()).collect();
         let (mut stimuli, mut values) = (Map::new(), Map::new());
         for (i, p) in d.parts.iter().enumerate() {
-            for s in &d.def(i).stimuli {
+            for s in d.def(i).stimuli.iter().filter(|s| d.followed(i, &s.name).is_none()) {
                 let range = s.range.map(|r| json!([r.min, r.max]));
                 stimuli.insert(format!("{}.{}", p.path, s.name), json!({ "value": s.default.value, "range": range, "about": s.brief }));
             }
@@ -263,6 +263,9 @@ impl Server {
             let part = self.part("stimulus", path).map_err(|_| unknown("stimulus", name))?;
             if !self.design.def(part).stimuli.iter().any(|s| s.name == stimulus) {
                 return Err(unknown("stimulus", name));
+            }
+            if let Some(from) = self.design.followed(part, stimulus) {
+                return Err(Diag::error("J029", format!("{name} follows {from} and cannot be set")));
             }
             self.session.stimulus(None, part, stimulus, *value, 0.0)?;
         }

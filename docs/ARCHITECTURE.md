@@ -680,6 +680,10 @@ pub enum Injection {
 pub fn run_scenario(s: &mut Session, d: &Design, sc: &Scenario, o: &RunOptions) -> Result<SimReport, Diag>;
 ```
 
+A stimulus that follows a part of the harness (`Design::follows`, `nh_follows`) gets its base from `nh_show()` in the model of that part. The
+value is there at once, but the model that has the stimulus hears of it as the next event of the same moment and not from within the call, for
+no model is entered from another one. A value like the last one is no event. Faults set such a stimulus for good: a sensor that sticks.
+
 A stimulus has a base value and at most one pulse on top. `set` changes the base, at
 once or in a straight line. `pulse` and `press` hide it until they end; a later one
 replaces an earlier one. A `temperature` that nothing has set follows the ambient,

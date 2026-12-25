@@ -368,6 +368,20 @@ harness {
 }
 ```
 
+A sensor feels what the body does on which it sits. `follow` ties one of its stimuli to what a part of the harness works out:
+
+```
+harness {
+    car: RoverOnTable
+    left.SHAFT -- car.LEFT
+    follow imu.gyro_z car.turning     // the car turns, and with it the gyro on its board
+}
+```
+
+`nihilo explain RoverOnTable` lists what a part `shows`. Such a stimulus cannot be set, neither in a scenario nor by hand in `sim --live` nor by an
+attack, but `pulse` puts a value on top of it for a while. What it follows has to be the same quantity, and nothing may follow itself in a circle (`J029`).
+A value outside the range of the stimulus is taken at the end of the range, and the run says so.
+
 A `UsbHost` offers 1.5 A. `UsbHost(500mA)` is the port of a computer, `UsbHost(3A)` a stronger
 charger: each says so with its resistor on CC and switches off when a device takes more. `nihilo
 explain world` lists what else there is.
@@ -1229,6 +1243,10 @@ share the warmth of the room.
 `hand` is for what a person at the test bench can bring about: `hand "Hold the magnet {} away." "把磁铁放在
 {} 外。"`. Where a scenario sets this stimulus, the operator reads these sentences, with the value for
 `{}`, and the test goes on with what the scenario expects then. Without it the test ends there (`Q011`).
+
+**`shows turning number "degrees a second, counter-clockwise from above"`** in a part of the harness is something that its
+model works out and that stimuli of other parts may `follow`. After the name comes the kind of quantity, a word as in `param`. The model tells it with
+`nh_show(p, SHOW_TURNING, value)`, as often as it likes; who follows has it at the same moment.
 
 **`behavior "file.c"`** adds what circuit elements cannot express, written in C
 against `nh_model.h`. `long` has 32 bits on Windows and 64 elsewhere: `int64_t` is the same

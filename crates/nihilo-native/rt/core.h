@@ -105,6 +105,8 @@ typedef struct nh_knob {
     nh_time pulse_end; /* NH_NEVER: no pulse */
     nh_time tick;      /* when the model hears about a moving value again */
     bool follows;
+    bool set;   /* from outside, which has the last word: it follows nothing any more */
+    bool shown; /* a part has just told a new base, and nobody has heard of it yet */
 } nh_knob;
 
 typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ } nh_bus_phase;
@@ -655,6 +657,8 @@ double nh_ramp_at(const nh_ramp *r, nh_time t);
 double nh_knob_now(nh_device *d, int knob);
 void nh_do(nh_device *d, const nh_step *s, const uint8_t *text);
 void nh_story_next(nh_device *d);
+/* A stimulus is at this value from now on, because a part of the harness says so. */
+void nh_follow(nh_device *d, int knob, double value);
 void nh_story_due(nh_device *d);
 void nh_check_next(nh_device *d);
 void nh_check_close(nh_device *d);

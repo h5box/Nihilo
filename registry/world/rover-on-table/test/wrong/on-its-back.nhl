@@ -1,0 +1,42 @@
+// S002
+// Faster than 4.9 m/s2 the front leaves the table: 0.02 m x g against the 0.04 m at which the mass lies.
+use rig
+use passive
+use world/rover-on-table
+
+device Test {
+    net GND ground
+    net TURNING
+    net AHEAD
+    net ASIDE
+    net SPEED
+    net EYE1
+    net EYE2
+    TURNING -- r: Res(1M) -- GND
+    harness {
+        car: RoverOnTable
+        m: Drives
+        m.LEFT -- car.LEFT
+        m.RIGHT -- car.RIGHT
+        t: Meter
+        t.TURNING -- TURNING
+        t.AHEAD -- AHEAD
+        t.ASIDE -- ASIDE
+        t.SPEED -- SPEED
+        t.EYE1 -- EYE1
+        t.EYE2 -- EYE2
+        t.GND -- GND
+        follow t.turning car.turning
+        follow t.ahead car.accel_x
+        follow t.aside car.accel_y
+        follow t.speed car.speed
+        follow t.eye1 car.eye1
+        follow t.eye2 car.eye2
+    }
+    board { size 20mm x 20mm }
+}
+
+scenario on-its-back for 500ms {
+    set m.left 0.12
+    set m.right -0.12
+}

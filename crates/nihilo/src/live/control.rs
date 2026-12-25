@@ -212,12 +212,11 @@ impl<'a> Control<'a> {
             let own = matches!(self.runs, Runs::Device(_)) || path.contains('/');
             if own && part.is_none_or(|one| one == p) {
                 let unit = def.default.unit;
-                rows.push((
-                    format!("{path}.{}", def.name),
-                    format_si(now, unit),
-                    def.range.map_or(String::new(), |r| r.show(unit)),
-                    def.brief,
-                ));
+                let brief = match d.followed(p, &def.name) {
+                    Some(from) => format!("{}; follows {from}, cannot be set", def.brief),
+                    None => def.brief,
+                };
+                rows.push((format!("{path}.{}", def.name), format_si(now, unit), def.range.map_or(String::new(), |r| r.show(unit)), brief));
             }
         }
         let wide = |of: fn(&(String, String, String, String)) -> &String| rows.iter().map(|r| of(r).chars().count()).max().unwrap_or(0);

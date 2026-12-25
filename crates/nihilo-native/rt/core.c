@@ -1362,6 +1362,21 @@ void nh_tell(nh_part *p, nh_quantity what, double value) {
     t->told = true;
 }
 
+void nh_show(nh_part *p, int show, double value) {
+    nh_device *d = nh_acting(p, "nh_show");
+    finite(p, "nh_show", value);
+    for (const nh_follow_info *f = nh_follows; f->part >= 0; f++) {
+        if (f->part != p->index || f->show != show) {
+            continue;
+        }
+        double within = value < f->low ? f->low : value > f->high ? f->high : value;
+        if (within != value) {
+            nh_note_once(p, "what follows it cannot be %g: from there on it is %g", value, within);
+        }
+        nh_follow(d, f->knob, within);
+    }
+}
+
 void nh_reset_tellings(nh_device *d) {
     for (int part = 0; part < nh_board.parts; part++) {
         nh_telling *t = nh_telling_at(d, part);

@@ -147,6 +147,14 @@ pub fn unasked(surface: &Surface) -> Option<Diag> {
     (!names.is_empty()).then(|| Diag::note("R018", text).help(help).data(json!({ "stimuli": names })))
 }
 
+/// What hangs on a body of the harness and is not turned by itself.
+pub fn followed(surface: &Surface) -> Option<Diag> {
+    let names = &surface.followed;
+    let text = format!("not turned, because it is what a part of the harness works out: {}", names.join(", "));
+    let help = "the attacks turn what moves that part instead; a sensor that sticks is a matter of `nihilo faults`";
+    (!names.is_empty()).then(|| Diag::note("R018", text).help(help).data(json!({ "followed": names })))
+}
+
 /// Findings about the work of the device.
 pub fn function(facts: &Facts, a: &Attack, proof: &Proof, seen: &Seen) -> Vec<Diag> {
     let d = facts.d;

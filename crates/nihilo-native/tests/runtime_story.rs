@@ -894,3 +894,33 @@ fn steps_and_requests() {
     assert!(a == b, "steps and requests differ");
     assert_ne!(a.nodes, run(&empty, false).nodes);
 }
+
+/// What one part shows another one feels, at the same moment but after the call.
+#[test]
+fn a_stimulus_follows_another_part() {
+    const SOURCE: &str = "use test/follow\ndevice Pair {\nnet GND ground\nharness {\na: Body\nb: Feels\nfar: Feels\n
+        follow b.one a.twice\nfollow b.two a.thrice\nfollow far.one a.twice\n}\n}
+        scenario s for 20ms {\nat 3ms set a.push 2\nat 5ms pulse b.one -1 for 2ms\nat 6ms set a.push 3\nat 9ms set a.push 3\nat 11ms set a.push 7\n}";
+    let (d, image) = fake::bench(SOURCE, None);
+    let report = fake::run(&image, &d, "s");
+    assert!(report.passed, "{report:#?}");
+    let said = fake::log(&report.nodes[0]);
+    let of = |part: &str| said.iter().filter(|l| l.contains(&format!("{part}: "))).cloned().collect::<Vec<_>>();
+    println!("{said:#?}");
+    // Only the last of two values of one call counts, and it comes after the call.
+    let at = |text: &str| said.iter().position(|l| l.ends_with(text)).unwrap_or_else(|| panic!("no {text} in {said:#?}"));
+    assert!(at("a: pushed") < at("b: one 4"));
+    let tells = |part: &str| of(part).iter().map(|l| l.rsplit(": ").next().unwrap().to_string()).collect::<Vec<_>>();
+    // It begins with what is shown, not with what the source says. While the pulse is on top a new value below it says the pulse again. The
+    // third push shows another value in between, so the old one is said again; and 14 is more than it can be.
+    assert_eq!(tells("b"), ["two 0", "one 4", "two 6", "one -1", "one -1", "two 9", "one 6", "one 6", "one 10", "two 21"]);
+    assert_eq!(tells("far"), ["one 4", "one 6", "one 6", "one 10"]);
+    // A sensor that sticks, as a fault makes it: nothing moves it any more.
+    let mut sc = fake::scenario(&d, "s").clone();
+    let b = part(&d, "b");
+    sc.steps.push(Step { node: None, at: 8.0 * MS, action: Action::Set { part: b, stimulus: "one".into(), value: 1.0, over: 0.0 } });
+    let stuck = run_scenario(&mut fake::start(&image, &d, &sc), &d, &sc, &RunOptions::default()).unwrap();
+    let said = fake::log(&stuck.nodes[0]);
+    let ones: Vec<_> = said.iter().filter(|l| l.contains("b: one")).map(|l| l.rsplit(' ').next().unwrap()).collect();
+    assert_eq!(ones, ["4", "-1", "-1", "6", "1"]);
+}

@@ -47,8 +47,9 @@ pub fn identity(d: &Design) -> String {
         let params: Vec<_> = p.params.keys().collect();
         serde_json::to_vec(&(&p.path, &p.pins, elements, stimuli, params, &def.pins, &def.ports, &def.behavior)).expect("names and numbers")
     };
+    let follows: Vec<_> = d.follows.iter().map(|f| (f.part, f.stimulus, f.from, f.show)).collect();
     let mut all: Vec<Vec<u8>> = d.parts.iter().enumerate().map(|(id, p)| part(id, p)).collect();
-    all.push(format!("{} {}", d.nets.len(), d.ground).into_bytes());
+    all.push(format!("{} {} {follows:?}", d.nets.len(), d.ground).into_bytes());
     hash(all.iter().map(Vec::as_slice))[..32].to_string()
 }
 
@@ -110,6 +111,7 @@ pub fn source(d: &Design) -> Result<String, Diag> {
     table("nh_part_info nh_parts[]", &t.parts, "{0}");
     table("nh_pin_info nh_pins[]", &t.pins, "{0}");
     table("nh_knob_info nh_knobs[]", &t.knobs, "{0}");
+    table("nh_follow_info nh_follows[]", &follows(d), "{-1}");
     table("nh_port_info nh_ports[]", &t.ports, "{0}");
     table("nh_talker_info nh_talkers[]", &t.talkers, "{0}");
     table("nh_joint_info nh_joints[]", &t.joints, "{0}");
@@ -375,6 +377,16 @@ impl<'a> Tables<'a> {
             }
         }
     }
+}
+
+/// Which stimulus is what a part shows, and what it may be.
+fn follows(d: &Design) -> Vec<String> {
+    let row = |f: &nihilo_ir::Follow| {
+        let before: usize = (0..f.part).map(|p| d.def(p).stimuli.len()).sum();
+        let range = d.def(f.part).stimuli[f.stimulus].range.unwrap_or(nihilo_ir::Range::new(f64::MIN, f64::MAX));
+        format!("{{{}, {}, {}, {:?}, {:?}}}", f.from, f.show, before + f.stimulus, range.min, range.max)
+    };
+    d.follows.iter().map(row).collect()
 }
 
 /// As a C string.
