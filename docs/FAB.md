@@ -1,7 +1,7 @@
 # From layout to factory
 
 What `nihilo fab` writes and the rules it follows. Limits and prices are those of JLCPCB, which makes and assembles single prototypes and
-publishes both; other factories read the same files. All facts are of 2026-12-23, from the pages at the end; where the factory contradicts
+publishes both; other factories read the same files. The facts are of 23 to 25 December 2026, from the pages at the end; where the factory contradicts
 itself, the stricter statement counts.
 
 ## The package
@@ -58,7 +58,7 @@ believes it more than the placement list. It moves up to 0.8 mm to stay 0.1 mm (
 `order.md` names the part.
 
 **Archive.** `<name>-gerber.zip` holds the Gerber and the two drill files, nothing else. Anything in the name of the device but letters,
-digits, `-`, `_` and `.` becomes one `-`; if nothing is left it is `board`.
+digits, `-`, `_` and `.` becomes one `-`.
 
 ## Assembly files
 
@@ -114,8 +114,8 @@ What a package may ask for, at least:
 - plated hole: 0.15, and a tenth of the thickness of the board; ring around it 0.18; plated slot 0.5 wide and twice as long
 - unplated hole 0.5, unplated slot 1.0
 
-The factory writes "minimum SMD pad 0.25 x 0.25" but assembles pins 0.35 apart with 0.15 between the pads: we read that as a size, not as a
-width; it has not said so. Four and six layers it etches finer, to 0.09; we do not use that.
+The factory writes "minimum SMD pad 0.25 x 0.25" but assembles pins 0.35 apart: we read that as a size, not as a width; it has not said so.
+Four and six layers it etches to 0.09; we do not use that.
 
 With copper thicker than 35 um:
 
@@ -149,7 +149,8 @@ Beyond that:
   suffices.
 
 **Builds.** What boards of more than two layers are pressed from, in millimetres, with the relative permittivity. Copper outside is 35 or 70
-um, inside 15.2 um. The first of each number of layers is made if nobody asks. All are 1.6 mm thick; six layers get gold, no tin.
+um, inside 15.2 um. The first of each number of layers is made if nobody asks; the factory's [list](https://jlcpcb.com/impedance) calls the
+same layers "No requirement". All are 1.6 mm thick; six layers get gold, no tin.
 
 - `JLC04161H-7628`: prepreg 0.2104 (4.4), core 1.065 (4.6), prepreg 0.2104
 - `JLC04161H-3313`: prepreg 0.0994 (4.1), core 1.265, prepreg 0.0994
@@ -159,13 +160,13 @@ um, inside 15.2 um. The first of each number of layers is made if nobody asks. A
 - `JLC06161H-7628`: prepreg 0.2104, core 0.4, prepreg 0.2028, core 0.4, prepreg 0.2104
 
 **Layers.** Two: tracks on both, ground fills both. Four: signals, ground without a track, supplies (signals only where that saves a long
-way), signals. Six: signals, ground, signals, supplies, ground, signals. Vias go through the whole board.
+way), signals. Six: signals, ground, signals, supplies, ground, signals.
 
 **Pours.** Ground fills what is left on every layer that is not for supplies. There every supply with more than one pad has an area, those
 with the fewest pads first: up to 2.5 mm from the copper of its net, and the last one gets the rest. A pour keeps `clearance`, or what the
 voltage asks for, `hole-clearance` and `edge`. Only what is wider than `track` + 0.02 mm remains: the free area shrunk by half of that,
 pieces without a pad or via of the net dropped, grown again and cut with the free area. Surface pads and vias are joined solidly. Pads with
-a hole get four spokes, `power-track` wide, across a gap of `clearance`, so that an iron can heat them; along the middle of the gap the area
+a hole get four spokes, `power-track` wide, across a gap of `clearance`; along the middle of the gap the area
 may cover six times `power-track`. A spoke that would leave less than 0.12 mm beside a track is left out; a via of the net so close to such
 a pad gets one of its own.
 
@@ -242,7 +243,7 @@ instrument shows, only a look at the solder, are counted apart.
 - Every socket gets a plug: buy the ones that `test/jig.md` names and lead each contact out on a wire. Nets without a test point or a round
   hole get spots of bare copper, 1 mm wide, on the solder side where there is room; `test-points none` in `board` does without. `Q014` tells
   of a net out of reach worth a contact.
-- The jig types one line right after the answer to the last: a device that needs a while answers when it is ready.
+- The jig types a line right after the answer to the last: a slow device answers when it is ready.
 - The jig talks through a serial adapter at two contacts. If the scenarios talk to a `Computer` that opens the USB serial port of the board,
   and to no `Terminal`, a cable stays in its socket. **Cut the 5 V wire of that cable**: the jig feeds the board and must see all of its
   current. Of that socket the other row of contacts and those that carry no data stay untested.
@@ -277,14 +278,20 @@ lies on pins through its screw holes; `jig-clamp`, which presses it down; `jig-k
   `volts` of a net, and by more if a scenario has shown it. F010 and KiCad's rules hold the board to the source, P011 to the scenarios. Pins
   of one part are as close as their maker made them: within 0.25 mm of its own pad a track needs only `clearance` to the pins beside it.
 
-  That is against sparks and leakage, not the insulation that protects people from mains voltage: no device here has any.
+  The factory's [guide](https://jlcpcb.com/blog/pcb-voltage-clearance-guide) asks for less, at 51 to 100 V 0.15 mm between bare copper and
+  0.10 under the mask, and names IPC-2221B as well. We keep the larger numbers.
+
+  All this is against sparks and leakage, not the insulation that protects people from mains voltage: no device here has any.
 - **Filled again in KiCad**, areas can get necks that its check calls `connection_width`. The areas in our files have none.
 - **Pairs**: the potential is solved in the cross section of each layer, with an unbroken plane on the next layer, inside on both, ground
-  beside the pair as far away as `clearance`, and solder mask of 0.02 mm with a permittivity of 3.8, a usual value and not the factory's.
-  Two tracks as close as `clearance` get the width that gives the ohms; if `track` is too wide for that, they move apart. That is within 1 %
-  of the published formulas of Cohn, Hammerstad and Jensen, for four and six layers within 2 % of the field solver `atlc`. Pairs are laid
-  first, only next to an unbroken plane of ground (on two layers in both), with detours where one would become longer. Up to 3 mm in another
-  form, for vias or a detour, and 3 mm for each pad count as part of the pair.
+  beside the pair as far away as `clearance`, and solder mask of 0.02 mm with a permittivity of 3.8. The factory's list has 3.8, too, and
+  0.015 mm on copper, 0.030 beside it. Two tracks as close as `clearance` get the width that gives the ohms; if `track` is too wide for
+  that, they move apart. That is within 1 % of the published formulas of Cohn, Hammerstad and Jensen, for four and six layers within 2 % of
+  the field solver `atlc`. Pairs are laid first, only next to an unbroken plane of ground, with detours where one
+  would become longer. Up to 3 mm in another form, for vias or a detour, and 3 mm for each pad count as part of the pair.
+
+  The factory's free test of the impedance allows [20 %](https://jlcpcb.com/help/article/multi-layer-pcb-standard-laminated-structures), a
+  closer one costs extra; its table of capabilities says 10 %. No width was held against the factory's own calculator.
 
 ## Cost
 
@@ -310,7 +317,7 @@ Economic takes parts on one side, none marked `standard-only`, boards from 10 x 
 - six layers, usual build, green: 2 to 30 of 1.6 mm with gold. The table does not say which rows are for how many layers: we go by their order
 
 Everything else is Standard, up to 460 x 500 mm, which adds rails of 5 mm on two sides and brings boards to at least 70 x 70 mm. Neither
-puts parts on a single board. Three blue boards are ordered as five: Economic is cheaper.
+puts parts on a single board.
 
 **Bare boards**, two layers, 1.6 mm, green, quoted for 100 x 100 mm:
 
@@ -319,7 +326,7 @@ puts parts on a single board. Three blue boards are ordered as five: Economic is
 
 The offers hold up to 100 x 100 mm. Beyond them area and film go by the area, within 0.10 of two quotes; between 30 and 100 pieces the rates
 are interpolated, further on they stay. The finish of smaller boards counts as for 100 x 100 mm. For other colours and thicknesses no price
-is known.
+is known, nor for small vias: a hole of 0.15 mm always costs extra, one of 0.2 or 0.25 mm if its pad is smaller than 0.45 mm.
 
 **Four and six layers**: nobody has asked for a quote. Published are, for 5 pieces up to 100 x 100 mm, "from" 7 and "from" 35; for 100
 pieces with four layers 106.30 (March 2024), with six 670 to 950 for 100 x 80 mm (a competitor about the factory). Everything else is an
@@ -339,8 +346,7 @@ compare in the viewer, the list of parts and the preview of the placement, what 
 parts with a direction by how sure their angle is and ends with what nobody has verified. Copy its remarks into the order: "Solder mask
 bridge is required." when any web is narrower than 0.2 mm, and for Standard the two edges that may carry the rails.
 
-What no factory of boards makes stands in a table of its own, with file, material and pieces: the printed case, each `solid`, the screws of
-an `assembly`, all without a price.
+A table of its own has what no factory of boards makes, without a price: the printed case, each `solid`, the screws of an `assembly`.
 
 ## Known gaps of these facts
 
@@ -351,8 +357,8 @@ an `assembly`, all without a price.
   from the origin of the Gerber files.
 - Parts to edge: 0.3 to 2.5 mm, depending on the page. Holders for boards with sockets over the edge cost 16.42 (below 30 boards), 24.63
   (below 100) or 41.04; no page says whether our USB socket needs one.
-- X-ray pictures of parts whose joints lie under them: 1.64 apiece up to 10, 0.82 up to 50, 0.49 up to 200, 0.33 beyond.
-- What it costs to dry parts that take up water, such as the WS2812B, is not public.
+- X-ray pictures of hidden joints: 1.64 apiece up to 10, 0.82 up to 50, 0.49 up to 200, 0.33 beyond.
+- What it costs to dry parts such as the WS2812B is not public.
 - No quote has ever been made for an assembled board of ours.
 
 ## Sources
@@ -360,19 +366,19 @@ an `assembly`, all without a price.
 JLCPCB: [capabilities](https://jlcpcb.com/capabilities/pcb-capabilities),
 [assembly capabilities](https://jlcpcb.com/capabilities/pcb-assembly-capabilities),
 [assembly prices](https://jlcpcb.com/help/article/pcb-assembly-price),
-[what counts as a joint](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype),
-[how an order for assembly is placed](https://jlcpcb.com/help/article/how-do-i-place-a-pcba-order),
+[joints](https://jlcpcb.com/blog/reduce-pcb-assembly-cost-prototype),
+[ordering assembly](https://jlcpcb.com/help/article/how-do-i-place-a-pcba-order),
 [rails](https://jlcpcb.com/help/article/how-to-add-edge-rails-fiducials-for-pcb-assembly-order),
 [tooling holes](https://jlcpcb.com/help/article/how-to-add-tooling-holes-for-pcb-assembly-order),
 [ordering](https://jlcpcb.com/help/article/instructions-for-ordering),
-[preparing Gerber files](https://jlcpcb.com/help/article/gerber-files-preparation),
-[Gerber and drill files from KiCad](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9),
+[Gerber files](https://jlcpcb.com/help/article/gerber-files-preparation),
+[files from KiCad](https://jlcpcb.com/help/article/how-to-generate-gerber-and-drill-files-in-kicad-9),
 [BOM and CPL](https://jlcpcb.com/help/article/advice-for-bom-and-cpl-files-preparation),
-[room between parts](https://jlcpcb.com/help/article/minimum-spacing-for-smd-components),
+[room for parts](https://jlcpcb.com/help/article/minimum-spacing-for-smd-components),
 [terms of assembly](https://jlcpcb.com/help/article/terms-and-conditions-of-jlcpcb-assembly-service),
 [quote page](https://cart.jlcpcb.com/quote).
 Ucamco: [Gerber format 2026.05](https://www.ucamco.com/files/downloads/file_en/554/gerber-layer-format-specification-revision-2026-05_en.pdf),
 [XNC drill format 2021.11](https://www.ucamco.com/files/downloads/file_en/452/xnc-format-specification-revision-2021-11_en.pdf).
-Placement angles: from the drawings of the part numbers in the library of EasyEDA, unconfirmed; those marked `seen` were compared with previews published by [kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools). EasyEDA's terms do not allow programs to read its library: a person takes the angle of a new part from the assembler's preview.
+Placement angles: from EasyEDA's drawings of the part numbers, unconfirmed; those marked `seen` were compared with previews published by [kicad-jlcpcb-tools](https://github.com/Bouni/kicad-jlcpcb-tools). EasyEDA's terms do not allow programs to read its library: a person takes the angle of a new part from the assembler's preview.
 Filament: [MH Build Series](https://www.matterhackers.com/store/c/1kg-filament-spools).
 Screws: LCSC C39675880.
