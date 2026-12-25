@@ -19,6 +19,7 @@ part Epaper213 {
     // TXS0108E, SCES642L: it passes on what is within 0.15 V of ground or 0.4 V of the supply, and pulls up with 4 kohm behind a high level.
     cell in { supply VCC; vih 1 -0.4V; vil 0.15V; absolute -0.5V..6.5V }
     // The numbers are those of the plug, from the schematic.
+    // The shop names 3.3 V and 5 V; that it takes 3 V to 5.5 V is an estimate from the parts of the board.
     pin 1 VCC power-in operating 3V..5.5V
     pin 2 GND ground
     pin 3 DIN input cell in

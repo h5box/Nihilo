@@ -6,3 +6,5 @@ Epaper213,absolute,CS,-0.5V,6.5V,5
 Epaper213,absolute,DC,-0.5V,6.5V,5
 Epaper213,absolute,RST,-0.5V,6.5V,5
 Epaper213,ambient,,0C,50C,8
+# The specification is that of the bare glass, whose VCI is not the pin VCC of the board; for the board the shop says 3.3 V or 5 V and no range.
+Epaper213,operating,VCC,,,-
