@@ -3,7 +3,7 @@
 use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
-use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, Threshold};
+use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, PinRef, Threshold};
 use std::collections::BTreeMap;
 use std::fmt::Write;
 
@@ -463,8 +463,9 @@ impl Tables<'_, '_> {
         let mut rows = Vec::new();
         for (n, pins) in on.iter().enumerate() {
             // An instrument of the bench without a supply knows nothing of the levels here, nor when they count,
-            // and a comparator has levels of its own.
-            let doubt = |i: &&usize| (compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
+            // a comparator has levels of its own, and what only pulls down has none.
+            let deaf = |r: PinRef| !p.design.def(r.part).listens(r.pin);
+            let doubt = |i: &&usize| (deaf(p.pins[**i].r), compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
             let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
             rows.push(format!(
