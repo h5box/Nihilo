@@ -633,11 +633,18 @@ or a motor has been played yet.
 
 - It explains a difference by one number of the design, one bad solder joint or one connection too many. Two defects at once,
   a crack in copper that several parts share, a supply that dips for a moment, and a chip, diode or transistor that is
-  damaged inside are not among the candidates.
+  damaged inside, or one of another type, are not among the candidates.
 - Five defects of a small device were thought up by somebody who had not seen the tool, and hidden. At the first try it named none of
   them outright: of one it said rightly that tolerances explain it as well, two it explained wrongly, one not at all, and
   one it took for no difference. With what that taught it (joints, bridges, and quantities that are never noted) it names the
   bridge and finds the dead bus; a crack in a shared ground it still explains wrongly, but says that something is left.
+- Five more were hidden in `examples/joint24`, 0.29 s of a motor held fast, and played once, on 25 December 2026, before anybody looked.
+  Right with the size: a supply cable of 0.3 ohm (it says 0.32) and 1 mohm of bad solder below a shunt (it says 0.86 mohm more in that shunt,
+  and that something is left). Left open, and said so: 100 kohm of leakage between a winding and the wire of the thermistor. Wrong, but
+  said to leave differences: flux residue that changes the gain of the current amplifiers, taken for a supply of 28.8 V. Wrong without a
+  word: a transistor from another reel with ten times the resistance, for which it names six bad joints around the same transistor of another
+  phase; each of them gives the same record, for that does not say which phase had too much current. Each took 23 to 107 minutes with
+  four cores, shared with other work. The program was that of 24 December, before a repair of what the DRV8323 does when its ENABLE falls.
 - A record has only what the firmware notes. A defect that moves none of it is not found, and
   `nihilo replay` says that the device does the same.
 - Two programs with the same channels in their boxes are taken for the same.
