@@ -9,6 +9,7 @@ Mcp73831,absolute,VDD,-0.3V,7.0V,3
 Mcp73831,absolute,STAT,-0.3V,7.3V,3
 Mcp73831,absolute,VBAT,-0.3V,7.3V,3
 Mcp73831,absolute,PROG,-0.3V,7.3V,3
+Mcp73831,over-supply,STAT VBAT PROG,,0.3V,3
 Mcp73831,operating,VDD,3.75V,6V,3
 Mcp73831,amps,,,500mA,1
 Mcp73831,theta-ja,,,230C/W,5

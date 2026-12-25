@@ -1,0 +1,26 @@
+// C004
+// Microchip DS20001984H Section 1.0 p. 3 limits all inputs and outputs (STAT, VBAT, PROG)
+// to -0.3 V..(VDD + 0.3 V); 6 V on PROG with VDD = 5 V exceeds the 5.3 V ceiling.
+use battery/mcp73831
+use world/bench-supply
+
+device ProgOverVdd {
+    net V5 5V
+    net V6 6V
+    net GND ground
+
+    u: Mcp73831
+    u.VDD -- V5
+    u.VSS -- GND
+    u.PROG -- V6
+
+    harness {
+        s5: BenchSupply
+        s5.P -- V5
+        s5.N -- GND
+        s6: BenchSupply
+        s6.P -- V6
+        s6.N -- GND
+    }
+    board { test-points none }
+}

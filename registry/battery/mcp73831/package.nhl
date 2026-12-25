@@ -14,12 +14,12 @@ use model/charger
 part Mcp73831 {
     class other
     brief "MCP73831T-2ACI/OT, 4.2 V, 500 mA, SOT-23-5"
-    pin 1 STAT output supply VDD drive 100ohm max 25mA absolute -0.3V..7.3V
+    pin 1 STAT output supply VDD drive 100ohm max 25mA absolute -0.3V..7.3V over-supply 0.3V
     pin 2 VSS ground
-    pin 3 VBAT power-out operating 0V..4.232V absolute -0.3V..7.3V
+    pin 3 VBAT power-out supply VDD operating 0V..4.232V absolute -0.3V..7.3V over-supply 0.3V
     pin 4 VDD power-in operating 3.75V..6V absolute -0.3V..7V
     // 2 to 67 kohm.
-    pin 5 PROG analog absolute -0.3V..7.3V required
+    pin 5 PROG analog supply VDD absolute -0.3V..7.3V over-supply 0.3V required
     need decoupling VDD 4.7uF within 10mm
     need decoupling VBAT 4.7uF within 10mm
     model {
