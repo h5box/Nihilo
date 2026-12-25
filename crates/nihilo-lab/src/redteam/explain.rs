@@ -167,7 +167,8 @@ pub fn beyond(all: &[Beyond]) -> Option<Diag> {
     let names: Vec<String> = all.iter().map(one).collect();
     let text = format!("no scenario goes there, so nobody looked at what the device measures and tells: {}", names.join(", "));
     let help = "the attacks went to the ends and judged only that nothing breaks and that all is well afterwards; for a value that it will \
-                meet, write a scenario that promises what it says and does there";
+                meet, write a scenario that promises what it says and does there. If it is no event but how one piece differs from the \
+                next, say `differs` at the stimulus: then every promise has to hold at both ends";
     let data: Vec<_> = all.iter().map(|b| json!({ "stimulus": b.name, "below": b.below, "above": b.above })).collect();
     (!all.is_empty()).then(|| Diag::note("R023", text).help(help).data(json!({ "beyond": data })))
 }

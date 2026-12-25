@@ -2313,6 +2313,8 @@ The attacks turn what sensors measure to both ends of its range, and the air to 
 measures and tells is not held against it, for no scenario says what would be right: only that nothing breaks and that all is
 well afterwards. A thermometer that shows 65531 for -5 degrees passes. This note names how far the scenarios go. For
 values that the device will meet beyond that, write one that promises what it says and does there.
+A number that no piece shares with the next, how wide the slots of a disc were cut, is no event: with `differs` at the stimulus
+every promise of every scenario has to hold at both ends.
 
 ### R024 - What goes on while a bus is held
 
