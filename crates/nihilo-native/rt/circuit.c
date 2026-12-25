@@ -7923,7 +7923,7 @@ bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half 
     const nh_element_def *e = &nh_design.element[element];
     double both = how->on[0] + how->on[1];
     bool still = how->on[0] == 0 || how->on[1] == 0;
-    for (int i = 0; i < 2 && how->hertz > 0; i++) {
+    for (int i = 0; i < NH_CONTACTS && how->hertz > 0; i++) {
         int contact = nh_design.pair[pair].contact[i];
         if (contact >= 0 && param_at(c, nh_design.element[contact].param + 2, t) >= 0.5)
             return false; /* two coils: no single ripple is right */

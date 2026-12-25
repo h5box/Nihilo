@@ -368,6 +368,11 @@ fn what_has_to_be_switched() {
     }
     assert!(with(|b| wire(b, 0.0)));
     assert!(!with(|b| wire(b, 1.0)));
+    fn touch(b: &mut Bench, closed: f64) {
+        b.element("touch", Switch, &["SH", "GND"], &[("ron", 5e-3), ("roff", 1e9), ("closed", closed)]);
+    }
+    assert!(with(|b| touch(b, 0.0)));
+    assert!(!with(|b| touch(b, 1.0)));
     assert!(!with(|b| _ = b.element("second", Inductor, &["SH", "GND"], &[("henries", 50e-6)])));
     assert!(!with(|b| _ = b.modelled("counter", PartClass::Other, None, 4.0, 3.0, &[(pin("X", PinKind::Input), Some("SH"))])));
     assert!(!with(|b| _ = b.element("faster", Diode, &["G1", "GH"], &[("is", 1e-9)])));
@@ -378,6 +383,32 @@ fn what_has_to_be_switched() {
         b.resistor("snubs", "SH", "Y", 2.2);
         b.capacitor("snubber", "Y", "GND", 1e-9);
     }));
+}
+
+/// A resistor takes from the middle what the coil does not have, and Newton's method, which starts with the current of the
+/// coil, has a long way to go over the bends of the mean. The voltage of the middle against that of the edges.
+#[test]
+fn a_load_beside_the_coil() {
+    for (n, ohms) in [0.5, 1.0, 2.0, 3.0].into_iter().enumerate() {
+        let c = Case { on: [0.5 - DEAD - 0.02 * n as f64, 0.5 - DEAD + 0.02 * n as f64], ..BASE };
+        let mut b = half(&c);
+        b.resistor("load", "SH", "GND", ohms);
+        let d = Device::of(&b);
+        let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
+        let (middle, end) = (d.net("SH"), format!("{} end\n", ps(1.3e-3)));
+        // Four periods.
+        let looks: String = (0..2000).map(|n| format!("{} volts {middle}\n", ps(1.05005e-3 + 0.1e-6 * f64::from(n)))).collect();
+        let mean = d.run(&(held(&d, &c) + &format!("{} {}{looks}{end}", ps(0.05e-3), told(&c, high, low))), &["fast", "time"]);
+        let switched = edges(&d, &c, 1.3e-3).text() + &looks;
+        let mut lines: Vec<&str> = switched.lines().collect();
+        lines.sort_by_key(|l| l.split(' ').next().unwrap().parse::<u64>().unwrap());
+        let switched = d.run(&(lines.join("\n") + "\n" + &end), &["exact"]);
+        assert_eq!((mean.error(), switched.error()), (None, None));
+        let [got, want] = [&mean, &switched].map(|r| r.volts().iter().map(|v| v.1[0]).sum::<f64>() / 2000.0);
+        println!("{ohms} Ohm: {got:.4} V for {want:.4} V, {} solves", mean.time().solves);
+        close(&format!("V at {ohms} Ohm"), got, want, 0.1);
+        assert!(mean.time().solves < 1000.0, "{} solves", mean.time().solves);
+    }
 }
 
 /// What the magnets of a motor induce comes from its model in steps of 10 us. The circuit goes on

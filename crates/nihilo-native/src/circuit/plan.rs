@@ -116,8 +116,8 @@ pub struct PlacedElement {
     pub pair: Option<usize>,
 }
 
-/// To one rail and to the other: more does nobody try at a time.
-pub const CONTACTS: usize = 2;
+/// To both rails and to both of the other phases. `NH_CONTACTS` in `rt/circuit_tables.h`.
+pub const CONTACTS: usize = 4;
 
 /// Two transistors between a supply and something, with a coil or a motor at their middle, whose
 /// gates one part drives. Elements are given by number.
@@ -465,7 +465,8 @@ impl<'d> Plan<'d> {
         }
     }
 
-    /// The ripple is that of one coil. Others are allowed behind contacts that are open.
+    /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is whatever a contact
+    /// at the middle itself leads to: the wire between two phases has its coil at one of them and its contact at the other.
     fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
@@ -473,9 +474,12 @@ impl<'d> Plan<'d> {
             let mut there = (0..self.elements.len()).filter(|i| *i != coil && self.elements[*i].nodes.contains(&far));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
-        let (coils, contacts): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
+        let (coils, others): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_none());
+        let touches = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
+        let at_middle = (0..self.elements.len()).filter(touches);
+        let contacts: Vec<usize> = others.into_iter().filter_map(behind).chain(at_middle).collect();
         let fits = coils.len() == 1 && contacts.len() <= CONTACTS;
-        fits.then(|| std::array::from_fn(|i| contacts.get(i).and_then(|c| behind(*c))))
+        fits.then(|| std::array::from_fn(|i| contacts.get(i).copied()))
     }
 
     /// What lies between the lower transistor and ground: nothing, one resistor, or something else.
