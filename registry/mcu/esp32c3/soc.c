@@ -300,7 +300,7 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         memset(c->pll, 0, sizeof c->pll);
         break;
     case U_EFUSE:
-        efuse_init(c);
+        efuse_init(p, c);
         break;
     }
 }

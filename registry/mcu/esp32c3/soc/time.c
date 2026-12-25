@@ -536,8 +536,10 @@ static const reg rtc_regs[] = {
     {RTC_SDIO_CONF, 1, PLAIN, 0x0ab0be0a, BIT(22) | BIT(21), "RTC_CNTL_SDIO_CONF_REG"},
     {RTC_BIAS_CONF, 1, PLAIN, 0x10800, 0x3ffc1ff, "RTC_CNTL_BIAS_CONF_REG"},
     {RTC_REGULATOR, 1, PLAIN, 0xa0000000, 0xf0000000, "RTC_CNTL_REG"},
-    {RTC_DIG_PWC, 1, PLAIN, 0x555010, 0xf8000000 | 3 << 17 | 3 << 11, "RTC_CNTL_DIG_PWC_REG"},
-    {RTC_DIG_ISO, 1, PLAIN, 0xaa805080, 3 << 28 | 3 << 22, "RTC_CNTL_DIG_ISO_REG"},
+    /* What is set after a reset forces supplies on and isolations off. The awake chip has them so anyway, and programs
+     * of ESP-IDF and esp-hal take the force away at their start. */
+    {RTC_DIG_PWC, 1, PLAIN, 0x555010, 0xf8000000 | 0x555010 | BIT(17) | BIT(11), "RTC_CNTL_DIG_PWC_REG"},
+    {RTC_DIG_ISO, 1, PLAIN, 0xaa805080, 0xaa805080 | BIT(28) | BIT(22), "RTC_CNTL_DIG_ISO_REG"},
     {RTC_REJECT_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_REJECT_CAUSE_REG"},
     {RTC_WAKEUP_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_WAKEUP_CAUSE_REG"},
     {RTC_RESET_STATE, 1, SHOWN, 0, 0, "RTC_CNTL_RESET_STATE_REG"},

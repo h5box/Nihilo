@@ -112,10 +112,15 @@ were written from the same documents: where both misread one, no test shows it.
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
   9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
-- **Firmware made with ESP-IDF, esp-hal, Embassy, Klipper or ST's own drivers** may end with a fault right at its start, at things that do nothing on
-  a real chip or that a model lacks. On the ESP32-C3: the address and version in the eFuses, bits that force a supply on or an isolation off,
-  `rom_i2c_readReg()`. On the STM32G0 and G4: WUS, EGE, APC, and a pad that becomes an output of MCO for a moment. On the RP2354A: `INT_EP_CTRL`. On
-  all with an Arm core: registers of interrupts that the chip does not have.
+- **Firmware of others that sets up a whole chip** may end a scenario with S002 though it runs. What was tried, on 25 December 2026, built from its
+  sources and played for 0.3 s with nothing around the chip: Klipper starts without a word on the STM32G431, the STM32G474 and the RP2354A. On the
+  STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room than it
+  says. Examples of Embassy start without a word on the RP2354A; on the STM32 they are told that they read the timer of the clock while it is off or
+  in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect fault mcu
+  "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 from its first line to its loop, but some forty
+  registers that it sets at its start are not modelled, and each is a fault: protection of memory, trigger module, wait times and voltages for a sleep.
+  Programs of ESP-IDF, Zephyr and ST's own drivers have not been tried again.
+
 - **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises
   then is not modelled.
 - **A program that replaces itself** cannot run. `firmware/bus-loader` has never run on a chip, and takes a program from whoever can write to the bus.

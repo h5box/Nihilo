@@ -65,6 +65,8 @@ static const reg fill_regs[] = {
 /* DS table 5-10, typical */
 #define PROGRAM_TIME (800 * NH_US)
 #define ERASE_TIME (70 * NH_MS)
+/* An estimate from other flash of this kind, W25Q32JV: 10 ms, typical. No document of Espressif has it. */
+#define STATUS_TIME (10 * NH_MS)
 
 static uint8_t *flash_buffer(chip *c, uint32_t at) {
     return (uint8_t *)&c->spi1[MEM_W] + at; /* of a little-endian machine, as all are on which this runs */

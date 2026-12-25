@@ -43,6 +43,8 @@ static void sleep_settings(nh_part *p, const chip *c) {
         {RTC_CLK_CONF, BIT(28) | BIT(26) | BIT(16), 0, "a sleep in which clocks go on (RTC_CNTL_CLK_CONF_REG)"},
         {RTC_DIG_PWC, BIT(17) | BIT(11), BIT(17) | BIT(11), "a sleep in which the radio has a supply"},
         {RTC_DIG_PWC, 31u << 27, 0, "a sleep in which the digital part goes off (RTC_CNTL_DIG_PWC_REG)"},
+        {RTC_DIG_PWC, BIT(16) | BIT(4), BIT(16) | BIT(4),
+         "a sleep in which nothing keeps the memories on (RTC_CNTL_LSLP_MEM_FORCE_PU, RTC_CNTL_FASTMEM_FORCE_LPU)"},
         {RTC_DIG_ISO, BIT(28) | BIT(22), BIT(28) | BIT(22), "a radio without a supply that is not isolated"},
         {RTC_SDIO_CONF, BIT(22) | BIT(21), 0, "a sleep in which the flash goes off (RTC_CNTL_SDIO_PD_EN)"},
         {RTC_BIAS_CONF, 0x3ffc1ff, 5u << 18 | BIT(16) | BIT(14) | BIT(8) | 254,

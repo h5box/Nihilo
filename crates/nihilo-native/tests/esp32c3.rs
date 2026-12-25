@@ -564,6 +564,39 @@ fn the_functions_of_the_rom_are_as_in_the_emulator() {
     }
 }
 
+/// How the true ROM opens the analog registers, and that it unlocks the flash.
+#[test]
+fn the_analog_registers_open_as_in_the_emulator() {
+    let device = include_str!("esp32c3/alone.nhl");
+    let program = format!("#define ANALOG\n{}", include_str!("esp32c3/others.c"));
+    let (ours, log, image) = simulated("analog", device, &program);
+    assert!(!log.iter().any(|l| l.contains("ROM")), "{log:#?}");
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("analog.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
+}
+
+/// What ESP-IDF and esp-hal do at their start is no fault.
+#[test]
+fn programs_of_others_begin() {
+    let (said, log, _) = simulated("others", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/others.c"));
+    let wanted = [
+        "cd 9 cd\r\n",
+        "cd 9 cd\r\n",
+        "address 0 5e005300\r\n",
+        "revision 0.4, package 0, flash 1\r\n",
+        "checks 0\r\n",
+        "supplies 0 80\r\n",
+        "unlock 0 after 10 ms\r\n",
+        "done\r\n",
+    ];
+    assert!(said.ends_with(&wanted.concat()), "{said}\n{log:#?}");
+}
+
 /// All that examples/truth/rom says there, over USB, and what each call took.
 #[test]
 fn the_functions_of_the_rom_are_as_in_a_real_chip() {

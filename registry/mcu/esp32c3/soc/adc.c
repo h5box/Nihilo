@@ -59,8 +59,13 @@ static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
 
 /* ------------------------------------------------------------- the eFuses */
 
-enum { EFUSE_PART1 = 0x5c / 4, EFUSE_WORDS_OF_PART = 8 };
+/* TRM 4.5. The keys and the data of users behind these are not modelled. Of the first six words, with what a maker of
+ * devices burns, nothing is burnt. */
+enum { EFUSE_REPEATED = 0x2c / 4, EFUSE_FACTORY = 0x44 / 4, EFUSE_PART1 = 0x5c / 4, EFUSE_WORDS_OF_PART = 8 };
 static const reg efuse_regs[] = {
+    {EFUSE_REPEATED, 1, PLAIN, 0, 0, "EFUSE_RD_WR_DIS_REG"},
+    {EFUSE_REPEATED + 1, 5, PLAIN, 0, 0, "EFUSE_RD_REPEAT_DATAn_REG"},
+    {EFUSE_FACTORY, 6, PLAIN, 0, 0, "EFUSE_RD_MAC_SPI_SYS_n_REG"},
     {EFUSE_PART1, EFUSE_WORDS_OF_PART, PLAIN, 0, 0, "EFUSE_RD_SYS_PART1_DATAn_REG"},
 };
 
@@ -72,7 +77,13 @@ static void efuse_burn(uint32_t *part, uint32_t first, uint32_t bits, uint32_t v
         part[(first + i) / 32] |= (value >> i & 1) << ((first + i) % 32);
 }
 
-static void efuse_init(chip *c) {
+static void efuse_init(const nh_part *p, chip *c) {
+    /* The places are those of ESP-IDF's esp_efuse_table.csv. The address 00:00:5e:00:53:xx is one of those that RFC
+     * 7042 keeps for examples, so no real chip has it; each device of a chain has its own. */
+    uint32_t *factory = &c->efuse[EFUSE_FACTORY];
+    efuse_burn(factory, 0, 32, 0x5e005300 | ((uint32_t)nh_node(p) & 0xff));
+    efuse_burn(factory, 114, 3, 4); /* revision 0.4, as the chip of examples/truth */
+    efuse_burn(factory, 123, 3, 1); /* 4 MB of flash in the package; what made it is left out */
     uint32_t *part = &c->efuse[EFUSE_PART1];
     efuse_burn(part, 128, 2, 1); /* version of this block: with calibration */
     efuse_burn(part, 178, 10, INIT_CODE - 1000);

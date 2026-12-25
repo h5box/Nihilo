@@ -43,12 +43,7 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 
 ## chips
 All of these refuse programs of others that are right; none makes a false green. Read in our code; what the makers' manuals say is the guest's reading, and nobody of ours has run those programs.
-- 08-23, 08-24, 08-25: programs of ESP-IDF and esp-hal stop at their start on the ESP32-C3: eFuses beyond the calibration (registry/mcu/esp32c3/soc/adc.c:62), force bits taken out of two power registers (time.c:539), `rom_i2c_*` in the ROM (core.c:169).
-- 08-30: registers of the NVIC for interrupts that a chip does not have give a fault, where Arm lets them read as 0: Klipper clears them all at its start, on every Arm chip. crates/nihilo-native/rt/nh_cortex.c:1073 and 1100.
-- 08-32: a pad of an STM32 that is switched to its alternate function before the number is written has 0.1 ms, but none where function 0 is not modelled (PA8): `LL_GPIO_Init` of ST ends in a fault. registry/mcu/stm32/soc/pins.c:273, stm32f4/soc/pins.c:182.
-- 08-29: the RP2354A refuses INT_EP_CTRL, which only a host needs, also as a device: the USB of Embassy. registry/mcu/rp2350/soc/usb.c:564.
-- 08-27, 08-28, 08-31: STM32G0 and G4 refuse WUS without UESM, EGE without SE and APC without a pull, where they do nothing: Embassy, Klipper. registry/mcu/stm32/soc/usart.c:71, dma.c:259, power.c:324.
-- `examples/brain` fails 6 of 349 attacks since its stop has a buffer. 24 V at either contact of `halt` lift `ears.A` to 9.0 V of 6.5 V (four attacks); 24 V plugged in under voltage send 16 mA through the protection of `imu.CS` and other pins on V3V3, of 5 mA that the program allows where a datasheet says nothing. First find out whether the board or a model is at fault. The sixth, `stimulus mistake.touching at 1`, is one of the harness: the contact has 24 V when no scenario says otherwise, and stands for a pin with 3.3 V. 30 more, all `stimulus`, no scenario judges.
+- ESP32-C3: an example of esp-hal runs, but its start sets some forty registers that are not modelled, and each is a fault: CSRs 0x3a0, 0x3b0 and 0x7a0 to 0x7a5, RTC_CNTL 0x24 to 0x30, 0x74, 0xd4 and 0x110, SPI0 and SPI1 0xdc, SYSTEM 0x0c, 0x20 and 0x24, SYSCON 0 and 0x9c, 0x600c4008 and 0x600c40ac, four of the radio.
 - Four kinds of mistakes that no command finds: two rates on one serial line when a scenario looks only at its beginning; a sensor without supply that is fed through a pull-up to a rail that stays on; a counter of milliseconds that runs over after weeks; a temperature below zero read as a number without sign.
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 

@@ -156,16 +156,18 @@ static void set_clock(nh_part *p, chip *c, nh_time period) {
     supply_current(p, c);
 }
 
+enum { ROM_RADIO = 0x400015b0, ROM_RADIO_END = 0x40001b2c }; /* and the analog registers among them */
+
 /* The program jumped to where nothing can be executed. */
 static void rom_refuses(nh_part *p, uint32_t at) {
     enum { ROM = 0x40000000, ROM_END = 0x40060000 }; /* TRM table 3-2, by the bus of instructions */
-    enum { NAMED = sizeof rom_names / sizeof rom_names[0], RADIO = 0x400015b0, RADIO_END = 0x40001b2c };
+    enum { NAMED = sizeof rom_names / sizeof rom_names[0] };
     uint32_t n = (at - ROM_FIRST) / 4;
     if (at < ROM || at >= ROM_END)
         nh_fault(p, "the program ran to 0x%08x, where there is no code", (unsigned)at);
     else if (at >= ROM_FIRST && at % 4 == 0 && n < NAMED && rom_names[n])
         nh_fault(p, "%s() of the ROM, at 0x%08x, is not modelled", rom_names[n], (unsigned)at);
-    else if (at >= RADIO && at < RADIO_END)
+    else if (at >= ROM_RADIO && at < ROM_RADIO_END)
         nh_fault(p, "the program calls the ROM at 0x%08x, a function for the radio, which is not modelled",
                  (unsigned)at);
     else
