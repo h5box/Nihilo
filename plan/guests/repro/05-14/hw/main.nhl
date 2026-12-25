@@ -1,0 +1,75 @@
+use passive
+use connector/screw-terminal
+use relay/srd
+use diode/1n4148w
+use world/bench-supply
+use world/bench-load
+
+// Songle SRD-05VDC-SL-C SPDT relay (rated 10 A / 28 V DC; `srd.c` sets RELAY_AMPS=10,
+// RELAY_DC_VOLTS=30) carrying 14 A continuously and breaking 14 A at 48 V DC through its
+// normally-closed (NC) contact. Because `registry/model/relay/relay.h` (`relay_contact`
+// and `relay_judge`) only monitors COM..NO and completely ignores COM..NC, `check`, `sim`,
+// and `sim --exact` all pass with zero warnings or errors. Moving the exact same load to
+// COM..NO immediately raises all three S002 faults (overcurrent, breaking current, DC arc).
+device Repro0514 {
+    brief "Srd05 NC contact carries 14 A and breaks 14 A at 48 V DC with zero S002 faults"
+
+    net V5 5V
+    net V24 24V amps 16A
+    net V48 48V amps 16A
+    net LOAD_NET
+    net GND ground
+
+    j_ctrl: Screw2
+    j_ctrl.P1 -- V5
+    j_ctrl.P2 -- GND
+
+    j_hv: Screw2
+    j_hv.P1 -- V48
+    j_hv.P2 -- GND
+
+    rel: Srd05
+    rel.COIL1 -- V5
+    rel.COIL2 -- GND
+    d_fly: Diode4148
+    d_fly.A -- GND
+    d_fly.K -- V5
+
+    // Mistake: 14 A / 48 V DC load wired through the NC contact (rated 10 A / 28 V DC).
+    rel.COM -- V48
+    rel.NC -- LOAD_NET
+
+    harness {
+        p5: BenchSupply
+        p5.P -- j_ctrl.P1
+        p5.N -- j_ctrl.P2
+        p_lo: BenchSupply
+        p_lo.P -- V24
+        p_lo.N -- j_hv.P2
+        p_hi: BenchSupply
+        p_hi.P -- j_hv.P1
+        p_hi.N -- V24
+        load: BenchLoad
+        load.P -- LOAD_NET
+        load.N -- GND
+    }
+
+    board {
+        size 60mm x 45mm
+        screws "M3" inset 4mm
+        place j_ctrl edge left
+        place j_hv edge right
+    }
+
+    limits { ambient 0C..40C; supply-current 20A }
+}
+
+scenario break_nc for 250ms {
+    at 0s set p5.volts 0V
+    at 0s set p_lo.volts 24V
+    at 0s set p_hi.volts 24V
+    at 0s set load.amps 14A
+    expect volts LOAD_NET 44V..49V from 20ms to 140ms
+    at 150ms set p5.volts 5V
+    expect volts LOAD_NET -1V..1V from 180ms
+}
