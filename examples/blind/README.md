@@ -5,7 +5,8 @@ device and wrote `HANDOVER.md` for that customer. It had never seen Nihilo befor
 and traps that the first had not seen: with scenarios of its own, ngspice, KiCad and the datasheets.
 
 **Nothing here has been built.** The sources are the ones that were judged; only the layout of the C files was changed since, and `nihilo.lock` follows the registry. `light-bar` got one more
-word, `stands-out mcu`, for a rule that is younger than the verdict.
+word, `stands-out mcu`, for a rule that is younger than the verdict. The weak spot that the judge found in `hand-warmer` is repaired since; its passage below says how, and its price and number of
+attacks in the table are those of the judged device.
 
     nihilo -C examples/blind/freezer-door sim      # what it does, scenario by scenario
     nihilo -C examples/blind/freezer-door fab      # attacks, production test and the files for the factory: half an hour or more
@@ -37,7 +38,12 @@ the next one. A spark into the lights through their holes was not tried.
 The wish asks for 5 W for ten hours out of a box that holds a tenth of that. The designer calculated it, said so in the first line of the hand-over, 45 minutes, and named other ways. The firmware takes the
 heat back between 41 and 43 °C; a circuit beside the firmware cuts it off, at 45.4 °C with the switch of the heater shorted.
 
-**A weak spot to repair before anybody builds it:** a pin of the controller hangs on the node of that second barrier without a resistor. Firmware gone mad that pulls it low while it heats
-blinds the barrier: 47.7 °C after eight seconds, and 0.8 K more each second. Neither the program nor the designer had seen it. A resistor in that line would cure it, of some 10 kohm; nobody has tried.
+**A weak spot that the judge found, repaired on 25 December:** a pin of the controller hung on the node of that second barrier without a resistor. Firmware gone mad that pulls it low while it heats
+blinds the barrier: 47.7 °C after eight seconds, and 0.8 K more each second. Neither the program nor the designer had seen it.
+
+What was changed after the verdict, by us and not by a judge: 220 kohm in that line, 100 nF at the pin for the converter, and `safety { temperature glove ..46.5C }`, which lets `nihilo -C
+examples/blind/hand-warmer redteam mad` try every way in which firmware can go mad against the hottest that the second barrier may let the plate get. Without the resistor that finds 47.55 °C, with
+100 kohm 46.89 °C, and with 220 kohm it holds; the 10 kohm first thought of here were too few. One warning stays: with all pins held high the plate passes the 44 °C that sound
+firmware keeps. The firmware got one line, `button_counts_start(&key)`: it switches its own supply on through the button, and the button's driver no longer counts one that is down when it starts.
 
 A lithium cell in a glove is not harmless, whatever a simulation says.
