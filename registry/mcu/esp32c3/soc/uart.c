@@ -178,7 +178,7 @@ static void uart_wire(nh_part *p, chip *c, int n) {
     }
     if (!kind)
         return;
-    nh_msg as = rx != NO_PAD && uart_receives(u) ? uart_word(u, 0) : (nh_msg){0};
+    nh_msg as = rx != NO_PAD && uart_receives(u) && !c->dozes ? uart_word(u, 0) : (nh_msg){0};
     if (as.bit_ps == u->listens.bit_ps && as.bits == u->listens.bits && as.flags == u->listens.flags)
         return;
     u->listens = as;
@@ -279,7 +279,7 @@ static void take_character(uart *u, const nh_msg *m) {
 
 static void uart_heard(chip *c, int n, const nh_msg *m) {
     uart *u = &c->uarts[n];
-    if (!uart_receives(u))
+    if (!uart_receives(u) || c->dozes)
         return;
     /* The line was quiet for long enough before this one began. */
     if (awaits_silence(u) && c->now >= u->quiet + silence(u) + frame_time(u))

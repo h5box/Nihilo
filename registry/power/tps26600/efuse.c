@@ -1,5 +1,6 @@
 /* An electronic fuse: waits, lets the output rise, watches current and voltages, tries again. */
 #include "nh_model.h"
+#include <math.h>
 
 #define TICK (50 * NH_US)
 #define ON_DELAY (250 * NH_US)
@@ -19,7 +20,6 @@
 #define REVERSE_VOLTS -10e-3
 #define FORWARD_VOLTS 96e-3
 
-#define PROBE_AMPS 10e-6 /* as the element `probe` has it */
 #define LIMIT_FACTOR 12e3
 #define LEAST_OHMS 5360.0
 #define MOST_OHMS 120e3
@@ -67,7 +67,8 @@ typedef struct efuse_state {
 } efuse_state;
 
 static double limit(nh_part *p) {
-    double ohms = nh_volts(p, PIN_ILIM) / PROBE_AMPS, amps = LIMIT_FACTOR / (ohms > 1 ? ohms : 1);
+    double ohms = nh_volts(p, PIN_ILIM) / fmax(nh_amps(p, ELEMENT_PROBE), 1e-9),
+           amps = LIMIT_FACTOR / (ohms > 1 ? ohms : 1);
     if (ohms > 0.98 * LEAST_OHMS && ohms < 1.02 * MOST_OHMS)
         return amps * nh_stimulus(p, STIM_SHARE);
     nh_fault(p, "%.0f ohm at ILIM set no limit between 0.1 and 2.23 A", ohms);

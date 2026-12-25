@@ -61,3 +61,11 @@ void hal_half_write(hal_half port, const void *data, size_t n) {
 int hal_half_get(hal_half port) {
     return port.unit < UNITS ? hal_uart_get((hal_uart){port.tx, port.rx, port.unit}) : -1;
 }
+
+int hal_half_format(hal_half port, char parity, int stop_bits) {
+    return port.unit < UNITS ? uart_format(port.unit, parity, stop_bits) : HAL_ERANGE;
+}
+
+uint32_t hal_half_damaged(hal_half port) {
+    return port.unit < UNITS ? hal_uart_damaged((hal_uart){port.tx, port.rx, port.unit}) : 0;
+}

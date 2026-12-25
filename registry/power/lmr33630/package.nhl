@@ -10,6 +10,7 @@ use model/converter
 // and 16 nC in each period, from figure 9-7 at 12 and 24 V with 20 mohm in the coil.
 // Left out: the thermal shutdown, the lower frequency in dropout, the filter of 60 us at PG and that EN
 // has a second threshold for the inner regulator.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Lmr33630 {
     class regulator
     brief "LMR33630ADDAR, 3 A, 400 kHz, HSOIC-8"

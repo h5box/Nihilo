@@ -4,7 +4,10 @@
 //!
 //! `NIHILO_PACKAGES=sensor/,power/ap2112k` takes only packages whose path begins so.
 
-use nihilo_ir::{Diag, Fidelity, Footprint, Need, Pad, PadKind, PartClass, PartDef, PinKind, Severity, Sourcing};
+use nihilo_ir::{
+    Design, DesignRules, Diag, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass, PartDef, PinDef, PinKind,
+    PinRef, Placement, Severity, Sourcing,
+};
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
 use nihilo_native::cc::Cc;
@@ -324,6 +327,37 @@ fn which_way_round_pads_run() {
     }
 }
 
+/// A chip that sends a current of its own through a resistor outside is judged on the production test with 30 % more and
+/// less of it, for such a current has a spread: the limit that the resistor sets is still that of the resistor.
+#[test]
+fn a_limit_belongs_to_the_resistor_outside() {
+    let registry = registry();
+    let mut wrong = Vec::new();
+    for package in ["power/lm5069", "power/sy6280", "power/tps26600"] {
+        let mut project = Project::load(&root().join(package).join("test")).unwrap();
+        project.registry = registry.clone();
+        project.registry.add_dir(&project.root.join("packages"));
+        let good = compile(&project).design.unwrap();
+        for share in [0.7, 1.3] {
+            let mut d = good.clone();
+            let mut probes = 0;
+            for e in d.parts.iter_mut().flat_map(|p| &mut p.elements).filter(|e| e.name == "probe") {
+                *e.params.get_mut("amps").unwrap() *= share;
+                probes += 1;
+            }
+            assert!(probes > 0, "{package}");
+            let image = build_with(&project, &d, &[]).unwrap();
+            for sc in &d.scenarios {
+                let start = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+                let run = Session::start(&image, &d, &start).and_then(|mut s| run_scenario(&mut s, &d, sc, &RunOptions::default()));
+                let found = findings(&d, &[run.unwrap()]).0;
+                wrong.extend(found.iter().filter(|x| x.is_error()).map(|x| format!("{package}, {share} of the current: {}", shown(x))));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// The dot that whoever solders goes by lies beside pad 1, or beside the cathode.
 fn marks(def: &PartDef) -> Vec<String> {
     // Cases with more legs are marked at pad 1 whatever is inside.
@@ -462,6 +496,97 @@ fn a_tab_says_how_well_it_takes_the_heat() {
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
 
+/// Older than the law below. Nothing is added to this list; whoever has read about the pins of a
+/// package takes it out.
+const SILENT: &str = include_str!("packages/pins.txt");
+
+/// Pins of a chip that nobody would miss: the check tells of an open supply, ground or input by
+/// itself, and an output may always stay open. Of all others only the package knows.
+fn silent_pins(def: &PartDef) -> Vec<&str> {
+    use PartClass::{Display, Logic, Mcu, Module, Other, Regulator, Sensor, Transistor};
+    if !matches!(def.class, Display | Logic | Mcu | Module | Other | Regulator | Sensor | Transistor) || def.pins.len() < 3 {
+        return Vec::new();
+    }
+    let needed = |i: usize| {
+        def.needs.iter().any(|n| match n {
+            Need::Decoupling { pin, to, .. } => *pin == i || *to == Some(i),
+            Need::PullUp { pin, .. } | Need::PullDown { pin, .. } => *pin == i,
+            Need::Load { pins, .. } => pins.0 == i || pins.1 == i,
+            _ => false,
+        })
+    };
+    let open = |(i, p): &(usize, &PinDef)| {
+        matches!(p.kind, PinKind::Analog | PinKind::Passive | PinKind::PowerOut) && !p.required && !p.optional && !needed(*i)
+    };
+    def.pins.iter().enumerate().filter(open).map(|(_, p)| p.name.as_str()).collect()
+}
+
+/// A compensation or a bootstrap that was forgotten looks like a pin that is not used.
+/// `cargo test -p nihilo --test packages -- --ignored` tells about all of them.
+#[test]
+#[ignore = "a law after the sixth train: until then packages arrive that were written without the word"]
+fn every_pin_says_whether_it_may_stay_open() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let lacks: Vec<String> = info
+            .parts
+            .iter()
+            .map(|p| (&p.def.name, silent_pins(&p.def)))
+            .filter(|(_, pins)| !pins.is_empty())
+            .map(|(name, pins)| format!("{path}: {name} does not say whether {} may stay open: `required` or `optional`", pins.join(", ")))
+            .collect();
+        match (SILENT.lines().any(|l| l == path), lacks.is_empty()) {
+            (true, true) => wrong.push(format!("{path}: every pin is spoken for, take it out of pins.txt")),
+            (true, false) => {}
+            (false, _) => wrong.extend(lacks),
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Packages whose charge pump or upper driver does not name its capacitor yet. It only gets shorter.
+const NO_BOOST: &str = include_str!("packages/boost.txt");
+
+/// Whether makers call a pin so that carries a supply above the highest or below the lowest: its capacitor goes to another
+/// pin and never to ground.
+fn is_boosted(def: &PartDef, p: &PinDef) -> bool {
+    const PUMPS: [&str; 13] = ["CP", "CP1", "CP2", "CPH", "CPL", "CPI", "CPO", "VCP", "CB1", "CB2", "CAP2", "CAP3", "VB"];
+    let name = p.name.as_str();
+    let starts = ["BST", "BOOT", "VBST", "CFLY"].iter().any(|x| name.starts_with(x));
+    let phase = name.strip_prefix("VB").is_some_and(|x| x.parse::<u8>().is_ok());
+    // A monitor of many cells calls the pins that balance them so.
+    let balances = def.pins.iter().any(|x| x.name == "CB3");
+    !balances && matches!(p.kind, PinKind::Analog | PinKind::Passive | PinKind::PowerOut) && (starts || phase || PUMPS.contains(&name))
+}
+
+/// With this capacitor on ground no upper transistor turns on, and in the simulation of a package that keeps still about it
+/// everything runs.
+#[test]
+fn a_boosted_supply_names_both_ends_of_its_capacitor() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let (mut wrong, mut done) = (Vec::new(), Vec::new());
+    for path in chosen(&project.registry) {
+        let info = describe(&project, &path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let mut lacks = Vec::new();
+        for def in info.parts.iter().map(|p| &p.def) {
+            let named =
+                |i: usize| def.needs.iter().any(|n| matches!(n, Need::Decoupling { pin, to: Some(to), .. } if *pin == i || *to == i));
+            for (_, p) in def.pins.iter().enumerate().filter(|(i, p)| is_boosted(def, p) && !named(*i)) {
+                lacks.push(format!("{path}: {}: `need decoupling {} to ..` is missing", def.name, p.name));
+            }
+        }
+        match (NO_BOOST.lines().any(|l| l == path), lacks.is_empty()) {
+            (true, true) => done.push(path),
+            (true, false) => {}
+            (false, _) => wrong.extend(lacks),
+        }
+    }
+    println!("may leave boost.txt: {}", done.join(", "));
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
 /// A case is counted counter-clockwise when it is seen from above. A footprint that was drawn
 /// from the view below runs the other way, and every pad but two carries the wrong net.
 #[test]
@@ -481,6 +606,72 @@ fn pads_run_counter_clockwise() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// Every land pattern alone in the middle of a board that is large enough, through the rules of the
+/// factory: pads, holes, the web of the solder mask, the dot at pin 1. What no device could be made
+/// with is found here and not by the first who orders it.
+#[test]
+fn every_land_pattern_can_be_made() {
+    let mut project = Project { registry: registry(), ..Project::detached() };
+    let seed = "use passive\ndevice Alone {\nnet A 3.3V\nnet B ground\nr: Res(10k)\nA -- r -- B\nboard { size 50mm x 50mm }\n}";
+    project.overlay.insert("hw/main.nhl".into(), seed.into());
+    let c = compile(&project);
+    let seed = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let packages = chosen(&project.registry);
+    let mut patterns = 0;
+    let wrong = on_all_cores(&packages, |path| {
+        let info = describe(&project, path).unwrap_or_else(|d| panic!("{path}: {:#?}", d.0));
+        let defs = info.parts.iter().map(|p| &p.def).filter(|d| d.on_board());
+        let all = defs.flat_map(|def| (0..def.footprints.len()).map(move |i| (def, i)));
+        all.flat_map(|(def, i)| unmakable(&seed, def, i).into_iter().map(move |w| format!("{path}: {}: {w}", def.name))).collect()
+    });
+    for path in &packages {
+        let info = describe(&project, path).unwrap();
+        patterns += info.parts.iter().filter(|p| p.def.on_board()).map(|p| p.def.footprints.len()).sum::<usize>();
+    }
+    println!("{patterns} land patterns");
+    assert!(wrong.is_empty(), "{} complaints\n{}", wrong.len(), wrong.join("\n"));
+    // The test itself: a dot that lies on its pad is found.
+    let mut def = describe(&project, "power/ap2112k").unwrap().parts[0].def.clone();
+    let pad = def.footprints[0].pads[0].clone();
+    assert_eq!(unmakable(&seed, &def, 0), [""; 0]);
+    def.footprints[0].pin1_mark = Some((pad.x, pad.y));
+    assert!(unmakable(&seed, &def, 0).iter().any(|w| w.starts_with("F019")));
+}
+
+/// What the rules of the factory say about a part that stands alone, every pin on a net of its own.
+fn unmakable(seed: &Design, def: &PartDef, footprint: usize) -> Vec<String> {
+    let mut d = seed.clone();
+    let reach = def.footprints[footprint].pads.iter().map(|p| p.x.abs().max(p.y.abs()) + p.w.max(p.h)).fold(0.0, f64::max);
+    let size = 2.0 * reach + 60.0;
+    (d.board.width_mm, d.board.height_mm) = (size, size);
+    // A device may ask for more room; less the factory does not make.
+    d.board.rules = DesignRules::LIMIT;
+    let net = d.nets[0].clone();
+    d.nets = (0..def.pins.len().max(1))
+        .map(|pin| Net { name: format!("N{pin}"), kind: NetKind::Signal, volts: None, pins: vec![PinRef { part: 0, pin }], ..net.clone() })
+        .collect();
+    d.ground = 0;
+    d.parts.truncate(1);
+    let part = &mut d.parts[0];
+    (part.def, part.footprint, part.value) = (0, footprint, None);
+    part.pins = (0..def.pins.len()).map(Some).collect();
+    part.elements.clear();
+    d.defs = vec![def.clone()];
+    let at = Placement { part: 0, x_mm: size / 2.0, y_mm: size / 2.0, rot_deg: 0.0, face: Face::Top };
+    let l = Layout { placements: vec![at], ..Layout::default() };
+    // No wire is laid, so nothing is asked about connections.
+    let of_surface = |d: &Diag| ["F010", "F011", "F012", "F013", "F014", "F018", "F019"].contains(&d.code.as_str());
+    nihilo_fab::drc(&d, &l).0.iter().filter(|d| of_surface(d)).map(shown).collect()
+}
+
+/// The page for those who add a part shows a real one, and stays right when that one changes.
+#[test]
+fn the_page_shows_a_package_as_it_is() {
+    let page = include_str!("../../../docs/PARTS.md");
+    let shown = page.split("```\n").nth(1).unwrap();
+    assert_eq!(shown, std::fs::read_to_string(root().join("display/oled-096/package.nhl")).unwrap());
 }
 
 /// Part numbers that belong to one maker. A copy sold under the number of the original has
@@ -545,6 +736,52 @@ fn complaints(s: &Sourcing) -> Vec<String> {
         out.push(format!("nobody can order {}", s.lcsc.as_deref().unwrap_or_default()));
     }
     out
+}
+
+/// The part number says which ceramic it is, and EIA-198 how warm that may become.
+#[test]
+fn a_capacitor_bears_what_its_ceramic_does() {
+    let registry = registry();
+    let rows = String::from_utf8(registry.get("passive").unwrap().files["capacitors.csv"].to_vec()).unwrap();
+    let mut lines = rows.lines().map(|l| l.split(',').collect::<Vec<_>>());
+    let head = lines.next().unwrap();
+    let column = |name: &str| head.iter().position(|h| *h == name).unwrap();
+    let (mpn, ambient) = (column("mpn"), column("ambient"));
+    for row in lines {
+        let letters = row[mpn];
+        let highest = match (letters.get(..2), letters.get(4..5)) {
+            (Some("CL"), Some("A")) => 85,
+            (Some("CL"), Some("B" | "C")) | (Some("06"), Some("B")) => 125,
+            (Some("CC"), _) if letters.contains("X7R") || letters.contains("NPO") => 125,
+            _ => panic!("which ceramic is {letters}? Teach this test the numbers of its maker"),
+        };
+        assert_eq!(row[ambient], format!("-55C..{highest}C"), "{letters}");
+    }
+}
+
+/// The board is warmer than the air around the device, so what is chosen for a device bears more than that air.
+#[test]
+fn a_capacitor_is_chosen_for_the_heat_around_it() {
+    let chosen = |limits: &str| {
+        let mut project = Project { registry: registry(), ..Project::detached() };
+        let source = format!(
+            "use passive\nuse power/ap2112k\ndevice Warm {{\nnet VIN 5V\nnet V3 3.3V\nnet GND ground\nldo: Ap2112k33\nldo.VIN -- VIN\nldo.EN -- VIN\nldo.GND -- GND\nldo.VOUT -- V3\nboard {{ size 50mm x 50mm }}\n{limits}\n}}"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let added: Vec<f64> =
+            (0..d.parts.len()).filter(|&p| d.def(p).name == "Cap").map(|p| d.def(p).ratings.ambient_c.unwrap().max).collect();
+        assert!(!added.is_empty());
+        let warned = nihilo_check::check(&d).0.iter().any(|x| x.code == "C042");
+        (added.iter().copied().fold(f64::INFINITY, f64::min), warned)
+    };
+    // Without a word the device is at 40 C at most, and what is cheapest will do.
+    assert_eq!(chosen(""), (85.0, false));
+    assert_eq!(chosen("limits { ambient 0C..60C }"), (85.0, false));
+    assert_eq!(chosen("limits { ambient 0C..70C }"), (125.0, false));
+    // Nothing here bears 135 C.
+    assert_eq!(chosen("limits { ambient 0C..110C }"), (125.0, true));
 }
 
 /// What programs write into files that we may not pass on.

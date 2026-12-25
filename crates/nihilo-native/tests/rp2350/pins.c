@@ -193,10 +193,13 @@ TEST(says_what_is_wrong) {
     unreset(BIT(6));
     set(IO_CTRL(0), 12);
     expect_fault("GPIO0 has no function 12");
-    set(IO_CTRL(0), 6);
+    set(IO_CTRL(12), 0); /* HSTX */
     expect_fault("is not modelled");
     get(0x50200000);
     expect_fault("PIO0");
+    unreset(BIT(5));
+    get(0x400c0000);
+    expect_fault("HSTX");
 }
 
 int main(void) {

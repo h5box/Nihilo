@@ -9,3 +9,4 @@ Usblc6,junction,,-40C,125C,2
 Usblc6,ambient,,,,-
 Usblc6,esd-contact,,,15kV,2
 Usblc6,esd-hbm,,,25kV,2
+Usblc6,standoff,,,5.25V,2

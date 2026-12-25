@@ -48,6 +48,6 @@ part Rv3028 {
         datasheet "https://www.microcrystal.com/fileadmin/Media/Products/RTC/App.Manual/RV-3028-C7_App-Manual.pdf"
         as-of "2026-12-24"
     }
-    footprint "C7 3.2x1.5" { dual 8 pitch 0.9mm span 1.2mm pad 0.8mm x 0.5mm; pin1 -1.2mm 1.35mm }
+    footprint "C7 3.2x1.5" { dual 8 pitch 0.9mm span 1.2mm pad 0.8mm x 0.5mm; pin1 -1.35mm 1.35mm }
     body 1.5mm x 3.2mm x 0.8mm color "#c8b48c"
 }

@@ -178,7 +178,7 @@ fn functions(finder: &mut Finder, elf: &Elf) -> Vec<Vec<Block>> {
 
 /// The code that the program copies to RAM.
 fn copied<'a>(memory: &Memory, isa: &'a dyn InstructionSet, elf: &'a Elf) -> Vec<(&'a Segment, Finder<'a>)> {
-    let whole = |s: &&Segment| memory.ram(s.address, s.bytes.len() as u32).is_some();
+    let whole = |s: &&Segment| memory.runs(s.address, s.bytes.len() as u32);
     let find = |s: &'a Segment| {
         let mut finder = Finder::new(&s.bytes, s.address, isa);
         elf.symbols.iter().filter(|f| f.function && is_code(elf, f.address)).for_each(|f| finder.function(f.address, f.size));

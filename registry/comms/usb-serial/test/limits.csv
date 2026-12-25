@@ -1,0 +1,60 @@
+# CH343, WCH manual (Chinese), version 2. No junction temperature and no thermal resistance.
+part,what,pin,low,high,page
+Ch343p,absolute,VDD5,-0.5V,6.0V,5
+Ch343p,absolute,VIO,-0.5V,6.0V,5
+Ch343p,absolute,VBUS,-0.5V,6.5V,5
+Ch343p,absolute,DP,-0.5V,,5
+Ch343p,over-supply,DP,,0.5V,5
+Ch343p,absolute,DM,-0.5V,,5
+Ch343p,over-supply,DM,,0.5V,5
+Ch343p,absolute,TXD,-0.5V,,5
+Ch343p,over-supply,TXD,,0.5V,5
+Ch343p,absolute,RXD DCD DSR CTS RI,-0.5V,,5
+Ch343p,over-supply,RXD DCD DSR CTS RI,,0.5V,5
+Ch343p,absolute,RTS DTR,-0.5V,,5
+Ch343p,over-supply,RTS DTR,,0.5V,5
+Ch343p,absolute,ACT,-0.5V,,5
+Ch343p,over-supply,ACT,,0.5V,5
+# 4.0 V to 5.5 V with a capacitor on V3; with V3 connected to VDD5 3.0 V to 3.6 V
+Ch343p,operating,VDD5,3V,5.5V,5
+Ch343p,operating,VIO,1.7V,5.5V,5
+# no recommended current; the row has VOH at VIO = 3.3 V; test current of VOL (0.5 V), 15 mA at VIO = 5 V; 8 mA at 3.3 V, 3 mA at 1.8 V; VOH (page 6) 10 mA, 5 mA, 2 mA
+Ch343p,max,TXD,,5mA,5
+Ch343p,max,RTS DTR,,5mA,5
+Ch343p,max,ACT,,5mA,5
+# external load of the internal regulator
+Ch343p,max,V3,,10mA,5
+Ch343p,ambient,,-40C,85C,5
+# all pins, USB or I/O; minimum (6 kV typical)
+Ch343p,esd-hbm,,,5kV,6
+# CH9102, WCH manual (Chinese), version 1.4. No junction temperature and no thermal resistance.
+Ch9102f,absolute,VDD5,-0.5V,6.0V,5
+Ch9102f,absolute,VIO,-0.5V,6.0V,5
+Ch9102f,absolute,VBUS,-0.5V,6.5V,5
+Ch9102f,absolute,DP,-0.5V,,6
+Ch9102f,over-supply,DP,,0.5V,6
+Ch9102f,absolute,DM,-0.5V,,6
+Ch9102f,over-supply,DM,,0.5V,6
+Ch9102f,absolute,TXD ACT TNOW NSUSPEND SUSPEND WAKEUP RXS TXS GPIO4,-0.5V,,6
+Ch9102f,over-supply,TXD ACT TNOW NSUSPEND SUSPEND WAKEUP RXS TXS GPIO4,,0.5V,6
+Ch9102f,absolute,RXD RI RST CTS DSR DCD,-0.5V,,6
+Ch9102f,over-supply,RXD RI RST CTS DSR DCD,,0.5V,6
+Ch9102f,absolute,RTS,-0.5V,,6
+Ch9102f,over-supply,RTS,,0.5V,6
+Ch9102f,absolute,DTR,-0.5V,,6
+Ch9102f,over-supply,DTR,,0.5V,6
+# 4.0 V to 5.5 V with a capacitor on V3; with V3 connected to VDD5 3.0 V to 3.6 V
+Ch9102f,operating,VDD5,3V,5.5V,6
+Ch9102f,operating,VIO,1.7V,5.5V,6
+# no recommended current; the row has VOH at VIO = 3.3 V; test current of VOL, 15 mA at VIO = 5 V; 8 mA at 3.3 V, 3 mA at 1.8 V; VOH 10 mA, 5 mA, 2 mA
+Ch9102f,max,TXD ACT TNOW NSUSPEND SUSPEND WAKEUP RXS TXS GPIO4,,5mA,6
+Ch9102f,max,RTS,,5mA,6
+Ch9102f,max,DTR,,5mA,6
+# external load of the internal regulator
+Ch9102f,max,V3,,10mA,6
+Ch9102f,ambient,,-40C,85C,5
+# all pins, USB or I/O; minimum
+Ch9102f,esd-hbm,,,5kV,6
+# what the document does not say as a range: V3 is "3.3 V"
+Ch343p,operating,V3,,,-
+Ch9102f,operating,V3,,,-

@@ -1,8 +1,8 @@
 package "1.0.0"
 brief "Holders for one CR2032: through the board or soldered flat onto it"
 
-// The cell is `Cr2032` of `battery/cells`. Its plus is the case, which lies above: a cell the wrong way round
-// touches plus with its rim and minus with its case, so it is short-circuited or not connected, and gives no -3 V.
+// The cell is `Cr2032` of `battery/cells`. Its plus is the case, which lies above and touches plus with its rim. The wrong way
+// round the case lies on the spring of minus as well: both contacts are at the same voltage, and the device gets nothing.
 
 // MYOUNG BS-02-A1AJ010, drawing MY-CP-0325 A/1: a ring of 22.1 mm, 24.5 mm long over the contact of plus, 8.6 mm high; two legs
 // of 0.7 mm in holes of 1.2 mm, 7.9 and 12.1 mm from the middle of the cell. Contacts of 100 mohm at most.

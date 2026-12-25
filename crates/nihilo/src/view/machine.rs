@@ -45,7 +45,7 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         return Ok(out);
     };
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().collect();
-    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Fast, false, ctx)? {
+    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Some(Fidelity::Fast), false, ctx)? {
         Ok(ran) => ran,
         Err(diags) => {
             out.diags.extend(diags);

@@ -6,6 +6,7 @@ use link/arm-mj5208
 
 machine Arm6 {
     brief "Arm with six joints, 240 mm from shoulder to wrist, that a computer moves over USB"
+    body Arm
 
     body Arm
     // Bodies with the drives and servos that are screwed to them, from registry/link/arm-mj5208/README.md.

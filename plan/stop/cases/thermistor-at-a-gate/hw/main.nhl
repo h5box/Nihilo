@@ -1,0 +1,12 @@
+use board
+
+machine M {
+    b: Board
+    stop halt { press b/stop; cuts b/OUT ..1V; within 50ms }
+}
+
+scenario pressed for 60ms {
+    at 0s set b/hot.temperature 90C
+    at 20ms stop halt
+    expect volts b/OUT ..1V from 40ms
+}

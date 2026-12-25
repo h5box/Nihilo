@@ -2,9 +2,10 @@
 //! into the final [`Design`].
 
 use crate::elab::{DeclaredNet, Elab, Terminal};
+use crate::parser::{Node as Syntax, StmtKind};
 use crate::partdef::Resolved;
 use crate::project::Manifest;
-use crate::read::closest;
+use crate::read::{Args, closest, range};
 use nihilo_ir::*;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -228,13 +229,27 @@ pub fn name_clashes(e: &Elab, g: &Groups, diags: &mut Diags) {
     }
 }
 
+/// The upper end of `ambient` in `limits`, which is read in full when the netlist is finished. What is wrong
+/// with it is told then.
+fn hottest(e: &Elab) -> f64 {
+    let stated = |n: &Syntax| {
+        let ambient = n.block.as_ref()?.iter().find_map(|x| match &x.kind {
+            StmtKind::Node(x) if x.head.text == "ambient" => Some(x),
+            _ => None,
+        });
+        range(Args::new(ambient?).next("a range of temperatures").ok()?, Unit::Celsius).ok().map(|r| r.max).filter(|c| c.is_finite())
+    };
+    e.deferred.iter().filter(|n| n.head.text == "limits").find_map(stated).unwrap_or(Limits::default().ambient_c.max)
+}
+
 /// Values each part would get if the design were finished now.
 pub fn resolve_parts(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
     let highest = g.nets.iter().filter_map(|n| n.volts).fold(0.0, f64::max);
+    let hot = hottest(e) + BOARD_WARMS_K;
     let mut out = Vec::new();
     for i in 0..e.parts.len() {
         let p = &e.parts[i];
-        let mut minimums = BTreeMap::new();
+        let mut minimums = BTreeMap::from([("ambient".to_string(), hot)]);
         if p.template.params.iter().any(|x| x.name == "volts" && x.at_least) && p.template.def.pins.len() == 2 {
             // Ceramic capacitors lose capacitance near their rating and fail
             // short above it: insist on twice the voltage they will see.
@@ -399,6 +414,9 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
     plugs.dedup();
 
     let m = &e.project.manifest.device;
+    if board.rules.part_gap_mm != DesignRules::PART_GAP_MM {
+        defs.iter_mut().for_each(|def| crate::partdef::keep_apart(def, board.rules.part_gap_mm));
+    }
     let design = Design {
         name: m.name.clone(),
         version: m.version.clone(),

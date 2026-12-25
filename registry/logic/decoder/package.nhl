@@ -36,7 +36,7 @@ part Decoder138 {
     source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
-        pin1 -3.6mm 5mm
+        pin1 -3.6mm 5.05mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }

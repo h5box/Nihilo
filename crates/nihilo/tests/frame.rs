@@ -99,6 +99,38 @@ fn the_links_stand_where_the_joints_say() {
     assert!(std::fs::read(at.join("machine.step")).unwrap() == first, "the same source gives another file");
 }
 
+/// A board says itself what it is screwed down with.
+#[test]
+fn a_board_brings_its_screws() {
+    let dir = Dir::new("board");
+    let board = |name: &str, screws: &str| {
+        let text = format!(
+            "use passive\ndevice {name} {{\n    net GND ground\n    net V 3.3V\n    V -- r: Res(10k) -- GND\n    \
+             board {{ size 30mm x 20mm; {screws} }}\n}}\n"
+        );
+        let at = dir.0.join(name.to_lowercase());
+        std::fs::create_dir_all(at.join("hw")).unwrap();
+        std::fs::write(at.join("nihilo.toml"), format!("[device]\nname = \"{}\"\n", name.to_lowercase())).unwrap();
+        std::fs::write(at.join("hw/main.nhl"), text).unwrap();
+    };
+    board("Held", "screws \"M2.5\" inset 3.5mm");
+    board("Loose", "");
+    let source = format!("use held loose\n{MACHINE}").replace(
+        "    joint swing",
+        "    a: Held { on foot at 0mm 0mm 10mm; mass 5g }\n    b: Loose { on foot at 0mm 0mm 30mm; mass 5g }\n    joint swing",
+    );
+    let v = dir.run(&source, "solids");
+    let at = dir.0.join("build/solids/machine.md");
+    let sheet = std::fs::read_to_string(at).unwrap_or_else(|e| panic!("{e} {v:#}"));
+    for line in [
+        "| a | held | foot | 0 0 10 | 4 screws M2.5 |",
+        "- Fix `a` to `foot` with 4 screws M2.5, as long as what lies below asks.",
+        "- Fix `b` to `foot`, which has no holes for screws.",
+    ] {
+        assert!(sheet.contains(line), "{line}\n{sheet}\n{:#}", v["diagnostics"]);
+    }
+}
+
 /// Whoever orders gets the files of the links, too.
 #[test]
 fn a_package_has_the_links() {
