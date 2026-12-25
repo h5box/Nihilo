@@ -1035,6 +1035,12 @@ fn nobody_said_what_must_hold() {
     let said = codes(&motor.replace("SAFETY", "safety { volts V3 ..4V }"));
     // And that a sentence in the source is no proof.
     assert!(!said.contains(&"H013".into()) && said.contains(&"H014".into()), "{said:?}");
+    // A motor of the harness hangs on the board as well.
+    let outside = format!(
+        "use checked\nuse chip/tiny\npart Fan {{ class harness; brief \"f\"; pin 1 P passive; pin 2 N passive\nmodel {{ dcmotor m P N ohms 6ohm henries 1mH kt 0.01 }} }}\n\
+         device T {{ {BASE}\n harness {{ fan: Fan\n fan.P -- V3\n fan.N -- GND }} }}"
+    );
+    assert!(codes(&outside).contains(&"H013".into()), "{:?}", codes(&outside));
     let without = with("");
     assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
 }

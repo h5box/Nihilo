@@ -173,6 +173,20 @@ fn a_stop_with_one_channel() {
     come_out("stop-one-channel", 2, &rows);
 }
 
+/// The wires of a button without a plug. Those that touch go around it, and a broken one is the button pressed.
+#[test]
+fn a_stop_that_is_soldered_on() {
+    let rows = [
+        ("estop.A1 to estop.A2", Dangerous, Some((1.98, 0.03))),
+        ("estop.A1 open", Noticed, None),
+        ("estop.A2 open", Noticed, None),
+        ("motor.N open", Noticed, None),
+        // The transistor melts on the 12 V.
+        ("motor.N to motor.P", Dangerous, None),
+    ];
+    come_out("stop-on-wires", 2, &rows);
+}
+
 /// Category 3: one fault does not. By hand, plan/faults.md found none that is dangerous; there are two, because
 /// more than one thing hangs on them. `upper through` joins the 12 V of the motor with a gate, and behind
 /// 100 ohm that feeds the controller through its protection. `rsee_top short` does the same to the pin that looks at the
@@ -236,7 +250,9 @@ fn a_brake_that_needs_power() {
 /// Told is not safe: the order needs the wire that is broken, and the servo goes on turning.
 #[test]
 fn a_servo_that_does_not_hear() {
-    let goes_on = Some((0.38, 0.02));
+    // 1 Nm at rest takes 0.12 A to 1.03 A in the winding, for what rubs helps to hold and nobody knows how much of it.
+    // 0.84 A at 4.06 ohm out of 12 V, and 30 mA of the electronics.
+    let goes_on = Some((0.27, 0.02));
     let rows = [("out.P3 open", Dangerous, goes_on), ("mcu.PD6 to GND", Dangerous, goes_on), ("out.P2 open", Noticed, None)];
     let r = come_out("servo-bus-stuck", 2, &rows);
     assert!(row(&r, "out.P3 open").told.is_some());
