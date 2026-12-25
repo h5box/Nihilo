@@ -1,0 +1,40 @@
+package "1.0.0"
+brief "SM07B-GHS-TB(LF)(SN) of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value SM07B-GHS-TB(LF)(SN), footprint JST_SM07B-GHS-TB(LF)(SN).
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Sm07bGhsTbLfSn {
+    class other
+    brief "SM07B-GHS-TB(LF)(SN) of the old board"
+
+    pin 1  P1 passive
+    pin 2  P2 passive
+    pin 3  P3 passive
+    pin 4  P4 passive
+    pin 5  P5 passive
+    pin 6  P6 passive
+    pin 7  P7 passive
+    pin S1 SHIELD passive
+    pin S2 PS2 passive
+
+    footprint "JST_SM07B-GHS-TB(LF)(SN)" {
+        pad 1 rect 0.6mm x 1.7mm at -3.75mm 1.85mm
+        pad 2 rect 0.6mm x 1.7mm at -2.5mm 1.85mm
+        pad 3 rect 0.6mm x 1.7mm at -1.25mm 1.85mm
+        pad 4 rect 0.6mm x 1.7mm at 0mm 1.85mm
+        pad 5 rect 0.6mm x 1.7mm at 1.25mm 1.85mm
+        pad 6 rect 0.6mm x 1.7mm at 2.5mm 1.85mm
+        pad 7 rect 0.6mm x 1.7mm at 3.75mm 1.85mm
+        pad S1 rect 1mm x 2.7mm at 5.6mm -1.35mm
+        pad S2 rect 1mm x 2.7mm at -5.6mm -1.35mm
+        courtyard 12.200mm x 5.400mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 11.900mm x 5.100mm x 1mm
+}

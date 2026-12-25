@@ -18,7 +18,6 @@ part Holder18650 {
         maker "MYOUNG"; mpn "BH-18650-B1BA002"; lcsc "C2988620"
         cpl 0deg
         look-for "the peg and the plus sign in the housing stand at the end with the small hole"
-        fitting "no cell in it while the board is soldered"
         price 1.4831USD; price 1.2946USD from 10; price 1.1607USD from 30
         price 1.0235USD from 90; price 0.9672USD from 510; price 0.9457USD from 990
         as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/5f2599547507c2c2cd861970e69d32be.pdf"

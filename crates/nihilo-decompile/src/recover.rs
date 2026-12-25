@@ -26,10 +26,30 @@ pub const MAIN: &str = "hw/main.nhl";
 const FIRMWARE: &str = "fw/firmware.bin";
 
 pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result<Files, Diags> {
+    let mut others = BTreeSet::new();
+    loop {
+        let mut told = Diags::default();
+        let result = attempt(files, registry, &others, &mut told);
+        // Value and size of a capacitor do not say what it bears; what the board puts on it does, and that is
+        // known only once all is wired. Then it is another product than the one of the catalog.
+        if let Ok((_, weak)) = &result
+            && !weak.is_subset(&others)
+        {
+            others.extend(weak.iter().cloned());
+            continue;
+        }
+        notes.extend(told);
+        return result.map(|(project, _)| project);
+    }
+}
+
+/// The project, and the designators of parts that would have to bear more than the catalog has.
+fn attempt(files: &[File], registry: &Registry, others: &BTreeSet<String>, notes: &mut Diags) -> Result<(Files, BTreeSet<String>), Diags> {
     let board = Board::from_files(files, notes)?;
     let mut base = Project::detached();
     base.registry = registry.clone();
     let mut library = Library::new(&base, notes);
+    library.others.clone_from(others);
     let writings = extras::writings(&board);
     let found = parts::find(&board, tables::read(files, notes), &writings, &mut library, notes);
     if found.parts.is_empty() {
@@ -74,6 +94,7 @@ pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result
         }
     };
     review.tell(&sheet, notes);
+    let weak = review.weak.iter().map(|p| found.parts[*p].designator.clone()).filter(|d| !d.is_empty()).collect();
     let mut project: Files = Vec::new();
     let manifest = manifest(&base.manifest.device.name, image.is_some());
     project.push(("nihilo.toml".into(), manifest.into_bytes()));
@@ -86,7 +107,7 @@ pub fn project(files: &[File], registry: &Registry, notes: &mut Diags) -> Result
         notes.push(Diag::note("D016", text));
         project.push((FIRMWARE.into(), i.data));
     }
-    Ok(project)
+    Ok((project, weak))
 }
 
 /// The reader finds parts by their pads. Copper alone, such as an antenna, has none.

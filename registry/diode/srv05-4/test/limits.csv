@@ -9,3 +9,4 @@ Srv05,junction,,,,-
 Srv05,ambient,,,,-
 Srv05,esd-contact,,,8kV,1
 Srv05,esd-hbm,,,,-
+Srv05,standoff,,,5V,2

@@ -1,0 +1,29 @@
+package "1.0.0"
+brief "Resettable fuse of 0.1 A for 60 V, 1206"
+
+// Sea & Land / Alpha-Top, sold as TECHFUSE, approval sheet of the nSMD010, 1 March 2022, pages 2 and 3.
+part Ptc1206v60 {
+    class fuse
+    brief "nSMD010, holds 0.1 A, trips at 0.25 A, bears 60 V"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // As high as it may be an hour after soldering; 1.6 ohm at least before that. The simulated one does not trip:
+    // whatever is more than it holds is told. A real one lets 0.5 A pass for up to a second.
+    model { resistor r A B ohms 15ohm }
+    // At 25 C. It holds 0.055 A at 85 C and 0.148 A at -40 C.
+    rating { amps 0.1A; peak-amps 100A; volts 60V; ambient -40C..85C }
+    source {
+        maker "TECHFUSE"; mpn "nSMD010"; lcsc "C70065"
+        cpl 0deg
+        price 0.0299USD from 20; price 0.0228USD from 200; price 0.0196USD from 600
+        price 0.0193USD from 3500; price 0.0183USD from 10500; price 0.0177USD from 21000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/3a51277284f2a9abab8cdac90ec54d85.pdf"
+    }
+    // Page 3.
+    footprint "1206-PTC" {
+        pad 1 rect 1mm x 1.9mm at -1.5mm 0mm
+        pad 2 rect 1mm x 1.9mm at 1.5mm 0mm
+    }
+    body 3.5mm x 1.8mm x 1.1mm color "#2f5d3a"
+}

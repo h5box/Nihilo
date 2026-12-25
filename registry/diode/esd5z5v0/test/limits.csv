@@ -13,3 +13,4 @@ Esd5z5v0,ambient,,,,-
 # p1 says "> 16 kV".
 Esd5z5v0,esd-hbm,,,16kV,2
 Esd5z5v0,esd-contact,,,30kV,2
+Esd5z5v0,standoff,,,5V,3

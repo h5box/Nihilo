@@ -168,6 +168,19 @@ pub fn around(together: &[Assembled], all: &[Made]) -> Vec<Around> {
     together.iter().rev().find_map(Assembled::around_device).unwrap_or_default().into_iter().map(one).collect()
 }
 
+/// The solids that this picture does not show.
+pub fn unseen(together: &[Assembled], all: &[Made]) -> Vec<String> {
+    let shown: Vec<usize> = together
+        .iter()
+        .rev()
+        .find_map(Assembled::around_device)
+        .unwrap_or_default()
+        .into_iter()
+        .filter_map(|(_, solid, _)| solid)
+        .collect();
+    all.iter().enumerate().filter(|(i, _)| !shown.contains(i)).map(|(_, m)| m.spec.name.clone()).collect()
+}
+
 /// How far metal should stay away from bare contacts: solder stands up, prints warp, a plate is screwed on crooked. An estimate.
 const NEAR_MM: f64 = 1.0;
 /// Stiffer than any plastic and softer than any metal.

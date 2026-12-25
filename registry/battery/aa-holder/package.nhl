@@ -1,0 +1,34 @@
+package "1.0.0"
+brief "Holder for one AA cell, two legs through the board; two of them in series make 3 V"
+
+// MYOUNG BH-AA-A1AJ020, drawing WD-CP-0155 A/1: 56.3 +-1 x 16.75 +-0.5 x 13.8 +-0.5 mm; two legs of 0.8 mm, 51.55 +-1 mm apart, minus below the
+// spring. Contacts of 30 mohm at most. The drawing has no land pattern: holes of 1.3 mm, wide enough for legs that are
+// bent a little, are an estimate, and so is that the legs stand in the middle of its width.
+// The cell for the simulator is `AaCells` of `world/aa-cells`: `AaCells(2)` for two of these in series.
+part AaHolder {
+    class battery
+    brief "MYOUNG BH-AA-A1AJ020, one AA cell"
+    pin 1 PLUS passive required
+    pin 2 MINUS passive required
+    rating { ambient -10C..80C }
+    source {
+        maker "MYOUNG"; mpn "BH-AA-A1AJ020"; lcsc "C5290181"
+        cpl 0deg
+        look-for "the leg below the flat contact, plus, stands in the hole with the dot; the spring is at the other end"
+        price 0.4658USD; price 0.3716USD from 10; price 0.332USD from 30
+        price 0.2709USD from 100; price 0.2478USD from 500; price 0.2346USD from 1000
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/326d04f5d3ee22e42e4fbcb6ee30220f.pdf"
+    }
+    footprint "BH-AA-1" {
+        pad 1 tht circle 2.6mm x 2.6mm at 25.775mm 0mm drill 1.3mm
+        pad 2 tht circle 2.6mm x 2.6mm at -25.775mm 0mm drill 1.3mm
+        courtyard 57.5mm x 18mm
+        silk -28.1mm -8.4mm to 28.1mm -8.4mm
+        silk 28.1mm -8.4mm to 28.1mm 8.4mm
+        silk 28.1mm 8.4mm to -28.1mm 8.4mm
+        silk -28.1mm 8.4mm to -28.1mm -8.4mm
+        pin1 25.775mm 2.2mm
+    }
+    // With a cell in it, which stands out above.
+    body 56.3mm x 16.75mm x 14.3mm leads 3.4mm color "#101010"
+}

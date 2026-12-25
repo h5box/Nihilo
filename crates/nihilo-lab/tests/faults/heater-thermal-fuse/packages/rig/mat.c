@@ -13,6 +13,7 @@ static void tell(nh_part *p, const mat *m) {
     double ohms = 10e3 * exp(nh_param(p, PARAM_BETA) * (1 / (sensed + 273.15) - 1 / 298.15));
     nh_tune(p, ELEM_NTC_OHMS, ohms);
     nh_tune(p, ELEM_SAYS_VOLTS, m->celsius / 10);
+    nh_tell(p, NH_TEMPERATURE, m->celsius);
 }
 
 static void on_power(nh_part *p, void *state, bool on) {

@@ -31,7 +31,7 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         let result = json!({ "page": "build/view.html", "package": true });
         return Ok(Outcome { text: "build/view.html shows the package in build/fab\n".into(), result, ..Outcome::default() });
     }
-    let (c, mut diags) = checked_machine(project, false)?;
+    let (c, mut diags) = checked_machine(project, false, ctx.progress)?;
     diags.0.retain(|x| x.severity > Severity::Note || x.code == "E012");
     let mut out = Outcome { diags, sources: c.sources.clone(), ..Outcome::default() };
     let doubts = crate::whole::doubts(&out.diags);
@@ -45,7 +45,7 @@ pub fn run(project: &MachineProject, ctx: &mut Context) -> Done {
         return Ok(out);
     };
     let scenarios: Vec<&MachineScenario> = m.scenarios.iter().collect();
-    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Fidelity::Fast, false, ctx)? {
+    let ran = match together(&project.root, &c, m, &scenarios, &[], false, Some(Fidelity::Fast), false, ctx)? {
         Ok(ran) => ran,
         Err(diags) => {
             out.diags.extend(diags);

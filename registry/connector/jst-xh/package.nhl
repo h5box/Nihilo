@@ -11,6 +11,7 @@ brief "JST XH: headers for cables, 2.5 mm, 3 A on each contact"
 part Xh2 {
     class connector
     brief "JST XH header, 2 pins, 2.5 mm, upright, 3 A; takes the housing XHP-2 with contacts SXH-001T-P0.6"
+    plug "XHP-2"
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     rating { amps 3A; volts 250V; ambient -25C..85C }
@@ -33,6 +34,7 @@ part Xh2 {
 part Xh3 {
     class connector
     brief "JST XH header, 3 pins, 2.5 mm, upright, 3 A; takes the housing XHP-3 with contacts SXH-001T-P0.6"
+    plug "XHP-3"
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A
@@ -57,6 +59,7 @@ part Xh3 {
 part Xh4 {
     class connector
     brief "JST XH header, 4 pins, 2.5 mm, upright, 3 A; takes the housing XHP-4 with contacts SXH-001T-P0.6"
+    plug "XHP-4"
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A

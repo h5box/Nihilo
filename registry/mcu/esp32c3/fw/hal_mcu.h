@@ -60,10 +60,12 @@
  * piece; on a real chip the longest of a dozen took 40 to 58 ms.
  *
  * hal_usb.h: the serial port that the chip has by itself; it stays there while the program is reset by the
- * computer, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for the next frame.
- * After a reset by the watchdog the port is away for a moment, and the computer decides when it takes notice: the one
- * with a real chip mostly did at once, but sometimes only 1 to 3 s later, and what the program says meanwhile is lost.
- * Let a program wait until the computer has said something, and not for a time.
+ * computer, by the watchdog, or because of an error of the core. hal_usb_connected() may take 1.1 ms, for it waits for
+ * the next frame. hal_usb_given_up() counts how often the computer has begun: ask for it, or for hal_usb_connected(),
+ * ten times a second. After a reset of the whole chip, by EN or by the watchdog that stands behind, the port is away
+ * for a moment, and the computer decides when it takes notice: the one with a real chip mostly did at once, but
+ * sometimes only 1 to 3 s later, and what the program says meanwhile is lost. Let a program wait until the computer has
+ * said something, and not for a time.
  *
  * Variables in the section `.noinit` keep what they hold over a reset, but not over a loss of the supply. The
  * linker keeps them below 0x3fccae00: what is above belongs to the program in the ROM when it loads over a cable. On
@@ -72,8 +74,23 @@
  * Reset: the pin EN switches the chip off and on, so hal_reset_reason() calls that
  * HAL_RESET_POWER. HAL_RESET_PIN means that a computer has asked for it through the USB port.
  *
- * Watchdog: its own oscillator, some 136 kHz, is measured against the crystal when it starts. It
- * bites after the time asked for at the earliest and after 1.25 times that at the latest.
+ * Watchdog: it bites 1 ms after the time asked for at the latest, by the crystal. A second one with an oscillator of
+ * its own is fed with it and bites after 8 s, or twice the time asked for if that is more: it is there for a crystal
+ * that stands still and for a program that switches off the clock of the first. A computer that loads a program over
+ * the USB port resets the chip, which stops the first but not the second; esptool stops that when it begins. A program
+ * that sets the watchdog of the RTC to a short time by itself can be loaded once and then only with IO9 held while the
+ * supply comes.
+ *
+ * Deep sleep: hal_sleep_deep() uses the mode Light-sleep of the chip, which keeps the RAM: 130 uA for the chip and some
+ * 15 for its flash. What the chip calls Deep-sleep draws 5 uA, but it loses the RAM and starts the program anew. The
+ * time is that of the slow oscillator, measured with the crystal before every sleep; on a real chip 10 s were 10 ms too
+ * short. The watchdog stands still meanwhile; the second one behind it counts on, so a sleep of more than 8 s, or twice
+ * the time of the watchdog if that is more, ends in a reset. Up to 4 ms are waited for as hal_sleep_ms() does.
+ * While a computer is at the USB port the chip waits like that for the whole time and the port stays; the computer
+ * feeds it anyway. Its pull-down at IO18 tells, and a charger has none. A cable that is plugged in during a sleep is
+ * found when that is over. Without a port, after hal_pin_mode(HAL_IO18, HAL_ANALOG), nobody looks. An input with
+ * nothing at it takes 90 uA, measured. So inputs without a pull are off in the sleep, unless a peripheral,
+ * hal_pin_watch() or hal_pin_wakes() listens to them.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H
@@ -120,6 +137,7 @@ typedef struct {
 typedef hal_uart hal_half;
 #define HAL_HAS_USB
 #define HAL_HAS_TIMER
+#define HAL_HAS_SLEEP
 #define HAL_HAS_PULSES
 #define HAL_HAS_CAN
 #define HAL_CAN_BUFFER 32
