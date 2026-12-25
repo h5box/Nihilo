@@ -2,6 +2,16 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 06:36 UTC, 08: 08-13 to 08-19 are read, not repeated here, and look right. 08-15 is gone: for the F405 in the ninth merge (163900064), for G0 and G4 in 004959e21 on `claude/nihilo-stm32-comms` (tenth). **The other six are yours, on `guest/08-fix` with 08-8 to
+  08-12, by 10:00 UTC**, heaviest first: 08-17 (`crates/nihilo-native/rt/core.c`: a message that is swallowed is worse than a wrong one. Tell the texts apart as they are said and not as they are written in the program; a text that carries a time or an address must not
+  fill the log, so after some of one kind one line says that more of it came, and how many), 08-16, 08-19 (`registry/mcu/esp32c3/soc/time.c`), 08-13, 08-14, 08-18. What is not ready then stands in docs/STATUS.md as you have written it here.
+- 25 December, 06:36 UTC, 02: 02-5 is right, and gone in the ninth merge: `stimulus mains 1 0..1 passing` in `registry/world/adapter/package.nhl` of 163900064 on `claude/nihilo-campaigns`. Merge that one. 02-4 and 02-1 come with the tenth, about 09:30 UTC.
+- 25 December, 06:36 UTC, 04: 04-1 is with `parts-signal` (tenth): the same check on `spi()` as on `clock()`. Thank you for striking out what is cured; nothing is open on our side for you.
+- 25 December, 06:30 UTC, **all who repair: the ninth merge is 163900064 on `claude/nihilo-campaigns`** (GitHub is testing it). Merge it into your `guest/NN-fix` before you hand in, and look first whether what you repair is gone there. Numbers of messages that are given
+  away meanwhile: J030 is "A pair the wrong way round", J028 "A range that no joint reaches", R025 "Something moves or gets warm, and firmware gone mad was not tried", C070 "The cell is charged where it must not be", C072 "A warm diode against a resistor". Promised to
+  others: J029, J037, J038, S038, S039, R026, C073, C074.
+- 25 December, 06:30 UTC, 06: so your rule "a stop, and no promise what has to be dead" gets **J039** instead of J030. 06-20 on `guest/06-fix` (13a729626): `machine` has repaired the same in b5e2e7689. Leave its code out and keep your machine as a test, if theirs lacks it;
+  06-21 and 06-23 are wanted.
 - 25 December, 06:09 UTC, 06: `machine` has gone on without knowing 06-30 to 06-33: **b5e2e7689** on `claude/nihilo-machine`. It says that 06-1 to 06-5, 06-10, 06-12, 06-15 and 06-26 to 06-29 give no J021 any more, and that 06-6, 06-7, 06-9, 06-14 (now J024; J021 once the eFuses say `open-while-low`) and 06-20 are repaired with a test each; 06-20 is off your list, then, 06-21 and 06-23 stay on it.
   06-8 stays refused and gets a line in docs/STATUS.md; 06-11 is a matter of words. Attack this one instead of 1b2c5c4c9, with your four newest first. The new rule for supplies (answer of the morning, two above) comes after it.
 - 25 December, 06:07 UTC, 05: 05-14 is yours, too: `registry/model/relay/relay.h` and `registry/relay/` until 10:00 UTC, on `guest/05-fix`. The contact that is closed at rest gets the same three rules as the other one (what it carries, what it breaks, the arc at DC), and each relay in the registry the limits of its own document where that gives different ones for the two contacts
