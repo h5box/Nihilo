@@ -730,9 +730,9 @@ fn add_names_the_module_that_feeds_a_chip() {
     for v in [&sensor, &second] {
         assert!(!news(v).iter().any(|f| f.contains("C011")), "{v:#}");
     }
-    let card = nihilo(&dir.0, &["add", "memory/spi-flash", "--type", "W25q16", "--name", "disk"]);
-    let wires = [first_added(&card, "wrote"), first_added(&card, "open")].concat();
-    assert!(wires.contains(&"brain.mcu.out(disk_cs) -- disk.CS".to_string()), "{card:#}");
+    nihilo(&dir.0, &["add", "memory/spi-flash", "--type", "W25q16", "--name", "disk"]);
+    let card = nihilo(&dir.0, &["add", "memory/spi-flash", "--type", "W25q16", "--name", "spare"]);
+    assert!(first_added(&card, "wrote").contains(&"brain.mcu.out(spare_cs) -- spare.CS".to_string()), "{card:#}");
 }
 
 /// Whatever is added, the device compiles afterwards, or nobody could add the next part.
@@ -747,6 +747,30 @@ fn add_leaves_open_what_only_a_person_knows() {
     let open = first_added(&clamp, "open");
     assert_eq!(first_added(&clamp, "wrote"), [""; 0], "{clamp:#}");
     assert!(open[0].starts_with("busclamp: BusClamp(\"") && open[0].contains("PESD2CAN"), "{open:?}");
+}
+
+/// The select line of a bus belongs to the first part at it, and every further one gets an output.
+#[test]
+fn add_selects_every_part_of_a_bus_once() {
+    for (mcu, of) in [("mcu/stm32f4", "Stm32f405rg"), ("mcu/rp2350", "Rp2354aCore")] {
+        let dir = two_supplies(&format!("select-{of}"));
+        nihilo(&dir.0, &["add", mcu, "--type", of, "--name", "brain"]);
+        for (name, ty) in [("one", "W25q16"), ("two", "W25q32"), ("three", "W25q64")] {
+            let v = nihilo(&dir.0, &["add", "memory/spi-flash", "--type", ty, "--name", name]);
+            let wrote = first_added(&v, "wrote");
+            let own = wrote.iter().filter(|l| l.contains(&format!("({name}_cs)"))).count();
+            assert_eq!(own, usize::from(name != "one"), "{v:#}");
+            assert!(!first_added(&v, "open").iter().any(|l| l.contains("cs")), "{v:#}");
+            let new = v["result"]["findings"].as_array().unwrap();
+            assert!(!new.iter().any(|f| f["severity"] == "error"), "{v:#}");
+        }
+        // The firmware knows the bus, whose line selects the first, and the outputs for the others.
+        let header = nihilo(&dir.0, &["explain", "board.h"]).to_string();
+        for name in ["BOARD_SPI ", "BOARD_TWO_CS ", "BOARD_THREE_CS "] {
+            assert!(header.contains(&format!("#define {name}")), "{header}");
+        }
+        assert!(!header.contains("BOARD_ONE_CS"), "{header}");
+    }
 }
 
 /// The pins of a part tell what goes where, more than their ranges and the names of a port do.

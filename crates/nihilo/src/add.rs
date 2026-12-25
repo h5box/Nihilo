@@ -376,16 +376,15 @@ impl Plan<'_> {
         }
     }
 
-    /// The line that selects a part on a bus of several is an output of its own.
+    /// The select line of a bus goes to the first part at it, with the rest of the port. Every
+    /// further one is selected by an output of its own.
     fn select(&mut self, port: &PortDef, def: &PartDef) {
-        let own = self.d.functions.iter().any(|f| f.interface == Interface::Spi && f.pins.iter().any(|(role, _)| role == "cs"));
         let Some((_, pin)) = port.roles.iter().find(|(role, _)| port.interface == Interface::Spi && role == "cs") else { return };
-        if !own {
-            let mcu = self.mcu().unwrap_or("mcu");
-            let line =
-                format!("{mcu}.out({}) -- {}.{}", self.free_label(&format!("{}_cs", self.name)), self.name, written(&def.pins[*pin].name));
-            let to = if self.lines.iter().any(|l| l.starts_with(&format!("{mcu}.spi("))) { &mut self.lines } else { &mut self.open };
-            to.push(line);
+        let bus = self.d.functions.iter().find(|f| f.interface == Interface::Spi);
+        let taken = bus.is_some_and(|f| f.pins.iter().any(|(role, _)| role == "cs"));
+        if let Some(mcu) = self.mcu().filter(|_| taken) {
+            let label = self.free_label(&format!("{}_cs", self.name));
+            self.lines.push(format!("{mcu}.out({label}) -- {}.{}", self.name, written(&def.pins[*pin].name)));
         }
     }
 
@@ -409,9 +408,10 @@ impl Plan<'_> {
     }
 
     /// The supply to use for something that takes `range`: one that stays within it by what its
-    /// maker promises, if there is one, and never beyond what destroys it where another will do. Of those the one the microcontroller runs on, so that their
-    /// signals match, or one that a regulator keeps. What the part makes of it by a regulator of its
-    /// own, `makes_volts`, has to be less.
+    /// maker promises, if there is one, and never beyond what destroys it where another will do. Of
+    /// those the one the microcontroller runs on, so that their signals match, or one that a
+    /// regulator keeps. What the part makes of it by a regulator of its own, `makes_volts`, has to
+    /// be less.
     fn supply(&self, range: Option<Range>, absolute: Option<Range>, makes_volts: f64) -> Option<String> {
         let powers_mcu = |n: &&Net| {
             let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
