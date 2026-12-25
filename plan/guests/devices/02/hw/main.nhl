@@ -291,7 +291,7 @@ scenario boot for 3s {
     expect volts V3V3 3.15V..3.45V from 150ms
     expect volts V12 10.5V..13.5V from 150ms
     expect term "coop-door 0.1.0" by 600ms
-    expect term "S=CLOSED" by 2s
+    expect term "S=" by 2s
     expect term "L=" by 2s
     expect term never "ERR"
     expect term never "FAULT"

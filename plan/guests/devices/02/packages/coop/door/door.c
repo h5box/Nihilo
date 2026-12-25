@@ -41,6 +41,7 @@ typedef struct door_state {
     bool touching_hen;
     bool had_hen_touch;
     bool hen_cleared_reported;
+    bool above_hen;
     uint8_t pos_state;  /* 0 = mid, 1 = closed, 2 = open */
     bool sw_top_closed;
     bool sw_bot_closed;
@@ -107,6 +108,8 @@ static void power(nh_part *p, void *state, bool on) {
         .last_tell_t = nh_now(p),
     };
     /* Set initial switch state immediately at t=0. */
+    double hen_y0 = nh_stimulus(p, STIM_HEN_POS);
+    s->above_hen = (hen_y0 < 0.0) || (s->y >= hen_y0 - 0.002);
     bool top_broken = nh_stimulus(p, STIM_TOP_BROKEN) >= 0.5;
     bool bot_broken = nh_stimulus(p, STIM_BOT_BROKEN) >= 0.5;
     s->sw_motor_closed = nh_stimulus(p, STIM_MOTOR_OPEN) < 0.5;
@@ -162,9 +165,14 @@ static void wake(nh_part *p, void *state) {
     double f_em = KF_N_PER_A * amps;
     double f_gear_drag = KF_N_PER_A * I0_UP; /* 8.13 N internal brush/gearbox dry friction */
 
-    /* Hen contact force (upward on door, equal and opposite downward on hen). */
+    /* Hen contact force (upward on door, equal and opposite downward on hen).
+     * Only engages when the door was above the hen and descends onto it (prevents an
+     * unphysical spring launch if hen_pos is set above an already-closed door). */
+    if (hen_y < 0.0 || s->y >= hen_y - 0.002) {
+        s->above_hen = true;
+    }
     double f_hen = 0.0;
-    if (hen_y >= 0.0 && s->y < hen_y) {
+    if (hen_y >= 0.0 && s->above_hen && s->y < hen_y) {
         double pen = hen_y - s->y;
         double damp = 0.15 * sqrt(hen_k * EFF_MASS_KG);
         f_hen = hen_k * pen + damp * (s->v < 0.0 ? -s->v : 0.0);
@@ -258,20 +266,27 @@ static void on_stimulus(nh_part *p, void *state, int index, double value) {
     door_state *s = state;
     if (!s->initialized)
         return;
-    if (index == STIM_START_POS && nh_now(p) <= 2 * NH_MS) {
+    if (index == STIM_START_POS) {
         if (value < 0.0)
             value = 0.0;
         if (value > TRAVEL_M)
             value = TRAVEL_M;
         s->y = value;
         s->v = 0.0;
+        double hen_y = nh_stimulus(p, STIM_HEN_POS);
+        s->above_hen = (hen_y < 0.0) || (s->y >= hen_y - 0.002);
         update_switches(p, s);
         report_position(p, s);
-    } else if (index == STIM_HEN_POS && value < 0.0) {
-        s->touching_hen = false;
-        s->had_hen_touch = false;
-        s->hen_cleared_reported = false;
-        s->hen_max_n = 0.0;
+    } else if (index == STIM_HEN_POS) {
+        if (value < 0.0) {
+            s->touching_hen = false;
+            s->had_hen_touch = false;
+            s->hen_cleared_reported = false;
+            s->hen_max_n = 0.0;
+            s->above_hen = true;
+        } else {
+            s->above_hen = (s->y >= value - 0.002);
+        }
     } else if (index == STIM_TOP_BROKEN || index == STIM_BOT_BROKEN || index == STIM_MOTOR_OPEN) {
         update_switches(p, s);
     }
