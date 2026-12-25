@@ -1,4 +1,4 @@
 kind = proof
 net = b/OUT
 limit = 1V
-why = the package of the AMS1117 has no diode from output to input (that of the AP2112K has one), so nothing leads back
+why = the diode in the AMS1117 leads from the output back to the input, and so the second supply of the output reaches the net that is cut

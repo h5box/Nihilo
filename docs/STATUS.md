@@ -194,19 +194,18 @@ chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of th
 the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 26 machines made to
-fool the proof 16 are alive after the stop, and this finds 13. Every stop is tried
+fool the proof 16 are alive after the stop, and this finds 14. Every stop is tried
 with the supplies a tenth higher and a tenth lower as well, and with gates that keep their charge.
 
 It looks only at the nets of `cuts`, not at other supplies or at what falls, and it presses a button that stays
 pressed: what comes back once it is let go of is said, but is no fault.
 
-That firmware gone mad found nothing is no proof. Six kinds of machines are known in which something gets past the stop and it says nothing:
+That firmware gone mad found nothing is no proof. Five kinds of machines are known in which something gets past the stop and it says nothing:
 
 | what gets past the stop | why it is not seen | who says so instead |
 |---|---|---|
 | a beat that comes from the world outside, through a capacitor | the pins move, the sources of the world stand still | nobody: the proof counts them as standing still, too, and says J021 |
 | a chip whose package has no model | in the simulator it does nothing | J020 |
-| a supply that comes back from the output of a regulator to its input | the package has no diode there, so the simulator has none | J020 |
 | a multiplexer fed through its inputs | the package does not say which supply the protection of a pin leads to | J020 |
 | boards whose grounds no wire joins | all boards have one ground in the simulator | J020, and J002 for the missing wire |
 | a ground wire so thin that a load lifts the ground of the button | the same | nobody: the proof knows no resistance of wires either, and at most J005 says that the cable is not judged |
@@ -347,6 +346,9 @@ point. Closed chains and a base that moves cannot be said.
   board count that a transistor and a coil make more heat as they get warm.
 - A regulator has no thermal shutdown and no undershoot beyond its output resistance. One that its enable pin has
   switched off takes exactly nothing, where the real one takes up to a microampere or so.
+- What flows from the output of a linear regulator back to its input, when the input falls first, is a diode in its package. Where the
+  datasheet names it only the resistance is an estimate, elsewhere the diode is one, too; the package says which. The 78L05 and L78M05
+  have none, because theirs begins to conduct at some 7 V, and for the TPS7A4700 the document says nothing.
 - A fuse never blows and never trips: it is a small resistance. Carrying more than its rating is
   reported like for any other part (`S003`).
 - Of a part with several elements, such as a pair of diodes, `volts` and `amps` are judged at the
