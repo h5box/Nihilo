@@ -1,3 +1,0 @@
-kind = alarm
-net = b/OUT
-why = below 1.076 V at EN/UVLO the path is open (TI SLVSFC9C, pages 9 and 22)

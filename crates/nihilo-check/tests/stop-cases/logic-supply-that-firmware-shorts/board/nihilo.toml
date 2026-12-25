@@ -1,3 +1,0 @@
-[device]
-name = "board"
-firmware = ["fw/main.c"]

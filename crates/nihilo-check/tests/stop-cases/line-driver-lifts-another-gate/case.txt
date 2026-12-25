@@ -1,0 +1,4 @@
+kind = proof
+net = plate/HEAT
+limit = 1V
+why = a MAX3232 makes 5.5 V for its line, and 47k of it hold a gate that the contact has let go of

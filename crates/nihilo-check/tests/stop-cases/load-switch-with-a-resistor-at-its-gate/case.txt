@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = 100 ohm lift the gate of the switch at CT, and the package only says what the chip does by itself

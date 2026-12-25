@@ -2254,6 +2254,13 @@ impl Circuit {
                     Trust::No
                 }
             }
+            Some((_, inputs, false)) if inputs.iter().any(|n| self.rests_at(*n, f.part).is_some_and(|v| v < ASLEEP)) => {
+                if above {
+                    Trust::No
+                } else {
+                    enough(source / RAIL - self.dropped(from))
+                }
+            }
             Some((_, _, false)) if f.inputs.iter().all(high) => {
                 if above {
                     enough(gives - source)

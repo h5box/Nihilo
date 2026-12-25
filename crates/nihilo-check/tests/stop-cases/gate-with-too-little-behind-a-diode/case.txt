@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = 2.5 V behind a diode of silicon are 1.8 V, and the datasheet of the gate says nothing below 2 V

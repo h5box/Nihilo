@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = the controller pulls the feedback of the converter low through a diode; it goes all open, and 24 V less a diode stay where 4 V may

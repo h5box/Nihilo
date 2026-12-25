@@ -348,8 +348,8 @@ fn machines_of_another_reader() {
         "chip-without-a-model",
         "feedback-through-a-regulator",
         "no-ground-wire",
-        "fuse-chip-enabled-beside-the-button",
-        "gate-with-too-little-behind-a-diode",
+        "supply-a-little-too-low",
+        "three-silicon-diodes-in-the-supply",
     ];
     let unsolved = ["boost-converter-with-a-shunt"];
     let cases = Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-check/tests/stop-cases");
@@ -384,5 +384,5 @@ fn machines_of_another_reader() {
         }
     });
     let wrong = wrong.into_inner().unwrap();
-    assert!(wrong.is_empty() && all.len() == 73, "{wrong:#?} of {}", all.len());
+    assert!(wrong.is_empty() && all.len() == 74, "{wrong:#?} of {}", all.len());
 }

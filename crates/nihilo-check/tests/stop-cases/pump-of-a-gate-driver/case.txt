@@ -1,3 +1,0 @@
-kind = proof
-net = b/OUT
-why = the pump of a DRV8701 lifts VCP 9 V above VM (TI SLVSCX5B, page 7), and its package begins at 0 V

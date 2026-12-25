@@ -1,0 +1,4 @@
+kind = alarm
+net = plate/HEAT
+limit = 1V
+why = 82k beside the contact leave 0.2 V at a coil that lets go at 2.4 V

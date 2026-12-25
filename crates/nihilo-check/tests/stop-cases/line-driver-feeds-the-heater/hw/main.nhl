@@ -1,0 +1,10 @@
+use warmer
+
+machine Bench {
+    plate: Warmer
+    stop cold { press plate/knob; cuts plate/HEAT ..4V; within 50ms }
+}
+
+scenario pushed for 180ms {
+    at 60ms stop cold
+}
