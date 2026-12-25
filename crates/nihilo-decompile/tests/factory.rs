@@ -89,7 +89,8 @@ device Lamp {
     back("signs", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
 }
 
-/// Text beside a part on the solder side comes back as `text "..." near PART`.
+/// Text beside a part on the solder side comes back as `text "..." near PART` (or `near PART.PIN`),
+/// with a D020 note that the exact place on the old board is not kept.
 #[test]
 fn text_beside_a_part_on_the_solder_side() {
     let source = r#"
@@ -122,14 +123,82 @@ device Under {
         "unexpected D020 warning: {}",
         rendered(&found.notes)
     );
+    assert!(
+        found.notes.0.iter().any(|d| d.code == "D020" && d.severity == nihilo_ir::Severity::Note && d.message.contains("place")),
+        "expected D020 note that solder-side place is not kept: {}",
+        rendered(&found.notes)
+    );
     let new = back("solder-text", &old, &l, &files).unwrap_or_else(|e| panic!("{e}"));
-    let on_bottom = new
-        .board
-        .texts
-        .iter()
-        .any(|t| t.text == "BOT" && matches!(t.place, nihilo_ir::TextPlace::Near { part, pin: None } if new.is_below(part)));
+    let on_bottom =
+        new.board.texts.iter().any(|t| t.text == "BOT" && matches!(t.place, nihilo_ir::TextPlace::Near { part, .. } if new.is_below(part)));
     assert!(on_bottom, "expected bottom-side text near bottom part, got: {:?}", new.board.texts);
     once_more("solder-text", &new).unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Solder-side contact labels keep their pin (`near PART.PIN`) so a rebuilt board prints them beside
+/// the same contact and `nihilo check` (`C017`) judges them.
+#[test]
+fn contact_labels_on_the_solder_side() {
+    let good = r#"
+use connector/header
+use led/indicator
+use passive
+
+device Polar {
+    net VIN 5V
+    net GND ground
+    j: Header4
+    j.P1 -- VIN
+    j.P2 -- GND
+    j.P3 -- VIN
+    j.P4 -- GND
+    VIN -- r: Res(1k) -- d: Led(green) -- GND
+    board {
+        size 30mm x 20mm
+        place d bottom
+        text "+" near d.A
+        text "-" near d.K
+    }
+}
+"#;
+    let old = design(good);
+    let Some(l) = laid_out(&old) else { return };
+    assert!(l.texts.iter().any(|t| t.text == "+" && t.face == nihilo_ir::Face::Bottom), "{:?}", l.texts);
+    assert!(l.texts.iter().any(|t| t.text == "-" && t.face == nihilo_ir::Face::Bottom), "{:?}", l.texts);
+    let files = factory_files(&old, &l);
+    let found = nihilo_decompile::decompile(&files, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    assert!(
+        found.notes.0.iter().any(|d| d.code == "D020" && d.severity == nihilo_ir::Severity::Note && d.message.contains("place")),
+        "expected D020 note that solder-side place is not kept: {}",
+        rendered(&found.notes)
+    );
+    let new = back("solder-pins", &old, &l, &files).unwrap_or_else(|e| panic!("{e}"));
+    for (word, want_pin) in [("+", "A"), ("-", "K")] {
+        let ok = new.board.texts.iter().any(|t| {
+            t.text == word
+                && matches!(t.place, nihilo_ir::TextPlace::Near { part, pin: Some(pin) }
+                    if new.is_below(part) && new.def(part).pins[pin].name == want_pin)
+        });
+        assert!(ok, "expected `{word}` near bottom pin {want_pin}, got: {:?}\n{}", new.board.texts, text(&found, "hw/main.nhl"));
+    }
+    once_more("solder-pins", &new).unwrap_or_else(|e| panic!("{e}"));
+
+    // A wrong contact label ("VCC" beside ground pin d.K) must still trigger C017 after decompile.
+    let bad = good.replace("text \"+\" near d.A\n        text \"-\" near d.K", "text \"VCC\" near d.K");
+    let old_bad = design(&bad);
+    let Some(l_bad) = laid_out(&old_bad) else { return };
+    assert!(l_bad.texts.iter().any(|t| t.text == "VCC" && t.face == nihilo_ir::Face::Bottom), "{:?}", l_bad.texts);
+    let files_bad = factory_files(&old_bad, &l_bad);
+    let found_bad = nihilo_decompile::decompile(&files_bad, &Registry::standard()).unwrap_or_else(|e| panic!("{}", rendered(&e)));
+    let new_bad = compiled(&found_bad);
+    let design_bad = new_bad.design.as_ref().unwrap_or_else(|| panic!("{}", text(&found_bad, "hw/main.nhl")));
+    let diags = nihilo_check::check(design_bad);
+    assert!(
+        diags.0.iter().any(|d| d.code == "C017"),
+        "expected C017 for solder-side \"VCC\" beside ground pin, got: {}\n{}",
+        rendered(&diags),
+        text(&found_bad, "hw/main.nhl")
+    );
 }
 
 /// Plots of KiCad, from the project that Nihilo writes for it. Its lists have no

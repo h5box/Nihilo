@@ -13,7 +13,7 @@ use crate::source::{Look, ScrewHole, Text};
 use crate::wiring::Wiring;
 use nihilo_geom::Point;
 use nihilo_ir::math::Exact as _;
-use nihilo_ir::{Cutout, Diag, Diags, Face};
+use nihilo_ir::{Cutout, Diag, Diags, Face, PadKind};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// What is written on both sides.
@@ -32,10 +32,70 @@ fn is_text(text: &str) -> bool {
 
 /// How far from a bottom-side part or its pads a solder-side text may sit (`nihilo-fab`'s reach).
 const BOTTOM_TEXT_REACH_MM: f64 = 10.0;
+/// Margin by which one pin's pad must stand closer than any other pin's pad on the same part
+/// before a solder-side text is bound to that pin (`near PART.PIN`).
+const PIN_TIE_MM: f64 = 0.15;
+
+/// Nearest bottom-side part (and its nearest surface-mount pin, if one pad stands clearly closest)
+/// within reach of a solder-side text.
+fn nearest_bottom(w: &Writing, lands: &[crate::lands::Land], found: &Found, library: &Library) -> Option<(usize, Option<usize>)> {
+    let reach = BOTTOM_TEXT_REACH_MM + 0.4 * w.height * w.text.chars().count() as f64;
+    let far_from = |p: &parts::Part| {
+        let pads = p.fit.lands.iter().flatten().filter_map(|&l| lands.get(l).map(|land| distance(w.at, land.at)));
+        pads.fold(distance(w.at, p.fit.at), f64::min)
+    };
+    let (part, _) = found
+        .parts
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| p.fit.layer == Face::Bottom)
+        .map(|(i, p)| (i, far_from(p)))
+        .filter(|(_, d)| *d <= reach)
+        .min_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)))?;
+    let p = &found.parts[part];
+    let pin = library.types.get(p.ty).and_then(|t| {
+        let fp = t.footprint(p.footprint);
+        let mut by_pin: BTreeMap<usize, (f64, bool)> = BTreeMap::new();
+        for (pad, land) in fp.pads.iter().zip(&p.fit.lands) {
+            if pad.kind == PadKind::Npth {
+                continue;
+            }
+            let Some(land) = land.and_then(|l| lands.get(l)) else { continue };
+            let Some(pin_idx) = t.def.pins.iter().position(|pin| pin.pads.contains(&pad.num)) else { continue };
+            let d = distance(w.at, land.at);
+            let tht = pad.kind == PadKind::Tht;
+            by_pin
+                .entry(pin_idx)
+                .and_modify(|(best, is_tht)| {
+                    *best = best.min(d);
+                    *is_tht |= tht;
+                })
+                .or_insert((d, tht));
+        }
+        // Through-hole pin labels print on the component side (`surface::pin_face`), so only
+        // surface-mount pins keep a solder-side text on the bottom.
+        let mut pins: Vec<(usize, f64, bool)> = by_pin.into_iter().map(|(i, (d, tht))| (i, d, tht)).collect();
+        pins.sort_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)));
+        let (best_pin, best_d, best_tht) = *pins.first()?;
+        if best_tht {
+            return None;
+        }
+        let second_d = pins.get(1).map_or(f64::INFINITY, |(_, d, _)| *d);
+        (second_d - best_d > PIN_TIE_MM).then_some(best_pin)
+    });
+    Some((part, pin))
+}
 
 /// Texts of the board itself: neither designators nor values, nor what is written
 /// beside it.
-pub fn texts(outline: &Outline, lands: &[crate::lands::Land], writings: &[Writing], found: &Found, notes: &mut Diags) -> Vec<Text> {
+pub fn texts(
+    outline: &Outline,
+    lands: &[crate::lands::Land],
+    writings: &[Writing],
+    found: &Found,
+    library: &Library,
+    notes: &mut Diags,
+) -> Vec<Text> {
     let Outline { min, width, height, .. } = *outline;
     let on_board = |w: &&Writing| (min.0..=min.0 + width).contains(&w.at.0) && (min.1..=min.1 + height).contains(&w.at.1);
     let designators = found.parts.iter().map(|p| &p.designator).chain(found.list.iter().map(|l| &l.designator));
@@ -54,22 +114,8 @@ pub fn texts(outline: &Outline, lands: &[crate::lands::Land], writings: &[Writin
     let mut below: Vec<&str> = Vec::new();
     for w in writings.iter().filter(on_board).filter(|w| !of_part(w) && (w.exact || is_text(&w.text))) {
         if w.layer == Face::Bottom {
-            let reach = BOTTOM_TEXT_REACH_MM + 0.4 * w.height * w.text.chars().count() as f64;
-            let far_from = |p: &parts::Part| {
-                let pads = p.fit.lands.iter().flatten().filter_map(|&l| lands.get(l).map(|land| distance(w.at, land.at)));
-                pads.fold(distance(w.at, p.fit.at), f64::min)
-            };
-            let nearest = found
-                .parts
-                .iter()
-                .enumerate()
-                .filter(|(_, p)| p.fit.layer == Face::Bottom)
-                .map(|(i, p)| (i, far_from(p)))
-                .filter(|(_, d)| *d <= reach)
-                .min_by(|a, b| a.1.total_cmp(&b.1).then_with(|| a.0.cmp(&b.0)))
-                .map(|(i, _)| i);
-            if let Some(part) = nearest {
-                out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact, near: Some(part) });
+            if let Some(target) = nearest_bottom(w, lands, found, library) {
+                out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact, near: Some(target) });
             } else {
                 below.push(&w.text);
             }
@@ -77,11 +123,22 @@ pub fn texts(outline: &Outline, lands: &[crate::lands::Land], writings: &[Writin
             out.push(Text { text: w.text.clone(), at: w.at, rot: w.rot, height: w.height, sure: w.exact, near: None });
         }
     }
+    let moved: Vec<&str> = out.iter().filter(|t| t.near.is_some()).map(|t| t.text.as_str()).collect();
+    if !moved.is_empty() {
+        let (is, its) = if moved.len() == 1 { ("is", "its") } else { ("are", "their") };
+        let text = format!("{} on the solder side {is} written with `near`, so {its} place on the old board is not kept", quoted(&moved));
+        notes.push(
+            Diag::note("D020", text).help(
+                "`text ... at` prints on the component side only; a new board places solder-side texts afresh beside the part or pin",
+            ),
+        );
+    }
     if !below.is_empty() {
         let text = format!("the solder side says {}, with no part there to put it beside", quoted(&below));
         notes.push(
-            Diag::warning("D020", text)
-                .help("`text ... at` prints on the component side; `text ... near PART` prints on the solder side beside a part there"),
+            Diag::warning("D020", text).help(
+                "`text ... at` prints on the component side; `text ... near PART` or `near PART.PIN` prints on the solder side beside a part there",
+            ),
         );
     }
     let unsure: Vec<&str> = out.iter().filter(|t| !t.sure).map(|t| t.text.as_str()).collect();
@@ -267,12 +324,28 @@ mod tests {
             cutouts: Vec::new(),
             holes: Vec::new(),
         };
-        let texts = texts(&outline, &[], &written, &found, &mut Diags::default());
+        let library = Library::new(&nihilo_lang::Project::detached(), &mut Diags::default());
+        let texts = texts(&outline, &[], &written, &found, &library, &mut Diags::default());
         assert_eq!(texts.iter().map(|t| t.text.as_str()).collect::<Vec<_>>(), ["5PARE"]);
     }
 
     #[test]
-    fn solder_side_text_near_bottom_part_and_without() {
+    fn solder_side_text_near_bottom_part_and_pin() {
+        let library = Library::new(&nihilo_lang::Project::detached(), &mut Diags::default());
+        let ty = library.types.iter().position(|t| t.def.name == "Led" && t.def.pins.len() == 2).expect("Led in library");
+        let fp = library.types[ty].footprint(0);
+        assert_eq!(fp.pads.len(), 2);
+        let land = |at: Point| crate::lands::Land {
+            at,
+            layer: Face::Bottom,
+            hole: None,
+            ring: Vec::new(),
+            form: crate::lands::Measured { shape: nihilo_ir::PadShape::Rect, w: 0.8, h: 0.9, rot: 0.0, error: 0.0 },
+            net: None,
+            paste: true,
+            label: Default::default(),
+        };
+        let lands = [land((9.2, 10.0)), land((10.8, 10.0))];
         let outline = Outline {
             min: (0.0, 0.0),
             width: 50.0,
@@ -283,12 +356,19 @@ mod tests {
             holes: Vec::new(),
         };
         let bottom_part = parts::Part {
-            designator: "R1".into(),
+            designator: "D1".into(),
             listed: None,
-            ty: 0,
+            ty,
             footprint: 0,
             rows: Vec::new(),
-            fit: crate::search::Fit { at: (10.0, 10.0), rot: 0.0, layer: Face::Bottom, lands: Vec::new(), holes: Vec::new(), off: 0.0 },
+            fit: crate::search::Fit {
+                at: (10.0, 10.0),
+                rot: 0.0,
+                layer: Face::Bottom,
+                lands: vec![Some(0), Some(1)],
+                holes: Vec::new(),
+                off: 0.0,
+            },
             certain: true,
             turnable: false,
             side_assumed: false,
@@ -304,15 +384,52 @@ mod tests {
             readings: text.chars().map(|c| vec![c]).collect(),
         };
         let found = Found { parts: vec![bottom_part], list: Vec::new() };
-        let written = [make("BOT", (12.0, 10.0)), make("FAR", (45.0, 25.0))];
+        let written = [make("+", (9.2, 11.5)), make("BOT", (10.0, 11.5)), make("FAR", (45.0, 25.0))];
         let mut notes = Diags::default();
-        let out = texts(&outline, &[], &written, &found, &mut notes);
-        assert_eq!(out.len(), 1);
-        assert_eq!(out[0].text, "BOT");
-        assert_eq!(out[0].near, Some(0));
-        assert_eq!(notes.0.len(), 1, "{notes:?}");
-        assert_eq!(notes.0[0].code, "D020");
-        assert!(notes.0[0].message.contains("\"FAR\""), "{}", notes.0[0].message);
-        assert!(notes.0[0].help.as_deref().is_some_and(|h| h.contains("near PART")), "{:?}", notes.0[0].help);
+        let out = texts(&outline, &lands, &written, &found, &library, &mut notes);
+        let pin0 = library.types[ty].def.pins.iter().position(|pin| pin.pads.contains(&fp.pads[0].num)).expect("pad 0 pin");
+        assert_eq!(out.len(), 2);
+        assert_eq!((out[0].text.as_str(), out[0].near), ("+", Some((0, Some(pin0)))));
+        assert_eq!((out[1].text.as_str(), out[1].near), ("BOT", Some((0, None))));
+        assert_eq!(notes.0.len(), 2, "{notes:?}");
+        assert_eq!((notes.0[0].code.as_str(), notes.0[0].severity), ("D020", nihilo_ir::Severity::Note));
+        assert!(notes.0[0].message.contains("place"), "{}", notes.0[0].message);
+        assert_eq!((notes.0[1].code.as_str(), notes.0[1].severity), ("D020", nihilo_ir::Severity::Warning));
+        assert!(notes.0[1].message.contains("\"FAR\""), "{}", notes.0[1].message);
+        assert!(notes.0[1].help.as_deref().is_some_and(|h| h.contains("near PART.PIN")), "{:?}", notes.0[1].help);
+
+        // A bottom-side through-hole part must stay `near PART` (not `near PART.PIN`), because
+        // `surface::pin_face` prints through-hole pin names on the component side.
+        let tht_ty = library.types.iter().position(|t| t.def.name == "Header4").expect("Header4 in library");
+        let tht_lands = [land((20.0, 10.0)), land((20.0, 12.54)), land((20.0, 15.08)), land((20.0, 17.62))];
+        let tht_part = parts::Part {
+            designator: "J1".into(),
+            listed: None,
+            ty: tht_ty,
+            footprint: 0,
+            rows: Vec::new(),
+            fit: crate::search::Fit {
+                at: (20.0, 13.81),
+                rot: 0.0,
+                layer: Face::Bottom,
+                lands: vec![Some(0), Some(1), Some(2), Some(3)],
+                holes: Vec::new(),
+                off: 0.0,
+            },
+            certain: true,
+            turnable: false,
+            side_assumed: false,
+            by_pads: false,
+        };
+        let tht_out = texts(
+            &outline,
+            &tht_lands,
+            &[make("LINK", (20.0, 8.5))],
+            &Found { parts: vec![tht_part], list: Vec::new() },
+            &library,
+            &mut Diags::default(),
+        );
+        assert_eq!(tht_out.len(), 1);
+        assert_eq!(tht_out[0].near, Some((0, None)));
     }
 }

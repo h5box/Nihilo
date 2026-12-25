@@ -62,7 +62,7 @@ fn attempt(files: &[File], registry: &Registry, others: &BTreeSet<String>, notes
     let image = firmware::find(files, notes);
     let title = title(&board, files);
     let modules = modules::find(&base, &library, &found, &wiring);
-    let texts = extras::texts(&board.outline, &board.lands.pads, &writings, &found, notes);
+    let texts = extras::texts(&board.outline, &board.lands.pads, &writings, &found, &library, notes);
     let look = Look { letters: extras::letters(&texts, notes), ..extras::look(files) };
     let (holes, cutouts) = extras::screw_holes(&board, &found, notes);
     let mut sheet = Sheet {
