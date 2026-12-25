@@ -41,7 +41,12 @@ What the simulation leaves out stands in [LIMITS.md](LIMITS.md), what was assume
 
 TOPIC = """    Topic { name: "status", file: "docs/STATUS.md", about: "what a green run does not say", text: include_str!("../../../docs/STATUS.md") },
 """
-TOPICS = """    Topic { name: "status", file: "docs/STATUS.md", about: "what was tried and what was not", text: include_str!("../../../docs/STATUS.md") },
+TOPICS = """    Topic {
+        name: "status",
+        file: "docs/STATUS.md",
+        about: "what was tried and what was not",
+        text: include_str!("../../../docs/STATUS.md"),
+    },
     Topic {
         name: "limits",
         file: "docs/LIMITS.md",
@@ -71,7 +76,7 @@ TEST = """
 # Who means a section that has moved: file, old words, new words.
 WORDS = [
     ("crates/nihilo/src/explain.rs", TOPIC, TOPICS),
-    ("crates/nihilo/src/explain.rs", "diagnostics, status)", "diagnostics, status, limits, estimates)"),
+    ("crates/nihilo/src/explain.rs", "diagnostics, status, truth)", "diagnostics, status, limits, estimates, truth)"),
     ("crates/nihilo/src/explain.rs", TESTS, TESTS + TEST),
     ("crates/nihilo/src/assumed.rs", "docs/STATUS.md", "docs/ESTIMATES.md"),
     ("crates/nihilo/src/replay.rs", "simulation leaves out, docs/STATUS.md", "simulation leaves out, docs/LIMITS.md"),
