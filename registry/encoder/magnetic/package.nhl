@@ -176,7 +176,7 @@ part Mt6816 {
     param pulses number at-least 1
     catalog "mt6816.csv"
 
-    cell io { supply VDD; vih 0.7; vil 0.3; drive 100ohm; max 2mA; over-supply 0V }
+    cell io { supply VDD; vih 0.7; vil 0.3; drive 100ohm; max 2mA; absolute -0.5V..; over-supply 0V }
     pin 1 CSN input supply VDD vih 0.7 vil 0.3 pull 50k over-supply 0.3V
     // High for SPI, low for A, B and Z. More than VDD only to burn its memory.
     pin 2 HVPP input supply VDD vih 0.7 vil 0.3 pull 150k absolute -0.5V..8V operating 7V..7.2V
@@ -217,16 +217,16 @@ part As5600 {
     // alone, which wants 1 uF of less than 100 milliohms.
     pin 2 VDD3V3 power-out operating 3V..3.6V absolute -0.3V..4V required
     // Analog, or the pulse that a register asks for: 10 kohm and more behind it, 1 nF at most.
-    pin 3 OUT analog
+    pin 3 OUT analog supply VDD5V absolute -0.3V.. over-supply 0.3V
     pin 4 GND ground
     // Left open. To ground it lets the angles be burnt by way of OUT, which the model does not have.
-    pin 5 PGO input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V pull 100k
+    pin 5 PGO input supply VDD5V vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V pull 100k
     // The levels are shares of VDD, and the document does not say which of the two is meant at 5 V.
     // Here it is VDD5V: pull the bus up to 5 V, or give the chip 3.3 V.
-    pin 6 SDA open-drain supply VDD5V vih 0.7 vil 0.3 drive 20ohm max 20mA over-supply 0.3V
-    pin 7 SCL input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V
+    pin 6 SDA open-drain supply VDD5V vih 0.7 vil 0.3 drive 20ohm max 20mA absolute -0.3V.. over-supply 0.3V
+    pin 7 SCL input supply VDD5V vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V
     // Low: the angle grows clockwise, seen from above. High: counter-clockwise.
-    pin 8 DIR input supply VDD5V vih 0.7 vil 0.3 over-supply 0.3V required
+    pin 8 DIR input supply VDD5V vih 0.7 vil 0.3 absolute -0.3V.. over-supply 0.3V required
     pin M SHAFT analog
     port i2c I2C { scl SCL; sda SDA; address 0x36; max 1MHz }
     port shaft SHAFT { shaft SHAFT }
@@ -266,8 +266,8 @@ part Mt6835 {
     class sensor
     brief "MagnTek MT6835GT-STD, 21 bits over SPI, A B Z and U V W, TSSOP-16"
 
-    cell in { supply VDD; vih 0.8; vil 0.2; over-supply 0V }
-    cell out { supply VDD; drive 100ohm; max 20mA; over-supply 0V }
+    cell in { supply VDD; vih 0.8; vil 0.2; absolute -0.5V..; over-supply 0V }
+    cell out { supply VDD; drive 100ohm; max 20mA; absolute -0.5V..; over-supply 0V }
     pin 1 U output cell out
     pin 2 V output cell out
     pin 3 W output cell out
@@ -280,7 +280,7 @@ part Mt6835 {
     pin 9 VDD power-in draws 28mA operating 3V..5.5V absolute -0.5V..6.5V  // draws: p6, 3.0V..5.5V
     pin 10 OUT output cell out
     // For the maker's tests: to ground, as in his circuit.
-    pin 11 TEST analog required
+    pin 11 TEST analog supply VDD absolute -0.5V.. over-supply 0V required
     pin 12 VSS ground
     pin 13 TEST_EN input cell in pull 250k
     pin 14 Z output cell out

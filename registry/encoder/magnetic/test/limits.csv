@@ -42,7 +42,9 @@ Mt6816,ambient,,-40C,125C,6
 Mt6816,esd-hbm,,,2.0kV,6
 As5600,absolute,VDD5V,-0.3V,6.1V,4
 As5600,absolute,VDD3V3,-0.3V,4.0V,4
-# not in the package (end): As5600,absolute,OUT,-0.3V,,4
+As5600,absolute,OUT,-0.3V,,4
+As5600,over-supply,OUT,,0.3V,4
+As5600,absolute,DIR PGO SCL SDA,-0.3V,,4
 # As5600: all digital or analog pins high VDD + 0.3 V.
 # not in the package (two): As5600,operating,VDD5V,4.5V,5.5V,5
 As5600,operating,VDD3V3,3.0V,3.6V,5
@@ -52,7 +54,9 @@ As5600,watts,,,50mW,4
 As5600,ambient,,-40C,125C,5
 As5600,esd-hbm,,,2kV,4
 Mt6835,absolute,VDD,-0.5V,6.5V,5
-# not in the package (end): Mt6835,absolute,TEST,-0.5V,,5
+Mt6835,absolute,TEST,-0.5V,,5
+Mt6835,over-supply,TEST,,0V,5
+Mt6835,absolute,A B CAL_EN CSN MISO MOSI OUT SCK TEST_EN U V W Z,-0.5V,,5
 # Mt6835: input voltage of these pins high is VDD.
 Mt6835,operating,VDD,3.0V,5.5V,5
 Mt6835,max,A,,20mA,5
@@ -111,6 +115,7 @@ Mt6816,junction,,,,-
 # Mt6816: read as Mt6816,max,A/U B/V OUT Z/W,,20mA,6
 # Mt6816: that is what the pins survive; the package has the 2 mA for which the levels are guaranteed, page 8
 Mt6816,max,A/U B/V OUT Z/W,,,-
+Mt6816,absolute,A/U B/V OUT Z/W,-0.5V,,6
 Mt6816,over-supply,A/U B/V OUT Z/W,,0V,6
 Mt6816,over-supply,CSN,,,-
 # As5600: IOL min 20 mA at VOL = 0.4 V (guaranteed level); the VOL row names 3 mA sink current
