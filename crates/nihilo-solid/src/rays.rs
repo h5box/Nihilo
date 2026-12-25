@@ -70,6 +70,11 @@ impl Rays {
         me
     }
 
+    /// At least as far as the farthest point from here.
+    pub fn reach(&self, from: V) -> f64 {
+        self.nodes.first().map_or(0.0, |all| (0..3).map(|i| (from[i] - all.low[i]).abs().max((all.high[i] - from[i]).abs())).sum())
+    }
+
     /// How far it goes until it meets a triangle, and which.
     pub fn first(&self, from: V, way: V) -> Option<(f64, usize)> {
         let mut best: Option<(f64, usize)> = None;

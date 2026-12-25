@@ -532,7 +532,8 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 let kind = a.one_of("an opening kind", OPENINGS)?;
                 let size_mm = a.size2()?;
                 let at_mm = if a.eat("at") { (a.mm()?, a.mm()?, a.mm()?) } else { (0.0, 0.0, 0.0) };
-                def.body.openings.push(Opening { kind, at_mm, size_mm });
+                let plugged_mm = if kind == OpeningKind::Plug && a.eat("plugged") { Some(a.size()?) } else { None };
+                def.body.openings.push(Opening { kind, at_mm, size_mm, plugged_mm });
             }
             "through" => {
                 let left = pin_arg(a.next("the left pin")?, &def.pins)?;
@@ -663,10 +664,7 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
             // The defaults are fractions of the supply.
             None => {
                 let fixed = |t: Option<Threshold>| t.is_some_and(|t| t.ratio == 0.0);
-                // A flag that only pulls down has no levels, unless something is read there.
-                let read = def.ports.iter().any(|x| x.roles.iter().any(|(_, pin)| *pin == i));
-                let only_pulls = p.kind == PinKind::OpenDrain && p.vih.is_none() && p.vil.is_none() && !read;
-                if p.kind.has_input() && !only_pulls && !(fixed(p.vih) && fixed(p.vil)) {
+                if def.listens(i) && !(fixed(p.vih) && fixed(p.vil)) {
                     complain("E022", format!("pin {} needs a `supply`, or `vih` and `vil` in volts", p.name), None);
                 }
             }
@@ -913,10 +911,12 @@ pub const PIN_ATTRS: &[&str] = &[
     "leakage",
     "clamp-max",
     "resolution",
+    "rests",
     "capacitance",
     "required",
     "optional",
     "inside",
+    "thermistor",
 ];
 
 const OPENINGS: &Words<OpeningKind> = &[
@@ -1018,9 +1018,20 @@ fn pin_attribute(attr: &str, a: &mut Args, p: &mut PinDef, cells: &BTreeMap<Stri
         }
         "capacitance" => p.farads = Some(a.quantity(Unit::Farad)?),
         "resolution" => p.resolution = Some(a.positive(Unit::Volt)?),
+        "rests" => {
+            if let (false, Some(arg)) = (p.kind == PinKind::Input, a.peek()) {
+                return Err(wrong(arg, "`rests` at an `input` pin only").help("it says at which level of an input the part keeps still"));
+            }
+            p.rests_high = Some(match a.next("`low` or `high`")? {
+                x if x.word() == Some("low") => false,
+                x if x.word() == Some("high") => true,
+                other => return Err(wrong(other, "`low` or `high`").help("the level at which the part keeps still: `rests low`")),
+            });
+        }
         "required" => p.required = true,
         "optional" => p.optional = true,
         "inside" => p.inside = true,
+        "thermistor" => p.thermistor = Some(a.string("what the chip does without one, in quotes")?.to_string()),
         _ => return Ok(false),
     }
     Ok(true)
@@ -1446,8 +1457,24 @@ fn two_pins(a: &mut Args, def: &PartDef) -> Result<(usize, usize), Diag> {
 /// What `near` means when nothing else is said.
 pub const NEAR_MM: f64 = 3.0;
 
-const RATING_WORDS: &[&str] =
-    &["watts", "volts", "amps", "peak-amps", "surge", "theta-ja", "theta-jb", "junction", "ambient", "esd-hbm", "esd-contact", "standoff"];
+const RATING_WORDS: &[&str] = &[
+    "watts",
+    "volts",
+    "amps",
+    "peak-amps",
+    "surge",
+    "theta-ja",
+    "theta-jb",
+    "junction",
+    "ambient",
+    "charge-ambient",
+    "esd-hbm",
+    "esd-contact",
+    "standoff",
+    "leaks",
+    "gate",
+    "wires",
+];
 
 fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
     let mut a = Args::new(n);
@@ -1455,15 +1482,19 @@ fn rating(n: &Syntax, r: &mut Ratings) -> Result<bool, Diag> {
         "watts" => r.watts = Some(a.positive(Unit::Watt)?),
         "volts" => r.volts = Some(a.positive(Unit::Volt)?),
         "amps" => r.amps = Some(a.positive(Unit::Ampere)?),
+        "leaks" => r.leaks_amps = Some(a.range(Unit::Ampere)?),
         "standoff" => r.standoff_volts = Some(a.positive(Unit::Volt)?),
+        "gate" => r.gate_volts = Some(a.positive(Unit::Volt)?),
         "peak-amps" => r.peak_amps = Some(a.positive(Unit::Ampere)?),
         "surge" => r.surge_seconds = Some(a.positive(Unit::Second)?),
         "theta-ja" => r.theta_ja = Some(a.positive(Unit::CelsiusPerWatt)?),
         "theta-jb" => r.theta_jb = Some(a.positive(Unit::CelsiusPerWatt)?),
         "junction" => r.junction_c = Some(a.range(Unit::Celsius)?),
         "ambient" => r.ambient_c = Some(a.range(Unit::Celsius)?),
+        "charge-ambient" => r.charge_ambient_c = Some(a.range(Unit::Celsius)?),
         "esd-hbm" => r.esd_hbm_volts = Some(a.positive(Unit::Volt)?),
         "esd-contact" => r.esd_contact_volts = Some(a.positive(Unit::Volt)?),
+        "wires" => r.wires_m2 = Some(a.range(Unit::SquareMetre)?),
         _ => return Ok(false),
     }
     a.done()?;

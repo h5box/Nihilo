@@ -2,10 +2,14 @@
  * datasheet; levels that last, of a line at rest or a break, are in the circuit: four switches
  * drive A and B, and the receiver compares their voltages.
  *
- * The model expects `supply VCC` and in the part the elements `switch high_a VCC A; switch low_a A GND;
- * switch high_b VCC B; switch low_b B GND`. The receiver gives high above `rises` and low below
- * `falls`, and in between it stays as it was. Where 0 V lies in between, a bus with a resistor at its end
- * and nobody who drives it says nothing sure, which is noted once.
+ * The model expects `supply VCC` and in the part the elements `switch high_a UP_A A; switch low_a A DOWN_A;
+ * switch high_b UP_B B; switch low_b B DOWN_B`, each with a diode to its supply or ground: a wire that is held above
+ * the supply or below ground gets nothing through the driver, and gives nothing back into the supply.
+ *
+ * TIA-485 allows a driver 250 mA into whatever holds a wire. A real one keeps to that and switches off when it is hot;
+ * this one lets the current flow for as long as it takes to notice, and then goes off for the time of cooling down. The
+ * receiver gives high above `rises` and low below `falls`, and in between it stays as it was. Where 0 V lies in
+ * between, a bus with a resistor at its end and nobody who drives it says nothing sure, which is noted once.
  *
  * Left out: the current of the driver while characters pass. */
 #include "nh_model.h"
@@ -20,12 +24,19 @@ typedef struct transceiver {
     nh_time drives, hears; /* when what DE and RE ask for has come; NH_NEVER: it is here */
     nh_time follow;        /* A and B go where DI is */
     nh_time compare;
+    nh_time cool; /* the driver is off until then, for it was too hot */
     bool driver, receiver, high;
-    bool noted;
+    bool noted, told;
 } transceiver;
 
 /* Between changes of its own pins the receiver looks at the bus this often. */
 #define LOOK (500 * NH_US)
+/* While it drives it looks at its current as often as this: 24 V make 0.7 mJ in that time, 0.1 K in the chip. */
+#define FEEL (20 * NH_US)
+/* The most that TIA-485 allows a driver, 250 mA. */
+#define MOST 0.25
+/* From hot to cool; an estimate, no datasheet says it. */
+#define COOL (20 * NH_MS)
 /* After its own driver has changed something; the circuit needs a step. */
 #define SETTLE (100 * NH_NS)
 
@@ -34,11 +45,11 @@ static nh_time ticks(double seconds) {
 }
 
 static void set_wires(nh_part *p, transceiver *s) {
-    bool high = nh_level(p, PIN_DI);
-    nh_tune(p, ELEM_HIGH_A_CLOSED, s->driver && high);
-    nh_tune(p, ELEM_LOW_B_CLOSED, s->driver && high);
-    nh_tune(p, ELEM_LOW_A_CLOSED, s->driver && !high);
-    nh_tune(p, ELEM_HIGH_B_CLOSED, s->driver && !high);
+    bool high = nh_level(p, PIN_DI), on = s->driver && s->cool == NH_NEVER;
+    nh_tune(p, ELEM_HIGH_A_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_B_CLOSED, on && high);
+    nh_tune(p, ELEM_LOW_A_CLOSED, on && !high);
+    nh_tune(p, ELEM_HIGH_B_CLOSED, on && !high);
 }
 
 static void set_loads(nh_part *p, const transceiver *s) {
@@ -49,6 +60,7 @@ static void set_loads(nh_part *p, const transceiver *s) {
 
 static void set_driver(nh_part *p, transceiver *s, bool on) {
     s->driver = on;
+    s->cool = NH_NEVER;
     nh_pass(p, PORT_LINE, PORT_BUS, ticks(nh_param(p, PARAM_SEND)), on);
     set_wires(p, s);
     set_loads(p, s);
@@ -79,9 +91,25 @@ static void compare(nh_part *p, transceiver *s) {
         nh_drive(p, PIN_RO, s->high ? NH_HIGH : NH_LOW);
 }
 
+static void feel(nh_part *p, transceiver *s) {
+    static const int all[4] = {ELEMENT_HIGH_A, ELEMENT_LOW_A, ELEMENT_HIGH_B, ELEMENT_LOW_B};
+    for (int i = 0; i < 4; i++)
+        if (nh_amps(p, all[i]) > MOST)
+            s->cool = nh_now(p) + COOL;
+    if (s->cool == NH_NEVER)
+        return;
+    set_wires(p, s);
+    nh_pass(p, PORT_LINE, PORT_BUS, 0, false);
+    if (!s->told)
+        nh_note(p, "something holds the bus against the driver, which takes more than 250 mA and switches off until it "
+                   "is cool");
+    s->told = true;
+}
+
 static void ask(nh_part *p, const transceiver *s) {
     nh_time next = s->drives < s->hears ? s->drives : s->hears;
     next = s->follow < next ? s->follow : next;
+    next = s->cool < next ? s->cool : next;
     nh_wake_at(p, s->compare < next ? s->compare : next);
 }
 
@@ -102,7 +130,7 @@ static void turn(nh_part *p, transceiver *s) {
 
 static void power(nh_part *p, void *state, bool on) {
     transceiver *s = state;
-    *s = (transceiver){.drives = NH_NEVER, .hears = NH_NEVER, .follow = NH_NEVER, .high = true};
+    *s = (transceiver){.drives = NH_NEVER, .hears = NH_NEVER, .follow = NH_NEVER, .cool = NH_NEVER, .high = true};
     if (!on) {
         /* The switches of the circuit stay as they are when the supply goes. */
         set_wires(p, s);
@@ -121,9 +149,15 @@ static void power(nh_part *p, void *state, bool on) {
 static void wake(nh_part *p, void *state) {
     transceiver *s = state;
     nh_time now = nh_now(p);
+    if (s->cool <= now) {
+        set_driver(p, s, true);
+        s->compare = now + SETTLE;
+    }
     if (s->compare <= now) {
+        if (s->driver && s->cool == NH_NEVER)
+            feel(p, s);
         compare(p, s);
-        s->compare = now + LOOK;
+        s->compare = now + (s->driver ? FEEL : LOOK);
     }
     if (s->follow <= now) {
         s->follow = NH_NEVER;

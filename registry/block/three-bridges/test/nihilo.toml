@@ -1,0 +1,3 @@
+[device]
+name = "three-bridges"
+hardware = "main.nhl"

@@ -1,8 +1,7 @@
 # LM393, onsemi LM393/D, Rev. 25, April 2014 (the maker of LM393DR2G). No recommended conditions. Thermal resistance only as derating of 5.7 mW/K (175 K/W by division, package not named).
 part,what,pin,low,high,page
 Lm393,absolute,VCC,,36V,2
-# note 1: never more than VCC
-Lm393,over-supply,INAN INAP INBN INBP,,0V,2
+# Inputs: Rev. 35, November 2026, has -0.3 V to +36 V whatever VCC is, and note 8 one of them above VCC. The table of Rev. 25 still had a note that they are not to be above VCC.
 Lm393,absolute,INAP INBN INBP,-0.3V,36V,2
 Lm393,absolute,INAN,-0.3V,36V,2
 Lm393,absolute,OUTA OUTB,,36V,2
@@ -15,10 +14,9 @@ Lm393,ambient,,0C,70C,2
 Lm393,esd-hbm,,,1.5kV,2
 # LM339, onsemi LM339/D, Rev. 23, October 2016 (the maker of LM339DR2G). The output voltage is not rated. No recommended conditions. Thermal resistance only as derating of 8.0 mW/K (125 K/W by division, package not named).
 Lm339,absolute,VCC,,36V,2
-Lm339,absolute,IN1P IN2N IN2P IN3N IN3P IN4N IN4P,-0.3V,,2
-Lm339,over-supply,IN1P IN2N IN2P IN3N IN3P IN4N IN4P,,0V,2
-Lm339,absolute,IN1N,-0.3V,,2
-Lm339,over-supply,IN1N,,0V,2
+# Inputs: Rev. 29 has -0.3 V to 36 V whatever VCC is, and note 5 one of them above VCC.
+Lm339,absolute,IN1P IN2N IN2P IN3N IN3P IN4N IN4P,-0.3V,36V,2
+Lm339,absolute,IN1N,-0.3V,36V,2
 # "single supply operation", from the list of features
 Lm339,operating,VCC,3.0V,36V,1
 # no recommended current; test current of the saturation voltage (400 mV), 4.0 mA at VCC = 5 V, 25 C; sinks 6 mA minimum at 1.5 V; absolute maximum 20 mA (page 2)

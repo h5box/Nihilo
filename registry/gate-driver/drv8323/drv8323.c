@@ -988,7 +988,9 @@ static void go_on(nh_part *p, driver *d) {
             next = sooner(next, d->low_at + IGNORED_AFTER);
     } else if (d->mode == CLOSING) {
         show_fault(p, d);
-        next = now < d->low_at + SHUT_AFTER ? d->low_at + SHUT_AFTER : d->until;
+        /* VREF may go away meanwhile, and no output stands above it. */
+        amplify(p, d);
+        next = sooner(now < d->low_at + SHUT_AFTER ? d->low_at + SHUT_AFTER : d->until, now + IDLE_LOOK);
     } else {
         next = d->until;
     }

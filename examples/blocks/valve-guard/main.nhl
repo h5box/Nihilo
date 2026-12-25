@@ -1,0 +1,129 @@
+// A valve of 24 V that closes when the pump behind it gets hotter than 85 C, or when the thermistor on the pump has lost its
+// wire. Four finished circuits of `registry/block` and what joins them; no program.
+use block/input-24v
+use block/rail-3v3
+use block/temperature-limit
+use block/valve
+use capacitor/hybrid
+use connector/jst-xh
+use connector/screw-terminal
+use diode/zener
+use passive
+use power/l78m05
+use world/bench-touch
+use world/coil
+use world/hot-spot
+
+device ValveGuard {
+    brief "Closes a valve of 24 V and up to 1.1 A when a pump gets hotter than 85 C"
+    net PLUG 24V amps 1.8A
+    net V24 24V amps 1.8A
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground amps 1.8A
+    net PROBE
+    net COOL
+    net PLUS amps 1.5A
+    net MINUS amps 1.5A
+
+    plug: Screw2
+    plug.P1 -- PLUG
+    plug.P2 -- GND
+    input: Input24
+    input.vin -- PLUG
+    input.gnd -- GND
+    input.vout -- V24
+    V24 -- bulk: Hybrid(56uF) -- GND
+
+    // Who swaps the wires of a coil under current sends what is in it back into V24: 50 mJ lift 56 uF to 48 V. The valve bears
+    // that, the small regulator only 35 V.
+    net V12 12V
+    V24 -- r_1: PowerRes(2k) -- V12
+    V24 -- r_2: PowerRes(2k) -- V12
+    V12 -- keeps: Zener(12V) -- GND
+    down: L78m05
+    down.INPUT -- V12
+    down.GND -- GND
+    down.OUTPUT -- V5
+    V12 -- c_in: Cap(1uF, volts: 50V) -- GND
+    V5 -- c_out: Cap(100nF) -- GND
+    rail: Rail3v3
+    rail.vin -- V5
+    rail.gnd -- GND
+    rail.v3v3 -- V3V3
+
+    // It takes 3 mA. If 24 V touch the wire of the thermistor, 2 mA come in through the resistor that feeds it, and would lift
+    // the supply of the comparators.
+    V3V3 -- r_drain: Res(1k) -- GND
+
+    guard: TemperatureLimit(trip: 1.5k)
+    guard.vcc -- V3V3
+    guard.gnd -- GND
+    guard.probe -- PROBE
+    guard.ok -- COOL
+    pump: Xh2
+    pump.P1 -- PROBE
+    pump.P2 -- GND
+
+    valve: Valve
+    valve.vin -- V24
+    valve.gnd -- GND
+    valve.on -- COOL
+    valve.plus -- PLUS
+    valve.minus -- MINUS
+    coil: Screw2
+    coil.P1 -- PLUS
+    coil.P2 -- MINUS
+
+    harness {
+        net SEEN
+        supply: Cable
+        supply.P -- plug.P1
+        supply.N -- plug.P2
+        hot_spot: HotSpot
+        hot_spot.A -- pump.P1
+        hot_spot.B -- pump.P2
+        magnet: Coil(24ohm)
+        magnet.P -- coil.P1
+        magnet.N -- coil.P2
+        magnet.GND -- GND
+        magnet.SEEN -- SEEN
+    }
+    board {
+        size 80mm x 60mm
+        place plug edge bottom
+        place coil edge bottom
+        place pump edge top
+    }
+}
+
+scenario works for 2.5s {
+    at 0s { set hot_spot.temperature 40C }
+    expect volts V24 21V..27V from 100ms
+    expect volts V3V3 3.2V..3.4V from 100ms
+    expect volts SEEN 19V..27V from 150ms
+    expect volts MINUS -0.1V..1.5V from 150ms
+}
+
+// Whatever stands there, the valve keeps to it: open up to 77 C, shut from 88 C on, open again below 77 C.
+scenario hot for 1s {
+    at 0s { set hot_spot.temperature -40C }
+    at 200ms set hot_spot.temperature 77C
+    expect volts SEEN 19V..27V from 300ms to 400ms
+    at 400ms set hot_spot.temperature 125C
+    expect volts SEEN -1V..1V from 450ms to 600ms
+    at 600ms set hot_spot.temperature 77C
+    expect volts SEEN 19V..27V from 700ms
+}
+
+// The wire at the thermistor breaks, then one at the coil.
+scenario broken for 800ms {
+    at 0s { set hot_spot.temperature 40C }
+    at 200ms set hot_spot.plugged 0
+    expect volts SEEN -1V..1V from 250ms to 400ms
+    at 400ms set hot_spot.plugged 1
+    expect volts SEEN 19V..27V from 500ms to 600ms
+    at 600ms set magnet.plugged 0
+    at 650ms set magnet.plugged 1
+    expect volts SEEN 19V..27V from 700ms
+}

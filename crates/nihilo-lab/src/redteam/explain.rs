@@ -28,10 +28,16 @@ pub fn mute(d: &Design) -> Diag {
 }
 
 /// Promises that say nothing about an attack, because the device breaks them anyway.
-pub fn broken(proof: &Proof) -> Option<Diag> {
+pub fn broken(a: &Attack, proof: &Proof) -> Option<Diag> {
     let (name, broken) = (&proof.scenario.name, &proof.broken);
     let list = broken.iter().map(|(e, s)| format!("{e} (seen: {s})")).collect::<Vec<_>>().join(", ");
-    let d = if proof.cut_short {
+    let d = if a.cause == Cause::Clock {
+        Diag::note(
+            "R012",
+            format!("if `hal_millis()` does not begin at 0, `{name}` breaks promises long before that clock begins anew: {list}"),
+        )
+        .help("the firmware takes the clock for the time since the start; nobody knows what these promises are worth after 49.7 days")
+    } else if proof.cut_short {
         Diag::note("R012", format!("without what `{name}` does to the supply it does not hold what it promises: {list}"))
             .help("no attack was judged by these promises, as nobody pulls the plug of a device that is stuck; if they matter, write a scenario that leaves the supply alone")
     } else {
@@ -374,6 +380,9 @@ fn steadier(a: &Attack) -> String {
         Cause::Pieces => {
             "every piece within its tolerance has to do: choose values with more distance to the limits, or closer tolerances".into()
         }
+        Cause::Clock => "hal_millis() begins anew at 0 after 49.7 days and hal_micros() after 72 minutes, here in the middle of the \
+             scenario: compare how much time has gone by, `hal_millis() - since >= 500`, and never two moments with each other"
+            .into(),
         Cause::Supply { .. } => {
             "the source is within what is allowed: leave the regulator more headroom, or add capacitance behind it".into()
         }

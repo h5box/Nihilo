@@ -1,0 +1,50 @@
+// The brake against the four numbers of its page: 0.32 Nm, 24 V and 6.1 W, 35 ms and 30 ms.
+use motor/brake
+use passive
+use world/bench-supply
+use rig
+
+device Bench {
+    net GND ground
+    brake: AtoPobS040
+    brake.N -- GND
+    harness {
+        source: BenchSupply
+        source.P -- brake.P
+        source.N -- GND
+        load: Load
+        load.SHAFT -- brake.SHAFT
+        load.GND -- GND
+        speed: Meter
+        speed.X -- load.SPEED
+    }
+    board { test-points none }
+}
+
+// It holds 0.3 Nm and not 0.34. Then nothing pulls, and it stops what turns.
+scenario holds-without-power for 60ms {
+    set load.nm 0.3
+    at 20ms set load.nm 0.34
+    at 30ms set load.nm 0
+    expect volts speed.X -1mV..1mV from 0ms to 20ms
+    expect volts speed.X -0.03V..-0.01V from 29ms to 30ms
+    expect volts speed.X -1mV..1mV from 40ms
+}
+
+// 0.2 Nm hang on it: it lets go 30 ms after its supply came, and holds again 35 ms after that went.
+scenario lets-go for 200ms {
+    set load.nm -0.2
+    at 20ms set source.volts 24V
+    at 60ms set source.volts 0V
+    expect current source 0.24A..0.265A from 40ms to 60ms
+    expect volts speed.X -1mV..1mV from 0ms to 49ms
+    expect volts speed.X 0.1V.. from 58ms to 94ms
+    expect volts speed.X -1mV..1mV from 185ms
+}
+
+// 12 V are not enough for its spring.
+scenario too-few-volts for 100ms {
+    set load.nm 0.2
+    set source.volts 12V
+    expect volts speed.X -1mV..1mV
+}

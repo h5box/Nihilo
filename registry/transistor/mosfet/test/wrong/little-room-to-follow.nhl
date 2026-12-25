@@ -1,0 +1,28 @@
+// S002
+// A resistor at the source, but only 1.7 V at the gate: the source has not got as far to fall as the threshold may be
+// higher.
+use passive
+use transistor/mosfet
+use world/bench-supply
+
+device Wrong {
+    net VDD 5V
+    net GND ground
+    net GATE
+    q: M2n7002
+    q.S -- rs: Res(100) -- GND
+    VDD -- load: Res(1k) -- q.D
+    q.G -- GATE
+    VDD -- up: Res(10k) -- GATE -- down: Res(5.1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- VDD
+        main.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario rests for 80ms {
+    set main.volts 5V
+    expect volts VDD 4.9V..5.1V from 1ms
+}

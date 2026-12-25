@@ -92,13 +92,14 @@ ESP-IDF - https://github.com/espressif/esp-idf - Apache License 2.0
     Copyright 2019-2023 Espressif Systems (Shanghai) CO LTD
     What the manual of the ESP32-C3 leaves out: five coefficients of the converter's curve, places in the
     eFuses, names and addresses of registers, in registry/mcu/esp32c3/fw/adc.c, fw/store.c, fw/esp32c3.h,
-    soc/adc.c, soc/flash.c.
+    soc/adc.c, soc/flash.c; names and addresses of the functions in the ROM, soc/rom_names.h.
 
 moteus - https://github.com/mjbots/moteus - Apache License 2.0
     Copyright 2023 mjbots Robotic Systems, LLC.
     The constants of the motor mj5208 in registry/motor/brushless/package.nhl. What is connected to what on their
     controller r4.11, in crates/nihilo-native/tests/moteus/main.nhl. Their firmware 1.2.1 is not here: that test
     runs it where tools/moteus-firmware.sh has fetched it.
+    Nor is their moteus_tool 1.1.3, which crates/nihilo/tests/moteus.rs runs where tools/moteus.txt is installed.
 
 pcb-toolkit 0.2.1 - https://docs.rs/crate/pcb-toolkit - MIT or Apache License 2.0
     Three rows of table 6-1 of IPC-2221 as that program has them, in crates/nihilo-geom/src/classes.rs.

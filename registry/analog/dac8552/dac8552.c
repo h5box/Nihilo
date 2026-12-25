@@ -134,11 +134,13 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
-    (void)port;
-    if (bits)
+    if (bits) {
         take(p, c, in, bits);
-    else
-        c->bits = 0;
+        return 0;
+    }
+    c->bits = 0;
+    /* It takes bits at the falling edge, wherever the clock rests. */
+    nh_listen(p, port, &(nh_msg){.flags = nh_level(p, PIN_SCLK) ? NH_CPOL : NH_CPHA});
     return 0;
 }
 

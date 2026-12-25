@@ -1,0 +1,32 @@
+// C004
+use mcu/stm32
+use passive
+use world/bench-supply
+
+// The pull-up of the reset hangs on the 5 V of the programmer, as an Arduino has it. DS12589 Rev 6, table 14:
+// no pin of this kind bears more than 4 V.
+device ResetAt5V {
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32g431cb
+    mcu.VBAT -- V3V3
+    mcu.VSSA -- GND
+    mcu.VREF -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VDD_24 -- V3V3
+    mcu.VSS_35 -- GND
+    mcu.VDD_36 -- V3V3
+    mcu.VSS_47 -- GND
+    mcu.VDD_48 -- V3V3
+    V5 -- pull: Res(10k) -- mcu.PG10
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+        low: BenchSupply
+        low.P -- V3V3
+        low.N -- GND
+    }
+}

@@ -222,6 +222,8 @@ static void fall_asleep(nh_part *p, chip *c) {
     c->cpu.asleep = 1;
     if ((c->sctlr & SLEEPDEEP) && (c->pwr_ctlr & PDDS))
         enter_standby(p, c);
+    else if (!(c->ahb_on & AHB_SRAM)) /* RM 3.4.6: that counts in Sleep alone */
+        refuse(p, "a RAM that stops in Sleep (SRAMEN in RCC_AHBPCENR)");
     supply_current(p, c);
 }
 

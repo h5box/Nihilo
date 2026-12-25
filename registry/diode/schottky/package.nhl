@@ -18,10 +18,11 @@ part Schottky {
     // 25 C and up to 50 mA at 100 C, which no element here describes. It breaks down at 1.2 times the
     // rated voltage, an estimate: at the rating itself it would hide that it gets too much.
     model { diode d A K is is n n rs rs cj cj bv bv rbv 1ohm }
+    // `leaks` is read off figure 2 of each document, at a tenth to a fifth of the rated voltage, and at 5 V for the B5819W.
     // B5819W: through the highest voltages of its table at 1 A and 3 A.
     // The rated current holds for a lead kept cool: 1 A to 5 A are more than a case bears in still air.
     // `watts` of those in SMA is what brings the junction from 25 C to its limit in still air.
-    rating { amps amps; peak-amps surge; surge 8.3ms; volts volts; watts watts; theta-ja theta; junction junction; ambient junction }
+    rating { amps amps; peak-amps surge; surge 8.3ms; volts volts; watts watts; theta-ja theta; junction junction; ambient junction; leaks leaks }
     source { cpl 0deg; as-of "2026-12-24" }
     // Page 3, "Suggested Pad Layout".
     footprint "SMA" {

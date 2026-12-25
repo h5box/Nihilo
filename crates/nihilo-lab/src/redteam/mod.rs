@@ -24,10 +24,11 @@ mod stand;
 mod stop;
 mod twice;
 mod unseen;
+mod wrap;
 
 use crate::Watch;
 use crate::crew::Clock;
-use crate::kept::{self, Kept};
+use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
@@ -45,6 +46,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::thread;
 use std::time::Instant;
 use stop::Cut;
+use wrap::{Wrapped, wrapped};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct RedteamOptions {
@@ -60,11 +62,11 @@ impl Default for RedteamOptions {
 }
 
 pub fn redteam(p: &Project, d: &Design, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
-    redteam_kept(p, d, o, &Kept::nowhere(), w)
+    redteam_kept(p, d, o, &Keep::new(&Kept::nowhere(), String::new()), w)
 }
 
 /// The same, but what single attacks showed goes into `store` at once and is taken from there.
-pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
+pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
     // Firmware gone mad needs neither the device's own firmware nor a scenario that judges it.
     let names = mad::names(d);
@@ -75,12 +77,15 @@ pub fn redteam_kept(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w
                     \"When a part breaks\", shows how";
         return Err(Diag::error("E040", "the device promises nothing that firmware gone mad could break").help(help).into());
     }
-    let mut report = if mad_alone { nothing() } else { world(p, d, &RedteamOptions { only: others, ..o.clone() }, store, w)? };
+    let mut report = if mad_alone { nothing() } else { world(p, d, &RedteamOptions { only: others, ..o.clone() }, keep, w)? };
     if o.only.is_empty() || names.iter().any(|name| mad::wanted(o, name)) {
-        for (result, seconds) in mad::gone(p, d, o, store, w)? {
+        for (result, seconds) in mad::gone(p, d, o, keep, w)? {
             report.attacks.push(result);
             report.seconds += seconds;
         }
+    }
+    if o.only.is_empty() {
+        report.attacks.last_mut().into_iter().for_each(|a| a.findings.extend(mad::untried(d)));
     }
     report.host_seconds = started.elapsed().as_secs_f64();
     Ok(report)
@@ -99,7 +104,7 @@ fn nothing() -> RedteamReport {
 }
 
 /// What the world does to the device.
-fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watch) -> Result<RedteamReport, Diags> {
+fn world(p: &Project, d: &Design, o: &RedteamOptions, keep: &Keep, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let cancel = w.cancel;
     w.say("building the device");
     let firmware = build_firmware(p, d)?;
@@ -108,18 +113,21 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
     let image = build_with(p, &wired, &firmware)?;
     let bench = |nodes, chain| Bench::new(wired.clone(), image.clone(), nodes, chain, cancel);
     let device = format!("{} {} {}", image.hash, kept::device(&kept::circuit(d)), o.seed);
-    let wanted = Wanted { only: Some(&o.only), store, device };
+    let wanted = Wanted { only: Some(&o.only), store: keep.store, device };
     let mut crew = Crew::gather(p, &wired, surface, &bench, &firmware, o.seed, w)?;
     // Whoever was interrupted goes on there, and one attack is one attack in every list.
-    let judged = |crew: &Crew, a: &Attack, recorded: bool| {
+    let judged = |crew: &Crew, late: Option<&Wrapped>, a: &Attack, recorded: bool| {
         let more: Vec<&str> = crew.more.iter().filter(|_| a.speaks).map(|sc| sc.name.as_str()).collect();
-        let name = kept::name(&[&wanted.device, &format!("{recorded} {more:?} {a:?}")]);
-        if let Some((mut r, seconds, whose)) = store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&name) {
+        let own = late.filter(|_| a.cause == Cause::Clock).map_or("", |c| c.hash.as_str());
+        let name = kept::name(&[&wanted.device, own, &format!("{recorded} {more:?} {a:?}")]);
+        if let Some((mut r, seconds, whose)) = keep.store.get::<(AttackResult, f64, Vec<Option<PartId>>)>(&name) {
+            keep.count(1, 1);
             kept::put_back(d, &mut r.findings, &whose);
             return Ok((r, seconds));
         }
+        keep.count(0, 1);
         let (r, seconds) = crew.judge(a, recorded)?;
-        store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
+        keep.store.put(&name, &(&r, seconds, kept::whose(d, &r.findings)));
         Ok((r, seconds))
     };
     // What kills most is heard of at once, and reported in its place. What the other scenarios are like takes as long as
@@ -130,7 +138,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
     if early.len() > RECORDED || o.only.is_empty() && !early.is_empty() {
         crew = crew.ready(&bench, &early, w)?;
         w.say(crew.begins(&format!("{} attacks that are cheap and often deadly", early.len())));
-        let results = w.each(&early, |a| judged(&crew, a, false), news(early.len()))?;
+        let results = w.each(&early, |a| judged(&crew, None, a, false), news(early.len()))?;
         for (a, r) in early.iter().zip(results) {
             done.insert(format!("{a:?}"), r?);
         }
@@ -141,7 +149,11 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
     if crew.is_asked_for_more(&o.only) {
         crew.look_around(&wanted, w)?;
     }
-    let attacks = select(crew.facts.attacks(), &o.only)?;
+    let mut attacks = crew.facts.attacks();
+    let late = if crew.mute.is_none() { wrapped(p, d, &firmware, &crew.scenario)? } else { None };
+    attacks.extend(late.iter().map(|_| wrap::attack()));
+    let attacks = select(attacks, &o.only)?;
+    let late = late.filter(|_| attacks.iter().any(|a| a.cause == Cause::Clock));
     let judges = |name: &Option<String>| crew.plugged.iter().map(|(_, s)| &s.proof.scenario).find(|sc| name.as_ref() == Some(&sc.name));
     let mut judged_by: Vec<Scenario> = vec![crew.scenario.clone()];
     judged_by.extend(attacks.iter().filter(|a| a.rewires).filter_map(|a| judges(&a.measure)).cloned());
@@ -161,7 +173,8 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
         let crew = crew.ready(&bench, &attacks, w);
         let other = other.map(|c| c.join().expect("a run does not panic")).transpose();
         let crew = crew?;
-        Ok::<_, Diags>(Crew { rewired: other?.unwrap_or_default(), ..crew })
+        let late = late.as_ref().map(|c: &Wrapped| c.stand(p, &crew.main, cancel, w)).transpose()?;
+        Ok::<_, Diags>(Crew { rewired: other?.unwrap_or_default(), late, ..crew })
     })?;
 
     let total = attacks.len();
@@ -171,7 +184,7 @@ fn world(p: &Project, d: &Design, o: &RedteamOptions, store: &Kept, w: &mut Watc
         let what = if left.len() < total { format!("{} more attacks", left.len()) } else { format!("{total} attacks") };
         w.say(crew.begins(&what));
     }
-    let results = w.each(&left, |i| judged(&crew, &attacks[*i], recorded), news(left.len()))?;
+    let results = w.each(&left, |i| judged(&crew, late.as_ref(), &attacks[*i], recorded), news(left.len()))?;
     let mut results: Vec<_> = left.into_iter().zip(results).collect();
     let known = attacks.iter().enumerate().filter_map(|(i, a)| Some((i, Ok(done.remove(&format!("{a:?}"))?))));
     results.extend(known);
@@ -335,6 +348,8 @@ struct Crew<'a> {
     rewired: Vec<Stand<'a>>,
     /// For what happens to a feed that is away in the usual scenario: one in which it is there.
     plugged: Vec<(String, Stand<'a>)>,
+    /// Whose clock begins anew.
+    late: Option<Stand<'a>>,
     /// The one that most attacks are judged by.
     scenario: Scenario,
     /// Those that say more and are not that one.
@@ -415,6 +430,7 @@ impl<'a> Crew<'a> {
             others: Vec::new(),
             plugged,
             rewired: Vec::new(),
+            late: None,
             scenario,
             passed_over,
             mute,
@@ -640,7 +656,7 @@ impl<'a> Crew<'a> {
         if let Some(why) = &self.mute {
             out.unknown(why.clone());
         }
-        out.findings.extend(explain::broken(main.measure(a)));
+        out.findings.extend(explain::broken(a, main.measure(a)));
         if let Some(own) = out.unless(self.facts.d, a, main.own_loads())? {
             out.findings.extend(own.iter().map(|o| explain::own_load(&self.facts, o)));
         }
@@ -717,6 +733,9 @@ impl<'a> Crew<'a> {
     }
 
     fn stand_for(&self, a: &Attack) -> &Stand<'a> {
+        if a.cause == Cause::Clock {
+            return self.late.as_ref().unwrap_or(&self.main);
+        }
         let shows = |s: &&Stand| a.measure.as_ref().is_some_and(|name| s.proof.scenario.name == *name);
         if a.rewires {
             return self.rewired.iter().find(shows).or(self.rewired.first()).unwrap_or(&self.main);

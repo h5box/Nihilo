@@ -14,8 +14,8 @@ use nihilo_native::Injection;
 use std::collections::BTreeMap;
 
 /// In the order of the report.
-pub const CATEGORIES: [&str; 11] =
-    ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus"];
+pub const CATEGORIES: [&str; 12] =
+    ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus", "clock"];
 
 /// A scenario so many times as long as the usual one, and as one second, shows a device that has been at
 /// work for long.
