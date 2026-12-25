@@ -197,6 +197,7 @@ pub fn ranges(
         };
         let mut spreads: Vec<Spread> = (0..count).map(one).collect();
         if let (true, TestAction::MeasureOhms { from, to, after_seconds, .. }) = (climbs.contains(&i), action) {
+            w.say(format!("test plan: where {} ends, which climbs for seconds, on {runs} good boards", c.step.name));
             let jobs: Vec<usize> = (0..runs).collect();
             let later = |run: &usize| {
                 let edge = |f: usize| if spread::at_high_edge(*run, f) { 1.0 } else { 0.0 };

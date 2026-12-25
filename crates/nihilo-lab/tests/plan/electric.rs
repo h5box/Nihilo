@@ -220,6 +220,40 @@ fn a_node_of_a_bus_is_asked() {
     }
 }
 
+/// Whoever stops looking once a reading stands still sees the end that comes after a minute.
+#[test]
+fn a_reading_that_stands_still_has_ended() {
+    let (p, d) = device("valve");
+    let stand = Stand::new(&p, &d, None, &[]).unwrap();
+    let mut early = 0;
+    for net in (0..d.nets.len()).filter(|n| *n != d.ground) {
+        let looks = Bench::new(&stand, &stand.design, Room::USUAL).unwrap().lasting(net, d.ground).unwrap();
+        let (last, end) = (looks[looks.len() - 2], looks[looks.len() - 1].1);
+        if last.0 >= 60.0 {
+            continue;
+        }
+        early += 1;
+        let mut s = Session::start(
+            &nihilo_native::build(&p, &stand.design).unwrap(),
+            &stand.design,
+            &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None },
+        )
+        .unwrap();
+        s.inject(None, net, Injection::Source { volts: 0.2, ohms: 1000.0 }).unwrap();
+        s.run_until(60.0).unwrap();
+        let v = s.volts(0, net).unwrap();
+        if end == OPEN_OHMS {
+            // A meter shows no value above 5 Mohm.
+            assert!(1000.0 * v / (0.2 - v) >= 5e6, "{}: {v} V after a minute, and nothing on the meter", d.nets[net].name);
+            continue;
+        }
+        // Volts at the end of 1 kohm, which is what the meter sees.
+        let then = 0.2 * end / (end + 1000.0);
+        assert!((v - then).abs() < 5e-6, "{}: {v} V after a minute, {then} V after {} s", d.nets[net].name, last.0);
+    }
+    assert!(early > 0, "every reading was watched for a minute");
+}
+
 /// A cell that is full takes nothing, and one that is not a third of an ampere: both are on good
 /// boards, and the supply of the jig feeds both. More than twice of what they take it does not give.
 #[test]
