@@ -28,17 +28,17 @@ pub(crate) fn unit(a: V) -> V {
 }
 
 /// A box around some triangles, cut in two again and again.
-struct Node {
-    low: V,
-    high: V,
+pub(crate) struct Node {
+    pub low: V,
+    pub high: V,
     /// The two halves, or a range of `order`.
-    next: Result<[usize; 2], std::ops::Range<usize>>,
+    pub next: Result<[usize; 2], std::ops::Range<usize>>,
 }
 
 pub(crate) struct Rays {
-    triangles: Vec<[V; 3]>,
-    order: Vec<usize>,
-    nodes: Vec<Node>,
+    pub triangles: Vec<[V; 3]>,
+    pub order: Vec<usize>,
+    pub nodes: Vec<Node>,
 }
 
 impl Rays {

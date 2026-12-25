@@ -1,0 +1,38 @@
+// S003 S016
+// The line of the other side goes straight to the controller: -5.4 V and 5.4 V at a pin for 0 V to 3.3 V.
+use passive
+use mcu/ch32v003
+use comms/rs232
+use world/bench-supply
+
+device Wrong {
+    net V3V3 3.3V
+    net GND ground
+    net THERE
+    net SAID
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    a: Sp3232e
+    a.VCC -- V3V3
+    a.GND -- GND
+    a.C1P -- c1: Cap(100nF) -- a.C1N
+    a.C2P -- c2: Cap(100nF) -- a.C2N
+    mcu.uart(line).tx -- SAID
+    SAID -- a.T1IN
+    a.R1IN -- GND
+    a.R1OUT -- t: TestPoint
+    a.T2IN -- V3V3
+    a.R2IN -- GND
+    a.T1OUT -- THERE
+    mcu.uart(line).rx -- THERE
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+    }
+}
+
+scenario on for 200ms {
+    at 0s set s.volts 3.3V
+}

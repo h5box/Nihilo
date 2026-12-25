@@ -11,6 +11,7 @@ use power/tps54560b
 // at SW take these 3 nC and more.
 // Left out: the slope compensation, the clock at RT/CLK, the weaker amplifier during the start and the new start after an overload, the thermal
 // shutdown, the pauses in which BOOT is charged again.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Tps54360b {
     class regulator
     brief "TPS54360BDDAR, 60 V, 3.5 A, HSOIC-8"

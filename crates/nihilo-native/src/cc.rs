@@ -347,6 +347,7 @@ impl Cc {
             let _ = fs::remove_file(&new);
             return Err(self.failure(&out, about));
         }
+        FINISHED.fetch_add(1, Ordering::Relaxed);
         let said = self.complaints(&out.stderr, about);
         let bytes = fs::read(&new).map_err(|e| given_up(&new, goal, e))?;
         let record = Record { bytes: hash([&bytes[..]]), said };
@@ -593,6 +594,13 @@ pub fn hash<'a>(parts: impl IntoIterator<Item = &'a [u8]>) -> String {
 
 /// Applies `f` to all items, as many at a time as there are processors. Results
 /// come in the order of the items.
+/// Runs of clang and the linker that had a result, for whoever waits and wants to be told.
+static FINISHED: AtomicUsize = AtomicUsize::new(0);
+
+pub fn finished() -> usize {
+    FINISHED.load(Ordering::Relaxed)
+}
+
 pub fn parallel<T: Sync, R: Send>(items: &[T], f: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
     let threads = thread::available_parallelism().map_or(1, usize::from).min(items.len());

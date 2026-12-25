@@ -273,7 +273,7 @@ impl Judge<'_> {
                     }
                 }
             }
-            TestAction::Send { text } => {
+            TestAction::Send { text, .. } => {
                 let t = self.d.part_by_path("term").unwrap();
                 self.s.send(None, t, format!("{text}\n").as_bytes()).unwrap();
                 true

@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "LED of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value LED, footprint LED_0603_1608Metric.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part LedV2 {
+    class diode
+    brief "LED of the old board"
+
+    pin 1 K passive
+    pin 2 A passive
+    through K A
+
+    footprint "LED_0603_1608Metric" {
+        pad 1 roundrect 0.876mm x 0.951mm at -0.787mm 0mm
+        pad 2 roundrect 0.876mm x 0.951mm at 0.788mm 0mm
+        courtyard 2.451mm x 0.952mm at 0.001mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 2.151mm x 0.652mm x 1mm at 0.001mm 0mm 0mm
+}

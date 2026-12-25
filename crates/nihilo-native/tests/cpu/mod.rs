@@ -96,6 +96,8 @@ pub const C3: CoreCycles = CoreCycles {
     divisor_zeros: 1,
     unaligned: 1,
     across: 1,
+    jump_use: 1,
+    fence: 4,
     csr: 4,
 };
 /// Each number another one.
@@ -112,6 +114,8 @@ pub const ODD: CoreCycles = CoreCycles {
     divisor_zeros: 1,
     unaligned: 5,
     across: 6,
+    jump_use: 10,
+    fence: 12,
     csr: 8,
 };
 
@@ -130,6 +134,7 @@ fn memories(isa: &str, flash: (u32, u32), ram: (u32, u32)) -> McuInfo {
         flash_bytes: flash.1,
         ram_base: ram.0,
         ram_bytes: ram.1,
+        data_ram: None,
         windows: Vec::new(),
         rewritable: 0,
         cache: None,
@@ -224,7 +229,7 @@ pub fn simulator_for(mcu: &McuInfo, f: &Firmware, defines: &[&str]) -> PathBuf {
         format!("-DFLASH_BASE={:#x}u", mcu.flash_base),
         format!("-DFLASH_SIZE={}u", mcu.flash_bytes),
         format!("-DRAM_BASE={:#x}u", mcu.ram_base),
-        format!("-DRAM_SIZE={}u", mcu.ram_bytes),
+        format!("-DRAM_SIZE={}u", mcu.ram_bytes + mcu.data_ram.map_or(0, |m| m.bytes)),
     ]);
     of_chip.extend(mcu.cache.map(|c| format!("-DCACHE_LINES={}", c.bytes / c.line)));
     of_chip.extend(mcu.data_cache.map(|c| format!("-DDATA_LINES={}", c.bytes / c.line)));

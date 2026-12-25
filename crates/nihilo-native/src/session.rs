@@ -119,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 9;
+const PROTOCOL: u32 = 12;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -500,6 +500,28 @@ impl Session {
         if rest.is_empty() && all.len() == values.len() { Ok(all) } else { Err(self.link.distrust()) }
     }
 
+    /// Parts that are a battery, what a full one holds, A s, and how full it is.
+    pub fn batteries(&mut self, node: usize) -> Result<Vec<(PartId, f64, f64)>, Diag> {
+        let d = &self.known.design;
+        let first = |p: &nihilo_ir::Part| p.elements.first().filter(|e| e.kind == nihilo_ir::ElementKind::Battery).map(|e| e.name.clone());
+        let named = d.parts.iter().enumerate().filter_map(|(id, p)| Some((id, first(p)?)));
+        let found: Vec<_> = named.filter_map(|(id, e)| Some((id, self.known.numbers.param(d, id, &e, "coulombs")?))).collect();
+        if found.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut w = Writer::default();
+        w.index(self.known.node(Some(node))?);
+        w.u32(2 * found.len());
+        for &(_, param) in &found {
+            w.index(Some(param));
+            w.0.extend((-1 - param as i32).to_ne_bytes());
+        }
+        let answer = self.ask(Request::Params, &w)?;
+        let mut r = Reader(&answer);
+        let read = |(part, _): &(PartId, usize)| Some((*part, r.f64()?, r.f64()?));
+        found.iter().map(read).collect::<Option<Vec<_>>>().ok_or_else(|| self.link.distrust())
+    }
+
     /// Keeps the core from starting, as on a chip nobody has programmed yet. When
     /// released it starts like after power-up.
     pub fn hold_core(&mut self, node: Option<usize>, hold: bool) -> Result<(), Diag> {
@@ -507,6 +529,11 @@ impl Session {
         w.index(self.known.node(node)?);
         w.u8(hold as u8);
         self.tell(Request::Hold, &w)
+    }
+
+    /// From now on every pulse of a bridge is computed, as in `Exact`, until a snapshot from before is restored.
+    pub fn every_pulse(&mut self) -> Result<(), Diag> {
+        self.tell(Request::EveryPulse, &Writer::default())
     }
 
     /// Bytes in the RAM of a controller, read as a debugger does while the program runs.
@@ -670,7 +697,12 @@ fn read_greeting(bytes: &[u8]) -> Option<(u32, &[u8], &[u8])> {
 /// Everything that is a value.
 fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     let mut w = Writer::default();
-    w.u8((o.fidelity == Fidelity::Exact) as u8);
+    // As `nh_fidelity` counts.
+    w.u8(match o.fidelity {
+        Fidelity::Fast => 0,
+        Fidelity::Exact => 1,
+        Fidelity::Fine => 2,
+    });
     w.u32(o.nodes);
     w.index(o.chain);
     w.u8(tweaks.backwards as u8);

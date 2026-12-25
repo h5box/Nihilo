@@ -29,7 +29,7 @@ part A4988 {
     // current runs down fast at first on every step.
     pin 13 ROSC analog absolute -0.3V..5.5V required
     pin 14 SLEEP input cell logic required
-    pin 15 VDD power-in operating 3V..5.5V absolute -0.3V..5.5V
+    pin 15 VDD power-in draws 8mA operating 3V..5.5V absolute -0.3V..5.5V  // draws: p4, fPWM below 50kHz
     pin 16 STEP input cell logic required
     // Full current is a eighth of it across the sense resistor.
     pin 17 REF analog operating 0V..4V absolute -0.3V..5.5V required
@@ -118,7 +118,7 @@ part A4988 {
         pad EP rect 1.12mm x 1.12mm at -0.7875mm 0.7875mm
         pad EP rect 1.12mm x 1.12mm at 0.7875mm -0.7875mm
         pad EP rect 1.12mm x 1.12mm at 0.7875mm 0.7875mm
-        pin1 -3.25mm 1.5mm
+        pin1 -3.35mm 1.5mm
     }
     body 5mm x 5mm x 0.9mm color "#202020"
 }

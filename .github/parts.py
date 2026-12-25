@@ -114,7 +114,8 @@ def touched(files):
     if "" in own:
         quick = [t for t in programs() if t in tests or t not in CHAIN + [PACKAGES, "view"]]
         commands.append(of_program(quick, " --lib --bins"))
-    if packages and PACKAGES in programs():
+    # Unless it runs with all of them above.
+    if packages and PACKAGES in programs() and not ("" in own and PACKAGES in tests):
         commands.append(f"NIHILO_PACKAGES={','.join(sorted(packages))} {of_program([PACKAGES])}")
     # Models are tried on a bench, too, whoever may own it.
     if packages and "native" not in own and any(f.startswith("registry/") and f.endswith((".c", ".h")) for f in files):

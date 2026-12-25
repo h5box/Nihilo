@@ -150,6 +150,7 @@ static void send_next(nh_part *p, chip *c) {
     uint32_t bits = word_bits(c);
     if (c->usart.preamble) { /* RM 12.2: an idle frame after TE */
         c->usart.preamble = false;
+        c->usart.idles = true;
         send_frame(p, c, ~0u, 2 * bits + 4);
     } else if (!(c->usart.statr & TXE)) {
         c->usart.statr |= TXE;
@@ -169,7 +170,7 @@ static void send_next(nh_part *p, chip *c) {
 static void send_due(nh_part *p, chip *c) {
     uint64_t gone = c->cycle - c->usart.frame_start, length = (uint64_t)c->usart.halves * c->usart.brr / 2;
     if (gone >= length) {
-        c->usart.sending = false;
+        c->usart.sending = c->usart.idles = false;
         send_next(p, c);
         if (!c->usart.sending)
             c->usart.statr |= TC;
@@ -230,8 +231,32 @@ static void receive_plan(chip *c) {
     wait_for(c, WAIT_RECEIVE, when);
 }
 
+/* So often two edges have to be as far apart as the closest ones: once may be a spike. */
+#define ALIKE 3
+
+/* The closest edges of a text are one bit apart. */
+static void measure_bits(chip *c) {
+    uint32_t apart = (uint32_t)(c->cycle - c->usart.quiet), near = c->usart.nearest;
+    if (!near || apart < near - near / 16) {
+        c->usart.nearest = apart;
+        c->usart.alike = 1;
+    } else if (apart <= near + near / 16) {
+        c->usart.alike += c->usart.alike < ALIKE;
+    }
+}
+
+/* A program that is set to another rate than its sender hears nonsense and cannot know why; whoever looks for the
+ * reason should. Bits closer than its own are proof. Without single bits a text at the right rate looks slow, so that
+ * counts only once a stop bit was missing. */
+static void tell_rate(nh_part *p, const chip *c, bool torn) {
+    /* An edge is seen up to a cycle late. */
+    double own = c->usart.brr, near = c->usart.nearest;
+    if (c->usart.alike == ALIKE && (near + 1 < 0.95 * own || (torn && near - 1 > 1.05 * own)))
+        nh_note_once(p, "its serial input listens with %.0f baud, but what comes has %.0f baud", hclk(c) / own,
+                     hclk(c) / near);
+}
+
 static void usart_line(nh_part *p, chip *c, bool high) {
-    (void)p;
     if (high == c->usart.line)
         return;
     if (!receives(c) || c->usart.brr < 16) {
@@ -241,6 +266,8 @@ static void usart_line(nh_part *p, chip *c, bool high) {
     if (c->usart.receiving) {
         take_bits(c);
         check_noise(c);
+        measure_bits(c);
+        tell_rate(p, c, false);
         /* A start bit that does not reach its middle was none. */
         if (high && !c->usart.taken)
             c->usart.receiving = false;
@@ -279,10 +306,10 @@ static void frame_received(chip *c) {
 }
 
 static void receive_due(nh_part *p, chip *c) {
-    (void)p;
     if (c->usart.receiving) {
         take_bits(c);
         frame_received(c);
+        tell_rate(p, c, c->usart.statr & FE);
     } else {
         check_idle(c);
     }
@@ -350,13 +377,14 @@ static void write_uart_ctlr1(nh_part *p, chip *c, uint32_t value) {
         refuse(p, "the mute mode of USART1 (RWU in USART_CTLR1)");
     if ((value & UE) && (value & (TE | RE)) && c->usart.brr < 16)
         nh_fault(p, "USART1 is switched on with USART_BRR = %u, less than 16 clocks per bit", (unsigned)c->usart.brr);
-    if (c->usart.sending && ((old ^ value) & (UE | TE | M9 | PCE)))
+    /* An idle frame that ends early is only shorter. */
+    if (c->usart.sending && !c->usart.idles && ((old ^ value) & (UE | TE | M9 | PCE)))
         nh_fault(p, "USART_CTLR1 changes while a frame is being sent, which spoils it");
     c->usart.ctlr1 = value & 0x3fff;
     if (transmits(c) && (old & (UE | TE)) != (UE | TE))
         c->usart.preamble = true;
     if (!transmits(c)) {
-        c->usart.sending = c->usart.preamble = false;
+        c->usart.sending = c->usart.preamble = c->usart.idles = false;
         c->usart.high = true;
         usart_unwire(p, c);
         wait_for(c, WAIT_SEND, NEVER);
@@ -385,6 +413,7 @@ static void usart_write(nh_part *p, chip *c, uint32_t reg, uint32_t value) {
         if (c->usart.sending && value != c->usart.brr)
             nh_fault(p, "USART_BRR changes while a frame is being sent, which spoils it");
         c->usart.brr = value & 0xffff;
+        c->usart.nearest = c->usart.alike = 0;
         break;
     case USART_CTLR1:
         write_uart_ctlr1(p, c, value);

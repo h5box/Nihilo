@@ -1,0 +1,27 @@
+package "1.0.0"
+brief "BAT41KFILM of the old board"
+
+// Read back from factory files, which tell where the pads are and little more.
+// The lists say: value BAT41KFILM, footprint SOD-523_STM.
+//
+// QUESTION: what does it do? A pin that is not known to be ground is `passive` for
+// now, which no check minds. Take names and kinds from its datasheet (`power-in`,
+// `input supply ..`, `output`) and add a `model` or a `behavior` if the simulation is
+// to know it: docs/LANGUAGE.md, "Packages".
+
+part Bat41kfilm {
+    class diode
+    brief "BAT41KFILM of the old board"
+
+    pin 1 P1 passive
+    pin 2 P2 passive
+    through P1 P2
+
+    footprint "SOD-523_STM" {
+        pad 1 rect 0.66mm x 0.356mm at -0.724mm 0mm
+        pad 2 rect 0.66mm x 0.356mm at 0.724mm 0mm
+        courtyard 2.108mm x 0.356mm at 0mm 0mm
+    }
+    // QUESTION: how large is it? This is the area of its pads, 1 mm high.
+    body 1.808mm x 0.100mm x 1mm
+}

@@ -10,6 +10,7 @@ brief "JST PH and one that fits its plug: headers for cables, 2.0 mm, 2 A on eac
 part PhSide2 {
     class connector
     brief "JST PH header, 2 pins, 2.0 mm, lying, 2 A; takes the housing PHR-2 with contacts SPH-002T-P0.5S"
+    plug "PHR-2"
     pin 1 P1 passive max 2A
     pin 2 P2 passive max 2A
     rating { amps 2A; volts 100V; ambient -25C..85C }
