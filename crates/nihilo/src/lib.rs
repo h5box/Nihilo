@@ -17,6 +17,7 @@ mod faults;
 mod firmware;
 mod fit;
 mod frame;
+mod hits;
 mod init;
 mod jig_sheet;
 mod known;

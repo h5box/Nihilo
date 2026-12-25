@@ -203,7 +203,7 @@ package of a device those for what its runs have shown as well, so the two can d
 
 Bodies take steps of half a millisecond, shorter ones only where a scenario begins or ends to act. What a
 joint does within a step is not recorded. The shaft of a motor turns with the circuit in between, but what
-hangs on it pulls evenly for that time. Bodies pass through each other. The angles before 0 s are those of `pose`, whatever
+hangs on it pulls evenly for that time. Bodies pass through each other; whether they should have hit is looked at afterwards (J026). The angles before 0 s are those of `pose`, whatever
 the parts on a shaft say about where they are.
 
 The proof of a stop is about a drawing and is no certificate: docs/DIAGNOSTICS.md, J021, lists what is never looked at, and
@@ -213,7 +213,8 @@ The proof counts every single failure of a part, a wire and an insulation: with 
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
-a supply, and parts in its ground; whether bodies hit each other. The mass of a unit is that of a
+a supply, and parts in its ground. `sim` tells which links hit each other or a table that is a link, but does not look at cables, boards and cases on the links, what
+the arm carries, two links on one joint, and how far anything bends. The mass of a unit is that of a
 point. Closed chains and a base that moves cannot be said.
 
 ## What the source cannot say
@@ -803,7 +804,7 @@ SO-101 make of a controller that was tuned on ideal joints has been
   value was 0.7 % off and claimed to be five times better. A joint that carries nothing shows neither what its gear loses nor how
   strong it is. A search takes two to four minutes on four cores.
 - `nihilo sim` writes a film of the poses and torques of a machine, a page of its own. `nihilo view` does not show it.
-- Links pass through each other, the table and the floor, except where pads and blocks were given: balls and corners
+- Links pass through each other, the table and the floor (`sim` of a machine tells it afterwards, J026), except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.
   The force of a blow depends on the step, and friction begins one step after the first touch.
