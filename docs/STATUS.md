@@ -381,7 +381,8 @@ another one than that of the load.
 Of the Cortex-M33 the secure state is all there is on a chip with the Security Extension. What leads out of it or asks
 for it is left out: `SG`, `BXNS`, `BLXNS`, the `TT` family and the instructions that hide floating-point registers are
 illegal instructions, and firmware that switches on the security attribution unit, gives interrupts to the
-other state or hides registers from it is told. The RP2354A has such a core.
+other state or hides registers from it is told. The RP2354A has such a core. A core without the extension returns
+from exceptions with other values; no machine of QEMU has one, so that stands on Arm's manual alone.
 
 Cycles of these cores follow the tables of Arm's manuals and, for the M4, what they say of loads and stores
 that overlap; no chip was measured. A division counts the 12 cycles it takes at the most, a jump always 2 for
@@ -442,7 +443,9 @@ The firmware of a motor controller that others sell runs on this model as it was
 `ODriveFirmware_v3.6-56V.elf` of ODrive's `fw-v0.5.6`
 (<https://github.com/odriverobotics/ODrive/releases>, MIT licence, not in this repository). The board around it is ours,
 drawn after the pins and values in ODrive's sources, with a DRV8301, six transistors, two shunts that it measures, an
-encoder and a motor. It was no ODrive, and nothing was compared with one. On 24 December 2026:
+encoder and a motor. It was no ODrive, and nothing was compared with one. Each phase has 100 kohm to ground of our own: the gate driver may not
+start with more than 8.5 V at its SH pins (SLOS719F), and its manual names nothing that pulls them down. The model notes that the
+firmware converts PA0 without analog mode, which the reference manual does not forbid. On 24 December 2026:
 
 | What the firmware says | What is true in the circuit |
 | --- | --- |
@@ -486,6 +489,8 @@ the way its FIFO is joined, is reported and does nothing. The manual leaves open
 when a forced instruction that stalls is tried again (with the ticks of the divider), whether a stalled
 instruction asserts its side-set again (no), and whether a PULL takes a word when the OSR is partly empty and autopull is on (yes). Programs of the maker's assembler, with
 the driver of its SDK, write and read a register over SPI, talk to each other at 3 Mbaud and set a lamp.
+The second core is missing because `rt/nh_cpu.h` gives a part one core, whose registers begin its state: another one changes the contract
+between the models, the runtime and the translated code.
 `Rp2354aCore` is the chip with the coil, the crystal and the capacitors of its datasheet. A board of it with a USB socket and a lamp goes through
 `fab`: routed on two layers, with 132 attacks survived. Nobody has built one. Its maker wants the layout of figure 26 around the regulator to
 be followed strictly; the program only keeps the distances, and what noise another layout makes is not computed. The assembler had no

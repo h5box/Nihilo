@@ -139,7 +139,7 @@ int hal_uart_format(hal_uart port, char parity, int stop_bits) {
     if ((parity != 'N' && parity != 'E' && parity != 'O') || stop_bits < 1 || stop_bits > 2 ||
         (io_get(RESETS_RESET) & BIT(RESET_UART0 + port.unit)))
         return HAL_ERANGE;
-    while (io_get(FR(u)) & BUSY) {
+    while (io_get(FR(u)) & UART_BUSY) {
     }
     /* DS 12.1.8, UARTLCR_H: it must not change while the unit is at work. The FIFOs keep what they have. */
     uint32_t old = io_irq_off();

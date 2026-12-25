@@ -3,6 +3,7 @@
 
 #include "hal_half.h"
 
+#include <math.h>
 #include <string.h>
 
 /* A bit of the line after another, by a peer with its own clock */
@@ -116,6 +117,71 @@ TEST(broken_bytes) {
     put_levels(PIN_GPIO9, 3, 2, 1e6);
     peer_says(PIN_GPIO9, "k", 1, 1e6);
     CHECK(hal_half_get(wire) == 'k' && hal_half_get(wire) == -1);
+    CHECK(hal_half_damaged(wire) == 2); /* the spike is none */
+}
+
+/* All bytes there are with either parity and one or two stop bits, both ways, and none that says otherwise */
+TEST(frames) {
+    program_start();
+    static const hal_half wire = HAL_HALF(GPIO9, PIO1_B), other = HAL_HALF(GPIO2, PIO1_A);
+    CHECK(hal_half_format(wire, 'E', 1) == HAL_ERANGE);
+    bench_pull_up(b, PIN_GPIO9);
+    bench_pull_up(b, PIN_GPIO2);
+    CHECK(hal_half_init(wire, 1000000, HAL_NO_PIN) == HAL_OK);
+    CHECK(hal_half_init(other, 1000000, HAL_NO_PIN) == HAL_OK);
+    CHECK(hal_half_format(wire, 'e', 1) == HAL_ERANGE && hal_half_format(wire, 'E', 0) == HAL_ERANGE);
+    CHECK(hal_half_format(wire, 'E', 3) == HAL_ERANGE);
+    uint32_t damaged = 0;
+    for (int kind = 0; kind < 4; kind++) {
+        int odd = kind & 1, stops = 1 + kind / 2;
+        put_levels(PIN_GPIO9, 'o' << 1 | 1 << 9, 10, 1e6); /* before it changes */
+        bench_wire(b, PIN_GPIO9, NH_Z);
+        CHECK(hal_half_format(wire, odd ? 'O' : 'E', stops) == HAL_OK);
+        if (kind == 0)
+            CHECK(hal_half_get(wire) == 'o');
+        else
+            hal_half_get(wire);
+        damaged = hal_half_damaged(wire);
+        for (int byte = kind; byte < 256; byte += 5) {
+            uint8_t out = (uint8_t)byte;
+            uint32_t parity = (uint32_t)(__builtin_popcount(out) + odd) & 1;
+            nh_time from = bench_now(b);
+            hal_half_write(wire, &(uint8_t[]){out, out}, 2);
+            const bench_edge *list;
+            int n = bench_edges(b, &list), falls = 0;
+            nh_time first = 0;
+            for (int i = 0; i < n && !first; i++)
+                if (list[i].pin == PIN_GPIO9 && !list[i].high && list[i].at >= from)
+                    first = list[i].at;
+            uint32_t frame = (uint32_t)out << 1 | parity << 9 | 3u << 10;
+            for (int bit = 0; bit < 10 + stops; bit++) {
+                bool level = true;
+                for (int i = 0; i < n && (double)list[i].at <= (double)first + (bit + 0.5) * 1e6; i++)
+                    if (list[i].pin == PIN_GPIO9)
+                        level = list[i].high;
+                CHECK(level == (frame >> bit & 1));
+            }
+            /* The second one begins when the stop bits are over. */
+            for (int i = 0; i < n; i++)
+                if (list[i].pin == PIN_GPIO9 && !list[i].high &&
+                    fabs((double)(list[i].at - first) - (10 + stops) * 1e6) < 0.2e6)
+                    falls++;
+            CHECK(falls == 1);
+            put_levels(PIN_GPIO9, frame, 10 + stops, 1.02e6);
+            CHECK(hal_half_get(wire) == byte && hal_half_get(wire) == -1);
+            CHECK(hal_half_damaged(wire) == damaged);
+            put_levels(PIN_GPIO9, frame ^ 1u << 9, 10 + stops, 1e6);
+            CHECK(hal_half_get(wire) == -1 && hal_half_damaged(wire) == ++damaged);
+            bench_wire(b, PIN_GPIO9, NH_Z);
+        }
+    }
+    /* The other port keeps its own frame. */
+    peer_says(PIN_GPIO2, "plain", 5, 1e6);
+    for (int i = 0; i < 5; i++)
+        CHECK(hal_half_get(other) == "plain"[i]);
+    CHECK(hal_half_init(wire, 1000000, HAL_NO_PIN) == HAL_OK && !hal_half_damaged(wire));
+    peer_says(PIN_GPIO9, "k", 1, 1e6);
+    CHECK(hal_half_get(wire) == 'k');
 }
 
 /* HAL_UART_BUFFER bytes wait. */
@@ -175,6 +241,7 @@ int main(void) {
     RUN(one_wire);
     RUN(two_wires);
     RUN(broken_bytes);
+    RUN(frames);
     RUN(buffer);
     RUN(direction);
     RUN(rates);
