@@ -117,8 +117,9 @@ were written from the same documents: where both misread one, no test shows it.
   STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room than it
   says. Examples of Embassy start without a word on the RP2354A; on the STM32 they are told that they read the timer of the clock while it is off or
   in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect fault mcu
-  "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 from its first line to its loop, but some forty
-  registers that it sets at its start are not modelled, and each is a fault: protection of memory, trigger module, wait times and voltages for a sleep.
+  "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 and is told one
+  thing, that it uses the second timer group without a clock. Two things that it sets do nothing here, which a note says: no access is compared with
+  the protection of memory (PMP) or with the triggers of the core. The general timers of the ESP32-C3 (`TIMG_T0`) are not modelled.
   Programs of ESP-IDF, Zephyr and ST's own drivers have not been tried again.
 
 - **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises

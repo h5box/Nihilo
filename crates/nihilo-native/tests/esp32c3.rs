@@ -591,10 +591,14 @@ fn programs_of_others_begin() {
         "revision 0.4, package 0, flash 1\r\n",
         "checks 0\r\n",
         "supplies 0 80\r\n",
+        "guards 200000c2 8b00 ff379c4\r\n",
+        "timer 60002200, wakes 0\r\n",
         "unlock 0 after 10 ms\r\n",
         "done\r\n",
     ];
     assert!(said.ends_with(&wanted.concat()), "{said}\n{log:#?}");
+    // No access is compared with these, and somebody has to say so.
+    assert!(log.iter().any(|l| l.contains("protects memory (PMP)")) && log.iter().any(|l| l.contains("sets a trigger")), "{log:#?}");
 }
 
 /// All that examples/truth/rom says there, over USB, and what each call took.

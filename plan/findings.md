@@ -42,8 +42,7 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
 ## chips
-All of these refuse programs of others that are right; none makes a false green. Read in our code; what the makers' manuals say is the guest's reading, and nobody of ours has run those programs.
-- ESP32-C3: an example of esp-hal runs, but its start sets some forty registers that are not modelled, and each is a fault: CSRs 0x3a0, 0x3b0 and 0x7a0 to 0x7a5, RTC_CNTL 0x24 to 0x30, 0x74, 0xd4 and 0x110, SPI0 and SPI1 0xdc, SYSTEM 0x0c, 0x20 and 0x24, SYSCON 0 and 0x9c, 0x600c4008 and 0x600c40ac, four of the radio.
+- ESP32-C3: the general timers `TIMG_T0` are not modelled; schedulers for esp-hal and ESP-IDF run from them. PMP and triggers hold what is written, and nothing is compared with them.
 - Four kinds of mistakes that no command finds: two rates on one serial line when a scenario looks only at its beginning; a sensor without supply that is fed through a pull-up to a rail that stays on; a counter of milliseconds that runs over after weeks; a temperature below zero read as a number without sign.
 - The USB firmware of the STM32G4 reports ST's vendor number 0483: nobody may sell a product with it.
 

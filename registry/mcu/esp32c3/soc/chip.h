@@ -147,7 +147,7 @@ enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
 enum { SPI_WORDS = 0xec / 4, I2S_WORDS = 0x70 / 4, I2S_FIFO = 64 /* words, TRM 29.4 */ };
 enum { DMA_WORDS = 0x284 / 4, DMA_CHANNELS = 3, DMA_FOR_I2S = 3 /* TRM table 2.4-1 */ };
-enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9, SYSCON_WORDS = 0xb0 / 4 };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0xe0 / 4, SPI0_WORDS = 0xe0 / 4, SYSCON_WORDS = 0xb0 / 4, LONE_REGS = 7 };
 enum { FIFO_BYTES = 128 };
 
 /* Ports of the runtime */
@@ -282,6 +282,7 @@ typedef struct chip {
 
     /* Core */
     uint32_t mstatus, mtvec, mscratch, mepc, mcause, mtval, mpcer, mpcmr;
+    uint32_t pmpcfg[4], pmpaddr[16], tselect, tcontrol, tdata1[8], tdata2[8];
     uint32_t mpccr; /* count of cycles up to the time `counted_at` */
     nh_time counted_at;
     nh_time period;   /* of the core */
@@ -367,8 +368,8 @@ typedef struct chip {
     } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8]; /* analog registers: of the converter, the regulators and the PLL */
-    uint8_t regulators[16], pll[16];
-    uint32_t syscon[SYSCON_WORDS];
+    uint8_t regulators[16], pll[16], reference[16];
+    uint32_t syscon[SYSCON_WORDS], lone[LONE_REGS];
     uint32_t adc_code; /* of the conversion under way */
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
@@ -380,6 +381,7 @@ static void finish(nh_part *p, chip *c);
 static void settle(nh_part *p, chip *c);
 static void wait_for(chip *c, int what, nh_time when);
 static void refuse(nh_part *p, const char *what);
+static void lone_reset(chip *c);
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 
 /* power.c */

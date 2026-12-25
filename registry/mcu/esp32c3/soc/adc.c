@@ -13,7 +13,7 @@ enum { ANA_BUS, ANA_CONF0 = 0x40 / 4, ANA_CONFIG, ANA_CONFIG2 };
 #define ANA_WRITE BIT(24)
 #define ANA_GO BIT(26)
 #define ANA_SAR_OFF BIT(18) /* in both of the others */
-enum { ANA_PLL = 0x66, ANA_SAR = 0x69, ANA_REGULATORS = 0x6d };
+enum { ANA_ULP = 0x61, ANA_PLL = 0x66, ANA_SAR = 0x69, ANA_REGULATORS = 0x6d };
 /* Registers of that block */
 enum { SAR_CODE_LOW, SAR_CODE_HIGH, SAR_DREF, SAR_REGS = 8 };
 
@@ -25,7 +25,11 @@ static const reg analog_regs[] = {
 
 /* TRM 16.3.1.1 says no more of the memories in a sleep than that this keeps them awake. */
 #define SYSCON_POWER_UP (0xac / 4)
+#define SYSCON_FRONT_END (0x9c / 4)
 static const reg syscon_regs[] = {
+    /* Of its divider no manual says more than the name: esp-hal sets it to 0, which divides by nothing. */
+    {0, 1, PLAIN, 1, 1, "SYSCON_SYSCLK_CONF_REG"},
+    {SYSCON_FRONT_END, 1, PLAIN, 0x15, 0x15, "SYSCON_FRONT_END_MEM_PD_REG"}, /* memories of the radio */
     {SYSCON_POWER_UP, 1, PLAIN, 0x3f, 0x3f, "SYSCON_MEM_POWER_UP_REG"},
 };
 
@@ -41,13 +45,18 @@ static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     uint8_t *r = block == ANA_SAR && which < SAR_REGS    ? c->sar
                  : block == ANA_PLL && which < 16        ? c->pll
                  : block == ANA_REGULATORS && which < 16 ? c->regulators
+                 : block == ANA_ULP && which < 16        ? c->reference
                                                          : NULL;
     if (!(value & ANA_GO) || !r) {
-        refuse(p, "an analog register outside of the ADC, the PLL and the regulators");
+        refuse(p, "an analog register outside of the ADC, the PLL, the regulators and the reference");
         return;
     }
-    /* Which bit opens which block was read off the program in the ROM. */
-    uint32_t shut = c->analog[ANA_CONFIG] & (block == ANA_SAR ? ANA_SAR_OFF : block == ANA_PLL ? BIT(17) : BIT(14));
+    /* Which bit opens which block was read off the program in the ROM. The reference does nothing here, and esp-hal
+     * sets it without opening it. */
+    uint32_t shut = c->analog[ANA_CONFIG] & (block == ANA_SAR          ? ANA_SAR_OFF
+                                             : block == ANA_PLL        ? BIT(17)
+                                             : block == ANA_REGULATORS ? BIT(14)
+                                                                       : 0);
     if (shut || (block == ANA_SAR && c->analog[ANA_CONFIG2] & ANA_SAR_OFF))
         nh_fault(p, "the analog registers of block 0x%02x are used while they are off (ANA_CONFIG)", (unsigned)block);
     if (value & ANA_WRITE)

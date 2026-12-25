@@ -226,6 +226,7 @@ enum {
     TG_INT_CLR,
     TG_RTCCALICFG2,
     TG_REGCLK = 0xfc / 4,
+    TG_T0CONFIG = 0,
 };
 #define WDT_KEY 0x50d83aa1u
 #define TG_WDT_FLASHBOOT BIT(14)
@@ -241,6 +242,8 @@ enum {
 /* The timers themselves are left out. */
 #define TG_WDTCONFIG0_CAN (TG_WDT_FLASHBOOT | 63 << 15 | TG_WDT_USE_XTAL | TG_WDT_UPDATE | 0xff800000)
 static const reg timg_regs[] = {
+    /* The timer itself is not modelled, only the choice of its clock. */
+    {TG_T0CONFIG, 1, PLAIN, 0x60002000, BIT(9), "TIMG_T0CONFIG_REG"},
     {TG_WDTCONFIG0, 1, PLAIN, 0x4c000, TG_WDTCONFIG0_CAN, "TIMG_WDTCONFIG0_REG"},
     {TG_WDTCONFIG1, 1, PLAIN, 0x10000, 0xffff0001, "TIMG_WDTCONFIG1_REG"},
     {TG_WDTCONFIG2, 1, PLAIN, 26000000, ~0u, "TIMG_WDTCONFIG2_REG"},
@@ -255,7 +258,7 @@ static const reg timg_regs[] = {
     {TG_INT_ST, 1, SHOWN, 0, 0, "TIMG_INT_ST_TIMERS_REG"},
     {TG_INT_CLR, 1, ACTS, 0, ~0u, "TIMG_INT_CLR_TIMERS_REG"},
     {TG_RTCCALICFG2, 1, SHOWN, 0xffffff98, 0xfffffff9, "TIMG_RTCCALICFG2_REG"},
-    {TG_REGCLK, 1, PLAIN, 0x60000000, BIT(31), "TIMG_REGCLK_REG"},
+    {TG_REGCLK, 1, PLAIN, 0x60000000, BIT(31) | BIT(30), "TIMG_REGCLK_REG"},
 };
 
 /* ------------------------------------------------------------- watchdogs */
@@ -288,7 +291,10 @@ enum {
     RTC_TIME_HIGH0,
     RTC_STATE0,
     RTC_TIMER1,
-    RTC_TIMER5 = 0x2c / 4,
+    RTC_TIMER3 = 0x24 / 4,
+    RTC_TIMER4,
+    RTC_TIMER5,
+    RTC_TIMER6,
     RTC_ANA_CONF = 0x34 / 4,
     RTC_RESET_STATE,
     RTC_WAKEUP_STATE,
@@ -299,6 +305,7 @@ enum {
     RTC_STORE = 0x50 / 4,
     RTC_REJECT_CONF = 0x68 / 4,
     RTC_CLK_CONF = 0x70 / 4,
+    RTC_SLOW_CLK_CONF,
     RTC_SDIO_CONF = 0x78 / 4,
     RTC_BIAS_CONF,
     RTC_REGULATOR,
@@ -311,8 +318,10 @@ enum {
     RTC_SWD_CONF,
     RTC_SWD_WPROTECT,
     RTC_STORE4 = 0xb8 / 4,
+    RTC_DIG_PAD_HOLD = 0xd4 / 4,
     RTC_REJECT_CAUSE = 0xf0 / 4,
     RTC_WAKEUP_CAUSE = 0xf8 / 4,
+    RTC_GPIO_WAKEUP = 0x110 / 4,
 };
 #define RTC_WDT_FLASHBOOT BIT(12)
 #define SWD_KEY 0x8f1d312au
@@ -528,18 +537,31 @@ static const reg rtc_regs[] = {
     {RTC_TIME_LOW0, 2, PLAIN, 0, 0, "RTC_CNTL_TIME_LOW0_REG"},
     {RTC_STATE0, 1, PLAIN, 0, BIT(31), "RTC_CNTL_STATE0_REG"},
     {RTC_TIMER1, 1, PLAIN, 0x28140403, 0xffffffc0, "RTC_CNTL_TIMER1_REG"},
+    /* How long the parts of the chip take that a sleep may switch off. In the only sleep that is modelled they stay on,
+     * but for the radio. */
+    {RTC_TIMER3, 1, PLAIN, 0x0a080a08, ~0u, "RTC_CNTL_TIMER3_REG"},
+    {RTC_TIMER4, 1, PLAIN, 0x10200a08, ~0u, "RTC_CNTL_TIMER4_REG"},
+    {RTC_TIMER6, 1, PLAIN, 0x0a080000, 0xffff0000, "RTC_CNTL_TIMER6_REG"},
     {RTC_TIMER5, 1, PLAIN, 0x8000, 0xff00, "RTC_CNTL_TIMER5_REG"},
     {RTC_ANA_CONF, 1, PLAIN, 0xc40000, BIT(22) | BIT(18), "RTC_CNTL_ANA_CONF_REG"}, /* 22: the bus to the ADC */
     {RTC_WAKEUP_STATE, 1, PLAIN, 12u << 15, 12u << 15, "RTC_CNTL_WAKEUP_STATE_REG"},
     {RTC_REJECT_CONF, 1, PLAIN, 0, BIT(30) | 12u << 12, "RTC_CNTL_SLP_REJECT_CONF_REG"},
-    {RTC_CLK_CONF, 1, PLAIN, 0x11583218, BIT(28) | BIT(26) | BIT(16), "RTC_CNTL_CLK_CONF_REG"},
+    /* Bits 3, 10, 12 to 14 and 29 are about the fast oscillator inside and about the clock of the RTC: nothing that is
+     * modelled runs from these. */
+    {RTC_CLK_CONF, 1, PLAIN, 0x11583218, BIT(28) | BIT(26) | BIT(16) | BIT(29) | 7 << 12 | BIT(10) | BIT(3),
+     "RTC_CNTL_CLK_CONF_REG"},
+    {RTC_SLOW_CLK_CONF, 1, PLAIN, BIT(22), BIT(22), "RTC_CNTL_SLOW_CLK_CONF_REG"}, /* a divider stays 0 */
     {RTC_SDIO_CONF, 1, PLAIN, 0x0ab0be0a, BIT(22) | BIT(21), "RTC_CNTL_SDIO_CONF_REG"},
     {RTC_BIAS_CONF, 1, PLAIN, 0x10800, 0x3ffc1ff, "RTC_CNTL_BIAS_CONF_REG"},
-    {RTC_REGULATOR, 1, PLAIN, 0xa0000000, 0xf0000000, "RTC_CNTL_REG"},
+    /* Bits 14 to 21 tune the slow oscillator inside. ESP-IDF and esp-hal set all of them, and what they then expect is
+     * the 136 kHz that it always has here. */
+    {RTC_REGULATOR, 1, PLAIN, 0xa0000000, 0xf03fc000, "RTC_CNTL_REG"},
     /* What is set after a reset forces supplies on and isolations off. The awake chip has them so anyway, and programs
      * of ESP-IDF and esp-hal take the force away at their start. */
     {RTC_DIG_PWC, 1, PLAIN, 0x555010, 0xf8000000 | 0x555010 | BIT(17) | BIT(11), "RTC_CNTL_DIG_PWC_REG"},
     {RTC_DIG_ISO, 1, PLAIN, 0xaa805080, 0xaa805080 | BIT(28) | BIT(22), "RTC_CNTL_DIG_ISO_REG"},
+    {RTC_DIG_PAD_HOLD, 1, PLAIN, 0, 0, "RTC_CNTL_DIG_PAD_HOLD_REG"},
+    {RTC_GPIO_WAKEUP, 1, PLAIN, 0, 0, "RTC_CNTL_GPIO_WAKEUP_REG"},
     {RTC_REJECT_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_REJECT_CAUSE_REG"},
     {RTC_WAKEUP_CAUSE, 1, PLAIN, 0, 0, "RTC_CNTL_SLP_WAKEUP_CAUSE_REG"},
     {RTC_RESET_STATE, 1, SHOWN, 0, 0, "RTC_CNTL_RESET_STATE_REG"},

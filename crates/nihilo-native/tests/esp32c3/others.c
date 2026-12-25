@@ -48,6 +48,30 @@ int main(void) {
     DIG_PWC &= ~(1u << 20 | 1u << 18 | 1u << 12 | 1u << 22 | 1u << 14 | 1u << 4 | 1u << 16);
     DIG_ISO &= ~(1u << 31 | 1u << 29 | 1u << 23 | 1u << 25 | 1u << 27 | 1u << 14 | 1u << 12);
     print("supplies %x %x\n", DIG_PWC, DIG_ISO);
+    /* The start of esp-hal, in its order: guards of the core, what a sleep may switch off, clocks of the radio */
+    asm volatile("csrw 0x7a0, zero\n csrw 0x7a1, %0\n csrw 0x7a2, %1\n csrw 0x7a5, %2" ::"r"(0xc2), "r"(0x3fc817f1),
+                 "r"(0x88));
+    asm volatile("csrw 0x3b0, %0\n csrw 0x3b1, %1\n csrw 0x3a0, %2\n csrw 0x3b1, zero" ::"r"(0x0ff205ed),
+                 "r"(0x0ff379c4), "r"(0x8b00));
+    uint32_t trigger, entries, address;
+    asm volatile("csrr %0, 0x7a1\n csrr %1, 0x3a0\n csrr %2, 0x3b1" : "=r"(trigger), "=r"(entries), "=r"(address));
+    print("guards %x %x %x\n", trigger, entries, address);
+    i2c_write(0x61, 0, 6, 0);
+    static const uint32_t starts[][2] = {
+        {0x60004f20, 0},          {0x60008024, 0x02010201}, {0x60008028, 0x02010201}, {0x60008030, 0x02010000},
+        {0x600c40ac, 0},          {0x600020dc, 0},          {0x600030dc, 0},          {0x600c4008, 0},
+        {0x6002609c, 0},          {0x600c000c, 0},          {0x600c0008, 4},          {0x60026000, 0},
+        {0x60008070, 0x11580210}, {0x60008070, 0x31583618}, {0x600c0020, 0},          {0x600c0024, 0x01000000},
+        {0x60008074, 0},          {0x60008074, 0x00400000}, {0x6001d054, 0},          {0x600050f0, 0},
+        {0x60000034, 0},          {0x600080d4, 0},          {0x6001f0fc, 0x20000000},
+    };
+    for (size_t i = 0; i < sizeof starts / sizeof starts[0]; i++)
+        REG(starts[i][0]) = starts[i][1];
+    REG(0x60008080) |= 0x3fc000;
+    REG(0x6001f000) |= 0x200;
+    *(volatile uint8_t *)0x60006090 &= (uint8_t)~0x20;
+    *(volatile uint8_t *)0x6001ccd4 &= (uint8_t)~0xaa;
+    print("timer %x, wakes %x\n", REG(0x6001f000), REG(0x60008110));
     uint32_t before = hal_cycles();
     int locked = unlock();
     print("unlock %d after %d ms\n", locked, (hal_cycles() - before) / (hal_cycles_hertz() / 1000));

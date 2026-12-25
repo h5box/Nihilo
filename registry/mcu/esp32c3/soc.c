@@ -298,6 +298,7 @@ static void unit_reset(nh_part *p, chip *c, int n) {
         memset(c->sar, 0, sizeof c->sar);
         memset(c->regulators, 0, sizeof c->regulators);
         memset(c->pll, 0, sizeof c->pll);
+        memset(c->reference, 0, sizeof c->reference);
         break;
     case U_EFUSE:
         efuse_init(p, c);
@@ -418,7 +419,8 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         flash_wrote(p, c, at, value);
         break;
     case U_SPI0:
-        spi0_wrote(p, c);
+        if (at != MEM_CLOCK_GATE)
+            spi0_wrote(p, c);
         break;
     case U_ADC:
         adc_wrote(p, c, at, old, value);
@@ -430,6 +432,38 @@ static void unit_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         system_wrote(p, c, at, old, value);
         break;
     }
+}
+
+/* Registers of units that are not modelled else: what programs of esp-hal set at their start so that the parts behind
+ * them go off in a sleep. Here those do nothing. The places are in Espressif's own files for the chip, soc/syscon_reg.h
+ * and soc/extmem_reg.h, or in no document but the source of ESP-IDF, rtc_sleep_pu(). */
+static const struct {
+    uint32_t addr, reset, can;
+    const char *name;
+} lone_regs[] = {
+    {0x60004f20, 0, 0, "GPIOSD_SIGMADELTA_CG_REG"},
+    {0x600c4008, 5, 5, "EXTMEM_ICACHE_TAG_POWER_CTRL_REG"},
+    {0x600c40ac, 5, 5, "EXTMEM_CACHE_MMU_POWER_CTRL_REG"},
+    {0x6001d054, 0, 0x0a, "BBPD_CTRL of the radio"},
+    {0x6001ccd4, 0, 0xaa, "NRXPD_CTRL of the radio"},
+    {0x60006090, 0, 0x20, "FE_GEN_CTRL of the radio"},
+    {0x600050f0, 0, 0x400, "FE2_TX_INTERP_CTRL of the radio"},
+};
+_Static_assert(sizeof lone_regs / sizeof lone_regs[0] == LONE_REGS, "a place for each");
+
+static void lone_reset(chip *c) {
+    for (int i = 0; i < LONE_REGS; i++)
+        c->lone[i] = lone_regs[i].reset;
+}
+static int lone_of(uint32_t addr) {
+    for (int i = 0; i < LONE_REGS; i++)
+        if (addr == lone_regs[i].addr)
+            return i;
+    return -1;
+}
+
+static void refuse_bits(nh_part *p, uint32_t bits, const char *name) {
+    nh_fault(p, "the change of the bits 0x%08x in %s is not modelled or has no effect", (unsigned)bits, name);
 }
 
 /* The unit that takes this access, or -1 after a complaint. TRM 6.2.4: a unit without its clock
@@ -463,6 +497,8 @@ static const reg *reg_of(nh_part *p, int n, uint32_t at) {
 }
 
 static uint32_t unit_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
+    if (lone_of(addr) >= 0) /* esp-hal takes some of them by their lowest byte */
+        return c->lone[lone_of(addr)] & ~0u >> (32 - 8 * bytes);
     int n = unit_of(p, c, addr, bytes);
     uint32_t at = (addr & 0x7ff) / 4;
     const reg *r = n < 0 ? NULL : reg_of(p, n, at);
@@ -476,6 +512,15 @@ static uint32_t unit_read(nh_part *p, chip *c, uint32_t addr, int bytes) {
 }
 
 static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int bytes) {
+    int lone = lone_of(addr);
+    if (lone >= 0) {
+        value |= c->lone[lone] & ~(~0u >> (32 - 8 * bytes));
+        uint32_t wrong = (c->lone[lone] ^ value) & ~lone_regs[lone].can;
+        if (wrong)
+            refuse_bits(p, wrong, lone_regs[lone].name);
+        c->lone[lone] = value ^ wrong;
+        return;
+    }
     int n = unit_of(p, c, addr, bytes);
     uint32_t at = (addr & 0x7ff) / 4;
     const reg *r = n < 0 ? NULL : reg_of(p, n, at);
@@ -491,8 +536,7 @@ static void unit_write(nh_part *p, chip *c, uint32_t addr, uint32_t value, int b
     }
     uint32_t *word = &unit_words(c, n)[at], old = r->kind == PLAIN ? *word : 0;
     if ((old ^ value) & ~r->can) {
-        nh_fault(p, "the change of the bits 0x%08x in %s is not modelled or has no effect",
-                 (unsigned)((old ^ value) & ~r->can), r->name);
+        refuse_bits(p, (old ^ value) & ~r->can, r->name);
         value = (value & r->can) | (old & ~r->can);
     }
     if (r->kind == PLAIN)
