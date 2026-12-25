@@ -102,12 +102,12 @@ fn a_controller_of_others_turns_as_it_is_told() {
         "SYSCLK is 170 MHz, but range 1 normal mode",
         "restricted operation, clock stop, transmit pause",
         "SPI word of 0 bits",
-        "the ADC runs at 85.00 MHz",
+        "the ADC runs at 85.00 MHz, but 0.14 to 60 MHz are allowed here (DS table 66)",
         "TIM5 is switched to centre-aligned mode while it runs",
         "ADC1 starts a conversion with ADC2 before ADRDY",
         "ADC2 is started, but its master ADC1 starts both",
         "a register of ADC1 is written while ADSTART is set",
-        "channel 12 of ADC1 is a slow one",
+        "channel 12 of ADC1 is a slow one and needs 6.5 clocks of sampling, not 29.4 ns (DS table 67)",
         "the clock runs at 10625 kHz",
     ];
     assert_eq!(faults.len(), known.len(), "{faults:#?}");

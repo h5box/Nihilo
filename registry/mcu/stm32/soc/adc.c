@@ -261,7 +261,8 @@ static void check_adc_clock(nh_part *p, chip *c, int which) {
     }
     double mhz = 0.5e9 / (double)half, most = c->pwr.range2 ? 26 : on < 2 ? 60 : nh_volts(p, PIN_VDDA) >= 2.7 ? 52 : 42;
     if (mhz > 1.001 * most || mhz < 0.139)
-        nh_fault(p, "the ADC runs at %.2f MHz, but 0.14 to %.0f MHz are allowed here (DS table 60)", mhz, most);
+        nh_fault(p, "the ADC runs at %.2f MHz, but 0.14 to %.0f MHz are allowed here (DS table %d)", mhz, most,
+                 DS_TABLE(60));
 }
 
 /* Rings when so many halves of a clock have gone by since `begun`. */
@@ -369,10 +370,10 @@ static void check_sampling(nh_part *p, chip *c, int n, int channel) {
     uint32_t halves = sampling_halves(&c->adc[n], channel);
     double ns = (double)(halves * adc_half(c, n)) / 1e6;
     if ((channel < 1 || channel > 5) && halves < 13 && ns < 108)
-        nh_fault(p, "channel %d of ADC%d is a slow one and needs 6.5 clocks of sampling, not %.1f ns (DS table 61)",
-                 channel, n + 1, ns);
+        nh_fault(p, "channel %d of ADC%d is a slow one and needs 6.5 clocks of sampling, not %.1f ns (DS table %d)",
+                 channel, n + 1, ns, DS_TABLE(61));
     if (channel < 19 && adc_inside[n][channel] >= AMPLIFIER_1 && ns < 200)
-        nh_fault(p, "an operational amplifier needs 200 ns of sampling, not %.1f ns (DS table 74)", ns);
+        nh_fault(p, "an operational amplifier needs 200 ns of sampling, not %.1f ns (DS table %d)", ns, DS_TABLE(74));
 }
 
 /* 21.4.29 */

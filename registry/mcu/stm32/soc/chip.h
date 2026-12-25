@@ -22,6 +22,14 @@
 SOC_DECLARE();
 
 #define BIT(n) (1u << (n))
+/* Tables of the datasheet have the numbers of DS12589 in here, that of the STM32G431. Those of the electrical
+ * characteristics that the messages name come six later in DS12288, that of the STM32G474. */
+#ifdef CHIP_IS_BIG
+#define DS_TABLE(n) ((n) + 6)
+#else
+#define DS_TABLE(n) (n)
+#endif
+
 /* The place in the reference manual and in the datasheet of the family at hand */
 #ifdef CHIP_IS_G0
 #define CITE(g4, g0) "RM " g0
