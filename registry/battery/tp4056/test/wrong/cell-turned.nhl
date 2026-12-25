@@ -1,0 +1,34 @@
+// S003
+// The cell is put in the wrong way round: BAT bears 0.3 V below ground.
+use passive
+use battery/tp4056
+use world/bench-supply
+
+device WrongTp4056 {
+    net VIN 5V
+    net BAT
+    net GND ground
+    u: Tp4056
+    u.VCC -- VIN -- c1: Cap(10uF) -- GND
+    u.GND -- GND
+    u.EP -- GND
+    u.CE -- VIN
+    u.TEMP -- GND
+    u.BAT -- BAT
+    u.PROG -- r1: Res(2.2k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- VIN
+        main.N -- GND
+        // A cell without a protector: 50 mohm.
+        cell: NegativeSupply
+        cell.N -- BAT
+        cell.P -- GND
+    }
+}
+
+scenario turned for 20ms {
+    set main.volts 0V
+    set cell.volts 0V
+    at 5ms set cell.volts -4V
+}

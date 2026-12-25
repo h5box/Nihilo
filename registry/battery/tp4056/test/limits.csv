@@ -1,5 +1,5 @@
 # TP4056, NanJing Top Power ASIC Corp., REV_2.4 (no date printed)
-# BAT is printed "-0.3V ~ 0.7V", which cannot be meant for a 4.2 V battery pin; copied as printed.
+# BAT is printed "-0.3V ~ 0.7V": 0.7 V cannot be meant for a 4.2 V battery pin, -0.3 V is that of every other pin.
 # One row of the ratings is garbled: "EMBED PBrush: -0.3V ~ 10V" (a lost picture where a pin name stood); CHRG and STDBY have no named rating, so no row.
 # VCC operating range is the ELECTRICAL CHARACTERISTICS row 4.0/5/8.0 V, equal to the absolute maximum of 8 V.
 # No thermal resistance is specified; 125 C/W (page 12) is only assumed in an example and 130 C/W stands in the plot on page 2. No ESD rating.
@@ -18,6 +18,7 @@ Tp4056,absolute,CHRG,,,-
 # pin is not named; the line where it should stand is garbled in the PDF itself ("EMBED PBrush: -0.3V~10V"), probably the overlined CHRG/STDBY at -0.3..10 V
 Tp4056,absolute,STDBY,,,-
 # pin is not named; the line where it should stand is garbled in the PDF itself ("EMBED PBrush: -0.3V~10V"), probably the overlined CHRG/STDBY at -0.3..10 V
+Tp4056,absolute,BAT,-0.3V,-,2
 Tp4056,operating,BAT,0V,4.242V,5
 # VFLOAT at IBAT = 40 mA, 0..85 C, 4.2 V typ; the absolute rating on p. 2 is printed as -0.3..0.7 V, surely a misprint
 Tp4056,over-supply,PROG,,0.3V,2
