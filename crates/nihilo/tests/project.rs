@@ -570,6 +570,25 @@ fn add_makes_missing_supplies_but_not_voltages() {
     assert_eq!(nihilo(&dir.0, &["add", "sensor/sht40"])["ok"], true);
 }
 
+#[test]
+fn add_handles_chip_with_own_core_regulator() {
+    let dir = Dir::new("rp2354a");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let bare = "use power/usb-c-3v3\ndevice Thing {\n    net VBUS 5V\n    net V3V3 3.3V\n    net GND ground\n    usb: UsbPower\n    usb.vbus -- VBUS\n    usb.v3v3 -- V3V3\n    usb.gnd -- GND\n}\n";
+    std::fs::write(dir.0.join("hw/main.nhl"), bare).unwrap();
+    // Adding the bare chip wires its 3.3 V pins, leaves the 1.1 V core rail open from VREG_LX, and mentions Rp2354aCore.
+    let v = nihilo(&dir.0, &["add", "mcu/rp2350", "--type", "Rp2354a"]);
+    assert_eq!(v["ok"], true, "{v:#}");
+    let open: Vec<&str> = v["result"]["added"][0]["open"].as_array().unwrap().iter().filter_map(Value::as_str).collect();
+    assert!(open.iter().any(|l| l.contains("mcu.DVDD_6") && l.contains("mcu.VREG_LX")), "{open:#?}");
+    assert!(open.iter().any(|l| l.contains("Rp2354aCore")), "{open:#?}");
+    // Without a 3.3 V supply at all, E061 still refuses it and points to Rp2354aCore too.
+    std::fs::write(dir.0.join("hw/main.nhl"), "device Thing {\n    net GND ground\n}\n").unwrap();
+    let refused = nihilo(&dir.0, &["add", "mcu/rp2350", "--type", "Rp2354a"]);
+    assert_eq!(codes(&refused), ["E061"], "{refused:#}");
+    assert!(refused["diagnostics"][0]["help"].as_str().unwrap().contains("Rp2354aCore"), "{refused:#}");
+}
+
 /// Whoever edits a package of the project knows that it changed.
 #[test]
 fn own_packages_change_without_a_word() {

@@ -173,7 +173,7 @@ impl Add {
         let name = source.free_name(self.name.as_deref(), &default_name(&what));
         let mut plan = Plan { d: &d, project, source, name: &name, nets: Vec::new(), lines: Vec::new(), open: Vec::new() };
         match what {
-            What::Part(p) => plan.part(p)?,
+            What::Part(p) => plan.part(p, info)?,
             What::Module(m) => plan.module(m),
         }
         let Plan { nets, lines, open, .. } = plan;
@@ -227,9 +227,15 @@ struct Plan<'a> {
 }
 
 impl Plan<'_> {
-    fn part(&mut self, p: &PartInfo) -> Result<(), Diags> {
+    fn part(&mut self, p: &PartInfo, info: &PackageInfo) -> Result<(), Diags> {
         let def = &p.def;
         let in_port: BTreeSet<usize> = def.ports.iter().flat_map(|x| x.roles.iter().map(|r| r.1)).collect();
+        let own_out: Vec<&str> = def.pins.iter().filter(|x| x.kind == PinKind::PowerOut).map(|x| x.name.as_str()).collect();
+        let main_pin = def.behavior.as_ref().and_then(|b| b.supply);
+        let main_volts = main_pin
+            .and_then(|idx| self.supply(def.pins[idx].operating))
+            .and_then(|net| self.d.nets.iter().find(|n| n.name == net).and_then(|n| n.volts));
+        let mut self_powered = false;
         for (i, pin) in def.pins.iter().enumerate() {
             let (at, label) = (format!("{}.{}", self.name, written(&pin.name)), label(&pin.name));
             match pin.kind {
@@ -239,8 +245,18 @@ impl Plan<'_> {
                 }
                 PinKind::PowerIn => {
                     let net = if def.class == PartClass::Regulator { self.highest(pin.operating) } else { self.supply(pin.operating) };
-                    let net = net.ok_or_else(|| one(self.no_supply(&p.def.name, pin)))?;
-                    self.lines.push(format!("{net} -- {at}"));
+                    match net {
+                        Some(net) => self.lines.push(format!("{net} -- {at}")),
+                        None if !own_out.is_empty()
+                            && main_pin != Some(i)
+                            && pin.operating.is_some_and(|r| main_volts.is_some_and(|v| r.max < v)) =>
+                        {
+                            let needs = pin.operating.map(|r| r.show(Unit::Volt)).unwrap_or_else(|| "a supply".into());
+                            self.open.push(format!(".. -- {at}  ({needs}, from {}.{})", self.name, written(own_out[0])));
+                            self_powered = true;
+                        }
+                        None => return Err(one(self.no_supply(&p.def.name, pin, info))),
+                    }
                 }
                 PinKind::NoConnect => {}
                 _ if in_port.contains(&i) => {}
@@ -251,6 +267,9 @@ impl Plan<'_> {
                 PinKind::Analog => self.open.push(format!("mcu.adc({label}) -- {at}")),
                 k => self.open.push(format!(".. -- {at}  ({})", card::kind(k))),
             }
+        }
+        if self_powered && let Some(m) = wrapper_module(info, &p.def.name) {
+            self.open.push(format!("or use {}: `nihilo add {} --type {}` wires it complete", m.name, info.path, m.name));
         }
         for port in &def.ports {
             self.port(&port.name, port.interface);
@@ -352,16 +371,24 @@ impl Plan<'_> {
         self.fitting(range).find(powers_mcu).or_else(|| self.fitting(range).next()).map(|n| n.name.clone())
     }
 
-    fn no_supply(&self, ty: &str, pin: &PinDef) -> Diag {
+    fn no_supply(&self, ty: &str, pin: &PinDef, info: &PackageInfo) -> Diag {
         let needs = pin.operating.map(|r| r.show(Unit::Volt)).unwrap_or_else(|| "a supply".into());
         let have: Vec<String> = (self.d.nets.iter())
             .filter(|n| n.kind == NetKind::Power)
             .map(|n| format!("{} ({})", n.name, n.volts.map_or("?".into(), |v| format_si(v, Unit::Volt))))
             .collect();
         let have = if have.is_empty() { "none".to_string() } else { have.join(", ") };
-        Diag::error("E061", format!("nothing in the device can power {ty}: {} takes {needs}, the supplies are {have}", pin.name))
-            .help("add a package that makes this voltage, or choose another part")
+        let help = match wrapper_module(info, ty) {
+            Some(m) => format!("add a package that makes this voltage, or use {} (`nihilo add {} --type {}`)", m.name, info.path, m.name),
+            None => "add a package that makes this voltage, or choose another part".into(),
+        };
+        Diag::error("E061", format!("nothing in the device can power {ty}: {} takes {needs}, the supplies are {have}", pin.name)).help(help)
     }
+}
+
+/// A ready-made module in the same package that wraps `ty` with its supporting circuit.
+fn wrapper_module<'a>(info: &'a PackageInfo, ty: &str) -> Option<&'a ModuleInfo> {
+    info.modules.iter().find(|m| m.parts.iter().any(|(_, t)| t == ty))
 }
 
 /// The name of a pin as it stands behind a dot.
