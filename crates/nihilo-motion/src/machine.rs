@@ -197,16 +197,21 @@ impl Moving {
 }
 
 /// Moment of inertia of what turns with the shaft of a drive, kg m2: the sum of the parameters `inertia` of all parts on it, and of a gear
-/// `in-inertia` or `out-inertia`, for the side that is there.
+/// `in-inertia` or `out-inertia`, for the side that is there. A motor with a gear of its own may say `rotor` instead, before its `gear`.
 /// `None` if none has one. What stands for the load on the bench, and is not there in the machine, does not count.
 pub fn rotor(m: &Machine, d: &Drive) -> Option<f64> {
     let design = m.design(d.unit);
     let says = |p: &PinRef| {
         let params = &design.parts[p.part].params;
         let side = design.def(p.part).ports.iter().find(|port| port.roles.first().is_some_and(|r| r.1 == p.pin));
-        params.get("inertia").or_else(|| params.get(&format!("{}-inertia", side?.name)))
+        let at_the_shaft = params.get("inertia").or_else(|| params.get(&format!("{}-inertia", side?.name)));
+        let before_the_gear = || {
+            let gear = params.get("gear").map_or(1.0, |g| g.value);
+            Some(params.get("rotor")?.value * gear * gear)
+        };
+        at_the_shaft.map(|q| q.value).or_else(before_the_gear)
     };
-    let each: Vec<f64> = on_shaft(m, d).iter().filter_map(says).map(|q| q.value).collect();
+    let each: Vec<f64> = on_shaft(m, d).iter().filter_map(says).collect();
     (!each.is_empty()).then(|| each.iter().sum())
 }
 
