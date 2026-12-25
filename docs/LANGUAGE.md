@@ -1136,6 +1136,7 @@ Parameters that the search behind a stop reads, or columns of these names; sever
 | `low-while-low text "Y: A B"` | holds its output `Y` low while `A` or `B` is low |
 | `inverts text "Y: A"` | `Y` is always the opposite of `A` |
 | `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
+| `keeps-apart text "GHA GLA; GHB GLB: MODE DVDD"` | never opens the transistors at `GHA` and `GLA` together, whatever its inputs have; nor `GHB` and `GLB`, unless `MODE` is joined with `DVDD`. Only for a chip whose datasheet promises that: two drivers in one case do not |
 | `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
 | `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
 | `pumps text "VCP: VM CPL CPH"` | lifts `VCP` above `VM` by a pump of its own; the capacitors from `VCP` to `VM` and from `CPL` to `CPH` belong to it. Several outputs may stand before the colon: `VCAP GATE: VS` |

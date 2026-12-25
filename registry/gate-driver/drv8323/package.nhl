@@ -10,6 +10,8 @@ use model/converter
 part Drv8323h {
     class other
     brief "TI DRV8323H, set by resistors, three shunt amplifiers, WQFN-40"
+    // In every mode but that of six independent outputs, which MODE at DVDD asks for. Those set over SPI let a program ask for it.
+    param keeps-apart text "GHA GLA: MODE DVDD; GHB GLB: MODE DVDD; GHC GLC: MODE DVDD"
 
     // The absolute maximum of VCP is VM + 13.5 V.
     param pumps text "VCP: VM CPL CPH"

@@ -1088,7 +1088,7 @@ No way through ordinary parts leads to the net after the press, but a small one 
 - a gate or an input that no resistor holds: it keeps what it had;
 - a chip that holds something with a supply of which nobody can tell: a regulator with an input that does not reach the `vih` of its package
   or has none there, a transistor that a chip opens of which the package does not say how, two or more transistors in a row from that supply
-  to ground, unless one chip drives them and keeps them apart, which one with `low-while-low` or `inverts` for them does not, or loads that ask
+  to ground, unless the package of the chip that drives both says `keeps-apart`, or loads that ask
   for more than the `limit` of its regulator, or than the `amps` of its rating where it has no `limit`. The stop is then
   looked at a second time without that supply, and the help says which it is;
 - a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input

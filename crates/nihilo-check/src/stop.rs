@@ -100,6 +100,10 @@ const LOW_WHILE_LOW: &str = "low-while-low";
 const INVERTS: &str = "inverts";
 /// Of a package: pins between which the chip conducts only while an input is high. What it has of diodes conducts all the same.
 const OPEN_WHILE_LOW: &str = "open-while-low";
+/// Of a package: outputs of which the chip never has two high at once, and pins that end that if they are joined.
+const KEEPS_APART: &str = "keeps-apart";
+/// What stands between a driver and a gate, or between a pin and what sets it, at the most.
+const GATE_OHMS: f64 = 1e3;
 /// Of a package: contacts that are closed only while a coil has a voltage, and the volts below which it surely has let go.
 const CONTACTS: &str = "contacts";
 const RELEASES: &str = "releases";
@@ -464,6 +468,8 @@ struct Circuit {
     drains: Vec<(usize, Vec<usize>)>,
     /// Chips that no program runs in, and that may pass on a supply or switch one.
     feeders: Vec<Feeder>,
+    /// Pins that one chip never has high together, and two pins that end that where they are joined.
+    apart: Vec<([usize; 2], Option<[usize; 2]>)>,
     /// How many pins that are no inputs are at each node.
     drivers: BTreeMap<usize, usize>,
     /// Of the board whose parts are looked at.
@@ -1380,6 +1386,7 @@ impl Circuit {
             unknown: BTreeSet::new(),
             let_go: BTreeSet::new(),
             drains: Vec::new(),
+            apart: Vec::new(),
             feeders: Vec::new(),
             drivers: BTreeMap::new(),
             ground: GROUND,
@@ -1916,7 +1923,7 @@ impl Circuit {
                 let volts = self.volts_at(node);
                 let shut = w.diode.is_some_and(|d| d.guess || w.from != n || d.cold >= volts) || w.diode.is_none() && w.add != 0.0;
                 let of_chip = w.diode.is_none() && self.living.iter().any(|(_, part)| *part == w.part);
-                if rows && (of_chip || w.valves.iter().any(|v| self.kept_apart(self.valves[*v].gate))) {
+                if rows && (of_chip || w.valves.iter().any(|v| self.kept_apart(*v))) {
                     continue;
                 }
                 let k = w.from + w.to - n;
@@ -1969,11 +1976,29 @@ impl Circuit {
         (siemens, chips.values().sum())
     }
 
-    /// Whether a chip holds this gate that holds others too, as the driver of a bridge does. One whose package says that its outputs follow
-    /// its inputs is none: it opens both transistors if it is told so.
-    fn kept_apart(&self, gate: usize) -> bool {
-        let gates = |f: &Feeder| self.valves.iter().map(|v| v.gate).filter(|g| f.outputs.contains(g)).collect::<BTreeSet<_>>().len();
-        self.feeders.iter().any(|f| f.outputs.contains(&gate) && gates(f) > 1 && !f.says.iter().any(|(out, ..)| *out == gate))
+    /// Whether this transistor is one of two in a row that are never on together, because the package of the chip that drives both says so.
+    /// What else is switched to the place between the two ends that.
+    fn kept_apart(&self, valve: usize) -> bool {
+        // Through the resistor at its gate as well, if nobody else moves that.
+        let gate_of = |v: usize, pin: usize| {
+            let gate = self.valves[v].gate;
+            let through = |r: &Resistor| r.ends.contains(&gate) && r.ends.contains(&pin) && r.ohms <= GATE_OHMS;
+            gate == pin || self.resistors.iter().any(through) && !self.sources.iter().any(|s| s.at == gate)
+        };
+        let ways = |v: usize| self.ways[0].iter().filter(move |w| w.valves[..] == [v]).flat_map(|w| [w.from, w.to]);
+        self.apart.iter().filter(|(_, unless)| !unless.is_some_and(|[a, b]| self.joined(a, b))).any(|(pair, _)| {
+            let ours = |v: usize| pair.iter().any(|pin| gate_of(v, *pin));
+            let Some(other) = pair.iter().position(|pin| gate_of(valve, *pin)).map(|i| pair[1 - i]) else { return false };
+            let ends: BTreeSet<usize> = ways(valve).filter(|k| *k != GROUND && !self.sure.contains(k)).collect();
+            let between = (0..self.valves.len()).filter(|v| *v != valve && gate_of(*v, other)).flat_map(ways);
+            let alone = |k: usize| self.ways[0].iter().filter(|w| w.from == k || w.to == k).all(|w| w.valves.iter().all(|v| ours(*v)));
+            between.into_iter().any(|k| ends.contains(&k) && alone(k))
+        })
+    }
+
+    /// Whether two nodes are one, or a resistor so small that it counts as a wire lies between them.
+    fn joined(&self, a: usize, b: usize) -> bool {
+        a == b || self.resistors.iter().any(|r| r.ohms <= GATE_OHMS && r.ends.contains(&a) && r.ends.contains(&b))
     }
 
     fn volts_at(&self, node: usize) -> f64 {
@@ -2676,6 +2701,14 @@ impl Circuit {
                 })
                 .collect();
             let of = |kinds: &[PinKind]| (0..pins.len()).filter(|i| kinds.contains(&def.pins[*i].kind)).map(|i| pins[i]).collect();
+            for pair in p.options.get(KEEPS_APART).map_or("", String::as_str).split(';') {
+                let two = |names: &str| {
+                    let at: Vec<usize> = names.split_whitespace().filter_map(|n| def.pin(n)).map(|i| pins[i]).collect();
+                    <[usize; 2]>::try_from(at).ok()
+                };
+                let (pair, unless) = pair.split_once(':').unwrap_or((pair, ""));
+                self.apart.extend(two(pair).map(|pair| (pair, two(unless))));
+            }
             self.feeders.push(Feeder {
                 part: id,
                 fed: fed.clone(),

@@ -58,6 +58,14 @@ const PARTS: &str = "package \"1.0.0\"\n\
     part Keeps { class regulator; pin 1 IN power-in operating 2.5V..30V; pin 2 OUT power-out; pin 3 G ground; pin 4 EN input vih 1.5V vil 0.4V\n\
     model { ldo r IN OUT G EN volts 3.3V dropout_ohms 0.3ohm limit 1A en_volts 1V }\n\
     footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n\
+    part Two { class other; pin 1 A input vih 2V vil 0.8V; pin 2 B input vih 2V vil 0.8V; pin 3 G ground; pin 4 P output; pin 5 Q output\n\
+    pin 6 M input vih 2V vil 0.8V; pin 7 VCC power-in operating 1.6V..5.5V\n\
+    footprint \"T\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
+    pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm; pad 6 circle 1mm x 1mm at 10mm 0mm; pad 7 circle 1mm x 1mm at 12mm 0mm } }\n\
+    part Half { class other; param keeps-apart text \"P Q: M VCC\"; pin 1 A input vih 2V vil 0.8V; pin 2 B input vih 2V vil 0.8V; pin 3 G ground; pin 4 P output; pin 5 Q output\n\
+    pin 6 M input vih 2V vil 0.8V; pin 7 VCC power-in operating 1.6V..5.5V\n\
+    footprint \"T\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm\n\
+    pad 4 circle 1mm x 1mm at 6mm 0mm; pad 5 circle 1mm x 1mm at 8mm 0mm; pad 6 circle 1mm x 1mm at 10mm 0mm; pad 7 circle 1mm x 1mm at 12mm 0mm } }\n\
     part Makes { class regulator; pin 1 IN power-in operating 4V..60V; pin 2 OUT power-out operating 3.2V..3.4V; pin 3 G ground; rating { amps 1A }\n\
     footprint \"U\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm } }\n\
     part Motor { class other; pin 1 A passive; pin 2 B passive\n\
@@ -1071,6 +1079,18 @@ fn a_supply_that_may_be_missing() {
                q.\"4B\" -- GND\nq.\"1Y\" -- h.G\nq.\"2Y\" -- g.G";
     is("in-a-row", &format!("{makes}{row}"), "J024");
     is("not-in-a-row", makes, "J021");
+    // Two drivers in one case that know nothing of each other, and one that says that it keeps them apart: that holds for these two
+    // alone, and not where a third one or its own mode ends it.
+    let both = |part: &str, more: &str| {
+        format!(
+            "{makes}net MID\nh: Nfet\nh.D -- LOGIC\nh.S -- MID\ng: Nfet\ng.D -- MID\ng.S -- GND\nw: {part}\nw.VCC -- V3\nw.G -- GND\n\
+             mcu.out(up) -- w.A\nmcu.out(down) -- w.B\nw.P -- h.G\nw.Q -- rq: Res(10ohm) -- g.G\n{more}"
+        )
+    };
+    is("two-drivers", &both("Two", "w.M -- GND"), "J024");
+    is("a-half-bridge", &both("Half", "w.M -- GND"), "J021");
+    is("a-half-bridge-let-loose", &both("Half", "w.M -- V3"), "J024");
+    is("a-half-bridge-and-a-third", &both("Half", "w.M -- GND\ne: Nfet\ne.D -- MID\ne.S -- GND\nmcu.out(third) -- e.G"), "J024");
     // 12 V through 62k and 9.1k are 1.54 V, more than the 1.5 V that EN needs. Behind three diodes it is 0.2 V less.
     let behind = |ohms: &str| {
         format!(

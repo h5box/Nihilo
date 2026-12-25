@@ -13,6 +13,8 @@ use passive
 part Lm5146 {
     class regulator
     brief "LM5146RGYR, VQFN-20"
+    // One transistor waits until the other is off.
+    param keeps-apart text "HO LO"
     // Above 1.2 V 10 uA flow out of it: a divider sets where it starts and stops. Below 0.4 V all is off.
     pin 1 EN_UVLO input vih 1.2V vil 1.2V absolute -0.3V..100V required
     // 10 kohm for 1 MHz, 100 kohm for 100 kHz.
