@@ -9,10 +9,10 @@ use std::path::PathBuf;
 const PARTS: &str = "package \"1.0.0\"\n\
     part Bench { class harness; pin 1 P power-out; pin 2 N ground; stimulus volts 12V 0V..30V \"supply\"; model { supply s P N volts volts } }\n\
     part Probe { class harness; pin 1 D passive; pin 2 G ground }\n\
-    part Turner { class harness; pin 1 S passive; port shaft SHAFT { shaft S } }\n\
+    part Turner { class harness; pin 1 S passive; port shaft SHAFT { shaft S }; param inertia number 0.00001 }\n\
     part Load { class harness; pin 1 S passive; port shaft SHAFT { shaft S } }\n\
     part Brake { class harness; pin 1 S passive; port shaft SHAFT { shaft S }; param holds number 0.05 }\n\
-    part Gears { class harness; pin 1 I passive; pin 2 O passive; port in SHAFT { shaft I }; port out SHAFT { shaft O }; param ratio number -15 }\n\
+    part Gears { class harness; pin 1 I passive; pin 2 O passive; port in SHAFT { shaft I }; port out SHAFT { shaft O }; param ratio number -15; param inertia number 0.00001 }\n\
     part Lamp { class other; pin 1 D passive; pin 2 G passive\nfootprint \"L\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
     part Plug { class connector; pin 1 V passive max 3A; pin 2 D passive max 3A; pin 3 G passive max 3A; pin 4 N passive\n\
     footprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm; pad 3 circle 1mm x 1mm at 4mm 0mm; pad 4 circle 1mm x 1mm at 6mm 0mm } }\n";
