@@ -122,9 +122,11 @@ impl Check {
             diags.extend(f.compared(m));
             f
         });
-        diags.extend(hits::ranges(m, c.bodies.as_ref()));
+        let (found, skipped) = hits::ranges(m, c.bodies.as_ref());
+        diags.extend(found);
         let mut text = machine_summary(m);
         text.push_str(&told(&numbers));
+        text.push_str(&skipped);
         if let Some((b, f)) = c.bodies.as_ref().zip(frame) {
             text.push_str(&frame::told(b, &f));
             result["solids"] = solids::numbers(&f.solids);

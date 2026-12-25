@@ -494,15 +494,17 @@ fn of_machine(project: &MachineProject) -> Done {
     for a in &frame.together {
         out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
     }
+    let mut text = frame::told(bodies, &frame);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
-        diags.extend(crate::hits::ranges(m, Some(bodies)));
+        let (found, skipped) = crate::hits::ranges(m, Some(bodies));
+        diags.extend(found);
+        text += &skipped;
         if let Some(step) = frame.step(m)? {
             out.put("machine.step", step.into_bytes())?;
             out.put("machine.md", frame.sheet(m).into_bytes())?;
         }
     }
-    let mut text = frame::told(bodies, &frame);
     out.names.iter().for_each(|name| text += &format!("wrote {name}\n"));
     let result = json!({ "solids": numbers(&frame.solids), "gears": frame.gears.1, "assemblies": assembled_numbers(&frame.together), "files": out.names });
     Ok(Outcome { diags, sources: c.sources, text, result, ..Outcome::default() })

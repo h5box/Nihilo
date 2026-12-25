@@ -36,7 +36,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         out.diags.extend(Diags(wrong.0.into_iter().chain(f.compared(m).0).filter(|x| x.severity > Severity::Note).collect()));
         f
     });
-    out.diags.extend(Diags(crate::hits::ranges(m, c.bodies.as_ref()).0.into_iter().filter(|x| x.severity > Severity::Note).collect()));
+    out.diags.extend(Diags(crate::hits::ranges(m, c.bodies.as_ref()).0.0.into_iter().filter(|x| x.severity > Severity::Note).collect()));
     let whole = frame.as_ref().map(|f| f.step(m)).transpose()?.flatten();
     // What is manufactured is the state in which the command began.
     let source = state(project, &c.devices)?;

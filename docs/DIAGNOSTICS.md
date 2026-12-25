@@ -1044,7 +1044,7 @@ joint a smaller `range`, take another way, or make a link shorter. A table is a 
 `body`, or at the `box` and `cylinder` of a link without one, as J026 does. The error names the first angle at which two links stand in each
 other, how deep they get, and where they are free again, if they are. The hint has the widest range around rest that is free. A joint without a `range` is turned
 by 180° both ways. Links on both sides of one joint are compared here as well, but for solids that are in one another at rest, as a shaft in its hub, or hit each other within 1° or 1 mm of it,
-as two boxes that only show what turns.
+as two boxes that only show what turns. `check` and `solids` name those pairs, and links without a shape, as not looked at.
 
 As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
 

@@ -227,8 +227,9 @@ The proof counts every single failure of a part, a wire and an insulation: with 
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
 frames that `bus` lists are those the firmware sends, and whether the line is short enough for its rate; how warm a wire gets; tracks and contacts on the way of
-a supply, and parts in its ground. `sim` tells which links hit each other or a table that is a link, but does not look at cables, boards and cases on the links, what
-the arm carries, two links on one joint, and how far anything bends. The mass of a unit is that of a
+a supply, and parts in its ground. `check` turns each joint alone through its range (J027) and `sim` tells which links hit each other, or a table that
+is a link, on the way of a scenario. Neither looks at cables, boards and cases on the links, what the arm carries and how far anything bends, `check` not at more
+than two joints away from rest, and `sim` not at two links on one joint. The mass of a unit is that of a
 point. Closed chains and a base that moves cannot be said.
 
 ## What the source cannot say

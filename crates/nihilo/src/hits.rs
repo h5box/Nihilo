@@ -50,6 +50,8 @@ pub struct Hits<'a> {
     pairs: Vec<(usize, usize)>,
     /// The same for two links on one joint: made to be in one another there, but not to hit each other elsewhere.
     joined: Vec<(usize, usize)>,
+    /// What stands in each other at rest or as good as, and links without a shape: not compared.
+    skipped: Vec<String>,
     /// What cannot be judged at all.
     pub notes: Diags,
 }
@@ -82,20 +84,29 @@ struct Block {
     until: Option<f64>,
 }
 
-/// What [`Hits::ranges`] says about a machine, from an earlier run if nothing has changed that it reads.
-pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> Diags {
+/// What [`Hits::ranges`] says about a machine, and what it did not look at, from an earlier run if nothing has changed that
+/// it reads.
+pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> (Diags, String) {
     if m.joints.iter().all(|j| j.kind == JointKind::Fixed) {
-        return Diags::default();
+        return Default::default();
     }
     let look = || {
         let (moving, _) = Moving::new(m, |_| None);
-        Hits::new(m, &moving, bodies).ranges()
+        let hits = Hits::new(m, &moving, bodies);
+        let mut text = String::new();
+        if !hits.skipped.is_empty() {
+            text = format!(
+                "  not looked at: what a joint can reach with {}: in each other at rest, or without a shape\n",
+                listed(&hits.skipped)
+            );
+        }
+        (hits.ranges(), text)
     };
     let Some(b) = bodies else { return look() };
     let store = Kept::new(&b.project, "ranges");
     let parts = [kept::without_places(&(&m.links, &m.joints)), kept::without_places(&(&b.solids, &b.assemblies))];
     let name = kept::name(&parts.each_ref().map(String::as_str));
-    let mut found: Diags = store.get(&name).unwrap_or_else(|| {
+    let (mut found, text): (Diags, String) = store.get(&name).unwrap_or_else(|| {
         let found = look();
         store.put(&name, &found);
         found
@@ -104,7 +115,7 @@ pub fn ranges(m: &Machine, bodies: Option<&Bodies>) -> Diags {
     for d in found.0.iter_mut().filter(|d| d.code == "J027") {
         d.span = m.joints.iter().find(|j| d.data["joint"] == *j.name).and_then(|j| j.origin.clone());
     }
-    found
+    (found, text)
 }
 
 fn place(p: &space::Pose) -> Pose {
@@ -208,7 +219,7 @@ impl<'a> Hits<'a> {
             let text = format!("not judged: {}, of which no solid can be made", listed(&lost));
             notes.push(Diag::warning("J026", text).help("`nihilo solids` tells what is wrong with it"));
         }
-        let mut out = Hits { m, moving, things, pairs: Vec::new(), joined: Vec::new(), notes };
+        let mut out = Hits { m, moving, things, pairs: Vec::new(), joined: Vec::new(), skipped: Vec::new(), notes };
         let [apart, joined] = out.apart();
         let of = |among: &BTreeSet<(usize, usize)>| {
             let mut pairs = Vec::new();
@@ -238,6 +249,7 @@ impl<'a> Hits<'a> {
             }
         }
         out.joined.retain(|p| !hubs.contains(p));
+        out.skipped = within.iter().chain(&hubs).map(|p| out.named(*p)).chain(bare.iter().cloned()).collect();
         if !within.is_empty() {
             let named: Vec<String> = within.iter().map(|p| out.named(*p)).collect();
             let text = format!("not judged: {}, which stand in each other while all joints are at rest", listed(&named));

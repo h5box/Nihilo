@@ -146,7 +146,12 @@ fn a_joint_turns_against_its_own_carrier() {
     let reached = ends[0]["from"].as_f64().unwrap();
     let want = (20.0_f64).atan2(2.0) - (4.9_f64 / 2.0_f64.hypot(20.0)).asin();
     assert!((reached - want).abs() < 2e-4, "{reached} {want} {all:#?}");
-    assert!(coded(&dir.run(&source.replace("RANGE", "-80deg..60deg"), "check"), "J027").is_empty());
+    let free = dir.run(&source.replace("RANGE", "-80deg..60deg"), "check");
+    assert!(coded(&free, "J027").is_empty());
+    // The shaft begins where the lever does, and nobody compares them: that is said to a person.
+    let told = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).arg("check").output().unwrap();
+    let told = String::from_utf8(told.stdout).unwrap();
+    assert!(told.contains("not looked at: what a joint can reach with cylinder 3 of base and lever"), "{told}");
 }
 
 /// Four links with boxes and cylinders fall over each other and through the table: MuJoCo, given the same way of the joints,
