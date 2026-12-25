@@ -1507,11 +1507,12 @@ lose capacitance under voltage are known to be ceramic.
 
 ### F029 - A stated current has too little copper
 
-`net .. amps ..` says what a net carries. The compiler sends all of it from one large contact of the
-net to another, in the copper that it has laid, and somewhere that gets more than 30 K warmer than
-the board (P003). Up to twelve other arrangements were tried, and this is the best. Between which
-parts the current really flows nobody has said, so this is on the safe side and a warning; P003
-judges the currents of a run. More room helps: a larger board, `layers 4`, `copper 70um`.
+`net .. amps ..` says what a net carries. The compiler sends all of it from one contact of the net
+that is made for much to another, in the copper that it has laid, and somewhere that gets more than
+30 K warmer than the board (P003). Up to twelve other arrangements were tried, and this is the best.
+Between which parts the current really flows nobody has said, so this is on the safe side and a
+warning; P003 judges the currents of a run. Between 10 K and 30 K it is a note, and nothing else was
+tried for it. More room helps: a larger board, `layers 4`, `copper 70um`.
 
 ### F030 - Dearer than the limit
 
@@ -1766,9 +1767,9 @@ and the copper at both ends cools it, so a hole of 0.3 mm bears 7 to 10 A before
 that copper. Put several beside each other where the current meets them at once; behind each other the
 first one takes most of it.
 
-This holds for signals, too: what a transistor switches is laid as thin as any signal. With its
-voltage in the source, for example `net SW 5V`, it is laid as wide as `power-track` in `rules`
-says. Where no run tells through which of several pins the current goes, it is a warning at most.
+This holds for signals, too: what a transistor switches is laid as thin as any signal if nobody says
+what it carries. With `net SW amps 5A` it gets the copper for that, whether the source knows a voltage of
+it or not. Where no run tells through which of several pins the current goes, it is a warning at most.
 
 ### P004 - An edge is too slow or a level too weak
 

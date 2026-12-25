@@ -61,7 +61,9 @@ way there:
   and then others tried (docs/FAB.md, "High currents"). If nothing helps, the board
   with the fewest warm ways is kept and F029 names the warmest place. Nobody says between which
   parts a stated current flows, so all of it is sent from every large contact to every other,
-  which asks for more copper than most boards need. Where only the runs know the currents, no more
+  which asks for more copper than most boards need. A part with less than 1.5 mm2 of pads on the
+  net counts only if its package says what it passes: of one that says nothing neither the router nor
+  F029 knows that the current ends there. Where only the runs know the currents, no more
   goes that way than each part gives or takes. Of boards with two bridges and a load of 15 A
   between them on 60 x 50 mm, transistors of 5 x 6 mm, neither currents nor widths in the source,
   14 of 16 kept within 30 K, on two layers and on four, with 35 um and with 70 um; the other two got
@@ -1188,7 +1190,8 @@ loader itself, the bus rates in it and the name of the device change with a prob
 ## Numbers nobody has published
 
 They are assumptions, chosen on the careful side where there is one, and marked as such in
-the package.
+the package. `nihilo explain` of a package or part ends with its row of this table; `nihilo check --json`
+and the `report.md` of a package have the rows about the parts of the device.
 
 | part | assumed |
 |---|---|

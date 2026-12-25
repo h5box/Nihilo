@@ -1,6 +1,6 @@
 //! `nihilo check`
 
-use crate::{Context, Done, Outcome, frame, pieces, solids};
+use crate::{Context, Done, Outcome, assumed, frame, pieces, solids};
 use nihilo_ir::*;
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Compiled, CompiledMachine, Found, MachineProject, Project, compile, compile_machine};
@@ -72,6 +72,7 @@ impl Check {
             "parts_usd": d.parts_usd(d.limits.quantity),
             "quantity": d.limits.quantity,
             "added": d.notes,
+            "assumed": assumed::numbers(d),
             "solids": solids::numbers(&solids),
             "gears": gear_numbers,
             "assemblies": solids::assembled_numbers(&together),

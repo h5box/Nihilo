@@ -278,9 +278,13 @@ spoke, there is none; a via of the net less than 0.12 mm beside such a pad gets 
 own. Curves become polygons that err by at most 0.005 mm, away from other
 copper.
 
-**High currents.** A net whose `amps`, stated or found in the scenarios, need more than one supply
+**High currents.** A net whose `amps` ask for more than `track` is laid like a supply, whether the
+source gives it a voltage or not; only an area in the layer for supplies belongs to those with
+a voltage, as a node that switches must not be spread there. A net whose `amps`, stated or found in the scenarios, need more than one supply
 track gets an area on the layers outside. Before anything is routed, room is set aside for it along the ways between its contacts
-that get least warm: parts with at least 1.5 mm2 of pads on the net. The room is a tenth wider
+that get least warm: parts with at least 1.5 mm2 of pads on the net, and smaller ones whose
+package says that they pass more than a supply track carries (`max` of the pins, or `amps` in
+`rating` for a pin of a supply or one between which and another a current flows for good). The room is a tenth wider
 than IPC-2221 asks for 10 K, up to 10 mm, for all of `amps` or for what the contacts beyond it are
 made for (`max` of their pins), and goes to both sides where one is too narrow, with
 as many vias as the current needs around the pads where it changes the side. Tracks of others may

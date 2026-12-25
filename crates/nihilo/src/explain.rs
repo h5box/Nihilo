@@ -1,6 +1,6 @@
 //! `nihilo explain`: everything an agent has to look up, without a browser.
 
-use crate::{Context, Done, Outcome, card, check, fail};
+use crate::{Context, Done, Outcome, assumed, card, check, fail};
 use nihilo_ir::{Diag, Diags};
 use nihilo_lang::{Found, PackageInfo, Project, brief, describe};
 use serde_json::json;
@@ -146,7 +146,10 @@ impl Explain {
         let (mut text, mut result) = match called(&project, what) {
             Called::Package(path) => {
                 let info = describe(&project, &path)?;
-                (card::package(&info, &project.registry), json!(info))
+                let assumed = assumed::about(&info);
+                let mut result = json!(info);
+                result["assumed"] = assumed.trim().into();
+                (card::package(&info, &project.registry) + &assumed, result)
             }
             Called::Part(info, name) => one(&project, *info, &name),
             Called::Several(all) => {
@@ -254,7 +257,10 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
     let written = format!("    use {}\n", info.path);
     text = text.replacen(&written, &format!("{written}    x: {name}{asks}\n"), 1);
     let _ = writeln!(text, "\n{} has {} more: {}", info.path, others.len(), others.join(", "));
+    let assumed = assumed::about(&info);
+    text += &assumed;
     let mut result = json!(info);
+    result["assumed"] = assumed.trim().into();
     result["others"] = json!(others);
     (text, result)
 }
@@ -357,7 +363,7 @@ impl Topic {
 }
 
 /// A text with commands in place of files that only the repository of Nihilo has.
-fn readable(text: &str) -> String {
+pub fn readable(text: &str) -> String {
     let mut text = text.to_string();
     for t in TOPICS.iter().filter(|t| t.name != "workflow") {
         let (file, command) = (t.file.rsplit('/').next().unwrap_or(t.file), format!("`nihilo explain {}`", t.name));

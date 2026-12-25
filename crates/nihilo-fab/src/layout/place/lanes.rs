@@ -1,6 +1,7 @@
 //! Ways that want to stay free: those of large currents, and those of pairs, which run side by side
 //! and straight or not at all. How much of the width that they need is taken by pads of others.
 
+use super::super::demands::contact_mm2;
 use super::model::{Item, Pose, at_origin};
 use super::room::{Block, blocks};
 use nihilo_geom::place::{self, Claim};
@@ -22,9 +23,6 @@ const ACROSS: f64 = 15.0;
 const JOINING_MM: f64 = 0.5;
 /// Per millimetre of the way, beside what it costs as a track.
 const LONG: f64 = 1.0;
-/// Pads of a part on one net with less copper only listen, or belong to a small capacitor,
-/// square millimetres. The router says the same.
-const CONTACT_MM2: f64 = 1.5;
 /// Heat flows along the board as well: no way has to be wider.
 const WIDEST_MM: f64 = 10.0;
 
@@ -121,16 +119,6 @@ impl Lanes {
         };
         lane.price * way.iter().filter(near).map(missing).sum::<f64>()
     }
-}
-
-/// Copper through which a large current gets from a part into the board, if there is enough. What
-/// is wired to the board, or stands beside it in a simulation, has none.
-pub fn contact_mm2(d: &Design, part: PartId, net: NetId) -> Option<f64> {
-    if !d.def(part).on_board() {
-        return None;
-    }
-    let pads = d.footprint(part).pads.iter().filter(|p| d.pad_net(part, p) == Some(net));
-    Some(pads.map(|p| p.w * p.h).sum()).filter(|copper| *copper >= CONTACT_MM2)
 }
 
 impl Lane {

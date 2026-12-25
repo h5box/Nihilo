@@ -1,5 +1,6 @@
 //! All results of `fab` in words.
 
+use crate::assumed;
 use crate::fab::Results;
 use crate::outside::Outside;
 use crate::redteam::{judged, word};
@@ -197,6 +198,7 @@ pub fn full(d: &Design, r: &Results, remarks: &Diags) -> String {
     physics(d, &r.physics, &mut s);
     cost(&r.cost, &mut s);
     test(d, r, &mut s);
+    s.push_str(&assumed::section(d));
     if !remarks.0.is_empty() {
         s.push_str("\n## Remarks\n\n");
         s.extend(remarks.0.iter().map(|x| format!("- {}: {}\n", x.code, x.message)));
