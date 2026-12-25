@@ -41,6 +41,18 @@ only of its own functions. Two controllers may have a function of the same label
 one is `hub.led` wherever a scenario or a command names it, that of the other `radio.led`.
 In the simulator each runs its own program, all by the same clock.
 
+**A machine** has `[machine]` in place of `[device]`, with a name, a version and its source. Its devices lie in directories
+below it. Where one is that lies elsewhere, because it is a product of its own, stands in a table; the source and all
+that is written for the machine call it by the name on the left:
+
+```toml
+[machine]
+name = "arm"
+
+[machine.devices]
+joint = "../joint"
+```
+
 ## Statements
 
 There are three kinds of statement, separated by line ends or `;`.
@@ -71,6 +83,7 @@ definition of a part that is a name and no number. One with other signs stands i
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
+use diode/m7
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -83,7 +96,8 @@ device Sentinel {
 
     net V3V3 3.3V                    // a supply with its nominal voltage
     net GND ground
-    net VREF                         // a plain signal
+    net LEVEL                        // a plain signal
+    net VRGB 4.4V                    // behind a diode
 
     usb: UsbPower                    // a module: socket, regulator and what they need
     usb.v3v3 -- V3V3
@@ -99,8 +113,8 @@ device Sentinel {
     mcu.i2c(bus) -- env.i2c                         // a whole interface at once
     mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
     mcu.in(key) -- sw: Button -- GND
-    V3V3 -- rtop: Res(10k) -- VREF -- rbot: Res(10k) -- GND
-    mcu.adc(level) -- VREF
+    usb.vbus -- rtop: Res(10k) -- LEVEL -- rbot: Res(10k) -- GND
+    mcu.adc(level) -- LEVEL
 
     buzzer: Buzzer
     buzzer.vcc -- V3V3
@@ -119,7 +133,8 @@ device Sentinel {
     mcu.i2c(bus) -- oled.i2c                        // the same function once more
 
     rgb: Ws2812b
-    rgb.VDD -- usb.vbus
+    usb.vbus -- drgb: M7 -- VRGB                    // USB may bring 5.5 V, the lamp bears 5.3 V
+    rgb.VDD -- VRGB
     rgb.VSS -- GND
     mcu.pwm(colors) -- rgb.DIN
     V3V3 -- c1: Cap(100nF) -- GND
@@ -274,7 +289,7 @@ parts need.
 `color` is the solder mask: `green red yellow blue purple black white`. Green, with
 `finish hasl`, is the cheapest and allows the finest webs between pads. Further `rules`,
 with their defaults: `hole-to-hole 0.5mm`, `hole-clearance 0.2mm`, `mask-margin 0mm`,
-`silk-width 0.15mm`, `silk-text 1mm`, the height of all letters. A `text` may have the
+`part-gap 0.5mm` between the pads and bodies of two parts, `silk-width 0.15mm`, `silk-text 1mm`, the height of all letters. A `text` may have the
 letters, digits and signs of ASCII, and `µ Ω ° ±`.
 
 ### Enclosure, limits, search
@@ -595,6 +610,7 @@ scenario too-hot for 4s {
     expect term never "ALARM" to 1s                    // and not before
     expect term "T=" from 1s to 2s                     // once in between, whatever came earlier
     expect term never "ERR"
+    expect fault term "typed faster" by 2s             // the model of the part says so, which fails a scenario otherwise
     expect oled "500 g" by 1s                          // it stands on the display
 }
 ```
@@ -610,6 +626,7 @@ scenario too-hot for 4s {
 | `PART "text"` | what the model of a terminal shows with `nh_console`. The end of the text comes in the window; it may begin in an earlier line, as in `"ready\r\nT=2"` |
 | `DISPLAY "text"` | it stands on the display, looked at every 10 ms and at both ends of the window. The model names the letters of its driver, and they are found among the pixels in any size, place and two colours, also on a display that is turned. The text stands in one line and one size; the degree sign of `OLED_DEGREE` is a `°` here. `nihilo sim` lists what was read |
 | `PART never "text"` | it does not come in the window; of a display: at no look it stands there |
+| `fault PART "text"` | the model of the part reports a fault with this text in it for the first time in the window, or any fault without a text. Such a fault fails the scenario no more from the beginning of the window on; it stands in the report as a remark |
 
 The window is `from 1s to 2s`; without `from` it begins with the scenario and without `to` it
 ends with it. `by 2s` is for what has to happen once until then. `lit` and `color` without
@@ -631,6 +648,21 @@ dead. With 4.7 k in the line to the input and 3.3 k from the 3.3 V supply to gro
 `sentinel`, it starts. For a real start from nothing pull both cables,
 `at 1s set host.connected 0` and `at 1s set term.connected 0`.
 
+What several scenarios begin with is written once, beside them, and stands in each one that names it, as if it were written there.
+So its times count from the beginning of the scenario too:
+
+```
+before calibrated {
+    at 100ms press zero
+    at 3s set cell.load 500g
+    expect scale "calibrated" by 6s
+}
+scenario weighs for 8s {
+    before calibrated
+    at 6s set cell.load 200g
+}
+```
+
 For several devices at once, up to 64:
 
 ```
@@ -640,6 +672,9 @@ scenario relay for 3s {
     expect node 2 term "T=" by 2s
 }
 ```
+
+The word `judge` in a scenario makes it the one by which `redteam` tells whether an attack did harm (`nihilo explain R008`
+says which one it is without that). Take one in which the device does what can become dangerous.
 
 A stimulus called `temperature` follows the ambient until it is set.
 
@@ -676,7 +711,8 @@ the path of a part for all of its faults; what is excluded is played last, and t
 would have come of it. `build/faults/faults.md` has every fault in a table.
 
 What breaks while the promise of a `when` holds has as long as after the act: the time after `within`. A line without `within` must hold in
-every instant, one with it may be broken for that long at a stretch. A current is the mean of 10 ms.
+every instant, one with it may be broken for that long at a stretch. A current is the mean of 10 ms. Firmware that has
+gone mad is not among the faults: `nihilo redteam mad` holds these promises against it (R021).
 
 ## Machines
 
@@ -820,7 +856,8 @@ of one wire a byte is ten bits, and pauses between frames are not counted.
 **Stops** are chains of hardware: what is pressed, which nets that takes the power from, whatever
 the firmware does, and within what time. `nihilo check` proves the first part from the circuit, with
 every pin of a controller at its worst, and says on which contacts, transistors and wires that rests
-(J020, J021).
+(J021), that it is not so (J020), or that nobody can tell (J024). The range after `cuts` is that in which nothing moves any
+more, not that of an empty net: 24 V for motors that do nothing below 5 V are `0V..5V`, and then a leak is no finding.
 
 Scenarios of a machine know what those of a device do, with the unit in front, and what moves:
 
@@ -842,7 +879,7 @@ scenario reach for 3s {
 }
 ```
 
-`set`, `pulse`, `press`, `send`, `hang` and `ambient` are those of a device. `block` holds a joint where it
+`set`, `pulse`, `press`, `send`, `hang`, `ambient` and `before` are those of a device. `block` holds a joint where it
 is until `release`, or `for` some time. `push` acts on a point of a link, in directions of the base;
 without `at` on its centre. `cut trunk` cuts the whole cable. `expect angle` (of a slide
 `position`), `speed` and `torque` (of a slide `force`) hold throughout, `from .. to ..` in a window,
@@ -875,6 +912,7 @@ has at least half the value and is placed `near` that pin.
 | `I003` | pull resistors for pins that must not float |
 | `I004` | a level shifter where a driver's voltage does not suit an input |
 | `I005` | test points for supplies, programming and serial, unless a through-hole contact offers one |
+| `I006` | tracks and gaps of 0.15 mm and vias of 0.5 mm where a chip has pins 0.4 mm apart or closer and `rules` say nothing of them: they cost no more |
 
 Added parts have paths such as `env.c_vdd`, `bus.r_sda`, `mcu.c_pd7` and can be placed,
 given another `value`, varied and measured like any other. Capacitors get at least twice the
@@ -931,6 +969,9 @@ part Sht40 {
 }
 ```
 
+`lines` in `behavior` says that the model does nothing with a text before the end of the line, so that a scenario
+which forgets it is told (S030).
+
 **`class`** sets the letter of the designator and what the checks expect: `resistor`,
 `capacitor`, `inductor`, `fuse`, `diode`, `led`, `transistor`, `regulator`, `mcu`,
 `sensor`, `display`, `logic`, `connector`, `switch`, `sounder`, `test-point`, `motor`,
@@ -945,15 +986,17 @@ for good in `rating { amps 500mA }`.
 | attribute | meaning |
 |---|---|
 | `supply VDD` | the pin that powers this input/output cell |
-| `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage |
+| `operating 3V..3.6V` | recommended voltage at the pin; for `power-out` the output voltage, for `output` and `bidir` what it gives. `operating 3V..4.2V per cells` multiplies it by a parameter of the part |
 | `absolute -0.3V..6V` | absolute maximum against ground |
 | `over-supply 0.3V` | absolute maximum above the cell's own supply; also means there are clamp diodes |
 | `vih 0.7`, `vih 1.4V`, `vih 0.22 0.956V` | guaranteed-high level: share of the supply, fixed, or both added; `vil` alike |
 | `drive 40ohm`, `pull 45k` | output and internal pull resistance |
 | `max 20mA`, `leakage 1uA`, `capacitance 5pF` | current it may deliver, what flows into it at most, what it adds to its net. The gate of a transistor leaks nothing in the simulation: there the worst case is that it keeps its charge |
+| `draws 12mA` | of a `power-in` pin: the most that the part takes there while it works, without what its outputs deliver; `max` there is what the pin survives |
 | `clamp-max 4mA` | what its clamp diodes bear for good; 5 mA where nothing is said |
 | `resolution 7.8uV` | the smallest difference of voltage that the part tells here: the simulator solves the net that finely |
 | `required` | must be wired even though nothing drives it |
+| `optional` | may stay open: its maker says so. Then nobody complains of an open supply or input either. Not together with `required`, not at `ground` and `no-connect` |
 | `inside` | of a connector: ends in its housing, behind a transformer or at a lamp, where no plug reaches it. `fab` sends no spark there and mixes up no wires |
 
 A converter or an amplifier that tells less than 100 µV apart says so with **`resolution`** on each input
@@ -962,7 +1005,8 @@ settled when it moves by less than 10 µV. Whoever writes the package fills it i
 the converter at its largest gain or with its noise if that is more; the solver goes down to a tenth
 of it, and no lower than 1 nV.
 
-Whatever reads a level needs a `supply`, or `vih` and `vil` in volts.
+Whatever reads a level needs a `supply`, or `vih` and `vil` in volts. An `open-drain` pin that belongs to no
+`port` only pulls down, and needs neither.
 
 `cell io { supply VDD; vih 0.7; .. }` gives a set of attributes a name;
 `pin 5 PA1 bidir cell io` uses it. **`through A B`** lets the part stand in a chain,
@@ -988,7 +1032,7 @@ part is called. A port may leave out roles in parentheses:
 | `encoder` | `a b (z)` | sensor of an angle and chip |
 | `adc` | `in` | |
 | `dac` | `out` | |
-| `i2s` | `bck ws sd` | chip and sound |
+| `i2s` | `bck ws (play record)` | chip and sound; `play` leads to an amplifier, `record` comes from a microphone |
 | `step` | `step (dir)` | chip and motor driver |
 | `swio` | `swio` | programmer and chip |
 | `swd` | `swdio swclk` | programmer and Arm chip |
@@ -996,7 +1040,7 @@ part is called. A port may leave out roles in parentheses:
 | `usbfs` | `dp dm` | chip and socket |
 | `shaft` | `shaft` | things that turn together |
 
-Several parts share one `spi` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
+Several parts share one `spi`, `i2s` or `half` as they share an `i2c`: `mcu.spi(bus) -- flash.spi`,
 `mcu.spi(bus) -- imu.spi`, `mcu.out(imu_cs) -- imu.CS`. An output that lets go while its
 chip is not selected is `bidir`: two of kind `output` on one wire are an error. For I2C a port also states the
 `address`, the highest clock `max` and any `pull-up` the part brings along. A port of one role is wired like a
@@ -1008,7 +1052,8 @@ below a magnet, has a number of its own and no pad.
 soldered to it: a motor, a servo, a battery, a cable, a bearing. It stands in the device, not in
 `harness`, is simulated, judged by its limits, and listed in the order, and it has no footprint
 and no place in the layout. Its `source` needs the `supplier` that sells it. Wire it to the nets
-that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`.
+that lead to its connector. Any part may say what a piece weighs, `mass 17.5g`. `plug "PHR-2"` names the housing its leads
+end in, by the maker's number, and at a connector the housing that goes into it: `check` compares them (C068).
 
 ```
 part Motor {
@@ -1040,11 +1085,11 @@ part Res {
 }
 ```
 
-`param NAME TYPE [at-least] [default]`; types: `resistance capacitance inductance
+`param NAME TYPE [at-least] [default] ["what it does, for nihilo explain"]`; types: `resistance capacitance inductance
 voltage current power frequency time length temperature ratio baud number text`.
 `Res(1k)` and `Res(value: 1k)` are the same. The catalog is a CSV file whose
 columns are parameters, by their names, plus any of `mpn maker lcsc supplier usd basic footprint
-lifecycle datasheet as_of cpl`. Of the rows that match, those still recommended by the maker come
+lifecycle datasheet as_of cpl`, the last as `90deg`, `90deg seen` or `90deg alike`. Of the rows that match, those still recommended by the maker come
 first, then those stocked on the assembly line (`basic` is 1), then the cheapest.
 `at-least` parameters accept larger values. Further columns are for the definition, `model` and `behavior`;
 one that nothing uses is a mistake. Lines
@@ -1052,7 +1097,8 @@ that begin with `#` are comments. Prices are `0.0012` or `100:0.0012 1000:0.0009
 on a product or a size, name the column: `Cap(1uF, footprint: "0805")` or
 `Res(1k, mpn: "0603WAF1001T5E")`. The order number alone is enough, `Schottky(mpn: "SS34")`: the
 row has the numbers. No row, no part: Nihilo does not invent components. The
-first `param` is the value of the part: it stands in the parts list and on the drawing.
+first `param` is the value of the part: it stands in the parts list and on the drawing. A chip that `source`
+gives one order number keeps that instead.
 Firmware is told the numbers of the parts on the board, so that nothing has to be written
 twice: `param window ratio 50%` of a part named `light` is `BOARD_LIGHT_WINDOW_PPM 500000` in
 `board.h`. The name is made of part, parameter and unit, the value is an integer, rounded where
@@ -1068,6 +1114,8 @@ Parameters that the proof of a stop reads, or columns of these names; several se
 | `open-while-low text "VIN VOUT: ON"` | nothing flows between `VIN` and `VOUT` while `ON` is low, but through the diodes of its model |
 | `contacts text "COM NO: COIL1 COIL2"` | joins `COM` and `NO` only while there is a voltage between `COIL1` and `COIL2` |
 | `releases voltage 2.4V` | the voltage of the coil below which these contacts have surely opened; 0.1 V if nobody says |
+| `pumps text "VCP: VM CPL CPH"` | lifts `VCP` above `VM` by a pump of its own; the capacitors from `VCP` to `VM` and from `CPL` to `CPH` belong to it. Several outputs may stand before the colon: `VCAP GATE: VS` |
+| `pumps-by voltage 13.5V` | by how much at the most: the absolute maximum of `VCP` above `VM`. Without it `pumps` says nothing |
 
 | type | unit in the name |
 |---|---|
@@ -1138,7 +1186,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing | instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing] [instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1148,11 +1196,17 @@ if somebody can turn it round: what lies beyond is never tried, and an attack th
 `R007`. One called `connected` on a part of the harness is a plug: that is pulled and
 put back in, and nothing is asked of the device in between. So is every other one of the harness that is
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
-end of a cable, or holds a button there. Afterwards the device has to work again.
+end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
+treated in the same way, for people plug, turn round, empty and fill it. One called `turned` on a cell says
+what comes out of it the wrong way round; without it the red team takes the full voltage for that, with the other sign.
+
+START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
+begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
 
 `instrument` is what an instrument of the harness is told, such as the current of an electronic load. How
 far it goes says nothing about the world: the red team turns it between the values that the scenarios
-set, and where none sets it `R018` names it.
+set, and where none sets it `R018` names it. A short that it makes is `passing instrument`: the device need not work
+meanwhile, but afterwards.
 
 `bench` is what there is where finished boards are tested, for somebody may hold a light sensor
 into the dark at home, but in a factory it lies under a lamp:
@@ -1197,17 +1251,19 @@ the package has to add.
 
 Where the processor sees a part of its flash or RAM at a second address, `window 10KiB at 0x10000000
 of 0x20005800` says so: 10 KiB from `0x10000000` on are those from `0x20005800` on. Code and data can
-be linked for either address. `cache 1KiB line 32 ways 32` names a cache between flash
+be linked for either address. `data-ram 64KiB at 0x10000000` is a second RAM of its own, in which no code runs;
+`nh_soc.ram` gives its bytes behind those of `ram`. `cache 1KiB line 32 ways 32` names a cache between flash
 and core: its size, the bytes of a line, and in how many places a line can stand. The line used least
 recently makes room for a new one; `oldest-first` behind the numbers says that it is the one that came first. Instructions and what a
 program reads from the flash both go through it, unless `data-cache 256B line 32 ways 8` names another one
 for what is read. The model of the chip then says what a line costs that is not there (`nh_core_cache()`
 and `nh_core_data_cache()` in `nh_cpu.h`). `cycles load 1 load-use 1 store 1 unit-load 4 unit-store 5 jump 2 branch 3 multiply-high 5
-divide 3 divisor-zeros 1 unaligned 1 across 1 csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
+divide 3 divisor-zeros 1 unaligned 1 across 1 jump-use 1 fence 4 csr 4` says what the instructions of a RISC-V core take, measured on the chip or from its manual: `load` and
 `store` in RAM, `unit-load` and `unit-store` at a register of the chip, `load-use` on top of a load if the next
 instruction needs what was read, `divisor-zeros` on top of a division for every zero bit in front of the first one of
-the divisor (without its sign), `unaligned` on top of a load or store in memory that reaches into a second word, `across` on top of a jump, a taken branch or a return to an instruction of 4 bytes that begins in the middle of a word, `branch` for one that is taken, `csr` for a register of the core that the
-standard names. What is not said there takes 2 cycles if it is a load or store, 3 if it is a jump or a taken
+the divisor (without its sign), `unaligned` on top of a load or store in memory that reaches into a second word, `across` on top of a jump, a taken branch or a return to an instruction of 4 bytes that begins in the middle of a word, `jump-use` on top of an instruction right in front of a jump through the register that
+it writes, `branch` for one that is taken, `csr` for a register of the core that the
+standard names, but for `mscratch`, which takes 1. What is not said there takes 2 cycles if it is a load or store, 3 if it is a jump or a taken
 branch, and 1 otherwise; so do all instructions without `cycles`. Without `unaligned` an access at an address
 that is no multiple of its bytes raises an exception. `rewritable 8KiB`
 is how much of the flash behind the program the program itself may change, in pages of 1 KiB that
@@ -1242,15 +1298,20 @@ function out pin { map { pin PB2 PB1 PA0 } }
 Two functions can coexist if they use different pins, do not claim the same
 channel, and agree on every `remap` field both mention. `attr NAME 1` in the block of a
 `map` hands anything else on to the firmware, such as `attr complementary 1` for the
-inverted output of a timer.
+inverted output of a timer. `function adc in against VDDA { .. }` names the pin whose voltage the converter compares its inputs
+with; without it the chip has a reference of its own, or nobody knows (C069).
 
 **`need`** states what the datasheet demands around the part: `decoupling PIN 100nF
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
-`polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
+in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
+C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
 charge pump or a driver of the upper transistor, is `decoupling CP to CN 100nF`. Behind the value stand
 `at-most 10uF`, for all capacitors between the two ends together, and `esr 5mohm..200mohm`,
-the series resistance with which the part does not swing. A crystal says
+the series resistance with which the part does not swing. `volts 16V` is the rating that the datasheet asks for: without it
+the capacitor that is added bears twice what its nets have, and those of a charge pump tell too much. A crystal says
 `load X1 X2 12pF`: the capacitance between its ends with which it swings at its frequency. A chip that can run
 from one says `crystal XI XO hse`, after `param hse frequency 0Hz`: with `hse: 8MHz` no function gets the two pins any
 more, and there has to be a crystal of that frequency between them.
@@ -1258,7 +1319,7 @@ more, and there has to be a crystal of that frequency between them.
 **`rating`** holds what the part survives: `watts volts amps peak-amps`, `theta-ja 180C/W`,
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `esd-hbm 2kV` (a charged person touches a pin of
-the bare part) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
+the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing) and `esd-contact 8kV` (a protected contact, IEC 61000-4-2).
 
 **`source`** says where to buy it. `lifecycle` is `active`, `not-recommended` or `obsolete`.
 What the assembly line does with it: `basic` stands on the line already, `standard-only`
@@ -1270,8 +1331,8 @@ that somebody has held this very number against the assembler's preview and foun
 `alike` that this was so for a part which the assembler draws alike. `look-for "..."` tells
 the person who compares the preview what a mistake looks like, `bake` has the part dried
 before soldering, `fitting "..."` says what to mind when it is soldered by hand.
-`accessory 2 "what it is" { .. }` names what has to be bought along with the part, in the
-words of `source`.
+Beside `source`, not inside it, `accessory 2 "what it is" { .. }` names what has to be bought along with
+the part, in the words of `source`.
 
 **Footprints** are drawn in millimetres, y up, seen from above:
 
@@ -1294,10 +1355,11 @@ footprint "USB-C" {
 }
 ```
 
-A pad is `rect`, `roundrect`, `oval` or `circle`, and one that ends with `no-paste` gets no
+A pad is `rect`, `roundrect`, `oval` or `circle`, which takes one diameter (`circle 1.7mm at ..`), and one that ends with `no-paste` gets no
 solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
 layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
-`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A part that nothing is wired to, such as a bracket or a strap, has no pins and a
+footprint of holes only; what hangs above the board says so in its `body`, and lower parts may stand under it. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:
@@ -1327,8 +1389,9 @@ The holes belong to the pad and are covered by the mask on the other side.
 A `footprint` beside the parts, not in one, can be shared: `footprint "SOIC-8"` without a block
 takes the one of this name from the same package or from one that is used.
 
-Without `courtyard` it is the pads and the body with 0.25 mm around them; a
-body that stands 0.5 mm or more above the board leaves room for flat parts below it.
+Without `courtyard` it is the pads and the body with half of the board's `part-gap` around them; a
+body that stands 0.5 mm or more above the board leaves room for flat parts below it, and there each unplated hole takes
+only its own room.
 
 **`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in
 "Parts that carry load", without `in`, seen from outside with the middle of the part at 0 0 and z

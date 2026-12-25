@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 11
+#define PROTOCOL 12
 
 enum {
     START,
@@ -41,6 +41,7 @@ enum {
     KNOBS,
     PARAMS,
     MEMORY,
+    EVERY_PULSE,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -229,7 +230,7 @@ static void put_stats(nh_device *d) {
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
     for (int i = 0; i < nh_board.pins; i++) {
-        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0));
+        put_u32((nh_has_held(d, i) ? 1 : 0) | (nh_has_raised(d, i) ? 2 : 0) | (nh_has_hung(d, i) ? 4 : 0));
     }
     put(p, pins * sizeof *p);
     put(n, nets * sizeof *n);
@@ -452,7 +453,11 @@ static const double *get_values(reader *r, int count, double **copy) {
 }
 
 static bool start(reader *r) {
-    nh_setup s = {.fidelity = get_u8(r) ? NH_EXACT : NH_FAST};
+    uint8_t fidelity = get_u8(r);
+    if (fidelity > NH_FINE) {
+        return false;
+    }
+    nh_setup s = {.fidelity = fidelity};
     uint32_t nodes = get_u32(r);
     int chain = get_i32(r);
     nh_backwards = get_u8(r);
@@ -1001,6 +1006,20 @@ static bool hear(reader *r) {
     return true;
 }
 
+/* The bridges leave their mean. */
+static bool every_pulse(reader *r) {
+    if (!complete(r)) {
+        return false;
+    }
+    for (int i = 0; i < nh_nodes; i++) {
+        nh_device *d = nh_device_at(i);
+        nh_circuit_every_pulse(nh_circuit_at(d), d->now);
+        nh_disturbed(d);
+        d->acted = d->now;
+    }
+    return true;
+}
+
 /* Moves bodies now. */
 static bool move(reader *r) {
     return get_poses(r) && get_acts(r, nh_device_at(0)->now, true) && complete(r);
@@ -1049,11 +1068,29 @@ static void greet(void) {
 
 static void serve(void) {
     static bool (*const handlers[REQUESTS])(reader *) = {
-        [START] = start,     [RUN] = run,       [BEGIN] = begin,   [FINISH] = finish, [ACT] = act,
-        [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
-        [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
-        [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,     [KNOBS] = knobs,
-        [PARAMS] = params,   [MEMORY] = memory,
+        [START] = start,
+        [RUN] = run,
+        [BEGIN] = begin,
+        [FINISH] = finish,
+        [ACT] = act,
+        [INJECT] = inject,
+        [HOLD] = hold,
+        [BREAK] = breaks,
+        [VOLTS] = volts,
+        [SNAPSHOT] = snapshot,
+        [RESTORE] = restore,
+        [REPORT] = report,
+        [FORGET] = forget,
+        [ALLOW] = allow,
+        [WORKED] = worked,
+        [COUNTS] = counts,
+        [HEAR] = hear,
+        [MOTION] = motion,
+        [MOVE] = move,
+        [KNOBS] = knobs,
+        [PARAMS] = params,
+        [MEMORY] = memory,
+        [EVERY_PULSE] = every_pulse,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

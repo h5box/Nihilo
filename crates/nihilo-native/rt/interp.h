@@ -13,7 +13,8 @@
  *   NH_FLASH_BASE, NH_FLASH_SIZE     memory of the chip
  *   NH_PAGES                         how many pages of the flash the program may change
  *   NH_RAM_BASE, NH_RAM_SIZE
- *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses,
+ *   NH_WINDOWS                       how many windows there are to the same bytes at other addresses, and to
+ *                                    a RAM for data, whose bytes the model keeps behind the others,
  *   NH_WINDOW_LIST                   and if any, nh_window for each
  *   NH_CACHE_LINES, NH_CACHE_LINE, NH_CACHE_WAYS  of the cache of the flash: how many lines
  *                                    or 0, bytes of each, and in how many places one can stand
@@ -155,7 +156,7 @@ extern nh_pure *const nh_image_pure[];
  * serves both and the sign tells whether anything is left. Nobody hands out more
  * than 1 << 30 cycles at a time. c->budget is 0 meanwhile. */
 #define NH_CYCLE ((int64_t)1 << 32)
-#define NH_LEFT(left) ((left) >= 0)
+#define NH_LASTS(left) ((left) >= 0)
 
 /* Runs blocks, beginning at c->pc, for which the map says `where`, until nothing is
  * `left` or the way leads to another function. With `interpret` set, the
@@ -410,9 +411,9 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
         if (NH_LIKELY(NH_HOLDS(lines, n))) {                                                                           \
             NH_USED_CODE(lines, n);                                                                                    \
         } else {                                                                                                       \
-            uint32_t cost_ = nh_image_fill(c, lines, n, NH_LEFT(NH_THERE(at)));                                        \
+            uint32_t cost_ = nh_image_fill(c, lines, n, NH_LASTS(NH_THERE(at)));                                       \
             left -= cost_ == NH_NOT_YET ? 0 : (int64_t)cost_ * NH_CYCLE;                                               \
-            if (cost_ && !NH_LEFT(NH_THERE(at))) {                                                                     \
+            if (cost_ && !NH_LASTS(NH_THERE(at))) {                                                                    \
                 place = at;                                                                                            \
                 goto missed;                                                                                           \
             }                                                                                                          \
@@ -458,7 +459,7 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
         goto go;                                                                                                       \
     }
 #define NH_FIND(function)                                                                                              \
-    if (!NH_LEFT(left) && !NH_LEFT(left = nh_image_more(p, c, left)))                                                  \
+    if (!NH_LASTS(left) && !NH_LASTS(left = nh_image_more(p, c, left)))                                                \
         goto leave;                                                                                                    \
     if (pc - NH_FLASH_BASE >= NH_MAP_SIZE || pc % 2)                                                                   \
         goto leave; /* what called this looks further */                                                               \
@@ -495,13 +496,13 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
     }
 
 #define NH_BLOCK(at, n, cycles, waits)                                                                                 \
-    if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
+    if (__builtin_expect(!NH_LASTS(left), 0))                                                                          \
         NH_GO(at)                                                                                                      \
     left -= NH_COST(n, cycles, waits);
 
 /* A block in RAM. If it is not `still` what it was, it is for the interpreter. */
 #define NH_COPIED(at, still)                                                                                           \
-    if (__builtin_expect(!NH_LEFT(left), 0))                                                                           \
+    if (__builtin_expect(!NH_LASTS(left), 0))                                                                          \
         NH_GO(at)                                                                                                      \
     if (__builtin_expect(!(still), 0)) {                                                                               \
         interpret = true;                                                                                              \
@@ -562,7 +563,7 @@ NH_RARE uint32_t nh_image_read(nh_cpu *c, uint32_t from, uint32_t bytes);
     }
 /* Whether it is the word that counts, and the model need not be asked for it. */
 #define NH_COUNTS(bytes, address, place)                                                                               \
-    (!NH_ASK && (bytes) == 4 && (address) == c->counter && NH_LEFT(NH_THERE(place)))
+    (!NH_ASK && (bytes) == 4 && (address) == c->counter && NH_LASTS(NH_THERE(place)))
 #define NH_TELL(to, place)                                                                                             \
     {                                                                                                                  \
         to = nh_count(c, NH_THERE(place));                                                                             \
@@ -695,7 +696,7 @@ static inline nh_again nh_in_vain(nh_again again) {
 
 /* As many of them as end while something is left. */
 static inline uint32_t nh_skipped(const nh_wait *w, int64_t left, uint32_t last) {
-    if (!NH_LEFT(left))
+    if (!NH_LASTS(left))
         return 0;
     uint32_t whole = (uint32_t)(left >> 32) / w->length;
     uint32_t rounds = whole < w->rounds ? whole : w->rounds;

@@ -74,10 +74,10 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
                 out.push(Overload { part: id, subject: p.path.clone(), what, value, limit, unit });
             }
         };
-        // What a Zener diode is called after it holds, and more of it is a question of its current and heat.
-        let holds = |v: f64| p.elements.iter().any(|e| e.kind == ElementKind::Diode && e.params["bv"] < 1.1 * v);
-        let named = p.params.get("volts").map(|q| q.value).filter(|v| !holds(*v));
-        above("voltage", s.peak_volts, r.volts.or(named), Unit::Volt);
+        // At its own voltage a Zener diode begins to work: heat and current end that, not a few tenths of a volt more.
+        let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv <= 1.1 * volts));
+        let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
+        above("voltage", s.peak_volts, rated, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
@@ -135,6 +135,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
+    hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
     crossed(d, runs, &mut out);
@@ -159,7 +160,12 @@ fn ending(line: &str) -> String {
 fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
-    let sim = format!("nihilo sim {}{}", r.scenario, if r.fidelity == Fidelity::Exact { " --exact" } else { "" });
+    let finer = match r.fidelity {
+        Fidelity::Fast => "",
+        Fidelity::Exact => " --exact",
+        Fidelity::Fine => " --fine",
+    };
+    let sim = format!("nihilo sim {}{finer}", r.scenario);
     let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
@@ -479,6 +485,8 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 held.contains(&r)
                     || matches!(p.kind, PinKind::Output | PinKind::PowerOut)
                     || (unknown && def.class != PartClass::Mcu)
+                    // An oscillator swings there; it has no level that could be read.
+                    || def.class == PartClass::Crystal
                     || def.class == PartClass::Connector
                     // The oscillator of the chip holds both of its ends.
                     || def.class == PartClass::Crystal
@@ -509,6 +517,32 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .at_opt(d.parts[pin.part].origin.as_ref())
                 .about(path)
                 .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
+        );
+    }
+}
+
+/// Inputs that hung between the levels in deep sleep, where that is most of what a chip takes: once for each chip.
+fn hanging(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut chips: BTreeMap<PartId, (&SimReport, BTreeSet<PinRef>)> = BTreeMap::new();
+    for r in runs {
+        for pin in r.nodes.iter().flat_map(|n| &n.hanging) {
+            chips.entry(pin.part).or_insert_with(|| (r, BTreeSet::new())).1.insert(*pin);
+        }
+    }
+    for (part, (r, pins)) in chips {
+        let names: Vec<String> = pins.iter().map(|p| d.pin_path(*p)).collect();
+        let (hang, them) = if names.len() == 1 { ("hangs", "it") } else { ("hang", "them") };
+        let text = format!(
+            "{} {hang} between the levels while the chip is in deep sleep in `{}`, and the input takes current all the time",
+            names.join(", "),
+            r.scenario
+        );
+        out.push(
+            Diag::warning("S031", text)
+                .at_opt(d.parts[part].origin.as_ref())
+                .about(d.parts[part].path.clone())
+                .help(format!("give {them} a pull before the chip sleeps: hal_pin_mode(.., HAL_IN_PULLDOWN); or HAL_ANALOG, which switches the input off"))
+                .data(serde_json::json!({ "scenario": r.scenario, "pins": names })),
         );
     }
 }

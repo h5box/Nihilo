@@ -18,11 +18,12 @@ part Ina226 {
     pin 3 ALERT open-drain supply VS drive 133ohm max 10mA absolute -0.3V..6V
     pin 4 SDA bidir supply VS vih 0.7 vil 0.3 drive 133ohm max 10mA absolute -0.3V..6V
     pin 5 SCL input supply VS vih 0.7 vil 0.3 over-supply 0.3V
-    pin 6 VS power-in operating 2.7V..5.5V absolute -0.3V..6V
+    pin 6 VS power-in draws 420uA operating 2.7V..5.5V absolute -0.3V..6V  // draws: p6, operating, 3.3V, 25C
     pin 7 GND ground
     pin 8 VBUS analog absolute -0.3V..40V
-    pin 9 IN_N analog absolute -0.3V..40V resolution 2.5uV required
-    pin 10 IN_P analog absolute -0.3V..40V resolution 2.5uV required
+    // One count of the shunt voltage.
+    pin 9 IN_N analog absolute -0.3V..40V required resolution 2.5uV
+    pin 10 IN_P analog absolute -0.3V..40V required resolution 2.5uV
     port i2c I2C { sda SDA; scl SCL; address 0x40; max 400kHz }
     need decoupling VS 100nF within 5mm
     // What one piece differs from another in.

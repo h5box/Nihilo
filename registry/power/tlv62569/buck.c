@@ -16,6 +16,8 @@ static const converter_numbers NUMBERS = {
     .off = 0.1e-6,
     .transition = 4e-9,
     .charge = 6e-9,
+    .high = 0.095,
+    .low = 0.055,
 };
 
 static void power(nh_part *p, void *state, bool on) {

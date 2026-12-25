@@ -1,7 +1,7 @@
 //! The attacks a device gives occasion to.
 
 use super::acts::What;
-use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
+use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, TURNED, time, volts};
 use super::cable::{exchange, inductance, pairs};
 use super::device::{Button, Contact, Feed, Serial, Surface, feet, is_usb, neighbours, rails};
 use super::moments::Moment;
@@ -15,6 +15,10 @@ use std::collections::BTreeMap;
 /// In the order of the report.
 pub const CATEGORIES: [&str; 11] =
     ["supply", "esd", "miswire", "bus", "serial", "power-loss", "temperature", "operator", "second-blow", "tolerance", "stimulus"];
+
+/// A scenario so many times as long as the usual one, and as one second, shows a device that has been at
+/// work for long.
+const LATE: f64 = 3.0;
 
 /// A clamp, a wire, a soldering iron.
 const WIRE_OHMS: f64 = 0.1;
@@ -58,6 +62,8 @@ pub struct Facts<'a> {
     pub clamps: Vec<Clamp>,
     /// Buttons that a scenario presses, with its name and length.
     pub pressed: Vec<(PartId, String, f64)>,
+    /// Loads that nothing has switched on when these attacks are made.
+    pub elsewhere: Vec<AtWork>,
     pub seed: u64,
 }
 
@@ -76,8 +82,29 @@ impl Facts<'_> {
         self.twice(&mut all);
         self.tolerance(&mut all);
         self.stimulus(&mut all);
+        self.at_work(&mut all);
+        self.late(&mut all);
+        all.sort_by_key(|a| CATEGORIES.iter().position(|c| *c == a.category));
         unambiguous(&mut all);
         all
+    }
+
+    /// What disturbs a line or a bus of the device once more at the end of the longest scenario: some
+    /// firmware only tries again for a while after its start.
+    fn late(&self, out: &mut Vec<Attack>) {
+        let longest = self.d.scenarios.iter().map(|s| s.duration).fold(0.0, f64::max);
+        if longest < LATE * self.seconds.max(1.0) {
+            return;
+        }
+        let talks = |c: &Cause| matches!(c, Cause::Wire { .. } | Cause::Bus { .. } | Cause::Serial { .. });
+        let again = |a: &Attack| {
+            let Start::Working(at) = a.start else { return None };
+            let same = a.speaks && talks(&a.cause) && a.impossible.is_none();
+            let name = format!("{}, {} later", a.name, time(longest));
+            same.then(|| Attack { name, start: Start::Working(longest + at), speaks: false, ..a.clone() })
+        };
+        let late: Vec<Attack> = out.iter().filter_map(again).collect();
+        out.extend(late);
     }
 
     /// Several rounds of whatever the device does: to it this is no different from
@@ -109,24 +136,28 @@ impl Facts<'_> {
             let cause = || Cause::Supply { feed: f.name.clone() };
             let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), cause());
             let range = f.range();
-            for v in [range.min, range.max] {
+            // What another charge does to a battery is a stimulus of its own.
+            let turns = f.element.is_some();
+            for v in [range.min, range.max].into_iter().filter(|_| turns) {
                 out.push(
                     new(format!("at {}", volts(v)))
                         .owes(During::Everything)
-                        .at(0.0, f.volts(v, 0.0))
-                        .at(self.seconds, f.volts(f.volts, 0.0)),
+                        .all_at(0.0, f.volts(v, 0.0))
+                        .all_at(self.seconds, f.volts(f.volts, 0.0)),
                 );
             }
             if (f.contact.is_some() || f.cells) && !f.usb {
                 self.wrong_supply(f, out);
             }
-            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1] {
+            for share in [0.9, 0.8, 0.7, 0.6, 0.5, 0.4, 0.3, 0.2, 0.1].into_iter().filter(|_| turns) {
                 let v = f.volts * share;
                 let a = new(format!("sags to {}", volts(v))).speaks(share == 0.5);
-                out.push(a.at(0.0, f.volts(v, 0.0)).at(0.3, f.volts(f.volts, 0.0)));
+                out.push(a.all_at(0.0, f.volts(v, 0.0)).all_at(0.3, f.volts(f.volts, 0.0)));
             }
-            let a = new("falls and rises slowly".into());
-            out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
+            if turns {
+                let a = new("falls and rises slowly".into());
+                out.push(ramp(ramp(a, f, f.volts, 0.0, 0.0, SLOWLY), f, 0.0, f.volts, SLOWLY, SLOWLY));
+            }
             for ohms in [0.25, 1.0, 3.0] {
                 let owed = if f.usb && ohms <= USB_CABLE_OHMS { During::Everything } else { During::Nothing };
                 let a = new(format!("behind {} of cable", format_si(ohms, Unit::Ohm))).owes(owed);
@@ -137,7 +168,9 @@ impl Facts<'_> {
                 let a = self.hot_plug(f, new("plugged in under voltage".into()));
                 out.push(Attack { rewires: true, ..a });
             }
-            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6] {
+            // The ripple takes the place of the source. It cannot stand in for a charger that was talked into another voltage.
+            let as_agreed = self.d.nets[f.net].volts.is_none_or(|v| !f.usb || v <= super::device::USB_VOLTS.max);
+            for hertz in [100.0, 1e3, 1e4, 1e5, 1e6].into_iter().filter(|_| turns && as_agreed) {
                 let a = new(format!("with ripple of {}", format_si(hertz, Unit::Hertz))).owes(During::Everything);
                 let amplitude = (range.max - f.volts).min(f.volts - range.min).max(0.0);
                 let seconds = (RIPPLE_PERIODS / hertz).min(self.seconds).max(0.03);
@@ -152,18 +185,33 @@ impl Facts<'_> {
         }
     }
 
+    /// Which way round a cell lies, if it says so.
+    fn turned(&self, part: PartId) -> Option<f64> {
+        self.surface.knobs.iter().find(|k| k.part == part && k.stimulus == TURNED).map(|k| k.default)
+    }
+
     /// What a plug allows that fits other supplies as well.
     fn wrong_supply(&self, f: &Feed, out: &mut Vec<Attack>) {
         let new = |what: String| Attack::new("supply", format!("{} {what}", f.name), Cause::Supply { feed: f.name.clone() });
-        let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
-        let a = new("reversed".into()).first(true).from(Start::Starting(0.0)).at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
-        out.push(a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug()));
-        if f.contact.is_none() {
+        let a = new("reversed".into()).first(true).from(Start::Starting(0.0));
+        out.push(match self.turned(f.part) {
+            // The cell knows what its holder makes of that.
+            Some(usual) => {
+                let turn = |value| Move::Set { part: f.part, stimulus: TURNED.into(), value, over: 0.0 };
+                a.at(0.0, turn(1.0 - usual)).at(1.0, turn(usual))
+            }
+            None => {
+                let short = Injection::Source { volts: -f.volts, ohms: f.ohms };
+                let a = a.at(0.0, f.pull()).at(0.0, Move::Inject(f.net, short));
+                a.at(1.0, Move::Inject(f.net, Injection::None)).at(1.0, f.plug())
+            }
+        });
+        if f.contact.is_none() || f.element.is_none() {
             return;
         }
         let common = [5.0, 9.0, 12.0, 24.0];
         for v in common.into_iter().filter(|v| *v > 1.2 * f.volts).take(2) {
-            out.push(new(format!("at {}", volts(v))).at(0.0, f.volts(v, 0.0)).at(1.0, f.volts(f.volts, 0.0)));
+            out.push(new(format!("at {}", volts(v))).all_at(0.0, f.volts(v, 0.0)).all_at(1.0, f.volts(f.volts, 0.0)));
         }
     }
 
@@ -481,7 +529,7 @@ impl Facts<'_> {
                 );
             }
             for f in &self.surface.feeds {
-                a = a.at(0.0, f.volts(at(f.range(), share(PartClass::Harness)), 0.0));
+                a = a.all_at(0.0, f.volts(at(f.range(), share(PartClass::Harness)), 0.0));
             }
             a
         };
@@ -512,11 +560,21 @@ impl Facts<'_> {
     /// Whether the knobs of a part say how pieces of it differ, not what happens
     /// around it.
     fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.d.def(part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+        !is_told_by_the_world(self.handled(part))
+    }
+
+    /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
+    /// plugged, turned round, emptied and filled by people, like what the harness brings.
+    fn handled(&self, part: PartId) -> PartClass {
+        let def = self.d.def(part);
+        if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
     }
 
     fn stimulus(&self, out: &mut Vec<Attack>) {
-        let is_feed = |part, name: &str| self.surface.feeds.iter().any(|f| f.part == part && f.knob.as_deref() == Some(name));
+        let is_feed = |part, name: &str| {
+            let turns = |f: &Feed| name == TURNED && (f.contact.is_some() || f.cells) && !f.usb;
+            self.surface.feeds.iter().any(|f| f.part == part && (f.knob.as_deref() == Some(name) || turns(f)))
+        };
         let is_finger = |part, name: &str| {
             let bounces = |b: &Button| b.bounce.as_ref().is_some_and(|(n, _)| n == name);
             self.surface.buttons.iter().any(|b| b.part == part && (b.press == name || bounces(b)))
@@ -532,16 +590,16 @@ impl Facts<'_> {
                 a.uses(What::Turns(k.part, k.stimulus.clone()))
             };
             let def = self.d.def(k.part);
-            let is_plug = def.class == PartClass::Harness && k.stimulus == CONNECTED;
+            let is_plug = self.handled(k.part) == PartClass::Harness && k.stimulus == CONNECTED;
             let passes = is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing);
-            let owed = match def.class {
+            let owed = match self.handled(k.part) {
                 _ if passes => During::Nothing,
                 // Either way round.
                 PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
                 // A load may be told to take more than anybody promised.
                 PartClass::Harness if matches!(k.unit, Unit::Ampere | Unit::Volt | Unit::Ohm | Unit::Watt) => During::Nothing,
-                // What the device is told by the world, it need not hold against.
-                PartClass::Sensor | PartClass::Harness | PartClass::Switch => During::Calm,
+                // What the device is told by the world, or what pulls at its shafts, it need not hold against.
+                class if is_told_by_the_world(class) => During::Calm,
                 _ => During::Everything,
             };
             // How a piece differs from others is so from its first moment to its last.
@@ -559,6 +617,11 @@ impl Facts<'_> {
             }
         }
     }
+}
+
+/// What the knobs of such a part say happens around it: heat, a finger, a cable, what pulls at a shaft.
+fn is_told_by_the_world(class: PartClass) -> bool {
+    matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness | PartClass::Motor | PartClass::Servo)
 }
 
 /// A name stands for one attack.
@@ -609,12 +672,12 @@ pub const ROOM: f64 = 25.0;
 /// The supply moves in a straight line, or in steps where the source has no knob.
 fn ramp(a: Attack, f: &Feed, from: f64, to: f64, start: f64, over: f64) -> Attack {
     if f.knob.is_some() {
-        return a.at(start, f.volts(to, over)).at(start + over, f.volts(to, 0.0));
+        return a.all_at(start, f.volts(to, over)).all_at(start + over, f.volts(to, 0.0));
     }
     const STEPS: usize = 200;
     (1..=STEPS).fold(a, |a, i| {
         let share = i as f64 / STEPS as f64;
-        a.at(start + over * share, f.volts(from + (to - from) * share, 0.0))
+        a.all_at(start + over * share, f.volts(from + (to - from) * share, 0.0))
     })
 }
 

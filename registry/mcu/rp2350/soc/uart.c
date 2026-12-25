@@ -1,7 +1,7 @@
 /* uart.c - UART0 and UART1, the PL011 by Arm (DS 12.1).
  *
  * A character is a message, so the receiver learns of it when its stop bits are over, half a bit later than
- * on the chip. Left out and refused: DMA, IrDA, the loop inside and breaks that it sends. */
+ * on the chip. Left out and refused: IrDA, the loop inside and breaks that it sends. */
 
 enum {
     UARTDR = 0x00,
@@ -143,14 +143,15 @@ static void uart_wire(nh_part *p, chip *c, int n) {
     uart *u = &c->uart[n];
     int tx = pin_with(c, UART_SIGNAL(n, U_TX)), rx = pin_with(c, UART_SIGNAL(n, U_RX));
     bool any = tx != NH_NOWHERE || rx != NH_NOWHERE;
-    if (talk_attach(p, c, n, any ? NH_UART : NH_NO_PORT, tx, rx) && u->on_wire) {
+    if (talk_attach(p, c, n, any ? NH_UART : NH_NO_PORT, tx, rx, NH_NOWHERE) && u->on_wire) {
         u->on_wire = false; /* it goes on without anybody hearing it */
         wait_time(c, WAIT_UART0_TX + n, u->ends > c->now ? u->ends : c->now);
     }
     if (!any)
         return;
     nh_msg as = nh_spi_word(0, (int)word_bits(u), (uint32_t)((u->bit_fs + 500) / 1000), 0);
-    nh_listen(p, NH_CHIP_PORT + n, receives(u) && rx != NH_NOWHERE ? &as : NULL);
+    bool hears = receives(u) && rx != NH_NOWHERE && !is_deaf(c, __builtin_ctz(c->io.with[UART_SIGNAL(n, U_RX)]));
+    nh_listen(p, NH_CHIP_PORT + n, hears ? &as : NULL);
 }
 
 /* ---------------------------------------------------------------- sending */
@@ -274,7 +275,7 @@ static void uart_in(nh_part *p, chip *c, int n, int signal) {
 static void uart_reset(nh_part *p, chip *c, int n) {
     uart *u = &c->uart[n];
     if (u->on_wire)
-        talk_attach(p, c, n, NH_NO_PORT, NH_NOWHERE, NH_NOWHERE);
+        talk_attach(p, c, n, NH_NO_PORT, NH_NOWHERE, NH_NOWHERE, NH_NOWHERE);
     *u = (uart){.cr = CR_TXE | CR_RXE, .ifls = 0x12, .cleared = clear_to_send(c, n)};
     wait_time(c, WAIT_UART0_TX + n, NH_NEVER);
     wait_time(c, WAIT_UART0_RX + n, NH_NEVER);
@@ -406,9 +407,9 @@ static void uart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value,
     case UARTICR:
         u->raw &= ~value;
         break;
-    case UARTDMACR: /* only asks; who answers is refused */
+    case UARTDMACR:
         u->dma = put(u->dma, value, how) & 7;
-        return;
+        break;
     case UARTILPR:
         refuse(p, "IrDA (UARTILPR)");
         return;

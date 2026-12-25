@@ -101,8 +101,8 @@ part Ams1117_18 {
 part Ams1117Adj {
     class regulator
     brief "AMS1117-ADJ, adjustable from 1.25 V, 1 A, SOT-223"
-    pin 1 ADJ_GND analog
-    pin 2 4 VOUT power-out operating 1.2125V..13.7V
+    pin 1 ADJ_GND analog required
+    pin 2 4 VOUT power-out operating 1.2125V..13.7V required
     pin 3 VIN power-in operating 2.75V..15V absolute -0.3V..15V
     need decoupling VIN 10uF within 6mm
     need decoupling VOUT 22uF within 6mm

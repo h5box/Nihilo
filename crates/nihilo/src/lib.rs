@@ -3,12 +3,14 @@
 #![deny(clippy::disallowed_methods)]
 
 mod add;
+mod assumed;
 mod board_picture;
 mod card;
 mod check;
 mod compare;
 mod decompile;
 mod deploy;
+mod diff;
 mod evolve;
 mod explain;
 mod fab;
@@ -16,6 +18,7 @@ mod faults;
 mod firmware;
 mod fit;
 mod frame;
+mod hits;
 mod init;
 mod jig_sheet;
 mod known;
@@ -123,6 +126,8 @@ commands! {
     replay: Replay, Effect::Source;
     /// Hold the simulated device against a real one: a file with what that wrote to its terminal, line by line beside what the simulated one writes
     compare: Compare, Effect::Build;
+    /// Tell what changed between two states of a project in the words of the device: promises, price, size, parts, connections, firmware
+    diff: Diff, Effect::Build;
     /// Look up a diagnostic code, a package, or a topic such as `language`
     explain: Explain, Effect::None;
     /// Find parts by what they are and what they stand: `nihilo parts "transistor volts>=60V amps>=20A"`

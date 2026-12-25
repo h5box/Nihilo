@@ -1,4 +1,4 @@
-package "1.0.0"
+package "1.1.0"
 brief "Zener diodes, 350 mW, SOD-123"
 
 // Datasheet BZT52C2V0 to BZT52C75 of Zhuhai Hongjiacheng, Rev 2.1, pages 1 to 4.

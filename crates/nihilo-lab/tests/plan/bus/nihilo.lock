@@ -1,0 +1,33 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."block/rs485"]
+version = "2.0.0"
+sha256 = "7eb176ea3c5680a1cb9268bfc260f3c3abbde531b4a2a45b67d4d08b78c14874"
+
+[packages."comms/rs485"]
+version = "1.0.0"
+sha256 = "556b7153c3e6456fd273fca0511a61d2bacb9bd4cdcad09b17a9921c60ee9a37"
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "ee3e099d8214006d70db8f5959fdecd1e9df097a32b522b830efaf1d9395b275"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[packages."world/serial-node"]
+version = "1.0.0"
+sha256 = "17894305a49b65781161518b4c1b5fc83d18ad0e17367420bd7b54ae3d7e65a8"
+
+[pins]
+"mcu.line" = ["PD5", "PD6"]
+"mcu.talk" = ["PC0"]

@@ -13,6 +13,7 @@ use model/converter
 // The chip compares the current at every moment, the model decides once in a period: a loop much quicker than the
 // maker's own begins to swing here earlier than on a board.
 // Left out: the thermal shutdown, the lockout of BST, the ramp against subharmonic oscillation.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Mp1584 {
     class regulator
     brief "MP1584EN, 28 V, 3 A, SOIC-8-EP"
@@ -31,6 +32,7 @@ part Mp1584 {
     pin 8 BST analog absolute -0.3V..36.3V required
     pin 9 EP ground
     need decoupling VIN 10uF within 5mm
+    need decoupling BST to SW 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 150mohm ron_low 35mohm vf 3V on 0
         // The diode on the board, for `fast`: 0.38 V and the 35 mohm of the low side.

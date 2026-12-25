@@ -6,7 +6,7 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/1n4148w"]
 version = "1.0.0"
@@ -14,27 +14,27 @@ sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
 [packages."diode/esd5z5v0"]
 version = "1.0.0"
-sha256 = "9d1979830225fa9cf07a3c4731eaad935210cb0b58f6b9592c8a2f486c72203d"
+sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
 
 [packages."diode/smf5v0a"]
 version = "1.0.0"
-sha256 = "c42605d054aff52cdf8a45eb41d829eb5f8c6aa1ad4821891828163ced10e6df"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
 
 [packages."display/oled-096"]
 version = "1.0.0"
-sha256 = "5643a37a16fa90d8044319a867532da13279ef871a1870da917338c2387a15e9"
+sha256 = "b7af043fd3b0d9f15b3fba600d042491e84e4252d78b90ac4bfd8b782c5d76f9"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."mcu/ch32v003"]
 version = "1.0.0"
-sha256 = "6e51c172ebf43267d3a043f4beeca991d1a1fab75de7a6c97a7c0cc6093d9a1e"
+sha256 = "a04973049cbf2fae7bfed2229c641be24c4e4130b3b1e2b8ea145fc08971ae10"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "a9c5b9af63ef6ef78fd8173ffe7ee1a4d9aeb056b8966f542f4c0b062492d4c4"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
 
 [packages."power/ap2112k"]
 version = "1.0.0"
@@ -46,7 +46,7 @@ sha256 = "7cd989a2787806a7b29b383c6061e52863c9b1e4e1765567ba7022620e52549b"
 
 [packages."sensor/sht40"]
 version = "1.0.0"
-sha256 = "24a0abd0e042e9ed41076acab31e7e74167817851ac9b0a27d93f64e7fdc2995"
+sha256 = "3e37d813fc9a02fbf95e6ffbb921be48ea4ca13da7e31f2eacfcc613f4c2c1ef"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"
@@ -62,16 +62,16 @@ sha256 = "8d09d75234e16fca7dd688fe50225d0c424cd99c307111efca601fa3a5abaceb"
 
 [packages."world/terminal"]
 version = "1.0.0"
-sha256 = "2128dca370bc13033ec3b7139995f2a8cc42140e91de22dbb4b28d151e785dcc"
+sha256 = "a672d8fd9ac3e7080380f1e4041d1c0b60f656fa58a2a621d1a711191903eb77"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
 "mcu.bus" = ["PC1", "PC2"]
-"mcu.button" = ["PC0"]
+"mcu.button" = ["PC3"]
 "mcu.serial" = ["PD5", "PD6"]
-"mcu.status" = ["PC3"]
+"mcu.status" = ["PC0"]
 "mcu.tone" = ["PD2"]
 "mcu.vsense" = ["PA2"]

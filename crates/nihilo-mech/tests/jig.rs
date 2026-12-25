@@ -372,3 +372,26 @@ fn a_board_held_from_one_side_only_tilts() {
     let Err(refused) = jig(&d, &l, &plan(&d, &l)) else { panic!("only two places are free on both sides") };
     assert!(refused.0.iter().any(|x| x.code == "M002" && x.message.contains("the board would tilt")), "{refused:?}");
 }
+
+/// The ring around a receptacle is round, what is kept free around the lead of a part is
+/// square: beside its corner the receptacle has to stand as deep as beside its sides.
+#[test]
+fn a_contact_stands_beside_the_corner_of_a_lead() {
+    for step in 0..24 {
+        // The screw hole of the display at 18.35 mm 15.1 mm counts as a lead 2.5 mm wide.
+        let (sin, cos) = (15.0 * f64::from(step % 6 + 1) - 7.5).to_radians().sin_cos();
+        let gap = 1.82 + 0.05 * f64::from(step / 6);
+        let (x, y) = (18.35 + 1.25 + gap * cos, 15.1 - 1.25 - gap * sin);
+        let places = format!("place o at 30mm 27mm; place t at {x:.4}mm {y:.4}mm; place t bottom");
+        let board = format!("size 60mm x 50mm; corner 3mm; screws \"M2.5\" inset 3.5mm; {places}");
+        let d = common::device("o: Oled096; t: TestPoint", &board, "");
+        let fixed = d.real_parts().map(|(id, _)| nihilo_geom::place::fixed(&d, id).expect("both have their place"));
+        let l = Layout { placements: fixed.collect(), ..Layout::default() };
+        let mut plan = plan(&d, &l);
+        plan.probes.retain(|p| p.from_below && p.at_mm.1 < 20.0);
+        assert_eq!(plan.probes.len(), 1);
+        assert_eq!(nihilo_mech::obstacle(&d, &l, &plan.probes[0]), None, "{gap:.2} at {x:.2} {y:.2}");
+        let made = jig(&d, &l, &plan);
+        assert!(made.is_ok(), "{gap:.2} at {x:.2} {y:.2}: {made:?}");
+    }
+}

@@ -2,6 +2,8 @@
 #include "board.h"
 #include "hal.h"
 #include "hal_half.h"
+#include "hal_sleep.h"
+#include "hal_timer.h"
 #include "sht40_drv.h"
 
 static const hal_half bus = BOARD_WIRE;
@@ -49,6 +51,30 @@ static void listen(void) {
         hal_uart_puts(BOARD_SERIAL, heard);
         hal_uart_puts(BOARD_SERIAL, "\r\n");
     }
+}
+
+static volatile uint32_t beats;
+
+static void beat(void *none) {
+    (void)none;
+    beats = beats + 1;
+}
+
+/* The button may end it. The watchers of pins work as ever, and so does the rest afterwards. A beat of 1 kHz rests with
+ * everything else, and makes up for nothing. */
+static void sleep(uint32_t ms) {
+    hal_every(1000, beat, 0);
+    hal_pin_wakes(BOARD_BUTTON, true);
+    uint32_t slept = hal_sleep_deep(ms), before = beats;
+    hal_pin_wakes(BOARD_BUTTON, false);
+    hal_sleep_ms(10);
+    if (before > 10 || beats - before < 9 || beats - before > 12)
+        hal_uart_puts(BOARD_SERIAL, "the beat is wrong\r\n");
+    hal_every(0, 0, 0);
+    beats = 0;
+    hal_uart_puts(BOARD_SERIAL, slept < ms ? "woken after " : slept < ms + 3 ? "slept well, " : "overslept, ");
+    number(slept / 10);
+    hal_uart_puts(BOARD_SERIAL, "0 ms\r\n");
 }
 
 int main(void) {
@@ -110,6 +136,11 @@ int main(void) {
         for (int c; (c = hal_uart_get(BOARD_SERIAL)) >= 0;) {
             uint8_t byte = (uint8_t)c;
             stuck = stuck || byte == '!';
+            if (byte == '<' || byte == '>') {
+                sleep(byte == '<' ? 300 : 10000);
+                next = hal_millis();
+                continue;
+            }
             if (byte == '+' && !raised) {
                 hal_pwm_set(partner, 10000, 700);
                 hal_pwm_set(BOARD_TONE, 10000, 1000);

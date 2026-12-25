@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = the same rail as a pump: it moves by 6 V, and two diodes make a gate voltage of that

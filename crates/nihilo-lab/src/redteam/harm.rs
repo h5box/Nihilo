@@ -77,6 +77,20 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
     out
 }
 
+pub const SPARK_ACROSS: &str = "voltage across a resistor while a spark strikes";
+
+/// Resistors with more volts across them than any datasheet speaks of. Makers test them for some seconds at
+/// two and a half times their limit (IEC 60115-1); what they bear for nanoseconds hardly one tells.
+pub fn beyond_knowledge(d: &Design, n: &NodeReport) -> Vec<Overload> {
+    const TESTED: f64 = 2.5;
+    let one = |(part, p): (PartId, &Part)| {
+        let limit = d.def(part).ratings.volts.filter(|_| d.def(part).class == PartClass::Resistor)?;
+        let value = n.parts.get(part)?.peak_volts.abs();
+        (value > TESTED * limit).then(|| Overload { part, subject: p.path.clone(), what: SPARK_ACROSS, value, limit, unit: Unit::Volt })
+    };
+    d.real_parts().filter_map(one).collect()
+}
+
 /// There is no unit for charge; its symbol is added where it is shown.
 const COULOMB: Unit = Unit::One;
 
@@ -215,6 +229,7 @@ mod tests {
             end: None,
             batteries: Vec::new(),
             nowhere: Vec::new(),
+            hanging: Vec::new(),
             consoles: Default::default(),
             lines: Default::default(),
             log: Vec::new(),
@@ -227,6 +242,7 @@ mod tests {
             warmth: Vec::new(),
             firmware: Vec::new(),
             waves: Vec::new(),
+            laborious: None,
         }
     }
 

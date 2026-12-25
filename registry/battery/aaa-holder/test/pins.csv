@@ -1,4 +1,6 @@
-# MYOUNG WD-CP-0209 A/1: the signs in the compartments, followed from cell to cell
-pad,name,kind
-1,PLUS,passive
-2,MINUS,passive
+# MYOUNG WD-CP-0209 A/1: the signs in the compartments, followed from cell to cell; WD-CP-0164 A/0: those in the land pattern
+part,pad,name,kind
+AaaHolder3,1,PLUS,passive
+AaaHolder3,2,MINUS,passive
+AaaHolder2,1,PLUS,passive
+AaaHolder2,2,MINUS,passive

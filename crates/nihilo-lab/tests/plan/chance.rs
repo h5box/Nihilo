@@ -45,7 +45,7 @@ pub fn board(d: &Design, seed: u64, asleep: bool) -> (Design, Room) {
         board.parts[id].def = board.defs.len();
         board.defs.push(own);
     }
-    (board, Room { celsius: random.between(15.0, 35.0), supply: random.between(0.98, 1.02) })
+    (board, Room { celsius: random.between(15.0, 35.0), supply: random.between(0.98, 1.02), opens: random.between(0.2, 3.0) })
 }
 
 /// What somebody reads who measures what is around this board: thermometers are off by up
@@ -113,7 +113,7 @@ fn share(stimulus: &str) -> Option<(f64, f64)> {
         "ssd1306" => (0.0, 1.0),
         // Of the chip: -1.2 to 1.6 % between 0 and 70 °C, of a range of 2.2 % either way.
         "clock-error" => (0.23, 0.86),
-        "slow-clock" | "reference" => (0.0, 1.0),
+        "slow-clock" | "reference" | "adc-error" => (0.0, 1.0),
         // Of the button, up to 10 ms.
         "bounce" => (0.0, 0.5),
         other => panic!("nobody has written down how `{other}` differs from board to board"),

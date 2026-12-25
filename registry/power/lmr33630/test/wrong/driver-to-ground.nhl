@@ -1,0 +1,58 @@
+// C015
+use passive
+use power/lmr33630
+use bench
+use world/bench-supply
+use world/bench-load
+
+// The capacitor of the upper driver taken to ground in place of the switching output.
+device Wrong {
+    net MAIN 12V
+    net VOUT 5V
+    net SW
+    net FB
+    net BOOT
+    net VCC
+    net GOOD
+    net GND ground
+
+    u: Lmr33630
+    u.VIN -- MAIN
+    u.PGND -- GND
+    u.AGND -- GND
+    u.SW -- SW
+    u.FB -- FB
+    u.EN -- MAIN
+    u.VCC -- VCC
+    VCC -- cvcc: Cap(1uF, volts: 25V) -- GND
+    u.BOOT -- BOOT
+    BOOT -- cboot: Cap(100nF) -- GND
+    VOUT -- up: Res(100k) -- GOOD
+    u.PG -- GOOD
+    MAIN -- cin: Cap(10uF, volts: 50V) -- GND
+    VOUT -- c1: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c2: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c3: Cap(22uF, volts: 25V) -- GND
+    VOUT -- c4: Cap(22uF, volts: 25V) -- GND
+
+    harness {
+        coil: BenchCoil(8uH, ohms: 20mohm)
+        coil.A -- SW
+        coil.B -- VOUT
+        upper: BenchOhms(100k)
+        upper.A -- VOUT
+        upper.B -- FB
+        lower: BenchOhms(24.9k)
+        lower.A -- FB
+        lower.B -- GND
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+        motor: BenchMotor
+        motor.P -- VOUT
+        motor.N -- GND
+    }
+}

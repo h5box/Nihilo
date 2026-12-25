@@ -1,8 +1,8 @@
 //! `nihilo explain`: everything an agent has to look up, without a browser.
 
-use crate::{Context, Done, Outcome, card, check, fail};
+use crate::{Context, Done, Outcome, assumed, card, check, fail};
 use nihilo_ir::{Diag, Diags};
-use nihilo_lang::{Found, Project, brief, describe};
+use nihilo_lang::{Found, PackageInfo, Project, brief, describe};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -35,6 +35,8 @@ const TOPICS: &[Topic] = &[
             include_str!("../../nihilo-native/fw/hal.h"),
             "\n",
             include_str!("../../nihilo-native/fw/hal_spi.h"),
+            "\n",
+            include_str!("../../nihilo-native/fw/hal_i2s.h"),
             "\n",
             include_str!("../../nihilo-native/fw/hal_half.h"),
             "\n",
@@ -97,7 +99,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package (sensor/sht40), a type (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, fab, physics, diagnostics, status); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -111,7 +113,7 @@ impl Explain {
             return None;
         }
         let devices = Found::Machine(m.clone()).devices().into_iter().filter_map(|place| Project::load(&m.root.join(place)).ok());
-        let knows = |p: &Project| p.registry.get(what).is_some() || package_of(p, what).is_some() || header(p, what).is_some();
+        let knows = |p: &Project| !matches!(called(p, what), Called::Nothing(_)) || header(p, what).is_some();
         Some(devices.into_iter().find(knows).unwrap_or_else(Project::detached))
     }
 
@@ -139,29 +141,128 @@ impl Explain {
         if let Some(text) = text.or_else(|| codes(&what.to_uppercase())).or_else(|| header(&project, what)) {
             return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         }
-        let path = match project.registry.get(what) {
-            Some(p) => Some(p.path.clone()),
-            None => package_of(&project, what),
+        // With a slash it is the name of a package.
+        let written = passages(&project, what).filter(|_| !what.contains('/'));
+        let (mut text, mut result) = match called(&project, what) {
+            Called::Package(path) => {
+                let info = describe(&project, &path)?;
+                let assumed = assumed::about(&info);
+                let mut result = json!(info);
+                result["assumed"] = assumed.trim().into();
+                (card::package(&info, &project.registry) + &assumed, result)
+            }
+            Called::Part(info, name) => one(&project, *info, &name),
+            Called::Several(all) => {
+                let list: String = all.iter().map(|(name, path)| format!("  {name:22} of {path}\n")).collect();
+                (format!("`{what}` is the name of several\n{list}"), json!({ "several": all }))
+            }
+            Called::Nothing(near) => {
+                if let Some(text) = written {
+                    return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
+                }
+                // It may well be known to the project that cannot be read.
+                if let Some(why) = missing.filter(|why| !is_outside(why)) {
+                    return Err(why);
+                }
+                if let Some(text) = command(what) {
+                    return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
+                }
+                let near: Vec<String> = near.iter().map(|(name, path)| format!("{name} of {path}")).collect();
+                let help = format!("the nearest names are {}; `nihilo explain` without arguments lists all packages", near.join(", "));
+                return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
+            }
         };
-        let Some(path) = path else {
-            // With a slash it is the name of a package.
-            if let Some(text) = passages(&project, what).filter(|_| !what.contains('/')) {
-                return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
-            }
-            // It may well be known to the project that cannot be read.
-            if let Some(why) = missing.filter(|why| !is_outside(why)) {
-                return Err(why);
-            }
-            if let Some(text) = command(what) {
-                return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
-            }
-            let help = "run `nihilo explain` without arguments for a list";
-            return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
-        };
-        let info = describe(&project, &path)?;
-        let text = card::package(&info, &project.registry);
-        Ok(Outcome { text, result: json!(info), ..Outcome::default() })
+        // What is written about the same word stands below.
+        if let Some(written) = written {
+            let _ = write!(text, "\n{written}");
+            result["text"] = written.into();
+        }
+        Ok(Outcome { text, result, ..Outcome::default() })
     }
+}
+
+/// What a name means among the packages.
+enum Called {
+    Package(String),
+    /// This one of a package that has others.
+    Part(Box<PackageInfo>, String),
+    /// Names, and the packages they are of.
+    Several(Vec<(String, String)>),
+    /// The nearest ones.
+    Nothing(Vec<(String, String)>),
+}
+
+/// The whole name of a package, or the name of a part or module, or the last word of the name of a package. Small and large letters
+/// are one, unless that would mean several.
+fn called(project: &Project, what: &str) -> Called {
+    if let Some(p) = project.registry.get(what) {
+        return Called::Package(p.path.clone());
+    }
+    let mut parts = Vec::new();
+    for path in project.registry.paths() {
+        if let Ok(info) = describe(project, path) {
+            parts.extend(info.types().map(|t| (t.to_string(), path.to_string())));
+        }
+    }
+    let packages: Vec<(String, String)> = project.registry.paths().map(|p| (p.rsplit('/').next().unwrap_or(p).into(), p.into())).collect();
+    let part = |(name, path): &(String, String)| match describe(project, path) {
+        Ok(info) if info.types().count() > 1 => Called::Part(Box::new(info), name.clone()),
+        _ => Called::Package(path.clone()),
+    };
+    if let Some(found) = parts.iter().find(|(name, _)| name == what) {
+        return part(found);
+    }
+    let small = what.to_lowercase();
+    let same = |all: &[(String, String)]| -> Vec<(String, String)> {
+        all.iter().filter(|(name, path)| [name, path].iter().any(|x| x.to_lowercase() == small)).cloned().collect()
+    };
+    match (&same(&parts)[..], &same(&packages)[..]) {
+        ([one], []) => part(one),
+        // A package that is named after a part in it.
+        ([one], [(_, path)]) if one.1 == *path => part(one),
+        ([], [(_, path)]) => Called::Package(path.clone()),
+        ([], []) => {
+            let mut all: Vec<_> = parts.into_iter().chain(packages).map(|x| (steps(&x.0.to_lowercase(), &small), x)).collect();
+            all.sort();
+            all.dedup_by(|a, b| a.1.1 == b.1.1 && a.1.0.eq_ignore_ascii_case(&b.1.0));
+            Called::Nothing(all.into_iter().take(3).map(|(_, x)| x).collect())
+        }
+        (parts, packages) => Called::Several(parts.iter().chain(packages).cloned().collect()),
+    }
+}
+
+/// How many letters have to be put in, taken out or changed to make one word of the other (Levenshtein).
+fn steps(a: &str, b: &str) -> usize {
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for (i, x) in a.chars().enumerate() {
+        let mut corner = std::mem::replace(&mut row[0], i + 1);
+        for (j, y) in b.iter().enumerate() {
+            let next = (corner + usize::from(x != *y)).min(row[j] + 1).min(row[j + 1] + 1);
+            corner = std::mem::replace(&mut row[j + 1], next);
+        }
+    }
+    row[b.len()]
+}
+
+/// One part of a package, how to write it, and the names of the others.
+fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_json::Value) {
+    let others: Vec<String> = info.types().filter(|t| *t != name).map(String::from).collect();
+    info.parts.retain(|p| p.def.name == name);
+    info.modules.retain(|m| m.name == name);
+    let params = info.parts.iter().map(|p| &p.params).chain(info.modules.iter().map(|m| &m.params)).flatten();
+    let asks: Vec<&str> = params.filter(|p| p.default.is_none()).map(|p| p.name.as_str()).collect();
+    let asks = if asks.is_empty() { String::new() } else { format!("({})", asks.join(", ")) };
+    let mut text = card::package(&info, &project.registry);
+    let written = format!("    use {}\n", info.path);
+    text = text.replacen(&written, &format!("{written}    x: {name}{asks}\n"), 1);
+    let assumed = assumed::about(&info);
+    text += &assumed;
+    let _ = writeln!(text, "\n{} has {} more: {}", info.path, others.len(), others.join(", "));
+    let mut result = json!(info);
+    result["assumed"] = assumed.trim().into();
+    result["others"] = json!(others);
+    (text, result)
 }
 
 /// What `--help` says of a command.
@@ -262,7 +363,7 @@ impl Topic {
 }
 
 /// A text with commands in place of files that only the repository of Nihilo has.
-fn readable(text: &str) -> String {
+pub fn readable(text: &str) -> String {
     let mut text = text.to_string();
     for t in TOPICS.iter().filter(|t| t.name != "workflow") {
         let (file, command) = (t.file.rsplit('/').next().unwrap_or(t.file), format!("`nihilo explain {}`", t.name));
@@ -377,12 +478,6 @@ fn code(code: &str) -> Option<&'static str> {
     Some(&rest[..end])
 }
 
-/// The package that defines a type.
-fn package_of(project: &Project, ty: &str) -> Option<String> {
-    let mut paths = project.registry.paths();
-    paths.find(|p| describe(project, p).is_ok_and(|i| i.types().any(|t| t == ty))).map(str::to_string)
-}
-
 fn contents(project: &Project) -> Outcome {
     let mut text = String::from("topics\n");
     for t in TOPICS {
@@ -403,16 +498,20 @@ fn contents(project: &Project) -> Outcome {
     Outcome { text, result: json!({ "topics": topics, "headers": headers, "packages": packages }), ..Outcome::default() }
 }
 
-/// Every package with one line about it.
+/// Every package with one line about it. The finished circuits come first: whoever finds one there
+/// has no need to look for its parts.
 pub fn packages(project: &Project) -> (String, serde_json::Value) {
-    let mut text = String::new();
+    let (mut blocks, mut others) = (String::new(), String::new());
     let mut all = serde_json::Map::new();
     for path in project.registry.paths() {
         let about = project.registry.get(path).and_then(|p| p.text("package.nhl")).map(brief).unwrap_or_default();
-        let _ = writeln!(text, "  {path:22} {about}");
+        let _ = writeln!(if path.starts_with("block/") { &mut blocks } else { &mut others }, "  {path:22} {about}");
         all.insert(path.into(), about.into());
     }
-    (text, all.into())
+    if !blocks.is_empty() {
+        blocks = format!("  Circuits that are finished, with rules for their place on the board:\n{blocks}\n  Everything else:\n");
+    }
+    (blocks + &others, all.into())
 }
 
 #[cfg(test)]
@@ -459,6 +558,14 @@ mod tests {
             }
         }
         assert!(wrong.is_empty(), "{wrong:#?}");
+    }
+
+    #[test]
+    fn finished_circuits_come_before_parts() {
+        let (text, _) = packages(&Project::detached());
+        let at = |what: &str| text.find(what).unwrap_or_else(|| panic!("{what} is not in {text}"));
+        assert!(at("  block/input-24v ") < at("Everything else") && at("Everything else") < at("  battery/dw01a "));
+        assert!(at("Circuits that are finished") < at("  block/buck-3a "));
     }
 
     #[test]
