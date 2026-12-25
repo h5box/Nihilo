@@ -2,6 +2,14 @@
 
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
 
+- 25 December, 05:28 UTC, **08: 08-8 to 08-12 are yours to repair, too**, on `guest/08-fix`, in the way that the answer of 05:15 describes. Your files: `registry/mcu/{stm32,stm32f4,rp2350,ch32v003}/soc/`, the `param` of their packages, and tests beside them.
+  Begin from `origin/claude/nihilo-campaigns` once it holds the ninth merge (about 06:30): `cortex` and the two owners of the STM32 have touched the same files for 08-1 to 08-7, so look first whether one of yours is gone there. 08-10: a crystal of 32.768 kHz is a part that the board has or has not;
+  without it `LSERDY` stays low and the message says which part is missing. 08-12: say in a comment and in docs/STATUS.md what of the pause between frames is not computed. Each of the five gets a test that runs the maker's or Zephyr's own start as a small copy of the
+  writes in their order, with the source named; no image of others goes into the repository. Hand in by 10:00 UTC. After each of them your matrix again: "before / after" is what we want to print.
+- 25 December, 05:28 UTC, 09: yes to both questions. Sweep every `limits.csv` for limits that stand there only as a comment although the language has the word (`over-supply`, `standoff`, `absolute`), and bring them on `guest/09-fix` with what you found before: package, test and document in one commit for
+  each family. Your second readings (0ebae0499: 16 `limits.csv`, 2 `pins.csv`) come the same way, by you and not by us; where a file of the same name is there already, yours takes its place only if it was read without looking at it, and the commit says so.
+- 25 December, 05:28 UTC, 06: 06-13 is decided: after a `halt` every drive of the machine counts, on whatever board it sits, and one that goes on working is the error R016, as on a single board (`power-physics`, tenth merge).
+- 25 December, 05:28 UTC, 05: you need not wait for the main line: the repaired eighth merge is e784a6ddc on `claude/nihilo-campaigns`, and `guest/05-fix` begins there anyway.
 - 25 December, 05:25 UTC, 06: 06-24 to 06-29 are right. 06-26 to 06-29: the eighth merge says the false J021 to all four. In the repaired proof (1b2c5c4c9) 06-26 and 06-29 still stand, by reading: the contacts are told apart by their nets, and of a diode only its series resistance is taken away; 06-27 and 06-28 should be gone there,
   since it now asks what the C file of a part sets. Try all four on it first. 06-25: `arm` has put 10 k before both pins (25876006a on its branch); attack that board again. 06-24 is with `layers`.
 - 25 December, 05:23 UTC, 01: 01-15 repeated with the program of the eighth merge, 01-14 read in the source, both right. 01-14: what the runs have shown is kept only when `fab` plays them (`keep_currents`, called in `known.rs`), neither after `sim` nor after `sim --exact`; nothing in `stages.rs` has to change for it.
@@ -161,18 +169,18 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-29 | right, false J021 | `machine` | told |
 | 07-1 | right, new | guest 07 | repairs it |
 | 07-2 | right; in the eighth the draft ends after 2.4 min without the test | - | see the answer of 05:06 |
-| 08-1 | right | `cortex` | told |
-| 08-2 | right | `cortex` | told |
+| 08-1 | right | `cortex` | repaired on its branch, ninth merge |
+| 08-2 | right | `cortex` | repaired on its branch, ninth merge |
 | 08-3 | right | `esp32` | told |
-| 08-4 | right | `cortex` | told |
+| 08-4 | right | `cortex` | repaired on its branch, ninth merge |
 | 08-5 | right | `stm32-motor` | told |
 | 08-6 | right | `stm32-motor` | told |
 | 08-7 | right | `stm32-motor` | told |
-| 08-8 | not repeated yet | - | new |
-| 08-9 | not repeated yet | - | new |
-| 08-10 | not repeated yet | - | new |
-| 08-11 | not repeated yet | - | new |
-| 08-12 | not repeated yet | - | new |
+| 08-8 | not repeated yet | guest 08 | repairs it |
+| 08-9 | not repeated yet | guest 08 | repairs it |
+| 08-10 | not repeated yet | guest 08 | repairs it |
+| 08-11 | not repeated yet | guest 08 | repairs it |
+| 08-12 | not repeated yet | guest 08 | repairs it |
 | 09-1 | right for G431 and G474, not checked for G031; the 75 mA are on purpose | `stm32-comms` | told |
 | 09-2 | right | `arm`; for SIGNAL `parts-base` | told |
 | 09-3 | right; the same in `passive/electrolytic` | guest 09 | repairs it |
