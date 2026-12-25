@@ -274,14 +274,23 @@ point. Closed chains and a base that moves cannot be said.
   lack the heat of the ripple, and nothing shows its peaks. A converter and a servo
   drive agree with switches in ngspice within 2 % in current and 5 % in heat; without a load the
   heat of the converter, 36 mW, comes out a tenth too high.
+- A step-down converter leaves out pulses when little is asked for. Only `--exact` has the pauses: the average goes on
+  evenly, without the ripple that comes from them, and what it draws is that of the pulses there would be. From 12 V to 5 V
+  that is within 11 % of `--exact` for the LMR16030 from 1 to 300 mA, and within 10 % for the TPS563201. The AP63205 draws up to
+  20 % less than in `--exact` between 5 and 100 mA, and 0.2 mA less at 1 mA: with pulses the model empties the coil through
+  the diode of the low side, which costs more than the chip itself loses (77 % at 5 mA, 95 % by the mean; its maker says 88 %).
+- `fab`, `redteam` and `evolve` judge a circuit with such a bridge by its mean, too, with the tolerances of `--exact`:
+  `--fine` does the same. What the mean leaves out is looked at in two stretches of 3000 pulses only, in one scenario of the
+  device alone (`S026`); a machine as a whole, the attacks and the variants have no such look.
+  What the mean does not know is what a converter takes while it starts into empty capacitors: on the 5 V of
+  `examples/arm6/hub` 215 mA, where pulses take 376 mA, with the output 5 % off meanwhile. Nobody sizes a fuse by that: `--exact` does it.
+- When a run took longer than five seconds, `sim` says which circuit of the device is most of the work, if that alone is more than
+  a processor does in the time that is simulated. The work of firmware and of the models of parts is not in that.
 - A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`
   until its protection lets go, the peak is 78 A without `--exact` and 72 A with it, and the energy that the parts take is told
   up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel` and
   `wifi-lamp`, every promise is kept or broken alike; mean currents and powers above a milliampere and a milliwatt agree
   within 2 %, short peaks within 8 %.
-- A converter whose diode is on the board leaves out pulses when little is asked for. Only `--exact` has the pauses: the
-  average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
-  pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
@@ -361,6 +370,10 @@ point. Closed chains and a base that moves cannot be said.
 - Where the voltage that a motor's model induces jumps from step to step behind its coil, the circuit
   does not begin anew: except in `exact`, what follows within 0.5 µs, or until the current of the
   coil has changed by 10 mA, is not resolved.
+- While all switches at a coil or a motor are open and its current has run out, it rings with what little capacitance the
+  nets at its ends have. Except in `exact`, that ends after a few swings; with the losses that a circuit names it would
+  go on for thousands. The mean current of a motor that is let go between pulses is within 2 % of ngspice (12 V, 20 kHz,
+  31 mA). A capacitor there, or a digital input that looks at the net, and every swing counts.
 - `nh_pwm` tells the duty only through resistors. Towards the gate of a transistor there are edges.
 
 **Shafts.** Stiff, without play. What runs into a stop stays there. Dry friction is the same at
@@ -1249,7 +1262,7 @@ the package.
 | EC11E18 | turns at 36 detents in a second, whoever turns it; which level signal B has in a detent is left to chance, as its maker leaves it open |
 | HF2150, HF49FD, SRD-05 | the slowest and least willing relay that the datasheet allows, at room temperature: a warm coil needs more voltage. The inductance of the coil is an estimate, for the SRD-05 the limits for direct current as well. Left out: bouncing and welding contacts, and that the armature changes the inductance |
 | SN74LV1T34 | its delay at 5 V holds at every supply |
-| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire; that with a return delay of 0 it answers after 2 us, as LeRobot 0.3.3 says |
+| STS3215 | how winding and case warm up; the resistance and voltage with which it drives its wire; that it forgets half a packet after 5 ms; that it turns the wire round in 2 µs when no delay is asked for, as LeRobot 0.3.3 says; that after a question to several each answers at the time it would if all before it were there; that writing a goal switches the torque on, as the maker's examples expect; register 80 as it leaves the factory; the pull-up at its wire |
 | AS5047P, MT6701, MT6816 | which way the error of an angle goes over a turn; the magnitude that the AS5047P keeps (4700). Left out: burning settings, I2C of the MT6701 and what only it can set, U V W of the MT6816 and on the lines of the MT6701 (the MT6701QT has its own, for one pair of poles), noise on A and B, the lag of the compensated angle while the speed changes, the temperature |
 | AS5600, MT6835 | what a magnet beside the axis costs the AS5600, how far it lags behind a shaft that turns, its gain between the weakest and the strongest field and the resistance of its output; the voltage at which the MT6835 warns of its supply. Left out and reported when a program asks for it: burning settings into either, the watchdog and the magnitude of the AS5600, the calibrations of the MT6835, the speed at its OUT and other places of its pulse at Z. Left out: the fast filter and the hysteresis of the AS5600, the bandwidth of the MT6835, the temperature |
 | KTH7812 | what a magnet beside the axis costs it, the strength of its outputs and of its pull-ups; its hysteresis at A and B is not published and is 0. Left out and reported when a program asks for it: the correction for a magnet beside the chip, other shapes of the pulse at Z, a limit for the frequency at A and B. Left out: its filter of 0.51 ms, which delays no steady turning, and the temperature |

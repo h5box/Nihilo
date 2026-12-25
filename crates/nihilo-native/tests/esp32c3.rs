@@ -317,9 +317,6 @@ fn instructions_take_what_they_take_on_a_real_chip() {
     let known = [
         "from flash",
         "hal_micros()",
-        "auipc, addi, jr",
-        "mscratch",
-        "fences",
         "a register that keeps",
         "the system registers",
         "the map of interrupts",

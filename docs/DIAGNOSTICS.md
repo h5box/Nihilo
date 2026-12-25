@@ -1022,6 +1022,12 @@ The model of a part saw something its datasheet forbids: a bus clocked too fast,
 command sent too early, a timing that was not kept. The real part may work, now and then.
 Where the scenario is about that fault, say so: `expect fault PART "text" by 2s`.
 
+Where a controller did wrong itself, the function and the line stand behind the address: ``illegal
+instruction 0xffffffff at 0x044e (in `go_wrong`, fw/main.c:5)``. That is where the instruction stands, not who called the
+function. Nothing stands there for a finished image, which has no sources. The instruction `0xdefe` on an Arm core and `0x0000`
+or `0xc0001073` on a RISC-V is `__builtin_trap()`: the program itself gave up there. A driver does so when a unit of the chip
+does not answer, most often because `main()` and an interrupt both use it (see `hal_every()` in `hal_timer.h`).
+
 It is a warning, and the scenario goes on to be judged by its promises, if the scenario itself has opened
 a contact of a part around the device before, and nothing but signals lies between that contact and the part
 that complains: a wire that is cut on purpose leaves an input at a voltage that its datasheet forbids. What
@@ -1029,11 +1035,6 @@ a part does not survive is S003 all the same.
 
 Where current went through the protection of pins into supplies of the device, the help names the nets it
 came from. That is what to look for if somebody finds a voltage on a supply that is off.
-
-A fault of firmware ends with the function it happened in, `illegal instruction 0xdefe at 0x08000c62 in hal_adc_read()`; a
-finished image tells no names. That instruction, `0xdefe` on an Arm core and `0x0000` or `0xc0001073` on a RISC-V, is
-`__builtin_trap()`: the program itself gave up there. A driver does so when a unit of the chip does not answer, most often
-because `main()` and an interrupt both use it (see `hal_every()` in `hal_timer.h`).
 
 ### S003 - Beyond a rating
 
@@ -1203,6 +1204,18 @@ that finely. But what the net has from a supply that moves, for example through 
 to the pin that follows the supply most alike: a bridge does not notice it. A divider with one net between is put right
 whenever the pin looks, and is never meant. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
+
+### S026 - The mean of a bridge and its pulses
+
+`fab`, `redteam` and `evolve` take the mean of a period where a converter or the bridge of a motor drives a coil: a second
+of a converter is half a million pulses, and to compute each would take a quarter of an hour. Whether the mean is good
+enough for this circuit is looked at in two short stretches of the scenario that takes most from the supply: the one in which the last supply
+comes up, and the one with the heaviest load. Both are computed from the same state once by the mean and once pulse by
+pulse, 3000 pulses of the fastest bridge long, with the pulses of the slower ones as many as fall into that time.
+
+It is a note if the mean voltages of all supplies differ by at most 10 % of what they are declared as, and a warning if one
+differs by more. Then the coil may be too small, so that the current reaches a limit within a pulse, or the control
+swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
 
 ### S027 - Nothing holds a gate
 

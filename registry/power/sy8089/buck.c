@@ -22,6 +22,8 @@ static const converter_numbers NUMBERS = {
     .off = 0.1e-6,
     .transition = 5e-9,
     .charge = 2e-9,
+    .high = 0.105,
+    .low = 0.075,
 };
 /* In a short. */
 #define FOLDED_HERTZ 0.3e6

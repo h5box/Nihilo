@@ -136,9 +136,8 @@ So code and constants of a control loop belong into the RAM: `HAL_IN_RAM`, and n
 
 ## What is still different
 
-- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 77 take the same to 1 %. The others: a constant from
-  flash costs code in flash one cycle more on the chip, since both want the cache; `fence` takes 4 and not 1, a write to `mscratch` 1 and not
-  4; `jr` one more right behind the instruction that wrote its register; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
+- **What instructions take.** Of 93 short sequences in `cost` and `cost-more` 80 take the same to 1 %. The others: a constant from
+  flash costs code in flash one cycle more on the chip, since both want the cache; a register of the RTC 24, one of SYSTEM or of the map of interrupts 2, and 4 in the model as for all units;
   the remainder of a division by -3 takes one less, which we cannot explain; code in RAM that loads or stores waits now and then for the same memory, 0.28 cycles each on
   average. `nihilo compare ../records/cost-revision-0.4.txt` in `cost` lists them, and `cost-more` likewise.
 - **The rest of a line of the cache**: the core of the chip goes on as soon as the word is there that it waits for. In the

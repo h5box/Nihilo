@@ -2,7 +2,7 @@
 
 use crate::outside::{Outside, outside};
 use crate::pieces::{self, Placed};
-use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, played};
+use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, means, played};
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
@@ -72,8 +72,11 @@ impl Known {
         if d.scenarios.is_empty() {
             return;
         }
-        w.say("building firmware and simulator");
-        let made = built(s, &mut self.found);
+        let made = built(s, &mut self.found, w);
+        if fidelity != Fidelity::Fast {
+            let how = if fidelity == Fidelity::Fine { "--fine" } else { "--exact" };
+            w.say(format!("playing all scenarios with the finer tolerances of `sim {how}`, except those that this has played before"));
+        }
         let Some((firmware, image)) = take(made, &mut self.found) else { return };
         self.firmware = firmware;
         let all: Vec<&Scenario> = d.scenarios.iter().collect();
@@ -87,6 +90,9 @@ impl Known {
             keep_currents(&s.project, &shown_by(d, &self.runs));
         }
         self.found.extend(nihilo_native::findings(d, &self.runs));
+        if fidelity == Fidelity::Fine {
+            self.found.extend(means(s, &image, &self.runs, w).unwrap_or_else(|why| why));
+        }
         self.image = Some(image);
     }
 

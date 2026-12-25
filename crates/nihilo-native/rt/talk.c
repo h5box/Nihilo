@@ -2032,7 +2032,7 @@ static bool talker_due(nh_device *d) {
 static bool all_know(const nh_device *d, int pin) {
     source s = {-1, {pin, -1}, false};
     int count = 0;
-    if (d->exact || is_fixed(nh_pins[pin].net) || !gather(d, &s)) {
+    if (d->pulses || is_fixed(nh_pins[pin].net) || !gather(d, &s)) {
         return false;
     }
     for (int i = 0; i < here.count; i++) {

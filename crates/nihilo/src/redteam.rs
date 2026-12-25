@@ -54,8 +54,7 @@ impl Redteam {
             });
         }
         let options = RedteamOptions { seed: self.seed, only: self.attacks.clone() };
-        ctx.watch().say("building the device");
-        let image = built(&s, &mut Diags::default()).map(|made| made.1);
+        let image = built(&s, &mut Diags::default(), &mut ctx.watch()).map(|made| made.1);
         let report = match image.and_then(|image| attacked(&s, &image, &options, &mut ctx.watch())) {
             Ok(r) => r,
             Err(diags) => return Ok(Outcome { refused: true, ..s.outcome(diags) }),

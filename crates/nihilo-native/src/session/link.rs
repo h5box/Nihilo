@@ -39,6 +39,7 @@ pub enum Request {
     Knobs,
     Params,
     Memory,
+    EveryPulse,
 }
 
 /// First byte of an answer.

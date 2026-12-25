@@ -670,7 +670,11 @@ pub struct CoreCycles {
     pub unaligned: u8,
     /// On top of a jump that is taken to an instruction of 4 bytes that begins in the middle of a word.
     pub across: u8,
-    /// A register of the core that the standard knows; those of the maker take one.
+    /// On top of the instruction right in front of a jump through the register that it writes.
+    #[serde(default)]
+    pub jump_use: u8,
+    pub fence: u8,
+    /// A register of the core that the standard knows; `mscratch` and those of the maker take one.
     pub csr: u8,
 }
 
@@ -695,6 +699,8 @@ impl Default for CoreCycles {
             divisor_zeros: 0,
             unaligned: 0,
             across: 0,
+            jump_use: 0,
+            fence: 1,
             csr: 1,
         }
     }

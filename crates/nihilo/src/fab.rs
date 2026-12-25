@@ -199,7 +199,7 @@ fn touched(s: &Sound, source: &Source, found: &mut Diags) -> Result<BTreeSet<Str
 fn stages(s: &Sound, o: &LayoutOptions, k: &mut Known, w: &mut Watch) -> Option<()> {
     // Without a promise there is nothing to keep, and without firmware nothing that runs.
     if !k.found.has_errors() {
-        k.simulate(s, Fidelity::Exact, w);
+        k.simulate(s, nihilo_native::final_word(&s.design), w);
     }
     if k.runs.is_empty() {
         return None;
@@ -388,7 +388,7 @@ fn worth(s: &Sound, l: &Layout, found: &mut Diags, w: &mut Watch) -> Result<Cove
     }
     // The board is no worse for it, and `nihilo fab` says it as an error.
     let first = |why: Diags| why.0.first().map_or(String::new(), |x| x.message.clone());
-    let (firmware, image) = crate::stages::built(s, found).map_err(first)?;
+    let (firmware, image) = crate::stages::built(s, found, w).map_err(first)?;
     out_of_reach(d, l, &firmware, found, w);
     if !crate::stages::tested_before(s, &image, l, &firmware) {
         let work = nihilo_lab::starts(&s.project, d, l, &firmware, w).map_err(first)?;

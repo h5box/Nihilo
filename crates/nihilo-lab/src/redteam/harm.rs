@@ -242,6 +242,7 @@ mod tests {
             warmth: Vec::new(),
             firmware: Vec::new(),
             waves: Vec::new(),
+            laborious: None,
         }
     }
 

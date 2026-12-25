@@ -160,7 +160,12 @@ fn ending(line: &str) -> String {
 fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
-    let sim = format!("nihilo sim {}{}", r.scenario, if r.fidelity == Fidelity::Exact { " --exact" } else { "" });
+    let finer = match r.fidelity {
+        Fidelity::Fast => "",
+        Fidelity::Exact => " --exact",
+        Fidelity::Fine => " --fine",
+    };
+    let sim = format!("nihilo sim {}{finer}", r.scenario);
     let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {

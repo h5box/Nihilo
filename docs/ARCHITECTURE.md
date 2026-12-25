@@ -238,8 +238,13 @@ elements only is solved in closed form; everything else gets a nodal solver with
 variable step, generated for exactly this cluster. A cluster that has settled costs
 nothing.
 
-`Fidelity` sets the tolerances, not the equations: `Fast` for everyday runs and
-searching, `Exact` for attacks and the final word. Both are checked against ngspice.
+`Fidelity` sets the tolerances, and whether a bridge with a coil or a motor behind it switches or goes by the mean
+of its period: `Fast` for everyday runs and searching, `Exact` for attacks and the final word, with every pulse. A converter
+makes half a million pulses in a second, so where a circuit has such a bridge the final word is `Fine`, the
+tolerances of `Exact` with the mean. `final_word` decides that from the circuit alone, never from the time it takes.
+What the mean leaves out is measured: `windows` runs the stretch in which the supplies come up and the one with the
+heaviest load from the same snapshot by the mean and, after `Session::every_pulse`, pulse by pulse. All
+are checked against ngspice.
 
 ### Machines
 
@@ -938,7 +943,7 @@ wish to be there. Rules for width and distance are ours, not the designer's.
 ### From stages to a package
 
 `fab` runs the stages in the order of their price: laws, firmware, all scenarios in
-`Exact`, layout, rules, enclosure, physics, cost. All of these report together, so that one
+`Exact` or `Fine`, layout, rules, enclosure, physics, cost. All of these report together, so that one
 run shows everything there is to repair. Only when none has an error do the long ones
 follow: the attacks, and if they change nothing in the circuit, test plan, jig and what the
 test is worth. Whatever the stages found out is on the page `build/view.html`, with or

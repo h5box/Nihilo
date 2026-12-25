@@ -10,7 +10,6 @@ pub(crate) mod wire;
 use crate::board;
 use crate::body::{Motion, Moves};
 use crate::build::Image;
-use crate::functions::Functions;
 use crate::number::{Numbers, all_values};
 use link::{Link, Request};
 use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, StimulusDef, Unit, format_si};
@@ -120,7 +119,7 @@ const LONGEST: f64 = 4e6;
 const FASTEST: f64 = 1e10;
 /// As many devices as a scenario may have.
 const NODES: usize = 64;
-const PROTOCOL: u32 = 11;
+const PROTOCOL: u32 = 12;
 /// Until a scenario says something else.
 const AMBIENT: f64 = 25.0;
 
@@ -146,7 +145,6 @@ struct Known {
     consoles: Vec<bool>,
     readers: Vec<bool>,
     displays: Vec<bool>,
-    functions: Functions,
 }
 
 impl Known {
@@ -274,7 +272,6 @@ impl Session {
             consoles: (0..d.parts.len()).map(shows_text).collect(),
             readers: talent(1),
             displays: talent(2),
-            functions: image.functions.clone(),
         };
         if let Some(part) = o.chain {
             known.console(part).and_then(|part| known.reader(part))?;
@@ -414,8 +411,8 @@ impl Session {
     }
 
     fn read_nodes(&self, mut r: Reader) -> Option<Vec<(NodeReport, Vec<Seen>)>> {
-        let Known { design, numbers, nodes, consoles, functions, .. } = &self.known;
-        let layout = Layout { d: design, numbers, consoles, functions, now: self.now };
+        let Known { design, numbers, nodes, consoles, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.node(&mut r)).collect();
         all.filter(|_| r.0.is_empty())
     }
@@ -534,6 +531,11 @@ impl Session {
         self.tell(Request::Hold, &w)
     }
 
+    /// From now on every pulse of a bridge is computed, as in `Exact`, until a snapshot from before is restored.
+    pub fn every_pulse(&mut self) -> Result<(), Diag> {
+        self.tell(Request::EveryPulse, &Writer::default())
+    }
+
     /// Bytes in the RAM of a controller, read as a debugger does while the program runs.
     pub fn peek(&mut self, node: usize, chip: PartId, address: u32, bytes: usize) -> Result<Vec<u8>, Diag> {
         let there = self.memory(Some(node), chip, address, bytes, &[])?;
@@ -626,8 +628,8 @@ impl Session {
     pub fn hear(&mut self) -> Result<Vec<Heard>, Diag> {
         let answer = self.ask(Request::Hear, &Writer::default())?;
         let mut r = Reader(&answer);
-        let Known { design, numbers, nodes, consoles, functions, .. } = &self.known;
-        let layout = Layout { d: design, numbers, consoles, functions, now: self.now };
+        let Known { design, numbers, nodes, consoles, .. } = &self.known;
+        let layout = Layout { d: design, numbers, consoles, now: self.now };
         let all: Option<Vec<_>> = (0..*nodes).map(|_| layout.heard(&mut r)).collect();
         all.filter(|_| r.0.is_empty()).ok_or_else(|| self.link.distrust())
     }
@@ -695,7 +697,12 @@ fn read_greeting(bytes: &[u8]) -> Option<(u32, &[u8], &[u8])> {
 /// Everything that is a value.
 fn first_request(d: &Design, o: &SessionOptions, tweaks: &Tweaks) -> Writer {
     let mut w = Writer::default();
-    w.u8((o.fidelity == Fidelity::Exact) as u8);
+    // As `nh_fidelity` counts.
+    w.u8(match o.fidelity {
+        Fidelity::Fast => 0,
+        Fidelity::Exact => 1,
+        Fidelity::Fine => 2,
+    });
     w.u32(o.nodes);
     w.index(o.chain);
     w.u8(tweaks.backwards as u8);
