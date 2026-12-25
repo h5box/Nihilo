@@ -16,7 +16,9 @@ gets it to files that one may order. It is reached when
 2. `examples/arm-driver`, `examples/joint24` and `examples/brain` bear every attack, and have a package that a person has looked through and a page
    for their first switch-on;
 3. an arm that is stopped, or loses its supply, comes down slowly instead of falling;
-4. put off by the owner on 26 December, no board is bought for now: the STM32G431 answers `examples/truth` on a real board;
+4. Nihilo takes in the skin of a robot from outside, says whether board, battery and servos fit and what meets when it moves, and a good-looking duck of
+   fourteen joints walks with such a skin in the simulator: [duck/README.md](duck/README.md) (wish of the owner, 26 December; it takes the place of the STM32G431 on a
+   real board, which is put off, no board is bought for now);
 5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete (six today);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor.
 
@@ -24,11 +26,11 @@ gets it to files that one may order. It is reached when
 
 | session | branch | owns | begins with |
 |---|---|---|---|
-| boards | `claude/nihilo-router` | `fab`, `geom`, `mech`, `solid`, `decompile`, the page of `view`, `explain`, `add` | hard boards, webs between vias, what the test of finished boards finds |
+| boards | `claude/nihilo-router` | `fab`, `geom`, `mech`, `solid`, `decompile`, the page of `view`, `explain`, `add` | hard boards; then the skin of the duck: [duck/README.md](duck/README.md); webs between vias, what the test of finished boards finds |
 | simulation | `claude/nihilo-power-physics` | `native` without the cores, `physics`, `lab` | speed |
 | chips | `claude/nihilo-cortex` | `registry/mcu`, `registry/firmware`, `fw/`, the cores in `native`, `examples/truth`, `examples/brain`, `compare` | the six attacks that damage `examples/brain`; then what programs of others do at their start and our chips refuse |
 | parts | `claude/nihilo-parts-base` | the rest of `registry`, `ir/part.rs`, `lang/partdef.rs`, `check` without machines, the tests of packages | limits that count from another pin, whether a part is still made, taking over a part from KiCad and SPICE |
-| robots | `claude/nihilo-arm` | `ir/machine.rs`, the rest of `lang`, `check/{machine,stop}.rs`, `motion`, `python`, the machines in `examples` | item 3 above, the stop of the wrist |
+| robots | `claude/nihilo-arm` | `ir/machine.rs`, the rest of `lang`, `check/{machine,stop}.rs`, `motion`, `python`, the machines in `examples` | item 3 above; then the duck: [duck/README.md](duck/README.md); the stop of the wrist |
 | coordinator | `claude/trusting-ride-beymu0` | merging, `.github`, `tools`, `docs` as a whole, exams, blind trials, the real board | |
 
 ## Working together

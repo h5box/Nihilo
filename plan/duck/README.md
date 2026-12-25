@@ -1,0 +1,61 @@
+# A good-looking duck
+
+Wish of the owner, 26 December: Nihilo takes the outer form of a device from elsewhere, a designer, a CAD program, an AI that makes 3D models, and
+says whether the real parts fit into it and whether it can move; and what we prove it with is a **good-looking** walking duck. Fourteen servos, about 40 cm,
+about 2 kg. Three looks are being made now; the owner picks one. Nihilo gets no modeller of free forms for this: others are better at that.
+
+## What Nihilo has to do
+
+**1. Hand out the bones.** Whoever makes a skin needs to know what has to fit into it. `nihilo solids` of a machine writes, for each link and for the whole
+in its pose at 0: the parts as closed bodies (STL), the room they sweep while the joints move, and a table in JSON: joints with place, axis and
+range, boxes of the parts, and every plug, button, lamp, card and loudspeaker with its place, direction and the opening that it wants.
+[bones.json](bones.json) and [bones/](bones/) were made by hand and show what was enough for a designer.
+
+**2. Take a skin in.** A `solid` whose form is a file, STL or STEP, and which then stands wherever a solid may stand: `body` of a link, `put` in an assembly, film,
+`solids`, `fab` (the file to print comes out as it went in). For instance
+
+    solid Trunk { file "skins/trunk.stl" in mm; material "PLA"; made printed; color "#f6e2a0" }
+
+STL knows no unit, so the source says it; STEP brings its own. A mesh is not turned into an exact solid: holes, roundings and loads on it are refused
+with a hint for now.
+
+**3. Judge it**, in `check`, in seconds, each time with the part, the place and the millimetres:
+
+| | what is wrong | whose |
+|---|---|---|
+| a | the file cannot be read, is not closed, is inside out, or its size says that the unit is wrong | boards |
+| b | a part sticks out of the skin or into its wall | boards |
+| c | a wall is thinner than its maker can do | boards |
+| d | a plug, button, lamp, card or loudspeaker has no opening; what has to be cut out is written as a body that a CAD program subtracts | boards |
+| e | skins of two links meet when joints move: which joint, from which angle, how deep. Neighbours may lie in one another round their joint | robots |
+| f | mass, centre and inertia of the skin count for the link (J018, J019 as today) | robots |
+
+**4. The view and the film** show the skin, and through it what is inside.
+
+**5. The duck**, `examples/duck`, a machine of fourteen joints on the bones of Open Duck Mini v2, with the skin that the owner has picked and the main board that is being
+designed blind (goal 1). It walks on this board in the simulator, and `fab` writes what one orders and prints.
+
+Codes: the next free numbers, M016 for solids, J040 for machines. The words are the owners' to choose; the line above is an example.
+
+## What it is measured with
+
+[check.py](check.py) judges b and e by a grid of 2 mm, in five seconds, and is not our compiler's work: it is the referee. Two controls it has passed: with
+the shells of the public robot nothing meets in a walk; with a trunk 1.7 times as wide thigh and trunk meet from five degrees on. For volume, area, centre and
+inertia trimesh is the referee, for STEP the numbers of our own solids written out and read again.
+
+Seven spoilt copies of the skin that was picked have to be refused, each at the right place: 10 % smaller, moved by 5 mm, in metres, with some triangles missing,
+with a wall of 0.5 mm, with a plug's opening closed, with a trunk 10 mm wider at each side. The skin itself has to pass.
+
+`check` of the whole duck takes less than a minute on one core. The same input gives the same bytes.
+
+## Who, and until when
+
+| until | what | who |
+|---|---|---|
+| 26 December | three looks, the owner picks; then hollow shells with seats, screws and openings | coordinator |
+| 27 December, 18:00 | files are read and judged: a, b, c. Skins that meet: e. The words | boards; robots |
+| 28 December, 18:00 | openings, bones handed out, view; `examples/duck` complete, `check` without errors | boards; robots |
+| 29 December, 18:00 | the duck walks on its board in the simulator, with its skin in the film | robots |
+| 31 December | board, prints, purchases with prices, steps of assembly | all |
+
+Who begins earlier with the easy half helps the other. If something here is wrong or a better cut offers itself, say so in a line and go on.
