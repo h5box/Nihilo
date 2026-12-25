@@ -11,7 +11,7 @@ use nihilo_lang::Bodies;
 use nihilo_motion::machine::Moving;
 use nihilo_motion::{Joint, space};
 use nihilo_native::Motion;
-use nihilo_solid::{Common, Hard, Mesh};
+use nihilo_solid::{Bar, Common, Hard, Mesh};
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -26,6 +26,8 @@ const GAP_MM: f64 = 5.0;
 /// Two links on one joint that hit each other so close to rest were not drawn to be compared.
 const DRAWN_DEG: f64 = 1.0;
 const DRAWN_MM: f64 = 1.0;
+/// So much farther from the axis than at rest two shapes may lie in each other: what a designer leaves for the print.
+const SOCKET_MM: f64 = 1.0;
 /// Of a list so many are named.
 const NAMED: usize = 4;
 
@@ -36,6 +38,8 @@ struct Thing {
     link: usize,
     /// Of the solid, or none if the link is one simple shape.
     name: String,
+    /// Its shape is from a file.
+    skin: bool,
     hard: Hard,
     /// In the axes of the link.
     ends: Ends,
@@ -50,6 +54,9 @@ pub struct Hits<'a> {
     pairs: Vec<(usize, usize)>,
     /// The same for two links on one joint: made to be in one another there, but not to hit each other elsewhere.
     joined: Vec<(usize, usize)>,
+    /// Shapes from files that stand in each other at rest: two with none of a third between them, as a thigh in its hip, and others.
+    nested: Vec<(usize, usize)>,
+    crossed: Vec<(usize, usize)>,
     /// What stands in each other at rest or as good as, and links without a shape: not compared.
     skipped: Vec<String>,
     /// What cannot be judged at all.
@@ -77,6 +84,8 @@ struct Reach {
 
 struct Block {
     pair: (usize, usize),
+    /// Of two that lie in each other at rest: so far from the axis they do there, mm.
+    socket: Option<f64>,
     from: f64,
     deep_mm: f64,
     deepest: f64,
@@ -184,6 +193,8 @@ fn listed(all: &[String]) -> String {
 
 impl<'a> Hits<'a> {
     pub fn new<'b>(m: &'a Machine, moving: &'a Moving, bodies: Option<&'b Bodies>) -> Hits<'a> {
+        let given: BTreeSet<&str> =
+            (bodies.iter().flat_map(|b| &b.solids)).filter(|s| s.drawn().is_some() && s.stock.is_none()).map(|s| s.name.as_str()).collect();
         let mut things = Vec::new();
         let mut bare = Vec::new();
         let within = |body: &String| bodies.map(|b| solids_of(body, &b.assemblies)).unwrap_or_default();
@@ -212,8 +223,8 @@ impl<'a> Hits<'a> {
         for (l, &link) in m.links.iter().zip(&moving.links) {
             let before = things.len();
             let mut put = |name: String, mesh: Mesh| {
-                let hard = Hard::new(mesh);
-                things.extend(hard.bounds().map(|ends| Thing { link, name, hard, ends }));
+                let (hard, skin) = (Hard::new(mesh), given.contains(name.as_str()));
+                things.extend(hard.bounds().map(|ends| Thing { link, name, skin, hard, ends }));
             };
             if let Some(body) = &l.body {
                 for (name, at) in within(body) {
@@ -243,7 +254,17 @@ impl<'a> Hits<'a> {
             let text = format!("not judged: {}, of which no solid can be made", listed(&lost));
             notes.push(Diag::warning("J026", text).help("`nihilo solids` tells what is wrong with it"));
         }
-        let mut out = Hits { m, moving, things, pairs: Vec::new(), joined: Vec::new(), skipped: Vec::new(), notes };
+        let mut out = Hits {
+            m,
+            moving,
+            things,
+            pairs: Vec::new(),
+            joined: Vec::new(),
+            nested: Vec::new(),
+            crossed: Vec::new(),
+            skipped: Vec::new(),
+            notes,
+        };
         let [apart, joined] = out.apart();
         let of = |among: &BTreeSet<(usize, usize)>| {
             let mut pairs = Vec::new();
@@ -259,7 +280,7 @@ impl<'a> Hits<'a> {
         }
         // Whoever draws two solids in one another means something else than that they hit each other there.
         let rest = out.places(&moving.bodies.at_start());
-        let within: BTreeSet<(usize, usize)> = out.meetings(&out.pairs, &rest).into_iter().map(|(pair, _)| pair).collect();
+        let mut within: BTreeSet<(usize, usize)> = out.meetings(&out.pairs, &rest).into_iter().map(|(pair, _)| pair).collect();
         out.pairs.retain(|p| !within.contains(p));
         // A shaft in its hub is meant to be there.
         let mut hubs: BTreeSet<(usize, usize)> = out.meetings(&out.joined, &rest).into_iter().map(|(pair, _)| pair).collect();
@@ -273,6 +294,11 @@ impl<'a> Hits<'a> {
             }
         }
         out.joined.retain(|p| !hubs.contains(p));
+        let skins = |p: &&(usize, usize)| out.things[p.0].skin && out.things[p.1].skin;
+        let of_files: Vec<(usize, usize)> = within.iter().chain(&hubs).filter(skins).copied().collect();
+        (out.nested, out.crossed) = of_files.into_iter().partition(|p| out.are_neighbours(*p));
+        within.retain(|p| !out.nested.contains(p) && !out.crossed.contains(p));
+        hubs.retain(|p| !out.nested.contains(p) && !out.crossed.contains(p));
         out.skipped = within.iter().chain(&hubs).map(|p| out.named(*p)).chain(bare.iter().cloned()).collect();
         if !within.is_empty() {
             let named: Vec<String> = within.iter().map(|p| out.named(*p)).collect();
@@ -320,6 +346,43 @@ impl<'a> Hits<'a> {
         [out, joined]
     }
 
+    /// Whether no link between the two has a shape from a file, too.
+    fn are_neighbours(&self, (a, b): (usize, usize)) -> bool {
+        let skins: BTreeSet<usize> = self.things.iter().filter(|t| t.skin).map(|t| t.link).collect();
+        let [a, b] = [a, b].map(|i| self.things[i].link);
+        self.between(a, b).iter().all(|l| *l == a || *l == b || !skins.contains(l))
+    }
+
+    /// The links on the way from one to the other, both of them and where they branch among them.
+    fn between(&self, a: usize, b: usize) -> Vec<usize> {
+        let up = |from: usize| std::iter::successors(Some(from), |l| self.moving.bodies.links[*l].parent).collect::<Vec<_>>();
+        let (first, second) = (up(a), up(b));
+        let branch = first.iter().copied().find(|l| second.contains(l));
+        let till = |way: Vec<usize>| way.into_iter().take_while(|l| Some(*l) != branch).collect::<Vec<_>>();
+        till(first).into_iter().chain(branch).chain(till(second)).collect()
+    }
+
+    /// What is wrong with shapes from files while nothing has moved yet.
+    pub fn at_rest(&self) -> Diags {
+        let at = self.places(&self.moving.bodies.at_start());
+        let mut out = Diags::default();
+        let told = |pair: (usize, usize), c: Common| {
+            let [x, y, z] = c.at_mm.map(|v| v.round() + 0.0);
+            format!("{} stand in each other while all joints are at 0: up to {:.1} mm, around {x} {y} {z} mm", self.named(pair), c.thick_mm)
+        };
+        let of = |pairs: &[(usize, usize)]| self.meetings(pairs, &at);
+        for (pair, c) in of(&self.crossed) {
+            let help = "a third link is between them, so they are no ball in its socket: change the shape of one of the two";
+            out.push(Diag::error("J040", told(pair, c)).about(self.named(pair)).help(help));
+        }
+        for (pair, c) in of(&self.nested) {
+            let help = "nobody can print them like this: hollow one out, or cut an opening. Until then `check` tells only where they meet \
+                        farther from the axis of their joint than now (J028)";
+            out.push(Diag::warning("J040", told(pair, c)).about(self.named(pair)).help(help));
+        }
+        out
+    }
+
     fn named(&self, (a, b): (usize, usize)) -> String {
         let one = |i: usize| {
             let t = &self.things[i];
@@ -363,7 +426,8 @@ impl<'a> Hits<'a> {
             let running: Vec<_> = turning.iter().map(|&j| s.spawn(move || [-1.0, 1.0].map(|way| self.turned(j, way)))).collect();
             running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
         });
-        let mut out = Diags(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)).collect());
+        let mut out = self.at_rest();
+        out.0.extend(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)));
         let ends = |i: usize| all[i].each_ref().map(|r| (turning[i], r.free));
         let mut seen = Vec::new();
         for a in 0..turning.len() {
@@ -431,35 +495,58 @@ impl<'a> Hits<'a> {
             angles[link] = value;
             self.places(&angles)
         };
+        // Around the axis two shapes may lie in each other as far out as they do at rest, or as good as at rest.
+        let own = place(from)[link];
+        let along = links[link].joint.axis().map_or([0.0; 3], |a| own.direction(a.along));
+        let axis = |radius_mm: f64| Bar { at_mm: own.at_mm, along, radius_mm };
+        let little = if self.m.joints[joint].kind == JointKind::Slide { DRAWN_MM * 1e-3 } else { DRAWN_DEG.to_radians() };
+        let near = [-little, 0.0, little].map(|d| place(from + d));
+        let shared = |(a, b): (usize, usize), at: &[Pose]| {
+            let (a, b) = (&self.things[a], &self.things[b]);
+            a.hard.shared(&at[a.link], &b.hard, &at[b.link])
+        };
+        let nested: Vec<((usize, usize), f64)> = (self.nested.iter().filter(across))
+            .map(|p| (*p, near.iter().filter_map(|at| Some(shared(*p, at)?.farthest(|q| axis(0.0).from_axis(q)))).fold(0.0, f64::max)))
+            .collect();
+        // With how deep, mm.
+        let meeting = |at: &[Pose]| -> Vec<((usize, usize), f64)> {
+            let beyond = |((a, b), r): &((usize, usize), f64)| {
+                let (one, two) = (&self.things[*a], &self.things[*b]);
+                let far = one.hard.farthest_out_of(&axis(r + SOCKET_MM), &at[one.link], &two.hard, &at[two.link])?;
+                Some(((*a, *b), far - r))
+            };
+            self.meetings(&pairs, at).into_iter().map(|(p, c)| (p, c.thick_mm)).chain(nested.iter().filter_map(beyond)).collect()
+        };
         let mut whole = self.whole();
         whole.retain(|l, _| moved[*l]);
         // How far a point goes at most for one radian or one metre, and so how many looks it takes.
         let small = 1e-3;
         let fast = farthest(&whole, &place(from), &place(from + small)) / small;
         let steps = ((end - from).abs() * fast / STEP_MM).ceil().max(1.0) as usize;
-        if pairs.is_empty() || end == from {
+        if pairs.is_empty() && nested.is_empty() || end == from {
             return reach;
         }
         let mut last = from;
         for k in 1..=steps {
             let value = from + (end - from) * k as f64 / steps as f64;
-            let met = self.meetings(&pairs, &place(value)).into_iter().max_by(|x, y| x.1.thick_mm.total_cmp(&y.1.thick_mm));
+            let met = meeting(&place(value)).into_iter().max_by(|x, y| x.1.total_cmp(&y.1));
             match (&mut reach.hit, met) {
-                (None, Some((pair, c))) => {
+                (None, Some((pair, deep))) => {
                     let (mut free, mut hit, mut first) = (last, value, pair);
                     for _ in 0..20 {
                         let middle = f64::midpoint(free, hit);
-                        match self.meetings(&pairs, &place(middle)).first() {
+                        match meeting(&place(middle)).first() {
                             Some(m) => (hit, first) = (middle, m.0),
                             None => free = middle,
                         }
                     }
                     reach.free = free;
-                    reach.hit = Some(Block { pair: first, from: hit, deep_mm: c.thick_mm, deepest: value, until: None });
+                    let socket = nested.iter().find(|n| n.0 == first).map(|n| n.1);
+                    reach.hit = Some(Block { pair: first, socket, from: hit, deep_mm: deep, deepest: value, until: None });
                 }
-                (Some(h), Some((_, c))) => {
-                    if h.until.is_none() && c.thick_mm > h.deep_mm {
-                        (h.deep_mm, h.deepest) = (c.thick_mm, value);
+                (Some(h), Some((_, deep))) => {
+                    if h.until.is_none() && deep > h.deep_mm {
+                        (h.deep_mm, h.deepest) = (deep, value);
                     }
                 }
                 (Some(h), None) => h.until = h.until.or(Some(value)),
@@ -481,12 +568,17 @@ impl<'a> Hits<'a> {
             let [a, b] = [h.pair.0, h.pair.1].map(|i| self.moving.bodies.links[self.things[i].link].name.as_str());
             about.extend([a, b]);
             let until = h.until.map_or(String::new(), |u| format!(", and is free again only at {}", self.shown(joint, u)));
+            let (names, deep) = (self.named(h.pair), h.deep_mm);
+            let how = match h.socket {
+                None => format!("{names} meet first, up to {deep:.1} mm deep"),
+                Some(r) => {
+                    format!("{names}, which lie in each other within {r:.1} mm of the axis at rest, do so up to {deep:.1} mm farther out")
+                }
+            };
             said.push(format!(
-                "on its way to {} {a} hits {b} from {} on: {} meet first, up to {:.1} mm deep at {}{until}",
+                "on its way to {} {a} hits {b} from {} on: {how} at {}{until}",
                 self.shown(joint, r.end),
                 self.shown(joint, h.from),
-                self.named(h.pair),
-                h.deep_mm,
                 self.shown(joint, h.deepest)
             ));
             data.push(

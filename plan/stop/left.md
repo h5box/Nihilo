@@ -16,9 +16,7 @@ for direct current, says that the net is dead.
 | `moves 238` | the transistor at the gate may stay on | pressing joins 3.3 V with ground through two diodes in a row: a short, in which the drop at the contact is not known | no |
 | `pulses 144` | no resistor holds the gate | a capacitor holds the gate down while the source rises: each beat of a pin gives a moment of supply. The truth for direct current does not know that; the program is right | no, a fault of the judge |
 
-A case of `cases/` is refused as well, found on 25 December at the end of the day: `right-line-that-rises`. A contact that opens lets a line rise through its
-pull-up, and an inverter takes the gate of the N-channel transistor away. `sim` and ngspice see 0.3 mV after the press, the program says that the transistor may
-stay on. With a buffer and a line that falls it says J021. Worth a repair: it is a usual drawing, for a cut wire stops as well.
+`right-line-that-rises`, a contact that opens and lets the input of an inverter rise, passes since 25 December, 21:30 UTC.
 
 Needless doubts (J024 where the net is dead) that were looked at:
 
@@ -33,3 +31,8 @@ gate a supply holds, `all 306`, not looked at yet; 1 each as `moves 127` and `mo
 
 Told by the makers of the arm, not looked at yet: a capacitor from the gate of a P channel to its source, in a switch for the supply of
 the servos, takes the proof away ("can pull down its gate"), and so does joining `both.Y` of the hub with EN of its LMR16030.
+
+Counted on 25 December, 22:00 UTC, with the program of 72d9b2a01: 2900 random machines in twenty minutes, false proofs 0 of 4404, J020 on right
+machines 33 of 928 (9 by a diode that passes all volts, 9 by pins without resistance, 6 by a capacitor, 4 by a P channel whose gate a supply holds,
+4 by the volts of diodes, 1 as `moves 127`), needless doubts 174. By hand: 0 of 55 and 0 of 30. 82 of 19308 ordinary ways get only J024, and `chips 208`,
+`all 377`, `chips 370` say the same with 547e5050e.

@@ -23,7 +23,7 @@ mod swept;
 pub use assembly::{Assembled, Before, Done, First, List, Piece, assemble, device};
 pub use build::{Group, Mass, Mesh, Solid, build};
 pub use cover::Out;
-pub use hard::{Common, Hard};
+pub use hard::{Bar, Common, Hard, Shared};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};
 pub use sheet::{Blank, blank};

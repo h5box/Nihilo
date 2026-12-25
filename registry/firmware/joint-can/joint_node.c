@@ -5,7 +5,7 @@
 /* ------------------------------------------------------------- parameters */
 
 /* The first five can be written, and so can what lies in a calibration. */
-typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE, TIMES } place;
+typedef enum { FLOAT, BOOL, CHOICE, NODE, REST, LIVE, SHORT, SIGN, ANGLE, TIMES, SEEN } place;
 
 typedef struct {
     uint16_t index;
@@ -20,7 +20,8 @@ typedef struct {
 #define FOUND(field) (uint16_t)(offsetof(joint, motor) + offsetof(joint_calibration, field))
 #define NOW(field) (uint16_t) offsetof(joint, field)
 
-#define WRITABLE 26
+#define WRITABLE 27
+#define BRAKE_WEAK 27
 /* Indices never change their meaning. */
 static const parameter ALL[] = {
     {1, NODE, IN(number), 1, JOINT_CAN_NODES, "", "node"},
@@ -49,6 +50,7 @@ static const parameter ALL[] = {
     {24, FLOAT, OF(encoder_hertz), 10, 5000, "Hz", "encoder_hertz"},
     {25, NODE, IN(wakes_at_rest), 0, 1, "", "wakes_at_rest"},
     {26, REST, IN(rest), -1000, 1000, "rad", "rest"},
+    {BRAKE_WEAK, NODE, IN(brake_weak), 0, 1, "", "brake_weak"},
     /* What a calibration has found. */
     {64, LIVE, FOUND(ohms), 0, 100, "ohm", "ohms"},
     {65, LIVE, FOUND(henries), 0, 1, "H", "henries"},
@@ -62,6 +64,7 @@ static const parameter ALL[] = {
     {82, LIVE, NOW(amps_allowed), 0, 0, "A", "amps_allowed"},
     {83, LIVE, NOW(motor_c), 0, 0, "C", "motor"},
     {86, LIVE, NOW(board_c), 0, 0, "C", "board"},
+    {87, SEEN, IN(brake_ohms), 0, 0, "ohm", "brake"},
     /* Since the start. */
     {84, TIMES, IN(saved), 0, 0, "", "saved"},
     {85, TIMES, IN(unsaved), 0, 0, "", "not_saved"},
@@ -106,6 +109,8 @@ static uint32_t value(const joint_node *n, const parameter *p) {
         return *(const uint32_t *)((const char *)n + p->offset);
     case REST:
         return joint_can_bits(n->rest);
+    case SEEN:
+        return joint_can_bits(*(const float *)((const char *)n + p->offset));
     case SHORT:
         return *(const uint16_t *)live;
     case SIGN:
@@ -175,7 +180,8 @@ static uint32_t write(joint_node *n, const parameter *p, uint32_t bits) {
     if (p->where > REST && !is_found(p)) {
         return JOINT_CAN_READ_ONLY;
     }
-    if (n->joint->state != JOINT_OFF) {
+    /* A brake that is weak is a fault itself. */
+    if (n->joint->state != JOINT_OFF && !(p->index == BRAKE_WEAK && n->joint->state == JOINT_FAULT)) {
         return JOINT_CAN_NOT_NOW;
     }
     if (!within(n, p, bits)) {
@@ -187,6 +193,10 @@ static uint32_t write(joint_node *n, const parameter *p, uint32_t bits) {
     }
     joint_config c = n->joint->config;
     set(n, &c, p, bits);
+    if (p->index == BRAKE_WEAK) {
+        n->save = true;
+        return 0;
+    }
     return joint_configure(n->joint, &c) ? 0 : JOINT_CAN_RANGE;
 }
 
@@ -220,6 +230,8 @@ static bool command(joint_node *n, const joint_can_frame *in, joint_can_frame *o
     bool fresh = !n->heard || c.counter != n->counter;
     n->heard = true;
     n->counter = c.counter;
+    n->moves = c.kind == JOINT_CAN_MOVE;
+    n->called |= n->moves;
     if (c.kind == JOINT_CAN_OFF) {
         n->refused = !joint_order(n->joint, &(joint_command){.kind = JOINT_COMMAND_OFF});
     } else if (fresh) {
@@ -341,6 +353,7 @@ static bool request(joint_node *n, const joint_can_frame *in, joint_can_frame *o
 
 bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *out) {
     if (in->id == JOINT_CAN_STOP || in->id == JOINT_CAN_STOP + n->number) {
+        n->moves = false;
         joint_stop(n->joint);
         return false;
     }
@@ -351,6 +364,15 @@ bool joint_node_hear(joint_node *n, const joint_can_frame *in, joint_can_frame *
         return request(n, in, out);
     }
     return false;
+}
+
+bool joint_node_calibrates(joint_node *n, const joint_can_frame *in) {
+    if (in->id != JOINT_CAN_REQUEST + n->number || in->length != 8 || in->data[0] != JOINT_CAN_DO ||
+        in->data[2] != JOINT_CAN_CALIBRATE || in->data[3] != 0 || n->joint->state != JOINT_OFF) {
+        return false;
+    }
+    n->called = n->moves = true;
+    return true;
 }
 
 bool joint_node_speaks(joint_node *n, joint_can_frame *out) {

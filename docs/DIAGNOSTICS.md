@@ -1029,6 +1029,8 @@ chip 50 mA, an estimate, and what hangs behind a step-down converter by its volt
 pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
 An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
+A line that a button lets rise counts as high as well, if resistors to the supply of the inverter hold it there at the `vih` of the input or above
+and nothing else has a say on it.
 A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
 A pin gives no more than its absolute maximum, and an `output` or `bidir` no more than 1.1 times the highest voltage of its
@@ -1226,6 +1228,10 @@ other, how deep they get, and where they are free again, if they are. The hint h
 by 180° both ways. Links on both sides of one joint are compared here as well, but for solids that are in one another at rest, as a shaft in its hub, or hit each other within 1° or 1 mm of it,
 as two boxes that only show what turns. `check` and `solids` name those pairs, and links without a shape, as not looked at.
 
+Two shapes from files (`file` in a `solid`) that lie in each other at rest, with no third one on a link between them, are a thigh in its hip: the
+error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
+joint away from rest only.
+
 As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
@@ -1281,6 +1287,13 @@ noise as bytes. Either resistors hold the wires apart, in one unit only: with 12
 3.3 V, 390 ohms from the first wire to the supply and from the second to ground make 0.24 V. Or every
 receiver is of the kind whose datasheet promises a high output at 0 V. The voltage is computed from the
 resistors on all boards, without what the receivers take.
+
+### J040 - Shapes from files stand in each other
+
+The solids of two links, each a `file`, share room while all joints are at 0. As an error: a third link with such a shape is between them, or they are on
+different legs, so nothing excuses it. As a warning: they are neighbours, and lie in each other around their joint, as outer forms do that a designer has drawn
+before hollowing them out. Two printed walls cannot be at one place: an opening is missing. How far from the axis they may do so while the joint
+turns is said by J028. Not said of what is drawn in the source, where a shaft in its hub is meant.
 
 ## Firmware and simulation
 

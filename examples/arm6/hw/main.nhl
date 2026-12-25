@@ -18,18 +18,19 @@ machine Arm6 {
     link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }
 
     // The rollers of the cycloid gears stand still, so they turn the other way round. Their efficiency is an estimate of their package.
-    // The firmware of a drive damps while it has power and hears nobody. The button takes its bridge away, and a joint then falls freely.
+    // The firmware of a drive damps while it has power and hears nobody. Once the button or a lost supply takes its bridge away, or while it is off,
+    // relays join the wires of its motor, and that slows the joint down.
     joint turn from base to turret {
         hinge z; at 0mm 0mm 125.5mm; range -170deg..170deg
-        drive j1/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+        drive j1/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm
     }
     joint shoulder from turret to upper {
         hinge z; at 47.5mm 0mm 74mm turn y 90deg turn x 180deg; range -100deg..100deg
-        drive j2/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+        drive j2/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm
     }
     joint elbow from upper to fore {
         hinge z; at 120mm 0mm 1mm; range -100deg..100deg
-        drive j3/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+        drive j3/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm
     }
     joint nod from fore to nod {
         hinge z; at 120mm 0mm 30.425mm; range -90deg..90deg
@@ -46,9 +47,9 @@ machine Arm6 {
 
     hub: Arm6Hub { on base at 0mm 110mm 5mm; without accident base shoulder elbow end }
     // Each board sits behind the motor that it turns, which the link weighs already. 40 g are an estimate.
-    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare hub }
-    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare hub }
-    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare hub; set end.position 1 }
+    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare welded hub }
+    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare welded hub }
+    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare welded hub; set end.position 1 }
 
     cable p1 from hub/joints to j1/power { length 250mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
     cable p2 from hub/joints2 to j2/power { length 450mm; gauge 16; over turn; wire PLUS to PLUS; wire MINUS to MINUS }

@@ -1,7 +1,7 @@
 package "1.0.0"
 brief "Aluminium capacitor with polymer and electrolyte for the ripple of a bridge that brakes and drives"
 
-// Panasonic, series ZS type V, 01-Apr-22, size G16.
+// Panasonic, series ZS type V, 07-Sep-18, size G16.
 part Hybrid150u63 {
     class capacitor
     brief "EEHZS1J151P, 150 uF, 63 V, 15 mohm, 3.5 A of ripple at 125 C, 10 x 16.5 mm"
@@ -12,7 +12,7 @@ part Hybrid150u63 {
     need polarity PLUS MINUS
     // The most at 20 C and 100 kHz. The ripple is 3.5 A from 100 kHz on, 0.75 of it at 10 kHz.
     model { capacitor c PLUS MINUS farads 150uF esr 15mohm }
-    rating { volts 63V; amps 3.5A; ambient -55C..135C }
+    rating { volts 63V; amps 3.5A; ambient -55C..125C }
     source {
         maker "Panasonic"; mpn "EEHZS1J151P"; lcsc "C403804"
         cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"

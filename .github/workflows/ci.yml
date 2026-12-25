@@ -163,6 +163,14 @@ jobs:
         run: |
           (${{ matrix.run }}) 2>&1 | tee tests.log |
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
+      # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
+      - name: The lock files of the examples fit the packages
+        if: ${{ !cancelled() && matrix.part == 'program' }}
+        run: |
+          git diff --exit-code --stat -- examples || {
+            echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"
+            exit 1
+          }
       # A test that lacks its referee says so and passes. Where everything is tested nobody may.
       - name: No test went without its referee
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}

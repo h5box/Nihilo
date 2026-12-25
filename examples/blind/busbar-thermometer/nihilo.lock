@@ -6,7 +6,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/rs485"]
 version = "1.0.0"
-sha256 = "d326bb1e97a6510fbcf79749af94f14a37756f91ec46da5cfa83d6186cc716d2"
+sha256 = "625f87c7713537e84f6c6a4d92dd70c83ec1fc861bc70b7144cf60a24092487b"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
@@ -70,7 +70,7 @@ sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
 
 [packages."sensor/mlx90614"]
 version = "1.0.0"
-sha256 = "73f0f2e82bf4010cd5dcfd4a87bd849cab8afb008762f5e5775639209b0bf74d"
+sha256 = "ca46e22a458d4d1cc4d53d19cb6f917956518d42d77213d0497b77d481c6f357"
 
 [packages."transistor/ao3401a"]
 version = "1.0.0"

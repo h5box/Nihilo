@@ -450,7 +450,9 @@ fn apart(a: &Pose, b: &Pose) -> f64 {
 pub fn numbers(m: &Mass) -> String {
     let [x, y, z] = m.centre_mm.map(|v| format!("{}mm", round(v)));
     let inertia: Vec<String> = m.inertia.iter().map(|v| format!("{}kgm2", three(*v))).collect();
-    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0).round(), inertia.join(" "))
+    // Grams, below 100 of them with a tenth: SAME is a share of the mass.
+    let parts = if m.kg < 0.1 { 10.0 } else { 1.0 };
+    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0 * parts).round() / parts, inertia.join(" "))
 }
 
 fn round(v: f64) -> f64 {

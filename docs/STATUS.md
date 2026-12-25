@@ -12,7 +12,8 @@ finished, and pass on what concerns yours.
    confirmed for a few parts only; `order.md` names the others.
 3. **Nothing here makes a machine safe.** `check` searches for a way in which something stays alive after the emergency stop is pressed, and says that
    it found none. That is no proof. It knows nothing of a contact that welds, or of what a machine does without power: the hand of the simulated
-   `examples/arm6` hits the table 0.55 s after the button is pressed, with 4 m/s. And when that arm stops by itself because somebody is in its way,
+   `examples/arm6` hits the table 0.55 s after the button is pressed, with 4 m/s; its joints have braking relays now, with which nobody has simulated
+   it yet. And when that arm stops by itself because somebody is in its way,
    its shoulder may go on pressing. Whoever answers for a machine near people needs somebody who knows that trade.
 4. **Parts do what their datasheets say**, mostly with typical numbers. A number that no document gives is an estimate, and the package says so:
    `nihilo explain servo/sts3215` shows that of the servo.
@@ -58,15 +59,16 @@ from one family of language models. What it misreads everywhere alike, none of t
   firmware of `examples/arm-driver` gives the same answers there as in the simulation, byte for byte, but not always as soon. Six runs of 14.1 h
   together met no fault. Not compared: the radio, pins with something at them, other temperatures, a computer that goes to sleep.
 - **One computer with Windows 11.** `check` and `sim` of four examples, `motion` of a machine, `fab` and `view` of `sentinel` made the same files
-  there as on Linux, byte for byte, those for the factory among them. What they say is the same but for the last digits in three of the 23 scenarios
-  of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like are those of the system. `sim --live`, folders with blanks and Chinese
-  letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an Arm chip. That the
-  firmware of every core compiles and links for Windows is tested on Linux (`nihilo-native --test host`); no device with an STM32 or an RP2350 has
-  been simulated on such a computer yet.
-- **Other systems.** The programs for macOS and for Linux on ARM have run on machines of GitHub only, and nearly all tests run on Linux with x86-64.
-  On 25 December every example was played there. Both Linux systems made the same 664 files. macOS made 627 of 633 the same, those for the factory
-  among them; the other six are the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, for the reason above, and the blow on the
-  gear of its elbow was 26.3 Nm for 27.2 Nm. `examples/joint24` got no machine with macOS. Another version of clang makes another firmware.
+  there as on Linux, byte for byte, those for the factory among them. What they said was the same but for the last digits in three of the 23 scenarios
+  of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like were those of the system then; since that evening they are the program's own.
+  `sim --live`, folders with blanks and Chinese letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an
+  Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
+- **Four systems on machines of GitHub.** On 25 December, with commit 7035451df, the first hour with a new device, from `init` to `deploy`, and eight of the
+  examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, Linux on x86-64 and Linux on ARM made the same 668
+  files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab` made a draft
+  only. GitHub had no machine with macOS that evening. With the state before, 627 of 633 files were the same there, those for the factory among them; the
+  other six were the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, while `sin()` and the like were still those of the system.
+  Nearly all tests run on Linux with x86-64 only. Another version of clang makes another firmware.
 
 ### Mistakes that people make
 
@@ -96,9 +98,12 @@ sign. A device is not right because the program finds nothing.
 
 ### Devices from a wish
 
-Seven devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Six are fit for their purpose. The seventh, a toy car, is not: with some pieces of a slotted disc its steps of 10 cm come
-out 15 to 18 cm long, and the attacks called that unharmed. Write `differs` at a stimulus if every promise is to hold at both ends of its range.
+Eight devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
+KiCad and the datasheets. Seven are fit for their purpose. One of these is a machine, two boxes and a motor that open and shut the window of a
+greenhouse, and needs two repairs before anybody builds it: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm
+between window and frame counts as shut. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm
+long, and the attacks called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that
+their hint names they find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
 
 ### Packages
 
@@ -180,6 +185,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   judge. One is a fault of its harness; whether the board or a model causes the others has not been looked into. `fab` writes no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
+- `examples/duck`, the bones of a walking duck: fourteen servos and plain forks, which turn through their ranges without meeting. It has no board, no
+  screws, no skin and has not walked yet.
 
 ### Records of real devices
 

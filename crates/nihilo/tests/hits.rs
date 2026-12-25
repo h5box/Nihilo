@@ -127,6 +127,137 @@ fn a_range_that_no_joint_reaches() {
     }
 }
 
+/// A box as other programs write it, as text, `size` in whatever unit.
+fn stl([low, high]: [[f64; 3]; 2]) -> String {
+    let at = |i: usize| [0, 1, 2].map(|k| if i >> k & 1 == 1 { high[k] } else { low[k] });
+    let mut out = String::from("solid box\n");
+    for [a, b, c, d] in [[0, 2, 3, 1], [4, 5, 7, 6], [0, 1, 5, 4], [2, 6, 7, 3], [0, 4, 6, 2], [1, 3, 7, 5]] {
+        for t in [[a, b, c], [a, c, d]] {
+            let line = |i: usize| at(i).map(|v| v.to_string()).join(" ");
+            out += &format!("facet normal 0 0 0\nouter loop\n{}endloop\nendfacet\n", t.map(|i| format!("vertex {}\n", line(i))).concat());
+        }
+    }
+    out + "endsolid box\n"
+}
+
+/// The forearm as a file from somewhere else, in centimetres: heavy as the same one drawn here, it hits the table at the same angle,
+/// goes out as it came in or in millimetres, and is seen in the film.
+#[test]
+fn a_shape_from_a_file_is_a_solid_like_others() {
+    let drawn = arm(60.0, true);
+    let of = |unit: &str| {
+        drawn.replace(
+            "material \"6061\"; made milled; box bar 10mm x 10mm x 100mm",
+            &format!("file \"skins/bar.stl\" in {unit}; material \"6061\"; made milled"),
+        )
+    };
+    let dir = Dir::new("file");
+    std::fs::create_dir_all(dir.0.join("skins")).unwrap();
+    let write = |scale: f64| {
+        let text = stl([[-5.0, -5.0, 0.0], [5.0, 5.0, 100.0]].map(|p| p.map(|v| v * scale)));
+        std::fs::write(dir.0.join("skins/bar.stl"), &text).unwrap();
+        text
+    };
+    write(0.1);
+    let v = dir.run(&of("cm"), "check");
+    assert!(coded(&v, "J018").is_empty() && coded(&v, "M016").is_empty(), "{v:#}");
+    let all: Vec<&Value> = coded(&v, "J028").into_iter().filter(|d| d["severity"] == "error").collect();
+    let own = Dir::new("file-drawn").run(&drawn, "check");
+    let want: Vec<&Value> = coded(&own, "J028").into_iter().filter(|d| d["severity"] == "error").collect();
+    assert_eq!(all.len(), 2);
+    for (a, b) in all.iter().zip(want) {
+        let from = |d: &Value| d["data"]["ends"][0]["from"].as_f64().unwrap();
+        assert!((from(a) - from(b)).abs() < 1e-5, "{a:#} {b:#}");
+    }
+    dir.run(&of("cm"), "solids");
+    let made = |name: &str| std::fs::read(dir.0.join("build/solids").join(name));
+    assert_eq!(made("Bar.stl").unwrap().len(), 84 + 12 * 50, "in millimetres, for the printer");
+    assert!(made("Bar.step").is_err() && made("machine.step").is_err() && made("machine.md").is_ok());
+    let text = write(1.0);
+    let v = dir.run(&of("mm"), "solids");
+    assert_eq!(made("Bar.stl").unwrap(), text.as_bytes(), "as it came");
+    assert_eq!(v["result"]["solids"][0]["volume_mm3"], 10000.0, "{v:#}");
+    let v = dir.run(&of("mm"), "sim");
+    assert_eq!(found(&v).len(), 1, "{v:#}");
+    let shown = Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["sim", "--frames"]).current_dir(&dir.0).output().unwrap();
+    let shown = String::from_utf8_lossy(&shown.stdout).into_owned();
+    assert!(
+        dir.0.join("build/sim/falls/film.html").exists() && shown.contains("links as their solids") && !shown.contains("fore as the box"),
+        "{shown}"
+    );
+
+    // What nobody can mean.
+    let told = |source: &str, code: &str, words: &str| {
+        let v = dir.run(source, "check");
+        let d = coded(&v, code);
+        assert!(d.len() == 1 && d[0]["message"].as_str().unwrap().contains(words) && d[0]["help"].is_string(), "{v:#}");
+    };
+    told(&of("mm").replace(" in mm;", ";"), "E021", "does not know in what it is measured");
+    told(&of("miles"), "E021", "miles");
+    told(&of("mm").replace("made milled }", "made milled; hole eye 3mm in bar.top through }"), "E020", "taken as it is");
+    told(&of("mm").replace("bar.stl", "none.stl"), "T001", "none.stl");
+    std::fs::write(dir.0.join("skins/bar.stl"), &text[..text.len() / 2]).unwrap();
+    told(&of("mm"), "M016", "skins/bar.stl");
+}
+
+/// A bar that stands 5 mm deep in a block and turns around an axis in the upper face of the block, both from files. At rest they share
+/// what is within 5 sqrt 2 mm of the axis. The side of the bar, 5 mm from the axis, dips into the block at `5 / cos q` from it.
+#[test]
+fn shapes_from_files_may_lie_in_each_other_around_their_joint() {
+    let dir = Dir::new("socket");
+    std::fs::create_dir_all(dir.0.join("skins")).unwrap();
+    for (name, ends) in [
+        ("block", [[-30.0, -30.0, -20.0], [30.0, 30.0, 0.0]]),
+        ("bar", [[-5.0, -5.0, -5.0], [5.0, 5.0, 60.0]]),
+        ("ring", [[-20.0, -8.0, 40.0], [20.0, 8.0, 50.0]]),
+    ] {
+        std::fs::write(dir.0.join(format!("skins/{name}.stl")), stl(ends)).unwrap();
+    }
+    let source = |third: &str| {
+        let solid = |n: &str| format!("solid {n} {{ file \"skins/{n}.stl\" in mm; material \"PLA\" }}\n");
+        let link =
+            |n: &str| format!("    link {n}_link {{ body {n}; mass 10g; centre 0mm 0mm 0mm; inertia 1e-6kgm2 1e-6kgm2 1e-6kgm2 }}\n");
+        format!(
+            "{}machine Ball {{\n{}    joint hip from block_link to bar_link {{ hinge y; at 0mm 0mm 0mm; range -30deg..80deg }}\n{third}}}\n",
+            ["block", "bar", "ring"].map(solid).concat(),
+            ["block", "bar", "ring"].map(link).concat()
+        )
+    };
+    let with =
+        |low: f64| source(&format!("    joint top from bar_link to ring_link {{ hinge z; at 0mm 0mm {low}mm; range -10deg..10deg }}\n"));
+    let v = dir.run(&with(10.0), "check");
+    let hits: Vec<&Value> = coded(&v, "J028").into_iter().filter(|d| d["severity"] == "error").collect();
+    assert_eq!(hits.len(), 1, "{v:#}");
+    let ends = hits[0]["data"]["ends"].as_array().unwrap();
+    let want = (5.0 / (50.0_f64.sqrt() + 1.0)).acos();
+    assert!(ends.len() == 1 && (ends[0]["from"].as_f64().unwrap() - want).abs() < 2e-4, "{want} {hits:#?}");
+    // The bar in the block is a warning, and so is the ring that goes on the bar.
+    let rest = coded(&v, "J040");
+    assert!(rest.len() == 2 && rest.iter().all(|d| d["severity"] == "warning"), "{rest:#?}");
+    assert!(rest[0]["message"].as_str().unwrap().contains("up to 5.0 mm"), "{rest:#?}");
+    // The ring in the block, with the bar between: no joint excuses that.
+    let v = dir.run(&with(-45.0), "check");
+    let rest: Vec<&Value> = coded(&v, "J040").into_iter().filter(|d| d["severity"] == "error").collect();
+    assert_eq!(rest.len(), 1, "{v:#}");
+    assert!(rest[0]["message"].as_str().unwrap().contains("block of block_link and ring of ring_link"), "{rest:#?}");
+}
+
+/// Who writes down what J018 says is done with it, also where a gram is much.
+#[test]
+fn the_mass_of_a_light_body_is_told_well_enough() {
+    let of = |numbers: &str| {
+        format!(
+            "solid Pin {{ material \"PLA\"; box pin 10mm x 10mm x 12mm }}\nmachine Light {{\n    link base {{ box 10mm x 10mm x 10mm at 0mm 0mm -90mm; material PLA }}\n    \
+             link pin {{ body Pin; {numbers} }}\n    joint turn from base to pin {{ hinge z; range -10deg..10deg }}\n}}\n"
+        )
+    };
+    let dir = Dir::new("light");
+    let v = dir.run(&of("mass 9g; centre 0mm 0mm 0mm; inertia 1e-6kgm2 1e-6kgm2 1e-6kgm2"), "check");
+    let help = coded(&v, "J018")[0]["help"].as_str().unwrap();
+    let v = dir.run(&of(help.trim_start_matches("write `").trim_end_matches('`')), "check");
+    assert!(coded(&v, "J018").is_empty(), "{v:#}");
+}
+
 /// Both links on one joint: a lever of 40 x 10 mm turns against a post beside its shaft, 20 mm from it.
 #[test]
 fn a_joint_turns_against_its_own_carrier() {

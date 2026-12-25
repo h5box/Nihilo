@@ -2,11 +2,11 @@
 
 [packages.bulk]
 version = "1.0.0"
-sha256 = "9e172431170e235c4621be425478977b989601adf28e83438db1b2ab1324ce1d"
+sha256 = "ffa407ad6526fdddf59de823bc767e3850fff515217433621875f6327dcbf117"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
+sha256 = "8f857b5105affe20336dab344b2eafb34cab7492d4d80ea20f97d4166dba6690"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -46,15 +46,15 @@ sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "902d83cb77b0e8479fd6b7badf31096c0e67b2a07c6c460ef5a5b92c4f2280f6"
+sha256 = "2ac790e34ab49880faff076362e9e5a60d00480a97e6f58e39182cfeee093dbf"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
+sha256 = "8572ba220d057687c7fe5f8dd4e642e3186c556f77bfc860842f0a6b8d20ca59"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
+sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
@@ -92,9 +92,13 @@ sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
 version = "1.0.0"
 sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
+[packages."model/relay"]
+version = "1.0.0"
+sha256 = "aec64b913b18b446956abf4f2c8b16a9215eed6350970065ee9f8b029ab6ea71"
+
 [packages."motor/brushless"]
 version = "1.0.0"
-sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
+sha256 = "ebca9864fa71e9de8d730f27c2e5eac8139d0f8ed4d37fb0f522579bf4fca79a"
 
 [packages.passive]
 version = "1.0.0"
@@ -102,7 +106,7 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."passive/ntc"]
 version = "1.0.0"
-sha256 = "c4e055b2dfb4c80bde62280c8a74eb6c932a9243cba008329d53808a258b4eff"
+sha256 = "26c1aa40bd979d61b234bacf13fa07d86f3f01d649e257917a2ebe9f96dc52d2"
 
 [packages."passive/shunt"]
 version = "1.0.0"
@@ -120,6 +124,10 @@ sha256 = "f3148846155ecf371574870e9e327a98045ce4bb94795b1cedb2133c1085f2f8"
 version = "1.0.0"
 sha256 = "ed89631907c83b9fcc38b5387b9351ebe55ca5d90813f3fa5361d968cb3a69bb"
 
+[packages."relay/grk"]
+version = "1.0.0"
+sha256 = "d2dfda11dd2fbfe3e4ea0b4f1972d2098b733a422d3351958a92fedf73ce393c"
+
 [packages.rig]
 version = "1.0.0"
 sha256 = "cef692aca2588c2bacfe119ec6a86b9d80ae64998f962fcdc64064f89f30a952"
@@ -131,6 +139,10 @@ sha256 = "51b6185ed00ed6e708678f5331877c71095fc828c1e3e64fb8ac258a07319af5"
 [packages."switch/sk12d07"]
 version = "1.0.0"
 sha256 = "752d628953ffc8f67ddc60560e1db72ebf30d09648d3e448f63948846814cebc"
+
+[packages."transistor/bipolar"]
+version = "1.0.0"
+sha256 = "b73001f20fd2974d8d99797cd32943fb07768e8848c51c1677fa0a2583e70d2a"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
@@ -148,7 +160,11 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.amps_u" = ["PA0"]
 "mcu.amps_v" = ["PA1"]
 "mcu.amps_w" = ["PA2"]
+"mcu.ask" = ["PB4"]
+"mcu.away_u" = ["PC15"]
+"mcu.away_w" = ["PA15"]
 "mcu.board_ntc" = ["PA4"]
+"mcu.coil" = ["PC14"]
 "mcu.drive" = ["PA8", "PB13", "PA9", "PB14", "PA10", "PB15"]
 "mcu.enable" = ["PB2"]
 "mcu.enc" = ["PB3", "PB5", "PA6", "PB7"]
@@ -156,6 +172,7 @@ sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
 "mcu.motor_ntc" = ["PA5"]
 "mcu.net" = ["PA12", "PA11"]
 "mcu.permit" = ["PC13"]
+"mcu.release" = ["PB11"]
 "mcu.supply" = ["PA3"]
 "mcu.trip" = ["PB12"]
 "mcu.zero" = ["PB1"]

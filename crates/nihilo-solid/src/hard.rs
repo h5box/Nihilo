@@ -14,6 +14,38 @@ pub struct Hard {
     corners: Vec<V>,
 }
 
+/// A round bar without an end.
+#[derive(Clone, Copy, Debug)]
+pub struct Bar {
+    /// A point on its axis, and the way of the axis, of length 1.
+    pub at_mm: V,
+    pub along: V,
+    pub radius_mm: f64,
+}
+
+impl Bar {
+    pub fn from_axis(&self, p: V) -> f64 {
+        let far = sub(p, self.at_mm);
+        let beside = sub(far, scale(self.along, dot(far, self.along)));
+        dot(beside, beside).sqrt()
+    }
+    fn holds(&self, p: V) -> bool {
+        self.from_axis(p) <= self.radius_mm
+    }
+    /// A bar is convex: with the corners of a box all of it is in there.
+    fn holds_box(&self, low: V, high: V) -> bool {
+        (0..8).all(|i| self.holds([0, 1, 2].map(|k| if i >> k & 1 == 1 { high[k] } else { low[k] })))
+    }
+}
+
+/// Points around what two solids have in common, and the ways that their faces look there.
+pub struct Shared {
+    /// In the axes of the first, which stands at `at`.
+    at: Pose,
+    points: Vec<V>,
+    ways: BTreeSet<[i32; 3]>,
+}
+
 /// What two solids share.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Common {
@@ -79,14 +111,34 @@ impl Hard {
     }
 
     /// Its corners in the other one, in the axes of the other one.
-    fn corners_in(&self, other: &Hard, way: &Way) -> Vec<V> {
+    fn corners_in(&self, other: &Hard, way: &Way, but: Option<&Bar>) -> Vec<V> {
         let Some((low, high)) = other.bounds() else { return Vec::new() };
-        let inside = |p: &V| (0..3).all(|i| p[i] > low[i] && p[i] < high[i]) && other.holds(*p);
+        let inside = |p: &V| (0..3).all(|i| p[i] > low[i] && p[i] < high[i]) && !but.is_some_and(|b| b.holds(*p)) && other.holds(*p);
         self.corners.iter().map(|c| way.point(*c)).filter(inside).collect()
     }
 
     /// What this one shares with another; None if they do not even touch, or only along faces.
     pub fn common(&self, at: &Pose, other: &Hard, there: &Pose) -> Option<Common> {
+        Some(self.shared(at, other, there)?.measured())
+    }
+
+    pub fn shared(&self, at: &Pose, other: &Hard, there: &Pose) -> Option<Shared> {
+        self.shared_but(at, other, there, None)
+    }
+
+    /// How far from the axis of a bar, seen from outside, they share something, if that is out of the bar.
+    pub fn farthest_out_of(&self, bar: &Bar, at: &Pose, other: &Hard, there: &Pose) -> Option<f64> {
+        let far = self.shared_but(at, other, there, Some(bar))?.farthest(|p| bar.from_axis(p));
+        (far > bar.radius_mm).then_some(far)
+    }
+
+    /// What is in the bar may be missing.
+    fn shared_but(&self, at: &Pose, other: &Hard, there: &Pose, but: Option<&Bar>) -> Option<Shared> {
+        let but = |own: &Pose| {
+            let along = |b: &Bar| [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]].map(|a| dot(own.direction(a), b.along));
+            but.map(|b| Bar { at_mm: Way::new(&Pose::default(), own).point(b.at_mm), along: along(b), ..*b })
+        };
+        let (here, over) = (but(at), but(there));
         let (to, back) = (Way::new(there, at), Way::new(at, there));
         let (mine, theirs) = (self.bounds()?, other.bounds()?);
         if apart(mine, to.around(theirs.0, theirs.1)) || apart(theirs, back.around(mine.0, mine.1)) {
@@ -99,6 +151,9 @@ impl Hard {
         while let Some((a, b)) = open.pop() {
             let (x, y): (&Node, &Node) = (&self.rays.nodes[a], &other.rays.nodes[b]);
             if apart((x.low, x.high), to.around(y.low, y.high)) || apart((y.low, y.high), back.around(x.low, x.high)) {
+                continue;
+            }
+            if here.is_some_and(|b| b.holds_box(x.low, x.high)) || over.is_some_and(|b| b.holds_box(y.low, y.high)) {
                 continue;
             }
             let long = |n: &Node| dot(sub(n.high, n.low), sub(n.high, n.low));
@@ -126,7 +181,7 @@ impl Hard {
                 }
             }
         }
-        if points.is_empty() {
+        if points.is_empty() && here.is_none() {
             // One of them may be in the other as a whole: then any corner is.
             let first_in = |a: &Hard, b: &Hard, way: &Way| a.corners.first().is_some_and(|c| b.holds(way.point(*c)));
             if first_in(other, self, &to) {
@@ -137,21 +192,35 @@ impl Hard {
                 return None;
             }
         } else {
-            points.extend(other.corners_in(self, &to));
-            points.extend(self.corners_in(other, &back).into_iter().map(|p| to.point(p)));
+            points.extend(other.corners_in(self, &to, here.as_ref()));
+            points.extend(self.corners_in(other, &back, over.as_ref()).into_iter().map(|p| to.point(p)));
         }
+        if points.is_empty() {
+            return None;
+        }
+        Some(Shared { at: *at, points, ways })
+    }
+}
+
+impl Shared {
+    /// The largest of what `of` says of its points, seen from outside.
+    pub fn farthest(&self, of: impl Fn(V) -> f64) -> f64 {
+        self.points.iter().map(|p| of(self.at.point(*p))).fold(0.0, f64::max)
+    }
+
+    pub fn measured(&self) -> Common {
         let across = |way: V| {
             let ends = |(low, high): (f64, f64), p: &V| (low.min(dot(way, *p)), high.max(dot(way, *p)));
-            let (low, high) = points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), ends);
+            let (low, high) = self.points.iter().fold((f64::INFINITY, f64::NEG_INFINITY), ends);
             high - low
         };
-        let every = ways.len().div_ceil(WAYS).max(1);
-        let ways = ways.iter().step_by(every).map(|w| unit(w.map(f64::from)));
+        let every = self.ways.len().div_ceil(WAYS).max(1);
+        let ways = self.ways.iter().step_by(every).map(|w| unit(w.map(f64::from)));
         let axes = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
         let thick_mm = ways.chain(axes).filter(|w| dot(*w, *w) > 0.5).map(across).fold(f64::INFINITY, f64::min);
         let ends = |(low, high): (V, V), p: &V| ([0, 1, 2].map(|i| low[i].min(p[i])), [0, 1, 2].map(|i| high[i].max(p[i])));
-        let (low, high) = points.iter().fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), ends);
-        Some(Common { thick_mm, at_mm: at.point(scale(add(low, high), 0.5)) })
+        let (low, high) = self.points.iter().fold(([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]), ends);
+        Common { thick_mm, at_mm: self.at.point(scale(add(low, high), 0.5)) }
     }
 }
 

@@ -6,7 +6,7 @@ sha256 = "24fbc98447bc7dd182bf12aedfb852351adde037353066fc5ef0bb22b95b18fd"
 
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
+sha256 = "8f857b5105affe20336dab344b2eafb34cab7492d4d80ea20f97d4166dba6690"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -82,15 +82,15 @@ sha256 = "2a1dc0d35cd6ed2750f165225a3932a704a7a426fb6503e560ecaa683b8f71ea"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
+sha256 = "8572ba220d057687c7fe5f8dd4e642e3186c556f77bfc860842f0a6b8d20ca59"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
+sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
+sha256 = "055fb3fc18f24852bfa6679867b7fcf12baa03f7a71c6dc3d0669ab93b89610f"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -170,7 +170,7 @@ sha256 = "1a9c4ee8b96bd14dce159b55b57346e2d71bbf0d3f0bbd3866a6cdd449da6497"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "d13bb9d7713106afce0ba3428e90be40049651093821bf3725c98b226fef65ed"
+sha256 = "75111fb6b2f1d96aaa194043c05ed0874b648da08e33fb466911037d250f48f3"
 
 [packages.stop-button]
 version = "1.0.0"
