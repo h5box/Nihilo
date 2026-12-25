@@ -71,14 +71,15 @@ fn the_hub_moves_six_and_stops_them() {
 #[test]
 fn no_pin_holds_the_stop() {
     let _cores = shared();
-    for (project, source, press) in
-        [("examples/arm-driver", "supply.volts 12V", "estop.closed 0"), ("examples/arm6/hub", "source.volts 24V", "estop.pressed 1")]
-    {
+    for (project, source, press, first) in [
+        ("examples/arm-driver", "supply.volts 12V", "estop.closed 0", ""),
+        ("examples/arm6/hub", "source.volts 24V", "estop.pressed 1", "    at 60ms set estop.pressed 1\n    at 80ms set estop.pressed 0\n"),
+    ] {
         let play = |name: &str, act: &str, change: &dyn Fn(String) -> String| {
             let dir = arm_of(project, &format!("{name}-{}", project.rsplit('/').next().unwrap()));
             let path = dir.0.join("hw/main.nhl");
             let more = format!(
-                "\nscenario held for 1800ms {{\n    set {source}\n    at 1400ms set {act}\n    \
+                "\nscenario held for 1800ms {{\n    set {source}\n{first}    at 1400ms set {act}\n    \
                  expect volts VSERVO 11V..13V from 1300ms to 1400ms\n    expect volts VSERVO ..4V from 1700ms\n}}\n"
             );
             std::fs::write(&path, std::fs::read_to_string(&path).unwrap() + &more).unwrap();

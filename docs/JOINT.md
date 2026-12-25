@@ -154,7 +154,8 @@ at 1 and
 | the computer says nothing for `patience_s` | all come to rest and are held |
 | `joint_group_drop()` | one frame, `0x000`, to all |
 
-After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`, and that starts only if
+After any of these nothing moves until `joint_group_clear()` and `joint_group_start()`. Joints that are held stay held in
+between, for an arm that lets go falls; `joint_group_release()` lets go. It starts only if
 every joint answers, is calibrated and referenced, and is within its range; `joint_group_start_some()` asks that only
 of the joints that it names, and leaves the others off. `cargo test -p nihilo-native --test group`
 does all of it with six simulated motors.

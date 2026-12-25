@@ -58,23 +58,39 @@ bool joint_group_start(joint_group *g) {
     return joint_group_start_some(g, (1u << g->joints) - 1);
 }
 
+/* That one lets the group have it: off, or held by it all the time. */
+static bool ready(const joint_group *g, int i, bool holds) {
+    const joint_can_answer *a = &g->answer[i];
+    return !g->clearing[i] && heard(g, i) && a->calibrated && a->referenced &&
+           a->state == (holds ? JOINT_RUNNING : JOINT_OFF) && within(&g->config.member[i], a->position);
+}
+
+bool joint_group_cleared(const joint_group *g) {
+    return g->state == JOINT_GROUP_STOPPED && g->held && g->reason == JOINT_GROUP_FINE;
+}
+
 bool joint_group_start_some(joint_group *g, uint32_t which) {
-    if (g->state != JOINT_GROUP_OFF || which == 0 || which >> g->joints != 0)
+    const bool cleared = joint_group_cleared(g);
+    const uint32_t all = (1u << g->joints) - 1;
+    uint32_t held = 0;
+    for (int i = 0; i < g->joints; i++)
+        held |= cleared && !g->absent[i] ? 1u << i : 0;
+    if ((g->state != JOINT_GROUP_OFF && !cleared) || which == 0 || which >> g->joints != 0)
         return false;
-    for (int i = 0; i < g->joints; i++) {
-        if (!(which >> i & 1))
-            continue;
-        const joint_can_answer *a = &g->answer[i];
-        if (g->clearing[i] || !heard(g, i) || !a->calibrated || !a->referenced || a->state != JOINT_OFF ||
-            !within(&g->config.member[i], a->position))
+    if (cleared && which != all && which != held)
+        return false;
+    if (cleared)
+        which = held;
+    for (int i = 0; i < g->joints; i++)
+        if (which >> i & 1 && !ready(g, i, cleared && !g->out[i]))
             return false;
-    }
     for (int i = 0; i < g->joints; i++) {
+        if (!cleared || g->out[i])
+            g->now[i] = (motion_state){g->answer[i].position, 0, 0};
         g->idle[i] = 0;
         g->out[i] = false;
         g->absent[i] = !(which >> i & 1);
         g->usual[i] = 0;
-        g->now[i] = (motion_state){g->answer[i].position, 0, 0};
     }
     joint_group_rest(g);
     g->state = JOINT_GROUP_ON;
@@ -156,7 +172,7 @@ static void end_calibrations(joint_group *g) {
 void joint_group_release(joint_group *g) {
     g->held = false;
     end_calibrations(g);
-    if (g->state == JOINT_GROUP_ON)
+    if (g->state == JOINT_GROUP_ON || g->reason == JOINT_GROUP_FINE)
         g->state = JOINT_GROUP_OFF;
 }
 
@@ -164,15 +180,17 @@ void joint_group_drop(joint_group *g, joint_can_frame *out) {
     *out = (joint_can_frame){.id = JOINT_CAN_STOP};
     g->held = false;
     end_calibrations(g);
-    if (g->state != JOINT_GROUP_STOPPED)
+    if (g->state != JOINT_GROUP_STOPPED || g->reason == JOINT_GROUP_FINE)
         g->reason = JOINT_GROUP_DROPPED;
     g->state = JOINT_GROUP_STOPPED;
 }
 
 void joint_group_clear(joint_group *g) {
-    g->held = false;
+    if (g->state != JOINT_GROUP_STOPPED)
+        g->held = false;
+    if (!g->held)
+        g->state = JOINT_GROUP_OFF;
     end_calibrations(g);
-    g->state = JOINT_GROUP_OFF;
     g->reason = JOINT_GROUP_FINE;
     g->who = 0;
     for (int i = 0; i < g->joints; i++)
@@ -294,7 +312,8 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
         if (g->unheard[i] < UINT16_MAX)
             g->unheard[i]++;
         const bool fault = g->answer[i].state == JOINT_FAULT;
-        if (g->clearing[i] && g->unheard[i] == 1) {
+        const bool runs = heard(g, i) && g->answer[i].state == JOINT_RUNNING;
+        if (g->clearing[i] && g->unheard[i] == 1 && !(g->out[i] && runs)) {
             g->clearing[i] = false;
             if (fault && m->node != 0) {
                 joint_can_put_request(&out[frames++], m->node, JOINT_CAN_DO, TAG, JOINT_CAN_CLEAR, 0);
@@ -303,8 +322,9 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
         }
         if (m->node == 0)
             continue;
-        /* One that says nothing may be holding its load: off would drop that. */
-        if (g->held && g->out[i] && !g->absent[i] && (!heard(g, i) || g->answer[i].state == JOINT_RUNNING))
+        /* One that says nothing may be holding its load: off would drop that. Once cleared it has let go, and has to be
+         * asked to be heard. */
+        if (g->held && g->out[i] && !g->absent[i] && ((!heard(g, i) && !joint_group_cleared(g)) || runs))
             out[frames++] = (joint_can_frame){.id = (uint16_t)(JOINT_CAN_STOP + m->node)};
         else
             joint_can_put_command(&out[frames++], m->node, &c);

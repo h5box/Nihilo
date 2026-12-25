@@ -106,7 +106,7 @@ static void listen(void) {
  * to do something. */
 static bool lamp(uint32_t ticks) {
     const uint32_t ms = ticks * (1000 / HUB_HERTZ);
-    if (arm.group.state == JOINT_GROUP_STOPPED || arm.rail.state >= RAIL_SHORTED)
+    if (arm.group.state == JOINT_GROUP_STOPPED || arm.rail.state >= RAIL_SHORTED || !arm.proven)
         return ms % 200 < 100;
     return ms % 1000 < (arm.group.state == JOINT_GROUP_ON ? 900 : 100);
 }

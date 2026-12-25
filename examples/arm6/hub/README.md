@@ -40,7 +40,9 @@ ones at about 1 A each, for a 12 V supply of 3 A.
 
 ## Starting and stopping
 
-0. Once for each joint on CAN, while it can turn freely by a turn of its rotor: `do 2 2 0` calibrates joint 2, some 5 s. Then
+0. **Press the button and let it go, after each power-up.** Nobody gets a supply before that: a stop that never opens would
+   look like one that nobody presses. The lamp blinks fast until then.
+   Once for each joint on CAN, while it can turn freely by a turn of its rotor: `do 2 2 0` calibrates joint 2, some 5 s. Then
    `calibration: joint 2 is done` comes, or `... has not finished` with the fault. `off`, `clear` and the button end it.
 1. Power on, stop released: everything is off. The joints on CAN do not know their place after
    power-up; `here A B C` tells it to them, in degrees.
@@ -59,7 +61,11 @@ ones at about 1 A each, for a 12 V supply of 3 A.
    the arm goes on; after that it counts as held. So nothing that held a joint lets a wound-up spring go: in the test, with
    a wheel instead of an arm, no joint got faster than 1.6 rad/s after 30, 70 or 90 ms, where it had been 3.8. The elbow
    presses with 3 Nm at most, the other two with 8 Nm.
-6. After any stop only `clear`, then `start`, move it again; releasing the button does not.
+6. After any stop only `clear`, then `start`, move it again; releasing the button does not. **`clear` does not let go**: an arm
+   that is held stays held until `start` or `off`, and **`off` lets it fall**. A joint that had let go by itself comes back with
+   `start`, where it is by then.
+7. After the button or a loss of power the joints on CAN have forgotten their place: `where` says `?` for them, and `here A B C`
+   comes before `start` again.
 
 `fw/hub.h` lists all lines.
 
@@ -122,7 +128,7 @@ Nobody has built it yet; these are the values of the simulation.
 1. Without joints and servos, from a supply set to 24 V and 0.5 A. Pads: 3.3 V at `tlevel` against `tgnd`, 5 V at V5. If not, pull the plug.
 2. The program goes in through SWDIO, SWCLK, NRST, `tlevel` and `tgnd`. Or through USB: hold the pad `tboot` to `tlevel`
    while the supply comes on, and the loader of the chip appears at the computer as `0483:df11`.
-3. The lamp flashes once a second. `power` says about 24, 24 with the button plugged in and let go, and 11.8.
+3. The lamp blinks fast. Press the button and let it go: now it flashes once a second, and `power` says about 24, 24 and 11.8.
 4. Press the button: joints and servos go to 0 within some seconds. A voltage that stays is a fault of the board.
 5. Before the first servo put a loose lead into its header: black is ground, red 12 V, and the third is the signal.
 6. Give each joint its number with one joint at a time on the bus: all leave the factory as number 1.

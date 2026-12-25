@@ -94,6 +94,7 @@ tests! {
     a_weight_is_not_a_hand "weight"
     a_joint_is_calibrated_through_the_hub "calibrates"
     what_held_a_joint_early_is_forgotten "early"
+    clear_lets_no_arm_fall "clear-holds"
 }
 
 /// Once more in one go, with the sanitizers of gcc.

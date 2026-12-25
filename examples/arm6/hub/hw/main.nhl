@@ -446,12 +446,16 @@ device Arm6Hub {
 // Power on: joints and servos have their supplies, and nothing moves.
 scenario wakes for 800ms {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     expect volts V3V3 3.2V..3.4V from 50ms
-    expect volts V24 23V..24.6V from 100ms
-    expect volts VSERVO 11.3V..12.3V from 100ms
-    expect volts STOP 4V..4.4V from 50ms
+    // Nothing gets a supply before the button has been pressed and let go.
+    expect volts V24 ..1V to 80ms
+    expect volts V24 23V..24.6V from 180ms
+    expect volts VSERVO 11.3V..12.3V from 180ms
+    expect volts STOP 4V..4.4V from 90ms
     at 500ms send pc "where\n"
-    expect pc "ok off 0.0 0.0 0.0 0.0 0.0 0.0" by 600ms
+    expect pc "ok off ? ? ? 0.0 0.0 0.0" by 600ms
     // No joint knows its place after power-up.
     at 600ms send pc "start\n"
     expect pc "no: joint 1 does not know its place: here" by 700ms
@@ -460,6 +464,8 @@ scenario wakes for 800ms {
 // All six go and arrive together, and are where they say.
 scenario moves for 3s {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
     at 700ms send pc "go 40 -20 30 25 -15 20\n"
@@ -476,9 +482,11 @@ scenario moves for 3s {
 // Joints that brake lift their supply to 32 V, and nothing on the rail minds up to 33 V: no switch opens, no clamp conducts.
 scenario braked for 600ms {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 400ms set source.volts 33V over 1ms
     expect volts V24 32.5V..33.1V from 402ms
-    expect volts VSERVO 11.3V..12.3V from 100ms
+    expect volts VSERVO 11.3V..12.3V from 180ms
     expect volts V3V3 3.2V..3.4V from 50ms
     expect current source ..200mA from 410ms
 }
@@ -487,7 +495,9 @@ scenario braked for 600ms {
 scenario into-a-short for 700ms {
     at 0s set accident.shorted 1
     set source.volts 24V
-    expect volts V24 -0.1V..3V from 150ms
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
+    expect volts V24 -0.1V..3V from 230ms
     expect volts V3V3 3.2V..3.4V from 50ms
     at 500ms send pc "power\n"
     expect pc "ok supply 24.0 joints 0.0 servos 0.0" by 600ms
@@ -498,6 +508,8 @@ scenario into-a-short for 700ms {
 // The cable is worn through while the arm is held.
 scenario shorted for 2s {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
     at 800ms set accident.shorted 1
@@ -513,6 +525,8 @@ scenario shorted for 2s {
 // The stop cuts both supplies and reaches the joints by its own wire. Nothing moves again without a word.
 scenario stops for 3s {
     set source.volts 24V
+    at 60ms set estop.pressed 1
+    at 80ms set estop.pressed 0
     at 500ms send pc "here 0 0 0\n"
     at 600ms send pc "start\n"
     at 700ms send pc "go 60 0 0 40 0 0\n"

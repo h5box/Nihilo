@@ -93,8 +93,8 @@ typedef struct {
 /* False, and nothing is done, if the configuration makes no sense. */
 bool joint_group_init(joint_group *g, const joint_group_config *config);
 
-/* From off to held where they are. False unless every joint answers, is calibrated, knows its place,
- * is off without a fault, and is within its range. */
+/* From off, or from held after joint_group_clear(), to held where they are and ready to go. False unless every joint
+ * answers, is calibrated, knows its place, is off without a fault, and is within its range. */
 bool joint_group_start(joint_group *g);
 /* The same with only some of them, such as one on a bench: bit 0 of `which` is the first. The others stay off, need not
  * answer, and what joint_group_go() says about them is not looked at. */
@@ -117,9 +117,13 @@ bool joint_group_calibrating(const joint_group *g, int joint);
 void joint_group_release(joint_group *g);
 /* Every joint does what it does in silence, at once; `out` goes to all. */
 void joint_group_drop(joint_group *g, joint_can_frame *out);
-/* Off, and each joint forgets the fault that it has when it answers next. */
+/* What stopped it is forgotten, and each joint forgets the fault that it has when it answers next. Joints that are held
+ * stay held, for an arm that lets go falls: joint_group_start() then goes on from there, also with those that had let
+ * go, and joint_group_release() lets go. After joint_group_drop() or a release it is off. */
 void joint_group_clear(joint_group *g);
 
+/* Stopped, cleared, and held until it starts again. */
+bool joint_group_cleared(const joint_group *g);
 bool joint_group_arrived(const joint_group *g);
 
 /* The number of frames in `out`: one for every joint with a node. */

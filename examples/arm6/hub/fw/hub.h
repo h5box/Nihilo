@@ -9,8 +9,8 @@
  *     go A B C D E F    degrees; all arrive together. "there" when they have
  *     rest              to a halt, held
  *     off               no torque; the arm falls
- *     clear             off, and what stopped it is forgotten
- *     where             the degrees of all, and the state
+ *     clear             what stopped it is forgotten. An arm that is held stays held, until `start` or `off`
+ *     where             the degrees of all, and the state; `?` for one that is silent or does not know its place
  *     power             the voltages of the supply, behind the switch and at the servos
  *     watch MS          from now on the arm rests if no line comes for so long; 0: never
  *     do J WHAT V       an action of docs/JOINT.md at joint J, and with `set J INDEX V` and `get J INDEX`
@@ -19,7 +19,9 @@
  *
  * Each line is answered by "ok ..." or "no: ...", also when the joint that it is for says nothing. When something stops
  * the arm, "stopped: ..." comes by itself; while it is not on, the button says "stop: pressed", and in any state
- * "stop: released". */
+ * "stop: released".
+ *
+ * After power-up nobody gets a supply before the button has been pressed and let go once: so it is known to work. */
 #ifndef HUB_H
 #define HUB_H
 
@@ -38,6 +40,8 @@ typedef struct {
     joint_group group;
     float patience_s; /* 0: without */
     bool stop_open, travels;
+    uint8_t closed_for;  /* ticks that the line has been closed since power-up */
+    bool opened, proven; /* after that it has opened, and closed again */
     rail rail;
     rail_state rail_told;
     rail_sight seen;

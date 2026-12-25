@@ -18,9 +18,12 @@ enum {
     TAG_LINE = 1,
     /* 0.1 s. A joint that saves its parameters is deaf for 22 ms. */
     ANSWER_TICKS = 50,
+    /* A line that is closed, and not about to be when the supply comes. */
+    CLOSED_TICKS = 5,
 };
 
 static const float FOREVER_S = 1e8f;
+static const char UNPROVEN[] = "press the stop and let it go first: then the power comes";
 
 /* The gear of a joint gives 8 Nm and 20 rad/s: registry/firmware/foc. It gets less than half of that speed. */
 #define ON_CAN(number, from, to, most)                                                                                 \
@@ -238,12 +241,13 @@ static bool heard(const hub *h, int i) {
 /* Which one keeps the arm from starting, and why. */
 static void cannot_start(const hub *h, uint32_t which) {
     const joint_group *g = &h->group;
-    if (g->state != JOINT_GROUP_OFF) {
+    const bool cleared = joint_group_cleared(g);
+    if (g->state != JOINT_GROUP_OFF && !cleared) {
         no(g->state == JOINT_GROUP_ON ? "it is on" : "something stopped it: clear");
         return;
     }
     for (int i = 0; i < HUB_JOINTS; i++) {
-        if (!(which >> i & 1))
+        if (!(which >> i & 1) || (cleared && g->absent[i]))
             continue;
         const joint_can_answer *a = &g->answer[i];
         const joint_group_member *m = &g->config.member[i];
@@ -253,8 +257,9 @@ static void cannot_start(const hub *h, uint32_t which) {
                           : !a->calibrated                                     ? " is not calibrated"
                           : !a->referenced                                     ? " does not know its place: here"
                           : !(a->position >= m->low && a->position <= m->high) ? " is out of its range"
-                          : a->state != JOINT_OFF || g->clearing[i]            ? " is not off yet"
-                                                                               : NULL;
+                          : g->clearing[i] || a->state != (cleared && !g->out[i] ? JOINT_RUNNING : JOINT_OFF)
+                              ? " is not off yet"
+                              : NULL;
         if (why) {
             words w = {0};
             add(&w, "no: ");
@@ -264,6 +269,8 @@ static void cannot_start(const hub *h, uint32_t which) {
             return;
         }
     }
+    /* All of them could: it is held with others than these. */
+    no("off first");
 }
 
 static void where(const hub *h) {
@@ -273,7 +280,7 @@ static void where(const hub *h) {
     add(&w, h->group.state == JOINT_GROUP_ON && !joint_group_arrived(&h->group) ? "moving" : STATE[h->group.state]);
     for (int i = 0; i < HUB_JOINTS; i++) {
         add(&w, " ");
-        if (heard(h, i))
+        if (heard(h, i) && h->group.answer[i].referenced)
             add_tenths(&w, h->group.answer[i].position * DEGREES);
         else
             add(&w, "?");
@@ -298,6 +305,8 @@ static void ask_joint(hub *h, const char *p, uint8_t operation) {
         no("a joint on CAN, a number, and what to write in hexadecimal");
     else if (h->group.state != JOINT_GROUP_OFF)
         no("only while off");
+    else if (!h->proven)
+        no(UNPROVEN);
     else
         request(h, joint, operation, index, value);
 }
@@ -337,7 +346,7 @@ static const char *power_is_out(const hub *h) {
     case RAIL_BLIND:
         return "nobody measures the supply";
     default:
-        return NULL;
+        return h->proven ? NULL : UNPROVEN;
     }
 }
 
@@ -366,7 +375,9 @@ static void run_line(hub *h) {
         if (n < HUB_JOINTS || !at_end(p)) {
             no("six numbers in degrees");
         } else if (g->state != JOINT_GROUP_ON) {
-            no(g->state == JOINT_GROUP_OFF ? "it is off: start" : "something stopped it: clear");
+            no(g->state == JOINT_GROUP_OFF ? "it is off: start"
+               : joint_group_cleared(g)    ? "it is held: start"
+                                           : "something stopped it: clear");
         } else if (!joint_group_go(g, to)) {
             no("out of range");
         } else {
@@ -381,6 +392,8 @@ static void run_line(hub *h) {
             no("three numbers in degrees");
         } else if (g->state != JOINT_GROUP_OFF) {
             no("only while off");
+        } else if (!h->proven) {
+            no(UNPROVEN);
         } else {
             for (int i = 0; i < HUB_ON_CAN; i++)
                 request(h, (uint32_t)i + 1, JOINT_CAN_DO, JOINT_CAN_REFERENCE, joint_can_bits(to[i] / DEGREES));
@@ -532,11 +545,24 @@ static void forget_requests(hub *h) {
         }
 }
 
+/* A stop that never opens looks like one that nobody presses. */
+static void prove_the_stop(hub *h, bool closed) {
+    if (closed && h->opened)
+        h->proven = true;
+    else if (closed && h->closed_for < CLOSED_TICKS)
+        h->closed_for++;
+    else if (!closed)
+        h->opened = h->closed_for == CLOSED_TICKS;
+}
+
 bool hub_tick(hub *h, const rail_sight *see) {
     joint_group *g = &h->group;
     joint_can_frame out[JOINT_GROUP_MOST];
     h->seen = *see;
-    const bool power = rail_tick(&h->rail, see);
+    prove_the_stop(h, see->chain);
+    rail_sight allowed = *see;
+    allowed.chain = see->chain && h->proven;
+    const bool power = rail_tick(&h->rail, &allowed);
     const bool opens = !see->chain && !h->stop_open, was_on = g->state == JOINT_GROUP_ON;
     if ((opens || (h->rail.state == RAIL_SHORTED && h->rail_told != RAIL_SHORTED)) && g->state != JOINT_GROUP_OFF) {
         joint_group_drop(g, out);
