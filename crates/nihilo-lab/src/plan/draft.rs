@@ -100,7 +100,7 @@ pub fn candidates(
     let first = all.len();
     let b = Bench::new(good, &good.design, Room::USUAL)?;
     let (powered, amps) = powered(d, b, wires, f, relay, notes)?;
-    let limit = fitting(amps.max(states));
+    let limit = rising(good, &wires.feeds, fitting(amps.max(states)), wires.limit)?;
     for mut c in powered {
         c.after = c.after.map(|step| step + first);
         if let TestAction::Power { limit_amps, .. } = &mut c.step.action {
@@ -249,12 +249,33 @@ pub fn spare(good: &Stand, steps: &mut [TestStep], states: f64) -> Result<(), Di
             b.idle(station::GAZE);
         }
     }
+    let set =
+        |s: &TestStep| if let TestAction::Power { net, volts, limit_amps } = s.action { Some(((net, volts), limit_amps)) } else { None };
+    let (feeds, limits): (Vec<_>, Vec<_>) = steps.iter().filter_map(set).unzip();
+    let limit = rising(good, &feeds, fitting(b.most_amps.max(states)), limits.into_iter().fold(0.0, f64::max))?;
     for s in steps {
         if let TestAction::Power { limit_amps, .. } = &mut s.action {
-            *limit_amps = fitting(b.most_amps.max(states));
+            *limit_amps = limit;
         }
     }
     Ok(())
+}
+
+/// From `limit` on the first setting of the supply of which [`HEADROOM`] is to spare while a good board gets its voltages, `most` at
+/// most: what fills capacitors or a cell for a moment hardly shows in an average.
+fn rising(good: &Stand, feeds: &[(NetId, f64)], mut limit: f64, most: f64) -> Result<f64, Diag> {
+    // A board that takes more than that all the time gets it.
+    let most = most.max(limit);
+    while limit < most {
+        let mut b = Bench::new(good, &good.design, Room::USUAL)?;
+        let mut on =
+            |&(net, volts): &(NetId, f64)| b.step(&TestAction::Power { net, volts, limit_amps: limit / HEADROOM }) == Reading::Done;
+        if feeds.iter().all(&mut on) {
+            return Ok(limit);
+        }
+        limit = fitting(limit * 1.01 / HEADROOM);
+    }
+    Ok(limit.min(most))
 }
 
 /// Setting of the supply for a board that takes `amps` at most, averaged over half a
