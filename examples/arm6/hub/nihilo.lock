@@ -146,7 +146,7 @@ sha256 = "f44ea32d7329b58d3530af5d49f4cbd05ab28ccf1e1f3aba20f1e2e45d96303c"
 
 [packages."power/lmr16030"]
 version = "1.0.0"
-sha256 = "bb53ce2b4f40359883cf1fe76c1f68d3ae62151199afe258578d9973f5908843"
+sha256 = "b4d39c5eb48c84113583f09d91cfc672ac1c4dfad8c30b563996c48ebd244f75"
 
 [packages."protection/tpd2s701"]
 version = "1.0.0"

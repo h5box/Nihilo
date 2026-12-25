@@ -29,6 +29,7 @@ part Lmr16030 {
     // It needs the cathode of a Schottky diode from ground that bears a quarter more than the input.
     pin 8 SW power-out absolute -3V..65V required
     need decoupling VIN 4.7uF within 5mm
+    need diode GND to SW under VIN
     need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF FOOT hertz 500kHz ron_high 155mohm ron_low 35mohm vf 3V on 0

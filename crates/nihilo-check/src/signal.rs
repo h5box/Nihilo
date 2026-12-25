@@ -128,6 +128,11 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             );
             continue;
         }
+        if let Some(range) = pin.operating.filter(|range| high > range.max * (1.0 + 1e-6)) {
+            let text = format!("{driver} puts {} on {name}, which is made for {}", show(high), range.show(Unit::Volt));
+            out.push(f.about(Diag::error("C003", text), r.part).about(name).about(driver.clone()).help("use a level shifter or a divider"));
+            continue;
+        }
         if matches!(role, Role::Drives | Role::Other) || f.may_measure(r) {
             continue; // It decides the level itself, or measures it.
         }

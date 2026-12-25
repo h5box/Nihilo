@@ -323,9 +323,10 @@ left open, an interface of which only a part is wired, or a plug to which the `h
 and nothing on the board. Harmless on its own, but nearly
 always a wire that was forgotten or misspelt.
 
-### C003 - Supply outside the operating range
+### C003 - Outside the operating range
 
-The part may work, or not, or only when warm. Feed it from another supply. As a warning:
+The part may work, or not, or only when warm. Feed it from another supply. For a pin that carries a signal it is a level above
+what its document allows, from an output, a pull-up or a supply: shift it, or let two resistors share it. As a warning:
 the voltage a net is declared with suits the part, but not all of what the regulator
 behind it is allowed to make.
 
@@ -774,8 +775,6 @@ it: it is made for 45 ohm and more. Everything between the two wires counts, res
 the harness; one behind a switch may be there or not. If the bus leaves the board through a connector and nobody ends it, that is only
 a note, for the ends may be elsewhere. Between the units of a machine J031 says it.
 
-## Static laws: purchase
-
 ### C072 - A warm diode against a resistor
 
 A Schottky diode lets a few microamperes through backwards at 25 °C, and a hundred times as much at 100 °C. Beside a pull-up of
@@ -784,6 +783,28 @@ curve of the datasheet (`leaks` in the package) at 25 K above the highest ambien
 and named from a tenth of the voltage on. A single piece may leak ten times as much: the tables of the makers allow it.
 The simulation does not play it: backwards its diodes carry the saturation current of their forward curve, whatever stands
 in `leaks`.
+
+### C073 - A gate too far from its source
+
+Between the gate and the source of a field-effect transistor lies a skin of oxide that bears 8, 12 or 20 V, whichever way round,
+and is broken for good by more. A P-channel transistor in a supply of 15 V whose gate another one pulls to ground gets all of the 15 V.
+The rule takes the source where it stands at a known voltage, and the levels that the gate can reach: with its resistors alone,
+and with each transistor, switch and pin around it on by itself. Resistors share the voltage, and a diode between the gate and a
+known voltage holds it: a Zener diode at its breakdown. `gate` in the package is what it bears. Not looked at are gates that a chip
+holds with a pin whose level no package tells, sources that move, and spikes; the simulation measures the voltage in all of them (S003).
+
+### C074 - The diode of a converter
+
+Many converters switch only one half themselves. In the other the current of the coil goes on through a diode outside. Without it
+the coil drives the pin tens of volts below ground, or above the output, and the chip breaks at the first period. The rule looks
+for a diode between the nets that the package names with `need diode`, straight or behind a shunt of up to 1 ohm; the one inside
+of a transistor counts. It says when there is none, when it stands the wrong way round, when it blocks less than it gets in
+every period (the input of a step-down converter, the output of a step-up one), and warns when the average current is more than
+it is made for: at a step-down converter what the output takes, `amps` of its net or the sum of what the parts say, times the share of
+the period in which the switch is open. Not looked at here are the peak of the current, the heat, and the spike that comes with a
+long way: `nihilo sim --exact` computes the first two.
+
+## Static laws: purchase
 
 ### C050 - Firmware and microcontroller do not match
 

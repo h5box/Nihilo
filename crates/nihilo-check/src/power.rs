@@ -207,7 +207,20 @@ const BRIDGE_OHMS: f64 = 10.0;
 /// Many chips run without their own regulator when its output is wired to their supply: then it
 /// delivers nothing.
 fn bridged(f: &Facts, net: &Net, r: &PinRef) -> bool {
-    let supply = |x: &PinRef| x.part == r.part && f.d.def(x.part).pins[x.pin].kind == PinKind::PowerIn;
+    let (own_part, pins) = (&f.d.parts[r.part], &f.d.def(r.part).pins);
+    // The pins that feed this regulator. A chip has others beside them, such as the reference for its levels, that
+    // belong on what it makes.
+    let regulates = |e: &&Element| e.kind == ElementKind::Ldo && matches!(e.nodes[1], Node::Pin(o) if o == r.pin);
+    let feeds: Vec<usize> =
+        own_part.elements.iter().filter(regulates).filter_map(|e| if let Node::Pin(i) = e.nodes[0] { Some(i) } else { None }).collect();
+    let supply = |x: &PinRef| {
+        x.part == r.part
+            && if feeds.is_empty() {
+                pins[x.pin].kind == PinKind::PowerIn
+            } else {
+                own_part.pins[x.pin].is_some_and(|n| feeds.iter().any(|i| own_part.pins[*i] == Some(n)))
+            }
+    };
     // A bead or a small resistor in front of either pin changes nothing.
     let near = |w: &Way| match w.element.kind {
         ElementKind::Resistor => w.element.params["ohms"] <= BRIDGE_OHMS,
@@ -306,9 +319,8 @@ fn voltages(f: &Facts, out: &mut Diags) {
                         .about(&net.name)
                         .help(format!("its absolute maximum is {}", show(ceiling))),
                 );
-            } else if def.kind == PinKind::PowerIn
-                && let Some(range) = def.operating
-                && !range.contains(v)
+            } else if let Some(range) = def.operating
+                && (def.kind == PinKind::PowerIn && !range.contains(v) || def.kind.is_digital() && v > range.max * (1.0 + 1e-6))
             {
                 out.push(
                     f.about(Diag::error("C003", format!("{name} gets {} but needs {}", show(v), range.show(Unit::Volt))), r.part)

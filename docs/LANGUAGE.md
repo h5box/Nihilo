@@ -1327,6 +1327,8 @@ with; without it the chip has a reference of its own, or nobody knows (C069).
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,
 `idle A B 200mV` (while nobody sends on the bus, resistors hold the first so far above the second; judged
 in a machine), `polarity PLUS MINUS 1V` (the first never more than 1 V below the second; without a number never below),
+`diode GND to SW under VIN` (a step-down converter whose second switch is a diode outside, which blocks what `VIN` gets; `diode SW`
+for a step-up converter, from there to its output),
 `limit IN OUT by ISET 5.1kV..8.5kV` (the resistor at ISET limits what goes from IN to OUT to so many volts over it;
 C024 holds it against what is behind),
 `tie TEST GND` (on the net of the other pin, straight or through a resistor). A capacitor between two pins, for a
@@ -1343,7 +1345,7 @@ rectifier, tested with half a sine wave so long: a shorter pulse may be higher, 
 `theta-jb 0.8C/W` (from the chip to the copper below the pads: theta-JB of the datasheet, or
 theta-JC of the side with a die pad that is soldered down), `junction -40C..125C`, `ambient -40C..85C`, `charge-ambient 0C..45C` (of a cell: where it may be charged), `esd-hbm 2kV` (a charged person touches a pin of
 the bare part) `standoff 5V` (of a surge clamp: the highest voltage at which it does nothing), `gate 20V`
-(how far the gate of a field-effect transistor may stand from its source, either way), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
+(how far the gate of a field-effect transistor may stand from its source, either way: C073, S003), `esd-contact 8kV` (a protected contact, IEC 61000-4-2) and
 `leaks 0.22uA..40uA` (what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C: C072).
 A connector says with
 `wires 0.32mm2..2.1mm2` what copper its contacts hold, or those of the plug that belongs to it; `check` compares the cables of a
