@@ -64,7 +64,7 @@ impl Layout<'_> {
         for _ in &self.d.parts {
             n.parts.push(part(r, mean)?);
         }
-        (n.pins, n.nowhere) = self.pins(r)?;
+        (n.pins, n.nowhere, n.hanging) = self.pins(r)?;
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
             if net < self.d.nets.len() {
@@ -137,12 +137,12 @@ impl Layout<'_> {
         Some(lines)
     }
 
-    /// Every digital, analog and supply pin of real parts that is on a net, and `NodeReport::nowhere`.
-    fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>)> {
+    /// Every digital, analog and supply pin of real parts that is on a net, `NodeReport::nowhere` and `::hanging`.
+    fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>, Vec<PinRef>)> {
         let count = self.d.parts.iter().map(|p| p.pins.len()).sum();
         let told: Vec<u32> = (0..count).map(|_| r.u32()).collect::<Option<_>>()?;
         let mut told = told.into_iter();
-        let (mut all, mut nowhere) = (Vec::new(), Vec::new());
+        let (mut all, mut nowhere, mut hanging) = (Vec::new(), Vec::new(), Vec::new());
         for (id, part) in self.d.parts.iter().enumerate() {
             let def = self.d.def(id);
             for (pin, net) in part.pins.iter().enumerate() {
@@ -152,13 +152,16 @@ impl Layout<'_> {
                 if told & 2 != 0 && def.class == PartClass::Mcu && net.is_none_or(|n| self.d.nets[n].pins.len() < 2) {
                     nowhere.push(at);
                 }
+                if told & 4 != 0 {
+                    hanging.push(at);
+                }
                 let counts = kind.is_digital() || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);
                 }
             }
         }
-        Some((all, nowhere))
+        Some((all, nowhere, hanging))
     }
 }
 

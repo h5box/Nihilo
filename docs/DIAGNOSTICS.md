@@ -1030,6 +1030,17 @@ that finely. But what the net has from a supply that moves, for example through 
 to the pin that follows the supply most alike: a bridge does not notice it. It counts the way
 through resistors and switches only and says nothing where a diode, a transistor or an amplifier is part of the net. `--exact` changes nothing about it.
 
+### S029 - An input hangs between the levels while the chip sleeps
+
+The input stage of a digital pin is two transistors, one towards each supply. A level near one of them closes the
+other; in between both conduct a little, and current flows as long as that lasts. While the core works nobody notices.
+In deep sleep it is many times what the rest of the chip takes, and a cell that was to last for a year lasts for weeks. The pins that the message names
+were digital inputs in deep sleep, and either nothing held their net, not even a pull of their own, or what
+held it did so between the two guaranteed levels. After a reset most pins of a controller are just that, also those without a wire: before it sleeps, give each
+of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
+current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
+parts without a model, and circuits with amplifiers.
+
 ## Layout, enclosure, physics
 
 ### F001 - The parts do not fit on the board

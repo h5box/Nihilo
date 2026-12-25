@@ -331,7 +331,13 @@ at -O3 and without wait states, comes to 2.1 per MHz on the M0+ and 2.6 on the M
 the first and 3.4 for the second, with its own compiler; how much of the gap is the compiler's is not
 known, so take the M4 as up to a quarter slower here than on the table.
 
-**CH32V003.** The model refuses, with a message, what it does not have: external crystal, MCO,
+**CH32V003.** Written from the manual, the datasheet and the example programs of WCH, its instructions compared with QEMU; never compared
+with a chip. In standby (`hal_sleep.h`) it takes the 9 uA of the datasheet, and 100 uA when an input hangs between the levels: S029 names the
+pin. That number is an estimate. WCH has none; the notes of the project ch32fun on standby say "Floating input pin will cause 100uA
+standby current", not at which voltage nor whether two pins take twice that, so here any number of them takes the same. Whether an input hangs is asked
+when the chip falls asleep and when a level changes, not when a net loses its hold without that; awake and in the light sleep of
+`hal_idle()` it costs nothing here. The other chips with `hal_sleep.h` do not ask, so an input that hangs there costs nothing and is not named.
+The model refuses, with a message, what it does not have: external crystal, MCO,
 SPI, the operational amplifier, one timer triggering the other, timer DMA bursts, writing
 flash and option bytes, and the rarer modes of the USART (LIN, IrDA, smart card, synchronous,
 mute, flow control). It does not notice a source too weak for the sampling time of
@@ -996,7 +1002,7 @@ the package.
 
 | part | assumed |
 |---|---|
-| CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks |
+| CH32V003 | length of the ADC calibration and offset without it, cycles of a DMA transfer, time in the factory boot loader, echo of its own bytes in half-duplex mode, start-up time of the clocks, that the wake-up timer (AWU) counts while the core is awake too, 100 uA in standby with an input that hangs between the levels |
 | ESP32-C3 | time in the ROM before the program starts (3 ms, its greeting at 115200 baud, 5 ms), cycles until an interrupt is taken, numbers burnt into the eFuses for the ADC (within what the fields can hold), spread of the slow oscillator (30 %), current at 20 MHz, output resistance, bytes sampled in the middle of a bit |
 | ESP32-C3 with ESP-AT | all its times, see "Wireless network"; the rate of 1 Mbit/s at which it sends; how long it listens around a beacon |
 | STM32G4, STM32G031 | time from the end of a reset to the first instruction, time for VOSF beside the boost and for a change of the system clock, factors that the ADC's calibration finds and its error without them, on the STM32G4 the output resistance of the DAC, on the STM32G031 the clocks from a new choice of channels to CCRDY; an edge at a pin reaches the converter's trigger only if its line of EXTI lets it through |

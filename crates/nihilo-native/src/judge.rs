@@ -129,6 +129,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
     floating(d, runs, &mut out);
+    hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
@@ -340,6 +341,32 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                 .at_opt(d.parts[pin.part].origin.as_ref())
                 .about(path)
                 .help("add a pull-up or pull-down resistor, or let the firmware switch on its own: hal_pin_mode(.., HAL_IN_PULLUP)"),
+        );
+    }
+}
+
+/// Inputs that hung between the levels in deep sleep, where that is most of what a chip takes: once for each chip.
+fn hanging(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    let mut chips: BTreeMap<PartId, (&SimReport, BTreeSet<PinRef>)> = BTreeMap::new();
+    for r in runs {
+        for pin in r.nodes.iter().flat_map(|n| &n.hanging) {
+            chips.entry(pin.part).or_insert_with(|| (r, BTreeSet::new())).1.insert(*pin);
+        }
+    }
+    for (part, (r, pins)) in chips {
+        let names: Vec<String> = pins.iter().map(|p| d.pin_path(*p)).collect();
+        let (hang, them) = if names.len() == 1 { ("hangs", "it") } else { ("hang", "them") };
+        let text = format!(
+            "{} {hang} between the levels while the chip is in deep sleep in `{}`, and the input takes current all the time",
+            names.join(", "),
+            r.scenario
+        );
+        out.push(
+            Diag::warning("S029", text)
+                .at_opt(d.parts[part].origin.as_ref())
+                .about(d.parts[part].path.clone())
+                .help(format!("give {them} a pull before the chip sleeps: hal_pin_mode(.., HAL_IN_PULLDOWN); or HAL_ANALOG, which switches the input off"))
+                .data(serde_json::json!({ "scenario": r.scenario, "pins": names })),
         );
     }
 }

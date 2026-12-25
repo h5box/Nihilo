@@ -89,6 +89,7 @@ extern const nh_talker_info nh_talkers[];
 extern const nh_joint_info nh_joints[];
 extern const nh_motor_info nh_motors[];
 extern const bool nh_fixed[];  /* by net: a supply or ground */
+extern const bool nh_unsure[]; /* by node: what hangs on it may hold a level in a way that nothing here describes */
 extern const bool nh_loaded[]; /* by node: something else than joints and pins hangs on it */
 extern const int nh_chips[];   /* by core: the part it is in, in the order of the parts */
 extern const int nh_binds[];   /* element parameters that move with a stimulus */

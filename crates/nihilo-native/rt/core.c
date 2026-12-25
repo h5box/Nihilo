@@ -24,7 +24,7 @@
 #define HOT static inline __attribute__((always_inline))
 
 /* What one pin is told by its part; the circuit forgets it with the supply. */
-enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4, HELD = 1 << 5, RAISED = 1 << 6 };
+enum { OUT = 3, PULL = 3 << 2, LOADED = 1 << 4, HELD = 1 << 5, RAISED = 1 << 6, HUNG = 1 << 7 };
 
 /* A wake-up of a part, or the hold time of SDA at one of its ports. */
 typedef struct alarm_info {
@@ -315,7 +315,7 @@ static nh_due earliest(nh_device *d) {
 static void forget_part(nh_device *d, int part) {
     const nh_part_info *info = &nh_parts[part];
     for (int i = info->first_pin; i < info->first_pin + info->pins; i++) {
-        outs_of(d)[i] &= HELD | RAISED;
+        outs_of(d)[i] &= HELD | RAISED | HUNG;
     }
     for (int i = info->first_port; i < info->first_port + info->ports; i++) {
         memset(nh_bus_at(d, i), 0, sizeof(nh_bus));
@@ -1190,6 +1190,9 @@ bool nh_has_held(nh_device *d, int pin) {
 bool nh_has_raised(nh_device *d, int pin) {
     return (outs_of(d)[pin] & RAISED) != 0;
 }
+bool nh_has_hung(nh_device *d, int pin) {
+    return (outs_of(d)[pin] & HUNG) != 0;
+}
 void nh_raises(nh_device *d, int pin) {
     outs_of(d)[pin] |= HELD | RAISED;
 }
@@ -1263,6 +1266,19 @@ double nh_volts(nh_part *p, int pin) {
     nh_device *d = device_of(p);
     int n = pin_number(p, "nh_volts", pin);
     return nh_circuit_volts(nh_circuit_at(d), nh_time_of(d), nh_pins[n].net);
+}
+
+bool nh_hangs(nh_part *p, int pin) {
+    nh_device *d = nh_acting(p, "nh_hangs");
+    int n = pin_number(p, "nh_hangs", pin);
+    if (!nh_pins[n].input) {
+        nh_die("`%s`: nh_hangs() for pin %d, which has no input", nh_parts[p->index].path, pin);
+    }
+    if (!p->on || !nh_talk_hangs(d, n)) {
+        return false;
+    }
+    outs_of(d)[n] |= HUNG;
+    return true;
 }
 
 double nh_stimulus(nh_part *p, int index) {

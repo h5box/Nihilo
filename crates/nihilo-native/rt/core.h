@@ -350,6 +350,7 @@ void nh_put(nh_device *d, int pin, nh_out out);
 bool nh_has_held(nh_device *d, int pin);
 /* It has ever driven its net high, by itself or in a train of pulses. */
 bool nh_has_raised(nh_device *d, int pin);
+bool nh_has_hung(nh_device *d, int pin);
 /* A train of pulses does so. */
 void nh_raises(nh_device *d, int pin);
 /* A change that the circuit heard of. */
@@ -600,6 +601,8 @@ void nh_talk_edge(nh_device *d, int part, int pin, bool high);
 void nh_talk_pin(nh_device *d, int pin);
 void nh_talk_param(nh_device *d, int param);
 void nh_talk_touch(nh_device *d, int net, const nh_injection *what);
+/* See nh_hangs(). */
+bool nh_talk_hangs(const nh_device *d, int pin);
 /* The pin is told something else. */
 void nh_train_ends(nh_device *d, int pin);
 /* Whether pulses or a character are under way at an output, and the level that it has at this moment. */

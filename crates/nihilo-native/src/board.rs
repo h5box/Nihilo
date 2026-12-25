@@ -6,9 +6,10 @@ use crate::names::model_header;
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
 use nihilo_ir::{
-    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetKind, Node, Part, PartId, PinKind, PinRef, StimulusDef, Threshold,
+    Behavior, BehaviorKind, Design, Diag, ElementKind, Interface, NetKind, Node, Part, PartClass, PartId, PinKind, PinRef, StimulusDef,
+    Threshold,
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write;
 
 /// The behaviour of a part type: a C file, compiled with the names of that type.
@@ -116,6 +117,8 @@ pub fn source(d: &Design) -> Result<String, Diag> {
     let fixed = |net: usize| d.nets.get(net).is_some_and(|n| n.kind != NetKind::Signal);
     table("bool nh_fixed[]", &(0..nets).map(|n| fixed(n).to_string()).collect::<Vec<_>>(), "0");
     table("bool nh_loaded[]", &(0..nodes).map(|n| t.loaded.contains(&n).to_string()).collect::<Vec<_>>(), "0");
+    let unsure = t.unsure();
+    table("bool nh_unsure[]", &(0..nodes).map(|n| unsure.contains(&n).to_string()).collect::<Vec<_>>(), "0");
     table("int nh_binds[]", &t.binds, "0");
     table("int nh_chips[]", &d.mcus().map(|p| p.to_string()).collect::<Vec<_>>(), "-1");
     let _ = writeln!(out, "\nconst nh_board_info nh_board = {{\"{}\", {counts}, {}, {}}};", identity(d), d.mcus().count(), t.motors.len());
@@ -140,6 +143,8 @@ struct Tables<'a> {
     inside: BTreeMap<(PartId, String), usize>,
     /// Nodes on which something hangs that is no joint.
     loaded: Vec<usize>,
+    /// Those of them that may hold a level: a capacitor holds none for long.
+    holding: BTreeSet<usize>,
     value_count: usize,
 }
 
@@ -192,6 +197,7 @@ impl<'a> Tables<'a> {
             wrong: Vec::new(),
             inside: BTreeMap::new(),
             loaded: Vec::new(),
+            holding: BTreeSet::new(),
             value_count: 0,
         }
     }
@@ -287,7 +293,12 @@ impl<'a> Tables<'a> {
                     let at: Vec<String> = (0..3).map(|i| nodes.get(i).map_or("-1".into(), |n| n.to_string())).collect();
                     self.joints.push(format!("{{{kind}, {id}, {{{}}}, {param}, {params}}}", at.join(", ")));
                 }
-                None => self.loaded.extend(nodes),
+                None => {
+                    if e.kind != ElementKind::Capacitor {
+                        self.holding.extend(&nodes);
+                    }
+                    self.loaded.extend(nodes);
+                }
             }
             if is_motor(e) {
                 match &turns[..] {
@@ -304,6 +315,31 @@ impl<'a> Tables<'a> {
             }
             param += params;
         }
+    }
+
+    /// Nodes on which something hangs whose effect on a level `rt/talk.c` cannot work out: `holding`, and pins of
+    /// which neither a model nor an element of the circuit says what they do. Contacts that lead out of the device
+    /// do nothing by themselves.
+    fn unsure(&self) -> BTreeSet<usize> {
+        let mut out = self.holding.clone();
+        for (id, part) in self.d.parts.iter().enumerate() {
+            let def = self.d.def(id);
+            if matches!(def.class, PartClass::Connector | PartClass::TestPoint) {
+                continue;
+            }
+            for (pin, p) in def.pins.iter().enumerate().take(part.pins.len()) {
+                let in_circuit = || part.elements.iter().any(|e| e.nodes.contains(&Node::Pin(pin)));
+                let known = match p.kind {
+                    PinKind::Input | PinKind::NoConnect => true,
+                    PinKind::Output | PinKind::Bidir | PinKind::OpenDrain => def.behavior.is_some() || in_circuit(),
+                    _ => in_circuit(),
+                };
+                if !known {
+                    out.insert(self.numbers.net(PinRef { part: id, pin }));
+                }
+            }
+        }
+        out
     }
 
     fn node(&mut self, part: PartId, node: &Node) -> usize {
