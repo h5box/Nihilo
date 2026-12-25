@@ -2,7 +2,7 @@
 use passive
 use block/rail-3v3
 use world/bench-load
-use world/bench-supply
+use world/bench-touch
 
 device Rail3v3Test {
     net VIN 5V
@@ -15,7 +15,7 @@ device Rail3v3Test {
     x.v3v3 -- V3V3
     x.good -- GOOD
     harness {
-        s: BenchSupply
+        s: Cable
         s.P -- VIN
         s.N -- GND
         load: BenchLoad
@@ -58,4 +58,14 @@ scenario shorted for 1.6s {
     at 1s set load.shorted 0
     expect volts V3V3 3.25V..3.35V from 1.05s
     expect volts GOOD 3.2V..3.4V from 1.4s
+}
+
+// A metre of cable that is live already, at the most that USB may give. The chip bears 6.5 V.
+scenario live-plug for 400ms {
+    set s.volts 5.5V
+    set s.plugged 0
+    at 1ms set s.plugged 1
+    expect volts VIN -0.5V..6.5V
+    expect volts V3V3 -0.1V..3.4V
+    expect volts GOOD 3.2V..3.4V from 300ms
 }

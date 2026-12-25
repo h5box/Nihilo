@@ -53,7 +53,7 @@ part SerialNode {
     pin 1 TX output drive 50ohm
     pin 2 RX input vih 2V vil 0.8V
     pin 3 GND ground
-    // Seen from the device: what it sends arrives at RX.
+    // Named as at a controller: joined to the port of a transceiver, or RX to the TX of a device.
     port line uart { tx TX; rx RX }
     stimulus connected 1 0..1 "plugged in; without it TX does not feed a device that is off"
     behavior "serial_node.c" { symbol serial_node }

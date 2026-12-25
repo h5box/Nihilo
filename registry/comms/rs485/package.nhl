@@ -43,10 +43,14 @@ part Thvd1450 {
     port line uart { tx D; rx R }
     port bus rs485 { a A; b B }
     model {
-        switch high_a VCC A ron 18ohm
-        switch low_a A GND ron 18ohm
-        switch high_b VCC B ron 18ohm
-        switch low_b B GND ron 18ohm
+        diode up_a VCC UP_A is 1uA n 0.05
+        switch high_a UP_A A ron 18ohm
+        switch low_a A DOWN_A ron 18ohm
+        diode down_a DOWN_A GND is 1uA n 0.05
+        diode up_b VCC UP_B is 1uA n 0.05
+        switch high_b UP_B B ron 18ohm
+        switch low_b B DOWN_B ron 18ohm
+        diode down_b DOWN_B GND is 1uA n 0.05
         resistor in_a A GND ohms 240kohm
         resistor in_b B GND ohms 240kohm
     }
@@ -93,10 +97,14 @@ part Thvd2450 {
     port line uart { tx D; rx R }
     port bus rs485 { a A; b B }
     model {
-        switch high_a VCC A ron 15.5ohm
-        switch low_a A GND ron 15.5ohm
-        switch high_b VCC B ron 15.5ohm
-        switch low_b B GND ron 15.5ohm
+        diode up_a VCC UP_A is 1uA n 0.05
+        switch high_a UP_A A ron 15.5ohm
+        switch low_a A DOWN_A ron 15.5ohm
+        diode down_a DOWN_A GND is 1uA n 0.05
+        diode up_b VCC UP_B is 1uA n 0.05
+        switch high_b UP_B B ron 15.5ohm
+        switch low_b B DOWN_B ron 15.5ohm
+        diode down_b DOWN_B GND is 1uA n 0.05
         resistor in_a A GND ohms 160kohm
         resistor in_b B GND ohms 160kohm
     }
@@ -141,10 +149,14 @@ part Sn65hvd75 {
     port line uart { tx D; rx R }
     port bus rs485 { a A; b B }
     model {
-        switch high_a VCC A ron 17.5ohm
-        switch low_a A GND ron 17.5ohm
-        switch high_b VCC B ron 17.5ohm
-        switch low_b B GND ron 17.5ohm
+        diode up_a VCC UP_A is 1uA n 0.05
+        switch high_a UP_A A ron 17.5ohm
+        switch low_a A DOWN_A ron 17.5ohm
+        diode down_a DOWN_A GND is 1uA n 0.05
+        diode up_b VCC UP_B is 1uA n 0.05
+        switch high_b UP_B B ron 17.5ohm
+        switch low_b B DOWN_B ron 17.5ohm
+        diode down_b DOWN_B GND is 1uA n 0.05
         resistor in_a A GND ohms 96kohm
         resistor in_b B GND ohms 96kohm
     }
@@ -189,10 +201,14 @@ part Sp3485 {
     port line uart { tx DI; rx RO }
     port bus rs485 { a A; b B }
     model {
-        switch high_a VCC A ron 20ohm
-        switch low_a A GND ron 20ohm
-        switch high_b VCC B ron 20ohm
-        switch low_b B GND ron 20ohm
+        diode up_a VCC UP_A is 1uA n 0.05
+        switch high_a UP_A A ron 20ohm
+        switch low_a A DOWN_A ron 20ohm
+        diode down_a DOWN_A GND is 1uA n 0.05
+        diode up_b VCC UP_B is 1uA n 0.05
+        switch high_b UP_B B ron 20ohm
+        switch low_b B DOWN_B ron 20ohm
+        diode down_b DOWN_B GND is 1uA n 0.05
         resistor in_a A GND ohms 15kohm
         resistor in_b B GND ohms 15kohm
     }
@@ -237,10 +253,14 @@ part Max3485 {
     port line uart { tx DI; rx RO }
     port bus rs485 { a A; b B }
     model {
-        switch high_a VCC A ron 20ohm
-        switch low_a A GND ron 20ohm
-        switch high_b VCC B ron 20ohm
-        switch low_b B GND ron 20ohm
+        diode up_a VCC UP_A is 1uA n 0.05
+        switch high_a UP_A A ron 20ohm
+        switch low_a A DOWN_A ron 20ohm
+        diode down_a DOWN_A GND is 1uA n 0.05
+        diode up_b VCC UP_B is 1uA n 0.05
+        switch high_b UP_B B ron 20ohm
+        switch low_b B DOWN_B ron 20ohm
+        diode down_b DOWN_B GND is 1uA n 0.05
         resistor in_a A GND ohms 12kohm
         resistor in_b B GND ohms 12kohm
     }
@@ -286,10 +306,14 @@ part Sp485e {
     port line uart { tx DI; rx RO }
     port bus rs485 { a A; b B }
     model {
-        switch high_a VCC A ron 30ohm
-        switch low_a A GND ron 30ohm
-        switch high_b VCC B ron 30ohm
-        switch low_b B GND ron 30ohm
+        diode up_a VCC UP_A is 1uA n 0.05
+        switch high_a UP_A A ron 30ohm
+        switch low_a A DOWN_A ron 30ohm
+        diode down_a DOWN_A GND is 1uA n 0.05
+        diode up_b VCC UP_B is 1uA n 0.05
+        switch high_b UP_B B ron 30ohm
+        switch low_b B DOWN_B ron 30ohm
+        diode down_b DOWN_B GND is 1uA n 0.05
         resistor in_a A GND ohms 15kohm
         resistor in_b B GND ohms 15kohm
     }

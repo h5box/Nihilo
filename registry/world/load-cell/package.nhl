@@ -9,8 +9,8 @@ part LoadCell350 {
     pin 3 SN passive
     pin 4 EN passive
     stimulus load 0 -0.1..2 "share of its full load"
-    stimulus plus_wire 1 0..1 "whether the wire of S+ is whole"
-    stimulus minus_wire 1 0..1 "whether the wire of S- is whole"
+    stimulus plus_wire 1 0..1 passing "whether the wire of S+ is whole"
+    stimulus minus_wire 1 0..1 passing "whether the wire of S- is whole"
     model {
         resistor a EP P ohms 350ohm
         resistor b P EN ohms 350ohm
@@ -19,5 +19,5 @@ part LoadCell350 {
         switch plus P SP ron 1mohm roff 1Gohm closed plus_wire
         switch minus N SN ron 1mohm roff 1Gohm closed minus_wire
     }
-    behavior "scale.c" { symbol scale }
+    behavior "load-cell.c" { symbol load_cell }
 }

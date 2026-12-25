@@ -3,12 +3,12 @@
 
 #define STEP (1003 * NH_NS)
 
-typedef struct valve {
+typedef struct magnet {
     double mean;
-} valve;
+} magnet;
 
 static void wake(nh_part *p, void *state) {
-    valve *v = state;
+    magnet *v = state;
     double volts = nh_volts(p, PIN_MID) - nh_volts(p, PIN_N);
     v->mean += (volts - v->mean) * (double)STEP / (500.0 * NH_US);
     nh_tune(p, ELEM_SEEN_VOLTS, v->mean);
@@ -20,4 +20,4 @@ static void power(nh_part *p, void *state, bool on) {
         wake(p, state);
 }
 
-const nh_model valve_model = {.name = "valve", .state_size = sizeof(valve), .power = power, .wake = wake};
+const nh_model coil = {.name = "coil", .state_size = sizeof(magnet), .power = power, .wake = wake};

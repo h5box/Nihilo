@@ -7,3 +7,4 @@
 /registry/**/test/**/nihilo.lock
 /examples/lever/**/nihilo.lock
 /examples/truth/**/nihilo.lock
+/examples/blocks/**/nihilo.lock

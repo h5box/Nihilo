@@ -23,7 +23,7 @@ static void stimulus(nh_part *p, void *state, int index, double value) {
         bend(p, value);
 }
 
-const nh_model scale = {
+const nh_model load_cell = {
     .power = power,
     .stimulus = stimulus,
 };

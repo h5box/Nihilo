@@ -15,10 +15,10 @@ module Input24 {
     // How fast the output rises: 1.16 V/ms with 100 nF, half of that with twice as much. What charges the
     // capacitors behind it is their capacitance times this: 0.54 A for 470 uF.
     param slope capacitance 100nF
-    port vin 24V amps 1.8A
+    port vin amps 1.8A
     port gnd ground
     // Whatever hangs here has a capacitor of 1 uF or more; the chip is measured with that.
-    port vout 24V amps 1.8A
+    port vout amps 1.8A
     // 0.78 V for each ampere and 20 mV more, for a converter.
     port amps
     // Open drain, low while the output is not there or more flows than may.
