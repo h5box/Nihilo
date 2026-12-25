@@ -8,6 +8,7 @@ use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
 use nihilo_lang::Project;
 use nihilo_native::{Firmware, Image, Injection, RunOptions, Session, SessionOptions, Snapshot, build_with};
+use std::collections::BTreeMap;
 
 /// Seconds between two looks at what the terminal has received.
 const POLL: f64 = 0.02;
@@ -195,6 +196,8 @@ pub struct Bench<'a> {
     limit: Option<f64>,
     /// What the terminal received before the present part of the story.
     heard: String,
+    /// See [`Bench::complaints`].
+    complained: BTreeMap<String, String>,
     /// How much of the text earlier steps have read. What the board said before somebody
     /// did something is no answer to that.
     read: usize,
@@ -225,6 +228,7 @@ impl<'a> Bench<'a> {
             powered: false,
             limit: None,
             heard: String::new(),
+            complained: BTreeMap::new(),
             read: 0,
             look: None,
             lost: None,
@@ -241,6 +245,21 @@ impl<'a> Bench<'a> {
     /// Work per second since the board got power, for [`Bench::mistrust`].
     pub fn pace(&mut self) -> Result<f64, Diag> {
         self.s.pace()
+    }
+
+    /// What parts say that they would not forgive, by their paths, the first of each. On a
+    /// [lost](Reading::Lost) board that is as far as it got.
+    pub fn complaints(&mut self) -> Result<BTreeMap<String, String>, Diag> {
+        for line in self.report()?.log.into_iter().filter(|l| l.fault) {
+            self.complained.entry(line.part).or_insert(line.text);
+        }
+        Ok(self.complained.clone())
+    }
+
+    /// Statistics begin anew, and with them goes what parts have said.
+    fn forget(&mut self) -> Result<(), Diag> {
+        self.complaints()?;
+        self.s.reset_stats()
     }
 
     /// Never fails: what the simulator cannot do is a reading, too.
@@ -261,7 +280,7 @@ impl<'a> Bench<'a> {
         }
         self.look = None;
         if self.powered {
-            self.s.reset_stats()?;
+            self.forget()?;
         }
         let start = self.s.now();
         let reading = match action {
@@ -339,7 +358,7 @@ impl<'a> Bench<'a> {
 
     fn measure(&mut self, action: &TestAction) -> Result<Reading, Diag> {
         if self.look.is_none() {
-            self.s.reset_stats()?;
+            self.forget()?;
             self.go(station::LOOK)?;
             let r = self.report()?;
             let amps = r.supply.avg_amps;
@@ -448,7 +467,7 @@ impl<'a> Bench<'a> {
             }
         }
         // Of a board that does not come up nobody has to look longer to know who takes the current.
-        self.s.reset_stats()?;
+        self.forget()?;
         let start = self.s.now();
         let mut dt = 10e-6;
         let mut ohms = f64::INFINITY;
@@ -629,6 +648,7 @@ impl<'a> Bench<'a> {
             origin: None,
         };
         let start = self.s.now();
+        self.complaints()?;
         self.s.begin(&self.stand.design, &story, &RunOptions::default())?;
         for (k, wanted) in tries.iter().enumerate() {
             let last = k + 1 == tries.len();

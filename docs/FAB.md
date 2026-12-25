@@ -386,6 +386,7 @@ firmware and of a person comes from the scenarios, and only from these:
 - Of a scenario with several devices the test takes one line that the first passes to the second.
 - A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one
   finds, and if there is time for it (`Q006`).
+- A part that complains on good boards and not on the usual one is named (`Q013`).
 
 The jig talks through a serial adapter at two contacts. If no scenario expects or sends anything at a
 `Terminal`, but at a `Computer` that opens the serial port the board has over USB, a cable goes into the
