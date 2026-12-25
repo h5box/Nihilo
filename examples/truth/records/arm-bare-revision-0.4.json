@@ -1,0 +1,215 @@
+{
+ "said": [
+  {
+   "name": "what lay in the pipe",
+   "asked": "",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "ping the board",
+   "asked": "ff ff c8 02 01 34",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 21.118,
+   "last_ms": 21.118
+  },
+  {
+   "name": "its model",
+   "asked": "ff ff c8 04 02 03 02 2c",
+   "got": "ff ff c8 04 00 48 4e 9d",
+   "first_ms": 20.332,
+   "last_ms": 20.332
+  },
+  {
+   "name": "all its registers",
+   "asked": "ff ff c8 04 02 00 23 0e",
+   "got": "ff ff c8 25 00 00 00 00 48 4e c8 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 01 06 ab",
+   "first_ms": 20.558,
+   "last_ms": 20.558
+  },
+  {
+   "name": "state, why, servo",
+   "asked": "ff ff c8 04 02 10 03 1e",
+   "got": "ff ff c8 05 00 00 01 00 31",
+   "first_ms": 21.371,
+   "last_ms": 21.371
+  },
+  {
+   "name": "ping servo 1, which is not there",
+   "asked": "ff ff 01 02 01 fb",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "the board again",
+   "asked": "ff ff c8 04 02 10 03 1e",
+   "got": "ff ff c8 05 00 00 01 00 31",
+   "first_ms": 10.833,
+   "last_ms": 10.833
+  },
+  {
+   "name": "the board while it waits for servo 1",
+   "asked": "ff ff c8 04 02 10 03 1e",
+   "got": "ff ff c8 05 00 00 01 00 31",
+   "first_ms": 30.163,
+   "last_ms": 30.163
+  },
+  {
+   "name": "gripper: none",
+   "asked": "ff ff c8 04 03 22 00 0e",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 20.367,
+   "last_ms": 20.367
+  },
+  {
+   "name": "read it back",
+   "asked": "ff ff c8 04 02 22 01 0e",
+   "got": "ff ff c8 03 00 00 34",
+   "first_ms": 20.562,
+   "last_ms": 20.562
+  },
+  {
+   "name": "gripper: 6 again",
+   "asked": "ff ff c8 04 03 22 06 08",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 20.34,
+   "last_ms": 20.34
+  },
+  {
+   "name": "three sockets",
+   "asked": "ff ff c8 04 03 21 03 0c",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 19.953,
+   "last_ms": 19.953
+  },
+  {
+   "name": "read it back",
+   "asked": "ff ff c8 04 02 21 01 0f",
+   "got": "ff ff c8 03 00 03 31",
+   "first_ms": 20.53,
+   "last_ms": 20.53
+  },
+  {
+   "name": "nine sockets, more than there may be",
+   "asked": "ff ff c8 04 03 21 09 06",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "read it back",
+   "asked": "ff ff c8 04 02 21 01 0f",
+   "got": "ff ff c8 03 00 03 31",
+   "first_ms": 11.32,
+   "last_ms": 11.32
+  },
+  {
+   "name": "one socket again",
+   "asked": "ff ff c8 04 03 21 01 0e",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 19.961,
+   "last_ms": 19.961
+  },
+  {
+   "name": "registers behind the last one",
+   "asked": "ff ff c8 04 02 1e 0a 09",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "a wrong sum",
+   "asked": "ff ff c8 04 02 10 03 1f",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "noise and then a question",
+   "asked": "68 65 6c 6c 6f ff ff ff ff c8 04 02 10 03 1e",
+   "got": "ff ff c8 05 00 00 01 00 31",
+   "first_ms": 42.833,
+   "last_ms": 42.833
+  },
+  {
+   "name": "where all six servos are, as LeRobot asks",
+   "asked": "ff ff fe 0a 82 38 02 01 02 03 04 05 06 26",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "the board again",
+   "asked": "ff ff c8 04 02 10 03 1e",
+   "got": "ff ff c8 05 00 00 01 00 31",
+   "first_ms": 10.899,
+   "last_ms": 10.899
+  },
+  {
+   "name": "a ping to everybody",
+   "asked": "ff ff fe 02 01 fe",
+   "got": "",
+   "first_ms": null,
+   "last_ms": null
+  },
+  {
+   "name": "the board again",
+   "asked": "ff ff c8 04 02 10 03 1e",
+   "got": "ff ff c8 05 00 00 01 00 31",
+   "first_ms": 15.481,
+   "last_ms": 15.481
+  },
+  {
+   "name": "stop",
+   "asked": "ff ff c8 04 03 20 02 0e",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 20.373,
+   "last_ms": 20.373
+  },
+  {
+   "name": "state, why, servo",
+   "asked": "ff ff c8 04 02 10 05 1c",
+   "got": "ff ff c8 07 00 00 01 00 01 00 2e",
+   "first_ms": 19.986,
+   "last_ms": 19.986
+  },
+  {
+   "name": "go on",
+   "asked": "ff ff c8 04 03 20 01 0f",
+   "got": "ff ff c8 02 00 35",
+   "first_ms": 20.51,
+   "last_ms": 20.51
+  },
+  {
+   "name": "state, why, servo",
+   "asked": "ff ff c8 04 02 10 05 1c",
+   "got": "ff ff c8 07 00 00 01 00 01 00 2e",
+   "first_ms": 20.195,
+   "last_ms": 20.195
+  },
+  {
+   "name": "all its registers",
+   "asked": "ff ff c8 04 02 00 23 0e",
+   "got": "ff ff c8 25 00 00 00 00 48 4e c8 00 00 00 00 00 00 00 00 00 00 00 01 00 01 00 00 00 00 00 00 00 00 00 00 00 00 00 01 06 ab",
+   "first_ms": 30.986,
+   "last_ms": 30.986
+  }
+ ],
+ "a thousand times": {
+  "asked": 1000,
+  "answers": {
+   "ff ff c8 05 00 00 01 00 31": 1000
+  },
+  "least_ms": 14.427,
+  "middle_ms": 20.414,
+  "most of 100_ms": 20.584,
+  "most_ms": 26.563
+ },
+ "led": {
+  "cycles": 250,
+  "asked": 50,
+  "answered": 0
+ }
+}
