@@ -71,6 +71,45 @@ Some mistakes are found only if the package says what the circuit has to do:
 - `required` or `optional` at a pin whose name does not tell;
 - `draws` at a supply pin: without it a regulator in front can only be warned about in a note.
 
+## What audits have found
+
+Sixteen of the first 54 packages, drawn by lot, were read again beside their documents. Pins, numbers and land patterns were
+right. What was wrong, or nearly:
+
+- **Limits, by a factor of ten.** All tests of all packages passed with them: hence `limits.csv`, and a device in `test/wrong/`
+  some 10 % beyond the limit that matters most. Of a connector that is the current of a contact.
+- **The same case with other pins**, SOT-23 above all. The pin table belongs to the part.
+- **The case as the supplier names it.** One part with a thermal pad is listed as `SO-8`, its brother as `SOIC-8-EP`; flash memories
+  in SOIC-8 are wider than EEPROMs. Body, pitch and span come from the maker's drawing.
+- **A copy under the number of the original.** Compare maker and number with the page of the shop.
+- **A limit that follows the supply** is written so, `over-supply 0.3V`, not as the 6.3 V that it is at 6 V.
+- **`operating` of an input** is the maker's range, not the output and the dropout; C024 looks after the headroom. A dropout read
+  without a load is none at full load.
+- **A sentence that travelled** from one package to the next and is not true there.
+- **A test with less than the least load** or without the capacitors that the maker asks for.
+
+## What is not there
+
+These stood on the list that the library began with, and are not in it. Where the table gives no reason none is on record: the
+time went to other parts. "Rare" had fewer than 1000 pieces in stock at the
+assembler on 21 December 2026.
+
+| kind | missing | instead |
+|---|---|---|
+| resistors, capacitors | sizes 0402 and 0805 of resistors, 0402 and 1210 of capacitors, all of tantalum | 0603, 0805, 1206; `capacitor/`, `passive/electrolytic`, `passive/hybrid` |
+| inductors | signal inductors, SWPA4030, SWPA6045, SWPA252012, the choke DLW21SN for USB | `inductor/fnr`, `inductor/fxl0630`, `inductor/act45b` |
+| protection | SMCJ58A, PRTR5V0U2X, a 1206 fuse for 1.1 A | `diode/tvs`, `diode/usblc6-2sc6`, `fuse/ptc-1210`, `fuse/ptc-1206` |
+| light, trimmers | SK6812MINI-E, a green lamp in 0805, trimmer 3362P | `led/ws2812b`, `led/indicator`; none for the trimmer |
+| isolation | EL357N, 6N137S, ADUM1201, ISO7741, ISO1540, ISO1050 (rare), ISO1042 | `isolator/ltv817s` for slow signals; none for fast ones, I2C and CAN |
+| USB to serial | CH340C, CH340N, CP2102N, FT232RL | `comms/usb-serial`, a controller with USB of its own |
+| supplies | TPS61088, MP2315, the adjustable AMS1117 | `power/tps55288`; `power/lmr33630`, `power/tps54202`; `power/lm317` |
+| climate, light | AHT20, HDC1080 (rare), LPS22HH, SCD41 (rare), SGP41, VEML6040, LM75B | `sensor/sht40`, `sensor/shtc3`, `sensor/bmp388`, `sensor/scd40`, `sensor/sgp40`, `sensor/tmp112`; none for colours |
+| distance | VL53L0X, VL53L1X, VL53L4CD, VL53L5CX: each needs a model of its own, and whether ST publishes all registers for it was not found out | none; `sensor/reflective` for some millimetres |
+| sound, touch | ES8311, ES7210, NS4168, MSM261DDB020, DRV2605L, the 3.5 mm socket PJ-320A | `amplifier/max98357a`, `sensor/ics43434`, `analog/pcm5100a` |
+| radio, network | SX1262 and CC1101 as bare chips, nRF24L01+, PN532 (rare), MFRC522, L76K, EC800M, LAN8720A, LAN9252 | `radio/ra-01sh`, `radio/atgm336h`, `radio/esp-at`, `comms/w5500`; none for NFC and mobile networks |
+| plugs | XT60H-M, Micro-Fit 3.0 | `connector/amass` |
+| motors, position | MP6540H (rare), TMC2226, MCF8316A (rare), TMC4671 (rare), TLE5012B, MA702, QMC6309, SS49E, ITR9606, BNO085 (rare) | `motor-driver/three-phase`, `motor-driver/trinamic`, `encoder/magnetic`, `sensor/magnetometer`, `sensor/hall`, `imu/bno055` |
+
 ## Trying it
 
     NIHILO_REGISTRY=registry nihilo -C registry/power/ap2112k/test sim    # while you write
