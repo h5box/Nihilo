@@ -1497,6 +1497,8 @@ const CYCLES: &Words<Field> = &[
     ("divisor-zeros", |c| &mut c.divisor_zeros),
     ("unaligned", |c| &mut c.unaligned),
     ("across", |c| &mut c.across),
+    ("jump-use", |c| &mut c.jump_use),
+    ("fence", |c| &mut c.fence),
     ("csr", |c| &mut c.csr),
 ];
 
