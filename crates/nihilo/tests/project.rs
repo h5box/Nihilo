@@ -116,6 +116,41 @@ fn solids_are_written() {
     assert!(files().is_empty());
 }
 
+/// A scale for honey, printed: two screws hold its disc to the bar, through a post that nobody drilled.
+#[test]
+fn screws_that_go_nowhere() {
+    let dir = Dir::new("tray");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap();
+    let check = |text: &str| {
+        std::fs::write(&main, format!("{device}\n{text}")).unwrap();
+        nihilo(&dir.0, &["check"])
+    };
+    let tray = |hole: &str, deep: &str| {
+        format!(
+            "solid Tray {{ material \"PA12\"; cylinder disc 100mm x 4mm; box post 25mm x 12mm x 12.3mm at 0mm 0mm 3mm\n\
+             hole {hole} 4.4mm in disc.bottom {deep} grid 2 x 1 by 15mm x 1mm }}\n"
+        )
+    };
+    let bar = "solid Bar { bought \"bar\" 30g; box body 30mm x 12mm x 12mm; hole threads 3.3mm in body.bottom through grid 2 x 1 by 15mm x 1mm }\n";
+    let nut = "solid Screw { bought \"screw M4 x 20\" 2g; cylinder body 4mm x 20mm }\n";
+    let found = check(&tray("screws", "through"));
+    assert_eq!(codes(&found), ["M014", "M015"], "{found:#}");
+    let text = |i: usize| found["diagnostics"][i]["message"].as_str().unwrap().to_string();
+    assert!(text(0).contains("ends 4.0 mm deep: behind it lie 11.3 mm more, as far as post"), "{}", text(0));
+    assert!(text(1).contains("Tray") && text(1).contains("screws"), "{}", text(1));
+    assert_eq!(codes(&check(&tray("cable", "through"))), ["M014"]);
+    // Drilled through, and still nobody says what for.
+    assert_eq!(codes(&check(&tray("screws", "depth 15.3mm"))), ["M015"]);
+    // The screw is bought, whatever the hole is called.
+    let found = check(&(tray("eyes", "depth 15.3mm") + nut));
+    assert!(codes(&found) == ["M015"] && found["diagnostics"][0]["message"].as_str().unwrap().contains("\"screw M4 x 20\""), "{found:#}");
+    let whole = "assembly Scale { put Bar; put Tray at 0mm 0mm 27.3mm turn x 180deg; screws hold \"M4\" 25mm in Tray.screws }\n";
+    let found = check(&(tray("screws", "depth 15.3mm") + bar + whole));
+    assert_eq!(codes(&found), [""; 0], "{found:#}");
+}
+
 /// Computed once, told each time, beside the line where the load stands now.
 #[test]
 fn what_a_solid_holds() {

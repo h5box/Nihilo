@@ -1762,6 +1762,19 @@ between them. Solder stands up, prints warp and screws pull a plate crooked: who
 plastic between, as a `solid` of its own or as the case. The millimetre is an estimate. Looked at are the pads of the board, straight up
 from them, and the ends of leads; not the metal caps of the parts, which stand higher, nor whether paint or anodising would insulate.
 
+### M014 - A hole that is not through
+
+`through` in a `solid` goes as far as the form that the hole begins in, and here it does not come out: behind its end stands more of the solid, or
+it begins below something. No screw gets in. The hint has the depth that goes through all of it. If the hole is meant to end there,
+write that `depth` instead of `through`. Asked is what is left at the end, with all cuts that follow.
+
+### M015 - Nobody says where screws go
+
+A solid has a hole whose name begins with `screw` or `bolt`, or a part of the device brings screws along as an `accessory` with their size, or as
+something `bought`, and no `assembly` puts the solid anywhere. So nobody has looked whether they reach a thread, are too long or cannot be turned: write
+the `assembly`. Not said of holes of which `hold .. with` says what sits in them, of holes that a motor brings along, and of a solid
+that an `assembly` has; there `M010` and `M011` speak.
+
 ### P001 - Too hot
 
 A part or the board gets hotter than its limit in the warmest room that `ambient` in

@@ -422,7 +422,7 @@ shortest line is drawn: two make a link or a slot, four a plate with round corne
 `left` and `right` (low and high x), `front` and `back` (low and high y). `at` has the two
 numbers that the side leaves open, so `x y` in the top and `y z` in the left; without it the hole is in
 the middle of the side. `through` goes as far as the form does, `depth 10mm` on into whatever lies
-behind. `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a cone of 90 degrees.
+behind; a `through` that ends before something else is told (`M014`). `head 10mm depth 4mm` sinks the head of a screw, `cone 6mm` one with a cone of 90 degrees.
 `ring 6 across 48mm [start 30deg]` and `grid 2 x 3 by 31mm x 20mm` make a pattern around each place.
 
 **Edges** are named by the two sides that meet there: `round bend 3mm wall.right foot.top`, `bevel rim

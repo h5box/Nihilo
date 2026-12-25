@@ -36,6 +36,7 @@ impl Check {
         diags.extend(found);
         let (solids, unmade) = solids::made(&compiled.solids, &project);
         diags.extend(unmade);
+        diags.extend(solids::loose_screws(&compiled.solids, &compiled.assemblies, Some(d)));
         let (gears, gear_numbers, weak) = solids::gears(&compiled.gears, &compiled.solids);
         diags.extend(weak);
         let (together, wrong) = pieces::assembled(&compiled.assemblies, &solids, Some(d), None);
