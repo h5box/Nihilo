@@ -96,7 +96,7 @@ device Sentinel {
 
     net V3V3 3.3V                    // a supply with its nominal voltage
     net GND ground
-    net VREF                         // a plain signal
+    net LEVEL                        // a plain signal
     net VRGB 4.4V                    // behind a diode
 
     usb: UsbPower                    // a module: socket, regulator and what they need
@@ -113,8 +113,8 @@ device Sentinel {
     mcu.i2c(bus) -- env.i2c                         // a whole interface at once
     mcu.out(led) -- rled: Res(1k) -- dled: Led(green) -- GND
     mcu.in(key) -- sw: Button -- GND
-    V3V3 -- rtop: Res(10k) -- VREF -- rbot: Res(10k) -- GND
-    mcu.adc(level) -- VREF
+    usb.vbus -- rtop: Res(10k) -- LEVEL -- rbot: Res(10k) -- GND
+    mcu.adc(level) -- LEVEL
 
     buzzer: Buzzer
     buzzer.vcc -- V3V3
@@ -1278,7 +1278,8 @@ function out pin { map { pin PB2 PB1 PA0 } }
 Two functions can coexist if they use different pins, do not claim the same
 channel, and agree on every `remap` field both mention. `attr NAME 1` in the block of a
 `map` hands anything else on to the firmware, such as `attr complementary 1` for the
-inverted output of a timer.
+inverted output of a timer. `function adc in against VDDA { .. }` names the pin whose voltage the converter compares its inputs
+with; without it the chip has a reference of its own, or nobody knows (C069).
 
 **`need`** states what the datasheet demands around the part: `decoupling PIN 100nF
 within 3mm`, `pull-up PIN 10k`, `pull-down PIN 10k`, `access PIN`,

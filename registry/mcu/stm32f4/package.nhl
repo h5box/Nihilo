@@ -199,7 +199,7 @@ part Stm32f405rg {
         map TIM5 { a PA0; b PA1 }
         map TIM8 { a PC6; b PC7 }
     }
-    function adc in {
+    function adc in against VDDA {
         map PA0 ADC1 channel 0
         map PA1 ADC1 channel 1
         map PA2 ADC1 channel 2

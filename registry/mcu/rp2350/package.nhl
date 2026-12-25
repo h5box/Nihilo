@@ -119,7 +119,7 @@ part Rp2354a {
         map PWM7 channel 1 { out GPIO14 }
         map PWM7 channel 2 { out GPIO15 }
     }
-    function adc in {
+    function adc in against ADC_AVDD {
         map GPIO26 ADC channel 0
         map GPIO27 ADC channel 1
         map GPIO28 ADC channel 2

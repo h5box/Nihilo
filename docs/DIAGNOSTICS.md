@@ -674,6 +674,15 @@ that carries all of its nets takes another one. Housings of 2.0 mm and 2.5 mm lo
 from the packages and are compared letter by letter, so two makers' numbers for one shape are told as well. Where
 either says nothing, nothing is judged.
 
+### C069 - Measured against itself
+
+The converter of most controllers says how many parts of its own supply a voltage is. A divider from that supply therefore
+gives one number for ever, and a battery behind a linear regulator is seen only as long as the regulator has something to
+spare: below that both sink together and the number stands still, so firmware that waits for a lower one waits in vain.
+The first is a warning. The second is a note with the voltage at which it begins, for supplies below 1.5 times what the
+regulator makes; for higher ones it does not matter. Reported where the package says what the converter
+compares with (`function adc in against VDDA`), and for dividers of two plain resistors.
+
 ## Static laws: purchase
 
 ### C040 - Discontinued, or about to be

@@ -451,6 +451,10 @@ pub struct FunctionDef {
     pub interface: Interface,
     pub roles: Vec<String>,
     pub maps: Vec<FunctionMap>,
+    /// The pin whose voltage a converter compares its inputs with. `None` where the chip has a reference of its own, or
+    /// where nobody has said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub against: Option<usize>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]

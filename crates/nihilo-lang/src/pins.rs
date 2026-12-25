@@ -495,11 +495,13 @@ mod tests {
             functions: vec![
                 FunctionDef {
                     interface: Interface::I2c,
+                    against: None,
                     roles: vec!["sda".into(), "scl".into()],
                     maps: vec![map(&[0, 1], "I2C1", None, Some(("I2C1", 0))), map(&[2, 3], "I2C1", None, Some(("I2C1", 1)))],
                 },
                 FunctionDef {
                     interface: Interface::Pwm,
+                    against: None,
                     roles: vec!["out".into()],
                     maps: vec![
                         map(&[0], "TIM1", Some(1), Some(("TIM1", 0))),
@@ -511,6 +513,7 @@ mod tests {
                 },
                 FunctionDef {
                     interface: Interface::Output,
+                    against: None,
                     roles: vec!["pin".into()],
                     maps: (0..6).map(|i| map(&[i], "", None, None)).collect(),
                 },

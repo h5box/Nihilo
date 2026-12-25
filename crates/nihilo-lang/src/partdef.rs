@@ -1233,13 +1233,18 @@ pub fn known_role(interface: Interface, role: &Word) -> Result<(), Diag> {
 /// ```
 fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Result<FunctionDef, Diag> {
     let interface = interface(a.next("a function")?, "a function")?;
-    let mut roles = Vec::new();
+    let (mut roles, mut against) = (Vec::new(), None);
     while a.peek().is_some() {
+        if interface == Interface::Adc && a.eat("against") {
+            against = Some(pin_arg(a.next("the pin of its reference")?, &def.pins)?);
+            break;
+        }
         let arg = a.next("a role name")?;
         let role = arg.word().ok_or_else(|| wrong(arg, "a role name"))?;
         known_role(interface, &Word { text: role.into(), span: arg.span.clone() })?;
         roles.push(role.to_string());
     }
+    a.done()?;
     if roles.is_empty() {
         return Err(Diag::error("E021", "a function needs at least one role, for example `function pwm out`").at(&n.head.span));
     }
@@ -1308,7 +1313,7 @@ fn function(n: &Syntax, a: &mut Args, def: &PartDef, diags: &mut Diags) -> Resul
         maps.push(map);
         Ok(true)
     });
-    Ok(FunctionDef { interface, roles, maps })
+    Ok(FunctionDef { interface, roles, maps, against })
 }
 
 fn need(a: &mut Args, def: &PartDef, params: &[Param]) -> Result<Need, Diag> {

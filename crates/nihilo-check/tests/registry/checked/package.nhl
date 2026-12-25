@@ -273,6 +273,7 @@ part Talker {
     pin 7 P4 bidir cell io
     pin 8 P5 bidir cell io
     function half data { map P0 UART1 }
+    function adc in against VDD { map P5 ADC1 channel 0 }
     function spi sck mosi miso { map P1 P2 P3 SPI1 }
     function out pin { map P4; map P5 }
     source { mpn "TALKER"; price 0.2USD }

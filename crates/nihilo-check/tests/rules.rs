@@ -1284,6 +1284,26 @@ fn a_battery_beside_a_socket() {
     assert_eq!(found("net VU 5V\ns.VBUS -- VU\nVU -- e: Rectifier -- VIN\nVB -- d: Rectifier -- VIN"), [""; 0]);
 }
 
+/// A converter compares with its supply: what moves along with that has always the same number.
+#[test]
+fn a_converter_does_not_see_its_own_supply_fall() {
+    let found = |volts: &str, more: &str| {
+        let base = BASE.replace("net VIN 5V", &format!("net VIN {volts}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\nmcu: Talker\nmcu.VDD -- V3\nmcu.VSS -- GND\n{more}\n}}"));
+        all.0.into_iter().filter(|d| d.code == "C069").map(|d| (d.severity, d.message)).collect::<Vec<_>>()
+    };
+    let divider = |top: &str| format!("{top} -- up: Res(10k) -- mcu.adc(level) -- down: Res(10k) -- GND");
+    assert_eq!(
+        found("3.7V", &divider("V3")),
+        [(nihilo_ir::Severity::Warning, "mcu.P5 always reads the same number, whatever V3 has: it is measured against itself".to_string())]
+    );
+    let sinks = "mcu.P5 no longer sees VIN fall below some 3.3V: reg makes V3 of it, which it is compared with and which falls along";
+    assert_eq!(found("3.7V", &divider("VIN")), [(nihilo_ir::Severity::Note, sinks.to_string())]);
+    // Far above, and what somebody turns or warms.
+    assert_eq!(found("12V", &divider("VIN")), []);
+    assert_eq!(found("3.7V", "V3 -- up: Res(10k) -- mcu.adc(level) -- lamp: Glow -- GND\nmcu.adc(level) -- down: Res(10k) -- GND"), []);
+}
+
 /// A pack with a plug of 2.0 mm goes into no socket of 2.5 mm.
 #[test]
 fn a_plug_goes_into_its_socket() {
