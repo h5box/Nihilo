@@ -835,6 +835,33 @@ with what is cut, and that the grounds of two boards differ by less than so much
 Whatever firmware does, the net stays within what `cuts` allows before the button is pressed, too. So finding it there afterwards
 proves nothing, and J021 does not come. Mostly another net is meant, or the supply that feeds it is missing in the machine.
 
+### J025 - A stop under firmware gone mad
+
+`nihilo redteam` (`nihilo redteam mad` for this alone) does not argue from the drawing as J020 and J021 do, but runs the machine.
+Every controller gets a firmware that does the worst it can with the pins that are wired: all open, pulled up, low, high, at 25 kHz
+in step, every other one against the rest, each alone at 25 kHz with the others low, each alone low with the others high, for 2 ms
+each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last 25 kHz for 50 ms.
+Supplies that a scenario sets have the highest voltage that any scenario gives them.
+
+- An error: a net of `cuts` has a voltage that is not allowed. The message has the worst voltage and the least that suffices for being
+  beyond the limit, tried pin by pin from the same moment. If no pin suffices alone it names the pattern that showed it first.
+  A transistor whose gate rests where one piece conducts and another does not (S002) is tried with the lowest threshold of its
+  datasheet as well, and the message then names it. If the net falls while all pins rest, it says so: then capacitors need longer
+  than `within`, or a smaller resistor beside them.
+- A warning: the net gets there only while nothing draws from it, and 10 kohm to ground keep it within its limit: it may just keep its
+  charge. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
+  time; the message has the peak, the longest time and the share, for whoever reads it to judge. The 10 kohm, the 20 us and the
+  hundredth are estimates of ours and no rule of any standard. A rail that jumps when a short on it opens can take the gate of a
+  P channel along.
+- A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
+
+J023 is the same thing seen in a scenario that presses the button.
+
+That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
+grounds no wire joins or only a thin one, a gate that hangs on the line of another board and keeps its charge, and chips without
+a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
+range of its threshold stay unseen, too. So the proof and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
+
 ### J030 - A pair the wrong way round
 
 A cable joins the first wire of a CAN or RS-485 pair with the second one of another board. Compare
@@ -928,7 +955,9 @@ The voltage of an input went back between `vih` and `vil` and returned without t
 switching. The simulated chip took it well; the datasheet does not promise that another
 piece does. Typical causes are slow edges, noise coupled into a long wire, a weak driver.
 Inputs that measure a voltage are left out, and those that compare it with their supply (a `vil` of 1 or
-more times that); so is the time in which the supply of the input comes up or goes down.
+more times that); so is the time in which the supply of the input comes up or goes down. An input that has just
+switched and falls back by less than a hundredth of the way between the two levels is not counted, nor one that goes
+up behind its supply; one that stays where it is while its supply rises past it is.
 
 ### S007 - An expectation that nothing judges yet
 

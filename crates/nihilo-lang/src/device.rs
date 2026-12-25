@@ -530,13 +530,13 @@ pub fn deferred(e: &mut Elab, d: &mut Design) {
                             a.eat("x");
                             l.size_mm = Some((x, y, a.size()?));
                         }
-                        "mass" => l.mass_g = Some(a.positive(Unit::Gram)?),
                         // `lasts 10h in NAME`; the scenarios are read later, see `lasting`.
                         "lasts" => {
                             let seconds = a.positive(Unit::Second)?;
                             a.expect("in")?;
                             l.lasts.push((seconds, a.word("a scenario")?.to_string()));
                         }
+                        "mass" => l.mass_g = Some(a.positive(Unit::Gram)?),
                         "board-temperature" => l.board_c = Some(a.quantity(Unit::Celsius)?),
                         _ => return Ok(false),
                     }

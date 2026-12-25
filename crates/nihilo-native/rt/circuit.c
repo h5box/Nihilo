@@ -57,6 +57,8 @@
 #define LOAD_VOLTS 1.0
 /* A net that turns twice within this share of the way between the levels of an input goes on. */
 #define SMALL_SWING 0.25
+/* Share of that way by which an input that has just switched may fall back, and is in no doubt. */
+#define HAIR 0.01
 /* Time constants of the low-passes before peaks are taken, s. */
 #define LAG 1e-6
 #define SLOW_LAG 1e-3
@@ -499,6 +501,10 @@ typedef struct watch_state {
     nh_time since;   /* a regulator: it went on `times` times since then */
     int times;
     bool high, doubt;
+    /* A doubt: it went further than a HAIR beyond the level, and that far back from where it was sure. */
+    bool deep, back;
+    double sure;    /* V it had when its level was beyond doubt the last time and its supply was there, or NAN */
+    double entered; /* V it had when the doubt began */
 } watch_state;
 
 typedef struct net_state {
@@ -2862,18 +2868,38 @@ static void leave_level(nh_circuit *c, int p, double v, int way, bool jumped) {
     n->way = (int8_t)way;
 }
 
-/* How often an input was in doubt and came back without switching. */
-static void doubt(nh_circuit *c, int w, double v) {
+/* V by which v is beyond the level that this input would have to pass to switch, on the side where it is sure. */
+static double beyond(const watch_state *q, double v) {
+    return q->high ? v - q->up : q->down - v;
+}
+
+/* How often an input was in doubt and came back without switching, on its net's way from v0 at `from` to v1. One that
+ * goes up behind its supply, whose levels are ahead of it, is in none; one that stays where it is while they pass it
+ * is. */
+static void doubt(nh_circuit *c, int w, nh_time from, double v0, double v1) {
     watch_state *q = &watch_of(c)[w];
-    bool sure = q->high ? v >= q->up : v <= q->down;
-    if (sure != q->doubt)
-        return;
     const nh_watch_def *d = &nh_design.watch[w];
-    if (d->kind != NH_CELL || !is_active(c, w) || (!sure && !is_steady(c, w)))
+    if (d->kind != NH_CELL || !is_active(c, w))
         return;
-    if (sure)
-        pin_of(c)[d->index].doubtful++;
-    q->doubt = !sure;
+    bool steady = is_steady(c, w);
+    double far = beyond(q, v1), hair = HAIR * (q->up - q->down);
+    if (far >= 0) {
+        if (q->doubt && q->deep && (q->back || fabs(v1 - q->entered) <= hair))
+            pin_of(c)[d->index].doubtful++;
+        q->doubt = q->deep = q->back = false;
+        q->sure = steady ? v1 : NAN;
+        return;
+    }
+    if (!q->doubt) {
+        if (steady && isnan(q->sure) && from >= part_of(c)[nh_design.pin[d->index].part].since && beyond(q, v0) >= 0)
+            q->sure = v0;
+        if (!steady || isnan(q->sure))
+            return;
+        q->entered = v1;
+        q->doubt = true;
+    }
+    q->deep |= far < -hair;
+    q->back |= beyond(q, v1) < beyond(q, q->sure) - hair;
 }
 
 /* What flowed through the protection of a pin: its peak, its charge, and what the
@@ -4000,8 +4026,8 @@ static void count_closed(nh_circuit *c, int k, nh_time to) {
     if (s->doubtful || w.u1 != 0 || !f->clean) {
         s->doubtful = false;
         for (int i = d->watches; i < d->watches + d->watch_count; i++) {
-            doubt(c, i, v1);
-            s->doubtful |= watch_of(c)[i].doubt;
+            doubt(c, i, from, v0, v1);
+            s->doubtful |= watch_of(c)[i].doubt || isnan(watch_of(c)[i].sure);
         }
     }
     if (s->clamped)
@@ -4734,7 +4760,7 @@ static void count_modes(nh_circuit *c, int k, nh_time to) {
             count_guard_modes(m, q->at - d->at, &pin_of(c)[pin], &w, to);
     }
     for (int i = d->watches; i < d->watches + d->watch_count; i++)
-        doubt(c, i, v1[nh_design.watch[i].at - d->at]);
+        doubt(c, i, from, v0[nh_design.watch[i].at - d->at], v1[nh_design.watch[i].at - d->at]);
     for (int j = 0; j < m->states; j++)
         m->left[j] = w.to[j];
     s->counted = to;
@@ -5712,7 +5738,7 @@ static void count_steps(nh_circuit *c, int k, nh_time to) {
     follow_nets(c, k, from, to, a, b);
     follow_pins(c, k, from, to, a, b);
     for (int i = d->watches; i < d->watches + d->watch_count; i++)
-        doubt(c, i, b[nh_design.watch[i].at - d->at]);
+        doubt(c, i, from, a[nh_design.watch[i].at - d->at], b[nh_design.watch[i].at - d->at]);
     count_motors(c, k, from, to);
     s->counted = to;
     note_draw(c, to);
@@ -7249,7 +7275,8 @@ static void flip_cell(nh_circuit *c, int w) {
     watch_state *q = &watch_of(c)[w];
     int pin = nh_design.watch[w].index, net = nh_design.pin[pin].net;
     bool high = q->high = !q->high;
-    q->doubt = false;
+    q->doubt = q->deep = q->back = false;
+    q->sure = is_steady(c, w) ? high ? q->up : q->down : NAN;
     enqueue(c, EDGE, pin, 0, (nh_event){NH_EV_EDGE, pin, high});
     if (nh_design.net[net].cell != w)
         return;
@@ -7558,8 +7585,10 @@ static void switch_on(nh_circuit *c, int part, nh_time t) {
         const nh_watch_def *f = &nh_design.watch[w];
         watch_state *q = &watch_of(c)[w];
         levels(c, w, x_of(c), t, &q->up, &q->down);
-        q->high = value_at(c, f->cluster, f->at, t) >= q->up;
-        q->doubt = false;
+        double v = value_at(c, f->cluster, f->at, t);
+        q->high = v >= q->up;
+        q->doubt = q->deep = q->back = false;
+        q->sure = is_steady(c, w) && beyond(q, v) >= 0 ? v : NAN;
         if (q->high)
             enqueue(c, COMES_ON, part, 1 + i - d->pins, (nh_event){NH_EV_EDGE, i, true});
         aim_again(c, f->cluster, t);

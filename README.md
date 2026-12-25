@@ -169,3 +169,9 @@ cargo test --workspace
 ```
 
 ngspice、QEMU、KiCad、gerbv 和 OpenCASCADE 只在测试里当裁判；没有装的话，相应的测试会说明并跳过（`cargo test --workspace -- --show-output` 能看到）。
+
+## 许可证
+
+Nihilo 用 [Apache License 2.0](LICENSE)：谁都可以免费使用、修改、拿去做生意；转发时带上许可证和 [NOTICE](NOTICE)，改过的文件注明改过。作者不提供任何担保。来自别人的部分和它们各自的许可证，逐条写在 NOTICE 里。
+
+你用它做的设备不必因此公开：设备的源文件和工厂文件怎么处理由你决定。固件里会编进 `registry/` 的驱动，它们也是 Apache-2.0，发布固件时附上许可证和 NOTICE。

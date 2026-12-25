@@ -16,7 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define PROTOCOL 10
+#define PROTOCOL 11
 
 enum {
     START,
@@ -40,6 +40,7 @@ enum {
     MOVE,
     KNOBS,
     PARAMS,
+    MEMORY,
     REQUESTS
 };
 enum { DONE, BUSY, REFUSED, UNSOLVED, STUCK };
@@ -220,6 +221,11 @@ static void put_stats(nh_device *d) {
         nh_die("out of memory");
     }
     nh_circuit_stats(nh_circuit_at(d), d->now, n, p, q, &s);
+    for (int i = 0; i < nh_board.parts; i++) {
+        /* What goes out through a shaft does not warm the part. No model gives more than it has taken. */
+        double heat = q[i].joules - nh_shaft_work(d, i);
+        q[i].joules = heat > 0 ? heat : 0;
+    }
     put(&s, sizeof s);
     put(q, parts * sizeof *q);
     for (int i = 0; i < nh_board.pins; i++) {
@@ -781,6 +787,41 @@ static bool hold(reader *r) {
     return true;
 }
 
+/* As a debugger does while the program runs: puts these bytes into the RAM of a chip, then tells what stands there. */
+static bool memory(reader *r) {
+    int first, last;
+    if (!get_nodes(r, &first, &last)) {
+        return false;
+    }
+    int part = get_i32(r), core = 0;
+    uint32_t address = get_u32(r), told = get_u32(r), length = get_u32(r);
+    const uint8_t *bytes = get(r, length);
+    if (!complete(r) || !in_range("part", part, nh_board.parts)) {
+        return false;
+    }
+    while (core < nh_board.cores && nh_chips[core] != part) {
+        core++;
+    }
+    const nh_firmware *f = core < nh_board.cores ? nh_programs[core].firmware : NULL;
+    if (!f) {
+        return refuse("`%s` has no program", nh_parts[part].path);
+    }
+    uint32_t at = address - f->ram_base, most = told > length ? told : length;
+    if (address < f->ram_base || at > f->ram_size || most > f->ram_size - at) {
+        return refuse("`%s` has no RAM at 0x%08x", nh_parts[part].path, address);
+    }
+    for (int i = first; i <= last; i++) {
+        nh_device *d = nh_device_at(i);
+        uint8_t *ram = f->ram(nh_state_at(d, part)) + at;
+        if (length) {
+            memcpy(ram, bytes, length);
+            d->acted = d->now;
+        }
+        put(ram, told);
+    }
+    return true;
+}
+
 static bool breaks(reader *r) {
     int first, last;
     if (!get_nodes(r, &first, &last)) {
@@ -1012,7 +1053,7 @@ static void serve(void) {
         [INJECT] = inject,   [HOLD] = hold,     [BREAK] = breaks,  [VOLTS] = volts,   [SNAPSHOT] = snapshot,
         [RESTORE] = restore, [REPORT] = report, [FORGET] = forget, [ALLOW] = allow,   [WORKED] = worked,
         [COUNTS] = counts,   [HEAR] = hear,     [MOTION] = motion, [MOVE] = move,     [KNOBS] = knobs,
-        [PARAMS] = params,
+        [PARAMS] = params,   [MEMORY] = memory,
     };
     uint32_t length;
     receive((uint8_t *)&length, sizeof length);

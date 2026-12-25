@@ -200,3 +200,45 @@ fn a_motor_without_a_shaft_is_refused() {
     let e = nihilo_native::build(&p, &fake::compile(&p)).unwrap_err();
     assert_eq!(e.0.iter().map(|d| (d.code.as_str(), d.subject[0].as_str())).collect::<Vec<_>>(), [("S015", "m")]);
 }
+
+/// Energy is neither made nor lost: what the supply gives warms it by its resistance, and the motor by its copper, its friction
+/// and the load that brakes it, or is in the turning rotor at the end.
+#[test]
+fn all_that_a_motor_takes_becomes_heat_or_motion() {
+    let (d, image) = built(
+        "",
+        "m: Brushed(inertia: 1e-5, dry: 0.002, viscous: 2e-5)\nm.GND -- GND\nm.A -- VDD\nm.B -- GND",
+        &story("at 100ms set m.load -0.02\nat 199.999ms set m.look 999", "m"),
+    );
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity: f, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+        let n = &r.nodes[0];
+        let last: Vec<f64> = n.log.last().unwrap().text.split(' ').map(|w| w.parse().unwrap()).collect();
+        let heat = n.parts.iter().map(|p| p.avg_watts).sum::<f64>() * r.seconds;
+        let motion = 1e-5 * last[1] * last[1] / 2.0 + 1e-3 * last[2] * last[2] / 2.0;
+        assert!(motion > 0.05 * heat, "{motion} J of {heat} J");
+        assert!((heat + motion - n.supply.joules).abs() < 1e-3 * n.supply.joules, "{f:?}: {heat} + {motion}, not {} J", n.supply.joules);
+    }
+}
+
+/// A drive that gives 0.02 N m at some hundred rad/s has 0.5 W to lose, whatever it takes from the supply; and what it gives
+/// becomes heat where it rubs.
+#[test]
+fn what_leaves_through_a_shaft_warms_nobody_there() {
+    let harness = "m: Brushed(inertia: 1e-6, dry: 0.002, viscous: 5e-5)\nm.GND -- GND\nm.A -- LOOSE\nm.B -- GND";
+    let board = "u: Drives\nu.VM -- VDD\nu.GND -- GND\nu.out -- m.out\nnet LOOSE\nLOOSE -- r: Res(10k) -- GND";
+    let (d, image) = built(board, harness, "at 1ms set u.torque 0.02");
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity: f, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
+        let n = &r.nodes[0];
+        let [drive, motor] = ["u", "m"].map(|p| n.parts[d.part_by_path(p).unwrap()].avg_watts);
+        // Towards 0.018 / 5e-5 rad/s with J / 5e-5 s; what the rotor has at the end is no heat yet.
+        let (speed, tau, t) = (0.018 / 5e-5, 1e-6 / 5e-5, 0.199f64);
+        let left = 1.0 - (-t / tau).exp();
+        let given = 0.02 * speed * (t - tau * left) - 1e-6 * (speed * left).powi(2) / 2.0;
+        assert!((drive - 0.5).abs() < 0.01, "{f:?}: {drive} W in the drive");
+        assert!((motor * r.seconds / given - 1.0).abs() < 5e-3, "{f:?}: {} J in the motor, not {given}", motor * r.seconds);
+    }
+}

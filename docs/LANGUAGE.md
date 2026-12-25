@@ -282,7 +282,7 @@ letters, digits and signs of ASCII, and `µ Ω ° ±`.
 ```
 enclosure { wall 2mm; gap 0.4mm; below 3mm; above 0.8mm; corner 3mm; material "PLA"; color "#2b2f36" }     // PLA, PETG, ABS or ASA
 
-limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; mass 80g; board-temperature 70C }
+limits { quantity 50; cost 8USD; ambient -10C..50C; supply-current 60mA; size 60mm x 50mm x 25mm; mass 80g; board-temperature 70C; lasts 10h in too-hot }
 
 evolve {
     vary rled in 220ohm..4.7k            // every stocked value in the range
@@ -301,8 +301,8 @@ PART`, `rise-time NET`, `ripple NET`. `maximize` asks for as much as possible of
 `cost 8USD from 100` holds at 100 pieces, whatever `quantity` is: so the first five can be ordered of what is meant to
 be cheap in a series. Without `from` it holds at `quantity`.
 
-`lasts 10h in evening` asks `sim` whether a full battery, such as `world/battery-pack` in the harness, lasts that long at
-what the scenario `evening` draws on average. It may stand several times, for several scenarios. Without it `sim` still
+`lasts 10h in too-hot` asks `sim` whether a full battery, such as `world/battery-pack` in the harness, lasts that long at
+what the scenario `too-hot` draws on average. It may stand several times, for several scenarios. Without it `sim` still
 says how long the battery lasts.
 
 Without `limits` a device is made 5 times and used at 0 to 40 C, and nothing else is
@@ -860,6 +860,7 @@ the part gets if the scenario goes on for good. `nihilo view` shows every scenar
 moves and presses each stop, always while a joint is at its fastest. No joint may be faster than its `speed` or get more than its
 `torque` from its drive (R015), no part may be overloaded (R003), a stop has to stop (R016), and after a loose plug the
 machine has to keep the promises of the scenario again (R017). So give every joint its limits.
+Then it presses each stop while firmware gone mad moves all pins of all controllers, and says what the nets of `cuts` still get (J025).
 
 ## What the compiler adds
 

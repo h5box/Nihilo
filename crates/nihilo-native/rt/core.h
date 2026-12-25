@@ -201,6 +201,8 @@ typedef struct nh_shaft {
     double lowest, highest;
     double rotor;   /* what the parts say of the inertia */
     double fastest; /* rad/s either way, since the statistics began */
+    /* rad that it went either way, and the integral of the squared speed where something is viscous. */
+    double path, square;
     /* It belongs to bodies: then all that hangs on it has this inertia, with the rotor, and this torque. */
     bool lent;
     double lent_inertia, lent_torque;
@@ -211,6 +213,9 @@ typedef struct nh_turner {
     /* Torque of the motor among the elements of the part until it is asked again, and what it was at that moment. */
     double drive, seen;
     bool stops;
+    /* J that the part has given to the shaft, without that motor and less its own friction, up to the moment at
+     * which the shaft was at `angle` after `path` and `square`. */
+    double work, angle, path, square;
 } nh_turner;
 
 typedef enum { NH_SET, NH_PULSE, NH_AMBIENT, NH_SEND, NH_PARAM, NH_HANG } nh_deed_kind;
@@ -633,6 +638,8 @@ void nh_shaft_reset_stats(nh_device *d);
 void nh_shaft_lend(nh_device *d, int net, double angle, double speed, double inertia, double torque);
 /* What a part has said about its shafts is gone with its supply. */
 void nh_shaft_power(nh_device *d, int part);
+/* J that has left this part through its shafts since the statistics began; less than 0 if they have brought it some. */
+double nh_shaft_work(const nh_device *d, int part);
 /* Motors and shafts tell each other what they do. */
 void nh_shaft_due(nh_device *d);
 

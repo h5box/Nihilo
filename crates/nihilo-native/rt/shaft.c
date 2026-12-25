@@ -65,6 +65,17 @@ static void note_speed(nh_shaft *s, double speed) {
     s->fastest = fabs(speed) > s->fastest ? fabs(speed) : s->fastest;
 }
 
+/* What the way to `angle`, where it still has `speed`, adds to the sums of friction: the energy that a piece neither
+ * takes from the pull nor gives to the speed is what the viscous part has eaten. */
+static void note_way(nh_shaft *s, const piece *p, double angle, double speed) {
+    double way = angle - s->angle;
+    s->path += fabs(way);
+    if (p->viscous > 0) {
+        double eaten = p->pull * way - p->inertia * (speed - p->speed) * (speed + p->speed) / 2;
+        s->square += eaten > 0 ? eaten / p->viscous : 0;
+    }
+}
+
 /* Moves it by at most `left` seconds, in one direction. Returns what is left. */
 static double move(nh_shaft *s, double left) {
     double way = s->speed > 0 ? 1 : s->speed < 0 ? -1 : 0;
@@ -90,12 +101,15 @@ static double move(nh_shaft *s, double left) {
             }
         }
         note_speed(s, speed_after(&p, high));
+        note_way(s, &p, stop, speed_after(&p, high));
         s->angle = stop;
         s->speed = 0;
         return left - high;
     }
+    double speed = end == stand ? 0 : speed_after(&p, end);
+    note_way(s, &p, to, speed);
     s->angle = to;
-    s->speed = end == stand ? 0 : speed_after(&p, end);
+    s->speed = speed;
     note_speed(s, s->speed);
     return left - end;
 }
@@ -113,6 +127,38 @@ nh_shaft nh_shaft_look(const nh_device *d, int net) {
         left = move(&s, left);
     }
     return s;
+}
+
+/* ------------------------------------------------------------------- energy */
+
+/* J that a part has given to its shaft s since its sums were closed. */
+static double given(const nh_turner *t, const nh_shaft *s) {
+    return t->torque * (s->angle - t->angle) - t->dry * (s->path - t->path) - t->viscous * (s->square - t->square);
+}
+
+/* Before the part says something else. */
+static nh_turner *close_sums(nh_device *d, int pin) {
+    nh_turner *t = turner_at(d, pin);
+    nh_shaft s = nh_shaft_look(d, nh_pins[pin].net);
+    t->work += given(t, &s);
+    t->angle = s.angle;
+    t->path = s.path;
+    t->square = s.square;
+    return t;
+}
+
+double nh_shaft_work(const nh_device *d, int part) {
+    const nh_part_info *info = &nh_parts[part];
+    double work = 0;
+    for (int pin = info->first_pin; pin < info->first_pin + info->pins; pin++) {
+        const nh_turner *t = turner_at(d, pin);
+        if (nh_pins[pin].net < 0 || (t->work == 0 && t->torque == 0 && t->dry == 0 && t->viscous == 0)) {
+            continue;
+        }
+        nh_shaft s = nh_shaft_look(d, nh_pins[pin].net);
+        work += t->work + given(t, &s);
+    }
+    return work;
 }
 
 /* --------------------------------------------------------- what the parts say */
@@ -176,6 +222,11 @@ void nh_shaft_reset_stats(nh_device *d) {
         *s = nh_shaft_look(d, net);
         s->fastest = fabs(s->speed);
     }
+    for (int pin = 0; pin < nh_board.pins; pin++) {
+        if (nh_pins[pin].net >= 0) {
+            close_sums(d, pin)->work = 0;
+        }
+    }
 }
 
 void nh_shaft_power(nh_device *d, int part) {
@@ -187,7 +238,16 @@ void nh_shaft_power(nh_device *d, int part) {
         memset(&left, 0, sizeof left);
         left.drive = t->drive;
         left.seen = t->seen;
+        left.work = t->work;
+        left.angle = t->angle;
+        left.path = t->path;
+        left.square = t->square;
         if (memcmp(t, &left, sizeof left) != 0) {
+            close_sums(d, pin);
+            left.work = t->work;
+            left.angle = t->angle;
+            left.path = t->path;
+            left.square = t->square;
             memcpy(t, &left, sizeof left);
             add_up(d, nh_pins[pin].net);
         }
@@ -284,7 +344,7 @@ void nh_torque(nh_part *p, int pin, double newton_metres) {
     if (!p->on || t->torque == newton_metres) {
         return;
     }
-    t->torque = newton_metres;
+    close_sums(d, n)->torque = newton_metres;
     add_up(d, nh_pins[n].net);
     if (!(shaft_at(d, nh_pins[n].net)->inertia > 0)) {
         nh_die("`%s`: nh_torque() on a shaft on which nothing has a moment of inertia", nh_parts[p->index].path);
@@ -309,7 +369,7 @@ void nh_friction(nh_part *p, int pin, double dry, double viscous) {
         nh_die("`%s`: nh_friction() that drives", nh_parts[p->index].path);
     }
     if (p->on) {
-        turner_at(d, n)->dry = dry;
+        close_sums(d, n)->dry = dry;
         turner_at(d, n)->viscous = viscous;
         add_up(d, nh_pins[n].net);
     }

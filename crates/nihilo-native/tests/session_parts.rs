@@ -404,6 +404,93 @@ scenario runs for 20ms { }
     assert!(more.iter().any(|m| m.contains("u.VCC: voltage of 12V") && m.contains("the limit is 5V")), "{more:?}");
 }
 
+/// Of three sources around it a device draws from one: the others feed a neighbour, and an input that is measured.
+#[test]
+fn the_current_of_the_device_alone() {
+    let source = "use passive, fuse/ptc-1210, world/bench-supply, world/bench-load
+device Draws {
+    net IN
+    net V 5V
+    net SENSE
+    net HALF
+    net GND ground
+    IN -- @INLET -- V
+    V -- load: Res(1k) -- GND
+    SENSE -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- IN
+        s.N -- GND
+        neighbour: BenchSupply
+        neighbour.P -- other.P
+        neighbour.N -- GND
+        other: BenchLoad
+        other.N -- GND
+        cell: BenchSupply
+        cell.P -- SENSE
+        cell.N -- GND
+    }
+}
+scenario runs for 100ms {
+    at 0ms { set s.volts 5V; set neighbour.volts 5V; set cell.volts 4V; set other.amps 22mA }
+}
+";
+    let drawn = |source: &str| {
+        let p = fake::project(source);
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap().nodes[0].supply.avg_amps
+    };
+    // 5 V at 1 kohm behind a fuse or a coil, and nothing of the 24 mA beside that.
+    for inlet in ["f: Ptc1210", "r: Res(2.2ohm)"] {
+        let amps = drawn(&source.replace("@INLET", inlet));
+        assert!((amps - 5e-3).abs() < 0.1e-3, "{inlet}: {amps}");
+    }
+    // Where no source reaches a supply of the board nobody can tell them apart.
+    let amps = drawn(&source.replace("@INLET", "r: Res(2.2ohm)").replace("s.P -- IN", "s.P -- HALF"));
+    assert!(amps > 22e-3, "{amps}");
+}
+
+/// 100 ohm and 56 uF from 3.3 V. A window that opens after 5.55 ms sees nothing of what was before, however long the step
+/// of the solver is in which it opens.
+#[test]
+fn a_window_opens_within_a_step() {
+    let source = "use passive, capacitor/hybrid, world/bench-supply
+device Bulk {
+    net VIN 3.3V
+    net TOP 3.3V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    TOP -- c: Hybrid(56uF) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- VIN
+        s.N -- GND
+    }
+}
+scenario fills for 60ms {
+    at 0s set s.volts 3.3V
+    expect volts TOP 0V..1V from 5.55ms to 5.65ms
+    expect volts TOP 0V..1V from 10ms to 10.1ms
+}
+";
+    let p = fake::project(source);
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let sc = &d.scenarios[0];
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
+        for (c, from) in r.checks.iter().zip([5.55e-3, 10e-3]) {
+            let (low, high) = c.measured.split_once("V..").unwrap();
+            let seen = [low, high.trim_end_matches('V')].map(|v| v.parse::<f64>().unwrap());
+            let formula = [from, from + 0.1e-3].map(|t: f64| 3.3 * (1.0 - (-t / 5.6e-3).exp()));
+            assert!(seen.iter().zip(formula).all(|(a, b)| (a - b).abs() < 5e-3), "{fidelity:?}: {seen:?}, not {formula:?}");
+        }
+    }
+}
+
 /// A leg between 3.3 V and ground whose program lets both transistors overlap by some instructions, or
 /// keeps a pause.
 #[test]
@@ -553,91 +640,4 @@ scenario pressed for 300ms {
         "S027 nothing holds G at the gate of q from 100ms of `pressed` on for 200ms, and it goes on conducting with 4.999V there"
     );
     assert_eq!(found("G -- down: Res(100k) -- GND"), [""; 0]);
-}
-
-/// Of three sources around it a device draws from one: the others feed a neighbour, and an input that is measured.
-#[test]
-fn the_current_of_the_device_alone() {
-    let source = "use passive, fuse/ptc-1210, world/bench-supply, world/bench-load
-device Draws {
-    net IN
-    net V 5V
-    net SENSE
-    net HALF
-    net GND ground
-    IN -- @INLET -- V
-    V -- load: Res(1k) -- GND
-    SENSE -- upper: Res(1k) -- HALF -- lower: Res(1k) -- GND
-    harness {
-        s: BenchSupply
-        s.P -- IN
-        s.N -- GND
-        neighbour: BenchSupply
-        neighbour.P -- other.P
-        neighbour.N -- GND
-        other: BenchLoad
-        other.N -- GND
-        cell: BenchSupply
-        cell.P -- SENSE
-        cell.N -- GND
-    }
-}
-scenario runs for 100ms {
-    at 0ms { set s.volts 5V; set neighbour.volts 5V; set cell.volts 4V; set other.amps 22mA }
-}
-";
-    let drawn = |source: &str| {
-        let p = fake::project(source);
-        let d = fake::compile(&p);
-        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
-        let sc = &d.scenarios[0];
-        run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap().nodes[0].supply.avg_amps
-    };
-    // 5 V at 1 kohm behind a fuse or a coil, and nothing of the 24 mA beside that.
-    for inlet in ["f: Ptc1210", "r: Res(2.2ohm)"] {
-        let amps = drawn(&source.replace("@INLET", inlet));
-        assert!((amps - 5e-3).abs() < 0.1e-3, "{inlet}: {amps}");
-    }
-    // Where no source reaches a supply of the board nobody can tell them apart.
-    let amps = drawn(&source.replace("@INLET", "r: Res(2.2ohm)").replace("s.P -- IN", "s.P -- HALF"));
-    assert!(amps > 22e-3, "{amps}");
-}
-
-/// 100 ohm and 56 uF from 3.3 V. A window that opens after 5.55 ms sees nothing of what was before, however long the step
-/// of the solver is in which it opens.
-#[test]
-fn a_window_opens_within_a_step() {
-    let source = "use passive, capacitor/hybrid, world/bench-supply
-device Bulk {
-    net VIN 3.3V
-    net TOP 3.3V
-    net GND ground
-    VIN -- r: Res(100ohm) -- TOP
-    TOP -- c: Hybrid(56uF) -- GND
-    harness {
-        s: BenchSupply
-        s.P -- VIN
-        s.N -- GND
-    }
-}
-scenario fills for 60ms {
-    at 0s set s.volts 3.3V
-    expect volts TOP 0V..1V from 5.55ms to 5.65ms
-    expect volts TOP 0V..1V from 10ms to 10.1ms
-}
-";
-    let p = fake::project(source);
-    let d = fake::compile(&p);
-    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
-    let sc = &d.scenarios[0];
-    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
-        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
-        let r = run_scenario(&mut s, &d, sc, &RunOptions::default()).unwrap();
-        for (c, from) in r.checks.iter().zip([5.55e-3, 10e-3]) {
-            let (low, high) = c.measured.split_once("V..").unwrap();
-            let seen = [low, high.trim_end_matches('V')].map(|v| v.parse::<f64>().unwrap());
-            let formula = [from, from + 0.1e-3].map(|t: f64| 3.3 * (1.0 - (-t / 5.6e-3).exp()));
-            assert!(seen.iter().zip(formula).all(|(a, b)| (a - b).abs() < 5e-3), "{fidelity:?}: {seen:?}, not {formula:?}");
-        }
-    }
 }

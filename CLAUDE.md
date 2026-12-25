@@ -39,8 +39,8 @@ Before a commit: `cargo fmt`, `clang-format -i` for C (not `font8x8.h`), and
 - No stubs, no `todo`, no `unsafe`, no fallback that nobody is told of.
 - Code, comments, documents and commit messages are English. A comment gives a reason or a unit,
   not a repetition of the code.
-- Everything committed is public: no files of others without a licence, no personal data, no paths
-  of your machine.
+- Everything committed is public and under the Apache License 2.0 (LICENSE): no files of others without
+  a licence that allows it, and those are named in NOTICE; no personal data, no paths of your machine.
 
 ## Packages
 
