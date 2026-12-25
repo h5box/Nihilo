@@ -48,7 +48,7 @@
       "kind": "missing",
       "part": "U1 (esd)",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "missing",
@@ -66,19 +66,19 @@
       "kind": "missing",
       "part": "R2 (rdm)",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "missing",
       "part": "R3 (rdp)",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "missing",
       "part": "R4 (ren)",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "missing",
@@ -102,7 +102,7 @@
       "kind": "missing",
       "part": "J1 (usb.j)",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "missing",
@@ -162,37 +162,37 @@
       "kind": "open",
       "pin": "U1 (esd) VDM",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "U1 (esd) VDP",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "U1 (esd) GND",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "U1 (esd) VPWR",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "U1 (esd) DP",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "U1 (esd) DM",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
@@ -210,7 +210,7 @@
       "kind": "open",
       "pin": "U2 (mcu) EN",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
@@ -228,13 +228,13 @@
       "kind": "open",
       "pin": "U2 (mcu) IO18",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "U2 (mcu) IO19",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
@@ -252,37 +252,37 @@
       "kind": "open",
       "pin": "R2 (rdm) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "R2 (rdm) B",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "R3 (rdp) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "R3 (rdp) B",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "R4 (ren) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "R4 (ren) B",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
@@ -324,13 +324,13 @@
       "kind": "open",
       "pin": "J1 (usb.j) DP1",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
       "pin": "J1 (usb.j) DN1",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "open",
@@ -373,7 +373,7 @@
       "a": "C1 (cen) A",
       "b": "C1 (cen) B",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -422,21 +422,21 @@
       "a": "U1 (esd) VDM",
       "b": "U1 (esd) VDP",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "U1 (esd) VDM",
       "b": "U1 (esd) GND",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "U1 (esd) VDP",
       "b": "U1 (esd) GND",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -457,14 +457,14 @@
       "a": "U1 (esd) GND",
       "b": "U1 (esd) DP",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "U1 (esd) GND",
       "b": "U1 (esd) DM",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -492,21 +492,21 @@
       "a": "U1 (esd) VREF",
       "b": "U1 (esd) DP",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "U1 (esd) DP",
       "b": "U1 (esd) DM",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "U1 (esd) DM",
       "b": "C6 (mcu.c_3v3) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -541,7 +541,7 @@
       "a": "U2 (mcu) IO18",
       "b": "U2 (mcu) IO19",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -569,14 +569,14 @@
       "a": "C7 (mcu.c_3v32) B",
       "b": "C8 (mcu.c_en) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "C8 (mcu.c_en) A",
       "b": "C8 (mcu.c_en) B",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -590,14 +590,14 @@
       "a": "R2 (rdm) B",
       "b": "R3 (rdp) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "R4 (ren) B",
       "b": "R5 (rled) A",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
@@ -667,21 +667,21 @@
       "a": "J1 (usb.j) DP1",
       "b": "J1 (usb.j) DN1",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "J1 (usb.j) DP1",
       "b": "J1 (usb.j) DN2",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",
       "a": "J1 (usb.j) DN1",
       "b": "J1 (usb.j) DP2",
       "step": 8,
-      "reads": "nothing in 1s"
+      "reads": "no serial port of the board has appeared"
     },
     {
       "kind": "bridge",

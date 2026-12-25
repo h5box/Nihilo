@@ -461,7 +461,7 @@ impl Written {
     }
 
     fn put(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Diag> {
-        std::fs::write(self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
+        nihilo_lang::replace_file(&self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
         self.names.push(format!("build/solids/{name}"));
         Ok(())
     }

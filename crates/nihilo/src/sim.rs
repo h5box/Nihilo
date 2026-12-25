@@ -1,6 +1,7 @@
 //! `nihilo sim`
 
 use crate::check::checked_machine;
+use crate::dressed::Wardrobe;
 use crate::hits::Hits;
 use crate::live::{self, Lived, live};
 use crate::stages::{Played, Sound, building, built, by_name, keep_currents, played, running, write_all};
@@ -50,7 +51,7 @@ pub struct Sim {
     #[serde(default)]
     who: Vec<String>,
     /// Show what lights and displays look like whenever it changes: colours of lights in the
-    /// text, pictures of displays in build/sim
+    /// text, pictures of displays in build/sim; of a machine also the film of each scenario
     #[arg(long)]
     #[serde(default)]
     frames: bool,
@@ -74,7 +75,7 @@ pub struct Sim {
     /// port: write `press sw` or `set env.temperature 45C over 2s` into it, as a scenario says it,
     /// and it answers `ok` or why not. `list` tells what can be set, `watch PART` shows what a part
     /// reports, `help` the rest
-    #[arg(long, value_name = "SECONDS", num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
+    #[arg(long, value_name = "SECONDS", value_parser = live::length, num_args = 0..=1, require_equals = true, conflicts_with_all = ["wave", "frames"])]
     #[serde(skip)]
     live: Option<Option<f64>>,
 }
@@ -511,7 +512,7 @@ impl Sim {
         let scenarios: Vec<&MachineScenario> = chosen.iter().map(|&i| &m.scenarios[i]).collect();
         let fidelity = self.fidelity();
         let played = together(&project.root, &c, m, &scenarios, &self.wave, self.frames, Some(fidelity), false, ctx)?;
-        let Together { design: d, runs, more, mut tables, diags, .. } = match played {
+        let Together { design: d, runs, more, mut tables, films, dressed, diags, .. } = match played {
             Ok(played) => played,
             Err(diags) => {
                 out.diags.extend(diags);
@@ -533,6 +534,15 @@ impl Sim {
                 files.push((format!("{}/motion.csv", r.scenario), std::mem::take(&mut tables[i]).into_bytes()));
             }
         }
+        if self.frames && !m.links.is_empty() {
+            for (i, (r, film)) in runs.iter().zip(films).enumerate() {
+                let page = Film { shapes: dressed.shapes.clone(), ..film }.page(&format!("{} {}", m.name, r.scenario));
+                told[i]["film"] = json!(format!("build/sim/{}/film.html", r.scenario));
+                let _ = writeln!(out.text, "build/sim/{}/film.html shows the machine in motion", r.scenario);
+                files.push((format!("{}/film.html", r.scenario), page.into_bytes()));
+            }
+            out.text += &dressed.told();
+        }
         write_runs(&project.root.join("build"), &runs, &files)?;
         out.images = shown(&files);
         out.result = json!({ "runs": told });
@@ -541,8 +551,9 @@ impl Sim {
     }
 }
 
-/// Adds the bare boards of the units to a film.
-fn with_boards(m: &Machine, stand: &Stand, mut film: Film) -> Film {
+/// Gives the links their real shapes and adds the bare boards of the units.
+fn with_boards(m: &Machine, stand: &Stand, dressed: &Wardrobe, mut film: Film) -> Film {
+    dressed.dress(&mut film);
     for u in &m.units {
         let Some((link, at)) = u.mount else { continue };
         let board = &m.designs[u.design].board;
@@ -580,9 +591,11 @@ pub struct Together {
     /// For each run.
     pub more: Vec<Moved>,
     tables: Vec<String>,
+    /// Without the shapes, which are the same for all.
     pub films: Vec<Film>,
     /// As it stands before anything happens.
     pub still: Film,
+    pub dressed: Wardrobe,
     pub diags: Diags,
 }
 
@@ -662,6 +675,7 @@ pub fn together(
     let (mut runs, mut more, mut tables, mut films) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let hits = Hits::new(m, &stand.moving, c.bodies.as_ref());
     diags.extend(hits.notes.clone());
+    let dressed = Wardrobe::new(m, &stand.moving, c.bodies.as_ref());
     let mut boards = Boards::new(c, m, &stand.whole);
     for (sc, p) in scenarios.iter().zip(all) {
         let mut p = match p {
@@ -719,7 +733,7 @@ pub fn together(
         runs.push(r);
         more.push(Moved { open, cut, joints: travels(m, &stand, &p.motion) });
         tables.push(motion_table(m, &stand, &p.motion));
-        films.push(with_boards(m, &stand, stand.film(&p.motion)));
+        films.push(with_boards(m, &stand, &dressed, stand.film(&p.motion)));
     }
 
     for (id, unit) in m.units.iter().enumerate() {
@@ -740,8 +754,8 @@ pub fn together(
         diags.extend(boards.findings(&runs, &mut ctx.watch()));
     }
     let bodies = &stand.moving.bodies;
-    let still = with_boards(m, &stand, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
-    Ok(Ok(Together { design: d, runs, more, tables, films, still, diags }))
+    let still = with_boards(m, &stand, &dressed, Film::new(bodies, 1.0, &[bodies.poses(&bodies.at_start())]));
+    Ok(Ok(Together { design: d, runs, more, tables, films, still, dressed, diags }))
 }
 
 /// Replaces what earlier runs of these scenarios left.

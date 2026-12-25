@@ -1,0 +1,12 @@
+# MDD, SMBJ series
+part,what,pin,low,high,page
+Smbj33a,amps,,,,-
+Smbj33a,peak-amps,,,11.3A,2
+Smbj33a,volts,,,,-
+Smbj33a,watts,,,,-
+Smbj33a,theta-ja,,,100C/W,1
+Smbj33a,junction,,-65C,150C,1
+Smbj33a,ambient,,,,-
+Smbj33a,esd-hbm,,,,-
+Smbj33a,esd-contact,,,,-
+Smbj33a,standoff,,,33V,2

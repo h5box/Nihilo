@@ -243,6 +243,21 @@ fn a_file_has_the_motors() {
     }
 }
 
+/// The gear motor with brushes says what its rotor weighs before the gear: at the shaft that is the square of the ratio more.
+#[test]
+fn a_rotor_before_its_gear() {
+    let mut m = compiled(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/lever"));
+    let drive = Drive { unit: 0, part: 0, pin: 0, ratio: 1.0, efficiency: 1.0, stiffness: None, backlash: 0.0 };
+    let number = |value| nihilo_ir::Quantity { value, unit: nihilo_ir::Unit::One };
+    assert_eq!(rotor(&m, &drive), None);
+    m.designs[0].parts[0].params.insert("rotor".into(), number(5e-6));
+    assert_eq!(rotor(&m, &drive), Some(5e-6));
+    m.designs[0].parts[0].params.insert("gear".into(), number(50.0));
+    assert!((rotor(&m, &drive).unwrap() - 0.0125).abs() < 1e-12);
+    m.designs[0].parts[0].params.insert("inertia".into(), number(0.02));
+    assert_eq!(rotor(&m, &drive), Some(0.02));
+}
+
 /// Joints of a machine in the order of its source, links of the film in that of the bodies.
 #[test]
 fn a_film_of_a_machine() {

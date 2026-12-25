@@ -14,11 +14,12 @@ part Tp4056 {
     class other
     brief "TP4056-42-ESOP8, 4.2 V, 1 A, ESOP-8"
     pin 1 TEMP analog absolute -0.3V..10V required thermistor "on ground it charges however cold or hot the cell is"
-    pin 2 PROG analog supply VCC over-supply 0.3V required
+    pin 2 PROG analog supply VCC over-supply 0.3V absolute -0.3V.. required
     pin 3 GND ground
     pin 9 EP ground
     pin 4 VCC power-in operating 4V..8V absolute -0.3V..8V
-    pin 5 BAT power-out operating 0V..4.242V
+    // Page 2 prints "-0.3V ~ 0.7V" for BAT. The upper end is a misprint, and what was meant nobody says.
+    pin 5 BAT power-out operating 0V..4.242V absolute -0.3V..
     pin 6 STDBY open-drain supply VCC drive 60ohm absolute -0.3V..10V
     pin 7 CHRG open-drain supply VCC drive 60ohm absolute -0.3V..10V
     pin 8 CE input vih 2V vil 0.8V absolute -0.3V..10V required

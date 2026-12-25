@@ -48,6 +48,9 @@ that is off keeps its elements in the circuit, such as the regulator of a module
   hundred times as much at 100 °C as at 25 °C, only `check` knows, from the typical curve and by a rule of thumb (C072).
 - Supplies that vary (`net VIN 8V..25V`) are checked at both ends, all of them at the lower one together and at the upper one together:
   a mistake that needs one at its lower end and another at its upper is not seen. No scenario is run at the ends by itself.
+- Whether the two pins of a bootstrap or a charge pump are joined, `check` sees up to 1 ohm between them (C015); from there to where the
+  pump makes nothing any more it is quiet, and so it is where a package does not ask for the capacitor (`need decoupling A to B`). A
+  lowest voltage that follows another pin, such as VS - 0.3 V at the upper output of a half bridge, no package can say.
 - Nets are solved to about 10 µV, and finer where a pin says how fine it reads (`resolution`,
   docs/LANGUAGE.md). A converter whose package does not say so shows wrong last digits: `S039` names it if it never measured more
   than 5 mV, and nobody is told above that, where they are less than 1 part in 500.
@@ -86,6 +89,10 @@ that is off keeps its elements in the circuit, such as the regulator of a module
 - Power electronics is slower than life. On one core of a shared server, 25 December 2026, without building the device: `examples/arm-driver`
   runs at 0.5 to 0.7 of real time, `examples/joint24`, where every pulse of the bridges counts, and `examples/arm6/hub` at less than a
   tenth. One run and the next differ by up to 30 % there.
+- Of a capacitor with a plus between two nets that both move, `S003` counts only what the extremes of both prove of a voltage the
+  wrong way round; the most at one moment can have been more. One with an end on ground is judged exactly.
+- A program that polls a pin does not see a pulse that comes and goes between two looks, on the real chip as here, and
+  nothing says so: a wheel or a button that is read this way can count too little. An interrupt or a timer sees them all.
 - A dead short is where `sim` and `sim --exact` differ most. When 0.1 ohm falls across the supply of `examples/arm-driver`
   until its protection lets go, the peak is 78 A without `--exact` and 72 A with it, and the energy that the parts take is told
   up to four times too large. In the other 17 scenarios of that board, and in all of `room-climate`, `sentinel`, `lever` and
@@ -95,7 +102,7 @@ that is off keeps its elements in the circuit, such as the regulator of a module
   average goes on evenly, without the ripple of 5 V and 12 V that comes from them, and what it draws is that of the
   pulses there would be. For the LMR16030 from 5 to 100 mA at 5 V that is within 11 % of `--exact`.
   The diode itself shows next to no current there, and no heat: its share is counted in the converter. Whether the diode
-  bears what it gets says `sim --exact`, and `fab`, which always simulates that way.
+  bears what it gets says `sim --exact`: `fab` goes by the mean, so play the heaviest load that way before you order.
 - A `pmsm` induces sines, has the same inductance in every direction and does not saturate; no
   motor has cogging or losses in its iron; friction and inertia are what the model of the part says of its
   shaft. Motor and shaft hear of each other every 50 us, 20 us in `exact`: what happens faster in a motor whose
@@ -389,9 +396,10 @@ Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
 is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
-reads old values out of the cache behind what it has written is not noticed. The calibration of the ADC is not in the manual: places in the
+reads old values out of the cache behind what it has written is not noticed. The slow clocks are measured as a real chip does it, but there is no crystal of 32 kHz and nothing in the second timer group. A program finds
+the interrupts as the ROM leaves them, but not the stack pointer, and of the other registers only those that the model has. The calibration of the ADC is not in the manual: places in the
 eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
-so a misreading of that source would not show. A source too weak for the sampling time is not noticed,
+so a misreading of that source would not show. Its conversions always take the least time that a real chip took. A source too weak for the sampling time is not noticed,
 and a pin that nobody holds keeps its voltage where a real chip read 48 to 68 mV after 0 V.
 Serial lines that rest at low are refused, and nothing shows that a character is on its way in. How long the ROM takes until it
 speaks is an estimate; `main` begins about 7 ms after a reset, and below 10 ms on that chip. An erasure takes the 70 ms that
@@ -520,13 +528,16 @@ retriggerable pulses, dithering, the index of an encoder, MCO or the calendar as
 timer, comparators as its ETR or to clear OCxREF, bursts of a
 timer's DMA. Random numbers and UCPD are missing
 altogether, and on the G474 HRTIM1, SPI4, FMC and QUADSPI too; firmware
-that touches them is told so. CORDIC counts step by step as the chip does, but with more digits, so
+that touches them is told so. Of several blocks that are missing altogether it is told the first one that it touches; the
+models of the STM32F405, the ESP32-C3, the RP2354A and the CH32V003 tell only the first of all things that they lack. CORDIC counts step by step as the chip does, but with more digits, so
 the last bits of its results differ, by some 2^-20; and a core that reads one too early waits up to
 15 cycles in the chip, but not here. The STM32G474RB has 128 KiB of flash in two banks that lie
 apart; model and linker script know the first one, and its last 4 KiB are for settings, which leaves
 60 KiB for a program. The crystal is the parameter `hse`: that there is one of this frequency at PF0 and PF1, with
-the right capacitors, is checked (C065, C061); whether the chip is strong enough to start it is not. A program that puts
-something out there while the crystal runs is told so. A source too weak for the sampling time of the converter goes unnoticed. A break
+the right capacitors, is checked (C065, C061); whether the chip is strong enough to start it is not. The one of 32.768 kHz at
+PC14 and PC15 is the parameter `lse`, of the G031 too; no driver of ours uses it. A program that puts
+something out at the pins of a crystal while it runs is told so. A pin that takes 5 V bears no more than 4 V while the
+chip has no supply; nobody checks that. A source too weak for the sampling time of the converter goes unnoticed. A break
 takes effect after the time of its filter; what its path through the chip takes beside that is left
 out.
 
@@ -550,7 +561,7 @@ overtaken any more, and which kind of error the chip reports is a guess: that so
 is all the wire tells. I2C has its edges and is a controller only: being a target, addresses of 10
 bits, SMBus and its timeouts are refused. An address of its own may be set, as ST's library always does; the
 model refuses once another controller calls on the bus. Its filter for spikes always takes 70 ns. Of CAN, time
-stamps, the timeout counter, internal loop-back, the pause after a frame (TXP) and the restricted mode are refused, and the delay of
+stamps, the timeout counter, internal loop-back and the restricted mode are refused, and the delay of
 the transceiver is missing from what TDCV shows.
 
 A program of others runs on these models too: ST's own library with ST's start-up code, HAL 1.2.7 on the STM32G431 at
@@ -578,7 +589,8 @@ register is written while its clock is off, and a converter is given its sequenc
 the encoder: its clock of 10.6 MHz where 10 are the most. Not certain: a master among the converters is started before its slave is ready, and the slave once more by itself, of which the manual only
 says that the master starts both; a timer is stopped and made centre-aligned by one and the same write, of
 which the manual does not say whether it counts as running, and the word of 0 bits at the gate driver, whose origin in the
-firmware we have not traced. The last one is ours: the pause of FDCAN after a frame (TXP) is not modelled.
+firmware we have not traced. One more is ours: for a while the firmware runs without the caches of the
+flash, where the model counts four wait states instead of eight.
 
 FMAC cuts off what does not fit, product by product: with that it finds every reference value in ST's four
 examples for the STM32G431. `stm32_library.rs` runs two of them, and two for the checksum unit, if
@@ -623,6 +635,15 @@ degrees), the integral and the differential part of the position loop, a coarser
 direction, the torque limit while braking. How it closes its loop in the speed mode is not
 published and only keeps the speed. The price of the 12 V servo is that of one shop in the EU, turned into dollars.
 
+**The arm with six joints after a stop.** The button of `examples/arm6` is meant to switch off the drives of the base, the shoulder and the
+elbow by itself, whatever the firmware does. In the simulation it does, and `check` finds no way that
+keeps them on while nothing is broken and no two wires touch (J021). The three servos of the wrist may keep power after the button for a time that nobody has computed in the whole arm, because the capacitors on
+the boards of the joints go on feeding the hub's 12 V converter (on the hub's own bench it is below 4 V after 0.3 s): count on it that the wrist
+and whatever it holds still push.
+When something holds a joint and the hub says `stopped: ... is held by something`, only that joint stops pressing. Another one that is held at the
+same time presses on: the shoulder with 7.7 Nm, 64 N at 120 mm. A servo of the wrist that is held less than 11 degrees before its goal presses on, too,
+and the hub says `there`. Whoever is caught gets free with the button or `off`, and both let the arm fall.
+
 **Arm driver.** `examples/arm-driver` runs whole: its firmware on the ESP32-C3, USB, switch, current monitor, bus
 buffer, six servos and the bodies of an SO-101 on their shafts. In tests the unmodified LeRobot moves the
 arm through the board's USB port, and the way of every joint agrees within 0.2 degrees with
@@ -633,9 +654,11 @@ circuit, a supply that breaks down under the load, a hot servo, the emergency st
 without a board adds servos for less volts, a switch that does not open, wheels and a contact that carries too much.
 The emergency stop has one channel, which goes through one transistor. In every plug
 the data wire lies beside 12 V: where the two touch, the board bears it in the simulation; whether the servos bear it no document says. Without USB a supply that gives up in a
-short circuit takes the board's memory along, which then closes the switch again each time. `fab` makes
-its factory files: 451 attacks are survived, and nobody has built the board yet. Its fuse gets 140 °C hot in a room of 40 °C if six blocked
-servos last, 125 °C are allowed; a spark into the data wire of a servo's socket runs up to 81 mm to its clamp. The
+short circuit takes the board's memory along, which then closes the switch again each time. Nobody has built the board yet.
+`fab` made its factory files with the program of commit 00535bfa2, 25 December 01:27 UTC: 451 attacks were survived, the fuse got 140 °C hot in a
+room of 40 °C if six blocked servos last, where 125 °C are allowed, and a spark into the data wire of a servo's socket ran up to 81 mm to its
+clamp. The circuit of the stop has changed since, and there are no files of it: the program of the ninth merge did not come to an end with the
+tracks of this board. The
 plate that holds its housing to the arm fits the published drawing of the base; nobody has printed it. The hand that leads the arm
 while LeRobot calibrates it is a spring with limits that were chosen, not measured. What stopped the arm last (registers 19 and 20 of the board) is forgotten without a
 supply. Whether the program on the computer still lives it cannot tell: an arm whose program has crashed
@@ -644,6 +667,30 @@ When a stop is cleared while no program sends, the servos have their supply but 
 Told to hold at full speed a joint runs on for up to 40 degrees: the ramp inside the servo, as BAM describes it, does not stop sooner.
 The numbers for pressing with the gripper (40 % after a second, 20 % from 55 C on) were chosen so that the simulated servo stays below
 40 C for two minutes; how much a real grip needs nobody has measured.
+
+Of many parts at once:
+
+- The charge pumps of A4988, DRV8825, DRV8876, DRV8313, DRV8316C, DRV8317H, DRV8301, DRV8302, DRV8323, DRV8353,
+  DRV8701E, TMC2208, TMC2209, TMC2240, TMC5160A: when the chip comes on, the model looks for the capacitor between
+  the two pins of the pump: without it, or with a wire in its place, the pump lifts nothing, the outputs stay open
+  and S002 says why. 3 nF to 3 µF count as a capacitor, an estimate. Left out: that a small one carries less, one
+  that fails after the look, and the swing of the pump at the two pins.
+- Limits of gate drivers, motor drivers, encoders and motion sensors that count from another pin: the upper one is
+  looked at, the lower one is not: HO of IR2104S, FD6288Q, EG2134 and UCC27211A may go 0.3 V below VS, VCP and CPH
+  of the DRV8876 0.3 V below VM. The documents give no lower limit for the signals of AS5047P, MT6701, LSM6DS3TR-C
+  (it prints one without a sign), CSN of the MT6816 and SDO of the DRV8301, so a voltage below ground is not told
+  there. The DRV8302 has no supply for its logic, so its package cannot ask for the pull-ups that nFAULT and nOCTW
+  need. CB of the DRV8323RS may stand 7 V above SW: not looked at.
+- Enable, UVLO and OVLO pins of AP63205, LM5069, LM5146, LM5164, LM74502, LMR14050, LMR16030, LMR33630, TPS259474,
+  TPS26600, TPS54202, TPS54331, TPS54360B, TPS54560B: they switch at the typical voltage in the simulation, and
+  `check` and the proof of a stop take it for guaranteed. Real pieces lie up to 15 % beside it with the LMR14050 and
+  LMR16030 (1.05 to 1.38 V), 10 % with the LM74502, 8 % with the TPS54202, TPS54331, TPS54360B and TPS54560B, 5 % or
+  less with the others: a divider needs that much to spare.
+- BOOT and BST of step-down converters, except the LM5146: only their limit against ground is checked. Against SW
+  they bear 5.5 to 8 V.
+- Every pin with `over-supply`: up to 1 V it has a diode to its supply, 0.65 V and 2 ohm, above 1 V none. The border is
+  our choice.
+- Inputs with one voltage for both thresholds: they go low 5 mV below where they go high. No datasheet says how far.
 
 ## Bodies and joints
 
@@ -689,7 +736,9 @@ SO-101 make of a controller that was tuned on ideal joints has been
   millisecond, and their rotors came out 14 to 20 % too light, their torques 2 to 13 % too small. In a test with motors that give out one
   value was 0.7 % off and claimed to be five times better. A joint that carries nothing shows neither what its gear loses nor how
   strong it is. A search takes two to four minutes on four cores.
-- `nihilo sim` writes a film of the poses and torques of a machine, a page of its own. `nihilo view` does not show it.
+- The films of a machine show each link as the solids of its `body`, no farther than 0.2 mm from them, and without the screws of its assemblies. A
+  link without a `body` is the box or cylinder of its source, or nothing; `view` and `sim --frames` name them. A board on a link is a bare
+  plate: neither its parts nor its case are drawn, nor cables.
 - Links pass through each other, the table and the floor (`sim` of a machine tells it afterwards, J026), except where pads and blocks were given: balls and corners
   against boxes and the ground, at most 32 contacts at a time. Edges do not meet edges, two round things do not meet, and a
   corner beside a block does not see it. No robot description brings pads along, and none is written out with them.

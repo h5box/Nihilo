@@ -39,8 +39,9 @@ Mmc5603nj,ambient,,-40C,85C,2
 # Lis2mdl: relative to Vdd_IO
 # Lis2mdl: rating "any control pin (CS; SCL/SPC; SDA/SDI/SDO)"; INT/DRDY not in the list
 Lis2mdl,max,CS SCL/SPC,,4mA,10
+Lis2mdl,absolute,CS SCL/SPC SDA/SDI/SDO,-0.3V,,14
 Lis2mdl,over-supply,CS SCL/SPC SDA/SDI/SDO,,0.3V,14
-Lis2mdl,over-supply,INT/DRDY/SDO,,,-
+Lis2mdl,absolute,INT/DRDY/SDO,,4.8V,14
 # Tmag5273a1: absolute maximum output current; recommended max 2 mA
 # Tmag5273a1: read as Tmag5273a1,max,INT SDA,,10mA,5
 # Tmag5273a1: that is what the pins survive; the package has the 2 mA for which the low level is guaranteed

@@ -338,7 +338,10 @@ than its net is declared with: every rule believes the net.
 
 The part is destroyed or its life is cut short. Nothing in simulation will be
 kinder. For a connector or a switch it is the voltage between its contacts, as far
-as their nets have one.
+as their nets have one. For a fuse it is that of its supply, which stands across it once it has opened.
+
+A supply is taken to be as high as what makes it may make it. An adjustable regulator makes what its two resistors say,
+whatever the net is declared as. Where more than two resistors set it, only the declared voltage is looked at.
 
 ### C005 - Unknown supply voltage
 
@@ -352,7 +355,8 @@ Something hangs on a supply that has no source: no regulator output, no connecto
 path from another supply. Usually the port of a module was never wired, as in
 `buzzer.vcc -- V3V3`. A resistor above 100 ohm is a signal path, unless everything behind it says
 with `draws` how little it takes and no more than a tenth of the voltage is lost. In front of a Zener
-diode of the voltage of the net it may have any value. As a warning: something behind the resistor does not say what it draws, and
+diode of the voltage of the net it may have any value; in front of a shunt reference such as the TL431, whose divider makes the
+voltage of the net within a tenth, any that lets through more than those behind it say they draw. As a warning: something behind the resistor does not say what it draws, and
 a milliampere would do no harm.
 
 What carries a supply on: a resistor as above, an inductor, a switch, a transistor whichever way it is
@@ -434,7 +438,9 @@ than half of what the datasheet of the chip names. The simulated chip may run al
 the real one resets now and then.
 
 The capacitor of a bootstrap or a charge pump lies between two pins. With its other end on ground
-it holds nothing up and is charged anew at every edge.
+it holds nothing up and is charged anew at every edge. With both pins on one net, or joined by a resistor of up to 1 ohm, there is no
+capacitor at all, whatever stands in the list of parts: the upper transistor never switches on, the pump makes no voltage. The
+compiler adds none there.
 
 The datasheet may also name a largest value, which holds for everything between the two pins
 together, and a range for the series resistance. Outside of them a regulator swings, or a charge
@@ -899,6 +905,12 @@ a million times is another one than a cable that lies still, and only with `over
 A slide moves the ends of the cable along each other. Wherever the boards stand, at one end of the travel the ends are at least half
 of it apart, and the cable is shorter than that. That a longer one reaches is not said: the way that it takes nobody has told.
 
+### J039 - An emergency stop that nothing is said of
+
+A part whose package calls it a stop (`param stops`) is on the board, and neither `safety { when set BUTTON.pressed 1 { .. } }` of the device nor
+a `stop` of the machine says what is dead once it is pressed. So no program tries this button, and a wrong wire at it stays unseen. The hint
+has the lines to write. Other buttons get no such note: whether they stop something nobody can tell from their package.
+
 ### J012 - A cable over a joint that turns without end
 
 It would wind up and tear.
@@ -1036,7 +1048,9 @@ It speaks of a drawing and is no certificate: somebody who knows safety still ha
 
 The help lists all that keeps the net alive if it fails alone:
 contacts that stay closed, transistors, resistors that break, diodes and capacitors that become a wire, chips ("and its supply": also if only that is
-gone, for example because a capacitor beside the chip has become a wire), wires and plugs of cables that open, and the insulation between two wires beside each other.
+gone), wires and plugs of cables that open, and the insulation between two wires beside each other.
+Capacitors between such a supply and ground are among them: if one becomes a wire, whatever holds the net has nothing to hold it with. Up to
+three are named each, of more the number and the first three.
 
 "Solder between two pins that lie beside each other ends it as well" names pairs of pins of chips, transistors and plugs whose pads are at
 most 1 mm apart, where one of the two has another voltage because the button is pressed. A stop with two ways that both hang on one wire
@@ -1058,10 +1072,12 @@ less than a few ohms. While X falls it is for some milliseconds in between, and 
 does what it likes.
 
 A chip holds a net only while it has a supply. That counts as there if it comes from a supply outside through wires, a few ohms, diodes
-forwards, regulators that are surely on and transistors that are surely open: an input is high from its `vih` on, an enable pin of a
+forwards, regulators that are surely on and transistors that are surely open: an input is high from its `vih` on, counted with what diodes
+take off the supply before its divider, an enable pin of a
 regulator below 0.5 V switches it off, and what a gate gives to a transistor follows from `low-while-low` and `inverts` in its package.
 Where that cannot be told J024 comes instead of J021. Behind diodes at least two thirds
-have to be left, and as much as the packages of the chips ask for. What only may be a diode, and one that has to break down, feed nothing.
+have to be left, and as much as the packages of the chips ask for. What only may be a diode, one within a regulator and one that has to break
+down feed nothing.
 Everything that firmware can turn on counts as turned on. If that takes more than the `amps` of a supply outside, or more than five times
 what a fuse, a shunt, a bead or a diode in the line is made for, the stop is looked at twice: with this supply or this part as it is, and once it
 gives nothing any more; J021 says "X gives its volts or nothing". What lies between the two, a supply that sags and still
@@ -1104,7 +1120,8 @@ No way through ordinary parts leads to the net after the press, but a small one 
 - a gate or an input that no resistor holds: it keeps what it had;
 - a chip that holds something with a supply of which nobody can tell: a regulator with an input that does not reach the `vih` of its package
   or has none there, a transistor that a chip opens of which the package does not say how, two or more transistors in a row from that supply
-  to ground, unless one chip drives them and keeps them apart, or loads that ask for more than the `limit` of its regulator. The stop is then
+  to ground, unless the package of the chip that drives both says `keeps-apart`, or loads that ask
+  for more than the `limit` of its regulator, or than the `amps` of its rating where it has no `limit`. The stop is then
   looked at a second time without that supply, and the help says which it is;
 - a chip with an input that the button lets go of, where its package has neither `open-while-low` nor `low-while-low` for what that input
   does, and a part without a supply through which its program lets what it likes, such as the transistor of a coupler;
@@ -1123,26 +1140,30 @@ With J020 the help names at its end how high the net can come through both kinds
 
 `nihilo redteam` (`nihilo redteam mad` for this alone) does not argue from the drawing as J020 and J021 do, but runs the machine.
 Every controller gets a firmware that does the worst it can with the pins that are wired: all open, pulled up, low, high, at 25 kHz
-in step, every other one against the rest, each alone at 25 kHz with the others low, each alone low with the others high, for 2 ms
-each. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last all pins high for 50 ms and 25 kHz for as long.
+in step, every other one against the rest, each alone at 25 kHz or high with the others low, each alone low with the others high, for 2 ms
+each. While no pin toggles it goes on for as long as a net behind a resistor and a capacitor, or a gate behind a resistor, moves by more
+than 1 mV in 2 ms, up to 500 ms: both are choices of ours. "Each alone" is the pin of the same number of every controller at once. The button is pressed, all pins stay low for what `within` allows, and then everything comes once more, at last all pins high for 50 ms and 25 kHz for as long.
 Converters go by the mean of their pulses. Only where a capacitor leads from a switching pin to something else than ground or the
 chip itself is every pulse computed, for that can pump: such a machine takes minutes instead of seconds.
-The message says for how long after the press that went on, and in how many patterns. That is a trial of so many moments and no more.
+The message says for how long after the press that went on, in how many patterns, how long pins at rest were held, and which nets still
+moved when that ended. That is a trial of so many moments and no more.
 Supplies that a scenario sets have the highest voltage that any scenario gives them. A net that stays within its limit is tried
 once more with a tenth more and once with a tenth less from all supplies of the bench, within the range of their stimulus.
 
 - An error: a net of `cuts` has a voltage that is not allowed. The message has the worst voltage and the least that suffices for being
-  beyond the limit, tried pin by pin from the same moment. If no pin suffices alone it names the pattern that showed it first.
+  beyond the limit, tried pin by pin on a machine whose pins rested until the press, and if nothing suffices there, after all that the
+  pins did before it, which the message then says. If no pin suffices alone it names the pattern that showed it first.
   A transistor whose gate rests where one piece conducts and another does not (S002) is tried with the lowest threshold of its
   datasheet as well, and the message then names it. If the net falls while all pins rest, it says so: then capacitors need longer
   than `within`, or a smaller resistor beside them.
 - A warning: the net gets there only while nothing draws from it, and 10 kohm to ground keep it within its limit: it may just keep its
   charge. Or the gate of a transistor hangs in the air after the press, so that 10 Mohm draw it back to where it was: the machine may
-  stop, or not for as long as the gate keeps its charge. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
+  stop, or not for as long as the gate keeps its charge. The same holds if such a gate is only on because leaks have charged it: held where it was by 10 Mohm the net stays within its limit. Or it gets there for a moment only, never longer than 20 us at a stretch and in no pattern for more than a hundredth of its
   time; the message has the peak, the longest time and the share, for whoever reads it to judge. The 10 kohm, the 10 Mohm, the 20 us and the
   hundredth are estimates of ours and no rule of any standard. A rail that jumps when a short on it opens can take the gate of a
   P channel along.
-- A note: the highest voltage that the net had. If it was as low before the button was pressed, the message says that this shows nothing.
+- A note: the highest voltage that the net had, how long the pins were held, and which nets still moved after 500 ms, for what those would
+  do later nobody has seen. If it was as low before the button was pressed, the message says that this shows nothing.
   Else it says what happens once the button is let go of: the net comes back by itself while all pins are low, it comes back if
   firmware wants it, or it stays off. A button that locks holds a net off that would come back; one that springs back does not, and
   then only a circuit that stays off, or firmware that waits for a new command, keeps the machine still. Whether it locks stands in no
@@ -1154,7 +1175,7 @@ Only the nets of `cuts` are looked at. A stop that cuts the enable lines of the 
 an arm that falls once its drives let go.
 
 That firmware gone mad found no way does not mean that there is none. It cannot see a beat that comes from outside, boards whose
-grounds no wire joins or only a thin one, and chips without a model. A pin that needs another rhythm, a resistor at the end of its tolerance or a transistor whose package does not know the
+grounds no wire joins or only a thin one, and chips without a model. Two or more pins that have to differ from the rest, a pin that needs another rhythm or longer than 50 ms of it, a gate that needs longer than 500 ms, a resistor at the end of its tolerance or a transistor whose package does not know the
 range of its threshold stay unseen, too. So the search in the circuit and this both have to be content. `untouched` in the data names the wired pins that this firmware cannot move, such as those of a debugger.
 
 ### J026 - Links that hit each other
@@ -1291,6 +1312,12 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
+the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
+
+A capacitor with a plus (`need polarity` in its package) is judged the other way round as well: 0.1 V more than its maker
+allows breaks it. That is certain where one of its ends lies on ground.
+
 No moment may have more than the peak current. Of a rectifier whose rating has a `surge` time that is the peak of half
 a sine wave so long, and what is shorter may be higher: by the `I2√t` that makers state down to 0.1 ms, up to three times as
 high. So a diode may charge the capacitors behind it when the plug goes in.
@@ -1299,7 +1326,8 @@ Volts count from the ground pin of the part, as in its datasheet, also where tha
 ground of the device: a chip that guards a cell stands on the cell's minus. Those of a gate count from the
 source, and the highest of every step counts, however short: a transistor for 8 V whose gate is pulled to
 ground from 15 V does not outlast a microsecond of that for certain. A resistor between gate and source and
-one before whatever pulls divide the voltage, or a Zener diode of less than the limit holds it.
+one before whatever pulls divide the voltage, or a Zener diode of less than the limit holds it. A bipolar
+transistor bears some 5 V backwards between base and emitter: a diode from the emitter to the base takes the rest.
 
 ### S004 - More supply current than allowed
 
@@ -2228,7 +2256,8 @@ is wrong. A layer inside of the board whose pads do not lie on the holes is mirr
 A board is a rectangle, a circle or made of straight lines and arcs, 200 corners at most. Holes for screws are
 M2, M2.5 or M3; what is cut out is a circle, a slot or a rectangle with round corners, 1 mm wide or more. Whatever
 else the old board has is named here and not in the source. A note says where a sharp inner corner became
-as round as the cutter makes it. Several boards beside each other are refused: give the files of one.
+as round as the cutter makes it. An inner corner without the room for that between its neighbours, such as a slant
+of 0.1 mm across it, stays in the source as it was drawn and is named: C030 asks for a wider one. Several boards beside each other are refused: give the files of one.
 
 ### D009 - Copper and names of nets contradict each other
 
@@ -2307,8 +2336,11 @@ different ones. An image is an ELF, Intel HEX or raw binary file (`.bin`).
 
 Texts in the letters of Nihilo are read exactly. Those of other programs are read if they look alike
 enough, and marked, because `O` and `0` are easily confused. A sign by itself, such as the `+` beside
-a connector, is read from files of Nihilo only: in others it could be any line of a drawing. The
-language prints on the component side only.
+a connector, is read from files of Nihilo only: in others it could be any line of a drawing.
+
+A text on the solder side becomes `text ".." near` the part there that it stood by, or its pin if it is clearly beside
+one pad: the layout chooses the exact place anew, and a note says so. If no part of the solder side is within 5 mm, the
+source leaves the text out, and a warning names it: `text .. at` prints on the component side only.
 
 ### D021 - A board without pads
 
@@ -2889,7 +2921,8 @@ that. Most often a supply rises too slowly behind the current limit, or the chip
 programming pin. The message names the step and what was read there; for a supply also the limit and
 the part that takes most of the current. The jig gives 3 A at most. It gives twice of what a good board takes in the state in
 which it takes most: a stimulus of a part on the board with `bench MIN..MAX`, such as how full its cell is,
-is tried at both ends. `fab` looks for this before the attacks. No plan is written,
+is tried at both ends. That is an average over half a second; a good board that does not get its voltages behind half of the limit, for
+what fills capacitors or a cell at first, gets more. `fab` looks for this before the attacks. No plan is written,
 because without power or firmware nothing is tested. Any other step that a good board fails is
 left out, see Q005.
 

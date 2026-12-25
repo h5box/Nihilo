@@ -1,13 +1,19 @@
 /* TI DRV8876, SLVSDS7B. Its trip level is given as at least 3.5 A and 5.5 A typically.
  *
  * Not in here: the turn-off when the chip is too hot (the check of the ratings tells of that), the
- * slopes of the outputs, the charge pump, the error of the current mirror. In its mode of two half
+ * slopes of the outputs, the error of the current mirror. In its mode of two half
  * bridges each retries by its own clock. */
 #include "h_bridge.h"
+#include "model/flying/flying.h"
 
 #define MIRROR 1e-3           /* amperes out of IPROPI for each through a transistor to ground */
 #define SENSES (1600 * NH_NS) /* tDELAY, from closing the transistor to its current at the pin */
 #define SETTLES NH_MS
+#define PUMP_LEAST 2.25         /* V of VCP above VM, VCPUV */
+#define WEAK_LOOK (100 * NH_US) /* until the pump is looked at again */
+/* A source that never rests keeps the simulation from taking long steps. */
+#define SAME_VOLTS 1e-3
+#define SAME_AMPS 0.5e-6 /* out of IPROPI: half a milliampere in the motor */
 
 static double share(nh_part *p) {
     double seen = nh_volts(p, PIN_IPROPI), limit = nh_volts(p, PIN_VREF);
@@ -36,14 +42,21 @@ typedef struct drv {
     nh_time wakes_at, sleeps_at;
     bool low[2];
     nh_time low_since[2];
+    bool weak; /* the pump */
+    flying flying;
+    double top, mirror; /* what the sources at VREF and IPROPI are set to */
     ignored ignored;
 } drv;
 
 static const char *const WHY[] = {0, "it sleeps", "it is off after an overcurrent, until it has slept"};
 
-static void rails(nh_part *p, bool on) {
+static void rails(nh_part *p, drv *s, bool on) {
     nh_load(p, PIN_VM, on ? 3e-3 : 0.75e-6);
-    nh_tune(p, ELEM_PUMP_VOLTS, on ? 5 : 0);
+    nh_tune(p, ELEM_PUMP_VOLTS, 0);
+    if (on)
+        flying_begin(p, &s->flying, ELEM_LIFT_VOLTS);
+    else
+        flying_end(p, &s->flying, ELEM_LIFT_VOLTS);
     nh_tune(p, ELEM_THREE_VOLTS, on ? 5.0 * 44 / 200 : 0);
     nh_tune(p, ELEM_FOUR_VOLTS, on ? 5.0 * 136 / 204 : 0);
 }
@@ -53,7 +66,8 @@ static void all_off(nh_part *p, drv *s) {
     s->b[1] = s->b[0];
     s->awake = false;
     s->wakes_at = s->sleeps_at = 0;
-    s->low[0] = s->low[1] = false;
+    s->low[0] = s->low[1] = s->weak = false;
+    s->mirror = 0;
     nh_tune(p, ELEM_MIRROR_AMPS, 0);
 }
 
@@ -95,15 +109,37 @@ static double mirrored(nh_part *p, drv *s) {
     return amps * MIRROR;
 }
 
+/* Follows what a source has to give, but not every microvolt of it. */
+static void follow(nh_part *p, int param, double *is, double wanted, double same) {
+    if (fabs(wanted - *is) < same && (wanted != 0 || *is == 0))
+        return;
+    *is = wanted;
+    nh_tune(p, param, wanted);
+}
+
+/* [7.3.4.2]: without the pump all transistors are off. */
+static bool pump_fails(nh_part *p, drv *s) {
+    double above = nh_volts(p, PIN_VCP) - nh_volts(p, PIN_VM);
+    bool weak = above < PUMP_LEAST;
+    if (weak && !s->weak)
+        nh_note(p, "VCP is %.1f V above VM: the outputs are off below %.2f V", above, PUMP_LEAST);
+    return s->weak = weak;
+}
+
 static void go_on(nh_part *p, drv *s) {
     nh_time now = nh_now(p), next = NH_NEVER;
     if (!s->powered)
         return;
+    if (s->flying.at != FLYING_DONE) {
+        next = flying_look(p, &s->flying, ELEM_LIFT_VOLTS, PIN_CPL, "CPH and CPL");
+        if (s->flying.good)
+            nh_tune(p, ELEM_PUMP_VOLTS, 5);
+    }
     if (nh_level(p, PIN_NSLEEP)) {
         s->sleeps_at = 0;
         if (!s->awake && !s->wakes_at) {
             s->wakes_at = now + SETTLES;
-            rails(p, true);
+            rails(p, s, true);
         } else if (!s->awake && now >= s->wakes_at) {
             s->awake = true;
             set_up(p, s);
@@ -112,18 +148,20 @@ static void go_on(nh_part *p, drv *s) {
         s->sleeps_at = now + SETTLES;
     } else if (!s->awake || now >= s->sleeps_at) {
         all_off(p, s);
-        rails(p, false);
+        rails(p, s, false);
     }
     if (s->awake) {
-        bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), fault;
+        bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), fault, weak = pump_fails(p, s);
         kind k[2];
         kinds(s, k);
         if (s->halves) {
-            bridge_ask(p, &k[0], &s->b[0], one ? HIGH : LOW, OFF);
-            bridge_ask(p, &k[1], &s->b[1], two ? HIGH : LOW, OFF);
-            next = earlier(bridge_step(p, &k[0], &s->b[0]), bridge_step(p, &k[1], &s->b[1]));
+            bridge_ask(p, &k[0], &s->b[0], weak ? OFF : one ? HIGH : LOW, OFF);
+            bridge_ask(p, &k[1], &s->b[1], weak ? OFF : two ? HIGH : LOW, OFF);
+            next = earlier(next, earlier(bridge_step(p, &k[0], &s->b[0]), bridge_step(p, &k[1], &s->b[1])));
         } else {
-            if (s->phase)
+            if (weak)
+                bridge_ask(p, &k[0], &s->b[0], OFF, OFF);
+            else if (s->phase)
                 bridge_ask(p, &k[0], &s->b[0], one && two ? HIGH : LOW, one && !two ? HIGH : LOW);
             else
                 bridge_ask(p, &k[0], &s->b[0],
@@ -133,18 +171,20 @@ static void go_on(nh_part *p, drv *s) {
                            two   ? (one ? LOW : HIGH)
                            : one ? LOW
                                  : OFF);
-            next = bridge_step(p, &k[0], &s->b[0]);
+            next = earlier(next, bridge_step(p, &k[0], &s->b[0]));
         }
-        fault = s->b[0].shorted || s->b[1].shorted || (s->cycle && s->b[0].chopping);
+        if (weak)
+            next = earlier(next, now + WEAK_LOOK);
+        fault = weak || s->b[0].shorted || s->b[1].shorted || (s->cycle && s->b[0].chopping);
         nh_drive(p, PIN_NFAULT, fault ? NH_LOW : NH_Z);
-        nh_tune(p, ELEM_MIRROR_AMPS, mirrored(p, s));
-        nh_tune(p, ELEM_TOP_VOLTS, fmax(nh_volts(p, PIN_VREF), 0));
+        follow(p, ELEM_MIRROR_AMPS, &s->mirror, mirrored(p, s), SAME_AMPS);
+        follow(p, ELEM_TOP_VOLTS, &s->top, fmax(nh_volts(p, PIN_VREF), 0), SAME_VOLTS);
         if (s->sleeps_at)
             next = earlier(next, s->sleeps_at);
     } else {
         nh_drive(p, PIN_NFAULT, NH_Z);
         if (s->wakes_at)
-            next = s->wakes_at;
+            next = earlier(next, s->wakes_at);
     }
     bool one = nh_level(p, PIN_EN_IN1), two = nh_level(p, PIN_PH_IN2), stuck = s->latches && s->awake;
     stuck = stuck && (s->b[0].shorted || s->b[1].shorted);
@@ -163,7 +203,7 @@ static void power(nh_part *p, void *state, bool on) {
     static const int DOWN[] = {PIN_NSLEEP, PIN_EN_IN1, PIN_PH_IN2};
     for (unsigned i = 0; i < sizeof DOWN / sizeof *DOWN; i++)
         nh_pull(p, DOWN[i], NH_LOW);
-    rails(p, false);
+    rails(p, s, false);
     go_on(p, s);
 }
 

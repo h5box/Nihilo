@@ -11,7 +11,7 @@ part Crystal8M {
     through X1 X2
     // Its shunt capacitance alone: the simulation of a chip takes the frequency from the source, not from here.
     model { capacitor c0 X1 X2 farads 3pF }
-    rating { ambient -40C..85C }
+    rating { watts 100uW; ambient -40C..85C } // watts: what the chip may drive it with
     source {
         maker "YXC"; mpn "X32258MOB4SI"; lcsc "C2682775"
         cpl 0deg alike

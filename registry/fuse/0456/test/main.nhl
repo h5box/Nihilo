@@ -1,0 +1,24 @@
+use fuse/0456
+use world/bench-supply
+use world/bench-load
+
+device Fused {
+    net VIN 24V
+    net OUT 24V
+    net GND ground
+    VIN -- f: Fuse0456030 -- OUT
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+        OUT -- load: BenchLoad -- GND
+    }
+    board { test-points none }
+}
+
+// 22.5 A, a quarter less than its rating: 29.7 mV. The supply loses 1.125 V of its own.
+scenario carries for 100ms {
+    at 0s set supply.volts 25V
+    at 1ms set load.amps 22.5A over 1ms
+    expect volts OUT 23.840V..23.850V from 10ms
+}

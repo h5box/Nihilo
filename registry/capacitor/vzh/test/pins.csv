@@ -1,0 +1,4 @@
+# Lelon, series VZH, catalog 2025E3, page 115: the end with the cut corners is plus. It numbers no pads: that plus is pad 1 is a convention.
+pad,name,kind
+1,PLUS,passive
+2,MINUS,passive

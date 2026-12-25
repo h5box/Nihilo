@@ -171,7 +171,8 @@ fn models_that_only_make_noise() {
     }
 }
 
-/// The same complaint counts once in a scenario, and again in the next one.
+/// The same text counts once in a scenario, and again in the next one; of those with other numbers four are told and the rest is
+/// counted, eight in all here.
 #[test]
 fn complaints_without_end() {
     let (d, image) = den();
@@ -185,7 +186,10 @@ fn complaints_without_end() {
     for first in [0, 2 * 4] {
         let r = nihilo_native::run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
         assert!(!r.passed);
-        assert_eq!(fake::faults(&r.nodes[0]), [format!("rogue: complaint {first}"), "rogue: something else".into()]);
+        let mut want: Vec<String> = (first..first + 4).map(|n| format!("rogue: complaint {n}")).collect();
+        want.insert(2, "rogue: something else".into());
+        want.push("rogue: 4 more like these, with other numbers or names, are not shown".into());
+        assert_eq!(fake::faults(&r.nodes[0]), want);
         assert_eq!(r.nodes[0].log.iter().filter(|l| l.text == "still here").count(), 4);
         s.stimulus(None, d.part_by_path("rogue").unwrap(), "mood", 0.0, 0.0).unwrap();
     }

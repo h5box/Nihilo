@@ -1,0 +1,45 @@
+// C004
+// 3.3 V for the logic of a sensor on 2.5 V, which bears half a volt more than its supply there.
+use passive
+use mcu/ch32v003
+use imu/mpu6050
+use world/bench-supply
+use world/terminal
+
+device LogicAboveTheSensor {
+    net VDD 3.3V
+    net V25 2.5V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- VDD
+    mcu.VSS -- GND
+    VDD -- c0: Cap(100nF) -- GND
+    VDD -- r1: Res(4.7k) -- mcu.i2c(bus).sda
+    VDD -- r2: Res(4.7k) -- mcu.i2c(bus).scl
+    imu: Mpu6050
+    imu.VDD -- V25
+    imu.VLOGIC -- VDD
+    imu.GND -- GND
+    imu.CLKIN -- GND
+    imu.FSYNC -- GND
+    imu.AD0 -- GND
+    imu.REGOUT -- c1: Cap(100nF) -- GND
+    imu.CPOUT -- c2: Cap(2.2nF) -- GND
+    mcu.i2c(bus) -- imu.i2c
+    harness {
+        sensor: BenchSupply
+        sensor.P -- V25
+        sensor.N -- GND
+        supply: BenchSupply
+        supply.P -- VDD
+        supply.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.uart -- mcu.uart(serial)
+    }
+}
+
+scenario runs for 130ms {
+    set supply.volts 3.3V
+    set sensor.volts 2.5V
+}

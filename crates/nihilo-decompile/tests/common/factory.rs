@@ -264,6 +264,12 @@ fn silk(design: &Design, layout: &Layout, style: &Style, layer: Face) -> Vec<u8>
         let own = Placement { rot_deg: 0.0, ..*p };
         letters(&mut film, &design.parts[p.part].refdes, &own, (0.0, r.y1 + 0.7));
     }
+    // Designators are written above.
+    let named = |t: &str| design.parts.iter().any(|p| p.refdes == t);
+    for t in layout.texts.iter().filter(|t| t.face == layer && !named(&t.text)) {
+        let there = Placement { part: 0, x_mm: t.x_mm, y_mm: t.y_mm, rot_deg: t.rot_deg, face: t.face };
+        letters(&mut film, &t.text, &there, (0.0, 0.0));
+    }
     let side = if layer == Face::Top { "Top" } else { "Bot" };
     film.finish(&format!("Legend,{side}"))
 }

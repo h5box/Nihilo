@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent drivers for stepping motors that take steps or a speed on one wire: TMC2208, TMC2209"
+use model/flying
 use model/ignored
 
 // After Trinamic's datasheet TMC220X/TMC222X, revision 1.02 of 16 May 2017.
@@ -9,8 +10,8 @@ use model/ignored
 part Tmc2208 {
     class other
     brief "Trinamic TMC2208, silent driver for a stepping motor, 1.2 A rms at 36 V, one-wire port, QFN-28"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
-    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V; absolute -0.5V.. }
     pin 1 OB2 passive
     pin 2 ENN input cell logic rests high required
     pin 3 18 GND ground
@@ -73,6 +74,8 @@ part Tmc2208 {
         diode dhb2 OB2 VS is 1e-12A rs 150mohm
         diode dlb2 BRB OB2 is 1e-12A rs 150mohm
         supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply lift CPI GND volts 0V ohms 10ohm
+        resistor hold CPO GND ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 1k
         supply ref VREF GND volts 0V ohms 330k
     }
@@ -130,8 +133,8 @@ part Tmc2208 {
 part Tmc2209 {
     class other
     brief "Trinamic TMC2209, silent driver for a stepping motor, 1.4 A rms at 29 V, one-wire port, QFN-28"
-    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; max 10mA }
-    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V }
+    cell logic { supply VCC_IO; vih 0.7; vil 0.3; over-supply 0.5V; absolute -0.5V..; max 10mA }
+    cell out { supply VCC_IO; drive 100ohm; max 10mA; over-supply 0.5V; absolute -0.5V.. }
     pin 1 OB2 passive
     pin 2 ENN input cell logic rests high required
     pin 3 18 GND ground
@@ -199,6 +202,8 @@ part Tmc2209 {
         diode dhb2 OB2 VS is 1e-12A rs 150mohm
         diode dlb2 BRB OB2 is 1e-12A rs 150mohm
         supply five "5VOUT" GND volts 0V ohms 1ohm
+        supply lift CPI GND volts 0V ohms 10ohm
+        resistor hold CPO GND ohms 2.2kohm
         supply pump VCP VS volts 0V ohms 1k
         supply ref VREF GND volts 0V ohms 330k
     }

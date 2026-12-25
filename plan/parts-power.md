@@ -1,6 +1,6 @@
 # Parts: power (`parts-power`)
 
-Read `plan/parts.md`, then your list, `plan/lists/parts-power.txt`. You own `registry/power`,
+Read docs/PARTS.md. You own `registry/power`,
 `registry/battery`, `registry/monitor` (new packages; what is there stays).
 
 First what the demonstrators need: buck converters from 12 V and 24 V to 5 V and 3.3 V, the monitor

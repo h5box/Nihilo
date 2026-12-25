@@ -54,6 +54,30 @@ device InstrumentationTest {
     d.OUT -- DO -- dl: Res(10k) -- GND
     net DO
 
+    // The same gain on one supply of 15 V, around 2.5 V
+    e: Ina826
+    e.VCC -- VP
+    e.VEE -- GND
+    P -- e.INP
+    N -- e.INN
+    e.RG1 -- eg: Res(1k) -- e.RG2
+    REF -- e.REF
+    e.OUT -- EO -- el: Res(10k) -- GND
+    net EO
+
+    // A shunt at ground, seen on 5 V: 5 V * 10 / 4710 = 10.62 mV, 50.4 times
+    f: Ina826
+    f.VCC -- V5
+    f.VEE -- GND
+    V5 -- fa: Res(4.7k) -- LO -- fb: Res(10) -- GND
+    net LO
+    LO -- f.INP
+    GND -- f.INN
+    f.RG1 -- fg: Res(1k) -- f.RG2
+    GND -- f.REF
+    f.OUT -- FO -- fl: Res(10k) -- GND
+    net FO
+
     harness {
         s5: BenchSupply
         s5.P -- V5
@@ -79,19 +103,23 @@ scenario gains for 12ms {
     expect volts SO 3.505V..3.515V from 4ms to 6ms
     expect volts OO 2.509V..2.511V from 4ms to 6ms
     expect volts DO 0.502V..0.506V from 4ms to 6ms
+    expect volts EO 3.001V..3.007V from 4ms to 6ms
+    expect volts FO 0.531V..0.539V from 4ms to 6ms
     // The same difference two volts higher
     at 6ms { set p.volts 4.010V; set n.volts 4V }
     expect volts SO 3.505V..3.515V from 8ms to 9ms
     expect volts DO 0.502V..0.506V from 8ms to 9ms
+    expect volts EO 3.001V..3.007V from 8ms to 9ms
     // and the other way round
     at 9ms { set p.volts 2V; set n.volts 2.010V }
     expect volts SO 1.485V..1.495V from 11ms to 12ms
     expect volts OO 2.489V..2.491V from 11ms to 12ms
     expect volts DO -0.506V..-0.502V from 11ms to 12ms
+    expect volts EO 1.993V..1.999V from 11ms to 12ms
 }
 
 // 3.5 kHz at 101 times: half of a small step after ln 2 / (2 pi 3.5 kHz) = 31.5 us, and a bit for the last amplifier.
-// The AD620 has some 240 kHz at 50 times: 0.5 us.
+// The AD620 has some 240 kHz at 50 times: 0.5 us. The INA826 has 120 kHz between its 500 kHz at 10 and 60 kHz at 100: 1 us.
 scenario fast for 6ms {
     at 0s { set s5.volts 5V; set sp.volts 15V; set sm.volts -15V; set p.volts 2.001V; set n.volts 2V }
     at 4ms set p.volts 2.002V
@@ -99,14 +127,18 @@ scenario fast for 6ms {
     expect volts SO 2.6515V..2.710V from 4.037ms to 6ms
     expect volts DO 0.049V..0.0756V from 3.9ms to 4.0003ms
     expect volts DO 0.0756V..0.1020V from 4.0009ms to 6ms
+    expect volts EO 2.548V..2.5756V from 3.9ms to 4.0006ms
+    expect volts EO 2.5756V..2.603V from 4.0016ms to 6ms
 }
 
-// 35 uV * 101 + 62.5 uV * 2 = 3.66 mV and 185 uV * 50.4 + 2 mV = 11.3 mV
+// 35 uV * 101 + 62.5 uV * 2 = 3.66 mV and 185 uV * 50.4 + 2 mV = 11.3 mV; the INA826 350 uV * 50.4 + 1.7 mV = 19.3 mV
 scenario offsets for 6ms {
     at 0s {
         set s5.volts 5V; set sp.volts 15V; set sm.volts -15V; set p.volts 2.010V; set n.volts 2V
         set s.offset 35uV; set s.late 62.5uV; set d.offset 185uV; set d.late 1mV
+        set e.offset 350uV; set e.late 0.85mV
     }
     expect volts SO 3.508V..3.519V from 4ms to 6ms
     expect volts DO 0.5133V..0.5173V from 4ms to 6ms
+    expect volts EO 3.0203V..3.0263V from 4ms to 6ms
 }

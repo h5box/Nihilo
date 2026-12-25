@@ -11,3 +11,4 @@ Cc6920x5,theta-ja,,,,-
 Cc6920x5,junction,,,165C,3
 Cc6920x5,ambient,,-40C,125C,3
 Cc6920x5,esd-hbm,,,4kV,3
+Cc6920x5,absolute,OUT,-0.3V,,3

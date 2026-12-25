@@ -28,7 +28,8 @@ def cells(**kinds):
 
 # Column "I/O structure" of the pin tables. ft: 5 V tolerant (FT, FT_a, FT_f, FT_u and what else
 # begins with FT, without FT_c), tt: not tolerant (TT_a), cc: FT_c, slow: FT behind the power
-# switch, which carries 3 mA and must not source any (PC13 to PC15).
+# switch, which carries 3 mA and must not source any (PC13 to PC15), pulled: FT with a resistor
+# inside that is on after a reset, with which it bears 4 V alone.
 CHIPS = [
     # DS12589 Rev 6, table 12, column LQFP48
     Chip(
@@ -37,7 +38,8 @@ CHIPS = [
         "GPIO-STM32G43x_gpio_v1_0",
         "g4",
         cells(
-            ft="PF0 PF1 PB3 PB5 PB7 PB8 PB9 PB11 PB12 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15",
+            ft="PF0 PF1 PB3 PB5 PB7 PB8 PB9 PB11 PB12 PB15 PA8 PA9 PA10 PA11 PA12",
+            pulled="PA13 PA14 PA15",
             tt="PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB13 PB14",
             cc="PB4 PB6",
             slow="PC13 PC14 PC15",
@@ -52,8 +54,9 @@ CHIPS = [
         "GPIO-STM32G47x_gpio_v1_0",
         "g4",
         cells(
-            ft="PF0 PF1 PC0 PC2 PC4 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PD2 PA2 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15 "
+            ft="PF0 PF1 PC0 PC2 PC4 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PD2 PA2 PA8 PA9 PA10 PA11 PA12 "
             "PB3 PB5 PB7 PB8 PB9",
+            pulled="PA13 PA14 PA15",
             tt="PC1 PC3 PC5 PA0 PA1 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB11 PB12 PB13 PB14 PB15",
             cc="PB4 PB6",
             slow="PC13 PC14 PC15",
@@ -68,7 +71,8 @@ CHIPS = [
         "GPIO-STM32G03x_gpio_v1_0",
         "g0",
         cells(
-            ft="PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA11 PA12 PA13 PA14 PA15 PB0 PB1 PB3 PB4 PB5 PB6 PB7 PB8 PC6",
+            ft="PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PA8 PA11 PA12 PA15 PB0 PB1 PB3 PB4 PB5 PB6 PB7 PB8 PC6",
+            pulled="PA13 PA14",
             slow="PC14 PC15",
             reset="PF2",
         ),

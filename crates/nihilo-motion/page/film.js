@@ -203,11 +203,15 @@ function filmStage(canvas, film) {
     for (const x of corners) floats.push(x);
     return one;
   };
+  // However many links wear a shape, the graphics card has it once.
+  const shapes = [];
+  const shape = (k) => (shapes[k] ??= body(-1, null, filmSkin(film.shapes[k])));
   const bodies = [
     ...film.around.map((s) => body(-1, s.pose, filmSolid(s.shape), FILM_AROUND)),
-    ...film.links.flatMap((l, i) => l.skins.length
-      ? l.skins.map((s) => body(i, { at: [0, 0, 0], turn: [1, 0, 0, 0] }, filmSkin(s), s.colour))
-      : l.solids.map((s) => body(i, s.pose, filmSolid(s.shape)))),
+    ...film.links.flatMap((l, i) => [
+      ...l.skins.map((s) => ({ ...shape(s.shape), link: i, pose: s.pose, colour: s.colour })),
+      ...l.solids.map((s) => body(i, s.pose, filmSolid(s.shape))),
+    ]),
   ];
   const lines = { first: floats.length / 6, count: 8 * FILM_GRID + 4 };
   for (let i = -FILM_GRID; i <= FILM_GRID; i++) {
@@ -414,7 +418,11 @@ function filmPlayer(film, lang = filmLanguage()) {
   let poses = filmPoses(film, values);
 
   /** Balls that hold what is seen of each link. */
-  const balls = film.links.map((l) => (l.skins.length ? l.skins.map(filmSkinBall) : l.solids.map((s) => [s.pose.at, filmReach(s.shape)])));
+  const around = (film.shapes ?? []).map(filmSkinBall);
+  const balls = film.links.map((l) => [
+    ...l.skins.map((s) => [filmMath.apply(s.pose, around[s.shape][0]), around[s.shape][1]]),
+    ...l.solids.map((s) => [s.pose.at, filmReach(s.shape)]),
+  ]);
 
   // The camera stands still for the whole film, so it has to see every moment of it.
   const low = [Infinity, Infinity, Infinity];

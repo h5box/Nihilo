@@ -7,6 +7,8 @@ try:
     from PIL import Image
     from gerbonara import ExcellonFile, GerberFile, MM
     from gerbonara import graphic_primitives as gp
+    from gerbonara.graphic_objects import Region
+    from scipy import ndimage
 except ImportError:
     print("missing")
     sys.exit(0)

@@ -7,6 +7,7 @@
 #define SOC_DECLARE() NH_SOC_DECLARE(stm32g031)
 #define CHIP_NAME "STM32G031"
 #define CORE NH_CORTEX_M0PLUS
+#define DEVICE_ID (0x1003u << 16 | 0x6466) /* revision Y, the last of table 265; bits 15 to 12 read 6 */
 #define PRIORITY_BITS 2
 #define PADS_FILE "pads_g031.h"
 #define NRST PF2
@@ -57,7 +58,7 @@ enum { IRQS = 32 };
     B(LPTIM2, 0x40009400, 0x400, APB1, 30, absent, 0)                                                                  \
     B(TAMP, 0x4000b000, 0x400, APB1, 10, absent, 0)                                                                    \
     B(RTC, 0x40002800, 0x400, APB1, 10, rtc_kind, 0)                                                                   \
-    B(DBG, 0x40015800, 0x400, APB1, 27, absent, 0)
+    B(DBG, 0x40015800, 0x400, APB1, 27, debug_kind, 0)
 
 /* name, channels, of these with a complementary output, breaks, bits of RCR, 32 bits, centre-aligned mode,
  * slave modes; interrupts for a break, an update, a trigger, a compare; DMA requests of its channel 1,

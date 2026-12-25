@@ -60,6 +60,8 @@ part L298p {
     }
     behavior "l298.c" { symbol l298_model; supply VSS on 4.4V off 4V }
     // The resistance is the one on a substrate of aluminium. The document has none for a plain board, which is worse.
+    // The way to the slug is the one of the other case, Multiwatt-15: the table has a dash for this one, and it stands
+    // here as an estimate, for chip and slug are alike.
     // The 25 W of the document are for a case that is kept at 75 degrees.
     rating { theta-ja 13C/W; theta-jb 3C/W; junction -25C..130C }
     source {

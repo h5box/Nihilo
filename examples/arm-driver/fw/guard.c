@@ -239,10 +239,10 @@ static void ease(const guard *g, guard_servo *s, uint32_t now) {
         s->before = 0;
         return;
     }
-    const uint16_t most = there                                  ? UINT16_MAX
-                          : s->temperature >= GRIP_WARM          ? GRIP_WARM_LIMIT
-                          : past(s->strong_since, SERVO_MS, now) ? GRIP_LIMIT
-                                                                 : UINT16_MAX;
+    const uint16_t most = there                                 ? UINT16_MAX
+                          : s->temperature >= GRIP_WARM         ? GRIP_WARM_LIMIT
+                          : past(s->strong_since, GRIP_MS, now) ? GRIP_LIMIT
+                                                                : UINT16_MAX;
     if (s->limit <= most)
         return;
     if (!s->before)

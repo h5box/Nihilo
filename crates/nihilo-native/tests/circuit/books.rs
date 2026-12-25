@@ -380,7 +380,7 @@ impl Books<'_> {
                 }
             }
             let below = (low - 0.65 - net).max(0.0) / 2.0;
-            let to_supply = q.absolute_over_supply.is_some() || (q.supply.is_some() && q.absolute.is_none());
+            let to_supply = q.absolute_over_supply.map_or(q.supply.is_some() && q.absolute.is_none(), |over| over <= 1.0);
             let (ceiling, far) = match q.absolute {
                 _ if to_supply => (high + 0.65, high),
                 Some(a) => (low + a.max + 3.0, low),

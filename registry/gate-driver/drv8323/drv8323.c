@@ -12,6 +12,7 @@
  * Not in here: the temperature of the chip, and with it OTW and OTSD; the ripple of the
  * charge pump; the offset of the amplifiers, and so their calibration; that the DRV8353 waits another
  * 100 ns to 200 ns when current holds the phase up while the high side goes off (8.3.1.4.2). */
+#include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "nh_model.h"
 
@@ -230,6 +231,7 @@ typedef struct driver {
 #if HAS_BUCK
     converter_state buck;
 #endif
+    flying flying;
     ignored ignored;
 } driver;
 
@@ -545,7 +547,7 @@ static void amplify(nh_part *p, driver *d) {
  * for the DRV8353, the table of 7.5, which says 0.1 V to 0.5 V less with a load. */
 static void set_pump(nh_part *p, driver *d) {
     double volts = nh_volts(p, PIN_VM) - 1.5, change;
-    volts = volts < 0 ? 0 : volts > PUMP_MOST ? PUMP_MOST : volts;
+    volts = volts < 0 || !d->flying.good ? 0 : volts > PUMP_MOST ? PUMP_MOST : volts;
     change = volts - d->pump_volts;
     if (change < PUMP_STEP && change > -PUMP_STEP)
         return;
@@ -555,10 +557,11 @@ static void set_pump(nh_part *p, driver *d) {
 
 static void set_supplies(nh_part *p, driver *d, bool on) {
     d->pump_volts = 0;
+    nh_tune(p, ELEM_PUMP_VOLTS, 0);
     if (on)
-        set_pump(p, d);
+        flying_begin(p, &d->flying, ELEM_LIFT_VOLTS);
     else
-        nh_tune(p, ELEM_PUMP_VOLTS, 0);
+        flying_end(p, &d->flying, ELEM_LIFT_VOLTS);
     for (int k = 0; k < PHASES && !on; k++)
         nh_tune(p, AMPLIFIER[k], d->out_volts[k] = 0);
     nh_tune(p, ELEM_ON_VOLTS, on ? 5 : 0);
@@ -978,8 +981,9 @@ static void go_on(nh_part *p, driver *d) {
     if (d->mode == READY && d->low_at != NH_NEVER && now >= d->low_at + IGNORED_AFTER)
         close(p, d);
     if (d->mode == WAKING) {
+        next = sooner(d->until, flying_look(p, &d->flying, ELEM_LIFT_VOLTS, PIN_CPL, "CPH and CPL"));
         set_pump(p, d);
-        next = sooner(d->until, now + WAKE_LOOK);
+        next = sooner(next, now + WAKE_LOOK);
     } else if (d->mode == READY) {
         if (now >= d->look_at)
             look(p, d);

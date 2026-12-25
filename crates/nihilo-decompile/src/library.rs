@@ -7,7 +7,7 @@ use crate::values;
 use nihilo_ir::{Diags, Footprint, PartClass, PartDef, Sourcing};
 pub use nihilo_lang::ParamInfo;
 use nihilo_lang::parser::{Arg, StmtKind, parse};
-use nihilo_lang::{ModuleInfo, PartInfo, Project, describe};
+use nihilo_lang::{ModuleInfo, PartInfo, Project, describe_all};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Library {
@@ -147,8 +147,8 @@ impl Type {
 impl Library {
     pub fn new(project: &Project, notes: &mut Diags) -> Library {
         let (mut types, mut modules, mut reserved) = (Vec::new(), Vec::new(), Vec::new());
-        for path in project.registry.paths() {
-            let info = match describe(project, path) {
+        for (path, info) in describe_all(project) {
+            let info = match info {
                 Ok(info) => info,
                 Err(e) => {
                     notes.extend(e);

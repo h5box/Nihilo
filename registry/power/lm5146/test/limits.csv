@@ -17,3 +17,4 @@ Lm5146,operating,VIN,5.5V,100V,7
 Lm5146,theta-ja,,,36.8C/W,7
 Lm5146,junction,,-40C,150C,7
 Lm5146,esd-hbm,,,2kV,6
+Lm5146,over-supply,BST,,14V,6

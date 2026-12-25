@@ -4,8 +4,8 @@ Working paper of the sessions that build this together; times are UTC. When the 
 directory goes away, and what stays true stands in docs/.
 
 Here: this page with who does what and the contracts between us, one page of tasks per session
-(`<branch>.md`; the part sessions share `parts.md`), `facts/` with the research of 24 December, `lists/`
-with the parts. In the facts, what is marked as an estimate or as not verified is just that.
+(`<branch>.md`; the part sessions share docs/PARTS.md), and `facts/` with the research of 24 December.
+In the facts, what is marked as an estimate or as not verified is just that.
 
 ## What we build
 
@@ -64,7 +64,7 @@ Each of these states can be used and is described: whoever comes later can go on
   branch; never rewrite pushed history.
 - Whoever changes a type that others use tells in the commit message how to follow, in two lines.
 - On the web a refusal is an answer: a 403, a robots.txt or terms that forbid programs end the matter.
-  Never give a program another name to be let in, and look for no way around; `facts/library.md` says
+  Never give a program another name to be let in, and look for no way around; docs/PARTS.md says
   which sources of parts are open to us.
 - Documents: the owner of a thing writes its section in docs/LANGUAGE.md, docs/ARCHITECTURE.md and
   docs/STATUS.md in the same commit. What is not there does not exist for whoever uses Nihilo.

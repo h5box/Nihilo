@@ -14,6 +14,7 @@ use std::io::{BufRead, Write};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
 const MODERN: &str = "2026-07-28";
@@ -56,12 +57,39 @@ struct Server {
     running: Mutex<HashMap<String, Arc<AtomicBool>>>,
     /// Calls that edit source files take turns.
     source: Mutex<()>,
+    /// Their threads, but for those that had ended when the last one began.
+    calls: Mutex<Vec<JoinHandle<()>>>,
+    /// An answer could not be written.
+    gone: AtomicBool,
 }
 
-/// Serves until standard input ends.
+/// Between two looks whether the last calls are through.
+const NAP: Duration = Duration::from_millis(20);
+
+/// Whether nobody can read our answers any more. Where the system does not tell, the next answer does.
+fn unread() -> bool {
+    #[cfg(unix)]
+    {
+        use rustix::event::{PollFd, PollFlags, Timespec, poll};
+        let out = std::io::stdout();
+        let mut ends = [PollFd::new(&out, PollFlags::OUT)];
+        let now = Timespec { tv_sec: 0, tv_nsec: 0 };
+        poll(&mut ends, Some(&now)).is_ok() && ends[0].revents().intersects(PollFlags::ERR | PollFlags::HUP)
+    }
+    #[cfg(not(unix))]
+    false
+}
+
+/// Serves until standard input ends and all is answered that was asked before.
 pub fn serve(dir: PathBuf) {
-    let server =
-        Arc::new(Server { dir, out: Mutex::new(Box::new(std::io::stdout())), running: Mutex::default(), source: Mutex::default() });
+    let server = Arc::new(Server {
+        dir,
+        out: Mutex::new(Box::new(std::io::stdout())),
+        running: Mutex::default(),
+        source: Mutex::default(),
+        calls: Mutex::default(),
+        gone: AtomicBool::new(false),
+    });
     let mut initialized = false;
     for line in std::io::stdin().lock().split(b'\n') {
         let Ok(line) = line else { break };
@@ -75,7 +103,11 @@ pub fn serve(dir: PathBuf) {
             Err(e) => server.reply(Value::Null, Err(error(PARSE_ERROR, format!("not a JSON message: {e}")))),
         }
     }
-    // The client is gone. Simulations notice when their input ends with ours.
+    let through = || server.calls.lock().unwrap().iter().all(JoinHandle::is_finished);
+    while !through() && !server.gone.load(Ordering::Relaxed) && !unread() {
+        std::thread::sleep(NAP);
+    }
+    // What still runs runs for nobody. Simulations notice when their input ends with ours.
     for cancel in server.running.lock().unwrap().values() {
         cancel.store(true, Ordering::Relaxed);
     }
@@ -199,9 +231,16 @@ impl Server {
                 server.reply(id, Ok(finish(result, era)));
             }
         });
-        if let Err(e) = started {
-            self.running.lock().unwrap().remove(&listed);
-            self.reply(asked, Err(error(INTERNAL_ERROR, format!("too much is running at once: {e}"))));
+        match started {
+            Ok(call) => {
+                let mut calls = self.calls.lock().unwrap();
+                calls.retain(|c| !c.is_finished());
+                calls.push(call);
+            }
+            Err(e) => {
+                self.running.lock().unwrap().remove(&listed);
+                self.reply(asked, Err(error(INTERNAL_ERROR, format!("too much is running at once: {e}"))));
+            }
         }
     }
 
@@ -220,8 +259,10 @@ impl Server {
 
     fn send(&self, message: &Value) {
         let mut out = self.out.lock().unwrap();
-        // If nobody reads any more, the input ends soon as well.
-        let _ = writeln!(out, "{message}").and_then(|()| out.flush());
+        // If nobody reads any more, the input ends soon as well, and then nothing is waited for.
+        if writeln!(out, "{message}").and_then(|()| out.flush()).is_err() {
+            self.gone.store(true, Ordering::Relaxed);
+        }
     }
 }
 
@@ -273,13 +314,13 @@ fn tool_result(o: &Outcome, name: &str, as_json: bool) -> Value {
     };
     if as_json {
         let v = o.json(name);
-        return json!({ "content": with_images(v.to_string()), "structuredContent": v, "isError": o.refused });
+        return json!({ "content": with_images(v.to_string()), "structuredContent": v, "isError": !o.ok() });
     }
     let mut text = o.render();
     if text.is_empty() {
         text = "ok\n".into();
     }
-    json!({ "content": with_images(text), "isError": o.refused })
+    json!({ "content": with_images(text), "isError": !o.ok() })
 }
 
 fn tools() -> Vec<Value> {

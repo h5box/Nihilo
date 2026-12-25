@@ -6,6 +6,7 @@
 #ifndef TMC_CHOP_H
 #define TMC_CHOP_H
 
+#include "model/flying/flying.h"
 #include "model/ignored/ignored.h"
 #include "nh_model.h"
 #include <math.h>

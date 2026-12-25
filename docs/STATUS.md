@@ -178,7 +178,11 @@ of joints, ratings of parts and what the stops promise decide. Shorts between wi
 tolerance and other moments are not tried; what connectors and supplies of a device have to bear is tried on the device alone.
 Firmware gone mad (J025) reaches the pins that `hal.h` has. It leaves alone reset and debugger pins and on some chips one that
 chooses how the chip starts (PB8 of the STM32G4, PB2 of the STM32F405, IO9 of the ESP32-C3), and names those that are wired only in
-the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus. A chip
+the data of J025. Pins are open, high, low, pulled up or toggle at 25 kHz: no analog output, no other frequency and no bus.
+They move all alike, every other one against the rest, or one against all others; no other combination is tried. Pins that rest are held for 2 ms, or
+until nets behind a resistor and a capacitor rest too, 500 ms at most, and pins that toggle for 2 ms, all together for 50 ms at the end.
+So a gate that a resting pin opens only after more than 500 ms, or a toggling one after more than 50 ms, is not seen, nor one that moves by less than 1 mV in
+2 ms; the message names nets that still moved after the 500 ms. A chip
 without a model does nothing, parts have the values of their models, except for the threshold of a transistor whose gate
 rests in between, no part breaks from what the pins do to it, and all boards have one ground. Of 74 machines made to
 fool the search of J021 58 are alive after the stop by what a datasheet allows, and this finds 54. Every stop is tried
@@ -234,6 +238,7 @@ J024 where nobody can tell. How
 long a net takes to fall is seen only where a scenario presses the button (J023), with the parts as they are drawn and no fault.
 J020 shows one way to the net, the first that it finds, and that need not be the one that somebody has just opened. `block/stop-two-channels`
 with one channel only is refused, though it is right: no package says that the LM74502 holds its gate at the source while EN is low.
+A switching regulator that names neither a `limit` nor `amps`, as the MT3608L, counts as able to give all that is asked of it.
 The search counts every single failure of a part, a wire and an insulation: with three motor boards that takes up to five minutes on
 four cores. The answer is kept until something changes that it reads.
 What `check` does not see: how long a stop takes, and what motors feed back meanwhile; whether the
@@ -456,6 +461,8 @@ that out: see on the first boards by how much.
 - Outlines of up to 200 straight lines and arcs, and what is cut out of them if it is a circle, a slot or a
   rectangle with round corners, 1 mm wide or more. Of anything else the source holds the rectangle around it, or
   the cut-out is named and left out. Sharp inner corners become as round as the cutter makes them.
+  One without the room for that stays sharp and is named, and `check` refuses it.
+- Texts on the solder side come back near the part they stood by, not at their old place; where no part is near they are named and left out.
 - Nets follow from copper and holes and can be relied on. Parts and values come from the
   lists. A part that the registry does not know comes back with its pads, its pins and
   questions, and does nothing in the simulation until somebody answers them.
@@ -508,10 +515,11 @@ is the same at every load, and nothing wears.
 The example of such a joint in the repository of Nihilo keeps what its fourteen scenarios promise, with its firmware on the simulated
 STM32G431: torque at stall with 5, 10 and 20 A, what happens when the hub, the magnet, a wire of the motor, the supply or the cooling is gone, a
 calibration that a loss of the supply does not take away. Its board is routed without a missing connection, and KiCad finds no error in it.
-No attack on it does damage: of the last 255 a dozen could not be judged, and have been one by one since then. No package for the
-factory has come of it yet.
-With the finer tolerances of a package a second of this board takes one to two hours of a processor.
-On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
+None of the 252 attacks does damage, all are judged, and `fab` writes a package for the factory; nobody has ordered it.
+That takes hours, so no test repeats it.
+The test for finished boards is missing in it: one of the good boards on which it is tried has no voltage at its chip.
+On that board copper with 31 to 42 V comes within 0.20 to 0.25 mm of other copper at five places, where `fab` wants 0.3 mm: solder mask lies between.
+A spark into the second plug runs through 12 cm of copper before the diode at the first one takes it.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
 does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware.
 Each part of these two was broken in every way it can with `nihilo faults`. That

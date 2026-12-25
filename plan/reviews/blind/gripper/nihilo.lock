@@ -2,43 +2,43 @@
 
 [packages."connector/dc-jack"]
 version = "1.0.0"
-sha256 = "9824708491f6118aa7fafd94940a91178116c7123deed80d6829a367ab298ec1"
+sha256 = "1680f06899fd82fa9a4739a5138a974160c272ca7e300830a39a3b4c85d05db6"
 
 [packages."connector/screw-terminal"]
 version = "1.0.0"
-sha256 = "20631c732291a1a3193f18a4ee0f32253dd0bd9d095aa4dfa630b8e0ffc8d588"
+sha256 = "1196d50136fc441280b59ab6e558026f6e14a37abd26d2d109acff52b65addea"
 
 [packages."connector/spox"]
 version = "1.0.0"
-sha256 = "5af297a2c7cf1d770e6ff73a8e8da54925dbc6fd924fc7ec54f7ebe9e21bab73"
+sha256 = "9e3ff2d51dc249658b7eb11913bc68f5947fe9c0c76660fedb900ea3d06df117"
 
 [packages."connector/usb-c"]
 version = "1.0.0"
-sha256 = "8a0958fda1ee8dbf781b96e4b392b2f0caf1af66cc3f22c9395165c7e6a9d9f7"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
 
 [packages."diode/b5819w"]
 version = "1.0.0"
-sha256 = "4eda251c7cea6e5d71d81aa395cdc3a94f9cae6a195f9174af97474f1097ad61"
+sha256 = "544c5a208bb2ec8f854a113469cade43762595490e75d82ef10b0224736e9ac2"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
-sha256 = "0554ee9d029dc48b923511703826e304e913350c5e929c0dfef8abcfe6007b61"
+sha256 = "bafd5a743d0a2b4a022fb4b0c31c9f54df887b0fa864f668ac59d228b8694b08"
 
 [packages."diode/usblc6-2sc6"]
 version = "1.0.0"
-sha256 = "bd437091bf91a6150cd69cb996104168c1b45c692155e39824d13da63ae8c5e0"
+sha256 = "c19a17c8fc2a6677db8ba7aec7aa47ca52dcb4fc6440808e701aa003b533b794"
 
 [packages."firmware/sts-servo"]
 version = "1.0.0"
-sha256 = "10e0da35a49a347404e99aeadf790ada0e1abbe55396f78ffbca067cbe4b9f81"
+sha256 = "b5257c1d0dc778afad31f64f505fd5fe9a7e1ea38dbce6dc05cdc754e93febc4"
 
 [packages."led/indicator"]
 version = "1.0.0"
-sha256 = "6369849ea766e18559fab999054aea1238be20df72ab6abbd5b62bda28612b0c"
+sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "c966711be61d214da0cfcd17632729c270fb92e4eadcdbebb54963d92a6de2cc"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
 
 [packages."my/estop"]
 version = "1.0.0"
@@ -46,43 +46,43 @@ sha256 = "f83dbac234b8a852d2c9a653f32c03fd341dbf69d049fb751852b09920736e19"
 
 [packages."my/hand"]
 version = "1.0.0"
-sha256 = "d9ef3ffa74da3ad4385711d7f2eba92d3419ab1501c144575c56b092be516519"
+sha256 = "a244cc47f3589939e870e1cd5882104d30682564fdcddd43f79033d61a6ff037"
 
 [packages."my/servo"]
 version = "1.0.0"
-sha256 = "73b0f156420652044dcbf5cbd0ba35efa5bcf66fc43ec9e208aca3f184fb7250"
+sha256 = "41ab5fd8cb6f9f6f7d6bd30e1aa0e938dba91f3dab21de7806b6da1138dff835"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "ccd6dc816fceb01be4c86a76d923dcfb5770e996fa9fb72b534f50833f88fd75"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/ht75xx"]
 version = "1.0.0"
-sha256 = "35e7d203145c7ef71710aa3b77c0e9b1996eb899fa002d7c0350d8fc5e86a4b4"
+sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
 
 [packages."power/tps259474"]
 version = "1.0.0"
-sha256 = "01f3614f188e1182e37068b06ee30a9da90e2127885b3308e64f7448a9b02c2a"
+sha256 = "9089ed4ba743720595d56dd4bbd52ffcf655fac7936de5a2167320e57ac931f6"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "3ddcf509a6f4a69c4f2b5172079a99efd6aeb3139631f963f557db3753b0078f"
+sha256 = "d13bb9d7713106afce0ba3428e90be40049651093821bf3725c98b226fef65ed"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"
-sha256 = "3ec13c5f003db5358beaed11367d49d1caac7f25c1a9affbe2356266c573eed6"
+sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "5242f7bba015be3a2b524e6e9462c200fe0016eda38b028d19e00e44a6233f4f"
+sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
 
 [packages."world/computer"]
 version = "1.0.0"
-sha256 = "ff35b858ffcf18cd6324462378bee272957595d07b058cc4b2924302d7506f97"
+sha256 = "01474c9547d943117c430dac7e38fcf3ece6925854201cdbb87a80bc8b26a18f"
 
 [packages."world/usb-host"]
 version = "1.0.0"
-sha256 = "e3ffd13c3d000b75c31c0baba8d54af0b4225e80bd6d8930cc2c03e49012720c"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
 
 [pins]
 "mcu.host" = ["PA12", "PA11"]

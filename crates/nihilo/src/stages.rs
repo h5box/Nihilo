@@ -470,7 +470,7 @@ pub fn write_all(build: &Path, dir: &str, files: &[(String, Vec<u8>)]) -> Result
     let mut out = Vec::new();
     for (name, bytes) in files {
         let path = root.join(name);
-        let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| std::fs::write(&path, bytes));
+        let made = path.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| nihilo_lang::replace_file(&path, bytes));
         made.map_err(|e| failed(&path, e))?;
         out.push(path.strip_prefix(build.parent().unwrap_or(build)).unwrap_or(&path).to_path_buf());
     }

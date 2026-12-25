@@ -10,7 +10,7 @@ sha256 = "a30348586db64b2d0189ded8428275edfaee9e9933efba8386cda3a4cc32fac3"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "023fcdb4e0d893f5a948ac9dda48b1031562fe54200ecdf3ad7eb89bf637c183"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

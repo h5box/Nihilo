@@ -46,7 +46,7 @@ impl Firmware {
             found.extend(f.warnings.clone());
             let chip = s.design.def(f.chip);
             let file = dir.join(format!("{}.bin", firmware_name(&s.design, f.chip)));
-            std::fs::write(&file, &f.image).map_err(unwritten)?;
+            nihilo_lang::replace_file(&file, &f.image).map_err(unwritten)?;
             let (path, file) = (&s.design.parts[f.chip].path, file.display().to_string());
             let mcu: Option<&McuInfo> =
                 chip.behavior.as_ref().and_then(|b| if let BehaviorKind::Mcu(m) = &b.kind { Some(&**m) } else { None });

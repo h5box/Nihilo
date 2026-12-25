@@ -18,7 +18,30 @@ pub fn acts(f: &Facts) -> Option<(PartId, &'static str)> {
     (0..f.d.parts.len()).find_map(|id| Some((id, does(id)?)))
 }
 
+/// The stimulus by which somebody presses this part, if it is made to stop what it belongs to.
+pub fn stops(d: &Design, part: PartId) -> Option<&str> {
+    d.parts[part].options.get("stops").map(String::as_str)
+}
+
+/// A button that is there to stop the device, and no word of what is dead once it is pressed.
+fn unpromised(f: &Facts, out: &mut Diags) {
+    for (id, press) in (0..f.d.parts.len()).filter_map(|id| Some((id, stops(f.d, id)?))) {
+        let presses = |act: &Action| matches!(act, Action::Set { part, stimulus, .. } if *part == id && stimulus == press);
+        if f.d.safety.iter().flat_map(|s| &s.demands).any(|w| presses(&w.act) && !w.promises.is_empty()) {
+            continue;
+        }
+        let path = f.path(id);
+        let text = format!("{path} is there to stop this device, and nothing says what is dead once it is pressed");
+        let help = format!(
+            "`safety {{ when set {path}.{press} 1 {{ volts NET ..1V within 100ms }} }}`: `nihilo faults` and `nihilo redteam mad` judge by it. \
+             Without it nobody tries this button"
+        );
+        out.push(f.about(Diag::note("J039", text), id).help(help));
+    }
+}
+
 pub fn check(f: &Facts, out: &mut Diags) {
+    unpromised(f, out);
     if let Some(safety) = &f.d.safety {
         out.push(
             Diag::note("H014", "nobody has tried here whether `safety` holds when a part breaks: neither `check` nor `sim` does")
