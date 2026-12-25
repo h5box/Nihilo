@@ -196,10 +196,8 @@ static inline void converter_next(nh_part *p, const converter_numbers *k, conver
 #define CONVERTER_CALM_DRAWN 0.1
 
 static inline void converter_draw(nh_part *p, converter_state *s, double amps) {
-    double change = amps - s->drawn;
-    if (change < 0)
-        change = -change;
-    if (change <= CONVERTER_CALM_DRAWN * s->drawn)
+    double change = amps - s->drawn, calm = CONVERTER_CALM_DRAWN * (s->drawn < 0 ? -s->drawn : s->drawn);
+    if (change <= calm && change >= -calm)
         return;
     s->drawn = amps;
     nh_tune(p, ELEM_SELF_AMPS, amps);
@@ -574,7 +572,8 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     double charge = k->charge_of_node && s->switches ? 0 : k->charge;
     double drawn = k->quiet + busy * k->hertz * (charge + k->transition * carries);
     drawn -= in > 0 ? heat / in : 0;
-    converter_draw(p, s, drawn > k->quiet ? drawn : k->quiet);
+    /* Below nothing, if the average has counted more heat than the part itself needs. */
+    converter_draw(p, s, drawn);
 }
 
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {
