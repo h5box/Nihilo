@@ -1864,6 +1864,9 @@ twice the supply. The cable is taken for 1 uH, an estimate. From 12 V on this co
 it is a warning: it lasts microseconds, no datasheet says what that does, and many boards are
 built that way.
 
+`seen with coarse tolerances only` stands behind numbers that a fine run should have confirmed and could not in a
+reasonable time, as where a converter and a motor switch: currents may be off by 5 %.
+
 A regulator may only be the victim: a load that takes its current at any voltage can hold a supply down
 that comes back from 0 V, and the regulator then turns all it can give into heat. Then the finding says
 where the supply has hung since, and the advice is about the load.

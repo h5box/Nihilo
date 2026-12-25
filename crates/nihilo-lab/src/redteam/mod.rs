@@ -400,13 +400,14 @@ impl<'a> Crew<'a> {
             }
         }
         if out.close
-            && let Some((loads, simulated)) = out.unless(self.facts.d, a, main.damage(a, late))?
+            && let Some(damage) = out.unless(self.facts.d, a, main.damage(a, late))?
         {
-            out.seconds += simulated;
+            let loads = damage.found;
+            out.seconds += damage.seconds;
             if !loads.is_empty() && !explain::is_low_swing(&self.facts, a) {
                 out.verdict = Some(Verdict::Damaged);
             }
-            out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o)));
+            out.findings.extend(loads.iter().map(|o| explain::damage(&self.facts, a, o, damage.coarse)));
         }
         if let Some(why) = &self.mute {
             out.unknown(why.clone());
@@ -792,6 +793,45 @@ const nh_model chopper = {.name = "chopper", .state_size = sizeof(state), .power
         let busy = first_look(&d, &surface, &bench, &d.scenarios[0], &mut w).unwrap();
         let (quiet, busy) = (quiet.bench.pace().unwrap(), busy.bench.pace().unwrap());
         assert!(busy > 20.0 * quiet, "{busy:.3e} at work, {quiet:.3e} before");
+    }
+
+    /// A converter that sleeps until the attack wakes it up. A coarse run has it as an average; a fine one switches at
+    /// 1.1 MHz and does not come to an end.
+    #[test]
+    fn a_coarse_run_judges_where_a_fine_one_takes_too_long() {
+        let device = "use passive\nuse world/bench-supply\nuse world/bench-load\nuse connector/header\nuse power/ap63205\nuse inductor/fxl0630\ndevice X {\n \
+             net VIN 12V\n net VOUT 5V\n net SW\n net BOOT\n net EN\n net GND ground\n j: Header4\n j.P1 -- VIN\n j.P2 -- GND\n \
+             j.P3 -- EN\n u: Ap63205\n u.VIN -- VIN\n u.EN -- EN\n u.GND -- GND\n u.SW -- SW -- l: PowerInductor(4.7uH) -- VOUT\n \
+             u.BST -- BOOT -- cboot: Cap(100nF) -- SW\n u.FB -- VOUT\n VIN -- cin: Cap(10uF, volts: 25V) -- GND\n \
+             VOUT -- c1: Cap(22uF, volts: 25V) -- GND\n VOUT -- c2: Cap(22uF, volts: 25V) -- GND\n VOUT -- r: Res(1k) -- GND\n \
+             harness { b: BenchSupply; b.P -- VIN; b.N -- GND; load: BenchLoad; load.P -- VOUT; load.N -- GND\n \
+             e: BenchSupply; e.P -- j.P3; e.N -- GND }\n}\nscenario sleeps for 5ms {\n set b.volts 12V\n set e.volts 0V\n expect volts VOUT ..0.1V\n}\n";
+        let mut p = Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), device.into());
+        let c = nihilo_lang::compile(&p);
+        let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+        let image = build_with(&p, &d, &[]).unwrap();
+        let cancel = AtomicBool::new(false);
+        let feeds = Surface::of(&d).found_by(&d, &d.scenarios[0]).feeds;
+        let bench = Bench::new(d.clone(), image, 1, None, &cancel);
+        let stand = Stand::new(bench, feeds.clone(), Proof::new(&d, &d.scenarios[0], &feeds), Vec::new(), &[]).unwrap();
+        let set = |part: &str, stimulus: &str, value| {
+            let part = d.parts.iter().position(|p| p.path == part).unwrap();
+            (0.0, Move::Set { part, stimulus: stimulus.into(), value, over: 0.0 })
+        };
+        let play = |volts| {
+            let moves = vec![set("load", "amps", 1.0), set("b", "volts", volts), set("e", "volts", 3.0)];
+            stand.damage(&Attack { moves, length: 0.5, ..Attack::new("supply", "awake", Cause::Pieces) }, 0.0)
+        };
+        let seen = play(29.0).unwrap();
+        assert!(
+            seen.coarse && seen.found.iter().any(|h| h.load.subject == "cin" && h.load.value > 28.0),
+            "{} {:?}",
+            seen.coarse,
+            seen.found
+        );
+        // It has not seen that there is no harm.
+        assert_eq!(play(12.0).err().map(|e| e.code), Some("S023".into()));
     }
 
     #[test]

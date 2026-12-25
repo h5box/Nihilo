@@ -63,6 +63,14 @@ struct States {
     loads: Vec<Overload>,
 }
 
+/// What an attack overloads.
+pub struct Damage {
+    pub found: Vec<Harm>,
+    pub seconds: f64,
+    /// The numbers are those of coarse tolerances, because a fine run would take too long.
+    pub coarse: bool,
+}
+
 /// What was seen of a device during and after an attack.
 #[derive(Default)]
 pub struct Seen {
@@ -560,17 +568,28 @@ impl<'a> Stand<'a> {
 
     /// What the attack does that no datasheet allows, from a run with fine tolerances. The
     /// run takes at least so many seconds: a device may harm itself when all is over.
-    pub fn damage(&self, a: &Attack, late: f64) -> Result<(Vec<Harm>, f64), Diag> {
+    pub fn damage(&self, a: &Attack, late: f64) -> Result<Damage, Diag> {
         let own = self.own_loads()?;
-        self.from(a.start, Fidelity::Exact, |run| {
-            let (found, hung) = if a.is_spark() { (self.strike(a, run)?, Vec::new()) } else { self.load(a, late, run)? };
-            let worst = harm::worst(found.into_iter().filter(|o| harm::is_news(o, own)));
-            let told = |load: Overload| {
-                let same = |(o, _): &&(Overload, Hung)| (&o.subject, o.what, o.value) == (&load.subject, load.what, load.value);
-                Harm { hung: hung.iter().find(same).map(|x| x.1), load }
-            };
-            Ok((worst.into_iter().map(told).collect(), run.simulated))
-        })
+        let look = |fidelity| {
+            self.from(a.start, fidelity, |run| {
+                let (found, hung) = if a.is_spark() { (self.strike(a, run)?, Vec::new()) } else { self.load(a, late, run)? };
+                let worst = harm::worst(found.into_iter().filter(|o| harm::is_news(o, own)));
+                let told = |load: Overload| {
+                    let same = |(o, _): &&(Overload, Hung)| (&o.subject, o.what, o.value) == (&load.subject, load.what, load.value);
+                    Harm { hung: hung.iter().find(same).map(|x| x.1), load }
+                };
+                Ok(Damage { found: worst.into_iter().map(told).collect(), seconds: run.simulated, coarse: fidelity == Fidelity::Fast })
+            })
+        };
+        match look(Fidelity::Exact) {
+            // Where a converter and a motor switch, an hour goes by for a second. What a coarse run sees beyond a limit
+            // is beyond it by all that is known; if it sees nothing, the fine one was asked because it is close.
+            Err(why) if why.code == "S023" && !a.is_spark() => match look(Fidelity::Fast)? {
+                Damage { found, .. } if found.is_empty() => Err(why),
+                seen => Ok(seen),
+            },
+            seen => seen,
+        }
     }
 
     fn strike(&self, a: &Attack, run: &mut Run) -> Result<Vec<Overload>, Diag> {
