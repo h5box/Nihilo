@@ -138,7 +138,8 @@ static void fault(nh_part *p, chip *c, unsigned now) {
 /* As long as nothing changes it looks at every fourth period only, which saves most of the time that all this takes. */
 static void next_period(nh_part *p, chip *c) {
     nh_time period = (nh_time)(1e12 / c->hertz) + 1, early = period / 256;
-    c->period = ((nh_now(p) + early) / period + (c->calm < 32 ? 1 : 4)) * period - early;
+    /* Upwards the coil starts from nothing when a load comes: whoever looks away finds a voltage that has fallen. */
+    c->period = ((nh_now(p) + early) / period + (c->calm < 32 || c->backs ? 1 : 4)) * period - early;
 }
 
 static void open(nh_part *p, chip *c) {
