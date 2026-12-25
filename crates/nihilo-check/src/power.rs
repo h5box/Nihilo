@@ -72,7 +72,7 @@ fn unconnected(f: &Facts, out: &mut Diags) {
     for (id, p) in f.d.delivered_parts() {
         let def = f.d.def(id);
         let connected = p.pins.iter().filter(|n| n.is_some()).count();
-        if connected == 0 && !f.d.is_bare(id) {
+        if connected == 0 && !def.pins.is_empty() && !f.d.is_bare(id) {
             out.push(f.about(Diag::warning("C002", format!("{} is not wired to anything", p.path)), id));
             continue;
         }

@@ -627,11 +627,15 @@ fn finish(t: &mut PartTemplate, name: &Word, pins_at: &[Span], diags: &mut Diags
         let text = format!("pin {} is said to end inside a connector, and {} is none", p.name, def.name);
         diags.push(Diag::error("E022", text).at(&name.span).help("leave out `inside`, or say `class connector`"));
     }
-    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
-    // A network in the air is there without a wire.
-    if def.pins.is_empty() && !(def.is_virtual() && def.behavior.is_some()) {
-        complain("E022", format!("part {} has no pins", def.name), None);
+    // A network in the air is there without a wire, and a bracket stands in its holes.
+    let stands =
+        !def.footprints.is_empty() && def.footprints.iter().all(|f| !f.pads.is_empty() && f.pads.iter().all(|p| p.kind == PadKind::Npth));
+    if def.pins.is_empty() && !stands && !(def.is_virtual() && def.behavior.is_some()) {
+        let text = format!("part {} has no pins", def.name);
+        let help = "a part without any stands in holes of the board, `hole 3.2mm at 0mm 0mm` in its footprint";
+        diags.push(Diag::error("E022", text).at(&name.span).help(help));
     }
+    let mut complain = |code: &str, m: String, span: Option<&Span>| diags.push(Diag::error(code, m).at(span.unwrap_or(&name.span)));
     for (i, p) in def.pins.iter().enumerate() {
         let earlier = &def.pins[..i];
         if earlier.iter().any(|q| q.name == p.name) {
@@ -788,10 +792,13 @@ fn default_courtyard(fp: &Footprint, body: &Body) -> RectMm {
         r.x1 = r.x1.max(x + w / 2.0 + EXCESS);
         r.y1 = r.y1.max(y + h / 2.0 + EXCESS);
     };
-    if body.offset_mm.2 < STANDS_ON_LEGS_MM || fp.pads.is_empty() {
+    let raised = body.offset_mm.2 >= STANDS_ON_LEGS_MM;
+    if !raised || fp.pads.is_empty() {
         cover(body.offset_mm.0, body.offset_mm.1, body.size_mm.0, body.size_mm.1);
     }
-    for p in &fp.pads {
+    // The holes of a bracket lie far apart, and each takes its own room; between them there is some.
+    let (holes, pads): (Vec<&Pad>, Vec<&Pad>) = fp.pads.iter().partition(|p| raised && p.kind == PadKind::Npth);
+    for p in if pads.is_empty() { &holes[..holes.len().min(1)] } else { &pads[..] } {
         cover(p.x, p.y, p.w, p.h);
     }
     r
@@ -2585,6 +2592,26 @@ mod tests {
         assert!(m.iter().any(|m| m.contains("no pad 3 for pin B")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("pad 2 of footprint f belongs to no pin")), "{m:?}");
         assert!(m.iter().any(|m| m.contains("unknown supply VX")), "{m:?}");
+    }
+
+    /// A motor on its bracket, a cell under its strap.
+    #[test]
+    fn a_part_may_stand_in_holes_only() {
+        let part = |rest: &str| {
+            let text = format!(r#"part U {{ class other; {rest} }}"#);
+            template(&text, &[]).1.0.iter().map(|d| d.message.clone()).collect::<Vec<_>>()
+        };
+        assert_eq!(part(r#"footprint "f" { hole 3.2mm at -5mm 0mm; hole 3.2mm at 5mm 0mm }"#), Vec::<String>::new());
+        // Between the holes there is room below a body that hangs.
+        let room = |body: &str| {
+            let text = format!(r#"part U {{ class other; footprint "f" {{ hole 3mm at -5mm 0mm; hole 3mm at 5mm 0mm }}; body {body} }}"#);
+            template(&text, &[]).0.def.footprints[0].courtyard.width()
+        };
+        assert_eq!((room("20mm x 4mm x 5mm"), room("20mm x 4mm x 5mm at 0mm 0mm 3.5mm")), (20.5, 3.5));
+        assert!(part(r#"footprint "f" { }"#).contains(&"part U has no pins".to_string()));
+        assert!(
+            part(r#"footprint "f" { hole 3.2mm at 0mm 0mm; pad 1 rect 1mm x 1mm at 4mm 0mm }"#).contains(&"part U has no pins".to_string())
+        );
     }
 
     /// An encoder on a board sees a magnet that stands on the shaft of a motor.

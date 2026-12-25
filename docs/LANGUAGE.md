@@ -1336,7 +1336,8 @@ footprint "USB-C" {
 A pad is `rect`, `roundrect`, `oval` or `circle`, which takes one diameter (`circle 1.7mm at ..`), and one that ends with `no-paste` gets no
 solder paste. A `keepout` without a word keeps all copper from the side on which the part lies and from the
 layers inside; the copper of the other side stays. `through` clears that as well, and no part can stand there.
-`hole 1mm x 2mm at 0mm 0mm` is a slot. A line of `silk` is 0.15 mm wide unless
+`hole 1mm x 2mm at 0mm 0mm` is a slot. A part that nothing is wired to, such as a bracket or a strap, has no pins and a
+footprint of holes only; what hangs above the board says so in its `body`, and lower parts may stand under it. A line of `silk` is 0.15 mm wide unless
 it ends with a `width 0.2mm` of its own.
 
 Rows and grids are drawn in one line, counted counter-clockwise from the upper left:
@@ -1367,7 +1368,8 @@ A `footprint` beside the parts, not in one, can be shared: `footprint "SOIC-8"` 
 takes the one of this name from the same package or from one that is used.
 
 Without `courtyard` it is the pads and the body with 0.25 mm around them; a
-body that stands 0.5 mm or more above the board leaves room for flat parts below it.
+body that stands 0.5 mm or more above the board leaves room for flat parts below it, and there each unplated hole takes
+only its own room.
 
 **`mount { .. }`** says what a solid must look like where the part sits: holes and forms as in
 "Parts that carry load", without `in`, seen from outside with the middle of the part at 0 0 and z
