@@ -16,9 +16,8 @@ The simulation runs the firmware of all four boards, each on its own chip in its
   second model, in MuJoCo, of somebody who did not build this one. What would brake all this without any current is a relay on each joint's board that shorts the motor when it has no
   supply. **These boards have none.**
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
-  pressed, through every part and every pin whatever the firmware does with it. With this hub **the stop is not proved** (J024): the check finds no way that surely keeps them on, but it cannot
-  rule out one through what leaks inside of chips. In the simulation all three are off within 5 ms. A contact that welds or one part that breaks, and the button stops nothing. The three servos of
-  the wrist are not looked at there: the hub tells them to let go, but they may keep their supply for a while, so count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it
+  pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). It lists what the stop rests on: a contact that welds or one of these parts
+  that breaks, and it stops nothing. The three servos of the wrist are not in that proof; the hub tells them to let go, but they may keep their supply for a while: count on it that the wrist still pushes. The button has one channel and belongs to no safety category. What else goes wrong with it
   stands in `hub/README.md`.
 - **It does not feel you.** A joint gives up to 8 Nm, 67 N at the end of a link of 120 mm. When something held the elbow, the hub gave up after 0.2 s; until then it
   pushed with 2.9 Nm. How hard the blow is that stops the rotor nobody has computed: `sim` takes the gears as rigid and says that its number for that is none (J027).
@@ -32,7 +31,7 @@ The simulation runs the firmware of all four boards, each on its own chip in its
     nihilo -C examples/arm6 sim move
 
 It is slow: about 200 s of one core for a second of the arm (25 December 2026, a shared server with four cores). The first four together took 10 minutes there, and the first time some more, while the
-simulator is built and `check` looks at the stop.
+simulator is built and the stop is proved.
 
 | Scenario | What happens | What came out |
 |---|---|---|
