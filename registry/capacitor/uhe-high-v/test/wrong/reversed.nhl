@@ -1,0 +1,19 @@
+// C018
+// Reverse polarity on a polarised aluminium electrolytic capacitor.
+use capacitor/uhe-high-v
+use passive
+use world/bench-supply
+
+device Reversed {
+    net VIN 48V
+    net TOP 48V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    GND -- c: UheBulk(470uF, 63V) -- TOP
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

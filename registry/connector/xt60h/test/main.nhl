@@ -1,0 +1,38 @@
+// Amass XT60H-M cable-mount power plug at its rated 35 A on a 48 V bus.
+use connector/xt60h
+
+device Test {
+    net GND ground
+    net V48 48V
+    j: Xt60hPlug
+    V48 -- j.PLUS
+    j.MINUS -- GND
+
+    harness {
+        supply: Supply48
+        supply.P -- V48
+        supply.N -- GND
+        load: Drain35
+        load.P -- V48
+        load.N -- GND
+    }
+    board { test-points none }
+}
+
+part Supply48 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { supply s P N volts 48V ohms 0.05ohm }
+}
+
+part Drain35 {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { load draw P N amps 35 }
+}
+
+scenario rated-load for 50ms {
+    expect volts V48 45V..48V from 10ms
+}

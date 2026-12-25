@@ -1,0 +1,50 @@
+package "1.0.0"
+brief "Unidirectional 1500 W surge clamps in SMC (DO-214AB) for 48 V rails"
+
+// Vishay General Semiconductor SMCJ5.0A thru SMCJ188CA, Document Number 88394, Rev. 09-Jan-2024.
+// Maximum ratings page 1, electrical table page 2, thermal table page 3, curves page 4, outline and
+// mounting pad layout page 5.
+part Smcj {
+    class diode
+    brief "Vishay SMCJ unidirectional 1500 W TVS, SMC (DO-214AB)"
+    // Highest continuous reverse voltage at which leakage stays <= 1 uA (page 2).
+    // Note: clamping voltage at peak pulse current is much higher (93.6 V for 58 V standoff).
+    param standoff voltage 58V
+    catalog "smcj.csv"
+    pin 1 K passive
+    pin 2 A passive
+    // Written from the protected supply to ground: `V48 -- tvs: Smcj(58V) -- GND`.
+    through K A
+    // Reverse: breakdown midpoint of VBR min..max (page 2), slope rbv = (VC - VBR_mid) / IPPM,
+    // junction capacitance at standoff read from Fig. 4 (page 4). Forward: 0.7 V at 10 mA is an
+    // estimate; rs = 26 mohm matches VF = 3.5 V max at IF = 100 A (page 2, note 6).
+    model { diode d A K is 1.8e-14A n 1 rs 26mohm cj cj bv bv rbv rbv }
+    // Page 1 lists PD = 6.5 W on an infinite heatsink at TA = 50 C (RthetaJL = 15 C/W, page 3).
+    // On the minimum recommended pad layout in still air (RthetaJA = 75 C/W, page 3), continuous
+    // dissipation from 25 C to 150 C is derived as (150 - 25) / 75 = 1.67 W.
+    rating {
+        standoff standoff
+        peak-amps ipp
+        watts 1.67W
+        theta-ja 75C/W
+        theta-jb 15C/W
+        junction -55C..150C
+    }
+    mass 0.211g
+    source {
+        maker "Vishay"
+        supplier "DigiKey"
+        as-of "2026-12-25"
+        datasheet "https://www.vishay.com/docs/88394/smcj.pdf"
+    }
+    // Page 5, "Mounting Pad Layout": outer span 0.320" (8.13 mm) REF, inner gap 0.185" (4.69 mm) MAX,
+    // pad length 0.060" (1.52 mm) MIN, pad width 0.126" (3.20 mm) MIN.
+    // Pads 1.80 x 3.30 mm at +/-3.165 mm give 8.13 mm outer span and 4.53 mm inner gap.
+    footprint "SMC" {
+        pad 1 rect 1.8mm x 3.3mm at -3.165mm 0mm
+        pad 2 rect 1.8mm x 3.3mm at 3.165mm 0mm
+        pin1 -4.4mm 0mm
+    }
+    // Page 5, DO-214AB max outline: 8.13 mm over leads x 6.22 mm wide x 2.62 mm tall.
+    body 8.13mm x 6.22mm x 2.62mm color "#202020"
+}

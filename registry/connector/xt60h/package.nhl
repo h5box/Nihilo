@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "Amass XT60H-M cable-mount 35 A power connector with protective snap-on sheath"
+
+// Changzhou Amass Electronics, XT60H Product Specification, Version 2021V1, page 2.
+// Older V1.2 specification gave 30 A continuous / 60 A instantaneous and 0.5 mohm; Version 2021V1
+// specifies 35 A max (12 AWG, temperature rise < 85 C), 500 V DC, contact resistance <= 1.0 mohm,
+// -20 C to 120 C. Dimensions: 9.20 x 16.40 x 23.90 mm with protective sheath.
+// Cable-mount (soldered to 12 AWG leads, not mounted on a PCB), therefore `off-board`.
+// Male pins (M) go on the load/controller side that receives power; the battery side uses XT60H-F
+// with shrouded sockets so loose battery leads cannot short.
+part Xt60hPlug {
+    class connector
+    off-board
+    brief "Amass XT60H-M, cable-mount male plug with sheath, 35 A continuous (12 AWG), 500 V DC"
+    pin PLUS PLUS passive max 35A
+    pin MINUS MINUS passive max 35A
+    // Contact resistance <= 1.0 mohm per pair (not placed in series because a 2-pin cable plug
+    // terminates the board's power net; wire resistance is carried by the machine's `cable`).
+    rating { amps 35A; volts 500V; ambient -20C..120C }
+    // Estimate: standard XT60H-M housing + brass contacts + sheath ~7.3 g (datasheet omits mass).
+    mass 7.3g
+    source {
+        maker "Changzhou Amass Electronics"
+        mpn "XT60H-M"
+        lcsc "C5334533"
+        supplier "LCSC"
+        price 0.2577USD
+        as-of "2026-12-25"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/415815e5fca73680f5b5dc87ac8aa7e0.pdf"
+    }
+}

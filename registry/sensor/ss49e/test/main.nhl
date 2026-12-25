@@ -1,0 +1,62 @@
+// Honeywell SS49E ratiometric response, saturation rails, and part spread (005850-4-EN p. 3-4).
+use passive
+use sensor/ss49e
+use world/bench-supply
+
+device HallTest {
+    net V5 5V
+    net V33 3.3V
+    net GND ground
+
+    high: Ss49e
+    high.VS -- V5
+    high.GND -- GND
+    high.OUT -- r1: Res(100k) -- GND
+
+    low: Ss49e
+    low.VS -- V33
+    low.GND -- GND
+    low.OUT -- r2: Res(100k) -- GND
+
+    harness {
+        five: BenchSupply
+        five.P -- V5
+        five.N -- GND
+        three: BenchSupply
+        three.P -- V33
+        three.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario linear for 16ms {
+    set five.volts 5V
+    set three.volts 3.3V
+    // Null output at zero field is VS / 2.
+    expect volts high.OUT 2.49V..2.51V from 1ms to 2ms
+    expect volts low.OUT 1.64V..1.66V from 1ms to 2ms
+    // +50 mT at 5 V (14 mV/mT -> 3.20 V) and at 3.3 V (9.24 mV/mT -> 2.11 V).
+    at 2ms set high.field 50
+    at 2ms set low.field 50
+    expect volts high.OUT 3.18V..3.22V from 3ms to 4ms
+    expect volts low.OUT 2.09V..2.13V from 3ms to 4ms
+    // -50 mT at 5 V -> 1.80 V.
+    at 4ms set high.field -50
+    expect volts high.OUT 1.78V..1.82V from 5ms to 6ms
+    // Saturation stops 0.95 V from each rail (Table 1 p. 3).
+    at 6ms set high.field 140
+    expect volts high.OUT 4.02V..4.07V from 7ms to 8ms
+    at 8ms set high.field -140
+    expect volts high.OUT 0.93V..0.97V from 9ms to 10ms
+    // Worst-case upper sensitivity (17.5 mV/mT) and null (+0.25 V) at +40 mT -> 3.45 V.
+    at 10ms set high.field 40
+    at 10ms set high.gain_error 1
+    at 10ms set high.rest_error 1
+    expect volts high.OUT 3.43V..3.47V from 11ms to 12ms
+    // Cold temperature sensitivity shift at -25 C, nominal piece, +50 mT -> ~3.175 V.
+    at 12ms set high.gain_error 0
+    at 12ms set high.rest_error 0
+    at 12ms set high.field 50
+    at 12ms set high.temperature -25C
+    expect volts high.OUT 3.15V..3.20V from 13ms
+}

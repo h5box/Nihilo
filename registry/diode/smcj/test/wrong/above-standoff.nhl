@@ -1,0 +1,16 @@
+// C020
+// A 58 V stand-off clamp placed on a 65 V supply sits above its stand-off and conducts.
+use diode/smcj
+use world/bench-supply
+
+device TooHigh {
+    net VIN 65V
+    net GND ground
+    VIN -- tvs: Smcj(58V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

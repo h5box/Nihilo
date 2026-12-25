@@ -1,0 +1,5 @@
+# Read independently from Everlight IRM-36xxT Series, SZDMO-036-077, Rev 1, 2-Mar-2007, p. 2.
+pad,name,kind
+1,OUT,output
+2,GND,ground
+3,VCC,power-in

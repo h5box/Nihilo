@@ -1,0 +1,36 @@
+// Vishay SMCJ48A and SMCJ58A at stand-off (leakage negligible) and at peak pulse current IPPM:
+// SMCJ48A: 48 V stand-off, 77.4 V max clamp at 19.4 A (page 2).
+// SMCJ58A: 58 V stand-off, 93.6 V max clamp at 16.0 A (page 2).
+use diode/smcj
+use world/bench-source
+
+device Clamps {
+    net V48 48V
+    net V58 58V
+    net GND ground
+    V48 -- t48: Smcj(48V) -- GND
+    V58 -- t58: Smcj(58V) -- GND
+    harness {
+        s48: BenchSource(10ohm)
+        s48.P -- V48
+        s48.N -- GND
+        s58: BenchSource(10ohm)
+        s58.P -- V58
+        s58.N -- GND
+    }
+    board { test-points none }
+}
+
+// Through 10 ohm: 77.4 + 10*19.4 = 271.4 V, 93.6 + 10*16.0 = 253.6 V.
+scenario surge for 1s {
+    at 0s set s48.volts 48V
+    at 0s set s58.volts 58V
+    expect volts V48 47.99V..48.01V from 0.5ms to 1ms
+    expect volts V58 57.99V..58.01V from 0.5ms to 1ms
+    at 1ms set s48.volts 271.4V over 10us
+    at 1ms set s58.volts 253.6V over 10us
+    expect volts V48 77.0V..77.8V from 1.02ms to 1.1ms
+    expect volts V58 93.0V..94.0V from 1.02ms to 1.1ms
+    at 1.1ms set s48.volts 48V over 1ms
+    at 1.1ms set s58.volts 58V over 1ms
+}

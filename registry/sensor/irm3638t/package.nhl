@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Everlight IRM-3638T 38 kHz infrared remote control receiver module (SIP-3)"
+use passive
+use sensor/tsop38238
+
+// Everlight Technical Data Sheet, Device No: SZDMO-036-077, Rev 1, 2-Mar-2007.
+// Package dimensions and pinout page 2, ratings and electro-optical table page 3,
+// application circuit (47 ohm + 47 uF RC supply filter recommended) page 5, NEC support page 6.
+part Irm3638t {
+    class sensor
+    brief "Everlight IRM-3638T, 38 kHz demodulating IR receiver, active-low output, SIP-3 2.54 mm"
+    // Page 2: 1 = OUTPUT, 2 = GND, 3 = Vcc (facing the spherical lens, left to right).
+    // Page 1: TTL/CMOS compatible; page 3: VH >= 2.7 V at Vcc = 3 V, VL <= 0.5 V (page 5 shows optional >10 k pull-up).
+    // Drive 400 ohm is an estimate consistent with VL <= 0.5 V and VH >= 2.7 V.
+    pin 1 OUT output supply VCC drive 400ohm
+    pin 2 GND ground
+    // Page 3: Recommended Vcc 2.7 V to 5.5 V; Absolute Maximum 0 V to 6 V; Icc 1.0 mA typ / 1.2 mA max.
+    pin 3 VCC power-in operating 2.7V..5.5V absolute 0V..6V draws 1.2mA
+    // Page 5 application circuit recommends an RC filter (47 ohm + 47 uF) closely across Vcc and GND;
+    // at least 100 nF decoupling is enforced here.
+    need decoupling VCC 100nF within 10mm
+
+    // Page 1: ESD HBM > 4000 V. Page 3: operating temperature -25..+80 C.
+    rating { ambient -25C..80C; esd-hbm 4kV }
+
+    stimulus pressed 0 0..1 "a key of the 38 kHz NEC remote control, as long as it is held"
+    stimulus key 1 0..255 "NEC command byte of the pressed key"
+    stimulus address 0 0..255 "NEC address byte of the remote control"
+    // Page 3: reception distance L0 >= 14 m on-axis, L45 >= 6 m at 45 deg; Note 2: specified from 0.3 m.
+    stimulus distance 2m 0.3m..20m bench 0.3m..14m "distance from the 940 nm IR transmitter along the optical axis"
+    // Page 3: TH and TL pulse widths 400..800 us for 600 us input bursts.
+    stimulus stretch 0 -1..1 bench -1..1 "pulse distortion within datasheet 400..800 us window for 600 us bursts"
+
+    // Start-up thresholds 2.7 V / 2.5 V match the 2.7 V minimum operating voltage with 200 mV hysteresis (estimate).
+    behavior "irm3638t.c" { symbol irm3638t_model; supply VCC on 2.7V off 2.5V }
+    // Shares the portable NEC decoder driver with sensor/tsop38238.
+    driver "sensor/tsop38238/ir_nec.c" "sensor/tsop38238/ir_nec.h"
+    source {
+        maker "Everlight"
+        mpn "IRM-3638T"
+        lcsc "C42421366"
+        by-hand
+        fitting "hemispherical IR lens faces -y (toward the transmitter); pin 1 (OUT) on left, pin 2 (GND) center, pin 3 (VCC) right"
+        price 0.1347USD from 50
+        price 0.1137USD from 150
+        price 0.0896USD from 2500
+        price 0.0865USD from 5000
+        as-of "2026-12-25"
+        datasheet "https://media.digikey.com/pdf/Data%20Sheets/Everlight%20PDFs/IRM-36xxT_Series.pdf"
+    }
+    // Page 2 Package Dimensions: 2.54 mm pitch, leads 0.50 x 0.40 mm (0.64 mm diagonal -> 0.9 mm drill, 1.6 mm pad).
+    // Body 6.00 mm wide x 5.60 mm deep (back 1.30 mm behind leads, lens dome 4.30 mm in front) x 8.25 mm tall, leads 24.0 mm.
+    footprint "IRM-36XXT-SIP3" {
+        pad 1 tht rect 1.6mm x 1.6mm at -2.54mm 0mm drill 0.9mm
+        pad 2 tht circle 1.6mm x 1.6mm at 0mm 0mm drill 0.9mm
+        pad 3 tht circle 1.6mm x 1.6mm at 2.54mm 0mm drill 0.9mm
+        pin1 -3.8mm 0mm
+    }
+    body 6mm x 5.6mm x 8.25mm at 0mm -1.5mm 0mm leads 24mm color "#202020"
+}

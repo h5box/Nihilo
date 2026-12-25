@@ -1,0 +1,26 @@
+// S002
+// 10 V reverse bias across the ITR9606-F emitter exceeds its 5 V reverse voltage limit.
+use passive
+use sensor/itr9606
+use world/bench-supply
+
+device ReverseLed {
+    net V10 10V
+    net GND ground
+    u: Itr9606
+    V10 -- r_led: Res(1k) -- u.K
+    u.A -- GND
+    V10 -- r_col: Res(10k) -- u.C
+    u.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V10
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario run for 2ms {
+    set supply.volts 10V
+    expect volts u.C 0V..10V from 1ms
+}

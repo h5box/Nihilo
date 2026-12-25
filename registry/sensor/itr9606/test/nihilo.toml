@@ -1,0 +1,4 @@
+[device]
+name = "test-itr9606"
+version = "1.0.0"
+hardware = "main.nhl"

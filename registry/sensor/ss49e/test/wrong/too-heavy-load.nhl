@@ -1,0 +1,25 @@
+// S002
+// 1 kohm load to ground draws ~2.4 mA at null, above the 1.5 mA sourcing rating of the SS49E.
+use passive
+use sensor/ss49e
+use world/bench-supply
+
+device TooHeavyLoad {
+    net V5 5V
+    net GND ground
+    s: Ss49e
+    s.VS -- V5
+    s.GND -- GND
+    s.OUT -- r1: Res(1k) -- GND
+    harness {
+        sup: BenchSupply
+        sup.P -- V5
+        sup.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario run for 2ms {
+    set sup.volts 5V
+    expect volts s.OUT 0V..5V from 1ms
+}

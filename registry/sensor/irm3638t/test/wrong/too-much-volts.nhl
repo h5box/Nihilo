@@ -1,0 +1,21 @@
+// C004 C050
+// 6.6 V exceeds the 6 V absolute maximum supply voltage of the Everlight IRM-3638T.
+use passive
+use sensor/irm3638t
+use world/bench-supply
+
+device TooMuchVolts {
+    net V66 6.6V
+    net GND ground
+    r: Irm3638t
+    r.VCC -- V66
+    r.GND -- GND
+    r.OUT -- r1: Res(100k) -- GND
+    V66 -- c1: Cap(100nF) -- GND
+    harness {
+        sup: BenchSupply
+        sup.P -- V66
+        sup.N -- GND
+    }
+    board { test-points none }
+}

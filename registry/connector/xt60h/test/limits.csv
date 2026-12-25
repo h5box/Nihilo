@@ -1,0 +1,6 @@
+# Read independently from Amass XT60H Product Specification, Version 2021V1, p. 2.
+part,what,pin,low,high,page
+Xt60hPlug,amps,,,35A,2
+Xt60hPlug,volts,,,500V,2
+Xt60hPlug,ambient,,-20C,120C,2
+Xt60hPlug,max,PLUS MINUS,,35A,2

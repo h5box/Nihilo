@@ -1,0 +1,60 @@
+package "1.0.0"
+brief "Low-impedance 63 V and 100 V radial aluminium electrolytic capacitors for 48 V motor rails"
+
+// Nichicon UHE series, catalog CAT.8100K: specifications and lead dimensions page 1,
+// 63 V and 100 V ratings tables pages 4 and 5.
+part UheBulk {
+    class capacitor
+    brief "Nichicon UHE radial aluminium electrolytic, 20%, 7000..10000 h at 105 C"
+    param value capacitance
+    param volts voltage at-least 63V
+    param tolerance ratio 20%
+    catalog "uhe.csv"
+    // Written from the supply rail to ground: `V48 -- bulk: UheBulk(470uF, 63V) -- GND`.
+    pin 1 PLUS passive
+    pin 2 MINUS passive
+    through PLUS MINUS
+    // Maximum impedance at 20 C, 100 kHz from pages 4 and 5 (rises ~3.5..4.2x at -10 C).
+    model { capacitor c PLUS MINUS farads value esr esr }
+    // Rated ripple current at 105 C, 100 kHz (pages 4 and 5); no reverse voltage allowed.
+    rating { volts volts; amps amps; ambient -40C..105C }
+    need polarity PLUS MINUS
+    source {
+        maker "Nichicon"
+        supplier "DigiKey"
+        by-hand
+        fitting "white minus stripe on black sleeve marks pin 2 (shorter lead)"
+        as-of "2026-12-25"
+        datasheet "https://www.nichicon.co.jp/english/products/pdf_x/e-uhe.pdf"
+    }
+    // Page 1: D+0.5 MAX, L+2.0 MAX (for L >= 20 mm), lead length 4 mm min (short lead).
+    // D = 10 mm: P = 5.0 mm, lead d = 0.6 mm -> drill 0.9 mm.
+    footprint "RADIAL-10x25-P5" {
+        pad 1 tht circle 1.8mm x 1.8mm at -2.5mm 0mm drill 0.9mm
+        pad 2 tht circle 1.8mm x 1.8mm at 2.5mm 0mm drill 0.9mm
+        pin1 -4.2mm 0mm
+        body 10.5mm x 10.5mm x 27mm leads 4mm color "#202020"
+    }
+    // D = 12.5 mm, L <= 25 mm: P = 5.0 mm, lead d = 0.6 mm -> drill 0.9 mm.
+    footprint "RADIAL-12.5x25-P5" {
+        pad 1 tht circle 1.8mm x 1.8mm at -2.5mm 0mm drill 0.9mm
+        pad 2 tht circle 1.8mm x 1.8mm at 2.5mm 0mm drill 0.9mm
+        pin1 -4.2mm 0mm
+        body 13mm x 13mm x 27mm leads 4mm color "#202020"
+    }
+    // D = 12.5 mm, L > 25 mm: page 1 note specifies lead d = 0.8 mm, P = 5.0 mm -> drill 1.1 mm.
+    footprint "RADIAL-12.5x31.5-P5" {
+        pad 1 tht circle 2mm x 2mm at -2.5mm 0mm drill 1.1mm
+        pad 2 tht circle 2mm x 2mm at 2.5mm 0mm drill 1.1mm
+        pin1 -4.2mm 0mm
+        body 13mm x 13mm x 33.5mm leads 4mm color "#202020"
+    }
+    // D = 16 mm: P = 7.5 mm, lead d = 0.8 mm -> drill 1.1 mm.
+    footprint "RADIAL-16x35.5-P7.5" {
+        pad 1 tht circle 2mm x 2mm at -3.75mm 0mm drill 1.1mm
+        pad 2 tht circle 2mm x 2mm at 3.75mm 0mm drill 1.1mm
+        pin1 -5.6mm 0mm
+        body 16.5mm x 16.5mm x 37.5mm leads 4mm color "#202020"
+    }
+    body 13mm x 13mm x 33.5mm leads 4mm color "#202020"
+}

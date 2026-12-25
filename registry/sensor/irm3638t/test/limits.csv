@@ -1,0 +1,6 @@
+# Read independently from Everlight IRM-36xxT Series, SZDMO-036-077, Rev 1, 2-Mar-2007.
+part,what,pin,low,high,page
+Irm3638t,absolute,VCC,0V,6V,3
+Irm3638t,operating,VCC,2.7V,5.5V,3
+Irm3638t,ambient,,-25C,80C,3
+Irm3638t,esd-hbm,,,4kV,1

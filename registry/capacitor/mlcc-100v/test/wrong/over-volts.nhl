@@ -1,0 +1,16 @@
+// C023
+// 110 V on a 100 V rated ceramic capacitor (10% over limit).
+use capacitor/mlcc-100v
+use world/bench-supply
+
+device OverVolt {
+    net V110 110V
+    net GND ground
+    V110 -- c: Cap100v4u7 -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V110
+        supply.N -- GND
+    }
+    board { test-points none }
+}

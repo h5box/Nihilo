@@ -1,0 +1,16 @@
+// C023
+// 70 V on a 63 V rated electrolytic capacitor (~11% over limit).
+use capacitor/uhe-high-v
+use world/bench-supply
+
+device OverVolt {
+    net V70 70V
+    net GND ground
+    V70 -- c: UheBulk(470uF, 63V) -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V70
+        supply.N -- GND
+    }
+    board { test-points none }
+}

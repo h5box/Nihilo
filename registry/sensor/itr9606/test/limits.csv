@@ -1,0 +1,9 @@
+# Read independently from Everlight ITR9606-F, DRX-0000176 Rev.5, 2019/07/20, p. 2.
+# Per-die pair limits enforced inside itr9606.c (no GND reference pin on the 4-pin opto interrupter):
+# not in the package (pair): Itr9606,max,A,,50mA,2
+# not in the package (pair): Itr9606,absolute,A,-5V,,2
+# not in the package (pair): Itr9606,max,C,,20mA,2
+# not in the package (pair): Itr9606,absolute,C,-5V,30V,2
+# Separate die power dissipation limits: input Pd = 75 mW, output Pd = 75 mW (no single combined total printed).
+part,what,pin,low,high,page
+Itr9606,ambient,,-25C,85C,2

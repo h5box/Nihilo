@@ -1,0 +1,25 @@
+// Taiyo Yuden HMK325C7475KN-TE: 4.7 uF at 0 V (tau = 4.7 ms through 1 kohm) and ~1.77 uF at 48 V
+// (dC/C ~ -62%, tau ~ 1.77 ms through 1 kohm, page 2 DC Bias Char.).
+use capacitor/mlcc-100v
+use world/bench-touch
+
+device Bias {
+    net LINE
+    net GND ground
+    LINE -- c: Cap100v4u7 -- GND
+    harness {
+        s: Source(1kohm)
+        s.P -- LINE
+        s.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario dc-bias for 80ms {
+    at 0s set s.volts 0V
+    at 1ms set s.volts 1V
+    expect volts LINE 0.61V..0.65V from 5.65ms to 5.75ms
+    at 20ms set s.volts 48V
+    at 60ms set s.volts 49V
+    expect volts LINE 48.60V..48.66V from 61.73ms to 61.81ms
+}

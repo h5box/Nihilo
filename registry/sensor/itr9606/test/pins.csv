@@ -1,0 +1,6 @@
+# Read independently from Everlight ITR9606-F, DRX-0000176 Rev.5, 2019/07/20, p. 5.
+pad,name,kind
+1,A,passive
+2,K,passive
+3,C,passive
+4,E,passive

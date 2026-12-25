@@ -1,0 +1,46 @@
+// Everlight ITR9606-F slotted optical interrupter (DRX-0000176 Rev.5, pp. 2-3).
+use passive
+use sensor/itr9606
+use world/bench-supply
+
+device SlotTest {
+    net V5 5V
+    net GND ground
+    net OUT
+
+    // ~19 mA LED current: (5 V - 1.15 V) / 200 ohm.
+    u: Itr9606
+    V5 -- r_led: Res(200) -- u.A
+    u.K -- GND
+    V5 -- r_col: Res(1k) -- OUT
+    u.C -- OUT
+    u.E -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario beam for 12ms {
+    set supply.volts 5V
+    // LED forward voltage ~1.15 V at ~19 mA.
+    expect volts u.A 1.05V..1.30V from 1ms
+    // Unblocked beam with default gain = 2 mA at 20 mA IF -> ~1.9 mA across 1k -> ~3.1 V.
+    expect volts OUT 2.85V..3.30V from 1ms to 2ms
+    // Blocked slot: only 10 nA dark current -> pulled to 5 V.
+    at 2ms set u.blocked 1
+    expect volts OUT 4.95V.. from 3ms to 4ms
+    // Unblocked with datasheet minimum gain (0.5 mA at 20 mA) -> ~0.48 mA -> ~4.52 V.
+    at 4ms set u.blocked 0
+    at 4ms set u.gain 0.5
+    expect volts OUT 4.40V..4.65V from 5ms to 6ms
+    // Unblocked with datasheet maximum gain (10 mA at 20 mA) saturates collector at VCE(sat) <= 0.4 V.
+    at 6ms set u.gain 10
+    expect volts OUT ..0.50V from 7ms to 8ms
+    // Blocked again returns high.
+    at 8ms set u.blocked 1
+    expect volts OUT 4.95V.. from 9ms
+}

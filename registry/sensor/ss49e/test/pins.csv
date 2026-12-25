@@ -1,0 +1,5 @@
+# Read independently from Honeywell SS39ET/SS49E/SS59ET, 005850-4-EN IL50, Feb 2015, pp. 3, 6.
+pad,name,kind
+1,VS,power-in
+2,GND,ground
+3,OUT,analog

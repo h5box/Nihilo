@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "Honeywell SS49E ratiometric linear Hall-effect sensor in flat TO-92"
+
+// Honeywell SS39ET/SS49E/SS59ET Series Datasheet, 005850-4-EN IL50, February 2015.
+// Operating characteristics and absolute maximum ratings page 3, performance curves page 4,
+// flat TO-92 mounting dimensions and pinout page 6, order guide page 8.
+// Positive magnetic flux enters the back face (or south pole facing the branded/sloped front face)
+// and drives OUT above VS/2; see Fig. 4 page 6 ("N S" arrow).
+part Ss49e {
+    class sensor
+    brief "Honeywell SS49E, linear Hall sensor, 14 mV/mT at 5 V (ratiometric), flat TO-92"
+    // Page 3 Table 1 & Table 2: Vs operating 2.7..6.5 V, absolute -5.0..8.0 V, supply current 6 mA typ / 10 mA max at 5 V 25 C.
+    pin 1 VS power-in operating 2.7V..6.5V absolute -5V..8V draws 10mA
+    pin 2 GND ground
+    // Page 3 Table 1: linear sourcing output, 1.0..1.5 mA operating (Table 2 absolute max 10 mA),
+    // internal pull-down current sink is only 65 uA typical (Fig. 1 page 3).
+    pin 3 OUT analog supply VS max 1.5mA
+
+    stimulus field 0 -150..150 bench -65..65 "magnetic flux density in mT (1 mT = 10 Gauss); positive drives OUT up"
+    stimulus temperature 25C -40C..100C "ambient temperature at the sensor"
+    // Page 3 Table 1: sensitivity at 5 V, 25 C is 1.0..1.75 mV/Gauss (1.4 typ), null is 2.25..2.75 V (2.50 typ).
+    stimulus gain_error 0 -1..1 bench -1..1 "piece-to-piece sensitivity spread: -1 is 10 mV/mT, 0 is 14 mV/mT, +1 is 17.5 mV/mT at 5 V"
+    stimulus rest_error 0 -1..1 bench -1..1 "piece-to-piece null offset: +/-0.25 V at 5 V (scales with VS)"
+    // Output impedance is an estimate: datasheet specifies current-sourcing stage with 1.5 mA rated load.
+    model { supply level OUT GND volts 0V ohms 50ohm }
+    // Start-up threshold 2.6 V / 2.5 V is an estimate just below the 2.7 V minimum operating supply.
+    behavior "ss49e.c" { symbol ss49e_model; supply VS on 2.6V off 2.5V }
+    // Page 3 Table 1: operating temperature -40..100 C. Page 3 ESD notice: Class 3 (no exact kV table).
+    rating { ambient -40C..100C }
+    source {
+        maker "Honeywell"
+        mpn "SS49E"
+        lcsc "C85697"
+        by-hand
+        fitting "beveled branded face looks to -y (south face); pin 1 (+VS) on left, pin 2 (GND) center, pin 3 (OUT) on right"
+        price 0.4281USD
+        as-of "2026-12-25"
+        datasheet "https://prod-edam.honeywell.com/content/dam/honeywell-edam/sps/siot/ja/products/sensors/magnetic-sensors/linear-and-angle-sensor-ics/common/documents/sps-siot-ss39et-ss49e-ss59et-product-sheet-005850-3-en-ciid-50359.pdf"
+    }
+    // Page 6 Fig. 4 "SS49E": flat TO-92, straight leads 1.30 mm pitch, lead cross-section 0.38 x 0.30 mm
+    // (0.48 mm diagonal -> 0.7 mm drill, 1.1 mm pad leaves 0.2 mm gap). Body 4.1 x 1.6 x 3.0 mm, leads 14.99 mm.
+    // Seen from above with the narrower 2.5 mm beveled face at -y: 1 (+VS) left, 2 (GND) middle, 3 (OUT) right.
+    footprint "TO-92-FLAT-1.3" {
+        pad 1 tht circle 1.1mm x 1.1mm at -1.3mm 0mm drill 0.7mm
+        pad 2 tht circle 1.1mm x 1.1mm at 0mm 0mm drill 0.7mm
+        pad 3 tht circle 1.1mm x 1.1mm at 1.3mm 0mm drill 0.7mm
+        pin1 -2.3mm 0mm
+        silk -2.05mm 0.8mm to 2.05mm 0.8mm
+        silk -2.05mm 0.8mm to -2.05mm -0.2mm
+        silk 2.05mm 0.8mm to 2.05mm -0.2mm
+        silk -2.05mm -0.2mm to -1.25mm -0.8mm
+        silk 2.05mm -0.2mm to 1.25mm -0.8mm
+        silk -1.25mm -0.8mm to 1.25mm -0.8mm
+    }
+    body 4.1mm x 1.6mm x 3mm leads 14.99mm color "#202020"
+}

@@ -1,0 +1,69 @@
+// Everlight IRM-3638T receiving 38 kHz NEC frames into a CH32V003 using the shared ir_nec driver.
+use mcu/ch32v003
+use sensor/irm3638t
+use connector/header
+use diode/esd5z5v0
+use power/usb-c-3v3
+use world/usb-host
+use world/terminal
+
+device Test {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    r: Irm3638t
+    r.VCC -- V3
+    r.GND -- GND
+    mcu.in(ir) -- r.OUT
+
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P4 -- GND
+
+    harness {
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+    }
+    board {
+        size 50mm x 35mm
+        place usb.j edge bottom
+        place j edge right
+        place r edge top
+        place dtx near j.P2 within 6mm
+    }
+    limits { quantity 100 }
+}
+
+scenario keys for 1.8s {
+    at 0s set r.address 12
+    at 0s set r.key 42
+    at 300ms press r for 40ms
+    expect term "key 42 addr 12" by 380ms
+    expect term "up" by 560ms
+    // Held key stays down across NEC repeat frames.
+    at 600ms set r.key 9
+    at 600ms press r for 500ms
+    expect term "key 9 addr 12" by 680ms
+    expect term never "up" from 680ms to 1.1s
+    expect term "up" from 1.1s to 1.4s
+    // Beyond the 14 m reception limit, no key is decoded.
+    at 1.45s set r.distance 18m
+    at 1.45s set r.key 77
+    at 1.5s press r for 40ms
+    expect term never "key 77" from 1.5s to 1.8s
+}

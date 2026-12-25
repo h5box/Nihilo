@@ -1,0 +1,20 @@
+// C004
+// 9 V exceeds the 8 V absolute maximum supply rating of the SS49E.
+use passive
+use sensor/ss49e
+use world/bench-supply
+
+device OverVolts {
+    net V9 9V
+    net GND ground
+    s: Ss49e
+    s.VS -- V9
+    s.GND -- GND
+    s.OUT -- r1: Res(100k) -- GND
+    harness {
+        sup: BenchSupply
+        sup.P -- V9
+        sup.N -- GND
+    }
+    board { test-points none }
+}

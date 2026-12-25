@@ -1,0 +1,25 @@
+// S002
+// A 10 kohm pull-up to 5 V forces the SS49E output to sink ~250 uA, above its 65 uA internal pull-down.
+use passive
+use sensor/ss49e
+use world/bench-supply
+
+device PulledUp {
+    net V5 5V
+    net GND ground
+    s: Ss49e
+    s.VS -- V5
+    s.GND -- GND
+    s.OUT -- r1: Res(10k) -- V5
+    harness {
+        sup: BenchSupply
+        sup.P -- V5
+        sup.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario run for 2ms {
+    set sup.volts 5V
+    expect volts s.OUT 0V..5V from 1ms
+}

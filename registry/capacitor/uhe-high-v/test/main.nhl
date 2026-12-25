@@ -1,0 +1,35 @@
+// Nichicon UHE 470 uF 63 V and 220 uF 100 V charged through 10 kohm (250 mW) to 48 V:
+// tau = 2.2 s for 220 uF (63.2% = 30.3 V) and 4.7 s for 470 uF (63.2% = 30.3 V).
+use capacitor/uhe-high-v
+use passive
+
+device Bulk48v {
+    net VIN 48V
+    net V63
+    net V100
+    net GND ground
+    VIN -- r1: PowerRes(10k, 250mW) -- V63
+    V63 -- c63: UheBulk(470uF, 63V) -- GND
+    VIN -- r2: PowerRes(10k, 250mW) -- V100
+    V100 -- c100: UheBulk(220uF, 100V) -- GND
+    harness {
+        supply: Supply48
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+part Supply48 {
+    class harness
+    pin 1 P power-out
+    pin 2 N passive
+    model { supply s P N volts 48V ohms 0.05ohm }
+}
+
+scenario charge for 5s {
+    expect volts V100 29.8V..30.9V from 2.18s to 2.22s
+    expect volts V63 17.5V..18.4V from 2.18s to 2.22s
+    expect volts V63 29.8V..30.9V from 4.68s to 4.72s
+    expect volts V100 42.3V..43.4V from 4.88s
+}

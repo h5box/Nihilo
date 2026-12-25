@@ -1,0 +1,26 @@
+// S002
+// ~59 mA through the IR emitter exceeds the 50 mA absolute maximum forward current of ITR9606-F.
+use passive
+use sensor/itr9606
+use world/bench-supply
+
+device OverCurrent {
+    net V5 5V
+    net GND ground
+    u: Itr9606
+    V5 -- r_led: PowerRes(62, 250mW) -- u.A
+    u.K -- GND
+    V5 -- r_col: Res(10k) -- u.C
+    u.E -- GND
+    harness {
+        supply: BenchSupply
+        supply.P -- V5
+        supply.N -- GND
+    }
+    board { test-points none }
+}
+
+scenario run for 2ms {
+    set supply.volts 5V
+    expect volts u.C 0V..5V from 1ms
+}

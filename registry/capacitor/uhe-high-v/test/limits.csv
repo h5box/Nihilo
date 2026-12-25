@@ -1,0 +1,16 @@
+# Read independently from Nichicon UHE Series, CAT.8100K (PDF pages 1, 5, 6).
+# Rated ripple current at 105 C, 100 kHz.
+part,what,pin,low,high,page
+UheBulk,ambient,,-40C,105C,1
+UHE1J221MPD,volts,,,63V,5
+UHE1J221MPD,amps,,,595mA,5
+UHE1J331MHD,volts,,,63V,5
+UHE1J331MHD,amps,,,875mA,5
+UHE1J471MHD,volts,,,63V,6
+UHE1J471MHD,amps,,,1010mA,6
+UHE2A101MPD,volts,,,100V,6
+UHE2A101MPD,amps,,,595mA,6
+UHE2A221MHD,volts,,,100V,6
+UHE2A221MHD,amps,,,1010mA,6
+UHE2A471MHD,volts,,,100V,6
+UHE2A471MHD,amps,,,1900mA,6

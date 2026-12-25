@@ -1,0 +1,4 @@
+# Read independently from Nichicon UHE Series, CAT.8100K, p. 1.
+pad,name,kind
+1,PLUS,passive
+2,MINUS,passive
