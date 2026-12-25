@@ -5,7 +5,7 @@ use crate::pieces;
 use crate::solids::{self, Made};
 use nihilo_ir::machine::{Link, Machine};
 use nihilo_ir::solid::Pose;
-use nihilo_ir::{Diag, Diags, PartClass};
+use nihilo_ir::{Design, Diag, Diags, PartClass};
 use nihilo_lang::Bodies;
 use nihilo_solid::{Assembled, Mass, Solid};
 use std::collections::{BTreeMap, BTreeSet};
@@ -194,13 +194,13 @@ impl Frame {
             bought.iter().for_each(|(name, n)| s += &format!("| {n} | {name} |\n"));
         }
         if !m.units.is_empty() {
-            s += "\n## Boards\n\n| Unit | Device | On | Middle of its underside, mm |\n| --- | --- | --- | --- |\n";
+            s += "\n## Boards\n\n| Unit | Device | On | Middle of its underside, mm | Holes for |\n| --- | --- | --- | --- | --- |\n";
             for u in &m.units {
                 let (on, at) = match &u.mount {
                     Some((l, p)) => (m.links[*l].name.as_str(), p.at_mm.map(|v| format!("{}", round(v))).join(" ")),
                     None => ("nothing, says the source", String::new()),
                 };
-                let _ = writeln!(s, "| {} | {} | {on} | {at} |", u.name, m.places[u.design]);
+                let _ = writeln!(s, "| {} | {} | {on} | {at} | {} |", u.name, m.places[u.design], holes(&m.designs[u.design]));
             }
         }
         if !m.cables.is_empty() {
@@ -247,7 +247,11 @@ impl Frame {
             s += "\n### Boards and cables\n\n";
             for u in &m.units {
                 if let Some((l, _)) = &u.mount {
-                    let _ = writeln!(s, "- Fix `{}` to `{}`.", u.name, m.links[*l].name);
+                    let with = match holes(&m.designs[u.design]).as_str() {
+                        "" => ", which has no holes for screws".into(),
+                        some => format!(" with {some}, as long as what lies below asks"),
+                    };
+                    let _ = writeln!(s, "- Fix `{}` to `{}`{with}.", u.name, m.links[*l].name);
                 }
             }
             for c in &m.cables {
@@ -255,7 +259,7 @@ impl Frame {
             }
         }
         s += "\n## What nobody has worked out\n\n";
-        s += "- How the boards are held, whether they can still go in when the links are together, and where the cables run.\n";
+        s += "- What the screws of the boards go into, on which spacers, whether they can still go in when the links are together, and where the cables run.\n";
         s += "- `machine.step` has no screws, and nothing that is put in between two links to hold their joint.\n";
         s += "- Preload of bearings, torque of screws, glue.\n";
         s += "- How far the links bend, unless a solid has a `load`, and what the play of the joints makes of it at the end.\n";
@@ -267,6 +271,13 @@ impl Frame {
         }
         s
     }
+}
+
+/// What a board is screwed down with.
+fn holes(d: &Design) -> String {
+    let mut all: BTreeMap<String, usize> = BTreeMap::new();
+    d.board.holes.iter().for_each(|h| *all.entry(format!("M{}", h.thread_mm)).or_default() += 1);
+    all.iter().map(|(size, n)| format!("{n} screws {size}")).collect::<Vec<_>>().join(", ")
 }
 
 /// How far a point of a hand's breadth is from where it should be, mm.
