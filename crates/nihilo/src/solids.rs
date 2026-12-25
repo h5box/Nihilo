@@ -141,6 +141,15 @@ pub fn files(m: &Made) -> Result<Vec<(String, Vec<u8>)>, Diags> {
         return Ok(Vec::new());
     }
     let name = &m.solid.name;
+    if let Some(given) = &m.spec.given {
+        // As it came, so that nobody has to ask whose it is. Only a printer's program, which takes every number for millimetres, needs it so.
+        let own = |ending: &str| (format!("{name}.{ending}"), given.bytes.to_vec());
+        return Ok(match given.unit_mm {
+            Some(1.0) => vec![own("stl")],
+            Some(_) => vec![(format!("{name}.stl"), m.solid.mesh(ERROR_MM)?.stl(name))],
+            None => vec![own("step"), (format!("{name}.stl"), m.solid.mesh(ERROR_MM)?.stl(name))],
+        });
+    }
     let step = m.solid.step()?.into_bytes();
     let stl = m.solid.mesh(ERROR_MM)?.stl(name);
     Ok(vec![(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
@@ -502,6 +511,16 @@ fn of_machine(project: &MachineProject) -> Done {
         text += &skipped;
         if let Some(step) = frame.step(m)? {
             out.put("machine.step", step.into_bytes())?;
+            let lost = frame.not_in_step();
+            if !lost.is_empty() {
+                let _ = writeln!(
+                    text,
+                    "  machine.step is without {}: their files hold triangles, and STEP holds exact solids",
+                    lost.join(", ")
+                );
+            }
+        }
+        if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m).into_bytes())?;
         }
     }

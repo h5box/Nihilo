@@ -78,10 +78,19 @@ impl Frame {
         out
     }
 
-    /// The machine as one STEP file, a group for each link. None if no link says what it is made of.
+    /// Solids that a file brings as triangles: a STEP file holds planes and cylinders.
+    pub fn not_in_step(&self) -> Vec<&str> {
+        self.solids.iter().filter(|m| !m.solid.is_exact()).map(|m| m.spec.name.as_str()).collect()
+    }
+
+    /// The machine as one STEP file, a group for each link. None if no link says what it is made of, or nothing of it is exact.
     pub fn step(&self, m: &Machine) -> Result<Option<String>, Diag> {
         let bodies: Vec<&Solid> = self.solids.iter().map(|m| &m.solid).collect();
-        let group = |(l, at): (&Link, Pose)| Some((l.name.clone(), at, self.places(l.body.as_ref()?)));
+        let group = |(l, at): (&Link, Pose)| {
+            let mut own = self.places(l.body.as_ref()?);
+            own.retain(|(i, _)| self.solids[*i].solid.is_exact());
+            Some((l.name.clone(), at, own))
+        };
         let groups: Vec<_> = m.links.iter().zip(m.at_zero()).filter_map(group).filter(|g| !g.2.is_empty()).collect();
         if groups.is_empty() {
             return Ok(None);
@@ -295,7 +304,9 @@ fn apart(a: &Pose, b: &Pose) -> f64 {
 pub fn numbers(m: &Mass) -> String {
     let [x, y, z] = m.centre_mm.map(|v| format!("{}mm", round(v)));
     let inertia: Vec<String> = m.inertia.iter().map(|v| format!("{}kgm2", three(*v))).collect();
-    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0).round(), inertia.join(" "))
+    // Grams, below 100 of them with a tenth: SAME is a share of the mass.
+    let parts = if m.kg < 0.1 { 10.0 } else { 1.0 };
+    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0 * parts).round() / parts, inertia.join(" "))
 }
 
 fn round(v: f64) -> f64 {

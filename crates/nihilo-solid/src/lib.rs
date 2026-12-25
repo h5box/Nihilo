@@ -7,6 +7,7 @@ mod assembly;
 mod build;
 mod fem;
 pub mod gear;
+mod given;
 mod hard;
 mod kernel;
 mod making;
@@ -18,7 +19,7 @@ mod strength;
 
 pub use assembly::{Assembled, Done, First, List, Piece, assemble, device};
 pub use build::{Group, Mass, Mesh, Solid, build};
-pub use hard::{Common, Hard};
+pub use hard::{Bar, Common, Hard, Shared};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};
 pub use sheet::{Blank, blank};

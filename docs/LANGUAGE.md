@@ -441,6 +441,11 @@ A flange bends by 90 degrees or `turn`. Its length counts from where the outer f
 of the sheet if omitted. It is as wide as the side, or `wide 20mm` in its middle or `at` a place, with a slot at each side of it. Its
 sides are those it had while flat: `wall.back` is the free end, `wall.top` goes on from `base.top`; another flange can begin there.
 
+**From somewhere else.** `solid Trunk { file "skins/trunk.stl" in mm; material "PLA"; color "#f6e2a0" }` takes its shape from a file of the
+project, in the axes of the file. An STL knows no unit, so `in mm`, `cm`, `m` or `in` says it; a STEP file (`.step`, `.stp`) brings its own. It
+stands wherever a solid may, weighs what it encloses, and `solids` and `fab` hand it out as it came, an STL in mm. It has no sides with
+names: no `hole`, `cut`, `round` or `load`, and what an STL encloses is not in `machine.step`.
+
 **Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one or more sides, `along [back]` x, y or z. Loads of one name act
 together, others one at a time. `foot` alone is all its sides. `check` and `solids` say how many times the load it holds, for prints
 also between layers (`M007` below twice), and in which direction it gives way: read that, a wrong direction passes as easily.

@@ -16,7 +16,8 @@ The simulation runs the firmware of all four boards, each on its own chip in its
   broken cable. Hold the arm or let it rest on something before you press the button to work at it.
 - **What turns goes on turning after the stop.** The base at its 2 rad/s, with the arm stretched out, turns 35 degrees more in the next half second, 0.22 m at the hand, and is not at rest then: from a
   second model, in MuJoCo, of somebody who did not build this one. What would brake all this without any current is a relay on each joint's board that shorts the motor when it has no
-  supply: by calculation the hand would then come down with 0.3 m/s and 0.02 J. **These boards have none.**
+  supply: by calculation the hand would then come down with 0.3 m/s and 0.02 J. The boards have such relays since 25 December 2026 (docs/JOINT.md, "The brake"), tried in the simulation
+  of one joint. **The whole arm with them has not been simulated to its end**: all numbers here and in the tables below are those of the boards without. Count on the fall.
 - **What the button does and what nobody knows about it.** `nihilo check` looks for a way on which the gate drivers of the three big joints could stay on while the button is
   pressed, through every part and every pin whatever the firmware does with it, and finds none (J021). That is a search and no proof. It lists what the stop rests on: a contact that
   welds or one of these parts that breaks, and it stops nothing. The search leaves out the three servos of the wrist; the hub tells them to let go, but they may keep their supply for a

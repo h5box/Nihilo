@@ -12,7 +12,8 @@ finished, and pass on what concerns yours.
    confirmed for a few parts only; `order.md` names the others.
 3. **Nothing here makes a machine safe.** `check` searches for a way in which something stays alive after the emergency stop is pressed, and says that
    it found none. That is no proof. It knows nothing of a contact that welds, or of what a machine does without power: the hand of the simulated
-   `examples/arm6` hits the table 0.55 s after the button is pressed, with 4 m/s. And when that arm stops by itself because somebody is in its way,
+   `examples/arm6` hits the table 0.55 s after the button is pressed, with 4 m/s; its joints have braking relays now, with which nobody has simulated
+   it yet. And when that arm stops by itself because somebody is in its way,
    its shoulder may go on pressing. Whoever answers for a machine near people needs somebody who knows that trade.
 4. **Parts do what their datasheets say**, mostly with typical numbers. A number that no document gives is an estimate, and the package says so:
    `nihilo explain servo/sts3215` shows that of the servo.
@@ -180,6 +181,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   judge. One is a fault of its harness; whether the board or a model causes the others has not been looked into. `fab` writes no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
+- `examples/duck`, the bones of a walking duck: fourteen servos and plain forks, which turn through their ranges without meeting. It has no board, no
+  screws, no skin and has not walked yet.
 
 ### Records of real devices
 

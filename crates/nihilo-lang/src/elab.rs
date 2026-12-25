@@ -473,7 +473,18 @@ impl<'p> Elab<'p> {
                     Err(Diag::error("E021", format!("{} is a circuit, and no part to put into a solid", name.text)).at(&name.span))
                 }
             };
-            if let Some(s) = crate::solid::solid(&n, &find, gears, &mut diags) {
+            let file = |name: &str, at: &Span| {
+                let package = self.files.get(&at.file).map_or("", |f| &f.package);
+                if package.is_empty() {
+                    return self
+                        .project
+                        .bytes(name)
+                        .map_err(|d| d.at(at).help("write the path as it is below the directory of `nihilo.toml`"));
+                }
+                let there = self.project.registry.get(package).and_then(|p| p.files.get(name));
+                there.map(|b| b.to_vec()).ok_or_else(|| Diag::error("E023", format!("package {package} has no file `{name}`")).at(at))
+            };
+            if let Some(s) = crate::solid::solid(&n, &find, &file, gears, &mut diags) {
                 if out.iter().any(|x| x.name == s.name) {
                     diags.push(Diag::error("E041", format!("solid {} is defined twice", s.name)).at(&n.head.span));
                 }

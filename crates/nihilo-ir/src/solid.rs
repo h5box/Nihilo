@@ -540,6 +540,22 @@ impl Screwed {
     }
 }
 
+/// A shape that a file brings: STL or STEP.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Given {
+    /// As the source names it.
+    pub file: String,
+    /// Of an STL, which knows no unit: how many millimetres its 1 is. None for STEP, which says it.
+    pub unit_mm: Option<f64>,
+    /// Of what is in it, so that two of them can be told apart without `bytes`.
+    pub sha256: String,
+    /// Not written anywhere: megabytes.
+    #[serde(skip)]
+    pub bytes: std::sync::Arc<Vec<u8>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub span: Option<Span>,
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SolidSpec {
     pub name: String,
@@ -553,6 +569,9 @@ pub struct SolidSpec {
     /// Bought as it is, and not made.
     #[serde(default)]
     pub stock: Option<crate::assembly::Stock>,
+    /// Its whole shape, if that comes from a file; then it has no features.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub given: Option<Given>,
     /// In the order in which they are made.
     pub features: Vec<Feature>,
     /// Those of the features that a sheet was bent to.

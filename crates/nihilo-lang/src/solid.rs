@@ -11,14 +11,16 @@ use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::sheet::Flange;
 use nihilo_ir::solid::{
-    Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS, Work,
+    Between, Bought, Feature, Flat, Form, Geared, Given, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS,
+    Work,
 };
 use nihilo_ir::{Diag, Diags, Span, Unit};
+use sha2::{Digest, Sha256};
 use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
     "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
-    "load", "flange", "thin",
+    "load", "flange", "thin", "file",
 ];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
@@ -28,11 +30,15 @@ const GEAR_PARTS: &Words<GearPart> =
     &[("disc", GearPart::Disc), ("ring", GearPart::Ring), ("crank", GearPart::Crank), ("cap", GearPart::Cap), ("output", GearPart::Output)];
 /// Of screws, as their heads say.
 pub(crate) const CLASSES: [&str; 4] = ["8.8", "10.9", "12.9", "A2-70"];
+/// Of an STL, in mm.
+const UNITS: &Words<f64> = &[("mm", 1.0), ("cm", 10.0), ("m", 1000.0), ("in", 25.4)];
 const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", (2, true))];
 
 type Read<T> = Result<T, Diag>;
 /// Finds the part that a name in the source means.
 pub(crate) type FindPart<'a> = dyn Fn(&Word) -> Read<Rc<PartTemplate>> + 'a;
+/// What is in a file that a source names, looked for where this source is from.
+pub(crate) type ReadFile<'a> = dyn Fn(&str, &Span) -> Read<Vec<u8>> + 'a;
 
 /// Where statements stand: in the solid itself, or in the `mount` of a part that sits in a side.
 struct Frame {
@@ -46,10 +52,11 @@ struct Frame {
 struct Reader<'a> {
     solid: SolidSpec,
     find: &'a FindPart<'a>,
+    file: &'a ReadFile<'a>,
     gears: &'a [Cycloid],
 }
 
-pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
+pub(crate) fn solid(n: &Node, find: &FindPart, file: &ReadFile, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
     let mut a = Args::new(n);
     let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
         Ok(name) => name,
@@ -60,11 +67,16 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
     };
     let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
-    once(block, &["brief", "material", "made", "bought", "color"], diags);
-    let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears };
+    once(block, &["brief", "material", "made", "bought", "color", "file"], diags);
+    let mut r = Reader { solid: SolidSpec::new(name, ""), find, file, gears };
+    let given = |s: &&Stmt| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "file");
+    let whole_from = block.iter().find(given).map(|s| s.span.clone());
     let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
     for s in block {
         let done = match &s.kind {
+            _ if whole_from.is_some() && shapes(s) => Err(Diag::error("E020", "the shape of this solid comes from its `file`, and nothing here can change it")
+                .at(&s.span)
+                .help("cut, round and add in the program that wrote the file; what sits in it is a solid of its own, and an `assembly` puts the two together")),
             StmtKind::Instance(i) => r.part(i, &s.span),
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
@@ -87,10 +99,23 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
     (!errors).then_some(solid)
 }
 
+/// Whether a statement says something of the shape, or of a side that has a name.
+fn shapes(s: &Stmt) -> bool {
+    match &s.kind {
+        StmtKind::Node(n) => {
+            SOLID_WORDS.contains(&n.head.text.as_str())
+                && !["brief", "material", "made", "bought", "color", "file"].contains(&n.head.text.as_str())
+        }
+        StmtKind::Instance(_) => true,
+        StmtKind::Chain(_) => false,
+    }
+}
+
 /// Whether the block of a `mount` can be read, on a face of its own.
 pub(crate) fn mount(part: &str, block: &[Stmt], diags: &mut Diags) {
     let none = |_: &Word| Err(Diag::error("E020", "a mount holds no parts"));
-    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none, gears: &[] };
+    let nowhere = |_: &str, at: &Span| Err(Diag::error("E020", "a mount brings no file").at(at));
+    let mut r = Reader { solid: SolidSpec::new(part, ""), find: &none, file: &nowhere, gears: &[] };
     let face = Frame { prefix: String::new(), pose: Pose::default(), depth: Some(1.0) };
     each_node(block, "`mount`", MOUNT_WORDS, diags, |n, span, _| {
         if !MOUNT_WORDS.contains(&n.head.text.as_str()) {
@@ -111,6 +136,7 @@ impl Reader<'_> {
                 self.solid.stock = Some(Stock { what, kg: a.positive(Unit::Gram)? / 1000.0 });
             }
             "color" => self.solid.color = a.colour()?,
+            "file" => self.solid.given = Some(self.given(n, &mut a)?),
             "material" => {
                 self.solid.material = material(a.next("a material in quotes")?)?.name.into();
             }
@@ -118,6 +144,40 @@ impl Reader<'_> {
         }
         a.done()?;
         Ok(true)
+    }
+
+    /// `file "skins/trunk.stl" in mm`
+    fn given(&self, n: &Node, a: &mut Args) -> Read<Given> {
+        let named = a.peek().map(|x| x.span.clone());
+        let file = a.string("the name of a file in quotes")?;
+        let at = named.unwrap_or_else(|| n.head.span.clone());
+        let ending = file.rsplit_once('.').map_or("", |x| x.1).to_ascii_lowercase();
+        let unit_mm = match ending.as_str() {
+            "stl" => {
+                if !a.eat("in") {
+                    return Err(Diag::error("E022", format!("an STL knows no unit, and nothing says what 1 in {file} is")).at(&at).help(
+                        format!("write `file \"{file}\" in mm`, or `cm`, `m` or `in` for inches, as the program was set that wrote it"),
+                    ));
+                }
+                Some(a.one_of("a unit", UNITS)?)
+            }
+            "step" | "stp" => {
+                if let Some(x) = a.peek() {
+                    return Err(Diag::error("E020", "a STEP file says its unit itself")
+                        .at(&x.span)
+                        .help(format!("write `file \"{file}\"`")));
+                }
+                None
+            }
+            _ => {
+                return Err(Diag::error("E021", format!("a solid cannot come from {file}"))
+                    .at(&at)
+                    .help("save it as STL or as STEP; the name has to end in .stl, .step or .stp"));
+            }
+        };
+        let bytes = (self.file)(file, &at)?;
+        let sha256 = Sha256::digest(&bytes).iter().map(|b| format!("{b:02x}")).collect();
+        Ok(Given { file: file.into(), unit_mm, sha256, bytes: bytes.into(), span: Some(at) })
     }
 
     fn push(&mut self, frame: &Frame, name: &str, work: Work, span: &Span) {

@@ -5,7 +5,7 @@ use crate::names::{Side, Tag, Wanted};
 use crate::{Group, Mesh};
 use arris::check::{Level, check};
 use arris::geom::{Profile, ProfileLoop, ProfileSegment};
-use arris::io::step::{self, Occurrence, ProductTree};
+use arris::io::step::{self, Heal, Occurrence, ProductTree, ReadOptions};
 use arris::math::{Axis, Control, Frame, Isometry, Point2, Point3, Vec3};
 use arris::mesh::tessellate;
 use arris::ops::{self, BlendReason, BooleanReason, InputReason, OpError, Reason, measure, query};
@@ -49,6 +49,9 @@ impl From<OpError> for Refusal {
 
 type Made<T> = Result<T, Refusal>;
 const RUN: Control<'static> = Control::NONE;
+
+/// A solid in a scene, with its name and colour.
+pub type Seen<'a> = (&'a Shaped, String, Option<[f64; 3]>);
 
 /// A solid and what its faces are called.
 #[derive(Clone, Debug, Default)]
@@ -230,6 +233,20 @@ impl Shaped {
 
     /// What the kernel can say against its own result: in full, which takes most of the time of
     /// a solid, or only whether everything hangs together.
+    /// The one solid of a STEP file, in millimetres whatever the unit of the file is.
+    pub fn read(text: &str) -> Made<Shaped> {
+        let mut model = Model::default();
+        // Gaps are not closed here: whoever made the file has to know.
+        let options = ReadOptions { heal: Heal::Off, ..ReadOptions::default() };
+        let read = step::read(&mut model, text, &options, &RUN).map_err(|e| Refusal::Other(format!("cannot be read: {e}")))?;
+        let [one] = &read.solids[..] else {
+            let what = if read.solids.is_empty() { "holds no solid".into() } else { format!("holds {} solids", read.solids.len()) };
+            return Err(Refusal::Other(what));
+        };
+        let body = one.result.as_ref().map_err(|e| Refusal::Other(format!("cannot be read: {e}")))?.body;
+        Ok(Shaped { model, body: Some(body), tags: BTreeMap::new() })
+    }
+
     pub fn verify(&self, full: bool) -> Made<()> {
         let Some(body) = self.body else { return Err(Refusal::Empty) };
         let report = check(&self.model, body, if full { Level::Full } else { Level::Fast });
@@ -287,13 +304,13 @@ impl Shaped {
     }
 
     /// Several in one file, each written once however often it stands in the groups: `(name, pose, [(which, pose in the group)])`.
-    pub fn scene(name: &str, solids: &[(&Shaped, &str, Option<[f64; 3]>)], groups: &[Group]) -> Made<String> {
+    pub fn scene(name: &str, solids: &[Option<Seen>], groups: &[Group]) -> Made<String> {
         let (mut model, mut bodies, mut index) = (Model::default(), Vec::new(), BTreeMap::new());
         let mut root = Shaped::occurrence(name, &Pose::default())?;
         for (group, pose, holds) in groups {
             let mut link = Shaped::occurrence(group, pose)?;
             for (which, at) in holds {
-                let (shaped, solid, rgb) = solids[*which];
+                let Some((shaped, solid, rgb)) = &solids[*which] else { return Err(Refusal::Empty) };
                 let i = match index.get(which) {
                     Some(i) => *i,
                     None => {

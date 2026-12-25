@@ -58,8 +58,8 @@ const WAYS: [[f64; 3]; 6] = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0], [0.0, 1.0, 0.0],
 
 /// What a maker would send back, as `M006`, and what he would make although it cannot be meant, `M014`.
 pub fn judge(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
-    // What is bought was made already.
-    if spec.stock.is_some() {
+    // What is bought was made already, and of a file nobody knows which feature is to blame.
+    if spec.stock.is_some() || spec.given.is_some() {
         return Ok(Diags::default());
     }
     let (mesh, owners) = solid.faceted(ERROR_MM)?;

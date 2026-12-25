@@ -1226,6 +1226,10 @@ other, how deep they get, and where they are free again, if they are. The hint h
 by 180° both ways. Links on both sides of one joint are compared here as well, but for solids that are in one another at rest, as a shaft in its hub, or hit each other within 1° or 1 mm of it,
 as two boxes that only show what turns. `check` and `solids` name those pairs, and links without a shape, as not looked at.
 
+Two shapes from files (`file` in a `solid`) that lie in each other at rest, with no third one on a link between them, are a thigh in its hip: the
+error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
+joint away from rest only.
+
 As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
@@ -2055,6 +2059,20 @@ A solid has a hole whose name begins with `screw` or `bolt`, or a part of the de
 something `bought`, and no `assembly` puts the solid anywhere. So nobody has looked whether they reach a thread, are too long or cannot be turned: write
 the `assembly`. Not said of holes of which `hold .. with` says what sits in them, of holes that a motor brings along, and of a solid
 that an `assembly` has; there `M010` and `M011` speak.
+
+### J040 - Shapes from files stand in each other
+
+The solids of two links, each a `file`, share room while all joints are at 0. As an error: a third link with such a shape is between them, or they are on
+different legs, so nothing excuses it. As a warning: they are neighbours, and lie in each other around their joint, as outer forms do that a designer has drawn
+before hollowing them out. Two printed walls cannot be at one place: an opening is missing. How far from the axis they may do so while the joint
+turns is said by J028. Not said of what is drawn in the source, where a shaft in its hub is meant.
+
+### M016 - A file with a solid is no solid
+
+`file` in a `solid` names an STL or a STEP file, and what is in it does not enclose a volume, or cannot be read: nobody could say
+what it weighs or what it hits. The message has the number of open edges and the place of one. Not closed: triangles are missing, or some
+look the other way round; programs for meshes repair that. Inside out: all look inwards, so turn the normals round. A STEP file has to hold
+one solid, not surfaces, triangles or several. A solid that is triangles also has no sides with names and does not go into STEP files.
 
 ### P001 - Too hot
 
