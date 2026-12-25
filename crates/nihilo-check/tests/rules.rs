@@ -184,6 +184,29 @@ fn what_a_regulator_makes_of_3v3() {
     assert_eq!(codes(&source), [""; 0]);
 }
 
+/// An adjustable regulator makes what its two resistors say, not all that it could.
+/// The formula is that of every document of an LM317: 1.25 V x (1 + low / top) + 50 uA x low.
+#[test]
+fn what_two_resistors_make_of_a_regulator() {
+    let said = |divider: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet VIN 12V\nnet V5 5V\nj: Jack {{ edge left }}\nj.P -- VIN\nj.N -- GND\n\
+             a: RegAdj\na.IN -- VIN\na.OUT -- V5\n{divider}\nx: Reg33\nx.IN -- V5\nx.GND -- GND\nnet V3 3.3V\nx.OUT -- V3\n}}"
+        );
+        let told = check(&source).0;
+        told.iter().filter(|d| ["C003", "C004"].contains(&d.code.as_str())).map(|d| format!("{} {}", d.code, d.message)).collect::<Vec<_>>()
+    };
+    let divider = |top: &str, low: &str| said(&format!("V5 -- t: Watt({top}) -- a.ADJ -- l: Watt({low}) -- GND"));
+    // 5.087 V, and 4 % more at most.
+    assert_eq!(divider("270", "820"), [""; 0]);
+    // 1.25 V x (1 + 1200 / 240) + 0.06 V = 7.56 V, whatever the net is called: x bears 6.5 V.
+    assert_eq!(divider("240", "1.2k"), ["C004 x.IN may get 7.862V from a.OUT and does not survive that"]);
+    // 2.55 V, and less than x works from at the lowest.
+    assert_eq!(divider("1k", "1k"), ["C003 a.OUT makes 2.448V..2.652V, and x.IN needs 2.5V..6V"]);
+    // Something else sets it: only the voltage of the net is known, and the simulation shows the rest.
+    assert_eq!(said("V5 -- t: Watt(270) -- a.ADJ -- l: Watt(820) -- GND\na.ADJ -- m: Watt(10k) -- V3"), [""; 0]);
+}
+
 /// What the last module in a row passes on may lead nowhere, a net of the device not.
 /// A socket for 5 V may bring 5.5 V, straight or through a fuse.
 #[test]
@@ -337,6 +360,13 @@ fn a_chip_and_its_crystal_know_each_other() {
     assert_eq!(on("(hse: 8MHz)", &straight), [""; 0]);
     assert_eq!(on("(hse: 8MHz)", &spared), [""; 0]);
     assert_eq!(on("", &format!("m.XO -- XO\n{loads}")), [""; 0]);
+    // The hint names no frequency that nobody has said: this one may be the crystal of a clock.
+    let source = format!(
+        "use checked\nuse chip/tiny\ndevice T {{ {BASE}\nm: Clocked\nm.VCC -- V3\nm.GND -- GND\nnet XI\nnet XO\nm.XI -- XI\n{}\n}}",
+        straight.replace("Quartz", "Fork")
+    );
+    let hint = check(&source).0.into_iter().find(|d| d.code == "C065").and_then(|d| d.help);
+    assert_eq!(hint.as_deref(), Some("say with `hse` what frequency it has"));
     // Not told, told of another one, not there, and with only one end at the chip
     assert_eq!(on("", &straight), ["C065"]);
     assert_eq!(on("(hse: 16MHz)", &straight), ["C065"]);
@@ -465,6 +495,20 @@ fn contacts_bear_what_stands_between_them() {
     let found = |net: &str| with(&format!("k: Plug\nk.P -- {net}\nk.N -- GND")).into_iter().filter(|c| c == "C004").count();
     assert_eq!(found("V3"), 0);
     assert_eq!(found("VIN"), 1);
+}
+
+/// All that the supply has stands across a fuse that has opened.
+#[test]
+fn a_fuse_breaks_the_voltage_of_its_supply() {
+    let told = |volts: &str| {
+        let source = format!(
+            "use checked\ndevice T {{\nnet GND ground\nnet MAIN {volts}\nnet behind\nj: Jack {{ edge left }}\nj.P -- MAIN\nj.N -- GND\n\
+             MAIN -- f: Fuse -- behind -- r: Watt(100k) -- GND\n}}"
+        );
+        check(&source).0.iter().filter(|d| d.code == "C004").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    assert_eq!(told("24V"), [""; 0]);
+    assert_eq!(told("48V"), ["f has to break 48V, and is made for 30V"]);
 }
 
 #[test]
@@ -1307,6 +1351,31 @@ fn nobody_said_what_must_hold() {
     assert!(with(&format!("harness {{\n{beside}\n}}")).contains(&"H013".into()));
     let without = with("");
     assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
+}
+
+/// A button that is there to stop a device, and what is said of it.
+#[test]
+fn a_stop_and_no_promise() {
+    let button = |param: &str, safety: &str| {
+        let part = format!(
+            "part Halt {{ class switch; {param}; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"\nstimulus other 0 0..1 \"a hand\""
+        );
+        let text = format!(
+            "use checked\nuse chip/tiny\n{part}\nmodel {{ switch s A B closed 1 }}\n\
+             footprint \"K\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 3mm 0mm }} }}\ndevice T {{ {BASE}\n net HELD\n halt: Halt\n halt.A -- V3\n halt.B -- HELD\n\n {safety} }}"
+        );
+        check(&text).0.into_iter().find(|d| d.code == "J039").map(|d| (d.severity, d.subject, d.message))
+    };
+    let stops = "param stops text \"pressed\"";
+    let (severity, subject, said) = button(stops, "").unwrap();
+    assert_eq!((severity, &subject[..]), (nihilo_ir::Severity::Note, &["halt".to_string()][..]));
+    assert_eq!(said, "halt is there to stop this device, and nothing says what is dead once it is pressed");
+    // Another promise is none for this button, and neither is one of what else it can do.
+    assert!(button(stops, "safety { volts V3 ..4V }").is_some());
+    assert!(button(stops, "safety { when set halt.other 1 { volts HELD ..1V within 10ms } }").is_some());
+    assert!(button(stops, "safety { when set halt.pressed 1 { volts HELD ..1V within 10ms } }").is_none());
+    // A button of which its package says nothing.
+    assert!(button("param size length 6mm", "").is_none());
 }
 
 /// Only what hangs on its output goes through a regulator, whatever a motor takes in front of it.

@@ -12,6 +12,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     loaded(f, out);
     clocked(f, out);
     contacts(f, out);
+    fuses(f, out);
     turned(f, out);
     tied(f, out);
     doubled(f, out);
@@ -184,7 +185,7 @@ pub fn kept_at(f: &Facts, id: NetId) -> Option<(PinRef, Range)> {
         // What starts at nothing is no promise: a switch passes on what it gets, a charger follows
         // its cell, and may have found an empty one, but does not go below that.
         (Some(one), None) => {
-            let made = f.works_at(*one)?;
+            let made = f.makes(*one)?;
             let least = f.cell(id).map_or(made.min, |cell| made.min.max(cell.params["v0"]));
             (least > 0.0).then_some((*one, Range { min: least, ..made }))
         }
@@ -538,7 +539,10 @@ fn clocked(f: &Facts, out: &mut Diags) {
                 ),
                 (Some((c, _)), _) if wanted == 0.0 => (
                     format!("{} does not know of the crystal {} between {ends} and runs from its own clock", f.path(id), f.path(c)),
-                    format!("say its frequency: `{name}: {}`", hertz.map_or("8MHz".into(), |h| format_si(h, Unit::Hertz).replace(' ', ""))),
+                    hertz.map_or_else(
+                        || format!("say with `{name}` what frequency it has"),
+                        |h| format!("say its frequency: `{name}: {}`", format_si(h, Unit::Hertz).replace(' ', "")),
+                    ),
                 ),
                 (Some((c, _)), Some(there)) if (there / wanted - 1.0).abs() > 1e-6 => (
                     format!("{} is told of {}, and its crystal {} has {}", f.path(id), show(wanted), f.path(c), show(there)),
@@ -563,6 +567,20 @@ fn contacts(f: &Facts, out: &mut Diags) {
         if between > max {
             let show = |v| format_si(v, Unit::Volt);
             let text = format!("{} stands between the contacts of {}, which is made for {}", show(between), f.path(id), show(max));
+            out.push(f.about(Diag::error("C004", text), id).help("take one with a higher rating"));
+        }
+    }
+}
+
+/// A fuse that has opened has nothing behind it: all that its supply has stands across it, and above its rating it arcs.
+fn fuses(f: &Facts, out: &mut Diags) {
+    for (id, p) in f.d.real_parts() {
+        let (PartClass::Fuse, Some(max)) = (f.d.def(id).class, f.d.def(id).ratings.volts) else { continue };
+        let supplies = p.pins.iter().flatten().filter_map(|n| f.d.nets[*n].volts).map(f64::abs);
+        let across = supplies.fold(0.0, f64::max);
+        if across > max {
+            let show = |v| format_si(v, Unit::Volt);
+            let text = format!("{} has to break {}, and is made for {}", f.path(id), show(across), show(max));
             out.push(f.about(Diag::error("C004", text), id).help("take one with a higher rating"));
         }
     }

@@ -28,13 +28,16 @@ Drv5032fa,esd-hbm,,,6000V,5
 # Read later, by another reader who did not see the package either.
 # Drv5055a3: two ranges: 3 to 3.63 V and 4.5 to 5.5 V
 Drv5055a3,operating,VCC,3V,5.5V,4
+Drv5055a3,absolute,OUT,-0.3V,,3
 Drv5055a3,over-supply,OUT,,0.3V,3
+Drv5032fa,absolute,OUT,-0.3V,,5
 Drv5032fa,over-supply,OUT,,0.3V,5
 # DoorSwitch: DRV5032AJ of the same document, whose limits are for all versions.
 DoorSwitch,absolute,VCC,-0.3V,5.5V,5
 DoorSwitch,operating,VCC,1.65V,5.5V,5
 DoorSwitch,operating,OUT,0V,5.5V,5
 DoorSwitch,max,OUT,,5mA,5
+DoorSwitch,absolute,OUT,-0.3V,,5
 DoorSwitch,over-supply,OUT,,0.3V,5
 DoorSwitch,theta-ja,,,356C/W,5
 DoorSwitch,junction,,,105C,5

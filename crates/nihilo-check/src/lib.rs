@@ -28,9 +28,16 @@ mod stop;
 mod traffic;
 
 pub use machine::{Feed, Hold, Numbers, check_machine, check_machine_with, numbers};
-use nihilo_ir::{Design, Diag, Diags};
+use nihilo_ir::{Design, Diag, Diags, NetId, PartClass, Range};
 pub use stop::proof;
 pub use traffic::Busy;
+
+/// What a net is sure to lie between, by what its maker promises, and whether a part of the board
+/// makes it; `None` if nobody promises anything.
+pub fn promised(d: &Design, net: NetId) -> Option<(Range, bool)> {
+    let f = facts::Facts::new(d);
+    power::kept_at(&f, net).map(|(from, range)| (range, d.def(from.part).class == PartClass::Regulator))
+}
 
 /// Runs every rule. An empty result means: no reason found why this cannot work.
 /// Supplies that vary are looked at with all of them at their lower end, and with all of them at their upper one.

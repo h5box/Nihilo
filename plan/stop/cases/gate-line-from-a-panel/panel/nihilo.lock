@@ -10,6 +10,6 @@ sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
 
 [packages.passive]
 version = "1.0.0"
-sha256 = "d7de67184db0ade8eb99ce15920bd1a7de845ef1a1d8acf05d9be69add4aa5c2"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [pins]

@@ -32,3 +32,20 @@ Ad620,theta-ja,,,155C/W,5
 Ad620,max,OUT,,,-
 Ad620,junction,,,,-
 Ad620,esd-hbm,,,,-
+# INA826, TI, SBOS562G (Rev. G), June 2020. Supplies relative to the midpoint, +-20 V: 40 V in total.
+Ina826,absolute,VCC,,40V,5
+Ina826,absolute,VEE,-20V,,5
+# (-VS) - 40 V to (+VS) + 40 V
+Ina826,absolute,INP INN,-40V,,5
+Ina826,over-supply,INP INN,,40V,5
+Ina826,absolute,REF,-20V,20V,5
+# 3 V to 36 V, or +-1.5 V to +-18 V
+Ina826,operating,VCC,1.5V,36V,5
+Ina826,operating,VEE,-18V,0V,5
+Ina826,junction,,,175C,5
+Ina826,ambient,,-40C,125C,5
+# D (SOIC)
+Ina826,theta-ja,,,141.4C/W,5
+Ina826,esd-hbm,,,2.5kV,5
+# no recommended current; short circuit 16 mA, typical (page 7)
+Ina826,max,OUT,,,-

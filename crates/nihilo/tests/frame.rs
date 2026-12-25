@@ -173,3 +173,83 @@ fn what_does_not_fit_together_is_told() {
     let v = dir.run(plain, "solids");
     assert!(v["diagnostics"].as_array().unwrap().is_empty() && v["result"].is_null(), "{v:#}");
 }
+
+/// The film of a page shows the links as the solids that are made, each solid once, as large as OpenCASCADE finds them in the
+/// STEP files. What is kept is not made again, and a page made without it is the same.
+#[test]
+fn a_film_shows_what_is_made() {
+    let dir = Dir::new("film");
+    let source = MACHINE.replace(
+        "    joint swing",
+        "    link second { body Lever; mass 3.62g; centre 20.5mm 0mm 2.5mm; inertia 3.8e-8kgm2 1.07e-6kgm2 1.09e-6kgm2 }\n    \
+             link plain { box 5mm x 5mm x 5mm; material aluminium }\n    \
+             joint turn from lever to second { hinge z; at 50mm 0mm 20mm; endless }\n    joint fixed from second to plain { fixed; at 0mm 0mm 20mm }\n    joint swing",
+    );
+    std::fs::write(dir.0.join("hw/main.nhl"), &source).unwrap();
+    let view = |cache: &str| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_nihilo"));
+        let out = c.arg("view").env("NIHILO_CACHE", dir.0.join(cache)).current_dir(&dir.0).output().unwrap();
+        let (said, wrong) = (String::from_utf8(out.stdout).unwrap(), String::from_utf8_lossy(&out.stderr).into_owned());
+        let page = std::fs::read_to_string(dir.0.join("build/view.html")).unwrap_or_else(|e| panic!("{e} {said} {wrong}"));
+        (page, said)
+    };
+    let kept = |cache: &str| {
+        let mut all = Vec::new();
+        let mut open = vec![dir.0.join(cache).join("skins")];
+        while let Some(at) = open.pop() {
+            for e in std::fs::read_dir(at).unwrap().map(|e| e.unwrap()) {
+                let what = e.metadata().unwrap();
+                if what.is_dir() { open.push(e.path()) } else { all.push(e.path()) }
+            }
+        }
+        all.sort();
+        all
+    };
+    let (page, said) = view("one");
+    assert!(said.contains("plain as the box or cylinder of its source"), "{said}");
+    let first = kept("one");
+    assert_eq!(first.len(), 3, "{first:?}");
+    assert!(view("one").0 == page && kept("one") == first);
+    assert!(view("two").0 == page, "the same source gives another page");
+    let read_data = |page: &str| -> Value {
+        let data = page.split_once("id=\"data\"").unwrap().1.split_once('>').unwrap().1.split_once("</script>").unwrap().0;
+        serde_json::from_str(data).unwrap()
+    };
+    let data = read_data(&page);
+    let shapes = data["shapes"].as_array().unwrap();
+    assert_eq!(shapes.len(), 3, "a post, a washer and two levers");
+    // Whoever puts one shape into the place of the others gets it back: nothing is made that is there.
+    for other in &first[1..] {
+        std::fs::copy(&first[0], other).unwrap();
+    }
+    let put = read_data(&view("one").0);
+    assert!(put["shapes"].as_array().unwrap().iter().all(|s| *s == put["shapes"][0]), "what is kept was made again");
+    let links = data["films"][0]["links"].as_array().unwrap();
+    let link = |name: &str| links.iter().find(|l| l["name"] == name).unwrap();
+    assert_eq!(link("lever")["skins"], link("second")["skins"]);
+    assert_eq!((link("plain")["skins"].as_array().unwrap().len(), link("plain")["solids"].as_array().unwrap().len()), (0, 1));
+    // The film of one scenario, a page of its own.
+    std::fs::write(dir.0.join("hw/main.nhl"), format!("{source}\nscenario falls for 100ms {{ at 0ms block swing }}\n")).unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["--json", "sim", "--frames"]).current_dir(&dir.0).output().unwrap();
+    let said: Value = serde_json::from_slice(&out.stdout).unwrap();
+    assert_eq!(said["result"]["runs"][0]["film"], "build/sim/falls/film.html", "{said:#}");
+    let film = std::fs::read_to_string(dir.0.join("build/sim/falls/film.html")).unwrap();
+    assert!(film.contains(&serde_json::to_string(&data["shapes"][0]["corners"]).unwrap()), "the film has no shapes");
+
+    dir.run(&source, "solids");
+    for (name, nth, file) in [("foot", 0, "Post"), ("foot", 1, "Washer"), ("lever", 0, "Lever")] {
+        let corners = shapes[link(name)["skins"][nth]["shape"].as_u64().unwrap() as usize]["corners"].as_array().unwrap();
+        let (mut at, mut ends) = ([0i64; 3], [i64::MAX, i64::MAX, i64::MAX, i64::MIN, i64::MIN, i64::MIN]);
+        for (i, d) in corners.iter().enumerate() {
+            let a = i % 3;
+            at[a] += d.as_i64().unwrap();
+            (ends[a], ends[a + 3]) = (ends[a].min(at[a]), ends[a + 3].max(at[a]));
+        }
+        let step = dir.0.join(format!("build/solids/{file}.step"));
+        if let Some(r) = step.exists().then(|| read(&step)).flatten() {
+            for (i, seen) in ends.iter().enumerate() {
+                assert!((r["box"][i].as_f64().unwrap() - *seen as f64 * 0.01).abs() < 0.21, "{file} {ends:?} {r}");
+            }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Drivers for stepping motors"
+use model/flying
 use model/ignored
 
 // After Allegro's datasheet 4988-DS, revision 5.
@@ -71,6 +72,8 @@ part A4988 {
         diode dh2b OUT2B VBB2 is 1e-12A rs 316mohm
         diode dl2b SENSE2 OUT2B is 1e-12A rs 316mohm
         supply vreg VREG GND volts 0V ohms 10ohm
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump VCP VBB1 volts 0V ohms 1k
         supply osc ROSC GND volts 1V ohms 10k
     }
@@ -188,6 +191,8 @@ part Drv8825 {
         diode dhb2 BOUT2 VMB is 1e-12A rs 150mohm
         diode dlb2 ISENB BOUT2 is 1e-12A rs 150mohm
         supply three V3P3OUT GND volts 0V ohms 10ohm
+        supply lift CP1 GND volts 0V ohms 10ohm
+        resistor hold CP2 GND ohms 2.2kohm
         supply pump VCP VMA volts 0V ohms 1k
         resistor up V3P3OUT DECAY ohms 130k
         resistor down DECAY GND ohms 80k

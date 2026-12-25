@@ -1,5 +1,5 @@
 // C010 C050
-// SCL bears 0.3 V more than the supply of the chip, the others 6 V: all pulled up to 5 V beside a chip on 3.3 V.
+// SCL, SDA and the alarms bear 6 V, also beside a chip on 3.3 V: 5 V at SDA and CRITICAL are right, the 12 V of the rail at SCL are not.
 use passive
 use world/bench-supply
 use monitor/ina3221
@@ -20,7 +20,7 @@ device WrongIna3221 {
     u.IN1_P -- VIN
     u.IN2_N -- VIN
     u.IN3_N -- VIN
-    u.SCL -- r1: Res(4.7k) -- V5
+    u.SCL -- r1: Res(4.7k) -- VIN
     u.SDA -- r2: Res(4.7k) -- V5
     u.CRITICAL -- r3: Res(10k) -- V5
     harness {

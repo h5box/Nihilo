@@ -148,6 +148,7 @@ static void clocks_update(nh_part *p, chip *c) {
     double error = 1 + nh_stimulus(p, STIM_CLOCK_ERROR);
     c->rcc.period[O_HSI] = period_of(16e6 * error);
     c->rcc.period[O_HSE] = broken(p) ? 0 : period_of(nh_param(p, PARAM_HSE));
+    c->rcc.period[O_LSE] = period_of(nh_param(p, PARAM_LSE));
     c->rcc.period[O_LSI] = period_of(nh_stimulus(p, STIM_SLOW_CLOCK));
     uint32_t r = c->rcc.pllcfgr, m = r & 63, multiplier = r >> 6 & 511, source = (c->rcc.cfgr & SWS) >> 2;
     c->rcc.period[O_PLL] = multiplier ? (c->rcc.period[pll_input(c)] * m + multiplier / 2) / multiplier : 0;
@@ -174,12 +175,18 @@ static void clocks_update(nh_part *p, chip *c) {
     supply_current(p, c);
 }
 
+/* The clocks in RCC_xENR of which one is enough for a block. What the converters have in common needs any of theirs:
+ * the manual does not say so, but ST's examples set ADC_CCR with the clock of ADC3 alone. */
+static uint32_t clock_bits(int n) {
+    return n == B_ADC_COMMON ? BIT(8) | BIT(9) | BIT(10) : BIT(blocks[n].bit);
+}
+
 /* Clocks or resets of blocks have changed. */
 static void blocks_open(nh_part *p, chip *c) {
     memset(c->open, 0, sizeof c->open);
     for (int n = 0; n < REGISTER_BLOCKS; n++) {
         const block *b = &blocks[n];
-        if (b->bus == FREE || (!c->stopped && c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & BIT(b->bit)))
+        if (b->bus == FREE || (!c->stopped && c->rcc.on[b->bus] & ~c->rcc.reset[b->bus] & clock_bits(n)))
             c->open[n / 32] |= BIT(n % 32);
     }
     nh_core_hides(p);
@@ -287,7 +294,7 @@ static void oscillator_switch(nh_part *p, chip *c, int which, bool on) {
         if (!oscillator_ready(c, pll_input(c)))
             return; /* it begins when its input has come */
     }
-    if (which == O_LSE || (which == O_HSE && !c->rcc.period[O_HSE])) {
+    if ((which == O_LSE || which == O_HSE) && !c->rcc.period[which]) {
         nh_note(p, "%s is switched on, but the board has no crystal for it, or it has broken",
                 which == O_HSE ? "HSE" : "LSE");
         return;

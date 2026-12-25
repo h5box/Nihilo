@@ -24,8 +24,9 @@ const PICTURE_PIXELS: f64 = 1200.0;
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Fab {
-    /// Only lay out the board, check it and show it: a minute or two, and nothing is written for the factory.
-    /// What a test of finished boards would find is said if it takes no longer than a minute
+    /// Only lay out the board, check it and show it; nothing is written for the factory. Pictures, size and price come first.
+    /// How much a test of finished boards would find comes after them and can take minutes; where that is long work,
+    /// it is left to `nihilo fab`
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
@@ -327,8 +328,8 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     let (Some(l), Some(cost)) = (&k.layout, &k.cost) else { return s.outcome(k.found) };
     let mut b = board(&s.design, l, k.outside.as_ref(), k.weight.as_ref());
     b["cost"] = json!(cost);
-    let known = s.design.scenarios.is_empty() || crate::stages::currents_of(&s.project).is_some();
-    b["currents_known"] = json!(known);
+    let unplayed = crate::stages::unplayed(&s.project, &s.design);
+    b["currents_known"] = json!(unplayed.is_none());
     let mut text = String::new();
     let _ = writeln!(
         text,
@@ -361,10 +362,8 @@ fn draft(s: Sound, o: &LayoutOptions, w: &mut Watch) -> Outcome {
     text.push_str(
         "a draft: no promise was held against the device, nothing was attacked or packed, and heat, voltage drop and radiation of the copper are not looked at\n",
     );
-    if !known {
-        text.push_str(
-            "no scenario of this source has run yet: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise\n",
-        );
+    if let Some(why) = unplayed {
+        let _ = writeln!(text, "{why}: large currents have room only where `amps` states them, and `nihilo fab` may place parts otherwise");
     }
     if let Some(paths) = drawn {
         let _ = writeln!(text, "{paths}");

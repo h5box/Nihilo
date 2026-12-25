@@ -1,0 +1,25 @@
+// C004
+// PROG is pulled to 6 V to stop the charge: it bears 0.3 V more than the 5 V at VDD.
+use passive
+use battery/mcp73831
+use world/bench-supply
+
+device WrongMcp73831 {
+    net VIN 5V
+    net V6 6V
+    net BAT 4.2V
+    net GND ground
+    u: Mcp73831
+    u.VDD -- VIN -- c1: Cap(4.7uF) -- GND
+    u.VSS -- GND
+    u.VBAT -- BAT -- c2: Cap(4.7uF) -- GND
+    u.PROG -- V6
+    harness {
+        main: BenchSupply
+        main.P -- VIN
+        main.N -- GND
+        high: BenchSupply
+        high.P -- V6
+        high.N -- GND
+    }
+}

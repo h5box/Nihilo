@@ -132,6 +132,11 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
         }
         found.extend(findings(d, &played).0);
     }
+    // A test shows what a part does, also after its maker has given it up; whoever puts one into a device is told.
+    // Any other part in the test has to be one that can be bought.
+    let own: BTreeSet<&str> =
+        design.iter().flat_map(|d| d.parts.iter().filter(|p| d.defs[p.def].package == t.package).map(|p| p.path.as_str())).collect();
+    found.retain(|d| d.code != "C040" || !d.subject.iter().any(|s| own.contains(s.as_str())));
     if t.wrong.is_none() {
         let errors: Vec<String> = found.iter().filter(|d| d.is_error()).map(shown).collect();
         return if errors.is_empty() { Ok(()) } else { Err(errors) };

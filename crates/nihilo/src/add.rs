@@ -5,6 +5,7 @@
 
 use crate::check::{checked, save_lock};
 use crate::explain::packages;
+use crate::stages::turn;
 use crate::{Context, Done, Outcome, card, fail};
 use nihilo_ir::*;
 use nihilo_lang::parser::{Elem, Node as Syntax, Stmt, StmtKind, parse};
@@ -65,6 +66,10 @@ impl Add {
             let help = "a letter, then letters, digits and `_`, such as `climate`";
             return fail(Diag::error("E021", format!("`{name}` cannot name a part")).help(help));
         }
+
+        // Another `add` may be changing the same files: what it wrote is read once it is through.
+        let _turn = turn(&project.build_dir());
+        project = ctx.project()?;
 
         let file = project.manifest.device.hardware.clone();
         let (compiled, found) = checked(&project);
@@ -155,9 +160,20 @@ impl Add {
         {
             // A link in a chain has no place of its own.
             let args = if p.params.iter().any(|x| x.default.is_none()) { "(..)" } else { "" };
-            added
-                .open
-                .push(format!("a chain through it, from {} to {}: .. -- x: {chosen}{args} -- ..", p.def.pins[a].name, p.def.pins[b].name));
+            let x = source.free_name(self.name.as_deref(), "x");
+            added.open.push(format!(
+                "a chain through it, from {} to {}: .. -- {x}: {chosen}{args} -- ..",
+                p.def.pins[a].name, p.def.pins[b].name
+            ));
+            return Ok(added);
+        }
+
+        if let What::Part(p) = what
+            && let Some(asked) = left_to_say(p)
+        {
+            // Without it the device would not compile any more, and nothing could be added to it.
+            let name = source.free_name(self.name.as_deref(), &default_name(&what));
+            added.open.push(format!("{name}: {chosen}({asked})"));
             return Ok(added);
         }
 
@@ -173,7 +189,7 @@ impl Add {
         let name = source.free_name(self.name.as_deref(), &default_name(&what));
         let mut plan = Plan { d: &d, project, source, name: &name, nets: Vec::new(), lines: Vec::new(), open: Vec::new() };
         match what {
-            What::Part(p) => plan.part(p)?,
+            What::Part(p) => plan.part(p, info)?,
             What::Module(m) => plan.module(m),
         }
         let Plan { nets, lines, open, .. } = plan;
@@ -192,6 +208,17 @@ impl Add {
         added.r#type = Some(chosen.to_string());
         Ok(added)
     }
+}
+
+/// What a part cannot be placed without, as it stands between the parentheses.
+fn left_to_say(p: &PartInfo) -> Option<String> {
+    let missing: Vec<String> = p.params.iter().filter(|x| x.default.is_none()).map(|x| format!("{}: ..", x.name)).collect();
+    if !missing.is_empty() {
+        return Some(missing.join(", "));
+    }
+    // A family: every row of its catalog is a part of its own, and nothing chooses among them.
+    let each: Vec<String> = p.rows.iter().map(|(_, s)| format!("\"{}\"", s.mpn)).collect();
+    (p.params.is_empty() && each.len() > 1).then(|| each.join(" or "))
 }
 
 fn one(d: Diag) -> Diags {
@@ -227,8 +254,9 @@ struct Plan<'a> {
 }
 
 impl Plan<'_> {
-    fn part(&mut self, p: &PartInfo) -> Result<(), Diags> {
+    fn part(&mut self, p: &PartInfo, info: &PackageInfo) -> Result<(), Diags> {
         let def = &p.def;
+        let mcu = self.mcu().unwrap_or("mcu").to_string();
         let in_port: BTreeSet<usize> = def.ports.iter().flat_map(|x| x.roles.iter().map(|r| r.1)).collect();
         for (i, pin) in def.pins.iter().enumerate() {
             let (at, label) = (format!("{}.{}", self.name, written(&pin.name)), label(&pin.name));
@@ -238,22 +266,28 @@ impl Plan<'_> {
                     self.lines.push(format!("{ground} -- {at}"));
                 }
                 PinKind::PowerIn => {
-                    let net = if def.class == PartClass::Regulator { self.highest(pin.operating) } else { self.supply(pin.operating) };
-                    let net = net.ok_or_else(|| one(self.no_supply(&p.def.name, pin)))?;
+                    let net = if def.class == PartClass::Regulator {
+                        self.highest(pin.operating)
+                    } else {
+                        self.supply(pin.operating, pin.absolute, makes_volts(def))
+                    };
+                    // The lower end of an amplifier or a switch that may have a negative supply.
+                    let net = net.or_else(|| pin.operating.filter(|r| r.min < 0.0 && r.contains(0.0)).map(|_| self.ground()));
+                    let net = net.ok_or_else(|| one(self.no_supply(&p.def.name, pin, info)))?;
                     self.lines.push(format!("{net} -- {at}"));
                 }
                 PinKind::NoConnect => {}
                 _ if in_port.contains(&i) => {}
                 // Microcontroller pins are handed out by function.
                 _ if def.class == PartClass::Mcu => {}
-                PinKind::Input => self.open.push(format!("mcu.out({label}) -- {at}")),
-                PinKind::Output | PinKind::OpenDrain => self.open.push(format!("mcu.in({label}) -- {at}  (an output, may stay open)")),
-                PinKind::Analog => self.open.push(format!("mcu.adc({label}) -- {at}")),
+                PinKind::Input => self.open.push(format!("{mcu}.out({label}) -- {at}")),
+                PinKind::Output | PinKind::OpenDrain => self.open.push(format!("{mcu}.in({label}) -- {at}  (an output, may stay open)")),
+                PinKind::Analog => self.open.push(format!("{mcu}.adc({label}) -- {at}")),
                 k => self.open.push(format!(".. -- {at}  ({})", card::kind(k))),
             }
         }
         for port in &def.ports {
-            self.port(&port.name, port.interface);
+            self.port_of(def, port);
             self.select(port, def);
         }
         Ok(())
@@ -268,7 +302,7 @@ impl Plan<'_> {
                     self.lines.push(format!("{at} -- {ground}"));
                 }
                 (Some(NetKind::Power), Some(v)) => {
-                    let net = self.supply(Some(Range::new(v * 0.98, v * 1.02))).unwrap_or_else(|| {
+                    let net = self.supply(Some(Range::new(v * 0.98, v * 1.02)), None, 0.0).unwrap_or_else(|| {
                         let name = self.source.free_name(None, &p.name.to_uppercase());
                         self.nets.push(format!("net {name} {}", format_si(v, Unit::Volt)));
                         name
@@ -285,13 +319,44 @@ impl Plan<'_> {
         }
     }
 
+    /// A port of a part, whose pins tell more than its interface does.
+    fn port_of(&mut self, def: &PartDef, port: &PortDef) {
+        if port.interface == Interface::Uart {
+            let pin = |role: &str| port.roles.iter().find(|(r, _)| r == role).map(|(_, i)| &def.pins[*i]);
+            let taken = self.lines.iter().any(|l| l.contains(".uart("));
+            // A node behind its own transceiver is met at the bus.
+            let behind = def.is_virtual() && def.ports.iter().any(|x| x.interface.is_between_parts());
+            if taken || behind {
+                self.open.push(format!("{}.{} -- ..  (uart)", self.name, port.name));
+                return;
+            }
+            // One that names its pins as a controller does is wired crosswise.
+            if let (Some(tx), Some(rx), Some(mcu)) = (pin("tx"), pin("rx"), self.mcu())
+                && tx.kind == PinKind::Output
+                && rx.kind == PinKind::Input
+            {
+                let link = format!("{mcu}.uart({})", self.free_label(self.name));
+                let (tx, rx) = (written(&tx.name), written(&rx.name));
+                self.lines.push(format!("{link}.tx -- {}.{rx}", self.name));
+                self.lines.push(format!("{link}.rx -- {}.{tx}", self.name));
+                return;
+            }
+        }
+        self.port(&port.name, port.interface);
+    }
+
+    /// The one controller, inside of a module or not. With several, whoever adds a part has to say
+    /// which it belongs to.
+    fn mcu(&self) -> Option<&str> {
+        let mut all = self.d.mcus();
+        let only = all.next().filter(|_| all.next().is_none())?;
+        Some(&self.d.parts[only].path)
+    }
+
     fn port(&mut self, port: &str, interface: Interface) {
         let at = format!("{}.{port}", self.name);
-        // Functions of a microcontroller inside a module cannot be named here.
-        // With several controllers, whoever adds a part has to say which it belongs to.
-        let only = self.d.mcus().next().filter(|_| self.d.mcus().count() == 1);
-        let mcu = only.map(|m| self.d.parts[m].path.as_str()).filter(|p| !p.contains('.'));
-        let able = only.is_some_and(|m| self.d.def(m).functions.iter().any(|f| f.interface == interface));
+        let mcu = self.mcu();
+        let able = self.d.mcus().any(|m| self.d.def(m).functions.iter().any(|f| f.interface == interface));
         match (interface, mcu) {
             (i, _) if i.is_between_parts() => match self.source.peer(self.project, i) {
                 Some(p) => self.lines.push(format!("{at} -- {p}")),
@@ -311,15 +376,15 @@ impl Plan<'_> {
         }
     }
 
-    /// The line that selects a part on a bus of several is an output of its own.
+    /// The select line of a bus goes to the first part at it, with the rest of the port. Every
+    /// further one is selected by an output of its own.
     fn select(&mut self, port: &PortDef, def: &PartDef) {
-        let own = self.d.functions.iter().any(|f| f.interface == Interface::Spi && f.pins.iter().any(|(role, _)| role == "cs"));
         let Some((_, pin)) = port.roles.iter().find(|(role, _)| port.interface == Interface::Spi && role == "cs") else { return };
-        if !own {
-            let line =
-                format!("mcu.out({}) -- {}.{}", self.free_label(&format!("{}_cs", self.name)), self.name, written(&def.pins[*pin].name));
-            let to = if self.lines.iter().any(|l| l.starts_with("mcu.spi(")) { &mut self.lines } else { &mut self.open };
-            to.push(line);
+        let bus = self.d.functions.iter().find(|f| f.interface == Interface::Spi);
+        let taken = bus.is_some_and(|f| f.pins.iter().any(|(role, _)| role == "cs"));
+        if let Some(mcu) = self.mcu().filter(|_| taken) {
+            let label = self.free_label(&format!("{}_cs", self.name));
+            self.lines.push(format!("{mcu}.out({label}) -- {}.{}", self.name, written(&def.pins[*pin].name)));
         }
     }
 
@@ -342,26 +407,53 @@ impl Plan<'_> {
         self.fitting(range).max_by(|a, b| a.volts.unwrap_or(0.0).total_cmp(&b.volts.unwrap_or(0.0))).map(|n| n.name.clone())
     }
 
-    /// The supply to use for something that takes `range`: the one the
-    /// microcontroller runs on if possible, so that their signals match.
-    fn supply(&self, range: Option<Range>) -> Option<String> {
+    /// The supply to use for something that takes `range`: one that stays within it by what its
+    /// maker promises, if there is one, and never beyond what destroys it where another will do. Of
+    /// those the one the microcontroller runs on, so that their signals match, or one that a
+    /// regulator keeps. What the part makes of it by a regulator of its own, `makes_volts`, has to
+    /// be less.
+    fn supply(&self, range: Option<Range>, absolute: Option<Range>, makes_volts: f64) -> Option<String> {
         let powers_mcu = |n: &&Net| {
             let is_supply = |r: &PinRef| self.d.is_mcu(r.part) && self.d.def(r.part).pins[r.pin].kind == PinKind::PowerIn;
             n.pins.iter().any(is_supply)
         };
-        self.fitting(range).find(powers_mcu).or_else(|| self.fitting(range).next()).map(|n| n.name.clone())
+        let rank = |n: &&Net| {
+            let id = self.d.nets.iter().position(|x| x.name == n.name).expect("a net of the design");
+            let promised = nihilo_check::promised(self.d, id);
+            let kept = promised.map(|(kept, _)| kept).into_iter().flat_map(|k| [k.min, k.max]).chain(n.class.varies_to_volts);
+            let kept: Vec<f64> = kept.collect();
+            let strays = |limit: Option<Range>| limit.is_some_and(|r| kept.iter().any(|v| !r.contains(*v)));
+            (
+                strays(absolute),
+                n.volts.is_some_and(|v| v <= makes_volts),
+                strays(range),
+                !powers_mcu(n),
+                !promised.is_some_and(|(_, regulated)| regulated),
+            )
+        };
+        self.fitting(range).min_by_key(rank).map(|n| n.name.clone())
     }
 
-    fn no_supply(&self, ty: &str, pin: &PinDef) -> Diag {
+    fn no_supply(&self, ty: &str, pin: &PinDef, info: &PackageInfo) -> Diag {
         let needs = pin.operating.map(|r| r.show(Unit::Volt)).unwrap_or_else(|| "a supply".into());
         let have: Vec<String> = (self.d.nets.iter())
-            .filter(|n| n.kind == NetKind::Power)
+            .filter(|n| n.kind == NetKind::Power && !n.name.contains('.'))
             .map(|n| format!("{} ({})", n.name, n.volts.map_or("?".into(), |v| format_si(v, Unit::Volt))))
             .collect();
         let have = if have.is_empty() { "none".to_string() } else { have.join(", ") };
-        Diag::error("E061", format!("nothing in the device can power {ty}: {} takes {needs}, the supplies are {have}", pin.name))
-            .help("add a package that makes this voltage, or choose another part")
+        Diag::error("E061", format!("nothing in the device can power {ty}: {} takes {needs}, the supplies are {have}", pin.name)).help(
+            match info.modules.iter().find(|m| m.parts.iter().any(|(_, of)| of == ty)) {
+                Some(m) => format!("`--type {}` adds it with the parts around it that feed it", m.name),
+                None => "add a package that makes this voltage, or choose another part".into(),
+            },
+        )
     }
+}
+
+/// The highest voltage that a part makes by itself; 0 if none.
+fn makes_volts(def: &PartDef) -> f64 {
+    let made = def.pins.iter().filter(|p| p.kind == PinKind::PowerOut).filter_map(|p| p.operating);
+    made.map(|r| (r.min + r.max) / 2.0).fold(0.0, f64::max)
 }
 
 /// The name of a pin as it stands behind a dot.
@@ -433,11 +525,19 @@ impl Source {
     /// Inserts lines behind line `after` (1-based; 0 is the top). They end the way
     /// those of the file do.
     fn insert(&mut self, after: u32, lines: &[String], indent: &str) {
-        let end = if self.text.contains("\r\n") { "\r\n" } else { "\n" };
-        if !self.text.ends_with('\n') {
+        let end = ["\r\n", "\n", "\r"].into_iter().find(|e| self.text.contains(e)).unwrap_or("\n");
+        if !self.text.ends_with(['\n', '\r']) {
             self.text += end;
         }
-        let mut out: Vec<String> = self.text.split_inclusive('\n').map(str::to_string).collect();
+        // The same lines as those that the places of the statements count: CR alone ends one, too.
+        let mut out = vec![String::new()];
+        let mut chars = self.text.chars().peekable();
+        while let Some(c) = chars.next() {
+            out.last_mut().expect("there is one").push(c);
+            if (c == '\n' || c == '\r' && chars.peek() != Some(&'\n')) && chars.peek().is_some() {
+                out.push(String::new());
+            }
+        }
         let at = (after as usize).min(out.len());
         out.splice(at..at, lines.iter().map(|l| if l.is_empty() { end.to_string() } else { format!("{indent}{l}{end}") }));
         self.text = out.concat();

@@ -10,11 +10,11 @@ sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
 
 [packages."power/me6211"]
 version = "1.0.0"
-sha256 = "9757bfe5584b725cf4998437860ecda41fc7f4e347c2af2e3580b037b3219afa"
+sha256 = "29b6eb0e0ebc78c9da8eaf1fb1e001533ba3f8f888fb88fb19c6c5563a2570d4"
 
 [packages."switch/np2-bs542"]
 version = "1.0.0"
-sha256 = "f4aa7a84a0bbc005995eafebba65317c2056d0d7143efdc70cbc5d6c8af9c37d"
+sha256 = "b93266151f7e4b0a864a77611b05588886762c609ac2e0af953c4763bd5c878a"
 
 [packages."switch/ts1187a"]
 version = "1.0.0"

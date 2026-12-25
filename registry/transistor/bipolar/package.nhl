@@ -34,7 +34,7 @@ part Mmbt3904 {
         diode breaks b c is 1e-20A bv 60V
     }
     behavior "mmbt3904.c" { symbol base_model }
-    rating { amps 0.2A; volts 40V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
+    rating { amps 0.2A; volts 40V; base 6V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "MMBT3904(RANGE:100-300)"; lcsc "C20526"
         cpl 180deg
@@ -68,7 +68,7 @@ part Mmbt3906 {
         diode breaks c b is 1e-20A bv 40V
     }
     behavior "mmbt3906.c" { symbol base_model }
-    rating { amps 0.2A; volts 40V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
+    rating { amps 0.2A; volts 40V; base 5V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
     source {
         maker "HJC (Zhuhai Hongjiacheng)"; mpn "MMBT3906"; lcsc "C7420354"
         cpl 180deg
@@ -102,7 +102,7 @@ part Ss8050 {
         diode breaks b c is 1e-20A bv 40V
     }
     behavior "ss8050.c" { symbol base_model }
-    rating { amps 1.5A; volts 25V; watts 0.3W; theta-ja 417C/W; junction -55C..150C }
+    rating { amps 1.5A; volts 25V; base 5V; watts 0.3W; theta-ja 417C/W; junction -55C..150C }
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "SS8050(RANGE:200-350)"; lcsc "C2150"
         cpl 180deg
@@ -137,7 +137,7 @@ part Ss8550 {
         diode breaks c b is 1e-20A bv 40V
     }
     behavior "ss8550.c" { symbol base_model }
-    rating { amps 1.5A; volts 25V; watts 0.3W; theta-ja 417C/W; junction -55C..150C }
+    rating { amps 1.5A; volts 25V; base 5V; watts 0.3W; theta-ja 417C/W; junction -55C..150C }
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "SS8550 Y2(RANGE:200-350)"; lcsc "C8542"
         cpl 180deg
@@ -171,7 +171,7 @@ part Bc847c {
         diode breaks b c is 1e-20A bv 50V
     }
     behavior "bc847c.c" { symbol base_model }
-    rating { amps 0.1A; volts 45V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
+    rating { amps 0.1A; volts 45V; base 6V; watts 0.2W; theta-ja 625C/W; junction -55C..150C }
     source {
         maker "HJC (Zhuhai Hongjiacheng)"; mpn "BC847C"; lcsc "C7420337"
         cpl 180deg
@@ -206,7 +206,7 @@ part Mmbt5551 {
         diode breaks b c is 1e-20A bv 180V
     }
     behavior "mmbt5551.c" { symbol base_model }
-    rating { amps 0.6A; volts 160V; watts 0.3W; theta-ja 416C/W; junction -55C..150C }
+    rating { amps 0.6A; volts 160V; base 6V; watts 0.3W; theta-ja 416C/W; junction -55C..150C }
     source {
         maker "Changjing Electronics (JSCJ)"; mpn "MMBT5551(RANGE:200-300)"; lcsc "C2145"
         cpl 180deg

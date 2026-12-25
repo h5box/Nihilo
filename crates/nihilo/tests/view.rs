@@ -152,7 +152,7 @@ fn a_machine_moves() {
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!((said["ok"].as_bool(), said["result"]["package"].as_bool()), (Some(true), Some(false)), "{said:#}");
     let page = dir.0.join("build/view.html");
-    let films = data(&std::fs::read_to_string(&page).unwrap());
+    let films = &data(&std::fs::read_to_string(&page).unwrap())["films"];
     assert_eq!(films.as_array().unwrap().len(), 2);
     // Both links, and the board of its unit on each.
     let solids: Vec<&str> = films[1]["links"].as_array().unwrap().iter().filter_map(|l| l["solids"][1]["name"].as_str()).collect();
@@ -310,7 +310,7 @@ fn sentences_fit_a_small_device() {
                 "Not simulated: on a hill, 在海边",
                 "Not worked out: some of the situations",
             ],
-            "marks": ["warning", "good"],
+            "marks": ["warning", "warning"],
             "events": ["0.10 s", "glow of host goes to 150 light on it, in lux", "0.20 s", "The voltage from host goes to 4.5 V", "0.30 s", "glow of host goes to 0"],
         } },
         { "page": holey, "locale": "zh-CN", "wanted": {

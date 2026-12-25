@@ -27,8 +27,8 @@ part Lm5164 {
     pin 5 FB analog absolute -0.3V..5.5V required
     pin 6 PGOOD open-drain vih 1.4V vil 0.4V drive 30ohm absolute -0.3V..14V
     pin 7 BST analog absolute -0.3V..105.5V required
-    // For 20 ns; -1.5 V otherwise.
-    pin 8 SW power-out absolute -3V..100V required
+    // For 20 ns -3 V.
+    pin 8 SW power-out absolute -1.5V..100V required
     need decoupling VIN 2.2uF within 5mm
     need decoupling BST to SW 2.2nF within 5mm at-most 2.5nF
     model {
@@ -42,7 +42,7 @@ part Lm5164 {
         resistor boot BST SW ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 5.5V off 5V }
-    rating { amps 1.25A; theta-ja 41.1C/W; theta-jb 2.4C/W; junction -40C..150C; esd-hbm 2kV }
+    rating { amps 1.25A; theta-ja 43.4C/W; theta-jb 16.1C/W; junction -40C..150C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "LM5164DDAR"; lcsc "C477928"
         cpl 270deg

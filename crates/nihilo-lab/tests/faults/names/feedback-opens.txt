@@ -12,6 +12,8 @@ reg.reg off
 reg.reg through
 reg.reg low
 reg.reg high
+reg.back open
+reg.back short
 reg.lead open
 reg.lead short
 reg.lead half

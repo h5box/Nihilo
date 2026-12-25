@@ -1735,8 +1735,9 @@ static void timer_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
     case TIM_AF1:
     case TIM_AF2:
         if (value & ~BREAK_SOURCES)
-            refuse(p, word == TIM_AF1 ? "another source of a timer's break or ETR than these (TIMx_AF1)"
-                                      : "a comparator that clears OCxREF (OCRSEL in TIMx_AF2)");
+            nh_fault(p, "%s is not modelled",
+                     word == TIM_AF1 ? "another source of a timer's break or ETR than these (TIMx_AF1)"
+                                     : "a comparator that clears OCxREF (OCRSEL in TIMx_AF2)");
         if (((value ^ (word == TIM_AF1 ? t->af1 : t->af2)) & BREAK_SOURCES) && (t->bdtr >> 8 & 3)) {
             nh_fault(p, "%s_AF1 and AF2 are locked by LOCK in TIMx_BDTR (" CITE("29.6.27", "21.4.27") ")",
                      traits[n].name);

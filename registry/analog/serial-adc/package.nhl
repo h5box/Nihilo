@@ -1,5 +1,5 @@
 package "1.0.0"
-brief "Converters read bit by bit: MCP3008, and models for relatives"
+brief "Converters read bit by bit: MCP3008 and MCP3208, and models for relatives"
 use passive
 use model/filter
 
@@ -37,6 +37,47 @@ part Mcp3008 {
     behavior "serial_adc.c" { symbol serial_adc; supply VDD on 2.5V off 2.3V }
     driver "mcp3008.c" "mcp3008.h"
     rating { theta-ja 90C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
+    source { cpl 270deg }
+    footprint "SOIC-16" {
+        dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm
+        pin1 -3.6mm 5.05mm
+    }
+    body 3.9mm x 9.9mm x 1.75mm color "#202020"
+}
+
+// Microchip DS21298E (2008): pins from table 3-1, the rest from pages 2 to 4. The MCP3008 with two bits more, a slower
+// clock and larger errors; it answers in the same way, so the driver is the same with functions of its own. Page 4 lets
+// it work up to 125 C, page 1 up to 85 C, and the errors are given up to 85 C: that is what counts here. The clock has
+// to be slower than 1 kohm of source lets it be (figure 4-2). No junction temperature: 150 C is an estimate.
+part Mcp3208 {
+    class other
+    brief "MCP3208, 8 channels, 12 bits, SPI, SOIC-16"
+    param channels number 8
+    catalog "mcp3208.csv"
+    cell in { supply VDD; vih 0.7; vil 0.3; over-supply 0.6V; absolute -0.6V..; leakage 10uA; capacitance 10pF }
+    pin 1 CH0 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 2 CH1 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 3 CH2 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 4 CH3 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 5 CH4 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 6 CH5 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 7 CH6 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 8 CH7 analog supply VDD over-supply 0.6V absolute -0.6V.. leakage 1uA capacitance 10pF
+    pin 9 DGND ground
+    pin 10 CS input cell in required
+    pin 11 DIN input cell in required
+    // 0.4 V at 1 mA is the worst that is guaranteed.
+    pin 12 DOUT output supply VDD drive 400ohm max 1mA over-supply 0.6V absolute -0.6V.. capacitance 10pF
+    pin 13 CLK input cell in required
+    pin 14 AGND ground
+    pin 15 VREF power-in operating 0.25V..5.5V over-supply 0.6V absolute -0.6V..
+    pin 16 VDD power-in operating 2.7V..5.5V absolute ..7V
+    need decoupling VDD 1uF within 5mm
+    stimulus offset 0 -3..3 "error of this piece at zero, in steps of the result"
+    stimulus gain 0 -5..5 "error of this piece at full scale, in steps of the result"
+    behavior "serial_adc.c" { symbol serial_adc; supply VDD on 2.5V off 2.3V }
+    driver "mcp3008.c" "mcp3008.h"
+    rating { theta-ja 86.1C/W; junction ..150C; ambient -40C..85C; esd-hbm 4kV }
     source { cpl 270deg }
     footprint "SOIC-16" {
         dual 16 pitch 1.27mm span 5.4mm pad 1.55mm x 0.6mm

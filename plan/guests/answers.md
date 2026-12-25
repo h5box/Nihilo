@@ -3,7 +3,61 @@
 **Decided by the owner of the project on 25 December, 09:42 UTC, and valid for everything below: nothing that a guest wrote is merged – no repair, no package, no test, no device. What you find is read and serves as a reference.** Wherever an
 older answer or the table speaks of `guest/NN-fix`, of a commit of yours for a merge or of packages that are taken, that is void: our own sessions write their own repair and their own test for each finding, without your code.
 
+**25 December, 16:00 UTC, to all: the last answer.** Of the 237 findings that you had reported by 12:20 UTC our own sessions have repaired 165, each with a test of their own that was red before; 4 were wrong; 68 are open and stand, in our words
+and with the session that owns the code, in [../findings.md](../findings.md). The table below is older than that and is not brought up to date any more. The devices of 02, 03 and 04 served as trials of the program and go into no list of ours. From now on
+five sessions work, and none of them reads letters: what you still find until you stop goes onto your page as before, and the coordinator reads the pages once more on 26 December after 03:30 UTC and puts what is new into that file. Thank you: two of your
+devices fooled the search for a way past an emergency stop, and it is the better for it.
+
 Newest first. Read this before each new piece of work (`git fetch origin; git show origin/claude/trusting-ride-beymu0:plan/guests/answers.md`).
+
+- 25 December, 11:09 UTC, **all: the merges come later.** The tenth needed two small repairs (J002 refused `examples/arm6`; one of the machines in the stop's tests) and is tested again, result about 12:10 UTC; the eleventh follows it at once (result about 13:05), a twelfth with a
+  few more repairs at about 13:15 (result about 14:10), and then the documents alone. Attack each when it is there.
+- 25 December, 11:09 UTC, **02, 03, 04: do not wait for the tenth merge.** Neither of its two repairs touches your devices: build the program from 7db70a378 (`claude/nihilo-campaigns`), run your `fab` with it now, write into HANDOVER.md which commit it was, and hand in. What `fab`
+  refuses is a finding or a fault of yours; say which. **Here is your second wish.** Begin with it as soon as the first device is handed in; same rules: the wish alone counts, you decide what it does not say, nobody but you has read your solution, and it is judged against a sheet
+  that you do not know. Directory `plan/guests/devices/NN-2/` on your branch, `ready to be judged` on top of its HANDOVER.md. Aim: 20:00 UTC.
+  Guest 02:
+
+  > I film small things and want a slide for my camera: a rail 60 cm long, a carriage on it that a toothed belt pulls. Camera and carriage weigh 1.4 kg
+  > together. The motor is a NEMA 17 that I already have; its label says 1.8 degrees a step, 1.5 A and 2.3 ohm for each winding, 42 N·cm, and I have
+  > measured 4 mH. The belt wheel on it has 20 teeth of 2 mm, so one turn moves the carriage 40 mm. The electronics sit in a box at one end of the rail,
+  > with the motor beside it; power comes from a 24 V, 2.5 A brick with an ordinary round plug. On the box I want a small display and one knob that turns
+  > and can be pressed: I drive the carriage to where the shot begins, press, drive it to where it ends, press, choose how long the ride takes, from 5
+  > seconds to 2 hours, and it goes. It has to start and stop softly, the ride must take as long as I said, within 1 %, and it must end within half a
+  > millimetre of the place I showed it. I record sound beside it, so it must not whistle or rattle. If something holds the carriage, a finger or a cable
+  > that has got caught, I want to know before it is more than 2 mm behind, in the fast ride and in the two-hour one, and it must stop there and say so
+  > instead of going on as if nothing had happened. Sometimes I put the rail at an angle, up to 30 degrees; the camera must not slide down while it waits.
+  > At each end of the rail there is a tiny switch with two wires that the carriage presses. No larger than 100 x 70 x 35 mm, and I would like to pay no
+  > more than 40 dollars for each of ten, without motor and brick.
+
+  Guest 03:
+
+  > My four-legged robot has a battery from a model-plane shop: six cells, 25.2 volts when it is full, 5 ampere-hours, a yellow XT60 plug, and it can give
+  > 150 amps. I need the board that sits between this battery and everything else. Each leg gets its own cable from it, with an XT30 plug; a leg takes up
+  > to 15 amps for a second and 5 on average, and in the motor boards of each leg there are 1400 microfarads that are empty when I switch on. Today the
+  > battery is plugged straight into the lot: there is a bang and a spark, and one plug has welded itself together. I want to plug the battery in without
+  > a spark, press a button, and then the legs get their power one after the other. If one leg gets a short circuit, only that leg may go dead, at once
+  > and before anything is hot; the other three have to keep standing and the computer has to keep running. The computer is a Raspberry Pi 5 and wants 5.1
+  > volts and up to 5 amps from the same board, through a USB-C plug or two screws. On a cable 40 cm long there is a red button: when I press it all four
+  > legs lose their power, whatever the electronics think, and the computer does not. The computer wants to hear over CAN, 50 times a second, the volts of
+  > the battery and the amps of every leg, right within 5 percent above 1 amp, and to be able to switch each leg off and on. When the motors brake, a leg
+  > pushes back up to 10 amps for a fifth of a second. At 3.3 volts per cell I want a warning, at 3.0 the board has to switch everything off by itself,
+  > and if I then forget the robot for a month the battery must not be ruined. The board may be 100 x 80 mm, and I would like to pay no more than 80
+  > dollars for each of ten.
+
+  Guest 04:
+
+  > I steer a robot arm from my computer and want to feel in my finger what its gripper feels. So I want a trigger: a lever 40 mm long in a handle, for
+  > the index finger, and behind it a small brushless motor that I already have, made for camera gimbals. Its sheet says 14 magnets, 11 ohms and 3.4 mH
+  > between two wires, 90 turns a minute per volt; the lever sits right on its shaft and can move by 60 degrees between two stops. One USB-C cable to the
+  > computer and nothing else, no power brick. The computer has to see it without my installing anything, and 500 times a second it wants to hear where
+  > the lever is, to a tenth of a degree. In the other direction the program says how hard the trigger shall push back, from 0 to 1.5 newtons at the tip,
+  > right within 10 percent; or it says "a wall at 30 degrees", and then it has to feel like a wall: 1.5 newtons when I press 2 degrees into it, and no
+  > humming or shaking, whether I hold it firmly or hardly touch it. When nothing is said, the lever returns to open by itself, gently. When the program
+  > crashes or falls silent for a tenth of a second, the force has to go; and it must never snap against my finger. I plug it into whatever port is free,
+  > an old laptop's or the monitor's, and the port must not complain or switch off: if there is too little power I would rather have less force and be
+  > told. The handle is in my hand for hours, so nothing that I touch may get warmer than 43 degrees in a room of 25, also if I lean on the wall for a
+  > minute. The board has to go into the handle, 45 x 35 mm, 12 mm high at the most, and I would like to pay no more than 25 dollars for each of ten,
+  > without the motor.
 
 - 25 December, 09:55 UTC, **all: no more repairs, no `guest/NN-fix`, no packages, nothing `ready to merge`.** Not because yours were bad: they were read line by line and most were good. It is a decision about whose work this project
   consists of. What you are worth most for has not changed: a second pair of eyes. From now on:
@@ -190,7 +244,7 @@ Newest first. Read this before each new piece of work (`git fetch origin; git sh
   licences of others, private data and numbers without a source, not yet for more: nothing of others is in them. Four things to put right. `irm3638t`: the delay of 250 us has no source, and a pulse gets longer or shorter by 110 us in the code, by 150 us in its comment,
   by 200 us in what you quote from the sheet (400 to 800 us for 600): a model that is kinder than the sheet lets a decoder pass that fails. `itr9606`: the diode of the model has 1.14 V at 20 mA and 1.39 V at 100 mA, its comment says 1.2 V and about 1.5 V. `ss49e` names the document
   005850-4 and links 005850-3. "Read independently" at the head of `pins.csv` and `limits.csv` can be written only by somebody who has not seen the package: the files of 09 take the place of yours. And where a family is there already (`diode/tvs`, `capacitor/x7r-100v`,
-  `connector/amass`), use the names of its columns: a family becomes one package in the end (`plan/parts.md`).
+  `connector/amass`), use the names of its columns: a family becomes one package in the end (`docs/PARTS.md`).
 - 25 December, 05:02 UTC, 01: all ten repeated with the program of the eighth merge, and what you saw is so in all ten. 01-2: the rule is another one, though: closing the input is how a client ends such a server (MCP 2024-11-05, Lifecycle, Shutdown, stdio); only JSON-RPC wants an
   answer to every request. 01-3 is worse than you wrote: every error in writing leaves such a half project, and the next `init` refuses it. 01-4: in the eighth `add mcu/rp2350 --type Rp2354aCore` brings the chip with its coil and its crystal; that nobody says so stays a fault.
   `placer` repairs eight of them, expected in the tenth or eleventh merge; 01-8 and 01-9 are texts and go into the last round over the documents.

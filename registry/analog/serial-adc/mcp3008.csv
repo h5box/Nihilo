@@ -1,2 +1,2 @@
-channels,bits,fastest_5v,fastest_2v7,maker,mpn,lcsc,usd,datasheet,as_of
-8,10,3.6MHz,1.35MHz,Microchip,MCP3008-I/SL,C1520159,1:3.4713 10:2.8246 50:2.3864 100:1.9728 500:1.7857 1000:1.7037,https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf,2026-12-24
+channels,bits,fastest_5v,fastest_2v7,late_5v,late_2v7,apart,awake_5v,awake_2v7,asleep,maker,mpn,lcsc,usd,datasheet,as_of
+8,10,3.6MHz,1.35MHz,125ns,200ns,270ns,425uA,225uA,5nA,Microchip,MCP3008-I/SL,C1520159,1:3.4713 10:2.8246 50:2.3864 100:1.9728 500:1.7857 1000:1.7037,https://ww1.microchip.com/downloads/en/DeviceDoc/21295d.pdf,2026-12-24

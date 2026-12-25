@@ -82,6 +82,29 @@ TEST(keys) {
     CHECK(get(FLASH_CR) == LOCKS);
 }
 
+/* RM 5.7.6: only the keys in FLASH_OPTKEYR clear OPTLOCK, a zero written there does nothing. embassy never writes the
+ * one. */
+TEST(the_other_lock) {
+    open();
+    set(FLASH_CR, PG);
+    CHECK(get(FLASH_CR) == (OPTLOCK | PG));
+    program(PAGE(10), 0x11223344, 0x55667788);
+    lasts();
+    CHECK(get(PAGE(10)) == 0x11223344 && get(PAGE(10) + 4) == 0x55667788);
+    set(FLASH_CR, 0);
+    set(FLASH_CR, PER | 10 << 3);
+    started_at = bench_now(b);
+    set(FLASH_CR, STRT | PER | 10 << 3);
+    lasts();
+    CHECK(get(PAGE(10)) == ~0u);
+    set(FLASH_CR, BIT(31));
+    CHECK(get(FLASH_CR) == LOCKS);
+    no_fault();
+    unlock();
+    set(FLASH_CR, BIT(17)); /* OPTSTRT */
+    expect_fault("option bytes");
+}
+
 TEST(a_double_word) {
     open();
     set_bits(FLASH_CR, PG);
@@ -238,6 +261,7 @@ TEST(low_voltage) {
 
 int main(void) {
     RUN(keys);
+    RUN(the_other_lock);
     RUN(a_double_word);
     RUN(a_page);
     RUN(everything);

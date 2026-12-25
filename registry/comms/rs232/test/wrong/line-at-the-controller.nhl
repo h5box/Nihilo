@@ -16,8 +16,6 @@ device Wrong {
     a: Sp3232e
     a.VCC -- V3V3
     a.GND -- GND
-    a.C1P -- c1: Cap(100nF) -- a.C1N
-    a.C2P -- c2: Cap(100nF) -- a.C2N
     mcu.uart(line).tx -- SAID
     SAID -- a.T1IN
     a.R1IN -- GND

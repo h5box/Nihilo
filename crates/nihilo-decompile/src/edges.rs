@@ -250,18 +250,19 @@ fn narrowed(c: &mut [Corner]) {
     }
 }
 
-/// An inner corner is as wide as the cutter, whatever was drawn. Whether one was not.
+/// An inner corner is as wide as the cutter, whatever was drawn. Whether one was not. One without the room for
+/// that between its neighbours stays as it was drawn.
 pub fn milled(b: &mut BoardSpec) -> bool {
     let before = b.outline.clone();
     let n = b.outline.len();
-    for (i, corner) in b.outline.iter_mut().enumerate() {
+    for i in 0..n {
         let [a, p, q] = [i + n - 1, i, i + 1].map(|k| (before[k % n].x_mm, before[k % n].y_mm));
-        if cross(minus(p, a), minus(q, p)) < 0.0 {
-            corner.r_mm = corner.r_mm.max(Cutout::CUTTER_MM / 2.0);
+        if cross(minus(p, a), minus(q, p)) < 0.0 && before[i].r_mm < Cutout::CUTTER_MM / 2.0 {
+            b.outline[i].r_mm = Cutout::CUTTER_MM / 2.0;
+            if edge::fault(&b.outline).is_some() {
+                b.outline[i].r_mm = before[i].r_mm;
+            }
         }
-    }
-    if edge::fault(&b.outline).is_some() {
-        b.outline.clone_from(&before);
     }
     b.outline != before
 }

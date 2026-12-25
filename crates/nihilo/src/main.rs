@@ -1,32 +1,7 @@
 use clap::Parser;
-use nihilo::{Command, Context, Outcome};
+use nihilo::{Cli, Context, Outcome, Top};
 use std::io::{ErrorKind, Write as _};
-use std::path::PathBuf;
 use std::process::ExitCode;
-
-/// Compiles hardware: one source, simulated as a native program and built as a real device
-#[derive(Parser)]
-#[command(name = "nihilo", version, propagate_version = true)]
-struct Cli {
-    /// Project directory; the current one, or the nearest one above it with a nihilo.toml
-    #[arg(long, short = 'C', global = true, value_name = "DIR", default_value = ".")]
-    dir: PathBuf,
-    /// Print one JSON object instead of text
-    #[arg(long, global = true)]
-    json: bool,
-    #[command(subcommand)]
-    command: Top,
-}
-
-#[derive(clap::Subcommand)]
-enum Top {
-    #[command(flatten)]
-    Command(Command),
-    /// Serve the commands to an agent: MCP over standard input and output
-    Mcp,
-    /// Let a program move the simulation on step by step: requests and answers as lines of JSON over standard input and output
-    Step(nihilo::step::Step),
-}
 
 /// Whoever asked for JSON gets it for a command that cannot be read, too.
 fn misread(e: &clap::Error) -> ExitCode {
@@ -48,7 +23,18 @@ fn misread(e: &clap::Error) -> ExitCode {
     if told.is_ok() { ExitCode::from(2) } else { ExitCode::FAILURE }
 }
 
+/// To whoever watches. If that cannot be written, as at the end of a full disk, the work goes on.
+fn say(what: &str) {
+    let _ = writeln!(std::io::stderr(), "{what}");
+}
+
 fn main() -> ExitCode {
+    // A file that grows beyond `ulimit -f` would end the program without a word. With somebody who hears the signal the write
+    // fails instead, like on a full disk, and is told like that.
+    #[cfg(unix)]
+    if let Err(e) = signal_hook::flag::register(signal_hook::consts::SIGXFSZ, std::sync::Arc::default()) {
+        say(&format!("a limit for the size of files would end this program without a word: {e}"));
+    }
     let cli = match Cli::try_parse() {
         Ok(cli) => cli,
         Err(e) => return misread(&e),
@@ -60,19 +46,19 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Top::Step(s) => {
-            let mut progress = |what: &str| eprintln!("{what}");
+            let mut progress = say;
             let ctx = &mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() };
             let served = s.serve(ctx, std::io::stdin().lock(), std::io::stdout().lock());
             return if served { ExitCode::SUCCESS } else { ExitCode::FAILURE };
         }
     };
-    let mut progress = |what: &str| eprintln!("{what}");
+    let mut progress = say;
     let outcome = command.run(&mut Context { dir: cli.dir, progress: &mut progress, cancel: Default::default() });
     let text = if cli.json { format!("{:#}\n", outcome.json(command.name())) } else { outcome.render() };
     let told = match std::io::stdout().write_all(text.as_bytes()) {
         // Whoever reads this may stop early, as `head` does.
         Err(e) if e.kind() != ErrorKind::BrokenPipe => {
-            eprintln!("cannot write the answer: {e}");
+            say(&format!("cannot write the answer: {e}"));
             false
         }
         _ => true,

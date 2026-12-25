@@ -1,0 +1,3 @@
+[device]
+name = "vzh"
+hardware = "main.nhl"

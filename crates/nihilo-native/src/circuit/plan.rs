@@ -1363,7 +1363,8 @@ impl<'d> Plan<'d> {
                 if e.measured {
                     kinds.insert(MeterKind::Volts(e.part));
                 }
-                if matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos) && self.design.def(e.part).ratings.gate_volts.is_some() {
+                let steered = matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos | ElementKind::Npn | ElementKind::Pnp);
+                if steered && self.design.def(e.part).ratings.gate_volts.is_some() {
                     kinds.insert(MeterKind::Gate(number));
                 }
                 if (0..e.nodes.len()).any(|t| self.is_supply_terminal(e, t)) {
@@ -1469,14 +1470,19 @@ pub fn has_cell(q: &PinDef) -> bool {
     q.kind.is_digital() || q.kind == PinKind::Analog
 }
 
+/// The most that a pin may lie above its supply, V, if a diode to that supply is what limits it. Datasheets say 0.3 V to
+/// 0.7 V there, a few 1 V. What stands more, as the pin of a bootstrap or of a charge pump does, has no such diode.
+const DIODE_VOLTS: f64 = 1.0;
+
 fn guard(q: &PinDef) -> Guard {
     if !has_cell(q) || q.absolute.is_some_and(|a| a.min < -1.0) {
         return Guard::None;
     }
     match (q.supply.is_some(), q.absolute, q.absolute_over_supply) {
-        (true, _, Some(_)) | (true, None, None) => Guard::Supply,
+        (true, _, Some(over)) if over <= DIODE_VOLTS => Guard::Supply,
+        (true, None, None) => Guard::Supply,
         (_, Some(a), _) => Guard::Fixed(a.max + 3.0),
-        (false, None, _) => Guard::Below,
+        (_, None, _) => Guard::Below,
     }
 }
 

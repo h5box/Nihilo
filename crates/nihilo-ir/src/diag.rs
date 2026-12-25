@@ -104,7 +104,7 @@ impl Diag {
 
     /// Terminal rendering with the offending source line when it is available.
     pub fn render(&self, source: Option<&str>) -> String {
-        self.render_with(source.zip(self.span.as_ref()).and_then(|(text, s)| text.lines().nth(s.line as usize - 1)))
+        self.render_with(source.zip(self.span.as_ref()).and_then(|(text, s)| lines(text).nth(s.line as usize - 1)))
     }
 
     /// The same with the line it is about.
@@ -134,6 +134,11 @@ impl Diag {
         }
         out
     }
+}
+
+/// The lines of a source, which end with LF, CR LF or, as on old Macs, with CR alone.
+pub fn lines(text: &str) -> impl Iterator<Item = &str> {
+    text.lines().flat_map(|l| l.split('\r'))
 }
 
 /// What fits on a screen of a long line, and where the column `at` stands in it.
@@ -185,11 +190,11 @@ impl Diags {
     /// All of them as terminal text, quoting `sources` (file name to content)
     /// where available.
     pub fn render(&self, sources: &std::collections::BTreeMap<String, String>) -> String {
-        let mut lines: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
+        let mut seen: std::collections::BTreeMap<&str, Vec<&str>> = Default::default();
         let mut one = |d: &Diag| {
             let line = d.span.as_ref().and_then(|s| {
                 let (file, text) = sources.get_key_value(&s.file)?;
-                lines.entry(file).or_insert_with(|| text.lines().collect()).get(s.line as usize - 1).copied()
+                seen.entry(file).or_insert_with(|| lines(text).collect()).get(s.line as usize - 1).copied()
             });
             d.render_with(line)
         };

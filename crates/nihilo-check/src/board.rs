@@ -86,23 +86,8 @@ fn outline(d: &Design, out: &mut Diags) {
         let text = format!("the outline ends {} mm inside of its outermost corner, which is rounded off", short(off));
         wrong(text, "move that corner as far outwards, or write it without `corner`: the size of the board counts to it".into());
     }
-    // What a cutter reaches that runs around outside, and what it leaves standing.
     let cutter = Cutout::CUTTER_MM / 2.0;
-    let far = 4.0 * cutter;
-    let around: Polygon = vec![(-far, -far), (w + far, -far), (w + far, h + far), (-far, h + far)].into();
-    let outside = nihilo_geom::subtract(&[around], &[edge::polygon(b)]);
-    let milled = nihilo_geom::grow(&nihilo_geom::grow(&outside, -(cutter - 0.01)), cutter);
-    for left in nihilo_geom::subtract(&outside, &milled) {
-        const UNSEEN_MM2: f64 = 0.005;
-        let size = nihilo_geom::area(std::slice::from_ref(&left));
-        let r = nihilo_geom::bounds(std::slice::from_ref(&left));
-        let inside = r.map(|r| ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0));
-        // The frame around it all has corners as well, which nobody mills.
-        let on_board = |p: &nihilo_geom::Point| (0.0..=w).contains(&p.0) && (0.0..=h).contains(&p.1);
-        let Some((x, y)) = inside.filter(on_board).filter(|_| size > UNSEEN_MM2) else { continue };
-        // Of two as near, the first one, whatever the last digits say.
-        let far = |c: &Corner| short((c.x_mm - x).hypot_(c.y_mm - y));
-        let Some(i) = (0..b.outline.len()).min_by(|i, k| far(&b.outline[*i]).total_cmp(&far(&b.outline[*k]))) else { continue };
+    for i in edge::unmilled(b) {
         let text = format!("no cutter gets into the outline at its corner {}", at(i));
         let help = format!(
             "the factory mills with {} mm: give corners that point inwards `corner {cutter}mm` or more, and notches that width",

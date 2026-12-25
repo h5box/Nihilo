@@ -9,7 +9,7 @@ part Nau7802 {
     class other
     brief "Nuvoton NAU7802, 24 bits, two bridges, a regulator for them, I2C, SOP-16"
 
-    cell in { supply "AVDD/LDO"; over-supply 0.3V; leakage 20pA }
+    cell in { supply "AVDD/LDO"; over-supply 0.3V; absolute -0.3V..; leakage 20pA }
     pin 1 REFP analog cell in required
     pin 2 VIN1N analog cell in capacitance 14pF resolution 40nV
     pin 3 VIN1P analog cell in capacitance 14pF resolution 40nV
@@ -24,10 +24,10 @@ part Nau7802 {
     pin 10 XIN analog
     pin 11 XOUT analog
     // 0.1 DVDD lost at 1 mA; what it bears nobody says.
-    pin 12 DRDY output supply DVDD drive 330ohm over-supply 0.3V
-    pin 13 SCLK input supply DVDD vih 0.7 vil 0.3 over-supply 0.3V pull 50k leakage 1uA required
+    pin 12 DRDY output supply DVDD drive 330ohm over-supply 0.3V absolute -0.3V..
+    pin 13 SCLK input supply DVDD vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V.. pull 50k leakage 1uA required
     // 0.2 DVDD at 1 mA.
-    pin 14 SDIO open-drain supply DVDD vih 0.7 vil 0.3 over-supply 0.3V pull 50k leakage 1uA drive 100ohm required
+    pin 14 SDIO open-drain supply DVDD vih 0.7 vil 0.3 over-supply 0.3V absolute -0.3V.. pull 50k leakage 1uA drive 100ohm required
     pin 15 DVDD power-in operating 2.7V..5.5V absolute -0.3V..6V
     // The regulator feeds it as soon as a program says so; until then it is an input.
     pin 16 "AVDD/LDO" power-out operating 2.4V..5.5V absolute -0.3V..6V
@@ -69,7 +69,7 @@ part Cs1237 {
     class other
     brief "Chipsea CS1237, 24 bits, one bridge, 10 to 1280 results a second, two wires, SOP-8"
 
-    cell digital { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; leakage 10uA }
+    cell digital { supply VDD; vih 0.7; vil 0.3; over-supply 0.3V; absolute -0.3V..; leakage 10uA }
     // The range of the reference; on REFOUT if the bridge is there, too.
     pin 1 REFIN analog supply VDD required
     pin 2 GND ground

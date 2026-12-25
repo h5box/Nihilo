@@ -1,4 +1,4 @@
-//! The form between decoders and the writer of C (contract C9): what a machine instruction does, as a
+//! The form between decoders and the writer of C: what a machine instruction does, as a
 //! short list of operations that no longer say which processor they come from.
 //!
 //! Who adds an instruction set writes an [`InstructionSet`]: a decoder that gives an [`Inst`] for the

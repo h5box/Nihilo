@@ -64,6 +64,9 @@
 #define SMALL_SWING 0.25
 /* Share of that way by which an input that has just switched may fall back, and is in no doubt. */
 #define HAIR 0.01
+/* The least way between the two levels of an input, V. Many datasheets give an enable one voltage for both. What its
+ * part changes when it switches is solved anew from there, and that comes out some 0.5 mV beside where it was. */
+#define LEAST_WAY 5e-3
 /* Time constants of the low-passes before peaks are taken, s. */
 #define LAG 1e-6
 #define SLOW_LAG 1e-3
@@ -2941,7 +2944,8 @@ static double beyond(const watch_state *q, double v) {
 static void doubt(nh_circuit *c, int w, nh_time from, double v0, double v1) {
     watch_state *q = &watch_of(c)[w];
     const nh_watch_def *d = &nh_design.watch[w];
-    if (d->kind != NH_CELL || !is_active(c, w))
+    /* Whose datasheet gives one voltage for both ways guarantees every other voltage. */
+    if (d->kind != NH_CELL || !is_active(c, w) || q->up - q->down < 2 * LEAST_WAY)
         return;
     bool steady = is_steady(c, w);
     double far = beyond(q, v1), hair = HAIR * (q->up - q->down);
@@ -3326,7 +3330,7 @@ static void levels(const nh_circuit *c, int w, const double *v, nh_time t, doubl
         return;
     }
     *up = low + d->up_ratio * supply + d->up_volts;
-    *down = smaller(*up, low + d->down_ratio * supply + d->down_volts);
+    *down = smaller(*up - (d->kind == NH_CELL ? LEAST_WAY : 0), low + d->down_ratio * supply + d->down_volts);
 }
 
 static bool switches(const watch_state *q, double v, double up, double down) {

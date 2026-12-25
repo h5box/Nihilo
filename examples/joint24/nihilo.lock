@@ -1,8 +1,12 @@
 # Written by nihilo. Commit it; do not edit it.
 
+[packages.bulk]
+version = "1.0.0"
+sha256 = "9e172431170e235c4621be425478977b989601adf28e83438db1b2ab1324ce1d"
+
 [packages."comms/can"]
 version = "1.0.0"
-sha256 = "76abc8330b13392e02bb052dde74d6d05a6db6fd6d4c3d4c69fd5d77628453aa"
+sha256 = "098d083e46ec0456df4139a4339bcda217b34f2c0a5f856e6fb317adc83d62d8"
 
 [packages."connector/amass"]
 version = "1.0.0"
@@ -42,7 +46,7 @@ sha256 = "7a20b0ee05ffb87954529b008be216c22ed153d97ae4e7311de1d4084461b7c7"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "6bef34c425e0552ffa702e07c0fa9b4c9d3fa7fbe77b7d8ede9c844a5d8385a9"
+sha256 = "902d83cb77b0e8479fd6b7badf31096c0e67b2a07c6c460ef5a5b92c4f2280f6"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -54,7 +58,7 @@ sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "0e8f166318658aa3901b9e22e1ec7151bd2f998790dbe3f3c7e5df134daf17ee"
+sha256 = "4e83b62c066ac54e87406fe13258e2f2f165fe1fe3e8b5261d2c52891ba2eb79"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -70,7 +74,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "be0d652302b51bdd036de33ea17e33df4dc6a90d1bbb9442a9cd8baf4f9f233e"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -78,7 +82,11 @@ sha256 = "fd6ae9f3b0e67f3fa12c7e9da64c198decd0fc9120a8bcd72a00b5ce6c7df452"
 
 [packages."model/converter"]
 version = "1.0.0"
-sha256 = "391a00df0da285d3518b3e21bdbee6955de8a410f578e8d740c4b8ace507d327"
+sha256 = "f81567d17f4d4535c7ec7023f43cc8ae7e89dfc1b2a58aae972202b6f87cb221"
+
+[packages."model/flying"]
+version = "1.0.0"
+sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
 
 [packages."model/ignored"]
 version = "1.0.0"
@@ -91,10 +99,6 @@ sha256 = "96157823b25e9dde53789b6c93a04d04cdc3f3b1d274c4d362e8ae1545472c83"
 [packages.passive]
 version = "1.0.0"
 sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
-
-[packages."passive/hybrid"]
-version = "1.0.0"
-sha256 = "466c231dea029e43dae20fdb030bc38fd4003adb44567b59679beabca60b44eb"
 
 [packages."passive/ntc"]
 version = "1.0.0"

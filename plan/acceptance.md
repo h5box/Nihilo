@@ -1,12 +1,36 @@
 # Acceptance
 
+## What came out, 25 December
+
+Run on the eleventh train (473a028c9), whose devices, packages and firmware are those of the last state of the day. The project goes on for a week, so `plan/` stays until then; what failed here
+stands in [first-train.md](first-train.md) and [findings.md](findings.md) with the session that takes it on.
+
+| line | result |
+|---|---|
+| README.md on an empty machine | every step works; the five beginnings pass `check` and `sim`; `sentinel`, `room-climate` and `wifi-lamp` end with a package. Of 55 commands typed wrongly 7 get an answer that leads astray (findings.md) |
+| A `examples/arm-driver` | **not kept.** `check` and `sim` pass and an unmodified LeRobot moves the arm within 0.22 degrees of MuJoCo; 2 of 472 attacks fail, so no package |
+| B `examples/joint24` | package, KiCad finds nothing, torque within 1 %, 217 of 252 attacks without a trace, 32 with a recovery, 3 not judged. One is called harmless that is not for long: ripple at 10 kHz. Its test of finished boards finds 56 % of 888 mistakes, and never moves the motor |
+| B ten minutes at 10 A | driver 77 °C, 79 °C for good, in a room of 40 °C |
+| C `examples/arm6` | `check` 13.5 minutes, no way past the stop found for the three large joints; `sim` keeps all promises, about 200 times slower than reality. **Not kept:** no whole `fab` of its hub has ended |
+| `examples/brain` | **not kept.** 6 of 349 attacks damage a part, and its `fab` cannot end |
+| KRC and moteus | both published images turn the simulated motor (126 s and 202 s of test) |
+| parts | 677 numbers that can be ordered, 367 packages, all green; 24 drawn by lot were right in all pins and pads |
+| three exams | 127 devices with a mistake: 101 refused, 12 only mentioned, 2 named in LIMITS.md, 10 missed, 2 not judged. Of 29 that were meant to be right 12 are refused; seven of those do have a small fault that their author had not seen, five are refused for no good reason |
+| devices from a wish | 6 of 7 fit. **The seventh passed and should not have** |
+| the search behind a stop | 7,096 random machines and 84 by hand: nothing missed; 73 of 2,384 right places refused |
+| the same bytes twice | two whole `fab` of `examples/sentinel` with empty caches, the second on one processor: 51 files, no byte differs |
+| one computer with Windows 11 | 13 steps like a user's: 201 files as on Linux, byte for byte. No device with an Arm chip was among them, and none can be simulated on Windows yet: a function is missing in our header |
+| a real ESP32-C3 | five programs of `examples/truth` say what the simulation says or what stands in docs/TRUTH.md; 14.1 hours in six runs without a wrong answer |
+
+## What was asked for
+
 This is what is run at the end, on 25 December from 11:00 UTC on, by people who have written none of it: a fresh
 checkout of the main line, four cores, `tools/setup.sh`, `cargo build --release --locked -p nihilo`, and then nothing
 but the commands below. Whoever owns a line sees to it that the command exists under this name, ends with code 0 and
 prints what is asked for. A line that cannot be kept is said now, not at the end; what is missing then stands in
 docs/STATUS.md and in the report to the user.
 
-## Who runs it
+### Who runs it
 
 Nobody accepts what they have written. Sessions of ours run these lines that had no hand in it; whoever wrote it repairs, and only that. The commit is that of the eleventh train as it was pushed; the coordinator names it by
 letter, about 12:00 UTC on 25 December. A fresh clone in a new directory, a release build, an empty `NIHILO_CACHE`, `tools/setup.sh`'s Python, and nothing but the commands of the line. The answer is a letter to the coordinator, 25 lines at
@@ -28,7 +52,7 @@ four cores: start it first. The guests may run the same lines as a second opinio
 
 Parts, drivers on every chip and instructions against QEMU: GitHub. The packages for four systems, both exams, the blind devices, the same bytes twice here and once on GitHub: the coordinator.
 
-## 1. Three machines
+### 1. Three machines
 
 | command | what has to come out | whose |
 |---|---|---|
@@ -44,7 +68,7 @@ Parts, drivers on every chip and instructions against QEMU: GitHub. The packages
 | **C** `nihilo -C examples/arm6 sim` | six axes, three joints B with their own firmware and three servos, follow a path as the hub says; one is blocked, one cable is cut, the stop is pressed. How many times slower than reality is said, whatever it is | `machine`, `runtime`, `joint`, `arm` |
 | **C** `nihilo -C examples/arm6 fab` | packages of all boards, cables, bodies, one list of what to buy with its price | `machine`, `layers`, `solids` |
 
-## 2. Parts and chips
+### 2. Parts and chips
 
 - `cargo test --release -p nihilo --test packages` is green over the whole registry: pins, limits and scenarios, each read a
   second time by somebody else. At least 300 numbers that the assembler sells. An audit of 24 packages drawn by
@@ -52,7 +76,7 @@ Parts, drivers on every chip and instructions against QEMU: GitHub. The packages
 - One program for each driver runs on CH32V003, ESP32-C3, STM32G431, STM32G474 and STM32G031; what a chip lacks is
   listed by name. Instructions and exceptions as in QEMU. (`stm32-comms`, `esp32`, `cortex`, `cpu`)
 
-## 3. It says what is wrong, and only that
+### 3. It says what is wrong, and only that
 
 - The exam of `exam.md` once more: 52 devices with one mistake each, four without. Then a second one, with motors, batteries, gate
   drivers, cables and machines, of which nobody here has seen anything. Not one correct device is rejected.
@@ -62,7 +86,7 @@ Parts, drivers on every chip and instructions against QEMU: GitHub. The packages
   its documents. Somebody else judges them against the wish, with ngspice, KiCad and the datasheets. Where the program says that
   it is good and the judge says that it is not, that is the worst result there is. (all)
 
-## 4. The repository
+### 4. The repository
 
 - The main line is green on GitHub, the release builds from a fresh clone, README says in ten minutes what one can do.
 - docs/STATUS.md names everything that was not verified. One real ESP32-C3 on a bought board is all the hardware that has been

@@ -24,6 +24,7 @@ part Tps54560b {
     pin 7 GND ground
     pin 9 EP ground
     // It needs the cathode of a Schottky diode from ground that has less than 0.6 V even at the limit of the current.
+    // The B560C in the maker's own example has 0.575 V at 5 A (typical, Diodes DS13012), so more than that at the limit.
     pin 8 SW power-out absolute -0.6V..65V required
     need decoupling VIN 2.2uF within 5mm
     need diode GND to SW under VIN

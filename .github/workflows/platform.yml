@@ -40,7 +40,7 @@ jobs:
           name=nihilo-${{ inputs.target }}
           mkdir "$name"
           "$python" -I tools/notices.py ${{ inputs.target }} "$name/THIRD-PARTY.txt"
-          cp README.md LICENSE NOTICE "$name/"
+          cp README.md README.en.md LICENSE NOTICE "$name/"
           if [ "$RUNNER_OS" = Windows ]; then
             cp target/release/nihilo.exe "$name/"
             7z a "$name.zip" "$name"
@@ -57,8 +57,13 @@ jobs:
 
   # As somebody has it who has just unpacked the archive: no source, no Rust, clang as the hint says.
   try:
-    name: try
+    name: try ${{ matrix.group }}
     needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        # GROUPS of platforms.py: `compare` misses one that is not here.
+        group: [arm6, joint24, rest]
     runs-on: ${{ inputs.try }}
     timeout-minutes: 60
     defaults:
@@ -107,10 +112,10 @@ jobs:
           esac
           "$clang" --version
           echo "NIHILO_CLANG=$clang" >> "$GITHUB_ENV"
-      - run: $(command -v python3 || command -v python) -I source/.github/platforms.py run results
+      - run: $(command -v python3 || command -v python) -I source/.github/platforms.py run results ${{ matrix.group }}
       - uses: actions/upload-artifact@v6
         if: ${{ !cancelled() }}
         with:
-          name: results-${{ inputs.target }}
+          name: results.${{ inputs.target }}.${{ matrix.group }}
           path: results
           retention-days: 5

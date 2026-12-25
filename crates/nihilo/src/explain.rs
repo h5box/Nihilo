@@ -1,7 +1,7 @@
 //! `nihilo explain`: everything an agent has to look up, without a browser.
 
 use crate::{Context, Done, Outcome, assumed, card, check, fail};
-use nihilo_ir::{Diag, Diags};
+use nihilo_ir::{BehaviorKind, Diag, Diags};
 use nihilo_lang::{Found, PackageInfo, Project, brief, describe};
 use serde_json::json;
 use std::fmt::Write as _;
@@ -16,6 +16,9 @@ struct Topic {
     text: &'static str,
 }
 
+/// What a controller adds to `hal.h`, or lacks of it.
+const ADDS: &str = "hal_mcu.h";
+
 /// Generated from the project at hand, so it is no fixed text.
 const BOARD: &str = "board.h";
 
@@ -26,7 +29,18 @@ const TOPICS: &[Topic] = &[
         about: "from a wish to a device, step by step",
         text: include_str!("../templates/blank/AGENTS.md"),
     },
-    Topic { name: "language", file: "docs/LANGUAGE.md", about: "the source language", text: include_str!("../../../docs/LANGUAGE.md") },
+    Topic {
+        name: "language",
+        file: "docs/LANGUAGE.md",
+        about: "the source language: devices, solids, scenarios, machines",
+        text: include_str!("../../../docs/LANGUAGE.md"),
+    },
+    Topic {
+        name: "packages",
+        file: "docs/PACKAGES.md",
+        about: "how a part is written: pins, model, driver, footprint",
+        text: include_str!("../../../docs/PACKAGES.md"),
+    },
     Topic {
         name: "hal",
         file: "crates/nihilo-native/fw/hal.h",
@@ -122,7 +136,7 @@ const TOPICS: &[Topic] = &[
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Explain {
-    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a header firmware includes (board.h as this project generates it, hal_mcu.h, button.h), or a topic (workflow, language, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
+    /// A code (C013), the beginning of codes (C), a package or the last word of it (sensor/sht40, sht40), a part (Sht40), a word of the language or a function (expect, hal_pwm, button_held), a command (deploy), a directory of packages (world), a header firmware includes (board.h as this project generates it, hal_mcu.h or mcu/esp32c3/hal_mcu.h, button.h), or a topic (workflow, language, packages, hal, model, circuit, step, fab, physics, diagnostics, status, limits, estimates, truth); nothing lists what there is
     #[serde(default)]
     what: Option<String>,
 }
@@ -165,7 +179,10 @@ impl Explain {
             return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
         }
         // With a slash it is the name of a package.
-        let written = passages(&project, what).filter(|_| !what.contains('/'));
+        let written = if what.contains('/') { None } else { passages(&project, what) };
+        // What bears just this name comes before what is written about the word.
+        let written = below(&project, what).into_iter().chain(written).reduce(|a, b| a + "\n" + &b);
+        let command = command(what);
         let (mut text, mut result) = match called(&project, what) {
             Called::Package(path) => {
                 let info = describe(&project, &path)?;
@@ -180,15 +197,12 @@ impl Explain {
                 (format!("`{what}` is the name of several\n{list}"), json!({ "several": all }))
             }
             Called::Nothing(near) => {
-                if let Some(text) = written {
+                if let Some(text) = command.into_iter().chain(written).reduce(|a, b| a + "\n" + &b) {
                     return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
                 }
                 // It may well be known to the project that cannot be read.
                 if let Some(why) = missing.filter(|why| !is_outside(why)) {
                     return Err(why);
-                }
-                if let Some(text) = command(what) {
-                    return Ok(Outcome { result: json!({ "text": text }), text, ..Outcome::default() });
                 }
                 let near: Vec<String> = near.iter().map(|(name, path)| format!("{name} of {path}")).collect();
                 let help = format!("the nearest names are {}; `nihilo explain` without arguments lists all packages", near.join(", "));
@@ -199,6 +213,10 @@ impl Explain {
         if let Some(written) = written {
             let _ = write!(text, "\n{written}");
             result["text"] = written.into();
+        }
+        if let Some(help) = command {
+            text = format!("{help}\n{text}");
+            result["command"] = help.into();
         }
         Ok(Outcome { text, result, ..Outcome::default() })
     }
@@ -290,9 +308,18 @@ fn one(project: &Project, mut info: PackageInfo, name: &str) -> (String, serde_j
 
 /// What `--help` says of a command.
 fn command(name: &str) -> Option<String> {
-    let mut all = <crate::Command as clap::Subcommand>::augment_subcommands(clap::Command::new("nihilo"));
-    all.build();
-    all.find_subcommand_mut(name).filter(|_| name != "help").map(|c| c.render_long_help().to_string())
+    let all = <crate::Cli as clap::CommandFactory>::command();
+    all.find_subcommand(name)?;
+    let asked = <crate::Cli as clap::Parser>::try_parse_from(["nihilo", name, "--help"]).err()?;
+    Some(asked.render().to_string())
+}
+
+/// The packages in a directory of them, such as `world`.
+fn below(project: &Project, what: &str) -> Option<String> {
+    let beginning = format!("{}/", what.trim_end_matches('/'));
+    let there = |path: &&str| path.starts_with(&beginning);
+    let lines: String = project.registry.paths().filter(there).map(|path| line(project, path)).collect();
+    (!lines.is_empty()).then(|| format!("packages below {beginning}; `nihilo explain <name>` shows one of them\n{lines}"))
 }
 
 /// Whether there is no project at all, as against one with a mistake.
@@ -332,7 +359,7 @@ struct Header {
     text: String,
 }
 
-/// Those of the project's own packages first.
+/// Those of the project's own packages first. Of a controller only what it adds to `hal.h`: the others its drivers share.
 fn headers(project: &Project) -> Vec<Header> {
     let mut all: Vec<Header> = Vec::new();
     for path in project.registry.paths() {
@@ -344,9 +371,11 @@ fn headers(project: &Project) -> Vec<Header> {
                 all.push(Header { is_own: project.owns(&of.path), name, text: text.into(), package: of.path.clone() });
             }
         }
+        let is_chip = info.parts.iter().any(|p| matches!(p.def.behavior.as_ref().map(|b| &b.kind), Some(BehaviorKind::Mcu(_))));
         for h in info.parts.iter().flat_map(|p| nihilo_native::headers(project, &p.def)) {
             // Several packages may use the driver of one.
-            if all.iter().any(|x| x.package == h.package && x.name == h.name) {
+            let inner = is_chip && h.package == info.path && h.name != ADDS;
+            if inner || all.iter().any(|x| x.package == h.package && x.name == h.name) {
                 continue;
             }
             if let Some(text) = project.registry.get(&h.package).and_then(|p| p.text(&h.file)) {
@@ -358,16 +387,40 @@ fn headers(project: &Project) -> Vec<Header> {
     all
 }
 
-fn header(project: &Project, name: &str) -> Option<String> {
-    if !name.ends_with(".h") {
+/// `button.h`, or `mcu/esp32c3/hal_mcu.h` where several packages have one of that name.
+fn header(project: &Project, what: &str) -> Option<String> {
+    if !what.ends_with(".h") {
         return None;
     }
-    let mut found: Vec<Header> = headers(project).into_iter().filter(|h| h.name == name).collect();
-    if found.iter().any(|h| h.is_own) {
-        found.retain(|h| h.is_own);
+    let (of, name) = what.rsplit_once('/').unwrap_or(("", what));
+    let mut found: Vec<Header> = headers(project).into_iter().filter(|h| h.name == name && (of.is_empty() || h.package == of)).collect();
+    let all: Vec<String> = found.iter().map(|h| h.package.clone()).collect();
+    // Of several the project's own, or else that of its controller, for which its source has to be compiled.
+    let chips = if found.len() > 1 { controllers(project) } else { Vec::new() };
+    let is_own = |h: &Header| h.is_own;
+    let is_of_a_chip = |h: &Header| chips.contains(&h.package);
+    for is_meant in [&is_own as &dyn Fn(&Header) -> bool, &is_of_a_chip] {
+        let (meant, others): (Vec<Header>, Vec<Header>) = found.into_iter().partition(is_meant);
+        found = if meant.is_empty() { others } else { meant };
     }
     let texts: Vec<String> = found.iter().map(|h| format!("`{name}` of package {}:\n\n{}", h.package, h.text)).collect();
-    (!texts.is_empty()).then(|| texts.join("\n"))
+    let others: Vec<&str> = all.iter().filter(|p| texts.len() > 1 || found.iter().all(|h| h.package != **p)).map(String::as_str).collect();
+    let head = match (others.len(), texts.len()) {
+        (0, _) => String::new(),
+        (_, 1) => {
+            format!("others have a `{name}` as well: {}; `nihilo explain {}/{name}` shows that one\n\n", others.join(", "), others[0])
+        }
+        _ => {
+            format!("several packages have a `{name}`: {}; `nihilo explain {}/{name}` shows one of them\n\n", others.join(", "), others[0])
+        }
+    };
+    (!texts.is_empty()).then(|| head + &texts.join("\n"))
+}
+
+/// The packages of those that the device of this project has.
+fn controllers(project: &Project) -> Vec<String> {
+    let design = check::checked(project).0.design;
+    design.iter().flat_map(|d| d.mcus().map(|chip| d.defs[d.parts[chip].def].package.clone())).collect()
 }
 
 impl Topic {
@@ -408,7 +461,7 @@ pub fn readable(text: &str) -> String {
 /// library or one of the models, and the headers that come with parts: the paragraphs and
 /// examples that use it.
 fn passages(project: &Project, what: &str) -> Option<String> {
-    let topics = TOPICS.iter().filter(|t| ["language", "hal", "model"].contains(&t.name));
+    let topics = TOPICS.iter().filter(|t| ["language", "packages", "hal", "model"].contains(&t.name));
     let mut sources: Vec<(String, String, bool)> =
         topics.map(|t| (format!("`nihilo explain {}`", t.name), t.text.into(), t.file.ends_with(".h"))).collect();
     let of_parts = headers(project).into_iter();
@@ -521,15 +574,23 @@ fn contents(project: &Project) -> Outcome {
     Outcome { text, result: json!({ "topics": topics, "headers": headers, "packages": packages }), ..Outcome::default() }
 }
 
+/// A package and what it says about itself.
+fn line(project: &Project, path: &str) -> String {
+    format!("  {path:22} {}\n", about(project, path))
+}
+
+fn about(project: &Project, path: &str) -> String {
+    project.registry.get(path).and_then(|p| p.text("package.nhl")).map(brief).unwrap_or_default()
+}
+
 /// Every package with one line about it. The finished circuits come first: whoever finds one there
 /// has no need to look for its parts.
 pub fn packages(project: &Project) -> (String, serde_json::Value) {
     let (mut blocks, mut others) = (String::new(), String::new());
     let mut all = serde_json::Map::new();
     for path in project.registry.paths() {
-        let about = project.registry.get(path).and_then(|p| p.text("package.nhl")).map(brief).unwrap_or_default();
-        let _ = writeln!(if path.starts_with("block/") { &mut blocks } else { &mut others }, "  {path:22} {about}");
-        all.insert(path.into(), about.into());
+        *if path.starts_with("block/") { &mut blocks } else { &mut others } += &line(project, path);
+        all.insert(path.into(), about(project, path).into());
     }
     if !blocks.is_empty() {
         blocks = format!("  Circuits that are finished, with rules for their place on the board:\n{blocks}\n  Everything else:\n");
@@ -619,15 +680,16 @@ mod tests {
     fn words_are_explained_by_the_passages_that_use_them() {
         let project = Project::detached();
         let found = |what: &str| passages(&project, what).unwrap_or_else(|| panic!("nothing about {what}"));
-        for (word, section) in [
-            ("expect", "## Scenarios"),
-            ("lit", "## Scenarios"),
-            ("enclosure", "### Enclosure, limits, search"),
-            ("opening", "## Packages"),
-            ("place", "### Board"),
+        for (word, topic, section) in [
+            ("expect", "language", "## Scenarios"),
+            ("lit", "language", "## Scenarios"),
+            ("enclosure", "language", "### Enclosure, limits, search"),
+            ("place", "language", "### Board"),
+            ("opening", "packages", "## Mechanics"),
+            ("low-while-low", "packages", "## Parameters and catalogs"),
         ] {
             let text = found(word);
-            assert!(text.starts_with("from `nihilo explain language`:\n\n") && text.contains(section), "{word}: {text}");
+            assert!(text.starts_with(&format!("from `nihilo explain {topic}`:\n\n")) && text.contains(section), "{word}: {text}");
             assert!(text.len() < 12_000, "{word}: {} bytes", text.len());
         }
         assert!(found("expect lit").len() < found("expect").len());
@@ -639,6 +701,9 @@ mod tests {
         }
         assert!(command("deploy").is_some_and(|text| text.contains("Usage: nihilo deploy")));
         assert_eq!(command("help"), None);
+        for (name, ..) in crate::Command::all() {
+            assert!(command(name).is_some_and(|text| text.contains(&format!("Usage: nihilo {name}"))), "{name}");
+        }
     }
 
     /// Whatever a text tells somebody to run can be run.

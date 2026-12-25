@@ -2,15 +2,14 @@
  * knows; how long things take follows from LSI, 32 kHz here. RM chapters 6 and 37, RM0444 4 and 30, RM0090 5 and 26. */
 #include "rig.h"
 
+#include <string.h>
 #include <time.h>
 
 #define TR 0x40002800u
 #define DR 0x40002804u
-#define SSR 0x40002808u
 #define STATUS 0x4000280cu /* RTC_ICSR or RTC_ISR */
 #define PRER 0x40002810u
 #define WUTR 0x40002814u
-#define CR 0x40002818u
 #define WPR 0x40002824u
 enum { WUTWF = 1 << 2, RSF = 1 << 5, INITF = 1 << 6, INIT = 1 << 7, BYPSHAD = 1 << 5, WUTE = 1 << 10, WUTIE = 1 << 14 };
 enum { RTCEN = 1 << 15, BDRST = 1 << 16, FROM_LSI = 2 << 8 };
@@ -21,6 +20,10 @@ enum { RTCEN = 1 << 15, BDRST = 1 << 16, FROM_LSI = 2 << 8 };
 #define IWDG_KR 0x40003000u
 
 #ifdef STM32F405
+/* RM0090 26.6: CR and SSR lie elsewhere than on the later families, whose place for CR has CALIBR here. */
+#define CR 0x40002808u
+#define SSR 0x40002828u
+#define CALIBR 0x40002818u
 enum { MHZ = 168, LSI_HERTZ = 32000, LINE = 22, IRQ_WAKE = 3 };
 #define CLOCKS BIT(28)
 #define PWR PWR_CR
@@ -34,6 +37,8 @@ enum { MHZ = 168, LSI_HERTZ = 32000, LINE = 22, IRQ_WAKE = 3 };
 #define RTSR EXTI_RTSR
 #define PENDING EXTI_PR
 #else
+#define SSR 0x40002808u
+#define CR 0x40002818u
 #define CLOCKS (BIT(28) | BIT(10))
 #define PWR PWR_CR1
 #define STANDBY 3
@@ -145,6 +150,39 @@ static void calendar(void) {
     }
 }
 
+#ifndef STM32F405
+/* RM 7.2.5: LSERDY comes when the crystal swings, DS table 42: after 2 s, typically. */
+static void watch_crystal(void) {
+    enum { LSEON = 1, LSERDY = 2, DRIVE = 3 << 3, FROM_LSE = 1 << 8 };
+    rig_start();
+    bench_param(b, PARAM_LSE, 32768);
+    set_bits(RCC_APB1ENR, CLOCKS);
+    set_bits(PWR, BIT(8));
+    set(RCC_BDCR, DRIVE);
+    set(RCC_BDCR, DRIVE | LSEON);
+    run_for(NH_S);
+    CHECK(get(RCC_BDCR) == (DRIVE | LSEON));
+    run_for(NH_S + NH_MS);
+    CHECK(get(RCC_BDCR) == (DRIVE | LSEON | LSERDY));
+    set(RCC_BDCR, DRIVE | LSEON | FROM_LSE | RTCEN);
+    CHECK(wait_bits(STATUS, RSF, RSF, NH_S));
+    CHECK(get(TR) == 0);
+    get(DR);
+    /* The dividers after a reset make a second of 32768 periods. */
+    run_for(10 * (nh_time)NH_S + NH_MS);
+    CHECK(get(TR) == 0x10); /* BCD */
+    no_fault();
+
+    /* A board that has none: whoever waits does so for good. */
+    rig_start();
+    set_bits(RCC_APB1ENR, CLOCKS);
+    set_bits(PWR, BIT(8));
+    set(RCC_BDCR, LSEON);
+    run_for(6 * (nh_time)NH_S);
+    CHECK(get(RCC_BDCR) == LSEON);
+}
+#endif
+
 static void protection(void) {
     starts();
     set(WPR, 0);
@@ -168,6 +206,49 @@ static void protection(void) {
     set(RCC_BDCR, 0);
     CHECK(get(CR) == 0 && get(PRER) == 0x007f00ff && get(WUTR) == 0xffff);
 }
+
+#ifndef STM32F405
+/* RM 37.6.7, RM0444 30.6.7: how the output TAMPALRM is driven means nothing while OSEL and TAMPOE choose no output. */
+static void outputs(void) {
+    enum { OSEL = 3 << 21, TAMPOE = 1 << 26, TAMPALRM_PU = 1 << 29, TAMPALRM_TYPE = 1 << 30 };
+    starts();
+    set(CR, TAMPALRM_TYPE | TAMPALRM_PU);
+    no_fault();
+    CHECK(get(CR) == (TAMPALRM_TYPE | TAMPALRM_PU));
+    set(CR, TAMPALRM_TYPE | OSEL);
+    expect_fault("RTC_CR");
+    set(CR, TAMPALRM_PU | TAMPOE);
+    expect_fault("RTC_CR");
+}
+
+/* The crystal at PC14 and PC15 that the source names: 32768 periods are a second of the calendar as it is after a
+ * reset. Without one LSERDY never comes. */
+static void crystal(void) {
+    for (int there = 1; there >= 0; there--) {
+        rig_new();
+        bench_param(b, PARAM_LSE, there * 32768.0);
+        rig_on();
+        set_bits(RCC_APB1ENR, CLOCKS);
+        set_bits(PWR, BIT(8));
+        set_bits(RCC_BDCR, 1);
+        run_for(3 * (nh_time)NH_S);
+        CHECK(!!(get(RCC_BDCR) & 2) == there);
+        if (!there) {
+            CHECK(strstr(bench_log(b), "no crystal"));
+            break;
+        }
+        set_bits(RCC_BDCR, 1 << 8 | RTCEN);
+        set(WPR, 0xca);
+        set(WPR, 0x53);
+        run_for(NH_MS);
+        uint32_t before = get(SSR);
+        CHECK(get(DR));
+        run_for(10 * (nh_time)NH_S);
+        CHECK_NEAR(get(SSR), before, 1);
+        CHECK(get(TR) == 0x10);
+    }
+}
+#endif
 
 static bool flagged(void) {
     return get(FLAGS) & WUTF;
@@ -282,6 +363,13 @@ static void after_a_stop(void) {
 }
 
 static void refusals(void) {
+#ifdef STM32F405
+    /* What the later families have for CR is the correction of the rate here. */
+    starts();
+    set(CALIBR, 3 | WUTE);
+    expect_fault("a correction of RTC");
+    CHECK(get(CR) == 0);
+#endif
     /* RM 6.3.6: a pending line keeps the chip awake. */
     starts();
     set_bits(IMR, 1);
@@ -315,7 +403,14 @@ static void refusals(void) {
 
 int main(void) {
     RUN(calendar);
+#ifndef STM32F405
+    RUN(watch_crystal);
+#endif
     RUN(protection);
+#ifndef STM32F405
+    RUN(outputs);
+    RUN(crystal);
+#endif
     RUN(wakeup_timer);
     RUN(stop);
     RUN(after_a_stop);

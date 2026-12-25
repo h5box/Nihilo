@@ -10,6 +10,7 @@
 #define GRAIN 1e-4
 #define STEPS_WHEN_OFF true
 #define AFTER_SHORT runs /* stays off as long as this holds */
+#define PUMP 7           /* V of VCP above VBB1 */
 #define TELL(p, home, shorted) (void)0
 static const kind KIND = {
     .legs = {{{ELEM_H1A_CLOSED, ELEM_L1A_CLOSED, PIN_OUT1A}, {ELEM_H1B_CLOSED, ELEM_L1B_CLOSED, PIN_OUT1B}},
@@ -45,6 +46,5 @@ static void rails(nh_part *p, bool on) {
     nh_load(p, PIN_VDD, on ? 8e-3 : 5e-3);
     nh_load(p, PIN_VBB1, on ? 4e-3 : 0);
     nh_tune(p, ELEM_VREG_VOLTS, on ? 7 : 0);
-    nh_tune(p, ELEM_PUMP_VOLTS, on ? 7 : 0);
 }
 #include "step_dir.c"

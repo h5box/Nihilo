@@ -289,15 +289,17 @@ static void write_icsr(nh_part *p, chip *c, uint32_t value) {
 
 static void write_rtc_cr(nh_part *p, chip *c, uint32_t value) {
     rtc *r = &c->rtc;
-    if (value & ~(WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP))
-        refuse(p, "what is set in RTC_CR beside the wake-up timer, BYPSHAD and BKP");
+    /* TAMPALRM_TYPE and TAMPALRM_PU are about an output that OSEL and TAMPOE switch on, which is refused. */
+    const uint32_t known = WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP | BIT(29) | BIT(30);
+    if (value & ~known)
+        refuse(p, "what is set in RTC_CR beside the wake-up timer, BYPSHAD, BKP and how TAMPALRM is driven");
     if ((value ^ r->cr) & WUCKSEL && !(rtc_icsr(c) & WUTWF)) {
         nh_fault(p, "WUCKSEL in RTC_CR takes a new value only while WUTWF in RTC_ICSR is set (" CITE("37.6.7",
                                                                                                      "30.6.7") ")");
         value = (value & ~WUCKSEL) | (r->cr & WUCKSEL);
     }
     bool was = r->cr & WUTE, bypassed = r->cr & BYPSHAD;
-    r->cr = value & (WUCKSEL | BYPSHAD | WUTE | WUTIE | RTC_BKP);
+    r->cr = value & known;
     if (bypassed && !(value & BYPSHAD)) {
         r->shown = rtc_count(c);
         r->fresh = rtc_soon(c);

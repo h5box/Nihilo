@@ -37,15 +37,15 @@ part Bq25756 {
     pin 15 16 31 NC no-connect
     pin 17 22 37 PGND ground
     pin 18 SW2 passive absolute -2V..85V required
-    pin 19 HIDRV2 passive required
+    pin 19 HIDRV2 passive supply SW2 over-supply 14V absolute -0.3V..99V required
     // 100 nF to SW2, and a diode from DRV_SUP. So does BTST1.
-    pin 20 BTST2 passive absolute -0.3V..99V required
+    pin 20 BTST2 passive supply SW2 over-supply 14V absolute -0.3V..99V required
     pin 21 LODRV2 passive required
     pin 23 DRV_SUP power-in operating 4V..12V absolute -0.3V..14V
     pin 24 REGN power-out absolute -0.3V..6V
     pin 25 LODRV1 passive required
-    pin 26 BTST1 passive absolute -0.3V..99V required
-    pin 27 HIDRV1 passive required
+    pin 26 BTST1 passive supply SW1 over-supply 14V absolute -0.3V..99V required
+    pin 27 HIDRV1 passive supply SW1 over-supply 14V absolute -0.3V..99V required
     pin 28 SW1 passive absolute -2V..85V required
     pin 29 ACN analog absolute -0.3V..85V required
     pin 30 ACP analog absolute -0.3V..85V required
