@@ -40,7 +40,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - `--test chain`, `from_nothing`, was red once on 25 December and green three times after it: cause unknown.
 
 ## chips
-- On Windows no device with an Arm chip can be simulated: `rt/nh_thumb.h` calls `fmaf()`, which `rt/windows/math.h` does not declare. Seen in the results of run 51804645728, where `sim` of `examples/joint24` and `examples/arm6` ends with S010; the group was green all the same, for only the comparison of the systems looks at what came out. Number 11 of [first-train.md](first-train.md).
 All of these refuse programs of others that are right; none makes a false green. Read in our code; what the makers' manuals say is the guest's reading, and nobody of ours has run those programs.
 - 08-23, 08-24, 08-25: programs of ESP-IDF and esp-hal stop at their start on the ESP32-C3: eFuses beyond the calibration (registry/mcu/esp32c3/soc/adc.c:62), force bits taken out of two power registers (time.c:539), `rom_i2c_*` in the ROM (core.c:169).
 - 08-30: registers of the NVIC for interrupts that a chip does not have give a fault, where Arm lets them read as 0: Klipper clears them all at its start, on every Arm chip. crates/nihilo-native/rt/nh_cortex.c:1073 and 1100.
