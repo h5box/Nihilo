@@ -1343,6 +1343,14 @@ of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
+### S034 - A part does not say how finely it measures
+
+A model read a voltage of less than 5 mV, against ground or against the closest other pin that it read at the same moment, and never a larger one in any of these runs.
+The package of the part has no `resolution` behind these pins, so their nets are solved as all others are, to some 10 uV. That is
+too much for a load cell, a thermocouple or a shunt: a scale showed 482 g for 500 g. Write `resolution` behind the inputs in the
+package, with one step of the converter at its largest gain or its noise if that is more, and the nets are solved to a tenth of it. Whoever does measure no finer
+than 10 uV writes that, and the message is gone. S025 tells when `resolution` is there and the simulation cannot keep up with it.
+
 ### S037 - Two outputs work against each other
 
 One output drove a net high while another one drove it low, for more than 5 us in all over one run. Both names stand in the message, how

@@ -3,6 +3,7 @@
 mod fake;
 
 use nihilo_ir::Fidelity;
+use nihilo_lang::Package;
 use nihilo_native::{RunOptions, Session, SessionOptions, findings, run_scenario};
 
 const SWITCHED_OFF: &str = r#"
@@ -678,6 +679,73 @@ scenario runs for 20ms { at 0ms set s.volts 3.3V }
     ] {
         assert_eq!(found(quiet), (None, Vec::new()), "{quiet}");
     }
+}
+
+/// A bar of 1 mV/V gives 0.55 mV for 500 g of its 3 kg at 3.3 V, and a CS1237 at its gain of 128 tells 27 nV apart. If its
+/// package does not say so, the nets are as exact as those of a lamp.
+#[test]
+fn a_converter_that_does_not_say_how_finely_it_reads() {
+    const BAR: &str = "package \"1.0.0\"\nbrief \"A weighing bar of 1 mV/V at a sixth of its load\"\n
+part Bar {\n class harness\n brief \"Bar\"\n pin 1 EP passive\n pin 2 SP passive\n pin 3 SN passive\n pin 4 EN passive\n model {
+ resistor r1 EP SP ohms 999.833ohm\n resistor r2 SP EN ohms 1000.167ohm
+ resistor r3 EP SN ohms 1000.167ohm\n resistor r4 SN EN ohms 999.833ohm\n }\n}\n";
+    let source = "use mcu/ch32v003, passive, world/bench-supply, analog/load-cell, lab/bar
+device Scale {
+    net V 3.3V
+    net GND ground
+    mcu: Ch32v003
+    mcu.VDD -- V
+    mcu.VSS -- GND
+    V -- c1: Cap(22uF) -- GND
+    adc: Cs1237
+    adc.VDD -- V
+    adc.GND -- GND
+    adc.REFIN -- V
+    mcu.out(sclk) -- adc.SCLK
+    mcu.in(dout) -- adc.\"DRDY/DOUT\"
+    adc.AINP -- cd: Cap(2.2nF) -- adc.AINN
+    adc.AINP -- rp: Res(1k) -- SP
+    adc.AINN -- rn: Res(1k) -- SN
+    net SP
+    net SN
+    harness {
+        s: BenchSupply
+        s.P -- V
+        s.N -- GND
+        bar: Bar
+        bar.EP -- V
+        bar.SP -- SP
+        bar.SN -- SN
+        bar.EN -- GND
+    }
+}
+scenario runs for 1s { at 0ms set s.volts 3.3V }
+";
+    let main = "#include \"board.h\"\n#include \"cs1237_drv.h\"\n#include \"hal.h\"\nint main(void) {\ncs1237 chip;\n\
+                cs1237_init(&chip, BOARD_SCLK, BOARD_DOUT);\ncs1237_set(&chip, CS1237_40_SPS, CS1237_X128);\n\
+                for (;;) {\nint32_t r;\nif (cs1237_ready(&chip))\ncs1237_read(&chip, &r);\nhal_idle();\n}\n}\n";
+    let found = |says: bool| {
+        let mut p = fake::project(source);
+        p.manifest.device.firmware = vec!["main.c".into()];
+        p.overlay.insert("main.c".into(), main.into());
+        p.registry.insert(Package { path: "lab/bar".into(), files: [("package.nhl".to_string(), BAR.as_bytes().into())].into() });
+        let mut files = p.registry.get("analog/load-cell").unwrap().files.clone();
+        let text = String::from_utf8(files["package.nhl"].to_vec()).unwrap();
+        assert!(text.contains("AINN analog supply VDD resolution 27nV"));
+        if !says {
+            files.insert("package.nhl".into(), text.replace("resolution 27nV ", "").into_bytes().into());
+            p.registry.insert(Package { path: "analog/load-cell".into(), files });
+        }
+        let d = fake::compile(&p);
+        let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+        let sc = &d.scenarios[0];
+        let r = run_scenario(&mut fake::start(&image, &d, sc), &d, sc, &RunOptions::default()).unwrap();
+        findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S034").map(|x| x.message).collect::<Vec<_>>()
+    };
+    let said = found(false);
+    assert!(said.len() == 1 && said[0].starts_with("adc.AIN") && said[0].contains("against adc.AIN"), "{said:?}");
+    println!("{}", said[0]);
+    assert_eq!(found(true), [""; 0]);
 }
 
 /// A Zener diode of 12 V holds 12 V and a little more. That is no overload, too much current through it is one.

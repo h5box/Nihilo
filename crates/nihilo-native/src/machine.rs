@@ -17,9 +17,9 @@ use crate::session::{RunOptions, Session, SessionOptions};
 use nihilo_ir::machine::{Cable, CableId, Machine, MachineAction, MachineExpectation, MachineScenario, StopId, UnitId, Wire};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{
-    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, FirmwareSpec, Limits,
-    Net, NetId, NetKind, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind, PinRef, PinStress,
-    Quantity, Range, Ratings, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
+    Action, Body, Bus, CheckResult, Design, Diag, Diags, Element, ElementKind, End, Expect, Expectation, Fidelity, Fight, FirmwareSpec,
+    Limits, Net, NetId, NetKind, NetStress, Node, NodeReport, Part, PartClass, PartDef, PartId, PartStress, PinDef, PinFunction, PinKind,
+    PinRef, PinStress, Quantity, Range, Ratings, Read, Scenario, SimReport, Sourcing, Step, StimulusDef, Unit, Warmth, format_si,
 };
 use nihilo_lang::Project;
 use nihilo_motion::film::Film;
@@ -361,6 +361,9 @@ impl Whole {
         let (parts, nets) = (&self.parts[unit], &self.nets[unit]);
         let mut own = vec![None; self.design.parts.len()];
         parts.iter().enumerate().filter_map(|(i, there)| Some((i, (*there)?))).for_each(|(i, there)| own[there] = Some(i));
+        let pin = |p: PinRef| Some(PinRef { part: own[p.part]?, ..p });
+        let fight = |f: Fight| Some(Fight { high: pin(f.high)?, low: pin(f.low)?, ..f });
+        let read = |r: Read| Some(Read { from: r.from.map(|p| pin(p).ok_or(())).transpose().ok()?, ..r });
         let one = |n: &NodeReport| NodeReport {
             log: Vec::new(),
             supply: n.supply,
@@ -371,9 +374,9 @@ impl Whole {
                 volts: nets.iter().map(|net| e.volts[*net]).collect(),
                 ..e.clone()
             }),
-            pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: PinRef { part: own[s.pin.part]?, ..s.pin }, ..*s })).collect(),
-            hanging: n.hanging.iter().filter_map(|p| Some(PinRef { part: own[p.part]?, ..*p })).collect(),
-            nets: nets.iter().map(|net| n.nets[*net]).collect(),
+            pins: n.pins.iter().filter_map(|s| Some(PinStress { pin: pin(s.pin)?, read: s.read.and_then(read), ..*s })).collect(),
+            hanging: n.hanging.iter().filter_map(|p| pin(*p)).collect(),
+            nets: nets.iter().map(|net| NetStress { fight: n.nets[*net].fight.and_then(fight), ..n.nets[*net] }).collect(),
             warmth: n.warmth.iter().filter_map(|w| Some(Warmth { part: own[w.part]?, ..*w })).collect(),
             ..NodeReport::default()
         };

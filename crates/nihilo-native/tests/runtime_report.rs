@@ -2,7 +2,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, SimReport, SupplyUse, Together};
+use nihilo_ir::{Design, Fidelity, Fight, Loose, NetStress, PartStress, PinRef, PinStress, Read, SimReport, SupplyUse, Together};
 use nihilo_native::build::{Pieces, assemble};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 
@@ -104,7 +104,8 @@ fn every_number_in_its_place() {
     assert_eq!(names, ["P0", "P1", "P2", "P3", "VDD"]);
     for p in &n.pins {
         let before: usize = d.parts[..p.pin.part].iter().map(|part| part.pins.len()).sum();
-        let at = |place: usize| (100 * (before + p.pin.pin) + place) as f64;
+        let number = before + p.pin.pin;
+        let at = |place: usize| (100 * number + place) as f64;
         let expected = PinStress {
             pin: p.pin,
             min_volts: at(1),
@@ -116,6 +117,7 @@ fn every_number_in_its_place() {
             clamp_coulombs: at(7),
             doubtful: at(8) as u64,
             held: p.held,
+            read: (number > 0).then(|| Read { apart: at(9), from: (number > 1).then_some(PinRef { part: 0, pin: 0 }) }),
         };
         assert_eq!(*p, expected);
     }

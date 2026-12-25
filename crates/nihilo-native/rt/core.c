@@ -1289,7 +1289,7 @@ bool nh_wired(const nh_part *p, int pin) {
 double nh_volts(nh_part *p, int pin) {
     nh_device *d = device_of(p);
     int n = pin_number(p, "nh_volts", pin);
-    return nh_circuit_volts(nh_circuit_at(d), nh_time_of(d), nh_pins[n].net);
+    return nh_circuit_read(nh_circuit_at(d), nh_time_of(d), n);
 }
 
 bool nh_hangs(nh_part *p, int pin) {

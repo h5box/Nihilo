@@ -688,6 +688,10 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return volts_at(c, net, t);
 }
 
+double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
+    return volts_at(c, fake_pins[pin].net, t);
+}
+
 /* No pair of transistors goes by its mean here: all of them follow their gates. */
 bool nh_circuit_half(nh_circuit *c, nh_time t, int high, int low, const nh_half *how) {
     (void)c, (void)t, (void)high, (void)low, (void)how;
@@ -784,7 +788,9 @@ static void put_labels(nh_net_stats *nets, nh_pin_stats *pins, nh_part_stats *pa
                                  .clamp_amps = n + 5,
                                  .clamp_sustained_amps = n + 6,
                                  .clamp_coulombs = n + 7,
-                                 .doubtful = n + 8};
+                                 .doubtful = n + 8,
+                                 .apart = i ? n + 9 : 0,
+                                 .apart_from = i > 1 ? 0 : -1};
     }
     for (int i = 0; i < fake_net_count; i++) {
         double n = 100 * i;
