@@ -30,6 +30,8 @@ device Wrong {
     ic.COMPP -- GND
     ic.COMPN -- GND
     ic.OUT1 -- load: Res(10k) -- GND
+    ic.OUT2 -- second: Res(10k) -- GND
+    ic.OUT3 -- third: Res(10k) -- GND
     harness {
         supply: BenchSupply
         supply.P -- VM
