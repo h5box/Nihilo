@@ -454,6 +454,23 @@ fn a_stop_that_takes_the_brake_away() {
 }
 
 #[test]
+fn a_button_that_no_stop_names() {
+    let halt = "part Halt { class switch; param stops text \"pressed\"; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"; \
+        model { switch nc A B closed 1 }; footprint \"K\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let board = "use a/parts\nuse passive\ndevice Board {\nnet V 12V\nnet LOAD\nnet GND ground\nharness { b: Bench\nb.P -- V\nb.N -- GND }\n\
+                 V -- red: Halt -- LOAD -- r: Res(10k) -- GND\nV -- other: Halt -- LOAD\n}\n";
+    let said = |name: &str, more: &str| {
+        let machine =
+            format!("use board\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\nu: Board {{ on base }}\n{more}\n}}\n");
+        told(found_in(name, &format!("{PARTS}{halt}"), &[("board", board)], &machine).into_iter().filter(|d| d.code == "J039").collect())
+    };
+    let of =
+        |name: &str| format!("J039 u/{name} is there to stop something, and no `stop` of the machine says what is dead once it is pressed");
+    assert_eq!(said("silent", ""), [of("other"), of("red")]);
+    assert_eq!(said("one-named", "stop halt { press u/red; cuts u/LOAD ..1V; within 50ms }"), [of("other")]);
+}
+
+#[test]
 fn a_brake_is_a_part_that_holds() {
     let brake = ("safe damp", "safe brake");
     let none = "J016! joint turn is to brake without supply, and nothing on x/t.S does";

@@ -75,6 +75,7 @@ pub fn check_machine_with(m: &Machine, proof: &mut dyn FnMut(&Machine) -> Diags)
     shafts(m, &mut out);
     lets_go(m, &mut out);
     held(m, &mut out);
+    unpromised(m, &mut out);
     crate::bus::buses(m, &w, &mut out);
     busy(m, &w, &mut out);
     for stop in &m.stops {
@@ -947,6 +948,22 @@ fn lets_go(m: &Machine, out: &mut Diags) {
             let help = "`safe coast` says what happens; `sim` shows how far and how hard it falls. To brake after the stop, short the motor with \
                         a relay that closes without current, or put a brake on the shaft that a spring closes: `safe brake`";
             out.push(Diag::warning("J029", text).at_opt(j.origin.as_ref()).about(&j.name).about(&s.name).help(help));
+        }
+    }
+}
+
+/// Buttons that are there to stop the machine, and no `stop` that says what is dead once they are pressed.
+fn unpromised(m: &Machine, out: &mut Diags) {
+    for (unit, u) in m.units.iter().enumerate() {
+        let d = m.design(unit);
+        let buttons = (0..d.parts.len()).filter(|p| !u.replaced.contains(p) && crate::safety::stops(d, *p).is_some());
+        for part in buttons.filter(|p| !m.stops.iter().any(|s| (s.unit, s.part) == (unit, *p))) {
+            let name = m.part_name(unit, part);
+            let text = format!("{name} is there to stop something, and no `stop` of the machine says what is dead once it is pressed");
+            let help = format!(
+                "`stop halt {{ press {name}; cuts UNIT/NET ..1V; within 100ms }}`: `check` then looks for a way past it, and `sim` measures it"
+            );
+            out.push(Diag::note("J039", text).at_opt(u.origin.as_ref()).about(&u.name).help(help));
         }
     }
 }

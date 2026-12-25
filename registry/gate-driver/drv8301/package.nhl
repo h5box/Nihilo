@@ -8,6 +8,8 @@ use model/converter
 part Drv8301 {
     class other
     brief "TI DRV8301, three-phase gate driver for 6 V to 60 V with two current amplifiers, set over SPI, HTSSOP-56"
+    // One of a pair waits until the gate of the other is low, in both modes.
+    param keeps-apart text "GH_A GL_A; GH_B GL_B; GH_C GL_C"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
     // 2 mA are recommended.
     cell report { supply VDD_SPI; vih 2V; vil 0.8V; drive 100ohm; max 7mA }
@@ -174,6 +176,8 @@ part Drv8301 {
 part Drv8302 {
     class other
     brief "TI DRV8302, three-phase gate driver for 8 V to 60 V with two current amplifiers, set by pins, HTSSOP-56"
+    // One of a pair waits until the gate of the other is low, in both modes.
+    param keeps-apart text "GH_A GL_A; GH_B GL_B; GH_C GL_C"
     cell logic { vih 2V; vil 0.8V; absolute -0.3V..7V; max 1mA; pull 100k }
     cell report { vih 2V; vil 0.8V; drive 100ohm; max 2mA }
     // 1 to 4, 50 to 52, 55 and 56 belong to the buck converter: 1.5 A, 0.8 V at VSENSE, a Schottky diode from ground to

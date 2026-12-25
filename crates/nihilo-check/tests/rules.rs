@@ -1309,6 +1309,31 @@ fn nobody_said_what_must_hold() {
     assert!(!without.contains(&"H013".into()) && !without.contains(&"H014".into()));
 }
 
+/// A button that is there to stop a device, and what is said of it.
+#[test]
+fn a_stop_and_no_promise() {
+    let button = |param: &str, safety: &str| {
+        let part = format!(
+            "part Halt {{ class switch; {param}; pin 1 A passive; pin 2 B passive; through A B; stimulus pressed 0 0..1 \"a hand\"\nstimulus other 0 0..1 \"a hand\""
+        );
+        let text = format!(
+            "use checked\nuse chip/tiny\n{part}\nmodel {{ switch s A B closed 1 }}\n\
+             footprint \"K\" {{ pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 3mm 0mm }} }}\ndevice T {{ {BASE}\n net HELD\n halt: Halt\n halt.A -- V3\n halt.B -- HELD\n\n {safety} }}"
+        );
+        check(&text).0.into_iter().find(|d| d.code == "J039").map(|d| (d.severity, d.subject, d.message))
+    };
+    let stops = "param stops text \"pressed\"";
+    let (severity, subject, said) = button(stops, "").unwrap();
+    assert_eq!((severity, &subject[..]), (nihilo_ir::Severity::Note, &["halt".to_string()][..]));
+    assert_eq!(said, "halt is there to stop this device, and nothing says what is dead once it is pressed");
+    // Another promise is none for this button, and neither is one of what else it can do.
+    assert!(button(stops, "safety { volts V3 ..4V }").is_some());
+    assert!(button(stops, "safety { when set halt.other 1 { volts HELD ..1V within 10ms } }").is_some());
+    assert!(button(stops, "safety { when set halt.pressed 1 { volts HELD ..1V within 10ms } }").is_none());
+    // A button of which its package says nothing.
+    assert!(button("param size length 6mm", "").is_none());
+}
+
 /// Only what hangs on its output goes through a regulator, whatever a motor takes in front of it.
 #[test]
 fn what_is_behind_a_regulator() {
