@@ -1,0 +1,42 @@
+// Repro 08-22: ESP32-C3 power.c:94,217-232 enters direct-boot flash with
+// mstatus.MIE=0 (0x1800) and INTERRUPT_CORE0_CPU_INT_THRESH_REG=0, whereas the
+// real ESP32-C3 mask ROM (verified on Espressif QEMU at instruction 0) enters
+// flash with mstatus.MIE=1 (0x00000008) and CPU_INT_THRESH_REG=1. Rust esp-hal
+// (esp-hal/src/interrupt/riscv/basic.rs:5) relies on that ROM state and never
+// sets mstatus.MIE or CPU_INT_THRESH, so 100% of esp-hal interrupts never fire.
+use mcu/esp32c3
+use passive
+use world/bench-supply
+use world/terminal
+
+device Repro08_22 {
+    brief "ESP32-C3 ROM direct-boot mstatus.MIE and CPU_INT_THRESH handoff (esp-hal interrupts)"
+    board {
+        size 35mm x 35mm
+        place mcu edge top
+    }
+
+    net V3V3 3.3V
+    net GND ground
+
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+        pc: Terminal(115200baud)
+        pc.GND -- GND
+        pc.RX -- mcu.IO21
+        pc.TX -- mcu.IO20
+    }
+}
+
+scenario run for 100ms {
+    at 0s set supply.volts 3.3V
+    expect pc "IRQ_OK" by 80ms
+}
