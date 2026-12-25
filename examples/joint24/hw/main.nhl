@@ -227,8 +227,9 @@ device Joint24 {
     permitted.Y -- drv.ENABLE
     // The firmware looks at the line itself and stops its pulses: one broken part between the line and ENABLE leaves
     // that way, one in this way leaves the other.
-    STOP -- rwatch: Res(10k) -- mcu.in(permit)
-    mcu.in(permit) -- rlost: Res(100k) -- GND
+    // 100k: pins of several joints that go mad together cannot hold the line up against the resistor at its end.
+    STOP -- rwatch: Res(100k) -- mcu.in(permit)
+    mcu.in(permit) -- rlost: Res(1M) -- GND
     mcu.in(permit) -- cwatch: Cap(1nF) -- GND
     mcu.in(permit) -- dwatch: Esd5z5v0 -- GND
 
