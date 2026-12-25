@@ -13,8 +13,8 @@ There is no editor to draw in. The agent changes the text, reads the diagnostics
 
 | | |
 |---|---|
-| Ran on a real chip | Only the ESP32-C3, on a board from a shop: {CHIP_RECORDS} records, and long runs of {CHIP_HOURS} hours in all. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
-| Ran on real computers | Linux on x86-64 and one with Windows 11. macOS and Linux on ARM only on the machines of GitHub |
+| Ran on a real chip | Only the ESP32-C3, on a board from a shop: 32 records, and five long runs of 12.7 hours together, not all with the same firmware. The firmware of the arm board answered 27 questions there with the same bytes as in the simulation. The chip also found a driver that was right in the simulation and lost data in reality: [docs/TRUTH.md](docs/TRUTH.md) |
+| Ran on real computers | Linux on x86-64, and one with Windows 11: 13 steps, among them a whole `fab`, a live run and folder names with blanks and Chinese, ended as on Linux, and all 201 files written were the same byte for byte. The reports of 3 of 23 scenarios of the arm board differed in the last digits, because the two systems calculate sine and square root differently. macOS and Linux on ARM only on the machines of GitHub |
 | Compared with the work of others | The circuit with ngspice, instructions with QEMU, boards with KiCad, solid parts with OpenCASCADE, arms with MuJoCo, and measurements that others have published. The published firmware of three motor controllers, ODrive, moteus and KRC, turns simulated motors without a byte changed. LeRobot, unchanged too, moves the simulated arm |
 | **Not yet** | **No board of ours has been through a factory.** Firmware for the other six microcontrollers has never run on a real chip. Motors, arms and machines have moved in the simulation only |
 
@@ -65,17 +65,41 @@ nihilo sim
 ```
 
 ```text
-{SIM_OUTPUT}
+boot         passed   2.5 s simulated, 18 times real time
+  ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
+  ok    expect term "monitor 0.1.0" by 1s        at 169.983ms
+  ok    expect term "T=23.0" by 2s               at 259.111ms
+  ok    expect lit oled 200..                    1066 pixels
+  ok    expect term never "ERR"                  not received
+  ok    expect frequency tone ..1Hz              0Hz
+too-hot      passed   5 s simulated, 5.4 times real time
+  ok    expect term "ALARM" by 2.8s          at 2.231607s
+  ok    expect term "MUTED" by 3.8s          at 3.521268s
+  ...
 ```
 
-Lay out the board, build the enclosure, attack the device, plan the production test. The files for the factory are written only if everything passes. That takes minutes for a small board and hours for one of a robot:
+Lay out the board, build the enclosure, attack the device, plan the production test. The files for the factory are written only if everything passes; an attack whose effect no scenario looks at counts as `not judged`, not as a failure. That takes minutes for a small board and hours for one of a robot:
 
 ```bash
 nihilo fab
 ```
 
 ```text
-{FAB_OUTPUT}
+...
+monitor 0.1.0: 7 scenarios passed, 22 promises kept
+attacks   303 survived, 2 not judged
+          judged by scenario `boot`, 2.5 s long, unless a finding names another
+          ...
+heat      usb.ldo at 62 C inside, with 50 C around the device
+test      finds 80 % of 220 assembly mistakes in 87 s, with 7 contacts and 2 plugs
+          93 % of the 190 that an instrument can show; only looking finds 26
+          a board passes even without buzzer.dfly, drx, dtx, usb.tvs
+outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
+weight    21 to 50 g
+cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
+          parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
+
+build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
 ```
 
 For a first look take `nihilo fab --draft`. A small board has its pictures, size and price in less than a minute; then it computes how many assembly mistakes the test would find, unless it expects more than a minute for that: `nihilo fab` does it in any case.
@@ -86,7 +110,7 @@ Look at the result. This writes `build/view.html`, a page with board and enclosu
 nihilo view
 ```
 
-Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell, `wifi` a lamp on the network, `lever` a small machine of two boards, a cable and a joint.
+Other beginnings: without `--from` a light that blinks, `battery` a thermometer with a display and a lithium cell, `wifi` a lamp on the network (`check` warns that the maker of its radio module no longer recommends it for new designs), `lever` a small machine of two boards, a cable and a joint.
 
 ## Commands
 
@@ -112,7 +136,7 @@ Other beginnings: without `--from` a light that blinks, `battery` a thermometer 
 | `compare` | Lay what a real device wrote to its serial port beside what the simulated one writes |
 | `replay` | Play the record of a real black box to the simulated device: when the two part, in what, and which number of the design explains it best |
 | `decompile` | Turn the factory files of an existing board into a project |
-| `explain` | Look up a diagnostic code, a part, a word of the language or a document |
+| `explain` | Look up a diagnostic code, a part, a word of the language, a header for firmware, a command or a document |
 | `mcp` | Serve the commands to an agent |
 
 Every command has `--help`, and `--json` prints one JSON object instead of text.
@@ -133,11 +157,11 @@ None of these has been built. When somebody presses the emergency stop, an arm f
 
 | | What it is | How far it is |
 |---|---|---|
-| [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | {STATE_ARM_DRIVER} |
-| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | {STATE_JOINT24} |
-| [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | {STATE_ARM6} |
-| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | {STATE_BRAIN} |
-| [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | {STATE_WALKER} |
+| [arm-driver](examples/arm-driver) | Board for the desktop arm SO-101: six bus servos, USB, an emergency stop that needs no firmware | `check` and `sim` pass, but `fab` refuses the files for the factory: do not order this version. 470 of 472 attacks end well. In the other two the supply comes back while the servos already draw 7.6 A; the board takes that for a short, stays off and waits until somebody presses its button |
+| [joint24](examples/joint24) | A joint for 24 V: brushless motor, magnetic encoder, CAN FD, 10 A for good, four layers | `check` and `sim` pass. `fab` has written the files for the factory: 220 of 252 attacks leave the joint as it was, after 32 it works again, none does damage. How to test the finished boards is not worked out |
+| [arm6](examples/arm6) | Arm with six joints: three of those above, three servos, and a hub | `check` passes, and `sim` runs the whole arm: four boards with their firmware, motors, links and cables. Nothing was found that keeps base, shoulder or elbow powered after the button; the wrist may go on pushing for a while. `fab` of the hub has not been run to the end with this version |
+| [brain](examples/brain) | Carrier for a Raspberry Pi CM5: two CAN FD buses, USB, inertial sensor, emergency stop, 24 V | `check` and `sim` pass; the CM5 itself is only played. An earlier circuit went through the whole `fab`: 311 attacks, 135.39 USD each if you make five. It has not been run again since |
+| [walker](examples/walker) | Biped of ten bus servos: MuJoCo has the bodies and the ground; servos, bus, board and firmware run here | In the simulation it walks 0.42 m in 8 s and does not fall. There are no files to build it from |
 
 How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md).
 
@@ -145,9 +169,9 @@ How a controller does on the whole arm: [docs/CONTROLLER.md](docs/CONTROLLER.md)
 
 - Seven microcontrollers: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, RP2354A. A device may have several, each with its own firmware. The radio of the ESP32-C3 is not used; a module that brings its firmware along does WLAN. No mains voltage.
 - Boards with two, four or six layers; enclosures and brackets printed or milled. The files follow the rules of JLCPCB. Prices for four and six layers are estimates, and nobody has ordered with these files.
-- {PARTS} order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain model`.
+- 677 order numbers that you can buy, each with its datasheet and a price with a date, and things that exist only in the simulation: USB host, terminal, router, load. Common circuits (RS-485, CAN, a supply of 3.3 V) take one line. What is missing you write in the project: `nihilo explain packages`, and for its model in C `nihilo explain model`.
 - Emergency stop: Nihilo searches for a way in which something stays alive after the button is pressed, and says if it found none. That does not replace a person who knows safety. When you switch on a machine that moves, stand back and keep a hand on the switch of the supply.
-- A whole machine runs slower than reality: one second of the arm with six joints takes a core about {ARM6_SECONDS} s, of one joint {JOINT24_SECONDS} s, of the servo board {ARM_DRIVER_SECONDS} s.
+- A whole machine runs slower than reality: one second of the arm with six joints takes a core about 200 s, of one joint 15 s, of the servo board 2 s.
 - It asks no supplier. Prices and stock are those of the day that each package names. Nothing is ordered by itself.
 - A project is a program: the models it brings along are C, compiled and run on your computer. Read a project of somebody else before you run it.
 

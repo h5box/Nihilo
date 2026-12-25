@@ -14,8 +14,8 @@
 
 | | |
 |---|---|
-| 在真芯片上跑过 | 只有 ESP32-C3，一块买来的开发板：{CHIP_RECORDS} 份记录，{CHIP_HOURS} 小时长跑。机械臂控制板的固件在上面回答了 27 个问题，和仿真一个字节不差。真芯片也查出过一个仿真里全对、实际却丢数据的驱动，见 [docs/TRUTH.md](docs/TRUTH.md) |
-| 在真电脑上跑过 | Linux（x86-64）和一台 Windows 11；macOS 和 ARM 上的 Linux 只在 GitHub 的机器上跑过 |
+| 在真芯片上跑过 | 只有 ESP32-C3，一块买来的开发板：32 份记录；五次长跑，一共 12.7 小时，固件不全是同一版。机械臂控制板的固件在上面回答了 27 个问题，和仿真一个字节不差。真芯片也查出过一个仿真里全对、实际却丢数据的驱动，见 [docs/TRUTH.md](docs/TRUTH.md) |
+| 在真电脑上跑过 | Linux（x86-64），和一台 Windows 11：试了 13 步，包括一次完整的 `fab`、实时运行、带空格和中文的文件夹名，结果和 Linux 上一样，写出的 201 个文件一个字节不差；只有机械臂控制板 23 个场景里的 3 个，报告的最后几位数字不同，因为两个系统算正弦和平方根的方法不一样。macOS 和 ARM 上的 Linux 只在 GitHub 的机器上跑过 |
 | 和别人的东西对过 | 电路对 ngspice，指令对 QEMU，电路板对 KiCad，三维零件对 OpenCASCADE，手臂对 MuJoCo，还有别人公布的实测。ODrive、moteus、KRC 三家电机控制器公开发布的固件，一个字不改就能让仿真里的电机转起来；机器人软件 LeRobot 一个字不改就能带动仿真手臂 |
 | **还没有过** | **没有一块我们自己的板子进过工厂。** 另外六种单片机的固件没有在真芯片上跑过；电机、手臂和整机只在仿真里动过 |
 
@@ -66,17 +66,41 @@ nihilo sim
 ```
 
 ```text
-{SIM_OUTPUT}
+boot         passed   2.5 s simulated, 18 times real time
+  ok    expect volts V3V3 3.2V..3.4V from 400ms  3.301V
+  ok    expect term "monitor 0.1.0" by 1s        at 169.983ms
+  ok    expect term "T=23.0" by 2s               at 259.111ms
+  ok    expect lit oled 200..                    1066 pixels
+  ok    expect term never "ERR"                  not received
+  ok    expect frequency tone ..1Hz              0Hz
+too-hot      passed   5 s simulated, 5.4 times real time
+  ok    expect term "ALARM" by 2.8s          at 2.231607s
+  ok    expect term "MUTED" by 3.8s          at 3.521268s
+  ...
 ```
 
-布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件。小板子要几分钟，机器人的板子要几个小时：
+布局布线、外壳、攻击测试、产线测试，全部通过才会写出工厂文件；没有场景能看出结果的攻击，记作 `not judged`（未判定），不算失败。小板子要几分钟，机器人的板子要几个小时：
 
 ```bash
 nihilo fab
 ```
 
 ```text
-{FAB_OUTPUT}
+...
+monitor 0.1.0: 7 scenarios passed, 22 promises kept
+attacks   303 survived, 2 not judged
+          judged by scenario `boot`, 2.5 s long, unless a finding names another
+          ...
+heat      usb.ldo at 62 C inside, with 50 C around the device
+test      finds 80 % of 220 assembly mistakes in 87 s, with 7 contacts and 2 plugs
+          93 % of the 190 that an instrument can show; only looking finds 26
+          a board passes even without buzzer.dfly, drx, dtx, usb.tvs
+outside   54.8 x 42.8 x 14.9 mm, and 1.0 mm stand out of the lid, no lower because of oled; ...
+weight    21 to 50 g
+cost      5.73 USD per device at 100 pieces, the work of printing, shipping and taxes not included
+          parts 3.70, bare boards 0.33, set-up and stencil 0.34, feeders 0.34, surface joints 0.48, joints by hand 0.17, printed plastic 0.35, screws 0.03
+
+build/fab: 48 files; order.md says how to order, `nihilo deploy` prepares it
 ```
 
 只想先看看，用 `nihilo fab --draft`。小板子不到一分钟就有电路板的图、尺寸和价格；接着算产线测试能查出多少装配错误；估计要一分钟以上时不算，那要等 `nihilo fab`。
@@ -87,7 +111,7 @@ nihilo fab
 nihilo view
 ```
 
-想从别的样子开始：不带 `--from` 是一盏会闪的灯，`battery` 是锂电池供电、带屏的温湿度计，`wifi` 是联网的灯，`lever` 是两块板、一根线、一个关节的小机器。
+想从别的样子开始：不带 `--from` 是一盏会闪的灯，`battery` 是锂电池供电、带屏的温湿度计，`wifi` 是联网的灯（`check` 会提醒：无线模块的厂家不再推荐新设计用它），`lever` 是两块板、一根线、一个关节的小机器。
 
 ## 命令
 
@@ -113,7 +137,7 @@ nihilo view
 | `compare` | 把真设备在串口上说的话和仿真逐行对比，列出不一致的 |
 | `replay` | 把真机“黑匣子”的记录放给仿真设备重演，指出从哪一刻、哪个量开始不一样，以及设计里哪个数字最能解释 |
 | `decompile` | 把一块现有电路板的工厂文件还原成项目 |
-| `explain` | 查诊断代码、元件、语言里的词和文档 |
+| `explain` | 查诊断代码、元件、语言里的词、固件头文件、命令和文档 |
 | `mcp` | 供智能体调用的 MCP 服务 |
 
 每个命令加上 `--help` 说明用法，加上 `--json` 就输出一个 JSON 对象。
@@ -134,11 +158,11 @@ nihilo view
 
 | | 是什么 | 做到哪一步 |
 |---|---|---|
-| [arm-driver](examples/arm-driver) | 桌面机械臂 SO-101 的控制板：六只总线舵机，USB 接电脑，急停不靠固件 | {STATE_ARM_DRIVER} |
-| [joint24](examples/joint24) | 24 V 的关节：无刷电机、磁编码器、CAN FD，持续 10 A，四层板 | {STATE_JOINT24} |
-| [arm6](examples/arm6) | 六轴机械臂：三个上面那种关节、三只舵机、一块集线板 | {STATE_ARM6} |
-| [brain](examples/brain) | 主控板：载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电 | {STATE_BRAIN} |
-| [walker](examples/walker) | 十个总线舵机的双足：MuJoCo 管身体和地面，舵机、总线、板子和固件在这里跑 | {STATE_WALKER} |
+| [arm-driver](examples/arm-driver) | 桌面机械臂 SO-101 的控制板：六只总线舵机，USB 接电脑，急停不靠固件 | `check`、`sim` 全过，但 `fab` 不给工厂文件：这一版不要下单。472 种攻击里 470 种结果良好；另外两种是恢复供电时舵机已经在取 7.6 A，板子当成短路，一直断开，等人按它的按钮 |
+| [joint24](examples/joint24) | 24 V 的关节：无刷电机、磁编码器、CAN FD，持续 10 A，四层板 | `check`、`sim` 全过。`fab` 已经写出工厂文件：252 种攻击里 220 种毫无影响，32 种过后恢复工作，没有一种造成损坏。做好的板子怎么测，还没有算出来 |
+| [arm6](examples/arm6) | 六轴机械臂：三个上面那种关节、三只舵机、一块集线板 | `check` 通过，`sim` 跑的是整条手臂：四块板和固件、电机、连杆、线。按下急停后，没有找到还能给底座、大臂、小臂供电的路；手腕可能还会推一会儿。集线板的 `fab` 在这一版没有跑完过 |
+| [brain](examples/brain) | 主控板：载一块树莓派 CM5，两路 CAN FD、USB、惯性传感器、急停，24 V 供电 | `check`、`sim` 全过，CM5 本身只是由仿真扮演。早先的电路跑完过整个 `fab`：311 种攻击，做五块每块 135.39 美元；此后没有再跑 |
+| [walker](examples/walker) | 十个总线舵机的双足：MuJoCo 管身体和地面，舵机、总线、板子和固件在这里跑 | 仿真里 8 秒走 0.42 米，没有摔倒。没有可以照着做的文件 |
 
 一套控制程序在整条手臂上表现如何，见 [docs/CONTROLLER.md](docs/CONTROLLER.md)。
 
@@ -146,9 +170,9 @@ nihilo view
 
 - 单片机七种：CH32V003、ESP32-C3、STM32G031、STM32G431、STM32G474、STM32F405、RP2354A。一台设备里可以有几颗，各跑各的固件。ESP32-C3 自己的无线不用，联网靠外接一个自带固件的模块。不做市电。
 - 电路板两层、四层或六层；外壳和结构件 3D 打印或机加工。工厂文件按嘉立创（JLCPCB）的规则做；四层和六层的价格是估计，还没有人用这些文件订过。
-- 元件库有 {PARTS} 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机、舵机、减速器、驱动、编码器、传感器、逻辑、通信、存储、接插件；还有只在仿真里出现的 USB 主机、串口终端、路由器、负载。常用的整段电路（RS-485、CAN、3.3 V 供电等）一行就能用。缺的可以在项目里自己写，`nihilo explain model` 有说明。
+- 元件库有 677 个能直接下单的型号，每个写明手册出处和哪一天的价格：电源、电池、电机、舵机、减速器、驱动、编码器、传感器、逻辑、通信、存储、接插件；还有只在仿真里出现的 USB 主机、串口终端、路由器、负载。常用的整段电路（RS-485、CAN、3.3 V 供电等）一行就能用。缺的可以在项目里自己写，先读 `nihilo explain packages`，仿真模型怎么写见 `nihilo explain model`。
 - 急停：Nihilo 会找按下以后还有没有办法让什么东西继续带电；找不到，就只说没有找到。这不能代替懂安全的人。会动的机器第一次通电，人离远一点，手放在电源开关上。
-- 整机仿真比现实慢：六轴机械臂的一秒，一个核大约要算 {ARM6_SECONDS} 秒，一个关节 {JOINT24_SECONDS} 秒，一块舵机控制板 {ARM_DRIVER_SECONDS} 秒。
+- 整机仿真比现实慢：六轴机械臂的一秒，一个核大约要算 200 秒，一个关节 15 秒，一块舵机控制板 2 秒。
 - 不联网：价格和库存是元件包里写明日期的那一天的，下单也不会自动发生。
 - 项目就是程序：项目里自带的元件模型是 C 代码，仿真时在你的电脑上编译并运行。别人的项目，看过再跑。
 
