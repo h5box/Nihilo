@@ -1,0 +1,20 @@
+// C004 C050
+// C050 because the firmware of the test beside it finds no controller here.
+// The servo's signal line is a 5 V TTL bus (Feetech STS3215 Ed. A/0 p. 8) and does not survive 12 V.
+use servo/sts3215
+use world/bench-supply
+
+device Wrong {
+    net V12 12V
+    net GND ground
+    s: Sts3215C018
+    s.VCC -- V12
+    s.GND -- GND
+    s.SIGNAL -- V12
+    harness {
+        supply: BenchSupply
+        supply.P -- V12
+        supply.N -- GND
+    }
+    board { test-points none }
+}
