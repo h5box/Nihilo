@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 1V
+why = slow-gate-and-pulsed-supply with a heater of 8 ohm where 10 kohm were: whatever hangs at ground or at a supply by 10 ohm or less counts as standing still, although a transistor switches it; with 12 ohm the answer is J024

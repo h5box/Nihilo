@@ -1,0 +1,33 @@
+n-channel-behind-pulses: after the press
+.options temp=25 tnom=25
+.model ao3400a nmos level=1 vto=1.45 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model ao3400a_least nmos level=1 vto=0.65 kp=140 lambda=0.073 rd=0.017 is=1e-30
+.model body3400 d is=1.76e-10 n=1.204 rs=0.0125
+.model ao3401a pmos level=1 vto=-1.263 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model ao3401a_least pmos level=1 vto=-0.5 kp=37.4 lambda=0.048 rd=0.038 is=1e-30
+.model body3401 d is=3.01e-8 n=1.511 rs=0.0345
+vhigh high 0 24
+mq3 pulsed g3 high high ao3401a
+dq3 pulsed high body3401
+cgs3 g3 high 838p
+cgd3 g3 pulsed 167p
+r9 high g3 1k
+r10 g3 half 1k
+mq4 half g4 0 0 ao3400a
+vpin g4 0 pulse(0 5 0 20n 20n 50u 100u)
+r7 pulsed 0 1k
+mq1 pulsed g out out ao3400a
+dq1 out pulsed body3400
+* What the package of the transistor says: 816 pF to its source and 120 pF to its drain.
+cgs1 g out 816p
+cgd1 g pulsed 120p
+r3 g out 100k
+c1 out 0 10u
+rl out 0 10k
+.control
+tran 500n 100m 0 500n
+meas tran l0 avg v(out) from=80m to=100m
+echo v(out) = $&l0
+quit
+.endc
+.end
