@@ -1759,6 +1759,30 @@ fn currents_of_a_run_move_the_board_and_nothing_else() {
     assert!(note(&run(&["fab", "--draft", "--effort", "1"])).is_none());
 }
 
+#[test]
+fn draft_knows_currents_after_sim() {
+    for (tag, sim_args) in [("fast", &["sim"][..]), ("exact", &["sim", "--exact"][..])] {
+        let dir = Dir::new(&format!("draft-after-sim-{tag}"));
+        with_hardware(&dir, STRIP);
+        let cache = dir.0.join("cache");
+        let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+        let sim = run(sim_args);
+        assert_eq!(sim["ok"], true, "{tag}: {sim:#}");
+        let draft = run(&["fab", "--draft", "--effort", "1"]);
+        assert_eq!(draft["result"]["currents_known"], true, "{tag}: {draft:#}");
+        let f031 = draft["diagnostics"].as_array().unwrap().iter().find(|d| d["code"] == "F031");
+        assert!(f031.is_some_and(|d| d["help"].as_str().unwrap().contains("`net VIN 12V amps 10A`")), "{tag}: {draft:#}");
+        let text = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"))
+            .current_dir(&dir.0)
+            .env("NIHILO_CACHE", &cache)
+            .args(["fab", "--draft", "--effort", "1"])
+            .output()
+            .unwrap();
+        let stdout = String::from_utf8(text.stdout).unwrap();
+        assert!(!stdout.contains("no scenario of this source has run yet"), "{tag}: {stdout}");
+    }
+}
+
 /// Names of small parts give way first, and whoever orders the board hears of it.
 #[test]
 fn names_without_room_are_told() {

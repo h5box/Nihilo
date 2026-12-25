@@ -86,7 +86,10 @@ impl Known {
         }
         self.runs = runs;
         // Those of a package, to the last digit.
-        if fidelity == Fidelity::Exact && !self.runs.is_empty() {
+        if (fidelity == Fidelity::Exact || fidelity == nihilo_native::final_word(d))
+            && !self.runs.is_empty()
+            && self.runs.len() == d.scenarios.len()
+        {
             keep_currents(&s.project, &shown_by(d, &self.runs));
         }
         self.found.extend(nihilo_native::findings(d, &self.runs));

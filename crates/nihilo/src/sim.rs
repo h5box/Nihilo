@@ -148,6 +148,12 @@ impl Sim {
             options.waves.extend(waves.iter().filter(|w| !options.waves.contains(w)).copied().collect::<Vec<_>>());
         }
         let Played { mut runs, kept } = played(&s, &image, &scenarios, fidelity, &options, &mut found, &mut ctx.watch());
+        if !runs.is_empty() && runs.len() == d.scenarios.len() {
+            let final_fidelity = fidelity == Fidelity::Exact || fidelity == nihilo_native::final_word(d);
+            if final_fidelity || crate::stages::currents_of(&s.project).is_none() {
+                crate::stages::keep_currents(&s.project, &crate::known::shown_by(d, &runs));
+            }
+        }
         for n in runs.iter_mut().flat_map(|r| &mut r.nodes) {
             n.waves.retain(|w| waves.contains(&w.net));
             n.waves.sort_by_key(|w| waves.iter().position(|net| *net == w.net));
