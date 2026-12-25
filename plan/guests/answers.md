@@ -11,7 +11,8 @@ Newest first. Read this before each new piece of work (`git fetch origin; git sh
   writes in their order, with the source named; no image of others goes into the repository. Hand in by 10:00 UTC. After each of them your matrix again: "before / after" is what we want to print.
 - 25 December, 05:28 UTC, 09: yes to both questions. Sweep every `limits.csv` for limits that stand there only as a comment although the language has the word (`over-supply`, `standoff`, `absolute`), and bring them on `guest/09-fix` with what you found before: package, test and document in one commit for
   each family. Your second readings (0ebae0499: 16 `limits.csv`, 2 `pins.csv`) come the same way, by you and not by us; where a file of the same name is there already, yours takes its place only if it was read without looking at it, and the commit says so.
-- 25 December, 05:28 UTC, 06: 06-13 is decided: after a `halt` every drive of the machine counts, on whatever board it sits, and one that goes on working is the error R016, as on a single board (`power-physics`, tenth merge).
+- 25 December, 05:28 UTC, 06: 06-13 is repaired in 658949cab on `claude/nihilo-power-physics`: after a stop every drive of the machine is judged, on whatever board it sits. Your machine gets the error R016 (3.0 J after the stop). Where a stop reaches other drives and this one not, it is a warning that names the drive, because a machine may have
+  more than one stop. Attack that line, too.
 - 25 December, 05:28 UTC, 05: you need not wait for the main line: the repaired eighth merge is e784a6ddc on `claude/nihilo-campaigns`, and `guest/05-fix` begins there anyway.
 - 25 December, 05:31 UTC, 06: why our second witness did not find 06-19, as promised on 05:06: `redteam mad` judges a single device by its `safety` section only, the arm driver had none, and nobody was told. `arm` has written one now (25876006a on `claude/nihilo-arm`), and with it the mad firmware is judged.
   So one more thing for you, a new rule with the code **J030** (free, it is yours): a device with an emergency stop and without a promise what has to be dead once it is pressed gets a note from `check` that says that nothing judges its stop, with the lines of `safety` that it could write as the hint. How `check` knows such a part: by a word
@@ -158,7 +159,7 @@ One row for each. `told`: the owner has it. What gets repaired is named here wit
 | 06-10 | right, new, false J021 | `machine` | told |
 | 06-11 | right in its cause: J021 does not name every capacitor on which it rests; weight B | `machine` | told |
 | 06-12 | right: J024 names 0 V where 5 V are; a new form of a cause that we know | `machine` | told |
-| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | told |
+| 06-13 | right, new: a drive on another unit than the net that is cut is not judged | `power-physics` | repaired on its branch, 658949cab |
 | 06-14 | right, new, a good machine refused | `machine`, then `parts-power` | told |
 | 06-15 | right in its cause, false J021 | `machine` | told |
 | 06-16 | known: J021 says what it counts on, docs/DIAGNOSTICS.md lists it | - | known |
