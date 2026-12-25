@@ -2,11 +2,10 @@
 
 use super::Heard;
 use super::wire::Reader;
-use crate::functions::Functions;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, FirmwareUse, Frame, LogLine, NetStress, NodeReport, PartClass, PartStress, PinKind, PinRef, PinStress, Pulses,
-    SupplyUse, Warmth, Wave,
+    BITES_TOLD, Design, ElementKind, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
+    PartStress, PinKind, PinRef, PinStress, Pulses, SupplyUse, Together, Warmth, Wave,
 };
 use std::ops::Range;
 
@@ -28,11 +27,12 @@ pub struct Layout<'a> {
     pub numbers: &'a Numbers,
     /// Parts that show text.
     pub consoles: &'a [bool],
-    pub functions: &'a Functions,
     pub now: u64,
 }
 
 const PICOSECOND: f64 = 1e12;
+/// What a usual processor does in a second, in the unit of `nh_circuit_work` in `rt/nh_circuit.h`.
+const WORK_PER_SECOND: f64 = 8e7;
 
 impl Layout<'_> {
     /// The report on one device. `None`: that is not what the runtime writes.
@@ -62,11 +62,13 @@ impl Layout<'_> {
             ..SupplyUse::default()
         };
         for _ in &self.d.parts {
-            n.parts.push(part(r, mean)?);
+            n.parts.push(part(r, mean, seconds)?);
         }
         (n.pins, n.nowhere, n.hanging) = self.pins(r)?;
+        let mut work = Vec::new();
         for net in 0..self.numbers.net_count() {
             let stress = net_stress(r, span, origin)?;
+            work.push(r.f64()?);
             if net < self.d.nets.len() {
                 n.nets.push(stress);
             }
@@ -77,6 +79,8 @@ impl Layout<'_> {
                 stress.fastest = fastest;
             }
         }
+        work.truncate(self.d.nets.len());
+        n.laborious = self.laborious(&work, span);
         n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
@@ -92,6 +96,27 @@ impl Layout<'_> {
             n.waves.push(wave(r, step, seconds)?);
         }
         Some((n, seen(Reader(r.text()?))?))
+    }
+
+    /// The circuit that takes most of the work, if that is more than a processor does in the same time. All nets of
+    /// one circuit bring the same number.
+    fn laborious(&self, work: &[f64], span: f64) -> Option<Laborious> {
+        let most = work.iter().copied().fold(0.0, f64::max);
+        if most <= WORK_PER_SECOND * span || span <= 0.0 {
+            return None;
+        }
+        let mut each = work.to_vec();
+        each.sort_by(f64::total_cmp);
+        each.dedup();
+        let inside = |net: &NetId| work[*net] == most;
+        let pins = |net: NetId| self.d.parts.iter().flat_map(|p| &p.pins).filter(|n| **n == Some(net)).count();
+        let bridges = |p: PartId| self.d.parts[p].elements.iter().any(|e| e.kind == ElementKind::Bridge);
+        Some(Laborious {
+            net: (0..work.len()).filter(inside).max_by_key(|&net| (pins(net), std::cmp::Reverse(net)))?,
+            bridges: (0..self.d.parts.len()).filter(|&p| bridges(p) && self.d.parts[p].pins.iter().flatten().any(inside)).collect(),
+            share: most / each.iter().sum::<f64>(),
+            pace: most / WORK_PER_SECOND / span,
+        })
     }
 
     /// Datasheets count from the ground of the part, which need not be that of the device: a chip that
@@ -124,7 +149,7 @@ impl Layout<'_> {
         let mut lines = Vec::new();
         for _ in 0..r.u64()? {
             let (at, part, fault) = (r.u64()?, r.u32()? as usize, r.u32()? != 0);
-            let text = self.functions.name(part, String::from_utf8_lossy(r.text()?).into_owned());
+            let text = String::from_utf8_lossy(r.text()?).into_owned();
             lines.push(LogLine { at: seconds(at), part: self.d.parts.get(part)?.path.clone(), text, fault });
         }
         match r.u64()? {
@@ -165,9 +190,14 @@ impl Layout<'_> {
     }
 }
 
-fn part(r: &mut Reader, mean: impl Fn(f64) -> f64) -> Option<PartStress> {
+fn part(r: &mut Reader, mean: impl Fn(f64) -> f64, moment: impl Fn(u64) -> f64) -> Option<PartStress> {
     let (coulombs, peak_amps, peak_volts, joules, peak_watts) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
-    Some(PartStress { avg_amps: mean(coulombs), peak_amps, peak_volts, avg_watts: mean(joules), peak_watts, ..PartStress::default() })
+    let (times, with, seconds, amps, heat) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let together = (times > 0.0).then(|| Together { with: with as usize, times: times as u64, seconds, amps, watts: mean(heat) });
+    let (seconds, from, volts, across, on) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let loose = (seconds > 0.0).then(|| Loose { from: moment(from as u64), seconds, volts, across, on: on > 0.0 });
+    let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
+    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, ..PartStress::default() })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {

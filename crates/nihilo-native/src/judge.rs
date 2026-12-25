@@ -14,6 +14,8 @@ const FEEDS_AMPS: f64 = 1e-3;
 const FEEDS_SECONDS: f64 = 0.1;
 /// By so much a signal is above the supply when the upper protection conducts, and not the lower one.
 const CONDUCTS_VOLTS: f64 = 0.2;
+/// Whoever complains about a voltage where none should be is told of such ways from there on.
+const LEAKS_AMPS: f64 = 1e-4;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
 
@@ -72,7 +74,10 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
                 out.push(Overload { part: id, subject: p.path.clone(), what, value, limit, unit });
             }
         };
-        above("voltage", s.peak_volts, p.params.get("volts").map(|q| q.value).filter(|_| r.volts.is_none()).or(r.volts), Unit::Volt);
+        // At its own voltage a Zener diode begins to work: heat and current end that, not a few tenths of a volt more.
+        let begins = |volts: &f64| p.elements.iter().any(|e| e.params.get("bv").is_some_and(|bv| *bv <= 1.1 * volts));
+        let rated = r.volts.or_else(|| p.params.get("volts").map(|q| q.value).filter(|v| !begins(v)));
+        above("voltage", s.peak_volts, rated, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
         above("average current", s.avg_amps.max(s.second_amps), r.amps, Unit::Ampere);
@@ -92,19 +97,19 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     let mut out = Diags::default();
     let mut worst: BTreeMap<(String, &str), (&SimReport, Overload)> = BTreeMap::new();
     for r in runs {
-        let mut told = BTreeSet::new();
+        let (mut told, mut nowhere) = (BTreeSet::new(), BTreeSet::new());
         for c in r.checks.iter().filter(|c| !c.passed) {
             let mut broken = missed(d, r, c);
+            let node = r.nodes.get(c.node);
             // Often it is the reason, and once is enough.
+            if let Some(lost) = node.filter(|n| !nowhere.contains(&c.node) && undriven(d, r, n, c)).and_then(|n| into_nowhere(d, n)) {
+                broken.message += &lost;
+                nowhere.insert(c.node);
+            }
             if told.insert(c.node)
-                && let Some(n) = r.nodes.get(c.node)
+                && let Some(remarks) = node.and_then(|n| remarks(d, r, n, c))
             {
-                if let Some(lost) = into_nowhere(d, n) {
-                    broken.message += &lost;
-                }
-                if let Some(remarks) = remarks(n) {
-                    broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
-                }
+                broken.help = broken.help.map(|help| format!("{help}; {remarks}"));
             }
             out.push(broken);
         }
@@ -125,6 +130,7 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
             .data(serde_json::json!({ "what": o.what, "value": o.value, "limit": o.limit, "scenario": r.scenario }))
     }));
     budget(d, runs, &mut out);
+    empties(d, runs, &mut out);
     memory(runs, &mut out);
     doubts(d, runs, &mut out);
     fed_through_signals(d, runs, &mut out);
@@ -132,6 +138,8 @@ pub fn findings(d: &Design, runs: &[SimReport]) -> Diags {
     hanging(d, runs, &mut out);
     unwatched(d, runs, &mut out);
     too_fine(d, runs, &mut out);
+    crossed(d, runs, &mut out);
+    loose(d, runs, &mut out);
     runs.iter().for_each(|r| bitten(d, r, &mut out));
     out
 }
@@ -152,7 +160,12 @@ fn ending(line: &str) -> String {
 fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
     let wanted = c.text.strip_prefix("expect ").unwrap_or(&c.text);
     let text = format!("{}: expected {wanted}; seen: {}", place(r, c.node), c.measured);
-    let sim = format!("nihilo sim {}{}", r.scenario, if r.fidelity == Fidelity::Exact { " --exact" } else { "" });
+    let finer = match r.fidelity {
+        Fidelity::Fast => "",
+        Fidelity::Exact => " --exact",
+        Fidelity::Fine => " --fine",
+    };
+    let sim = format!("nihilo sim {}{finer}", r.scenario);
     let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
     let help = match checks.filter(|e| e.text == c.text).map(|e| &e.check).next() {
         Some(Expectation::Received { part, .. } | Expectation::NotReceived { part, .. }) => {
@@ -193,6 +206,41 @@ fn missed(d: &Design, r: &SimReport, c: &CheckResult) -> Diag {
         .data(serde_json::json!({ "scenario": r.scenario, "node": c.node, "at": c.at }))
 }
 
+/// The nets from which what a promise is about could be reached up to the next controller, supplies left aside.
+fn reached(d: &Design, r: &SimReport, c: &CheckResult) -> BTreeSet<NetId> {
+    let checks = d.scenarios.iter().filter(|s| s.name == r.scenario).flat_map(|s| &s.expects);
+    let Some(check) = checks.filter(|e| e.text == c.text).map(|e| &e.check).next() else { return BTreeSet::new() };
+    let mut open: Vec<NetId> = match check {
+        Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => vec![*net],
+        Expectation::Received { part, .. }
+        | Expectation::NotReceived { part, .. }
+        | Expectation::Fault { part, .. }
+        | Expectation::Amps { part, .. }
+        | Expectation::Lit { part, .. }
+        | Expectation::LitThroughout { part, .. }
+        | Expectation::Color { part, .. }
+        | Expectation::ColorThroughout { part, .. } => d.parts[*part].pins.iter().flatten().copied().collect(),
+    };
+    open.retain(|net| d.nets[*net].kind == NetKind::Signal);
+    let mut reached: BTreeSet<NetId> = open.iter().copied().collect();
+    while let Some(net) = open.pop() {
+        for (pin, _) in d.pins_on(net).filter(|(pin, _)| d.def(pin.part).class != PartClass::Mcu) {
+            let behind = d.parts[pin.part].pins.iter().flatten().filter(|n| d.nets[**n].kind == NetKind::Signal);
+            open.extend(behind.filter(|n| reached.insert(**n)));
+        }
+    }
+    reached
+}
+
+/// Whether no controller has ever driven or pulled a net from which what a promise is about could be reached.
+/// Otherwise an output that leads nowhere is not the reason why the promise is broken.
+fn undriven(d: &Design, r: &SimReport, n: &NodeReport, c: &CheckResult) -> bool {
+    let reached = reached(d, r, c);
+    let drives = |s: &PinStress| s.held && d.def(s.pin.part).class == PartClass::Mcu;
+    let nets = n.pins.iter().filter(|s| drives(s)).filter_map(|s| d.parts[s.pin.part].pins[s.pin.pin]);
+    !reached.is_empty() && !nets.into_iter().any(|net| reached.contains(&net))
+}
+
 /// Outputs of the firmware that nothing receives.
 fn into_nowhere(d: &Design, n: &NodeReport) -> Option<String> {
     const MOST: usize = 3;
@@ -202,17 +250,30 @@ fn into_nowhere(d: &Design, n: &NodeReport) -> Option<String> {
     (!names.is_empty()).then(|| format!("; the firmware drives {}{more}, {leads} nowhere", names.join(", ")))
 }
 
-/// What parts, and the world around the device, said that is no fault: the first few.
-fn remarks(n: &NodeReport) -> Option<String> {
+/// What parts, and the world around the device, said that is no fault: a few. First come the parts
+/// that are wired to what the promise is about. They take turns, those of the device before those around it, so that
+/// one that says a lot does not hide what another has seen.
+fn remarks(d: &Design, r: &SimReport, n: &NodeReport, c: &CheckResult) -> Option<String> {
     const MOST: usize = 3;
-    let mut said: Vec<&LogLine> = Vec::new();
+    let mut said: Vec<(usize, &LogLine)> = Vec::new();
     for l in n.log.iter().filter(|l| !l.fault) {
-        if !said.iter().any(|s| s.part == l.part && s.text == l.text) {
-            said.push(l);
+        if !said.iter().any(|(_, s)| s.part == l.part && s.text == l.text) {
+            let turn = said.iter().filter(|(_, s)| s.part == l.part).count();
+            said.push((turn, l));
         }
     }
-    let first: Vec<String> =
-        said.iter().take(MOST).map(|l| format!("{} said at {}: {}", l.part, format_si(l.at, Unit::Second), l.text)).collect();
+    let mut chosen: Vec<usize> = (0..said.len()).collect();
+    let around = |l: &LogLine| d.part_by_path(&l.part).is_none_or(|p| !d.def(p).on_board());
+    let reached = reached(d, r, c);
+    let far = |l: &LogLine| {
+        let on = |p: PartId| d.parts[p].pins.iter().flatten().any(|n| reached.contains(n));
+        !d.part_by_path(&l.part).is_some_and(on)
+    };
+    chosen.sort_by_key(|&i| (far(said[i].1), said[i].0, around(said[i].1), i));
+    chosen.truncate(MOST);
+    chosen.sort_unstable();
+    let line = |l: &LogLine| format!("{} said at {}: {}", l.part, format_si(l.at, Unit::Second), l.text);
+    let first: Vec<String> = chosen.into_iter().map(|i| line(said[i].1)).collect();
     let more = said.len().saturating_sub(MOST);
     (!first.is_empty()).then(|| first.join("; ") + &if more > 0 { format!("; and {more} more") } else { String::new() })
 }
@@ -230,8 +291,72 @@ fn faults(d: &Design, r: &SimReport, node: usize, n: &NodeReport, out: &mut Diag
         let again = if count > 1 { format!(" ({count} times)") } else { String::new() };
         let origin = d.part_by_path(&l.part).and_then(|p| d.parts[p].origin.as_ref());
         let text = format!("{}: {} at {}: {}{again}", place(r, node), l.part, format_si(l.at, Unit::Second), l.text);
-        out.push(Diag::error("S002", text).at_opt(origin).about(&l.part).data(serde_json::json!({ "scenario": r.scenario, "at": l.at })));
+        let opened = d.part_by_path(&l.part).and_then(|p| opened_before(d, r, node, p, l.at));
+        let mut diag = match &opened {
+            Some(wire) => Diag::warning("S002", format!("{text}; the scenario has opened `{wire}` in front of it before")),
+            None => Diag::error("S002", text),
+        };
+        if let Some(help) = fed_by_signals(d, n) {
+            diag = diag.help(help);
+        }
+        out.push(diag.at_opt(origin).about(&l.part).data(serde_json::json!({ "scenario": r.scenario, "at": l.at })));
     }
+}
+
+/// The contact of a part around the device that the scenario has opened by this moment, if one of its ends leads to this part
+/// through nothing but signals: what the part then complains about is what the scenario wants to see.
+fn opened_before(d: &Design, r: &SimReport, node: usize, part: PartId, at: f64) -> Option<String> {
+    let scenario = d.scenarios.iter().find(|s| s.name == r.scenario)?;
+    let signal = |net: &NetId| d.nets[*net].kind == NetKind::Signal;
+    let own: BTreeSet<NetId> = d.parts[part].pins.iter().flatten().copied().collect();
+    let ways = steady_ways(d);
+    for (id, p) in d.parts.iter().enumerate().filter(|(id, _)| !d.def(*id).on_board()) {
+        for e in p.elements.iter().filter(|e| e.kind == ElementKind::Switch && e.params["closed"] >= 0.5) {
+            let Some(stimulus) = e.bind.get("closed") else { continue };
+            let mut closed = true;
+            for s in scenario.steps.iter().filter(|s| s.at <= at && s.node.is_none_or(|n| n == node)) {
+                match &s.action {
+                    Action::Set { part, stimulus: which, value, .. } if *part == id && which == stimulus => closed = *value >= 0.5,
+                    Action::Pulse { part, stimulus: which, value, hold } if *part == id && which == stimulus && at < s.at + hold => {
+                        closed = *value >= 0.5;
+                    }
+                    _ => {}
+                }
+            }
+            if closed {
+                continue;
+            }
+            let ends = e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+            let mut todo: Vec<NetId> = ends.filter(signal).collect();
+            let mut reached: BTreeSet<NetId> = todo.iter().copied().collect();
+            while let Some(net) = todo.pop() {
+                let next = ways.get(&net).into_iter().flatten().filter(|n| signal(n));
+                todo.extend(next.filter(|n| reached.insert(**n)));
+            }
+            if !reached.is_disjoint(&own) {
+                return Some(format!("{}.{stimulus}", p.path));
+            }
+        }
+    }
+    None
+}
+
+/// Where current came from that nobody has planned: the way through the protection of a pin leads into its supply, and from
+/// there to whoever complains.
+fn fed_by_signals(d: &Design, n: &NodeReport) -> Option<String> {
+    const MOST: usize = 3;
+    let through = |s: &&PinStress| s.over_supply_volts > CONDUCTS_VOLTS && s.clamp_sustained_amps > LEAKS_AMPS;
+    let mut pins: Vec<&PinStress> = n.pins.iter().filter(through).collect();
+    pins.sort_by(|a, b| b.clamp_sustained_amps.total_cmp(&a.clamp_sustained_amps));
+    let said: Vec<String> = pins
+        .iter()
+        .take(MOST)
+        .map(|s| {
+            let net = d.parts[s.pin.part].pins[s.pin.pin].map_or("", |n| d.nets[n].name.as_str());
+            format!("{} from {net} through the protection of {}", format_si(s.clamp_sustained_amps, Unit::Ampere), d.pin_path(s.pin))
+        })
+        .collect();
+    (!said.is_empty()).then(|| format!("in this scenario signals fed supplies of the device: {}", said.join(", ")))
 }
 
 /// The supply current the source allows.
@@ -246,7 +371,56 @@ fn budget(d: &Design, runs: &[SimReport], out: &mut Diags) {
         r.scenario,
         format_si(limit, Unit::Ampere)
     );
-    out.push(Diag::error("S004", text).data(serde_json::json!({ "amps": amps, "limit": limit, "scenario": r.scenario })));
+    let fed = |x: &&Net| x.kind == NetKind::Power && x.pins.iter().any(|p| !d.def(p.part).on_board());
+    let net = d.nets.iter().find(fed).map_or("NET", |x| x.name.as_str());
+    let diag = Diag::error("S004", text).help(format!("`nihilo sim {} --who {net}` tells which part takes how much of it", r.scenario));
+    out.push(diag.data(serde_json::json!({ "amps": amps, "limit": limit, "scenario": r.scenario })));
+}
+
+/// How long a battery lasts, for people: `48 min`, `3.2 h`, `12 days`.
+pub fn lasting(seconds: f64) -> String {
+    let (value, unit) = match seconds {
+        s if s < 120.0 => (s, "s"),
+        s if s < 120.0 * 60.0 => (s / 60.0, "min"),
+        s if s < 72.0 * 3600.0 => (s / 3600.0, "h"),
+        s => (s / 86400.0, "days"),
+    };
+    if value < 10.0 { format!("{value:.1} {unit}") } else { format!("{value:.0} {unit}") }
+}
+
+/// Batteries that are empty before `limits { lasts .. }` allows it.
+fn empties(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    for (wanted, name) in &d.limits.lasts {
+        let Some(r) = runs.iter().find(|r| r.scenario == *name) else { continue };
+        let all = || r.nodes.iter().flat_map(|n| &n.batteries);
+        let at = d.stated.get("lasts");
+        let worst = all().filter_map(|b| Some((b.lasts()?, b))).min_by(|a, b| a.0.total_cmp(&b.0));
+        let Some((lasts, b)) = worst else {
+            let why = if all().next().is_some() { "none gives a current at its end" } else { "there is none whose capacity is known" };
+            out.push(Diag::error("S029", format!("nobody can tell how long a battery lasts in `{name}`: {why}")).at_opt(at).help(
+                "feed the device in the harness by a battery, such as `world/battery-pack` or `world/aaa-cells`, that is not being charged",
+            ));
+            continue;
+        };
+        if lasts >= *wanted {
+            continue;
+        }
+        let part = &d.parts[b.part].path;
+        let text = format!(
+            "`{part}` lasts {} at what `{name}` draws, {} on average; `limits` asks for {}",
+            lasting(lasts),
+            format_si(b.amps, Unit::Ampere),
+            lasting(*wanted)
+        );
+        let net = d.parts[b.part].pins.iter().flatten().find(|n| **n != d.ground).map_or("NET", |n| d.nets[*n].name.as_str());
+        out.push(
+            Diag::error("S029", text)
+                .at_opt(at)
+                .about(part.clone())
+                .help(format!("a larger battery, or less current: `nihilo sim {name} --who {net}` tells who takes it"))
+                .data(serde_json::json!({ "scenario": name, "seconds": lasts, "wanted": wanted, "amps": b.amps, "coulombs": b.coulombs })),
+        );
+    }
 }
 
 /// Stack and data in the same bytes.
@@ -314,6 +488,8 @@ fn floating(d: &Design, runs: &[SimReport], out: &mut Diags) {
                     // An oscillator swings there; it has no level that could be read.
                     || def.class == PartClass::Crystal
                     || def.class == PartClass::Connector
+                    // The oscillator of the chip holds both of its ends.
+                    || def.class == PartClass::Crystal
                     || !def.on_board()
             })
     };
@@ -374,6 +550,9 @@ fn hanging(d: &Design, runs: &[SimReport], out: &mut Diags) {
 /// The mean over a second from which on a switched current counts as one that heats something.
 const HEATS_AMPS: f64 = 0.5;
 
+/// And one through a coil: a small relay takes 20 mA, and what a valve or a lock lets pass has nothing to do with that.
+const PULLS_AMPS: f64 = 0.01;
+
 /// A device that moves or heats something, and no watchdog that ends it when the firmware hangs.
 fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let nodes = || runs.iter().flat_map(|r| &r.nodes);
@@ -409,6 +588,15 @@ fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
         let of = |n: &NodeReport| n.busy.iter().map(|b| b[id]).fold(n.parts[id].avg_amps, f64::max);
         nodes().map(of).fold(0.0, f64::max)
     };
+    // Nets from which a diode leads to a supply: it is there for the current of a coil that is switched off.
+    let elements = || d.parts.iter().flat_map(|p| p.elements.iter().map(move |e| (p, e)));
+    let net = |p: &Part, n: &Node| if let Node::Pin(i) = n { p.pins[*i] } else { None };
+    let coils: BTreeSet<NetId> = elements()
+        .filter(|(_, e)| e.kind == ElementKind::Diode)
+        .filter_map(|(p, e)| Some((net(p, &e.nodes[0])?, net(p, &e.nodes[1])?)))
+        .filter(|&(from, to)| d.nets[from].kind == NetKind::Signal && d.nets[to].kind == NetKind::Power)
+        .map(|(from, _)| from)
+        .collect();
     let does = |id: PartId, p: &Part| -> Option<String> {
         use ElementKind::*;
         let has = |kinds: &[ElementKind]| p.elements.iter().any(|e| kinds.contains(&e.kind));
@@ -419,11 +607,12 @@ fn unwatched(d: &Design, runs: &[SimReport], out: &mut Diags) {
         if def.class == PartClass::Relay || has(&[Switch]) && has(&[Inductor]) && def.class == PartClass::Switch {
             return Some("switches a load".into());
         }
-        let gates = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp)).map(|e| &e.nodes[1]);
-        let mut gates = gates.filter_map(|n| if let Node::Pin(i) = n { p.pins[*i] } else { None });
+        let mut steered = p.elements.iter().filter(|e| matches!(e.kind, Nmos | Pmos | Npn | Pnp));
+        let coil = steered.clone().any(|e| net(p, &e.nodes[0]).is_some_and(|n| coils.contains(&n)));
         let most = amps(id);
-        (def.class == PartClass::Transistor && most >= HEATS_AMPS && gates.any(ordered))
-            .then(|| format!("switches {}", format_si(most, Unit::Ampere)))
+        let counts = def.class == PartClass::Transistor && most >= if coil { PULLS_AMPS } else { HEATS_AMPS };
+        (counts && steered.any(|e| net(p, &e.nodes[1]).is_some_and(ordered)))
+            .then(|| format!("switches {}{}", format_si(most, Unit::Ampere), if coil { " through a coil" } else { "" }))
     };
     let Some((part, what)) = d.parts.iter().enumerate().find_map(|(id, p)| Some((p, does(id, p)?))) else { return };
     out.push(
@@ -490,6 +679,88 @@ fn bitten(d: &Design, r: &SimReport, out: &mut Diags) {
     }
 }
 
+/// Gates that nothing holds while their transistor conducts, or for long while it has something to switch.
+fn loose(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// A driver that wakes up needs a few milliseconds. Whoever conducts meanwhile does harm at once.
+    const CONDUCTS: f64 = 1e-3;
+    const WAITS: f64 = 0.1;
+    /// Less from drain to source is a transistor without a supply, V.
+    const LIVE: f64 = 1.0;
+    let mut worst: BTreeMap<PartId, (Loose, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, l) in n.parts.iter().enumerate().filter_map(|(i, p)| Some((i, p.loose?))) {
+            let counts = if l.on { l.seconds >= CONDUCTS } else { l.seconds >= WAITS && l.across.abs() >= LIVE };
+            let more = |w: &Loose| (l.on, l.seconds) > (w.on, w.seconds);
+            if counts && worst.get(&part).is_none_or(|(w, _)| more(w)) {
+                worst.insert(part, (l, r));
+            }
+        }
+    }
+    for (part, (l, r)) in worst {
+        let p = &d.parts[part];
+        let gate = p.elements.iter().filter(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+        let net = gate.filter_map(|e| if let Node::Pin(i) = e.nodes[1] { p.pins[i] } else { None }).next();
+        let net = net.map_or_else(|| "its gate".into(), |n| d.nets[n].name.clone());
+        let [from, lasted] = [l.from, l.seconds].map(|t| format_si(t, Unit::Second));
+        let stays = if l.on {
+            format!("and it goes on conducting with {} there", format_si(l.volts, Unit::Volt))
+        } else {
+            "whatever comes near switches it".into()
+        };
+        out.push(
+            Diag::warning(
+                "S027",
+                format!("nothing holds {net} at the gate of {} from {from} of `{}` on for {lasted}, {stays}", p.path, r.scenario),
+            )
+            .at_opt(p.origin.as_ref())
+            .about(p.path.clone())
+            .help("a gate keeps its charge when its driver lets go: put a resistor of 10k to 100k from it to the source of the transistor")
+            .data(serde_json::json!({
+                "net": net, "from": l.from, "seconds": l.seconds, "volts": l.volts, "conducts": l.on, "scenario": r.scenario
+            })),
+        );
+    }
+}
+
+/// Transistors one above the other that conduct together again and again, in the run in which that
+/// makes the most heat.
+fn crossed(d: &Design, runs: &[SimReport], out: &mut Diags) {
+    /// A pair that is switched for the first time may do so a few times, and what makes less heat than this
+    /// does no harm, W.
+    const FIRST: u64 = 10;
+    const HARMLESS: f64 = 10e-3;
+    let mut worst: BTreeMap<PartId, (Together, &SimReport)> = BTreeMap::new();
+    for (r, n) in runs.iter().flat_map(|r| r.nodes.iter().map(move |n| (r, n))) {
+        for (part, t) in n.parts.iter().enumerate().filter_map(|(i, p)| Some((i, p.together?))) {
+            if t.times > FIRST && t.watts > HARMLESS && worst.get(&part).is_none_or(|(w, _)| t.watts > w.watts) {
+                worst.insert(part, (t, r));
+            }
+        }
+    }
+    for (part, (t, r)) in worst {
+        let (high, low) = (&d.parts[part], &d.parts[t.with].path);
+        let who =
+            if part == t.with { format!("both transistors of {low} conducted") } else { format!("{} and {low} conducted", high.path) };
+        let [amps, watts] = [(t.amps, Unit::Ampere), (t.watts, Unit::Watt)].map(|(v, u)| format_si(v, u));
+        let lasted = format_si(t.seconds, Unit::Second);
+        out.push(
+            Diag::warning(
+                "S028",
+                format!("{who} together {} times in `{}`, for up to {lasted} with {amps} from the supply to ground", t.times, r.scenario),
+            )
+            .at_opt(high.origin.as_ref())
+            .about(high.path.clone())
+            .help(format!(
+                "{watts} on the average become heat in them and are missing at the load: switch one off longer before the other one comes on, or \
+                 discharge its gate faster"
+            ))
+            .data(serde_json::json!({
+                "lower": low, "times": t.times, "seconds": t.seconds, "amps": t.amps, "watts": t.watts, "scenario": r.scenario
+            })),
+        );
+    }
+}
+
 /// Pins that tell less apart than the simulation knows of their nets. As long as the supply rests, it
 /// knows all of it.
 fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
@@ -521,7 +792,7 @@ fn too_fine(d: &Design, runs: &[SimReport], out: &mut Diags) {
     }
 }
 
-/// Inputs whose level nothing guarantees.
+/// Inputs whose level nothing guarantees. One that is tied to a supply of its own chip comes and goes with that.
 fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
     let mut worst: BTreeMap<PinRef, (u64, &SimReport)> = BTreeMap::new();
     for (s, r) in runs.iter().flat_map(|r| r.nodes.iter().flat_map(move |n| n.pins.iter().map(move |s| (s, r)))) {
@@ -530,6 +801,8 @@ fn doubts(d: &Design, runs: &[SimReport], out: &mut Diags) {
             *seen = (s.doubtful, r);
         }
     }
+    let powers = |net: NetId, part: PartId| d.pins_on(net).any(|(r, def)| r.part == part && def.kind == PinKind::PowerIn);
+    worst.retain(|pin, _| !d.parts[pin.part].pins[pin.pin].is_some_and(|net| powers(net, pin.part)));
     for (pin, (count, r)) in worst.into_iter().filter(|(_, (count, _))| *count > 0) {
         let path = d.pin_path(pin);
         let text = format!("{path} left the guaranteed level {count} times in `{}` without switching", r.scenario);
@@ -604,7 +877,7 @@ mod tests {
         let expects: String = wanted.iter().map(|e| format!("expect {e}\n")).collect();
         let source = format!(
             "use led/ws2812b\nuse world/terminal\ndevice X {{\nnet V 5V\nnet GND ground\nrgb: Ws2812b\nrgb.VDD -- V\nrgb.VSS -- GND
-             harness {{ term: Terminal }}\n}}\nscenario s for 2s {{\n{expects}}}\n"
+             net LINE\nharness {{\nterm: Terminal\nterm.RX -- LINE\n}}\n}}\nscenario s for 2s {{\n{expects}}}\n"
         );
         p.overlay.insert(p.manifest.device.hardware.clone(), source);
         let c = nihilo_lang::compile(&p);
@@ -636,6 +909,12 @@ mod tests {
         let first = "rgb said at 155ms: weak; rgb said at 300ms: b; rgb said at 400ms: c; and 1 more";
         assert_eq!(helps[0], format!("{line}; {first}"));
         assert_eq!(helps[1], line);
+
+        // One that says a lot, and has nothing to do with the promise, does not hide the one that is asked about.
+        r.nodes[0].log.push(LogLine { part: "term".into(), ..said(0.6, "too fast") });
+        let helps: Vec<String> = told(&r).into_iter().map(|(_, help): (String, String)| help).collect();
+        let first = "rgb said at 155ms: weak; rgb said at 300ms: b; term said at 600ms: too fast; and 2 more";
+        assert_eq!(helps[0], format!("{line}; {first}"));
     }
 
     #[test]
@@ -747,5 +1026,20 @@ mod tests {
         r.nodes[0].firmware[0].ram_bytes = 2052;
         pin(&d, &mut r, "env.SDA").doubtful = 3;
         assert_eq!(codes(&d, &[r]), ["S004 ", "S005 ", "S006 env.SDA"]);
+    }
+
+    /// Of its address pin, tied to its own supply, the sensor says nothing when both fall.
+    #[test]
+    fn an_input_on_its_own_supply() {
+        let mut d = sample();
+        let at = |d: &Design, name: &str| {
+            let id = d.part_by_path("env").unwrap();
+            PinRef { part: id, pin: d.def(id).pins.iter().position(|p| p.name == name).unwrap() }
+        };
+        let (sda, own) = (at(&d, "SDA"), d.supply_net(at(&d, "SDA")).unwrap());
+        d.parts[sda.part].pins[sda.pin] = Some(own);
+        let mut r = quiet(&d, "boot", 1);
+        pin(&d, &mut r, "env.SDA").doubtful = 3;
+        assert_eq!(codes(&d, &[r]), [""; 0]);
     }
 }

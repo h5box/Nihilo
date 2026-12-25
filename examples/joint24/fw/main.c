@@ -34,7 +34,11 @@
 
 #define CAN_HERTZ 1000000
 #define CAN_FAST_HERTZ 5000000
-#define FIRST_NODE 1
+// Its number on the bus until somebody stores another one. A machine gives each joint its own.
+#ifndef NUMBER
+#define NUMBER 1
+#endif
+#define FIRST_NODE NUMBER
 
 static const joint_config CONFIG = {
     .hertz = PWM_HERTZ,
@@ -158,14 +162,21 @@ static void run_errand(void) {
 
 static void period(void *context, const hal_motor_sample *now) {
     static uint32_t rest = WAKE; /* periods until the gate driver can be used */
-    static bool retried, on;
+    static uint32_t open;        /* periods since the stop line opened */
+    static bool retried, on, unguarded;
     (void)context;
 
-    /* The stop line takes the enable of the gate driver away by itself; this only finds out. */
-    if (!hal_pin_read(BOARD_PERMIT)) {
-        rest = WAKE;
-    }
+    /* The stop line takes the enable of the gate driver away by itself, and that pulls the trip input
+     * down. The pulses end here as well, in case that something between the two is broken; and if it
+     * is, nobody would ever know who does not look. */
     bool tripped = hal_motor_tripped(BOARD_DRIVE);
+    if (hal_pin_read(BOARD_PERMIT)) {
+        open = 0;
+    } else {
+        rest = WAKE;
+        open += open < 2 * WAKE;
+        unguarded = open == 2 * WAKE ? !tripped : unguarded;
+    }
     if (the_joint.state != JOINT_OFF) {
         retried = false;
     } else if (tripped && rest == 0 && !retried) {
@@ -181,6 +192,7 @@ static void period(void *context, const hal_motor_sample *now) {
         .bus = (float)now->input[0] / 65535.0f * BUS_FULL,
         .tripped = tripped,
         .asleep = rest > 0,
+        .unguarded = unguarded,
         .encoder_ok = encoder.fine,
         .encoder = encoder.turn,
     };
@@ -272,7 +284,7 @@ static void save(void) {
     node.save = false;
 }
 
-/* On: running. Two short flashes a second: a fault. One: off. */
+/* On: running. Two short flashes a second: a fault. One: off. Ten: something did not start. */
 static void light(uint32_t ms) {
     uint32_t at = ms % 1000;
     joint_state s = the_joint.state;
@@ -300,7 +312,7 @@ int main(void) {
         .inputs = 3,
         .current = {BOARD_AMPS_U, BOARD_AMPS_V, BOARD_AMPS_W},
         .input = {BOARD_SUPPLY, BOARD_BOARD_NTC, BOARD_MOTOR_NTC},
-        .trip = BOARD_FAULT,
+        .trip = BOARD_TRIP,
         .trip_high = false,
     };
     int wrong = hal_spi_init(BOARD_ENC, 10000000, 1);
@@ -316,8 +328,8 @@ int main(void) {
     }
     if (wrong) {
         /* Pins or clocks that this chip does not have: a board that was never right. */
-        hal_pin_write(BOARD_LED, true);
         for (;;) {
+            hal_pin_write(BOARD_LED, hal_millis() % 100 < 50);
             hal_idle();
         }
     }

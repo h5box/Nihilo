@@ -1,0 +1,167 @@
+// C001 C005
+// Nobody measures the upper cells: TS3 hangs in the air.
+use mcu/ch32v003
+use battery/bq76940
+use connector/header
+use diode/esd5z5v0
+use bench/rectifier
+use power/usb-c-3v3
+use bench/stack
+use bench/shunt
+use bench/low-switches
+use bench/boot
+use bench/ntc
+use bench/charger
+use bench/cascode
+use world/bench-load
+use world/usb-host
+use world/terminal
+
+device Wrong {
+    net VBUS 5V
+    net V3 3.3V
+    net GND ground
+    net BAT
+    net BATF
+    net REG
+    net SHUNT
+    net MINUS
+    net ALERT
+    net T1
+    net W1
+    net SRC
+    net FIVE
+    net FIVEF
+    net T2
+    net TENF
+    net TEN
+    net T3
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3
+    usb.gnd -- GND
+    usb.j.CC1 -- cc1: TestPoint
+    usb.j.CC2 -- cc2: TestPoint
+    
+    mcu: Ch32v003
+    mcu.VDD -- V3
+    mcu.VSS -- GND
+    mcu.i2c(bus) -- d.i2c
+    
+    d: Bq76940
+    d.VSS -- GND
+    // Every supply behind 100 ohm and 4.7 uF.
+    d.VC5X -- FIVEF
+    FIVE -- rf1: Res(100ohm) -- FIVEF
+    FIVEF -- cf1: Cap(4.7uF, 50V) -- GND
+    d.REGSRC -- SRC
+    d.VC10X -- TENF
+    TEN -- rf2: Res(100ohm) -- TENF
+    TENF -- cf2: Cap(4.7uF, 50V) -- FIVEF
+    d.BAT -- BATF
+    BAT -- rf: Res(100ohm) -- BATF
+    BATF -- cf: Cap(4.7uF, 50V) -- TENF
+    d.REGSRC -- creg: Cap(1uF, 50V) -- GND
+    d.REGOUT -- REG -- cout: Cap(4.7uF) -- GND
+    d.CAP1 -- ccap1: Cap(1uF) -- GND
+    d.CAP2 -- ccap2: Cap(1uF) -- FIVEF
+    d.NC1 -- d.CAP2
+    d.NC2 -- d.CAP2
+    d.TS2 -- T2
+    d.CAP3 -- ccap3: Cap(1uF) -- TENF
+    d.NC3 -- d.CAP3
+    d.NC4 -- d.CAP3
+    d.TS1 -- T1
+    d.ALERT -- ALERT -- ra: Res(1M) -- GND
+    d.SRP -- GND
+    d.SRN -- SHUNT
+    d.VC1 -- W1
+    j: Header4
+    j.P1 -- GND
+    mcu.uart(serial).tx -- rtx: Res(1k) -- j.P2
+    j.P2 -- dtx: Esd5z5v0 -- GND
+    j.P3 -- ALERT
+    j.P4 -- GND
+
+    harness {
+        // From the top input of every set, behind its filter, to its supply.
+        df1: BenchRectifier
+        df1.A -- d.VC5
+        df1.K -- FIVEF
+        df2: BenchRectifier
+        df2.A -- d.VC10
+        df2.K -- TENF
+        df3: BenchRectifier
+        df3.A -- d.VC15
+        df3.K -- BATF
+        host: UsbHost
+        host.cable -- usb.cable
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- j.P2
+        cells: BenchStack(1k)
+        cells.M -- GND
+        cells.P -- FIVE
+        cells.C0 -- d.VC0
+        cells.C1 -- W1
+        cells.C2 -- d.VC2
+        cells.C3 -- d.VC3
+        cells.C4 -- d.VC4
+        cells.C5 -- d.VC5
+        upper: BenchStack(1k)
+        upper.M -- FIVE
+        upper.P -- TEN
+        upper.C0 -- d.VC5B
+        upper.C1 -- d.VC6
+        upper.C2 -- d.VC7
+        upper.C3 -- d.VC8
+        upper.C4 -- d.VC9
+        upper.C5 -- d.VC10
+        top: BenchStack(1k)
+        top.M -- TEN
+        top.P -- BAT
+        top.C0 -- d.VC10B
+        top.C1 -- d.VC11
+        top.C2 -- d.VC12
+        top.C3 -- d.VC13
+        top.C4 -- d.VC14
+        top.C5 -- d.VC15
+        shunt: BenchShunt
+        shunt.A -- GND
+        shunt.B -- SHUNT
+        k: BenchLowSwitches
+        k.S -- SHUNT
+        k.N -- MINUS
+        k.CHG -- d.CHG
+        k.DSG -- d.DSG
+        k.G -- GND
+        boot: BenchBoot
+        boot.A -- W1
+        boot.B -- T1
+        rt1: BenchNtc
+        rt1.A -- T1
+        rt1.B -- GND
+        rt2: BenchNtc
+        rt2.A -- T2
+        rt2.B -- FIVEF
+        rt3: BenchNtc
+        rt3.A -- T3
+        rt3.B -- TENF
+        follower: BenchCascode
+        follower.TOP -- BAT
+        follower.GATE -- FIVEF
+        follower.OUT -- SRC
+        load: BenchLoad
+        load.P -- BAT
+        load.N -- MINUS
+        charger: BenchCharger
+        charger.P -- BAT
+        charger.N -- MINUS
+    }
+    board {
+        size 60mm x 45mm
+        place usb.j edge bottom
+        place j edge right
+        place dtx near j.P2 within 6mm
+    }
+}

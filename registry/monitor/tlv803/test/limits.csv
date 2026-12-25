@@ -7,3 +7,6 @@ Tlv803s,operating,VDD,1.1V,6V,4
 Tlv803s,theta-ja,,,328.5C/W,4
 Tlv803s,junction,,-40C,125C,4
 Tlv803s,esd-hbm,,,2kV,4
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Tlv803s,ambient,,-40C,125C,15
+# only as Op Temp in the ordering table; the specifications give the same range as operating junction temperature (p. 4)

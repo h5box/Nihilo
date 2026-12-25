@@ -1,0 +1,37 @@
+package "1.0.0"
+brief "Common-mode choke ACT45B for the two wires of CAN"
+
+// TDK, ACT45B type, October 2022: the row 510.
+part Act45b {
+    class inductor
+    brief "TDK ACT45B-510-2P-TL003, common-mode choke, 51 uH, 0.2 A, 4.5 x 3.2 mm"
+    // One wire goes from A1 to A2, the other from B1 to B2.
+    pin 1 A1 passive
+    pin 2 B1 passive
+    pin 3 B2 passive
+    pin 4 A2 passive
+    // For a signal that goes out in one wire and comes back in the other: half of the stray inductance in each, and
+    // the resistance at its largest, taken for each wire, as the document does not say of what it is one. What
+    // it does against noise on both wires at once is not in here: elements that work on each other there are none.
+    model {
+        inductor a A1 A2 henries 75nH dcr 1ohm
+        inductor b B1 B2 henries 75nH dcr 1ohm
+    }
+    rating { amps 200mA; volts 50V; ambient -40C..150C }
+    source {
+        maker "TDK"; mpn "ACT45B-510-2P-TL003"; lcsc "C76584"
+        cpl 0deg; look-for "the pads at the two short ends; half a turn does no harm"
+        price 0.4781USD from 2; price 0.396USD from 20; price 0.3385USD from 60
+        price 0.2908USD from 200; price 0.276USD from 1000; price 0.2662USD from 2500
+        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/cb07ecc75a61cece76a46e3958ee43a7.pdf"
+    }
+    // Page 3.
+    footprint "ACT45B" {
+        pad 1 rect 1.35mm x 0.9mm at -2.275mm 1.25mm
+        pad 2 rect 1.35mm x 0.9mm at -2.275mm -1.25mm
+        pad 3 rect 1.35mm x 0.9mm at 2.275mm -1.25mm
+        pad 4 rect 1.35mm x 0.9mm at 2.275mm 1.25mm
+        pin1 -3.3mm 1.25mm
+    }
+    body 4.5mm x 3.2mm x 3mm color "#202020"
+}

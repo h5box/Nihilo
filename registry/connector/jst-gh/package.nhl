@@ -11,6 +11,7 @@ brief "JST GH: small headers with a lock, 1.25 mm, 1 A on each contact"
 part Gh3 {
     class connector
     brief "JST GH header, 3 pins, 1.25 mm, lying, 1 A; takes the housing GHR-03V-S with contacts SSHL-002T-P0.2"
+    plug "GHR-03V-S"
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -41,6 +42,7 @@ part Gh3 {
 part Gh4 {
     class connector
     brief "JST GH header, 4 pins, 1.25 mm, lying, 1 A; takes the housing GHR-04V-S with contacts SSHL-002T-P0.2"
+    plug "GHR-04V-S"
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -73,6 +75,7 @@ part Gh4 {
 part Gh6 {
     class connector
     brief "JST GH header, 6 pins, 1.25 mm, lying, 1 A; takes the housing GHR-06V-S with contacts SSHL-002T-P0.2"
+    plug "GHR-06V-S"
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -109,6 +112,7 @@ part Gh6 {
 part GhXunpu4 {
     class connector
     brief "XUNPU header like JST GH, 4 pins, 1.25 mm, lying, 1 A; takes the housing GHR-04V-S"
+    plug "GHR-04V-S"
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A
@@ -141,6 +145,7 @@ part GhXunpu4 {
 part Gh8 {
     class connector
     brief "SHOU HAN SM08B-GHS-TB, 8 pins, 1.25 mm, lying, 1 A; takes the housing GHR-08V-S with contacts SSHL-002T-P0.2"
+    plug "GHR-08V-S"
     pin 1 P1 passive max 1A
     pin 2 P2 passive max 1A
     pin 3 P3 passive max 1A

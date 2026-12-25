@@ -3,6 +3,7 @@
 #include "core.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -117,6 +118,15 @@ void nh_do(nh_device *d, const nh_step *s, const uint8_t *text) {
         nh_talk_param(d, s->index);
         nh_disturbed(d);
         break;
+    case NH_HANG: {
+        const char *why;
+        if (!nh_break(d, s->index, NH_HANGS, &why)) {
+            char words[120];
+            snprintf(words, sizeof words, "the scenario lets its program hang, but %s", why);
+            nh_write_line(d, d->now, s->index, true, words, strlen(words));
+        }
+        break;
+    }
     }
     nh_story_next(d);
 }

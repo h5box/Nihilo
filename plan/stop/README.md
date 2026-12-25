@@ -24,10 +24,42 @@ A coil lifts something only if one of its ends is alive without any coil; then o
 
     tools/judge.sh PROGRAM REGISTRY         # about 17 minutes on two threads; needs ngspice, python3 and rustc
 
-First the 67 machines of `cases/`, whose truth ngspice knows, then random ones, solved by a program of its own. The last two lines count
+First the 84 machines of `cases/` (67 until 25 December), whose truth ngspice knows, then random ones, solved by a program of its own. The last two lines count
 false J021, J020 on right machines, and ordinary ways that get only a warning. **All three have to be 0.** `tools/cases.py NAME ..` asks
 about single cases, with `-v` what the program said, with `--press` whether `sim` contradicts it. Which ways are small stands
 in `SMALL` there. Nobody loosens a case to become green; a case that is wrong is told to whoever wrote it.
+
+## The round of 25 December, 02:50 UTC: 6a2d46dc
+
+The repairs of the round before hold: of the first 67 machines none is judged wrong any more (38 to refuse, 29 right), and among 2 668 random
+ones there is no false J021 in 4 058 answers and no wrong J022 in 1 644. Only a quarter of the random machines could be asked in the time,
+so that says little about rare causes. Refused although right: 32 of 937, and 41 more for which J024 is made.
+
+But a reader who looked for them found 17 more machines by hand that are judged wrongly, 15 by J021 and 2 by J022. None of them comes from the
+repair. Volts after the press, by ngspice, and what is allowed; `nihilo sim` contradicts 15 of the 17. (d) from the datasheet, (n) not simulated.
+
+| case | true / allowed | what the proof does not see |
+| --- | --- | --- |
+| coil-behind-a-resistor | 63.4 / 6 V | **one part in between, and the neighbour is not seen** |
+| coil-fed-through-a-resistor | 62.7 / 6 V | the same; J021 counts here on its own claim that the coil does not lift the net |
+| coil-at-a-bridge-with-a-shunt | 23.2 / 15 V | the same, by 2 milliohm |
+| boost-converter-with-a-shunt | 19.9 / 6 V, J022 | the same, by 2 milliohm |
+| boost-converter-fed-through-a-resistor (n) | 17.6 / 6 V, J022 | the same |
+| pin-behind-a-resistor-at-a-dead-regulator | 12.0 / 1 V | the same |
+| pump-at-a-converter-with-a-shunt | 2.2 / 1 V | the same, by 2 milliohm |
+| pump-at-a-converter-without-a-named-voltage (n) | 2.2 / 1 V | a converter is known only by the voltage that its net has by name |
+| heater-in-pulses-and-a-slow-gate | 6.4 / 1 V | **10 ohm or less count as a wire, although something draws behind them** |
+| rail-that-sags-as-a-pump | 6.0 / 1 V | the same |
+| logic-supply-that-firmware-shorts | 5.0 / 1 V | the same |
+| n-channel-on-a-moving-source | 6.0 / 1 V | **the capacitance of the transistor itself** |
+| n-channel-behind-pulses | 5.1 / 1 V | the same |
+| p-channel-behind-pulses | 3.7 / 1 V | the same |
+| thermistor-at-a-gate | 12.0 / 1 V | **a value that a model or a machine sets counts as it stands in the package** |
+| power-bank-behind-the-charger (d) | 5.0 / 1 V | the same |
+| supply-set-by-the-machine | 2.2 / 1 V | the same, `set` of a unit |
+
+`tools/mutate.py shunt DIR` puts 2 milliohm into each connection of the wrong machines, one at a time; 7 of 590 changed machines turn to J021 or
+J022 by it, all at coils. It has to be 0. `tools/sweep.py DIR` asks every part of the registry alone.
 
 ## Second round: cff3b995
 

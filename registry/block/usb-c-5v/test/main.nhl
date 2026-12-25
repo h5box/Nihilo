@@ -1,0 +1,133 @@
+// A charger of 3 A at the cable, 470 uF and a load behind the block.
+use passive
+use passive/electrolytic
+use block/usb-c-5v
+use world/bench-load
+use world/bench-touch
+use world/usb-host
+
+device UsbC5vTest {
+    net OUT
+    net GND ground
+    net GOOD
+    net LINE_P
+    net LINE_M
+    x: UsbC5v
+    x.vout -- OUT
+    x.gnd -- GND
+    x.good -- GOOD
+    OUT -- r_good: Res(10k) -- GOOD
+    OUT -- bulk: Bulk470u25 -- GND
+    x.clamp.IO1 -- LINE_P
+    x.clamp.IO2 -- LINE_M
+    // What a chip in the device puts on its lines at rest.
+    OUT -- r_p: Res(100k) -- LINE_P
+    LINE_M -- r_m: Res(100k) -- GND
+    harness {
+        host: UsbHost(3A)
+        host.cable -- x.cable
+        dp: Touch(45ohm)
+        dp.P -- x.j.DP1
+        dp.N -- GND
+        dm: Touch(45ohm)
+        dm.P -- x.j.DN2
+        dm.N -- GND
+        load: BenchLoad
+        load.P -- OUT
+        load.N -- GND
+    }
+    board { test-points none; place x.j edge bottom }
+}
+
+// Both ends of what a source gives, 4.75 V to 5.5 V, at 1.5 A over 0.2 ohm of source and cable and 28 mohm of the fuse. The
+// source waits 150 ms before it switches on, and then the output rises within 25 ms.
+// What any device behind it relies on; the exact figures are below.
+scenario works for 1.2s {
+    at 0s set host.volts 5V
+    at 220ms set load.amps 0.5A
+    expect volts x.vbus 4.4V..5.6V from 230ms
+    expect volts OUT 4.4V..5.6V from 230ms
+    expect volts GOOD 4.4V..5.6V from 230ms
+}
+
+scenario feeds for 400ms {
+    at 0s set host.volts 4.75V
+    expect volts OUT -0.1V..0.1V to 145ms
+    at 220ms set load.amps 1.45A
+    expect volts OUT 4.4V..4.45V from 230ms to 260ms
+    expect volts GOOD 4.4V..4.45V from 230ms to 260ms
+    at 260ms set load.amps 0A
+    at 300ms set host.volts 5.5V over 1ms
+    expect volts OUT 5.45V..5.51V from 310ms
+}
+
+// 470 uF behind it: a computer allows 0.5 A, which are 0.1 V over 0.2 ohm.
+scenario gentle for 300ms {
+    at 0s set host.volts 5.25V
+    expect volts x.vbus 5.15V..5.26V from 160ms
+    expect volts OUT 0.1V..2.5V from 160ms to 168ms
+    expect volts OUT 5.24V..5.26V from 200ms
+}
+
+// What a charger gives that has been told 20 V by somebody else, and 1.5 times 5 V. Later it is right again.
+scenario broken-charger for 600ms {
+    at 0s set host.volts 7.5V
+    expect volts OUT -0.1V..0.1V to 400ms
+    expect volts GOOD -0.1V..0.1V to 400ms
+    at 200ms set host.volts 22V over 1ms
+    at 400ms set host.volts 5V over 1ms
+    expect volts OUT 4.98V..5.01V from 500ms to 520ms
+    // And while it runs.
+    at 520ms set host.volts 22V over 100us
+    expect volts OUT ..6.1V
+    at 540ms set host.volts 5V over 100us
+    expect volts OUT 4.98V..5.02V from 590ms
+}
+
+// 0.1 ohm for 1 ms: 1.5 A remain, and it goes on. 2 A for longer than 8.4 ms: shut until the plug has been out.
+scenario short for 1s {
+    at 0s set host.volts 5V
+    at 220ms set load.shorted 1
+    at 221ms set load.shorted 0
+    expect volts OUT 0.14V..0.16V from 220.7ms to 221ms
+    expect volts x.vbus 4.4V..5.6V from 219ms to 221ms
+    expect volts OUT 4.98V..5.02V from 230ms to 240ms
+    at 240ms set load.amps 2A
+    expect volts OUT 4.5V..4.6V from 241ms to 246ms
+    at 260ms set load.amps 0A
+    expect volts OUT -0.1V..0.3V from 260ms to 400ms
+    at 300ms set host.connected 0
+    at 400ms set host.connected 1
+    expect volts OUT 4.98V..5.02V from 620ms
+}
+
+// Pulled out at 1.4 A, the other way round next time, with a cable that has a chip in it.
+scenario unplugged for 600ms {
+    at 0s set host.volts 5V
+    at 220ms set load.amps 1.4A
+    at 230ms set host.connected 0
+    at 250ms set load.amps 0A
+    at 300ms { set host.flipped 1; set host.marked 1; set host.connected 1 }
+    expect volts OUT 4.98V..5.01V from 520ms
+}
+
+// The lines of either side of the plug reach the device.
+scenario data for 300ms {
+    at 0s set host.volts 5V
+    expect volts LINE_P 4.9V..5.01V from 200ms to 210ms
+    expect volts LINE_M -0.01V..0.1V from 200ms to 210ms
+    at 210ms { set dp.volts 0V; set dp.touching 1; set dm.volts 3.3V; set dm.touching 1 }
+    expect volts LINE_P -0.01V..0.01V from 211ms to 220ms
+    expect volts LINE_M 3.29V..3.31V from 211ms to 220ms
+    at 220ms { set dp.volts 3.3V; set dm.volts 0V }
+    expect volts LINE_P 3.29V..3.31V from 221ms to 230ms
+    expect volts LINE_M -0.01V..0.01V from 221ms to 230ms
+}
+
+// A short that stays: too hot soon, and it lets go for good.
+scenario shorted for 4s {
+    at 0s set host.volts 5V
+    at 220ms set load.shorted 1
+    at 600ms set load.shorted 0
+    expect volts OUT -0.1V..0.1V from 400ms
+}

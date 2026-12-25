@@ -1,8 +1,8 @@
 package "1.0.0"
 brief "Mini-SPOX (5264): lying header for cables of bus servos, 2.5 mm, 3 A on each contact"
 // HCTL's drawing "5264 弯针", HC-5264-NAW, revision A: body, posts, ratings. Contact 1 is the one at
-// the bevelled corner, as in Molex's series and in the drawing of 5264-3AWD by hcdz2017.com, which
-// names it. Seen from above, with the mouth upwards, it is on the left.
+// the bevelled corner, as in the drawing of 5264-3AWD by hcdz2017.com, which names it; Molex counts its
+// 5267 from the other end. Seen from above, with the mouth upwards, it is on the left.
 //
 // Mind the bus servos of Feetech: their datasheet calls GND 1 and the signal 3, but its drawings show
 // the signal at the bevelled corner. On this header the signal belongs on P1, the supply on P2 and
@@ -14,6 +14,7 @@ brief "Mini-SPOX (5264): lying header for cables of bus servos, 2.5 mm, 3 A on e
 part Spox3 {
     class connector
     brief "Mini-SPOX header, 3 pins, 2.5 mm, lying, 3 A; takes the housing 5264-3P with crimped contacts"
+    plug "5264-3P"
     pin 1 P1 passive max 3A
     pin 2 P2 passive max 3A
     pin 3 P3 passive max 3A

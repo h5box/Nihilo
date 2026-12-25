@@ -4,20 +4,21 @@ brief "Network socket with its transformers and two lamps, for 10 and 100 Mbit/s
 part Rj45 {
     class connector
     brief "HanRun HR911105A, RJ45 with transformers and a green and a yellow LED"
+    // A plug touches none of these: the first six end at the transformers, which bear 1500 V, the last four at the lamps.
     // To the chip. How the centre taps want to be fed says the sheet of the chip.
-    pin 1 TDP passive
-    pin 2 TDN passive
-    pin 3 RDP passive
-    pin 4 TCT passive
-    pin 5 RCT passive
-    pin 6 RDN passive
+    pin 1 TDP passive inside
+    pin 2 TDN passive inside
+    pin 3 RDP passive inside
+    pin 4 TCT passive inside
+    pin 5 RCT passive inside
+    pin 6 RDN passive inside
     pin 7 NC no-connect
     // The common end of the terminations and of 1 nF inside, which bears 2 kV.
-    pin 8 CHASSIS passive
-    pin 9 GREEN_A passive max 20mA
-    pin 10 GREEN_K passive
-    pin 11 YELLOW_K passive
-    pin 12 YELLOW_A passive max 20mA
+    pin 8 CHASSIS passive inside
+    pin 9 GREEN_A passive max 20mA inside
+    pin 10 GREEN_K passive inside
+    pin 11 YELLOW_K passive inside
+    pin 12 YELLOW_A passive max 20mA inside
     pin SH SHELL passive
     model {
         // The windings, for direct current. Their ohms are an estimate; the sheet has none.

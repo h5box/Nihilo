@@ -40,9 +40,18 @@ static sts_kind kind_of(nh_part *p) {
                 .kt = nh_param(p, PARAM_KT),
                 .ohms = nh_param(p, PARAM_OHMS),
                 .inertia = nh_param(p, PARAM_INERTIA),
-                .friction = nh_param(p, PARAM_FRICTION),
                 .viscous = nh_param(p, PARAM_VISCOUS),
-                .loss = nh_param(p, PARAM_LOSS),
+                .friction = nh_param(p, PARAM_FRICTION),
+                .by_motor = nh_param(p, PARAM_BY_MOTOR),
+                .by_load = nh_param(p, PARAM_BY_LOAD),
+                .still = nh_param(p, PARAM_STILL),
+                .still_by_motor = nh_param(p, PARAM_STILL_BY_MOTOR),
+                .still_by_load = nh_param(p, PARAM_STILL_BY_LOAD),
+                .still_by_motor2 = nh_param(p, PARAM_STILL_BY_MOTOR2),
+                .still_by_load2 = nh_param(p, PARAM_STILL_BY_LOAD2),
+                .slow = nh_param(p, PARAM_SLOW),
+                .steep = nh_param(p, PARAM_STEEP),
+                .gear = nh_param(p, PARAM_GEAR),
             },
         .gain = nh_param(p, PARAM_GAIN),
         .full_speed = nh_param(p, PARAM_SPEED),
@@ -118,7 +127,8 @@ static void tell_shaft(nh_part *p, servo *v, const shaft_load *l, double own) {
 }
 
 /* motor.h finds the speed that the shaft will have in a millisecond with all that hangs on it, with
- * the losses of the gears that depend on that; the torque that takes it there is told to the shaft. */
+ * the losses of the gears that depend on that. The shaft is told the torque of the winding and what
+ * rubs, each for itself: friction told as a torque would throw a joint back that comes to its stop. */
 static void tick(nh_part *p, servo *v) {
     sts_kind k = kind_of(p);
     shaft_load l = load_of(p);
@@ -129,7 +139,7 @@ static void tick(nh_part *p, servo *v) {
     l.torque += others.torque;
     l.inertia += others.inertia;
     m->angle = v->from + nh_angle(p, PIN_OUT);
-    double speed = m->speed = nh_speed(p, PIN_OUT);
+    m->speed = nh_speed(p, PIN_OUT);
     look_at_supply(p, v, &k, volts);
     uint8_t before = v->s.reg[STS_STATUS];
     if (v->alive)
@@ -137,7 +147,8 @@ static void tick(nh_part *p, servo *v) {
     else
         motor_step(&k.motor, m, &l, BRIDGE_OPEN, 0, air, TICK_SECONDS);
     nh_load(p, PIN_VCC, amps);
-    nh_torque(p, PIN_OUT, (k.motor.inertia + l.inertia) * (m->speed - speed) / TICK_SECONDS - others.torque);
+    nh_friction(p, PIN_OUT, m->dry, m->viscous);
+    nh_torque(p, PIN_OUT, m->drive + l.torque - others.torque);
     uint8_t new = v->s.reg[STS_STATUS] & ~before;
     if (new)
         nh_note(p, "servo %u reports%s%s%s%s", v->s.reg[STS_ID], new &STS_BAD_VOLTS ? " a wrong voltage" : "",

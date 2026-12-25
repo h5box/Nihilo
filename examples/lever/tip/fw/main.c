@@ -14,6 +14,8 @@ int main(void) {
     static button_state touch;
     hal_uart_init(BOARD_LINK, 115200);
     button_init(&touch, BOARD_TOUCH, HAL_IN_PULLUP);
+    /* It only tells, and moves nothing: a touch counts even if the cable was loose for a moment. */
+    button_counts_start(&touch);
     for (;;) {
         if (button_pressed(&touch))
             hal_uart_puts(BOARD_LINK, "tip " SAY(NUMBER) " touched\n");

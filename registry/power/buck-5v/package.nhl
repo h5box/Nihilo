@@ -1,0 +1,57 @@
+package "1.0.0"
+brief "5 V supply for 2 A from 8 to 28 V, for a device on a 12 V or 24 V bus"
+use passive
+use power/lmr16030
+use diode/schottky
+use inductor/fxl0630
+
+// The circuit of Texas Instruments SNVSAH9A, chapter 8.2, with values of the catalogs. 0.75 V x (1 + 57 / 10) = 5.03 V.
+// 47 kohm at RT make 0.53 MHz, 24 V then 1.6 A of ripple in 4.7 uH. The converter gives 3 A, the diode
+// carries 2 A: that is what the module is for. Up to 28 V, because the coil is made for 30 V between its ends; a surge up
+// to 60 V, which a clamp for 24 V lets through, passes the switch and the diode, but not the ceramics at the input for 50 V.
+module Buck5 {
+    brief "Step-down supply, 5 V, 2 A"
+    port vin 24V
+    port vout 5V
+    port gnd ground
+
+    u: Lmr16030
+    u.VIN -- vin
+    u.EN -- vin
+    u.GND -- gnd
+    u.EP -- gnd
+    vin -- cin1: Cap(10uF, volts: 50V) -- gnd
+    vin -- cin2: Cap(100nF, volts: 50V) -- gnd
+
+    net sw
+    net boot
+    u.SW -- sw
+    u.BOOT -- boot -- cboot: Cap(100nF) -- sw
+    sw -- catch.K
+    catch: Schottky(2A, volts: 100V)
+    catch.A -- gnd
+    coil: PowerInductor(4.7uH, amps: 3A)
+    coil.A -- sw
+    coil.B -- vout
+    vout -- c1: Cap(22uF, volts: 25V) -- gnd
+    vout -- c2: Cap(22uF, volts: 25V) -- gnd
+    vout -- c3: Cap(22uF, volts: 25V) -- gnd
+    vout -- c4: Cap(22uF, volts: 25V) -- gnd
+
+    net fb
+    net mid
+    vout -- r1: Res(47k) -- mid -- r2: Res(10k) -- fb -- r3: Res(10k) -- gnd
+    u.FB -- fb
+    u.RT_SYNC -- rt: Res(47k) -- gnd
+
+    layout {
+        place cin2 near u.VIN within 5mm
+        place cin1 near u.VIN within 5mm
+        place catch near u.SW within 9mm
+        place cboot near u.BOOT within 5mm
+        place coil near u.SW within 13mm
+        place c1 near coil within 9mm
+        place r3 near u.FB within 5mm
+        place rt near u.RT_SYNC within 5mm
+    }
+}

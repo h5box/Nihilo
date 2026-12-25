@@ -1,0 +1,21 @@
+// C004
+// A tenth more than the input bears.
+use passive
+use power/spx3819
+use world/bench-supply
+
+device Wrong {
+    net MAIN 22V
+    net OUT 3.3V
+    net GND ground
+    u: Spx381933
+    u.VIN -- MAIN
+    u.EN -- MAIN
+    u.GND -- GND
+    u.VOUT -- OUT -- r1: Res(1k) -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+    }
+}

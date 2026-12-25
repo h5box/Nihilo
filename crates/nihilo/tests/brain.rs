@@ -27,7 +27,7 @@ fn errors(project: &Project, fidelity: Fidelity, only: &[&str]) -> Vec<(String, 
     };
     let chosen = d.scenarios.iter().filter(|s| only.is_empty() || only.contains(&s.name.as_str()));
     let played: Vec<_> = chosen.map(play).collect();
-    assert_eq!(played.len(), if only.is_empty() { 5 } else { only.len() });
+    assert_eq!(played.len(), if only.is_empty() { 7 } else { only.len() });
     found.extend(findings(&d, &played).0);
     found.into_iter().filter(Diag::is_error).map(|d| (d.code, d.message)).collect()
 }

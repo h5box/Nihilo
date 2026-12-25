@@ -2,6 +2,7 @@ package "1.0.0"
 brief "Converters for the millivolts of a load cell"
 use passive
 use analog/serial-adc
+use model/filter
 
 // After Nuvoton's datasheet, revision 1.7 of January 2012.
 part Nau7802 {
@@ -58,7 +59,7 @@ part Nau7802 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.9mm 4.9mm
+        pin1 -3.6mm 5mm
     }
     body 3.9mm x 9.9mm x 1.75mm color "#202020"
 }
@@ -104,7 +105,7 @@ part Cs1237 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-8" {
         dual 8 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.6mm 2.4mm
+        pin1 -3.65mm 2.45mm
     }
     body 3.9mm x 5.05mm x 1.6mm color "#202020"
 }
@@ -156,7 +157,7 @@ part Hx711 {
     // The land of the narrow SO after IPC-7351; the datasheet draws only the case.
     footprint "SOP-16" {
         dual 16 pitch 1.27mm span 4.95mm pad 1.95mm x 0.6mm
-        pin1 -3.9mm 4.9mm
+        pin1 -3.6mm 5mm
     }
     body 3.9mm x 9.9mm x 1.6mm color "#202020"
 }

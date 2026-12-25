@@ -1,0 +1,70 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."connector/usb-c"]
+version = "1.0.0"
+sha256 = "3805b3028b606441524ce6beaeb05f19dd4b46f642b48f4645717f4d0afe5821"
+
+[packages."diode/m7"]
+version = "1.0.0"
+sha256 = "45e4a191341954a8ea8f2f1b7768120c2888cd2cb939dc7537ddf404e09967f6"
+
+[packages."diode/smf5v0a"]
+version = "1.0.0"
+sha256 = "d0418e9585d071ea273b65cacde759a0ab37c3a91dc4781ffaaa4ba2638bc981"
+
+[packages."led/ws2812b"]
+version = "1.0.0"
+sha256 = "1c38c562187a20afd6fa87c1a629be3aa054ad46a1d8e81553803c481631d210"
+
+[packages."mcu/esp32c3"]
+version = "1.0.0"
+sha256 = "994f8f0e002badfe38642e97f36fbc06ce4fbe85d1c2b6760e048ea09a59dd22"
+
+[packages."monitor/tlv803"]
+version = "1.0.0"
+sha256 = "4fee59a9a1db751909eb75528e5c32ea9bc3cca579c748e364fba6738c7d0d09"
+
+[packages."monitor/tps3823"]
+version = "1.0.0"
+sha256 = "00b9074ab9094c3c4160429411fc64478ebe1d212157d6f568a683b5b8a0c836"
+
+[packages."my/boot-key"]
+version = "1.0.0"
+sha256 = "4ae97e5d8b0561f32cea6d557401f7a01a1db200f9165e4f0036ad250ec99dd5"
+
+[packages."my/radio-load"]
+version = "1.0.0"
+sha256 = "c330b6aaf114afc14d40d717164e2e5b7074c1905b677c2abdf520c38c798b68"
+
+[packages."my/tps2553"]
+version = "1.0.0"
+sha256 = "8e423d8183706c71468c03f64ba26cfd41223d208c98a90a53947b7d15d4e512"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "cf4843a0d38714c1bc400c2c5e17a5e0d2cee99031a796ac39fa36fa7c89be4b"
+
+[packages."power/ap2112k"]
+version = "1.0.0"
+sha256 = "f8a11f02bace4b3cb4fd82068b95695dda0eb2d64b4c06bc1eac985ece20a2bf"
+
+[packages."protection/tpd2s701"]
+version = "1.0.0"
+sha256 = "c333dac78eda49260b1b95b9c1a8fdafd31eb08f6f4e462fdd1d8ad5c6190d8f"
+
+[packages."world/bench-load"]
+version = "1.0.0"
+sha256 = "290ddc6f95030f9a109b885a816aa7032cb2733d80063af7d170c4fbf22a70b8"
+
+[packages."world/computer"]
+version = "1.0.0"
+sha256 = "01474c9547d943117c430dac7e38fcf3ece6925854201cdbb87a80bc8b26a18f"
+
+[packages."world/usb-host"]
+version = "1.0.0"
+sha256 = "7e4e1409ae18c4fceb747b76be9c33b83b402dd18f945eb824852d74929b9b38"
+
+[pins]
+"mcu.lamps_on" = ["IO3"]
+"mcu.laptop" = ["IO19", "IO18"]
+"mcu.strip" = ["IO10"]

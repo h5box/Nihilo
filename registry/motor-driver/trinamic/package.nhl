@@ -1,5 +1,6 @@
 package "1.0.0"
 brief "Silent drivers for stepping motors that take steps or a speed on one wire: TMC2208, TMC2209"
+use model/ignored
 
 // After Trinamic's datasheet TMC220X/TMC222X, revision 1.02 of 16 May 2017.
 
@@ -29,7 +30,7 @@ part Tmc2208 {
     pin 13 CLK input cell logic required
     // Low: the current goes down when the motor stands. Or a serial port on one wire.
     pin 14 PDN_UART bidir cell logic drive 100ohm required
-    pin 15 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 15 VCC_IO power-in draws 30uA operating 3V..5.25V absolute -0.5V..5.5V  // draws: p69, no load, inputs at VIO or GND
     pin 16 STEP input cell logic required
     // Up to 2.5 V it scales the current; open, it stands there.
     pin 17 VREF analog absolute -0.5V..6V
@@ -45,24 +46,30 @@ part Tmc2208 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling "5VOUT" 4.7uF within 5mm
+    // Page 8: CPO for 50 V, VCP for 16 V.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 100nF within 5mm
     port wire HALF { data PDN_UART }
     port motion STEP { step STEP; dir DIR }
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 290 mohm above and 280 mohm below are typical.
+    param high-ohms resistance 390mohm
+    param low-ohms resistance 380mohm
     // The diodes of the transistors are estimates.
     model {
-        switch ha1 VS OA1 ron 285mohm roff 1e8ohm
-        switch la1 OA1 BRA ron 285mohm roff 1e8ohm
+        switch ha1 VS OA1 ron high-ohms roff 1e8ohm
+        switch la1 OA1 BRA ron low-ohms roff 1e8ohm
         diode dha1 OA1 VS is 1e-12A rs 150mohm
         diode dla1 BRA OA1 is 1e-12A rs 150mohm
-        switch ha2 VS OA2 ron 285mohm roff 1e8ohm
-        switch la2 OA2 BRA ron 285mohm roff 1e8ohm
+        switch ha2 VS OA2 ron high-ohms roff 1e8ohm
+        switch la2 OA2 BRA ron low-ohms roff 1e8ohm
         diode dha2 OA2 VS is 1e-12A rs 150mohm
         diode dla2 BRA OA2 is 1e-12A rs 150mohm
-        switch hb1 VS OB1 ron 285mohm roff 1e8ohm
-        switch lb1 OB1 BRB ron 285mohm roff 1e8ohm
+        switch hb1 VS OB1 ron high-ohms roff 1e8ohm
+        switch lb1 OB1 BRB ron low-ohms roff 1e8ohm
         diode dhb1 OB1 VS is 1e-12A rs 150mohm
         diode dlb1 BRB OB1 is 1e-12A rs 150mohm
-        switch hb2 VS OB2 ron 285mohm roff 1e8ohm
-        switch lb2 OB2 BRB ron 285mohm roff 1e8ohm
+        switch hb2 VS OB2 ron high-ohms roff 1e8ohm
+        switch lb2 OB2 BRB ron low-ohms roff 1e8ohm
         diode dhb2 OB2 VS is 1e-12A rs 150mohm
         diode dlb2 BRB OB2 is 1e-12A rs 150mohm
         supply five "5VOUT" GND volts 0V ohms 1ohm
@@ -146,7 +153,7 @@ part Tmc2209 {
     pin 13 CLK input cell logic required
     // Low: the current goes down when the motor stands. Or a serial port on one wire.
     pin 14 PDN_UART bidir cell logic drive 100ohm required
-    pin 15 VCC_IO power-in operating 3V..5.25V absolute -0.5V..5.5V
+    pin 15 VCC_IO power-in draws 30uA operating 3V..5.25V absolute -0.5V..5.5V  // draws: p73, no load, inputs at VIO or GND
     pin 16 STEP input cell logic required
     // Up to 2.5 V it scales the current; open, it stands there.
     pin 17 VREF analog absolute -0.5V..6V
@@ -164,25 +171,31 @@ part Tmc2209 {
     need decoupling VS 100nF within 5mm
     need decoupling VCC_IO 100nF within 5mm
     need decoupling "5VOUT" 4.7uF within 5mm
+    // Page 9: CPO for 50 V, VCP for 16 V.
+    need decoupling CPO to CPI 22nF within 5mm
+    need decoupling VCP to VS 100nF within 5mm
     port wire HALF { data PDN_UART }
     port motion STEP { step STEP; dir DIR }
     stimulus load 0 0..1 "load on the motor, 1: it stalls"
+    // Of a transistor inside at 25 C, the most that one piece may have, because heat is a promise; 170 mohm are typical.
+    param high-ohms resistance 210mohm
+    param low-ohms resistance 210mohm
     // The diodes of the transistors are estimates.
     model {
-        switch ha1 VS OA1 ron 170mohm roff 1e8ohm
-        switch la1 OA1 BRA ron 170mohm roff 1e8ohm
+        switch ha1 VS OA1 ron high-ohms roff 1e8ohm
+        switch la1 OA1 BRA ron low-ohms roff 1e8ohm
         diode dha1 OA1 VS is 1e-12A rs 150mohm
         diode dla1 BRA OA1 is 1e-12A rs 150mohm
-        switch ha2 VS OA2 ron 170mohm roff 1e8ohm
-        switch la2 OA2 BRA ron 170mohm roff 1e8ohm
+        switch ha2 VS OA2 ron high-ohms roff 1e8ohm
+        switch la2 OA2 BRA ron low-ohms roff 1e8ohm
         diode dha2 OA2 VS is 1e-12A rs 150mohm
         diode dla2 BRA OA2 is 1e-12A rs 150mohm
-        switch hb1 VS OB1 ron 170mohm roff 1e8ohm
-        switch lb1 OB1 BRB ron 170mohm roff 1e8ohm
+        switch hb1 VS OB1 ron high-ohms roff 1e8ohm
+        switch lb1 OB1 BRB ron low-ohms roff 1e8ohm
         diode dhb1 OB1 VS is 1e-12A rs 150mohm
         diode dlb1 BRB OB1 is 1e-12A rs 150mohm
-        switch hb2 VS OB2 ron 170mohm roff 1e8ohm
-        switch lb2 OB2 BRB ron 170mohm roff 1e8ohm
+        switch hb2 VS OB2 ron high-ohms roff 1e8ohm
+        switch lb2 OB2 BRB ron low-ohms roff 1e8ohm
         diode dhb2 OB2 VS is 1e-12A rs 150mohm
         diode dlb2 BRB OB2 is 1e-12A rs 150mohm
         supply five "5VOUT" GND volts 0V ohms 1ohm

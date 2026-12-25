@@ -58,6 +58,10 @@ pub fn verified(project: &Project) -> Result<(Manifest, Diags), Diags> {
         let text = "the packages of parts are not those in nihilo.lock, from which the package was made";
         diags.push(Diag::error("F040", text).help("run `nihilo fab` again, so that what is ordered is what was verified"));
     }
+    if let Some(what) = &m.lacks {
+        let help = "`nihilo fab` adds it. The board does not depend on it and can be ordered meanwhile";
+        diags.push(Diag::warning("F040", format!("build/fab holds the board, {what}")).help(help));
+    }
     Ok((m, diags))
 }
 

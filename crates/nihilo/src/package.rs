@@ -25,6 +25,9 @@ pub struct Manifest {
     pub quantity: u32,
     pub source: Source,
     pub files: Vec<Artifact>,
+    /// What an interrupted command had not worked out yet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lacks: Option<String>,
     /// Hash of all of the above, so that a line that is missing does not go unnoticed.
     #[serde(default)]
     pub seal: String,
@@ -55,6 +58,7 @@ impl Package {
             quantity,
             source: source.clone(),
             files: Vec::new(),
+            lacks: None,
             seal: String::new(),
         };
         Package { manifest, contents: Vec::new() }
@@ -65,6 +69,11 @@ impl Package {
         let sha256 = sha256(&bytes);
         self.manifest.files.push(Artifact { path: path.into(), what: what.into(), bytes: bytes.len() as u64, sha256 });
         self.contents.push(bytes);
+    }
+
+    /// Says that it is not all there will be: `but no test yet`.
+    pub fn lacks(&mut self, what: &str) {
+        self.manifest.lacks = Some(what.into());
     }
 
     pub fn solid(&mut self, dir: &str, what: &str, s: &Solid) {
@@ -141,7 +150,7 @@ pub fn foreign(dir: &Path) -> Result<Vec<String>, Diag> {
 
 /// Every file in these directories below `root` and in theirs, except what an editor
 /// keeps beside a file it has open. One that is not there has none.
-fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> {
+pub fn files_below(root: &Path, mut dirs: Vec<String>) -> Result<Vec<String>, Diag> {
     let mut names = Vec::new();
     while let Some(dir) = dirs.pop() {
         let path = root.join(&dir);

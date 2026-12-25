@@ -1127,7 +1127,8 @@ void nh_start(nh_device *d, const nh_setup *s) {
         nh_moves->start(d);
     }
     nh_enter(-1, "the circuit");
-    d->exact = s->fidelity == NH_EXACT;
+    d->exact = s->fidelity != NH_FAST;
+    d->pulses = s->fidelity == NH_EXACT;
     nh_circuit_start(nh_circuit_at(d), s->fidelity, params, s->ambient);
     d->stale = true;
     free(params);
@@ -1174,14 +1175,27 @@ void nh_wake_at(nh_part *p, nh_time t) {
     }
 }
 
+/* Whether firmware had a say in what a chip tells its pins: before its first instruction the chip itself, or the
+ * program in its ROM, has set them. */
+static bool has_run(nh_device *d, int pin) {
+    for (int core = 0; core < nh_board.cores; core++) {
+        const nh_part_info *info = &nh_parts[nh_chips[core]];
+        if (pin >= info->first_pin && pin < info->first_pin + info->pins) {
+            return nh_core_at(d, core)->instructions > 0 || (d->running && d->core == core);
+        }
+    }
+    return true;
+}
+
 /* Remembers what a pin was told, and that it has held its net; false when it is told the same again. */
 static bool tell(nh_device *d, int pin, int mask, int bits) {
     uint8_t *told = &outs_of(d)[pin], was = *told;
     *told = (uint8_t)((was & ~mask) | bits | ((bits & (OUT | PULL)) != 0 ? HELD : 0));
-    if (mask == OUT && bits == NH_HIGH) {
+    bool news = ((*told ^ was) & mask) != 0;
+    if (news && mask == OUT && bits == NH_HIGH && !(was & RAISED) && has_run(d, pin)) {
         *told |= RAISED;
     }
-    return ((*told ^ was) & mask) != 0;
+    return news;
 }
 
 bool nh_has_held(nh_device *d, int pin) {
@@ -1260,6 +1274,16 @@ bool nh_level(nh_part *p, int pin) {
         nh_die("`%s`: nh_level() for pin %d, which has no input", nh_parts[p->index].path, pin);
     }
     return p->on && nh_circuit_level(nh_circuit_at(device_of(p)), n);
+}
+
+bool nh_wired(const nh_part *p, int pin) {
+    int n = pin_number(p, "nh_wired", pin);
+    for (int i = 0; i < nh_board.pins; i++) {
+        if (i != n && nh_pins[i].net == nh_pins[n].net) {
+            return true;
+        }
+    }
+    return false;
 }
 
 double nh_volts(nh_part *p, int pin) {
@@ -1380,10 +1404,10 @@ void nh_radio(nh_part *p, const void *bytes, size_t length) {
     nh_story_next(d);
 }
 
-static void say(nh_part *p, bool fault, const char *format, va_list list) {
+static void say(nh_part *p, bool fault, bool once, const char *format, va_list list) {
     char text[500];
-    nh_device *d = nh_acting(p, fault ? "nh_fault" : "nh_note");
-    if (fault && !nh_first_time(d, p->index, format)) {
+    nh_device *d = nh_acting(p, fault ? "nh_fault" : once ? "nh_note_once" : "nh_note");
+    if (once && !nh_first_time(d, p->index, format)) {
         return;
     }
     vsnprintf(text, sizeof text, format, list);
@@ -1393,13 +1417,20 @@ static void say(nh_part *p, bool fault, const char *format, va_list list) {
 void nh_note(nh_part *p, const char *format, ...) {
     va_list list;
     va_start(list, format);
-    say(p, false, format, list);
+    say(p, false, false, format, list);
+    va_end(list);
+}
+
+void nh_note_once(nh_part *p, const char *format, ...) {
+    va_list list;
+    va_start(list, format);
+    say(p, false, true, format, list);
     va_end(list);
 }
 
 void nh_fault(nh_part *p, const char *format, ...) {
     va_list list;
     va_start(list, format);
-    say(p, true, format, list);
+    say(p, true, true, format, list);
     va_end(list);
 }

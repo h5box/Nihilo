@@ -1,7 +1,31 @@
-package "1.0.0"
-brief "Very fast fuses, 5 A and 15 A, 2410"
+package "1.1.0"
+brief "Very fast fuses, 0.5 A to 15 A, 2410"
 
 // Littelfuse 451/453 series, 13 July 2010, pages 57 to 60.
+// The same series in the revision of 26 February 2016, pages 1 to 4, which has other numbers for 0.5 A and 1 A.
+part Fuse2410 {
+    class fuse
+    brief "Fuse, 125 V, very fast, 0.5 A to 10 A"
+    param amps current
+    catalog "fuses.csv"
+    pin 1 A passive
+    pin 2 B passive
+    through A B
+    // Cold. The simulated one does not blow: whatever is more than its rating is told. A real one carries its rating
+    // for 4 hours at least and twice that for 5 seconds at most. A pulse melts it with 0.08 A2s (0.5 A), 0.6 (1 A),
+    // 0.53 (2 A), 1.65 (3 A) or 26.5 (10 A): what a capacitor behind it takes at the start has to stay well below.
+    // For long the maker wants a quarter less than the rating through it, and less still when it is hot.
+    model { resistor wire A B ohms ohms }
+    rating { amps amps; volts 125V; ambient -55C..125C }
+    source { maker "Littelfuse"; cpl 0deg; as-of "2026-12-24" }
+    // Page 4, "Recommended pad layout".
+    footprint "2410" {
+        pad 1 rect 1.96mm x 3.15mm at -2.455mm 0mm
+        pad 2 rect 1.96mm x 3.15mm at 2.455mm 0mm
+    }
+    body 6.1mm x 2.69mm x 2.69mm color "#e8e4d8"
+}
+
 part Fuse0451 {
     class fuse
     brief "0451005.MRL, 5 A, 125 V, very fast"

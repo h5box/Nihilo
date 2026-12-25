@@ -168,10 +168,15 @@ boards! {
     the_board_is_set_up_over_the_bus "new-board"
     the_board_gives_the_torque_it_says "stall"
     the_stop_line_needs_no_firmware_and_no_second_try "stop-line"
+    the_board_does_not_go_on_with_one_way_to_stop "stop-line-stuck"
     the_board_notices_a_broken_encoder "encoder-wire"
     a_fault_of_the_gate_driver_ends_with_a_sleep "gate-driver"
     the_board_stops_when_the_hub_is_gone "hub-is-gone"
     the_board_reads_its_thermometers "thermometers"
+    the_lamp_of_the_board_tells_its_states_apart "lamp"
+    the_lamp_flickers_without_the_bus_of_the_encoder "no-encoder-bus"
+    the_lamp_flickers_without_the_bus_of_the_hub "no-hub-bus"
+    the_lamp_flickers_without_the_timer_of_the_motor "no-timer"
 }
 
 /// The firmware needs no library beside what every firmware gets, no heap and no variable of

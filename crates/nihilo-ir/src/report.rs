@@ -12,8 +12,11 @@ pub enum Fidelity {
     /// For everyday runs and for searching: millivolts.
     #[default]
     Fast,
-    /// The same equations with tighter tolerances. For attacks and the final word.
+    /// The same equations with tighter tolerances, and every pulse. For attacks and the final word.
     Exact,
+    /// The tolerances of `Exact`, but a bridge with a coil or a motor behind it goes by the mean of its
+    /// period, as in `Fast`. For the final word on circuits with such a bridge, whose pulses are too many.
+    Fine,
 }
 
 // ---------------------------------------------------------------------------
@@ -64,6 +67,13 @@ pub struct NodeReport {
     /// or all together took clearly more than over the whole scenario: what flows at one time.
     #[serde(default)]
     pub busy: Vec<Vec<f64>>,
+    /// The averages over the end of the scenario, when a device that sleeps has come to rest. Not there if nobody
+    /// looked for it.
+    #[serde(default)]
+    pub end: Option<End>,
+    /// Of the parts that are a battery, in the order of the parts.
+    #[serde(default)]
+    pub batteries: Vec<BatteryUse>,
     /// Every digital, analog and supply pin of real parts that is on a net.
     pub pins: Vec<PinStress>,
     /// Pins of controllers which the firmware has driven high and to which nothing is connected.
@@ -81,6 +91,54 @@ pub struct NodeReport {
     /// One for each controller that has firmware, in the order of the parts.
     pub firmware: Vec<FirmwareUse>,
     pub waves: Vec<Wave>,
+    /// Only where a usual processor needs longer for it than the device itself.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub laborious: Option<Laborious>,
+}
+
+/// The circuit within a device that is the most work to simulate: nets and parts whose voltages have to be found together.
+/// Counted, not timed, so it is the same on every machine.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Laborious {
+    /// The one with the most pins.
+    pub net: NetId,
+    /// Parts in it that switch.
+    pub bridges: Vec<PartId>,
+    /// Of the work of all circuits of the device.
+    pub share: f64,
+    /// Seconds that a usual processor needs for a second of it, about.
+    pub pace: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
+pub struct BatteryUse {
+    pub part: PartId,
+    /// What a full one holds, A s.
+    pub coulombs: f64,
+    /// Share of that at the end of the scenario.
+    pub left: f64,
+    /// Mean over the scenario, and over its [`End`]. A current that comes back counts like one that is drawn.
+    pub amps: f64,
+    pub at_end: f64,
+    /// It is fuller at the end of the scenario than when [`End`] began.
+    pub charged: bool,
+}
+
+impl BatteryUse {
+    /// Seconds that a full one lasts at the mean of the scenario; not of one that is charged or gives nothing.
+    pub fn lasts(&self) -> Option<f64> {
+        (!self.charged && self.amps > 0.0 && self.coulombs > 0.0).then(|| self.coulombs / self.amps)
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct End {
+    /// How long it is.
+    pub seconds: f64,
+    /// Per part, as [`PartStress::avg_amps`].
+    pub amps: Vec<f64>,
+    /// Per net.
+    pub volts: Vec<f64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -103,7 +161,7 @@ pub struct Warmth {
     pub max_c: f64,
 }
 
-/// Sum over every simulated power source.
+/// Sum over the simulated power sources that feed the device, or over all if none leads to a supply of it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct SupplyUse {
     pub avg_amps: f64,
@@ -136,6 +194,37 @@ pub struct PartStress {
     pub second_amps: f64,
     #[serde(default)]
     pub second_watts: f64,
+    /// Of an upper transistor: how it conducted together with the lower one below it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub together: Option<Together>,
+    /// Of a transistor whose gate nothing held for a while.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub loose: Option<Loose>,
+}
+
+/// The longest time in which nothing held a gate; if the transistor conducted in one of them, of these.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Loose {
+    pub from: f64,
+    pub seconds: f64,
+    /// From source to gate and from source to drain at the end of it.
+    pub volts: f64,
+    pub across: f64,
+    /// It conducted all this time.
+    pub on: bool,
+}
+
+/// Two transistors one above the other between a supply and ground that both conducted.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Serialize, Deserialize)]
+pub struct Together {
+    /// The part of the lower one.
+    pub with: PartId,
+    pub times: u64,
+    /// The longest time, and what flowed through both on the average of it.
+    pub seconds: f64,
+    pub amps: f64,
+    /// Heat of all of them, spread over the whole scenario.
+    pub watts: f64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
@@ -532,6 +621,9 @@ pub struct PhysicsReport {
     /// What flowed at most in each net for which the source states a current.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub stated: Vec<StatedCurrent>,
+    /// Large currents that come onto the board at no contact, so that nobody can tell their way.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub from_nowhere: Vec<FromNowhere>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub shunts: Vec<ShuntReport>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
@@ -554,6 +646,16 @@ pub struct StatedCurrent {
     /// The most in any scenario, or in one second of it, and in which. None where no run tells what
     /// flows in the net.
     pub seen: Option<(f64, String)>,
+}
+
+/// A supply of the outside world on a net of the board that has no connector.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct FromNowhere {
+    pub net: NetId,
+    /// Of the part outside.
+    pub pin: PinRef,
+    /// The most in any scenario, or in one second of it.
+    pub amps: f64,
 }
 
 // ---------------------------------------------------------------------------
@@ -628,6 +730,9 @@ pub struct Artifact {
 pub struct TestPlan {
     pub probes: Vec<Probe>,
     pub serial: Option<SerialPort>,
+    /// The serial port that the board has by itself over USB, where the test talks through that.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub usb: Option<UsbPort>,
     pub steps: Vec<TestStep>,
     /// What one good board costs a person who reads the meters by eye.
     #[serde(default)]
@@ -677,6 +782,16 @@ impl Compared {
     }
 }
 
+/// A socket of the board through which a computer finds a serial port. The cable is in it during the whole
+/// test, without its 5 V: the jig feeds the board.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct UsbPort {
+    /// The part of the harness for which the computer beside the jig stands.
+    pub computer: PartId,
+    /// Name of the socket, as it is printed beside it.
+    pub plug: String,
+}
+
 /// Where the jig listens to and talks to the firmware, from `Power` on.
 #[derive(Clone, Copy, Debug, PartialEq, Serialize, Deserialize)]
 pub struct SerialPort {
@@ -685,6 +800,12 @@ pub struct SerialPort {
     /// Net on which the board receives, if a contact reaches it.
     pub rx: Option<NetId>,
     pub baud: u32,
+    /// An RS-485 bus: `tx` is its wire A, `rx` its wire B, and both ends talk on both.
+    #[serde(default)]
+    pub pair: bool,
+    /// The bytes are no text: what is sent and what is waited for stands as "01 0A FF".
+    #[serde(default)]
+    pub hex: bool,
 }
 
 /// A spring contact. `P1`, `P2`.. on the jig.
@@ -696,6 +817,10 @@ pub struct Probe {
     pub at_mm: (f64, f64),
     /// Touches the solder side.
     pub from_below: bool,
+}
+
+fn at_once(seconds: &f64) -> bool {
+    *seconds == 0.0
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -715,6 +840,10 @@ pub enum TestAction {
         to: NetId,
         min: f64,
         max: f64,
+        /// The reading climbs, for something behind a diode fills: it counts so many seconds after the
+        /// contact is made, and at any moment after that. 0 where it stands still at once.
+        #[serde(default, skip_serializing_if = "nothing")]
+        after_seconds: f64,
     },
     /// Capacitance between a net of the unpowered board and ground, by the time
     /// the net takes to charge from 0.2 V behind 1 kOhm.
@@ -763,6 +892,9 @@ pub enum TestAction {
     },
     Send {
         text: String,
+        /// So long the jig waits first: a board that says nothing by itself does not tell when it has started.
+        #[serde(default, skip_serializing_if = "at_once")]
+        after_seconds: f64,
     },
     /// Asks the operator to do or confirm what no probe can: what the simulated
     /// operator does and sees, times counted from the start of the step.
@@ -779,6 +911,10 @@ pub enum TestAction {
         fitted: Vec<PartId>,
         seconds: f64,
     },
+}
+
+fn nothing(seconds: &f64) -> bool {
+    *seconds == 0.0
 }
 
 /// What a meter calls open, in ohms.
@@ -841,6 +977,8 @@ pub enum Verdict {
     Recovered,
     /// Nobody could judge it: it could not be simulated, or no scenario would notice.
     Unknown,
+    /// Works, but something stays a little beside what a scenario promises.
+    Shifted,
     /// Needs a person: power cycle, reflash.
     Stuck,
     /// Something was driven beyond what its datasheet says it survives.
@@ -859,6 +997,9 @@ pub struct AttackResult {
     pub tolerated: Verdict,
     /// What broke and by how much.
     pub findings: Vec<Diag>,
+    /// When it begins, seconds after the supply came for the first time.
+    #[serde(default)]
+    pub at: f64,
     /// Command line that reproduces exactly this attack.
     pub reproduce: String,
     pub waves: Vec<Wave>,
@@ -879,6 +1020,21 @@ pub struct RedteamReport {
     /// Scenarios that would come before that one.
     #[serde(default)]
     pub passed_over: Vec<PassedOver>,
+    /// Loads that are off all through that scenario, and for each the one that shows them at work:
+    /// some attacks are made again there.
+    #[serde(default)]
+    pub at_work: Vec<AtWork>,
+}
+
+/// A part that takes power in one scenario and next to none in that by which attacks are judged.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AtWork {
+    pub scenario: String,
+    pub part: String,
+    /// The most that it takes there, averaged over a fiftieth of the scenario.
+    pub watts: f64,
+    /// When that is, seconds after the scenario begins.
+    pub at: f64,
 }
 
 /// A scenario that attacks are not judged by although it says more.

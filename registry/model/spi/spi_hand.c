@@ -27,15 +27,25 @@ static uint8_t swap(const spi_hand *s, uint8_t out) {
     return in;
 }
 
-void spi_hand_exchange(const spi_hand *s, const uint8_t *out, uint8_t *in, size_t n) {
-    hal_pin_write(s->cs, false);
-    hal_delay_us(1);
+static void words(const spi_hand *s, const uint8_t *out, uint8_t *in, size_t n) {
     for (size_t i = 0; i < n; i++) {
         uint8_t got = swap(s, out ? out[i] : 0);
         if (in)
             in[i] = got;
     }
+}
+
+void spi_hand_exchange_two(const spi_hand *s, const uint8_t *head, size_t n, const uint8_t *out, uint8_t *in,
+                           size_t m) {
+    hal_pin_write(s->cs, false);
+    hal_delay_us(1);
+    words(s, head, NULL, n);
+    words(s, out, in, m);
     hal_delay_us(1);
     hal_pin_write(s->cs, true);
     hal_delay_us(1);
+}
+
+void spi_hand_exchange(const spi_hand *s, const uint8_t *out, uint8_t *in, size_t n) {
+    spi_hand_exchange_two(s, NULL, 0, out, in, n);
 }

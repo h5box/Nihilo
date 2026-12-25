@@ -1,7 +1,8 @@
 //! Finds out which file holds which layer, and reads those that matter.
 
 use crate::excellon::{self, Drill, Format, Hole};
-use crate::gerber::{self, Form, Image};
+use crate::gerber::{self, Form, Image, Problem};
+use crate::inner::{self, Inner, Inside, Span};
 use crate::intake::{File, Kind};
 use crate::locate::Ink;
 use crate::names::{self, Role};
@@ -9,11 +10,15 @@ use nihilo_geom::area;
 use nihilo_ir::{Diag, Diags, Face};
 use std::collections::BTreeMap;
 
-/// The layers of a board with copper on two sides; those without a file are None.
+/// The layers of a board; those without a file are None.
 #[derive(Default)]
 pub struct Layers {
     /// Top and bottom, as everything that comes in pairs here.
     pub copper: [Image; 2],
+    /// Copper between them, from the top downwards.
+    pub inner: Vec<Inner>,
+    /// How many layers of copper the files say there are.
+    pub stated: Option<usize>,
     pub mask: [Option<Image>; 2],
     pub paste: [Option<Image>; 2],
     pub silk: [Option<Image>; 2],
@@ -24,6 +29,7 @@ pub struct Layers {
 pub struct DrillFile {
     pub name: String,
     pub holes: Vec<Hole>,
+    pub span: Span,
     /// The text of the file when it does not state its number format, so that it
     /// can be read again.
     pub guessed: Option<(String, Format)>,
@@ -48,7 +54,8 @@ fn role_name(role: Role) -> String {
         Role::Outline => "the outline".into(),
         Role::Drill => "the holes".into(),
         Role::Numbered(n) => format!("copper layer {n}"),
-        Role::Inner => "an inner layer".into(),
+        Role::Inner(Inside { number: 0, .. }) => "a layer inside of the board".into(),
+        Role::Inner(i) => format!("layer {} inside of the board", i.number),
         Role::Other => "nothing of interest".into(),
     }
 }
@@ -67,7 +74,6 @@ pub fn sort(files: &[File], notes: &mut Diags) -> Result<Layers, Diags> {
         return Err(Diag::error("D001", "there is no Gerber file among what was given").help(NEEDED).into());
     }
     number_copper(&mut named);
-    refuse_inner(&named)?;
     let mut images: BTreeMap<Role, (String, Image)> = BTreeMap::new();
     let mut drills = Vec::new();
     let mut unknown = Vec::new();
@@ -77,7 +83,7 @@ pub fn sort(files: &[File], notes: &mut Diags) -> Result<Layers, Diags> {
             Some(Role::Other) => {}
             Some(Role::Drill) => drills.extend(drill_file(n.file, &named, notes, &mut errors)),
             Some(role) => {
-                let image = gerber::read(&n.file.text);
+                let image = read(&n.file.text, matches!(role, Role::Inner(_)));
                 if !usable(name, role, &image, notes, &mut errors) {
                     continue;
                 }
@@ -91,13 +97,29 @@ pub fn sort(files: &[File], notes: &mut Diags) -> Result<Layers, Diags> {
                     }
                 }
             }
-            None => unknown.push((name.clone(), gerber::read(&n.file.text))),
+            None => unknown.push((name.clone(), read(&n.file.text, false))),
         }
     }
     by_content(unknown, &mut images, &drills, notes, &mut errors);
     missing(&images, &drills, notes, &mut errors);
     if errors.has_errors() {
         return Err(errors);
+    }
+    let mut inner = Vec::new();
+    for (role, (name, image)) in &images {
+        if let Role::Inner(inside) = role {
+            inner.push(Inner { name: name.clone(), inside: *inside, image: image.clone() });
+        }
+    }
+    let stated = stated(&named);
+    inner::complete(&inner, stated)?;
+    let names: Vec<&str> = named.iter().map(|n| n.file.name()).collect();
+    let common = names::common_prefix(&names);
+    for d in &mut drills {
+        let Some(n) = named.iter().find(|n| n.file.path == d.name) else { continue };
+        let span = span(n.file, common, inner.len() + 2, inner::in_order(&inner))?;
+        d.holes.iter_mut().for_each(|h| h.span = span);
+        d.span = span;
     }
     let mut take = |role: Role| images.remove(&role).map(|(_, image)| image);
     Ok(Layers {
@@ -106,6 +128,8 @@ pub fn sort(files: &[File], notes: &mut Diags) -> Result<Layers, Diags> {
         paste: SIDES.map(|s| take(Role::Paste(s))),
         silk: SIDES.map(|s| take(Role::Silk(s))),
         outline: take(Role::Outline),
+        inner,
+        stated,
         drills,
     })
 }
@@ -161,6 +185,15 @@ impl Layers {
 
 const NEEDED: &str = "give the archive that went to the factory: copper of both sides, solder mask, silkscreen, outline and drill files";
 
+/// Only of a plane inside of the board it is known what a negative image is the opposite of.
+fn read(text: &str, inner: bool) -> Image {
+    let mut image = gerber::read(text);
+    if let Some(line) = image.inverted.filter(|_| !inner) {
+        image.problems.push(Problem { line, what: "the whole image is negative (IPNEG), which is not supported here".into(), fatal: true });
+    }
+    image
+}
+
 fn named(files: &[File]) -> Vec<Named<'_>> {
     let of_board = |f: &&File| matches!(f.kind, Kind::Gerber | Kind::Drill);
     let names: Vec<&str> = files.iter().filter(of_board).map(File::name).collect();
@@ -199,7 +232,9 @@ fn role_of(function: &[String]) -> Option<Role> {
         _ => None,
     });
     match *words.first()? {
-        "copper" if words.contains(&"inr") => Some(Role::Inner),
+        "copper" if words.contains(&"inr") => {
+            Some(Role::Inner(Inside { number: words.iter().find_map(|w| w.strip_prefix('l')?.parse().ok()).unwrap_or(0), plane: false }))
+        }
         "copper" => side.map(Role::Copper),
         "soldermask" => side.map(Role::Mask),
         "paste" | "solderpaste" => side.map(Role::Paste),
@@ -222,34 +257,40 @@ fn number_copper(named: &mut [Named]) {
             n.role = Some(match i {
                 _ if i == first && !has_top => Role::Copper(Face::Top),
                 _ if i == last && !has_bottom && first != last => Role::Copper(Face::Bottom),
-                _ => Role::Inner,
+                _ => Role::Inner(Inside { number: i, plane: false }),
             });
         }
     }
 }
 
-fn refuse_inner(named: &[Named]) -> Result<(), Diags> {
-    let inner: Vec<String> = named.iter().filter(|n| n.role == Some(Role::Inner)).map(|n| format!("`{}`", n.file.path)).collect();
-    if !inner.is_empty() {
-        return Err(multilayer(&format!("copper inside of the board: {}", inner.join(", "))));
-    }
-    // A drill file may say which layers its holes join.
-    for n in named.iter().filter(|n| n.role == Some(Role::Drill)) {
-        let through = function_in(&n.file.text).and_then(|f| f.get(2)?.parse::<u32>().ok());
-        if let Some(layers) = through.filter(|l| *l > 2) {
-            return Err(multilayer(&format!(
-                "holes through {layers} layers of copper in `{}`, but no file for what is inside",
-                n.file.path
-            )));
+/// How many layers of copper the board has, where a file tells: the last one that holes go
+/// through, or the number of the layer below.
+fn stated(named: &[Named]) -> Option<usize> {
+    let of = |n: &Named| {
+        let f = function_in(&n.file.text)?;
+        match n.role? {
+            Role::Drill => f.get(2)?.parse().ok(),
+            Role::Copper(_) | Role::Inner(_) => f.iter().find_map(|w| w.strip_prefix('l')?.parse().ok()),
+            _ => None,
         }
-    }
-    Ok(())
+    };
+    named.iter().filter_map(of).max()
 }
 
-fn multilayer(what: &str) -> Diags {
-    Diag::error("D005", format!("the board has more than two layers of copper: {what}"))
-        .help("only boards with two layers can be read back; without the others the list of nets would be wrong")
-        .into()
+/// Which layers the holes of a file join, among `layers`.
+fn span(file: &File, common: &str, layers: usize, in_order: bool) -> Result<Span, Diags> {
+    let refuse = |what: &str| {
+        let text = format!("the holes in `{}` end inside of the board, and {what}", file.path);
+        Err(Diag::error("D005", text).help("write all files with attributes (Gerber X2), which say so").into())
+    };
+    let numbers = function_in(&file.text).and_then(|f| Some((f.get(1)?.parse::<usize>().ok()?, f.get(2)?.parse::<usize>().ok()?)));
+    match numbers {
+        Some((a, b)) if a.min(b) <= 1 && a.max(b) >= layers => Ok(None),
+        Some(_) if !in_order => refuse("it is not known which layer lies above which"),
+        Some((a, b)) => Ok(Some((a.min(b).max(1) - 1, a.max(b) - 1))),
+        None if layers > 2 && names::ends_inside(file.name(), common, layers) => refuse("the file does not say at which layers"),
+        None => Ok(None),
+    }
 }
 
 /// Whether a layer can be used. Mistakes in copper end everything, those in other
@@ -261,7 +302,7 @@ fn usable(name: &str, role: Role, image: &Image, notes: &mut Diags, errors: &mut
     }
     let Some(p) = fatal else { return true };
     let what = format!("`{name}`, {}, cannot be used. Line {}: {}", role_name(role), p.line, p.what);
-    if matches!(role, Role::Copper(_)) {
+    if matches!(role, Role::Copper(_) | Role::Inner(_)) {
         errors.push(Diag::error("D006", what).help("get the file again from where it came"));
     } else {
         notes.push(Diag::warning("D006", what).help("the board is read without it"));
@@ -316,12 +357,12 @@ fn drill_file(file: &File, all: &[Named], notes: &mut Diags, errors: &mut Diags)
         if !certain && all.iter().any(|n| n.file.kind == Kind::Drill) {
             return None;
         }
-        let image = gerber::read(&file.text);
+        let image = read(&file.text, false);
         if let Some(p) = image.problems.iter().find(|p| p.fatal) {
             return fail(p.line, &p.what);
         }
         let holes = holes_drawn(&image, said.or(by_name))?;
-        return Some(DrillFile { name: file.path.clone(), holes, guessed: None });
+        return Some(DrillFile { name: file.path.clone(), holes, span: None, guessed: None });
     }
     let Drill { mut holes, format, guessed, problems, .. } = excellon::read(&file.text);
     if let Some(p) = problems.iter().find(|p| p.fatal) {
@@ -334,7 +375,7 @@ fn drill_file(file: &File, all: &[Named], notes: &mut Diags, errors: &mut Diags)
     for h in &mut holes {
         h.plated = h.plated.or(said).or(by_name);
     }
-    Some(DrillFile { name: file.path.clone(), holes, guessed: guessed.then(|| (file.text.clone(), format)) })
+    Some(DrillFile { name: file.path.clone(), holes, span: None, guessed: guessed.then(|| (file.text.clone(), format)) })
 }
 
 /// A program that only cuts, with a tool it does not name.
@@ -354,7 +395,7 @@ fn holes_drawn(image: &Image, plated: Option<bool>) -> Option<Vec<Hole>> {
             Form::Region(_) => return None,
         };
         if diameter > 0.0 {
-            out.push(Hole { from, to, diameter, plated, function });
+            out.push(Hole { from, to, diameter, plated, function, span: None });
         }
     }
     Some(out)

@@ -51,6 +51,15 @@ part Fault {
     model { inductor wire A m henries 2uH dcr 500mohm; switch s m B ron 5mohm closed closed }
 }
 
+part Solder {
+    class harness
+    brief "Solder between two pads that should not touch"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 0 0..1 "it touches"
+    model { switch s A B ron 50mohm closed closed }
+}
+
 part Scope {
     class harness
     brief "Counts the pulses of SNSOUT, looks at the other"
@@ -121,6 +130,9 @@ module Stage {
         scope: Scope
         scope.X -- u.SNSOUT
         scope.Y -- u.SO
+        stuck: Solder
+        stuck.A -- u.GL2
+        stuck.B -- gnd
         short: Fault
         short.A -- u.SH1
         short.B -- gnd

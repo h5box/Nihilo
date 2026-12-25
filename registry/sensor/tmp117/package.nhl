@@ -11,7 +11,7 @@ part Tmp117 {
     pin 3 ALERT open-drain supply VDD absolute -0.3V..6V drive 133ohm max 3mA
     // Tied to ground: with another level it has another address than the one below.
     pin 4 ADD0 input supply VDD vih 0.7 vil 0.3 absolute -0.3V..6V
-    pin 5 VDD power-in operating 1.8V..5.5V absolute -0.3V..6V
+    pin 5 VDD power-in draws 220uA operating 1.8V..5.5V absolute -0.3V..6V  // draws: p6, converting, bus quiet
     pin 6 SDA open-drain supply VDD vih 0.7 vil 0.3 absolute -0.3V..6V drive 133ohm max 3mA
     port i2c I2C { sda SDA; scl SCL; address 0x48; max 400kHz }
     need decoupling VDD 100nF within 5mm

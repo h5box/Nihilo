@@ -13,11 +13,12 @@ mod rings;
 mod room;
 mod search;
 mod support;
+mod tree;
+
 mod wires;
 
 use array::Array;
 use cost::Arrangement;
-pub use lanes::contact_mm2;
 use model::{Freedom, Model, Pose};
 use nihilo_geom::place;
 use nihilo_ir::{Design, Diags, Layout, Placement};

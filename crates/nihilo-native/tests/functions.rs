@@ -1,11 +1,11 @@
-//! A fault of firmware names the function it happened in.
+//! A fault of firmware names the function it happened in, and the line.
 
 mod cpu;
 
 use cpu::directory;
 use nihilo_ir::Fidelity;
 use nihilo_lang::{Project, compile};
-use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, run_scenario};
+use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, build_with, name_places, run_scenario};
 
 const DEVICE: &str = "device Asks {
     net V3V3 3.3V
@@ -37,7 +37,8 @@ fn faults(name: &str, chip: &str, program: &str) -> Vec<String> {
     let image = build_with(&p, &d, &firmware).unwrap_or_else(|e| panic!("{:#?}", e.0));
     let options = SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None };
     let mut s = Session::start(&image, &d, &options).unwrap();
-    let report = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap_or_else(|e| panic!("{e:#?}"));
+    let mut report = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap_or_else(|e| panic!("{e:#?}"));
+    name_places(&p, &d, "", std::slice::from_mut(&mut report));
     report.nodes[0].log.iter().filter(|l| l.fault).map(|l| l.text.clone()).collect()
 }
 
@@ -50,7 +51,7 @@ const G431: &str = "mcu: Stm32g431cb
 /// The address of the only complaint that begins like this lies in this function.
 fn lies_in(faults: &[String], begins: &str, function: &str) {
     let found = faults.iter().find(|f| f.starts_with(begins)).unwrap_or_else(|| panic!("{faults:#?}"));
-    assert!(found.ends_with(&format!(" in {function}()")), "{faults:#?}");
+    assert!(found.contains(&format!(" (in `{function}`, ")), "{faults:#?}");
 }
 
 #[test]
@@ -72,6 +73,7 @@ int main(void) {
         let said = faults(name, chip, program);
         println!("{said:#?}");
         lies_in(&said, &format!("illegal instruction {instruction}"), "gives_up");
+        assert!(said[0].contains("main.c:5)"), "{said:#?}");
     }
 }
 

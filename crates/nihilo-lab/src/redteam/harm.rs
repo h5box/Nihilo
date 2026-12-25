@@ -77,6 +77,20 @@ pub fn struck(d: &Design, n: &NodeReport, net: NetId, volts: f64) -> Vec<Overloa
     out
 }
 
+pub const SPARK_ACROSS: &str = "voltage across a resistor while a spark strikes";
+
+/// Resistors with more volts across them than any datasheet speaks of. Makers test them for some seconds at
+/// two and a half times their limit (IEC 60115-1); what they bear for nanoseconds hardly one tells.
+pub fn beyond_knowledge(d: &Design, n: &NodeReport) -> Vec<Overload> {
+    const TESTED: f64 = 2.5;
+    let one = |(part, p): (PartId, &Part)| {
+        let limit = d.def(part).ratings.volts.filter(|_| d.def(part).class == PartClass::Resistor)?;
+        let value = n.parts.get(part)?.peak_volts.abs();
+        (value > TESTED * limit).then(|| Overload { part, subject: p.path.clone(), what: SPARK_ACROSS, value, limit, unit: Unit::Volt })
+    };
+    d.real_parts().filter_map(one).collect()
+}
+
 /// There is no unit for charge; its symbol is added where it is shown.
 const COULOMB: Unit = Unit::One;
 
@@ -127,6 +141,36 @@ pub fn nearly(d: &Design, n: &NodeReport, seconds: f64, attack: f64, hottest: Op
         p.peak_volts *= VOLTS;
     }
     limits(d, &n, hottest)
+}
+
+/// An overload, and the supply that the part of it feeds, where that stayed down all the while.
+#[derive(Clone, Debug)]
+pub struct Harm {
+    pub load: Overload,
+    pub hung: Option<Hung>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Hung {
+    pub net: NetId,
+    pub volts: f64,
+    pub nominal: f64,
+}
+
+/// The supply that a part feeds, if it never came near its voltage in this time: what the part suffers
+/// then comes from whatever holds that down. Not so if the part itself gets too little.
+pub fn hung(d: &Design, n: &NodeReport, part: PartId) -> Option<Hung> {
+    const DOWN: f64 = 0.9;
+    let on = |kind: PinKind| {
+        let pins = d.parts[part].pins.iter().enumerate().filter(move |(pin, _)| d.def(part).pins[*pin].kind == kind);
+        pins.filter_map(|(_, net)| *net).filter(|net| *net != d.ground)
+    };
+    let low = |net: NetId| {
+        let (nominal, s) = (d.nets[net].volts.filter(|v| *v > 0.0)?, n.nets[net]);
+        (s.max_volts < DOWN * nominal).then_some(Hung { net, volts: s.avg_volts, nominal })
+    };
+    let starves = on(PinKind::PowerIn).any(|net| low(net).is_some());
+    on(PinKind::PowerOut).filter(|_| !starves).find_map(low)
 }
 
 /// Each overload once, where it was worst.
@@ -182,6 +226,8 @@ mod tests {
         let mut parts = vec![PartStress::default(); d.parts.len()];
         parts[part] = load;
         NodeReport {
+            end: None,
+            batteries: Vec::new(),
             nowhere: Vec::new(),
             hanging: Vec::new(),
             consoles: Default::default(),
@@ -196,6 +242,7 @@ mod tests {
             warmth: Vec::new(),
             firmware: Vec::new(),
             waves: Vec::new(),
+            laborious: None,
         }
     }
 

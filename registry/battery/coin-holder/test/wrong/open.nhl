@@ -1,0 +1,17 @@
+// C001
+// The spring below the cell, minus, forgotten.
+use passive
+use battery/coin-holder
+use battery/cells
+
+device WrongHolder {
+    net CELL 3V
+    net GND ground
+    h: CoinHolder
+    h.PLUS -- CELL
+    cell: Cr2032
+    cell.PLUS -- CELL
+    cell.MINUS -- GND
+    CELL -- r1: Res(10k) -- GND
+    board { size 50mm x 40mm }
+}

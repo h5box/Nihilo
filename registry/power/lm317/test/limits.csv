@@ -7,3 +7,10 @@ Lm317,amps,,,1.5A,1
 Lm317,theta-ja,,,103C/W,3
 Lm317,junction,,,125C,3
 Lm317,ambient,,-40C,85C,3
+# From here on read a second time. After a row stands what the number hangs on; a page `-`: the document is silent.
+Lm317,operating,VIN,,,-
+# only the difference VIN-VOUT: 3..40 V as test range, 40 V absolute (p. 3)
+Lm317,operating,VOUT,1.2V,37V,1
+# adjustable range
+Lm317,watts,,,,-
+# "Internally limited" (p. 3); characteristics are measured with PMAX = 20 W

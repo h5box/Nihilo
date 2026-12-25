@@ -1,0 +1,10 @@
+# Lite-On BNS-OD-C131/A4, September 2013, by the page numbers printed on it.
+# Read by somebody who had not seen the package.
+part,what,pin,low,high,page
+Ltv817s,max,A,,50mA,7
+Ltv817s,max,C,,50mA,7
+Ltv817s,watts,,,200mW,7
+Ltv817s,ambient,,-30C,110C,7
+Ltv817s,volts,,,35V,7
+Ltv817s,esd-hbm,,,8000V,1
+# No thermal resistance, no junction temperature and no ESD rating in the document.

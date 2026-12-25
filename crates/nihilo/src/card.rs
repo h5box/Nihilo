@@ -84,13 +84,18 @@ fn room(s: &mut String, d: &PartDef) {
             OpeningKind::Sound => ("sound", "lid, over"),
         };
         let (w, h) = o.size_mm;
-        let _ = writeln!(s, "  the enclosure opens for {what}: {w} x {h} mm in the {wall} {} mm above the board", o.at_mm.2);
+        let (x, y, z) = o.at_mm;
+        // From the middle of the footprint, as the part stands without being turned.
+        let _ = writeln!(s, "  the enclosure opens for {what}: {w} x {h} mm in the {wall} {z} mm above the board, middle at {x} {y} mm");
     }
 }
 
 fn part(s: &mut String, p: &PartInfo) {
     let d = &p.def;
     let _ = writeln!(s, "\n{} - {}", d.name, d.brief);
+    if let Some(what) = p.unsimulated {
+        let _ = writeln!(s, "  {what}: a scenario does not show whether it works");
+    }
     params(s, &p.params);
     if !p.values.is_empty() {
         // Nobody buys a part of the harness.
@@ -173,10 +178,35 @@ fn part(s: &mut String, p: &PartInfo) {
         if let Some(u) = &p.source.datasheet {
             let _ = writeln!(s, "  {u}");
         }
+        angle(s, &p.source);
+    }
+    const FEW: usize = 24;
+    let sold: Vec<&Sourcing> = p.rows.iter().map(|(_, x)| x).filter(|x| !x.mpn.is_empty()).collect();
+    if sold.len() <= FEW {
+        for x in sold {
+            let _ = writeln!(s, "  to buy: {}", product(x));
+            angle(s, x);
+        }
+    } else {
+        let prices = sold.iter().filter_map(|x| x.unit_price(100));
+        let (low, high) = prices.fold((f64::INFINITY, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
+        let _ = writeln!(s, "  to buy: {} products, {low:.4} to {high:.4} USD each from 100", sold.len());
     }
     for a in &d.accessories {
         let _ = writeln!(s, "  bought along: {} x {}, {}", a.count, a.brief, product(&a.source));
     }
+}
+
+/// How the assembler's drawing lies on the footprint, in the words of `source`.
+fn angle(s: &mut String, x: &Sourcing) {
+    let Some(c) = &x.cpl else { return };
+    let proof = match c.proof {
+        CplProof::Compared => "compared with its drawing, never seen in its preview",
+        CplProof::Alike => "a part drawn alike lay right in its preview",
+        CplProof::Seen => "seen in its preview",
+    };
+    let at = if (c.x_mm, c.y_mm) == (0.0, 0.0) { String::new() } else { format!(" at {} {} mm", c.x_mm, c.y_mm) };
+    let _ = writeln!(s, "  the assembler turns it by {} deg{at}: {proof}", c.rot_deg);
 }
 
 /// `Sensirion SHT40-AD1B-R2, LCSC C2909890: 1.650 USD each, 1.170 USD from 100 (2026-12-23)`
@@ -195,7 +225,8 @@ fn product(s: &Sourcing) -> String {
 fn params(s: &mut String, list: &[ParamInfo]) {
     for p in list {
         let default = p.default.as_ref().map_or("required".to_string(), |d| format!("default {d}"));
-        let _ = writeln!(s, "  argument {}: {}{}, {default}", p.name, p.kind, if p.at_least { ", at least" } else { "" });
+        let brief = if p.brief.is_empty() { String::new() } else { format!("; {}", p.brief) };
+        let _ = writeln!(s, "  argument {}: {}{}, {default}{brief}", p.name, p.kind, if p.at_least { ", at least" } else { "" });
     }
 }
 
@@ -217,8 +248,17 @@ fn pin(x: &PinDef) -> String {
     if let Some(i) = x.max_amps {
         add(format!("up to {}", format_si(i, Unit::Ampere)));
     }
+    if let Some(i) = x.draws_amps {
+        add(format!("takes up to {}", format_si(i, Unit::Ampere)));
+    }
     if x.required {
         add("must be wired".into());
+    }
+    if x.optional {
+        add("may stay open".into());
+    }
+    if x.inside {
+        add("out of reach of a plug".into());
     }
     s
 }
@@ -240,12 +280,13 @@ pub fn kind(k: PinKind) -> &'static str {
 
 fn need(d: &PartDef, n: &Need) -> String {
     match *n {
-        Need::Decoupling { pin, to, farads, within_mm, at_most, esr } => {
+        Need::Decoupling { pin, to, farads, within_mm, at_most, esr, volts } => {
             let end = to.map_or("ground", |to| d.pins[to].name.as_str());
             let most = at_most.map_or(String::new(), |m| format!(", {} at most", format_si(m, Unit::Farad)));
             let esr = esr.map_or(String::new(), |r| format!(", series resistance {}", r.show(Unit::Ohm)));
+            let volts = volts.map_or(String::new(), |v| format!(" for {}", format_si(v, Unit::Volt)));
             let farads = format_si(farads, Unit::Farad);
-            format!("{farads} from {} to {end} within {within_mm} mm{most}{esr}, added when missing", d.pins[pin].name)
+            format!("{farads}{volts} from {} to {end} within {within_mm} mm{most}{esr}, added when missing", d.pins[pin].name)
         }
         Need::PullUp { pin, ohms } => format!("a {} pull-up at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
         Need::PullDown { pin, ohms } => format!("a {} pull-down at {}, added when missing", format_si(ohms, Unit::Ohm), d.pins[pin].name),
@@ -265,6 +306,13 @@ fn need(d: &PartDef, n: &Need) -> String {
         }
         Need::Polarity { pins: (a, b), .. } => format!("{} never below {}", d.pins[a].name, d.pins[b].name),
         Need::Tie { pin, to } => format!("{} on the net of {}, straight or through a resistor", d.pins[pin].name, d.pins[to].name),
+        Need::Idle { pins: (a, b), volts } => {
+            format!("{} at least {} above {} while nobody sends", d.pins[a].name, format_si(volts, Unit::Volt), d.pins[b].name)
+        }
+        Need::Limit { pins: (a, b), by, volts } => {
+            let (a, b, by) = (&d.pins[a].name, &d.pins[b].name, &d.pins[by].name);
+            format!("a resistor at {by}, which limits what goes from {a} to {b}: {} over it", volts.show(Unit::Volt))
+        }
         Need::Access { pin } => format!("a test point at {}, added when missing", d.pins[pin].name),
     }
 }
@@ -285,14 +333,21 @@ mod tests {
         for line in [
             "  takes 10.6 x 7.99 mm of the board (USB-C-31-M-12), body 8.94 x 7.35 x 3.26 mm",
             "  sits at an edge of the board and reaches 0.49 mm over it: `place x edge bottom`",
-            "  the enclosure opens for a plug: 13 x 7.2 mm in the wall, centre 1.67 mm above the board",
+            "  the enclosure opens for a plug: 13 x 7.2 mm in the wall, centre 1.67 mm above the board, middle at 0 -3.675 mm",
             "  survives 20V, 5A, ambient -30C..80C",
         ] {
             assert!(usb.lines().any(|l| l == line), "{line}\n{usb}");
         }
         assert!(usb.contains("3.6 V"), "{usb}");
         let button = card("switch/ts1187a");
-        assert!(button.contains("  the enclosure opens for a finger: 4 x 4 mm in the lid, over 1.5 mm above the board\n"), "{button}");
+        assert!(
+            button.contains("  the enclosure opens for a finger: 4 x 4 mm in the lid, over 1.5 mm above the board, middle at 0 0 mm\n"),
+            "{button}"
+        );
+        // Each memory has its price, and what the assembler draws at another angle says so.
+        let flash = card("memory/spi-flash");
+        assert!(flash.contains("  to buy: Winbond W25Q") && flash.contains(" USD from 100 ("), "{flash}");
+        assert!(button.contains("  the assembler turns it by "), "{button}");
         // A larger housing has another body.
         let cap = card("passive");
         assert!(cap.contains(" of the board (0603), body ") && cap.contains(" of the board (0805), body "), "{cap}");

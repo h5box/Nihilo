@@ -5,3 +5,7 @@ DcJack,amps,,,3A,1
 DcJack,max,SLEEVE SWITCH CENTRE,,3A,1
 DcJack,volts,,,30V,1
 DcJack,ambient,,-30C,70C,1
+DcJackWires,amps,,,15A,1
+DcJackWires,max,CENTRE SLEEVE,,15A,1
+DcJackWires,volts,,,24V,1
+DcJackWires,ambient,,-40C,85C,1

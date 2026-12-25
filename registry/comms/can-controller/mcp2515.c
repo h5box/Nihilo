@@ -18,7 +18,7 @@ enum { OVER1 = 0x80, OVER0 = 0x40, TXBO = 0x20, TXEP = 0x10, RXEP = 8, TXWAR = 4
 enum { REMOTE = 8, BUKT = 4, EXTENDED = 8, EVERYTHING = 0x60 };
 enum { BUFFERS = 3, NONE = -1 };
 
-enum { CLOCKED, LOOPED, REJOINED, EVENT_COUNT };
+enum { CLOCKED, LOOPED, REJOINED, MISSED, EVENT_COUNT };
 
 static const int request_pins[BUFFERS] = {PIN_TX0RTS, PIN_TX1RTS, PIN_TX2RTS};
 
@@ -632,6 +632,7 @@ static void clock_runs(nh_part *p, chip *c, double hertz) {
         feed(p, c);
     } else {
         start_clock(p, c);
+        listen(p, c);
     }
 }
 
@@ -650,6 +651,8 @@ static void tick(nh_part *p, chip *c) {
     double hertz = c->period ? (double)NH_S / (double)c->period : 0;
     if (before && fabs((double)before * hertz / (double)NH_S - 1) < 0.01 && fabs(hertz - c->hertz) > 0.01 * hertz)
         clock_runs(p, c, hertz);
+    if (c->due[MISSED] == NH_NEVER)
+        at(p, c, MISSED, 10 * NH_US);
 }
 
 static void edge(nh_part *p, void *state, int pin, bool high) {
@@ -697,6 +700,12 @@ static void wake(nh_part *p, void *state) {
             nh_msg m = c->flying;
             accept(c, &m);
             sent(p, c, PORT_CAN, &m, true);
+        } else if (i == MISSED) {
+            /* Four periods without an edge: nobody says that such a clock has stopped. */
+            if (now - c->rose > 4 * c->period)
+                clock_runs(p, c, 0);
+            else
+                at(p, c, MISSED, 10 * NH_US);
         } else {
             forget_errors(c);
             c->r[CANINTF] |= ERR;

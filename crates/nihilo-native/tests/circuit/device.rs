@@ -228,7 +228,14 @@ impl Run {
     }
     pub fn part(&self, index: usize) -> PartStats {
         let n = self.numbers("part", index);
-        PartStats { coulombs: n[0], peak_amps: n[1], peak_volts: n[2], joules: n[3], peak_watts: n[4] }
+        PartStats {
+            coulombs: n[0],
+            peak_amps: n[1],
+            peak_volts: n[2],
+            joules: n[3],
+            peak_watts: n[4],
+            together: Together { times: n[5], with: n[6], seconds: n[7], amps: n[8], joules: n[9] },
+        }
     }
     /// Coulombs, peak amperes, joules, and the seconds at which the peak was.
     pub fn supply(&self) -> [f64; 4] {
@@ -289,4 +296,14 @@ pub struct PartStats {
     pub peak_volts: f64,
     pub joules: f64,
     pub peak_watts: f64,
+    pub together: Together,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Together {
+    pub times: f64,
+    pub with: f64,
+    pub seconds: f64,
+    pub amps: f64,
+    pub joules: f64,
 }

@@ -113,6 +113,7 @@ footprints make the list, no layout: shorts between tracks of different parts ar
 | pin of a chip, contact of a connector | `u.P open`; `u.P to u.Q`, pads side by side, of all with three pins or more; of a chip also `u.P to GND`, `u.P to V3V3` (its supply); `j unplugged` | switches, to ground `inject`; for chips the four that SBVA067A plays as well. An amplifier or a bridge inside a chip has only these |
 | sensor | `silent` `keeps` `low` `high` | `off`, below; its stimulus stops; the lowest and highest value of all sound stories, or 10 % of its range if it never moved |
 | controller | `hangs` `stands-still` `restarts` `slow` `fast` | below; `hold_core` for 1 ms every 50 ms; half and twice the clock (TI SPRADI6 names wrong clocks for IEC 60730-1, annex H) |
+| wires to a button, a motor or whatever else hangs outside, no sources | `stop.P1 to stop.P4`: any two contacts of a connector at which one thing hangs, of more than four wires neighbours only; without a connector `estop.A1 to estop.A2` and `estop.A1 open` | a switch |
 | harness part | only what its package lists | a button that welds, a thermistor that falls off; else the world does not break by itself |
 | machine | `trunk.CANH open`, `trunk.CANH to trunk.CANL`, `trunk unplugged`, `elbow jammed`, `elbow free`, `drive1 dead`, `drive1 restarts` | the stimulus that `cut` uses; a switch between neighbours; act `block`; no torque from the drive; supply contacts open |
 

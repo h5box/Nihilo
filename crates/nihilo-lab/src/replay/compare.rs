@@ -114,12 +114,22 @@ impl Rules<'_> {
 
     /// The first moment at which the device does what the simulated one does not.
     pub fn part(&self, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
-        let values = self.compared(&[Kind::Measured, Kind::State, Kind::Count]).filter_map(|c| self.value(c, device, simulated, end));
-        let texts = self.compared(&[Kind::Event]).filter_map(|c| self.text(c, device, simulated, end));
-        let restart = self.restart(device, simulated, end);
-        let never = self.compared(&[Kind::Measured, Kind::State, Kind::Count, Kind::Input]);
-        let never = never.filter_map(|c| self.never(c, device, simulated, end));
-        values.chain(texts).chain(restart).chain(never).min_by(|a, b| a.at.total_cmp(&b.at))
+        let channels = self.each(device, simulated, end).into_iter().filter_map(|(_, p)| p);
+        channels.chain(self.restart(device, simulated, end)).min_by(|a, b| a.at.total_cmp(&b.at))
+    }
+
+    /// The same for each channel by itself. An input differs only if one of the two has never noted it.
+    pub fn each(&self, device: &Course, simulated: &Course, end: f64) -> Vec<(usize, Option<Parting>)> {
+        let one = |channel: usize| {
+            let never = self.never(channel, device, simulated, end);
+            match self.record.channels[channel].kind {
+                Kind::Event => self.text(channel, device, simulated, end),
+                Kind::Input => never,
+                _ => never.or_else(|| self.value(channel, device, simulated, end)),
+            }
+        };
+        let all = self.compared(&[Kind::Measured, Kind::State, Kind::Count, Kind::Event, Kind::Input]);
+        all.map(|c| (c, one(c))).collect()
     }
 
     fn value(&self, channel: usize, device: &Course, simulated: &Course, end: f64) -> Option<Parting> {
@@ -270,6 +280,8 @@ mod tests {
         let parting = |device, simulated| Parting { at: 3.0, what: Apart::Value { channel: 1, device, simulated } };
         assert_eq!(rules.part(&one, &both, 10.0), Some(parting(None, Some(7))));
         assert_eq!(rules.part(&both, &one, 10.0), Some(parting(Some(7), None)));
+        let each = rules.each(&one, &both, 10.0);
+        assert_eq!(each.iter().map(|(_, p)| p.is_some()).collect::<Vec<_>>(), [false, true, false]);
         // It may have come after the end.
         assert_eq!(rules.part(&one, &both, 3.0), None);
         assert!(rules.otherwise(&one, &both, 10.0) > 0.0);

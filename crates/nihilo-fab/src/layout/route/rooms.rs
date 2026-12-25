@@ -5,8 +5,9 @@
 use super::Care;
 use super::raster::Raster;
 use super::scene::{CLEAR_OF_KEEPOUT, Kind, Role, Scene, Sheets};
-use crate::layout::demands::takes;
+use crate::layout::demands::{contact_mm2, takes};
 use nihilo_geom::{Point, Rect, Shape, classes, contains, grow, union};
+use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Copper, Design, NetId, PartId, Polygon};
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
@@ -19,9 +20,6 @@ const MOST_PLACES: f64 = 1e5;
 const WIDEST_MM: f64 = 10.0;
 /// The room is wider than asked for by so much: its rim has steps.
 const SPARE: f64 = 1.1;
-/// Copper of a part that belongs to one net: with less than this it is no contact for much
-/// current, but one that listens, or a small capacitor.
-const CONTACT_MM2: f64 = 1.5;
 /// Going through the board costs as much as so many millimetres in full width.
 const THROUGH_MM: f64 = 5.0;
 /// Of the width that a way should have; from there on it needs no help from the other side.
@@ -81,7 +79,7 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
     for (net, n) in d.nets.iter().enumerate().filter(|(net, _)| s.poured != Some(*net)) {
         let Some(amps) = n.class.amps else { continue };
         let width = classes::width_for_mm(&d.board, Copper::TOP, amps);
-        let contacts = contacts(s, net);
+        let contacts = contacts(d, s, net);
         if classes::is_solid(&d.board, &n.class) && contacts.len() > 1 {
             heavy.push((net, amps, width, contacts));
         }
@@ -103,7 +101,7 @@ pub fn rooms(d: &Design, s: &Scene, care: &Care) -> Vec<Room> {
 }
 
 /// Pads through which the current of a net gets into the board, by part.
-fn contacts(s: &Scene, net: NetId) -> Vec<Vec<usize>> {
+fn contacts(d: &Design, s: &Scene, net: NetId) -> Vec<Vec<usize>> {
     let mut by_part: Vec<(PartId, Vec<usize>)> = Vec::new();
     for (i, p) in s.pads.iter().enumerate().filter(|(_, p)| p.net == Some(net)) {
         match by_part.iter_mut().find(|(part, _)| *part == p.part) {
@@ -111,8 +109,7 @@ fn contacts(s: &Scene, net: NetId) -> Vec<Vec<usize>> {
             None => by_part.push((p.part, vec![i])),
         }
     }
-    let copper = |pads: &[usize]| pads.iter().map(|i| s.pads[*i].size.0 * s.pads[*i].size.1).sum::<f64>();
-    by_part.into_iter().map(|(_, pads)| pads).filter(|pads| copper(pads) >= CONTACT_MM2).collect()
+    by_part.into_iter().filter(|(part, _)| contact_mm2(d, *part, net).is_some()).map(|(_, pads)| pads).collect()
 }
 
 /// The most that can go through each way, one after the other as they were joined: what the
@@ -157,7 +154,7 @@ struct Map {
 
 impl Map {
     fn new(s: &Scene, net: NetId, width: f64, vias: usize, others: &[Room]) -> Map {
-        let (b, r) = (s.board, &s.board.rules);
+        let b = s.board;
         let step = STEP_MM.max((b.width_mm * b.height_mm / MOST_PLACES).sqrt());
         let count = |mm: f64| (mm / step).floor() as usize + 1;
         let (nx, ny, most) = (count(b.width_mm), count(b.height_mm), width / 2.0);
@@ -178,7 +175,9 @@ impl Map {
             }
         }
         for p in s.pads.iter().filter(|p| p.net != Some(net)) {
-            m.keep(&p.shape, p.on, r.clearance_mm);
+            for layer in layers.into_iter().filter(|c| p.on.has(c.index())) {
+                m.keep(&p.shape, Sheets::one(layer), s.apart.between(p.net, Some(net), layer.index()));
+            }
         }
         for h in s.holes.iter().filter(|h| !h.plated || h.net != Some(net)) {
             m.keep(&h.shape, Sheets::ALL, h.keep.unwrap_or(0.0));
@@ -186,8 +185,10 @@ impl Map {
         for k in s.closed.iter().filter(|k| k.pour) {
             m.keep(&k.area, k.on, CLEAR_OF_KEEPOUT);
         }
-        for (layer, shape) in others.iter().flat_map(|o| &o.areas) {
-            m.keep(shape, Sheets::one(*layer), r.clearance_mm);
+        for o in others {
+            for (layer, shape) in &o.areas {
+                m.keep(shape, Sheets::one(*layer), s.apart.between(Some(o.net), Some(net), layer.index()));
+            }
         }
         m
     }
@@ -402,13 +403,13 @@ impl Map {
                 if (0..nx).contains(&i) && (0..self.ny as isize).contains(&j) {
                     let q = (k / side) * side + (j * nx + i) as usize;
                     let length = self.step * f64::from((dx * dx + dy * dy) as i32).sqrt();
-                    offer(q, length / half(q).min(half(k)).powi(2));
+                    offer(q, length / half(q).min(half(k)).powi_(2));
                 }
             }
             let q = (k + side) % (2 * side);
             // Where there is room for a few vias only, each of them carries more.
             let crowd = (self.bundle / self.half[q].min(self.half[k]).max(least)).max(1.0);
-            offer(q, THROUGH_MM / self.most.powi(2) * crowd.powi(4));
+            offer(q, THROUGH_MM / self.most.powi_(2) * crowd.powi_(4));
         }
         None
     }

@@ -18,6 +18,7 @@ typedef struct nh_pin_info {
     double drive, pull;                                /* S */
     double farads;                                     /* with its share of the trace */
     double up_ratio, up_volts, down_ratio, down_volts; /* levels, of the supply */
+    const char *name;
 } nh_pin_info;
 
 /* A port that carries messages. */

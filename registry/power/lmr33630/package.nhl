@@ -10,6 +10,7 @@ use model/converter
 // and 16 nC in each period, from figure 9-7 at 12 and 24 V with 20 mohm in the coil.
 // Left out: the thermal shutdown, the lower frequency in dropout, the filter of 60 us at PG and that EN
 // has a second threshold for the inner regulator.
+// Plugged in live at the end of a cable, its input needs `Hybrid(56uF)` beside the ceramic: see `model/converter`.
 part Lmr33630 {
     class regulator
     brief "LMR33630ADDAR, 3 A, 400 kHz, HSOIC-8"
@@ -25,6 +26,7 @@ part Lmr33630 {
     pin 9 AGND ground
     need decoupling VIN 10uF within 5mm
     need decoupling VCC 1uF within 4mm
+    need decoupling BOOT to SW 100nF within 5mm
     model {
         bridge stage VIN HALF PGND hertz 400kHz ron_high 90mohm ron_low 61mohm vf 0.8V on 0
         // Part of both switches: what flows through it is the current of the coil.

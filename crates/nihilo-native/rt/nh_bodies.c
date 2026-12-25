@@ -720,8 +720,8 @@ typedef struct {
     int touching;
 } coming;
 
-/* False if the equations were not solved to the end. */
-static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c) {
+/* False if the equations were not solved to the end. The stops of the link `without` are taken away; -1: of none. */
+static bool foresee(const nh_machine *m, const nh_bodies *b, double h, int without, coming *c) {
     moment *n = &c->n;
     double right[NH_DOFS], diag[NH_DOFS] = {0}, none[NH_DOFS] = {0};
     row *rows = c->rows;
@@ -780,7 +780,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
                 turn[k] = count;
             rows[count++] = (row){.kind = NH_RUB, .dof = d, .less = -1, .up = up, .down = down};
         }
-        if (l->lower < l->upper) {
+        if (l->lower < l->upper && k != without) {
             /* Only the stop that is nearer can be reached in one step. */
             int side = s->angle < 0.5 * (l->lower + l->upper) ? 1 : -1;
             double from = side > 0 ? l->lower - s->angle : l->upper - s->angle;
@@ -803,7 +803,7 @@ static bool foresee(const nh_machine *m, const nh_bodies *b, double h, coming *c
 
 void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
     coming c;
-    if (!foresee(m, b, h, &c))
+    if (!foresee(m, b, h, -1, &c))
         b->unsolved++;
     const double *v = c.v;
     const row *rows = c.rows;
@@ -863,9 +863,22 @@ void nh_bodies_step(const nh_machine *m, nh_bodies *b, double h) {
     }
 }
 
-void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration) {
+/* How the rotor of link k answers its motor; the matrix of `c` is factored. */
+static void answers(const nh_link *l, const nh_bodies *b, const coming *c, double h, int k, double *inertia,
+                    double *acceleration) {
+    int driven = elastic(l) ? c->n.first[k] + 1 : c->n.first[k];
+    double x[NH_DOFS] = {0};
+    x[driven] = 1;
+    solve(&c->n, x);
+    *inertia = 1 / (x[driven] * l->ratio * l->ratio);
+    *acceleration = l->ratio * (c->v[driven] - c->n.v[driven]) / h - b->link[k].motor / *inertia;
+}
+
+/* `out` is for lending and may be NULL. */
+static void feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration,
+                 nh_lent *out) {
     coming c;
-    foresee(m, b, h, &c);
+    foresee(m, b, h, -1, &c);
     /* What is left in the matrix is what the last speeds were found with. */
     factor(&c.n);
     for (int k = 0; k < m->links; k++) {
@@ -873,20 +886,33 @@ void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *i
         inertia[k] = acceleration[k] = 0;
         if (!moves(l) || l->ratio == 0)
             continue;
-        int driven = elastic(l) ? c.n.first[k] + 1 : c.n.first[k];
-        double x[NH_DOFS] = {0};
-        x[driven] = 1;
-        solve(&c.n, x);
-        inertia[k] = 1 / (x[driven] * l->ratio * l->ratio);
-        acceleration[k] = l->ratio * (c.v[driven] - c.n.v[driven]) / h - b->link[k].motor / inertia[k];
+        answers(l, b, &c, h, k, &inertia[k], &acceleration[k]);
+        if (!out)
+            continue;
+        double load = inertia[k], pace = acceleration[k], rests = 0;
+        /* Behind a gear that gives way the motor feels the stop through the gear. */
+        if (!elastic(l) && c.wall[k] >= 0 && pushes(&c.rows[c.wall[k]], c.v, c.n.dofs) != 0) {
+            const row *stop = &c.rows[c.wall[k]];
+            rests = stop->side * stop->start > 0 ? stop->start / l->ratio : 0;
+            coming free;
+            foresee(m, b, h, k, &free);
+            factor(&free.n);
+            answers(l, b, &free, h, k, &load, &pace);
+        }
+        out[k].load_inertia = load, out[k].load = load * pace + rests;
     }
+}
+
+void nh_bodies_feel(const nh_machine *m, const nh_bodies *b, double h, double *inertia, double *acceleration) {
+    feel(m, b, h, inertia, acceleration, NULL);
 }
 
 void nh_bodies_lend(const nh_machine *m, const nh_bodies *b, double h, nh_lent *out) {
     double inertia[NH_LINKS], acceleration[NH_LINKS];
-    nh_bodies_feel(m, b, h, inertia, acceleration);
+    memset(out, 0, sizeof(nh_lent) * (size_t)m->links);
+    feel(m, b, h, inertia, acceleration, out);
     for (int k = 0; k < m->links; k++) {
-        out[k] = (nh_lent){.inertia = inertia[k], .torque = inertia[k] * acceleration[k]};
+        out[k].inertia = inertia[k], out[k].torque = inertia[k] * acceleration[k];
         nh_bodies_shaft(m, b, k, &out[k].angle, &out[k].speed);
     }
 }

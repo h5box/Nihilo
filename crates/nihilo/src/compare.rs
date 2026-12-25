@@ -15,7 +15,7 @@ const TOLERANCES: &str = "tolerances.txt";
 #[derive(Clone, Debug, clap::Args, serde::Deserialize, schemars::JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct Compare {
-    /// What the real device wrote to its terminal, in a file. Lines with a name and numbers count, the first `cycles` for the first that the simulated device says, the second for the second
+    /// What the real device wrote to its terminal, in a file. Lines with a name and numbers count, `edge 157` or `4 of lw and add: 12017`; the first `cycles` for the first that the simulated device says, the second for the second
     record: PathBuf,
     /// Scenarios in which the simulated device says the same; all of them when none is named
     #[serde(default)]
@@ -42,19 +42,24 @@ impl Said {
     fn read(text: &str) -> Said {
         let mut said = Said::default();
         for line in text.lines().filter(|l| !l.trim().is_empty()) {
-            let words: Vec<&str> = line.split_whitespace().collect();
-            let starts = |name: &str| name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
-            let number = |w: &&str| w.parse().ok().filter(|v: &f64| v.is_finite());
-            let values: Option<Vec<f64>> = match &words[..] {
-                [name, values @ ..] if starts(name) && !name.ends_with(':') => values.iter().map(number).collect(),
-                _ => None,
-            };
-            match values {
-                Some(values) if words.len() > 1 => said.values.extend(values.into_iter().map(|v| (words[0].to_string(), v))),
-                _ => said.others += 1,
+            match Said::line(line) {
+                Some((name, values)) => said.values.extend(values.into_iter().map(|v| (name.clone(), v))),
+                None => said.others += 1,
             }
         }
         said
+    }
+
+    /// `edge 157 160` or, for a name of several words, `4 of lw and add: 12017`. A chip that starts says things like
+    /// `clock div:1`: without a space that is no value.
+    fn line(line: &str) -> Option<(String, Vec<f64>)> {
+        let starts = |name: &str| name.starts_with(|c: char| c.is_ascii_alphabetic() || c == '_');
+        let (name, values) = match line.rsplit_once(": ") {
+            Some((name, values)) => (name.split_whitespace().collect::<Vec<_>>().join(" "), values),
+            None => line.trim().split_once(char::is_whitespace).filter(|(name, _)| starts(name)).map(|(n, v)| (n.to_string(), v))?,
+        };
+        let values: Option<Vec<f64>> = values.split_whitespace().map(|w| w.parse().ok().filter(|v: &f64| v.is_finite())).collect();
+        values.filter(|v| !v.is_empty() && !name.is_empty()).map(|v| (name, v))
     }
 
     /// What was said under each name, in order.
@@ -119,8 +124,7 @@ fn rules(file: &str, text: &str, names: &BTreeSet<&str>) -> (Vec<Rule>, Diags) {
         let words: Vec<&str> = line.split('#').next().unwrap_or_default().split_whitespace().collect();
         let rule = match words[..] {
             [] => continue,
-            [name, may] => May::read(may).map(|may| Rule { name: name.to_string(), may, line: i + 1 }),
-            _ => None,
+            [ref name @ .., may] => May::read(may).filter(|_| !name.is_empty()).map(|may| Rule { name: name.join(" "), may, line: i + 1 }),
         };
         let Some(rule) = rule else {
             let help = "a line is a name and what it may differ by: `cached_* 1%`, `edge 10` or `start ignore`, and a reason behind `#`";
@@ -227,9 +231,8 @@ impl Compare {
             let help = "write a `scenario` in which it is asked for what the record holds";
             return Err(Diag::error("E040", "the device has no scenario, so it says nothing").help(help).into());
         }
-        ctx.watch().say("building the simulator");
         let mut found = Diags::default();
-        let image = match built(&s, &mut found) {
+        let image = match built(&s, &mut found, &mut ctx.watch()) {
             Ok((_, image)) => image,
             Err(diags) => return Ok(s.outcome(diags)),
         };
@@ -293,9 +296,28 @@ mod tests {
 
     #[test]
     fn lines_with_a_name_and_a_number() {
-        let text = "boot: 3\r\n\r\nedge 157\r\nedge 160\r\n right 40\r\n\tcycles -3.5\r\nthree words 5\nboth 5 6\nalone\nname x\nnan nan\nrst:0x15 (POWERON)\n7 8\n";
-        let wanted = [("edge", 157.0), ("edge", 160.0), ("right", 40.0), ("cycles", -3.5), ("both", 5.0), ("both", 6.0)];
-        assert_eq!(Said::read(text), Said { values: wanted.map(|(n, v)| (n.to_string(), v)).into(), others: 7 });
+        let text = "boot:3\r\n\r\nedge 157\r\nedge 160\r\n right 40\r\n\tcycles -3.5\r\nthree words 5\nboth 5 6\nalone\nname x\nnan nan\nrst:0x15 (POWERON)\n7 8\nram: 4 of  lw: 19005 7\n5: 6\n: 7\nmode:DIO, clock div:1\nload: x\n";
+        let wanted = [
+            ("edge", 157.0),
+            ("edge", 160.0),
+            ("right", 40.0),
+            ("cycles", -3.5),
+            ("both", 5.0),
+            ("both", 6.0),
+            ("ram: 4 of lw", 19005.0),
+            ("ram: 4 of lw", 7.0),
+            ("5", 6.0),
+        ];
+        assert_eq!(Said::read(text), Said { values: wanted.map(|(n, v)| (n.to_string(), v)).into(), others: 10 });
+    }
+
+    #[test]
+    fn names_of_several_words() {
+        let names = BTreeSet::from(["4 of lw", "4 nop"]);
+        let (rules, said) = rules("t", "4 of  lw 1% # a reason\n4* 2\n", &names);
+        let read: Vec<(&str, May)> = rules.iter().map(|r| (r.name.as_str(), r.may)).collect();
+        assert!(said.0.is_empty() && read == [("4 of lw", May::Share(0.01)), ("4*", May::By(2.0))], "{read:?}");
+        assert!(super::rules("t", "4 of lw\n", &names).1.has_errors() && super::rules("t", "3\n", &names).1.has_errors());
     }
 
     #[test]

@@ -50,8 +50,8 @@ Drv8301,46,SH_A,analog
 Drv8301,47,GH_A,passive
 Drv8301,48,BST_A,passive
 Drv8301,49,VDD_SPI,power-in
-Drv8301,50,PH,passive
-Drv8301,51,PH,passive
+Drv8301,50,PH,power-out
+Drv8301,51,PH,power-out
 Drv8301,52,BST_BK,passive
 Drv8301,53,PVDD2,power-in
 Drv8301,54,PVDD2,power-in
@@ -107,8 +107,8 @@ Drv8302,46,SH_A,analog
 Drv8302,47,GH_A,passive
 Drv8302,48,BST_A,passive
 Drv8302,49,BIAS,analog
-Drv8302,50,PH,passive
-Drv8302,51,PH,passive
+Drv8302,50,PH,power-out
+Drv8302,51,PH,power-out
 Drv8302,52,BST_BK,passive
 Drv8302,53,PVDD2,power-in
 Drv8302,54,PVDD2,power-in

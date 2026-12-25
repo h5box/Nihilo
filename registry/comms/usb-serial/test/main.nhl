@@ -1,0 +1,107 @@
+// A controller that a computer talks to through a CH343P, whose DTR is TNOW here, and a CH9102F
+// between a second computer and a serial line of the harness.
+use passive
+use mcu/ch32v003
+use comms/usb-serial
+use power/usb-c-3v3
+use world/computer
+use world/serial-node
+use world/usb-host
+
+device UsbSerialTest {
+    net VBUS 5V
+    net V3V3 3.3V
+    net GND ground
+    net BUSY
+    net DTR
+    net RTS
+    net ACT
+    usb: UsbPower
+    usb.vbus -- VBUS
+    usb.v3v3 -- V3V3
+    usb.gnd -- GND
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+    a: Ch343p
+    a.VDD5 -- VBUS
+    a.VBUS -- VBUS
+    a.VIO -- V3V3
+    a.GND -- GND
+    a.usb.dp -- usb.j.DP1 -- usb.j.DP2
+    a.usb.dm -- usb.j.DN1 -- usb.j.DN2
+    a.uart -- mcu.uart(serial)
+    a.DTR -- BUSY -- rt: Res(4.7k) -- GND
+    b: Ch9102f
+    b.VDD5 -- VBUS
+    b.VBUS -- VBUS
+    b.VIO -- V3V3
+    b.GND -- GND
+    b.DTR -- DTR -- td: TestPoint
+    b.RTS -- RTS -- tr: TestPoint
+    b.ACT -- ACT -- ta: TestPoint
+
+    board { place usb.j edge bottom }
+
+    harness {
+        source: UsbHost
+        source.cable -- usb.cable
+        pc: Computer
+        pc.GND -- GND
+        pc.usb -- a.usb
+        two: Computer
+        two.GND -- GND
+        two.usb -- b.usb
+        far: SerialNode
+        far.GND -- GND
+        far.line -- b.uart
+    }
+}
+
+// The cable has 5 V after 150 ms, and the computers speak 160 ms later. The harness does not feed the
+// device before.
+scenario echoes for 800ms {
+    at 0s set far.connected 0
+    at 250ms set far.connected 1
+    expect pc "a serial line" by 650ms
+    at 700ms send pc "the quick brown fox jumps over the lazy dog\n"
+    expect pc "<the quick brown fox jumps over the lazy dog>" by 710ms
+    // 44 characters of 87 us
+    expect pulses BUSY 1..1 from 695ms to 800ms
+    expect volts BUSY 0V..0.1V from 680ms to 699ms
+    expect volts BUSY 2.8V..3.4V from 701ms to 703ms
+}
+
+scenario both-ways for 700ms {
+    at 0s set far.connected 0
+    at 250ms set far.connected 1
+    // Nobody has opened it: idle. Then DTR and RTS are low, and ACT as long as it is set up.
+    expect volts DTR 3.2V..3.4V from 260ms to 290ms
+    at 500ms send two "to the line"
+    expect far "to the line" by 510ms
+    at 550ms send far "and back, more than fits into one packet"
+    expect two "and back, more than fits into one packet" by 560ms
+    expect volts DTR 0V..0.1V from 450ms to 700ms
+    expect volts RTS 0V..0.1V from 450ms to 700ms
+    expect volts ACT 0V..0.1V from 450ms to 700ms
+}
+
+// Esptool and its like pull RTS alone to restart a controller.
+scenario restart for 700ms {
+    at 0s set far.connected 0
+    at 250ms set far.connected 1
+    at 500ms set two.restart 1
+    at 600ms set two.restart 0
+    expect volts DTR 3.2V..3.4V from 510ms to 590ms
+    expect volts RTS 0V..0.1V from 510ms to 590ms
+    expect volts DTR 0V..0.1V from 610ms to 700ms
+}
+
+// A charger: the chip sleeps and the controller goes on.
+scenario nobody-there for 400ms {
+    at 0s set far.connected 0
+    at 250ms set far.connected 1
+    at 0s set pc.connected 0
+    at 0s set two.connected 0
+    expect volts ACT 3.2V..3.4V from 260ms to 400ms
+}

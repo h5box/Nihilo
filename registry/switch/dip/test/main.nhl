@@ -1,0 +1,86 @@
+// The levers of three rows, each with a resistor from the supply: what is ON is at ground.
+use switch/dip
+use passive
+use world/bench-supply
+
+device Test {
+    net V3 3.3V
+    net GND ground
+    d4: Dip4
+    V3 -- r41: Res(1k) -- d4.A1
+    d4.B1 -- GND
+    V3 -- r42: Res(1k) -- d4.A2
+    d4.B2 -- GND
+    V3 -- r43: Res(1k) -- d4.A3
+    d4.B3 -- GND
+    V3 -- r44: Res(1k) -- d4.A4
+    d4.B4 -- GND
+    d6: Dip6
+    V3 -- r61: Res(1k) -- d6.A1
+    d6.B1 -- GND
+    V3 -- r62: Res(1k) -- d6.A2
+    d6.B2 -- GND
+    V3 -- r63: Res(1k) -- d6.A3
+    d6.B3 -- GND
+    V3 -- r64: Res(1k) -- d6.A4
+    d6.B4 -- GND
+    V3 -- r65: Res(1k) -- d6.A5
+    d6.B5 -- GND
+    V3 -- r66: Res(1k) -- d6.A6
+    d6.B6 -- GND
+    d8: Dip8
+    V3 -- r81: Res(1k) -- d8.A1
+    d8.B1 -- GND
+    V3 -- r82: Res(1k) -- d8.A2
+    d8.B2 -- GND
+    V3 -- r83: Res(1k) -- d8.A3
+    d8.B3 -- GND
+    V3 -- r84: Res(1k) -- d8.A4
+    d8.B4 -- GND
+    V3 -- r85: Res(1k) -- d8.A5
+    d8.B5 -- GND
+    V3 -- r86: Res(1k) -- d8.A6
+    d8.B6 -- GND
+    V3 -- r87: Res(1k) -- d8.A7
+    d8.B7 -- GND
+    V3 -- r88: Res(1k) -- d8.A8
+    d8.B8 -- GND
+    harness {
+        s: BenchSupply
+        s.P -- V3
+        s.N -- GND
+    }
+    board { size 50mm x 50mm }
+}
+
+// 5 is lever 1 and 3, 34 lever 2 and 6, 129 lever 1 and 8.
+scenario set for 400ms {
+    at 0s set s.volts 3.3V
+    expect volts d4.A1 3.1V..3.4V from 50ms to 100ms
+    expect volts d4.A4 3.1V..3.4V from 50ms to 100ms
+    expect volts d6.A1 3.1V..3.4V from 50ms to 100ms
+    expect volts d6.A6 3.1V..3.4V from 50ms to 100ms
+    expect volts d8.A1 3.1V..3.4V from 50ms to 100ms
+    expect volts d8.A8 3.1V..3.4V from 50ms to 100ms
+    at 100ms set d4.number 5
+    at 100ms set d6.number 34
+    at 100ms set d8.number 129
+    expect volts d4.A1 0V..1mV from 150ms
+    expect volts d4.A2 3.1V..3.4V from 150ms
+    expect volts d4.A3 0V..1mV from 150ms
+    expect volts d4.A4 3.1V..3.4V from 150ms
+    expect volts d6.A1 3.1V..3.4V from 150ms
+    expect volts d6.A2 0V..1mV from 150ms
+    expect volts d6.A3 3.1V..3.4V from 150ms
+    expect volts d6.A4 3.1V..3.4V from 150ms
+    expect volts d6.A5 3.1V..3.4V from 150ms
+    expect volts d6.A6 0V..1mV from 150ms
+    expect volts d8.A1 0V..1mV from 150ms
+    expect volts d8.A2 3.1V..3.4V from 150ms
+    expect volts d8.A3 3.1V..3.4V from 150ms
+    expect volts d8.A4 3.1V..3.4V from 150ms
+    expect volts d8.A5 3.1V..3.4V from 150ms
+    expect volts d8.A6 3.1V..3.4V from 150ms
+    expect volts d8.A7 3.1V..3.4V from 150ms
+    expect volts d8.A8 0V..1mV from 150ms
+}

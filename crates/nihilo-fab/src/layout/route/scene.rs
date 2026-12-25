@@ -1,6 +1,7 @@
 //! The board as the router sees it: pads, holes, places without copper.
 
 use super::Care;
+use super::apart::Apart;
 use super::lines::Lines;
 use super::rooms::{Room, rooms};
 use crate::layout::pairs::Laid;
@@ -23,7 +24,7 @@ const SPOKE_OVERLAP: f64 = 0.03;
 
 /// Layers of copper, one bit for each.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct Sheets(u8);
+pub struct Sheets(pub u8);
 
 impl Sheets {
     pub const ALL: Sheets = Sheets(!0);
@@ -73,7 +74,10 @@ pub struct Scene<'a> {
     /// Narrow gaps between neighbouring pads of one part. A track across would
     /// look like a solder bridge, also where the net is the same.
     pub gaps: Vec<(Copper, Shape)>,
+    /// As they are laid: a signal with a large current like a supply.
     pub kinds: Vec<NetKind>,
+    /// What nets keep between them.
+    pub apart: Apart,
     /// By net, whether its areas are joined solidly with pads that have a hole.
     pub solid: Vec<bool>,
     /// The net that fills what is left.
@@ -161,6 +165,11 @@ fn steps(length: f64) -> Vec<f64> {
 }
 
 impl Terminal {
+    /// Whether it is copper of [`Scene::take`], which nobody moves.
+    pub fn is_laid(&self) -> bool {
+        self.part == PartId::MAX
+    }
+
     /// The pad without a rim: where the middle of a track may end so that the
     /// track joins the pad in its full width.
     pub fn core(&self, rim: f64) -> Shape {
@@ -209,7 +218,12 @@ impl<'a> Scene<'a> {
             holes: Vec::new(),
             closed: Vec::new(),
             gaps: Vec::new(),
-            kinds: d.nets.iter().map(|n| n.kind).collect(),
+            kinds: d
+                .nets
+                .iter()
+                .map(|n| if n.kind == NetKind::Signal && classes::is_heavy(&d.board, &n.class) { NetKind::Power } else { n.kind })
+                .collect(),
+            apart: Apart::new(d),
             solid: d.nets.iter().map(|n| classes::is_solid(&d.board, &n.class)).collect(),
             poured: None,
             supplies: Vec::new(),
@@ -239,7 +253,7 @@ impl<'a> Scene<'a> {
         s.poured = s.most_pads(NetKind::Ground);
         if s.roles.contains(&Role::Supplies) {
             let count = s.pad_counts();
-            s.supplies = (0..s.kinds.len()).filter(|n| s.kinds[*n] == NetKind::Power && count[*n] > 1).collect();
+            s.supplies = (0..d.nets.len()).filter(|n| d.nets[*n].kind == NetKind::Power && count[*n] > 1).collect();
             s.supplies.sort_by_key(|n| (count[*n], *n));
         }
         s.rooms = rooms(d, &s, care);
@@ -371,14 +385,27 @@ impl<'a> Scene<'a> {
             let own = place::pad(p, pad);
             let (s, c) = sin_cos_deg(rot_deg);
             let (across, along) = (steps(pad.w - r.via_mm), steps(pad.h - r.via_mm));
+            // Pins of their own that touch the pad need their solder; its windows are a part of it.
+            let pins: Vec<Shape> = p
+                .pads(fp)
+                .filter(|(other, ..)| other.num != pad.num && other.kind == PadKind::Smd)
+                .map(|(other, ..)| place::pad(p, other))
+                .filter(|other| other.distance(&own) < VIA_TO_OWN_PAD)
+                .collect();
             for (x, y) in along.iter().flat_map(|y| across.iter().map(move |x| (*x, *y))) {
-                let to = (at.0 + c * x - s * y, at.1 + s * x + c * y);
+                // A via beside such a pin moves towards the middle of the pad.
+                let spot = |by: f64| (at.0 + by * (c * x - s * y), at.1 + by * (s * x + c * y));
+                let spares = |to: &Point| {
+                    let hole = Shape::disc(*to, r.via_drill_mm);
+                    pins.iter().all(|pin| pin.distance(&hole) >= VIA_TO_OWN_PAD)
+                };
+                let Some(to) = [1.0, 0.95, 0.9, 0.85, 0.8].map(spot).into_iter().find(spares) else { continue };
                 let shape = Shape::disc(to, r.via_mm);
                 let clear = |t: &Terminal| {
                     let gap = t.shape.distance(&shape);
                     match t.net == Some(net) {
                         true => t.kind != Kind::Surface || t.part == p.part && t.shape.distance(&own) == 0.0 || gap >= VIA_TO_OWN_PAD,
-                        false => gap >= r.clearance_mm,
+                        false => gap >= self.apart.at_via(t.net, Some(net)),
                     }
                 };
                 let drill = Shape::disc(to, r.via_drill_mm);
