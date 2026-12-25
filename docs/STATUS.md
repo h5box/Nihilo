@@ -461,6 +461,8 @@ that out: see on the first boards by how much.
 - Outlines of up to 200 straight lines and arcs, and what is cut out of them if it is a circle, a slot or a
   rectangle with round corners, 1 mm wide or more. Of anything else the source holds the rectangle around it, or
   the cut-out is named and left out. Sharp inner corners become as round as the cutter makes them.
+  One without the room for that stays sharp and is named, and `check` refuses it.
+- Texts on the solder side come back near the part they stood by, not at their old place; where no part is near they are named and left out.
 - Nets follow from copper and holes and can be relied on. Parts and values come from the
   lists. A part that the registry does not know comes back with its pads, its pins and
   questions, and does nothing in the simulation until somebody answers them.

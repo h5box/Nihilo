@@ -392,9 +392,10 @@ Of the flash there are the commands that `hal_store.h` needs, over one
 data line; the controller for them is not in the manual, its registers are those of Espressif's ESP-IDF, and
 Espressif's emulator takes the same driver. What a loss of the supply leaves half erased or half programmed
 is made up, and that the flash loses its supply together with the pin EN is an assumption. That a program
-reads old values out of the cache behind what it has written is not noticed. The calibration of the ADC is not in the manual: places in the
+reads old values out of the cache behind what it has written is not noticed. The slow clocks are measured as a real chip does it, but there is no crystal of 32 kHz and nothing in the second timer group. A program finds
+the interrupts as the ROM leaves them, but not the stack pointer, and of the other registers only those that the model has. The calibration of the ADC is not in the manual: places in the
 eFuses, analog registers and the curve are those of Espressif's ESP-IDF, and model and driver share them,
-so a misreading of that source would not show. A source too weak for the sampling time is not noticed,
+so a misreading of that source would not show. Its conversions always take the least time that a real chip took. A source too weak for the sampling time is not noticed,
 and a pin that nobody holds keeps its voltage where a real chip read 48 to 68 mV after 0 V.
 Serial lines that rest at low are refused, and nothing shows that a character is on its way in. How long the ROM takes until it
 speaks is an estimate; `main` begins about 7 ms after a reset, and below 10 ms on that chip. An erasure takes the 70 ms that

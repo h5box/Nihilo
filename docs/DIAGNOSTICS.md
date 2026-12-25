@@ -2250,7 +2250,8 @@ is wrong. A layer inside of the board whose pads do not lie on the holes is mirr
 A board is a rectangle, a circle or made of straight lines and arcs, 200 corners at most. Holes for screws are
 M2, M2.5 or M3; what is cut out is a circle, a slot or a rectangle with round corners, 1 mm wide or more. Whatever
 else the old board has is named here and not in the source. A note says where a sharp inner corner became
-as round as the cutter makes it. Several boards beside each other are refused: give the files of one.
+as round as the cutter makes it. An inner corner without the room for that between its neighbours, such as a slant
+of 0.1 mm across it, stays in the source as it was drawn and is named: C030 asks for a wider one. Several boards beside each other are refused: give the files of one.
 
 ### D009 - Copper and names of nets contradict each other
 
@@ -2329,8 +2330,11 @@ different ones. An image is an ELF, Intel HEX or raw binary file (`.bin`).
 
 Texts in the letters of Nihilo are read exactly. Those of other programs are read if they look alike
 enough, and marked, because `O` and `0` are easily confused. A sign by itself, such as the `+` beside
-a connector, is read from files of Nihilo only: in others it could be any line of a drawing. The
-language prints on the component side only.
+a connector, is read from files of Nihilo only: in others it could be any line of a drawing.
+
+A text on the solder side becomes `text ".." near` the part there that it stood by, or its pin if it is clearly beside
+one pad: the layout chooses the exact place anew, and a note says so. If no part of the solder side is within 5 mm, the
+source leaves the text out, and a warning names it: `text .. at` prints on the component side only.
 
 ### D021 - A board without pads
 

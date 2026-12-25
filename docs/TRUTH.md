@@ -204,6 +204,23 @@ At 50 questions a second, the pace of LeRobot, the question to the board itself 
   `memset()` of 1024 bytes takes 549 from a multiple of 16, and took 583 in an image where the place began 8 bytes behind one.
   Copying is quick with `memcpy()` between whole words, 744 for 1024 bytes, but takes 8221 from an odd address, and `memmove()` always 9245.
 
+## What the ROM hands over, and how others set the chip
+
+`examples/truth/handover` reads the core and the registers of twelve units before anything else runs, then sets three units in the ways that ESP-IDF, Zephyr and
+esp-hal set them. It ran after the button, after a reset by the watchdog and after one by the computer, three rounds each; the records differ in nothing that is told here,
+and after button and watchdog all registers were the same but the reading of an oscillator. Four things were wrong in the model:
+
+- **The ROM hands over with interrupts on**: `mstatus` was 9, the threshold of the map of interrupts 1, `mtvec` 0x40001d01. The model had them off, and a threshold of 0.
+- **A period of 0 in the system timer is no mistake** as long as the comparator is off, and the model said it was. One that is on with it reports once, and then never again, whatever length is loaded: only
+  switching it off helps. A comparator that has been off for more than two periods hangs in the same way. Off, it remembers that a period ended and reports it as soon as it is on. A new length for one that is on is that of the next period.
+- **The calibration of the slow oscillator repeats itself from the reset on**, says for a moment that it is ready, and has a limit, `TIMG_RTCCALICFG2_REG`. A program that waits for either
+  waited forever in the model. The result of a single one has no bit 0 set; the bit that says "ready" stays when the start is taken away.
+- **The converter works with `SAR_CLK_DIV` = 1**, where the manual wants 2, and with a fraction whose `DIV_A` is 0, which is none. With a divider of the controller of 16 it took 556, 876, 1196 and 1516 cycles of 80 MHz
+  for 0 to 3. In each case some conversions took up to 150 more, and with a divider of 8 or 5 all of them 70 and 50 more than the model has. A fraction of 1/4, 1/2 or 3/4 took as long as one of 1.
+
+Whether the comparator remembers a period of 0 that a program sets for a moment depends on an edge of its clock of 16 MHz between two writes, there and in the model.
+Not looked at: what of all this another revision does. The fast oscillator had 20.4 MHz, where the manual says 17.5; the model has the latter.
+
 ## What was not asked
 
 Lamps, I2C and CAN with a partner, the converter against a known voltage, the radio, heat, currents with something at the pins. All of it needs a wire
