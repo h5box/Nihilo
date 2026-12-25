@@ -1,0 +1,5 @@
+# Rubycon Engineering Bulletin No. P101, Series PFV (50PFV100M10X10.5), pp. 1-2
+part,what,pin,low,high,page
+Hybrid100u50,volts,,,50V,2
+Hybrid100u50,amps,,,1.6A,2
+Hybrid100u50,ambient,,-55C,125C,1

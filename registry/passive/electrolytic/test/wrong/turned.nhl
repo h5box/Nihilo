@@ -1,0 +1,19 @@
+// C018
+// KNSCHA FZ470UF25V90RV0113 is a polarized aluminum electrolytic capacitor (FZ Series Specification Rev. A0, p. 4).
+use passive
+use passive/electrolytic
+use world/bench-supply
+
+device Turned {
+    net VIN 12V
+    net TOP 12V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    GND -- c: Bulk470u25 -- TOP
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

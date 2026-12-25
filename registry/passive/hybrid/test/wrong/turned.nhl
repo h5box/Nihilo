@@ -1,0 +1,19 @@
+// C018
+// Rubycon PFV series (50PFV100M10X10.5) is a polarized hybrid electrolytic capacitor (Engineering Bulletin P101).
+use passive
+use passive/hybrid
+use world/bench-supply
+
+device Turned {
+    net VIN 24V
+    net TOP 24V
+    net GND ground
+    VIN -- r: Res(100ohm) -- TOP
+    GND -- c: Hybrid100u50 -- TOP
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+    board { test-points none }
+}

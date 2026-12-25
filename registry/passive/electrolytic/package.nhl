@@ -11,6 +11,7 @@ part Bulk470u25 {
     // 90 mohm at 100 kHz and 20 C at most; in the cold it is several times that.
     model { capacitor c PLUS MINUS farads 470uF esr 90mohm }
     rating { volts 25V; ambient -55C..105C }
+    need polarity PLUS MINUS
     source {
         maker "KNSCHA"; mpn "FZ470UF25V90RV0113"; lcsc "C3445246"
         cpl 0deg; look-for "the dark part of the top, which is minus, away from the end with the dot"
