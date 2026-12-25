@@ -157,3 +157,51 @@ fn a_bus_on_which_nobody_sends() {
     // One that is sure of an idle bus asks for nothing.
     assert_eq!(rest("rest-sure", &port, "x: End(NODE: 1)\ny: End(NODE: 2)"), [""; 0]);
 }
+
+#[test]
+fn half_bus_duplicate_id() {
+    let dir = Dir(std::env::temp_dir().join(format!("nihilo-check-bus-half-id-{}", std::process::id())));
+    let servo = "package \"1.0.0\"\n\
+        part Servo { class other; param id number 1; pin 1 DATA bidir vih 2V vil 0.8V; pin 2 G ground; port bus half { data DATA }\n\
+        footprint \"S\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n\
+        part Plug { class connector; pin 1 D passive; pin 2 G passive\n\
+        footprint \"P\" { pad 1 circle 1mm x 1mm at 0mm 0mm; pad 2 circle 1mm x 1mm at 2mm 0mm } }\n";
+    let check = |name: &str, units: &[(&str, &str, &str)], machine: &str| -> Vec<String> {
+        let root = dir.0.join(name);
+        let put = |rel: &str, text: &str| {
+            let p = root.join(rel);
+            std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+            std::fs::write(p, text).unwrap();
+        };
+        put("nihilo.toml", "[machine]\nname = \"m\"\n");
+        put("hw/main.nhl", machine);
+        for (place, dev, body) in units {
+            put(&format!("{place}/nihilo.toml"), &format!("[device]\nname = \"{place}\"\n"));
+            put(&format!("{place}/hw/main.nhl"), &format!("use a/servo\ndevice {dev} {{\nnet GND ground\n{body}}}\n"));
+            put(&format!("{place}/packages/a/servo/package.nhl"), servo);
+        }
+        let Ok(Found::Machine(p)) = Found::load(&root) else { panic!("this is a machine") };
+        let c = compile_machine(&p);
+        let of_devices: Vec<_> = c.devices.iter().flat_map(|u| u.compiled.diags.0.iter().filter(|d| d.is_error())).collect();
+        let m = c.machine.as_ref().unwrap_or_else(|| panic!("{:#?}\n{of_devices:#?}", c.diags.0));
+        check_machine(m)
+            .0
+            .iter()
+            .map(|d| format!("{}{} {}", d.code, if d.severity == Severity::Error { "!" } else { "" }, d.message))
+            .collect()
+    };
+    let one_servo = |id: u8| format!("net D\ns: Servo(id: {id})\ns.DATA -- D\ns.G -- GND\np: Plug\np.D -- D\np.G -- GND\n");
+    let link = "use a b\nmachine M {\nx: A\ny: B\ncable c from x/p to y/p { length 200mm; section 0.25mm2; wire D to D; wire G to G }\n}\n";
+    assert_eq!(
+        check("across-same", &[("a", "A", &one_servo(1)), ("b", "B", &one_servo(1))], link),
+        ["J032! x/s and y/s have the same id 1 on one bus"]
+    );
+    assert_eq!(check("across-diff", &[("a", "A", &one_servo(1)), ("b", "B", &one_servo(2))], link), [""; 0]);
+    let same_board = "net D\ns1: Servo(id: 1)\ns1.DATA -- D\ns1.G -- GND\ns2: Servo(id: 1)\ns2.DATA -- D\ns2.G -- GND\n";
+    assert_eq!(
+        check("local-same", &[("a", "A", same_board)], "use a\nmachine M {\nx: A\n}\n"),
+        ["J032! x/s1 and x/s2 have the same id 1 on one bus"]
+    );
+    let two_buses = "net D1\nnet D2\ns1: Servo(id: 1)\ns1.DATA -- D1\ns1.G -- GND\ns2: Servo(id: 1)\ns2.DATA -- D2\ns2.G -- GND\n";
+    assert_eq!(check("separate-buses", &[("a", "A", two_buses)], "use a\nmachine M {\nx: A\n}\n"), [""; 0]);
+}

@@ -105,7 +105,8 @@ impl Lines<'_> {
         }
     }
 
-    /// Chips on one I2C bus that answer to the same address, on different boards.
+    /// Chips on one I2C bus that answer to the same address, on different boards, and parts on one
+    /// half-duplex bus (such as servos) that share the same `id` parameter.
     fn targets(&self, out: &mut Diags) {
         let mut seen: BTreeMap<(usize, u8), Vec<(UnitId, PartId)>> = BTreeMap::new();
         for (unit, part, port) in self.ports(Interface::I2c) {
@@ -121,6 +122,33 @@ impl Lines<'_> {
                 out.push(
                     self.about(Diag::error("J032", text), units.iter())
                         .help("both answer at once: choose a part with another address, or give one a bus of its own"),
+                );
+            }
+        }
+        // Parts on a half-duplex bus without a cable to another unit still share their local net.
+        #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+        enum Wire {
+            Cable(usize),
+            Local(UnitId, NetId),
+        }
+        let mut ids: BTreeMap<(Wire, u64), BTreeSet<(UnitId, PartId)>> = BTreeMap::new();
+        for (unit, part, port) in self.ports(Interface::Half) {
+            let d = self.m.design(unit);
+            let Some(id) = d.parts[part].params.get("id").map(|q| q.value).filter(|v| v.is_finite()) else { continue };
+            let Some((_, pin)) = d.def(part).ports[port].roles.iter().find(|(name, _)| name == "data") else { continue };
+            let Some(net) = d.parts[part].pins[*pin] else { continue };
+            let wire = self.of.get(&(unit, net)).map_or(Wire::Local(unit, net), |&g| Wire::Cable(g));
+            ids.entry((wire, (id + 0.0).to_bits())).or_default().insert((unit, part));
+        }
+        for ((_, bits), all) in ids {
+            if all.len() > 1 {
+                let id = f64::from_bits(bits);
+                let units: BTreeSet<UnitId> = all.iter().map(|(u, _)| *u).collect();
+                let names: Vec<String> = all.iter().map(|(u, p)| self.m.part_name(*u, *p)).collect();
+                let text = format!("{} have the same id {id} on one bus", names.join(" and "));
+                out.push(
+                    self.about(Diag::error("J032", text), units.iter())
+                        .help("both answer at once: give each part its own `id`, or put one on a second bus"),
                 );
             }
         }
