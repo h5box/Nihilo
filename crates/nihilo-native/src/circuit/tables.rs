@@ -485,6 +485,7 @@ impl Tables<'_, '_> {
     fn taps(&mut self) {
         let p = self.plan;
         let (mut rows, mut copies, mut stores, mut loads) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
+        let (mut behind, mut held) = (vec![0], Vec::new());
         let mut sag = 0;
         for t in &p.taps {
             let k = p.home(*t).expect("a tap is no ground").0;
@@ -493,6 +494,15 @@ impl Tables<'_, '_> {
             // One that leads to a signal holds nothing: that net goes along.
             let on = |e: &super::plan::PlacedElement| e.kind == ElementKind::Capacitor && e.cluster == Some(k) && e.nodes.contains(t);
             stores.extend((0..p.elements.len()).filter(|i| on(&p.elements[*i])).map(|i| i as i64));
+            for i in &stores[first_store..] {
+                let far = p.elements[*i as usize].nodes.iter().find(|n| *n != t && p.home(**n).is_some());
+                let holds = |e: &super::plan::PlacedElement| {
+                    let grounded = e.nodes.iter().any(|n| p.home(*n).is_none());
+                    e.kind == ElementKind::Capacitor && e.cluster == Some(k) && grounded && far.is_some_and(|n| e.nodes.contains(n))
+                };
+                held.extend((0..p.elements.len()).filter(|i| holds(&p.elements[*i])).map(|i| i as i64));
+                behind.push(held.len() as i64);
+            }
             let here = |l: &Load| p.draws_from_supply(l) && l.from == *t;
             loads.extend((0..p.loads.len()).filter(|i| here(&p.loads[*i])).map(|i| i as i64));
             rows.push(format!(
@@ -508,6 +518,8 @@ impl Tables<'_, '_> {
         self.numbers("tap_copies", &copies);
         self.numbers("tap_stores", &stores);
         self.numbers("tap_loads", &loads);
+        self.numbers("store_behind", &behind);
+        self.numbers("store_held", &held);
     }
 
     /// What lies at each position.
@@ -660,6 +672,8 @@ impl Tables<'_, '_> {
             ("tap_copies", "tap_copies"),
             ("tap_stores", "tap_stores"),
             ("tap_loads", "tap_loads"),
+            ("store_behind", "store_behind"),
+            ("store_held", "store_held"),
             ("param_element", "param_element"),
             ("store", "stores"),
             ("net_of", "net_of"),

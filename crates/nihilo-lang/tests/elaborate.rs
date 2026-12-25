@@ -1844,13 +1844,16 @@ fn the_current_of_one_way_of_two() {
         found.into_iter().filter(|x| x.code == "E071").map(|x| x.message).collect::<Vec<_>>()
     };
     let short = "switch s P N ron 1mohm roff 1Gohm closed short";
+    let third = "resistor sense X N ohms 1k";
+    // All that goes through a part with two ends counts.
+    assert_eq!(told(&format!("resistor r P N ohms 1k; {short}")), [""; 0]);
     // Once, however often it is asked for.
     assert_eq!(
-        told(&format!("resistor r P N ohms 1k; {short}")),
+        told(&format!("resistor r P N ohms 1k; {short}; {third}")),
         ["the current of load is that of its `r` between V and GND; what flows through its `s` beside that is not counted"]
     );
-    assert_eq!(told(short), [""; 0]);
-    assert_eq!(told(&format!("{short}; diode d N P is 1nA")), [""; 0]);
+    assert_eq!(told(&format!("{short}; {third}")), [""; 0]);
+    assert_eq!(told(&format!("{short}; diode d N P is 1nA; {third}")), [""; 0]);
 }
 /// Two rows of pins, and what comes of the rules of the board.
 #[test]

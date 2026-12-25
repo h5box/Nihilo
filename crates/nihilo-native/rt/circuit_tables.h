@@ -1005,6 +1005,9 @@ typedef struct nh_circuit_def {
     const nh_part_def *part;
     const nh_tap_def *tap;
     const int *gauge_meters, *cluster_pins, *shared_meters, *tap_copies, *tap_stores, *tap_loads;
+    /* For each of tap_stores where in store_held its elements begin, and at last where they end: the capacitors that
+     * hold its far side to ground. */
+    const int *store_behind, *store_held;
     const int *param_element; /* element each parameter belongs to */
     const int *store;         /* element of each capacitor */
     const int *net_of;        /* net at each position, or -1 */

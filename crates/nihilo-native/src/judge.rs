@@ -212,7 +212,7 @@ fn held_pairs(d: &Design, runs: &[SimReport], out: &mut Diags) {
             format_si(seconds, Unit::Second)
         );
         out.push(
-            Diag::warning("S032", text)
+            Diag::warning("S038", text)
                 .at_opt(p.origin.as_ref())
                 .about(d.nets[on].name.clone())
                 .help(format!("let the firmware take {} low when the stop bit of the last character is out", d.nets[on].name))

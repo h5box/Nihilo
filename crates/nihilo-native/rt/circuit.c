@@ -6428,16 +6428,11 @@ static double store_takes(const nh_circuit *c, const nh_element_def *e, double h
     return farads * h / (h + farads * store->esr);
 }
 
-/* The same for everything between position p of the supply cluster and ground. */
-static double grounded(const nh_circuit *c, int p, double h) {
-    int u = nh_design.cluster_of[p];
-    const nh_cluster_def *d = &nh_design.cluster[u];
+/* The same for all that holds position p, the far side of the j-th of tap_stores. */
+static double held(const nh_circuit *c, int j, int p, double h) {
     double farads = farads_of(c)[p];
-    for (int i = d->elements; i < d->elements + d->element_count; i++) {
-        const nh_element_def *e = &nh_design.element[i];
-        if (e->kind == NH_CAPACITOR && e->at[0] + e->at[1] == p && (e->at[0] == 0 || e->at[1] == 0))
-            farads += store_takes(c, e, h);
-    }
+    for (int i = nh_design.store_behind[j]; i < nh_design.store_behind[j + 1]; i++)
+        farads += store_takes(c, &nh_design.element[nh_design.store_held[i]], h);
     return farads;
 }
 
@@ -6449,8 +6444,8 @@ static double takes_up(const nh_circuit *c, int i, double h) {
     for (int j = d->stores; j < d->stores + d->store_count; j++) {
         const nh_element_def *e = &nh_design.element[nh_design.tap_stores[j]];
         int far = e->at[0] == d->at ? e->at[1] : e->at[0];
-        double own = store_takes(c, e, h), other = far ? grounded(c, far, h) : ALWAYS;
-        farads += own / (1 + own / other);
+        double own = store_takes(c, e, h);
+        farads += far ? own / (1 + own / held(c, j, far, h)) : own;
     }
     return farads;
 }

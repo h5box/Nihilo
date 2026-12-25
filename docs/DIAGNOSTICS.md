@@ -237,10 +237,11 @@ to, or waits for darkness `by` some moment: before anything happens everything i
 
 ### E071 - This current is only one of several
 
-`expect current PART` means what a part draws at its supply pin or, where it has none, what flows through the first
-element of its `model`. This part has another way for a current beside that, such as a contact that shorts what it stands
-over, and what flows there is not in the number: the promise may hold while everything goes the other way. Put a part with
-two ends in series, such as a resistor of a milliohm, and ask for the current of that.
+`expect current PART` means what a part draws at its supply pin. Of a part with two ends it is all that flows through it,
+and of one with more ends and no supply pin what flows through the first element of its `model`. This part is of the last
+kind and has another way for a current beside that element, such as a contact that shorts it, and what flows there is not
+in the number: the promise may hold while everything goes the other way. Put a part with two ends in series, such as a
+resistor of a milliohm, and ask for the current of that.
 
 ### E080 - Nothing to vary
 
@@ -1352,14 +1353,6 @@ of them `HAL_IN_PULLDOWN`, `HAL_IN_PULLUP`, `HAL_OUT` or `HAL_ANALOG`. How much
 current that is stands in no datasheet we know of; docs/STATUS.md says what the model of the chip takes for it. What stays unknown is not reported: pins of
 parts without a model, and circuits with amplifiers.
 
-### S032 - A pair of wires is not let go
-
-The driver of an RS-485 transceiver has said something and stays on until the end of the scenario, while its input rests:
-over the last second, or what of a short scenario stands for that. As long as it drives the pair nobody else can talk,
-and the answer to a question is lost. Only drivers that firmware switches are looked at: one whose `DE` is tied to the
-supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
-character has been handed over.
-
 ### S033 - It was true from the beginning
 
 `expect angle hinge 10deg..21deg by 2.5s` asks that something comes until then, and in a scenario that begins at 20
@@ -1373,6 +1366,14 @@ What comes to a serial input has another rate than the one it is set to, by more
 hears is what was said. Where the two are far apart it hears nothing at all, not even an error. The message names both
 rates as the simulation measured them. Firmware that tries one rate after the other until it understands something
 gets the message too: there it says what the search began with, and may be left as it is.
+
+### S038 - A pair of wires is not let go
+
+The driver of an RS-485 transceiver has said something and stays on until the end of the scenario, while its input rests:
+over the last second, or what of a short scenario stands for that. As long as it drives the pair nobody else can talk,
+and the answer to a question is lost. Only drivers that firmware switches are looked at: one whose `DE` is tied to the
+supply is meant to talk alone. Take `DE` low when the stop bit of the last character is out, not when the last
+character has been handed over.
 
 ## Layout, enclosure, physics
 
