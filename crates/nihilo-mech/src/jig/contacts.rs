@@ -1,7 +1,7 @@
 //! Where the spring contacts stand, and whether they can.
 
 use super::hold::rest;
-use super::{AIR_MM, CLEAR_MM, standing};
+use super::{AIR_MM, CLEAR_MM, SPARE_MM, standing};
 use crate::device::{Item, away, between, nearest, placed, show, spot, tenth};
 use crate::print::WALL_MM;
 use nihilo_geom::Point;
@@ -17,9 +17,9 @@ pub(super) const BORE_MM: f64 = 1.6;
 pub(super) const RING_MM: f64 = BORE_MM / 2.0 + WALL_MM;
 /// Least distance between two contacts on the same side.
 const APART_MM: f64 = BORE_MM + WALL_MM;
-/// From that ring to a part or a lead beside it. `inspect` wants half of [`AIR_MM`] on
-/// every side of them, so at their corners 1.42 times as much.
-const BESIDE_MM: f64 = 0.36;
+/// From that ring to what `inspect` keeps free around a part or a lead, which is measured here the same way: at a corner it is
+/// farther from the part than at a side.
+const BESIDE_MM: f64 = 0.05;
 /// From what the tip touches to the receptacle: as it should be, so that both kinds
 /// are pushed in by 1.5 to 2 mm, and at most, beside something high.
 const MOUTH_MM: (f64, f64) = (2.6, 3.0);
@@ -83,6 +83,13 @@ fn pad_name(d: &Design, c: &Contact) -> String {
     c.part.map_or("the pad".into(), |p| d.parts[p].path.clone())
 }
 
+/// Whether the middle of one lies in the other.
+fn overlaps(inner: &Area, outer: &Area) -> bool {
+    let r = inner.bounds();
+    let middle = ((r.min.0 + r.max.0) / 2.0, (r.min.1 + r.max.1) / 2.0);
+    between(nearest(outer, middle), middle) == 0.0
+}
+
 fn too_close(d: &Design, a: &Contact, b: &Contact) -> Option<(String, String)> {
     let gap = between(a.at, b.at);
     (gap < APART_MM - 1e-9).then(|| {
@@ -125,10 +132,13 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
     let is_far = items.iter().any(|i| Some(i.part) == c.part && i.is_below() != c.below);
     let gap = |a: &Area| between(nearest(a, c.at), c.at);
     let (own, others): (Vec<_>, Vec<_>) =
-        standing(d, items, c.below).into_iter().partition(|(p, a, _)| is_far && Some(*p) == c.part && gap(a) == 0.0);
+        standing(d, items, c.below, 0.0).into_iter().partition(|(p, a, _)| is_far && Some(*p) == c.part && gap(a) == 0.0);
+    let mut kept_free = standing(d, items, c.below, SPARE_MM);
+    // What it touches is no obstacle.
+    kept_free.retain(|(p, a, _)| !(is_far && Some(*p) == c.part && own.iter().any(|o| overlaps(&o.1, a))));
     let touches = own.iter().map(|o| o.2).fold(0.0, f64::max);
     let mut mouth = touches + MOUTH_MM.0;
-    for (part, outline, height) in others {
+    for (part, outline, _) in others {
         let (gap, path) = (gap(&outline), &d.parts[part].path);
         if gap < around {
             let place = if gap == 0.0 { "under" } else { "right beside" };
@@ -140,7 +150,10 @@ fn room(d: &Design, items: &[Item], c: &Contact) -> Result<f64, (String, String)
             };
             return Err((message, help));
         }
-        if gap < RING_MM + BESIDE_MM {
+    }
+    for (part, outline, height) in kept_free {
+        if gap(&outline) < RING_MM + BESIDE_MM {
+            let (height, path) = (height - SPARE_MM, &d.parts[part].path);
             mouth = mouth.max(height + AIR_MM);
             if mouth > touches + MOUTH_MM.1 + 1e-9 {
                 let message = format!("{path} reaches {height:.1} mm out of the board and leaves no room for the receptacle of {name}");

@@ -950,6 +950,11 @@ fn every_source_of_the_world() {
         .map(|p| p.file_name().unwrap().to_string_lossy().into_owned())
         .collect();
     sources.sort();
+    // Their outputs show a current and a temperature as volts, and feed nothing.
+    for shows in ["coil", "heated-body"] {
+        let at = sources.iter().position(|s| s == shows).expect("still there");
+        sources.remove(at);
+    }
     let known = [
         ("aa-cells", "AaCells", "P N", "3V"),
         ("aaa-cells", "AaaCells", "P N", "4.5V"),

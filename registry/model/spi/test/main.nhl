@@ -1,0 +1,106 @@
+// The same questions to the same chips, on one side by a controller that sends whole words, on the other by pins
+// that firmware moves. The MAX31865 takes its bits at the second edge of the clock, the TSC2046 at the first.
+use mcu/esp32c3
+use display/tsc2046
+use sensor/max31865
+use world/bench-supply
+use world/terminal
+
+module Pair {
+    port v3 3.3V
+    port gnd ground
+    port sck
+    port mosi
+    port miso
+    port cs
+    port second
+    hot: Max31865
+    hot.VDD -- v3
+    hot.DVDD -- v3
+    hot.GND1 -- gnd
+    hot.GND2 -- gnd
+    hot.DGND -- gnd
+    hot.PAD -- gnd
+    hot.SCLK -- sck
+    hot.SDI -- mosi
+    hot.SDO -- miso
+    hot.CS -- cs
+    hot.DRDY -- ready: TestPoint
+    // 100 ohm to be measured against 400.
+    hot.BIAS -- hot.REFINP -- ref1: Res(100) -- ref2: Res(100) -- ref3: Res(100) -- ref4: Res(100) -- hot.REFINM
+    hot.REFINM -- hot.ISENSOR
+    hot.FORCEP -- hot.RTDINP -- rtd: Res(100) -- hot.RTDINM -- hot.FORCEM
+    hot.FORCE2 -- gnd
+    finger: Tsc2046
+    finger.VCC -- v3
+    finger.IOVDD -- v3
+    finger.GND -- gnd
+    finger.DCLK -- sck
+    finger.DIN -- mosi
+    finger.DOUT -- miso
+    finger.CS -- second
+    // Nobody speaks while a register is written: without this one side reads zeros and the other ones.
+    miso -- rmiso: Res(10k) -- v3
+    // Nobody is selected until the firmware runs.
+    cs -- rcs: Res(10k) -- v3
+    second -- rsecond: Res(10k) -- v3
+    finger.PENIRQ -- pen: TestPoint
+    finger.BUSY -- busy: TestPoint
+    finger.VREF -- ref: TestPoint
+    finger.VBAT -- gnd
+    // Half the supply, 1.65 V.
+    v3 -- ra: Res(1k) -- finger.AUX -- rb: Res(1k) -- gnd
+    finger.XP -- gnd
+    finger.XN -- gnd
+    finger.YP -- gnd
+    finger.YN -- gnd
+}
+
+device Test {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Esp32c3Mini1
+    mcu.3V3 -- V3V3
+    mcu.GND -- GND
+    V3V3 -- ren: Res(10k) -- mcu.EN
+    V3V3 -- r8: Res(10k) -- mcu.IO8
+    mcu.IO9 -- tboot: TestPoint
+
+    words: Pair
+    words.v3 -- V3V3
+    words.gnd -- GND
+    mcu.spi(bus).sck -- words.sck
+    mcu.spi(bus).mosi -- words.mosi
+    mcu.spi(bus).miso -- words.miso
+    mcu.spi(bus).cs -- words.cs
+    mcu.out(second) -- words.second
+
+    hand: Pair
+    hand.v3 -- V3V3
+    hand.gnd -- GND
+    mcu.out(sck) -- hand.sck
+    mcu.out(mosi) -- hand.mosi
+    mcu.in(miso) -- hand.miso
+    mcu.out(cs) -- hand.cs
+    mcu.out(cs2) -- hand.second
+
+    mcu.uart(serial).tx -- tx: TestPoint
+    harness {
+        s: BenchSupply
+        s.P -- V3V3
+        s.N -- GND
+        term: Terminal(115200baud)
+        term.GND -- GND
+        term.RX -- mcu.uart(serial).tx
+    }
+    board { size 60mm x 60mm }
+}
+
+scenario both for 700ms {
+    set s.volts 3.3V
+    expect term "thresholds 12 34 56 78"
+    expect term "ratio 20" // 0x2000 of 0x8000
+    expect term "aux 54" // 1.65 V of 2.5 V, 0xa8f of 0x1000, three bits further left
+    expect term "answers alike"
+    expect term never "ERR"
+}

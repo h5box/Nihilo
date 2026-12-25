@@ -1,6 +1,7 @@
 //! How large the thing is that somebody gets: the board with its parts, the case, and what an assembly puts around it.
 
 use crate::pieces::Placed;
+use nihilo_geom::plug;
 use nihilo_ir::{Design, Diag};
 use nihilo_solid::Assembled;
 
@@ -10,6 +11,8 @@ pub struct Outside {
     pub mm: [f64; 3],
     /// The assembly that was measured, if there is one with the device in it.
     pub with: Option<String>,
+    /// The same with the plugs in their sockets, of which a package tells how far they stand out, and the names of those.
+    pub plugged: Option<([f64; 3], Vec<String>)>,
     /// What reaches out farthest, on the lower and the upper end of each axis.
     ends: [[String; 2]; 3],
 }
@@ -32,8 +35,40 @@ pub fn outside(there: &Placed, together: &[Assembled]) -> Option<Outside> {
     };
     let ends = |axis| Some([farthest(axis, false)?, farthest(axis, true)?]);
     let ends = [ends(0)?, ends(1)?, ends(2)?];
+    let plugged = plugged(there, [0, 1, 2].map(|i| [0, 1].map(|k| ends[i][k].0)));
     let named = |name: &str| if name.is_empty() { "the board".to_string() } else { name.to_string() };
-    Some(Outside { mm: [0, 1, 2].map(|i| ends[i][0].0 + ends[i][1].0), with, ends: [0, 1, 2].map(|i| [0, 1].map(|k| named(ends[i][k].1))) })
+    Some(Outside {
+        mm: [0, 1, 2].map(|i| ends[i][0].0 + ends[i][1].0),
+        with,
+        plugged,
+        ends: [0, 1, 2].map(|i| [0, 1].map(|k| named(ends[i][k].1))),
+    })
+}
+
+pub fn shown(mm: [f64; 3]) -> String {
+    mm.map(|v| format!("{}", (v * 100.0).round() / 100.0)).join(" x ")
+}
+
+/// `ends` are how far it all reaches down and up along each axis of the board.
+fn plugged(there: &Placed, mut ends: [[f64; 2]; 3]) -> Option<([f64; 3], Vec<String>)> {
+    let mut who = Vec::new();
+    for at in &there.layout.placements {
+        let mut any = false;
+        for o in &there.design.body(at.part).openings {
+            let (Some(out), Some(way)) = (o.plugged_mm, plug::direction(there.design, at, o)) else { continue };
+            let mouth = at.apply((o.at_mm.0, o.at_mm.1));
+            let tip = (mouth.0 + out * way.0, mouth.1 + out * way.1);
+            for (ends, v) in ends.iter_mut().zip([tip.0, tip.1]) {
+                *ends = [ends[0].max(-v), ends[1].max(v)];
+            }
+            any = true;
+        }
+        if any {
+            who.push(there.design.parts[at.part].path.clone());
+        }
+    }
+    who.sort();
+    (!who.is_empty()).then(|| (ends.map(|e| e[0] + e[1]), who))
 }
 
 impl Outside {
@@ -44,7 +79,7 @@ impl Outside {
     }
 
     pub fn shown(&self) -> String {
-        self.mm.map(|v| format!("{}", (v * 100.0).round() / 100.0)).join(" x ")
+        shown(self.mm)
     }
 
     /// `check` has told already what the source alone makes too large.

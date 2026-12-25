@@ -37,7 +37,10 @@ part IrReceiver {
         pad 1 tht rect 1.6mm x 1.6mm at -2.54mm 0mm drill 1mm
         pad 2 tht oval 1.6mm x 1.6mm at 0mm 0mm drill 1mm
         pad 3 tht oval 1.6mm x 1.6mm at 2.54mm 0mm drill 1mm
+        edge bottom 3.35mm
         pin1 -3.8mm 0mm
     }
     body 5mm x 4.8mm x 8.25mm at 0mm -0.95mm 0mm leads 3mm color "#202020"
+    // It stands and looks over the edge of the board below it in the drawing, so what is open is the wall there.
+    opening plug 6mm x 7.4mm at 0mm -3.35mm 4.8mm
 }

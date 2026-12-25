@@ -1,0 +1,53 @@
+# STMicroelectronics, STM32G431x6/x8/xB DS12589 Rev 6 (Oct 2021)
+# STMicroelectronics, STM32G474xB/xC/xE DS12288 Rev 6 (Nov 2021)
+# STMicroelectronics, STM32G031x4/x6/x8 DS12992 Rev 4 (June 2025)
+# A page `-`: the document is silent. The package says what the number hangs on.
+part,what,pin,low,high,page
+Stm32g431cb,absolute,VDD_24 VDD_36 VDD_48 VDDA VBAT VREF,-0.3V,4.0V,69
+Stm32g431cb,operating,VDD_24 VDD_36 VDD_48 VDDA,1.71V,3.6V,71
+Stm32g431cb,operating,VREF,1.62V,3.6V,71
+Stm32g431cb,operating,VBAT,1.55V,3.6V,71
+Stm32g431cb,absolute,PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB13 PB14,-0.3V,4.0V,69
+Stm32g431cb,over-supply,PA0 PA1 PA2 PA3 PA4 PA5 PA6 PA7 PB0 PB1 PB2 PB10 PB13 PB14,,0.3V,71
+Stm32g431cb,absolute,PB4 PB6,-0.3V,5.5V,69
+Stm32g431cb,absolute,PC13 PC14 PC15 PF0 PF1 PB11 PB12 PB15 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15 PB3 PB5 PB7 PB8 PB9,-0.3V,5.5V,71
+# PG10-NRST is NRST by default (Table 14 p. 69: other pins 4.0 V max; p. 60 fn. 4: not FT until option bytes load).
+Stm32g431cb,absolute,PG10,-0.3V,4.0V,69
+Stm32g431cb,max,PG10,,75mA,-
+# Output driving current: PC13..PC15 +/-3 mA; standard GPIOs +/-20 mA (Table 15 p. 70).
+Stm32g431cb,max,PC13 PC14 PC15,,3mA,112
+Stm32g431cb,max,PA* PB* PF*,,20mA,70
+Stm32g431cb,theta-ja,,,58.4C/W,190
+Stm32g431cb,ambient,,-40C,85C,71
+Stm32g431cb,junction,,-40C,105C,71
+Stm32g431cb,esd-hbm,,,2kV,109
+Stm32g474rb,absolute,VDD_16 VDD_32 VDD_48 VDD_64 VDDA VBAT VREF,-0.3V,4.0V,82
+Stm32g474rb,operating,VDD_16 VDD_32 VDD_48 VDD_64 VDDA,1.71V,3.6V,84
+Stm32g474rb,operating,VREF,1.62V,3.6V,84
+Stm32g474rb,operating,VBAT,1.55V,3.6V,84
+Stm32g474rb,absolute,PC1 PC3 PA0 PA1 PA3 PA4 PA5 PA6 PA7 PC5 PB0 PB1 PB2 PB10 PB11 PB12 PB13 PB14 PB15,-0.3V,4.0V,82
+Stm32g474rb,over-supply,PC1 PC3 PA0 PA1 PA3 PA4 PA5 PA6 PA7 PC5 PB0 PB1 PB2 PB10 PB11 PB12 PB13 PB14 PB15,,0.3V,84
+Stm32g474rb,absolute,PB4 PB6,-0.3V,5.5V,82
+Stm32g474rb,absolute,PC13 PC14 PC15 PF0 PF1 PC0 PC2 PA2 PC4 PC6 PC7 PC8 PC9 PA8 PA9 PA10 PA11 PA12 PA13 PA14 PA15 PC10 PC11 PC12 PD2 PB3 PB5 PB7 PB8 PB9,-0.3V,5.5V,84
+# PG10-NRST is NRST by default (Table 14 p. 82: other pins 4.0 V max).
+Stm32g474rb,absolute,PG10,-0.3V,4.0V,82
+Stm32g474rb,max,PG10,,75mA,-
+Stm32g474rb,max,PC13 PC14 PC15,,3mA,129
+Stm32g474rb,max,PA* PB* PC0 PC1 PC2 PC3 PC4 PC5 PC6 PC7 PC8 PC9 PC10 PC11 PC12 PD2 PF*,,20mA,83
+Stm32g474rb,theta-ja,,,47.9C/W,228
+Stm32g474rb,ambient,,-40C,125C,84
+Stm32g474rb,junction,,-40C,130C,84
+Stm32g474rb,esd-hbm,,,2kV,126
+Stm32g031g8,absolute,VDD,-0.3V,4.0V,45
+Stm32g031g8,operating,VDD,1.7V,3.6V,46
+# PF2-NRST configured as RST: Table 18 p. 45 (-0.3..4.0 V) and Table 21 p. 46 (-0.3..VDD+0.3 V).
+Stm32g031g8,absolute,PF2,-0.3V,4.0V,45
+Stm32g031g8,over-supply,PF2,,0.3V,46
+Stm32g031g8,max,PF2,,75mA,-
+Stm32g031g8,absolute,PC14 PC15 PA* PB* PC6,-0.3V,5.5V,46
+Stm32g031g8,max,PC14 PC15,,3mA,73
+Stm32g031g8,max,PA* PB* PC6,,15mA,45
+Stm32g031g8,theta-ja,,,83C/W,119
+Stm32g031g8,ambient,,-40C,85C,46
+Stm32g031g8,junction,,-40C,105C,47
+Stm32g031g8,esd-hbm,,,2kV,69

@@ -366,6 +366,8 @@ TEST(wrong_order) {
     set_bits(ADC_CR2(1), SWSTART);
     expect_fault("the ADC runs at 42.00 MHz");
     run_for(2 * NH_US);
+    set(ADC_CCR, 1 << 16 | 0xf00); /* RM 13.13.16: DELAY is for converters that work together */
+    no_fault();
     set(ADC_CCR, 1 << 16 | 6);
     expect_fault("converters that work together");
     set(ADC_CR1(1), JAUTO | DISCEN);
