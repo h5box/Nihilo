@@ -4,7 +4,8 @@
 #include "hal.h"
 
 #define ENCODER 0x36
-/* Shares of the supply that the thermistor gives, out of 65536: 0.127 at 85 C, 0.153 at 78 C, and what no temperature gives. */
+/* Shares of the supply that the thermistor gives, out of 65536: 0.127 at 85 C, 0.153 at 78 C. No temperature gives
+ * less than SHORTED or more than BROKEN. */
 #define HOT 8323
 #define COOL 10027
 #define SHORTED 1966

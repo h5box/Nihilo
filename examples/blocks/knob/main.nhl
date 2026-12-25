@@ -95,31 +95,30 @@ device Knob {
     }
 }
 
-scenario works for 1.2s {
+scenario works for 400ms {
     at 0s { set supply.volts 24V; set hot_spot.temperature 40C; set knob.chip.angle 90deg }
-    expect volts V24 21V..27V from 400ms
-    expect volts V5 4.75V..5.25V from 400ms
-    expect volts V3V3 3.2V..3.4V from 400ms
-    expect volts LAMP 4.6V..5.25V from 700ms
+    expect volts V24 21V..27V from 100ms
+    expect volts V5 4.75V..5.25V from 100ms
+    expect volts V3V3 3.2V..3.4V from 100ms
+    expect volts LAMP 4.6V..5.25V from 250ms
 }
 
-scenario turned for 2s {
+scenario turned for 500ms {
     at 0s { set supply.volts 24V; set hot_spot.temperature 20C; set knob.chip.angle -90deg }
-    expect volts LAMP -0.1V..0.1V to 500ms
-    at 500ms set knob.chip.angle 90deg
-    expect volts LAMP 4.6V..5.25V from 900ms to 1s
-    at 1s set knob.chip.angle -90deg
-    expect volts LAMP -0.1V..0.3V from 1.5s
+    expect volts LAMP -0.1V..0.1V to 200ms
+    at 200ms set knob.chip.angle 90deg
+    expect volts LAMP 4.6V..5.25V from 300ms to 350ms
+    at 350ms set knob.chip.angle -90deg
+    expect volts LAMP -0.1V..0.3V from 450ms
 }
 
 // Too hot, then a wire off: each time the lamp goes out, and it comes back.
-scenario hot for 3.2s {
+scenario hot for 600ms {
     at 0s { set supply.volts 24V; set hot_spot.temperature 40C; set knob.chip.angle 90deg }
-    at 700ms set hot_spot.temperature 125C
-    expect volts LAMP -0.1V..0.3V from 1.2s to 1.4s
-    at 1.4s set hot_spot.temperature 40C
-    expect volts LAMP 4.6V..5.25V from 2s to 2.1s
-    at 2.1s set hot_spot.plugged 0
-    expect volts LAMP -0.1V..0.3V from 2.6s to 2.7s
-    at 2.7s set hot_spot.plugged 1
+    at 200ms set hot_spot.temperature 125C
+    expect volts LAMP -0.1V..0.3V from 300ms to 350ms
+    at 350ms set hot_spot.temperature 40C
+    expect volts LAMP 4.6V..5.25V from 430ms to 450ms
+    at 450ms set hot_spot.plugged 0
+    expect volts LAMP -0.1V..0.3V from 550ms
 }

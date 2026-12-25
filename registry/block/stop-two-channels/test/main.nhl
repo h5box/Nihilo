@@ -8,10 +8,11 @@ use passive
 use power/l78m05
 use mcu/ch32v003
 use block/stop-two-channels
-use bench/stop-button
+use bench/weld
 use world/bench-load
 use world/bench-supply
 use world/bench-touch
+use world/stop-button
 use world/terminal
 
 device StopTest {
