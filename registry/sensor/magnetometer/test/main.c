@@ -118,6 +118,20 @@ static void judge(const char *name, reader read, uint8_t address, int32_t usual,
     /* 256 times 0.67 and 1.33 squared */
     say(squares > 114 && squares < 455 ? " spreads as promised\n" : " spreads otherwise\n");
 }
+
+/* It converts all the time, and does not hold its results while they are read: near zero the bytes of two
+ * conversions, 0x00 and 0xff, would make a field of 0.6 mT. */
+static void whole(void) {
+    int torn = 0;
+    field_sample s;
+    for (int i = 0; i < 300; i++) {
+        if (tmag5273_read(BOARD_BUS, BOARD_TMAG5273_ADDRESS, &s))
+            say("ERR ");
+        for (int k = 0; k < 3; k++)
+            torn += s.nanotesla[k] > 300000 || s.nanotesla[k] < -300000;
+    }
+    say(torn ? "TMAG5273 is torn\n" : "TMAG5273 is whole\n");
+}
 #endif
 
 int main(void) {
@@ -138,6 +152,7 @@ int main(void) {
     judge("LIS2MDL", lis2mdl_read, BOARD_LIS2MDL_ADDRESS, 300, 8);
     judge("MMC5603", mmc5603_read, BOARD_MMC5603_ADDRESS, 200, 0);
     judge("TMAG5273", tmag5273_read, BOARD_TMAG5273_ADDRESS, 22000, 3);
+    whole();
 #endif
     for (;;)
         hal_sleep_ms(1000);
