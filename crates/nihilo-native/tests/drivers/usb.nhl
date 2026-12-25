@@ -14,6 +14,9 @@ device Usb {
         fault: BenchLoad
         fault.P -- pc.DP
         fault.N -- GND
+        other: BenchLoad
+        other.P -- pc.DM
+        other.N -- GND
     }
 }
 // OTG_FS of the STM32F405 has to be left alone for 25 ms of its hal_usb_init(), says RM0090 34.16.2.
@@ -95,6 +98,16 @@ scenario shorted for 5s {
     @on
     at 130ms set fault.shorted 1
     at 1900ms set fault.shorted 0
+    expect term "given up\n" by 3.5s
+    expect term "there\n" by 4s
+    expect pc "hello" by 4s
+}
+// With the other wire at ground the computer sees the device and hears nothing from it: after three attempts it leaves it alone, on a bus at rest.
+scenario unanswered for 5s {
+    @on
+    at 100ms set other.shorted 1
+    at 1900ms set other.shorted 0
+    expect fault pc "does not answer" by 1s
     expect term "given up\n" by 3.5s
     expect term "there\n" by 4s
     expect pc "hello" by 4s
