@@ -297,6 +297,7 @@ typedef struct chip {
     bool pll_set;         /* since it was switched on */
     uint64_t rtc_counted; /* by the timer of the RTC until `rtc_since` */
     nh_time rtc_since;
+    nh_time cali_since; /* start of active TIMG0 RTC calibration, or NEVER */
 
     uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];
     uint32_t gpio[GPIO_WORDS], mux[MUX_WORDS];

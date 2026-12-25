@@ -531,3 +531,73 @@ int main(void) {
     let (_, log, _) = simulated("systimer-period-zero", include_str!("esp32c3/alone.nhl"), careless);
     assert!(log.iter().any(|l| l.contains("target 2 of the system timer has a period of 0")), "{log:?}");
 }
+
+/// 08-20: TIMG0_RTCCALICFG resets with RTC_CALI_START_CYCLING = 1 (TRM 12.6); ESP-IDF, Zephyr,
+/// and esp-hal lower TIMG0_RTCCALICFG2.RTC_CALI_TIMEOUT_THRES to 1 to terminate it, then run
+/// single-shot calibrations on RC_SLOW_CLK (0), RC_FAST_D256_CLK (1), and XTAL32K_CLK (2).
+#[test]
+fn rtc_calibration_reset_cycling_and_timeout() {
+    let board = include_str!("../../../registry/mcu/esp32c3/test/main.nhl");
+    let device = &board[..board.find("\nscenario ").unwrap()];
+    let scenario = "\nscenario talks for 400ms {\n    expect term \"done\" by 350ms\n}\n";
+    let program = r#"
+#include "board.h"
+#include "hal.h"
+#include <stdint.h>
+
+#define RTCCALICFG  (*(volatile uint32_t *)0x6001f068u)
+#define RTCCALICFG1 (*(volatile uint32_t *)0x6001f06cu)
+#define RTCCALICFG2 (*(volatile uint32_t *)0x6001f080u)
+#define CALI_CYCLING (1u << 12)
+#define CALI_RDY     (1u << 15)
+#define CALI_START   (1u << 31)
+#define CALI_TIMEOUT (1u << 0)
+
+static void say(const char *s) {
+    hal_uart_puts(BOARD_SERIAL, s);
+}
+
+int main(void) {
+    hal_uart_init(BOARD_SERIAL, 115200);
+    /* Exact ESP-IDF rtc_clk_cal_internal() / esp-hal Measurement::start() boot sequence */
+    if (RTCCALICFG & CALI_CYCLING) {
+        RTCCALICFG2 = (RTCCALICFG2 & ~(0x1ffffffu << 7)) | (1u << 7);
+        while (!(RTCCALICFG & CALI_RDY) && !(RTCCALICFG2 & CALI_TIMEOUT)) {}
+    }
+    RTCCALICFG &= ~CALI_CYCLING;
+    RTCCALICFG2 = 0xffffff98u;
+    say("reset ok\r\n");
+
+    /* Single-shot RC_SLOW_CLK (clk_sel = 0, 100 cycles) */
+    RTCCALICFG = 100u << 16;
+    RTCCALICFG = (100u << 16) | CALI_START;
+    while (!(RTCCALICFG & CALI_RDY) && !(RTCCALICFG2 & CALI_TIMEOUT)) {}
+    uint32_t slow = RTCCALICFG1 >> 7;
+    if ((RTCCALICFG & CALI_RDY) && !(RTCCALICFG2 & CALI_TIMEOUT) && slow > 15000 && slow < 60000)
+        say("slow ok\r\n");
+
+    /* Single-shot RC_FAST_D256_CLK (clk_sel = 1, 64 cycles) */
+    RTCCALICFG = (64u << 16) | (1u << 13);
+    RTCCALICFG = (64u << 16) | (1u << 13) | CALI_START;
+    while (!(RTCCALICFG & CALI_RDY) && !(RTCCALICFG2 & CALI_TIMEOUT)) {}
+    uint32_t fast = RTCCALICFG1 >> 7;
+    if ((RTCCALICFG & CALI_RDY) && !(RTCCALICFG2 & CALI_TIMEOUT) && fast > 30000 && fast < 45000)
+        say("fast ok\r\n");
+
+    /* Single-shot XTAL32K_CLK (clk_sel = 2, no 32 kHz crystal -> times out cleanly) */
+    RTCCALICFG2 = (2000u << 7) | (3u << 3);
+    RTCCALICFG = (10u << 16) | (2u << 13);
+    RTCCALICFG = (10u << 16) | (2u << 13) | CALI_START;
+    while (!(RTCCALICFG & CALI_RDY) && !(RTCCALICFG2 & CALI_TIMEOUT)) {}
+    if (!(RTCCALICFG & CALI_RDY) && (RTCCALICFG2 & CALI_TIMEOUT))
+        say("xtal32k timeout ok\r\n");
+
+    say("done\r\n");
+    for (;;) hal_idle();
+}
+"#;
+    let (ours, log, _) = simulated("cali-08-20", &format!("{device}{scenario}"), program);
+    for want in ["reset ok\r\n", "slow ok\r\n", "fast ok\r\n", "xtal32k timeout ok\r\n", "done\r\n"] {
+        assert!(ours.contains(want), "missing {want:?} in {ours}\n{log:#?}");
+    }
+}

@@ -198,6 +198,7 @@ enum {
     TG_INT_RAW,
     TG_INT_ST,
     TG_INT_CLR,
+    TG_RTCCALICFG2 = 0x80 / 4,
     TG_REGCLK = 0xfc / 4,
 };
 #define WDT_KEY 0x50d83aa1u
@@ -209,6 +210,9 @@ enum {
 #define CALI_CYCLING BIT(12)
 #define CALI_RDY BIT(15)
 #define CALI_START BIT(31)
+#define CALI_TIMEOUT BIT(0)
+/* DS table 4-6 / TRM 6.2.1: RC_FAST_CLK is 17.5 MHz nominal; RC_FAST_D256_CLK = RC_FAST_CLK / 256. */
+#define RC_FAST_D256_PS 14628571u
 
 /* The timers themselves are left out. */
 #define TG_WDTCONFIG0_CAN (TG_WDT_FLASHBOOT | 63 << 15 | TG_WDT_USE_XTAL | TG_WDT_UPDATE | 0xff800000)
@@ -226,6 +230,7 @@ static const reg timg_regs[] = {
     {TG_INT_RAW, 1, PLAIN, 0, 0, "TIMG_INT_RAW_TIMERS_REG"},
     {TG_INT_ST, 1, SHOWN, 0, 0, "TIMG_INT_ST_TIMERS_REG"},
     {TG_INT_CLR, 1, ACTS, 0, ~0u, "TIMG_INT_CLR_TIMERS_REG"},
+    {TG_RTCCALICFG2, 1, PLAIN, 0xffffff98, 0xfffffff9, "TIMG_RTCCALICFG2_REG"},
     {TG_REGCLK, 1, PLAIN, 0x60000000, BIT(31), "TIMG_REGCLK_REG"},
 };
 
@@ -363,26 +368,81 @@ static void rwdt_due(chip *c) {
     watchdogs_plan(c);
 }
 
-/* TRM 11.2.5: how many periods of the crystal so many of the slow oscillator last. */
+/* Duration of the active TIMG0 calibration, or NEVER when its clock does not tick (periodic reset
+ * cycling or XTAL32K without an external 32 kHz crystal). TRM 11.2.5 / 12.6. */
+static nh_time cali_length(const chip *c) {
+    uint32_t cfg = c->timg[0][TG_RTCCALICFG], max = cfg >> 16 & 0x7fff, sel = cfg >> 13 & 3;
+    if (cfg & CALI_CYCLING)
+        return NEVER;
+    if (sel == 0)
+        return ticks_time(c->slow_tick, max);
+    if (sel == 1)
+        return ticks_time(RC_FAST_D256_PS, max);
+    return NEVER; /* XTAL32K_CLK (2): no 32 kHz crystal on Esp32c3Mini1, terminates by timeout */
+}
+
+/* TRM 11.2.5 / 12.6: how many periods of the 40 MHz crystal so many of the calibrated clock last,
+ * or RTC_CALI_TIMEOUT if TIMG_RTCCALICFG2_REG.RTC_CALI_TIMEOUT_THRES expires first. */
 static void calibration_due(chip *c) {
     uint32_t *r = c->timg[0];
-    uint64_t length = (uint64_t)(r[TG_RTCCALICFG] >> 16 & 0x7fff) * c->slow_tick;
-    r[TG_RTCCALICFG] |= CALI_RDY;
-    r[TG_RTCCALICFG1] = (uint32_t)(length / XTAL_PS) << 7 | 1;
+    nh_time len = cali_length(c);
+    nh_time ready = len == NEVER ? NEVER : c->cali_since + len;
+    nh_time limit = c->cali_since + ticks_time(XTAL_PS, r[TG_RTCCALICFG2] >> 7);
+    c->cali_since = NEVER;
+    wait_for(c, WAIT_CALIBRATION, NEVER);
+    if (ready <= limit) {
+        r[TG_RTCCALICFG] |= CALI_RDY;
+        r[TG_RTCCALICFG1] = (uint32_t)(len / XTAL_PS) << 7 | 1;
+    } else {
+        r[TG_RTCCALICFG2] |= CALI_TIMEOUT;
+    }
+}
+
+static void calibration_plan(chip *c) {
+    uint32_t *r = c->timg[0];
+    if (c->cali_since == NEVER || (r[TG_RTCCALICFG] & CALI_RDY) || (r[TG_RTCCALICFG2] & CALI_TIMEOUT)) {
+        wait_for(c, WAIT_CALIBRATION, NEVER);
+        return;
+    }
+    nh_time len = cali_length(c);
+    nh_time ready = len == NEVER ? NEVER : c->cali_since + len;
+    nh_time limit = c->cali_since + ticks_time(XTAL_PS, r[TG_RTCCALICFG2] >> 7);
+    nh_time due = ready < limit ? ready : limit;
+    if (due <= c->now)
+        calibration_due(c);
+    else
+        wait_for(c, WAIT_CALIBRATION, due);
 }
 
 static void calibration_wrote(nh_part *p, chip *c, int n, uint32_t old, uint32_t value) {
-    uint32_t *config = &c->timg[n][TG_RTCCALICFG];
+    uint32_t *r = c->timg[n];
     if (n)
         refuse(p, "the calibration in timer group 1");
-    *config = (value & ~CALI_RDY) | (old & value & CALI_START ? old & CALI_RDY : 0);
-    if (n || !(value & CALI_START)) {
-        wait_for(c, WAIT_CALIBRATION, NEVER);
-    } else if (!(old & CALI_START)) {
-        if (value & (CALI_CYCLING | 3 << 13))
-            refuse(p, "a calibration that is repeated or of another clock than RC_SLOW_CLK");
-        wait_for(c, WAIT_CALIBRATION, c->now + ticks_time(c->slow_tick, value >> 16 & 0x7fff));
+    r[TG_RTCCALICFG] = (value & ~CALI_RDY) | (old & value & CALI_START ? old & CALI_RDY : 0);
+    if (n)
+        return;
+    if (!(value & CALI_START)) {
+        if (!(value & CALI_CYCLING)) {
+            c->cali_since = NEVER;
+            wait_for(c, WAIT_CALIBRATION, NEVER);
+        }
+        return;
     }
+    if (!(old & CALI_START)) {
+        if (value & CALI_CYCLING || (value >> 13 & 3) == 3)
+            refuse(p, "a calibration that is repeated or uses a reserved clock");
+        r[TG_RTCCALICFG2] &= ~CALI_TIMEOUT;
+        c->cali_since = c->now;
+        calibration_plan(c);
+    }
+}
+
+static void calibration_cfg2_wrote(nh_part *p, chip *c, int n, uint32_t old, uint32_t value) {
+    if (n)
+        refuse(p, "the calibration in timer group 1");
+    c->timg[n][TG_RTCCALICFG2] = (value & ~CALI_TIMEOUT) | (old & CALI_TIMEOUT);
+    if (!n)
+        calibration_plan(c);
 }
 
 /* Whether the key lets a write through. */
@@ -402,6 +462,8 @@ static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
         watchdog_feed(c, &c->mwdt[n]);
     } else if (at == TG_RTCCALICFG) {
         calibration_wrote(p, c, n, old, value);
+    } else if (at == TG_RTCCALICFG2) {
+        calibration_cfg2_wrote(p, c, n, old, value);
     } else if (at == TG_INT_CLR) {
         r[TG_INT_RAW] &= ~value;
     }
@@ -411,8 +473,11 @@ static void timg_wrote(nh_part *p, chip *c, int n, uint32_t at, uint32_t old, ui
 
 static void timg_reset(chip *c, int n) {
     c->mwdt[n] = (watchdog){.since = c->now};
-    if (!n)
-        wait_for(c, WAIT_CALIBRATION, NEVER);
+    if (!n) {
+        /* TRM 12.6: TIMG_RTCCALICFG_REG resets with RTC_CALI_START_CYCLING = 1. */
+        c->cali_since = c->now;
+        calibration_plan(c);
+    }
     timg_irqs(c, n);
     watchdogs_plan(c);
 }
