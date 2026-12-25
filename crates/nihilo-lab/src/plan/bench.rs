@@ -752,6 +752,7 @@ mod tests {
                 range: None,
                 bench,
                 passing: false,
+                differs: false,
                 instrument: false,
                 brief: String::new(),
                 ask: None,

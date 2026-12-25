@@ -3,7 +3,7 @@
 use super::acts::What;
 use super::attack::{Attack, CONNECTED, Cause, During, Move, Start, time, volts};
 use super::cable::{exchange, inductance, pairs};
-use super::device::{Button, Contact, Feed, Knob, Serial, Surface, feet, is_usb, neighbours, rails};
+use super::device::{Button, Contact, Feed, Knob, Serial, Surface, feet, handled, is_usb, neighbours, rails};
 use super::moments::Moment;
 use super::random::Random;
 use super::stop::Cut;
@@ -497,7 +497,7 @@ impl Facts<'_> {
     }
 
     fn tolerance(&self, out: &mut Vec<Attack>) {
-        let chips: Vec<_> = self.surface.knobs.iter().filter(|k| self.is_piece(k.part)).collect();
+        let chips: Vec<_> = self.surface.knobs.iter().filter(|k| k.differs).collect();
         let set = |mut a: Attack, mut share: Box<dyn FnMut(PartClass) -> f64 + '_>| {
             let at = |r: Range, s: f64| r.min + (r.max - r.min) * s;
             for x in &self.surface.spreads {
@@ -539,24 +539,13 @@ impl Facts<'_> {
         }
     }
 
-    /// Whether the knobs of a part say how pieces of it differ, not what happens
-    /// around it.
-    fn is_piece(&self, part: PartId) -> bool {
-        !matches!(self.handled(part), PartClass::Sensor | PartClass::Switch | PartClass::Harness)
-    }
-
-    /// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
-    /// plugged, turned round, emptied and filled by people, like what the harness brings.
-    fn handled(&self, part: PartId) -> PartClass {
-        let def = self.d.def(part);
-        if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
-    }
-
     /// What the device owes while this knob is turned.
     fn owed(&self, k: &Knob) -> During {
         let def = self.d.def(k.part);
-        let is_plug = self.handled(k.part) == PartClass::Harness && k.stimulus == CONNECTED;
-        match self.handled(k.part) {
+        let class = handled(self.d, k.part);
+        let is_plug = class == PartClass::Harness && k.stimulus == CONNECTED;
+        match class {
+            _ if k.differs => During::Everything,
             _ if is_plug || def.stimuli.iter().any(|s| s.name == k.stimulus && s.passing) => During::Nothing,
             // Either way round.
             PartClass::Harness if is_usb(self.d, k.part) => During::Everything,
@@ -605,7 +594,7 @@ impl Facts<'_> {
                     false => a.at(seconds, set(k.default, 0.0)),
                 });
             }
-            if self.d.def(k.part).class == PartClass::Sensor {
+            if self.d.def(k.part).class == PartClass::Sensor && !k.differs {
                 let a = Attack { measure, ..new("from end to end".into()).owes(During::Calm) };
                 out.push(a.at(0.0, set(k.range.min, 0.1)).at(0.5, set(k.range.max, 2.0)).at(3.0, set(k.default, 0.0)));
             }

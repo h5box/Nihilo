@@ -71,7 +71,7 @@ impl<'a> Pieces<'a> {
             }
         }
         for k in surface.knobs.iter().filter(|k| !script.plays(k.part, &k.stimulus)) {
-            if !matches!(d.def(k.part).class, PartClass::Sensor | PartClass::Switch | PartClass::Harness) && k.stimulus != "temperature" {
+            if k.differs && k.stimulus != "temperature" {
                 add(k.default, k.range, 0.0, Knob::Set { part: k.part, stimulus: k.stimulus.clone() });
             }
         }

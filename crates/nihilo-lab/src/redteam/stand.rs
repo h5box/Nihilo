@@ -231,7 +231,11 @@ impl<'a> Stand<'a> {
             let usual = self.named(name);
             let quiet = usual.without(part);
             let measures = matches!(d.def(part).class, PartClass::Sensor | PartClass::Harness | PartClass::Switch);
-            let turned = if measures { reach(&self.acts, part) } else { Vec::new() };
+            let mut turned = if measures { reach(&self.acts, part) } else { Vec::new() };
+            // What a scenario makes of another piece excuses none.
+            let of_a_piece =
+                |m: &Move| matches!(m, Move::Set { stimulus, .. } if d.def(part).stimuli.iter().any(|s| s.differs && s.name == *stimulus));
+            turned.retain(|m| !of_a_piece(m));
             let states = quiet.iter().map(|_| None).chain(turned.into_iter().map(Some));
             runs.extend(states.flat_map(|m| [Start::Starting(0.0), Start::Working(0.0)].map(|start| (calm.len(), start, m.clone()))));
             calm.push((part, quiet.unwrap_or_else(|| usual.clone())));

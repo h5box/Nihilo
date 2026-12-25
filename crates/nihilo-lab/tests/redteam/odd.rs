@@ -1224,3 +1224,29 @@ device Lamp {
     assert!(!first.contains("when played from") && second.contains("when played from"), "{}", broken.message);
     assert!(broken.message.contains("(played from "), "{}", broken.message);
 }
+
+/// The designer of a fork says that no two discs are alike. Then the promise about what it lets through has to hold with
+/// each of them; a scenario that plays a wide one takes nothing of that back.
+#[test]
+fn pieces_that_differ() {
+    const COUNTS: (&str, &str) = (
+        "scenario shine",
+        "scenario wide for 250ms {\n    at 0s set c.closed 1\n    at 0s set fork.gap 2000\n    expect volts OUT 1V..1.2V from 50ms\n}\n\n\
+         scenario counts for 250ms {\n    judge\n    at 0s set c.closed 1\n    expect volts OUT 1.5V..1.8V from 50ms\n}\n\nscenario shine",
+    );
+    let [a, b, c, d] = FORK;
+    let differs: (&str, &str) = (b.0, b.1.replace("500..2000", "500..2000 differs").leak());
+    let of = |b| {
+        let changes: &'static [(&str, &str)] = Box::leak(Box::new([a, b, c, d, COUNTS]));
+        lamp(changes).attacked(&["stimulus", "tolerance resistors low capacitors low chips high supply low"])
+    };
+    let codes = |r: &RedteamReport, name: &str| -> Vec<String> {
+        let a = r.attacks.iter().find(|a| a.name.contains(name)).unwrap_or_else(|| panic!("{name}"));
+        a.findings.iter().map(|f| f.code.clone()).collect()
+    };
+    let (world, pieces) = (of(b), of(differs));
+    assert!(bad(&world).is_empty(), "{}", tell(&bad(&world)));
+    for name in ["fork.gap at 500", "fork.gap at 2k", "chips high"] {
+        assert!(codes(&pieces, name).iter().any(|c| c == "R005"), "{name}: {}", tell(&pieces.attacks.iter().collect::<Vec<_>>()));
+    }
+}

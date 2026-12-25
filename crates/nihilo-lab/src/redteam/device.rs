@@ -111,6 +111,8 @@ pub struct Knob {
     pub default: f64,
     pub unit: Unit,
     pub range: Range,
+    /// Every piece has some value of the range for good.
+    pub differs: bool,
 }
 
 /// A parameter of the electrical model that differs from piece to piece.
@@ -404,6 +406,18 @@ fn asked(d: &Design, part: PartId, stimulus: &str) -> Option<Range> {
     })
 }
 
+/// Whether the knobs of such a part say what happens around it, unless they say otherwise.
+fn meets_the_world(class: PartClass) -> bool {
+    matches!(class, PartClass::Sensor | PartClass::Switch | PartClass::Harness)
+}
+
+/// The class of a part, by who has it in hands. A battery that is wired to the device is delivered with it, but is
+/// plugged, turned round, emptied and filled by people, like what the harness brings.
+pub fn handled(d: &Design, part: PartId) -> PartClass {
+    let def = d.def(part);
+    if def.class == PartClass::Battery && !def.on_board() { PartClass::Harness } else { def.class }
+}
+
 fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
     let (mut out, mut unasked) = (Vec::new(), Vec::new());
     for (part, p) in d.parts.iter().enumerate() {
@@ -426,6 +440,7 @@ fn knobs(d: &Design) -> (Vec<Knob>, Vec<String>) {
                 default,
                 unit: s.default.unit,
                 range: if air && low <= high { Range::new(low, high) } else { range },
+                differs: s.differs || !meets_the_world(handled(d, part)),
             });
         }
     }

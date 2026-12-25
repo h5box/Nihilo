@@ -1167,7 +1167,7 @@ model {
 A value is a number, a parameter, a catalog column, or a stimulus of the part, in
 which case it follows the stimulus while the simulation runs.
 
-**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing | instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
+**`stimulus NAME START MIN..MAX [bench MIN..MAX] [passing | differs | instrument] "what it means" [ask "what" "the same in Chinese" within ERROR] [hand "what a person does" "the same in Chinese"]`**
 is what the world does to the part, or how one piece differs from the next. Scenarios set it,
 and the red team turns it to both ends of the range. A sensor it turns back after a while. On any
 other part the value stays from the first moment to the last, and the device has to keep all its
@@ -1179,6 +1179,12 @@ put back in, and nothing is asked of the device in between. So is every other on
 `passing`, which means that somebody does it now and then and undoes it: closes the program at the other
 end of a cable, or holds a button there. Afterwards the device has to work again. An `off-board` battery is
 treated in the same way, for people plug, turn round, empty and fill it.
+
+`differs` is for what a sensor or a part of the harness was made with: how wide the slots of a disc were cut, how strong
+a magnet is. Every piece has some value of the range, and keeps it. So all promises have to hold with each end from the
+first moment to the last, and the attacks of the kind `tolerance` mix it with what resistors and chips differ by. Without the word
+only what no promise about numbers needs is asked of a device whose sensor is moved. Other parts need no word:
+whatever can be set at a chip is taken this way.
 
 START is a number, or a `param` with a number of its own that stands above the stimulus: `stimulus level volts 0V..100V`
 begins at 24 V in `Adapter(24V)`, and at what `param volts voltage 12V` says where nothing is given.
