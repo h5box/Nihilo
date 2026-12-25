@@ -1,0 +1,41 @@
+use passive
+use connector/amass
+use block/buck-3a
+use world/adapter
+
+device Repro07_2 {
+    brief "Minimal board with block/buck-3a (Buck5 / Lmr33630) that hangs in test plan"
+
+    net V24 24V
+    net V5 5V
+    net GND ground
+
+    p: Xt30Plug
+    p.PLUS -- V24
+    p.MINUS -- GND
+
+    b5: Buck5
+    b5.vin -- V24
+    b5.gnd -- GND
+    b5.vout -- V5
+    b5.enable -- V24
+    V5 -- rpg: Res(10k) -- b5.good
+    V5 -- rld: Res(1k) -- GND
+
+    harness {
+        sup: Adapter(24V, 2A)
+        sup.P -- p.PLUS
+        sup.N -- p.MINUS
+    }
+
+    board {
+        size 50mm x 40mm
+        screws "M3" inset 4mm
+        layers 2
+        place p edge left
+    }
+}
+
+scenario wakes for 30ms {
+    expect volts V5 4.7V..5.3V from 20ms
+}

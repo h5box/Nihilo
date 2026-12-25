@@ -1,0 +1,8 @@
+G04 #@! TF.FileFunction,Soldermask,Bot*
+G04 #@! TF.FilePolarity,Negative*
+G04 #@! TF.SameCoordinates*
+%FSLAX46Y46*%
+%MOMM*%
+%LPD*%
+%ADD10C,0.25*%
+M02*
