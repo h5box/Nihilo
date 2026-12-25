@@ -1191,20 +1191,17 @@ Of the gear, damping, moments of inertia and the friction that is there without 
 output it wastes less than a printed one does: 62 % come through at 0.6 Nm, a paper has measured 14 to 32. Its stiffness
 is the same at every load, and nothing wears.
 
-The example of such a joint in the repository of Nihilo compiles, and its firmware runs on the simulated STM32G431. With the
-simulator as it is here two of its thirteen scenarios fail: the motor goes on after the line of the emergency stop is opened, because the model
-of the gate driver does not notice, and one in which nothing takes the current of a brake finds no solution. In a trial with
-repairs that are still to come all thirteen do what they say: torque at stall with 5, 10 and 20 A, seven attacks, a calibration
-that a loss of the supply does not take away. Its board has been routed there without a missing connection. Of 230 attacks fourteen could not be judged, for
-their simulation takes too long, among them the plug of the bus put in under voltage and 24 V on its first contact; so no package for the factory
-has come of it. No test repeats that yet. With the finer tolerances of a package a second of this board takes one to two hours of a processor.
+The example of such a joint in the repository of Nihilo keeps what its fourteen scenarios promise, with its firmware on the simulated
+STM32G431: torque at stall with 5, 10 and 20 A, what happens when the hub, the magnet, a wire of the motor, the supply or the cooling is gone, a
+calibration that a loss of the supply does not take away. Its board is routed without a missing connection, and KiCad finds no error in it.
+Not every attack could be judged when it was last asked, and no package for the factory has come of it yet.
+With the finer tolerances of a package a second of this board takes one to two hours of a processor.
 On that board the gates of the upper transistors, up to 36 V, come within 0.15 mm of other copper: solder mask lies between.
 A short in the cable that several joints share is not covered: the capacitors of each feed it, and what the input switch
-does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware. In a trial with `nihilo faults`, which
-is still to come, the three gates between the line and the gate driver and the resistors at the line were broken in every way it knows:
-the motor let go within 10 ms each time. When the firmware still read the line behind those gates nine of these faults kept it running.
-After that trial the resistors at the line were given other values. The
-gate driver, the transistors and the controller have not been broken that way.
+does to such a current is not known. The line of the emergency stop is a single one. Behind it two ways lead to the motor, one without firmware.
+Each part of these two was broken in every way it can with a version of `nihilo faults` that plays what it names, which is still to come. That
+found nine faults that kept the motor running while the firmware read the line behind the gates, and later one that fed the open line
+from the board; both are cured. The gate driver, the transistors and the controller have not been broken that way.
 
 `firmware/motion` plans in joints, not in space: a tool that has to follow a straight line needs points on
 that line first, and between points a joint comes to rest. It knows limits of speed, acceleration and jerk, no
