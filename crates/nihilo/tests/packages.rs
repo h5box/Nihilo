@@ -185,7 +185,7 @@ fn models_compile_for_windows() {
         project.registry.add_dir(&t.dir.join("packages"));
         // What is wrong with it otherwise, the test above says.
         let Some(d) = compile(&project).design else { return Vec::new() };
-        let said = build_for(Host::Windows, &cc, &project, &d).err().unwrap_or_default();
+        let said = build_for(Host::Windows, &cc, &project, &d, &[]).err().unwrap_or_default();
         said.0.iter().map(|d| format!("{}: {}", t.package, shown(d))).collect()
     });
     assert!(failures.is_empty(), "{}", failures.join("\n"));

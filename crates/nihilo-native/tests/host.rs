@@ -1,9 +1,15 @@
 //! Programs for this computer, and what stands in for the C library on Windows.
 
-use nihilo_native::Host;
+mod fake;
+
+use nihilo_ir::BehaviorKind;
+use nihilo_lang::Project;
+use nihilo_native::build::build_for;
 use nihilo_native::cc::{Cc, Key};
+use nihilo_native::{Host, build_firmware};
+use std::collections::BTreeSet;
 use std::io::Error;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
 /// Whatever goes wrong is its exit code. The numbers are those of C11, or follow from it.
@@ -83,17 +89,24 @@ int main(int count, char **names) {
 }
 "#;
 
-fn built(host: Host, test: &str) -> Option<PathBuf> {
-    let cache = std::env::temp_dir().join(format!("nihilo-host-{test}-{}", std::process::id()));
-    let cc = Cc::new(&cache).unwrap();
+fn links_for_windows() -> bool {
     // The one that belongs to clang, which need not be on the path.
     let clang = std::env::var("NIHILO_CLANG").unwrap_or("clang".into());
     let linker = Command::new(&clang).arg("-print-prog-name=lld-link").output().unwrap();
     let linker = String::from_utf8(linker.stdout).unwrap();
-    if host != Host::here() && !Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success()) {
-        eprintln!("lld-link is not installed, nothing was tested");
+    let there = Command::new(linker.trim()).arg("--version").output().is_ok_and(|o| o.status.success());
+    if !there {
+        eprintln!("skipped: lld-link is not installed");
+    }
+    there
+}
+
+fn built(host: Host, test: &str) -> Option<PathBuf> {
+    if host != Host::here() && !links_for_windows() {
         return None;
     }
+    let cache = std::env::temp_dir().join(format!("nihilo-host-{test}-{}", std::process::id()));
+    let cc = Cc::new(&cache).unwrap();
     let dir = cc.directory([("main.c", PROGRAM)]).unwrap();
     let main = cc.object(&dir.join("main.c"), &host.flags(&cc).unwrap(), Key::Path).unwrap();
     assert!(main.warnings.0.is_empty(), "{:?}", main.warnings);
@@ -165,6 +178,62 @@ fn a_program_for_windows() {
     let named = |dll: &[u8]| bytes.windows(dll.len()).any(|w| w.eq_ignore_ascii_case(dll));
     assert!(named(b"ucrtbase.dll") && !named(b"vcruntime") && !named(b"msvcrt"));
     std::fs::remove_dir_all(exe.parent().unwrap()).unwrap();
+}
+
+/// The only core that no package has a device of its own for.
+const SMALLEST: [&str; 3] = [
+    "[device]\nname = \"smallest\"\nhardware = \"main.nhl\"\nfirmware = [\"main.c\"]\n",
+    "use mcu/stm32
+use passive
+device Smallest {
+    net V3V3 3.3V
+    net GND ground
+    mcu: Stm32g031g8
+    mcu.VDD -- V3V3 -- near: Cap(100nF) -- GND
+    mcu.VSS -- GND
+}
+",
+    "#include \"hal.h\"\nint main(void) {\n    for (;;)\n        hal_idle();\n}\n",
+];
+
+/// What the instructions of a chip become takes other functions of the library than the models do.
+#[test]
+fn firmware_of_every_core_for_windows() {
+    if !links_for_windows() {
+        return;
+    }
+    let cache = std::env::temp_dir().join(format!("nihilo-host-cores-{}", std::process::id()));
+    let cc = Cc::new(&cache).unwrap();
+    let registry = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../registry");
+    let mut seen = BTreeSet::new();
+    let shown = |e: nihilo_ir::Diags| -> String { e.0.iter().map(|d| format!("{} {}\n", d.code, d.message)).collect() };
+    let smallest = fake::own_file("smallest");
+    std::fs::create_dir_all(&smallest).unwrap();
+    std::fs::write(smallest.join("nihilo.toml"), SMALLEST[0]).unwrap();
+    std::fs::write(smallest.join("main.nhl"), SMALLEST[1]).unwrap();
+    std::fs::write(smallest.join("main.c"), SMALLEST[2]).unwrap();
+    let devices =
+        ["mcu/esp32c3/test", "mcu/rp2350/test", "mcu/stm32/test", "mcu/stm32f4/test", "../examples/sentinel", smallest.to_str().unwrap()];
+    for device in devices {
+        let p = Project::load(&registry.join(device)).unwrap_or_else(|e| panic!("{device}: {}", shown(e)));
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let firmware = build_firmware(&p, &d).unwrap_or_else(|e| panic!("{device}: {}", shown(e)));
+        let exe = build_for(Host::Windows, &cc, &p, &d, &firmware).unwrap_or_else(|e| panic!("{device}: {}", shown(e)));
+        assert_eq!(&std::fs::read(exe).unwrap()[..2], b"MZ");
+        for f in &firmware {
+            let Some(BehaviorKind::Mcu(chip)) = d.def(f.chip).behavior.as_ref().map(|b| &b.kind) else { panic!("{device}") };
+            seen.insert(chip.isa.clone());
+        }
+    }
+    let every: BTreeSet<String> = std::fs::read_dir(registry.join("mcu"))
+        .unwrap()
+        .flat_map(|dir| {
+            let text = std::fs::read_to_string(dir.unwrap().path().join("package.nhl")).unwrap();
+            text.lines().filter_map(|l| l.trim().strip_prefix("isa ")).map(String::from).collect::<Vec<_>>()
+        })
+        .collect();
+    assert_eq!(seen, every);
+    std::fs::remove_dir_all(&cache).unwrap();
 }
 
 /// `long` has 64 bits on Linux and macOS and 32 on Windows: a number that fits here would be another one there.

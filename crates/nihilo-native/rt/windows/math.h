@@ -78,6 +78,7 @@ double ldexp(double x, int e);
 double frexp(double x, int *e);
 double modf(double x, double *whole);
 double fma(double x, double y, double z);
+float fmaf(float x, float y, float z);
 long lrint(double x);
 long lround(double x);
 long long llrint(double x);
