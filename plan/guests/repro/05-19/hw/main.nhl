@@ -1,0 +1,37 @@
+use passive
+use power/lm317
+use connector/screw-terminal
+use world/bench-supply
+use world/bench-load
+
+device Repro0519 {
+    net VIN 12V
+    net V5 5V
+    net ADJ
+    net GND ground
+
+    j: Screw2
+    j.P1 -- VIN
+    j.P2 -- GND
+
+    // LM317 has no reverse-polarity protection diode and no `absolute` voltage limit on VIN or VOUT.
+    u: Lm317
+    u.VIN -- VIN -- cin: Cap(100nF, volts: 25V) -- GND
+    u.VOUT -- V5 -- cout: Cap(10uF, volts: 25V) -- GND
+    u.ADJ -- ADJ
+    V5 -- r1: Res(270) -- ADJ -- r2: Res(820) -- GND
+
+    harness {
+        psu: BenchSupply
+        psu.P -- j.P1
+        psu.N -- j.P2
+        ld: BenchLoad
+        ld.P -- V5
+        ld.N -- GND
+    }
+}
+
+scenario works for 20ms {
+    at 0s { set psu.volts 12V; set ld.amps 100mA }
+    expect volts V5 4.8V..5.3V from 10ms
+}
