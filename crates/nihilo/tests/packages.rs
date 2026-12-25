@@ -717,6 +717,8 @@ const NO_FLOOR: &[(&str, &str, &[&str], &str)] = &[
     ("imu/six-axis", "Lsm6ds3trc", &[], "page 29 prints 0.3 to Vdd_IO + 0.3, without a sign"),
     ("mcu/esp32c3", "Esp32c3Mini1", &[], "ESP32-C3-MINI-1 V2.3, table 6-1, page 21: VDD33 alone; -0.3 V stands under working conditions"),
     ("monitor/cc6920", "Cc6920x5", &["VZCR"], "page 3 has VOUT alone"),
+    ("sensor/tmp112", "Tmp112", &["ALERT"], "TI SBOS473L, table 5.1, page 5: the lowest voltage is left blank"),
+    ("sensor/tmp112", "Tmp102", &["ALERT"], "TI SBOS397I, page 4: the lowest voltage is left blank"),
     ("imu/icm45686", "Icm45686", &["INT1/INT", "RESV/AUX1_SDO"], "page 26 does not name the pins"),
 ];
 
