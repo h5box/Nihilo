@@ -31,8 +31,8 @@ part Ads1220 {
     port spi SPI { sck SCLK; mosi DIN; miso DOUT; cs CS; max 6.66MHz }
     need decoupling AVDD 100nF within 5mm
     need decoupling DVDD 100nF within 5mm
-    stimulus offset 0V -30uV..30uV "error at the input with a gain of 1"
-    stimulus gain 0 -0.001..0.001 "error of the amplification"
+    stimulus offset 0V -30uV..30uV "error at the input with a gain of 1; above 0 it reads too much"
+    stimulus gain 0 -0.001..0.001 "error of the amplification; above 0 it reads too far from zero"
     model {
         load into_ain0 AVDD AIN0 amps 0A volts_min 0.9V
         load into_ain1 AVDD AIN1 amps 0A volts_min 0.9V

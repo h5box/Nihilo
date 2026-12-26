@@ -42,12 +42,18 @@ No factory has made a board from these files. The ten most important things, and
   fast it turns off.
 - **Fuses** never blow and never trip: too much current is reported as for any other part (S003). Whether one acts before a wire burns nobody
   computes.
-- **Limits that no run judges**: the volts of a pin that its package calls `passive` (24 V pass at the gate of an FS8205A for 10 V), those below
-  ground at a pin that bears less than -1 V (-24 V pass at an INA240 for -6 V), the current of a supply pin (33 mA pass at V3 of a CH343P for 10 mA),
-  the volts and amps of all but the first element of a part (the N-channel half of an AO4606), and more than the 40 V of a B5819W or an MMBT3906, at
-  which their models break down. Write the volts at each net: those `check` compares (C004).
-- **The volts in a source are believed.** Nothing holds `net V3V3 3.3V` against what the net has: at 4.3 V `check` and `sim` pass as long as no part
-  on it complains. Promise it with `expect volts`.
+- **Transistors inside of a chip** are a resistance: in a short circuit they let through what the supply and that resistance allow, 33 A in a
+  DRV8825 at 24 V, where real ones saturate at a few times their limit, until the chip ends it. The microseconds up to then are too hot and too
+  strong in the simulation.
+- **Limits that no run judges**: what a `passive` pin has for less than 10 ns, for the inductance of the tracks is in no model, and less than 5 us where a chip measures the current of its own transistors and ends it (`ISENA`, `LSS`), or 1 % beyond what that pin bears; how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
+  driver, for the diode that it has is in no model; how far one lies above its `supply` beyond what the extremes of both nets show for
+  certain; an `over-supply` of up to a volt there; what a converter that steps up, or up and down, and a charger give: their `amps` are held
+  against what they take; the `max` of a supply input, of a ground pin and of an analog pin (`max 1.6A` at VDD of a MAX98357A), and more than the
+  40 V of a B5819W or an MMBT3906, at which their models break down. Write the volts at each net: those `check` compares (C004). What leaves a
+  supply that a chip makes for others (P012) is what the parts on it are known to take: not what the chip itself draws from it, nor a second
+  current that a model takes.
+- **The volts in a source are believed** by `check`. A run holds `net V3V3 3.3V` against what the net has at its end, and tells if it is more than a
+  fifth away in every run (S040). For less, promise it with `expect volts`.
 - **A lithium cell in the frost.** `check` sees whether a thermistor is there (C070), not whether it stops the charger, and no simulation says that a
   cell is charged below 0 °C.
 - **Ripple.** Without `--exact` a converter and the bridge of a motor are the mean of their pulses, also in `fab`, `redteam` and `evolve`: without
@@ -64,21 +70,25 @@ No factory has made a board from these files. The ten most important things, and
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
-- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do. At `world/bench-supply` and the
+- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do, and `TwoWires` of
+  `world/cable` puts one anywhere, with a short at its far end. At `world/bench-supply` and the
   USB hosts nothing rings when a plug goes in. `redteam` takes 1 uH there, an estimate.
 - **Starting.** A converter that starts into empty capacitors takes more than its mean, 376 mA and not 215 mA in `examples/arm6/hub`. Size fuses with
   `--exact`.
 - **Little load.** A real converter then leaves out pulses: only `--exact` shows that ripple, and the mean draws up to 22 % too little (AP63205 at
   1 mA) and is far off at the chargers IP2326 and IP5306. A battery may last less long than said.
 - **Hot chips.** A transistor inside a chip keeps its resistance of 25 °C: a hot motor bridge gives a little less voltage than simulated. A regulator
-  has no thermal shutdown, and takes nothing while it is switched off.
+  has no thermal shutdown. A chip whose package does not say what it takes while it is switched off takes nothing then, and S041 names the promises that count on such ones.
 - **Enable, UVLO and OVLO pins** switch at their typical voltage, which `check` takes for guaranteed. Real pieces lie up to 15 % beside it
   ([ESTIMATES.md](ESTIMATES.md)): give a divider that much to spare.
-- **Limits that count from another pin** than ground, such as those of a bootstrap pin over SW, stand in the packages (`over-supply`). Above 1 V only
-  `check` looks at them, where both nets have a stated voltage: S003 does not. Nobody looks how far a pin lies below another one. A pin has one such
+- **Limits that count from another pin** than ground, such as those of a bootstrap pin over SW, stand in the packages (`over-supply`): `check`
+  looks at them where both nets have a stated voltage, S003 at what a run has shown. Nobody looks how far a pin lies below another one. A pin has one such
   limit: of a cell's pin of the BQ76930 and BQ76940 it is that against the cell below. The TSC2046 wants IOVDD, and the DAC8552 VREF, no higher
   than VCC and VDD, and TS1 to TS3 of the BQ76952 as thermistor inputs no more than 0.3 V above REG18: not looked at.
 - **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
+- **A load that comes and goes** less than three times in a row of seconds warms a capacitor as well, and S003 does not count it as ripple.
+- **The ripple of a capacitor** is held against one number, that of its datasheet for 100 kHz. Below that most bear less, that of
+  `examples/joint24` 0.75 of it at 10 kHz.
 - **Warm diodes.** A Schottky diode lets a hundred times as much back at 100 °C as at 25 °C. The circuit does not have that; `check` warns of it by a
   rule of thumb (C072).
 - **Lamps in a chain** take the mean of their current. A real WS2812B-V6 switches 12 mA for each colour, all lamps nearly at once: behind a current
@@ -105,9 +115,9 @@ were written from the same documents: where both misread one, no test shows it.
 |---|---|---|
 | CH32V003 | external crystal, MCO, SPI, the amplifier, timers that trigger each other, DMA bursts, writing flash and option bytes, LIN, IrDA, synchronous and mute mode | the speed setting of an output does not change its edges; an input that hangs in standby costs 100 uA (S031), an estimate |
 | ESP32-C3 | the radio, the I2C unit, commands and wide modes of SPI, GDMA but for I2S, the second converter, attenuations but 12 dB, conversions that the digital controller of the ADC starts, sleeps but Light-sleep as our driver sets it, four lines to the flash, encrypted flash, writing where the program lies in its image, and more than 32 KiB of the flash that differ from the image (so an update over the air), and of the 537 functions of the ROM that ESP-IDF names 348, each by its name: most of the drivers of the flash, unpacking, AES, RSA, eFuses | an erase takes 70 ms, half of that on a real chip; old values that the cache holds after a write to flash are not noticed; its ROM does not compare the SHA-256 behind a loader, where a real one says that it is wrong and goes on; below 2.7 V it is off, a real one may do anything from 3.0 V down; its random numbers are the same in each run; its ROM copies a program to RAM in no time |
-| STM32G431, STM32G474 | Standby, Shutdown, MCO, option bytes, random numbers, UCPD, pulses of NSS between words of SPI (NSSP, which STM32CubeMX sets), amplifiers that drive a pin, converters that take turns, I2C as a target, SMBus; HRTIM1, SPI4, FMC and QUADSPI of the G474 | amplifiers follow at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; asleep an input that hangs costs nothing |
+| STM32G431, STM32G474 | Standby, Shutdown, MCO, option bytes, random numbers, UCPD, pulses of NSS between words of SPI (NSSP, which STM32CubeMX sets), amplifiers that drive a pin, converters that take turns, I2C as a target, SMBus, SPI with a single data line, receiving only or with a CRC; HRTIM1, SPI4, FMC and QUADSPI of the G474 | amplifiers follow at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; asleep an input that hangs costs nothing |
 | STM32G031 | LPTIM1, LPTIM2, CRC, oversampling, NSSP, PA9 and PA10 at the pins of PA11 and PA12; it has no `hal_motor.h` | loops that jump about take longer on the chip; one that was never programmed starts its boot loader until its supply has been off once |
-| STM32F405 | USB as a host, OTG_HS, Standby, what a battery at VBAT holds up, option bytes, random numbers, SMBus, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
+| STM32F405 | USB as a host, OTG_HS, Standby, what a battery at VBAT holds up, option bytes, random numbers, SMBus, SPI with a single data line, receiving only or with a CRC, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
 | RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed |
 
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
@@ -149,6 +159,8 @@ were written from the same documents: where both misread one, no test shows it.
   rest meanwhile: `expect volts`, `expect pulses` and an oscilloscope see nothing, and the current of its bits is missing. `--exact` makes edges for
   serial lines, SPI and I2S. CAN and the pair of RS-485 stay at rest even there.
   In plain `sim` a clock at a pin with nothing else on its net rests as well, unless an `expect`, a promise or `--wave` names the net.
+- **SPI as a target.** An STM32 that answers another chip follows each edge of the clock, also in plain `sim`: its bytes cost sixteen events each.
+  Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3 and the RP2354A cannot be targets here.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
@@ -205,6 +217,11 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 
 - **Heat is an average over the scenario.** An alarm that sounds for one second out of five gives only a warning (P001, P003), even if it sounds in
   the field until somebody comes.
+- **How seldom something happens** nobody checks: `once in 10min` in a scenario is what its designer says, and `check` and the report list it. Within
+  such a scenario its average heat is judged, and its worst second gives a warning only. P002, P003 and P012 take it for something that goes on.
+- **What a part bears inside** is judged where its package names `junction`. With `ambient` alone only what surrounds it is, and P015 tells of it
+  when its own heat goes beyond that. Of coils (`Inductor`) some makers mean the air as well, Murata does; `fab` counts their own heat, on the
+  safe side.
 - **In `sim` every part is as warm as the room.** What gets hot goes on working as if cool. `P007` tells by how much a sensor will feel its own
   device.
 - **Heat from a part of the `harness`** warms neither board nor case. What will sit inside the device has to be a part of its board.
@@ -214,6 +231,8 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **P005 is an estimate** of what radiates, without supplies, converters, clocks inside chips and plugs. Passing it is no proof of passing a
   laboratory.
 - **Light, sound and heat reach no sensor of the device**, nor does the field of a magnet in its case. A scenario has to set what a sensor sees.
+- **The magnet of a shaft** is judged (C076) where the package says which field its chip needs: those of the MT6701 and of the KTH7812 say nothing
+  of it, and `check` stays silent there.
 
 How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 
@@ -284,6 +303,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   something. Plug a finished device into its real cable once: an open wire of RS-485 may stay unseen.
 - **No jig has held a board**, and `test.py` was tried with simulated boards only. Its limits come from assumed tolerances, and the diodes in all
   chips are held against one model: a step that fails at every board may be a wrong limit. Its contacts suit a jig, not a machine with flying probes.
+- **CAN FD in the production test** through an adapter that is a serial port (slcan) has 2 or 5 Mbit/s for the data and no other rate; `test.py` says
+  so when it begins. An adapter that Linux shows as a network has all.
 - **Pairs** get their impedance from a computed field, within 1 % of published solutions; no test strip was measured.
 - **Converters.** Which capacitor belongs to the switch inside a chip the placer does not know: say it with `place .. near`. The maker of the RP2354A
   asks for one exact layout around its regulator; the program keeps distances only.

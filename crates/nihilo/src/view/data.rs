@@ -180,7 +180,7 @@ fn facts(s: &Scene) -> Facts {
     });
     let thermal = s.physics.and_then(|p| p.thermal.as_ref());
     let hottest = thermal.and_then(|t| heat_fact(t, |h| h.junction_c));
-    let over = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| h.junction_c - l);
+    let over = |h: &PartHeat| h.limit_c.map_or(f64::NEG_INFINITY, |l| h.judged_c() - l);
     let tightest =
         (thermal.and_then(|t| heat_fact(t, over))).filter(|h| h.limit_c.is_some() && Some(h.part) != hottest.as_ref().map(|x| x.part));
     let checks = || s.runs.iter().flat_map(|r| &r.checks);

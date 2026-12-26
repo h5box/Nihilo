@@ -71,13 +71,13 @@ static inline double magnet_noise(magnet *m) {
 }
 
 /* What the chip believes, `lag` seconds late: `limit` degrees at most for a piece whose
- * magnet sits right, `slope` more for each millimetre beside the axis. Which way the error
+ * magnet sits right, `beside` more for each millimetre beside the axis. Which way the error
  * goes over a turn is an estimate: one of a circle of Hall elements repeats after half a
  * turn, that of a magnet beside the axis after a whole one. */
-static inline double magnet_seen(nh_part *p, const magnet *m, double lag, double limit, double slope) {
+static inline double magnet_seen(nh_part *p, const magnet *m, double lag, double limit) {
     double real = magnet_angle(p, m) - magnet_speed(p, m) * lag;
     double error = limit * nh_stimulus(p, STIM_LINEARITY) * nh_sin(2 * TURN * real) +
-                   slope * 1e3 * nh_stimulus(p, STIM_OFFSET) * nh_sin(TURN * real);
+                   nh_param(p, PARAM_BESIDE) * 1e3 * nh_stimulus(p, STIM_OFFSET) * nh_sin(TURN * real);
     return real + error / 360;
 }
 

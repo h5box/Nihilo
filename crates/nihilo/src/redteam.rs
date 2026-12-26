@@ -2,7 +2,7 @@
 
 use crate::check::checked_machine;
 use crate::sim::{stand, told_from_here};
-use crate::stages::{attacked, built, sound, write_all};
+use crate::stages::{attacked, built, left_behind, sound, write_all};
 use crate::{Context, Done, Outcome, picture};
 use nihilo_ir::machine::Machine;
 use nihilo_ir::*;
@@ -68,6 +68,7 @@ impl Redteam {
         for a in &report.attacks {
             waves(&s.design, a, &mut text);
         }
+        text += &left_behind(&s.project);
         let (result, found) = (digest(&s.design, &report), findings(&report));
         Ok(Outcome { text, result, ..s.outcome(found) })
     }

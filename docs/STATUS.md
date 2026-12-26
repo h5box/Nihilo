@@ -65,9 +65,9 @@ from one family of language models. What it misreads everywhere alike, none of t
   of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like were those of the system then; since that evening they are the program's own.
   `sim --live`, folders with blanks and Chinese letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an
   Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
-- **Four systems on machines of GitHub.** On 26 December, with commit a097bb619, the first hour with a new device, from `init` to `deploy`, and eight of the
+- **Four systems on machines of GitHub.** On 26 December, with commit c28f9fc0f, the first hour with a new device, from `init` to `deploy`, and eight of the
   examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, macOS on ARM, Linux on x86-64 and Linux on ARM made
-  the same 738 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
+  the same 813 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
   made a draft only. Nearly all tests run on Linux with x86-64 only, and macOS has run on no other machine than those. Another version of clang makes
   another firmware.
 
@@ -100,14 +100,17 @@ the counter (R005, `clock wrap`) and warns of the temperature (R029). A device i
 
 ### Devices from a wish
 
-Eight devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Seven are fit for their purpose, one of them only after a repair that nobody has made yet. It is a machine, two boxes and a motor
-that open and shut the window of a greenhouse: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm between
-window and frame counts as shut. A hand warmer had a cell that destroyed the board when it was soldered in the wrong way round, which an attack
-younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne all attacks and has its package for the
-factory. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm long, and the attacks
-called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they
-find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
+Nine devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
+KiCad and the datasheets. Eight are fit for their purpose, two of them only in their second version: the opener of a greenhouse window, two boxes and a
+motor on a hinge, had its magnet too far from the sensor and took a hard thing of 11 mm in the gap for a shut window; the main board of a walking duck let
+a cable that is cut pull an output 2.9 V below ground. Both have been judged again since. A hand warmer had a cell that destroyed the board when it was
+soldered in the wrong way round, which an attack younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne
+all attacks and has its package for the factory.
+
+The ninth, a toy car, is not fit after two versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
+that unharmed. Today they call most attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they find the discs: write
+`differs` at a stimulus if every promise is to hold at both ends of its range. The second keeps its steps within 4 mm over the spread of its parts and has a
+whole package, and stops on a slippery table after a quarter of its turn, where the first had turned right. Nobody but the judge had asked for such a table.
 
 ### Packages
 
@@ -178,24 +181,27 @@ do no harm, 27 no instrument shows, and 15 pass.
   for a short circuit; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
-  sends up to 76 A through the contacts of its relays, which are made for 25 A. `fab` refuses it since it has relays (26 December):
-  the simulated contacts open without an arc and bring 1.1 kV to a wire of the motor, for which the board has no room, so 14 nets stay open; the heat of a
-  start is taken for lasting heat; and HELD, COIL and AWAY_W reach their chips with 1.9 to 2.3 V where 2.31 V are asked for, which is a fault of the board. A supply that
+  sends up to 76 A through the contacts of its relays, which are made for 25 A. There are no files to order it from: since it has relays one whole run of `fab` has ended, on
+  an earlier state, and refused it (26 December). Three reasons were faults of the simulation, which are repaired: contacts that opened without an arc and brought 1.1 kV to a wire
+  of the motor, the heat of a start taken for lasting heat, and contacts that got hot like the copper of a coil. The fourth was one of the board: HELD, COIL and AWAY_W reached
+  their chips with 1.9 to 2.3 V where 2.31 V are asked for; it is repaired too. The last run refused it for the heat of its
+  relays: `falls` plays 0.7 s of an arm that comes down against them, and `fab` took that for heat that goes on. Its source now says how seldom
+  that happens, and what the relays bear is held against the air around them; no whole run has ended since. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
   five places copper with 31 to 42 V lies 0.20 to 0.25 mm from other copper, under solder mask, where `fab` wants 0.3 mm.
   A spark into the second plug runs through 12 cm of copper before a diode takes it. A short in the cable that several joints share was not tried, nor
   whether the stop still works when the driver, the chip, the transceiver, the encoder or a transistor is broken.
-- `examples/arm6`, an arm of six joints with a hub: it moves within 0.3 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
+- `examples/arm6`, an arm of six joints with a hub: on its way each joint is within 0.31 degrees of MuJoCo. Its masses, friction and gears are estimates in part.
   Minutes of work and their heat were not simulated, and no whole `fab` of the hub has ended.
 - `examples/brain`, a carrier for a Raspberry Pi CM5: none of 355 attacks damages a part, after 81 it works again, and 30 nobody could judge, for no
   scenario looks at what its inertial sensor says. With every part broken once, 644 ways, one defeats the stop: the two pins of its socket joined
   keep the line at 3 V, whatever the button does; four came to no verdict. No whole `fab` has ended yet, so there are no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
-- `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot. Its parts get to their places and turn through their ranges without meeting,
-  and it walks in MuJoCo with servos of the package `servo/sts3215`. It has no board, no screws and no skin yet, and nobody has built it.
+- `examples/duck`, a walking duck: fourteen servos in the printed frame of a public robot, in 49 printed shells and with a main board of its own. Its parts get to their places and
+  turn through their ranges without meeting, and it walks in the simulator on the simulated board. Its screws are not modelled, and nobody has built it.
 
 ### Records of real devices
 

@@ -242,6 +242,12 @@ typedef struct spi {
     bool status_read, data_read; /* the first steps of clearing MODF and OVR */
     bool calls;                  /* its interrupt */
     uint64_t ends;               /* the cycle in which the frame is over */
+    bool selected, holds;        /* as a target: it answers; its last bit stays until SCK is back at rest */
+    bool astray;                 /* it was selected while the clock was not at rest */
+    bool sck, sck_there, miso;   /* levels, and whether a pad has SCK */
+    uint32_t sent, in, count;    /* the frame that goes out, the one that comes and how many of its bits */
+    uint64_t chosen;             /* the cycle in which NSS came */
+    nh_time rose;                /* the first edge of the last bit */
 } spi;
 
 enum { CANS = 2, CAN_BANKS = 28, CAN_DEEP = 3 };

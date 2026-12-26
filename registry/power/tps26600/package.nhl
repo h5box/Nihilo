@@ -36,7 +36,10 @@ part Tps26600 {
     need decoupling IN 100nF within 5mm
     stimulus share 1 0.95..1.05 "how this piece keeps the limit that the resistor asks for"
     model {
-        ldo pass IN OUT RTN RUN volts 65V dropout_ohms 150mohm limit 1uA iq 300uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        ldo pass IN OUT RTN RUN volts 65V dropout_ohms 150mohm limit 1uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        // Outside of `pass`, which takes nothing while it is open. What OUT takes while it is off comes from what lies behind it.
+        load self IN RTN amps 20uA volts_min 1V
+        load leak OUT GND amps 11uA volts_min 1V
         supply on RUN RTN volts 0V ohms 1kohm
         // Conducts from RTN to GND as long as IN is above it.
         nmos polarity GND IN RTN vto 0.5V kp 1 body_is 1e-8A

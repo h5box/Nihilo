@@ -166,6 +166,14 @@ scenario beep for 2.5s {
     expect frequency tone ..1Hz from 2s
 }
 
+// What was asked for by the serial link ends there, too, without a hand at the button.
+scenario hush for 2.5s {
+    at 1.2s send term "beep\n"
+    at 1.7s send term "mute\n"
+    expect frequency tone 2.6kHz..2.8kHz from 1.3s to 1.6s
+    expect frequency tone ..1Hz from 2s
+}
+
 // The supply dips; the device must come back by itself.
 scenario brown-out for 4s {
     at 1.5s pulse host.volts 0V for 300ms

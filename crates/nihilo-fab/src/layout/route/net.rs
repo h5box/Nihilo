@@ -30,6 +30,8 @@ pub struct Net {
     joined: Vec<(usize, usize)>,
     /// Paths that end in pads or where they meet.
     pub chains: Vec<Path>,
+    /// Pads that are joined straight with each other before all others, and stay so.
+    pub first: Vec<(usize, usize)>,
     /// What joins pieces of the ground: these stay where they are.
     pub links: Vec<Path>,
     /// Pads that no way could be found between.
@@ -79,6 +81,7 @@ impl Net {
             near,
             joined,
             chains: Vec::new(),
+            first: Vec::new(),
             links: Vec::new(),
             missing: Vec::new(),
             settled: Vec::new(),

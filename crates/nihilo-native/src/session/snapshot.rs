@@ -28,7 +28,7 @@ pub struct Snapshot {
 }
 
 /// First bytes of a file; the last two are the version of the format.
-const MAGIC: &[u8; 8] = b"NHSNAP01";
+const MAGIC: &[u8; 8] = b"NHSNAP02";
 
 /// What a file says besides the bytes of the runtime.
 #[derive(Serialize, Deserialize)]
@@ -52,7 +52,7 @@ impl Snapshot {
 
     /// The file is there at once: whoever reads meanwhile finds the one before.
     pub fn write(&self, path: &Path) -> Result<(), Diag> {
-        let story = self.story.as_ref().map(|s| (s.origin, s.end, exact(json!(s.scenario))));
+        let story = self.story.as_ref().map(|s| (s.origin, s.end, exact(json!([s.scenario, s.own, s.probes]))));
         let head = Head {
             image: self.image.clone(),
             nodes: self.nodes,
@@ -94,7 +94,8 @@ impl Snapshot {
         let head: Head = serde_json::from_slice(r.text()?).ok()?;
         let story = match head.story {
             Some((origin, end, scenario)) => {
-                Some(Arc::new(Story { scenario: serde_json::from_value(plain(scenario)?).ok()?, origin, end }))
+                let (scenario, own, probes) = serde_json::from_value(plain(scenario)?).ok()?;
+                Some(Arc::new(Story { scenario, own, probes, origin, end }))
             }
             None => None,
         };

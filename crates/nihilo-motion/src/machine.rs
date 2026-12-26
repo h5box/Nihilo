@@ -3,6 +3,7 @@
 use crate::film::{Film, Quantity};
 use crate::model::*;
 use crate::space::*;
+use crate::write::Lost;
 use nihilo_ir::machine::{Drive, JointId, JointKind, LinkId, Machine, MachineAction, MachineScenario};
 use nihilo_ir::solid::Form;
 use nihilo_ir::{Diag, Diags, PinRef};
@@ -58,6 +59,20 @@ pub enum Deed {
         force: V3,
         point: V3,
     },
+    Pinch(Thing),
+}
+
+/// Something in the way of a joint: `nh_thing` of nh_bodies.h.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+pub struct Thing {
+    /// rad or m at which the joint reaches it.
+    pub angle: f64,
+    /// 1: it holds the joint above that angle, -1: below.
+    pub side: i32,
+    /// N/m
+    pub stiffness: f64,
+    /// m from the axis; 1 of a slide.
+    pub lever: f64,
 }
 
 impl Moving {
@@ -161,7 +176,7 @@ impl Moving {
     }
 
     /// What a scenario does to joints and links. Everything else it does is no matter of the bodies.
-    pub fn acts(&self, s: &MachineScenario) -> Vec<Act> {
+    pub fn acts(&self, m: &Machine, s: &MachineScenario) -> Vec<Act> {
         let mut out: Vec<Act> = Vec::new();
         for step in &s.steps {
             let of = |joint: JointId, deed: Deed, hold: Option<f64>| (self.joints[joint], deed, hold);
@@ -173,6 +188,11 @@ impl Moving {
                     // The world of the bodies is the frame of the base, or what a loose machine stands on.
                     let point = scale(*at_mm, 1e-3);
                     (self.links[*link], Deed::Push { force: *newtons, point }, *hold)
+                }
+                MachineAction::Pinch { joint, thing, hold } => {
+                    let (angle, side) = m.touches(*joint, thing);
+                    let lever = if m.joints[*joint].kind == JointKind::Slide { 1.0 } else { thing.lever };
+                    of(*joint, Deed::Pinch(Thing { angle, side: side as i32, stiffness: thing.stiffness, lever }), *hold)
                 }
                 MachineAction::Unit { .. } | MachineAction::Ambient { .. } | MachineAction::Cut { .. } | MachineAction::Stop { .. } => {
                     continue;
@@ -188,16 +208,14 @@ impl Moving {
     /// The bodies as a file for other programs needs them. In a simulation the model of a motor brakes its shaft and knows what it can give;
     /// a file has to say both itself: the friction from the package of the motor, the limit from the joint.
     pub fn alone(&self, m: &Machine) -> (Bodies, Diags) {
-        let (mut bodies, mut said) = (self.bodies.clone(), Diags::default());
+        let (mut bodies, mut lost) = (self.bodies.clone(), Lost::default());
         for (j, &link) in m.joints.iter().zip(&self.joints) {
             let Some(d) = &j.drive else { continue };
             let Some(motor) = bodies.links[link].joint.axis_mut().and_then(|a| a.motor.as_mut()) else { continue };
             let turns = d.ratio.abs();
             motor.torque = j.max_torque.map(|t| t / turns);
-            let mut warn = |text: String, help: &str| {
-                said.push(Diag::warning("B004", text).at_opt(j.origin.as_ref()).about(&j.name).help(help));
-            };
             let name = m.part_name(d.unit, d.part);
+            let mut warn = |text: &str, help: &str| lost.add(text, help, &j.name, &name, j.origin.as_ref());
             let on = on_shaft(m, d);
             let params = |p: &PinRef| &m.design(d.unit).parts[p.part].params;
             let value = |p: &PinRef, name: &str| params(p).get(name).map(|q| q.value);
@@ -208,18 +226,17 @@ impl Moving {
             };
             let each: Vec<(f64, f64)> = on.iter().filter_map(rubs).collect();
             if each.is_empty() {
-                let text = format!("no package says what brakes the shaft of {name}: the written file has no friction of it");
+                let text = "no package says what brakes the shaft of @: the written file has no friction of it";
                 warn(text, "add it to `friction` and `damping` of the joint in the file, or say `drag` and `drag-speed` in the package");
             }
             motor.friction = each.iter().map(|r| r.0).sum::<f64>() * turns;
             motor.damping = each.iter().map(|r| r.1).sum::<f64>() * turns * turns;
             if on.iter().any(|p| value(p, "by_load").is_some()) {
-                let text =
-                    format!("what the load adds to the friction of {name} was left out: the format knows none that follows the torque");
+                let text = "what the load adds to the friction of @ was left out: the format knows none that follows the torque";
                 warn(text, "add it to the dry friction of the joint, at the torque that matters most");
             }
         }
-        (bodies, said)
+        (bodies, Diags(lost.said().collect()))
     }
 }
 
@@ -301,6 +318,7 @@ fn link(m: &Machine, id: LinkId, places: &[usize], rotor: &impl Fn(&Drive) -> Op
         }
         Motor {
             ratio: d.ratio,
+            zero: d.zero,
             rotor: turns.unwrap_or(0.0),
             efficiency: d.efficiency,
             // What is lost is taken for dry friction between the teeth: that takes as much on the way back.
@@ -327,6 +345,10 @@ pub fn acts_table(acts: &[Act], symbol: &str) -> String {
             Deed::LetGo => "NH_LET_GO, .link = ".into(),
             Deed::Twist(torque) => format!("NH_TWIST, .torque = {torque:e}, .link = "),
             Deed::Push { force, point } => format!("NH_PUSH, .force = {}, .point = {}, .link = ", list(force), list(point)),
+            Deed::Pinch(t) => format!(
+                "NH_PINCH, .thing = {{.angle = {:e}, .side = {}, .stiffness = {:e}, .lever = {:e}}}, .link = ",
+                t.angle, t.side, t.stiffness, t.lever
+            ),
         };
         let _ = writeln!(out, "    {{.from = {}, .until = {until}, .deed = {deed}{}}},", picoseconds(a.from), a.link);
     }

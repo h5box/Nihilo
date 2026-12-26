@@ -6,6 +6,7 @@ use crate::stages::{Played, Sound, built, currents_of, keep_currents, laid_out, 
 use crate::weight::{Weight, weight};
 use crate::{solids, view};
 use nihilo_fab::{Bodies, LayoutOptions, Shown};
+use nihilo_geom::place;
 use nihilo_ir::assembly::AssemblySpec;
 use nihilo_ir::*;
 use nihilo_lab::Watch;
@@ -55,6 +56,8 @@ pub struct Known {
     pub coverage: Option<Coverage>,
     /// What any stage had to say.
     pub found: Diags,
+    /// How many of these whoever waits has heard already.
+    pub told: usize,
 }
 
 impl Known {
@@ -131,6 +134,8 @@ impl Known {
         if self.runs.is_empty() {
             return;
         }
+        // How warm it gets takes minutes on a large board, and whoever has to change it need not wait for them.
+        tell(&self.found, &mut self.told, w);
         let physics = physics(d, layout, &self.runs);
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
@@ -177,6 +182,9 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
         ten_minutes: layout
             .and_then(|l| Some(nihilo_physics::heat_after(d, l, &before, then.as_ref()?, d.limits.ambient_c.max, TEN_MINUTES))),
         lasting,
+        seldom: layout
+            .map(|l| nihilo_physics::seldom(d, runs).iter().map(|once| while_it_lasts(d, l, runs, &before, once)).collect())
+            .unwrap_or_default(),
         rails: layout.map(|l| nihilo_physics::warmed(d, l, runs, nihilo_physics::rails(d, l, runs))).unwrap_or_default(),
         stated: nihilo_physics::stated(d, runs),
         from_nowhere: nihilo_physics::from_nowhere(d, runs),
@@ -189,9 +197,43 @@ pub fn physics(d: &Design, layout: Option<&Layout>, runs: &[SimReport]) -> Physi
     }
 }
 
+/// What happens once in a while, to a board at rest under what is usual.
+fn while_it_lasts(d: &Design, l: &Layout, runs: &[SimReport], before: &nihilo_physics::Heats, once: &nihilo_physics::Once) -> Seldom {
+    let copper = nihilo_physics::copper_heat_once(d, l, runs, once.scenario);
+    let then = nihilo_physics::Heats { watts: &once.watts, growing: &once.growing, copper: &copper };
+    let thermal = nihilo_physics::heat_after(d, l, before, &then, d.limits.ambient_c.max, once.seconds);
+    Seldom { scenario: once.scenario.into(), seconds: once.seconds, every: once.every, thermal }
+}
+
 /// Currents that runs have shown, by the rules of the physics.
 pub fn shown_by(d: &Design, runs: &[SimReport]) -> Shown {
     Shown::by(d, runs)
+}
+
+/// The name that a line `net ..` has to have for this net, and what else has to be written: a net that nobody declared is called after
+/// one of its pins, `buck.SW`, and one inside a module after the module, `drv.VDS`. Neither is a name in the source.
+fn named(d: &Design, net: NetId) -> (String, String) {
+    let n = &d.nets[net];
+    let Some((within, own)) = n.name.rsplit_once('.') else { return (n.name.clone(), String::new()) };
+    let part_of = |path: &str| d.parts.iter().any(|p| p.path == path);
+    let module = |path: &str| d.parts.iter().any(|p| p.path.strip_prefix(path).is_some_and(|rest| rest.starts_with('.')));
+    if !part_of(within) && module(within) {
+        return (own.to_string(), format!(" where the module of `{within}` declares it"));
+    }
+    let Some(pin) = n.pins.iter().find(|p| d.pin_path(**p) == n.name).or(n.pins.first()) else { return (n.name.clone(), String::new()) };
+    let whole = d.pin_path(*pin);
+    let (path, of) = whole.rsplit_once('.').unwrap_or((&whole, ""));
+    let (inside, part) = path.rsplit_once('.').map_or(("", path), |(inside, part)| (inside, part));
+    let taken = |name: &str| {
+        let whole = if inside.is_empty() { name.to_string() } else { format!("{inside}.{name}") };
+        d.nets.iter().any(|n| n.name == whole) || d.parts.iter().any(|p| p.path == whole)
+    };
+    let is_name = of.starts_with(|c: char| c.is_ascii_alphabetic()) && of.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let name =
+        if is_name && !taken(of) { of.to_string() } else { format!("{part}_{of}").replace(|c: char| !c.is_ascii_alphanumeric(), "_") };
+    let place = if inside.is_empty() { String::new() } else { format!(" in the module of `{inside}`") };
+    let how = format!(" and `{part}.{of} -- {name}`{place}");
+    (name, how)
 }
 
 /// What the runs know better than the source, with the line that says it.
@@ -205,7 +247,8 @@ fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
             }
             _ => String::new(),
         };
-        format!("`net {}{volts} amps {}`", n.name, format_si(amps, Unit::Ampere))
+        let (name, how) = named(d, net);
+        format!("`net {name}{volts} amps {}`{how}", format_si(amps, Unit::Ampere))
     };
     let lines: Vec<String> = shown.nets.iter().map(say).collect();
     let first = shown.nets.first()?;
@@ -221,6 +264,12 @@ fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
     let nets: Vec<_> = shown.nets.iter().map(|(n, amps)| json!({ "net": d.nets[*n].name, "amps": amps })).collect();
     let about = shown.nets.iter().fold(Diag::note("F031", text), |x, (n, _)| x.about(d.nets[*n].name.clone()));
     Some(about.help(help).data(json!(nets)))
+}
+
+/// Says at once what stands in the answer when all is done, each only once.
+pub fn tell(found: &Diags, told: &mut usize, w: &mut Watch) {
+    found.0[*told..].iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(x.headline()));
+    *told = found.0.len();
 }
 
 pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
@@ -241,19 +290,26 @@ fn priced(d: &Design, l: &Layout, bodies: &Bodies) -> CostReport {
     cost
 }
 
-/// What the source alone makes too large or too dear, wherever the parts come to stand.
-pub fn beforehand(d: &Design, assemblies: &[AssemblySpec], all: &[solids::Made]) -> Diags {
+/// What the source alone makes too large or too dear, or does not let into its place, wherever the other parts come to stand.
+/// What is in `said` is not told again.
+pub fn beforehand(d: &Design, assemblies: &[AssemblySpec], all: &[solids::Made], said: &Diags) -> Diags {
     let mut found = Diags::default();
     let at = |(part, _)| Placement { part, x_mm: 0.0, y_mm: 0.0, rot_deg: 0.0, face: Face::Top };
     // No part stands over an edge, and the assembler has one side to fit.
     let least = Layout { placements: d.real_parts().map(at).collect(), ..Layout::default() };
-    let bare = Layout::default();
-    if d.limits.size_mm.is_some() && pieces::has_device(assemblies) {
+    if pieces::has_device(assemblies) {
+        let placements: Vec<Placement> = d.real_parts().filter_map(|(part, _)| place::fixed(d, part)).collect();
+        let complete = placements.len() == least.placements.len() && d.enclosure.is_none();
+        let sure = Layout { placements, ..Layout::default() };
         // How large a case gets the places of the parts decide: it is left out, and the board that it goes around is not.
-        let there = Placed { design: d, layout: &bare, enclosure: None };
-        // The solids are looked at again with the real board, and what is wrong with them is said then.
-        let (together, _) = pieces::assembled(assemblies, all, Some(d), Some(there));
-        let large = outside(&there, &together).and_then(|o| o.too_large(d));
+        let there = Placed { design: d, layout: &sure, enclosure: None };
+        let (together, mut wrong) = pieces::put_together(assemblies, all, Some(d), Some(there));
+        // What is in the way stays there whatever else comes. A thread may be in a part whose place is open. The rest is said
+        // when the board is laid out.
+        let stays = |x: &Diag| x.is_error() && (x.code == "M009" || x.code == "M010" && (complete || x.data["no_thread"] != json!(true)));
+        wrong.0.retain(|x| stays(x) && !said.0.contains(x));
+        found.extend(wrong);
+        let large = outside(&there, &together).filter(|_| d.limits.size_mm.is_some()).and_then(|o| o.too_large(d));
         found.extend(large.map(|x| Diag { message: format!("at the very least {}", x.message), ..x }).map(Diags::from).unwrap_or_default());
     }
     let pieces = d.limits.judged_pieces().max(1);
@@ -287,6 +343,41 @@ fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    /// What the note says can be written as it stands, and does what the note says. The same name in two parts makes two nets.
+    #[test]
+    fn a_net_without_a_name_gets_one() {
+        let source = "module Half {\n port a 5V\n port b ground\n net IN\n a -- r: Res(10) -- IN -- r2: Res(10) -- s: Res(10) -- b\n}\n\
+                      device Lamp {\n net V 5V\n net GND ground\n V -- r: Res(10) -- s: Res(10) -- t: Res(10) -- GND\n h: Half\n V -- h.a\n GND -- h.b\n}\n";
+        let read = |text: &str| {
+            let mut project = Project::detached();
+            project.overlay.insert("hw/main.nhl".into(), text.into());
+            let c = compile(&project);
+            assert!(!c.diags.has_errors(), "{text}\n{:#?}", c.diags.0);
+            c.design.unwrap()
+        };
+        let d = read(source);
+        let bare: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].name.contains('.')).collect();
+        assert!(bare.len() >= 4, "{:?}", d.nets);
+        for net in bare {
+            let help = unsaid(&d, &Shown { nets: vec![(net, 0.7)], ..Shown::default() }).unwrap().help.unwrap();
+            let lines: Vec<&str> = help.split('`').skip(1).step_by(2).collect();
+            let inside = help.contains("module of `h`");
+            assert_eq!(inside, d.nets[net].name.starts_with("h."), "{help}");
+            let begin = if inside { " port b ground\n" } else { " net GND ground\n" };
+            let mut text = source.to_string();
+            if lines[0].starts_with("net IN ") {
+                text = text.replace(" net IN\n", &format!(" {}\n", lines[0]));
+            } else {
+                text = text.replace(begin, &format!("{begin} {}\n", lines[0]));
+                let last = if inside { " -- b\n" } else { " -- h.b\n" };
+                text = text.replace(last, &format!("{last} {}\n", lines[1]));
+            }
+            let again = read(&text);
+            let same = again.nets.iter().find(|n| n.pins == d.nets[net].pins).unwrap_or_else(|| panic!("{help}\n{text}"));
+            assert_eq!(same.class.amps, Some(0.7), "{help}\n{text}");
+        }
+    }
 
     /// The limit of the example is meant for a hundred. Five of them cost more each, and are
     /// refused unless the source says for how many it is meant.

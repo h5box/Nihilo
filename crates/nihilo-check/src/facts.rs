@@ -182,6 +182,18 @@ impl<'a> Facts<'a> {
         Some(Range::new(volts * least, volts * (2.0 - least)))
     }
 
+    /// The net whose voltage this output only passes on, as an electronic fuse does.
+    pub fn passes_from(&self, r: PinRef) -> Option<NetId> {
+        let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
+        let passes = |e: &&Element| {
+            e.kind == ElementKind::Ldo && matches!(e.nodes[1], Node::Pin(o) if o == r.pin && def.passes_on(o, e.params["volts"]))
+        };
+        match p.elements.iter().find(passes)?.nodes[0] {
+            Node::Pin(input) => p.pins[input].filter(|input| Some(*input) != p.pins[r.pin]),
+            Node::Internal(_) => None,
+        }
+    }
+
     /// Whether a cell gives its current at this pin, whatever its package calls the pin.
     pub fn is_plus(&self, r: PinRef) -> bool {
         let (p, def) = (&self.d.parts[r.part], self.d.def(r.part));
@@ -194,28 +206,28 @@ impl<'a> Facts<'a> {
     }
 
     /// The highest level that an output puts on a net.
-    fn driver(&self, net: NetId) -> Option<(f64, String)> {
+    fn driver(&self, net: NetId, plugged: bool) -> Option<(f64, String)> {
         self.digital(net)
-            .filter(|(_, _, role)| *role == Role::Drives)
+            .filter(|(r, _, role)| *role == Role::Drives && self.stays(r.part, plugged))
             .filter_map(|(r, _, _)| Some((self.cell_volts(r)?, self.d.pin_path(r))))
             .max_by(|a, b| a.0.total_cmp(&b.0))
     }
 
     /// What resistors pull a net to: volts, ohms and by whom. Several in a row count as one. `None` where one ends
     /// at a ground or a reference that a chip on the net `of` has for itself: where that lies nobody has said.
-    fn pulls(&self, net: NetId, of: NetId, seen: &mut BTreeSet<NetId>) -> Option<Vec<(f64, f64, String)>> {
+    fn pulls(&self, net: NetId, of: NetId, plugged: bool, seen: &mut BTreeSet<NetId>) -> Option<Vec<(f64, f64, String)>> {
         let mut out = Vec::new();
-        for (part, ohms, to) in self.resistors(net) {
+        for (part, ohms, to) in self.resistors(net).filter(|(part, ..)| self.stays(*part, plugged)) {
             if self.d.pins_on(of).any(|(r, _)| self.holds(r.part, to)) {
                 return None;
             }
             let n = &self.d.nets[to];
-            match (n.kind, self.driver(to)) {
+            match (n.kind, self.driver(to, plugged)) {
                 (NetKind::Ground, _) => out.push((0.0, self.most_ohms(part, ohms), String::new())),
                 (NetKind::Power, _) => out.extend(n.volts.map(|v| (v, ohms, self.d.parts[part].path.clone()))),
                 (NetKind::Signal, Some((v, name))) => out.push((v, ohms, name)),
                 (NetKind::Signal, None) if seen.insert(to) => {
-                    let behind = self.pulls(to, of, seen)?;
+                    let behind = self.pulls(to, of, plugged, seen)?;
                     out.extend(shared(&behind).map(|(v, r, name)| (v, r + ohms, name)));
                 }
                 (NetKind::Signal, None) => {}
@@ -239,11 +251,24 @@ impl<'a> Facts<'a> {
     /// An output on the net decides alone; otherwise resistors to supplies, to
     /// ground and to nets driven high share the voltage between them.
     pub fn high_level(&self, net: NetId) -> Option<(f64, String)> {
-        if let Some(x) = self.driver(net) {
+        self.level(net, true)
+    }
+
+    /// The same when nothing is plugged in: a computer, a sensor at a cable or a load holds nothing then.
+    pub fn level_unplugged(&self, net: NetId) -> Option<(f64, String)> {
+        self.level(net, false)
+    }
+
+    fn stays(&self, part: PartId, plugged: bool) -> bool {
+        plugged || self.d.def(part).on_board()
+    }
+
+    fn level(&self, net: NetId, plugged: bool) -> Option<(f64, String)> {
+        if let Some(x) = self.driver(net, plugged) {
             return Some(x);
         }
-        let mut pulls = self.pulls(net, net, &mut BTreeSet::from([net]))?;
-        for (r, _) in self.d.pins_on(net) {
+        let mut pulls = self.pulls(net, net, plugged, &mut BTreeSet::from([net]))?;
+        for (r, _) in self.d.pins_on(net).filter(|(r, _)| self.stays(r.part, plugged)) {
             let supply = self.d.supply_net(r).and_then(|n| self.d.nets[n].volts);
             for port in &self.d.def(r.part).ports {
                 if let (Some(ohms), Some(v), true) = (port.pullup_ohms, supply, port.roles.iter().any(|(_, p)| *p == r.pin)) {

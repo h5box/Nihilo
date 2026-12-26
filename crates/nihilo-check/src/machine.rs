@@ -768,9 +768,12 @@ fn benches(m: &Machine, out: &mut Diags) {
                 continue;
             }
             let met: Vec<&str> = p.pins.iter().flatten().filter(|n| wired.contains(n)).map(|n| d.nets[*n].name.as_str()).collect();
-            if d.def(part).is_virtual() && !u.replaced.contains(&part) && !met.is_empty() {
+            if d.def(part).is_virtual() && !u.replaced.contains(&part) && !u.kept.contains(&part) && !met.is_empty() {
                 let text = format!("{} is still on {}, where a cable comes to", m.part_name(id, part), met.join(", "));
-                let help = format!("it stands for the world in the tests of this device alone: `{}: .. {{ without {} }}`", u.name, p.path);
+                let help = format!(
+                    "it stands for the world in the tests of this device alone: `{}: .. {{ without {} }}`; if it belongs to the machine, `with` in place of `without`",
+                    u.name, p.path
+                );
                 out.push(Diag::warning("J007", text).at_opt(u.origin.as_ref()).about(&u.name).help(help));
             }
         }
@@ -1004,9 +1007,12 @@ fn shafts(m: &Machine, out: &mut Diags) {
                 }
                 continue;
             }
-            if pin.part != drive.part && d.def(pin.part).is_virtual() && !param("holds") {
+            if pin.part != drive.part && d.def(pin.part).is_virtual() && !unit.kept.contains(&pin.part) && !param("holds") {
                 let text = format!("{} is still on {shaft}, which moves joint {} now", m.part_name(drive.unit, pin.part), j.name);
-                let help = format!("it stands for the world in the tests of this device alone: `{}: .. {{ without {path} }}`", unit.name);
+                let help = format!(
+                    "it stands for the world in the tests of this device alone: `{}: .. {{ without {path} }}`; if it belongs to the machine, `with` in place of `without`",
+                    unit.name
+                );
                 out.push(Diag::warning("J007", text).at_opt(unit.origin.as_ref()).about(&unit.name).help(help));
             }
         }

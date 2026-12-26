@@ -34,6 +34,7 @@
 #define RUN_AMPS 199e-6
 #define REST_AMPS 95e-6 /* with DEVSLP high */
 #define SHUTDOWN_AMPS 15e-6
+#define LEAK_AMPS 13e-6 /* into OUT while it is off, at 18 V */
 
 /* Figure 7-31 at 25 C: 100 W last 0.5 ms, 50 W 1.2 ms, 20 W 10 ms, 10 W 0.1 s, 7 W 0.4 s, 5.5 W for ever. */
 #define HOT 160.0
@@ -175,7 +176,11 @@ static void tell(nh_part *p, breaker_state *s) {
 static void tick(nh_part *p, breaker_state *s) {
     step(p, s);
     bool sleeps = nh_level(p, PIN_DEVSLP), on = s->phase == RUNNING && !s->reversed;
-    nh_tune(p, ELEM_PASS_IQ, nh_volts(p, PIN_EN_UVLO) < SHUTDOWN_VOLTS ? SHUTDOWN_AMPS : sleeps ? REST_AMPS : RUN_AMPS);
+    nh_tune(p, ELEM_LEAK_AMPS, s->phase == RISING || s->phase == RUNNING ? 0 : LEAK_AMPS);
+    nh_tune(p, ELEM_SELF_AMPS,
+            nh_volts(p, PIN_EN_UVLO) < SHUTDOWN_VOLTS ? SHUTDOWN_AMPS
+            : sleeps                                  ? REST_AMPS
+                                                      : RUN_AMPS);
     nh_tune(p, ELEM_MONITOR_AMPS, on && !sleeps ? MONITOR_AMPS + MONITOR_GAIN * s->amps : 0);
     tell(p, s);
     nh_wake_at(p, nh_now(p) + TICK);
@@ -183,8 +188,11 @@ static void tick(nh_part *p, breaker_state *s) {
 
 static void power(nh_part *p, void *state, bool on) {
     breaker_state *s = state;
-    if (!on)
+    if (!on) {
+        nh_tune(p, ELEM_SELF_AMPS, SHUTDOWN_AMPS);
+        nh_tune(p, ELEM_LEAK_AMPS, LEAK_AMPS);
         return;
+    }
     *s = (breaker_state){.last = nh_now(p), .better = nh_now(p)};
     enter(p, s, IDLE, 0);
     tick(p, s);

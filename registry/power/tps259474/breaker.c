@@ -32,6 +32,12 @@
 #define RUN_AMPS 428e-6
 #define OFF_AMPS 73e-6
 #define SHUTDOWN_AMPS 4.4e-6
+/* What OUT takes: off, at 12 V without a supply; 1 V above IN while it is on, and while OVLO is high. */
+#define LEAK_AMPS 4.86e-6
+#define REVERSED_AMPS 193e-6
+#define REVERSED_LEAK_AMPS 234e-6
+#define OVER_AMPS 190e-6
+#define OVER_LEAK_AMPS 319e-6
 
 /* Thermal impedance from the junction to the air as three stages in a row, so that a steady heat takes as long to the
  * shutdown as in figure 6-37 at 25 C: 1 s at 4 W, 55 ms at 10 W, 7 ms at 23 W. Together they are theta-ja. */
@@ -189,18 +195,35 @@ static void step(nh_part *p, breaker_state *s) {
     }
 }
 
+static void draw(nh_part *p, const breaker_state *s) {
+    double self = SHUTDOWN_AMPS, leak = LEAK_AMPS;
+    if (s->phase == RISING || s->phase == RUNNING) {
+        self = s->reversed ? REVERSED_AMPS : RUN_AMPS;
+        leak = s->reversed ? REVERSED_LEAK_AMPS : 0;
+    } else if (nh_level(p, PIN_EN_UVLO) && nh_level(p, PIN_OVLO)) {
+        self = OVER_AMPS;
+        leak = s->reversed ? OVER_LEAK_AMPS : LEAK_AMPS;
+    } else if (nh_volts(p, PIN_EN_UVLO) > SHUTDOWN_VOLTS) {
+        self = OFF_AMPS;
+    }
+    nh_tune(p, ELEM_SELF_AMPS, self);
+    nh_tune(p, ELEM_LEAK_AMPS, leak);
+}
+
 static void tick(nh_part *p, breaker_state *s) {
     heat(p, s);
     step(p, s);
-    bool on = s->phase == RISING || s->phase == RUNNING;
-    nh_tune(p, ELEM_PASS_IQ, on ? RUN_AMPS : nh_volts(p, PIN_EN_UVLO) > SHUTDOWN_VOLTS ? OFF_AMPS : SHUTDOWN_AMPS);
+    draw(p, s);
     nh_drive(p, PIN_PG, s->phase == RUNNING && !s->reversed && nh_level(p, PIN_PGTH) ? NH_Z : NH_LOW);
     nh_wake_at(p, nh_now(p) + TICK);
 }
 
 static void power(nh_part *p, void *state, bool on) {
-    if (!on)
+    if (!on) {
+        nh_tune(p, ELEM_SELF_AMPS, SHUTDOWN_AMPS);
+        nh_tune(p, ELEM_LEAK_AMPS, LEAK_AMPS);
         return;
+    }
     ((breaker_state *)state)->heated = nh_now(p);
     enter(p, state, IDLE, 0);
     tick(p, state);

@@ -142,7 +142,10 @@ fn a_spark_on_a_long_way_is_told() {
     let l = laid_out(&d, 1);
     let told: Vec<Diag> = drc(&d, &l).0.into_iter().filter(|x| x.code == "F032").collect();
     let [one] = &told[..] else { panic!("{told:?}") };
-    assert!(one.message.contains("a spark into usb.D") && one.message.contains("before clamp takes it"), "{}", one.message);
+    let straight = one.data["straight_mm"].as_f64().unwrap();
+    let said =
+        one.message.contains("a spark into usb.D") && one.message.contains(&format!("before clamp, {:.3} mm away, takes it", straight));
+    assert!(said && straight > 30.0 && straight <= one.data["is_mm"].as_f64().unwrap(), "{}, {}", one.message, one.data);
     // From the clamp to the left edge it is 40 mm, less the depth of the socket.
     assert!(one.data["is_mm"].as_f64().unwrap() > 30.0, "{}", one.data);
 }

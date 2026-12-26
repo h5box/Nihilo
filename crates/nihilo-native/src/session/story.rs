@@ -270,12 +270,20 @@ impl Outcome {
         Some(Outcome { source, state, held: r.u32()? != 0, from: r.u64()?, at: r.u64()?, a: r.f64()?, b: r.f64()? })
     }
 
+    /// The mean in the window of a current, which has begun.
+    pub fn amps(&self, now: u64) -> f64 {
+        self.a / self.seconds(now)
+    }
+    fn seconds(&self, now: u64) -> f64 {
+        (if self.state == State::Decided { self.at } else { now }).saturating_sub(self.from) as f64 / 1e12
+    }
+
     /// `origin`: when the scenario began. A window that is still open counts as far
     /// as it has come.
     pub fn verdict(&self, e: &Expect, node: usize, origin: u64, now: u64) -> CheckResult {
         let seconds = |t: u64| t.saturating_sub(origin) as f64 / 1e12;
         let decided = self.state == State::Decided;
-        let length = (if decided { self.at } else { now }).saturating_sub(self.from) as f64 / 1e12;
+        let length = self.seconds(now);
         let range = |r: &Range, low, high, unit| (r.contains(low) && r.contains(high), show(r, low, high, unit));
         let when = format!("at {}", moment(seconds(self.at)));
         let mut at = decided.then(|| seconds(self.at));
@@ -306,7 +314,7 @@ impl Outcome {
                 let room = Range::new(r.min - beside(r.min), r.max + beside(r.max));
                 (room.contains(self.a) && room.contains(self.b), show(r, self.a, self.b, Unit::Volt))
             }
-            Expectation::Amps { range: r, .. } => range(r, self.a / length, self.a / length, Unit::Ampere),
+            Expectation::Amps { range: r, .. } => range(r, self.amps(now), self.amps(now), Unit::Ampere),
             Expectation::Temperature { .. } if self.a > self.b => (false, "its model has told no temperature".into()),
             Expectation::Temperature { range: r, .. } => range(r, self.a, self.b, Unit::Celsius),
             Expectation::Frequency { range: r, .. } => {

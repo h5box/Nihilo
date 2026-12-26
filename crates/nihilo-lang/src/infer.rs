@@ -121,7 +121,21 @@ pub fn resolved(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
 /// Resistors from a net to other nets: `(ohms, other net)`. A part may hold
 /// several, as arrays do.
 fn resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net: usize) -> impl Iterator<Item = (f64, usize)> + 'a {
-    let mut on: Vec<usize> = g.nets[net].pins.iter().map(|(p, _)| *p).collect();
+    of_parts(e, g, parts, net, g.nets[net].pins.iter().map(|(p, _)| *p).collect())
+}
+
+/// The same without what stands in `harness`.
+fn drawn_resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net: usize) -> impl Iterator<Item = (f64, usize)> + 'a {
+    of_parts(e, g, parts, net, on_board(e, g, net).map(|(p, _)| p).collect())
+}
+
+fn of_parts<'a>(
+    e: &'a Elab,
+    g: &'a Groups,
+    parts: &'a [Option<Resolved>],
+    net: usize,
+    mut on: Vec<usize>,
+) -> impl Iterator<Item = (f64, usize)> + 'a {
     on.dedup();
     on.into_iter().flat_map(move |p| {
         let elements = parts.get(p).and_then(Option::as_ref).map_or(&[][..], |r| &r.elements);
@@ -137,14 +151,18 @@ fn resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net:
     })
 }
 
+/// The pins on a net that the board has, without what stands in `harness`: that is another one on every bench, and what a
+/// board gets must not depend on it.
+fn on_board<'a>(e: &'a Elab, g: &'a Groups, net: usize) -> impl Iterator<Item = (usize, usize)> + 'a {
+    g.nets[net].pins.iter().copied().filter(|(p, _)| !e.parts[*p].template.def.is_virtual())
+}
+
 /// Total resistance from `net` to any supply other than ground through
 /// resistors, plus pull-ups built into parts on the net.
 fn pull_to_supply(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<f64> {
-    let outside: f64 = resistors(e, g, parts, net).filter(|(_, n)| g.nets[*n].kind == NetKind::Power).map(|(r, _)| 1.0 / r).sum();
-    let inside: f64 = g.nets[net]
-        .pins
-        .iter()
-        .flat_map(|&(p, pin)| e.parts[p].template.def.ports.iter().map(move |port| (port, pin)))
+    let outside: f64 = drawn_resistors(e, g, parts, net).filter(|(_, n)| g.nets[*n].kind == NetKind::Power).map(|(r, _)| 1.0 / r).sum();
+    let inside: f64 = on_board(e, g, net)
+        .flat_map(|(p, pin)| e.parts[p].template.def.ports.iter().map(move |port| (port, pin)))
         .filter(|(port, pin)| port.roles.iter().any(|(_, x)| x == pin))
         .filter_map(|(port, _)| Some(1.0 / port.pullup_ohms?))
         .sum();
@@ -167,15 +185,75 @@ fn own_ground(e: &Elab, g: &Groups, part: usize, ground: usize) -> usize {
     if wired().any(|n| n == ground) { ground } else { wired().next().unwrap_or(ground) }
 }
 
+/// Added for the supply of a part, by nothing but its least value.
+struct Asked {
+    part: usize,
+    farads: f64,
+    note: usize,
+}
+
+/// A larger one in the same case has the same inductance and is no worse a neighbour; so much larger, it is another kind of capacitor.
+const LARGER: f64 = 10.0;
+
+/// Every product that the assembler does not have on its line costs a feeder. Where another capacitor of the board does what was asked
+/// for, a second one of that is taken.
+fn like_others(e: &mut Elab, added: &[Asked], notes: &mut [Diag]) {
+    let g = group(e, None);
+    let parts = resolved(e, &g);
+    let mpn = |parts: &[Option<Resolved>], p: usize| parts[p].as_ref().map(|r| r.source.mpn.clone());
+    let is_added = |p: usize| added.iter().any(|a| a.part == p);
+    let own: BTreeSet<String> = (0..parts.len()).filter(|p| !is_added(*p)).filter_map(|p| mpn(&parts, p)).collect();
+    let is_rare = |p: usize| parts[p].as_ref().is_some_and(|r| !r.source.basic && !own.contains(&r.source.mpn));
+    let mut changed = Vec::new();
+    for a in added.iter().filter(|a| is_rare(a.part)) {
+        let Some(asked) = &parts[a.part] else { continue };
+        let does = |p: &usize| {
+            let same = Rc::ptr_eq(&e.parts[*p].template, &e.parts[a.part].template);
+            let fits = |r: &Resolved| {
+                let farads = r.value.map_or(0.0, |v| v.value);
+                r.footprint == asked.footprint && farads >= a.farads && farads <= LARGER * a.farads
+            };
+            same && !(is_added(*p) && is_rare(*p)) && parts[*p].as_ref().is_some_and(fits)
+        };
+        let farads = |p: usize| parts[p].as_ref().and_then(|r| r.value).map_or(f64::INFINITY, |v| v.value);
+        let Some(like) = (0..parts.len()).filter(does).min_by(|a, b| farads(*a).total_cmp(&farads(*b)).then(a.cmp(b))) else { continue };
+        let given = e.parts[like].given.clone();
+        let before = std::mem::replace(&mut e.parts[a.part].given, given);
+        changed.push((a, like, before));
+    }
+    if changed.is_empty() {
+        return;
+    }
+    // Where more volts stand across it the catalog gives another one, and nothing would be gained.
+    let now = resolved(e, &g);
+    for (a, like, before) in changed {
+        if now[a.part].is_none() || mpn(&now, a.part) != mpn(&parts, like) {
+            e.parts[a.part].given = before;
+            continue;
+        }
+        let farads = |f: f64| format_si(f, Unit::Farad);
+        let value = now[a.part].as_ref().and_then(|r| r.value).map_or(a.farads, |v| v.value);
+        let note = &mut notes[a.note];
+        note.message = note.message.replacen(&farads(a.farads), &farads(value), 1);
+        let why = note.help.take().unwrap_or_default();
+        note.help = Some(format!(
+            "{why}; {} would do, but the assembler needs a feeder of its own for that, and {} is on the board already",
+            farads(a.farads),
+            e.parts[like].path
+        ));
+    }
+}
+
 fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
     let g = group(e, None);
     let Some(ground) = g.ground() else { return };
     let parts = resolved(e, &g);
     let written = e.parts.len();
+    let mut added = Vec::new();
     for part in 0..written {
         let def = e.parts[part].template.def.clone();
         for need in &def.needs {
-            let Need::Decoupling { pin, to, farads, within_mm, volts, .. } = *need else { continue };
+            let Need::Decoupling { pin, to, farads, within_mm, volts, at_most, esr } = *need else { continue };
             let net = g.of_pin(e, part, pin);
             if net.is_none() && def.pins[pin].kind == PinKind::PowerIn {
                 continue; // `check` reports the missing supply.
@@ -223,6 +301,10 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
                 why += &format!("; to use {c} for this, write `place {c} near {owner}.{name}` in `board`");
             }
             let end = to.map_or("ground".into(), |to| format!("{owner}.{}", def.pins[to].name));
+            // What makes a regulator stable or a charge pump work is no matter of `at least`.
+            if def.pins[pin].kind == PinKind::PowerIn && to.is_none() && volts.is_none() && at_most.is_none() && esr.is_none() {
+                added.push(Asked { part: c, farads, note: notes.len() });
+            }
             notes.push(
                 Diag::note("I001", format!("added {} from {owner}.{name} to {end}", format_si(farads, Unit::Farad)))
                     .at_opt(e.parts[part].at.as_ref())
@@ -231,6 +313,7 @@ fn decoupling(e: &mut Elab, notes: &mut Vec<Diag>) {
             );
         }
     }
+    like_others(e, &added, notes);
 }
 
 /// The path, with `2`, `3`.. behind it when the source or an earlier part has taken it.
@@ -263,7 +346,7 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
             let Some(target) = target else { continue };
             // Whoever ties or pulls the pin to a rail has decided on its level, whichever it is.
             let rail = |n: usize| g.nets[n].kind != NetKind::Signal;
-            if net.is_some_and(|n| rail(n) || resistors(e, &g, &parts, n).any(|(_, far)| rail(far))) {
+            if net.is_some_and(|n| rail(n) || drawn_resistors(e, &g, &parts, n).any(|(_, far)| rail(far))) {
                 continue;
             }
             let Some(res) = part_type(e, &RES) else { return };
@@ -332,10 +415,8 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
         let plan = |hertz: f64| -> Vec<Wire> {
             nets.iter()
                 .map(|&net| {
-                    let own: f64 = g.nets[net]
-                        .pins
-                        .iter()
-                        .map(|&(p, pin)| {
+                    let own: f64 = on_board(e, &g, net)
+                        .map(|(p, pin)| {
                             let def = &e.parts[p].template.def.pins[pin];
                             def.farads.unwrap_or(if def.kind.is_digital() { PIN_FARADS } else { 0.0 }) + TRACE_FARADS_PER_PIN
                         })

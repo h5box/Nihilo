@@ -145,6 +145,7 @@ impl<'a> Router<'a> {
             self.improve_all(order);
             self.mend_all(order);
         }
+        self.lead_sparks(order);
         self.prune_links();
         self.bundle();
         self.stitch();
@@ -167,7 +168,7 @@ impl<'a> Router<'a> {
         self.changes.push(Field::around(&self.raster, path.nodes.iter().copied()));
     }
 
-    fn improve_all(&mut self, order: &[usize]) {
+    pub fn improve_all(&mut self, order: &[usize]) {
         news(|| "making the tracks shorter".into());
         for _ in 0..PASSES {
             let mut better = false;
@@ -313,11 +314,14 @@ impl<'a> Router<'a> {
                 let (from, to) = (same[groups[*a]], same[groups[*b]]);
                 same.iter_mut().filter(|g| **g == from).for_each(|g| *g = to);
             }
-            let Some((a, b)) = self.closest(net, &groups, &same) else { return };
+            let first = net.first.iter().copied().find(|(a, b)| same[groups[*a]] != same[groups[*b]]);
+            let Some((a, b)) = first.or_else(|| self.closest(net, &groups, &same)) else { return };
             let from = net.ends(&self.raster, &groups, |g| g == groups[a]);
             let mut to = net.ends(&self.raster, &groups, |g| g == groups[b]);
             let aim = to.len();
-            to.extend(net.ends(&self.raster, &groups, |g| g != groups[a] && g != groups[b]));
+            if first.is_none() {
+                to.extend(net.ends(&self.raster, &groups, |g| g != groups[a] && g != groups[b]));
+            }
             let vias = net.vias(&self.raster);
             let e = Errand { from: &from, to: &to, aim, vias: &vias, ..net.errand(pressure) };
             let extra = if pressure < HARD { &self.marks } else { &self.calm };
@@ -325,6 +329,8 @@ impl<'a> Router<'a> {
             let net = &mut self.nets[n];
             match found {
                 Some((path, _)) => net.add(path, &self.raster),
+                // Then as all others, by whatever is closest.
+                None if first.is_some() => net.first.retain(|p| Some(*p) != first),
                 None => net.missing.push((a, b)),
             }
         }
@@ -395,7 +401,9 @@ impl<'a> Router<'a> {
 
     /// Looks for a cheaper way for every chain of a net while all others stay.
     fn improve(&mut self, n: usize) -> bool {
-        let chains: Vec<Path> = if self.nets[n].plane { Vec::new() } else { self.nets[n].chains.clone() };
+        // A shorter way might lead the sparks past their diode again.
+        let stays = self.nets[n].plane || !self.nets[n].first.is_empty();
+        let chains: Vec<Path> = if stays { Vec::new() } else { self.nets[n].chains.clone() };
         if self.nets[n].missing.is_empty() && chains.iter().all(|c| self.is_settled(n, c)) {
             return false;
         }

@@ -46,7 +46,7 @@ pub struct Raster {
     pub half: [f64; 3],
     /// Between the middles of two vias, for the sake of their holes.
     pub via_apart: f64,
-    /// By net, whether it goes through the rasters for high volts.
+    /// By net, see [`Apart::level`](super::apart::Apart::level).
     pub levels: Vec<u8>,
     /// By [`Raster::class`], thin and wide tracks of each level; the component side first, then
     /// the layers below it.
@@ -90,7 +90,7 @@ impl Raster {
             first,
             half: [r.track_mm / 2.0, r.power_track_mm.max(r.track_mm) / 2.0, s.via_reach()],
             via_apart: r.via_drill_mm + r.hole_to_hole_mm,
-            levels: (0..s.kinds.len()).map(|n| u8::from(s.apart.is_high(n))).collect(),
+            levels: (0..s.kinds.len()).map(|n| s.apart.level(n) as u8).collect(),
             tracks: vec![vec![Spot::default(); nodes]; 2 * s.apart.levels()],
             vias: vec![vec![ViaSpot::default(); nx * ny]; s.apart.levels()],
         };
@@ -327,7 +327,7 @@ fn claim(owner: &mut u16, who: u16) {
 
 #[cfg(test)]
 mod tests {
-    use super::super::trial::{Random, device, high, scene};
+    use super::super::trial::{Random, device, high, scene, unequal};
     use super::*;
     use nihilo_geom::Shape;
 
@@ -355,6 +355,7 @@ mod tests {
     fn allows_what_has_room_and_nothing_else() {
         allows_what_has_room(&device());
         allows_what_has_room(&high());
+        allows_what_has_room(&unequal());
     }
 
     fn allows_what_has_room(d: &nihilo_ir::Design) {
@@ -400,6 +401,7 @@ mod tests {
     fn allows_vias_where_they_fit() {
         allows_vias(&device());
         allows_vias(&high());
+        allows_vias(&unequal());
     }
 
     fn allows_vias(d: &nihilo_ir::Design) {

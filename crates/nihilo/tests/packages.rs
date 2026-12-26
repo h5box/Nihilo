@@ -100,11 +100,15 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     project.registry = registry.clone();
     project.registry.add_dir(&t.dir.join("packages"));
     let mut wanted = BTreeSet::new();
+    let mut words: Vec<String> = Vec::new();
     if let Some(file) = &t.wrong {
         project.manifest.device.hardware = format!("wrong/{file}");
         let text = project.source(&format!("wrong/{file}")).map_err(|d| vec![shown(&d)])?;
         let first = text.lines().next().unwrap_or_default();
-        wanted = first.trim_start_matches('/').split_whitespace().map(String::from).collect();
+        // `// S003 "average current"`: with words that one of its findings has to say, where a code tells of several things.
+        let pieces: Vec<&str> = first.trim_start_matches('/').split('"').collect();
+        wanted = pieces.iter().step_by(2).flat_map(|p| p.split_whitespace()).map(String::from).collect();
+        words = pieces.iter().skip(1).step_by(2).map(|w| w.to_string()).collect();
         let is_code =
             |c: &String| c.len() == 4 && c.starts_with(|x: char| x.is_ascii_uppercase()) && c[1..].bytes().all(|b| b.is_ascii_digit());
         if wanted.is_empty() || !wanted.iter().all(is_code) {
@@ -143,9 +147,10 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     }
     let codes: BTreeSet<String> = found.iter().map(|d| d.code.clone()).collect();
     let missing = wanted.difference(&codes).map(|c| format!("{c} was not found"));
+    let unsaid = words.iter().filter(|w| !found.iter().any(|d| d.message.contains(*w))).map(|w| format!("nothing says \"{w}\""));
     let more =
         found.iter().filter(|d| d.severity > Severity::Note && !wanted.contains(&d.code)).map(|d| format!("also found: {}", shown(d)));
-    let all: Vec<String> = missing.chain(more).collect();
+    let all: Vec<String> = missing.chain(unsaid).chain(more).collect();
     if all.is_empty() { Ok(()) } else { Err(all) }
 }
 
@@ -685,6 +690,81 @@ fn what_looks_and_listens_gets_an_opening() {
         }
     }
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A scenario for the worst piece with the wrong sign tries the best one, and passes. So whoever turns a knob for the error of a piece
+/// has to read which way it goes: "1: reads too much", "above 0 the output is too high".
+#[test]
+fn a_knob_for_an_error_says_which_way_it_goes() {
+    const ERRORS: &[&str] =
+        &["deviation", "error", "bias", "offset", "gain", "drift", "linearity", "late", "zero", "span", "creep", "bend"];
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    // The controllers say how far their clocks are off in per cent of the frequency.
+    for package in chosen(&project.registry).into_iter().filter(|p| !p.starts_with("mcu/")) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for d in info.parts.iter().map(|p| &p.def) {
+            let signed = d.stimuli.iter().filter(|s| s.range.is_some_and(|r| r.min < 0.0 && r.max > 0.0));
+            for s in signed.filter(|s| s.name.split(['_', '-']).any(|word| ERRORS.contains(&word))) {
+                if !["1: ", "above 0 ", "how much faster", "for more than there are"].iter().any(|says| s.brief.contains(says)) {
+                    wrong.push(format!("{package}: {}.{} \"{}\"", d.name, s.name, s.brief));
+                }
+            }
+        }
+    }
+    wrong.dedup();
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The first element of a circuit stands for its part: S003 judges the rating by it where there is no model in C, and the sums for the
+/// copper follow it from pin to pin in any part. The few microamperes of a `load` there hide whatever flows through the rest.
+#[test]
+fn what_is_rated_is_the_first_element() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = BTreeSet::new();
+    let carries = |e: &Element| {
+        use ElementKind::*;
+        matches!(e.kind, Ldo | Switch | Nmos | Pmos | Npn | Pnp)
+    };
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in info.parts.iter().filter(|p| p.def.ratings.amps.is_some()) {
+            let mut elements = part.elements.iter().flatten();
+            let Some(first) = elements.next() else { continue };
+            let hides = matches!(first.kind, ElementKind::Load | ElementKind::Supply);
+            if hides && (part.def.behavior.is_none() || elements.any(carries)) {
+                wrong.insert(format!("{package}: {} of {}", first.name, part.def.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "nobody judges what flows through these: {wrong:#?}");
+}
+
+/// `iq` of an `ldo` is gone together with its enable. A chip that takes nothing while it is off makes every promise for months in a
+/// drawer look good, and none takes nothing: what always flows is an element of its own, in the package.
+#[test]
+fn what_is_switched_off_takes_something() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in &info.parts {
+            let number = |e: &Element, name: &str| e.params.get(name).copied().unwrap_or(0.0);
+            for e in part
+                .elements
+                .iter()
+                .flatten()
+                .filter(|e| e.kind == ElementKind::Ldo && number(e, "iq") > 0.0 && number(e, "en_volts") > 0.0)
+            {
+                let (supply, ground) = (&e.nodes[0], &e.nodes[2]);
+                let flows = |l: &&Element| l.kind == ElementKind::Load && l.nodes[..] == [supply.clone(), ground.clone()];
+                if part.elements.iter().flatten().filter(flows).all(|l| number(l, "amps") == 0.0) {
+                    wrong.push(format!("{package}: {}", part.def.name));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "take nothing while they are off: {wrong:?}");
 }
 
 #[test]

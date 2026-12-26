@@ -97,6 +97,24 @@ fn what_is_missing_is_said() {
     assert_eq!(of(wrong), "Bar speaks of bar.end, but bar has no side end");
 }
 
+/// What stretches like rubber is not reckoned as if it bent like a beam, and holds no screws.
+#[test]
+fn rubber_is_not_reckoned() {
+    let of = |rest: &str| {
+        said(&format!(
+            "solid Bar {{ box bar from 0mm 0mm 0mm to 40mm 40mm 6mm; hole ring 4.5mm in bar.bottom through grid 2 x 2 by 20mm x 20mm; {rest} }}"
+        ))
+    };
+    let soft = of("material \"TPU\"; hold bar.left; load a 10N along x on bar.right").unwrap_err();
+    assert!(soft.message.contains("is of TPU, which gives way like rubber") && soft.help.is_some(), "{soft:?}");
+    assert_eq!(soft.severity, nihilo_ir::Severity::Warning);
+    let into = |what: &str| format!("material \"PA12\"; hold ring with \"M4\" \"8.8\" into \"{what}\" 8mm; load a 10N along z on bar.top");
+    let (_, told) = of(&into("TPU")).unwrap();
+    assert!(told.iter().any(|t| t.starts_with("M008") && t.contains("screws in TPU")), "{told:?}");
+    let (_, told) = of(&into("PETG")).unwrap();
+    assert!(told.iter().all(|t| !t.contains("rubber")), "{told:?}");
+}
+
 /// A sharp inner corner has no stress that a finer grid would settle at, and is told.
 #[test]
 fn a_sharp_corner_is_not_certain() {

@@ -59,6 +59,9 @@ scenario switched-off for 12ms {
     at 10ms set enable.volts 0V
     expect volts VOUT 3.25V..3.31V from 8ms to 10ms
     expect volts VOUT -1mV..50mV from 10.3ms
+    // Typically 8.3 uA at 3.3 V, and 0.5 uA switched off.
+    expect current sw 8uA..15uA from 8ms to 10ms
+    expect current sw 0.3uA..3.5uA from 10.3ms
 }
 
 // The supply sags to half and comes back; the output goes with it.
