@@ -64,9 +64,6 @@
 /* s: the charge of a track that a closing switch takes from a supply is gone after less. What it does there
  * to the voltage across the resistance of the capacitors is no low of the supply: they are coils by then. */
 #define SPIKE 10e-12
-/* s that a voltage has to last to count at a pin that nothing protects. What is shorter is the charge of the node
- * itself: the inductance of a millimetre of track, 1 nH, already keeps it from flowing so fast. An estimate. */
-#define HOLD 10e-9
 /* What may come back of an error in the voltage at the other end of a cable. */
 #define ECHO 0.3
 #define GUARD_VOLTS 0.65
@@ -536,7 +533,7 @@ typedef struct watch_state {
 
 typedef struct net_state {
     double min, max, integral, integral_ever;
-    double held_min, held_max;        /* what lasted for HOLD */
+    double held_min, held_max;        /* what lasted for nh_net_def.hold */
     double short_for, floor, ceiling; /* s of the short steps up to now, and the voltages between which they were */
     nh_time inside;                   /* since when a supply net is close to its nominal voltage */
     nh_time settled_at;
@@ -2887,14 +2884,14 @@ static void follow_windows(nh_circuit *c, int net, nh_time at, double v) {
 }
 
 /* A net was between v0 and v1 for h seconds. */
-static void hold(net_state *n, double h, double v0, double v1) {
+static void hold(net_state *n, double least, double h, double v0, double v1) {
     double low = smaller(v0, v1), high = larger(v0, v1);
-    if (h < HOLD) {
+    if (h < least) {
         low = n->short_for > 0 ? smaller(low, n->floor) : low;
         high = n->short_for > 0 ? larger(high, n->ceiling) : high;
         h += n->short_for;
     }
-    if (h < HOLD) {
+    if (h < least) {
         n->short_for = h;
         n->floor = low;
         n->ceiling = high;
@@ -2911,7 +2908,7 @@ static void follow_net(nh_circuit *c, int k, int p, int net, nh_time from, nh_ti
     const nh_net_def *d = &nh_design.net[net];
     net_state *n = &net_of(c)[net];
     n->integral += area;
-    hold(n, seconds(from, to), v0, v1);
+    hold(n, d->hold, seconds(from, to), v0, v1);
     if (d->cell >= 0)
         follow_edge(c, k, p, net, v0, v1);
     /* Where a supply is at the end of so short a step shows in the next long one, if it stays there. */
@@ -3332,12 +3329,34 @@ static bool forget_debts(nh_circuit *c, int u, nh_time t) {
     return true;
 }
 
+/* Each unit balances its own currents, but units with paces of their own could lose the balance between them. Where a
+ * net with so much to ground, F, would move by so many volts at what is made up for afterwards, nothing that follows is
+ * right. In sound circuits that was up to 90 mV, behind a diode that a load of amperes hangs on, and mostly a few.
+ * A unit that slept long is another matter: supplies at rest are known to a millivolt, and that times a few siemens
+ * and a tenth of a second is much charge, but a small current, A. */
+#define BALANCED_FARADS 1e-6
+#define UNBALANCED_VOLTS 0.3
+#define UNBALANCED_AMPS 1e-3
+
+static void check_balance(nh_circuit *c, int tap, nh_time from, nh_time to, double wrong) {
+    double h = seconds(from, to), farads = tap_of(c)[tap].farads, holds = farads + tap_of(c)[tap].siemens * h;
+    if (farads < BALANCED_FARADS || fabs(wrong) <= larger(UNBALANCED_VOLTS * holds, UNBALANCED_AMPS * h))
+        return;
+    int net = nh_design.net_of[nh_design.tap[tap].at];
+    fail(c,
+         "the currents at %s do not add up: %.3g uC between %.9g s and %.9g s are not accounted for, which is %.3g V "
+         "there. This is a mistake of the simulation and none of the device",
+         net < 0 ? "a node inside of a part" : nh_design.net[net].name, fabs(wrong) * 1e6, seconds(0, from),
+         seconds(0, to), fabs(wrong) / holds);
+}
+
 /* What really was taken up to t replaces what was announced. The cluster is about to
  * tell what comes next, and then it shows when that matters. */
 static void settle_rail(nh_circuit *c, int p, nh_time from, nh_time to, double charge) {
     piece_state *q = &piece_of(c)[p];
     tap_state *r = &tap_of(c)[nh_design.tap_of[p]];
     double wrong = charge - told(q, from, to);
+    check_balance(c, nh_design.tap_of[p], from, to, wrong);
     r->drawn += wrong;
     if (owes(c, q))
         r->owed += wrong; /* what has not flowed yet is not coming any more */
@@ -7762,9 +7781,8 @@ static void disturb(nh_circuit *c, int k, nh_time t) {
     jump(c, k);
 }
 
-/* A voltage behind a coil has jumped by less than SLIGHT_JUMP, or a load by what is hardly felt: everything goes on as
- * it did, with a corner too slight to see. A cluster that began anew each time would never get beyond the crude steps
- * with which it begins. */
+/* A voltage behind a coil has jumped by less than SLIGHT_JUMP: everything goes on as it did, with a corner too slight
+ * to see. A cluster that began anew each time would never get beyond the crude steps with which it begins. */
 static void go_on(nh_circuit *c, int k, nh_time t) {
     interrupt(c, k, t);
     cluster_of(c)[k].still = false;
@@ -7801,15 +7819,6 @@ static void shift_mean(nh_circuit *c, const nh_element_def *e, nh_time t, double
     double period = 1 / at_least(hertz, 1);
     double most = STAIR_AMPS * choke_henries(c, &nh_design.element[e->choke], t) / at_least(fabs(volts), 1e-9);
     glide(c, e->cluster, t, smaller(period / 4, larger(period / 100, most)));
-}
-
-/* Whether nobody sees at once that a load takes so much more from its net: within a nanosecond the capacitors there let
- * it move by next to nothing. */
-static bool hardly_felt(const nh_circuit *c, const nh_element_def *e, double amps) {
-    double volts = 0;
-    for (int i = 0; i < 2; i++)
-        volts += e->at[i] ? fabs(amps) * 1e-9 / at_least(grounded(c, e->at[i], 1e-9), 1e-15) : 0;
-    return volts < c->band / 100;
 }
 
 static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
@@ -8460,8 +8469,6 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
             go_on(c, e->cluster, t);
         else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
             glide(c, e->cluster, t, unseen(param_at(c, nh_design.element[e->behind].param, t), by));
-        else if (c->averaged && e->kind == NH_LOAD && param == e->param && end <= t && hardly_felt(c, e, by))
-            go_on(c, e->cluster, t);
         else if (averages(c, e, t) && param - e->param == LEG_DUTY && end <= t)
             shift_mean(c, e, t, shifted(c, e, t, by), param_at(c, e->param + LEG_HERTZ, t));
         else if (averages(c, e, t) && param - e->param <= LEG_HERTZ && end <= t)

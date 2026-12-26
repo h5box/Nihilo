@@ -1521,7 +1521,10 @@ The equations of the circuit have no solution at this moment, whatever the step.
 message names some nets of the part of the circuit where that happens, and the parts whose
 currents do not settle: look at these first. Usual causes are two ideal sources against each other, or an
 element with an absurd value. It also ends when a model tells the circuit of something later than its own
-moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo. The session answers nothing else from then on, but it can go
+moment and the next one is earlier: "asked to go back". That is a mistake of the model or of Nihilo.
+"The currents at ... do not add up" is always a mistake of Nihilo: parts of the circuit that are solved at their own
+pace disagree on the charge that went from one to the other, and rather than show voltages that no device has it stops.
+Below 1 uF to ground, 0.3 V at the net, or 1 mA in the mean nothing is said. The session answers nothing else from then on, but it can go
 back to a snapshot that was taken before.
 
 ### S021 - The simulation died or answered nonsense

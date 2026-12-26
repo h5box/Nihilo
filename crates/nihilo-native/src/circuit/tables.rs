@@ -1,6 +1,6 @@
 //! The constant tables behind `nh_design`, see `rt/circuit_tables.h`.
 
-use super::plan::{Guard, Load, MeterKind, Plan, STATES, TieKind, WatchKind, compares, has_cell};
+use super::plan::{BRIEF, Guard, Load, MeterKind, Plan, REACTS, STATES, TieKind, WatchKind, compares, ends_itself, has_cell};
 use super::solver::{body, card_size};
 use crate::number::values;
 use nihilo_ir::{Element, ElementKind, NetKind, Node, Part, PinKind, PinRef, Threshold};
@@ -483,8 +483,9 @@ impl Tables<'_, '_> {
             let doubt = |i: &&usize| (deaf(p.pins[**i].r), compares(p.pin_def(p.pins[**i].r)), p.pins[**i].high.is_none());
             let cell = pins.iter().filter(|i| p.pin_def(p.pins[**i].r).kind.has_input()).min_by_key(doubt);
             let nominal = p.design.nets.get(n).filter(|n| n.kind == NetKind::Power).and_then(|n| n.volts).unwrap_or(0.0);
+            let hold = if pins.iter().any(|i| ends_itself(p.design, p.pins[*i].r)) { REACTS } else { BRIEF };
             rows.push(format!(
-                "{{{}, {}, {}, {nominal:?}, {}, {:?}}}",
+                "{{{}, {}, {}, {nominal:?}, {}, {:?}, {hold:?}}}",
                 quoted(&p.names[n]),
                 p.home(n).map_or(0, |(k, _)| p.position(k, n)),
                 number(p.home(n).map(|(k, _)| k)),
