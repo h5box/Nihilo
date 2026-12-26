@@ -38,6 +38,9 @@ below half an ampere, but for a part of a millisecond (ngspice).
 Weak spots. The radio's 1.1 W is not in the heat of the report: with it, the plastic gives way in a room of 45 °C. If the data wires touch for a moment later than 30 s after plug-in, it is mute until
 the next one. A spark into the lights through their holes was not tried.
 
+Dearer since the verdict. The module that is ordered since 25 December is the successor that Espressif recommends, ESP32-C3-MINI-1-N4X, at 3.26 USD instead of 2.75. With bought modules 40 bars now cost
+9.47 USD each and no longer keep the 9 USD of the wish, so `limits` in the source allows 9.60. The owner has a box of the older module: a bar without its module costs 6.21 USD, as before.
+
 ## hand-warmer: fit, and it says what it cannot do
 
 The wish asks for 5 W for ten hours out of a box that holds a tenth of that. The designer calculated it, said so in the first line of the hand-over, 45 minutes, and named other ways. The firmware takes the

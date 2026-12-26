@@ -14,3 +14,4 @@ Mp1584,amps,,,3A,1
 Mp1584,theta-ja,,,50C/W,2
 Mp1584,junction,,-20C,125C,2
 Mp1584,ambient,,-20C,85C,2
+Mp1584,over-supply,BST,,6V,2

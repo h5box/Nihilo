@@ -555,7 +555,8 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
     }
 }
 
-/* In mode 1 the last edge of SCLK is in the middle of the last bit. */
+/* As everywhere in the runtime the first edge of SCLK comes half a bit after the start and the last one with the end.
+ */
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     chip *c = state;
     if (!bits)
@@ -564,13 +565,13 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
         return 0;
     if (bits) {
         nh_when w = nh_when_of(p, port);
-        nh_time since = w.from - c->last;
+        nh_time half = w.bit_ps / 2, since = w.from + half - c->last;
         if (since > cycles(p, c, 32 * HERTZ / speeds[rate(p, c)].hertz))
             quiet(p, c);
         begins(p, c, since);
         if (w.bit_ps)
             hurries(p, c, w.bit_ps, w.bit_ps / 2);
-        c->last = w.until - w.bit_ps / 2;
+        c->last = w.until;
         take(p, c, (uint8_t)in);
     }
     if (c->in_turn && !c->told_word) {
@@ -579,7 +580,7 @@ static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     }
     uint8_t out = c->at < c->length ? c->out[c->at++] : 0;
     if (c->asked)
-        nh_answer_from(p, port, c->last + cycles(p, c, 49.5), (uint8_t)~out);
+        nh_answer_from(p, port, c->last + cycles(p, c, 49.5) - nh_when_of(p, port).bit_ps / 2, (uint8_t)~out);
     return out;
 }
 

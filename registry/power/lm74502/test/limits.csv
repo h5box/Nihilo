@@ -2,9 +2,6 @@
 # Rows are for VS > 0 V. For VS <= 0 V: EN/UVLO and OV from VS to VS+65V, SRC up to VS+0.3V.
 # The recommended range of VS is -60 V to 60 V; the characteristics (page 5) say operating input voltage 4 V to 60 V.
 # Limits that hang on another pin, or that the package has no word for:
-# Lm74502 absolute SRC: VS-70V to VS, page 4
-# Lm74502 absolute GATE: SRC to SRC+15V, page 4
-# Lm74502 absolute VCAP: VS-0.3V to VS+15V, page 4
 # Lm74502 operating EN_UVLO: -60V to 60V, page 4
 # Lm74502 operating OV: -60V to 60V, page 4
 # Lm74502 operating SRC: -60V to 60V, page 4
@@ -25,3 +22,6 @@ Lm74502,absolute,VCAP,-65V,80V,4
 # relative to VS, not to GND
 Lm74502,ambient,,-40C,125C,1
 # features on the first page (and Op Temp p. 23); operating junction is -40..150 C (p. 4)
+Lm74502,over-supply,SRC,,0V,4
+Lm74502,over-supply,GATE,,15V,4
+Lm74502,over-supply,VCAP,,15V,4

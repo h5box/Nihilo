@@ -55,24 +55,49 @@ pub struct Prepared {
 
 /// Deals the cases out to images. Neighbours in the list, which often share a switch, come together.
 pub fn deal(d: &Design, cases: &[Case]) -> Vec<Prepared> {
-    let mut all: Vec<(Vec<usize>, Vec<Switch>)> = vec![Default::default()];
+    struct Hand {
+        members: Vec<usize>,
+        have: Vec<Switch>,
+        slow: bool,
+    }
+    let mut all: Vec<Hand> = Vec::new();
     for (i, c) in cases.iter().enumerate() {
         let mut needs: Vec<Switch> = c.ways.iter().flatten().filter_map(|e| switch(d, e)).collect();
         needs.sort();
         needs.dedup();
-        let fits = |have: &Vec<Switch>| {
-            let new = needs.iter().filter(|s| !have.contains(s)).count();
-            new == 0 || have.is_empty() || have.len() + new <= SWITCHES
+        let slow = needs.iter().any(|s| matches!(s, Switch::Cut(r) if is_at_bridge(d, *r)));
+        let fits = |h: &Hand| {
+            let new = needs.iter().filter(|s| !h.have.contains(s)).count();
+            if slow || h.slow { h.have == needs } else { new == 0 || h.have.is_empty() || h.have.len() + new <= SWITCHES }
         };
-        let at = all.iter().position(|(_, have)| fits(have)).unwrap_or(all.len());
-        if at == all.len() {
-            all.push(Default::default());
+        match all.iter_mut().find(|h| fits(h)) {
+            Some(h) => {
+                h.members.push(i);
+                h.have.extend(needs.into_iter().filter(|s| !h.have.contains(s)).collect::<Vec<_>>());
+            }
+            None => all.push(Hand { members: vec![i], have: needs, slow }),
         }
-        let (members, have) = &mut all[at];
-        members.push(i);
-        have.extend(needs.into_iter().filter(|s| !have.contains(s)).collect::<Vec<_>>());
     }
-    all.into_iter().filter(|(members, _)| !members.is_empty()).map(|(cases, switches)| prepare(d, cases, switches)).collect()
+    all.into_iter().map(|h| prepare(d, h.members, h.have)).collect()
+}
+
+/// Whether the bridge of a converter works on this pin. With a switch there its coil does not hang on it any more, and
+/// each of its pulses has to be played: whatever shares the image would wait for that.
+fn is_at_bridge(d: &Design, r: PinRef) -> bool {
+    let elements = &d.parts[r.part].elements;
+    let mut near = vec![Node::Pin(r.pin)];
+    let mut next = 0;
+    while let Some(n) = near.get(next).cloned() {
+        next += 1;
+        for e in elements.iter().filter(|e| e.nodes.contains(&n)) {
+            match e.kind {
+                ElementKind::Bridge => return true,
+                ElementKind::Resistor => near.extend(e.nodes.iter().filter(|x| !near.contains(x)).cloned().collect::<Vec<_>>()),
+                _ => {}
+            }
+        }
+    }
+    false
 }
 
 fn switch(d: &Design, e: &Effect) -> Option<Switch> {
@@ -224,5 +249,32 @@ impl Prepared {
         let e = self.design.parts[self.part].elements.iter().find(|e| e.name == *name)?;
         let Node::Pin(pin) = &e.nodes[1] else { return None };
         self.design.parts[self.part].pins[*pin]
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::list;
+    use super::*;
+    use nihilo_lang::Project;
+
+    /// The pin of the coil gets an image of its own: with a switch between, the pulses of the converter do not go by their
+    /// mean.
+    #[test]
+    fn who_makes_a_converter_slow_is_alone() {
+        let test = concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry/power/ap63205/test");
+        let p = Project::load(std::path::Path::new(test)).unwrap();
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let faults = list::faults(&d);
+        let cases = list::cases(&d, &faults);
+        let sw = d.part_by_path("u").map(|part| PinRef { part, pin: d.def(part).pin("SW").unwrap() }).unwrap();
+        let cuts = |i: usize| cases[i].ways.iter().flatten().any(|e| *e == Effect::Cut(sw));
+        let images = deal(&d, &cases);
+        let mut dealt: Vec<usize> = images.iter().flat_map(|i| i.cases.clone()).collect();
+        dealt.sort();
+        assert_eq!(dealt, (0..cases.len()).collect::<Vec<_>>());
+        let with: Vec<&Prepared> = images.iter().filter(|i| i.switches.contains_key(&Switch::Cut(sw))).collect();
+        assert_eq!(with.len(), 1);
+        assert!(with[0].cases.iter().all(|i| cuts(*i)), "{:?}", with[0].cases);
     }
 }

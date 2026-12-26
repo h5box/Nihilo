@@ -7,8 +7,8 @@ const FILM_STEP = 1e-4;
 const FILM_QUANTITIES = { Torque: ["N\u00a0m", 2], Force: ["N", 1], Current: ["A", 2], Voltage: ["V", 2], Temperature: ["\u00b0C", 1] };
 
 const FILM_TEXTS = {
-  en: { play: "Play", pause: "Pause", time: "Time", hint: (grid) => `Drag to turn, scroll or use + and \u2212 to come closer. One square is ${grid}.`, choose: "Choose a joint to see it alone, with its limit.", joint: "Joint", position: "Position", limit: "limit", Torque: "Torque", Force: "Force", Current: "Current", Voltage: "Voltage", Temperature: "Temperature", blind: "This browser cannot draw in three dimensions. The joints below still follow the time." },
-  zh: { play: "\u64ad\u653e", pause: "\u6682\u505c", time: "\u65f6\u95f4", hint: (grid) => `\u62d6\u52a8\u53ef\u65cb\u8f6c\uff0c\u6eda\u8f6e\u6216\u6309 + \u548c \u2212 \u53ef\u7f29\u653e\u3002\u6bcf\u4e2a\u65b9\u683c\u4e3a ${grid}\u3002`, choose: "\u9009\u62e9\u4e00\u4e2a\u5173\u8282\uff0c\u53ef\u5355\u72ec\u67e5\u770b\u5b83\u53ca\u5176\u9650\u503c\u3002", joint: "\u5173\u8282", position: "\u4f4d\u7f6e", limit: "\u9650\u503c", Torque: "\u529b\u77e9", Force: "\u529b", Current: "\u7535\u6d41", Voltage: "\u7535\u538b", Temperature: "\u6e29\u5ea6", blind: "\u6b64\u6d4f\u89c8\u5668\u65e0\u6cd5\u7ed8\u5236\u4e09\u7ef4\u56fe\u5f62\u3002\u4e0b\u65b9\u7684\u5173\u8282\u6570\u503c\u4ecd\u4f1a\u968f\u65f6\u95f4\u53d8\u5316\u3002" },
+  en: { play: "Play", inside: "See inside", pause: "Pause", time: "Time", hint: (grid) => `Drag to turn, scroll or use + and \u2212 to come closer. One square is ${grid}.`, choose: "Choose a joint to see it alone, with its limit.", joint: "Joint", position: "Position", limit: "limit", Torque: "Torque", Force: "Force", Current: "Current", Voltage: "Voltage", Temperature: "Temperature", blind: "This browser cannot draw in three dimensions. The joints below still follow the time." },
+  zh: { inside: "\u770b\u5185\u90e8", play: "\u64ad\u653e", pause: "\u6682\u505c", time: "\u65f6\u95f4", hint: (grid) => `\u62d6\u52a8\u53ef\u65cb\u8f6c\uff0c\u6eda\u8f6e\u6216\u6309 + \u548c \u2212 \u53ef\u7f29\u653e\u3002\u6bcf\u4e2a\u65b9\u683c\u4e3a ${grid}\u3002`, choose: "\u9009\u62e9\u4e00\u4e2a\u5173\u8282\uff0c\u53ef\u5355\u72ec\u67e5\u770b\u5b83\u53ca\u5176\u9650\u503c\u3002", joint: "\u5173\u8282", position: "\u4f4d\u7f6e", limit: "\u9650\u503c", Torque: "\u529b\u77e9", Force: "\u529b", Current: "\u7535\u6d41", Voltage: "\u7535\u538b", Temperature: "\u6e29\u5ea6", blind: "\u6b64\u6d4f\u89c8\u5668\u65e0\u6cd5\u7ed8\u5236\u4e09\u7ef4\u56fe\u5f62\u3002\u4e0b\u65b9\u7684\u5173\u8282\u6570\u503c\u4ecd\u4f1a\u968f\u65f6\u95f4\u53d8\u5316\u3002" },
 };
 
 // ---------------------------------------------------------------------------
@@ -129,6 +129,8 @@ function filmSolid(shape) {
 
 /** Two faces that meet more sharply than this have an edge between them. */
 const FILM_CREASE = Math.cos((35 * Math.PI) / 180);
+/** Two that differ by less, some 0.1 degrees, are one flat face. */
+const FILM_FLAT = 1 - 1e-6;
 
 function filmSkin({ corners, triangles }) {
   const last = [0, 0, 0];
@@ -147,12 +149,32 @@ function filmSkin({ corners, triangles }) {
     faces.push({ n, size: Math.hypot(...n) });
     for (let j = 0; j < 3; j++) around.get(place[index[3 * f + j]]).push(f);
   }
+  // Triangles of one flat face belong together. Beside a rounding the whole face says where its corners look, not the sliver of
+  // it that happens to end there, or the sliver's shade would run across all of the face.
+  const flat = faces.map(() => -1);
+  const areas = [];
+  faces.forEach((face, f) => {
+    if (flat[f] >= 0 || !face.size) return;
+    const [group, open] = [areas.length, [f]];
+    areas.push(0);
+    flat[f] = group;
+    while (open.length) {
+      const g = open.pop();
+      areas[group] += faces[g].size;
+      for (let j = 0; j < 3; j++) {
+        for (const h of around.get(place[index[3 * g + j]])) {
+          if (flat[h] < 0 && filmMath.dot(face.n, faces[h].n) > FILM_FLAT * face.size * faces[h].size) (flat[h] = group), open.push(h);
+        }
+      }
+    }
+  });
+  faces.forEach((face, f) => (face.weight = face.size ? areas[flat[f]] ** 2 : 0));
   return index.flatMap((i, j) => {
     const own = faces[Math.floor(j / 3)];
     const n = [0, 0, 0];
     for (const f of around.get(place[i])) {
       const other = faces[f];
-      if (filmMath.dot(own.n, other.n) >= FILM_CREASE * own.size * other.size) other.n.forEach((x, a) => (n[a] += x));
+      if (filmMath.dot(own.n, other.n) >= FILM_CREASE * own.size * other.size) other.n.forEach((x, a) => (n[a] += (x / (other.size || 1)) * other.weight));
     }
     const long = Math.hypot(...n) || 1;
     return [...points[i], ...n.map((x) => x / long)];
@@ -167,6 +189,8 @@ const filmChannels = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2),
 /** Half the angle of view, as a tangent. */
 const FILM_LENS = Math.tan((16 * Math.PI) / 180);
 const FILM_GRID = 10;
+/** How much a cover hides of what is behind it while somebody looks through. */
+const FILM_THROUGH = 0.35;
 
 const FILM_VERTEX = `attribute vec3 place, facing; uniform mat4 view; uniform vec4 pose[3]; varying vec3 way;
 void main() {
@@ -174,11 +198,11 @@ void main() {
   way = vec3(dot(pose[0].xyz, facing), dot(pose[1].xyz, facing), dot(pose[2].xyz, facing));
   gl_Position = view * vec4(dot(pose[0], p), dot(pose[1], p), dot(pose[2], p), 1.0);
 }`;
-const FILM_FRAGMENT = `precision mediump float; varying vec3 way; uniform vec3 colour; uniform float lit;
+const FILM_FRAGMENT = `precision mediump float; varying vec3 way; uniform vec3 colour; uniform float lit, solid;
 void main() {
   vec3 n = normalize(way + vec3(0.0, 0.0, 1e-6));
   float light = 0.42 + 0.5 * max(dot(n, vec3(0.36, -0.48, 0.8)), 0.0) + 0.16 * max(dot(n, vec3(-0.8, 0.6, 0.0)), 0.0);
-  gl_FragColor = vec4(colour * mix(1.0, light, lit), 1.0);
+  gl_FragColor = vec4(colour * mix(1.0, light, lit) * solid, solid);
 }`;
 
 /** Everything a graphics card needs, or null if there is none. */
@@ -195,7 +219,7 @@ function filmStage(canvas, film) {
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return null;
   gl.useProgram(program);
-  const place = Object.fromEntries(["view", "pose", "colour", "lit"].map((n) => [n, gl.getUniformLocation(program, n)]));
+  const place = Object.fromEntries(["view", "pose", "colour", "lit", "solid"].map((n) => [n, gl.getUniformLocation(program, n)]));
 
   const floats = [];
   const body = (link, pose, corners, colour) => {
@@ -209,7 +233,7 @@ function filmStage(canvas, film) {
   const bodies = [
     ...film.around.map((s) => body(-1, s.pose, filmSolid(s.shape), FILM_AROUND)),
     ...film.links.flatMap((l, i) => [
-      ...l.skins.map((s) => ({ ...shape(s.shape), link: i, pose: s.pose, colour: s.colour })),
+      ...l.skins.map((s) => ({ ...shape(s.shape), link: i, pose: s.pose, colour: s.colour, cover: s.cover })),
       ...l.solids.map((s) => body(i, s.pose, filmSolid(s.shape))),
     ]),
   ];
@@ -225,6 +249,8 @@ function filmStage(canvas, film) {
     gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 24, 12 * i);
   });
   gl.enable(gl.DEPTH_TEST);
+  gl.depthFunc(gl.LEQUAL);
+  gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
   const put = (pose, size = 1) => {
     const rows = filmMath.rows(pose.turn);
@@ -232,18 +258,33 @@ function filmStage(canvas, film) {
   };
   return {
     gl,
-    /** `colours` of the links that have none of their own; `only`: a single link, for a test. */
-    draw(poses, view, square, dark, colours, only = null) {
+    /** `colours` of the links that have none of their own; `only`: a single link, for a test; `through`: covers are seen through. */
+    draw(poses, view, square, dark, colours, only = null, through = false) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniformMatrix4fv(place.view, false, view);
       gl.uniform1f(place.lit, 1);
-      for (const b of bodies) {
-        if (only !== null && b.link !== only) continue;
-        put(b.link < 0 ? b.pose : filmMath.then(poses[b.link], b.pose));
-        gl.uniform3fv(place.colour, filmChannels(b.colour ?? colours[b.link]));
-        gl.drawArrays(gl.TRIANGLES, b.first, b.count);
+      gl.uniform1f(place.solid, 1);
+      const paint = (some) => {
+        for (const b of bodies.filter(some)) {
+          if (only !== null && b.link !== only) continue;
+          put(b.link < 0 ? b.pose : filmMath.then(poses[b.link], b.pose));
+          gl.uniform3fv(place.colour, filmChannels(b.colour ?? colours[b.link]));
+          gl.drawArrays(gl.TRIANGLES, b.first, b.count);
+        }
+      };
+      paint((b) => !(through && b.cover));
+      if (through) {
+        // Only the nearest side of a cover is seen: first how far it is, then its colour.
+        gl.colorMask(false, false, false, false);
+        paint((b) => b.cover);
+        gl.colorMask(true, true, true, true);
+        gl.enable(gl.BLEND);
+        gl.uniform1f(place.solid, FILM_THROUGH);
+        paint((b) => b.cover);
+        gl.disable(gl.BLEND);
+        gl.uniform1f(place.solid, 1);
       }
       if (only !== null) return;
       put({ at: [0, 0, 0], turn: [1, 0, 0, 0] }, square);
@@ -475,13 +516,14 @@ function filmPlayer(film, lang = filmLanguage()) {
 
   let asked = false;
   let only = null;
+  let through = film.links.some((l) => l.skins.some((s) => s.cover));
   function draw() {
     asked = false;
     if (!stage) return;
     const scale = Math.min(devicePixelRatio || 1, 2);
     const [w, h] = [canvas.clientWidth, canvas.clientHeight].map((x) => Math.max(1, Math.round(x * scale)));
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
-    stage.draw(poses, view(), square, dark.matches, colours(), only);
+    stage.draw(poses, view(), square, dark.matches, colours(), only, through);
   }
   const redraw = () => {
     if (!asked) requestAnimationFrame(draw);
@@ -489,6 +531,14 @@ function filmPlayer(film, lang = filmLanguage()) {
   };
 
   const button = el("button", { type: "button", textContent: texts.play, disabled: end === 0 });
+  const inside = el("button", { type: "button", textContent: texts.inside, hidden: !through });
+  const see = (yes) => {
+    through = yes;
+    inside.setAttribute("aria-pressed", yes);
+    redraw();
+  };
+  inside.addEventListener("click", () => see(!through));
+  inside.setAttribute("aria-pressed", through);
   const slider = el("input", { type: "range", min: 0, max: Math.max(film.pictures - 1, 0), step: 1, value: 0, disabled: end === 0 });
   slider.setAttribute("aria-label", texts.time);
   const clock = el("output");
@@ -603,10 +653,10 @@ function filmPlayer(film, lang = filmLanguage()) {
   const sizes = new ResizeObserver(paint);
 
   const grid = square >= 1 ? `${square} m` : `${Number((square * 1000).toPrecision(1))} mm`;
-  node.append(stage ? canvas : "", el("div", { className: "bar" }, button, slider, clock),
+  node.append(stage ? canvas : "", el("div", { className: "bar" }, button, slider, clock, inside),
     el("p", { textContent: stage ? texts.hint(grid) : texts.blind }), el("div", { className: "charts" }, ...charts.map((c) => c.node)), charts.length ? el("p", { textContent: texts.choose }) : "", table);
   sizes.observe(node);
   show(0);
   paint();
-  return { node, canvas, stage, camera, charts, value: (k) => filmValue(curves[k], filmPicture(film, seconds)), show, play, pause, project, draw, now: () => ({ seconds, poses, playing: playing !== null }), alone: (link) => ((only = link), draw()) };
+  return { node, canvas, stage, camera, charts, value: (k) => filmValue(curves[k], filmPicture(film, seconds)), show, play, pause, see, project, draw, now: () => ({ seconds, poses, playing: playing !== null }), alone: (link) => ((only = link), draw()) };
 }

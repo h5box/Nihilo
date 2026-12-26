@@ -167,6 +167,8 @@ static void turn(bench *b) {
         double star = (v[0] - e[0] + v[2] - e[2]) / 2;
         v[1] = star + e[1] - b->i[1] * b->henries / STEP;
     }
+    v[0] -= b->i[0] * b->contact;
+    v[2] -= b->i[2] * b->contact;
     for (int k = 0; k < 3; k++) {
         sum += v[k] - e[k];
     }

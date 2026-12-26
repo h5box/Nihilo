@@ -27,6 +27,7 @@ part As5047p {
     port spi SPI { sck CLK; mosi MOSI; miso MISO; cs CSn; max 10MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 35..70 deep 0.306mm circle 1.1mm    // p7, p34
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
@@ -191,6 +192,7 @@ part Mt6816 {
     port spi SPI { sck "Z/W"; mosi "A/U"; miso "B/V"; cs CSN; max 15.6MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 30..1000    // p9: at the surface of the chip, and so of its case
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
@@ -232,6 +234,7 @@ part As5600 {
     port i2c I2C { scl SCL; sda SDA; address 0x36; max 1MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD5V 100nF within 3mm
+    need magnet 30..90 deep 0.459mm circle 1mm        // figures 11 and 41
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -500Hz..500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"
@@ -291,6 +294,7 @@ part Mt6835 {
     port spi SPI { sck SCK; mosi MOSI; miso MISO; cs CSN; max 16.6MHz }
     port shaft SHAFT { shaft SHAFT }
     need decoupling VDD 100nF within 3mm
+    need magnet 30..1000    // p9: at the surface of the chip, and so of its case
 
     stimulus angle 0deg -36000deg..36000deg bench 0deg..360deg "where the shaft stands, counter-clockwise seen from above the chip"
     stimulus speed 0Hz -2500Hz..2500Hz bench 0Hz..0Hz "turns of the shaft in a second, counter-clockwise"

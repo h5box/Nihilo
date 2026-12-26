@@ -800,6 +800,42 @@ async function waitsBelow(browser, name) {
   await page.context().close();
 }
 
+/**
+ * A long plate with a rounded edge, all but one of its triangles slivers from a corner that lies almost in line with the edge:
+ * still all of the plate is one shade.
+ */
+checks.shades = async (browser) => {
+  const page = await openDevice(browser, job.page);
+  const [corners, triangles, step] = [[], [], 0.01];
+  const add = (...p) => corners.push(p.map((x) => Math.round(x / step))) - 1;
+  const [far, other] = [add(-50, -1, 0), add(200, -40, 0)];
+  const rows = Array.from({ length: 101 }, (_, i) => [0, 15, 30, 45].map((a) => add(i, 3 * Math.sin((a * Math.PI) / 180), 3 * Math.cos((a * Math.PI) / 180) - 3)));
+  for (let i = 0; i < 100; i++) {
+    triangles.push([far, rows[i + 1][0], rows[i][0]]);
+    for (let k = 0; k < 3; k++) triangles.push([rows[i][k], rows[i + 1][k], rows[i + 1][k + 1]], [rows[i][k], rows[i + 1][k + 1], rows[i][k + 1]]);
+  }
+  triangles.push([far, other, rows[100][0]]);
+  const signed = [corners.flatMap((p, i) => p.map((x, a) => x - (i ? corners[i - 1][a] : 0))), triangles.flat().map((x, i, all) => x - (i ? all[i - 1] : 0))].flat();
+  const mesh = { points: corners.length, step, runs: [[triangles.length, 0]] };
+  const list = await page.evaluate(({ mesh, signed }) => {
+    // As the page finds them, but not packed.
+    const many = (n) => (n < 128 ? [n] : [128 + (n % 128), ...many(Math.floor(n / 128))]);
+    const plain = signed.flatMap((v) => many(v < 0 ? -2 * v - 1 : 2 * v));
+    const more = (n) => (n < 255 ? [n] : [255, ...more(n - 255)]);
+    const packed = [...many(plain.length), 0xf0, ...more(plain.length - 15), ...plain];
+    return [...corners({ ...mesh, data: btoa(packed.map((b) => String.fromCharCode(b)).join("")) }).normals];
+  }, { mesh, signed });
+  let [worst, bent] = [0, 0];
+  triangles.forEach((t, f) => {
+    const off = [0, 1, 2].map((k) => (Math.acos(Math.min(1, Math.abs(list[9 * f + 3 * k + 2]))) * 180) / Math.PI);
+    const level = t.every((i) => corners[i][2] === 0);
+    if (level) worst = Math.max(worst, ...off);
+    else bent = Math.max(bent, ...off);
+  });
+  if (!(worst < 0.5) || !(bent > 35)) wrong("a flat face bends by", worst, "degrees at its corners, the rounding beside it by", bent);
+  numbers.degrees = worst;
+};
+
 checks.hands = async (browser) => {
   const page = await openDevice(browser, job.page, { coarse: true });
   const eye = () => page.evaluate(() => ({ ...stage.eye }));

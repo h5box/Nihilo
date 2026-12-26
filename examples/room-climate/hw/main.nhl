@@ -6,7 +6,9 @@
 //
 // Nobody has built it. The network in the simulation is our own, see docs/LIMITS.md; the module comes without
 // its firmware, which goes in through the pads `ttx`, `trx` and `tboot` before the board can do anything.
+use led/indicator
 use mcu/ch32v003
+use passive
 use power/usb-c-3v3
 use radio/esp-at
 use sensor/sht40
@@ -38,6 +40,8 @@ device RoomClimate {
     radio.IO20 -- trx: TestPoint
     radio.IO21 -- ttx: TestPoint
     mcu.uart(radio) -- radio.at
+    // Lit until the first report is out and whenever the broker is not there; flashes while the sensor does not answer.
+    mcu.out(light) -- rlight: Res(1k) -- waiting: Led(green) -- GND
     board {
         size 60mm x 50mm
         rules { edge 0.3mm }
@@ -66,6 +70,13 @@ scenario reports for 25s {
     at 8s set env.temperature -5.25C
     expect broker "room/climate -5.25 C 40.00 %" from 8s to 18s
     expect broker never "offline"
+    expect current waiting ..10uA from 6s
+}
+
+// Nobody is there: the light says that the device waits and that its sensor answers.
+scenario nobody-there for 4s {
+    at 0s set air.connected 0
+    expect current waiting 0.8mA..2mA from 1s
 }
 
 // Nobody is there at first, then the network goes, then the broker: the device finds back by itself.

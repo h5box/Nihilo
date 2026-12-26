@@ -19,7 +19,7 @@ part Ap63205 {
     pin 3 VIN power-in operating 3.8V..32V absolute -0.3V..35V
     pin 4 GND ground
     pin 5 SW power-out supply VIN over-supply 0.3V absolute -1V..35V required
-    pin 6 BST analog absolute -0.3V..41V required
+    pin 6 BST analog supply SW over-supply 6.0V absolute -0.3V..41V required
     need decoupling VIN 10uF within 5mm
     need decoupling BST to SW 100nF within 5mm
     model {

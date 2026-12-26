@@ -40,6 +40,13 @@ impl Pose {
         Pose { at_mm: self.at_mm, quat: self.then(&turn).quat }
     }
 
+    /// Turned about a line that points along `axis` through `over`, both of the outside.
+    pub fn swung(&self, over: [f64; 3], axis: [f64; 3], degrees: f64) -> Pose {
+        let turn = Pose::default().turned(axis, degrees);
+        let moved = turn.direction(over);
+        self.then(&Pose { at_mm: [0, 1, 2].map(|i| over[i] - moved[i]), ..turn })
+    }
+
     /// A direction seen from outside. Right angles come out exact.
     pub fn direction(&self, v: [f64; 3]) -> [f64; 3] {
         let m = self.matrix();
@@ -313,6 +320,41 @@ pub enum Work {
         edges: Vec<Between>,
         size: f64,
     },
+    /// Taken as another program has drawn it. It is the only feature of its solid.
+    File(Drawn),
+}
+
+/// A form in a file, STL or STEP.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Drawn {
+    /// As the source names it.
+    pub file: String,
+    /// How many millimetres a 1 in an STL is, which does not say so itself. None for STEP, which does.
+    pub unit_mm: Option<f64>,
+    /// What is in the file.
+    #[serde(with = "hex")]
+    pub data: Vec<u8>,
+}
+
+/// Bytes as two digits each: as a list of numbers they would be three times as long.
+mod hex {
+    use serde::{Deserialize as _, Deserializer, Serializer, de::Error as _};
+
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+
+    pub fn serialize<S: Serializer>(data: &[u8], s: S) -> Result<S::Ok, S::Error> {
+        s.serialize_str(&data.iter().flat_map(|b| [b >> 4, b & 15]).map(|d| char::from(DIGITS[usize::from(d)])).collect::<String>())
+    }
+
+    pub fn deserialize<'d, D: Deserializer<'d>>(d: D) -> Result<Vec<u8>, D::Error> {
+        let text = String::deserialize(d)?;
+        let digit = |c: u8| char::from(c).to_digit(16).ok_or_else(|| D::Error::custom("no hexadecimal digit"));
+        let (pairs, rest) = text.as_bytes().as_chunks::<2>();
+        if !rest.is_empty() {
+            return Err(D::Error::custom("half a byte"));
+        }
+        pairs.iter().map(|[a, b]| Ok((digit(*a)? << 4 | digit(*b)?) as u8)).collect()
+    }
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -584,6 +626,11 @@ impl SolidSpec {
 
     pub fn add(self, name: &str, form: Form, places: &[Pose]) -> SolidSpec {
         self.with(name, Work::Add { form, places: places.to_vec() })
+    }
+
+    /// Its form if that comes from a file.
+    pub fn drawn(&self) -> Option<&Drawn> {
+        self.features.iter().find_map(|f| if let Work::File(d) = &f.work { Some(d) } else { None })
     }
 
     pub fn cut(self, name: &str, form: Form, places: &[Pose]) -> SolidSpec {

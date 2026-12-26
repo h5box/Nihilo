@@ -1,6 +1,7 @@
 //! Pins of the microcontroller that measure a voltage.
 
 use super::Sheet;
+use crate::packages::spelled;
 use crate::wiring::Kind;
 use nihilo_ir::{Interface, PartClass, PinKind};
 
@@ -13,7 +14,7 @@ impl Sheet<'_> {
         }
         let name = &self.def(p).pins[pin].name;
         let net = self.wiring.of[p][pin].and_then(|n| self.wiring.nets[n].name.as_ref());
-        format!("{}.adc({}, in: {name})", self.names.parts[p], net.unwrap_or(name).to_ascii_lowercase())
+        format!("{}.adc({}, in: {})", self.names.parts[p], net.unwrap_or(name).to_ascii_lowercase(), spelled(name))
     }
 
     /// The voltage that nothing but resistors gives a pin, if the pin can measure it and a

@@ -1,4 +1,4 @@
-//! Boards that were picked because the router did not finish them. All are made up here: a controller with
+//! Boards that were picked because the router did not finish them at first. All are made up here: a controller with
 //! pins of a fine pitch, and a board around an RP2354A. The places are those that the product's own placer found,
 //! kept so that the router is measured alone and on the same boards.
 
@@ -30,10 +30,6 @@ const USUAL: &str = "rules { track 0.25mm; clearance 0.2mm; power-track 0.4mm; v
 
 /// Each board is laid out with this many seeds of the router.
 const SEEDS: usize = 2;
-
-/// Of all runs so many were complete on 25 December 2026, and so many connections were missing in the others.
-const COMPLETE: usize = 6;
-const MISSING: usize = 15;
 
 /// `side_mm` is what `controller` chose when the places were found; it goes by the size of the parts, which may change.
 fn quad(chip: &Quad, seed: u64, side_mm: f64) -> Design {
@@ -87,7 +83,7 @@ fn the_places_still_fit_the_boards() {
 
 /// `cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture` prints a line for each run, and what KiCad says.
 #[test]
-#[ignore = "takes 11 minutes"]
+#[ignore = "takes 7 minutes"]
 fn boards_that_the_router_does_not_finish() {
     let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join("route-hard");
     let _ = std::fs::remove_dir_all(&dir);
@@ -136,5 +132,6 @@ fn boards_that_the_router_does_not_finish() {
         }
     }
     assert!(wrong.is_empty(), "{wrong:#?}");
-    assert!(complete >= COMPLETE && missing <= MISSING, "it was {COMPLETE} complete and {MISSING} missing");
+    // All were on 25 December 2026.
+    assert_eq!(missing, 0);
 }

@@ -49,6 +49,12 @@ fn from_nothing_to_an_order_and_back() {
     let at = |what: &str| said.find(what).unwrap_or_else(|| panic!("{what}: {said}"));
     assert!(at("board-top.png").max(at(" USD")) < at("a good board in the jig"), "{said}");
     assert!(told.contains("assembly mistakes") || told.contains("and `nihilo fab` does it"), "{told}");
+    // Another computer writes the same but for the one field that says how long this one would take.
+    let answer = nihilo_with(&project, &["fab", "--draft"], &[("NIHILO_CACHE", dir.0.join("other").to_str().unwrap())]);
+    let result = &answer["result"];
+    let why = result["no_coverage"].as_str();
+    assert!(why.is_none_or(|why| why == "it takes long, and `nihilo fab` does it"), "{result}");
+    assert_eq!(why.is_some(), result["host_seconds"].is_number(), "{result}");
 
     // What the test finds takes longest, and the board does not depend on it: whoever has no patience
     // for it has a board to order, and hears everywhere what it lacks.
@@ -289,6 +295,12 @@ fn a_machine_is_packed_with_all_its_devices() {
     let project = dir.0.join("lever");
     copy_source(Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../examples/lever")), &project);
     replace(&project.join("hw/main.nhl"), "mass 12g\n", "mass 12g; set touch.pressed 0\n");
+    // Whoever crimps the cable finds the words of the board in the table.
+    replace(
+        &project.join("hub/hw/main.nhl"),
+        "place out edge right",
+        "place out edge right; text \"ARM\" near out; text \"H\" near out.P1",
+    );
     // Its only button, as if it stopped something.
     replace(
         &project.join("tip/hw/main.nhl"),
@@ -321,6 +333,8 @@ fn a_machine_is_packed_with_all_its_devices() {
     let wires: Vec<&str> = cables.lines().skip(1).collect();
     assert!(wires.len() == 3 && wires.iter().all(|w| w.starts_with("lead,1,350,0.129,hub/out,P")), "{cables}");
     assert!(wires[0].ends_with(",pivot"), "{cables}");
+    let printed: Vec<&str> = wires.iter().map(|w| w.split(',').nth(7).unwrap()).collect();
+    assert!(printed[0].starts_with('J') && printed[0].ends_with(" ARM H") && printed[1].ends_with(" ARM"), "{cables}");
     assert!(text("units.csv").contains("tip,tip,arm,0,7,180,0.707,-0.707,0,0,firmware/tip.bin,NUMBER=7"), "{}", text("units.csv"));
     // Every kind of board is an order of its own, and the sum stands where people look.
     let cost = &made["result"]["cost"];

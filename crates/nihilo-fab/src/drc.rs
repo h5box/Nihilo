@@ -41,6 +41,7 @@ pub fn drc(d: &Design, l: &Layout) -> Diags {
     nets::taps(&s, &mut out);
     pairs::check(&s, &mut out);
     sparks::check(&s, &mut out);
+    sparks::kicks(&s, &mut out);
     gaps::holes(&s, &mut faults);
     gaps::edge(&s, &mut faults);
     gaps::holes_at_the_edge(&s, &mut faults);

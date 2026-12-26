@@ -16,7 +16,7 @@ part Tps5430 {
     class regulator
     brief "TPS5430DDAR, 36 V, 3 A, HSOIC-8"
     // 10 V above PH.
-    pin 1 BOOT analog absolute -0.3V..46V required
+    pin 1 BOOT analog supply PH over-supply 6V absolute -0.3V..46V required
     pin 2 3 NC no-connect
     pin 4 VSENSE analog absolute -0.3V..3V required
     // Open: on. It does not bear the input.
@@ -43,7 +43,7 @@ part Tps5430 {
         resistor boot BOOT PH ohms 1Mohm
     }
     behavior "buck.c" { symbol buck; supply VIN on 5.3V off 4.97V }
-    rating { amps 3A; theta-ja 42.3C/W; theta-jb 0.8C/W; junction -40C..125C; esd-hbm 2kV }
+    rating { amps 3A; theta-ja 42.3C/W; theta-jb 6C/W; junction -40C..125C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "TPS5430DDAR"; lcsc "C9864"
         cpl 270deg

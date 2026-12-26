@@ -1,0 +1,4 @@
+# Leader Micro Electronics, leader-3176, 22 August 2025. 3.3 V is the end of the operating voltage; it names no absolute one.
+part,what,pin,low,high,page
+Lcm0720a,volts,,,3.3V,1
+Lcm0720a,ambient,,-20C,60C,1

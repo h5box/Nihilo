@@ -9,7 +9,7 @@ use common::devices::{design, example, sentinel, source};
 use common::kicad::{SETTINGS, plot};
 use common::scratch;
 use nihilo_fab::{LayoutOptions, factory_files, kicad_project, layout};
-use nihilo_ir::{Design, Layout};
+use nihilo_ir::{Design, Face, Layout, PadKind};
 use nihilo_lang::Registry;
 use std::time::Instant;
 
@@ -56,6 +56,66 @@ fn the_sentinel() {
     let Some(l) = laid_out(&old) else { return };
     let new = back("sentinel", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
     once_more("sentinel", &new).unwrap_or_else(|e| panic!("{e}"));
+}
+
+/// Pins with other signs in their names than words have, and a side with bare pads and an empty file of paste.
+#[test]
+fn a_slash_in_a_name_and_paste_on_one_side() {
+    let source = r#"
+use connector/header
+use passive
+use sensor/magnetometer
+
+part Lands {
+    class other
+    brief "Three bare lands that somebody presses a clip on"
+    pin 1 A passive
+    pin 2 B passive
+    pin 3 C passive
+    footprint "LANDS" {
+        pad 1 rect 1.4mm x 2.2mm at -3mm 0mm no-paste
+        pad 2 rect 1.4mm x 2.2mm at 0mm 0mm no-paste
+        pad 3 rect 1.4mm x 2.2mm at 3mm 0mm no-paste
+    }
+    body 7.4mm x 2.2mm x 0.1mm
+}
+
+device Compass {
+    net V 3.3V
+    net GND ground
+    j: Header4
+    j.P1 -- V
+    j.P2 -- GND
+    m: Lis2mdl
+    m.Vdd -- V
+    m.Vdd_IO -- V
+    m.CS -- V
+    m.GND -- GND
+    m.C1 -- c1: Cap(220nF) -- GND
+    m."SCL/SPC" -- j.P3
+    m."SDA/SDI/SDO" -- j.P4
+    l: Lands
+    l.A -- V
+    l.B -- GND
+    l.C -- j.P3
+    board {
+        size 30mm x 20mm
+        test-points none
+        text "clock" near m."SCL/SPC"
+        place l bottom
+    }
+}"#;
+    let old = design(source);
+    let Some(l) = laid_out(&old) else { return };
+    let new = back("compass", &old, &l, &factory_files(&old, &l)).unwrap_or_else(|e| panic!("{e}"));
+    let pasted = |d: &Design, face| {
+        let there = d.real_parts().filter(|(id, _)| d.is_below(*id) == (face == Face::Bottom));
+        let pads = there.flat_map(|(id, _)| d.footprint(id).pads.clone()).filter(|p| p.kind == PadKind::Smd);
+        pads.fold((0, 0), |(all, paste), p| (all + 1, paste + usize::from(p.paste)))
+    };
+    let (below, printed) = pasted(&new, Face::Bottom);
+    assert!(below >= 3 && printed == 0, "{below} {printed}");
+    assert!(pasted(&new, Face::Top).1 > 0);
 }
 
 /// Texts of a single sign, which could be any line in the files of others.

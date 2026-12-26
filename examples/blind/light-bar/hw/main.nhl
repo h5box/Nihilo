@@ -188,7 +188,7 @@ device LightBar {
 
     limits {
         quantity 40
-        cost 9USD
+        cost 9.6USD                     // 9 asked for, and kept with the older module at 2.75 USD: see ../README.md
         size 120mm x 30mm x 15mm
         supply-current 500mA
         ambient 10C..45C                // above a warm monitor

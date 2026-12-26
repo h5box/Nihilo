@@ -75,6 +75,8 @@ pub enum Kind {
 pub struct Around {
     pub mesh: Mesh,
     pub metal: bool,
+    /// Its name, if it has more triangles than these.
+    pub coarse: Option<String>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -191,6 +193,13 @@ pub fn model(d: &Design, l: &Layout, e: Option<&Enclosure>, around: &[Around], p
         items.push(still(Kind::Solid, add(&s)));
     }
 
+    let wrapped = stuffs.add(Stuff { rgb: [92, 104, 122], metal: 0.0, rough: 0.5, glows: false });
+    for solid in loose(d) {
+        let mut s = Shape::default();
+        s.mesh(&solid.mesh(), wrapped);
+        items.push(still(Kind::Solid, add(&s)));
+    }
+
     let scale = board_picture::scale_for(d, PICTURE_PIXELS);
     let picture = |side| format!("data:image/png;base64,{}", base64::encode(&board_picture::board(d, l, side, scale, false)));
     let board = Board {
@@ -233,6 +242,17 @@ fn light(d: &Design, part: PartId) -> Light {
         size: b.size_mm.0.min(b.size_mm.1),
         colour: light_colour(&d.parts[part]).to_string(),
     }
+}
+
+/// What lies over the board.
+pub fn loose(d: &Design) -> Vec<Solid> {
+    let one = |l: &LooseBody| {
+        let mut s = Solid::new(&l.name, "");
+        let (low, high) = nihilo_geom::place::standing(l.side, d.board.thickness_mm, (l.above_mm, l.top_mm()));
+        s.add(low, high, &[polygon(&l.corners())]);
+        s
+    };
+    d.board.bodies.iter().map(one).collect()
 }
 
 /// The plate with all holes one can see through.
@@ -317,6 +337,19 @@ fn text(s: &Shape) -> MeshText {
 mod tests {
     use super::*;
     use nihilo_mech::Screws;
+
+    #[test]
+    fn a_cell_is_drawn_where_it_lies() {
+        let source = "use passive\ndevice X {\n net V 3.3V\n net GND ground\n V -- r: Res(1k) -- GND\n board { size 40mm x 30mm; \
+                      body \"up\" 20mm x 10mm x 8mm at 15mm 10mm above 3mm; body \"down\" 6mm x 10mm x 2mm at 15mm 10mm rot 90deg below 1mm }\n}\n";
+        let mut p = nihilo_lang::Project::detached();
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+        let d = nihilo_lang::compile(&p).design.unwrap();
+        let bounds: Vec<_> = loose(&d).iter().map(|s| s.bounds().unwrap()).collect();
+        let close = |a: [f64; 3], b: [f64; 3]| a.iter().zip(b).all(|(a, b)| (a - b).abs() < 1e-6);
+        assert!(close(bounds[0].0, [5.0, 5.0, 3.0]) && close(bounds[0].1, [25.0, 15.0, 11.0]), "{bounds:?}");
+        assert!(close(bounds[1].0, [10.0, 7.0, -4.6]) && close(bounds[1].1, [20.0, 13.0, -2.6]), "{bounds:?}");
+    }
 
     /// Above the head the hole narrows to a slot first.
     #[test]

@@ -74,9 +74,10 @@ No factory has made a board from these files. The ten most important things, and
   has no thermal shutdown, and takes nothing while it is switched off.
 - **Enable, UVLO and OVLO pins** switch at their typical voltage, which `check` takes for guaranteed. Real pieces lie up to 15 % beside it
   ([ESTIMATES.md](ESTIMATES.md)): give a divider that much to spare.
-- **Limits that count from another pin** than ground are not all judged: not those of most bootstrap pins (5.5 to 8 V above SW), nor of the TPS55288,
-  TPS26600, LM74700, LM74502, BQ25895, BQ76930, BQ76940, BQ76952, TSC2046 and DAC8552, nor between the inputs of an INA228 or INA237 or the wires of
-  CAN. [ESTIMATES.md](ESTIMATES.md) has the pins and volts.
+- **Limits that count from another pin** than ground, such as those of a bootstrap pin over SW, stand in the packages (`over-supply`). Above 1 V only
+  `check` looks at them, where both nets have a stated voltage: S003 does not. Nobody looks how far a pin lies below another one. A pin has one such
+  limit: of a cell's pin of the BQ76930 and BQ76940 it is that against the cell below. The TSC2046 wants IOVDD, and the DAC8552 VREF, no higher
+  than VCC and VDD, and TS1 to TS3 of the BQ76952 as thermistor inputs no more than 0.3 V above REG18: not looked at.
 - **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
 - **Warm diodes.** A Schottky diode lets a hundred times as much back at 100 °C as at 25 °C. The circuit does not have that; `check` warns of it by a
   rule of thumb (C072).
@@ -147,6 +148,7 @@ were written from the same documents: where both misread one, no test shows it.
 - **Messages.** A character, a word of SPI, a frame of CAN and one of I2S are one event each; I2C has all its edges. In plain `sim` the net stays at
   rest meanwhile: `expect volts`, `expect pulses` and an oscilloscope see nothing, and the current of its bits is missing. `--exact` makes edges for
   serial lines, SPI and I2S. CAN and the pair of RS-485 stay at rest even there.
+  In plain `sim` a clock at a pin with nothing else on its net rests as well, unless an `expect`, a promise or `--wave` names the net.
 - **SPI as a target.** An STM32 that answers another chip follows each edge of the clock, also in plain `sim`: its bytes cost sixteen events each.
   Its registers are there; `hal_spi.h` is for controllers only, and the ESP32-C3 and the RP2354A cannot be targets here.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
@@ -166,7 +168,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 ### Motors and mechanics
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other
-  (J026), and a table only if it is a link. Only pads and blocks push, never edge against edge.
+  (J026), and a table only if it is a link. Only the pads of links push, against the `ground`, which is flat, and never edge against edge.
+  How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
+  stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.
@@ -174,6 +178,12 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
+- **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
+  where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
+  where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
+- **Skins** of triangles (STL) do not go into the STEP file of the machine. A free form of a STEP file is measured by triangles within 0.005 mm of
+  it; one free form within another, as a curved shell has it, is refused: bring that as STL. Screws and cables behind a skin are not looked at. An
+  opening is judged for parts of which the source says where they stand, and only that the way is free, not that a plug or a finger gets there.
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
 - **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
   press gets between two flanges.
@@ -201,6 +211,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   device.
 - **Heat from a part of the `harness`** warms neither board nor case. What will sit inside the device has to be a part of its board.
 - **Parts store no heat**, nor do heat sinks and enclosures; only copper and laminate do. They get warm later than said, never sooner.
+- **A `body` over the board** is a box: it carries no heat and holds none back, screens no aerial, and nobody says what holds it. A `door` or an ear of the enclosure in its way is not told of. It is in no STEP file.
 - **A `heatsink`** is in no drawing, list of parts or enclosure, and nobody asks whether its pad insulates. The placer does not keep hot parts apart.
 - **P005 is an estimate** of what radiates, without supplies, converters, clocks inside chips and plugs. Passing it is no proof of passing a
   laboratory.
@@ -247,13 +258,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **It is a search and no proof.** `check` looks in the drawing for a way that keeps a net of `cuts` alive after the button is pressed, and J021 says
   that it found none. It does not replace a person who knows safety. There are surely gaps.
 - **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
-  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; a gate that the button pulls low through a diode; and an
-  inverter that takes a gate away when a contact opens and its line rises.
-- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
-  shoulder and elbow alone. The arm falls, and the three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; and a gate that the button pulls low through a diode.
+- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` the stop is about the drives of base,
+  shoulder and elbow alone. Relays on the boards of the joints make the arm sink and not fall. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it, and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
 - **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
-  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.
+  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm sinks.
   `clear` does not let go. Until the hub notices, a joint presses with all it may. Nobody belongs within reach of an arm that is switched on.
 - **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
   may give any. Write the volts at that net and ask again.
@@ -315,8 +325,6 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 ## What the commands leave out
 
-- `nihilo init --from battery` makes a device that keeps its promises, but `fab` refuses it: 9 V or 12 V in place of its cell destroys the regulator (R003).
-  Protect that plug, or take another regulator.
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
@@ -336,4 +344,4 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - How wide the copper of a `module` has to be, but in its brief.
 - One cable that ends in more than two connectors.
 - For a package: a lowest voltage that follows another pin, such as 0.3 V below VS at the upper output of a gate driver.
-- A machine without a fixed base, a closed chain of links, a planetary gear or a belt but as a `ratio`.
+- A closed chain of links, a planetary gear or a belt but as a `ratio`.

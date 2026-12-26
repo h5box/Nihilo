@@ -5,6 +5,7 @@ use nihilo_geom::{Point, Shape, TOLERANCE_MM, subtract, union};
 use nihilo_ir::Polygon;
 use nihilo_ir::math::Exact as _;
 use std::collections::BTreeMap;
+use std::f64::consts::FRAC_PI_2;
 
 /// Deepest nesting of parentheses.
 const MAX_DEPTH: usize = 50;
@@ -206,7 +207,31 @@ fn primitive(code: u32, v: &[f64], scale: f64) -> Result<(bool, Vec<Polygon>), S
 }
 
 pub fn disc(centre: Point, diameter: f64) -> Vec<Polygon> {
-    if diameter <= 0.0 { Vec::new() } else { vec![Shape::disc(centre, diameter).polygon(TOLERANCE_MM).into()] }
+    oval(centre, (diameter, diameter))
+}
+
+/// A rectangle whose short sides are half circles. It touches its box on all four sides, so that the box tells the
+/// size that the file gives: tangents beside those places would make it larger by up to the tolerance, and two
+/// pads as close as a factory can make them would come back closer.
+/// Everything else of it lies outside the curve, by a quarter of the tolerance at most.
+pub fn oval(centre: Point, (w, h): (f64, f64)) -> Vec<Polygon> {
+    if w <= 0.0 || h <= 0.0 {
+        return Vec::new();
+    }
+    let radius = w.min(h) / 2.0;
+    let (ox, oy) = (w / 2.0 - radius, h / 2.0 - radius);
+    let widest = 2.0 * (radius / (radius + TOLERANCE_MM / 4.0)).acos_();
+    let steps = (FRAC_PI_2 / widest).ceil().max(1.0);
+    let half = FRAC_PI_2 / steps / 2.0;
+    let far = radius / half.cos_();
+    let quarter = |(q, (sx, sy)): (usize, (f64, f64))| {
+        (0..steps as usize).map(move |k| {
+            let (s, c) = (FRAC_PI_2 * q as f64 + (2 * k + 1) as f64 * half).sin_cos_();
+            (centre.0 + sx * ox + far * c, centre.1 + sy * oy + far * s)
+        })
+    };
+    let corners = [(1.0, 1.0), (-1.0, 1.0), (-1.0, -1.0), (1.0, -1.0)];
+    vec![corners.into_iter().enumerate().flat_map(quarter).collect::<Vec<Point>>().into()]
 }
 
 pub fn rect(centre: Point, size: (f64, f64)) -> Vec<Polygon> {

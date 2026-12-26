@@ -42,7 +42,7 @@ static void md5_block(md5 *m) {
             f = c ^ (b | ~d), n = 7 * i;
             break;
         }
-        uint32_t constant = (uint32_t)(fabs(sin(i + 1.0)) * 4294967296.0);
+        uint32_t constant = (uint32_t)(fabs(nh_sin(i + 1.0)) * 4294967296.0);
         uint32_t next = b + turned(a + f + constant + assemble(m->in + 4 * (n % 16), 4), by[round][i % 4]);
         a = d, d = c, c = b, b = next;
     }

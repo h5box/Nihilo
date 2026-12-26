@@ -1,0 +1,1466 @@
+{
+  "format": 1,
+  "device": "can",
+  "version": "1.0.0",
+  "board": {
+    "width_mm": 40.0,
+    "height_mm": 40.0
+  },
+  "ground": 1,
+  "nets": [
+    "V3V3",
+    "GND",
+    "CANH",
+    "CANL",
+    "mcu.PF0",
+    "mcu.PF1",
+    "mcu.PG10",
+    "NET_RX",
+    "NET_TX",
+    "mcu.PA13",
+    "mcu.PA14",
+    "mcu.PB8"
+  ],
+  "marks": [
+    {
+      "name": "J1",
+      "at_mm": [
+        21.575000000000003,
+        16.9
+      ]
+    }
+  ],
+  "tool": "st-flash --reset write {image} 0x08000000",
+  "serial_volts": null,
+  "faults": [
+    {
+      "kind": "missing",
+      "part": "R1 (end)",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "missing",
+      "part": "U1 (mcu)",
+      "step": 4,
+      "reads": "2.8V"
+    },
+    {
+      "kind": "missing",
+      "part": "C3 (mcu.c_pg10)",
+      "step": 3,
+      "reads": "36.2pF"
+    },
+    {
+      "kind": "missing",
+      "part": "C7 (mcu.c_vdd_242)",
+      "step": 2,
+      "reads": "2.5uF"
+    },
+    {
+      "kind": "missing",
+      "part": "U2 (phy)",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "missing",
+      "part": "J1 (plug)",
+      "step": 0,
+      "reads": "it is not there"
+    },
+    {
+      "kind": "reversed",
+      "part": "U1 (mcu)",
+      "step": 8,
+      "reads": "the chip has 0 V"
+    },
+    {
+      "kind": "reversed",
+      "part": "U2 (phy)",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "R1 (end) A",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "R1 (end) B",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) VBAT",
+      "step": 8,
+      "reads": "the chip has 0 V"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) PG10",
+      "step": 4,
+      "reads": "2.8V"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) VDD_24",
+      "step": 8,
+      "reads": "the chip has no supply or no ground"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) PA11",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) PA12",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) PA13",
+      "step": 8,
+      "reads": "the contact does not reach the chip"
+    },
+    {
+      "kind": "open",
+      "pin": "U1 (mcu) PA14",
+      "step": 8,
+      "reads": "the contact does not reach the chip"
+    },
+    {
+      "kind": "open",
+      "pin": "C3 (mcu.c_pg10) A",
+      "step": 3,
+      "reads": "36.2pF"
+    },
+    {
+      "kind": "open",
+      "pin": "C3 (mcu.c_pg10) B",
+      "step": 3,
+      "reads": "36.2pF"
+    },
+    {
+      "kind": "open",
+      "pin": "C7 (mcu.c_vdd_242) A",
+      "step": 2,
+      "reads": "2.5uF"
+    },
+    {
+      "kind": "open",
+      "pin": "C7 (mcu.c_vdd_242) B",
+      "step": 2,
+      "reads": "2.5uF"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) TXD",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) GND",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) VCC",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) RXD",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) CANL",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) CANH",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "U2 (phy) STB",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (plug) P1",
+      "step": 5,
+      "reads": "open"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (plug) P2",
+      "step": 2,
+      "reads": "36.2pF"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (plug) P3",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "open",
+      "pin": "J1 (plug) P4",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "C2 (cy2) B",
+      "b": "R1 (end) A",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "R1 (end) A",
+      "b": "R1 (end) B",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) VSSA",
+      "b": "U1 (mcu) VREF",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) VSS_23",
+      "b": "U1 (mcu) VDD_24",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) PA11",
+      "b": "U1 (mcu) PA12",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) PA12",
+      "b": "U1 (mcu) VSS_35",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) VSS_35",
+      "b": "U1 (mcu) VDD_36",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) VDD_36",
+      "b": "U1 (mcu) PA13",
+      "step": 8,
+      "reads": "the line to the chip at mcu.PA13 only gets to 3.299V and 3.29V"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) PA13",
+      "b": "U1 (mcu) PA14",
+      "step": 7,
+      "reads": "1.65V"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) PA13",
+      "b": "C12 (phy.c_vcc) A",
+      "step": 8,
+      "reads": "the line to the chip at mcu.PA13 only gets to 3.299V and 3.29V"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) PA14",
+      "b": "U1 (mcu) PA15",
+      "step": 7,
+      "reads": "1.65V"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) VSS_47",
+      "b": "U1 (mcu) VDD_48",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U1 (mcu) VDD_48",
+      "b": "U2 (phy) RXD",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "C3 (mcu.c_pg10) A",
+      "b": "C3 (mcu.c_pg10) B",
+      "step": 3,
+      "reads": "3uF"
+    },
+    {
+      "kind": "bridge",
+      "a": "C3 (mcu.c_pg10) B",
+      "b": "C4 (mcu.c_vdd_24) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C4 (mcu.c_vdd_24) A",
+      "b": "C4 (mcu.c_vdd_24) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C4 (mcu.c_vdd_24) B",
+      "b": "C5 (mcu.c_vdd_36) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C5 (mcu.c_vdd_36) A",
+      "b": "C5 (mcu.c_vdd_36) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C5 (mcu.c_vdd_36) B",
+      "b": "C6 (mcu.c_vdd_48) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C6 (mcu.c_vdd_48) A",
+      "b": "C6 (mcu.c_vdd_48) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C6 (mcu.c_vdd_48) B",
+      "b": "C7 (mcu.c_vdd_242) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C7 (mcu.c_vdd_242) A",
+      "b": "C7 (mcu.c_vdd_242) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C7 (mcu.c_vdd_242) B",
+      "b": "C8 (mcu.c_vdda) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C8 (mcu.c_vdda) A",
+      "b": "C8 (mcu.c_vdda) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C8 (mcu.c_vdda) B",
+      "b": "C9 (mcu.c_vdda2) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C9 (mcu.c_vdda2) A",
+      "b": "C9 (mcu.c_vdda2) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C10 (mcu.c_vref) A",
+      "b": "C10 (mcu.c_vref) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C10 (mcu.c_vref) B",
+      "b": "C11 (mcu.c_vref2) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "C11 (mcu.c_vref2) A",
+      "b": "C11 (mcu.c_vref2) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "R2 (mcu.r_pb8) B",
+      "b": "U2 (phy) RXD",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (phy) TXD",
+      "b": "U2 (phy) GND",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (phy) GND",
+      "b": "U2 (phy) VCC",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (phy) VCC",
+      "b": "U2 (phy) RXD",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (phy) SHDN",
+      "b": "C12 (phy.c_vcc) A",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (phy) CANL",
+      "b": "U2 (phy) CANH",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "U2 (phy) CANH",
+      "b": "U2 (phy) STB",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    },
+    {
+      "kind": "bridge",
+      "a": "C12 (phy.c_vcc) A",
+      "b": "C12 (phy.c_vcc) B",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (plug) P1",
+      "b": "J1 (plug) P2",
+      "step": 1,
+      "reads": "1.44mΩ"
+    },
+    {
+      "kind": "bridge",
+      "a": "J1 (plug) P3",
+      "b": "J1 (plug) P4",
+      "step": 10,
+      "reads": "nothing in 500ms"
+    }
+  ],
+  "unfelt": [],
+  "probes": [
+    {
+      "name": "P1",
+      "net": 1,
+      "at_mm": [
+        21.575000000000003,
+        20.709999999999997
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P2",
+      "net": 6,
+      "at_mm": [
+        2.2,
+        2.2
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P3",
+      "net": 9,
+      "at_mm": [
+        5.1,
+        2.2
+      ],
+      "from_below": true
+    },
+    {
+      "name": "P4",
+      "net": 10,
+      "at_mm": [
+        8.0,
+        2.2
+      ],
+      "from_below": true
+    }
+  ],
+  "serial": {
+    "tx": 2,
+    "rx": 3,
+    "baud": 1000000,
+    "pair": true,
+    "hex": false,
+    "can": {
+      "fast": 5000000,
+      "resistor": false
+    }
+  },
+  "plugs": [
+    {
+      "part": 18,
+      "wires": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          3
+        ]
+      ]
+    }
+  ],
+  "steps": [
+    {
+      "name": "plug into J1",
+      "action": {
+        "do": "operator",
+        "prompt": "Put the plug of the jig into connector J1: does it go in?",
+        "prompt_zh": "把治具的插头插入插座 J1：插得进去吗？",
+        "acts": [],
+        "sees": [],
+        "fitted": [
+          18
+        ],
+        "seconds": 3.0
+      }
+    },
+    {
+      "name": "V3V3 to GND",
+      "action": {
+        "do": "measure_ohms",
+        "from": 0,
+        "to": 1,
+        "min": 173.0,
+        "max": 1000000000.0
+      }
+    },
+    {
+      "name": "capacitance of V3V3",
+      "action": {
+        "do": "measure_farads",
+        "net": 0,
+        "min": 4.78e-6,
+        "max": 0.0000106
+      }
+    },
+    {
+      "name": "capacitance of mcu.PG10",
+      "action": {
+        "do": "measure_farads",
+        "net": 6,
+        "min": 6.48e-8,
+        "max": 1.44e-7
+      }
+    },
+    {
+      "name": "diodes at mcu.PG10",
+      "action": {
+        "do": "measure_drop",
+        "net": 6,
+        "min": 0.327,
+        "max": 0.977
+      }
+    },
+    {
+      "name": "J1 P1 to GND",
+      "action": {
+        "do": "measure_plugs",
+        "contacts": [
+          {
+            "part": 18,
+            "pin": 0
+          }
+        ],
+        "min": 0.0,
+        "max": 223.0,
+        "at": "J1 P1",
+        "against": null
+      }
+    },
+    {
+      "name": "V3V3 on",
+      "action": {
+        "do": "power",
+        "net": 0,
+        "volts": 3.3,
+        "limit_amps": 0.1
+      }
+    },
+    {
+      "name": "mcu.PA14, chip still empty",
+      "action": {
+        "do": "measure_volts",
+        "net": 10,
+        "min": -0.015,
+        "max": 0.015
+      }
+    },
+    {
+      "name": "firmware",
+      "action": {
+        "do": "flash",
+        "net": 9,
+        "clock": 10,
+        "image": "firmware/can.bin",
+        "sha256": "b590f4783306955ebb19c053aadb17a15124e826c24c1a1e91d49a6debd35c58"
+      }
+    },
+    {
+      "name": "told `101##101`",
+      "action": {
+        "do": "send",
+        "text": "101##101",
+        "after_seconds": 0.15,
+        "then": [
+          [
+            0.05,
+            "101##102"
+          ],
+          [
+            0.1,
+            "101##103"
+          ]
+        ]
+      }
+    },
+    {
+      "name": "answers `181##10301`",
+      "action": {
+        "do": "expect",
+        "text": "181##10301",
+        "within_seconds": 0.5
+      }
+    }
+  ],
+  "seconds": 44.3,
+  "notes": [
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to mcu.PF0, where a meter would find 3 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to mcu.PF1, where a meter would find 5 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    },
+    {
+      "code": "Q014",
+      "severity": "note",
+      "message": "no contact gets to mcu.PB8, where a meter would find 6 mistakes more",
+      "help": "add a test point to it: `tp: TestPoint`, `tp.P --` the net, and `place tp bottom`"
+    }
+  ],
+  "around": [],
+  "compared": [],
+  "unseen": [
+    {
+      "kind": "missing",
+      "part": 1
+    },
+    {
+      "kind": "missing",
+      "part": 2
+    },
+    {
+      "kind": "missing",
+      "part": 7
+    },
+    {
+      "kind": "missing",
+      "part": 8
+    },
+    {
+      "kind": "missing",
+      "part": 9
+    },
+    {
+      "kind": "missing",
+      "part": 11
+    },
+    {
+      "kind": "missing",
+      "part": 12
+    },
+    {
+      "kind": "missing",
+      "part": 13
+    },
+    {
+      "kind": "missing",
+      "part": 14
+    },
+    {
+      "kind": "missing",
+      "part": 17
+    },
+    {
+      "kind": "missing",
+      "part": 22
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 1,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 1,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 2,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 2,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 18
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 19
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 20
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 22
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 34
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 35
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 46
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 5,
+        "pin": 47
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 7,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 7,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 8,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 8,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 9,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 9,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 11,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 11,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 12,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 12,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 13,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 13,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 14,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 14,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 16,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 17,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 17,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 22,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 22,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "open",
+      "pin": {
+        "part": 22,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 3,
+        "pin": 1
+      },
+      "b": {
+        "part": 5,
+        "pin": 11
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 0
+      },
+      "b": {
+        "part": 5,
+        "pin": 1
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 1
+      },
+      "b": {
+        "part": 5,
+        "pin": 2
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 2
+      },
+      "b": {
+        "part": 5,
+        "pin": 3
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 3
+      },
+      "b": {
+        "part": 5,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 6
+      },
+      "b": {
+        "part": 5,
+        "pin": 7
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 7
+      },
+      "b": {
+        "part": 5,
+        "pin": 8
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 8
+      },
+      "b": {
+        "part": 5,
+        "pin": 9
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 9
+      },
+      "b": {
+        "part": 5,
+        "pin": 10
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 10
+      },
+      "b": {
+        "part": 5,
+        "pin": 11
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 11
+      },
+      "b": {
+        "part": 5,
+        "pin": 12
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 12
+      },
+      "b": {
+        "part": 5,
+        "pin": 13
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 13
+      },
+      "b": {
+        "part": 5,
+        "pin": 14
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 14
+      },
+      "b": {
+        "part": 5,
+        "pin": 15
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 15
+      },
+      "b": {
+        "part": 5,
+        "pin": 16
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 16
+      },
+      "b": {
+        "part": 5,
+        "pin": 17
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 17
+      },
+      "b": {
+        "part": 5,
+        "pin": 18
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 20
+      },
+      "b": {
+        "part": 5,
+        "pin": 21
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 21
+      },
+      "b": {
+        "part": 5,
+        "pin": 22
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 23
+      },
+      "b": {
+        "part": 5,
+        "pin": 24
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 24
+      },
+      "b": {
+        "part": 5,
+        "pin": 25
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 24
+      },
+      "b": {
+        "part": 6,
+        "pin": 0
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 25
+      },
+      "b": {
+        "part": 5,
+        "pin": 26
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 26
+      },
+      "b": {
+        "part": 5,
+        "pin": 27
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 27
+      },
+      "b": {
+        "part": 5,
+        "pin": 28
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 28
+      },
+      "b": {
+        "part": 5,
+        "pin": 29
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 29
+      },
+      "b": {
+        "part": 5,
+        "pin": 30
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 30
+      },
+      "b": {
+        "part": 5,
+        "pin": 31
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 31
+      },
+      "b": {
+        "part": 5,
+        "pin": 32
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 38
+      },
+      "b": {
+        "part": 5,
+        "pin": 39
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 38
+      },
+      "b": {
+        "part": 16,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 39
+      },
+      "b": {
+        "part": 5,
+        "pin": 40
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 39
+      },
+      "b": {
+        "part": 16,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 40
+      },
+      "b": {
+        "part": 5,
+        "pin": 41
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 40
+      },
+      "b": {
+        "part": 16,
+        "pin": 4
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 41
+      },
+      "b": {
+        "part": 5,
+        "pin": 42
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 42
+      },
+      "b": {
+        "part": 5,
+        "pin": 43
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 43
+      },
+      "b": {
+        "part": 5,
+        "pin": 44
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 44
+      },
+      "b": {
+        "part": 5,
+        "pin": 45
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 5,
+        "pin": 45
+      },
+      "b": {
+        "part": 5,
+        "pin": 46
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 16,
+        "pin": 4
+      },
+      "b": {
+        "part": 16,
+        "pin": 5
+      }
+    },
+    {
+      "kind": "bridge",
+      "a": {
+        "part": 18,
+        "pin": 1
+      },
+      "b": {
+        "part": 18,
+        "pin": 2
+      }
+    }
+  ],
+  "sockets": [
+    "J1"
+  ],
+  "in_plugs": [
+    {
+      "net": 0,
+      "name": "J1 P2"
+    },
+    {
+      "net": 2,
+      "name": "J1 P3"
+    },
+    {
+      "net": 3,
+      "name": "J1 P4"
+    }
+  ]
+}

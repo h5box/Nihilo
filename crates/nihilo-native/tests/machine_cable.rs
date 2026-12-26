@@ -6,6 +6,7 @@ mod machines;
 use machines::{cut, made, written};
 use nihilo_ir::machine::MachineAction;
 use nihilo_ir::{Action, Fidelity};
+use nihilo_native::RunOptions;
 use std::process::Command;
 
 const FEED: &str = "use connector/header, world/bench-supply
@@ -300,6 +301,259 @@ fn nobody_shakes_the_supply_of_three() {
     println!("{low} V to {high} V, {} points", p.report.nodes[0].waves[0].points.len());
     // 0.36 A through 50 mohm.
     assert!(low > 11.98 && high < 11.984, "{low} V to {high} V");
+}
+
+/// A supply behind the switch of a stop, where nothing holds the voltage while it is open.
+const STOPPED: &str = "use passive, connector/header, world/bench-supply
+part Reservoir {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 1uF esr 20mohm }
+}
+part Stop {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus closed 0 0..1 \"the button\"
+    model { switch way P N ron 2mohm roff 1Mohm closed closed }
+}
+device Feed {
+    net V12 12V
+    net OUT
+    net GND ground
+OUTLETS
+    OUT -- empty: Res(22k) -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V12
+        bench.N -- GND
+        r: Reservoir
+        r.P -- V12
+        r.N -- GND
+        stop: Stop
+        stop.P -- V12
+        stop.N -- OUT
+    }
+    limits { supply-current 60A }
+}
+";
+/// What comes in reaches a great capacitor, from which something else is fed.
+const BOARD: &str = "use connector/header, world/bench-supply, world/bench-load
+part Small {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 1uF esr 20mohm }
+}
+part Great {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 100uF esr 20mohm }
+}
+part Ohm {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    model { resistor r P N ohms 0.1ohm }
+}
+device Board {
+    net V12 12V
+    net VBUS 12V
+    net VOUT 12V
+    net GND ground
+    in: Header4
+    in.P1 -- V12
+    in.P4 -- GND
+    harness {
+        bench: BenchSupply
+        bench.P -- V12
+        bench.N -- GND
+        c: Small
+        c.P -- V12
+        c.N -- GND
+        way: Ohm
+        way.P -- V12
+        way.N -- VBUS
+        bus: Great
+        bus.P -- VBUS
+        bus.N -- GND
+        next: Ohm
+        next.P -- VBUS
+        next.N -- VOUT
+        d: Small
+        d.P -- VOUT
+        d.N -- GND
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+    limits { supply-current 30A }
+}
+";
+
+fn stopped(name: &str, units: usize) -> machines::Made {
+    let each = |line: &dyn Fn(usize) -> String| (1..=units).map(line).collect::<String>();
+    let outlets = each(&|n| format!("    o{n}: Header4; o{n}.P1 -- OUT; o{n}.P4 -- GND\n"));
+    let boards = each(&|n| {
+        format!(
+            "    u{n}: Board {{ without bench }}\n    cable l{n} from feed/o{n} to u{n}/in \
+             {{ length 300mm; gauge 20; wire P1 to P1; wire P4 to P4 }}\n"
+        )
+    });
+    let machine = format!(
+        "use feed, board\nmachine Stopped {{\n    feed: Feed\n{boards}    limits {{ cable-drop 50% }}\n}}\n\
+         scenario loaded for 2ms {{ at 0ms set feed/bench.volts 12V }}\n"
+    );
+    made(&written(
+        name,
+        &[
+            ("nihilo.toml", "[machine]\nname = \"stopped\"\n"),
+            ("hw/main.nhl", &machine),
+            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
+            ("feed/hw/main.nhl", &STOPPED.replace("OUTLETS", &outlets)),
+            ("board/nihilo.toml", "[device]\nname = \"board\"\n"),
+            ("board/hw/main.nhl", BOARD),
+        ],
+    ))
+}
+
+fn closes(m: &machines::Made, t: f64, value: f64) -> (f64, MachineAction) {
+    let part = m.machine.design(0).part_by_path("stop").unwrap();
+    (t, MachineAction::Unit { unit: 0, action: Action::Set { part, stimulus: "closed".into(), value, over: 0.0 } })
+}
+
+/// The switch closes on three empty boards, each draws, and it opens again under load: what lies behind it has no
+/// capacitor, and each board is solved in two pieces with its great one between them.
+#[test]
+fn a_switch_before_three_units() {
+    let m = stopped("machine-stopped", 3);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    // Unit, s, A.
+    let steps = [(1, 1000e-6, 1.0), (2, 1100e-6, 2.0), (3, 1101e-6, 0.5), (1, 1300e-6, 0.0)];
+    let mut acts = vec![closes(&m, 100e-6, 1.0)];
+    acts.extend(steps.map(|(unit, t, value)| {
+        (t, MachineAction::Unit { unit, action: Action::Set { part: load, stimulus: "amps".into(), value, over: 0.0 } })
+    }));
+    acts.push(closes(&m, 1500e-6, 0.0));
+    let sc = m.with("loaded", &acts);
+    let d = &m.stand.whole.design;
+    let element = |name: &str, param: &str| {
+        let lead = &d.parts[d.part_by_path("l1").unwrap()];
+        lead.elements.iter().find(|e| e.name == name).unwrap().params[param]
+    };
+    let (ohms, henries, damping) = (element("w0", "ron"), element("l0", "henries"), element("z0", "ohms"));
+    let mut text = String::from("* stopped\nVs s 0 PWL(0 0 1n 12)\nRs s a 0.05\nRca a ka 0.02\nCa ka 0 1u IC=0\n");
+    text +=
+        "Vc c 0 PWL(0 0 100u 0 100.001u 1 1500u 1 1500.001u 0)\nSw a o c 0 way\n.model way sw(ron=2m roff=1meg vt=0.5 vh=0)\nRe o 0 22k\n";
+    for unit in 1..=3 {
+        text += &format!("Rw{unit} o m{unit} {ohms}\nL{unit} m{unit} i{unit} {henries}\nRz{unit} m{unit} i{unit} {damping}\n");
+        text += &format!("Rc{unit} i{unit} k{unit} 0.02\nC{unit} k{unit} 0 1u IC=0\nRa{unit} i{unit} b{unit} 0.1\n");
+        text += &format!("Rd{unit} b{unit} n{unit} 0.02\nCb{unit} n{unit} 0 100u IC=0\n");
+        text +=
+            &format!("Rb{unit} b{unit} v{unit} 0.1\nRe{unit} v{unit} e{unit} 0.02\nCe{unit} e{unit} 0 1u IC=0\nI{unit} v{unit} 0 PWL(0 0");
+        let mut now = 0.0;
+        for (_, t, amps) in steps.iter().filter(|s| s.0 == unit) {
+            text += &format!(" {t:e} {now} {:e} {amps}", t + 10e-9);
+            now = *amps;
+        }
+        text += ")\n";
+    }
+    text += ".options reltol=1e-5\n.tran 20n 2m 0 20n UIC\n.control\nrun\nset wr_singlescale\nset numdgt=9\nwrdata out.txt v(a) v(i1) v(b1) v(v1) v(i2) v(b2) v(v2) v(v3)\nquit\n.endc\n.end\n";
+    let dir = written("referee-stopped", &[("stopped.cir", &text)]);
+    let Ok(out) = Command::new("ngspice").current_dir(&dir).args(["-b", "stopped.cir"]).output() else { return println!("no ngspice") };
+    let table = std::fs::read_to_string(dir.join("out.txt")).unwrap_or_else(|_| panic!("{}", String::from_utf8_lossy(&out.stderr)));
+    let rows: Vec<Vec<f64>> = table.lines().map(|l| l.split_whitespace().filter_map(|x| x.parse().ok()).collect()).collect();
+    let nets = ["feed/V12", "u1/V12", "u1/VBUS", "u1/VOUT", "u2/V12", "u2/VBUS", "u2/VOUT", "u3/VOUT"];
+    for f in [Fidelity::Fast, Fidelity::Exact] {
+        let p = m.play(&sc, f, &nets);
+        // Of 12 V that come up at once.
+        let most = if f == Fidelity::Fast { 0.03 } else { 0.01 };
+        for (i, wave) in p.report.nodes[0].waves.iter().enumerate() {
+            let right: Vec<(f64, f64)> = rows.iter().filter(|r| r.len() == 9).map(|r| (r[0], r[i + 1])).collect();
+            let off = |t: f64| (at(&wave.points, t) - at(&right, t)).abs();
+            let worst = (0..18900).map(|n| 101e-6 + n as f64 * 0.1e-6).map(|t| (off(t), t)).max_by(|a, b| a.0.total_cmp(&b.0)).unwrap();
+            let end = |points: &[(f64, f64)]| at(points, 990e-6);
+            println!("{f:?} {}: {worst:?}, {} V {} V, {} points", nets[i], end(&wave.points), end(&right), wave.points.len());
+            assert!(worst.0 < most, "{f:?} {}: {worst:?}", nets[i]);
+            assert!((end(&wave.points) - end(&right)).abs() < 1e-3, "{f:?} {}: {} V, {} V", nets[i], end(&wave.points), end(&right));
+        }
+    }
+}
+
+/// How much work a second of `units` boards behind one switch is, each with a current that rises slowly all the time.
+fn work_behind_a_switch(units: usize) -> f64 {
+    let m = stopped(&format!("machine-stopped-{units}"), units);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    let ramp = |unit| {
+        let action = Action::Set { part: load, stimulus: "amps".into(), value: 1.0, over: 18e-3 };
+        (1e-3 + unit as f64 * 1e-6, MachineAction::Unit { unit, action })
+    };
+    let mut acts = vec![closes(&m, 100e-6, 1.0)];
+    acts.extend((1..=units).map(ramp));
+    let mut sc = m.with("loaded", &acts);
+    sc.duration = 20e-3;
+    let mut s = m.stand.start(Fidelity::Fast).unwrap();
+    m.stand.play(&mut s, &sc, &RunOptions::default()).unwrap();
+    s.pace().unwrap()
+}
+
+/// Units go at their own pace also when what they share is the far side of a switch.
+#[test]
+fn a_switch_does_not_tie_units_together() {
+    let (two, eight) = (work_behind_a_switch(2), work_behind_a_switch(8));
+    println!("{two:.3e} and {eight:.3e} for each second, {:.2} times", eight / two);
+    assert!(eight < 4.0 * two, "{two} {eight}");
+}
+
+/// How much work a second of `units` units on one supply is, each with a current that rises slowly all the time.
+fn work_of(units: usize) -> f64 {
+    let each = |line: &dyn Fn(usize) -> String| (1..=units).map(line).collect::<String>();
+    let feed = format!(
+        "use passive, connector/header, world/bench-supply\ndevice Feed {{\n    net V12 12V\n    net GND ground\n{}    \
+         V12 -- c: Cap(1uF) -- GND\n    harness {{ bench: BenchSupply; bench.P -- V12; bench.N -- GND }}\n    \
+         limits {{ supply-current 9A }}\n}}\n",
+        each(&|n| format!("    o{n}: Header4; o{n}.P1 -- V12; o{n}.P4 -- GND\n"))
+    );
+    let machine = format!(
+        "use feed, drain\nmachine Row {{\n    feed: Feed\n{}    limits {{ cable-drop 20% }}\n}}\n\
+         scenario loaded for 20ms {{ at 0ms set feed/bench.volts 12V }}\n",
+        each(&|n| {
+            let wires = "length 300mm; gauge 20; wire P1 to P1; wire P4 to P4";
+            format!("    u{n}: Drain {{ without bench }}\n    cable l{n} from feed/o{n} to u{n}/in {{ {wires} }}\n")
+        })
+    );
+    let root = written(
+        &format!("machine-row-{units}"),
+        &[
+            ("nihilo.toml", "[machine]\nname = \"row\"\n"),
+            ("hw/main.nhl", &machine),
+            ("feed/nihilo.toml", "[device]\nname = \"feed\"\n"),
+            ("feed/hw/main.nhl", &feed),
+            ("drain/nihilo.toml", "[device]\nname = \"drain\"\n"),
+            ("drain/hw/main.nhl", &DRAIN.replace("10uF", "100uF")),
+        ],
+    );
+    let m = made(&root);
+    let load = m.machine.design(1).part_by_path("load").unwrap();
+    let ramp = |unit| {
+        let action = Action::Set { part: load, stimulus: "amps".into(), value: 1.0, over: 18e-3 };
+        (1e-3 + unit as f64 * 1e-6, MachineAction::Unit { unit, action })
+    };
+    let steps: Vec<_> = (1..=units).map(ramp).collect();
+    let mut s = m.stand.start(Fidelity::Fast).unwrap();
+    m.stand.play(&mut s, &m.with("loaded", &steps), &RunOptions::default()).unwrap();
+    s.pace().unwrap()
+}
+
+/// Units that share nothing but a supply do not make each other's steps shorter.
+#[test]
+fn eight_units_are_four_times_the_work_of_two() {
+    let (two, eight) = (work_of(2), work_of(8));
+    println!("{two:.3e} and {eight:.3e} for each second, {:.2} times", eight / two);
+    assert!(eight < 4.0 * two, "{two} {eight}");
 }
 
 const HUB: &str = "use connector/header, world/bench-supply, mcu/ch32v003

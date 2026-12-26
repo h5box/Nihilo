@@ -11,15 +11,20 @@ use nihilo_ir::gear::{Cycloid, GearPart};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::sheet::Flange;
 use nihilo_ir::solid::{
-    Between, Bought, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS, Work,
+    Between, Bought, Drawn, Feature, Flat, Form, Geared, Load, Loop, MATERIALS, Made, Material, Pose, Push, Screwed, SolidSpec, THREADS,
+    Work,
 };
 use nihilo_ir::{Diag, Diags, Span, Unit};
 use std::rc::Rc;
 
 pub(crate) const SOLID_WORDS: &[&str] = &[
     "brief", "material", "made", "bought", "color", "box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel", "gear", "hold",
-    "load", "flange", "thin",
+    "load", "flange", "thin", "file",
 ];
+/// What a solid may say beside a `file`: the rest asks for sides that have no names there.
+const FILE_WORDS: &[&str] = &["brief", "material", "made", "bought", "color", "thin", "file"];
+/// What a 1 in an STL may be, mm.
+const UNITS: &Words<f64> = &[("mm", 1.0), ("cm", 10.0), ("m", 1000.0), ("inch", 25.4)];
 /// What the `mount` of a part may ask of the solid it is put into.
 const MOUNT_WORDS: &[&str] = &["box", "cylinder", "plate", "turned", "hole", "cut", "round", "bevel"];
 const FORMS: &[&str] = &["box", "cylinder", "plate", "turned"];
@@ -33,6 +38,8 @@ const AXES: &Words<(usize, bool)> = &[("x", (0, true)), ("y", (1, true)), ("z", 
 type Read<T> = Result<T, Diag>;
 /// Finds the part that a name in the source means.
 pub(crate) type FindPart<'a> = dyn Fn(&Word) -> Read<Rc<PartTemplate>> + 'a;
+/// What is in a file that this source names.
+pub(crate) type ReadFile<'a> = dyn Fn(&str, &Span) -> Read<Vec<u8>> + 'a;
 
 /// Where statements stand: in the solid itself, or in the `mount` of a part that sits in a side.
 struct Frame {
@@ -49,7 +56,7 @@ struct Reader<'a> {
     gears: &'a [Cycloid],
 }
 
-pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
+pub(crate) fn solid(n: &Node, find: &FindPart, read: &ReadFile, gears: &[Cycloid], diags: &mut Diags) -> Option<SolidSpec> {
     let mut a = Args::new(n);
     let name = match a.word("a name").and_then(|name| a.done().map(|()| name)) {
         Ok(name) => name,
@@ -60,11 +67,20 @@ pub(crate) fn solid(n: &Node, find: &FindPart, gears: &[Cycloid], diags: &mut Di
     };
     let before = diags.0.len();
     let block = n.block.as_deref().unwrap_or(&[]);
-    once(block, &["brief", "material", "made", "bought", "color"], diags);
+    once(block, &["brief", "material", "made", "bought", "color", "file"], diags);
+    let from_file = block.iter().any(|s| matches!(&s.kind, StmtKind::Node(n) if n.head.text == "file"));
+    let own = |s: &Stmt| {
+        Diag::error("E020", "a solid from a file is taken as it is").at(&s.span).help(
+        "do this in the program that drew the file, where its faces have names; beside `file` there may be material, made, color, bought, thin and brief",
+    )
+    };
     let mut r = Reader { solid: SolidSpec::new(name, ""), find, gears };
     let whole = Frame { prefix: String::new(), pose: Pose::default(), depth: None };
     for s in block {
         let done = match &s.kind {
+            StmtKind::Instance(_) if from_file => Err(own(s)),
+            StmtKind::Node(n) if from_file && SOLID_WORDS.contains(&&*n.head.text) && !FILE_WORDS.contains(&&*n.head.text) => Err(own(s)),
+            StmtKind::Node(n) if n.head.text == "file" => r.file(n, read, &s.span),
             StmtKind::Instance(i) => r.part(i, &s.span),
             StmtKind::Node(n) => match r.setting(n) {
                 Ok(true) => Ok(()),
@@ -118,6 +134,39 @@ impl Reader<'_> {
         }
         a.done()?;
         Ok(true)
+    }
+
+    /// `file "skins/trunk.stl" in mm`, `file "skins/trunk.step"`
+    fn file(&mut self, n: &Node, read: &ReadFile, span: &Span) -> Read<()> {
+        let mut a = Args::new(n);
+        let at = a.peek();
+        let file = a.string("a file in quotes")?;
+        let end = file.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase()).unwrap_or_default();
+        let next = a.peek();
+        let unit_mm = match (end.as_str(), a.eat("in")) {
+            ("stl", true) => Some(a.one_of("the unit of the file", UNITS)?),
+            ("stl", false) => {
+                return Err(Diag::error("E021", "an STL does not know in what it is measured").at(span).help(format!(
+                    "write what the program that wrote it was set to, mostly `file \"{file}\" in mm`; known are mm, cm, m and inch"
+                )));
+            }
+            ("step" | "stp", false) => None,
+            ("step" | "stp", true) => {
+                let what = "a STEP file says itself in what it is measured";
+                return Err(Diag::error("E021", what).at_opt(next.map(|a| &a.span)).help("leave out `in` and the unit"));
+            }
+            _ => {
+                return Err(Diag::error("E021", format!("{file} is neither an STL nor a STEP file"))
+                    .at_opt(at.map(|a| &a.span))
+                    .help("save it as one of the two in the program that drew it, with the ending .stl, .step or .stp"));
+            }
+        };
+        a.done()?;
+        let data = read(file, at.map_or(span, |a| &a.span))?;
+        let work = Work::File(Drawn { file: file.into(), unit_mm, data });
+        // Before a `thin` that stands above it.
+        self.solid.features.insert(0, Feature { name: "file".into(), work, span: Some(span.clone()) });
+        Ok(())
     }
 
     fn push(&mut self, frame: &Frame, name: &str, work: Work, span: &Span) {

@@ -2,7 +2,7 @@
 
 use crate::check::checked;
 use crate::stages::{currents_of, laid_out, unplayed};
-use crate::{Context, Done, Outcome, frame, pieces};
+use crate::{Context, Done, Outcome, bones, frame, openings, pieces};
 use nihilo_fab::{LayoutOptions, OwnSolid};
 use nihilo_ir::assembly::{AssemblySpec, Step};
 use nihilo_ir::gear::{Cycloid, GearPart};
@@ -10,7 +10,7 @@ use nihilo_ir::solid::{Load, Made as Way, Material, Push, SolidSpec, Work};
 use nihilo_ir::{Design, Diag, Diags};
 use nihilo_lab::kept::{self, Kept};
 use nihilo_lang::{Found, MachineProject, Project, compile_machine};
-use nihilo_solid::{Assembled, Holds, Mass, Solid, gear};
+use nihilo_solid::{Assembled, Holds, Mass, Mesh, Solid, gear};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -135,15 +135,24 @@ pub fn sheet(a: &Assembled) -> String {
     out
 }
 
-/// Its files by name; what is bought has none.
+/// Its files by name; what is bought has none. What came from a file goes out as it came in.
 pub fn files(m: &Made) -> Result<Vec<(String, Vec<u8>)>, Diags> {
     if m.spec.stock.is_some() {
         return Ok(Vec::new());
     }
     let name = &m.solid.name;
-    let step = m.solid.step()?.into_bytes();
-    let stl = m.solid.mesh(ERROR_MM)?.stl(name);
-    Ok(vec![(format!("{name}.step"), step), (format!("{name}.stl"), stl)])
+    let mut out = Vec::new();
+    if m.solid.is_exact() {
+        let step = m.spec.drawn().map_or_else(|| m.solid.step().map(String::into_bytes), |d| Ok(d.data.clone()))?;
+        out.push((format!("{name}.step"), step));
+    }
+    // Whoever prints an STL takes its numbers for millimetres.
+    let stl = match m.spec.drawn() {
+        Some(d) if d.unit_mm == Some(1.0) => d.data.clone(),
+        _ => m.solid.mesh(ERROR_MM)?.stl(name),
+    };
+    out.push((format!("{name}.stl"), stl));
+    Ok(out)
 }
 
 /// For the bill: how many of each there are in what is put together, and one of each that nobody puts anywhere.
@@ -164,6 +173,7 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
             material: m.spec.material.clone(),
             printed: m.spec.made == Way::Printed && m.spec.stock.is_none(),
             bought: m.spec.stock.is_some(),
+            exact: m.solid.is_exact(),
         }
     };
     // What an assembly turns in is no solid, and has to be bought all the same.
@@ -178,6 +188,7 @@ pub fn bodies(all: &[Made], together: &[Assembled]) -> Vec<OwnSolid> {
         material: String::new(),
         printed: false,
         bought: true,
+        exact: false,
     };
     all.iter().map(one).chain(screws.into_iter().map(screw)).collect()
 }
@@ -203,7 +214,8 @@ pub fn how(m: &Made) -> String {
         Way::Milled => "milled",
         Way::Sheet => "cut from a sheet",
     };
-    if m.spec.material.is_empty() { way.into() } else { format!("{way}, {}", m.spec.material) }
+    let from = m.spec.drawn().map_or(String::new(), |d| format!(", as in {}", d.file));
+    if m.spec.material.is_empty() { format!("{way}{from}") } else { format!("{way}, {}{from}", m.spec.material) }
 }
 
 pub fn size(m: &Made) -> [f64; 3] {
@@ -461,7 +473,9 @@ impl Written {
     }
 
     fn put(&mut self, name: &str, bytes: Vec<u8>) -> Result<(), Diag> {
-        nihilo_lang::replace_file(&self.dir.join(name), bytes).map_err(|e| self.failed(&e))?;
+        let path = self.dir.join(name);
+        path.parent().map_or(Ok(()), std::fs::create_dir_all).map_err(|e| self.failed(&e))?;
+        nihilo_lang::replace_file(&path, bytes).map_err(|e| self.failed(&e))?;
         self.names.push(format!("build/solids/{name}"));
         Ok(())
     }
@@ -497,11 +511,19 @@ fn of_machine(project: &MachineProject) -> Done {
     let mut text = frame::told(bodies, &frame);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
+        for (name, bytes) in bones::files(&frame, m)? {
+            out.put(&name, bytes)?;
+        }
+        for (a, behind) in frame.openings(m).iter().filter(|(_, b)| !b.cut.triangles.is_empty()) {
+            out.put(&openings::file(a), behind.cut.stl(&a.name))?;
+        }
         let (found, skipped) = crate::hits::ranges(m, Some(bodies));
         diags.extend(found);
         text += &skipped;
         if let Some(step) = frame.step(m)? {
             out.put("machine.step", step.into_bytes())?;
+        }
+        if m.links.iter().any(|l| l.body.is_some()) {
             out.put("machine.md", frame.sheet(m).into_bytes())?;
         }
     }
@@ -533,6 +555,7 @@ impl Solids {
         diags.extend(wrong);
         let mut reach = Vec::new();
         let mut guessed = None;
+        let mut cuts: Vec<(String, Mesh)> = Vec::new();
         if let Some(d) = compiled.design.as_ref().filter(|_| pieces::has_device(&compiled.assemblies) && !diags.has_errors()) {
             // As `fab` lays it out unless it is told otherwise.
             let shown = currents_of(&project);
@@ -551,12 +574,16 @@ impl Solids {
                     reach = there.reach();
                     let said = Diags(diags.0.clone());
                     together = pieces::finished(&compiled.assemblies, &all, there, &said, &mut diags);
+                    cuts = pieces::openings_of(&together, &there).into_iter().map(|(a, b)| (openings::file(a), b.cut)).collect();
                 }
                 Err(e) => diags.extend(e),
             }
         }
         for a in &together {
             out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
+        }
+        for (name, cut) in cuts.iter().filter(|c| !c.1.triangles.is_empty()) {
+            out.put(name, cut.stl(name))?;
         }
         let written = out.names;
         let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);

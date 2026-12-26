@@ -9,6 +9,8 @@ enum { TAG = 0x67, CALIBRATES = 51 };
 static const float USUAL_S = 0.3f;
 /* After a start the springs take the weight, in some 0.1 s. */
 static const float SETTLES_S = 0.3f, SETTLING_S = 0.02f;
+/* A joint that brakes while it is off needs 20 to 40 ms from the first word to move until it obeys. */
+static const float WAKES_S = 0.1f;
 /* After its way a servo needs some 60 ms until it is there, too. */
 static const float STANDS_S = 0.1f;
 
@@ -90,6 +92,7 @@ bool joint_group_start_some(joint_group *g, uint32_t which) {
         if (!cleared || g->out[i])
             g->now[i] = (motion_state){g->answer[i].position, 0, 0};
         g->idle[i] = 0;
+        g->ran[i] = false;
         g->out[i] = false;
         g->absent[i] = !(which >> i & 1);
         g->usual[i] = 0;
@@ -333,6 +336,12 @@ static void watch(joint_group *g) {
         wait_or_go_on(g);
 }
 
+/* Nobody sets out before all hold their load. */
+static bool wakes(const joint_group *g, int i) {
+    return g->state == JOINT_GROUP_ON && !g->absent[i] && !g->ran[i] && g->answer[i].state == JOINT_OFF &&
+           (float)g->since_start * g->config.period_s < WAKES_S;
+}
+
 int joint_group_tick(joint_group *g, joint_can_frame *out) {
     int frames = 0;
     if (g->state == JOINT_GROUP_ON) {
@@ -341,7 +350,10 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
     } else if (g->held) {
         hold(g);
     }
-    if (g->ticks < UINT32_MAX)
+    bool waits = false;
+    for (int i = 0; i < g->joints; i++)
+        waits |= wakes(g, i);
+    if (g->ticks < UINT32_MAX && !waits)
         g->ticks++;
     g->counter = (g->counter + 1) & 15;
     for (int i = 0; i < g->joints; i++) {
@@ -349,7 +361,7 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
         joint_can_command c = {.kind = JOINT_CAN_OFF, .counter = g->counter};
         if (g->held) {
             g->now[i] = motion_at(&g->way[i], (float)g->ticks * g->config.period_s);
-            if (g->idle[i] < UINT16_MAX)
+            if (g->idle[i] < UINT16_MAX && !wakes(g, i))
                 g->idle[i]++;
             /* At rest its last word counts, which another bus brings less often than every tick. */
             const bool lets_go = g->state == JOINT_GROUP_ON ? g->idle[i] > g->config.missing
@@ -406,8 +418,10 @@ int joint_group_tick(joint_group *g, joint_can_frame *out) {
 void joint_group_heard(joint_group *g, int joint, const joint_can_answer *a) {
     g->answer[joint] = *a;
     g->unheard[joint] = 0;
-    if (a->state == JOINT_RUNNING)
+    if (a->state == JOINT_RUNNING) {
         g->idle[joint] = 0;
+        g->ran[joint] = true;
+    }
     if (g->calibrates[joint] && a->state == JOINT_CALIBRATING)
         g->calibrates[joint] = CALIBRATES;
     else if (g->calibrates[joint] == CALIBRATES)

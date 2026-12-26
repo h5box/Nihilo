@@ -15,7 +15,8 @@ Settings are asked for once and kept in station.json:
     "lang"         "en" or "zh"
     "port"         serial port of the USB-serial adapter: COM5, /dev/ttyUSB0. Where the
                    board has a port of its own over USB it is found by itself; this
-                   names it if something else comes and goes at the same time
+                   names it if something else comes and goes at the same time. A USB-CAN
+                   adapter is a serial port as well, or can0 on Linux
     "flash"        command that writes the firmware; {image} stands for the file:
                    "wlink flash {image}"
     "instruments"  Python file that reads your instruments, see below
@@ -64,6 +65,7 @@ import os
 import random
 import re
 import shlex
+import struct
 import subprocess
 import sys
 import threading
@@ -106,6 +108,13 @@ TEXT = {
         "a USB adapter for RS-485 ({baud} baud) that switches between talking and listening by itself",
         "USB 转 RS-485 转换器（{baud} 波特，自动收发切换）",
     ),
+    "need_can": (
+        "a USB-CAN adapter for {rates} that is a serial port with the commands of slcan, such as a CANable 2.0{linux}",
+        "USB 转 CAN 适配器（{rates}），表现为串口并使用 slcan 命令，例如 CANable 2.0{linux}",
+    ),
+    "need_can_linux": (", or one that Linux shows as a network such as can0", "；或在 Linux 上显示为 can0 之类网络接口的适配器"),
+    "can_rate": ("{rate} bit/s", "{rate} bit/s"),
+    "can_rates": ("CAN FD, {rate} bit/s and {fast} bit/s for the data", "CAN FD，{rate} bit/s，数据段 {fast} bit/s"),
     "need_serial_volts": ("a USB-serial adapter for {volts} ({baud} baud)", "{volts} 电平的 USB 转串口线（{baud} 波特）"),
     "need_cable": (
         "a USB cable for data whose 5 V wire (red) is cut: the jig feeds the board, not the computer",
@@ -143,6 +152,16 @@ TEXT = {
         "RS-485 adapter: its A (D+) to {a}, its B (D-) to {b}, its GND to {gnd}. If no board answers, swap A and B: makers do not agree on the names.",
         "RS-485 转换器：A（D+）接 {a}，B（D-）接 {b}，GND 接 {gnd}。如果每块板子都没有回答，把 A 和 B 对调：各厂家的叫法不一致。",
     ),
+    "wire_can": (
+        "CAN adapter: its CAN_H to {h}, its CAN_L to {l}, its GND to {gnd}. {end}",
+        "CAN 适配器：CAN_H 接 {h}，CAN_L 接 {l}，GND 接 {gnd}。{end}",
+    ),
+    "wire_can_end": ("Switch the resistor of 120 ohm in it on: the board has none.", "打开适配器内的 120 欧终端电阻：板上没有。"),
+    "wire_can_open": (
+        "Switch the resistor of 120 ohm in it off: with it a board would pass that lacks its own.",
+        "关闭适配器内的 120 欧终端电阻：否则漏贴终端电阻的板子也会通过。",
+    ),
+    "wire_can_up": ("If Linux shows it as can0, switch it on once: {command}", "如果 Linux 把它显示为 can0，先启用一次：{command}"),
     "wire_serial": ("Serial adapter: its RX to {tx}, its TX to {rx}, its GND to {gnd}.", "串口线：RX 接 {tx}，TX 接 {rx}，GND 接 {gnd}。"),
     "wire_listen": ("Serial adapter: its RX to {tx}, its GND to {gnd}. Its TX stays free.", "串口线：RX 接 {tx}，GND 接 {gnd}。TX 不接。"),
     "wire_cable": (
@@ -256,6 +275,7 @@ TEXT = {
     ),
     "unfelt_turn": ("Into {plugs} both ways round: each way has contacts of its own.", "{plugs} 要正反各插一次：两面用的触点不同。"),
     "port_none": ("I see no serial port. Plug the USB-serial adapter in and press Enter (or type its name): ", "没有找到串口。请插上 USB 转串口线后按回车（或直接输入串口名）："),
+    "port_none_can": ("I see no USB-CAN adapter. Plug it in and press Enter (or type the name of its port): ", "没有找到 USB 转 CAN 适配器。请插上后按回车（或直接输入端口名）："),
     "port_which": ("Which serial port leads to the jig?", "治具接在哪个串口上？"),
     "port_number": ("Number or name: ", "输入序号或名称："),
     "port_bad": ("I cannot open {port}: {why}", "无法打开 {port}：{why}"),
@@ -705,6 +725,205 @@ def list_ports():
     return sorted(glob.glob("/dev/ttyUSB*") + glob.glob("/dev/ttyACM*"), key=by_number)
 
 
+# ---------------------------------------------------------------- the CAN adapter
+
+FD_LENGTHS = [0, 1, 2, 3, 4, 5, 6, 7, 8, 12, 16, 20, 24, 32, 48, 64]
+
+
+class Frame:
+    """One frame of a CAN bus. The plan writes them as candump of can-utils does: `123#DEADBEEF`, `12345678#R2`,
+    with data at the second rate of CAN FD `123##1DEADBEEF`, with one rate `123##0DEADBEEF`."""
+
+    TEXT = re.compile(r"^([0-9A-F]{3}|[0-9A-F]{8})#(?:(#)([01])|(R)([0-8]?)$)?((?:[0-9A-F]{2})*)$", re.I)
+
+    def __init__(self, name, extended, data=b"", fd=False, fast=False, remote=None):
+        self.name, self.extended, self.data = name, extended, data
+        # `remote`: how many bytes it asks for.
+        self.fd, self.fast, self.remote = fd, fast, remote
+
+    @classmethod
+    def of(cls, text):
+        found = cls.TEXT.match(text.strip())
+        if not found:
+            raise ValueError("%s is no CAN frame" % text)
+        name, fd, fast, remote, asks, data = found.groups()
+        remote = int(asks or 0) if remote else None
+        return cls(int(name, 16), len(name) == 8, bytes.fromhex(data), bool(fd), fast == "1", remote)
+
+    def text(self):
+        name = ("%08X" if self.extended else "%03X") % self.name
+        if self.remote is not None:
+            return "%s#R%d" % (name, self.remote)
+        return "%s#%s%s" % (name, "#%d" % self.fast if self.fd else "", self.data.hex().upper())
+
+
+def can_nets():
+    """Adapters that Linux shows as networks."""
+    found = []
+    for path in sorted(glob.glob("/sys/class/net/*/type"), key=by_number):
+        try:
+            with open(path) as f:
+                # ARPHRD_CAN
+                if f.read().strip() == "280":
+                    found.append(os.path.basename(os.path.dirname(path)))
+        except OSError:  # Has just gone.
+            pass
+    return found
+
+
+def can_up(name, line):
+    """The command that switches such a network on."""
+    fast = line["can"]["fast"]
+    return "sudo ip link set %s up type can bitrate %d%s" % (name, line["baud"], " dbitrate %d fd on" % fast if fast else "")
+
+
+class NetworkCan:
+    """An adapter that Linux shows as a network."""
+
+    def __init__(self, name, line):
+        import socket
+
+        with open("/sys/class/net/%s/flags" % name) as f:
+            if not int(f.read(), 16) & 1:
+                raise OSError("switch it on first: %s" % can_up(name, line))
+        self.socket = socket.socket(socket.AF_CAN, socket.SOCK_RAW, socket.CAN_RAW)
+        try:
+            if line["can"]["fast"]:
+                self.socket.setsockopt(socket.SOL_CAN_RAW, socket.CAN_RAW_FD_FRAMES, 1)
+            self.socket.settimeout(0.05)
+            self.socket.bind((name,))
+        except OSError:
+            self.socket.close()
+            raise
+
+    # struct can_frame has 16 bytes, struct canfd_frame 72: name, length, flags, 2 of nothing, data.
+    EXTENDED, REMOTE, TROUBLE, FAST = 0x80000000, 0x40000000, 0x20000000, 0x01
+
+    def read(self):
+        import socket
+
+        try:
+            data = self.socket.recv(72)
+        except socket.timeout:
+            return b""
+        name, length, flags = struct.unpack("=IBB", data[:6])
+        if name & self.TROUBLE:
+            return b""
+        extended, fd = bool(name & self.EXTENDED), len(data) == 72
+        frame = Frame(name & (0x1FFFFFFF if extended else 0x7FF), extended, data[8 : 8 + length], fd, fd and bool(flags & self.FAST))
+        if name & self.REMOTE:
+            frame.remote = length
+        return (frame.text() + "\n").encode()
+
+    def write(self, data):
+        import errno
+
+        for text in data.decode().split():
+            f = Frame.of(text)
+            name = f.name | (self.EXTENDED if f.extended else 0) | (0 if f.remote is None else self.REMOTE)
+            length = len(f.data) if f.remote is None else f.remote
+            head = struct.pack("=IBBH", name, length, self.FAST if f.fast else 0, 0)
+            try:
+                self.socket.send((head + f.data).ljust(72 if f.fd else 16, b"\0"))
+            except OSError as e:
+                # Others still wait, for no board takes them: then this one says nothing, and that is told.
+                if e.errno != errno.ENOBUFS:
+                    raise
+
+    def hold_low(self, low):
+        pass
+
+    def close(self):
+        self.socket.close()
+
+
+class SerialCan:
+    """An adapter that is a serial port with the commands of slcan, those of CAN FD as the firmware of the CANable 2.0
+    has them."""
+
+    RATES = {10000: "S0", 20000: "S1", 50000: "S2", 100000: "S3", 125000: "S4", 250000: "S5", 500000: "S6", 1000000: "S8"}
+    FAST = {0: "", 2000000: "Y2", 5000000: "Y5"}
+    LINE = re.compile(rb"^(?:([trdb])([0-9A-Fa-f]{3})|([TRDB])([0-9A-Fa-f]{8}))([0-9A-Fa-f])([0-9A-Fa-f]*)$")
+
+    def __init__(self, port, line):
+        self.port = port
+        self.rest = b""
+        rate, fast = self.RATES.get(line["baud"]), self.FAST.get(line["can"]["fast"])
+        try:
+            if rate is None or fast is None:
+                raise OSError("no command of slcan sets %d and %d bit/s" % (line["baud"], line["can"]["fast"]))
+            # Closed it takes its settings, and every one of them tells its version.
+            self.tell("C", "V")
+            end = time.monotonic() + 1.0
+            while not re.search(rb"[0-9A-Za-z]", self.port.read()):
+                if time.monotonic() > end:
+                    raise OSError("this is no CAN adapter with the commands of slcan: it does not tell its version")
+            # Without repeating what nobody takes: it would reach the next board.
+            self.tell(*filter(None, [rate, fast, "A0", "O"]))
+        except PORT_ERRORS:
+            self.port.close()
+            raise
+
+    def tell(self, *commands):
+        self.port.write("".join(c + "\r" for c in commands).encode())
+
+    def read(self):
+        *lines, self.rest = re.split(rb"[\r\n\x07]", self.rest + self.port.read())
+        frames = [self.frame(l) for l in lines]
+        return "".join(f.text() + "\n" for f in frames if f).encode()
+
+    def frame(self, line):
+        """None for whatever else it says."""
+        found = self.LINE.match(line)
+        if not found:
+            return None
+        kind = (found.group(1) or found.group(3)).decode()
+        name, extended = int(found.group(2) or found.group(4), 16), kind.isupper()
+        kind, length = kind.lower(), int(found.group(5), 16)
+        fd = kind in "db"
+        if length > 8 and not fd:
+            return None
+        if kind == "r":
+            return Frame(name, extended, remote=length)
+        # Some write the time behind it.
+        digits = found.group(6)[: 2 * FD_LENGTHS[length]].decode()
+        if len(digits) < 2 * FD_LENGTHS[length]:
+            return None
+        return Frame(name, extended, bytes.fromhex(digits), fd, kind == "b")
+
+    def write(self, data):
+        for text in data.decode().split():
+            f = Frame.of(text)
+            kind = "r" if f.remote is not None else ("b" if f.fast else "d") if f.fd else "t"
+            name = "%08X" % f.name if f.extended else "%03X" % f.name
+            length = FD_LENGTHS.index(len(f.data)) if f.remote is None else f.remote
+            self.tell("%s%s%X%s" % (kind.upper() if f.extended else kind, name, length, f.data.hex().upper()))
+
+    def hold_low(self, low):
+        pass
+
+    def close(self):
+        try:
+            self.tell("C")
+        except PORT_ERRORS:  # The cable is out already.
+            pass
+        self.port.close()
+
+
+def open_line(name, line):
+    """What the plan talks to a board through."""
+    if not line.get("can"):
+        return open_port(name, line["baud"])
+    if name in can_nets():
+        return NetworkCan(name, line)
+    # The speed means nothing on such a port.
+    return SerialCan(open_port(name, 115200), line)
+
+
+def list_lines(line):
+    return list_ports() + (can_nets() if line.get("can") else [])
+
+
 def by_number(name):
     """COM3 comes before COM10."""
     letters, digits = re.match(r"(.*?)([0-9]*)$", name).groups()
@@ -1028,7 +1247,7 @@ class Bench:
         while True:
             port = self.station.get("port") or self.choose_port(refused)
             try:
-                self.line = Listener(open_port(port, line["baud"]), line)
+                self.line = Listener(open_line(port, line), line)
                 self.station.set("port", port)
                 return
             except PORT_ERRORS as e:
@@ -1037,10 +1256,11 @@ class Bench:
                 refused = port
 
     def choose_port(self, refused):
+        line = self.plan.data["serial"]
         while True:
-            ports = list_ports()
+            ports = list_lines(line)
             if not ports:
-                name = ask(say("port_none"))
+                name = ask(say("port_none_can" if line.get("can") else "port_none"))
                 if name:
                     return name
                 continue
@@ -1163,8 +1383,12 @@ class Bench:
     def heard(self):
         return self.line.heard()
 
-    def send(self, text):
+    def send(self, text, then=()):
+        begun = time.monotonic()
         self.line.write(text + "\n")
+        for at, more in then:
+            time.sleep(max(0.0, begun + at - time.monotonic()))
+            self.line.write(more + "\n")
 
     def look(self, _step):
         pass
@@ -1290,7 +1514,7 @@ class PracticeBench(Bench):
     def heard(self):
         return self.text
 
-    def send(self, text):
+    def send(self, text, then=()):
         pass
 
     def look(self, step):
@@ -1387,7 +1611,7 @@ class Test:
                 time.sleep(a.get("after_seconds", 0))
             self.port(i)
             self.from_now()
-            self.bench.send(a["text"])
+            self.bench.send(a["text"], a.get("then", ()))
         elif kind == "operator":
             self.operate(i, a)
         else:
@@ -1688,7 +1912,11 @@ def introduce(plan, practice):
         things.append(say("need_meter"))
     if plan.does("flash"):
         things.append(say("need_tool"))
-    if data.get("serial") and data["serial"].get("pair"):
+    if data.get("serial") and data["serial"].get("can"):
+        rate, fast = data["serial"]["baud"], data["serial"]["can"]["fast"]
+        linux = say("need_can_linux") if sys.platform.startswith("linux") else ""
+        things.append(say("need_can", rates=say("can_rates" if fast else "can_rate", rate=rate, fast=fast), linux=linux))
+    elif data.get("serial") and data["serial"].get("pair"):
         things.append(say("need_pair", baud=data["serial"]["baud"]))
     elif data.get("serial"):
         volts = data.get("serial_volts")
@@ -1716,7 +1944,12 @@ def introduce(plan, practice):
     ground = plan.contact(plan.ground)
     if data.get("serial"):
         port = data["serial"]
-        if port.get("pair"):
+        if port.get("can"):
+            end = say("wire_can_end" if port["can"]["resistor"] else "wire_can_open")
+            print("  " + say("wire_can", end=end, h=plan.contact(port["tx"]), l=plan.contact(port["rx"]), gnd=ground))
+            if sys.platform.startswith("linux"):
+                print("  " + say("wire_can_up", command=can_up("can0", port)))
+        elif port.get("pair"):
             print("  " + say("wire_pair", a=plan.contact(port["tx"]), b=plan.contact(port["rx"]), gnd=ground))
         elif port["rx"] is None:
             print("  " + say("wire_listen", tx=plan.contact(port["tx"]), gnd=ground))
@@ -1834,10 +2067,11 @@ def check(plan, station):
     """Whether everything is there before the first board comes."""
     fine = True
     if plan.data.get("serial"):
-        ports = [station.get("port")] if station.get("port") else list_ports()
+        line = plan.data["serial"]
+        ports = [station.get("port")] if station.get("port") else list_lines(line)
         for port in ports[:1]:
             try:
-                open_port(port, plan.data["serial"]["baud"]).close()
+                open_line(port, line).close()
                 print(say("ready_port", port=port))
             except PORT_ERRORS as e:
                 print(say("port_bad", port=port, why=e))

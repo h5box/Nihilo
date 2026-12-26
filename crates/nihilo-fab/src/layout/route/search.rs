@@ -123,8 +123,11 @@ pub struct Search {
     heap: BinaryHeap<Reverse<(u32, u32, u32)>>,
     /// States looked at so far: a measure of time that is the same everywhere.
     pub effort: u64,
+    /// A search that may push others aside begins in the pocket if an end lies in one. From outside it would
+    /// look at the whole board before it paid for breaking in; from inside it pays first and goes straight on.
+    pub from_pockets: bool,
     /// The effort after which nothing is found any more.
-    most: u64,
+    pub most: u64,
     /// Where the last search looked.
     pub seen: Field,
 }
@@ -185,6 +188,7 @@ impl Search {
             round: 0,
             heap: BinaryHeap::new(),
             effort: 0,
+            from_pockets: false,
             most,
             seen: Field::EMPTY,
         }
@@ -193,10 +197,26 @@ impl Search {
     /// A cheap way and its price. Every node remembers only the best way to it,
     /// so bends are not always counted right.
     pub fn quick(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
-        if e.pressure >= HARD && e.to_plane.is_none() && self.is_enclosed(&Walk::new(r, extra, prices, e)) {
-            return None;
+        if e.to_plane.is_none() && (e.pressure >= HARD || self.from_pockets) {
+            let alone = Errand { pressure: HARD, ..*e };
+            match self.pocket_of(&Walk::new(r, extra, prices, &alone)) {
+                Some(_) if e.pressure >= HARD => return None,
+                Some(1) => return self.quick_back(r, extra, prices, e),
+                _ => {}
+            }
         }
         self.spaced(r, e, |search, e| search.any(r, extra, prices, e))
+    }
+
+    /// The same from the other end.
+    fn quick_back(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
+        let (from, others) = e.to.split_at(e.aim);
+        let to: Vec<End> = e.from.iter().chain(others).copied().collect();
+        let back = Errand { from, to: &to, aim: e.from.len(), ..*e };
+        let (mut path, price) = self.spaced(r, &back, |search, e| search.any(r, extra, prices, e))?;
+        path.nodes.reverse();
+        path.wide.reverse();
+        Some((path, price))
     }
 
     /// The cheapest way and its price.
@@ -217,9 +237,9 @@ impl Search {
         }
     }
 
-    /// Whether one of the two ends lies in a small pocket without a way out. A search would look at the
-    /// whole board before it knew.
-    fn is_enclosed(&mut self, w: &Walk<false>) -> bool {
+    /// Which of the two ends lies in a small pocket without a way out, if one does. A search would look at
+    /// the whole board before it knew.
+    fn pocket_of(&mut self, w: &Walk<false>) -> Option<usize> {
         self.begin(w);
         let sides = [2 * u64::from(self.round), 2 * u64::from(self.round) + 1];
         let mut open = [w.errand.from, w.errand.to].map(|ends| ends.iter().map(|end| end.node as usize).collect::<Vec<_>>());
@@ -229,7 +249,7 @@ impl Search {
         // By turns, so that the smaller pocket ends the search.
         for _ in 0..POCKET {
             for i in 0..2 {
-                let Some(node) = open[i].pop() else { return true };
+                let Some(node) = open[i].pop() else { return Some(i) };
                 self.effort += 1;
                 let along = (0..DIRECTIONS).filter_map(|d| {
                     let next = node.wrapping_add_signed(w.step[d]);
@@ -239,7 +259,7 @@ impl Search {
                 for (next, free) in along.chain(through) {
                     // The end itself may lie where nothing else may.
                     if self.pocket[next] == sides[1 - i] {
-                        return false;
+                        return None;
                     }
                     if free && self.pocket[next] != sides[i] {
                         self.pocket[next] = sides[i];
@@ -248,7 +268,7 @@ impl Search {
                 }
             }
         }
-        false
+        None
     }
 
     fn any(&mut self, r: &Raster, extra: &[u16], prices: &Prices, e: &Errand) -> Option<(Path, u32)> {
@@ -883,12 +903,54 @@ mod tests {
                 limit: u32::MAX,
             };
             let mut search = Search::new(&r, u64::MAX);
-            let enclosed = search.is_enclosed(&Walk::new(&r, &extra, &prices, &e));
+            let enclosed = search.pocket_of(&Walk::new(&r, &extra, &prices, &e)).is_some();
             let found = search.any(&r, &extra, &prices, &e).filter(|(_, price)| *price < HARD);
             assert!(!enclosed || found.is_none(), "round {round}");
             seen[usize::from(enclosed)] += 1;
         }
         assert!(seen.iter().all(|n| *n > 40), "{seen:?}");
+    }
+
+    /// Who may push others aside gets the same way from inside a pocket as from outside, in the same direction.
+    #[test]
+    fn a_way_out_of_a_pocket_is_as_good_as_the_way_in() {
+        let mut rng = Random(12);
+        let prices = Prices { step: [[[10, 14]; MOST_LAYERS]; 2], via: [60, 90], bend: [8, 40], thin: [30, 300], tight: 20 };
+        let mut back = 0;
+        for round in 0..2000 {
+            let r = random(&mut rng, [2, 2, 4, 3][round % 4]);
+            let extra = vec![0; r.nodes()];
+            let open: Vec<u32> = (0..r.nodes() as u32).filter(|k| r.may_pass(*k as usize, ME)).collect();
+            let mut end = || [End { node: open[rng.below(open.len())], ways: 0xff }];
+            let (from, to) = (end(), end());
+            if from[0].node == to[0].node {
+                continue;
+            }
+            let e = Errand {
+                owner: ME,
+                supply: round % 8 > 3,
+                from: &from,
+                to: &to,
+                aim: 1,
+                to_plane: None,
+                near_pads: &[],
+                vias: &[],
+                pressure: 25,
+                limit: u32::MAX,
+            };
+            let mut search = Search::new(&r, u64::MAX);
+            let there = search.quick(&r, &extra, &prices, &e);
+            back += usize::from(search.pocket_of(&Walk::new(&r, &extra, &prices, &Errand { pressure: HARD, ..e })) == Some(1));
+            search.from_pockets = true;
+            let other = search.quick(&r, &extra, &prices, &e);
+            assert_eq!(there.is_some(), other.is_some(), "round {round}");
+            let (Some((there, _)), Some((other, _))) = (there, other) else { continue };
+            let ends = (other.nodes[0], other.nodes[other.nodes.len() - 1]);
+            assert_eq!(ends, (from[0].node, to[0].node), "round {round}");
+            let price = |p: &Path| search.again(&r, &extra, &prices, &e, &p.nodes).expect("the way exists").1;
+            assert!(price(&other) * 10 <= price(&there) * 13, "round {round}: {} {}", price(&other), price(&there));
+        }
+        assert!(back > 40, "{back}");
     }
 
     #[test]

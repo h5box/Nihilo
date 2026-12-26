@@ -96,6 +96,9 @@ scenario shorted for 40ms {
     expect volts VOUT 0.15V..0.32V from 5.3ms to 6.8ms
     expect volts VOUT -20mV..10mV from 7.8ms to 11ms
     expect volts VOUT 1.789V..1.811V from 34ms
+    // 3.5 A, the limit, make 0.28 V in the low side and the 5 mohm behind it. No pulse may bring more, the first after the
+    // output broke down least of all.
+    expect volts SW -0.285V.. from 1ms to 7ms
 }
 
 // It begins at 2.5 V.

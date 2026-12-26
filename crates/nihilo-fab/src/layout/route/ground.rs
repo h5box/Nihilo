@@ -207,6 +207,14 @@ impl Router<'_> {
         None
     }
 
+    /// Groups of pads of a net that is not on the board at the moment, beside the largest.
+    pub fn loose_groups(&self, n: usize) -> usize {
+        let mut groups = self.ground_groups(&self.nets[n], &self.areas(n)).of_pads;
+        groups.sort_unstable();
+        groups.dedup();
+        groups.len().saturating_sub(1)
+    }
+
     fn ground_groups(&self, net: &Net, areas: &Areas) -> Groups {
         let r = &self.raster;
         let (pieces, pads) = (areas.size.len(), net.pads.len());

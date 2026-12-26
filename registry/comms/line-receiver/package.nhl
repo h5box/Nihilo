@@ -55,7 +55,8 @@ part Am26lv32 {
         opamp compare4 4A 4B y4 VCC GND gbw 10GHz slew 100e6 ohms 1ohm
         switch enable4 y4 4Y ron 33ohm
     }
-    rating { theta-ja 84.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 15kV }
+    // Contact: IEC 61000-4-2.
+    rating { theta-ja 84.6C/W; junction ..150C; ambient -40C..85C; esd-hbm 15kV; esd-bus 8kV }
     behavior "am26lv32.c" { symbol am26lv32; supply VCC on 2.7V off 2.5V }
     source {
         maker "Texas Instruments"; mpn "AM26LV32EIDR"; lcsc "C527448"; cpl 270deg

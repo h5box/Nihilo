@@ -144,21 +144,26 @@ fn crowded(m: &Model, found: &[Placement], clashes: &[(PartId, Option<PartId>, C
     let named: Vec<String> = clashes.iter().take(SEVERAL).map(|(a, b, c)| says(d, *a, *b, *c)).collect();
     let more = clashes.len() - named.len();
     let more = if more > 0 { format!(", and {more} more") } else { String::new() };
+    let needed = |layer: Face| m.items.iter().filter(|i| !i.reaches_out).map(|i| i.surface(layer)).sum::<f64>();
+    let there = m.board.surface();
+    let share = |layer: Face| needed(layer) / there;
+    let sides = [(Face::Top, "component"), (Face::Bottom, "solder")].into_iter().filter(|(layer, _)| needed(*layer) > 0.0);
+    let full: Vec<String> = sides.map(|(layer, side)| format!("{:.0} of {there:.0} mm² of the {side} side", needed(layer))).collect();
     let text = format!(
-        "the parts do not fit on a board of {} x {}; in the best arrangement found {}{more}",
+        "the parts do not fit on a board of {} x {} (they take {}); in the best arrangement found {}{more}",
         mm(m.board.width),
         mm(m.board.height),
+        full.join(" and "),
         named.join(", ")
     );
-    let share = |layer: Face| {
-        let needed: f64 = m.items.iter().filter(|i| !i.reaches_out).map(|i| i.surface(layer)).sum();
-        needed / m.board.surface()
-    };
+    let stands =
+        |p: &Placement| json!({ "part": d.parts[p.part].path, "x_mm": p.x_mm, "y_mm": p.y_mm, "rot_deg": p.rot_deg, "face": p.face });
     let all = |c: &(PartId, Option<PartId>, Clash)| json!({ "part": d.parts[c.0].path, "other": c.1.map(|b| &d.parts[b].path), "clash": name_of(c.2) });
     let data = json!({
         "clashes": clashes.iter().map(all).collect::<Vec<_>>(),
         "surface_needed": { "component_side": share(Face::Top), "solder_side": share(Face::Bottom) },
         "parts": found.len(),
+        "arrangement": found.iter().map(stands).collect::<Vec<_>>(),
     });
     let mut diag = Diag::error("F001", text).data(data).help(LARGER);
     let parts: BTreeSet<PartId> = clashes.iter().take(SEVERAL).flat_map(|c| [Some(c.0), c.1]).flatten().collect();

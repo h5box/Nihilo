@@ -328,6 +328,25 @@ fn a_button_that_is_pressed_twice() {
     assert!(plan.steps.iter().any(|s| matches!(s.action, TestAction::Operator { ref acts, .. } if !acts.is_empty())), "{:?}", plan.steps);
 }
 
+/// Two that lie side by side: whoever presses one has seen that the net is well soldered, and nothing of the other.
+/// Without a contact at the net nobody can tell what a finger does, and that is said.
+#[test]
+fn every_button_gets_a_finger() {
+    let scenario = "scenario up for 1s {\n    expect term \"hello\" by 200ms\n}\n";
+    let pressed = |more: &str| {
+        let hardware = format!("    net PRESS\n    mcu.in(key) -- PRESS -- sw: Button -- GND\n    PRESS -- other: Button -- GND\n{more}");
+        let (d, plan, _) = chip(&hardware, scenario, COUNTS);
+        let steps = |path: &str| {
+            let id = d.part_by_path(path).unwrap();
+            plan.steps.iter().filter(|s| matches!(s.action, TestAction::MeasureOhms { held: Some(b), .. } if b == id)).count()
+        };
+        let told: Vec<String> = notes(&plan, "Q015").iter().flat_map(|n| n.subject.clone()).collect();
+        (steps("sw"), steps("other"), told)
+    };
+    assert_eq!(pressed("    tp: TestPoint\n    tp.P -- PRESS\n"), (1, 1, vec![]));
+    assert_eq!(pressed(""), (0, 0, vec!["other".into(), "sw".into()]));
+}
+
 /// Runs and pauses in turns, and says so when the button is let go.
 const TURNS: &str = r#"
 #include "board.h"

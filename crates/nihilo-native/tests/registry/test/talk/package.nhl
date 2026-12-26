@@ -414,3 +414,12 @@ part Motor {
     model { resistor r P N ohms 10ohm; inductor l P N henries 1H dcr 100ohm; diode d P N is 1e-12 }
     behavior "talk.c" { symbol motor }
 }
+
+part Link {
+    class harness
+    brief "A wire that comes off"
+    stimulus closed 1 0..1 "whether it is there"
+    pin 1 A passive
+    pin 2 B passive
+    model { switch s A B ron 0.1mohm roff 1e12ohm closed closed }
+}

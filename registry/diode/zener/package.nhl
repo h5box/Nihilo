@@ -1,5 +1,5 @@
-package "1.1.0"
-brief "Zener diodes, 350 mW, SOD-123"
+package "1.2.0"
+brief "Zener diodes, SOD-123: for some milliamperes, and one for 50 uA"
 
 // Datasheet BZT52C2V0 to BZT52C75 of Zhuhai Hongjiacheng, Rev 2.1, pages 1 to 4.
 part Zener {
@@ -27,4 +27,37 @@ part Zener {
         pin1 -2.5mm 0mm
     }
     body 2.85mm x 1.8mm x 1.35mm color "#202020"
+}
+
+// onsemi MMSZ4678T1/D, Rev. 12 of April 2018, pages 1, 3, 5 and 6. The voltage of a common Zener diode of 5 V is stated at
+// 5 mA, and what it lets through below nobody promises. This series is measured at 50 uA: for thresholds that cost nothing.
+part Mmsz4689 {
+    class diode
+    brief "MMSZ4689T1G, Zener diode, 5.1 V at 50 uA, 4.85 V to 5.36 V, 500 mW, SOD-123"
+    pin 1 K passive
+    pin 2 A passive
+    // Written from the higher voltage to the lower, as it clamps.
+    through K A
+    // `knee` is the foot of the curve of figure 8, half a volt for ten times the current up to 0.1 mA, laid through 5.1 V at
+    // 50 uA; `d` is the steep part above. Forward 0.9 V at 10 mA is the most that the table allows. Left out: that pieces
+    // differ by 5 %, and that the voltage moves with the temperature.
+    model {
+        diode knee K A is 2.95e-15A n 8.4
+        diode d A K is 7.8e-18A n 1 rs 1ohm cj 95pF bv 5.5V rbv 5ohm
+    }
+    // 500 mW divided by the highest voltage; the maker names no current.
+    rating { amps 93mA; watts 500mW; theta-ja 340C/W; junction -55C..150C; esd-hbm 16kV }
+    source {
+        maker "onsemi"; mpn "MMSZ4689T1G"; lcsc "C236187"; cpl 0deg
+        price 0.0574USD from 10; price 0.0436USD from 100; price 0.0367USD from 300
+        price 0.0264USD from 3000; price 0.0222USD from 6000; price 0.0202USD from 9000
+        as-of "2026-12-25"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b9426c1ca5be184d5f61d0c334877f6f.pdf"
+    }
+    // Page 6, "Soldering footprint".
+    footprint "SOD-123" {
+        pad 1 rect 0.91mm x 1.22mm at -1.635mm 0mm
+        pad 2 rect 0.91mm x 1.22mm at 1.635mm 0mm
+        pin1 -2.5mm 0mm
+    }
+    body 2.84mm x 1.8mm x 1.35mm color "#202020"
 }

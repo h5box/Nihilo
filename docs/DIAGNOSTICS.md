@@ -89,6 +89,12 @@ An option or a command that does not exist, or a value it does not take. With `-
 answer is an object like any other; `nihilo sim --help` lists what `sim` takes. The exit code
 is 2, not 1 as for a device with errors.
 
+### E005 - A file of another program cannot be taken over
+
+`nihilo import` reads symbols and footprints of KiCad 6 and newer and the `.model` lines of diodes and of bipolar
+transistors. The message says what the file has that a package cannot hold, such as a pad that is turned by 45 degrees or a
+`.subckt`. Change it there, or write that line of the package yourself: docs/PACKAGES.md.
+
 ### E010 - Nothing by that name
 
 There is no such package, or it is damaged. `nihilo add` without arguments lists all
@@ -596,7 +602,7 @@ Above three quarters routing gets hard, above one the parts do not fit. Enlarge
 `limits { size .. }` is the outer size. Walls and gaps count; so do the tallest part and
 what stands out of the lid, such as the plunger of a button, and out of a wall, such as an antenna. Without an enclosure it is the
 size of the board with everything that stands on it or reaches over its edges. The device is not turned to make it fit: the
-message says when swapping width and depth would do. `check` knows what the source says; once the parts have
+message says when swapping width and depth would do. `check` knows what the source says, also of an `assembly` around the device; once the parts have
 their places, `fab`, `fab --draft` and `view` measure again, and if there is an `assembly` with the device in it, the last such one with all that it
 puts together. The message names what reaches out farthest at both ends.
 
@@ -662,6 +668,22 @@ their holes pass beside it. Mostly the package was drawn wrong: a width instead 
 that belongs to something else. Compare it with the datasheet. Where the leads really are bent towards the
 body, as those of a band around a battery, this note changes nothing; the picture shows them bent. Nothing
 is said of a body that lies no higher than its leads are beside it, like a resistor held off the board.
+
+### C076 - A magnet that its chip does not feel
+
+A chip that tells the angle of a shaft needs a magnet that gives a field between two numbers of its datasheet: too weak, and the
+angle is noise; too strong, and it bends. `magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm` in `board` says which one there is and how
+far away; `outside` behind it adds the lid and the air below. The field is computed where the datasheet measures it, for the
+weakest piece of its grade, farthest away and at the highest `ambient`, and for the strongest, nearest and coldest. The hint says
+from where to where this magnet does. Left out: iron nearby, which bends the field, a magnet beside the axis, and one that has been so hot
+that it lost some for good (N35 from 80 °C). As a note, it says that nobody has named a magnet.
+
+### C077 - What lies over the board has no room
+
+A `body` in `board` says what lies over the board and is soldered to nothing. It lies over a hole whose screw has a head higher than the
+gap (counted as high as its thread is wide, as ISO 4762 has it; other heads are lower), over one where the enclosure is screwed together,
+in another `body`, or in a wall. The message says in which, the hint how far to move it. Parts in its way are told of by C035, or by F020
+in a finished layout.
 
 ### C060 - Nobody presses such a board
 
@@ -1029,6 +1051,8 @@ chip 50 mA, an estimate, and what hangs behind a step-down converter by its volt
 pin of the controller can switch it off, the output holds nothing, and a resistor to ground has to.
 An inverter (`inverts` `Y: A`) turns low into high, and a second one turns it back. High counts between them only if both have
 the same supply and nothing but inputs hangs on that net: a pin of a controller, a resistor or a plug there could pull it down.
+A line that a button lets rise counts as high as well, if resistors to the supply of the inverter hold it there at the `vih` of the input or above
+and nothing else has a say on it.
 A load switch (`open-while-low`) and a relay (`contacts`) are open while their input is low or their coil has no voltage.
 
 A pin gives no more than its absolute maximum, and an `output` or `bidir` no more than 1.1 times the highest voltage of its
@@ -1226,6 +1250,10 @@ other, how deep they get, and where they are free again, if they are. The hint h
 by 180° both ways. Links on both sides of one joint are compared here as well, but for solids that are in one another at rest, as a shaft in its hub, or hit each other within 1° or 1 mm of it,
 as two boxes that only show what turns. `check` and `solids` name those pairs, and links without a shape, as not looked at.
 
+Two shapes from files (`file` in a `solid`) that lie in each other at rest, with no third one on a link between them, are a thigh in its hip: the
+error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
+joint away from rest only.
+
 As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
@@ -1281,6 +1309,19 @@ noise as bytes. Either resistors hold the wires apart, in one unit only: with 12
 3.3 V, 390 ohms from the first wire to the supply and from the second to ground make 0.24 V. Or every
 receiver is of the kind whose datasheet promises a high output at 0 V. The voltage is computed from the
 resistors on all boards, without what the receivers take.
+
+### J040 - Shapes from files stand in each other
+
+The solids of two links, each a `file`, share room while all joints are at 0. As an error: a third link with such a shape is between them, or they are on
+different legs, so nothing excuses it. As a warning: they are neighbours, and lie in each other around their joint, as outer forms do that a designer has drawn
+before hollowing them out. Two printed walls cannot be at one place: an opening is missing. How far from the axis they may do so while the joint
+turns is said by J028. Not said of what is drawn in the source, where a shaft in its hub is meant.
+
+### J041 - A recorded way that the machine cannot go
+
+`nihilo motion --play FILE` reads a way that something else has worked out, a gait from MuJoCo for instance, and the file does not fit the machine:
+a column that no joint has, a line with too few numbers, a time that does not go on, a turn of the base that is no unit quaternion, or a joint
+beyond its `range`. The way is played all the same if only a range is broken. What hits what on it is said by J026.
 
 ## Firmware and simulation
 
@@ -1645,7 +1686,7 @@ There is no arrangement that keeps the parts, screws and wishes of the source cl
 other. Make the board larger, allow parts on the solder side (`place .. bottom`), or give up
 a wish that takes room. Some wishes come from the compiler, such as a capacitor close to its
 pin; the message says so and names the rule behind it. `data` holds the places of the best
-arrangement, `at_mm`.
+arrangement, `arrangement`, and `fab --draft` draws it into `build/draft`: there it is seen what stands in whose way.
 
 Parts whose places are given and that stand closer than 0.5 mm need another `part-gap` in `rules`.
 
@@ -1769,6 +1810,9 @@ The name of a pin finds no place where the pins are closer together than letters
 place is closer to it than to its neighbours. Name the part (`text .. near`), or say where the
 text goes (`text .. at`).
 
+Texts beside parts and pins are printed last, onto the finished board: whoever moves one waits for no new layout. Only when one finds no room
+there is the board laid out anew around them, and that is said while it happens.
+
 A wish that cannot be kept even with nothing else on the board is F001.
 
 ### F022 - A display does not stand upright
@@ -1834,7 +1878,8 @@ tried for it. More room helps: a larger board, `layers 4`, `copper 70um`.
 
 One device at the quantity in `limits`, or at that of `cost .. from ..`, costs more than `limits { cost .. }` allows: parts, bare
 board, assembly, enclosure and screws, as docs/FAB.md adds them up. Setting up the line is
-shared by all pieces, so small quantities are expensive. Of printed plastic only the material counts:
+shared by all pieces, so small quantities are expensive. `check` says it, and `fab` before anything is played, where it is so
+wherever the parts come to stand and without the case; the rest is known with the layout. Of printed plastic only the material counts:
 a service that prints for you asks for its work as well, and the limit does not know it.
 
 ### F031 - The scenarios need more copper than the source says
@@ -1855,6 +1900,14 @@ its R002 holds for a part right at the contact. The compiler puts such parts the
 the source or the room does not let it. The distance is an estimate; where an area leads there, the
 straight line counts. Whether the track passes the part before it reaches the chip is not checked.
 
+### F033 - The diode behind a switch stands far from it
+
+A note. When a chip in the supply opens (`param open-while-low` in its package), the current of a cable or a motor behind it flows on, through a
+diode from ground to the output, and the copper between the two kicks as the cable does: about 1 nH for each millimetre, 1 V for each when
+1 A stops within a nanosecond and 10 mV within a tenth of a microsecond. The output of the chip is pulled below ground by that much more than by the diode
+itself, and few of them bear more than 0.3 V. Makers ask for the diode close to the pin and give no number: 10 mm are an estimate. Where an area
+leads there, the straight line counts. Diodes that nobody has put there are not asked for.
+
 ### F040 - The package is not what was verified
 
 `nihilo deploy` found no package, a file that differs from the manifest, a source that was
@@ -1868,7 +1921,8 @@ does not throw away what it has not made.
 
 `nihilo fab` says it when the source changed under its hands: some stages have seen the old
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
-still holds an earlier one.
+still holds an earlier one, or that the board can be ordered and its test is still missing: after
+`nihilo fab --test-later` it is not worked out until the next `nihilo fab`.
 
 `nihilo fab` writes the package as soon as the board has passed everything, and adds the test of
 finished boards when it is worked out, which can take longer than all the rest. Whoever interrupts it
@@ -1967,7 +2021,8 @@ or made from a `sheet`.
 
 - It is larger than the machine.
 - A wall is thinner than a part of this size needs: for prints 1 to 2.5 mm, for metal 0.8 mm (an
-  error below 0.5), for milled plastic 1.5 mm (below 1). `thin NAME 0.6mm` allows less beside a feature.
+  error below 0.5), for milled plastic 1.5 mm (below 1). A print with less than three tenths of that is an error as well unless it is one flat sheet (an estimate:
+  no maker names a floor). `thin NAME 0.6mm` allows less beside a feature, `thin file 0.6mm` in a solid from a file.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
@@ -2007,13 +2062,17 @@ their middle; the feature is no round hole, or the screw does not go through it.
 
 ### M009 - A part does not get to its place
 
-In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they
-are in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of
-the steps, or say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is
-`pressed 0.02mm`. Pieces of the device are not held against one another: `solids` says from where to where each of them reaches.
+In a step of an `assembly` a part would stand in another one, or something is in its way there. The message says which two, and how deep they are
+in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of the steps, or
+say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is `pressed 0.02mm`; the hint names a
+number with which it goes, up to 0.5 mm, if there is one. Pieces of the device are not held against one another: `solids` says from where to
+where each of them reaches.
 
-Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Only straight ways
-are known. What has to be turned or tilted in cannot be said.
+Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
+or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,
+it is looked at each time that its farthest corner has gone a millimetre, and may be deep in nothing; the message says how deep it was at most. A
+point of the line that lies above the seam also moves the foot back while the front is up. Of what is `tilted` in on any other way only the place
+where it ends is looked at.
 
 ### M010 - Screws do not fit
 
@@ -2038,7 +2097,7 @@ the sounder to the lid keeps the sound together; it is not seen here, so the not
 
 ### M013 - Metal lies close to bare contacts
 
-In an `assembly` a solid of metal, something bought, or a screw lies less than 1 mm before contacts of different nets on the board, with nothing
+In an `assembly` a solid of metal, something bought whose `material` nobody names, or a screw lies less than 1 mm before contacts of different nets on the board, with nothing
 between them. Solder stands up, prints warp and screws pull a plate crooked: whoever touches both makes a short. Leave more air, or put a sheet of
 plastic between, as a `solid` of its own or as the case. The millimetre is an estimate. Looked at are the pads of the board, straight up
 from them, and the ends of leads; not the metal caps of the parts, which stand higher, nor whether paint or anodising would insulate.
@@ -2055,6 +2114,45 @@ A solid has a hole whose name begins with `screw` or `bolt`, or a part of the de
 something `bought`, and no `assembly` puts the solid anywhere. So nobody has looked whether they reach a thread, are too long or cannot be turned: write
 the `assembly`. Not said of holes of which `hold .. with` says what sits in them, of holes that a motor brings along, and of a solid
 that an `assembly` has; there `M010` and `M011` speak.
+
+### M016 - A file of a solid cannot be used
+
+`solid Trunk { file "skins/trunk.stl" in mm }` takes its form from a file: STL, whose unit the source has to say, or STEP, which brings its own. It is an
+error if it cannot be read, has a gap or an edge at which more than two triangles meet, is inside out or runs through itself, or is
+smaller than 2 mm or larger than 2 m, which says that the unit is wrong. The place of the first gap stands beside it. Whatever drew the file can
+usually close and turn it; in a program for meshes it is called "make manifold" or "repair".
+
+What is in a file is taken as it is: holes, roundings and loads on it are refused, and so is a STEP file of free forms that this reader does not
+finish, for which STL is the way. A solid of triangles is not written as STEP. As a note: seams of the file were closed.
+
+### M017 - Something sticks out of the skin
+
+`skin Front Back shows Horn` in an `assembly` says that all the rest lies behind `Front` and `Back`, except `Horn`. The finding has the
+part, how many millimetres it lies beyond the skin where it does most, and the place in the axes of the assembly. Boards that a `machine` mounts on
+a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
+somebody presses, sees or plugs in may look out.
+
+Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
+computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in
+the wall says `M009`. Screws and cables are not looked at.
+
+### M018 - Something needs an opening in the skin
+
+Behind the skin of an assembly is a plug, a button, a window, a lamp, a sensor for air or something that sounds, and on the straight way out from it stands
+the skin or something else. The finding has the size of the opening that its package asks for, where it begins and where it goes. `nihilo solids` writes
+`ASSEMBLY-openings.stl` with all of these ways as closed bodies: subtract it from the skin in the program that drew it. Of a lamp's opening
+80 % have to be free, of one for air or sound, which may be a pattern of holes, 20 % (both are estimates), of the others all.
+
+Sockets of the cables of a `machine` need none. What else nobody needs from outside stands behind `hides`: `skin Front Back hides hub/led hub/log`, or a
+whole board, `hides hub`. As a warning: the source of the board does not say where the part stands, so its opening can be drawn nowhere. Not looked
+at: whether a finger or a plug gets as deep as the part lies.
+
+### M019 - No assembly has the device in it
+
+A note. `limits` and the report speak of the device as it is delivered. With `put Lamp`, or `put Lamp.board`, `Lamp.base` and the like in an
+`assembly`, size and weight are those of the whole. Without it the size is that of the device alone, and the weight is that of the device and of
+all assemblies: a solid that stands for the board or for a part of it, `solid Board { bought "the assembled board" 10g }`, counts twice.
+If the assembly is a thing of its own, nothing has to be done.
 
 ### P001 - Too hot
 
@@ -2918,7 +3016,8 @@ is no firmware, or no scenario says what a terminal receives, or no contact reac
 wire on which the board sends. The test then knows the board by its voltages, its current
 and what a person sees. Connect a `Terminal` in `harness` and `expect` a line of text from
 it; test points on both wires come by themselves. A `SerialNode` or, for RS-485, a `PairNode` of
-`world/serial-node` does as well; of RS-485 the jig needs both wires.
+`world/serial-node` does as well; of RS-485 the jig needs both wires, as it does of a CAN bus with a
+`CanNode` of `world/can-node`.
 
 A board whose only port is the one its chip has over USB is heard through its socket: the scenarios
 `expect` lines from the `Computer` in `harness`, and a cable leads from the computer beside the jig into
@@ -3052,6 +3151,14 @@ No contact of the jig gets to this net: it has no test point, no round hole and 
 bare copper on the solder side. With one the test would find at least three mistakes more, which it
 now lets pass. Give the net a test point (`tp: TestPoint`, `tp.P --` the net, `place tp bottom`), or
 leave more room around its tracks. The test is right without it, and finds less.
+
+### Q015 - Nobody presses a button in the test
+
+Every button is pressed at least once, if there is a way to see that something comes of it. For this one there
+is none: no contact of the jig gets to its net, so nothing can be measured while it is held down, and no step
+that is left asks for it. A board whose button is broken or not soldered passes. Give its net a test
+point (`tp: TestPoint`, `tp.P --` the net), or write a scenario that presses it, `at 1s press sw`, and then
+expects what the device says or shows.
 
 ## Bodies and joints
 

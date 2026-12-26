@@ -333,14 +333,15 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
         clock(p, a, high);
 }
 
-/* The bits of a transfer that comes as a message, one by one. When the first one came nobody says then: how
- * long after the select line that was is not looked at. */
+/* The bits of a transfer that comes as a message, one by one. As everywhere in the runtime the first edge of the
+ * clock comes half a bit after the start. */
 static uint32_t spi(nh_part *p, void *state, int port, uint32_t in, int bits) {
     as5047p *a = state;
     if (bits) {
-        nh_time from = nh_when_of(p, port).from;
-        begins(p, a, from);
-        a->edge_at = from;
+        nh_when w = nh_when_of(p, port);
+        nh_time first = w.from + w.bit_ps / 2;
+        begins(p, a, first);
+        a->edge_at = first;
         take(p, a, in);
     }
     return give(p, a);

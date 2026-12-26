@@ -176,7 +176,10 @@ fn side<'a>(layers: &Layers, s: Face, copper: &'a [Polygon], holes: &[Hole], mid
     let image: &Image = &layers.copper[i];
     let openings = layers.mask[i].as_ref().map(Image::area);
     let mask = openings.as_ref().map(|m| Locator::new(m));
-    let paste = layers.paste[i].as_ref().filter(|p| !p.objects.is_empty()).map(|p| Locator::new(&p.area()));
+    // A file without anything in it says that nothing is printed on this side, if the other one shows that
+    // whoever wrote the files did print. Two empty ones say nothing.
+    let printed = layers.paste.iter().flatten().any(|p| !p.objects.is_empty());
+    let paste = layers.paste[i].as_ref().filter(|_| printed).map(|p| Locator::new(&p.area()));
     let mut side =
         Side { layer: s, objects: Vec::new(), grid: Grid::new(2.0), mask, openings: openings.unwrap_or_default(), paste, copper };
     for o in image.objects.iter().filter(|o| o.dark) {
@@ -688,6 +691,19 @@ mod tests {
         }
         assert_eq!(lands.pads[0].net, lands.pads[1].net);
         assert_ne!(lands.pads[0].net, lands.pads[2].net);
+    }
+
+    /// An aperture has the size that its file gives, not one larger by what a polygon errs.
+    #[test]
+    fn round_apertures_keep_their_size() {
+        for i in 1..400 {
+            let d = f64::from(i) / 100.0;
+            for size in [(d, d), (d, d + 0.55), (d + 0.35, d)] {
+                let area = crate::gerber::macros::oval((3.0, 7.0), size);
+                let (m, _) = measure(&area[0].outer).unwrap();
+                assert_eq!((m.w, m.h), ((size.0 * 1e3).round() / 1e3, (size.1 * 1e3).round() / 1e3), "{size:?}");
+            }
+        }
     }
 
     #[test]

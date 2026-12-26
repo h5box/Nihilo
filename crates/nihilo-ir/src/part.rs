@@ -577,6 +577,8 @@ pub enum Need {
     Access {
         pin: usize,
     },
+    /// The magnet that turns above it.
+    Magnet(crate::Felt),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]

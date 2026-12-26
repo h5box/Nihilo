@@ -17,3 +17,4 @@ Tps563201,junction,,-40C,125C,4
 Tps563201,esd-hbm,,,3kV,3
 # SW for 10 ns; otherwise -2 V to 19 V.
 Tps563201,absolute,SW,-3.5V,21V,3
+Tps563201,over-supply,VBST,,6V,4

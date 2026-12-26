@@ -1,0 +1,41 @@
+// C009
+// 12 V through 39k and 10k give EN 2.45 V. That is enough for a typical one; the maker promises 2.6 V.
+use passive
+use power/lm74700
+use bench/fet
+use bench/supply
+use world/bench-load
+
+device Wrong {
+    net GND ground
+
+    // A supply that may go away, and a load with a capacitor.
+    net VIN 12V
+    net VOUT
+    net PUMP
+    net GATE
+    net EN
+    d: Lm74700
+    d.ANODE -- VIN
+    VIN -- up: Res(39k) -- EN -- down: Res(10k) -- GND
+    d.EN -- EN
+    d.GND -- GND
+    d.CATHODE -- VOUT
+    d.VCAP -- PUMP
+    d.GATE -- GATE
+    PUMP -- pumped: Cap(100nF) -- VIN
+    VOUT -- held: Cap(10uF, volts: 25V) -- GND
+
+    harness {
+        bench: TurnedSupply
+        bench.P -- VIN
+        bench.N -- GND
+        fet: BenchFet
+        fet.G -- GATE
+        fet.S -- VIN
+        fet.D -- VOUT
+        load: BenchLoad
+        load.P -- VOUT
+        load.N -- GND
+    }
+}

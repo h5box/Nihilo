@@ -226,7 +226,7 @@ board {
     place c1 near mcu.VDD within 2mm     // 3 mm if omitted
     place env away usb.ldo 12mm          // at least
     place rled bottom                    // on the solder side
-    text "TX" near link.P2              // on the side of the part; at a pin with a hole on the component side
+    text "TX" near link.P2              // on the side of the part; at a pin with a hole on the component side, of a connector on its own
     text "Sentinel" at 8mm 9mm rot 90deg // its centre, on the component side
 }
 ```
@@ -276,6 +276,16 @@ bought.
 **`heatsink`** takes heat out of a side: the area that touches the board, its middle, the resistance to the air around the
 device and, behind `through`, that of the pad between, thickness / (conductivity x area). `with 8W` adds heat of others. No
 part stands there (P010). Order it yourself, with a pad that insulates.
+
+**`magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm`** is the one on the shaft above a chip, so far from the top of it; with `outside`
+behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
+buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
+
+**`body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm [rot 90deg] above 3mm [weighs 47g]`** is something that lies over the board and is
+soldered to nothing: a cell, a motor, a weight. `at` is its middle, `above` its distance from the component side, `below` from the solder
+side. Parts that are too high for it stand elsewhere, 0.3 mm of air belong between; it has room beside screws and within the walls
+(C035, C077), the case becomes as high as it needs, and it counts in size, weight and picture. A cell that is a part of the
+circuit as well weighs twice if both say it: leave `mass` out there.
 
 **Layers.** `layers 4` has ground on the second and supplies on the third, `layers 6` two of ground and one for supplies.
 `copper` is that of the outer two, 35 or 70 um; inside it is 15.2. Six need `finish enig`. `stackup "JLC04161H-3313"` is
@@ -441,6 +451,11 @@ A flange bends by 90 degrees or `turn`. Its length counts from where the outer f
 of the sheet if omitted. It is as wide as the side, or `wide 20mm` in its middle or `at` a place, with a slot at each side of it. Its
 sides are those it had while flat: `wall.back` is the free end, `wall.top` goes on from `base.top`; another flange can begin there.
 
+**From a file.** `solid Trunk { file "skins/trunk.stl" in mm; material "PLA"; made printed; color "#f6e2a0" }` takes a form that another
+program has drawn, named from the directory of `nihilo.toml` or of its package: STL, whose unit stands behind `in` (`mm`, `cm`, `m`, `inch`), or STEP
+without. It stands wherever a solid may, and `fab` writes it out as it came in. Nothing is drilled, rounded or loaded on it; `thin file 0.6mm`
+allows thin walls. `check` looks at it: `M016`.
+
 **Loads.** `load NAME` puts a force in `N` or a torque in `Nm` on one or more sides, `along [back]` x, y or z. Loads of one name act
 together, others one at a time. `foot` alone is all its sides. `check` and `solids` say how many times the load it holds, for prints
 also between layers (`M007` below twice), and in which direction it gives way: read that, a wrong direction passes as easily.
@@ -453,8 +468,8 @@ nuts (`M008`). Classes: 8.8, 10.9, 12.9, A2-70. Sizes: "M2" to "M12".
 
 ### Putting it together
 
-A solid with `bought "bearing 61811-2Z" 81g` comes finished: draw it as far as others meet it. `assembly` puts solids together, in
-the order in which somebody does it:
+A solid with `bought "bearing 61811-2Z" 81g` comes finished: draw it as far as others meet it. It counts as metal unless `material
+"PETG"` or the like stands beside it. `assembly` puts solids together, in the order in which somebody does it:
 
 ```
 solid Box {
@@ -482,9 +497,11 @@ assembly Pair {
 }
 ```
 
-**`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8
-across 99mm start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or
-`from x`, `from back z`. `glued` or `pressed` hold it without screws; `pressed 0.02mm` is how much too large it is.
+**`put`** takes a solid or an assembly that stands above. `as` names it; `at`, `along` and `turn` place it like a form; `ring 8 across 99mm
+start 11deg` puts eight; `on left.Box` measures from the axes of something that is there. It moves in from above, or `from x`, `from back
+z`. What goes in tilted is `swung y -8deg over -30mm 0mm 25mm`: it comes straight to where it stands turned by so much about a line along y
+through that point of the assembly, and is then turned back into its place. On any other way it is `tilted`: of that only the end is looked at.
+`glued` or `pressed` hold it without screws; `pressed 0.02mm` is how far each of its sides may stand in the other's.
 
 **`screws`** fills every place of a hole, the head where it begins, or with `back` behind it at the other end: `screws lid "M4" 12mm
 "10.9" in Lid.screws`, 8.8 if omitted. In a hole with a `cone` they are countersunk (ISO 10642, length with the head), else they have a
@@ -493,6 +510,10 @@ insert is a solid that was bought.
 
 `check` and `solids` go through the steps: `M009` something is in the way, `M010` a screw is too long, too short, out of reach or
 without a thread, `M011` nothing holds it. `solids` and `fab` write the steps, mass, inertia, and what to make and to buy.
+
+`skin Front Back shows Horn Foot` says that all the rest lies behind `Front` and `Back`, only `Horn` and `Foot` may look out; `check` measures
+what does not (`M017`), and whether plugs, buttons, lamps and the like have an opening (`M018`) except those behind `hides`: `skin Front Back shows Horn
+hides hub/led hub/usb.j`, in a device `hides led`. `openings 60mm` at its end if one is wider than 50 mm.
 
 The device is put by its name: `put Lamp` closed, or its pieces `Lamp.board`, `Lamp.base`, `Lamp.lid`, `Lamp.buttons`, in the axes of
 the board, z from its upper face: `put Foot at 20mm 15mm -11.6mm; put Lamp glued`. Only `solids` and `fab` go through this, with boxes for
@@ -630,6 +651,15 @@ scenario relay for 3s {
 `judge` in a scenario makes it the one by which `redteam` tells harm (R008). Take a short one in which the device does what can become
 dangerous: every attack plays it from its beginning.
 
+Devices of other pieces (`differs`, tolerances) are played through the other scenarios as well. **What a scenario sets itself stays as it
+says**, for it is about that piece; whatever it does not set takes every value that its package names, also in a scenario in which the world
+outside is already at fault. Then both have to be borne at once. Who does not promise that sets the usual value there, and the
+scenario says for which piece it holds: `set disc.slot 0.5`. A stimulus without `differs` is an event: it is attacked beside the usual
+scenario alone, and of two that set the same thing the later one counts.
+
+Where a cell hangs on a plug, or a connector lies on its net, a supply for 9 V or 12 V fits as well, and `redteam` plugs it in. In a holder that
+has the net for itself only a cell fits: it is put in the wrong way round, where its holder allows that, and no other voltage is tried.
+
 ## When a part breaks
 
 **Safety.** `safety`, at most once in a device, is what has to hold with any one part of it broken:
@@ -726,9 +756,18 @@ inertia 1.2e-3kgm2 1.2e-3kgm2 2e-4kgm2`, about the centre, xx yy zz [xy xz yz].
 
 `solid`, `gear` and `assembly` may stand beside the `machine` or come with `use link/arm-mj5208`. `body Base` in a link names the solid or
 assembly that it is, `body Arm` in the machine the assembly of the whole, with all joints at 0. `nihilo solids` then writes `machine.step`
-and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019).
+and `machine.md`: what to make, to buy and to do; `check` compares mass and inertia (J018, J019). For whoever draws a skin around it, `bones/` has the parts
+of every link, the room that it sweeps while its joint moves, and in `bones.json` joints, boxes and openings.
 
-**Joints** make a tree of links; the one that no joint goes `to` stands still, z up.
+**Joints** make a tree of links; the one that no joint goes `to` stands still, z up. In a machine that walks nothing holds it:
+
+```
+loose at 0mm 0mm 170mm                // where that link is when a scenario begins, over the ground at z = 0
+ground friction 0.8                   // `stiffness 20kN/m` of each pad: if omitted, the whole weight sinks 1 mm into one
+link foot { mass 30g; ..; pad 5mm at 50mm 25mm -28mm; pad 5mm at 50mm -25mm -28mm; .. }
+```
+
+A `pad` is a ball by its radius and its middle. Only pads meet the ground, everything else goes through it.
 
 - `hinge`, `slide` or `fixed`, about `x`, `y`, `z` or three numbers in the frame of the child. `at` and `turn` place the child in the
   parent at 0; `turn z 90deg` may stand several times.
@@ -787,15 +826,19 @@ scenario reach for 3s {
 ```
 
 - `block` holds a joint until `release`, or `for` some time, as firmly as a wall: the blow depends on the `stiffness` behind `drive`, without
-  one it is that of steel on steel. `push` acts on a point of a link, in directions of the base, without `at` on
+  one it is that of steel on steel. `push` acts on a point of a link, in directions of the base or of the ground, without `at` on
   its centre. `cut trunk` cuts the whole cable.
 - `angle`, `speed` and `torque`, of a slide `position`, `speed` and `force`, hold all the time without `by`. `rest [JOINT]`: slower than
   1 mrad/s or 1 mm/s from then on. `speed` and `torque` that a joint states hold in every scenario (J027).
+- `height`, `ahead`, `aside` of a link are z, x and y of its origin in the world, `tilt` the angle between its z axis and upright:
+  `expect height trunk 150mm..`, `expect tilt trunk ..15deg from 1s`, `expect ahead trunk 300mm.. by 8s`.
 - `expect temperature tip/mcu ..90C` lays out its board and tells how hot the part gets if the scenario goes on for good.
 - What nothing can judge makes a scenario `NOT JUDGED`.
 
 `sim` writes `build/sim/SCENARIO/motion.csv`, angles in radians; `--wave tip/V5` records a net; `--frames` writes the film of each
-scenario, `film.html` beside it, with the links as the solids of their `body`. `redteam` cuts and opens cables, holds
+scenario, `film.html` beside it, with the links as the solids of their `body`. `nihilo motion --play way.csv` does that with a way that
+something else has worked out, such as a gait, and says what hits what on it (J026, J041): `time` in s, `JOINT.angle` in rad or
+`JOINT.position` in m, and for a base that moves `base.x`, `y`, `z` in m and `base.qw`, `qx`, `qy`, `qz`. `redteam` cuts and opens cables, holds
 joints and presses each stop while a joint is at its fastest (R003, R015, R016, R017), and lets firmware go mad after each stop (J025).
 `fab` packs all devices with `units.csv`, `cables.csv`, `purchase.csv` for the `quantity` of machines, and `order.md`.
 

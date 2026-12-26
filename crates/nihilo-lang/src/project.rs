@@ -357,7 +357,10 @@ fn manifest_of(dir: &Path) -> Result<(PathBuf, String), Diags> {
     // Above a directory that does not exist lies a project nobody meant.
     let start = match real_path(dir) {
         Ok(d) => d,
-        Err(e) => return fail(Diag::error("T001", format!("cannot open {}: {e}", dir.display()))),
+        Err(e) => {
+            let help = "name the directory of a project, which holds nihilo.toml, or one below it; `nihilo init <name>` makes a new one";
+            return fail(Diag::error("T001", format!("cannot open {}: {e}", dir.display())).help(help));
+        }
     };
     let Some(root) = start.ancestors().find(|d| d.join(MANIFEST_FILE).is_file()) else {
         return fail(

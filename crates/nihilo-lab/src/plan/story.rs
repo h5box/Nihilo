@@ -2,6 +2,7 @@
 //! person does, what there is to see afterwards.
 
 use super::text;
+use super::wires;
 use super::words::{self, Words};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -15,6 +16,8 @@ pub struct Stage {
     pub words: Vec<Words>,
     /// Typed into the terminal.
     pub sends: Option<String>,
+    /// Further frames for a CAN bus, each so many seconds after the first one.
+    pub then: Vec<(f64, String)>,
     /// How long the acts take a person.
     pub seconds: f64,
     /// Texts and the time each may take, as the source has them.
@@ -25,6 +28,9 @@ pub struct Stage {
     pub lights: Vec<(PartId, (f64, f64))>,
 }
 
+/// Commands on a bus that come within this time of one another belong together, s: a machine sends them in its beat.
+const BEAT: f64 = 0.2;
+
 /// The part of a scenario that a person at a jig can repeat, where the station stands in
 /// for this terminal. The first stage is the start of the device, in which nobody does
 /// anything.
@@ -32,6 +38,7 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
     let mut stages = vec![Stage::default()];
     let mut starts = vec![0.0];
     let mut end = sc.duration;
+    let on_can = terminal.is_some_and(|t| wires::is_can(d, t));
     let mut steps: Vec<&Step> = sc.steps.iter().collect();
     steps.sort_by(|a, b| a.at.total_cmp(&b.at));
     for step in steps {
@@ -43,7 +50,12 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
             end = step.at;
             break;
         };
-        if starts.last() == Some(&step.at) && stages.len() > 1 && stage.sends.is_none() {
+        let last = stages.last_mut().expect("never empty");
+        let before = last.at + last.then.last().map_or(0.0, |t| t.0);
+        if let (true, Some(_), Some(frame)) = (on_can && step.at - before <= BEAT, &last.sends, &stage.sends) {
+            // Whole microseconds, as nobody writes others.
+            last.then.push((((step.at - last.at) * 1e6).round() / 1e6, frame.clone()));
+        } else if starts.last() == Some(&step.at) && stages.len() > 1 && stage.sends.is_none() {
             let last = stages.last_mut().expect("never empty");
             last.acts.append(&mut stage.acts);
             last.words.append(&mut stage.words);
@@ -63,7 +75,7 @@ pub fn stages(d: &Design, terminal: Option<PartId>, sc: &Scenario) -> Vec<Stage>
             continue;
         }
         match &e.check {
-            Expectation::Received { part, text, .. } if Some(*part) == terminal => {
+            Expectation::Received { part, text, .. } if Some(*part) == terminal && !(on_can && of_the_node(text)) => {
                 stages[i].texts.push((text.clone(), to - starts[i]));
             }
             // Whoever is to read it is asked whether anything stands there.
@@ -142,6 +154,11 @@ pub fn written(d: &Design, action: &Action) -> String {
     }
 }
 
+/// What the node of the simulator says about a frame that came to grief. An adapter says nothing then.
+pub fn of_the_node(text: &str) -> bool {
+    ["error", "alone"].contains(&text.trim())
+}
+
 /// The jig stands in for the parts of the harness.
 fn of_the_world(d: &Design, action: &Action) -> bool {
     match action {
@@ -197,8 +214,10 @@ pub fn forbidden(d: &Design, terminal: Option<PartId>) -> Vec<String> {
             _ => None,
         })
     };
+    let on_can = terminal.is_some_and(|t| wires::is_can(d, t));
     let wanted: Vec<String> = texts(true).collect();
-    let mut never: Vec<String> = texts(false).filter(|n| !wanted.iter().any(|w| w.contains(n.as_str()))).collect();
+    let mut never: Vec<String> =
+        texts(false).filter(|n| !(on_can && of_the_node(n)) && !wanted.iter().any(|w| w.contains(n.as_str()))).collect();
     never.sort();
     never.dedup();
     never
@@ -330,6 +349,27 @@ mod tests {
         assert_eq!(texts(log), [(None, vec![("boot".to_string(), 0.5)])]);
         // `early` is right after two seconds.
         assert_eq!((forbidden(&d, term), forbidden(&d, log)), (vec!["ERR".to_string(), "ready!".to_string()], vec!["lost".to_string()]));
+    }
+
+    /// What a hub says in its beat is one stage, and a pause begins the next. What the node of the simulator says of itself
+    /// no adapter says.
+    #[test]
+    fn frames_in_a_beat() {
+        let mut p = nihilo_lang::Project::detached();
+        let source = "use world/can-node\nuse passive\ndevice X {\n net V 3.3V\n net GND ground\n net H\n net L\n H -- r: Res(120) -- L\n \
+             H -- s: Res(1k) -- V\n harness { hub: CanNode; hub.H -- H; hub.L -- L; hub.GND -- GND }\n}\n\
+             scenario one for 3s {\n at 1s send hub \"101#01\\n\"\n at 1.05s send hub \"101#02\\n\"\n at 1.2s send hub \"101#03\\n\"\n \
+             at 2s send hub \"101#04\\n\"\n expect hub \"181#03\" from 1.2s to 1.4s\n expect hub \"181#04\" by 2.5s\n \
+             expect hub \"alone\" by 2.5s\n expect hub never \"error\"\n expect hub never \"181#FF\"\n}\n";
+        p.overlay.insert(p.manifest.device.hardware.clone(), source.into());
+        let compiled = nihilo_lang::compile(&p);
+        let d = compiled.design.unwrap_or_else(|| panic!("{}", compiled.diags.render(&compiled.sources)));
+        let hub = wires::terminal(&d);
+        assert_eq!(hub, d.part_by_path("hub"));
+        let told: Vec<_> = stages(&d, hub, &d.scenarios[0]).into_iter().map(|s| (s.sends, s.then, s.texts.len())).collect();
+        let more = vec![(0.05, "101#02".to_string()), (0.2, "101#03".to_string())];
+        assert_eq!(told, [(None, vec![], 0), (Some("101#01".into()), more, 1), (Some("101#04".into()), vec![], 1)]);
+        assert_eq!(forbidden(&d, hub), ["181#FF"]);
     }
 
     /// What a scenario of 9 s expects of such a part, with two touches of a button.

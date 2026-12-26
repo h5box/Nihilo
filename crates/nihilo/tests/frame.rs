@@ -156,7 +156,7 @@ fn what_does_not_fit_together_is_told() {
         let codes = dir.codes(&MACHINE.replacen(from, to, 1));
         assert!(codes.len() == 1 && codes[0].starts_with(code) && codes[0].contains(text), "{codes:#?}");
     };
-    said("mass 24.7g", "mass 30g", "J018", "mass 25g; centre 0mm 0mm 25.");
+    said("mass 24.7g", "mass 30g", "J018", "mass 25.1g; centre 0mm 0mm 25.");
     said("centre 20.5mm", "centre 2.5mm", "J018", "link lever");
     said("at 0mm 0mm 51mm turn z 90deg; range", "at 0mm 0mm 53mm turn z 90deg; range", "J019", "Lever of link lever stands 2.0 mm from");
     said("at 0mm 0mm 51mm turn z 90deg; range", "at 0mm 0mm 51mm; range", "J019", "Lever of link lever stands");
@@ -228,13 +228,16 @@ fn a_film_shows_what_is_made() {
     let link = |name: &str| links.iter().find(|l| l["name"] == name).unwrap();
     assert_eq!(link("lever")["skins"], link("second")["skins"]);
     assert_eq!((link("plain")["skins"].as_array().unwrap().len(), link("plain")["solids"].as_array().unwrap().len()), (0, 1));
-    // The film of one scenario, a page of its own.
+    // The film of one scenario, a page of its own, in which the washer covers the post.
+    let source = source.replace("50mm glued }", "50mm glued; skin Washer }");
     std::fs::write(dir.0.join("hw/main.nhl"), format!("{source}\nscenario falls for 100ms {{ at 0ms block swing }}\n")).unwrap();
     let out = Command::new(env!("CARGO_BIN_EXE_nihilo")).args(["--json", "sim", "--frames"]).current_dir(&dir.0).output().unwrap();
     let said: Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(said["result"]["runs"][0]["film"], "build/sim/falls/film.html", "{said:#}");
     let film = std::fs::read_to_string(dir.0.join("build/sim/falls/film.html")).unwrap();
     assert!(film.contains(&serde_json::to_string(&data["shapes"][0]["corners"]).unwrap()), "the film has no shapes");
+    let worn = |film: &Value| film["links"][0]["skins"].as_array().unwrap().iter().map(|s| s["cover"] == true).collect::<Vec<_>>();
+    assert_eq!((worn(&data["films"][0]), worn(&read_data(&film))), (vec![false, false], vec![false, true]));
 
     dir.run(&source, "solids");
     for (name, nth, file) in [("foot", 0, "Post"), ("foot", 1, "Washer"), ("lever", 0, "Lever")] {

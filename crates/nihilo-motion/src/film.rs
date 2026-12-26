@@ -46,6 +46,9 @@ pub struct Worn {
     /// `#rrggbb`; without one that of the link.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub colour: Option<String>,
+    /// It covers the others: the page shows what is behind it if somebody wants to see that.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub cover: bool,
 }
 
 /// Triangles, counter-clockwise from outside.
@@ -80,6 +83,43 @@ impl Skin {
             }
         }
         out
+    }
+
+    /// The same with fewer corners if there are more triangles than `most`: those in one cell of a grid become one in their middle.
+    /// Says how large a cell is, 0 if nothing was left out.
+    pub fn thinned(corners_mm: &[V3], triangles: &[[u32; 3]], most: usize) -> (Skin, f64) {
+        if triangles.len() <= most {
+            return (Skin::new(corners_mm, triangles), 0.0);
+        }
+        let area = |t: &[u32; 3]| {
+            let [a, b, c] = t.map(|i| corners_mm[i as usize]);
+            let n = cross([0, 1, 2].map(|i| b[i] - a[i]), [0, 1, 2].map(|i| c[i] - a[i]));
+            dot(n, n).sqrt() / 2.0
+        };
+        // Two triangles for each cell that the surface goes through, or a few less.
+        let mut cell = (2.0 * triangles.iter().map(area).sum::<f64>() / most.max(1) as f64).sqrt() * 0.8;
+        loop {
+            // Corners that the page has in one place are in one cell, or there would be a gap between them.
+            let key = |c: &V3| c.map(|v| ((v / SKIN_STEP_MM).round() * SKIN_STEP_MM / cell).floor() as i64);
+            let mut middles: BTreeMap<[i64; 3], (V3, f64)> = BTreeMap::new();
+            for c in corners_mm {
+                let m = middles.entry(key(c)).or_default();
+                *m = ([0, 1, 2].map(|a| m.0[a] + c[a]), m.1 + 1.0);
+            }
+            let moved: Vec<V3> = corners_mm.iter().map(|c| middles[&key(c)]).map(|(sum, n)| sum.map(|v| v / n)).collect();
+            let skin = Skin::new(&moved, triangles);
+            if skin.triangles.len() <= 3 * most || !cell.is_finite() || cell <= 0.0 {
+                return (skin, cell);
+            }
+            cell *= 1.25;
+        }
+    }
+
+    /// Its triangles as numbers of corners.
+    pub fn faces(&self) -> Vec<[u32; 3]> {
+        let mut last = 0;
+        let index: Vec<u32> = self.triangles.iter().map(|d| (last += d, last as u32).1).collect();
+        index.as_chunks::<3>().0.to_vec()
     }
 
     /// Its corners in millimetres.

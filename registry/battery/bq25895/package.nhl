@@ -33,7 +33,7 @@ part Bq25895 {
     pin 17 18 25 PGND ground
     pin 19 20 SW power-out absolute -2V..16V required
     // 47 nF to SW.
-    pin 21 BTST analog absolute -0.3V..20V required
+    pin 21 BTST analog supply SW over-supply 7V absolute -0.3V..20V required
     // Feeds the divider at TS and the pull-up of STAT.
     pin 22 REGN power-out absolute -0.3V..7V
     // 5 V for a socket comes from here or from VBUS.
@@ -85,7 +85,7 @@ part Bq25895 {
     }
     behavior "bq25895.c" { symbol bq25895 }
     driver "bq25895_drv.c" "bq25895_drv.h"
-    rating { amps 5A; theta-ja 32.2C/W; theta-jb 2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
+    rating { amps 5A; theta-ja 31.8C/W; theta-jb 2C/W; junction -40C..125C; ambient -40C..85C; esd-hbm 2kV }
     source {
         maker "Texas Instruments"; mpn "BQ25895RTWR"; lcsc "C80200"
         cpl 90deg

@@ -489,6 +489,9 @@ pub fn build(e: &mut Elab, g: Groups) -> Option<Design> {
             *part = new_id[*part];
         }
     }
+    for m in &mut board.shaft_magnets {
+        m.over = new_id[m.over];
+    }
 
     let pin = |t: usize| match e.terminals[t] {
         Terminal::Pin { part, pin } => Some(PinRef { part: new_id[part], pin }),

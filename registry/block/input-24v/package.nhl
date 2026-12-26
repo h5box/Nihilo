@@ -8,7 +8,7 @@ use power/tps26600
 
 // Texas Instruments SLVSDG2G (TPS26600), pages 6, 7, 14, 19, 33 and 38.
 module Input24 {
-    brief "The plug of a device: 9 to 28 V, 1.6 A for good. Between vin and gnd it bears 42 V for good either way round, a live plug on 0.5 to 4 m of cable, 500 V of surge behind 42 ohm; behind it a short for good. Below 7.3 V and above 33 V it is off. Up to 470 uF behind vout, as they are charged with 1.16 V/ms, and a load above 1 A only once good is high. good needs a pull-up of 100 kohm to vout and is low in a fault. amps gives 0.78 V per ampere. Not for motors that feed back: what they lift vout to stays there. One for each plug"
+    brief "The plug of a device: 9 to 28 V, 1.6 A for good. Between vin and gnd it bears 42 V for good either way round, a live plug on 0.5 to 4 m of cable, 500 V of surge behind 42 ohm, of positive sign only; behind it a short for good. Below 7.3 V and above 33 V it is off. Up to 470 uF behind vout, as they are charged with 1.16 V/ms, and a load above 1 A only once good is high. good needs a pull-up of 100 kohm to vout and is low in a fault. amps gives 0.78 V per ampere. Not for motors that feed back: what they lift vout to stays there. One for each plug"
     // 12 kV over this is the current: 6.8k for 1.76 A, which any piece gives 1.6 A of; 10k for 1.2 A, 22k for 0.55 A.
     // The chip works down to 5.36k.
     param limit resistance 6.8k
@@ -30,7 +30,8 @@ module Input24 {
     net fused 9V..28V amps 1.8A
     vin -- fuse -- fused
     // They conduct from 44 V on, either way round, so that 42 V may stay. Two, for a surge of 500 V behind 42 ohm brings
-    // 10.5 A, and with one of them 62 V are passed.
+    // 10.5 A, and with one of them 62 V are passed. A surge of negative sign is more than the chip is made for while `vout` stands:
+    // its RTN follows the input to -53 V, 77 V below an output of 24 V, and page 6 allows 62 V.
     fused -- tvs_1: TvsBoth40 -- gnd
     fused -- tvs_2: TvsBoth40 -- gnd
     fused -- cin: Cap100v(100nF) -- gnd
