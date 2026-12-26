@@ -50,7 +50,7 @@ sha256 = "80b4acbe21a2baff02e7d5a23798e361f06c82a362746fe0b4eeb9b75cd71155"
 
 [packages."diode/schottky"]
 version = "1.0.0"
-sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
+sha256 = "c46d24e12abbb647e24c5cef2406e87cb55ee1b207f69c12589b8ca49ee928ae"
 
 [packages."diode/tvs"]
 version = "1.0.0"
@@ -66,11 +66,11 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
-sha256 = "6113cdff8c38c63f9b71661d6b938334d26a0050aa60f0d90300281e3f76124c"
+sha256 = "ed8b147544f0819fc39af9a7da87c93d1938a9bf624f7d1de11f6c84213728e7"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "01af96a863cd9ed31b6fbe870da8dc380e2eca6d8e53bf4c1d8c98895f14f06c"
+sha256 = "8983e68897db363cc819b3aa51932fd72bc532a371d70e3870b1315327adbbc5"
 
 [packages."inductor/fnr"]
 version = "1.0.0"
@@ -134,11 +134,11 @@ sha256 = "57c23be1b196b0d71873388773bc723361a335e86de3f8e293215d38357bdfb5"
 
 [packages."transistor/ao3400a"]
 version = "1.0.0"
-sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
+sha256 = "42292a0372de415691b0ab588c2cc6f44d359b6492559ec9707dbab4bf4c14a2"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
+sha256 = "52f447418937dd22012c5283f14fba2877788dbff9aef45410b6c05e9e42ab8f"
 
 [packages."world/adapter"]
 version = "1.0.0"
