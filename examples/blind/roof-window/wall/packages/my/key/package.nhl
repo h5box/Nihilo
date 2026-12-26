@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "Push button that reaches through the lid"
+use switch/ts1187a
+
+// 9.5 mm from the board to its tip: with the lid 5.9 mm above the board and 2 mm thick it stands out by 1.6 mm.
+part TallButton {
+    class switch
+    brief "C&K PTS645SM95-2 LFS tact switch, 6 mm, 9.5 mm high, 1.6 N"
+    pin 1,2 A passive
+    pin 3,4 B passive
+    through A B
+    rating { volts 12V; amps 50mA; ambient -40C..85C }
+    model { switch contact A B ron 100mohm }
+    stimulus pressed 0 0..1 "a finger on the button"
+    stimulus bounce 10ms 0s..20ms bench 0s..20ms "longest time the contact bounces"
+    behavior "switch/ts1187a/contact.c" { symbol button }
+    driver "switch/ts1187a/button.c" "switch/ts1187a/button.h"
+    source {
+        maker "C&K"; mpn "PTS645SM95-2 LFS"; supplier "DigiKey, Mouser"; by-hand
+        price 0.25USD; price 0.22USD from 100       // an estimate
+        as-of "2026-12-25"; datasheet "https://www.ckswitches.com/media/1471/pts645.pdf"
+        fitting "After the display; push it flat onto the board."
+    }
+    footprint "PTS645-THT" {
+        pad 1 tht circle 2mm x 2mm at -3.25mm 2.25mm drill 1.1mm
+        pad 2 tht circle 2mm x 2mm at 3.25mm 2.25mm drill 1.1mm
+        pad 3 tht circle 2mm x 2mm at -3.25mm -2.25mm drill 1.1mm
+        pad 4 tht circle 2mm x 2mm at 3.25mm -2.25mm drill 1.1mm
+        body 6mm x 6mm x 3.6mm leads 3.5mm
+    }
+    body 6mm x 6mm x 3.6mm leads 3.5mm color "#303030"
+    opening button 4.5mm x 4.5mm at 0mm 0mm 3.6mm
+}

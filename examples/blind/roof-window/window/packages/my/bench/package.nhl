@@ -1,0 +1,80 @@
+package "1.0.0"
+brief "The world around the box at the window while it is tested alone"
+use my/link
+
+// The box on the wall: gives one order ten times a second and writes down what the window answers.
+part WallStandIn {
+    class harness
+    brief "Sends the orders of the wall over RS-485 and shows the answers"
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 GND ground
+    pin 4 TX output drive 50ohm
+    pin 5 RX input vih 2V vil 0.8V
+    pin 6 D input vih 2V vil 0.8V
+    pin 7 R output drive 50ohm
+    port line UART { tx TX; rx RX }
+    port inside UART { tx D; rx R }
+    port wires RS485 { a A; b B }
+    model {
+        resistor down TX D ohms 1ohm
+        resistor up R RX ohms 1ohm
+    }
+    stimulus order 0 0..2 passing "what the wall asks for: 0 stand still, 1 open, 2 close"
+    stimulus pressed 0 0..1 passing "both buttons of the wall are held: find out where closed is"
+    behavior "wall.c" { symbol wall_stand_in }
+}
+
+// The work of the person who has fitted the box: the set-up run was done, and its result is in the memory. The
+// model writes it over the bus of the board, once, 1 ms after the supply has come.
+part Fitted {
+    class harness
+    brief "Leaves in the EEPROM what a set-up run leaves there"
+    pin 1 SDA open-drain supply V vih 0.7 vil 0.3 drive 20ohm
+    pin 2 SCL open-drain supply V vih 0.7 vil 0.3 drive 20ohm
+    pin 3 V power-in operating 2.5V..5.5V
+    pin 4 GND ground
+    stimulus connected 1 0..1 "the set-up run has been done"
+    stimulus weak 0 0..1 passing "1: it has found a motor that needs all of its current"
+    stimulus seal 0 0..4 "so many steps of 0.9 mm has a rubber seal sprung up at the set-up run"
+    behavior "fitted.c" { symbol fitted; supply V on 2.8V off 2.6V }
+}
+
+// The window on its hinge: 800 g with their middle 300 mm from the axis, closed 25 degrees below the horizontal.
+part Sash {
+    class harness
+    brief "The weight of the window on the shaft, its frame and a chain at 60 degrees"
+    pin 1 SHAFT analog
+    port shaft SHAFT { shaft SHAFT }
+    stimulus held 0 0..1 passing "1: somebody holds the window where it is"
+    behavior "sash.c" { symbol sash }
+}
+
+// What somebody has left between the window and its frame.
+part Between {
+    class harness
+    brief "A pencil, the rim of a saucer, a finger or a seal between the window and its frame; tells how hard it is pressed"
+    pin 1 SHAFT analog
+    port shaft SHAFT { shaft SHAFT }
+    stimulus thick 0m 0m..60mm passing "how high it holds the window up where it lies; 0 for nothing"
+    stimulus soft 0 0..40 passing "by how many mm it gives way for 10 N: 0 a pencil, 1 a finger, 10 a folded towel"
+    stimulus where 600mm 60mm..600mm passing "how far from the hinge it lies: 600 mm are the front edge"
+    stimulus seal 0 0..1 passing "1: a rubber seal of 3 mm, which 6 Nm press together"
+    behavior "between.c" { symbol between }
+}
+
+// What comes through 8 m of 0.22 mm2, there and back: 24 V behind 1.25 ohm. It takes nothing back.
+part CableEnd {
+    class harness
+    brief "24 V at the end of the alarm cable, two wires that somebody screws in"
+    pin 1 P power-out
+    pin 2 N ground
+    model {
+        supply brick out N volts volts ohms 1.2ohm
+        switch socket out wires ron 25mohm closed mains
+        switch screws wires P ron 25mohm closed connected
+    }
+    stimulus volts 24V 0V..26V passing "voltage at the other end of the cable"
+    stimulus mains 1 0..1 passing "the box on the wall feeds the cable"
+    stimulus connected 1 0..1 "both wires are in the terminal"
+}

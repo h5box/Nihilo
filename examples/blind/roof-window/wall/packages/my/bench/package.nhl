@@ -1,0 +1,47 @@
+package "1.0.0"
+brief "The world around the box on the wall while it is tested alone"
+use my/link
+
+// The box at the window with its motor: does what it is told as fast as the real one and says so.
+part WindowStandIn {
+    class harness
+    brief "Obeys the orders of the wall, answers over RS-485 and takes the current of the motor"
+    pin 1 A analog
+    pin 2 B analog
+    pin 3 GND ground
+    pin 4 TX output drive 50ohm
+    pin 5 RX input vih 2V vil 0.8V
+    pin 6 D input vih 2V vil 0.8V
+    pin 7 R output drive 50ohm
+    pin 8 V passive
+    port line UART { tx TX; rx RX }
+    port inside UART { tx D; rx R }
+    port wires RS485 { a A; b B }
+    model {
+        resistor down TX D ohms 1ohm
+        resistor up R RX ohms 1ohm
+        resistor eats V GND ohms 4.7k
+        switch touch V GND ron 1ohm closed shorted
+    }
+    stimulus connected 1 0..1 "the box at the window is there and its wires are whole"
+    stimulus shorted 0 0..1 passing "1: the two wires of the supply touch each other somewhere in the pipe"
+    stimulus ajar 0 0..1 passing "1: the window rests on a pencil, 0.7 degrees above its frame"
+    stimulus says 0 0..7 passing "what the window says is wrong, as link.h counts it"
+    behavior "window.c" { symbol window_stand_in }
+}
+
+// The supply by the door: a brick that gives 24 V, takes nothing back, and is wired to the terminal of the box.
+part Supply24 {
+    class harness
+    brief "24 V from the wall socket, through two wires that somebody screws in"
+    pin 1 P power-out
+    pin 2 N ground
+    model {
+        supply brick out N volts volts ohms 50mohm
+        switch socket out wires ron 25mohm closed mains
+        switch screws wires P ron 25mohm closed connected
+    }
+    stimulus volts 24V 0V..26V passing "voltage of the supply"
+    stimulus mains 1 0..1 passing "the supply is in the wall socket"
+    stimulus connected 1 0..1 "both wires are in the terminal"
+}

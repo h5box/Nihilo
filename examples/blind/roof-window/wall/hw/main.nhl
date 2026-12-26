@@ -1,0 +1,242 @@
+// The box on the wall by the door: measures the temperature, decides, shows what the window does, and feeds
+// the box at the window through the alarm cable, which it can switch off.
+
+use passive
+use mcu/ch32v003
+use block/rs485
+use power/l78m05
+use power/ap2112k
+use power/tps26600
+use diode/m7
+use diode/tvs
+use diode/tvs-both
+use diode/esd5z5v0
+use display/oled-096
+use sounder/mlt8530
+use my/field
+use my/key
+use my/link
+use my/probe
+use my/bench
+
+device Wall {
+    brief "Thermostat with display for a roof window"
+
+    net V24 24V amps 1.2A       // from the supply
+    net VCABLE 24V amps 1.2A    // to the window, behind the electronic fuse
+    net VLOG 24V
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground amps 1.2A
+    net RTN                     // where the electronic fuse has its zero; joined to nothing else
+    net PROBE_WIRE
+    net PROBE_IN
+    net PROBE
+    net OVER
+    net LIMIT
+
+    j_supply: FieldTerminal
+    j_supply.P1 -- V24
+    j_supply.P2 -- GND
+    V24 -- d_spark: TvsBoth40 -- GND
+    j_power: FieldTerminal
+    j_power.P1 -- VCABLE
+    j_power.P2 -- GND
+    VCABLE -- d_cable: TvsBoth40 -- GND
+    j_data: FieldTerminal
+    // 2.2k in each wire: 24 V that touch one of them push 10 mA into the 3.3 V, less than the box takes, and 24 V between
+    // the two burn nothing. 38400 baud on 8 m need no 120 ohm at the ends: 2.2k and 1 nF of cable settle in 5 of 26 us.
+    rs.bus.a -- r_a: Res(2.2k) -- j_data.P1
+    rs.bus.b -- r_b: Res(2.2k) -- j_data.P2
+    // If one of the two wires is torn, these hold its input: the line is silent then, and not half alive.
+    V3V3 -- r_up: Res(10k) -- rs.bus.a
+    rs.bus.b -- r_down: Res(10k) -- GND
+    j_probe: FieldTerminal
+    // 24 V at this terminal shall meet resistors before the diode that keeps sparks out: 9 mA instead of 12 A.
+    j_probe.P1 -- PROBE_WIRE
+    PROBE_WIRE -- r_touch1: Res(1k) -- r_touch2: Res(1k) -- PROBE_IN
+    j_probe.P2 -- GND
+
+    // 12 V / 10k = 1.2 A into the cable and no more, not above 29 V, and nothing while the controller says so.
+    fuse: Tps26600
+    fuse.IN -- V24
+    fuse.UVLO -- V24
+    V24 -- r_over1: Res(100k) -- r_over2: Res(10k) -- OVER
+    OVER -- r_over3: Res(4.7k) -- RTN
+    fuse.OVP -- OVER
+    fuse.RTN -- RTN
+    fuse.POWERPAD -- RTN
+    fuse.GND -- GND
+    fuse.ILIM -- LIMIT
+    LIMIT -- r_limit: Res(10k) -- RTN
+    fuse.DVDT -- c_ramp: Cap(10nF) -- RTN
+    fuse.OUT -- VCABLE
+    VCABLE -- c_cable: Cap(100nF, volts: 50V) -- GND
+    mcu.out(feed) -- r_feed: Res(1k) -- fuse.SHDN
+    fuse.SHDN -- r_off: Res(10k) -- GND
+
+    // The resistor takes the swing out of a supply that is screwed in while it is on: without it 24 V became 51 V.
+    // A silicon diode: what a Schottky diode leaks would pull VLOG below ground when the supply comes the wrong way round.
+    V24 -- r_plug: PowerRes(62ohm) -- d_log: M7 -- VLOG
+    VLOG -- d_surge: Tvs(26V, pulse: 600W) -- GND
+    VLOG -- c_log1: Cap(10uF, volts: 50V) -- GND
+    VLOG -- c_log2: Cap(10uF, volts: 50V) -- GND
+    reg5: L78m05
+    reg5.INPUT -- VLOG
+    reg5.GND -- GND
+    reg5.OUTPUT -- V5
+    V5 -- c_5: Cap(22uF) -- GND
+    reg3: Ap2112k33
+    reg3.VIN -- V5
+    reg3.EN -- V5
+    reg3.GND -- GND
+    reg3.VOUT -- V3V3
+    V3V3 -- c_3: Cap(22uF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    rs: Rs485
+    rs.v3v3 -- V3V3
+    rs.gnd -- GND
+    mcu.uart(line) -- rs.line
+    mcu.out(talk) -- rs.talk
+
+    // The probe hangs outside, where the box does not warm it.
+    probe: Probe
+    probe.A -- PROBE_WIRE
+    probe.B -- GND
+    V3V3 -- r_probe: Res(10k) -- PROBE_IN
+    PROBE_IN -- d_probe: Esd5z5v0 -- GND
+    PROBE_IN -- r_filter: Res(4.7k) -- PROBE
+    PROBE -- c_probe: Cap(100nF) -- GND
+    mcu.adc(probe) -- PROBE
+
+    oled: Oled096
+    oled.VCC -- V3V3
+    oled.GND -- GND
+    mcu.i2c(bus) -- oled.i2c
+    mcu.in(up) -- key_up: TallButton -- GND
+    mcu.in(down) -- key_down: TallButton -- GND
+    buzzer: Buzzer
+    buzzer.vcc -- V3V3
+    buzzer.gnd -- GND
+    mcu.pwm(tone) -- buzzer.drive
+
+    harness {
+        supply: Supply24
+        supply.P -- j_supply.P1
+        supply.N -- j_supply.P2
+        // While the box is tested alone.
+        window: WindowStandIn
+        window.V -- j_power.P1
+        window.GND -- GND
+        window.A -- j_data.P1
+        window.B -- j_data.P2
+    }
+
+    board {
+        // 0.6 W in a box that is shut because of the damp; the display and the buzzer bear 70 C and no more. So the box is
+        // larger than its parts need, and the regulator sits in the corner away from both.
+        size 80mm x 64mm
+        corner 3mm
+        screws "M3" inset 4mm
+        place oled at 40mm 43mm
+        place key_up at 16mm 20mm
+        place key_down at 64mm 20mm
+        place reg5 at 11mm 46mm
+        place buzzer.bz at 69mm 46mm
+        place j_supply edge bottom at 17mm
+        place j_supply bottom
+        place j_power edge bottom at 32mm
+        place j_power bottom
+        place j_data edge bottom at 48mm
+        place j_data bottom
+        place j_probe edge bottom at 63mm
+        place j_probe bottom
+        text "24V+" near j_supply.P1
+        text "GND" near j_supply.P2
+        text "+24V" near j_power.P1
+        text "GND" near j_power.P2
+        text "A" near j_data.P1
+        text "B" near j_data.P2
+        text "PROBE" near j_probe.P1
+        text "OPEN" near key_up
+        text "CLOSE" near key_down
+    }
+    enclosure { wall 2mm; gap 0.4mm; below 15mm; above 0.8mm; corner 3mm; material "ASA"; color "#d8d8d8"; ears 4.5mm left right }
+    limits {
+        quantity 10
+        cost 22USD      // with 23 for the box at the window these are the 45 dollars of the wish
+        ambient 0C..55C
+        supply-current 1.2A
+        size 110mm x 75mm x 30mm
+        board-temperature 85C
+    }
+}
+
+// Alone on the bench: a window that opens and takes the current of its motor, and then one that is silent.
+// The cable gets what the supply has, less 0.2 V in the fuse, which is a switch: 24 V +-5 % are 22.8 to 25.2 V. The box
+// at the window is made for 26 V; the earliest of its fuses opens at 26.4 V.
+// The probe, its B and the resistors beside it have 1 % each, together 0.7 C: every box shows the temperature within 1 C.
+scenario shows_and_warns for 1.3s {
+    set probe.temperature 27.5C
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect volts VCABLE 22V..26V from 200ms to 1.15s
+    expect oled "." by 450ms
+    expect oled never "-" from 450ms
+    expect oled never "25." from 450ms
+    expect oled never "26.0" from 450ms
+    expect oled never "26.1" from 450ms
+    expect oled never "26.2" from 450ms
+    expect oled never "26.3" from 450ms
+    expect oled never "26.4" from 450ms
+    expect oled never "28.6" from 450ms
+    expect oled never "28.7" from 450ms
+    expect oled never "28.8" from 450ms
+    expect oled never "28.9" from 450ms
+    expect oled never "29." from 450ms
+    expect oled "OPEN" by 650ms
+    expect oled never "?" to 650ms
+    expect oled never "NO LINK" to 650ms
+    at 650ms set window.connected 0
+    expect oled "NO LINK" by 1.3s
+    expect pulses tone 100..600 from 650ms
+}
+
+// The thin wires would let 19 A pass and take the whole supply down. The electronic fuse gives them 1.2 A for 4 ms
+// and then a rest of half a second, twice, until the controller switches it off and tries again every 4 s, and the box
+// itself lives on and says so. The supply sags for a microsecond.
+scenario cable_shorted for 3.5s {
+    set probe.temperature 24C
+    at 600ms set window.shorted 1
+    expect volts V24 22V..26V from 610ms
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect oled "NO LINK" by 1.5s
+}
+
+// A window that rests on a pencil is not closed, be it by 7 mm. And what the window cannot tell apart, a thing in the way at
+// the same place three times or magnets that have turned, is said both ways by turns.
+scenario ajar_is_not_closed for 2.6s {
+    set probe.temperature 24C
+    set window.ajar 1
+    expect oled "OPEN 1°" by 650ms
+    expect oled never "CLOSED"
+    at 700ms set window.says 5
+    expect oled "BLOCKED" from 700ms to 1.2s
+    expect oled "MAGNET?" from 2s to 2.5s
+    expect pulses tone 600..1000 from 700ms to 1.9s     // three beeps
+}
+
+// A probe that is torn, shorted, or says what no greenhouse has (below -10 or above 70 C) is told, and nothing moves by it.
+// It is believed again as soon as it is right.
+scenario probe_lost for 1.8s {
+    set probe.temperature 27.5C
+    at 500ms set probe.temperature -40C
+    expect oled "NO TEMP" from 500ms to 900ms
+    at 1s set probe.temperature 27.5C
+    expect oled never "NO TEMP" from 1.3s to 1.4s
+    at 1.4s set probe.temperature 105C
+    expect oled "NO TEMP" from 1.4s to 1.8s
+}
