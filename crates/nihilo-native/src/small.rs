@@ -5,16 +5,20 @@
 
 use crate::Within;
 use crate::build::{Image, build_small};
+use crate::circuit::lone_bridges;
 use crate::firmware::Firmware;
-use nihilo_ir::{
-    Action, Design, Diag, Diags, ElementKind, LogLine, Net, NetId, NodeReport, Part, PinKind, PinRef, Scenario, SimReport, Unit, format_si,
-};
+use nihilo_ir::{Action, Design, Diag, Diags, LogLine, Net, NetId, NodeReport, PinKind, PinRef, Scenario, SimReport, Unit, format_si};
 use nihilo_lang::Project;
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Share by which the current of the supply may differ.
 pub const AMPS: f64 = 0.05;
+/// The same of what an instrument beside the device shows, such as the torque of a motor on its bench, of the most that it shows.
+pub const SHOWN: f64 = 0.02;
+/// By so much a number in a frame of a bus may differ. Of a converter with 12 bits one step is up to 16 of a number that has 16, so
+/// this is what noise in its last digits does.
+const IN_FRAME: u64 = 2;
 /// Seconds by which something may come earlier or later: less than a person sees or hears, and less than a turn of a loop that
 /// waits for a message.
 pub const LATE: f64 = 1e-3;
@@ -34,16 +38,17 @@ pub fn build(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Di
     if lacking.has_errors() { Err(lacking) } else { build_small(p, d, firmware) }
 }
 
-/// Parts for which there is no rule.
+/// Parts for which there is no rule. A bridge with a coil or a motor behind it stands for the mean of its pulses; without one its
+/// pulses are what everybody else gets.
 fn lacks(d: &Design) -> Vec<Diag> {
-    let unknown = |k: ElementKind| matches!(k, ElementKind::Bridge | ElementKind::Pmsm | ElementKind::Dcmotor);
-    let of = |part: &Part| {
-        let e = part.elements.iter().find(|e| unknown(e.kind))?;
-        let what = if e.kind == ElementKind::Bridge { "a bridge" } else { "a motor" };
-        let why = format!("the small form does not know {what} yet, and `{}` has one", part.path);
-        Some(Diag::error("S042", why).help("this device can only be played in full, with `nihilo sim`"))
+    let of = |i: usize| {
+        let why = format!(
+            "the small form knows bridges by the mean that a coil makes of their pulses, and `{}` has one without a coil",
+            d.parts[i].path
+        );
+        Diag::error("S042", why).help("this device can only be played in full, with `nihilo sim`")
     };
-    d.parts.iter().filter_map(of).collect()
+    lone_bridges(d).into_iter().map(of).collect()
 }
 
 /// By how much more than it has been tried with a supply or a plug may have: as a share, and V. A small form may itself be off by
@@ -160,6 +165,12 @@ fn firmware_turns(d: &Design, net: NetId) -> bool {
     pins.iter().any(|p| d.is_mcu(p.part)) && !pins.iter().any(|p| !d.is_mcu(p.part) && d.def(p.part).pins[p.pin].kind == PinKind::Output)
 }
 
+/// Only what stands beside the device is on this net: an instrument says there what it measures, or it is told something.
+fn beside(d: &Design, net: NetId) -> bool {
+    let pins = &d.nets[net].pins;
+    net != d.ground && !pins.is_empty() && pins.iter().all(|p| d.def(p.part).is_virtual())
+}
+
 /// How far numbers are apart that a converter or a text has told.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Serialize)]
 pub struct Numbers {
@@ -274,6 +285,69 @@ fn figures_of(text: &str) -> Vec<f64> {
     split(text).1
 }
 
+/// A frame of a bus as text, `181##1000F`: what comes before its data, and those. `None` for any other line.
+fn frame(text: &str) -> Option<(&str, Vec<u8>)> {
+    let (id, rest) = text.split_once('#')?;
+    let hex = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_hexdigit());
+    // With two marks there are flags before the data.
+    let from = id.len() + 1 + if rest.starts_with('#') { 2 } else { 0 };
+    let (head, data) = (text.get(..from)?, text.get(from..)?);
+    if !hex(id) || !hex(data) || data.len() % 2 != 0 {
+        return None;
+    }
+    Some((head, (0..data.len()).step_by(2).filter_map(|i| u8::from_str_radix(&data[i..i + 2], 16).ok()).collect()))
+}
+
+/// By how much two frames of one kind differ: the bytes from the first to the last of each piece that is another one, and how far
+/// apart these are as a number, the lowest byte first, however many bits its sign has.
+fn frames_differ(a: &[u8], b: &[u8]) -> Vec<(std::ops::Range<usize>, u64)> {
+    let mut out = Vec::new();
+    let mut i = 0;
+    while i < a.len().min(b.len()) {
+        let long = (i..a.len()).take_while(|&j| a[j] != b[j] && j < i + 8).count();
+        if long > 0 {
+            let of = |x: &[u8]| x[i..i + long].iter().rev().fold(0u64, |n, b| n << 8 | u64::from(*b));
+            let most = u64::MAX >> (64 - 8 * long);
+            let by = of(a).wrapping_sub(of(b)) & most;
+            out.push((i..i + long, by.min(most - by + 1)));
+        }
+        i += long.max(1);
+    }
+    out
+}
+
+/// Whether two frames say the same but for numbers that hang on what a converter has read. A program sends them as bytes, and which are
+/// numbers nobody says: where both full runs differ as well, by up to `loose` there, and elsewhere by little.
+fn frames_agree(a: &str, b: &str, loose: &BTreeMap<(String, usize), u64>) -> bool {
+    let (Some((head, a)), Some((other, b))) = (frame(a), frame(b)) else { return false };
+    let may = |at: usize| loose.get(&(head.to_string(), at)).copied().unwrap_or(0);
+    head == other
+        && a.len() == b.len()
+        && frames_differ(&a, &b).into_iter().all(|(at, by)| by <= at.map(may).max().unwrap_or(0).max(IN_FRAME))
+}
+
+/// For each kind of frame and each byte in it by how much both full runs differ there at most.
+fn loose(full: &NodeReport, fine: Option<&NodeReport>) -> BTreeMap<(String, usize), u64> {
+    let mut out = BTreeMap::new();
+    let Some(fine) = fine else { return out };
+    for (part, text) in &full.consoles {
+        let other = fine.consoles.get(part).map_or("", String::as_str);
+        for (a, b) in text.lines().zip(other.lines()) {
+            let (Some((head, a)), Some((of, b))) = (frame(a), frame(b)) else { continue };
+            if head != of || a.len() != b.len() {
+                continue;
+            }
+            for (range, by) in frames_differ(&a, &b) {
+                for at in range {
+                    let most = out.entry((head.to_string(), at)).or_insert(0);
+                    *most = by.max(*most);
+                }
+            }
+        }
+    }
+    out
+}
+
 /// When the first line came that has not as many characters in both.
 fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     let of = |(part, text): (&String, &String)| {
@@ -287,6 +361,7 @@ fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
 fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, out: &mut Apart) {
     let first = readings(d, full, small, fine, out);
     let longer = longer(full, small);
+    let loose = loose(full, fine);
     for (part, text) in &full.consoles {
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
@@ -301,12 +376,15 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeRepo
             let (one, two) = (split(x.unwrap_or("")), split(y.unwrap_or("")));
             // A number may be another one only behind a converter that has told another one.
             let after = first.is_some_and(|t| times[0].get(line).is_some_and(|at| *at >= t));
+            line += 1;
+            if after && x.zip(y).is_some_and(|(x, y)| frames_agree(x, y, &loose)) {
+                continue;
+            }
             if x.is_none() || y.is_none() || one.0 != two.0 || (one.1 != two.1 && !after) {
                 out.wrong.push(format!("{part} reads {:?} in full and {:?} in the small form", x.unwrap_or(""), y.unwrap_or("")));
                 break;
             }
             one.1.iter().zip(&two.1).for_each(|(a, b)| out.figures.add(*a, *b));
-            line += 1;
         }
     }
     let said = |n: &NodeReport| n.log.iter().map(|l: &LogLine| (l.part.clone(), l.text.clone())).collect::<Vec<_>>();
@@ -325,8 +403,20 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeRepo
     let (a, b) = (full.supply.avg_amps, small.supply.avg_amps);
     out.amps += a;
     out.small_amps += b;
-    if (a - b).abs() > (AMPS * a.abs()).max(LEAST_AMPS) {
+    let other = |a: f64, b: f64| (a - b).abs() > (AMPS * a.abs()).max(LEAST_AMPS);
+    if other(a, b) {
         out.wrong.push(format!("the supply gives {a:.4} A in full and {b:.4} A in the small form"));
+    }
+    for (net, (a, b)) in full.nets.iter().zip(&small.nets).enumerate().filter(|(net, _)| beside(d, *net)) {
+        let most = a.held_min_volts.abs().max(a.held_max_volts.abs());
+        if (a.avg_volts - b.avg_volts).abs() > SHOWN * most {
+            let (name, a, b) = (&d.nets[net].name, a.avg_volts, b.avg_volts);
+            out.wrong.push(format!("{name} is at {a:.4} V on the average in full and at {b:.4} V in the small form"));
+        }
+    }
+    // Of a device that runs on its cells the supply gives nothing, and that would always be equal.
+    for (a, b) in full.batteries.iter().zip(&small.batteries).filter(|(a, b)| other(a.amps, b.amps)) {
+        out.wrong.push(format!("{} gives {:.6} A in full and {:.6} A in the small form", d.parts[a.part].path, a.amps, b.amps));
     }
 }
 
@@ -347,7 +437,13 @@ fn readings(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&Nod
         if let Some((at, ..)) = pairs.iter().find(|(_, a, b)| a != b) {
             first = Some(first.map_or(*at, |t| t.min(*at)));
         }
-        if let Some((at, a, b)) = pairs.iter().find(|(_, a, b)| a.abs_diff(*b) > most) {
+        // What jumps may do so one look earlier or later: then it is what the full run read just before or behind.
+        let jumps = |i: usize, b: u32| {
+            let near = &pairs[i.saturating_sub(1)..(i + 2).min(pairs.len())];
+            near.iter().any(|(_, a, _)| a.abs_diff(b) <= most)
+        };
+        let wrong = pairs.iter().enumerate().find(|(i, (_, a, b))| a.abs_diff(*b) > most && !jumps(*i, *b));
+        if let Some((_, (at, a, b))) = wrong {
             out.wrong.push(format!("the converter tells {a} of {} in full and {b} in the small form, at {at:.6} s", name(pin)));
         }
     }
@@ -410,11 +506,27 @@ fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&Nod
 
 #[cfg(test)]
 mod tests {
-    use super::split;
+    use super::{frames_agree, split};
+    use std::collections::BTreeMap;
 
     #[test]
     fn numbers_of_a_text() {
         assert_eq!(split("T=-9.8C G=0.5 a-3 ch32v003 5.1."), ("T=#C G=# a-# ch32v003 #.".into(), vec![-9.8, 0.5, 3.0, 5.1]));
         assert_eq!(split("- 10 in 3s, äh"), ("- # in #s, äh".into(), vec![10.0, 3.0]));
+    }
+
+    #[test]
+    fn numbers_in_a_frame() {
+        let none = BTreeMap::new();
+        // Up and down over a byte, and around nothing; three are too many.
+        assert!(frames_agree("181##1FF00", "181##10001", &none));
+        assert!(frames_agree("181##1FFFF12", "181##1000012", &none));
+        assert!(!frames_agree("181##11F00", "181##12200", &none));
+        assert!(!frames_agree("181##11F", "182##11F", &none));
+        assert!(!frames_agree("181##11F", "181##11F00", &none));
+        assert!(!frames_agree("ready", "ready ", &none));
+        let loose = BTreeMap::from([(("181##1".to_string(), 0), 3)]);
+        assert!(frames_agree("181##11F00", "181##12200", &loose));
+        assert!(!frames_agree("181##1001F", "181##10022", &loose));
     }
 }

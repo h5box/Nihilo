@@ -2,14 +2,19 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Frame, Scenario, SimReport};
+use nihilo_ir::{Design, Fidelity, Frame, Scenario, SimReport};
 use nihilo_native::build::{Image, Pieces, assemble};
 use nihilo_native::small::{Apart, apart};
-use nihilo_native::{RunOptions, build_firmware, circuit, run_scenario, small};
+use nihilo_native::{RunOptions, Session, SessionOptions, build_firmware, circuit, run_scenario, small};
 
 fn play(image: &Image, d: &Design, sc: &Scenario) -> SimReport {
+    play_with(image, d, sc, Fidelity::Fast)
+}
+
+fn play_with(image: &Image, d: &Design, sc: &Scenario, fidelity: Fidelity) -> SimReport {
     let o = RunOptions { waves: Vec::new(), frames_every: Some(0.02), readings: true, within: Vec::new() };
-    run_scenario(&mut fake::start(image, d, sc), d, sc, &o).unwrap()
+    let how = SessionOptions { fidelity, nodes: sc.nodes, chain: sc.chain };
+    run_scenario(&mut Session::start(image, d, &how).unwrap(), d, sc, &o).unwrap()
 }
 
 /// Scenarios with their full runs.
@@ -279,6 +284,41 @@ fn a_converter_may_be_one_step_off_and_not_two() {
     assert!(wrong(&other, None)[0].starts_with("term reads "));
 }
 
+/// What jumps may do so one look earlier or later. In between, or for two looks, it may not.
+#[test]
+fn a_jump_may_be_read_one_look_later() {
+    let Some((d, full)) = fake::example() else { return };
+    let run = play(&full, &d, fake::scenario(&d, "boot"));
+    let told = |codes: &[u32]| {
+        let mut other = run.clone();
+        other.nodes[0].readings.truncate(1);
+        other.nodes[0].readings[0].codes = codes.iter().enumerate().map(|(i, c)| (0.1 + 50e-6 * i as f64, *c)).collect();
+        other
+    };
+    let first = told(&[0, 0, 2048, 2048, 2048]);
+    let wrong = |codes: &[u32]| apart(&d, &first, &told(codes), None).wrong;
+    assert_eq!(wrong(&[0, 2047, 2048, 2048, 2048]), Vec::<String>::new());
+    assert_eq!(wrong(&[0, 0, 1, 2049, 2048]), Vec::<String>::new());
+    assert_eq!(wrong(&[0, 0, 1000, 2048, 2048]).len(), 1);
+    assert_eq!(wrong(&[0, 0, 0, 0, 2048]).len(), 1);
+}
+
+/// The supply gives nothing to a device that runs on its cell, and nothing is always equal to nothing.
+#[test]
+fn the_current_of_a_cell_is_compared() {
+    let p = fake::copied("../../examples/blind/hand-warmer");
+    let d = fake::compile(&p);
+    let sc = d.scenarios.iter().find(|s| s.name == "alive").unwrap();
+    let run = play(&nihilo_native::build(&p, &d).unwrap(), &d, sc);
+    let mut other = run.clone();
+    assert!(run.nodes[0].batteries[0].amps > 0.0);
+    other.nodes[0].batteries[0].amps *= 1.04;
+    assert_eq!(apart(&d, &run, &other, None).wrong, Vec::<String>::new());
+    other.nodes[0].batteries[0].amps *= 1.04;
+    let wrong = apart(&d, &run, &other, None).wrong;
+    assert!(wrong.len() == 1 && wrong[0].contains(" A in full and "), "{wrong:?}");
+}
+
 /// A form holds for what it has been tried with. Here it was tried with `boot` alone: the same again is within that, but not a buzzer,
 /// nor a supply of 5.5 V, nor a day of 60 °C.
 #[test]
@@ -312,4 +352,38 @@ fn who_leaves_the_range_says_so() {
 
     more.steps = vec![step(nihilo_ir::Action::Ambient { celsius: 60.0, over: 0.0 })];
     assert_eq!(left(&more), Some((1.5, "it is 60 °C around it, and it was tried from 23 to 23 °C".into())));
+}
+
+/// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
+/// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
+/// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %
+/// of the current. The torque is held to 2 %.
+#[test]
+fn a_joint_turns_as_in_full() {
+    let p = fake::copied("../../examples/joint24");
+    let d = fake::compile(&p);
+    let form = small::build(&p, &d, &build_firmware(&p, &d).unwrap()).unwrap();
+    let full = nihilo_native::build(&p, &d).unwrap();
+    let torque = d.net_called("TORQUE").unwrap();
+    std::thread::scope(|s| {
+        for name in ["wakes", "silence"] {
+            let (d, form, full) = (&d, &form, &full);
+            s.spawn(move || {
+                let sc = fake::scenario(d, name);
+                let runs = std::thread::scope(|s| {
+                    let run = |image, fidelity| s.spawn(move || play_with(image, d, sc, fidelity));
+                    [run(full, Fidelity::Fast), run(form, Fidelity::Fast), run(full, Fidelity::Fine)].map(|r| r.join().unwrap())
+                });
+                let [whole, small, fine] = &runs;
+                let a = apart(d, whole, small, Some(fine));
+                assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
+                let mut weak = small.clone();
+                let shown = whole.nodes[0].nets[torque].held_max_volts;
+                weak.nodes[0].nets[torque].avg_volts -= 0.03 * shown;
+                let wrong = apart(d, whole, &weak, Some(fine)).wrong;
+                assert_eq!(wrong.len(), usize::from(shown > 0.0), "{name}: {wrong:?}");
+                assert_eq!(shown > 1.0, name == "silence", "{shown}");
+            });
+        }
+    });
 }

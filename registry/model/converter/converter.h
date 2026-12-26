@@ -150,6 +150,9 @@ typedef struct converter_state {
     nh_time rest;  /* since then both switches have been open */
     double ratio;  /* volts at the other end of the coil for each at FB, */
     double still;  /* and without current in the coil */
+    int calm;      /* periods in a row in which nothing happened */
+    double before; /* amperes in the coil a period ago */
+    bool slept;    /* the last decision is longer ago than a period */
 #ifdef CONVERTER_SHARES
     nh_time due; /* the next call of converter_wake() */
 #endif
@@ -430,7 +433,7 @@ static inline double converter_ask(nh_part *p, const converter_numbers *k, conve
 #define CONVERTER_FORGETS 0.95
 #define CONVERTER_MOVED 0.05 /* square of the amperes that tell enough */
 static inline double converter_gain(const converter_numbers *k, converter_state *s, double amps, double back) {
-    if (s->share >= 0 && !s->first) {
+    if (s->share >= 0 && !s->first && !s->slept) {
         double flow = (amps + s->amps) / 2, climb = back - s->back;
         if (s->steady) {
             s->moved = CONVERTER_FORGETS * s->moved + (flow - s->flow) * (flow - s->flow);
@@ -528,7 +531,7 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
 #endif
         if (s->share >= 0 && s->first)
         converter_learn(k, s, in, back, amps, step);
-    else if (s->share >= 0)
+    else if (s->share >= 0 && !s->slept)
         s->against += 0.7 * (converter_mean(s->share, in) - s->henries * (amps - s->amps) / step - s->against);
     s->against = converter_between(s->against, 0, in);
 #ifdef CONVERTER_DIODE
@@ -706,6 +709,35 @@ static inline void converter_paces(nh_part *p, const converter_numbers *k, conve
     converter_later(p, s, n * period - early);
 }
 
+/* In a circuit that tells when FB moves, an average need not look at a load that stays the same: its share stays too.
+ * Volts at FB that wake it, as a share of its value, periods that have to be calm before, and the longest time without
+ * a look. */
+#define CONVERTER_WAKES 0.006
+#define CONVERTER_CALM_PERIODS 8
+#define CONVERTER_SLEEPS NH_MS
+static inline bool converter_sleeps(nh_part *p, const converter_numbers *k, converter_state *s, double missing) {
+#if defined(CONVERTER_COMP) || defined(CONVERTER_SS)
+    (void)p, (void)k, (void)s, (void)missing;
+    return false;
+#else
+#ifdef CONVERTER_DIODE
+    bool averaged = !s->switches && s->caught > 0;
+#else
+    bool averaged = s->averaged;
+#endif
+    double most = CONVERTER_WAKES / 2 * k->volts, change = s->amps - s->before, size = s->amps < 0 ? -s->amps : s->amps;
+    bool calm = averaged && s->phase == CONVERTER_RUNS && s->share > 0 && !s->first && !s->limited && !s->blocked &&
+                missing < most && missing > -most && change < 0.02 * size + 2e-3 && -change < 0.02 * size + 2e-3 &&
+                converter_seconds(s->start, nh_now(p)) > k->rise;
+    s->before = s->amps;
+    s->calm = calm ? s->calm + 1 : 0;
+    s->slept = s->calm > CONVERTER_CALM_PERIODS && nh_call_when(p, CONVERTER_FB, CONVERTER_WAKES * k->volts);
+    if (s->slept)
+        converter_later(p, s, nh_now(p) + CONVERTER_SLEEPS);
+    return s->slept;
+#endif
+}
+
 static inline void converter_wake(nh_part *p, const converter_numbers *k, converter_state *s) {
     nh_time now = nh_now(p);
     if (s->half) {
@@ -761,9 +793,10 @@ static inline void converter_wake(nh_part *p, const converter_numbers *k, conver
         converter_later(p, s,
                         (now + period / 256) / period * period +
                             (nh_time)((0.75 - (pulse ? 0.25 * s->share : 0)) * (double)period));
-    } else if (s->phase != CONVERTER_RESTS)
-        converter_next(p, k, s);
-    else
+    } else if (s->phase != CONVERTER_RESTS) {
+        if (!converter_sleeps(p, k, s, aim - back))
+            converter_next(p, k, s);
+    } else
         converter_later(p, s, s->since + (nh_time)(k->rest * (double)NH_S));
 }
 

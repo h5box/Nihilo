@@ -1746,8 +1746,8 @@ a chip whose input is dead, chips whose current nobody counts, and promises beyo
 ### S042 - There is no small form for this part
 
 `nihilo small` replaces the circuit of a board by a simpler one that keeps its firmware, its plugs and what people see and hear. For the
-part in the message there is no rule yet: bridges with a coil or a motor behind them, and motors. Such a device can be played in full only,
-with `nihilo sim`.
+part in the message there is no rule: a bridge of two switches goes by the mean that the coil or the motor behind it makes of its pulses, and this
+one has neither. Such a device can be played in full only, with `nihilo sim`.
 
 ### S043 - The small form differs from the device
 
@@ -1755,10 +1755,14 @@ A scenario was played in full and in the small form, and something that has to b
 each promise is kept, the words, lines and order of texts, the messages of parts, the pictures, and in scenarios without any other reading how often
 each line goes up and down that a controller drives; and no line may come more than 1 ms earlier or
 later, or 2 ms from the first line on that has another number of characters, as `-10.0` for `-9.8`: a program that waits for its end waits for one tick
-more. The current of the supply may differ by 5 %.
+more. The current of the supply and that of each battery may differ by 5 %, and what an instrument beside the device shows, such as the torque of a motor
+on its bench, by 2 % of the most that it shows, on the average of the scenario.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
-between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin.
+between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin. A voltage that jumps may be read one look
+earlier or later: then the number is what the full run has read just before or just behind.
+A frame of a bus that a computer shows as text, `181##1000F`, has numbers as bytes, and nobody says which they are. Behind such a reading each of its numbers
+may be off by 2, for one step of a converter is that and more in most units, or by as much as the full runs differ there.
 A number in a text may be another one only after a converter has told another one. The displays are looked at every 20 ms. A picture may come one look
 earlier or later, and one that is just being drawn is made of the one before and the one behind; quite another picture may be there only after a converter has
 told another number, and only if one of the full runs has shown it. `nihilo small` writes how many numbers differ and by how much. The converters of

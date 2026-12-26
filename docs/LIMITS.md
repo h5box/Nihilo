@@ -346,15 +346,16 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
-- `nihilo small` knows neither bridges nor motors yet (S042), and makes no small form of a machine. `--play` plays single devices with it; nothing larger
-  uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
+- `nihilo small` has no rule for a bridge without a coil or a motor behind it (S042), and makes no small form of a machine. `--play` plays single devices
+  with it; nothing larger uses it so far. What is tried of a supply is its voltage and what is taken from it on the average of a millisecond; shorter peaks are not held against the form.
   The range is that of all scenarios together: 5 V in the cold and 4 V in the heat count as 4 V in the cold, too. Not looked at at all are the speed of what turns
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 26 December the small form was equal in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
-  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15) and `light-bar` (10), and in 13 of the 18 of `honey-scale`. There the
-  converter of the load cell tells up to 4 times its own noise otherwise while the load moves, and a gram, a tenth of a second and a broken wire hang on its last step; with the broken wire the full
-  runs with coarse and with fine tolerances contradict each other, too. Other boards have not been tried.
-  Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order.
+  `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15), `honey-scale` (18) and `light-bar` (10). Of `examples/joint24`, the board with a motor, it was not equal
+  in 6 of 25, among them `spun-by-hand` and `wrong-angle`, and it takes five to ten seconds there for one of the device, half as long as in full.
+  Other boards have not been tried.
+  Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
+  which bytes are numbers: a state that a program tells as a number may be off by 2 behind a reading that is another one, and nobody says so.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

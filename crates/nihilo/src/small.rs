@@ -5,7 +5,7 @@ use crate::{Context, Done, Outcome};
 use nihilo_ir::{Diag, Diags, Fidelity, Scenario, SimReport, Unit, format_si};
 use nihilo_native::build::Image;
 use nihilo_native::small::{self, Numbers, Range};
-use nihilo_native::{RunOptions, broken_promises, build_firmware, findings};
+use nihilo_native::{RunOptions, broken_promises, build_firmware, final_word, findings};
 use serde_json::json;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
@@ -173,7 +173,7 @@ impl Small {
             apart.readings.different > 0 || !apart.wrong.is_empty()
         };
         let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(open).collect();
-        let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, Fidelity::Exact) };
+        let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, final_word(d)) };
         let mut text = String::new();
         let mut all = Vec::new();
         let mut right = BTreeSet::new();
