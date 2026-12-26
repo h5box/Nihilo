@@ -260,6 +260,13 @@ static void edge(nh_part *p, void *state, int pin, bool high) {
 }
 const nh_model pairdriver = {.name = "pair driver", .power = power, .edge = edge};
 
+#ifdef STIM_REST
+static void minded(nh_part *p, void *state, int index, double value) {
+    (void)state, (void)index;
+    nh_drive(p, PIN_R, value > 1 ? NH_Z : value > 0 ? NH_HIGH : NH_LOW);
+}
+const nh_model pairminded = {.name = "pair minded", .power = power, .edge = edge, .stimulus = minded};
+#else
 /* Drives R itself while nothing is passed on to it, once, and says that again and again. */
 static void keep(nh_part *p, void *state, bool on) {
     power(p, state, on);
@@ -268,6 +275,7 @@ static void keep(nh_part *p, void *state, bool on) {
     }
 }
 const nh_model pairkeeper = {.name = "pair keeper", .power = keep, .edge = edge};
+#endif
 
 #elif defined PARAM_RATE
 

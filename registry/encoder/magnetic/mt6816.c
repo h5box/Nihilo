@@ -6,8 +6,7 @@
 
 #define START (16 * NH_MS)
 #define LAG 1e-6
-#define LIMIT 0.75         /* 6: typical, in place */
-#define SLOPE (0.75 / 0.3) /* 1.5 degrees at 0.3 mm */
+#define LIMIT 0.75 /* 6: typical, in place */
 #define NOISE (0.005 / 360)
 #define FASTEST (25000.0 / 60)
 #define WEAKEST 30.0 /* 5: mT */
@@ -30,7 +29,7 @@ typedef struct mt6816 {
 } mt6816;
 
 static double seen(nh_part *p, const mt6816 *m) {
-    return magnet_seen(p, &m->magnet, LAG, LIMIT, SLOPE);
+    return magnet_seen(p, &m->magnet, LAG, LIMIT);
 }
 
 static uint8_t read_register(nh_part *p, mt6816 *m, unsigned reg) {

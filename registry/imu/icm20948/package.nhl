@@ -51,9 +51,9 @@ part Icm20948 {
     stimulus field_z 0 -6000..6000 bench -65..65 "field along z in microtesla"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 50 mg of the datasheet on a board"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 5 degrees/s of the datasheet"
-    stimulus field_bias 0 -1..1 bench -1..1 "error without a field, as a share of the 300 uT of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 50 mg of the datasheet on a board too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 5 degrees/s of the datasheet too much"
+    stimulus field_bias 0 -1..1 bench -1..1 "error without a field; 1: every axis reads the 300 uT of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical, of the magnetometer it tells none"
     // Its headers are those of the other sensors of motion and of fields.
     behavior "imu/six-axis/icm20948.c" { symbol icm20948_model; supply VDD on 1.7V off 1.6V }

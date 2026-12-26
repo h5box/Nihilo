@@ -13,7 +13,7 @@ type Cell = (PartId, f64, f64);
 pub struct Seconds {
     counted: u64,
     /// By device and part: ampere-seconds and joules until then, and the most within a second.
-    parts: Vec<Vec<[f64; 4]>>,
+    parts: Vec<Vec<[f64; 6]>>,
     busy: Vec<Busy>,
     /// By device: ampere-seconds of its supply until then, and the most within a second.
     supply: Vec<[f64; 2]>,
@@ -23,11 +23,56 @@ pub struct Seconds {
     /// By device and part: joules until the last look, those since the one before, and the most in two times
     /// that follow each other, for a pulse may lie in both.
     joules: Vec<Vec<[f64; 3]>>,
+    windows: Windows,
     /// When the end begins, and the averages until then.
     end: Option<f64>,
     before: Vec<NodeReport>,
     /// By device: the batteries when the end begins, and at last.
     batteries: [Vec<Vec<Cell>>; 2],
+}
+
+/// The heat of capacitors in stretches of a run, for what they bear is a current that goes on.
+#[derive(Default)]
+struct Windows {
+    /// Length, s; 0: nobody looks.
+    each: f64,
+    /// Those before it hold what fills the device at its start.
+    first: u64,
+    done: u64,
+    /// By device and part: joules until the last look, those of the two stretches before, and the most that each of three in
+    /// a row had.
+    joules: Vec<Vec<[f64; 4]>>,
+}
+
+impl Windows {
+    /// So many make up a run, but none is longer than a second.
+    const PARTS: f64 = 8.0;
+
+    /// Of a run of less than two seconds only the second half tells.
+    fn of(d: &Design, seconds: f64) -> Self {
+        let any = d.real_parts().any(|(part, _)| d.def(part).ratings.amps.is_some() && crate::judge::ripple_ohms(d, part).is_some());
+        let first = if seconds < 2.0 * END { Self::PARTS as u64 / 2 } else { 0 };
+        Self { each: if any { (seconds / Self::PARTS).min(1.0) } else { 0.0 }, first, ..Self::default() }
+    }
+
+    fn next(&self) -> f64 {
+        if self.each > 0.0 { (self.done + 1) as f64 * self.each } else { f64::INFINITY }
+    }
+
+    /// `nodes` count from the start until `now`.
+    fn count(&mut self, nodes: &[NodeReport], now: f64) {
+        self.done += 1;
+        self.joules.resize(nodes.len(), Vec::new());
+        for (n, parts) in nodes.iter().zip(&mut self.joules) {
+            parts.resize(n.parts.len(), [0.0; 4]);
+            for (p, [joules, one, two, most]) in n.parts.iter().zip(parts) {
+                let until_now = p.avg_watts * now;
+                let more = if self.done > self.first { until_now - *joules } else { 0.0 };
+                *most = most.max(one.min(*two).min(more));
+                [*joules, *one, *two] = [until_now, *two, more];
+            }
+        }
+    }
 }
 
 /// Length of the end of a scenario, s. Of a shorter one than two of them it is the second half.
@@ -91,14 +136,17 @@ impl Seconds {
     /// For a scenario of this length, if its end is to be told by itself.
     pub fn of(d: &Design, ends: Option<f64>) -> Self {
         let surges = d.real_parts().any(|(part, _)| d.def(part).ratings.surge_seconds.is_some());
-        Self { end: ends.map(|at| (at - END).max(at / 2.0)), surges, ..Self::default() }
+        let windows = ends.map_or(Windows::default(), |seconds| Windows::of(d, seconds));
+        Self { end: ends.map(|at| (at - END).max(at / 2.0)), surges, windows, ..Self::default() }
     }
 
     /// Runs until so many seconds after `start`, the moment when the scenario began.
     pub fn run_until(&mut self, s: &mut Session, start: f64, to: f64) -> Result<(), Diag> {
         loop {
             let second = (self.counted + 1) as f64;
-            let next = if self.surges { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
+            let burst = if self.surges { (self.bursts + 1) as f64 / BURSTS as f64 } else { second };
+            let window = self.windows.next();
+            let next = burst.min(second).min(window);
             if let Some(end) = self.end.filter(|end| *end <= next.min(to) && self.before.is_empty()) {
                 s.run_until(start + end)?;
                 self.before = s.counts()?;
@@ -109,9 +157,12 @@ impl Seconds {
             }
             s.run_until(start + next)?;
             let nodes = s.counts()?;
-            if self.surges {
+            if self.surges && next >= burst {
                 self.bursts += 1;
                 self.burst(&nodes, next);
+            }
+            if next >= window {
+                self.windows.count(&nodes, next);
             }
             if next >= second {
                 self.counted += 1;
@@ -146,13 +197,16 @@ impl Seconds {
         }
         for ((n, parts), busy) in nodes.iter().zip(&mut self.parts).zip(&mut self.busy) {
             let mut amps = Vec::with_capacity(n.parts.len());
-            parts.resize(n.parts.len(), [0.0; 4]);
-            for (p, [coulombs, joules, most_coulombs, most_joules]) in n.parts.iter().zip(parts) {
+            parts.resize(n.parts.len(), [0.0; 6]);
+            for (p, [coulombs, joules, most_coulombs, most_joules, beside, most_beside]) in n.parts.iter().zip(parts) {
                 let until_now = [p.avg_amps, p.avg_watts].map(|average| average * self.counted as f64);
                 amps.push(until_now[0] - *coulombs);
                 *most_coulombs = most_coulombs.max(until_now[0] - *coulombs);
                 *most_joules = most_joules.max(until_now[1] - *joules);
                 [*coulombs, *joules] = until_now;
+                let until_now = p.beside.map_or(0.0, |b| b.avg_amps * self.counted as f64);
+                *most_beside = most_beside.max(until_now - *beside);
+                *beside = until_now;
             }
             busy.count(amps);
         }
@@ -171,6 +225,11 @@ impl Seconds {
             self.burst(&r.nodes, r.seconds);
             for (p, [_, _, most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.joules.iter().flatten()) {
                 p.burst_joules = *most;
+            }
+        }
+        if self.windows.each > 0.0 && self.windows.done >= self.windows.first + 3 {
+            for (p, [.., most]) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.windows.joules.iter().flatten()) {
+                p.lasting_watts = Some(*most / self.windows.each);
             }
         }
         for (n, [_, most]) in r.nodes.iter_mut().zip(&self.supply) {
@@ -198,6 +257,9 @@ impl Seconds {
         }
         for (p, most) in r.nodes.iter_mut().flat_map(|n| &mut n.parts).zip(self.parts.iter().flatten()) {
             (p.second_amps, p.second_watts) = (most[2], most[3]);
+            if let Some(b) = &mut p.beside {
+                b.second_amps = most[5];
+            }
         }
     }
 }

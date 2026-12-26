@@ -73,7 +73,7 @@ datasheet, also `1B` or `3V3`; other signs need quotes: `pin 5 "D+" passive`, `u
 use passive
 use mcu/ch32v003, sensor/sht40, display/oled-096
 use led/indicator, led/ws2812b
-use diode/m7
+use diode/m7, diode/esd5z5v0
 use sounder/mlt8530
 use switch/ts1187a
 use connector/header
@@ -115,6 +115,8 @@ device Sentinel {
     link.P1 -- GND
     mcu.uart(serial).tx -- rtx: Res(470) -- link.P2   // one wire of an interface
     mcu.uart(serial).rx -- rrx: Res(4.7k) -- link.P3
+    link.P2 -- dtx: Esd5z5v0 -- GND                   // whoever plugs in may carry 8 kV
+    link.P3 -- drx: Esd5z5v0 -- GND
     V3V3 -- rbleed: Res(3.3k) -- GND                  // see "A terminal feeds the device"
 
     oled: Oled096
@@ -280,7 +282,8 @@ part stands there (P010). Order it yourself, with a pad that insulates.
 
 **`magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm`** is the one on the shaft above a chip, so far from the top of it; with `outside`
 behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
-buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
+buy. It is round and magnetized across; with three lengths, `6mm x 6mm x 2.5mm`, a block whose poles are at the
+ends of the first. The grades are `N35`, `N42`, `N45`, `N48` or `N52`.
 
 **`body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm [rot 90deg] above 3mm [weighs 47g]`** is something that lies over the board and is
 soldered to nothing: a cell, a motor, a weight. `at` is its middle, `above` its distance from the component side, `below` from the solder
@@ -391,7 +394,7 @@ A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes 
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    material "6061"                  // PLA, PETG, ABS, ASA, TPU (95A, for soles and grips), PA12, 6061, 7075, 5052, 304 or DC01
     made milled                      // or sheet, or printed, the default
     color "#a0a0a0"
 

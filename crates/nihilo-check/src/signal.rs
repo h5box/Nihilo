@@ -107,7 +107,18 @@ fn surely_low(f: &Facts, net: NetId, pin: &PinDef, high: f64) -> bool {
 }
 
 fn levels(f: &Facts, net: NetId, out: &mut Diags) {
-    let Some((high, driver)) = f.high_level(net) else { return };
+    if let Some(level) = f.high_level(net) {
+        level_of(f, net, level, "", out);
+    }
+    // Only what is higher then says something new.
+    let held = f.high_level(net).map_or(0.0, |(v, _)| v);
+    if let Some(level) = f.level_unplugged(net).filter(|(v, _)| *v > held * (1.0 + 1e-6)) {
+        level_of(f, net, level, ", when what holds it lower is unplugged", out);
+    }
+}
+
+/// What a level does to the pins of a net; `when` says at which moment, if it is not always.
+fn level_of(f: &Facts, net: NetId, (high, driver): (f64, String), when: &str, out: &mut Diags) {
     for (r, pin, role) in f.digital(net) {
         let name = f.d.pin_path(r);
         if name == driver || f.d.def(r.part).is_virtual() {
@@ -121,19 +132,22 @@ fn levels(f: &Facts, net: NetId, out: &mut Diags) {
             .fold(f64::INFINITY, f64::min);
         if high > ceiling {
             out.push(
-                f.about(Diag::error("C010", format!("{driver} puts {} on {name}, which survives {}", show(high), show(ceiling))), r.part)
-                    .about(name)
-                    .about(driver.clone())
-                    .help("use a level shifter or a divider"),
+                f.about(
+                    Diag::error("C010", format!("{driver} puts {} on {name}, which survives {}{when}", show(high), show(ceiling))),
+                    r.part,
+                )
+                .about(name)
+                .about(driver.clone())
+                .help("use a level shifter or a divider"),
             );
             continue;
         }
         if let Some(range) = pin.operating.filter(|range| high > range.max * (1.0 + 1e-6)) {
-            let text = format!("{driver} puts {} on {name}, which is made for {}", show(high), range.show(Unit::Volt));
+            let text = format!("{driver} puts {} on {name}, which is made for {}{when}", show(high), range.show(Unit::Volt));
             out.push(f.about(Diag::error("C003", text), r.part).about(name).about(driver.clone()).help("use a level shifter or a divider"));
             continue;
         }
-        if matches!(role, Role::Drives | Role::Other) || f.may_measure(r) {
+        if !when.is_empty() || matches!(role, Role::Drives | Role::Other) || f.may_measure(r) {
             continue; // It decides the level itself, or measures it.
         }
         // The gate of a transistor has a threshold but no supply.

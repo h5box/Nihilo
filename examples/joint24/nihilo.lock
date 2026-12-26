@@ -46,7 +46,7 @@ sha256 = "6789fdb5a918b193d41cc7dd8ef8ae8620877baf4c43d5fee7dba90ab631f631"
 
 [packages."encoder/magnetic"]
 version = "1.0.0"
-sha256 = "8f6b1f04a979fc33c2acda56b490136951d8c8deea174dea71cafd850a2bc10b"
+sha256 = "5d12065cbfe2ea47a9c0ac337d1126bcc0f0d336e85299c1b39f28ac7c3d04fc"
 
 [packages."firmware/foc"]
 version = "1.0.0"
@@ -58,7 +58,7 @@ sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."gate-driver/drv8323"]
 version = "1.0.0"
-sha256 = "499d168e2c7018997deb122ae8054338aae787f3588d33cdcb11fcedf2ca420f"
+sha256 = "1e39422c5f8a6d670e673e7e217c0a2c8810ddcf60d223e17eda460a41300720"
 
 [packages."inductor/fxl0630"]
 version = "1.0.0"
@@ -74,7 +74,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "b75a29e0276a336ac6657148f5eb60b05f0c7e4b6549955f7dbd6a79d6bddc11"
+sha256 = "1b729ffce103873035bd11dd47dc99a2178f72a7850d55d9bb929458e3754565"
 
 [packages."model/contact"]
 version = "1.0.0"
@@ -94,7 +94,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "aec64b913b18b446956abf4f2c8b16a9215eed6350970065ee9f8b029ab6ea71"
+sha256 = "fc37afc4a8b9adb337d05f1744094dddecdfbb7a121ffb258a180657370b3b2d"
 
 [packages."motor/brushless"]
 version = "1.0.0"
@@ -122,11 +122,11 @@ sha256 = "74630c57c7e218d46077b2fe03fb0b28b5d238fc803a80587f739e32856082a3"
 
 [packages."power/tlv702"]
 version = "1.0.0"
-sha256 = "ed89631907c83b9fcc38b5387b9351ebe55ca5d90813f3fa5361d968cb3a69bb"
+sha256 = "f0d72c3e66074c5e2050eade99a4586faf17939b2b6bfe61b2e98a7d8914d79a"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "d2dfda11dd2fbfe3e4ea0b4f1972d2098b733a422d3351958a92fedf73ce393c"
+sha256 = "2df97bc9dbb59c045f01f094777f2f3c6f5d9d55541834ebcd032656dc352714"
 
 [packages.rig]
 version = "1.0.0"
@@ -146,7 +146,7 @@ sha256 = "81236cbac01b461d226b3ef924ff3b8351f82d3c7c56b9d6548a31b7b1e1f080"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
 
 [packages."world/bench-supply"]
 version = "1.0.0"

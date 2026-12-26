@@ -207,3 +207,34 @@ fn a_thin_wall_is_refused_at_its_place() {
     spec.thin = vec![("file".into(), 0.4)];
     assert!(of(&spec).is_none(), "{:?}", of(&spec));
 }
+
+/// Free forms run out in lips, creases and splinters. None of them is a wall, and a wall behind them is still told.
+#[test]
+fn a_lip_is_no_thin_wall_and_does_not_hide_one() {
+    // A plate 3 mm thick and 60 mm wide, with a lip of 0.2 mm so far beyond its right side and a tongue of 0.4 mm on its left.
+    let thing = |lip: f64, tongue: f64| {
+        let outline = [
+            (0.0, 0.0),
+            (60.0 + lip, 0.0),
+            (60.0 + lip, 0.2),
+            (60.0, 0.2),
+            (60.0, 3.0),
+            (0.0, 3.0),
+            (0.0, 0.4),
+            (-tongue, 0.4),
+            (-tongue, 0.0),
+        ];
+        let corners = [0.0, 60.0].iter().flat_map(|y| outline.map(|(x, z)| [x, *y, z])).collect();
+        // The front, then the back.
+        let front = [[0, 1, 3], [1, 2, 3], [0, 3, 6], [3, 4, 5], [3, 5, 6], [0, 6, 7], [0, 7, 8]];
+        let mut triangles: Vec<[u32; 3]> = front.to_vec();
+        triangles.extend(front.map(|[a, b, c]| [a + 9, c + 9, b + 9]));
+        triangles.extend((0..9).flat_map(|i| [[i, i + 9, (i + 1) % 9], [(i + 1) % 9, i + 9, (i + 1) % 9 + 9]]));
+        let spec = from("skins/plate.stl", Some(1.0), stl(&Mesh { corners, triangles }));
+        let said = judge(&spec, &build(&spec).unwrap()).unwrap().0;
+        said.into_iter().filter(|d| d.code == "M006" && d.message.contains("wall")).collect::<Vec<_>>()
+    };
+    assert!(thing(2.0, 3.0).is_empty(), "{:?}", thing(2.0, 3.0));
+    let [d] = &thing(2.0, 15.0)[..] else { panic!("{:?}", thing(2.0, 15.0)) };
+    assert!(d.message.contains("a wall of 0.40 mm at -"), "{d:?}");
+}

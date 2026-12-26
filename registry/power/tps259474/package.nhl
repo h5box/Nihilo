@@ -31,7 +31,10 @@ part Tps259474 {
     need decoupling IN 100nF within 5mm
     stimulus share 1 0.89..1.09 "how this piece keeps the limit that the resistor asks for"
     model {
-        ldo pass IN OUT GND RUN volts 30V dropout_ohms 28.2mohm limit 1uA iq 73uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        ldo pass IN OUT GND RUN volts 30V dropout_ohms 28.2mohm limit 1uA en_volts 1V out_ohms 1mohm line 0 soft_start 1ms
+        // Outside of `pass`, which takes nothing while it is open. What OUT takes while it is off comes from what lies behind it.
+        load self IN GND amps 4.4uA volts_min 1V
+        load leak OUT GND amps 4.86uA volts_min 1V
         supply on RUN GND volts 0V ohms 1kohm
         supply rail inner GND volts 4V ohms 100ohm
         load probe inner ILM amps 0A volts_min 0.2V

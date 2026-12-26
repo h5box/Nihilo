@@ -38,7 +38,7 @@ sha256 = "7c4a03b9d33cc7cbe278af34195224a8800e859ccad39e55f2121257f24d06ca"
 
 [packages."diode/bat54c"]
 version = "1.0.0"
-sha256 = "cf36b528416cde8c195aa27f3f8d25711d90df5be685a287ea39255edb31c535"
+sha256 = "b31cebd1a2ae454ccb8009c5cd34b94d3e45a1647de3eef48e3dd24eaf139cec"
 
 [packages."diode/esd5z12"]
 version = "1.0.0"
@@ -66,11 +66,11 @@ sha256 = "fa3ae2f1e5aa0e49f24958cc235ad13bca93babe328dc2df898825829136f538"
 
 [packages."imu/lsm6dsv16x"]
 version = "1.0.0"
-sha256 = "6115823f44faae4e1813b8933f0214ad94d0fce25f8346b160dc00e0d3b25c03"
+sha256 = "6113cdff8c38c63f9b71661d6b938334d26a0050aa60f0d90300281e3f76124c"
 
 [packages."imu/six-axis"]
 version = "1.0.0"
-sha256 = "2c5fff23dc2747576113d4e68998774201eeac843f9027c409f167799bb686eb"
+sha256 = "01af96a863cd9ed31b6fbe870da8dc380e2eca6d8e53bf4c1d8c98895f14f06c"
 
 [packages."inductor/fnr"]
 version = "1.0.0"
@@ -82,7 +82,7 @@ sha256 = "d09865fda9733020b76eda9df16de8a37090dc0a52706c3fa974c48955df5fc6"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "b75a29e0276a336ac6657148f5eb60b05f0c7e4b6549955f7dbd6a79d6bddc11"
+sha256 = "1b729ffce103873035bd11dd47dc99a2178f72a7850d55d9bb929458e3754565"
 
 [packages."model/converter"]
 version = "1.0.0"
@@ -114,15 +114,15 @@ sha256 = "9c3c4c5f86191a4b65e74571aa9a776da0116c1d2d504b377c2882b0f27079fd"
 
 [packages."power/me6211"]
 version = "1.0.0"
-sha256 = "29b6eb0e0ebc78c9da8eaf1fb1e001533ba3f8f888fb88fb19c6c5563a2570d4"
+sha256 = "6abfac3f289f69ff1059573ea64628b75c26cc3bbe13080e4aa55abd8584d334"
 
 [packages."power/tps259474"]
 version = "1.0.0"
-sha256 = "609ffc9ca194e135e35217f5ec84d17f5286a05f2e6487c15620668c6a0aa1e1"
+sha256 = "af1c1ba7fc326accef839af61911ab4a3c2dad509c0593a8e684a8c4a63bcb4e"
 
 [packages."servo/sts3215"]
 version = "1.0.0"
-sha256 = "75111fb6b2f1d96aaa194043c05ed0874b648da08e33fb466911037d250f48f3"
+sha256 = "fe1566dd44a0122000cf6f79b5ee8152bd85d816fcf084a1cc5f3bfd6b241ca2"
 
 [packages."sounder/mlt8530"]
 version = "1.0.0"
@@ -138,7 +138,7 @@ sha256 = "34d28f59c2597eea8e0d17d6345a9ae530bfe8d14efc96174fa04c08997f41d7"
 
 [packages."transistor/mosfet"]
 version = "1.0.0"
-sha256 = "b1e4fb82295ec0d3b2ab0c3d6e3d01aacd34533cfcb1ce99a797c08cb91d4875"
+sha256 = "014be10c7ff14e7598d4aea4ad82b0f59664bb4bac467431b1ed5701cb753335"
 
 [packages."world/adapter"]
 version = "1.0.0"

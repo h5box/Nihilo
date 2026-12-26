@@ -39,8 +39,8 @@ part Lsm6dsv16x {
     stimulus gyro_z 0 -5000..5000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 12 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the degree a second of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 12 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the degree a second of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // Its headers are those of the other sensors of motion.
     behavior "imu/six-axis/lsm6dsv.c" { symbol lsm6dsv_model; supply Vdd on 1.6V off 1.5V }
@@ -51,7 +51,7 @@ part Lsm6dsv16x {
         cpl 0deg
         price 2.8707USD; price 2.4911USD from 10; price 2.2989USD from 30
         price 2.0392USD from 100; price 1.9472USD from 500; price 1.9078USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/7d66556bb254f99e058243c7371e051d.pdf"
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lsm6dsv16x.pdf"
     }
     // Figure 33 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-14 3x2.5" {

@@ -24,8 +24,8 @@ part Mcp3421 {
         resistor common_n VINN VSS ohms 1000Mohm
     }
     rating { junction ..150C; ambient -40C..85C; esd-hbm 6kV }
-    stimulus offset 0V -40uV..40uV "what this piece is off by at the input"
-    stimulus gain 0 -0.0035..0.0035 "share that every result is off by"
+    stimulus offset 0V -40uV..40uV "what this piece is off by at the input; above 0 it reads too much"
+    stimulus gain 0 -0.0035..0.0035 "share that every result is off by; above 0 it reads too far from zero"
     stimulus tempo 0 -0.26..0.36 "how much faster its clock is"
     behavior "mcp3421.c" { symbol mcp3421; supply VDD on 2.2V off 2V }
     driver "mcp3421_drv.c" "mcp3421_drv.h"

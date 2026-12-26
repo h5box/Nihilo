@@ -586,6 +586,11 @@ fn a_gear_is_judged() {
     assert!(safety(&good) > 2.0 && (1.0..2.0).contains(&safety(&warned)));
     let broken = check("torque 300Nm");
     assert_eq!((broken["ok"].as_bool(), codes(&broken)), (Some(false), vec!["M005"]), "{broken:#}");
+    assert!(gear.contains("material \"PA12\""));
+    std::fs::write(&main, format!("{device}\n{}\n", gear.replace("material \"PA12\"", "material \"TPU\""))).unwrap();
+    let soft = nihilo(&dir.0, &["check"]);
+    assert!(soft["ok"] == false && codes(&soft).contains(&"M005"), "{soft:#}");
+    assert!(soft["result"]["gears"][0]["load"].is_null(), "{soft:#}");
 }
 
 /// A bracket that holds, one that is loaded too much, and one that nothing holds.
@@ -1074,6 +1079,37 @@ fn a_contact_with_too_much_is_told_by_the_simulation() {
     assert!(!codes(&said("1A")).contains(&"P012"));
 }
 
+/// WCH allows 10 mA out of V3 of a CH343P; its regulator gives more, so nothing breaks down that would show it.
+#[test]
+fn a_supply_of_a_chip_that_feeds_too_much() {
+    let dir = Dir::new("supply-pin");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let manifest = std::fs::read_to_string(dir.0.join("nihilo.toml")).unwrap();
+    let manifest: String = manifest.lines().filter(|l| !l.starts_with("firmware")).flat_map(|l| [l, "\n"]).collect();
+    std::fs::write(dir.0.join("nihilo.toml"), manifest).unwrap();
+    let device = |ohms: &str| {
+        format!(
+            "use comms/usb-serial\nuse connector/header\nuse passive\nuse world/bench-supply\n\ndevice Thing {{\n    brief \"Feeds others\"\n    \
+             net VIN 5V\n    net V3 3.3V\n    net GND ground\n    plug: Header4\n    plug.P1 -- VIN\n    plug.P2 -- GND\n    uart: Ch343p\n    \
+             uart.VIO -- V3; uart.VDD5 -- VIN; uart.VBUS -- VIN; uart.GND -- GND; uart.V3 -- V3\n    \
+             V3 -- load: Res({ohms}) -- GND\n    harness {{\n        power: BenchSupply\n        power.P -- plug.P1\n        \
+             power.N -- GND\n    }}\n    board {{ size 30mm x 20mm }}\n}}\n\nscenario feeds for 100ms {{\n    expect volts VIN 4.5V..5.5V\n}}\n"
+        )
+    };
+    let said = |ohms: &str| {
+        std::fs::write(dir.0.join("hw/main.nhl"), device(ohms)).unwrap();
+        nihilo(&dir.0, &["sim"])
+    };
+    // 3.3 V over 330 ohm would be the limit.
+    let much = said("150ohm");
+    let found = much["diagnostics"].as_array().unwrap().iter().find(|x| x["code"] == "P012").unwrap_or_else(|| panic!("{much:#}"));
+    assert_eq!((&found["severity"], &found["data"]["max_amps"]), (&"error".into(), &0.01.into()), "{found:#}");
+    let amps = found["data"]["amps"].as_f64().unwrap();
+    assert!((0.019..0.023).contains(&amps), "{amps}");
+    let little = said("470ohm");
+    assert!(!codes(&little).contains(&"P012"), "{little:#}");
+}
+
 /// `nihilo check --json > answer.json` on a full disk.
 #[cfg(target_os = "linux")]
 /// Who thinks in Chinese names things in Chinese, in the hardware and in the firmware.
@@ -1444,6 +1480,8 @@ fn every_command_is_explained_by_its_help() {
         assert!(text.starts_with(help.trim_end()), "{name}: {text}");
     }
     assert!(said(&["explain", "solids"]).contains("from `nihilo explain language`:"));
+    let attack = said(&["explain", "attack"]);
+    assert!(attack.starts_with("`nihilo redteam` does this") && attack.contains(said(&["redteam", "--help"]).trim_end()), "{attack}");
     assert!(said(&["explain", "motion"]).contains("use firmware/motion"));
     assert!(said(&["explain", "firmware"]).contains("\n  firmware/foc "));
 }
@@ -1470,6 +1508,22 @@ fn explained(from: &Path, what: &str) -> String {
     let answer = nihilo(from, &["explain", what]);
     let text = answer["result"]["text"].as_str().filter(|_| answer["ok"] == true);
     text.unwrap_or_else(|| panic!("{what}: {answer:#}")).to_string()
+}
+
+/// Whoever leads a servo has to know what to write again when its supply comes back.
+#[test]
+fn what_a_part_forgets_is_told() {
+    let dir = Dir::new("forgets");
+    let explain = ["explain", "servo/sts3215"];
+    let out = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo")).current_dir(&dir.0).args(explain).output().unwrap();
+    let text = String::from_utf8(out.stdout).unwrap();
+    let lines: Vec<&str> = text.lines().filter_map(|l| l.strip_prefix("  forgets without its supply: ")).collect();
+    assert_eq!(lines.len(), 2, "{text}");
+    for line in lines {
+        for part in ["40 to 55", "5 to 39", "register 55 is 0", "80 to 86", "no document"] {
+            assert!(line.contains(part), "{part}: {line}");
+        }
+    }
 }
 
 /// Each controller has a header of this name: a project means its own, and the others can be asked for.
@@ -1535,13 +1589,13 @@ fn a_draft_after_a_run_by_hand_knows_the_currents() {
             let mut said = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
             said.current_dir(&dir.0).env("NIHILO_CACHE", &cache).args(["fab", "--draft", "--effort", "1"]);
             let text = String::from_utf8(said.output().unwrap().stdout).unwrap();
-            assert!(text.contains("a draft: "), "{text}");
+            assert!(text.contains("nothing but a draft: "), "{text}");
             text.lines().find(|l| l.contains("`nihilo sim --")).map(String::from)
         };
         for args in [&["sim"][..], &["sim", other]] {
             assert_eq!(run(args)["ok"], true);
             let missing = draft().unwrap_or_else(|| panic!("{args:?} is not what `fab` goes by"));
-            assert!(missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
+            assert!(missing.starts_with("a draft: not all scenarios") && missing.contains(&format!("`nihilo sim {how}`")), "{missing}");
         }
         assert_eq!(run(&["sim", how])["ok"], true);
         assert_eq!(draft(), None, "after `sim {how}`");
@@ -2097,6 +2151,37 @@ fn a_word_that_moves_keeps_the_board() {
     }
 }
 
+/// Three attacks left 356 MB on the disk, and nobody said so.
+#[test]
+fn what_stays_on_the_disk_is_told() {
+    let dir = Dir::new("disk");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let sim = |cache: Option<&std::path::Path>| {
+        let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+        command.current_dir(&dir.0).arg("sim").env_remove("NIHILO_CACHE");
+        if let Some(cache) = cache {
+            command.env("NIHILO_CACHE", cache);
+        }
+        let said = command.output().unwrap();
+        String::from_utf8(said.stdout).unwrap()
+    };
+    let large = |cache: &std::path::Path| {
+        std::fs::create_dir_all(cache).unwrap();
+        // As long as it says, and the disk gives nothing for it.
+        std::fs::File::create(cache.join("large")).unwrap().set_len(300 << 20).unwrap();
+    };
+    let little = sim(None);
+    assert!(little.contains("passed") && !little.contains(" MB, "), "{little}");
+    let own = dir.0.join("build/cache");
+    large(&own);
+    let said = sim(None);
+    let line = said.lines().find(|l| l.starts_with("build/cache holds 3")).unwrap_or_else(|| panic!("{said}"));
+    assert!(line.contains(" up to 1024 MB (NIHILO_CACHE_MB)"), "{line}");
+    let other = dir.0.join("other");
+    large(&other);
+    assert!(sim(Some(&other)).contains(&format!("{} holds 3", other.display())));
+}
+
 /// The package can be ordered long before the test of finished boards is known, and whoever is in a hurry stops there.
 #[test]
 fn the_test_of_the_boards_can_wait() {
@@ -2161,6 +2246,9 @@ fn a_board_that_cannot_be_made_is_attacked_a_little() {
     let heard = String::from_utf8(again.stderr).unwrap();
     let wrong = heard.find("error[C032]: the device becomes").unwrap_or_else(|| panic!("{heard}"));
     assert!(heard[wrong..].contains("with these errors there will be no package"), "{heard}");
+    let checked = heard.find("checking the board").unwrap_or_else(|| panic!("{heard}"));
+    let of_board = heard[checked..].find("error[C032]").unwrap();
+    assert!(heard[checked..].find("with these errors").unwrap() > of_board && heard.matches("error[C032]").count() == 1, "{heard}");
     let first = &said["result"]["attacked_first"];
     assert!(first["attacks"].as_u64().unwrap() >= 3 && first["harmful"] == 0, "{said:#}");
     // Nobody may take a few attacks for all of them.

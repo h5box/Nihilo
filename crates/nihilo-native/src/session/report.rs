@@ -4,8 +4,8 @@ use super::Heard;
 use super::wire::Reader;
 use crate::number::Numbers;
 use nihilo_ir::{
-    BITES_TOLD, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass, PartId,
-    PartStress, PinKind, PinRef, PinStress, Pulses, Read, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
+    BITES_TOLD, Beside, Design, ElementKind, Fight, FirmwareUse, Frame, Laborious, LogLine, Loose, NetId, NetStress, NodeReport, PartClass,
+    PartId, PartStress, PinKind, PinRef, PinStress, Pulses, Read, SupplyUse, Together, Undebugged, Warmth, Wave, Wear,
 };
 use std::ops::Range;
 
@@ -82,7 +82,11 @@ impl Layout<'_> {
         }
         work.truncate(self.d.nets.len());
         n.laborious = self.laborious(&work, span);
-        n.pins.iter_mut().for_each(|s| self.above_own_ground(s, &n.nets));
+        n.pins.iter_mut().for_each(|s| {
+            self.lasting(s, &n.nets);
+            self.above_own_supply(s, &n.nets);
+            self.above_own_ground(s, &n.nets);
+        });
         while r.u32()? == 1 {
             n.warmth.push(Warmth { part: r.u32()? as usize, now_c: r.f64()?, min_c: r.f64()?, max_c: r.f64()? });
         }
@@ -163,6 +167,24 @@ impl Layout<'_> {
         }
     }
 
+    /// At a `passive` pin nothing leads a spike away that is shorter than any real one, so it does not count.
+    fn lasting(&self, s: &mut PinStress, nets: &[NetStress]) {
+        let net = self.d.parts[s.pin.part].pins[s.pin.pin].and_then(|n| nets.get(n));
+        if let Some(net) = net.filter(|_| self.d.def(s.pin.part).pins[s.pin.pin].kind == PinKind::Passive) {
+            (s.min_volts, s.max_volts) = (net.held_min_volts, net.held_max_volts);
+        }
+    }
+
+    /// The circuit follows how far a pin lies above its supply only where it has a cell. Of a `passive` one the extremes of
+    /// both nets say how far it has been above it at least.
+    fn above_own_supply(&self, s: &mut PinStress, nets: &[NetStress]) {
+        let passive = self.d.def(s.pin.part).pins[s.pin.pin].kind == PinKind::Passive;
+        let net = self.d.parts[s.pin.part].pins[s.pin.pin].and_then(|n| nets.get(n));
+        if let Some((own, supply)) = net.zip(self.d.supply_net(s.pin).and_then(|n| nets.get(n))).filter(|_| passive) {
+            s.over_supply_volts = (own.max_volts - supply.max_volts).max(own.min_volts - supply.min_volts).max(0.0);
+        }
+    }
+
     /// See [`super::Heard`].
     pub fn heard(&self, r: &mut Reader) -> Option<Heard> {
         let log = self.log(r, |t| t as f64 / PICOSECOND)?;
@@ -193,7 +215,7 @@ impl Layout<'_> {
         Some(lines)
     }
 
-    /// Every digital, analog and supply pin of real parts that is on a net, `NodeReport::nowhere` and `::hanging`.
+    /// Every digital, analog and supply pin of real parts that is on a net, and what else has a limit of volts, `NodeReport::nowhere` and `::hanging`.
     fn pins(&self, r: &mut Reader) -> Option<(Vec<PinStress>, Vec<PinRef>, Vec<PinRef>)> {
         let count = self.d.parts.iter().map(|p| p.pins.len()).sum();
         let told: Vec<u32> = (0..count).map(|_| r.u32()).collect::<Option<_>>()?;
@@ -214,7 +236,9 @@ impl Layout<'_> {
                 if told & 4 != 0 {
                     hanging.push(at);
                 }
-                let counts = kind.is_digital() || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
+                let limited =
+                    kind == PinKind::Passive && (def.pins[pin].absolute.is_some() || def.pins[pin].absolute_over_supply.is_some());
+                let counts = kind.is_digital() || limited || matches!(kind, PinKind::Analog | PinKind::PowerIn | PinKind::PowerOut);
                 if net.is_some() && counts && !def.is_virtual() {
                     all.push(stress);
                 }
@@ -231,8 +255,21 @@ fn part(r: &mut Reader, mean: impl Fn(f64) -> f64, moment: impl Fn(u64) -> f64) 
     let (seconds, from, volts, across, on) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?, r.f64()?);
     let loose = (seconds > 0.0).then(|| Loose { from: moment(from as u64), seconds, volts, across, on: on > 0.0 });
     let gate_volts = Some(r.f64()?).filter(|v| *v > 0.0);
+    let beside = Beside { avg_amps: mean(r.f64()?), peak_amps: r.f64()?, peak_volts: r.f64()?, second_amps: 0.0 };
+    let beside = Some(beside).filter(|b| b.peak_amps > 0.0 || b.peak_volts > 0.0);
     let (avg_amps, avg_watts) = (mean(coulombs), mean(joules));
-    Some(PartStress { avg_amps, peak_amps, peak_volts, avg_watts, peak_watts, together, loose, gate_volts, ..PartStress::default() })
+    Some(PartStress {
+        avg_amps,
+        peak_amps,
+        peak_volts,
+        avg_watts,
+        peak_watts,
+        together,
+        loose,
+        gate_volts,
+        beside,
+        ..PartStress::default()
+    })
 }
 
 fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
@@ -254,6 +291,7 @@ fn pin_stress(r: &mut Reader, pin: PinRef) -> Option<PinStress> {
 fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
     let some = |v: f64| (!v.is_nan()).then_some(v);
     let (min_volts, max_volts, volt_seconds, final_volts) = (r.f64()?, r.f64()?, r.f64()?, r.f64()?);
+    let (held_min_volts, held_max_volts) = (r.f64()?, r.f64()?);
     let settled_at = some(r.f64()?).map(|t| t - origin as f64 / PICOSECOND);
     let (settled_min_volts, settled_max_volts) = (r.f64()?, r.f64()?);
     let (lowest_high, highest_low) = (some(r.f64()?), some(r.f64()?));
@@ -263,6 +301,8 @@ fn net_stress(r: &mut Reader, span: f64, origin: u64) -> Option<NetStress> {
     Some(NetStress {
         min_volts,
         max_volts,
+        held_min_volts,
+        held_max_volts,
         avg_volts,
         final_volts,
         edges,

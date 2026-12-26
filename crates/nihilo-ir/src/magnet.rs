@@ -14,10 +14,14 @@ const PER_KELVIN: f64 = -0.0012;
 /// Steps around the magnet. The sum converges like a power of them: ten times as many change no digit that is shown.
 const AROUND: usize = 256;
 
-/// A round magnet that is magnetized across and turns above the middle of a chip.
+/// A magnet that is magnetized across and turns above the middle of a chip: round, or a block.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct ShaftMagnet {
+    /// Of a block the side from pole to pole.
     pub across_mm: f64,
+    /// The other side of a block; none of a round one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wide_mm: Option<f64>,
     pub thick_mm: f64,
     /// Of [`GRADES`].
     pub grade: String,
@@ -58,9 +62,12 @@ impl ShaftMagnet {
     /// Millitesla where the chip measures, for a piece that keeps `remains` tesla and is `away_mm` above the case.
     pub fn field(&self, felt: &Felt, remains: f64, away_mm: f64) -> f64 {
         let near = away_mm + felt.deep_mm;
-        let one = |z: f64| match felt.circle_mm {
-            Some(r) => upright(self.across_mm / 2.0, r, z),
-            None => across(self.across_mm / 2.0, z),
+        let half = self.across_mm / 2.0;
+        let one = |z: f64| match (self.wide_mm, felt.circle_mm) {
+            (None, Some(r)) => upright(half, r, z),
+            (None, None) => across(half, z),
+            (Some(wide), Some(r)) => block_upright((half, wide / 2.0), r, z),
+            (Some(wide), None) => block_across((half, wide / 2.0), z),
         };
         1000.0 * remains * (one(near) - one(near + self.thick_mm)).abs()
     }
@@ -71,6 +78,12 @@ impl ShaftMagnet {
         let all = self.remains();
         let field = |remains: f64, away: f64| self.field(felt, remains, away);
         Range::new(field(all.min * warm(celsius.max), away_mm.max), field(all.max * warm(celsius.min), away_mm.min))
+    }
+
+    /// `6 x 2.5 mm`, or `6 x 6 x 2.5 mm` of a block.
+    pub fn size(&self) -> String {
+        let wide = self.wide_mm.map_or(String::new(), |w| format!("{w} x "));
+        format!("{} x {wide}{} mm", self.across_mm, self.thick_mm)
     }
 
     /// The side of the case that lies between.
@@ -94,13 +107,24 @@ fn across(radius: f64, z: f64) -> f64 {
     z / radius.hypot_(z) / 4.0
 }
 
+/// The same of a block, with half its sides, at `r` from the axis towards a pole, where it is strongest: two faces with opposite
+/// charge.
+fn block_upright((half, side): (f64, f64), r: f64, z: f64) -> f64 {
+    let face = |dx: f64| (side / dx.hypot_(z)).asinh_();
+    (face(r - half) - face(r + half)) / TAU
+}
+
+fn block_across((half, side): (f64, f64), z: f64) -> f64 {
+    (side * z / (half * (half * half + side * side + z * z).sqrt())).atan_() / PI
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     fn magnet(across_mm: f64, thick_mm: f64) -> ShaftMagnet {
         let gap_mm = Range::new(1.0, 1.0);
-        ShaftMagnet { across_mm, thick_mm, grade: "N35".into(), over: 0, gap_mm, outside: false }
+        ShaftMagnet { across_mm, wide_mm: None, thick_mm, grade: "N35".into(), over: 0, gap_mm, outside: false }
     }
 
     /// All charge of the magnet as points, with Coulomb's law for each: tesla across and upright at (r, 0), z below.
@@ -133,6 +157,31 @@ mod tests {
             let own = m.field(&felt(None), 1.0, z) / 1000.0;
             let (on_axis, _) = points(&m, 0.0, z);
             assert!((own / on_axis - 1.0).abs() < 1e-3 && x > 0.0, "{own} {on_axis}");
+        }
+    }
+
+    #[test]
+    fn a_block_as_every_charge_alone() {
+        const N: usize = 300;
+        for (a, b, h, r, z) in [(6.0, 6.0, 2.5, 1.1, 0.8), (6.0, 6.0, 2.5, 1.1, 2.3), (8.0, 4.0, 3.0, 1.0, 1.5), (4.0, 10.0, 2.0, 3.0, 0.7)]
+        {
+            let (mut up, mut on_axis) = (0.0, 0.0);
+            for i in 0..N {
+                let dy = b * ((i as f64 + 0.5) / N as f64 - 0.5);
+                for k in 0..N {
+                    let high = z + h * (k as f64 + 0.5) / N as f64;
+                    let charge = (b / N as f64) * (h / N as f64) / (4.0 * PI);
+                    for pole in [1.0, -1.0] {
+                        let far = |dx: f64| (dx * dx + dy * dy + high * high).sqrt().powi_(3);
+                        up += pole * charge * high / far(r - pole * a / 2.0);
+                        on_axis += charge * a / 2.0 / far(a / 2.0);
+                    }
+                }
+            }
+            let m = ShaftMagnet { wide_mm: Some(b), ..magnet(a, h) };
+            let felt = |circle_mm| Felt { field: Range::new(0.0, 1.0), deep_mm: 0.0, circle_mm };
+            let own = [m.field(&felt(Some(r)), 1.0, z), m.field(&felt(None), 1.0, z)].map(|x| x / 1000.0);
+            assert!((own[0] / up - 1.0).abs() < 1e-3 && (own[1] / on_axis - 1.0).abs() < 1e-3, "{own:?} {up} {on_axis}");
         }
     }
 

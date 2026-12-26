@@ -73,9 +73,13 @@ pub fn magnets(d: &Design, devices: u32) -> Vec<BomLine> {
 /// The magnets that turn above chips.
 pub fn shaft_magnets(d: &Design, devices: u32) -> Vec<BomLine> {
     let line = |m: &ShaftMagnet| {
-        let size = format!("{} x {} mm, {}, magnetized across", number(m.across_mm), number(m.thick_mm), m.grade);
+        let size = match m.wide_mm {
+            None => format!("{}, {}, magnetized across", m.size(), m.grade),
+            Some(_) => format!("{}, {}, magnetized along the {} mm", m.size(), m.grade, m.across_mm),
+        };
         let source = Sourcing { mpn: size, ..Default::default() };
-        let description = format!("round magnet, for the shaft over {}", d.parts[m.over].refdes);
+        let description =
+            format!("{}, for the shaft over {}", if m.wide_mm.is_some() { "block magnet" } else { "round magnet" }, d.parts[m.over].refdes);
         priced(BomLine { description, source, count: 1, ..Default::default() }, devices)
     };
     d.board.shaft_magnets.iter().map(line).collect()

@@ -245,7 +245,7 @@ instrument shows, only a look at the solder, are counted apart.
 
 - A resistance that climbs, because something behind a diode or a transistor fills, is read after the seconds that the step names.
 - Every socket gets a plug: buy the ones that `test/jig.md` names and lead each contact out on a wire. Nets without a test point or a round
-  hole get spots of bare copper, 1 mm wide, on the solder side where there is room; `test-points none` in `board` does without. `Q014` tells
+  hole get spots of bare copper, 1 mm wide, on the solder side where there is room, at the end of a track of up to 8 mm if nothing is free nearer; `test-points none` in `board` does without. `Q014` tells
   of a net out of reach worth a contact.
 - The jig types a line right after the answer to the last: a slow device answers when it is ready.
 - The jig talks through a serial adapter at two contacts. If the scenarios talk to a `Computer` that opens the USB serial port of the board,
@@ -337,7 +337,7 @@ pieces with four layers 106.30 (March 2024), with six 670 to 950 for 100 x 80 mm
 estimate in proportion to two layers, for six from the middle of that range, and the item says so.
 
 **Plastic** counts as solid, material only: PLA 1.24 g/cm3 at 19.99 a kilogram, PETG 1.27 at 20.99, ABS 1.04 at 19.99, ASA 1.07 at 29.99. So
-does every `solid` printed in one of these; the report names the others. **Screws** cost 0.0069 from 50, the smallest order, 0.0064 from
+does every `solid` printed in one of these; the report names the others, TPU among them. **Screws** cost 0.0069 from 50, the smallest order, 0.0064 from
 500, 0.0054 from 10,000.
 
 **A machine of several boards** is an order for each kind of board, and each costs what it costs alone. Only parts and screws that a person

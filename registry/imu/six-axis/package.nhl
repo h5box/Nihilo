@@ -39,8 +39,8 @@ part Bmi088 {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 1 degree/s of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 1 degree/s of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "bmi088.c" { symbol bmi088_model; supply VDD on 2.2V off 2.1V }
     rating { junction -40C..150C; ambient -40C..85C; esd-hbm 2kV }
@@ -49,7 +49,7 @@ part Bmi088 {
         cpl 0deg
         price 5.8349USD; price 5.1739USD from 10; price 4.7498USD from 30
         price 3.9951USD from 100
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/4207aaedb752ecd8c65d567b8e965abc.pdf"
+        as-of "2026-12-24"; datasheet "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bmi088-ds001.pdf"
     }
     // Figure 11 of the datasheet. It counts clockwise, seen from above.
     footprint "LGA-16 3x4.5" {
@@ -110,8 +110,8 @@ part Icm42688p {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 0.5 degrees/s of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 0.5 degrees/s of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "icm42688.c" { symbol icm42688_model; supply VDD on 1.6V off 1.5V }
     driver "icm42688_drv.c" "icm42688_drv.h" "imu_sample.h"
@@ -178,8 +178,8 @@ part Lsm6ds3trc {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 40 mg of the datasheet"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 3 degrees/s of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 40 mg of the datasheet too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 3 degrees/s of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "lsm6ds3.c" { symbol lsm6ds3_model; supply VDD on 1.6V off 1.5V }
     driver "lsm6ds3_drv.c" "lsm6ds3_drv.h" "imu_sample.h"
@@ -189,7 +189,7 @@ part Lsm6ds3trc {
         cpl 0deg
         price 1.3252USD; price 1.1509USD from 10; price 0.9865USD from 30
         price 0.8648USD from 100; price 0.8155USD from 500; price 0.7892USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/176463bae17f4a667a4792d02c6297f0.pdf"
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lsm6ds3tr-c.pdf"
     }
     // Figure 17 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-14 3x2.5" {
@@ -249,8 +249,8 @@ part Qmi8658a {
     stimulus gyro_z 0 -3000..3000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 100 mg that are typical on a board"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 10 degrees/s that are typical on a board"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 100 mg that are typical on a board too much"
+    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 10 degrees/s that are typical on a board too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "qmi8658.c" { symbol qmi8658_model; supply VDD on 1.1V off 1V }
     driver "qmi8658_drv.c" "qmi8658_drv.h" "imu_sample.h"
@@ -311,7 +311,7 @@ part Lis2dw12 {
     stimulus accel_z 1 -50..50 bench 0.95..1.05 "acceleration along z in g; 1 when the chip lies on its pads"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest, as a share of the 20 mg of the datasheet"
+    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 20 mg of the datasheet too much"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     behavior "lis2dw12.c" { symbol lis2dw12_model; supply VDD on 1.6V off 1.5V }
     driver "lis2dw12_drv.c" "lis2dw12_drv.h"
@@ -321,7 +321,7 @@ part Lis2dw12 {
         cpl 0deg
         price 0.906USD; price 0.7879USD from 10; price 0.6762USD from 30
         price 0.5942USD from 100; price 0.5597USD from 500; price 0.5417USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/faa0f1ff935ff2be849a090ec963fd19.pdf"
+        as-of "2026-12-24"; datasheet "https://www.st.com/resource/en/datasheet/lis2dw12.pdf"
     }
     // Figure 18 draws the case and no land pattern: the lands are as large as its pads.
     footprint "LGA-12 2x2" {

@@ -40,7 +40,8 @@
 #define MONITOR_GAIN 78.28e-6
 #define MONITOR_OFFSET 2e-6
 #define RUN_AMPS 300e-6
-#define SLEEP_AMPS 20e-6
+#define SHUTDOWN_AMPS 20e-6
+#define LEAK_AMPS 11e-6 /* into OUT while it is off, at 24 V */
 
 static double seconds(nh_time t) {
     return (double)t * 1e-12;
@@ -146,7 +147,9 @@ static void step(nh_part *p, efuse_state *s) {
             enter(p, s, BLOCKED, 0);
         s->until = now + FORWARD_DELAY;
     }
-    if (!nh_level(p, PIN_SHDN) || s->under || s->over || (s->reversed && s->phase != IDLE && s->phase != BLOCKED)) {
+    /* What resets the breaker is SHDN and the supply of the chip (page 23), nothing else: its wait goes on. */
+    bool off = s->under || s->over || (s->reversed && s->phase != IDLE && s->phase != BLOCKED);
+    if (!nh_level(p, PIN_SHDN) || (off && s->phase != TRIPPED)) {
         if (s->phase != IDLE)
             enter(p, s, IDLE, 0);
         return;
@@ -206,7 +209,8 @@ static void tick(nh_part *p, efuse_state *s) {
     nh_time now = nh_now(p);
     look(p, s);
     step(p, s);
-    nh_tune(p, ELEM_PASS_IQ, nh_level(p, PIN_SHDN) ? RUN_AMPS : SLEEP_AMPS);
+    nh_tune(p, ELEM_SELF_AMPS, nh_level(p, PIN_SHDN) ? RUN_AMPS : SHUTDOWN_AMPS);
+    nh_tune(p, ELEM_LEAK_AMPS, s->phase == RISING || s->phase == RUNNING ? 0 : LEAK_AMPS);
     bool good =
         s->phase == RUNNING && now >= s->good && (s->overload == NH_NEVER || now < s->overload + LIMIT_FLAG_DELAY);
     nh_drive(p, PIN_FLT, good ? NH_Z : NH_LOW);
@@ -215,8 +219,11 @@ static void tick(nh_part *p, efuse_state *s) {
 
 static void power(nh_part *p, void *state, bool on) {
     efuse_state *s = state;
-    if (!on)
+    if (!on) {
+        nh_tune(p, ELEM_SELF_AMPS, SHUTDOWN_AMPS);
+        nh_tune(p, ELEM_LEAK_AMPS, LEAK_AMPS);
         return;
+    }
     s->under = true;
     enter(p, s, IDLE, 0);
     tick(p, s);

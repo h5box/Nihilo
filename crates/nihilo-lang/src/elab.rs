@@ -1525,10 +1525,11 @@ impl<'p> Elab<'p> {
         Ok(BoardText { text, place })
     }
 
-    /// `magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm outside`
+    /// `magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm outside`, a block with three lengths
     fn shaft_magnet(&self, n: &Syntax, prefix: &str) -> Result<ShaftMagnet, Diag> {
         let mut a = Args::new(n);
-        let (across_mm, thick_mm) = a.size2()?;
+        let (across_mm, second) = a.size2()?;
+        let (wide_mm, thick_mm) = if a.eat("x") { (Some(second), a.size()?) } else { (None, second) };
         let grades: Vec<(&str, &str)> = GRADES.iter().map(|g| (g.0, g.0)).collect();
         let grade = a.one_of("a grade", &grades)?.to_string();
         a.expect("over")?;
@@ -1556,7 +1557,7 @@ impl<'p> Elab<'p> {
         }
         let outside = a.eat("outside");
         a.done()?;
-        Ok(ShaftMagnet { across_mm, thick_mm, grade, over, gap_mm, outside })
+        Ok(ShaftMagnet { across_mm, wide_mm, thick_mm, grade, over, gap_mm, outside })
     }
 
     fn target(&self, a: &mut Args, prefix: &str) -> Result<(usize, Option<usize>), Diag> {

@@ -28,7 +28,7 @@ macro_rules! model {
         }
     };
 }
-model!(stm32f405 F405: adc can clock dac dma flash hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c pins rtc spi timer usart usb watchdog);
+model!(stm32f405 F405: adc can clock dac dma flash hal hal_buses hal_i2c hal_motor hal_pulses hal_store hal_usb i2c pins rtc spi spi_target timer usart usb watchdog);
 
 /// The second device beside the package; the first is played with those of all packages.
 #[test]

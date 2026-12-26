@@ -53,12 +53,13 @@ The board is a plate of laminate with two to six layers of copper.
 - **Raised parts**, 0.5 mm or more above the board, are a node of their own. Leads of brass, 110 W/mK, join them with
   their pads: as long as the gap, each half as large in section as width times height of its drill. Without leads `R`
   joins them. Top and sides give heat to the air. The board below sees the body across a gap.
-- **Heat that grows**: the simulator has its models at 25 °C. All heat of a coil grows like the resistance of copper,
-  that of a transistor with `T^1.5` as far as its current makes it in the channel: mean times largest current times the
-  resistance at the gate voltage of the run, at most all its heat, which errs to the warm side. Heat of edges, and of a
-  transistor that is not driven to the end, stays. In a chip that switches a load itself, with up to 2 ohm and no linear
-  regulator, the square of the largest supply current counts. Growth ends at 1085 °C, where copper melts. The report
-  states the watts at the temperature found.
+- **Heat that grows**: the simulator has its models at 25 °C. All heat of a coil grows like the resistance of copper, of
+  a relay only what the current of its coil makes in it, that of its contacts not at all; that of a transistor with
+  `T^1.5` as far as its current makes it in the channel: mean times largest current times the resistance at the gate
+  voltage of the run, at most all its heat, which errs to the warm side. Heat of edges, and of a transistor that is not
+  driven to the end, stays. In a chip that switches a load itself, with up to 2 ohm and no linear regulator, the square
+  of the largest supply current counts. Growth ends at 1085 °C, where copper melts. The report states the watts at the
+  temperature found.
 - **Currents** warm their copper by `t*E^2` of the field in "Voltage lost in copper", and the barrels, half in each of
   the two layers; 0.39 % more for each kelvin above 20 °C. A net that would not warm the thinnest track by 10 K is left
   out.

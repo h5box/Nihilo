@@ -164,6 +164,8 @@ impl Frame {
         for (_, behind) in self.openings(m) {
             out.extend(behind.said);
         }
+        // What lies behind an opening that is too wide is told once, with the opening.
+        let mut open: BTreeMap<(&str, usize), Vec<(String, &Unit)>> = BTreeMap::new();
         for u in &m.units {
             let Some((link, at)) = &u.mount else { continue };
             let Some(body) = m.links[*link].body.as_deref().and_then(|b| self.assembled(b)).filter(|a| a.skin().is_some()) else {
@@ -200,11 +202,23 @@ impl Frame {
                 if t.open {
                     continue;
                 }
-                if let Some(o) = body.sticks_out(&t.mesh.placed(at)) {
+                let mesh = t.mesh.placed(at);
+                if let Some(o) = body.sticks_out(&mesh) {
+                    if let Some(hollow) = body.hollow(&mesh) {
+                        open.entry((body.name.as_str(), hollow)).or_default().push((t.what, u));
+                        continue;
+                    }
                     let help = "move the board (`on LINK at ..`), or make the skin larger there; what lies behind an opening wider than `openings` of the `skin` counts as outside";
                     out.push(told("M017", format!("sticks out of the skin of {} {}", body.name, o.told()), help));
                 }
             }
+        }
+        for ((name, hollow), all) in open {
+            let names: Vec<&str> = all.iter().map(|(what, _)| what.as_str()).collect();
+            let Some((what, help)) = self.assembled(name).and_then(|b| b.open(hollow, &names)) else { continue };
+            let mut said = Diag::error("M017", format!("the skin of {name} {what}")).at_opt(all[0].1.origin.as_ref()).help(help);
+            said.subject = all.iter().map(|(_, u)| u.name.clone()).collect();
+            out.push(said);
         }
         out
     }

@@ -35,8 +35,8 @@ part Ina333 {
     pin 8 RG8 analog
     need decoupling VCC 100nF within 5mm
     rating { theta-ja 169.5C/W; junction ..150C; ambient -40C..125C; esd-hbm 4kV }
-    stimulus offset 0V -35uV..35uV "error at the inputs"
-    stimulus late 0V -62.5uV..62.5uV "error of the last amplifier"
+    stimulus offset 0V -35uV..35uV "error at the inputs; above 0 it is as if the + input were higher"
+    stimulus late 0V -62.5uV..62.5uV "error of the last amplifier; above 0 the output is too high"
     model {
         opamp minus INN RG1 a VCC GND gain 3e6 gbw 350kHz slew 0.16e6 ib 70pA ohms 180ohm amps 5mA iq 16uA
         opamp plus INP RG8 b VCC GND gain 3e6 gbw 350kHz slew 0.16e6 vos offset ib 70pA ohms 180ohm amps 5mA iq 16uA
@@ -85,8 +85,8 @@ part Ad620 {
     need decoupling VCC 100nF within 5mm
     need decoupling VEE 100nF within 5mm
     rating { theta-ja 155C/W; ambient -40C..85C }
-    stimulus offset 0V -185uV..185uV "error at the inputs"
-    stimulus late 0V -1mV..1mV "error of the last amplifier"
+    stimulus offset 0V -185uV..185uV "error at the inputs; above 0 it is as if the + input were higher"
+    stimulus late 0V -1mV..1mV "error of the last amplifier; above 0 the output is too high"
     model {
         opamp minus INN RG1 a VCC VEE gain 1e7 gbw 12MHz ib 0.5nA ohms 10ohm low 1.2V high 1.4V amps 18mA iq 300uA
         opamp plus INP RG8 b VCC VEE gain 1e7 gbw 12MHz vos offset ib 0.5nA ohms 10ohm low 1.2V high 1.4V amps 18mA iq 300uA
@@ -133,8 +133,8 @@ part Ina826 {
     need decoupling VCC 100nF within 5mm
     need decoupling VEE 100nF within 5mm
     rating { theta-ja 141.4C/W; junction ..175C; ambient -40C..125C; esd-hbm 2.5kV }
-    stimulus offset 0V -350uV..350uV "error at the inputs"
-    stimulus late 0V -0.85mV..0.85mV "error of the last amplifier"
+    stimulus offset 0V -350uV..350uV "error at the inputs; above 0 it is as if the + input were higher"
+    stimulus late 0V -0.85mV..0.85mV "error of the last amplifier; above 0 the output is too high"
     model {
         opamp minus INN RG1 high1 VCC VEE gain 1e7 gbw 6MHz ib 35nA ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA
         opamp plus INP RG2 high2 VCC VEE gain 1e7 gbw 6MHz vos offset ib 35nA ohms 10ohm low 0.1V high 0.15V amps 16mA iq 67uA

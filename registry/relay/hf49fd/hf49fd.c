@@ -8,6 +8,7 @@
 #define RELAY_OPERATE (10 * NH_MS)
 #define RELAY_RELEASE (5 * NH_MS)
 #define RELAY_OHMS 0.1
+#define RELAY_METAL_OHMS 0.005
 #define RELAY_AMPS 5
 #define RELAY_DC_VOLTS 30
 #include "model/relay/relay.h"
