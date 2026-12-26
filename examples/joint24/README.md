@@ -22,4 +22,4 @@ Where to touch it with a probe:
 | pins of the XT30 | the supply in front of the switch |
 | tabs of the upper transistors | the supply behind it |
 
-Nobody has built one yet.
+Nobody has built one yet, and there are no files to build this version from: `fab` refuses it, see [STATUS](../../docs/STATUS.md).

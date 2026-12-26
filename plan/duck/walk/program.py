@@ -16,6 +16,14 @@ TICK = 0.02  # s between two answers of the network
 BEAT = 27  # ticks for two steps
 REACH = 0.25  # rad for an answer of 1
 FASTEST = 5.24  # rad/s that a goal may move
+# The duck in a mirror: which joint takes the place of each, and whether it turns the other way round there.
+OTHER = [JOINTS.index({"left": "right", "right": "left"}.get(n.split("_")[0], n.split("_")[0]) + "_" + n.split("_", 1)[1]) for n in JOINTS]
+ROUND = np.array([-1.0 if n.endswith(("hip_yaw", "hip_roll", "hip_pitch", "head_yaw", "head_roll")) else 1.0 for n in JOINTS])
+
+
+def mirrored(x):
+    """Angles from HOME, speeds or answers of all joints, with left and right changed over."""
+    return np.asarray(x)[OTHER] * ROUND
 
 
 # ---- the network: an ONNX file is a protobuf, and this one holds nothing but a mean, a spread and four layers
@@ -87,10 +95,17 @@ class Walker:
         """`pull`: 9.81 times the way up, or what an accelerometer says; `up`: the way up, if `pull` is not it."""
         self.ticks += 1
         self.away = self.away + float(np.dot(turns, pull / 9.81 if up is None else up)) * TICK if turn == 0 else 0.0
+        # On the spot the network turns well to the right only, and while it walks to the left only. For the other two it sees the duck in a mirror.
+        mirror = turn != 0 and (turn > 0) == (abs(ahead) < 0.05)
         turn = turn or min(1.0, max(-1.0, -self.straight * self.away))
         phase = 2 * math.pi * self.ticks / self.beat
-        seen = [turns, pull, [ahead, aside, turn, 0, 0, 0, 0], angles - HOME, speeds * 0.05, *self.answers, self.goal, stands, [math.cos(phase), math.sin(phase)]]
-        self.answers = [self.network(np.concatenate(seen))] + self.answers[:2]
+        angles, answers, goal = angles - HOME, self.answers, self.goal
+        if mirror:
+            turns, pull, stands, phase = turns * [-1, 1, -1], pull * [1, -1, 1], stands[::-1], phase + math.pi
+            aside, turn, angles, speeds, answers, goal = -aside, -turn, mirrored(angles), mirrored(speeds), [mirrored(x) for x in answers], HOME + mirrored(goal - HOME)
+        seen = [turns, pull, [ahead, aside, turn, 0, 0, 0, 0], angles, speeds * 0.05, *answers, goal, stands, [math.cos(phase), math.sin(phase)]]
+        answer = self.network(np.concatenate(seen))
+        self.answers = [mirrored(answer) if mirror else answer] + self.answers[:2]
         self.goal = np.clip(HOME + REACH * self.answers[0], self.goal - FASTEST * TICK, self.goal + FASTEST * TICK)
         return self.goal
 

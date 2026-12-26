@@ -39,15 +39,27 @@ it waits for the main board here. It was tried with a plain cable, a battery of 
 |---|---|---|
 | eight seconds at 0.1 m/s | 0.77 m, leans 8° at most, turned by 8° | 0.67 m, 6°, 9° |
 | a minute | 6.65 m, leans 11° at most | 6.1 m, 11° |
-| eight seconds on the spot, 1 rad/s to the left | 198° | 143° |
+| eight seconds on the spot, 1 rad/s to the left, with the program as it was on 25 December | 198° | 143° |
 | the same to the right | 393° | 287° |
+
+Since 26 December the program turns to the left as fast as to the right (374° in MuJoCo). That has not been played on Nihilo's bodies yet.
 
 The feet are balls at the corners of tread and web here and hulls there, and the walk begins a second after the duck stands in the one and at once in the other. Feet do not meet each
 other here.
 
+## The main board: `board/`
+
+    nihilo -C examples/duck/board check
+
+Supply, charger, three breakers and the wires of the fourteen servos, a sensor that knows which way is up, a button that lets all joints go, and a loudspeaker, with a Raspberry Pi Zero 2 W on top: 100 x 65 x 15 mm,
+41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt) and later [letter.txt](board/letter.txt), and this program. Two others judged it: **fit, with remarks**
+([what they found](../../plan/reviews/blind/README.md)). On it, in the simulator, the duck walks 6.75 m in a minute and knows only what the board tells.
+
+**It cannot be ordered yet.** The files for the factory are not made, and a sensor with more than the usual error is not learned by its firmware. Nobody has built one.
+
 ## What is missing
 
-- The main board. No joint has a drive yet.
+- The main board in this machine: it is there, see above, but not built in here. No joint has a drive yet.
 - The skin, and with it better feet.
 - Screws. The holes are in the files, and Nihilo knows no holes in a form from a file, so `glued` stands where frame.json has 172 screws.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.
