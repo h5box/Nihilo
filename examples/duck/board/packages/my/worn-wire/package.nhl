@@ -1,0 +1,18 @@
+package "0.1.0"
+brief "The supply wire of a leg that is rubbed through down in the leg and touches the ground wire beside it"
+
+// 0.45 m from the board to the ankle, with the slack that three joints need, there and back: two wires of 0.33 mm2 (AWG 22, 53 mohm a
+// metre), 2.5 mm from middle to middle: L = 0.4 uH/m x arcosh(2.5 / 0.64) = 0.8 uH a metre of cable. `place` is where they touch.
+part WornWire {
+    class harness
+    brief "Two wires that touch at the end of 0.45 m of cable"
+    param henries inductance 0.4uH "of the way there and back"
+    param dcr resistance 48mohm "of the way there and back"
+    pin 1 P passive
+    pin 2 N passive
+    stimulus touches 0 0..1 "1: bare copper on bare copper, 5 mohm"
+    model {
+        inductor wire P X henries henries dcr dcr
+        switch touch X N ron 5mohm roff 100Mohm closed touches
+    }
+}
