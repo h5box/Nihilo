@@ -9,7 +9,7 @@ Where no place is named it is the `package.nhl` of the part. Line numbers are th
 Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 05-19, 05-22, 10-15, 10-19 and parts of 05-24, 09-36, 10-14, 10-16 (first-train.md).
 
 ## boards
-- `examples/joint24`: P011, GND and `let_in.GATE`, up to 42 V apart, lie 0.20 mm from each other where 0.3 mm are advised, and four more like it; F029, the copper of VIN gets 24 K warmer than the board at 10 A, and eight more places. Both are only notes in the report.
+- `examples/joint24`: P011, VBUS and LET, up to 38 V apart because LET swings below ground, come within 0.15 mm of each other where 0.3 mm are advised, and four pairs more: the router knows how far a net gets from ground, not two nets from each other. F029, the copper of PHASE_V gets 35 K warmer than the board at 10 A, and three more ways. Both are only notes in the report (26 December, with the arcs of the relays).
 
 ## simulation
 - 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
