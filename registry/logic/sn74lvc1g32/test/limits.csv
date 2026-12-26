@@ -1,0 +1,14 @@
+# Texas Instruments, SCES219W, revision W, AUGUST 2026
+part,what,pin,low,high,page
+Sn74lvc1g32,absolute,A,-0.5V,6.5V,5
+Sn74lvc1g32,absolute,B,-0.5V,6.5V,5
+Sn74lvc1g32,absolute,Y,-0.5V,6.5V,5
+Sn74lvc1g32,over-supply,Y,,0.5V,5
+Sn74lvc1g32,max,Y,,24mA,6
+Sn74lvc1g32,absolute,VCC,-0.5V,6.5V,5
+Sn74lvc1g32,operating,VCC,1.65V,5.5V,6
+Sn74lvc1g32,theta-ja,,,357.1C/W,6
+Sn74lvc1g32,junction,,-65C,150C,5
+Sn74lvc1g32,ambient,,-40C,125C,6
+Sn74lvc1g32,esd-hbm,,,2000V,5
+Sn74lvc1g32,watts,,,,-
