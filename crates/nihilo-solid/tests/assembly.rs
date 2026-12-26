@@ -133,6 +133,12 @@ fn what_is_wrong_is_said() {
         ("\"M4\" 12mm", "\"M4\" 14mm", "M010", "meet Box after 13.6 of their 14 mm"),
         ("\"M4\" 12mm", "\"M4\" 3mm", "M010", "sit only 1.4 mm deep"),
         ("\"M4\" 12mm", "\"M4\" 1mm", "M010", "find no thread"),
+        (
+            "solid Box {\n    material \"6061\"",
+            "solid Box {\n    material \"TPU\"",
+            "M010",
+            "have their thread in Box, and TPU gives way like rubber",
+        ),
         ("\"M4\" 12mm", "\"M5\" 12mm", "M010", "their heads are 8.5 mm wide"),
         ("hole screws 4.5mm in plate.top through head 8mm depth 4.4mm", "hole screws 3.3mm in plate.top through", "M010", "cut into Lid"),
         ("grid 2 x 2 by 48mm x 48mm\n}\nsolid Bearing", "grid 2 x 2 by 47mm x 48mm\n}\nsolid Bearing", "M010", "meet Box after"),

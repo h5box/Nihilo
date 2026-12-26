@@ -2082,6 +2082,10 @@ fn a_magnet_that_its_chip_feels() {
     let [_, _, low, high, ..] = read(&far[0].0)[..] else { panic!("{far:?}") };
     assert!((9.0..11.0).contains(&low) && (14.0..16.0).contains(&high), "{far:?}");
     assert!(far[0].1.contains("does with `gap 0"), "{far:?}");
+    // A block has more in its corners.
+    let block = said("magnet 10mm x 10mm x 5mm N35 over angle gap 4.84mm..5.84mm", "");
+    let stronger = read(&block[0].0);
+    assert!(stronger[2] > low && stronger[3] > high && stronger[3] < 1.35 * high, "{block:?}");
     // With what the hint says it does.
     let gap = far[0].1.split('`').nth(1).unwrap();
     assert_eq!(said(&format!("magnet 10mm x 5mm N35 over angle {gap}"), ""), []);

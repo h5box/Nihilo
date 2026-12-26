@@ -46,6 +46,11 @@ const LEAST_PRINT: f64 = 0.3;
 /// only if there is more of it than a printer rounds off.
 const PARALLEL: f64 = 0.9986;
 const FLIMSY_MM2: f64 = 20.0;
+/// In a form from a file no feature says what is a wall. Where a disc of twice this lies flat on it and it is thin below all of the
+/// disc, there is one; narrower it is a lip, a crease or the splinter between two faces. An estimate.
+const BROAD_MM: f64 = 3.0;
+/// Below the rim of the disc a curved wall is met askew.
+const ASKEW: f64 = 1.1;
 
 /// Largest block, and walls that are recommended and that are the least, for metal and for plastic: JLCCNC,
 /// "CNC Machining Design Guideline" of 2025-08-20 and its ordering guidelines.
@@ -137,6 +142,10 @@ fn sent_back(spec: &SolidSpec, solid: &Solid) -> Result<Diags, Diag> {
             continue;
         }
         let is_flimsy = thick < LEAST_PRINT * recommended - 2.0 * ERROR_MM && dot(rays.normal(triangle), s.out) < -PARALLEL;
+        let counts = is_flimsy && flimsy <= FLIMSY_MM2 || thinnest.is_none_or(|t| thick < t.0);
+        if spec.drawn().is_some() && !(counts && thick < recommended && is_broad(&rays, s, recommended)) {
+            continue;
+        }
         if is_flimsy && dot(*flat.get_or_insert(s.out), s.out).abs() < PARALLEL {
             flimsy += s.area;
         }
@@ -304,6 +313,22 @@ fn wall(rays: &Rays, s: &Spot) -> Option<(f64, usize)> {
     let inwards = scale(s.out, -1.0);
     let (far, other) = rays.first(add(s.at, scale(inwards, OFF_MM)), inwards)?;
     (dot(rays.normal(other), s.out) < -0.97).then_some((far + OFF_MM, other))
+}
+
+/// Whether there is a wall thinner than `good` around a point and not only there.
+fn is_broad(rays: &Rays, s: &Spot, good: f64) -> bool {
+    let away = if s.out[0].abs() < 0.6 { [1.0, 0.0, 0.0] } else { [0.0, 1.0, 0.0] };
+    let x = unit(cross(s.out, away));
+    let y = cross(s.out, x);
+    let into = scale(s.out, -1.0);
+    let is_thin = |r: f64, k: u32| {
+        let (sin, cos) = (std::f64::consts::TAU * f64::from(k) / 8.0).sin_cos_();
+        let above = add(add(s.at, scale(s.out, r)), add(scale(x, r * cos), scale(y, r * sin)));
+        let Some((far, _)) = rays.first(above, into).filter(|(far, _)| *far < 2.0 * r) else { return false };
+        let below = add(above, scale(into, far + OFF_MM));
+        rays.first(below, into).is_some_and(|(thick, _)| thick < good * ASKEW)
+    };
+    [BROAD_MM / 2.0, BROAD_MM].into_iter().all(|r| (0..8).all(|k| is_thin(r, k)))
 }
 
 fn reaches(rays: &Rays, at: [f64; 3], out: [f64; 3], way: [f64; 3]) -> bool {

@@ -404,6 +404,17 @@ pub fn gears(gears: &[Cycloid], solids: &[SolidSpec]) -> (String, Value, Diags) 
         let _ = write!(text, "  {}  {}:1, backlash {least:.2} to {most:.2} deg", g.name, g.lobes);
         let disc = solids.iter().find(|s| s.geared.iter().any(|x| x.gear == g.name && x.part == GearPart::Disc));
         let material = disc.and_then(|s| Material::named(&s.material));
+        let soft = material.filter(Material::is_soft);
+        if let Some(m) = soft {
+            let what = format!(
+                "the discs of {} are of {}, which gives way like rubber: the rollers sink into it, and nothing is computed",
+                g.name, m.name
+            );
+            diags.push(
+                Diag::error("M005", what).about(&g.name).at_opt(g.span.as_ref()).help("make them of something stiff, PA12 or a metal"),
+            );
+        }
+        let material = if soft.is_some() { None } else { material };
         let load = g.torque_nm.zip(material).map(|(torque, m)| (torque, m, gear::load(g, &m, torque)));
         if let Some((torque, m, l)) = &load {
             let _ = write!(text, ", {torque} Nm turn it by {:.2} deg more, {} holds {:.1} times that", l.twist_deg, m.name, l.safety);

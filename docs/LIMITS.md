@@ -214,6 +214,8 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
 - **P005 is an estimate** of what radiates, without supplies, converters, clocks inside chips and plugs. Passing it is no proof of passing a
   laboratory.
 - **Light, sound and heat reach no sensor of the device**, nor does the field of a magnet in its case. A scenario has to set what a sensor sees.
+- **The magnet of a shaft** is judged (C076) where the package says which field its chip needs: those of the MT6701 and of the KTH7812 say nothing
+  of it, and `check` stays silent there.
 
 How far each number can be trusted stands in [PHYSICS.md](PHYSICS.md).
 
@@ -284,6 +286,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   something. Plug a finished device into its real cable once: an open wire of RS-485 may stay unseen.
 - **No jig has held a board**, and `test.py` was tried with simulated boards only. Its limits come from assumed tolerances, and the diodes in all
   chips are held against one model: a step that fails at every board may be a wrong limit. Its contacts suit a jig, not a machine with flying probes.
+- **CAN FD in the production test** through an adapter that is a serial port (slcan) has 2 or 5 Mbit/s for the data and no other rate; `test.py` says
+  so when it begins. An adapter that Linux shows as a network has all.
 - **Pairs** get their impedance from a computed field, within 1 % of published solutions; no test strip was measured.
 - **Converters.** Which capacitor belongs to the switch inside a chip the placer does not know: say it with `place .. near`. The maker of the RP2354A
   asks for one exact layout around its regulator; the program keeps distances only.

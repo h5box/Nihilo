@@ -280,7 +280,8 @@ part stands there (P010). Order it yourself, with a pad that insulates.
 
 **`magnet 6mm x 2.5mm N35 over enc gap 0.5mm..2mm`** is the one on the shaft above a chip, so far from the top of it; with `outside`
 behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
-buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
+buy. It is round and magnetized across; with three lengths, `6mm x 6mm x 2.5mm`, a block whose poles are at the
+ends of the first. The grades are `N35`, `N42`, `N45`, `N48` or `N52`.
 
 **`body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm [rot 90deg] above 3mm [weighs 47g]`** is something that lies over the board and is
 soldered to nothing: a cell, a motor, a weight. `at` is its middle, `above` its distance from the component side, `below` from the solder
@@ -391,7 +392,7 @@ A bracket, link or housing is a `solid` beside `device`; `nihilo solids` writes 
 
 ```
 solid Shoulder {
-    material "6061"                  // PLA, PETG, ABS, ASA, PA12, 6061, 7075, 5052, 304 or DC01
+    material "6061"                  // PLA, PETG, ABS, ASA, TPU (95A, for soles and grips), PA12, 6061, 7075, 5052, 304 or DC01
     made milled                      // or sheet, or printed, the default
     color "#a0a0a0"
 

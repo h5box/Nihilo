@@ -55,6 +55,8 @@ pub struct Known {
     pub coverage: Option<Coverage>,
     /// What any stage had to say.
     pub found: Diags,
+    /// How many of these whoever waits has heard already.
+    pub told: usize,
 }
 
 impl Known {
@@ -131,6 +133,8 @@ impl Known {
         if self.runs.is_empty() {
             return;
         }
+        // How warm it gets takes minutes on a large board, and whoever has to change it need not wait for them.
+        tell(&self.found, &mut self.told, w);
         let physics = physics(d, layout, &self.runs);
         self.found.extend(nihilo_physics::findings(d, &physics));
         self.physics = Some(physics);
@@ -194,6 +198,32 @@ pub fn shown_by(d: &Design, runs: &[SimReport]) -> Shown {
     Shown::by(d, runs)
 }
 
+/// The name that a line `net ..` has to have for this net, and what else has to be written: a net that nobody declared is called after
+/// one of its pins, `buck.SW`, and one inside a module after the module, `drv.VDS`. Neither is a name in the source.
+fn named(d: &Design, net: NetId) -> (String, String) {
+    let n = &d.nets[net];
+    let Some((within, own)) = n.name.rsplit_once('.') else { return (n.name.clone(), String::new()) };
+    let part_of = |path: &str| d.parts.iter().any(|p| p.path == path);
+    let module = |path: &str| d.parts.iter().any(|p| p.path.strip_prefix(path).is_some_and(|rest| rest.starts_with('.')));
+    if !part_of(within) && module(within) {
+        return (own.to_string(), format!(" where the module of `{within}` declares it"));
+    }
+    let Some(pin) = n.pins.iter().find(|p| d.pin_path(**p) == n.name).or(n.pins.first()) else { return (n.name.clone(), String::new()) };
+    let whole = d.pin_path(*pin);
+    let (path, of) = whole.rsplit_once('.').unwrap_or((&whole, ""));
+    let (inside, part) = path.rsplit_once('.').map_or(("", path), |(inside, part)| (inside, part));
+    let taken = |name: &str| {
+        let whole = if inside.is_empty() { name.to_string() } else { format!("{inside}.{name}") };
+        d.nets.iter().any(|n| n.name == whole) || d.parts.iter().any(|p| p.path == whole)
+    };
+    let is_name = of.starts_with(|c: char| c.is_ascii_alphabetic()) && of.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    let name =
+        if is_name && !taken(of) { of.to_string() } else { format!("{part}_{of}").replace(|c: char| !c.is_ascii_alphanumeric(), "_") };
+    let place = if inside.is_empty() { String::new() } else { format!(" in the module of `{inside}`") };
+    let how = format!(" and `{part}.{of} -- {name}`{place}");
+    (name, how)
+}
+
 /// What the runs know better than the source, with the line that says it.
 fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
     let say = |&(net, amps): &(NetId, f64)| {
@@ -205,7 +235,8 @@ fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
             }
             _ => String::new(),
         };
-        format!("`net {}{volts} amps {}`", n.name, format_si(amps, Unit::Ampere))
+        let (name, how) = named(d, net);
+        format!("`net {name}{volts} amps {}`{how}", format_si(amps, Unit::Ampere))
     };
     let lines: Vec<String> = shown.nets.iter().map(say).collect();
     let first = shown.nets.first()?;
@@ -221,6 +252,12 @@ fn unsaid(d: &Design, shown: &Shown) -> Option<Diag> {
     let nets: Vec<_> = shown.nets.iter().map(|(n, amps)| json!({ "net": d.nets[*n].name, "amps": amps })).collect();
     let about = shown.nets.iter().fold(Diag::note("F031", text), |x, (n, _)| x.about(d.nets[*n].name.clone()));
     Some(about.help(help).data(json!(nets)))
+}
+
+/// Says at once what stands in the answer when all is done, each only once.
+pub fn tell(found: &Diags, told: &mut usize, w: &mut Watch) {
+    found.0[*told..].iter().filter(|x| x.severity > Severity::Note).for_each(|x| w.say(x.headline()));
+    *told = found.0.len();
 }
 
 pub fn take<T>(r: Result<T, Diags>, found: &mut Diags) -> Option<T> {
@@ -287,6 +324,41 @@ fn too_dear(d: &Design, cost: &CostReport) -> Option<Diag> {
 mod tests {
     use super::*;
     use nihilo_lang::{Project, compile};
+
+    /// What the note says can be written as it stands, and does what the note says. The same name in two parts makes two nets.
+    #[test]
+    fn a_net_without_a_name_gets_one() {
+        let source = "module Half {\n port a 5V\n port b ground\n net IN\n a -- r: Res(10) -- IN -- r2: Res(10) -- s: Res(10) -- b\n}\n\
+                      device Lamp {\n net V 5V\n net GND ground\n V -- r: Res(10) -- s: Res(10) -- t: Res(10) -- GND\n h: Half\n V -- h.a\n GND -- h.b\n}\n";
+        let read = |text: &str| {
+            let mut project = Project::detached();
+            project.overlay.insert("hw/main.nhl".into(), text.into());
+            let c = compile(&project);
+            assert!(!c.diags.has_errors(), "{text}\n{:#?}", c.diags.0);
+            c.design.unwrap()
+        };
+        let d = read(source);
+        let bare: Vec<NetId> = (0..d.nets.len()).filter(|n| d.nets[*n].name.contains('.')).collect();
+        assert!(bare.len() >= 4, "{:?}", d.nets);
+        for net in bare {
+            let help = unsaid(&d, &Shown { nets: vec![(net, 0.7)], ..Shown::default() }).unwrap().help.unwrap();
+            let lines: Vec<&str> = help.split('`').skip(1).step_by(2).collect();
+            let inside = help.contains("module of `h`");
+            assert_eq!(inside, d.nets[net].name.starts_with("h."), "{help}");
+            let begin = if inside { " port b ground\n" } else { " net GND ground\n" };
+            let mut text = source.to_string();
+            if lines[0].starts_with("net IN ") {
+                text = text.replace(" net IN\n", &format!(" {}\n", lines[0]));
+            } else {
+                text = text.replace(begin, &format!("{begin} {}\n", lines[0]));
+                let last = if inside { " -- b\n" } else { " -- h.b\n" };
+                text = text.replace(last, &format!("{last} {}\n", lines[1]));
+            }
+            let again = read(&text);
+            let same = again.nets.iter().find(|n| n.pins == d.nets[net].pins).unwrap_or_else(|| panic!("{help}\n{text}"));
+            assert_eq!(same.class.amps, Some(0.7), "{help}\n{text}");
+        }
+    }
 
     /// The limit of the example is meant for a hundred. Five of them cost more each, and are
     /// refused unless the source says for how many it is meant.
