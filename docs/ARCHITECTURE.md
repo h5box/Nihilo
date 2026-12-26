@@ -583,7 +583,7 @@ plays every story once sound: that gives the snapshots from which faults begin a
 rounds: one moment, the other moments, the next start with second faults and accidents, what is excluded.
 
 An open pin that listens is played behind 100 kΩ at ground and at its supply, a gate at ground and at the highest
-voltage that its net ever had; the worse of the two counts. Leakage does not, for datasheets give only its maximum. What
+voltage that its net ever had; the worse of the two counts, and what comes after it is played for each. Leakage does not, for datasheets give only its maximum. What
 a fault overloads breaks next, three links at most (`LINKS`), and the chain is one fault (IFA Report 2/2017e, 6.2.10).
 
 ### redteam

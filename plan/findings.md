@@ -1,7 +1,7 @@
 # Findings that are still open
 
 65 of the 237 that ten guests, sessions with a model of another maker, had reported by 25 December 2026, 12:20 UTC, in our own words and looked at by us. They serve as
-a reference, and nothing that a guest wrote is merged. 168 are repaired, 4 were wrong. Three came later, before the guests stopped on 26 December, and we have seen all three: 01-52 stands below, 01-51 (what firmware gone mad does to other parts in a short scenario) and 02-8 (no device with a DRV8876 passed) are repaired. The lines without a number are our own, of the last day. Take a line out in the
+a reference, and nothing that a guest wrote is merged. 168 are repaired, 4 were wrong. Three came later, before the guests stopped on 26 December, and all three are repaired: 01-51 (what firmware gone mad does to other parts in a short scenario), 01-52 (what breaks after each way of a first fault) and 02-8 (no device with a DRV8876 passed). The lines without a number are our own, of the last day. Take a line out in the
 commit that settles it.
 
 In each part the dearest wrong answer comes first. "Run": seen with the program of the tenth train. "Read": seen in our code, or in the maker's document. "Not checked": we have not read that document.
@@ -13,8 +13,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 
 ## simulation
 - 05-28: `max` of a supply input, an analog or a ground pin is compared with nothing (`max 1.6A` at VDD of a MAX98357A). LIMITS.md says so. That of a supply output is judged (P012).
-- 01-52: `nihilo faults` goes on from a first fault with the first of its ways only: `ways[0]` in `play_chain`, crates/nihilo-lab/src/faults/mod.rs. An open gate is played at ground and at the highest voltage; where the second overloads
-  the next part, what breaks after that is played with the gate at ground, and nobody is told. A gate that is open counts as harmless there, and the same transistor always on as dangerous (12 V for 7 V). Run on the merged branches of 26 December.
 - 02-3: `redteam first` takes minutes where a scenario does, because `late` in crates/nihilo-lab/src/redteam/lists.rs:104 waits for the end of the longest one. Read. Costs time only.
 - In ten step-down converters whose diode is a part of its own the fast simulation gives the diode next to no heat and the chip not all of it: both together 21 to 47 % less than `--exact` at full load, 37 to 69 % less in a short circuit (TPS54331 at full load 0.53 W for 0.91 W). Run. Mean supply currents of the IP2326 and IP5306 differ much at small currents (-35 for -12 mA, 8.9 for 2.3 mA). Of 104 test devices none changed its verdict.
 - An attack that could last is judged as if it were over: `supply source with ripple of 10kHz` takes 0.2 s, so `harm::loaded` counts a fifth of its heat, and the 3.9 A through each input capacitor of `examples/joint24` count as harmless. The datasheet allows 3.5 A from 100 kHz on and 2.6 A at 10 kHz. A ripple is a state of a supply and may stay. Judged so, `examples/joint24` needs more capacitors or a narrower promise.
