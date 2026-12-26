@@ -481,7 +481,7 @@ assembly LeftLeg {
     screws foot-outside "M3" 6mm in foot.SkinFootLeft.disc-outside
     screws foot-inside "M3" 6mm in foot.SkinFootLeft.disc-inside
     put SkinShankInnerLeft from back y
-    screws shank-inner "M2" 12mm tapping in SkinShankInnerLeft.servo
+    screws shank-inner "M2" 10mm tapping in SkinShankInnerLeft.servo
     put SkinShankOuterLeft from y
     screws shank-outer "M2" 12mm tapping in SkinShankOuterLeft.servo
     put SkinCapAnkleInnerLeft from back y glued
@@ -541,7 +541,7 @@ assembly RightLeg {
     put SkinShankInnerRight from y
     screws shank-inner "M2" 12mm tapping in SkinShankInnerRight.servo
     put SkinShankOuterRight from back y
-    screws shank-outer "M2" 12mm tapping in SkinShankOuterRight.servo
+    screws shank-outer "M2" 10mm tapping in SkinShankOuterRight.servo
     put SkinCapAnkleInnerRight from y glued
     put CapScrew as cap-screw-ankle-inner at -28.48mm -64.3mm -121.81mm along back y from y pressed 0.2mm
     put SkinDiscAnkleInnerRight from y pressed 0.3mm
@@ -586,7 +586,7 @@ assembly HeadTopReady {
     put SkinEyeDomeRight from y tilted glued
     put SkinEyeGlintRight from y tilted glued
     put BillReady as bill from x
-    screws bill-screws "M3" 12mm in SkinHeadTop.bill
+    screws bill-screws "M3" 12mm button in SkinHeadTop.bill
 }
 
 assembly TrunkBackReady {
@@ -623,7 +623,7 @@ assembly HeadBench {
 assembly Duckling {
     put TrunkBottomReady as bottom at -19mm 0mm 64.891mm
     put TrunkTopShort as top at -19mm 0mm 64.891mm from z swung y -24.5deg over -43mm 36mm 31mm pressed 0.15mm
-    screws trunk "M3" 10mm in top.post
+    screws trunk "M3" 10mm button in top.post
     put Servo as neck-servo at 1mm 9.55mm 90mm turn x -90deg turn y 90deg from z pressed 0.1mm
     do "Plug two cables into the neck servo: 140 mm to the board, 100 mm up to the head." at neck-servo
     screws neck-left "M2" 6mm tapping in top.neck-left
@@ -682,8 +682,8 @@ assembly Duckling {
     screws keel-screws "M3" 8mm button in keel.Keel.mount
     do "Lay the two wires of 210 mm for the battery along the keel." at keel
     put NeckBench as neck from z pressed 0.2mm
-    screws neck-discs-left "M3" 4mm button in neck.NeckLeftSheet.disc
-    screws neck-discs-right "M3" 4mm button in neck.NeckRightSheet.disc
+    screws neck-discs-left "M3" 4mm in neck.NeckLeftSheet.disc
+    screws neck-discs-right "M3" 4mm in neck.NeckRightSheet.disc
     do "Hang the lower shell of the head, SkinHeadBottom, loosely round the neck now: later the ring of the head does not go through it." at neck
     put HeadBench as head from z pressed 0.2mm
     screws nod-left "M3" 4mm in head.fork.neck-left
@@ -696,24 +696,24 @@ assembly Duckling {
     screws neck-back-right "M2" 12mm tapping in SkinNeckBack.servo-right
     screws neck-front-right "M2" 12mm tapping in SkinNeckFront.servo-right
     put HeadTopReady as head-top at 0mm 0.1mm 0mm from z
-    screws head-ahead "M3" 8mm in head.mount.shell
+    screws head-ahead "M3" 8mm button in head.mount.shell
     put SkinHeadBottom at 0mm 0.1mm 0mm from back z tilted glued
-    screws head-behind "M3" 8mm in SkinHeadBottom.seam
+    screws head-behind "M3" 8mm button in SkinHeadBottom.seam
     put TrunkBackReady as back from back x tilted
-    screws back-screws "M3" 8mm in back.SkinTrunkBack.keel
+    screws back-screws "M3" 8mm button in back.SkinTrunkBack.keel
     put SkinTrunkFront from x tilted
-    screws seam-left "M3" 8mm in SkinTrunkFront.seam-left
-    screws seam-right "M3" 8mm in SkinTrunkFront.seam-right
+    screws seam-left "M3" 8mm button in SkinTrunkFront.seam-left
+    screws seam-right "M3" 8mm button in SkinTrunkFront.seam-right
     do "Hold the gate with the board some 50 mm below its place and plug in what goes to its upper edge: right leg twice, the button of the back." at keel
     put GateReady as gate at 24mm 0mm -36mm turn x 90deg turn z 90deg from back z tilted
     screws gate-screws "M3" 12mm button in gate.Gate.shoes
     do "Plug in the rest: left leg twice at the lower edge of the board, the neck at the right, the charger and last the two wires of the battery at the left." at gate.Board
     put SkinTrunkBelly from back z tilted
-    screws belly "M3" 8mm in SkinTrunkBelly.keel
+    screws belly "M3" 8mm button in SkinTrunkBelly.keel
     put Pack from -0.906 0 -0.423 glued
     do "Lay a strap of 20 mm round wall and battery into the two notches, join the XT30 of the battery to the wires from the board and push both in." at Pack
     put SkinTrunkHatch from -0.906 0 -0.423 tilted
-    screws hatch "M3" 8mm in SkinTrunkHatch.back
+    screws hatch "M3" 8mm button in SkinTrunkHatch.back
 }
 
 machine Duck {

@@ -24,7 +24,8 @@ def build(sheet, row):
     if not p.of("lands"):
         raise Missing("lands.csv")
     pins = p.pins()
-    contacts = [pads[0] for _, kind, pads in pins if kind != "no-connect"]
+    # The legs of a shell need not lie around the middle of its contacts.
+    contacts = [pad for name, kind, pads in pins if kind != "no-connect" and name != "SHELL" for pad in pads]
     side = p.text("facing") == "side"
     if p.text("facing") is None or p.text("mount") is None:
         raise Missing("facing, mount")

@@ -206,8 +206,8 @@ class Product:
             raise Missing(item)
         return found
 
-    def limit(self, what, pin=""):
-        """(low, high, page) as they are written, None for an end that is not there."""
+    def limit(self, what, pin="", top=False):
+        """(low, high, page) as they are written, None for an end that is not there. `top`: nobody asks for the low one."""
         if not pin and what in self.differs:
             self.unused.discard(what)
             return None, self.differs[what], self.row.get("page", "-")
@@ -216,7 +216,7 @@ class Product:
             if row["what"] == what and (" %s " % raw in " %s " % row["pin"] if pin else not names) or (
                     row["what"] == what and pin and any(n[-1] == "*" and raw.startswith(n[:-1]) for n in names)):
                 where = (what + " " + pin).strip()
-                return self.told(row["low"], where), self.told(row["high"], where), row["page"]
+                return None if top else self.told(row["low"], where), self.told(row["high"], where), row["page"]
         return None, None, "-"
 
     def high(self, what):

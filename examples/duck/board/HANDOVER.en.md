@@ -1,5 +1,7 @@
 # The board in the belly of the duck, fourth round
 
+**Put right on the night of 26 December:** until then minus and data were exchanged at all five servo sockets. A bought cable would have put the minus of the servos on the data wire, and nobody had noticed, neither the program nor I nor the judge. Nothing else has changed. **Files for the factory that are older than this must not be ordered.**
+
 **The board itself has changed this time: 28 parts more, and a new layout. Its size, its screws, its plugs and their places are as they were; so are the pins of the controller and of the computer, and all that you do with it.** The files for the factory come from the long run on the other computer, which makes board and program together (`nihilo fab`, in this version). It has to attack this new board from the beginning. **Until it has ended without a complaint, please do not order.** Then take everything from its `device/build/fab`, the program for the boards too: board and program have to come from the same run.
 100 x 65 mm, 15 mm thick, 18 mm with the computer on it. **Price: 41.23 US dollars each if you order five** (last time 41.4): parts, boards and soldering at the factory; without shipping, taxes, computer, battery, servos and loudspeaker.
 **One thing I do not understand yet:** in the computer the duck walks about a tenth less far on the new board; the section on walking has the numbers.
@@ -38,9 +40,9 @@ Then the next section, then the servos.
 
 Take a multimeter, set to 20 V, direct current. Battery in, no servo plugged in; whether the computer is on the board does not matter. Press the button once.
 
-1. Lay the board on the table with the parts up and the edge "LEFT LEG" away from you. Each servo socket has three contacts. **Plus is always the one in the middle, where the board says "+". Minus is the left one at both sockets of the left leg, the right one at both sockets of the right leg, and at the neck the one farther from you** (seen from behind, its solder joint is square). The third is data.
+1. Lay the board on the table with the parts up and the edge "LEFT LEG" away from you. Each servo socket has three contacts. **Plus is always the one in the middle, where the board says "+". Minus is the right one at both sockets of the left leg, the left one at both sockets of the right leg, and at the neck the one nearer to you.** The third is data (seen from behind, its solder joint is square).
 2. Black tip on minus, red tip on the middle: **10 to 12.6 V, without a minus sign in front**. Then the red tip on the third contact: about 3.3 V. Do this at all five sockets. If there is a minus sign, or nothing, plug nothing in.
-3. Now the cable: plug it into the board only and measure the same at its other end. The servo has its plus in the middle as well, so a cable made the wrong way round cannot exchange plus and minus. It exchanges minus and data, and you see it here: the 3.3 V are on the wrong side.
+3. Now the cable: plug it into the board only and measure the same at its other end. The servo has its plus in the middle as well, so a cable made the wrong way round cannot exchange plus and minus. It exchanges minus and data, and you see it here: **the 3.3 V have to be at the contact beside the cut-off corner of the free plug,** for there the servo has its data (its specification, pages 4 and 6).
 4. Hold the button for three seconds, wait until everything is dark, then plug in the servos: 1 to 5 on the two sockets of the left leg, 6 to 10 on the two of the right leg, 11 to 14 on the one for the neck.
 
 ## How to use it

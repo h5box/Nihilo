@@ -72,18 +72,19 @@ device Gripper {
     mcu.adc(servo_volts) -- csv: Cap(10nF) -- GND
 
     // ---- the servos' wire: a transistor keeps 12 V on it away from the controller
+    // The servo has its signal at the bevelled corner of the plug (its specification, pages 4 and 6): contact 1 of this socket.
     bus: Spox3
-    bus.P1 -- GND
+    bus.P3 -- GND
     bus.P2 -- VSERVO
     // The rest of a spark goes through the transistor's own diode, and a data wire that touches ground must not take more
     // than 20 mA from the controller: 3.3 V / (220 + 50) ohm = 12 mA. An answer still comes as 0.4 V, and up to 1 V is low.
     mcu.half(servos) -- rspark: Res(220ohm) -- shift.S
     shift: Bss138
     shift.G -- V3V3
-    shift.D -- bus.P3
+    shift.D -- bus.P1
     V3V3 -- rbus1: Res(2.2k) -- mcu.half(servos)
     V3V3 -- rbus2: Res(4.7k) -- shift.D
-    bus.P3 -- spark: Esd5z12 -- GND
+    bus.P1 -- spark: Esd5z12 -- GND
 
     // ---- 3.3 V from the adapter or from USB
     V12 -- rfeed: Res(4.7ohm) -- dadapter: B5819w -- VIN // the resistor keeps the rush into the capacitors small
@@ -161,7 +162,7 @@ device Gripper {
         // other. A cable that is pulled between board and first servo takes both away: `lead1` and `lead2` together.
         lead1: ServoCable
         lead1.VCC_A -- bus.P2
-        lead1.SIG_A -- bus.P3
+        lead1.SIG_A -- bus.P1
         lead1.GND -- GND
         finger: OwnedServo(id: 1, angle: 65)
         finger.VCC -- lead1.VCC_B
@@ -169,7 +170,7 @@ device Gripper {
         finger.GND -- GND
         lead2: ServoCable
         lead2.VCC_A -- bus.P2
-        lead2.SIG_A -- bus.P3
+        lead2.SIG_A -- bus.P1
         lead2.GND -- GND
         wrist: OwnedServo(id: 2)
         wrist.VCC -- lead2.VCC_B

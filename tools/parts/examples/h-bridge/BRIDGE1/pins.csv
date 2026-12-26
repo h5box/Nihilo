@@ -1,0 +1,9 @@
+part,pad,name,kind
+all,1,GND,ground
+all,2,IN2,input
+all,3,IN1,input
+all,4,ILIM,analog
+all,5,VM,power-in
+all,6,OUT1,passive
+all,7,PGND,ground
+all,8,OUT2,passive

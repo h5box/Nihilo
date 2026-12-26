@@ -1,0 +1,263 @@
+package "1.0.0"
+brief "24 contacts, 0.5 mm, from the side, 0.5 A; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: HIROSE ELECTRIC CO., LTD., 2013.11.
+part Fh1224s05sh55 {
+    class connector
+    brief "FH12-24S-0.5SH(55), 24 contacts, 0.5 mm, from the side, 0.5 A"
+    pin 1 P1 passive max 0.5A
+    pin 2 P2 passive max 0.5A
+    pin 3 P3 passive max 0.5A
+    pin 4 P4 passive max 0.5A
+    pin 5 P5 passive max 0.5A
+    pin 6 P6 passive max 0.5A
+    pin 7 P7 passive max 0.5A
+    pin 8 P8 passive max 0.5A
+    pin 9 P9 passive max 0.5A
+    pin 10 P10 passive max 0.5A
+    pin 11 P11 passive max 0.5A
+    pin 12 P12 passive max 0.5A
+    pin 13 P13 passive max 0.5A
+    pin 14 P14 passive max 0.5A
+    pin 15 P15 passive max 0.5A
+    pin 16 P16 passive max 0.5A
+    pin 17 P17 passive max 0.5A
+    pin 18 P18 passive max 0.5A
+    pin 19 P19 passive max 0.5A
+    pin 20 P20 passive max 0.5A
+    pin 21 P21 passive max 0.5A
+    pin 22 P22 passive max 0.5A
+    pin 23 P23 passive max 0.5A
+    pin 24 P24 passive max 0.5A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.5A; ambient -40C..85C }
+    source {
+        maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-24S-0.5SH(55)"; lcsc "C202112"
+        cpl 0deg guessed
+        price 0.5164USD; price 0.4656USD from 10; price 0.4393USD from 30
+        price 0.4147USD from 100; price 0.3951USD from 500; price 0.3869USD from 1000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+    }
+    footprint "sh-24" {
+        pad 1 rect 0.3mm x 1.3mm at -5.75mm 0mm
+        pad 2 rect 0.3mm x 1.3mm at -5.25mm 0mm
+        pad 3 rect 0.3mm x 1.3mm at -4.75mm 0mm
+        pad 4 rect 0.3mm x 1.3mm at -4.25mm 0mm
+        pad 5 rect 0.3mm x 1.3mm at -3.75mm 0mm
+        pad 6 rect 0.3mm x 1.3mm at -3.25mm 0mm
+        pad 7 rect 0.3mm x 1.3mm at -2.75mm 0mm
+        pad 8 rect 0.3mm x 1.3mm at -2.25mm 0mm
+        pad 9 rect 0.3mm x 1.3mm at -1.75mm 0mm
+        pad 10 rect 0.3mm x 1.3mm at -1.25mm 0mm
+        pad 11 rect 0.3mm x 1.3mm at -0.75mm 0mm
+        pad 12 rect 0.3mm x 1.3mm at -0.25mm 0mm
+        pad 13 rect 0.3mm x 1.3mm at 0.25mm 0mm
+        pad 14 rect 0.3mm x 1.3mm at 0.75mm 0mm
+        pad 15 rect 0.3mm x 1.3mm at 1.25mm 0mm
+        pad 16 rect 0.3mm x 1.3mm at 1.75mm 0mm
+        pad 17 rect 0.3mm x 1.3mm at 2.25mm 0mm
+        pad 18 rect 0.3mm x 1.3mm at 2.75mm 0mm
+        pad 19 rect 0.3mm x 1.3mm at 3.25mm 0mm
+        pad 20 rect 0.3mm x 1.3mm at 3.75mm 0mm
+        pad 21 rect 0.3mm x 1.3mm at 4.25mm 0mm
+        pad 22 rect 0.3mm x 1.3mm at 4.75mm 0mm
+        pad 23 rect 0.3mm x 1.3mm at 5.25mm 0mm
+        pad 24 rect 0.3mm x 1.3mm at 5.75mm 0mm
+        pad M1 rect 1.8mm x 2.2mm at -7.65mm -3.25mm
+        pad M2 rect 1.8mm x 2.2mm at 7.65mm -3.25mm
+        pin1 -6.6mm 0mm
+        edge bottom 4.85mm
+    }
+    body 15.1mm x 5.6mm x 2mm at 0mm -2.05mm 0mm color "#e8e4d4"
+    opening plug 16.2mm x 3.2mm at 0mm -4.85mm 1mm
+}
+
+part Fh1230s05sh55 {
+    class connector
+    brief "FH12-30S-0.5SH(55), 30 contacts, 0.5 mm, from the side, 0.5 A"
+    pin 1 P1 passive max 0.5A
+    pin 2 P2 passive max 0.5A
+    pin 3 P3 passive max 0.5A
+    pin 4 P4 passive max 0.5A
+    pin 5 P5 passive max 0.5A
+    pin 6 P6 passive max 0.5A
+    pin 7 P7 passive max 0.5A
+    pin 8 P8 passive max 0.5A
+    pin 9 P9 passive max 0.5A
+    pin 10 P10 passive max 0.5A
+    pin 11 P11 passive max 0.5A
+    pin 12 P12 passive max 0.5A
+    pin 13 P13 passive max 0.5A
+    pin 14 P14 passive max 0.5A
+    pin 15 P15 passive max 0.5A
+    pin 16 P16 passive max 0.5A
+    pin 17 P17 passive max 0.5A
+    pin 18 P18 passive max 0.5A
+    pin 19 P19 passive max 0.5A
+    pin 20 P20 passive max 0.5A
+    pin 21 P21 passive max 0.5A
+    pin 22 P22 passive max 0.5A
+    pin 23 P23 passive max 0.5A
+    pin 24 P24 passive max 0.5A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 25 P25 passive max 0.5A
+    pin 26 P26 passive max 0.5A
+    pin 27 P27 passive max 0.5A
+    pin 28 P28 passive max 0.5A
+    pin 29 P29 passive max 0.5A
+    pin 30 P30 passive max 0.5A
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.5A; ambient -40C..85C }
+    source {
+        maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-30S-0.5SH(55)"; lcsc "C506793"
+        cpl 0deg guessed
+        price 0.6967USD; price 0.577USD from 10; price 0.518USD from 30
+        price 0.4574USD from 100; price 0.418USD from 500; price 0.4USD from 1000
+        as-of "2026-10-18"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+    }
+    footprint "sh-30" {
+        pad 1 rect 0.3mm x 1.3mm at -7.25mm 0mm
+        pad 2 rect 0.3mm x 1.3mm at -6.75mm 0mm
+        pad 3 rect 0.3mm x 1.3mm at -6.25mm 0mm
+        pad 4 rect 0.3mm x 1.3mm at -5.75mm 0mm
+        pad 5 rect 0.3mm x 1.3mm at -5.25mm 0mm
+        pad 6 rect 0.3mm x 1.3mm at -4.75mm 0mm
+        pad 7 rect 0.3mm x 1.3mm at -4.25mm 0mm
+        pad 8 rect 0.3mm x 1.3mm at -3.75mm 0mm
+        pad 9 rect 0.3mm x 1.3mm at -3.25mm 0mm
+        pad 10 rect 0.3mm x 1.3mm at -2.75mm 0mm
+        pad 11 rect 0.3mm x 1.3mm at -2.25mm 0mm
+        pad 12 rect 0.3mm x 1.3mm at -1.75mm 0mm
+        pad 13 rect 0.3mm x 1.3mm at -1.25mm 0mm
+        pad 14 rect 0.3mm x 1.3mm at -0.75mm 0mm
+        pad 15 rect 0.3mm x 1.3mm at -0.25mm 0mm
+        pad 16 rect 0.3mm x 1.3mm at 0.25mm 0mm
+        pad 17 rect 0.3mm x 1.3mm at 0.75mm 0mm
+        pad 18 rect 0.3mm x 1.3mm at 1.25mm 0mm
+        pad 19 rect 0.3mm x 1.3mm at 1.75mm 0mm
+        pad 20 rect 0.3mm x 1.3mm at 2.25mm 0mm
+        pad 21 rect 0.3mm x 1.3mm at 2.75mm 0mm
+        pad 22 rect 0.3mm x 1.3mm at 3.25mm 0mm
+        pad 23 rect 0.3mm x 1.3mm at 3.75mm 0mm
+        pad 24 rect 0.3mm x 1.3mm at 4.25mm 0mm
+        pad M1 rect 1.8mm x 2.2mm at -9.15mm -3.25mm
+        pad 25 rect 0.3mm x 1.3mm at 4.75mm 0mm
+        pad 26 rect 0.3mm x 1.3mm at 5.25mm 0mm
+        pad 27 rect 0.3mm x 1.3mm at 5.75mm 0mm
+        pad 28 rect 0.3mm x 1.3mm at 6.25mm 0mm
+        pad 29 rect 0.3mm x 1.3mm at 6.75mm 0mm
+        pad 30 rect 0.3mm x 1.3mm at 7.25mm 0mm
+        pad M2 rect 1.8mm x 2.2mm at 9.15mm -3.25mm
+        pin1 -8.1mm 0mm
+        edge bottom 4.85mm
+    }
+    body 18.1mm x 5.6mm x 2mm at 0mm -2.05mm 0mm color "#e8e4d4"
+    opening plug 19.2mm x 3.2mm at 0mm -4.85mm 1mm
+}
+
+part Fh1240s05sh55 {
+    class connector
+    brief "FH12-40S-0.5SH(55), 40 contacts, 0.5 mm, from the side, 0.5 A"
+    pin 1 P1 passive max 0.5A
+    pin 2 P2 passive max 0.5A
+    pin 3 P3 passive max 0.5A
+    pin 4 P4 passive max 0.5A
+    pin 5 P5 passive max 0.5A
+    pin 6 P6 passive max 0.5A
+    pin 7 P7 passive max 0.5A
+    pin 8 P8 passive max 0.5A
+    pin 9 P9 passive max 0.5A
+    pin 10 P10 passive max 0.5A
+    pin 11 P11 passive max 0.5A
+    pin 12 P12 passive max 0.5A
+    pin 13 P13 passive max 0.5A
+    pin 14 P14 passive max 0.5A
+    pin 15 P15 passive max 0.5A
+    pin 16 P16 passive max 0.5A
+    pin 17 P17 passive max 0.5A
+    pin 18 P18 passive max 0.5A
+    pin 19 P19 passive max 0.5A
+    pin 20 P20 passive max 0.5A
+    pin 21 P21 passive max 0.5A
+    pin 22 P22 passive max 0.5A
+    pin 23 P23 passive max 0.5A
+    pin 24 P24 passive max 0.5A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 25 P25 passive max 0.5A
+    pin 26 P26 passive max 0.5A
+    pin 27 P27 passive max 0.5A
+    pin 28 P28 passive max 0.5A
+    pin 29 P29 passive max 0.5A
+    pin 30 P30 passive max 0.5A
+    pin 31 P31 passive max 0.5A
+    pin 32 P32 passive max 0.5A
+    pin 33 P33 passive max 0.5A
+    pin 34 P34 passive max 0.5A
+    pin 35 P35 passive max 0.5A
+    pin 36 P36 passive max 0.5A
+    pin 37 P37 passive max 0.5A
+    pin 38 P38 passive max 0.5A
+    pin 39 P39 passive max 0.5A
+    pin 40 P40 passive max 0.5A
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.5A; ambient -40C..85C }
+    source {
+        maker "HIROSE ELECTRIC CO., LTD."; mpn "FH12-40S-0.5SH(55)"; lcsc "C202114"
+        cpl 0deg guessed
+        price 0.7278USD; price 0.5868USD from 10; price 0.5164USD from 30
+        price 0.4475USD from 100; price 0.4065USD from 500; price 0.3836USD from 1000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf"
+    }
+    footprint "sh-40" {
+        pad 1 rect 0.3mm x 1.3mm at -9.75mm 0mm
+        pad 2 rect 0.3mm x 1.3mm at -9.25mm 0mm
+        pad 3 rect 0.3mm x 1.3mm at -8.75mm 0mm
+        pad 4 rect 0.3mm x 1.3mm at -8.25mm 0mm
+        pad 5 rect 0.3mm x 1.3mm at -7.75mm 0mm
+        pad 6 rect 0.3mm x 1.3mm at -7.25mm 0mm
+        pad 7 rect 0.3mm x 1.3mm at -6.75mm 0mm
+        pad 8 rect 0.3mm x 1.3mm at -6.25mm 0mm
+        pad 9 rect 0.3mm x 1.3mm at -5.75mm 0mm
+        pad 10 rect 0.3mm x 1.3mm at -5.25mm 0mm
+        pad 11 rect 0.3mm x 1.3mm at -4.75mm 0mm
+        pad 12 rect 0.3mm x 1.3mm at -4.25mm 0mm
+        pad 13 rect 0.3mm x 1.3mm at -3.75mm 0mm
+        pad 14 rect 0.3mm x 1.3mm at -3.25mm 0mm
+        pad 15 rect 0.3mm x 1.3mm at -2.75mm 0mm
+        pad 16 rect 0.3mm x 1.3mm at -2.25mm 0mm
+        pad 17 rect 0.3mm x 1.3mm at -1.75mm 0mm
+        pad 18 rect 0.3mm x 1.3mm at -1.25mm 0mm
+        pad 19 rect 0.3mm x 1.3mm at -0.75mm 0mm
+        pad 20 rect 0.3mm x 1.3mm at -0.25mm 0mm
+        pad 21 rect 0.3mm x 1.3mm at 0.25mm 0mm
+        pad 22 rect 0.3mm x 1.3mm at 0.75mm 0mm
+        pad 23 rect 0.3mm x 1.3mm at 1.25mm 0mm
+        pad 24 rect 0.3mm x 1.3mm at 1.75mm 0mm
+        pad M1 rect 1.8mm x 2.2mm at -11.65mm -3.25mm
+        pad 25 rect 0.3mm x 1.3mm at 2.25mm 0mm
+        pad 26 rect 0.3mm x 1.3mm at 2.75mm 0mm
+        pad 27 rect 0.3mm x 1.3mm at 3.25mm 0mm
+        pad 28 rect 0.3mm x 1.3mm at 3.75mm 0mm
+        pad 29 rect 0.3mm x 1.3mm at 4.25mm 0mm
+        pad 30 rect 0.3mm x 1.3mm at 4.75mm 0mm
+        pad 31 rect 0.3mm x 1.3mm at 5.25mm 0mm
+        pad 32 rect 0.3mm x 1.3mm at 5.75mm 0mm
+        pad 33 rect 0.3mm x 1.3mm at 6.25mm 0mm
+        pad 34 rect 0.3mm x 1.3mm at 6.75mm 0mm
+        pad 35 rect 0.3mm x 1.3mm at 7.25mm 0mm
+        pad 36 rect 0.3mm x 1.3mm at 7.75mm 0mm
+        pad 37 rect 0.3mm x 1.3mm at 8.25mm 0mm
+        pad 38 rect 0.3mm x 1.3mm at 8.75mm 0mm
+        pad 39 rect 0.3mm x 1.3mm at 9.25mm 0mm
+        pad 40 rect 0.3mm x 1.3mm at 9.75mm 0mm
+        pad M2 rect 1.8mm x 2.2mm at 11.65mm -3.25mm
+        pin1 -10.6mm 0mm
+        edge bottom 4.85mm
+    }
+    body 23.1mm x 5.6mm x 2mm at 0mm -2.05mm 0mm color "#e8e4d4"
+    opening plug 24.2mm x 3.2mm at 0mm -4.85mm 1mm
+}

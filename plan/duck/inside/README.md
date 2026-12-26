@@ -12,7 +12,7 @@ Axes: x ahead, y left, z up, in mm, 0 between the hips. Board and battery are pa
 | loudspeaker, 40 x 20 mm | looks ahead, its middle at (36.2, 0, 64.2), glued into the cup of the gate |
 | charger's socket, 5.5 x 2.1 mm | in the left flank, the middle of its flat spot at (-4.0, 73.8, 71.8), on a short extension: the socket of the board lies 65 mm deep, where no hand gets at it |
 | button that lets all joints go | in the middle of the back, at (-94.0, 0.0, 103.4) |
-| hole for the LEVEL button | 3 mm, in the breast at y -42.5, z 17; a pin reaches the button 33 mm behind it. Pressed once, at the first start |
+| hole for the LEVEL button | 4.2 mm, in the breast at y -42.5, z 17; a stick of 3 to 4 mm reaches the button 33 mm behind it. Pressed once, at the first start |
 
 It is the only way for this board: flat, or upright along the duck, it finds no place. With the belly off, two screws from below let the gate come down with board and loudspeaker in one piece;
 its cables are 60 mm longer for that.

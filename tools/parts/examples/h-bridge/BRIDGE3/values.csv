@@ -1,0 +1,27 @@
+part,item,least,typical,most,condition,page
+all,bridges,-,1x,-,-,1
+all,high_ohms,-,200mohm,260mohm,-,2
+all,low_ohms,-,180mohm,240mohm,-,2
+all,trip_current,3.5A,4.5A,-,-,2
+all,trip_delay,-,2us,-,-,2
+all,retry_time,-,2ms,-,-,2
+all,off_time,-,20us,-,-,2
+all,dead_time,-,150ns,-,-,2
+all,wake_time,-,60us,-,-,2
+all,supply_current,-,2mA,5mA,-,2
+all,sleep_current,-,2uA,8uA,-,2
+all,diode_voltage,-,0.9V,-,if=1A,2
+all,lockout_rise,-,5.5V,5.8V,-,2
+all,lockout_fall,-,5.2V,-,-,2
+all,input_high,1.6V,-,-,pin=nSLEEP vcc=-,2
+all,input_low,-,-,0.6V,pin=nSLEEP vcc=-,2
+all,input_ohms,-,100kohm,-,pin=nSLEEP,2
+all,input_pull,-,down,-,pin=nSLEEP,2
+all,input_high,1.6V,-,-,pin=EN vcc=-,2
+all,input_low,-,-,0.6V,pin=EN vcc=-,2
+all,input_ohms,-,100kohm,-,pin=EN,2
+all,input_pull,-,down,-,pin=EN,2
+all,input_high,1.6V,-,-,pin=PH vcc=-,2
+all,input_low,-,-,0.6V,pin=PH vcc=-,2
+all,input_ohms,-,100kohm,-,pin=PH,2
+all,input_pull,-,down,-,pin=PH,2

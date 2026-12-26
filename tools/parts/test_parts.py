@@ -158,6 +158,17 @@ class Tables(unittest.TestCase):
                 # A pad that was drawn upright lies across after a quarter.
                 self.assertEqual(tuple(pads[0][3:5]), (1, 2) if rows[0][1] == rows[1][1] else (2, 1))
 
+    def test_the_lower_end_of_what_counts_from_another_pin_may_stay_open(self):
+        with Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,?,6V") as home:
+            self.assertIn("over-supply 6V", written(home)["package.nhl"])
+        with self.assertRaises(Open), Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,-,?") as home:
+            written(home)
+
+    def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
+        text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
+        for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):
+            self.assertIn(pad, text)
+
     def test_what_a_hand_has_written_stays(self):
         with tempfile.TemporaryDirectory() as room:
             path = os.path.join(room, "diode", "two70")

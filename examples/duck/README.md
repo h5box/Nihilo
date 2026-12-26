@@ -113,6 +113,8 @@ them by up to three times what its maker calls usual, one degree a second:
 - `skin`, the word that has `check` look for what sticks out of the shells: it judges them link by link as yet, and takes for bare what the shell of the neighbour covers.
 - Hands. How it goes together is computed, screw by screw, and nobody has done it. Some screws are others than those of the public robot, since there the shells were not:
   longer ones through the shells, low heads (ISO 7380-1) below them, M2 x 3 in front in the wings with 1.5 mm of thread. One screw below each hip, outside, has no room and is left out.
+  frame.json has 182 screws, and 63 are for the shells. Two are left out, and 20 would come out again when a shell goes on: 223 remain, those of
+  [the shopping list](../../plan/duck/buy/purchases.md) without these 20.
 - What comes `tilted` on the bench (keel, gate, belly and back, past the legs that are turned aside) is only looked at in its place.
 - The air of 0.5 mm behind the idle disc of a servo in the assemblies with screws is an estimate.
 - The joints' 4.9 rad/s are the fastest that the servo's package lets its inner goal move, 3 Nm its stall torque.
