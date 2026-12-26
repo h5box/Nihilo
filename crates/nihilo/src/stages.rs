@@ -393,10 +393,21 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         ..design.clone()
     };
     let name = kept::name(&[&kept::device(&d), &format!("{o:?} {shown:?}")]);
-    let known = store.get(&name);
-    taken.add("boards laid out", (known.is_some().into(), 1));
-    if let Some(l) = known {
+    if let Some(l) = store.get(&name) {
+        taken.add("boards laid out", (1, 1));
         return Ok(l);
+    }
+    // Words come last: whoever moves one keeps the board. Only where one finds no room is the board laid out around them. What
+    // comes out depends on the source alone, and not on what was laid out before.
+    if let Some(bare) = nihilo_fab::unlettered(design) {
+        let l = laid_out(p, &bare, shown, o, taken, w)?;
+        if let Some(l) = nihilo_fab::lettered(design, l) {
+            store.put(&name, &l);
+            return Ok(l);
+        }
+        w.say("not every `text` of the source finds room on this board: it is laid out anew, around them");
+    } else {
+        taken.add("boards laid out", (0, 1));
     }
     w.say("placing and routing the board");
     let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;

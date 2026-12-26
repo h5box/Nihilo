@@ -1804,6 +1804,9 @@ The name of a pin finds no place where the pins are closer together than letters
 place is closer to it than to its neighbours. Name the part (`text .. near`), or say where the
 text goes (`text .. at`).
 
+Texts beside parts and pins are printed last, onto the finished board: whoever moves one waits for no new layout. Only when one finds no room
+there is the board laid out anew around them, and that is said while it happens.
+
 A wish that cannot be kept even with nothing else on the board is F001.
 
 ### F022 - A display does not stand upright
@@ -1904,7 +1907,8 @@ does not throw away what it has not made.
 
 `nihilo fab` says it when the source changed under its hands: some stages have seen the old
 one and some the new one. As a note it tells that a run made no package and that `build/fab`
-still holds an earlier one.
+still holds an earlier one, or that the board can be ordered and its test is still missing: after
+`nihilo fab --test-later` it is not worked out until the next `nihilo fab`.
 
 `nihilo fab` writes the package as soon as the board has passed everything, and adds the test of
 finished boards when it is worked out, which can take longer than all the rest. Whoever interrupts it

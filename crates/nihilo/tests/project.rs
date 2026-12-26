@@ -153,7 +153,8 @@ fn screws_that_go_nowhere() {
     assert!(codes(&found) == ["M015"] && found["diagnostics"][0]["message"].as_str().unwrap().contains("\"screw M4 x 20\""), "{found:#}");
     let whole = "assembly Scale { put Bar; put Tray at 0mm 0mm 27.3mm turn x 180deg; screws hold \"M4\" 25mm in Tray.screws }\n";
     let found = check(&(tray("screws", "depth 15.3mm") + bar + whole));
-    assert_eq!(codes(&found), [""; 0], "{found:#}");
+    // The screws are fine. What is told is that the device is no part of the scale.
+    assert_eq!(codes(&found), ["M019"], "{found:#}");
 }
 
 /// Computed once, told each time, beside the line where the load stands now.
@@ -2045,6 +2046,60 @@ fn what_the_source_makes_too_large_or_too_dear_is_said_first() {
     with("cost 100USD", stands_for);
     let v = nihilo(&dir.0, &["check"]);
     assert_eq!((v["ok"].as_bool(), codes(&v).contains(&"M019")), (Some(true), true), "{v:#}");
+}
+
+/// Half an hour of tracks was thrown away because one word on the board moved.
+#[test]
+fn a_word_that_moves_keeps_the_board() {
+    let dir = Dir::new("words");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    let draft = |words: &str| {
+        let new = text.replace("        corner 2mm\n", &format!("        corner 2mm\n{words}"));
+        std::fs::write(&main, new).unwrap();
+        let cache = dir.0.join("cache");
+        let made = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"))
+            .current_dir(&dir.0)
+            .args(["fab", "--draft", "--json"])
+            .env("NIHILO_CACHE", &cache)
+            .output()
+            .unwrap();
+        let v: Value = serde_json::from_slice(&made.stdout).unwrap();
+        let heard = String::from_utf8(made.stderr).unwrap();
+        assert!(v["ok"] == true && !codes(&v).contains(&"F021"), "{v:#}");
+        (v["result"]["placements"].clone(), v["result"]["tracks_mm"].clone(), heard.matches("placing and routing the board").count())
+    };
+    let first = draft("        text \"STATE\" near led\n");
+    assert_eq!(first.2, 1);
+    let picture = || std::fs::read(dir.0.join("build/draft/board-top.png")).unwrap();
+    let before = picture();
+    // Another word, another part, no word at all: nothing is laid out again, and it is the same board.
+    for words in ["        text \"BLINKS\" near led\n", "        text \"CHIP\" near mcu\n", ""] {
+        let (places, tracks, laid) = draft(words);
+        assert_eq!((laid, &places, &tracks), (0, &first.0, &first.1), "{words}");
+        assert_ne!(picture(), before, "{words}");
+    }
+}
+
+/// The package can be ordered long before the test of finished boards is known, and whoever is in a hurry stops there.
+#[test]
+fn the_test_of_the_boards_can_wait() {
+    let dir = Dir::new("later");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let cache = dir.0.join("cache");
+    let run = |args: &[&str]| nihilo_with(&dir.0, args, &[("NIHILO_CACHE", cache.to_str().unwrap())]);
+    let there = |file: &str| dir.0.join("build/fab").join(file).exists();
+    let v = run(&["fab", "--test-later"]);
+    assert_eq!((v["ok"].as_bool(), codes(&v).contains(&"F040")), (Some(true), true), "{v:#}");
+    assert!(there("order.md") && !there("test/plan.json"), "{v:#}");
+    let order = std::fs::read_to_string(dir.0.join("build/fab/order.md")).unwrap().split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(order.contains("How is not worked out yet: the boards can be ordered meanwhile"), "{order}");
+    // The rest is added by the usual command, and then there is nothing left to put off.
+    let v = run(&["fab"]);
+    assert!(v["ok"] == true && !codes(&v).contains(&"F040") && there("test/plan.json"), "{v:#}");
+    let v = run(&["fab", "--test-later"]);
+    assert!(v["ok"] == true && !codes(&v).contains(&"F040") && there("test/plan.json"), "{v:#}");
 }
 
 /// A draft without a layout left no picture and no word on how full the board is.

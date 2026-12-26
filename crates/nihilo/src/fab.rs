@@ -30,6 +30,11 @@ pub struct Fab {
     #[arg(long)]
     #[serde(default)]
     pub draft: bool,
+    /// Write the package as soon as the board can be ordered, and leave the test of finished boards, which can take longer
+    /// than all the rest, to the next `nihilo fab`
+    #[arg(long, conflicts_with = "draft")]
+    #[serde(default)]
+    pub test_later: bool,
     /// How many complete attempts at the layout to choose from
     #[arg(long, default_value_t = LayoutOptions::default().effort)]
     #[serde(default = "effort")]
@@ -141,9 +146,10 @@ impl Fab {
             let early = !tested_before(&s, &k);
             if early {
                 write(&s, &k, &source)?;
-                (ctx.progress)("build/fab: the board is written and can be ordered; its test is worked out now and added then");
+                let then = if self.test_later { "was put off" } else { "is worked out now and added then" };
+                (ctx.progress)(&format!("build/fab: the board is written and can be ordered; its test {then}"));
             }
-            let done = tested(&s, &mut k, &mut ctx.watch()).is_some();
+            let done = !(early && self.test_later) && tested(&s, &mut k, &mut ctx.watch()).is_some();
             touched = self::touched(&s, &source, &mut k.found)?;
             if done && !k.found.has_errors() {
                 let taken = s.taken.told();

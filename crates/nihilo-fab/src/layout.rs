@@ -22,7 +22,7 @@ pub use spots::add as add_spots;
 use crate::drc::drc;
 use crew::{Crew, news};
 use demands::Most;
-use nihilo_ir::{Design, Diags, Layout, Placement, Track, Unit, format_si};
+use nihilo_ir::{BoardSpec, BoardText, Design, Diags, Layout, Placement, TextPlace, Track, Unit, format_si};
 use place::{Found, Placer, Random};
 use route::{Care, FURTHER, insist, route_quick};
 use std::num::NonZero;
@@ -59,6 +59,19 @@ pub fn layout_for(d: &Design, shown: &Shown, o: &LayoutOptions, say: &mut dyn Fn
         say(&format!("distance for voltages that the scenarios showed: {}", each.collect::<Vec<_>>().join(", ")));
     }
     layout_on(&with, &shown.most, o, &mut Crew::new(threads(), say))
+}
+
+/// The design without the words that belong to parts and pins, if it has any: they need no room of their own before all else has.
+pub fn unlettered(d: &Design) -> Option<Design> {
+    let fixed = |t: &&BoardText| matches!(t.place, TextPlace::At { .. });
+    let texts: Vec<BoardText> = d.board.texts.iter().filter(fixed).cloned().collect();
+    (texts.len() < d.board.texts.len()).then(|| Design { board: BoardSpec { texts, ..d.board.clone() }, ..d.clone() })
+}
+
+/// What was laid out without these words, with them. None where one of them or a designator that is looked for finds no room.
+pub fn lettered(d: &Design, l: Layout) -> Option<Layout> {
+    let letters = letters::letters(d, &l);
+    (letters.lost == 0).then(|| Layout { texts: letters.texts, ..l })
 }
 
 /// So many times the usual room between parts, tried one after the other while connections
