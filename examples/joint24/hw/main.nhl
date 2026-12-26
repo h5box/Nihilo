@@ -729,7 +729,8 @@ scenario silence for 360ms {
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     expect volts TORQUE 1.137V..1.271V from 210ms to 285ms
     expect hub "181##11309" from 285ms to 300ms
-    expect volts TORQUE -0.05V..0.05V from 300ms
+    // The relays are back, and what still trembles meets their brake: less than half the friction of the motor.
+    expect volts TORQUE -0.06V..0.06V from 300ms
 }
 
 // Somebody hits the emergency stop. The line takes the gates away by itself, whatever the firmware does.
@@ -757,12 +758,13 @@ scenario stop for 260ms {
 }
 
 // Nobody has plugged it in, and somebody turns the joint by 2.2 rad/s, which is 5.25 turns of the motor in a second. By the
-// equations of the motor, solved apart from this program, wires that are joined with 100 mohm in each contact brake it with
-// 0.157 Nm, 0.111 to 0.203 in the course of a turn, and its friction and the iron add up to 0.018. Without the relays only these.
+// equations of the motor, solved apart from this program, wires that are joined by contacts with 0.09 V across the silver, 11 mohm
+// at these 10 A, brake it with 0.295 Nm, 0.276 to 0.318 in the course of a turn, and its friction and the iron add up to 0.018.
+// Without the relays only these.
 scenario brakes-without-supply for 150ms {
     set brake.drives 1
     set brake.hertz 5.25
-    expect volts TORQUE -2.21V..-1.06V from 60ms
+    expect volts TORQUE -3.4V..-2.8V from 60ms
 }
 
 // The stop while it turns: the bridge lets go at once, and within 12 ms the contacts brake.
@@ -789,7 +791,7 @@ scenario stop-brakes for 280ms {
     // What the coils have stored goes into the Zener diode, above the supply: the more volts, the sooner the contacts fall.
     expect volts COIL_END 34V..41V from 230200us to 230500us
     expect hub "181##1130A" from 230ms
-    expect volts TORQUE -2.21V..-1.06V from 250ms
+    expect volts TORQUE -3.4V..-2.8V from 250ms
 }
 
 // The supply goes while it turns, and nobody opens the stop. What the capacitors still hold goes first.
@@ -813,11 +815,12 @@ scenario supply-gone-brakes for 420ms {
     at 230ms set plug.closed 0
     at 330ms set brake.hertz 5.25
     expect volts HELD -0.1V..0.8V from 330ms
-    expect volts TORQUE -2.21V..-1.06V from 350ms
+    expect volts TORQUE -3.4V..-2.8V from 350ms
 }
 
-// Let go with 2 Nm on it, the joint turns away at 8.4 rad/s, more than twice as fast as a motor that is shorted through the
-// worst contacts of the sheet: it says that its brake is weak, and does not start again.
+// Let go with 2 Nm on it, the joint turns away at 7.5 rad/s, almost twice as fast as a motor that is shorted through the
+// worst contacts of the sheet: it says that its brake is weak, and does not start again. A little faster, and good contacts
+// would carry more than their 25 A.
 scenario falls for 700ms {
     set source.volts 24V
     set plug.closed 1
@@ -835,7 +838,7 @@ scenario falls for 700ms {
     at 140ms send hub "101##10101000000000000c8002c0100000000\n"
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     at 260ms send hub "101##120010000000000000000000000000000\n"
-    at 280ms set brake.hertz -20
+    at 280ms set brake.hertz -18
     expect hub "181##1230F" from 550ms
     at 640ms send hub "101##13101000000000000c8002c0100000000\n"
     expect volts drv.ENABLE -0.1V..0.8V from 280ms

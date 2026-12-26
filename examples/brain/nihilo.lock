@@ -110,7 +110,7 @@ sha256 = "93420e6f84d231cf5a9dd090ba8e6f273992d2e6d7263fc960b9873d6d143c66"
 
 [packages."power/tps26600"]
 version = "1.0.0"
-sha256 = "71240902d35e637b90304c1a92e3f371f63e45f96f5fcb45e30f22a689525d0f"
+sha256 = "efdfcb0c4c9694af8ee59fefe6664a939d28f2c895609b6f6d629348c0cdeb33"
 
 [packages.rail]
 version = "1.0.0"

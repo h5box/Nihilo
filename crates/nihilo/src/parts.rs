@@ -1,6 +1,7 @@
 //! `nihilo parts`: parts by what they are and by what they stand.
 
 use crate::{Context, Done, Outcome, fail};
+use nihilo_fab::{FEEDER_USD, needs_feeder};
 use nihilo_ir::{Diag, Diags, ElementKind, Lifecycle, PartDef, PinKind, Quantity, Range, Sourcing, Unit, format_si};
 use nihilo_lang::{PackageInfo, PartInfo, Project, closest, describe};
 use serde_json::{Map, Value, json};
@@ -59,6 +60,8 @@ struct Product {
     written: String,
     footprint: String,
     source: Sourcing,
+    /// The factory puts it on its line for this order only.
+    feeder: bool,
     numbers: Numbers,
     /// By which one asks for it, `value` and the like.
     params: Vec<String>,
@@ -233,6 +236,7 @@ fn products(info: &PackageInfo, p: &PartInfo, count: u32, out: &mut Vec<Product>
         }
         let footprint =
             row.and_then(|r| r.footprint.clone()).or_else(|| def.footprints.first().map(|f| f.name.clone())).unwrap_or_default();
+        let land = def.footprints.iter().find(|f| f.name == footprint).or(def.footprints.first());
         // An order number tells one row from the others, whatever else the part is asked for by.
         let written = if row.is_some() { format!("{}(mpn: \"{}\")", def.name, source.mpn) } else { def.name.clone() };
         let class = json!(def.class);
@@ -251,6 +255,7 @@ fn products(info: &PackageInfo, p: &PartInfo, count: u32, out: &mut Vec<Product>
             written,
             footprint,
             source: source.clone(),
+            feeder: land.is_some_and(|f| needs_feeder(source, f)),
             numbers,
             params: p.params.iter().map(|x| x.name.clone()).collect(),
             unsimulated: p.unsimulated,
@@ -314,6 +319,7 @@ impl Product {
         json!({
             "package": self.package, "type": self.ty, "write": self.written, "brief": self.brief, "footprint": self.footprint,
             "maker": self.source.maker, "mpn": self.source.mpn, "lcsc": self.source.lcsc, "basic": self.source.basic,
+            "feeder_usd": self.feeder.then_some(FEEDER_USD),
             "numbers": numbers, "unsimulated": self.unsimulated, "lifecycle": self.source.lifecycle,
         })
     }
@@ -345,6 +351,7 @@ fn tell(found: &[Product], silent: usize, conditions: &[Condition], count: u32) 
         let mut seen = BTreeSet::new();
         names.retain(|n| *n != "usd" && seen.insert(*n));
         let mut numbers: Vec<String> = names.iter().filter_map(|n| Some(format!("{n} {}", show(p.numbers.get(*n)?)))).collect();
+        numbers.extend(p.feeder.then(crate::card::feeder));
         numbers.extend(p.unsimulated.map(String::from));
         numbers.extend(aged(&p.source).map(String::from));
         let usd = price(&p.source, count).map_or("no price".into(), |usd| format!("${usd:.4}"));

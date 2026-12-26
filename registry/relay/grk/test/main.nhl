@@ -11,8 +11,16 @@ device Test {
     net U
     net V
     net W
+    net COIL_C
+    net CARRY
     a: Grk112
     b: Grk112
+    // Its contact at rest carries a current that nothing else may take over when it opens.
+    c: Grk112
+    COIL_C -- c.COIL1
+    c.COIL2 -- GND
+    c.COM -- CARRY
+    c.NC -- GND
     COIL -- a.COIL1
     a.COIL2 -- MIDDLE
     MIDDLE -- b.COIL1
@@ -34,8 +42,25 @@ device Test {
         t: BenchSupply
         t.P -- FEED
         t.N -- GND
+        u: BenchSupply
+        u.P -- COIL_C
+        u.N -- GND
+        motor: Winding
+        motor.P -- CARRY
+        motor.N -- GND
     }
     board { size 50mm x 40mm }
+}
+
+part Winding {
+    class harness
+    pin 1 P passive
+    pin 2 N ground
+    stimulus volts 0V -60V..60V "volts that drive the current"
+    model {
+        supply s w N volts volts ohms 1ohm
+        inductor l w P henries 1mH dcr 0.2ohm
+    }
 }
 
 // 12 V x 5k / 15k where all three hang together.
@@ -59,4 +84,32 @@ scenario too-little for 100ms {
     at 0s set s.volts 14V
     at 0s set t.volts 12V
     expect volts U 3.9V..4.1V from 20ms
+}
+
+// The sheet has 100 mohm at most at 1 A. What touches grows as soon as 0.09 V lie across the silver, so that 25 A find some
+// milliohms: with 100 they would make 62 W, and silver melts at 0.37 V.
+scenario carries for 400ms {
+    at 0s set motor.volts 1.2V
+    expect volts CARRY 60mV..101mV from 50ms to 100ms
+    at 100ms set motor.volts 30V
+    expect volts CARRY 0.1V..0.3V from 150ms to 200ms
+    // What has grown stays.
+    at 200ms set motor.volts 1.2V
+    expect volts CARRY 3mV..20mV from 250ms
+}
+
+// 10 A of a winding do not stop at once: they go on as an arc of 12 V and more, and the last of them through air at 327 V.
+scenario opens-under-current for 100ms {
+    at 0s set motor.volts 12V
+    at 50ms set u.volts 12V
+    expect volts CARRY ..330V
+    expect volts CARRY 11.9V..12.1V from 70ms
+}
+
+// More than the 16 V of the curve keep the arc alive.
+scenario burns-on for 100ms {
+    at 0s set motor.volts 24V
+    at 50ms set u.volts 12V
+    expect fault c "arc"
+    expect volts CARRY 12V..22V from 80ms
 }

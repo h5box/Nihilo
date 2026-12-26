@@ -62,7 +62,7 @@ sha256 = "31cccda6c14669d539376455f527f6079b3bff8dc3379f553c15b4c8ebe8a703"
 
 [packages."power/tps259474"]
 version = "1.0.0"
-sha256 = "609ffc9ca194e135e35217f5ec84d17f5286a05f2e6487c15620668c6a0aa1e1"
+sha256 = "af1c1ba7fc326accef839af61911ab4a3c2dad509c0593a8e684a8c4a63bcb4e"
 
 [packages."servo/sts3215"]
 version = "1.0.0"

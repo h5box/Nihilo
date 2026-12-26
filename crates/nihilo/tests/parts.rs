@@ -217,3 +217,16 @@ fn a_line_says_the_higher_supply_and_the_end_of_a_part() {
     let line = told.lines().find(|l| l.contains("Tja1050")).unwrap();
     assert!(line.ends_with("no longer made"), "{line}");
 }
+
+/// Three dollars for the reel of a part that is not on the line are more than all its pieces on a few boards.
+#[test]
+fn a_line_says_what_needs_a_feeder() {
+    let dir = Dir::new("parts-feeder");
+    let of = |what: &str| ask(&dir, what)["result"]["parts"].as_array().unwrap().clone();
+    // docs/FAB.md, "Cost"; the catalog has 0 in the column `basic` for this one and 1 for 100 nF.
+    let (dear, stands) = (of("CL10B103KB8NNNC"), of("CC0603KRX7R9BB104"));
+    assert_eq!((dear[0]["basic"].clone(), dear[0]["feeder_usd"].clone()), (false.into(), 3.07.into()), "{dear:?}");
+    assert_eq!((stands[0]["basic"].clone(), stands[0]["feeder_usd"].clone()), (true.into(), serde_json::Value::Null), "{stands:?}");
+    // Put in by hand.
+    assert!(of("grk")[0]["feeder_usd"].is_null());
+}

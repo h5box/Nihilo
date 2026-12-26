@@ -14,6 +14,18 @@ pub const OWNED: &str = "parts that are there already";
 /// The day of every price in this file.
 pub const AS_OF: &str = "2026-12-23";
 
+/// What the economic service asks for each part number that does not stand on its line already, once an order.
+pub const FEEDER_USD: f64 = 3.07;
+
+/// Whether the factory puts such a part on its line for [`FEEDER_USD`]. One with leads only is put in by hand.
+pub fn needs_feeder(source: &Sourcing, footprint: &Footprint) -> bool {
+    source.lcsc.is_some() && !source.basic && !source.by_hand && !source.owned && surface(footprint) > 0
+}
+
+fn surface(f: &Footprint) -> usize {
+    f.pads.iter().filter(|p| p.kind == PadKind::Smd).count()
+}
+
 /// One position of the factory's bill.
 pub struct Charge {
     pub what: &'static str,
@@ -102,10 +114,10 @@ pub fn charges(o: &Order) -> Vec<Charge> {
     } else if !dear.is_empty() {
         let (n, names) = (dear.len(), dear.join(", "));
         let basis = both(
-            format!("{n} of {count} part numbers are not Basic, 3.07 each: {names}"),
-            format!("{count} 种元件里有 {n} 种不属于基础库，每种 3.07：{names}"),
+            format!("{n} of {count} part numbers are not Basic, {FEEDER_USD} each: {names}"),
+            format!("{count} 种元件里有 {n} 种不属于基础库，每种 {FEEDER_USD}：{names}"),
         );
-        add("feeders", 3.07 * n as f64, basis);
+        add("feeders", FEEDER_USD * n as f64, basis);
     }
 
     let per_board: usize = a.placed.iter().map(|p| surface_pads(o.d, p.id)).sum();
@@ -178,7 +190,7 @@ pub fn x_ray_usd(pictures: u32) -> f64 {
 
 /// Pads soldered with paste, on a part that a machine puts down.
 fn surface_pads(d: &Design, part: PartId) -> usize {
-    d.footprint(part).pads.iter().filter(|p| p.kind == PadKind::Smd).count()
+    surface(d.footprint(part))
 }
 
 /// Leads in plated holes. The tabs of a socket count, even if its contacts lie on

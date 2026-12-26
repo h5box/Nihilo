@@ -20,7 +20,9 @@ part Me6211c33 {
     need decoupling VIN 1uF within 4mm
     need decoupling VOUT 1uF within 4mm
     model {
-        ldo reg VIN VOUT VSS CE volts 3.3V dropout_ohms 1.3ohm limit 600mA short 150mA iq 60uA en_volts 0.75V out_ohms 80mohm line 0.0016; diode back VOUT VIN is 1e-12A rs 0.9ohm
+        // What it takes with CE low; with CE high the regulator takes the rest.
+        load self VIN VSS amps 0.1uA volts_min 1V
+        ldo reg VIN VOUT VSS CE volts 3.3V dropout_ohms 1.3ohm limit 600mA short 150mA iq 59.9uA en_volts 0.75V out_ohms 80mohm line 0.0016; diode back VOUT VIN is 1e-12A rs 0.9ohm
     }
     // The maker names no temperatures but -40 to 150 C, "operating"; those here are an estimate.
     rating { amps 500mA; watts 0.3W; theta-ja 333C/W; junction -40C..125C; ambient -40C..85C }

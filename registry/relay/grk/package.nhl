@@ -17,7 +17,8 @@ part Grk112 {
     pin 4 NC passive
     pin 5 COIL2 passive
     // The inductance is not in the sheet. 0.7 H is an estimate, 3 ms with these ohms.
-    // 100 mohm are the most of a new one, at 1 A from 6 V; what is usual the sheet does not say.
+    // 100 mohm are the most of a new one, at 1 A from 6 V. The model makes them less with more current. What is usual the
+    // sheet does not say; Panasonic has 7 and 10 mohm, at most 50, for its CJ, a relay of the same size and current (ASCTB221E).
     model {
         inductor coil COIL1 COIL2 henries 700mH dcr 225ohm
         switch no COM NO ron 0.1ohm roff 100Mohm

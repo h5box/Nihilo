@@ -96,7 +96,41 @@ device Tps26600Test {
     VIN -- c_pack: Cap(100nF, volts: 50V) -- GND
     V_PACK -- o_pack: Cap(1uF, volts: 50V) -- GND
 
+    // Shut down, once with a supply and once without, and cells behind it.
+    net VDEAD
+    net BEHIND
+    net OUT_SHUT
+    net RTN_SHUT
+    shut: Tps26600
+    shut.IN -- VIN
+    shut.OUT -- OUT_SHUT -- r_shut: Res(100k) -- BEHIND
+    shut.GND -- GND
+    shut.RTN -- RTN_SHUT
+    shut.POWERPAD -- RTN_SHUT
+    shut.UVLO -- RTN_SHUT
+    shut.OVP -- RTN_SHUT
+    shut.SHDN -- RTN_SHUT
+    shut.ILIM -- s_shut: Res(10k) -- RTN_SHUT
+    net OUT_GONE
+    net RTN_GONE
+    gone: Tps26600
+    gone.IN -- VDEAD
+    gone.OUT -- OUT_GONE -- r_gone: Res(100k) -- BEHIND
+    gone.GND -- GND
+    gone.RTN -- RTN_GONE
+    gone.POWERPAD -- RTN_GONE
+    gone.UVLO -- RTN_GONE
+    gone.OVP -- RTN_GONE
+    gone.SHDN -- RTN_GONE
+    gone.ILIM -- s_gone: Res(10k) -- RTN_GONE
+
     harness {
+        beyond: BenchSource(1ohm)
+        beyond.P -- BEHIND
+        beyond.N -- GND
+        dead: BenchSource(1ohm)
+        dead.P -- VDEAD
+        dead.N -- GND
         bench: TurnedSupply
         cells: BenchSource(1ohm)
         cells.P -- V_PACK
@@ -254,4 +288,14 @@ scenario into-a-pack for 600ms {
     expect volts V_PACK 23.1V..23.3V from 23ms to 25ms
     expect volts V_PACK 21.9V..22.1V from 27ms to 565ms
     expect volts V_PACK 23.1V..23.3V from 569ms to 570ms
+}
+
+// IN takes 20 uA, 11 to 33. Without supply OUT takes 11 uA at 24 V, which cost 1.1 V at 100 kohm.
+scenario shut for 30ms {
+    set bench.volts 24V
+    set dead.volts 0V
+    set beyond.volts 24V
+    set cells.volts 24V
+    expect current shut 11uA..33uA from 20ms
+    expect volts OUT_GONE 22.8V..23V from 20ms
 }
