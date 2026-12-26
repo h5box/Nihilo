@@ -346,12 +346,17 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
 }
 
 /* A switch that lets no more than `limit` through in either direction: a resistor, and beyond that
- * a straight line that does not rise. */
+ * a straight line that does not rise. While an arc burns between its contacts, `arc` is the voltage of
+ * that, and beyond it in either direction the line is steep: the voltage hardly depends on the current. */
 typedef struct nh_throttle {
-    double siemens, limit;
+    double siemens, limit, arc;
+    double since; /* s of the run when the contacts parted */
 } nh_throttle;
+#define NH_ARC_SIEMENS 20
 enum { NH_FRESH = 2 }; /* no piece yet: these are -1, 0 and 1 */
 static inline int nh_throttle_zone(const nh_throttle *e, double v) {
+    if (e->arc > 0)
+        return v > e->arc ? 1 : v < -e->arc ? -1 : 0;
     double i = e->siemens * v;
     return i > e->limit ? 1 : i < -e->limit ? -1 : 0;
 }
@@ -361,6 +366,8 @@ static inline nh_line nh_throttled(const nh_throttle *e, double v, int *at) {
     if (*at != NH_FRESH && *at * z < 0)
         z = 0;
     *at = z;
+    if (z && e->arc > 0)
+        return (nh_line){NH_ARC_SIEMENS, z * e->arc * (e->siemens - NH_ARC_SIEMENS)};
     return z ? (nh_line){0, z * e->limit} : (nh_line){e->siemens, 0};
 }
 
@@ -826,7 +833,7 @@ typedef struct nh_element_def {
      * and its heat, or -1. */
     int amps, volts, heat;
     bool backwards; /* NH_THROUGH counts what flows from its second node to its first */
-    bool limited;   /* a switch that lets no more than some current through */
+    bool limited;   /* a switch that lets no more than some current through, or whose contacts draw an arc */
 } nh_element_def;
 
 enum { NH_CONTACTS = 4 }; /* CONTACTS in plan.rs */

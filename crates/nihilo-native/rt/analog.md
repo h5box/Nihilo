@@ -76,6 +76,10 @@ shutdown.
 
 **switch** a resistor of `ron` when `closed ≥ 0.5`, else `roff`. With `limit` above 0, as a load switch has it, no more than that
 flows in either direction, and what is over stays as a voltage across it. The corner is not rounded.
+With `arc` above 0, as the contact of a relay has it, opening with more than 0.4 A draws an arc: beyond ± `V` the current
+is `20 S · (|v| - V)`, up to `V` that of `roff`, with `V = 12 V + (arc - 12 V) · min(t / 1 ms, 1)`, or `arc` if that is less,
+`t` after the contact opened. It is out at the first step after 1 µs that ends with less than 0.4 A, or when the contact closes.
+What it burns is heat of the contact. A supply that is stronger than `arc` keeps it for ever.
 
 **supply** `i = (volts - (vp - vm)) / ohms`, sourcing or sinking.
 

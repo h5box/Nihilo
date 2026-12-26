@@ -12,8 +12,8 @@ pub fn card_size(kind: ElementKind) -> usize {
     use ElementKind::*;
     match kind {
         Resistor => 1,
-        Switch | Inductor | Supply | Load => 2,
-        Capacitor => 4,
+        Inductor | Supply | Load => 2,
+        Capacitor | Switch => 4,
         Diode | Ldo => 10,
         Nmos | Pmos => 12,
         // As much as the two transistors need that one may stand for.

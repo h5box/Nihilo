@@ -2930,3 +2930,90 @@ fn a_shunt_does_not_slow_the_supplies_down() {
     println!("{usual} without, {fine} with `resolution`");
     assert!(fine < 1.3 * usual, "{fine} instead of {usual}");
 }
+
+/// Volts of an arc that began so many seconds ago and has `most` when its contact stands open: 12 V at first, a millisecond.
+fn arc_volts(seconds: f64, most: f64) -> f64 {
+    12.0 + (most - 12.0) * (seconds / 1e-3).min(1.0)
+}
+
+/// 1 V and 0.1 Ohm drive a current through a coil with its iron and a contact.
+fn coil_and_contact(volts: f64, ohms: f64, henries: f64, arc: f64) -> Device {
+    let mut b = Bench::new();
+    b.supply("V", volts).source("s", "V", volts, 1e-3);
+    b.capacitor("c", "V", "GND", 1000e-6);
+    b.resistor("r", "V", "A", ohms);
+    b.element("coil", Inductor, &["A", "N"], &[("henries", henries)]);
+    b.resistor("iron", "A", "N", 150.0);
+    b.capacitor("stray", "N", "GND", 100e-12);
+    b.element("contact", Switch, &["N", "GND"], &[("ron", 0.01), ("roff", 1e8), ("closed", 1.0), ("arc", arc)]);
+    Device::of(&b)
+}
+
+/// A contact opens with 9 A of a motor's coil. The current goes on through an arc and falls as the volts of that take it
+/// down, by hand in steps of a nanosecond; what is left at 0.4 A the iron takes, and nobody sees a thousand volts.
+#[test]
+fn a_contact_that_opens_draws_an_arc() {
+    let (henries, most, open) = (100e-6, 30.0, 5e-3);
+    let d = coil_and_contact(1.0, 0.1, henries, most);
+    let coil = d.net("N");
+    let (mut amps, mut joules, mut t) = (1.0 / 0.111, 0.0, 0.0);
+    while amps + (arc_volts(t, most) - 1.0) / 150.0 > 0.4 {
+        let volts = arc_volts(t, most);
+        joules += volts * (amps - (volts - 1.0) / 150.0) * 1e-9;
+        amps += (1.0 - 0.1 * amps - volts) / henries * 1e-9;
+        t += 1e-9;
+    }
+    println!("by hand {:.2} us, {:.3} mJ", t * 1e6, joules * 1e3);
+    let mut s = Script::default();
+    s.at(open, at_once(d.param("contact.e.closed"), 0.0));
+    let looks = |from: f64| format!("{} volts {coil}\n", ps(open + from));
+    let text = format!(
+        "{} reset\n{}{}{}{}{e} stats\n{e} end\n",
+        ps(open - 1e-6),
+        s.text(),
+        looks(0.3 * t),
+        looks(0.9 * t),
+        looks(1.4 * t),
+        e = ps(open + 1e-3)
+    );
+    let text = {
+        let mut lines: Vec<&str> = text.lines().collect();
+        lines.sort_by_key(|l| l.split(' ').next().unwrap().parse::<u64>().unwrap());
+        lines.join("\n") + "\n"
+    };
+    for fidelity in ["fast", "exact"] {
+        let run = d.run(&text, &[fidelity]);
+        assert_eq!(run.error(), None);
+        let (volts, net, contact) = (run.volts(), run.net(coil), run.part(d.part("contact")));
+        println!("{fidelity}: {volts:?}, {} V at most, {:.3} mJ", net.max, contact.joules * 1e3);
+        near(fidelity, volts[0].1[0], arc_volts(0.3 * t, most), 0.6);
+        near(fidelity, volts[1].1[0], arc_volts(0.9 * t, most), 0.3);
+        assert!(volts[2].1[0] < 5.0, "out: {volts:?}");
+        close(fidelity, contact.joules, joules, 0.03);
+        assert!(net.max < arc_volts(t, most) + 0.4 * 150.0, "{} V", net.max);
+    }
+}
+
+/// With 24 V behind it an arc of 30 V goes out when it is long enough to leave 0.4 A, one of 16 V stays for ever. What is
+/// less than 0.4 A from the beginning ends at once.
+#[test]
+fn an_arc_stays_where_the_supply_is_stronger() {
+    let open = 1e-3;
+    let run = |ohms: f64, arc: f64| {
+        let d = coil_and_contact(24.0, ohms, 1e-6, arc);
+        let mut s = Script::default();
+        s.at(open, at_once(d.param("contact.e.closed"), 0.0));
+        // 24 V - 0.4 A x 12 ohm = 19.2 V are there after 0.4 ms.
+        let looks: String = [0.38e-3, 0.42e-3, 5e-3].iter().map(|t| format!("{} volts {}\n", ps(open + t), d.net("N"))).collect();
+        let run = d.run(&(s.text() + &looks + &format!("{} end\n", ps(open + 6e-3))), &["fast"]);
+        assert_eq!(run.error(), None);
+        run.volts().iter().map(|v| v.1[0]).collect::<Vec<_>>()
+    };
+    let (ends, stays, little) = (run(12.0, 30.0), run(12.0, 16.0), run(100.0, 30.0));
+    println!("{ends:?} {stays:?} {little:?}");
+    near("before it goes out", ends[0], arc_volts(0.38e-3, 30.0), 0.2);
+    near("after", ends[1], 24.0, 0.05);
+    // 16 V and 50 mohm of its own.
+    near("it burns on", stays[2], 16.0 + 8.0 / 12.05 * 0.05, 0.05);
+    near("none", little[0], 24.0, 0.05);
+}

@@ -522,7 +522,8 @@ impl<'d> Plan<'d> {
                     cluster: None,
                     measured,
                     counted: counted[index],
-                    limited: e.kind == ElementKind::Switch && (e.params["limit"] != 0.0 || e.bind.contains_key("limit")),
+                    limited: e.kind == ElementKind::Switch
+                        && ["limit", "arc"].iter().any(|x| e.params.get(*x).is_some_and(|v| *v != 0.0) || e.bind.contains_key(*x)),
                     choke: None,
                     choke_end: 0,
                     arms: 0,
