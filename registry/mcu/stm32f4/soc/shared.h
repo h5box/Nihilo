@@ -179,7 +179,7 @@ typedef struct rtc {
     bool init, locked, wakes, calls;
 } rtc;
 
-/* soc.c */
+/* frame.c */
 typedef struct block {
     uint32_t base, size;
     uint8_t bus, bit;
@@ -189,6 +189,8 @@ typedef struct block {
 } block;
 
 static const block blocks[BLOCKS];
+static void begin(nh_part *p, chip *c); /* a callback begins, and ends with the other */
+static void settle(nh_part *p, chip *c);
 static void wait_cycle(chip *c, int what, uint64_t cycle); /* NEVER for not at all */
 static void wait_time(chip *c, int what, nh_time when);
 static bool block_on(const chip *c, int block); /* clocked and not held in reset */
