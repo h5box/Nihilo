@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+all,amps,,-,0.4A,4
+all,absolute,EN SEL CFG1 CFG2 CFG3 VOUT LX2 LX1 VIN,-0.3V,5.9V,4
+all,operating,VIN,1.8V,5.5V,4
+all,watts,,-,-,-
+all,theta-ja,,-,64.6C/W,4
+all,junction,,-40C,150C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,2000V,4

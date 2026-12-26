@@ -1,0 +1,10 @@
+- Source: TI `SLVSET3D` (Mar 2020 - Rev Oct 2020, 40 pp.); p.33 addendum (9-Nov-2025) lists `TPS63900DSKR` (reel 3000) in `SON (DSK) | 10` (p.1 and p.37 call it `WSON (10)`); `.A` and `G4` omitted.
+- `limits.csv`: Rec Op `TJ` is `-40..125 C`, Abs Max `TJ` is `-40..150 C`, Rec Op `TA` is `-40..85 C` (p.4). ESD CDM is `±750 V` (p.4). No `output`/`open-drain`/`bidir` pins so no `max` row.
+- `values.csv` `enable_high`/`enable_low` misprint (p.5): Sec 6.5 prints `VIH` `1.2 V` in the MAX column and `VIL` `0.4 V` in the MIN column (swapped columns). Copied literally per rule 11.
+- `values.csv` `enable_current` (p.5): covers `EN` and `SEL`, printed `±1` typ / `±10` max nA at `TJ=25 C`; unsigned per rule 9. `EN` must not be left open (p.3).
+- `values.csv` `frequency` (p.8): variable with operating conditions (no fixed frequency spec). `light_load`: `skip` (variable-frequency Power Save Mode / DCM, no mode pin, p.8/9/19).
+- `values.csv` `in_*`/`out_*` (p.5, p.9 Fig 7-1): `Q1` = 155 mohm (`VI=3 V, VO=5 V`), `Q2` = 110 mohm (`VI=3 V, VO=3 V`), `Q3` = 110 mohm (`VI=3 V, VO=3 V`), `Q4` = 155 mohm (`VI=5 V, VO=3 V`), all at 1 A test current.
+- `values.csv` `switch_limit` (p.5): `Q1` peak limit `1.33/1.45/1.6 A` (`VI=1.8 V, VO=3.6 V`, unlimited setting); startup `0.35..0.83 A` (`VI=3.6 V`); 100-mA setting `0.15/0.29/0.51 A`.
+- `values.csv` `softstart_time` (p.11-12): programmable/VO-dependent (`tr(SS) = VO * 1.25 ms/V - 1.75 ms`; Table 7-1: 0.5 ms at 1.8 V to 4.5 ms at 5 V). `disconnects`: `no` (not stated in datasheet, rule 5).
+- `values.csv` caps (p.4, p.20): `input_capacitor` p.20 rec 10 uF (p.4 min eff 5 uF; no upper limit); `output_capacitor` p.20 rec 22 uF, Table 8-3 lists 22 and 47 uF (p.4 min eff 10 uF; no upper limit).
+- `case.csv` `WSON-10` (`DSK0010A`, p.37-38): `4218903/C 09/2025`; exposed thermal pad `1.2±0.1 x 2±0.1` (p.37), land pattern `0.6 x 0.25` with `2.3` centres and `1.2 x 2` thermal pad (p.38).
