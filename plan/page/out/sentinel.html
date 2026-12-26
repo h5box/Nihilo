@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>哨兵：上手试</title>
+<meta name="claude:search" content="一只还没造出来的桌面温湿度计，可以先在网页里用起来：按它的按钮，拔它的插头，对它吹热风、哈气，放进冰箱，看小屏幕上的数字变化，听它报警。能换外壳颜色，能放在桌上、挂到墙上，也能看它夜里的样子。它的程序是真的，电路是仿真的。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="sentinel.css">
+</head>
+<body>
+<main>
+  <section class="room" id="room">
+    <canvas id="device" tabindex="0" aria-label="哨兵，三维样子。拖动可以转，方向键也行"></canvas>
+    <button class="spot" id="key" type="button" aria-label="设备上的按钮"></button>
+    <button class="spot" id="plug" type="button" aria-label="拔掉插头"></button>
+    <button class="spot" id="rocker" type="button" aria-label="墙上的灯开关" hidden></button>
+    <header>
+      <a href="../index.html">成果页</a>
+      <h1>哨兵</h1>
+      <p>温湿度计，一盒火柴那么大。<br>太热会叫，按一下就安静。</p>
+    </header>
+    <p class="broken" id="broken" role="alert" hidden></p>
+    <noscript><p class="broken">这一页要运行脚本才会动，请在浏览器里打开脚本。</p></noscript>
+  </section>
+
+  <section class="hands" aria-label="试一试">
+    <div class="do">
+      <button type="button" id="blow">吹热风</button>
+      <button type="button" id="breathe">哈口气</button>
+      <button type="button" id="pull">拔插头</button>
+    </div>
+    <p class="air"><span id="where">屋里</span> <b id="degrees">23.0 °C</b> <b id="damp">45 %</b></p>
+    <div class="pick" role="radiogroup" aria-label="放在哪儿" id="places">
+      <button type="button" role="radio" data-place="desk" aria-checked="true">桌上</button>
+      <button type="button" role="radio" data-place="wall" aria-checked="false">墙上</button>
+      <button type="button" role="radio" data-place="fridge" aria-checked="false">冰箱里</button>
+    </div>
+    <div class="tints" role="radiogroup" aria-label="外壳颜色" id="tints">
+      <button type="button" role="radio" data-colour="white" aria-label="米白" aria-checked="true"></button>
+      <button type="button" role="radio" data-colour="graphite" aria-label="石墨" aria-checked="false"></button>
+      <button type="button" role="radio" data-colour="sage" aria-label="灰绿" aria-checked="false"></button>
+      <button type="button" role="radio" data-colour="brick" aria-label="砖红" aria-checked="false"></button>
+    </div>
+    <div class="small">
+      <button type="button" id="light" aria-pressed="false">关灯</button>
+      <button type="button" id="mute" aria-pressed="false">静音</button>
+    </div>
+  </section>
+
+  <section class="rest">
+    <details id="more">
+      <summary>更多</summary>
+      <div class="set">
+        <label for="t">气温 <output id="tOut">23.0 °C</output></label>
+        <input id="t" type="range" min="-10" max="60" step="0.5" value="23">
+        <label for="h">湿度 <output id="hOut">45 %</output></label>
+        <input id="h" type="range" min="5" max="95" step="1" value="45">
+      </div>
+      <p>它把每次读数写到串口上，也听得懂三句话：</p>
+      <pre id="words" tabindex="0" aria-label="串口上的字"></pre>
+      <div class="say">
+        <button type="button" data-say="beep">响起来 beep</button>
+        <button type="button" data-say="mute">别叫了 mute</button>
+        <button type="button" data-say="version">第几版 version</button>
+      </div>
+    </details>
+    <p class="note">它还没有造出来。这里运行的是它真正的程序，电路是仿真的；颜色、光线和音色只是示意。</p>
+  </section>
+</main>
+<script src="shapes.js" defer></script>
+<script src="stage.js" defer></script>
+<script src="sound.js" defer></script>
+<script src="sentinel.js" defer></script>
+</body>
+</html>
