@@ -1,0 +1,18 @@
+# Texas Instruments, SLVSFZ7, NOVEMBER 2021
+part,what,pin,low,high,page
+Drv8231,absolute,IN2,-0.3V,7V,4
+Drv8231,absolute,IN1,-0.3V,7V,4
+Drv8231,absolute,VREF,-0.3V,6V,4
+Drv8231,absolute,VM,-0.3V,35V,4
+Drv8231,operating,VM,4.5V,33V,4
+Drv8231,absolute,OUT1,-0.7V,,4
+Drv8231,over-supply,OUT1,,0.7V,4
+Drv8231,absolute,ISEN,-0.5V,1V,4
+Drv8231,absolute,OUT2,-0.7V,,4
+Drv8231,over-supply,OUT2,,0.7V,4
+Drv8231,peak-amps,,,3.7A,4
+Drv8231,theta-ja,,,42.8C/W,4
+Drv8231,junction,,-40C,150C,4
+Drv8231,ambient,,-40C,150C,34
+Drv8231,esd-hbm,,,2000V,4
+Drv8231,watts,,,,-
