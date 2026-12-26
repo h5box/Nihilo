@@ -62,5 +62,5 @@ scenario input-shorted for 40ms {
 // What a device in a drawer takes from its cells.
 scenario shut for 30ms {
     set bench_shut.volts 4.3V
-    expect current shut 50nA..0.2uA from 20ms        // typically 0.1 uA
+    expect current bench_shut 50nA..0.2uA from 20ms        // typically 0.1 uA
 }
