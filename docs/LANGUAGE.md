@@ -213,7 +213,8 @@ imu.CS`. A select line of the function itself, `BOARD_BUS_CS`, goes to the part 
 `Res`, `Cap` and many others stand for a series; what is in parentheses chooses from its catalog. `nihilo explain cap` lists the
 values.
 
-- Of the rows that match, those that bear the `ambient` of the device come first, those whose `lifecycle` is not `active` last; then those
+- Of the rows that match, those that bear the `ambient` of the device and 25 K more come first, or its `board-temperature` if that is higher: with
+  `board-temperature 120C` a capacitor of 22 uF is one of X7R in a larger case instead of X5R. Those whose `lifecycle` is not `active` come last; then those
   stocked on the assembly line (`basic` is 1), then the cheapest. No row, no part: Nihilo does not invent components.
 - Name a column to insist: `Cap(1uF, footprint: "0805")`, `Res(1k, mpn: "0603WAF1001T5E")`, or by the number alone `Schottky(mpn: "SS34")`.
   Without any `param` it is `Mosfet("AO3400A")`.

@@ -565,6 +565,9 @@ device Joint24 {
         told by hub
     }
 
+    // At 10 A for good in a room of 40 C the board gets to 121 C beside the relays. So capacitors of X7R, wherever the catalog has them.
+    limits { board-temperature 125C }
+
     board {
         // Behind the motor, with the magnet of its axis 0.7 to 2 mm above the encoder in the middle: within
         // 0.5 mm of the axis its angle is right to 1.2 degrees (its datasheet, page 7).
