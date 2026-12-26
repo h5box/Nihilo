@@ -1,9 +1,15 @@
 #include "attitude.h"
 
+#include "check.h"
+
 #define DEGREE 0.017453293f
-/* At rest the gyroscope is wrong by a degree a second, says its datasheet, and a little more when it is warm or old. */
-#define WRONG (1.4f * DEGREE)
-#define WINDOW 0.5f /* s */
+/* At rest one gyroscope in three is wrong by more than a degree a second about each axis: that is the standard
+ * deviation, says its datasheet, and names no most. check.h says by how much this program takes; here is room for its
+ * warming up. */
+#define WRONG ((CHECK_MOST + 2) * DEGREE)
+#define UNKNOWN (5 * DEGREE) /* how uncertain that is as long as nobody has measured it */
+#define WINDOW 0.5f          /* s */
+#define LEARNS 6 /* windows of rest until the first number is believed: no hand is that even for three seconds */
 /* What the filter believes, g2 s and rad2/s and rad2/s3: chosen with recorded walks of the duck and turns by a hand
  * before them. */
 #define QUIET 1e-6f      /* how uncertain the weight is while nothing moves the duck */
@@ -16,6 +22,7 @@ static attitude now;
 static float up[3];                   /* in the axes of the board as the duck carries it */
 static float bias[3];                 /* what the gyroscope says at rest, rad/s, same axes */
 static bool known;                    /* also about the upright, where no weight tells it */
+static float zero[3];                 /* what the weight is wrong by, g, same axes */
 static float level[3][3];             /* from there to the axes of the duck */
 static float low[6], high[6], sum[6]; /* of this half second: turning, then acceleration */
 static float before[6];               /* the means of the last one */
@@ -27,7 +34,7 @@ static float lacks[6];    /* the same as this step finds it, before it is put ri
 static bool begun;
 
 /* The board stands upright: the sensor's z looks ahead, its x to the right, its y down. */
-static void to_duck(const float s[3], float d[3]) {
+void attitude_axes(const float s[3], float d[3]) {
     d[0] = s[2], d[1] = -s[0], d[2] = -s[1];
 }
 
@@ -82,6 +89,12 @@ void attitude_start(const float up0[3], const float bias0[3]) {
     if (dot(u, u) < 0.5f || u[2] < 0.9f)
         u[0] = u[1] = 0, u[2] = 1;
     one_long(u);
+    /* What LEVEL has found is partly a wrong zero of the sensor and partly how the board is built in, a degree or so
+     * each, and one pose does not tell which. It matters when the duck turns on the spot: a wrong zero turns with it,
+     * and the gyroscope averages it out. Half and half is never wrong by more than half. */
+    for (int i = 0; i < 2; i++)
+        u[i] -= zero[i] = u[i] / 2;
+    one_long(u);
     upright(u);
     for (int i = 0; i < 3; i++)
         bias[i] = size(bias0[i]) < WRONG ? bias0[i] : 0;
@@ -91,7 +104,7 @@ void attitude_start(const float up0[3], const float bias0[3]) {
             doubt[i][j] = 0;
     for (int i = 0; i < 3; i++) {
         doubt[i][i] = 9 * DEGREE * DEGREE; /* one look at the weight, perhaps in a hand that moves */
-        doubt[3 + i][3 + i] = (known ? 0.1f : 1) * DEGREE * DEGREE;
+        doubt[3 + i][3 + i] = known ? 0.1f * DEGREE * DEGREE : UNKNOWN * UNKNOWN;
     }
     shaken = span = 0;
     quiet = 0;
@@ -143,9 +156,10 @@ static void doubt_grows(const float t[3], float dt) {
 
 /* Whether nothing shakes the duck, and what the gyroscope is wrong by about the upright, where no weight tells it.
  *
- * A hand that turns the duck slowly and evenly must not be taken for a fault of the sensor. So the mean of a half
- * second is believed only if the weight has not moved meanwhile, if it is no more than the sensor may be wrong by, and,
- * once there is a number, if it has hardly changed or stays for ten seconds. */
+ * A hand that turns the duck slowly must not be taken for a fault of the sensor, however large that may be. A hand
+ * trembles, and a duck on the floor does not: so the mean of a half second is believed only if meanwhile nothing
+ * changed by more than the noise of the sensor, if the weight has not moved, and if that has lasted for three seconds;
+ * or, once there is a number, if it has hardly changed or stays for ten seconds. */
 static void look_for_rest(const float g[3], const float w[3], float dt) {
     float all[6] = {w[0], w[1], w[2], g[0], g[1], g[2]};
     if (span == 0)
@@ -157,7 +171,7 @@ static void look_for_rest(const float g[3], const float w[3], float dt) {
         low[i] = all[i] < low[i] ? all[i] : low[i];
         high[i] = all[i] > high[i] ? all[i] : high[i];
         sum[i] += all[i] * dt;
-        rests &= high[i] - low[i] < (i < 3 ? 0.8f * DEGREE : 0.03f);
+        rests &= high[i] - low[i] < (i < 3 ? 0.8f * DEGREE : 0.02f);
     }
     if (!rests) {
         now.still = false;
@@ -179,9 +193,10 @@ static void look_for_rest(const float g[3], const float w[3], float dt) {
     now.still = true;
     if (quiet > 1) {
         float off = spin - dot(bias, up);
-        if (size(spin) > WRONG || root(tilts) / span > 0.3f * DEGREE)
-            quiet = 1; /* it turns */
-        else if (known ? size(off) < 0.3f * DEGREE || quiet >= 20 : quiet >= 4) {
+        if (size(spin) > 1.74f * WRONG || root(tilts) / span > 0.3f * DEGREE)
+            quiet = 1; /* it turns; when it leans, all three faults add up about the upright, to the root of three times
+                          one */
+        else if (known ? size(off) < 0.3f * DEGREE || quiet >= 20 : quiet >= LEARNS) {
             const float h[6] = {0, 0, 0, up[0], up[1], up[2]};
             believe(h, off, 0.1f * DEGREE * DEGREE);
             known = true;
@@ -195,10 +210,10 @@ static void look_for_rest(const float g[3], const float w[3], float dt) {
  * quiet, also while a hand turns the duck, for that the gyroscope sees as well; little while the steps shake it. */
 void attitude_step(const float sensor_g[3], const float dps[3], float dt) {
     float g[3], w[3];
-    to_duck(sensor_g, g);
-    to_duck(dps, w);
+    attitude_axes(sensor_g, g);
+    attitude_axes(dps, w);
     for (int i = 0; i < 3; i++)
-        w[i] *= DEGREE;
+        w[i] *= DEGREE, g[i] -= zero[i];
     if (!begun) {
         for (int i = 0; i < 3; i++)
             up[i] = smooth[i] = g[i];
@@ -248,10 +263,6 @@ void attitude_step(const float sensor_g[3], const float dps[3], float dt) {
 
 const attitude *attitude_now(void) {
     return &now;
-}
-void attitude_raw(float up0[3]) {
-    for (int i = 0; i < 3; i++)
-        up0[i] = up[i];
 }
 bool attitude_bias(float bias0[3]) {
     for (int i = 0; i < 3; i++)

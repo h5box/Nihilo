@@ -1,0 +1,91 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."block/rs485"]
+version = "2.0.0"
+sha256 = "7eb176ea3c5680a1cb9268bfc260f3c3abbde531b4a2a45b67d4d08b78c14874"
+
+[packages."comms/rs485"]
+version = "1.0.0"
+sha256 = "f5d7f355547cc22e3b9655c0ab1af94f2bab2230bbcdef3b809bea8450fe7852"
+
+[packages."diode/schottky"]
+version = "1.0.0"
+sha256 = "1eb8b5d072cdfcaa02940d292a02eef6f92534b372dd3a550e1781efe4920b42"
+
+[packages."diode/tvs"]
+version = "1.0.0"
+sha256 = "1d5984beb05072caa7144903d27e1630c8b8a89ea37419600af572ff608478fa"
+
+[packages."diode/tvs-both"]
+version = "1.0.0"
+sha256 = "25d9c1cb0a6f091de4b5e782ef679ebafaa4a5e6d442909673c1e9dc5aa1f712"
+
+[packages."encoder/magnetic"]
+version = "1.0.0"
+sha256 = "8f6b1f04a979fc33c2acda56b490136951d8c8deea174dea71cafd850a2bc10b"
+
+[packages."mcu/ch32v003"]
+version = "1.0.0"
+sha256 = "06ecbba91b41de9c7ead0c8777ce3c2915bab5150c8fc7194ea76cd119477418"
+
+[packages."memory/i2c-memory"]
+version = "1.0.0"
+sha256 = "75999d7b281e51167913d0255d17e06655b9b0c0f537ac28f7b65a38822109cc"
+
+[packages."model/flying"]
+version = "1.0.0"
+sha256 = "7b8088cb22b6fd3a0d70c3881fb961b1982a38bdda42caeab818858a6fd50c0d"
+
+[packages."model/ignored"]
+version = "1.0.0"
+sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
+
+[packages."motor-driver/h-bridge"]
+version = "1.0.0"
+sha256 = "55c2f1cce7cd047def1e5fb67d689f58c7aca18ce1b968e6b24a2b137c0fd544"
+
+[packages."my/bench"]
+version = "1.0.0"
+sha256 = "8e0f10e5a1694877f7a380275baff7a0368fef4301e1ddba45052686aff09492"
+
+[packages."my/field"]
+version = "1.0.0"
+sha256 = "1b02366aebbec1eb72ae5ce2f936ad030b95e480ee9915658d385c6391dfa384"
+
+[packages."my/gearmotor"]
+version = "1.0.0"
+sha256 = "cfe171ceccbe82e45ff63d07398744442362ff3f0ea2d75d0d25044676d7574d"
+
+[packages."my/link"]
+version = "1.0.0"
+sha256 = "672468228f5db31ce29e5baddb936f63f55491420b3e9b27ec3cb68a32ef8154"
+
+[packages."my/magnets"]
+version = "1.0.0"
+sha256 = "a30885bbab2645061471307c9bdbcf323e0e6c2196bd9eeea2ef1ebbf31c80cd"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."power/l78m05"]
+version = "1.0.0"
+sha256 = "5c45263b120a70e6947ef4799f917643d5a04e01f1cce9793c53f8d78811451f"
+
+[packages."power/me6211"]
+version = "1.0.0"
+sha256 = "29b6eb0e0ebc78c9da8eaf1fb1e001533ba3f8f888fb88fb19c6c5563a2570d4"
+
+[packages."power/tps26600"]
+version = "1.0.0"
+sha256 = "f7fb62cafa3cfa6c27d646d6816c29311880ff1ccc61631d75f2bd5f8783473b"
+
+[pins]
+"mcu.bus" = ["PC1", "PC2"]
+"mcu.current" = ["PA2"]
+"mcu.feed" = ["PA1"]
+"mcu.gentle" = ["PC0"]
+"mcu.line" = ["PD5", "PD6"]
+"mcu.pull_open" = ["PC5"]
+"mcu.pull_shut" = ["PC3"]
+"mcu.talk" = ["PC6"]

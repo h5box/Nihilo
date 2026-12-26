@@ -9,7 +9,8 @@ nihilo.toml        name, version, which files belong to it
 hw/main.nhl        the hardware, as text
 fw/*.c             the firmware
 packages/          the project's own packages (optional), such as packages/my/level/package.nhl
-nihilo.lock        package hashes and pins, written by Nihilo; commit it
+nihilo.lock        package hashes and pins, written by Nihilo; commit it, and copy it with the sources: without it the pins
+                   are chosen anew, and a finished board needs the firmware that was made for its own
 build/             everything generated; do not commit it
 ```
 

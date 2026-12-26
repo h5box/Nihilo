@@ -1,0 +1,33 @@
+package "1.0.0"
+brief "The two magnets on the end of the hinge that the angle chip looks at"
+
+// Two blocks side by side with opposite poles towards the lid: the chip's maker calls that axial two-pole and "very high
+// strength" (AN5000, table 8). One round magnet across, as in most devices, would have to come within 3 mm of the chip.
+//
+// The chip wants 30 to 90 mT, up and down at its die, on a circle of 1 mm (AS5600, figure 11). Calculated from the faces of
+// the blocks, 1.29 to 1.32 T as their data sheet says, for all of this at its worst together: 0.5 to 1.5 mm of air to the
+// lid; the lid 5.5 mm above the board, give or take 0.3; the chip 1.35 to 1.75 mm high with its die 0.459 mm below; -10 to
+// 70 C at 0.12 % a degree; a shaft of steel behind them or none: 33.5 to 76.7 mT, 47 in the middle. Without the lid's
+// tolerance and at 20 C they are 40 to 65. The same sum for the round magnet of the maker's own curve (AN5000, figure 9)
+// gives 5 to 10 % less than the maker has measured.
+//
+// Beside the axis of the chip by 1 mm they turn the angle by up to 0.8 degrees over the 40 of the window, by 1.5 mm by 1.3,
+// by 2 mm by 2.2 (the same sum).
+part MagnetPair {
+    class sensor
+    off-board
+    brief "Two block magnets 15 x 15 x 8 mm, N42, side by side, opposite poles up"
+    pin 1 SHAFT analog
+    port shaft SHAFT { shaft SHAFT }
+    mass 28g
+    source {
+        maker "Webcraft"; mpn "Q-15-15-08-N"; supplier "supermagnete.de"
+        price 2.80USD; price 2.40USD from 10            // 2.16 EUR from 10 and 2.01 EUR from 20 pieces, VAT included
+        as-of "2026-12-25"; datasheet "https://www.supermagnete.de/eng/data_sheet_Q-15-15-08-N.pdf"
+    }
+    accessory 1 "block magnet 15 x 15 x 8 mm, N42, magnetised through the 8 mm: the second of the pair" {
+        maker "Webcraft"; mpn "Q-15-15-08-N"; supplier "supermagnete.de"
+        price 2.80USD; price 2.40USD from 10
+        as-of "2026-12-25"; datasheet "https://www.supermagnete.de/eng/data_sheet_Q-15-15-08-N.pdf"
+    }
+}

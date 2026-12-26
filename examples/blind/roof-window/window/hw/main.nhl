@@ -1,0 +1,454 @@
+// The box at the window: turns the motor on the hinge, measures the angle of the hinge, and lives on what
+// comes through the four thin wires of the alarm cable.
+
+use passive
+use mcu/ch32v003
+use block/rs485
+use power/tps26600
+use power/l78m05
+use power/me6211
+use diode/schottky
+use diode/tvs
+use diode/tvs-both
+use motor-driver/h-bridge
+use encoder/magnetic
+use memory/i2c-memory
+use my/field
+use my/link
+use my/gearmotor
+use my/magnets
+use my/bench
+
+device Win {
+    brief "Opens and closes a roof window of a greenhouse"
+
+    net V24 24V amps 1A         // from the cable
+    net VMOT 24V amps 1A        // behind the electronic fuse, for the motor
+    net VLOG 24V                // behind a diode, for the controller
+    net V5 5V
+    net V3V3 3.3V
+    net GND ground amps 1A
+    net M1 amps 1A volts 24V
+    net M2 amps 1A volts 24V
+    net SENSE amps 1A
+    net CURRENT
+    net FEED
+    net LIMIT
+    net RTN                     // where the electronic fuse has its zero; joined to nothing else
+    net OVER
+    net MOST
+
+    // The cable. On either plug two wires that were changed over do no harm: the diodes keep a reversed supply
+    // out, and the bus bears 70 V.
+    j_power: FieldTerminal
+    j_power.P1 -- V24
+    j_power.P2 -- GND
+    j_data: FieldTerminal
+    // 2.2k in each wire: 24 V that touch one of them push 10 mA into the 3.3 V, less than the box takes, and 24 V between
+    // the two burn nothing. 38400 baud on 8 m need no 120 ohm at the ends: 2.2k and 1 nF of cable settle in 5 of 26 us.
+    rs.bus.a -- r_a: Res(2.2k) -- j_data.P1
+    rs.bus.b -- r_b: Res(2.2k) -- j_data.P2
+    // If one of the two wires is torn, these hold its input: the line is silent then, and not half alive.
+    V3V3 -- r_up: Res(10k) -- rs.bus.a
+    rs.bus.b -- r_down: Res(10k) -- GND
+    V24 -- d_spark: TvsBoth40 -- GND
+
+    // The electronic fuse keeps out a supply that comes the wrong way round, fills the empty capacitors in 2 ms instead of
+    // with 90 A, and turns 0.04 W into heat where a diode turned 0.33 W: the box is closed and hangs under a hot roof.
+    // It opens between 26.4 and 28.7 V: the supply may have 26, and d_surge begins to conduct at 28.9.
+    fuse: Tps26600
+    fuse.IN -- V24
+    fuse.UVLO -- V24
+    V24 -- r_over1: Res(100k) -- r_over2: Res(3.3k) -- OVER
+    OVER -- r_over3: Res(4.7k) -- RTN
+    fuse.OVP -- OVER
+    fuse.RTN -- RTN
+    fuse.POWERPAD -- RTN
+    fuse.GND -- GND
+    fuse.ILIM -- MOST
+    MOST -- r_most: Res(10k) -- RTN        // 1.2 A, more than the bridge ever lets through
+    fuse.DVDT -- c_ramp: Cap(10nF) -- RTN
+    fuse.OUT -- VMOT
+    VMOT -- c_mot1: Cap(10uF, volts: 50V) -- GND
+    VMOT -- c_mot2: Cap(10uF, volts: 50V) -- GND
+    VMOT -- d_surge: Tvs(26V, pulse: 600W) -- GND
+    // The 50 uA that the fuse lets out when the supply is reversed go this way, or they would pull VMOT below what the
+    // bridge bears.
+    GND -- d_low: Schottky(2A, volts: 100V) -- VMOT
+    // The diode keeps the motor from draining what the controller lives on: 20 uF carry it over a plug that is loose for 10 ms.
+    // The resistor takes the swing out of 24 V that come over a wire of the motor.
+    VMOT -- r_plug: PowerRes(62ohm) -- d_log: Schottky(2A, volts: 100V) -- VLOG
+    VLOG -- c_log1: Cap(10uF, volts: 50V) -- GND
+    VLOG -- c_log2: Cap(10uF, volts: 50V) -- GND
+
+    // 24 V to 5 V to 3.3 V, without a switching converter beside the sensor of the hinge: 14 mA are 0.35 W, for which
+    // the regulator has its own end of the board, 5 cm away from the bridge.
+    reg5: L78m05
+    reg5.INPUT -- VLOG
+    reg5.GND -- GND
+    reg5.OUTPUT -- V5
+    V5 -- c_5: Cap(10uF) -- GND
+    reg3: Me6211c33
+    reg3.VIN -- V5
+    reg3.CE -- V5
+    reg3.VSS -- GND
+    reg3.VOUT -- V3V3
+    V3V3 -- c_3: Cap(10uF) -- GND
+
+    mcu: Ch32v003
+    mcu.VDD -- V3V3
+    mcu.VSS -- GND
+
+    rs: Rs485
+    rs.v3v3 -- V3V3
+    rs.gnd -- GND
+    mcu.uart(line) -- rs.line
+    mcu.out(talk) -- rs.talk
+
+    // Hinge: the two magnets on its end turn 1 mm in front of the lid, the sensor looks at them from below.
+    enc: As5600
+    enc.VDD5V -- V3V3
+    enc.VDD3V3 -- V3V3
+    enc.GND -- GND
+    enc.DIR -- GND
+    mcu.i2c(bus) -- enc.i2c
+    magnets: MagnetPair
+    magnets.SHAFT -- enc.SHAFT
+    // Keeps where closed is.
+    memory: M24c02
+    memory.VCC -- V3V3
+    memory.VSS -- GND
+    memory.E0 -- GND
+    memory.E1 -- GND
+    memory.E2 -- GND
+    memory.WC -- GND
+    mcu.i2c(bus) -- memory.i2c
+
+    // Motor. Without orders both inputs are low, and the gear holds the window.
+    bridge: Drv8870
+    bridge.VM -- VMOT
+    bridge.GND -- GND
+    bridge.PAD -- GND
+    bridge.OUT1 -- M1
+    bridge.OUT2 -- M2
+    mcu.out(pull_open) -- bridge.IN1
+    mcu.out(pull_shut) -- bridge.IN2
+    bridge.IN1 -- r_in1: Res(10k) -- GND
+    bridge.IN2 -- r_in2: Res(10k) -- GND
+    // Never more than LIMIT / (10 x 0.28 ohm), whatever the program does: 0.94 A, and 0.39 A while the controller
+    // holds r_gentle low.
+    bridge.ISEN -- SENSE
+    SENSE -- r_sense1: PowerRes(0.56ohm) -- GND
+    SENSE -- r_sense2: PowerRes(0.56ohm) -- GND
+    V3V3 -- r_limit1: Res(12k) -- LIMIT
+    LIMIT -- r_limit2: Res(47k) -- GND
+    LIMIT -- c_limit: Cap(100nF) -- GND
+    mcu.out(gentle) -- r_gentle: Res(6.8k) -- LIMIT
+    bridge.VREF -- LIMIT
+    SENSE -- r_current: Res(1k) -- CURRENT
+    CURRENT -- c_current: Cap(100nF) -- GND
+    mcu.adc(current) -- CURRENT
+    V24 -- r_feed1: Res(100k) -- FEED
+    FEED -- r_feed2: Res(10k) -- GND
+    FEED -- c_feed: Cap(10nF) -- GND
+    mcu.adc(feed) -- FEED
+
+    j_motor: FieldTerminal
+    j_motor.P1 -- M1
+    j_motor.P2 -- M2
+    M1 -- d_m1: TvsBoth40 -- GND
+    M2 -- d_m2: TvsBoth40 -- GND
+
+    harness {
+        motor: GearMotor
+        motor.A -- j_motor.P1
+        motor.B -- j_motor.P2
+        gear: Gear
+        gear.ROTOR -- motor.SHAFT
+        gear.HINGE -- enc.SHAFT
+        fitted: Fitted
+        fitted.V -- V3V3
+        fitted.GND -- GND
+        fitted.SDA -- mcu.i2c(bus).sda
+        fitted.SCL -- mcu.i2c(bus).scl
+        // While the box is tested alone.
+        feeds: CableEnd
+        feeds.P -- j_power.P1
+        feeds.N -- j_power.P2
+        wall: WallStandIn
+        wall.GND -- GND
+        wall.A -- j_data.P1
+        wall.B -- j_data.P2
+        sash: Sash
+        sash.SHAFT -- gear.HINGE
+        between: Between
+        between.SHAFT -- gear.HINGE
+    }
+
+    board {
+        // 0.8 W under a roof of 55 C, in a box that is shut because of the damp: the walls have to carry them off. On 64 x 44 mm
+        // it became 123 C hot; a board up to 100 x 100 mm costs the same.
+        size 90mm x 60mm
+        copper 70um
+        corner 3mm
+        screws "M3" inset 4mm
+        place enc at 45mm 42.4mm
+        place reg5 at 16mm 42mm
+        place bridge at 71mm 26mm
+        place j_power edge bottom at 20mm
+        place j_power bottom
+        place j_data edge bottom at 45mm
+        place j_data bottom
+        place j_motor edge bottom at 70mm
+        place j_motor bottom
+        text "+24V" near j_power.P1
+        text "GND" near j_power.P2
+        text "A" near j_data.P1
+        text "B" near j_data.P2
+        text "MOTOR" near j_motor.P1
+    }
+    enclosure {
+        wall 2mm; gap 0.4mm; below 15mm; above 0.8mm; corner 3mm; material "ASA"; color "#d8d8d8"; ears 4.5mm left right
+        text "+" at 45mm 42.4mm size 8mm            // over the angle chip: the middle of the hinge and its magnets
+        text "HINGE" at 45mm 31mm size 5mm
+    }
+    limits {
+        quantity 10
+        cost 23USD      // with 22 for the box on the wall these are the 45 dollars of the wish
+        ambient -10C..55C
+        supply-current 1A
+        size 120mm x 70mm x 30mm
+        board-temperature 85C
+    }
+}
+
+// The cap on the free end of the hinge's axis, which turns with the window. It holds the two magnets side by side with
+// their middle on the axis. The bore is for the 8 mm of such motors and hinges; it may be drilled up to 12 mm. Glue holds
+// magnets and axis; the screw keeps the cap from turning on the flat of the axis.
+solid MagnetCap {
+    material "ASA"
+    box block 36mm x 21mm x 20mm
+    cut box seat 30.3mm x 15.3mm x 7.6mm at 0mm 0mm 12.4mm
+    hole axis 8.2mm in block.bottom depth 10mm
+    hole grip 2.5mm in block.front depth 10mm at 0mm 5mm
+    round corners 2mm block.side block.side
+}
+solid Magnet { bought "block magnet Q-15-15-08-N, 15 x 15 x 8 mm: the two that the list has with their price, not two more" 13.7g; box block 15mm x 15mm x 8mm }
+solid HingeAxis { bought "nothing to buy: the free end of the hinge's own axis, 8 mm, which turns with the window" 20g; cylinder axis 8mm x 50mm }
+
+// The middle of the two is on the axis, and both stand 0.4 mm out of the cap. The box stands in front of them with 1 mm of
+// air, between 0.5 and 1.5, the cross on its lid over their middle.
+assembly OnTheHinge {
+    put MagnetCap as cap turn x 180deg
+    put Magnet as north at -7.55mm 0mm -20.4mm from back z glued
+    put Magnet as south at 7.55mm 0mm -20.4mm from back z glued
+    put HingeAxis at 0mm 0mm -10mm glued
+}
+
+// Alone on the bench: it answers ten times a second, opens and closes when it is told to, and takes nothing when it is
+// closed. That it stands when nobody tells it anything, and all that a hand can do, is tried in the machine.
+scenario obeys for 1.3s {
+    at 100ms set wall.order 1
+    at 500ms set wall.order 0
+    at 600ms set wall.order 2
+    at 1.1s set wall.order 0
+    expect volts V3V3 3.2V..3.4V from 20ms
+    expect wall "shut\n" by 300ms
+    expect wall "opening\n" by 400ms
+    expect wall "above 2\n" by 650ms
+    expect wall "closing\n" from 600ms to 900ms
+    expect wall "below 2\n" by 1.2s
+    expect wall never "HAND"
+    expect wall never "BLIND"
+    expect wall never "STUCK"
+    expect current motor ..5mA from 1.2s
+}
+
+// What lies in the gap when the window is nearly shut: a pencil of 7 mm. The window feels it, goes back and says so; it
+// does not call itself shut. The strongest motor that the label may mean presses hardest: less than 30 N at the front
+// edge, the 4 N of the window's own weight among them, and for one push only. It depends on the moment of the push at which
+// the window meets the pencil: 17 N with the clock of the chip as it should be, 27 N 2.2 % slow, 20 N 2.2 % fast.
+scenario pencil for 1.9s {
+    at 0s set motor.strength 6
+    at 0s set motor.winding 0.9
+    at 100ms set wall.order 1
+    at 400ms { set between.thick 7mm; set wall.order 2 }
+    expect wall "HAND\n" by 1.5s
+    expect wall never "shut" from 200ms
+    expect wall "above 2\n" from 1.1s to 1.9s
+    expect between never "30 N"
+}
+
+// The rim of a saucer: 4 mm are the least that it notices whatever the motor, because one step of the encoder is 0.9 mm and
+// a rubber seal does not carry the window at the same height every time. The weakest motor.
+scenario saucer for 2.2s {
+    at 0s set motor.strength 4
+    at 0s set motor.winding 1.1
+    at 100ms set wall.order 1
+    at 400ms { set between.thick 4mm; set wall.order 2 }
+    expect wall "HAND\n" by 1.9s
+    expect wall never "shut" from 200ms
+    expect wall "above 2\n" from 1.2s to 2.2s
+    expect between never "20 N"
+}
+
+// A finger, 12 mm thick, which gives way by 1 mm for 10 N, and the strongest motor.
+scenario finger for 1.9s {
+    at 0s set motor.strength 6
+    at 0s set motor.winding 0.9
+    at 100ms set wall.order 1
+    at 400ms { set between.thick 12mm; set between.soft 1; set wall.order 2 }
+    expect wall "HAND\n" by 1.4s
+    expect wall never "shut" from 200ms
+    expect wall "above 2\n" from 1s to 1.9s
+    expect between never "12 N"
+}
+
+// Something soft: a folded towel, 8 mm at the front edge, which 8 N press as flat as a frame. A window that is shut lies on
+// its frame with as much. But the gear lets go of it once more, and then the towel springs up, which a frame does not.
+scenario towel for 2.6s {
+    at 100ms set wall.order 1
+    at 500ms { set between.thick 8mm; set between.soft 10; set wall.order 2 }
+    expect wall "HAND\n" by 2.3s
+    expect wall never "shut" from 200ms
+    expect between never "16 N"
+}
+
+// The same half way to the hinge, 16 mm thick, and 3 degrees of play in the gear.
+scenario towel_half_way for 3s {
+    at 0s set gear.play 3
+    at 100ms set wall.order 1
+    at 1s { set between.thick 16mm; set between.where 300mm; set between.soft 10; set wall.order 2 }
+    expect wall "HAND\n" by 2.8s
+    expect wall never "shut" from 200ms
+    expect between never "24 N"
+}
+
+// Somebody holds the window while it opens: STUCK. The bridge cuts the gentle current into pulses then, and in their mean
+// a motor that is held takes no more than one that turns freely; so the window was told to look after its magnets.
+scenario held for 1.4s {
+    at 100ms set wall.order 1
+    at 600ms set sash.held 1
+    expect wall "STUCK\n" by 1.1s
+    expect wall never "MAGNET"
+    expect current motor ..5mA from 1.3s
+}
+
+// The arm of such a motor moves by hand, by some 3 degrees, before the gear takes hold. Through these the rotor goes alone,
+// when the window leaves its frame and when it lies on it again. That is no fault, and in the end the gear bears.
+scenario play for 4.4s {
+    at 0s set gear.play 3
+    at 100ms set wall.order 1
+    at 900ms set wall.order 2
+    expect wall "above 2\n" by 900ms
+    expect wall "shut\n" from 2s to 4.3s
+    expect wall never "MAGNET"
+    expect wall never "HAND"
+}
+
+// The magnets have turned by 0.3 degrees, less than a seal may settle: nobody is told. But the window remembers where it
+// lay, and notices a stick of 4 mm the next time as before.
+scenario slipped_a_little for 5s {
+    at 100ms set wall.order 1
+    at 450ms set enc.angle -0.3deg
+    at 500ms set wall.order 2
+    expect wall "shut\n" from 1s to 2.6s
+    expect wall never "MAGNET"
+    at 2.7s set wall.order 1
+    at 3.1s { set between.thick 4mm; set wall.order 2 }
+    expect wall "HAND\n" from 3.1s to 4.9s
+    expect wall never "shut" from 2.8s
+}
+
+// 1 mm it takes for its frame, and with a seal it has to press before it is shut. The set-up run has seen this seal lift
+// the window by 2 steps of the encoder.
+scenario tight for 2.2s {
+    at 0s set fitted.seal 2
+    at 100ms set wall.order 1
+    at 400ms { set between.thick 1mm; set between.seal 1; set wall.order 2 }
+    expect wall "shut\n" from 1s to 2.1s
+    expect wall never "HAND"
+    expect between never "12 N"
+    expect current motor ..5mA from 2.1s
+}
+
+// The magnets have turned on the shaft by 1.5 degrees, so little that nobody sees it: the frame lets the window through
+// where it never did before. From then on it stands until somebody has shown it anew where closed is.
+scenario magnets_turned for 2.2s {
+    at 100ms set wall.order 1
+    at 400ms set wall.order 2
+    at 450ms set enc.angle -1.5deg
+    expect wall "MAGNET\n" from 1s to 1.9s
+    expect wall never "HAND"
+    at 1.9s set wall.order 0
+    at 2s set wall.order 1
+    expect wall never "opening" from 1.9s
+}
+
+// The other way round the frame stops it too early. It cannot know that nothing lies there; at the third time it says
+// that it may be the magnets.
+scenario magnets_turned_back for 5.4s {
+    at 100ms set wall.order 1
+    at 400ms set wall.order 2
+    at 450ms set enc.angle 1.5deg
+    expect wall "HAND\n" by 1.6s
+    at 2s set wall.order 0
+    at 2.2s set wall.order 2
+    at 3.6s set wall.order 0
+    at 3.8s set wall.order 2
+    expect wall "SAME\n" by 5.3s
+    expect wall never "shut" from 200ms
+}
+
+// Too far away: 25 mT, less than the chip asks for. And magnets that turn by 5 degrees while the motor rests.
+scenario magnets_loose for 2.1s {
+    at 200ms set enc.field 25
+    expect wall "MAGNET\n" by 600ms
+    at 700ms set enc.field 47
+    at 800ms set wall.order 1
+    at 900ms set wall.order 0
+    expect wall "fine\n" from 800ms to 1.2s
+    at 1.3s set enc.angle 5deg
+    expect wall "MAGNET\n" from 1.3s to 1.7s
+    at 1.7s set wall.order 1
+    expect wall never "opening" from 1.3s
+}
+
+// The magnets are gone, spin, and sit somewhere else in the end. The window says so and stands. With the magnets back
+// where they were, so is the window; after half a turn every angle is wrong, until somebody holds both buttons on the wall
+// and it finds out again where closed is. That takes 2.4 s, half a second more than before it learnt to look for a seal.
+scenario magnets_gone for 5s {
+    at 100ms set enc.field 0
+    expect wall "MAGNET\n" by 300ms
+    at 300ms set enc.field 50
+    expect wall "fine\n" from 300ms to 500ms
+    at 500ms set enc.speed 500Hz
+    at 700ms set enc.speed -500Hz
+    at 900ms set enc.speed 0Hz
+    expect wall "MAGNET\n" from 500ms to 900ms
+    expect wall "fine\n" from 900ms to 1.2s
+    at 1.2s set enc.angle 35820deg
+    at 1.4s set enc.angle -35820deg
+    expect wall "MAGNET\n" from 1.2s to 1.5s
+    expect wall never "opening" to 4.7s
+    at 1.6s press wall for 3s
+    expect wall "setup\n" from 1.6s to 1.9s
+    expect wall "shut\n" from 2.6s to 4.5s
+    at 4.7s set wall.order 1
+    expect wall "opening\n" from 4.7s to 4.95s
+}
+
+// The set-up run on a window with a rubber seal and with play in its gear: it finds out how far the seal springs up, and
+// takes that for no towel afterwards.
+scenario set_up_on_a_seal for 9.2s {
+    at 0s { set fitted.connected 0; set between.seal 1; set gear.play 3 }
+    at 100ms press wall for 4.9s        // as the wall does: until it is done
+    expect wall "setup\n" by 400ms
+    expect wall "shut\n" from 2.6s to 5s
+    at 5.3s set wall.order 1
+    at 6s set wall.order 2
+    expect wall "above 2\n" from 5.3s to 6.2s
+    expect wall "shut\n" from 6.2s to 9.1s
+    expect wall never "HAND"
+    expect wall never "MAGNET"
+}

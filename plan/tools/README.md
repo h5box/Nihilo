@@ -10,3 +10,4 @@ No test notices when a merge has lost something, or made it weaker, although eve
 | `loosened.py TRAIN WHO..` | tests and limits that a branch has removed or changed: read each, and ask its owner for the reason |
 | `codes.py BASE REF..` | codes of diagnostics that two branches gave to different things, and the free numbers |
 | `links.py REF` | links in the documents that lead nowhere |
+| `pins.py BASE [TIP]` | pins of a controller that moved in a lock file of the examples: right when the design has changed, wrong when the file was written anew |

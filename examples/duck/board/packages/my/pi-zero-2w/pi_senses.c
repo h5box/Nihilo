@@ -12,8 +12,8 @@ typedef struct {
     uint8_t in[BYTES];
     uint16_t bit; /* 0: waits; else edges since the select line fell */
     nh_time next, asked;
-    uint32_t asks, right_new, wrong, askew;
-    uint8_t last;
+    uint32_t asks, right_new, wrong, askew, ghosts;
+    uint8_t last, sensor;
     bool off, low, told;
 } senses;
 
@@ -55,7 +55,7 @@ static uint16_t check(const uint8_t *b, int n) {
 }
 
 /* d5 0c | up x y z in 1/16384 | turning x y z in 0.1 degrees/s | roll pitch in 0.01 degrees | battery in 10 mV: 1 byte
- * above 5 V | state | count | 0 | crc */
+ * above 5 V | state | count | what is to be known about the sensor | crc */
 static void answer(nh_part *p, senses *s) {
     const uint8_t *b = s->in;
     bool sound = b[0] == 0xd5 && b[1] == 0x0c && check(b, BYTES - 2) == (uint16_t)(b[22] | b[23] << 8);
@@ -76,6 +76,23 @@ static void answer(nh_part *p, senses *s) {
         if (r * r + q * q > 4 && s->askew++ < 5)
             say(p, "MORE THAN 2 DEGREES OFF\r\n");
     }
+    if (nh_stimulus(p, STIM_TURNS) > 0.5) {
+        const double turns[3] = {nh_stimulus(p, STIM_TURN_X), nh_stimulus(p, STIM_TURN_Y), nh_stimulus(p, STIM_TURN_Z)};
+        bool ghost = false;
+        for (int i = 0; i < 3; i++) {
+            double e = word(b + 8 + 2 * i) / 10.0 - turns[i];
+            ghost |= e > 0.5 || e < -0.5;
+        }
+        if (ghost && s->ghosts++ < 5)
+            say(p, "TOLD OF A TURN THAT IS NOT THERE\r\n");
+    }
+    if ((b[21] ^ s->sensor) & 1)
+        say(p, b[21] & 1 ? "the sensor is not measured yet\r\n" : "the sensor is measured\r\n");
+    if (b[21] & ~s->sensor & 2)
+        say(p, "THE SENSOR IS BAD\r\n");
+    if ((b[21] ^ s->sensor) & 4)
+        say(p, b[21] & 4 ? "nobody has said what is level\r\n" : "it knows what is level\r\n");
+    s->sensor = b[21];
     if (nh_stimulus(p, STIM_TELL) < 0.5)
         return;
     say(p, "up="), number(p, word(b + 2)), nh_console(p, ','), number(p, word(b + 4)), nh_console(p, ','),
