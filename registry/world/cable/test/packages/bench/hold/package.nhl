@@ -1,0 +1,31 @@
+package "1.0.0"
+brief "A capacitor that keeps its value under voltage, and what keeps the lowest voltage that there was"
+
+part Ceramic {
+    class harness
+    brief "1 uF with 5 mohm"
+    pin 1 P passive
+    pin 2 N passive
+    model { capacitor c P N farads 1uF esr 5mohm }
+}
+
+part Breaker {
+    class harness
+    brief "10 mohm until it opens"
+    pin 1 A passive
+    pin 2 B passive
+    stimulus closed 1 0..1 instrument "whether it conducts"
+    model { switch s A B ron 10mohm roff 100Mohm closed closed }
+}
+
+part TroughHold {
+    class harness
+    brief "Keeps the lowest voltage that was at P"
+    pin 1 P passive
+    pin 2 N passive
+    pin 3 HELD passive
+    model {
+        diode d HELD P is 1e-9A n 0.05
+        capacitor c HELD N farads 10nF
+    }
+}

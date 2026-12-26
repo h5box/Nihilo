@@ -3,13 +3,15 @@
 program that the computer of the duck runs, plan/duck/walk/program.py.
 
     walk.py [PROJECT] [--ahead 0.1] [--turn 0] [--seconds 8] [--truth] [--worst] [--set NAME=VALUE ..] [--at MS:NAME=VALUE ..]
-            [--plain PORT] [--way way.csv] [--nihilo PROGRAM]
+            [--off [SECONDS]] [--plain PORT] [--way way.csv] [--nihilo PROGRAM]
 
 PROJECT: examples/duck if omitted. It is held until the board has measured its sensor, which takes three seconds of rest, and every servo
 has been told how to move. A second later the network begins, another one later it is asked to go. The sensor of the main board feels what
 the trunk does at its place, and the program knows how the duck stands and turns only from what the board tells the computer; with `--truth`
 it knows the truth. `--worst`: the sensor has the largest errors that its maker allows. `--set`: from the beginning, `--at`: MS after that.
 `--way`: a table for `nihilo motion --play`.
+`--off`: when it has walked it stands for a second, lies down in SECONDS, three if omitted, and somebody presses the button, which frees all joints;
+0 seconds: he presses while it stands.
 `--plain PORT`: a machine without the board, its servos on the serial cable PORT; the program knows the truth.
 Needs numpy and gymnasium.
 """
@@ -121,6 +123,17 @@ class Duck:
                 angles = [self.now["joints"][name]["angle"] for name in NAMES]
                 self.rows.append([self.ms * 1e-3, *angles, *base["at"], *base["turn"]])
 
+    def watch(self, ms, sleeps):
+        """The fastest that a joint turns in this time, deg/s, and the greatest torque in a gear at any of the moments looked at."""
+        end, speed, torque = self.ms + ms, (0.0, ""), (0.0, "")
+        while self.ms < end:
+            for _ in range(next(sleeps)):
+                self.go(1)
+                joints = self.now["joints"].items()
+                speed = max(speed, *((abs(math.degrees(j["speed"])), name) for name, j in joints))
+                torque = max(torque, *((abs(j["torque"]), name) for name, j in joints))
+        return {"fastest_deg_s": round(speed[0]), "fastest": speed[1], "most_nm": round(torque[0], 2), "most": torque[1]}
+
     def feel(self):
         if not self.truth:
             return self.told
@@ -160,16 +173,29 @@ def walk(a):
             begun, at, turn = duck.ms, np.array(duck.now["base"]["at"]), duck.turn
             duck.round = 0.0
             program.wish = (a.ahead, 0.0, a.turn)
-    if a.way:
-        Path(a.way).write_text(duck.table())
+    ended, wrong, missed, asked = duck.ms, duck.off, program.missing - missing, program.asked
     fell = duck.lean() >= FALLEN
     way = turn.T @ (np.array(duck.now["base"]["at"]) - at) if begun else np.zeros(3)
+    off = {}
+    if a.off is not None and not fell:
+        program.wish, walked = None, duck.round
+        off["stands"] = duck.watch(1000, sleeps)
+        if a.off:
+            program.lie_down(a.off)
+            off["lies_down"] = duck.watch(int(a.off * 1000) + 500, sleeps)
+            off["leans_deg"] = round(duck.lean())
+        duck.later = [(duck.ms + 10, "board/button.pressed", 1), (duck.ms + 110, "board/button.pressed", 0)]
+        off["let_go"] = duck.watch(1500, sleeps)
+        off["leans_in_the_end_deg"] = round(duck.lean())
+        duck.round = walked
+    if a.way:
+        Path(a.way).write_text(duck.table())
     print(json.dumps({
         "metres_ahead": round(float(way[0]), 3), "metres_to_the_left": round(float(way[1]), 3),
-        "turned_deg": round(duck.round, 1), "fell_after_s": duck.ms * 1e-3 if fell else None,
+        "turned_deg": round(duck.round, 1), "fell_after_s": ended * 1e-3 if fell else None,
         "most_tilt_deg": round(most, 1), "servos_that_did_not_say_hello": program.silent,
-        "answers_missing": program.missing - missing, "answers_asked": program.asked,
-        **({"up_told_wrong_by_deg": round(duck.off, 1), "battery_lowest_volts": round(duck.lowest, 1)} if board else {}), "log": duck.log[-12:],
+        "answers_missing": missed, "answers_asked": asked,
+        **({"up_told_wrong_by_deg": round(wrong, 1), "battery_lowest_volts": round(duck.lowest, 1)} if board else {}), **({"off": off} if off else {}), "log": duck.log[-12:],
     }))  # fmt: skip
     simulation.close()
     return fell
@@ -186,6 +212,7 @@ if __name__ == "__main__":
     p.add_argument("--seconds", type=float, default=8.0)
     p.add_argument("--set", nargs="*", action="extend", default=[])
     p.add_argument("--at", nargs="*", action="extend", default=[])
+    p.add_argument("--off", type=float, nargs="?", const=3.0)
     p.add_argument("--way")
     p.add_argument("--nihilo", default="nihilo")
     sys.exit(walk(p.parse_args()))

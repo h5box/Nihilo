@@ -65,9 +65,9 @@ from one family of language models. What it misreads everywhere alike, none of t
   of `examples/arm-driver`, for `sin()`, `exp()`, `hypot()` and the like were those of the system then; since that evening they are the program's own.
   `sim --live`, folders with blanks and Chinese letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an
   Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
-- **Four systems on machines of GitHub.** On 26 December, with commit a097bb619, the first hour with a new device, from `init` to `deploy`, and eight of the
+- **Four systems on machines of GitHub.** On 26 December, with commit c28f9fc0f, the first hour with a new device, from `init` to `deploy`, and eight of the
   examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, macOS on ARM, Linux on x86-64 and Linux on ARM made
-  the same 738 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
+  the same 813 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
   made a draft only. Nearly all tests run on Linux with x86-64 only, and macOS has run on no other machine than those. Another version of clang makes
   another firmware.
 
@@ -100,14 +100,17 @@ the counter (R005, `clock wrap`) and warns of the temperature (R029). A device i
 
 ### Devices from a wish
 
-Eight devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Seven are fit for their purpose, one of them only after a repair that nobody has made yet. It is a machine, two boxes and a motor
-that open and shut the window of a greenhouse: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm between
-window and frame counts as shut. A hand warmer had a cell that destroyed the board when it was soldered in the wrong way round, which an attack
-younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne all attacks and has its package for the
-factory. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm long, and the attacks
-called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they
-find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
+Nine devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
+KiCad and the datasheets. Eight are fit for their purpose, two of them only in their second version: the opener of a greenhouse window, two boxes and a
+motor on a hinge, had its magnet too far from the sensor and took a hard thing of 11 mm in the gap for a shut window; the main board of a walking duck let
+a cable that is cut pull an output 2.9 V below ground. Both have been judged again since. A hand warmer had a cell that destroyed the board when it was
+soldered in the wrong way round, which an attack younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne
+all attacks and has its package for the factory.
+
+The ninth, a toy car, is not fit after two versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
+that unharmed. Today they call most attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they find the discs: write
+`differs` at a stimulus if every promise is to hold at both ends of its range. The second keeps its steps within 4 mm over the spread of its parts and has a
+whole package, and stops on a slippery table after a quarter of its turn, where the first had turned right. Nobody but the judge had asked for such a table.
 
 ### Packages
 

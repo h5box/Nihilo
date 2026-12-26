@@ -63,31 +63,34 @@ struct Attack {
 /// All attacks on this machine in the order of the report, and none of them made. It has to move for it nevertheless:
 /// which joints there are to hold shows only then.
 pub fn attacks_on(stand: &Stand, w: &mut Watch) -> Result<Vec<Listed>, Diags> {
-    let calm = undisturbed(stand, &stand.whole.machine.scenarios, w)?;
+    let all: Vec<usize> = (0..stand.whole.machine.scenarios.len()).collect();
+    let calm = undisturbed(stand, &all, w)?;
     let listed = |a: Attack| Listed { kind: a.category.into(), name: a.name, first: false, impossible: None };
     Ok(list(stand, &calm).into_iter().map(listed).collect())
 }
 
-/// Plays these scenarios as they are written.
-fn undisturbed(stand: &Stand, scenarios: &[MachineScenario], w: &mut Watch) -> Result<Vec<Played>, Diags> {
+/// Plays these scenarios as they are written; each comes back with its number.
+fn undisturbed(stand: &Stand, scenarios: &[usize], w: &mut Watch) -> Result<Vec<(usize, Played)>, Diags> {
     if !scenarios.is_empty() {
-        w.say(format!("watching the undisturbed machine in {} scenarios", scenarios.len()));
+        let plural = if scenarios.len() == 1 { "" } else { "s" };
+        w.say(format!("watching the undisturbed machine in {} scenario{plural}", scenarios.len()));
     }
-    let cancel = w.cancel;
-    let calm = w.each(scenarios, |sc| play(stand, sc, cancel), |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
-    let broken: Vec<Diag> = scenarios.iter().zip(&calm).filter_map(|(sc, p)| unfit(sc, p)).collect();
+    let (cancel, all) = (w.cancel, &stand.whole.machine.scenarios);
+    let one = |i: &usize| play(stand, &all[*i], cancel).map(|p| (*i, p));
+    let calm = w.each(scenarios, one, |_, _| None)?.into_iter().collect::<Result<Vec<_>, _>>()?;
+    let broken: Vec<Diag> = calm.iter().filter_map(|(i, p)| unfit(&all[*i], p)).collect();
     if broken.is_empty() { Ok(calm) } else { Err(Diags(broken)) }
 }
 
-/// Plays every scenario undisturbed, and then again with everything that can happen to it.
+/// Plays every scenario that the attacks are about undisturbed, and then again with everything that can happen to it.
 pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<RedteamReport, Diags> {
     let started = Instant::now();
     let m = &stand.whole.machine;
     // Firmware that has gone mad has nothing to do with a scenario.
     let mad_alone = !o.only.is_empty() && o.only.iter().all(|name| name == "mad" || m.stops.iter().any(|s| mad::name(s) == *name));
-    let scenarios = if mad_alone { &[] } else { &m.scenarios[..] };
+    let watched: Vec<usize> = if mad_alone { Vec::new() } else { spoken_of(m, &o.only) };
     let cancel = w.cancel;
-    let calm = undisturbed(stand, scenarios, w)?;
+    let calm = undisturbed(stand, &watched, w)?;
     let attacks = select(list(stand, &calm), &o.only)?;
     let mad = attacks.iter().any(|a| matches!(a.what, What::Mad(_))).then(|| {
         w.say("building firmware that has gone mad for every controller");
@@ -103,10 +106,13 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
     };
     let one = |a: &Attack| match (a.what, &mad) {
         (What::Mad(stop), Some(mad)) => mad::press(stand, mad, stop, cancel),
-        _ => judge(stand, &calm[a.scenario], a, cancel),
+        _ => {
+            let (_, own) = calm.iter().find(|(scenario, _)| *scenario == a.scenario).expect("it was watched for this attack");
+            judge(stand, own, a, cancel)
+        }
     };
     let results = w.each(&attacks, one, news)?;
-    let undisturbed = calm.iter().map(|p| p.report.seconds).sum();
+    let undisturbed = calm.iter().map(|(_, p)| p.report.seconds).sum();
     let mut report = RedteamReport {
         attacks: Vec::new(),
         seconds: undisturbed,
@@ -122,7 +128,7 @@ pub fn assault(stand: &Stand, o: &RedteamOptions, w: &mut Watch) -> Result<Redte
         report.seconds += seconds;
     }
     if let Some(first) = report.attacks.first_mut() {
-        for (sc, p) in m.scenarios.iter().zip(&calm) {
+        for (sc, p) in calm.iter().map(|(i, p)| (&m.scenarios[*i], p)) {
             let own = joints(stand).flat_map(|(j, link)| beyond(m, j, link, &p.motion, None));
             first.findings.extend(own.map(|d| Diag {
                 code: "R013".into(),
@@ -202,10 +208,11 @@ fn fastest(motion: &Motion, link: usize) -> (f64, f64) {
 /// 1 mrad/s, or 1 mm/s: less counts as standing still.
 const MOVES: f64 = nihilo_ir::machine::REST_SPEED;
 
-fn list(stand: &Stand, calm: &[Played]) -> Vec<Attack> {
+/// The attacks in the scenarios that were watched, and those that have nothing to do with one.
+fn list(stand: &Stand, calm: &[(usize, Played)]) -> Vec<Attack> {
     let m = &stand.whole.machine;
     let mut out = Vec::new();
-    for (scenario, (sc, p)) in m.scenarios.iter().zip(calm).enumerate() {
+    for (scenario, sc, p) in calm.iter().map(|(i, p)| (*i, &m.scenarios[*i], p)) {
         let mut add = |category, what, name: String, at| {
             out.push(Attack { name: format!("{category} {name} in {}", sc.name), category, scenario, at, what });
         };
@@ -236,6 +243,15 @@ fn list(stand: &Stand, calm: &[Played]) -> Vec<Attack> {
     let mad = |(s, stop): (StopId, &Stop)| Attack { name: mad::name(stop), category: "mad", scenario: 0, at: 0.0, what: What::Mad(s) };
     out.extend(m.stops.iter().enumerate().map(mad));
     out
+}
+
+/// The scenarios that these attacks are about: a single one says so at the end of its name.
+fn spoken_of(m: &Machine, only: &[String]) -> Vec<usize> {
+    let of = |name: &String| m.scenarios.iter().position(|sc| name.ends_with(&format!(" in {}", sc.name)));
+    match only.iter().map(of).collect::<Option<BTreeSet<usize>>>() {
+        Some(some) if !some.is_empty() => some.into_iter().collect(),
+        _ => (0..m.scenarios.len()).collect(),
+    }
 }
 
 fn select(mut all: Vec<Attack>, only: &[String]) -> Result<Vec<Attack>, Diags> {

@@ -155,7 +155,9 @@ typedef struct nh_model {
 
     /* Someone turned a knob: a scenario, an attack, a person at the viewer.
      * While it is being turned slowly this comes at the start, at least every
-     * millisecond, and at the end. */
+     * millisecond, and at the end. A part without a supply that is turned at 0 s
+     * hears of it right after power(); one that is off does not, so ask
+     * nh_stimulus() in power(). */
     void (*stimulus)(nh_part *p, void *state, int index, double value);
 
     /* I2C target. The runtime decodes the wires bit by bit for every `port ..
@@ -427,7 +429,10 @@ void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
  * ends when its supply goes: one that has no supply says it in power().
  *
  * What a part gives to its shaft, torque times the way turned less its own friction, is no heat in it: that is what it
- * takes from the circuit less this. */
+ * takes from the circuit less this.
+ *
+ * A stop of a joint of a machine gives way a trifle: while something runs into it the angle is up to some hundredths of
+ * a degree beyond. Whoever asks whether an angle is past a stop leaves that much room. */
 double nh_angle(nh_part *p, int pin);
 double nh_speed(nh_part *p, int pin); /* rad/s */
 void nh_torque(nh_part *p, int pin, double newton_metres);

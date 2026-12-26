@@ -1272,7 +1272,7 @@ Two shapes from files (`file` in a `solid`) that lie in each other at rest, with
 error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
 joint away from rest only.
 
-As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
+As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that. The note names four pairs, and `--json` has all of them in `data.pairs`, with angles in rad or m.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
@@ -1394,6 +1394,9 @@ The `amps` of a capacitor with `esr` are held against the effective current, the
 limit. It has to go on: what counts is the least that each of three stretches in a row had, of an eighth of the run or a second,
 and of a run of less than two seconds only the second half. What fills or empties the capacitor once is over by then. Most makers allow less below
 100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
+
+The `amps` of a step-down converter are what it gives: they are held against the mean current into its coil, not against what it takes
+from its supply, which is less by as much as its output is lower.
 
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.

@@ -123,6 +123,7 @@ pub struct PlacedElement {
     /// The next bridge with the same choke, round in a ring.
     pub mate: Option<usize>,
     /// Another transistor, diode or contact of a part of several, by its number among these: it bears what the first bears.
+    /// Or the way of a converter to its coil: what a converter may give is said for there, not for what it takes.
     pub beside: Option<usize>,
     /// It stands for these two transistors while their driver says how they switch, and is in no
     /// design.
@@ -488,6 +489,9 @@ impl<'d> Plan<'d> {
     fn is_beside(&self, part: PartId, index: usize) -> bool {
         use ElementKind::*;
         let (def, elements) = (self.design.def(part), &self.design.parts[part].elements);
+        if super::way_to_coil(self.design, part) == Some(index) {
+            return true;
+        }
         let single = matches!(def.class, PartClass::Diode | PartClass::Led | PartClass::Transistor | PartClass::Switch | PartClass::Relay);
         let family = |kind| match kind {
             Nmos | Pmos => Some(0),
@@ -1635,7 +1639,7 @@ impl<'d> Plan<'d> {
                 } else if e.beside.is_some() {
                     kinds.insert(MeterKind::Beside(number));
                 }
-                if e.beside.is_some() {
+                if e.bears_volts_beside() {
                     kinds.insert(MeterKind::VoltsBeside(number));
                 }
                 if e.measured {
@@ -1721,6 +1725,10 @@ impl PlacedElement {
     pub fn carrying(&self) -> impl Iterator<Item = NodeId> + '_ {
         let n = if self.kind == ElementKind::Ldo { 3 } else { self.nodes.len() };
         self.nodes[..n].iter().copied()
+    }
+    /// What the way of a converter to its coil drops is no voltage that its part has to bear.
+    pub fn bears_volts_beside(&self) -> bool {
+        self.beside.is_some() && self.kind != ElementKind::Resistor
     }
     /// The current is no straight function of the voltages. Whether a capacitor
     /// loses capacitance under bias is a matter of values, so any may bend.
