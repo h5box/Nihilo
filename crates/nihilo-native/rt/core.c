@@ -1237,7 +1237,9 @@ void nh_drive(nh_part *p, int pin, nh_out out) {
     int n = pin_number(p, "nh_drive", pin);
     if (p->on) {
         nh_train_ends(d, n);
-        put(d, n, out);
+        if (!nh_talk_rests(d, n, out)) {
+            put(d, n, out);
+        }
     }
 }
 
