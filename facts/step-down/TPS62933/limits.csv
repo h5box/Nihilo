@@ -16,5 +16,5 @@ all,operating,BST,-0.1V,-,5
 all,watts,,-,-,-
 all,theta-ja,,-,112.2C/W,6
 all,junction,,-40C,150C,5
-all,ambient,,-,-,-
+all,ambient,,-40C,150C,44
 all,esd-hbm,,-,2000V,5

@@ -27,9 +27,9 @@ all,overload,-,hiccup,-,-,-,1
 all,hiccup_wait,-,100,-,us,-,10
 all,good_rise,94,96,98,%,-,5
 all,good_fall,90,92,94,%,-,5
-all,inductor,-,0.47,-,uH,vout=1.8V,12
-all,input_capacitor,-,4.7,-,uF,-,12
-all,output_capacitor,-,20,-,uF,vout=1.8V; 2x10uF or 22uF,12
+all,inductor,-,0.47,-,uH,vout=-,13
+all,input_capacitor,3,4.7,-,uF,; min effective 3uF p.14; typ 4.7uF p.12,14
+all,output_capacitor,10,20,-,uF,vout=-; 2x10uF or 22uF Table 8-3; min effective 10uF p.14,13
 all,boot_capacitor,-,-,-,-,-,-
 all,discharge_ohms,-,-,-,-,-,-
 all,enable_high,1.0,-,-,V,-,5

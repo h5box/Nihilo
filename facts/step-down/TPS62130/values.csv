@@ -4,7 +4,7 @@ feedback_voltage,785.6,800,814.4,mV,-,5
 feedback_current,-,1,100,nA,-,5
 output_range,0.9,-,6.0,V,-,5
 frequency,-,2.5,-,MHz,rt=-,3
-frequency_range,1.25,-,2.5,MHz,-,3
+frequency_range,-,-,-,-,-,-
 high_ohms,-,90,170,mohm,-,5
 low_ohms,-,40,70,mohm,-,5
 rectifier,-,inside,-,-,-,1
@@ -48,6 +48,6 @@ junction_most,-,-,150,C,-,4
 shutdown_temperature,-,160,-,C,-,5
 shutdown_release,-,-,-,-,-,-
 shutdown_hysteresis,-,20,-,C,-,5
-counts_from,-,PVIN,-,-,pin=SW,4
+counts_from,-,AVIN,-,-,pin=SW,4
 counts_from,-,AVIN,-,-,pin=SS/TR,4
 counts_from,-,AVIN,-,-,pin=EN,4

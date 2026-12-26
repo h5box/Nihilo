@@ -13,5 +13,5 @@ all,amps,,-,3A,4
 all,watts,,-,-,-
 all,theta-ja,,-,107.8C/W,5
 all,junction,,-40C,150C,4
-all,ambient,,-,-,-
+all,ambient,,-40C,150C,26
 all,esd-hbm,,-,1000V,4

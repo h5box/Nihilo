@@ -12,7 +12,7 @@ high_limit,2.5,2.8,3.1,A,-,5
 low_limit,2.5,3.2,3.9,A,-,5
 on_time_least,-,80,-,ns,-,5
 off_time_least,-,-,-,-,-,-
-duty_most,-,-,-,-,-,-
+duty_most,-,100,-,%,-,14
 softstart_time,-,4,-,ms,-,5
 softstart_current,-,-,-,-,-,-
 quiescent_current,-,22,-,uA,-,5
@@ -37,7 +37,7 @@ enable_rise,1.15,1.18,1.23,V,-,5
 enable_fall,1.05,1.10,1.15,V,-,5
 enable_active,-,high,-,-,-,2
 enable_open,-,on,-,-,-,2
-enable_ohms,-,-,-,-,-,-
+enable_ohms,-,20,-,kohm,-,10
 enable_current,-,5.5,-,uA,; VEN=1.5V,5
 lockout_rise,3.30,3.50,3.70,V,-,5
 lockout_fall,-,3.1,-,V,-,11

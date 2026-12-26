@@ -16,7 +16,7 @@ all,high_limit,2.5,2.8,3.1,A,-,5
 all,low_limit,2.5,3.2,3.9,A,-,5
 all,on_time_least,-,80,-,ns,-,5
 all,off_time_least,-,-,-,-,-,-
-all,duty_most,-,-,-,-,-,-
+all,duty_most,-,100,-,%,-,14
 all,softstart_time,-,4,-,ms,-,5
 all,softstart_current,-,-,-,-,-,-
 AP63203WU-7,quiescent_current,-,22,-,uA,-,5
@@ -44,7 +44,7 @@ all,enable_rise,1.15,1.18,1.23,V,-,5
 all,enable_fall,1.05,1.10,1.15,V,-,5
 all,enable_active,-,high,-,-,-,2
 all,enable_open,-,on,-,-,-,2
-all,enable_ohms,-,-,-,-,-,-
+all,enable_ohms,-,20,-,kohm,-,10
 all,enable_current,-,5.5,-,uA,; VEN=1.5V,5
 all,lockout_rise,3.30,3.50,3.70,V,-,5
 all,lockout_fall,-,3.1,-,V,-,11

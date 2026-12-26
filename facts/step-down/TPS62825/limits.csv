@@ -13,5 +13,5 @@ TPS62826DMQR,amps,,-,3A,4
 all,watts,,-,-,-
 all,theta-ja,,-,129.5C/W,4
 all,junction,,-40C,125C,4
-all,ambient,,-,-,-
+all,ambient,,-40C,125C,26
 all,esd-hbm,,-,2000V,4

@@ -26,9 +26,9 @@ overload,-,hiccup,-,-,-,1
 hiccup_wait,-,-,-,-,-,-
 good_rise,-,-,-,-,-,-
 good_fall,-,-,-,-,-,-
-inductor,-,10,-,uH,vout=5V,14
-input_capacitor,-,10,-,uF,-,14
-output_capacitor,-,44,-,uF,vout=5V; 2x22uF,14
+inductor,-,6.8,-,uH,vout=3.3V,18
+input_capacitor,10,10,-,uF,; over 10uF,15
+output_capacitor,-,44,-,uF,vout=3.3V,18
 boot_capacitor,-,0.1,-,uF,-,3
 discharge_ohms,-,-,-,-,-,-
 enable_high,-,-,-,-,-,-

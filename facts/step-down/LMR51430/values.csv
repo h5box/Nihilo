@@ -27,7 +27,7 @@ hiccup_wait,-,135,-,ms,-,14
 good_rise,-,-,-,-,-,-
 good_fall,-,-,-,-,-,-
 inductor,-,5.6,-,uH,vout=3.3V,16
-input_capacitor,-,2.2,-,uF,-,16
+input_capacitor,4.7,-,-,uF,; or higher (Fig. 9-1 draws 2.2uF),19
 output_capacitor,-,44,-,uF,vout=3.3V; 2x22uF,16
 boot_capacitor,-,0.1,-,uF,-,14
 discharge_ohms,-,-,-,-,-,-

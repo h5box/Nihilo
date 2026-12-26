@@ -7,8 +7,8 @@ date,JUNE 2021 - REVISED AUGUST 2022,,,,,1
 address,https://www.ti.com/lit/ds/symlink/tps62933.pdf,,,,,-
 sha256,16ec2eac43c7374eb9e7edd7df7bdb24de6862f695e1582c68716ced4820e5f6,,,,,-
 pages,51,,,,,-
-number,TPS62933DRLR,SOT583,-,reel 4000,-,44
-number,TPS62932DRLR,SOT583,-,reel 4000,high_limit=3.4A;low_limit=2.5A,44
-number,TPS62933FDRLR,SOT583,-,reel 4000,light_load=fixed;quiescent_current=125uA,44
-number,TPS62933ODRLR,SOT583,-,reel 4000,quiescent_current=45uA;softstart_time=2ms,44
-number,TPS62933PDRLR,SOT583,-,reel 4000,softstart_time=2ms,44
+number,TPS62933DRLR,SOT583,-40C..150C,reel 4000,-,44
+number,TPS62932DRLR,SOT583,-40C..150C,reel 4000,amps=2A,44
+number,TPS62933FDRLR,SOT583,-40C..150C,reel 4000,light_load=fixed,44
+number,TPS62933ODRLR,SOT583,-40C..150C,reel 4000,softstart_time=2ms,44
+number,TPS62933PDRLR,SOT583,-40C..150C,reel 4000,softstart_time=2ms,44

@@ -10,4 +10,4 @@ pages,33,,,,,-
 number,LMR51430XDDCR,SOT-23-6,-40C..150C,reel 3000,-,26
 number,LMR51430XFDDCR,SOT-23-6,-40C..150C,reel 3000,light_load=fixed,26
 number,LMR51430YDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz,26
-number,LMR51430YFDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz;light_load=fixed,26
+number,LMR51430YFDDCR,SOT-23-6,-40C..150C,reel 3000,frequency=1.1MHz light_load=fixed,26

@@ -6,12 +6,14 @@ output,-,three-state,-,-,-,1
 enable_level,-,low,-,-,-,1
 output_low,-,-,0.1,V,vcc=1.65V..5.5V isink=100uA,6
 output_low,-,-,0.45,V,vcc=1.65V isink=4mA,6
+output_low,-,-,0.45,V,vcc=1.8V isink=8mA; TA=-40C..85C,6
 output_low,-,-,0.3,V,vcc=2.3V isink=8mA,6
 output_low,-,-,0.4,V,vcc=3V isink=16mA,6
 output_low,-,-,0.55,V,vcc=3V isink=24mA,6
 output_low,-,-,0.55,V,vcc=4.5V isink=32mA,6
 output_high,-0.1,-,-,V,vcc=1.65V..5.5V isource=100uA; below vcc,6
 output_high,1.2,-,-,V,vcc=1.65V isource=4mA,6
+output_high,1.4,-,-,V,vcc=1.8V isource=8mA; TA=-40C..85C,6
 output_high,1.9,-,-,V,vcc=2.3V isource=8mA,6
 output_high,2.4,-,-,V,vcc=3V isource=16mA,6
 output_high,2.3,-,-,V,vcc=3V isource=24mA,6

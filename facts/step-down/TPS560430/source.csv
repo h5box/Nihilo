@@ -8,12 +8,12 @@ address,https://www.ti.com/lit/ds/symlink/tps560430.pdf,,,,,-
 sha256,3c5e30aa5ce3422f804d4415232b5840db3f0f2cb527b9b7b847973e4fb1986b,,,,,-
 pages,34,,,,,-
 number,TPS560430XDBVR,SOT-23-6,-40C..125C,reel 3000,-,26
-number,TPS560430X3FDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.3V;light_load=fixed,26
-number,TPS560430X3FDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=3.3V;light_load=fixed,26
+number,TPS560430X3FDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.3V light_load=fixed,26
+number,TPS560430X3FDBVT,SOT-23-6,-40C..125C,reel 250,output_voltage=3.3V light_load=fixed,26
 number,TPS560430XDBVT,SOT-23-6,-40C..125C,reel 250,-,26
 number,TPS560430XFDBVR,SOT-23-6,-40C..125C,reel 3000,light_load=fixed,26
 number,TPS560430XFDBVT,SOT-23-6,-40C..125C,reel 250,light_load=fixed,26
 number,TPS560430YDBVR,SOT-23-6,-40C..125C,reel 3000,frequency=2.1MHz,26
 number,TPS560430YDBVT,SOT-23-6,-40C..125C,reel 250,frequency=2.1MHz,26
-number,TPS560430YFDBVR,SOT-23-6,-40C..125C,reel 3000,frequency=2.1MHz;light_load=fixed,26
-number,TPS560430YFDBVT,SOT-23-6,-40C..125C,reel 250,frequency=2.1MHz;light_load=fixed,26
+number,TPS560430YFDBVR,SOT-23-6,-40C..125C,reel 3000,frequency=2.1MHz light_load=fixed,26
+number,TPS560430YFDBVT,SOT-23-6,-40C..125C,reel 250,frequency=2.1MHz light_load=fixed,26

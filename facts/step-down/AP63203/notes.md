@@ -6,4 +6,4 @@
 - Table 1/2 (p.13) specify C2 as 2x22uF (entered as 44uF); p.14 text says 22uF to 68uF is sufficient.
 - EN has a 20kohm series resistor and 1.5uA/4uA pull-up current sources (p.3, p.10), not a pull resistor.
 - Page 5 puts AP63203 fixed 3.30V output under VFB row (3.27..3.33V); FSS jitter is +/-6%.
-- Page 14 says effective duty cycle is approximately 100% in dropout mode (left as -).
+- Page 14 says effective duty cycle is approximately 100% in dropout mode (entered as 100% typ).
