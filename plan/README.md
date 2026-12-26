@@ -2,7 +2,8 @@
 
 Working paper of the sessions that build this together; times are UTC. What Nihilo can do stands in docs/STATUS.md, what it leaves
 out in docs/LIMITS.md, what is worth doing next in [NEXT.md](NEXT.md), and the smaller faults by their owner in [findings.md](findings.md).
-When the week is over this directory goes away.
+The datasheets of 625 more parts are read into the forms of [reading](reading/README.md), each by two people who do not know of each other; from what both have read
+alike a program of ours writes the packages. When the week is over this directory goes away.
 
 At most five sessions work at a time, and the coordinator. That is a decision of the owner of the project, of 25 December, 11:25.
 
@@ -21,14 +22,16 @@ gets it to files that one may order. It is reached when
    real board, which is put off, no board is bought for now);
 5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete (six today);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor;
-7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December ([NEXT.md](NEXT.md), 1.1); ours has to take them over.
+7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December ([NEXT.md](NEXT.md), 1.1); ours has to take them over;
+8. a finished board becomes one part of something larger, and the program makes it so by itself: boards without a motor by 28 December, `examples/arm6` as fast as the
+   clock by the 31st: [small.md](small.md) (wish of the owner, 26 December).
 
 ## Who does what
 
 | session | branch | owns | begins with |
 |---|---|---|---|
 | boards | `claude/nihilo-router` | `fab`, `geom`, `mech`, `solid`, `decompile`, the page of `view`, `explain`, `add` | hard boards; then the skin of the duck: [duck/README.md](duck/README.md); webs between vias, what the test of finished boards finds |
-| simulation | `claude/nihilo-power-physics` | `native` without the cores, `physics`, `lab` | speed |
+| simulation | `claude/nihilo-power-physics` | `native` without the cores, `physics`, `lab` | speed; then item 8: [small.md](small.md) |
 | chips | `claude/nihilo-cortex` | `registry/mcu`, `registry/firmware`, `fw/`, the cores in `native`, `examples/truth`, `examples/brain`, `compare` | the six attacks that damage `examples/brain`; then what programs of others do at their start and our chips refuse; the RP2040 that measures itself |
 | parts | `claude/nihilo-parts-base` | the rest of `registry`, `ir/part.rs`, `lang/partdef.rs`, `check` without machines, the tests of packages | limits that count from another pin, whether a part is still made, taking over a part from KiCad and SPICE |
 | robots | `claude/nihilo-arm` | `ir/machine.rs`, the rest of `lang`, `check/{machine,stop}.rs`, `motion`, `python`, the machines in `examples` | item 3 above; then the duck: [duck/README.md](duck/README.md); the stop of the wrist |

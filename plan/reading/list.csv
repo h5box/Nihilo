@@ -1,0 +1,629 @@
+block,family,name,maker,numbers,why
+0,linear-regulator,LP5907,Texas Instruments,LP5907MFX-3.3/NOPB LP5907MFX-1.8/NOPB,example
+0,mosfet,AO3400A,AOS,AO3400A,example
+0,connector,S2B-PH-K-S,JST,S2B-PH-K-S(LF)(SN),example
+1,linear-regulator,MCP1700,Microchip,MCP1700T-3302E/TT MCP1700T-1802E/TT,"battery: 1.6 uA, jellybean"
+1,linear-regulator,RT9013,Richtek,RT9013-33GB,"500 mA, cheap"
+1,linear-regulator,TLV702,Texas Instruments,TLV70233DBVR,"jellybean, 300 mA, 31 uA"
+1,linear-regulator,TLV743P,Texas Instruments,TLV74333PDBVR TLV74318PDBVR,"jellybean, 300 mA"
+1,linear-regulator,TLV757P,Texas Instruments,TLV75733PDBVR TLV75718PDBVR,"jellybean, 1 A"
+1,linear-regulator,TPS709,Texas Instruments,TPS70933DBVR TPS70950DBVR,"30 V, 1 uA: battery packs"
+1,linear-regulator,TPS7A02,Texas Instruments,TPS7A0233PDBVR TPS7A0218PDBVR,e-paper: 25 nA of its own
+1,linear-regulator,TPS7A05,Texas Instruments,TPS7A0533PDBVR TPS7A0518PDBVR,"e-paper: 1 uA, cheaper"
+1,linear-regulator,TPS7A20,Texas Instruments,TPS7A2033PDBVR TPS7A2018PDBVR,sensors: low noise
+1,mosfet,2N7002K,onsemi,2N7002KT1G,"60 V, gate protected"
+1,mosfet,AO3401A,AOS,AO3401A,"P, 30 V, jellybean"
+1,mosfet,AO3402,AOS,AO3402,"30 V, jellybean"
+1,mosfet,AO3404A,AOS,AO3404A,"30 V, 5.8 A"
+1,mosfet,AO3413,AOS,AO3413,"P, 20 V, 1.8 V gate"
+1,mosfet,AO3416,AOS,AO3416,"20 V, 1.8 V gate"
+1,mosfet,BSS84L,onsemi,BSS84LT1G,"P, 50 V"
+1,mosfet,DMG2305UX,Diodes,DMG2305UX-7,"P, 20 V, jellybean"
+1,mosfet,SSM3J332R,Toshiba,"SSM3J332R,LF","P, 30 V, 1.8 V gate"
+1,diode,BAT54L,onsemi,BAT54LT1G,"30 V, 0.2 A"
+1,diode,BAV70L,onsemi,BAV70LT1G,"two, common cathode"
+1,diode,MBR0530,onsemi,MBR0530T1G,"e-paper boost, 30 V"
+1,diode,MBR0540,onsemi,MBR0540T1G,"40 V, 0.5 A"
+1,diode,SS1x-V,Vishay,SS12 SS16,"20 V to 60 V, 1 A"
+1,diode,SS3x-V,Vishay,SS32 SS36,"20 V to 60 V, 3 A"
+1,diode,US1M,MDD (Microdiode),US1M,"fast, 1000 V, 1 A"
+2,step-down,AP63203,Diodes,AP63203WU-7 AP63201WU-7,"32 V, 2 A, jellybean"
+2,step-down,AP63205,Diodes,AP63205WU-7,"32 V, 2 A, 5 V fixed"
+2,step-down,LMR51430,Texas Instruments,LMR51430XDDCR,"36 V, 3 A"
+2,step-down,MP2315,Monolithic Power Systems,MP2315GJ-Z,"24 V, 3 A, jellybean"
+2,step-down,TLV62568,Texas Instruments,TLV62568DBVR,"jellybean, 5 V, 1 A"
+2,step-down,TPS54302,Texas Instruments,TPS54302DDCR,"28 V, 3 A, jellybean"
+2,step-down,TPS560430,Texas Instruments,TPS560430XDBVR TPS560430X3FDBVR,"36 V, 0.6 A"
+2,step-down,TPS62130,Texas Instruments,TPS62130RGTR,"17 V, 3 A, small coil"
+2,step-down,TPS62160,Texas Instruments,TPS62160DSGR TPS62162DSGR,"17 V, 1 A"
+2,step-down,TPS62825,Texas Instruments,TPS62825DMQR TPS62826DMQR,"6 V, 2 and 3 A"
+2,step-down,TPS62840,Texas Instruments,TPS62840DLCR,e-paper: 60 nA
+2,step-down,TPS62933,Texas Instruments,TPS62933DRLR,"30 V, 3 A, small"
+2,logic,SN74LVC1G00,Texas Instruments,SN74LVC1G00DBVR,jellybean
+2,logic,SN74LVC1G07,Texas Instruments,SN74LVC1G07DBVR,open drain: level shifting
+2,logic,SN74LVC1G08,Texas Instruments,SN74LVC1G08DBVR,jellybean
+2,logic,SN74LVC1G125,Texas Instruments,SN74LVC1G125DBVR,three-state buffer
+2,logic,SN74LVC1G32,Texas Instruments,SN74LVC1G32DBVR,jellybean
+2,logic,SN74LVC1G34,Texas Instruments,SN74LVC1G34DBVR,buffer
+2,logic,SN74LVC2G14,Texas Instruments,SN74LVC2G14DBVR,two Schmitt inverters
+2,tvs,PRTR5V0U2X,Nexperia,"PRTR5V0U2X,215","USB, two lines"
+2,tvs,SMAJ,Littelfuse,SMAJ12A SMAJ24A SMAJ24CA SMAJ58A,"400 W, jellybean"
+2,tvs,TPD1E10B06,Texas Instruments,TPD1E10B06DPYR,"one line, buttons"
+2,tvs,TPD2E2U06,Texas Instruments,TPD2E2U06DRLR,"USB, two lines"
+2,tvs,TPD4E05U06,Texas Instruments,TPD4E05U06DQAR,"USB 3, HDMI"
+2,tvs,USBLC6-2,STMicroelectronics,USBLC6-2SC6,"USB, two lines, jellybean"
+3,connector,B-PH,JST,B2B-PH-K-S(LF)(SN) B3B-PH-K-S(LF)(SN) B4B-PH-K-S(LF)(SN),"cells and cables, upright"
+3,connector,B-XH,JST,B2B-XH-A(LF)(SN),"cables, 2.5 mm, upright"
+3,connector,B-XH-LONG,JST,B5B-XH-A(LF)(SN) B6B-XH-A(LF)(SN) B8B-XH-A(LF)(SN),"cables, balancing leads"
+3,connector,BM-SRSS,JST,BM04B-SRSS-TB(LF)(SN) BM06B-SRSS-TB(LF)(SN),"sensors, 1 mm, upright"
+3,connector,FH12,Hirose,FH12-24S-0.5SH(55) FH12-30S-0.5SH(55) FH12-40S-0.5SH(55),"flat cables: e-paper, displays"
+3,connector,S-PH-SM4,JST,S2B-PH-SM4-TB(LF)(SN) S4B-PH-SM4-TB(LF)(SN),"cells, lying, on the surface"
+3,connector,S-XH,JST,S2B-XH-A(LF)(SN) S3B-XH-A(LF)(SN) S4B-XH-A(LF)(SN),"cables, lying"
+3,connector,SM-SRSS,JST,SM02B-SRSS-TB(LF)(SN) SM03B-SRSS-TB(LF)(SN) SM06B-SRSS-TB(LF)(SN),"sensors, 1 mm"
+3,connector,SM04B-GHS,JST,SM04B-GHS-TB(LF)(SN),"robots, 1.25 mm, locks, four contacts"
+3,connector,U262-161N,XKB,U262-161N-4BVC11,"USB-C, cheap"
+3,connector,USB4105,GCT,USB4105-GF-A,"USB-C, 16 contacts"
+3,load-switch,LM66100,Texas Instruments,LM66100DCKR,"ideal diode, 1.5 A"
+3,load-switch,TPS2121,Texas Instruments,TPS2121RUXR TPS2120YFPR,"selects one of two supplies, 22 V"
+3,load-switch,TPS22860,Texas Instruments,TPS22860DBVR,2 nA leakage
+3,load-switch,TPS22917,Texas Instruments,TPS22917DBVR,"0.5 uA, 2 A"
+3,load-switch,TPS22919,Texas Instruments,TPS22919DCKR,"e-paper: 1.5 A, jellybean"
+3,load-switch,TPS2553,Texas Instruments,TPS2553DBVR TPS2552DBVR,"USB, limit by a resistor"
+3,charger,BQ21040,Texas Instruments,BQ21040DBVR,"jellybean, 0.8 A, SOT-23"
+3,charger,BQ24072,Texas Instruments,BQ24072RGTR BQ24073RGTR BQ24075RGTR,feeds the device beside the cell
+3,charger,BQ25185,Texas Instruments,BQ25185DLHR,"feeds the device, set by resistors"
+3,charger,TP4056,Top Power,TP4056-42-ESOP8,"1 A, thermistor, jellybean"
+3,charger,TP4057,Top Power,TP4057,"0.5 A, SOT-23, cheap"
+3,inductor,MWSA0603S,Sunlord,MWSA0603S-4R7MT MWSA0603S-2R2MT,"moulded, 7 mm, cheap"
+3,inductor,SRN4018,Bourns,SRN4018-4R7M SRN4018-100M,"half shielded, 4 mm"
+3,inductor,SWPA4030S,Sunlord,SWPA4030S100MT SWPA4030S4R7MT SWPA4030S220MT,"half shielded, 4 mm, cheap"
+4,mosfet,2N7002,JSCJ,2N7002,"60 V, small signals, jellybean"
+4,mosfet,BSS123L,onsemi,BSS123LT1G,"100 V, small signals"
+4,mosfet,DMG3415U,Diodes,DMG3415U-7,"P, 20 V, 1.8 V gate"
+4,mosfet,FDN340P,onsemi,FDN340P,"P, 20 V, jellybean"
+4,mosfet,IRLML0060,Infineon,IRLML0060TRPBF,"60 V, SOT-23, 92 mohm"
+4,mosfet,IRLML2502,Infineon,IRLML2502TRPBF,"20 V, 45 mohm at 4.5 V, jellybean"
+4,mosfet,IRLML6344,Infineon,IRLML6344TRPBF,"30 V, 29 mohm at 4.5 V"
+4,mosfet,IRLML6402,Infineon,IRLML6402TRPBF,"P, 20 V, 65 mohm, jellybean"
+4,mosfet,NTR4101P,onsemi,NTR4101PT1G,"P, 20 V, jellybean"
+4,step-up,MT3608L,Aerosemi,MT3608L,"jellybean, 22 V, 2 A"
+4,step-up,TPS61022,Texas Instruments,TPS61022RWUR,"8 A, from one cell"
+4,step-up,TPS61070,Texas Instruments,TPS61070DDCR,0.9 V start: one alkaline cell
+4,step-up,TPS61099,Texas Instruments,TPS61099DRVR TPS610995DRVR,1 uA: battery devices
+4,step-up,TPS61170,Texas Instruments,TPS61170DRVR,"38 V, 1.2 A"
+4,step-up,TPS61230A,Texas Instruments,TPS61230ARNSR,"5 V, 6 A"
+4,reference,ATL431,Texas Instruments,ATL431BIDBZR,shunt with 35 uA
+4,reference,REF34,Texas Instruments,REF3425IDBVR REF3433IDBVR,6 ppm/C: battery testers
+4,reference,REF35,Texas Instruments,REF35250QDBVR REF35330QDBVR,e-paper: 650 nA
+4,reference,TLV431,Texas Instruments,TLV431BIDBZR TLV431AIDBZR,1.24 V shunt
+4,supervisor,MAX809,Analog Devices,MAX809TEUR+T MAX809SEUR+T MAX809LEUR+T,"jellybean, three pins"
+4,supervisor,TLV803,Texas Instruments,TLV803SDBZR,"cheap, open drain, three pins"
+4,supervisor,TLV809E,Texas Instruments,TLV809EA29DBZR TLV809EA30DBZR,jellybean
+4,supervisor,TPS3808,Texas Instruments,TPS3808G01DBVR TPS3808G33DBVR,delay by a capacitor
+4,supervisor,TPS3840,Texas Instruments,TPS3840DL30DBVR TPS3840PL30DBVR,e-paper: 300 nA
+4,supervisor,TPS3890,Texas Instruments,TPS389033DSER TPS389001DSER,"1 %, delay by a capacitor"
+5,step-down,BD9G341,ROHM,BD9G341AEFJ-E2,"76 V, 3 A: robots at 48 V"
+5,step-down,LM5163,Texas Instruments,LM5163DDAR,"100 V, 0.5 A: robots at 48 V"
+5,step-down,LM5164,Texas Instruments,LM5164DDAR,"100 V, 1 A: robots at 48 V"
+5,step-down,LMR16020,Texas Instruments,LMR16020PDDAR,"60 V, 2 A"
+5,step-down,LMR33640,Texas Instruments,LMR33640ADDAR LMR33640DDDAR,"36 V, 4 A"
+5,step-down,LMR36520,Texas Instruments,LMR36520ADDAR,"65 V, 2 A"
+5,step-down,LMR38010,Texas Instruments,LMR38010FDDAR,"80 V, 1 A: robots at 48 V"
+5,step-down,TPS54340B,Texas Instruments,TPS54340BDDAR,"42 V, 3.5 A"
+5,gate-driver,IR2110,Infineon,IR2110STRPBF,"500 V, 2 A, jellybean"
+5,gate-driver,IRS2003,Infineon,IRS2003STRPBF,"200 V, dead time"
+5,gate-driver,LM5109B,Texas Instruments,LM5109BMAX/NOPB,"100 V half bridge, 1 A"
+5,gate-driver,UCC27282,Texas Instruments,UCC27282DRCR UCC27282DR,"120 V half bridge, 5 V"
+5,gate-driver,UCC27517,Texas Instruments,UCC27517DBVR,"one low side, 4 A"
+5,gate-driver,UCC27524,Texas Instruments,UCC27524DSDR,"two low sides, 5 A"
+5,h-bridge,DRV8212,Texas Instruments,DRV8212DSGR,"11 V, 4 A"
+5,h-bridge,DRV8231,Texas Instruments,DRV8231DDAR,"33 V, 3.7 A, current limit"
+5,h-bridge,DRV8251A,Texas Instruments,DRV8251ADDAR,"48 V, measures its current"
+5,h-bridge,DRV8838,Texas Instruments,DRV8838DSGR,"1.8 A, 11 V"
+5,h-bridge,DRV8871,Texas Instruments,DRV8871DDAR,"45 V, 3.6 A, limit by a resistor"
+5,h-bridge,DRV8874,Texas Instruments,DRV8874PWPR,"37 V, 6 A, current feedback"
+5,can,SN65HVD256,Texas Instruments,SN65HVD255DR SN65HVD256DR SN65HVD257DR,"5 V, fast loop"
+5,can,TCAN334,Texas Instruments,TCAN330DR TCAN334DR TCAN337DR,"3.3 V, CAN FD"
+5,can,TJA1044,NXP,TJA1044GT/3 TJA1044GT TJA1044T,"automotive, CAN FD"
+5,can,TJA1051,NXP,TJA1051T/3/1J,"jellybean, 3.3 V logic"
+5,can,TJA1057,NXP,TJA1057GT/3 TJA1057GT TJA1057T,"automotive, cheap"
+6,linear-regulator,HT7333-A,Holtek,HT7333-A HT7350-A,"battery: 4 uA, 12 V"
+6,linear-regulator,LP2985,Texas Instruments,LP2985-33DBVR LP2985-50DBVR,"jellybean, low noise"
+6,linear-regulator,ME6206,Microne,ME6206A33M3G,"jellybean, three pins"
+6,linear-regulator,MIC5504,Microchip,MIC5504-3.3YM5-TR,"jellybean, 300 mA"
+6,linear-regulator,TLV713P,Texas Instruments,TLV71333PDBVR TLV71318PDBVR,"cheap, without capacitors"
+6,linear-regulator,TLV761,Texas Instruments,TLV76133DCYR TLV76150DCYR,"SOT-223, better than 1117"
+6,linear-regulator,TLV767,Texas Instruments,TLV76733DRVR TLV76701DRVR,"16 V, 1 A"
+6,linear-regulator,TPS7A25,Texas Instruments,TPS7A2533DRVR TPS7A2501DRVR,"18 V, 2 uA"
+6,linear-regulator,XC6206,Torex,XC6206P332MR-G,"battery: 1 uA, three pins, jellybean"
+6,op-amp,LM2904B,Texas Instruments,LM2904BIDR LM2904BAIDR,"jellybean, 36 V"
+6,op-amp,LMV324,Texas Instruments,LMV324IDR,"four, 5 V"
+6,op-amp,OPA340,Texas Instruments,OPA340NA/3K OPA2340UA/2K5,"jellybean, rail to rail"
+6,op-amp,OPA376,Texas Instruments,OPA376AIDBVR OPA2376AIDR,"precise, low noise, 5 V"
+6,op-amp,TLV8802,Texas Instruments,TLV8802DGKR TLV8801DBVR,e-paper: 450 nA
+6,op-amp,TLV9001,Texas Instruments,TLV9001IDBVR,"jellybean, 5 V"
+6,op-amp,TLV9061,Texas Instruments,TLV9061IDBVR,"10 MHz, 5 V"
+6,op-amp,TLV9152,Texas Instruments,TLV9151IDBVR TLV9152IDR,"16 V, 4.5 MHz"
+6,efuse,TPS25200,Texas Instruments,TPS25200DRVR,"USB, clamps at 5.4 V"
+6,efuse,TPS25921A,Texas Instruments,TPS25921ADR TPS25921LDR,"18 V, 1.6 A"
+6,efuse,TPS2595,Texas Instruments,TPS259531DSGR TPS259541DSGR TPS259571DSGR,"18 V, 4 A, small"
+6,efuse,TPS2596,Texas Instruments,TPS259621DDAR TPS259631DDAR,"19 V, 2 A"
+6,inductor,DFE201612E,Murata,DFE201612E-2R2M=P2 DFE201612E-1R0M=P2,"2016, small converters"
+6,inductor,DFE252012F,Murata,DFE252012F-2R2M=P2 DFE252012F-1R0M=P2,"2520, small converters"
+6,inductor,SRN6045,Bourns,SRN6045-100M SRN6045-220M,"half shielded, 6 mm"
+6,inductor,XFL4020,Coilcraft,XFL4020-222MEC XFL4020-472MEC,"4 mm, low loss"
+7,buck-boost,RT6150B,Richtek,RT6150BGQW,"1 A, one cell to 3.3 V, cheap"
+7,buck-boost,TPS63000,Texas Instruments,TPS63000DRCR TPS63001DRCR TPS63002DRCR,"1.8 A, one cell to 3.3 V"
+7,buck-boost,TPS63020,Texas Instruments,TPS63020DSJR,"4 A, one cell to 3.3 V"
+7,buck-boost,TPS63030,Texas Instruments,TPS63030DSKR TPS63031DSKR,"1 A, small"
+7,buck-boost,TPS63060,Texas Instruments,TPS63060DSCR TPS63061DSCR,"12 V, 2 A"
+7,buck-boost,TPS63070,Texas Instruments,TPS63070RNMR TPS630701RNMR,"16 V, 2 A"
+7,buck-boost,TPS631000,Texas Instruments,TPS631000DRLR,"1.5 A, cheap"
+7,buck-boost,TPS63900,Texas Instruments,TPS63900DSKR,e-paper: 75 nA
+7,load-switch,LM66200,Texas Instruments,LM66200DRLR,"two supplies, ideal diodes"
+7,load-switch,MAX40200,Analog Devices,MAX40200AUK+T,"ideal diode, 1 A"
+7,load-switch,SY6288,Silergy,SY6288C20AAC SY6288D20AAC,"USB, 2 A, cheap"
+7,load-switch,TPS22810,Texas Instruments,TPS22810DBVR,"18 V, 2 A"
+7,load-switch,TPS22965,Texas Instruments,TPS22965DSGR,6 A
+7,step-down,AP63300,Diodes,AP63300WU-7 AP63301WU-7,"32 V, 3 A"
+7,step-down,LMR14030,Texas Instruments,LMR14030SDDAR,"40 V, 3.5 A"
+7,step-down,LMR36510,Texas Instruments,LMR36510ADDAR,"65 V, 1 A"
+7,step-down,LMR50410,Texas Instruments,LMR50410XDBVR,"36 V, 1 A"
+7,step-down,MP1470,Monolithic Power Systems,MP1470GJ-Z,"16 V, 2 A"
+7,step-down,SY8113B,Silergy,SY8113BADC,"18 V, 3 A, cheap"
+7,step-down,TPS56637,Texas Instruments,TPS56637RPAR,"28 V, 6 A"
+7,step-down,TPS62082,Texas Instruments,TPS62082DSGR TPS62080DSGR,"6 V, 1.2 A"
+7,supervisor,NCP303,onsemi,NCP303LSN29T1G NCP303LSN30T1G,"500 nA, delay by a capacitor"
+7,supervisor,TPS3430,Texas Instruments,TPS3430WDRCR,"watchdog, set by a capacitor"
+7,supervisor,TPS3710,Texas Instruments,TPS3710DDCR,"18 V, for a divider"
+7,supervisor,TPS3803,Texas Instruments,TPS3803-01DCKR TPS3803G15DCKR,"for a divider, cheap"
+8,mosfet,AON6240,AOS,AON6240,"40 V, 1.6 mohm"
+8,mosfet,AON6260,AOS,AON6260,"60 V, 2.4 mohm"
+8,mosfet,AON6512,AOS,AON6512,"30 V, 1.7 mohm"
+8,mosfet,BSC010N04LS,Infineon,BSC010N04LSATMA1,"40 V, 1 mohm"
+8,mosfet,BSC027N10NS5,Infineon,BSC027N10NS5ATMA1,"100 V, 2.7 mohm: motors at 48 V"
+8,mosfet,BSC030N08NS5,Infineon,BSC030N08NS5ATMA1,"80 V, 3 mohm: motors at 48 V"
+8,mosfet,CSD18532Q5B,Texas Instruments,CSD18532Q5B,"60 V, 2.5 mohm"
+8,mosfet,CSD18540Q5B,Texas Instruments,CSD18540Q5B,"60 V, 1.8 mohm: motors"
+8,mosfet,CSD19531Q5A,Texas Instruments,CSD19531Q5A,"100 V, 5.3 mohm"
+8,mosfet,CSD19532Q5B,Texas Instruments,CSD19532Q5B,"100 V, 4 mohm: motors at 48 V"
+8,mosfet,CSD19538Q3A,Texas Instruments,CSD19538Q3A,"100 V, small, cheap"
+8,mosfet,FDMS86180,onsemi,FDMS86180,"100 V, 3.2 mohm"
+8,mosfet,NTMFS5C628NL,onsemi,NTMFS5C628NLT1G,"60 V, 2.4 mohm"
+8,gate-driver,DRV8328,Texas Instruments,DRV8328ARUYR,"three phases, 60 V"
+8,gate-driver,DRV8329,Texas Instruments,DRV8329AREER,"three phases, 60 V, amplifier"
+8,gate-driver,IRS21867,Infineon,IRS21867STRPBF,"600 V, 4 A"
+8,gate-driver,LM5108,Texas Instruments,LM5108DRCR,"100 V half bridge, interlock"
+8,gate-driver,UCC27201A,Texas Instruments,UCC27201ADDAR UCC27201ADR,"120 V half bridge, 3 A"
+8,gate-driver,UCC27424,Texas Instruments,UCC27424DR,"two low sides, 4 A"
+8,connector,430450,Molex,0430450200 0430450400,"3 mm, 5 A, two rows"
+8,connector,436500,Molex,0436500200 0436500300,"3 mm, 5 A, lying"
+8,connector,B-VH,JST,B2P-VH(LF)(SN) B3P-VH(LF)(SN) B4P-VH(LF)(SN),"10 A, 3.96 mm"
+8,connector,MKDS-1.5,Phoenix Contact,1715721 1715734,"screws, 5.08 mm, 17.5 A"
+8,connector,MSTB-2.5,Phoenix Contact,1757019 1757022,its plug
+8,connector,MSTBA-2.5,Phoenix Contact,1757242 1757255,"pluggable, 5.08 mm, 12 A"
+9,bipolar,BC807L,onsemi,BC807-25LT1G BC807-40LT1G,"500 mA, PNP"
+9,bipolar,BC817L,onsemi,BC817-25LT1G BC817-40LT1G,500 mA
+9,bipolar,BC847BDW1,onsemi,BC847BDW1T1G BC847CDW1T1G,two NPN
+9,bipolar,MMBT2222AL,onsemi,MMBT2222ALT1G,"jellybean, 600 mA"
+9,bipolar,MMBT2907AL,onsemi,MMBT2907ALT1G,"jellybean, PNP"
+9,bipolar,MMBT3904,JSCJ,MMBT3904,jellybean
+9,bipolar,MMBTA42L,onsemi,MMBTA42LT1G,300 V
+9,bipolar,MMUN2111L,onsemi,MMUN2111LT1G,PNP with resistors inside
+9,bipolar,MMUN2211L,onsemi,MMUN2211LT1G,"resistors inside, 10 k and 10 k"
+9,connector,10118194,Amphenol ICC,10118194-0001LF,micro-USB
+9,connector,BU2032SM,MPD,BU2032SM-HD-G,"CR2032, on the surface"
+9,connector,DM3AT,Hirose,DM3AT-SF-PEJM5,"microSD, ejects"
+9,connector,FTSH-105,Samtec,FTSH-105-01-L-DV-K,"debug plug, 1.27 mm"
+9,connector,KEYSTONE-1042,Keystone,1042,18650 holder
+9,connector,KEYSTONE-3034,Keystone,3034,"CR2032, on the surface"
+9,connector,PJ-102,CUI Devices,PJ-102AH,"barrel jack, 5 A"
+9,connector,TSW-103,Samtec,TSW-103-07-G-S TSW-104-07-G-S TSW-106-07-G-S,"pin headers, 2.54 mm"
+9,switch,B3U,Omron,B3U-1000P,"button, 3 x 2.5 mm"
+9,switch,PTS645,C&K,PTS645SM43SMTR92_LFS,"button, 6 mm"
+9,switch,PTS810,C&K,PTS810_SJM_250_SMTR_LFS,"button, 4.2 x 3.2 mm"
+9,switch,SKQG,Alps Alpine,SKQGABE010,"button, 5.2 mm"
+9,charger,BQ25100,Texas Instruments,BQ25100YFPR,very small cells
+9,charger,BQ25302,Texas Instruments,BQ25302RTER,"switching, 2 A"
+9,charger,CN3065,Consonance,CN3065,"solar, one cell, 0.5 A"
+9,charger,MCP73871,Microchip,MCP73871-2CCI/ML MCP73871T-2CCI/ML,feeds the device beside the cell
+10,diode,1N5819HW,Diodes,1N5819HW-7-F,"40 V, 1 A, SOD-123"
+10,diode,B340A,Diodes,B340A-13-F,"40 V, 3 A, jellybean"
+10,diode,BAS16L,onsemi,BAS16LT1G,jellybean
+10,diode,BAW56L,onsemi,BAW56LT1G,"two, common anode"
+10,diode,MBRS340,onsemi,MBRS340T3G,"40 V, 3 A"
+10,diode,PMEG3020ER,Nexperia,"PMEG3020ER,115 PMEG2010ER,115","low loss, SOD-123W"
+10,diode,RB521S30,onsemi,RB521S30T1G,"30 V, 0.2 A, tiny"
+10,diode,SS34,MDD (Microdiode),SS34,"40 V, 3 A, SMA, jellybean"
+10,step-down,AP64350,Diodes,AP64350SP-13 AP64351SP-13,"40 V, 3.5 A"
+10,step-down,LM2675,Texas Instruments,LM2675MX-5.0/NOPB LM2675MX-ADJ/NOPB,"40 V, 1 A, jellybean"
+10,step-down,LMZM23601,Texas Instruments,LMZM23601V3SILR LMZM23601V5SILR,"module, 36 V, 1 A"
+10,step-down,MP9486A,Monolithic Power Systems,MP9486AGN-Z,"100 V, 1 A: robots at 48 V"
+10,step-down,TPS54260,Texas Instruments,TPS54260DGQR,"60 V, 2.5 A"
+10,step-down,TPS82130,Texas Instruments,TPS82130SILR,"with its coil inside, 17 V, 3 A"
+10,step-down,XL2596,XLSEMI,XL2596S-5.0E1 XL2596S-ADJE1,"40 V, 3 A, jellybean"
+10,step-down,XL7015,XLSEMI,XL7015E1,"80 V, 0.8 A, cheap"
+10,inductor,IHLP2525CZ,Vishay,IHLP2525CZER4R7M01 IHLP2525CZER2R2M01,"moulded, 6.5 mm"
+10,inductor,SRP7028A,Bourns,SRP7028A-4R7M SRP7028A-2R2M,"moulded, 7 mm"
+10,inductor,SRR1260,Bourns,SRR1260-100M SRR1260-470M,"shielded, 12.5 mm"
+10,inductor,SWPA6045S,Sunlord,SWPA6045S100MT SWPA6045S220MT,"half shielded, 6 mm, cheap"
+10,inductor,XAL6060,Coilcraft,XAL6060-472MEC XAL6060-103MEC,"moulded, 6 mm, low loss"
+10,ptc,MF-MSMF,Bourns,MF-MSMF050-2 MF-MSMF110-2 MF-MSMF200-2,"1812, USB"
+10,ptc,MF-NSMF,Bourns,MF-NSMF050-2 MF-NSMF110-2,1206
+10,ptc,MF-PSMF,Bourns,MF-PSMF050X-2 MF-PSMF110X-2,0805
+10,ptc,MF-R,Bourns,MF-R050 MF-R110 MF-R250,"wired, 60 V"
+11,level-shifter,LSF0204,Texas Instruments,LSF0204PWR,"four lines, through transistors"
+11,level-shifter,PCA9306,Texas Instruments,PCA9306DCUR,I2C
+11,level-shifter,SN74AVC4T245,Texas Instruments,SN74AVC4T245PWR,"four lines, direction pin"
+11,level-shifter,SN74LVC1T45,Texas Instruments,SN74LVC1T45DBVR,"one line, direction pin"
+11,level-shifter,SN74LVC2T45,Texas Instruments,SN74LVC2T45DCUR,"two lines, 5 V"
+11,level-shifter,TXB0102,Texas Instruments,TXB0102DCUR,"two lines, finds the direction"
+11,level-shifter,TXB0108,Texas Instruments,TXB0108PWR,"eight lines, finds the direction"
+11,level-shifter,TXS0104E,Texas Instruments,TXS0104EPWR,"four lines, open drain"
+11,level-shifter,TXU0104,Texas Instruments,TXU0104PWR,"four lines, fixed direction"
+11,analog-switch,FSUSB42,onsemi,FSUSB42MUX,USB 2.0
+11,analog-switch,SN74LVC1G66,Texas Instruments,SN74LVC1G66DBVR,one switch
+11,analog-switch,TMUX1108,Texas Instruments,TMUX1108PWR,"one of eight, picoamperes"
+11,analog-switch,TS3USB30E,Texas Instruments,TS3USB30EDGSR,USB 2.0
+11,analog-switch,TS5A23157,Texas Instruments,TS5A23157DGSR,two of two
+11,analog-switch,TS5A3157,Texas Instruments,TS5A3157DBVR TS5A3157DCKR,"one of two, 10 ohm"
+11,logic,SN74LVC07A,Texas Instruments,SN74LVC07APWR SN74LVC07ADR,six open-drain buffers
+11,logic,SN74LVC08A,Texas Instruments,SN74LVC08APWR SN74LVC08ADR,four gates
+11,logic,SN74LVC125A,Texas Instruments,SN74LVC125APWR SN74LVC125ADR,four three-state buffers
+11,logic,SN74LVC14A,Texas Instruments,SN74LVC14APWR SN74LVC14ADR,six Schmitt inverters
+11,logic,SN74LVC244A,Texas Instruments,SN74LVC244APWR,eight buffers
+11,logic,SN74LVC245A,Texas Instruments,SN74LVC245APWR,"eight, both ways"
+11,op-amp,OPA320,Texas Instruments,OPA320AIDBVR OPA2320AIDR,"5 V, 20 MHz"
+11,op-amp,OPA365,Texas Instruments,OPA365AIDBVR OPA2365AIDR,"50 MHz, 5 V"
+11,op-amp,TLV2371,Texas Instruments,TLV2371IDBVR TLV2372IDR TLV2374IDR,"16 V, rail to rail"
+11,op-amp,TLV9102,Texas Instruments,TLV9101IDBVR TLV9102IDR TLV9104IDR,"16 V, 1 MHz"
+12,rs485,MAX13487E,Analog Devices,MAX13487EESA+T,finds the direction by itself
+12,rs485,MAX485,Analog Devices,MAX485ESA+T MAX485CSA+T,"jellybean, 5 V"
+12,rs485,SN65HVD1781,Texas Instruments,SN65HVD1781DR,bears 70 V
+12,rs485,SN65HVD3082E,Texas Instruments,SN65HVD3082EDR,"5 V, low power"
+12,rs485,SN75176B,Texas Instruments,SN75176BDR,"jellybean, 5 V"
+12,rs485,ST3485EB,STMicroelectronics,ST3485EBDR,3.3 V
+12,rs485,THVD1406,Texas Instruments,THVD1406DR,finds the direction by itself
+12,rs485,THVD1410,Texas Instruments,THVD1410DR,"3.3 V to 5 V, slow"
+12,rs485,THVD1429,Texas Instruments,THVD1429DR THVD1419DR,with surge protection inside
+12,rs485,THVD1450,Texas Instruments,THVD1450DR,"3.3 V to 5 V, 50 Mbit/s"
+12,tvs,ESD2CAN24-Q1,Texas Instruments,ESD2CAN24DBZRQ1,"CAN, automotive"
+12,tvs,ESD9B,onsemi,ESD9B5.0ST5G ESD9B3.3ST5G,"both ways, tiny"
+12,tvs,PESD1CAN,Nexperia,"PESD1CAN,215","CAN, automotive"
+12,tvs,SM05,onsemi,SM05T1G SM12T1G,"two lines, 300 W"
+12,tvs,SMCJ,Vishay,SMCJ24A SMCJ36A SMCJ58A,1500 W
+12,tvs,SMDJ,Littelfuse,SMDJ24A SMDJ48A SMDJ58A,3000 W: robots at 48 V
+12,tvs,SZNUP2105,onsemi,SZNUP2105LT1G,"automotive, CAN"
+12,tvs,TPD2E007,Texas Instruments,TPD2E007DCKR,"RS-232, RS-485"
+12,connector,B-PH-SM4,JST,B2B-PH-SM4-TB(LF)(SN),"cells, upright, on the surface"
+12,connector,B2PS-VH,JST,B2PS-VH(LF)(SN),"10 A, lying"
+12,connector,BM-GHS,JST,BM04B-GHS-TBT(LF)(SN) BM06B-GHS-TBT(LF)(SN),"robots, 1.25 mm, upright"
+12,connector,MC-1.5-G,Phoenix Contact,1803277 1803280,"pluggable, 3.81 mm, 8 A"
+12,connector,MC-1.5-ST,Phoenix Contact,1803578 1803581,its plug
+12,connector,SM02B-GHS,JST,SM02B-GHS-TB(LF)(SN) SM05B-GHS-TB(LF)(SN),"robots, 1.25 mm, locks"
+12,connector,WAGO-236,WAGO,236-402,"springs, 5 mm"
+13,reference,ADR34,Analog Devices,ADR3425ARJZ-R7 ADR3433ARJZ-R7,"8 ppm/C, 100 uA"
+13,reference,LM4040,Texas Instruments,LM4040C25IDBZR LM4040C30IDBZR,"shunt, fixed"
+13,reference,LM4128,Texas Instruments,LM4128AMFX-2.5/NOPB LM4128CMFX-3.3/NOPB,cheap series reference
+13,reference,LT1009,Texas Instruments,LT1009CDR LT1009IDR,2.5 V shunt
+13,reference,LTC6655,Analog Devices,LTC6655BHMS8-2.5#PBF,battery testers: 2 ppm/C
+13,reference,REF31,Texas Instruments,REF3125AIDBZR REF3133AIDBZR,15 ppm/C
+13,reference,TL431,Texas Instruments,TL431ACDBZR,"jellybean, shunt"
+13,op-amp,AD8628,Analog Devices,AD8628ARTZ-REEL7 AD8629ARZ-REEL7,"zero drift, 5 V"
+13,op-amp,LTC2057,Analog Devices,LTC2057HS8#PBF,"zero drift, 60 V"
+13,op-amp,OPA188,Texas Instruments,OPA188AIDBVR,"36 V, zero drift"
+13,op-amp,OPA189,Texas Instruments,OPA189IDBVR OPA2189IDR,"36 V, zero drift, 14 MHz"
+13,op-amp,OPA192,Texas Instruments,OPA192IDBVR OPA2192IDR,"36 V, more precise"
+13,op-amp,OPA197,Texas Instruments,OPA197IDBVR OPA2197IDR,"36 V, precise: bench supplies"
+13,op-amp,OPA548,Texas Instruments,OPA548FKTWT OPA548T,bench supplies: 3 A
+13,op-amp,OPA551,Texas Instruments,OPA551UA/2K5 OPA552UA/2K5,"60 V, 200 mA"
+13,comparator,LM2903,Texas Instruments,LM2903DR LM2903AVQDR,"jellybean, automotive range"
+13,comparator,TLV1701,Texas Instruments,TLV1701AIDBVR TLV1702AIDGKR,"36 V, small"
+13,comparator,TLV3012,Texas Instruments,TLV3012AIDBVR,with reference inside
+13,comparator,TLV3201,Texas Instruments,TLV3201AIDBVR TLV3202AIDGKR,"40 ns, 5 V"
+13,comparator,TLV7031,Texas Instruments,TLV7031DBVR TLV7041DBVR,e-paper: 335 nA
+13,linear-regulator,LM1085,Texas Instruments,LM1085ISX-3.3/NOPB LM1085ISX-ADJ/NOPB,3 A
+13,linear-regulator,LP2951,Texas Instruments,LP2951DR LP2951-33DR,"30 V, adjustable"
+13,linear-regulator,LT3045,Analog Devices,LT3045EDD#PBF LT3045EMSE#PBF,bench supply: lowest noise
+13,linear-regulator,TPS7A49,Texas Instruments,TPS7A4901DGNR,"bench supply: low noise, 36 V"
+13,linear-regulator,TPS7A91,Texas Instruments,TPS7A9101DSKR,"1 A, low noise"
+14,led,19-213-Y2C,Everlight,19-213/Y2C-CQ2R2L/3T(CY),"yellow, 0603, jellybean"
+14,led,19-217-BHC,Everlight,19-217/BHC-ZL1M2RY/3T,"blue, 0603, jellybean"
+14,led,19-217-GHC,Everlight,19-217/GHC-YR1S2/3T,"green, 0603, jellybean"
+14,led,19-217-R6C,Everlight,19-217/R6C-AL1M2VY/3T,"red, 0603, jellybean"
+14,led,19-237-RGB,Everlight,19-237/R6GHBHC-A01/2T,"three colours, small"
+14,led,KT-0603G,KENTO,KT-0603G,"green, 0603, cheap"
+14,led,LTST-C191KGKT,Lite-On,LTST-C191KGKT,"green, 0603, thin"
+14,led,LTST-C191KRKT,Lite-On,LTST-C191KRKT,"red, 0603, thin"
+14,led,TSAL6200,Vishay,TSAL6200,"infrared, 940 nm"
+14,mosfet,AO4407A,AOS,AO4407A,"P, 30 V, 12 A"
+14,mosfet,AO4485,AOS,AO4485,"P, 40 V, 10 A"
+14,mosfet,AO4614B,AOS,AO4614B,"N and P, 40 V: bridges"
+14,mosfet,AO4616,AOS,AO4616,"N and P, 30 V: bridges"
+14,mosfet,AOD409,AOS,AOD409,"P, 60 V, 26 A"
+14,mosfet,AOD4185,AOS,AOD4185,"P, 40 V, 40 A"
+14,mosfet,CSD25310Q2,Texas Instruments,CSD25310Q2,"P, 20 V"
+14,mosfet,CSD25402Q3A,Texas Instruments,CSD25402Q3A,"P, 20 V, 9 mohm"
+14,mosfet,FDS4435BZ,onsemi,FDS4435BZ,"P, 30 V, 8.8 A"
+14,mosfet,IRF7319,Infineon,IRF7319TRPBF,"N and P, 30 V: bridges"
+14,switch,D2F,Omron,D2F-01L D2F-L,"limit switch, small: printers"
+14,switch,JS202011,C&K,JS202011CQN JS202011SCQN,"slide switch, two poles"
+14,switch,PCM12,C&K,PCM12SMTR,"slide switch, lying, small"
+14,switch,PEC11R,Bourns,PEC11R-4215F-S0024 PEC11R-4220F-S0024,encoder with button
+14,switch,SS-5GL,Omron,SS-5GL SS-5GL2,limit switch: printers
+14,switch,TL3342,E-Switch,TL3342F260QG,"button, 5.2 mm"
+15,crystal,7M-TXC,TXC,7M-12.000MAAJ-T 7M-25.000MAAJ-T,3225
+15,crystal,ABM3B,Abracon,ABM3B-8.000MHZ-B2-T ABM3B-12.000MHZ-B2-T,5032
+15,crystal,ABM8,Abracon,ABM8-16.000MHZ-B2-T ABM8-25.000MHZ-B2-T,3225
+15,crystal,ABS07,Abracon,ABS07-32.768KHZ-T,"32.768 kHz, 3215"
+15,crystal,CSTNE16M0V,Murata,CSTNE16M0V530000R0,"ceramic, capacitors inside"
+15,crystal,CSTNE8M00G,Murata,CSTNE8M00G550000R0 CSTNE12M0G550000R0,"ceramic, capacitors inside"
+15,crystal,ECS-34B,ECS,ECS-.327-12.5-34B-TR,"32.768 kHz, 3215"
+15,crystal,X3225-YXC,YXC,X322516MLB4SI,"3225, 16 MHz, cheap"
+15,oscillator,ASDMB,Abracon,ASDMB-25.000MHZ-LC-T,"2520, silicon"
+15,oscillator,ASE,Abracon,ASE-25.000MHZ-LC-T,"3225, 3.3 V"
+15,oscillator,SIT1552,SiTime,SIT1552AI-JE-DCC-32.768E,"32.768 kHz, 5 ppm, 1 uA"
+15,logic,SN74AHCT245,Texas Instruments,SN74AHCT245PWR,LED matrices: 3.3 V to 5 V
+15,logic,SN74HC00,Texas Instruments,SN74HC00DR,jellybean
+15,logic,SN74HC125,Texas Instruments,SN74HC125DR,jellybean
+15,logic,SN74HC32,Texas Instruments,SN74HC32DR,jellybean
+15,logic,SN74HCT04,Texas Instruments,SN74HCT04DR,jellybean at 5 V
+15,logic,SN74HCT244,Texas Instruments,SN74HCT244PWR SN74HCT244DWR,eight buffers at 5 V
+15,step-up,SX1308,Suosemi,SX1308,"28 V, 2 A, cheap"
+15,step-up,TLV61046A,Texas Instruments,TLV61046ADBVR,28 V: displays
+15,step-up,TLV61220,Texas Instruments,TLV61220DBVR,0.7 V start
+15,step-up,TLV61225,Texas Instruments,TLV61225DCKR,"3.3 V fixed, one cell"
+15,step-up,TPS55340,Texas Instruments,TPS55340RTER TPS55340PWPR,"40 V, 5 A"
+15,step-up,TPS61089,Texas Instruments,TPS61089RNRR,"7 A, 12.6 V"
+15,step-up,TPS61200,Texas Instruments,TPS61200DRCR TPS61201DRCR TPS61202DRCR,"0.3 V: solar, one cell"
+15,step-up,XL6009,XLSEMI,XL6009E1,"60 V, 4 A, jellybean"
+16,hall-switch,A1120,Allegro,A1120LLHLX-T A1120LUA-T,"24 V, one pole"
+16,hall-switch,DRV5013,Texas Instruments,DRV5013ADQDBZR DRV5013AGQDBZR,latch: brushless motors
+16,hall-switch,DRV5015,Texas Instruments,DRV5015A1QDBZR DRV5015A2QDBZR,"latch, fast, sensitive"
+16,hall-switch,DRV5023,Texas Instruments,DRV5023AJQDBZR DRV5023FAQDBZR,"38 V, one pole"
+16,hall-switch,DRV5032,Texas Instruments,DRV5032FADBZR,"battery: 1.6 uA, either pole"
+16,hall-switch,DRV5033,Texas Instruments,DRV5033FAQDBZR DRV5033AJQDBZR,"38 V, either pole"
+16,hall-switch,TMAG5110,Texas Instruments,TMAG5110A2AQDBVR,two outputs: direction of a motor
+16,hall-switch,TMAG5231,Texas Instruments,TMAG5231B1DQDBZR,battery: lids
+16,hall-switch,US1881,Melexis,US1881LSE-AAA-000-RE US1881LUA-AAA-000-BU,latch: brushless motors
+16,hall-linear,DRV5053,Texas Instruments,DRV5053VAQDBZR DRV5053RAQDBZR,"38 V, output against ground"
+16,hall-linear,DRV5056,Texas Instruments,DRV5056A4QDBZR DRV5056A3QDBZR,"one pole, ratiometric"
+16,hall-linear,SS49E,Honeywell,SS49E SS39ET,jellybean
+16,hall-linear,TMAG5253,Texas Instruments,TMAG5253BA3IQDMRR,"small, fast"
+16,angle-sensor,TMAG6180-Q1,Texas Instruments,TMAG6180EDGKRQ1,"automotive, sine and cosine"
+16,angle-sensor,TMAG6181-Q1,Texas Instruments,TMAG6181EDGKRQ1,"automotive, sine and cosine, counts turns"
+16,h-bridge,A4953,Allegro,A4953ELJTR-T,"40 V, 2 A, current limit"
+16,h-bridge,DRV8262,Texas Instruments,DRV8262DDWR,"two bridges, 60 V, 8 A: robots"
+16,h-bridge,DRV8848,Texas Instruments,DRV8848PWPR,"two bridges, 18 V"
+16,h-bridge,DRV8872,Texas Instruments,DRV8872DDAR,"45 V, 3.6 A, fault pin"
+16,h-bridge,TB67H450,Toshiba,"TB67H450FNG,EL","44 V, 3.5 A, current limit"
+16,mosfet,AOTL66912,AOS,AOTL66912,"100 V, 1.7 mohm: motors at 48 V"
+16,mosfet,CSD88584Q5DC,Texas Instruments,CSD88584Q5DC,40 V half bridge: motors
+16,mosfet,CSD88599Q5DC,Texas Instruments,CSD88599Q5DC,60 V half bridge: motors
+16,mosfet,IAUT300N08S5N012,Infineon,IAUT300N08S5N012ATMA2,"automotive, 80 V, 1.2 mohm"
+16,mosfet,IPT007N06N,Infineon,IPT007N06NATMA1,"60 V, 0.7 mohm, TOLL"
+17,optocoupler,4N35M,onsemi,4N35SM 4N35SR2M,with base
+17,optocoupler,6N137M,onsemi,6N137SM 6N137SDM,10 Mbit/s
+17,optocoupler,EL357N,Everlight,EL357N(C)(TA)-G,"flat, jellybean"
+17,optocoupler,EL817S,Everlight,EL817S1(C)(TU)-F,jellybean
+17,optocoupler,HCPL-3120,Broadcom,HCPL-3120-500E HCPL-3120-000E,"gate driver, 2.5 A"
+17,optocoupler,LTV-817S,Lite-On,LTV-817S-TA1-C,"jellybean, rank C"
+17,optocoupler,MOC3063M,onsemi,MOC3063SM MOC3063SR2M,triac: heaters
+17,optocoupler,SFH617A,Vishay,SFH617A-3X007T,5.3 kV
+17,optocoupler,TLP2361,Toshiba,"TLP2361(TPL,E","15 Mbit/s, 3.3 V"
+17,optocoupler,TLP291,Toshiba,"TLP291(GB-TP,SE TLP291(GR-TP,SE",small
+17,digital-isolator,ADUM1201,Analog Devices,ADUM1201ARZ-RL7 ADUM1201BRZ-RL7,one each way
+17,digital-isolator,ISO1540,Texas Instruments,ISO1540DR ISO1541DR,I2C
+17,digital-isolator,ISO1640,Texas Instruments,ISO1640BDR ISO1641BDR,"I2C, better"
+17,digital-isolator,ISO6721,Texas Instruments,ISO6721BDR ISO6721FBDR,"one each way, cheap"
+17,digital-isolator,ISO6741,Texas Instruments,ISO6741DWR,"SPI, cheap"
+17,digital-isolator,ISO7710,Texas Instruments,ISO7710DR,one channel
+17,digital-isolator,ISO7721,Texas Instruments,ISO7721DR ISO7721FDR,one each way: serial line
+17,digital-isolator,ISO7741,Texas Instruments,ISO7741DWR ISO7741DBQR,SPI
+17,digital-isolator,ISO7762,Texas Instruments,ISO7762DWR,six channels
+17,connector,1050170001,Molex,1050170001,micro-USB
+17,connector,1054500101,Molex,1054500101,"USB-C, 24 contacts"
+17,connector,DF40C-30,Hirose,DF40C-30DS-0.4V(51),"board to board, 0.4 mm"
+17,connector,DF40C-30P,Hirose,DF40C-30DP-0.4V(51),its other half
+17,connector,USB4085,GCT,USB4085-GF-A,"USB-C, through the board"
+17,connector,USB4135,GCT,USB4135-GF-A,USB-C for power only
+18,logic,74HCT125,Nexperia,"74HCT125D,653 74HCT125PW,118",LEDs: 3.3 V to 5 V
+18,logic,74HCT14,Nexperia,"74HCT14D,653 74HCT14PW,118",six Schmitt inverters at 5 V
+18,logic,CD40106B,Texas Instruments,CD40106BM96,15 V Schmitt inverters
+18,logic,CD4093B,Texas Instruments,CD4093BM96,15 V Schmitt gates
+18,logic,SN7407,Texas Instruments,SN7407DR,30 V open collector
+18,logic,SN74AHCT1G125,Texas Instruments,SN74AHCT1G125DBVR,LEDs: 3.3 V to 5 V
+18,logic,SN74LVC2G125-Q1,Texas Instruments,CLVC2G125IDCURQ1,automotive
+18,linear-regulator,AP2127,Diodes,AP2127K-3.3TRG1 AP2127K-1.8TRG1,"jellybean, 300 mA"
+18,linear-regulator,L78,STMicroelectronics,L7805CV L7812CV L7805CDT-TR,"jellybean, 35 V, TO-220"
+18,linear-regulator,NCV8664C,onsemi,NCV8664CST50T3G NCV8664CST33T3G,"automotive, 45 V"
+18,linear-regulator,TLV702-Q1,Texas Instruments,TLV70233QDBVRQ1,"automotive, 300 mA"
+18,linear-regulator,TPS7A16,Texas Instruments,TPS7A1633DGNR TPS7A1650DGNR TPS7A1601DGNR,"60 V, 5 uA: robots"
+18,linear-regulator,TPS7B69-Q1,Texas Instruments,TPS7B6933QDBVRQ1 TPS7B6950QDBVRQ1,"automotive, SOT-23"
+18,linear-regulator,TPS7B82-Q1,Texas Instruments,TPS7B8233QDGNRQ1 TPS7B8250QDGNRQ1,"automotive, 40 V, always on"
+18,linear-regulator,UA78M,Texas Instruments,UA78M33CDCYR UA78M05CDCYR,"jellybean, 25 V"
+18,step-down,LM5164-Q1,Texas Instruments,LM5164QDDARQ1,"automotive, 100 V, 1 A"
+18,step-down,LM53601-Q1,Texas Instruments,LM53601AQDSXRQ1,"automotive, 36 V, 1 A"
+18,step-down,LMR14050-Q1,Texas Instruments,LMR14050SQDDARQ1,"automotive, 40 V, 5 A"
+18,step-down,LMR43610-Q1,Texas Instruments,LMR43610MSC5RPERQ1,"automotive, 36 V, 1 A"
+18,step-down,TPS54360-Q1,Texas Instruments,TPS54360QDDARQ1,"automotive, 60 V, 3.5 A"
+18,efuse,TPS25924,Texas Instruments,TPS259240DRCR TPS259241DRCR,"12 V, 5 A"
+18,efuse,TPS25982,Texas Instruments,TPS259824ONRGER TPS259827ONRGER,"24 V, 15 A"
+18,efuse,TPS2640,Texas Instruments,TPS26400RHFR,"42 V, 2 A"
+18,efuse,TPS2662,Texas Instruments,TPS26624DRCR TPS26625DRCR,"60 V, 0.8 A"
+18,efuse,TPS2663,Texas Instruments,TPS26630RGER TPS26633RGER,"60 V, 6 A: robots"
+19,zener,1SMB59,onsemi,1SMB5918BT3G 1SMB5929BT3G,3 W
+19,zener,BZT52C,Zhuhai Hongjiacheng,BZT52C5V1,"SOD-123, cheap"
+19,zener,BZX384,Nexperia,"BZX384-C3V3,115 BZX384-C5V1,115 BZX384-C12,115",SOD-323 series
+19,zener,BZX84L,onsemi,BZX84C3V3LT1G BZX84C12LT1G,"jellybean series, SOT-23"
+19,zener,MM3Z,onsemi,MM3Z3V3T1G MM3Z5V1T1G MM3Z12VT1G,small series
+19,zener,MMSZ52,onsemi,MMSZ5231BT1G MMSZ5245BT1G,"jellybean series, SOD-123"
+19,tvs,PESD5V0S1BA,Nexperia,"PESD5V0S1BA,115","one line, both ways"
+19,tvs,RCLAMP0524P,Semtech,RCLAMP0524P.TCT,"USB 3, HDMI"
+19,tvs,SM8S,Vishay,SM8S24AHE3_A/I SM8S33AHE3_A/I,"automotive, load dump"
+19,tvs,SP0503BAHT,Littelfuse,SP0503BAHTG,three lines
+19,tvs,TPD4E001,Texas Instruments,TPD4E001DBVR,"USB, four lines"
+19,tvs,TSM24CA,Texas Instruments,TSM24CADBZR,"24 V surge, small"
+19,tvs,USBLC6-4,STMicroelectronics,USBLC6-4SC6,"USB, four lines"
+19,mosfet,BSC028N06NS,Infineon,BSC028N06NSATMA1,"60 V, 2.8 mohm"
+19,mosfet,CSD17571Q2,Texas Instruments,CSD17571Q2,"30 V, cheap"
+19,mosfet,CSD17575Q3,Texas Instruments,CSD17575Q3,"30 V, 1.9 mohm"
+19,mosfet,CSD19536KTT,Texas Instruments,CSD19536KTT CSD19536KTTT,"100 V, 2 mohm: motors at 48 V"
+19,mosfet,FDBL86062-F085,onsemi,FDBL86062-F085,"automotive, 100 V, 2 mohm: motors"
+19,mosfet,IPB017N10N5,Infineon,IPB017N10N5ATMA1,"100 V, 1.7 mohm, D2PAK"
+19,mosfet,NVMFS5C460NL,onsemi,NVMFS5C460NLAFT1G,"automotive, 40 V"
+19,mosfet,TPH1R403NL,Toshiba,"TPH1R403NL,L1Q","30 V, 1.4 mohm"
+19,load-switch,LM73100,Texas Instruments,LM73100RPWR,"23 V, ideal diode, 5.5 A"
+19,load-switch,TPS1H100-Q1,Texas Instruments,TPS1H100BQPWPRQ1,"automotive, 40 V, high side"
+19,load-switch,TPS2051C,Texas Instruments,TPS2051CDBVR TPS2065CDBVR,"USB, fixed limit"
+19,load-switch,TPS2H160-Q1,Texas Instruments,TPS2H160BQPWPRQ1,"automotive, two high sides"
+20,cell,E91,Energizer,E91,alkaline AA
+20,cell,INR18650-M35A,Molicel,INR18650-M35A,"18650, capacity"
+20,cell,INR18650-P28A,Molicel,INR18650-P28A,"18650, 35 A"
+20,cell,INR18650-P30B,Molicel,INR18650-P30B,"18650, 36 A: robots"
+20,cell,INR21700-P42A,Molicel,INR21700-P42A,"21700, 45 A: robots"
+20,cell,INR21700-P45B,Molicel,INR21700-P45B,"21700, 45 A, more capacity"
+20,cell,L91,Energizer,L91,lithium AA: sensors
+20,cell,LS14500,Saft,LS14500,"3.6 V AA, ten years"
+20,charger,BQ24133,Texas Instruments,BQ24133RGYR,"switching, one to three cells"
+20,charger,CN3791,Consonance,CN3791,"solar, one cell, 4 A"
+20,charger,LT3652,Analog Devices,LT3652EMSE#PBF LT3652EDD#PBF,"solar, up to three cells"
+20,charger,TP5100,Top Power,TP5100,"switching, one or two cells, 2 A"
+20,cell-protector,BQ29209,Texas Instruments,BQ29209DRBR,"two cells, balances"
+20,cell-protector,BQ2970,Texas Instruments,BQ29700DSER BQ29707DSER,"one cell, small"
+20,cell-protector,FS312F,Fortune,FS312F-G,"one cell, jellybean"
+20,cell-protector,HY2120,Hycon,HY2120-CB,two cells
+20,cell-protector,XB5353A,XySemi,XB5353A,"transistors inside, SOT-23"
+20,relay,APAN,Panasonic,APAN3105 APAN3124,"5 A, slim"
+20,relay,G5LE,Omron,G5LE-1_DC5 G5LE-1_DC12 G5LE-1_DC24,"10 A, jellybean"
+20,relay,G5NB,Omron,G5NB-1A-E_DC5 G5NB-1A-E_DC12 G5NB-1A-E_DC24,"5 A, slim, cheap"
+20,relay,G5Q,Omron,G5Q-1A_DC5 G5Q-1A_DC12,"10 A, narrow"
+20,relay,G6K-2F,Omron,G6K-2F-Y_DC5 G6K-2F-Y_DC3,"signals, small"
+20,relay,HF115F,Hongfa,HF115F/005-1ZS3 HF115F/012-1ZS3 HF115F/024-1ZS3,16 A
+20,relay,JW1,Panasonic,JW1FSN-DC5V JW1FSN-DC12V,10 A
+20,relay,TQ2SA,Panasonic,TQ2SA-5V TQ2SA-3V,"signals, two poles"
+21,can,MCP2551,Microchip,MCP2551-I/SN MCP2551T-I/SN,"jellybean, 5 V"
+21,can,NCV7351,onsemi,NCV7351D13R2G,"automotive, 5 V"
+21,can,SN65HVD230,Texas Instruments,SN65HVD230DR,"jellybean, 3.3 V"
+21,can,TCAN1462-Q1,Texas Instruments,TCAN1462VDRQ1,"automotive, 8 Mbit/s"
+21,can,TLE9251,Infineon,TLE9251VSJXUMA1,"automotive, CAN FD"
+21,supervisor,STWD100,STMicroelectronics,STWD100NYWY3F,"watchdog, SOT-23"
+21,supervisor,TPS3850,Texas Instruments,TPS3850G33DRCR TPS3850H01DRCR,watchdog and window
+21,comparator,LM311,Texas Instruments,LM311DR,jellybean
+21,comparator,LMV393,Texas Instruments,LMV393IDR,"jellybean, 5 V"
+21,comparator,MCP6541,Microchip,MCP6541T-I/OT,battery: 0.6 uA
+21,connector,5033981892,Molex,5033981892,"microSD, ejects"
+21,connector,532610,Molex,0532610271 0532610471,"1.25 mm, lying"
+21,connector,533980,Molex,0533980271 0533980471,"1.25 mm, upright"
+21,connector,B-ZR,JST,B2B-ZR(LF)(SN) B4B-ZR(LF)(SN),1.5 mm
+21,connector,SJ-3523,CUI Devices,SJ-3523-SMT-TR,"audio, 3.5 mm"
+21,connector,U.FL-R-SMT,Hirose,U.FL-R-SMT-1(10),antennas
+21,connector,WAGO-2060,WAGO,2060-402/998-404,"springs, on the surface"
+21,gate-driver,EG2133,EGmicro,EG2133,"three phases, 300 V, cheap"
+21,gate-driver,FAN7388,onsemi,FAN7388MX,"three half bridges, 600 V"
+21,gate-driver,MIC4605,Microchip,MIC4605-1YM-TR MIC4605-2YM-TR,"half bridge, 85 V"
+21,gate-driver,UCC27517A-Q1,Texas Instruments,UCC27517AQDBVRQ1,"automotive, one low side"
+21,gate-driver,UCC27712,Texas Instruments,UCC27712DR,620 V half bridge
+21,h-bridge,BD6231,ROHM,BD6231F-E2,"36 V, 1 A"
+21,h-bridge,BTN8962,Infineon,BTN8962TAAUMA1,"automotive, half bridge, 40 V, 30 A"
+21,h-bridge,VNH5019A,STMicroelectronics,VNH5019ATR-E,"automotive, 41 V, 30 A"
+22,bipolar,BCP56,onsemi,BCP56T1G,"80 V, 1 A, SOT-223"
+22,bipolar,FMMT617,Diodes,FMMT617TA,"15 V, 3 A, low loss"
+22,bipolar,MBT3904DW1,onsemi,MBT3904DW1T1G,two NPN
+22,bipolar,MJD122,onsemi,MJD122T4G,"100 V Darlington, 8 A"
+22,bipolar,MJD44H11,onsemi,MJD44H11T4G MJD45H11T4G,"80 V, 8 A"
+22,bipolar,MMBTA06L,onsemi,MMBTA06LT1G,80 V
+22,bipolar,MMBTA56L,onsemi,MMBTA56LT1G,"80 V, PNP"
+22,bipolar,PBSS4350T,Nexperia,"PBSS4350T,215","50 V, 2 A, low loss"
+22,bipolar,SS8050,JSCJ,SS8050,"jellybean, 1.5 A"
+22,bipolar,TIP120,onsemi,TIP120G TIP122G,"Darlington, TO-220"
+22,mosfet,FQP30N06L,onsemi,FQP30N06L,"60 V, TO-220, jellybean"
+22,mosfet,IRF3205,Infineon,IRF3205PBF,"55 V, 8 mohm, TO-220, jellybean"
+22,mosfet,IRF4905,Infineon,IRF4905PBF,"P, 55 V, 20 mohm, TO-220"
+22,mosfet,IRF540N,Infineon,IRF540NPBF,"100 V, TO-220, jellybean"
+22,mosfet,IRF9540N,Infineon,IRF9540NPBF,"P, 100 V, TO-220"
+22,mosfet,IRFB4110,Infineon,IRFB4110PBF,"100 V, 3.7 mohm: motors"
+22,mosfet,IRLB3034,Infineon,IRLB3034PBF,"40 V, 1.4 mohm, logic level"
+22,mosfet,IRLZ44N,Infineon,IRLZ44NPBF,"55 V, logic level, TO-220"
+22,mosfet,NTJD4401N,onsemi,NTJD4401NT1G,"two N, 20 V, SC-88"
+22,mosfet,SSM6N7002KFU,Toshiba,"SSM6N7002KFU,LF","two N, 60 V, small signals"
+22,analog-switch,CD4053B,Texas Instruments,CD4053BM96,"three of two, 18 V"
+22,analog-switch,CD74HC4051,Texas Instruments,CD74HC4051M96,"one of eight, 10 V"
+22,analog-switch,TMUX1119,Texas Instruments,TMUX1119DCKR,"one of two, picoamperes"
+22,analog-switch,TMUX6136,Texas Instruments,TMUX6136PWR,16 V both ways
+22,analog-switch,TS5A3159A,Texas Instruments,TS5A3159ADBVR,"one of two, 1 ohm"
+23,diode,1N4148WS,Diodes,1N4148WS-7-F,"jellybean, SOD-323"
+23,diode,BAS40-04,Nexperia,"BAS40-04,215","two in series, 40 V"
+23,diode,BAT54C,Zhuhai Hongjiacheng,BAT54C,"two, common cathode"
+23,diode,ES1-V,Vishay,ES1D,fast
+23,diode,MBR20100CT,onsemi,MBR20100CTG,"100 V, two of 10 A"
+23,diode,MBRD835L,onsemi,MBRD835LT4G,"35 V, 8 A"
+23,diode,MBRS1100,onsemi,MBRS1100T3G,"100 V, 1 A"
+23,diode,MBRS540,onsemi,MBRS540T3G,"40 V, 5 A"
+23,diode,MURS120,onsemi,MURS120T3G MURS160T3G,"fast, 200 V and 600 V"
+23,diode,MURS320,onsemi,MURS320T3G MURS360T3G,"fast, 3 A"
+23,diode,PMEG6010CEH,Nexperia,"PMEG6010CEH,115","60 V, 1 A"
+23,diode,STPS2L40,STMicroelectronics,STPS2L40U,"40 V, 2 A"
+23,diode,STPS5L60,STMicroelectronics,STPS5L60S,"60 V, 5 A"
+23,diode,STTH1R06,STMicroelectronics,STTH1R06A,"600 V, 25 ns"
+23,op-amp,LMC6482,Texas Instruments,LMC6482IMX/NOPB LMC6482AIMX/NOPB,"15 V, picoamperes"
+23,op-amp,MC33172,onsemi,MC33172DR2G MC33174DR2G,"44 V, low power"
+23,op-amp,NCS333,onsemi,NCS333SN2T1G NCS2333DR2G,"zero drift, cheap"
+23,op-amp,OPA1678,Texas Instruments,OPA1678IDR OPA1679IDR,"audio, cheap"
+23,op-amp,OPA333-Q1,Texas Instruments,OPA333AQDBVRQ1,"automotive, zero drift"
+23,op-amp,TL082,Texas Instruments,TL082CDR,"jellybean, FET inputs"
+23,ferrite-bead,BLM15,Murata,BLM15AG601SN1D BLM15AG102SN1D,"0402, signals"
+23,ferrite-bead,BLM21PG,Murata,BLM21PG221SN1D BLM21PG600SN1D,"0805, 2 A and more"
+23,ferrite-bead,BLM31PG,Murata,BLM31PG121SN1L BLM31PG500SN1L,"1206, 3.5 A and more"
+23,ferrite-bead,GZ1608,Sunlord,GZ1608D601TF GZ1608D102TF,"0603, cheap"
+23,ferrite-bead,MPZ2012,TDK,MPZ2012S221AT000 MPZ2012S601AT000,"0805, 3 A and 2 A"
+24,bridge,ABS210,Diodes,ABS210-13,"1000 V, 2 A, flat"
+24,bridge,DF10S,onsemi,DF10S DF06S,1.5 A
+24,bridge,GBJ2510,Diodes,GBJ2510-F,"1000 V, 25 A: mains"
+24,bridge,MB10S,MDD (Microdiode),MB10S-50MIL,"1000 V, 1 A, jellybean"
+24,bridge,MB6S,onsemi,MB6S MB4S,"0.5 A, jellybean"
+24,fuse,0154,Littelfuse,0154002.DR 0154005.DR,"holder with fuse, can be changed"
+24,fuse,0287,Littelfuse,0287010.PXCN 0287020.PXCN 0287030.PXCN,car blade fuses
+24,fuse,0297,Littelfuse,0297010.WXNV 0297020.WXNV,small car blade fuses
+24,fuse,0437,Littelfuse,0437002.WR 0437003.WR 0437005.WR,"1206, fast"
+24,fuse,0466,Littelfuse,0466002.NRHF 0466005.NRHF,"1206, very fast"
+24,fuse,SF-1206F,Bourns,SF-1206F200-2 SF-1206F500-2,"1206, fast"
+24,ptc,1206L,Littelfuse,1206L050YR 1206L110THYR,"1206, USB"
+24,ptc,1812L,Littelfuse,1812L110/33MR,1812
+24,choke,ACM2012,TDK,ACM2012-900-2P-T002,"USB, 0805"
+24,choke,ACM7060,TDK,ACM7060-701-2PL-TL01 ACM7060-301-2PL-TL01,"supply lines, 4 A"
+24,choke,DLW21SN,Murata,DLW21SN900SQ2L DLW21SN371SQ2L,"USB, 0805"
+24,step-down,LT8610,Analog Devices,LT8610EMSE#PBF,"42 V, 2.5 A, quiet"
+24,step-down,SY8205,Silergy,SY8205FCC,"30 V, 5 A"
+24,step-down,TPS56339,Texas Instruments,TPS56339DDCR,"24 V, 3 A"
+24,step-down,XL4015,XLSEMI,XL4015E1,"36 V, 5 A, cheap"
+24,linear-regulator,LD1117,STMicroelectronics,LD1117S33TR LD1117S50TR LD1117DT33TR,"jellybean, 800 mA"
+24,linear-regulator,MCP1703,Microchip,MCP1703T-3302E/CB MCP1703T-5002E/CB,"16 V, 2 uA"
+24,linear-regulator,TPS736,Texas Instruments,TPS73633DBVR TPS73601DBVR,any capacitor
+24,linear-regulator,XC6220,Torex,XC6220B331MR-G,"1 A, SOT-23"
+24,step-up,TPS61094,Texas Instruments,TPS61094DSSR,"60 nA, charges a supercap"
+25,lin,TJA1021,NXP,"TJA1021T/20/CM,118","automotive, jellybean"
+25,lin,TJA1027,NXP,TJA1027T/20,automotive
+25,lin,TLIN1029-Q1,Texas Instruments,TLIN1029DRQ1,"automotive, 12 V"
+25,rs232,MAX232,Texas Instruments,MAX232DR MAX232IDR,"jellybean, 5 V"
+25,rs232,MAX3232,Texas Instruments,MAX3232IPWR,"jellybean, 3.3 V"
+25,rs232,TRS3221E,Texas Instruments,TRS3221EIPWR,"one line each way, sleeps"
+25,inductor,SRN8040,Bourns,SRN8040-100M SRN8040-220M,"half shielded, 8 mm"
+25,inductor,SRP1265A,Bourns,SRP1265A-100M SRP1265A-4R7M,"moulded, 13 mm: 100 W"
+25,inductor,SRR1208,Bourns,SRR1208-101YL,"shielded, 100 uH"
+25,inductor,XAL4020,Coilcraft,XAL4020-222MEC XAL4020-102MEC,"moulded, 4 mm, low loss"
+25,logic,SN74LVC1G86,Texas Instruments,SN74LVC1G86DBVR,jellybean
+25,logic,SN74LVC2G07,Texas Instruments,SN74LVC2G07DBVR,two open-drain buffers
+25,switch,PEC12R,Bourns,PEC12R-4222F-S0024,"encoder with button, low"
+25,switch,SKRP,Alps Alpine,SKRPABE010,"button, 4.2 x 3.2 mm"
+25,brushless,DB42S03,Nanotec,DB42S03,"24 V, 26 W, Hall sensors"
+25,brushless,DF45M024053-A2,Nanotec,DF45M024053-A2,"flat, 24 V, 50 W"
+25,motor,25D-HP-12V,Pololu,4843 4845 4847,"25 mm, 12 V, encoder: small robots"
+25,motor,MICRO-HPCB-12V,Pololu,5210 5212 5216,"12 mm, 12 V, encoder: small robots"
+25,fan,9GA0412P6G001,Sanyo Denki,9GA0412P6G001,"40 mm, 12 V, PWM"
+25,fan,EE40101S1,Sunon,EE40101S1-1000U-999,"40 mm, 12 V, cheap"
+25,fan,MF40101V1,Sunon,MF40101V1-1000U-A99,"40 mm, 12 V"
+25,step-up,LM27313,Texas Instruments,LM27313XMFX/NOPB,"28 V, SOT-23"
+25,step-up,TPS61088-Q1,Texas Instruments,TPS61088QRHLRQ1,"automotive, 10 A"
+25,efuse,NIS5420,onsemi,NIS5420MT1TXG,"12 V, 4 A"
+25,efuse,TPS25961,Texas Instruments,TPS25961DRVR,"19 V, 2 A, cheap"

@@ -18,8 +18,12 @@ pub const FILES: &[(&str, &str)] = &[
     ("nh_math.h", include_str!("../rt/nh_math.h")),
     ("nh_math.c", include_str!("../rt/nh_math.c")),
     ("circuit_tables.h", include_str!("../rt/circuit_tables.h")),
+    ("nh_cards.h", include_str!("../rt/nh_cards.h")),
     ("circuit.c", include_str!("../rt/circuit.c")),
 ];
+
+/// The same circuit as the small form of a board has it, see [`crate::small`].
+pub const SMALL: &[(&str, &str)] = &[FILES[0], FILES[1], FILES[2], FILES[3], ("small.c", include_str!("../rt/small.c"))];
 
 /// The fidelity for the final word on this circuit: `Exact`, unless it has a bridge with a coil or a motor
 /// behind it. Such a converter makes half a million pulses in a second, and a second of it would take
@@ -65,9 +69,10 @@ pub(crate) fn way_to_coil(d: &Design, part: PartId) -> Option<usize> {
     let says = def.ratings.amps.or(def.ratings.peak_amps).is_some();
     let mut bridges = elements.iter().filter(|e| e.kind == ElementKind::Bridge);
     let (Some(bridge), None) = (bridges.next(), bridges.next()) else { return None };
-    let fed = Node::Pin(fed_at(d, part)?);
     let [top, middle] = [&bridge.nodes[0], &bridge.nodes[1]];
-    let from_above = *top == fed || elements.iter().any(|e| e.nodes.contains(&fed) && e.nodes.contains(top));
+    // Some have one supply for the chip and one for its switches.
+    let fed = |n: &Node| matches!(n, Node::Pin(i) if Some(*i) == fed_at(d, part) || def.pins[*i].kind == PinKind::PowerIn);
+    let from_above = fed(top) || elements.iter().any(|e| e.nodes.iter().any(fed) && e.nodes.contains(top));
     let leads = |e: &Element| e.kind == ElementKind::Resistor && e.nodes.contains(middle) && e.params["ohms"] <= WAY_OHMS;
     (def.class == PartClass::Regulator && says && from_above).then(|| elements.iter().position(leads)).flatten()
 }

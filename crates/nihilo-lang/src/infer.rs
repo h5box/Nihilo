@@ -121,7 +121,21 @@ pub fn resolved(e: &mut Elab, g: &Groups) -> Vec<Option<Resolved>> {
 /// Resistors from a net to other nets: `(ohms, other net)`. A part may hold
 /// several, as arrays do.
 fn resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net: usize) -> impl Iterator<Item = (f64, usize)> + 'a {
-    let mut on: Vec<usize> = g.nets[net].pins.iter().map(|(p, _)| *p).collect();
+    of_parts(e, g, parts, net, g.nets[net].pins.iter().map(|(p, _)| *p).collect())
+}
+
+/// The same without what stands in `harness`.
+fn drawn_resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net: usize) -> impl Iterator<Item = (f64, usize)> + 'a {
+    of_parts(e, g, parts, net, on_board(e, g, net).map(|(p, _)| p).collect())
+}
+
+fn of_parts<'a>(
+    e: &'a Elab,
+    g: &'a Groups,
+    parts: &'a [Option<Resolved>],
+    net: usize,
+    mut on: Vec<usize>,
+) -> impl Iterator<Item = (f64, usize)> + 'a {
     on.dedup();
     on.into_iter().flat_map(move |p| {
         let elements = parts.get(p).and_then(Option::as_ref).map_or(&[][..], |r| &r.elements);
@@ -137,14 +151,18 @@ fn resistors<'a>(e: &'a Elab, g: &'a Groups, parts: &'a [Option<Resolved>], net:
     })
 }
 
+/// The pins on a net that the board has, without what stands in `harness`: that is another one on every bench, and what a
+/// board gets must not depend on it.
+fn on_board<'a>(e: &'a Elab, g: &'a Groups, net: usize) -> impl Iterator<Item = (usize, usize)> + 'a {
+    g.nets[net].pins.iter().copied().filter(|(p, _)| !e.parts[*p].template.def.is_virtual())
+}
+
 /// Total resistance from `net` to any supply other than ground through
 /// resistors, plus pull-ups built into parts on the net.
 fn pull_to_supply(e: &Elab, g: &Groups, parts: &[Option<Resolved>], net: usize) -> Option<f64> {
-    let outside: f64 = resistors(e, g, parts, net).filter(|(_, n)| g.nets[*n].kind == NetKind::Power).map(|(r, _)| 1.0 / r).sum();
-    let inside: f64 = g.nets[net]
-        .pins
-        .iter()
-        .flat_map(|&(p, pin)| e.parts[p].template.def.ports.iter().map(move |port| (port, pin)))
+    let outside: f64 = drawn_resistors(e, g, parts, net).filter(|(_, n)| g.nets[*n].kind == NetKind::Power).map(|(r, _)| 1.0 / r).sum();
+    let inside: f64 = on_board(e, g, net)
+        .flat_map(|(p, pin)| e.parts[p].template.def.ports.iter().map(move |port| (port, pin)))
         .filter(|(port, pin)| port.roles.iter().any(|(_, x)| x == pin))
         .filter_map(|(port, _)| Some(1.0 / port.pullup_ohms?))
         .sum();
@@ -328,7 +346,7 @@ fn pulls(e: &mut Elab, notes: &mut Vec<Diag>) {
             let Some(target) = target else { continue };
             // Whoever ties or pulls the pin to a rail has decided on its level, whichever it is.
             let rail = |n: usize| g.nets[n].kind != NetKind::Signal;
-            if net.is_some_and(|n| rail(n) || resistors(e, &g, &parts, n).any(|(_, far)| rail(far))) {
+            if net.is_some_and(|n| rail(n) || drawn_resistors(e, &g, &parts, n).any(|(_, far)| rail(far))) {
                 continue;
             }
             let Some(res) = part_type(e, &RES) else { return };
@@ -397,10 +415,8 @@ fn i2c_pullups(e: &mut Elab, notes: &mut Vec<Diag>) {
         let plan = |hertz: f64| -> Vec<Wire> {
             nets.iter()
                 .map(|&net| {
-                    let own: f64 = g.nets[net]
-                        .pins
-                        .iter()
-                        .map(|&(p, pin)| {
+                    let own: f64 = on_board(e, &g, net)
+                        .map(|(p, pin)| {
                             let def = &e.parts[p].template.def.pins[pin];
                             def.farads.unwrap_or(if def.kind.is_digital() { PIN_FARADS } else { 0.0 }) + TRACE_FARADS_PER_PIN
                         })

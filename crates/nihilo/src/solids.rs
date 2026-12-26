@@ -26,7 +26,12 @@ pub struct Made {
     pub solid: Solid,
     /// What each of its loads does.
     pub holds: Vec<Holds>,
+    /// How much of it hangs over in a printer that needs supports, and where most of that is.
+    pub hangs: Option<(f64, String)>,
 }
+
+/// Of the solids that need supports so many are named, those with the most. Up to that number each has a finding of its own.
+const HANGING: usize = 3;
 
 /// How far the triangles for a printer lie from the solid: a tenth of what the finest one resolves.
 const ERROR_MM: f64 = 0.01;
@@ -68,7 +73,8 @@ pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
         // A load that cannot be answered leaves the solid what it is.
         let (holds, weak) = strength(spec, &solid, &kept);
         found.extend(weak);
-        Ok::<_, Diag>((Made { spec: spec.clone(), solid, holds }, found))
+        let hangs = found.0.iter().find_map(|d| Some((d.data.get("supports_mm2")?.as_f64()?, d.subject.first()?.clone())));
+        Ok::<_, Diag>((Made { spec: spec.clone(), solid, holds, hangs }, found))
     };
     let all: Vec<_> = std::thread::scope(|s| {
         let running: Vec<_> = specs.iter().map(|spec| s.spawn(|| one(spec))).collect();
@@ -85,7 +91,26 @@ pub fn made(specs: &[SolidSpec], project: &Project) -> (Vec<Made>, Diags) {
             Err(d) => diags.push(d),
         }
     }
+    hanging(&out, &mut diags);
     (out, diags)
+}
+
+/// Many that need supports are one line with the worst of them: `nihilo solids` has the others.
+fn hanging(all: &[Made], diags: &mut Diags) {
+    let mut most: Vec<(&str, f64)> = all.iter().filter_map(|m| Some((m.spec.name.as_str(), m.hangs.as_ref()?.0))).collect();
+    if most.len() <= HANGING {
+        return;
+    }
+    most.sort_by(|a, b| b.1.total_cmp(&a.1));
+    let named: Vec<String> = most[..HANGING].iter().map(|(name, mm2)| format!("{name} below {mm2:.0} mm2")).collect();
+    let text = format!("{} solids need supports, most of all {}", most.len(), named.join(", "));
+    let first = diags.0.iter().position(|d| d.data.get("supports_mm2").is_some());
+    diags.0.retain(|d| d.data.get("supports_mm2").is_none());
+    let mut one = Diag::note("M006", text)
+        .help("z is up in the printer: turn a solid, or let what hangs over rise by 45 degrees; `nihilo solids` says of each how much hangs over, and where")
+        .data(json!({ "solids": most.iter().map(|(name, mm2)| json!({ "name": name, "supports_mm2": mm2 })).collect::<Vec<_>>() }));
+    one.subject = most.iter().map(|x| x.0.to_string()).collect();
+    diags.0.insert(first.unwrap_or(0).min(diags.0.len()), one);
 }
 
 fn grams(a: &Assembled) -> String {
@@ -325,7 +350,8 @@ pub fn not_looked_at(all: &[Made], specs: &[AssemblySpec], together: &[Assembled
 }
 
 /// A line for each: `Bracket  60 x 40 x 60 mm, 34.10 cm3, 92.1 g, milled, 6061`
-pub fn list(all: &[Made]) -> String {
+/// `hangs`: also how much of each needs supports. `check` has one line for that in its findings.
+pub fn list(all: &[Made], hangs: bool) -> String {
     let mut out = String::new();
     for m in all {
         let [x, y, z] = size(m);
@@ -338,6 +364,9 @@ pub fn list(all: &[Made]) -> String {
             let [w, h] = b.size_mm;
             let bends = if b.bends == 1 { "1 bend".into() } else { format!("{} bends", b.bends) };
             let _ = writeln!(out, "    from a sheet of about {w:.1} x {h:.1} x {} mm, {bends}", b.thick_mm);
+        }
+        if let Some((mm2, at)) = m.hangs.as_ref().filter(|_| hangs) {
+            let _ = writeln!(out, "    needs supports below {mm2:.0} mm2, most of it at {at}");
         }
         for h in &m.holds {
             let _ = writeln!(out, "    holds {:.1} times the load {}{}", h.safety, h.load, pushes(&m.spec, &h.load));
@@ -375,6 +404,7 @@ pub fn numbers(all: &[Made]) -> Value {
             "name": m.solid.name, "size_mm": size(m), "volume_mm3": m.solid.volume(), "area_mm2": m.solid.area(),
             "centre_mm": m.solid.centre(), "material": m.spec.material, "made": m.spec.made, "stock": m.spec.stock,
             "kg": mass.map(|x| x.kg), "inertia_kgm2": mass.map(|x| x.inertia), "bought": m.spec.bought,
+            "supports_mm2": m.hangs.as_ref().map(|h| h.0),
             "blank": blank(m).map(|b| json!({ "size_mm": b.size_mm, "thick_mm": b.thick_mm, "bends": b.bends })),
             "loads": m.holds.iter().map(|h| json!({
                 "name": h.load, "safety": h.safety, "stress_mpa": h.stress_mpa, "at_mm": h.at_mm,
@@ -519,7 +549,7 @@ fn of_machine(project: &MachineProject) -> Done {
     for a in &frame.together {
         out.put(&format!("{}.md", a.name), sheet(a).into_bytes())?;
     }
-    let mut text = frame::told(bodies, &frame);
+    let mut text = frame::told(bodies, &frame, true);
     if let Some(m) = &c.machine {
         diags.extend(frame.compared(m));
         for (name, bytes) in bones::files(&frame, m)? {
@@ -597,7 +627,7 @@ impl Solids {
             out.put(name, cut.stl(name))?;
         }
         let written = out.names;
-        let mut text = list(&all) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
+        let mut text = list(&all, true) + &not_looked_at(&all, &compiled.assemblies, &together) + &gears + &steps(&together);
         for (piece, [x, y, z]) in &reach {
             let to = |r: &[f64; 2]| format!("{} to {}", r[0], r[1]);
             let _ = writeln!(text, "  {piece} of the device: x {}, y {}, z {} mm", to(x), to(y), to(z));

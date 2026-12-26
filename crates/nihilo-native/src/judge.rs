@@ -213,16 +213,19 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
         above(steered, s.gate_volts.unwrap_or(0.0), r.gate_volts, Unit::Volt);
         // A part has got hot within a second.
         let watts = s.avg_watts.max(s.second_watts);
+        let way = way_to_coil(d, id);
         match ripple(d, id, n) {
             Some(amps) => above(RIPPLE, amps, r.amps, Unit::Ampere),
             None => {
-                let way = way_to_coil(d, id);
                 let out = way.map_or(0.0, |way| of_coil(d, n, id, way)).max(beside.avg_amps).max(beside.second_amps);
                 let what = if way.is_some() && out > s.avg_amps.max(s.second_amps) { INTO_COIL } else { "average current" };
                 above(what, out.max(s.avg_amps).max(s.second_amps), r.amps, Unit::Ampere);
             }
         }
-        above("peak current", s.peak_amps.max(beside.peak_amps), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
+        // The peak in the coil of a converter is ended by the converter: into a short it begins again and again, at the current
+        // where its maker lets it stop. The `peak-amps` of its sheet are those of the load.
+        let beside_peak = if way.is_some() { 0.0 } else { beside.peak_amps };
+        above("peak current", s.peak_amps.max(beside_peak), r.peak_amps.filter(|_| !bears_surge(d, id, s)), Unit::Ampere);
         // What a chip may turn into heat without a heat sink is another way to say how warm it gets.
         let cooled = !d.board.heatsinks.is_empty() && d.def(id).on_board() && r.theta_ja.is_some() && r.junction_c.is_some();
         above("heat", watts, r.watts.filter(|_| !cooled), Unit::Watt);

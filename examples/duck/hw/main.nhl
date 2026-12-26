@@ -27,11 +27,19 @@ solid Bearing {
     cut cylinder bore 20mm x 7mm
 }
 
-// Where the main board goes, as large as it will be: corner of the side of its parts, x to the right leg, y down, z ahead.
+// Stands in for the main board, as large as that: corner of the side of its parts, x to the right leg, y down, z ahead.
 solid Board {
-    bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate, until the board stands here itself
+    bought "main board with a Raspberry Pi Zero 2 W" 90g // an estimate
     box circuit from 0mm 0mm -1.6mm to 99mm 64mm 0mm
     box parts from 7.5mm 1mm 0mm to 91.5mm 63mm 8.2mm
+    // The plugs at the edges, with their pins below, where they stand on the board itself.
+    box charger from -0.5mm 10.4mm -4.3mm to 14.2mm 20.5mm 10.9mm
+    box battery from -0.5mm 38.7mm -3mm to 14.4mm 51.3mm 5mm
+    box right-leg from 37mm -0.5mm -3.5mm to 60mm 7.5mm 4.9mm
+    box left-leg from 29mm 56.5mm -3.5mm to 52mm 64.5mm 4.9mm
+    box neck from 91.5mm 31mm -3.5mm to 99.5mm 41mm 4.9mm
+    box speaker from 91.4mm 21mm -3.4mm to 99.5mm 27mm 4.8mm
+    box button from 76.3mm 0.6mm -3.4mm to 83.7mm 6.3mm 7mm
     box pi from 17.5mm 34mm 11mm to 82.5mm 64mm 18mm
     box pi-socket from 24.6mm 34.9mm 8.2mm to 75.4mm 40.1mm 11mm
     cut cylinder holes 3.2mm x 1.6mm at 3.5mm 3.5mm -1.6mm, 95.5mm 3.5mm -1.6mm, 3.5mm 60.5mm -1.6mm, 95.5mm 60.5mm -1.6mm
@@ -126,6 +134,8 @@ assembly Trunk {
     put Load from back z glued
     put SkinTrunkBelly at 0mm 0mm 0mm from back z glued
     put SkinTrunkHatch at 0mm 0mm 0mm tilted glued
+    // From outside one gets at the button LEVEL alone. Plugs of the servos, buzzer, lamps and computer stay in here. The collar of the neck and the openings of the legs are wide.
+    skin SkinTrunkBack SkinWingLeft SkinWingRight SkinTrunkFront SkinTrunkBelly SkinTrunkHatch hides board/jack board/jl1 board/jl2 board/jn board/jr1 board/jr2 board/key board/spk board/xt board/beep.bz board/lgreen board/lred board/lstate openings 75mm
 }
 
 assembly LeftYaw {
@@ -152,6 +162,7 @@ assembly LeftThigh {
     put SkinDiscHipLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
     put SkinDiscKneeInnerLeft at 35.06mm -109.15mm 0.07mm from back y pressed 0.3mm
     put SkinDiscKneeOuterLeft at 35.06mm -109.15mm 0.07mm from y pressed 0.3mm
+    skin SkinThighInnerLeft SkinThighOuterLeft SkinCapHipLeft SkinCapKneeInnerLeft SkinCapKneeOuterLeft SkinDiscHipLeft SkinDiscKneeInnerLeft SkinDiscKneeOuterLeft
 }
 
 assembly LeftShank {
@@ -165,11 +176,13 @@ assembly LeftShank {
     put SkinCapAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y glued
     put SkinDiscAnkleInnerLeft at 81.4mm -109.05mm 63.63mm from back y pressed 0.3mm
     put SkinDiscAnkleOuterLeft at 81.4mm -109.05mm 63.63mm from y pressed 0.3mm
+    skin SkinShankInnerLeft SkinShankOuterLeft SkinCapAnkleInnerLeft SkinCapAnkleOuterLeft SkinDiscAnkleInnerLeft SkinDiscAnkleOuterLeft
 }
 
 assembly LeftFoot {
     put SkinFootLeft at 28.48mm -108.95mm 121.81mm from back z glued
     put SkinSoleLeft at 28.48mm -108.95mm 121.81mm from back z pressed 0.5mm
+    skin SkinFootLeft SkinSoleLeft
 }
 
 assembly RightYaw {
@@ -196,6 +209,7 @@ assembly RightThigh {
     put SkinDiscHipRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
     put SkinDiscKneeInnerRight at 35.06mm 109.15mm 0.07mm from y pressed 0.3mm
     put SkinDiscKneeOuterRight at 35.06mm 109.15mm 0.07mm from back y pressed 0.3mm
+    skin SkinThighInnerRight SkinThighOuterRight SkinCapHipRight SkinCapKneeInnerRight SkinCapKneeOuterRight SkinDiscHipRight SkinDiscKneeInnerRight SkinDiscKneeOuterRight
 }
 
 assembly RightShank {
@@ -209,11 +223,13 @@ assembly RightShank {
     put SkinCapAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y glued
     put SkinDiscAnkleInnerRight at 81.4mm 72.15mm 63.63mm from y pressed 0.3mm
     put SkinDiscAnkleOuterRight at 81.4mm 72.15mm 63.63mm from back y pressed 0.3mm
+    skin SkinShankInnerRight SkinShankOuterRight SkinCapAnkleInnerRight SkinCapAnkleOuterRight SkinDiscAnkleInnerRight SkinDiscAnkleOuterRight
 }
 
 assembly RightFoot {
     put SkinFootRight at 28.48mm 72.25mm 121.81mm from back z glued
     put SkinSoleRight at 28.48mm 72.25mm 121.81mm from back z pressed 0.5mm
+    skin SkinFootRight SkinSoleRight
 }
 
 assembly Neck {
@@ -222,6 +238,7 @@ assembly Neck {
     put NeckRightSheet at -20mm -19.05mm -25.109mm from back y pressed 0.15mm
     put SkinNeckBack at -1mm -19.15mm -90mm from back x glued
     put SkinNeckFront at -1mm -19.15mm -90mm from x glued
+    skin SkinNeckBack SkinNeckFront
 }
 
 assembly Nod {
@@ -246,6 +263,7 @@ assembly Head {
     put SkinEyeGlintRight at -41.95mm -0.1mm -193.85mm tilted glued
     put SkinBill at -41.95mm -0.1mm -193.85mm from x glued
     put SkinHeadBottom at -41.95mm -0.1mm -193.85mm tilted glued
+    skin SkinHeadTop SkinEyeRingLeft SkinEyeRingRight SkinEyeDomeLeft SkinEyeDomeRight SkinEyeGlintLeft SkinEyeGlintRight SkinBill SkinHeadBottom
 }
 
 machine Duck {
@@ -253,16 +271,43 @@ machine Duck {
     // Nothing holds it. It stands on the corners of its treads, on a floor on which its network walks well; both numbers are estimates.
     loose at 0mm 0mm 160.96mm
     ground friction 0.8 stiffness 20kN/m
+    // Where its shells meet the floor when it lies says plan/duck/skin/ground.py.
     // In the axes of the trunk, all of them: x to the front, y to the left, z up.
-    link trunk { body Trunk; mass 1103g; centre -20.98mm -0.07mm 34.46mm; inertia 0.00287kgm2 0.00402kgm2 0.00363kgm2 0.00000287kgm2 0.00053kgm2 0.00000126kgm2 }
+    link trunk {
+        pad 4mm at 42.8mm -110.2mm 6.5mm; pad 4mm at 43.1mm 109.9mm 10.3mm; pad 4mm at 41.1mm 101.8mm -16.6mm; pad 4mm at 40.6mm -101.7mm -17.1mm;
+        pad 4mm at -166.5mm 1.1mm 100.3mm; pad 4mm at 40.5mm 97.5mm 45.1mm; pad 4mm at 40.1mm -97.2mm 45.9mm; pad 4mm at 49.0mm 1.2mm -43.6mm;
+        pad 4mm at 50.2mm -0.0mm 94.9mm; pad 4mm at 69.1mm 0.5mm 19.9mm; pad 4mm at 4.8mm 52.4mm 95.6mm; pad 4mm at 4.8mm -53.0mm 95.1mm;
+        pad 4mm at -37.8mm -3.9mm 106.1mm; pad 4mm at -116.7mm 0.8mm 26.0mm; pad 4mm at -83.8mm -39.2mm 11.5mm; pad 4mm at -80.4mm 41.4mm 10.3mm;
+        body Trunk; mass 1103g; centre -20.98mm -0.07mm 34.46mm; inertia 0.00287kgm2 0.00402kgm2 0.00363kgm2 0.00000287kgm2 0.00053kgm2 0.00000126kgm2
+    }
     link neck { body Neck; mass 107g; centre 0mm -18.74mm 44.12mm; inertia 0.0000687kgm2 0.0000568kgm2 0.0000485kgm2 0.00000000278kgm2 -0.0000000206kgm2 0.000000576kgm2 }
     link nod { body Nod; mass 16.8g; centre -7.66mm -18.67mm 26.02mm; inertia 0.00000935kgm2 0.00000796kgm2 0.00000461kgm2 -0.0000000303kgm2 0.00000134kgm2 0.0000000836kgm2 }
     link turn { body Turned; mass 109g; centre -3.14mm 0mm -22.31mm; inertia 0.0000298kgm2 0.000101kgm2 0.000103kgm2 0.0000000000341kgm2 -0.000000864kgm2 -0.0000000000175kgm2 }
-    link head { body Head; mass 228g; centre -4.09mm -0.07mm 12.78mm; inertia 0.000301kgm2 0.000727kgm2 0.000766kgm2 -0.0000000798kgm2 0.00000313kgm2 -0.00000005kgm2 }
+    link head {
+        pad 4mm at 99.5mm 0.1mm -10.0mm; pad 4mm at -102.2mm -0.4mm 2.6mm; pad 4mm at 93.1mm -18.7mm -9.4mm; pad 4mm at 92.7mm 18.9mm -9.4mm;
+        pad 4mm at -93.4mm -1.3mm -19.5mm; pad 4mm at -87.9mm 35.3mm 0.9mm; pad 4mm at -86.5mm -36.9mm 0.8mm; pad 4mm at -83.9mm -33.2mm -14.9mm;
+        pad 4mm at -82.9mm 34.1mm -14.9mm; pad 4mm at -88.5mm 0.4mm 36.4mm; pad 4mm at -80.2mm -30.0mm 30.9mm; pad 4mm at -80.3mm 29.2mm 31.4mm;
+        pad 4mm at -43.2mm 44.5mm -19.9mm; pad 4mm at -43.0mm -44.3mm -20.3mm; pad 4mm at -16.8mm 54.3mm 11.7mm; pad 4mm at -16.6mm -54.5mm 14.4mm;
+        pad 4mm at 35.5mm 39.1mm 28.1mm; pad 4mm at 35.5mm -39.3mm 28.1mm; pad 4mm at -18.4mm 38.7mm 49.5mm; pad 4mm at -18.0mm -39.2mm 49.2mm;
+        pad 4mm at -17.4mm 0.5mm 65.6mm; pad 4mm at -7.8mm 1.8mm -35.0mm;
+        body Head; mass 228g; centre -4.09mm -0.07mm 12.78mm; inertia 0.000301kgm2 0.000727kgm2 0.000766kgm2 -0.0000000798kgm2 0.00000313kgm2 -0.00000005kgm2
+    }
     link left_yaw { body LeftYaw; mass 76.9g; centre -0.11mm 0mm -32.29mm; inertia 0.0000266kgm2 0.0000294kgm2 0.0000122kgm2 0.0000000000298kgm2 0.0000000731kgm2 -0.0000000000248kgm2 }
     link left_hip { body LeftHip; mass 91.7g; centre -18.28mm 47.38mm 0.61mm; inertia 0.0000347kgm2 0.0000267kgm2 0.0000497kgm2 0.000000391kgm2 -0.000000055kgm2 -0.000000423kgm2 }
-    link left_thigh { body LeftThigh; mass 169g; centre -23.06mm -16.09mm -29.89mm; inertia 0.000226kgm2 0.000298kgm2 0.000177kgm2 -0.0000127kgm2 -0.0000834kgm2 -0.0000144kgm2 }
-    link left_shank { body LeftShank; mass 110g; centre 37.03mm -18.6mm -40.36mm; inertia 0.0000584kgm2 0.0000658kgm2 0.0000572kgm2 0.00000042kgm2 0.0000228kgm2 -0.000000465kgm2 }
+    link left_thigh {
+        pad 4mm at -60.9mm -40.5mm -78.4mm; pad 4mm at -61.0mm 3.9mm -77.9mm; pad 4mm at -46.7mm 3.4mm -84.6mm; pad 4mm at -46.5mm -42.1mm -83.7mm;
+        pad 4mm at -67.3mm 3.4mm -62.0mm; pad 4mm at -66.7mm -32.7mm -63.6mm; pad 4mm at 29.8mm 2.6mm 30.1mm; pad 4mm at 30.2mm -32.7mm 30.7mm;
+        pad 4mm at 0.1mm 2.5mm 42.4mm; pad 4mm at -0.7mm -31.5mm 43.0mm; pad 4mm at -46.3mm -43.7mm -70.2mm; pad 4mm at 42.7mm -39.2mm 0.7mm;
+        pad 4mm at 42.6mm 2.2mm -0.5mm; pad 4mm at -31.0mm 2.1mm 29.4mm; pad 4mm at -30.4mm -31.4mm 30.4mm; pad 4mm at 32.1mm 2.6mm -27.6mm;
+        pad 4mm at 30.8mm -39.1mm -29.6mm;
+        body LeftThigh; mass 169g; centre -23.06mm -16.09mm -29.89mm; inertia 0.000226kgm2 0.000298kgm2 0.000177kgm2 -0.0000127kgm2 -0.0000834kgm2 -0.0000144kgm2
+    }
+    link left_shank {
+        pad 4mm at 64.7mm 3.6mm -67.9mm; pad 4mm at 63.9mm -40.8mm -68.4mm; pad 4mm at -3.9mm 0.2mm -22.2mm; pad 4mm at -3.8mm -37.1mm -22.1mm;
+        pad 4mm at 23.4mm 0.8mm -2.6mm; pad 4mm at 23.5mm -37.5mm -2.6mm; pad 4mm at 42.5mm -40.8mm -68.9mm; pad 4mm at 42.1mm 3.6mm -68.9mm;
+        pad 4mm at 33.7mm -39.9mm -15.1mm; pad 4mm at 33.7mm 3.2mm -15.1mm;
+        body LeftShank; mass 110g; centre 37.03mm -18.6mm -40.36mm; inertia 0.0000584kgm2 0.0000658kgm2 0.0000572kgm2 0.00000042kgm2 0.0000228kgm2 -0.000000465kgm2
+    }
     // The tread on which the walk was tried, and 3 mm higher the web of the feet: without that the duck falls over ahead within a minute.
     link left_foot {
         pad 4mm at -31.52mm -26.45mm -35.15mm; pad 4mm at -31.52mm -12.45mm -35.15mm; pad 4mm at -27.52mm -30.45mm -35.15mm; pad 4mm at -27.52mm -8.45mm -35.15mm; pad 4mm at 55.48mm -30.45mm -35.15mm; pad 4mm at 55.48mm -8.45mm -35.15mm; pad 4mm at 59.48mm -26.45mm -35.15mm; pad 4mm at 59.48mm -12.45mm -35.15mm;
@@ -271,16 +316,28 @@ machine Duck {
     }
     link right_yaw { body RightYaw; mass 76.9g; centre -0.11mm 0mm -32.29mm; inertia 0.0000266kgm2 0.0000294kgm2 0.0000122kgm2 0.0000000000298kgm2 0.0000000731kgm2 -0.0000000000248kgm2 }
     link right_hip { body RightHip; mass 91.7g; centre -18.28mm -47.38mm 0.61mm; inertia 0.0000347kgm2 0.0000267kgm2 0.0000497kgm2 -0.000000391kgm2 -0.000000055kgm2 0.000000423kgm2 }
-    link right_thigh { body RightThigh; mass 169g; centre -23.06mm 16mm -29.89mm; inertia 0.000226kgm2 0.000298kgm2 0.000177kgm2 0.0000118kgm2 -0.0000834kgm2 0.0000131kgm2 }
-    link right_shank { body RightShank; mass 110g; centre 37.03mm -18.59mm -40.36mm; inertia 0.0000584kgm2 0.0000658kgm2 0.0000572kgm2 0.000000439kgm2 0.0000228kgm2 -0.000000491kgm2 }
+    link right_thigh {
+        pad 4mm at -60.9mm 40.5mm -78.4mm; pad 4mm at -61.0mm -3.9mm -77.9mm; pad 4mm at -46.7mm -3.4mm -84.6mm; pad 4mm at -46.5mm 42.1mm -83.7mm;
+        pad 4mm at -67.3mm -3.4mm -62.0mm; pad 4mm at -66.7mm 32.7mm -63.6mm; pad 4mm at 29.8mm -2.6mm 30.1mm; pad 4mm at 30.2mm 32.7mm 30.7mm;
+        pad 4mm at 0.1mm -2.5mm 42.4mm; pad 4mm at -0.7mm 31.5mm 43.0mm; pad 4mm at -46.3mm 43.7mm -70.2mm; pad 4mm at 42.7mm 39.2mm 0.7mm;
+        pad 4mm at 42.6mm -2.2mm -0.5mm; pad 4mm at -31.0mm -2.1mm 29.4mm; pad 4mm at -30.4mm 31.4mm 30.4mm; pad 4mm at 32.1mm -2.6mm -27.6mm;
+        pad 4mm at 30.8mm 39.1mm -29.6mm;
+        body RightThigh; mass 169g; centre -23.06mm 16mm -29.89mm; inertia 0.000226kgm2 0.000298kgm2 0.000177kgm2 0.0000118kgm2 -0.0000834kgm2 0.0000131kgm2
+    }
+    link right_shank {
+        pad 4mm at 64.7mm -40.5mm -67.9mm; pad 4mm at 63.9mm 3.9mm -68.4mm; pad 4mm at -3.9mm -37.1mm -22.2mm; pad 4mm at -3.8mm 0.2mm -22.1mm;
+        pad 4mm at 23.4mm -37.7mm -2.6mm; pad 4mm at 23.5mm 0.6mm -2.6mm; pad 4mm at 42.5mm 3.9mm -68.9mm; pad 4mm at 42.1mm -40.5mm -68.9mm;
+        pad 4mm at 33.7mm 3.0mm -15.1mm; pad 4mm at 33.7mm -40.1mm -15.1mm;
+        body RightShank; mass 110g; centre 37.03mm -18.59mm -40.36mm; inertia 0.0000584kgm2 0.0000658kgm2 0.0000572kgm2 0.000000439kgm2 0.0000228kgm2 -0.000000491kgm2
+    }
     link right_foot {
         pad 4mm at -31.52mm -24.25mm -35.15mm; pad 4mm at -31.52mm -10.25mm -35.15mm; pad 4mm at -27.52mm -28.25mm -35.15mm; pad 4mm at -27.52mm -6.25mm -35.15mm; pad 4mm at 55.48mm -28.25mm -35.15mm; pad 4mm at 55.48mm -6.25mm -35.15mm; pad 4mm at 59.48mm -24.25mm -35.15mm; pad 4mm at 59.48mm -10.25mm -35.15mm;
         pad 2mm at -12.2mm -20.4mm -34.15mm; pad 2mm at -9.6mm -12.1mm -34.15mm; pad 2mm at 9.8mm 2mm -34.15mm; pad 2mm at 62.1mm 20mm -34.15mm; pad 2mm at 67.2mm 20mm -34.15mm; pad 2mm at 71.9mm 15.2mm -34.15mm; pad 2mm at 77.8mm -23.6mm -34.15mm; pad 2mm at 71.4mm -57.2mm -34.15mm; pad 2mm at 69.3mm -61.6mm -34.15mm; pad 2mm at 63.7mm -65.2mm -34.15mm; pad 2mm at 56.8mm -63.7mm -34.15mm; pad 2mm at 12.7mm -44.3mm -34.15mm; pad 2mm at -2.5mm -34.5mm -34.15mm; pad 2mm at -10.6mm -26.1mm -34.15mm;
         body RightFoot; mass 57.9g; centre 14.44mm -19.02mm -27.27mm; inertia 0.0000243kgm2 0.0000546kgm2 0.0000679kgm2 0.00000103kgm2 0.00000339kgm2 0.0000000103kgm2
     }
 
-    // The board stands across the belly, its parts ahead and the plugs of the right leg up. The trunk weighs it already.
-    board: DuckBelly { on trunk at 34mm 0mm -1mm turn z 180deg turn x 90deg turn z 90deg; without limbs }
+    // The board stands across the belly, its parts ahead and the plugs of the right leg up. The trunk has its weight and its step already, as the solid Board.
+    board: DuckBelly { on trunk at 34mm 0mm -1mm turn z 180deg turn x 90deg turn z 90deg; stand-in Board; without limbs }
 
     // The servos have been put on in the pose in which the program begins, and here a joint is at 0 when the duck stands: `zero` is what lies between the two.
     // Without supply they turn freely, and that is what the button on the back does. A range ends where the shells of two links meet, so the program of
@@ -302,8 +359,8 @@ machine Duck {
 }
 
 // Somebody holds the duck, switches it on and waits until its computer has all fourteen servos. Then it stands by itself. The button once more, and a tenth
-// of a second later all joints are free: it goes down on its knees, while the board and its computer run on.
-scenario stands-and-lets-go for 2450ms {
+// of a second later all joints are free: its knees bend as far as they can, and it falls on its bill, while the board and its computer run on.
+scenario stands-and-lets-go for 3500ms {
     set board/charger.connected 0
     at 0s { block neck_pitch for 1500ms; block head_pitch for 1500ms; block head_yaw for 1500ms; block head_roll for 1500ms; block left_hip_yaw for 1500ms; block left_hip_roll for 1500ms; block left_hip_pitch for 1500ms; block left_knee for 1500ms; block left_ankle for 1500ms; block right_hip_yaw for 1500ms; block right_hip_roll for 1500ms; block right_hip_pitch for 1500ms; block right_knee for 1500ms; block right_ankle for 1500ms }
     at 50ms set board/button.pressed 1
@@ -317,5 +374,6 @@ scenario stands-and-lets-go for 2450ms {
     expect board/zero never "RESTART"
     expect tilt trunk ..3deg to 2000ms
     expect height trunk 150mm.. to 2000ms
-    expect height trunk ..140mm from 2440ms
+    expect height trunk 85mm..100mm from 3000ms
+    expect tilt trunk 65deg..85deg from 3000ms
 }

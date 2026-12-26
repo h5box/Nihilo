@@ -161,6 +161,12 @@ at 1 and
 reaches eight joints 700 times a second: a machine with more of them, or a faster beat, takes more buses. A goal for all of them may come at any time. `pace`, from 0 to 1, slows down what the
 next goals begin.
 
+Each joint puts its transceiver and the clamps at both of its plugs on the two lines, and the level falls more slowly when a dominant bit ends. By hand, for the program
+moves whole frames and sees no edges: a bit of 200 ns is read four fifths into it, at 160 ns. By its datasheet (TI SLLSFS8A, 5 Mbit/s, 60 ohm, 100 pF) the
+TCAN3414 may report the end of a dominant bit 70 ns late, which leaves 90. A joint adds up to 65 pF between the lines: 20 pF and half of 40 pF of the transceiver, half of 2 x 25 pF of the clamps, whose
+maker gives only the typical value. A hub and eight joints are 585 pF at 60 ohm, and from 3 V down to the 0.5 V of the receiver that takes 63 ns. So 5 Mbit/s hold with
+eight joints, with 27 ns to spare for clocks and for echoes of the cable, which nobody has worked out; with twelve and more nothing is left, so take 2 Mbit/s or a second bus there. Look at the bus with an oscilloscope before you trust it.
+
 | what happens | what the group does |
 |---|---|
 | a joint does not answer for `missing` ticks | that one gets `0x000` + node until all start again, so that it reacts as to silence and does not jump if it comes back; the others come to rest within their limits and are held |
@@ -323,7 +329,7 @@ relays stay pulled as long as the supply is there, and an arm that is stopped fa
 
 *Broken one by one*, as `nihilo faults` does it: each pin of a part open, joined with its neighbour, its supply or ground, each part shorted, burnt through or stuck, put in
 just before the stop of a joint that is turned; what makes no difference to the circuit is left out. The brake has to hold back within 40 ms.
-These were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
+All rows but the last two were counted in three scenarios. `nihilo faults` of the example now hits the stop and turns the joint at the end of each of its 23.
 
 | parts | the brake is there | half of it | none |
 |---|---|---|---|
@@ -332,8 +338,10 @@ These were counted in three scenarios. `nihilo faults` of the example now hits t
 | the driver of the bridge | 174 circuits, 100 of them noticed | none | none. Not worked out: 3, two pins of its settings or inputs joined. Not shown by any story: 1 |
 | the six transistors of the bridge | 42 circuits, all noticed | none | none |
 | the resistors, capacitors and small transistors around the coils and the measurement of the brake | 74 circuits | none | none. Not shown by any story: 6 |
+| the controller | 153 circuits, 87 of them noticed | none | none. Not worked out: 2, a capacitor shorted and `EP` of the driver joined with its neighbour. Not shown by any story: 7. Not played: 2, its clock too fast or too slow |
+| the transceiver of the bus | 33 circuits, 27 of them noticed | none | none |
 
-The controller and the transceiver of the bus have not been gone through like this.
+For the controller each fault was put in at one moment of each of the 23 stories only, the first.
 
 *A contact at rest that has become bad* shows in how the joint sinks. Each time it is let go the joint measures its speed three times
 within 0.3 s, reckons which speed that leads to, and compares: the torque that it carried just before, `kt` and the resistance of the

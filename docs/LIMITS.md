@@ -61,8 +61,6 @@ No factory has made a board from these files. The ten most important things, and
   from the supply, where the supplies come up and at the heaviest load; what only another scenario overloads, such as a diode at a short
   output, it does not find. The heat of a second it takes as the least that it can be, up to a sixth less in a trial with 24 V and 2 A.
   `S026` looks at stretches of 3000 pulses, of a device alone. Of 104 test devices none gets another verdict with `--exact`.
-- **The rated current of a converter** (`amps` in its package) is held against what goes into it, not against what comes out: one for 3 A that gives
-  3.7 A from 12 V for good is not told of it, but of its heat if that is too much. Hold the current of its coil against the datasheet yourself.
 - **A step-down converter whose diode is a part of its own** gets hotter than plain `sim` and `fab` say: the mean gives the diode next to no heat, and
   chip and diode together 21 to 47 % less than `--exact` at full load (a TPS54331 0.53 W, not 0.91 W), 37 to 69 % less in a short circuit. Whoever
   wants their heat runs `sim --exact`.
@@ -348,6 +346,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
+- `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which range of volts,
+  amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.

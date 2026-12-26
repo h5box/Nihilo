@@ -78,7 +78,13 @@ pub(crate) fn build_driven(p: &Project, d: &Design, firmware: &[Firmware], bodie
     assemble(p, d, &Pieces { circuit_files: circuit::FILES, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies })
 }
 
-fn translated(d: &Design, firmware: &[Firmware]) -> Result<Vec<Option<Code>>, Diags> {
+/// With the small form of the circuit, see [`crate::small`].
+pub(crate) fn build_small(p: &Project, d: &Design, firmware: &[Firmware]) -> Result<Image, Diags> {
+    assemble(p, d, &Pieces { circuit_files: circuit::SMALL, circuit: circuit::source(d)?, code: translated(d, firmware)?, bodies: None })
+}
+
+#[doc(hidden)]
+pub fn translated(d: &Design, firmware: &[Firmware]) -> Result<Vec<Option<Code>>, Diags> {
     // Such as when it was built for another design, in which the parts have other numbers.
     if firmware.iter().any(|f| !d.is_mcu(f.chip)) {
         return Err(Diag::error("C050", NOTHING_RUNS_IT).into());
