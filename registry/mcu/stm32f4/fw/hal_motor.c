@@ -1,10 +1,35 @@
-/* hal_motor.c - hal_motor.h for the STM32F4: a timer whose middle of the period triggers the converters,
- * which interrupt when all inputs are converted. RM is RM0090 Rev 23, DS the datasheet DS8626 Rev 12. */
+/* hal_motor.c - hal_motor.h for the STM32F4 and chips like it: a timer whose middle of the period triggers the
+ * converters, which interrupt when all inputs are converted. RM is RM0090 Rev 23. */
 #include "hal_motor.h"
 #include <stm32.h>
 
 enum { INPUTS = 7 };
-#define TIM1_TRGO 1u /* RM table 70 */
+
+/* What is measured, and how */
+typedef struct wiring {
+    hal_pin pins[INPUTS]; /* the currents come first */
+    uint32_t count, currents, gain;
+    uint8_t by[INPUTS]; /* which of `converter` */
+    uint8_t amp[3];     /* the amplifier of each current, if there is a gain */
+    uint32_t last;      /* the converter that is ready later */
+    uint32_t cycles;    /* until all are done */
+} wiring;
+
+/* A break input: its bits in BDTR, that among them for a high level, and its flag */
+typedef struct trip_input {
+    hal_signal at;
+    uint32_t enable, high, flag;
+} trip_input;
+
+/* From the package of the chip: MOTOR_TIMER, the code MOTOR_TRIGGER of its TRGO, SAMPLE_CURRENT and SAMPLE_INPUT, the
+ * lists `converter` and `trips`, and what it says about these:
+ * who converts what; false if that cannot be done, */
+static bool plan(wiring *w);
+/* the channel that brings input i to its converter, */
+static uint32_t channel_of(const wiring *w, uint32_t i);
+/* and amplifiers, once the converters are free. */
+static void amplifiers_on(const wiring *w);
+#include <stm32_motor.h>
 
 static struct {
     void (*step)(void *context, const hal_motor_sample *now);
@@ -22,11 +47,6 @@ static struct {
     uint32_t from[INPUTS]; /* registers in which currents and inputs arrive */
 } m;
 
-/* The break input, DS table 9 */
-static const hal_signal trips[] = {HAL_SIGNAL(PA6, TIM1_BKIN), HAL_SIGNAL(PB12, TIM1_BKIN)};
-
-static const uint32_t converter[] = {ADC1, ADC2, ADC3};
-
 /* Code of a dead time of at least so many cycles, RM 17.4.18; -1 if there is none. */
 static int32_t dead_time(uint32_t cycles) {
     if (cycles <= 127)
@@ -40,59 +60,31 @@ static int32_t dead_time(uint32_t cycles) {
     return -1;
 }
 
-/* Who converts what. The currents come first: each converter takes one, the third if there are three and
- * one of them is on a pin that ADC3 reaches; otherwise w follows u. Then each further input goes to the
- * one that is ready first. Returns the cycles until all are done, or 0 if a pin is no input. */
-static uint32_t plan(const hal_pin *pins, uint32_t count, uint32_t currents, uint8_t *by) {
-    uint32_t time[3] = {0, 0, 0}, last = 0;
-    int third = -1;
-    for (uint32_t i = 0; i < count; i++)
-        if (adc_channel(pins[i]) < 0)
-            return 0;
-        else if (i < currents && currents == 3 && adc_reaches(ADC3, pins[i]))
-            third = (int)i;
-    for (uint32_t i = 0, next = 0; i < currents; i++)
-        by[i] = (int)i == third ? 2 : (uint8_t)(next++ & 1);
-    for (uint32_t i = 0; i < count; i++) {
-        if (i >= currents) {
-            by[i] = time[1] < time[0];
-            if (adc_reaches(ADC3, pins[i]) && time[2] < time[by[i]])
-                by[i] = 2;
-        }
-        time[by[i]] += i < currents ? ADC_CURRENT_CYCLES : ADC_INPUT_CYCLES;
-    }
-    for (uint32_t k = 1; k < 3; k++)
-        if (time[k] > time[last])
-            last = k;
-    m.last = converter[last];
-    return time[last];
-}
-
-static void arrange(const uint8_t *by, const hal_pin *pins, uint32_t count, uint32_t currents) {
-    for (uint32_t k = 0; k < 3; k++) {
+static void arrange(const wiring *w) {
+    for (uint32_t k = 0; k < COUNT(converter); k++) {
         uint32_t adc = converter[k], ranks = 0, sequence = 0;
-        for (uint32_t i = 0; i < count; i++) {
-            if (by[i] != k)
+        for (uint32_t i = 0; i < w->count; i++) {
+            if (w->by[i] != k)
                 continue;
-            uint32_t channel = (uint32_t)adc_channel(pins[i]);
-            adc_sampling(adc, channel, i < currents ? SAMPLE_15 : SAMPLE_28);
+            uint32_t channel = channel_of(w, i);
+            adc_sampling(adc, channel, i < w->currents ? SAMPLE_CURRENT : SAMPLE_INPUT);
             /* RM 13.13.12: a sequence ends at the fourth place, wherever it begins. */
             sequence = sequence >> 5 | channel << 15;
             m.from[i] = ADC_JDR(adc, ++ranks);
-            hal_pin_mode(pins[i], HAL_ANALOG);
+            hal_pin_mode(w->pins[i], HAL_ANALOG);
         }
         io_put(ADC_SR(adc), ~JEOC);
         io_put(ADC_CR1(adc), SCAN | (adc == m.last ? JEOCIE : 0));
         if (ranks) {
             io_put(ADC_JSQR(adc), (ranks - 1) << 20 | sequence);
-            io_change(ADC_CR2(adc), 0x3fu << 16, 1u << 20 | TIM1_TRGO << 16); /* at its rising edge */
+            io_change(ADC_CR2(adc), 0x3fu << 16, 1u << 20 | MOTOR_TRIGGER << 16); /* at its rising edge */
         }
     }
 }
 
 /* What is under way ends by itself. */
 static void stop_converters(void) {
-    for (uint32_t k = 0; k < 3; k++) {
+    for (uint32_t k = 0; k < COUNT(converter); k++) {
         io_clear(ADC_CR1(converter[k]), JEOCIE);
         io_clear(ADC_CR2(converter[k]), 0x3fu << 16);
     }
@@ -101,21 +93,19 @@ static void stop_converters(void) {
 
 int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
                    void (*step)(void *context, const hal_motor_sample *now), void *context) {
-    hal_pin pins[INPUTS];
-    uint8_t by[INPUTS];
-    uint32_t count = 0;
-    if (motor.timer != HAL_TIM1)
+    wiring w = {.currents = setup->currents, .gain = setup->gain > 1 ? setup->gain : 0};
+    if (motor.timer != MOTOR_TIMER)
         return HAL_ERANGE;
-    if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz || setup->gain > 1)
+    if (setup->currents < 2 || setup->currents > 3 || setup->inputs > 4 || !setup->pwm_hertz)
         return HAL_ERANGE;
     for (int i = 0; i < setup->currents; i++)
-        pins[count++] = setup->current[i].pin;
+        w.pins[w.count++] = setup->current[i].pin;
     for (int i = 0; i < setup->inputs; i++)
-        pins[count++] = setup->input[i].pin;
+        w.pins[w.count++] = setup->input[i].pin;
 
     int trip = -1;
-    for (int i = 0; i < (int)(sizeof trips / sizeof trips[0]); i++)
-        if (trips[i].pin == setup->trip)
+    for (int i = 0; i < (int)COUNT(trips); i++)
+        if (trips[i].at.pin == setup->trip)
             trip = i;
     if (trip < 0 && setup->trip != HAL_NO_PIN)
         return HAL_ERANGE;
@@ -125,27 +115,27 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     int32_t dead_code = dead < 1024 ? dead_time((uint32_t)dead) : -1;
     if (steps > 65535 || dead_code < 0)
         return HAL_ERANGE;
-    uint32_t old_last = m.last, converting = plan(pins, count, setup->currents, by);
-    if (!converting || converting >= steps) {
-        m.last = old_last; /* the motor that may run goes on */
+    if (!plan(&w) || w.cycles >= steps)
         return HAL_ERANGE;
-    }
 
     adc_on();
     stop_converters();
     uint32_t tim = timer_fresh(motor.timer);
-    m.converts = converting + ADC_LATENCY_CYCLES;
+    if (w.gain)
+        amplifiers_on(&w);
+    m.last = w.last;
+    m.converts = w.cycles + ADC_LATENCY_CYCLES;
     m.called = m.late = false;
     m.step = step;
     m.context = context;
     m.tim = tim;
     m.steps = steps;
     m.period = 2 * steps;
-    m.count = (uint8_t)count;
+    m.count = (uint8_t)w.count;
     m.currents = setup->currents;
     m.trip = setup->trip;
     m.trip_high = setup->trip_high;
-    m.trips = trip < 0 ? 0 : TIM_BIF;
+    m.trips = trip < 0 ? 0 : trips[trip].flag;
 
     /* RM 17.3.9: output n is high while the counter is below CCRn, and its complement otherwise. New
      * values count from an update, which a repetition counter of 1, set before the start, leaves only
@@ -162,14 +152,14 @@ int hal_motor_init(hal_motor motor, const hal_motor_setup *setup,
     io_put(TIM_CCER(tim), 0x555);
     uint32_t protect = TIM_OSSI | TIM_OSSR | (uint32_t)dead_code;
     if (m.trips) {
-        protect |= TIM_BKE | (setup->trip_high ? TIM_BKP : 0);
-        pin_signal(trips[trip], PUSH_PULL, NO_PULL);
+        protect |= trips[trip].enable | (setup->trip_high ? trips[trip].high : 0);
+        pin_signal(trips[trip].at, PUSH_PULL, NO_PULL);
     }
     io_put(TIM_BDTR(tim), protect);
     for (int i = 0; i < 6; i++)
         pin_signal(motor.out[i], PUSH_PULL, NO_PULL);
 
-    arrange(by, pins, count, setup->currents);
+    arrange(&w);
     irq_enable(IRQ_ADC, FIRST_MOTOR);
     io_put(TIM_EGR(tim), TIM_UG);
     uint32_t old = io_irq_off();

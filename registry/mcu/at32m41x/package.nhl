@@ -291,10 +291,10 @@ part At32m412cb {
         ram 16KiB at 0x20000000
         // Reference manual, 1.1.5: the flash from which it starts
         window 128KiB at 0x0 of 0x08000000
-        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c"
+        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c" "mcu/stm32f4/fw/hal_motor.c" "fw/hal_can.c"
         linker-script "fw/at32m41x.ld"
         include "fw"
-        cflags "-Os"
+        cflags "-Os" "-DAT32M412"
         // With the OpenOCD that Artery gives away on its pages: the one of https://openocd.org does not know this chip.
         program "openocd -f interface/atlink.cfg -f target/at32m412xx.cfg -c 'program {image} verify reset exit'" "AT-Link-EZ"
     }
@@ -618,10 +618,10 @@ part At32m412kb {
         ram 16KiB at 0x20000000
         // Reference manual, 1.1.5: the flash from which it starts
         window 128KiB at 0x0 of 0x08000000
-        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c"
+        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c" "mcu/stm32f4/fw/hal_motor.c" "fw/hal_can.c"
         linker-script "fw/at32m41x.ld"
         include "fw"
-        cflags "-Os"
+        cflags "-Os" "-DAT32M412"
         // With the OpenOCD that Artery gives away on its pages: the one of https://openocd.org does not know this chip.
         program "openocd -f interface/atlink.cfg -f target/at32m412xx.cfg -c 'program {image} verify reset exit'" "AT-Link-EZ"
     }
@@ -962,10 +962,10 @@ part At32m416cb {
         ram 16KiB at 0x20000000
         // Reference manual, 1.1.5: the flash from which it starts
         window 128KiB at 0x0 of 0x08000000
-        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c"
+        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c" "mcu/stm32f4/fw/hal_motor.c" "fw/hal_can.c"
         linker-script "fw/at32m41x.ld"
         include "fw"
-        cflags "-Os"
+        cflags "-Os" "-DAT32M416"
         // With the OpenOCD that Artery gives away on its pages: the one of https://openocd.org does not know this chip.
         program "openocd -f interface/atlink.cfg -f target/at32m416xx.cfg -c 'program {image} verify reset exit'" "AT-Link-EZ"
     }
@@ -1289,10 +1289,10 @@ part At32m416kb {
         ram 16KiB at 0x20000000
         // Reference manual, 1.1.5: the flash from which it starts
         window 128KiB at 0x0 of 0x08000000
-        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c"
+        startup "mcu/stm32f4/fw/startup.c" "mcu/stm32f4/fw/hal_system.c" "fw/hal_clock.c" "mcu/stm32f4/fw/hal_uart.c" "mcu/stm32f4/fw/hal_pwm.c" "mcu/stm32/fw/hal_pulses.c" "fw/hal_adc.c" "mcu/stm32f4/fw/hal_timer.c" "mcu/stm32f4/fw/hal_sleep.c" "fw/hal_flash.c" "mcu/stm32f4/fw/hal_store.c" "mcu/stm32f4/fw/hal_watchdog.c" "mcu/stm32/fw/hal_i2c.c" "mcu/stm32f4/fw/hal_spi.c" "mcu/stm32f4/fw/hal_motor.c" "fw/hal_can.c"
         linker-script "fw/at32m41x.ld"
         include "fw"
-        cflags "-Os"
+        cflags "-Os" "-DAT32M416"
         // With the OpenOCD that Artery gives away on its pages: the one of https://openocd.org does not know this chip.
         program "openocd -f interface/atlink.cfg -f target/at32m416xx.cfg -c 'program {image} verify reset exit'" "AT-Link-EZ"
     }

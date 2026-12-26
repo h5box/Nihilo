@@ -38,7 +38,7 @@ static void power(nh_part *p, void *state, bool on) {
 static void stimulus(nh_part *p, void *state, int index, double value) {
     (void)state;
     if (index == STIM_LOAD)
-        nh_torque(p, PIN_SHAFT, nh_speed(p, PIN_SHAFT) < 0 ? value : -value);
+        nh_friction(p, PIN_SHAFT, 0, value / (1000 * TURN / 60));
     if (index != STIM_LOOK)
         return;
     char text[40];

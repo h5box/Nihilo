@@ -26,7 +26,7 @@ part Halls {
     pin 5 SHAFT analog
     port axis shaft { shaft SHAFT }
     stimulus look 0 0..100 "says how fast it turns"
-    stimulus load 0 0..1 "Nm against the turning"
+    stimulus load 0 0..1 "Nm against the turning at 1000 rpm, and as much less as it turns slower"
     behavior "halls.c" { symbol halls }
 }
 

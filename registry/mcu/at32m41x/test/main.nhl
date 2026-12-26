@@ -37,7 +37,8 @@ device At32m41xBoard {
     small.VDD -- V3V3
     small.VSS -- GND
     small.BOOT0 -- boot2: Res(3.3k) -- GND
-    small.pwm(glow) -- r2: Res(1k) -- d2: Led(green) -- GND
+    // An output that goes the other way round than its channel
+    small.pwm(glow, out: PF1) -- r2: Res(1k) -- d2: Led(green) -- GND
     mcu.uart(link) -- small.uart(link)
 
     net KEY

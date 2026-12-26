@@ -22,6 +22,7 @@
 #define RCC_APB1ENR (RCC_ + 0x40)
 #define RCC_APB2ENR (RCC_ + 0x44)
 #define RCC_CSR (RCC_ + 0x74)
+#define CRM_PICLKS (RCC_ + 0x68)
 #define CRM_MISC2 (RCC_ + 0xa4)
 #define FLASH_PSR 0x40023c00u
 #define FLASH_UNLOCK 0x40023c04u
@@ -102,7 +103,7 @@ static inline uint32_t cycles(void) {
 /* ADCCLK, RM 18.6.17: 30 MHz, of the 35 that DS table 42 allows */
 #define ADC_DIVIDER 6
 /* Codes of sampling times, RM 18.6.4 */
-enum { SAMPLE_41 = 4, SAMPLE_239 = 7 };
+enum { SAMPLE_13 = 2, SAMPLE_28 = 3, SAMPLE_41 = 4, SAMPLE_239 = 7 };
 
 /* Starts both converters, once. */
 void adc_on(void);
@@ -110,5 +111,7 @@ void adc_on(void);
 int adc_channel(uint32_t adc, hal_pin pin);
 /* Sampling time of a channel; nothing may be converting. */
 void adc_sampling(uint32_t adc, uint32_t channel, uint32_t code);
+/* One conversion of main(), 0..4095 */
+uint32_t adc_convert(uint32_t adc, uint32_t channel);
 
 #endif

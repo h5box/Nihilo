@@ -51,8 +51,7 @@ void adc_on(void) {
     adc_sampling(ADC1, VINTRV, SAMPLE_239); /* DS table 46 wants 5.1 us, this is 8 */
 }
 
-/* One conversion, 0..4095 */
-static uint32_t convert(uint32_t adc, uint32_t channel) {
+uint32_t adc_convert(uint32_t adc, uint32_t channel) {
     io_put(ADC_OSQ3(adc), channel);
     io_put(ADC_STS(adc), ~OCCE); /* the other bits stay when written 1 */
     io_set(ADC_CTRL2(adc), OCSWTRG);
@@ -65,7 +64,7 @@ uint16_t hal_adc_read(hal_adc in) {
     adc_on();
     hal_pin_mode(in.pin, HAL_ANALOG);
     uint32_t adc = adc_channel(ADC1, in.pin) < 0 ? ADC2 : ADC1;
-    return (uint16_t)(convert(adc, (uint32_t)adc_channel(adc, in.pin)) * 65535 / 4095);
+    return (uint16_t)(adc_convert(adc, (uint32_t)adc_channel(adc, in.pin)) * 65535 / 4095);
 }
 
 /* Nobody measured the reference of each chip as ST does: 1.2 V, 3.3 % more or less (DS table 46). */
@@ -73,6 +72,6 @@ uint32_t hal_supply_mv(void) {
     adc_on();
     uint32_t sum = 0;
     for (int i = 0; i < 16; i++)
-        sum += convert(ADC1, VINTRV);
+        sum += adc_convert(ADC1, VINTRV);
     return (1200u * 16 * 4095 + sum / 2) / sum;
 }

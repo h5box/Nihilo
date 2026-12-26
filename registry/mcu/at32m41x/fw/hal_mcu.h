@@ -33,6 +33,19 @@
  *
  * Beat (hal_timer.h): TMR7, which nothing else uses. 1 Hz to 180 kHz.
  *
+ * Motor (hal_motor.h): TMR1, u v w on its channels 1, 2 and 3. Two inputs are sampled at a time, 0.5 us each for the
+ * currents, for which they need a source below 3.4 kOhm (DS table 44). With a `gain` each current needs an amplifier of
+ * its own, at least one of them OP1 or OP2: PA1 is heard by OP1 and OP3, PA3 by OP1, PA7 by OP1 and OP2, PB0 by OP2 and
+ * OP3, PB14 by OP2, PB11 by OP4. They are calibrated first, which takes 11 ms. The trip input is PA6, PA11, PA15, PB8,
+ * PB10, PB12, PC13 or PC14.
+ *
+ * CAN (hal_can.h): needs a crystal, `hse`; without one hal_can_init() returns HAL_ERANGE. An AT32M416 has CAN FD, with
+ * every rate that divides 180 MHz: 2, 4 and 5 Mbit/s, but not 8. There are 16 filters and room for 3 frames to be sent
+ * and HAL_CAN_BUFFER received ones to be fetched. Every frame on the bus takes an interrupt, wanted or not.
+ *
+ * DAC: 6 bits behind some 68 kOhm (DS table 48), too weak for hal_dac.h, which it does not have. It is made for the
+ * comparators and amplifiers inside.
+ *
  * SPI: 352 kHz to 22.5 MHz, each step twice the one before.
  *
  * I2C: 21 to 400 kHz, up to 10 % slower than asked for. A transfer without a byte for 5 ms is given up.
@@ -64,6 +77,9 @@
 #define HAL_HAS_SUPPLY
 #define HAL_HAS_STORE
 #define HAL_HAS_SLEEP
+#define HAL_HAS_MOTOR
+#define HAL_HAS_CAN
+#define HAL_CAN_BUFFER 16
 #define HAL_STORE_BYTES 2040
 #define HAL_STORE_MS 60 /* DS table 18: 2 * 8 for the sectors, 512 * 0.065, and for the checksums */
 
@@ -83,6 +99,7 @@ enum {
 enum { HAL_USART1, HAL_USART2, HAL_SERIAL_PORTS };
 enum { HAL_I2C1, HAL_I2C2, HAL_I2C_BUSES };
 enum { HAL_SPI1, HAL_SPI2, HAL_SPI_BUSES };
+enum { HAL_CAN1, HAL_CAN_BUSES };
 enum { HAL_TMR1, HAL_TMR3, HAL_TMR4, HAL_TMR7, HAL_TMR9, HAL_TMR10, HAL_TMR11 };
 
 /* A pin with the number of the alternate function that brings a signal to it */
@@ -124,6 +141,14 @@ typedef struct {
     hal_signal sck, mosi, miso;
     uint8_t unit;
 } hal_spi;
+typedef struct {
+    hal_signal out[6]; /* uh ul vh vl wh wl */
+    uint8_t timer;
+} hal_motor;
+typedef struct {
+    hal_signal tx, rx;
+    uint8_t unit;
+} hal_can;
 #define HAL_PIN(pin) ((hal_pin)HAL_##pin)
 #define HAL_UART(tx, rx, unit) ((hal_uart){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 /* The name of the timer is joined here and not one macro deeper: a program may have a macro of that name. */
@@ -131,13 +156,22 @@ typedef struct {
 #define HAL_PICK_1(straight, complementary) complementary
 #define HAL_PWM(pin, timer, channel, complementary)                                                                    \
     ((hal_pwm){{HAL_##pin, HAL_PICK_##complementary(HAL_AF_##timer##_CH##channel##_##pin,                              \
-                                                    HAL_AF_##timer##_CH##channel##N_##pin)},                           \
+                                                    HAL_AF_##timer##_CH##channel##C_##pin)},                           \
                HAL_##timer,                                                                                            \
                channel,                                                                                                \
                complementary})
 #define HAL_ADC(pin, channel) ((hal_adc){HAL_##pin, channel})
 #define HAL_ENCODER(a, b, timer)                                                                                       \
     ((hal_encoder){{HAL_##a, HAL_AF_##timer##_CH1_##a}, {HAL_##b, HAL_AF_##timer##_CH2_##b}, HAL_##timer})
+#define HAL_BRIDGE(uh, ul, vh, vl, wh, wl, timer)                                                                      \
+    ((hal_motor){{{HAL_##uh, HAL_AF_##timer##_CH1_##uh},                                                               \
+                  {HAL_##ul, HAL_AF_##timer##_CH1C_##ul},                                                              \
+                  {HAL_##vh, HAL_AF_##timer##_CH2_##vh},                                                               \
+                  {HAL_##vl, HAL_AF_##timer##_CH2C_##vl},                                                              \
+                  {HAL_##wh, HAL_AF_##timer##_CH3_##wh},                                                               \
+                  {HAL_##wl, HAL_AF_##timer##_CH3C_##wl}},                                                             \
+                 HAL_##timer})
+#define HAL_CAN(tx, rx, unit) ((hal_can){HAL_SIGNAL(tx, unit##_TX), HAL_SIGNAL(rx, unit##_RX), HAL_##unit})
 #define HAL_HALF(data, unit) ((hal_half){{HAL_SIGNAL(data, unit##_TX), HAL_NO_SIGNAL, HAL_##unit}})
 #define HAL_HALF_OF(uart) ((hal_half){uart})
 #define HAL_I2C(sda, scl, unit) ((hal_i2c){HAL_SIGNAL(sda, unit##_SDA), HAL_SIGNAL(scl, unit##_SCL), HAL_##unit})
