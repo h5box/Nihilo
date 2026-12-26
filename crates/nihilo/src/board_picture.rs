@@ -182,19 +182,22 @@ pub fn inside(d: &Design, l: &Layout, layer: Copper, scale: f64) -> Vec<u8> {
 
 impl Canvas {
     fn png(self) -> Vec<u8> {
-        let (width, height) = (self.width, self.height);
-        let c = self;
-        let bytes: Vec<u8> = c.pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
-        let mut out = Vec::new();
-        let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
-        e.set_color(png::ColorType::Rgb);
-        e.set_depth(png::BitDepth::Eight);
-        // Writing to memory does not fail.
-        let mut writer = e.write_header().expect("a valid header");
-        writer.write_image_data(&bytes).expect("as many pixels as announced");
-        writer.finish().expect("the end of the file");
-        out
+        encode(self.width, self.height, &self.pixels)
     }
+}
+
+/// A PNG file of these pixels, row by row from the top.
+pub fn encode(width: usize, height: usize, pixels: &[Rgb]) -> Vec<u8> {
+    let bytes: Vec<u8> = pixels.iter().flatten().map(|v| (v * 255.0).round().clamp(0.0, 255.0) as u8).collect();
+    let mut out = Vec::new();
+    let mut e = png::Encoder::new(&mut out, width as u32, height as u32);
+    e.set_color(png::ColorType::Rgb);
+    e.set_depth(png::BitDepth::Eight);
+    // Writing to memory does not fail.
+    let mut writer = e.write_header().expect("a valid header");
+    writer.write_image_data(&bytes).expect("as many pixels as announced");
+    writer.finish().expect("the end of the file");
+    out
 }
 
 fn canvas(d: &Design, from: Face, scale: f64) -> (View, Canvas) {

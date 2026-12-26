@@ -644,7 +644,8 @@ remains between them, as under a display on a pin header, unless the lower one n
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
 no body may stand where one of them passes the edge. The pads of a socket at the edge may not
-keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A rounded corner takes room that the size of the
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A socket that the source puts where it does not reach
+through an edge of the board takes no plug, whatever stands before it: `edge` and the side put it there. A rounded corner takes room that the size of the
 board still counts; the message then names the largest `corner` with which the part fits. It also gives
 the room of each part in board coordinates, and `data` does too, with the screws as
 `[x, y, diameter]`.
@@ -877,8 +878,6 @@ than one, 2 kV across 1500 ohm. The rule counts as protection a part with `esd-c
 there. `nihilo redteam first` strikes them all and computes what arrives (R002). Before the first layout is the time to look:
 a clamp has to sit right at the connector.
 
-## Static laws: purchase
-
 ### C079 - An output with too little or too much on it
 
 The current that an adjustable regulator takes for itself leaves through its output. When all that hangs there takes less, the voltage climbs,
@@ -889,6 +888,18 @@ where other parts are. `nihilo sim` shows the climb for a typical piece.
 An amplifier whose output holds a capacitor directly rings, or never comes to rest: `need most-load OUT 100pF by INN`. The number holds for a
 follower; with resistors at the inverting input it is multiplied by the gain that they set. The simulation does not show it. Put a resistor
 between the output and the capacitor, and take the feedback from the output itself.
+
+### C080 - A breaker that cuts a cable nobody simulates
+
+An electronic breaker or load switch opens within a microsecond, and the current in the cable behind it does not end so fast: with
+0.5 uH, half a metre of two wires, the output of the switch goes 0.8 to 2 V below ground for some microseconds, and with more cable or a
+faster cut farther. Many such chips allow 0.3 V there. The wires of `harness` have no inductance, so no scenario and no attack shows it,
+until `world/cable` stands there: `TwoWires(1m)`, whose far end a scenario shorts with `shorted`. Then S003 tells what is too much. What
+helps is a Schottky diode from ground to the output, large enough for the whole current, close to the switch (F033). The note comes where
+such a switch leads to a connector, straight or through a fuse, a coil or a transistor, and nothing with an inductance hangs there; not
+where the output bears as much below ground as the supply is above it.
+
+## Static laws: purchase
 
 ### C050 - Firmware and microcontroller do not match
 

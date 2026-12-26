@@ -1,5 +1,6 @@
 //! For whoever prints the solids of a source: how each lies in the printer, what holds it up, and how long that takes.
 
+use crate::bed_picture;
 use crate::solids::Made;
 use nihilo_ir::Diags;
 use nihilo_ir::solid::Material;
@@ -57,6 +58,11 @@ impl Print<'_> {
         if self.is_turned() { format!("print/{}.stl", self.name()) } else { format!("{}.stl", self.name()) }
     }
 
+    /// How it lies on the bed, to look at.
+    fn picture(&self) -> String {
+        format!("print/{}.png", self.name())
+    }
+
     /// Grams of the piece as it is printed, and of what holds it up.
     fn grams(&self) -> Option<[f64; 2]> {
         let of = Material::named(&self.made.spec.material)?;
@@ -66,18 +72,26 @@ impl Print<'_> {
     pub fn numbers(&self) -> Value {
         let l = &self.laid;
         json!({
-            "name": self.name(), "file": self.file(), "count": self.count, "quat": l.pose.quat, "size_mm": l.size_mm,
+            "name": self.name(), "file": self.file(), "picture": self.picture(), "count": self.count, "quat": l.pose.quat, "size_mm": l.size_mm,
             "touches_mm2": l.touches_mm2, "hangs_mm2": l.hangs_mm2, "filament_mm3": l.filament_mm3, "supports_mm3": l.supports_mm3, "seconds": l.seconds,
         })
     }
 }
 
-/// Those that have to be turned, by name, and the sheet. Empty if nothing is printed.
+/// Those that have to be turned, by name, a picture of each and the sheet. Empty if nothing is printed.
 pub fn files(all: &[Print]) -> Result<Vec<(String, Vec<u8>)>, Diags> {
-    let mut out = Vec::new();
-    for p in all.iter().filter(|p| p.is_turned()) {
+    let one = |p: &Print| -> Result<Vec<(String, Vec<u8>)>, Diags> {
         let mesh: Mesh = p.made.solid.mesh(ERROR_MM)?.placed(&p.laid.pose);
-        out.push((p.file(), mesh.stl(p.name())));
+        let turned = p.is_turned().then(|| (p.file(), mesh.stl(p.name())));
+        Ok(turned.into_iter().chain([(p.picture(), bed_picture::on_bed(&mesh))]).collect())
+    };
+    let made: Vec<_> = std::thread::scope(|s| {
+        let running: Vec<_> = all.iter().map(|p| s.spawn(|| one(p))).collect();
+        running.into_iter().map(|r| r.join().unwrap_or_else(|e| std::panic::resume_unwind(e))).collect()
+    });
+    let mut out = Vec::new();
+    for files in made {
+        out.extend(files?);
     }
     if !all.is_empty() {
         out.push((SHEET.into(), sheet(all).into_bytes()));
@@ -145,6 +159,12 @@ fn sheet(all: &[Print]) -> String {
              at the first layers before you leave the printer alone.\n",
             soft.join(", ")
         );
+    }
+    s += "\n## How each lies\n\nOn the left as it stands on the bed, whose lines are 10 mm apart. On the right the same from below, as if the \
+          bed were of glass: blue lies on the bed, orange hangs over by more than 45 degrees. Supports belong there, but for ceilings as small \
+          as those of screw holes. If the slicer shows a piece another way, turn it there.\n";
+    for p in all {
+        let _ = write!(s, "\n`{}`, {} of it\n\n![{} on the bed]({})\n", p.file(), p.count, p.name(), p.picture());
     }
     s
 }
