@@ -217,3 +217,28 @@ fn without_a_bridge_nothing_changes() {
     let (_, d) = project(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../nihilo-lab/tests/plan/blink"), "tps54202");
     assert_eq!(final_word(&d), Fidelity::Exact);
 }
+
+/// The input climbs while the first pulses tell the converter what its coil is, and the pauses at the lower frequencies
+/// what the divider at FB is. Whatever it takes them for then, it has to come up and to stand still.
+#[test]
+fn an_input_that_comes_up_slowly() {
+    let (project, d) = project(&here().join("slow"), "lmr16030");
+    let image = build_with(&project, &d, &[]).unwrap_or_else(|d| panic!("{:?}", d.0));
+    let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
+    // 0.75 V at FB behind 151 and 10 kohm.
+    let due = 0.75 * (1.0 + 151.0 / 10.0);
+    for sc in &d.scenarios {
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain }).unwrap();
+        let options = RunOptions { waves: vec![net("VOUT"), net("SW")], frames_every: None };
+        let report = run_scenario(&mut s, &d, sc, &options).unwrap();
+        let ends = |name: &str| {
+            let w = report.nodes[0].waves.iter().find(|w| w.net == net(name)).unwrap();
+            let last = w.points.iter().filter(|p| p.0 > sc.duration - 2e-3).map(|p| p.1);
+            last.fold([f64::MAX, f64::MIN], |[low, high], v| [low.min(v), high.max(v)])
+        };
+        let (out, sw) = (ends("VOUT"), ends("SW"));
+        println!("{}: {out:?} V, SW {sw:?} V", sc.name);
+        assert!(out.iter().all(|v| (v / due - 1.0).abs() < 0.01), "{}: {out:?} V instead of {due}", sc.name);
+        assert!(sw[1] - sw[0] < 1.0, "{}: the mean at SW swings within {sw:?} V", sc.name);
+    }
+}

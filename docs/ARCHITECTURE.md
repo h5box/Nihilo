@@ -208,7 +208,10 @@ ends.
 
 Serial lines, SPI and I2S have edges as well where a part on the way reads edges, and always in `Exact` and `Fine`. CAN,
 USB and the pair of RS-485 never have any. A pulse train (`nh_pwm`, `nh_pwm_around`) is told to those who hear it if all
-of them take it as a message; otherwise, and always in `Exact`, it makes edges. A gate driver tells how its two
+of them take it as a message; otherwise, and always in `Exact`, it makes edges. A closed switch is a wire to it, an open one
+and a torn resistor (100 Mohm) are nothing; when one of them changes or somebody touches the wire, all are asked again and those
+who are cut off hear that it ends. At a pin that is alone on its net it makes
+them only if a scenario, a promise or a curve looks at that net: elsewhere the net rests at low. A gate driver tells how its two
 transistors switch with `nh_half_bridge`, and the circuit takes their mean over a period. If that would not be the same,
 the answer is false and the driver makes edges; `gate-driver/drv8323` is the example.
 
@@ -571,7 +574,8 @@ image of its own only if its firmware would read something else in `board.h`.
 
 ### faults
 
-`list.rs` makes the faults; `image.rs` puts up to 16 switches into one image, with which pins open and touch. Each image
+`list.rs` makes the faults; `image.rs` puts up to 16 switches into one image, with which pins open and touch.
+A pin at the bridge of a converter gets an image of its own: with a switch before its coil every pulse is played. Each image
 plays every story once sound: that gives the snapshots from which faults begin and what they are compared with.
 `watch.rs` judges the promises step by step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The
 rounds: one moment, the other moments, the next start with second faults and accidents, what is excluded.

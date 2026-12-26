@@ -235,15 +235,32 @@ harness parts on that net are disconnected: a spark meets an open connector.
 Ground is fixed. The supply nets, the elements that lie only between supply nets,
 ground and inner nodes, and every `ldo` form the **supply clusters**. A signal net
 belongs to them too if a transistor, diode, inductor or switch on it conducts
-between two different supply nets, and a supply net without a capacitor also if a resistor does.
+between two different supply nets, or between one and a cable to that of another unit, and a supply
+net without a capacitor also if a resistor does.
 
-A device has one supply cluster. In a machine each unit has its own, unless something other than a cable
-joins two, and takes its steps at its own pace. A wire that carries current to another unit has
-inductance. It is solved with the unit that holds less charge at its supply; one with a source holds most. The
-other unit is a rail for it, like a supply for a signal cluster, and hears what the wire draws. The coil of the wire
-lies on the side of that rail, so that a jump there is no more than a bend of its current. A step of h seconds is
-no longer than lets the two agree: h / (L (G + C / h)) stays below 0.75, with all cables of the rail side by side as L,
-its sources as G and its capacitors as C.
+A device has one supply cluster. A machine has several, each of which takes its steps at its own pace.
+Two things keep them apart:
+
+- A wire that carries current to another unit has inductance. It is solved with the unit that holds less charge at its
+  supply; one with a source holds most. The other unit is a rail for it, like a supply for a signal cluster, and hears
+  what the wire draws. The coil of the wire lies on the side of that rail, so that a jump there is no more than a bend of
+  its current. A net with less than 1 µF to ground, as behind the switch of an emergency stop, goes wherever the coil
+  pulls it: its wires are solved with it, and those between two such nets keep nothing apart.
+- A net with 10 µF or more to ground hardly moves within a step. It is solved with whatever has the most elements on
+  it, and is a rail for the others: for the converter behind the bulk capacitor, or the switch in front of it.
+
+Nobody draws from a cluster that draws from it, be it through others: those are solved together. The clusters are
+numbered so that each draws only from those before it, and planned from the last to the first.
+
+The unit at the far end of a wire hears of its current only afterwards. An error in its voltage comes back as
+h / (L G) of itself in a step of h seconds, with all cables of the rail side by side as L, and as G what holds the rail
+for so long: its sources, its capacitors as C / h, and those behind a resistor or a switch. Where that is more than 0.3
+the wire reckons at once with what the rail gives way: by 1 / G for each ampere more than the rail has heard of, times the
+number of such wires, as if the others did the same. Then no error grows, however long the step is, and what is assumed
+too much of a unit that is alone is put right in the next steps. That takes the longer the more is assumed.
+
+Nodes inside of a part that only resistors, coils, switches and sources lead to have no voltage of their own that a
+formula could get wrong, so they do not make steps shorter.
 
 What remains falls apart into **signal clusters** that share no free node. They see
 the supply nets as fixed voltages.

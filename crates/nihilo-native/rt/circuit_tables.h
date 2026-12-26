@@ -838,6 +838,7 @@ typedef struct nh_pair_def {
     int resistor[2];          /* element between that and the gate, or -1 */
     int shunt;                /* element between the lower one and ground, or -1 */
     int contact[NH_CONTACTS]; /* switches that lead to further coils, or -1 */
+    int series[NH_CONTACTS];  /* those between the middle and its coil, of which one has to be closed, or -1 */
     int idle[2];              /* the meters NH_IDLE of the two, or -1 */
 } nh_pair_def;
 
