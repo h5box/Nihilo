@@ -6,10 +6,12 @@
 //! and "Partition Tables"). What is found here decides about speed only: the loader itself runs and does what it does,
 //! and as long as something else is seen than what stands here the program is interpreted.
 
+use super::PAGE;
 use super::memory::{Memory, Place};
 use crate::elf::Segment;
 use nihilo_ir::McuInfo;
 use std::borrow::Cow;
+use std::ops::Range;
 
 /// `NH_NO_PAGE` of `rt/nh_cpu.h`
 pub const NO_PAGE: u16 = u16::MAX;
@@ -23,6 +25,9 @@ pub struct Layout<'a> {
     pub code: Vec<(u32, u32)>,
     /// What the loaders copy to RAM as code.
     pub copied: Vec<Segment>,
+    /// Bytes of the image that are not the program but its data, for instance settings that it keeps. In whole pages of
+    /// `NH_PAGE_BYTES`.
+    pub data: Vec<Range<u32>>,
 }
 
 /// Where the tools of Espressif put the table, and what begins an entry and an image.
@@ -34,7 +39,8 @@ const IMAGE_HEAD: usize = 24;
 impl<'a> Layout<'a> {
     pub fn of(image: &'a [u8], mcu: &McuInfo, memory: &Memory) -> Layout<'a> {
         let pages = mcu.flash_bytes.checked_div(mcu.mapped).unwrap_or(0) as u16;
-        let as_it_is = Layout { seen: Cow::Borrowed(image), pages: (0..pages).collect(), code: Vec::new(), copied: Vec::new() };
+        let as_it_is =
+            Layout { seen: Cow::Borrowed(image), pages: (0..pages).collect(), code: Vec::new(), copied: Vec::new(), data: Vec::new() };
         if pages == 0 || image.first() != Some(&IMAGE) {
             return as_it_is;
         }
@@ -66,6 +72,7 @@ impl<'a> Layout<'a> {
             seen[to..to + bytes.len()].copy_from_slice(bytes);
         }
         layout.seen = Cow::Owned(seen);
+        layout.data = data(image);
         layout
     }
 
@@ -84,11 +91,31 @@ fn word(bytes: &[u8], at: usize) -> Option<u32> {
     Some(u32::from_le_bytes(bytes.get(at..at.checked_add(4)?)?.try_into().ok()?))
 }
 
+fn partitions(image: &[u8]) -> impl Iterator<Item = &[u8; 32]> {
+    image.get(PARTITIONS..).unwrap_or_default().as_chunks::<32>().0.iter().take_while(|e| e[..2] == PARTITION)
+}
+
+/// The partitions within the image for anything but an application. What a segment of a program lies in is none, whatever the
+/// table says.
+fn data(image: &[u8]) -> Vec<Range<u32>> {
+    let program: Vec<Range<u32>> = std::iter::once(0)
+        .chain(application(image))
+        .flat_map(|at| segments(image, at))
+        .map(|(from, _, bytes)| from..from + bytes.len() as u32)
+        .collect();
+    let within = |e: &[u8; 32]| {
+        let (from, size) = (word(e, 4)?, word(e, 8)?);
+        let (from, to) = (from.checked_next_multiple_of(PAGE)?, from.checked_add(size)? / PAGE * PAGE);
+        let free = !program.iter().any(|p| p.start < to && from < p.end);
+        (from < to && (from as usize) < image.len() && free).then_some(from..to)
+    };
+    partitions(image).filter(|e| e[2] != 0).filter_map(within).collect()
+}
+
 /// Where the application begins that a loader starts as long as nobody has chosen another one: `factory`, or else the
 /// first one that can be replaced over the air.
 fn application(image: &[u8]) -> Option<usize> {
-    let entries = image.get(PARTITIONS..)?.as_chunks::<32>().0.iter().take_while(|e| e[..2] == PARTITION);
-    let apps = entries.filter(|e| e[2] == 0 && e[3] < 0x20);
+    let apps = partitions(image).filter(|e| e[2] == 0 && e[3] < 0x20);
     word(apps.min_by_key(|e| e[3])?, 4).map(|at| at as usize)
 }
 

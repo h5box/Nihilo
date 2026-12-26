@@ -385,6 +385,7 @@ typedef struct chip {
     uint32_t spi1[SPI1_WORDS], spi0[SPI0_WORDS];
     struct {
         nh_time until;              /* the end of the command on the wire, 0 if there is none */
+        uint8_t single;             /* the command under way if the controller makes it itself */
         bool dropped;               /* the command under way never reaches the flash */
         bool enabled;               /* write enable latch */
         uint32_t at, bytes;         /* of the operation under way, 0 bytes: none */

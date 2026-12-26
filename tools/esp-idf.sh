@@ -1,5 +1,5 @@
 #!/bin/bash
-# Three examples of Espressif's ESP-IDF v5.5.7, built without a change for the ESP32-C3, each as the one file of
+# Four examples of Espressif's ESP-IDF v5.5.7, built without a change for the ESP32-C3, each as the one file of
 # `idf.py merge-bin`, to /opt/nihilo-esp-idf; as root. Apache-2.0 and what the notices of ESP-IDF name: only a referee for tests,
 # nothing of it gets into a device. Needs git, cmake, ninja and python3 with venv. What builds them, some 2 GB, goes again.
 set -e
@@ -21,7 +21,7 @@ export IDF_PATH="$work/idf" IDF_TOOLS_PATH="$work" IDF_PYTHON_ENV_PATH="$work/py
 export IDF_COMPONENT_CACHE_PATH="$work/components" IDF_COMPONENT_CHECK_NEW_VERSION=0 IDF_PYTHON_CHECK_CONSTRAINTS=no
 export PATH="$work/python/bin:$work/riscv32-esp-elf/bin:$PATH"
 rm -rf "$to" && mkdir -p "$to"
-for example in get-started/hello_world get-started/blink peripherals/uart/uart_echo; do
+for example in get-started/hello_world get-started/blink peripherals/uart/uart_echo storage/nvs/nvs_rw_value; do
     name=${example##*/}
     cp -r "idf/examples/$example" "$name"
     # blink takes the driver of its light from Espressif's registry: this version of it, by its hash.

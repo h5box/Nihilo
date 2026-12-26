@@ -321,7 +321,7 @@ tests them, `rt/nh_cpu.h` has the table of cycles. For RISC-V the package may gi
 | `data_ram` | a second RAM for data. Nothing is executed there |
 | `cache`, `data_cache` | each line of flash from which code or data comes goes through a cache that replaces the line used least recently, or the oldest one. Loops that only wait are skipped only while all their lines are in it |
 | `mapped` | the size of the pages of flash that a program shows itself where it likes, as the loader of ESP-IDF does (`aot/layout.rs` reads its image). Code is translated for the place where the image wants it, and runs translated only while the table shows it there; else it is interpreted |
-| `rewritable` | so many bytes behind the image may be written; a write that would change the image is a fault. They stay when the supply goes, and a snapshot has them. The model of the chip decides what erasing and programming do (`nh_flash_store()`, `nh_flash_waits()`) |
+| `rewritable` | so many bytes behind the image may be written, and in it what an image of Espressif's tools calls a partition for data (`aot/layout.rs`); a write that would change the program is a fault. They stay when the supply goes, and a snapshot has them. The model of the chip decides what erasing and programming do (`nh_flash_store()`, `nh_flash_waits()`) |
 
 ### Cores by Arm
 

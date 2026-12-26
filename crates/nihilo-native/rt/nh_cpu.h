@@ -197,7 +197,8 @@ typedef enum {
  * behind the instruction, for all other events at it. ram points at the RAM
  * bytes inside the state; the translated code accesses them directly.
  *
- * The image never changes. What a program writes behind it goes through nh_flash_store().
+ * The image never changes, except for what it says itself is for data (nh_firmware.data). What a program writes there
+ * and behind the image goes through nh_flash_store().
  */
 #define NH_SOC_DECLARE(soc)                                                                                            \
     uint32_t soc##_read(nh_part *p, void *state, uint32_t addr, int bytes);                                            \
@@ -205,6 +206,11 @@ typedef enum {
     uint32_t soc##_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write);                    \
     void soc##_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg);                                       \
     uint8_t *soc##_ram(void *state)
+
+/* Bytes of the flash, counted from its start: from this one up to but without that one */
+typedef struct nh_range {
+    uint32_t from, to;
+} nh_range;
 
 /* The firmware of one device. The translated code defines `nh_image`. */
 typedef struct nh_firmware {
@@ -219,13 +225,15 @@ typedef struct nh_firmware {
     void (*run)(nh_part *p, void *state);
     uint32_t stack;               /* the number of the stack pointer in x[] */
     size_t cache;                 /* the size of its NH_CACHE, 0 if the chip has none */
-    uint32_t image_size;          /* so many bytes of the flash are the image, and never change */
-    uint32_t pages;               /* and so many NH_PAGE_BYTES of the others can */
+    uint32_t image_size;          /* so many bytes of the flash are the image */
+    uint32_t pages;               /* so many NH_PAGE_BYTES can be written, behind the image and in `data` */
     size_t data_cache;            /* the size of the second NH_CACHE, 0 if the chip has none */
     uint8_t *(*ram)(void *state); /* <soc>_ram() */
     uint32_t stack_top;           /* where the stack begins; the RAM above is not the program's */
     uint32_t mapped;              /* bytes of a page that the program can move, 0 if there are none */
     const uint16_t *expected;     /* the pages as the translated code needs them, NH_NO_PAGE where it needs none */
+    const nh_range *data;         /* parts of the image that the program may replace, whole NH_PAGE_BYTES */
+    uint32_t datas;               /* so many */
 } nh_firmware;
 #define NH_PAGE_BYTES 1024
 extern const nh_firmware nh_image;
@@ -239,8 +247,8 @@ const nh_firmware *nh_firmware_of(const nh_part *p);
 /* A program writes the flash of its own chip. The bytes from `address` on are replaced at once, for this
  * device alone, and stay after a loss of the supply; what erasing and programming make of them is up to
  * the SoC. nh_firmware.flash shows what the chip was flashed with, nh_flash_load() what is there now.
- * It is a fault, and changes nothing, if the image itself would change or more pages than the package
- * allows (`rewritable`). */
+ * It is a fault, and changes nothing, if the image would change outside of nh_firmware.data or more pages than the
+ * package allows (`rewritable`). */
 void nh_flash_store(nh_part *p, uint32_t address, const void *from, uint32_t bytes);
 void nh_flash_load(const nh_part *p, uint32_t address, void *to, uint32_t bytes);
 /* The flash is busy until `until`. The core waits as soon as it needs code or data from it: as soon as _write

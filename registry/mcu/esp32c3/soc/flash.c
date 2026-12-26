@@ -30,6 +30,14 @@ enum {
 };
 #define MEM_FLASH_PE BIT(17)
 #define MEM_USR BIT(18)
+/* Commands that the controller makes itself: write enable and disable */
+#define MEM_WREN BIT(30)
+#define MEM_WRDI BIT(29)
+/* What the controller does, 0 if nothing. No document says which number it is while it waits for a flash that erases or
+ * programs. That it is another one is taken from the driver of ESP-IDF, whose question for the status would be dropped
+ * otherwise. */
+#define MEM_STATE 0xffu
+#define MEM_STATE_WAITS 1u
 #define MEM_FASTRD BIT(13)
 #define MEM_DUAL BIT(14)
 #define MEM_DUMMY_OUT BIT(3)
@@ -50,7 +58,7 @@ enum {
 #define MEM_USR_COMMAND BIT(31)
 
 static const reg flash_regs[] = {
-    {MEM_CMD, 1, PLAIN, 0, MEM_FLASH_PE | MEM_USR, "SPI_MEM_CMD_REG"},
+    {MEM_CMD, 1, PLAIN, 0, MEM_FLASH_PE | MEM_USR | MEM_WREN | MEM_WRDI | MEM_STATE, "SPI_MEM_CMD_REG"},
     {MEM_ADDR, 1, PLAIN, 0, ~0u, "SPI_MEM_ADDR_REG"},
     {MEM_CTRL, 1, PLAIN, 0x2ca000, MEM_MODES | MEM_LEVELS, "SPI_MEM_CTRL_REG"},
     /* When the chip select goes: less than what is counted here */
@@ -72,6 +80,7 @@ static const reg flash_regs[] = {
     {MEM_WAITS, 1, PLAIN, 0x14, 0xfffe, "SPI_MEM_FLASH_WAITI_CTRL_REG"},
     {MEM_WAITS + 1, 1, PLAIN, 0x8002000, ~(BIT(5) | 3u), "SPI_MEM_FLASH_SUS_CTRL_REG"},
     {MEM_WAITS + 2, 1, PLAIN, 0x5757a, ~0u, "SPI_MEM_FLASH_SUS_CMD_REG"},
+    {MEM_WAITS + 3, 1, PLAIN, 0, 0x7e, "SPI_MEM_SUS_STATUS_REG"},
 };
 
 /* SPI0, which fills the cache. The values are those that the ROM leaves, read on a chip of revision 0.4. */
@@ -129,6 +138,7 @@ static void flash_due(nh_part *p, chip *c) {
             "the core reads the flash while that erases or programs; such code has to run in RAM, without interrupts");
     flash_changes(p, c, true);
     c->flash.bytes = 0;
+    c->spi1[MEM_CMD] &= ~MEM_STATE;
 }
 
 static void flash_begins(nh_part *p, chip *c, uint32_t at, uint32_t bytes, bool erases) {
@@ -137,6 +147,7 @@ static void flash_begins(nh_part *p, chip *c, uint32_t at, uint32_t bytes, bool 
         return;
     }
     c->flash.enabled = false;
+    c->spi1[MEM_CMD] |= MEM_STATE_WAITS;
     c->flash.at = at, c->flash.bytes = bytes, c->flash.erases = erases;
     if (erases)
         nh_wears(p, at, bytes, 100e3); /* DS 2.5 table 5-10 */
@@ -218,22 +229,34 @@ static void flash_command(nh_part *p, chip *c, uint32_t command, bool address, u
 }
 
 static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
-    uint32_t *r = c->spi1, user = r[MEM_USER];
-    if (at != MEM_CMD || !(value & MEM_USR))
+    enum { STARTS = MEM_USR | MEM_WREN | MEM_WRDI };
+    uint32_t *r = c->spi1, which = value & STARTS;
+    if (at != MEM_CMD)
+        return;
+    r[MEM_CMD] = (value & ~MEM_STATE) | (c->flash.bytes ? MEM_STATE_WAITS : 0);
+    if (!which)
         return;
     if (c->flash.until > c->now) {
         nh_fault(p, "SPI1 is started while it is busy (SPI_MEM_USR)");
         return;
     }
+    if (which & (which - 1)) {
+        refuse(p, "SPI1 with two commands at once");
+        return;
+    }
+    c->flash.single = which == MEM_WREN ? 0x06 : which == MEM_WRDI ? 0x04 : 0;
+    uint32_t user = c->flash.single ? MEM_USR_COMMAND : r[MEM_USER];
+    uint32_t command = c->flash.single ? c->flash.single : r[MEM_USER2] & 0xff;
     uint32_t said = user & MEM_USR_MOSI ? r[MEM_MOSI] + 1 : 0, got = user & MEM_USR_MISO ? r[MEM_MISO] + 1 : 0;
     uint32_t clock = r[MEM_CLOCK], n = clock >> 16;
     bool address = user & MEM_USR_ADDR;
-    if (r[MEM_CTRL] & MEM_QUADS) {
+    if (which == MEM_USR && r[MEM_CTRL] & MEM_QUADS) {
         refuse(p, "SPI1 with four data lines (QIO and QOUT in the settings of ESP-IDF; DIO is)");
         return;
     }
-    if (!(user & MEM_USR_COMMAND) || r[MEM_USER2] >> 28 != 7 || (address && r[MEM_USER1] >> 26 != 23) ||
-        (said && got) || said % 8 || got % 8 || said + got > 8 * FLASH_BUFFER) {
+    if (!(user & MEM_USR_COMMAND) || (which == MEM_USR && r[MEM_USER2] >> 28 != 7) ||
+        (address && r[MEM_USER1] >> 26 != 23) || (said && got) || said % 8 || got % 8 ||
+        said + got > 8 * FLASH_BUFFER) {
         refuse(p, "SPI1 with anything but a command of 8 bits, an address of 24 and whole bytes one way");
         return;
     }
@@ -247,9 +270,8 @@ static void flash_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
      * (examples/truth/records/store-revision-0.4.txt). Whoever waits for the flash does so on purpose. */
     c->flash.dropped = c->flash.bytes;
     if (c->flash.dropped) {
-        if ((r[MEM_USER2] & 0xff) != 0x05)
-            nh_fault(p, "SPI1 drops the command 0x%02x: the flash still erases or programs",
-                     (unsigned)(r[MEM_USER2] & 0xff));
+        if (command != 0x05)
+            nh_fault(p, "SPI1 drops the command 0x%02x: the flash still erases or programs", (unsigned)command);
         c->flash.until = c->now + 8 * c->period;
         wait_for(c, WAIT_SPI1, c->flash.until);
         return;
@@ -273,6 +295,7 @@ static void flash_reset(nh_part *p, chip *c) {
     }
     c->flash.bytes = 0;
     c->flash.enabled = c->flash.dropped = false;
+    c->spi1[MEM_CMD] &= ~MEM_STATE;
 }
 
 /* The last bit has gone over the wire. */
@@ -280,9 +303,13 @@ static void spi1_due(nh_part *p, chip *c) {
     const uint32_t *r = c->spi1;
     uint32_t user = r[MEM_USER];
     c->flash.until = 0;
-    c->spi1[MEM_CMD] = 0;
+    c->spi1[MEM_CMD] &= MEM_STATE;
     if (c->flash.dropped) {
         c->flash.dropped = false;
+        return;
+    }
+    if (c->flash.single) {
+        c->flash.enabled = c->flash.single == 0x06;
         return;
     }
     flash_command(p, c, r[MEM_USER2] & 0xff, user & MEM_USR_ADDR, user & MEM_USR_MOSI ? (r[MEM_MOSI] + 1) / 8 : 0,

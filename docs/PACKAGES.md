@@ -258,7 +258,7 @@ code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; bo
 - `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
 - `mapped 64KiB`: what stands at the addresses of the flash is chosen by the program, in pages of this size. The model keeps the table and
   hands it to the core (`nh_core_maps()`, `nh_cpu.h`).
-- `rewritable 8KiB`: flash behind the program that it may change, in pages of 1 KiB: what the drivers need.
+- `rewritable 8KiB`: flash that the program may change, in pages of 1 KiB, behind its image and in the partitions for data of an image of ESP-IDF: what the drivers need.
 - `cache 1KiB line 32 ways 32` between flash and core: size, bytes of a line, places for a line. The line used least recently makes room, with
   `oldest-first` at the end the one that came first. `data-cache 256B line 32 ways 8`: another one for what a program reads. The model says what
   a missing line costs (`nh_core_cache()`, `nh_core_data_cache()`, `nh_cpu.h`).

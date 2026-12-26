@@ -67,7 +67,7 @@ pub fn translate(f: &Firmware, mcu: &McuInfo, soc: &str) -> Result<Vec<(String, 
     }
     let about = About { mcu, memory: &memory, roles: isa.roles(), costs: isa.costs(), across: isa.across(), alignment: isa.alignment() };
     let loops = Loops::find(&insts, about);
-    let from = Source { about, image: &f.image, insts: &insts, loops: &loops };
+    let from = Source { about, image: &f.image, data: &layout.data, insts: &insts, loops: &loops };
     let packed = pack(functions).into_iter().chain(pack(vec![copied]));
     let chunks: Vec<Chunk> = packed.enumerate().map(|(i, blocks)| Chunk::new(i, blocks, from)).collect();
     if chunks.len() > usize::from(u16::MAX) {
@@ -374,15 +374,22 @@ fn image(f: &Firmware, mcu: &McuInfo, head: &str, chunks: &[Chunk], table: &Tabl
         "static const uint16_t expected[] = {{{}}};",
         if layout.pages.is_empty() { "0".into() } else { layout.pages.iter().map(u16::to_string).collect::<Vec<_>>().join(", ") }
     );
+    let data_in_image: Vec<String> = layout.data.iter().map(|d| format!("{{{}u, {}u}}", d.start, d.end)).collect();
+    let _ = writeln!(
+        out,
+        "static const nh_range data_in_image[] = {{{}}};",
+        if data_in_image.is_empty() { "{0, 0}".into() } else { data_in_image.join(", ") }
+    );
     // Static data may reach to the very end of the address space.
     let limit = mcu.ram_base.saturating_add(f.ram_bytes);
     let cache = if mcu.cache.is_some() { "sizeof(nh_lines)" } else { "0" };
     let data = if mcu.data_cache.is_some() { "sizeof(nh_data)" } else { "0" };
     let _ = writeln!(
         out,
-        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected}};",
+        "\nconst nh_firmware nh_image = {{nh_image_flash, NH_FLASH_BASE, NH_FLASH_SIZE, NH_RAM_BASE, NH_RAM_SIZE, {limit:#x}u, nh_image_run, NH_STACK_REGISTER, {cache}, {}u, NH_PAGES, {data}, NH_CALL(ram), {:#x}u, NH_MAPPED, expected, data_in_image, {}u}};",
         f.image.len(),
-        f.stack_top
+        f.stack_top,
+        layout.data.len()
     );
     out
 }

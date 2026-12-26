@@ -57,3 +57,26 @@ scenario uart_echo for 1s {
     expect peer "echo" by 600ms
     expect term "Recv str: echo" by 700ms
 }
+
+// Between the two starts the supply is away.
+scenario nvs_rw_value for 1.6s {
+    set source.volts 3.3V
+    expect term "Returned to app_main" by 800ms
+    at 800ms set source.volts 0V
+    at 850ms set source.volts 3.3V
+    expect term "Returned to app_main" from 850ms to 1.6s
+}
+
+scenario partitions for 1.6s {
+    set source.volts 3.3V
+    expect term "done" by 800ms
+    at 800ms set source.volts 0V
+    at 850ms set source.volts 3.3V
+    expect term "done" from 850ms to 1.6s
+}
+
+scenario careless for 1s {
+    set source.volts 3.3V
+    expect fault mcu "a part of itself" by 1s
+    expect term "done" by 1s
+}
