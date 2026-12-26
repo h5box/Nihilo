@@ -9,7 +9,7 @@ TLV75733PDBVR,dropout,-,300,475,mV,iout=1A,6
 TLV75718PDBVR,dropout,-,650,800,mV,iout=1A,6
 all,current_limit,1.2,1.55,1.78,A,; VIN=VOUT+VDO(MAX)+0.25V,5
 all,short_current,-,755,-,mA,-,5
-all,quiescent_current,-,25,40,uA,iout=0mA,5
+all,quiescent_current,-,25,40,uA,iout=1mA,5
 all,loaded_current,-,-,-,-,-,-
 all,shutdown_current,-,0.1,1,uA,; VEN<=0.4V 1.45V<=VIN<=5.5V,5
 all,line_regulation,-,2,-,mV,vin=vout+0.5V..5.5V,5

@@ -9,7 +9,7 @@ current_limit,320,500,860,mA,; VOUT=0.9*VOUT(nom),5
 short_current,-,-,-,-,-,-
 quiescent_current,-,35,55,uA,iout=0mA,5
 loaded_current,-,370,-,uA,iout=300mA; vin=vout+0.5V,5
-shutdown_current,-,1,2,uA,; VEN<=0.4V 2V<=VIN<=4.5V TJ=-40C..85C,5
+shutdown_current,-,400,2000,nA,; typ at VIN=2V TJ=25C; max at 2V<=VIN<=4.5V TJ=-40C..85C,5
 line_regulation,-,1,5,mV,vin=vout+0.5V..5.5V; iout=10mA,5
 load_regulation,-,1,15,mV,iout=0mA..300mA,5
 startup_time,-,100,-,us,; COUT=1uF IOUT=300mA,5
