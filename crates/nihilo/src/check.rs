@@ -54,6 +54,9 @@ impl Check {
             }
         }
 
+        diags.extend(pieces::apart(&compiled.assemblies, d).map(Diags::from).unwrap_or_default());
+        diags.extend(crate::known::beforehand(d, &compiled.assemblies, &solids));
+
         let mut text = summary(d);
         text.push_str(&solids::list(&solids));
         text.push_str(&solids::not_looked_at(&solids, &compiled.assemblies, &together));

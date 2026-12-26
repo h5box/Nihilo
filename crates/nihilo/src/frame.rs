@@ -1,14 +1,15 @@
 //! What the links of a machine are made of: every solid at its place while all joints are at 0, and what somebody needs who
 //! puts the whole together.
 
+use crate::openings::{self, Behind};
 use crate::pieces;
 use crate::solids::{self, Made};
-use nihilo_ir::machine::{Link, Machine};
+use nihilo_ir::machine::{Link, Machine, Unit};
 use nihilo_ir::math::Exact as _;
-use nihilo_ir::solid::Pose;
+use nihilo_ir::solid::{Form, Loop, Outline, Pose, SolidSpec};
 use nihilo_ir::{Design, Diag, Diags, PartClass};
 use nihilo_lang::Bodies;
-use nihilo_solid::{Assembled, Mass, Solid};
+use nihilo_solid::{Assembled, Hard, Mass, Mesh, Solid};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
@@ -18,6 +19,9 @@ const SAME_INERTIA: f64 = 0.05;
 const SAME_MM: f64 = 1.0;
 /// Between a link and the same solid in the whole body. Printed parts are no more exact.
 const APART_MM: f64 = 0.2;
+/// How far triangles lie from a solid, and what two solids may share that only touch.
+const ERROR_MM: f64 = 0.02;
+const DEEP_MM: f64 = 0.1;
 
 pub struct Frame {
     pub solids: Vec<Made>,
@@ -64,6 +68,35 @@ impl Frame {
         }
     }
 
+    /// Of a link, each by its name and in its axes: solids without its skin, simple shapes if it has no body, boards and those of
+    /// their parts of which the source says where they stand.
+    pub fn bones(&self, m: &Machine, link: usize, error_mm: f64) -> Result<Vec<(String, Mesh)>, Diag> {
+        let l = &m.links[link];
+        let places = match l.body.as_deref() {
+            Some(b) => self.assembled(b).map_or_else(|| self.places(b), Assembled::behind_skin),
+            None => Vec::new(),
+        };
+        let mut out = Vec::new();
+        for (i, at) in places {
+            out.push((self.solids[i].spec.name.clone(), self.solids[i].solid.mesh(error_mm)?.placed(&at)));
+        }
+        if l.body.is_none() {
+            for (i, s) in l.shapes.iter().enumerate() {
+                let name = format!("{} {}", l.name, i + 1);
+                let solid = nihilo_solid::build(&SolidSpec::new(&name, "").add("form", s.form.clone(), &[s.at]))?;
+                out.push((name, solid.mesh(error_mm)?));
+            }
+        }
+        for u in &m.units {
+            if let Some((_, at)) = u.mount.as_ref().filter(|(on, _)| *on == link) {
+                let d = &m.designs[u.design];
+                out.extend(plate(d).map(|mesh| (u.name.clone(), mesh.placed(at))));
+                out.extend(parts(u, d).into_iter().map(|t| (t.name, t.mesh.placed(at))));
+            }
+        }
+        Ok(out)
+    }
+
     fn lists(&self, name: &str) -> Lists {
         let mut out = Lists::default();
         match (self.assembled(name), self.solid(name)) {
@@ -78,10 +111,23 @@ impl Frame {
         out
     }
 
-    /// The machine as one STEP file, a group for each link. None if no link says what it is made of.
+    /// Solids of a file of triangles, for which STEP has no surfaces.
+    fn only_triangles(&self) -> Vec<&str> {
+        self.solids.iter().filter(|m| !m.solid.is_exact()).map(|m| m.spec.name.as_str()).collect()
+    }
+
+    /// The machine as one STEP file, a group for each link. None if no link says what it is made of. What is only triangles is
+    /// not in it.
     pub fn step(&self, m: &Machine) -> Result<Option<String>, Diag> {
-        let bodies: Vec<&Solid> = self.solids.iter().map(|m| &m.solid).collect();
-        let group = |(l, at): (&Link, Pose)| Some((l.name.clone(), at, self.places(l.body.as_ref()?)));
+        let mut bodies: Vec<&Solid> = Vec::new();
+        let new: Vec<Option<usize>> = (self.solids.iter())
+            .map(|m| {
+                bodies.push(m.solid.is_exact().then_some(&m.solid)?);
+                Some(bodies.len() - 1)
+            })
+            .collect();
+        let exact = |all: Vec<(usize, Pose)>| all.into_iter().filter_map(|(i, at)| Some((new[i]?, at))).collect::<Vec<_>>();
+        let group = |(l, at): (&Link, Pose)| Some((l.name.clone(), at, exact(self.places(l.body.as_ref()?))));
         let groups: Vec<_> = m.links.iter().zip(m.at_zero()).filter_map(group).filter(|g| !g.2.is_empty()).collect();
         if groups.is_empty() {
             return Ok(None);
@@ -107,7 +153,66 @@ impl Frame {
         {
             out.0.extend(self.whole(m, whole));
         }
+        out.extend(self.behind_skins(m));
         out
+    }
+
+    /// The boards of a link whose body has a skin: whether they lie behind it, and in nothing. Only their plates, for nobody knows
+    /// here where their parts stand.
+    fn behind_skins(&self, m: &Machine) -> Diags {
+        let mut out = Diags::default();
+        for (_, behind) in self.openings(m) {
+            out.extend(behind.said);
+        }
+        for u in &m.units {
+            let Some((link, at)) = &u.mount else { continue };
+            let Some(body) = m.links[*link].body.as_deref().and_then(|b| self.assembled(b)).filter(|a| a.skin().is_some()) else {
+                continue;
+            };
+            let d = &m.designs[u.design];
+            let mut things: Vec<Thing> = plate(d)
+                .map(|mesh| Thing { name: u.name.clone(), what: format!("the board of {}", u.name), mesh, open: false })
+                .into_iter()
+                .collect();
+            things.extend(parts(u, d));
+            let others: Vec<(Hard, Pose, &str)> = (body.solids_at().into_iter())
+                .filter_map(|(i, pose)| {
+                    Some((Hard::new(self.solids[i].solid.mesh(ERROR_MM).ok()?), pose, self.solids[i].spec.name.as_str()))
+                })
+                .collect();
+            for t in things {
+                let told = |code: &'static str, what: String, help: &str| {
+                    Diag::error(code, format!("{} {what}", t.what)).about(&t.name).at_opt(u.origin.as_ref()).help(help)
+                };
+                let there = Hard::new(t.mesh.clone());
+                let mut deepest: Option<(f64, [f64; 3], &str)> = None;
+                for (other, pose, name) in &others {
+                    let Some(c) = there.common(at, other, pose).filter(|c| c.thick_mm > DEEP_MM) else { continue };
+                    if deepest.is_none_or(|d| c.thick_mm > d.0) {
+                        deepest = Some((c.thick_mm, c.at_mm, name));
+                    }
+                }
+                if let Some((mm, [x, y, z], name)) = deepest {
+                    let what = format!("is {mm:.1} mm deep in {name} at {x:.1} {y:.1} {z:.1} of {}", body.name);
+                    out.push(told("M009", what, "move the board (`on LINK at ..`), or make room for it in the skin or in what holds it"));
+                }
+                // What somebody presses or plugs in may look out.
+                if t.open {
+                    continue;
+                }
+                if let Some(o) = body.sticks_out(&t.mesh.placed(at)) {
+                    let help = "move the board (`on LINK at ..`), or make the skin larger there; what lies behind an opening wider than `openings` of the `skin` counts as outside";
+                    out.push(told("M017", format!("sticks out of the skin of {} {}", body.name, o.told()), help));
+                }
+            }
+        }
+        out
+    }
+
+    /// What the skins have to leave open for the boards behind them, by the name of the assembly.
+    pub fn openings(&self, m: &Machine) -> Vec<(&Assembled, Behind)> {
+        let is_body = |a: &&Assembled| m.links.iter().any(|l| l.body.as_deref() == Some(&*a.name));
+        self.together.iter().filter(is_body).filter_map(|a| Some((a, openings::behind(m, a, a.skin()?)))).collect()
     }
 
     /// Whether the drawing of the links and the body that somebody puts together are the same thing: the joints say where the
@@ -188,7 +293,8 @@ impl Frame {
             for (name, n) in made {
                 let Some(m) = self.solid(name).map(|i| &self.solids[i]) else { continue };
                 let size = solids::size(m).map(|v| format!("{v:.1}")).join(" x ");
-                let _ = writeln!(s, "| {n} | {name} | {} | {size} | `{name}.step`, `{name}.stl` |", solids::how(m));
+                let step = if m.solid.is_exact() { format!("`{name}.step`, ") } else { String::new() };
+                let _ = writeln!(s, "| {n} | {name} | {} | {size} | {step}`{name}.stl` |", solids::how(m));
             }
         }
         if !bought.is_empty() {
@@ -263,6 +369,10 @@ impl Frame {
         s += "\n## What nobody has worked out\n\n";
         s += "- What the screws of the boards go into, on which spacers, whether they can still go in when the links are together, and where the cables run.\n";
         s += "- `machine.step` has no screws, and nothing that is put in between two links to hold their joint.\n";
+        let bare = self.only_triangles();
+        if !bare.is_empty() {
+            let _ = writeln!(s, "- Nor has it {}: their files are triangles, and STEP wants surfaces.", bare.join(", "));
+        }
         s += "- Preload of bearings, torque of screws, glue.\n";
         s += "- How far the links bend, unless a solid has a `load`, and what the play of the joints makes of it at the end.\n";
         if m.units
@@ -273,6 +383,51 @@ impl Frame {
         }
         s
     }
+}
+
+/// Something of a board that takes room, in the axes of its `mount`.
+struct Thing {
+    /// `hub/usb`
+    name: String,
+    what: String,
+    mesh: Mesh,
+    /// Somebody presses it, sees it or plugs something in.
+    open: bool,
+}
+
+/// The parts of a board of which its source says where they stand, as the boxes and leads that a case makes room for.
+fn parts(u: &Unit, d: &Design) -> Vec<Thing> {
+    let to = openings::board(d);
+    let one = |item: &nihilo_mech::Item| {
+        let name = format!("{}/{}", u.name, item.path());
+        let mut mesh = Mesh::default();
+        for b in item.blocks(0.0) {
+            let mut s = nihilo_mech::Solid::new("part", "");
+            s.add(b.low, b.high, &b.plan);
+            let more = pieces::mesh(&s);
+            let first = mesh.corners.len() as u32;
+            mesh.corners.extend(more.corners);
+            mesh.triangles.extend(more.triangles.iter().map(|t| t.map(|i| i + first)));
+        }
+        Thing { what: name.clone(), name, mesh: mesh.placed(&to), open: !d.body(item.part).openings.is_empty() }
+    };
+    openings::known(d).0.iter().map(one).collect()
+}
+
+/// The bare board with the holes for its screws, in the axes of its `mount`: the middle of its underside. None if its outline is
+/// no outline, which others say.
+fn plate(d: &Design) -> Option<Mesh> {
+    let b = &d.board;
+    let [w, h] = [b.width_mm, b.height_mm];
+    let corners: Vec<([f64; 2], f64)> = if b.outline.is_empty() {
+        [[0.0, 0.0], [w, 0.0], [w, h], [0.0, h]].map(|p| (p, b.corner_mm)).to_vec()
+    } else {
+        b.outline.iter().map(|c| ([c.x_mm, c.y_mm], c.r_mm)).collect()
+    };
+    let holes = b.holes.iter().map(|h| Loop::circle([h.x_mm, h.y_mm], h.drill_mm / 2.0)).collect();
+    let outline = Outline { outer: Loop::rounded(&corners).ok()?, holes };
+    let form = Form::Prism { outline, height: b.thickness_mm };
+    nihilo_solid::build(&SolidSpec::new("board", "").add("plate", form, &[Pose::at(-w / 2.0, -h / 2.0, 0.0)])).ok()?.mesh(ERROR_MM).ok()
 }
 
 /// What a board is screwed down with.
@@ -295,7 +450,9 @@ fn apart(a: &Pose, b: &Pose) -> f64 {
 pub fn numbers(m: &Mass) -> String {
     let [x, y, z] = m.centre_mm.map(|v| format!("{}mm", round(v)));
     let inertia: Vec<String> = m.inertia.iter().map(|v| format!("{}kgm2", three(*v))).collect();
-    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0).round(), inertia.join(" "))
+    // Grams, below 100 of them with a tenth: SAME is a share of the mass.
+    let parts = if m.kg < 0.1 { 10.0 } else { 1.0 };
+    format!("mass {}g; centre {x} {y} {z}; inertia {}", (m.kg * 1000.0 * parts).round() / parts, inertia.join(" "))
 }
 
 fn round(v: f64) -> f64 {

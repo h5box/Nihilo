@@ -10,6 +10,7 @@ import importlib.util
 import io
 import json
 import os
+import struct
 import sys
 import tempfile
 import time
@@ -103,6 +104,104 @@ class Parts(unittest.TestCase):
         text = script.Listener(mock.Mock(read=mock.Mock(side_effect=OSError("gone"))), {"baud": 9600})
         text.hold_low(True)
         text.port.hold_low.assert_called_once_with(True)
+
+    # ------------------------------------------------------------ the CAN adapter
+
+    # As candump writes them and as the README of the CANable 2.0 describes them.
+    FRAMES = [
+        ("123#DEADBEEF", "t1234DEADBEEF"),
+        ("12345678#", "T123456780"),
+        ("123#R2", "r1232"),
+        ("1ABCDEF0#R0", "R1ABCDEF00"),
+        ("181##10301", "b18120301"),
+        ("181##0" + "5A" * 12, "d1819" + "5A" * 12),
+        ("00000101##1" + "00" * 64, "B00000101F" + "00" * 64),
+    ]
+
+    class Adapter:
+        """One with the commands of slcan. It says `said` once it is open, in pieces of `size` bytes."""
+
+        def __init__(self, said=b"", size=5, version=b"b158aa7 github.com\r"):
+            self.told, self.said, self.size, self.version = b"", said, size, version
+            self.coming, self.closed = b"", False
+
+        def write(self, data):
+            self.told += data
+            if b"V\r" in data:
+                self.coming += self.version
+            if data.endswith(b"O\r"):
+                self.coming += self.said
+
+        def read(self):
+            piece, self.coming = self.coming[: self.size], self.coming[self.size :]
+            return piece
+
+        def close(self):
+            self.closed = True
+
+    CAN = {"tx": 0, "rx": 1, "baud": 1000000, "pair": True, "can": {"fast": 5000000, "resistor": False}}
+
+    def test_frames_through_an_adapter(self):
+        # A bell, a frame that is cut short, a frame with the time behind it.
+        noise = b"\x07z\rt1238DEAD\rt1111FFABCD\r"
+        port = self.Adapter(noise + "".join(c + "\r" for _, c in self.FRAMES).encode())
+        line = script.SerialCan(port, self.CAN)
+        self.assertEqual(port.told, b"C\rV\rS8\rY5\rA0\rO\r")
+        heard = b"".join(line.read() for _ in range(200)).decode().split()
+        self.assertEqual(heard, ["111#FF"] + [text for text, _ in self.FRAMES])
+        for text, command in self.FRAMES:
+            port.told = b""
+            line.write((text.lower() + "\n").encode())
+            self.assertEqual(port.told.decode(), command + "\r")
+        line.close()
+        self.assertTrue(port.closed)
+
+    def test_no_adapter(self):
+        """Whatever else lies behind a port must not look like a board that says nothing."""
+        with mock.patch.object(script.time, "monotonic", side_effect=[0.0, 0.5, 1.1]):
+            port = self.Adapter(version=b"\r\x07\r")
+            self.assertRaisesRegex(OSError, "no CAN adapter", script.SerialCan, port, self.CAN)
+        self.assertTrue(port.closed)
+        port = self.Adapter()
+        self.assertRaisesRegex(OSError, "750000", script.SerialCan, port, dict(self.CAN, baud=750000))
+        self.assertTrue(port.closed)
+        for text in ("12#00", "123#0", "123", "123##2", "123#R9", "hello"):
+            self.assertRaises(ValueError, script.Frame.of, text)
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "only Linux shows adapters as networks")
+    def test_frames_through_a_network(self):
+        import socket
+
+        ours, theirs = socket.socketpair(socket.AF_UNIX, socket.SOCK_DGRAM)
+        self.addCleanup(theirs.close)
+        line = script.NetworkCan.__new__(script.NetworkCan)
+        line.socket = ours
+        ours.settimeout(0.05)
+        # By hand after linux/can.h.
+        known = {
+            "123#DEADBEEF": struct.pack("=IB3x8s", 0x123, 4, b"\xde\xad\xbe\xef"),
+            "12345678#R2": struct.pack("=IB3x8s", 0x12345678 | 0xC0000000, 2, b""),
+            "181##10301": struct.pack("=IBB2x64s", 0x181, 2, 1, b"\x03\x01"),
+            "181##0FF": struct.pack("=IBB2x64s", 0x181, 1, 0, b"\xff"),
+        }
+        for text, raw in known.items():
+            line.write((text + "\n").encode())
+            self.assertEqual(theirs.recv(100), raw, text)
+            theirs.send(raw)
+            self.assertEqual(line.read().decode(), text + "\n")
+        theirs.send(struct.pack("=IB3x8s", 0x20000004, 8, b""))
+        self.assertEqual((line.read(), line.read()), (b"", b""))
+        line.close()
+
+    def test_commands_keep_their_beat(self):
+        bench = script.Bench.__new__(script.Bench)
+        times = []
+        bench.line = mock.Mock(write=lambda text: times.append((time.monotonic(), text)))
+        bench.send("101##101", [[0.05, "101##102"], [0.1, "101##103"]])
+        self.assertEqual([t for _, t in times], ["101##101\n", "101##102\n", "101##103\n"])
+        for (at, _), wanted in zip(times, (0.0, 0.05, 0.1)):
+            self.assertGreaterEqual(at - times[0][0], wanted - 0.001)
+            self.assertLess(at - times[0][0], wanted + 0.04)
 
     def test_a_line_comes_in_pieces(self):
         whole = "T=22.5 V=3.30\r\n"
@@ -273,7 +372,7 @@ class Parts(unittest.TestCase):
             def heard(self):
                 return ""
 
-            def send(self, text):
+            def send(self, text, then=()):
                 if self.gone:
                     self.gone -= 1
                     raise script.CableGone("gone")

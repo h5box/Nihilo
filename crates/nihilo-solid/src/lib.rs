@@ -5,8 +5,12 @@
 
 mod assembly;
 mod build;
+mod columns;
+mod cover;
+mod drawn;
 mod fem;
 pub mod gear;
+mod grid;
 mod hard;
 mod kernel;
 mod making;
@@ -15,11 +19,14 @@ mod rays;
 mod screws;
 mod sheet;
 mod strength;
+mod swept;
 
-pub use assembly::{Assembled, Done, First, List, Piece, assemble, device};
+pub use assembly::{Assembled, Before, Done, First, List, Piece, assemble, device};
 pub use build::{Group, Mass, Mesh, Solid, build};
-pub use hard::{Common, Hard};
+pub use cover::Out;
+pub use hard::{Bar, Common, Hard, Shared};
 pub use making::judge;
 pub use screws::{ScrewsHold, Weakest};
 pub use sheet::{Blank, blank};
 pub use strength::{Holds, strength};
+pub use swept::{Way, swept};

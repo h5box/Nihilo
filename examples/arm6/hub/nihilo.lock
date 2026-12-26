@@ -82,15 +82,15 @@ sha256 = "2a1dc0d35cd6ed2750f165225a3932a704a7a426fb6503e560ecaa683b8f71ea"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
+sha256 = "8572ba220d057687c7fe5f8dd4e642e3186c556f77bfc860842f0a6b8d20ca59"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
+sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
+sha256 = "055fb3fc18f24852bfa6679867b7fcf12baa03f7a71c6dc3d0669ab93b89610f"
 
 [packages."firmware/motion"]
 version = "1.0.0"

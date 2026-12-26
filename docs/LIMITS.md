@@ -161,6 +161,9 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
+- **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
+  where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
+  where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
 - **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
   press gets between two flanges.
@@ -188,6 +191,7 @@ chip, and this one has 1.1. Espressif calls the hardware the same; the functions
   device.
 - **Heat from a part of the `harness`** warms neither board nor case. What will sit inside the device has to be a part of its board.
 - **Parts store no heat**, nor do heat sinks and enclosures; only copper and laminate do. They get warm later than said, never sooner.
+- **A `body` over the board** is a box: it carries no heat and holds none back, screens no aerial, and nobody says what holds it. A `door` or an ear of the enclosure in its way is not told of. It is in no STEP file.
 - **A `heatsink`** is in no drawing, list of parts or enclosure, and nobody asks whether its pad insulates. The placer does not keep hot parts apart.
 - **P005 is an estimate** of what radiates, without supplies, converters, clocks inside chips and plugs. Passing it is no proof of passing a
   laboratory.
@@ -234,13 +238,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **It is a search and no proof.** `check` looks in the drawing for a way that keeps a net of `cuts` alive after the button is pressed, and J021 says
   that it found none. It does not replace a person who knows safety. There are surely gaps.
 - **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
-  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; a gate that the button pulls low through a diode; and an
-  inverter that takes a gate away when a contact opens and its line rises.
-- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
-  shoulder and elbow alone. The arm falls, and the three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; and a gate that the button pulls low through a diode.
+- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` the stop is about the drives of base,
+  shoulder and elbow alone. Relays on the boards of the joints make the arm sink and not fall. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it (docs/JOINT.md), and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
 - **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
-  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.
+  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm sinks.
   `clear` does not let go. Until the hub notices, a joint presses with all it may. Nobody belongs within reach of an arm that is switched on.
 - **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
   may give any. Write the volts at that net and ask again.

@@ -1257,6 +1257,41 @@ fn heat_sinks_touch_the_board_and_not_each_other() {
 }
 
 #[test]
+fn what_lies_over_the_board() {
+    let bodies = |board: &str| {
+        let c = run(&device(&format!("board {{ size 60mm x 30mm; {board} }}")));
+        let wrong: Vec<String> = c.diags.0.iter().filter(|d| d.severity == Severity::Error).map(|d| d.message.clone()).collect();
+        (wrong, c.design.map(|d| d.board.bodies))
+    };
+    let (wrong, found) = bodies(
+        "body \"18650 cell\" 65mm x 18mm x 18mm at 30mm 15mm above 3mm weighs 47g; body \"foam\" 5mm x 6mm x 2mm at 9mm 8mm rot 90deg below 0mm",
+    );
+    let cell = LooseBody {
+        name: "18650 cell".into(),
+        side: Face::Top,
+        size_mm: (65.0, 18.0, 18.0),
+        x_mm: 30.0,
+        y_mm: 15.0,
+        rot_deg: 0.0,
+        above_mm: 3.0,
+        mass_g: Some(47.0),
+    };
+    let foam = LooseBody {
+        name: "foam".into(),
+        side: Face::Bottom,
+        size_mm: (5.0, 6.0, 2.0),
+        x_mm: 9.0,
+        y_mm: 8.0,
+        rot_deg: 90.0,
+        above_mm: 0.0,
+        mass_g: None,
+    };
+    assert_eq!((wrong, found), (vec![], Some(vec![cell, foam])));
+    assert_eq!(bodies("body \"cell\" 65mm x 18mm x 18mm above 3mm").0.len(), 1);
+    assert_eq!(bodies("body \"cell\" 65mm x 18mm x 18mm at 30mm 15mm above 3mm weighs 47mm").0.len(), 1);
+}
+
+#[test]
 fn what_is_wrong_with_a_board_has_a_place() {
     let line = |board: &str| {
         let c = run(&device(&format!("board {{\nthickness 1.6mm\n{board}\n}}")));

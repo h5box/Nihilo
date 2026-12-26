@@ -2,9 +2,11 @@
 //! part gets to its place along a straight line, whether it cuts into what is there, whether the
 //! screws are the right ones and can be reached.
 
+use crate::columns::Columns;
+use crate::cover::{Cover, Out};
 use crate::rays::{Rays, V, add, dot, scale, sub};
 use crate::{Mass, Mesh, Solid, build};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step, Swing};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
@@ -17,6 +19,15 @@ const ERROR_MM: f64 = 0.01;
 const TOUCH_MM: f64 = 0.03;
 /// About so many lines look at one step.
 const LINES: f64 = 40_000.0;
+/// Eight ways aside, of the length one.
+const ASIDE: [[f64; 2]; 8] = {
+    const D: f64 = std::f64::consts::FRAC_1_SQRT_2;
+    [[1.0, 0.0], [-1.0, 0.0], [0.0, 1.0], [0.0, -1.0], [D, D], [-D, -D], [D, -D], [-D, D]]
+};
+/// What is swung into its place is looked at every time that its farthest corner has gone so far.
+const SWING_STEP_MM: f64 = 1.0;
+/// What a part may be larger than its seat, to be tried for the advice.
+const PRESSED_MM: [f64; 8] = [0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
 /// Grams per cubic centimetre of a steel screw.
 const STEEL: f64 = 7.85;
 
@@ -34,7 +45,19 @@ pub struct Assembled {
     pub within: Vec<String>,
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
+    /// Its skin and the room behind it, if it says which of its parts are that.
+    covers: Option<Arc<(Skin, Cover)>>,
     bodies: Vec<Body>,
+}
+
+/// See [`Assembled::before`].
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Before<'a> {
+    /// The nearest.
+    pub name: &'a str,
+    pub first_mm: f64,
+    /// Where the farthest ends.
+    pub last_mm: f64,
 }
 
 /// See [`Assembled::first`].
@@ -175,6 +198,41 @@ impl Assembled {
         self.bodies.iter().map(|b| (b.low, b.high)).reduce(join)
     }
 
+    pub fn skin(&self) -> Option<&Skin> {
+        self.covers.as_ref().map(|c| &c.0)
+    }
+
+    /// Which of the solids stand where, except the skin.
+    pub fn behind_skin(&self) -> Vec<(usize, Pose)> {
+        let skin = self.skin().map_or(&[][..], |s| &s.of);
+        self.bodies.iter().filter(|b| !b.is(skin)).filter_map(|b| Some((b.solid?, b.pose))).collect()
+    }
+
+    /// What stands on each of the lines from some points.
+    pub fn before(&self, points: &[V], way: V) -> Vec<Option<Before<'_>>> {
+        let bodies: Vec<&Body> = self.bodies.iter().filter(|b| !b.own).collect();
+        let on = |from: &V| {
+            let mut out: Option<Before> = None;
+            for b in &bodies {
+                for [start, end] in b.through_all(*from, way).into_iter().filter(|r| r[1] > TOUCH_MM) {
+                    let start = start.max(0.0);
+                    let last = out.map_or(end, |o| o.last_mm.max(end));
+                    let nearer = out.filter(|o| o.first_mm <= start);
+                    let (name, first_mm) = nearer.map_or((&*b.path, start), |o| (o.name, o.first_mm));
+                    out = Some(Before { name, first_mm, last_mm: last });
+                }
+            }
+            out
+        };
+        points.iter().map(on).collect()
+    }
+
+    /// How far something that is not in the assembly sticks out of its skin, and how to say that it may. None if it does not, or if
+    /// there is no skin.
+    pub fn sticks_out(&self, mesh: &Mesh) -> Option<Out> {
+        self.covers.as_ref()?.1.out(mesh)
+    }
+
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
     pub fn boards(&self) -> Vec<Pose> {
         self.bodies.iter().filter(|b| b.plate).map(|b| b.pose).collect()
@@ -251,6 +309,7 @@ pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
         bought: List::new(),
         within: Vec::new(),
         mass: None,
+        covers: None,
         bodies: bodies.into_iter().enumerate().map(one).collect(),
     }
 }
@@ -323,10 +382,20 @@ impl Body {
         Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false }
     }
 
+    /// Whether one of these names means it, or something that it is in.
+    fn is(&self, names: &[String]) -> bool {
+        let of = |n: &String| self.path.strip_prefix(n.as_str()).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+        names.iter().any(of)
+    }
+
     /// Where the line from a point outside of it runs inside.
     fn through(&self, from: V, way: V) -> Vec<[f64; 2]> {
-        let away = sub(from, self.pose.at_mm);
-        self.shape.rays.through(self.turn.map(|t| dot(t, away)), self.turn.map(|t| dot(t, way)))
+        self.shape.rays.through(self.turned(sub(from, self.pose.at_mm)), self.turned(way))
+    }
+
+    /// A way in its own axes.
+    fn turned(&self, way: V) -> V {
+        self.turn.map(|t| dot(t, way))
     }
 
     /// The same from any point.
@@ -400,33 +469,41 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
         high = [high[0].max(b.high[u]), high[1].max(b.high[v])];
     }
     let size = [high[0] - low[0], high[1] - low[1]];
+    let near = |b: &Body| b.low[u] <= high[0] && b.high[u] >= low[0] && b.low[v] <= high[1] && b.high[v] >= low[1];
     let pitch = (size[0] * size[1] / LINES).sqrt().clamp(0.12, 1.0);
     let rows = (size[0] / pitch).ceil() as usize;
     let columns = (size[1] / pitch).ceil() as usize;
     let side = TOUCH_MM + over_mm;
+    let sorted = |b: &Body| Columns::new(&b.shape.rays, |p| [b.pose.point(p)[u], b.pose.point(p)[v]]);
+    let (of_moving, of_standing): (Vec<_>, Vec<_>) =
+        (moving.iter().map(sorted).collect(), standing.iter().map(|b| if near(b) { sorted(b) } else { None }).collect());
+    let through = |b: &Body, columns: &Option<Columns>, p: [f64; 2]| match columns {
+        Some(c) => b.shape.rays.through_some(c.at(p), b.turned(sub(lines.at(p[0], p[1]), b.pose.at_mm)), b.turned(way)),
+        None => b.through(lines.at(p[0], p[1]), way),
+    };
     let over = |b: &Body, p: [f64; 2]| p[0] >= b.low[u] && p[0] <= b.high[u] && p[1] >= b.low[v] && p[1] <= b.high[v];
     let row = |i: usize, out: &mut BTreeMap<(usize, usize), Seen>| {
         for j in 0..columns {
             // Not in the middle of anything: there edges of triangles are.
             let p = [low[0] + (i as f64 + 0.4142) * pitch, low[1] + (j as f64 + 0.5858) * pitch];
-            let at = lines.at(p[0], p[1]);
             let mut under: Option<Vec<(usize, Vec<[f64; 2]>)>> = None;
             for (m, b) in moving.iter().enumerate().filter(|(_, b)| over(b, p)) {
-                let runs = b.through(at, way);
+                let runs = through(b, &of_moving[m], p);
                 if runs.is_empty() {
                     continue;
                 }
                 let under = under.get_or_insert_with(|| {
                     let there = standing.iter().enumerate().filter(|(_, b)| over(b, p));
-                    there.map(|(s, b)| (s, b.through(at, way))).filter(|(_, runs)| !runs.is_empty()).collect()
+                    there.map(|(s, b)| (s, through(b, &of_standing[s], p))).filter(|(_, runs)| !runs.is_empty()).collect()
                 });
                 for (s, standing_runs) in under.iter() {
                     let mut seen = meet(&runs, standing_runs);
                     if seen.blocks + seen.inside > 0 {
-                        // A wall that is a hair too far to one side is no obstacle.
-                        for [du, dv] in [[side, 0.0], [-side, 0.0], [0.0, side], [0.0, -side]] {
-                            let near = lines.at(p[0] + du, p[1] + dv);
-                            let there = meet(&b.through(near, way), &standing[*s].through(near, way));
+                        // A wall that is a hair too far to one side is no obstacle. Only the moving part is held aside: with both
+                        // of them twice as much would pass, half of it at either face.
+                        let standing = &standing_runs;
+                        for [du, dv] in ASIDE {
+                            let there = meet(&through(b, &of_moving[m], [p[0] + du * side, p[1] + dv * side]), standing);
                             seen.blocks = seen.blocks.min(there.blocks);
                             seen.inside = seen.inside.min(there.inside);
                         }
@@ -462,6 +539,39 @@ fn arrive(moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64
         sum.blocks += seen.blocks;
         sum.touches += seen.touches;
         sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
+    }
+    all
+}
+
+/// The same for a part that arrives turned and is swung into its place. Nothing may stand in its way before it is turned back,
+/// and it may be deep in nothing while it is.
+fn swung(swing: &Swing, moving: &[Body], standing: &[&Body], from: (usize, bool), over_mm: f64) -> BTreeMap<(usize, usize), Seen> {
+    let turned = |share: f64| -> Vec<Body> {
+        let one = |b: &Body| {
+            let pose = swing.before(&b.pose, share);
+            Body { own: b.own, plate: b.plate, ..Body::new(b.path.clone(), b.solid, b.shape.clone(), pose, b.group) }
+        };
+        moving.iter().map(one).collect()
+    };
+    let there = turned(1.0);
+    let mut all = arrive(&there, standing, from, over_mm);
+    // What it touches on the way holds it nowhere.
+    all.values_mut().for_each(|seen| seen.touches = 0);
+    let (a, b) = ((swing.about.0 + 1) % 3, (swing.about.0 + 2) % 3);
+    let away = |v: f64, axis: usize| (v - swing.over_mm[axis]).powi_(2);
+    let far = |b_: &Body| away(b_.low[a], a).max(away(b_.high[a], a)) + away(b_.low[b], b).max(away(b_.high[b], b));
+    let arc = moving.iter().map(far).fold(0.0, f64::max).sqrt() * swing.degrees.abs().to_radians();
+    let steps = (arc / SWING_STEP_MM).ceil().max(4.0) as usize;
+    for k in (0..steps).rev() {
+        let now = turned(k as f64 / steps as f64);
+        for (pair, seen) in arrive(&now, standing, from, over_mm) {
+            let sum = all.entry(pair).or_default();
+            sum.inside = sum.inside.max(seen.inside);
+            sum.deep_mm = sum.deep_mm.max(seen.deep_mm);
+            if k == 0 {
+                sum.touches = seen.touches;
+            }
+        }
     }
     all
 }
@@ -526,10 +636,20 @@ impl Site<'_> {
             }
         }
         self.loose();
+        let covers = self.spec.skin.as_ref().and_then(|s| self.covered(s));
         let mass = self.mass();
         let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
         let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
-        Some(Assembled { name: self.spec.name.clone(), steps, made, bought, within, mass, bodies: std::mem::take(&mut self.bodies) })
+        Some(Assembled {
+            name: self.spec.name.clone(),
+            steps,
+            made,
+            bought,
+            within,
+            mass,
+            covers,
+            bodies: std::mem::take(&mut self.bodies),
+        })
     }
 
     fn of_device(&self, p: &Put) -> bool {
@@ -556,9 +676,13 @@ impl Site<'_> {
         for place in 0..p.places.len() {
             let moving = self.copies(step, p, place)?;
             let standing: Vec<&Body> = self.bodies.iter().collect();
-            let found = arrive(&moving, &standing, p.from, over);
-            let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
             let other = |x: &(&(usize, usize), &Seen)| !(moving[x.0.0].own && standing[x.0.1].own);
+            let collides = |found: &BTreeMap<(usize, usize), Seen>| found.iter().filter(other).any(|x| x.1.inside + x.1.blocks > 0);
+            let found = match &p.swung {
+                Some(swing) => swung(swing, &moving, &standing, p.from, over),
+                None => arrive(&moving, &standing, p.from, over),
+            };
+            let name = |of: &Body| if p.places.len() > 1 { format!("{} at place {}", of.path, place + 1) } else { of.path.clone() };
             let inside = found.iter().filter(other).filter(|x| x.1.inside > 0).max_by_key(|x| x.1.inside);
             let blocks = found.iter().filter(other).filter(|x| x.1.blocks > 0).max_by_key(|x| x.1.blocks);
             let mut diag = None;
@@ -570,7 +694,12 @@ impl Site<'_> {
                     standing[*s].path,
                     end(p.from)
                 );
-                diag = Some((what, "move one of them, make room for it, or say `pressed 0.02mm` if it is meant to sit that tight"));
+                // The number that lets it in is told, for it is not the depth: that is measured along the way.
+                let goes = |mm: &f64| !collides(&arrive(&moving, &standing, p.from, *mm));
+                let tight = PRESSED_MM.iter().filter(|mm| **mm > over && p.swung.is_none());
+                let tight = if tight.clone().next_back().is_some_and(goes) { tight.copied().find(goes) } else { None };
+                let tight = tight.map_or(String::new(), |mm| format!(", or say `pressed {mm}mm` if it is meant to sit that tight"));
+                diag = Some((what, format!("move one of them, or make room for it{tight}")));
             } else if let Some(((m, s), _)) = blocks {
                 let what = format!(
                     "{} does not get to its place: {} is in the way when it comes from {}",
@@ -578,7 +707,8 @@ impl Site<'_> {
                     standing[*s].path,
                     end(p.from)
                 );
-                diag = Some((what, "put it earlier, or let it come from another side with `from x`, `from back z` or the like"));
+                let help = "put it earlier, let it come from another side with `from x`, `from back z` or the like, or tilt it in: `swung y 7deg over 0mm 0mm 40mm`";
+                diag = Some((what, help.to_string()));
             }
             let rests: Vec<String> = found.iter().filter(|x| x.1.touches > 0).map(|((_, s), _)| standing[*s].path.clone()).collect();
             all_rest &= !rests.is_empty();
@@ -600,6 +730,10 @@ impl Site<'_> {
         let mut text = format!("{verb} {many}{what}");
         if step > 0 {
             text += &format!(", from {}", end(p.from));
+            if let Some(s) = &p.swung {
+                let [x, y, z] = s.over_mm;
+                text += &format!(", turned by {} degrees about {} over {x}, {y}, {z} mm, and swing it back", s.degrees, end(s.about));
+            }
             text += &match p.fast {
                 // It has screws of its own.
                 _ if self.of_device(p) && !all_rest => String::new(),
@@ -636,6 +770,29 @@ impl Site<'_> {
             let help = "add `screws`, put something in front of it, or say how it stays: `glued` or `pressed`";
             self.diags.push(Diag::warning("M011", what).about(&p.name).at_opt(p.span.as_ref()).help(help));
         }
+    }
+
+    /// What sticks out of the skin although nobody says that it may, as `M017`.
+    fn covered(&mut self, skin: &Skin) -> Option<Arc<(Skin, Cover)>> {
+        let mesh = |b: &Body| Mesh { corners: b.shape.corners.clone(), triangles: b.shape.triangles.clone() }.placed(&b.pose);
+        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(mesh).collect();
+        let cover = Cover::new(&skins, skin.openings_mm)?;
+        // Of the places of one part the worst; a screw is meant to be seen from where its key comes.
+        let mut worst: Vec<(&str, Out)> = Vec::new();
+        for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows)) {
+            let Some(out) = cover.out(&mesh(b)) else { continue };
+            match worst.iter_mut().find(|w| w.0 == b.path) {
+                Some(w) if w.1.mm < out.mm => w.1 = out,
+                Some(_) => {}
+                None => worst.push((&b.path, out)),
+            }
+        }
+        for (path, out) in worst {
+            let text = format!("{}: {path} sticks out of the skin {}", self.spec.name, out.told());
+            let name = path.split('.').next().unwrap_or(path);
+            self.diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
+        }
+        Some(Arc::new((skin.clone(), cover)))
     }
 
     /// Of all together, about their common centre.

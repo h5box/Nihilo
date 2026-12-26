@@ -21,4 +21,6 @@ pub struct OwnSolid {
     pub material: String,
     pub printed: bool,
     pub bought: bool,
+    /// There is a STEP file of it, and not only triangles.
+    pub exact: bool,
 }

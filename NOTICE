@@ -40,6 +40,7 @@ Licence:  Apache License, Version 2.0; its text: LICENSE
 Changes:  bones.json: joints, their places, axes and ranges, frames and masses of the links, and the boxes of the parts, read by a program
           for a standing pose of our own choice. bones/*.stl: the convex hulls of servos, plates, brackets and bearings, on a grid of 1.5 mm;
           no form of the robot's shells is among them.
+          examples/duck/hw/main.nhl: the places, axes and ranges of the joints from bones.json; its solids are our own.
 The project has no NOTICE file (looked at on 25 December 2026).
 
 The printed frame of the walking duck

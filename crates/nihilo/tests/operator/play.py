@@ -277,6 +277,16 @@ def as_a_meter_shows(kind, value):
     return "%.4g" % (value * scale) if (abs(value) if signed else value) * scale >= 1e-4 else "0"
 
 
+def slcan(text):
+    """A frame with 11 bits of name as an adapter with the commands of slcan writes it."""
+    name, data = text.split("#", 1)
+    kind = "t"
+    if data.startswith("#"):
+        kind, data = {"0": "d", "1": "b"}[data[1]], data[2:]
+    assert len(name) == 3 and len(data) <= 16, text
+    return "%s%s%d%s" % (kind, name, len(data) // 2, data)
+
+
 class Board:
     """Answers for one board, and speaks for it on the serial line."""
 
@@ -286,6 +296,9 @@ class Board:
         self.steps = station.steps
         self.asked = {}
         self.sent = -1
+        # The CAN adapter in front of the board: what it has been told and when, and the piece of a command.
+        self.can = (station.plan.get("serial") or {}).get("can")
+        self.told, self.piece = [], ""
         # The step that made the board speak last: the firmware, a line, an act.
         self.woken = None
         # Since when the script has the port of the board open, which may be a moment before it listens.
@@ -324,12 +337,38 @@ class Board:
             self.sent = step
             line = self.data["readings"][step].get("line")
             if line:
-                os.write(self.station.serial, line.encode() + b"\r\n")
+                os.write(self.station.serial, slcan(line).encode() + b"\r" if self.can else line.encode() + b"\r\n")
 
     def hear(self, text):
+        if self.can:
+            self.adapt(text)
+            return
         for i, s in enumerate(self.steps):
             if s["action"]["do"] == "send" and s["action"]["text"] in text:
                 self.woken = i
+
+    def adapt(self, text):
+        """The adapter tells its version, and is open before it is given a frame."""
+        *commands, self.piece = (self.piece + text).split("\r")
+        for command in commands:
+            self.told.append((time.time(), command))
+            if command == "V":
+                os.write(self.station.serial, b"1013\r")
+        names = [c for _, c in self.told]
+        for i, a in enumerate(s["action"] for s in self.steps):
+            if a["do"] != "send":
+                continue
+            beat = [(0, a["text"]), *a.get("then", [])]
+            frames = [slcan(t) for _, t in beat]
+            if names[-len(frames):] != frames or i <= (self.woken or 0):
+                continue
+            # The one that closed it for the board before may be read only now.
+            last = max((n for n, name in enumerate(names) if name == "C"), default=0)
+            assert names[last:last + 6] == ["C", "V", "S8", "Y5", "A0", "O"], names
+            times = [t for t, _ in self.told[-len(frames):]]
+            late = [t - times[0] - at for t, (at, _) in zip(times, beat)]
+            assert all(abs(l) < 0.045 for l in late), "the commands come out of their beat: %s" % late
+            self.woken = i
 
     def answer(self, step):
         """What the operator types at the question of this step."""

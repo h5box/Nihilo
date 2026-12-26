@@ -1,9 +1,9 @@
 //! `assembly Drive { .. }`: solids and bought parts, in the order in which somebody puts them together.
 
-use crate::parser::{Arg, Node, StmtKind, Word};
+use crate::parser::{Arg, Node, StmtKind, Value, Word};
 use crate::read::{Args, quantity, unknown, wrong};
 use crate::solid::{CLASSES, axis, path, point};
-use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, PIECES, Put, Screws, Step};
+use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, OPENINGS_MM, PIECES, Put, Screws, Skin, Step, Swing};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Pose, SolidSpec, THREADS, Work};
 use nihilo_ir::{Diag, Diags, Span, Unit};
@@ -44,14 +44,22 @@ pub(crate) fn assembly(
         diags.push(Diag::error("E041", format!("there is a solid or an assembly {name} already")).at(&n.head.span));
         return None;
     }
-    let mut r =
-        Reader { solids, before, device, out: AssemblySpec { name: name.into(), steps: Vec::new(), span: Some(n.head.span.clone()) } };
+    let mut r = Reader {
+        solids,
+        before,
+        device,
+        out: AssemblySpec { name: name.into(), steps: Vec::new(), skin: None, span: Some(n.head.span.clone()) },
+    };
     let errors = diags.0.len();
     for s in n.block.as_deref().unwrap_or(&[]) {
         let step = match &s.kind {
             StmtKind::Node(n) if n.head.text == "put" => r.put(n, &s.span).map(Step::Put),
             StmtKind::Node(n) if n.head.text == "screws" => r.screws(n, &s.span).map(Step::Screws),
-            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws"])),
+            StmtKind::Node(n) if n.head.text == "skin" => {
+                r.skin(n, &s.span).unwrap_or_else(|d| diags.push(d));
+                continue;
+            }
+            StmtKind::Node(n) => Err(unknown(&n.head, "an assembly", &["put", "screws", "skin"])),
             _ => Err(Diag::error("E020", "an assembly has only steps").at(&s.span).help("such as `put Cover at 0mm 0mm 40mm`")),
         };
         match step {
@@ -125,7 +133,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    /// `put Bearing as front ring 3 across 40mm at 0mm 0mm 12mm along x turn z 30deg on Plate from back z pressed 0.02mm`
+    /// `put Bearing as front ring 3 across 40mm at 0mm 0mm 12mm along x turn z 30deg on Plate from back z swung y 7deg over 0mm 0mm 40mm pressed 0.02mm`
     fn put(&self, n: &Node, span: &Span) -> Read<Put> {
         let mut a = Args::new(n);
         let at = a.next("a solid or an assembly")?;
@@ -145,6 +153,7 @@ impl<'a> Reader<'a> {
             device: matches!(named, Some(Found::Device)),
             places: Vec::new(),
             from: (2, true),
+            swung: None,
             fast: Fast::Loose,
             span: Some(span.clone()),
         };
@@ -212,6 +221,17 @@ impl<'a> Reader<'a> {
                     a.eat("from");
                     put.from = axis(&mut a)?;
                 }
+                Some("swung") => {
+                    a.eat("swung");
+                    let about = axis(&mut a)?;
+                    let at = a.next("an angle")?;
+                    let degrees = quantity(at, Unit::Degree)?;
+                    if degrees == 0.0 || degrees.abs() > 90.0 {
+                        return Err(Diag::error("E021", "a part is swung by up to 90 degrees, either way").at(&at.span));
+                    }
+                    a.expect("over")?;
+                    put.swung = Some(Swing { about, degrees, over_mm: point(&mut a)? });
+                }
                 Some("glued") => {
                     a.eat("glued");
                     put.fast = Fast::Glued;
@@ -222,7 +242,7 @@ impl<'a> Reader<'a> {
                     put.fast = Fast::Pressed { over_mm: if size { a.gap()? } else { 0.0 } };
                 }
                 _ => {
-                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, glued and pressed"));
+                    return Err(wrong(at, "how it is put").help("known are as, ring, at, along, turn, on, from, swung, glued and pressed"));
                 }
             }
         }
@@ -234,6 +254,53 @@ impl<'a> Reader<'a> {
         let one = |m: &[f64; 3], [x, y]: [f64; 2]| Pose { at_mm: Pose { at_mm: *m, ..turn }.point([x, y, 0.0]), ..turn }.then(&outer);
         put.places = middles.iter().flat_map(|m| pattern.iter().map(move |p| one(m, *p))).collect();
         Ok(put)
+    }
+
+    /// `skin Front Back shows Horn Foot hides hub/led openings 60mm`
+    fn skin(&mut self, n: &Node, span: &Span) -> Read<()> {
+        if self.out.skin.is_some() {
+            return Err(Diag::error("E041", "`skin` is given twice").at(span).help("name all of them in one: `skin Front Back`"));
+        }
+        let example = "for example `skin Front Back shows Horn hides hub/led`";
+        let mut a = Args::new(n);
+        let (mut names, mut openings_mm) = ([const { Vec::new() }; 3], OPENINGS_MM);
+        // What the names are that come now: the skins, what may be seen, and what nobody needs.
+        let mut now = 0;
+        while a.peek().is_some() {
+            if a.eat("openings") {
+                openings_mm = a.size()?;
+                break;
+            }
+            let word = ["shows", "hides"].iter().position(|w| a.eat(w)).map_or(0, |i| i + 1);
+            if word > 0 {
+                if names[now].is_empty() || !names[word].is_empty() {
+                    return Err(Diag::error("E022", "`skin` names nothing before this, or this for the second time")
+                        .at(span)
+                        .help(example));
+                }
+                now = word;
+                continue;
+            }
+            let at = a.next("what was put")?;
+            let mut name = path(at).ok_or_else(|| wrong(at, "a name").help(example))?;
+            if now == 2 {
+                if a.peek().is_some_and(|x| matches!(x.value, Value::Sym("/"))) {
+                    a.next("a dash")?;
+                    let part = a.next("a part of the board")?;
+                    name = format!("{name}/{}", path(part).ok_or_else(|| wrong(part, "a part of the board").help(example))?);
+                }
+            } else if let Some(more) = self.follow(at, &name)?.2.first() {
+                return Err(Diag::error("E021", format!("{more} is inside of a solid, and all of it is skin or not")).at(&at.span));
+            }
+            names[now].push(name);
+        }
+        a.done()?;
+        if names[now].is_empty() {
+            return Err(Diag::error("E022", "`skin` names nothing").at(span).help(example));
+        }
+        let [of, shows, hides] = names;
+        self.out.skin = Some(Skin { of, shows, hides, openings_mm, span: Some(span.clone()) });
+        Ok(())
     }
 
     /// `screws rim "M3" 16mm [button] ["8.8"] in Plate.rim [back]`

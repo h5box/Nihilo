@@ -2,7 +2,7 @@
 
 use crate::{Context, Done, Outcome, assumed, card, check, fail};
 use nihilo_ir::{BehaviorKind, Diag, Diags};
-use nihilo_lang::{Found, PackageInfo, Project, brief, describe};
+use nihilo_lang::{Found, PackageInfo, Project, brief, closest, describe, distance};
 use serde_json::json;
 use std::fmt::Write as _;
 
@@ -204,9 +204,7 @@ impl Explain {
                 if let Some(why) = missing.filter(|why| !is_outside(why)) {
                     return Err(why);
                 }
-                let near: Vec<String> = near.iter().map(|(name, path)| format!("{name} of {path}")).collect();
-                let help = format!("the nearest names are {}; `nihilo explain` without arguments lists all packages", near.join(", "));
-                return fail(Diag::error("E010", format!("nothing is known about `{what}`")).help(help));
+                return fail(nothing(what, &near));
             }
         };
         // What is written about the same word stands below.
@@ -220,6 +218,44 @@ impl Explain {
         }
         Ok(Outcome { text, result, ..Outcome::default() })
     }
+}
+
+/// Nothing has this name. A code is no misspelt part, and a topic or a command is nearer than a part that is no more alike.
+fn nothing(what: &str, near: &[(String, String)]) -> Diag {
+    let is_code = what.len() == 4 && what.starts_with(|c: char| c.is_ascii_alphabetic()) && what[1..].bytes().all(|b| b.is_ascii_digit());
+    if is_code {
+        let letter = what[..1].to_uppercase();
+        let help = match codes(&letter) {
+            Some(_) => format!("`nihilo explain {letter}` lists those that begin with {letter}"),
+            None => "`nihilo explain diagnostics` lists all codes".into(),
+        };
+        return Diag::error("E010", format!("no message has the code {}", what.to_uppercase())).help(help);
+    }
+    let commands = <crate::Cli as clap::CommandFactory>::command();
+    let own = TOPICS.iter().map(|t| t.name).chain([BOARD]).chain(commands.get_subcommands().map(|c| c.get_name()));
+    let least = near.first().map_or(usize::MAX, |(name, _)| distance(&name.to_lowercase(), &what.to_lowercase()));
+    let meant = closest(what, own).filter(|word| distance(word, &what.to_lowercase()) <= least);
+    let help = match meant {
+        Some(word) => format!("did you mean `nihilo explain {word}`?"),
+        None => format!("the nearest names are {}; `nihilo explain` without arguments lists all packages", listed(near)),
+    };
+    Diag::error("E010", format!("nothing is known about `{what}`")).help(help)
+}
+
+fn listed(near: &[(String, String)]) -> String {
+    near.iter().map(|(name, path)| format!("{name} of {path}")).collect::<Vec<_>>().join(", ")
+}
+
+/// Why there is no package of this name, for somebody who wants to use it, and what comes nearest.
+pub fn unknown(project: &Project, what: &str) -> Diags {
+    let help = match (closest(what, project.registry.paths()), called(project, what)) {
+        (Some(near), _) => format!("did you mean `{near}`?"),
+        (_, Called::Package(path)) => format!("its whole name is `{path}`"),
+        (_, Called::Part(info, name)) => format!("{name} is a part of `{}`", info.path),
+        (_, Called::Several(all)) => format!("several have that name: {}", listed(&all)),
+        (_, Called::Nothing(near)) => format!("the nearest names are {}; `nihilo add` without arguments lists all packages", listed(&near)),
+    };
+    Diags(vec![Diag::error("E010", format!("there is no package `{what}`")).help(help)])
 }
 
 /// What a name means among the packages.

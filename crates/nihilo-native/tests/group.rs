@@ -69,6 +69,7 @@ macro_rules! tests {
 tests! {
     they_arrive_together_within_their_limits "in-step"
     when_one_is_lost_the_others_rest "lost"
+    nobody_sets_out_before_all_hold "wakes-late"
     a_short_loss_is_no_matter "hiccup"
     when_one_fails_the_others_rest "failed"
     what_is_held_does_not_press_on "collision"

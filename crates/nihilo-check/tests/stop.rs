@@ -433,7 +433,7 @@ fn two_inverters_before_the_gate() {
     let open = pair("inverters-open", "w.VCC -- V3");
     assert!(open.contains("from b/w.Y; an input of b/u may be high: no resistor holds"), "{open}");
     // Whatever else is on the net between them may pull it down, or lose its supply alone.
-    let between = "an input of b/w may be low: on b/MID there has to be the output of an inverter with the same supply";
+    let between = "an input of b/w may be low: on b/MID there has to be the output of an inverter with the same supply and beside it only inputs, or nothing but a resistor to that supply";
     for (name, more) in [
         ("listener", "mcu.in(told) -- MID\n"),
         ("resistor", "MID -- x: Res(100k) -- GND\n"),
@@ -461,6 +461,36 @@ fn two_inverters_before_the_gate() {
     let single = "net LINE\nstop: Nc\nstop.A -- V3\nstop.B -- LINE\nLINE -- r: Res(10k) -- GND\nu: Not\nu.VCC -- V3\nu.G -- GND\nu.A -- LINE\nu.Y -- OUT";
     let single = alone("inverter", single);
     assert!(single.starts_with("J020 b/OUT can still have 3.3V"), "{single}");
+}
+
+/// The line rises when its wire breaks or the button opens, and an inverter takes the gate away: a resistor to the supply of the inverter
+/// alone says high, and only as long as nothing else has a word there. ngspice has the circuit in plan/stop/cases/right-line-that-rises.
+#[test]
+fn a_line_that_rises_before_an_inverter() {
+    let line = "net LINE\nstop: Nc\nstop.A -- LINE\nstop.B -- GND\nu: Not\nu.G -- GND\nu.A -- LINE\nu.Y -- OUT\n\
+        net V5 5V\nharness { k: Bench(5V)\nk.P -- V5\nk.N -- GND }\n";
+    let gate = |name: &str, more: &str| alone(&format!("rises-{name}"), &format!("{line}{more}"));
+    let good = gate("good", "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\n");
+    assert!(good.starts_with("J021") && good.contains("this rests on the contacts of b/stop, b/u, b/r"), "{good}");
+    for (name, more) in [
+        ("nothing", "u.VCC -- V3\n"),
+        ("weak", "u.VCC -- V3\nV3 -- r: Res(10M) -- LINE\n"),
+        // 1.65 V, where 2 V are high.
+        ("divided", "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\nLINE -- x: Res(10k) -- GND\n"),
+        // The supply of the pull-up may go while the chip lives on.
+        ("apart", "u.VCC -- V5\nV3 -- r: Res(10k) -- LINE\n"),
+        ("pin", "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\nmcu.out(on) -- LINE\n"),
+        ("pin-behind-a-resistor", "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\nmcu.out(on) -- x: Res(1k) -- LINE\n"),
+        (
+            "transistor",
+            "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\nq: Nfet\nq.D -- LINE\nq.S -- GND\nmcu.out(on) -- q.G\nq.G -- x: Res(10k) -- GND\n",
+        ),
+        ("light", "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\nd: Rect\nd.A -- LINE\nd.B -- x: Res(100) -- GND\n"),
+        ("pumped", "u.VCC -- V3\nV3 -- r: Res(10k) -- LINE\nLINE -- c: Cap(1uF) -- MOVES\nnet MOVES\nmcu.out(on) -- MOVES\n"),
+    ] {
+        let said = gate(name, more);
+        assert!(said.starts_with("J020"), "{name}: {said}");
+    }
 }
 
 /// A pin gives no more than the rail of its chip has, even beside a charge pump with a way back to its supply. The pump adds its

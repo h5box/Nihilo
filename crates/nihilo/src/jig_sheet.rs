@@ -183,7 +183,20 @@ fn instruments(d: &Design, plan: &TestPlan) -> Vec<String> {
     } else if actions().any(|a| matches!(a, TestAction::MeasureFarads { .. } | TestAction::MeasureVolts { .. })) {
         out.push("a multimeter".into());
     }
-    if plan.serial.is_some_and(|s| s.pair) {
+    if let Some((port, can)) = plan.serial.and_then(|s| Some((s, s.can?))) {
+        let rate = |hertz: u32| format!("{} Mbit/s", f64::from(hertz) / 1e6);
+        let data = if can.fast > 0 { format!(" and CAN FD with data at {}", rate(can.fast)) } else { String::new() };
+        let end = if can.resistor {
+            "with its resistor of 120 ohm on, for the board has none"
+        } else {
+            "with its resistor of 120 ohm off, or a board without its own would pass"
+        };
+        out.push(format!(
+            "a USB adapter for CAN at {}{data}, {end}: one that is a serial port with the \
+             commands of slcan, such as a CANable 2.0, or on Linux any that shows as a network, `can0`",
+            rate(port.baud)
+        ));
+    } else if plan.serial.is_some_and(|s| s.pair) {
         out.push("a USB adapter for RS-485 that switches between talking and listening by itself".into());
     } else if plan.serial.is_some() {
         let level = serial_volts(d).map_or(String::new(), |v| format!(" for signals of {}", format_si(v, Unit::Volt)));
@@ -238,9 +251,13 @@ fn leads_to(d: &Design, plan: &TestPlan, net: NetId) -> Vec<String> {
     });
     out.extend(fed.map(|volts| format!("plus of the supply, {}", format_si(volts, Unit::Volt))));
     if let Some(s) = &plan.serial {
-        let (hears, tells) = if s.pair { ("A (D+)", "B (D-)") } else { ("RX", "TX") };
-        out.extend((s.tx == net).then(|| format!("{hears} of the serial adapter")));
-        out.extend((s.rx == Some(net)).then(|| format!("{tells} of the serial adapter")));
+        let (hears, tells, whose) = match s {
+            SerialPort { can: Some(_), .. } => ("CAN_H", "CAN_L", "CAN"),
+            SerialPort { pair: true, .. } => ("A (D+)", "B (D-)", "serial"),
+            _ => ("RX", "TX", "serial"),
+        };
+        out.extend((s.tx == net).then(|| format!("{hears} of the {whose} adapter")));
+        out.extend((s.rx == Some(net)).then(|| format!("{tells} of the {whose} adapter")));
     }
     for a in actions() {
         if let TestAction::Flash { net: data, clock, .. } = a {
@@ -282,7 +299,7 @@ mod tests {
         let step = |action| TestStep { name: String::new(), action };
         let plan = TestPlan {
             probes: nets.iter().enumerate().map(probe).collect(),
-            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200, pair: false, hex: false }),
+            serial: Some(SerialPort { tx, rx: Some(rx), baud: 115200, pair: false, hex: false, can: None }),
             steps: vec![
                 step(TestAction::Power { net: nets[1], volts: 5.0, limit_amps: 0.2 }),
                 step(TestAction::MeasureVolts { net: nets[2], min: 3.2, max: 3.4 }),
@@ -324,6 +341,12 @@ mod tests {
             assert!(flat.contains(thing), "{thing}\n{text}");
         }
         assert!(!flat.contains("resistances with less than"), "nobody measures any here: {text}");
+        let can = Some(CanLine { fast: 5_000_000, resistor: true });
+        let bus = Some(SerialPort { tx, rx: Some(rx), baud: 1_000_000, pair: true, hex: false, can });
+        let text = sheet(&d, &l, &TestPlan { serial: bus, ..plan.clone() }, &c, &[]);
+        for line in ["| CAN_H of the CAN adapter |", "| CAN_L of the CAN adapter |", "CAN at 1 Mbit/s and CAN FD with data at 5 Mbit/s"] {
+            assert!(text.split_whitespace().collect::<Vec<_>>().join(" ").contains(line), "{line}\n{text}");
+        }
         // One that is reached from above only needs no bed with contacts, and who only measures
         // resistances needs a meter for that and nothing else.
         let ohms = step(TestAction::MeasureOhms { from: nets[1], to: nets[0], min: 1e3, max: 1e6, after_seconds: 0.0, held: None });

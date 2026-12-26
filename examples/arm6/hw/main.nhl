@@ -18,18 +18,19 @@ machine Arm6 {
     link grip { mass 20g; centre 10mm 0mm 0mm; inertia 2e-6kgm2 2e-6kgm2 2e-6kgm2 }
 
     // The rollers of the cycloid gears stand still, so they turn the other way round. Their efficiency is an estimate of their package.
-    // The firmware of a drive damps while it has power and hears nobody. The button takes its bridge away, and a joint then falls freely.
+    // The firmware of a drive damps while it has power and hears nobody. Once the button or a lost supply takes its bridge away, or while it is off,
+    // relays join the wires of its motor, and that slows the joint down.
     joint turn from base to turret {
         hinge z; at 0mm 0mm 125.5mm; range -170deg..170deg
-        drive j1/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+        drive j1/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm
     }
     joint shoulder from turret to upper {
         hinge z; at 47.5mm 0mm 74mm turn y 90deg turn x 180deg; range -100deg..100deg
-        drive j2/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+        drive j2/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm
     }
     joint elbow from upper to fore {
         hinge z; at 120mm 0mm 1mm; range -100deg..100deg
-        drive j3/m.SHAFT ratio -15 efficiency 78%; safe coast; speed 2.2rad/s; torque 8Nm
+        drive j3/m.SHAFT ratio -15 efficiency 78%; safe damp; speed 2.2rad/s; torque 8Nm
     }
     joint nod from fore to nod {
         hinge z; at 120mm 0mm 30.425mm; range -90deg..90deg
@@ -46,9 +47,9 @@ machine Arm6 {
 
     hub: Arm6Hub { on base at 0mm 110mm 5mm; without accident base shoulder elbow end }
     // Each board sits behind the motor that it turns, which the link weighs already. 40 g are an estimate.
-    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare hub }
-    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare hub }
-    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare hub; set end.position 1 }
+    j1: Joint24(NUMBER: 1, REVERSED: 1, SPEED_MAX: 2.15) { on base at 0mm 0mm 20mm; mass 40g; without source plug minus chain brake bare welded hub }
+    j2: Joint24(NUMBER: 2, REVERSED: 1, SPEED_MAX: 2.15) { on turret at 0mm 0mm 74mm; mass 40g; without source plug minus chain brake bare welded hub }
+    j3: Joint24(NUMBER: 3, REVERSED: 1, SPEED_MAX: 2.15) { on upper at 120mm 0mm -60mm; mass 40g; without source plug minus chain brake bare welded hub; set end.position 1 }
 
     cable p1 from hub/joints to j1/power { length 250mm; gauge 16; wire PLUS to PLUS; wire MINUS to MINUS }
     cable p2 from hub/joints2 to j2/power { length 450mm; gauge 16; over turn; wire PLUS to PLUS; wire MINUS to MINUS }
@@ -203,7 +204,7 @@ scenario let-go for 1500ms {
 }
 
 // The bus breaks between base and shoulder. The base and the wrist come to rest and hold; shoulder and elbow hear nobody any
-// more and let go: the shoulder falls.
+// more and let go: they brake by their relays, and the shoulder sinks.
 scenario cable-cut for 1100ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
@@ -224,9 +225,11 @@ scenario cable-cut for 1100ms {
     expect hub/pc "stopped: joint 2 says nothing" by 800ms
     expect speed turn -1deg/s..1deg/s from 1000ms
     expect speed nod -1deg/s..1deg/s from 1000ms
+    expect speed shoulder -0.5rad/s..0.5rad/s from 750ms
+    expect speed elbow -0.1rad/s..0.1rad/s from 750ms
 }
 
-// The button takes the force from all six, and the arm falls.
+// The button takes the force from all six. Within 12 ms the relays join the wires of the big motors, and the arm sinks.
 scenario stop for 1100ms {
     set hub/source.volts 24V
     at 60ms set hub/estop.pressed 1
@@ -245,4 +248,31 @@ scenario stop for 1100ms {
 
     at 700ms stop estop
     expect hub/pc "stopped: the stop is pressed" by 710ms
+    expect speed turn -0.1rad/s..0.1rad/s from 750ms
+    expect speed shoulder -0.5rad/s..0.5rad/s from 750ms
+    expect speed elbow -0.1rad/s..0.1rad/s from 750ms
+}
+
+// The same with the arm stretched out and the base at full speed, and with the worst contacts that the sheet of the relays allows: the base
+// stands after a tenth of a second, and the shoulder sinks to the end of its range, the hand with 0.7 m/s at the most.
+scenario stop-far for 3s {
+    set hub/source.volts 24V
+    at 60ms set hub/estop.pressed 1
+    at 80ms set hub/estop.pressed 0
+    at 325ms { send hub/pc "set 1 64 3d4a57a8\n"; send hub/pc "set 2 64 3d4a57a8\n"; send hub/pc "set 3 64 3d4a57a8\n" }
+    at 329ms { send hub/pc "set 1 65 37efea08\n"; send hub/pc "set 2 65 37efea08\n"; send hub/pc "set 3 65 37efea08\n" }
+    at 333ms { send hub/pc "set 1 66 7\n"; send hub/pc "set 2 66 7\n"; send hub/pc "set 3 66 7\n" }
+    at 337ms { send hub/pc "set 1 67 bf800000\n"; send hub/pc "set 2 67 bf800000\n"; send hub/pc "set 3 67 bf800000\n" }
+    at 341ms { send hub/pc "set 1 68 0\n"; send hub/pc "set 2 68 0\n"; send hub/pc "set 3 68 0\n" }
+    at 345ms { send hub/pc "set 1 69 34d9f837\n"; send hub/pc "set 2 69 34d9f837\n"; send hub/pc "set 3 69 34d9f837\n" }
+    at 349ms { send hub/pc "do 1 6 0\n"; send hub/pc "do 2 6 0\n"; send hub/pc "do 3 6 0\n" }
+    at 381ms send hub/pc "here 0 0 0\n"
+    at 399ms send hub/pc "start\n"
+    at 410ms send hub/pc "speed 100\n"
+    at 420ms send hub/pc "go 90 80 0 0 0 0\n"
+
+    at 1s stop estop
+    expect hub/pc "stopped: the stop is pressed" by 1010ms
+    expect speed turn -0.1rad/s..0.1rad/s from 1100ms
+    expect speed shoulder -2rad/s..2rad/s from 1030ms
 }

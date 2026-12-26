@@ -12,7 +12,8 @@ finished, and pass on what concerns yours.
    confirmed for a few parts only; `order.md` names the others.
 3. **Nothing here makes a machine safe.** `check` searches for a way in which something stays alive after the emergency stop is pressed, and says that
    it found none. That is no proof. It knows nothing of a contact that welds, or of what a machine does without power: the hand of the simulated
-   `examples/arm6` hits the table 0.55 s after the button is pressed, with 4 m/s. And when that arm stops by itself because somebody is in its way,
+   `examples/arm6` sinks to the table with 0.25 to 0.6 m/s after the button is pressed, because relays make brakes of its motors, and hits it with
+   4 m/s where they fail. For its stop `check` finds no way past and no end of its doubts either (J024). And when that arm stops by itself because somebody is in its way,
    its shoulder may go on pressing. Whoever answers for a machine near people needs somebody who knows that trade.
 4. **Parts do what their datasheets say**, mostly with typical numbers. A number that no document gives is an estimate, and the package says so:
    `nihilo explain servo/sts3215` shows that of the servo.
@@ -187,6 +188,8 @@ do no harm, 27 no instrument shows, and 15 pass.
   judge. One is a fault of its harness; whether the board or a model causes the others has not been looked into. `fab` writes no files for the factory.
 - `examples/walker`, a biped in MuJoCo whose ten servos are moved by the simulated board and firmware, at a third of the speed of the clock. Nothing
   real stands beside it.
+- `examples/duck`, the bones of a walking duck: fourteen servos and plain forks, which turn through their ranges without meeting. It has no board, no
+  screws, no skin and has not walked yet.
 
 ### Records of real devices
 
@@ -223,9 +226,8 @@ What helps most comes first.
      how warm it gets and what it draws.
    - One STS3215 for 12 V on a driver board from a shop: `nihilo fit` on its record, instead of our estimates.
    - Then `examples/arm-driver`, then one `examples/joint24`, clamped, without a gear, on a supply with a limit for its current.
-2. **An arm that does not fall.** A relay, or the three lower transistors on a stored charge, that shorts the phases of each motor when the stop is
-   pressed or the supply is gone: the hand of the arm with six joints would come down with 0.3 m/s and not with 4 m/s. And a second contact in the
-   emergency stop, read by the hub.
+2. **An arm that holds itself.** With the relays of `examples/joint24` it sinks and does not fall when the stop is pressed or the supply is gone; what
+   would hold it is a brake with a spring. And a second contact in the emergency stop, read by the hub.
 3. **What the simulation should learn.** Losses at the edges, recovery and saturation. Two grounds. The second core of the RP2350, Standby and the
    HRTIM of the STM32. Surge, burst, and 9 to 20 V at a USB socket. How exact the hand of an arm is, with the play of its gears. A machine without a
    fixed base. A machine at a speed at which one can work with it.

@@ -1015,3 +1015,13 @@ part Picky3 {
     source { mpn "PICKY3"; price 0.05USD }
     footprint "picky3" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
+
+// Of an AS5600 what a magnet has to do with: figures 11 and 41 of its datasheet v1-02.
+part Angle {
+    class sensor
+    pin 1 A passive
+    pin 2 B passive
+    need magnet 30..90 deep 0.459mm circle 1mm
+    footprint "A" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm }
+    body 4.9mm x 3.9mm x 1.75mm
+}

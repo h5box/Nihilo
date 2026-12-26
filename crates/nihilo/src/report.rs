@@ -161,8 +161,8 @@ pub fn size_and_cost(d: &Design, c: &CostReport, outside: Option<&Outside>, weig
     let mut s = String::new();
     if let Some((x, y, z)) = d.outer_mm() {
         let _ = write!(s, "outside   {x:.1} x {y:.1} x {z:.1} mm{}", standing_out(d));
-        if let Some(p) = d.tallest() {
-            let _ = write!(s, ", no lower because of {}", d.parts[p].path);
+        if let Some(name) = d.highest() {
+            let _ = write!(s, ", no lower because of {name}");
         }
         for (p, deep) in d.windows_mm() {
             let path = &d.parts[p].path;

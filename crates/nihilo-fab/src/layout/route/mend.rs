@@ -6,6 +6,7 @@
 use super::negotiate::Router;
 use super::net::Net;
 use super::search::{HARD, Path};
+use crate::layout::crew::news;
 
 /// What sharing a place costs the net that is mended, by lot. Dear: a long way around and few that
 /// have to move; cheap: straight through many.
@@ -19,6 +20,9 @@ const EFFORT: u64 = 40_000_000;
 /// search next to nothing, so its effort alone would let them go on for hours. Boards that gain
 /// by it need fewer than half as many.
 const TRIES: u64 = 1000;
+/// So many times both for who is thorough. On a board with two layers that is as good as full, half of 16 beginnings
+/// ended complete that way in 150 s each, and an eighth in 50 s without; with four layers it made no difference.
+const THOROUGH: u64 = 3;
 
 /// The ways of a net.
 #[derive(Clone)]
@@ -36,6 +40,18 @@ impl Kept {
     }
 }
 
+/// How a net is mended.
+struct Push {
+    /// What it pays for a place that somebody else has.
+    pressure: u32,
+    /// Its pieces look for each other, not only its pads.
+    link: bool,
+    /// The ground may change as well.
+    whole: bool,
+    /// So many connections may be missing afterwards.
+    most: usize,
+}
+
 impl Router<'_> {
     fn lacking(&self) -> usize {
         self.nets.iter().map(|net| net.missing.len()).sum()
@@ -43,13 +59,32 @@ impl Router<'_> {
 
     /// Tells whether fewer connections are missing than before.
     pub fn mend(&mut self, order: &[usize]) -> bool {
-        self.push_in_turn(order).0
+        self.push_in_turn(order, false).0
+    }
+
+    /// The same for the pieces of the ground as well, which count as much as any connection. Each try takes
+    /// longer, for all areas are looked at again.
+    pub fn mend_all(&mut self, order: &[usize]) -> bool {
+        self.push_in_turn(order, true).0
+    }
+
+    /// Pieces of the ground with pads that nothing joins to the largest one, after all ways that
+    /// are free have been taken.
+    fn loose(&mut self) -> usize {
+        let Some(n) = self.ground else { return 0 };
+        self.lift(n);
+        self.link(n, HARD);
+        let loose = self.loose_groups(n);
+        self.lay(n);
+        loose
     }
 
     /// The same, with the number of pushes.
-    fn push_in_turn(&mut self, order: &[usize]) -> (bool, u64) {
-        let start = self.lacking();
-        let end = self.patience.min(self.search.effort + EFFORT);
+    fn push_in_turn(&mut self, order: &[usize], whole: bool) -> (bool, u64) {
+        let mut loose = if whole { self.loose() } else { 0 };
+        let start = self.lacking() + loose;
+        let (more, last) = if self.thorough { (THOROUGH, self.search.most) } else { (1, self.patience) };
+        let end = last.min(self.search.effort + more * EFFORT);
         // What was fought over so far says little about who needs what now.
         self.marks.copy_from_slice(&self.calm);
         let mut left = start;
@@ -58,16 +93,26 @@ impl Router<'_> {
         // Not even with others in the way: something that does not move is there.
         let mut hopeless = vec![false; self.nets.len()];
         let (mut turn, mut tries) = (0, 0_u64);
-        while left > 0 && self.search.effort < end && tries < TRIES {
-            let short = |i: &usize| !self.nets[order[*i]].missing.is_empty() && !hopeless[order[*i]];
+        while left > 0 && self.search.effort < end && tries < more * TRIES {
+            news(|| format!("{} connections without a way", best.0));
+            let is_loose = |n: usize| loose > 0 && self.ground == Some(n);
+            let short = |i: &usize| (!self.nets[order[*i]].missing.is_empty() || is_loose(order[*i])) && !hopeless[order[*i]];
             let Some(at) = (turn..order.len()).chain(0..turn).find(short) else { break };
             (turn, tries) = (at + 1, tries + 1);
-            let before = self.push_through(order[at], order, PUSHES[super::lot(3, tries) as usize % PUSHES.len()]);
-            hopeless[order[at]] = !self.nets[order[at]].missing.is_empty();
-            let now = self.lacking();
-            let bold = now == best.0 + 1 && super::lot(7, tries) % 100 < BOLD;
-            if now > left && !bold {
+            let was_loose = loose;
+            let n = order[at];
+            let bold = super::lot(7, tries) % 100 < BOLD;
+            let most = if bold { left.max(best.0 + 1) } else { left };
+            let push = Push { pressure: PUSHES[super::lot(3, tries) as usize % PUSHES.len()], link: is_loose(n), whole, most };
+            let before = self.push_through(n, order, &push);
+            hopeless[n] = !self.nets[n].missing.is_empty();
+            if whole {
+                loose = self.loose();
+            }
+            let now = self.lacking() + loose;
+            if now > left && !(bold && now == best.0 + 1) {
                 self.restore(before);
+                loose = was_loose;
                 continue;
             }
             if now <= best.0 {
@@ -89,23 +134,38 @@ impl Router<'_> {
     }
 
     /// Lays a net where it would like to be, and those anew that are in its way. Returns how all of
-    /// them lay before.
-    fn push_through(&mut self, n: usize, order: &[usize], pressure: u32) -> Vec<Kept> {
+    /// them lay before. Stops as soon as too much is missing, for then all is taken back.
+    fn push_through(&mut self, n: usize, order: &[usize], &Push { pressure, link, whole, most }: &Push) -> Vec<Kept> {
         let mut before = vec![Kept::of(n, &self.nets)];
+        if let Some(ground) = self.ground.filter(|ground| whole && *ground != n) {
+            before.push(Kept::of(ground, &self.nets));
+        }
         self.lift(n);
-        self.connect(n, pressure);
+        if !link || !self.nets[n].missing.is_empty() {
+            self.search.from_pockets = true;
+            self.connect(n, pressure);
+            self.search.from_pockets = false;
+        }
+        if link {
+            self.link(n, pressure);
+        }
         self.lay(n);
         let own = self.conflicts(n);
         self.learn(&own, pressure);
         let others = order.iter().filter(|m| **m != n).map(|m| (*m, self.conflicts(*m)));
         let moved: Vec<_> = others.filter(|(_, fought)| !fought.is_empty()).collect();
         for (m, fought) in &moved {
-            before.push(Kept::of(*m, &self.nets));
+            if !before.iter().any(|k| k.net == *m) {
+                before.push(Kept::of(*m, &self.nets));
+            }
             self.lift(*m);
             self.give_up(*m, fought);
             self.lay(*m);
         }
         for (m, _) in moved {
+            if self.lacking() > most {
+                break;
+            }
             self.lift(m);
             self.connect(m, HARD);
             self.lay(m);
@@ -145,13 +205,22 @@ mod tests {
     /// across the gap. `room` says whether that one has another way. How many are missing when all is
     /// done, and whether something was gained.
     fn blocked(room: bool) -> (usize, bool) {
+        with_a_pocket(room, |router, order, _| {
+            let gained = router.mend(order);
+            assert!(order.iter().all(|n| router.conflicts(*n).is_empty()));
+            (router.lacking(), gained)
+        })
+    }
+
+    /// Calls `what` with the nets in their order and the one that is shut in.
+    fn with_a_pocket<T>(room: bool, what: impl Fn(&mut Router, &[usize], usize) -> T) -> T {
         let d = device();
         let mut signals = (0..d.nets.len()).filter(|n| d.nets[*n].kind == nihilo_ir::NetKind::Signal);
         let (shut_in, other) = (signals.next().expect("a signal"), signals.next().expect("another"));
         let mut scene = Scene::new(&d, &[], &Care::default());
         let small = |net, at| pad(net, at, (0.3, 0.6));
         scene.pads =
-            vec![small(shut_in, (13.0, 10.0)), small(shut_in, (13.0, 15.0)), small(other, (9.0, 11.3)), small(other, (17.0, 11.3))];
+            vec![small(shut_in, (13.0, 15.0)), small(shut_in, (13.0, 10.0)), small(other, (9.0, 11.3)), small(other, (17.0, 11.3))];
         let wall = |at, size, on, vias| Closed { area: Shape::rect(at, size, 0.0, 0.0), on, tracks: true, vias, pour: true, part: None };
         let top = Sheets::one(Copper::TOP);
         scene.closed.extend([
@@ -175,9 +244,55 @@ mod tests {
             router.lay(n);
         }
         assert!(router.nets[second].missing.is_empty() && router.nets[first].missing.len() == 1);
-        let gained = router.mend(&order);
+        what(&mut router, &order, first)
+    }
+
+    /// From outside the whole board is looked at before the way in is paid for.
+    #[test]
+    fn who_breaks_out_begins_inside() {
+        let effort = |from_pockets: bool| {
+            with_a_pocket(true, |router, _, shut_in| {
+                router.search.from_pockets = from_pockets;
+                let before = router.search.effort;
+                router.connect(shut_in, 800);
+                assert!(router.nets[shut_in].missing.is_empty());
+                router.search.effort - before
+            })
+        };
+        let (outside, inside) = (effort(false), effort(true));
+        assert!(10 * inside < outside, "{inside} instead of {outside}");
+    }
+
+    /// A pad of ground in a pocket whose only way out a track of another net shuts. No connection is
+    /// missing, so only who counts the pieces of the ground as well finds something to do.
+    #[test]
+    fn the_ground_gets_out_as_well() {
+        let d = device();
+        let ground = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Ground).expect("ground");
+        let other = d.nets.iter().position(|n| n.kind == nihilo_ir::NetKind::Signal).expect("a signal");
+        let mut scene = Scene::new(&d, &[], &Care::default());
+        scene.poured = Some(ground);
+        let small = |net, at| pad(net, at, (0.3, 0.6));
+        scene.pads = vec![small(ground, (13.0, 10.0)), small(ground, (13.0, 15.0)), small(other, (9.0, 11.3)), small(other, (17.0, 11.3))];
+        let wall = |at, size| Closed {
+            area: Shape::rect(at, size, 0.0, 0.0),
+            on: Sheets::one(Copper::TOP),
+            tracks: true,
+            vias: true,
+            pour: true,
+            part: None,
+        };
+        scene.closed.extend([wall((12.6, 10.0), (0.2, 1.6)), wall((13.4, 10.0), (0.2, 1.6)), wall((13.0, 9.1), (1.0, 0.2))]);
+        let mut router = Router::new(&scene, super::super::prices(1, &scene.roles), &[]);
+        let order: Vec<usize> = (0..router.nets.len()).collect();
+        let n = router.nets.iter().position(|n| n.id == other).expect("a net with two pads");
+        router.lift(n);
+        router.connect(n, HARD);
+        router.lay(n);
+        assert_eq!((router.lacking(), router.loose()), (0, 1));
+        assert!(!router.mend(&order) && router.mend_all(&order));
+        assert_eq!((router.lacking(), router.loose()), (0, 0));
         assert!(order.iter().all(|n| router.conflicts(*n).is_empty()));
-        (router.lacking(), gained)
     }
 
     /// Two nets with one gap that both can only pass through: either is whole as soon as the other goes.
@@ -212,7 +327,7 @@ mod tests {
             router.lay(n);
         }
         assert_eq!(router.lacking(), 1);
-        let (gained, tries) = router.push_in_turn(&order);
+        let (gained, tries) = router.push_in_turn(&order, false);
         assert!(!gained && router.lacking() == 1);
         assert_eq!(tries, TRIES, "they do not take turns");
     }

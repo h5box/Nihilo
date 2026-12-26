@@ -3674,7 +3674,23 @@ impl Circuit {
 
     /// Whether an input surely is as high as its supply. If the supply fails, both chips are off.
     fn is_high(&self, v: &Valve, state: &State) -> bool {
-        self.lifter(v).is_some_and(|s| s.high.iter().any(|v| !state.open[*v]))
+        self.lifter(v).is_some_and(|s| s.high.iter().any(|v| !state.open[*v])) || self.is_pulled_high(v, state)
+    }
+
+    /// Whether nothing but resistors to the supply of the chip itself set an input, and leave it at what its package calls high.
+    fn is_pulled_high(&self, v: &Valve, state: &State) -> bool {
+        let there = |supply: usize| {
+            self.sure.contains(&supply) && !state.rails.gone.contains(&supply) && !(self.small && self.shorted.contains(&supply))
+        };
+        let near = self.beside(v.gate, |k| self.sure.contains(&k) || k == GROUND, &[]);
+        let of_others = near.iter().any(|k| self.sure.contains(k) && *k != v.source);
+        let hears =
+            |f: &Feeder| f.inputs.iter().zip(&f.highs).any(|(n, high)| *n == v.gate && high.is_some()) && self.hears_high(f, v.gate);
+        v.gate != v.source
+            && there(v.source)
+            && !of_others
+            && self.holds(v.gate, &[v.source], state)
+            && self.feeders.iter().any(|f| f.part == v.part && hears(f))
     }
 
     /// The output that can surely lift an input: of a chip with the same supply, and with nothing but inputs beside it.
@@ -4373,7 +4389,7 @@ impl Circuit {
             // An input decides over one output here, so the way back ends.
             Some(s) => self.why_not(m, &self.valves[s.high[0]], abs, state),
             None => format!(
-                "an input of {chip} may be low: on {} there has to be the output of an inverter with the same supply, and beside it only inputs",
+                "an input of {chip} may be low: on {} there has to be the output of an inverter with the same supply and beside it only inputs, or nothing but a resistor to that supply",
                 self.names[v.gate]
             ),
         }

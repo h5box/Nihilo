@@ -263,7 +263,8 @@ impl Wiring {
                 Kind::Signal if self.nets[n].pins.len() > 2 => Some(self.signal_name(n, library, found)),
                 Kind::Signal => None,
             };
-            self.nets[n].name = name.map(&mut give);
+            // Many are the names of pins, and those have other signs than a word may.
+            self.nets[n].name = name.map(|n| give(pin_name(&n)));
         }
     }
 

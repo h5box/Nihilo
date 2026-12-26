@@ -16,11 +16,12 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 2. An arm that hurts nobody
 
-1. **A brake that needs no current.** With shorted phases the hand comes down with 0.3 m/s and 0.02 J, not with 4 m/s and 4 J: a relay on each joint's board,
-   or the three lower gates on a stored charge. [OLD/accept-c/README.md, H1, and `mine/dampfall.py` beside it]
+1. **A brake that holds.** Relays short the motors of the arm since 25 December: from stretched out level the hand comes down with 0.25 to 0.6 m/s and not with
+   2.4. Still open: `check` says J024 of the stop where it said J021 before ([stop/left.md](stop/left.md), at its end), one solder bridge at `COIL_END` takes the
+   brake of a joint away, and nothing holds the arm where it is.
 2. **The wrist after the button.** The capacitors of the joints feed its 12 V on. The hub alone is below 4 V after 0.3 s; for the whole arm nobody has
    computed it, and two circuits that were tried for it do not pass `check`. After any change of the hub's circuit ask the whole arm again: `nihilo -C
-   examples/arm6 check`, ten minutes, J021 three times. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
+   examples/arm6 check`, six minutes, no J020. [`expect volts hub/VSERVO ..4V` in the scenario `stop`; [stop/left.md](stop/left.md), at its end]
 3. **A second contact in the button, read by the hub.** Two wires of its cable that touch stop nothing, and nobody notices. [examples/arm6/hub/README.md, "What
    still goes wrong"]
 4. **The place after power-up.** Joints forget it, and somebody has to lift the arm into a pose that is known to 12 degrees. With a humanoid nobody can. A
@@ -56,13 +57,11 @@ page of 25 December 2026: `git show 7db70a378:plan/x`. Look first whether a line
 
 ## 5. Boards, chips, parts
 
-1. Of seven hard boards, laid out twice each, 6 of 14 come out complete, and 15 connections are missing.
-   [`cargo test --release -p nihilo-fab --test hard -- --ignored --nocapture`, 11 minutes]
-2. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
-3. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
+1. Firmware of others that stops at its start, by the names of the registers. [docs/LIMITS.md, "Firmware and chips"]
+2. Limits that count from another pin than ground, such as those of a bootstrap pin over SW, are in few packages. [docs/LIMITS.md, "Power"; one that has them:
    `battery/bq25756`]
-4. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
-5. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
+3. moteus c1, a motor controller of others, as a measure for the placer: complete with our places after 981 s, with one seed. [OLD/repro/moteus-c1/README.md]
+4. A new exam: fresh devices with one mistake each, by somebody who has not read the rules. The three old ones say little now, for most of what they let through is
    repaired. [OLD/exam.md]
-6. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
+5. Of the rows in OLD/reviews/blind/README.md that are not struck out 109, see above, and 183 are open: a diode with a small `n` and without `tc_v` in a package
    of one's own blocks nothing when it is warm. 108, 151 and 178 nobody has looked at again.

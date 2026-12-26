@@ -14,6 +14,9 @@ use nihilo_ir::*;
 use nihilo_native::Firmware;
 use std::collections::BTreeMap;
 
+/// The stimulus of a button.
+const PRESSED: &str = "pressed";
+
 /// A step that may become part of the plan. Its limits are still open.
 #[derive(Clone, Debug)]
 pub struct Candidate {
@@ -25,6 +28,8 @@ pub struct Candidate {
     pub needed: bool,
     /// Another candidate without which it makes no sense.
     pub after: Option<usize>,
+    /// Those that somebody presses for it.
+    pub buttons: Vec<PartId>,
     /// What is done and asked, before it is one sentence.
     pub acts: Vec<Words>,
     pub signs: Vec<(PartId, words::Sign)>,
@@ -37,7 +42,17 @@ pub struct Candidate {
 impl Candidate {
     pub fn new(name: String, action: TestAction, seconds: f64) -> Candidate {
         let step = TestStep { name, action };
-        Candidate { step, seconds, needed: false, after: None, acts: Vec::new(), signs: Vec::new(), line: None, reached: true }
+        Candidate {
+            step,
+            seconds,
+            needed: false,
+            after: None,
+            buttons: Vec::new(),
+            acts: Vec::new(),
+            signs: Vec::new(),
+            line: None,
+            reached: true,
+        }
     }
     fn needed(self) -> Candidate {
         Candidate { needed: true, ..self }
@@ -373,16 +388,40 @@ fn at_rest(d: &Design, wires: &Wires, clamps: &[bool]) -> Vec<Candidate> {
     all
 }
 
+fn is_button(d: &Design, id: PartId) -> bool {
+    d.def(id).class == PartClass::Switch && d.def(id).stimuli.iter().any(|s| s.name == PRESSED)
+}
+
+/// The buttons that somebody presses in this step.
+pub fn pressed(d: &Design, action: &TestAction) -> Vec<PartId> {
+    let mut all: Vec<PartId> = match action {
+        TestAction::MeasureOhms { held, .. } => held.iter().copied().collect(),
+        TestAction::Operator { acts, .. } => {
+            let press = |a: &Action| match a {
+                Action::Set { part, stimulus, value, .. } | Action::Pulse { part, stimulus, value, .. } => {
+                    (stimulus == PRESSED && *value > 0.0).then_some(*part)
+                }
+                _ => None,
+            };
+            acts.iter().filter_map(|(_, a)| press(a)).collect()
+        }
+        _ => Vec::new(),
+    };
+    all.sort_unstable();
+    all.dedup();
+    all.retain(|id| is_button(d, *id));
+    all
+}
+
 /// Every button with the nets at it.
-fn buttons(d: &Design) -> Vec<(PartId, NetId)> {
-    let is_button = |id: &PartId| d.def(*id).class == PartClass::Switch && d.def(*id).stimuli.iter().any(|s| s.name == "pressed");
+pub fn buttons(d: &Design) -> Vec<(PartId, NetId)> {
     let nets = |id: PartId| {
         let mut nets: Vec<NetId> = d.parts[id].pins.iter().flatten().copied().filter(|net| *net != d.ground).collect();
         nets.sort_unstable();
         nets.dedup();
         nets.into_iter().map(move |net| (id, net))
     };
-    d.real_parts().map(|(id, _)| id).filter(is_button).flat_map(nets).collect()
+    d.real_parts().map(|(id, _)| id).filter(|id| is_button(d, *id)).flat_map(nets).collect()
 }
 
 /// Contacts of the plugs through which the jig touches no net. Those that belong to one net are measured against
