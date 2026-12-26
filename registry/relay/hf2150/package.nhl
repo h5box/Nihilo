@@ -22,7 +22,7 @@ part Hf2150 {
     // 20 A add 18 K, and with the 52 K/W of the coil alone that is 1 mohm: so much the model leaves for terminals and spring.
     model {
         inductor coil COIL1 COIL2 henries 3H dcr 660ohm
-        switch no COM NO ron 0.05ohm roff 1Gohm
+        switch no COM NO ron 0.05ohm roff 1Gohm arc 30V
     }
     behavior "hf2150.c" { symbol hf2150 }
     // 30 A and more are for alternating current. Of direct current it breaks 20 A at 30 V.

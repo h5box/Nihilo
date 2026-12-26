@@ -32,6 +32,7 @@ use crate::Watch;
 use crate::crew::Clock;
 use crate::kept::{self, Keep, Kept};
 use acts::there_and_back;
+pub(crate) use attack::TURNED;
 use attack::{Attack, Cause, Move, Start};
 use bench::{Bench, INTERRUPTED};
 use cable::{rewired, with_plugs};

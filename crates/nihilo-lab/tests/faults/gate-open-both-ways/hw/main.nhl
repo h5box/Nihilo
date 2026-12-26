@@ -1,0 +1,40 @@
+// A tap for somebody who bears 7 V. With its gate torn off the transistor may be off or on. When it stays on, the lower
+// resistor has some 0.4 W instead of 0.1 W, and where that raises its ohms or burns it open the tap goes beyond 7 V.
+
+use passive
+use transistor/ao3400a
+use switch/ts1187a
+use world/bench-supply
+
+device Tap {
+    brief "A voltage for as long as somebody presses"
+
+    net VIN 12V
+    net GND ground
+    net GATE
+    net MIDDLE
+    net TAP
+
+    q: Ao3400a
+    q.D -- VIN
+    q.S -- MIDDLE
+    q.G -- GATE
+    VIN -- sw: Button -- GATE
+    GATE -- rdown: Res(10k) -- GND
+    MIDDLE -- rtop: Res(75ohm) -- TAP -- rlow: Res(100ohm) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- VIN
+        supply.N -- GND
+    }
+
+    safety { volts TAP ..7V within 10ms }
+}
+
+scenario taps for 1s {
+    set supply.volts 12V over 5ms
+    at 500ms press sw for 20ms
+    expect volts TAP 5V..6.5V from 510ms to 515ms
+    expect volts TAP ..0.1V from 600ms
+}

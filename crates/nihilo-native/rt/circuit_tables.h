@@ -346,12 +346,17 @@ static inline nh_plane nh_regulate(const nh_ldo *l, double vin, double vout, nh_
 }
 
 /* A switch that lets no more than `limit` through in either direction: a resistor, and beyond that
- * a straight line that does not rise. */
+ * a straight line that does not rise. While an arc burns between its contacts, `arc` is the voltage of
+ * that, and beyond it in either direction the line is steep: the voltage hardly depends on the current. */
 typedef struct nh_throttle {
-    double siemens, limit;
+    double siemens, limit, arc;
+    double since; /* s of the run when the contacts parted */
 } nh_throttle;
+#define NH_ARC_SIEMENS 20
 enum { NH_FRESH = 2 }; /* no piece yet: these are -1, 0 and 1 */
 static inline int nh_throttle_zone(const nh_throttle *e, double v) {
+    if (e->arc > 0)
+        return v > e->arc ? 1 : v < -e->arc ? -1 : 0;
     double i = e->siemens * v;
     return i > e->limit ? 1 : i < -e->limit ? -1 : 0;
 }
@@ -361,6 +366,8 @@ static inline nh_line nh_throttled(const nh_throttle *e, double v, int *at) {
     if (*at != NH_FRESH && *at * z < 0)
         z = 0;
     *at = z;
+    if (z && e->arc > 0)
+        return (nh_line){NH_ARC_SIEMENS, z * e->arc * (e->siemens - NH_ARC_SIEMENS)};
     return z ? (nh_line){0, z * e->limit} : (nh_line){e->siemens, 0};
 }
 
@@ -826,7 +833,7 @@ typedef struct nh_element_def {
      * and its heat, or -1. */
     int amps, volts, heat;
     bool backwards; /* NH_THROUGH counts what flows from its second node to its first */
-    bool limited;   /* a switch that lets no more than some current through */
+    bool limited;   /* a switch that lets no more than some current through, or whose contacts draw an arc */
 } nh_element_def;
 
 enum { NH_CONTACTS = 4 }; /* CONTACTS in plan.rs */
@@ -840,7 +847,13 @@ typedef struct nh_pair_def {
     int contact[NH_CONTACTS]; /* switches that lead to further coils, or -1 */
     int series[NH_CONTACTS];  /* those between the middle and its coil, of which one has to be closed, or -1 */
     int idle[2];              /* the meters NH_IDLE of the two, or -1 */
+    int gauge[2];             /* and the gauges of their current, or -1 */
 } nh_pair_def;
+
+/* Another transistor, diode or contact beside the first of its part, which has the same limits. */
+typedef struct nh_beside_def {
+    int part, gauge, volts; /* the gauge of its current, and its meter or -1 */
+} nh_beside_def;
 
 /* A transistor whose gate no resistor holds. Its net may be held through a pin, a switch or what a
  * model draws: these follow one another in nh_design.gate_items, after them the positions that are held always. */
@@ -856,8 +869,8 @@ typedef struct nh_stack_def {
 /* What is measured in a cluster. The meters of a cluster stand in this order; the
  * first eight kinds are added up over time. */
 typedef enum {
-    NH_THROUGH, /* A, magnitude of the current through the first element of the part, or all that enters one with two
-                   ends */
+    NH_THROUGH, /* A, magnitude of the current through the first element of the part or one beside it, or all that
+                   enters one with two ends */
     NH_AMPS,    /* A, all that enters the supply pin of the part */
     NH_STAGE,   /* A, through the output stage of a pin into its net */
     NH_SOURCE,  /* A, delivered by supplies */
@@ -865,7 +878,7 @@ typedef enum {
     NH_HEAT,    /* W, in the part */
     NH_IDLE,    /* A, that NH_STEEP shows of a transistor in a mean and that flows in its pulse only */
     NH_STEEP,   /* A, magnitude of the current through a diode or a transistor */
-    NH_VOLTS,   /* V, across the first element of the part, or its supply */
+    NH_VOLTS,   /* V, across the first element of the part or one beside it, or its supply */
     NH_GATE,    /* V, between gate and source of a transistor */
     NH_DRAW     /* A, leaves a supply node into this cluster; one for each of its rails */
 } nh_meter_kind;
@@ -992,10 +1005,11 @@ typedef struct nh_tap_def {
 typedef struct nh_circuit_def {
     int positions, clusters, supplies, elements, cards, stores, meters, gauges, ties, watches, pins, loads, nets, parts,
         taps;
-    int params, regulators, legs, pairs, stacks, gates, motors, batteries, modals, terms;
+    int params, regulators, legs, pairs, besides, stacks, gates, motors, batteries, modals, terms;
     const nh_cluster_def *cluster;
     const nh_element_def *element;
     const nh_pair_def *pair;
+    const nh_beside_def *beside;
     const nh_stack_def *stack;
     const nh_gate_def *gate;
     const int *gate_items;

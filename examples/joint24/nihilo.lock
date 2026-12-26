@@ -94,7 +94,7 @@ sha256 = "25a23e3839c91c99d1046ea5964e36d18824b464572828648ee61272a6e9c8b9"
 
 [packages."model/relay"]
 version = "1.0.0"
-sha256 = "12860098dade9372af1b758478d9537aa897297377b5eeec90b8dd07f8c10d48"
+sha256 = "fc37afc4a8b9adb337d05f1744094dddecdfbb7a121ffb258a180657370b3b2d"
 
 [packages."motor/brushless"]
 version = "1.0.0"
@@ -126,7 +126,7 @@ sha256 = "f0d72c3e66074c5e2050eade99a4586faf17939b2b6bfe61b2e98a7d8914d79a"
 
 [packages."relay/grk"]
 version = "1.0.0"
-sha256 = "397ebb6d1e14c66ab4492f2bd59e8b9b4ac6e2426d1700e493a95f9cf85d1f3a"
+sha256 = "2df97bc9dbb59c045f01f094777f2f3c6f5d9d55541834ebcd032656dc352714"
 
 [packages.rig]
 version = "1.0.0"

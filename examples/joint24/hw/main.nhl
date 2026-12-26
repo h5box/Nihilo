@@ -729,8 +729,7 @@ scenario silence for 360ms {
     at 190ms send hub "101##11101000000000000c8002c0100000000\n"
     expect volts TORQUE 1.137V..1.271V from 210ms to 285ms
     expect hub "181##11309" from 285ms to 300ms
-    // The relays are back, and what still trembles meets their brake: less than half the friction of the motor.
-    expect volts TORQUE -0.06V..0.06V from 300ms
+    expect volts TORQUE -0.05V..0.05V from 300ms
 }
 
 // Somebody hits the emergency stop. The line takes the gates away by itself, whatever the firmware does.

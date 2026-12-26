@@ -60,6 +60,8 @@ part Winding {
     model {
         supply s w N volts volts ohms 1ohm
         inductor l w P henries 1mH dcr 0.2ohm
+        // Its iron, as that of a motor.
+        resistor iron w P ohms 150ohm
     }
 }
 
@@ -98,11 +100,11 @@ scenario carries for 400ms {
     expect volts CARRY 3mV..20mV from 250ms
 }
 
-// 10 A of a winding do not stop at once: they go on as an arc of 12 V and more, and the last of them through air at 327 V.
+// 10 A of a winding do not stop at once: they go on as an arc of 12 V and more, and what is left when that goes out finds the iron: 16 V and 0.4 A x 150 ohm.
 scenario opens-under-current for 100ms {
     at 0s set motor.volts 12V
     at 50ms set u.volts 12V
-    expect volts CARRY ..330V
+    expect volts CARRY ..77V
     expect volts CARRY 11.9V..12.1V from 70ms
 }
 
