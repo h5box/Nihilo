@@ -4,6 +4,7 @@
 
 mod add;
 mod assumed;
+mod bare;
 mod board_picture;
 mod bones;
 mod card;

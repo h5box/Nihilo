@@ -463,6 +463,11 @@ device Joint24 {
     calm.L1 -- CANH
     calm.L2 -- CANL
     calm.COM -- GND
+    // One at each plug, as with the stop below.
+    calm2: BusClamp("PESD2CAN")
+    calm2.L1 -- CANH
+    calm2.L2 -- CANL
+    calm2.COM -- GND
     // The same for the line of the stop, whose neighbour in the plug may be 24 V.
     spark: BusClamp("PESD2CAN")
     spark.L1 -- STOP
@@ -569,6 +574,7 @@ device Joint24 {
         // Forty pins of the gate driver look for a way out between shunts and capacitors. Finer costs more.
         rules { track 0.15mm; clearance 0.15mm; via 0.45mm drill 0.3mm }
         place calm near in.P1 within 5mm
+        place calm2 near out.P1 within 5mm
         place spark near in.P3 within 5mm
         place spark2 near out.P3 within 5mm
         place enc bottom

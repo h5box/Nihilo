@@ -2142,6 +2142,11 @@ widest ball that fits through, and what lies behind them. A place counts as behi
 a link with such a body are looked at too, with those of their parts of which the source of the board says where they stand (`at`, `edge .. at`). What
 somebody presses, sees or plugs in may look out.
 
+In a `machine` the skin of one link may cover what belongs to the next. What the skin of its own link leaves bare is therefore looked at with the skins
+of all links on: with every joint at 0, where what stays bare is an error, and with each joint alone at both ends of its `range` (one without ends
+at -90, 90 and 180 degrees), where it is a warning with the joint and the angle, each part once, where it looks out most. Two joints that
+are both turned are not looked at, nor the angles in between. The cells are those of the whole machine then, up to 2 mm wide.
+
 Outside is where a ball as wide as `openings` can roll to, 50 mm if nothing is said: what lies behind a wider opening counts as outside. It is
 computed in cells of a 150th of the skin's length, at least 0.4 and at most 2 mm; less than one cell or 1 mm is not told. That a part lies in
 the wall says `M009`. Screws and cables are not looked at.

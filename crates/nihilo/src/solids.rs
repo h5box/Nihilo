@@ -510,7 +510,7 @@ fn of_machine(project: &MachineProject) -> Done {
             ..Outcome::default()
         });
     };
-    let (frame, wrong) = frame::made(bodies);
+    let (frame, wrong) = frame::made(bodies, c.machine.as_ref());
     diags.extend(wrong);
     let mut out = Written::new(&project.root.join("build"))?;
     for m in &frame.solids {

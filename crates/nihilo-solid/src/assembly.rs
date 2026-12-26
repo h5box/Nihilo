@@ -46,8 +46,23 @@ pub struct Assembled {
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
     /// Its skin and the room behind it, if it says which of its parts are that.
-    covers: Option<Arc<(Skin, Cover)>>,
+    covers: Option<Arc<Covered>>,
     bodies: Vec<Body>,
+}
+
+struct Covered {
+    skin: Skin,
+    cover: Cover,
+    bare: Vec<Bare>,
+}
+
+/// A solid that its skin does not cover.
+pub struct Bare {
+    /// `servo` or `Load.Board`
+    pub path: String,
+    /// In the axes of the assembly.
+    pub mesh: Mesh,
+    pub out: Out,
 }
 
 /// See [`Assembled::before`].
@@ -199,13 +214,62 @@ impl Assembled {
     }
 
     pub fn skin(&self) -> Option<&Skin> {
-        self.covers.as_ref().map(|c| &c.0)
+        self.covers.as_ref().map(|c| &c.skin)
     }
 
     /// Which of the solids stand where, except the skin.
     pub fn behind_skin(&self) -> Vec<(usize, Pose)> {
         let skin = self.skin().map_or(&[][..], |s| &s.of);
         self.bodies.iter().filter(|b| !b.is(skin)).filter_map(|b| Some((b.solid?, b.pose))).collect()
+    }
+
+    /// The pieces of the skin, in its own axes.
+    pub fn skins(&self) -> Vec<Mesh> {
+        let of = self.skin().map_or(&[][..], |s| &s.of);
+        self.bodies.iter().filter(|b| b.is(of)).map(Body::mesh).collect()
+    }
+
+    /// What sticks out of its own skin although nobody says that it may.
+    pub fn bare(&self) -> &[Bare] {
+        self.covers.as_ref().map_or(&[], |c| &c.bare)
+    }
+
+    /// Those of them for which `counts` holds, as `M017`.
+    pub fn uncovered(&self, counts: impl Fn(usize) -> bool) -> Diags {
+        let mut diags = Diags::default();
+        let Some(Covered { skin, cover, bare }) = self.covers.as_deref() else { return diags };
+        // Of the places of one part the worst.
+        let mut worst: Vec<(&str, Out)> = Vec::new();
+        // What lies behind an opening that is too wide is told once, with the opening.
+        let mut open: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
+        for Bare { path, mesh, out } in bare.iter().enumerate().filter(|(i, _)| counts(*i)).map(|(_, b)| b) {
+            if let Some(hollow) = cover.hollow(mesh) {
+                let names = open.entry(hollow).or_default();
+                if !names.contains(&&**path) {
+                    names.push(path);
+                }
+                continue;
+            }
+            match worst.iter_mut().find(|w| w.0 == path) {
+                Some(w) if w.1.mm < out.mm => w.1 = *out,
+                Some(_) => {}
+                None => worst.push((path, *out)),
+            }
+        }
+        for (hollow, names) in open {
+            let (what, help) = cover.told(hollow, &names);
+            let text = format!("{}: the skin {what}", self.name);
+            let subjects = names.iter().map(|n| n.split('.').next().unwrap_or(n).to_string());
+            let mut said = Diag::error("M017", text).about(&self.name).at_opt(skin.span.as_ref()).help(help);
+            said.subject = subjects.collect();
+            diags.push(said);
+        }
+        for (path, out) in worst {
+            let text = format!("{}: {path} sticks out of the skin {}", self.name, out.told());
+            let name = path.split('.').next().unwrap_or(path);
+            diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
+        }
+        diags
     }
 
     /// What stands on each of the lines from some points.
@@ -230,17 +294,17 @@ impl Assembled {
     /// How far something that is not in the assembly sticks out of its skin, and how to say that it may. None if it does not, or if
     /// there is no skin.
     pub fn sticks_out(&self, mesh: &Mesh) -> Option<Out> {
-        self.covers.as_ref()?.1.out(mesh)
+        self.covers.as_ref()?.cover.out(mesh)
     }
 
     /// The hollow of the skin into which an opening leads that is too wide, if that is why this sticks out.
     pub fn hollow(&self, mesh: &Mesh) -> Option<usize> {
-        self.covers.as_ref()?.1.hollow(mesh)
+        self.covers.as_ref()?.cover.hollow(mesh)
     }
 
     /// Where that opening is and what lies behind it, and what helps.
     pub fn open(&self, hollow: usize, names: &[&str]) -> Option<(String, String)> {
-        Some(self.covers.as_ref()?.1.told(hollow, names))
+        Some(self.covers.as_ref()?.cover.told(hollow, names))
     }
 
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
@@ -325,7 +389,7 @@ pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
 }
 
 /// Each assembly after those that are put into it. One whose solids could not be made is left out. `ready` is what [`device`]
-/// gives, if one of them needs it.
+/// gives, if one of them needs it. What a skin does not cover is not among the findings, see [`Assembled::uncovered`].
 pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags) {
     let mut diags = Diags::default();
     let mut used = vec![false; solids.len()];
@@ -390,6 +454,10 @@ impl Body {
             pose.direction(axis)
         });
         Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false }
+    }
+
+    fn mesh(&self) -> Mesh {
+        Mesh { corners: self.shape.corners.clone(), triangles: self.shape.triangles.clone() }.placed(&self.pose)
     }
 
     /// Whether one of these names means it, or something that it is in.
@@ -646,7 +714,7 @@ impl Site<'_> {
             }
         }
         self.loose();
-        let covers = self.spec.skin.as_ref().and_then(|s| self.covered(s));
+        let covers = self.spec.skin.as_ref().and_then(|s| self.covered(s)).map(Arc::new);
         let mass = self.mass();
         let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
         let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
@@ -782,45 +850,17 @@ impl Site<'_> {
         }
     }
 
-    /// What sticks out of the skin although nobody says that it may, as `M017`.
-    fn covered(&mut self, skin: &Skin) -> Option<Arc<(Skin, Cover)>> {
-        let mesh = |b: &Body| Mesh { corners: b.shape.corners.clone(), triangles: b.shape.triangles.clone() }.placed(&b.pose);
-        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(mesh).collect();
+    /// What sticks out of the skin although nobody says that it may; a screw is meant to be seen from where its key comes.
+    fn covered(&self, skin: &Skin) -> Option<Covered> {
+        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(Body::mesh).collect();
         let cover = Cover::new(&skins, skin.openings_mm)?;
-        // Of the places of one part the worst; a screw is meant to be seen from where its key comes.
-        let mut worst: Vec<(&str, Out)> = Vec::new();
-        // What lies behind an opening that is too wide is told once, with the opening.
-        let mut open: BTreeMap<usize, Vec<&str>> = BTreeMap::new();
-        for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows)) {
-            let mesh = mesh(b);
-            let Some(out) = cover.out(&mesh) else { continue };
-            if let Some(hollow) = cover.hollow(&mesh) {
-                let names = open.entry(hollow).or_default();
-                if !names.contains(&&*b.path) {
-                    names.push(&b.path);
-                }
-                continue;
-            }
-            match worst.iter_mut().find(|w| w.0 == b.path) {
-                Some(w) if w.1.mm < out.mm => w.1 = out,
-                Some(_) => {}
-                None => worst.push((&b.path, out)),
-            }
-        }
-        for (hollow, names) in open {
-            let (what, help) = cover.told(hollow, &names);
-            let text = format!("{}: the skin {what}", self.spec.name);
-            let subjects = names.iter().map(|n| n.split('.').next().unwrap_or(n).to_string());
-            let mut said = Diag::error("M017", text).about(&self.spec.name).at_opt(skin.span.as_ref()).help(help);
-            said.subject = subjects.collect();
-            self.diags.push(said);
-        }
-        for (path, out) in worst {
-            let text = format!("{}: {path} sticks out of the skin {}", self.spec.name, out.told());
-            let name = path.split('.').next().unwrap_or(path);
-            self.diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
-        }
-        Some(Arc::new((skin.clone(), cover)))
+        let bare = |b: &Body| {
+            let mesh = b.mesh();
+            Some(Bare { path: b.path.clone(), out: cover.out(&mesh)?, mesh })
+        };
+        let looked = |b: &&Body| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows);
+        let bare = self.bodies.iter().filter(looked).filter_map(bare).collect();
+        Some(Covered { skin: skin.clone(), cover, bare })
     }
 
     /// Of all together, about their common centre.
