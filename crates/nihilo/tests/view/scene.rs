@@ -557,7 +557,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         let ratings = &d.def(p.part).ratings;
         let board_c = at(p.x_mm, p.y_mm);
         let limit_c = ratings.junction_c.or(ratings.ambient_c).map(|r| r.max);
-        PartHeat { part: p.part, watts: watts(p.part), board_c, junction_c: board_c + watts(p.part) * 90.0, limit_c }
+        PartHeat { part: p.part, watts: watts(p.part), board_c, junction_c: board_c + watts(p.part) * 90.0, limit_c, without_own_c: None }
     };
     let thermal = ThermalReport {
         ambient_c: d.limits.ambient_c.max,
@@ -631,6 +631,7 @@ pub fn physics(d: &Design, l: &Layout) -> PhysicsReport {
         lasting: None,
         endurance: None,
         ten_minutes: None,
+        seldom: Vec::new(),
         rails: rails.collect(),
         shunts: Vec::new(),
         stated: Vec::new(),

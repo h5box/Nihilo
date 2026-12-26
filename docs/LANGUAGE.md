@@ -655,6 +655,12 @@ scenario relay for 3s {
 `judge` in a scenario makes it the one by which `redteam` tells harm (R008). Take a short one in which the device does what can become
 dangerous: every attack plays it from its beginning.
 
+`once in 10min "the arm has to be lifted by hand before it can fall again"` in a scenario says that it happens so often at most, and why. Without
+it a scenario counts as if it went on for good, one of less than a second as if it came once a second. With it its heat is spread over that
+time, on top of the usual one, and `fab` looks whether the board bears it once as long as it lasts (P001). It changes nothing else: volts,
+currents, levels and tracks are judged as ever. No program can know such a thing: `check` and the report list it, with the faults that `exclude`
+leaves out, under what the designer answers for. A scenario of a machine does not have it.
+
 Devices of other pieces (`differs`, tolerances) are played through the other scenarios as well. **What a scenario sets itself stays as it
 says**, for it is about that piece; whatever it does not set takes every value that its package names, also in a scenario in which the world
 outside is already at fault. Then both have to be borne at once. Who does not promise that sets the usual value there, and the
@@ -810,7 +816,7 @@ searches the circuit for a way that keeps such a net alive after the press, what
 worst. It finds one (J020), it finds none and says on what that rests (J021), or it cannot rule a small one out (J024). That is a search in
 a drawing, no certificate: somebody who knows safety has to look at the machine.
 
-**Scenarios of a machine** have the unit in front of names, no `node` and no `judge`. `ambient`, `before`, `set`, `pulse`, `press`, `send`,
+**Scenarios of a machine** have the unit in front of names, no `node`, no `judge` and no `once`. `ambient`, `before`, `set`, `pulse`, `press`, `send`,
 `fill` and `hang` are those of a device; the rest is about what moves:
 
 ```
