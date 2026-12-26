@@ -3,7 +3,10 @@
 use super::wire::{Reader, Writer};
 use super::{Known, picoseconds, wrong};
 use crate::body::Moves;
-use nihilo_ir::{Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Range, Rgb, Scenario, Unit, format_si};
+use nihilo_ir::{
+    Action, CheckResult, Colors, Design, Diag, Expect, Expectation, NodeReport, Promised, Range, Rgb, Scenario, Unit, format_si,
+};
+use std::collections::BTreeSet;
 
 /// Windows of voltages one device can watch at a time; `NH_WINDOWS`.
 const WINDOWS: usize = 64;
@@ -76,6 +79,9 @@ impl Known {
         }
         w.u32(nets.len());
         nets.iter().for_each(|net| w.u32(*net));
+        let eyed: BTreeSet<usize> = nets.into_iter().chain(self.looked_at(sc)).collect();
+        w.u32(eyed.len());
+        eyed.iter().for_each(|net| w.u32(*net));
 
         let mut steps = Vec::new();
         for s in &sc.steps {
@@ -92,6 +98,21 @@ impl Known {
         self.expectations(sc, &mut w)?;
         moves.write(&mut w);
         Ok(w)
+    }
+
+    /// Nets of which the scenario or a promise of the device wants to know something. A pulse train that nobody hears is
+    /// left out on all others.
+    fn looked_at(&self, sc: &Scenario) -> impl Iterator<Item = usize> {
+        let expected = sc.expects.iter().filter_map(|e| match e.check {
+            Expectation::Volts { net, .. } | Expectation::Frequency { net, .. } | Expectation::Pulses { net, .. } => Some(net),
+            _ => None,
+        });
+        let safety = self.design.safety.iter();
+        let promises = safety.flat_map(|s| s.always.iter().chain(s.demands.iter().flat_map(|w| &w.promises)));
+        expected.chain(promises.filter_map(|p| match p.what {
+            Promised::Volts { net } | Promised::Frequency { net } => Some(net),
+            _ => None,
+        }))
     }
 
     fn expectations(&self, sc: &Scenario, w: &mut Writer) -> Result<(), Diag> {

@@ -297,7 +297,7 @@ static inline bool nh_of_pixels(const nh_check *k) {
 /* Where the pieces of a block lie, in bytes. */
 typedef struct nh_layout {
     size_t size, parts, knobs, buses, alarms, values, outs, circuit;
-    size_t talkers, stirs, ways, chatty, touches, trains, shafts, turners, bodies;
+    size_t talkers, stirs, eyed, ways, chatty, touches, trains, shafts, turners, bodies;
     size_t cores, tellings, begins, debugs, wears;
     size_t *states; /* by part; that of a chip begins with an nh_cpu */
     size_t *cpus;   /* the same by core */
@@ -631,6 +631,7 @@ void nh_bus_hold_over(nh_device *d, int port);
 
 void nh_talk_number(void);
 void nh_talk_start(nh_device *d);
+void nh_eye(nh_device *d, int net); /* somebody looks at this net; -1: from now on nobody at any */
 void nh_talk_due(nh_device *d);
 void nh_talk_power(nh_device *d, int part);
 /* It is on, and its power() has returned. */

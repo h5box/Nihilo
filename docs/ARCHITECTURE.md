@@ -208,7 +208,8 @@ ends.
 
 Serial lines, SPI and I2S have edges as well where a part on the way reads edges, and always in `Exact` and `Fine`. CAN,
 USB and the pair of RS-485 never have any. A pulse train (`nh_pwm`, `nh_pwm_around`) is told to those who hear it if all
-of them take it as a message; otherwise, and always in `Exact`, it makes edges. A gate driver tells how its two
+of them take it as a message; otherwise, and always in `Exact`, it makes edges. At a pin that is alone on its net it makes
+them only if a scenario, a promise or a curve looks at that net: elsewhere the net rests at low. A gate driver tells how its two
 transistors switch with `nh_half_bridge`, and the circuit takes their mean over a period. If that would not be the same,
 the answer is false and the driver makes edges; `gate-driver/drv8323` is the example.
 

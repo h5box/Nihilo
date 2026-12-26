@@ -157,6 +157,7 @@ void nh_lay_out(void) {
     nh_at.outs = take(&end, (size_t)nh_board.pins, 1);
     nh_at.talkers = take(&end, (size_t)nh_board.talkers, sizeof(nh_talker));
     nh_at.stirs = take(&end, (size_t)nh_board.talkers / 64 + 1, sizeof(uint64_t));
+    nh_at.eyed = take(&end, (size_t)nh_board.nets / 64 + 1, sizeof(uint64_t));
     nh_at.ways = take(&end, (size_t)nh_board.talkers * (size_t)nh_board.talkers, sizeof(nh_way));
     nh_at.chatty = take(&end, (size_t)nh_board.nodes, 1);
     nh_at.touches = take(&end, (size_t)nh_board.nets, sizeof(nh_touch));

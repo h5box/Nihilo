@@ -282,7 +282,13 @@ static void begin_talker(nh_device *d, int i) {
     t->hears = d->now;
 }
 
+/* By net: whether somebody looks at it, by a scenario, a promise or a curve. Until a scenario begins all are. */
+static uint64_t *eyed_at(const nh_device *d) {
+    return (uint64_t *)((uint8_t *)(uintptr_t)d + nh_at.eyed);
+}
+
 void nh_talk_start(nh_device *d) {
+    memset(eyed_at(d), 0xff, ((size_t)nh_board.nets / 64 + 1) * sizeof(uint64_t));
     d->wiring = 1;
     for (int i = 0; i < nh_board.talkers; i++) {
         begin_talker(d, i);
@@ -2074,7 +2080,31 @@ static bool talker_due(nh_device *d) {
 
 /* -------------------------------------------------------------- pulse trains */
 
-/* Whether everybody who hears this pin has pwm(), and nothing else hangs on it. In `exact` there are edges. */
+static void ask_again(nh_device *d, nh_train *t);
+
+/* Nothing else is on its net. */
+static bool is_alone(int pin) {
+    int net = nh_pins[pin].net;
+    return pins_on.first[net + 1] - pins_on.first[net] == 1;
+}
+
+void nh_eye(nh_device *d, int net) {
+    if (net >= 0) {
+        eyed_at(d)[net / 64] |= 1ull << net % 64;
+        return;
+    }
+    memset(eyed_at(d), 0, ((size_t)nh_board.nets / 64 + 1) * sizeof(uint64_t));
+    for (int i = 0; i < d->trains; i++) {
+        if (is_alone(train_at(d, i)->pin)) {
+            ask_again(d, train_at(d, i));
+        }
+    }
+    talk_next(d);
+}
+
+/* Whether everybody who hears this pin has pwm(), and nothing else hangs on it. In `exact` there are edges. A pin that
+ * is alone on its net, such as the output of a clock that a board does not use, has them only if somebody looks: they
+ * would be most of the work of the whole device. */
 static bool all_know(const nh_device *d, int pin) {
     source s = {-1, {pin, -1}, false};
     int count = 0;
@@ -2105,7 +2135,8 @@ static bool all_know(const nh_device *d, int pin) {
             }
         }
     }
-    return count > 0;
+    int net = nh_pins[pin].net;
+    return count > 0 || (here.count == 1 && is_alone(pin) && !(eyed_at(d)[net / 64] >> net % 64 & 1));
 }
 
 /* Whether everybody is content with that. */

@@ -3,7 +3,7 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, SimReport};
+use nihilo_ir::{Design, Fidelity, Scenario, SimReport};
 use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
@@ -670,6 +670,43 @@ fn pulses_are_a_message_or_edges() {
     }
     let high = |from: f64| w.iter().find(|t| **t > from).copied().unwrap();
     assert!((high(1525.0) - 1531.25).abs() < 0.01 && (high(1540.0) - 1562.5).abs() < 0.01, "{w:?}");
+}
+
+/// The clock at an output that a board does not use is most of what there would be to compute. Whoever looks at it, with
+/// `expect`, a curve or a promise, sees every edge.
+#[test]
+fn pulses_that_nobody_hears_cost_nothing() {
+    let parts = "p: Pulser\np.GND -- GND\np.OUT -- WAVE";
+    let story = "at 1ms { set p.hertz 1000000; set p.duty 0.5 }";
+    let run = |promise: &str, look: &str, curve: bool, fidelity: Fidelity| {
+        let (d, image) = build(&format!("net WAVE\n{promise}"), parts, &format!("{story}\n{look}"));
+        let sc = Scenario { duration: 3e-3, ..d.scenarios[0].clone() };
+        let net = d.nets.iter().position(|n| n.name == "WAVE").unwrap();
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let options = RunOptions { waves: if curve { vec![net] } else { Vec::new() }, frames_every: None };
+        s.begin(&d, &sc, &options).unwrap();
+        s.run_until(2e-3).unwrap();
+        s.reset_stats().unwrap();
+        s.run_until(3e-3).unwrap();
+        let r = s.finish().unwrap();
+        assert!(r.passed, "{:?}", r.checks);
+        let n = &r.nodes[0].nets[net];
+        (s.pace().unwrap(), n.max_volts, n.avg_volts)
+    };
+    let (quiet, high, _) = run("", "", false, Fidelity::Fast);
+    assert_eq!(high, 0.0);
+    let looks = [
+        ("safety { volts WAVE -20mV..3.4V }", "", false, Fidelity::Fast),
+        ("", "expect volts WAVE -20mV..3.4V from 2ms to 3ms", false, Fidelity::Fast),
+        ("", "", true, Fidelity::Fast),
+        ("", "", false, Fidelity::Exact),
+    ];
+    for (promise, look, curve, fidelity) in looks {
+        let (pace, high, mean) = run(promise, look, curve, fidelity);
+        println!("{promise}{look} {curve} {fidelity:?}: {pace:.3e} a second instead of {quiet:.3e}, {high:.3} V, {mean:.3} V on the mean");
+        assert!((high - 3.3).abs() < 0.01 && (mean - 1.65).abs() < 0.02, "{promise}{look}: {high} V, {mean} V");
+        assert!(quiet < pace / 20.0, "{promise}{look}: {quiet} and {pace}");
+    }
 }
 
 /// The opposite of pulses, for the lower switch: the pause lies in the middle.
