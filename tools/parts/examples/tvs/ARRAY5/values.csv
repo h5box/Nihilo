@@ -1,0 +1,7 @@
+part,item,least,typical,most,condition,page
+all,direction,-,one,-,-,1
+all,lines,-,4x,-,-,1
+all,breakdown,6V,-,-,it=1mA,2
+all,clamp,-,-,12V,ipp=1A pulse=8/20us,2
+all,clamp,-,-,17V,ipp=4A pulse=8/20us,2
+all,capacitance,-,2.5pF,3.5pF,vr=0V,2

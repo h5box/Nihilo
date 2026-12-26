@@ -1,0 +1,23 @@
+part,item,least,typical,most,condition,page
+all,function,-,nand,-,-,1
+all,gates,-,1x,-,-,1
+all,gate_inputs,-,2x,-,-,1
+all,output,-,push-pull,-,-,1
+all,enable_level,-,none,-,-,1
+all,input_high,0.65xVCC,-,-,pin=A/B vcc=1.65V..1.95V,2
+all,input_high,1.7V,-,-,pin=A/B vcc=2.3V..2.7V,2
+all,input_high,2V,-,-,pin=A/B vcc=3V..3.6V,2
+all,input_high,0.7xVCC,-,-,pin=A/B vcc=4.5V..5.5V,2
+all,input_low,-,-,0.35xVCC,pin=A/B vcc=1.65V..1.95V,2
+all,input_low,-,-,0.7V,pin=A/B vcc=2.3V..2.7V,2
+all,input_low,-,-,0.8V,pin=A/B vcc=3V..3.6V,2
+all,input_low,-,-,0.3xVCC,pin=A/B vcc=4.5V..5.5V,2
+all,input_current,-,-,5uA,pin=A/B,2
+all,output_low,-,-,450mV,vcc=1.65V isink=4mA,2
+all,output_low,-,-,550mV,vcc=3V isink=24mA,2
+all,output_high,2.3V,-,-,vcc=3V isource=24mA,2
+all,delay,1ns,-,8ns,vcc=1.65V..1.95V,2
+all,delay,1ns,-,4ns,vcc=4.5V..5.5V,2
+all,supply_current,-,-,10uA,vcc=5.5V,2
+all,supply_current_step,-,-,500uA,vcc=5.5V,2
+all,input_capacitance,-,4pF,-,-,2

@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,VIN,-0.3V,40V,1
+all,absolute,PH,-1V,40V,1
+all,absolute,EN,-0.3V,6V,1
+all,absolute,VSENSE PGOOD SS,-0.3V,7V,1
+all,absolute,BOOT,-0.3V,46V,1
+all,over-supply,BOOT,-,6V,1
+all,operating,VIN,7V,36V,1
+all,amps,,-,3A,1
+all,theta-ja,,-,60C/W,1
+all,junction,,-40C,125C,1

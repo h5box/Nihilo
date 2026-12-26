@@ -1,0 +1,5 @@
+part,pad,name,kind
+SURGE24A,1,K,passive
+SURGE24A,2,A,passive
+SURGE24CA,1,P,passive
+SURGE24CA,2,N,passive

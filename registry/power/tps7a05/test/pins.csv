@@ -1,0 +1,11 @@
+part,pad,name,kind
+Tps7a0533pdbvr,1,IN,power-in
+Tps7a0533pdbvr,2,GND,ground
+Tps7a0533pdbvr,3,EN,input
+Tps7a0533pdbvr,4,NC,no-connect
+Tps7a0533pdbvr,5,OUT,power-out
+Tps7a0518pdbvr,1,IN,power-in
+Tps7a0518pdbvr,2,GND,ground
+Tps7a0518pdbvr,3,EN,input
+Tps7a0518pdbvr,4,NC,no-connect
+Tps7a0518pdbvr,5,OUT,power-out

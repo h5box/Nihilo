@@ -1,0 +1,4 @@
+[device]
+name = "tpd2e2u06-test"
+version = "0.1.0"
+hardware = "main.nhl"

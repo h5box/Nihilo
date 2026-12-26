@@ -41,8 +41,9 @@ static int tca_read(uint16_t *pins) {
 }
 
 static int mcp_inputs(uint16_t which) {
-    int e = mcp23017_inputs(BOARD_BUS, ADDRESS, which, 0x7ffe & which);
-    return e ? e : mcp23017_interrupts(BOARD_BUS, ADDRESS, 0x8000);
+    which &= (uint16_t)~MCP23017_OUTPUTS;
+    int e = mcp23017_inputs(BOARD_BUS, ADDRESS, which, 0x3ffe & which);
+    return e ? e : mcp23017_interrupts(BOARD_BUS, ADDRESS, 0x4000);
 }
 static int mcp_write(uint16_t pins) {
     return mcp23017_write(BOARD_BUS, ADDRESS, pins);
@@ -55,7 +56,7 @@ static const expander all[] = {
     {"pcf8574", 0x01, pcf_inputs, pcf_write, pcf_read, 0x01, 0x02, 0x80},
     {"tca9535", 0x02, tca_inputs, tca_write, tca_read, 0x0001, 0x0100, 0x8000},
     {"tca9555", 0x04, tca_inputs, tca_write, tca_read, 0x0001, 0x0100, 0x8000},
-    {"mcp23017", 0x08, mcp_inputs, mcp_write, mcp_read, 0x0001, 0x0100, 0x8000},
+    {"mcp23017", 0x08, mcp_inputs, mcp_write, mcp_read, 0x0001, 0x0100, 0x4000},
 };
 enum { COUNT = sizeof all / sizeof all[0] };
 

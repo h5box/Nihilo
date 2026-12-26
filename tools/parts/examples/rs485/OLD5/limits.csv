@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,absolute,VCC,-,7V,1
+all,absolute,RO DI RE DE,-0.3V,7V,1
+all,absolute,A B,-8V,13V,1
+all,operating,VCC,4.75V,5.25V,1
+all,max,RO,-,4mA,1
+all,theta-ja,,-,120C/W,1
+all,junction,,-40C,150C,1
+all,ambient,,-40C,125C,1
+all,esd-hbm,,-,4kV,1
+all,esd-bus,,-,8kV,1

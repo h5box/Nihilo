@@ -1,0 +1,5 @@
+part,what,pin,low,high,page
+all,standoff,,-,5.5V,1
+all,peak-amps,,-,4A,1
+all,junction,,-40C,125C,1
+all,esd-contact,,-,8kV,1

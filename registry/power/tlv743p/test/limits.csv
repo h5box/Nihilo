@@ -1,0 +1,26 @@
+# Texas Instruments, SBVS310C, revision C, JUNE 2019
+part,what,pin,low,high,page
+Tlv74333pdbvr,absolute,EN,-0.3V,,5
+Tlv74333pdbvr,over-supply,EN,,0.3V,5
+Tlv74333pdbvr,absolute,IN,-0.3V,6V,5
+Tlv74333pdbvr,operating,IN,1.4V,5.5V,5
+Tlv74333pdbvr,absolute,OUT,-0.3V,3.6V,5
+Tlv74333pdbvr,operating,OUT,,,-
+Tlv74333pdbvr,amps,,,300mA,5
+Tlv74333pdbvr,theta-ja,,,228.4C/W,5
+Tlv74333pdbvr,junction,,-40C,125C,5
+Tlv74333pdbvr,ambient,,-40C,125C,25
+Tlv74333pdbvr,esd-hbm,,,2000V,5
+Tlv74333pdbvr,watts,,,,-
+Tlv74318pdbvr,absolute,EN,-0.3V,,5
+Tlv74318pdbvr,over-supply,EN,,0.3V,5
+Tlv74318pdbvr,absolute,IN,-0.3V,6V,5
+Tlv74318pdbvr,operating,IN,1.4V,5.5V,5
+Tlv74318pdbvr,absolute,OUT,-0.3V,3.6V,5
+Tlv74318pdbvr,operating,OUT,,,-
+Tlv74318pdbvr,amps,,,300mA,5
+Tlv74318pdbvr,theta-ja,,,228.4C/W,5
+Tlv74318pdbvr,junction,,-40C,125C,5
+Tlv74318pdbvr,ambient,,-40C,125C,25
+Tlv74318pdbvr,esd-hbm,,,2000V,5
+Tlv74318pdbvr,watts,,,,-

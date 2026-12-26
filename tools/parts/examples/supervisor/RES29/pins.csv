@@ -1,0 +1,6 @@
+part,pad,name,kind
+all,1,RESET,open-drain
+all,2,VDD,power-in
+all,3,GND,ground
+all,4,MR,input
+all,5,NC,no-connect

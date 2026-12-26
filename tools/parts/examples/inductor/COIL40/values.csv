@@ -1,0 +1,8 @@
+part,item,least,typical,most,condition,page
+COIL40-1R0,inductance,-,1uH,-,-,1
+COIL40-100,inductance,-,10uH,-,-,1
+all,tolerance,-,20%,-,-,1
+COIL40-1R0,resistance,-,14mohm,17mohm,-,1
+COIL40-100,resistance,-,120mohm,144mohm,-,1
+all,saturation_drop,-,30%,-,-,1
+all,heating_rise,-,40C,-,-,1

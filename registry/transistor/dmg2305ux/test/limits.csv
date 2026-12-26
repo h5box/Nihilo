@@ -1,0 +1,10 @@
+# Diodes Incorporated, DS36196, revision 8 - 2, July 2021
+part,what,pin,low,high,page
+Dmg2305ux,volts,,,20V,2
+Dmg2305ux,gate,,,8V,2
+Dmg2305ux,theta-ja,,,90C/W,2
+Dmg2305ux,junction,,-55C,150C,2
+Dmg2305ux,ambient,,,,-
+Dmg2305ux,watts,,,1.4W,2
+Dmg2305ux,amps,,,4.2A,2
+Dmg2305ux,peak-amps,,,15A,2

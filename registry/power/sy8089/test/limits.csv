@@ -1,12 +1,13 @@
 # SY8089A, AN_SY8089/A Rev. 0.9A, no date printed
 # EN and FB: up to 0.6 V above the input, which bears 6 V. LX has no rating.
+# The coil goes up to the current limit of the upper switch, page 4. The 3 A at the peak on page 1 are those of the load.
 part,what,pin,low,high,page
 Sy8089a,absolute,IN,-0.3V,6.0V,2
 Sy8089a,absolute,EN FB,-0.3V,6.6V,2
 Sy8089a,over-supply,EN FB,,0.6V,2
 Sy8089a,operating,IN,2.7V,5.5V,2
 Sy8089a,amps,,,2A,1
-Sy8089a,peak-amps,,,3A,1
+Sy8089a,peak-amps,,,3.5A,4
 Sy8089a,watts,,,0.6W,2
 Sy8089a,theta-ja,,,170C/W,2
 Sy8089a,junction,,-40C,150C,2

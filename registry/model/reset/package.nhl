@@ -1,0 +1,2 @@
+package "1.0.0"
+brief "Chips that hold a reset while a supply is too low, whatever they call their output"

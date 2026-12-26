@@ -38,7 +38,7 @@ finished, and pass on what concerns yours.
 - **Other chips.** Eight controllers can be simulated: CH32V003, ESP32-C3, STM32G031, STM32G431, STM32G474, STM32F405, and one of the two cores of the
   RP2040 and the RP2354A. There is no FPGA, and no radio but a module that brings its firmware along. A computer with Linux, as on `examples/brain`, is replaced by
   something that writes registers.
-- **Some kinds of parts.** The registry has 372 packages. It has no laser that measures a distance, no reader for NFC, no codec,
+- **Some kinds of parts.** The registry has 423 packages. It has no laser that measures a distance, no reader for NFC, no codec,
   no cellular module and no bare radio chip for WLAN or Bluetooth. `nihilo parts` finds what there is. A part of
   your own goes into the project, see [PACKAGES.md](PACKAGES.md).
 - **Other boards** than flat, stiff ones with two, four or six layers and holes that go all the way through.
@@ -100,24 +100,26 @@ the counter (R005, `clock wrap`) and warns of the temperature (R029). A device i
 ### Devices from a wish
 
 Nine devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Eight are fit for their purpose, two of them only in their second version: the opener of a greenhouse window, two boxes and a
+KiCad and the datasheets. All nine are fit for their purpose, three of them only in a later version: the opener of a greenhouse window, two boxes and a
 motor on a hinge, had its magnet too far from the sensor and took a hard thing of 11 mm in the gap for a shut window; the main board of a walking duck let
-a cable that is cut pull an output 2.9 V below ground. Both have been judged again since. A hand warmer had a cell that destroyed the board when it was
+a cable that is cut pull an output 2.9 V below ground; the toy car took four. A hand warmer had a cell that destroyed the board when it was
 soldered in the wrong way round, which an attack younger than the verdict found; a transistor in its minus wire cures that, and with it the device has borne
 all attacks and has its package for the factory.
 
-The ninth, a toy car, is not fit after three versions. With some pieces of a slotted disc the first went 15 to 18 cm for a step of 10, and the attacks called
-that unharmed. Today they call most attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they find the discs: write
-`differs` at a stimulus if every promise is to hold at both ends of its range. The second keeps its steps within 4 mm over the spread of its parts and has a
-whole package, and stops on a slippery table after a quarter of its turn, where the first had turned right. Nobody but the judge had asked for such a table.
-The third turns right there, and one car in fifteen now and then goes 14 to 19 cm for a step of 10: a reckoning of 6.6 ms stands in a loop with a beat of 4.
-The simulation shows it for a car that has it, and does not say that the firmware was late for its own beat; no attack plays such a car.
+The toy car walks the steps of 10 cm and the turns that a child has pressed, on a table. With some pieces of a slotted disc the first version went 15 to
+18 cm for a step; the second stopped on a slippery table after a quarter of its turn; the third went 14 to 19 cm now and then, one car in fifteen, since a
+reckoning of 6.6 ms stood in a loop with a beat of 4. Of the fourth none in five thousand walks of random cars did, and ninety cars with every part at an end of
+its range go 9.4 to 10.4 cm. The judge's remark: when the disc of one wheel comes off its shaft, or both light barriers of that wheel are blinded, the car
+goes up to 24 cm before it notices. Nihilo called most attacks on what the car sees and on its pieces `unknown`; with the word that their hint names they find
+the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range. That a firmware is late for its own beat it still does not say.
 
 ### Packages
 
 24 packages, drawn by lot, were read against their datasheets once more. All had the right pins and pads. Several did not ask for a part that the
 datasheet demands, or forgave what the chip does not. Their own scenarios noticed 21 of 106 small changes made to them on purpose, so a green test of
-a package says little about its numbers. Of some 270 of the 372 packages the pins and limits were read a second time.
+a package says little about its numbers. Of some 310 of the 423 packages the pins and limits were read a second time.
+37 of them were written by a program, `tools/parts`, from tables that two readers had filled in from the same datasheet without seeing each other's;
+where the two differed the document was looked up (`plan/reading`). Nobody has held their curves against a real part.
 
 `nihilo add` put each of 539 types of parts once into an empty project with 5 V and 3.3 V. None broke the source or the program. 69 came out clean,
 most of the others with open wires, which it names.

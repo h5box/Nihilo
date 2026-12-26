@@ -1,0 +1,15 @@
+part,item,least,typical,most,condition,page
+all,channel,-,n,-,-,1
+all,transistors,-,1x,-,-,1
+all,gate_threshold,1.2V,1.7V,2.2V,id=250uA,2
+all,on_ohms,-,3.5mohm,4.2mohm,vgs=10V id=20A,2
+all,on_ohms,-,4.8mohm,6mohm,vgs=4.5V id=20A,2
+all,on_ohms_hot,-,6.3mohm,-,vgs=10V tj=150C,2
+all,transconductance,-,70S,-,vds=5V id=20A,2
+all,input_capacitance,-,2400pF,-,vds=30V,2
+all,output_capacitance,-,500pF,-,vds=30V,2
+all,reverse_capacitance,-,30pF,-,vds=30V,2
+all,gate_charge,-,20nC,-,vgs=4.5V vds=30V id=20A,2
+all,gate_drain_charge,-,6nC,-,vds=30V id=20A,2
+all,diode_voltage,-,0.8V,1.2V,is=20A,2
+all,theta_jc,-,-,1.5C/W,-,1

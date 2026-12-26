@@ -1,0 +1,6 @@
+part,pad,name,kind
+Tlv757p,1,IN,power-in
+Tlv757p,2,GND,ground
+Tlv757p,3,EN,input
+Tlv757p,4,NC,no-connect
+Tlv757p,5,OUT,power-out

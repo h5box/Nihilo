@@ -1,0 +1,103 @@
+package "1.0.0"
+brief "2 contacts, 1 mm, from the side, 0.7 A; and 2 more"
+
+// Written by tools/parts from the tables that were read from its datasheet: JST, a document without number or date.
+part Sm02bSrssTbLfSn {
+    class connector
+    brief "SM02B-SRSS-TB(LF)(SN), 2 contacts, 1 mm, from the side, 0.7 A"
+    pin 1 P1 passive max 0.7A
+    pin 2 P2 passive max 0.7A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    plug "02SR-3S"
+    assumes "Takes 02SR-3S."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.7A; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "SM02B-SRSS-TB(LF)(SN)"; lcsc "C160402"
+        cpl 0deg guessed
+        price 0.1327USD; price 0.1092USD from 50; price 0.0971USD from 150
+        price 0.0871USD from 500; price 0.0836USD from 3000; price 0.0813USD from 6000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+    }
+    footprint "side-2" {
+        pad 1 rect 0.6mm x 1.55mm at -0.5mm 0mm
+        pad 2 rect 0.6mm x 1.55mm at 0.5mm 0mm
+        pad M1 rect 1.2mm x 1.8mm at -1.8mm -3.875mm
+        pad M2 rect 1.2mm x 1.8mm at 1.8mm -3.875mm
+        pin1 -1.5mm 0mm
+        edge bottom 5.275mm
+    }
+    body 4mm x 4.25mm x 2.9mm at 0mm -3.15mm 0mm color "#e8e4d4"
+    opening plug 5.1mm x 4.1mm at 0mm -5.275mm 1.45mm
+}
+
+part Sm03bSrssTbLfSn {
+    class connector
+    brief "SM03B-SRSS-TB(LF)(SN), 3 contacts, 1 mm, from the side, 0.7 A"
+    pin 1 P1 passive max 0.7A
+    pin 2 P2 passive max 0.7A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 3 P3 passive max 0.7A
+    plug "03SR-3S"
+    assumes "Takes 03SR-3S."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.7A; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "SM03B-SRSS-TB(LF)(SN)"
+        datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+    }
+    footprint "side-3" {
+        pad 1 rect 0.6mm x 1.55mm at -1mm 0mm
+        pad 2 rect 0.6mm x 1.55mm at 0mm 0mm
+        pad M1 rect 1.2mm x 1.8mm at -2.3mm -3.875mm
+        pad 3 rect 0.6mm x 1.55mm at 1mm 0mm
+        pad M2 rect 1.2mm x 1.8mm at 2.3mm -3.875mm
+        pin1 -2mm 0mm
+        edge bottom 5.275mm
+    }
+    body 5mm x 4.25mm x 2.9mm at 0mm -3.15mm 0mm color "#e8e4d4"
+    opening plug 6.1mm x 4.1mm at 0mm -5.275mm 1.45mm
+}
+
+part Sm06bSrssTbLfSn {
+    class connector
+    brief "SM06B-SRSS-TB(LF)(SN), 6 contacts, 1 mm, from the side, 0.7 A"
+    pin 1 P1 passive max 0.7A
+    pin 2 P2 passive max 0.7A
+    pin M1 TAB1 no-connect
+    pin M2 TAB2 no-connect
+    pin 3 P3 passive max 0.7A
+    pin 4 P4 passive max 0.7A
+    pin 5 P5 passive max 0.7A
+    pin 6 P6 passive max 0.7A
+    plug "06SR-3S"
+    assumes "Takes 06SR-3S."
+    assumes "The document marks no contact 1: look at the part beside the drawing before you wire it."
+    assumes "The document draws no edge of the board: half a millimetre before the pads is an estimate."
+    rating { volts 50V; amps 0.7A; ambient -25C..85C }
+    source {
+        maker "JST"; mpn "SM06B-SRSS-TB(LF)(SN)"; lcsc "C160405"
+        cpl 0deg guessed
+        price 0.8983USD; price 0.7409USD from 10; price 0.6622USD from 30
+        price 0.5852USD from 100; price 0.5393USD from 500; price 0.5147USD from 1000
+        as-of "2026-10-16"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/00659630c8ad1e2184fc3218d8262faf.pdf"
+    }
+    footprint "side-6" {
+        pad 1 rect 0.6mm x 1.55mm at -2.5mm 0mm
+        pad 2 rect 0.6mm x 1.55mm at -1.5mm 0mm
+        pad M1 rect 1.2mm x 1.8mm at -3.8mm -3.875mm
+        pad 3 rect 0.6mm x 1.55mm at -0.5mm 0mm
+        pad 4 rect 0.6mm x 1.55mm at 0.5mm 0mm
+        pad 5 rect 0.6mm x 1.55mm at 1.5mm 0mm
+        pad 6 rect 0.6mm x 1.55mm at 2.5mm 0mm
+        pad M2 rect 1.2mm x 1.8mm at 3.8mm -3.875mm
+        pin1 -3.5mm 0mm
+        edge bottom 5.275mm
+    }
+    body 8mm x 4.25mm x 2.9mm at 0mm -3.15mm 0mm color "#e8e4d4"
+    opening plug 9.1mm x 4.1mm at 0mm -5.275mm 1.45mm
+}

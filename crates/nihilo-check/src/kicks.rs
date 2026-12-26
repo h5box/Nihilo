@@ -41,7 +41,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
                  `at 100ms set wires.shorted 1`{promise}",
                 f.d.nets[at].name
             );
-            out.push(f.about(Diag::note("C079", text).help(help), id).about(&name));
+            out.push(f.about(Diag::note("C080", text).help(help), id).about(&name));
         }
     }
 }

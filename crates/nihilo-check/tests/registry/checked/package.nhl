@@ -225,6 +225,60 @@ part Gate {
     pin 6 EN input cell io required
 }
 
+// Lets go of its two outputs, each at another level of its pin, and measures at a pin that may go no higher than its supply.
+part Turns {
+    class logic
+    cell io { supply VCC; vih 0.7; vil 0.3; over-supply 0.3V; max 8mA; drive 40ohm }
+    pin 1 OE input cell io required
+    pin 2 LOW output cell io off-while OE high optional
+    pin 3 HIGH output cell io off-while OE low optional
+    pin 4 VCC power-in operating 1.8V..3.6V absolute -0.3V..4V
+    pin 5 GND ground
+    pin 6 REF analog supply VCC over-supply 0V absolute -0.3V.. optional
+    source { mpn "TURNS"; price 0.05USD }
+    footprint "gate" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -1mm 0.5mm }
+    body 3mm x 2mm x 1mm
+}
+
+// Rings with more than 100 pF as a follower.
+part Follows {
+    class other
+    pin 1 OUT analog
+    pin 2 INN analog
+    pin 3 INP analog
+    pin 4 VCC power-in operating 1.8V..5.5V
+    pin 5 GND ground
+    need most-load OUT 100pF by INN
+    source { mpn "FOLLOWS"; price 0.1USD }
+    footprint "f" { dual 6 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -1mm 0.5mm }
+    pin 6 NC no-connect
+}
+
+// Its own 10 mA leave through its output.
+part Climbs {
+    class regulator
+    pin 1 ADJ analog required
+    pin 2 OUT power-out operating 1.2V..37V required
+    pin 3 IN power-in operating 4.25V..40V
+    need least-load OUT 10mA
+    model { ldo reg IN OUT ADJ IN volts 1.25V dropout_ohms 0.5ohm limit 1.5A iq 50uA }
+    rating { theta-ja 100C/W; junction -40C..125C; ambient -40C..85C }
+    source { mpn "CLIMBS"; price 0.1USD }
+    footprint "adj" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 0mm 0mm }
+}
+
+// Answers where a `Meter` does as well.
+part Crier {
+    class sensor
+    pin 1 SDA open-drain supply VCC over-supply 0.3V
+    pin 2 SCL input supply VCC over-supply 0.3V
+    pin 3 VCC power-in operating 1.8V..5.5V
+    pin 4 GND ground
+    port i2c I2C { sda SDA; scl SCL; address 0x40; also 0x44; max 400kHz }
+    source { mpn "CRIER"; price 1USD }
+    footprint "m" { dual 4 pitch 1mm span 2mm pad 0.6mm x 0.4mm; pin1 -4mm 4mm }
+}
+
 // Content with 3.3 V as it is written, and not with what a regulator makes of it.
 part Fussy {
     class logic
