@@ -1,0 +1,57 @@
+item,least,typical,most,unit,condition,page
+bridges,-,1,-,x,-,1
+high_ohms,-,100,120,mohm,-,6
+low_ohms,-,100,120,mohm,-,6
+both_ohms,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+sense_gain,-,-,-,-,-,-
+trip_current,6,10,-,A,-,6
+trip_delay,-,3,-,us,-,6
+retry_time,-,2,-,ms,-,6
+off_time,-,25,-,us,-,6
+dead_time,-,100,-,ns,-,6
+wake_time,-,-,1,ms,-,5
+pwm_most,-,-,100,kHz,-,4
+supply_current,-,3,7,mA,-,5
+sleep_current,-,0.75,1,uA,-,5
+diode_voltage,-,0.9,-,V,if=1A,6
+fault_low,-,-,0.3,V,isink=5mA,6
+input_high,1.5,-,-,V,pin=EN/IN1 vcc=-,5
+input_high,1.5,-,-,V,pin=PH/IN2 vcc=-,5
+input_high,1.5,-,-,V,pin=nSLEEP vcc=-,5
+input_high,1.5,-,-,V,pin=PMODE vcc=-,5
+input_high,2.5,-,-,V,pin=IMODE vcc=-,5
+input_low,-,-,0.8,V,pin=EN/IN1 vcc=-,5
+input_low,-,-,0.8,V,pin=PH/IN2 vcc=-,5
+input_low,-,-,0.8,V,pin=nSLEEP vcc=-,5
+input_low,-,-,0.65,V,pin=PMODE vcc=-,5
+input_low,-,-,0.45,V,pin=IMODE vcc=-,5
+input_rise,-,-,-,-,pin= vcc=,-
+input_fall,-,-,-,-,pin= vcc=,-
+input_ohms,-,100,-,kohm,pin=EN/IN1,5
+input_ohms,-,100,-,kohm,pin=PH/IN2,5
+input_ohms,-,100,-,kohm,pin=nSLEEP,5
+input_ohms,-,44,-,kohm,pin=PMODE,5
+input_ohms,-,136,-,kohm,pin=IMODE,5
+input_pull,-,down,-,-,pin=EN/IN1,3
+input_pull,-,down,-,-,pin=PH/IN2,3
+input_pull,-,down,-,-,pin=nSLEEP,3
+input_current,-,50,75,uA,pin=EN/IN1,5
+input_current,-,50,75,uA,pin=PH/IN2,5
+input_current,-,50,75,uA,pin=nSLEEP,5
+input_current,-,113,150,uA,pin=PMODE,5
+lockout_rise,4.3,4.45,4.6,V,-,6
+lockout_fall,4.2,4.35,4.5,V,-,6
+lockout_hysteresis,-,100,-,mV,-,6
+theta_jb,-,11.1,-,C/W,-,5
+theta_jc_bottom,-,2.7,-,C/W,-,5
+junction_most,-,-,150,C,-,4
+shutdown_temperature,160,175,190,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,VM,-,-,pin=IPROPI,4
+counts_from,-,VM,-,-,pin=OUT1,4
+counts_from,-,VM,-,-,pin=OUT2,4
+counts_from,-,VM,-,-,pin=VCP,4
+counts_from,-,VM,-,-,pin=CPH,4
+counts_from,-,VM,-,-,pin=CPL,4

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,DRV883x Low-Voltage H-Bridge Driver,,,,,1
+document,SLVSBA4F,,,,,1
+revision,F,,,,,1
+date,APRIL 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/drv8838.pdf,,,,,-
+sha256,3092ce1aa74c098d1bc881f23f3f71846d760b75128bd5a76de04acfcaebdfc2,,,,,-
+pages,30,,,,,-
+number,DRV8838DSGR,WSON-8,-40C..85C,reel 3000,-,22
+number,DRV8837DSGR,WSON-8,-40C..85C,reel 3000,-,22

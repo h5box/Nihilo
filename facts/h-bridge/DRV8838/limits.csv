@@ -1,0 +1,15 @@
+part,what,pin,low,high,page
+all,amps,,-,-,-
+all,peak-amps,,-,1.8A,6
+all,absolute,VM,-0.3V,12V,6
+all,absolute,VCC,-0.3V,7V,6
+all,absolute,EN PH nSLEEP,-0.5V,7V,6
+all,absolute,OUT1 OUT2,-,-,-
+all,operating,VM,0V,11V,6
+all,operating,VCC,1.8V,7V,6
+all,operating,EN PH nSLEEP,0V,5.5V,6
+all,watts,,-,-,-
+all,theta-ja,,-,60.9C/W,6
+all,junction,,-40C,150C,6
+all,ambient,,-40C,85C,6
+all,esd-hbm,,-,3000V,6

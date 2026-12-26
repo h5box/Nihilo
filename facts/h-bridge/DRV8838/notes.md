@@ -1,0 +1,10 @@
+- Shared datasheet SLVSBA4F covers DRV8837 (IN1/IN2) and DRV8838 (PH/EN); all pins/limits/values are for DRV8838DSGR (`DRV8837DSGR` has differs `-` as h-bridge has no interface item).
+- Thermal pad (EP) is absent from Pin Functions (pp. 4-5) but tied to GND in Figures 8-1 (p. 17) and 9-1 (p. 20); must be soldered (p. 27 note 3).
+- No continuous/RMS output current is specified: 6.3 gives Motor peak current 0-1.8 A, 6.1 says Internally limited, and Table 8-1 (p. 17) uses 0.8 A RMS only as an example.
+- Table 6.1 gives no absolute maximum voltage for OUT1/OUT2; recommended logic input max is 5.5 V (p. 6) though abs max is 7 V.
+- I_VM at 50 kHz PWM is 0.8 mA typ / 1.5 mA max (p. 8); I_VCC is 300/500 uA (no PWM), 0.7/1.5 mA (50 kHz PWM), and 5/25 nA (sleep). P. 1 120-nA max sleep current is I_VMQ (95 nA) + I_VCCQ (25 nA).
+- Section 7.3.4 (p. 16) says each input has ~100 kohm pulldown, contradicting Table 6.5 (p. 8) which gives 55 kohm typ for DRV8838 nSLEEP.
+- I_IL is -5 to 5 uA at 0 V; I_IH at 3.3 V for nSLEEP lists only TYP 60 uA (no MAX).
+- UVLO applies to VCC only (VM has no UVLO, p. 16); both falling (1.7 V) and rising (1.8 V) stand in the MAX column (p. 8).
+- Table 7-4 (p. 16) gives thermal shutdown recovery as TJ < 150 C with no separate hysteresis value printed.
+- Package addendum (p. 22) is dated 15-Aug-2026 and DSG0008A drawing (pp. 27-28) is rev E 08/2022 inside the SLVSBA4F (April 2021) PDF.
