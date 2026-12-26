@@ -13,7 +13,7 @@ A board in its **small form** is its firmware as it is flashed, its plugs as the
 
 | stays as it is | becomes simpler | goes |
 |---|---|---|
-| firmware and core; timers, converters, buses with their bits; pull-ups and what else decides a level | a supply: fixed volts, how it starts, the loss that the full run has | capacitors, clamps, beads and curves of diodes that no plug and no input of the firmware notices |
+| firmware and core; timers, converters, buses with their bits where a plug or an eye can see them; pull-ups and what else decides a level | a supply: fixed volts, how it starts, the loss that the full run has | capacitors, clamps, beads and curves of diodes that no plug and no input of the firmware notices; the single bits of a bus that stays on the board: a frame is handed over whole, at the time at which it ends in full |
 | limits of current on which the firmware or a breaker acts | a bridge with its motor: the mean of its pulses on resistance, coil and turning motor, and the current that the converter reads | |
 | sensors, with what the world does to them | a relay: contacts and their delays. A sounder: its tone | |
 
@@ -55,6 +55,14 @@ The form belongs to the hash of source, firmware, packages and program, and is m
 lie on two sides of a step of the converter. So what is compared is what goes into the firmware. Each reading of a converter is the same as in full or one step beside it, and farther
 only where the two full runs are as far apart at the same input, which the program measures and shows. A number in a text or on a display may differ only after such a reading, and it is told how many
 do and by how much. The first version of this table asked for equal digits; that was partly luck, and is no mark of a good form.
+
+**Moments.** Where in the beat of the firmware a wire is cut or a stop is pressed is chance in life, and a machine that runs into something hangs on it. So where a scenario
+differs, it is played at four moments: all its events later by 0, 250, 500 and 750 us, together the 1 ms by which a line may come earlier or later anyway. The full run and
+the small one are both played at each. What the small runs have told lies within what the full ones have, and one step beyond at either end; each promise is judged alike at
+the same moment. A promise about which the full runs do not agree among themselves is listed as such, neither kept nor broken. Noise may be put on a converter only as large
+as its datasheet says. This was fixed on 26 December before anybody had looked at what it makes of `joint24`, and is not widened after a look. Whether it is too wide is seen
+at the forms that are spoilt on purpose, line 5: for `joint24` half the resistance of the transistors, twice the delay of the relays that brake, 2 % of the current that is
+measured, 3 % less torque for an ampere, a message 2 ms late. Each has to be refused in one scenario at least.
 
 ## In which order
 

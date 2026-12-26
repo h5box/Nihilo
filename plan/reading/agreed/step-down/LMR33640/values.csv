@@ -28,7 +28,7 @@ all,good_rise,92%,94%,97%,-,7
 all,good_fall,90%,92%,95%,-,7
 LMR33640ADDAR,inductor,-,6.8uH,-,vout=3.3V,28
 all,input_capacitor,10uF,10uF,-,-,21
-LMR33640ADDAR,output_capacitor,?,?,-,vout=3.3V,28
+LMR33640ADDAR,output_capacitor,66uF,88uF,-,vout=3.3V,28
 all,boot_capacitor,-,100nF,-,-,4
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
@@ -39,8 +39,8 @@ all,enable_active,-,high,-,-,4
 all,enable_open,-,-,-,-,-
 all,enable_ohms,-,-,-,-,-
 all,enable_current,-,0.2nA,-,-,6
-all,lockout_rise,-,?,-,-,15
-all,lockout_fall,-,?,-,-,15
+all,lockout_rise,-,3.7V,-,-,15
+all,lockout_fall,-,3V,-,-,15
 all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,13.6C/W,-,-,6
 all,theta_jc_bottom,-,4.3C/W,-,-,6
@@ -54,4 +54,4 @@ all,counts_from,-,VIN,-,pin=SW,5
 all,counts_from,-,SW,-,pin=BOOT,5
 LMR33640DDDAR,frequency,860kHz,1000kHz,1140kHz,rt=-,7
 LMR33640DDDAR,inductor,-,3.3uH,-,vout=3.3V,28
-LMR33640DDDAR,output_capacitor,?,66uF,-,vout=3.3V,28
+LMR33640DDDAR,output_capacitor,44uF,66uF,-,vout=3.3V,28

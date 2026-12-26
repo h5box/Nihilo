@@ -133,7 +133,18 @@ fn sheet(all: &[Print]) -> String {
           less time; what bears a `load` in the source is not turned, for it is weaker across its layers. What rests on little needs a brim.\n\n\
           Hours, minutes and grams are estimates, fitted to PrusaSlicer 2.7.2 with its own speeds: layers of 0.2 mm, two lines around, 15 % \
           filled, supports as a grid. For one piece the weight is off by a tenth as a rule and by a quarter at worst, the time by a sixth and \
-          by half. A fast printer takes half as long or less, rubber (TPU) longer. Elsewhere a printed solid counts as full inside, which is \
+          by half. A fast printer takes half as long or less. Elsewhere a printed solid counts as full inside, which is \
           heavier. Nobody has printed these files.\n";
+    let soft = |p: &&Print| Material::named(&p.made.spec.material).is_some_and(|m| m.is_soft());
+    let soft: Vec<String> = all.iter().filter(soft).map(|p| format!("`{}`", p.file())).collect();
+    if !soft.is_empty() {
+        let _ = write!(
+            s,
+            "\n**Slice these yourself:** {}. They are of rubber (TPU), and for that neither their time nor their weight nor whether a slicer \
+             takes them was ever tried. Set the slicer to your filament, expect it to go slower than the table says, and look \
+             at the first layers before you leave the printer alone.\n",
+            soft.join(", ")
+        );
+    }
     s
 }

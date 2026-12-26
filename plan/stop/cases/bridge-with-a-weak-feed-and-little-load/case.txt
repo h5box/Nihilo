@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 15V
+why = transistors that switch pump what a pin gives through a resistor into their supply, and little draws there

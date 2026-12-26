@@ -1,0 +1,37 @@
+use case/parts
+use mcu/ch32v003
+use transistor/ao3400a
+use passive
+use world/bench-supply
+use relay/srd
+use diode/m7, diode/1n4148w
+
+device Board {
+    net V5 5V
+    net GND ground
+    harness { main: BenchSupply; main.P -- V5; main.N -- GND }
+    mcu: Ch32v003; mcu.VDD -- V5; mcu.VSS -- GND
+    net V12 12V
+    net V24 24V
+    harness { mid: Fixed(12V); mid.P -- V12; mid.N -- GND
+        high: Fixed(24V); high.P -- V24; high.N -- GND }
+    // The button takes 24 V from what is left with the voltage of a coil at the most.
+    net OUT 24V
+    V24 -- stop: Mushroom -- feed: Res(100) -- OUT
+    // A coil between two half bridges behind a diode, and a pin that asks through 1 kohm where it is.
+    net VM 12V
+    V12 -- d1: M7 -- VM
+    VM -- c1: Cap(1uF, volts: 50V) -- GND
+    net P1
+    h1: Ao3400a; h1.D -- VM; h1.S -- P1; mcu.out(high1) -- h1.G
+    l1: Ao3400a; l1.D -- P1; l1.S -- GND; mcu.out(low1) -- l1.G
+    net P2
+    h2: Ao3400a; h2.D -- VM; h2.S -- P2; mcu.out(high2) -- h2.G
+    l2: Ao3400a; l2.D -- P2; l2.S -- GND; mcu.out(low2) -- l2.G
+    w: Srd05; w.COIL1 -- P1; w.COIL2 -- P2
+    // What leaks backwards through the diode does not lift 5 V.
+    V5 -- r3: Res(4.7k) -- GND
+    mcu.out(ask) -- d2: Diode4148 -- r2: Res(1k) -- P1
+    VM -- load: Res(22k) -- GND
+    P1 -- r1: Res(10k) -- OUT
+}

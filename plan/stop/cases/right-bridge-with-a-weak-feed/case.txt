@@ -1,0 +1,5 @@
+kind = alarm
+press = set b/stop.pressed 1
+net = b/OUT
+limit = 15V
+why = a pin gives no more than V^2/4R through a resistor, and that does not lift a supply on which enough draws

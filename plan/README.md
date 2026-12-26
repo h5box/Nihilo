@@ -13,14 +13,15 @@ Nihilo judges one board well and a machine fairly. After the week somebody can s
 gets it to files that one may order. It is reached when
 
 1. two machines with joints have been designed by agents who had never seen Nihilo, and judged by others, with no false green; and so has the main
-   board of a small robot with fourteen servos, which then walks on it in the simulator (wish of the owner, 25 December);
+   board of a small robot with fourteen servos, which then walks on it in the simulator (wish of the owner, 25 December): done on the 26th, the roof window and the
+   toy car in [examples/blind](../examples/blind/README.md), the board of the duck; both machines needed more than one round;
 2. `examples/arm-driver`, `examples/joint24` and `examples/brain` bear every attack, and have a package that a person has looked through and a page
    for their first switch-on;
-3. an arm that is stopped, or loses its supply, comes down slowly instead of falling;
+3. an arm that is stopped, or loses its supply, comes down slowly instead of falling: done;
 4. Nihilo takes in the skin of a robot from outside, says whether board, battery and servos fit and what meets when it moves, and a good-looking duck of
    fourteen joints walks with such a skin in the simulator: [duck/README.md](duck/README.md) (wish of the owner, 26 December; it takes the place of the STM32G431 on a
    real board, which is put off, no board is bought for now);
-5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete (six today);
+5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete: all fourteen are, on the 26th (six the day before);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor;
 7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December, and ours has taken them over ([docs/TRUTH.md](../docs/TRUTH.md)): done;
 8. a finished board becomes one part of something larger, and the program makes it so by itself: boards without a motor by 28 December, `examples/arm6` as fast as the

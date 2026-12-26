@@ -1,0 +1,11 @@
+part,item,least,typical,most,condition,page
+SRN4018-4R7M,inductance,-,4.7uH,-,-,1
+all,tolerance,-20%,-,20%,-,1
+SRN4018-4R7M,resistance,-,-,0.084ohm,-,1
+all,saturation_drop,-,30%,-,-,1
+all,heating_rise,-,40C,-,-,1
+SRN4018-4R7M,resonance,-,35MHz,-,-,1
+all,shield,-,half,-,-,1
+SRN4018-100M,inductance,-,10uH,-,-,1
+SRN4018-100M,resistance,-,-,0.180ohm,-,1
+SRN4018-100M,resonance,-,25MHz,-,-,1
