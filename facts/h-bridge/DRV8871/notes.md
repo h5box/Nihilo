@@ -1,0 +1,7 @@
+- TI datasheet SLVSCY9B (August 2015, revised July 2016; addendum dated 10-Nov-2025); DRV8871DDA is marked Obsolete on p.18 (`.A`/`.B`/`G4` skipped).
+- Current regulation uses a single resistor on ILIM with ITRIP (A) = VILIM (kV) / RILIM (kohm), VILIM = 59/64/69 kV (p.5, p.9); minimum allowed RILIM is 15 kohm.
+- ILIM is not listed in Absolute Maximum Ratings (p.3); Section 6.1 prints Output current (100% duty cycle) 3.5 A (amps) and Section 6.3 prints Peak output current 3.6 A (peak-amps).
+- Section 6.3 footnote (1) notes input pulses must be at least 800 ns (typ 400 ns) for guaranteed detection; at 200 kHz usable duty cycle is 16% to 84%.
+- On p.5: VHYS 0.5 V typ, tPD 0.7 us typ / 1 us max, tsleep 1 ms typ / 1.5 ms max, tBLANK 2 us typ.
+- Package outline p.24 gives exposed pad 2.11..2.71 x 2.8..3.4 mm; board layout p.25 metal pad copper (Note 9) is 2.95 x 4.9 mm (solder mask opening is 2.71 x 3.4 mm).
+- No fault pin and no package power dissipation rating (watts) are printed.
