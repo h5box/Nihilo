@@ -83,17 +83,37 @@ fn apart(a: (V, V), b: (V, V)) -> bool {
     (0..3).any(|i| a.0[i] > b.1[i] || b.0[i] > a.1[i])
 }
 
-/// Where an edge goes through a triangle. Not one that ends in its plane or lies in it: then they only touch.
-fn pierced([a, b, c]: &[V; 3], p: V, q: V) -> Option<V> {
-    let normal = cross(sub(*b, *a), sub(*c, *a));
-    let (from, to) = (dot(normal, sub(p, *a)), dot(normal, sub(q, *a)));
-    if from * to >= 0.0 {
-        return None;
+/// A triangle, and the way that its face looks, as long as twice its area.
+struct Face([V; 3], V);
+
+impl Face {
+    fn new(corners: [V; 3]) -> Face {
+        let [a, b, c] = corners;
+        Face(corners, cross(sub(b, a), sub(c, a)))
     }
-    let at = add(p, scale(sub(q, p), from / (from - to)));
-    // What goes through an edge between two triangles belongs to both, or it could get lost.
-    let near = -1e-9 * dot(normal, normal);
-    [(a, b), (b, c), (c, a)].iter().all(|(x, y)| dot(normal, cross(sub(**y, **x), sub(at, **x))) >= near).then_some(at)
+
+    /// Where the edges of another one go through this one. Not one that ends in its plane or lies in it: then they only touch.
+    fn pierced(&self, by: &Face, points: &mut Vec<V>) {
+        let Face([a, b, c], normal) = self;
+        let off = by.0.map(|p| dot(*normal, sub(p, *a)));
+        // Most of them lie on one side of it as a whole.
+        if off.iter().all(|d| *d >= 0.0) || off.iter().all(|d| *d <= 0.0) {
+            return;
+        }
+        for (i, j) in [(0, 1), (1, 2), (2, 0)] {
+            let (from, to) = (off[i], off[j]);
+            if from * to >= 0.0 {
+                continue;
+            }
+            let (p, q) = (by.0[i], by.0[j]);
+            let at = add(p, scale(sub(q, p), from / (from - to)));
+            // What goes through an edge between two triangles belongs to both, or it could get lost.
+            let near = -1e-9 * dot(*normal, *normal);
+            if [(a, b), (b, c), (c, a)].iter().all(|(x, y)| dot(*normal, cross(sub(**y, **x), sub(at, **x))) >= near) {
+                points.push(at);
+            }
+        }
+    }
 }
 
 impl Hard {
@@ -162,19 +182,15 @@ impl Hard {
                 (Ok(halves), Ok(_)) if long(x) >= long(y) => open.extend(halves.iter().map(|h| (*h, b))),
                 (_, Ok(halves)) => open.extend(halves.iter().map(|h| (a, *h))),
                 (Err(first), Err(second)) => {
-                    let second: Vec<[V; 3]> =
-                        other.rays.order[second.clone()].iter().map(|t| other.rays.triangles[*t].map(|p| to.point(p))).collect();
-                    for one in self.rays.order[first.clone()].iter().map(|t| &self.rays.triangles[*t]) {
+                    let second: Vec<Face> =
+                        other.rays.order[second.clone()].iter().map(|t| Face::new(other.rays.triangles[*t].map(|p| to.point(p)))).collect();
+                    for one in self.rays.order[first.clone()].iter().map(|t| Face::new(self.rays.triangles[*t])) {
                         for two in &second {
                             let before = points.len();
-                            for (i, j) in [(0, 1), (1, 2), (2, 0)] {
-                                points.extend(pierced(one, two[i], two[j]));
-                                points.extend(pierced(two, one[i], one[j]));
-                            }
+                            one.pierced(two, &mut points);
+                            two.pierced(&one, &mut points);
                             if points.len() > before {
-                                for [a, b, c] in [one, two] {
-                                    ways.insert(unit(cross(sub(*b, *a), sub(*c, *a))).map(|v| (v * 1e4).round() as i32));
-                                }
+                                ways.extend([&one, two].map(|f| unit(f.1).map(|v| (v * 1e4).round() as i32)));
                             }
                         }
                     }
