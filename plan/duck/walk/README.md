@@ -1,14 +1,15 @@
 # The duck walks
 
 `walk.py` puts our duck, with the weights of its frame, servos, board, battery and one of three skins, into MuJoCo and lets a trained network move its fourteen joints.
-It needs numpy and mujoco, and no Nihilo.
+`program.py` is what the small computer of the duck does: it asks the servos, lets the network say what comes next, and sends the goals. They need numpy, `walk.py` mujoco as well, and
+no Nihilo.
 
-    python walk.py                                          # the three looks one after the other
-    python walk.py --look a --seconds 11 --ahead 0 --turn 1 --servo
-    python walk.py --look a --way way.csv && nihilo -C examples/duck motion --play way.csv
+    python walk.py                                          # the three looks one after the other, on joints that obey at once
+    python walk.py --real                                   # on the servos of registry/servo/sts3215, driven as program.py drives them
+    python walk.py --real --look a --way way.csv && nihilo -C examples/duck motion --play way.csv
 
 **The network** is `BEST_WALK_ONNX.onnx` of [Open Duck Mini v2](https://github.com/apirrone/Open_Duck_Mini) (Apache-2.0, [NOTICE](../../../NOTICE)), unchanged. People walk
-their ducks with it. `walk.py` reads the file with numpy alone: subtract a mean, multiply by a scale, three layers of 512, 256 and 128 with x / (1 + e^-x), and the tanh
+their ducks with it. `program.py` reads the file with numpy alone: subtract a mean, multiply by a scale, three layers of 512, 256 and 128 with x / (1 + e^-x), and the tanh
 of the first 14 of 28 outputs. On the small computer of the duck that is 220 000 multiplications, fifty times a second.
 
 ## What it wants to know, every 20 ms
@@ -26,15 +27,15 @@ of the first 14 of 28 outputs. On the small computer of the duck that is 220 000
 | cosine and sine of the phase, one turn in 27 ticks | 2 |
 
 Joints in this order: left hip yaw, roll, pitch, knee, ankle; neck pitch, head pitch, yaw, roll; right hip yaw, roll, pitch, knee, ankle. The goal of a joint is its angle
-in the pose (`HOME` in `walk.py`) and 0.25 rad times the answer, and moves by 5.24 rad/s at most. Angles count as in the public robot; `stands_deg` in `links.json`
+in the pose (`HOME` in `program.py`) and 0.25 rad times the answer, and moves by 5.24 rad/s at most. Angles count as in the public robot; `stands_deg` in `links.json`
 is what they are where `examples/duck` says 0.
 
 The project says this nowhere in the repository that holds the network; the program that does stands in another one that we have not read. The table is from memory, and
 what speaks for it is that the mean and the spread which the network holds for each of the 101 numbers fit it, and that the duck walks.
 
-## What came of it
+## On joints that obey at once
 
-MuJoCo 4.2, eight seconds with the first one standing, 0.1 m/s asked for, unless the row says otherwise. Servos of 17.1 Nm/rad and 3.23 Nm that obey at once.
+MuJoCo 4.2, eight seconds with the first one standing, 0.1 m/s asked for, unless the row says otherwise. Joints of 17.1 Nm/rad and 3.23 Nm, as in the training.
 
 | | |
 |---|---|
@@ -47,11 +48,58 @@ MuJoCo 4.2, eight seconds with the first one standing, 0.1 m/s asked for, unless
 | pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns ahead twice of nine |
 | what it measures comes 60 ms late | stands, leans 17° |
 | the way up is wrong by 6° | stands |
-| servos give 2 Nm at most | walks half as far; at 1.5 Nm it hardly leaves its place |
+| joints give 2 Nm at most | walks half as far; at 1.5 Nm it hardly leaves its place |
 | knee | 2.0 to 2.2 Nm in the mean square; hip pitch and ankle 1.1 Nm |
 
-With the motor and the friction of `servo/sts3215` that is 0.70 to 0.75 A in the winding of a knee and 2.0 to 2.3 W of heat; its datasheet allows 0.9 A for good. A leg takes 0.6
-to 0.8 A from 11.1 V and 2.4 A at most, all fourteen 1.4 to 1.7 A and 3.8 A at most. Standing takes 0.4 A.
+## On the servos themselves
+
+`--real` takes the motor, the friction and the inner goal of `servo/sts3215`, which BAM has identified on real servos, with goals every 20 ms made of what was measured 10 ms before.
+
+**Sent as they are, the goals make the duck tread on the spot.** The network has learned on joints like the servo for 7.4 V, which brakes with 0.6 Nm for each rad/s that it turns. The motor of the
+one for 12 V brakes with 1.27 Nm, and it has three times the friction:
+
+| goals as they are, 11.1 V, three looks | in 8 s |
+|---|---|
+| P = 10 (register 21) | 0.02 m |
+| P = 15, the 17.1 Nm/rad of the training | 0.04 to 0.05 m |
+| P = 20 | 0.06 to 0.07 m |
+| P = 32, as from the factory | 0.01 m |
+| the servo for 7.4 V at 7.4 V, P = 32 (`--small`) | 0.35 to 0.46 m, 1.2 A in the mean square in a knee |
+
+**So the program makes up for it.** `Joints` in `program.py` asks each servo for the place where it gives the torque that a joint of the training would have given: it adds what the motor brakes too
+much, and the friction. It also remembers how far the duck has turned away, and turns back.
+
+| with `Joints`, 11.1 V, unless the row says otherwise | |
+|---|---|
+| the three looks | 0.61 to 0.67 m, lean 5.8° to 9.2° at most, turned by 9° at most |
+| a minute | stands, 11°; 6.1 m, 1.8 m to the right of a straight line, turned by 21° in the end |
+| asked for 0.15 and 0.2 m/s | 0.11 m/s, 0.08 to 0.10 m/s with 22° of lean: more than 0.15 is no use |
+| asked to turn by 1 rad/s to the left, to the right | 20°/s, 41°/s |
+| asked to go backwards, aside, or for 0.05 m/s | stays where it is |
+| 36 cases for each look: weight times 0.9 to 1.15, floor 0.4 to 1.2, 0 to 0.15 m/s | nobody falls in 108 runs, leans 16° at most |
+| pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns to the left or right never, ahead once of nine, back three times |
+| 9.6 V, 10.5 V, 12.6 V, while the program reckons with 11.1 V | 0.49 to 0.71 m |
+| friction times 0.6, times 1.4 | 0.64 to 0.69 m, 0.59 to 0.62 m |
+| what is measured comes 20 ms later still | 0.51 to 0.54 m |
+| 40 ms later still | one of three looks falls: the bus has to be quick |
+
+## The currents
+
+From 11.1 V, on the servos themselves, walking at 0.1 m/s for eight seconds, a look after the other:
+
+| | in the mean | at most |
+|---|---|---|
+| a leg | 0.70 to 0.79 A | 2.45 A |
+| neck and head | 0.28 to 0.30 A | 1.74 A |
+| all fourteen, with 30 mA each for their electronics | 1.77 to 1.81 A | 4.64 A |
+| turning on the spot | 2.5 to 2.6 A | 6.9 A |
+| standing | 0.60 A | 2.95 A |
+
+The winding of a knee carries 0.74 to 0.77 A in the mean square, 0.82 A in a minute of walking, and makes 2.3 to 2.8 W of heat. The datasheet allows 0.9 A for good: there is little to spare.
+
+**The servos give current back as well**, whenever a joint is stopped or pushed. Behind an electronic breaker, which lets nothing through backwards, the supply of a leg or of the neck then
+rises above the battery, by up to 0.5 V for up to 42 ms in twelve seconds of walking. Whoever watches these supplies must not take that for a short circuit: the firmware of a first board
+did after 30 ms, took the supply of the neck away for 0.3 s, then that of a leg, and the duck fell.
 
 ## What the sole has to be like
 
@@ -67,7 +115,9 @@ Treads from -50..40 to -70..30 mm and 20 to 50 mm wide walked as well, and the n
 
 ## What is not known
 
-- The servos of the real duck have a controller of their own, get their goals over a bus and answer late. `examples/duck` with its board says what becomes of that.
+- How well `Joints` fits a real servo: friction differs from one to the next, changes with wear and warmth, and only its size was varied here, by 40 % for all of them together.
+- What becomes of it on the finished main board. On a first one, simulated with its firmware, the duck walked 0.87 m in twelve seconds, leaned 16° at most, and none of 8400 questions to
+  its servos stayed without an answer; that was one run, with the firmware mended as said above. `examples/duck` with its board will say more.
 - One knee goes 0.4° beyond the 90° that the public robot allows it. The brackets in [frame](../frame) meet at 107°, says `nihilo check`: a knee may be given 25° from where the
   duck stands, and not 12°.
 - Three metres on a flat, hard floor are not a room with a carpet.
