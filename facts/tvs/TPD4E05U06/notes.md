@@ -1,0 +1,5 @@
+- Unidirectional 4-channel ESD array: clamp (p7, TLP) keeps I/O-to-GND first printed (10V at 1A, 14V at 5A); GND-to-I/O is 3V at 1A and 7V at 5A. No separate VF row.
+- peak-amps uses IEC 61000-4-5 8/20us (2.5A, 40W) rather than EFT 5/50ns (80A) on p6.
+- Leakage ILEAK (0.01nA typ / 10nA max) and capacitance CL (0.5pF typ for DQA) are measured at VIO=2.5V (below VRWM=5.5V) on p7.
+- DQA0010A has wider GND pads 3 and 8 (0.35..0.45mm on p28; 0.4mm land height on p29 vs 0.2mm for the other 8 pads), so lands.csv is used (x=±0.835/2, top view) and land_* are -.
+- Package Option Addendum date 19-Nov-2026 (p37); .B and G4 plating variants omitted. No separate junction temperature limit or steady power rating.

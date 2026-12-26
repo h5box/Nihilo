@@ -1,0 +1,5 @@
+- Doc ID 11265 Rev 5 (Oct 2011) via LCSC C7519 (identical sha256 on farnell.com; st.com is refused per README).
+- Table 1 (p2) rates IEC 61000-4-2 contact discharge at 15kV (p1 mentions level 4 compliance at 8kV contact); MIL STD883G-Method 3015-7 (25kV) is recorded as esd-hbm.
+- No standalone VRWM row in Table 1; standoff=5.25V comes from the VRM=5.25V test condition of IRM in Table 2 (p2). No IPP max, PPP, watts, or RthJA rating is printed (VCL is tested at 1A and 5A, 8/20us).
+- Rail-to-rail topology (I/O1 on pins 1 and 6, I/O2 on pins 3 and 4, VBUS on pin 5): direction=one. VBR (6V min) is between VBUS and GND; dynamic resistance 0.5 ohm on p4 is only an assumed calculation example, not a spec.
+- Only TJ (-40C..125C) is given (no ambient range, so source.csv ambient is -). USBLC6-2P6 (SOT-666) is omitted as a different package.
