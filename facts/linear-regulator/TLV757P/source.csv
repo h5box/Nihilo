@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV757P 1A, Low IQ, Small-Size, Low-Dropout Regulator",,,,,1
+document,SBVS322C,,,,,1
+revision,C,,,,,1
+date,MARCH 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv757p.pdf,,,,,-
+sha256,646a7b439b586ef8f87e85ea341d99de1480fde7cd9d4c13480902e45db32462,,,,,-
+pages,41,,,,,-
+number,TLV75733PDBVR,SOT-23-5,-40C..125C,reel 3000,-,25
+number,TLV75718PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,24
+number,TLV75709PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=0.9V,24
+number,TLV75710PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V,24
+number,TLV75712PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,24
+number,TLV75715PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,24
+number,TLV75719PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.9V,24
+number,TLV75725PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,25
+number,TLV75728PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,25
+number,TLV75729PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.9V,25
+number,TLV75730PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,25

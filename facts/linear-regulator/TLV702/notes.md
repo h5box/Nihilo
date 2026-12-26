@@ -1,0 +1,7 @@
+- Active pulldown resistor (120 ohm) exists only on the TLV702P variants, not on TLV70233DBVR.
+- EN abs max rating is "VIN + 0.3 V or 6.0 V, whichever is smaller" (p.4 note 3); recorded as absolute high 6V and over-supply 0.3V.
+- Shutdown current has two lines on p.5: 400 nA typ at VEN <= 0.4 V, VIN = 2 V, and 1 uA typ / 2 uA max at 2 V <= VIN <= 4.5 V (TJ = -40 C to +85 C); the latter covers VIN >= 3.8 V for the 3.3 V part.
+- Input capacitor is not required for stability (p.14: 0.1 to 1 uF good practice), while p.3 and p.13 recommend 1 uF ceramic; output requires >= 0.1 uF effective capacitance (1 uF X5R/X7R recommended).
+- Built-in PMOS body diode conducts from OUT to IN when VOUT > VIN (p.11 section 7.3.1); current is unlimited.
+- Package Option Addendum date is 19-Dec-2026; datasheet revision is SLVSAG6D (July 2019).
+- Operating junction temp is -40 C to 125 C in Electrical Characteristics (p.5), while Abs Max virtual junction is -55 C to 150 C (p.4).

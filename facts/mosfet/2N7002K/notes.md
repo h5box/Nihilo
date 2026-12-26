@@ -1,0 +1,6 @@
+- Ratings amps (380 mA), watts (420 mW), and theta-ja (300 C/W) are steady state on 1 sq in 1 oz Cu FR4 pad (largest copper area); minimum pad is 320 mA, 300 mW, 417 C/W.
+- Gate-source ESD rating is 2000 V HBM (Method 3015) on p.1; back-to-back Zener gate-source ESD diodes shown in simplified schematic (p.1).
+- On p.2 switching characteristics heading reads "VGS = V" (missing value, test condition shows VGS = 10 V).
+- Case 318 table prints e = 1.78..2.04 mm (between pins 1 and 2); pitch is 0.95 mm from mounting footprint (and half of 1.90 mm nominal).
+- 2N7002K/D Rev. 21 is dated November 2026; 2V7002KT1G is the AEC-Q101 automotive variant.
+- Land pattern dimension 2.90 mm is overall outer-to-outer span, not center-to-center.

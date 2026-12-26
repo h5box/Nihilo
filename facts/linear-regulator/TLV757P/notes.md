@@ -1,0 +1,8 @@
+- Active pulldown resistor is 95 ohm in Electrical Characteristics (p.6, VIN = 3.3 V), contradicting 120 ohm in the block diagram and text on p.12; table value (95 ohm) used.
+- Thermal table (p.5) gives DBV JEDEC RthetaJA = 231.1 C/W and EVM RthetaJA = 100.8 C/W; JEDEC value used.
+- Dropout voltage (p.6) TYP comes from the -40..85 C row (table header says typicals are at 25 C) and MAX from the -40..125 C row: 3.3 V = 300/475 mV, 1.8 V = 650/800 mV.
+- Output abs max is "VIN + 0.3V or 6.0V, whichever is smaller" (p.4 note 2).
+- Recommended Operating Conditions (p.4) list CIN min 1 uF and COUT 1..200 uF; note on p.3 and p.15 specifies effective capacitance >= 0.47 uF for stability.
+- Ground current (p.5): TYP 25 uA at 25 C, MAX 40 uA over -40..125 C (33 uA max over -40..85 C).
+- Package Option Addendum date is 25-Dec-2026; datasheet revision SBVS322C (March 2024).
+- Page 1 features quote 425 mV max dropout at 1 A (3.3 V), matching the -40..85 C table row rather than the -40..125 C row (475 mV).

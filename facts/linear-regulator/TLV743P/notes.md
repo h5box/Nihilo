@@ -1,0 +1,8 @@
+- Load regulation table (p.6) prints two unlabeled rows ("16" and "25") both in the TYP column next to "DBV package" (no MAX value); first row (16 mV) recorded per rule 6d.
+- Line regulation condition (p.6) reads "dVI = VIN(nom) to VIN(nom) + 1" without specifying VIN(nom) numerically.
+- Dropout table (p.6) has -40..85 C and -40..125 C rows; widest range used (3.3 V: 270 mV max vs 220 mV; 1.8 V: 300 mV max vs 270 mV). Note 1 says dropout is not valid at room temp because UVLO engages first.
+- Short-circuit current (p.7) and startup time (p.7) list rows for VOUT = 1 V (150 mA, 250 us) and 3.3 V (170 mA, 800 us) only, not 1.8 V.
+- Output accuracy at 25 C is +-1% (p.6 table, no TYP printed); p.1 says 1% typical.
+- Section 8.1.1 (p.16) says stable without input/output capacitors (0.1..1 uF input good practice, >= 1 uF output for good dynamic response); EC header uses CIN = COUT = 1 uF.
+- Intrinsic PMOS body diode conducts OUT to IN when VOUT > VIN (p.14 section 7.3.3).
+- Package Option Addendum date is 21-Nov-2026; datasheet revision SBVS310C (June 2019).

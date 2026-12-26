@@ -1,0 +1,38 @@
+item,least,typical,most,unit,condition,page
+output_voltage,-,3.3,-,V,-,1
+output_tolerance,-2,0,2,%,; iout=10mA TA=25C,3
+reference_voltage,-,-,-,-,-,-
+adjust_current,-,-,-,-,-,-
+adjust_range,-,-,-,-,-,-
+dropout,-,250,400,mV,iout=500mA; vin=2.7V..5.5V,3
+current_limit,0.5,0.6,0.85,A,; rload=0ohm vin=2.7V..5.5V,3
+short_current,-,-,-,-,-,-
+quiescent_current,-,25,50,uA,iout=0mA; ven=5V,3
+loaded_current,-,-,-,-,-,-
+shutdown_current,-,0.7,1.5,uA,; ven=0V,3
+line_regulation,-,0.01,0.2,%/V,vin=vout+0.5V..5.5V; iout=1mA,4
+load_regulation,-,-,1,%,iout=1mA..500mA; vin=2.7V..5.5V,3
+startup_time,-,-,40,us,-,1
+input_capacitor,1,1,-,uF,-,8
+output_capacitor,1,1,-,uF,-,8
+output_esr,5,-,-,mohm,-,8
+discharge_ohms,-,-,-,-,-,-
+reverse,-,-,-,-,-,-
+enable_high,1.6,-,-,V,-,4
+enable_low,-,-,0.6,V,-,4
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,2
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,0.1,1,uA,-,4
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,-,-,-,-,-
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,150,C,-,3
+shutdown_temperature,-,170,-,C,-,4
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,30,-,C,-,4
+counts_from,-,-,-,-,pin=-,-

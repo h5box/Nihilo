@@ -1,0 +1,31 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS7A05 1-µA Ultralow IQ, 200-mA, Low-Dropout Regulator in a Small-Size Package",,,,,1
+document,SBVS254D,,,,,1
+revision,D,,,,,1
+date,AUGUST 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps7a05.pdf,,,,,-
+sha256,fb1fe2a1b691b4774161adccf7dd9358f7c9d443fd50888d0f4a1bef28fd9fdc,,,,,-
+pages,56,,,,,-
+number,TPS7A0533PDBVR,SOT-23-5,-40C..125C,reel 3000,-,35
+number,TPS7A0518PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,32
+number,TPS7A0533PDBVT,SOT-23-5,-40C..125C,reel 250,-,35
+number,TPS7A0518PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.8V,32
+number,TPS7A0508PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=0.8V,31
+number,TPS7A0508PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=0.8V,31
+number,TPS7A0510PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V,31
+number,TPS7A0510PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.0V,31
+number,TPS7A0512PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,31
+number,TPS7A0512PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.2V,31
+number,TPS7A0515PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,32
+number,TPS7A0515PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.5V,32
+number,TPS7A0522PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.2V,33
+number,TPS7A0522PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.2V,33
+number,TPS7A0525PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,33
+number,TPS7A0525PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,33
+number,TPS7A05285PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,34
+number,TPS7A05285PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.85V,34
+number,TPS7A0530PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,34
+number,TPS7A0530PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,35
+number,TPS7A0531PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.1V,35
+number,TPS7A0531PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.1V,35

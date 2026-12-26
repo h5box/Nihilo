@@ -1,0 +1,8 @@
+- Abs max operating junction temperature is 125 C (not 150 C) on p.6; EN abs max is VIN + 0.3 V and OUT abs max is "VIN + 0.3 V or 3.6 V, whichever is smaller".
+- Ground current at 200 mA (6 uA typ) is from p.1 Features, not in the Electrical Characteristics table.
+- Startup time table (p.9) specifies VOUT = 1.8 V only (1.5 ms typ, 2.8 ms max); 3.3 V left as -.
+- Dropout (p.8): -40..125 C non-DBZ rows used (3.3 V: 235 mV max vs 212 mV at -40..85 C; 1.8 V: 382 mV max vs 341 mV).
+- Line/load regulation (p.7): TYP values come from -40..85 C rows (5 mV, 20 mV DBV) and MAX values from -40..125 C rows (18 mV, 55 mV DBV).
+- Section 7.3 (p.19) warns that reverse current can flow from OUT to IN if the input supply collapses (limit to <= 5% of rated current); no diode is named.
+- Minimum output current of 10 uA is required to meet output voltage accuracy specification (p.6 note 1, p.7 note 1).
+- Package Option Addendum date is 14-Dec-2026; datasheet revision SBVS254D (August 2019).

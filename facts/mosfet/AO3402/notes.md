@@ -1,0 +1,5 @@
+- Pin letters have no numbers on p.1; top view shows G lower-left (1), S lower-right (2), D alone (3).
+- Power dissipation 1.4 W (note B) uses t <= 10 s thermal resistance on 1 sq in 2 oz Cu FR4 pad, not steady state.
+- Thermal resistance RthetaJA = 100 C/W typ (125 C/W max) steady state is on 1 sq in 2 oz Cu FR4 pad.
+- Both Qg(10V) = 10 typ / 12 max nC and Qg(4.5V) = 4.7 nC are printed on p.2.
+- Package outline is in separate undated document PO-00001 Rev N (SOT23.pdf).

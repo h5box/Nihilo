@@ -1,0 +1,5 @@
+- Pin letters have no numbers on p.1; top view shows G lower-left (1), S lower-right (2), D alone (3).
+- Current rating 5.8 A (note F) and power dissipation 1.4 W (note A) use t <= 10 s thermal resistance on 1 sq in 2 oz Cu FR4 pad, not steady state.
+- Thermal resistance RthetaJA = 85 C/W typ (125 C/W max) steady state is on 1 sq in 2 oz Cu FR4 pad.
+- Note C on p.2 states "RthetaJA is the sum of the thermal impedance from junction to lead RthetaJL and lead to ambient", though C is attached to RthetaJL on p.1.
+- Package outline is in separate undated document PO-00001 Rev N (SOT23.pdf).

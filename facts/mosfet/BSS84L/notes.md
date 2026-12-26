@@ -1,0 +1,5 @@
+- P-channel MOSFET: all voltages and currents written without minus signs per rule 1.9, with least as smaller magnitude.
+- Page 1 headline prints RDS(ON) "10 ohm @ -10 V", contradicting EC table p.2 (VGS = -5.0 Vdc, ID = -100 mAdc); table value/condition used.
+- Thermal resistance RthetaJA on p.1 lists 556 C/W (unqualified) and 377.2 C/W (note 1, JEDEC 51-3/51-7); 377.2 C/W used.
+- EC table p.2 misspells "Gate-Source Threaded Voltage" for VGS(th), and specifies Crss at VDG = 5.0 Vdc instead of VDS.
+- Land pattern 2.90 mm on p.4 (CASE 318 Issue AV) is outer-to-outer span, not center-to-center.

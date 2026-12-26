@@ -1,0 +1,8 @@
+- Output voltage tolerance for TPS7A2018PDBVR (VOUT < 2.8 V, DBV) is printed as +-40 mV (not %), so output_tolerance is left -.
+- Output current limit (p.7) omits a "VOUT >= 1.5 V (DBV package)" row; YCJ/YCK row (360/520/770 mA) is first printed (DQN row is 360/520/730 mA, matching DBV for VOUT < 1.5 V).
+- Pin 4 is labeled "N/C" in the DBV diagram/table (p.4), normalized to NC.
+- EN has a smart 500 kohm pulldown (disconnected once enabled) that holds the part off when floating.
+- Reverse current warning (p.26): do not rely on active discharge when input collapses, limit reverse current to <= 5% of rated current; no diode is named.
+- Output abs max is "lesser of 6.5 V or (VIN + 0.3 V)" (p.5 note 2); COUT requires 0.47..200 uF effective (p.5 note 3); CIN is not required for stability (0.47 uF effective recommended).
+- Ground current (p.6): TYP 6.5 uA (MAX 8.5 uA) at 25 C; MAX 15 uA over -40..125 C (10 uA over -40..85 C).
+- Package Option Addendum date is 24-Dec-2026; datasheet revision SBVS338H (July 2024).

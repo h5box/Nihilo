@@ -1,0 +1,8 @@
+- Datasheet DS9013-10 (April 2011) from LCSC; ordering info on p.1 is a code key, not full part numbers.
+- No recommended land pattern is included in this datasheet.
+- Dropout (160/320 mV at 400 mA), current limit (0.4/0.5/0.85 A), and load regulation (0.6%) rows for 2.2 V <= VIN < 2.7 V do not apply to the 3.3 V output; 2.7 V <= VIN <= 5.5 V rows are recorded.
+- Note 7 (p.4) says load regulation is tested from 10 mA to 500 mA, while the table (p.3) says 1 mA < IOUT < 500 mA.
+- EN table (p.4) is titled "EN Threshold Voltage" but lists VIL 0..0.6 V and VIH 1.6..5.5 V, recorded as enable_low and enable_high.
+- Page 8 says EN cannot be left floating (no default state stated); block diagram (p.2) shows an output discharge MOSFET with no resistance value.
+- Page 3 lists theta_JC = 25 C/W for SOT-23-5 though it has no exposed pad; left as - per forms.md.
+- Electrical characteristics are at TA = 25 C; note 2 says JEDEC 51-3 low-K single-layer board for theta_JA.

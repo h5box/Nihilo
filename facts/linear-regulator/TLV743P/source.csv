@@ -1,0 +1,20 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV743P 300-mA, Low-Dropout Regulator",,,,,1
+document,SBVS310C,,,,,1
+revision,C,,,,,1
+date,JUNE 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv743p.pdf,,,,,-
+sha256,01b156c49a06452310f1a0cdf1c9aa0dc0297edabf3870897487a9e15a798901,,,,,-
+pages,39,,,,,-
+number,TLV74333PDBVR,SOT-23-5,-40C..125C,reel 3000,-,26
+number,TLV74318PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,25
+number,TLV743105PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.05V,25
+number,TLV74310PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.0V,25
+number,TLV74311PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.1V,25
+number,TLV74312PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,25
+number,TLV74315PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,25
+number,TLV74325PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,25
+number,TLV743285PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,26
+number,TLV74328PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,26
+number,TLV74330PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,26

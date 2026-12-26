@@ -1,0 +1,8 @@
+- Do NOT connect EN directly to VIN when VIN > 6.5 V: EN is clamped by a 6.5 V Zener diode (7 V abs max) and pulled high by an internal 300 nA source (leave floating to enable).
+- TPS709A and TPS709B variants in DBV have different pinouts (p.3); omitted from source.csv order list to keep standard TPS709 pinout.
+- Ambient range is -40..85 C in Electrical Characteristics header (p.5), while Package Option Addendum lists -40..125 C Op temp (p.22/24).
+- DC output accuracy is +-1% for VOUT >= 3.3 V (both listed parts) and +-2% for VOUT < 3.3 V (p.5).
+- Reverse current protection blocks OUT-to-IN current (10 nA typ) when VOUT > 1.8 V and VOUT > VIN (p.13 section 7.3.4).
+- Output capacitor requires >= 1.5 uF effective capacitance for VOUT >= 1.5 V (2.0 uF for VOUT < 1.5 V), max 47 uF, ESR 0..0.2 ohm (p.14).
+- Note on p.1 says "Supports 200-mA peak output"; characterized continuous rating is 150 mA (p.12).
+- Package Option Addendum date is 10-Apr-2026; datasheet revision SBVS186H (July 2021).

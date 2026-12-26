@@ -1,0 +1,8 @@
+- Datasheet DS20001826C from LCSC (microchip.com is on the skip list); packing quantity for T (tape and reel) is not given.
+- Section 6.2.1 (p.13) and 6.3.1 (p.14) use RthetaJA = 230 C/W for SOT-23, contradicting the Temperature Specifications table (p.4) value of 336 C/W; the table value is used.
+- Power dissipation 369.6 mW on p.14 is an example at TA = 40 C using 230 C/W, not a 25 C rating.
+- Absolute max ratings list VDD +6.5 V and "All inputs and outputs w.r.t. (VSS - 0.3V) to (VIN + 0.3V)".
+- DC Characteristics p.3 says "VR > 2.5V" for 250 mA dropout while p.1, p.3 max output current, and p.12 say "VR >= 2.5V".
+- Typical output tolerance is +-0.4% at 25 C; line/load regulation typicals are printed as +-0.75 %/V and +-1.0 % (sign dropped per rule 4).
+- Reverse body diode from VOUT to VIN is shown in the block diagrams (p.2, p.11).
+- Note 1 on p.3 requires VIN >= 2.3 V AND VIN >= (VR + 3.0%) + VDROPOUT.

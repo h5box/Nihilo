@@ -1,0 +1,41 @@
+part,item,least,typical,most,unit,condition,page
+TPS7A2033PDBVR,output_voltage,-,3.3,-,V,-,45
+TPS7A2018PDBVR,output_voltage,-,1.8,-,V,-,42
+TPS7A2033PDBVR,output_tolerance,-1.5,-,1.5,%,; VOUT>=2.8V DBV package,6
+TPS7A2018PDBVR,output_tolerance,-,-,-,-,-,-
+all,reference_voltage,-,-,-,-,-,-
+all,adjust_current,-,-,-,-,-,-
+all,adjust_range,-,-,-,-,-,-
+TPS7A2033PDBVR,dropout,-,-,145,mV,iout=300mA,6
+TPS7A2018PDBVR,dropout,-,-,205,mV,iout=300mA,6
+all,current_limit,360,520,770,mA,; VOUT>=1.5V YCJ/YCK row (DBV row omitted),7
+all,short_current,-,160,-,mA,-,7
+all,quiescent_current,-,6.5,15,uA,iout=0mA,6
+all,loaded_current,-,2000,-,uA,iout=300mA,6
+all,shutdown_current,-,0.07,0.2,uA,; VEN=0V VIN=6.0V TJ=25C,6
+all,line_regulation,-,0.03,-,%/V,vin=vout+0.3V..6.0V,6
+all,load_regulation,-,19,-,mV,iout=1mA..300mA; DBV package,6
+all,startup_time,-,750,1150,us,-,7
+all,input_capacitor,-,1,-,uF,-,5
+all,output_capacitor,1,1,200,uF,-,5
+all,output_esr,-,-,100,mohm,-,5
+all,discharge_ohms,-,150,-,ohm,-,7
+all,reverse,-,-,-,-,-,-
+all,enable_high,0.9,-,-,V,-,7
+all,enable_low,-,-,0.3,V,-,7
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,high,-,-,-,4
+all,enable_open,-,off,-,-,-,4
+all,enable_ohms,-,500,-,kohm,-,7
+all,enable_current,-,90,250,nA,; VEN=VIN=6.0V,7
+all,lockout_rise,1.17,1.35,1.59,V,-,7
+all,lockout_fall,1.11,1.3,1.55,V,-,7
+all,lockout_hysteresis,-,50,-,mV,-,7
+all,theta_jb,-,54.4,-,C/W,-,6
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,150,C,-,5
+all,shutdown_temperature,-,165,-,C,-,7
+all,shutdown_release,-,140,-,C,-,7
+all,shutdown_hysteresis,-,-,-,-,-,-
+all,counts_from,-,IN,-,-,pin=OUT,5

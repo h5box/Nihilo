@@ -1,0 +1,7 @@
+- Datasheet DS36196 Rev. 8 - 2 (July 2021) from LCSC (diodes.com is on the skip list); genuine Diodes Incorporated file.
+- P-channel MOSFET: all voltages and currents written without minus signs per rule 1.9, with least as smaller magnitude.
+- Page 1 Product Summary shows t<10s ID (-5.0 A); steady-state ID (-4.2 A) and RthetaJA (90 C/W) on 1 sq in 2 oz Cu FR4 used per forms.md.
+- Top view pinout on p.1 has no pin numbers: G lower-left (1), S lower-right (2), D alone (3).
+- Package outline table (p.5) orders columns Min | Max | Typ (not Min | Typ | Max); e = 0.89..1.03 mm (typ 0.915 mm) copied verbatim.
+- Suggested pad layout (p.5) prints X1 = 1.35 mm (inner gap between lower two pads, not pitch), so land_pitch is -.
+- No body diode forward voltage (VSD) or continuous current (IS) is listed in the table.

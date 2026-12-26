@@ -1,0 +1,8 @@
+- Smart enable internal pulldown (500 kohm at VEN = 0.3 V) disables the part when EN floats and disconnects once EN is driven high.
+- Section 7.3.2 (p.19) warns that reverse current can flow from OUT to IN if the input supply collapses (limit to <= 5% of rated current); no body diode is drawn or named, so reverse is left -.
+- Ground current (p.6): TYP 25 nA (MAX 46 nA) at 25 C; MAX 60 nA over -40..85 C. No loaded_current is printed; IGND/IOUT is given as % ratio (1% / 0.25% / 0.15%).
+- Dropout (p.6) is measured at VOUT = 95% * VOUT(nom), IOUT = 200 mA (note 4); -40..125 C rows recorded (3.3 V: 310 mV vs 270 mV at -40..85 C; 1.8 V: 450 mV vs 400 mV).
+- Load regulation (p.6): TYP 20 mV from -40..85 C row (MAX 38 mV), MAX 50 mV from -40..125 C row.
+- Output abs max is "VIN + 0.3 or 5.5, whichever is smaller" (p.4 note 2); COUT requires >= 0.5 uF effective capacitance (p.5 note 1), max 22 uF derated.
+- Package Option Addendum date is 15-Sep-2026; datasheet revision SBVS277C (September 2022).
+- Foldback transition voltage VFOLDBACK = 0.5 V (p.20).
