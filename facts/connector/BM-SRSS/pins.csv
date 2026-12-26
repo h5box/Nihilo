@@ -1,0 +1,15 @@
+part,pad,name,kind
+BM04B-SRSS-TB(LF)(SN),1,P1,passive
+BM04B-SRSS-TB(LF)(SN),2,P2,passive
+BM04B-SRSS-TB(LF)(SN),3,P3,passive
+BM04B-SRSS-TB(LF)(SN),4,P4,passive
+BM04B-SRSS-TB(LF)(SN),M1,TAB1,no-connect
+BM04B-SRSS-TB(LF)(SN),M2,TAB2,no-connect
+BM06B-SRSS-TB(LF)(SN),1,P1,passive
+BM06B-SRSS-TB(LF)(SN),2,P2,passive
+BM06B-SRSS-TB(LF)(SN),3,P3,passive
+BM06B-SRSS-TB(LF)(SN),4,P4,passive
+BM06B-SRSS-TB(LF)(SN),5,P5,passive
+BM06B-SRSS-TB(LF)(SN),6,P6,passive
+BM06B-SRSS-TB(LF)(SN),M1,TAB1,no-connect
+BM06B-SRSS-TB(LF)(SN),M2,TAB2,no-connect

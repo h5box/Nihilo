@@ -1,0 +1,8 @@
+- Current rating prints VBUS/GND: 3A, CC: 1.25A, other pins: 0.25A; limits.csv uses 0.25A (smallest printed per contact).
+- Title block says "USB TYPE C SMT-16PIN PLUG" even though the part is a receptacle with 16 logical contacts merged onto 12 SMT pads plus 4 through-hole shell tabs.
+- Two unplated peg holes (phi 0.65 mm, 5.77 mm apart) are recorded as hole in lands.csv and excluded from pins.csv / case.csv pads (16).
+- PCB layout omits signal pad height and the width of the 4 paired outer pads (A1B12, A4B9, B4A9, B1A12); y=6.74 is the rear shell centerline (aligned with bottom of signal pads), and y=0 is Product Edge.
+- lead_width 0.20 mm is for the narrow signal leads; the 4 paired outer leads are 0.42 mm (bottom view).
+- Durability is 10000 cycles min (recorded in least).
+- edge is - because the layout dimensions 2.60+4.14 reach the bottom of the signal pads / rear shell centerline rather than the signal pad center.
+- Drawing shows mating/unmating forces labels swapped in Chinese vs English (not used in form).

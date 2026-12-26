@@ -1,0 +1,12 @@
+pad,name,kind
+1,SYS,power-out
+2,BAT,power-out
+3,STAT2,open-drain
+4,CE,input
+5,GND,ground
+6,TS/MR,analog
+7,ILIM/VSET,analog
+8,ISET,analog
+9,STAT1,open-drain
+10,IN,power-in
+EP,EP,ground

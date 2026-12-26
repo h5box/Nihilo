@@ -1,0 +1,50 @@
+part,item,least,typical,most,unit,condition,page
+all,switches,-,2,-,x,-,1
+TPS2121RUXR,on_ohms,-,56,100,mohm,vin=5V..22V; iout=200mA,7
+TPS2120YFPR,on_ohms,-,62,120,mohm,vin=5V..22V; iout=200mA,7
+all,quiescent_current,-,300,400,uA,vin=-; out=open,7
+all,shutdown_current,-,15,25,uA,vin=-; standby,7
+all,leakage,-,-,500,uA,vin=-; |vin-vout|<=22V,7
+all,limit_current,-,-,-,-,-,-
+all,limit_constant,-,-,-,-,-,-
+TPS2121RUXR,limit_set,4.6,5.2,5.8,A,rset=18.7kohm,8
+TPS2121RUXR,limit_set,4,4.5,5,A,rset=22.1kohm,8
+TPS2121RUXR,limit_set,3,3.5,4,A,rset=29.8kohm,8
+TPS2121RUXR,limit_set,2,2.5,3,A,rset=44.2kohm,8
+TPS2121RUXR,limit_set,1,1.5,2,A,rset=80kohm,8
+TPS2121RUXR,limit_set,1.5,2.5,3.5,A,rset=..1kohm,8
+TPS2120YFPR,limit_set,3,3.5,4,A,rset=31.6kohm,8
+TPS2120YFPR,limit_set,2,2.5,3,A,rset=46.4kohm,8
+TPS2120YFPR,limit_set,1,1.5,2,A,rset=85kohm,8
+TPS2120YFPR,limit_set,1.5,2.5,3.5,A,rset=..1kohm,8
+all,short_current,-,-,-,-,-,-
+all,limit_delay,-,250,-,us,-,8
+all,on_delay,-,-,-,-,vin=-,-
+all,rise_time,-,-,-,-,vin=- ct=-,-
+all,off_delay,-,-,-,-,vin=-,-
+all,slope_formula,-,-,-,-,-,-
+all,discharge_ohms,-,-,-,-,-,-
+all,reverse,-,blocked,-,-,-,8
+all,reverse_threshold,0,25,50,mV,-,8
+all,status_low,-,-,-,-,isink=-,-
+all,status_delay,-,1,-,us,-,8
+all,input_capacitor,-,-,-,-,-,-
+all,enable_high,-,-,-,-,-,-
+all,enable_low,-,-,-,-,-,-
+all,enable_rise,-,-,-,-,-,-
+all,enable_fall,-,-,-,-,-,-
+all,enable_active,-,-,-,-,-,-
+all,enable_open,-,-,-,-,-,-
+all,enable_ohms,-,-,-,-,-,-
+all,enable_current,-,-,-,-,-,-
+all,lockout_rise,2.5,2.65,2.8,V,-,7
+all,lockout_fall,2.4,2.55,2.7,V,-,7
+all,lockout_hysteresis,-,-,-,-,-,-
+TPS2121RUXR,theta_jb,-,15.4,-,C/W,-,7
+TPS2120YFPR,theta_jb,-,16.4,-,C/W,-,7
+all,theta_jc_bottom,-,-,-,-,-,-
+all,junction_most,-,-,-,-,-,-
+all,shutdown_temperature,-,160,-,C,-,8
+all,shutdown_release,-,150,-,C,-,8
+all,shutdown_hysteresis,-,10,-,C,-,14
+all,counts_from,-,-,-,-,pin=-,-

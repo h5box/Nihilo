@@ -1,0 +1,14 @@
+part,what,pin,low,high,page
+all,amps,,-,0.8A,4
+all,absolute,TS,-0.3V,7V,3
+all,absolute,OUT,-0.3V,7V,3
+all,absolute,CHG,-0.3V,7V,3
+all,absolute,ISET,-0.3V,7V,3
+all,absolute,VIN,-0.3V,30V,3
+all,operating,VIN,4.45V,6.45V,4
+all,max,CHG,-,5mA,6
+all,watts,,-,-,-
+all,theta-ja,,-,130.8C/W,4
+all,junction,,0C,125C,4
+all,ambient,,0C,125C,25
+all,esd-hbm,,-,2000V,4

@@ -1,0 +1,10 @@
+- Operating VIN contradicts itself across the datasheet: p5 recommended operating conditions say 2.7..5.5 V, p6 EC table VIN_OP says 3.6..18 V, p1 says 3.0..18 V, and p23 says 3.3..18 V; limits.csv follows p5 (2.7..5.5 V).
+- VBATREG is resistor-selected via ILIM/VSET (3.6..4.4 V); p1 lists 4.02 V whereas Table 6-1 (p16) lists 4.05 V.
+- pass_ohms records RON_BAT (115/140 mohm); RON_IN is 330/470 mohm (p7).
+- slow_current (20% typ) and end_current (10% typ) are from p7; IPRECHG accuracy is +/-10% (>=40 mA) and four RISET rows (144..176, 90..110, 26.5..34.5, 1.6..2.4 mA) are also given, while ITERM accuracy is -15..10% at 150 mA / 25 C.
+- tMAXCHG is printed as 360 min (p8), entered as 21600 s.
+- No end-of-charge standby current is printed; sleep mode ISLEEP_IN (VIN=3.6 V, VBAT=3.7 V) is 30 uA typ (p6).
+- CE is active-low (p4); enable_high=1.3 V is VIH (disables) and enable_low=0.4 V is VIL (enables) at VPULLUP=1.8 V (p8).
+- SYS uses 10 uF and BAT uses 1 uF (p1, p20); p4 specifies >=1 uF on IN/BAT and >=10 uF (at least 1 uF derated) on SYS.
+- Package addendum (p26) lists Op temp -40..125 C; battery drain IQ_BAT (4/5 uA) is measured at 0 < TJ < 85 C.
+- BQ25185DLHR.A plating row omitted per rules; thermal pad (pin 11 on DLH0010A) is tied to GND per p23.

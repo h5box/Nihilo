@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,4,-,x,-,3
+rows,-,1,-,x,-,3
+mount,-,surface,-,-,-,3
+facing,-,side,-,-,-,3
+first,-,left,-,-,-,2
+mates,-,GHR-04V-S,-,-,-,3
+crimp,-,SSHL-002T-P0.2,-,-,-,2
+wire,26,-,30,AWG,-,1
+ratings,-,-,-,-,-,-
+contact_ohms,-,-,30,mohm,-,1
+withstand,-,500,-,V,-,1
+cycles,-,-,-,-,-,-
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

@@ -1,0 +1,7 @@
+- ambient -25C..85C includes temperature rise in applying electrical current.
+- 3 A rating is for AWG #22; first listed crimp contact SXH-001T-P0.6N covers AWG #26-#22 (standard: SXH-002T-P0.6, SXH-001T-P0.6).
+- S2B/S3B/S4B-XH-A are the C=9.2 mm version (without -1 suffix); p2 layout places opening edge at top and No. 1 circuit at right, so rotated 180 deg with opening down, pin 1 is left.
+- body_across is - because p5 prints the depth in two parts (7 mm and 4.5 mm) rather than one total; mated depth is (14.3) mm on p2.
+- edge is 9.2 mm (dimension C from pin row to front edge of header on PCB, p2 and p5).
+- Hole diameter on p2 side entry layout is phi 0.9+0.1/-0 mm for all circuit counts.
+- Suffix (LF)(SN) is not in the table but Note 1 on p5 states the product displays (LF)(SN) on a label.

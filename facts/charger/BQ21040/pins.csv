@@ -1,0 +1,7 @@
+pad,name,kind
+1,TS,analog
+2,OUT,power-out
+3,CHG,open-drain
+4,ISET,analog
+5,GND,ground
+6,VIN,power-in

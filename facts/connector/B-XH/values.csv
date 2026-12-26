@@ -1,0 +1,17 @@
+item,least,typical,most,unit,condition,page
+contacts,-,2,-,x,-,5
+rows,-,1,-,x,-,5
+mount,-,through,-,-,-,5
+facing,-,up,-,-,-,5
+first,-,left,-,-,-,2
+mates,-,XHP-2,-,-,-,4
+crimp,-,SXH-001T-P0.6N,-,-,-,3
+wire,22,-,30,AWG,-,1
+ratings,-,-,-,-,-,-
+contact_ohms,-,-,10,mohm,-,1
+withstand,-,1000,-,V,-,1
+cycles,-,-,-,-,-,-
+torque,-,-,-,-,-,-
+strip,-,-,-,-,-,-
+edge,-,-,-,-,-,-
+mated_height,-,-,-,-,-,-

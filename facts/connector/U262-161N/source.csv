@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,XKB,,,,,1
+title,USB TYPE C SMT-16PIN PLUG,,,,,1
+document,X-U262-161N-4BVC11,,,,,1
+revision,A1,,,,,1
+date,2024.11.16,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/6ab4574fae21ebac789092d44ed82bb5.pdf,,,,,-
+sha256,c12cbf7cc3de99cb6542e22a68a35969e45562d0cdaa882d4b8bb36e33d1ba0b,,,,,-
+pages,1,,,,,-
+number,U262-161N-4BVC11,usb-c-16,-55C..105C,-,-,1

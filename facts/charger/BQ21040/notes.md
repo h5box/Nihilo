@@ -1,0 +1,10 @@
+- Recommended VIN lists both 3.5..28 V input range and 4.45..6.45 V operating range restricted by VDPM and VOVP (p4); limits.csv uses 4.45..6.45 V.
+- Package addendum (p25) lists Op temp 0 to 125 C matching recommended TJ (p4); no separate TA table is printed.
+- K_ISET varies by current band (p5): 490/540/590 (60..1000 mA) recorded; 470/527/605 (25..60 mA) and 340/520/685 (10..25 mA) also printed.
+- R_ISET upper end contradicts itself: p3/p4 say 10.8 kohm (50 mA), p5 IOUT(RANGE) says 52 kohm (10 mA).
+- Shutdown temperature contradicts itself: p1 features list 150 C, p6 EC table gives TJ(OFF) = 155 C typ.
+- TS doubles as NTC monitor, enable (low disables; VTS-DIS_HYS-10K 12 mV typ), and TTDM trigger (floating or >=1.6 V disables timer and termination), so enable_open is left -.
+- EC table p5 lists TS = Low for both IIN(STDBY) and ICC, though p3/p14 say pulling TS low disables the IC.
+- CHG pulls low only during the first charge cycle after power-up/reset, not during refresh charges; p3/p13 mention PRE-TERM/ISET2 pins absent from DBV, and p17 writes ISET-terminal 2 (pin 4).
+- p22 layout text refers to an MLP thermal pad even though this part ships only in leaded SOT-23 (DBV).
+- BQ21040DBVR/DBVT only differ in reel size; .B plating rows omitted per rules.

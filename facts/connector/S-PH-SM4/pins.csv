@@ -1,0 +1,11 @@
+part,pad,name,kind
+S2B-PH-SM4-TB(LF)(SN),1,P1,passive
+S2B-PH-SM4-TB(LF)(SN),2,P2,passive
+S2B-PH-SM4-TB(LF)(SN),M1,TAB1,no-connect
+S2B-PH-SM4-TB(LF)(SN),M2,TAB2,no-connect
+S4B-PH-SM4-TB(LF)(SN),1,P1,passive
+S4B-PH-SM4-TB(LF)(SN),2,P2,passive
+S4B-PH-SM4-TB(LF)(SN),3,P3,passive
+S4B-PH-SM4-TB(LF)(SN),4,P4,passive
+S4B-PH-SM4-TB(LF)(SN),M1,TAB1,no-connect
+S4B-PH-SM4-TB(LF)(SN),M2,TAB2,no-connect

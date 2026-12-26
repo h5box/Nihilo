@@ -1,0 +1,7 @@
+- p22 Packaging Info prints Op temp "-45 to 125" C for TPS22917LDBVR (and .A/G4 rows), vs "-40 to 125" C for TPS22917DBVR/DBVT and p1.
+- p15 Eq 1 prints CT = (Slew Rate) / SR_ON (inverted); p18 Eq 6 gives CT = SR_ON / (Slew Rate).
+- p5 7.3 prints VCT "Timing Capacitor Voltage Rating: MIN 7 V" (external capacitor rating, not a pin operating voltage limit).
+- on_ohms typical values are at 25 C and most values are over -40 C to 125 C; shutdown_current max 250 nA and discharge_ohms 150 ohm cover -40 C to 105 C.
+- p4 says "Do not leave floating" for ON, even though a 750 kohm smart pulldown is active while VON <= VIL (disconnected when >= VIH).
+- p6 IIN,RCB reverse leakage is printed -1 uA (recorded as 1 uA without sign); ION is -10..10 nA (recorded as 10 nA).
+- tON and tR on p7 are at 25 C, CT = open (ct=0F), CL = 1 uF, RL = 10 ohm.

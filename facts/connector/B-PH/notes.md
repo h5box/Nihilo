@@ -1,0 +1,7 @@
+- ambient -25C..85C includes temperature rise in applying electrical current.
+- 2 A rating is for AWG #24; first listed crimp contact SPH-004T-P0.5S covers AWG #32 to #28 (SPH-002T-P0.5S covers #30 to #24).
+- p1 layout viewed from above has pin 1 on right and larger body side (2.8 mm vs 1.7 mm) up; rotated 180 deg so larger body is below, pin 1 is left.
+- lead_width is - because ePH.pdf does not print the pin cross-section with a unit (only 0.5 in the contact part number code).
+- Mated wire-to-board mounting height is given as (8) mm on p1; header body height is 6 mm on p3.
+- Suffix (LF)(SN) is not in the model table but Note 1 on p3 states the product displays (LF)(SN) on a label.
+- p3 shows packaging as box 1000 for 2, 3, and 4 circuit top-entry headers.

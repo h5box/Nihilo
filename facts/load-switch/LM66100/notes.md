@@ -1,0 +1,7 @@
+- CE is a comparator input referenced to VIN, not GND: VON is -250/-150/-80 mV (VCE-VIN) and VOFF is 0/35/80 mV, so enable_high/low/rise/fall are -.
+- With CE tied to VOUT, VOFF acts as reverse blocking threshold (recorded as reverse_threshold 0/35/80 mV); reverse current from OUT to IN while off is blocked (0.2 uA typ / 8 uA max).
+- VIN supports -6 V reverse polarity protection absolute max; do not leave CE floating.
+- p16 lists LM66100DCKR operating temp -40 to 125 C (reel 3000) and LM66100DCKT -40 to 105 C (reel 250).
+- on_ohms typical values are at 25 C and most values are over -40 C to 125 C; quiescent/shutdown/leakage max limits cover -40 C to 105 C.
+- p4 6.1 gives IST max -1 mA (recorded as max ST 1mA without sign); p5 gives VOL,ST <= 0.1 V at IST = 1 mA.
+- Switching times tON/tOFF on p5 are at 25 C, CL=100 nF, RL=1 kohm.

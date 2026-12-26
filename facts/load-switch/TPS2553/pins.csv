@@ -1,0 +1,7 @@
+pad,name,kind
+1,IN,power-in
+2,GND,ground
+3,EN,input
+4,FAULT,open-drain
+5,ILIM,analog
+6,OUT,power-out

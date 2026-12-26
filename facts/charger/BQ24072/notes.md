@@ -1,0 +1,10 @@
+- BQ24072/BQ24073 have TD at pin 15; BQ24075 has SYSOFF at pin 15 (BQ24074 has ITERM). Regulated OUT voltage also differs: VBAT+225 mV ('72), 4.4 V ('73), 5.5 V ('75).
+- Pin table (p8) lists operating IN max 6.6 V, whereas recommended operating conditions (p10) list 4.35..6.4 V (4.35..26 V withstand range); limits.csv uses 4.35..6.4 V.
+- Ambient/junction ranges differ across pages: abs max header says 0..125 C, EC table says TJ 0..125 C, recommended operating TJ says -40..125 C, package addendum (p44-45) says Op temp -40..85 C.
+- p7 labels BQ24072/73/74 as RGT0016B and p8 labels BQ24075 as RGT0016C, while p6 lists RGT0016C for all and only RGT0016C is drawn (p52-53).
+- Pre-charge current uses KPRECHG/RISET (70/88/106 Aohm, p13) rather than a fixed percent of ICHG, so slow_current is -.
+- Termination is 9/10/11 % when (EN1,EN2)!=(LO,LO) (recorded); in USB100 mode (LO,LO) it is 2.7/3.3/4.0 % (p13).
+- dropout (300/475 mV) is measured at IIN = 1 A, VIN = 4.3 V, VBAT = 4.2 V (p12); stand-by (41.3/50 uA at VIN=6 V) and battery drain (4.3/6.5 uA) are specified at TJ = 85 C.
+- CE is active-low with ~285 kohm internal pull-down (p8); enable_high=1.4 V is VIH (disables), enable_low=0.4 V is VIL (enables), enable_current=1 uA is IIL at 0 V (IIH=10 uA at 1.4 V).
+- Output capacitors of 4.7 uF are shown on both OUT and BAT (p1); allowed range is 4.7..47 uF (p8).
+- Package addendum (p44-45) includes BQ24074 (VOVP=10.5 V) and BQ24079 (VBAT=4.1 V); .A/.B/G4 plating rows omitted.

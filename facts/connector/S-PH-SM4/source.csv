@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,JST,,,,,1
+title,PH CONNECTOR 2.0 mm pitch/Wire-to-Board connectors/Crimp style and Mating style,,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://www.jst.com/wp-content/uploads/2025/06/ePH.pdf,,,,,-
+sha256,5878e549f54c42a0d544d26fa75a666ad6f0f9486aaf4b4f44f1279cead9e524,,,,,-
+pages,5,,,,,-
+number,S2B-PH-SM4-TB(LF)(SN),side-2,-25C..85C,reel 1000,-,4
+number,S4B-PH-SM4-TB(LF)(SN),side-4,-25C..85C,reel 1000,contacts=4,4

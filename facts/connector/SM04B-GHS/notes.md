@@ -1,0 +1,6 @@
+- ambient -25C..85C includes temperature rise in applying electrical current.
+- 1.0 A rating is for AWG #26; contact SSHL-002T-P0.2 covers AWG #30 to #26.
+- p2 side-entry layout (from above) has opening facing down and No. 1 circuit on the left, matching p3 front view.
+- lands.csv puts y=0 at bottom edge of solder tabs (0.25 mm below dashed front edge); tabs are 1x2.7 (y=0..2.7), signal pads are 0.6x1.7 (y=3.7..5.4).
+- p3 side view shows body height 4.25 mm plus 0.1 mm lead standoff below the housing; assembled height on PCB is (4.35) mm (p2).
+- Suffix (LF)(SN) is not in the table but Note 1 on p3 states the product displays (LF)(SN) on a label.

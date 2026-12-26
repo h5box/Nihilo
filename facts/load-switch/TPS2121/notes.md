@@ -1,0 +1,8 @@
+- p6 Thermal Information labels TPS2121 package column "RNW (PKG FAM) 11 PINS" even though TPS2121RUXR is 12-pin RUX VQFN-HR.
+- p6/p7 print "PRI" in Ratings tables while Pin Functions labels the pin PR1; absolute max for CP2, ILM, SS are not listed.
+- Current limit formula on p13 uses R_ILM^0.861 (not K/R), so limit_constant is -; short-circuit OCP trips at ~2.4x ILM within 1 us with 25 ms retry (p14).
+- p7 prints switchover time tSW = 100 us (both) and tFSW = 5 us (TPS2121 only); p8 VREF is 1.01/1.06/1.1 V rising and 0.99/1.04/1.09 V falling.
+- p39 RUX0012A land pattern prints 1.35 mm between the centers of power pads 1/2 and 7/8 (0.675 mm from centerline), while signal pads 3..6 and 9..12 are on 0.5 mm pitch (+-0.75 mm = 1.50 mm outer span).
+- p39 RUX0012A places pins 3..6 at bottom, 9..12 at top, 1/2 on left, 7/8 on right (top view, counter-clockwise); p36 DSBGA-20 places A1 at top-left, 1..4 across, A..E down.
+- p16 notes TPS2120 has no CP2 pin (SEL instead); p8 I_LM with R_ILM<1kohm is written as rset=..1kohm.
+- Absolute max I_OUT and T_J,MAX are printed "Internally Limited".

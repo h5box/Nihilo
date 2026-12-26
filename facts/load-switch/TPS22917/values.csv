@@ -1,0 +1,43 @@
+item,least,typical,most,unit,condition,page
+switches,-,1,-,x,-,1
+on_ohms,-,80,140,mohm,vin=5V; iout=200mA,6
+on_ohms,-,90,160,mohm,vin=3.6V; iout=200mA,6
+on_ohms,-,120,200,mohm,vin=1.8V; iout=200mA,6
+on_ohms,-,170,300,mohm,vin=1.2V; iout=200mA,6
+on_ohms,-,220,390,mohm,vin=1.0V; iout=200mA,6
+quiescent_current,-,0.5,1.2,uA,vin=1V..5.5V; out=open,6
+shutdown_current,-,10,250,nA,vin=1V..5.5V; vout=GND,6
+leakage,-,-,1,uA,vin=1V..5.5V; reverse,6
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,100,-,us,vin=5V; ct=open CL=1uF RL=10ohm,7
+rise_time,-,55,-,us,vin=5V ct=0F; CL=1uF RL=10ohm,7
+off_delay,-,10,-,us,vin=1V..5.5V,7
+slope_formula,-,yes,-,-,-,15
+discharge_ohms,-,150,-,ohm,-,6
+reverse,-,blocked,-,-,-,6
+reverse_threshold,-,25,-,mV,-,6
+status_low,-,-,-,-,isink=-,-
+status_delay,-,-,-,-,-,-
+input_capacitor,-,-,-,-,-,-
+enable_high,1,-,-,V,-,5
+enable_low,-,-,0.35,V,-,5
+enable_rise,-,-,-,-,-,-
+enable_fall,-,-,-,-,-,-
+enable_active,-,high,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,750,-,kohm,; smart pulldown VON<=VIL,6
+enable_current,-,-,10,nA,; enabled,6
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,34,-,C/W,-,5
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,125,C,-,5
+shutdown_temperature,-,-,-,-,-,-
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,-,-,-,-,-
+counts_from,-,-,-,-,pin=-,-

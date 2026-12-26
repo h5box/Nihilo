@@ -1,0 +1,8 @@
+- p2 Note 1: when passing current through all contacts simultaneously, use 70% of the 0.5 A DC rating.
+- ambient -40C..85C includes temperature rise caused by current flow.
+- p1 bottom prints 2013.11(2); p20 states catalog contents current as of 11/2013; margin prints copyright Nov.1.2016.
+- p4 Note 1 mentions 2,000 or 500 pieces/reel; p2 Ordering Info shows (1)(98) is the 500 pcs/reel suffix, so (55) is reel 2000.
+- Neither p4 drawing nor p11 horizontal land pattern marks circuit No. 1 (p4 marks only a polarizing triangle and contact-count indicator), so first is -.
+- p11 land pattern is shown rotated 180 deg relative to p4 (signal pads at bottom); lands.csv rotates it back so opening faces down and signal pads are at top (y=4.35).
+- body_across is 5.6 mm overall with closed actuator (lower base depth is 4.6 mm on p4); lead_length 0.8 mm is protrusion behind the body; standard height is 2 mm (FH12S- is 2.4 mm).
+- Compatible FPC/FFC thickness is 0.3+-0.05 mm (bottom contact).

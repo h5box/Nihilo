@@ -1,0 +1,7 @@
+- Current rating prints VBUS collectively 5.00A, GND collectively 6.25A, A5/B5 pin 1.25A, other pins 0.25A per pin; limits.csv uses 0.25A (smallest printed per contact).
+- 16 logical contacts are merged onto 12 SMT pads plus 4 through-hole shell stakes (labeled GND in pin table, kind passive per forms.md); 2 unplated peg holes (phi 0.65) are hole in lands.csv.
+- source.csv date is Revision B4 date 18/12/23; Drawing Date is 4th October 2019.
+- Ordering Grid shows blank shell stake length = 0.95 mm (recorded as leads_down, +-0.15 mm on drawing); packing is reel 800 on p2.
+- lands.csv puts y=0 at PCB Edge, x=0 at centerline; signal pad bottom aligns with rear shell center at y=6.78 (2.60+4.18), pad height 1.15 gives center y=7.355.
+- edge is - because the drawing prints 2.60+4.18 to the bottom of the signal pads rather than the pad center.
+- lead_width 0.20 mm (16x 0.20) is printed on p1 bottom view; 4x 0.45 is for the paired wide leads/outer contacts.

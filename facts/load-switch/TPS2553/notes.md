@@ -1,0 +1,7 @@
+- TPS2553DBVR is active-high EN; TPS2552DBVR is active-low /EN (pin 3 named EN without bar in pins.csv).
+- p5 6.3 lists IOUT max 1.2 A over -40..125 C (used for amps) and 1.5 A over -40..105 C.
+- p16/p17 current-limit formulas use R_ILIM^0.94 / 0.977 / 1.016 (not K/R), so limit_constant is -; IOS serves as both current limit and short-circuit current.
+- p7 quiescent_current uses RILIM=20kohm (120/150 uA); RILIM=210kohm is 100/130 uA. RILIM=10kohm and QOD belong to TPS25530-1 only.
+- p7 thermal shutdown is 155 C min normally and 135 C min while in current limit, with 10 C typ hysteresis.
+- p7 FAULT deglitch is 3/7.5/11 ms for overcurrent (recorded) and 2/4/7 ms for reverse voltage.
+- p6 enable thresholds appear as VIH>=1.1 V and VIL<=0.66 V in 6.3 (recorded as enable_high/low); p6 also repeats 0.66..1.1 V as turn on/off threshold.

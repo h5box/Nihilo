@@ -1,0 +1,7 @@
+- p4 Thermal Information prints DBV RthetaJB as "82,.5" C/W (misprint for 82.5; psiJB is 82.0).
+- p4 7.5 RON values are at VBIAS = 3.3 V (p1 headlines quote 0.73/0.68/0.63 ohm at VBIAS = 5 V).
+- p4 7.5 header states VBIAS = 3.3 V and 7.6 rows list VBIAS = 3.3 V / 3..3.6 V, while 7.6 footnote (1) contradicts this with "VIN = VON = VBIAS = 5V, TA = 25C".
+- Notice on p4 7.5 RON at VIN=2V (1.2 ohm) is printed higher than at VIN=3.3V (0.92) and VIN=1.8V (0.95), consistent with the VBIAS=3.3V curve peaking around mid-rail.
+- p3 7.1 prints VIN/VOUT max as VBIAS + 0.5 V (recorded as over-supply relative to VBIAS).
+- p3 6 Pin Functions warns not to leave ON floating; enable_high/low are given at VBIAS = 5 V.
+- Bidirectional load switch (supports 200 mA either way when on); reverse blocking when off is not explicitly stated, so reverse is -.

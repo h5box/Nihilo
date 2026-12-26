@@ -1,0 +1,7 @@
+- p12 block diagram shows N-channel MOSFET body diode pointing from OUT to IN (reverse=diode when VOUT>VIN while off).
+- p5 ISC has two thresholds: 3 A typ at VOUT<=VIN-1.5V (limit_current) and 30/500/900 mA foldback at VOUT<=VSC (short_current); VSC is 0.3/0.36/0.46 V.
+- p20 lists TPS22919DCKR and DCKT as -40 to 105 C (while .A variants list -40 to 125 C); p4 6.1 TJ is "Internally Limited", p1 quotes junction -40 to 125 C.
+- on_ohms typical values are at 25 C and most values are over -40 C to 125 C; quiescent/shutdown max limits cover -40 C to 125 C.
+- p3 pin diagram labels pin 6 "OUT" while Pin Functions table labels it "VOUT" (used VOUT).
+- p3 warns not to leave ON floating even though a 530 kohm smart pulldown is active while VON<=VIL.
+- p5 switching times are at 25 C, CL=0.1 uF, RL=100 ohm; p4 Thermal Info leaves the pin count cell blank.

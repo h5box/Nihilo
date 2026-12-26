@@ -1,0 +1,13 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS212x 2.8-V to 22-V Priority Power MUX with Seamless Switchover,,,,,1
+document,SLVSEA3F,,,,,1
+revision,F,,,,,1
+date,AUGUST 2020,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2121.pdf,,,,,-
+sha256,b2f5950f596dc2c4ca33e4ebac27fd35e4dcc68ea63e173466123e1118e91a06,,,,,-
+pages,45,,,,,-
+number,TPS2121RUXR,VQFN-HR-12,-40C..125C,reel 3000,-,41
+number,TPS2120YFPR,DSBGA-20,-40C..125C,reel 3000,-,41
+number,TPS2121RUXT,VQFN-HR-12,-40C..125C,reel 250,-,41
+number,TPS2120YFPT,DSBGA-20,-40C..125C,reel 250,-,41

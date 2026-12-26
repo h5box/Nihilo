@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS255xx Precision Adjustable Current-Limited Power-Distribution Switches,,,,,1
+document,SLVS841G,,,,,1
+revision,G,,,,,1
+date,OCTOBER 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps2553.pdf,,,,,-
+sha256,b6a2d18ce02fb21eafcc7e1f1d8c4d69074cac38fad44d496682f3393f26445e,,,,,-
+pages,46,,,,,-
+number,TPS2553DBVR,SOT-23-6,-40C..125C,reel 3000,-,29
+number,TPS2552DBVR,SOT-23-6,-40C..125C,reel 3000,enable_active=low,29
+number,TPS2553DBVT,SOT-23-6,-40C..125C,reel 250,-,30
+number,TPS2552DBVT,SOT-23-6,-40C..125C,reel 250,enable_active=low,29
+number,TPS2553DBVR-1,SOT-23-6,-40C..125C,reel 3000,-,29
+number,TPS2553DBVT-1,SOT-23-6,-40C..125C,reel 250,-,30
+number,TPS2552DBVR-1,SOT-23-6,-40C..125C,reel 3000,enable_active=low,29
+number,TPS2552DBVT-1,SOT-23-6,-40C..125C,reel 250,enable_active=low,29

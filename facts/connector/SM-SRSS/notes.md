@@ -1,0 +1,7 @@
+- Used JST SR/SZ CONNECTOR datasheet served by LCSC (C160390); it lists SM02B/SM03B/SM06B-SRSS-TB on p3.
+- Note: JST also sells this header in the SH crimp series (jst.com SH product page states 1.0 A at AWG #28); here SR/SZ rates it 0.7 A at AWG #30 with IDC sockets 02SR-3S / 03SR-3S / 06SR-3S.
+- ambient -25C..85C includes temperature rise in applying electrical current.
+- Neither the SMT side-entry drawing (p3) nor its PCB layout (p2) marks circuit No. 1, so first is -.
+- p2 SMT side-entry layout: y=0 at bottom edge of solder tabs (0.2 mm below dashed front edge); tabs are 1.2x1.8 (y=0..1.8), signal pads are 0.6x1.55 (y=4..5.55), tab inner edge is 0.7 mm outside outer signal pad center.
+- Header body height is 2.9 mm (p3); mated height on board is 2.95 mm (p2); mated depth is 4.85 mm (p2).
+- Suffix (LF)(SN) is not in the table but Note 1 on p3 states the product displays (LF)(SN) on a label.

@@ -1,0 +1,7 @@
+- ambient -25C..85C includes temperature rise in applying electrical current.
+- 3 A rating is for AWG #22; first listed crimp contact SXH-001T-P0.6N (Shape A, low-insertion force) covers AWG #26 to #22; standard contacts are SXH-002T-P0.6 (#30-#26) and SXH-001T-P0.6 (#28-#22).
+- B2B-XH-A is without boss; B2B-XH-AM has the boss, so no boss hole is in lands.csv.
+- p2 layout (from above) puts boss side (larger body half, 3.4 mm vs 2.35 mm) up and pin 1 right; rotated 180 deg so larger body is below, pin 1 is left.
+- Hole diameter on p2 for 2 circuits is phi 1+-0.05 mm (3+ circuits use phi 0.9+0.1/-0 mm).
+- Assembled wire-to-board height is (9.8) mm on p1/p2; header body height is 7 mm on p5.
+- Suffix (LF)(SN) is not in the table but Note 1 on p5 states the product displays (LF)(SN) on a label.

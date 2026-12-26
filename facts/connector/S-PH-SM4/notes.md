@@ -1,0 +1,6 @@
+- ambient -25C..85C includes temperature rise in applying electrical current.
+- 2 A rating is for AWG #24; first listed crimp contact SPH-004T-P0.5S covers AWG #32 to #28 (SPH-002T-P0.5S covers #30 to #24).
+- p2 SMT side-entry layout viewed from above has opening pointing down and No. 1 circuit on the left (consistent with p4 front view).
+- lands.csv puts y=0 at bottom edge of solder tabs (0.2 mm below dashed front edge); tabs are 1.5x3.4 (y=0..3.4), signal pads use 5.5max. to 9min. (height 3.5, y=5.5..9) and width 1min.
+- p4 side view gives body depth 6 mm plus (2.6) mm rear slope/lead projection (mated depth (9.6) mm on p2); height is 5.5 mm.
+- Suffix (LF)(SN) is not in the table but Note 1 on p4 states the product displays (LF)(SN) on a label.
