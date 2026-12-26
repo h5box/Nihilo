@@ -20,8 +20,8 @@ part Grk112 {
     // 100 mohm are the most of a new one, at 1 A from 6 V; what is usual the sheet does not say.
     model {
         inductor coil COIL1 COIL2 henries 700mH dcr 225ohm
-        switch no COM NO ron 0.1ohm roff 100Mohm
-        switch nc COM NC ron 0.1ohm roff 100Mohm closed 1
+        switch no COM NO ron 0.1ohm roff 100Mohm arc 16V
+        switch nc COM NC ron 0.1ohm roff 100Mohm closed 1 arc 16V
     }
     behavior "grk.c" { symbol grk }
     rating { amps 25A; ambient -40C..105C }

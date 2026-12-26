@@ -1375,6 +1375,11 @@ nothing), heat, or the temperature of the chip on the hottest day that `limits {
 allows. Heat and average current are those of the worst second, however long the scenario goes
 on. Each is reported once, for the run in which it was worst.
 
+The `amps` of a capacitor with `esr` are held against the effective current, the root of the mean square, for that is what makers
+limit. It has to go on: what counts is the least that each of three stretches in a row had, of an eighth of the run or a second,
+and of a run of less than two seconds only the second half. What fills or empties the capacitor once is over by then. Most makers allow less below
+100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
+
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
 
@@ -1568,7 +1573,8 @@ differs by more. Then the coil may be too small, so that the current reaches a l
 swings. `nihilo sim <scenario> --exact` computes every pulse of the whole scenario, and `--wave` shows them.
 
 A part that gets more than its rating in the pulses, and not in their mean, is `S003`: that is an error, and nothing is packed for a
-factory. The diode of a converter is the usual one.
+factory. The diode of a converter is the usual one. What counts is the heat and the current of the whole scenario and what the pulses
+add to them in the stretch: a capacitor that is charged once in it is no matter of the pulses.
 
 ### S027 - Nothing holds a gate
 
@@ -1686,6 +1692,26 @@ package, with one step of the converter at its largest gain or its noise if that
 than 10 uV writes that, and the message is gone. Asked
 of parts that hear and answer on digital pins, and not of a pin that the part feeds itself: an amplifier or the output of a
 converter from numbers to volts reads back what it does, and nobody computes with that. S025 tells when `resolution` is there and the simulation cannot keep up with it.
+
+### S040 - A supply has another voltage than the one written down
+
+`net V3V3 3.3V` stands in the source, and in every run in which the harness feeds the device what it is made for this net ends more
+than a fifth away from it and never stayed within 5 % of it for 1 ms. All rules of `check` believe what is written, so what they said of the
+parts on this net holds for a voltage that it does not have. Usually the two resistors at the feedback of a regulator do not fit; or the
+net was given another voltage later, and its line was forgotten. Repair the one or write the other. A net that varies, `8V..30V`, is held
+against both its ends. Not looked at: a net that stays below half of its voltage in all runs, which may be switched off; one that a
+source of the harness feeds directly, see C003; one that supplies a part with a ground of its own; and the output of a bridge, on
+which one writes the most that it gets.
+
+### S041 - A promise counts on a chip that takes nothing
+
+A chip of the board has its supply and takes less than 100 pA from it while the scenario promises a small current with `expect current`,
+up to 10 mA, or at the end of one that says how long a battery `lasts`. No chip takes nothing: one that is switched off still takes 0.1 to
+50 uA, and in months in a cupboard that is the whole battery. Its package describes the chip at work and is silent about this. It is told where 100 uA for each such
+chip, an estimate, would break the promise, and where the promised current is what feeds the chip; elsewhere nothing is said. Look for the
+shutdown, standby or quiescent current in the datasheet, add its highest value to what `sim` shows, and write it into the `model` of the
+package, for example as `load off VIN GND amps 5uA` that the model of the part switches. Not looked at: what flows backwards into the output of
+a chip whose input is dead, chips whose current nobody counts, and promises beyond the first ones that ask for 64 voltages at a time.
 
 ## Layout, enclosure, physics
 
@@ -2305,7 +2331,8 @@ insulation that protects people: other standards ask for ten times as much there
 
 ### P012 - A contact carries more than it is made for
 
-What the runs send through a pin of a connector, against its `max`; `sim` says it as well as `fab`. An error if it is more over a
+What the runs send through a pin of a connector, or out of a supply that a chip makes for others, such as the 3.3 V of a USB bridge,
+against its `max`; `sim` says it as well as `fab`. An error if it is more over a
 whole scenario, or in one second more than the `peak-amps` of the part; a warning if a second had
 more than `max`, for nobody can tell whether it lasts. A contact that gets hot loses its spring, gets
 worse contact and hotter still. Take a larger connector, or share the current among several contacts.
@@ -2735,7 +2762,8 @@ with the others high, high with the others low, and at 1 kHz with the others hig
   is often blind because a pin sits on its node: a resistor between them, large against those of the node, or a barrier of its own helps.
 - A warning: a part of the harness said what the scenario promises that it never says, such as a model of a hand that calls "over 46C". A
   scenario may promise what only sound firmware keeps, so this decides nothing. What has to hold whatever the firmware does belongs into `safety`.
-- R003 beside it names other parts than the controller that the pins load beyond their ratings in the worst second, also as a warning.
+- R003 beside it names other parts than the controller that the pins load beyond their ratings, also as a warning: voltages and peaks at any
+  moment, heat and currents in the worst second. What the second half of a shorter scenario has of these counts as if it went on, for the firmware stays mad.
 
 Judged are scenarios with one device that `safety` does not call accidents, and only if something is promised in this sense; a promise after `when` only in scenarios
 in which that act comes. Currents and frequencies are averages over a second, or with `within` over a hundredth of a second and less. That nothing is found does not mean that there is nothing: a

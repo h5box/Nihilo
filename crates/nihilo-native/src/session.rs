@@ -11,8 +11,12 @@ use crate::board;
 use crate::body::{Motion, Moves};
 use crate::build::Image;
 use crate::number::{Numbers, all_values};
+use crate::quiet::{Probe, listen};
 use link::{Link, Request};
-use nihilo_ir::{Action, Design, Diag, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, SimReport, StimulusDef, Unit, format_si};
+use nihilo_ir::{
+    Action, CheckResult, Design, Diag, Expectation, Fidelity, LogLine, NetId, NodeReport, PartId, Scenario, Silence, SimReport,
+    StimulusDef, Unit, format_si,
+};
 use report::Layout;
 pub use report::Seen;
 pub use snapshot::Snapshot;
@@ -236,9 +240,19 @@ impl Known {
 #[derive(Clone, Debug)]
 struct Story {
     scenario: Scenario,
+    /// Behind so many expectations of its own the scenario has those that `probes` want.
+    own: usize,
+    probes: Vec<Probe>,
     /// When it began and when it ends, in picoseconds.
     origin: u64,
     end: u64,
+}
+
+struct Verdicts {
+    /// Each with its place in the source.
+    all: Vec<(usize, CheckResult)>,
+    /// The currents that were looked at, A, by device and place.
+    amps: Vec<(usize, usize, f64)>,
 }
 
 pub struct Session {
@@ -371,13 +385,16 @@ impl Session {
             None => 0,
             Some(s) => picoseconds(s).filter(|t| *t > 0).ok_or_else(|| wrong(format!("a picture every {s} s")))?,
         };
-        let request = self.known.scenario(sc, &o.waves, look_every, moves)?;
+        // What somebody asks too much is refused by what they wrote.
+        self.known.scenario(sc, &o.waves, look_every, moves)?;
+        let (scenario, probes) = listen(d, sc);
+        let request = self.known.scenario(&scenario, &o.waves, look_every, moves)?;
         let origin = self.now;
         let end = origin + picoseconds(sc.duration).unwrap_or(0);
         // The scenario before is over, whatever becomes of this one.
         self.story = None;
         self.tell(Request::Begin, &request)?;
-        self.story = Some(Arc::new(Story { scenario: sc.clone(), origin, end }));
+        self.story = Some(Arc::new(Story { scenario, own: sc.expects.len(), probes, origin, end }));
         self.spent = Duration::ZERO;
         Ok(())
     }
@@ -387,10 +404,24 @@ impl Session {
         let story = self.story.clone().ok_or_else(|| wrong("no scenario has begun"))?;
         let answer = self.ask(Request::Finish, &Writer::default())?;
         let mut r = Reader(&answer);
-        let Some((mut checks, mut nodes)) = self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?))) else {
+        let Some((Verdicts { all: mut checks, amps }, mut nodes)) =
+            self.read_checks(&mut r, &story).and_then(|c| Some((c, self.read_nodes(r)?)))
+        else {
             return Err(self.link.distrust());
         };
+        let probed: Vec<_> = checks.extract_if(.., |(source, _)| *source >= story.own).collect();
         for (node, (n, _)) in nodes.iter_mut().enumerate() {
+            let came_true = |source: usize| probed.iter().any(|(s, c)| *s == source && c.node == node && c.passed);
+            for q in story.probes.iter().filter(|q| q.all.iter().all(|i| came_true(*i))) {
+                let e = &story.scenario.expects[q.promise];
+                match n.silent.iter_mut().find(|s| s.text == e.text) {
+                    Some(s) => s.parts.push(q.part),
+                    None => {
+                        let amps = amps.iter().find(|a| (a.0, a.1) == (node, q.promise)).map_or(0.0, |a| a.2);
+                        n.silent.push(Silence { text: e.text.clone(), amps, parts: vec![q.part] });
+                    }
+                }
+            }
             checks.extend(expected_faults(&self.known.design, &story.scenario.expects, node, n));
         }
         checks.sort_by_key(|(source, _)| *source);
@@ -407,17 +438,20 @@ impl Session {
         })
     }
 
-    /// By device, each with its place in the source.
-    fn read_checks(&self, r: &mut Reader, story: &Story) -> Option<Vec<(usize, nihilo_ir::CheckResult)>> {
+    /// By device.
+    fn read_checks(&self, r: &mut Reader, story: &Story) -> Option<Verdicts> {
         let expects = &story.scenario.expects;
-        let mut all = Vec::new();
+        let (mut all, mut amps) = (Vec::new(), Vec::new());
         for node in 0..self.known.nodes {
             for _ in 0..r.u32()? {
                 let seen = Outcome::read(r)?;
+                if let Expectation::Amps { .. } = expects.get(seen.source)?.check {
+                    amps.push((node, seen.source, seen.amps(self.now)));
+                }
                 all.push((seen.source, seen.verdict(expects.get(seen.source)?, node, story.origin, self.now)));
             }
         }
-        Some(all)
+        Some(Verdicts { all, amps })
     }
 
     fn read_nodes(&self, mut r: Reader) -> Option<Vec<(NodeReport, Vec<Seen>)>> {

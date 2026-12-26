@@ -76,7 +76,7 @@ fn a_step_down_converter() {
 
 /// 24 V to 5 V and 2 A with the diode of the converter on the board. Its mean lies in the converter, so only the pulses
 /// say that a diode for 1 A gets more: (1 - 5 / 24) x 2 A = 1.58 A.
-fn with_diode(diode: &str, load: &str) -> Vec<(String, &'static str, f64)> {
+fn with_diode(diode: &str, beside: &str, load: &str) -> Vec<(String, &'static str, f64)> {
     let mut p = Project::detached();
     let source = format!(
         "use passive, power/lmr16030, diode/b5819w, diode/schottky, model/converter, world/bench-supply, world/bench-load\n\
@@ -85,7 +85,7 @@ fn with_diode(diode: &str, load: &str) -> Vec<(String, &'static str, f64)> {
          u: Lmr16030; u.VIN -- VIN; u.GND -- GND; u.EP -- GND; u.SW -- SW; u.BOOT -- BOOT; u.FB -- FB; u.EN -- VIN; u.RT_SYNC -- RT\n\
          VIN -- cin: Cap(10uF, volts: 50V) -- GND\n VOUT -- c1: Cap(22uF, volts: 25V) -- GND\n VOUT -- c2: Cap(22uF, volts: 25V) -- GND\n\
          SW -- cb: Cap(100nF) -- BOOT\n VOUT -- up: Res(100k) -- FB -- low: Res(18k) -- GND\n RT -- rt: Res(49.9k) -- GND\n\
-         catch: {diode}; catch.K -- SW; catch.A -- GND\n\
+         catch: {diode}; catch.K -- SW; catch.A -- GND\n {beside}\n\
          harness {{ psu: BenchSupply; psu.P -- VIN; psu.N -- GND; coil: Coil; coil.A -- SW; coil.B -- VOUT; \
          load: BenchLoad; load.P -- VOUT; load.N -- GND }}\n}}\n\
          scenario works for 40ms {{\n set psu.volts 24V over 1ms\n {load}\n}}\n"
@@ -106,16 +106,27 @@ fn with_diode(diode: &str, load: &str) -> Vec<(String, &'static str, f64)> {
 #[test]
 fn a_diode_that_only_pulses_burn() {
     let steady = "at 5ms set load.amps 2A over 1ms";
-    let found = with_diode("B5819w", steady);
+    let found = with_diode("B5819w", "", steady);
     println!("{found:?}");
     let amps = found.iter().find(|(who, what, _)| who == "catch" && *what == "average current").expect("1.6 A through a diode for 1 A").2;
     // It flows for 34.5 of the 40 ms.
     let want = (1.0 - 5.0 / 24.0) * 2.0 * 34.5 / 40.0;
     assert!((amps - want).abs() < 0.05 * want, "{amps} A, not {want} A");
     assert!(found.iter().any(|(who, what, _)| who == "catch" && *what == "heat"), "{found:?}");
-    let enough = with_diode("Schottky(3A)", steady);
+    let enough = with_diode("Schottky(3A)", "", steady);
     assert!(enough.is_empty(), "{enough:?}");
     // For 2 ms of 40 it bears that: no word of heat.
-    let short = with_diode("B5819w", "at 5ms set load.amps 2A over 1ms\n at 8ms set load.amps 0.1A");
+    let short = with_diode("B5819w", "", "at 5ms set load.amps 2A over 1ms\n at 8ms set load.amps 0.1A");
     assert!(short.iter().all(|(_, what, _)| what.starts_with("peak")), "{short:?}");
+}
+
+/// While the converter comes up a capacitor beside it is charged through a resistor: 10 uF x (24 V)2 / 2 = 2.9 mJ, once. Over
+/// the scenario that is less than its 0.1 W, in the stretch that is looked at pulse by pulse ten times as much, and by the
+/// mean of the pulses just as much: nothing that they do.
+#[test]
+fn what_happens_once_is_not_the_pulses() {
+    let beside = "net LATE\n net FULL\n LATE -- fills: Res(47) -- FULL -- store: Cap(10uF, volts: 50V) -- GND\n \
+                  harness { late: BenchSupply; late.P -- LATE; late.N -- GND }\n";
+    let found = with_diode("Schottky(3A)", beside, "at 4ms set late.volts 24V over 0.1ms\n at 5ms set load.amps 2A over 1ms");
+    assert!(found.is_empty(), "{found:?}");
 }

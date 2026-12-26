@@ -11,7 +11,8 @@
  *                      without current
  *     RELAY_OHMS       of the closed contact, as in the circuit
  *     RELAY_AMPS       direct current that a contact switches, NC like NO
- *     RELAY_DC_VOLTS   direct voltage up to which it does so: above, the arc stays
+ *     RELAY_DC_VOLTS   direct voltage up to which it does so: above, the arc stays. The switches of its circuit have
+ *                      the same as `arc`
  *
  * and then `const nh_model name = RELAY_MODEL("name");`.
  *
@@ -27,6 +28,8 @@
 #define RELAY_LOOK (250 * NH_US)
 /* Less current than this goes out by itself, whatever the voltage. */
 #define RELAY_ARC_AMPS 0.4
+/* By then the contacts stand as far apart as they do, and the circuit gives the arc its last volts. */
+#define RELAY_APART (1 * NH_MS)
 
 typedef enum { RELAY_AT_REST, RELAY_PULLING, RELAY_HELD, RELAY_FALLING } relay_phase;
 
@@ -35,6 +38,7 @@ typedef struct relay_side {
     uint8_t said;  /* bits of the list below */
     double amps;   /* the mean of some 100 ms: a surge heats little */
     double broken; /* amps that flowed when it opened, until that has been judged */
+    nh_time opened;
 } relay_side;
 
 typedef struct relay {
@@ -58,8 +62,10 @@ static inline double relay_between(nh_part *p, int a, int b) {
 }
 
 static inline void relay_side_set(nh_part *p, relay_side *s, int pin, bool closed) {
-    if (s->closed && !closed)
+    if (s->closed && !closed) {
         s->broken = relay_between(p, PIN_COM, pin) / RELAY_OHMS;
+        s->opened = nh_now(p);
+    }
     s->closed = closed;
 }
 
@@ -88,6 +94,9 @@ static inline void relay_side_judge(nh_part *p, relay_side *s, int pin, const ch
     if (s->broken > RELAY_AMPS && relay_first(s, RELAY_BREAKS))
         nh_fault(p, "%s opens with %.1f A, and can break %.0f A of direct current", name, s->broken,
                  (double)RELAY_AMPS);
+    if (!s->closed && nh_now(p) - s->opened < RELAY_APART)
+        return;
+    /* An arc that still burns has the volts of the open contact, one that went out leaves those of the supply. */
     if (!s->closed && s->broken > RELAY_ARC_AMPS && across > RELAY_DC_VOLTS && relay_first(s, RELAY_ARC))
         nh_fault(p, "%s opens with %.1f A and then has %.1f V across: above %.0f V of direct voltage the arc may stay",
                  name, s->broken, across, (double)RELAY_DC_VOLTS);
