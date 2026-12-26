@@ -30,7 +30,7 @@ fn judge<'a>(image: &Image, d: &'a Design, names: &[&str]) -> Judge<'a> {
 
 fn held(image: &Image, d: &Design, by: &Judge) -> Vec<Apart> {
     std::thread::scope(|s| {
-        let all: Vec<_> = by.iter().map(|(sc, full)| s.spawn(move || apart(d, full, &play(image, d, sc), None))).collect();
+        let all: Vec<_> = by.iter().map(|(sc, full)| s.spawn(move || apart(d, full, &play(image, d, sc), &[]))).collect();
         all.into_iter().map(|a| a.join().unwrap()).collect()
     })
 }
@@ -85,13 +85,13 @@ fn a_spoilt_form_is_refused() {
 fn what_comes_too_late_is_refused() {
     let Some((d, full)) = fake::example() else { return };
     let run = play(&full, &d, fake::scenario(&d, "boot"));
-    assert_eq!(apart(&d, &run, &run, None).wrong, Vec::<String>::new());
+    assert_eq!(apart(&d, &run, &run, &[]).wrong, Vec::<String>::new());
     let mut late = run.clone();
     late.nodes[0].lines.values_mut().flatten().for_each(|t| *t += 2e-3);
-    assert_eq!(apart(&d, &run, &late, None).wrong, ["something comes 2ms earlier or later than in full"]);
+    assert_eq!(apart(&d, &run, &late, &[]).wrong, ["something comes 2ms earlier or later than in full"]);
     let mut dark = run.clone();
     dark.nodes[0].frames.clear();
-    assert!(apart(&d, &run, &dark, None).wrong[0].starts_with("picture 1 of oled"));
+    assert!(apart(&d, &run, &dark, &[]).wrong[0].starts_with("picture 1 of oled"));
 }
 
 /// Pictures as they are seen every 20 ms. One that is being drawn is half of the one before and half of the one behind.
@@ -107,7 +107,7 @@ fn a_picture_that_is_being_drawn_is_none() {
     let with = |frames| {
         let mut small = run.clone();
         small.nodes[0].frames = frames;
-        apart(&d, &run, &small, None).wrong
+        apart(&d, &run, &small, &[]).wrong
     };
     assert_eq!(with(vec![of(1.0, dark), of(1.02, half), of(1.04, whole)]), Vec::<String>::new());
     // Quite another one, one that never gets ready, and one that comes too late.
@@ -127,7 +127,7 @@ fn readings_off_by_two_are_refused() {
         let mut other = run.clone();
         other.nodes[0].readings.iter_mut().flat_map(|r| &mut r.codes).for_each(|(_, code)| *code += by);
         assert!(other.nodes[0].readings.iter().any(|r| !r.codes.is_empty()));
-        apart(&d, &run, &other, None).wrong
+        apart(&d, &run, &other, &[]).wrong
     };
     assert_eq!(off(1), Vec::<String>::new());
     assert!(off(2)[0].starts_with("the converter tells "), "{:?}", off(2));
@@ -254,34 +254,34 @@ fn a_converter_may_be_one_step_off_and_not_two() {
         *run.nodes[0].consoles.get_mut("term").unwrap() = lines.replace(line, &other);
         run
     };
-    let wrong = |other: &SimReport, fine: Option<&SimReport>| apart(&d, &run, other, fine).wrong;
-    let readings = apart(&d, &run, &run, None).readings;
+    let wrong = |other: &SimReport, others: &[&SimReport]| apart(&d, &run, other, others).wrong;
+    let readings = apart(&d, &run, &run, &[]).readings;
     assert!(readings.all > 0 && readings.different == 0, "{readings:?}");
 
-    assert_eq!(wrong(&off(1), None), Vec::<String>::new());
-    let two = wrong(&off(2), None);
+    assert_eq!(wrong(&off(1), &[]), Vec::<String>::new());
+    let two = wrong(&off(2), &[]);
     assert!(two.iter().any(|w| w.starts_with("the converter tells ")), "{two:?}");
     // The full runs differ by as much among themselves.
-    assert_eq!(wrong(&off(2), Some(&off(2))), Vec::<String>::new());
+    assert_eq!(wrong(&off(2), &[&off(2)]), Vec::<String>::new());
 
-    assert_eq!(wrong(&figure(off(1)), None), Vec::<String>::new());
-    assert!(wrong(&figure(run.clone()), None)[0].starts_with("term reads "));
+    assert_eq!(wrong(&figure(off(1)), &[]), Vec::<String>::new());
+    assert!(wrong(&figure(run.clone()), &[])[0].starts_with("term reads "));
     // Behind it nothing comes later either, but behind a number that is a character longer.
     let from = lines.lines().position(|l| l == line).unwrap();
     let later = |mut run: SimReport| {
         run.nodes[0].lines.get_mut("term").unwrap().iter_mut().skip(from).for_each(|t| *t += 1.5e-3);
         run
     };
-    assert_eq!(wrong(&later(figure(off(1))), None), ["something comes 1.5ms earlier or later than in full"]);
+    assert_eq!(wrong(&later(figure(off(1))), &[]), ["something comes 1.5ms earlier or later than in full"]);
     let mut long = later(off(1));
     let other = lines.replace(line, &line.replacen("V=4.9", "V=14.9", 1));
     *long.nodes[0].consoles.get_mut("term").unwrap() = other;
-    assert_eq!(wrong(&long, None), Vec::<String>::new());
+    assert_eq!(wrong(&long, &[]), Vec::<String>::new());
     // Words are never another one.
     let mut other = off(1);
     let text = other.nodes[0].consoles.get_mut("term").unwrap();
     *text = text.replacen("V=", "W=", 1);
-    assert!(wrong(&other, None)[0].starts_with("term reads "));
+    assert!(wrong(&other, &[])[0].starts_with("term reads "));
 }
 
 /// What jumps may do so one look earlier or later. In between, or for two looks, it may not.
@@ -296,7 +296,7 @@ fn a_jump_may_be_read_one_look_later() {
         other
     };
     let first = told(&[0, 0, 2048, 2048, 2048]);
-    let wrong = |codes: &[u32]| apart(&d, &first, &told(codes), None).wrong;
+    let wrong = |codes: &[u32]| apart(&d, &first, &told(codes), &[]).wrong;
     assert_eq!(wrong(&[0, 2047, 2048, 2048, 2048]), Vec::<String>::new());
     assert_eq!(wrong(&[0, 0, 1, 2049, 2048]), Vec::<String>::new());
     assert_eq!(wrong(&[0, 0, 1000, 2048, 2048]).len(), 1);
@@ -313,9 +313,9 @@ fn the_current_of_a_cell_is_compared() {
     let mut other = run.clone();
     assert!(run.nodes[0].batteries[0].amps > 0.0);
     other.nodes[0].batteries[0].amps *= 1.04;
-    assert_eq!(apart(&d, &run, &other, None).wrong, Vec::<String>::new());
+    assert_eq!(apart(&d, &run, &other, &[]).wrong, Vec::<String>::new());
     other.nodes[0].batteries[0].amps *= 1.04;
-    let wrong = apart(&d, &run, &other, None).wrong;
+    let wrong = apart(&d, &run, &other, &[]).wrong;
     assert!(wrong.len() == 1 && wrong[0].contains(" A in full and "), "{wrong:?}");
 }
 
@@ -354,6 +354,28 @@ fn who_leaves_the_range_says_so() {
     assert_eq!(left(&more), Some((1.5, "it is 60 °C around it, and it was tried from 23 to 23 °C".into())));
 }
 
+/// Unplugged at 170 ms, the joint lives on its capacitors, and the charge in them adds up what its regulator takes. Of the energy that is
+/// gone half a second after the start 0.5 % may differ: 1 % was missing while the regulator, asleep between two looks, held what it
+/// takes for that of its last ones, which all fall into the same part of the firmware's loop.
+fn drains_as_in_full(d: &Design, full: &Image, form: &Image) {
+    let mut sc = fake::scenario(d, "remembers").clone();
+    sc.duration = 0.5;
+    sc.steps.retain(|s| s.at < sc.duration);
+    sc.expects.clear();
+    let net = d.net_called("VBUS").unwrap();
+    let o = RunOptions { waves: vec![net], ..RunOptions::default() };
+    let gone = |image| {
+        let how = SessionOptions { fidelity: Fidelity::Fast, nodes: sc.nodes, chain: sc.chain };
+        let r = run_scenario(&mut Session::start(image, d, &how).unwrap(), d, &sc, &o).unwrap();
+        let points = &r.nodes[0].waves.iter().find(|w| w.net == net).unwrap().points;
+        let at = |t: f64| points[points.partition_point(|p| p.0 < t) - 1].1;
+        at(0.171).powi(2) - at(0.499).powi(2)
+    };
+    let (whole, small) = (gone(full), gone(form));
+    println!("V^2 that are gone: {whole} in full, {small} in the small form");
+    assert!(whole > 300.0 && (small / whole - 1.0).abs() < 0.005, "{small} {whole}");
+}
+
 /// A joint of an arm: three half bridges, their driver, a motor on a bench and the loop of the firmware that reads its currents. In
 /// `wakes` the plug closes: a wire that rings with some picofarads behind a diode leaves -2 V there, and by how much the slow start of
 /// the supply begins with that decides when the controller does. `silence` begins to turn: a step of 1 us in the first pulses was 12 %
@@ -370,20 +392,27 @@ fn a_joint_turns_as_in_full() {
             let (d, form, full) = (&d, &form, &full);
             s.spawn(move || {
                 let sc = fake::scenario(d, name);
+                // As `nihilo small` judges it.
+                let moved = small::later(sc);
                 let runs = std::thread::scope(|s| {
-                    let run = |image, fidelity| s.spawn(move || play_with(image, d, sc, fidelity));
-                    [run(full, Fidelity::Fast), run(form, Fidelity::Fast), run(full, Fidelity::Fine)].map(|r| r.join().unwrap())
+                    let run = |image, sc, fidelity| s.spawn(move || play_with(image, d, sc, fidelity));
+                    let whole = [run(full, sc, Fidelity::Fast), run(full, sc, Fidelity::Fine)];
+                    let later = moved.as_ref().map(|sc| run(full, sc, Fidelity::Fast));
+                    let small = run(form, sc, Fidelity::Fast);
+                    (whole.map(|r| r.join().unwrap()), later.map(|r| r.join().unwrap()), small.join().unwrap())
                 });
-                let [whole, small, fine] = &runs;
-                let a = apart(d, whole, small, Some(fine));
+                let ([whole, fine], later, small) = &runs;
+                let judged = |small| small::judged(d, whole, small, Some(fine), later.as_ref());
+                let a = judged(small);
                 assert_eq!(a.wrong, Vec::<String>::new(), "{name}");
                 let mut weak = small.clone();
                 let shown = whole.nodes[0].nets[torque].held_max_volts;
                 weak.nodes[0].nets[torque].avg_volts -= 0.03 * shown;
-                let wrong = apart(d, whole, &weak, Some(fine)).wrong;
-                assert_eq!(wrong.len(), usize::from(shown > 0.0), "{name}: {wrong:?}");
+                let wrong = judged(&weak).wrong;
+                assert_eq!(wrong.iter().any(|w| w.contains("TORQUE")), shown > 0.0, "{name}: {wrong:?}");
                 assert_eq!(shown > 1.0, name == "silence", "{shown}");
             });
         }
+        s.spawn(|| drains_as_in_full(&d, &full, &form));
     });
 }

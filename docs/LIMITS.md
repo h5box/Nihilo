@@ -366,7 +366,8 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
   and what a sensor feels. A form that leaves its range is not repaired, the whole scenario is played again in full.
   On 26 December the small form was equal in all scenarios of `examples/sentinel` (8), `room-climate` (4), `wifi-lamp` (2) and of the blind boards
   `hand-warmer` (13), `freezer-door` (11), `busbar-thermometer` (15), `honey-scale` (18) and `light-bar` (10). Of `examples/joint24`, the board with a motor, it was not equal
-  in 6 of 25, among them `spun-by-hand` and `wrong-angle`, and it takes five to ten seconds there for one of the device, half as long as in full.
+  in 6 of 23: a frame of the bus or single readings of a current in `contact-welded`, `magnet-lost`, `spun-by-hand`, `stop-pin-held` and `wrong-angle`, and in `remembers` the
+  unplugged board goes off about a millisecond earlier; and it takes five to ten seconds there for one of the device, half as long as in full.
   Other boards have not been tried.
   Of the outputs of a controller the number of edges is compared (by 2 they may differ, for the last pulse), not their order. Of the frames of a bus nobody knows
   which bytes are numbers: a state that a program tells as a number may be off by 2 behind a reading that is another one, and nobody says so.

@@ -1779,7 +1779,9 @@ more. The current of the supply and that of each battery may differ by 5 %, and 
 on its bench, by 2 % of the most that it shows, on the average of the scenario.
 
 What a converter tells the firmware may differ by one step, for two voltages that are as near as one likes can lie at both sides of an edge
-between two steps. More is allowed only where the full runs with coarse and with fine tolerances differ by as much at the same pin. A voltage that jumps may be read one look
+between two steps. More is allowed only where full runs differ among themselves by as much at the same pin within 10 ms, or by what one in a
+hundred of their numbers there exceeds. These full runs are the one with coarse and the one with fine tolerances, and a third, in which all that the scenario
+does comes 71 us later: more than a small form is off by, so that chance in the moment of a reading shows. A voltage that jumps may be read one look
 earlier or later: then the number is what the full run has read just before or just behind.
 A frame of a bus that a computer shows as text, `181##1000F`, has numbers as bytes, and nobody says which they are. Behind such a reading each of its numbers
 may be off by 2, for one step of a converter is that and more in most units, or by as much as the full runs differ there.

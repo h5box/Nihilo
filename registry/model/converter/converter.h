@@ -130,6 +130,7 @@ typedef struct converter_state {
     int pulses;     /* that still have to come before the next pause */
     double integral;
     double drawn;
+    double fewest; /* amperes in the coil on the mean, with less of which it leaves out pulses */
     double ripple; /* amperes from the lowest to the highest in a period, where the coil never empties itself */
     double pushed; /* volts behind CONVERTER_COMP */
     double comp;   /* volts at it at the last decision; 0: it asked for nothing */
@@ -153,6 +154,9 @@ typedef struct converter_state {
     int calm;      /* periods in a row in which nothing happened */
     double before; /* amperes in the coil a period ago */
     bool slept;    /* the last decision is longer ago than a period */
+    nh_time lay;   /* since then */
+    int sleeps;    /* so many in a row, up to some, that nothing cut short, */
+    double rested; /* and the mean of the amperes at their ends */
 #ifdef CONVERTER_SHARES
     nh_time due; /* the next call of converter_wake() */
 #endif
@@ -449,6 +453,17 @@ static inline double converter_gain(const converter_numbers *k, converter_state 
 }
 #endif
 
+/* An average need not look at a load that stays the same in a circuit that tells when FB moves: its share stays too.
+ * Volts at FB that wake it, as a share of its value, periods that have to be calm before, and the longest time without
+ * a look: no multiple of the 40, 50, 62.5 or 100 us of a loop that controls something, or each look would meet the load
+ * at the same place of it. */
+#define CONVERTER_WAKES 0.006
+#define CONVERTER_CALM_PERIODS 8
+#define CONVERTER_SLEEPS (909 * NH_US)
+/* The mean is that of so many sleeps, and with fewer than the least of them that of the last periods. */
+#define CONVERTER_SLEEPS_COUNT 32
+#define CONVERTER_SLEEPS_LEAST 8
+
 /* A real chip compares the current at every moment and need not know the coil. This looks once in a
  * period and has to: the first pulse after a pause tells, for it starts from nothing. */
 static inline void converter_learn(const converter_numbers *k, converter_state *s, double in, double back, double amps,
@@ -477,6 +492,32 @@ static inline double converter_seen(const converter_numbers *k, converter_state 
     return amps > 0 ? amps : 0;
 }
 #endif
+
+/* Amperes that it takes for itself while so much flows, and on the average `mean`. */
+static inline double converter_draws(const converter_numbers *k, converter_state *s, double in, double carries,
+                                     double mean) {
+    double busy = s->share > 0 ? 1 : 0, heat = 0, ripple = s->ripple, fewest = s->fewest;
+#ifdef CONVERTER_DIODE
+    /* The part of the time in which there are pulses. For the rest the average counts the heat of a ripple that
+     * is not there. */
+    if (!s->switches && mean < fewest) {
+        carries = mean;
+        busy *= mean / fewest;
+        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
+    }
+#else
+    (void)mean;
+    if (s->averaged && carries < fewest) {
+        busy *= carries / fewest;
+        carries = fewest;
+        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
+    }
+#endif
+    double charge = k->charge_of_node && s->switches ? 0 : k->charge;
+    double drawn = k->quiet + busy * k->hertz * (charge + k->transition * carries);
+    /* Below nothing, if the average has counted more heat than the part itself needs. */
+    return drawn - (in > 0 ? heat / in : 0);
+}
 
 static inline void converter_run(nh_part *p, const converter_numbers *k, converter_state *s, double missing, double in,
                                  double back) {
@@ -654,29 +695,22 @@ static inline void converter_run(nh_part *p, const converter_numbers *k, convert
     }
 #endif
     converter_share(p, k, s, converter_between(share, 0, k->widest));
-    double busy = s->share > 0 ? 1 : 0, heat = 0, carries = amps > 0 ? amps : 0;
+    double carries = amps > 0 ? amps : 0;
+    s->fewest = fewest;
 #ifdef CONVERTER_DIODE
-    /* The part of the time in which there are pulses. For the rest the average counts the heat of a ripple that
-     * is not there. What flows in one period is not steady enough to tell. */
+    /* What flows in one period is not steady enough to tell. */
     s->flows += 0.1 * (carries - s->flows);
-    double mean = s->flows;
-    if (!s->switches && mean < fewest) {
-        carries = mean;
-        busy *= mean / fewest;
-        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
-    }
-#else
-    if (s->averaged && carries < fewest) {
-        busy *= carries / fewest;
-        carries = fewest;
-        heat = (1 - busy) * ripple * ripple / 12 * (s->share * k->high + (1 - s->share) * k->low);
-    }
 #endif
-    double charge = k->charge_of_node && s->switches ? 0 : k->charge;
-    double drawn = k->quiet + busy * k->hertz * (charge + k->transition * carries);
-    drawn -= in > 0 ? heat / in : 0;
-    /* Below nothing, if the average has counted more heat than the part itself needs. */
-    converter_draw(p, s, drawn);
+    if (s->slept) {
+        /* It falls asleep when little changes, so where a load comes and goes its last looks all meet the same part of
+         * that. What it finds when it wakes is at any place. */
+        if (nh_now(p) - s->lay >= CONVERTER_SLEEPS) {
+            s->sleeps += s->sleeps < CONVERTER_SLEEPS_COUNT;
+            s->rested += (carries - s->rested) / s->sleeps;
+        } else if (s->sleeps > CONVERTER_SLEEPS_LEAST) /* the load may be another one now */
+            s->sleeps = CONVERTER_SLEEPS_LEAST;
+    }
+    converter_draw(p, s, converter_draws(k, s, in, carries, s->flows));
 }
 
 /* A chip goes slower while its output is too low, so that the coil can lose what it got: at a quarter of the voltage by
@@ -709,12 +743,6 @@ static inline void converter_paces(nh_part *p, const converter_numbers *k, conve
     converter_later(p, s, n * period - early);
 }
 
-/* In a circuit that tells when FB moves, an average need not look at a load that stays the same: its share stays too.
- * Volts at FB that wake it, as a share of its value, periods that have to be calm before, and the longest time without
- * a look. */
-#define CONVERTER_WAKES 0.006
-#define CONVERTER_CALM_PERIODS 8
-#define CONVERTER_SLEEPS NH_MS
 static inline bool converter_sleeps(nh_part *p, const converter_numbers *k, converter_state *s, double missing) {
 #if defined(CONVERTER_COMP) || defined(CONVERTER_SS)
     (void)p, (void)k, (void)s, (void)missing;
@@ -732,8 +760,21 @@ static inline bool converter_sleeps(nh_part *p, const converter_numbers *k, conv
     s->before = s->amps;
     s->calm = calm ? s->calm + 1 : 0;
     s->slept = s->calm > CONVERTER_CALM_PERIODS && nh_call_when(p, CONVERTER_FB, CONVERTER_WAKES * k->volts);
-    if (s->slept)
-        converter_later(p, s, nh_now(p) + CONVERTER_SLEEPS);
+    if (s->slept) {
+        double mean = s->rested;
+        if (s->sleeps < CONVERTER_SLEEPS_LEAST) {
+#ifdef CONVERTER_DIODE
+            mean = s->flows;
+#else
+            mean = s->amps > 0 ? s->amps : 0;
+#endif
+        }
+        /* No period comes that could be a little off to the other side. */
+        s->drawn = converter_draws(k, s, nh_volts(p, PIN_VIN), mean, mean);
+        nh_tune(p, ELEM_SELF_AMPS, s->drawn);
+        s->lay = nh_now(p);
+        converter_later(p, s, s->lay + CONVERTER_SLEEPS);
+    }
     return s->slept;
 #endif
 }

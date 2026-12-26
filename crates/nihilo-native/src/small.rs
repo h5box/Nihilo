@@ -27,6 +27,12 @@ pub const LATE: f64 = 1e-3;
 pub const TICK: f64 = 1e-3;
 /// Seconds between two looks at the displays. A picture may come one look earlier or later.
 pub const LOOK: f64 = 0.02;
+/// Seconds by which [`later`] has all come later: more than a small form does, and no multiple of the 50 us of many loops.
+const LATER: f64 = 71e-6;
+/// Seconds before and behind a reading in which the full runs are asked by how much they differ.
+const AROUND: f64 = 10e-3;
+/// One reading in so many may be further off by noise than all others.
+const SELDOM: usize = 100;
 /// By so many edges a net may differ: the last pulse may lie at both sides of the end.
 const EDGES: u64 = 2;
 /// Amperes that nobody misses: what a board takes that sleeps.
@@ -204,25 +210,47 @@ pub struct Apart {
     /// What converters told, and the numbers in the texts.
     pub readings: Numbers,
     pub figures: Numbers,
-    /// The same between the full run with coarse and the one with fine tolerances, if that was there.
+    /// The same between the full run and the others in full, if there were some.
     pub readings_in_full: Option<Numbers>,
     pub figures_in_full: Option<Numbers>,
 }
 
-/// `full` and `small` are the same scenario. `fine` is the full run with fine tolerances: where two voltages lie at both sides of the
-/// edge between two steps of a converter it tells numbers that are one apart, however near they are, and where the full runs differ
-/// among themselves by more, so may the small form. Without `fine` one step is all.
-pub fn apart(d: &Design, full: &SimReport, small: &SimReport, fine: Option<&SimReport>) -> Apart {
+/// The same scenario, but whatever happens after its begin happens a little later. When a command comes while a loop of the firmware runs is
+/// left to chance, so what depends on it is no fault of the small form. `None` if nothing happens.
+pub fn later(sc: &Scenario) -> Option<Scenario> {
+    let mut late = sc.clone();
+    late.steps.iter_mut().filter(|s| s.at > 0.0).for_each(|s| s.at += LATER);
+    late.steps.retain(|s| s.at < sc.duration);
+    (late.steps != sc.steps).then_some(late)
+}
+
+/// A small form against all full runs of a scenario: with coarse tolerances, with fine ones and that of [`later`]. The first two are both
+/// right. Where a threshold lies between them, either may be what the small form does, so it is enough to be the same as one.
+pub fn judged(d: &Design, coarse: &SimReport, small: &SimReport, fine: Option<&SimReport>, later: Option<&SimReport>) -> Apart {
+    let apart_from = |one, other: Option<&SimReport>| apart(d, one, small, &other.into_iter().chain(later).collect::<Vec<_>>());
+    let first = apart_from(coarse, fine);
+    if first.wrong.is_empty() {
+        return first;
+    }
+    fine.map(|f| apart_from(f, Some(coarse))).filter(|a| a.wrong.is_empty()).unwrap_or(first)
+}
+
+/// `full` and `small` are the same scenario. `others` are more runs in full, one with fine tolerances and one in which all happens a
+/// little [`later`]. Where two voltages lie at both sides of the edge between two steps of a converter it tells numbers that are one
+/// apart, however near they are, and where the full runs differ among themselves by more, so may the small form. Without others one
+/// step is all.
+pub fn apart(d: &Design, full: &SimReport, small: &SimReport, others: &[&SimReport]) -> Apart {
     let mut out = Apart { scenario: full.scenario.clone(), ..Apart::default() };
     for (a, b) in full.checks.iter().zip(&small.checks).filter(|(a, b)| a.passed != b.passed) {
         out.wrong.push(format!("`{}`: {} in full, {} in the small form", a.text, a.measured, b.measured));
     }
     for (n, (a, b)) in full.nodes.iter().zip(&small.nodes).enumerate() {
-        one(d, a, b, fine.and_then(|f| f.nodes.get(n)), &mut out);
+        let others: Vec<&NodeReport> = others.iter().filter_map(|f| f.nodes.get(n)).collect();
+        one(d, a, b, &others, &mut out);
     }
-    if let Some(fine) = fine {
+    if !others.is_empty() {
         let (mut readings, mut figures) = (Numbers::default(), Numbers::default());
-        for (a, b) in full.nodes.iter().zip(&fine.nodes) {
+        for (a, b) in others.iter().flat_map(|other| full.nodes.iter().zip(&other.nodes)) {
             told(a, b).iter().flat_map(|(_, pairs)| pairs).for_each(|(_, a, b)| readings.add((*a).into(), (*b).into()));
             for (part, text) in &a.consoles {
                 figures_of(text)
@@ -326,12 +354,11 @@ fn frames_agree(a: &str, b: &str, loose: &BTreeMap<(String, usize), u64>) -> boo
         && frames_differ(&a, &b).into_iter().all(|(at, by)| by <= at.map(may).max().unwrap_or(0).max(IN_FRAME))
 }
 
-/// For each kind of frame and each byte in it by how much both full runs differ there at most.
-fn loose(full: &NodeReport, fine: Option<&NodeReport>) -> BTreeMap<(String, usize), u64> {
+/// For each kind of frame and each byte in it by how much the full runs differ there at most.
+fn loose(full: &NodeReport, others: &[&NodeReport]) -> BTreeMap<(String, usize), u64> {
     let mut out = BTreeMap::new();
-    let Some(fine) = fine else { return out };
-    for (part, text) in &full.consoles {
-        let other = fine.consoles.get(part).map_or("", String::as_str);
+    for (other, (part, text)) in others.iter().flat_map(|o| full.consoles.iter().map(move |c| (o, c))) {
+        let other = other.consoles.get(part).map_or("", String::as_str);
         for (a, b) in text.lines().zip(other.lines()) {
             let (Some((head, a)), Some((of, b))) = (frame(a), frame(b)) else { continue };
             if head != of || a.len() != b.len() {
@@ -358,10 +385,10 @@ fn longer(full: &NodeReport, small: &NodeReport) -> Option<f64> {
     full.consoles.iter().filter_map(of).reduce(f64::min)
 }
 
-fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, out: &mut Apart) {
-    let first = readings(d, full, small, fine, out);
+fn one(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], out: &mut Apart) {
+    let first = readings(d, full, small, others, out);
     let longer = longer(full, small);
-    let loose = loose(full, fine);
+    let loose = loose(full, others);
     for (part, text) in &full.consoles {
         let other = small.consoles.get(part).map_or("", String::as_str);
         let times = [full, small].map(|n| n.lines.get(part).cloned().unwrap_or_default());
@@ -394,7 +421,7 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeRepo
         out.wrong.push(format!("`{}` in full, `{}` in the small form", line(a.get(i)), line(b.get(i))));
     }
     full.log.iter().zip(&small.log).for_each(|(a, b)| out.came(a.at, b.at, longer));
-    pictures(d, full, small, fine, first, out);
+    pictures(d, full, small, others, first, out);
     for (net, (a, b)) in full.nets.iter().zip(&small.nets).map(|(a, b)| (a.edges, b.edges)).enumerate() {
         if first.is_none() && a.abs_diff(b) > EDGES && firmware_turns(d, net) {
             out.wrong.push(format!("{} goes up and down {a} times in full and {b} times in the small form", d.nets[net].name));
@@ -421,16 +448,24 @@ fn one(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeRepo
 }
 
 /// When the first converter told another number, s.
-fn readings(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, out: &mut Apart) -> Option<f64> {
+fn readings(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], out: &mut Apart) -> Option<f64> {
     if full.unread + small.unread > 0 {
         out.wrong.push("the converters told more numbers than are kept, so not all were compared".into());
     }
     let mut first: Option<f64> = None;
-    let among = fine.map(|f| told(full, f)).unwrap_or_default();
+    let among: Vec<Told> = others.iter().map(|o| told(full, o)).collect();
     let name = |pin: PinRef| format!("{}.{}", d.parts[pin.part].path, d.def(pin.part).pins[pin.pin].name);
     for (pin, pairs) in told(full, small) {
-        let own = among.iter().find(|(p, _)| *p == pin).map(|(_, own)| own.iter().map(|(_, a, b)| a.abs_diff(*b)).max().unwrap_or(0));
-        let most = own.unwrap_or(0).max(1);
+        let own: Vec<_> = among.iter().flatten().filter(|(p, _)| *p == pin).map(|(_, own)| own).collect();
+        // By how much the full runs differ around this moment, for a switch that turns somewhere else says nothing of it, or most of
+        // the time: that is noise, which is as much in the small form.
+        let mut all: Vec<u32> = own.iter().flat_map(|o| o.iter()).map(|(_, a, b)| a.abs_diff(*b)).collect();
+        all.sort_unstable();
+        let noise = all.get(all.len() - all.len().div_ceil(SELDOM).min(all.len())).copied().unwrap_or(0).max(1);
+        let most = |t: f64| {
+            let near = own.iter().flat_map(|o| &o[o.partition_point(|x| x.0 < t - AROUND)..o.partition_point(|x| x.0 <= t + AROUND)]);
+            near.map(|(_, a, b)| a.abs_diff(*b)).max().unwrap_or(0).max(noise)
+        };
         for (_, a, b) in &pairs {
             out.readings.add((*a).into(), (*b).into());
         }
@@ -438,11 +473,15 @@ fn readings(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&Nod
             first = Some(first.map_or(*at, |t| t.min(*at)));
         }
         // What jumps may do so one look earlier or later: then it is what the full run read just before or behind.
-        let jumps = |i: usize, b: u32| {
+        let jumps = |i: usize, b: u32, most: u32| {
             let near = &pairs[i.saturating_sub(1)..(i + 2).min(pairs.len())];
             near.iter().any(|(_, a, _)| a.abs_diff(b) <= most)
         };
-        let wrong = pairs.iter().enumerate().find(|(i, (_, a, b))| a.abs_diff(*b) > most && !jumps(*i, *b));
+        let mut apart = pairs.iter().enumerate().filter(|(_, (_, a, b))| a.abs_diff(*b) > 1);
+        let wrong = apart.find(|(i, (at, a, b))| {
+            let most = most(*at);
+            a.abs_diff(*b) > most && !jumps(*i, *b, most)
+        });
         if let Some((_, (at, a, b))) = wrong {
             out.wrong.push(format!("the converter tells {a} of {} in full and {b} in the small form, at {at:.6} s", name(pin)));
         }
@@ -484,16 +523,16 @@ impl Shown {
 
 /// Both were looked at at the same times. A picture may be quite another one only behind the first number `since` that a converter has
 /// told otherwise, and only if one of the full runs has shown it.
-fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, fine: Option<&NodeReport>, since: Option<f64>, out: &mut Apart) {
+fn pictures(d: &Design, full: &NodeReport, small: &NodeReport, others: &[&NodeReport], since: Option<f64>, out: &mut Apart) {
     let mut parts: Vec<usize> = full.frames.iter().chain(&small.frames).map(|f| f.part).collect();
     parts.sort_unstable();
     parts.dedup();
     for part in parts {
-        let (a, b, more) = (Shown::of(full, part), Shown::of(small, part), fine.map(|f| Shown::of(f, part)));
+        let (a, b, more) = (Shown::of(full, part), Shown::of(small, part), others.iter().map(|o| Shown::of(o, part)).collect::<Vec<_>>());
         let mut times: Vec<f64> = a.0.iter().chain(&b.0).map(|(at, _)| *at).collect();
         times.sort_by(f64::total_cmp);
         times.dedup();
-        let known = |p: &[u8]| a.ever(p) || more.as_ref().is_some_and(|m| m.ever(p));
+        let known = |p: &[u8]| a.ever(p) || more.iter().any(|m| m.ever(p));
         let wrong = |t: f64| {
             let alike = a.agrees(b.at(t), t) && b.agrees(a.at(t), t);
             !alike && !(since.is_some_and(|first| t >= first) && known(b.at(t)))

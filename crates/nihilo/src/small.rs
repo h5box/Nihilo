@@ -169,23 +169,20 @@ impl Small {
         // Whether the full runs agree among themselves is asked only where the small form does not agree with one.
         let open = |sc: &&Scenario| {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { return false };
-            let apart = small::apart(d, &a, &b, None);
+            let apart = small::apart(d, &a, &b, &[]);
             apart.readings.different > 0 || !apart.wrong.is_empty()
         };
         let doubtful: Vec<&Scenario> = scenarios.iter().copied().filter(open).collect();
         let fine = if doubtful.is_empty() { Vec::new() } else { play(&full, &doubtful, final_word(d)) };
+        let later: Vec<Scenario> = doubtful.iter().filter_map(|sc| small::later(sc)).collect();
+        let later = if later.is_empty() { Vec::new() } else { play(&full, &later.iter().collect::<Vec<_>>(), Fidelity::Fast) };
         let mut text = String::new();
         let mut all = Vec::new();
         let mut right = BTreeSet::new();
         for sc in &scenarios {
             let (Some(a), Some(b)) = (of(&whole, sc), of(&small, sc)) else { continue };
-            let fine = of(&fine, sc);
-            let mut apart = small::apart(d, &a, &b, fine.as_ref());
-            // Both full runs are right. Where a threshold lies between them, either may be what the small form does.
-            if let Some(f) = fine.filter(|_| !apart.wrong.is_empty()) {
-                let other = small::apart(d, &f, &b, Some(&a));
-                apart = if other.wrong.is_empty() { other } else { apart };
-            }
+            let (fine, later) = (of(&fine, sc), of(&later, sc));
+            let apart = small::judged(d, &a, &b, fine.as_ref(), later.as_ref());
             let pace = |r: &SimReport| r.seconds / r.host_seconds.max(1e-9);
             let verdict = if apart.wrong.is_empty() { "same" } else { "DIFFERS" };
             let _ = writeln!(
@@ -199,7 +196,7 @@ impl Small {
                 apart.amps
             );
             let numbers = |what: &str, small: &Numbers, full: Option<&Numbers>| {
-                let full = full.map_or(String::new(), |f| format!("; fine and coarse in full {} by {:.3}", f.different, f.most));
+                let full = full.map_or(String::new(), |f| format!("; among the full runs {} by {:.3}", f.different, f.most));
                 format!("  {what}: {} of {} differ, by {:.3} at most{full}\n", small.different, small.all, small.most)
             };
             if apart.readings.different > 0 {

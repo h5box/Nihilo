@@ -1063,16 +1063,19 @@ static void change_element(nh_circuit *c, int element, nh_time t) {
     int k = nh_design.element[element].cluster;
     if (k < 0)
         return;
+    cluster_state *s = &cluster_of(c)[k];
     refresh(c, element, t);
+    /* If a ramp has been cut short its end stays in the plan, and is looked for anew there. */
+    s->corner = earlier(s->corner, ramp_end(c, element, t));
     /* Bridges with the same coil or motor share its ripple. */
     const nh_element_def *e = &nh_design.element[element];
     if (e->choke >= 0) {
         int first = e->kind == NH_BRIDGE ? element : e->choke, i = first;
-        do
+        do {
             refresh(c, i, t);
-        while ((i = nh_design.element[i].mate) != first);
+            s->corner = earlier(s->corner, ramp_end(c, i, t));
+        } while ((i = nh_design.element[i].mate) != first);
     }
-    find_corner(c, k, t);
 }
 
 static void set_pin(nh_circuit *c, int pin, nh_time t, nh_out out, nh_out pull) {
