@@ -406,9 +406,11 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
         firmware: Vec::new(),
         libraries: Vec::new(),
         limits: Limits::default(),
+        safety: None,
         ..design.clone()
     };
-    let name = kept::name(&[&kept::device(&d), &format!("{o:?} {shown:?}")]);
+    let device = kept::device(&d);
+    let name = kept::name(&[&device, &format!("{o:?} {shown:?}")]);
     if let Some(l) = store.get(&name) {
         taken.add("boards laid out", (1, 1));
         return Ok(l);
@@ -425,10 +427,46 @@ pub fn laid_out(p: &Project, design: &Design, shown: &Shown, o: &LayoutOptions, 
     } else {
         taken.add("boards laid out", (0, 1));
     }
+    // What comes out never depends on the last board. It only says why there is another one.
+    let last = kept::name(&["last", &device, &format!("{o:?}")]);
+    if let Some(changed) = store.get(&last).and_then(|before| other_currents(design, &before, shown)) {
+        w.say(format!("the scenarios show other currents than for the last board, so it is laid out anew: {changed}"));
+    }
     w.say("placing and routing the board");
     let l = nihilo_fab::layout_for(design, shown, o, &mut |what| w.say(what))?;
     store.put(&name, &l);
+    store.put(&last, shown);
     Ok(l)
+}
+
+/// `HEAVY 4.2 A instead of 3.2 A`: what one board has to carry and the other had not, the largest first.
+fn other_currents(d: &Design, before: &Shown, now: &Shown) -> Option<String> {
+    let of = |all: &[(NetId, f64)], net: NetId| all.iter().find(|x| x.0 == net).map(|x| x.1);
+    let amps_told = |v: Option<f64>| v.map_or("no more than any track carries".into(), |v| format_si(v, Unit::Ampere));
+    let volts_told = |v: Option<f64>| v.map_or("no high voltage".into(), |v| format_si(v, Unit::Volt));
+    let mut out: Vec<(f64, String)> = Vec::new();
+    for (net, n) in d.nets.iter().enumerate() {
+        let amps = (of(&before.nets, net), of(&now.nets, net));
+        if amps.0 != amps.1 {
+            let text = format!("{} {} instead of {}", n.name, amps_told(amps.1), amps_told(amps.0));
+            out.push((amps.0.unwrap_or(0.0).max(amps.1.unwrap_or(0.0)), text));
+        }
+        let volts = (of(&before.volts, net), of(&now.volts, net));
+        if volts.0 != volts.1 {
+            out.push((0.0, format!("{} {} instead of {}", n.name, volts_told(volts.1), volts_told(volts.0))));
+        }
+    }
+    if out.is_empty() && before.most != now.most {
+        out.push((0.0, "the parts of a net share its current in another way".into()));
+    }
+    out.sort_by(|a, b| b.0.total_cmp(&a.0));
+    const TOLD: usize = 4;
+    let more = out.len().saturating_sub(TOLD);
+    let mut text = out.into_iter().take(TOLD).map(|x| x.1).collect::<Vec<_>>().join(", ");
+    if more > 0 {
+        text += &format!(" and {more} more");
+    }
+    (!text.is_empty()).then_some(text)
 }
 
 /// The test of finished boards, unless it was planned before for this circuit on this board.

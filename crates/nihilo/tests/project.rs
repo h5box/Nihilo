@@ -2233,6 +2233,48 @@ fn a_word_that_moves_keeps_the_board() {
     }
 }
 
+/// A promise says how the device is judged and nothing about its board. Whoever changes a current hears why the board is laid out anew.
+#[test]
+fn a_promise_that_changes_keeps_the_board() {
+    let dir = Dir::new("promise");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let text = std::fs::read_to_string(&main).unwrap();
+    // A wire that only passes through the board, from one terminal to the other.
+    let device = text[..text.find("scenario ").unwrap()]
+        .replace("use world/usb-host\n", "use world/usb-host\nuse world/bench-supply\nuse world/bench-load\nuse connector/screw-terminal\n")
+        .replace("    net GND ground\n", "    net GND ground\n    net HEAVY 12V\n    x: Screw2\n    x.P1 -- HEAVY; x.P2 -- GND\n    y: Screw2\n    y.P1 -- HEAVY; y.P2 -- GND\n")
+        .replace("    harness {\n", "    harness {\n        source: BenchSupply\n        source.P -- x.P1; source.N -- x.P2\n        heavy: BenchLoad\n        y.P1 -- heavy -- y.P2\n");
+    let draft = |amps: &str, safety: &str, volts: &str| {
+        let device = device.replace("    limits {\n", &format!("{safety}    limits {{\n"));
+        let scenario = format!(
+            "scenario draws for 1.2s {{\n    set source.volts 12V\n    at 100ms set heavy.amps {amps}\n    expect volts V3V3 {volts} from 400ms\n}}\n"
+        );
+        std::fs::write(&main, format!("{device}\n{scenario}")).unwrap();
+        let run = |args: &[&str]| {
+            let mut command = std::process::Command::new(env!("CARGO_BIN_EXE_nihilo"));
+            let made = command.current_dir(&dir.0).args(args).env("NIHILO_CACHE", dir.0.join("cache")).output().unwrap();
+            (serde_json::from_slice::<Value>(&made.stdout).unwrap(), String::from_utf8(made.stderr).unwrap())
+        };
+        let (played, _) = run(&["sim", "--exact", "--json"]);
+        assert_eq!(played["ok"], true, "{played:#}");
+        let (drawn, heard) = run(&["fab", "--draft", "--json"]);
+        assert_eq!(drawn["ok"], true, "{drawn:#}");
+        (drawn["result"]["placements"].clone(), heard.matches("placing and routing the board").count(), heard)
+    };
+    let first = draft("3.1A", "", "3.2V..3.4V");
+    assert_eq!(first.1, 1, "{}", first.2);
+    let promise = draft("3.1A", "    safety { temperature any ..150C }\n", "3.1V..3.5V");
+    assert_eq!((promise.1, &promise.0), (0, &first.0), "{}", promise.2);
+    let heavier = draft("4.1A", "", "3.1V..3.5V");
+    assert_eq!(heavier.1, 1, "{}", heavier.2);
+    assert!(
+        heavier.2.contains("the scenarios show other currents than for the last board, so it is laid out anew: HEAVY "),
+        "{}",
+        heavier.2
+    );
+}
+
 /// Three attacks left 356 MB on the disk, and nobody said so.
 #[test]
 fn what_stays_on_the_disk_is_told() {
