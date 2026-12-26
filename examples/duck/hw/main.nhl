@@ -102,7 +102,7 @@ assembly LeftYaw {
 
 assembly LeftHip {
     put LeftRollToPitch at -19.05mm -35mm 64.996mm glued
-    put Sts3215 as servo at -35.11mm 64.55mm 0mm turn x -90deg from back x glued
+    put Sts3215 as servo at -35.11mm 64.55mm 0mm turn x -90deg from back x pressed 0.05mm
 }
 
 assembly LeftThigh {
@@ -131,7 +131,7 @@ assembly RightYaw {
 
 assembly RightHip {
     put RightRollToPitch at -19.05mm 35mm 64.996mm glued
-    put Sts3215 as servo at -35.11mm -64.55mm 0mm turn x 90deg from back x glued
+    put Sts3215 as servo at -35.11mm -64.55mm 0mm turn x 90deg from back x pressed 0.05mm
 }
 
 assembly RightThigh {
