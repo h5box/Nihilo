@@ -73,6 +73,7 @@ not search longer than twenty minutes.
     git fetch origin main && git merge --no-edit origin/main
     python3 plan/reading/facts.py next N facts/
 
+Commit and push after every fifth part as well, so that nothing is lost when your allowance ends, and say so if a push is refused.
 Push to `reading/0N` and nowhere else, never with force, and nothing but what is below `facts/`. If the merge has brought a new item into
 forms.md, the check asks for it in your finished parts, too. Go on with the next block, until `next` says that nothing is left. When your
 allowance runs out, commit and push what there is, also a form that is only begun, and go on later with `next`.
