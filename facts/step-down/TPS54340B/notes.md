@@ -1,0 +1,10 @@
+- Addendum (p. 39) also lists .B lead-finish variants (omitted per rules); Op temp is -40..150 C.
+- Page 4 ESD table misprints "Charged device model (HBM)" for CDM (+/-500 V); p. 5 prints "EN pinS" and "RT/CLK pinS".
+- SW 10 ns transient abs max is -2..45 V (p. 4); Rec. Op. VIN min is VO+VDO (formula, p. 4), while EC table (p. 5) gives 4.5..42 V.
+- Page 1 says "Current Mode Control" without "peak", so control left as - (Fig. 3, p. 11 and p. 18 use high-side peak current limit).
+- Page 5 prints gM as 350 uS (also 350 uA/V on p. 18; soft-start gM is 77 uS); CLK mode fSW range is 160..2300 kHz.
+- Soft-start time is 2.1 ms at fSW=500 kHz and 0.42 ms at fSW=2.5 MHz (p. 6); p. 12 says 100% duty cycle with periodic BOOT refresh.
+- EN input current is -4.6 uA at VTH+50 mV (entered unsigned as 4.6 uA), -0.58/-1.2/-1.8 uA at VTH-50 mV, hysteresis -2.2/-3.4/-4.5 uA (p. 5).
+- Current limit is 4.5/5.5/6.8 A over all VIN and temps (5.2/5.5/5.85 A at VIN=12 V, TA=25 C); frequency foldback divides by 1, 2, 4, 8 (p. 15).
+- Fig. 32 (p. 22, 3.3 V/3.5 A) uses L=5.6 uH, COUT=100 uF, CIN=2x2.2 uF (4.4 uF); p. 26 requires at least 3 uF effective CIN.
+- DDA0008B (p. 46) metal pad copper is (2.95) x (4.9) mm; solder mask opening is (2.71) x (3.4) mm.
