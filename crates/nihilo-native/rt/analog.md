@@ -172,8 +172,7 @@ in it is still on its way: whatever is over sooner is no part of a mean. Where o
 middle by so little that the coil's current changes by less than 10 mA meanwhile, they are up to a quarter of a period.
 
 A cluster does not begin anew at all, except in `exact`, when a source behind a coil jumps by less than 10 mV, as that
-of a motor's model does every 10 us, or a load by so little that the capacitors of its net let it move by less than a
-hundredth of the band within a nanosecond.
+of a motor's model does every 10 us.
 
 **pmsm** From each terminal to a star point without a connection:
 
@@ -273,6 +272,11 @@ too much of a unit that is alone is put right in the next steps. That takes the 
 
 Nodes inside of a part that only resistors, coils, switches and sources lead to have no voltage of their own that a
 formula could get wrong, so they do not make steps shorter.
+
+What a cluster took from a net and what the net was told of it are compared whenever the two meet again. Where a net of
+1 µF or more is off by more than 0.3 V for that, at a current of more than 1 mA, the simulation ends and says so (S020).
+What stays below is made up for in the next steps. A signal cluster that slept for 0.15 s behind 62 Ω and a diode was seen
+to be off by 1.2 µC when its supply went: the last half millivolt counts for all of its sleep.
 
 What remains falls apart into **signal clusters** that share no free node. They see
 the supply nets as fixed voltages.
