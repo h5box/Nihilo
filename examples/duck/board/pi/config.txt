@@ -1,0 +1,17 @@
+# For /boot/firmware/config.txt of the Raspberry Pi Zero 2 W on the belly board: add these lines, then restart it.
+
+# The good serial port at pins 8 and 10, for the servos. Bluetooth is switched off for it.
+enable_uart=1
+dtoverlay=disable-bt
+
+# Which way is up and how fast the duck turns: duck_senses.py
+dtparam=spi=on
+
+# The board pulls pin 11 (GPIO17) low ten seconds before it switches off: the Pi shuts down by itself.
+dtoverlay=gpio-shutdown,gpio_pin=17,active_low=1,gpio_pull=up
+
+# The loudspeaker
+dtparam=audio=off
+dtoverlay=max98357a,sdmode-pin=4
+
+# In /boot/firmware/cmdline.txt take out `console=serial0,115200`, or the servos hear the messages of the start.
