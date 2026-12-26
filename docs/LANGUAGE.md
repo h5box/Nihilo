@@ -70,6 +70,18 @@ Ranges are `3.2V..3.4V`, `..300ns`, `1mA..`; a list is `[330, 470, 1k]`.
 **Names** have letters, digits, `_` and `-`, and begin with a letter or `_`. Pins and pads are called as in their
 datasheet, also `1B` or `3V3`; other signs need quotes: `pin 5 "D+" passive`, `u."D+" -- DP`.
 
+**Many of a kind.** `repeat n 1..60 { .. }` writes its block once for each number, in devices, machines and packages, and `$n` is that number:
+
+```
+repeat n 1..19 {
+    lamp$n: Lamp { on rail at $n*400mm-200mm 0mm 5mm }
+    cable c$n from lamp$n/j to lamp$n+1/j { length 400mm; section 0.5mm2 }
+}
+```
+
+In a name `$n` and `$n+1` stand for whole numbers, elsewhere `$n`, `$n*400mm-200mm` or `$r*20+$n-20` for a number. One `repeat` may stand in
+another. A text in quotes stays as it is.
+
 ## A device
 
 ```
@@ -765,6 +777,24 @@ firmware: numbers, words, texts. What is in it is called `drive1/q3`, `hub/V3V3`
   only if its switch is on.
 - A motor or a bought servo belongs to the device that it is wired to, `off-board` or in the `harness`, its weight to a link or unit. It
   turns a joint if its package has a `port` with a `shaft`.
+
+**A machine in a machine.** `use` takes the directory of a machine, too: a cabinet of twenty boards, a line of ten cabinets.
+
+```
+use cabinet
+machine Line {
+    link floor { box 9000mm x 1000mm x 100mm; mass 900kg }
+    repeat n 1..10 {
+        cabinet$n: Cabinet { on floor at $n*800mm-4400mm 0mm 100mm; without feed/bench; set pump/address.number $n }
+    }
+    cable main from cabinet1/feed/out to cabinet2/feed/in { length 2m; section 4mm2 }
+}
+```
+
+What is in it has one more stroke in its name, `cabinet3/pump`, its parts `cabinet3/pump/q3`, and that is how cables, stops and scenarios name it. `on` holds
+the link of it on which all others hang; `without`, `with` and `set` are those of a unit and count instead of what stands in its own source. Its links, joints, cables, stops and
+buses become part of the machine around it, so `check` holds every rule on every level; weight, currents, metres of cable and the price of the parts are those of all. Its
+scenarios stay where they are. Of its `limits` `mass` counts for itself, `ambient` has to cover that of the machine around it (J044), and for the rest those of the outermost count. `fed pump/V24` says in the inner machine that this supply comes from outside, so that it can be checked alone, too.
 
 **Links** do not bend. `box` and `cylinder` stand on their middle, up along z. With a `material` they are full: `aluminium`, `steel`,
 `PLA`, `PETG`, `ABS`, `ASA`. A `mass` counts instead, spread evenly. Measured values need no shapes: `mass 640g; centre 0mm 0mm 90mm;

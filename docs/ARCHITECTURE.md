@@ -238,7 +238,10 @@ until the model looks again, and throw back a joint that has run against its sto
 
 `Found::load` tells a device from a machine, `compile_machine` compiles each device once, as if it were alone,
 `check_machine` holds the laws that no device can know of itself. `nihilo_ir::machine` says of each field in which frame
-and unit it is. `Machine::device(unit)` is the design of a unit with its own macros and without the parts of its harness
+and unit it is. A machine that stands in a machine is gone after `compile_machine`: `Builder::within` puts its units, links, joints, cables, stops
+and buses into the lists of the outer one, with its name and a stroke in front, and each kind of device stays in `designs` once. So nothing behind the front end knows of levels, and no law can miss one. The
+name of a unit is all before the last `/`, for in a device no part has one in its path. `CompiledMachine::inner` keeps the inner machines as they are alone, for their own limits
+and for the hashes of a package. `Machine::device(unit)` is the design of a unit with its own macros and without the parts of its harness
 that a cable has replaced.
 
 `nihilo_native::Whole` makes one `Design` of all units, with the name of the unit in front (`elbow/q3`) and a part for

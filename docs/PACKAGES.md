@@ -348,6 +348,7 @@ names the pin whose voltage a converter compares with (C069).
   pulled backwards against its emitter (S003)
 - `leaks 0.22uA..40uA`: what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C (C072)
 - `wires 0.32mm2..2.1mm2`: copper that the contacts of a connector or its plug hold (J001)
+- `twin 0.5mm2`: a contact holds two wires together, each no thicker than this, as an RS-485 line needs that goes from board to board (J001)
 
 ## Where to buy it
 

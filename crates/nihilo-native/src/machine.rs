@@ -449,7 +449,7 @@ impl Whole {
         }
         let mut out = Diags::default();
         for (to, (volts, margin, from, r)) in worst {
-            let unit = |p: PinRef| d.parts[p.part].path.split('/').next().unwrap_or_default().to_string();
+            let unit = |p: PinRef| d.parts[p.part].path.rsplit_once('/').map_or("", |(unit, _)| unit).to_string();
             let text = format!(
                 "in `{}` the ground of `{}` is up to {} above that of `{}`: a low from {} may be none at {}, which bears {}",
                 r.scenario,

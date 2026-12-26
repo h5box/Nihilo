@@ -10,7 +10,7 @@ use crate::solid::{Form, Pose};
 use crate::{Action, Design, Expectation, NetId, PartId, Range, Span};
 use crate::{Unit as Measure, format_si};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub type UnitId = usize;
 pub type LinkId = usize;
@@ -40,6 +40,9 @@ pub struct Machine {
     pub cables: Vec<Cable>,
     pub stops: Vec<Stop>,
     pub buses: Vec<Traffic>,
+    /// Nets that get their supply from outside, as those of a machine do that is made to stand in another one.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub fed: Vec<(UnitId, NetId)>,
     pub scenarios: Vec<MachineScenario>,
     pub limits: MachineLimits,
     /// The assembly that is the whole body, in the order in which somebody puts it together.
@@ -467,6 +470,16 @@ impl Machine {
         let side = if t.closed - j.range.min <= j.range.max - t.closed { 1.0 } else { -1.0 };
         let opened = if j.kind == JointKind::Slide { t.thick } else { 2.0 * (0.5 * t.thick / t.lever).min(1.0).asin_() };
         (t.closed + side * opened, side)
+    }
+
+    /// The machines that stand in this one, on all levels: `line/cabinet3` is one if `line/cabinet3/pump` is the name of something.
+    pub fn parts(&self) -> BTreeSet<&str> {
+        let names = (self.units.iter().map(|x| &x.name))
+            .chain(self.links.iter().map(|x| &x.name))
+            .chain(self.joints.iter().map(|x| &x.name))
+            .chain(self.cables.iter().map(|x| &x.name))
+            .chain(self.stops.iter().map(|x| &x.name));
+        names.flat_map(|name| name.match_indices('/').map(|(i, _)| &name[..i])).collect()
     }
 
     pub fn design(&self, unit: UnitId) -> &Design {

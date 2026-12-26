@@ -22,6 +22,9 @@ DRAFTS = {"arm-driver", "brain", "joint24"}
 DEVICES = {"arm6": ["hub"]}
 # Each on a machine of its own, and `rest` is whatever is not named: the others, and the first hour with a new program.
 ALONE = ["arm6", "joint24"]
+# 62 boards at once take hours as long as each is played down to its last capacitor (plan/small.md), and they are those of
+# examples/blind, which is not copied here. `cargo test` checks it.
+LATER = {"busbars"}
 GROUPS = [*ALONE, "rest"]
 FIRST = [
     ["init", ".", "--name", "lamp"],
@@ -116,7 +119,7 @@ def run(out, group):
     if group == "rest":
         first_hour(nihilo, out, failed)
         talk(nihilo, out, failed)
-    examples = sorted(p.name for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file())
+    examples = sorted(p.name for p in EXAMPLES.iterdir() if (p / "nihilo.toml").is_file() and p.name not in LATER)
     if missing := (DRAFTS | set(DEVICES) | set(ALONE)) - set(examples):
         sys.exit(f"no example is called {missing}")
     # All before the first command: a machine has devices that stand beside it.

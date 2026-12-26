@@ -66,6 +66,12 @@ The span points at the brace that was left open.
 Blocks, lists and brackets may lie 64 levels deep in each other. Nobody writes that on
 purpose; look for a brace that was meant to close.
 
+### L014 - This cannot be repeated
+
+`repeat n 1..60 { .. }` writes its block sixty times, with 1 to 60 for `$n`. It needs a name, two whole numbers of which the second is not the smaller one, and a block, and writes
+no more than 10000 times. In the block `lamp$n` and `lamp$n+1` are names, `$n` and `$n*400mm-10mm` numbers; a text in quotes stays as it is. `evolve` cannot give a value to a
+single part that `repeat` has made: write that one out.
+
 ## Project and packages
 
 ### E001 - No project here, or one too many
@@ -885,7 +891,8 @@ microcontroller, and nobody gets firmware from both places.
 
 A cable ends at a part that is no connector, two cables are plugged into the same one, or a wire
 comes to a contact that the board leaves open. Give the board a connector for each cable; what
-passes a supply on needs two. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
+passes a supply on needs two. Contacts with screws may hold two wires, of cables that lead on to the next board: `twin 0.5mm2` in the `rating` of the
+connector says how thick each may be then. Or a wire is thinner or thicker than what the contacts hold: `section` of the cable
 against `wires` in the `rating` of the connector. Without `wires` in its package nobody compares them.
 
 ### J002 - A missing or wrong ground
@@ -907,7 +914,8 @@ The boards at the ends of a cable state voltages for this net that are more than
 No unit delivers power to nets that cables join, usually because `without` took the bench supply
 away: the machine needs a unit with the battery, or one that keeps its supply. If several units feed
 the same net, most often the bench supply of a device is still there; currents and losses are then
-worked out as if the first of them were alone.
+worked out as if the first of them were alone. `fed pump/V24` in a machine that is a part of a
+larger one says that it gets this supply from there; in the larger one it counts no more, and something has to feed it.
 
 A board may pass on what it gets by cable, through a switch, a fuse, a shunt or a regulator. If such
 boards feed each other in a ring, there is no source at all.
@@ -1356,6 +1364,11 @@ A note: a `drive` has numbers of a gear, such as `ratio` or `efficiency`, and no
 real gear lets the joint go to and fro, printed ones and cheap gear motors by degrees, and a program that waits for an exact angle, or takes a motor that
 turns without its joint for a fault, may work here and fail on the table. `backlash 0deg` says that none is meant. It is not asked of a `drive` that names
 only a shaft, though a servo has a gear inside.
+
+### J044 - A machine in air that it was not made for
+
+A machine that stands in another one says in its `limits` for which `ambient` it is made, or is taken to stand in a room of 15 to 35 °C, and the machine around it stands in warmer or colder
+air. Give the inner one the range that it will meet and check it alone: its devices are judged by their own limits.
 
 ## Firmware and simulation
 

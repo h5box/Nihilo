@@ -14,7 +14,7 @@ use crate::{Context, Done, Outcome, frame, prints, solids};
 use nihilo_fab::{Job, MachineCost, machine_cost};
 use nihilo_ir::machine::{Cable, Machine, MachineScenario, StopId, Wire};
 use nihilo_ir::*;
-use nihilo_lang::{MANIFEST_FILE, MachineProject, Project, Used, read_file};
+use nihilo_lang::{CompiledMachine, MANIFEST_FILE, MachineProject, Project, Used, read_file};
 use nihilo_mech::enclosure;
 use nihilo_motion::machine::{Moving, rotor};
 use nihilo_native::{build_firmware, final_word};
@@ -39,7 +39,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
     out.diags.extend(Diags(crate::hits::ranges(m, c.bodies.as_ref()).0.0.into_iter().filter(|x| x.severity > Severity::Note).collect()));
     let whole = frame.as_ref().map(|f| f.step(m)).transpose()?.flatten();
     // What is manufactured is the state in which the command began.
-    let source = state(project, &c.devices)?;
+    let source = state(project, &c)?;
     // All of them, so that everything that is wrong is known after one run.
     let mut complete = true;
     // It takes seconds where a package takes minutes.
@@ -96,7 +96,7 @@ pub fn fab(options: &Fab, project: &MachineProject, ctx: &mut Context) -> Done {
         out.failed |= !complete;
         return Ok(out);
     }
-    let now = state(project, &c.devices)?;
+    let now = state(project, &c)?;
     let touched = changed(&source, &now);
     if !touched.is_empty() {
         let text = format!("the source changed while the package was made: {}", touched.join(", "));
@@ -207,7 +207,20 @@ fn device(options: &Fab, used: &Used, ctx: &mut Context, out: &mut Outcome) -> R
 }
 
 /// The source of the machine and of all its devices, by path below its directory.
-fn state(p: &MachineProject, devices: &[Used]) -> Result<Source, Diags> {
+fn state(p: &MachineProject, c: &CompiledMachine) -> Result<Source, Diags> {
+    let mut out = own_state(p)?;
+    for i in &c.inner {
+        out.extend(own_state(&i.project)?.into_iter().map(|(file, hash)| (format!("{}/{file}", i.place), hash)));
+    }
+    for used in &c.devices {
+        let own = source_state(&used.project)?;
+        out.extend(own.into_iter().map(|(file, hash)| (format!("{}/{file}", used.place), hash)));
+    }
+    Ok(out)
+}
+
+/// Of a machine without its devices.
+fn own_state(p: &MachineProject) -> Result<Source, Diags> {
     let mut out = Source::new();
     for name in [MANIFEST_FILE, &p.manifest.hardware] {
         let bytes = read_file(&p.root.join(name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
@@ -217,10 +230,6 @@ fn state(p: &MachineProject, devices: &[Used]) -> Result<Source, Diags> {
     for name in files_below(&p.root, vec!["packages".into()])? {
         let bytes = read_file(&p.root.join(&name)).map_err(|e| Diag::error("T001", format!("cannot read {name}: {e}")))?;
         out.insert(name, sha256(&bytes));
-    }
-    for used in devices {
-        let own = source_state(&used.project)?;
-        out.extend(own.into_iter().map(|(file, hash)| (format!("{}/{file}", used.place), hash)));
     }
     Ok(out)
 }
@@ -509,7 +518,7 @@ pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags>
     let c = nihilo_lang::compile_machine(project);
     let build = project.root.join("build");
     // Without a package there is none of its pages, and `compared` says why.
-    let good = compared(&build, || state(project, &c.devices)).is_ok_and(|(_, diags)| diags.0.is_empty());
+    let good = compared(&build, || state(project, &c)).is_ok_and(|(_, diags)| diags.0.is_empty());
     let read = |_| {
         std::fs::read(build.join(DIR).join(IN_PACKAGE)).map_err(|e| Diag::error("T001", format!("cannot read {IN_PACKAGE}: {e}")).into())
     };
@@ -518,7 +527,7 @@ pub fn packaged_page(project: &MachineProject) -> Result<Option<Vec<u8>>, Diags>
 
 pub fn deploy(project: &MachineProject) -> Done {
     let c = nihilo_lang::compile_machine(project);
-    let (m, mut diags) = compared(&project.root.join("build"), || state(project, &c.devices))?;
+    let (m, mut diags) = compared(&project.root.join("build"), || state(project, &c))?;
     let stale = |p: &Project, u: &Used| p.lock != u.compiled.lock;
     for used in c.devices.iter().filter(|u| stale(&u.project, u)) {
         let text = format!("the packages of parts of {} are not those in its nihilo.lock", used.place);
