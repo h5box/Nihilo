@@ -245,7 +245,7 @@ instrument shows, only a look at the solder, are counted apart.
 
 - A resistance that climbs, because something behind a diode or a transistor fills, is read after the seconds that the step names.
 - Every socket gets a plug: buy the ones that `test/jig.md` names and lead each contact out on a wire. Nets without a test point or a round
-  hole get spots of bare copper, 1 mm wide, on the solder side where there is room; `test-points none` in `board` does without. `Q014` tells
+  hole get spots of bare copper, 1 mm wide, on the solder side where there is room, at the end of a track of up to 8 mm if nothing is free nearer; `test-points none` in `board` does without. `Q014` tells
   of a net out of reach worth a contact.
 - The jig types a line right after the answer to the last: a slow device answers when it is ready.
 - The jig talks through a serial adapter at two contacts. If the scenarios talk to a `Computer` that opens the USB serial port of the board,
