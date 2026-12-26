@@ -281,6 +281,12 @@ part stands there (P010). Order it yourself, with a pad that insulates.
 behind it, from the outside of the case. Its field is reckoned where the chip feels it (C076), and it stands in the list of what to
 buy. It is round and magnetized across, of `N35`, `N42`, `N45`, `N48` or `N52`.
 
+**`body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm [rot 90deg] above 3mm [weighs 47g]`** is something that lies over the board and is
+soldered to nothing: a cell, a motor, a weight. `at` is its middle, `above` its distance from the component side, `below` from the solder
+side. Parts that are too high for it stand elsewhere, 0.3 mm of air belong between; it has room beside screws and within the walls
+(C035, C077), the case becomes as high as it needs, and it counts in size, weight and picture. A cell that is a part of the
+circuit as well weighs twice if both say it: leave `mass` out there.
+
 **Layers.** `layers 4` has ground on the second and supplies on the third, `layers 6` two of ground and one for supplies.
 `copper` is that of the outer two, 35 or 70 um; inside it is 15.2. Six need `finish enig`. `stackup "JLC04161H-3313"` is
 another build, without the cheaper assembly service. docs/FAB.md lists them; C060 says what does not go together.

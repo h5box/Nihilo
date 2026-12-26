@@ -440,7 +440,7 @@ fn board(d: &Design, l: &Layout, outside: Option<&Outside>, weight: Option<&Weig
     let size = size.map(um);
     json!({
         "width_mm": d.board.width_mm, "height_mm": d.board.height_mm, "outer_mm": outer, "size_mm": size, "plugged_mm": outside.and_then(|o| o.plugged.as_ref()).map(|p| p.0.map(um)), "mass_g": weight.map(|w| w.grams.map(um)), "vias": l.vias.len(),
-        "tallest": d.tallest().map(|p| &d.parts[p].path),
+        "tallest": d.highest(),
         "windows_mm": d.windows_mm().into_iter().map(window).collect::<serde_json::Map<_, _>>(),
         "lights_mm": d.lights_mm().into_iter().map(light).collect::<serde_json::Map<_, _>>(),
         "tracks_mm": um(length), "unrouted": l.unrouted.len(), "unnamed": unnamed(d, l), "placements": l.placements.iter().map(place).collect::<Vec<_>>(),

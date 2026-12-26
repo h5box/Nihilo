@@ -100,6 +100,7 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     step("When the boards arrive", &mut p);
     s.arrival(&mut p);
     s.by_hand(&mut p);
+    s.loose(&mut p);
     s.solids(&mut p);
     s.unverified(&mut p);
     p.text()
@@ -656,6 +657,24 @@ impl<'a> Sheet<'a> {
             .collect();
         out.sort_by_key(|(id, _)| natural(&self.d.parts[*id].refdes));
         out
+    }
+
+    fn loose(&self, p: &mut Page) {
+        if !self.d.board.bodies.is_empty() {
+            p.title(2, "What lies over the board");
+        }
+        for l in &self.d.board.bodies {
+            let side = if l.side == Face::Bottom { "solder" } else { "component" };
+            let turned = if l.rot_deg == 0.0 { String::new() } else { format!(", turned by {} degrees", number(l.rot_deg)) };
+            p.say(format!(
+                "Fix the {} over the {side} side, {} mm from the board, its middle {} mm from the left and {} mm from the lower edge{turned}. \
+                 It may press on no part.",
+                l.name,
+                number(l.above_mm),
+                number(l.x_mm),
+                number(l.y_mm)
+            ));
+        }
     }
 
     fn by_hand(&self, p: &mut Page) {

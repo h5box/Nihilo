@@ -28,6 +28,7 @@ const BOARD_WORDS: &[&str] = &[
     "place",
     "text",
     "magnet",
+    "body",
     "test-points",
 ];
 
@@ -254,6 +255,21 @@ pub fn board_statement(n: &Syntax, at: &Span, b: &mut BoardSpec, stated: &mut St
             let watts = if a.eat("with") { a.positive(Unit::Watt)? } else { 0.0 };
             stated.insert(sink_name(b.heatsinks.len()), at.clone());
             b.heatsinks.push(HeatSink { side, x_mm, y_mm, width_mm, height_mm, to_air, through, watts });
+        }
+        // body "18650 cell" 65mm x 18mm x 18mm at 30mm 20mm rot 90 above 3mm weighs 47g
+        "body" => {
+            let name = a.string("what it is, in quotes")?.to_string();
+            let (w, h) = a.size2()?;
+            a.eat("x");
+            let size_mm = (w, h, a.size()?);
+            a.expect("at")?;
+            let (x_mm, y_mm) = (a.mm()?, a.mm()?);
+            let rot_deg = if a.eat("rot") { a.quantity(Unit::Degree)? } else { 0.0 };
+            let side = a.one_of("the side of the board that it lies on", &[("above", Face::Top), ("below", Face::Bottom)])?;
+            let above_mm = a.gap()?;
+            let mass_g = if a.eat("weighs") { Some(a.positive(Unit::Gram)?) } else { None };
+            b.bodies.push(LooseBody { name, side, size_mm, x_mm, y_mm, rot_deg, above_mm, mass_g });
+            stated.insert(LooseBody::said(b.bodies.len() - 1), at.clone());
         }
         "rules" => {
             const WORDS: &[&str] = &[

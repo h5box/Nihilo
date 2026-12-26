@@ -672,6 +672,13 @@ weakest piece of its grade, farthest away and at the highest `ambient`, and for 
 from where to where this magnet does. Left out: iron nearby, which bends the field, a magnet beside the axis, and one that has been so hot
 that it lost some for good (N35 from 80 °C). As a note, it says that nobody has named a magnet.
 
+### C077 - What lies over the board has no room
+
+A `body` in `board` says what lies over the board and is soldered to nothing. It lies over a hole whose screw has a head higher than the
+gap (counted as high as its thread is wide, as ISO 4762 has it; other heads are lower), over one where the enclosure is screwed together,
+in another `body`, or in a wall. The message says in which, the hint how far to move it. Parts in its way are told of by C035, or by F020
+in a finished layout.
+
 ### C060 - Nobody presses such a board
 
 Boards of four and six layers are made of sheets that the factory has, and `thickness`,

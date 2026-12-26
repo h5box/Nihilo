@@ -14,7 +14,6 @@ Somebody has these already, so they are only named: 01-24, 02-7, 05-15, 05-17, 0
 - The test of finished boards passes a `examples/room-climate` without its sensor of temperature and humidity, the part the device is for: the driver of the sensor knows that nobody answers, the jig's program never asks it. `fab` says so among what it does not find.
 
 - The jig of the test of finished boards has no CAN. 12 of the 14 scenarios of `examples/joint24` go on with messages from `hub`, so nothing that comes of them is tested, 44 % of the mistakes in assembly among it. A `hand` at the switch `end` changes little; what is missing is an adapter from USB to CAN in the jig, of which `test.py` sends and expects lines as it does of a terminal.
-- What stands on a board and does not belong to it, a cell in its band or a module on spacers, is not in the picture, and nobody compares its underside with the height of the parts below. Proposal: `load "18650 cell" 65mm x 18.5mm x 18.5mm at X Y ABOVE [rot 90deg] weighs 47g` in `board`. It has no pins, no line in the parts list and no pads. `view` draws it, the enclosure and the mass count it, the placer keeps parts that are higher than ABOVE less 0.5 mm from below it, and `check` tells of fixed ones that are (C035).
 - `examples/joint24`: P011, GND and `let_in.GATE`, up to 42 V apart, lie 0.20 mm from each other where 0.3 mm are advised, and four more like it; F029, the copper of VIN gets 24 K warmer than the board at 10 A, and eight more places. Both are only notes in the report.
 
 ## simulation
