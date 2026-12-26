@@ -86,6 +86,8 @@ sides. So for these two the program shows the network everything with left and r
 | asked to turn by 0.3 rad/s while it walks | 24 to 28°/s, 23 to 25°/s |
 | five wishes in a row: ahead, left on the spot, ahead and left, ahead and right, right on the spot; 21 cases of looks, weights and floors | nobody falls, leans 12.3° at most |
 | pushed by 0.7 Ns to any side while it turns to the left on the spot, two moments of a step, three looks | never falls, leans 11.9° at most |
+| on its main board as Nihilo simulates it, 7 s each: 0.5 rad/s to the left on the spot | 201°, leans 8.1° at most, none of 5600 answers missing; to the right it was 208° |
+| the same: 0.3 rad/s to the left, and to the right, while it is asked for 0.1 m/s | 201° and 153°, leans 10.7° at most, none of 11 200 answers missing |
 | asked to go backwards, aside, or for 0.05 m/s | stays where it is |
 | 36 cases for each look: weight times 0.9 to 1.15, floor 0.4 to 1.2, 0 to 0.15 m/s | nobody falls in 108 runs, leans 16° at most |
 | pushed while it walks, by 0.7 Ns to any side, nine moments of a step | never falls; by 0.9 Ns to the left or right never, ahead once of nine, back three times |
