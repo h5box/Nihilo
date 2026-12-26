@@ -429,7 +429,7 @@ impl<'a> Hits<'a> {
         let mut out = self.at_rest();
         out.0.extend(turning.iter().zip(&all).filter_map(|(&j, reach)| self.promised(j, reach)));
         let ends = |i: usize| all[i].each_ref().map(|r| (turning[i], r.free));
-        let mut seen = Vec::new();
+        let (mut seen, mut pairs) = (Vec::new(), Vec::new());
         for a in 0..turning.len() {
             for b in a + 1..turning.len() {
                 for (first, second) in ends(a).into_iter().flat_map(|x| ends(b).map(|y| (x, y))) {
@@ -443,6 +443,8 @@ impl<'a> Hits<'a> {
                         .flat_map(|p| self.meetings(p, &at))
                         .max_by(|x, y| x.1.thick_mm.total_cmp(&y.1.thick_mm));
                     seen.extend(met.map(|(pair, c)| {
+                        let joint = |(j, value): (usize, f64)| json!({ "joint": self.m.joints[j].name, "at": value });
+                        pairs.push(json!({ "joints": [joint(first), joint(second)], "links": self.named(pair), "deep_mm": c.thick_mm }));
                         let of = |(j, value): (usize, f64)| format!("{} {}", self.m.joints[j].name, self.shown(j, value));
                         format!("{} and {}: {}, {:.1} mm deep", of(first), of(second), self.named(pair), c.thick_mm)
                     }));
@@ -454,7 +456,7 @@ impl<'a> Hits<'a> {
                 format!("two joints at the ends of their ranges, all others at rest, and links stand in each other: {}", listed(&seen));
             let help = "each joint alone is free there, so no `range` helps: the firmware or the computer that leads has to keep out of these poses; \
                         `sim` tells for the way of a scenario";
-            out.push(Diag::note("J028", text).help(help));
+            out.push(Diag::note("J028", text).help(help).data(json!({ "pairs": pairs })));
         }
         out
     }

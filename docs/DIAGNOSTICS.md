@@ -1273,7 +1273,7 @@ Two shapes from files (`file` in a `solid`) that lie in each other at rest, with
 error comes where they do so more than 1 mm farther from the axis that turns than at rest, and says how much farther. These are looked at with one
 joint away from rest only.
 
-As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that.
+As a note: two joints at the ends of what each can reach alone, all others at rest, and links stand in each other. No `range` prevents that. The note names four pairs, and `--json` has all of them in `data.pairs`, with angles in rad or m.
 
 What is not looked at: three and more joints away from rest, and what lies between the ends of two. No point goes farther than 2 mm between two looks,
 and less than 0.1 mm counts as touching, so a gap that is too small for a screw head or a cable is not told.
@@ -1347,6 +1347,13 @@ beyond its `range`. The way is played all the same if only a range is broken. Wh
 A scenario puts something into the gap of a joint with `pinch`. As an error: the joint had already closed too far for it, so the thing was forced
 in, and its force is not that of the machine. Put it there earlier, or let the scenario begin with the joint open (`pose`). As a warning: the joint
 never came to it, and what the scenario expects of the force holds without having been tried.
+
+### J043 - A gear without play
+
+A note: a `drive` has numbers of a gear, such as `ratio` or `efficiency`, and not its `backlash`. `sim` then turns the joint as if the gear had none. A
+real gear lets the joint go to and fro, printed ones and cheap gear motors by degrees, and a program that waits for an exact angle, or takes a motor that
+turns without its joint for a fault, may work here and fail on the table. `backlash 0deg` says that none is meant. It is not asked of a `drive` that names
+only a shaft, though a servo has a gear inside.
 
 ## Firmware and simulation
 
@@ -2086,7 +2093,7 @@ or made from a `sheet`.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
-  meant.
+  meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest.
 
 - From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
   which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
@@ -2128,6 +2135,10 @@ in one another along the way it comes. Up to 0.03 mm count as touching. Put it `
 say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is `pressed 0.02mm`; the hint names a
 number with which it goes, up to 0.5 mm, if there is one. Pieces of the device are not held against one another: `solids` says from where to
 where each of them reaches.
+
+A board on a link with a skin is held against the solids there too. If one of them only stands for the board, the unit says `stand-in Board`; that has to be `bought`, in the body of that link, and
+where the board is, up to 1 mm (an estimate). As a warning: parts of the board reach farther than that beyond the box around the solid, and whether the board gets to its place was looked at
+with the solid.
 
 Lines about half a millimetre apart look for that, and closer ones for small parts: a corner that is thinner may slip through. Ways are straight,
 or straight and then one turn about one line: `put Lid swung y -8deg over -30mm 0mm 25mm` for a lid whose foot goes under a lip. While it turns,

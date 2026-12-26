@@ -1,0 +1,6 @@
+- This is the maker's sheet as a distributor serves it; it bears neither number nor date.
+- The board on page 1 is seen from the soldering side. From above, with the opening down, contact 1 is on the left (page 2).
+- Holes 0.7 mm, +0.1 and -0; the copper around them is drawn without a size.
+- One program drew these pages without any dimension: it lacked a Japanese font. PDFium has them.
+- 2 A only with AWG 24, and the range of temperature includes the warming by the current.
+- The number is printed as S2B-PH-K-S; (LF)(SN) stands on the label.

@@ -1,0 +1,42 @@
+// S003 "average current"
+// A tenth more than the 150 mA that it bears, at 5 V, for as long as it takes to get hot.
+use passive
+use power/tl431
+use world/bench-supply
+use world/bench-load
+
+device Wrong {
+    net MAIN 9V
+    net FIVE
+    net REF
+    net GND ground
+    u: Tl431ac
+    u.CATHODE -- FIVE -- top: Res(10k) -- REF -- low: Res(10k) -- GND
+    u.REF -- REF
+    u.ANODE -- GND
+    harness {
+        main: BenchSupply
+        main.P -- MAIN
+        main.N -- GND
+        // From the supply into the cathode.
+        push: BenchLoad
+        push.P -- MAIN
+        push.N -- FIVE
+        store: Store
+        store.P -- FIVE
+        store.N -- GND
+    }
+}
+
+// More than the 10 uF with which it may oscillate.
+part Store {
+    class harness
+    pin 1 P passive
+    pin 2 N ground
+    model { capacitor c P N farads 220uF esr 100mohm }
+}
+
+scenario carries for 1200ms {
+    set main.volts 9V
+    at 5ms set push.amps 165mA
+}

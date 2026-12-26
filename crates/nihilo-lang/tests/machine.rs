@@ -406,3 +406,22 @@ fn the_guide_has_every_word_of_machines() {
     }
     assert_eq!(missing, [""; 0]);
 }
+
+/// Numbers of a gear without its play are asked for, all joints at once. A shaft that is the joint itself has no gear.
+#[test]
+fn a_gear_that_nobody_says_the_play_of() {
+    let dir = project("play");
+    const GEAR: &str = "ratio 15 zero -3deg efficiency 90% stiffness 500Nm/rad backlash 0.2deg";
+    let said = |gear: &str| {
+        let c = compiled(&dir.0, &whole(&ARM.replace(GEAR, gear), ""));
+        assert!(c.machine.is_some(), "{:?}", c.diags);
+        c.diags.0.iter().filter(|d| d.code == "J043").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    for silent in ["ratio 15", "ratio 1 efficiency 100%"] {
+        let found = said(silent);
+        assert!(matches!(&found[..], [one] if one.contains("the gear has at turn,")), "{silent}: {found:?}");
+    }
+    for fine in ["", "zero 3deg", GEAR, "ratio 15 backlash 0deg"] {
+        assert_eq!(said(fine), [""; 0], "{fine}");
+    }
+}

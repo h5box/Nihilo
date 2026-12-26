@@ -121,14 +121,16 @@ impl<'a> Reader<'a> {
     }
 
     fn free(&self, name: &str, at: &Word) -> Read<()> {
-        let taken = self.out.steps.iter().any(|s| match s {
-            Step::Put(p) => p.name == name,
-            Step::Screws(s) => s.name == name,
+        // A name leads to one step, for what goes wrong is said with it.
+        let taken = self.out.steps.iter().find_map(|s| match s {
+            Step::Put(p) => (p.name == name).then_some("put"),
+            Step::Screws(s) => (s.name == name).then_some("screws"),
         });
-        if taken {
-            return Err(Diag::error("E041", format!("there is a step {name} already"))
+        if let Some(by) = taken {
+            let own = if at.text == "screws" { "`screws rim \"M3\" ..`" } else { "`put Bearing as front ..`" };
+            return Err(Diag::error("E041", format!("a `{by}` before this one is called {name} already"))
                 .at(&at.span)
-                .help("give this one a name of its own: `put Bearing as front ..`"));
+                .help(format!("`put` and `screws` share their names; give this one its own: {own}")));
         }
         Ok(())
     }

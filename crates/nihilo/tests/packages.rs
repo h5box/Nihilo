@@ -100,11 +100,15 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     project.registry = registry.clone();
     project.registry.add_dir(&t.dir.join("packages"));
     let mut wanted = BTreeSet::new();
+    let mut words: Vec<String> = Vec::new();
     if let Some(file) = &t.wrong {
         project.manifest.device.hardware = format!("wrong/{file}");
         let text = project.source(&format!("wrong/{file}")).map_err(|d| vec![shown(&d)])?;
         let first = text.lines().next().unwrap_or_default();
-        wanted = first.trim_start_matches('/').split_whitespace().map(String::from).collect();
+        // `// S003 "average current"`: with words that one of its findings has to say, where a code tells of several things.
+        let pieces: Vec<&str> = first.trim_start_matches('/').split('"').collect();
+        wanted = pieces.iter().step_by(2).flat_map(|p| p.split_whitespace()).map(String::from).collect();
+        words = pieces.iter().skip(1).step_by(2).map(|w| w.to_string()).collect();
         let is_code =
             |c: &String| c.len() == 4 && c.starts_with(|x: char| x.is_ascii_uppercase()) && c[1..].bytes().all(|b| b.is_ascii_digit());
         if wanted.is_empty() || !wanted.iter().all(is_code) {
@@ -143,9 +147,10 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     }
     let codes: BTreeSet<String> = found.iter().map(|d| d.code.clone()).collect();
     let missing = wanted.difference(&codes).map(|c| format!("{c} was not found"));
+    let unsaid = words.iter().filter(|w| !found.iter().any(|d| d.message.contains(*w))).map(|w| format!("nothing says \"{w}\""));
     let more =
         found.iter().filter(|d| d.severity > Severity::Note && !wanted.contains(&d.code)).map(|d| format!("also found: {}", shown(d)));
-    let all: Vec<String> = missing.chain(more).collect();
+    let all: Vec<String> = missing.chain(unsaid).chain(more).collect();
     if all.is_empty() { Ok(()) } else { Err(all) }
 }
 
@@ -455,14 +460,6 @@ fn marks(def: &PartDef) -> Vec<String> {
     out
 }
 
-/// The current of a part is that of the first element of its model, and copper and heat are judged by it: of a regulator
-/// that has to be what goes through it, not what it takes when it is off.
-fn counts_the_wrong_current(d: &PartDef, model: &[Element]) -> Option<String> {
-    let regulates = d.class == PartClass::Regulator && model.iter().any(|e| e.kind == ElementKind::Ldo);
-    let first = model.first().filter(|_| regulates)?;
-    (first.kind == ElementKind::Load).then(|| format!("`load {}` stands before what carries its current", first.name))
-}
-
 /// What limits cannot be, whatever the document says: found without a second reader, and the only
 /// guard of a number that the package has derived itself.
 fn impossible(d: &PartDef) -> Vec<String> {
@@ -527,8 +524,7 @@ fn limits_do_not_contradict_each_other() {
             let all = if p.variants.is_empty() { std::slice::from_ref(&p.def) } else { &p.variants[..] };
             for (i, def) in all.iter().enumerate() {
                 let name = p.rows.get(i).map_or(&def.name, |(_, s)| &s.mpn);
-                let all = impossible(def).into_iter().chain(p.elements.get(i).and_then(|model| counts_the_wrong_current(def, model)));
-                wrong.extend(all.map(|w| format!("{path}: {name}: {w}")));
+                wrong.extend(impossible(def).into_iter().map(|w| format!("{path}: {name}: {w}")));
             }
         }
     }
@@ -718,6 +714,30 @@ fn a_knob_for_an_error_says_which_way_it_goes() {
     }
     wrong.dedup();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The first element of a circuit stands for its part: S003 judges the rating by it where there is no model in C, and the sums for the
+/// copper follow it from pin to pin in any part. The few microamperes of a `load` there hide whatever flows through the rest.
+#[test]
+fn what_is_rated_is_the_first_element() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = BTreeSet::new();
+    let carries = |e: &Element| {
+        use ElementKind::*;
+        matches!(e.kind, Ldo | Switch | Nmos | Pmos | Npn | Pnp)
+    };
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in info.parts.iter().filter(|p| p.def.ratings.amps.is_some()) {
+            let mut elements = part.elements.iter().flatten();
+            let Some(first) = elements.next() else { continue };
+            let hides = matches!(first.kind, ElementKind::Load | ElementKind::Supply);
+            if hides && (part.def.behavior.is_none() || elements.any(carries)) {
+                wrong.insert(format!("{package}: {} of {}", first.name, part.def.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "nobody judges what flows through these: {wrong:#?}");
 }
 
 /// `iq` of an `ldo` is gone together with its enable. A chip that takes nothing while it is off makes every promise for months in a

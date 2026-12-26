@@ -33,7 +33,7 @@ pub fn swept(all: &[Mesh], way: Way) -> Option<(Mesh, f64)> {
         Way::Slides { axis, from, to } => slid(&all, unit(axis), from.min(to), from.max(to)),
         Way::Turns { at_mm, axis, from, to } => turned(&all, at_mm, unit(axis), from.min(to), from.max(to)),
     };
-    grid.away(&mut cells);
+    grid.away(&mut cells, FAR);
     let level = |i: usize| f64::from(cells[i]).sqrt() - AROUND;
     Some((surface(&grid, level), (AROUND + 1.3) * grid.cell))
 }

@@ -20,7 +20,7 @@
 #define PAUSE_MS 800
 #define LOUD 500      /* permille of the time that the coil is on */
 #define FAINT 250     /* half the heat, for a steady tone */
-#define BEEP_MS 60000 /* at most, if nobody presses the button */
+#define BEEP_MS 60000 /* at most, if nobody presses the button or says mute */
 #define DEBOUNCE_MS 20
 #define SUPPLY_LOW_MV 4400
 #define WATCHDOG_MS 4000
@@ -154,6 +154,8 @@ static void receive(void) {
         if (text_equal(line, "mute")) {
             if (alarm == SOUNDING)
                 set_alarm(MUTED);
+            else if (beep_end)
+                beep(false);
         } else if (text_equal(line, "beep")) {
             if (alarm != SOUNDING)
                 beep(true);

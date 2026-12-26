@@ -36,6 +36,7 @@ device TRt9013Test {
     shut_2.GND -- GND
     shut_2.VOUT -- open_shut_2: Cap(1uF) -- GND
     VSHUT -- c_shut: Cap(1uF) -- GND
+    VSHUT_2 -- c_shut_2: Cap(1uF) -- GND
 
     harness {
         bench_shut: BenchSupply

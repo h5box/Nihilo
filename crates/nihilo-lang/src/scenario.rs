@@ -22,6 +22,15 @@ pub fn find_part(d: &Design, arg: &Arg) -> Result<PartId, Diag> {
     })
 }
 
+/// The nets that a name may mean that begins with a part or a module: those that end there, without the supplies.
+fn nets_at(d: &Design, name: &str) -> Vec<String> {
+    let Some((at, _)) = name.rsplit_once('.') else { return Vec::new() };
+    let within = |path: &str| path.strip_prefix(at).is_some_and(|rest| rest.is_empty() || rest.starts_with('.'));
+    let pins = d.parts.iter().filter(|p| within(&p.path)).flat_map(|p| p.pins.iter().flatten());
+    let nets: BTreeSet<NetId> = pins.copied().filter(|n| d.nets[*n].kind == NetKind::Signal).collect();
+    nets.into_iter().map(|n| format!("`{}`", d.nets[n].name)).collect()
+}
+
 pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
     let name = match &arg.value {
         Value::Path(p) => p.dotted(),
@@ -39,6 +48,10 @@ pub fn find_net(d: &Design, arg: &Arg) -> Result<NetId, Diag> {
             return e.help(format!("give it one: `net X` and `X -- {name}`"));
         }
         let e = Diag::error("E040", format!("there is no net `{name}`")).at(&arg.span);
+        let there = nets_at(d, &name);
+        if !there.is_empty() {
+            return e.help(format!("at that part there end {}", there.join(", ")));
+        }
         match closest(&name, d.nets.iter().map(|n| n.name.as_str())) {
             Some(c) => e.help(format!("did you mean `{c}`?")),
             None => e.help("use a net name, a function label or `part.PIN`"),

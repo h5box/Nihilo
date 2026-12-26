@@ -30,6 +30,7 @@ jobs:
       - run: rustup toolchain install 1.100.0 --profile minimal -c clippy -c rustfmt && rustup default 1.100.0
       - run: cargo fmt --check
       - run: git ls-files '*.c' '*.h' | grep -v font8x8.h | xargs clang-format-18 --dry-run -Werror
+      - run: python3 plan/reading/test_facts.py
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
       # The oldest Rust that Cargo.toml promises.
