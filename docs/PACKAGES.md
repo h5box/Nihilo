@@ -336,6 +336,7 @@ names the pin whose voltage a converter compares with (C069).
 - `standoff 5V`: of a surge clamp, the highest voltage at which it does nothing
 - `gate 20V`: how far a gate may stand from its source, either way (C073, S003); `base 6V`: how far the base of a bipolar transistor may be
   pulled backwards against its emitter (S003)
+- `hot 1.5`: of a field-effect transistor, how many times its resistance at 25 °C it has at 125 °C, from the table or the normalized curve
 - `leaks 0.22uA..40uA`: what a typical diode lets through backwards at some 5 V, at 25 °C and at 100 °C (C072)
 - `wires 0.32mm2..2.1mm2`: copper that the contacts of a connector or its plug hold (J001)
 

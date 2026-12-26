@@ -6,7 +6,7 @@
 
 use nihilo_ir::{
     Design, DesignRules, Diag, Element, ElementKind, Face, Fidelity, Footprint, Layout, Need, Net, NetKind, Pad, PadKind, PartClass,
-    PartDef, PinDef, PinKind, PinRef, Placement, Severity, Sourcing,
+    PartDef, PinDef, PinKind, PinRef, Placement, Range, Severity, Sourcing,
 };
 use nihilo_lang::{PackageInfo, Project, Registry, TESTS, compile, describe};
 use nihilo_native::build::build_for;
@@ -714,6 +714,54 @@ fn a_knob_for_an_error_says_which_way_it_goes() {
     }
     wrong.dedup();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// The error at rest of a sensor of motion is mostly given as a typical number or as one standard deviation, and whoever takes that for
+/// the end proves nothing for one piece in three: its words say which it is, and a knob goes four times as far where it is no limit.
+#[test]
+fn an_error_at_rest_says_what_kind_of_number_it_is() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for package in chosen(&project.registry).iter().filter(|p| p.starts_with("imu/")) {
+        let info = describe(&project, package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in &info.parts {
+            for x in part.def.stimuli.iter().filter(|x| x.name.ends_with("_bias")) {
+                let most = if x.brief.contains("the most that the datasheet allows") {
+                    1.0
+                } else if x.brief.contains("no limit") || x.brief.contains("one standard deviation") {
+                    4.0
+                } else {
+                    f64::NAN
+                };
+                let whole = Some(Range::new(-most, most));
+                if x.range != whole || x.bench != whole {
+                    wrong.push(format!("{}.{} \"{}\"", part.def.name, x.name, x.brief));
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{wrong:#?}");
+}
+
+/// A transistor at the end of its rating is warm, and conducts worse than its curve at 25 °C.
+#[test]
+fn a_transistor_says_how_it_conducts_when_it_is_hot() {
+    // Their documents say nothing of it.
+    const SILENT: [&str; 2] = ["M2n7002", "Bss84"];
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = Vec::new();
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in info.parts.iter().filter(|p| p.def.class == PartClass::Transistor && !p.def.is_virtual()) {
+            let field = part.elements.iter().flatten().any(|e| matches!(e.kind, ElementKind::Nmos | ElementKind::Pmos));
+            // Silicon between 20 and 100 V: the curves of the makers lie between these.
+            let good = part.def.ratings.hot.map_or(SILENT.contains(&part.def.name.as_str()), |h| (1.2..2.2).contains(&h));
+            if field && !good {
+                wrong.push(format!("{package}: {}", part.def.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "no `hot` in `rating`: {wrong:?}");
 }
 
 /// A part without a model of its own is judged by the first element of its circuit (docs/PARTS.md): the few microamperes of a

@@ -630,6 +630,9 @@ pub struct Ratings {
     /// bipolar one from its emitter, which only the way backwards can reach.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gate_volts: Option<f64>,
+    /// The resistance of a field-effect transistor that is on, at 125 °C over that at 25 °C.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hot: Option<f64>,
 }
 
 /// A knob the outside world turns while the device runs: a finger on a button,

@@ -186,6 +186,9 @@ fn part(s: &mut String, p: &PartInfo) {
     if !limits.is_empty() {
         let _ = writeln!(s, "  survives {}", limits.join(", "));
     }
+    if let Some(times) = r.hot {
+        let _ = writeln!(s, "  conducts with {times} times its resistance at 125°C");
+    }
     if let Some(w) = r.wires_m2 {
         let end = |v: f64| if v.is_finite() { ((v * 1e9).round() / 1e3).to_string() } else { String::new() };
         let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));

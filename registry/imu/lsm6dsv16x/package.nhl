@@ -39,8 +39,8 @@ part Lsm6dsv16x {
     stimulus gyro_z 0 -5000..5000 bench 0..0 "rotation about z in degrees a second, counter-clockwise from above"
     stimulus temperature 25C -40C..85C "of the chip"
     // What one piece differs from another in.
-    stimulus accel_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the 12 mg of the datasheet too much"
-    stimulus gyro_bias 0 -1..1 bench -1..1 "error at rest; 1: every axis reads the degree a second of the datasheet too much"
+    stimulus accel_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 12 mg too much, one standard deviation in the datasheet, which one piece in three exceeds"
+    stimulus gyro_bias 0 -4..4 bench -4..4 "error at rest; 1: every axis reads 1 degree/s too much, one standard deviation in the datasheet, which one piece in three exceeds"
     stimulus noise 1 0..3 bench 0..1 "1: as much as the datasheet calls typical"
     // Its headers are those of the other sensors of motion.
     behavior "imu/six-axis/lsm6dsv.c" { symbol lsm6dsv_model; supply Vdd on 1.6V off 1.5V }
