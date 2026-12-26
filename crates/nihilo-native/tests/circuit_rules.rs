@@ -2436,7 +2436,7 @@ fn failures_are_explained() {
         (format!("inject {net} discharge 1000 0 330"), "nothing can be injected into OUT with these values"),
         ("inject 99 source 1 1".into(), "nothing can be injected into a net that is not there"),
         ("ambient nan 0".into(), "the ambient temperature is no number"),
-        ("open 64 1".into(), "there is no window 64"),
+        ("open 128 1".into(), "there is no window 128"),
     ] {
         let run = d.run(&format!("{} {command}\n{} end\n", ps(1e-3), ps(2e-3)), &["fast"]);
         assert!(run.error().is_some_and(|e| e.starts_with(says)), "{command}: {:?}", run.error());
