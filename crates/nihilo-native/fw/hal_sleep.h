@@ -18,6 +18,11 @@
  * been given still goes out, but what comes in is lost; CAN, USB and motors have to rest.
  * A watchdog counts on: sleep in pieces shorter than its time, and feed it in between.
  *
+ * A sleep costs something by itself: the chip measures its slow clock before and starts the fast one after it, up to
+ * 5 ms at milliamperes. That is a charge of 3 to 90 uC, which hal_mcu.h tells for the chip, however short the sleep.
+ * With 60 uC a loop with hal_sleep_deep(10) takes 6 mA, with 1000 some 60 uA beside what the chip draws asleep. So
+ * sleep long and seldom.
+ *
  * An input that nobody drives draws more than all the rest of the chip: give every pin without a wire
  * HAL_ANALOG or a pull. Not for interrupt handlers. */
 uint32_t hal_sleep_deep(uint32_t ms);

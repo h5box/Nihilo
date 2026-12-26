@@ -55,7 +55,8 @@
  *
  * Deep sleep (hal_sleep.h): 0.14 mA (DS table 24), and what the pins and the inputs behind them draw. LICK gives the
  * time, measured anew against the fast clock before each sleep, which takes 2 ms of it. ERTC belongs to it, so a
- * program must not use that. Pins of the same number exclude each other in hal_pin_wakes().
+ * program must not use that. Pins of the same number exclude each other in hal_pin_wakes(). Each sleep takes 50 uC
+ * more with a crystal, whatever its length: simulated, one of 10 ms after the other against 100 ms.
  *
  * Watchdog: 22 s at the most. Its clock is 25 to 45 kHz (DS table 31), so it comes as late as 1.8 times of
  * what was asked for, but never early. It counts on while hal_idle() sleeps.
