@@ -6,6 +6,7 @@ use crate::layout::pour::{Anchor, Fill, are_one};
 use nihilo_geom::{Shape, TOLERANCE_MM, grow, point_segment, segments, subtract};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::{Layout, NetId, Polygon, Track, Unrouted};
+use std::collections::BTreeSet;
 
 /// The rim of an area is drawn closer to the ideal one than this.
 const ROUNDING_MM: f64 = 0.01;
@@ -22,13 +23,27 @@ pub fn missing(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<Unrouted> {
 pub fn groups(s: &Scene, l: &Layout, net: NetId, fills: &[Fill]) -> usize {
     let mut net = Copper::of(s, l, net);
     net.join(fills);
-    net.groups(&[])
+    net.groups(&Gone::default())
 }
 
 /// Tracks that close a ring with the areas of a net that carries much. The current does not
-/// care that the area is wide if there is a shorter way: it crowds into the thin track.
-pub fn short_cuts(s: &Scene, l: &Layout, fills: &[Fill]) -> Vec<usize> {
-    s.rooms.iter().flat_map(|room| Copper::of(s, l, room.net).short_cuts(fills)).collect()
+/// care that the area is wide if there is a shorter way: it crowds into the thin track. And the vias
+/// that are left with copper in one layer only once these are gone.
+pub fn short_cuts(s: &Scene, l: &Layout, fills: &[Fill]) -> Gone {
+    let mut out = Gone::default();
+    for room in &s.rooms {
+        let of_net = Copper::of(s, l, room.net).short_cuts(fills);
+        out.tracks.extend(of_net.tracks);
+        out.vias.extend(of_net.vias);
+    }
+    out
+}
+
+/// Tracks and vias that are taken away, by their numbers in the layout.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Gone {
+    pub tracks: BTreeSet<usize>,
+    pub vias: BTreeSet<usize>,
 }
 
 /// What one net consists of, by numbers in the scene and in the layout, and
@@ -54,7 +69,7 @@ impl<'a> Copper<'a> {
 
     fn missing(mut self, fills: &[Fill]) -> Vec<Unrouted> {
         self.join(fills);
-        let sets = self.sets(&[]);
+        let sets = self.sets(&Gone::default());
         self.what_is_left(sets)
     }
 
@@ -70,10 +85,19 @@ impl<'a> Copper<'a> {
         }
     }
 
-    /// What is connected without some of the tracks; `gone` holds a sign for each of the first.
-    fn sets(&self, gone: &[bool]) -> Sets {
+    fn is_gone(&self, i: usize, gone: &Gone) -> bool {
+        let (first_via, first_track) = (self.pads.len(), self.pads.len() + self.vias.len());
+        if i < first_track {
+            i >= first_via && gone.vias.contains(&self.vias[i - first_via])
+        } else {
+            self.tracks.get(i - first_track).is_some_and(|t| gone.tracks.contains(t))
+        }
+    }
+
+    /// What is connected without some of the tracks and vias.
+    fn sets(&self, gone: &Gone) -> Sets {
         let first_track = self.pads.len() + self.vias.len();
-        let is_gone = |i: usize| i >= first_track && gone.get(i - first_track) == Some(&true);
+        let is_gone = |i: usize| self.is_gone(i, gone);
         let most = self.joins.iter().map(|(a, b)| a.max(b) + 1).max().unwrap_or(0);
         let mut sets = Sets::new(most.max(first_track + self.tracks.len()));
         self.joins.iter().filter(|(a, b)| !is_gone(*a) && !is_gone(*b)).for_each(|(a, b)| sets.join(*a, *b));
@@ -81,10 +105,10 @@ impl<'a> Copper<'a> {
     }
 
     /// How many groups there are, tracks not counted.
-    fn groups(&self, gone: &[bool]) -> usize {
+    fn groups(&self, gone: &Gone) -> usize {
         let first_track = self.pads.len() + self.vias.len();
         let mut sets = self.sets(gone);
-        let all = (0..first_track).chain(first_track + self.tracks.len()..sets.len());
+        let all = (0..first_track).filter(|i| !self.is_gone(*i, gone)).chain(first_track + self.tracks.len()..sets.len());
         let mut roots: Vec<usize> = all.map(|i| sets.root(i)).collect();
         roots.sort_unstable();
         roots.dedup();
@@ -92,19 +116,57 @@ impl<'a> Copper<'a> {
     }
 
     /// The thinnest go first, of these the longest.
-    fn short_cuts(mut self, fills: &[Fill]) -> Vec<usize> {
+    fn short_cuts(mut self, fills: &[Fill]) -> Gone {
         self.join(fills);
         let track = |i: usize| &self.l.tracks[self.tracks[i]];
         let long = |t: &Track| (t.from.0 - t.to.0).powi_(2) + (t.from.1 - t.to.1).powi_(2);
         let mut outside: Vec<usize> = (0..self.tracks.len()).filter(|i| self.stands_out(track(*i), fills)).collect();
         outside.sort_by(|a, b| track(*a).width_mm.total_cmp(&track(*b).width_mm).then(long(track(*b)).total_cmp(&long(track(*a)))));
-        let mut gone = vec![false; self.tracks.len()];
+        let mut gone = Gone::default();
         let fewest = self.groups(&gone);
         for i in outside {
-            gone[i] = true;
-            gone[i] = self.groups(&gone) == fewest;
+            gone.tracks.insert(self.tracks[i]);
+            if self.groups(&gone) != fewest {
+                gone.tracks.remove(&self.tracks[i]);
+            }
         }
-        (0..self.tracks.len()).filter(|i| gone[*i]).map(|i| self.tracks[i]).collect()
+        if !gone.tracks.is_empty() {
+            for v in self.vias.iter().filter(|v| self.is_ours(**v)) {
+                let ends_here = self.layers(*v, &gone, fills).len() < 2 && self.layers(*v, &Gone::default(), fills).len() > 1;
+                if ends_here {
+                    gone.vias.insert(*v);
+                    // It may be what two tracks meet on.
+                    if self.groups(&gone) != fewest {
+                        gone.vias.remove(v);
+                    }
+                }
+            }
+        }
+        gone
+    }
+
+    /// Whether the router drilled it: those in a pad below a chip lead heat away.
+    fn is_ours(&self, via: usize) -> bool {
+        let v = &self.l.vias[via];
+        !self.pads.iter().map(|p| &self.s.pads[*p]).any(|p| p.kind == Kind::Via && p.at == (v.x_mm, v.y_mm))
+    }
+
+    /// The layers in which a via has copper of its net beside its own.
+    fn layers(&self, via: usize, gone: &Gone, fills: &[Fill]) -> BTreeSet<usize> {
+        let v = &self.l.vias[via];
+        let disc = Shape::disc((v.x_mm, v.y_mm), v.diameter_mm);
+        let first_via = self.pads.len();
+        let first_track = first_via + self.vias.len();
+        let own = first_via + self.vias.binary_search(&via).expect("it is of this net");
+        let beside = self.joins.iter().filter(|(a, b)| *a == own || *b == own).map(|(a, b)| if *a == own { *b } else { *a });
+        let tracks = beside.filter_map(|i| self.tracks.get(i.checked_sub(first_track)?));
+        let mut out: BTreeSet<usize> = tracks.filter(|t| !gone.tracks.contains(t)).map(|t| self.l.tracks[*t].layer.index()).collect();
+        for p in self.pads.iter().map(|p| &self.s.pads[*p]).filter(|p| p.shape.distance(&disc) == 0.0) {
+            out.extend((0..self.s.roles.len()).filter(|layer| p.on.has(*layer)));
+        }
+        let holds = |f: &&Fill| f.net == self.net && f.pieces.iter().flatten().any(|a| *a == Anchor::Via(via));
+        out.extend(fills.iter().filter(holds).map(|f| f.layer.index()));
+        out
     }
 
     /// Whether a track is more than a part of an area.
@@ -204,10 +266,11 @@ impl<'a> Copper<'a> {
 #[cfg(test)]
 mod tests {
     use super::super::Care;
+    use super::super::scene::Sheets;
     use super::super::trial::{device, pad};
     use super::*;
     use nihilo_geom::Point;
-    use nihilo_ir::{Copper as Layer, Face, Placement};
+    use nihilo_ir::{Copper as Layer, Face, Placement, Via};
     use nihilo_lang::{Project, compile};
 
     /// Two pads 10 mm apart with areas around them, and a thin track between them that turns a
@@ -223,7 +286,30 @@ mod tests {
         let polygons = areas.iter().map(|a| a.to_vec().into()).collect();
         let fills = [Fill { net, layer: Layer::TOP, polygons, pieces }];
         assert!(missing(&s, &l, &fills).iter().all(|u| u.net != net));
-        Copper::of(&s, &l, net).short_cuts(&fills)
+        Copper::of(&s, &l, net).short_cuts(&fills).tracks.into_iter().collect()
+    }
+
+    /// A track below that a bow of copper above makes one too many leaves two vias that lead nowhere. One of them still
+    /// joins two layers if another track goes on from it.
+    #[test]
+    fn a_via_that_leads_nowhere_goes_with_its_track() {
+        let d = device();
+        let mut s = Scene::new(&d, &[], &Care::default());
+        let net = 0;
+        s.pads = vec![pad(net, (5.0, 5.0), (2.0, 2.0)), pad(net, (15.0, 5.0), (2.0, 2.0))];
+        let bow = vec![(4.0, 4.0), (8.0, 4.0), (8.0, 8.0), (12.0, 8.0), (12.0, 4.0), (16.0, 4.0), (16.0, 15.0), (4.0, 15.0)];
+        let via = |x_mm| Via { net, x_mm, y_mm: 5.0, drill_mm: 0.3, diameter_mm: 0.6 };
+        let below = |from, to| Track { net, layer: Layer(1), from, to, width_mm: 0.2 };
+        let mut l = Layout { tracks: vec![below((7.0, 5.0), (13.0, 5.0))], vias: vec![via(7.0), via(13.0)], ..Layout::default() };
+        let held = vec![Anchor::Pad(0), Anchor::Pad(1), Anchor::Via(0), Anchor::Via(1)];
+        let fill = |held: &[Anchor]| [Fill { net, layer: Layer::TOP, polygons: vec![bow.clone().into()], pieces: vec![held.to_vec()] }];
+        let gone = Copper::of(&s, &l, net).short_cuts(&fill(&held));
+        assert_eq!((gone.tracks, gone.vias), (BTreeSet::from([0]), BTreeSet::from([0, 1])));
+        // A third pad, which only the second via leads to.
+        s.pads.push(Terminal { on: Sheets::one(Layer(1)), ..pad(net, (13.0, 12.0), (1.0, 1.0)) });
+        l.tracks.push(below((13.0, 5.0), (13.0, 12.0)));
+        let gone = Copper::of(&s, &l, net).short_cuts(&fill(&held));
+        assert_eq!((gone.tracks, gone.vias), (BTreeSet::from([0]), BTreeSet::from([0])));
     }
 
     #[test]

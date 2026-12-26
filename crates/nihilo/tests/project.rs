@@ -247,6 +247,32 @@ fn a_device_stands_on_its_foot() {
     assert_eq!(codes(&nihilo(&dir.0, &["check"])), ["E030"]);
 }
 
+/// A designer heard of a post under a socket 24 minutes after `check` had said yes.
+#[test]
+fn what_stands_in_the_way_of_a_fixed_part_is_known_before_the_layout() {
+    let dir = Dir::new("early");
+    nihilo(&dir.0, &["init", "--name", "thing"]);
+    let main = dir.0.join("hw/main.nhl");
+    let device = std::fs::read_to_string(&main).unwrap().replace("enclosure { wall 2mm }", "");
+    let device = device.replace("place usb.j edge bottom", "place usb.j edge bottom at 14mm");
+    assert!(device.contains("bottom at 14mm"), "{device}");
+    let found = |post: &str, at: &str| {
+        let solids =
+            format!("solid Post {{ material \"PETG\"; box b {post} }}\nassembly Stand {{ put Thing.board\nput Post at {at} glued }}\n");
+        std::fs::write(&main, format!("{device}\n{solids}")).unwrap();
+        let v = nihilo(&dir.0, &["check"]);
+        let of = |d: &&Value| d["code"] == "M009";
+        v["diagnostics"].as_array().unwrap().iter().filter(of).map(|d| d["message"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    // Through the board itself.
+    let board = found("4mm x 4mm x 20mm", "20mm 15mm -10mm");
+    assert!(board.len() == 1 && board[0].contains("Post") && !board[0].contains("usb"), "{board:#?}");
+    // Above it only the socket at the edge stands where the source says.
+    let socket = found("60mm x 1mm x 20mm", "20mm 2mm 1mm");
+    assert!(socket.len() == 1 && socket[0].contains("usb.j"), "{socket:#?}");
+    assert_eq!(found("60mm x 1mm x 20mm", "20mm 15mm 1mm"), Vec::<String>::new());
+}
+
 /// Half a millimetre of air between an aluminium bar and the test points is one crooked screw away from a short.
 #[test]
 fn metal_keeps_away_from_contacts() {

@@ -55,7 +55,8 @@ impl Check {
         }
 
         diags.extend(pieces::apart(&compiled.assemblies, d).map(Diags::from).unwrap_or_default());
-        diags.extend(crate::known::beforehand(d, &compiled.assemblies, &solids));
+        let sure = crate::known::beforehand(d, &compiled.assemblies, &solids, &diags);
+        diags.extend(sure);
 
         let mut text = summary(d);
         let feeders = nihilo_fab::feeders(d);

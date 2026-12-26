@@ -2125,7 +2125,8 @@ In a step of an `assembly` a part would stand in another one, or something is in
 in one another along the way it comes. Up to 0.03 mm count as touching. Put it `at` another place, make room, change the order of the steps, or
 say from which side it comes: `from x`, `from back z`. A part that is meant to be larger than its seat is `pressed 0.02mm`; the hint names a
 number with which it goes, up to 0.5 mm, if there is one. Pieces of the device are not held against one another: `solids` says from where to
-where each of them reaches.
+where each of them reaches. `check` looks at the board and at the parts that a `place` fixes, `at` a point or an edge; the case and the other
+parts follow with the layout. So does M010.
 
 A board on a link with a skin is held against the solids there too. If one of them only stands for the board, the unit says `stand-in Board`; that has to be `bought`, in the body of that link, and
 where the board is, up to 1 mm (an estimate). As a warning: parts of the board reach farther than that beyond the box around the solid, and whether the board gets to its place was looked at

@@ -137,7 +137,7 @@ impl Fab {
             k.found.push(Diag::error("C050", text).about(path).help("list its C files in nihilo.toml: `nihilo explain C050` shows how"));
         }
         // Minutes before the runs and the layout come to the same end.
-        k.found.extend(crate::known::beforehand(&s.design, &s.assemblies, &s.solids));
+        k.found.extend(crate::known::beforehand(&s.design, &s.assemblies, &s.solids, &s.diags));
         let done = stages(&s, &options, &mut k, &mut ctx.watch()).is_some();
         s.answered(&k.runs, k.physics.is_some());
         let mut touched = touched(&s, &source, &mut k.found)?;
