@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"2N7002K, 2V7002K Small Signal MOSFET 60 V, 380 mA, Single, N-Channel, SOT-23",-,-,-,-,1
+all,document,2N7002K/D,-,-,-,-,1
+all,revision,21,-,-,-,-,1
+all,date,"November, 2026",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/2n7002k-d.pdf,-,-,-,-,-
+all,sha256,33497f8b65b814379a9ec623c8ebe086e093d97f6a04eb309ae694ec3a77963e,-,-,-,-,-
+all,pages,9,-,-,-,-,-
+all,number,2N7002KT1G,SOT-23,-55C..150C,reel 3000,-,1
+all,number,2V7002KT1G,SOT-23,-55C..150C,reel 3000,-,1
+all,number,2N7002KT7G,SOT-23,-55C..150C,reel 3500,-,1

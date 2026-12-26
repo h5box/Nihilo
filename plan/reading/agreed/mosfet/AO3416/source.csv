@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AO3416 20V N-Channel MOSFET,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,5.1,-,-,-,-,1
+all,date,December 2023,-,-,-,-,1
+all,address,https://www.aosmd.com/sites/default/files/res/datasheets/AO3416.pdf,-,-,-,-,-
+all,sha256,8b5186eb6fdc7f2281cd94086859946bbe930a0f274ff4e3fe07d0b5bb6489c1,-,-,-,-,-
+all,pages,5,-,-,-,-,-
+all,title_b,SOT23 PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00001,-,-,-,-,B1
+all,revision_b,N,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf,-,-,-,-,-
+all,sha256_b,b6fac64d55f133ce74dd85ddddc618c3d5408e9531cb21e660f6a8ef3d8c5408,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AO3416,SOT-23,-,-,-,1
