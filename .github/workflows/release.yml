@@ -34,6 +34,7 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v6
       - uses: actions/download-artifact@v7
         with:
           pattern: nihilo-*
@@ -51,4 +52,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" archives/* --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
-            --title "Nihilo $GITHUB_REF_NAME" --generate-notes
+            --title "Nihilo $GITHUB_REF_NAME" --notes-file .github/release.md

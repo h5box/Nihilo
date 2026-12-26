@@ -82,15 +82,15 @@ sha256 = "2a1dc0d35cd6ed2750f165225a3932a704a7a426fb6503e560ecaa683b8f71ea"
 
 [packages."firmware/foc"]
 version = "1.0.0"
-sha256 = "6560bca0b61cd00a78db5053ad00b4610c35854e590e1a5a4d13af3df6b88d76"
+sha256 = "ba77f893aaaf45d0ddb32b4af334be5cea6711a92e069dd24e65a91d55059822"
 
 [packages."firmware/joint-can"]
 version = "1.0.0"
-sha256 = "331272bb08a0aa911cc01a86ef7afa2eb15f2a4625bd8e8d40847e202b5232a8"
+sha256 = "705feb811c05338dafc54598f420278f8d8c0d6bd712d69bfee67473a5f947dd"
 
 [packages."firmware/joint-group"]
 version = "1.0.0"
-sha256 = "d74c218087438169da950d58666092164ce35f2928d8d8a30519fa90eed49eee"
+sha256 = "055fb3fc18f24852bfa6679867b7fcf12baa03f7a71c6dc3d0669ab93b89610f"
 
 [packages."firmware/motion"]
 version = "1.0.0"
@@ -122,7 +122,7 @@ sha256 = "9a73b971e63bd7d63ef7c8f2eda27bee0e1e9faf1a10f827cdf67d8774287a94"
 
 [packages."mcu/stm32"]
 version = "0.1.0"
-sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
+sha256 = "b75a29e0276a336ac6657148f5eb60b05f0c7e4b6549955f7dbd6a79d6bddc11"
 
 [packages."model/converter"]
 version = "1.0.0"

@@ -1,0 +1,32 @@
+# Written by nihilo. Commit it; do not edit it.
+
+[packages."comms/can"]
+version = "1.0.0"
+sha256 = "8f857b5105affe20336dab344b2eafb34cab7492d4d80ea20f97d4166dba6690"
+
+[packages."connector/header"]
+version = "1.0.0"
+sha256 = "a5a86d35c319af96b6d3c938dfeff9e9a8a01e2b1152112ef95920ae08609e70"
+
+[packages."crystal/smd3225"]
+version = "1.0.0"
+sha256 = "5a36345a2251ce52b22c1c527770076d0bc256d74f549f5bae53eb56cf9ee924"
+
+[packages."mcu/stm32"]
+version = "0.1.0"
+sha256 = "7219279d14fb45f47a7609540dce75a1c3dd04321e985d9b67acbafeb54f73db"
+
+[packages.passive]
+version = "1.0.0"
+sha256 = "0d2014c0fb1fef25204678662c4930100ddad0fada75a5f2dcbe3c227e81b692"
+
+[packages."world/bench-supply"]
+version = "1.0.0"
+sha256 = "e1c13011bc1f298dfd8453691fe21b5020fc49d6d354d813fdf9099e3091b702"
+
+[packages."world/can-node"]
+version = "1.0.0"
+sha256 = "1bf1c1affba75ce3631f8eeb0b1366b2745ebd177c352e71cc943a2d625b3acd"
+
+[pins]
+"mcu.net" = ["PA12", "PA11"]

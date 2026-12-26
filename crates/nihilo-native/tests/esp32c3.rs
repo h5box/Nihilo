@@ -2,63 +2,14 @@
 //! same on both. What the emulator lacks - the watchdog of the RTC, levels at pins, the time that a
 //! byte takes, USB - is held against the manual by the scenarios of the two devices beside the package.
 
+mod esp_emulator;
 mod fake;
+
+use esp_emulator::{EMULATOR, TYPED, comparable, emulated, flash_of};
 
 use nihilo_ir::Fidelity;
 use nihilo_native::{RunOptions, Session, SessionOptions, run_scenario};
-use std::io::{Read, Write};
 use std::path::Path;
-use std::process::{Command, Stdio};
-use std::time::{Duration, Instant};
-
-/// `tools/setup.sh` puts it there.
-const EMULATOR: &str = "/opt/nihilo-qemu-esp/bin/qemu-system-riscv32";
-const TYPED: &str = "The quick brown fox\n";
-
-/// A whole flash with this image.
-fn flash_of(image: &[u8]) -> Vec<u8> {
-    let mut bytes = image.to_vec();
-    bytes.resize(4 << 20, 0xff);
-    bytes
-}
-
-/// What the serial port says to somebody who answers `type` with TYPED, until `enough` or for a minute. The
-/// file `flash` keeps what the program writes; at the end the emulator is stopped wherever it is, as by a loss of the supply.
-fn emulated(flash: &Path, enough: impl Fn(&str) -> bool) -> String {
-    let mut command = Command::new(EMULATOR);
-    // 8 ns for an instruction. While the core sleeps time leaps, so nothing depends on the host.
-    command.args(["-M", "esp32c3", "-icount", "shift=3,sleep=off", "-display", "none", "-monitor", "none", "-serial", "stdio", "-drive"]);
-    command.arg(format!("file={},if=mtd,format=raw", flash.display()));
-    let mut child = command.stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().unwrap();
-    let (mut input, mut output) = (child.stdin.take().unwrap(), child.stdout.take().unwrap());
-    let (send, bytes) = std::sync::mpsc::channel();
-    let reader = std::thread::spawn(move || {
-        let mut some = [0; 256];
-        while let Ok(n @ 1..) = output.read(&mut some) {
-            let _ = send.send(some[..n].to_vec());
-        }
-    });
-    let (mut said, mut typed, start) = (Vec::new(), false, Instant::now());
-    loop {
-        if let Ok(more) = bytes.recv_timeout(Duration::from_millis(100)) {
-            said.extend(more);
-        }
-        let text = String::from_utf8_lossy(&said).into_owned();
-        if !typed && text.contains("type\r\n") {
-            input.write_all(TYPED.as_bytes()).unwrap();
-            typed = true;
-        }
-        if enough(&text) || start.elapsed() > Duration::from_secs(60) {
-            break;
-        }
-    }
-    // Not child.kill(): it would lose what the flash has done but the emulator not yet written to the file.
-    assert!(Command::new("kill").arg(child.id().to_string()).status().unwrap().success());
-    let _ = child.wait();
-    reader.join().unwrap();
-    said.extend(bytes.try_iter().flatten()); // what it said before it was killed
-    String::from_utf8_lossy(&said).into_owned()
-}
 
 /// What a device says on its serial port in the scenario `talks`, what its parts note, and the image.
 fn simulated(name: &str, device: &str, program: &str) -> (String, Vec<String>, Vec<u8>) {
@@ -91,13 +42,6 @@ fn simulated_with(name: &str, device: &str, program: &str, packages: Option<&Pat
     (said, log, nihilo_native::build_firmware(&p, &d).unwrap().remove(0).image)
 }
 
-/// The mode of the start is another: nothing in the emulator pulls IO8 up. And after a reset by software a real chip says
-/// where that caught the program (examples/truth/records/crash-revision-0.4.txt), which the emulator does not.
-fn comparable(said: &str) -> String {
-    let lines = said.split_inclusive('\n').filter(|l| !l.starts_with("Saved PC:"));
-    lines.collect::<String>().replace("boot:0xc ", "boot:0x8 ")
-}
-
 #[test]
 fn starts_as_in_the_emulator() {
     // The board of the package's own test
@@ -113,6 +57,29 @@ fn starts_as_in_the_emulator() {
         return;
     }
     let flash = fake::own_file("flash.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
+}
+
+/// The general timers count, stop, turn and report as in the emulator. With what they start, a divider of 1 and alarms beyond half
+/// of the range are held against the manual (TRM 11.2.1, tables 11.2-1 and 11.2-2, register 11.1): the first two are otherwise in the
+/// emulator.
+#[test]
+fn counts_with_its_general_timers() {
+    let device = include_str!("esp32c3/alone.nhl");
+    let program = include_str!("esp32c3/timers.c");
+    let (ours, log, image) = simulated("timers", device, program);
+    let wrong = |said: &str| said.lines().filter(|l| l.contains(" is ") && !l.ends_with(" right")).map(String::from).collect::<Vec<_>>();
+    assert!(ours.contains("done\r\n") && wrong(&ours).is_empty(), "{ours}\n{log:#?}");
+    let (more, log, _) = simulated("timer-tables", device, &format!("#define TABLES\n{program}"));
+    assert!(more.contains("tables\r\n") && wrong(&more).is_empty(), "{more}\n{log:#?}");
+    let (_, log, _) = simulated("timer-divider", device, &format!("#define CARELESS\n{program}"));
+    assert!(log.iter().any(|l| l.contains("divider of the timer in group 0")), "{log:#?}");
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("timers.bin");
     std::fs::write(&flash, flash_of(&image)).unwrap();
     assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
 }
@@ -532,7 +499,7 @@ fn hands_over_and_is_set_as_a_real_chip() {
 #[test]
 fn a_call_of_the_rom_is_named() {
     for (at, wanted) in [
-        ("0x40000434", "qsort() of the ROM, at 0x40000434, is not modelled"),
+        ("0x400000f4", "tinfl_decompress() of the ROM, at 0x400000f4, is not modelled: call a function of your own instead"),
         ("0x400018b4", "a function for the radio"),
         ("0x4000035a", "where no function begins"),
         ("0x3ff00000", "where there is no code"),
@@ -562,6 +529,93 @@ fn the_functions_of_the_rom_are_as_in_the_emulator() {
         let once = |said: &str| said.split_inclusive("done\r\n").next().unwrap().to_string();
         assert_eq!(once(&comparable(&ours)), once(&true_rom), "{part}");
     }
+}
+
+/// What the loader and the drivers of ESP-IDF take from the ROM.
+#[test]
+fn what_esp_idf_calls_in_the_rom_is_as_in_the_emulator() {
+    // The emulator holds none of these registers. By their descriptions in the manual (TRM registers 5.16, 5.17, 5.21, 8.56 and 8.59): bit 6 of an input passes the
+    // matrix, bit 5 turns it, below is the pad; bits 8 and 10 of an output turn the signal and its enable, 0x80 is the plain pin.
+    const PINS: [(&str, &str); 11] = [
+        ("400005a0(4, 3f, 0, 0)", " 60004250: 0 -> 44"),
+        ("400005a0(5, 40, 1, 0)", " 60004254: 0 -> 65"),
+        ("400005a0(1e, 41, 0, 0)", " 60004258: 0 -> 5e"),
+        ("400005a4(4, 3f, 0, 0)", " 60004020: 0 -> 10 60004564: 80 -> 3f"),
+        ("400005a4(5, 40, 1, 1)", " 60004020: 10 -> 30 60004568: 80 -> 540"),
+        ("400005a4(4, 80, 0, 0)", " 60004564: 3f -> 80"),
+        ("400005cc(e, 0, 0, 0)", " 6000903c: 1800 -> 1000"),
+        ("400005cc(e, 3, 0, 0)", " 6000903c: 1000 -> 1c00"),
+        ("400005e0(1f, f, 0, 0)", " 600c2190: 0 -> f"),
+        ("400005f0(9, 1, 0, 0)", " 600c2108: 0 -> 200"),
+        ("400005f0(9, 0, 0, 0)", " 600c2108: 200 -> 0"),
+    ];
+    let (ours, _, image) = simulated("rom-calls", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/rom_calls.c"));
+    for (call, does) in PINS {
+        assert!(ours.contains(&format!("{call}{does}\r\n")), "{call}: {ours}");
+    }
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("rom-calls.flash");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    let theirs = emulated(&flash, |said| said.contains("done\r\n"));
+    let without = |said: &str| said.lines().filter(|l| !PINS.iter().any(|(call, _)| l.starts_with(call))).collect::<Vec<_>>().join("\n");
+    assert_eq!(without(&comparable(&ours)), without(&theirs));
+}
+
+/// Translated code runs only where its page is shown. The emulator is no judge of that: it goes on with what it has translated once.
+#[test]
+fn the_table_of_pages_decides_what_runs() {
+    let (ours, _, _) = simulated("pages", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/pages.c"));
+    let lines: Vec<&str> = ours.lines().skip_while(|l| !l.starts_with("at first")).collect();
+    let wanted = [
+        "at first: 21 49",
+        "the first one twice: 21 49, spare 21",
+        "the second one twice: 21 49, spare 49",
+        "nothing but the second: 49 49, spare 49",
+        "no spare: 21 49",
+        "as at first: 21 49",
+        "done",
+    ];
+    assert_eq!(lines, wanted);
+}
+
+/// How the true ROM opens the analog registers, and that it unlocks the flash.
+#[test]
+fn the_analog_registers_open_as_in_the_emulator() {
+    let device = include_str!("esp32c3/alone.nhl");
+    let program = format!("#define ANALOG\n{}", include_str!("esp32c3/others.c"));
+    let (ours, log, image) = simulated("analog", device, &program);
+    assert!(!log.iter().any(|l| l.contains("ROM")), "{log:#?}");
+    if !Path::new(EMULATOR).exists() {
+        eprintln!("skipped: {EMULATOR} is not installed");
+        return;
+    }
+    let flash = fake::own_file("analog.bin");
+    std::fs::write(&flash, flash_of(&image)).unwrap();
+    assert_eq!(comparable(&ours), emulated(&flash, |said| said.contains("done\r\n")));
+}
+
+/// What ESP-IDF and esp-hal do at their start is no fault.
+#[test]
+fn programs_of_others_begin() {
+    let (said, log, _) = simulated("others", include_str!("esp32c3/alone.nhl"), include_str!("esp32c3/others.c"));
+    let wanted = [
+        "cd 9 cd\r\n",
+        "cd 9 cd\r\n",
+        "address 0 5e005300\r\n",
+        "revision 0.4, package 0, flash 1\r\n",
+        "checks 0\r\n",
+        "supplies 0 80\r\n",
+        "guards 200000c2 8b00 ff379c4\r\n",
+        "timer 60002200, wakes 0\r\n",
+        "unlock 0 after 10 ms\r\n",
+        "done\r\n",
+    ];
+    assert!(said.ends_with(&wanted.concat()), "{said}\n{log:#?}");
+    // No access is compared with these, and somebody has to say so.
+    assert!(log.iter().any(|l| l.contains("protects memory (PMP)")) && log.iter().any(|l| l.contains("sets a trigger")), "{log:#?}");
 }
 
 /// All that examples/truth/rom says there, over USB, and what each call took.

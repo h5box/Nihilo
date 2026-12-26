@@ -1,0 +1,92 @@
+# What takes hours for one device, on a machine of its own: a whole `fab`, `redteam` or `faults`. It starts by hand, with the
+# branch whose program and device are meant:
+#
+#   gh api -X POST repos/OWNER/REPO/actions/workflows/device.yml/dispatches \
+#     -f ref=BRANCH -f 'inputs[device]=examples/arm-driver' -f 'inputs[run]=fab --effort 2'
+#
+# GitHub ends a job after six hours. What it has found out until then lies in `cache.tar`: with the number of that run as
+# `from`, another one of the same commit goes on where it was. If the branch has moved on, name that commit as `commit`.
+name: Device
+run-name: nihilo ${{ inputs.run }}, ${{ inputs.device }}
+on:
+  workflow_dispatch:
+    inputs:
+      device:
+        description: Its directory, with nihilo.toml
+        required: true
+        type: string
+      run:
+        description: What nihilo does there
+        required: true
+        type: string
+        default: fab
+      from:
+        description: Number of the run that it goes on from
+        required: false
+        type: string
+      commit:
+        description: Commit with its 40 digits, if it is not the newest of the branch
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  device:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 358
+    env:
+      NIHILO_CLANG: clang-18
+      NIHILO_CACHE: ${{ github.workspace }}/cache
+      # The results of a large device take more than what they get by default.
+      NIHILO_CACHE_MB: 4096
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ inputs.commit || github.sha }}
+      - run: rustup toolchain install 1.100.0 --profile minimal && rustup default 1.100.0
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang-18 lld-18
+      - run: cargo build --release --locked -p nihilo
+      - uses: actions/download-artifact@v7
+        if: ${{ inputs.from }}
+        with:
+          name: cache
+          run-id: ${{ inputs.from }}
+          github-token: ${{ github.token }}
+      - if: ${{ inputs.from }}
+        run: tar xf cache.tar && rm cache.tar && du -sh cache
+      # A little less than the job has, so that what there is can be put away.
+      - name: nihilo
+        shell: bash
+        env:
+          DEVICE: ${{ inputs.device }}
+          RUN: ${{ inputs.run }}
+        run: |
+          read -ra words <<< "$RUN"
+          code=0
+          timeout --kill-after 60 19800 target/release/nihilo -C "$DEVICE" "${words[@]}" > >(tee output.txt) 2> >(tee progress.txt >&2) || code=$?
+          sleep 1
+          tar cf cache.tar cache
+          exit $code
+      # A tar, for an artifact forgets which of its files may be run.
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: cache
+          path: cache.tar
+          retention-days: 3
+      - uses: actions/upload-artifact@v6
+        if: ${{ !cancelled() }}
+        with:
+          name: device
+          path: |
+            output.txt
+            progress.txt
+            ${{ inputs.device }}/build
+          retention-days: 10

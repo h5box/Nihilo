@@ -96,6 +96,7 @@ pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep:
     let around = around::Surroundings::new(spread::around(&good.design), &factors);
     let (mut found, pace) = good::ranges(&good, &around, &mut all, &mut notes, keep, w)?;
     good::settle(&good, &mut all, &mut found, &mut notes)?;
+    all.iter_mut().for_each(|c| c.buttons = draft::pressed(d, &c.step.action));
     let ranges = &found.0;
 
     let faults = faults::faults(d, l);
@@ -150,6 +151,7 @@ pub fn test_plan_kept(p: &Project, d: &Design, l: &Layout, f: &[Firmware], keep:
         notes.push(Diag::note("Q006", text));
     }
     notes.extend(asleep(d, &steps));
+    notes.extend(never_pressed(d, &steps));
     let seconds = station::time::LOAD + station::time::UNLOAD + choice.steps.iter().map(|s| all[*s].seconds).sum::<f64>();
     let used = nets_of(&steps, &wires);
     let on_the_board = |nets: &[NetId]| nets.iter().copied().filter(|n| !wires.in_a_socket(*n)).collect::<Vec<_>>();
@@ -192,6 +194,20 @@ fn asleep(d: &Design, steps: &[TestStep]) -> Vec<Diag> {
         }
     }
     notes
+}
+
+/// Buttons that no step presses.
+fn never_pressed(d: &Design, steps: &[TestStep]) -> Vec<Diag> {
+    let mut left: Vec<PartId> = draft::buttons(d).into_iter().map(|(button, _)| button).collect();
+    left.dedup();
+    left.retain(|button| !steps.iter().any(|s| draft::pressed(d, &s.action).contains(button)));
+    let told = |button: PartId| {
+        let part = &d.parts[button];
+        let text = format!("nobody presses {} (`{}`) in the test: a board on which it does nothing passes", part.refdes, part.path);
+        let help = "a test point at its net lets the jig measure while it is held down; or press it in a scenario that then sees or reads something";
+        Diag::note("Q015", text).about(&part.path).help(help)
+    };
+    left.into_iter().map(told).collect()
 }
 
 /// Runs the plan against boards with one fault each.

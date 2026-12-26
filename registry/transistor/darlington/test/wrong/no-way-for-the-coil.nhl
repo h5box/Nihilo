@@ -1,4 +1,4 @@
-// S002 S003
+// S002
 // COM is open: when the coil is switched off, nothing holds the voltage at the output.
 use transistor/darlington
 use world/bench-supply

@@ -3,7 +3,7 @@
  *
  * What the manual leaves out was taken from Espressif's own software: the places in the eFuses, the
  * coefficients and the registers of the converter from ESP-IDF, the format of the internal bus
- * from what the program in the ROM writes in Espressif's emulator. */
+ * from its esp_rom_regi2c_esp32s2.c and from what the ROM writes in Espressif's emulator. */
 
 /* ------------------------------------------------- the internal bus (not in the TRM) */
 
@@ -13,9 +13,9 @@ enum { ANA_BUS, ANA_CONF0 = 0x40 / 4, ANA_CONFIG, ANA_CONFIG2 };
 #define ANA_WRITE BIT(24)
 #define ANA_GO BIT(26)
 #define ANA_SAR_OFF BIT(18) /* in both of the others */
-enum { ANA_PLL = 0x66, ANA_SAR = 0x69, ANA_REGULATORS = 0x6d };
+enum { ANA_ULP = 0x61, ANA_PLL = 0x66, ANA_SAR = 0x69, ANA_REGULATORS = 0x6d };
 /* Registers of that block */
-enum { SAR_CODE_LOW, SAR_CODE_HIGH, SAR_DREF, SAR_REGS = 8 };
+enum { SAR_CODE_LOW, SAR_CODE_HIGH, SAR_DREF, SAR_REGS = 8, CORE_VOLTAGE = 6 /* of the regulators */ };
 
 static const reg analog_regs[] = {
     {ANA_BUS, 1, PLAIN, 0, ~0u, "the bus to the analog registers"},
@@ -25,13 +25,32 @@ static const reg analog_regs[] = {
 
 /* TRM 16.3.1.1 says no more of the memories in a sleep than that this keeps them awake. */
 #define SYSCON_POWER_UP (0xac / 4)
+#define SYSCON_RADIO_CLOCKS (0x14 / 4)
+#define SYSCON_RANDOM (0xb0 / 4)
+#define SYSCON_FRONT_END (0x9c / 4)
 static const reg syscon_regs[] = {
+    /* Of its divider no manual says more than the name: esp-hal sets it to 0, which divides by nothing. */
+    {0, 1, PLAIN, 1, 1, "SYSCON_SYSCLK_CONF_REG"},
+    {SYSCON_RADIO_CLOCKS, 1, PLAIN, 0xfffce030, ~0u, "SYSCON_WIFI_CLK_EN_REG"}, /* there is no radio */
+    {SYSCON_RADIO_CLOCKS + 1, 1, PLAIN, 0, ~0u, "SYSCON_WIFI_RST_EN_REG"},
+    {SYSCON_FRONT_END, 1, PLAIN, 0x15, 0x15, "SYSCON_FRONT_END_MEM_PD_REG"}, /* memories of the radio */
     {SYSCON_POWER_UP, 1, PLAIN, 0x3f, 0x3f, "SYSCON_MEM_POWER_UP_REG"},
+    {SYSCON_RANDOM, 1, SHOWN, 0, 0, "RNG_DATA_REG"},
 };
 
 /* The settings of ESP-IDF 5.3 for 480 MHz from a crystal of 40 MHz, clk_tree_ll.h */
 static bool pll_good(const uint8_t *r) {
     return r[4] == 0x6b && r[2] == 0x50 && r[3] == 8 && !(r[5] & 0x77) && r[6] == 0x63 && (r[9] & 3) == 2;
+}
+
+/* The bit of ANA_CONFIG that has to be 0 for a block. Those of the converter and of the PLL are in ESP-IDF's
+ * regi2c_defs.h; its rom_get_i2c_read_mask(), called in Espressif's emulator, gives the same and the other two. */
+static uint32_t analog_opens(uint32_t block) {
+    return block == ANA_SAR          ? ANA_SAR_OFF
+           : block == ANA_PLL        ? BIT(17)
+           : block == ANA_REGULATORS ? BIT(14)
+           : block == ANA_ULP        ? BIT(22)
+                                     : 0;
 }
 
 static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
@@ -41,13 +60,14 @@ static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
     uint8_t *r = block == ANA_SAR && which < SAR_REGS    ? c->sar
                  : block == ANA_PLL && which < 16        ? c->pll
                  : block == ANA_REGULATORS && which < 16 ? c->regulators
+                 : block == ANA_ULP && which < 16        ? c->reference
                                                          : NULL;
     if (!(value & ANA_GO) || !r) {
-        refuse(p, "an analog register outside of the ADC, the PLL and the regulators");
+        refuse(p, "an analog register outside of the ADC, the PLL, the regulators and the reference");
         return;
     }
-    /* Which bit opens which block was read off the program in the ROM. */
-    uint32_t shut = c->analog[ANA_CONFIG] & (block == ANA_SAR ? ANA_SAR_OFF : block == ANA_PLL ? BIT(17) : BIT(14));
+    /* The reference does nothing here, and esp-hal sets it without opening it. */
+    uint32_t shut = block == ANA_ULP ? 0 : c->analog[ANA_CONFIG] & analog_opens(block);
     if (shut || (block == ANA_SAR && c->analog[ANA_CONFIG2] & ANA_SAR_OFF))
         nh_fault(p, "the analog registers of block 0x%02x are used while they are off (ANA_CONFIG)", (unsigned)block);
     if (value & ANA_WRITE)
@@ -59,8 +79,13 @@ static void analog_wrote(nh_part *p, chip *c, uint32_t at, uint32_t value) {
 
 /* ------------------------------------------------------------- the eFuses */
 
-enum { EFUSE_PART1 = 0x5c / 4, EFUSE_WORDS_OF_PART = 8 };
+/* TRM 4.5. The keys and the data of users behind these are not modelled. Of the first six words, with what a maker of
+ * devices burns, nothing is burnt. */
+enum { EFUSE_REPEATED = 0x2c / 4, EFUSE_FACTORY = 0x44 / 4, EFUSE_PART1 = 0x5c / 4, EFUSE_WORDS_OF_PART = 8 };
 static const reg efuse_regs[] = {
+    {EFUSE_REPEATED, 1, PLAIN, 0, 0, "EFUSE_RD_WR_DIS_REG"},
+    {EFUSE_REPEATED + 1, 5, PLAIN, 0, 0, "EFUSE_RD_REPEAT_DATAn_REG"},
+    {EFUSE_FACTORY, 6, PLAIN, 0, 0, "EFUSE_RD_MAC_SPI_SYS_n_REG"},
     {EFUSE_PART1, EFUSE_WORDS_OF_PART, PLAIN, 0, 0, "EFUSE_RD_SYS_PART1_DATAn_REG"},
 };
 
@@ -72,7 +97,13 @@ static void efuse_burn(uint32_t *part, uint32_t first, uint32_t bits, uint32_t v
         part[(first + i) / 32] |= (value >> i & 1) << ((first + i) % 32);
 }
 
-static void efuse_init(chip *c) {
+static void efuse_init(const nh_part *p, chip *c) {
+    /* The places are those of ESP-IDF's esp_efuse_table.csv. The address 00:00:5e:00:53:xx is one of those that RFC
+     * 7042 keeps for examples, so no real chip has it; each device of a chain has its own. */
+    uint32_t *factory = &c->efuse[EFUSE_FACTORY];
+    efuse_burn(factory, 0, 32, 0x5e005300 | ((uint32_t)nh_node(p) & 0xff));
+    efuse_burn(factory, 114, 3, 4); /* revision 0.4, as the chip of examples/truth */
+    efuse_burn(factory, 123, 3, 1); /* 4 MB of flash in the package; what made it is left out */
     uint32_t *part = &c->efuse[EFUSE_PART1];
     efuse_burn(part, 128, 2, 1); /* version of this block: with calibration */
     efuse_burn(part, 178, 10, INIT_CODE - 1000);
@@ -83,7 +114,9 @@ static void efuse_init(chip *c) {
 
 enum {
     ADC_CTRL,
+    ADC_CTRL2,
     ADC_FSM_WAIT = 0x0c / 4,
+    ADC_PATTERN = 0x18 / 4,
     ADC_ONETIME = 0x20 / 4,
     ADC_ARB = 0x24 / 4,
     ADC_DATA = 0x2c / 4,
@@ -91,6 +124,7 @@ enum {
     ADC_RAW,
     ADC_ST,
     ADC_CLR,
+    ADC_DMA = 0x50 / 4,
     ADC_CLKM = 0x54 / 4,
 };
 #define ADC_START BIT(29)
@@ -101,7 +135,12 @@ enum {
 #define ADC_CLK_EN BIT(20)
 
 static const reg adc_regs[] = {
-    {ADC_CTRL, 1, PLAIN, 0x40038240, 0xff << 7 | ADC_GATED | 3 << 27, "APB_SARADC_CTRL_REG"},
+    {ADC_CTRL, 1, PLAIN, 0x40038240, BIT(23) | 7 << 15 | 0xff << 7 | ADC_GATED | 3 << 27, "APB_SARADC_CTRL_REG"},
+    /* Conversions one after the other by a timer, with their results for the DMA. ESP-IDF has them made at its start
+     * for nobody but the generator of random numbers. They are not made here: the DMA refuses the ADC. */
+    {ADC_CTRL2, 1, PLAIN, 0xa1fe, 0x1ffffff & ~BIT(11), "APB_SARADC_CTRL2_REG"},
+    {ADC_PATTERN, 2, PLAIN, 0, 0xffffff, "APB_SARADC_SAR_PATT_TABn_REG"},
+    {ADC_DMA, 1, PLAIN, 0xff, 0xc000ffff, "APB_SARADC_DMA_CONF_REG"},
     {ADC_FSM_WAIT, 1, PLAIN, 0xff0808, 0xffffff, "APB_SARADC_FSM_WAIT_REG"},
     {ADC_ONETIME, 1, PLAIN, 0x1a000000, 0xff800000, "APB_SARADC_ONETIME_SAMPLE_REG"},
     {ADC_DATA, 1, PLAIN, 0, 0, "APB_SARADC_1_DATA_STATUS_REG"},

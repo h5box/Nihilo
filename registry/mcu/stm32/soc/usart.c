@@ -68,8 +68,9 @@ enum {
 #define DEP BIT(15)
 #define TXFTIE BIT(23)
 #define RXFTIE BIT(28)
-#define CR3_REFUSED 0x017e2036u /* smart cards, IrDA, DDRE, waking up */
-#define CR3_FIXED (HDSEL | RTSE | CTSE | ONEBIT | OVRDIS | DEM | DEP)
+#define CR3_REFUSED 0x014e2036u /* smart cards, IrDA, DDRE, waking up */
+#define WUS (3u << 20)          /* what sets WUF: nothing, as long as UESM is clear (RM 40.8.9) */
+#define CR3_FIXED (WUS | HDSEL | RTSE | CTSE | ONEBIT | OVRDIS | DEM | DEP)
 /* RQR */
 #define SBKRQ BIT(1)
 #define RXFRQ BIT(3)

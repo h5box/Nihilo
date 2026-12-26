@@ -1,4 +1,4 @@
-// S002 S003
+// S002
 // 29 V on one wire while the other is held at ground: each alone bears 58 V, but 27 V is all they bear between them.
 use passive
 use comms/can

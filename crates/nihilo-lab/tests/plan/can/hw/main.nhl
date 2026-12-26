@@ -1,0 +1,73 @@
+// A node of a CAN bus that says nothing until it is asked, and that knows a hub which has fallen silent, or
+// whose commands come all at once, from one that is well.
+
+use passive
+use mcu/stm32
+use comms/can
+use crystal/smd3225
+use connector/header
+use world/bench-supply
+use world/can-node
+
+device Can {
+    net V3V3 3.3V
+    net GND ground
+    net CANH
+    net CANL
+
+    plug: Header4
+    plug.P1 -- GND
+    plug.P2 -- V3V3
+    plug.P3 -- CANH
+    plug.P4 -- CANL
+
+    mcu: Stm32g431cb(hse: 8MHz)
+    mcu.VBAT -- V3V3
+    mcu.VDD_24 -- V3V3
+    mcu.VDD_36 -- V3V3
+    mcu.VDD_48 -- V3V3
+    mcu.VDDA -- V3V3
+    mcu.VREF -- V3V3
+    mcu.VSS_23 -- GND
+    mcu.VSS_35 -- GND
+    mcu.VSS_47 -- GND
+    mcu.VSSA -- GND
+    // CAN needs its time from a crystal.
+    y: Crystal8M
+    y.X1 -- mcu.PF0
+    y.X2 -- mcu.PF1
+    y.CASE -- GND
+    y.X1 -- cy1: Cap(15pF) -- GND
+    y.X2 -- cy2: Cap(15pF) -- GND
+    phy: Tcan3414
+    phy.VCC -- V3V3
+    phy.GND -- GND
+    phy.STB -- GND
+    phy.SHDN -- GND
+    mcu.can(net) -- phy.can
+    phy.CANH -- CANH
+    phy.CANL -- CANL
+    // This is one end of the bus.
+    CANH -- end: Res(120) -- CANL
+
+    harness {
+        bench: BenchSupply
+        bench.P -- V3V3
+        bench.N -- GND
+        hub: CanNode(1MHz, fast: 5MHz)
+        hub.H -- CANH
+        hub.L -- CANL
+        hub.GND -- GND
+    }
+
+    board { size 40mm x 40mm }
+}
+
+// The answer is the counter, and 1 behind it if the command before came 20 to 100 ms earlier.
+scenario commanded for 400ms {
+    at 0s set bench.volts 3.3V
+    at 150ms send hub "101##101\n"
+    at 200ms send hub "101##102\n"
+    at 250ms send hub "101##103\n"
+    expect hub "181##10301" from 250ms to 300ms
+}

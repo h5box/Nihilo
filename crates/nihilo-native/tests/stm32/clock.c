@@ -177,6 +177,14 @@ TEST(power_in_advance) {
     no_fault();
     set_bits(0x40007008u, BIT(10));
     expect_fault("PWR_PUCRx");
+    /* APC with no pull to apply */
+    rig_start();
+    set_bits(RCC_APB1ENR, BIT(28));
+    set_bits(0x40007008u, BIT(10));
+    CHECK(get(0x40007008u) & BIT(10));
+    no_fault();
+    set(0x40007028u, 4); /* PWR_PUCRB */
+    expect_fault("PWR_PUCRx");
 }
 
 /* RM0440 7.4.3 reserves SW = 0, and ChibiOS writes it on every G4 before it switches the PLL on. */

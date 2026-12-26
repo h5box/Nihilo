@@ -205,7 +205,7 @@ fn talk(d: &Design, terminal: PartId) -> (usize, usize) {
 /// Whoever answers on a serial line: a terminal, or a node of `world/serial-node`.
 fn on_a_line(d: &Design, part: PartId) -> bool {
     let def = d.def(part);
-    def.package == "world/terminal" || (def.package == NODES && (is_pair(d, part) || def.pin("RX").is_some()))
+    def.package == "world/terminal" || is_can(d, part) || (def.package == NODES && (is_pair(d, part) || def.pin("RX").is_some()))
 }
 
 /// Parts that pass on whole characters.
@@ -214,6 +214,11 @@ pub const NODES: &str = "world/serial-node";
 /// Whether this is a node at the two wires of RS-485.
 pub fn is_pair(d: &Design, part: PartId) -> bool {
     d.def(part).package == NODES && d.def(part).pin("A").is_some()
+}
+
+/// Whether this is a node at the two wires of a CAN bus. It passes on whole frames.
+pub fn is_can(d: &Design, part: PartId) -> bool {
+    d.def(part).package == "world/can-node" && d.def(part).pin("H").is_some()
 }
 
 /// Whether the bytes of this terminal are written as numbers.
@@ -287,13 +292,48 @@ fn lines(d: &Design, terminal: PartId) -> Vec<(NetId, Option<NetId>)> {
     if is_computer(d, terminal) {
         return Vec::new();
     }
-    if is_pair(d, terminal) {
-        let wires = d.net_of(terminal, "A").zip(d.net_of(terminal, "B"));
+    if is_pair(d, terminal) || is_can(d, terminal) {
+        let [a, b] = if is_can(d, terminal) { ["H", "L"] } else { ["A", "B"] };
+        let wires = d.net_of(terminal, a).zip(d.net_of(terminal, b));
         return wires.map(|(a, b)| (a, Some(b))).into_iter().collect();
     }
     let role = |name: &str| wire(d, line_behind(d, terminal)?, name);
     let ends = [(d.net_of(terminal, "RX"), d.net_of(terminal, "TX")), (role("tx"), role("rx"))];
     ends.into_iter().filter_map(|(tx, rx)| Some((tx?, rx))).collect()
+}
+
+/// The resistor at each end of a CAN bus, ISO 11898-2.
+pub const END_OHMS: f64 = 120.0;
+
+/// Whether the board has a resistor between the two wires, in one piece or in two, be it behind a switch: then the one of
+/// an adapter would hide that it is missing.
+fn ends_the_bus(d: &Design, h: NetId, l: NetId) -> bool {
+    // More is there to measure something.
+    const MOST: f64 = 2.0 * END_OHMS;
+    let mut open = vec![(h, 0.0, Vec::new())];
+    while let Some((net, ohms, by)) = open.pop() {
+        for (r, _) in d.pins_on(net).filter(|(r, _)| d.def(r.part).on_board() && !by.contains(&r.part) && by.len() < 3) {
+            for e in &d.parts[r.part].elements {
+                let more = match e.kind {
+                    ElementKind::Resistor if d.def(r.part).class == PartClass::Resistor => e.params["ohms"],
+                    ElementKind::Switch if d.def(r.part).class == PartClass::Switch => 0.0,
+                    _ => continue,
+                };
+                let ends: Vec<usize> = e.nodes.iter().filter_map(|n| if let Node::Pin(pin) = n { Some(*pin) } else { None }).collect();
+                let others = ends.iter().filter(|pin| ends.contains(&r.pin) && **pin != r.pin);
+                for to in others.filter_map(|pin| d.parts[r.part].pins[*pin]) {
+                    if ohms + more > MOST || d.nets[to].kind != NetKind::Signal {
+                        continue;
+                    }
+                    if to == l {
+                        return true;
+                    }
+                    open.push((to, ohms + more, [&by[..], &[r.part]].concat()));
+                }
+            }
+        }
+    }
+    false
 }
 
 /// The lines that the jig listens on and talks on, or the socket that has them.
@@ -324,7 +364,8 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> (Option<SerialPo
     let reached = |net: &NetId| nets.contains(net);
     let lines = lines(d, part);
     let whole = lines.iter().find(|(tx, rx)| reached(tx) && rx.iter().all(reached));
-    let pair = is_pair(d, part);
+    let can = is_can(d, part);
+    let pair = can || is_pair(d, part);
     // One wire of a bus alone says nothing.
     let Some((tx, rx)) = whole.or_else(|| lines.iter().find(|(tx, _)| reached(tx) && !pair)) else {
         let text = "no contact reaches the line on which the board sends: the test sees of the firmware only what a person sees";
@@ -335,8 +376,10 @@ fn serial(d: &Design, nets: &[NetId], notes: &mut Vec<Diag>) -> (Option<SerialPo
         let text = "no contact reaches the line on which the board listens: the jig hears it and cannot talk to it";
         notes.push(Diag::note("Q003", text).help("add a test point to it, or move the one it has"));
     }
-    let baud = d.parts[part].params.get("baud").map_or(115200.0, |b| b.value) as u32;
-    (Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud, pair, hex: is_hex(d, part) }), None)
+    let rate = |name: &str, usual: f64| d.parts[part].params.get(name).map_or(usual, |b| b.value) as u32;
+    let baud = if can { rate("rate", 1e6) } else { rate("baud", 115200.0) };
+    let can = can.then(|| CanLine { fast: rate("fast", 0.0), resistor: !rx.is_some_and(|rx| ends_the_bus(d, *tx, rx)) });
+    (Some(SerialPort { tx: *tx, rx: rx.filter(reached), baud, pair, hex: is_hex(d, part), can }), None)
 }
 
 /// The nets through which a chip gets its firmware: SWDIO and SWCLK, or the only one.
@@ -423,6 +466,31 @@ mod tests {
         (d, serial, notes)
     }
 
+    /// The adapter ends the bus where the board does not: with one resistor, with two and their middle, behind a switch.
+    #[test]
+    fn who_ends_the_bus() {
+        let ends = |parts: &str| {
+            let mut p = Project::detached();
+            let source = format!(
+                "use world/can-node\nuse passive\nuse switch/sk12d07\ndevice X {{\n net V 3.3V\n net GND ground\n net H\n net L\n net M\n \
+                 {parts}\n harness {{ hub: CanNode; hub.H -- H; hub.L -- L; hub.GND -- GND }}\n}}\n"
+            );
+            p.overlay.insert(p.manifest.device.hardware.clone(), source);
+            let c = compile(&p);
+            let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+            let net = |name: &str| d.net_by_name(name).unwrap();
+            ends_the_bus(&d, net("H"), net("L"))
+        };
+        let bias = "H -- b1: Res(1k) -- V\n L -- b2: Res(1k) -- GND\n ";
+        assert!(!ends(bias));
+        assert!(ends(&format!("{bias}H -- r: Res(120) -- L")));
+        assert!(ends("H -- r1: Res(51) -- M\n L -- r2: Res(51) -- M\n M -- c: Cap(4.7nF) -- GND"));
+        assert!(ends("s: SlideSwitchBig\n s.COM -- H\n s.ONE -- r: Res(120) -- L"));
+        // For a measurement, and to a middle that is ground.
+        assert!(!ends("H -- r: Res(10k) -- L"));
+        assert!(!ends("H -- r1: Res(51) -- GND\n L -- r2: Res(51) -- GND"));
+    }
+
     /// Of all terminals of the harness the one that the scenarios have most to do with.
     #[test]
     fn who_is_heard_is_the_terminal() {
@@ -450,7 +518,7 @@ mod tests {
     fn who_cannot_talk_still_listens() {
         let port = |d: &Design, rx: bool| {
             let rx = d.net_by_name("SERIAL_RX").filter(|_| rx);
-            Some(SerialPort { tx: d.net_by_name("SERIAL_TX").unwrap(), rx, baud: 115200, pair: false, hex: false })
+            Some(SerialPort { tx: d.net_by_name("SERIAL_TX").unwrap(), rx, baud: 115200, pair: false, hex: false, can: None })
         };
         let codes = |notes: &[Diag]| notes.iter().map(|n| (n.code.clone(), n.severity)).collect::<Vec<_>>();
         let (d, serial, notes) = node((5.0, 5.0), (8.0, 5.0), ("", ""));

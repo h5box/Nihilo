@@ -5,6 +5,7 @@
 //! is interpreted. Code that the program copies to RAM is found where it runs. It
 //! may change, so each of its blocks looks whether it is still there.
 
+use super::known::Known;
 use crate::ops::{Class, Costs, Event, Inst, InstructionSet, Math, Op, Reg, Roles, Table, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -192,8 +193,26 @@ impl<'a> Finder<'a> {
             if !self.insts.contains_key(&address) {
                 self.follow(address);
             }
+            if let Some(to) = self.far(address) {
+                self.follow(to);
+            }
             at += self.insts.get(&address).map_or(2, |i| i.length);
         }
+    }
+
+    /// Where an instruction and the one behind it lead together, if the first one makes an address or a half of one
+    /// for the jump: RISC-V calls what is more than 1 MiB away so, or may be.
+    fn far(&self, at: u32) -> Option<u32> {
+        let first = self.insts.get(&at)?;
+        let jump = self.insts.get(&at.wrapping_add(first.length))?;
+        if first.ops.len() != 1 || jump.target().is_some() {
+            return None;
+        }
+        let (goes, before) = (jump.jump()?.0, jump.ops.split_last()?.1);
+        let mut known = Known::default();
+        first.ops.iter().chain(before).for_each(|op| known.after(op));
+        let to = known.of(goes).filter(|to| self.aligned(*to))?;
+        to.checked_sub(self.base).is_some_and(|from| (from as usize) < self.image.len()).then_some(to)
     }
 
     /// Words of the image that hold the address of an instruction: tables of a

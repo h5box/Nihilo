@@ -1,7 +1,7 @@
 # Rules for merging
 
 Who owns what, and when a merge is, stands in [README.md](README.md). GitHub runs some twenty jobs at a time for the whole repository, and one merge needs
-fourteen of them. So it tests merges, and every branch is tested where it is written.
+fifteen of them. So it tests merges, and every branch is tested where it is written.
 
 ## Before you hand over
 
@@ -27,6 +27,11 @@ fourteen of them. So it tests merges, and every branch is tested where it is wri
        cargo +1.89.0 check --workspace --locked --target-dir target/oldest
        git grep -nE '^(<{7}|>{7}) '                                    # prints nothing
        grep -oE '^### [A-Z][0-9]{3}' docs/DIAGNOSTICS.md | sort | uniq -d    # prints nothing
+
+   The last commit writes what depends on everything: `python3 tools/exact_math.py`, and the lock files of the examples, which nobody else touches, with a
+   program built from the merged tree:
+
+       for f in $(git ls-files 'examples/*nihilo.lock'); do NIHILO_REGISTRY=$PWD/registry nihilo -C $(dirname $f) check; done
 
 4. Pushes to the main line `claude/trusting-ride-beymu0`, where GitHub runs everything; nobody else tests a part of it again. A second push stops the first test.
 5. Sends what is red to its owner, with the name of the test and the first ten lines of the panic, or takes the piece out again. Only a green state goes on

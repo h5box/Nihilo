@@ -7,6 +7,7 @@
 use crate::number::Numbers;
 use nihilo_ir::bus::{PIN_FARADS, TRACE_FARADS_PER_PIN};
 use nihilo_ir::{Design, Element, ElementKind, Interface, NetKind, Node, PartId, PinDef, PinKind, PinRef};
+use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// A net, or behind them all a node inside a part.
@@ -143,6 +144,8 @@ pub struct Pair {
     pub shunt: Option<usize>,
     /// Lead from the middle to something else, such as a wire that may touch it.
     pub contacts: [Option<usize>; CONTACTS],
+    /// Where the coil lies behind contacts, these: one of them has to be closed.
+    pub series: [Option<usize>; CONTACTS],
 }
 
 /// A field-effect transistor whose gate no resistor holds, and what may hold it at times.
@@ -293,6 +296,43 @@ impl Groups {
         let (a, b) = (self.find(a), self.find(b));
         self.0[a.max(b)] = a.min(b);
     }
+}
+
+/// A net with so much to ground hardly moves within a step, whatever draws from it, F.
+const FIRM: f64 = 10e-6;
+
+/// A net with less goes wherever the coil of a cable pulls it, F.
+const LOOSE: f64 = 1e-6;
+
+/// Who draws from whom, by number.
+type Draws = BTreeSet<(usize, usize)>;
+
+/// Whether one draws from the other, be it through others.
+fn reaches(draws: &Draws, one: usize, other: usize) -> bool {
+    let mut seen = vec![one];
+    let mut next = 0;
+    while let Some(at) = seen.get(next).copied() {
+        next += 1;
+        for (_, from) in draws.range((at, 0)..=(at, usize::MAX)) {
+            if !seen.contains(from) {
+                seen.push(*from);
+            }
+        }
+    }
+    seen.contains(&other)
+}
+
+/// Puts everybody behind those he draws from and changes nothing else in the order, also in the numbers of who draws.
+/// None if they draw in a circle.
+fn in_order(mut supplies: Vec<Vec<NodeId>>, draws: &Draws) -> Option<(Vec<Vec<NodeId>>, Draws)> {
+    let mut order: Vec<usize> = Vec::new();
+    while order.len() < supplies.len() {
+        let ready = |k: &usize| !order.contains(k) && draws.iter().all(|(who, from)| who != k || order.contains(from));
+        order.push((0..supplies.len()).find(ready)?);
+    }
+    let place = |k: &usize| order.iter().position(|o| o == k);
+    let draws = draws.iter().filter_map(|(who, from)| Some((place(who)?, place(from)?))).collect();
+    Some((order.iter().map(|k| std::mem::take(&mut supplies[*k])).collect(), draws))
 }
 
 /// A node with more neighbours is not eliminated ahead of its turn.
@@ -484,9 +524,9 @@ impl<'d> Plan<'d> {
             }
             let own = [high, low].iter().any(|i| self.behaviour_supply(self.elements[*i].part).is_some());
             let Some((pins, resistors)) = self.gate_driver([high, low]) else { continue };
-            let Some(contacts) = self.contacts_at([rail, middle, source]) else { continue };
+            let Some([contacts, series]) = self.contacts_at([rail, middle, source]) else { continue };
             if !own {
-                found.push((Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts }, vec![rail, middle, source]));
+                found.push((Pair { bridge: 0, fets: [high, low], pins, resistors, shunt, contacts, series }, vec![rail, middle, source]));
             }
         }
         for (pair, nodes) in found {
@@ -513,8 +553,32 @@ impl<'d> Plan<'d> {
     }
 
     /// The ripple is that of one coil. Others are allowed behind contacts that are open, and so is anything that hangs
-    /// on a contact at the middle itself.
-    fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[Option<usize>; CONTACTS]> {
+    /// on a contact at the middle itself. Returns these contacts, and those that lie between the middle and its coil.
+    fn contacts_at(&self, bridge: [NodeId; 3]) -> Option<[[Option<usize>; CONTACTS]; 2]> {
+        let list = |of: Vec<usize>| (of.len() <= CONTACTS).then(|| std::array::from_fn(|i| of.get(i).copied()));
+        let (coils, mut contacts) = self.coils_and_contacts(bridge);
+        contacts.extend(self.switches_at(bridge[1]));
+        let mut series = Vec::new();
+        if let ([], Some((node, _, between))) = (&coils[..], self.behind_contacts(bridge)) {
+            contacts.extend(self.coils_and_contacts([bridge[0], node, bridge[2]]).1);
+            contacts.extend(self.switches_at(node));
+            series = between;
+        } else if coils.len() != 1 {
+            return None;
+        }
+        contacts.retain(|i| !series.contains(i));
+        contacts.sort();
+        contacts.dedup();
+        Some([list(contacts)?, list(series)?])
+    }
+
+    fn switches_at(&self, n: NodeId) -> impl Iterator<Item = usize> {
+        (0..self.elements.len()).filter(move |i| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&n))
+    }
+
+    /// The coils and motors at the middle of a bridge, and the contacts at the far ends of further ones, which carry
+    /// nothing while these are open.
+    fn coils_and_contacts(&self, bridge: [NodeId; 3]) -> (Vec<(usize, usize)>, Vec<usize>) {
         let behind = |(coil, end): (usize, usize)| {
             let e = &self.elements[coil];
             let far = (e.kind == ElementKind::Inductor).then(|| e.nodes[1 - end])?;
@@ -524,13 +588,26 @@ impl<'d> Plan<'d> {
             let mut there = (0..self.elements.len()).filter(|i| *i != coil && ends_there(&self.elements[*i]));
             there.next().filter(|i| self.elements[*i].kind == ElementKind::Switch && there.next().is_none())
         };
-        let chokes = self.find_chokes(bridge);
-        let coils = chokes.iter().filter(|c| behind(**c).is_none()).count();
-        let at_middle = |i: &usize| self.elements[*i].kind == ElementKind::Switch && self.elements[*i].nodes.contains(&bridge[1]);
-        let mut contacts: Vec<usize> = chokes.into_iter().filter_map(behind).chain((0..self.elements.len()).filter(at_middle)).collect();
-        contacts.sort();
-        contacts.dedup();
-        (coils == 1 && contacts.len() <= CONTACTS).then(|| std::array::from_fn(|i| contacts.get(i).copied()))
+        let (wires, coils): (Vec<_>, Vec<_>) = self.find_chokes(bridge).into_iter().partition(|c| behind(*c).is_some());
+        (coils, wires.into_iter().filter_map(behind).collect())
+    }
+
+    /// The only coil or motor of a bridge if none hangs on its middle itself, but one behind contacts that all lead to one
+    /// node, as those of a relay between a bridge and its motor do; with this node and these contacts.
+    fn behind_contacts(&self, bridge: [NodeId; 3]) -> Option<(NodeId, (usize, usize), Vec<usize>)> {
+        if !self.coils_and_contacts(bridge).0.is_empty() {
+            return None;
+        }
+        let far = |i: usize| self.elements[i].nodes.iter().copied().find(|n| *n != self.ground && !bridge.contains(n));
+        let ways: Vec<(usize, NodeId)> = self.switches_at(bridge[1]).filter_map(|i| Some((i, far(i)?))).collect();
+        let nodes: BTreeSet<NodeId> = ways.iter().map(|(_, n)| *n).collect();
+        let coils_at = |n: NodeId| (n, self.coils_and_contacts([bridge[0], n, bridge[2]]).0);
+        let mut found = nodes.into_iter().map(coils_at).filter(|(_, coils)| !coils.is_empty());
+        let (node, coils) = found.next().filter(|_| found.next().is_none())?;
+        let [coil] = coils[..] else { return None };
+        // What must not be at the middle must not be there either.
+        let between = || ways.into_iter().filter(|(_, n)| *n == node).map(|(i, _)| i).collect();
+        (!self.is_charged(node) && !self.is_counted(node)).then(|| (node, coil, between()))
     }
 
     /// What may hold the gate of a transistor on the board. `None` for one that something holds always.
@@ -762,7 +839,7 @@ impl<'d> Plan<'d> {
         // Nodes that belong to the supply cluster with everything around them.
         let mut joined: Vec<NodeId> = Vec::new();
 
-        for e in &self.elements {
+        for e in self.elements.iter().filter(|e| !self.is_cable(e)) {
             let free: Vec<NodeId> = e.carrying().filter(|n| !fixed(*n)).collect();
             for w in free.windows(2) {
                 groups.join(w[0], w[1]);
@@ -786,6 +863,7 @@ impl<'d> Plan<'d> {
             }
         }
         joined.extend(self.between_supplies(&supplies));
+        joined.extend(self.join_wires(&supplies, &joined, &mut groups));
         joined.extend(self.inside_parts(&supplies, &mut groups));
 
         let joined: BTreeSet<usize> = joined.into_iter().map(|n| groups.find(n)).collect();
@@ -801,23 +879,65 @@ impl<'d> Plan<'d> {
                 members.entry(g).or_default().push(n);
             }
         }
-        let mut supplies = self.apart(supply, &within);
+        let (supplies, draws) = self.apart(supply, &within);
         self.supplies = supplies.len();
-        self.add_cables(&mut supplies, &mut members);
+        let supplies = self.add_cables(supplies, &draws, &mut members);
         self.turn_cables(&supplies);
         let all = supplies.into_iter().chain(members.into_values());
         self.clusters = all.map(|nodes| Cluster { nodes, ..Cluster::default() }).collect();
     }
 
-    /// The nodes of the supplies, those together that anything but a cable joins: what the parts of a machine
-    /// feel of each other comes through the inductance of its wires, so each can go at its own pace.
-    fn apart(&self, supply: Vec<NodeId>, within: &BTreeSet<NodeId>) -> Vec<Vec<NodeId>> {
-        if !self.elements.iter().any(|e| self.is_cable(e)) {
-            return vec![supply];
+    /// What holds the voltage of a net against ground, F: its capacitors, and a source that no switch cuts off.
+    fn holds_alone(&self, n: NodeId) -> f64 {
+        let on = |e: &&PlacedElement| e.nodes.contains(&n) && e.nodes.contains(&self.ground) && !self.is_cable(e);
+        self.elements.iter().filter(on).map(|e| self.held_by(e)).sum()
+    }
+
+    /// What each wire of a cable that has inductance leads to, by the node inside of it.
+    fn wires(&self) -> BTreeMap<NodeId, BTreeSet<NodeId>> {
+        let mut ends: BTreeMap<NodeId, BTreeSet<NodeId>> = BTreeMap::new();
+        for e in self.elements.iter().filter(|e| self.is_cable(e)) {
+            for inside in e.carrying().filter(|n| *n >= self.numbers.net_count()) {
+                ends.entry(inside).or_default().extend(e.carrying().filter(|n| *n != inside && *n != self.ground));
+            }
         }
+        ends
+    }
+
+    /// What a wire of a cable leads to is one net with it, unless there are supplies at both of its ends: those it
+    /// keeps apart. A net counts as one here too that takes its voltage from a supply, as behind the switch of a stop.
+    /// Returns the inside of the wires that keep nothing apart because neither end holds its voltage.
+    fn join_wires(&self, supplies: &BTreeSet<NodeId>, joined: &[NodeId], groups: &mut Groups) -> Vec<NodeId> {
+        let mut strong: BTreeSet<usize> = joined.iter().map(|n| groups.find(*n)).collect();
+        strong.extend(self.inside_parts(supplies, groups).into_iter().map(|n| groups.find(n)));
+        let (ends, nets) = (self.wires(), self.numbers.net_count());
+        let is_strong: Vec<bool> = (0..self.names.len()).map(|n| supplies.contains(&n) || strong.contains(&groups.find(n))).collect();
+        let weak: BTreeSet<NodeId> = ends.iter().filter(|(_, e)| e.iter().any(|n| !is_strong[*n])).map(|(n, _)| *n).collect();
+        // A wire without anything inside has no inductance.
+        for wire in self.elements.iter().filter(|e| self.is_cable(e)) {
+            let free: Vec<NodeId> = wire.carrying().filter(|n| *n != self.ground && !supplies.contains(n)).collect();
+            if wire.nodes.iter().all(|n| *n < nets) || free.iter().any(|n| weak.contains(n)) {
+                free.windows(2).for_each(|w| groups.join(w[0], w[1]));
+            }
+        }
+        let loose = |e: &BTreeSet<NodeId>| e.iter().filter(|n| self.holds_alone(**n) < LOOSE).count();
+        ends.iter().filter(|(n, e)| !weak.contains(n) && loose(e) > 1).map(|(n, _)| *n).collect()
+    }
+
+    /// The nodes of the supplies, those together that solve each other's voltages at once, the firmest first, and
+    /// who draws from whom: nobody from one who comes after.
+    ///
+    /// Two things keep supplies apart. What the parts of a machine feel of each other comes through the inductance of
+    /// its wires. And a net with much to ground is a rail for all but those who have most to do with it, as a supply
+    /// is one for a signal, so each can go at its own pace.
+    fn apart(&self, supply: Vec<NodeId>, within: &BTreeSet<NodeId>) -> (Vec<Vec<NodeId>>, Draws) {
+        if !self.elements.iter().any(|e| self.is_cable(e)) {
+            return (vec![supply], Draws::new());
+        }
+        let firm: BTreeSet<NodeId> = supply.iter().copied().filter(|n| self.holds_alone(*n) >= FIRM).collect();
         let mut together = Groups((0..self.names.len()).collect());
         let mut join = |nodes: Vec<NodeId>| {
-            let nodes: Vec<NodeId> = nodes.into_iter().filter(|n| *n != self.ground).collect();
+            let nodes: Vec<NodeId> = nodes.into_iter().filter(|n| *n != self.ground && !firm.contains(n)).collect();
             for w in nodes.windows(2) {
                 together.join(w[0], w[1]);
             }
@@ -831,48 +951,121 @@ impl<'d> Plan<'d> {
         for e in self.elements.iter().filter(|e| self.is_cable(e)).filter(direct) {
             join(e.nodes.clone());
         }
-        let mut found: Vec<(usize, Vec<NodeId>)> = Vec::new();
+        let mut found: Vec<Vec<NodeId>> = Vec::new();
+        let mut draws = Draws::new();
+        self.give_firm(&firm, within, &mut together, &mut draws);
+        let mut names: Vec<usize> = Vec::new();
         for n in supply {
             let g = together.find(n);
-            match found.iter_mut().find(|(known, _)| *known == g) {
-                Some((_, nodes)) => nodes.push(n),
-                None => found.push((g, vec![n])),
+            match names.iter().position(|known| *known == g) {
+                Some(k) => found[k].push(n),
+                None => {
+                    names.push(g);
+                    found.push(vec![n]);
+                }
             }
         }
-        let mut found: Vec<Vec<NodeId>> = found.into_iter().map(|(_, nodes)| nodes).collect();
-        found.sort_by(|a, b| self.holds(b).total_cmp(&self.holds(a)));
-        if found.is_empty() { vec![Vec::new()] } else { found }
+        if found.is_empty() {
+            return (vec![Vec::new()], draws);
+        }
+        let mut by_hold: Vec<usize> = (0..found.len()).collect();
+        by_hold.sort_by(|a, b| self.holds(&found[*b]).total_cmp(&self.holds(&found[*a])));
+        let place = |g: usize| by_hold.iter().position(|k| names[*k] == g);
+        let draws = draws.iter().filter_map(|(who, from)| Some((place(*who)?, place(*from)?))).collect();
+        let found = by_hold.iter().map(|k| std::mem::take(&mut found[*k])).collect();
+        in_order(found, &draws).expect("give_firm() leaves no circle")
+    }
+
+    /// Joins each firm net to those who have most to do with it. The others draw from it, but nobody from one who
+    /// draws from him: those are solved together.
+    fn give_firm(&self, firm: &BTreeSet<NodeId>, within: &BTreeSet<NodeId>, together: &mut Groups, draws: &mut Draws) {
+        let mut wanted: Vec<(NodeId, NodeId)> = Vec::new();
+        for n in firm {
+            let beside = |o: &&NodeId| *o != n && **o != self.ground && !firm.contains(o) && within.contains(o);
+            let mut near: BTreeMap<usize, usize> = BTreeMap::new();
+            for e in self.elements.iter().filter(|e| !self.is_cable(e) && e.nodes.contains(n)) {
+                e.nodes.iter().filter(beside).for_each(|o| *near.entry(together.find(*o)).or_default() += 1);
+            }
+            let Some(owner) = near.iter().max_by_key(|(g, count)| (**count, Reverse(**g))).map(|(g, _)| *g) else { continue };
+            wanted.push((*n, owner));
+            wanted.extend(near.keys().filter(|g| **g != owner).map(|g| (*g, *n)));
+        }
+        // The first of the pairs of each net joins it to its owner.
+        for (n, owner) in wanted.iter().filter(|(n, _)| firm.contains(n)) {
+            together.join(*n, *owner);
+        }
+        loop {
+            let mut now = Draws::new();
+            for (who, from) in wanted.iter().filter(|(who, _)| !firm.contains(who)) {
+                now.insert((together.find(*who), together.find(*from)));
+            }
+            now.retain(|(who, from)| who != from);
+            match now.iter().find(|(who, from)| reaches(&now, *from, *who)) {
+                Some((who, from)) => together.join(*who, *from),
+                None => {
+                    *draws = now;
+                    return;
+                }
+            }
+        }
     }
 
     /// How firmly supplies stay where they are when a cable starts to draw: a source for ever, others as long as
     /// their capacitors last, F.
     fn holds(&self, nodes: &[NodeId]) -> f64 {
         let on = |e: &&PlacedElement| e.nodes.contains(&self.ground) && e.nodes.iter().any(|n| nodes.contains(n));
-        let held = self.elements.iter().filter(on).map(|e| match e.kind {
+        self.elements.iter().filter(on).map(|e| self.held_by(e)).sum()
+    }
+
+    fn held_by(&self, e: &PlacedElement) -> f64 {
+        match e.kind {
             ElementKind::Battery => f64::INFINITY,
             ElementKind::Supply if self.design.def(e.part).is_virtual() => f64::INFINITY,
             ElementKind::Capacitor => self.design.parts[e.part].elements[e.index].params.get("farads").copied().unwrap_or(0.0),
             _ => 0.0,
-        });
-        held.sum()
+        }
     }
 
     /// A cable from one supply to another is solved with the one that holds less, and the other hears what it draws.
-    /// The other way round what one step brings through the cable could lift that supply out of all bounds.
-    fn add_cables(&self, supplies: &mut [Vec<NodeId>], members: &mut BTreeMap<usize, Vec<NodeId>>) {
+    /// The other way round what one step brings through the cable could lift that supply out of all bounds. For the
+    /// same reason a net that hardly holds its voltage, as behind an open switch, has its cables solved with it,
+    /// unless two supplies then drew from each other. Returns the supplies in an order in which nobody draws from
+    /// one who comes after, for the runtime plans them from the last to the first.
+    fn add_cables(&self, mut supplies: Vec<Vec<NodeId>>, draws: &Draws, members: &mut BTreeMap<usize, Vec<NodeId>>) -> Vec<Vec<NodeId>> {
+        let mut wires: Vec<(Vec<NodeId>, BTreeSet<NodeId>)> = Vec::new();
         members.retain(|_, nodes| {
             let mut around = self.elements.iter().filter(|e| e.nodes.iter().any(|n| nodes.contains(n))).peekable();
             if around.peek().is_none() || around.clone().any(|e| !self.is_cable(e)) {
                 return true;
             }
-            let ends: Vec<NodeId> = around.flat_map(|e| e.nodes.iter().copied()).filter(|n| !nodes.contains(n)).collect();
-            let Some(last) = supplies.iter().rposition(|s| ends.iter().any(|n| s.contains(n))) else { return true };
-            if ends.iter().any(|n| *n != self.ground && !supplies.iter().any(|s| s.contains(n))) {
+            let outside = |n: &NodeId| !nodes.contains(n) && *n != self.ground;
+            let ends: BTreeSet<NodeId> = around.flat_map(|e| e.nodes.iter().copied()).filter(outside).collect();
+            if ends.is_empty() || ends.iter().any(|n| !supplies.iter().any(|s| s.contains(n))) {
                 return true;
             }
-            supplies[last].append(nodes);
+            wires.push((std::mem::take(nodes), ends));
             false
         });
+        let of = |n: &NodeId| supplies.iter().position(|s| s.contains(n));
+        let last = |ends: &BTreeSet<NodeId>| ends.iter().filter_map(of).max();
+        let loose = |ends: &BTreeSet<NodeId>| ends.iter().find(|n| self.holds_alone(**n) < LOOSE).and_then(of);
+        let with = |homes: &[usize]| {
+            let mut all = draws.clone();
+            for ((_, ends), home) in wires.iter().zip(homes) {
+                all.extend(ends.iter().filter_map(of).filter(|k| k != home).map(|k| (*home, k)));
+            }
+            all
+        };
+        let mut homes: Vec<usize> = wires.iter().filter_map(|(_, ends)| loose(ends).or_else(|| last(ends))).collect();
+        let mut all = with(&homes);
+        if all.iter().any(|(who, from)| reaches(&all, *from, *who)) {
+            homes = wires.iter().filter_map(|(_, ends)| last(ends)).collect();
+            all = with(&homes);
+        }
+        for ((mut nodes, _), k) in wires.into_iter().zip(homes) {
+            supplies[k].append(&mut nodes);
+        }
+        in_order(supplies, &all).expect("whoever comes last draws from those before").0
     }
 
     /// What another supply does reaches the unit with the cable through its coil, which makes a ramp of a jump.
@@ -936,6 +1129,12 @@ impl<'d> Plan<'d> {
                     }
                     _ => {}
                 }
+            }
+        }
+        // Behind a switch that feeds other units the current of a supply flows, too.
+        for ends in self.wires().values() {
+            for n in ends.iter().filter(|n| free(**n)) {
+                touches.extend(ends.iter().filter(|s| supplies.contains(s)).map(|s| (*n, *s)));
             }
         }
         let mut ends: BTreeMap<usize, BTreeSet<NodeId>> = BTreeMap::new();
@@ -1017,6 +1216,7 @@ impl<'d> Plan<'d> {
             p.resistors = p.resistors.map(|r| r.map(now));
             p.shunt = p.shunt.map(now);
             p.contacts = p.contacts.map(|c| c.map(now));
+            p.series = p.series.map(|c| c.map(now));
         }
         for (k, c) in self.clusters.iter_mut().enumerate() {
             c.elements = range_of(&self.elements, |e| e.cluster == Some(k));
@@ -1027,7 +1227,10 @@ impl<'d> Plan<'d> {
             if e.kind != ElementKind::Bridge {
                 continue;
             }
-            if let Some((choke, end)) = self.find_choke([e.nodes[0], e.nodes[1], e.nodes[2]]) {
+            let nodes = [e.nodes[0], e.nodes[1], e.nodes[2]];
+            // A bridge inside a chip is not told to switch when a contact opens.
+            let behind = self.behind_contacts(nodes).filter(|_| e.pair.is_some()).map(|(_, coil, _)| coil);
+            if let Some((choke, end)) = behind.or_else(|| self.find_choke(nodes)) {
                 self.elements[i].choke = Some(choke);
                 self.elements[i].choke_end = end;
                 // Coils that meet in a star share their ripple like the phases of a motor.
@@ -1472,7 +1675,7 @@ pub fn has_cell(q: &PinDef) -> bool {
 
 /// The most that a pin may lie above its supply, V, if a diode to that supply is what limits it. Datasheets say 0.3 V to
 /// 0.7 V there, a few 1 V. What stands more, as the pin of a bootstrap or of a charge pump does, has no such diode.
-const DIODE_VOLTS: f64 = 1.0;
+pub const DIODE_VOLTS: f64 = 1.0;
 
 fn guard(q: &PinDef) -> Guard {
     if !has_cell(q) || q.absolute.is_some_and(|a| a.min < -1.0) {

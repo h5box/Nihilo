@@ -24,7 +24,12 @@ fn device(name: &str) -> Design {
 
 fn some() -> Vec<Design> {
     let sockets = devices::two_sockets("size 42mm x 34mm; rules { mask-margin 0.05mm; edge 0.8mm }");
-    ["below", "fixed-mixture", "clock-case", "strip-8"].map(device).into_iter().chain([devices::sentinel(), sockets]).collect()
+    // Something low, something turned that a plug would meet, and something on the other side.
+    let below = devices::two_sockets(
+        "size 46mm x 40mm; body \"cell\" 20mm x 14mm x 9mm at 20mm 24mm above 1mm; body \"weight\" 9mm x 7mm x 5mm at 36mm 9mm rot 30deg above 0.4mm; \
+         body \"foam\" 16mm x 12mm x 3mm at 14mm 14mm below 0.8mm",
+    );
+    ["below", "fixed-mixture", "clock-case", "strip-8"].map(device).into_iter().chain([devices::sentinel(), sockets, below]).collect()
 }
 
 #[test]

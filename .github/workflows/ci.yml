@@ -99,8 +99,8 @@ jobs:
           sudo apt-get update
           # llvm-18 has the disassembler: without it nothing is compared with QEMU either.
           sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 \
-            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos gerbv poppler-utils \
-            libsdl2-2.0-0 libslirp0 libpixman-1-0
+            ngspice atlc qemu-user qemu-system-misc qemu-system-arm kicad kicad-demos kicad-footprints gerbv \
+            poppler-utils libsdl2-2.0-0 libslirp0 libpixman-1-0
           sudo tools/qemu-esp.sh
           python3 -m venv .venv
           .venv/bin/pip install -r tools/python.txt
@@ -133,6 +133,33 @@ jobs:
           sudo tools/krc-firmware.sh
           sudo tools/esp-direct.sh
           sudo tools/moteus-firmware.sh
+      # Two gigabytes and a compiler of its own for three small files.
+      - id: idf
+        uses: actions/cache@v5
+        if: ${{ matrix.part == 'libraries by others' }}
+        with:
+          path: ~/esp-idf
+          key: esp-idf-${{ hashFiles('tools/esp-idf.sh', 'tools/esp-idf.txt') }}
+      - name: Examples of ESP-IDF
+        if: ${{ matrix.part == 'libraries by others' }}
+        run: |
+          if [ -d ~/esp-idf ]; then
+            sudo cp -r ~/esp-idf /opt/nihilo-esp-idf
+          else
+            sudo apt-get install -y --no-install-recommends cmake ninja-build python3-venv
+            sudo tools/esp-idf.sh
+            cp -r /opt/nihilo-esp-idf ~/esp-idf
+          fi
+          ls -l /opt/nihilo-esp-idf
+      - name: TinyUSB, the SDK of the RP2350 and the firmware of the ODrive
+        if: ${{ matrix.part == 'libraries by others' }}
+        run: |
+          sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi \
+            libstdc++-arm-none-eabi-newlib cmake make
+          sudo chown -R "$USER" ~/packages
+          sudo tools/tinyusb.sh
+          sudo tools/pico-sdk.sh
+          sudo tools/odrive-firmware.sh
       - name: The tool and the firmware of a motor controller by others
         if: ${{ matrix.part == 'foreign firmware' }}
         run: |
@@ -149,7 +176,7 @@ jobs:
             command -v "$program"
           done
           /opt/nihilo-qemu-esp/bin/qemu-system-riscv32 --version
-          ls -d /usr/share/kicad/demos
+          ls -d /usr/share/kicad/demos /usr/share/kicad/footprints
           /usr/bin/python3 -c 'import pcbnew'
           .venv/bin/python -c 'import gerbonara, mujoco, networkx, numpy, OCP, PIL, scipy, skfem, trimesh'
           node -e "require('fs').accessSync(require('playwright').chromium.executablePath())"
@@ -163,6 +190,14 @@ jobs:
         run: |
           (${{ matrix.run }}) 2>&1 | tee tests.log |
             awk '/^successes:$/ { quiet = 1 } /^(failures:$|test result:)/ { quiet = 0 } !quiet { print; fflush() }'
+      # The tests have checked every example where it lies, and `check` writes a lock file that is old anew.
+      - name: The lock files of the examples fit the packages
+        if: ${{ !cancelled() && matrix.part == 'program' }}
+        run: |
+          git diff --exit-code --stat -- examples || {
+            echo "::error::a package has changed below these examples: run nihilo check in each and commit nihilo.lock"
+            exit 1
+          }
       # A test that lacks its referee says so and passes. Where everything is tested nobody may.
       - name: No test went without its referee
         if: ${{ !cancelled() && matrix.part != 'what it touched' }}

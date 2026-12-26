@@ -128,6 +128,28 @@ fn two_sockets_leave_each_other_room() {
     }
 }
 
+/// The cell lies so low that only small parts have room below it.
+#[test]
+fn high_parts_stand_beside_a_cell() {
+    let d = devices::two_sockets("size 50mm x 40mm; body \"cell\" 40mm x 18mm x 18mm at 25mm 20mm above 1.5mm");
+    let l = layout(&d, &LayoutOptions { effort: 1, seed: 1 }).unwrap_or_else(|e| panic!("{}", said(&e)));
+    assert_eq!(faults(&d, &l), Vec::<String>::new());
+    // The sheet breaks its lines.
+    let told = nihilo_fab::order_sheet(&d, &l, 1).split_whitespace().collect::<Vec<_>>().join(" ");
+    assert!(
+        told.contains(
+            "Fix the cell over the component side, 1.5 mm from the board, its middle 25 mm from the left and 20 mm from the lower edge."
+        ),
+        "{told}"
+    );
+    // Without the search it would be told of.
+    let mut wrong = l.clone();
+    let link = d.part_by_path("link").unwrap();
+    let at = wrong.placements.iter_mut().find(|p| p.part == link).unwrap();
+    (at.x_mm, at.y_mm) = (25.0, 20.0);
+    assert!(faults(&d, &wrong).iter().any(|f| f.contains("lies over the board")), "{:?}", faults(&d, &wrong));
+}
+
 /// On a round board a socket ends at the chord as long as it is wide, with its pads on the board.
 #[test]
 fn sockets_look_out_of_a_round_board() {
@@ -215,8 +237,8 @@ fn the_names_of_a_header_keep_their_room() {
     }
 }
 
-/// Names belong beside their pins, also on the side where nobody looks first. A pin with a
-/// hole shows on both, and is named on the component side.
+/// Names belong beside their pins, also on the side where nobody looks first. A connector
+/// is named where its cable comes from, though its pins show on both.
 #[test]
 fn names_go_to_the_side_of_their_part() {
     let board = "text \"GND\" near link0.P1\n text \"TX\" near link0.P2\n text \"RX\" near link0.P3\n text \"3V3\" near link0.P4\n \
@@ -225,7 +247,7 @@ fn names_go_to_the_side_of_their_part() {
     for seed in 1..=4 {
         let l = layout(&d, &LayoutOptions { effort: 1, seed }).unwrap_or_else(|e| panic!("{}", said(&e)));
         assert_eq!(faults(&d, &l), Vec::<String>::new(), "seed {seed}");
-        for (text, layer) in [("TX", Face::Top), ("LINK", Face::Bottom), ("+", Face::Bottom), ("-", Face::Bottom)] {
+        for (text, layer) in [("TX", Face::Bottom), ("LINK", Face::Bottom), ("+", Face::Bottom), ("-", Face::Bottom)] {
             assert!(l.texts.iter().any(|t| t.text == text && t.face == layer), "{text}, seed {seed}");
         }
     }

@@ -3,6 +3,8 @@
 use crate::devices::{Case, HEALTHY, LAMP, alarms, attack, bad, tell};
 use nihilo_ir::{AttackResult, Diag, PassedOver, RedteamReport, Verdict};
 use nihilo_lab::{RedteamOptions, Watch};
+use nihilo_lang::{Project, compile};
+use std::path::Path;
 use std::sync::atomic::AtomicBool;
 
 const fn lamp(changes: &'static [(&'static str, &'static str)]) -> Case {
@@ -473,6 +475,36 @@ scenario rest for 100ms {
         assert!(names.contains(&"stimulus cell.charge at 0") && names.contains(&"stimulus cell.connected at 0"), "{names:?}");
         assert!(bad(&r).is_empty(), "{part}: {}", tell(&bad(&r)));
     }
+}
+
+/// One that is soldered to the board is emptied by people as well, and whoever solders it may exchange its wires. No good
+/// piece is made like that.
+#[test]
+fn a_cell_that_is_soldered_to_the_board() {
+    let board = "use passive\nuse my/cell\n
+device Lantern {
+    net BAT 3.7V
+    net GND ground
+    cell: Lp803448
+    cell.PLUS -- BAT
+    cell.MINUS -- GND
+    BAT -- r: Res(10k) -- GND
+}
+
+scenario rest for 100ms {
+    expect volts BAT 3.2V..4.21V from 20ms
+}
+";
+    let mut p = Project::load(&Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/blind/hand-warmer")).unwrap();
+    p.root = Path::new(env!("CARGO_TARGET_TMPDIR")).join("soldered");
+    p.manifest.device.firmware = Vec::new();
+    p.overlay.insert(p.manifest.device.hardware.clone(), board.into());
+    let c = compile(&p);
+    let d = c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)));
+    let r = attack(&p, &d, &["tolerance", "stimulus", "supply cell reversed"]);
+    let names: Vec<&str> = r.attacks.iter().map(|a| a.name.as_str()).collect();
+    assert!(names.contains(&"stimulus cell.charge at 20m") && names.contains(&"supply cell reversed"), "{names:?}");
+    assert!(bad(&r).is_empty(), "{}", tell(&bad(&r)));
 }
 
 /// A cell says itself what becomes of it when it is put in the wrong way round: two of them in a row turn their voltage
@@ -1363,6 +1395,34 @@ fn a_sensor_that_the_judge_does_not_look_at() {
     let counts = COUNTS.1.replace(wider.0, wider.1).leak();
     let r = lamp(Box::leak(Box::new([a, b, c, d, (COUNTS.0, counts)]))).attacked(&["stimulus"]);
     assert_eq!(beyond(&r).unwrap().1, serde_json::json!([{ "stimulus": "fork.gap", "below": 1000.0, "above": null }]));
+}
+
+/// Two degrees above zero a device shows what it should do two below: 655.4 for -2.0 is wrong, and so is 2.0, and a light that
+/// is on in the heat and at -2 °C, but not at 2. Nobody says anything where the device never gets so cold, or where a scenario has
+/// been there.
+#[test]
+fn below_zero_the_sign_counts() {
+    const COLD: (&str, &str) = ("ambient 0C..40C", "ambient -20C..40C");
+    const SILENT: (&str, &str) = ("    expect term \"T=23.0\" by 600ms\n", "");
+    const BEEN: (&str, &str) = (
+        "    expect volts V3V3 3.2V..3.4V from 300ms",
+        "    at 650ms set env.temperature -5C\n    expect volts V3V3 3.2V..3.4V from 300ms",
+    );
+    let found = |changes: &'static [(&str, &str)], defines: &'static [&str]| {
+        let r = Case { changes, defines, ..Case::healthy() }.attacked(&["stimulus env.temperature at 125C"]);
+        let of = |f: &&Diag| f.code == "R029";
+        r.attacks.iter().flat_map(|a| &a.findings).filter(of).map(|f| (f.message.clone(), f.data.clone())).collect::<Vec<_>>()
+    };
+    let wrong = found(&[COLD], &["READS_WITHOUT_A_SIGN"]);
+    assert!(wrong.len() == 1 && wrong[0].0.contains("at -2C `term` reads `T=653."), "{wrong:?}");
+    let wrong = found(&[COLD], &["FORGETS_THE_SIGN"]);
+    assert!(wrong.len() == 1 && wrong[0].0.contains("reads `T=2.0`"), "{wrong:?}");
+    let wrong = found(&[COLD, SILENT], &["READS_WITHOUT_A_SIGN", "COOLS_AND_IS_SILENT"]);
+    assert!(wrong.len() == 1 && wrong[0].1["subject"] == "STATUS", "{wrong:?}");
+    assert_eq!(found(&[COLD], &[]), []);
+    assert_eq!(found(&[COLD, SILENT], &["COOLS_AND_IS_SILENT"]), []);
+    assert_eq!(found(&[], &["READS_WITHOUT_A_SIGN"]), []);
+    assert_eq!(found(&[COLD, BEEN], &["READS_WITHOUT_A_SIGN"]), []);
 }
 
 /// A scenario of a few seconds, among those of some tenths, is not played twice for every knob; that it was left out is said.

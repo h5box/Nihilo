@@ -104,19 +104,36 @@ were written from the same documents: where both misread one, no test shows it.
 | | refused with a message, among others | different without a word |
 |---|---|---|
 | CH32V003 | external crystal, MCO, SPI, the amplifier, timers that trigger each other, DMA bursts, writing flash and option bytes, LIN, IrDA, synchronous and mute mode | the speed setting of an output does not change its edges; an input that hangs in standby costs 100 uA (S031), an estimate |
-| ESP32-C3 | the radio, 160 MHz, the I2C unit, commands and wide modes of SPI, GDMA but for I2S, the second converter, attenuations but 12 dB, sleeps but Light-sleep as our driver sets it, functions of the ROM for flash, cache, pins, interrupts, hashes and radio, and those that call the program back, such as `qsort()`; it starts directly, so no update over the air and no encrypted flash | an erase takes 70 ms, half of that on a real chip; old values that the cache holds after a write to flash are not noticed; below 2.7 V it is off, a real one may do anything from 3.0 V down |
+| ESP32-C3 | the radio, the I2C unit, commands and wide modes of SPI, GDMA but for I2S, the second converter, attenuations but 12 dB, conversions that the digital controller of the ADC starts, sleeps but Light-sleep as our driver sets it, four lines to the flash, encrypted flash, writing where the program lies in its image, and more than 32 KiB of the flash that differ from the image (so an update over the air), and of the 537 functions of the ROM that ESP-IDF names 348, each by its name: most of the drivers of the flash, unpacking, AES, RSA, eFuses | an erase takes 70 ms, half of that on a real chip; old values that the cache holds after a write to flash are not noticed; its ROM does not compare the SHA-256 behind a loader, where a real one says that it is wrong and goes on; below 2.7 V it is off, a real one may do anything from 3.0 V down; its random numbers are the same in each run; its ROM copies a program to RAM in no time |
 | STM32G431, STM32G474 | Standby, Shutdown, MCO, option bytes, random numbers, UCPD, pulses of NSS between words of SPI (NSSP, which STM32CubeMX sets), amplifiers that drive a pin, converters that take turns, I2C as a target, SMBus; HRTIM1, SPI4, FMC and QUADSPI of the G474 | amplifiers follow at once, where a real one takes 0.2 us at a gain of 16; the offset of comparators, up to 9 mV, and the linearity and drift of the converters are missing; asleep an input that hangs costs nothing |
 | STM32G031 | LPTIM1, LPTIM2, CRC, oversampling, NSSP, PA9 and PA10 at the pins of PA11 and PA12; it has no `hal_motor.h` | loops that jump about take longer on the chip; one that was never programmed starts its boot loader until its supply has been off once |
-| STM32F405 | USB as a host, OTG_HS, Standby, option bytes, random numbers, SMBus, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
+| STM32F405 | USB as a host, OTG_HS, Standby, what a battery at VBAT holds up, option bytes, random numbers, SMBus, converters that work together | the converters are exact; a miss of the flash caches and DMA cost the core no time; our firmware leaves the brown-out detector off: with a supply that falls slowly the chip runs on below the 2.7 V that 168 MHz need (`redteam` warns), and it uses no crystal for the calendar |
 | RP2354A | the second core, USB as a host, HSTX, OTP, random numbers, SHA-256, the RISC-V cores, states of low power, programs that run from RAM, images that name their entry (ENTRY_POINT) | the converter is exact; the ripple of the core supply is missing; a change of clock takes no time, and DMA costs the core none; an old line of the cache after an erase is not noticed |
 
 - **Processor.** Time is counted, not measured, on every chip but the ESP32-C3. On the CH32V003 what the chip has fetched ahead is not counted: 5 and
   9 instructions of 4 bytes take 10 and 18 cycles here, 8 and 16 on a real one (github.com/CaiB/CH32V003-Architecture-Exploration). The Arm cores
   follow Arm's manuals; by CoreMark the M4 is up to a quarter slower here than Arm says. Let a timer decide wherever time matters.
-- **Firmware made with ESP-IDF, esp-hal, Embassy, Klipper or ST's own drivers** may end with a fault right at its start, at things that do nothing on
-  a real chip or that a model lacks. On the ESP32-C3: the address and version in the eFuses, bits that force a supply on or an isolation off,
-  `rom_i2c_readReg()`. On the STM32G0 and G4: WUS, EGE, APC, and a pad that becomes an output of MCO for a moment. On the RP2354A: `INT_EP_CTRL`. On
-  all with an Arm core: registers of interrupts that the chip does not have.
+- **Firmware of others that sets up a whole chip** may end a scenario with S002 though it runs. What was tried, on 25 December 2026, built from its
+  sources and played for 0.3 s with nothing around the chip: Klipper starts without a word on the STM32G431, the STM32G474 and the RP2354A. On the
+  STM32F405 it is told of two things that the manual forbids: clocks of blocks that the chip does not have, and an endpoint of USB with less room
+  than it says. Examples of Embassy start without a word on the RP2354A; on the STM32 they are told that they read the timer of the clock while it
+  is off or in reset, and that they choose another clock for the RTC than the one that stands: the manual forbids both, the chip bears it. `expect
+  fault mcu "TIM2 is used"` in a scenario takes such a thing as known. An example of esp-hal runs on the ESP32-C3 and is told one thing, that it
+  uses the second timer group without a clock. Two things that it sets do nothing here, which a note says: no access is compared with the protection
+  of memory (PMP) or with the triggers of the core. Of the general timers of the ESP32-C3 (`TIMG_T0`) three things are assumptions: copying the
+  count takes no time, a timer that stands gives no alarm, and its divider goes on where it stood. No real chip was asked. Examples of Zephyr 4.3
+  write to their serial port and blink on the STM32G031, the STM32G431, the STM32G474 and the RP2354A without a complaint. On the STM32F405 one is
+  told that it sets the dividers of the buses after the clock of 168 MHz, and its converters on the RP2354A choose the function 15 of their pins,
+  which that chip does not have: its pin driver cuts the 31 that it means to four bits. On the STM32 Zephyr switches the memory protection unit on:
+  its registers hold what is written, but no access is compared with them, which a note says, so a stack that runs over is not stopped by it. Where
+  Zephyr is told of a crystal that the board does not have it waits for it forever, and only the log says so.
+- **ESP-IDF on the ESP32-C3.** `hello_world`, `blink`, `uart_echo` and `nvs_rw_value` of ESP-IDF v5.5.7 run as Espressif's tools build them, the one file of
+  `idf.py merge-bin`, from the reset through the loader of the ROM, theirs, and FreeRTOS. What they write until their own work begins is what
+  Espressif's emulator writes, but for the times, the revision of the chip and the mode of its flash. The last
+  one keeps its settings (NVS) when the supply goes, and finds them as it does in the emulator. Nothing else of ESP-IDF was tried, nor were
+  programs of Zephyr for this chip, and no real chip was asked. Three notes tell what is set and does nothing here: the protection of memory (PMP),
+  that of memory and units (`SENSITIVE_..._PMS_...`), and the watch over the stack (`ASSIST_DEBUG`), so a stack that runs over is not found.
+
 - **Flash without supply.** What a loss of the supply leaves half erased or half written is made up, and the error that the ECC of an STM32 raises
   then is not modelled.
 - **A program that replaces itself** cannot run. `firmware/bus-loader` has never run on a chip, and takes a program from whoever can write to the bus.
@@ -131,6 +148,7 @@ were written from the same documents: where both misread one, no test shows it.
 - **Messages.** A character, a word of SPI, a frame of CAN and one of I2S are one event each; I2C has all its edges. In plain `sim` the net stays at
   rest meanwhile: `expect volts`, `expect pulses` and an oscilloscope see nothing, and the current of its bits is missing. `--exact` makes edges for
   serial lines, SPI and I2S. CAN and the pair of RS-485 stay at rest even there.
+  In plain `sim` a clock at a pin with nothing else on its net rests as well, unless an `expect`, a promise or `--wave` names the net.
 - **Lines** are judged by their levels and one time constant. Nothing is reflected: a missing resistor at the end of an RS-485 line shows only if the
   levels suffer. Transceivers have typical values.
 - **USB** was tried with `world/computer`, which follows the standard but is ours too, and with one real computer on an ESP32-C3. The simulated one
@@ -140,13 +158,17 @@ were written from the same documents: where both misread one, no test shows it.
 **Wireless network.** `radio/esp-at` is the module with the ESP32-C3 and Espressif's firmware ESP-AT. The model follows the published guide and was
 compared neither with that firmware nor with a module. TLS, UDP, HTTP, Bluetooth and sleep are faults with their name, so what is sent goes out in the
 clear. The network, `world/wlan`, is our own: no distance, no neighbours, no losses, and no way to a real one. The module comes without that firmware,
-and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. Its maker no longer
-recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with the model.
+and Nihilo neither brings nor writes it; the test of finished boards notices only if a scenario expects what the server hears. No
+module of the kind that is ordered, ESP32-C3-MINI-1-N4X, has been compared with it: what was measured on an ESP32-C3 was measured on revision 0.4 of the
+chip, and this one has 1.1. Espressif calls the hardware the same; the functions in the ROM have other addresses. The simulated chip says that it is
+0.4, so programs of others that are built for 1.1 only do not start in it.
 
 ### Motors and mechanics
 
 - **Contact.** Links pass through each other, the table and the floor. `sim` of a machine tells afterwards which links would have hit each other
-  (J026), and a table only if it is a link. Only pads and blocks push, never edge against edge.
+  (J026), and a table only if it is a link. Only the pads of links push, against the `ground`, which is flat, and never edge against edge.
+  How stiff a pad is, is an estimate unless the source says it. `check` does not count what a leg has to bear when a loose machine
+  stands on it: only a scenario shows that.
 - **Blows.** The end of a joint is as good as rigid and does not bounce, and the force of a blow depends on the step of time: take none for a design.
 - **Friction** is the same at rest and in motion, and at every temperature. A gear that passes on less than half its power locks itself, which a real
   one need not do.
@@ -154,6 +176,12 @@ recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with 
   more slowly at high current. Motor and circuit hear of each other every 50 us, 20 us with `--exact`: one whose L/R is shorter is not right.
 - **Loads on solids** are those that you write, at rest and at room temperature. Buckling, fatigue, creep of plastics, blows, the solid's own weight
   and prints that are hollow inside are left out: a printed bracket that holds a load for months can break though `check` is content.
+- **Shapes from files** (`file` in a `solid`) are taken as full. What they bear is not looked at, and
+  where closed bodies in one file overlap, their weight counts twice. Two of neighbouring links may lie in each other around their joint: `check` tells
+  where they do so farther from the axis than at rest, not whether the opening that this needs can be cut without a hole in the skin.
+- **Skins** of triangles (STL) do not go into the STEP file of the machine. A free form of a STEP file is measured by triangles within 0.005 mm of
+  it; one free form within another, as a curved shell has it, is refused: bring that as STL. Screws and cables behind a skin are not looked at. An
+  opening is judged for parts of which the source says where they stand, and only that the way is free, not that a plug or a finger gets there.
 - **Screws** are computed as EN 1993-1-8 does, without its safety factors, but not whether they come loose or what a threaded insert holds.
 - **Making it.** Walls, sizes and corners are held against what two makers publish, but not the reach of a tool, clamping, warping, fits, or whether a
   press gets between two flanges.
@@ -181,6 +209,7 @@ recommends it (C040); its successor, ESP32-C3-MINI-1-N4X, was not compared with 
   device.
 - **Heat from a part of the `harness`** warms neither board nor case. What will sit inside the device has to be a part of its board.
 - **Parts store no heat**, nor do heat sinks and enclosures; only copper and laminate do. They get warm later than said, never sooner.
+- **A `body` over the board** is a box: it carries no heat and holds none back, screens no aerial, and nobody says what holds it. A `door` or an ear of the enclosure in its way is not told of. It is in no STEP file.
 - **A `heatsink`** is in no drawing, list of parts or enclosure, and nobody asks whether its pad insulates. The placer does not keep hot parts apart.
 - **P005 is an estimate** of what radiates, without supplies, converters, clocks inside chips and plugs. Passing it is no proof of passing a
   laboratory.
@@ -227,13 +256,12 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - **It is a search and no proof.** `check` looks in the drawing for a way that keeps a net of `cuts` alive after the button is pressed, and J021 says
   that it found none. It does not replace a person who knows safety. There are surely gaps.
 - **J020 names the first way that it finds.** Close it and ask again: there may be another. It also refuses circuits that are right: many with a part
-  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; a gate that the button pulls low through a diode; and an
-  inverter that takes a gate away when a contact opens and its line rises.
-- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` J021 is about the drives of base,
-  shoulder and elbow alone. The arm falls, and the three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
+  of zero ohms at a pin; the block `block/stop-two-channels` with one channel connected; and a gate that the button pulls low through a diode.
+- **Only what `cuts` names is looked at**: not what falls, what still turns, or another supply. In `examples/arm6` the stop is about the drives of base,
+  shoulder and elbow alone. Relays on the boards of the joints make the arm sink and not fall. They hold nothing, a joint tells that a contact at rest has become bad only after a release with its supply on and at least 1 Nm on it, and with one relay stuck about half the brake is left. The three servos of its wrist may go on pushing: the capacitors on the boards of the joints feed them.
   For how long nobody has computed.
 - **An arm that stops by itself stops pressing, and stays held.** It gives way only to whoever pushes a joint by more than 2 degrees against its spring:
-  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm falls.
+  some 4 Nm in `examples/arm6`, 35 N at 120 mm from the axis. Whoever is pinned and cannot push needs the button or `off`, and then the arm sinks.
   `clear` does not let go. Until the hub notices, a joint presses with all it may. Nobody belongs within reach of an arm that is switched on.
 - **J024 says that the search could not tell**, and it can meet a sound machine: a converter whose output net has no stated volts counts as one that
   may give any. Write the volts at that net and ask again.
@@ -314,4 +342,4 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - How wide the copper of a `module` has to be, but in its brief.
 - One cable that ends in more than two connectors.
 - For a package: a lowest voltage that follows another pin, such as 0.3 V below VS at the upper output of a gate driver.
-- A machine without a fixed base, a closed chain of links, a planetary gear or a belt but as a `ratio`.
+- A closed chain of links, a planetary gear or a belt but as a `ratio`.

@@ -152,8 +152,8 @@ static void parameters(void) {
             IS("read only", bad(JOINT_CAN_WRITE, i, now), JOINT_CAN_READ_ONLY);
         }
     }
-    IS("parameters", found, 39);
-    IS("to be written", writable, 32);
+    IS("parameters", found, 41);
+    IS("to be written", writable, 33);
     IS("unknown parameter", bad(JOINT_CAN_READ, 999, 0), JOINT_CAN_UNKNOWN);
     IS("unknown operation", bad(77, 2, 0), JOINT_CAN_UNKNOWN);
     IS("unknown action", bad(JOINT_CAN_DO, 99, 0), JOINT_CAN_UNKNOWN);

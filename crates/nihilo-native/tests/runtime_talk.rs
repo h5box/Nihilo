@@ -3,8 +3,8 @@
 
 mod fake;
 
-use nihilo_ir::{Design, Fidelity, SimReport};
-use nihilo_native::{Image, RunOptions, Session, SessionOptions, run_scenario};
+use nihilo_ir::{Action, Design, Fidelity, Scenario, SimReport};
+use nihilo_native::{Image, Injection, RunOptions, Session, SessionOptions, run_scenario};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 
@@ -670,6 +670,108 @@ fn pulses_are_a_message_or_edges() {
     }
     let high = |from: f64| w.iter().find(|t| **t > from).copied().unwrap();
     assert!((high(1525.0) - 1531.25).abs() < 0.01 && (high(1540.0) - 1562.5).abs() < 0.01, "{w:?}");
+}
+
+/// The clock at an output that a board does not use is most of what there would be to compute. Whoever looks at it, with
+/// `expect`, a curve or a promise, sees every edge.
+#[test]
+fn pulses_that_nobody_hears_cost_nothing() {
+    let parts = "p: Pulser\np.GND -- GND\np.OUT -- WAVE";
+    let story = "at 1ms { set p.hertz 1000000; set p.duty 0.5 }";
+    let run = |promise: &str, look: &str, curve: bool, fidelity: Fidelity| {
+        let (d, image) = build(&format!("net WAVE\n{promise}"), parts, &format!("{story}\n{look}"));
+        let sc = Scenario { duration: 3e-3, ..d.scenarios[0].clone() };
+        let net = d.nets.iter().position(|n| n.name == "WAVE").unwrap();
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let options = RunOptions { waves: if curve { vec![net] } else { Vec::new() }, frames_every: None };
+        s.begin(&d, &sc, &options).unwrap();
+        s.run_until(2e-3).unwrap();
+        s.reset_stats().unwrap();
+        s.run_until(3e-3).unwrap();
+        let r = s.finish().unwrap();
+        assert!(r.passed, "{:?}", r.checks);
+        let n = &r.nodes[0].nets[net];
+        (s.pace().unwrap(), n.max_volts, n.avg_volts)
+    };
+    let (quiet, high, _) = run("", "", false, Fidelity::Fast);
+    assert_eq!(high, 0.0);
+    let looks = [
+        ("safety { volts WAVE -20mV..3.4V }", "", false, Fidelity::Fast),
+        ("", "expect volts WAVE -20mV..3.4V from 2ms to 3ms", false, Fidelity::Fast),
+        ("", "", true, Fidelity::Fast),
+        ("", "", false, Fidelity::Exact),
+    ];
+    for (promise, look, curve, fidelity) in looks {
+        let (pace, high, mean) = run(promise, look, curve, fidelity);
+        println!("{promise}{look} {curve} {fidelity:?}: {pace:.3e} a second instead of {quiet:.3e}, {high:.3} V, {mean:.3} V on the mean");
+        assert!((high - 3.3).abs() < 0.01 && (mean - 1.65).abs() < 0.02, "{promise}{look}: {high} V, {mean} V");
+        assert!(quiet < pace / 20.0, "{promise}{look}: {quiet} and {pace}");
+    }
+}
+
+/// Pulses that go as a message end for who hears them when their wire is held at ground or breaks, and come again after
+/// that. A switch in the wire is a wire, and one that is open leads nowhere.
+#[test]
+fn pulses_end_with_their_wire() {
+    wire_of_pulses(false);
+    wire_of_pulses(true);
+}
+
+fn wire_of_pulses(switches: bool) {
+    let parts = "p: Pulser\np.GND -- GND\np.OUT -- FROM\nl: Link\nl.A -- FROM\nl.B -- MID\nf: Follower\nf.GND -- GND\nf.IN -- TO
+        off: Link\noff.A -- FROM\noff.B -- FAR\ne: Follower\ne.GND -- GND\ne.IN -- FAR";
+    let plain = "p: Pulser\np.GND -- GND\np.OUT -- MID\nf: Follower\nf.GND -- GND\nf.IN -- TO";
+    let board =
+        "net FROM\nnet MID\nnet TO\nnet FAR\nr: Res(100ohm)\nr.A -- MID\nr.B -- TO\npull: Res(10kohm)\npull.A -- FAR\npull.B -- GND";
+    let story = "at 1ms { set p.hertz 1000000; set p.duty 0.5 }";
+    let (d, image) = match switches {
+        true => build(board, parts, &format!("at 0ms set off.closed 0\n{story}")),
+        false => build("net MID\nnet TO\nr: Res(100ohm)\nr.A -- MID\nr.B -- TO", plain, story),
+    };
+    let (r, to, mid) = (d.part_by_path("r").unwrap(), "TO", "MID");
+    let net = |name: &str| d.nets.iter().position(|n| n.name == name).unwrap();
+    let mut s = Session::start(&image, &d, &SessionOptions { fidelity: Fidelity::Fast, nodes: 1, chain: None }).unwrap();
+    s.begin(&d, &d.scenarios[0], &RunOptions::default()).unwrap();
+    s.run_until(2e-3).unwrap();
+    let last = |s: &mut Session, part: &str| {
+        let log = s.report().unwrap()[0].log.clone();
+        log.iter().rev().find(|l| l.part == part).map_or(String::new(), |l| l.text.split(" from ").next().unwrap().to_string())
+    };
+    let (runs, rests) = ("1000000.0 Hz 0.5000", "0.0 Hz 0.0000");
+    assert_eq!(last(&mut s, "f"), runs);
+    assert_eq!(last(&mut s, "e"), "");
+    let link = |s: &mut Session, name: &str, closed: bool| {
+        let part = d.part_by_path(name).unwrap();
+        s.act(None, &Action::Set { part, stimulus: "closed".into(), value: f64::from(closed), over: 0.0 }).unwrap();
+    };
+    let ground = Injection::Source { volts: 0.0, ohms: 0.01 };
+    type Act<'a> = Box<dyn Fn(&mut Session, bool) + 'a>;
+    let faults: [(&str, Act); 4] = [
+        ("held behind the resistor", Box::new(|s, on| s.inject(None, net(to), if on { ground } else { Injection::None }).unwrap())),
+        ("held before it", Box::new(|s, on| s.inject(None, net(mid), if on { ground } else { Injection::None }).unwrap())),
+        ("resistor torn", Box::new(|s, on| s.param(None, r, "r", "ohms", if on { 1e12 } else { 100.0 }).unwrap())),
+        ("wire off", Box::new(|s, on| link(s, "l", !on))),
+    ];
+    let mut t = 2e-3;
+    for (what, act) in &faults[..if switches { 4 } else { 3 }] {
+        for (on, heard) in [(true, rests), (false, runs)] {
+            act(&mut s, on);
+            t += 1e-4;
+            s.run_until(t).unwrap();
+            assert_eq!(last(&mut s, "f"), heard, "{what}: {on}");
+            assert_eq!(last(&mut s, "e"), "", "{what}");
+        }
+    }
+    if !switches {
+        return;
+    }
+    // Who comes to the wire hears them too.
+    link(&mut s, "off", true);
+    s.run_until(t + 1e-4).unwrap();
+    assert_eq!((last(&mut s, "e").as_str(), last(&mut s, "f").as_str()), (runs, runs));
+    link(&mut s, "off", false);
+    s.run_until(t + 2e-4).unwrap();
+    assert_eq!((last(&mut s, "e").as_str(), last(&mut s, "f").as_str()), (rests, runs));
 }
 
 /// The opposite of pulses, for the lower switch: the pause lies in the middle.

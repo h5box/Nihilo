@@ -19,6 +19,9 @@ NH_SOC_DECLARE(esp32c3);
 #define BIT64(n) (1ull << (n))
 #define NEVER NH_NEVER
 
+/* Registers of the core, as the ABI names them */
+enum { RA = 1, SP = 2, T0 = 5, T1, T2 };
+
 /* TRM tables 3.3-1 and 3.3-2 */
 enum { RAM_BYTES = 384 << 10, FLASH_BYTES = 4 << 20, FAST_BYTES = 8 << 10 };
 #define RAM_DATA 0x3fc80000u
@@ -43,8 +46,10 @@ enum {
     SOURCE_RTC = 27,
     SOURCE_RMT = 28,
     SOURCE_I2C = 29,
-    SOURCE_TG0_WDT = 33,
-    SOURCE_TG1_WDT = 35,
+    SOURCE_TG0_T0 = 32,
+    SOURCE_TG0_WDT,
+    SOURCE_TG1_T0,
+    SOURCE_TG1_WDT,
     SOURCE_SYSTIMER = 37, /* the first of three */
     SOURCE_ADC = 43,
     SOURCE_DMA = 44, /* the first of three */
@@ -74,7 +79,8 @@ enum {
 enum {
     WAIT_SYSTIMER,
     WAIT_ALARMS = WAIT_SYSTIMER + 3,
-    WAIT_SEND = WAIT_ALARMS,
+    WAIT_TIMER = WAIT_ALARMS, /* the general timers */
+    WAIT_SEND = WAIT_TIMER + 2,
     WAIT_RECEIVE = WAIT_SEND + 2,
     WAIT_MWDT = WAIT_RECEIVE + 2,
     WAIT_RWDT = WAIT_MWDT + 2,
@@ -145,10 +151,12 @@ enum { SYSTEM_WORDS = 0x5c / 4, MATRIX_WORDS = 0x198 / 4, RTC_WORDS = 0x130 / 4 
 enum { SYSTIMER_WORDS = 0x74 / 4, TIMG_WORDS = 0x100 / 4, USB_WORDS = 0x4c / 4 };
 enum { LEDC_WORDS = 0xd4 / 4, LEDC_TIMERS = 4, LEDC_CHANNELS = 6 };
 enum { ADC_WORDS = 0x58 / 4, ANALOG_WORDS = 0x4c / 4, EFUSE_WORDS = 0x7c / 4 };
+enum { WATCH_WORDS = 0x9c / 4, SENSITIVE_WORDS = 0x174 / 4 };
 enum { SPI_WORDS = 0xec / 4, I2S_WORDS = 0x70 / 4, I2S_FIFO = 64 /* words, TRM 29.4 */ };
 enum { DMA_WORDS = 0x284 / 4, DMA_CHANNELS = 3, DMA_FOR_I2S = 3 /* TRM table 2.4-1 */ };
-enum { FLASH_BUFFER = 64, SPI1_WORDS = 0x58 / 4 + FLASH_BUFFER / 4, SPI0_WORDS = 9, SYSCON_WORDS = 0xb0 / 4 };
+enum { FLASH_BUFFER = 64, SPI1_WORDS = 0xe0 / 4, SPI0_WORDS = 0xe4 / 4, SYSCON_WORDS = 0xb4 / 4, LONE_REGS = 7 };
 enum { FIFO_BYTES = 128 };
+enum { EXTMEM_WORDS = 0x104 / 4, TABLE_PAGES = 128, SEEN_PAGES = 64 /* of 64 KiB, as many as the flash has */ };
 
 /* Ports of the runtime */
 enum { USB_PORT = NH_CHIP_PORT, SPI_PORT, CAN_PORT, I2S_PORT, UART_PORT /* and the next */ };
@@ -238,6 +246,7 @@ typedef struct rmt {
     bool sending, high;
     uint16_t next; /* code, fetched already */
     uint32_t at;   /* the one to be fetched after it */
+    uint32_t sent; /* codes since the last interrupt for their number */
     nh_time tick;  /* of the clock in front of the divider of the channel */
     nh_time until; /* the end of the code that is sent */
 } rmt;
@@ -254,6 +263,14 @@ typedef struct watchdog {
     uint8_t stage;
 } watchdog;
 
+/* The general timer of a timer group */
+typedef struct timer {
+    uint64_t count;
+    nh_time since; /* when it had that, less what its divider had counted by then */
+    nh_time tick;  /* what a count lasts, 0 while it stands */
+    nh_time into;  /* what the divider has counted, while it stands */
+} timer;
+
 typedef struct chip {
     nh_cpu cpu; /* has to be first */
     uint8_t ram[RAM_BYTES];
@@ -269,12 +286,14 @@ typedef struct chip {
     bool enabled;      /* level of the pin EN */
     nh_time supplied;  /* when the supply had come up */
     uint32_t saved_pc; /* where a reset caught the program */
-    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED, ROM_LOADS } boot;
-    uint32_t cause;      /* of the last reset */
-    bool loads;          /* the last one over USB was for the loader */
-    uint32_t raw;        /* levels at the input cells, bit = pad */
-    uint32_t seen;       /* those that the digital part sees */
-    uint8_t drive[PADS]; /* what the pads do now, as nh_out */
+    /* ROM_LOADS: it waits for a program from the computer; ROM_COPIES: it loads the image in the flash */
+    enum { RUNNING, ROM_BEGINS, ROM_SPOKE, ROM_ADDED, ROM_LOADS, ROM_COPIES } boot;
+    uint32_t said, loaded; /* so much of its text, and where the image begins */
+    uint32_t cause;        /* of the last reset */
+    bool loads;            /* the last one over USB was for the loader */
+    uint32_t raw;          /* levels at the input cells, bit = pad */
+    uint32_t seen;         /* those that the digital part sees */
+    uint8_t drive[PADS];   /* what the pads do now, as nh_out */
     uint8_t pull[PADS];
     uint32_t strapping;
     uint32_t reset_wanted;
@@ -282,6 +301,7 @@ typedef struct chip {
 
     /* Core */
     uint32_t mstatus, mtvec, mscratch, mepc, mcause, mtval, mpcer, mpcmr;
+    uint32_t pmpcfg[4], pmpaddr[16], tselect, tcontrol, tdata1[8], tdata2[8];
     uint32_t mpccr; /* count of cycles up to the time `counted_at` */
     nh_time counted_at;
     nh_time period;   /* of the core */
@@ -289,8 +309,9 @@ typedef struct chip {
     uint32_t lines;   /* interrupts of the core that a source asks for */
     uint32_t latched; /* rising edges of those, for the type `edge` */
     enum { AWAKE, IN_WFI, HALTED } sleep;
-    /* The core is in a function of the ROM: it computes, or waits for a moment, or for room for what it sends */
-    enum { ROM_NOTHING, ROM_WORKS, ROM_WAITS, ROM_SENDS } rom;
+    /* The core is in a function of the ROM: it computes, or waits for a moment, or for room for what it sends,
+     * or it is done with a part */
+    enum { ROM_NOTHING, ROM_WORKS, ROM_WAITS, ROM_SENDS, ROM_STEPS } rom;
     bool rom_alone; /* no computer has fetched what it sent */
 
     /* The mode Light-sleep: the core is HALTED in it */
@@ -305,6 +326,8 @@ typedef struct chip {
     uint32_t system[SYSTEM_WORDS], matrix[MATRIX_WORDS], rtc[RTC_WORDS];
     uint32_t gpio[GPIO_WORDS], mux[MUX_WORDS];
     uint32_t usb[USB_WORDS];
+    uint32_t watch[WATCH_WORDS], sensitive[SENSITIVE_WORDS];
+    uint32_t random; /* the last number, 0 before the first */
     usb_port port;
     uint32_t heard;    /* pads to which something listens */
     uint32_t inputs;   /* levels of the inputs in listeners[] */
@@ -356,9 +379,13 @@ typedef struct chip {
     } dma;
     twai twai;
     rmt rmt;
+    uint32_t extmem[EXTMEM_WORDS], table[TABLE_PAGES];
+    uint16_t pages[SEEN_PAGES]; /* for the runtime */
+    uint32_t hash[8];           /* what the SHA accelerator has reached, in its order of bytes */
     uint32_t spi1[SPI1_WORDS], spi0[SPI0_WORDS];
     struct {
         nh_time until;              /* the end of the command on the wire, 0 if there is none */
+        uint8_t single;             /* the command under way if the controller makes it itself */
         bool dropped;               /* the command under way never reaches the flash */
         bool enabled;               /* write enable latch */
         uint32_t at, bytes;         /* of the operation under way, 0 bytes: none */
@@ -367,9 +394,10 @@ typedef struct chip {
     } flash;
     uint32_t adc[ADC_WORDS], analog[ANALOG_WORDS], efuse[EFUSE_WORDS];
     uint8_t sar[8]; /* analog registers: of the converter, the regulators and the PLL */
-    uint8_t regulators[16], pll[16];
-    uint32_t syscon[SYSCON_WORDS];
+    uint8_t regulators[16], pll[16], reference[16];
+    uint32_t syscon[SYSCON_WORDS], lone[LONE_REGS];
     uint32_t adc_code; /* of the conversion under way */
+    timer timers[2];
     watchdog mwdt[2], rwdt;
     nh_time swd_fed;
 } chip;
@@ -380,6 +408,7 @@ static void finish(nh_part *p, chip *c);
 static void settle(nh_part *p, chip *c);
 static void wait_for(chip *c, int what, nh_time when);
 static void refuse(nh_part *p, const char *what);
+static void lone_reset(chip *c);
 static uint32_t bus_read(nh_part *p, chip *c, uint32_t addr, int bytes);
 
 /* power.c */

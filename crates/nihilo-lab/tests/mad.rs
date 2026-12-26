@@ -286,7 +286,10 @@ fn a_gate_that_follows_slowly() {
     mcu.out(slow) -- rs: Res(10k) -- q3.G; q3.G -- rd: Res(4.7k) -- GND; q3.G -- cs: Cap(4.7uF) -- GND";
     let r = attacked(&machine("follows", slow, "L"), &[]);
     let (verdict, said) = halt(&r);
-    assert!(verdict == Verdict::Damaged && said[0].message.contains("still gets 4.99"), "{}", said[0].message);
+    assert!(verdict == Verdict::Damaged && said[0].message.contains("still gets"), "{}", said[0].message);
+    // The highest of the net, not its mean: supply, cable and switch take 2 mV of the 5 V, a gate that moves adds some.
+    let highest = said[0].data["high"].as_f64().unwrap();
+    assert!((highest - 5.0).abs() < 0.015, "{highest}");
 }
 
 /// A net that swings to both sides alike is zero on average, and yet no moment is without voltage.

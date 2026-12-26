@@ -312,6 +312,14 @@ impl Bodies {
         out
     }
 
+    /// The same with the base, the first link, somewhere else than where it starts.
+    pub fn poses_on(&self, angles: &[f64], base: Option<Pose>) -> Vec<Pose> {
+        let out = self.poses(angles);
+        let (Some(base), Some(first)) = (base, self.links.first()) else { return out };
+        let way = base.carry(first.pose.back());
+        out.into_iter().map(|p| way.carry(p)).collect()
+    }
+
     /// All joints at 0 or at the end of their range that is nearest to it.
     pub fn at_start(&self) -> Vec<f64> {
         let start = |l: &Link| l.joint.axis().and_then(|a| a.range).map_or(0.0, |(low, high)| 0f64.clamp(low, high));

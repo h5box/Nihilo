@@ -190,6 +190,48 @@ fn mistakes_are_answered() {
 }
 
 /// The example that people learn from can be made.
+/// What a source says about a file, before anybody looks into it.
+#[test]
+fn mistakes_about_a_file_are_answered() {
+    let said = |body: &str, code: &str, message: &str, help: &str| {
+        let mut project = Project::detached();
+        project.overlay.insert("hw/main.nhl".into(), format!("{DEVICE}solid Trunk {{\n{body}\n}}\n"));
+        project.overlay.insert("skins/trunk.stl".into(), "solid".into());
+        project.overlay.insert("skins/trunk.step".into(), "ISO".into());
+        let c = compile(&project);
+        let has = |d: &Diag| d.code == code && d.message.contains(message) && d.help.as_deref().unwrap_or("").contains(help);
+        assert!(c.diags.0.iter().any(has), "{body}: {:#?}", c.diags.0);
+    };
+    said("file \"skins/trunk.stl\"", "E021", "does not know in what it is measured", "in mm");
+    said("file \"skins/trunk.stl\" in yard", "E021", "", "inch");
+    said("file \"skins/trunk.step\" in mm", "E021", "says itself", "leave out");
+    said("file \"skins/trunk.obj\" in mm", "E021", "neither an STL nor a STEP", ".stl");
+    said("file \"skins/trunk.stl\" in mm\nround edge 2mm a.top b.side", "E020", "taken as it is", "the program that drew the file");
+    said("box b 10mm x 10mm x 10mm\nfile \"skins/trunk.stl\" in mm", "E020", "taken as it is", "");
+    said("motor: Motor { in wall.left }\nfile \"skins/trunk.stl\" in mm", "E020", "taken as it is", "");
+    let c = compiled("solid Trunk { file \"skins/none.stl\" in mm }");
+    assert!(c.diags.0.iter().any(|d| d.is_error() && d.message.contains("skins/none.stl")), "{:#?}", c.diags.0);
+}
+
+#[test]
+fn mistakes_about_a_skin_are_answered() {
+    let said = |skin: &str, code: &str, message: &str| {
+        let text = format!(
+            "solid Shell {{ box b 90mm x 90mm x 90mm }}\nsolid Horn {{ box b 9mm x 9mm x 9mm }}\nassembly Whole {{\nput Shell\nput Horn at 0mm 0mm 90mm glued\n{skin}\n}}\n"
+        );
+        let c = compiled(&text);
+        assert!(c.diags.0.iter().any(|d| d.code == code && d.message.contains(message)), "{skin}: {:#?}", c.diags.0);
+    };
+    said("skin", "E022", "names nothing");
+    said("skin Shell shows", "E022", "names nothing");
+    said("skin Shell\nskin Shell", "E041", "twice");
+    said("skin Shel shows Horn", "E030", "called Shel");
+    said("skin Shell shows Horn.b", "E021", "inside of a solid");
+    let c = compiled("solid Shell { box b 90mm x 90mm x 90mm }\nassembly Whole {\nput Shell\nskin Shell openings 60mm\n}\n");
+    assert!(!c.diags.has_errors(), "{:#?}", c.diags.0);
+    assert_eq!(c.assemblies[0].skin.as_ref().map(|s| s.openings_mm), Some(60.0));
+}
+
 #[test]
 fn the_solid_of_the_guide() {
     let guide = include_str!("../../../docs/LANGUAGE.md");

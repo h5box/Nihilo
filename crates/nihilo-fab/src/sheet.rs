@@ -5,11 +5,11 @@
 
 use crate::assembly::{Placed, comment, designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
-use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, x_ray_usd};
+use crate::cost::{AS_OF, charges, holder_usd, unlike_quoted, vias_cost_more, x_ray_usd};
 use crate::gerber::number;
 use crate::markdown::Page;
 use crate::order::{Assembly, Order, STANDARD_MM, Service};
-use crate::purchase::{door_screws, magnets, owner, parts, screws};
+use crate::purchase::{door_screws, magnets, owner, parts, screws, shaft_magnets};
 use nihilo_geom::copper::{Origin, holes};
 use nihilo_geom::surface::{Opening, dots_over_vias, openings, text_face};
 use nihilo_geom::{Rect, Shape, place};
@@ -100,6 +100,7 @@ pub fn order_sheet_with(d: &Design, l: &Layout, devices: u32, beside: &Beside) -
     step("When the boards arrive", &mut p);
     s.arrival(&mut p);
     s.by_hand(&mut p);
+    s.loose(&mut p);
     s.solids(&mut p);
     s.unverified(&mut p);
     p.text()
@@ -251,9 +252,11 @@ impl<'a> Sheet<'a> {
             Finish::Enig => "ENIG",
         };
         let (hole, pad) = (b.rules.via_drill_mm, b.rules.via_mm);
-        let via = match hole >= 0.3 - 1e-6 && pad >= 0.45 - 1e-6 {
-            true => "0.3 mm / (0.4/0.45 mm)".into(),
-            false => format!("the one for holes of {} mm in {} mm; it costs extra", number(hole), number(pad)),
+        let via = if hole >= 0.3 - 1e-6 {
+            "0.3 mm / (0.4/0.45 mm)".into()
+        } else {
+            let price = if vias_cost_more(b) { "it costs extra" } else { "with a pad this wide it costs nothing extra" };
+            format!("the one for holes of {} mm in {} mm; {price}", number(hole), number(pad))
         };
         p.say("Choose this, and leave every field that is not in the table as it is.");
         let mut rows = vec![
@@ -656,6 +659,24 @@ impl<'a> Sheet<'a> {
         out
     }
 
+    fn loose(&self, p: &mut Page) {
+        if !self.d.board.bodies.is_empty() {
+            p.title(2, "What lies over the board");
+        }
+        for l in &self.d.board.bodies {
+            let side = if l.side == Face::Bottom { "solder" } else { "component" };
+            let turned = if l.rot_deg == 0.0 { String::new() } else { format!(", turned by {} degrees", number(l.rot_deg)) };
+            p.say(format!(
+                "Fix the {} over the {side} side, {} mm from the board, its middle {} mm from the left and {} mm from the lower edge{turned}. \
+                 It may press on no part.",
+                l.name,
+                number(l.above_mm),
+                number(l.x_mm),
+                number(l.y_mm)
+            ));
+        }
+    }
+
     fn by_hand(&self, p: &mut Page) {
         let screws = screws(self.d, self.o.devices, self.beside.screw_mm);
         let doors = door_screws(self.d, self.o.devices, self.beside.door_mm);
@@ -690,9 +711,27 @@ impl<'a> Sheet<'a> {
         for b in screws.iter().chain(&doors).chain(&magnets) {
             rows.push(["enclosure".into(), format!("{}, {}", b.description, b.source.mpn), String::new(), b.buy.to_string(), price(b)]);
         }
-        if buys {
+        let turning = shaft_magnets(self.d, self.o.devices);
+        for b in &turning {
+            rows.push([b.description.clone(), b.source.mpn.clone(), String::new(), b.buy.to_string(), price(b)]);
+        }
+        if buys || !turning.is_empty() {
             p.table(["for", "what", "number at lcsc.com", "pieces", "USD"], rows);
             p.say(format!("That is for {}. Any shop will do.", many(self.o.devices, "device")));
+        }
+        for m in &self.d.board.shaft_magnets {
+            let from = match (m.outside, m.half(self.d)) {
+                (false, _) => "the top of the chip",
+                (true, Face::Top) => "the outside of the lid",
+                (true, Face::Bottom) => "the outside of the base",
+            };
+            let (low, high) = (number(m.gap_mm.min), number(m.gap_mm.max));
+            let gap = if low == high { low } else { format!("{low} to {high}") };
+            p.say(format!(
+                "The magnet over {} goes on the end of the shaft, its poles to the left and right of the axis and not above each other, \
+                 {gap} mm from {from}.",
+                self.d.parts[m.over].refdes
+            ));
         }
         if !own.is_empty() {
             p.say("How the parts are soldered:");
@@ -784,7 +823,7 @@ impl<'a> Sheet<'a> {
             return;
         }
         p.title(2, "What else belongs to it");
-        let files = |at: &str| format!("`mechanics/{at}.stl`, `.step`");
+        let files = |at: &str, exact: bool| format!("`mechanics/{at}.stl`{}", if exact { ", `.step`" } else { "" });
         let price = |printed: bool, material: &str| match Plastic::named(material) {
             Some(_) if printed => "only its plastic is known: ask",
             _ => "no price: ask",
@@ -793,10 +832,10 @@ impl<'a> Sheet<'a> {
         let mut rows: Vec<[String; 5]> = Vec::new();
         for name in case {
             let how = if plastic.is_empty() { "printed".into() } else { format!("printed, {plastic}") };
-            rows.push([name.clone(), how, self.o.devices.to_string(), files(name), price(true, plastic).into()]);
+            rows.push([name.clone(), how, self.o.devices.to_string(), files(name, true), price(true, plastic).into()]);
         }
         let row = |b: &OwnSolid| {
-            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name)) };
+            let files = if b.bought { "none: it is bought".into() } else { files(&format!("solids/{}", b.name), b.exact) };
             [b.name.clone(), b.how.clone(), (b.count * self.o.devices).to_string(), files, price(b.printed, &b.material).into()]
         };
         rows.extend(all.iter().map(row));

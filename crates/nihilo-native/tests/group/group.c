@@ -10,7 +10,8 @@ static joint J[N];
 static joint_node NODE[N];
 static joint_group G;
 static float ZERO[N];
-static bool CUT[N]; /* neither hears nor is heard */
+static bool CUT[N];   /* neither hears nor is heard */
+static int SLEEPS[N]; /* so many ticks its brake needs until it obeys the first word to move */
 static double FASTEST[N], HARDEST[N];
 static joint_can_frame WIRE[N];
 
@@ -86,6 +87,10 @@ static void tick(void) {
             joint_group_heard(&G, i, &SERVO[i].said);
     }
     for (int i = 0; i < N - SERVOS; i++) {
+        if (SLEEPS[i] > 0) {
+            SLEEPS[i] -= G.order[i].kind == JOINT_CAN_MOVE;
+            J[i].settled = 0;
+        }
         answers(i, &WIRE[i]);
         for (int k = 0; k < TICK; k++) {
             bench_step(&B[i], &J[i]);
@@ -233,6 +238,35 @@ static void lost(void) {
 }
 
 /* Shorter than anybody's patience. */
+/* Two of them brake while they are off, and let go 44 ms after the first word. */
+static void wakes_late(void) {
+    stand_up();
+    joint_group_release(&G);
+    run(0.05);
+    SLEEPS[1] = SLEEPS[4] = 22;
+    IS("starts", joint_group_start(&G), true);
+    IS("goes", joint_group_go(&G, FAR), true);
+    run(0.03);
+    IS("they sleep", J[1].state == JOINT_OFF && J[4].state == JOINT_OFF, true);
+    for (int i = 0; i < N; i++)
+        BETWEEN("nobody sets out without them, rad/s", FASTEST[i], 0, 0.02);
+    run(3);
+    IS("there", joint_group_arrived(&G), true);
+    for (int i = 0; i < N; i++)
+        BETWEEN("at the goal, rad", at(i) - (double)FAR[i], -0.01, 0.01);
+    /* One that never comes is told, and soon. */
+    joint_group_release(&G);
+    run(0.05);
+    SLEEPS[3] = 10000;
+    IS("starts", joint_group_start(&G), true);
+    run(0.09);
+    IS("waits", G.state, JOINT_GROUP_ON);
+    run(0.05);
+    IS("stopped", G.state, JOINT_GROUP_STOPPED);
+    IS("why", G.reason, JOINT_GROUP_FAILED);
+    IS("who", G.who, 3);
+}
+
 static void hiccup(void) {
     on_the_way();
     CUT[2] = true;
@@ -402,6 +436,7 @@ int main(int n, char **words) {
     } all[] = {
         {"in-step", in_step},
         {"lost", lost},
+        {"wakes-late", wakes_late},
         {"hiccup", hiccup},
         {"failed", failed},
         {"collision", collision},

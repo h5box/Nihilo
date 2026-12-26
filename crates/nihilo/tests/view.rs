@@ -403,6 +403,12 @@ fn rests_when_nobody_moves_it() {
 }
 
 #[test]
+fn a_flat_face_has_one_shade() {
+    let dir = Dir::new("shades");
+    browse("shades", &dir, &json!({ "page": whole(&dir) }));
+}
+
+#[test]
 fn hands_can_move_it() {
     let dir = Dir::new("hands");
     browse("hands", &dir, &expected::hands(&WHOLE.0, &whole(&dir)));

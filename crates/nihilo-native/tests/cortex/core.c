@@ -536,6 +536,31 @@ static void lines_that_do_not_exist(void) {
     CHECK(said("no line 102"));
     set(0xe000e200u + 12, 1u << 7);
     CHECK(said("no line 103"));
+
+    /* Armv7-M, table B3-8: 16 words of each of the five, and 124 of priorities. CMSIS names the same for the
+     * Cortex-M33, and programs that begin after a loader clear all of them. */
+    for (int i = 0; i < 2; i++) {
+        nh_cortex_kind core = i ? NH_CORTEX_M33 : NH_CORTEX_M4F;
+        start(core);
+        for (uint32_t word = 0; word < 16; word++) {
+            set(ICER + 4 * word, ~0u);
+            set(ICPR + 4 * word, ~0u);
+            EQUAL(get(ICER + 4 * word), 0);
+            EQUAL(get(ISPR + 4 * word), 0);
+            EQUAL(get(IABR + 4 * word), 0);
+        }
+        for (uint32_t word = 0; word < 124; word++)
+            set(IPR + 4 * word, 0);
+        set(IPR + 476, 0xf0f0f0f0);
+        EQUAL(get(IPR + 476), 0);
+        /* The function of CMSIS that sets one takes a byte: Klipper sets all that there could be. */
+        for (uint32_t line = 0; line < 496; line++)
+            set8(IPR + line, 0xf0);
+        EQUAL(get(IPR + 476), 0);
+        EQUAL(faults(), 0);
+        set(ISER + 32, 1);
+        CHECK(said("no line 256"));
+    }
 }
 
 static void keeps_users_out(void) {
@@ -626,6 +651,40 @@ static void watches_its_stacks(void) {
     CHECK(said("special register 10"));
 }
 
+/* PM0223 4.5 for a Cortex-M0+: eight regions, of 256 bytes at the least, and RASR has no TEX. The other cores are
+ * compared with QEMU, in arm_firmware.rs. */
+static void keeps_the_regions(void) {
+    start(NH_CORTEX_M0PLUS);
+    EQUAL(get(0xe000ed90), 0x800);
+    EQUAL(get(0xe000ed94), 0);
+    set(0xe000ed98, 3);
+    set(0xe000ed9c, 0x200012ef); /* without VALID */
+    set(0xe000eda0, ~0u);
+    EQUAL(get(0xe000ed9c), 0x20001203);
+    EQUAL(get(0xe000eda0), 0x1707ff3f);
+    set(0xe000ed9c, 0x20004015);
+    EQUAL(get(0xe000ed98), 5);
+    EQUAL(get(0xe000ed9c), 0x20004005);
+    EQUAL(get(0xe000eda0), 0);
+    set(0xe000ed94, 6);
+    EQUAL(notes, 0);
+    set(0xe000ed94, ~0u);
+    EQUAL(notes, 1);
+    EQUAL(get(0xe000ed94), 7);
+    EQUAL(faults(), 0);
+    get(0xe000eda4);
+    CHECK(said("a register of the core that is not modelled or does not exist"));
+    set(0xe000ed98, 8);
+    CHECK(said("no region 8"));
+    EQUAL(get(0xe000ed98), 5);
+    set(0xe000ed9c, 0x2000401f);
+    CHECK(said("no region 15"));
+    EQUAL(get(0xe000ed9c), 0x20004005);
+    /* A reset switches it off. */
+    nh_cortex_reset(NULL, &arm, &it, 0);
+    EQUAL(get(0xe000ed94), 0);
+}
+
 int main(void) {
     resets_as_told();
     takes_an_interrupt();
@@ -643,5 +702,6 @@ int main(void) {
     watches_its_stacks();
     lines_that_do_not_exist();
     keeps_users_out();
+    keeps_the_regions();
     puts("ok");
 }

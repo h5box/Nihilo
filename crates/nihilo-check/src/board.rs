@@ -22,6 +22,7 @@ pub fn check(f: &Facts, out: &mut Diags) {
     fixed(f, out);
     size(f, out);
     enclosure(f, out);
+    hanging(f, out);
     heights(f, out);
     for (id, p) in f.d.real_parts() {
         let placed = p.hints.iter().any(|h| matches!(h, PlacementHint::Edge { .. } | PlacementHint::At { .. }));
@@ -463,6 +464,16 @@ fn board(d: &Design, clash: place::Clash, data: &mut serde_json::Map<String, ser
         let all: Vec<String> = b.cutouts.iter().map(|c| format!("{} x {} mm at {}, {} mm", c.w_mm, c.h_mm, c.x_mm, c.y_mm)).collect();
         return format!("what is cut out has {}", all.join(", "));
     }
+    if clash == place::Clash::Loose {
+        let one = |l: &LooseBody| {
+            let side = if l.side == Face::Bottom { "below" } else { "above" };
+            let (from, to) = (l.above_mm, l.top_mm());
+            format!("{} lies at {}, {} mm from {from} to {to} mm {side} the board", l.name, l.x_mm, l.y_mm)
+        };
+        let all: Vec<String> = b.bodies.iter().map(one).collect();
+        let room = "of air belong between; over an opening for light, air, sound or a finger nothing lies";
+        return format!("{}, and {} mm {room}", all.join(", "), place::AIR_MM);
+    }
     if clash == place::Clash::Outline && !b.outline.is_empty() {
         let all: Vec<String> = b.outline.iter().map(|c| format!("({}, {})", c.x_mm, c.y_mm)).collect();
         return format!("the board has its corners at {} mm", all.join(", "));
@@ -487,6 +498,36 @@ fn heights(f: &Facts, out: &mut Diags) {
     out.push(f.about(Diag::warning("C039", text).help(help), *first));
 }
 
+/// A body far above the board whose leads, straight up from their holes, pass beside it. Leads of a resistor
+/// that lies a little above the board do that as well, so only a body higher up than its leads are beside it
+/// is told of.
+fn hanging(f: &Facts, out: &mut Diags) {
+    let mut told: Vec<&str> = Vec::new();
+    for (id, _) in f.d.real_parts() {
+        let (name, body) = (f.d.def(id).name.as_str(), f.d.body(id));
+        let ((x, y, low), (w, h, height)) = (body.offset_mm, body.size_mm);
+        if height <= 0.0 || told.contains(&name) {
+            continue;
+        }
+        let beside = |p: &Pad| {
+            let hole = p.drill.unwrap_or((0.0, 0.0));
+            ((p.x - x).abs() - (w + hole.0) / 2.0).max((p.y - y).abs() - (h + hole.1) / 2.0)
+        };
+        let leads = f.d.footprint(id).pads.iter().filter(|p| p.kind == PadKind::Tht).map(beside);
+        let Some(gap) = leads.max_by(f64::total_cmp).filter(|gap| *gap > 0.0 && low > *gap) else { continue };
+        told.push(name);
+        let text = format!(
+            "the body of {} hangs {low} mm above the board, and a lead that goes straight up passes {gap:.1} mm beside it",
+            f.path(id)
+        );
+        let help = format!(
+            "compare `body` and the pads of {name} with the drawing in its datasheet: the body may be wider, lower or elsewhere \
+             (`at X Y ABOVE`); if its leads are bent there, all is well"
+        );
+        out.push(f.about(Diag::note("C075", text).help(help), id));
+    }
+}
+
 fn size(f: &Facts, out: &mut Diags) {
     let Some(limit) = f.d.limits.size_mm.filter(|_| f.d.is_too_large()) else { return };
     let through: Vec<&str> = f.d.out_of_walls_mm().iter().map(|o| f.path(o.0)).collect();
@@ -502,8 +543,11 @@ fn size(f: &Facts, out: &mut Diags) {
     let mut d = Diag::error("C032", format!("the {what} becomes {} mm, the limit is {} mm", show(outer), show(limit)));
     let mut turned = (*f.d).clone();
     turned.limits.size_mm = Some((limit.1, limit.0, limit.2));
-    if let Some(id) = f.d.tallest().filter(|_| outer.2 > limit.2) {
-        d = f.about(d.help(format!("nothing stands higher than {}", f.path(id))), id);
+    if let Some(name) = f.d.highest().filter(|_| outer.2 > limit.2) {
+        d = d.help(format!("nothing stands higher than {name}"));
+        if let Some(id) = f.d.part_by_path(name) {
+            d = f.about(d, id);
+        }
     } else if !turned.is_too_large() {
         let help = "turned by 90 degrees it fits, and nobody turns it for you: `size` in `limits` is width x depth x height as the board \
                     lies, so swap the first two there";
@@ -521,6 +565,8 @@ fn enclosure(f: &Facts, out: &mut Diags) {
     }
     let reach = |id: PartId| if d.is_below(id) { d.body(id).top_mm() } else { d.body(id).leads_mm - b.thickness_mm };
     let deepest = d.real_parts().map(|(id, _)| (id, reach(id))).max_by(|a, b| a.1.total_cmp(&b.1));
+    // Or it is something that lies below the board.
+    let deepest = deepest.filter(|x| x.1 >= d.stack().below_mm);
     for t in troubles(d) {
         let diag = match (t.reason, deepest) {
             // It has been told.

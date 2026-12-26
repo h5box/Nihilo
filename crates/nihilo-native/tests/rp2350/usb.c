@@ -5,6 +5,7 @@
 #define REG(offset) (0x50110000u + (offset))
 enum { ADDRESS = 0, MAIN = 0x40, SOF_RD = 0x48, SIE_CTRL = 0x4c, STATUS = 0x50, DONE = 0x58, WHICH = 0x5c };
 enum {
+    INT_EP_CTRL = 0x54,
     EP_ABORT = 0x60,
     EP_ABORTED = 0x64,
     STALL_ARM = 0x68,
@@ -361,6 +362,10 @@ TEST(says_what_is_wrong) {
     put(TUNING, 0);
     expect_fault("LINESTATE_TUNING");
     put(TUNING, 0xf8);
+    /* DS 12.7: only a host asks these endpoints. */
+    put(INT_EP_CTRL, 0xfffe);
+    CHECK(reg(INT_EP_CTRL) == 0xfffe);
+    no_fault();
     get(REG(0x120));
     expect_fault("no such register at offset 0x120");
     connect();

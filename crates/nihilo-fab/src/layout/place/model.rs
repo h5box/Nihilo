@@ -56,6 +56,8 @@ pub struct Stance {
     /// Needed surface, per layer.
     pub floor: [Vec<Block>; 2],
     pub body: Vec<Block>,
+    /// What of it keeps so far away from which of the bodies that lie over the board.
+    pub beside: Vec<(usize, Block, f64)>,
     /// Openings in the lid, and the height each starts at. For a test point the room of
     /// the contact that touches it.
     pub open: Vec<(Block, f64)>,
@@ -249,6 +251,8 @@ pub struct Board {
     rim: f64,
     screws: Vec<(Point, f64)>,
     cutouts: Vec<Block>,
+    /// What lies over it: in plan, and from and to where, counted from the upper side of the board.
+    loose: Vec<(Vec<Block>, (f64, f64))>,
     /// Nothing may stick out of it, not even above the board.
     case: Option<Case>,
 }
@@ -696,9 +700,32 @@ impl Stance {
         let mut dark = floor.clone();
         dark[at.face.index()].extend(&body);
         dark[at.face.index()].extend(&dot);
+        let mut beside = Vec::new();
+        for (n, l) in d.board.bodies.iter().enumerate() {
+            let reaches = (l.above_mm, l.top_mm());
+            let mut keep = |all: &[Block], air: f64| {
+                if air.is_finite() {
+                    beside.extend(all.iter().map(|b| (n, *b, air)));
+                }
+            };
+            if l.side != at.face {
+                let leads = d.body(at.part).leads_mm - d.board.thickness_mm;
+                if leads > 0.0 {
+                    keep(&floor[l.side.index()], place::air_beside((0.0, leads), reaches));
+                }
+                continue;
+            }
+            if let Some((_, low, top)) = &needs.body {
+                keep(&body, place::air_beside((*low, *top), reaches));
+            }
+            for (plan, _) in needs.open.iter().filter(|(_, z)| reaches.1 > *z) {
+                keep(&sharp(plan), 0.0);
+            }
+        }
         let mut s = Stance {
             floor,
             body,
+            beside,
             open,
             live,
             wants,
@@ -1042,6 +1069,11 @@ impl Board {
             rim: place::rim(d),
             screws: b.holes.iter().map(|h| ((h.x_mm, h.y_mm), h.keepout_mm / 2.0)).collect(),
             cutouts: b.cutouts.iter().flat_map(cut).chain(nihilo_geom::edge::missing(b).iter().flat_map(stairs)).collect(),
+            loose: b
+                .bodies
+                .iter()
+                .map(|l| (stairs(&place::loose(l)), place::standing(l.side, b.thickness_mm, (l.above_mm, l.top_mm()))))
+                .collect(),
             case: d.enclosure.as_ref().map(|e| Case { gap: e.gap_mm, rim: e.gap_mm + e.wall_mm - place::WALL_MM }),
         }
     }
@@ -1171,6 +1203,18 @@ impl Board {
             if hull.gap(hole) < self.rim {
                 sum += deepest(&mut floor.iter().flatten().chain(&s.dot), &|b| self.rim - b.gap(hole));
                 sum += deepest(&mut s.body.iter(), &|b| -b.gap(hole));
+            }
+        }
+        for (n, area, air) in &s.beside {
+            let area = area.shifted(p.x, p.y);
+            let short = self.loose[*n].0.iter().map(|l| air - area.gap(l)).fold(0.0, f64::max);
+            sum += if short > ROUNDING { short + TOUCH_MM } else { 0.0 };
+        }
+        for (blocks, z) in self.loose.iter().filter(|_| self.case.is_some()) {
+            for w in s.ways.iter().map(|w| w.shifted(p.x, p.y)).filter(|w| w.meets(*z)) {
+                let before = self.before(&w);
+                let short = blocks.iter().map(|l| place::PLUG_AIR_MM - l.gap(&before)).fold(0.0, f64::max);
+                sum += if short > ROUNDING { short + TOUCH_MM } else { 0.0 };
             }
         }
         if item.reaches_out {

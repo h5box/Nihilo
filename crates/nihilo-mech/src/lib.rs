@@ -4,7 +4,7 @@
 
 mod boundary;
 mod device;
-pub use device::placed;
+pub use device::{Item, placed};
 mod enclosure;
 mod half;
 mod jig;

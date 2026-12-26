@@ -1,4 +1,4 @@
-// S003 S040
+// S003
 // The buck converter in the chip has no low side: without a diode from ground the coil draws PH far below what it bears.
 use rig
 use world/bench-supply

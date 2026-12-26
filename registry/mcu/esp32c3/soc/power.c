@@ -6,18 +6,27 @@
 /* Offsets / 4 */
 enum {
     SYS_CPU_PERI_CLK_EN,
+    SYS_CPU_PERI_RST_EN,
     SYS_CPU_PER_CONF = 0x08 / 4,
+    SYS_MEM_PD_MASK,
     SYS_CLK_EN0 = 0x10 / 4,
     SYS_CLK_EN1,
     SYS_RST_EN0,
     SYS_RST_EN1,
-    SYS_FROM_CPU = 0x28 / 4,
+    SYS_BT_LPCK_INT = 0x20 / 4,
+    SYS_BT_LPCK_FRAC,
+    SYS_FROM_CPU,
     SYS_SYSCLK_CONF = 0x58 / 4,
 };
 
 static const reg system_regs[] = {
-    {SYS_CPU_PERI_CLK_EN, 1, PLAIN, 0, 0, "SYSTEM_CPU_PERI_CLK_EN_REG"},
-    {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, 3, "SYSTEM_CPU_PER_CONF_REG"},
+    /* Bit 6 is for the watch on the core, see watch.c. */
+    {SYS_CPU_PERI_CLK_EN, 1, PLAIN, 0, BIT(6), "SYSTEM_CPU_PERI_CLK_EN_REG"},
+    {SYS_CPU_PERI_RST_EN, 1, PLAIN, 0xc0, BIT(6), "SYSTEM_CPU_PERI_RST_EN_REG"},
+    {SYS_CPU_PER_CONF, 1, PLAIN, 0x0c, BIT(3) | 3, "SYSTEM_CPU_PER_CONF_REG"},
+    {SYS_MEM_PD_MASK, 1, PLAIN, 1, 1, "SYSTEM_MEM_PD_MASK_REG"}, /* for a sleep that is not modelled */
+    {SYS_BT_LPCK_INT, 1, PLAIN, 0xff, 0xfff, "SYSTEM_BT_LPCK_DIV_INT_REG"},
+    {SYS_BT_LPCK_FRAC, 1, PLAIN, 0x02001001, 0x1fffffff, "SYSTEM_BT_LPCK_DIV_FRAC_REG"}, /* a clock of the radio */
     {SYS_CLK_EN0, 1, PLAIN, 0xf9c1e06f, ~0u, "SYSTEM_PERIP_CLK_EN0_REG"},
     {SYS_CLK_EN1, 1, PLAIN, 0x200, 0x7fe, "SYSTEM_PERIP_CLK_EN1_REG"},
     {SYS_RST_EN0, 1, PLAIN, 0, ~0u, "SYSTEM_PERIP_RST_EN0_REG"},
@@ -33,7 +42,7 @@ static bool from_pll(const chip *c) {
 /* TRM tables 6.2-2 and 6.2-4 */
 static nh_time cpu_period(const chip *c) {
     if (from_pll(c))
-        return 12500;
+        return c->system[SYS_CPU_PER_CONF] & 3 ? 6250 : 12500;
     return XTAL_PS * ((c->system[SYS_SYSCLK_CONF] & 0x3ff) + 1);
 }
 
@@ -47,13 +56,20 @@ static void clocks_changed(nh_part *p, chip *c) {
         nh_fault(p, "the core is to run from the PLL, which is off or has forgotten its settings");
     if (c->system[SYS_SYSCLK_CONF] >> 11 & 1)
         refuse(p, "RC_FAST_CLK as the clock of the core (SYSTEM_SOC_CLK_SEL = 2)");
-    if (c->system[SYS_CPU_PER_CONF] & 3)
-        refuse(p, "160 MHz, for which the maker's own code raises the voltage of the core,");
+    uint32_t fast = c->system[SYS_CPU_PER_CONF] & 3;
+    if (fast > 1)
+        refuse(p, "a clock of the core that the manual reserves (SYSTEM_CPUPERIOD_SEL above 1)");
+    /* rtc_init.c of ESP-IDF looks for the voltage with which each chip can do it. */
+    if (from_pll(c) && fast && !(c->regulators[CORE_VOLTAGE] & 31))
+        nh_fault(p, "the core is to run at 160 MHz and the program has not set its voltage before, as rtc_init() of "
+                    "ESP-IDF does (I2C_DIG_REG_EXT_DIG_DREG)");
     set_clock(p, c, cpu_period(c));
     uart_clock(p, c, 0);
     uart_clock(p, c, 1);
     ledc_clock(p, c);
     watchdogs_plan(c);
+    general_clocks(c, 0);
+    general_clocks(c, 1);
 }
 
 /* What a line of 32 bytes takes from the flash into the cache, besides what the core draws: LINE_CHARGE is measured
@@ -70,6 +86,8 @@ static void supply_current(nh_part *p, chip *c) {
         return;
     }
     double amps = !c->enabled ? 1e-6 : c->sleep == IN_WFI ? 18e-3 : 22e-3;
+    if (c->enabled && from_pll(c) && c->system[SYS_CPU_PER_CONF] & 3)
+        amps = c->sleep == IN_WFI ? 21e-3 : 28e-3;
     if (c->enabled && !from_pll(c))
         amps = c->sleep == IN_WFI ? 9e-3 : 12e-3;
     if (c->enabled)
@@ -115,18 +133,39 @@ static uint32_t rubbish(uint32_t n) {
     return n ^ n >> 16;
 }
 
-/* A reset of the whole digital part but for the RTC, which keeps its STORE registers. */
-static void digital_reset(nh_part *p, chip *c) {
-    for (int i = 0; i < WAITS; i++)
+/* TRM 6.1: these reset the core, and all that is around it goes on. */
+static bool resets_core(uint32_t cause) {
+    return cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU ||
+           cause == RESET_SOFTWARE_CPU;
+}
+
+/* A reset of the whole digital part but for the RTC, which keeps its STORE registers, or of the core */
+static void digital_reset(nh_part *p, chip *c, bool core) {
+    static const int of_core[] = {WAIT_ROM, WAIT_CORE, WAIT_START, WAIT_SPI0, WAIT_SPI1, WAIT_SEND, WAIT_RECEIVE};
+    for (size_t i = 0; i < sizeof of_core / sizeof of_core[0]; i++)
+        wait_for(c, of_core[i], NEVER);
+    for (int i = 0; i < WAITS && !core; i++)
         wait_for(c, i, NEVER);
     c->mstatus = MPP;
     c->mtvec = 1;
     c->mpcer = c->mpcmr = c->mpccr = 0;
+    guards_reset(c);
     c->latched = c->lines = 0;
-    c->sources = 0;
-    units_reset(p, c);
+    if (core) {
+        units_of_rom(p, c);
+        matrix_changed(c);
+    } else {
+        lone_reset(c);
+        c->sources = 0;
+        units_reset(p, c);
+    }
     if (c->period)
         nh_core_cache(p, &c->cache, sizeof c->cache, line_cycles(c)); /* SPI0 is slow again */
+    for (int n = 0; n < TABLE_PAGES; n++)
+        c->table[n] = PAGE_NONE;
+    pages_changed(p, c);
+    if (core)
+        return;
     pads_init(c);
     c->gpio_was = pads_seen(c);
     pads_changed(p, c);
@@ -155,11 +194,11 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
     c->rom_alone = false;
     wait_for(c, WAIT_ROM, NEVER);
     c->dozing = false;
-    c->pll_set = true; /* the ROM needs it for the USB port */
-    c->rtc[RTC_OPTIONS0] &= ~PLL_FORCE_PD;
+    if (!resets_core(cause)) {
+        c->pll_set = true; /* the ROM needs it for the USB port */
+        c->rtc[RTC_OPTIONS0] &= ~PLL_FORCE_PD;
+    }
     flash_reset(p, c);
-    if (cause == RESET_MWDT0_CPU || cause == RESET_MWDT1_CPU || cause == RESET_RWDT_CPU || cause == RESET_SOFTWARE_CPU)
-        refuse(p, "a reset of the core alone");
     for (uint32_t i = 1; i < 32; i++)
         c->cpu.x[i] = rubbish(i);
     c->cpu.asleep = 1;
@@ -173,13 +212,13 @@ static void chip_reset(nh_part *p, chip *c, uint32_t cause) {
         c->rtc[RTC_SWD_CONF] |= SWD_FLAG;
     /* TRM 12.2.2.4: both watchdogs run while it starts from the flash. One of the RTC that the program had started goes
      * on: on a real chip it bit 0.56 s after a reset by the computer. */
-    bool goes_on = c->rtc[RTC_WDTCONFIG0] & WDT_EN;
+    bool goes_on = c->rtc[RTC_WDTCONFIG0] & WDT_EN || resets_core(cause);
     if (!goes_on) {
         c->rtc[RTC_WDTCONFIG0] = 0x13214;
         c->rtc[RTC_WDTCONFIG1] = 200000;
         c->rtc[RTC_WDTWPROTECT] = 0;
     }
-    digital_reset(p, c);
+    digital_reset(p, c, resets_core(cause));
     if (!goes_on)
         watchdog_feed(c, &c->rwdt);
     memset(&c->cache, 0, sizeof c->cache);
@@ -220,17 +259,14 @@ static void rom_puts(nh_part *p, chip *c, const char *text) {
 }
 
 static void rom_hex(nh_part *p, chip *c, uint32_t value) {
-    char text[11] = "0x";
-    int n = 2, shift = 28;
-    while (shift && !(value >> shift))
-        shift -= 4;
-    for (; shift >= 0; shift -= 4)
-        text[n++] = "0123456789abcdef"[value >> shift & 15];
+    char text[11];
+    hex_text(text, value);
     rom_puts(p, c, text);
 }
 
 /* 115200 baud from the crystal: 347 and 3 or 4 sixteenths */
 static void rom_speaks(nh_part *p, chip *c) {
+    c->counted_at = c->now;
     uart *u = &c->uarts[0];
     u->r[UART_CLKDIV] = u->clkdiv = 4u << 20 | 347;
     u->r[UART_CLK] &= ~(0xffu << 12);
@@ -258,18 +294,8 @@ static void rom_adds(nh_part *p, chip *c) {
     uart_irqs(c, 0);
 }
 
-/* TRM 7.2: with the magic number twice at its beginning the program in the flash runs where it
- * lies. Any other one is for a loader, which the ROM would copy to the RAM. */
-static void enter_flash(nh_part *p, chip *c) {
-    if (!nh_firmware_of(p))
-        return;
-    if (bus_read(p, c, FLASH_CODE, 4) != 0xaedb041d || bus_read(p, c, FLASH_CODE + 4, 4) != 0xaedb041d) {
-        refuse(p, "a program without the two words 0xaedb041d of direct boot at its beginning");
-        return;
-    }
-    /* The program in the ROM needs some RAM itself. What lies below a reset leaves alone, on the same chip. */
-    for (uint32_t at = ROM_USES - RAM_DATA; at < RAM_BYTES; at++)
-        c->ram[at] = (uint8_t)rubbish(at);
+/* The program in the ROM is done and goes to another. */
+static void rom_leaves(nh_part *p, chip *c, uint32_t to) {
     rom_variables(p, c);
     /* As a real chip has them at the first instruction of the program (examples/truth/handover): interrupts on, those
      * of priority 0 kept out, and UART0 at interrupt 5, which is not enabled. */
@@ -278,11 +304,39 @@ static void enter_flash(nh_part *p, chip *c) {
     c->matrix[MATRIX_THRESHOLD] = 1;
     c->matrix[MATRIX_PRIORITY + 5] = 1;
     c->matrix[SOURCE_UART0] = 5;
-    c->cpu.pc = FLASH_CODE + 8;
+    c->system[SYS_CPU_PERI_CLK_EN] = 0x40;
+    c->system[SYS_CPU_PERI_RST_EN] = 0x80;
+    c->mpcer = c->mpcmr = 1; /* it counts cycles; here since the ROM began to speak */
+    c->mpccr = (uint32_t)((c->now - c->counted_at) / c->period);
+    c->cpu.pc = to;
     c->sleep = AWAKE;
     c->counted_at = c->now;
     supply_current(p, c);
     nh_core_resume(p, 0);
+}
+
+/* TRM 7.2: with the magic number twice at its beginning the program in the flash runs where it lies. An image of
+ * Espressif's tools is copied to the RAM. */
+static void enter_flash(nh_part *p, chip *c) {
+    if (!nh_firmware_of(p))
+        return;
+    /* The program in the ROM needs some RAM itself. What lies below a reset leaves alone, on the same chip. */
+    for (uint32_t at = ROM_USES - RAM_DATA; at < RAM_BYTES; at++)
+        c->ram[at] = (uint8_t)rubbish(at);
+    if (flash_has_image(p)) {
+        c->boot = ROM_COPIES;
+        c->said = 0;
+        image_speaks(p, c);
+        return;
+    }
+    if (image_word(p, 0) != 0xaedb041d || image_word(p, 4) != 0xaedb041d) {
+        nh_fault(p, "the flash begins neither with an image for the loader in the ROM (0xe9) nor with the two words "
+                    "0xaedb041d of direct boot, so the ROM finds no program. A program of ESP-IDF comes as the one "
+                    "file that `idf.py merge-bin` writes");
+        return;
+    }
+    pages_reset(p, c, true);
+    rom_leaves(p, c, FLASH_CODE + 8);
 }
 
 /* The ROM stops the watchdogs of the start, but not one of the RTC that a program had started: a real chip was thrown
@@ -334,6 +388,10 @@ static void start_due(nh_part *p, chip *c) {
         rom_adds(p, c);
         c->boot = ROM_ADDED;
         wait_for(c, WAIT_START, c->now + ROM_AFTER / 2);
+        return;
+    }
+    if (c->boot == ROM_COPIES) {
+        image_speaks(p, c);
         return;
     }
     c->boot = RUNNING;

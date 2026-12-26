@@ -14,9 +14,8 @@ enum { WAKE_GPIO = 4, WAKE_TIMER = 8 }; /* TRM table 9.4-2 */
 static double sleep_amps(nh_part *p, const chip *c) {
     double amps = LIGHT_SLEEP_AMPS;
     for (int pad = 0; pad < PADS; pad++)
-        if (BONDED & BIT(pad) && (c->mux[MUX_PAD + pad] & (FUN_IE | FUN_WPU | FUN_WPD)) == FUN_IE &&
-            c->drive[pad] == NH_Z && !(c->port.attached && (pad == DM_PAD || pad == DP_PAD)) &&
-            !nh_wired(p, pin_of_pad[pad]))
+        if (BONDED & BIT(pad) && (pad_mux(c, pad) & (FUN_IE | FUN_WPU | FUN_WPD)) == FUN_IE && c->drive[pad] == NH_Z &&
+            !(c->port.attached && (pad == DM_PAD || pad == DP_PAD)) && !nh_wired(p, pin_of_pad[pad]))
             amps += FREE_INPUT_AMPS;
     return amps;
 }
@@ -43,6 +42,8 @@ static void sleep_settings(nh_part *p, const chip *c) {
         {RTC_CLK_CONF, BIT(28) | BIT(26) | BIT(16), 0, "a sleep in which clocks go on (RTC_CNTL_CLK_CONF_REG)"},
         {RTC_DIG_PWC, BIT(17) | BIT(11), BIT(17) | BIT(11), "a sleep in which the radio has a supply"},
         {RTC_DIG_PWC, 31u << 27, 0, "a sleep in which the digital part goes off (RTC_CNTL_DIG_PWC_REG)"},
+        {RTC_DIG_PWC, BIT(16) | BIT(4), BIT(16) | BIT(4),
+         "a sleep in which nothing keeps the memories on (RTC_CNTL_LSLP_MEM_FORCE_PU, RTC_CNTL_FASTMEM_FORCE_LPU)"},
         {RTC_DIG_ISO, BIT(28) | BIT(22), BIT(28) | BIT(22), "a radio without a supply that is not isolated"},
         {RTC_SDIO_CONF, BIT(22) | BIT(21), 0, "a sleep in which the flash goes off (RTC_CNTL_SDIO_PD_EN)"},
         {RTC_BIAS_CONF, 0x3ffc1ff, 5u << 18 | BIT(16) | BIT(14) | BIT(8) | 254,
@@ -112,7 +113,7 @@ static void sleep_begin(nh_part *p, chip *c) {
         if (!own_clock(i))
             wait_for(c, i, NEVER);
     }
-    uarts_wire(p, c);
+    pads_changed(p, c);
     supply_current(p, c);
     if (chosen & wakers(c))
         sleep_look(c);
@@ -137,14 +138,14 @@ static void sleep_ends(nh_part *p, chip *c) {
             wait_for(c, i, c->held[i] + gone);
     c->systimer.since[0] += gone, c->systimer.since[1] += gone;
     c->mwdt[0].since += gone, c->mwdt[1].since += gone;
+    c->timers[0].since += gone, c->timers[1].since += gone;
     for (int n = 0; n < LEDC_TIMERS; n++)
         c->ledc.timers[n].since += gone, c->ledc.timers[n].end += gone;
     c->sleep = AWAKE;
     c->counted_at = c->now;
     c->rtc[RTC_INT_RAW] |= RTC_INT_WAKEUP;
-    c->gpio_was = c->seen; /* nobody saw the edges */
-    seen_changed(p, c);
-    uarts_wire(p, c);
+    c->gpio_was = pads_seen(c); /* nobody saw the edges */
+    pads_changed(p, c);
     rtc_irqs(c);
     supply_current(p, c);
     core_check(c);

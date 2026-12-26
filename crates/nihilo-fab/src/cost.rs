@@ -5,7 +5,7 @@ use crate::assembly::{designators, kinds};
 use crate::bodies::{Bodies, OwnSolid};
 use crate::gerber::number;
 use crate::order::{Both, Order, Service, both, colour_zh, finish};
-use crate::purchase::{door_screws, magnets, parts, screws};
+use crate::purchase::{door_screws, magnets, parts, screws, shaft_magnets};
 use nihilo_ir::*;
 
 /// Names the item that tells what is not in the sum, because nobody has to buy it.
@@ -45,7 +45,8 @@ pub fn cost(d: &Design, l: &Layout, bodies: &Bodies, devices: u32) -> CostReport
     let lines: Vec<BomLine> = parts(&order).into_iter().map(|p| p.line).collect();
     let parts_usd = lines.iter().filter_map(|b| b.usd).sum::<f64>() / each;
     let unknown: Vec<&str> = lines.iter().filter(|b| b.usd.is_none()).map(|b| b.refdes[0].as_str()).collect();
-    let magnets: Vec<String> = magnets(d, order.devices).iter().map(|b| format!("{} x magnet {}", b.count, b.source.mpn)).collect();
+    let magnets = magnets(d, order.devices).into_iter().chain(shaft_magnets(d, order.devices));
+    let magnets: Vec<String> = magnets.map(|b| format!("{} x magnet {}", b.count, b.source.mpn)).collect();
     let unknown: Vec<&str> = unknown.into_iter().chain(magnets.iter().map(String::as_str)).collect();
     if !unknown.is_empty() {
         let names = unknown.join(", ");
@@ -304,6 +305,13 @@ fn bare_boards(d: &Design, count: u32) -> Charge {
     Charge { what: "bare boards", usd, basis: with_unknown(basis, unlike_quoted(b)), as_of: None }
 }
 
+/// Note 3 of https://jlcpcb.com/capabilities/pcb-capabilities, read on 2026-12-25, the same for any number of layers: "0.1mm or
+/// 0.15mm hole size with any size via diameter, and 0.2mm or 0.25mm hole size with via diameter less than 0.45mm, will cost more."
+pub fn vias_cost_more(b: &BoardSpec) -> bool {
+    let (hole, pad) = (b.rules.via_drill_mm, b.rules.via_mm);
+    hole < 0.2 - 1e-6 || hole < 0.3 - 1e-6 && pad < 0.45 - 1e-6
+}
+
 /// What a board has that the quoted ones had not.
 pub fn unlike_quoted(b: &BoardSpec) -> Vec<Both> {
     let mut out = Vec::new();
@@ -318,7 +326,7 @@ pub fn unlike_quoted(b: &BoardSpec) -> Vec<Both> {
         let um = number(b.copper_um);
         out.push(both(format!("copper of {um} um"), format!("{um} um 铜厚")));
     }
-    if b.rules.via_drill_mm < 0.3 - 1e-6 || b.rules.via_mm < 0.45 - 1e-6 {
+    if vias_cost_more(b) {
         let (via, hole) = (number(b.rules.via_mm), number(b.rules.via_drill_mm));
         out.push(both(format!("vias of {via} mm with a hole of {hole} mm"), format!("{via} mm 过孔（孔径 {hole} mm）")));
     }

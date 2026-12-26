@@ -35,6 +35,11 @@ pub fn compile(p: &Project) -> Design {
     c.design.unwrap_or_else(|| panic!("{}", c.diags.render(&c.sources)))
 }
 
+/// What a script of tools/ has fetched, or whoever sets `variable` has elsewhere. None if it is in neither place.
+pub fn fetched(variable: &str, usual: &str) -> Option<PathBuf> {
+    std::env::var_os(variable).map(PathBuf::from).or_else(|| Some(PathBuf::from(usual)).filter(|p| p.exists()))
+}
+
 /// A place for a file that no other run of the tests uses. What runs have left that
 /// are over goes.
 pub fn own_file(name: &str) -> PathBuf {

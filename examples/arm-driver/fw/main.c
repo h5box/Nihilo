@@ -19,7 +19,10 @@ enum {
     /* The monitor sees the supply behind a diode that feeds the board: 0.7 V to 0.9 V. */
     DIODE_MV = 800,
     /* A short that is there when the switch closes slowly heats it: until the capacitors are full
-     * nothing takes more than this. */
+     * nothing takes more than this. Not 12 A, though the servos' supply would then come up with 7.6 A on it: the
+     * transistor would carry 9.7 A while 12.6 V across it fall to 0 within 4 ms, 0.22 J. That is as if it bore the
+     * whole for 2 ms, for which the diagram "safe operating area" of the BSC014N06NS (rev. 2.1, page 4) gives
+     * some 10 A with a case of 25 C, and less with a warm one. */
     CLOSING_MA = 8000,
     CLOSING_US = 20000,
     LOOK_AFTER_US = 1000000,

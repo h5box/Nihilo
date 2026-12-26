@@ -1,6 +1,8 @@
 //! The device as what others are put together with: `put Lamp.board` in an `assembly`.
 
+use crate::dressed;
 use crate::known::take;
+use crate::openings::{self, Behind};
 use crate::solids::Made;
 use crate::view::Around;
 use nihilo_geom::place;
@@ -8,6 +10,7 @@ use nihilo_ir::assembly::{AssemblySpec, PIECES, Put, Step};
 use nihilo_ir::solid::{Material, SolidSpec};
 use nihilo_ir::{Design, Diag, Diags, Face, Layout, NetId, PadKind, Plastic};
 use nihilo_mech::{Enclosure, Solid as Printed, placed};
+use nihilo_motion::film::Skin;
 use nihilo_solid::{Assembled, First, Mesh, Piece, Solid, device};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -19,7 +22,7 @@ pub struct Placed<'a> {
     pub enclosure: Option<&'a Enclosure>,
 }
 
-fn mesh(s: &Printed) -> Mesh {
+pub fn mesh(s: &Printed) -> Mesh {
     let m = s.mesh();
     Mesh { corners: m.vertices.iter().map(|v| v.map(f64::from)).collect(), triangles: m.triangles }
 }
@@ -29,7 +32,7 @@ fn part(name: &str, s: &Printed) -> Piece {
 }
 
 impl Placed<'_> {
-    /// The plate and every part on it, a part as the box and the leads that the case makes room for.
+    /// The plate and every part on it, a part as the box and the leads that the case makes room for, and what lies over it.
     fn board(&self) -> Vec<Piece> {
         let mut out = vec![Piece { name: String::new(), mesh: mesh(&crate::view::board(self.design, self.layout)), plate: true }];
         for item in placed(self.design, self.layout) {
@@ -39,6 +42,7 @@ impl Placed<'_> {
                 out.push(part(item.path(), &s));
             }
         }
+        out.extend(crate::view::loose(self.design).iter().map(|s| part(&s.name, s)));
         out
     }
 
@@ -98,6 +102,20 @@ pub fn has_device(specs: &[AssemblySpec]) -> bool {
     of_device(specs).next().is_some()
 }
 
+/// An assembly beside a device that holds nothing of it: size and weight of the device cannot know what it stands for.
+pub fn apart(specs: &[AssemblySpec], d: &Design) -> Option<Diag> {
+    let a = specs.last().filter(|_| !has_device(specs))?;
+    let text = format!(
+        "no assembly has {} in it: its size is measured without {}, and what the assemblies put together is weighed on top of it",
+        d.name, a.name
+    );
+    let help = format!(
+        "`put {}` puts the device into an assembly, `put {0}.board` its board alone; a solid that only stands for them would count twice",
+        d.name
+    );
+    Some(Diag::note("M019", text).at_opt(a.span.as_ref()).help(help))
+}
+
 /// What is wrong with the pieces, whatever place the parts get.
 fn missing(specs: &[AssemblySpec], d: &Design) -> Diags {
     let lacks = |p: &&Put| d.enclosure.is_none() && ["base", "lid", "buttons", "doors"].iter().any(|x| p.what.ends_with(&format!(".{x}")));
@@ -142,8 +160,15 @@ pub fn assembled(specs: &[AssemblySpec], all: &[Made], d: Option<&Design>, there
     diags.extend(wrong);
     if let Some(there) = there {
         diags.extend(Diags(out.iter().filter_map(|a| shorted(a, all, &there)).collect()));
+        openings_of(&out, &there).into_iter().for_each(|(_, behind)| diags.extend(behind.said));
     }
     (out, diags)
+}
+
+/// What skins around the device have to leave open for its parts.
+pub fn openings_of<'a>(together: &'a [Assembled], there: &Placed) -> Vec<(&'a Assembled, Behind)> {
+    let skins = together.iter().filter_map(|a| Some((a, a.skin().filter(|_| !a.boards().is_empty())?)));
+    skins.map(|(a, skin)| (a, openings::behind_device(there.design, there.layout, a, skin))).collect()
 }
 
 /// All assemblies, once the board is known. `said` are the complaints that those without the device already got.
@@ -161,9 +186,17 @@ pub fn enclosure(d: &Design, l: &Layout, found: &mut Diags) -> Option<Enclosure>
 
 /// What the last assembly with the device in it puts beside it, for the page.
 pub fn around(together: &[Assembled], all: &[Made]) -> Vec<Around> {
-    let one = |(_, solid, mesh): (&str, Option<usize>, Mesh)| Around {
-        mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
-        metal: solid.and_then(|i| all.get(i)).is_none_or(|m| m.spec.stock.is_some() || Plastic::named(&m.spec.material).is_none()),
+    let one = |(name, solid, mut mesh): (&str, Option<usize>, Mesh)| {
+        let coarse = (mesh.triangles.len() > dressed::MOST).then(|| name.to_string());
+        if coarse.is_some() {
+            let (thin, _) = Skin::thinned(&mesh.corners, &mesh.triangles, dressed::MOST);
+            (mesh.corners, mesh.triangles) = (thin.corners_mm(), thin.faces());
+        }
+        Around {
+            mesh: nihilo_mech::Mesh { vertices: mesh.corners.iter().map(|c| c.map(|v| v as f32)).collect(), triangles: mesh.triangles },
+            metal: solid.and_then(|i| all.get(i)).is_none_or(|m| Plastic::named(&m.spec.material).is_none()),
+            coarse,
+        }
     };
     together.iter().rev().find_map(Assembled::around_device).unwrap_or_default().into_iter().map(one).collect()
 }
@@ -189,11 +222,12 @@ const METAL_MPA: f64 = 20e3;
 /// Bare contacts of different nets with the same piece of metal right in front of them.
 fn shorted(a: &Assembled, all: &[Made], there: &Placed) -> Option<Diag> {
     let (d, thick) = (there.design, there.design.board.thickness_mm);
-    // What is bought may be of anything; most of it is a bearing or a nut.
+    // What is bought may be of anything, unless `material` says of what; most of it is a bearing or a nut.
     let metal = |solid: Option<usize>| {
-        solid
-            .and_then(|i| all.get(i))
-            .is_none_or(|m| m.spec.stock.is_some() || Material::named(&m.spec.material).is_some_and(|m| m.modulus_mpa > METAL_MPA))
+        solid.and_then(|i| all.get(i)).is_none_or(|m| match Material::named(&m.spec.material) {
+            Some(of) => of.modulus_mpa > METAL_MPA,
+            None => m.spec.stock.is_some(),
+        })
     };
     let mut found: BTreeMap<&str, Vec<(f64, String, NetId)>> = BTreeMap::new();
     for board in a.boards() {
@@ -228,6 +262,8 @@ fn shorted(a: &Assembled, all: &[Made], there: &Placed) -> Option<Diag> {
         "{}: the metal of {name} is {:.2} mm away from the bare contact {} and {:.2} mm from {}: what makes it touch both is a short",
         a.name, near[0].0, near[0].1, other.0, other.1
     );
-    let help = format!("leave {NEAR_MM} mm at least, or `put` a sheet of plastic between them");
+    let help = format!(
+        "leave {NEAR_MM} mm at least, or `put` a sheet of plastic between them; of something bought that is plastic say so, `material \"PETG\"`"
+    );
     Some(Diag::warning("M013", text).about(&near[0].1).about(&other.1).help(help))
 }

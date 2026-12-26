@@ -2,7 +2,7 @@
 
 use super::{Sheet, mm};
 use crate::geometry::distance;
-use crate::packages::quoted;
+use crate::packages::{quoted, spelled};
 use crate::wiring::Kind;
 use nihilo_geom::Point;
 use nihilo_ir::{Need, PartClass};
@@ -45,7 +45,7 @@ impl Sheet<'_> {
         {
             return format!("{}.{port}", self.names.modules[m]);
         }
-        format!("{}.{}", self.names.parts[p], self.def(p).pins[pin].name)
+        format!("{}.{}", self.names.parts[p], spelled(&self.def(p).pins[pin].name))
     }
 
     /// `r1: Res(10k)`

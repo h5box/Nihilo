@@ -402,7 +402,7 @@ fn a_port_that_does_not_appear() {
         for step in t.plan.steps.iter().filter(|s| matches!(s.action, TestAction::Power { .. } | TestAction::Flash { .. })) {
             assert_eq!(b.step(&step.action), bench::Reading::Done, "{}", step.name);
         }
-        b.step(&TestAction::Send { text: "test".into(), after_seconds: 0.0 })
+        b.step(&TestAction::Send { text: "test".into(), after_seconds: 0.0, then: Vec::new() })
     };
     assert_eq!(told(&t.d), bench::Reading::Done);
     let mut deaf = t.d.clone();

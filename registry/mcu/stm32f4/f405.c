@@ -41,7 +41,7 @@ enum { IRQS = 82 };
     B(CRC, 0x40023000, 0x400, AHB1, 12, absent, 0)                                                                     \
     B(RCC, 0x40023800, 0x400, FREE, 0, rcc_kind, 0)                                                                    \
     B(FLASH, 0x40023c00, 0x400, FREE, 0, flash_kind, 0)                                                                \
-    B(BKPSRAM, 0x40024000, 0x1000, AHB1, 18, absent, 0)                                                                \
+    B(BKPSRAM, 0x40024000, 0x1000, AHB1, 18, backup_kind, 0)                                                           \
     B(DMA1, 0x40026000, 0x400, AHB1, 21, dma_kind, 0)                                                                  \
     B(DMA2, 0x40026400, 0x400, AHB1, 22, dma_kind, 1)                                                                  \
     B(OTG_HS, 0x40040000, 0x40000, AHB1, 29, absent, 0)                                                                \

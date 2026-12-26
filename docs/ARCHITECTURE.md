@@ -208,7 +208,10 @@ ends.
 
 Serial lines, SPI and I2S have edges as well where a part on the way reads edges, and always in `Exact` and `Fine`. CAN,
 USB and the pair of RS-485 never have any. A pulse train (`nh_pwm`, `nh_pwm_around`) is told to those who hear it if all
-of them take it as a message; otherwise, and always in `Exact`, it makes edges. A gate driver tells how its two
+of them take it as a message; otherwise, and always in `Exact`, it makes edges. A closed switch is a wire to it, an open one
+and a torn resistor (100 Mohm) are nothing; when one of them changes or somebody touches the wire, all are asked again and those
+who are cut off hear that it ends. At a pin that is alone on its net it makes
+them only if a scenario, a promise or a curve looks at that net: elsewhere the net rests at low. A gate driver tells how its two
 transistors switch with `nh_half_bridge`, and the circuit takes their mean over a period. If that would not be the same,
 the answer is false and the driver makes edges; `gate-driver/drv8323` is the example.
 
@@ -320,7 +323,8 @@ tests them, `rt/nh_cpu.h` has the table of cycles. For RISC-V the package may gi
 | `windows` | other addresses at which parts of flash and RAM are seen. The model is not asked about them |
 | `data_ram` | a second RAM for data. Nothing is executed there |
 | `cache`, `data_cache` | each line of flash from which code or data comes goes through a cache that replaces the line used least recently, or the oldest one. Loops that only wait are skipped only while all their lines are in it |
-| `rewritable` | so many bytes behind the image may be written; a write that would change the image is a fault. They stay when the supply goes, and a snapshot has them. The model of the chip decides what erasing and programming do (`nh_flash_store()`, `nh_flash_waits()`) |
+| `mapped` | the size of the pages of flash that a program shows itself where it likes, as the loader of ESP-IDF does (`aot/layout.rs` reads its image). Code is translated for the place where the image wants it, and runs translated only while the table shows it there; else it is interpreted |
+| `rewritable` | so many bytes behind the image may be written, and in it what an image of Espressif's tools calls a partition for data (`aot/layout.rs`); a write that would change the program is a fault. They stay when the supply goes, and a snapshot has them. The model of the chip decides what erasing and programming do (`nh_flash_store()`, `nh_flash_waits()`) |
 
 ### Cores by Arm
 
@@ -333,7 +337,8 @@ state with an `nh_cortex`, describes its core in an `nh_cortex_chip` and passes 
 - Into a handler it takes 12 cycles (M4) or 15 (M0+), 6 from one handler into the next, 29 when floating-point registers
   are stored at once, as Arm says for memory without wait states. The 8 cycles of the way back are an estimate; the M33
   counts like the M4.
-- What is not modelled, such as the memory protection unit, is told when firmware switches it on.
+- What is not modelled is told when firmware switches it on. The memory protection unit holds its regions, and `TT` tells
+  what they say, but no access is compared with them: a program that switches it on runs, with one note about that.
 
 ### The model of a chip
 
@@ -571,7 +576,8 @@ image of its own only if its firmware would read something else in `board.h`.
 
 ### faults
 
-`list.rs` makes the faults; `image.rs` puts up to 16 switches into one image, with which pins open and touch. Each image
+`list.rs` makes the faults; `image.rs` puts up to 16 switches into one image, with which pins open and touch.
+A pin at the bridge of a converter gets an image of its own: with a switch before its coil every pulse is played. Each image
 plays every story once sound: that gives the snapshots from which faults begin and what they are compared with.
 `watch.rs` judges the promises step by step, `told.rs` whether anybody could notice, `moments.rs` chooses when. The
 rounds: one moment, the other moments, the next start with second faults and accidents, what is excluded.
@@ -607,7 +613,7 @@ its `Fast` run came within 1 % of a voltage, 5 % of a current or 0.6 mA through 
 
 What the usual scenario would hide has files of its own: loads that are off (`loads.rs`), sensors that change nothing
 (`unseen.rs`, R022), a bus that is held (`blind.rs`, R024), a cell with its charger (`chargers.rs`), a clock that begins
-anew (`wrap.rs`), a second blow (`twice.rs`).
+anew (`wrap.rs`), a temperature below zero (`cold.rs`, R029), a second blow (`twice.rs`).
 
 Pieces that differ (`differs`) are no event but another device (`whole.rs`). It plays the scenarios from power-up, with
 each piece at either end of its range and with all at one end. It has to keep what the usual device keeps, what

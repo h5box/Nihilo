@@ -156,16 +156,22 @@ static void set_clock(nh_part *p, chip *c, nh_time period) {
     supply_current(p, c);
 }
 
+enum { ROM_RADIO = 0x400015b0, ROM_RADIO_END = 0x40001b2c }; /* and the analog registers among them */
+
 /* The program jumped to where nothing can be executed. */
 static void rom_refuses(nh_part *p, uint32_t at) {
     enum { ROM = 0x40000000, ROM_END = 0x40060000 }; /* TRM table 3-2, by the bus of instructions */
-    enum { NAMED = sizeof rom_names / sizeof rom_names[0], RADIO = 0x400015b0, RADIO_END = 0x40001b2c };
+    enum { NAMED = sizeof rom_names / sizeof rom_names[0] };
     uint32_t n = (at - ROM_FIRST) / 4;
     if (at < ROM || at >= ROM_END)
         nh_fault(p, "the program ran to 0x%08x, where there is no code", (unsigned)at);
     else if (at >= ROM_FIRST && at % 4 == 0 && n < NAMED && rom_names[n])
-        nh_fault(p, "%s() of the ROM, at 0x%08x, is not modelled", rom_names[n], (unsigned)at);
-    else if (at >= RADIO && at < RADIO_END)
+        nh_fault(
+            p,
+            "%s() of the ROM, at 0x%08x, is not modelled: call a function of your own instead, under another name, or "
+            "switch off the option of the library that uses it",
+            rom_names[n], (unsigned)at);
+    else if (at >= ROM_RADIO && at < ROM_RADIO_END)
         nh_fault(p, "the program calls the ROM at 0x%08x, a function for the radio, which is not modelled",
                  (unsigned)at);
     else
@@ -213,10 +219,74 @@ void esp32c3_event(nh_part *p, void *state, nh_cpu_event event, uint32_t arg) {
 
 /* ------------------------------------------------------------------- CSRs */
 
+/* The guards of the core, which stop a program at an access: 16 entries of the PMP and 8 triggers. They hold what is
+ * written, by the RISC-V specifications of privileged code and, 0.13, of debugging. No access is compared with them,
+ * and that is said once a program sets one. */
+enum {
+    PMP_LOCKED = 0x80,
+    PMP_TOR = 0x08,
+    PMP_KIND = 0x18,
+    PMP_HAS = 0x9f,
+    TRIGGER_CAN = 0x7cf,
+    TRIGGER_KIND = 2u << 28
+};
+
+static void guards_reset(chip *c) {
+    memset(c->pmpcfg, 0, sizeof c->pmpcfg);
+    memset(c->pmpaddr, 0, sizeof c->pmpaddr);
+    memset(c->tdata1, 0, sizeof c->tdata1);
+    memset(c->tdata2, 0, sizeof c->tdata2);
+    c->tselect = c->tcontrol = 0;
+}
+static uint32_t pmp_entry(const chip *c, int n) {
+    return n < 16 ? c->pmpcfg[n / 4] >> 8 * (n % 4) & 0xff : 0;
+}
+
+/* Where a CSR of a guard lies, or NULL. `can` leaves out what is locked until the next reset. */
+static uint32_t *guard(chip *c, int csr, uint32_t *can) {
+    uint32_t trigger = c->tselect;
+    if (csr >= 0x3a0 && csr < 0x3a4) {
+        for (int i = 0; i < 4; i++)
+            if (pmp_entry(c, 4 * (csr - 0x3a0) + i) & PMP_LOCKED)
+                *can &= ~(0xffu << 8 * i);
+        *can &= PMP_HAS * 0x01010101u;
+        return &c->pmpcfg[csr - 0x3a0];
+    }
+    if (csr >= 0x3b0 && csr < 0x3c0) {
+        int n = csr - 0x3b0;
+        uint32_t next = pmp_entry(c, n + 1);
+        if (pmp_entry(c, n) & PMP_LOCKED || (next & PMP_LOCKED && (next & PMP_KIND) == PMP_TOR))
+            *can = 0;
+        return &c->pmpaddr[n];
+    }
+    *can = csr == 0x7a0 ? 7 : csr == 0x7a1 ? TRIGGER_CAN : csr == 0x7a5 ? 0x88 : ~0u;
+    return csr == 0x7a0   ? &c->tselect
+           : csr == 0x7a1 ? &c->tdata1[trigger]
+           : csr == 0x7a2 ? &c->tdata2[trigger]
+           : csr == 0x7a5 ? &c->tcontrol
+                          : NULL;
+}
+
+static uint32_t guard_csr(nh_part *p, int csr, uint32_t *at, uint32_t can, nh_csr_op op, uint32_t value, bool write) {
+    uint32_t held = *at, old = held | (csr == 0x7a1 ? TRIGGER_KIND : 0);
+    if (!write)
+        return old;
+    value = op == NH_CSR_SET ? old | value : op == NH_CSR_CLEAR ? old & ~value : value;
+    *at = (held & ~can) | (value & can);
+    if (csr < 0x3b0 && *at & PMP_KIND * 0x01010101u)
+        nh_note_once(p, "the program protects memory (PMP): an access that a real chip would stop goes on here");
+    if (csr == 0x7a1 && *at & 7)
+        nh_note_once(p, "the program sets a trigger of the core (tdata1): nothing is stopped by it here");
+    return old;
+}
+
 /* TRM 1.4.1 */
 uint32_t esp32c3_csr(nh_part *p, void *state, int csr, nh_csr_op op, uint32_t value, bool write) {
     chip *c = state;
-    uint32_t *at = NULL, constant = 0, can = ~0u;
+    uint32_t *at = NULL, constant = 0, can = ~0u, *stops = guard(c, csr, &can);
+    if (stops)
+        return guard_csr(p, csr, stops, can, op, value, write);
+    can = ~0u;
     switch (csr) {
     case 0x300: /* only what machine mode needs: programs in user mode are refused */
         at = &c->mstatus;

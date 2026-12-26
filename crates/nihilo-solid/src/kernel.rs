@@ -4,11 +4,12 @@
 use crate::names::{Side, Tag, Wanted};
 use crate::{Group, Mesh};
 use arris::check::{Level, check};
-use arris::geom::{Profile, ProfileLoop, ProfileSegment};
+use arris::geom::{Profile, ProfileLoop, ProfileSegment, Surface};
 use arris::io::step::{self, Occurrence, ProductTree};
 use arris::math::{Axis, Control, Frame, Isometry, Point2, Point3, Vec3};
 use arris::mesh::tessellate;
 use arris::ops::{self, BlendReason, BooleanReason, InputReason, OpError, Reason, measure, query};
+use arris::topo::entity::BodyKind;
 use arris::topo::provenance::{Role, SweepPart};
 use arris::topo::{Body, Edge, EntityId, FaceId, Model, Orientation, Provenance, Shape};
 use nihilo_ir::solid::{Form, Loop, Outline, Pose};
@@ -49,6 +50,12 @@ impl From<OpError> for Refusal {
 
 type Made<T> = Result<T, Refusal>;
 const RUN: Control<'static> = Control::NONE;
+
+/// Of the reader of STEP: a few seconds. Solids of planes and round faces need a thousandth of it; one free form within another
+/// it would not finish in minutes.
+const READ_STEPS: u64 = 300_000;
+/// Of the triangles by which free forms are measured: a sheet of 2 mm comes out a quarter of a percent off at most.
+const FREE_MM: f64 = 0.005;
 
 /// A solid and what its faces are called.
 #[derive(Clone, Debug, Default)]
@@ -95,6 +102,32 @@ fn profile(plane: Frame, outline: &Outline) -> Profile {
 pub(crate) type Marked = (Mesh, Vec<usize>, Vec<Vec<bool>>);
 
 impl Shaped {
+    /// The one solid of a STEP file, and what had to be mended in it.
+    pub fn read(text: &str) -> Result<(Shaped, Option<String>), String> {
+        let mut model = Model::default();
+        // The first line: a report of the checker has many.
+        let short = |e: &dyn std::fmt::Display| e.to_string().lines().next().unwrap_or_default().to_string();
+        let read = step::read(&mut model, text, &step::ReadOptions::default(), &Control::budget(READ_STEPS)).map_err(|e| match e {
+            step::ReadError::Interrupted(_) => "its free forms are more than this reader works out".into(),
+            e => short(&e),
+        })?;
+        let mut all = Vec::new();
+        for s in read.solids {
+            all.push(s.result.map_err(|e| short(&e))?);
+        }
+        let [one] = &all[..] else {
+            return Err(if all.is_empty() { "there is no solid in it".into() } else { format!("there are {} solids in it", all.len()) });
+        };
+        if model.body(one.body.id).is_ok_and(|b| b.kind() != BodyKind::Solid) {
+            return Err("what is in it is a surface, and no solid".into());
+        }
+        let gap = one.healing.grown.first().map(|g| format!("edges that miss each other by up to {:.4} mm", g.gap));
+        let turned = (!one.healing.turned.is_empty()).then(|| format!("{} faces that looked the wrong way", one.healing.turned.len()));
+        let healed: Vec<String> = gap.into_iter().chain(turned).collect();
+        let healed = (!healed.is_empty()).then(|| healed.join(" and "));
+        Ok((Shaped { body: Some(one.body), model, tags: BTreeMap::new() }, healed))
+    }
+
     pub fn is_empty(&self) -> bool {
         self.body.is_none()
     }
@@ -238,6 +271,10 @@ impl Shaped {
 
     pub fn measure(&self) -> Made<Measured> {
         let Some(body) = self.body else { return Err(Refusal::Empty) };
+        if self.is_free(body)? {
+            // To the last digit it would take seconds for each of them.
+            return Ok(crate::drawn::measure(&self.mesh(FREE_MM)?));
+        }
         let m = measure::mass_properties(&self.model, body, &RUN)?;
         let i = m.inertia;
         Ok(Measured {
@@ -246,6 +283,18 @@ impl Shaped {
             centre: [m.centroid.x, m.centroid.y, m.centroid.z],
             inertia: [0, 1, 2].map(|r| [0, 1, 2].map(|c| i[(r, c)])),
         })
+    }
+
+    /// Whether a face of it has no formula. Only files bring such.
+    fn is_free(&self, body: Body) -> Made<bool> {
+        let other = |e: &dyn std::fmt::Display| Refusal::Other(e.to_string());
+        for face in self.model.faces(body).map_err(|e| other(&e))? {
+            let surface = self.model.face(face.id).and_then(|f| self.model.surface(f.surface())).map_err(|e| other(&e))?;
+            if matches!(surface, Surface::Nurbs { .. }) {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 
     pub fn bounds(&self) -> Made<([f64; 3], [f64; 3])> {

@@ -1116,6 +1116,27 @@ fn an_enclosure_needs_the_height_of_every_part() {
     assert_eq!(found.0[0].severity, nihilo_ir::Severity::Warning);
 }
 
+/// A body in the air that no lead goes to is a mistake of the package; a resistor held a little off the
+/// board is none, and neither is a body whose holes lie below it.
+#[test]
+fn a_body_hangs_on_its_leads() {
+    let said = |apart: f64, body: &str| {
+        let pad = |n: u32, x: f64| format!("pad {n} tht oval 3mm x 12mm at {x}mm 0mm drill 2mm x 11mm; ");
+        let part = format!(
+            "part Band {{ class other; pin 1 A passive; pin 2 B passive; through A B; footprint \"F\" {{ {} {} }}\nbody {body} leads 3mm }}\n",
+            pad(1, -apart / 2.0),
+            pad(2, apart / 2.0)
+        );
+        let found = check(&format!("use checked\n{part}device T {{ {BASE}\nV3 -- a: Band -- GND\nV3 -- b: Band -- GND\n}}"));
+        found.0.iter().filter(|d| d.code == "C075").map(|d| d.message.clone()).collect::<Vec<_>>()
+    };
+    let told = "the body of a hangs 22 mm above the board, and a lead that goes straight up passes 2.0 mm beside it";
+    assert_eq!(said(25.0, "19mm x 10mm x 1.5mm at 0mm 0mm 22mm"), [told]);
+    assert_eq!(said(25.0, "25mm x 10mm x 1.5mm at 0mm 0mm 22mm"), [""; 0], "above its holes");
+    assert_eq!(said(25.0, "19mm x 10mm x 1.5mm"), [""; 0], "on the board");
+    assert_eq!(said(25.0, "19mm x 10mm x 1.5mm at 0mm 0mm 1.5mm"), [""; 0], "held a little off it");
+}
+
 #[test]
 fn fixed_places() {
     let at = |place: &str| with(&format!("board {{ screws \"M2.5\" inset 3.5mm; {place} }}"));
@@ -2125,4 +2146,88 @@ fn a_diode_across_the_supply() {
     let d = check(&format!("use checked\ndevice T {{ {BASE}\nVIN -- d: Rectifier -- GND\n}}"));
     let told: Vec<_> = d.0.iter().map(|d| (d.code.as_str(), d.help.clone().unwrap_or_default())).collect();
     assert_eq!(told, [("C020", "turn it around: its anode is on VIN, its cathode on GND".to_string())]);
+}
+
+/// The cell of a toy car on 3 mm of foam: below it there is room for what is low.
+#[test]
+fn what_lies_over_the_board_has_room() {
+    let all = |board: &str, more: &str| {
+        let text = format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ {board} }}\n{more} }}");
+        check(&text).0.into_iter().filter(|d| ["C035", "C077", "M001", "C034", "C032"].contains(&d.code.as_str())).collect::<Vec<_>>()
+    };
+    let said = |board: &str, more: &str| all(board, more).into_iter().map(|d| d.message).collect::<Vec<_>>();
+    // `reg` is 1 mm high, and 0.3 mm of air belong between.
+    let cell = |above: &str, side: &str| format!("place reg at 20mm 20mm; body \"cell\" 20mm x 18mm x 18mm at 20mm 20mm {side} {above}");
+    assert_eq!(said(&cell("1.3mm", "above"), ""), [""; 0]);
+    let found = all(&cell("1.2mm", "above"), "");
+    assert_eq!((found.len(), &found[0].message[..]), (1, "reg needs room where something lies over the board"));
+    assert!(found[0].help.as_ref().unwrap().contains("cell lies at 20, 20 mm from 1.2 to 19.2 mm above the board"), "{found:?}");
+    assert_eq!(said(&cell("1.2mm", "below"), ""), [""; 0]);
+    // Screws have heads.
+    let near = |above: &str| format!("hole \"M3\" at 20mm 20mm; body \"cell\" 20mm x 18mm x 18mm at 20mm 20mm above {above}");
+    assert_eq!(said(&near("3mm"), ""), [""; 0]);
+    assert_eq!(
+        said(&near("2mm"), ""),
+        ["cell lies 2 mm from the board, and the head of an M3 screw in the hole at 20, 20 mm is 3 mm high"]
+    );
+    // Two of them, side by side and one above the other.
+    let two = |x: f64, above: f64| {
+        format!("body \"a\" 10mm x 10mm x 5mm at 10mm 20mm above 2mm; body \"b\" 10mm x 10mm x 5mm at {x}mm 20mm above {above}mm")
+    };
+    assert_eq!(said(&two(20.0, 2.0), ""), [""; 0]);
+    assert_eq!(said(&two(10.0, 7.0), ""), [""; 0]);
+    assert_eq!(said(&two(19.0, 6.0), ""), ["a and b lie in the same place"]);
+    // In an enclosure: neither in its walls nor where it is screwed together, and it becomes as high.
+    let house = "enclosure { wall 2mm; gap 0.5mm }";
+    let within = |x: f64, y: f64| format!("screws \"M2.5\" inset 3.5mm; body \"cell\" 20mm x 18mm x 18mm at {x}mm {y}mm above 3mm");
+    assert_eq!(said(&within(20.0, 20.0), house), [""; 0]);
+    assert_eq!(said(&within(9.4, 20.0), house), ["cell reaches 0.1 mm into the wall of the enclosure"]);
+    assert_eq!(said(&within(12.0, 11.0), house), ["cell lies over the hole at 3.5, 3.5 mm, where the enclosure is screwed together"]);
+    let limited = all(&within(20.0, 20.0), &format!("{house}\nlimits {{ size 100mm x 100mm x 20mm }}"));
+    assert!(limited.len() == 1 && limited[0].help.as_deref() == Some("nothing stands higher than cell"), "{limited:?}");
+    // And without one, with what stands over the edge and the leads of 1.4 mm on the other side.
+    let bare = |z: f64| said("body \"cell\" 50mm x 18mm x 18mm at 20mm 20mm above 3mm", &format!("limits {{ size 50mm x 40mm x {z}mm }}"));
+    assert_eq!((bare(24.0), bare(23.9).len()), (vec![], 1));
+}
+
+/// A magnet of 10 x 5 mm outside a lid that lies 5.3 to 6.3 mm above the die gave 10 to 15 mT in the reckoning of a designer who
+/// built with an AS5600; its datasheet asks for 30 to 90 and says 0.5 to 3 mm for one of 6 mm.
+#[test]
+fn a_magnet_that_its_chip_feels() {
+    let said = |magnet: &str, more: &str| -> Vec<(String, String)> {
+        let base = BASE.replace("place j edge left", &format!("place j edge left; {magnet}"));
+        let all = check(&format!("use checked\ndevice T {{ {base}\n angle: Angle\n angle.A -- VIN\n angle.B -- GND\n {more} }}"));
+        all.0.into_iter().filter(|d| d.code == "C076").map(|d| (d.message, d.help.unwrap_or_default())).collect()
+    };
+    assert_eq!(said("magnet 6mm x 2.5mm N35 over angle gap 0.5mm..1.5mm", ""), []);
+    let far = said("magnet 10mm x 5mm N35 over angle gap 4.84mm..5.84mm", "");
+    let read = |text: &str| -> Vec<f64> { text.split(' ').filter_map(|w| w.parse().ok()).collect() };
+    let [_, _, low, high, ..] = read(&far[0].0)[..] else { panic!("{far:?}") };
+    assert!((9.0..11.0).contains(&low) && (14.0..16.0).contains(&high), "{far:?}");
+    assert!(far[0].1.contains("does with `gap 0"), "{far:?}");
+    // With what the hint says it does.
+    let gap = far[0].1.split('`').nth(1).unwrap();
+    assert_eq!(said(&format!("magnet 10mm x 5mm N35 over angle {gap}"), ""), []);
+    // The lid counts: 2 mm of it, and the air below.
+    let case = "enclosure { wall 2mm; above 6mm }";
+    assert_eq!(said("magnet 10mm x 5mm N35 over angle gap 0.5mm..1mm", case), []);
+    let behind = said("magnet 10mm x 5mm N35 over angle gap 0.5mm..1mm outside", case);
+    assert!(behind.len() == 1 && behind[0].1.contains("the case takes"), "{behind:?}");
+    // Nobody says which magnet.
+    assert!(said("", "")[0].0.contains("nobody says which"));
+    // And what a chip says nothing of cannot be judged.
+    let base = BASE.replace("place j edge left", "place j edge left; magnet 6mm x 2mm N35 over reg gap 1mm");
+    let found = compile_errors(&format!("use checked\ndevice T {{ {base} }}"));
+    assert!(found.contains("does not say which field it needs"), "{found}");
+}
+
+fn compile_errors(source: &str) -> String {
+    let mut project = Project::detached();
+    project.registry = Registry::default();
+    let here = Path::new(env!("CARGO_MANIFEST_DIR"));
+    project.registry.add_dir(&here.join("../nihilo-lang/tests/registry"));
+    project.registry.add_dir(&here.join("tests/registry"));
+    project.overlay.insert("hw/main.nhl".into(), source.into());
+    let c = compile(&project);
+    c.diags.render(&c.sources)
 }

@@ -580,6 +580,8 @@ pub enum Need {
     Access {
         pin: usize,
     },
+    /// The magnet that turns above it.
+    Magnet(crate::Felt),
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -821,6 +823,10 @@ pub struct McuInfo {
     /// So many bytes of the flash behind the program can be changed by the program itself.
     #[serde(default, skip_serializing_if = "is_zero")]
     pub rewritable: u32,
+    /// The program says for each so many bytes of the addresses of the flash which of its bytes are seen there. 0 if
+    /// nobody can move them.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub mapped: u32,
     /// Between the flash and the core, for instructions, and for data too unless there is another one for that.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cache: Option<MemoryCache>,

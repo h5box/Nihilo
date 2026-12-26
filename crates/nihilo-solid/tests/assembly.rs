@@ -103,6 +103,22 @@ fn many_masses_turn_like_one() {
     assert!((b.centre_mm[0] - 7.0).abs() < 1e-9 && (b.centre_mm[1] - 58.0).abs() < 1e-9 && (b.centre_mm[2] - 9.0).abs() < 1e-9);
 }
 
+/// A lid that comes from the side has the wall in its way, turned in as well as not. Where it ends counts all the same.
+#[test]
+fn what_is_tilted_in_is_only_looked_at_in_its_place() {
+    let good = GOOD.replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed");
+    let told = |to: &str| put_together(&good.replace("Bearing at 0mm 0mm 10mm", to));
+    let blocked = |diags: &nihilo_ir::Diags| diags.0.iter().any(|d| d.message.contains("in the way when it comes from +x"));
+    assert!(blocked(&told("Bearing at 0mm 0mm 10mm from x").1));
+    let (all, diags) = told("Bearing at 0mm 0mm 10mm from x tilted");
+    assert!(!blocked(&diags));
+    assert_eq!(all[0].steps[1].text, "put Bearing, from +x, tilted on its way, until it meets Box");
+    assert!(told("Bearing at 0mm 0mm 9.5mm from x tilted").1.0.iter().any(|d| d.code == "M009"));
+    // What is said to be too large may be so along its way as well, and no more than that.
+    assert!(told("Bearing at 0mm 0mm 9.9mm pressed 0.1mm").1.0.iter().all(|d| d.code != "M009"));
+    assert!(told("Bearing at 0mm 0mm 9.8mm pressed 0.1mm").1.0.iter().any(|d| d.code == "M009"));
+}
+
 #[test]
 fn what_is_wrong_is_said() {
     let good = GOOD.replace("at 0mm 0mm -4mm turn x 0deg on Lid pressed", "at 0mm 0mm -60mm on Lid pressed");
@@ -140,6 +156,46 @@ fn what_is_wrong_is_said() {
     });
 }
 
+/// A lid with a foot that goes under a lip: straight down the foot meets the lip, tilted it passes, and the front comes down after it.
+#[test]
+fn a_lid_is_swung_into_its_place() {
+    let parts = "solid Base {\n material \"PETG\"; made printed\n box floor 60mm x 20mm x 2mm\n box wall 2mm x 20mm x 8mm at -31mm 0mm 0mm\n\
+                 box lip 4mm x 20mm x 2mm at -30mm 0mm 6mm\n}\n\
+                 solid Lid {\n material \"PETG\"; made printed\n box body 54.5mm x 18mm x 10mm at -0.25mm 0mm 2mm\n box foot 4mm x 18mm x 3mm at -27.5mm 0mm 2mm\n}\n";
+    let put = |how: &str| put_together(&format!("{parts}assembly Whole {{\n put Base\n put Lid {how} glued\n}}\n"));
+    let refused = |how: &str| -> Vec<String> { put(how).1.0.into_iter().filter(|d| d.code == "M009").map(|d| d.message).collect() };
+    assert!(refused("")[0].contains("Base is in the way when it comes from +z"), "{:?}", refused(""));
+    let (all, diags) = put("swung y -8deg over -30mm 0mm 25mm");
+    assert!(diags.0.iter().all(|d| d.code != "M009"), "{:#?}", diags.0);
+    assert!(
+        all[0].steps[1].text.ends_with("turned by -8 degrees about +y over -30, 0, 25 mm, and swing it back, until it meets Base"),
+        "{}",
+        all[0].steps[1].text
+    );
+    // Too little leaves the foot above the lip: 20 mm below the line it moves back by 1 mm in 3 degrees, and 1.5 mm are asked for.
+    assert!(refused("swung y -3deg over -30mm 0mm 25mm")[0].contains("in the way"));
+    // The other way its front would go through the floor first.
+    assert!(!refused("swung y 8deg over -30mm 0mm 25mm").is_empty());
+    // It gets there, and only while it turns something is in its way: a post behind its front.
+    let post = parts.replace("box lip", "box post 2mm x 20mm x 14mm at 28.4mm 0mm 0mm\n box lip");
+    let (_, diags) = put_together(&format!("{post}assembly Whole {{\n put Base\n put Lid swung y -8deg over -30mm 0mm 5mm glued\n}}\n"));
+    assert!(diags.0.iter().any(|d| d.code == "M009"), "{:#?}", diags.0);
+}
+
+/// The advice named 0.02 mm where 0.13 were too much, and a designer guessed on.
+#[test]
+fn the_advice_names_how_tight_it_sits() {
+    let tight = GOOD.replace("hole room 40mm in", "hole room 39.6mm in");
+    assert_ne!(tight, GOOD);
+    let refused = |text: &str| put_together(text).1.0.into_iter().find(|d| d.code == "M009");
+    let told = refused(&tight).expect("0.2 mm all around").help.unwrap();
+    let number = told.split("pressed ").nth(1).unwrap_or_else(|| panic!("{told}")).split('`').next().unwrap();
+    let pressed = |mm: &str| tight.replace("put Bearing at 0mm 0mm 10mm", &format!("put Bearing at 0mm 0mm 10mm pressed {mm}"));
+    assert_ne!(pressed(number), tight);
+    assert!(refused(&pressed(number)).is_none_or(|d| !d.message.contains("Bearing would")), "{number}");
+    assert!(refused(&pressed("0.1mm")).is_some_and(|d| d.message.contains("Bearing")), "{number}");
+}
+
 #[test]
 fn what_cannot_be_read_is_said() {
     for (step, code, says) in [
@@ -149,6 +205,7 @@ fn what_cannot_be_read_is_said() {
         ("put Box; screws a \"M4\" 12mm in Lid.screws", "E030", "called Lid was put"),
         ("put Box; put Lid on Box.body", "E021", "inside of a solid"),
         ("put Box ring 3 across 200mm; put Lid on Box", "E021", "stands at 3 places"),
+        ("put Box; put Lid swung y 0deg over 0mm 0mm 0mm", "E021", "up to 90 degrees"),
         ("put Box; put Lid sideways", "E021", "how it is put"),
         ("put Box; screws a \"M2\" 8mm button in Box.screws", "E021", "no such screws M2"),
         ("put Box; screws a \"M5\" 8mm tapping in Box.screws", "E021", "no such screws M5"),

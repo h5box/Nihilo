@@ -54,6 +54,12 @@ pub fn quoted(text: &str) -> String {
     format!("\"{}\"", clean.replace('\\', "\\\\").replace('"', "\\\""))
 }
 
+/// The name of a pin as a source writes it: in quotes if it has other signs than a word, like `SCL/SPC`.
+pub fn spelled(name: &str) -> String {
+    let word = !name.is_empty() && name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_');
+    if word { name.to_string() } else { quoted(name) }
+}
+
 /// One line for a comment.
 pub fn plain(text: &str) -> String {
     text.chars().map(|c| if c.is_control() { ' ' } else { c }).collect::<String>().trim().to_string()

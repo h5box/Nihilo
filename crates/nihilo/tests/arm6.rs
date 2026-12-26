@@ -103,19 +103,24 @@ fn how_hard_it_falls_is_what_the_page_says() {
     let out = Command::new(&judge.python).arg("-B").arg(script).arg(arm.join("build/motion/arm6.xml")).output().unwrap();
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
     let v: Value = serde_json::from_slice(&out.stdout).unwrap();
-    let told = |start: &str| ["seconds", "speed", "bodies", "rotors"].map(|what| v[start][what].as_f64().unwrap());
-    let (moving, level) = (told("moving"), told("level"));
+    // Without the relays, with contacts as bad as their sheet allows, and with good ones.
+    let told = |how: &str, start: &str| ["seconds", "speed", "bodies", "rotors"].map(|what| v[how][start][what].as_f64().unwrap());
+    let (moving, level) = (told("free", "moving"), told("free", "level"));
     let page = include_str!("../../../examples/arm6/README.md");
-    for (words, [seconds, speed, bodies, rotors], [after, fast, joules]) in
-        [("0.55 s later with 4 m/s and 3.8 J", moving, [0.55, 4.0, 3.8]), ("after 0.18 s with 2.4 m/s and 1.3 J", level, [0.18, 2.4, 1.3])]
-    {
+    for (words, [seconds, speed, bodies, rotors], [after, fast, joules]) in [
+        ("0.55 s later with 4 m/s and 3.8 J", moving, [0.55, 4.0, 3.8]),
+        ("after 0.18 s with 2.4 m/s and 1.3 J", level, [0.18, 2.4, 1.3]),
+        ("after 0.38 s with 0.6 m/s and 0.07 J", told("worn", "level"), [0.384, 0.58, 0.07]),
+        ("after 0.8 s with 0.25 m/s and 0.01 J", told("good", "level"), [0.775, 0.25, 0.01]),
+    ] {
         assert!(page.contains(words));
         assert!((seconds - after).abs() < 0.01 && (speed - fast).abs() < 0.06 && (bodies + rotors - joules).abs() < 0.06, "{words}: {v:#}");
     }
     assert!(
-        page.contains("The shoulder then turns with 635 degrees/s") && (v["moving"]["joints"][0].as_f64().unwrap() - 635.0).abs() < 15.0
+        page.contains("The shoulder then turns with 635 degrees/s")
+            && (v["free"]["moving"]["joints"][0].as_f64().unwrap() - 635.0).abs() < 15.0
     );
-    assert!((told("upright")[1] - moving[1]).abs() < 0.2, "{v:#}");
+    assert!((told("free", "upright")[1] - moving[1]).abs() < 0.2, "{v:#}");
 }
 
 /// What the links are made of weighs what the source says, and stands where the joints put it.
@@ -149,10 +154,10 @@ fn the_first_time_goes_as_the_page_says() {
 }
 
 /// Four boards with their firmware, and the arm between them. On the way there and back all six joints and the hand are where
-/// MuJoCo has them; let go by the stop or by a cable the arm falls as fast as there.
+/// MuJoCo has them; let go by the stop or by a cable the arm sinks as fast as there, where motors with joined wires brake it.
 #[test]
 #[ignore = "takes half an hour on four cores"]
-fn moves_and_falls_as_in_mujoco() {
+fn moves_and_sinks_as_in_mujoco() {
     let dir = Dir::new("arm6");
     let arm = arm(&dir);
     assert_eq!(nihilo(&arm, &["motion"])["ok"], true);
@@ -166,11 +171,18 @@ fn moves_and_falls_as_in_mujoco() {
 
     let all = json!([0.7, ["turn", "shoulder", "elbow", "nod", "aside", "roll"]]);
     let v = judge.says(&arm, "stop", json!([pose]), all);
-    assert!(v["ours"][1].as_f64().unwrap() > 50.0, "{v:#}");
+    let sinks = |v: &Value| (11.0..20.0).contains(&v["ours"][1].as_f64().unwrap());
+    assert!(sinks(&v), "{v:#}");
     assert!(worst(&v["most"]) < 1.0 && v["hand"].as_f64().unwrap() < 5.0, "{v:#}");
+
+    // Two seconds after the stop. The elbow creeps at the edge of its friction, so a little of that makes degrees.
+    let stretched = json!([[0.42, [90, 80, 0, 0, 0, 0]]]);
+    let v = judge.says(&arm, "stop-far", stretched, json!([1.0, ["turn", "shoulder", "elbow", "nod", "aside", "roll"]]));
+    assert!(v["ours"][1].as_f64().unwrap() > 99.0, "{v:#}");
+    assert!(worst(&v["most"]) < 2.0 && v["hand"].as_f64().unwrap() < 10.0, "{v:#}");
 
     // The hub notices after 35 ms that joint 2 says nothing, and brings base and wrist to rest.
     let v = judge.says(&arm, "cable-cut", json!([pose, [0.7355, null]]), json!([0.7, ["shoulder", "elbow"]]));
-    assert!(v["ours"][1].as_f64().unwrap() > 50.0, "{v:#}");
+    assert!(sinks(&v), "{v:#}");
     assert!(worst(&v["most"]) < 1.0 && v["hand"].as_f64().unwrap() < 5.0, "{v:#}");
 }

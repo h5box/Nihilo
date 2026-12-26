@@ -16,7 +16,11 @@ enum {
     UART_STATUS = 0x1c / 4,
     UART_CONF0,
     UART_CONF1,
+    UART_FLOW = 0x34 / 4,
+    UART_SLEEP = 0x38 / 4,
     UART_IDLE = 0x48 / 4,
+    UART_RS485,
+    UART_AT_CMD,
     UART_MEM = 0x60 / 4,
     UART_FSM = 0x6c / 4,
     UART_CLK = 0x78 / 4,
@@ -31,7 +35,10 @@ enum {
 #define BRK_DET BIT(7)
 #define RXFIFO_TOUT BIT(8)
 #define TX_DONE BIT(14)
-#define UART_INTS (RXFIFO_FULL | TXFIFO_EMPTY | PARITY_ERR | FRM_ERR | RXFIFO_OVF | BRK_DET | RXFIFO_TOUT | TX_DONE)
+/* A line that wakes the chip. It never comes: the only sleep that is modelled has no UART among its wakers. */
+#define WAKEUP BIT(19)
+#define UART_INTS                                                                                                      \
+    (WAKEUP | RXFIFO_FULL | TXFIFO_EMPTY | PARITY_ERR | FRM_ERR | RXFIFO_OVF | BRK_DET | RXFIFO_TOUT | TX_DONE)
 /* UART_CONF0 */
 #define PARITY_ODD BIT(0)
 #define PARITY_EN BIT(1)
@@ -65,6 +72,13 @@ static const reg uart_regs[] = {
     {UART_CONF0, 1, PLAIN, 0x1000001c, CONF0_CAN, "UART_CONF0_REG"},
     {UART_CONF1, 1, PLAIN, 0xc060, 0x3ffff | RX_TOUT_EN, "UART_CONF1_REG"},
     {UART_IDLE, 1, PLAIN, 0x40100, 0x3ff << 10, "UART_IDLE_CONF_REG"},
+    {UART_FLOW, 1, PLAIN, 0, 0, "UART_FLOW_CONF_REG"},
+    {UART_SLEEP, 1, PLAIN, 0xf0, 0x3ff, "UART_SLEEP_CONF_REG"},
+    {UART_RS485, 1, PLAIN, 0, 0, "UART_RS485_CONF_REG"},
+    /* A character that raises an interrupt when it comes several times: the interrupt is refused. */
+    {UART_AT_CMD, 2, PLAIN, 0x901, 0xffff, "UART_AT_CMD_PRECNT_REG and ..._POSTCNT_REG"},
+    {UART_AT_CMD + 2, 1, PLAIN, 0xb, 0xffff, "UART_AT_CMD_GAPTOUT_REG"},
+    {UART_AT_CMD + 3, 1, PLAIN, 0x32b, 0xffff, "UART_AT_CMD_CHAR_REG"},
     {UART_MEM, 1, PLAIN, 0xa0012, 0x3ff << 16, "UART_MEM_CONF_REG"},
     {UART_FSM, 1, SHOWN, 0, 0, "UART_FSM_STATUS_REG"},
     {UART_CLK, 1, PLAIN, 0x3701000, 0xff << 12 | 15 << 20 | TX_SCLK_EN | RX_SCLK_EN, "UART_CLK_CONF_REG"},

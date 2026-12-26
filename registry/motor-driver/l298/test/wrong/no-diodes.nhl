@@ -1,4 +1,4 @@
-// S002 S003
+// S002
 // A winding without the diodes that the data sheet asks for: its last ampere tears the outputs apart.
 use passive
 use motor-driver/l298

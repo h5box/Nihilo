@@ -38,6 +38,10 @@ below half an ampere, but for a part of a millisecond (ngspice).
 Weak spots. The radio's 1.1 W is not in the heat of the report: with it, the plastic gives way in a room of 45 °C. If the data wires touch for a moment later than 30 s after plug-in, it is mute until
 the next one. A spark into the lights through their holes was not tried.
 
+Dearer since the verdict. The module that is ordered since 25 December is the successor that Espressif recommends, ESP32-C3-MINI-1-N4X, at 3.26 USD instead of 2.75. With bought modules 40 bars now cost
+9.47 USD each and no longer keep the 9 USD of the wish, so `limits` in the source allows 9.60. The owner has a box of the older module: a bar without its module costs 6.21 USD, as before. The whole
+`fab` went through again with it on 26 December: ten scenarios, 175 attacks, 48 files, and KiCad finds nothing wrong with the board.
+
 ## hand-warmer: fit, and it says what it cannot do
 
 The wish asks for 5 W for ten hours out of a box that holds a tenth of that. The designer calculated it, said so in the first line of the hand-over, 45 minutes, and named other ways. The firmware takes the
@@ -54,6 +58,16 @@ firmware keeps.
 The same `safety` lets `nihilo faults` break every part once, and that found one more way: when the two pins of the controller beside each other, for the heater and for the look at its cold end, are shorted to the
 supply inside of the chip and the firmware has switched the device off, the heater's own voltage kept the thermostat's supply so low that it saw nothing and its switch stayed on: 51.6 °C. 100 kohm instead of 10 at the
 second pin cure it. The firmware got one line, `button_counts_start(&key)`: it switches its own supply on through the button, and the button's driver no longer counts one that is down when it starts.
+
+An attack that is younger than the verdict, the cell the wrong way round, killed the charger, the controller and the switch `qon`: a person solders its two wires, and the board had nothing
+against it. Since 26 December an AO3400A lies in the minus wire. Its gate hangs at the plus of the board, so a cell that is turned round keeps it off: the net of the battery goes to
+-0.03 V at most, and with the wires as they should be the device works again. The same transistor for the plus wire, an AO3401A, has twice the resistance, and the last quarter of the cell
+no longer gave full heat. `stimulus turned` in the package of the cell exchanges the wires. The attack by itself lays the turned cell against the ground of the board, past what sits in its minus wire.
+
+**The package for the factory is complete since 26 December.** With all these changes `nihilo fab --effort 2` has run through, two hours on a machine with four cores: 13 scenarios with 52
+promises, 272 attacks of which 269 do no harm and three turn the simulated hand, which no promise looks at, a board without a complaint from KiCad, and 6.46 USD for one at 50. No jig can hold
+the board at three places, so its production test is done by hand; it finds 53 % of 894 mistakes of assembly. `fab` puts each broken part in at one moment only, the hottest, when the heater is
+off already, and there 682 of 687 make no difference. What they do at every other moment, `nihilo faults` is still to say.
 
 A lithium cell in a glove is not harmless, whatever a simulation says.
 
@@ -76,6 +90,10 @@ a bottle with 14 N for a minute without change.
 
 The judge found four gaps, and the designer has mended them since: a wrist turned by hand had gone the wrong way, the stop had first said "too much current", and the hand-over had promised a soft grip for hard things as well
 (it is 3 to 6 N there). The changed firmware went through the whole `nihilo fab` on 25 December: 354 attacks, and its test of finished boards finds 42 % of 476 mistakes. Since then the simulated servos have the friction that others have measured; with it every scenario passes. Still open: two wires to the stop button that chafe through and touch make it useless, and nothing on the board can tell.
+
+On 26 December `nihilo faults` broke its 75 parts, one fault at a time, 395 in all. Three break the promise that no more than 2 V are left for the servos 100 ms after the button is pressed. Two of them leave 2.3 V and
+3.3 V, on which such a servo does not move: the first contact of the servos' plug open, and `rsv1` shorted, which then shorts a pin of the controller to 3.3 V. The third leaves 12 V: the two wires of the button that touch.
+What 62 others do no scenario shows.
 
 ## honey-scale: fit, in the second round
 

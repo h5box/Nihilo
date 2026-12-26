@@ -243,6 +243,7 @@ fn five_of_the_example() {
     assert!(own.contains("the lid turned over, what presses a button"), "{own}");
     assert_eq!(order_sheet(d, l, 5), s.text, "two runs differ");
     let solid = |name: &str, count, bought: bool| OwnSolid {
+        exact: true,
         name: name.into(),
         how: "printed, PLA".into(),
         count,
@@ -337,6 +338,21 @@ fn every_field() {
     assert_eq!(in_short[2][1], "32 on each board, of 23 kinds, on the component side");
     assert!(s.flat("When the boards arrive").contains("Sometimes fewer than the 2 come with parts on"));
     assert!(s.flat("When the boards arrive").contains("3 bare boards are left over"));
+
+    // Note 3 of the factory's page of capabilities.
+    for (hole, pad, extra) in
+        [(0.3, 0.4, None), (0.25, 0.45, Some(false)), (0.25, 0.4, Some(true)), (0.2, 0.45, Some(false)), (0.15, 0.5, Some(true))]
+    {
+        (d.board.rules.via_drill_mm, d.board.rules.via_mm) = (hole, pad);
+        for layers in [2, 4] {
+            d.board.layers = layers;
+            let s = Read::new(order_sheet(&d, l, 2));
+            let choice = s.choice("Choose the board", "Min via hole size/diameter");
+            let told = (!choice.starts_with("0.3 mm /")).then(|| choice.ends_with("it costs extra"));
+            assert_eq!(told, extra, "{hole} in {pad}: {choice}");
+        }
+    }
+    d.board.layers = 2;
 
     d.board.finish = Finish::LeadedHasl;
     let s = Read::new(order_sheet(&d, l, 2));

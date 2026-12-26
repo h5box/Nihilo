@@ -2,6 +2,7 @@
 
 use super::Sheet;
 use crate::geometry::to_ring;
+use crate::packages::spelled;
 use nihilo_geom::Point;
 use nihilo_ir::{Cutout, DesignRules, Face};
 use std::collections::{BTreeMap, BTreeSet};
@@ -77,7 +78,7 @@ impl Sheet<'_> {
             let text = t.text.replace('\\', "\\\\").replace('"', "\\\"");
             let doubt = if t.sure { "" } else { "    // ASSUMED: read from the drawing of its letters" };
             let place = match t.near {
-                Some((p, Some(pin))) => format!("near {}.{}", self.names.parts[p], self.def(p).pins[pin].name),
+                Some((p, Some(pin))) => format!("near {}.{}", self.names.parts[p], spelled(&self.def(p).pins[pin].name)),
                 Some((p, None)) => format!("near {}", self.names.parts[p]),
                 None => format!("at {} {}{rot}", mm(t.at.0 - b.min.0), mm(t.at.1 - b.min.1)),
             };

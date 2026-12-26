@@ -323,6 +323,41 @@ static void test_calibration(void) {
     calibration(false, 2.5 * DEG, 0.75);
 }
 
+/* Relays that brake at rest have their contacts in two of the three wires: up to 0.1 ohm each, twice what the
+ * winding has. The field of the first two steps stands on u, so what it meets is u and behind it v beside w. */
+static void test_calibration_contacts(void) {
+    for (int k = 1; k <= 2; k++) {
+        start(false);
+        B.contact = 0.05 * k;
+        joint_config c = J.config;
+        joint_init(&J, &c, 0);
+        bench_run(&B, &J, 0.06);
+        IS("starts", joint_calibrate(&J), true);
+        for (int i = 0; J.state == JOINT_CALIBRATING && i < 2000; i++) {
+            bench_run(&B, &J, 0.01);
+        }
+        IS("fault", J.fault, JOINT_FINE);
+        IS("pole pairs", J.motor.poles, B.poles);
+        double v = B.ohms + B.on_ohms, w = v + B.contact;
+        NEAR("resistance, ohm", J.motor.ohms, (w + v * w / (v + w)) / 1.5, 0.05);
+        NEAR("inductance, H", J.motor.henries, B.henries, 0.1);
+        /* With what it found it gives the torque that is asked for. */
+        bench_run(&B, &J, 0.06);
+        double at = B.encoder_at / (2 * M_PI);
+        IS("reference", joint_reference(&J, (float)bench_position(&B), (uint32_t)(at * 4294967296.0)), true);
+        B.blocked = true;
+        torque(3);
+        double mean = 0;
+        bench_run(&B, &J, 0.2);
+        for (int i = 0; i < 1000; i++) {
+            bench_run(&B, &J, 1 / B.hertz);
+            mean += B.torque * B.ratio / 1000;
+        }
+        IS("running", J.state, JOINT_RUNNING);
+        NEAR("torque, Nm", mean, 3, 0.03);
+    }
+}
+
 static joint_fault calibration_fault(void) {
     joint_config c = J.config;
     c.failed = JOINT_COAST;
@@ -950,6 +985,7 @@ int main(int count, char **names) {
         {"speed", test_speed},
         {"step-at-speed", test_step_at_speed},
         {"calibration", test_calibration},
+        {"calibration-contacts", test_calibration_contacts},
         {"calibration-faults", test_calibration_faults},
         {"impedance", test_impedance},
         {"limits", test_limits},
