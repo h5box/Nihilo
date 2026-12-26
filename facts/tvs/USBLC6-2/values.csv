@@ -1,0 +1,12 @@
+item,least,typical,most,unit,condition,page
+direction,-,one,-,-,-,1
+lines,-,2,-,x,-,1
+breakdown,6,-,-,V,it=1mA; VBUS to GND,2
+clamp,-,-,12,V,ipp=1A pulse=8/20us; I/O to GND,2
+clamp,-,-,17,V,ipp=5A pulse=8/20us; I/O to GND,2
+pulse_power,-,-,-,-,pulse=-,-
+reverse,-,10,150,nA,vr=5.25V; Tamb=25C,2
+capacitance,-,2.5,3.5,pF,vr=1.65V; I/O to GND; Tamb=25C,2
+capacitance_curve,-,-,-,-,vr=-,-
+forward,-,-,1.1,V,if=10mA; Tamb=25C,2
+dynamic_ohms,-,-,-,-,-,-
