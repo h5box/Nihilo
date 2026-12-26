@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,NanJing Top Power ASIC Corp.,,,,,1
+title,TP4057 (500mA 线性锂离子电池充电器),,,,,1
+document,-,,,,,-
+revision,-,,,,,-
+date,-,,,,,-
+address,https://datasheet.lcsc.com/datasheet/pdf/a06f26a534534913a54f86485e56d5f7.pdf,,,,,-
+sha256,927af0ec8f4d2fc3c36706bcea632fc86623488f24f6e03f42486c88d562fcb4,,,,,-
+pages,12,,,,,-
+number,TP4057,SOT-23-6,-40C..85C,-,-,3
+number,TP4057-42-SOT26-R,SOT-23-6,-40C..85C,-,-,3

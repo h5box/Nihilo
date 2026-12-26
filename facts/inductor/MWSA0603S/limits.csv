@@ -1,0 +1,7 @@
+part,what,pin,low,high,page
+MWSA0603S-4R7MT,amps,,-,6.00A,15
+MWSA0603S-2R2MT,amps,,-,9.50A,15
+MWSA0603S-4R7MT,peak-amps,,-,9.00A,15
+MWSA0603S-2R2MT,peak-amps,,-,10.00A,15
+all,volts,,-,30V,21
+all,ambient,,-55C,125C,4

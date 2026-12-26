@@ -1,0 +1,10 @@
+part,item,least,typical,most,unit,condition,page
+MWSA0603S-4R7MT,inductance,-,4.7,-,uH,-,15
+MWSA0603S-2R2MT,inductance,-,2.2,-,uH,-,15
+all,tolerance,-20,-,20,%,-,15
+MWSA0603S-4R7MT,resistance,-,-,33,mohm,-,15
+MWSA0603S-2R2MT,resistance,-,-,15,mohm,-,15
+all,saturation_drop,-,30,-,%,-,21
+all,heating_rise,-,40,-,C,-,21
+all,resonance,-,-,-,-,-,-
+all,shield,-,yes,-,-,-,4

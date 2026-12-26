@@ -1,0 +1,6 @@
+- Bourns datasheet REV. 01/22 fetched from RS Components (docs.rs-online.com) instead of bourns.com.
+- p1 features state inductance range 0.82..220 uH and 1.8 mm max height, while the table includes SRN4018-331M (330 uH) and dimensions specify 1.88 mm max for -R82Y to -2R7M (1.80 mm max for -3R3M to -331M, which covers both listed parts).
+- Operating temperature -40..125 C includes temperature rise; packing is 3000 pcs per 13-inch reel (p1-p2).
+- Inductance is measured at 100 kHz, 1 V; Irms is defined for 40 C temperature rise and Isat for 30% inductance drop (p1).
+- No terminal length/width dimensions or operating voltage limit are printed.
+- R82Y..1R5Y variants listed in source.csv also differ in tolerance (30% vs 20%).

@@ -1,0 +1,28 @@
+item,value,case,ambient,packing,differs,page
+maker,Bourns,,,,,1
+title,SRN4018 Series - Semi-shielded Power Inductors,,,,,1
+document,-,,,,,-
+revision,01/22,,,,,2
+date,01/22,,,,,2
+address,https://docs.rs-online.com/9014/A700000007859844.pdf,,,,,-
+sha256,afd68f191012051311d2ab5e7a18ec867d154263c3db303c0884b7744f38239d,,,,,-
+pages,3,,,,,-
+number,SRN4018-4R7M,SRN4018,-40C..125C,reel 3000,-,1
+number,SRN4018-100M,SRN4018,-40C..125C,reel 3000,inductance=10uH,1
+number,SRN4018-R82Y,SRN4018,-40C..125C,reel 3000,inductance=0.82uH,1
+number,SRN4018-1R0Y,SRN4018,-40C..125C,reel 3000,inductance=1.0uH,1
+number,SRN4018-1R2Y,SRN4018,-40C..125C,reel 3000,inductance=1.2uH,1
+number,SRN4018-1R5Y,SRN4018,-40C..125C,reel 3000,inductance=1.5uH,1
+number,SRN4018-2R2M,SRN4018,-40C..125C,reel 3000,inductance=2.2uH,1
+number,SRN4018-2R7M,SRN4018,-40C..125C,reel 3000,inductance=2.7uH,1
+number,SRN4018-3R3M,SRN4018,-40C..125C,reel 3000,inductance=3.3uH,1
+number,SRN4018-6R8M,SRN4018,-40C..125C,reel 3000,inductance=6.8uH,1
+number,SRN4018-150M,SRN4018,-40C..125C,reel 3000,inductance=15uH,1
+number,SRN4018-220M,SRN4018,-40C..125C,reel 3000,inductance=22uH,1
+number,SRN4018-330M,SRN4018,-40C..125C,reel 3000,inductance=33uH,1
+number,SRN4018-470M,SRN4018,-40C..125C,reel 3000,inductance=47uH,1
+number,SRN4018-680M,SRN4018,-40C..125C,reel 3000,inductance=68uH,1
+number,SRN4018-101M,SRN4018,-40C..125C,reel 3000,inductance=100uH,1
+number,SRN4018-151M,SRN4018,-40C..125C,reel 3000,inductance=150uH,1
+number,SRN4018-221M,SRN4018,-40C..125C,reel 3000,inductance=220uH,1
+number,SRN4018-331M,SRN4018,-40C..125C,reel 3000,inductance=330uH,1

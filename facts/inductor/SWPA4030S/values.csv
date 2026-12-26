@@ -1,0 +1,14 @@
+part,item,least,typical,most,unit,condition,page
+SWPA4030S100MT,inductance,-,10,-,uH,-,12
+SWPA4030S4R7MT,inductance,-,4.7,-,uH,-,12
+SWPA4030S220MT,inductance,-,22,-,uH,-,12
+all,tolerance,-20,-,20,%,-,12
+SWPA4030S100MT,resistance,-,0.100,0.130,ohm,-,12
+SWPA4030S4R7MT,resistance,-,0.060,0.078,ohm,-,12
+SWPA4030S220MT,resistance,-,0.225,0.293,ohm,-,12
+all,saturation_drop,-,30,-,%,-,13
+all,heating_rise,-,40,-,C,-,13
+SWPA4030S100MT,resonance,21,-,-,MHz,-,12
+SWPA4030S4R7MT,resonance,31,-,-,MHz,-,12
+SWPA4030S220MT,resonance,10,-,-,MHz,-,12
+all,shield,-,half,-,-,-,5

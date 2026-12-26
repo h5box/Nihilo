@@ -1,0 +1,10 @@
+- Chinese-language datasheet from NanJing Top Power ASIC Corp. (no document number, revision, date, or ESD rating printed).
+- No package mechanical drawing or PCB land pattern is included; p3 names SOT-23-6 and orders TP4057-42-SOT26-R, so only pads=6 is filled in case.csv.
+- p2 absolute maximum ratings omit STDBY (only CHRG -0.3..10 V is listed).
+- p2 plot shows theta-JA = 130 C/W (used in limits.csv); p10 tables list 125..150 C/W (2-layer) and 80 C/W (4-layer), and p5 curves show 80..125 C/W depending on board.
+- p7 gives RPROG = 1000/IBAT for IBAT <= 0.3 A (current_constant = 1000 V), and RPROG = (1000/IBAT)*(1.3 - IBAT) for IBAT > 0.3 A; p3 EC table prints 10k/2k/1.6k while p12 schematics show 1.66k for 500 mA.
+- p3 ITERM prints RPROG=10 kohm (8/10/12 mA, recorded) and RPROG=1.66 kohm (30/40/50 mA).
+- No dedicated enable pin; manual shutdown disconnects PROG via internal pull-up (2.0 uA p4, 2.5 uA p5) with VMSD 3.40/3.50/3.60 V rising and 1.90/2.00/2.10 V falling (p3), while p5 text writes 2.7 V.
+- p10 text says CHRG can sink up to 10 mA, while VOL is tested at 5 mA (p3); limits.csv uses 5 mA per rules.
+- p4 prints soft-start tss = 20 ms typ, while p10 text says 20 mS.
+- p12 recommends 1 uF on VIN and 10 uF on BAT (optional 0.1 uF ceramics); p2 schematic matches.

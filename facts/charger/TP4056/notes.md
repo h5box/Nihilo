@@ -1,0 +1,9 @@
+- p2 absolute maximum ratings contain apparent errors: BAT is printed as -0.3..0.7 V (copied literally), and one line reads "EMBED PBrush : -0.3V~10V", obscuring which status pin(s) it covers so STDBY and CHRG are left -.
+- p2 plot shows theta-JA = 130 C/W, whereas p12-p13 text assumes 125 C/W; limits.csv uses the first printed value (130 C/W).
+- p5 EC table prints ITERM for both RPROG=2.2 kohm (60/70/80 mA, recorded) and 1.1 kohm (120/130/140 mA); p9 also gives a 30k..1.1k lookup table slightly inconsistent with RPROG=1100/IBAT (e.g. 2k -> 580 mA vs p5 2.2k -> 500 mA).
+- p5 TLIM is 145 C, while p10 text says thermal feedback starts around 140 C and cuts current to zero above 150 C.
+- p10 state diagram contradicts text/table directly below it by showing CHRG pulled down in Standby Mode.
+- p3 typical applications show 10 uF on VCC and BAT; p12 Fig 3 shows 1 uF on VCC.
+- p14 ESOP8 exposed pad dimensions are low-res rasterized bitmaps appearing corrupted (looks like 5.502 wider than body A=4.80..5.00 mm, and 2.41? truncated), so below_across and below_along are left -. No PCB land pattern is printed.
+- p4 also orders TP4056-42-EMSOP8, omitted from source.csv because it uses a different case.
+- No revision date, document number, ESD rating, or CE logic voltage levels are printed.

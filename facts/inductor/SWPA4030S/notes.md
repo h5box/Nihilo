@@ -1,0 +1,6 @@
+- Official Sunlord SWPA4030S specification (SWPA1102230000, no release date) fetched from distributor mirror alfatec.de; page header reads Rev.11 while p2 version table lists 01 (New released).
+- amps/peak-amps record the Typ columns per forms.md: Irms(Typ) at ~40 C rise (100MT: 1.60 A, 4R7MT: 2.30 A, 220MT: 1.20 A) and Isat(Typ) at 30% drop (2.40, 3.20, 1.40 A); Max columns are lower (Irms <40 C: 1.50, 2.00, 1.00 A; Isat <30%: 1.95, 2.90, 1.30 A), all referenced to 20 C ambient (p13).
+- Operating temperature -40..125 C includes self-heating (p4, p13); packing is 2000 pcs/reel (p8).
+- Inductance is measured at 0.1 MHz, 1 V; SRF values on p12 are minimums (placed in least).
+- shield=half reflects the magnetic glue (epoxy resin and magnetic powder) shown in Table 4-2 (p5).
+- No operating voltage limit is printed; other SWPA4030S parts from p12 are listed in source.csv (R68NT..2R2NT are +/-30% tolerance, 471KT is +/-10%).
