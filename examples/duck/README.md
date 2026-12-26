@@ -33,7 +33,7 @@ order it goes together; the files here are the same, for a device takes only fil
 The first is a trained network on our body and our servos in MuJoCo, [plan/duck/walk](../../plan/duck/walk/README.md). The second plays it with all that the links wear and says what hits
 what on the way: nothing does, in eight seconds and 0.67 m. What meets the ground it does not say.
 
-`computer/walk.py` needs no MuJoCo: servos, wires, main board, its firmware, bodies and floor are Nihilo's. Somebody holds the duck and presses its button; the program sits at the serial
+`computer/walk.py` needs no MuJoCo: servos, wires, main board, its firmware, bodies and floor are Nihilo's. Somebody holds the duck, presses its button and keeps still until the board has measured its sensor, three seconds; the program sits at the serial
 port of the Raspberry Pi, the sensor on the board feels what the trunk does, and the program knows how the duck stands only from what the board tells.
 
     python examples/duck/computer/walk.py                      # ahead for eight seconds
@@ -44,14 +44,15 @@ yet, so these are figures of a machine that comes near to it:
 
 | | went | turned | leaned at most | told of how it stands, wrong by at most | battery at least |
 |---|---|---|---|---|---|
-| ahead, 8 s | 0.71 m | 6 deg | 13 deg | 3.1 deg | 12.0 V |
-| ahead, 60 s | 6.2 m, 1.1 m to the right | -58 deg | 16 deg | 4.2 deg | 12.0 V |
-| ahead, 8 s, `--worst` | 0.68 m | 11 deg | 13 deg | 3.0 deg | 12.1 V |
-| left on the spot, 8 s | 0.13 m | 357 deg | 8 deg | 2.3 deg | 11.9 V |
-| right on the spot, 8 s | 0.14 m | -284 deg | 12 deg | 3.6 deg | 12.0 V |
+| ahead, 8 s | 0.83 m | -2 deg | 13 deg | 2.1 deg | 12.1 V |
+| ahead, 60 s | 6.2 m, 1.7 m to the right | -52 deg | 13 deg | 3.2 deg | 12.0 V |
+| ahead, 8 s, `--worst` | 0.66 m | 12 deg | 12 deg | 3.2 deg | 12.1 V |
+| left on the spot, 8 s | 0.11 m | 366 deg | 8 deg | 2.1 deg | 12.0 V |
+| right on the spot, 8 s | 0.12 m | -296 deg | 7 deg | 2.3 deg | 12.0 V |
 
-It never fell, and no answer of a servo was missing. **The machine as it stands here weighs 1.85 kg and treads on the spot:** 5 mm in three seconds. The network has learned with the weight of the
-skins. What it hears of how it stands is wrong mostly because it hears it late: 10 ms earlier it would be right within 0.9 degrees.
+It never fell, and no answer of a servo was missing. **The machine as it stands here, 1.85 kg without a skin, falls:** asked to go ahead it comes 0.2 m far and lies on the floor
+within eight seconds. The network has learned with the weight of the skins. What the program hears of how it stands is wrong mostly because it hears it late: in four seconds of walking 2.1 degrees
+at most, and 1.0 against how it stood 10 ms before.
 
 ## The main board: `board/`
 
@@ -59,9 +60,9 @@ skins. What it hears of how it stands is wrong mostly because it hears it late: 
 
 Supply, charger, three breakers and the wires of the fourteen servos, a sensor that knows which way is up, a button that lets all joints go, and a loudspeaker, with a Raspberry Pi Zero 2 W on top: 100 x 65 x 15 mm,
 41.40 USD at five. Somebody made it who had the words of its owner, [wish.txt](board/wish.txt), [letter.txt](board/letter.txt) and [letter2.txt](board/letter2.txt), and this program. Two others judged its
-second version: **fit, with remarks** ([what they found](../../plan/reviews/blind/README.md)). On that one, in the simulator, the duck walks 6.75 m in a minute and knows only what the board tells.
+second version: **fit, with remarks** ([what they found](../../plan/reviews/blind/README.md)).
 
-This is the third version, the same board with another program, and no judge has seen it. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
+This is the third version, the same board with another program, and no judge has seen it. On it, in the simulator, the duck walks as said above and knows only what the board tells. It measures its own sensor, which may be wrong by up to 10 degrees a second about each axis; it tells with beeps how full
 the battery is; it lets go of a leg that is stuck before the transistor behind its breaker gets too hot; and a finished board is tried on a table with nothing but battery and button
 ([how](board/HANDOVER.en.md)).
 
