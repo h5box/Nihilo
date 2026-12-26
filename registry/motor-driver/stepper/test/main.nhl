@@ -30,6 +30,32 @@ device Steppers {
     a4988.MS3 -- V33
     a4988.ROSC -- GND
 
+    // Asleep.
+    rests: A4988
+    rests.VDD -- V33
+    rests.VBB1 -- V24
+    rests.VBB2 -- V24
+    rests.GND -- GND
+    rests.PAD -- GND
+    rests.CP1 -- rests_c1: Cap(100nF) { near rests.CP1 within 5mm } -- rests.CP2
+    rests.VCP -- rests_c2: Cap(100nF) { near rests.VCP within 5mm } -- V24
+    rests.VREG -- rests_c3: Cap(220nF) -- GND
+    V33 -- rests_c4: Cap(100nF) -- GND
+    V24 -- rests_c5: Cap(100nF) -- GND
+    V24 -- rests_c6: Cap(100nF) -- GND
+    rests.SLEEP -- GND
+    rests.RESET -- V33
+    rests.ENABLE -- GND
+    rests.MS1 -- GND
+    rests.MS2 -- GND
+    rests.MS3 -- GND
+    rests.ROSC -- GND
+    rests.STEP -- GND
+    rests.DIR -- GND
+    rests.REF -- GND
+    rests.SENSE1 -- GND
+    rests.SENSE2 -- GND
+
     fourths: A4988(high-ohms: 320mohm, low-ohms: 320mohm)
     fourths.VDD -- V33
     fourths.VBB1 -- V24
@@ -255,4 +281,11 @@ scenario short for 10ms {
     expect volts drv8825.nFAULT 3V.. from 3ms to 5ms
     expect volts drv8825.nFAULT ..0.4V from 6ms
     expect volts mdrv8825_1.X -0.01V..0.01V from 9ms
+}
+
+// Page 4: asleep it takes 10 uA at most from each supply.
+scenario asleep for 10ms {
+    set supply24.volts 24V
+    set supply33.volts 3.3V
+    expect current rests 1uA..20uA from 5ms
 }

@@ -310,6 +310,30 @@ fn what_is_added_finds_a_free_name() {
     assert_eq!((taken(&d, "bus.r_sda").as_str(), taken(&d, "bus.r_sda2").as_str()), ("Res", "Res"));
 }
 
+/// A bus with ten eyes of the test bench on its data line gets the same resistor as without them.
+#[test]
+fn the_harness_has_no_say_in_what_a_board_gets() {
+    let sensor = "env: Probe\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c";
+    let ohms = |bench: &str| {
+        let d = design(&device(&format!("{MCU} {sensor}\nharness {{ {bench} }}")));
+        d.parts[d.part_by_path("bus.r_sda").unwrap()].value.unwrap().value
+    };
+    let eyes: String = (0..10).map(|i| format!("e{i}: Eye\ne{i}.D -- env.SDA\n")).collect();
+    assert_eq!(ohms(&eyes), ohms(""));
+}
+
+/// Whoever looks at something in a part that has no net of that name is told which nets end there.
+#[test]
+fn a_net_that_is_not_there_names_those_at_the_part() {
+    let source = |net: &str| {
+        let wires = format!("{MCU} l: Stage\nmcu.out(led) -- l.on\nl.gnd -- GND");
+        let lamp = "module Stage {\nport on\nport gnd ground\nnet mid\nr: Res(1k)\non -- r -- mid\nq: Res(1k)\nmid -- q -- gnd\n}\n";
+        format!("{lamp}{}\nscenario s for 1ms {{ expect frequency {net} 1Hz..2Hz }}", device(&wires))
+    };
+    let help = error(&source("l.nothing"), "E040");
+    assert!(help.contains("`l.mid`") && help.contains("`LED`"), "{help}");
+}
+
 #[test]
 fn explicit_parts_suppress_inference() {
     let d = design(&device(&format!(
@@ -1002,6 +1026,45 @@ fn an_unplaced_capacitor_is_offered() {
     assert!(d.part_by_path("mcu.c_vdd").is_none());
 }
 
+/// 10 nF are not on the line of the assembler, 100 nF are: where both are wanted, one kind is bought. With the real catalog.
+#[test]
+fn a_capacitor_is_like_the_others() {
+    let made = |vdd: &str, avdd: &str, more: &str| {
+        let mut project = Project::detached();
+        let source = format!(
+            "part Chip {{\nclass logic\npin 1 VDD power-in operating 3V..3.6V\npin 2 AVDD power-in operating 3V..3.6V\npin 3 4 VSS ground\n\
+             need decoupling VDD {vdd} within 3mm\nneed decoupling AVDD {avdd} within 3mm\n\
+             footprint \"dfn4\" {{ dual 4 pitch 0.8mm span 1.4mm pad 0.5mm x 0.3mm }}\n}}\n\
+             device T {{\nnet V3 3.3V\nnet GND ground\nu: Chip\nV3 -- u.VDD\nV3 -- u.AVDD\nGND -- u.VSS\n{more}\n}}\n"
+        );
+        project.overlay.insert("hw/main.nhl".into(), source);
+        let c = compile(&project);
+        let d = c.design.unwrap_or_else(|| panic!("{:#?}", c.diags.0));
+        let of = |path: &str| d.parts[d.part_by_path(path).unwrap()].source.mpn.clone();
+        let note = c
+            .diags
+            .0
+            .iter()
+            .filter(|x| x.code == "I001")
+            .map(|x| format!("{}; {}", x.message, x.help.as_deref().unwrap_or("")))
+            .collect::<Vec<_>>();
+        (of("u.c_vdd"), of("u.c_avdd"), note.join("\n"))
+    };
+    let (small, usual) = ("CL10B103KB8NNNC", "CC0603KRX7R9BB104");
+    let (vdd, avdd, note) = made("100nF", "10nF", "");
+    assert_eq!((vdd.as_str(), avdd.as_str()), (usual, usual));
+    assert!(
+        note.contains("added 100nF from u.AVDD") && note.contains("10nF would do") && note.contains("u.c_vdd is on the board already"),
+        "{note}"
+    );
+    // Nothing is gained where the board has it anyway, and nothing is there to be like where all others are much larger.
+    let (_, avdd, note) = made("100nF", "10nF", "net S\nV3 -- r: Res(1k) -- S -- c: Cap(10nF) -- GND");
+    assert!(avdd == small && !note.contains("would do"), "{avdd} {note}");
+    assert_eq!(made("1uF", "10nF", "").1, small);
+    // Too much would be worse than a feeder.
+    assert_eq!(made("100nF", "10nF at-most 22nF", "").1, small);
+}
+
 /// The protector of a cell has the minus of the cell for its ground, a chip behind a shunt the far side of that.
 #[test]
 fn a_capacitor_goes_to_the_ground_of_its_chip() {
@@ -1624,6 +1687,28 @@ fn scenarios_stay_within_their_limits() {
         ("expect term never \"\"", "E070"),
     ] {
         error(&source(line), code);
+    }
+}
+
+/// `once in` says how seldom a scenario happens, and why.
+#[test]
+fn a_scenario_that_happens_once_in_a_while() {
+    let source = |line: &str| format!("{}scenario s for 2s {{\n{line}\n}}\n", device(""));
+    let d = design(&source("once in 10min \"somebody has to lift it\""));
+    let said = d.scenarios[0].seldom.as_ref().unwrap();
+    assert_eq!((said.every, said.reason.as_str()), (600.0, "somebody has to lift it"));
+    assert_eq!(design(&source("")).scenarios[0].seldom, None);
+    for (line, code) in [
+        ("once in 10min", "E022"),
+        ("once in 10min \" \"", "E022"),
+        ("once 10min \"why\"", "E021"),
+        ("once in 10V \"why\"", "E021"),
+        ("once in 10min \"why\" twice", "E021"),
+        ("once in 1s \"faster than it lasts\"", "E070"),
+        ("once in 10min \"one\"\nonce in 20min \"two\"", "E041"),
+    ] {
+        let found = run(&source(line)).diags.0;
+        assert!(found.iter().any(|x| x.code == code), "{line}: {found:?}");
     }
 }
 

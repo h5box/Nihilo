@@ -1,0 +1,27 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS7A20 300mA, Ultra-Low-Noise, Low-IQ, High PSRR LDO",-,-,-,-,1
+all,document,SBVS338H,-,-,-,-,1
+all,revision,H,-,-,-,-,1
+all,date,JULY 2024,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps7a20.pdf,-,-,-,-,-
+all,sha256,34fddfc2ba016c971192d205d6742ede454999e14b9ef9b3840f42d2dd354cb4,-,-,-,-,-
+all,pages,63,-,-,-,-,-
+all,number,TPS7A2033PDBVR,SOT-23-5,-40C..125C,reel 3000,-,45
+all,number,TPS7A2018PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,42
+all,number,TPS7A2009PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=0.9V,41
+all,number,TPS7A2012PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,41
+all,number,TPS7A2015PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,41
+all,number,TPS7A20185PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.85V,42
+all,number,TPS7A2024PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.4V,43
+all,number,TPS7A2025PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,43
+all,number,TPS7A20285PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.85V,43
+all,number,TPS7A2028PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,44
+all,number,TPS7A2030PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,44
+all,number,TPS7A2031PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.1V,44
+all,number,TPS7A2032PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.2V,45
+all,number,TPS7A2036PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V,45
+all,number,TPS7A2042PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.2V,45
+all,number,TPS7A2045PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.5V,45
+all,number,TPS7A2050PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,46
+all,number,TPS7A2055PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.5V,46

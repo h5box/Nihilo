@@ -83,7 +83,7 @@ part Drv8313 {
         cpl 0deg
         price 5.1349USD; price 4.3851USD from 10; price 3.9395USD from 30
         price 3.4907USD from 100; price 3.2819USD from 500; price 3.1881USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/96f783672a1a4f37a514710c6bbe7fbf.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8313.pdf"
     }
     footprint "HTSSOP-28" {
         dual 28 pitch 0.65mm span 5.6mm pad 1.6mm x 0.3mm
@@ -187,7 +187,7 @@ part Drv8316c {
         cpl 0deg
         price 5.7317USD; price 4.9678USD from 10; price 4.5124USD from 30
         price 4.0538USD from 100; price 3.8409USD from 500; price 3.7453USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/97523688a92f00ccc71f2deb32ca6c4a.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8316c.pdf"
     }
     // The land pattern and the windows of the stencil are those of RGF0040E in the datasheet.
     footprint "VQFN-40 5x7" {
@@ -339,7 +339,7 @@ part Drv8317h {
         cpl 0deg
         price 2.7583USD; price 2.4841USD from 10; price 2.2909USD from 30
         price 2.1158USD from 100; price 2.0332USD from 500; price 2.0002USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/b4991965dde90d8325a0b5178cf107a5.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8317.pdf"
     }
     // The land pattern and the windows of the stencil are those of REE0036A in the datasheet.
     // The maker draws pads 0.2 mm wide; the factory places nothing on less than 0.25 mm.

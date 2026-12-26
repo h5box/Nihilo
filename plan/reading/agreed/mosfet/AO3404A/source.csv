@@ -1,0 +1,17 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Alpha & Omega Semiconductor,-,-,-,-,1
+all,title,AO3404A N-Channel Enhancement Mode Field Effect Transistor,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,5.1,-,-,-,-,1
+all,date,July 2023,-,-,-,-,1
+all,address,https://www.aosmd.com/sites/default/files/res/datasheets/AO3404A.pdf,-,-,-,-,-
+all,sha256,8c45a1ff95c4b389db113899632aa2acaea21588ae8a287611ac63982d44ecbc,-,-,-,-,-
+all,pages,4,-,-,-,-,-
+all,title_b,SOT23 PACKAGE OUTLINE,-,-,-,-,B1
+all,document_b,PO-00001,-,-,-,-,B1
+all,revision_b,N,-,-,-,-,B1
+all,date_b,-,-,-,-,-,-
+all,address_b,https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf,-,-,-,-,-
+all,sha256_b,b6fac64d55f133ce74dd85ddddc618c3d5408e9531cb21e660f6a8ef3d8c5408,-,-,-,-,-
+all,pages_b,1,-,-,-,-,-
+all,number,AO3404A,SOT-23,-,-,-,1

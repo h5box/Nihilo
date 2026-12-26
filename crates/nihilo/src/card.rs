@@ -1,5 +1,6 @@
 //! A package on one page: what is in it, what it needs, how to wire it.
 
+use nihilo_fab::{FEEDER_USD, needs_feeder};
 use nihilo_ir::*;
 use nihilo_lang::{ModuleInfo, PackageInfo, ParamInfo, PartInfo, Registry};
 use std::fmt::Write as _;
@@ -164,6 +165,19 @@ fn part(s: &mut String, p: &PartInfo) {
     if let Some(g) = d.mass_g {
         let _ = writeln!(s, "  weighs {g} g");
     }
+    if let Some(what) = &d.forgets {
+        let _ = writeln!(s, "  forgets without its supply: {what}");
+    }
+    for c in p.elements.iter().flatten().filter(|_| !d.is_virtual()) {
+        if let Some((pin, farads, ohms)) = stores(d, c) {
+            let ohms = if ohms < 5e-3 { "next to no resistance".to_string() } else { format_si(ohms, Unit::Ohm) };
+            let _ = writeln!(
+                s,
+                "  has {} at {pin} inside, with {ohms}: this takes a surge when the supply comes",
+                format_si(farads, Unit::Farad)
+            );
+        }
+    }
     let r = &d.ratings;
     let limits = [(r.volts, Unit::Volt), (r.amps, Unit::Ampere), (r.watts, Unit::Watt)];
     let mut limits: Vec<String> = limits.iter().filter_map(|(v, unit)| Some(format_si((*v)?, *unit))).collect();
@@ -177,7 +191,7 @@ fn part(s: &mut String, p: &PartInfo) {
         let _ = writeln!(s, "  holds wires of {}..{} mm2", end(w.min), end(w.max));
     }
     if !p.source.mpn.is_empty() {
-        let _ = writeln!(s, "  {}", product(&p.source));
+        let _ = writeln!(s, "  {}{}", product(&p.source), on_the_line(d, &p.source));
         if let Some(aged) = crate::parts::aged(&p.source) {
             let _ = writeln!(s, "  {aged}");
         }
@@ -195,17 +209,37 @@ fn part(s: &mut String, p: &PartInfo) {
     let sold: Vec<&Sourcing> = p.rows.iter().map(|(_, x)| x).filter(|x| !x.mpn.is_empty()).collect();
     if sold.len() <= FEW {
         for x in sold {
-            let _ = writeln!(s, "  to buy: {}", product(x));
+            let _ = writeln!(s, "  to buy: {}{}", product(x), on_the_line(d, x));
             angle(s, x);
         }
     } else {
         let prices = sold.iter().filter_map(|x| x.unit_price(100));
         let (low, high) = prices.fold((f64::INFINITY, 0.0f64), |(a, b), v| (a.min(v), b.max(v)));
         let _ = writeln!(s, "  to buy: {} products, {low:.4} to {high:.4} USD each from 100", sold.len());
+        let dear = sold.iter().filter(|x| needs_feeder(d, x)).count();
+        if dear > 0 {
+            let all = sold.len();
+            let _ = writeln!(s, "  {dear} of the {all} need a feeder, {FEEDER_USD} USD an order: `nihilo parts` tells which");
+        }
     }
     for a in &d.accessories {
         let _ = writeln!(s, "  bought along: {} x {}, {}", a.count, a.brief, product(&a.source));
     }
+}
+
+/// What a part number costs beside its pieces, with a small device more than those.
+fn on_the_line(d: &PartDef, s: &Sourcing) -> String {
+    if needs_feeder(d, s) { format!("; a feeder, {FEEDER_USD} USD an order") } else { String::new() }
+}
+
+/// A capacitor of the model at a pin of the supply: the pin, how much, and the resistance before it. A smaller one than 100 nF
+/// changes nothing beside those that the board has there.
+fn stores<'a>(d: &'a PartDef, e: &Element) -> Option<(&'a str, f64, f64)> {
+    let farads = e.params.get("farads").copied().filter(|f| e.kind == ElementKind::Capacitor && *f >= 100e-9)?;
+    let pins = || e.nodes.iter().filter_map(|n| if let Node::Pin(i) = n { Some(&d.pins[*i]) } else { None });
+    let pin = |of: &[PinKind]| pins().find(|p| of.contains(&p.kind));
+    pin(&[PinKind::Ground])?;
+    Some((&pin(&[PinKind::PowerIn, PinKind::PowerOut])?.name, farads, e.params.get("esr").copied().unwrap_or(0.0)))
 }
 
 /// How the assembler's drawing lies on the footprint, in the words of `source`.
@@ -325,7 +359,9 @@ fn need(d: &PartDef, n: &Need) -> String {
         }
         Need::Limit { pins: (a, b), by, volts } => {
             let (a, b, by) = (&d.pins[a].name, &d.pins[b].name, &d.pins[by].name);
-            format!("a resistor at {by}, which limits what goes from {a} to {b}: {} over it", volts.show(Unit::Volt))
+            // The volts of the package are a factor; nothing stands over the resistor.
+            let volts = if volts.min == volts.max { format!("{}", volts.min) } else { format!("{} to {}", volts.min, volts.max) };
+            format!("a resistor at {by}, which limits what goes from {a} to {b}: {volts} V divided by its ohms are the amperes")
         }
         Need::Diode { anode, cathode, under } => {
             let to = cathode.map_or("the output", |k| &d.pins[k].name);
@@ -381,6 +417,23 @@ mod tests {
         assert!(terminal.contains("  holds wires of 0.32..2.1 mm2\n"), "{terminal}");
         let host = card("world/usb-host");
         assert!(!host.contains("of the board") && host.contains("  one of: 500mA 1.5A 3A\n"), "{host}");
+    }
+
+    #[test]
+    fn a_card_tells_what_a_supply_meets_and_what_a_feeder_costs() {
+        let servo = card("servo/sts3215");
+        assert!(servo.contains("  has 10uF at VCC inside, with next to no resistance: "), "{servo}");
+        let brick = card("power/k7805");
+        assert!(brick.contains("  has 22uF at VOUT inside, with 5mΩ: "), "{brick}");
+        // The node of a converter is no store.
+        assert!(!card("power/ap63205").contains(" inside, with "));
+        let fuse = card("power/tps259474");
+        assert!(fuse.contains("from IN to OUT: 2967 to 3634 V divided by its ohms are the amperes\n"), "{fuse}");
+        assert!(fuse.contains("); a feeder, 3.07 USD an order\n"), "{fuse}");
+        // One that stands on the line, one with leads only.
+        for path in ["diode/1n4148w", "relay/grk"] {
+            assert!(!card(path).contains("a feeder"), "{path}");
+        }
     }
 
     #[test]

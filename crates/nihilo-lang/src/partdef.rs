@@ -118,8 +118,23 @@ pub struct Resolved {
 }
 
 /// Those of which a part has one.
-const PART_ONCE: &[&str] =
-    &["brief", "class", "off-board", "plug", "mass", "catalog", "source", "rating", "model", "behavior", "mcu", "body", "through", "mount"];
+const PART_ONCE: &[&str] = &[
+    "brief",
+    "class",
+    "off-board",
+    "plug",
+    "mass",
+    "forgets",
+    "catalog",
+    "source",
+    "rating",
+    "model",
+    "behavior",
+    "mcu",
+    "body",
+    "through",
+    "mount",
+];
 
 const PART_WORDS: &[&str] = &[
     "brief",
@@ -127,6 +142,7 @@ const PART_WORDS: &[&str] = &[
     "off-board",
     "plug",
     "mass",
+    "forgets",
     "param",
     "catalog",
     "source",
@@ -289,6 +305,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             off_board: false,
             plug: None,
             mass_g: None,
+            forgets: None,
             fails: Vec::new(),
             tells_temperature: false,
             span: Some(name.span.clone()),
@@ -492,6 +509,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "off-board" => def.off_board = true,
             "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
+            "forgets" => def.forgets = Some(a.string("in quotes, what it no longer knows after its supply was gone")?.to_string()),
             "model" => {
                 for s in n.block.iter().flatten() {
                     let StmtKind::Node(e) = &s.kind else {

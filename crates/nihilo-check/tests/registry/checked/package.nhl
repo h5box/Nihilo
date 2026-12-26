@@ -1016,6 +1016,51 @@ part Picky3 {
     footprint "picky3" { dual 2 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -4mm 4mm }
 }
 
+// As one that is sold: it says between which volts it works, and not that it starts at nothing.
+part Passer {
+    class other
+    pin 1 IN power-in operating 2.7V..23V absolute -0.3V..28V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 2.7V..23V
+    model { ldo pass IN OUT GND IN volts 30V dropout_ohms 0.03ohm limit 1uA iq 60uA }
+    source { mpn "EFUSE"; price 0.1USD }
+    footprint "sot23" { pad 1 rect 1mm x 1mm at 0mm 0mm; pad 2 rect 1mm x 1mm at 2mm 0mm; pad 3 rect 1mm x 1mm at 4mm 0mm; pin1 -4mm 4mm }
+    body 1mm x 1mm x 1mm
+}
+
+// The same with a limit that a resistor sets.
+part Limited {
+    class other
+    pin 1 IN power-in operating 2.7V..23V absolute -0.3V..28V
+    pin 2 GND ground
+    pin 3 OUT power-out operating 2.7V..23V
+    pin 4 SET analog required
+    need limit IN OUT by SET 750V..1250V
+    model { ldo pass IN OUT GND IN volts 30V dropout_ohms 0.03ohm limit 1uA iq 60uA }
+    rating { amps 2A }
+    source { mpn "LIMITED"; price 0.1USD }
+    footprint "sot23" { dual 4 pitch 1mm span 4mm pad 1mm x 0.5mm; pin1 -3mm 1mm }
+    body 1mm x 1mm x 1mm
+}
+
+// Its wire takes 5 V and no more.
+part Handler {
+    class sensor
+    pin 1 DATA bidir vih 2V vil 0.45V operating 0V..5V drive 50ohm
+    pin 2 GND ground
+    source { mpn "HANDLER"; price 0.1USD }
+    footprint "0603" { pad 1 rect 1mm x 1mm at -1mm 0mm; pad 2 rect 1mm x 1mm at 1mm 0mm; pin1 -2mm 0mm }
+    body 1mm x 1mm x 1mm
+}
+
+// A computer that drives a wire at 3.3 V.
+part Host {
+    class harness
+    param volts voltage 3.3V
+    pin 1 TX output drive 50ohm
+    pin 2 GND ground
+}
+
 // Of an AS5600 what a magnet has to do with: figures 11 and 41 of its datasheet v1-02.
 part Angle {
     class sensor

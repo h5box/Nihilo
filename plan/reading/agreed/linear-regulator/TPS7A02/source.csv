@@ -1,0 +1,23 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,Texas Instruments,-,-,-,-,1
+all,title,"TPS7A02 Nanopower IQ, 25-nA, 200-mA, Low-Dropout Voltage Regulator With Fast Transient Response",-,-,-,-,1
+all,document,SBVS277C,-,-,-,-,1
+all,revision,C,-,-,-,-,1
+all,date,SEPTEMBER 2022,-,-,-,-,1
+all,address,https://www.ti.com/lit/ds/symlink/tps7a02.pdf,-,-,-,-,-
+all,sha256,ed213c153f1db84762558fcac2ff9752e322151a1d44672cf554988b860cebc8,-,-,-,-,-
+all,pages,48,-,-,-,-,-
+all,number,TPS7A0233PDBVR,SOT-23-5,-40C..125C,reel 3000,-,32
+all,number,TPS7A0218PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,30
+all,number,TPS7A0212PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,30
+all,number,TPS7A0215PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,30
+all,number,TPS7A0218DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V discharge_ohms=-,30
+all,number,TPS7A0220PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.0V,30
+all,number,TPS7A0222PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.2V,31
+all,number,TPS7A0223PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.3V,31
+all,number,TPS7A0225PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,31
+all,number,TPS7A0228DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V discharge_ohms=-,31
+all,number,TPS7A0228PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,31
+all,number,TPS7A0230PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,31
+all,number,TPS7A0233DBVR,SOT-23-5,-40C..125C,reel 3000,discharge_ohms=-,32
+all,number,TPS7A0236PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V,32

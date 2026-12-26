@@ -1,0 +1,58 @@
+// A short at the end of a cable behind a breaker, and what the current of the cable does when the breaker opens.
+use passive
+use world/cable
+use world/bench-supply
+use world/bench-load
+use bench/hold
+
+device CableTest {
+    net GND ground
+    net FEED 12V
+    net OUT
+    net FAR
+    net LOW
+    FEED -- r1: Res(100k) -- GND
+    OUT -- r2: Res(1M) -- GND
+    FAR -- r3: Res(10k) -- GND
+    LOW -- r4: Res(1M) -- GND
+    harness {
+        s: BenchSupply
+        s.P -- FEED
+        s.N -- GND
+        breaker: Breaker
+        breaker.A -- FEED
+        breaker.B -- OUT
+        c: Ceramic
+        c.P -- OUT
+        c.N -- GND
+        cable: TwoWires(2m, gauge: 20)
+        cable.P -- OUT
+        cable.FAR -- FAR
+        cable.N -- GND
+        low: TroughHold
+        low.P -- OUT
+        low.N -- GND
+        low.HELD -- LOW
+        load: BenchLoad
+        load.P -- FAR
+        load.N -- GND
+    }
+}
+
+// 5 A through 2 m of AWG 20, there and back: 0.519 mm2, so 133 mohm. With the 60 mohm before them 12 V - 5 A x 193 mohm.
+scenario carries for 40ms {
+    set s.volts 12V
+    at 20ms set load.amps 5A
+    expect volts FAR 11.02V..11.05V from 25ms
+    expect volts OUT 11.69V..11.71V from 25ms
+}
+
+// The breaker opens 4 us after the short. ngspice says 20.7 A by then, and -26.96 V at the output of the breaker, where 1 uF meets the
+// 2 uH of the cable. What holds the lowest voltage loses 0.3 V of it.
+scenario shorted for 30ms {
+    set s.volts 12V
+    at 20ms set cable.shorted 1
+    at 20.004ms set breaker.closed 0
+    expect volts OUT 11.9V..12.1V from 10ms to 19.9ms
+    expect volts LOW -27V..-26.2V from 20.05ms to 20.1ms
+}

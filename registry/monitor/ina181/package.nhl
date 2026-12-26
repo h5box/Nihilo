@@ -19,7 +19,7 @@ part Ina181a2 {
     pin 5 REF analog supply VS over-supply 0.3V absolute -0.3V.. required
     pin 6 VS power-in operating 2.7V..5.5V absolute ..6V
     need decoupling VS 100nF within 4mm
-    stimulus error 0V -500uV..500uV "offset at the input"
+    stimulus error 0V -500uV..500uV "offset at the input; above 0 it reads too much current from IN+ to IN-"
     model {
         resistor reference REF GND ohms 100kohm
         sense amplifier IN_P IN_N OUT REF VS GND gain 50 gbw 10.5MHz slew 2e6 vos error low 0.5mV high 20mV amps 8mA iq 195uA

@@ -124,6 +124,11 @@ fn a_range_that_no_joint_reaches() {
         let left = coded(&v, "J028");
         assert!(left.len() == 1 && left[0]["severity"] == "note", "{left:#?}");
         assert!(left[0]["message"].as_str().unwrap().contains(&format!("shoulder {}deg and elbow {}deg", limit(160.0), limit(100.0))));
+        let pairs = left[0]["data"]["pairs"].as_array().unwrap();
+        assert_eq!(pairs.len(), 1, "{left:#?}");
+        assert_eq!((&pairs[0]["joints"][0]["joint"], &pairs[0]["joints"][1]["joint"]), (&"shoulder".into(), &"elbow".into()));
+        let at = pairs[0]["joints"][1]["at"].as_f64().unwrap();
+        assert!((at.to_degrees() - limit(100.0)).abs() < 1e-9 && pairs[0]["deep_mm"].as_f64().unwrap() > 0.0, "{pairs:#?}");
     }
 }
 

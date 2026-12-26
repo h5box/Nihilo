@@ -58,6 +58,8 @@ device Controller {
     mcu.PA6 -- u.SDO
     mcu.PA7 -- u.SDI
     mcu.PC4 -- u.nSCS
+    V3V3 -- rfault: Res(2k) -- u.nFAULT
+    V3V3 -- rsdo: Res(2k) -- u.SDO
     mcu.PA3 -- u.ENABLE
     net HIZ
     mcu.PB7 -- HIZ
@@ -126,8 +128,6 @@ device Controller {
     m.V -- u.SHB
     m.W -- u.SHC
     harness {
-        V3V3 -- rfault: Ohms(ohms: 2k) -- u.nFAULT
-        V3V3 -- rsdo: Ohms(ohms: 2k) -- u.SDO
         u.SOA -- r15: Ohms(ohms: 22ohm) -- mcu.PB0
         u.SOB -- r16: Ohms(ohms: 22ohm) -- mcu.PB1
         u.SOC -- r17: Ohms(ohms: 22ohm) -- mcu.PB2

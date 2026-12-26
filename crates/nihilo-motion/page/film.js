@@ -258,8 +258,8 @@ function filmStage(canvas, film) {
   };
   return {
     gl,
-    /** `colours` of the links that have none of their own; `only`: a single link, for a test; `through`: covers are seen through. */
-    draw(poses, view, square, dark, colours, only = null, through = false) {
+    /** `middle`: what the camera looks at; `colours` of the links that have none of their own; `only`: a single link, for a test; `through`: covers are seen through. */
+    draw(poses, view, square, middle, dark, colours, only = null, through = false) {
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -287,7 +287,8 @@ function filmStage(canvas, film) {
         gl.uniform1f(place.solid, 1);
       }
       if (only !== null) return;
-      put({ at: [0, 0, 0], turn: [1, 0, 0, 0] }, square);
+      // The squares lie still under a camera that moves: they are laid again by whole ones.
+      put({ at: [Math.round(middle[0] / square) * square, Math.round(middle[1] / square) * square, 0], turn: [1, 0, 0, 0] }, square);
       gl.uniform1f(place.lit, 0);
       gl.uniform3fv(place.colour, dark ? [0.27, 0.27, 0.29] : [0.74, 0.75, 0.78]);
       gl.drawArrays(gl.LINES, lines.first, lines.count);
@@ -314,6 +315,38 @@ function filmSkinBall({ corners }) {
   });
   if (!corners.length) return [[0, 0, 0], 0];
   return [low.map((x, a) => ((x + high[a]) / 2) * 1e-5), (Math.hypot(...low.map((x, a) => high[a] - x)) / 2) * 1e-5];
+}
+
+/** Middle and half diagonal of the box around some balls. */
+function filmBox(balls) {
+  const low = [Infinity, Infinity, Infinity];
+  const high = low.map((x) => -x);
+  for (const [at, r] of balls) at.forEach((x, a) => ([low[a], high[a]] = [Math.min(low[a], x - r), Math.max(high[a], x + r)]));
+  if (!(high[0] >= low[0])) return [[0, 0, 0], 0];
+  return [low.map((x, a) => (x + high[a]) / 2), Math.hypot(...low.map((x, a) => high[a] - x)) / 2];
+}
+
+/** Where the camera looks, and the radius of the ball that it has to show. It stands still for what stays at its place. A machine that goes away would be tiny
+ * on a picture of its whole way, so the camera goes along with it. `seen`: the balls of moments that are equally far apart. */
+function filmCamera(seen, end) {
+  const [still, whole] = filmBox(seen.flat());
+  const centres = seen.map((balls) => filmBox(balls)[0]);
+  // Over some moments, or it would sway with every step.
+  const calm = centres.map((_, i) => {
+    const n = Math.min(3, i, centres.length - 1 - i);
+    const near = centres.slice(i - n, i + n + 1);
+    return [0, 1, 2].map((a) => near.reduce((sum, c) => sum + c[a], 0) / near.length);
+  });
+  const along = Math.max(0, ...seen.map((balls, i) => Math.max(0, ...balls.map(([at, r]) => Math.hypot(...at.map((x, a) => x - calm[i][a])) + r))));
+  if (along * 1.5 > whole || end === 0) return { size: whole || 1, middle: () => still };
+  return {
+    size: along,
+    middle: (seconds) => {
+      const at = (seconds / end) * (calm.length - 1);
+      const i = Math.min(Math.floor(at), calm.length - 2);
+      return calm[i].map((x, a) => x + (calm[i + 1][a] - x) * (at - i));
+    },
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -465,20 +498,12 @@ function filmPlayer(film, lang = filmLanguage()) {
     ...l.solids.map((s) => [s.pose.at, filmReach(s.shape)]),
   ]);
 
-  // The camera stands still for the whole film, so it has to see every moment of it.
-  const low = [Infinity, Infinity, Infinity];
-  const high = low.map((x) => -x);
   const moments = Math.min(film.pictures, 60) || 1;
-  for (let i = 0; i < moments; i++) {
+  const seenAt = Array.from({ length: moments }, (_, i) => {
     const there = filmPoses(film, filmValues(film, tracks, moments > 1 ? (end * i) / (moments - 1) : 0));
-    balls.forEach((of, k) => of.forEach(([at, r]) => {
-      const p = filmMath.apply(there[k], at);
-      p.forEach((x, a) => ([low[a], high[a]] = [Math.min(low[a], x - r), Math.max(high[a], x + r)]));
-    }));
-  }
-  const seen = high[0] >= low[0];
-  const middle = seen ? low.map((x, a) => (x + high[a]) / 2) : [0, 0, 0];
-  const size = seen ? Math.hypot(...low.map((x, a) => high[a] - x)) / 2 || 1 : 1;
+    return balls.flatMap((of, k) => of.map(([at, r]) => [filmMath.apply(there[k], at), r]));
+  });
+  const { size, middle } = filmCamera(seenAt, end);
   // Squares of 1, 2 or 5 times a power of ten metres.
   const square = [1, 2, 5, 10].map((x) => x * 10 ** Math.floor(Math.log10(size / 4))).find((x) => x >= size / 5);
   const camera = { turn: -0.6, tilt: 0.45, far: size / Math.sin(Math.atan(FILM_LENS)) };
@@ -497,7 +522,7 @@ function filmPlayer(film, lang = filmLanguage()) {
     const wide = canvas.width / canvas.height || 1;
     const lens = FILM_LENS * Math.max(1, 1 / wide);
     const [near, far] = [camera.far / 100, camera.far * 10 + size];
-    const row = (axis, s) => [...axis.map((x) => x * s), -filmMath.dot(axis, middle) * s];
+    const row = (axis, s) => [...axis.map((x) => x * s), -filmMath.dot(axis, middle(seconds)) * s];
     const x = row(right, 1 / (lens * wide));
     const y = row(up, 1 / lens);
     const depth = row(back, 1);
@@ -523,7 +548,7 @@ function filmPlayer(film, lang = filmLanguage()) {
     const scale = Math.min(devicePixelRatio || 1, 2);
     const [w, h] = [canvas.clientWidth, canvas.clientHeight].map((x) => Math.max(1, Math.round(x * scale)));
     if (canvas.width !== w || canvas.height !== h) [canvas.width, canvas.height] = [w, h];
-    stage.draw(poses, view(), square, dark.matches, colours(), only, through);
+    stage.draw(poses, view(), square, middle(seconds), dark.matches, colours(), only, through);
   }
   const redraw = () => {
     if (!asked) requestAnimationFrame(draw);

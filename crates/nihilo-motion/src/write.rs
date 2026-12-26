@@ -2,8 +2,37 @@
 
 use crate::model::Bodies;
 use crate::space::Mass;
-use nihilo_ir::Diag;
 use nihilo_ir::math::Exact as _;
+use nihilo_ir::{Diag, Span};
+
+/// What a file left out of several joints: the same is said once (B004), and names them all.
+#[derive(Default)]
+pub struct Lost(Vec<Diag>);
+
+impl Lost {
+    /// `text` has a `@` where the names belong; `name` is what it calls the joint there.
+    pub fn add(&mut self, text: &str, help: &str, joint: &str, name: &str, at: Option<&Span>) {
+        let d = match self.0.iter().position(|d| d.message == text && d.help.as_deref() == Some(help)) {
+            Some(i) => &mut self.0[i],
+            None => {
+                self.0.push(Diag::warning("B004", text).help(help).at_opt(at).data(serde_json::json!({ "names": [] })));
+                let last = self.0.len() - 1;
+                &mut self.0[last]
+            }
+        };
+        d.subject.push(joint.to_string());
+        if let Some(names) = d.data["names"].as_array_mut() {
+            names.push(name.into());
+        }
+    }
+
+    pub fn said(self) -> impl Iterator<Item = Diag> {
+        self.0.into_iter().map(|d| {
+            let names: Vec<&str> = d.data["names"].as_array().into_iter().flatten().filter_map(|n| n.as_str()).collect();
+            Diag { message: d.message.replacen('@', &names.join(", "), 1), ..d }
+        })
+    }
+}
 
 /// Twelve digits, which is more than anybody can measure and hides the noise of calculating.
 pub fn short(x: f64) -> String {

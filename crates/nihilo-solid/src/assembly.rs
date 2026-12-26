@@ -10,6 +10,7 @@ use nihilo_ir::assembly::{AssemblySpec, Fast, Kind, Put, Screws, Skin, Step, Swi
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::solid::{Form, Loop, Material, Pose, SolidSpec, THREADS, Thread, Work};
 use nihilo_ir::{Diag, Diags};
+use serde_json::json;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
@@ -30,6 +31,8 @@ const SWING_STEP_MM: f64 = 1.0;
 const PRESSED_MM: [f64; 8] = [0.02, 0.05, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5];
 /// Grams per cubic centimetre of a steel screw.
 const STEEL: f64 = 7.85;
+/// So many skins are looked at side by side, each with some hundred megabytes at most.
+const AT_ONCE: usize = 4;
 
 /// Names, and how many there are.
 pub type List = Vec<(String, usize)>;
@@ -46,8 +49,25 @@ pub struct Assembled {
     /// Without it something in it has no material and no mass.
     pub mass: Option<Mass>,
     /// Its skin and the room behind it, if it says which of its parts are that.
-    covers: Option<Arc<(Skin, Cover)>>,
+    covers: Option<Arc<Covered>>,
     bodies: Vec<Body>,
+}
+
+struct Covered {
+    skin: Skin,
+    cover: Cover,
+    bare: Vec<Bare>,
+}
+
+/// A solid that its skin does not cover.
+pub struct Bare {
+    /// `servo` or `Load.Board`
+    pub path: String,
+    /// Which one it is, as in [`Assembled::solids_at`].
+    pub solid: Option<usize>,
+    /// In the axes of the assembly.
+    pub mesh: Mesh,
+    pub out: Out,
 }
 
 /// See [`Assembled::before`].
@@ -199,7 +219,7 @@ impl Assembled {
     }
 
     pub fn skin(&self) -> Option<&Skin> {
-        self.covers.as_ref().map(|c| &c.0)
+        self.covers.as_ref().map(|c| &c.skin)
     }
 
     /// Which of the solids stand where, except the skin.
@@ -208,9 +228,79 @@ impl Assembled {
         self.bodies.iter().filter(|b| !b.is(skin)).filter_map(|b| Some((b.solid?, b.pose))).collect()
     }
 
-    /// What stands on each of the lines from some points.
-    pub fn before(&self, points: &[V], way: V) -> Vec<Option<Before<'_>>> {
-        let bodies: Vec<&Body> = self.bodies.iter().filter(|b| !b.own).collect();
+    /// What sticks out of the skin although nobody says that it may; a screw is meant to be seen from where its key comes.
+    fn covered(&self, skin: &Skin) -> Option<Covered> {
+        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(Body::mesh).collect();
+        let cover = Cover::new(&skins, skin.openings_mm)?;
+        let bare = |b: &Body| {
+            let mesh = b.mesh();
+            Some(Bare { path: b.path.clone(), solid: b.solid, out: cover.out(&mesh)?, mesh })
+        };
+        let looked = |b: &&Body| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows);
+        let bare = self.bodies.iter().filter(looked).filter_map(bare).collect();
+        Some(Covered { skin: skin.clone(), cover, bare })
+    }
+
+    /// The pieces of the skin, in its own axes.
+    pub fn skins(&self) -> Vec<Mesh> {
+        let of = self.skin().map_or(&[][..], |s| &s.of);
+        self.bodies.iter().filter(|b| b.is(of)).map(Body::mesh).collect()
+    }
+
+    /// What sticks out of its own skin although nobody says that it may.
+    pub fn bare(&self) -> &[Bare] {
+        self.covers.as_ref().map_or(&[], |c| &c.bare)
+    }
+
+    /// Those of them for which `counts` holds, as `M017`. `behind` are things that are not in the assembly, by the hollow in which they
+    /// lie: how each is called and the name that the finding is about.
+    pub fn uncovered(&self, counts: impl Fn(usize) -> bool, behind: &BTreeMap<usize, Vec<[String; 2]>>) -> Diags {
+        let mut diags = Diags::default();
+        let Some(Covered { skin, cover, bare }) = self.covers.as_deref() else { return diags };
+        // Of the places of one part the worst.
+        let mut worst: Vec<(&str, Out)> = Vec::new();
+        // What lies behind an opening that is too wide is told once, with the opening.
+        let mut open: BTreeMap<usize, Vec<&str>> = behind.keys().map(|hollow| (*hollow, Vec::new())).collect();
+        for Bare { path, mesh, out, .. } in bare.iter().enumerate().filter(|(i, _)| counts(*i)).map(|(_, b)| b) {
+            if let Some(hollow) = cover.hollow(mesh) {
+                let names = open.entry(hollow).or_default();
+                if !names.contains(&&**path) {
+                    names.push(path);
+                }
+                continue;
+            }
+            match worst.iter_mut().find(|w| w.0 == path) {
+                Some(w) if w.1.mm < out.mm => w.1 = *out,
+                Some(_) => {}
+                None => worst.push((path, *out)),
+            }
+        }
+        for (hollow, mut names) in open {
+            let mut subjects: Vec<String> = names.iter().map(|n| n.split('.').next().unwrap_or(n).to_string()).collect();
+            for [name, subject] in behind.get(&hollow).into_iter().flatten() {
+                names.push(name);
+                if !subjects.contains(subject) {
+                    subjects.push(subject.clone());
+                }
+            }
+            let (what, help) = cover.told(hollow, &names);
+            let text = format!("{}: the skin {what}", self.name);
+            let mut said = Diag::error("M017", text).about(&self.name).at_opt(skin.span.as_ref()).help(help);
+            said.subject = subjects;
+            diags.push(said);
+        }
+        for (path, out) in worst {
+            let text = format!("{}: {path} sticks out of the skin {}", self.name, out.told());
+            let name = path.split('.').next().unwrap_or(path);
+            diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
+        }
+        diags
+    }
+
+    /// What stands on each of the lines from some points. Solids that only stand for something else do not count.
+    pub fn before(&self, points: &[V], way: V, stand_ins: &[usize]) -> Vec<Option<Before<'_>>> {
+        let counts = |b: &&Body| !b.own && !b.solid.is_some_and(|i| stand_ins.contains(&i));
+        let bodies: Vec<&Body> = self.bodies.iter().filter(counts).collect();
         let on = |from: &V| {
             let mut out: Option<Before> = None;
             for b in &bodies {
@@ -230,7 +320,12 @@ impl Assembled {
     /// How far something that is not in the assembly sticks out of its skin, and how to say that it may. None if it does not, or if
     /// there is no skin.
     pub fn sticks_out(&self, mesh: &Mesh) -> Option<Out> {
-        self.covers.as_ref()?.1.out(mesh)
+        self.covers.as_ref()?.cover.out(mesh)
+    }
+
+    /// The hollow of the skin into which an opening leads that is too wide, if that is why this sticks out.
+    pub fn hollow(&self, mesh: &Mesh) -> Option<usize> {
+        self.covers.as_ref()?.cover.hollow(mesh)
     }
 
     /// Each place at which the device stands with its board, as the way from the axes of the board to those here.
@@ -315,7 +410,7 @@ pub fn device(name: &str, bodies: Vec<Piece>) -> Assembled {
 }
 
 /// Each assembly after those that are put into it. One whose solids could not be made is left out. `ready` is what [`device`]
-/// gives, if one of them needs it.
+/// gives, if one of them needs it. What a skin does not cover is not among the findings, see [`Assembled::uncovered`].
 pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: Vec<Assembled>) -> (Vec<Assembled>, Diags) {
     let mut diags = Diags::default();
     let mut used = vec![false; solids.len()];
@@ -349,7 +444,16 @@ pub fn assemble(specs: &[AssemblySpec], solids: &[(&SolidSpec, &Solid)], ready: 
         diags.extend(site.diags);
         done.extend(out);
     }
-    (done.split_off(given), diags)
+    let mut out = done.split_off(given);
+    // Each fills a room of cells and needs none of the others.
+    let skin = |a: &Assembled| specs.iter().find(|s| s.name == a.name)?.skin.as_ref();
+    let mut worn: Vec<(&mut Assembled, &Skin)> = out.iter_mut().filter_map(|a| skin(a).map(|s| (a, s))).collect();
+    for some in worn.chunks_mut(AT_ONCE) {
+        std::thread::scope(|scope| {
+            some.iter_mut().for_each(|(a, skin)| drop(scope.spawn(|| a.covers = a.covered(skin).map(Arc::new))));
+        });
+    }
+    (out, diags)
 }
 
 fn shape(spec: &SolidSpec, solid: &Solid) -> Result<Shape, Diag> {
@@ -380,6 +484,10 @@ impl Body {
             pose.direction(axis)
         });
         Body { path, solid, shape, pose, turn, low, high, group, held: false, own: false, plate: false }
+    }
+
+    fn mesh(&self) -> Mesh {
+        Mesh { corners: self.shape.corners.clone(), triangles: self.shape.triangles.clone() }.placed(&self.pose)
     }
 
     /// Whether one of these names means it, or something that it is in.
@@ -636,7 +744,6 @@ impl Site<'_> {
             }
         }
         self.loose();
-        let covers = self.spec.skin.as_ref().and_then(|s| self.covered(s));
         let mass = self.mass();
         let put = |s: &Step| if let Step::Put(p) = s { Some(p.what.clone()) } else { None };
         let within = self.spec.steps.iter().filter_map(put).filter(|w| self.before.iter().any(|a| a.name == *w)).collect();
@@ -647,7 +754,7 @@ impl Site<'_> {
             bought,
             within,
             mass,
-            covers,
+            covers: None,
             bodies: std::mem::take(&mut self.bodies),
         })
     }
@@ -772,29 +879,6 @@ impl Site<'_> {
         }
     }
 
-    /// What sticks out of the skin although nobody says that it may, as `M017`.
-    fn covered(&mut self, skin: &Skin) -> Option<Arc<(Skin, Cover)>> {
-        let mesh = |b: &Body| Mesh { corners: b.shape.corners.clone(), triangles: b.shape.triangles.clone() }.placed(&b.pose);
-        let skins: Vec<Mesh> = self.bodies.iter().filter(|b| b.is(&skin.of)).map(mesh).collect();
-        let cover = Cover::new(&skins, skin.openings_mm)?;
-        // Of the places of one part the worst; a screw is meant to be seen from where its key comes.
-        let mut worst: Vec<(&str, Out)> = Vec::new();
-        for b in self.bodies.iter().filter(|b| (b.solid.is_some() || b.own) && !b.is(&skin.of) && !b.is(&skin.shows)) {
-            let Some(out) = cover.out(&mesh(b)) else { continue };
-            match worst.iter_mut().find(|w| w.0 == b.path) {
-                Some(w) if w.1.mm < out.mm => w.1 = out,
-                Some(_) => {}
-                None => worst.push((&b.path, out)),
-            }
-        }
-        for (path, out) in worst {
-            let text = format!("{}: {path} sticks out of the skin {}", self.spec.name, out.told());
-            let name = path.split('.').next().unwrap_or(path);
-            self.diags.push(Diag::error("M017", text).about(name).at_opt(skin.span.as_ref()).help(cover.help(name)));
-        }
-        Some(Arc::new((skin.clone(), cover)))
-    }
-
     /// Of all together, about their common centre.
     fn mass(&self) -> Option<Mass> {
         let mut all = Vec::new();
@@ -865,6 +949,8 @@ impl Axis {
 struct Looked {
     /// What is wrong, and what helps.
     wrong: Option<(String, &'static str)>,
+    /// Nothing is in their way, and nothing is there for them to turn in.
+    no_thread: bool,
     /// How deep the thread sits in material.
     deep_mm: f64,
     gap_mm: f64,
@@ -944,7 +1030,8 @@ impl Site<'_> {
         let worst = worst?;
         let name = format!("{}: the screws {}", self.spec.name, s.name);
         if let Some((what, help)) = worst.wrong {
-            self.diags.push(about(Diag::error("M010", format!("{name} {what}")).help(help)));
+            let said = about(Diag::error("M010", format!("{name} {what}")).help(help));
+            self.diags.push(if worst.no_thread { said.data(json!({ "no_thread": true })) } else { said });
         } else {
             // A thin nut of ISO 4035 is about so high; plastic asks for more.
             let least = s.wide_mm * if s.kind == Kind::Tapping { 1.5 } else { 0.55 };
@@ -952,6 +1039,17 @@ impl Site<'_> {
                 let what = format!("{name} sit only {:.1} mm deep in their thread, {least:.1} mm are the least", worst.deep_mm);
                 self.diags.push(about(
                     Diag::warning("M010", what).help("take longer ones; in aluminium or plastic one to two diameters are usual"),
+                ));
+            }
+            let soft = |i: &usize| {
+                let (spec, _) = self.solids[self.bodies[*i].solid?];
+                Material::named(&spec.material).filter(Material::is_soft).map(|m| (&self.bodies[*i].path, m.name))
+            };
+            if let Some((path, of)) = worst.threads.iter().find_map(soft) {
+                let what = format!("{name} have their thread in {path}, and {of} gives way like rubber: they pull out");
+                self.diags.push(about(
+                    Diag::warning("M010", what)
+                        .help("turn them into a nut or something stiff behind it, or say that the soft part is `glued` or `pressed`"),
                 ));
             }
             if worst.gap_mm > 0.1 + 1e-6 && !rests {
@@ -993,7 +1091,7 @@ impl Site<'_> {
     }
 
     fn look(&self, axis: &Axis, owner: usize, s: &Screws, thread: &Thread, head: &Head, seat: Seat) -> Looked {
-        let mut out = Looked { wrong: None, deep_mm: 0.0, gap_mm: f64::INFINITY, threads: Vec::new(), holds: Vec::new() };
+        let mut out = Looked { wrong: None, no_thread: false, deep_mm: 0.0, gap_mm: f64::INFINITY, threads: Vec::new(), holds: Vec::new() };
         let cone = if let Seat::Cone(wide) = seat { Some(wide) } else { None };
         if let Some(wide) = cone
             && wide < head.wide_mm - TOUCH_MM
@@ -1067,6 +1165,7 @@ impl Site<'_> {
         }
         out.deep_mm = bites.values().map(|b| b.0).sum();
         let Some(first) = bites.values().map(|b| b.1).min_by(f64::total_cmp) else {
+            out.no_thread = true;
             out.wrong = Some((
                 format!("find no thread in their {} mm", s.long_mm),
                 "take longer ones, put a nut or an insert there first, or drill the hole as wide as the core of the thread",

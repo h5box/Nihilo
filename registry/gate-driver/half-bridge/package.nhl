@@ -288,7 +288,7 @@ part Drv8300d {
         cpl 0deg
         price 0.7607USD; price 0.6194USD from 10; price 0.5488USD from 30
         price 0.4781USD from 100; price 0.4354USD from 500; price 0.4141USD from 1000
-        as-of "2026-12-24"; datasheet "https://datasheet.lcsc.com/datasheet/pdf/a4860e66f7c6c43aa2338ffa7b436a63.pdf"
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8300.pdf"
     }
     // Land pattern RGE0024B (4219013/A). The windows in the paste are ours: 81 %.
     footprint "VQFN-24 4x4" {

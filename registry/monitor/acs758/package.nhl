@@ -19,7 +19,7 @@ part Acs758x100 {
     pin 5 IP_N passive required
     through IP_P IP_N
     need decoupling VCC 100nF within 5mm
-    stimulus offset 0V -35mV..35mV "output without a current, off the middle"
+    stimulus offset 0V -35mV..35mV "output without a current, off the middle; above 0 it is too high"
     stimulus strength 1 0.95..1.05 "sensitivity"
     model {
         resistor bar IP_P IP_N ohms 0.1mohm

@@ -155,7 +155,9 @@ typedef struct nh_model {
 
     /* Someone turned a knob: a scenario, an attack, a person at the viewer.
      * While it is being turned slowly this comes at the start, at least every
-     * millisecond, and at the end. */
+     * millisecond, and at the end. A part without a supply that is turned at 0 s
+     * hears of it right after power(); one that is off does not, so ask
+     * nh_stimulus() in power(). */
     void (*stimulus)(nh_part *p, void *state, int index, double value);
 
     /* I2C target. The runtime decodes the wires bit by bit for every `port ..
@@ -298,6 +300,9 @@ bool nh_hearing(nh_part *p, int port);
 /* Whether a transceiver or the like would pass on what is sent here: those take messages only. For a
  * model that makes its edges itself wherever it can. */
 bool nh_passed_on(nh_part *p, int port);
+/* Whether the bits of a character show at the output of this serial port at the moment. What the wires do meanwhile is
+ * no level that lasts, and what the model drives there holds from the end of the character on. */
+bool nh_shows(nh_part *p, int port);
 
 /* What the receiver of a port is set to: bit_ps, fast_ps, bits and flags. NULL: it is off.
  * Until this is called it takes what comes, whatever its rate. On CAN one that is set to another
@@ -424,7 +429,10 @@ void nh_half_bridge_now(nh_part *p, int high, nh_half_now *now);
  * ends when its supply goes: one that has no supply says it in power().
  *
  * What a part gives to its shaft, torque times the way turned less its own friction, is no heat in it: that is what it
- * takes from the circuit less this. */
+ * takes from the circuit less this.
+ *
+ * A stop of a joint of a machine gives way a trifle: while something runs into it the angle is up to some hundredths of
+ * a degree beyond. Whoever asks whether an angle is past a stop leaves that much room. */
 double nh_angle(nh_part *p, int pin);
 double nh_speed(nh_part *p, int pin); /* rad/s */
 void nh_torque(nh_part *p, int pin, double newton_metres);

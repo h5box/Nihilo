@@ -106,6 +106,7 @@ typedef struct nh_knob {
     nh_time pulse_end; /* NH_NEVER: no pulse */
     nh_time tick;      /* when the model hears about a moving value again */
     bool follows;
+    bool unheard; /* turned before its part was on, which hears of it then */
 } nh_knob;
 
 typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ } nh_bus_phase;
@@ -646,6 +647,7 @@ void nh_talk_edge(nh_device *d, int part, int pin, bool high);
 /* Something has changed: what a pin is told, a parameter, a net held from outside. */
 void nh_talk_pin(nh_device *d, int pin);
 void nh_talk_param(nh_device *d, int param);
+bool nh_talk_rests(nh_device *d, int pin, nh_out out);
 void nh_talk_touch(nh_device *d, int net, const nh_injection *what);
 /* See nh_hangs(). */
 bool nh_talk_hangs(const nh_device *d, int pin);

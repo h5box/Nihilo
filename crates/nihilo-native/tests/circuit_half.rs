@@ -286,6 +286,10 @@ fn three(c: &Case) -> Bench {
 
 /// The same with the motor somewhere else.
 fn three_to(c: &Case, motor_at: [&str; 3]) -> Bench {
+    with_motor(bridges(c), motor_at)
+}
+
+fn bridges(c: &Case) -> Bench {
     let mut b = Bench::new();
     b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
     b.capacitor("bulk", "VM", "GND", 470e-6);
@@ -309,8 +313,23 @@ fn three_to(c: &Case, motor_at: [&str; 3]) -> Bench {
         b.resistor(&format!("rl{x}"), &gl, &low, c.gate_ohms);
         b.resistor(&format!("shunt{x}"), &source, "GND", 1e-3);
     }
+    b
+}
+
+fn with_motor(mut b: Bench, at: [&str; 3]) -> Bench {
     let motor = [("ohms", 0.1), ("henries", 50e-6), ("kt", 0.05), ("poles", 14.0)];
-    b.element("motor", Pmsm, &motor_at, &motor);
+    b.element("motor", Pmsm, &at, &motor);
+    b
+}
+
+/// A motor made of its coils, as packages write one: the iron beside each coil is a resistor to an edge.
+fn with_coils(mut b: Bench, at: [&str; 3]) -> Bench {
+    for (x, from) in ARMS.iter().zip(at) {
+        let end = format!("end{x}");
+        b.element(&format!("coil{x}"), Inductor, &[from, &end], &[("henries", 50e-6)]);
+        b.resistor(&format!("iron{x}"), from, &end, 150.0);
+        b.outside(&format!("back{x}"), Supply, &[&end, "star"], &[("volts", 0.0), ("ohms", 0.1)]);
+    }
     b
 }
 
@@ -318,7 +337,7 @@ fn three_to(c: &Case, motor_at: [&str; 3]) -> Bench {
 /// what docs/LIMITS.md says is missing, so the motor's is not compared.
 #[test]
 fn three_pairs_and_a_motor() {
-    as_three_that_switch(three);
+    as_three_that_switch(three, [0.06, 0.01, -0.07]);
 }
 
 const NO: [(&str, f64); 3] = [("ron", 0.1), ("roff", 100e6), ("closed", 1.0)];
@@ -326,7 +345,10 @@ const NC: [(&str, f64); 3] = [("ron", 0.1), ("roff", 100e6), ("closed", 0.0)];
 
 /// Two relays between the bridges and the motor, which short the motor when they fall back. One of them may weld.
 fn with_relays(c: &Case) -> Bench {
-    let mut b = three_to(c, ["Mu", "SHv", "Mw"]);
+    relays(three_to(c, ["Mu", "SHv", "Mw"]))
+}
+
+fn relays(mut b: Bench) -> Bench {
     for x in ["u", "w"] {
         let (motor, bridge) = (format!("M{x}"), format!("SH{x}"));
         b.element(&format!("no{x}"), Switch, &[&motor, &bridge], &NO);
@@ -350,7 +372,9 @@ fn with_wires(c: &Case) -> Bench {
 
 #[test]
 fn a_motor_behind_contacts() {
-    as_three_that_switch(with_relays);
+    as_three_that_switch(with_relays, [0.06, 0.01, -0.07]);
+    // So little that the ripple decides whether a current changes its sign, and with it what the dead times take.
+    as_three_that_switch(|c| relays(with_coils(bridges(c), ["Mu", "SHv", "Mw"])), [0.012, -0.006, -0.006]);
     // A contact that is closed is its resistance.
     let c = BASE;
     let currents = |b: &Bench| {
@@ -402,8 +426,8 @@ fn contacts_that_move() {
     assert_eq!(said, [vec![1.0, 0.0, 1.0, 1.0, 1.0, 0.0], vec![1.0, 1.0, 1.0, 0.0, 1.0, 1.0], vec![1.0, 1.0, 1.0, 0.0, 1.0, 1.0]]);
 }
 
-fn as_three_that_switch(bench: fn(&Case) -> Bench) {
-    let on = [0.06, 0.01, -0.07].map(|more| [0.5 - DEAD + more, 0.5 - DEAD - more]);
+fn as_three_that_switch(bench: fn(&Case) -> Bench, more: [f64; 3]) {
+    let on = more.map(|more| [0.5 - DEAD + more, 0.5 - DEAD - more]);
     let c = BASE;
     let d = Device::of(&bench(&c));
     let (from, to) = (6e-3, 8e-3);
@@ -446,12 +470,24 @@ fn as_three_that_switch(bench: fn(&Case) -> Bench) {
 /// of the lower one's pulse.
 #[test]
 fn other_shares_in_every_period() {
+    in_every_period(0.05, 15.0, 20.0);
+}
+
+/// One that holds its current changes them by a count of its timer or two, which the coil hardly notices.
+#[test]
+fn hardly_other_shares_in_every_period() {
+    in_every_period(0.0005, 0.5, 12.0);
+}
+
+/// The shares swing by so much, and that makes at least so many amperes. For a period there are no more steps than that.
+#[track_caller]
+fn in_every_period(swing: f64, least: f64, steps: f64) {
     let c = BASE;
     let d = Device::of(&half(&c));
     let [high, low] = ["drv.GH", "drv.GL"].map(|p| d.pin(p));
     let shunt = d.net("S");
     let on = |n: usize| {
-        let more = 0.05 * (2.0 * std::f64::consts::PI * n as f64 / 80.0).sin();
+        let more = swing * (2.0 * std::f64::consts::PI * n as f64 / 80.0).sin();
         [0.5 - DEAD + more, 0.5 - DEAD - more]
     };
     let last = 320;
@@ -474,9 +510,10 @@ fn other_shares_in_every_period() {
         most = most.max(amps.abs());
         close(&format!("A in period {n}"), got[n].1[1], amps, 0.02 * amps.abs() + 0.1);
     }
-    assert!(most > 15.0, "{most} A at most");
+    assert!(most > least, "{most} A at most");
     let solves = fast.time().solves / last as f64;
-    assert!(solves < 20.0, "{solves} steps in a period");
+    println!("{most} A at most, {solves} steps in a period");
+    assert!(solves < steps, "{solves} steps in a period");
 }
 
 /// Whoever cannot be told the mean is told so, and nothing has changed then.
@@ -574,6 +611,25 @@ fn a_load_beside_the_coil() {
 /// over them and does not begin anew at each.
 #[test]
 fn stairs_behind_a_coil() {
+    on_stairs(7.0, 2.0, 0.0, 8.0);
+}
+
+/// A joint of a robot turns slowly: each stair is a millivolt or two, and the current has no corner that anybody sees.
+#[test]
+fn low_stairs_behind_a_coil() {
+    on_stairs(0.1, 0.05, 0.0, 3.0);
+}
+
+/// Beside it a chip takes a little more or less every time, from a capacitor that holds the supply.
+#[test]
+fn low_stairs_and_a_load_that_varies() {
+    on_stairs(0.1, 0.05, 0.3e-3, 6.0);
+}
+
+/// The induced voltage swings by `swing`, and that makes at least so many volts at the shunt. A load on the supply
+/// changes by `amps` every time. For each stair there are no more steps than that.
+#[track_caller]
+fn on_stairs(swing: f64, least: f64, amps: f64, steps_of_each: f64) {
     let mut b = Bench::new();
     b.supply("VM", 24.0).source("source", "VM", 24.0, 5e-3);
     b.capacitor("bulk", "VM", "GND", 10e-6);
@@ -582,15 +638,19 @@ fn stairs_behind_a_coil() {
     b.inside(motor, "l", Inductor, &["VM", ".a"], &[("henries", 28.6e-6)]);
     b.inside(motor, "iron", Resistor, &["VM", ".a"], &[("ohms", 150.0)]);
     b.inside(motor, "e", Supply, &[".a", "OUT"], &[("volts", 24.0), ("ohms", 0.05)]);
+    b.inside(motor, "own", Load, &["VM", "OUT"], &[("amps", 2e-3), ("volts_min", 0.5)]);
     b.resistor("shunt", "OUT", "GND", 0.1);
     b.capacitor("filter", "OUT", "GND", 100e-9);
     let d = Device::of(&b);
-    let (volts, out) = (d.param("motor.e.volts"), d.net("OUT"));
+    let (volts, own, out) = (d.param("motor.e.volts"), d.param("motor.own.amps"), d.net("OUT"));
     let mut text = String::new();
     let steps = 700;
     for n in 0..steps {
         let t = f64::from(n) * 10e-6;
-        let induced = 23.0 + 7.0 * (2.0 * std::f64::consts::PI * 280.0 * t).sin();
+        let induced = 24.0 - swing / 7.0 + swing * (2.0 * std::f64::consts::PI * 280.0 * t).sin();
+        if amps > 0.0 {
+            text += &format!("{} param {own} {:?} 0 1\n", ps(t), 2e-3 + amps * f64::from(n % 3));
+        }
         text += &format!("{} param {volts} {induced:?} 0 1\n{} volts {out}\n", ps(t), ps(t + 9.9e-6));
     }
     text += &format!("{t} stats\n{t} end\n", t = ps(f64::from(steps) * 10e-6));
@@ -599,12 +659,12 @@ fn stairs_behind_a_coil() {
     let mut most = 0f64;
     for ((t, want), (_, got)) in exact.volts().iter().zip(fast.volts()) {
         most = most.max(want[0].abs());
-        close(&format!("V at {t}"), got[0], want[0], 5e-3);
+        close(&format!("V at {t}"), got[0], want[0], 5e-3f64.min(0.02 * least));
     }
-    assert!(most > 2.0, "{most} V at most");
+    assert!(most > least, "{most} V at most");
     let watts = |r: &Run| r.part(motor).joules;
     close("J in the motor", watts(&fast), watts(&exact), 0.01 * watts(&exact));
     let solves = fast.time().solves / f64::from(steps);
     println!("{solves:.1} steps for each");
-    assert!(solves < 8.0, "{solves} steps for each");
+    assert!(solves < steps_of_each, "{solves} steps for each");
 }
