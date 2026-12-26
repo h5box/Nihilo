@@ -218,7 +218,7 @@ impl Writer<'_, '_> {
         } else if e.beside.is_some() {
             self.measure(MeterKind::Beside(first + i), true, amps);
         }
-        if e.beside.is_some() {
+        if e.bears_volts_beside() {
             self.measure(MeterKind::VoltsBeside(first + i), true, volts);
         }
         if e.measured {

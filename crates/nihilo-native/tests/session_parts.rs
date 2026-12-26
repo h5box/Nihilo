@@ -1234,6 +1234,39 @@ const nh_model pack = {.name = \"pack\", .state_size = sizeof(state), .power = p
     assert_eq!(volts("set u.asleep 1\n set u.cold 1"), 1.0);
 }
 
+/// What a step-down converter may give is judged by what flows into its coil, not by what it takes: at 12 V one of 3 A takes
+/// 1.7 A for 3.8 A at 5 V. In the mean the coil carries the load, and in `exact` nothing else than in `fast`.
+#[test]
+fn what_a_converter_gives_is_judged() {
+    let test = format!("{}/../../registry/power/tps5430/test", env!("CARGO_MANIFEST_DIR"));
+    let p = nihilo_lang::Project::load(std::path::Path::new(&test)).unwrap();
+    let d = fake::compile(&p);
+    let image = nihilo_native::build(&p, &d).unwrap_or_else(|diags| panic!("{}", diags.render(&Default::default())));
+    let [main, load, coil, u] = ["main", "load", "coil", "u"].map(|name| d.parts.iter().position(|p| p.path == name).unwrap());
+    let run = |amps: f64, fidelity| {
+        let mut sc = d.scenarios.iter().find(|s| s.name == "stepped").unwrap().clone();
+        let set = |at: f64, part, stimulus: &str, value| nihilo_ir::Step {
+            at,
+            node: None,
+            action: nihilo_ir::Action::Set { part, stimulus: stimulus.into(), value, over: 0.0 },
+        };
+        sc.steps = vec![set(0.0, main, "volts", 12.0), set(8e-3, load, "amps", amps)];
+        (sc.duration, sc.expects) = (80e-3, Vec::new());
+        let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
+        let r = run_scenario(&mut s, &d, &sc, &RunOptions::default()).unwrap();
+        // It rests for a tenth of the time, and takes less than it gives.
+        let (takes, gives) = (r.nodes[0].parts[u].avg_amps, r.nodes[0].parts[coil].avg_amps);
+        assert!(takes < amps / 2.0 && (gives / (amps * 0.9) - 1.0).abs() < 0.03, "{takes} A and {gives} A of {amps} A, {fidelity:?}");
+        let told = findings(&d, &[r]).0.into_iter().filter(|x| x.code == "S003" && x.message.contains("into its coil"));
+        told.map(|x| x.message).collect::<Vec<_>>()
+    };
+    assert_eq!(run(3.0, Fidelity::Fast), [""; 0]);
+    for fidelity in [Fidelity::Fast, Fidelity::Exact] {
+        let told = run(3.8, fidelity);
+        assert!(told.len() == 1 && told[0].contains("into its coil of 3.4") && told[0].contains("the limit is 3A"), "{told:?}");
+    }
+}
+
 /// Where a chip measures the current of its own transistors a few microseconds beyond what the pin bears are its own way of
 /// working. What lasts is not, however often it is cut short.
 #[test]
