@@ -724,12 +724,14 @@ static void aim_tap(nh_circuit *c, int k, int i, nh_time t) {
     int p = nh_design.tap[i].at;
     double told = q->slow ? q->close : q->told, band = band_of(told);
     double first = value_at(c, k, p, t) - told;
-    q->tell = fabs(first) >= band ? t : NH_NEVER;
-    if (q->tell == t || s->end == NH_NEVER || s->end <= t)
+    /* On its way up it would tell every few nanoseconds: what is over within FIRST is over before anybody looks. */
+    nh_time soonest = q->told_at > 0 ? later(after(q->told_at, FIRST), t) : t;
+    q->tell = fabs(first) >= band ? soonest : NH_NEVER;
+    if (q->tell != NH_NEVER || s->end == NH_NEVER || s->end <= t)
         return;
     double last = y_of(c)[p] - told, goal = last > 0 ? band : -band;
     if (fabs(last) >= band)
-        q->tell = earlier(after(t, seconds(t, s->end) * ((goal - first) / (last - first))), s->end);
+        q->tell = later(earlier(after(t, seconds(t, s->end) * ((goal - first) / (last - first))), s->end), soonest);
     if (q->slow && larger(fabs(first), fabs(last)) > LEFT)
         q->tell = earlier(q->tell, later(q->told_at + LATEST, t));
 }
@@ -1085,7 +1087,9 @@ static double error_of(const nh_circuit *c, int k, double h, double *moves) {
     const nh_cluster_def *d = &nh_design.cluster[k];
     const cluster_state *s = &cluster_of(c)[k];
     const double *x = x_of(c), *x1 = x1_of(c), *x2 = x2_of(c), *y = y_of(c);
-    double volts = s->measured ? OFF_FINE : OFF_VOLTS, share = s->measured ? OFF_FINE_SHARE : OFF_SHARE;
+    /* Finer where a pin tells smaller voltages apart than most. */
+    double finer = d->still / NH_STILL;
+    double volts = s->measured ? OFF_FINE * finer : OFF_VOLTS, share = s->measured ? OFF_FINE_SHARE * finer : OFF_SHARE;
     double worst = 0, h1 = s->span, h2 = s->span1;
     *moves = 0;
     for (int p = d->at; p < d->at + d->nodes + d->coils; p++) {
@@ -1351,6 +1355,17 @@ void nh_circuit_start(nh_circuit *c, nh_fidelity f, const double *param, double 
             q->farads += ((const nh_store *)(card_of(c) + e->card))->farads;
         }
     }
+    /* What a converter will look at, and the supplies of that, are followed closely from the start: a filter
+     * remembers what went before the first look. */
+    for (int i = 0; i < nh_design.pins; i++) {
+        const nh_pin_def *d = &nh_design.pin[i];
+        if (!d->lenient || d->cluster < 0)
+            continue;
+        cluster_of(c)[d->cluster].measured = true;
+        const nh_cluster_def *q = &nh_design.cluster[d->cluster];
+        for (int j = q->at + q->nodes + q->coils; j < q->at + q->nodes + q->coils + q->rails; j++)
+            cluster_of(c)[nh_design.tap[nh_design.tap_of[j]].cluster].measured = true;
+    }
     for (int i = 0; i < nh_design.parts; i++)
         if (nh_design.part[i].watch < 0)
             switch_on(c, i, 0);
@@ -1484,10 +1499,16 @@ double nh_circuit_volts(const nh_circuit *c, nh_time t, int net) {
     return value_at(c, nh_design.net[net].cluster, nh_design.net[net].at, t);
 }
 /* Solves a cluster up to t, so that what is read there is no point on a line between two others. */
-static void look(nh_circuit *c, int k, nh_time t) {
+static void look(nh_circuit *c, int k, int p, nh_time t) {
     cluster_state *s = &cluster_of(c)[k];
-    s->measured = true;
     if (s->quick || s->stale || t <= s->at || (s->end == NH_NEVER && !s->moved))
+        return;
+    /* Comparators look every few microseconds. Most of the time the line is as good as the curve through its ends and
+     * the point before: between them they are apart by no more than this. */
+    double way = y_of(c)[p] - x_of(c)[p], h = s->end == NH_NEVER ? 0 : seconds(s->at, s->end), apart = fabs(way);
+    if (s->order > 0)
+        apart = smaller(apart, fabs(way - h / s->span * (x_of(c)[p] - x1_of(c)[p])) * h / (4 * (h + s->span)));
+    if (!s->moved && apart < LEFT)
         return;
     bring(c, k, t);
     mark(c, k);
@@ -1497,13 +1518,14 @@ static void look(nh_circuit *c, int k, nh_time t) {
 static void measure(nh_circuit *c, int i, nh_time t) {
     tap_state *q = &tap_of(c)[i];
     int k = nh_design.tap[i].cluster;
-    look(c, k, t);
+    look(c, k, nh_design.tap[i].at, t);
     double v = value_at(c, k, nh_design.tap[i].at, t);
     /* Models look at their pins before there is a supply, and some never again. */
     if (fabs(v) < DEAD_VOLTS || c->failed)
         return;
-    if (v != q->close)
-        tell_tap(c, i, t);
+    if (fabs(v - q->close) < LEFT)
+        return;
+    tell_tap(c, i, t);
     if (cluster_of(c)[k].stale)
         return;
     aim_tap(c, k, i, t);
@@ -1516,8 +1538,10 @@ double nh_circuit_read(nh_circuit *c, nh_time t, int pin) {
     const nh_pin_def *d = &nh_design.pin[pin];
     if (d->cluster >= 0) {
         catch_up(c, t);
-        look(c, d->cluster, t);
         const nh_cluster_def *q = &nh_design.cluster[d->cluster];
+        /* On a supply a level is asked for, or what a converter compares with after it has looked at its input. */
+        if (q->taps == 0)
+            look(c, d->cluster, nh_design.net[d->net].at, t);
         for (int i = q->at + q->nodes + q->coils; i < q->at + q->nodes + q->coils + q->rails; i++)
             if (draw_of(c)[i].g > LEAST_WAY_THERE)
                 measure(c, nh_design.tap_of[i], t);

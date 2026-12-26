@@ -467,9 +467,9 @@ each of these has a reason why nobody at a plug, no input of the firmware, no ey
 | It keeps its last four solutions by the state of its pins | Nothing else in it has changed, or they are forgotten |
 | All others go on in steps whose first after a jump is 1 us | What is over by then no sampled input sees. The charge that flows meanwhile is counted |
 | A supply hears from its loads when they have taken what moves it by 2 mV or 0.1 %, not more often than every 10 us, and gets their mean until then | The charge is the same. What a load does within 10 us stays in the capacitors of the supply |
-| They hear from it when it has moved by as much | It is less than any threshold of an input is known to |
+| They hear from it when it has moved by as much, not more often than every 1 us | It is less than any threshold of an input is known to |
 | A cluster with a filter gets the mean of a supply since the last time, and after 1 ms also what is less | A filter before a converter adds up small errors for as long as its time constant |
-| Whoever reads a voltage gets it solved for this moment, with the supplies behind it | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
+| Whoever reads a voltage gets it solved for this moment, with the supplies behind it, where the line through a step may be 0.1 mV off | A converter tells 1 mV apart, and a step that is good for a level is not good for it |
 | No crests, no heat of a moment, no doubts about levels, no slopes | Only the judge of single parts asks for them, and the board has been judged. They are 0 in the report of a small run |
 
 None of that is believed: `small::apart` compares each scenario with the full run. There are no bridges, no motors and no injections; `S042`

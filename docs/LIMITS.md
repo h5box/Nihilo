@@ -347,7 +347,10 @@ A device without `safety` is not tried: R025 says so if it has a motor or a part
 - `nihilo sim --live` keeps pace with the clock as well as the computer allows. Its ports have no DTR and RTS, and on Windows every program of that
   computer can connect to them.
 - `nihilo small` knows neither bridges nor motors yet (S042). It says how the small form did in the scenarios of the device, and not yet in which range of volts,
-  amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none.
+  amperes and temperatures that holds; nothing uses the form in place of a device so far. Of a machine it makes none. On 26 December `examples/sentinel` was equal in all of its 8 scenarios and 6 to 90 times
+  faster than in full, and `examples/blind/hand-warmer` was refused: 8 of its 13 scenarios differ, most by the last digit of a temperature or a power, but two times by a cell
+  that is 1 V too low as it is switched on and by the moment at which the heat stops, and it was only 2 to 5 times faster. Such last digits prove little:
+  in 8 of the 13 the full runs with coarse and with fine tolerances do not agree on them either.
 - `nihilo replay` explains a difference by one number, one bad joint or one bridge, not by two defects at once or a damaged part. What the firmware
   does not note it cannot see.
 - `nihilo diff` compares sources, not layouts, and of firmware only the number of lines unless told `--measured`.
