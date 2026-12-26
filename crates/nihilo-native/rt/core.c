@@ -436,6 +436,15 @@ static void power(nh_device *d, int part, bool on) {
     if (on) {
         nh_talk_ready(d, part);
     }
+    for (int i = 0; on && i < nh_parts[part].knobs; i++) {
+        int knob = nh_parts[part].first_knob + i;
+        if (nh_knob_at(d, knob)->unheard) {
+            nh_knob_at(d, knob)->unheard = false;
+            nh_enter(part, "stimulus()");
+            m->stimulus(p, state, i, nh_knob_now(d, knob));
+            nh_core_settle(d, part);
+        }
+    }
     if (on && m->frame) {
         measure_picture(d, part);
     }
@@ -528,6 +537,7 @@ static void wake(nh_device *d) {
     nh_core_settle(d, part);
 }
 
+/* A part without a supply is not on yet at time 0. */
 void nh_turn(nh_device *d, int knob, double value) {
     int part = nh_knobs[knob].part, index = knob - nh_parts[part].first_knob;
     const nh_model *m = nh_parts[part].model;
@@ -536,6 +546,8 @@ void nh_turn(nh_device *d, int knob, double value) {
         nh_enter(part, "stimulus()");
         m->stimulus(nh_part_at(d, part), nh_state_at(d, part), index, value);
         nh_core_settle(d, part);
+    } else if (m && m->stimulus && !nh_parts[part].supplied) {
+        nh_knob_at(d, knob)->unheard = true;
     }
 }
 

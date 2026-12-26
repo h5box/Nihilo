@@ -100,11 +100,15 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     project.registry = registry.clone();
     project.registry.add_dir(&t.dir.join("packages"));
     let mut wanted = BTreeSet::new();
+    let mut words: Vec<String> = Vec::new();
     if let Some(file) = &t.wrong {
         project.manifest.device.hardware = format!("wrong/{file}");
         let text = project.source(&format!("wrong/{file}")).map_err(|d| vec![shown(&d)])?;
         let first = text.lines().next().unwrap_or_default();
-        wanted = first.trim_start_matches('/').split_whitespace().map(String::from).collect();
+        // `// S003 "average current"`: with words that one of its findings has to say, where a code tells of several things.
+        let pieces: Vec<&str> = first.trim_start_matches('/').split('"').collect();
+        wanted = pieces.iter().step_by(2).flat_map(|p| p.split_whitespace()).map(String::from).collect();
+        words = pieces.iter().skip(1).step_by(2).map(|w| w.to_string()).collect();
         let is_code =
             |c: &String| c.len() == 4 && c.starts_with(|x: char| x.is_ascii_uppercase()) && c[1..].bytes().all(|b| b.is_ascii_digit());
         if wanted.is_empty() || !wanted.iter().all(is_code) {
@@ -143,9 +147,10 @@ fn attempt(t: &Trial, registry: &Registry) -> Result<(), Vec<String>> {
     }
     let codes: BTreeSet<String> = found.iter().map(|d| d.code.clone()).collect();
     let missing = wanted.difference(&codes).map(|c| format!("{c} was not found"));
+    let unsaid = words.iter().filter(|w| !found.iter().any(|d| d.message.contains(*w))).map(|w| format!("nothing says \"{w}\""));
     let more =
         found.iter().filter(|d| d.severity > Severity::Note && !wanted.contains(&d.code)).map(|d| format!("also found: {}", shown(d)));
-    let all: Vec<String> = missing.chain(more).collect();
+    let all: Vec<String> = missing.chain(unsaid).chain(more).collect();
     if all.is_empty() { Ok(()) } else { Err(all) }
 }
 
@@ -709,6 +714,24 @@ fn a_knob_for_an_error_says_which_way_it_goes() {
     }
     wrong.dedup();
     assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+/// A part without a model of its own is judged by the first element of its circuit (docs/PARTS.md): the few microamperes of a
+/// `load` there hide whatever flows through the rest.
+#[test]
+fn what_is_rated_is_the_first_element() {
+    let project = Project { registry: registry(), ..Project::detached() };
+    let mut wrong = BTreeSet::new();
+    for package in chosen(&project.registry) {
+        let info = describe(&project, &package).unwrap_or_else(|d| panic!("{package}: {:#?}", d.0));
+        for part in info.parts.iter().filter(|p| p.def.ratings.amps.is_some() && p.def.behavior.is_none()) {
+            let Some(first) = part.elements.iter().flatten().next() else { continue };
+            if matches!(first.kind, ElementKind::Load | ElementKind::Supply) {
+                wrong.insert(format!("{package}: {} of {}", first.name, part.def.name));
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "nobody judges what flows through these: {wrong:#?}");
 }
 
 /// `iq` of an `ldo` is gone together with its enable. A chip that takes nothing while it is off makes every promise for months in a

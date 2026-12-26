@@ -24,22 +24,27 @@ device TTlv702Test {
 
     // With EN on ground.
     net VSHUT 4.3V
+    net VSHUT_2 4.3V
     shut: Tlv70233
     shut.IN -- VSHUT
     shut.EN -- GND
     shut.GND -- GND
     shut.OUT -- open_shut: Cap(1uF) -- GND
     shut_2: Tlv70033
-    shut_2.IN -- VSHUT
+    shut_2.IN -- VSHUT_2
     shut_2.EN -- GND
     shut_2.GND -- GND
     shut_2.OUT -- open_shut_2: Cap(1uF) -- GND
     VSHUT -- c_shut: Cap(1uF) -- GND
+    VSHUT_2 -- c_shut_2: Cap(1uF) -- GND
 
     harness {
         bench_shut: BenchSupply
         bench_shut.P -- VSHUT
         bench_shut.N -- GND
+        bench_shut_2: BenchSupply
+        bench_shut_2.P -- VSHUT_2
+        bench_shut_2.N -- GND
         bench_a: BenchSupply
         bench_a.P -- IN_A
         bench_a.N -- GND
@@ -102,6 +107,7 @@ scenario input-shorted for 40ms {
 // What a device in a drawer takes from its cells.
 scenario shut for 30ms {
     set bench_shut.volts 4.3V
-    expect current shut 0.7uA..2uA from 20ms        // typically 1 uA, 2 uA at most
-    expect current shut_2 0.7uA..2uA from 20ms        // the same
+    set bench_shut_2.volts 4.3V
+    expect current bench_shut 0.7uA..2uA from 20ms        // typically 1 uA, 2 uA at most
+    expect current bench_shut_2 0.7uA..2uA from 20ms        // the same
 }

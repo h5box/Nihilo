@@ -193,6 +193,17 @@ fn a_motor_that_stays_off_after_a_loose_plug() {
     assert!(!r.passed());
 }
 
+/// The name of an attack says which scenario it is about, and no other is played for it: here one that takes a minute, and
+/// breaks its promise.
+#[test]
+fn an_attack_by_its_name_watches_its_own_scenario() {
+    let other = "scenario rests for 60s { expect speed turn 20rpm.. from 1s }\nscenario turns for 2s {";
+    let r = attacked_with("named", 0, "1mohm", &[("scenario turns for 2s {", other)], &["loose lead in turns"]);
+    assert_eq!(r.attacks.iter().map(|a| a.name.as_str()).collect::<Vec<_>>(), ["loose lead in turns"]);
+    // Two seconds as they are written, and two with what the cable needs to come back.
+    assert!(r.seconds < 5.0, "{}", r.seconds);
+}
+
 /// The scenario lets go of the button by itself. The attack asks what the stop does as long as it is pressed.
 #[test]
 fn a_stop_that_the_scenario_releases() {
