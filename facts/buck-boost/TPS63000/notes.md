@@ -1,0 +1,10 @@
+- All three parts share SLVS520C (Rev C, Oct 2015) in VSON-10 (DRC, DRC0010J); TPS63000 is adjustable (1.2-5.5 V), TPS63001 is fixed 3.3 V, and TPS63002 is fixed 5 V.
+- Page 18 Op temp says -40 to 125 C (used in source.csv), whereas Section 6.3 (page 4) and page 1 specify TA = -40 to 85 C and TJ = -40 to 125 C (used in limits.csv).
+- Section 6.4 (page 4) gives RθJA = 46.8 C/W; Section 10.3 (page 16) uses legacy RθJA = 48.7 C/W to compute PD(MAX) = 820 mW at TA = 85 C (not 25 C), so watts is -.
+- Section 6.5 (page 5) lists one High-side (100 mohm typ) and one Low-side (100 mohm typ) switch resistance without L1/L2 separation; all four bridge switch items use 100 mohm.
+- Quiescent current (page 5) splits across VIN (1 / 1.5 uA), VINA (40 / 50 uA, matching page 1 "< 50 uA"), and VOUT adj (4 / 6 uA); quiescent_current records VINA and output_current_own records VOUT for TPS63000DRCR (fixed versions have 1 Mohm FB impedance).
+- Oscillator frequency is 1250-1500 kHz (sync range 1250-1800 kHz, page 5); misprint on page 12 Equation 4 says "typical 2.5MHz" (and "ITI recommends").
+- VIN start-up range is 1.9-5.5 V (page 5); lockout_fall records VUVLO decreasing on VINA (1.5 / 1.7 / 1.8 V), with no separate rising UVLO threshold printed.
+- Table 1 (page 10) uses C1 = 10 uF and C2 = 2 x 10 uF (20 uF total, matching page 1); text on page 12 recommends at least 4.7 uF input and 15 uF nominal output capacitance.
+- DRC0010J land pattern (page 24) thermal pad main body is 1.65 x 2.4 mm; with the top/bottom extension tabs the overall vertical length is 3.4 mm.
+- No PGOOD pin exists (no max current limit row in limits.csv), and no fixed soft-start timer is implemented (current limit ramps from 400 mA until VOUT reaches 1.2 V, page 9).

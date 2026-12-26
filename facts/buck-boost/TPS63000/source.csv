@@ -1,0 +1,15 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,TPS6300x High-Efficient Single Inductor Buck-Boost Converter With 1.8-A Switches,,,,,1
+document,SLVS520C,,,,,1
+revision,C,,,,,1
+date,OCTOBER 2015,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps63000.pdf,,,,,-
+sha256,9cac9b7c360f493fcd5a765c25718ce6df4fc26134e7d7ca39ced0dcfc760b95,,,,,-
+pages,26,,,,,-
+number,TPS63000DRCR,VSON-10,-40C..125C,reel 3000,-,18
+number,TPS63001DRCR,VSON-10,-40C..125C,reel 3000,output_voltage=3.3V,18
+number,TPS63002DRCR,VSON-10,-40C..125C,reel 3000,output_voltage=5V,18
+number,TPS63000DRCT,VSON-10,-40C..125C,reel 250,-,18
+number,TPS63001DRCT,VSON-10,-40C..125C,reel 250,output_voltage=3.3V,18
+number,TPS63002DRCT,VSON-10,-40C..125C,reel 250,output_voltage=5V,18

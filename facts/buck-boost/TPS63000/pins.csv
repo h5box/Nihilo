@@ -1,0 +1,12 @@
+pad,name,kind
+1,VOUT,power-out
+2,L2,analog
+3,PGND,ground
+4,L1,analog
+5,VIN,power-in
+6,EN,input
+7,PS/SYNC,input
+8,VINA,power-in
+9,GND,ground
+10,FB,analog
+EP,EP,ground
