@@ -1,0 +1,10 @@
+- Title says 1.6 V to 5 V, while Features (p1), Recommended Operating Conditions (p4), and Overview (p9) give 1.6 V to 5.5 V.
+- Recommended TA is -40 C to 125 C (p4) and addendum Op temp is -40 to 125 C (p15), but Electrical Characteristics (p5-p6) are specified from -40 C to 105 C.
+- No numeric TJ max is given: Absolute Maximum Ratings (p4) lists TJ as "Internally Limited" (Tstg is -65 to 150 C).
+- IMAX,PLS (4 A, p4) holds for max 1 ms duration and 2% duty cycle; IRCB (1.4 A min, 4 A max, p6) is reverse-current blocking activation current, not a forward current limit; VRCB,F is 17 mV typ / 40 mV max and tRCB is 2 us typ (p6).
+- Electrical Characteristics (p5) also list IQ,VIN2 (1.35 uA typ, 4.5 uA max), ISTBY,VIN1 (0.22 uA typ, 0.32 uA max), and ISTBY,VIN2 (0.05 uA typ, 0.09 uA max); IQ,VIN1 is taken as first printed.
+- ISD,VIN1 and ISD,VIN2 (p5) are measured with VOUT = 0 V rather than output open; ISD,VIN1 with VIN1 > VIN2 is taken as first printed (ISD,VIN1 with VIN1 < VIN2: 0.05 uA typ, 2.4 uA max; ISD,VIN2: 0.05 uA typ, 2.9 / 2.1 uA max).
+- ION (p5) test condition reads "VIN1 = VIN2 = PR1 = 5.5 V", where PR1 looks like a typo for ON (Figure 6-9 p8 also labels trace 4 PR1); 0.1 uA max is off-state leakage since ON is active low.
+- VON (p5) is a single reference voltage (0.8 / 1 / 1.2 V) with no separate rising/falling thresholds or hysteresis; Figure 7-1 (p10) draws VON on the rising edge of ON and shows an unspecified VUVLO level.
+- Switching table (p6) also gives tD/tSS at 3.3 V (1.2 ms / 1.3 ms) and 1.8 V (1.4 ms / 0.9 ms), plus switchover time tSW (8 / 6.2 / 17.7 us at 5 / 3.3 / 1.8 V); section 7.3.2 (p9) recommends COUT >= 0.1 uF for linear soft start.
+- Revision history (p2) marks the initial release as "*"; LM66200DRLR.A (p15) is omitted as a lead-finish variant only.

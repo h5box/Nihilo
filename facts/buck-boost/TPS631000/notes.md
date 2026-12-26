@@ -1,0 +1,10 @@
+- Title says 1.5 A output current, while p.1 features list both 2 A (VIN >= 3 V, VOUT = 3.3 V) and 1.5 A (VIN >= 2.7 V, VOUT = 3.3 V); `amps` takes 2 A and `boost_current` takes 1.5 A.
+- Page 1 headline cites 8 uA typical quiescent current, which Table 5.5 puts on VOUT (`output_current_own`), while VIN quiescent current is 0.15 uA typ / 6.1 uA max.
+- Table 5.5 prints rDS(on) for Q1-Q4 (45, 50, 50, 85 mohm) and Figure 6-2 omits Q1-Q4 labels; Q1 is VIN-LX1 (current sensor and Q1 peak limit), and Q2/Q3/Q4 are read in H-bridge order (`in_low`, `out_low`, `out_high`), matching Q2 = Q3 = 50 mohm for the two low-side switches.
+- Absolute maximum rating allows -2.0 V to 7 V on LX1 and LX2 for less than 10 ns (transient, omitted from `limits.csv`). CDM ESD rating is +/-500 V.
+- `switch_limit` sourcing row (2.6/3/3.35 A) states only VOUT = 3.3 V (no VIN; table header gives recommended range for min/max and 3.8 V for typ); sinking limit at VIN = 3.3 V is -0.7/-0.55/-0.45 A.
+- Switching frequency is 1.8/2/2.2 MHz in Section 5.5 (and p.1/p.6), whereas Equation 3 on p.11 cites 2.2 MHz typical.
+- Section 5.3 gives output effective capacitance 10.4/16.9/330 uF (1.2-3.6 V, nominal at 3.3 V) and 7.95/10.6/330 uF (3.6-5.3 V, nominal at 5 V), while p.12 recommends 47 uF nominal and says there is no upper limit; `input_capacitor` combines 4.2 uF min effective (p.4) with 22 uF nominal recommended (p.10, p.12).
+- `t_d(EN)` delay before soft-start ramp is 0.87 ms typ / 1.5 ms max (not included in `softstart_time`). Reverse current into VOUT while disabled is 0.8 uA typ / 2 uA max (25 C) and 12 uA max (-40 to 125 C).
+- Page 5 prints `I_Bais` (typo for `I_Bias`) at VEN = 5.5 V (+/-0.01/+/-0.3 uA); `enable_current` uses the first high-level line `I_IH` at 1.5 V (+/-0.01/+/-0.25 uA). Section 6.3.6.4 describes thermal shutdown with no numeric thresholds.
+- Page 1 description calls the case 1.2 x 2.1 mm SOT-583, while tables and outline call it DRL (SOT-5X3), 2.1 x 1.6 mm including pins. `V_IT-` (1.4/1.45/1.499 V) says "During start-up"; p.1 notes VIN > 1.65 V for start-up (matches `V_I(POR)T+` max).

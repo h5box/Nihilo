@@ -1,0 +1,42 @@
+item,least,typical,most,unit,condition,page
+switches,-,2,-,x,-,9
+on_ohms,-,37,60,mohm,vin=5V; iout=200mA,5
+on_ohms,-,40,59,mohm,vin=3.3V; iout=200mA,5
+on_ohms,-,41,66,mohm,vin=1.8V; iout=200mA,5
+on_ohms,-,42,74,mohm,vin=1.6V; iout=200mA,5
+quiescent_current,-,1.32,4.4,uA,vin=-; VIN1 powers VOUT,5
+shutdown_current,-,0.1,2.9,uA,vin=-; ON=5V VIN1>VIN2 VOUT=0V,5
+leakage,-,-,-,-,vin=-,-
+limit_current,-,-,-,-,-,-
+limit_constant,-,-,-,-,-,-
+limit_set,-,-,-,-,rset=-,-
+short_current,-,-,-,-,-,-
+limit_delay,-,-,-,-,-,-
+on_delay,-,1,-,ms,vin=5V; RL=100ohm CL=10uF,6
+rise_time,-,1.7,-,ms,vin=5V ct=0F; RL=100ohm CL=10uF,6
+off_delay,-,-,-,-,vin=-,-
+slope_formula,-,no,-,-,-,12
+discharge_ohms,-,-,-,-,-,-
+reverse,-,blocked,-,-,-,6
+reverse_threshold,-,42,70,mV,; VRCB_R rising 1.6V<=VINx<=5.5V,6
+status_low,-,-,0.1,V,isink=1mA,5
+status_delay,-,5,-,us,-,5
+input_capacitor,-,1,-,uF,-,13
+enable_high,-,-,-,-,-,-
+enable_low,-,-,-,-,-,-
+enable_rise,0.8,1,1.2,V,-,5
+enable_fall,-,-,-,-,-,-
+enable_active,-,low,-,-,-,3
+enable_open,-,-,-,-,-,-
+enable_ohms,-,-,-,-,-,-
+enable_current,-,-,0.1,uA,; ON pin leakage at VIN1=VIN2=PR1=5.5V,5
+lockout_rise,-,-,-,-,-,-
+lockout_fall,-,-,-,-,-,-
+lockout_hysteresis,-,-,-,-,-,-
+theta_jb,-,35.8,-,C/W,-,4
+theta_jc_bottom,-,-,-,-,-,-
+junction_most,-,-,-,-,-,-
+shutdown_temperature,-,170,-,C,-,6
+shutdown_release,-,-,-,-,-,-
+shutdown_hysteresis,-,20,-,C,-,6
+counts_from,-,-,-,-,pin=-,-
