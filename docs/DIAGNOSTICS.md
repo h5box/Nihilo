@@ -2979,7 +2979,8 @@ is no firmware, or no scenario says what a terminal receives, or no contact reac
 wire on which the board sends. The test then knows the board by its voltages, its current
 and what a person sees. Connect a `Terminal` in `harness` and `expect` a line of text from
 it; test points on both wires come by themselves. A `SerialNode` or, for RS-485, a `PairNode` of
-`world/serial-node` does as well; of RS-485 the jig needs both wires.
+`world/serial-node` does as well; of RS-485 the jig needs both wires, as it does of a CAN bus with a
+`CanNode` of `world/can-node`.
 
 A board whose only port is the one its chip has over USB is heard through its socket: the scenarios
 `expect` lines from the `Computer` in `harness`, and a cable leads from the computer beside the jig into

@@ -226,6 +226,9 @@ and of a person comes only from these words of the scenarios:
 - `at .. send term "..."`: the jig types it, to the terminal that the scenarios have most to do with; a `SerialNode` or a `PairNode`
   (RS-485) of `world/serial-node` counts as one. If the board says nothing by itself, the jig waits as long as the scenario before the first
   line.
+- `at .. send hub "123#01\n"`, `expect hub "181#02"` with a `CanNode` of `world/can-node`: the jig is a node of the bus, through a USB adapter
+  for CAN that `test/jig.md` names. Its resistor of 120 ohm is on only if the board has none between the two wires. Frames less than 0.2 s apart go out in one step and in the beat of the scenario, so that a device that
+  stops when its hub falls silent does not stop; any answer after the first of them counts. `alone` and `error` give no step.
 - `at .. press sw`, `set sw.pressed`: the operator does it.
 - `set` of a temperature above 35 °C, of a humidity above the usual: hot air, or a breath, on that sensor. `set` of a stimulus whose package
   says `hand "Hold the magnet at {}." "..."`: the operator does that.
@@ -233,7 +236,7 @@ and of a person comes only from these words of the scenarios:
   have not come before.
 - `expect` of current or light of a LED or a sounder, `frequency`, `lit` of a display: the operator says what is to be seen or heard.
 
-`at 0s set` of a part of `harness`, `ambient` at 0 s and `expect volts` give no step. Anything else ends the scenario for the test, and what
+`at 0s set` of a part of `harness`, `ambient` at 0 s and `expect volts` give no step. A `Wlan` or `Lan` of the scenarios is not at the jig: the board finds no network there. Anything else ends the scenario for the test, and what
 comes after it is lost (`Q011`): give commands in scenarios that do nothing but `send` and `press`. Of several devices it takes one line
 that the first passes to the second. A step stays only if all good boards pass it (`Q005`), if it finds a mistake that no other one finds,
 and if there is time for it (`Q006`). Every button keeps one whatever that finds; `Q015` names those of which

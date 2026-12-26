@@ -2,8 +2,8 @@
 //! answers like the person at the jig (`operator/play.py`). Behind it lie simulated
 //! boards: what the meters show and what the board says is computed here.
 //!
-//! The plans are those of `node` and `socket` in `crates/nihilo-lab/tests/plan`, kept in
-//! `operator/plan.json` and `operator/usb.json`; `cargo test -p nihilo --test operator -- --ignored`
+//! The plans are those of `node`, `socket` and `can` in `crates/nihilo-lab/tests/plan`, kept in
+//! `operator/plan.json`, `operator/usb.json` and `operator/can.json`; `cargo test -p nihilo --test operator -- --ignored`
 //! makes them anew.
 
 use nihilo_ir::*;
@@ -21,8 +21,9 @@ fn here(path: &str) -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join(path)
 }
 
-/// One that talks through an adapter, and one that has its serial port over USB.
-const DEVICES: [(&str, &str); 2] = [("node", "tests/operator/plan.json"), ("socket", "tests/operator/usb.json")];
+/// One that talks through an adapter, one that has its serial port over USB, and one on a CAN bus.
+const DEVICES: [(&str, &str); 3] =
+    [("node", "tests/operator/plan.json"), ("socket", "tests/operator/usb.json"), ("can", "tests/operator/can.json")];
 
 fn device(name: &str) -> (Project, Design, Vec<Firmware>) {
     let p = Project::load(&here("../nihilo-lab/tests/plan").join(name)).unwrap();
@@ -112,6 +113,12 @@ fn a_board_with_its_own_port() {
     played(DEVICES[1], &["every_board"]);
 }
 
+/// The commands go out in their beat, through an adapter that speaks slcan.
+#[test]
+fn a_board_on_a_can_bus() {
+    played(DEVICES[2], &["every_board"]);
+}
+
 /// Everything in `play.py`, or only what `tests` names.
 fn played((name, file): (&str, &str), tests: &[&str]) {
     let text = std::fs::read_to_string(here(file)).unwrap();
@@ -150,11 +157,12 @@ fn parts_of_the_script() {
     assert!(out.status.success(), "{}", String::from_utf8_lossy(&out.stderr));
 }
 
-/// Makes the plans in `operator`.
+/// Makes the plans in `operator`, or that of `DEVICE`.
 #[test]
 #[ignore = "a tool, not a test"]
 fn write_the_plans() {
-    for (name, file) in DEVICES {
+    let only = std::env::var("DEVICE").ok();
+    for (name, file) in DEVICES.into_iter().filter(|(name, _)| only.as_ref().is_none_or(|only| only == name)) {
         write_the_plan(name, file);
     }
 }

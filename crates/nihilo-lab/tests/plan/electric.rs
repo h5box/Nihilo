@@ -110,7 +110,7 @@ fn a_pull_up_ends_at_the_adapter() {
     p.overlay.insert(file, text.replace(plug, &pulled));
     let d = nihilo_lang::compile(&p).design.unwrap();
     let net = |name| d.net_by_name(name).unwrap();
-    let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200, pair: false, hex: false };
+    let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200, pair: false, hex: false, can: None };
     let ohms = |serial| {
         let stand = Stand::new(&p, &d, serial, &[]).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
@@ -190,7 +190,7 @@ fn a_problem_at_the_end_of_the_line() {
         let d = nihilo_lang::compile(&p).design.unwrap();
         let f = nihilo_native::build_firmware(&p, &d).unwrap();
         let net = |name| d.net_by_name(name).unwrap();
-        let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200, pair: false, hex: false };
+        let serial = SerialPort { tx: net("SERIAL_TX"), rx: Some(net("SERIAL_RX")), baud: 115200, pair: false, hex: false, can: None };
         let stand = Stand::new(&p, &d, Some(serial), &f).unwrap();
         let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
         b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 0.2 });
@@ -252,10 +252,10 @@ fn a_node_of_a_bus_is_asked() {
     let f = nihilo_native::build_firmware(&p, &d).unwrap();
     let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
     let net = |name: &str| d.net_by_name(name).unwrap();
-    let serial = SerialPort { tx: net("BUS_A"), rx: Some(net("BUS_B")), baud: 115200, pair: true, hex: true };
+    let serial = SerialPort { tx: net("BUS_A"), rx: Some(net("BUS_B")), baud: 115200, pair: true, hex: true, can: None };
     assert_eq!(plan.serial, Some(serial));
     let at = |wanted: &TestAction| plan.steps.iter().position(|s| s.action == *wanted);
-    let asked = at(&TestAction::Send { text: "01 03 00 10".into(), after_seconds: 0.1 })
+    let asked = at(&TestAction::Send { text: "01 03 00 10".into(), after_seconds: 0.1, then: Vec::new() })
         .unwrap_or_else(|| panic!("nobody asks: {:?} {:?}", plan.steps.iter().map(|s| &s.name).collect::<Vec<_>>(), plan.notes));
     let TestAction::Expect { text, numbers, .. } = &plan.steps[asked + 1].action else { panic!("{:?}", plan.steps[asked + 1]) };
     assert!(text == "01 03 02 00 2A" && numbers.is_empty(), "{text} {numbers:?}");
@@ -351,4 +351,62 @@ fn a_charger_starts_with_any_cell() {
             assert!(why.contains("gives 5mA") && why.contains("`chip`"), "{why}");
         }
     }
+}
+
+/// A node of a CAN bus that listens for its hub. The adapter of the jig sends the commands in the beat of the scenario:
+/// the node answers otherwise if they come all at once or after a pause.
+#[test]
+fn a_node_of_a_can_bus_is_commanded() {
+    let (p, d) = device("can");
+    let l = rows(&d);
+    let f = nihilo_native::build_firmware(&p, &d).unwrap();
+    let plan = watched(|w| test_plan(&p, &d, &l, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let net = |name: &str| d.net_by_name(name).unwrap();
+    let can = Some(CanLine { fast: 5_000_000, resistor: false });
+    let serial = SerialPort { tx: net("CANH"), rx: Some(net("CANL")), baud: 1_000_000, pair: true, hex: false, can };
+    assert_eq!(plan.serial, Some(serial));
+    let at = |wanted: &TestAction| plan.steps.iter().position(|s| s.action == *wanted);
+    let then = vec![(0.05, "101##102".to_string()), (0.1, "101##103".to_string())];
+    let told = at(&TestAction::Send { text: "101##101".into(), after_seconds: 0.15, then })
+        .unwrap_or_else(|| panic!("nobody commands: {:?} {:?}", plan.steps.iter().map(|s| &s.name).collect::<Vec<_>>(), plan.notes));
+    let TestAction::Expect { text, numbers, .. } = &plan.steps[told + 1].action else { panic!("{:?}", plan.steps[told + 1]) };
+    assert!(text == "181##10301" && numbers.is_empty(), "{text} {numbers:?}");
+    let c = watched(|w| coverage(&p, &d, &l, &plan, &f, w)).unwrap_or_else(|e| panic!("{e:?}"));
+    let pin = |path: &str, name: &str| {
+        let part = d.part_by_path(path).unwrap();
+        PinRef { part, pin: d.def(part).pin(name).unwrap() }
+    };
+    for name in ["CANH", "CANL", "TXD", "RXD", "VCC"] {
+        let open = Fault::Open { pin: pin("phy", name) };
+        let (at, _) = c.faults.iter().enumerate().find(|(_, f)| f.0 == open).unwrap_or_else(|| panic!("no {open:?}"));
+        assert!(c.faults[at].1.is_some(), "{name} open: {}", c.reasons[at]);
+    }
+}
+
+/// A node in the middle of the bus has no resistor, and without any the wires never get back to rest: then the one of the
+/// adapter is on.
+#[test]
+fn an_adapter_ends_the_bus() {
+    let (mut p, _) = device("can");
+    let file = p.manifest.device.hardware.clone();
+    let text = std::fs::read_to_string(p.root.join(&file)).unwrap();
+    let end = "    CANH -- end: Res(120) -- CANL\n";
+    assert!(text.contains(end));
+    p.overlay.insert(file, text.replace(end, ""));
+    let d = nihilo_lang::compile(&p).design.unwrap();
+    let f = nihilo_native::build_firmware(&p, &d).unwrap();
+    let net = |name: &str| d.net_by_name(name).unwrap();
+    let answer = |resistor: bool| {
+        let can = Some(CanLine { fast: 5_000_000, resistor });
+        let serial = SerialPort { tx: net("CANH"), rx: Some(net("CANL")), baud: 1_000_000, pair: true, hex: false, can };
+        let stand = Stand::new(&p, &d, Some(serial), &f).unwrap();
+        let mut b = Bench::new(&stand, &stand.design, Room::USUAL).unwrap();
+        assert_eq!(b.step(&TestAction::Power { net: net("V3V3"), volts: 3.3, limit_amps: 1.0 }), Reading::Done);
+        let (net, clock) = (net("mcu.PA13"), Some(net("mcu.PA14")));
+        assert_eq!(b.step(&TestAction::Flash { net, clock, image: String::new(), sha256: String::new() }), Reading::Done);
+        assert_eq!(b.step(&TestAction::Send { text: "101##101".into(), after_seconds: 0.15, then: Vec::new() }), Reading::Done);
+        b.step(&TestAction::Expect { text: "181##10100".into(), within_seconds: 0.1, numbers: Vec::new(), never: Vec::new() })
+    };
+    assert!(matches!(answer(true), Reading::Text { .. }), "{:?}", answer(true));
+    assert!(matches!(answer(false), Reading::Wrong(_)), "{:?}", answer(false));
 }

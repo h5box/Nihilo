@@ -129,7 +129,7 @@ pub fn tool_for(d: &Design, chip: PartId) -> Option<(&str, Option<&str>)> {
 pub fn serial_volts(d: &Design) -> Option<f64> {
     let terminal = super::wires::terminal(d);
     // The wires of a bus have levels of their own.
-    if terminal.is_some_and(|t| super::wires::is_pair(d, t)) {
+    if terminal.is_some_and(|t| super::wires::is_pair(d, t) || super::wires::is_can(d, t)) {
         return None;
     }
     let line = terminal.and_then(|t| super::wires::line_behind(d, t));

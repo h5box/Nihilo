@@ -56,6 +56,8 @@ pub struct Stand {
     terminal: Option<PartId>,
     /// Whether a contact reaches the line on which the board listens.
     talks: bool,
+    /// The terminal is an adapter at a CAN bus.
+    on_can: bool,
     /// The line on which the board listens. The script holds it low until there is power.
     held: Option<NetId>,
     /// Nets that a plug touches, and what its wire is on: on a board where that joint is open, nothing.
@@ -146,6 +148,12 @@ impl Stand {
         let mut design = d.clone();
         design.defs.iter_mut().flat_map(|def| &mut def.stimuli).for_each(on_the_bench);
         design.defs.iter_mut().filter(|def| def.class == PartClass::Transistor).for_each(bare_gate);
+        // A network that no wire goes to is not that of the station.
+        let airy: Vec<usize> =
+            (0..d.parts.len()).filter(|id| d.def(*id).pins.is_empty() && is_world(d, *id)).map(|id| d.parts[id].def).collect();
+        for def in airy {
+            design.defs[def].stimuli.iter_mut().filter(|s| s.name == "connected").for_each(|s| s.default.value = 0.0);
+        }
         let stays = |id: PartId| line == Line::Usb(id);
         let world: Vec<PartId> = (0..d.parts.len()).filter(|id| !d.def(*id).pins.is_empty() && is_world(d, *id) && !stays(*id)).collect();
         for part in world {
@@ -195,14 +203,20 @@ impl Stand {
             }
             Line::Adapter(port) => {
                 // A node of the harness understands whole characters, which a terminal does not.
-                let own = super::wires::terminal(d).filter(|t| d.def(*t).package == super::wires::NODES);
+                let own = super::wires::terminal(d).filter(|t| d.def(*t).package == super::wires::NODES || super::wires::is_can(d, *t));
                 let (mut def, part) = match own {
                     Some(own) => (d.def(own).clone(), d.parts[own].clone()),
                     None => terminal(p, port.baud)?,
                 };
                 idle(&mut def);
                 // What the jig hears, and where it talks. A bus is one line for both.
-                let (rx, tx) = if port.pair { (def.pin("A"), def.pin("B")) } else { (def.pin("RX"), def.pin("TX")) };
+                let (rx, tx) = if port.can.is_some() {
+                    (def.pin("H"), def.pin("L"))
+                } else if port.pair {
+                    (def.pin("A"), def.pin("B"))
+                } else {
+                    (def.pin("RX"), def.pin("TX"))
+                };
                 let gnd = def.pin("GND");
                 let id = add_part(&mut design, "~terminal", def, part.elements);
                 design.parts[id].params = part.params;
@@ -211,6 +225,9 @@ impl Stand {
                     if let (Some(pin), Some(net)) = (pin, net) {
                         wire(&mut design, PinRef { part: id, pin }, touched(net));
                     }
+                }
+                if let (Some(CanLine { resistor: true, .. }), Some(low)) = (port.can, port.rx) {
+                    faults::resistor(&mut design, "~end", touched(port.tx), touched(low), super::wires::END_OHMS);
                 }
                 Some(id)
             }
@@ -221,7 +238,8 @@ impl Stand {
         let held = if let Line::Adapter(port) = line { port.rx.filter(|_| !port.pair).map(touched) } else { None };
         let usb = matches!(line, Line::Usb(_));
         let talks = usb || matches!(line, Line::Adapter(port) if port.rx.is_some());
-        Ok(Stand { design, image, terminal, talks, held, through, usb, written })
+        let on_can = matches!(line, Line::Adapter(port) if port.can.is_some());
+        Ok(Stand { design, image, terminal, talks, on_can, held, through, usb, written })
     }
 
     /// Where the jig touches this net.
@@ -356,9 +374,9 @@ impl<'a> Bench<'a> {
             TestAction::Power { net, volts, limit_amps } => self.power(*net, *volts, *limit_amps)?,
             TestAction::Flash { net, clock, .. } => self.flash(*net, *clock)?,
             TestAction::Expect { text, within_seconds, never, .. } => self.expect(text, *within_seconds, never)?,
-            TestAction::Send { text, after_seconds } => {
+            TestAction::Send { text, after_seconds, then } => {
                 self.go(*after_seconds)?;
-                self.send(text)?
+                self.send(text, then)?
             }
             TestAction::Operator { acts, sees, .. } => self.operate(acts, sees)?,
             TestAction::MeasureVolts { .. } | TestAction::MeasureSupplyAmps { .. } => unreachable!("handled above"),
@@ -419,7 +437,8 @@ impl<'a> Bench<'a> {
         self.s.report()?.pop().ok_or_else(|| Diag::error("S021", "the simulator reports no device"))
     }
 
-    fn go(&mut self, seconds: f64) -> Result<(), Diag> {
+    /// Lets time pass.
+    pub fn go(&mut self, seconds: f64) -> Result<(), Diag> {
         self.s.run_until(self.s.now() + seconds)
     }
 
@@ -690,6 +709,8 @@ impl<'a> Bench<'a> {
         let Some(t) = self.stand.terminal else { return Ok(String::new()) };
         let path = &self.stand.design.parts[t].path;
         let now = self.s.report()?.pop().and_then(|mut n| n.consoles.remove(path)).unwrap_or_default();
+        // An adapter keeps to itself what the node of the simulator says about frames that came to grief.
+        let now = if self.stand.on_can { now.split_inclusive('\n').filter(|l| !super::story::of_the_node(l)).collect() } else { now };
         Ok(format!("{}{now}", self.heard))
     }
 
@@ -751,7 +772,7 @@ impl<'a> Bench<'a> {
         }
     }
 
-    fn send(&mut self, text: &str) -> Result<Reading, Diag> {
+    fn send(&mut self, text: &str, then: &[(f64, String)]) -> Result<Reading, Diag> {
         let Some(t) = self.stand.terminal.filter(|_| self.stand.talks) else {
             return Ok(Reading::Refused("the jig cannot talk to the board".into()));
         };
@@ -759,7 +780,12 @@ impl<'a> Bench<'a> {
             return Ok(none);
         }
         self.read = self.listen()?.len();
+        let start = self.s.now();
         self.s.send(None, t, format!("{text}\n").as_bytes())?;
+        for (at, text) in then {
+            self.s.run_until(start + at)?;
+            self.s.send(None, t, format!("{text}\n").as_bytes())?;
+        }
         Ok(Reading::Done)
     }
 
