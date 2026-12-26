@@ -1,0 +1,10 @@
+- Addendum (p. 33) also lists .A and G4 variants (omitted per rules) and LMR36520FADDAR (FPWM, IL-NEG=-1.7 A typ, p. 6); Op temp is -40..125 C.
+- Page 1 lists VOUT range as "1V to 95% of VIN", while Table 6.3 (p. 5) lists 1 to 28 V (entered per rules).
+- SW <10 ns transient abs max is -3.5..70 V; ESD CDM is +/-750 V (p. 5); Rec. Op. footnote (2) requires EN and PG <= VIN + 0.3 V.
+- Thermal pad is tied to ground plane for heat dissipation (not meant as electrical interconnect, p. 4); entered as ground.
+- Internal VCC UVLO (not VIN) is 3.6/3.8/4.0 V rising and 3.1/3.3/3.5 V falling (p. 6); EN must not float (p. 4), LDO enable VEN-VCC-H=1.14 V max / VEN-VCC-L=0.3 V min.
+- PG has upper OVP thresholds (105/107/110% rising, p. 7) not entered; VPG-LOW-UP is shown as (95%) in Fig. 7-1 (p. 11), while VPG-HYS is 1.5% typ (p. 7).
+- Table 8-1 (p. 18, VOUT=3.3 V) uses L=6.8 uH, COUT=3x22 uF (66 uF), CIN=2x4.7 uF + 220 nF (9.4 uF); p. 20 requires min 4.7 uF + 220 nF.
+- In-regulation input current ISUPPLY is 26 uA typ (p. 8); IQ-nonSW (PFM only, VEN=3.3 V) is 26/36 uA (p. 6).
+- DDA0008B (p. 39) metal pad copper is (2.95) x (4.9) mm; solder mask opening is (2.71) x (3.4) mm.
+- Page 6 lists RthetaJC(top) 54 C/W, RthetaJB 13.6 C/W, psi_JT 4.3 C/W, psi_JB 13.8 C/W; p. 13 says hiccup off-time tHC ~ 94 ms.

@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR36520 SIMPLE SWITCHER® 4.2V to 65V, 2A Synchronous Step-Down Converter",,,,,1
+document,SNVSBF0C,,,,,1
+revision,C,,,,,1
+date,SEPTEMBER 2019 - REVISED NOVEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr36520.pdf,,,,,-
+sha256,c5be6bd4f8a480f1dc9a6bea9469e7ab8867a0c83341c1a1f9c153bc015db09b,,,,,-
+pages,41,,,,,-
+number,LMR36520ADDAR,SO-PowerPAD-8,-40C..125C,reel 2500,-,33
+number,LMR36520FADDAR,SO-PowerPAD-8,-40C..125C,reel 2500,light_load=fixed,33
