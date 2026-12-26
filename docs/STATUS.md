@@ -178,9 +178,9 @@ do no harm, 27 no instrument shows, and 15 pass.
   for a short circuit; it starts into 6 A.
 - `examples/joint24`, a joint with an STM32G431: its torque at stall is within 5 % of what the motor gives at 5, 10 and 20 A. Of 277 attacks 240
   leave it as it was, after 34 it works again, 3 nobody could judge, and none does damage. Its motor turned from outside at 120 turns a second
-  sends up to 76 A through the contacts of its relays, which are made for 25 A. `fab` refuses it since it has relays (26 December):
-  the simulated contacts open without an arc and bring 1.1 kV to a wire of the motor, for which the board has no room, so 14 nets stay open; the heat of a
-  start is taken for lasting heat; and HELD, COIL and AWAY_W reach their chips with 1.9 to 2.3 V where 2.31 V are asked for, which is a fault of the board. A supply that
+  sends up to 76 A through the contacts of its relays, which are made for 25 A. `fab` refuses it since it has relays (26 December). Two
+  reasons were mistakes of the program and are repaired: contacts that opened without an arc, and the heat of a start that was taken for lasting heat.
+  One is left that is known: HELD, COIL and AWAY_W reach their chips with 1.9 to 2.3 V where 2.31 V are asked for, which is a fault of the board. A supply that
   ripples at 10 kHz for good, by 2.4 V, would overload its capacitors, and the program does not say so. With 10 A in a room of 40 °C its driver ends at 79 °C. Its test of finished boards lets
   good ones pass and finds 56 % of 888 mistakes in the assembly. It never moves the motor and never opens the stop, for nobody at the jig can set the
   slide switch or push in a live plug: a board that lacks a part of the stop passes. Try the motor, the bus and the stop of every board by hand. At
