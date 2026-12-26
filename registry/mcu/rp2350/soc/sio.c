@@ -70,6 +70,14 @@ enum {
     TMDS_CTRL = 0x1c0,
 };
 
+/* DS 3.1.3 and 9.5 have two flip-flops between the pads and the core, whose two cycles are left out here. */
+static void pads_move(chip *c) {
+    (void)c;
+}
+static void pads_ask(nh_part *p, chip *c) {
+    pads_irq(p, c);
+}
+
 static void sio_reset(nh_part *p, chip *c, int n) {
     (void)n;
     memset(&c->sio, 0, sizeof c->sio);

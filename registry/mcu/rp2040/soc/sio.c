@@ -94,6 +94,41 @@ static void divider_write(chip *c, uint32_t reg, uint32_t value) {
     divide(c, reg >= DIV_SDIVIDEND);
 }
 
+/* -------------------------------------------------- the pads as the core sees them */
+
+/* Two flip-flops lie between a pad and GPIO_IN (DS 2.21, PROC_IN_SYNC_BYPASS), and one more finds the edge for an
+ * interrupt. On a real one a level can be read in the third cycle after the write that makes it, in the first
+ * without the flip-flops, and a core that sleeps goes on after 10, of which 4 are its own (rises_, edge_wakes in
+ * examples/truth/records/rp2040-pins-silicon-b2.txt). */
+enum { SYNCHRONISED = 2, PADS_ASK_AFTER = 3 };
+
+static void pads_move(chip *c) {
+    if (c->before[0].until == c->cycle)
+        return; /* another pad in the same cycle */
+    memmove(c->before + 1, c->before, sizeof c->before - sizeof *c->before);
+    c->before[0].seen = c->io.seen;
+    c->before[0].until = c->cycle;
+}
+
+static uint32_t pads_seen(nh_part *p, const chip *c) {
+    uint32_t late = c->io.seen;
+    for (int i = 0; i < 3 && c->cycle <= c->before[i].until + SYNCHRONISED; i++)
+        late = c->before[i].seen;
+    stays(p, c, late == c->io.seen ? NEVER : c->cycle + 1);
+    uint32_t direct = c->syscfg.bypass[0];
+    return overrides(c, (late & ~direct) | (c->io.seen & direct));
+}
+
+static void pads_ask(nh_part *p, chip *c) {
+    (void)p;
+    if (c->due[WAIT_PADS] == NEVER)
+        wait_cycle(c, WAIT_PADS, c->cycle + PADS_ASK_AFTER);
+}
+static void pads_due(nh_part *p, chip *c, int n) {
+    (void)n;
+    pads_irq(p, c);
+}
+
 /* ------------------------------------------------------------- registers */
 
 static void sio_reset(nh_part *p, chip *c, int n) {
@@ -112,6 +147,8 @@ static uint32_t sio_read(nh_part *p, chip *c, int n, uint32_t reg) {
     }
     if (reg >= DIV_UDIVIDEND && reg <= DIV_CSR)
         return divider_read(p, c, reg);
+    if (reg == GPIO_IN)
+        return pads_seen(p, c);
     stays(p, c, NEVER);
     if (reg >= GPIO_OUT && reg < FIFO_ST) { /* of the ways to write one only the first can be read */
         uint32_t bank = reg >= GPIO_HI_OUT;
@@ -120,8 +157,6 @@ static uint32_t sio_read(nh_part *p, chip *c, int n, uint32_t reg) {
     switch (reg) {
     case SIO_CPUID:
         return 0;
-    case GPIO_IN:
-        return c->io.seen;
     case GPIO_HI_IN: /* the pads of the flash, which nobody looks after here */
         nh_core_steady(p, 0);
         refuse(p, "SIO_GPIO_HI_IN");

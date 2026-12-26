@@ -39,6 +39,10 @@ static bool is_deaf(const chip *c, int pad) {
     return signal < SIG_SPI0_RX && signal % 4 == 1 && INOVER(c->io.ctrl[pad]) == OVER_HIGH;
 }
 
+static uint32_t overrides(const chip *c, uint32_t seen) {
+    return ((seen ^ c->pio.inverted) & ~c->pio.low) | c->pio.high;
+}
+
 /* Several pads that bring in the same signal are joined by OR, so without a pad it is 0 (DS 9.4). */
 static bool signal_in(const chip *c, int signal) {
     bool high = false;
@@ -176,11 +180,12 @@ static void pad_sees(nh_part *p, chip *c, int pad) {
     bool high = (c->io.pad[pad] & PAD_IE) && (c->raw >> pad & 1);
     if (high == (c->io.seen >> pad & 1))
         return;
+    pads_move(c);
     c->io.seen ^= BIT(pad);
     c->pio.moved = c->cycle;
     pad_edge(c, pad, high);
     if (c->io.heard >> pad & 1) {
-        pads_irq(p, c);
+        pads_ask(p, c);
         if (c->pio.eyes >> pad & 1)
             pio_in(p, c);
         if (pad_signal(c, pad) < SIG_PIO0)

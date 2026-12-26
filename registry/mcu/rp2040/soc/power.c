@@ -378,7 +378,7 @@ static void syscfg_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t valu
     value = put(syscfg_read(p, c, n, reg), value, how);
     if (reg <= 0x04 && value)
         refuse(p, "an interrupt as NMI (SYSCFG_PROC0_NMI_MASK)");
-    else if (reg == 0x0c || reg == 0x10) /* two cycles less of delay, which is left out here in any case */
+    else if (reg == 0x0c || reg == 0x10) /* see pads_seen(); PIO has a register of its own for it */
         c->syscfg.bypass[reg == 0x10] = value;
     else if (reg == 0x14)
         c->syscfg.debug = value & 0xff;

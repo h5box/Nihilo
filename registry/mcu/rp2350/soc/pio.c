@@ -740,7 +740,7 @@ static void pio_ahead(chip *c) {
 
 /* What the pads bring, after INOVER */
 static uint32_t pio_levels(const chip *c) {
-    return ((c->io.seen ^ c->pio.inverted) & ~c->pio.low) | c->pio.high;
+    return overrides(c, c->io.seen);
 }
 
 /* Pads that a program could look at. Those behind them have to say when something happens there. */

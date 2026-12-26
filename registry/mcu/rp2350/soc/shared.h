@@ -337,6 +337,11 @@ static void pads_out(nh_part *p, chip *c, uint32_t pads);       /* they may have
 static void signal_out(nh_part *p, chip *c, int signal);        /* the same for all that have this signal */
 static bool signal_in(const chip *c, int signal);               /* the level of a signal that comes in */
 static void pad_level(nh_part *p, chip *c, int pad, bool high); /* its input cell reports a new level */
+static void pads_irq(nh_part *p, chip *c);                      /* the interrupt line as the registers want it now */
+static uint32_t overrides(const chip *c, uint32_t seen);        /* levels after INOVER */
+/* sio.c of the chip: io.seen is about to change, and a pad that may interrupt has changed. */
+static void pads_move(chip *c);
+static void pads_ask(nh_part *p, chip *c);
 
 /* What a block does to one of its signals that a pad brings out, and that something has become of one that
  * comes in: its level or its pads */

@@ -203,7 +203,8 @@ static void core_resets(nh_part *p, void *state, nh_cortex_reason why) {
 }
 
 /* Measured on a real one (wakes_after and the first pio_ in examples/truth/records/rp2040-exact-silicon-b2.txt): cycles
- * until the core goes on after WFI, woken by its own SysTick and by a unit of the chip */
+ * until the core goes on after WFI, woken by its own SysTick and by a unit of the chip, which takes some to tell it.
+ * That of the pads is in pads_ask(). */
 enum { WOKEN_BY_TICK = 4, WOKEN_BY_UNIT = 9 };
 
 static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
@@ -211,7 +212,7 @@ static nh_time core_sleeps(nh_part *p, void *state, bool on, bool deep) {
     if (on && deep)
         refuse(p, "the state SLEEP of the chip (SLEEPDEEP)");
     supply_current(p, state);
-    bool ticked = c->core.pending[0] & BIT(NH_CORTEX_SYSTICK);
+    bool ticked = c->core.pending[0] & (BIT(NH_CORTEX_SYSTICK) | BIT(16 + IRQ_IO_BANK0));
     return on ? 0 : (nh_time)((ticked ? WOKEN_BY_TICK : WOKEN_BY_UNIT) * c->clk.period[CLK_SYS] / 1000);
 }
 

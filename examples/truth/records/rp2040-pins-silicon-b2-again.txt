@@ -1,0 +1,154 @@
+# An RP2040 has asked its own pins: https://github.com/h5box/nihilo, examples/truth/rp2040-pins
+pin_2_pulled_up_first 28
+pin_2_pulled_up_always 28
+pin_2_pulled_down_first 36
+pin_2_pulled_down_always 36
+pin_2_both_from_low 0
+pin_2_both_from_high 1
+pin_2_alone_low_after_us_ 100 0
+pin_2_alone_high_after_us_ 100 1
+pin_2_alone_low_after_us_ 1000 0
+pin_2_alone_high_after_us_ 1000 1
+pin_2_alone_low_after_us_ 10000 0
+pin_2_alone_high_after_us_ 10000 1
+pin_3_pulled_up_first 28
+pin_3_pulled_up_always 28
+pin_3_pulled_down_first 35
+pin_3_pulled_down_always 35
+pin_3_both_from_low 0
+pin_3_both_from_high 1
+pin_3_alone_low_after_us_ 100 0
+pin_3_alone_high_after_us_ 100 1
+pin_3_alone_low_after_us_ 1000 0
+pin_3_alone_high_after_us_ 1000 1
+pin_3_alone_low_after_us_ 10000 0
+pin_3_alone_high_after_us_ 10000 1
+pin_5_pulled_up_first 28
+pin_5_pulled_up_always 28
+pin_5_pulled_down_first 35
+pin_5_pulled_down_always 35
+pin_5_both_from_low 0
+pin_5_both_from_high 1
+pin_5_alone_low_after_us_ 100 0
+pin_5_alone_high_after_us_ 100 1
+pin_5_alone_low_after_us_ 1000 0
+pin_5_alone_high_after_us_ 1000 1
+pin_5_alone_low_after_us_ 10000 0
+pin_5_alone_high_after_us_ 10000 1
+pin_15_pulled_up_first 32
+pin_15_pulled_up_always 32
+pin_15_pulled_down_first 40
+pin_15_pulled_down_always 40
+pin_15_both_from_low 0
+pin_15_both_from_high 1
+pin_15_alone_low_after_us_ 100 0
+pin_15_alone_high_after_us_ 100 1
+pin_15_alone_low_after_us_ 1000 0
+pin_15_alone_high_after_us_ 1000 1
+pin_15_alone_low_after_us_ 10000 0
+pin_15_alone_high_after_us_ 10000 1
+pin_26_pulled_up_first 41
+pin_26_pulled_up_always 41
+pin_26_pulled_down_first 54
+pin_26_pulled_down_always 54
+pin_26_both_from_low 0
+pin_26_both_from_high 1
+pin_26_alone_low_after_us_ 100 0
+pin_26_alone_high_after_us_ 100 1
+pin_26_alone_low_after_us_ 1000 0
+pin_26_alone_high_after_us_ 1000 1
+pin_26_alone_low_after_us_ 10000 0
+pin_26_alone_high_after_us_ 10000 1
+pin_27_pulled_up_first 40
+pin_27_pulled_up_always 40
+pin_27_pulled_down_first 53
+pin_27_pulled_down_always 53
+pin_27_both_from_low 0
+pin_27_both_from_high 1
+pin_27_alone_low_after_us_ 100 0
+pin_27_alone_high_after_us_ 100 1
+pin_27_alone_low_after_us_ 1000 0
+pin_27_alone_high_after_us_ 1000 1
+pin_27_alone_low_after_us_ 10000 0
+pin_27_alone_high_after_us_ 10000 1
+pin_5_rises_2ma_slow 1020
+pin_5_falls_2ma_slow 3
+pin_5_rises_4ma_slow 1020
+pin_5_falls_4ma_slow 3
+pin_5_rises_12ma_fast 1020
+pin_5_falls_12ma_fast 3
+pin_15_rises_4ma_slow 1020
+pin_15_falls_4ma_slow 3
+pin_5_rises_bypassed 1023
+pin_5_falls_bypassed 0
+pin_5_edge_wakes 10
+pin_5_edge_told 14
+pin_15_edge_wakes 10
+pin_15_edge_told 14
+adc_26_up 3922066
+adc_26_up_first 3920
+adc_26_up_least 3920
+adc_26_up_most 3924
+adc_26_down 77234
+adc_26_down_first 77
+adc_26_down_least 77
+adc_26_down_most 78
+adc_26_both 77093
+adc_26_both_first 77
+adc_26_both_least 76
+adc_26_both_most 78
+adc_27_up 3921898
+adc_27_up_first 3868
+adc_27_up_least 3918
+adc_27_up_most 3924
+adc_27_down 76996
+adc_27_down_first 77
+adc_27_down_least 76
+adc_27_down_most 78
+adc_27_both 77046
+adc_27_both_first 77
+adc_27_both_least 76
+adc_27_both_most 78
+adc_low_behind_high 133
+adc_low_again 77
+adc_high_behind_low 3873
+adc_high_again 3920
+i2c_100_edges 20
+i2c_100_low_least 252
+i2c_100_low_most 253
+i2c_100_high_least 178
+i2c_100_high_most 179
+i2c_100_aborted 1
+i2c_100_source 1
+i2c_100_status 6
+i2c_400_edges 20
+i2c_400_low_least 69
+i2c_400_low_most 70
+i2c_400_high_least 46
+i2c_400_high_most 47
+i2c_400_aborted 1
+i2c_400_source 1
+i2c_400_status 6
+i2c_1000_edges 20
+i2c_1000_low_least 33
+i2c_1000_low_most 34
+i2c_1000_high_least 19
+i2c_1000_high_most 20
+i2c_1000_aborted 1
+i2c_1000_source 1
+i2c_1000_status 6
+i2c_scl_low_status_before 6
+i2c_scl_low_status 2
+i2c_scl_low_raw 0
+i2c_scl_low_source 0
+i2c_scl_low_pins 1
+i2c_sda_low_status_before 6
+i2c_sda_low_status 2
+i2c_sda_low_raw 0
+i2c_sda_low_source 0
+i2c_sda_low_pins 2
+driver_100_nobody 1
+driver_100_cycles 17560
+driver_400_nobody 1
+driver_400_cycles 6619
+pins_done 1

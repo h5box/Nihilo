@@ -158,7 +158,8 @@ enum { USB_TUNING = MISSING, USB_STAMP_RAW = MISSING };
     W(PIO, pio_due, 0)                                                                                                 \
     W(DMA, dma_due, 0)                                                                                                 \
     W(SSI, ssi_due, 0)                                                                                                 \
-    W(ROM, rom_due, 0)
+    W(ROM, rom_due, 0)                                                                                                 \
+    W(PADS, pads_due, 0)
 #define TIMED_LIST(W)                                                                                                  \
     W(START, start_due, 0)                                                                                             \
     W(REGULATOR, regulator_due, 0)                                                                                     \
@@ -245,7 +246,11 @@ struct chip {
     bool replan;    /* something in `due` has changed */
 
     uint8_t pin_of[PADS], pad_of[256];
-    uint32_t raw;        /* levels at the input cells */
+    uint32_t raw; /* levels at the input cells */
+    struct {
+        uint32_t seen;  /* what io.seen was up to .. */
+        uint64_t until; /* .. this cycle; the latest first */
+    } before[3];
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */
     uint8_t pull[PADS];
     uint32_t unlatched[2];   /* all: here no pad can be isolated */
