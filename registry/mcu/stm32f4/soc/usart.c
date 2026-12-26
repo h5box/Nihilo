@@ -40,7 +40,7 @@ enum {
 #define NINE BIT(12)
 #define UE BIT(13)
 #define OVER8 BIT(15)
-#define FRAME_BITS (NINE | PCE | PS)
+#define FRAME_BITS (NINE | SEVEN | PCE | PS)
 /* CR2 */
 #define STOP_TWO BIT(13)
 /* CR3 */
@@ -52,15 +52,29 @@ enum {
 #define DMAR BIT(6)
 #define DMAT BIT(7)
 #define CR3_REFUSED 0x22u /* SCEN, IREN; NACK and IRLP say nothing without them */
+/* A chip that has more says so before this file: the bit for frames of 7 bits, and what else its registers know, which
+ * is refused. */
+#ifndef SEVEN
+#define SEVEN 0u
+#define CR1_MORE 0u
+#define CR2_MORE 0u
+#define CR3_MORE 0u
+#define SAY_CR1_MORE "a reserved bit of USART_CR1"
+#define SAY_CR2_MORE "a reserved bit of USART_CR2"
+#define SAY_CR3_MORE "a reserved bit of USART_CR3"
+#else
+#undef OVER8
+#define OVER8 0u
+#endif
 
-static const uint8_t usart_blocks[USARTS] = {B_USART1, B_USART2, B_USART3, B_UART4, B_UART5, B_USART6};
-static const uint8_t usart_irqs[USARTS] = {IRQ_USART1, IRQ_USART2, IRQ_USART3, IRQ_UART4, IRQ_UART5, IRQ_USART6};
+static const uint8_t usart_blocks[USARTS] = {USART_BLOCKS};
+static const uint8_t usart_irqs[USARTS] = {USART_IRQS};
 #define USART_NAME blocks[usart_blocks[n]].name
 
 /* --------------------------------------------------------------- settings */
 
 static uint32_t word_bits(const usart *u) {
-    return u->cr1 & NINE ? 9 : 8;
+    return u->cr1 & NINE ? 9 : u->cr1 & SEVEN ? 7 : 8;
 }
 static uint32_t stop_bits(const usart *u) {
     return u->cr2 & STOP_TWO ? 2 : 1;
@@ -112,8 +126,8 @@ static void usart_tell(nh_part *p, chip *c, int n) {
         irq_line(p, c, usart_irqs[n], on);
     }
     /* RM 30.3.13 */
-    dma_ask(p, c, REQ_USART1_TX + n, (u->cr3 & DMAT) && transmits(u) && !u->waiting);
-    dma_ask(p, c, REQ_USART1_RX + n, (u->cr3 & DMAR) && u->received);
+    dma_ask(p, c, USART_SENDS(n), (u->cr3 & DMAT) && transmits(u) && !u->waiting);
+    dma_ask(p, c, USART_RECEIVES(n), (u->cr3 & DMAR) && u->received);
     if (u->cr3 & RTSE)
         pad_out(p, c, usart_blocks[n], SIG_RTS);
 }
@@ -371,7 +385,9 @@ static void usart_write_cr1(nh_part *p, chip *c, int n, uint32_t value) {
         refuse(p, "the mute mode of a serial port (RWU in USART_CR1)");
     if (usart_busy(u) && ((old & ~value & (UE | TE)) || ((old ^ value) & (FRAME_BITS | OVER8))))
         nh_fault(p, "%s_CR1 changes while a character is being sent, which spoils it (RM 30.3.2)", USART_NAME);
-    u->cr1 = value & 0xbffd;
+    if (value & CR1_MORE)
+        refuse(p, SAY_CR1_MORE);
+    u->cr1 = value & (0x3ffd | OVER8 | SEVEN);
     if (transmits(u) && (old & (UE | TE)) != (UE | TE))
         u->preamble = true;
     if (!transmits(u) && (old & (UE | TE)) == (UE | TE))
@@ -427,12 +443,16 @@ static void usart_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value
             refuse(p, "LIN or a clock of a serial port (LINEN, CLKEN in USART_CR2)");
         if (value & BIT(12))
             refuse(p, "half a stop bit, which is for smart cards (STOP in USART_CR2)");
+        if (value & CR2_MORE)
+            refuse(p, SAY_CR2_MORE);
         u->cr2 = value & (STOP_TWO | 0x76f);
         break;
     case USART_CR3:
         value = merged(u->cr3, value, at, bytes);
         if (value & CR3_REFUSED)
             refuse(p, "smart cards and IrDA of a serial port (USART_CR3)");
+        if (value & CR3_MORE)
+            refuse(p, SAY_CR3_MORE);
         u->cr3 = value & 0xfff & ~CR3_REFUSED;
         break;
     case USART_GTPR:

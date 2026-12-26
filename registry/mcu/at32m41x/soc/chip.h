@@ -24,18 +24,26 @@ enum { AHB1, APB1 = 4, APB2, FREE, BUSES };
 /* The program for layouts finds another one for such a list each time. */
 /* clang-format off */
 #define CLOCKED_LIST(W) \
-    W(SWITCH, switch_due, 0) W(WWDG, wwdg_due, 0)
+    W(SWITCH, switch_due, 0) \
+    W(TIM, timer_due, 0) W(TMR3, timer_due, 1) W(TMR4, timer_due, 2) W(TMR6, timer_due, 3) W(TMR7, timer_due, 4) \
+    W(TMR9, timer_due, 5) W(TMR10, timer_due, 6) W(TMR11, timer_due, 7) \
+    W(DMA1, dma_due, 0) W(ADC1, adc_due, 0) W(ADC2, adc_due, 1) W(SPI1_END, spi_unheard, 0) \
+    W(SPI2_END, spi_unheard, 1) W(WWDG, wwdg_due, 0)
 #define TIMED_LIST(W) \
     W(START, start_due, 0) W(RELEASE, release_due, 0) W(HSI, oscillator_due, 0) W(HSE, oscillator_due, 1) \
     W(PLL, oscillator_due, 2) W(LSI, oscillator_due, 3) W(LSE, oscillator_due, 4) W(RTC, rtc_due, 0) \
     W(VOLTAGE, voltage_due, 0) W(RESET, reset_due, 0) W(FLASH, flash_due, 0) W(IWDG, iwdg_due, 0) \
+    W(USART1_TX, usart_send_due, 0) W(USART2_TX, usart_send_due, 1) W(USART1_RX, usart_receive_due, 0) \
+    W(USART2_RX, usart_receive_due, 1) W(I2C1, i2c_due, 0) W(I2C2, i2c_due, 1) \
     W(IWDG_UPDATE, iwdg_updated, 0) W(CRYSTAL, crystal_due, 0) W(FUNCTIONS, functions_due, 0)
 /* clang-format on */
 #define WAIT_NUMBER(name, ...) WAIT_##name,
 enum { CLOCKED_LIST(WAIT_NUMBER) CLOCKED, BEFORE_TIMED = CLOCKED - 1, TIMED_LIST(WAIT_NUMBER) WAITS };
 
 /* TMR1, 3, 4, 6, 7, 9, 10 and 11 in this order */
-enum { TIMERS = 8, USARTS = 2, SPIS = 2 };
+enum { TIMERS = 8, USARTS = 2, SPIS = 2, I2CS = 2, ADCS = 2, COMPARATORS = 0 };
+enum { DMAS = 1, DMA_CHANNELS = 7, DMA_ALL = DMAS * DMA_CHANNELS };
+#define TIMERS_AS_IN_G0 /* their registers */
 
 /* The lines of EXINT that there are: 18 is none (RM 8.1). */
 #define EXTI_LINES 0x7bffffu
@@ -46,7 +54,12 @@ enum { TIMERS = 8, USARTS = 2, SPIS = 2 };
 /* ES 1.3.2: from the reset until the program begins */
 #define PULLED_IN_RESET(pad) ((pad) == PB8)
 
+#include "mcu/stm32/soc/i2c.h"
+#include "mcu/stm32/soc/timer.h"
 #include "mcu/stm32f4/soc/shared.h"
+
+/* One pin supplies all of it (DS table 8). */
+#define PIN_VDDA PIN_VDD
 
 /* The pads of the crystal */
 #define HSE_IN PF0
@@ -54,12 +67,74 @@ enum { TIMERS = 8, USARTS = 2, SPIS = 2 };
 
 /* What the shared files call the blocks and interrupts of ST */
 enum { B_RCC = B_CRM, B_SYSCFG = B_SCFG, B_PWR = B_PWC, B_WWDG = B_WWDT, B_IWDG = B_WDT, B_RTC = B_ERTC };
-enum { IRQ_RCC = IRQ_CRM, IRQ_WWDG = IRQ_WWDT };
+enum { IRQ_RCC = IRQ_CRM, IRQ_WWDG = IRQ_WWDT, IRQ_ADC = IRQ_ADC1_2 };
 
 /* Signals that the STM32F4 does not have, and Artery's names for those of a debugger */
 enum { SIG_STB = SIG_RX + 1 };
 enum { SIG_OUT };
 enum { SIG_SWDIO = SIG_JTMS_SWDIO, SIG_SWCLK = SIG_JTCK_SWCLK, SIG_SWO = SIG_JTDO_SWO };
+
+/* RM table 9-3: what asks for DMA */
+#define DMA_OF_ADC(n) ((n) ? 36 : 5)
+enum { DMA_I2C1_RX = 16, DMA_I2C2_RX = 18, DMA_USART1_RX = 24, DMA_SPI1_RX = 10 };
+#define USART_BLOCKS B_USART1, B_USART2
+#define USART_IRQS IRQ_USART1, IRQ_USART2
+#define USART_RECEIVES(n) (DMA_USART1_RX + 2 * (n))
+#define USART_SENDS(n) (DMA_USART1_RX + 1 + 2 * (n))
+#define SPI_BLOCKS B_SPI1, B_SPI2
+#define SPI_IRQS IRQ_SPI1, IRQ_SPI2
+#define SPI_RECEIVES(n) (DMA_SPI1_RX + 2 * (n))
+#define SPI_SENDS(n) (DMA_SPI1_RX + 1 + 2 * (n))
+/* Channel 2 of TMR9 stands apart. */
+#define CHANNEL_REQUEST(has, channel) ((has)->block == B_TMR9 && (channel) == 1 ? 124 : (has)->dma_channels + (channel))
+#define dma_irq(unit, k) (IRQ_DMA1_CHANNEL1 + (k))
+
+/* name, channels, complementary outputs, break inputs, bits of the repetition counter, 32 bits, counts both ways, has
+ * slave modes; interrupts for breaks, overflow, triggers and compare; requests of the first channel, of the overflow,
+ * of the trigger and of the Hall event: RM tables 1-3, 9-3 and 14-1 */
+/* The program for layouts finds another one for such a list each time. */
+/* clang-format off */
+#define TIMER_LIST(T) \
+    T(TMR1, 4, 4, 2, 8, false, true, true, TMR1_BRK_TMR9, TMR1_OVF_TMR10, TMR1_TRG_HALL_TMR11, TMR1_CH, 42, 46, 47, 48) \
+    T(TMR3, 4, 0, 0, 0, false, true, true, TMR3, TMR3, TMR3, TMR3, 61, 65, 66, 0) \
+    T(TMR4, 4, 0, 0, 0, false, true, true, TMR4, TMR4, TMR4, TMR4, 67, 71, 127, 0) \
+    T(TMR6, 0, 0, 0, 0, false, false, false, TMR6_DAC, TMR6_DAC, TMR6_DAC, TMR6_DAC, 0, 8, 0, 0) \
+    T(TMR7, 0, 0, 0, 0, false, false, false, TMR7, TMR7, TMR7, TMR7, 0, 9, 0, 0) \
+    T(TMR9, 2, 2, 1, 8, false, true, true, TMR1_BRK_TMR9, TMR1_BRK_TMR9, TMR1_BRK_TMR9, TMR1_BRK_TMR9, 78, 79, 80, 81) \
+    T(TMR10, 1, 1, 1, 8, false, true, false, TMR1_OVF_TMR10, TMR1_OVF_TMR10, TMR1_OVF_TMR10, TMR1_OVF_TMR10, 82, 83, 0, 0) \
+    T(TMR11, 1, 1, 1, 8, false, true, false, TMR1_TRG_HALL_TMR11, TMR1_TRG_HALL_TMR11, TMR1_TRG_HALL_TMR11, \
+      TMR1_TRG_HALL_TMR11, 84, 85, 0, 0)
+/* clang-format on */
+#define TRGOUT2EN BIT(31)
+#define TRGO2_ON(t) ((t)->cr2 & TRGOUT2EN)
+
+/* What a pad does while somebody hears of its pulses as a whole, see timer.c */
+#define PULSES ((nh_out)0x55)
+
+/* The converters: thresholds after a reset, the bits of ADC_CTRL1 and ADC_CTRL2 that stay, and DS table 42, tSTAB. A
+ * failed trigger (TCF) does not occur here: the manual does not say when it does. */
+#define ADC_REQUEST(n) DMA_OF_ADC(n)
+#define ADC_THRESHOLDS 0xffffu
+#define ADC_CR1_BITS 0x1fc0ffffu
+#define ADC_CR2_BITS 0xbfbf0f03u
+#define ADC_WAKES(c) ((nh_time)42 * adc_cycles(c) * (c)->rcc.hclk / 1000)
+typedef struct adc {
+    uint32_t sr, cr1, cr2, smpr[2], smpr3, jofr[4], htr, ltr, sqr[3], jsqr, jdr[4], dr, ovsp;
+    uint8_t doing;
+    bool sampled;
+    bool asks, frozen;          /* a request for DMA; it makes no more of them */
+    uint8_t left[2], rank[2];   /* conversions, for each group */
+    uint32_t code;              /* the last sample, or what became of several */
+    uint32_t sum[2], taken[2];  /* oversampling */
+    uint16_t each[16];          /* ADCx_ODT1 to ADCx_ODT16 */
+    nh_time steady, calibrates; /* when RDY comes after ADCEN; the end of a calibration */
+    uint64_t begun, period;     /* the cycle in which its present step ends; its clock, in fs */
+    uint64_t checked;           /* the clock that has been compared with its limits */
+    uint32_t digital;           /* channels whose pins are not analog, which has been told */
+} adc;
+
+/* Numbers of the ports for messages, see talk.c */
+enum { TALK_SPI = USARTS, TALKS = TALK_SPI + SPIS };
 
 struct chip {
     nh_cortex core; /* has to be first */
@@ -75,7 +150,9 @@ struct chip {
     uint16_t raw[PORTS]; /* levels at the input cells */
     uint8_t drive[PADS]; /* what the pads do now, as nh_out */
     uint8_t pull[PADS];
-    bool nrst; /* the level of the reset pin */
+    uint8_t heard[PADS];     /* whether pulse trains are: 0 unknown, 1 no, 2 yes */
+    uint8_t wired[TALKS][4]; /* what the runtime knows about the ports for messages, see talk.c */
+    bool nrst;               /* the level of the reset pin */
     uint32_t reset_flags, reset_wanted;
     bool powered; /* the core has started once since the supply came */
     bool held;    /* the chip is in reset */
@@ -119,12 +196,33 @@ struct chip {
     struct {
         uint32_t imr, emr, rtsr, ftsr, swier, pr;
     } exti;
+    usart usart[USARTS];
+    spi spi[SPIS];
+    struct {
+        i2c i2c[I2CS];
+    } comms;
     iwdg iwdg;
     wwdg wwdg;
+    timer tim[TIMERS];
     struct {
-        bool moves, bad; /* it uses the bus now, and has met an error */
+        uint32_t isr[DMAS], ccr[DMA_ALL], left[DMA_ALL], par[DMA_ALL], mar[DMA_ALL];
+        uint32_t mux[DMA_ALL], block[DMA_ALL], done[DMA_ALL];
+        uint32_t asks[4], pulses[4];     /* requests by number */
+        bool moves, bad;                 /* it uses the bus now, and has met an error */
+        uint32_t chosen[DMA_ALL], table; /* the multiplexer as written; `mux` is what it does */
     } dma;
+    adc adc[ADCS];
+    uint32_t adc_ccr;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
+
+/* timer.c, for the pads: whether a signal of timer n is told as a pulse train; the pads of some may have changed. */
+static bool timer_pulses(const chip *c, int n, int signal);
+static void timers_rewired(nh_part *p, chip *c);
+static void timer_due(nh_part *p, chip *c, int n);
+static void timer_sync(nh_part *p, chip *c, int n);
+static void timer_plan(nh_part *p, chip *c, int n);
+static uint32_t adc_cycles(const chip *c); /* a period of the converters' clock in cycles of HCLK */
+static const block_kind timer_kind;
 
 #endif

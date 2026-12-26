@@ -38,7 +38,7 @@ enum { PAD_LIST(PAD_NUMBER) };
 /* The signals of a block, each kind counts its own from 0. The last one stands for those that
  * nothing here knows. */
 enum { SIGNALS = 12, SIG_OTHER = SIGNALS - 1 };
-enum { SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_CH1N, SIG_CH2N, SIG_CH3N, SIG_ETR, SIG_BKIN, SIG_CH4N, SIG_BKIN2 };
+enum { SIG_CH1, SIG_CH2, SIG_CH3, SIG_CH4, SIG_CH1N, SIG_CH2N, SIG_CH3N, SIG_CH4N, SIG_ETR, SIG_BKIN, SIG_BKIN2 };
 enum { SIG_TX, SIG_RX, SIG_CTS, SIG_RTS, SIG_CK };
 enum { SIG_SCK, SIG_MISO, SIG_MOSI, SIG_NSS };
 enum { SIG_SCL, SIG_SDA, SIG_SMBA };
@@ -88,27 +88,6 @@ typedef struct port {
     uint8_t lock_step;
     uint16_t hdrv; /* GPIOx_HDRV of an AT32 */
 } port;
-
-/* A timer: four channels, the external trigger and the break */
-enum { INPUTS = 6 };
-typedef struct timer {
-    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr, dcr;
-    uint32_t cnt, psc, arr, repeat, ccr[4];
-    uint32_t psc_now, arr_now, repeat_left, ccr_now[4], ccmr_now[2], ccer_now; /* preloaded ones in use */
-    uint32_t top;                                                              /* the highest count it can hold */
-    uint32_t divider;   /* cycles of HCLK per clock of the prescaler */
-    uint32_t tick;      /* cycles, or edges of an external clock, since the last count */
-    uint64_t base;      /* cycle */
-    uint64_t turned[4]; /* cycles in which OCxREF changed */
-    uint64_t broke;     /* cycle in which MOE went */
-    uint64_t settles[INPUTS];
-    uint8_t ref;                  /* OCxREF */
-    uint8_t oc;                   /* levels of the outputs as told to others */
-    uint8_t raw, input;           /* inputs before and after their filters */
-    uint8_t captured[4], divided; /* edges since the last that counted */
-    bool breaking;                /* the break input is active */
-    bool clocked, down, trigger, told_cen;
-} timer;
 
 typedef struct usart {
     uint32_t cr1, cr2, cr3, brr, gtpr;
@@ -277,8 +256,6 @@ static int exti_irq(int line);
 static void dma_ask(nh_part *p, chip *c, int request, bool on);
 static void dma_pulse(nh_part *p, chip *c, int request);
 static void dma_forget(chip *c, int request);
-/* Items that the stream which serves a request still has to move, ~0 without one */
-static uint32_t dma_left(const chip *c, int request);
 
 /* adc.c: a timer tells something, see there; which of it somebody waits for; a line of EXTI; the DMA
  * has made the last transfer of a block for a request. */

@@ -45,6 +45,10 @@ static nh_out alternate(nh_part *p, chip *c, int pad) {
         nh_out out = b->kind->out && f->signal != SIG_OTHER ? b->kind->out(c, b->n, f->signal) : NH_Z;
         if (out == NH_Z)
             continue;
+#ifdef PULSES
+        if (b->kind == &timer_kind && timer_pulses(c, b->n, f->signal))
+            out = PULSES;
+#endif
         if (result != NH_Z)
             nh_fault(p, "two peripherals drive " PAD_FORMAT " at the same time", PAD_NAME(pad));
         result = out;
@@ -56,6 +60,10 @@ static void pad_drives(nh_part *p, chip *c, int pad, nh_out drive) {
     if (c->drive[pad] == drive)
         return;
     c->drive[pad] = (uint8_t)drive;
+#ifdef PULSES
+    if (drive == PULSES) /* timer.c starts them */
+        return;
+#endif
     nh_drive(p, c->pin_of[pad], drive);
 }
 
@@ -383,6 +391,10 @@ static void gpio_configure(nh_part *p, chip *c, int n, uint32_t *word, uint32_t 
     for (int bit = 0; bit < 16; bit++)
         if (changed >> bit & 1)
             pad_refresh(p, c, 16 * n + bit);
+#ifdef PULSES
+    if (changed && (functions_change || word == &port->otyper))
+        timers_rewired(p, c);
+#endif
     /* The two wires of SWD are the function 0 of PA13 and PA14. */
     for (int pad = 13; n == 0 && functions_change && pad <= 14; pad++)
         if (changed >> pad & 1)
@@ -537,6 +549,9 @@ static const block_kind exti_kind = {.read = exti_read, .write = exti_write, .re
 static void pads_find(nh_part *p, chip *c) {
     memset(c->pin_of, NO_PIN, sizeof c->pin_of);
     memset(c->pad_of, NO_PAD, sizeof c->pad_of);
+#ifdef PULSES
+    memset(c->heard, 0, sizeof c->heard);
+#endif
     for (int pad = 0; pad < PADS; pad++) {
         if (pin_texts[pad][0] < '0' || pin_texts[pad][0] > '9')
             continue;

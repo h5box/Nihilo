@@ -98,6 +98,45 @@ enum {
     REQUESTS,
 };
 
+/* A timer: four channels, the external trigger and the break */
+enum { INPUTS = 6 };
+typedef struct timer {
+    uint32_t cr1, cr2, smcr, dier, flags, ccmr[2], ccer, bdtr, dcr;
+    uint32_t cnt, psc, arr, repeat, ccr[4];
+    uint32_t psc_now, arr_now, repeat_left, ccr_now[4], ccmr_now[2], ccer_now; /* preloaded ones in use */
+    uint32_t top;                                                              /* the highest count it can hold */
+    uint32_t divider;   /* cycles of HCLK per clock of the prescaler */
+    uint32_t tick;      /* cycles, or edges of an external clock, since the last count */
+    uint64_t base;      /* cycle */
+    uint64_t turned[4]; /* cycles in which OCxREF changed */
+    uint64_t broke;     /* cycle in which MOE went */
+    uint64_t settles[INPUTS];
+    uint8_t ref;                  /* OCxREF */
+    uint8_t oc;                   /* levels of the outputs as told to others */
+    uint8_t raw, input;           /* inputs before and after their filters */
+    uint8_t captured[4], divided; /* edges since the last that counted */
+    bool breaking;                /* the break input is active */
+    bool clocked, down, trigger, told_cen;
+} timer;
+
+/* The blocks and interrupts of the serial ports, and what they ask the DMA with */
+#define USART_BLOCKS B_USART1, B_USART2, B_USART3, B_UART4, B_UART5, B_USART6
+#define USART_IRQS IRQ_USART1, IRQ_USART2, IRQ_USART3, IRQ_UART4, IRQ_UART5, IRQ_USART6
+#define USART_SENDS(n) (REQ_USART1_TX + (n))
+#define USART_RECEIVES(n) (REQ_USART1_RX + (n))
+#define SPI_BLOCKS B_SPI1, B_SPI2, B_SPI3
+#define SPI_IRQS IRQ_SPI1, IRQ_SPI2, IRQ_SPI3
+#define SPI_SENDS(n) (REQ_SPI1_TX + (n))
+#define SPI_RECEIVES(n) (REQ_SPI1_RX + (n))
+
+/* Those of the converters: requests, thresholds after a reset, the bits of their registers, and how long they take to
+ * wake up (DS table 67, tSTAB) */
+#define ADC_REQUEST(n) (REQ_ADC1 + (n))
+#define ADC_THRESHOLDS 0xfffu
+#define ADC_CR1_BITS 0x07c0ffffu
+#define ADC_CR2_BITS 0x3f3f0f03u
+#define ADC_WAKES(c) (3 * NH_US)
+
 /* A stream of a DMA controller */
 enum { STREAMS = 8 };
 typedef struct stream {
@@ -307,6 +346,9 @@ struct chip {
     dac dac;
     uint32_t shares[IRQS]; /* who asks for an interrupt that several have */
 };
+
+/* dma.c: items that the stream which serves a request still has to move, ~0 without one */
+static uint32_t dma_left(const chip *c, int request);
 
 /* usb.c: PA9, where VBUS may be, has another level. */
 static bool usb_listens(const chip *c);

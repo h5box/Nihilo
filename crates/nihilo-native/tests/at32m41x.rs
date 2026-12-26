@@ -8,7 +8,7 @@ use std::sync::LazyLock;
 
 static M412: LazyLock<Lab> = LazyLock::new(|| {
     // While blocks are missing, some functions of the shared files have no caller yet.
-    Lab::new("at32m41x", "m412", "at32m412", &["-Wno-unused-function"], &[], Some("mcu/stm32f4"))
+    Lab::new("at32m41x", "m412", "at32m412", &[], &[], &["mcu/stm32f4", "mcu/stm32"])
 });
 
 macro_rules! model {

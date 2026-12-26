@@ -20,11 +20,14 @@
 #include "soc/power.c"
 #include "soc/flash.c"
 #include "soc/dma.c"
+#include "soc/dmamux.c"
 #include "soc/timer.c"
 #ifdef CHIP_IS_G0
+#include "soc/timer_g0.c"
 #include "soc/adc_g0.c"
 #include "soc/debug_g0.c"
 #else
+#include "soc/timer_g4.c"
 #include "soc/adc.c"
 #include "soc/dac.c"
 #include "soc/opamp.c"
@@ -37,6 +40,7 @@
 #include "soc/talk.c"
 #include "soc/usart.c"
 #include "soc/spi.c"
+#include "soc/i2c_lines.c"
 #include "soc/i2c.c"
 #include "soc/watchdog.c"
 #ifndef CHIP_IS_G0

@@ -22,6 +22,7 @@
 #include "soc/i2c.c"
 #include "soc/timer.c"
 #include "soc/adc.c"
+#include "soc/adc_own.c"
 #include "soc/dac.c"
 #include "soc/spi.c"
 #include "soc/can.c"
