@@ -1,0 +1,7 @@
+- `DBZ` (SOT-23-3) pinout is `1=REF, 2=CATHODE, 3=ANODE` (all `analog` per shunt reference rule), opposite of `ATL431`.
+- `amps` is `20 mA` from `5.1` Absolute Maximum Ratings `IK` (`-20..20 mA`, p4); Recommended Operating Conditions `IK` is `0.1..15 mA`.
+- `output_voltage` records 25 C values per `forms.md` (`TLV431B`: `1.234/1.24/1.246 V`; `TLV431A`: `1.228/1.24/1.252 V`). Full `-40..85 C` ranges are `1.224..1.259 V` (BI) and `1.215..1.265 V` (AI).
+- `drift` is `-` (`VREF(dev)` is `6` typ / `20` max mV for `-40..85 C`, not in `ppm/C`).
+- `line_regulation` prints `-1.5` typ / `-2.7` max mV/V (`VKA = VREF to 6 V`, recorded unsigned so `typ <= most`).
+- `TLV431BIDBZR` has `IK(min)` max `100 uA` (p7); `TLV431AIDBZR` has `80 uA` (p6).
+- `TLV431`, C/Q temp grades, and other packages share this datasheet and are omitted.

@@ -1,0 +1,11 @@
+part,what,pin,low,high,page
+all,amps,,-,20mA,4
+all,absolute,REF,-,-,-
+all,absolute,CATHODE,-,7V,4
+all,absolute,ANODE,-,-,-
+all,operating,CATHODE,-,6V,4
+all,watts,,-,-,-
+all,theta-ja,,-,206C/W,4
+all,junction,,-,150C,4
+all,ambient,,-40C,85C,4
+all,esd-hbm,,-,2000V,4

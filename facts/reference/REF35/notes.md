@@ -1,0 +1,7 @@
+- `EN` and `VREF` absolute max are `IN + 0.3 V or 6.5 V, whichever is lower` (p4 fn 2), recorded with `high = 6.5V`, `over-supply = 0.3V`, and `counts_from = IN` (`NR` is absent from `6.1`).
+- `operating` `VIN` min (`VOUT + VDO`) and `EN` max (`IN`) are formulas, so `-` (p4). `6.1` gives `TA = -55..125 C` (no `TJ`).
+- `line_regulation` uses the `VREF >= 2.5 V` row (`40/120 ppm/V`, `-40..105 C`, p5) applicable to both `2.5 V` and `3.3 V`.
+- `quiescent_current` mixes `typ = 0.65 uA` (25 C) and `most = 2.6 uA` (`-40..125 C`; max is `0.9 uA` at 25 C, `1.3 uA` at 85 C); `shutdown_current` max is `0.5 uA` (`-40..125 C`; `0.1 uA` at 25 C).
+- `short_current` records sourcing `33 mA` typ (`VREF = 0 V`); sinking is `21 mA` typ (`VREF = VIN`, p5).
+- `enable_high` (`0.7 x VIN`) and `enable_low` (`0.3 x VIN`) are in `xVCC`; p5 explicitly states `Active mode (EN = 1 or Float)` (`enable_open = on`).
+- `theta_jc_bottom` is `-` (`6.4` prints `N/A`); `YBH` WCSP and other voltage options are omitted.

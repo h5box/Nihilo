@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,TLV431x Low-Voltage Adjustable Precision Shunt Regulator,,,,,1
+document,SLVS139Z,,,,,1
+revision,Z,,,,,1
+date,JUNE 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv431.pdf,,,,,-
+sha256,9b36983cf517635e099268539579a99b6bd69384e2e0b020b4690029b50eb2f6,,,,,-
+pages,58,,,,,-
+number,TLV431BIDBZR,SOT-23,-40C..85C,reel 3000,-,30
+number,TLV431AIDBZR,SOT-23,-40C..85C,reel 3000,accuracy=1%,28

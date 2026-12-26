@@ -1,0 +1,7 @@
+- `EN` absolute max is `-0.3 V` to `IN + 0.3 V` (p5); recorded via `over-supply` and `counts_from = IN`.
+- `operating` `IN` min (`VOUT + VDO`) and `EN` max (`IN`) are formulas, so left as `-` (p5).
+- `6.1` gives `TA = -55..150 C` (no `TJ` rating printed, so `junction` and `junction_most` are `-`).
+- `sink_current` is `10 mA` max (`IL = -10..10 mA`, p6); `REF3425` sinking load reg is `40/70 ppm/mA`, `REF3433` is `48/84 ppm/mA` (only sourcing `20/30 ppm/mA` is requested).
+- `line_regulation` uses `VDO = 50 mV` per footnote 2 (p7).
+- `theta_jc_bottom` is `-` (`6.4` prints `N/A`; `DBV0006A` has no exposed pad).
+- `REF34xxT` (no-EN pinout) and other voltage options share this datasheet and are omitted.

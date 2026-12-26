@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,REF34xx Low-Drift Low-Power Small-Footprint Series Voltage Reference,,,,,1
+document,SBAS804G,,,,,1
+revision,G,,,,,1
+date,APRIL 2026,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ref34.pdf,,,,,-
+sha256,44897a570988330b3b0b0ef18ace061993b1055bc5e581cce8b67712b16106e6,,,,,-
+pages,29,,,,,-
+number,REF3425IDBVR,SOT-23-6,-40C..125C,reel 3000,-,24
+number,REF3433IDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.3V,24

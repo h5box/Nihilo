@@ -1,0 +1,7 @@
+pad,name,kind
+1,GND_F,ground
+2,GND_S,ground
+3,EN,input
+4,IN,power-in
+5,OUT_S,analog
+6,OUT_F,power-out

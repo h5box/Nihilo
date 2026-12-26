@@ -1,0 +1,8 @@
+- `amps` records `150mA` from Absolute Maximum Ratings `IKA` (p3, per `forms.md`: shunt cathode current of maximum ratings); Recommended Operating Conditions `IKA` is `0.035..100 mA`.
+- All three pins are `analog` per `forms.md` shunt reference rule (`ANODE` is the voltage reference point in `5.1`, p3).
+- `operating` `CATHODE` `low` is `-` (`5.3` prints formula `Vref`).
+- `accuracy` (`-0.5..0.5 %`) comes from p1 Features ("Reference Voltage Tolerances at 25 C: 0.5% for B Grade"); `output_voltage` (`2487/2500/2512 mV`) is from `5.6` `ATL431Bx` (p4).
+- `drift` is `-` (`VI(dev)` is printed in mV: `5` typ / `15` max for `-40..85 C`, not in `ppm/C`).
+- `line_regulation` prints `-0.4` typ / `-2.7` max mV/V for `delta VKA = 10 V - Vref` (recorded unsigned so `typ <= most`); for `36 V - 10 V` it is `-0.1 / -2 mV/V`.
+- `output_capacitor` is `-` (p1 states stable with no capacitive load; stability plot shows `0.0001..10 uF`).
+- `ATL431A` and `ATL432` (different pinout) share this datasheet and are omitted since only `ATL431BIDBZR` is listed.

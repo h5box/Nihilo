@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,-
+title,REF35 Ultra Low-Power High-Precision Voltage Reference,,,,,1
+document,SNAS809C,,,,,1
+revision,C,,,,,1
+date,SEPTEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/ref35.pdf,,,,,-
+sha256,a3ba3224bd4fb37a551b3f15aa492713af0734511488d930926c6727a2e31dd4,,,,,-
+pages,44,,,,,-
+number,REF35250QDBVR,SOT-23-6,-40C..125C,reel 3000,-,34
+number,REF35330QDBVR,SOT-23-6,-40C..125C,reel 3000,output_voltage=3.3V,35

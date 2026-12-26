@@ -1,0 +1,12 @@
+item,value,case,ambient,packing,differs,page
+maker,Maxim Integrated Products,,,,,-
+title,MAX803/MAX809/MAX810 3-Pin Microprocessor Reset Circuits,,,,,1
+document,19-0344,,,,,1
+revision,4,,,,,1
+date,12/99,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/38c6f3a554fa49bda510153da8a4f3b6.pdf,,,,,-
+sha256,5f852a30287978af7972a48288cdf685fc62473ce4a566e08c9fc2107aae1f5a,,,,,-
+pages,8,,,,,-
+number,MAX809TEUR+T,SOT-23,-40C..105C,reel 2500,-,1
+number,MAX809SEUR+T,SOT-23,-40C..105C,reel 2500,threshold=2.93V,1
+number,MAX809LEUR+T,SOT-23,-40C..105C,reel 2500,threshold=4.63V,1
