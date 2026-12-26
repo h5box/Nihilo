@@ -38,7 +38,7 @@ The state of a097bb619, all sixteen parts of its tests green, and in `main`. Onl
 | devices from a wish | 6 of 7 fit | 8 of 9: a greenhouse window and the main board of a walking duck came, both with remarks; the car is still unfit in its third version, by one fault of its firmware |
 | four systems | none could simulate an Arm chip on Windows | the same 813 files on Windows, macOS and both kinds of Linux, byte for byte, Arm chips among them |
 | parts | 677 numbers, 367 packages | 683 numbers, 372 packages |
-| real chips | the ESP32-C3 only | an RP2040 as well, the first Arm chip: 51 of 67 short sequences take exactly the cycles of the simulation, the other 16 one to three more or fewer for each access to what stands around the processor. Its drivers ran there at the first try without a wrong byte |
+| real chips | the ESP32-C3 only | an RP2040 as well, the first Arm chip: 51 of 67 short sequences took exactly the cycles of the simulation, and all 67 do since its model was corrected by what it said. Its drivers ran there at the first try without a wrong byte |
 | programs of others | | four examples of ESP-IDF, TinyUSB, the SDK of the RP2350 and the firmware of the ODrive run unchanged on GitHub in every train |
 
 ## What was asked for

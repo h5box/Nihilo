@@ -22,7 +22,7 @@ gets it to files that one may order. It is reached when
    real board, which is put off, no board is bought for now);
 5. of the seven boards on which the router fails most, laid out twice each, twelve of the fourteen runs are complete (six today);
 6. a second of `examples/arm6` takes a tenth of what it takes today, about 200 seconds of one processor;
-7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December ([NEXT.md](NEXT.md), 1.1); ours has to take them over;
+7. the first answers of a real Arm chip: an RP2040 on a small board gave them on 26 December, and ours has taken them over ([docs/TRUTH.md](../docs/TRUTH.md)): done;
 8. a finished board becomes one part of something larger, and the program makes it so by itself: boards without a motor by 28 December, `examples/arm6` as fast as the
    clock by the 31st: [small.md](small.md) (wish of the owner, 26 December);
 9. a cheap Arm chip made for motors, the AT32M412, and the AT32M416 beside it, which has CAN FD: one can design with them by 28 December, and by the 29th the

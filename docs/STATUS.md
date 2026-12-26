@@ -18,9 +18,8 @@ finished, and pass on what concerns yours.
 4. **Parts do what their datasheets say**, mostly with typical numbers. A number that no document gives is an estimate, and the package says so:
    `nihilo explain servo/sts3215` shows that of the servo.
 5. **The time of firmware is counted, not measured.** On the ESP32-C3 80 of 93 short sequences take what the real chip takes, to 1 %. An RP2040, the
-   first Arm chip that was asked, takes exactly the cycles of the simulation in 51 of 67; the other 16 use its ports, its slow bus, the memory of USB or its
-   divider, where one to three cycles for each access are counted wrong. Its drivers take the simulated time to 1 % in 138 of 153 values; 16 readings of the
-   converter take twice as long as simulated, and SPI at 62.5 MHz 22 % longer. For all other chips the cycles come from manuals, and nobody has compared them.
+   first Arm chip that was asked, took exactly the cycles of the simulation in 51 of 67, and in all 67 since its model was corrected by what it had said. Its
+   drivers take the simulated time to 1 % in 141 of 153 values. That is one chip of each kind. For all others the cycles come from manuals, and nobody has compared them.
 6. **The attacks are a list, not everything.** Not on it are mains, surge and burst, a charger that gives 9 to 20 V unasked, vibration, damp and a
    radio nearby. Two faults at the same moment are not played.
 7. **The test of finished boards finds a part of the mistakes** that an assembly line can make: 81 % on `sentinel`, 22 % on `examples/brain`, whose
