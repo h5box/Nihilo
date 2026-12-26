@@ -17,7 +17,7 @@ all,disconnects,-,yes,-,-,1
 all,light_load,-,pin,-,-,2
 all,inductor,1.5uH,2.2uH,4.7uH,-,10
 all,input_capacitor,10uF,-,-,-,10
-all,output_capacitor,10uF,?,-,-,10
+all,output_capacitor,10uF,20uF,-,-,6
 all,enable_high,1.2V,-,-,-,5
 all,enable_low,-,-,0.4V,-,5
 all,enable_rise,-,-,-,-,-

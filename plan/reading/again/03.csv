@@ -1,12 +1,6 @@
 part,file,item,said
 tvs/PRTR5V0U2X,limits.csv,peak-amps,
 step-up/MT3608L,source.csv,MT3608L,
-supervisor/MAX809,source.csv,revision,
-supervisor/MAX809,values.csv,glitch,
-supervisor/MAX809,values.csv,valid_from,
-supervisor/MAX809,values.csv,MAX809TEUR+T: supply_current,
-supervisor/MAX809,values.csv,MAX809LEUR+T: supply_current,
-supervisor/MAX809,case.csv,pitch,
 linear-regulator/HT7333-A,source.csv,revision,
 linear-regulator/HT7333-A,case.csv,pitch,
 linear-regulator/HT7333-A,case.csv,span,
