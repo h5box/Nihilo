@@ -644,6 +644,9 @@ fn i2c_wire_by_wire() {
 fn loads() {
     // LED straight on the supply.
     assert_eq!(with("V3 -- d: Glow -- GND"), ["C020"]);
+    // A hand may stay on a switch. A short that a story makes for a moment is for the story to judge.
+    let through = |what: &str| with(&format!("V3 -- d: Glow -- s\nnet s\nharness {{ x: {what}\ns -- x -- GND }}"));
+    assert_eq!([through("Holds"), through("Shorts")], [vec!["C020".to_string()], vec![]]);
     // 1.5 V over 100 ohm is fine for the LED but not for the output behind it.
     assert_eq!(with("g.Y -- r: Watt(100ohm) -- d: Glow -- GND"), ["C021"]);
     assert_eq!(with("g.Y -- r: Watt(330ohm) -- GND"), ["C021"]);
@@ -1145,6 +1148,18 @@ fn fixed_places() {
     assert_eq!(at("place g at 20mm 20mm; place reg at 19mm 20mm; place reg bottom"), [""; 0]);
     assert_eq!(at("place g at 4mm 36mm"), ["C035"]);
     assert_eq!(at("place g at 39mm 20mm"), ["C035"]);
+    // A socket that stands inside the board, or looks away from its edge: no plug goes in, whatever stands before it.
+    let jack = |place: &str| {
+        let found = check(&format!("use checked\ndevice T {{ {BASE}\nk: Jack\nk.P -- VIN\nk.N -- GND\nboard {{ {place} }} }}")).0;
+        found.into_iter().filter(|d| d.code == "C035").map(|d| (d.message, d.help.unwrap())).collect::<Vec<_>>()
+    };
+    let help = "write `place k edge` and the side, `edge left at 20mm`, or leave the place to the compiler".to_string();
+    assert_eq!(jack("place k at 3mm 20mm"), []);
+    assert_eq!(jack("place k edge left at 20mm"), []);
+    let inside = "k stands where the source puts it and has to reach through an edge of the board but ends 7 mm inside".to_string();
+    assert_eq!(jack("place k at 10mm 20mm"), [(inside, help.clone())]);
+    let away = "k stands where the source puts it and has to reach through an edge of the board but faces none".to_string();
+    assert_eq!(jack("place k at 20mm 20mm rot 45deg"), [(away, help)]);
     // Between the edges there is room, in the rounded corner there is not.
     let corner = |radius: &str| {
         check(&format!("use checked\nuse chip/tiny\ndevice T {{ {BASE}\nboard {{ corner {radius}; place g at 3.2mm 3.2mm }} }}")).0

@@ -639,7 +639,8 @@ remains between them, as under a display on a pin header, unless the lower one n
 opening in the lid; beside each other they need 0.3 mm as well, because parts are not made more
 exactly. In an enclosure the plugs of two sockets, grips included, need room side by side, and
 no body may stand where one of them passes the edge. The pads of a socket at the edge may not
-keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A rounded corner takes room that the size of the
+keep the `edge` of `rules`; then no place helps, but a smaller `edge` does. A socket that the source puts where it does not reach
+through an edge of the board takes no plug, whatever stands before it: `edge` and the side put it there. A rounded corner takes room that the size of the
 board still counts; the message then names the largest `corner` with which the part fits. It also gives
 the room of each part in board coordinates, and `data` does too, with the screws as
 `[x, y, diameter]`.

@@ -117,6 +117,9 @@ fn layout_on(d: &Design, most: &[Most], o: &LayoutOptions, crew: &mut Crew) -> R
         if let Some(why) = placer.excuse(best.expect("there is at least one attempt")) {
             return Err(why);
         }
+        if let Some(what) = missing_wish(d, &first) {
+            crew.say(&what);
+        }
     }
     let mut best = race(d, most, crew, None, &first).expect("one of them has no clashes");
     // Parts that stand as close as the length of their wires wants may leave no way for them.
@@ -194,6 +197,19 @@ pub fn route_cool(d: &Design, placements: Vec<Placement>, seed: u64) -> Layout {
 
 fn threads() -> usize {
     std::thread::available_parallelism().map_or(1, NonZero::get)
+}
+
+/// What the source asks for and none of these arrangements keeps, by the one that comes closest. The tracks take many times as long as
+/// the places: whoever wants to change the source hears of it before.
+fn missing_wish(d: &Design, found: &[Found]) -> Option<String> {
+    if found.iter().any(Found::is_right) {
+        return None;
+    }
+    let closest = found.iter().filter(|f| f.clashes == 0).min_by(|a, b| a.missed.cmp(&b.missed).then(a.cost.total_cmp(&b.cost)))?;
+    let missed = crate::drc::missed(d, &closest.placements);
+    let first = &missed.0.first()?.message;
+    let more = if missed.0.len() > 1 { format!(", and {} more like it", missed.0.len() - 1) } else { String::new() };
+    Some(format!("{first}{more}; unless other places turn up later such a board is refused, and the tracks are laid all the same"))
 }
 
 /// Searches from scratch: half of all attempts, or all of them and some more if none of

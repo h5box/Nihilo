@@ -1104,3 +1104,25 @@ part Wires {
     pin 2 FAR passive
     model { inductor wire P FAR henries 1uH dcr 0.1ohm }
 }
+
+part Shorts {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus shorted 0 0..1 passing instrument "a short"
+    model {
+        switch short P N ron 0.1ohm roff 1Gohm closed shorted
+    }
+}
+
+part Holds {
+    class harness
+    pin 1 P passive
+    pin 2 N passive
+    through P N
+    stimulus pressed 0 0..1 "somebody holds it"
+    model {
+        switch short P N ron 0.1ohm roff 1Gohm closed pressed
+    }
+}

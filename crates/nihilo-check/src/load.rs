@@ -131,7 +131,7 @@ pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usiz
         return out;
     }
     for w in f.ways(net) {
-        if w.part == came_from {
+        if w.part == came_from || is_made_for_a_moment(f, w.part, w.element) {
             continue;
         }
         let ohms = match w.element.kind {
@@ -160,6 +160,13 @@ pub fn sources(f: &Facts, net: NetId, high: bool, came_from: PartId, depth: usiz
         }));
     }
     out
+}
+
+/// A short in the harness that is open until a scenario closes it, and that is undone: what it does the scenario shows.
+fn is_made_for_a_moment(f: &Facts, part: PartId, e: &Element) -> bool {
+    let def = f.d.def(part);
+    let by = e.bind.get("closed").and_then(|name| def.stimuli.iter().find(|s| s.name == *name));
+    e.kind == ElementKind::Switch && !def.on_board() && by.is_some_and(|s| s.passing && s.default.value < 0.5)
 }
 
 /// The lowest breakdown of a clamp is a tenth above its standoff, by the usual tables (14 V and 15.6 V).
