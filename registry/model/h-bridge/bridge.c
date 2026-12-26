@@ -2,8 +2,8 @@
  * estimates that the package names.
  *
  * Two inputs, IN1 and IN2: the output follows that is high, both high brake at ground, and both low let go; or a phase
- * PH and an enable EN: low brakes at ground, high drives from OUT1 to OUT2 with PH low and the other way round. Both as
- * a table of TI's DRV8231 and 7-2 of its DRV8838 have it.
+ * PH and an enable EN: low brakes at ground, high drives in the direction of PH; or a pin MODE that chooses, high for
+ * the phase. As the tables of TI's DRV8231 (8-2), DRV8838 (7-2) and DRV8212 (8-3 and 8-4) have it.
  *
  * The limit of the current: a shunt at ISEN against VREF (PARAM_SENSE_GAIN), a resistor at ILIM (PARAM_LIMIT_CONSTANT),
  * a mirror at IPROPI against VREF (PARAM_MIRROR), or none.
@@ -13,11 +13,23 @@
 #include "motor-driver/h-bridge/h_bridge.h"
 
 #if defined PIN_PH && defined PIN_EN
-#define ONE PIN_EN
-#define TWO PIN_PH
+#define ONE PIN_PH
+#define TWO PIN_EN
+#define PHASE(p) true
+#elif defined PIN_MODE
+#define ONE PIN_IN1_PH
+#define TWO PIN_IN2_EN
+#define PHASE(p) nh_level(p, PIN_MODE)
 #else
+#define PHASE(p) false
 #define ONE PIN_IN1
 #define TWO PIN_IN2
+#endif
+#ifdef PARAM_AHEAD
+/* Whether the phase is high to drive from OUT1 to OUT2: makers have it either way. */
+#define AHEAD(p) (nh_param(p, PARAM_AHEAD) > 0)
+#else
+#define AHEAD(p) true
 #endif
 #if defined PIN_ISEN
 #define BOTTOM PIN_ISEN
@@ -117,16 +129,18 @@ static void go_on(nh_part *p, chip *s) {
     if (!s->powered)
         return;
     kind k = numbers(p);
-    bool one = nh_level(p, ONE), two = nh_level(p, TWO);
+    bool one = nh_level(p, ONE), two = nh_level(p, TWO), phase = PHASE(p);
+    bool asks = phase ? two : one != two;
 #ifdef PIN_NSLEEP
     bool wants = nh_level(p, PIN_NSLEEP), sleeps = !wants;
 #else
     nh_time after = ticks(p, PARAM_SLEEPS_AFTER);
-    if (one || two)
+    bool idle = !two && (phase || !one);
+    if (!idle)
         s->idle_since = 0;
     else if (!s->idle_since)
         s->idle_since = now;
-    bool wants = one || two, sleeps = s->idle_since && now >= s->idle_since + after;
+    bool wants = !idle, sleeps = s->idle_since && now >= s->idle_since + after;
 #endif
     if (sleeps && (s->awake || s->wakes_at)) {
         s->awake = false;
@@ -140,23 +154,18 @@ static void go_on(nh_part *p, chip *s) {
         s->awake = true;
         nh_load(p, PIN_VM, nh_param(p, PARAM_AWAKE));
     }
-#ifdef PIN_PH
-    told = ignored_ask(p, &s->ignored, one, sleeps, WHY);
-#else
-    told = ignored_ask(p, &s->ignored, one != two, sleeps, WHY);
-#endif
+    told = ignored_ask(p, &s->ignored, asks, sleeps, WHY);
     if (!s->awake) {
         nh_wake_at(p, s->wakes_at ? s->wakes_at : told);
         return;
     }
-#ifdef PIN_PH
-    bridge_ask(p, &k, &s->b, one && !two ? HIGH : LOW, one && two ? HIGH : LOW);
-#else
-    if (one == two)
+    bool ahead = AHEAD(p);
+    if (phase)
+        bridge_ask(p, &k, &s->b, two && one == ahead ? HIGH : LOW, two && one != ahead ? HIGH : LOW);
+    else if (one == two)
         bridge_ask(p, &k, &s->b, one ? LOW : OFF, one ? LOW : OFF);
     else
         bridge_ask(p, &k, &s->b, one ? HIGH : LOW, two ? HIGH : LOW);
-#endif
     next = bridge_step(p, &k, &s->b);
     next = earlier(next, mirror(p, s));
 #ifndef PIN_NSLEEP

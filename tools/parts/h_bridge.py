@@ -10,7 +10,9 @@ GROUP = "motor-driver"
 TITLE = "Full bridge"
 NEAR = 0.03
 # What model/h-bridge/bridge.c knows.
-KNOWN = {"VM", "VCC", "OUT1", "OUT2", "GND", "PGND", "EP", "IN1", "IN2", "PH", "EN", "NSLEEP", "ISEN", "VREF", "ILIM", "IPROPI"}
+KNOWN = {"VM", "VCC", "OUT1", "OUT2", "GND", "PGND", "EP", "IN1", "IN2", "PH", "EN", "NSLEEP", "MODE", "IN1_PH", "IN2_EN", "ISEN", "VREF", "ILIM", "IPROPI"}
+# Which level of the phase drives from OUT1 to OUT2, and the page of the document that says so: makers have it either way.
+FORWARD = {"DRV8838": ("low", 13), "DRV8212": ("high", 14)}
 # Volts that the limits of the bench count from.
 REFERENCE = 2.0
 # Ohms of a supply of the bench.
@@ -25,10 +27,14 @@ def build(sheet, row):
     if strange:
         raise Missing("a model for the pin " + strange[0])
     phase = "PH" in names
-    ins = ["EN", "PH"] if phase else ["IN1", "IN2"]
+    mode = "MODE" in names
+    ins = ["PH", "EN"] if phase else ["IN1_PH", "IN2_EN"] if mode else ["IN1", "IN2"]
+    ahead = p.text("phase_forward") or next((level for name, (level, _) in FORWARD.items() if p.number.startswith(name)), None)
+    if (phase or mode) and ahead not in ("low", "high"):
+        raise Missing("phase_forward, the level of the phase that drives from OUT1 to OUT2")
     sleep = next((name for name in names if name.upper() == "NSLEEP"), None)
     if int(p.value("bridges", default=1)) != 1 or any(name not in names for name in ins + ["VM", "OUT1", "OUT2"]) or phase and not sleep:
-        raise Missing("a model for these names of pins: it knows one bridge with IN1 and IN2, or with PH, EN and nSLEEP")
+        raise Missing("a model for these names of pins: it knows one bridge with IN1 and IN2, with PH, EN and nSLEEP, or with IN1/PH, IN2/EN and MODE")
     bottom = next((name for name in ("ISEN", "PGND", "GND") if name in names), None)
     grounds = [name for name, kind, _ in pins if kind == "ground"]
     if not grounds or not bottom:
@@ -92,6 +98,8 @@ def build(sheet, row):
               ("off", "time", si(time("off_time", 25e-6, "How long the current runs down when it reaches the limit"), "s") if kind else "0s"),
               ("wake", "time", si(time("wake_time", 100e-6, "How long it takes to wake"), "s")),
               ("awake", "current", si(awake, "A")), ("asleep", "current", si(asleep, "A"))]
+    if phase or mode:
+        params.append(("ahead", "number", "1" if ahead == "high" else "0"))
     rests = 0.0
     if not sleep:
         rests = time("sleep_delay", 1e-3, "How long both inputs are low before it sleeps")
@@ -127,6 +135,10 @@ def build(sheet, row):
         elif name in ("ISEN", "VREF", "ILIM", "IPROPI"):
             text += " required"
         part.pin(name, what, pads, text)
+    if phase or mode:
+        part.notes.append("%s %s drives from OUT1 to OUT2, and the other level the other way round." % (ins[0], ahead))
+    if mode:
+        part.notes.append("Left out: two half bridges, for which MODE stays open. Low it has two inputs, high a phase and an enable.")
     if kind == "ILIM":
         part.notes.append("The resistor from ILIM to ground sets the limit: %s over its ohms." % words(si(factor, "V")))
     elif kind == "ISEN":
@@ -173,7 +185,7 @@ def build(sheet, row):
     volts = next((one for one in (12.0, 5.0, 24.0) if 1.1 * low <= one <= 0.95 * top), None)
     if volts is None:
         raise Missing("a bench for a motor supply that is not 12, 5 or 24 V")
-    part.told = dict(grounds=grounds, ins=ins, phase=phase, sleep=sleep, kind=kind, factor=factor, volts=volts, vcc=supply == "VCC", peak=number(peak), ohms=ohms, awake=awake, asleep=asleep,
+    part.told = dict(grounds=grounds, ins=ins, phase=phase, ahead=ahead == "high", mode=mode, sleep=sleep, kind=kind, factor=factor, volts=volts, vcc=supply == "VCC", peak=number(peak), ohms=ohms, awake=awake, asleep=asleep,
                      asleep_line=p.lines("sleep_current")[0], wake=number(dict((a, c) for a, _, c in params)["wake"]), rests=rests, absolute=p.limit("absolute", "VM")[1])
     return part
 
@@ -200,13 +212,17 @@ def bench(names):
     ms = lambda seconds: plain(seconds * 1e3, 7)
     begin = ["set v33.volts 3.3V", "set vref.volts %s" % si(REFERENCE, "V")]
     for g, (name, group) in enumerate(names):
-        for i, part in enumerate(group[:2]):
+        # One that has both ways to be told is tried in both.
+        ways = [(group[0], False), (group[0], True)] if group[0].told["mode"] else [(part, part.told["phase"]) for part in group[:2]]
+        for i, (part, phase) in enumerate(ways):
             t, n = part.told, "%d%d" % (g + 1, i + 1)
             u, w, v = "u" + n, "w" + n, t["volts"]
             winding = v / (0.3 * t["peak"])
             lines, more, foot = around(name, group, part, u, n, 0.45 * t["peak"], winding)
             device += ["net MOTOR%s %s" % (n, si(v, "V")), "net A%s" % n, "net B%s" % n] + (["net S%s" % n] if t["sleep"] else []) + lines
             harness += more
+            if t["mode"]:
+                device.append("%s.MODE -- %s" % (u, "V33" if phase else "GND"))
             pairs = [("m", "MOTOR"), ("a", "A"), ("b", "B")] + ([("s", "S")] if t["sleep"] else [])
             harness += [line for one, net in pairs for line in ("%s%s: BenchSupply" % (one, n), "%s%s.P -- %s%s" % (one, n, net, n), "%s%s.N -- GND" % (one, n))]
             begin += ["set m%s.volts %s" % (n, si(v, "V"))] + (["set s%s.volts 3.3V" % n] if t["sleep"] else [])
@@ -222,8 +238,8 @@ def bench(names):
                 return ["at %sms set %s%s.volts %s" % (ms(at), one, n, "3.3V" if on else "0V") for one, on in (("a", first), ("b", second))]
 
             now = 1e-3
-            # The inputs of a phase and an enable are EN and PH.
-            steps += put(now, True, False)
+            # The inputs of a phase and an enable are PH and EN.
+            steps += put(now, t["ahead"] if phase else True, phase)
             seen = now + t["wake"] + 8e-3
             steps += ["expect volts %sP %s %s" % (u, high_side, span(seen)), "%s %s" % (between(u + "N", down), span(seen))]
             draws = amps + t["awake"]
@@ -237,14 +253,14 @@ def bench(names):
                 steps.append("expect volts %sW %s..%s %s" % (x, si(0.9 * held, "V", 4), si(1.03 * held * (1 + (t["ohms"][1] + foot2) / winding), "V", 4), span(seen)))
             else:
                 steps.append("expect current m%s %s..%s %s" % (n, si(0.97 * draws, "A", 4), si(1.03 * draws, "A", 4), span(seen)))
-            steps += put(now, t["phase"], True)
+            steps += put(now, not t["ahead"] if phase else False, True)
             seen = now + 9e-3
             steps += ["expect volts %sN %s %s" % (u, high_side, span(seen)), "%s %s" % (between(u + "P", down), span(seen))]
             now = seen + 1e-3
             # Brakes: both at ground, and the current dies.
-            steps += put(now, not t["phase"], not t["phase"])
+            steps += put(now, not phase, not phase)
             seen = now + 9e-3
-            steps += ["expect volts %s%s -5mV..5mV %s" % (u, one, span(seen)) for one in "PN"]
+            steps += ["expect volts %s%s -5mV..5mV %s" % (u, one, span(seen)) for one in "PN"] if t["sleep"] or not phase else []
             now = seen + 1e-3
             steps += put(now, False, False) + (["at %sms set s%s.volts 0V" % (ms(now), n)] if t["sleep"] else [])
             seen = now + t["rests"] + 1e-3
@@ -264,7 +280,7 @@ def bench(names):
     if t["absolute"] and 2.2 * number(t["absolute"]) <= 50:
         high = 1.1 * number(t["absolute"])
         lines, more, _ = around(name, group, group[0], "u", "", 0.45 * t["peak"], high / (0.3 * t["peak"]))
-        lines = ["net GND ground", "net MOTOR %s" % si(high, "V", 4), "net V33 3.3V", "net A", "net B", "A -- GND", "B -- GND"] + (["net S", "S -- GND"] if t["sleep"] else []) + (
+        lines = (["u.MODE -- GND"] if t["mode"] else []) + ["net GND ground", "net MOTOR %s" % si(high, "V", 4), "net V33 3.3V", "net A", "net B", "A -- GND", "B -- GND"] + (["net S", "S -- GND"] if t["sleep"] else []) + (
             ["net VREF"] if t["kind"] else []) + lines
         more += ["m: BenchSupply", "m.P -- MOTOR", "m.N -- GND", "v33: BenchSupply", "v33.P -- V33", "v33.N -- GND"] + (["vref: BenchSupply", "vref.P -- VREF", "vref.N -- GND"] if t["kind"] else [])
         files["wrong/too-high.nhl"] = "// C004\n// A tenth more than its motor supply bears.\nuse passive\nuse world/bench-supply\nuse world/bench-parts\nuse %s\n\ndevice Wrong {\n%s    harness {\n%s    }\n    board { test-points none }\n}\n" % (

@@ -41,7 +41,7 @@ class Of(Product):
 
     def lines(self, item):
         found = self.p.lines(item)
-        own = [one for one in found if self.pin in [spelled(name) for name in one.condition.get("pin", "-").split("/")]]
+        own = [one for one in found if self.pin in [spelled(name) for name in [one.condition.get("pin", "-")] + one.condition.get("pin", "-").split("/")]]
         return own or [one for one in found if one.condition.get("pin", "-") == "-"]
 
 

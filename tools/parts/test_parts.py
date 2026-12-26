@@ -164,6 +164,12 @@ class Tables(unittest.TestCase):
         with self.assertRaises(Open), Changed("step-down/DOWN2", "limits.csv", "over-supply,BST,-,6V", "over-supply,BST,-,?") as home:
             written(home)
 
+    def test_which_way_a_phase_drives_is_not_guessed(self):
+        with self.assertRaises(Missing), Changed("h-bridge/BRIDGE3", "values.csv", "all,phase_forward,-,low,-,-,2\n", "") as home:
+            written(home)
+        for name, ahead in (("BRIDGE3", 0), ("BRIDGE4", 1)):
+            self.assertIn("param ahead number %d" % ahead, written(os.path.join(EXAMPLES, "h-bridge", name))["package.nhl"])
+
     def test_the_legs_of_a_shell_have_no_say_where_the_middle_is(self):
         text = written(os.path.join(EXAMPLES, "connector/SHELL4"))["package.nhl"]
         for pad in ("pad 1 rect 0.6mm x 1.5mm at -1.5mm 0mm", "pad 4 rect 0.6mm x 1.5mm at 1.5mm 0mm", "hole 0.8mm at 0mm -3mm"):
