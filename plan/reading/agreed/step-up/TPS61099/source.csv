@@ -9,4 +9,4 @@ all,sha256,5059ccabb57f6543f43c9f9f45a69217f1d6856dc433443e8597d960e31b0948,-,-,
 all,pages,34,-,-,-,-,-
 all,number,TPS61099DRVR,WSON-6,-40C..150C,reel 3000,-,22
 all,number,TPS610995DRVR,WSON-6,-40C..125C,reel 3000,output_voltage=3.6V,22
-all,number,?,WSON-6,?,?,?,22
+all,number,TPS610995DRVT,WSON-6,-40C..125C,reel 250,?,22

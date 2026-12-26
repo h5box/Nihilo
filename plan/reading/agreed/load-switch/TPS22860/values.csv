@@ -14,7 +14,7 @@ all,limit_delay,-,-,-,-,-
 all,on_delay,1ns,4.5ns,15ns,vin=?,4
 all,rise_time,-,-,-,-,-
 all,off_delay,2ns,9ns,20ns,vin=?,4
-all,slope_formula,-,?,-,-,4
+all,slope_formula,-,no,-,-,4
 all,discharge_ohms,-,-,-,-,-
 all,reverse,-,-,-,-,-
 all,reverse_threshold,-,-,-,-,-
@@ -34,7 +34,7 @@ all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,82.5C/W,-,-,4
 all,theta_jc_bottom,-,-,-,-,-
-all,junction_most,-,?,?,-,3
+all,junction_most,-,-,125C,-,3
 all,shutdown_temperature,-,-,-,-,-
 all,shutdown_release,-,-,-,-,-
 all,shutdown_hysteresis,-,-,-,-,-

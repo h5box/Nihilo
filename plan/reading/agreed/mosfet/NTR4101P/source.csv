@@ -8,4 +8,4 @@ all,address,https://www.onsemi.com/download/data-sheet/pdf/ntr4101p-d.pdf,-,-,-,
 all,sha256,db31fd625e9f387abe676d04df5e03da5a67d914d832f09e18ac157b9389ecb2,-,-,-,-,-
 all,pages,8,-,-,-,-,-
 all,number,NTR4101PT1G,SOT-23,-,reel 3000,-,1
-all,number,?,SOT-23,-,?,-,1
+all,number,NTRV4101PT1G,SOT-23,-,reel 3000,-,1

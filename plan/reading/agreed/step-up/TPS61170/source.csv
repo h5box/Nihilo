@@ -8,4 +8,4 @@ all,address,https://www.ti.com/lit/ds/symlink/tps61170.pdf,-,-,-,-,-
 all,sha256,a6dfb2926a3cf92aeae68c9f9339a35c0d650b92cff23415a056ea7f82519106,-,-,-,-,-
 all,pages,37,-,-,-,-,-
 all,number,TPS61170DRVR,WSON-6,-40C..125C,reel 3000,-,26
-all,number,?,WSON-6,?,?,-,26
+all,number,TPS61170DRVT,WSON-6,-40C..125C,reel 250,-,26

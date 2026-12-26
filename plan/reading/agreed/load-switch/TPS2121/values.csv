@@ -17,7 +17,7 @@ all,limit_delay,-,250us,-,-,8
 all,on_delay,-,-,-,-,-
 all,rise_time,-,-,-,-,-
 all,off_delay,-,-,-,-,-
-all,slope_formula,-,?,-,-,13
+all,slope_formula,-,no,-,-,13
 all,discharge_ohms,-,-,-,-,-
 all,reverse,-,blocked,-,-,8
 all,reverse_threshold,0mV,25mV,50mV,-,8

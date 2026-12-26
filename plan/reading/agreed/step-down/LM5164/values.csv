@@ -44,7 +44,7 @@ all,lockout_fall,-,-,-,-,-
 all,lockout_hysteresis,-,-,-,-,-
 all,theta_jb,-,16.1C/W,-,-,5
 all,theta_jc_bottom,-,3.9C/W,-,-,5
-all,junction_most,-,?,?,-,4
+all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,175C,-,-,6
 all,shutdown_release,-,?,-,-,14
 all,shutdown_hysteresis,-,10C,-,-,6
