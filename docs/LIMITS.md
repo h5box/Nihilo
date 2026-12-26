@@ -70,7 +70,8 @@ No factory has made a board from these files. The ten most important things, and
   the guard of a cell, is judged by the highest and the lowest voltage of both nets over the whole run: it can have 7 V where S003 counts 3.7 V.
 - **Tracks** are ideal while the device runs: no resistance, no inductance, nothing from one to the next. Their loss and heat are computed after the
   run (P002, P003), so a device that would stumble over the drop runs on.
-- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do. At `world/bench-supply` and the
+- **Cables.** The wires of a `harness` have no inductance; the cables of `world/adapter` and `world/battery-pack` do, and `TwoWires` of
+  `world/cable` puts one anywhere, with a short at its far end. At `world/bench-supply` and the
   USB hosts nothing rings when a plug goes in. `redteam` takes 1 uH there, an estimate.
 - **Starting.** A converter that starts into empty capacitors takes more than its mean, 376 mA and not 215 mA in `examples/arm6/hub`. Size fuses with
   `--exact`.
