@@ -42,7 +42,7 @@ No factory has made a board from these files. The ten most important things, and
   fast it turns off.
 - **Fuses** never blow and never trip: too much current is reported as for any other part (S003). Whether one acts before a wire burns nobody
   computes.
-- **Limits that no run judges**: what a `passive` pin has for less than 10 ns, for the inductance of the tracks is in no model; how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
+- **Limits that no run judges**: what a `passive` pin has for less than 10 ns, for the inductance of the tracks is in no model, and less than 5 us where a chip measures the current of its own transistors and ends it (`ISENA`, `LSS`), or 1 % beyond what that pin bears; how far a `passive` pin goes below ground if it bears no more than a volt there, as the low side of a gate
   driver, for the diode that it has is in no model; how far one lies above its `supply` beyond what the extremes of both nets show for
   certain; an `over-supply` of up to a volt there; the `max` of a supply input, of a ground pin and of an analog pin (`max 1.6A` at VDD of a MAX98357A), and more than the
   40 V of a B5819W or an MMBT3906, at which their models break down. Write the volts at each net: those `check` compares (C004). What leaves a

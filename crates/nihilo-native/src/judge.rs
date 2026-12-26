@@ -1,7 +1,7 @@
 //! What runs say about a device: promises it did not keep, faults its parts
 //! report, and loads no datasheet allows.
 
-use crate::circuit::{DIODE_VOLTS, IN_SERIES, fed_at, is_clamped};
+use crate::circuit::{DIODE_VOLTS, IN_SERIES, ends_itself, fed_at, is_clamped};
 use crate::quiet::{Chip, DEAD_VOLTS, IDLE_AMPS, NOTHING_AMPS, OFF_AMPS, chips, sources};
 use nihilo_ir::math::Exact as _;
 use nihilo_ir::*;
@@ -24,6 +24,9 @@ const CONDUCTS_VOLTS: f64 = 0.2;
 const LEAKS_AMPS: f64 = 1e-4;
 /// Solvers and models are not exact to the last digit; ratings are not either.
 const SLACK: f64 = 1.001;
+/// By so much more than it is set to a chip lets flow that ends the current of a coil itself, for the coil goes on while it is
+/// blind and switches off: 24 V at 10 mH for 3 us are 7 mA of 2 A. The makers let it be set to all that the pin bears. An estimate.
+const ENDS_LATE: f64 = 1.01;
 /// Less than this the wrong way round is what a pulse of current makes in the resistance of a capacitor that is empty.
 const TURNED_VOLTS: f64 = 0.1;
 
@@ -158,7 +161,9 @@ pub fn overloads(d: &Design, n: &NodeReport) -> Vec<Overload> {
                 out.push(Overload { part: s.pin.part, subject: d.pin_path(s.pin), what, value, limit, unit });
             }
         };
-        above("voltage", s.max_volts, pin.absolute.map(|r| r.max), Unit::Volt);
+        // What such a chip lets flow at its limit is a little more than that, for the coil goes on while it switches off.
+        let bears = |max: &f64| ends_itself(d, s.pin) && s.max_volts <= max * ENDS_LATE;
+        above("voltage", s.max_volts, pin.absolute.map(|r| r.max).filter(|max| !bears(max)), Unit::Volt);
         // A diode ends what lies closer to the supply, and there its current decides.
         let floating = pin.absolute_over_supply.filter(|v| *v > DIODE_VOLTS);
         above("voltage above its supply", s.over_supply_volts, floating, Unit::Volt);
