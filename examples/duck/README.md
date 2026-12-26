@@ -17,12 +17,12 @@ order it goes together; the files here are the same, for a device takes only fil
 ## What `check` says
 
 - Each joint alone turns through its range, and nothing meets. The ranges are those of the public robot but where its own brackets meet before: neck 64°, a leg 49° ahead, the head
-  110° to either side. A knee may bend 24° more than when the duck stands.
+  110° to either side, a foot 126° down. A knee may bend 24° more than when the duck stands.
 - Two joints at their ends can: the head and the battery when neck and head both lean back, a hip that turns and rolls all the way, the feet when both hips roll inwards. The
   firmware or the computer that leads has to keep out of these poses.
 - Each part gets to its place. Seven are `tilted`: they turn or swing in, as hands do it, and only their place is looked at. What is `pressed 0.15mm` fits that tightly
   round a servo by the drawings; the sheets of the legs give way by more.
-- It weighs 1.8 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws, cables and skin.
+- It weighs 1.85 kg, with 54 g of bearings, 150 g of battery, 90 g of board and 40 g of loudspeaker, all four estimates; without screws, cables and skin.
 
 ## It walks
 
@@ -31,6 +31,19 @@ order it goes together; the files here are the same, for a device takes only fil
 
 The first is a trained network on our body and our servos in MuJoCo, [plan/duck/walk](../../plan/duck/walk/README.md). The second plays it with all that the links wear and says what hits
 what on the way: nothing does, in eight seconds and 0.67 m. What meets the ground it does not say.
+
+`computer/walk.py` needs no MuJoCo: servos, bus, bodies and floor are Nihilo's, and the program of the duck sits at the other end of the serial cable. It wants a drive on each joint, so
+it waits for the main board here. It was tried with a plain cable, a battery of 11.1 V and the weights of look a (2.26 kg):
+
+| | Nihilo alone | MuJoCo, `walk.py --real --look a` |
+|---|---|---|
+| eight seconds at 0.1 m/s | 0.77 m, leans 8° at most, turned by 8° | 0.67 m, 6°, 9° |
+| a minute | 6.65 m, leans 11° at most | 6.1 m, 11° |
+| eight seconds on the spot, 1 rad/s to the left | 198° | 143° |
+| the same to the right | 393° | 287° |
+
+The feet are balls at the corners of tread and web here and hulls there, and the walk begins a second after the duck stands in the one and at once in the other. Feet do not meet each
+other here.
 
 ## What is missing
 

@@ -20,12 +20,29 @@ solid HeadRollMount { file "frame/head_roll_mount.stl" in mm; material "PLA"; ma
 solid Keel { file "frame/keel.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
 solid Gate { file "frame/gate.stl" in mm; material "PLA"; made printed; thin file 0.1mm }
 
-// Ours, a plain one until the skin comes with feet: the tread on which the walk was tried, the rest 3 mm higher.
-solid Foot {
+// Ours, plain ones until the skin comes with feet: the tread on which the walk was tried, and 3 mm higher the web of look a in plan/duck/walk. Without
+// that the duck falls over ahead within a minute.
+solid LeftFootPrint {
     material "PLA"
     made printed
     box tread from -35.52mm -34.45mm -39.15mm to 63.48mm -4.45mm -35.15mm
-    box web from -35.52mm -42.9mm -36.15mm to 63.48mm 3.5mm -32.15mm
+    plate web 4mm at 0mm 0mm -36.15mm { point 77.5mm -16.8mm; point 69.3mm 22.9mm; point 62.2mm 28.4mm; point 56.4mm 27.5mm; point -10mm -8.5mm; point -12.9mm -17.8mm; point -9.5mm -26mm; point 57.4mm -57.6mm; point 67mm -57.9mm; point 70.9mm -54.1mm }
+    box heel from -35.52mm -34.45mm -36.15mm to -5mm -4.45mm -32.15mm
+    box bridge from -11mm -42.9mm -36.15mm to 11mm 3.5mm -32.15mm
+    cylinder disc-out 22mm x 3.4mm at 0mm 0.1mm 0mm along y
+    cylinder disc-in 20mm x 5.55mm at 0mm -42.9mm 0mm along y
+    box cheek-out from -11mm 0.1mm -34mm to 11mm 3.5mm 0mm
+    box cheek-in from -11mm -42.9mm -34mm to 11mm -39.4mm 0mm
+}
+
+// The servo lies the same way round in both legs, so the right one is no mirror image.
+solid RightFootPrint {
+    material "PLA"
+    made printed
+    box tread from -35.52mm -32.25mm -39.15mm to 63.48mm -2.25mm -35.15mm
+    plate web 4mm at 0mm 0mm -36.15mm { point 70.9mm 17.4mm; point 67mm 21.2mm; point 57.4mm 20.9mm; point -9.5mm -10.7mm; point -12.9mm -18.9mm; point -10mm -28.2mm; point 56.4mm -64.2mm; point 62.2mm -65.1mm; point 69.3mm -59.6mm; point 77.5mm -19.9mm }
+    box heel from -35.52mm -32.25mm -36.15mm to -5mm -2.25mm -32.15mm
+    box bridge from -11mm -42.9mm -36.15mm to 11mm 3.5mm -32.15mm
     cylinder disc-out 22mm x 3.4mm at 0mm 0.1mm 0mm along y
     cylinder disc-in 20mm x 5.55mm at 0mm -42.9mm 0mm along y
     box cheek-out from -11mm 0.1mm -34mm to 11mm 3.5mm 0mm
@@ -103,7 +120,7 @@ assembly LeftShank {
 }
 
 assembly LeftFoot {
-    put Foot
+    put LeftFootPrint
 }
 
 assembly RightYaw {
@@ -132,7 +149,7 @@ assembly RightShank {
 }
 
 assembly RightFoot {
-    put Foot
+    put RightFootPrint
 }
 
 assembly Neck {
@@ -158,6 +175,9 @@ assembly Head {
 
 machine Duck {
     brief "A walking duck of fourteen servos"
+    // Nothing holds it. It stands on the corners of its treads, on a floor on which its network walks well; both numbers are estimates.
+    loose at 0mm 0mm 160.96mm
+    ground friction 0.8 stiffness 20kN/m
     // In the axes of the trunk, all of them: x to the front, y to the left, z up.
     link trunk { body Trunk; mass 819g; centre -21.1mm -0.02mm 33.91mm; inertia 0.00146kgm2 0.00218kgm2 0.0016kgm2 0.000000765kgm2 0.000216kgm2 -0.000000388kgm2 }
     link neck { body Neck; mass 72.6g; centre 0mm -18.52mm 46.3mm; inertia 0.0000358kgm2 0.0000278kgm2 0.0000159kgm2 -0.000000000209kgm2 -0.0000000000956kgm2 0.000000769kgm2 }
@@ -168,12 +188,20 @@ machine Duck {
     link left_hip { body LeftHip; mass 91.7g; centre -18.28mm 47.38mm 0.61mm; inertia 0.0000347kgm2 0.0000267kgm2 0.0000497kgm2 0.000000391kgm2 -0.000000055kgm2 -0.000000423kgm2 }
     link left_thigh { body LeftThigh; mass 82.1g; centre -31.58mm -18.65mm -43.32mm; inertia 0.0000426kgm2 0.0000468kgm2 0.0000312kgm2 -0.000000397kgm2 -0.0000178kgm2 -0.000000544kgm2 }
     link left_shank { body LeftShank; mass 82.1g; centre 36.07mm -18.65mm -39.65mm; inertia 0.0000386kgm2 0.0000468kgm2 0.0000351kgm2 0.000000453kgm2 0.0000186kgm2 -0.000000498kgm2 }
-    link left_foot { body LeftFoot; mass 42.2g; centre 11.22mm -19.97mm -30.47mm; inertia 0.000014kgm2 0.0000345kgm2 0.0000379kgm2 -0.000000165kgm2 0.00000228kgm2 0.000000401kgm2 }
+    link left_foot {
+        pad 4mm at -31.52mm -26.45mm -35.15mm; pad 4mm at -31.52mm -12.45mm -35.15mm; pad 4mm at -27.52mm -30.45mm -35.15mm; pad 4mm at -27.52mm -8.45mm -35.15mm; pad 4mm at 55.48mm -30.45mm -35.15mm; pad 4mm at 55.48mm -8.45mm -35.15mm; pad 4mm at 59.48mm -26.45mm -35.15mm; pad 4mm at 59.48mm -12.45mm -35.15mm;
+        pad 2mm at 75.5mm -16.8mm -34.15mm; pad 2mm at 68.2mm 21.2mm -34.15mm; pad 2mm at 61.4mm 26.6mm -34.15mm; pad 2mm at 55.8mm 25.6mm -34.15mm; pad 2mm at -8.0mm -8.8mm -34.15mm; pad 2mm at -10.9mm -17.7mm -34.15mm; pad 2mm at -7.5mm -25.6mm -34.15mm; pad 2mm at 56.7mm -55.7mm -34.15mm; pad 2mm at 66.0mm -56.2mm -34.15mm; pad 2mm at 69.7mm -52.5mm -34.15mm;
+        body LeftFoot; mass 49.1g; centre 21.16mm -18.21mm -30.99mm; inertia 0.0000201kgm2 0.0000483kgm2 0.0000576kgm2 -0.00000228kgm2 0.00000383kgm2 0.000000675kgm2
+    }
     link right_yaw { body RightYaw; mass 76.9g; centre -0.11mm 0mm -32.29mm; inertia 0.0000266kgm2 0.0000294kgm2 0.0000122kgm2 0.0000000000298kgm2 0.0000000731kgm2 -0.0000000000248kgm2 }
     link right_hip { body RightHip; mass 91.7g; centre -18.28mm -47.38mm 0.61mm; inertia 0.0000347kgm2 0.0000267kgm2 0.0000497kgm2 -0.000000391kgm2 -0.000000055kgm2 0.000000423kgm2 }
     link right_thigh { body RightThigh; mass 82.1g; centre -31.58mm 18.45mm -43.32mm; inertia 0.0000426kgm2 0.0000468kgm2 0.0000312kgm2 -0.000000397kgm2 -0.0000178kgm2 -0.000000544kgm2 }
     link right_shank { body RightShank; mass 82.1g; centre 36.07mm -18.65mm -39.65mm; inertia 0.0000386kgm2 0.0000468kgm2 0.0000351kgm2 0.000000453kgm2 0.0000186kgm2 -0.000000498kgm2 }
-    link right_foot { body RightFoot; mass 42.2g; centre 11.22mm -19.97mm -30.47mm; inertia 0.000014kgm2 0.0000345kgm2 0.0000379kgm2 -0.000000165kgm2 0.00000228kgm2 0.000000401kgm2 }
+    link right_foot {
+        pad 4mm at -31.52mm -24.25mm -35.15mm; pad 4mm at -31.52mm -10.25mm -35.15mm; pad 4mm at -27.52mm -28.25mm -35.15mm; pad 4mm at -27.52mm -6.25mm -35.15mm; pad 4mm at 55.48mm -28.25mm -35.15mm; pad 4mm at 55.48mm -6.25mm -35.15mm; pad 4mm at 59.48mm -24.25mm -35.15mm; pad 4mm at 59.48mm -10.25mm -35.15mm;
+        pad 2mm at 69.7mm 15.8mm -34.15mm; pad 2mm at 66.0mm 19.5mm -34.15mm; pad 2mm at 56.7mm 19.0mm -34.15mm; pad 2mm at -7.5mm -11.1mm -34.15mm; pad 2mm at -10.9mm -19.0mm -34.15mm; pad 2mm at -8.0mm -27.9mm -34.15mm; pad 2mm at 55.8mm -62.3mm -34.15mm; pad 2mm at 61.4mm -63.3mm -34.15mm; pad 2mm at 68.2mm -57.9mm -34.15mm; pad 2mm at 75.5mm -19.9mm -34.15mm;
+        body RightFoot; mass 49.1g; centre 21.16mm -19.8mm -30.99mm; inertia 0.00002kgm2 0.0000483kgm2 0.0000575kgm2 0.000000917kgm2 0.00000383kgm2 0.000000512kgm2
+    }
 
     joint neck_pitch from trunk to neck { hinge 0 -1 0; at 1mm 19.15mm 90mm; range -20deg..64deg; torque 3Nm; speed 4.9rad/s }
     joint head_pitch from neck to nod { hinge 0 -1 0; at 0mm 0mm 66mm; range -45deg..45deg; torque 3Nm; speed 4.9rad/s }
@@ -183,10 +211,10 @@ machine Duck {
     joint left_hip_roll from left_yaw to left_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s }
     joint left_hip_pitch from left_hip to left_thigh { hinge 0 -1 0; at -35.11mm 74.15mm 0mm; range -33.9deg..49deg; torque 3Nm; speed 4.9rad/s }
     joint left_knee from left_thigh to left_shank { hinge 0 -1 0; at -46.34mm -0.1mm -63.56mm; range -168.4deg..24deg; torque 3Nm; speed 4.9rad/s }
-    joint left_ankle from left_shank to left_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..132.2deg; torque 3Nm; speed 4.9rad/s }
+    joint left_ankle from left_shank to left_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..126deg; torque 3Nm; speed 4.9rad/s }
     joint right_hip_yaw from trunk to right_yaw { hinge 0 0 1; at -19mm -35mm 45.94mm; range -30deg..30deg; torque 3Nm; speed 4.9rad/s }
     joint right_hip_roll from right_yaw to right_hip { hinge -1 0 0; at 19.05mm 0mm -46.01mm; range -25deg..25deg; torque 3Nm; speed 4.9rad/s }
     joint right_hip_pitch from right_hip to right_thigh { hinge 0 1 0; at -35.11mm -74.15mm 0mm; range -49deg..33.9deg; torque 3Nm; speed 4.9rad/s }
     joint right_knee from right_thigh to right_shank { hinge 0 -1 0; at -46.34mm 37mm -63.56mm; range -168.4deg..24deg; torque 3Nm; speed 4.9rad/s }
-    joint right_ankle from right_shank to right_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..132.2deg; torque 3Nm; speed 4.9rad/s }
+    joint right_ankle from right_shank to right_foot { hinge 0 -1 0; at 52.92mm -0.1mm -58.18mm; range -47.7deg..126deg; torque 3Nm; speed 4.9rad/s }
 }
