@@ -255,7 +255,7 @@ part Stm32f405rg {
     rating { theta-ja 46C/W; junction -40C..105C; ambient -40C..85C; esd-hbm 2kV }
 
     // Tables 34 (from -10 to 85 C) and 35
-    stimulus clock-error 0% -4%..4% bench -1%..1% "deviation of the internal oscillator"
+    stimulus clock-error 0% -4%..4% bench -1%..1% "deviation of the internal oscillator; above 0 every clock made from it runs too fast"
     stimulus slow-clock 32kHz 17kHz..47kHz bench 17kHz..47kHz "low-speed oscillator, which clocks the watchdog"
     // Table 72
     stimulus reference 1.21V 1.18V..1.24V bench 1.18V..1.24V "internal reference of the converters"

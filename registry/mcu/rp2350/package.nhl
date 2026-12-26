@@ -201,8 +201,8 @@ part Rp2354a {
         switch usb-dm-down USB_DM GND ron 15kohm roff 10M closed 1
     }
 
-    stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal"
-    stimulus rosc-error 0% -50%..100% bench -50%..100% "deviation of the oscillator that the chip starts with"
+    stimulus clock-error 0% -0.1%..0.1% bench -0.005%..0.005% "deviation of the crystal; above 0 every clock made from it runs too fast"
+    stimulus rosc-error 0% -50%..100% bench -50%..100% "deviation of the oscillator that the chip starts with; above 0 it runs too fast"
     behavior "rp2350.c" { symbol rp2350; supply IOVDD_1 on 2V off 1.5V }
     mcu {
         isa cortex-m33
