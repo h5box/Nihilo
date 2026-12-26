@@ -4,7 +4,7 @@ all,pitch,-,2mm,-,2
 all,span,-,-,-,-
 all,span_along,-,-,-,-
 all,lead_length,-,-,-,-
-all,lead_width,-,?,-,2
+all,lead_width,-,0.5mm,-,2
 all,body_across,-,4.5mm,-,2
 B2B-PH-K-S(LF)(SN),body_along,-,5.9mm,-,2
 all,height,-,6mm,-,2

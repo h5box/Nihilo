@@ -1,0 +1,47 @@
+part,item,least,typical,most,condition,page
+all,data_rate,-,-,1Mbit/s,-,14
+all,modes,-,silent,-,-,4
+all,dominant_h,2.75V,-,4.5V,-,8
+all,dominant_l,0.5V,-,2.25V,-,8
+all,dominant_difference,1.5V,-,3V,-,8
+all,recessive,2V,-,3V,-,8
+all,recessive_difference,-0.100V,-,0.050V,-,8
+all,receiver_threshold,500mV,-,900mV,-,8
+all,receiver_hysteresis,-,125mV,-,-,8
+all,common_range,-2V,-,7V,-,6
+all,bus_ohms,15kohm,-,40kohm,-,8
+all,bus_leakage,-,-,5.5uA,-,8
+all,bus_short,-,-,160mA,-,8
+all,delay_dominant,-,40ns,70ns,-,9
+all,delay_recessive,-,50ns,70ns,-,9
+all,delay_receive_dominant,-,70ns,90ns,-,10
+all,delay_receive_recessive,-,70ns,90ns,-,10
+all,loop_delay,-,-,150ns,-,9
+all,dominant_timeout,1175us,-,3700us,-,9
+all,bus_capacitance,-,25pF,-,-,8
+all,current_dominant,-,60mA,85mA,-,7
+all,current_recessive,-,10mA,20mA,-,7
+all,current_standby,-,2.5mA,5mA,-,7
+SN65HVD255DR,io_current,-,-,-,-,-
+SN65HVD257DR,io_current,-,-,-,-,-
+all,lockout,3.5V,-,4.45V,-,7
+all,input_high,2V,-,-,pin=TXD vcc=4.5V..5.5V,7
+all,input_high,2V,-,-,pin=S vcc=4.5V..5.5V,7
+all,input_low,-,-,0.8V,pin=TXD vcc=4.5V..5.5V,7
+all,input_low,-,-,0.8V,pin=S vcc=4.5V..5.5V,7
+all,input_rise,-,-,-,-,-
+all,input_fall,-,-,-,-,-
+all,input_ohms,-,-,-,-,-
+all,input_pull,-,up,-,pin=TXD,18
+all,input_pull,-,down,-,pin=S,18
+all,input_current,-,-,100uA,pin=TXD,7
+all,input_current,-,-,100uA,pin=S,7
+all,theta_jb,-,48.9C/W,-,-,6
+all,theta_jc_bottom,-,-,-,-,-
+all,junction_most,-,-,150C,-,5
+all,shutdown_temperature,-,170C,-,-,9
+all,shutdown_release,-,-,-,-,-
+all,shutdown_hysteresis,-,5C,-,-,9
+SN65HVD256DR,io_current,-,-,500uA,-,7
+SN65HVD256DR,counts_from,-,VRXD,-,pin=RXD,5
+SN65HVD256DR,counts_from,-,VCC,-,pin=VRXD,5

@@ -1,0 +1,438 @@
+// A small car for programming lessons on a table: arrows are pressed one after the other, then GO, and the car
+// walks them step by step. 10 cm a step, 90 degrees a turn by its gyro, stops at the edge of the table.
+
+use passive
+use mcu/stm32
+use crystal/smd3225
+use connector/usb-c
+use connector/jst-xh
+use connector/screw-terminal
+use battery/tp4056
+use power/me6211
+use my/bridge
+use transistor/ao3400a
+use transistor/ao3401a
+use diode/1n4148w
+use diode/zener
+use transistor/bipolar
+use diode/smf5v0a
+use diode/esd5z5v0
+use led/indicator
+use switch/ts1187a
+use sounder/mlt8530
+use my/tt-motor
+use my/interrupter
+use my/disc
+use my/thermistor
+use my/eye
+use my/gyro
+use my/pack
+use my/seats
+use my/desk
+use my/plug
+use world/usb-host
+use world/terminal
+
+device TurtleCar {
+    brief "Walks a list of arrows on a table"
+
+    net VBUS 5V
+    net VBAT 4.2V amps 2A       // the cell behind its protection against a wrong plug
+    net V3V3 3.3V
+    net GND ground
+    net BATT amps 2A volts 4.3V // the cell itself
+    net BATTOK amps 2A volts 4.3V // the cell, if it is the right way round
+    net NSLEEP                  // low: both motors are off
+
+    // ---------------------------------------------------------------- charging, 5 V from any USB-C charger
+    usb: UsbC5V
+    usb.VBUS -- VBUS
+    usb.GND -- GND
+    usb.SHELL -- GND
+    usb.CC1 -- rcc1: Res(5.1k) -- GND
+    usb.CC2 -- rcc2: Res(5.1k) -- GND
+    VBUS -- dbus: Smf5v0a -- GND
+
+    // 1200 V / 5.1 kohm = 235 mA. The keys are beside this chip, and what it does not pass on to the cell becomes heat: with 545 mA it got
+    // 77 K warmer than the room at an empty cell, now 41 K. What two lessons take is back in an hour or so, an empty cell of 2600 mAh is
+    // full in a night, 12 hours.
+    chg: Tp4056
+    chg.VCC -- VBUS
+    chg.CE -- VBUS
+    chg.GND -- GND
+    chg.EP -- GND
+    // Below some 6 C and above some 45 C it does not charge: the thermistor touches the cell, and the charger waits while its
+    // TEMP lies above 80 % or below 45 % of 5 V. With its worst share, 82 %, the worst thermistor and 1 % resistors it stops
+    // at 1.7 C at the latest. A wire that breaks stops it as well.
+    VBUS -- rtmp1: Res(5.1k) -- chg.TEMP -- rtmp2: Res(150k) -- GND
+    rntc: CellThermistor
+    chg.TEMP -- rntc -- GND
+    chg.PROG -- rprog: Res(5.1k) -- GND
+    chg.BAT -- VBAT
+    VBUS -- rred: Res(1k) -- dred: Led(red) -- chg.CHRG
+    VBUS -- rgrn: Res(1k) -- dgrn: Led(green) -- chg.STDBY
+
+    // ---------------------------------------------------------------- the cell and the switch that it turns off itself
+    pack: CellPack
+    jbat: Xh2
+    pack.P -- jbat.P1
+    pack.N -- jbat.P2
+    jbat.P1 -- BATT
+    jbat.P2 -- GND
+    // Of a cell the wrong way round nothing comes through this transistor.
+    qrev: Ao3401a
+    qrev.D -- BATT
+    qrev.S -- BATTOK
+    qrev.G -- rrev: Res(10k) -- GND
+    // And nothing of a pack of two cells, whose plug fits as well: above 5.1 V + 0.6 V qhigh shuts qover.
+    qover: Ao3401a
+    qover.S -- BATTOK
+    qover.D -- VBAT
+    qover.G -- rover: Res(100k) -- GND
+    qhigh: Mmbt3906
+    qhigh.E -- BATTOK
+    qhigh.C -- qover.G
+    BATTOK -- rhigh1: Res(100k) -- qhigh.B
+    dhigh: Zener(5.1V)
+    qhigh.B -- dhigh -- rhigh2: Res(10k) -- GND
+
+    // GO switches the regulator on, the program holds it, and lets go after five minutes without a key.
+    ldo: Me6211c33
+    ldo.VIN -- VBAT
+    ldo.VSS -- GND
+    ldo.VOUT -- V3V3
+    net KEEP
+    ldo.CE -- KEEP -- rkeep: Res(100k) -- GND
+    net GOKEY
+    VBAT -- sgo: Button -- GOKEY
+    GOKEY -- dgo: Diode4148 -- KEEP
+    mcu.out(hold) -- dhold: Diode4148 -- KEEP
+    // At a charger the controller is awake as well: it refuses to walk, and the jig of the factory can write its program.
+    VBUS -- dvb: Diode4148 -- rvb: Res(47k) -- KEEP
+    // 4.2 V of the cell become 3.4 V, which this pin bears also while the controller has no supply.
+    GOKEY -- rgo: Res(22k) -- mcu.in(go)
+    mcu.in(go) -- rgo2: Res(100k) -- GND
+
+    VBAT -- cbat1: Cap(22uF, volts: 10V) -- GND
+    VBAT -- cbat2: Cap(22uF, volts: 10V) -- GND
+
+    // ---------------------------------------------------------------- controller
+    mcu: Stm32g474rb(hse: 8MHz)
+    V3V3 -- mcu.VBAT
+    V3V3 -- mcu.VDD_16
+    V3V3 -- mcu.VDD_32
+    V3V3 -- mcu.VDD_48
+    V3V3 -- mcu.VDD_64
+    V3V3 -- mcu.VDDA
+    V3V3 -- mcu.VREF
+    GND -- mcu.VSS_15
+    GND -- mcu.VSS_31
+    GND -- mcu.VSS_47
+    GND -- mcu.VSS_63
+    GND -- mcu.VSSA
+    y1: Crystal8M
+    mcu.PF0 -- y1.X1
+    mcu.PF1 -- y1.X2
+    y1.CASE -- GND
+    y1.X1 -- cx1: Cap(18pF) -- GND
+    y1.X2 -- cx2: Cap(18pF) -- GND
+
+    // Is a charger there, and how much has the cell?
+    VBUS -- rusb1: Res(22k) -- mcu.in(charger) -- rusb2: Res(47k) -- GND
+    VBAT -- rcell1: Res(1M) -- mcu.adc(cell) -- rcell2: Res(1M) -- GND
+    mcu.adc(cell) -- ccell: Cap(100nF) -- GND
+
+    // ---------------------------------------------------------------- motors
+    // While 5 V are at the socket q_no holds both drivers asleep, whatever the program wants.
+    mcu.out(motors) -- rslp: Res(4.7k) -- NSLEEP -- rslp2: Res(47k) -- GND
+    qno: Ao3400a
+    qno.D -- NSLEEP
+    qno.S -- GND
+    VBUS -- rno1: Res(47k) -- qno.G -- rno2: Res(100k) -- GND
+
+    drvl: Drv8837m
+    drvr: Drv8837m
+    drvl.VM -- VBAT
+    drvl.VCC -- V3V3
+    drvl.GND -- GND
+    drvl.PAD -- GND
+    drvl.nSLEEP -- NSLEEP
+    mcu.pwm(left_fwd) -- drvl.IN1
+    mcu.pwm(left_rev) -- drvl.IN2
+    drvr.VM -- VBAT
+    drvr.VCC -- V3V3
+    drvr.GND -- GND
+    drvr.PAD -- GND
+    drvr.nSLEEP -- NSLEEP
+    mcu.pwm(right_fwd) -- drvr.IN1
+    mcu.pwm(right_rev) -- drvr.IN2
+
+    jl: Screw2
+    jr: Screw2
+    ml: TtMotor
+    mr: TtMotor
+    // Stalled a motor takes 1.4 A.
+    net ML_A amps 1.5A
+    net ML_B amps 1.5A
+    net MR_A amps 1.5A
+    net MR_B amps 1.5A
+    drvl.OUT1 -- ML_A -- jl.P1 -- ml.P
+    drvl.OUT2 -- ML_B -- jl.P2 -- ml.N
+    drvr.OUT1 -- MR_A -- jr.P1 -- mr.P
+    drvr.OUT2 -- MR_B -- jr.P2 -- mr.N
+    // Against the noise of the brushes; more would be a short for each pulse of the bridge.
+    jl.P1 -- cml: Cap(10nF) -- jl.P2
+    jr.P1 -- cmr: Cap(10nF) -- jr.P2
+    seatl: MotorSeat
+    seatr: MotorSeat
+    seatl.H1 -- GND
+    seatl.H2 -- GND
+    seatr.H1 -- GND
+    seatr.H2 -- GND
+    strapf: Strap
+    strapr: Strap
+    strapf.S1 -- GND
+    strapf.S2 -- GND
+    strapr.S1 -- GND
+    strapr.S2 -- GND
+    skidf: Skid
+    skidr: Skid
+    skidf.H -- GND
+    skidr.H -- GND
+
+    // ---------------------------------------------------------------- how far the wheels have turned
+    // Two forks look at the slotted disc of each wheel: 40 edges a turn from each, 5.1 mm of table. How the two lie to each
+    // other depends on how high the axle sits, so the program counts each for itself and compares them. It measures their
+    // current, 0.24 mA to 1.9 mA by the piece, as 0.24 V to 1.9 V: no piece reaches the end of the scale.
+    net FORKS                   // their light, on while the car walks
+    dl: SlottedDisc
+    dr: SlottedDisc
+    fla: Itr9608
+    flb: Itr9608
+    fra: Itr9608
+    frb: Itr9608
+    V3V3 -- rfla: Res(220) -- fla.A
+    V3V3 -- rflb: Res(220) -- flb.A
+    V3V3 -- rfra: Res(220) -- fra.A
+    V3V3 -- rfrb: Res(220) -- frb.A
+    fla.K -- FORKS
+    flb.K -- FORKS
+    fra.K -- FORKS
+    frb.K -- FORKS
+    qfork: Ao3400a
+    qfork.D -- FORKS
+    qfork.S -- GND
+    mcu.out(forklight) -- qfork.G -- rfork: Res(100k) -- GND
+    fla.C -- V3V3
+    flb.C -- V3V3
+    fra.C -- V3V3
+    frb.C -- V3V3
+    fla.E -- rla: Res(1k) -- GND
+    flb.E -- rlb: Res(1k) -- GND
+    fra.E -- rra: Res(1k) -- GND
+    frb.E -- rrb: Res(1k) -- GND
+    mcu.adc(left_a) -- fla.E
+    mcu.adc(left_b) -- flb.E
+    mcu.adc(right_a) -- fra.E
+    mcu.adc(right_b) -- frb.E
+
+    // ---------------------------------------------------------------- how far the car has turned
+    imu: CarGyro
+    imu.VDD -- V3V3
+    imu.VDDIO -- V3V3
+    imu.GND -- GND
+    imu.SDx -- GND
+    imu.SCx -- GND
+    mcu.spi(gyro) -- imu.spi
+
+    // ---------------------------------------------------------------- four eyes that look for the table
+    // Their light is on for 4 ms and off for 4 ms, so that the sun on the floor is not taken for a table.
+    net LAMPS
+    eyefl: TableEye
+    eyefr: TableEye
+    eyerl: TableEye
+    eyerr: TableEye
+    V3V3 -- refl: Res(220) -- eyefl.A
+    V3V3 -- refr: Res(220) -- eyefr.A
+    V3V3 -- rerl: Res(220) -- eyerl.A
+    V3V3 -- rerr: Res(220) -- eyerr.A
+    eyefl.K -- LAMPS
+    eyefr.K -- LAMPS
+    eyerl.K -- LAMPS
+    eyerr.K -- LAMPS
+    qeye: Ao3400a
+    qeye.D -- LAMPS
+    qeye.S -- GND
+    mcu.out(eyelight) -- qeye.G -- reye: Res(100k) -- GND
+    eyefl.C -- V3V3
+    eyefr.C -- V3V3
+    eyerl.C -- V3V3
+    eyerr.C -- V3V3
+    eyefl.E -- rsfl: Res(3.3k) -- GND
+    eyefr.E -- rsfr: Res(3.3k) -- GND
+    eyerl.E -- rsrl: Res(3.3k) -- GND
+    eyerr.E -- rsrr: Res(3.3k) -- GND
+    mcu.adc(eye_fl) -- eyefl.E
+    mcu.adc(eye_fr) -- eyefr.E
+    mcu.adc(eye_rl) -- eyerl.E
+    mcu.adc(eye_rr) -- eyerr.E
+
+    // ---------------------------------------------------------------- keys, lights, sound
+    mcu.in(k_up) -- sup: Button -- GND
+    mcu.in(k_down) -- sdown: Button -- GND
+    mcu.in(k_left) -- sleft: Button -- GND
+    mcu.in(k_right) -- sright: Button -- GND
+    mcu.in(k_clear) -- sclear: Button -- GND
+    mcu.out(l_up) -- rup: Res(1k) -- dup: Led(green) -- GND
+    mcu.out(l_down) -- rdown: Res(1k) -- ddown: Led(green) -- GND
+    mcu.out(l_left) -- rleft: Res(1k) -- dleft: Led(green) -- GND
+    mcu.out(l_right) -- rright: Res(1k) -- dright: Led(green) -- GND
+    mcu.out(l_bad) -- rbad: Res(1k) -- dbad: Led(red) -- GND
+    bz: Buzzer
+    bz.vcc -- V3V3
+    bz.gnd -- GND
+    mcu.pwm(tone) -- bz.drive
+
+    // What the car has to say to who tests or teaches it: 115200 baud.
+    mcu.uart(say).tx -- rsay: Res(1k) -- tsay: TestPoint
+    GND -- tgnd: TestPoint
+
+    harness {
+        charger: UsbHost
+        plug: ChargerPlug
+        charger.cable -- plug.charger
+        plug.cable -- usb.usb
+        term: Terminal
+        term.GND -- GND
+        term.RX -- tsay.P
+        desk: Desk(track: 130mm, eyes_x: 54.5mm, eyes_y: 43mm, skid: 35mm, kilos: 0.27)
+        desk.left -- ml.shaft
+        ml.shaft -- dl.shaft
+        dl.front -- fla.disc
+        dl.rear -- flb.disc
+        desk.right -- mr.shaft
+        mr.shaft -- dr.shaft
+        dr.front -- fra.disc
+        dr.rear -- frb.disc
+        desk.body -- imu.body
+        desk.fl -- eyefl.table
+        desk.fr -- eyefr.table
+        desk.rl -- eyerl.table
+        desk.rr -- eyerr.table
+    }
+
+    // x to the right, y to the front; the axle lies across the middle, at y = 60 mm.
+    board {
+        size 100mm x 120mm
+        corner 4mm
+        // Two layers left one or two connections without a way in eight attempts: the motors, the cell and the forks take the room.
+        layers 4
+        // Motors along both sides, the cell between them, a skid in front of and behind the axle.
+        place seatl at 10.2mm 36mm
+        place seatr at 89.8mm 36mm
+        place strapf at 50mm 58mm
+        place strapr at 50mm 12mm
+        place skidf at 50mm 95mm; place skidf bottom
+        place skidr at 50mm 25mm; place skidr bottom
+        // The discs turn in a plane 7.2 mm inside of each gear box; the fork in front is `a`.
+        place fla at 26.8mm 67.35mm
+        place flb at 26.8mm 52.65mm
+        place fra at 73.2mm 67.35mm
+        place frb at 73.2mm 52.65mm
+        place eyefl at 7mm 114.5mm; place eyefl bottom
+        place eyefr at 93mm 114.5mm; place eyefr bottom
+        place eyerl at 7mm 5.5mm; place eyerl bottom
+        place eyerr at 93mm 5.5mm; place eyerr bottom
+        // What a child touches is in front.
+        place usb edge top at 50mm
+        place sup at 28mm 103mm
+        place sdown at 28mm 83mm
+        place sleft at 18mm 93mm
+        place sright at 38mm 93mm
+        place dup at 28mm 97.5mm
+        place ddown at 28mm 88.5mm
+        place dleft at 24mm 93mm
+        place dright at 32mm 93mm
+        place sgo at 70mm 88mm
+        place sclear at 86mm 88mm
+        place dbad at 78mm 94mm
+        place bz.bz at 82mm 104mm
+        place jl edge bottom at 28mm
+        place jr edge bottom at 72mm
+        place drvl near jl within 26mm
+        place drvr near jr within 26mm
+        place jbat at 50mm 80mm
+        // The controller lies in the middle, below the cell, which rests 3 mm above the board: all ways are short.
+        place mcu at 50mm 42mm
+        place imu at 50mm 67mm
+        place chg at 64mm 106mm
+        // Between the strips of foam, below the edge of the cell, away from the warm charger.
+        place rntc at 61.5mm 30mm rot 90deg
+        body "18650 cell with protection board" 19mm x 70mm x 19mm at 50mm 38mm above 3mm
+        place dred near usb within 14mm
+        place dgrn near usb within 14mm
+        text "FWD" at 28mm 108mm
+        text "BACK" at 28mm 78.5mm
+        text "LEFT" at 18mm 88.3mm
+        text "RIGHT" at 38mm 88.3mm
+        text "GO" at 70mm 83.5mm
+        text "CLEAR" at 86mm 83.5mm
+        text "CELL +" near jbat.P1
+        text "MOTOR L" at 28mm 13mm
+        text "MOTOR R" at 72mm 13mm
+        text "RED" near jl.P1
+        text "BLK" near jl.P2
+        text "RED" near jr.P1
+        text "BLK" near jr.P2
+    }
+
+    // Whatever the program does, even one that has gone mad: a motor held fast takes 1.5 A at most, and what the board is made for is
+    // 2 A. That a charger stops the motors without the program is played in ../walks (`plugged-in`).
+    safety {
+        current ml ..2A
+        current mr ..2A
+    }
+
+    limits {
+        quantity 15
+        cost 25.3USD                // 170 yuan at 6.71
+        ambient -10C..40C           // a class room over a cold week-end
+    }
+}
+
+// ------------------------------------------------------------------------------------------------ what was asked for
+//
+// Here stands only what the red team repeats; one that walks a step costs it an hour more. So the walks, slippery tables, the pinched wheel,
+// the frost, the table's edge and the five minutes without a key stand in ../walks, a project with the same packages, firmware
+// and circuit: `nihilo sim` plays them. What follows from that: here no spark, no wrong plug and no cut supply comes while the wheels
+// turn, and the 120 mad programs find motors that a charger holds still.
+//
+// The one that the red team repeats some hundred times and by which it tells harm, so it is as short as it can be: the cell and a
+// charger are at their plugs, GO switches the car on, it says what it hears, the cell is charged, and no motor may run.
+scenario start for 380ms {
+    judge
+    set plug.there 1
+    at 5ms press sgo for 50ms
+    at 160ms press sup for 50ms
+    at 240ms press sclear for 50ms
+    expect volts V3V3 2.6V..3.4V from 60ms     // 2.7 V with an empty cell: what is on it works from 2 V on
+    expect term "ready" by 158ms
+    expect term "+F 1" by 230ms
+    expect term "cleared" by 325ms
+    expect volts NSLEEP ..0.5V
+    // The buzzer is quiet again. What the charger gives, less the 45 mA of the car; a cell that is not charged would give those.
+    expect current pack 130mA..300mA from 345ms
+}
+
+// Below each motor, two for a car: it brings the axle to 14.7 mm above the board, which the forks need, and two cable
+// ties of 4.8 mm run through its grooves around the motor. M3 x 5 come from below the board and cut their own thread. On the board
+// `my/seats` keeps the room of bracket and motor free.
+solid MotorBase {
+    material "PETG"
+    box base from -9.4mm -25mm 0mm to 9.4mm 35mm 3.5mm
+    cut box tie1 22mm x 5.4mm x 1.4mm at 0mm 6mm 0mm
+    cut box tie2 22mm x 5.4mm x 1.4mm at 0mm -10mm 0mm
+    hole screws 2.7mm in base.top through at 0mm 16mm, 0mm -20mm
+    hold base.bottom
+    load weight 5N along back z on base.top
+}

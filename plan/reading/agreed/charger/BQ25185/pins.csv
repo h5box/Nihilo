@@ -1,0 +1,13 @@
+part,pad,name,kind
+all,1,SYS,power-out
+all,2,BAT,power-out
+all,3,STAT2,open-drain
+all,4,/CE,input
+all,5,GND,ground
+all,6,TS/MR,analog
+all,7,ILIM/VSET,analog
+all,8,ISET,analog
+all,9,STAT1,open-drain
+all,10,IN,power-in
+all,11,?,?
+all,EP,EP,?

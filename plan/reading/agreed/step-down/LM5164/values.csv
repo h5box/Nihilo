@@ -3,7 +3,7 @@ all,output_voltage,-,-,-,-,-
 all,feedback_voltage,1.181V,1.2V,1.218V,-,5
 all,feedback_current,-,-,-,-,-
 all,output_range,-,-,-,-,-
-all,frequency,-,?,-,rt=100kohm,17
+all,frequency,-,300kHz,-,rt=100kohm,17
 all,frequency_range,-,-,1000kHz,-,4
 all,high_ohms,-,0.725ohm,-,-,5
 all,low_ohms,-,0.33ohm,-,-,5
@@ -27,9 +27,9 @@ all,hiccup_wait,-,-,-,-,-
 all,good_rise,-,95%,-,-,14
 all,good_fall,-,90%,-,-,14
 all,inductor,-,68uH,-,vout=12V,17
-all,input_capacitor,?,4.4uF,-,-,19
+all,input_capacitor,2.2uF,4.4uF,-,-,19
 all,output_capacitor,-,44uF,-,vout=12V,17
-all,boot_capacitor,?,2.2nF,?,-,4
+all,boot_capacitor,1.5nF,2.2nF,2.5nF,-,4
 all,discharge_ohms,-,-,-,-,-
 all,enable_high,-,-,-,-,-
 all,enable_low,-,-,-,-,-
@@ -46,6 +46,6 @@ all,theta_jb,-,16.1C/W,-,-,5
 all,theta_jc_bottom,-,3.9C/W,-,-,5
 all,junction_most,-,-,150C,-,4
 all,shutdown_temperature,-,175C,-,-,6
-all,shutdown_release,-,?,-,-,14
+all,shutdown_release,-,165C,-,-,14
 all,shutdown_hysteresis,-,10C,-,-,6
 all,counts_from,-,SW,-,pin=BST,4

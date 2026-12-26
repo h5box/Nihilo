@@ -14,7 +14,7 @@ all,operating,RT/SYNC,0V,3.3V,4
 all,operating,FB,0V,5V,4
 all,operating,PGOOD,0V,5V,4
 all,operating,SW,-1V,60V,4
-all,max,PGOOD,-,?,5
+all,max,PGOOD,-,-,5
 all,amps,,-,2A,1
 all,watts,,-,-,-
 all,theta-ja,,-,42.5C/W,5

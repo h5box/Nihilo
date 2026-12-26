@@ -1,0 +1,4 @@
+kind = proof
+net = b/OUT
+limit = 15V
+why = the contact interrupts the coil, and through a megohm the net gets what it makes then

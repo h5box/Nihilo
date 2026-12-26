@@ -1,0 +1,10 @@
+part,pad,name,kind
+all,1,VM,power-in
+all,2,OUT1,passive
+all,3,OUT2,passive
+all,4,GND,ground
+all,5,EN,input
+all,6,PH,input
+all,7,nSLEEP,input
+all,8,VCC,power-in
+all,EP,EP,ground

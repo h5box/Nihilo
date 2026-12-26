@@ -1,0 +1,9 @@
+part,what,pin,low,high,page
+SWPA4030S100MT,amps,,-,1.6A,12
+SWPA4030S100MT,peak-amps,,-,2.4A,12
+all,volts,,-,-,-
+all,ambient,,-40C,125C,4
+SWPA4030S4R7MT,amps,,-,2.3A,12
+SWPA4030S4R7MT,peak-amps,,-,3.2A,12
+SWPA4030S220MT,amps,,-,1.2A,12
+SWPA4030S220MT,peak-amps,,-,1.4A,12

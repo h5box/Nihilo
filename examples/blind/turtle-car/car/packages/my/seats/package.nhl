@@ -1,0 +1,88 @@
+package "1.0.0"
+brief "Room on the board for what is screwed to it"
+
+// A motor lies along the edge of the board on a printed bracket that lifts it by 3.5 mm. Its axle is 11 mm from the end of
+// the gear box and 11.25 mm above its lower side; the middle of the part is the middle of the motor.
+part MotorSeat {
+    class other
+    brief "Printed bracket that carries a TT motor, and the room for the motor"
+    pin 1 H1 passive
+    pin 2 H2 passive
+    source {
+        maker "printed"; mpn "motor bracket, see build/solids"; supplier "3D printer of the customer"
+        by-hand
+        fitting "screw it on from below with two screws M3 x 5 before the motor goes in; longer ones press against the gear box"
+        price 0.10USD; as-of "2026-12-24"
+    }
+    accessory 2 "screw M3 x 5, pan head: board to motor bracket, from below" {
+        maker "no-name"; mpn "screw M3 x 5 pan head, steel"; supplier "any shop, Taobao: M3x5 盘头螺丝"
+        price 0.01USD; as-of "2026-12-26"
+    }
+    accessory 2 "cable tie, 4.8 mm wide, 200 mm long: around motor and bracket" {
+        maker "no-name"; mpn "cable tie 4.8 x 200 mm"; supplier "any shop, Taobao: 尼龙扎带 4.8x200"
+        price 0.01USD; as-of "2026-12-26"
+    }
+    footprint "MOTOR-SEAT" {
+        pad 1 tht circle 5.6mm x 5.6mm at 0mm 16mm drill 3.2mm
+        pad 2 tht circle 5.6mm x 5.6mm at 0mm -20mm drill 3.2mm
+        courtyard 19mm x 60mm at 0mm 5mm    // behind it the motor hangs over the leads of an eye
+        silk -9.4mm 35mm to 9.4mm 35mm
+        silk -9.4mm -35mm to 9.4mm -35mm
+        silk 9.4mm -35mm to 9.4mm 35mm
+        silk -9.4mm -35mm to -9.4mm 35mm
+    }
+    body 18.8mm x 70mm x 22.5mm at 0mm 0mm 3.5mm leads 3mm color "#e0c020"
+}
+
+// The cell in its shrink tube lies on the board, on strips of foam 3 mm thick, held by two hook-and-loop straps. Each goes
+// through two slots.
+part Strap {
+    class other
+    brief "Two slots for the strap that holds the cell"
+    pin 1 S1 passive
+    pin 2 S2 passive
+    source {
+        maker "no-name"; mpn "hook-and-loop strap 10 x 150 mm"; supplier "any shop, Taobao: 魔术贴扎带 10x150"
+        by-hand
+        fitting "strap through the slots around the cell, foam below it"
+        price 0.05USD; as-of "2026-12-24"
+    }
+    accessory 1 "foam tape 3 mm thick, 20 x 15 mm, sticky on one side: between cell and board" {
+        maker "no-name"; mpn "EVA foam tape 3 mm x 15 mm"; supplier "any shop, Taobao: EVA泡棉胶带 3mm"
+        price 0.03USD; as-of "2026-12-26"
+    }
+    footprint "STRAP" {
+        pad 1 tht oval 3mm x 12mm at -12.5mm 0mm drill 2mm x 11mm
+        pad 2 tht oval 3mm x 12mm at 12.5mm 0mm drill 2mm x 11mm
+    }
+    // What of it lies flat on the board; the rest goes around the cell, which `board` in hw/main.nhl draws.
+    body 2mm x 10mm x 2mm at 13.5mm 0mm 0mm leads 2mm color "#202020"
+}
+
+// The lower side of the board hangs 16.15 mm above the table when the motors sit in their brackets and the tyres have 65 mm: 32.5 mm less
+// 14.75 mm from board to axle less 1.6 mm of board; 14.8 to 17.0 mm with the tolerances of tyres, brackets and gear boxes. A stand-off
+// of 12 mm and the head of a nylon screw, 2.0 to 2.4 mm, are 14.0 to 14.4 mm: the wheels always stand on the table, with them the rear
+// foot, for the cell lies behind the axle, and between 0.4 and 3 mm of air are below the feet if the car is held level.
+part Skid {
+    class other
+    brief "Stand-off M3 x 12 with the round head of a nylon screw, on which the car slides"
+    pin 1 H passive
+    source {
+        maker "no-name"; mpn "stand-off M3 x 12, brass, thread inside at both ends"; supplier "any shop, Taobao: M3x12 双通六角铜柱"
+        by-hand
+        fitting "screw M3 x 5 from above, stand-off below the board, nylon screw M3 x 6 into it from below; 12 mm and no longer, or the wheels hang in the air"
+        price 0.05USD; as-of "2026-12-24"
+    }
+    accessory 1 "screw M3 x 5, pan head: from above into the stand-off" {
+        maker "no-name"; mpn "screw M3 x 5 pan head, steel"; supplier "any shop, Taobao: M3x5 盘头螺丝"
+        price 0.01USD; as-of "2026-12-26"
+    }
+    accessory 1 "screw M3 x 6, nylon, round head of 2.4 mm at most: into the stand-off from below, on it the car slides" {
+        maker "no-name"; mpn "screw M3 x 6 pan head, nylon"; supplier "any shop, Taobao: M3x6 尼龙圆头螺丝"
+        price 0.02USD; as-of "2026-12-26"
+    }
+    footprint "SKID-M3" {
+        pad 1 tht circle 6.4mm x 6.4mm at 0mm 0mm drill 3.2mm
+    }
+    body 5.5mm x 5.5mm x 14.4mm leads 2.5mm color "#e0e0e0"
+}

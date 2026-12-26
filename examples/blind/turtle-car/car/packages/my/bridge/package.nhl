@@ -1,0 +1,56 @@
+package "1.0.0"
+brief "TI DRV8837 with a model that takes the mean over the pulses"
+
+// The part, its pins and its pads are those of motor-driver/h-bridge. That model looks at the current every 20 us and
+// at every pulse, some 35 s of computer for one second of driving; a program of twenty steps takes the car a minute.
+// This one gives the motor the mean of the pulses, see bridge.c for what that leaves out.
+part Drv8837m {
+    class other
+    brief "TI DRV8837, full bridge for 1.8 A at 11 V, WSON-8"
+    cell in { supply VCC; operating 0V..5.5V; absolute -0.5V..7V; vih 0.5; vil 0.25; pull 100k }
+    pin 1 VM power-in operating 0V..11V absolute -0.3V..12V
+    pin 2 OUT1 passive
+    pin 3 OUT2 passive
+    pin 4 GND ground
+    pin 5 IN2 input cell in
+    pin 6 IN1 input cell in
+    pin 7 nSLEEP input cell in
+    pin 8 VCC power-in operating 1.8V..7V absolute -0.3V..7V
+    pin EP PAD ground
+    need decoupling VM 100nF within 4mm
+    need decoupling VCC 100nF within 4mm
+    // 280 mohm for the upper and the lower switch together at 3 V, and the diodes of the switches.
+    model {
+        supply one a1 GND volts 0 ohms 140mohm
+        switch s1 a1 OUT1 ron 1mohm closed 0
+        supply two a2 GND volts 0 ohms 140mohm
+        switch s2 a2 OUT2 ron 1mohm closed 0
+        load taken VM GND amps 0
+        load asleep VM GND amps 120nA   // also while VCC is off
+        diode up1 OUT1 VM is 1e-10 rs 100mohm
+        diode up2 OUT2 VM is 1e-10 rs 100mohm
+        diode down1 GND OUT1 is 1e-10 rs 100mohm
+        diode down2 GND OUT2 is 1e-10 rs 100mohm
+    }
+    behavior "bridge.c" { symbol bridge_model; supply VCC on 1.8V off 1.7V }
+    rating { theta-ja 60.9C/W; theta-jb 9.8C/W; junction -40C..150C; ambient -40C..85C }
+    source {
+        maker "Texas Instruments"; mpn "DRV8837DSGR"; lcsc "C39159"; cpl 0deg
+        price 0.2092USD; price 0.1583USD from 50; price 0.1335USD from 150
+        as-of "2026-12-24"; datasheet "https://www.ti.com/lit/ds/symlink/drv8837.pdf"
+    }
+    footprint "WSON-8 2x2" {
+        pad 1 roundrect 0.5mm x 0.25mm at -0.95mm 0.75mm
+        pad 2 roundrect 0.5mm x 0.25mm at -0.95mm 0.25mm
+        pad 3 roundrect 0.5mm x 0.25mm at -0.95mm -0.25mm
+        pad 4 roundrect 0.5mm x 0.25mm at -0.95mm -0.75mm
+        pad 5 roundrect 0.5mm x 0.25mm at 0.95mm -0.75mm
+        pad 6 roundrect 0.5mm x 0.25mm at 0.95mm -0.25mm
+        pad 7 roundrect 0.5mm x 0.25mm at 0.95mm 0.25mm
+        pad 8 roundrect 0.5mm x 0.25mm at 0.95mm 0.75mm
+        thermal EP 0.9mm x 1.6mm vias 1 x 2 pitch 1mm
+        pin1 -1.65mm 0.75mm
+        courtyard 3.3mm x 2.5mm at -0.2mm 0mm
+    }
+    body 2mm x 2mm x 0.75mm color "#202020"
+}
