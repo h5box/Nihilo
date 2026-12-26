@@ -24,7 +24,7 @@ A coil lifts something only if one of its ends is alive without any coil; then o
 
     tools/judge.sh PROGRAM REGISTRY         # about 17 minutes on two threads; needs ngspice, python3 and rustc
 
-First the 84 machines of `cases/` (67 until 25 December), whose truth ngspice knows, then random ones, solved by a program of its own. The last two lines count
+First the 91 machines of `cases/` (67 until 25 December), whose truth ngspice knows, then random ones, solved by a program of its own. The last two lines count
 false J021, J020 on right machines, and ordinary ways that get only a warning. **All three have to be 0.** `tools/cases.py NAME ..` asks
 about single cases, with `-v` what the program said, with `--press` whether `sim` contradicts it. Which ways are small stands
 in `SMALL` there. Nobody loosens a case to become green; a case that is wrong is told to whoever wrote it.
