@@ -1,0 +1,45 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TLV702 300-mA, Low-IQ, Low-Dropout Regulator",,,,,1
+document,SLVSAG6D,,,,,1
+revision,D,,,,,1
+date,JULY 2019,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tlv702.pdf,,,,,-
+sha256,31aa30107e1116ec362c6473a4140076dfdbde79afc620c3a3e7b76797446e31,,,,,-
+pages,37,,,,,-
+number,TLV70233DBVR,SOT-23-5,-40C..125C,reel 3000,-,22
+number,TLV70212DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,19
+number,TLV70212DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.2V,19
+number,TLV70213DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.3V,19
+number,TLV70213DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.3V,19
+number,TLV70215DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,19
+number,TLV70215DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.5V,19
+number,TLV70215PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V discharge_ohms=120ohm,19
+number,TLV70215PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.5V discharge_ohms=120ohm,19
+number,TLV70218DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,19
+number,TLV70218DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.8V,20
+number,TLV70220PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.0V discharge_ohms=120ohm,20
+number,TLV70220PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.0V discharge_ohms=120ohm,20
+number,TLV70225DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,20
+number,TLV70225DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,20
+number,TLV70228DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,20
+number,TLV70228DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.8V,20
+number,TLV70228PDBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V discharge_ohms=120ohm,21
+number,TLV70228PDBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.8V discharge_ohms=120ohm,21
+number,TLV70229DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.9V,21
+number,TLV70229DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.9V,21
+number,TLV70230DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,21
+number,TLV70230DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,21
+number,TLV70231DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.1V,21
+number,TLV70231DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.1V,21
+number,TLV70233DBVT,SOT-23-5,-40C..125C,reel 250,-,22
+number,TLV70233PDBVR,SOT-23-5,-40C..125C,reel 3000,discharge_ohms=120ohm,22
+number,TLV70233PDBVT,SOT-23-5,-40C..125C,reel 250,discharge_ohms=120ohm,22
+number,TLV70235DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.5V,22
+number,TLV70235DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.5V,22
+number,TLV70237DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.7V,22
+number,TLV70237DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.7V,23
+number,TLV70245DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.5V,23
+number,TLV70245DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=4.5V,23
+number,TLV702475DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=4.75V,23
+number,TLV702475DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=4.75V,23

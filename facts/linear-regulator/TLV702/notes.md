@@ -1,0 +1,7 @@
+- Only TLV702P variants have the 120 ohm active pulldown; TLV70233DBVR does not, so discharge_ohms is -.
+- p5 lists two ISHDN lines: typ 400 nA at VIN=2 V (25 C) and typ 1 uA / max 2 uA at VIN=2..4.5 V (-40..85 C).
+- p5 lists VEN(high) as 0.9 V min to VIN max and VEN(low) as 0 V min to 0.4 V max; placed in enable_rise/enable_fall because both ends are printed.
+- p13 requires >= 0.1 uF *effective* output capacitance (after bias/temperature derating); 1 uF X5R/X7R is recommended.
+- p11 warns the PMOS body diode conducts un-limited reverse current when VOUT > VIN.
+- p4 absolute max Tj is -55..150 C; p5 operating Tj is -40..125 C.
+- p19-24 addendum omits plating variants (.A, .B, G4).

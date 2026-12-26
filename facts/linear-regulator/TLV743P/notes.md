@@ -1,0 +1,8 @@
+- p4 Pin Functions has a typo: "Drive EN greater than VEN(LO) to turn on" (p14 correctly says VEN(HI)).
+- p6 dropout table prints widest temperature (-40..125 C): 3.3 V typ 125 / max 270 mV; 1.8..2.5 V max 300 mV.
+- p6 load regulation has two rows under DBV package: 16 mV (DBV) and 25 mV (unlabeled row, likely DQN).
+- p7 short-circuit current and startup time are printed only for 1 V and 3.3 V, not 1.8 V.
+- p14 notes the PMOS pass element has an intrinsic body diode conducting reverse current when VOUT > VIN.
+- p16 notes neither input nor output capacitor is strictly required for stability; 0.1..1 uF input and 1 uF output are recommended.
+- p5 abs max Tj is -40..150 C (recommended -40..125 C); p14 says no internal pull-down resistor on EN.
+- p25-26 addendum omits .A plating variants.

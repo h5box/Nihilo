@@ -1,0 +1,8 @@
+- p6 absolute max Tj is -40..125 C (not 150 C; storage is 150 C).
+- p6 requires IOUT >= 10 uA to meet output voltage accuracy specification.
+- p7 line/load reg typ values (5 mV / 20 mV) are from the -40..85 C rows; max values (18 mV / 55 mV) are from -40..125 C.
+- p8 dropout uses the DBV/DQN/YKA rows at -40..125 C (3.3 V max 235 mV; 1.8 V max 382 mV), not the DBZ rows.
+- p7 IGND is 0.6..1.3 uA at 25 C (IOUT=1 uA) and 3 uA max over -40..125 C.
+- p9 start-up time is printed only for VOUT = 1.8 V (1.5 ms typ, 2.8 ms max), not 3.3 V.
+- p19 warns reverse current can flow OUT->IN; limit to <= 5% of rated current. p5 says VEN must not exceed VIN.
+- p31-35 addendum omits .A plating variants.

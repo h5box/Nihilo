@@ -1,0 +1,8 @@
+- p6 tolerance for DBV VOUT < 2.8 V (including 1.8 V) is printed as -40..40 mV (not %), so output_tolerance for 1.8 V is -.
+- p6 uses DBV rows for dropout (3.3 V max 145 mV; 1.8 V max 205 mV) and load regulation (19 mV typ); p7 uses DBV/DQN rows for UVLO.
+- p7 ICL omits a "VOUT >= 1.5 V (DBV package)" row; both DBV (<1.5 V) and DQN (all VOUT) are 360/520/730 mA.
+- p7 VEN(HI) has MIN 0.9 V only and VEN(LOW) has MAX 0.3 V only, placed in enable_high/enable_low (test text says rising/falling).
+- p7 smart enable 500 kohm pull-down is disconnected when EN > VEN(HI) (p4, p24).
+- p5 COUT is 1..200 uF (footnote 3: 0.47..200 uF effective required); CIN is 1 uF nom (not required for stability, 0.47 uF effective recommended).
+- p26 warns reverse current can flow OUT->IN when input collapses; limit to <= 5% of rated current briefly.
+- p41-46 addendum omits .A plating variants.

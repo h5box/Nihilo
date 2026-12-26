@@ -1,0 +1,4 @@
+- Pins have letters without numbers on p1; viewed from above, G=1, S=2, D=3.
+- p1 ID (5.8 A) and PD (1.4 W) are based on t <= 10 s thermal resistance (notes A and F).
+- RthetaJA (85 C/W typ, 125 C/W max steady state) is on 1 sq in 2 oz Cu (note A).
+- Package outline PO-00001 rev N is a separate document with no date.

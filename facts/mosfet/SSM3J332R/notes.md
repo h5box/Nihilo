@@ -1,0 +1,8 @@
+- P-channel part: all voltages and currents are entered without minus signs per forms.md.
+- Page 1 internal schematic shows a back-to-back Zener protection diode between gate and source (gate_diode = yes); page 3 Note 1 warns forward bias on G-S lowers breakdown to V(BR)DSX = -22 V (at VGS = 8 V).
+- Page 2 PD steady state is 1 W (2 W is for t <= 10 s); both PD and Rth(ch-a) = 125 C/W assume FR4 board 25.4 x 25.4 x 1.6 mm with 645 mm^2 Cu pad.
+- Page 2 Tch max is 150 C (no lower Tch printed); Tstg is -55 to 150 C, entered as junction range.
+- Page 3 lists Qgs1 (gate-source charge 1) = 1.1 nC, entered in gate_source_charge.
+- Package outline on page 8 shows only (0.1) for the lead overlap under the body; total lead length is not printed and left -.
+- Land pattern (B1) is taken from Toshiba's official SOT-23F package detail page (SOT-23F_paddim.gif).
+- Orderable number SSM3J332R,LF and MOQ 3000 are not printed inside the PDF (packing left -).

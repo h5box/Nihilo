@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Alpha & Omega Semiconductor,,,,,1
+title,AO3402 30V N-Channel MOSFET,,,,,1
+document,-,,,,,-
+revision,6.1,,,,,1
+date,December 2023,,,,,1
+address,https://www.aosmd.com/sites/default/files/res/datasheets/AO3402.pdf,,,,,-
+sha256,90b6dfe64af9afd462e2fa5999a193aed854fdc72b701d36530b27981c8f0ac5,,,,,-
+pages,5,,,,,-
+title_b,SOT23 PACKAGE OUTLINE,,,,,B1
+document_b,PO-00001,,,,,B1
+revision_b,N,,,,,B1
+date_b,-,,,,,-
+address_b,https://www.aosmd.com/sites/default/files/res/package/SOT23.pdf,,,,,-
+sha256_b,b6fac64d55f133ce74dd85ddddc618c3d5408e9531cb21e660f6a8ef3d8c5408,,,,,-
+pages_b,1,,,,,-
+number,AO3402,SOT-23,-,-,-,1

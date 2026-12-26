@@ -1,0 +1,16 @@
+item,value,case,ambient,packing,differs,page
+maker,Microchip Technology,,,,,1
+title,MCP1700 Low Quiescent Current LDO,,,,,1
+document,DS20001826C,,,,,1
+revision,C,,,,,25
+date,October 2013,,,,,25
+address,https://datasheet.lcsc.com/datasheet/pdf/7067ca8d0a4a4d1c94e21bf9a7a6740b.pdf,,,,,-
+sha256,9fdcf07713347004d159dca6cc58a6337275af6b32d15669e6ea217c7be711ff,,,,,-
+pages,28,,,,,-
+number,MCP1700T-3302E/TT,SOT-23,-40C..125C,-,-,26
+number,MCP1700T-1802E/TT,SOT-23,-40C..125C,-,output_voltage=1.8V,26
+number,MCP1700T-1202E/TT,SOT-23,-40C..125C,-,output_voltage=1.2V,26
+number,MCP1700T-2502E/TT,SOT-23,-40C..125C,-,output_voltage=2.5V,26
+number,MCP1700T-2802E/TT,SOT-23,-40C..125C,-,output_voltage=2.8V,26
+number,MCP1700T-3002E/TT,SOT-23,-40C..125C,-,output_voltage=3.0V,26
+number,MCP1700T-5002E/TT,SOT-23,-40C..125C,-,output_voltage=5.0V,26

@@ -1,0 +1,8 @@
+- p6 typo: VLO says "EN pin low voltage (enabled)" instead of "(disabled)".
+- p5 thermal table lists JEDEC (231.1 C/W for DBV) and EVM (100.8 C/W, actually LP087A DYD layout); JEDEC value used.
+- p6 dropout gives typ only in the -40..85 C block (300 mV for 3.3 V, 650 mV for 1.8 V) and widest max in -40..125 C (475 mV, 800 mV).
+- p5 IGND is tested at IOUT = 1 mA (per EC header); typ 25 uA at 25 C, max 40 uA over -40..125 C.
+- p4 table requires CIN >= 1 uF and COUT 1..200 uF; p3 footnote and p15 text say effective capacitance >= 0.47 uF (50% derating).
+- p13 warns EN > VIN increases current into EN and requires toggling below 10 kHz.
+- p18 warns excessive reverse current through the body diode can damage the device when VOUT > VIN + 0.3 V.
+- DYD (SOT-23-5 with thermal pad) is a different case and omitted from source.csv; plating variants (.A, G4) omitted.

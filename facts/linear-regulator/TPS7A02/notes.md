@@ -1,0 +1,7 @@
+- p6 dropout table shows widest range (-40..125 C): 3.3 V max 310 mV (270 mV at -40..85 C); 1.8 V max 450 mV (400 mV at -40..85 C).
+- p6 IGND is 25 nA typ at 25 C, 60 nA max over -40..85 C (no -40..125 C max printed); loaded current is given only as IGND/IOUT ratio (%).
+- p5 table specifies COUT 1..22 uF (effective min 0.5 uF per footnote 1); CIN is 1 uF nom (p23 says not required for stability).
+- p7 smart enable pull-down (500 kohm typ) is disconnected once EN is driven high and the device has started up (p19).
+- p19 warns reverse current can flow OUT->IN when input collapses; limit to <= 5% of rated current briefly.
+- Only P-version has active discharge (60 ohm); non-P DBVR options are marked discharge_ohms=- in source.csv.
+- p30-32 addendum omits .A plating variants.

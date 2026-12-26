@@ -1,0 +1,8 @@
+- TPS709A and TPS709B share the DBV SOT-23-5 package with completely different pinouts (p3), so they are omitted from source.csv (no family item for pinout).
+- p13 warns: do not connect EN to VIN; EN is clamped by a 6.5 V Zener diode (abs max 7 V). EN can float to enable (300 nA pull-up).
+- p5 VEN(LOW) prints both Min 0 V and Max 0.4 V, so EN levels are placed in enable_rise/enable_fall per forms.md.
+- p5 EC header specifies TA = -40..85 C while p19-25 addendum says Op temp -40..125 C.
+- p14 requires >= 1.5 uF effective COUT for VOUT >= 1.5 V (max 47 uF, ESR 0..0.2 ohm); 2.2 uF is recommended.
+- p14 says CIN is not required for stability except for line transients > 10 V; Fig. 8-1 recommends 1 uF (p5 EC uses 2.2 uF).
+- p13 reverse-current protection blocks OUT->IN when VOUT > VIN (10 nA typ) if VOUT > 1.8 V; max reverse bias is min(3*VOUT, 6.5 V).
+- p19-25 addendum omits plating variants (.A, .B, G4).

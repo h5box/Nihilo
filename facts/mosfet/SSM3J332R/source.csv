@@ -1,0 +1,17 @@
+item,value,case,ambient,packing,differs,page
+maker,Toshiba Electronic Devices & Storage Corporation,,,,,1
+title,SSM3J332R MOSFETs Silicon P-Channel MOS,,,,,1
+document,-,,,,,-
+revision,5.0,,,,,1
+date,2026-05-26,,,,,1
+address,https://toshiba.semicon-storage.com/info/docget.jsp?did=2620,,,,,-
+sha256,3b7af48f432ab1f51fe54d995e5af06cd987996cae532501eede8ad9b067c4b9,,,,,-
+pages,9,,,,,-
+title_b,SOT-23F Land pattern dimensions for reference only (mm),,,,,B1
+document_b,-,,,,,-
+revision_b,-,,,,,-
+date_b,-,,,,,-
+address_b,https://toshiba.semicon-storage.com/content/dam/toshiba-ss-v3/master/en/semiconductor/design-development/package-detail/Pkg_paddim/SOT-23F_paddim.gif,,,,,-
+sha256_b,f9db6c0d4ad96ec594fe98733dceae843bdea3388a6aa6ea06b387cb3dd491cf,,,,,-
+pages_b,1,,,,,-
+number,"SSM3J332R,LF",SOT-23F,-,-,-,-

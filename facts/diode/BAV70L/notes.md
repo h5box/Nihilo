@@ -1,0 +1,7 @@
+- Dual common-cathode silicon switching diode (reverse_curve is - since not Schottky).
+- Page 1 Maximum Ratings are per diode; IFSM = 2.5 A is a square wave at t = 10 ms (no half-sine value printed).
+- Page 1 Thermal Characteristics lists FR-5 (225 mW, 556 C/W) first and Alumina substrate (300 mW, 417 C/W) second; FR-5 is entered per forms.md.
+- Page 3 Figure 2 (Forward Voltage, TA = 25 C) stops at IF = 100 mA, so forward_curve at 200 mA is omitted.
+- Page 3 Figure 3 x-axis is mislabeled "VF, REVERSE VOLTAGE (V)" instead of VR.
+- Page 3 Figure 4 capacitance curve shows ~0.55 pF at 1 V, lower than the 1.5 pF max at 0 V in the page 2 table.
+- Page 5 CASE 318 table prints e = 1.78 / 1.90 / 2.04 mm (between pins 1 and 2); adjacent pad pitch is 0.95 mm from the footprint.

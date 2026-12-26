@@ -1,0 +1,8 @@
+- Pinout follows CASE 318 STYLE 8 (page 5): 1=Anode, 2=NC, 3=Cathode.
+- Page 1 Maximum Ratings header prints TJ = 125 C unless otherwise noted, while the table lists TJ = -55 to +150 C.
+- Page 1 prints power dissipation derating 1.6 mW/C above 25 C, not RthetaJA directly (theta-ja left -).
+- Page 1 IFSM (600 mA) specifies tp < 10 msec (not a half-sine 8.3 ms / 10 ms pulse); surge_time entered as 10 ms.
+- Page 3 Figure 2 (Forward Voltage, 25 C) stops at IF = 100 mA, so forward_curve at all of amps (200 mA) is omitted.
+- Page 3 Figure 2 plots slightly lower VF than the page 2 table (e.g., ~0.28 V at 1 mA vs 0.29 V typ in table).
+- Page 3 Figure 3 has curves at 25, 85, 125, and 150 C (no 100 C), so 85 C is read as the nearest curve at VR = 6 V (one fifth of 30 V).
+- Page 4 CASE 318 table prints e = 1.78 / 1.90 / 2.04 mm (between pins 1 and 2); adjacent pad pitch is 0.95 mm from the footprint.

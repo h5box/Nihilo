@@ -1,0 +1,6 @@
+- P-channel voltages and currents are written without signs per forms.md rule 9.
+- Pins have letters without numbers on p1; viewed from above, G=1, S=2, D=3.
+- p1 PD (1.4 W) is for t <= 10 s (note B), not steady state.
+- RthetaJA (100 C/W typ, 125 C/W max steady state) is on 1 sq in 2 oz Cu (note A).
+- Body diode continuous current IS is 2 A in p2 EC table (note: p1 has no IS rating).
+- Package outline PO-00001 rev N is a separate document with no date.

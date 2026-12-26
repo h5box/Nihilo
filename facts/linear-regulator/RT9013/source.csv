@@ -1,0 +1,10 @@
+item,value,case,ambient,packing,differs,page
+maker,Richtek Technology,,,,,1
+title,"RT9013 500mA, Low Dropout, Low Noise Ultra-Fast Without Bypass Capacitor CMOS LDO Regulator",,,,,1
+document,DS9013-10,,,,,1
+revision,10,,,,,1
+date,April 2011,,,,,1
+address,https://datasheet.lcsc.com/datasheet/pdf/3e4c0e97f96a4457b99f132edf047652.pdf,,,,,-
+sha256,779688f55e44aca57c9d9032fdb396be04d07edb6f96c0867d3cb9599b4b88a3,,,,,-
+pages,13,,,,,-
+number,RT9013-33GB,SOT-23-5,-40C..85C,-,-,1

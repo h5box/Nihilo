@@ -1,0 +1,5 @@
+- amps (380 mA), watts (420 mW) and theta-ja (300 C/W) are steady-state on 1 sq in 1 oz Cu (largest area printed); minimum pad is 320 mA, 300 mW, 417 C/W.
+- Gate-source ESD protection diodes are shown in the schematic (p1), HBM 2000 V (Method 3015).
+- p7 package table prints e = 1.78..2.04 mm (between pins 1 and 2); footprint on p7 prints 0.95 mm pitch.
+- p2 switching header has a typo: "VGS = V (Note 6)" (conditions say VGS = 10 V).
+- 2V7002KT1G is the AEC-Q101 automotive variant of 2N7002KT1G.

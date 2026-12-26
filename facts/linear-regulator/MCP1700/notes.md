@@ -1,0 +1,9 @@
+- This is DS20001826C (October 2013) from LCSC; newer revisions may exist at Microchip (blocked to programs).
+- The SOT-23 pinout is 1=GND, 2=VOUT, 3=VIN (different from SOT-89 and TO-92, which have 2=VIN, 3=VOUT).
+- Output current is 250 mA for VR >= 2.5 V (3.3 V part) and 200 mA for VR < 2.5 V (1.8 V part); p3 prints these under Min.
+- Dropout on p3 says VR > 2.5 V (178/350 mV at 250 mA) and VR < 2.5 V (150/350 mV at 200 mA); 2.5 V itself is not covered by either inequality.
+- p3 table prints Output Short Circuit Current IOUT_SC = 408 mA (peak, 10 ms after short); p15 text says typical current limit is 550 mA.
+- Contradiction: p4 thermal table gives SOT-23 RthetaJA = 336 C/W (JESD51-7 4-layer), while p13-14 text still estimates 230 C/W.
+- p4 gives RthetaJC = 110 C/W for SOT-23, which has no exposed pad, so theta_jc_bottom is left -.
+- Block diagram Fig. 4-1 (p11) draws a PMOS body diode from VOUT to VIN, though the text does not discuss reverse current.
+- Reel quantity is not printed in the datasheet.

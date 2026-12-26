@@ -1,0 +1,41 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"TPS709 150-mA, 30-V, 1-uA IQ Voltage Regulators With Enable",,,,,1
+document,SBVS186H,,,,,1
+revision,H,,,,,1
+date,JULY 2021,,,,,1
+address,https://www.ti.com/lit/ds/symlink/tps709.pdf,,,,,-
+sha256,79ca23bb0ca882fe1b126f13b7e416ff3e200b0108520e01554da85c473a3d67,,,,,-
+pages,43,,,,,-
+number,TPS70933DBVR,SOT-23-5,-40C..125C,reel 3000,-,22
+number,TPS70950DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=5.0V,24
+number,TPS70912DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.2V,19
+number,TPS70912DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.2V,19
+number,TPS709135DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.35V,19
+number,TPS709135DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.35V,19
+number,TPS70915DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.5V,19
+number,TPS70915DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.5V,19
+number,TPS70916DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.6V,20
+number,TPS70916DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.6V,20
+number,TPS70918DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.8V,20
+number,TPS70918DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.8V,20
+number,TPS70919DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=1.9V,20
+number,TPS70919DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=1.9V,21
+number,TPS70925DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.5V,21
+number,TPS70925DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.5V,21
+number,TPS70927DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.7V,21
+number,TPS70927DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.7V,21
+number,TPS70928DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=2.8V,21
+number,TPS70928DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=2.8V,21
+number,TPS70930DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.0V,22
+number,TPS70930DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.0V,22
+number,TPS70933DBVT,SOT-23-5,-40C..125C,reel 250,-,22
+number,TPS70936DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.6V,23
+number,TPS70936DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.6V,23
+number,TPS70938DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.8V,23
+number,TPS70938DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.8V,23
+number,TPS70939DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=3.9V,23
+number,TPS70939DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=3.9V,23
+number,TPS70950DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=5.0V,24
+number,TPS70960DBVR,SOT-23-5,-40C..125C,reel 3000,output_voltage=6.0V,24
+number,TPS70960DBVT,SOT-23-5,-40C..125C,reel 250,output_voltage=6.0V,24

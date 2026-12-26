@@ -1,0 +1,9 @@
+- Ordering info on p1 is only a code key, so only RT9013-33GB is listed in source.csv.
+- EN levels on p4 list both Min and Max (VIH 1.6..5.5 V, VIL 0..0.6 V), so per forms.md they are placed in enable_rise/enable_fall.
+- Current limit, dropout and load regulation have two VIN ranges on p3; only 2.7..5.5 V applies to the 3.3 V output.
+- p3 Note 7 says load regulation is tested from 10 mA to 500 mA while the table says 1 mA < IOUT < 500 mA.
+- p3 lists RthetaJC = 25 C/W for SOT-23-5, but Note 2 says it is on the exposed pad; SOT-23-5 has none, so theta_jc_bottom is left -.
+- p8 Fig. 1 y-axis misprints 10 ohm as 0; text specifies ESR > 5 mohm for stability.
+- p2 block diagram shows a transistor from VOUT to GND (possible discharge), but no resistance or description is given.
+- EN is CMOS logic and cannot be left floating (p8). The 100 k pull-down on p2 is external.
+- No land pattern is printed in this datasheet.

@@ -1,0 +1,8 @@
+- P-channel part: all voltages and currents are entered without minus signs per forms.md.
+- Page 1 headline lists ID Max = -5.0 A at VGS = -4.5 V (and -3.6 A at -2.5 V), whereas page 2 Maximum Ratings separates Steady State (-4.2 A) from t<10s (-5.0 A); Steady State is used here.
+- Page 2 PD (1.4 W) and RthetaJA (90 C/W steady state; 64 C/W for t<10s) assume Note 5 (FR-4 board, 2 oz copper, 1 in^2 copper plate).
+- Page 2 RthetaJC (33 C/W) is printed without specifying top or bottom; SOT-23 has no exposed bottom pad. Footnote 7 attached to RthetaJC says "Short duration pulse test used to minimize self-heating effect" (likely shifted numbering).
+- Body diode voltage and current are not printed in the electrical table (only plotted in Figure 8 on page 4).
+- Package outline page 5 prints pitch e = 0.89 / 0.915 / 1.03 mm (and e1 = 1.78 / 1.83 / 2.05 mm); copied as printed.
+- Suggested pad layout prints X1 = 1.35 mm from the package vertical centerline to the outer edge of the bottom-right pad, not land pitch or inner gap; both are left -.
+- Downloaded genuine Diodes Incorporated DS36196 Rev. 8 - 2 PDF via LCSC (diodes.com is refused).

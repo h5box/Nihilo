@@ -1,0 +1,7 @@
+- P-channel voltages and currents are written without signs per forms.md rule 9.
+- p1 headline says "10 ohm @ -10 V" while p2 table gives typ 4.7 / max 10 ohm at VGS = -5.0 V, ID = -100 mA.
+- p1 gives two RthetaJA: 556 C/W (matches PD = 225 mW) and 377.2 C/W (JEDEC 51-3/51-7, used per forms.md).
+- p2 typo: "Gate-Source Threaded Voltage" (for Threshold Voltage).
+- p2 Crss is specified at VDG = 5.0 Vdc (Ciss/Coss at VDS = 5.0 Vdc); gate charge uses VDD = -40 Vdc.
+- p4 package table prints e = 1.78..2.04 mm (pins 1-2); footprint prints 0.95 mm pitch.
+- BVSS84LT1G/SBSS84LT1G are automotive/qualified variants.
