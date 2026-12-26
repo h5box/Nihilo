@@ -1,0 +1,9 @@
+- Covers fixed TPS62082 (3.3 V) and adjustable TPS62080 (both 1 kohm discharge); `source.csv` also lists TPS62080A (40 ohm) and TPS62081 (1.8 V) and `DSGT` reels, omitting `.A`/`.B`/`G4` lead-plating variants (p22).
+- `light_load` is `skip` (automatic Power Save Mode / PFM at light load); the `MODE` pin toggles ultra-low-power Snooze Mode (IQ=6.5 uA typ, ILOAD <=2 mA, p6/11), not fixed PWM.
+- `control` is `on-time` based on p11 (`DCS-Control` fixed-on-time PSM: ton = 500 ns * VOUT/VIN); p8 notes it combines hysteretic, voltage, and current-mode control.
+- `quiescent_current` is 30 uA typ (MODE=LOW, not switching, p6); Snooze Mode IQ is 6.5 uA typ. `shutdown_current` uses the widest temperature range max (7 uA; 1 uA max at -40..85 C).
+- `good_fall` is 90% typ (p9 text); Table 7.5 (p6) prints `-15%/-10%/-5%` referenced to VOUT nominal (5% typ hysteresis -> 95% rising, p9).
+- `softstart_time` is not given as a duration; p10 gives ~40 us startup delay and ~10 mV/us ramp slope.
+- `ambient` (-40C..125C) is from Package Option Addendum Op temp (p22); Sec 7.3/7.5 headers say free-air range while giving `TJ = -40..125 C`.
+- `inductor`/`output_capacitor` use Table 3 design example (p12, vout=1.2V) matching Table 4's recommended/typical cell (`+^(2)(3)`, 1 uH + 22 uF).
+- `theta-ja` is 59.7 C/W; `theta_jb` is 30.9 C/W (not `psiJB = 31.5`). `DSG0008A` drawing (p27-28) is rev 4218900/E 08/2022; addendum p22 is 21-Nov-2025.

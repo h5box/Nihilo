@@ -1,0 +1,10 @@
+- `monolithicpower.com` is refused; downloaded genuine MPS Rev. 1.02 datasheet from authorized distributor e-NEXTY (`nexty-ele.com`).
+- Ordering table (p2) notes `-Z` is tape & reel without specifying reel quantity; `ambient` temperature range and `esd-hbm` are not printed.
+- `SW` abs max includes `<10ns` transients (-5 V to 19 V, p2), omitted from `limits.csv`. `BST` abs max is printed `VSW+6V` only.
+- `theta-jc` (55 C/W, p2) has no side specified and TSOT23-6 has no exposed pad, so `theta_jc_bottom` is `-`.
+- `output_range` max is printed `0.9VIN` (formula, omitted); `duty_most` is 88% min / 92% typ (p3), p9 text says 90%.
+- Headline p1 prints `500kHz`; EC table p3 prints `400/490/580 kHz`.
+- `lockout_fall` is 3.85 V (p10 text), vs 4.2 V - 340 mV = 3.86 V from p3 table.
+- `input_capacitor`: Fig 10 (p14) places C1=22 uF plus C6=0.1 uF (p11 notes 0.1 uF HF cap when using electrolytic/tantalum).
+- Inductor is 4.7 uH in Fig 1 (p1) and Fig 10 (p14, 3.3V/2A); p4-6 curve headers list L=4.9 uH and p9 light-load text cites L=6.5 uH.
+- `enable_ohms` (1 Mohm) and internal 6.5 V Zener clamp (p8-9) allow EN float-off; direct drive without pullup resistor must be <=6 V (p10).

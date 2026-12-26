@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR14030 SIMPLE SWITCHER® Power Converter 40V 3.5A, 2.2MHz Step-Down Converter With 40µA IQ",,,,,1
+document,SNVSA81B,,,,,1
+revision,B,,,,,1
+date,DECEMBER 2024,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr14030.pdf,,,,,-
+sha256,b640e58d7a8fe2790271e8916c1e32389aa57b1aa96c36ed67b5e47dad86ef43,,,,,-
+pages,34,,,,,-
+number,LMR14030SDDAR,HSOIC-8-EP,-40C..125C,reel 2500,-,25
+number,LMR14030SDDA,HSOIC-8-EP,-40C..125C,tube 75,-,25

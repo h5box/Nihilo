@@ -1,0 +1,10 @@
+pad,name,kind
+1,EN,input
+2,GND,ground
+3,MODE,input
+4,FB,analog
+5,VOS,analog
+6,PG,open-drain
+7,SW,power-out
+8,VIN,power-in
+EP,EP,ground

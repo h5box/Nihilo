@@ -1,0 +1,11 @@
+item,value,case,ambient,packing,differs,page
+maker,Texas Instruments,,,,,1
+title,"LMR36510 SIMPLE SWITCHER® 4.2V to 65V, 1A Synchronous Step-Down Converter",,,,,1
+document,SNVSBD7B,,,,,1
+revision,B,,,,,1
+date,OCTOBER 2019 – REVISED NOVEMBER 2025,,,,,1
+address,https://www.ti.com/lit/ds/symlink/lmr36510.pdf,,,,,-
+sha256,69a3307fd1127924ccaa68fc4c588a490fc7152dbe511898c1bdb8a139a4caa5,,,,,-
+pages,40,,,,,-
+number,LMR36510ADDAR,HSOIC-8,-40C..125C,reel 2500,-,32
+number,LMR36510FADDAR,HSOIC-8,-40C..125C,reel 2500,light_load=fixed,32

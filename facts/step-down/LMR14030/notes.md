@@ -1,0 +1,8 @@
+- Two package drawings are appended for DDA: DDA (R-PDSO-G8) (p28-30, 2011-2012) and DDA0008B (p31-33, 09/2025). case.csv uses the first printed (p28-30); DDA0008B differs in below_across (2.11-2.71 mm), below_along (2.8-3.4 mm), land_centres (5.4 mm), land_length (1.55 mm), land_width (0.6 mm), and solder mask opening (2.71x3.4 mm vs 2.40x3.10 mm).
+- RT/SYNC (pin 4) is both resistor-timed frequency setting (200-2500 kHz) and external clock sync input (250-2300 kHz); classified analog per step-down frequency pin rule.
+- lockout_fall is printed as 3.52 V (typ) in p11 text, contradicting p5 UVLO hysteresis (285 mV below 3.7 V = 3.415 V) and Fig 5-12 (~3.44 V at 25 C); copied as printed.
+- enable_rise and enable_fall both take the single VEN_TH row (1.05/1.20/1.38 V, p5) because p11 states >1.2 V enables and <1.2 V disables with current-based hysteresis (IEN_HYS = -3.6 uA); p16 says below 1.0 V is shutdown. enable_current drops the minus sign from -4.6 uA (at threshold +50 mV).
+- overload is foldback because severe over-current or short triggers frequency fold-back (/2, /4, /8 at 75%, 50%, 25% of VREF, p15) on top of cycle-by-cycle peak current limit.
+- inductor is 6.5 uH from the 5 V design example (p18), whereas p7, p8, and p21 curve headers list L = 5.6 uH.
+- input_capacitor is 4.4 uF (two 2.2 uF X7R 100 V caps in the 5 V design example, p20); p20 also notes a 0.1 uF high-frequency bypass cap and a general 4.7-10 uF typical recommended range (plus 47 or 100 uF bulk on p22).
+- LMR14030SDDA.A, LMR14030SDDAR.A, LMR14030SDDARG4, and LMR14030SDDARG4.A on p25 are omitted as lead-plating variants.
