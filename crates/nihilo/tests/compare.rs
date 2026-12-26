@@ -115,7 +115,7 @@ fn as_a_real_one(program: &str, record: &str, least: usize) {
 
 #[test]
 fn an_rp2040_measures_itself_as_a_real_one() {
-    as_a_real_one("rp2040", "rp2040-exact-silicon-b2.txt", 395);
+    as_a_real_one("rp2040", "rp2040-exact-2-silicon-b2.txt", 420);
 }
 
 #[test]

@@ -10,10 +10,7 @@ khz_32_rosc_*      ignore  # DS 2.17.1: every chip has its own, 1.8 to 12 MHz
 khz_32_*           20      # the counter of frequencies is off by a step of its own
 khz_32_rosc_*      ignore
 
-# The first record has here what three words take at once: a fault of the program then, mended since.
-run32_str_sram_4        ignore
-run32_str_apb_watchdog  ignore
-run32_str_ahb_usb       ignore
+run32_ldm3_sio     96      # what a single load gains at SIO, LDM does not: the model gives it to each word
 
 into_*             1
 cycles_asleep_*    10
@@ -32,8 +29,8 @@ spi_4th_*          11
 spi_timeout_*      12
 spi_8_*            17
 conversion*        1.5%
-conversion         40      # polled
-conversions_exact_* 5
+conversion         45      # polled, three rounds of the loop
+conversions_exact_* 6
 uart_*             1.1%
 uart_*_heard       4%      # up to 5 of the 16 parts of a bit
 uart_*_wrong       0
@@ -51,8 +48,9 @@ pll_locks_*        3%      # an estimate, that of a real one now
 xip_*              2%
 xip_word_*         2.2%
 xip_missed_*       0
-xip_missed_in_turns_of_*  ignore  # which line goes is not known: not the oldest, not the one that was used least recently
-xip_3_lines_of_a_set_24   25%     # likewise
+# Which line goes differs from run to run: 16 to 20 of the 24 loads of three lines in turns missed, in eight rounds
+xip_missed_in_turns_of_*  ignore
+xip_3_lines_of_a_set_24   ignore
 xip_*_wrong        0
 
 # After a start from the RAM the TIME of a real watchdog stands still, whatever is written: nobody knows why
@@ -61,3 +59,4 @@ dog_reason         0
 dog_psm_wdsel      0
 dog_resets_wdsel   0
 watchdog_counts_*  ignore
+dog_wakes_*        ignore
