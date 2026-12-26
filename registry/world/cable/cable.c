@@ -1,6 +1,5 @@
 /* A cable is as long and as thick as somebody says. */
-#include <math.h>
-
+#include "nh_math.h"
 #include "nh_model.h"
 
 #define HENRIES_PER_METRE 1e-6
@@ -13,7 +12,7 @@ static void power(nh_part *p, void *state, bool on) {
         return;
     double metres = nh_param(p, PARAM_METRES);
     metres = metres > LEAST_METRES ? metres : LEAST_METRES;
-    double radius = 0.127e-3 / 2 * pow(92, (36 - nh_param(p, PARAM_GAUGE)) / 39);
+    double radius = 0.127e-3 / 2 * nh_pow(92, (36 - nh_param(p, PARAM_GAUGE)) / 39);
     nh_tune(p, ELEM_WIRE_HENRIES, metres * HENRIES_PER_METRE);
     nh_tune(p, ELEM_WIRE_DCR, 2 * metres * OHM_METRES / (3.14159265358979 * radius * radius));
 }
