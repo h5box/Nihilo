@@ -116,6 +116,10 @@ static void instructions(void) {
             say2("run32_str_4_nop_", places[i].name, spaced);
         }
     }
+    /* DIV_UDIVIDEND to DIV_SDIVIDEND, which reading leaves as they are */
+    uint32_t old = io_irq_off(), three = block_ldm3((void *)0xd0000060, 0, 0);
+    io_irq_restore(old);
+    say("run32_ldm3_sio", three);
 }
 
 /* ------------------------------------------------------ divider of SIO */

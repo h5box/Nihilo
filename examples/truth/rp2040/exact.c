@@ -90,6 +90,58 @@ static void dog(void) {
     SET(WATCHDOG_CTRL) = 7u << 24;
 }
 
+static void wait_cycles(uint32_t n) {
+    for (uint32_t began = now(); between(began, now()) < n;) {
+    }
+}
+
+/* A real one kept its time at 1000000, whatever was loaded, though its tick ran (dog_ in
+ * ../records/rp2040-exact-silicon-b2.txt). What gets it going? The least time that is loaded here is a quarter of a
+ * second at two for each microsecond (RP2040-E1), and each step stops it again after 2 ms at most. */
+static void dog_wakes(void) {
+    static const char group[] = "dog_wakes_";
+    enum { TICKS_ON = 1 << 9 | 12, LESS = 500000, MORE = 4000000, ON = 1 << 30, PAUSES = 7 << 24 };
+    uint32_t pauses = REG(WATCHDOG_CTRL) & PAUSES;
+    CLEAR(WATCHDOG_CTRL) = PAUSES;
+    say2(group, "tick", REG(WATCHDOG_TICK));
+    wait_cycles(40);
+    say2(group, "tick_later", REG(WATCHDOG_TICK));
+    static const struct {
+        const char *name;
+        uint32_t first, then; /* loaded one after the other */
+        bool on_before;       /* it is on when it is loaded */
+        bool new_tick;        /* its tick is stopped and started again before */
+    } ways[] = {{"less", LESS, 0, false, false},     {"more", MORE, 0, false, false},
+                {"twice", MORE, LESS, false, false}, {"on_less", LESS, 0, true, false},
+                {"on_more", MORE, 0, true, false},   {"tick_less", LESS, 0, false, true},
+                {"tick_more", MORE, 0, false, true}, {"tick_on_less", LESS, 0, true, true}};
+    for (uint32_t i = 0; i < COUNT(ways); i++) {
+        if (ways[i].new_tick) { /* TIMER stands meanwhile */
+            REG(WATCHDOG_TICK) = 0;
+            wait_cycles(125);
+            say3(group, ways[i].name, "_tick_off", REG(WATCHDOG_TICK) & 0x7ff);
+            REG(WATCHDOG_TICK) = TICKS_ON;
+            wait_cycles(1250);
+        }
+        if (ways[i].on_before) {
+            /* Never without a time that is long enough, were it to start here */
+            REG(WATCHDOG_LOAD) = MORE;
+            SET(WATCHDOG_CTRL) = ON;
+        }
+        REG(WATCHDOG_LOAD) = ways[i].first;
+        if (ways[i].then)
+            REG(WATCHDOG_LOAD) = ways[i].then;
+        SET(WATCHDOG_CTRL) = ON;
+        say3(group, ways[i].name, "_at_once", REG(WATCHDOG_CTRL) & 0xffffff);
+        wait_cycles(1250);
+        say3(group, ways[i].name, "_10_us", REG(WATCHDOG_CTRL) & 0xffffff);
+        wait_cycles(125000);
+        say3(group, ways[i].name, "_1_ms", REG(WATCHDOG_CTRL) & 0xffffff);
+        CLEAR(WATCHDOG_CTRL) = ON;
+    }
+    SET(WATCHDOG_CTRL) = pauses;
+}
+
 /* --------------------------------------------------------------------- DMA */
 
 #define DMA(offset) REG(0x50000000u + (offset))
@@ -490,6 +542,7 @@ static void flash(void) {
 
 void ask_exactly(void) {
     dog();
+    dog_wakes();
     dma();
     pio();
     pwm();

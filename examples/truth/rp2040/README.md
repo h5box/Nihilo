@@ -40,6 +40,7 @@ Behind these stands what `exact.c` asks, to a cycle: the core writes the word th
 | Lines | What |
 |---|---|
 | `dog_*` | the registers of the watchdog, raw: before it is on, on, 1 ms later, loaded again, with nothing that pauses it |
+| `dog_wakes_*` | what might get its time going: loaded with less and with more than it shows, twice, while it is on, and with its tick started anew. It is stopped again long before it could bite |
 | `dma_asleep_*` | blocks by size, by bank and by bus |
 | `pio_first_by_*`, `pio_33rd_by_*` | the first instruction of a program and the 33rd, by the divider of the clock |
 | `pwm_first_wrap_*`, `conversions_exact_*`, `i2c_exact_*` | the first period; 1 to 4 conversions; an address that nobody answers, by the counts of high, low and spikes |
