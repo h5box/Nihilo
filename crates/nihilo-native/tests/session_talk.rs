@@ -76,17 +76,26 @@ int main(void) {
 
 /// With what the first one runs.
 fn played(name: &str, fidelity: Fidelity, first: &str) -> (nihilo_ir::Design, SimReport) {
+    wired(name, fidelity, [first, &[LINE, ANSWERS].concat()], "", "")
+}
+
+/// With both programs and what else is on the pair; what the transceiver `ear` hears is written as well.
+fn wired(name: &str, fidelity: Fidelity, programs: [&str; 2], more: &str, ear: &str) -> (nihilo_ir::Design, SimReport) {
     let mut p = Project::detached();
     p.root = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
     p.manifest.device.name = "pair".into();
     p.manifest.device.firmware.clear();
     std::fs::create_dir_all(p.root.join("fw")).unwrap();
-    for (chip, text) in [("one", first), ("two", &[LINE, ANSWERS].concat())] {
+    for (chip, text) in ["one", "two"].into_iter().zip(programs) {
         let file = format!("fw/{chip}.c");
         std::fs::write(p.root.join(&file), format!("#define BAUD 115200\n{text}")).unwrap();
         p.manifest.firmware.insert(chip.into(), FirmwareSection { sources: vec![file], ..Default::default() });
     }
     let nodes = ["one", "two"].map(node);
+    let listens = match ear {
+        "" => String::new(),
+        ear => format!("        {ear}term: Terminal\n        {ear}term.GND -- GND\n        {ear}term.RX -- {ear}.RO\n"),
+    };
     let source = format!(
         "use mcu/ch32v003, comms/rs485, passive, world/bench-supply, world/terminal
 device Pair {{
@@ -94,7 +103,7 @@ device Pair {{
     net GND ground
     net A
     net B
-{}{}    A -- end: Res(120ohm) -- B
+{}{}{more}    A -- end: Res(120ohm) -- B
     harness {{
         bench: BenchSupply
         bench.P -- V3V3
@@ -105,7 +114,7 @@ device Pair {{
         twoterm: Terminal
         twoterm.GND -- GND
         twoterm.RX -- twobus.RO
-    }}
+{listens}    }}
     limits {{ supply-current 1A }}
 }}
 scenario talk for 60ms {{
@@ -121,6 +130,35 @@ scenario talk for 60ms {{
     let mut s = Session::start(&image, &d, &SessionOptions { fidelity, nodes: 1, chain: None }).unwrap();
     let r = run_scenario(&mut s, &d, &d.scenarios[0], &RunOptions::default()).unwrap();
     (d, r)
+}
+
+/// Two that talk at once, and a third that listens. Where both say the same a real receiver hears it, for both
+/// drivers pull the same way; where they differ the wires are near 0 V, and what it hears is no character of either.
+#[test]
+fn two_talk_at_once() {
+    let says = |text: &str| {
+        format!("{LINE}int main(void) {{\nbegin();\nhal_sleep_ms(4);\nsay(\"{text}\", {});\nfor (;;)\nhal_idle();\n}}\n", text.len())
+    };
+    let heard = |name: &str, first: &str, second: &str| {
+        let ear = "    ear: Sp3485
+    ear.VCC -- V3V3
+    ear.GND -- GND
+    ear.A -- A
+    ear.B -- B
+    ear.DE -- GND
+    ear.RE -- GND
+    ear.DI -- GND
+";
+        let r = wired(name, Fidelity::Fast, [first, second], ear, "ear").1;
+        println!("{:?} {:?}", r.nodes[0].consoles, r.nodes[0].log);
+        let bad = r.nodes[0].log.iter().filter(|l| l.part == "earterm" && l.text.starts_with("framing error")).count();
+        (r.nodes[0].consoles["earterm"].clone(), bad)
+    };
+    assert_eq!(heard("talk-same", &says("ab1c"), &says("ab1c")), ("ab1c".to_string(), 0));
+    assert_eq!(heard("talk-other", &says("ab1c"), &says("ab2c")), ("abc".to_string(), 1));
+    // Who only holds the pair leaves the wires near 0 V at every space of the other: that is no character at all.
+    let holds = format!("{LINE}int main(void) {{\nbegin();\nhal_pin_write(BOARD_TALK, true);\nfor (;;)\nhal_idle();\n}}\n");
+    assert_eq!(heard("talk-held", &says("ab1c"), &holds), (String::new(), 0));
 }
 
 /// Whoever has talked and does not let go of the pair again keeps everybody else from it, and hears no answer.

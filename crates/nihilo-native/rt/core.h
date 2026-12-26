@@ -140,6 +140,7 @@ typedef struct nh_talker {
     bool deaf, set; /* nh_listen() has switched it off, has said `as` */
     nh_time hears;  /* since then; what the line did before is not known to it */
     bool sending, damaged;
+    bool meets, yields; /* another one talks on the same pair, and what is heard of both comes at its end */
     bool relays;        /* nh_pass() has been told of it, even if it is off now */
     bool cut;           /* its supply has gone on the way */
     bool selected;      /* target of SPI */
