@@ -18,6 +18,8 @@ pub struct Lab {
     flags: Vec<String>,
     /// The chip and its surroundings, for every test program.
     objects: Vec<PathBuf>,
+    /// Where the package lies whose model and drivers this one shares.
+    lender: Option<String>,
     /// The drivers, and what runs them here.
     drivers: OnceLock<Vec<PathBuf>>,
 }
@@ -25,9 +27,16 @@ pub struct Lab {
 fn drivers(lab: &Lab) -> Vec<PathBuf> {
     let mut list = Vec::new();
     files(&lab.dir.join("chip/fw"), "chip/fw/", &mut list);
-    let mut sources: Vec<&str> = list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c")).collect();
+    // What the package of another chip lends comes after the own files, which take the place of those with their name.
+    if let Some(from) = &lab.lender {
+        files(&lab.dir.join(from).join("fw"), &format!("{from}/fw/"), &mut list);
+    }
+    let last = |name: &str| name.rsplit('/').next().unwrap_or_default().to_string();
+    let mut known = std::collections::BTreeSet::new();
+    let mut sources: Vec<&str> =
+        list.iter().map(|(name, _)| name.as_str()).filter(|n| n.ends_with(".c") && known.insert(last(n))).collect();
     // The vectors and the way to main() are for the chip only.
-    sources.retain(|n| *n != "chip/fw/startup.c");
+    sources.retain(|n| !["startup.c", "boot2.c"].contains(&last(n).as_str()));
     sources.push("tests/program.c");
     lab.compile(&sources)
 }
@@ -49,7 +58,8 @@ fn files(dir: &Path, prefix: &str, list: &mut Vec<(String, Vec<u8>)>) {
 impl Lab {
     /// `package` below registry/mcu has the chip of that name, whose model is `chip`.c; `tests` holds the programs,
     /// `define` is what the package has among its cflags, and `shared` are files that the tests of another one have.
-    pub fn new(package: &str, chip: &str, symbol: &str, define: &[&str], shared: &[String]) -> Lab {
+    /// `lender`: the package that this one shares files of its model and its drivers with, such as `mcu/rp2350`.
+    pub fn new(package: &str, chip: &str, symbol: &str, define: &[&str], shared: &[String], lender: Option<&str>) -> Lab {
         let mut list: Vec<(String, Vec<u8>)> = HEADERS.iter().map(|(n, text)| (n.to_string(), text.as_bytes().to_vec())).collect();
         let sources: [(&str, &str); 5] = [
             (&format!("registry/mcu/{package}"), "chip/"),
@@ -59,6 +69,9 @@ impl Lab {
             (&format!("crates/nihilo-native/tests/{package}"), "tests/"),
         ];
         sources.iter().for_each(|(from, prefix)| files(&Path::new(ROOT).join(from), prefix, &mut list));
+        for part in lender.iter().flat_map(|l| ["fw", "soc"].map(|sub| format!("{l}/{sub}"))) {
+            files(&Path::new(ROOT).join("registry").join(&part), &format!("{part}/"), &mut list);
+        }
         for file in shared {
             let path = Path::new(ROOT).join("crates/nihilo-native/tests").join(file);
             list.push((format!("tests/{}", path.file_name().unwrap().to_str().unwrap()), std::fs::read(&path).unwrap()));
@@ -70,7 +83,8 @@ impl Lab {
         flags.extend(define.iter().map(|s| s.to_string()));
         // In tests/host lies the file that takes the place of the one of the same name in chip/fw.
         flags.extend(["", "bench", "tests", "tests/host", "chip/fw", "fw"].map(|sub| format!("-I{}", dir.join(sub).display())));
-        let mut lab = Lab { cc, dir, flags, objects: Vec::new(), drivers: OnceLock::new() };
+        let lender = lender.map(String::from);
+        let mut lab = Lab { cc, dir, flags, objects: Vec::new(), lender, drivers: OnceLock::new() };
         lab.objects = lab.compile(&[&format!("chip/{chip}.c"), "rt/nh_cortex.c", "tests/rig.c", "bench/bus.c"]);
         lab
     }

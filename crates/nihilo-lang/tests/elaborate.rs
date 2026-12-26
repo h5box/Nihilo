@@ -161,6 +161,33 @@ fn a_library_that_cannot_be_meant() {
     assert_eq!(said("driver"), ["E021 `driver` needs a file name in quotes"]);
 }
 
+/// Two chips of a family share drivers; the lock file has to know the package they come from.
+#[test]
+fn a_chip_starts_with_files_of_another_package() {
+    let said = |used: &str, startup: &str| {
+        let chip = format!(
+            "package \"1.0.0\"\n{used}\npart Chip {{\nclass mcu\npin 1 VDD power-in operating 2V..5V\npin 2 GND ground\n\
+             behavior \"chip.c\" {{ symbol chip; supply VDD on 2V off 1V }}\n\
+             mcu {{ isa rv32ec; flash 16KiB at 0x0; ram 2KiB at 0x20000000; startup {startup}; linker-script \"chip.c\"; include \".\" }}\n\
+             footprint \"F\" {{ dual 2 pitch 1mm span 2mm pad 1mm x 1mm }}\n}}\n"
+        );
+        let mut project = Project::detached();
+        for (path, name, text) in [("a/chip", "package.nhl", &chip[..]), ("a/other", "package.nhl", "package \"1.0.0\"\n")] {
+            let files = [(name, text), ("chip.c", ""), ("fw.c", "")];
+            let files = files.into_iter().filter(|(n, _)| *n != "fw.c" || path == "a/other");
+            let files = files.map(|(name, text)| (name.to_string(), text.as_bytes().to_vec().into())).collect();
+            project.registry.insert(Package { path: path.into(), files });
+        }
+        project.overlay.insert("hw/main.nhl".into(), "use a/chip\ndevice T { net GND ground }".into());
+        let all = compile(&project).diags.0.into_iter().filter(Diag::is_error);
+        all.map(|d| format!("{} {} [{}]", d.code, d.message, d.help.unwrap_or_default())).collect::<Vec<_>>()
+    };
+    assert_eq!(said("use a/other", "\"chip.c\" \"a/other/fw.c\""), [""; 0]);
+    let wanted = "E023 package a/chip has no file `a/other/fw.c` [to take it from there, write `use a/other` above the part]";
+    assert_eq!(said("", "\"a/other/fw.c\""), [wanted]);
+    assert_eq!(said("use a/other", "\"a/other/no.c\""), ["E023 package a/chip has no file `a/other/no.c` []"]);
+}
+
 #[test]
 fn a_part_that_cannot_be_meant() {
     const PART: &str = "package \"1.0.0\"\npart Eye {\nclass sensor\nparam value resistance\npin 1 VCC power-in operating 2V..5V\n\

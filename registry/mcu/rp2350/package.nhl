@@ -212,7 +212,7 @@ part Rp2354a {
         window 2048KiB at 0x14000000 of 0x10000000
         cache 16KiB line 8 ways 2
         rewritable 32KiB
-        startup "fw/startup.c" "fw/hal_system.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_half.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
+        startup "fw/startup.c" "fw/hal_system.c" "fw/flash.c" "fw/hal_uart.c" "fw/hal_pwm.c" "fw/hal_pulses.c" "fw/hal_half.c" "fw/hal_adc.c" "fw/hal_timer.c" "fw/hal_spi.c" "fw/hal_i2c.c" "fw/hal_store.c" "fw/hal_usb.c"
         linker-script "fw/rp2354a.ld"
         include "fw"
         cflags "-Os"

@@ -188,7 +188,7 @@ hal_reset_cause hal_reset_reason(void) {
 void irq_enable(int irq, uint32_t priority) {
     uint32_t shift = 8 * ((uint32_t)irq % 4) + 6, old = io_irq_off();
     io_put(NVIC_IPR(irq), (io_get(NVIC_IPR(irq)) & ~(3u << shift)) | priority << shift);
-    io_put(NVIC_ISER, BIT(irq));
+    io_put(NVIC_ISER(irq), BIT(irq));
     io_irq_restore(old);
 }
 
@@ -266,9 +266,11 @@ void hal_init(void) {
     io_put(SYST_CSR, 5); /* cycles of the core, no interrupt */
     /* What this program uses, as after a reset of the chip */
     io_set(RESETS_RESET, BIT(RESET_ADC) | BIT(RESET_IO_BANK0) | BIT(RESET_PADS_BANK0) | BIT(RESET_PWM) |
-                             BIT(RESET_TIMER) | BIT(RESET_UART0) | BIT(RESET_UART1) | BIT(RESET_USBCTRL));
+                             BIT(RESET_TIMER) | BIT(RESET_UART0) | BIT(RESET_UART1) | BIT(RESET_PIO0) |
+                             BIT(RESET_PIO1) | BIT(RESET_USBCTRL));
     reset_cause = find_cause();
     start_clock();
+    block_on(RESET_SYSINFO); /* usb_aborts() asks which silicon this is */
     block_on(RESET_IO_BANK0);
     block_on(RESET_PADS_BANK0);
     /* A pin begins with a resistor to ground, which would pull at what the converter measures until its first reading,

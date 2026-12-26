@@ -15,7 +15,7 @@ const ROOT: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../..");
 static F405: LazyLock<Lab> = LazyLock::new(|| {
     // What the bus and the drivers have to do is the same for every STM32.
     let shared = ["hal_i2c.c", "hal_pulses.c", "i2c_target.h", "rtc.c"].map(|f| format!("stm32/{f}"));
-    Lab::new("stm32f4", "f405", "stm32f405", &["-DSTM32F405"], &shared)
+    Lab::new("stm32f4", "f405", "stm32f405", &["-DSTM32F405"], &shared, None)
 });
 
 macro_rules! model {

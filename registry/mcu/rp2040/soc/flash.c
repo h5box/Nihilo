@@ -45,6 +45,7 @@ enum {
     READ_STATUS3 = 0x15,
     WRITE_STATUS2 = 0x31,
     READ_STATUS2 = 0x35,
+    UNIQUE_NUMBER = 0x4b,
     JEDEC_NUMBER = 0x9f,
     FAST_READ_DUAL = 0xbb,
     FAST_READ_QUAD = 0xeb,
@@ -69,6 +70,10 @@ static uint8_t memory_shifts(nh_part *p, chip *c, uint8_t in) {
     switch (c->memory.command) {
     case JEDEC_NUMBER:
         return n <= sizeof jedec ? jedec[n - 1] : 0;
+    case UNIQUE_NUMBER: /* behind four bytes of nothing: any number that differs in a chain */
+        return n <= 4   ? out
+               : n <= 8 ? (uint8_t)(0x4e494850u >> 8 * (8 - n))
+                        : (uint8_t)((0x5eed0000u + (uint32_t)nh_node(p)) >> 8 * ((12 - n) & 3));
     case READ_STATUS1:
         return c->memory.enabled ? 2 : 0;
     case READ_STATUS2:
@@ -461,11 +466,32 @@ static const block_kind xip_kind = {.read = xip_read, .write = xip_write};
 /* DS 2.19.6.2. Of them the select line is looked at, the ROM and programs work it by hand. */
 enum { SS_CTRL = 0x0c, IO_QSPI_END = 0x30 };
 
+/* The wires to the flash carry nothing, but they do not hang in the air either: the pads have their pulls, and the
+ * clock and the two lines that a transfer uses at least are shown at rest, low, as long as SSI has them. SS has its
+ * resistor in the package. */
+static void qspi_wires(nh_part *p, const chip *c) {
+    static const struct {
+        int pin, ctrl, pad;
+        bool used;
+    } wires[] = {{PIN_QSPI_SCLK, 0, 1, true},
+                 {PIN_QSPI_SD0, 2, 2, true},
+                 {PIN_QSPI_SD1, 3, 3, true},
+                 {PIN_QSPI_SD2, 4, 4, false},
+                 {PIN_QSPI_SD3, 5, 5, false}};
+    for (size_t i = 0; i < sizeof wires / sizeof *wires; i++) {
+        uint8_t pad = c->qspi.pad[wires[i].pad];
+        bool ssi = (c->qspi.ctrl[wires[i].ctrl] & 0x1f) == 0;
+        nh_pull(p, wires[i].pin, pad & 8 ? NH_HIGH : pad & 4 ? NH_LOW : NH_Z);
+        nh_drive(p, wires[i].pin, ssi && wires[i].used && !(pad & 0x80) ? NH_LOW : NH_Z);
+    }
+}
+
 static void io_qspi_reset(nh_part *p, chip *c, int n) {
-    (void)p, (void)n;
+    (void)n;
     for (int i = 0; i < 6; i++)
         c->qspi.ctrl[i] = 0x1f;
     c->ssi.forced = SELECT_HIGH;
+    qspi_wires(p, c);
 }
 
 static uint32_t io_qspi_read(nh_part *p, chip *c, int n, uint32_t reg) {
@@ -496,6 +522,7 @@ static void io_qspi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t val
     if (reg != SS_CTRL) {
         if (*ctrl & ~0x1fu)
             refuse(p, "a data line or the clock of the flash worked by hand");
+        qspi_wires(p, c);
         return;
     }
     uint32_t over = *ctrl >> 8 & 3;
@@ -512,8 +539,9 @@ static const block_kind io_qspi_kind = {.read = io_qspi_read, .write = io_qspi_w
 
 static void pads_qspi_reset(nh_part *p, chip *c, int n) {
     static const uint8_t resets[] = {0, 0x56, 0x52, 0x52, 0x52, 0x52, 0x5a};
-    (void)p, (void)n;
+    (void)n;
     memcpy(c->qspi.pad, resets, sizeof resets);
+    qspi_wires(p, c);
 }
 static uint32_t pads_qspi_read(nh_part *p, chip *c, int n, uint32_t reg) {
     (void)n;
@@ -522,11 +550,12 @@ static uint32_t pads_qspi_read(nh_part *p, chip *c, int n, uint32_t reg) {
     stays(p, c, NEVER);
     return c->qspi.pad[reg / 4];
 }
-/* What they say has no effect: nothing of the wires to the flash is modelled. */
+/* Their pulls and OD count, how strong and fast they are does not. */
 static void pads_qspi_write(nh_part *p, chip *c, int n, uint32_t reg, uint32_t value, how how) {
     value = put(pads_qspi_read(p, c, n, reg), value, how);
     if (reg / 4 < sizeof c->qspi.pad)
         c->qspi.pad[reg / 4] = (uint8_t)value;
+    qspi_wires(p, c);
 }
 
 static const block_kind pads_qspi_kind = {.read = pads_qspi_read, .write = pads_qspi_write, .reset = pads_qspi_reset};

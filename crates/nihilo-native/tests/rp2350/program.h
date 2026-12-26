@@ -12,6 +12,10 @@
 #include "hal.h"
 
 enum { ACCESS = 3 };
+/* By the function 11, which only this chip has */
+#define RIG_UART1 HAL_UART(GPIO6, GPIO7, UART1)
+#define RIG_UART1_TX PIN_GPIO6
+#define RIG_UART1_RX PIN_GPIO7
 
 /* Switches the chip on and calls hal_init(). */
 void program_start(void);

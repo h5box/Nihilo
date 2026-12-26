@@ -8,13 +8,21 @@
  *
  * The rig.h of a chip defines, before it includes this one: RIG_FLASH and RIG_FLASH_BYTES, where its
  * flash is, RIG_VECTORS, how many entries its table of vectors has, and RIG_STACK, what stands in the
- * first. CHIP names its model.
+ * first. CHIP names its model. If a second stage starts the program, RIG_TABLE says where in the flash the vectors
+ * are, RIG_ENTRY where that stage begins, and RIG_BOOTS() plays it.
  */
 #ifndef CORTEX_RIG_H
 #define CORTEX_RIG_H
 
 #include "bench.h"
 #include "nh_cortex.h"
+
+#ifndef RIG_ENTRY
+#define RIG_TABLE 0
+#define RIG_ENTRY RIG_START
+#define RIG_BOOTS() ((void)0)
+#endif
+#define RIG_START (RIG_FLASH + 0x200)
 
 #define JOINED_(a, b) a##b
 #define JOINED(a, b) JOINED_(a, b)
@@ -68,6 +76,8 @@ void leave(void);
 /* The supply fails, and comes back: the flash keeps what it has. */
 void rig_off(void);
 void rig_on(void);
+/* The core has just started again, after any other reset: goes as far as the first instruction of the program. */
+void rig_restarted(void);
 
 /* The core as the model sees it, and its clock. */
 nh_cortex *core(void);

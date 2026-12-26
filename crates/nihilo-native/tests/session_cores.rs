@@ -58,7 +58,7 @@ fn board(name: &str, kind: &str, wires: &str) -> Project {
         std::fs::create_dir_all(p.root.join("fw")).unwrap();
         std::fs::write(p.root.join(&file), text).unwrap();
         let defines = [("STEP".to_string(), "1".to_string())].into();
-        p.manifest.firmware.insert(chip.into(), FirmwareSection { sources: vec![file], defines });
+        p.manifest.firmware.insert(chip.into(), FirmwareSection { sources: vec![file], defines, ..Default::default() });
     }
     let hardware = format!(
         "use mcu/ch32v003, world/bench-supply, world/terminal

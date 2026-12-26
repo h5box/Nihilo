@@ -3,12 +3,11 @@
 
 #include "hal_timer.h"
 
-#include <rp2350_io.h>
 #include <string.h>
 
 static void clocks(void) {
     program_start();
-    CHECK_NEAR(rig_hertz(), 150e6, ROUNDED);
+    CHECK_NEAR(rig_hertz(), RIG_HERTZ, ROUNDED);
     CHECK(hal_reset_reason() == HAL_RESET_POWER);
     uint32_t ms = hal_millis(), us = hal_micros(), seed = 1;
     nh_time from = bench_now(b);
@@ -49,7 +48,7 @@ static void beat(void *context) {
     program_works(beat_works);
 }
 static void every(void) {
-    static const uint32_t hertz[] = {10, 100, 997, 1000, 10000, 48000, 150000};
+    static const uint32_t hertz[] = {10, 100, 997, 1000, 10000, 48000, RIG_HERTZ / 1000};
     for (int i = 0; i < 7; i++) {
         program_start();
         beats = 0;
@@ -71,7 +70,7 @@ static void late_beats_are_left_out(void) {
     program_start();
     CHECK(hal_every(84000000, beat, &beats) == HAL_ERANGE);
     beats = 0;
-    beat_works = 15000 * 7 / 2; /* 3.5 periods of 0.1 ms */
+    beat_works = RIG_HERTZ / 10000 * 7 / 2; /* 3.5 periods of 0.1 ms */
     CHECK(hal_every(10000, beat, &beats) == HAL_OK);
     program_runs(4 * NH_MS);
     CHECK(beats == 10); /* every fourth */
@@ -127,19 +126,19 @@ static void no_glitch(void) {
     CHECK(after - before == 1 && edges[before].high);
 }
 
-/* UART0 on GPIO0 and 1, UART1 on 6 and 7, which are its by the function 11, wired across */
+/* UART0 on GPIO0 and 1, UART1 on other pins, wired across */
 static void crossed(int pin, bool high) {
-    if (pin == PIN_GPIO0 || pin == PIN_GPIO6)
-        bench_wire(b, pin == PIN_GPIO0 ? PIN_GPIO7 : PIN_GPIO1, high ? NH_HIGH : NH_LOW);
+    if (pin == PIN_GPIO0 || pin == RIG_UART1_TX)
+        bench_wire(b, pin == PIN_GPIO0 ? RIG_UART1_RX : PIN_GPIO1, high ? NH_HIGH : NH_LOW);
 }
 static void serial(void) {
     static const uint32_t bauds[] = {2400, 9600, 115200, 1000000};
-    static const hal_uart left = HAL_UART(GPIO0, GPIO1, UART0), right = HAL_UART(GPIO6, GPIO7, UART1);
+    static const hal_uart left = HAL_UART(GPIO0, GPIO1, UART0), right = RIG_UART1;
     for (int i = 0; i < 4; i++) {
         program_start();
         watch(crossed);
         bench_wire(b, PIN_GPIO1, NH_HIGH);
-        bench_wire(b, PIN_GPIO7, NH_HIGH);
+        bench_wire(b, RIG_UART1_RX, NH_HIGH);
         hal_uart_init(left, bauds[i]);
         hal_uart_init(right, bauds[i]);
         program_runs(NH_MS);
@@ -163,11 +162,11 @@ static void serial(void) {
 
 /* What the other end does not expect is dropped and counted, and a frame is as long as its bits are. */
 static void frames(void) {
-    static const hal_uart left = HAL_UART(GPIO0, GPIO1, UART0), right = HAL_UART(GPIO6, GPIO7, UART1);
+    static const hal_uart left = HAL_UART(GPIO0, GPIO1, UART0), right = RIG_UART1;
     program_start();
     watch(crossed);
     bench_wire(b, PIN_GPIO1, NH_HIGH);
-    bench_wire(b, PIN_GPIO7, NH_HIGH);
+    bench_wire(b, RIG_UART1_RX, NH_HIGH);
     CHECK(hal_uart_format(left, 'E', 1) == HAL_ERANGE);
     hal_uart_init(left, 100000);
     hal_uart_init(right, 100000);
@@ -293,9 +292,10 @@ static void watchdog(void) {
     CHECK(!rig_runs());
     run_for(10 * NH_MS);
     CHECK(rig_runs());
+    rig_restarted();
     hal_init();
     CHECK(hal_reset_reason() == HAL_RESET_WATCHDOG);
-    CHECK_NEAR(rig_hertz(), 150e6, ROUNDED);
+    CHECK_NEAR(rig_hertz(), RIG_HERTZ, ROUNDED);
 }
 
 static void other_reasons(void) {
@@ -304,6 +304,7 @@ static void other_reasons(void) {
     run_for(NH_MS);
     bench_wire(b, PIN_RUN, NH_Z);
     run_for(10 * NH_MS);
+    rig_restarted();
     hal_init();
     CHECK(hal_reset_reason() == HAL_RESET_PIN);
     /* The core starts itself anew while all blocks run on. */
@@ -312,9 +313,10 @@ static void other_reasons(void) {
     set(0xe000ed0c, 0x05fa0004);
     run_for(10 * NH_MS);
     CHECK(rig_runs());
+    rig_restarted();
     hal_init();
     CHECK(hal_reset_reason() == HAL_RESET_SOFTWARE);
-    CHECK_NEAR(rig_hertz(), 150e6, ROUNDED);
+    CHECK_NEAR(rig_hertz(), RIG_HERTZ, ROUNDED);
     CHECK(bench_drives(b, PIN_GPIO16) == NH_Z);
 }
 

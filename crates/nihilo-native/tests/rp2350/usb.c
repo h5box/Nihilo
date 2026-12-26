@@ -25,7 +25,7 @@ enum { COMPLETE = 1 << 18, BUS_RESET = 1 << 19, WRONG = 1 << 23, CRC = 1 << 24, 
 #define SEQUENCE BIT(31)
 /* Interrupts */
 enum { I_BUFFER = 1 << 4, I_BUS_RESET = 1 << 12, I_CONNECTION = 1 << 13, I_SUSPEND = 1 << 14, I_RESUME = 1 << 15 };
-enum { I_SETUP = 1 << 16, I_SOF = 1 << 17, I_ABORTED = 1 << 18, I_STALL_NAK = 1 << 19, IRQ_USB = 14 };
+enum { I_SETUP = 1 << 16, I_SOF = 1 << 17, I_ABORTED = 1 << 18, I_STALL_NAK = 1 << 19 };
 /* Endpoints */
 #define ENABLE BIT(31)
 #define DOUBLE BIT(30)
@@ -58,7 +58,7 @@ static void prepare(void) {
     rig_fast();
     set(CLK_USB_CTRL, BIT(11)); /* PLL_USB */
     set(CLK_USB_DIV, BIT(16));
-    unreset(BIT(6) | BIT(9) | BIT(28));
+    unreset(R_PINS | R_USB);
 }
 static void bus_reset(void) {
     line(NH_LOW, NH_LOW);
@@ -161,7 +161,7 @@ TEST(states) {
     /* A reset of the block takes the pull-up away. */
     on(RESETS_RESET, BIT(28));
     CHECK(!pulls() && tuned(ELEM_USB_DP_DOWN_CLOSED) == 1);
-    unreset(BIT(28));
+    unreset(R_USB);
     CHECK(!pulls() && reg(SIE_CTRL) == DOWN && !reg(PWR));
 }
 

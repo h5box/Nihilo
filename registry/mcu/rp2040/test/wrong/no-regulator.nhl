@@ -1,0 +1,47 @@
+// C006
+use mcu/rp2040
+use led/indicator
+use memory/spi-flash
+use passive
+use world/bench-supply
+
+device Rp2040Test {
+    board { rules { track 0.15mm; clearance 0.15mm; via 0.5mm drill 0.3mm } }
+    net V3V3 3.3V
+    net V1V1 1.1V
+    net GND ground
+    mcu: Rp2040(crystal: 12MHz)
+    mcu.IOVDD_1 -- V3V3
+    mcu.IOVDD_10 -- V3V3
+    mcu.IOVDD_22 -- V3V3
+    mcu.IOVDD_33 -- V3V3
+    mcu.IOVDD_42 -- V3V3
+    mcu.IOVDD_49 -- V3V3
+    mcu.USB_VDD -- V3V3
+    mcu.ADC_AVDD -- V3V3
+    mcu.VREG_VIN -- V3V3
+    mcu.TESTEN -- GND
+    // The wire from the regulator to the core has been forgotten.
+    mcu.DVDD_23 -- V1V1
+    mcu.DVDD_50 -- V1V1
+    mcu.GND -- GND
+    flash: W25q16
+    flash.VCC -- V3V3
+    flash.GND -- GND
+    flash.CS -- mcu.QSPI_SS
+    flash.CLK -- mcu.QSPI_SCLK
+    flash.DI -- mcu.QSPI_SD0
+    flash.DO -- mcu.QSPI_SD1
+    flash.WP -- mcu.QSPI_SD2
+    flash.HOLD -- mcu.QSPI_SD3
+    // The crystal has no model that swings: these only keep its pins free.
+    mcu.XIN -- c1: Cap(100pF) -- GND
+    mcu.XOUT -- c2: Cap(100pF) -- GND
+    mcu.out(blink) -- r: Res(1k) -- d: Led(red) -- GND
+
+    harness {
+        supply: BenchSupply
+        supply.P -- V3V3
+        supply.N -- GND
+    }
+}

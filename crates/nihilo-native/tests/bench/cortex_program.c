@@ -42,10 +42,14 @@ static nh_time cycles(uint32_t n) {
 static bool dark; /* the supply has failed, and the program does not go on */
 static jmp_buf end;
 
-/* The program may lie in the flash, and then the core waits for it. */
+/* The program may lie in the flash, and then the core waits for it. A chip whose drivers have functions in the RAM says
+ * when one of them runs. */
+#ifndef PROGRAM_IN_RAM
+#define PROGRAM_IN_RAM() false
+#endif
 static void takes_time(void) {
     run_for(cycles(ACCESS));
-    while (!dark && bench_now(b) < rig_stalled())
+    while (!dark && !PROGRAM_IN_RAM() && bench_now(b) < rig_stalled())
         run_to(rig_stalled());
     if (dark)
         longjmp(end, 1);

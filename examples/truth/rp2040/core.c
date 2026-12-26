@@ -222,12 +222,12 @@ static void interrupts(void) {
     vectors[16 + SECOND] = (uint32_t)second_handler;
     REG(0xe000ed08) = (uint32_t)vectors;
     __asm__ volatile("dsb");
-    REG(NVIC_ISER) = BIT(FIRST) | BIT(SECOND);
+    REG(NVIC_ISER(FIRST)) = BIT(FIRST) | BIT(SECOND);
     uint32_t frame[2];
-    pend(NVIC_ISPR, BIT(FIRST), frame);
+    pend(NVIC_ISPR(FIRST), BIT(FIRST), frame);
     say("into_interrupt", between(frame[0], stamps[0]));
     say("out_of_interrupt", between(stamps[1], frame[1]));
-    pend(NVIC_ISPR, BIT(FIRST) | BIT(SECOND), frame);
+    pend(NVIC_ISPR(FIRST), BIT(FIRST) | BIT(SECOND), frame);
     say("into_first_of_two", between(frame[0], stamps[0]));
     say("from_first_to_second", between(stamps[1], stamps[2]));
     say("out_of_second", between(stamps[3], frame[1]));

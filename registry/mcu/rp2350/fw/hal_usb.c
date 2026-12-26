@@ -1,11 +1,11 @@
-/* hal_usb.c - hal_usb.h for the RP2350 (DS 12.7): a serial port after the USB class for communication devices (CDC 1.2
- * with the abstract control model of PSTN 1.2), which Windows, macOS and Linux know without a driver.
+/* hal_usb.c - hal_usb.h for the RP2350 (DS 12.7) and the RP2040: a serial port after the USB class for communication
+ * devices (CDC 1.2 with the abstract control model of PSTN 1.2), which Windows, macOS and Linux know without a driver.
  *
  * Only the interrupt talks to the hardware. The program fills and empties two rings and wakes it. */
 #include "hal_usb.h"
 #include "board.h"
 #include "hal_timer.h"
-#include "rp2350.h"
+#include <rp2.h>
 
 /* What the source does not tell with `usb-vendor` and `usb-product`: numbers for trials,
  * https://pid.codes/1209/0001/ */
@@ -56,7 +56,6 @@
 #define INTE USB(0x90)
 #define INTS USB(0x98)
 enum { INT_BUFF_STATUS = 1 << 4, INT_BUS_RESET = 1 << 12, INT_DEV_SUSPEND = 1 << 14, INT_SETUP_REQ = 1 << 16 };
-enum { IRQ_USBCTRL = 14 };
 
 /* An endpoint and its direction, in the order of BUFF_STATUS. The last is part of the class and never says anything. */
 enum { ANSWER, REQUEST, TO_HOST, FROM_HOST, NOTIFY, ENDPOINTS };
@@ -93,6 +92,7 @@ static struct {
 } control;
 static uint8_t line_coding[7] = {0x00, 0xc2, 0x01, 0, 0, 0, 8}; /* 115200 8N1, which nobody acts on */
 static uint32_t scratch[PACKET / 4];
+static uint64_t chip; /* its number, 0 for none */
 
 static uint32_t least(uint32_t a, uint32_t b) {
     return a < b ? a : b;
@@ -147,13 +147,11 @@ static uint32_t string(uint32_t index) {
         return describe(BOARD_NAME);
     if (index > 2)
         return 0;
-    /* The number of this chip, by which a computer finds the port again; its upper half comes last. */
-    enum { CHIP_INFO = 1, WORDS = 4 };
-    uint32_t info[WORDS];
-    if (io_sys_info(info, WORDS, CHIP_INFO) != WORDS)
+    /* The number of this chip, by which a computer finds the port again */
+    if (!chip)
         return 0;
     for (uint32_t i = 0; i < 16; i++)
-        number[i] = "0123456789ABCDEF"[info[3 - i / 8] >> (28 - 4 * (i % 8)) & 15];
+        number[i] = "0123456789ABCDEF"[chip >> (60 - 4 * i) & 15];
     return describe(number);
 }
 
@@ -172,12 +170,17 @@ static void give(uint32_t e, uint32_t what) {
 /* The other way round. A packet that is under way ends first; BUFF_STATUS tells whether it has arrived. */
 static void take_back(uint32_t e) {
     if (io_get(BUFFER_CONTROL(e)) & AVAILABLE) {
-        io_set(EP_ABORT, BIT(e));
-        if (!turns(EP_ABORT_DONE, BIT(e), BIT(e), 200))
-            io_give_up();
+        bool aborts = usb_aborts();
+        if (aborts) {
+            io_set(EP_ABORT, BIT(e));
+            if (!turns(EP_ABORT_DONE, BIT(e), BIT(e), 200))
+                io_give_up();
+        }
         io_put(BUFFER_CONTROL(e), 0);
-        io_put(EP_ABORT_DONE, BIT(e));
-        io_clear(EP_ABORT, BIT(e));
+        if (aborts) {
+            io_put(EP_ABORT_DONE, BIT(e));
+            io_clear(EP_ABORT, BIT(e));
+        }
     }
 }
 
@@ -470,6 +473,7 @@ void hal_usb_init(hal_usb port) {
     to_host.head = to_host.tail = from_host.head = from_host.tail = 0;
     going = odd = halted = 0;
     last_was_full = sending = receiving = open = deaf = tried = false;
+    chip = chip_number(); /* now, for an RP2040 asks its flash */
     io_set(RESETS_RESET, BIT(RESET_USBCTRL));
     block_on(RESET_USBCTRL);
     for (uint32_t at = 0; at < 0x100; at += 4)

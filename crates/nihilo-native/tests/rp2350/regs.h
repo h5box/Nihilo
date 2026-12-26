@@ -41,6 +41,7 @@
 #define XOSC_STATUS 0x40048004u
 #define PLL_SYS_ 0x40050000u
 #define PLL_USB_ 0x40058000u
+#define SPI0_ 0x40080000u
 #define UART0_ 0x40070000u
 #define UART1_ 0x40078000u
 #define ADC_CS 0x400a0000u

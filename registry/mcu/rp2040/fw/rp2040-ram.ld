@@ -45,5 +45,5 @@ SECTIONS {
     _estack = (ORIGIN(RAM) + LENGTH(RAM)) & ~7;
     ASSERT(_estack - _enoinit >= 256, "static data leaves less than 256 bytes of RAM for the stack")
 
-    /DISCARD/ : { *(.ARM.exidx .ARM.exidx.* .ARM.extab .ARM.extab.* .eh_frame .comment .note.*) }
+    /DISCARD/ : { *(.boot2) *(.ARM.exidx .ARM.exidx.* .ARM.extab .ARM.extab.* .eh_frame .comment .note.*) }
 }

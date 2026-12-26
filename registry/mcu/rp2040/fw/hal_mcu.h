@@ -1,42 +1,46 @@
 /* hal_mcu.h - the handles of hal.h for the RP2040, and what is special here.
  *
- * Clock: 150 MHz from the crystal at XIN and XOUT, which the part is told in the source, `crystal 12MHz`.
- * It has to be there: the oscillator inside is anywhere from half to twice its frequency. 12, 15, 20, 25
- * and 30 MHz work.
+ * Clock: 125 MHz from the crystal of 12 MHz at XIN and XOUT, which has to be there: the oscillator inside is anywhere
+ * from a third to twice its frequency.
  *
- * Pins: outputs have the strength that the datasheet calls 12 mA.
+ * Pins: outputs have the strength that the datasheet calls 12 mA. No pin stands 5 V.
  *
- * Only one of the two cores is used.
+ * Only one of the two cores is used. It has no division, which takes some 100 cycles, and no floating point.
  *
- * The program is executed out of the flash through a cache of 16 KiB; one that runs for the first time is slower, by
- * tens of microseconds for a driver. A function with HAL_IN_RAM before it is not; what it calls may still be in flash.
+ * The program is executed out of a W25Q16JV beside the chip, through a cache of 16 KiB; one that runs for the first
+ * time is slower, by tens of microseconds for a driver. A function with HAL_IN_RAM before it is not; what it calls may
+ * still be in flash. With `memory = "ram"` in nihilo.toml the program is a file that is copied onto the chip while
+ * BOOTSEL is held, and gone when the supply is: then nothing is slow, and hal_store.h writes to the end of whatever the
+ * flash holds.
+ *
+ * hal_cycles(): from two counters, some 60 cycles for a call.
  *
  * hal_idle(): returns after a millisecond at the latest.
  *
  * UART: HAL_UART_BUFFER received bytes wait for hal_uart_get(), besides the 32 that the hardware keeps;
- * those that come when there is no room are lost, and so are bytes with a broken frame. 143 Bd to 9.3 MBd.
+ * those that come when there is no room are lost, and so are bytes with a broken frame. 120 Bd to 7.8 MBd.
  *
- * hal_half.h: `mcu.half(..)` takes any pin, twice in a device, and belongs to PIO1: 300 Bd to 18 MBd. With a
+ * hal_half.h: `mcu.half(..)` takes any pin, twice in a device, and belongs to PIO1: 239 Bd to 15 MBd. With a
  * transceiver it is an `mcu.uart(..)`. HAL_UART_BUFFER bytes wait here too.
  *
- * PWM: changes take effect when the running period ends. 9 Hz to 75 MHz; a call with less does nothing. The
+ * PWM: changes take effect when the running period ends. 8 Hz to 62.5 MHz; a call with less does nothing. The
  * pins 2n and 2n + 1 belong to one slice, and so do 16 pins higher: they have one frequency, that of the last call.
  *
- * Pulses: on every pin, with periods from 800 ns to 100 ms and pulses from 7 ns to 40 ns less than the period. Times
- * are right to 7 ns if the shorter pulse is not longer than 6.8 us, otherwise to 1/1000 of that. An interrupt may
- * take as long as 100 pulses. PIO2 belongs to it; other outputs of the slice go on meanwhile.
+ * Pulses: on every pin, with periods from 800 ns to 100 ms and pulses from 8 ns to 40 ns less than the period. Times
+ * are right to 8 ns if the shorter pulse is not longer than 8.1 us, otherwise to 1/1000 of that. An interrupt may
+ * take as long as 100 pulses. Machine 0 of PIO0 belongs to it; other outputs of the slice go on meanwhile.
  *
  * ADC: 12 bits, GPIO26 to GPIO29. The chip has no reference beside its supply ADC_AVDD, so there is no
  * hal_supply_mv().
  *
- * Beat (hal_timer.h): TIMER1, in steps of 6.7 ns. 1 Hz to 150 kHz.
+ * Beat (hal_timer.h): machine 1 of PIO0, in steps of 8 ns. 1 Hz to 125 kHz.
  *
- * Watchdog: 1 to 16777 ms. It resets everything but the oscillators.
+ * Watchdog: 1 to 8388 ms. It resets everything but the oscillators.
  *
  * A program that crashes starts the core anew, and hal_init() then resets all blocks. WATCHDOG_SCRATCH3 holds
  * a mark by which hal_reset_reason() knows that: leave it alone.
  *
- * SPI: 2.3 kHz to 75 MHz. In modes 0 and 2 the clock pauses for one and a half periods after each byte.
+ * SPI: 2 kHz to 62.5 MHz. In modes 0 and 2 the clock pauses for one and a half periods after each byte.
  *
  * I2C: driven by software, never faster than asked for; the units are left alone.
  *
@@ -45,10 +49,11 @@
  *
  * USB (hal_usb.h): `mcu.usbfs(..)`, a 27 ohm resistor in each of the two wires. A computer knows the device by
  * `usb-vendor` and `usb-product` of the part, which are numbers for trials until the source tells others, and by the
- * number of the chip. The pull-up stands whether the cable has its 5 V or not: a device with a supply of its own
+ * number of its flash. The pull-up stands whether the cable has its 5 V or not: a device with a supply of its own
  * that must not feed a computer that is off calls hal_usb_init() once it sees them.
  *
- * Without drivers so far: USB as a host, DMA, PIO0. A program works the last two by their registers.
+ * Without drivers so far: USB as a host, DMA, the machines 2 and 3 of PIO0, whose memory for programs is free from 17
+ * to 28 then. A program works these by their registers.
  */
 #ifndef HAL_MCU_H
 #define HAL_MCU_H

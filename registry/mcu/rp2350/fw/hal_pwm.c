@@ -1,5 +1,5 @@
 /* hal_pwm.c - hal_pwm_set() for the RP2350 (DS 12.5). */
-#include "rp2350.h"
+#include <rp2.h>
 
 enum { CSR = 0x00, DIV = 0x04, CTR = 0x08, CC = 0x0c, TOP = 0x10, ENABLE = 1, FUNCTION_PWM = 4 };
 

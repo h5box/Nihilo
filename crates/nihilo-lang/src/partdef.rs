@@ -510,7 +510,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
                 program = files.model_text(of, &name, arg)?;
                 def.behavior = Some(behavior(n, file, &program, def)?);
             }
-            "mcu" => mcu = Some(mcu_info(n, pkg, diags)),
+            "mcu" => mcu = Some(mcu_info(n, files, diags)),
             "mount" => {
                 let block = n.block.as_deref().unwrap_or(&[]);
                 crate::solid::mount(&def.name, block, diags);
@@ -1713,7 +1713,8 @@ const CYCLES: &Words<Field> = &[
     ("csr", |c| &mut c.csr),
 ];
 
-fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
+fn mcu_info(n: &Syntax, files: &PackageFiles, diags: &mut Diags) -> McuInfo {
+    let pkg = files.own;
     let mut m = McuInfo {
         isa: String::new(),
         flash_base: 0,
@@ -1819,7 +1820,10 @@ fn mcu_info(n: &Syntax, pkg: &Package, diags: &mut Diags) -> McuInfo {
             }
             "startup" => {
                 while a.peek().is_some() {
-                    m.startup.push(file(&mut a)?);
+                    let arg = a.next("a file name")?;
+                    let name = arg.str().ok_or_else(|| wrong(arg, "a file name in quotes"))?;
+                    files.lent(name, arg)?;
+                    m.startup.push(name.into());
                 }
             }
             "linker-script" => m.linker_script = file(&mut a)?,

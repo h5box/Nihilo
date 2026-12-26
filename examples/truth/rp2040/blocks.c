@@ -448,12 +448,16 @@ __attribute__((noinline)) static uint32_t reads(uint32_t base, uint32_t n, uint3
 
 /* What lies in the flash is somebody's own: only how long it takes is told. The ROM's functions connect it and end what
  * the flash was asked before, then it is read with the command 03h; none of these writes or erases. */
+static void rom(const char *code) {
+    io_rom_call(io_rom_find(code), 0, 0, 0, 0);
+}
+
 void ask_flash(void) {
     enum { CACHED = 0x10000000, BARE = 0x13000000 };
-    io_rom("IF", 0, 0, 0, 0);
-    io_rom("EX", 0, 0, 0, 0);
-    io_rom("FC", 0, 0, 0, 0);
-    io_rom("CX", 0, 0, 0, 0);
+    rom("IF");
+    rom("EX");
+    rom("FC");
+    rom("CX");
     say("ssi_baudr", REG(0x18000014));
     say("xip_64_first", reads(CACHED, 64, 1));
     say("xip_64_again", reads(CACHED, 64, 1));
@@ -469,7 +473,7 @@ void ask_flash(void) {
     uint32_t took = between(began, now());
     io_irq_restore(old);
     say("xip_3_lines_of_a_set_24", took);
-    io_rom("EX", 0, 0, 0, 0);
-    io_rom("FC", 0, 0, 0, 0);
-    io_rom("CX", 0, 0, 0, 0);
+    rom("EX");
+    rom("FC");
+    rom("CX");
 }

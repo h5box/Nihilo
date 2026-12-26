@@ -15,17 +15,18 @@
 #define PER_US (HERTZ / 1000000u)
 
 /* DS 2.1.2: three more addresses for each register, at which a write changes the bits that are 1. */
-static inline void io_set(uint32_t address, uint32_t bits) {
+__attribute__((always_inline)) static inline void io_set(uint32_t address, uint32_t bits) {
     io_put(address + 0x2000, bits);
 }
-static inline void io_clear(uint32_t address, uint32_t bits) {
+__attribute__((always_inline)) static inline void io_clear(uint32_t address, uint32_t bits) {
     io_put(address + 0x3000, bits);
 }
 /* The bits of `mask` become those of `value`, and nobody can come in between. */
-static inline void io_change(uint32_t address, uint32_t mask, uint32_t value) {
+__attribute__((always_inline)) static inline void io_change(uint32_t address, uint32_t mask, uint32_t value) {
     io_put(address + 0x1000, (io_get(address) ^ value) & mask);
 }
 
+#define SYSINFO_CHIP_ID 0x40000000u
 #define CLOCKS_CTRL(n) (0x40008000u + 12 * (n))
 #define CLOCKS_DIV(n) (0x40008004u + 12 * (n))
 #define CLOCKS_SELECTED(n) (0x40008008u + 12 * (n))
@@ -80,6 +81,7 @@ enum {
     RESET_PWM = 14,
     RESET_SPI0 = 16,
     RESET_SPI1 = 17,
+    RESET_SYSINFO = 19,
     RESET_TIMER = 21,
     RESET_UART0 = 22,
     RESET_UART1 = 23,
@@ -90,8 +92,8 @@ enum {
 #define SYST_CSR 0xe000e010u
 #define SYST_RVR 0xe000e014u
 #define SYST_CVR 0xe000e018u
-#define NVIC_ISER 0xe000e100u
-#define NVIC_ISPR 0xe000e200u
+#define NVIC_ISER(irq) (0xe000e100u + 4 * ((irq) / 32))
+#define NVIC_ISPR(irq) (0xe000e200u + 4 * ((irq) / 32))
 #define NVIC_IPR(irq) (0xe000e400u + 4 * ((irq) / 4))
 
 /* Who interrupts whom: two bits. Bytes that come in cannot wait, the beat of hal_timer.h can, and the alarm that
@@ -106,5 +108,8 @@ void block_on(int reset);
 bool turns(uint32_t address, uint32_t mask, uint32_t value, uint32_t us);
 enum { NO_PULL = 0, PULL_DOWN = BIT(2), PULL_UP = BIT(3) };
 void pin_function(hal_pin pin, uint32_t function, uint32_t pull);
+
+/* hal_uart.c. DS 4.2.7.1: a bit is 16 times the divider, which has 6 bits behind the point. 0: there is none. */
+uint32_t uart_divider(uint32_t baud);
 
 #endif

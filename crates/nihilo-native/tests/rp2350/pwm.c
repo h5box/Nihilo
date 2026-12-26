@@ -1,12 +1,12 @@
 /* pwm.c - the slices of PWM: periods and edges to a cycle. DS 12.5. */
 #include "rig.h"
 
-enum { EN = 1, PH_CORRECT = 2, A_INV = 4, B_INV = 8, LEVEL = 1 << 4, RISE = 2 << 4, R_PWM = 16, IRQ_WRAP0 = 8 };
+enum { EN = 1, PH_CORRECT = 2, A_INV = 4, B_INV = 8, LEVEL = 1 << 4, RISE = 2 << 4 };
 
 static void ready(void) {
     rig_start();
     rig_fast();
-    unreset(BIT(6) | BIT(9) | BIT(R_PWM));
+    unreset(R_PINS | R_PWM);
 }
 static void out(uint32_t pin) {
     set(PADS_GPIO(pin), 0x40);
@@ -31,8 +31,8 @@ static void look(int pin, double *period, double *high) {
         }
     }
     CHECK(rise && fall && before);
-    *period = (double)(rise - before) * 150e-6;
-    *high = (double)(fall - rise) * 150e-6;
+    *period = (double)(rise - before) * (RIG_HERTZ * 1e-12);
+    *high = (double)(fall - rise) * (RIG_HERTZ * 1e-12);
 }
 
 /* DS 12.5.2.1: a period has TOP + 1 steps, of which the output is high for CC. */
@@ -44,7 +44,7 @@ TEST(edge_aligned) {
     set(PWM_CC(2), 750 << 16 | 250);
     set(PWM_DIV(2), 16);
     set(PWM_CSR(2), EN);
-    run_for(500 * NH_US); /* the first period has the TOP of the reset, 65535 */
+    run_for(600 * NH_US); /* the first period has the TOP of the reset, 65535 */
     double period, high;
     look(PIN_GPIO4, &period, &high);
     CHECK_NEAR(period, 1000, 0.1);
@@ -76,7 +76,7 @@ TEST(phase_correct) {
     set(PWM_CC(3), 60 << 16 | 20);
     set(PWM_CTR(3), 0);
     set(PWM_CSR(3), EN | PH_CORRECT);
-    run_for(NH_MS);
+    run_for(1200 * NH_US);
     double period, high, other;
     look(PIN_GPIO6, &period, &high);
     CHECK_NEAR(period, 200, 0.1);
@@ -119,23 +119,23 @@ TEST(counts_edges_at_b) {
     run_for(10 * NH_US);
     bench_wire(b, PIN_GPIO3, NH_LOW);
     run_for(10 * NH_US);
-    CHECK_NEAR(get(PWM_CTR(1)), 1500, 1);
+    CHECK_NEAR(get(PWM_CTR(1)), RIG_HERTZ / 100000, 1);
 }
 
 TEST(interrupts) {
     ready();
-    enable(IRQ_WRAP0);
-    set(PWM_TOP(9), 14999);
-    set(PWM_CSR(9), EN);
-    run_for(500 * NH_US);
-    set(PWM_INTR, BIT(9));
-    set(PWM_IRQ0_INTE, BIT(9));
-    set(PWM_CTR(9), 0);
+    enable(IRQ_PWM);
+    set(PWM_TOP(5), RIG_HERTZ / 10000 - 1);
+    set(PWM_CSR(5), EN);
+    run_for(600 * NH_US);
+    set(PWM_INTR, BIT(5));
+    set(PWM_IRQ0_INTE, BIT(5));
+    set(PWM_CTR(5), 0);
     run_for(99 * NH_US);
     CHECK(entered() == NO_HANDLER);
     run_for(2 * NH_US);
-    CHECK(entered() == IRQ_WRAP0);
-    set(PWM_INTR, BIT(9));
+    CHECK(entered() == IRQ_PWM);
+    set(PWM_INTR, BIT(5));
     leave();
     CHECK(entered() == NO_HANDLER);
 }

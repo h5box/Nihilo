@@ -887,6 +887,26 @@ fn an_equals_sign_in_the_path() {
     assert!(d.starts_with("S010 `__FILE__` would put the directory into the image") && d.contains("7=8"), "{d}");
 }
 
+/// A chip starts with a file of another package, which finds the header of the chip it is built for in angle brackets
+/// and its neighbour in quotation marks.
+#[test]
+fn a_chip_starts_with_code_of_another() {
+    let mut p = project("firmware-shared", &[("fw/main.c", "int shared(void);\nint main(void) { return shared(); }\n")]);
+    let file = |name: &str, text: &str| (name.to_string(), text.as_bytes().to_vec().into());
+    let files = [
+        file("fw/shared.c", "#include <which.h>\n#include \"beside.h\"\nint shared(void);\nint shared(void) { return WHICH + BESIDE; }\n"),
+        file("fw/which.h", "#error the header of the other chip\n"),
+        file("fw/beside.h", "#define BESIDE 2\n"),
+    ];
+    p.registry.insert(nihilo_lang::Package { path: "chip/large".into(), files: files.into() });
+    let mut chip = p.registry.get("chip/small").unwrap().clone();
+    chip.files.extend([file("fw/which.h", "#define WHICH 1\n")]);
+    p.registry.insert(chip);
+    let mut d = design(&p);
+    info(&mut d).startup.push("chip/large/fw/shared.c".into());
+    build_firmware(&p, &d).unwrap_or_else(|e| panic!("{:#?}", e.0));
+}
+
 /// Chips whose packages are wrong. The front end finds some of this, but not
 /// everything.
 #[test]
@@ -1068,7 +1088,7 @@ fn a_program_for_each_controller() {
     for (path, speed) in [("hub", "1"), ("radio", "2")] {
         let sources = vec![format!("fw/{path}.c")];
         let defines = [("SPEED".to_string(), speed.to_string())].into();
-        p.manifest.firmware.insert(path.into(), nihilo_lang::FirmwareSection { sources, defines });
+        p.manifest.firmware.insert(path.into(), nihilo_lang::FirmwareSection { sources, defines, ..Default::default() });
     }
     hardware(&mut p, PAIR);
     let d = design(&p);

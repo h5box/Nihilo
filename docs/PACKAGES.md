@@ -259,6 +259,11 @@ says `use model/regmap`, brings `registers.csv` and has `#include "model/regmap/
 it. `isa` is `rv32i` or `rv32e` with extensions, `cortex-m0plus`, or `cortex-m4` or `cortex-m33` with floating point. Of these three, start-up
 code includes `cortex.h` and the linker script ends with `INCLUDE cortex.ld`; both say what to add.
 
+- `startup` may name files of a package behind `use`, for chips that share drivers: `mcu/rp2040` starts with some of `mcu/rp2350`. What such a
+  file includes with `<..>` comes from the directory `include` of the chip that is built for, what it includes with `".."` from beside it.
+- `ram-script "fw/x-ram.ld"`: the linker script of a program that lies in the RAM alone, which `memory = "ram"` in `nihilo.toml` asks for. The
+  model finds where it begins in `nh_firmware.loaded_base`.
+- `uf2 3834380118`: the number of the family in a UF2 file, for chips that appear as a drive. `nihilo firmware` then writes one.
 - `window 10KiB at 0x10000000 of 0x20005800`: the 10 KiB from `0x10000000` on are those from `0x20005800` on.
 - `data-ram 64KiB at 0x10000000`: a second RAM without code; `nh_soc.ram` has its bytes behind those of `ram`.
 - `mapped 64KiB`: what stands at the addresses of the flash is chosen by the program, in pages of this size. The model keeps the table and

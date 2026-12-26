@@ -7,7 +7,7 @@ enum { CTS_FLAG = 1, BUSY = 8, RXFE = 16, TXFF = 32, RXFF = 64, TXFE = 128 };
 enum { FEN = 16, WLEN8 = 3 << 5, PEN = 2, EPS = 4, STP2 = 8 };
 enum { UARTEN = 1, TXE = 1 << 8, RXE = 1 << 9, RTSEN = 1 << 14, CTSEN = 1 << 15 };
 enum { INT_RX = 16, INT_TX = 32, INT_RT = 64, INT_FE = 128, INT_PE = 256, INT_BE = 512, INT_OE = 1024 };
-enum { IRQ_UART0 = 33, TXD = PIN_GPIO0, RXD = PIN_GPIO1, CTSD = PIN_GPIO2, RTSD = PIN_GPIO3 };
+enum { TXD = PIN_GPIO0, RXD = PIN_GPIO1, CTSD = PIN_GPIO2, RTSD = PIN_GPIO3 };
 #define BIT_1M ((double)NH_US)
 
 static nh_time edge_of(int pin, bool high, nh_time from) {
@@ -48,15 +48,15 @@ static void peer_sends(uint32_t byte) {
     peer_levels(byte << 1 | 1u << 9, 10);
 }
 
-/* 1 MBd: 150 MHz / 16 = 9 + 24 / 64, exactly */
+/* 1 MBd, exactly */
 static void open(uint32_t lcr, uint32_t cr) {
     rig_start();
     rig_fast();
-    unreset(BIT(26));
+    unreset(R_PINS | R_UART0);
     bench_wire(b, RXD, NH_HIGH);
     bench_wire(b, CTSD, NH_LOW);
-    set(UART0_ + IBRD, 9);
-    set(UART0_ + FBRD, 24);
+    set(UART0_ + IBRD, UART_1M_WHOLE);
+    set(UART0_ + FBRD, UART_1M_64TH);
     set(UART0_ + LCR_H, lcr);
     set(UART0_ + CR, cr | UARTEN | TXE | RXE);
     for (uint32_t pin = 0; pin < 4; pin++) {

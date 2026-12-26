@@ -4,7 +4,7 @@
  *
  * SDA moves SDA_HOLD after SCL has fallen. `low` is the time from there to the rise of SCL, `high` the time for which
  * SCL has then been seen up; both in cycles. */
-#include "rp2350.h"
+#include <rp2.h>
 
 #define AT_LEAST_NS(ns) (((ns) * PER_US + 999) / 1000)
 #define SDA_HOLD AT_LEAST_NS(400) /* SCL itself takes time to fall, and displays need 300 ns */
@@ -14,18 +14,15 @@ static struct {
     uint32_t low, high;
 } speeds[2];
 
-static uint32_t cycles(void) {
-    return io_get(DWT_CYCCNT);
-}
 static void pause(uint32_t since, uint32_t n) {
-    while (cycles() - since < n) {
+    while (cycles_since(since) < n) {
     }
 }
 
 /* Waits until SCL is up, which a target may delay. */
 static int scl_rises(hal_i2c bus) {
     for (uint32_t since = cycles(); !hal_pin_read(bus.scl);)
-        if (cycles() - since > STRETCH_US * PER_US)
+        if (cycles_since(since) > STRETCH_US * PER_US)
             return HAL_ETIMEOUT;
     return HAL_OK;
 }

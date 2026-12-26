@@ -262,8 +262,9 @@ static void start_due(nh_part *p, chip *c, int n) {
     memcpy(&sum, stage + BOOT_BYTES - 4, 4);
     if (sum != boot_sum(stage, BOOT_BYTES - 4)) {
         nh_fault(p,
-                 "the ROM finds no second stage at the beginning of the flash: the checksum of its 256 bytes is wrong "
-                 "(DS 2.8.1.3.1)");
+                 "the ROM finds no second stage at the beginning of the flash: the last four of its 256 bytes are "
+                 "0x%08x, and 0x%08x is the checksum of the others (DS 2.8.1.3.1)",
+                 (unsigned)sum, (unsigned)boot_sum(stage, BOOT_BYTES - 4));
         waits_for_program(p, c);
         return;
     }

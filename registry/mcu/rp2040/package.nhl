@@ -206,7 +206,7 @@ part Rp2040 {
         window 2048KiB at 0x13000000 of 0x10000000
         cache 16KiB line 8 ways 2
         rewritable 32KiB
-        startup "fw/startup.c" "fw/hal_system.c"
+        startup "fw/boot2.c" "fw/startup.c" "fw/hal_system.c" "fw/flash.c" "mcu/rp2350/fw/hal_uart.c" "mcu/rp2350/fw/hal_pwm.c" "mcu/rp2350/fw/hal_pulses.c" "mcu/rp2350/fw/hal_half.c" "mcu/rp2350/fw/hal_adc.c" "fw/hal_timer.c" "mcu/rp2350/fw/hal_spi.c" "mcu/rp2350/fw/hal_i2c.c" "mcu/rp2350/fw/hal_store.c" "mcu/rp2350/fw/hal_usb.c"
         linker-script "fw/rp2040.ld"
         ram-script "fw/rp2040-ram.ld"
         uf2 3834380118 // 0xe48bff56
