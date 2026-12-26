@@ -139,7 +139,7 @@ def build(sheet, row):
             raise Missing("a model for the pin " + p.raw[name])
         elif kind not in ("ground", "no-connect", "power-in"):
             text += " optional"
-            part.notes.append("Left out: what the pin %s does." % name)
+            part.notes.append("Left out: what happens at %s." % name)
         part.pin(name, kind, pads, text)
     entry = p.lines("input_capacitor")
     entry = (entry and (entry[0].typical or entry[0].least)) or "10uF"

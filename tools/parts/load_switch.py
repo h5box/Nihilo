@@ -105,7 +105,7 @@ def build(sheet, row):
         part.model.append("load self %s %s amps %s volts_min 0.8V" % (vin, gnd, si(rest, "A")))
     idle = [name for name in of["analog"] + of["open-drain"] + of["passive"] if name != "QOD"]
     if idle:
-        part.notes.append("Left out: what the pins %s do." % ", ".join(idle))
+        part.notes.append("Left out: what happens at %s." % ", ".join(idle))
     if p.value("shutdown_temperature"):
         part.notes.append("Left out: that it switches off at %s C." % plain(p.value("shutdown_temperature")))
     part.rate_as_read("amps", "peak-amps", "theta-ja", "junction", "ambient", "esd-hbm")

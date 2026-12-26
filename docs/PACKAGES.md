@@ -134,6 +134,7 @@ part Motor {
     off-board
     mass 17.5g                             // any part may say it
     forgets "registers 40 to 55; ..."      // what a part with settings no longer knows after its supply was gone, and which document says so
+    assumes "its wake-up time is an estimate"   // any part, a sentence each: what its model leaves out, which number no document has
     plug "PHR-2"                           // housing at its leads; at a connector the one that goes in (C068)
     source { maker "Works"; mpn "M-130"; supplier "Motor shop"; price 1.20USD; .. }
     ..
@@ -374,9 +375,10 @@ names the pin whose voltage a converter compares with (C069).
 **`source`** is as in the example; `lifecycle` is `active`, `not-recommended` or `obsolete`. For the assembly line:
 
 - `basic` stands on it already, `standard-only` needs the dearer line, `by-hand` is soldered afterwards.
-- `cpl ANGLE [at X Y] [seen|alike]`, needed by all others with an `lcsc` number: how far the assembler's drawing has to be turned,
+- `cpl ANGLE [at X Y] [seen|alike|guessed]`, needed by all others with an `lcsc` number: how far the assembler's drawing has to be turned,
   counter-clockwise from above, to lie on this footprint, and where its middle is then. Pin 1 at the upper left here and at the lower left there
-  is `270deg`. `seen`: somebody found this very number right in the assembler's preview; `alike`: one that is drawn alike.
+  is `270deg`. `seen`: somebody found this very number right in the assembler's preview; `alike`: one that is drawn alike;
+  `guessed`: nobody has looked at its drawing, and most parts in such a case have this angle.
 - `look-for "..."` tells what a mistake looks like in the preview, `bake` has the part dried before soldering, `fitting "..."` says what to mind
   when soldering by hand.
 

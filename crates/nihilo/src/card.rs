@@ -249,6 +249,7 @@ fn stores<'a>(d: &'a PartDef, e: &Element) -> Option<(&'a str, f64, f64)> {
 fn angle(s: &mut String, x: &Sourcing) {
     let Some(c) = &x.cpl else { return };
     let proof = match c.proof {
+        CplProof::Guessed => "that of most parts in such a case, and nobody has looked at its drawing",
         CplProof::Compared => "compared with its drawing, never seen in its preview",
         CplProof::Alike => "a part drawn alike lay right in its preview",
         CplProof::Seen => "seen in its preview",

@@ -143,6 +143,7 @@ const PART_WORDS: &[&str] = &[
     "plug",
     "mass",
     "forgets",
+    "assumes",
     "param",
     "catalog",
     "source",
@@ -306,6 +307,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             plug: None,
             mass_g: None,
             forgets: None,
+            assumes: Vec::new(),
             fails: Vec::new(),
             tells_temperature: false,
             span: Some(name.span.clone()),
@@ -510,6 +512,7 @@ fn read_part(name: &Word, block: &[Stmt], files: &PackageFiles, version: &str, r
             "plug" => def.plug = Some(a.string("the number of the housing in quotes, like \"PHR-2\"")?.to_string()),
             "mass" => def.mass_g = Some(a.positive(Unit::Gram)?),
             "forgets" => def.forgets = Some(a.string("in quotes, what it no longer knows after its supply was gone")?.to_string()),
+            "assumes" => def.assumes.push(a.string("in quotes, what its model leaves out or which number is an estimate")?.to_string()),
             "model" => {
                 for s in n.block.iter().flatten() {
                     let StmtKind::Node(e) = &s.kind else {
@@ -1268,6 +1271,7 @@ fn source_statement(n: &Syntax, s: &mut Sourcing) -> Result<bool, Diag> {
             let proof = match () {
                 () if a.eat("seen") => CplProof::Seen,
                 () if a.eat("alike") => CplProof::Alike,
+                () if a.eat("guessed") => CplProof::Guessed,
                 () => CplProof::Compared,
             };
             s.cpl = Some(CplFrame { x_mm, y_mm, rot_deg, proof });
@@ -2460,6 +2464,7 @@ fn row_source(row: &Row, s: &mut Sourcing) -> Result<(), String> {
                 let proof = match proof.trim() {
                     "seen" => CplProof::Seen,
                     "alike" => CplProof::Alike,
+                    "guessed" => CplProof::Guessed,
                     _ => return None,
                 };
                 let q = Quantity::parse(angle).ok().filter(|q| matches!(q.unit, Unit::Degree | Unit::One))?;

@@ -119,7 +119,7 @@ def source(part, shop):
     out = ['maker "%s"; mpn "%s"%s' % (about["maker"], p.number, '; lcsc "%s"' % row["lcsc"] if row.get("lcsc") else "")]
     by_hand = part.leads and not row.get("cpl")
     if row.get("lcsc"):
-        out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or "0deg") + ("; basic" if row.get("basic") == "1" else ""))
+        out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or "0deg guessed") + ("; basic" if row.get("basic") == "1" else ""))
     if row.get("usd"):
         out += prices(row["usd"])
     as_of = 'as-of "%s"; ' % row["as_of"] if row.get("as_of") else ""
@@ -169,11 +169,11 @@ def merge(parts, name, shop):
     lines += [put(pin) for pin in first.pins]
     lines += first.extra + (["through " + first.through] if first.through else [])
     lines += [put(need) for need in first.needs]
-    said = [line for text in dict.fromkeys(note for part in parts for note in part.notes + part.estimates) for line in wrap(text)]
+    # Whoever uses the part reads these with `nihilo explain`, and in the report of each device that has it.
+    lines += ['assumes "%s"' % text.replace('"', "'") for text in dict.fromkeys(note for part in parts for note in part.notes + part.estimates)]
     if first.model:
-        lines += said + block("model", [put(line) for line in first.model])
-        said = []
-    lines += [put(line) for line in first.behavior] + said
+        lines += block("model", [put(line) for line in first.model])
+    lines += [put(line) for line in first.behavior]
     if first.ratings:
         lines.append("rating { %s }" % "; ".join("%s %s" % (what, put(first.ratings[what])) for what in RATINGS if what in first.ratings))
     if len(parts) == 1:

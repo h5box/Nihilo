@@ -102,7 +102,7 @@ def build(sheet, row):
     part.notes.append("Left out: %sthat a dip has to last %s to be seen." % (
         "that its output is undefined below %s, where it is low here, and " % words(si(first, "V")) if first else "", words(si(p.value("glitch"), "s")) if p.value("glitch") else "some microseconds"))
     if of["analog"]:
-        part.notes.append("Left out: what the pins %s do; the delay is that with nothing at them." % ", ".join(of["analog"]))
+        part.notes.append("Left out: what happens at %s; the delay is that with nothing at them." % ", ".join(of["analog"]))
     part.rate_as_read("junction", "ambient", "theta-ja", "esd-hbm")
     part.to_board("theta_jc_bottom", "theta_jb")
     derived_watts(part)

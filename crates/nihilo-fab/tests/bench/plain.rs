@@ -124,6 +124,7 @@ pub fn design(name: &str, board: BoardSpec, parts: Vec<PlainPart>) -> Option<Des
             plug: None,
             mass_g: None,
             forgets: None,
+            assumes: Vec::new(),
             drivers: Vec::new(),
             accessories: Vec::new(),
             fails: Vec::new(),

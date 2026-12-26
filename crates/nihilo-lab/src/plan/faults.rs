@@ -319,6 +319,7 @@ pub fn extra_def(name: &str, pins: Vec<PinDef>) -> PartDef {
         plug: None,
         mass_g: None,
         forgets: None,
+        assumes: Vec::new(),
         fails: Vec::new(),
         tells_temperature: false,
         span: None,

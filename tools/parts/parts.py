@@ -21,7 +21,7 @@ from sheet import Sheet, Trouble, table  # noqa: E402
 FAMILIES = {"mosfet": "mosfet", "linear-regulator": "linear_regulator", "connector": "connector", "diode": "diode", "inductor": "inductor", "bipolar": "bipolar",
             "supervisor": "supervisor", "load-switch": "load_switch",
             "zener": "zener", "tvs": "tvs", "fuse": "fuse", "ptc": "fuse", "op-amp": "op_amp", "logic": "logic",
-            "step-down": "step_down"}
+            "step-down": "step_down", "step-up": "step_up", "buck-boost": "buck_boost"}
 
 
 def homes(places):

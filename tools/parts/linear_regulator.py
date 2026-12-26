@@ -176,7 +176,7 @@ def build(sheet, row):
     if rest:
         part.model.append("load self %s %s amps %s volts_min 1V" % (vin, gnd, si(rest, "A")))
     if any(name for name in of["analog"]) or of["open-drain"]:
-        part.notes.append("Left out: what the pins %s do." % ", ".join(of["analog"] + of["open-drain"]))
+        part.notes.append("Left out: what happens at %s." % ", ".join(of["analog"] + of["open-drain"]))
     loaded = p.value("loaded_current")
     if loaded and loaded > 1.5 * iq:
         part.notes.append("Left out: that it takes %s itself at full load." % words(si(loaded, "A")))

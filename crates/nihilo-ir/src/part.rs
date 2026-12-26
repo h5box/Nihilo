@@ -129,6 +129,9 @@ pub struct PartDef {
     /// Which of its settings are gone when its supply was, and how that is known, for whoever writes its firmware.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forgets: Option<String>,
+    /// What its model leaves out, and which of its numbers no document has: a sentence each, for whoever uses it.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub assumes: Vec<String>,
     /// How it breaks, where the package says more than its elements do.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub fails: Vec<crate::WayToFail>,
@@ -1189,6 +1192,8 @@ pub struct CplFrame {
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
 pub enum CplProof {
+    /// Nobody has compared anything: it is the angle that most parts in such a case have.
+    Guessed,
     /// Two drawings were compared.
     #[default]
     Compared,
