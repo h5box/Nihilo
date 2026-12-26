@@ -243,7 +243,8 @@ a sounder beside a motor. The chip has no free timer for these pins; free one, o
 
 It has more than 64 nodes, addresses one that it does not have, looks at a moment after its
 end or at an empty window, expects an empty text, counts edges on a net that no input listens
-to, or waits for darkness `by` some moment: before anything happens everything is dark.
+to, waits for darkness `by` some moment (before anything happens everything is dark), or says `once in` a time that is shorter than itself or than
+a second.
 
 ### E071 - This current is only one of several
 
@@ -1347,6 +1348,13 @@ A scenario puts something into the gap of a joint with `pinch`. As an error: the
 in, and its force is not that of the machine. Put it there earlier, or let the scenario begin with the joint open (`pose`). As a warning: the joint
 never came to it, and what the scenario expects of the force holds without having been tried.
 
+### J043 - A gear without play
+
+A note: a `drive` has numbers of a gear, such as `ratio` or `efficiency`, and not its `backlash`. `sim` then turns the joint as if the gear had none. A
+real gear lets the joint go to and fro, printed ones and cheap gear motors by degrees, and a program that waits for an exact angle, or takes a motor that
+turns without its joint for a fault, may work here and fail on the table. `backlash 0deg` says that none is meant. It is not asked of a `drive` that names
+only a shaft, though a servo has a gear inside.
+
 ## Firmware and simulation
 
 ### S001 - An expectation did not come true
@@ -1396,7 +1404,8 @@ and of a run of less than two seconds only the second half. What fills or emptie
 100 kHz; the program does not know by how much, so the number in the package is that of its datasheet at 100 kHz.
 
 The `amps` of a step-down converter are what it gives: they are held against the mean current into its coil, not against what it takes
-from its supply, which is less by as much as its output is lower.
+from its supply, which is less by as much as its output is lower. The peak in that coil is not held against `peak-amps`: the converter ends it itself,
+and into a short it goes up to that current again and again. A load that asks for more than `peak-amps` for less than a second is not told of.
 
 With a `heatsink` on the board a chip is an error only if it got too warm in the middle of it. Where it lies nobody knows before
 the board is laid out, so what would be too much without the heat sink is a warning, and `P001` of `nihilo fab` decides.
@@ -2234,7 +2243,14 @@ A part or the board gets hotter than its limit in the warmest room that `ambient
 average. As a warning: it would with a rise that is a quarter larger, and the estimate can be
 that wrong; or it would if the worst second of a scenario lasted, and then it says after how many
 seconds that is too hot. If it can last, like an alarm
-that sounds until somebody comes, write a scenario in which it does.
+that sounds until somebody comes, write a scenario in which it does. If a scenario happens once in a while only, such as a fall or a crash, say
+how often at most, and why: `once in 10min "somebody has to lift it first"`. Its heat is spread over that time then, and what gets too hot while
+it lasts is an error all the same.
+
+A part that states no `junction` has the limit `ambient`. Of a resistor, a capacitor, a coil and a connector that is the temperature of the part
+itself, with its own heat. Of every other part it is that of the air around it: the message tells how hot it gets there by the heat of all the
+others, and P015 what its own does.
+
 Parts that heat themselves want more copper around their pads, less power, or a larger
 package. Parts that heat nothing are warmed by their neighbours or by the air in the
 enclosure.
@@ -2387,6 +2403,13 @@ of the usual width carries. Copper is judged between the place where a current c
 take it. Here the first is unknown, so the net gets no wider copper for what the scenarios have shown,
 and nobody has looked at its heat and lost volts. Write how it is on the finished device: `supply.P --
 power.PLUS` instead of `supply.P -- VIN`. Then the fuse and the switch in between carry the current, too.
+
+### P015 - Nobody has judged whether this part bears its own heat
+
+Its package names the air that the part bears, `ambient`, and no limit for its inside. By the heat of others it stays within that, but its own makes
+it hotter inside than that air may be. The coil of a relay may be: that of a GRK gets 140 C in air of 85 C, and its maker has counted
+it. A chip in a small case may not. Look into its datasheet for the largest temperature of the chip or the winding, or for the class of its
+insulation (B is 130 C, F is 155 C), and write `rating { junction ..150C }` into the package: P001 judges by that from then on.
 
 ## Reading boards back
 

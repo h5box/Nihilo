@@ -26,6 +26,8 @@ clearly more.
 - **`lasting`.** A load that is on for a tenth of a scenario makes a tenth of its heat. So the board is solved again
   with every part and net as hot as in its worst second, for good. What breaks a limit only there is a warning. If it
   can last, write a scenario in which it does.
+- **Once in a while.** A scenario that says `once in T` adds what it makes beyond the usual heat, times its share of `T`. Several of them add up. Each is
+  followed once more in time, on a board at rest under the usual heat, with its average for as long as it lasts, or its heat spread over one second if it is shorter.
 - **Seconds** are counted from the start: what is on for less than two may be cut in two and count with a part of its
   power.
 - **Volts** are lost at once: one second with too few is an error like a whole scenario, and what is on for less than a
@@ -468,7 +470,7 @@ comes in from outside, and every signal of which the runs know nothing.
 
 | code | error | warning |
 |---|---|---|
-| P001 part, board | above `junction`, else `ambient`, of the part; above `board-temperature`, else 130 °C | the same with a rise 25 % larger |
+| P001 part, board | above `junction` of the part; else above `ambient`: a resistor, capacitor, coil or connector itself, any other part by what the others make without its own heat; above `board-temperature`, else 130 °C | the same with a rise 25 % larger |
 | P002 supply | below the `operating` range of a pin, or 10 % lost; in ground, of the lowest supply | 3 % lost, or too little at the least that the regulator promises |
 | P003 track, via | 30 K warmer than the board | 10 K, or 30 K if the worst second lasted |
 | P004 signal | slower than its standard (I2C falls in 300 ns at most), or a level misses a threshold | 80 % of that time, or less than 10 % of the supply to the threshold |
@@ -481,6 +483,7 @@ comes in from outside, and every signal of which the runs know nothing.
 | P011 more than 30 V between nets | closer than IPC-2221B [33] allows for the least voltage | closer than 0.3 mm under the mask or 0.65 mm between pads, or than it allows for the largest |
 | P012 contact | above `max` over a scenario, or `peak-amps` in a second | above `max` in a second, or its contact is `assumed` |
 | P013 current that the source states | | no scenario brings half of it: all else is judged for less |
+| P015 own heat | | above `ambient` inside, where the package names no `junction` |
 | P014 supply of the `harness` | | touches no contact: P002 and P003 have not judged its net |
 
 - P003 takes a track so wide that all current of the net makes the density found, which errs to the warm side. Where

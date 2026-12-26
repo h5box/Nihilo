@@ -7781,8 +7781,9 @@ static void disturb(nh_circuit *c, int k, nh_time t) {
     jump(c, k);
 }
 
-/* A voltage behind a coil has jumped by less than SLIGHT_JUMP: everything goes on as it did, with a corner too slight
- * to see. A cluster that began anew each time would never get beyond the crude steps with which it begins. */
+/* A voltage behind a coil has jumped by less than SLIGHT_JUMP, or a load by what is hardly felt: everything goes on as
+ * it did, with a corner too slight to see. A cluster that began anew each time would never get beyond the crude steps
+ * with which it begins. */
 static void go_on(nh_circuit *c, int k, nh_time t) {
     interrupt(c, k, t);
     cluster_of(c)[k].still = false;
@@ -7819,6 +7820,20 @@ static void shift_mean(nh_circuit *c, const nh_element_def *e, nh_time t, double
     double period = 1 / at_least(hertz, 1);
     double most = STAIR_AMPS * choke_henries(c, &nh_design.element[e->choke], t) / at_least(fabs(volts), 1e-9);
     glide(c, e->cluster, t, smaller(period / 4, larger(period / 100, most)));
+}
+
+/* Whether nobody sees at once that a load takes so much more from its net: within a nanosecond the capacitors there let
+ * it move by next to nothing. Only beside a motor, whose model tells what it induces and what it takes every 10 us. The
+ * loop of a converter answers a load, and would get the end of a step in place of its corner. */
+static bool hardly_felt(const nh_circuit *c, const nh_element_def *e, double amps) {
+    const nh_cluster_def *k = &nh_design.cluster[e->cluster];
+    bool motor = false;
+    for (int i = k->elements; i < k->elements + k->element_count && !motor; i++)
+        motor = nh_design.element[i].behind >= 0;
+    double volts = 0;
+    for (int i = 0; i < 2 && motor; i++)
+        volts += e->at[i] ? fabs(amps) * 1e-9 / at_least(grounded(c, e->at[i], 1e-9), 1e-15) : 0;
+    return motor && volts < c->band / 100;
 }
 
 static void set_part_load(nh_circuit *c, int i, nh_time t, double amps) {
@@ -8469,6 +8484,8 @@ void nh_circuit_param(nh_circuit *c, nh_time t, int param, double value, nh_time
             go_on(c, e->cluster, t);
         else if (c->averaged && e->behind >= 0 && param == e->param && end <= t)
             glide(c, e->cluster, t, unseen(param_at(c, nh_design.element[e->behind].param, t), by));
+        else if (c->averaged && e->kind == NH_LOAD && param == e->param && end <= t && hardly_felt(c, e, by))
+            go_on(c, e->cluster, t);
         else if (averages(c, e, t) && param - e->param == LEG_DUTY && end <= t)
             shift_mean(c, e, t, shifted(c, e, t, by), param_at(c, e->param + LEG_HERTZ, t));
         else if (averages(c, e, t) && param - e->param <= LEG_HERTZ && end <= t)

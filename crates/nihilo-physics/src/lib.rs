@@ -33,13 +33,14 @@ mod support;
 
 pub use contact::contacts;
 pub use copper::{
-    CELL_MM as RAIL_CELL_MM, CopperHeat, copper_heat, copper_heat_at, rail_drop, rail_drop_at, rails, warmed, warmed_by, warmest_everywhere,
+    CELL_MM as RAIL_CELL_MM, CopperHeat, copper_heat, copper_heat_at, copper_heat_once, rail_drop, rail_drop_at, rails, warmed, warmed_by,
+    warmest_everywhere,
 };
 pub use emissions::emissions;
 pub use heat::{Heats, Warmer, endurance, heat, heat_after, heat_at, heat_with};
 pub use hotloop::hot_loops;
 pub use judge::{demands, findings, lasting_amps, overloaded_contacts};
-pub use load::{Growing, from_nowhere, growing, lasting_watts, stated, watts};
+pub use load::{Growing, Once, from_nowhere, growing, lasting_watts, seldom, stated, watts};
 pub use shunt::shunts;
 pub use signal::edges;
 pub use spacing::spacings;

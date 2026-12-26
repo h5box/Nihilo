@@ -310,6 +310,30 @@ fn what_is_added_finds_a_free_name() {
     assert_eq!((taken(&d, "bus.r_sda").as_str(), taken(&d, "bus.r_sda2").as_str()), ("Res", "Res"));
 }
 
+/// A bus with ten eyes of the test bench on its data line gets the same resistor as without them.
+#[test]
+fn the_harness_has_no_say_in_what_a_board_gets() {
+    let sensor = "env: Probe\nV3 -- env.VDD\nGND -- env.VSS\nmcu.i2c(bus) -- env.i2c";
+    let ohms = |bench: &str| {
+        let d = design(&device(&format!("{MCU} {sensor}\nharness {{ {bench} }}")));
+        d.parts[d.part_by_path("bus.r_sda").unwrap()].value.unwrap().value
+    };
+    let eyes: String = (0..10).map(|i| format!("e{i}: Eye\ne{i}.D -- env.SDA\n")).collect();
+    assert_eq!(ohms(&eyes), ohms(""));
+}
+
+/// Whoever looks at something in a part that has no net of that name is told which nets end there.
+#[test]
+fn a_net_that_is_not_there_names_those_at_the_part() {
+    let source = |net: &str| {
+        let wires = format!("{MCU} l: Stage\nmcu.out(led) -- l.on\nl.gnd -- GND");
+        let lamp = "module Stage {\nport on\nport gnd ground\nnet mid\nr: Res(1k)\non -- r -- mid\nq: Res(1k)\nmid -- q -- gnd\n}\n";
+        format!("{lamp}{}\nscenario s for 1ms {{ expect frequency {net} 1Hz..2Hz }}", device(&wires))
+    };
+    let help = error(&source("l.nothing"), "E040");
+    assert!(help.contains("`l.mid`") && help.contains("`LED`"), "{help}");
+}
+
 #[test]
 fn explicit_parts_suppress_inference() {
     let d = design(&device(&format!(
@@ -1663,6 +1687,28 @@ fn scenarios_stay_within_their_limits() {
         ("expect term never \"\"", "E070"),
     ] {
         error(&source(line), code);
+    }
+}
+
+/// `once in` says how seldom a scenario happens, and why.
+#[test]
+fn a_scenario_that_happens_once_in_a_while() {
+    let source = |line: &str| format!("{}scenario s for 2s {{\n{line}\n}}\n", device(""));
+    let d = design(&source("once in 10min \"somebody has to lift it\""));
+    let said = d.scenarios[0].seldom.as_ref().unwrap();
+    assert_eq!((said.every, said.reason.as_str()), (600.0, "somebody has to lift it"));
+    assert_eq!(design(&source("")).scenarios[0].seldom, None);
+    for (line, code) in [
+        ("once in 10min", "E022"),
+        ("once in 10min \" \"", "E022"),
+        ("once 10min \"why\"", "E021"),
+        ("once in 10V \"why\"", "E021"),
+        ("once in 10min \"why\" twice", "E021"),
+        ("once in 1s \"faster than it lasts\"", "E070"),
+        ("once in 10min \"one\"\nonce in 20min \"two\"", "E041"),
+    ] {
+        let found = run(&source(line)).diags.0;
+        assert!(found.iter().any(|x| x.code == code), "{line}: {found:?}");
     }
 }
 

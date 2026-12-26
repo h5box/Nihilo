@@ -24,28 +24,48 @@ struct Store {
 pub fn heat_after(d: &Design, l: &Layout, before: &Heats, then: &Heats, ambient_c: f64, seconds: f64) -> ThermalReport {
     let (mut m, cell_mm) = rested(d, l, before, then, ambient_c);
     m.follow(seconds, |_, _, _| false);
-    m.report(ambient_c, cell_mm, 0.0)
+    let mut out = m.report(ambient_c, cell_mm, 0.0);
+    m.without_own(&mut out, |m| {
+        m.start(before, then);
+        m.follow(seconds, |_, _, _| false);
+    });
+    out
 }
 
 /// Seconds until what gets too hot in `lasting` is too hot, when the load of that comes to a board
 /// at rest with the heat `before`.
 pub fn endurance(d: &Design, l: &Layout, before: &Heats, then: &Heats, lasting: &ThermalReport) -> Endurance {
-    let too_hot = |p: &&PartHeat| p.limit_c.is_some_and(|limit| p.junction_c > limit);
-    let mut open: Vec<(PartId, f64)> = lasting.parts.iter().filter(too_hot).filter_map(|p| Some((p.part, p.limit_c?))).collect();
-    let board_limit_c = board_limit_c(d);
-    let mut board = lasting.board_c.iter().any(|c| f64::from(*c) > board_limit_c);
+    let too_hot = lasting.parts.iter().filter_map(|p| Some((p, p.limit_c?))).filter(|(p, limit)| p.judged_c() > *limit);
+    let (by_others, open): (Vec<_>, Vec<_>) = too_hot.partition(|(p, _)| p.without_own_c.is_some());
+    let named = |all: Vec<(&PartHeat, f64)>| -> Vec<(PartId, f64)> { all.into_iter().map(|(p, limit)| (p.part, limit)).collect() };
+    let board = lasting.board_c.iter().any(|c| f64::from(*c) > board_limit_c(d));
     let mut out = Endurance::default();
-    if open.is_empty() && !board {
+    if by_others.is_empty() && open.is_empty() && !board {
         return out;
     }
-    let ambient_c = lasting.ambient_c;
-    let (mut m, cell_mm) = rested(d, l, before, then, ambient_c);
+    let (mut m, cell_mm) = rested(d, l, before, then, lasting.ambient_c);
+    crossings(&mut m, cell_mm, lasting, named(open), board, &mut out);
+    // What only the others heat is looked at without its own heat, one after the other.
+    for x in named(by_others) {
+        m.silent = Some(x.0);
+        m.start(before, then);
+        crossings(&mut m, cell_mm, lasting, vec![x], false, &mut out);
+    }
+    out
+}
+
+/// Follows the load until each of `open`, and the board if it is asked about, is as warm as its limit.
+fn crossings(m: &mut Model, cell_mm: f64, lasting: &ThermalReport, mut open: Vec<(PartId, f64)>, mut board: bool, out: &mut Endurance) {
+    let (ambient_c, board_limit_c) = (lasting.ambient_c, board_limit_c(m.d));
+    if open.is_empty() && !board {
+        return;
+    }
     let look = |m: &Model| -> (Vec<f64>, f64) {
         let r = m.report(ambient_c, cell_mm, 0.0);
         (r.parts.iter().map(|p| p.junction_c).collect(), r.board_c.iter().fold(f32::MIN, |a, b| a.max(*b)).into())
     };
     let ids: Vec<PartId> = lasting.parts.iter().map(|p| p.part).collect();
-    let mut last = look(&m);
+    let mut last = look(m);
     m.follow(LONGEST, |m, now, step| {
         let here = look(m);
         let crossed = |a: f64, b: f64, limit: f64| {
@@ -63,20 +83,23 @@ pub fn endurance(d: &Design, l: &Layout, before: &Heats, then: &Heats, lasting: 
         last = here;
         open.is_empty() && !board
     });
-    out
 }
 
 /// A board at rest under `before` that from now on is heated by `then`.
 fn rested<'a>(d: &'a Design, l: &'a Layout, before: &Heats, then: &Heats, ambient_c: f64) -> (Model<'a>, f64) {
     let cell_mm = cell(d);
     let mut m = Model::new(d, l, before.watts, ambient_c + KELVIN, cell_mm / 2.0);
-    m.load(before);
-    m.settle();
-    m.load(then);
+    m.start(before, then);
     (m, cell_mm)
 }
 
 impl Model<'_> {
+    fn start(&mut self, before: &Heats, then: &Heats) {
+        self.load(before);
+        self.settle();
+        self.load(then);
+    }
+
     /// What stores heat: laminate and copper of the board. Parts, heat sinks and an enclosure
     /// follow at once.
     fn store(&self) -> Store {

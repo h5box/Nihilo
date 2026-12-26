@@ -25,7 +25,7 @@ const LEAF: &str = "use a/parts\ndevice Leaf {\nnet V 12V\nnet GND ground\nnet D
 /// Two leaves one behind the other on a hub: nothing is wrong with it.
 const GOOD: &str = "use hub leaf\nmachine M {\n\
     link base { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\nlink arm { mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }\n\
-    joint turn from base to arm { hinge z; range -90deg..90deg; drive x/t.S ratio 10; safe damp; speed 60rpm; torque 1Nm }\n\
+    joint turn from base to arm { hinge z; range -90deg..90deg; drive x/t.S ratio 10 backlash 0deg; safe damp; speed 60rpm; torque 1Nm }\n\
     hub: Hub { on base }\nx: Leaf { on arm; mass 10g; without b p }\ny: Leaf { on arm; mass 10g; without b p }\n\
     cable one from hub/a to x/a { length 1000mm; section 1mm2; over turn; wire V to V; wire D to D; wire G to G }\n\
     cable two from x/c to y/a { length 1000mm; section 1mm2; wire V to V; wire D to D; wire G to G }\n}\n";
@@ -76,8 +76,10 @@ fn what_moves_a_cable() {
     let without = after("unsaid", "section 1mm2; over turn;", "section 1mm2;");
     assert_eq!(without, ["J037 cable one goes from base to arm and does not say that turn moves it"]);
     let slides = |length: &str| {
-        let slide = GOOD
-            .replace("hinge z; range -90deg..90deg; drive x/t.S ratio 10; safe damp; speed 60rpm; torque 1Nm", "slide x; range 0mm..400mm");
+        let slide = GOOD.replace(
+            "hinge z; range -90deg..90deg; drive x/t.S ratio 10 backlash 0deg; safe damp; speed 60rpm; torque 1Nm",
+            "slide x; range 0mm..400mm",
+        );
         let said = told(found("slides", HUB, LEAF, &slide.replacen("length 1000mm", length, 1)));
         said.into_iter().filter(|s| s.starts_with("J03")).collect::<Vec<_>>()
     };
@@ -301,7 +303,7 @@ fn a_drive_holds_what_hangs_on_it() {
 #[test]
 fn a_drive_that_holds_nothing() {
     let mid = "link mid { mass 1kg; centre 0mm 0mm 50mm; inertia 1gcm2 1gcm2 1gcm2 }\n\
-        joint lean from base to mid { hinge y; range -100deg..100deg; drive y/t.S ratio 10; safe damp; speed 60rpm; torque 9Nm }\n";
+        joint lean from base to mid { hinge y; range -100deg..100deg; drive y/t.S ratio 10 backlash 0deg; safe damp; speed 60rpm; torque 9Nm }\n";
     let machine = GOOD
         .replace("link arm { mass 1kg; inertia", "link arm { mass 1kg; centre 0mm 0mm 20mm; inertia")
         .replace("joint turn from base", &format!("{mid}joint turn from mid"));
@@ -424,7 +426,7 @@ fn a_stop_that_takes_the_brake_away() {
     let said = |name: &str, safe: &str, cut: &str, more: &str| {
         let machine = format!(
             "use drive\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\nlink arm {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\n\
-             joint turn from base to arm {{ hinge z; range -90deg..90deg; drive u/m.S ratio 10; safe {safe}; speed 60rpm; torque 1Nm }}\n\
+             joint turn from base to arm {{ hinge z; range -90deg..90deg; drive u/m.S ratio 10 backlash 0deg; safe {safe}; speed 60rpm; torque 1Nm }}\n\
              u: Drive {{ on base }}\nstop halt {{ press u/stop; cuts u/{cut} ..0.4V; within 50ms }}\n}}\n"
         );
         let found = found_in(name, &format!("{PARTS}{bridge}"), &[("drive", &board(more))], &machine);
@@ -443,7 +445,7 @@ fn a_stop_that_takes_the_brake_away() {
     let far = |name: &str, wires: &str| {
         let machine = format!(
             "use hub drive\nmachine M {{\nlink base {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\nlink arm {{ mass 1kg; inertia 1gcm2 1gcm2 1gcm2 }}\n\
-             joint turn from base to arm {{ hinge z; range -90deg..90deg; drive u/m.S ratio 10; safe damp; speed 60rpm; torque 1Nm }}\n\
+             joint turn from base to arm {{ hinge z; range -90deg..90deg; drive u/m.S ratio 10 backlash 0deg; safe damp; speed 60rpm; torque 1Nm }}\n\
              h: Hub {{ on base }}\nu: Drive {{ on base; without b }}\ncable p from h/out to u/in {{ length 200mm; section 1mm2; {wires} }}\n\
              stop halt {{ press h/stop; cuts h/EN ..0.4V; within 50ms }}\n}}\n"
         );
@@ -494,7 +496,7 @@ fn a_brake_is_a_part_that_holds() {
         [
             brake,
             ("hinge z; range -90deg..90deg", "slide z; range 0mm..500mm"),
-            ("ratio 10", "lead 100mm"),
+            ("ratio 10 backlash 0deg", "lead 100mm backlash 0mm"),
             ("speed 60rpm; torque 1Nm", "speed 0.5m/s; force 1000N"),
             ("link arm { mass 1kg", kg),
         ]

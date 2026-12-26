@@ -285,7 +285,8 @@ A device takes `Schottky("SS34")`. Mind with diodes, and with other parts of sev
   sees that it was exceeded.
 - Two points of the forward curve, both the highest that the document allows, give `is` and `n`.
 - `volts`, `amps` and `peak-amps` are judged at the first element of the `model`, and at every other of its kind that stands between
-  pins, where the part is a transistor, diode, LED, switch or relay. So a `load` for what the part takes itself comes last. Heat is judged for all of them together.
+  pins, where the part is a transistor, diode, LED, switch or relay. So a `load` for what the part takes itself comes last, also in a part with a
+  model in C: the sums for the copper of a board follow the first element from pin to pin. Heat is judged for all of them together.
 - Heat is an average over a second: a scenario with a pulse lasts one second, too.
 
 ## Footprints

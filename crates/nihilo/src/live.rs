@@ -143,6 +143,7 @@ pub fn device(image: &Image, d: &Design, sc: Option<&Scenario>, fidelity: Fideli
         nodes: 1,
         chain: None,
         judge: false,
+        seldom: None,
         steps: Vec::new(),
         expects: Vec::new(),
         origin: None,
