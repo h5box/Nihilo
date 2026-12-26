@@ -2107,7 +2107,8 @@ or made from a `sheet`.
 - Milled: no tool reaches a face along x, y or z, from either end. Or two walls meet in a sharp inner corner,
   and an end mill is round: a corner so deep needs a tenth of its depth plus 0.5 mm as radius.
 - Printed from filament: something hangs over and needs supports, which leave marks. A note, because it can be
-  meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest.
+  meant; one for all if there are more than three such solids, with the worst of them, and `nihilo solids` has the rest. It speaks of the solid
+  as it is drawn; `nihilo solids` also writes `print.md`, which says how it lies better.
 
 - From a sheet, which is as thick as t: it is thinner than 0.5 mm or thicker than 6; a bend is tighter than t, or than 3 t for 6061,
   which cracks; a flange is shorter than 3 t; a hole is narrower than t, nearer than 1.5 t to an edge or than 2 t to a bend; a cut
@@ -2387,7 +2388,8 @@ a boot supply that rides on its switch looks like more volts than it has. Each e
 one, about the worst pair, and `data.others` has the rest.
 
 Move the parts or tracks apart, or raise `clearance` in `rules` for the whole board. Pads of the same
-part are as its maker made them and do not count. This is no judgement on mains voltage or on
+part are as its maker made them and do not count, nor does a track within 0.25 mm of its own pin that is no closer to the next pin than
+the two pins are to each other. This is no judgement on mains voltage or on
 insulation that protects people: other standards ask for ten times as much there.
 
 ### P012 - A contact carries more than it is made for

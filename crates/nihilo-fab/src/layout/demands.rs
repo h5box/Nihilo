@@ -19,7 +19,8 @@ pub struct Most {
 pub struct Shown {
     pub nets: Vec<(NetId, f64)>,
     pub most: Vec<Most>,
-    /// The voltage farthest from ground, of nets that get high ones.
+    /// The voltage farthest from ground, of nets that get high ones. Or how far a net gets from another, where neither of the two is
+    /// high by itself: a supply of 29 V and one that swings to -9 V.
     #[serde(default)]
     pub volts: Vec<(NetId, f64)>,
 }
@@ -76,7 +77,22 @@ fn high_volts(d: &Design, runs: &[SimReport]) -> Vec<(NetId, f64)> {
     let on_board = |n: &NetId| d.nets[*n].pins.iter().any(|pin| d.def(pin.part).on_board());
     let nets = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n)).map(|n| (n, two_digits(seen(n).abs()).copysign(seen(n))));
     let said = |n: NetId| d.nets[n].reaches_volts().unwrap_or(0.0).abs();
-    nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect()
+    let mut out: Vec<(NetId, f64)> = nets.filter(|(n, volts)| volts.abs() > classes::HIGH_VOLTS && volts.abs() > said(*n)).collect();
+
+    // The rest keep their distance from those anyway. Of two others with too much between them the one that gets lower keeps it.
+    let low = |n: NetId| runs.iter().flat_map(|r| &r.nodes).filter_map(|x| x.nets.get(n)).map(|x| x.min_volts).fold(0.0, f64::min);
+    let is_high = |n: &NetId| said(*n) > classes::HIGH_VOLTS || out.iter().any(|o| o.0 == *n);
+    let mut others: Vec<NetId> = (0..d.nets.len()).filter(|n| *n != d.ground && on_board(n) && !is_high(n)).collect();
+    others.sort_by(|a, b| low(*a).total_cmp(&low(*b)));
+    while !others.is_empty() {
+        let net = others.remove(0);
+        let volts = others.iter().map(|o| nihilo_physics::volts_between(runs, net, *o).1).fold(0.0, f64::max);
+        if volts > classes::HIGH_VOLTS {
+            out.push((net, two_digits(volts)));
+        }
+    }
+    out.sort_by_key(|x| x.0);
+    out
 }
 
 /// Pads of a part on one net with less copper mostly only listen, or belong to a small capacitor,
@@ -173,6 +189,39 @@ mod tests {
             nodes: vec![node],
         };
         assert_eq!(high_volts(&d, &[run]), [(near, 48.0)]);
+    }
+
+    /// 29 V and -9 V: neither is much against ground, and 38 V lie between the two. One of them keeps the distance.
+    #[test]
+    fn two_nets_far_from_each_other_ask_for_distance() {
+        let mut project = Project::detached();
+        project.registry.add_dir(concat!(env!("CARGO_MANIFEST_DIR"), "/../../registry").as_ref());
+        let source = "use passive\ndevice Three { net GND ground\n net A\n net B\n net C\n A -- r: Res(1k) -- B\n C -- s: Res(1k) -- GND\n \
+                      board { size 30mm x 30mm; test-points none } }";
+        project.overlay.insert("hw/main.nhl".into(), source.into());
+        let d = compile(&project).design.unwrap();
+        let [a, b, c] = ["A", "B", "C"].map(|n| d.net_by_name(n).unwrap());
+        let run = |ends: [(f64, f64); 3]| {
+            let mut nets = vec![nihilo_ir::NetStress::default(); d.nets.len()];
+            [a, b, c].into_iter().zip(ends).for_each(|(n, (low, high))| (nets[n].min_volts, nets[n].max_volts) = (low, high));
+            let node = nihilo_ir::NodeReport { nets, ..Default::default() };
+            let fidelity = nihilo_ir::Fidelity::Fine;
+            SimReport {
+                scenario: "x".into(),
+                passed: true,
+                fidelity,
+                seconds: 1.0,
+                host_seconds: 0.0,
+                checks: Vec::new(),
+                nodes: vec![node],
+            }
+        };
+        assert_eq!(high_volts(&d, &[run([(0.0, 29.0), (-8.7, 29.0), (0.0, 5.0)])]), [(b, 38.0)]);
+        assert_eq!(high_volts(&d, &[run([(0.0, 29.0), (-0.9, 29.0), (-9.0, 5.0)])]), [(c, 38.0)]);
+        assert_eq!(high_volts(&d, &[run([(0.0, 24.0), (-5.0, 24.0), (0.0, 5.0)])]), []);
+        // Not in one scenario together, so never between them.
+        let turns = [run([(0.0, 29.0), (0.0, 1.0), (0.0, 0.0)]), run([(0.0, 1.0), (-9.0, 0.0), (0.0, 0.0)])];
+        assert_eq!(high_volts(&d, &turns), []);
     }
 
     #[test]
