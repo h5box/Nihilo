@@ -106,6 +106,7 @@ typedef struct nh_knob {
     nh_time pulse_end; /* NH_NEVER: no pulse */
     nh_time tick;      /* when the model hears about a moving value again */
     bool follows;
+    bool unheard; /* turned before its part was on, which hears of it then */
 } nh_knob;
 
 typedef enum { NH_BUS_IDLE, NH_BUS_ADDRESS, NH_BUS_WRITE, NH_BUS_READ } nh_bus_phase;

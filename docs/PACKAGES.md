@@ -208,7 +208,9 @@ Elements with their terminals and parameters; `=` gives the default:
   switches are open
 - `pmsm` u v w: `ohms`, `henries` from terminal to star point, `kt` in N m for each ampere of amplitude in the phases, `poles`, twice the pairs
 - `dcmotor` a b: `ohms`, `henries`, `kt` in N m/A, which is V s/rad. A motor turns the pin of `port NAME shaft { shaft PIN }`; its model says
-  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`
+  with `nh_inertia` what that weighs, `param inertia` at the shaft or `param rotor` before `param gear` says it to `check`, attacks and `motion`.
+  A joint of a machine that runs into its stop goes up to some hundredths of a degree past it: a model that compares `nh_angle` with the angle
+  of a stop leaves that much room.
 
 **`fails r open 59%, half 18% "document"`** says how an element breaks, with its share if a document gives one; ways that it does not name do
 not exist. `fails stuck at 1 "its contacts weld"` is for a stimulus of a harness part, which without `fails` never breaks. The ways are
