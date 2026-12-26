@@ -233,7 +233,7 @@ fn an_input_that_comes_up_slowly() {
         let report = run_scenario(&mut s, &d, sc, &options).unwrap();
         let ends = |name: &str| {
             let w = report.nodes[0].waves.iter().find(|w| w.net == net(name)).unwrap();
-            let last = w.points.iter().filter(|p| p.0 > 28e-3).map(|p| p.1);
+            let last = w.points.iter().filter(|p| p.0 > sc.duration - 2e-3).map(|p| p.1);
             last.fold([f64::MAX, f64::MIN], |[low, high], v| [low.min(v), high.max(v)])
         };
         let (out, sw) = (ends("VOUT"), ends("SW"));

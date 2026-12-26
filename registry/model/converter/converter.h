@@ -277,7 +277,7 @@ static inline void converter_close(nh_part *p, const converter_numbers *k, conve
     if ((nh_now(p) - s->rest >= 20 * converter_period(k) || s->ratio == 0) && sw >= back) {
         out = sw;
         if (back > 0.05 * k->volts)
-            s->still = s->ratio = converter_between(out / back, 1, in / k->volts);
+            s->still = s->ratio = out / back;
     }
 #endif
     s->against = converter_between(out, 0, in);

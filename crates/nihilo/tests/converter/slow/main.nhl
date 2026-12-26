@@ -81,3 +81,11 @@ scenario heavy for 30ms {
     set load.amps 2A
     at 0ms set main.volts 20.5V over 4ms
 }
+
+// The input is gone for a moment, and what is left at the output is more of it than the input has when the chip starts.
+scenario returns for 45ms {
+    set main.volts 20.5V
+    set load.amps 5mA
+    at 10ms set main.volts 0V over 50us
+    at 12ms set main.volts 20.5V over 15ms
+}
