@@ -73,11 +73,11 @@ No factory has made a board from these files. The ten most important things, and
 - **Little load.** A real converter then leaves out pulses: only `--exact` shows that ripple, and the mean draws up to 22 % too little (AP63205 at
   1 mA) and is far off at the chargers IP2326 and IP5306. A battery may last less long than said.
 - **Hot chips.** A transistor inside a chip keeps its resistance of 25 °C: a hot motor bridge gives a little less voltage than simulated. A regulator
-  has no thermal shutdown, and takes nothing while it is switched off.
+  has no thermal shutdown. A chip whose package does not say what it takes while it is switched off takes nothing then, and S041 names the promises that count on such ones.
 - **Enable, UVLO and OVLO pins** switch at their typical voltage, which `check` takes for guaranteed. Real pieces lie up to 15 % beside it
   ([ESTIMATES.md](ESTIMATES.md)): give a divider that much to spare.
-- **Limits that count from another pin** than ground, such as those of a bootstrap pin over SW, stand in the packages (`over-supply`). Above 1 V only
-  `check` looks at them, where both nets have a stated voltage: S003 does not. Nobody looks how far a pin lies below another one. A pin has one such
+- **Limits that count from another pin** than ground, such as those of a bootstrap pin over SW, stand in the packages (`over-supply`): `check`
+  looks at them where both nets have a stated voltage, S003 at what a run has shown. Nobody looks how far a pin lies below another one. A pin has one such
   limit: of a cell's pin of the BQ76930 and BQ76940 it is that against the cell below. The TSC2046 wants IOVDD, and the DAC8552 VREF, no higher
   than VCC and VDD, and TS1 to TS3 of the BQ76952 as thermistor inputs no more than 0.3 V above REG18: not looked at.
 - **A capacitor with a plus** between two nets that both move can have had more volts the wrong way round than S003 counts from their extremes.
