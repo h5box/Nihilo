@@ -4,10 +4,37 @@
 
 #include "model/boost/boost.h"
 
+/* So far above its voltage it opens the way from the input. */
+#define THROUGH 1.02
+
 typedef struct step_up {
     boost_numbers numbers;
     boost_state control;
+    nh_time start;      /* of the ramp that is on its way; 0: none */
+    double volts, from; /* at FB: in the end, and when the ramp began */
 } step_up;
+
+/* The voltage that it wants grows with the time of its soft start, from what the output has when the first pulse comes:
+ * with the limit of the current alone a small capacitor would be full long before, and too full. */
+static void ramp(nh_part *p, step_up *s) {
+    if (s->control.phase == BOOST_OFF || s->control.phase == BOOST_CHARGES) {
+        s->start = 0;
+        return;
+    }
+    if (s->start != s->control.start) {
+        s->start = s->control.start;
+        s->from = nh_volts(p, PIN_FB);
+        /* What went through while the output was charged to the input is no load. */
+        s->control.integral = 0;
+    }
+    double since = (double)(nh_now(p) - s->start) / (double)NH_S,
+           share = since < s->numbers.rise ? since / s->numbers.rise : 1;
+    double before = s->numbers.volts, now = s->from < s->volts ? s->from + (s->volts - s->from) * share : s->volts;
+    /* An output that is still at the input is on its way, not above what it shall have. */
+    s->numbers.through = share < 1 ? 1e3 : THROUGH;
+    s->numbers.volts = now;
+    s->numbers.rest *= now / before;
+}
 
 static void power(nh_part *p, void *state, bool on) {
     step_up *s = state;
@@ -18,7 +45,7 @@ static void power(nh_part *p, void *state, bool on) {
         /* 0: it leaves no pulses out. */
         .rest = volts * (nh_param(p, PARAM_SKIPS) > 0 ? 1.01 : 1e3),
         .pulses = 3,
-        .through = 1.02,
+        .through = THROUGH,
         .again = 0.97,
         .too_much = stop,
         .enough = stop - nh_param(p, PARAM_STOP_BACK),
@@ -39,11 +66,14 @@ static void power(nh_part *p, void *state, bool on) {
         .transition = nh_param(p, PARAM_EDGE),
         .charge = nh_param(p, PARAM_CHARGE),
     };
+    s->volts = volts;
+    s->start = 0;
     boost_power(p, &s->numbers, &s->control, on);
 }
 
 static void wake(nh_part *p, void *state) {
     step_up *s = state;
+    ramp(p, s);
     boost_wake(p, &s->numbers, &s->control);
 }
 

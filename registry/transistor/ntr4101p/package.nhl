@@ -1,0 +1,35 @@
+package "1.0.0"
+brief "P-channel, 20 V, 2.4 A, 112 mohm at 1.8 V, SOT-23"
+
+use model/gate
+
+// Written by tools/parts from the tables that were read from its datasheet: onsemi, NTR4101P/D, revision 13, January 2026.
+part Ntr4101p {
+    class transistor
+    brief "NTR4101PT1G, P-channel, 20 V, 2.4 A, 112 mohm at 1.8 V, SOT-23"
+    pin 1 G passive required
+    pin 2 S passive required
+    pin 3 D passive required
+    param least voltage 400mV
+    param most voltage 1.2V
+    assumes "The capacitances of the gate take the charge that the document tells, which is what switching costs."
+    assumes "The slope of the current with the voltage (`lambda`) and that of the body diode (`body_n`, `body_rs`) are estimates; the diode goes through the voltage of the table."
+    assumes "That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it."
+    model {
+        pmos p1 D G S vto 576mV kp 14.1 lambda 0.01 rds 51.8mohm cgs 958pF cgd 220pF cds 25pF body_is 3.98e-11A body_n 1.2 body_rs 20.8mohm
+    }
+    behavior "model/gate/gate.c" { symbol gate_model }
+    rating { watts 0.73W; volts 20V; amps 2.4A; peak-amps 18A; gate 8.0V; hot 1.7; theta-ja 170C/W; junction -55C..150C; ambient -55C..150C }
+    source {
+        maker "onsemi"; mpn "NTR4101PT1G"; lcsc "C35920"
+        cpl 180deg guessed
+        price 0.1099USD; price 0.09USD from 50; price 0.0802USD from 150
+        price 0.0728USD from 500; price 0.0587USD from 3000; price 0.0558USD from 6000
+        as-of "2026-10-15"; datasheet "https://www.onsemi.com/download/data-sheet/pdf/ntr4101p-d.pdf"
+    }
+    footprint "SOT-23" {
+        sot 3 pitch 0.95mm span 1.95mm pad 0.95mm x 0.56mm rect
+        pin1 -1.95mm 0.95mm
+    }
+    body 1.3mm x 2.9mm x 1.11mm color "#202020"
+}

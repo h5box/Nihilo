@@ -1,0 +1,10 @@
+# International Rectifier, December 19 2014
+part,what,pin,low,high,page
+Irlml6344,volts,,,30V,1
+Irlml6344,gate,,,12V,1
+Irlml6344,theta-ja,,,100C/W,1
+Irlml6344,junction,,-55C,150C,1
+Irlml6344,ambient,,,,-
+Irlml6344,watts,,,1.3W,1
+Irlml6344,amps,,,5.0A,1
+Irlml6344,peak-amps,,,25A,1
