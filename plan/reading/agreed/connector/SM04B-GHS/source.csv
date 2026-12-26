@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,JST,-,-,-,-,1
+all,title,GH CONNECTOR 1.25mm pitch/Disconnectable Crimp style connectors,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,-,-,-,-,-,-
+all,address,https://datasheet.lcsc.com/datasheet/pdf/145d85af57fc54ac5a4f36dce2b36dd3.pdf,-,-,-,-,-
+all,sha256,fe239aeccf1708802766d67888172423bbca155762a4d24fbd31a6f5bbe6f06b,-,-,-,-,-
+all,pages,2,-,-,-,-,-
+all,number,SM04B-GHS-TB(LF)(SN),side-4,-25C..85C,reel 2500,-,2

@@ -1,0 +1,12 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,"HIROSE ELECTRIC CO., LTD.",-,-,-,-,1
+all,title,0.5 mm and 1 mm Pitch FPC/FFC Connectors FH12 Series,-,-,-,-,1
+all,document,-,-,-,-,-,-
+all,revision,-,-,-,-,-,-
+all,date,2013.11,-,-,-,-,1
+all,address,https://datasheet.lcsc.com/datasheet/pdf/6e8da5fecf0f520788a618d6da1919a1.pdf,-,-,-,-,-
+all,sha256,9f056f58ff000739633cc3cb7697ba185967083dcf1429b7ab10783b3f55bac5,-,-,-,-,-
+all,pages,20,-,-,-,-,-
+all,number,FH12-24S-0.5SH(55),sh-24,-40C..85C,reel 2000,-,4
+all,number,FH12-30S-0.5SH(55),sh-30,-40C..85C,reel 2000,contacts=30,4
+all,number,FH12-40S-0.5SH(55),sh-40,-40C..85C,reel 2000,contacts=40,4

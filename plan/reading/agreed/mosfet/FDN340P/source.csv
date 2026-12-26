@@ -1,0 +1,10 @@
+part,item,value,case,ambient,packing,differs,page
+all,maker,onsemi,-,-,-,-,1
+all,title,"MOSFET – Single, P-Channel, POWERTRENCH, Logic Level FDN340P",-,-,-,-,1
+all,document,FDN340P/D,-,-,-,-,1
+all,revision,9,-,-,-,-,1
+all,date,"May, 2025",-,-,-,-,1
+all,address,https://www.onsemi.com/download/data-sheet/pdf/fdn340p-d.pdf,-,-,-,-,-
+all,sha256,f296249fc361efa322441a406e75d5bad5f6dc74539507ff043c35826226106b,-,-,-,-,-
+all,pages,6,-,-,-,-,-
+all,number,FDN340P,SOT-23,-,reel 3000,-,2

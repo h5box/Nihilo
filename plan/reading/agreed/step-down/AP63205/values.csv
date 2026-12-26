@@ -12,7 +12,7 @@ all,high_limit,2.5A,2.8A,3.1A,-,5
 all,low_limit,2.5A,3.2A,3.9A,-,5
 all,on_time_least,-,80ns,-,-,5
 all,off_time_least,-,-,-,-,-
-all,duty_most,-,?,-,-,14
+all,duty_most,-,100%,-,-,14
 all,softstart_time,-,4ms,-,-,5
 all,softstart_current,-,-,-,-,-
 all,quiescent_current,-,22uA,-,-,5
@@ -37,7 +37,7 @@ all,enable_rise,1.15V,1.18V,1.23V,-,5
 all,enable_fall,1.05V,1.10V,1.15V,-,5
 all,enable_active,-,high,-,-,2
 all,enable_open,-,on,-,-,2
-all,enable_ohms,-,?,-,-,3
+all,enable_ohms,-,20kohm,-,-,3
 all,enable_current,-,5.5uA,-,-,5
 all,lockout_rise,3.30V,3.50V,3.70V,-,5
 all,lockout_fall,-,3.1V,-,-,11
