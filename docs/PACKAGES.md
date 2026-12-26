@@ -58,16 +58,18 @@ Beside `part` may stand `module` (docs/LANGUAGE.md, "Modules"), `footprint`, `so
 
 ## From a table to a package
 
-For a transistor, a linear regulator with a fixed output, a diode, a connector, an inductor, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an operational amplifier, a gate, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside nobody has to write a package: fill in the
-tables, and `tools/parts` writes it, with its test.
+Nobody has to write a package for a transistor, a linear regulator with a fixed output, a diode, a bridge of diodes, a lamp, a
+connector, an inductor, a ferrite bead, a crystal, a supervisor, a load switch, a clamp, a Zener diode, a fuse, an operational amplifier,
+a gate, a linear charger or a step-down, step-up or buck-boost converter whose loop lies inside: fill in the tables, and `tools/parts`
+writes it, with its test.
 
     python3 tools/parts/parts.py write my-tables/ --to registry --shop shop.csv    # `packages` in a project of your own
     python3 tools/parts/parts.py check my-tables/                                  # what is missing, nothing is written
     python3 tools/parts/parts.py compare my-tables/ --registry registry --nihilo target/release/nihilo    # beside packages made by hand
 
 `my-tables/<family>/<NAME>/` holds `source.csv` (document and order numbers), `pins.csv`, `limits.csv`, `values.csv`, `case.csv` and, where
-pads do not stand in equal rows, `lands.csv`. Which numbers they want, from which column of the datasheet and at which condition, stands in
-[plan/reading/forms.md](../plan/reading/forms.md); `tools/parts/examples/` has one of each family with invented numbers. `shop.csv` says what
+pads do not stand in equal rows, `lands.csv`. `tools/parts/examples/` has one of each family with invented numbers, and shows which
+numbers they want and at which condition. `shop.csv` says what
 no datasheet does: `number,maker,lcsc,cpl,basic,as_of,usd`, prices as `1:0.10 100:0.05`.
 
 - **Nothing is guessed.** A number that is missing, or a `?` where two readers did not agree, gives a line that says which, and no package.

@@ -19,7 +19,7 @@ def gains(p):
     for line in p.lines("gain"):
         if line.condition.get("ic", "-") != "-":
             vce = line.condition.get("vce", "-")
-            out.append((number(line.condition["ic"]), number(vce) if vce != "-" else 5.0) + tuple(number(end) if end else None for end in line[:3]))
+            out.append((number(line.condition["ic"]), number(vce) if vce != "-" else 5.0) + tuple(number(end) if end else None for end in (line.least, line.typical, line.most)))
     if not out:
         raise Missing("gain with its ic")
     return sorted(out)

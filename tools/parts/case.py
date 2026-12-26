@@ -14,6 +14,11 @@ def mm(value):
     return plain(round(value + 0.0, 4)) + "mm"
 
 
+def square(size):
+    """Whether one distance between two rows tells all: no pads on the other sides, or rows as far apart there."""
+    return not size("span_along") or abs(size("span_along") - (size("span") or 0)) < 0.05
+
+
 def rows(product, pads):
     """`dual`, `quad` or `sot` for a case with pads in equal rows, and `thermal` for one below it."""
     size, reach = product.size, product.reach
@@ -35,7 +40,7 @@ def rows(product, pads):
     if length is None and size("land_outer") and size("land_inner"):
         length = (size("land_outer") - size("land_inner")) / 2
         middle = (size("land_outer") + size("land_inner")) / 2
-    drawn = bool(length and width and middle and not size("span_along"))
+    drawn = bool(length and width and middle and square(size))
     if drawn:
         lead = "span %s pad %s x %s rect" % (mm(middle), mm(length), mm(width))
     else:
@@ -67,6 +72,30 @@ def rows(product, pads):
         vias = " vias" if w > 1.6 and h > 1.6 else " vias 1 x 1" if min(w, h) > 0.7 else ""
         out.append("thermal EP %s x %s%s" % (mm(w), mm(h), vias))
     return out, drawn
+
+
+def narrowest(product, pads):
+    """The smallest gap between two pads, mm, as far as the sizes of the land pattern or of the case tell it."""
+    size, gaps = product.size, [9.0]
+    length, width, middle = size("land_length"), size("land_width"), size("land_centres")
+    wide, long = (size("land_below_" + way) or size("below_" + way) for way in ("across", "along"))
+    if product.of("lands"):
+        return gaps[0]
+    if not (length and width and square(size)):
+        # Leads that end with the case get no copper behind their heel.
+        if "EP" in pads and wide and size("span") and size("lead_length"):
+            gaps.append((size("span", ("typical", "middle")) - wide) / 2 - size("lead_length", ("most",)))
+        return round(min(gaps), 4)
+    if size("pitch"):
+        # Three pads: two on one side, with the third between them on the other.
+        gaps.append(size("pitch") * (2 if len(pads) == 3 else 1) - width)
+    if middle is None and size("land_outer"):
+        middle = size("land_outer") - length
+    if "EP" in pads and middle:
+        gaps.append((middle - length - wide) / 2)
+        if size("span_along") and size("pitch"):
+            gaps.append((middle - length - long) / 2)
+    return round(min(gaps), 4)
 
 
 def turned(product, contacts):

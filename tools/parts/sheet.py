@@ -7,13 +7,11 @@ is `Open`, one that is not there `Missing`: neither is ever guessed."""
 import csv
 import os
 import re
-from collections import namedtuple
 
 PREFIX = {"": 1.0, "p": 1e-12, "n": 1e-9, "u": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9}
 BASE = {"V": 1.0, "A": 1.0, "W": 1.0, "ohm": 1.0, "F": 1.0, "H": 1.0, "Hz": 1.0, "s": 1.0, "S": 1.0, "C": 1.0, "K": 1.0, "x": 1.0, "%": 0.01,
         "Nm": 1.0, "AWG": 1.0, "A2s": 1.0, "mm2": 1.0, "xVCC": 1.0, "ppm": 1.0, "deg": 1.0}
 NUMBER = re.compile(r"([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)")
-Line = namedtuple("Line", "least typical most condition page")
 
 
 class Trouble(Exception):
@@ -26,6 +24,39 @@ class Open(Trouble):
 
 class Missing(Trouble):
     pass
+
+
+class Told(dict):
+    """The conditions of a line. One that nobody has agreed on is only in the way of whoever asks for it."""
+
+    def __init__(self, item, pairs):
+        super().__init__(pairs)
+        self.item = item
+
+    def __getitem__(self, key):
+        return self.get(key)
+
+    def get(self, key, default=None):
+        text = super().get(key, default)
+        if text == "?":
+            raise Open("%s, at which %s it holds" % (self.item, key))
+        return text
+
+
+class Line:
+    """The numbers of an item, None for an end that is not there; one that is open is so for whoever asks for it."""
+
+    def __init__(self, item, cells, condition, page):
+        self.item, self.cells, self.condition, self.page = item, cells, condition, page
+
+    def end(self, i):
+        if self.cells[i] == "?":
+            raise Open("%s, its %s number" % (self.item, ("least", "typical", "most")[i]))
+        return self.cells[i]
+
+    least = property(lambda self: self.end(0))
+    typical = property(lambda self: self.end(1))
+    most = property(lambda self: self.end(2))
 
 
 def scale(unit):
@@ -138,14 +169,14 @@ class Product:
         for row in self.of("values"):
             if row["item"] != item:
                 continue
-            cells = [self.told(row[end], item) for end in ("least", "typical", "most")]
+            cells = [None if row[end] in ("-", "") else row[end] for end in ("least", "typical", "most")]
             if any(cells):
-                if "?" in row["condition"]:
+                if row["condition"].strip() == "?":
                     raise Open(item + ", at what it holds")
-                out.append(Line(*cells, conditions(row["condition"]), row["page"]))
+                out.append(Line(item, cells, Told(item, conditions(row["condition"])), row["page"]))
         if item in self.differs:
-            line = out[0] if out else Line(None, None, None, {}, "-")
-            return [line._replace(typical=self.differs[item])]
+            line = out[0] if out else Line(item, [None, None, None], Told(item, {}), "-")
+            return [Line(item, [line.cells[0], self.differs[item], line.cells[2]], line.condition, line.page)]
         return out
 
     def text(self, item, end="typical", default=None):

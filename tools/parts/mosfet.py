@@ -86,9 +86,11 @@ def channel(p, part, tag, at, joined):
     vto, kp, rds = fit(p, table, typical)
     cgs, cgd, cds = charges(p, part)
     diode = p.lines("diode_voltage")
-    if not diode or diode[0].condition.get("is", "-") == "-":
-        raise Missing("diode_voltage with its current")
-    volts, amps = number(diode[0].typical or diode[0].most), number(diode[0].condition["is"])
+    if diode and diode[0].condition.get("is", "-") != "-":
+        volts, amps = number(diode[0].typical or diode[0].most), number(diode[0].condition["is"])
+    else:
+        volts, amps = 0.8, 0.3 * number(p.limit("amps")[1] or "1A")
+        part.estimate("What its body diode loses is an estimate, 0.8 V at a third of its current: the document does not say it.")
     ohms = min(0.05 / amps, 3 * table[0][1])
     start = amps * math.exp(-(volts - amps * ohms) / (1.2 * 0.02585))
     pick = lambda end: next((n for n in ("%s%d" % (end, at), end) if n in joined), None) or joined.get("%s%d" % (end, at))
@@ -99,7 +101,7 @@ def channel(p, part, tag, at, joined):
               ("cds", si(cds, "F")), ("body_is", plain(start, 3) + "A"), ("body_n", "1.2"), ("body_rs", si(ohms, "ohm"))]
     text = " ".join("%s %s" % (name, part.atom(name + tag, value)) for name, value in values)
     part.model.append("%smos %s%d %s %s" % (kind, kind, at, " ".join(names), text))
-    return kind, table, (least, most), (volts, amps, bool(diode[0].typical))
+    return kind, table, (least, most), (volts, amps, not diode or bool(diode[0].typical))
 
 
 def hot(p):
@@ -180,7 +182,8 @@ def ratings(part, kinds):
     if warm:
         part.ratings["hot"] = part.atom("hot", plain(warm))
     else:
-        part.notes.append("The document does not tell its resistance at 125 C.")
+        part.ratings["hot"] = part.atom("hot", "1.7")
+        part.estimate("That its resistance is 1.7 times as high at 125 C is an estimate: the document does not tell it.")
     if least("amps")[1]:
         part.rate("amps", least("amps")[1], least("amps")[2])
     else:

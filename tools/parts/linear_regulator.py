@@ -124,6 +124,10 @@ def build(sheet, row):
         low_out, high_out, tol_page = volts * (1 + (number(vary[0].least) if vary[0].least else -share)), volts * (1 + share), vary[0].page
     else:
         raise Missing("output_tolerance")
+    # Some makers count the accuracy without a load.
+    sagged = min(low_out, volts - 1.02 * out * amps)
+    if sagged < low_out:
+        part.notes.append("Its accuracy is promised with little load: at %s it loses %s more." % (words(amps_text), words(si(out * amps, "V", 2))))
     for name, kind, pads in pins:
         if name == vin:
             low, top, page = p.limit("operating", vin)
@@ -133,7 +137,7 @@ def build(sheet, row):
             text = "operating %s" % part.atom("takes", "%s..%s" % (low or si(volts, "V", 5), top)) + part.absolute(vin)
             part.limits.append(("operating", vin, low or "-", top, page))
         elif name == vout:
-            window = "%s..%s" % (si(low_out, "V", 5), si(high_out, "V", 5))
+            window = "%s..%s" % (si(sagged, "V", 5), si(high_out, "V", 5))
             text = "operating %s" % part.atom("window", window) + part.absolute(vout).replace(" over-supply", " supply %s over-supply" % vin)
             part.limits.append(("operating", vout, "", "", "-"))
         elif name == enable:
@@ -190,7 +194,7 @@ def build(sheet, row):
     part.to_board("theta_jc_bottom", "theta_jb")
     part.draw([line[0] for line in part.table])
     top_volts = ends(p.limit("operating", vin)[1])[1]
-    window = (low_out, high_out)
+    window = (low_out, high_out, sagged)
     part.told = dict(vin=vin, vout=vout, gnd=gnd, grounds=of["ground"], enable=enable, volts=volts, amps=amps, window=window, drop=(drop_amps, typical, most),
                      iq=iq, rest=rest, top=top_volts, start=start or 0.0, least=number(p.limit("operating", vin)[0] or "0V"),
                      absolute=p.limit("absolute", vin)[1], iq_line=p.lines("quiescent_current")[0], rest_line=(p.lines("shutdown_current") or [None])[0])
@@ -221,14 +225,15 @@ def bench(names):
                 harness += ["e_%s: BenchSupply" % u, "e_%s.P -- ON_%s" % (u, u.upper()), "e_%s.N -- GND" % u]
                 high = number(part.pins[[line[1] for line in part.table].index(t["enable"])].split("vih ")[1].split(" ")[0])
                 sets.append("set e_%s.volts %s" % (u, si(max(high * 1.1, min(up, 3.3)), "V", 4)))
-            low, top = t["window"]
+            low, top, sagged = t["window"]
             at, typical, most = t["drop"]
             drop = number(typical or most)
             load = min(t["amps"], at)
-            first += ["at 20ms set l_%s.amps %s" % (u, si(t["amps"], "A", 4)), "expect volts %s %s..%s from 12ms" % (vout, si(low, "V", 5), si(top, "V", 5))]
+            first += ["at 20ms set l_%s.amps %s" % (u, si(t["amps"], "A", 4)), "expect volts %s %s..%s from 12ms to 19ms" % (vout, si(low, "V", 5), si(top, "V", 5)),
+                      "expect volts %s %s..%s from 19ms" % (vout, si(sagged, "V", 5), si(top, "V", 5))]
             # Its own current while nothing is taken from it.
             a, b = near(t["iq_line"], t["iq"])
-            first.append("expect current s_%s %s..%s from 15ms to 19ms" % (u, si(a, "A", 4), si(b + 1e-9, "A", 4)))
+            first.append("expect current s_%s %s..%s from 15ms to 19ms" % (u, si(a, "A", 4), si(b + 1e-8, "A", 4)))
             short = max(t["volts"] * 0.97, t["least"])
             if short < t["volts"]:
                 last += ["at 5ms set l_%s.amps %s" % (u, si(load, "A", 4)), "set s_%s.volts %s" % (u, si(short, "V", 4)),

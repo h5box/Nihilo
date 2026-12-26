@@ -6,7 +6,7 @@ use bench
 use world/bench-supply
 use world/bench-load
 
-// Figure 7 of the maker; the divider of figure 44 is inside another chip, so 470 and 150 kohm for 3.31 V.
+// Figure 9-1 of the maker; the divider of figure 9-44 is inside another chip, so 470 and 150 kohm for 3.31 V.
 device Tps62130Test {
     net MAIN 12V
     net VOUT 3.3V

@@ -2,10 +2,12 @@
 
 import math
 import re
-from case import body, case_name, footprint, mm
+from case import body, case_name, footprint, mm, narrowest
 from sheet import Missing, number, plain, si, split
 
 COLOR = "#202020"
+# What the rules of a board ask for where nobody says otherwise, mm.
+CLEARANCE = 0.2
 # What a rating is called in the language and in limits.csv.
 RATINGS = "watts volts amps peak-amps surge gate base hot theta-ja theta-jb junction ambient esd-hbm esd-contact esd-bus standoff leaks wires".split()
 IN_LIMITS = [name for name in RATINGS if name not in ("theta-jb", "hot", "surge", "leaks", "wires")]
@@ -53,6 +55,11 @@ class Part:
             out += " absolute %s..%s" % (low or "", high or "")
             self.limits.append(("absolute", shown or pin, low or "", high or "", page))
         _, over, page = self.product.limit("over-supply", pin)
+        if over and not low:
+            out = " absolute -0.3V..%s" % (high or "")
+            self.estimate("That a pin whose document names only a highest voltage bears 0.3 V below ground, where a diode begins to conduct, is an estimate.")
+            if not high:
+                self.limits.append(("absolute", shown or pin, "", "", "-"))
         if over:
             out += " over-supply " + over
             self.limits.append(("over-supply", shown or pin, "", over, page))
@@ -96,6 +103,7 @@ class Part:
         marked = next((pad for pad, name in ends if name == "K"), pads[0]) if self.cls in ("diode", "led") and len(ends) == 2 else pads[0]
         self.lands, self.land_notes = footprint(self.product, pads, marked)
         self.body = body(self.product)
+        self.room = narrowest(self.product, pads)
 
     def template(self):
         """All that has to be alike for two numbers to be one part."""
@@ -115,13 +123,23 @@ def prices(text):
     return ["; ".join(out[i:i + 3]) for i in range(0, len(out), 3)]
 
 
+# How far the assembler's drawings are turned against ours, for most of the packages in the registry whose drawings somebody has compared.
+USUAL = (("SOT", "180deg"), ("TSOT", "180deg"), ("SC-70", "180deg"), ("SC70", "180deg"), ("SOIC", "270deg"), ("SO-", "270deg"), ("SOP", "270deg"), ("ESOP", "270deg"), ("HSOP", "270deg"), ("TSSOP", "270deg"),
+         ("VSSOP", "270deg"), ("MSOP", "270deg"), ("SSOP", "270deg"), ("WSON", "270deg"), ("VSON", "270deg"), ("X2SON", "270deg"), ("SON", "270deg"), ("DFN", "270deg"), ("TO-252", "270deg"), ("DPAK", "270deg"))
+
+
+def usual(product):
+    name = case_name(product).upper()
+    return next((angle for begin, angle in USUAL if name.startswith(begin)), "0deg") + " guessed"
+
+
 def source(part, shop):
     p, about = part.product, part.product.sheet.about
     row = shopping(shop, about["maker"], p.number)
     out = ['maker "%s"; mpn "%s"%s' % (about["maker"], p.number, '; lcsc "%s"' % row["lcsc"] if row.get("lcsc") else "")]
     by_hand = part.leads and not row.get("cpl")
     if row.get("lcsc"):
-        out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or "0deg guessed") + ("; basic" if row.get("basic") == "1" else ""))
+        out.append("by-hand" if by_hand else "cpl " + (row.get("cpl") or usual(p)) + ("; basic" if row.get("basic") == "1" else ""))
     if row.get("usd"):
         out += prices(row["usd"])
     as_of = 'as-of "%s"; ' % row["as_of"] if row.get("as_of") else ""
@@ -147,6 +165,10 @@ def merge(parts, name, shop):
     first = parts[0]
     atoms = {key: [part.atoms[key] for part in parts] for key in first.atoms}
     columns = {key: texts for key, texts in atoms.items() if len(set(texts)) > 1}
+    if len(parts) > 1 and not any(key in columns for key, _ in first.params) and any(line.startswith("param") for line in first.extra):
+        # What a catalog is searched by comes first; here nothing but the order number tells its rows apart.
+        first.params = [("version", "text")] + first.params
+        columns = {"version": [part.product.number for part in parts], **columns}
     fill = {key: key.replace("_", "-") if key in columns else texts[0] for key, texts in atoms.items()}
 
     def put(text):
@@ -158,6 +180,7 @@ def merge(parts, name, shop):
     lines = ["class " + first.cls, 'brief "%s"' % (first.brief if len(parts) == 1 else "%s, %s; and %d more" % (first.product.sheet.name, first.brief.split(", ", 1)[1], len(parts) - 1))]
     rows = []
     if len(parts) > 1:
+        shop = [dict(row, cpl=row.get("cpl") or usual(by[row["number"]])) if row.get("lcsc") and row["number"] in by else row for by in [{part.product.number: part.product for part in parts}] for row in shop]
         lines += ["param %s %s" % (key.replace("_", "-"), kind) for key, kind in first.params if key in columns]
         lines.append('catalog "%s.csv"' % name.lower())
         maker = first.product.sheet.about["maker"]
@@ -241,7 +264,10 @@ def write(parts, shop, title, bench):
     files["test/pins.csv"] = "\n".join(["part,pad,name,kind"] + ["%s,%s,%s,%s" % ((name,) + line) for name, group in names for line in group[0].table]) + "\n"
     files["test/limits.csv"] = "# %s\n" % document(sheet.about) + "\n".join(number_table(names, parts)) + "\n"
     files["test/nihilo.toml"] = '[device]\nname = "%s-test"\nversion = "0.1.0"\nhardware = "main.nhl"\n' % directory(sheet.name)
+    room = min(part.room for part in parts)
     for path, text in bench(names).items():
+        if room < CLEARANCE:
+            text = text.replace("    board { test-points none }\n", "    board {\n        test-points none\n        // The pads of the part leave no more.\n        rules { clearance %s }\n    }\n" % mm(max(room - 0.0005, 0.1)))
         files["test/" + path] = text.rstrip() + "\n"
     return files
 
