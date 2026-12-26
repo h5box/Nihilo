@@ -35,7 +35,7 @@ docs/STATUS.md and in the report to the user.
 Nobody accepts what they have written. Sessions of ours run these lines that had no hand in it; whoever wrote it repairs, and only that. The commit is that of the eleventh train as it was pushed; the coordinator names it by
 letter, about 12:00 UTC on 25 December. A fresh clone in a new directory, a release build, an empty `NIHILO_CACHE`, `tools/setup.sh`'s Python, and nothing but the commands of the line. The answer is a letter to the coordinator, 25 lines at
 most: commit, commands, exit codes, how long, the numbers asked for, and everything that surprised you, also what the page of the example promises and does not keep. By 13:45 UTC. A whole `fab` of a large board takes one to two hours of
-four cores: start it first. The guests may run the same lines as a second opinion.
+four cores: start it first.
 
 | session | line |
 |---|---|

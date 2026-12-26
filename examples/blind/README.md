@@ -85,6 +85,10 @@ a bottle with 14 N for a minute without change.
 The judge found four gaps, and the designer has mended them since: a wrist turned by hand had gone the wrong way, the stop had first said "too much current", and the hand-over had promised a soft grip for hard things as well
 (it is 3 to 6 N there). The changed firmware went through the whole `nihilo fab` on 25 December: 354 attacks, and its test of finished boards finds 42 % of 476 mistakes. Since then the simulated servos have the friction that others have measured; with it every scenario passes. Still open: two wires to the stop button that chafe through and touch make it useless, and nothing on the board can tell.
 
+On 26 December `nihilo faults` broke its 75 parts, one fault at a time, 395 in all. Three break the promise that no more than 2 V are left for the servos 100 ms after the button is pressed. Two of them leave 2.3 V and
+3.3 V, on which such a servo does not move: the first contact of the servos' plug open, and `rsv1` shorted, which then shorts a pin of the controller to 3.3 V. The third leaves 12 V: the two wires of the button that touch.
+What 62 others do no scenario shows.
+
 ## honey-scale: fit, in the second round
 
 The first version was unfit for one reason: honey that ran in was weighed right, but a weight that was put on gave `HANDS OFF!` for as long as it lay there. The second one was judged by somebody else.
