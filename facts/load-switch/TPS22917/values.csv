@@ -5,9 +5,9 @@ on_ohms,-,170,300,mohm,vin=1.2V,6
 on_ohms,-,120,200,mohm,vin=1.8V,6
 on_ohms,-,90,160,mohm,vin=3.6V,6
 on_ohms,-,80,140,mohm,vin=5V,6
-quiescent_current,-,0.5,1.2,uA,vin=-,6
-shutdown_current,-,10,250,nA,vin=-,6
-leakage,-,-,1,uA,vin=-,6
+quiescent_current,-,0.5,1.2,uA,vin=1V..5.5V,6
+shutdown_current,-,10,250,nA,vin=1V..5.5V,6
+leakage,-,-,-,-,vin=-,-
 limit_current,-,-,-,-,-,-
 limit_constant,-,-,-,-,-,-
 limit_set,-,-,-,-,rset=-,-
@@ -15,7 +15,7 @@ short_current,-,-,-,-,-,-
 limit_delay,-,-,-,-,-,-
 on_delay,-,100,-,us,vin=5V,7
 rise_time,-,55,-,us,vin=5V ct=0F,7
-off_delay,-,10,-,us,vin=-,7
+off_delay,-,10,-,us,vin=1V..5.5V,7
 slope_formula,-,yes,-,-,-,15
 discharge_ohms,-,150,-,ohm,-,6
 reverse,-,blocked,-,-,-,6

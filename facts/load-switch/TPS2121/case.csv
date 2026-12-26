@@ -25,8 +25,8 @@ VQFN-HR-12,land_tab_width,-,-,-,mm,-
 VQFN-HR-12,land_tab_length,-,-,-,mm,-
 DSBGA-20,pads,-,20,-,x,35
 DSBGA-20,pitch,-,0.4,-,mm,35
-DSBGA-20,span,-,1.2,-,mm,35
-DSBGA-20,span_along,-,1.6,-,mm,35
+DSBGA-20,span,1.54,-,1.58,mm,35
+DSBGA-20,span_along,1.94,-,1.98,mm,35
 DSBGA-20,lead_length,-,-,-,mm,-
 DSBGA-20,lead_width,0.21,-,0.25,mm,35
 DSBGA-20,body_across,1.54,-,1.58,mm,35

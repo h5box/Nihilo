@@ -1,6 +1,7 @@
 - Same JST XH datasheet downloaded from LCSC (`C158012`); jst.com returned 403 earlier.
 - `S*B-XH-A-1` variants are excluded from `source.csv` because pin-to-front-edge is `7.6` mm instead of `9.2` mm (different case).
-- `first` is `-`: neither the p.3 header drawing nor the p.1 hole pattern marks Circuit No.1.
+- `first`: header drawing (p.3) and PCB layout (p.1) have no pin-1 mark, so `left` is traced from mating housings `XHP-2`/`3`/`4` `Circuit No.1 mark` (p.2); p.1 assembly layout shows latches on top away from the PCB, so viewed from above with opening down, contact 1 is on the `left`.
+- `edge`: `9.2` mm from p.3 `S()B-XH-A:9.2` (pin row center to front mating face, flush with PCB edge in p.1 assembly layout); p.1 PCB layout labels `(9.2min)`.
 - `ratings` is `-`: p.1 lists UL E60389, CSA LR20812, and TUV J50014297 without separate current/voltage values.
-- `body_across` is `11.5` mm (full body depth to front wall tips; main cavity rear depth is `7` mm); `height` is `6.1` mm (p.1 unbracketed, p.3 `(6.1)`).
+- `body_across` is `11.5` mm (full body depth from front mating face to rear end of side walls, p.3 and p.1; shroud wall depth to pin cutout is `7` mm); `height` is `6.1` mm (p.1 unbracketed, p.3 `(6.1)`).
 - `lands.csv` uses `0.9` mm drill for all side-entry circuit counts (p.1).

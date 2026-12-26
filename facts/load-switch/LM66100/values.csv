@@ -28,7 +28,7 @@ enable_fall,-,-,-,-,-,-
 enable_active,-,low,-,-,-,3
 enable_open,-,-,-,-,-,-
 enable_ohms,-,-,-,-,-,-
-enable_current,-,160,300,nA,-,5
+enable_current,0,160,300,nA,-,5
 lockout_rise,-,-,-,-,-,-
 lockout_fall,-,-,-,-,-,-
 lockout_hysteresis,-,-,-,-,-,-

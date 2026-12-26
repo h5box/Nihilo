@@ -3,7 +3,7 @@ contacts,-,2,-,x,-,3
 rows,-,1,-,x,-,3
 mount,-,through,-,-,-,3
 facing,-,up,-,-,-,3
-first,-,-,-,-,-,-
+first,-,left,-,-,-,2
 mates,-,XHP-2,-,-,-,2
 crimp,-,SXH-001T-P0.6N,-,-,-,2
 wire,22,-,30,AWG,-,1

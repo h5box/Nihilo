@@ -4,7 +4,7 @@ TPS2121RUXR,on_ohms,-,56,100,mohm,vin=5V..,7
 TPS2120YFPR,on_ohms,-,62,120,mohm,vin=5V..,7
 all,quiescent_current,-,300,400,uA,vin=-,7
 all,shutdown_current,-,15,25,uA,vin=-,7
-all,leakage,-,-,80,uA,vin=-; |vin-vout|<=5V,7
+all,leakage,-,-,500,uA,vin=..22V; |vin-vout|<=22V,7
 all,limit_current,-,-,-,-,-,-
 all,limit_constant,-,-,-,-,-,-
 TPS2121RUXR,limit_set,4.6,5.2,5.8,A,rset=18.7kohm,8
@@ -46,5 +46,5 @@ all,theta_jc_bottom,-,-,-,-,-,-
 all,junction_most,-,-,-,-,-,-
 all,shutdown_temperature,-,160,-,C,-,8
 all,shutdown_release,-,150,-,C,-,8
-all,shutdown_hysteresis,-,-,-,-,-,-
+all,shutdown_hysteresis,-,10,-,C,-,14
 all,counts_from,-,-,-,-,pin=-,-

@@ -9,8 +9,8 @@ SS12,forward_curve,-,0.25,-,V,if=0.01A,3
 SS12,forward_curve,-,0.32,-,V,if=0.1A,3
 SS12,forward_curve,-,0.42,-,V,if=1.0A,3
 SS16,forward_curve,-,0.33,-,V,if=0.01A,3
-SS16,forward_curve,-,0.39,-,V,if=0.1A,3
-SS16,forward_curve,-,0.57,-,V,if=1.0A,3
+SS16,forward_curve,-,0.40,-,V,if=0.1A,3
+SS16,forward_curve,-,0.53,-,V,if=1.0A,3
 SS12,reverse,-,-,0.2,mA,vr=20V tj=25C,2
 SS12,reverse,-,-,6.0,mA,vr=20V tj=100C,2
 SS16,reverse,-,-,0.2,mA,vr=60V tj=25C,2

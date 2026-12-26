@@ -1,7 +1,7 @@
 - `source.csv`: `jst.com` returned 403, so JST's XH datasheet served by LCSC (`C158012`) was used. No document number, revision, or date is printed. Table prints `B5B-XH-A`, `B6B-XH-A`, `B8B-XH-A`; `(LF)(SN)` is marked on the label.
 - `limits.csv`: `3 A` holds for AWG #22; `-25..+85` C includes temperature rise from current.
 - `values.csv`:
-  - `first`: the header drawings on p.3 (and PCB layout on p.1) do not mark circuit 1, so `first` is `-` (mating housings `XHP-5`/`6`/`8` on p.2 mark circuit 1).
+  - `first`: header drawings (p.3) and PCB layout (p.1) have no pin-1 mark, so `left` is traced from mating housings `XHP-5`/`6`/`8` `Circuit No.1 mark` (p.2, V-notch on right looking into mating face with latches up); latches engage the slotted wall (`2.35` mm from pin row, p.3), so viewed from above with the larger solid back wall (`3.4` mm) below, contact 1 is on the `left`.
   - `crimp`: `SXH-001T-P0.6N` is the first row in the Contact table (p.2; low-insertion force; standard contact `SXH-001T-P0.6` is row 2).
   - `contact_ohms`: initial value `10 mohm` max (`20 mohm` max after environmental tests).
   - `ratings`: UL/CSA/TUV file numbers listed without separate current/voltage values.

@@ -3,7 +3,7 @@ top-4,pads,-,6,-,x,3
 top-4,pitch,-,1,-,mm,3
 top-4,span,-,-,-,mm,-
 top-4,span_along,-,-,-,mm,-
-top-4,lead_length,-,-,-,mm,-
+top-4,lead_length,-,0.7,-,mm,3
 top-4,lead_width,-,-,-,mm,-
 top-4,body_across,-,2.9,-,mm,3
 top-4,body_along,-,6.0,-,mm,3
@@ -27,7 +27,7 @@ top-6,pads,-,8,-,x,3
 top-6,pitch,-,1,-,mm,3
 top-6,span,-,-,-,mm,-
 top-6,span_along,-,-,-,mm,-
-top-6,lead_length,-,-,-,mm,-
+top-6,lead_length,-,0.7,-,mm,3
 top-6,lead_width,-,-,-,mm,-
 top-6,body_across,-,2.9,-,mm,3
 top-6,body_along,-,8.0,-,mm,3

@@ -11,16 +11,16 @@ limit_constant,-,-,-,-,-,-
 limit_set,-,-,-,-,rset=-,-
 short_current,-,-,-,-,-,-
 limit_delay,-,-,-,-,-,-
-on_delay,1,4.5,15,ns,vin=-; vbias=3.3V..3.6V,4
+on_delay,1,4.5,15,ns,vin=-; vbias=3V..3.6V,4
 rise_time,-,-,-,-,vin=- ct=-,-
-off_delay,2,9,20,ns,vin=-; vbias=3.3V..3.6V,4
+off_delay,2,9,20,ns,vin=-; vbias=3V..3.6V,4
 slope_formula,-,no,-,-,-,4
 discharge_ohms,-,-,-,-,-,-
 reverse,-,-,-,-,-,-
 reverse_threshold,-,-,-,-,-,-
 status_low,-,-,-,-,isink=-,-
 status_delay,-,-,-,-,-,-
-input_capacitor,1,1,-,uF,-,4
+input_capacitor,1,-,-,uF,-,4
 enable_high,2.4,-,-,V,vbias=5V,4
 enable_low,-,-,0.8,V,vbias=5V,4
 enable_rise,-,-,-,-,-,-

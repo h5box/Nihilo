@@ -4,5 +4,5 @@
 - `on_delay` and `off_delay` combine `25C` typ (`VBIAS = 3.3V`) with full-TA min/max (`VBIAS = 3V to 3.6V`); p.4 footnote (1) says `VBIAS = 5V`, contradicting the rows.
 - `leakage` is `ISD, VIN` (`VON=0V, VOUT=1V, VIN=3.0V`: `2` typ, `50` max nA); `shutdown_current` is `ISD, VBIAS` (`10/100 nA`).
 - `reverse` is `-`: p.7 describes a bidirectional pass transistor without stating OFF-state reverse blocking or a body diode.
-- `input_capacitor` is `1 uF` (p.4 `MIN`, also recommended on p.9); `enable_high`/`enable_low` apply at `VBIAS = 5V` (p.4).
+- `input_capacitor` takes only p.4 Table 7.3 `MIN = 1 uF` (`typical = -`, stopping at the table per rule 1.3; text on p.9–10 also recommends `1 uF`). `enable_high`/`enable_low` apply at `VBIAS = 5V` (p.4).
 - `theta_jc_bottom` is `-`: p.4 gives only `RθJC(top) = 164.8 C/W` and SOT-23-6 has no bottom pad.

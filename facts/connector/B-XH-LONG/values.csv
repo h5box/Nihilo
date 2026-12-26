@@ -5,7 +5,7 @@ B8B-XH-A(LF)(SN),contacts,-,8,-,x,-,3
 all,rows,-,1,-,x,-,3
 all,mount,-,through,-,-,-,3
 all,facing,-,up,-,-,-,3
-all,first,-,-,-,-,-,-
+all,first,-,left,-,-,-,2
 B5B-XH-A(LF)(SN),mates,-,XHP-5,-,-,-,2
 B6B-XH-A(LF)(SN),mates,-,XHP-6,-,-,-,2
 B8B-XH-A(LF)(SN),mates,-,XHP-8,-,-,-,2

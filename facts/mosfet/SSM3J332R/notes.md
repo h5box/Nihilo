@@ -3,5 +3,6 @@
 - Power dissipation 1 W (steady state, not t <= 10 s 2 W) and Rth(ch-a) 125 C/W are on FR4 25.4x25.4x1.6 mm with 645 mm2 Cu pad.
 - Tch max is 150 C (no min printed); Tstg is -55 to 150 C (p.2).
 - Gate-source charge row is labeled Qgs1 (1.1 nC typ, p.3).
-- No body diode forward voltage/current and no recommended land pattern are printed in this datasheet.
+- Diode forward voltage VDSF (0.9 V typ, 1.2 V max, IDR = 6 A, VGS = 0 V, pulse) is in section 6.5 on p.4; no continuous body diode current rating is printed.
+- No recommended land pattern is printed in this datasheet (p.8 draws the SOT-23F outline without pointing to a second document), so all land_* items stay -.
 - Package outline tolerances (2.9 +-0.2, 1.8 +-0.1, 2.4 +-0.1, 0.42 +0.08/-0.05, 0.8 +0.08/-0.05 mm) expanded to min/nom/max. Total lead_length is not printed (only 0.1 mm inner overlap).

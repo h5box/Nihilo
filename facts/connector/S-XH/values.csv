@@ -5,7 +5,7 @@ S4B-XH-A(LF)(SN),contacts,-,4,-,x,-,3
 all,rows,-,1,-,x,-,3
 all,mount,-,through,-,-,-,3
 all,facing,-,side,-,-,-,3
-all,first,-,-,-,-,-,-
+all,first,-,left,-,-,-,2
 S2B-XH-A(LF)(SN),mates,-,XHP-2,-,-,-,2
 S3B-XH-A(LF)(SN),mates,-,XHP-3,-,-,-,2
 S4B-XH-A(LF)(SN),mates,-,XHP-4,-,-,-,2
@@ -17,5 +17,5 @@ all,withstand,-,1000,-,V,-,1
 all,cycles,-,-,-,-,-,-
 all,torque,-,-,-,-,-,-
 all,strip,-,-,-,-,-,-
-all,edge,-,-,-,-,-,-
+all,edge,-,9.2,-,mm,-,3
 all,mated_height,-,-,-,-,-,-

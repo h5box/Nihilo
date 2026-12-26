@@ -16,7 +16,7 @@ gate_charge,-,8.2,-,nC,vgs=4.5V vds=15V id=6A,3
 gate_source_charge,-,1.1,-,nC,vds=15V id=6A,3
 gate_drain_charge,-,2.2,-,nC,vds=15V id=6A,3
 plateau,-,-,-,-,-,-
-diode_voltage,-,-,-,-,-,-
+diode_voltage,-,0.9,1.2,V,is=6A,4
 diode_current,-,-,-,-,-,-
 case_amps,-,-,-,-,-,-
 case_amps_package,-,-,-,-,-,-

@@ -1,9 +1,9 @@
 - Addendum p.22 prints `-40 to 125` C for `TPS22917DBVR`/`DBVT` and `-45 to 125` C for `TPS22917LDBVR` (and `.A`/`G4` variants, omitted).
-- `on_ohms` `most` uses the `-40C..125C` rows; `quiescent_current` typ is from `-40..85C` and max from `-40..125C`; `shutdown_current` max is from `-40..105C`.
-- `leakage` (`IIN, RCB`) prints `-1 uA` under MIN (recorded as `most=1 uA` per sign rule; p.1 calls it `-1 uA (maximum)`).
+- `on_ohms` `most` uses the `-40C..125C` rows; `quiescent_current` typ is from `-40..85C` and max from `-40..125C`; `shutdown_current` is `TPS22917` (`Disabled, VOUT = GND`, max from `-40..105C`; `TPS22917L` is 175/400 nA). Table 7.5 header sets `vin=1V..5.5V`.
+- `leakage` is `-` because no forward input-to-output off-state leakage is tabulated; `IIN,RCB` (`-1 uA` under MIN, p.6; `-1 uA (maximum)`, p.1) is reverse leakage from `VOUT` to `VIN`.
 - `IRCB` is `-0.5` typ / `-1` max A and `tRCB` is `10 us` typ (p.6).
-- `on_delay` and `rise_time` use `VIN=5V`, `CT=Open` (`ct=0F`) on p.7; `tOFF = 10 us` has no `VIN` specified.
+- `on_delay` and `rise_time` use `VIN=5V`, `CT=Open` (`ct=0F`) on p.7; `tOFF = 10 us` uses Table 7.6 header `vin=1V..5.5V`.
 - `slope_formula` is `yes` (p.15 Eq. 1 prints `CT = (Slew Rate) / SRON`, apparently inverted from `SRON / (Slew Rate)` given unit `(mV/us)*pF`).
 - `enable_ohms` is the smart pulldown `RPD = 750 kohm` (active only when `VON <= VIL`, disconnected when ON); p.4 warns not to leave `ON` floating.
 - `QOD` (`discharge_ohms = 150 ohm`) works only when pin `QOD` is tied to `VOUT` (directly or via `RQOD`).
-- `p.5` Recommended Operating Conditions lists `VCT = 7 V MIN` (capacitor voltage rating), not an operating voltage range for `CT`.
+- `p.5` Table 7.3 gives `ON` operating range via `VIL` min `0 V` and `VIH` max `5.5 V`; `VCT = 7 V MIN` is the capacitor voltage rating, not a pin voltage range.
