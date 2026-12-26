@@ -71,10 +71,13 @@ numbers in a text and for nothing else, not for moments, not for promises, and t
 the hand warmer prints a step as 4 mV.)
 
 **Moments.** Where in the beat of the firmware a wire is cut or a stop is pressed is chance in life, and a machine that runs into something hangs on it. So where a scenario
-differs, it is played at four moments: all its events later by 0, 250, 500 and 750 us, together the 1 ms by which a line may come earlier or later anyway. The full run and
+differs, it is played at four moments: all its events later by 0, 262.5, 525 and 787.5 us, together the 1 ms by which a line may come earlier or later anyway: each a quarter further in a beat of 1 ms, and in one of 50 us
+as well. The full run and
 the small one are both played at each. What the small runs have told lies within what the full ones have, and one step beyond at either end; each promise is judged alike at
 the same moment. A promise about which the full runs do not agree among themselves is listed as such, neither kept nor broken. Noise may be put on a converter only as large
-as its datasheet says. This was fixed on 26 December before anybody had looked at what it makes of `joint24`, and is not widened after a look. Whether it is too wide is seen
+as its datasheet says, and hangs on which conversion since the reset it is, in which converter of which chip, not on the time: else a start 27 us earlier makes other noise from beginning to end.
+This was fixed on 26 December before anybody had looked at what it makes of `joint24`, and is not widened after a look. One thing was changed after one, and it does not widen it: the four
+moments were 0, 250, 500 and 750 us, which all fall on the same phase of the 50 us in which `joint24` controls its motor, so that nothing was moved at all. Whether it is too wide is seen
 at the forms that are spoilt on purpose, line 5: for `joint24` half the resistance of the transistors, twice the delay of the relays that brake, 2 % of the current that is
 measured, 3 % less torque for an ampere, a message 2 ms late. Each has to be refused in one scenario at least.
 
