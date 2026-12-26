@@ -1,0 +1,10 @@
+- Source: TI `SNVSBD7B` (Oct 2019 - Rev Nov 2025, 40 pp.); p.32 addendum (23-May-2025) lists `LMR36510ADDAR` (PFM, `FPWM=No`) and `LMR36510FADDAR` (`FPWM=Yes`) in `SO PowerPAD (DDA) | 8`, reel 2500; `.A` omitted.
+- `limits.csv`: `BOOT` given only relative to `SW` (`-0.3..5.5 V`, p.5), left `-` per rule 5. `SW` transient `<10 ns`: `-3.5..70 V` (p.5). `EN`/`PG` Rec Op footnote (2): must not exceed `VIN` by >0.3 V. No `TA` limit printed (Rec Op `TJ` `-40..125 C`, Abs Max `TJ` `-40..150 C`). ESD CDM `±750 V` (p.5).
+- `limits.csv` `max` `PG`: no max sink current rating given (p.7 gives `RPG = 80/165 ohm` at `VEN=2.5 V`, `35/90 ohm` at `VEN=0 V`).
+- `values.csv` `output_range`: p.5 Rec Op `VOUT` is `1..28 V` (p.1 notes `1 V to 95% of VIN`). `good_rise`: p.7 only gives upper-window `VPG-HIGH-UP` (`105/107/110%`) and `VPG-HYS` (`1.5%`), not rising-from-below threshold.
+- `values.csv` `enable_rise`: `VEN-VOUT-H` (`1.157/1.231/1.3 V`, p.6); falling hysteresis is `110 mV` typ. VCC enable levels are `VEN-VCC-H = 1.14 V` max, `VEN-VCC-L = 0.3 V` min. `EN` must not float (p.4).
+- `values.csv` `lockout_rise`/`lockout_fall`: `VCC` internal LDO UVLO (`3.6/3.8/4.0 V` rising, `3.1/3.3/3.5 V` falling, p.6); p.13 notes these roughly represent `VIN` during transitions.
+- `values.csv` `input_capacitor`: p.19 requires min `2.2 uF` ceramic; p.17 Table 8-1 uses `1 x 2.2 uF + 220 nF` HF bypass.
+- `values.csv` `output_capacitor`: p.17 Table 8-1 `3.3 V` row gives `2 x 22 uF = 44 uF` min and `3 x 22 uF = 66 uF` nom. `boot_capacitor`: `100 nF`, >=16 V (p.4, p.19).
+- `values.csv` `quiescent_current`/`light_load`: `LMR36510ADDAR` is PFM (`skip`); `IQ-nonSW` is `26/36 uA` (p.6, `PFM variant only`).
+- `case.csv` `HSOIC-8` (`DDA0008B`, p.37-38): `4214849/B 09/2025`; exposed pad `2.11..2.71 x 2.8..3.4` (p.37); land pattern NSMD pads `1.55 x 0.6`, `5.4` centres, metal thermal pad `2.95 x 4.9` (Note 9: may vary for creepage; solder mask opening `2.71 x 3.4`, p.38).
