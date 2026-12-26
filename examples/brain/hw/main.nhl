@@ -31,11 +31,9 @@ use switch/ts1187a
 use transistor/ao3400a
 use transistor/mosfet
 use world/bench-load
-use world/bench-touch
 use rail
-use module-pulls
+use module
 use world/can-node
-use world/spi-node
 
 // One bus: the controller on SPI, its transceiver, and a cable like those between the joints.
 module Bus {
@@ -280,6 +278,8 @@ device Brain {
     net FENCE
     // Large beside `rstop`: a gate that breaks through to its channel must not feed the line.
     V5 -- rfence: Res(100k) -- FENCE
+    // 24 V that touch a plug lift the gates through their transistors, 15 pF each: without it to 16 V, and the buffer got 9 V.
+    FENCE -- cfence: Cap(10nF) { near qstop.G within 6mm } -- GND
     qstop: Bss138
     qstop.G -- FENCE
     qstop.D -- STOP
@@ -440,29 +440,32 @@ device Brain {
         pulls.G -- GND
         pulls.HEARS -- low.GPIO15
         pulls.STOP -- low.GPIO23
-        // The same pin as an output that is high, by mistake: 3.3 V behind the 59 ohm of a strong one.
-        mistake: Touch(59ohm)
-        mistake.P -- low.GPIO23
-        mistake.N -- GND
+        // The same pin as an output that is high, by mistake.
+        mistake: ModuleOutput
+        mistake.V -- V3V3
+        mistake.PIN -- low.GPIO23
         // In place of Linux.
-        spi0: SpiNode(8MHz)
+        spi0: ModuleSpi
         spi0.SCK -- SCK0
         spi0.MOSI -- MOSI0
         spi0.MISO -- MISO0
         spi0.CS -- CS0
         spi0.GND -- GND
-        spi1: SpiNode(8MHz)
+        spi0.VCC -- V3V3
+        spi1: ModuleSpi
         spi1.SCK -- SCK1
         spi1.MOSI -- MOSI1
         spi1.MISO -- MISO1
         spi1.CS -- CS1
         spi1.GND -- GND
-        spi3: SpiNode(8MHz)
+        spi1.VCC -- V3V3
+        spi3: ModuleSpi
         spi3.SCK -- SCK3
         spi3.MOSI -- MOSI3
         spi3.MISO -- MISO3
         spi3.CS -- CS3
         spi3.GND -- GND
+        spi3.VCC -- V3V3
         // The other end of each bus, with its resistor.
         legs: CanNode(1MHz, fast: 5MHz)
         legs.H -- left.plug.P1
@@ -591,8 +594,7 @@ scenario stops for 30ms {
 scenario overruled for 30ms {
     set rail.volts 24V
     set button.shorted 1
-    set mistake.volts 3.3V
-    set mistake.touching 1
+    set mistake.high 1
     at 25ms set button.shorted 0
     expect volts STOP 2.8V..3.5V from 22ms to 25ms
     expect volts STOP -0.1V..0.3V from 26ms

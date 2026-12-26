@@ -115,6 +115,15 @@ TEST(alternate_functions) {
     set(AFR(B, 0), 2);
     run_for(NH_MS);
     no_fault();
+    /* Function 0 of PA8 is there, but not modelled: MCO. */
+    set(MODER(A), 0xabfeffff);
+    run_for(20 * NH_US);
+    set(AFR(A, 8), 6); /* TIM1_CH1 */
+    run_for(NH_MS);
+    no_fault();
+    set(AFR(A, 8), 0);
+    run_for(200 * NH_US);
+    expect_fault("the alternate function 0 of PA8 is not modelled");
 }
 
 static void falling(int pin) {

@@ -22,7 +22,7 @@ use passive
 
 part EspAtC3Mini1 {
     class module
-    brief "Espressif ESP32-C3-MINI-1-N4 with the firmware ESP-AT"
+    brief "Espressif ESP32-C3-MINI-1-N4X with the firmware ESP-AT"
     // Tells the modules of one device apart in the simulated network, where real ones have an address
     // from the factory.
     param station number 1
@@ -72,15 +72,16 @@ part EspAtC3Mini1 {
     behavior "esp_at.c" { symbol esp_at; supply 3V3 on 2.8V off 2.7V }
     driver "esp_at_drv.c" "esp_at_drv.h"
     source {
-        // Page 3 of the datasheet: not recommended for new designs. Its successor ESP32-C3-MINI-1-N4X has the same
-        // pins, pads and limits, with revision 1.1 of the chip, for which the firmware is made, too (user guide,
-        // "Released Firmware"). Nothing here has been compared with either.
-        maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4"; lcsc "C2838502"
-        lifecycle not-recommended
+        // Revision 1.1 of the chip. Its predecessor ESP32-C3-MINI-1-N4, which Espressif does not recommend any more, has the
+        // same pins, pads and limits with revision 0.4: the same hardware, but functions in the ROM have other addresses
+        // (compatibility advisory AR2024-009). ESP-AT is made for both (its user guide, "Released Firmware"), and the model
+        // knows no difference; nobody has compared it with either.
+        // JLCPCB has it for its standard assembly only. The prices are those of DigiKey, for LCSC tells none to a program.
+        maker "Espressif Systems"; mpn "ESP32-C3-MINI-1-N4X"; lcsc "C50390200"
         cpl 0deg
-        price 3.11USD; price 2.75USD from 10; price 2.2USD from 100
+        price 3.26USD; price 1.98USD from 4550
         look-for "the antenna has to look over the edge of the board; the firmware ESP-AT for the ESP32-C3-MINI-1 has to be written into it before it can do anything"
-        as-of "2026-12-24"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
+        as-of "2026-12-25"; datasheet "https://www.espressif.com/sites/default/files/documentation/esp32-c3-mini-1_datasheet_en.pdf"
     }
     // Datasheet figure 11-3; the middle is that of the pads. The antenna hangs over the edge.
     footprint "ESP32-C3-MINI-1" {

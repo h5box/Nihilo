@@ -2756,6 +2756,17 @@ current. That the device works again in the simulation is no proof then: the ver
 about the part. A diode or a transistor against wrong polarity keeps it away; a lower limit in the package, from the datasheet,
 makes it a matter of R003.
 
+### R029 - Below zero a temperature is taken for another one
+
+No scenario takes this sensor below 0 °C, though `limits { ambient .. }` or its range does, so the attacks set it to -2, 2 and 6 °C and to the
+hottest, and compared what the device did. Either a number that a terminal reads goes straight with the temperature above zero and leaves
+that line below: 65531, 253 or a sign that is gone. Or a pin of a controller does at -2 °C what it does in the heat, and something else at 2 °C: the fan
+runs in the frost. Most sensors give a number in two's complement: keep it in an `int16_t` or `int32_t` before you compare, shift or print
+it, and print the sign when the whole part is 0, too.
+
+It is a warning, for some devices do so on purpose: an alarm for too cold and too warm whose lower limit is 0 °C. A scenario that takes the sensor below
+zero and promises what is right then ends it. What a display shows is not compared, nor what a device sends by radio.
+
 ## Records of real devices
 
 `nihilo replay FILE` plays what the black box of a device has written (`firmware/black-box`) to the

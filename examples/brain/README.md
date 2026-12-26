@@ -78,21 +78,20 @@ On 24 December 2026 it wrote the files:
 board is the rest: 36.04 or 16.28 USD. Not in it: shipping, taxes, what gold on the pads may cost more, the supply of
 24 V, cables and their plugs, a case, a button for `halt`. The bare boards for fifty are an estimate from a price of 2024.
 
-Since then the stop has got a buffer and clamps of its own, and the console 1 kohm and a diode in front of each transistor: 103 parts.
+Since then the stop has got a buffer and clamps of its own, and the console 1 kohm and a diode in front of each transistor: 104 parts.
 `nihilo fab --draft` of 25 December lays the board out with no connection missing, at 137.56 USD for one of five. The 22 % were counted before
 these changes.
 
-**Do not order this version.** `nihilo redteam` of 25 December ends with an error: of 349 attacks, more than there were the day before, 6 damage
-a part, and 30 no scenario can judge.
+`nihilo redteam` of the same day: 355 attacks, none damages a part, 30 no scenario can judge. It found six before, and this came of them:
 
-- 24 V on either contact of `halt`, for a second or for good: 9.0 V at the input of the buffer `ears`, which bears 6.5 V.
-- 24 V plugged in under voltage: 16 mA through the protection of `imu.CS` and of pins of the module and the CAN controllers, where the program
-  allows 5 mA because no datasheet says a number.
-- `mistake` of the harness, closed by itself: 11.8 V on the net of 3.3 V. This one is no fault of the board. The contact stands for a pin of the
-  module that is an output with 3.3 V, and the attack closes it with the 24 V that it has when no scenario says otherwise.
+- 24 V on a contact of `halt` went through 15 pF of `qstop` to the gates that three transistors share: 16 V there, and 9.0 V at the buffer
+  `ears`, which bears 6.5 V. That was the board. 10 nF, `cfence`, hold the gates.
+- 24 V plugged in under voltage sent 16 mA through the protection of `imu.CS` and others. That was the harness: what stands for the module drove
+  3.3 V into a board without a supply, when a module has none either. It lives from V3V3 now.
+- `mistake` closed with 24 V, though it stands for a pin of the module. It is one now, with the 3.3 V that the module has.
 
-Whether the board or a model is at fault in the other five nobody has looked into yet. `nihilo fab` would refuse the package for them, and was
-stopped after 78 minutes: breaking each part of this board takes it days.
+**There is no package for the factory yet.** `nihilo fab` breaks each part of the board once before it writes one, 644 circuits, and that has not
+come to its end; the table above is about the board of 24 December.
 
 The warnings that stand are printed at each run; the ones that matter are below.
 

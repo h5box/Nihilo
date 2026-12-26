@@ -19,7 +19,8 @@ enum {
     MEM_USER2,
     MEM_MOSI,
     MEM_MISO,
-    MEM_W = 0x58 / 4, /* 16 of them */
+    MEM_W = 0x58 / 4,          /* 16 of them */
+    MEM_CLOCK_GATE = 0xdc / 4, /* whether the clock of the registers rests while nobody uses them */
 };
 #define MEM_FLASH_PE BIT(17)
 #define MEM_USR BIT(18)
@@ -50,6 +51,7 @@ static const reg flash_regs[] = {
     {MEM_MOSI, 1, PLAIN, 0, 0x3ff, "SPI_MEM_MOSI_DLEN_REG"},
     {MEM_MISO, 1, PLAIN, 0, 0x3ff, "SPI_MEM_MISO_DLEN_REG"},
     {MEM_W, FLASH_BUFFER / 4, PLAIN, 0, ~0u, "SPI_MEM_Wn_REG"},
+    {MEM_CLOCK_GATE, 1, PLAIN, 1, 1, "SPI_MEM_CLOCK_GATE_REG"},
 };
 
 /* SPI0, which fills the cache. The values are those that the ROM leaves, read on a chip of revision 0.4. */
@@ -60,11 +62,14 @@ static const reg fill_regs[] = {
     {MEM_USER, 1, PLAIN, 0xc0, MEM_USR_DUMMY, "SPI_MEM_USER_REG"},
     {MEM_USER1, 1, PLAIN, 23u << 26 | 7, 63u << 26 | 63, "SPI_MEM_USER1_REG"},
     {MEM_USER2, 1, PLAIN, 7u << 28 | 0x03, 15u << 28 | 0xffff, "SPI_MEM_USER2_REG"},
+    {MEM_CLOCK_GATE, 1, PLAIN, 1, 1, "SPI_MEM_CLOCK_GATE_REG"},
 };
 
 /* DS table 5-10, typical */
 #define PROGRAM_TIME (800 * NH_US)
 #define ERASE_TIME (70 * NH_MS)
+/* An estimate from other flash of this kind, W25Q32JV: 10 ms, typical. No document of Espressif has it. */
+#define STATUS_TIME (10 * NH_MS)
 
 static uint8_t *flash_buffer(chip *c, uint32_t at) {
     return (uint8_t *)&c->spi1[MEM_W] + at; /* of a little-endian machine, as all are on which this runs */

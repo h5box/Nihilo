@@ -64,11 +64,10 @@ from one family of language models. What it misreads everywhere alike, none of t
   `sim --live`, folders with blanks and Chinese letters in their names, and Ctrl+C in the middle of a run worked as well. None of these examples has an
   Arm chip: devices with an STM32 or an RP2350 have been simulated under Windows on machines of GitHub only.
 - **Four systems on machines of GitHub.** On 25 December, with commit 7035451df, the first hour with a new device, from `init` to `deploy`, and eight of the
-  examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, Linux on x86-64 and Linux on ARM made the same 668
-  files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab` made a draft
-  only. GitHub had no machine with macOS that evening. With the state before, 627 of 633 files were the same there, those for the factory among them; the
-  other six were the reports on `examples/arm6`, whose joints stood up to 0.003° elsewhere, while `sin()` and the like were still those of the system.
-  Nearly all tests run on Linux with x86-64 only. Another version of clang makes another firmware.
+  examples were played there, the six-axis arm and the boards with Arm chips among them. Windows, macOS on ARM, Linux on x86-64 and Linux on ARM made
+  the same 668 files, byte for byte: reports, drawings, firmware, and of five small devices all that a factory gets; of the four largest boards `fab`
+  made a draft only. Nearly all tests run on Linux with x86-64 only, and macOS has run on no other machine than those. Another version of clang makes
+  another firmware.
 
 ### Mistakes that people make
 
@@ -94,16 +93,19 @@ first two sets had not worked on the program.
 Missed were, among others: that nothing starts a watchdog; a divider whose foot is let go, so that a pin rests above its supply; a limit of the
 current ten times too high; 15.8 A through a plug for 3 A; two baud rates on one line, for the scenario looked at its start only; a sensor whose
 supply is off and that lives on through a pull-up; a counter of milliseconds that overflows after weeks; a temperature below zero read without its
-sign. A device is not right because the program finds nothing.
+sign. The last four are told since: `sim` warns of the two rates wherever they meet (S034) and of the sensor that lives on (S016), `redteam` refuses
+the counter (R005, `clock wrap`) and warns of the temperature (R029). A device is not right because the program finds nothing.
 
 ### Devices from a wish
 
 Eight devices were designed from a wish of a few sentences each, by agents that had this program and nothing else, and judged by others with ngspice,
-KiCad and the datasheets. Seven are fit for their purpose. One of these is a machine, two boxes and a motor that open and shut the window of a
-greenhouse, and needs two repairs before anybody builds it: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm
-between window and frame counts as shut. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm
-long, and the attacks called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that
-their hint names they find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
+KiCad and the datasheets. Seven are fit for their purpose, one of them only after a repair that nobody has made yet. It is a machine, two boxes and a motor
+that open and shut the window of a greenhouse: the magnet on its shaft sits too far from the sensor, and a hard thing of less than 11 mm between
+window and frame counts as shut. A hand warmer had a cell that destroyed the board when it was soldered in the wrong way round, which an attack
+younger than the verdict found; a transistor in its minus wire cures that, and there is no package for the factory before all attacks have been run on
+it once more. The eighth, a toy car, is not fit: with some pieces of a slotted disc its steps of 10 cm come out 15 to 18 cm long, and the attacks
+called that unharmed. Today they call 105 of the 176 attacks on what it sees and on its pieces `unknown`, and with the word that their hint names they
+find the discs: write `differs` at a stimulus if every promise is to hold at both ends of its range.
 
 ### Packages
 
@@ -140,7 +142,8 @@ It runs unchanged, as its makers released it:
 - Of 68 examples of ch32fun for the CH32V003 30 run without a complaint, 27 ask for something that is not modelled, and 11 break the manual
   themselves. Of 14 examples of libopencm3 for the STM32F405 12 run, and both of Espressif's `esp32c3-direct-boot-example`. What they put out was not
   compared.
-- Some examples of ESP-IDF, esp-hal, Zephyr, Embassy, ChibiOS and STM32Cube stop in the simulation though the chips run them.
+- Klipper starts without a complaint on three of four chips, examples of Embassy on the RP2354A; what the simulation says on the others stands in
+  [LIMITS.md](LIMITS.md). Some examples of ESP-IDF, Zephyr, ChibiOS and STM32Cube stop in the simulation though the chips run them.
 
 ### Heat
 

@@ -188,30 +188,37 @@ pub struct Beyond {
     pub above: Option<f64>,
 }
 
+/// How far scenarios turn a knob.
+fn known(d: &Design, k: &Knob) -> Range {
+    let mut seen = Range::new(f64::INFINITY, f64::NEG_INFINITY);
+    let mut see = |v: f64| seen = Range::new(seen.min.min(v), seen.max.max(v));
+    let air = k.stimulus == FOLLOWS_AMBIENT;
+    for sc in &d.scenarios {
+        see(if air { sc.ambient_c } else { at_start(d, sc, k.part, &k.stimulus) });
+        for s in &sc.steps {
+            match &s.action {
+                Action::Set { part, stimulus, value, .. } if (*part, stimulus) == (k.part, &k.stimulus) => see(*value),
+                Action::Ambient { celsius, .. } if air => see(*celsius),
+                _ => {}
+            }
+        }
+    }
+    seen
+}
+
+/// The lowest value to which a scenario turns a knob.
+pub fn lowest(d: &Design, k: &Knob) -> f64 {
+    known(d, k).min
+}
+
 /// Knobs of the world that the attacks turned further than any scenario does. That the device survives there is all that
 /// was judged: what it measures and tells then, no promise says.
 pub fn beyond(facts: &Facts, asked: impl Fn(&Knob) -> bool) -> Vec<Beyond> {
     let d = facts.d;
-    let known = |k: &Knob| -> Range {
-        let mut seen = Range::new(f64::INFINITY, f64::NEG_INFINITY);
-        let mut see = |v: f64| seen = Range::new(seen.min.min(v), seen.max.max(v));
-        let air = k.stimulus == FOLLOWS_AMBIENT;
-        for sc in &d.scenarios {
-            see(if air { sc.ambient_c } else { at_start(d, sc, k.part, &k.stimulus) });
-            for s in &sc.steps {
-                match &s.action {
-                    Action::Set { part, stimulus, value, .. } if (*part, stimulus) == (k.part, &k.stimulus) => see(*value),
-                    Action::Ambient { celsius, .. } if air => see(*celsius),
-                    _ => {}
-                }
-            }
-        }
-        seen
-    };
     // Of the others R022 speaks.
     let looked_at = |k: &&Knob| asked(k) && !facts.is_unwatched(k);
     let one = |k: &Knob| {
-        let seen = known(k);
+        let seen = known(d, k);
         let (below, above) = ((k.range.min < seen.min).then_some(seen.min), (k.range.max > seen.max).then_some(seen.max));
         (below.is_some() || above.is_some()).then(|| Beyond { name: k.name.clone(), unit: k.unit, below, above })
     };

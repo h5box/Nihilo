@@ -64,7 +64,8 @@ device Handwarmer {
     net VBUS 5V                          // the socket
     net VCHG 5V                          // behind the resistor that damps the plugging in
     net VBAT 4.2V amps 2.2A              // plus of the cell, 3.0 to 4.2 V
-    net CELLN amps 2.2A volts 4.5V       // minus of the cell, before the protection
+    net CELLM amps 2.2A volts 4.5V       // minus of the cell, at its wire
+    net CELLN amps 2.2A volts 4.5V       // the same behind the transistor against a cell the wrong way round
     net GND ground
     net VSYS 4.2V                        // behind the switch: nothing of this lives while the device is off
     net HOT 4.2V amps 2.2A               // behind the switch of the thermostat
@@ -93,7 +94,12 @@ device Handwarmer {
     // ---- the cell and its second protection; the first one is in the cell's own pack
     cell: Lp803448
     cell.PLUS -- VBAT
-    cell.MINUS -- CELLN
+    cell.MINUS -- CELLM
+    // Two wires that a person solders: exchanged, they pull the gate below the source, and this stays open.
+    qrev: Ao3400a
+    qrev.S -- CELLN
+    qrev.D -- CELLM
+    qrev.G -- rrev: Res(10k) -- VBAT     // so a gate that touches the source costs the supply, not the cell
     prot: Dw01a
     net VPROT 4.2V
     VBAT -- rprot: Res(100) -- VPROT -- prot.VCC
@@ -315,26 +321,16 @@ solid Plunger {
     bevel lead-in 0.9mm collar.side collar.bottom
 }
 
-solid Cell { bought "LP803448-PCM, the cell with its protection" 28g; color "#9aa3ad"; box pouch 50mm x 34.5mm x 8.3mm }
-
-// What the board and its parts need, as far as something else could be in the way; the weight is reckoned from
-// 7.0 g of laminate, 1.2 g of copper and 1.8 g of parts and solder.
-solid Board {
-    bought "the assembled board" 10g
-    color "#1c6b3a"
-    box laminate from 0mm 0mm 0mm to 59.4mm 39.6mm 1.6mm
-    box socket from 0mm 15.33mm -3.16mm to 6.86mm 24.27mm 0mm
-    box button from 2.9mm 8.15mm -1.5mm to 5.9mm 12.05mm 0mm
-    box parts from 8mm 2mm -1.6mm to 57mm 37.6mm 0mm             // nothing below the cell is higher
-}
-
+// It insulates. What is bought counts as metal, so `solids` and `fab` warn of a short between the two contacts below it
+// (M013).
 solid Film { bought "PET film with glue, 0.15 mm" 0.5g; color "#f0f0ff"; box sheet 59mm x 39.2mm x 0.15mm }
 
+// The device itself, smooth side up, with its parts and its cell below it: so `fab` holds the size and the weight of
+// the whole against `limits`.
 assembly Warmer {
     put Cup
     put Plunger at 4.4mm 10.1mm -0.8mm
-    put Cell at 32.9mm 19.8mm 1.4mm glued
-    put Board at 0mm 0mm 11.8mm glued
+    put Handwarmer.board at 0mm 39.6mm 11.8mm turn x 180deg glued
     put Film at 29.7mm 19.8mm 13.4mm glued
 }
 

@@ -22,18 +22,24 @@ part Lp803448 {
     pin 1 PLUS power-out max 2.7A
     pin 2 MINUS passive max 2.7A
 
-    need polarity PLUS MINUS
-
     // 1.35 A is one hour's current; the PCM ends anything above some 3 A.
     rating { amps 2.7A; ambient -20C..60C }
 
     // `bench 1..1`: boards go into the jig with their cell soldered on and charged full. The jig feeds the socket with
     // 50 mA at most; the charger would take 360 for a cell that is not full and pull the voltage down.
     stimulus charge 1 0.02..1 bench 1..1 "how full the cell is when the story begins"
+    // It exchanges the wires inside of the part. So its pins see the voltage the wrong way round although the cell is
+    // sound, and `need polarity` cannot stand here.
+    stimulus turned 0 0..1 "its two wires soldered the wrong way round"
 
     model {
-        battery cell PLUS MINUS v0 3.27V v20 3.73V v40 3.80V v60 3.87V v80 4.02V v100 4.2V ohms 120mohm r1 30mohm c1 1000F coulombs 4500 charge charge
+        battery cell CELL BOTTOM v0 3.27V v20 3.73V v40 3.80V v60 3.87V v80 4.02V v100 4.2V ohms 120mohm r1 30mohm c1 1000F coulombs 4500 charge charge
+        switch right_p CELL PLUS ron 10uohm roff 1Gohm closed 1
+        switch right_n BOTTOM MINUS ron 10uohm roff 1Gohm closed 1
+        switch wrong_p CELL MINUS ron 10uohm roff 1Gohm
+        switch wrong_n BOTTOM PLUS ron 10uohm roff 1Gohm
     }
+    behavior "cell.c" { symbol lp803448 }
 
     source {
         maker "EEMB"; mpn "LP803448-PCM-LD"; supplier "EEMB, or a shop for lithium cells"

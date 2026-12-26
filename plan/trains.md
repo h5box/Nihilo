@@ -1,7 +1,7 @@
 # Rules for merging
 
 Who owns what, and when a merge is, stands in [README.md](README.md). GitHub runs some twenty jobs at a time for the whole repository, and one merge needs
-fourteen of them. So it tests merges, and every branch is tested where it is written.
+fifteen of them. So it tests merges, and every branch is tested where it is written.
 
 ## Before you hand over
 
